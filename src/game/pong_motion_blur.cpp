@@ -204,8 +204,8 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
         const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
-        const float texelWidth = static_cast<float>(1.0 / effects.m_width);
-        const float texelHeight = static_cast<float>(1.0 / effects.m_height);
+        const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
+        const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
                                                               (texelHeight + 1.0f) * 0.5f}});
     }
@@ -316,7 +316,7 @@ void pongMotionBlur::DrawCharacter(int index) {
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
-    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount * static_cast<double>(1.0f / kMaxBoneIndex));
+    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount) * (1.0f / kMaxBoneIndex);
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {

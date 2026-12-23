@@ -10,30 +10,10 @@
 #include <climits>
 #include <cstdio>
 
-// Localized string lookup, see src/ui/localized_text.hpp. @ 0x82228990
-void CopyLocalizedText(const char* stringId, char* destination, uint32_t capacity);
-
-// Game data manager: the list of characters.
-struct gdStatsCharacterView {
-    uint8_t m_unk00[0x2C];
-    struct Names {
-        uint8_t m_unk00[0x10];
-        const char* m_pName;                // +0x10
-    }* m_pNames;                            // +0x2C
-};
-struct gdStatsGameDataView {
-    uint8_t m_unk00[0x18];
-    gdStatsCharacterView** m_ppCharacters;  // +0x18
-    int32_t m_characterCount;               // +0x1C
-};
-extern void* g_pCharDataMgr;                // @ 0x8271A2E4
-
-// Options object; which class it is has not been worked out.
-struct gdStatsOptionsView {
-    uint8_t m_unk00[0x34];
-    int32_t m_language;                     // +0x34  0 is English, the only one to show mph
-};
-extern void* g_pOptionsData;                // @ 0x8271A364
+#include "gd_char_data.hpp"
+#include "gd_cr_data.hpp"
+#include "gd_options_data.hpp"
+#include "ui/localized_text.hpp"
 
 namespace {
 
@@ -145,7 +125,7 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
     }
 
     case STAT_FORMAT_SPEED: {
-        const bool metric = static_cast<gdStatsOptionsView*>(g_pOptionsData)->m_language != 0;
+        const bool metric = g_pOptionsData->m_values.m_language != gdOptionsValues::LANGUAGE_ENGLISH;   // only in English mph
         const float speed = value->m_float * (metric ? 3.6f : 2.237f);
         CopyLocalizedText("stxt_stats_speed", name, sizeof(name));
         snprintf(text, textSize, "%.2f %s", speed, name);
@@ -153,10 +133,10 @@ void gdStatsGroup::FormatValue(char* text, int textSize, const gdStatValue* valu
     }
 
     case STAT_FORMAT_CHARACTER: {
-        const gdStatsGameDataView* gameData = static_cast<gdStatsGameDataView*>(g_pCharDataMgr);
         const int character = value->m_int;
-        if (character >= 0 && character < gameData->m_characterCount) {
-            snprintf(name, sizeof(name), "name_%s", gameData->m_ppCharacters[character]->m_pNames->m_pName);
+        if (character >= 0 && character < g_pCharDataMgr->m_count) {
+            snprintf(name, sizeof(name), "name_%s",
+                     g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0]);
             CopyLocalizedText(name, text, textSize);
         } else {
             CopyLocalizedText("stxt_stats_none", text, textSize);
@@ -249,7 +229,7 @@ const char* gdStatsMatch::GetName() const {
 
 /** gdStatsOfflineCharacter::gdStatsOfflineCharacter @ 0x82218A28 | size: 0x140 */
 gdStatsOfflineCharacter::gdStatsOfflineCharacter() {
-    const int characterCount = static_cast<const gdStatsGameDataView*>(g_pCharDataMgr)->m_characterCount;
+    const int characterCount = g_pCharDataMgr->m_count;
     m_pCharacters = characterCount != 0 ? new CharacterValues[characterCount] : nullptr;
     m_characterCapacity = static_cast<uint16_t>(characterCount);
     for (int character = 0; character < characterCount; ++character) {

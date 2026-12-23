@@ -715,7 +715,7 @@ void gdStatsMgr::OnPointWon(int player) {
     PostUpdate(msgUI::kStatsPointUpdated, player);
 }
 
-/** Written out twice in 0x821E43A8, once for each player. */
+/** Written out twice in OnGameWon, once for each player. */
 void gdStatsMgr::CountSkunk(int winner) {
     const int loser = 1 - winner;
     m_players[winner].m_pMatch->GetValue(gdStatsMatch::VALUE_SKUNKS)->Increment();
