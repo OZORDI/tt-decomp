@@ -14,6 +14,30 @@
 
 namespace live {
 
+// ── leaderboards of the service ─────────────────────────────────────────────
+
+/** Those with "Unk" are not shown in the game, see hudLeaderboard. The skill has leaderboards of its own. */
+enum Leaderboard : uint32_t {
+    kExhibitionWeekLosses = 4,
+    kExhibitionWeekWins = 5,
+    kExhibitionYearWins = 7,
+    kExhibitionYearLosses = 8,
+    kExhibitionYearQuits = 11,
+    kExhibitionWeekQuits = 12,
+    kTournamentYearWins4 = 13,     // with four players
+    kTournamentWeekWins4 = 14,
+    kTournamentYearWins8 = 15,     // with eight players
+    kTournamentWeekWins8 = 16,
+    kTournamentYearLosses = 17,
+    kTournamentWeekLosses = 18,
+    kTournamentYearUnk19 = 19,
+    kTournamentWeekUnk20 = 20,
+    kTournamentYearQuits = 21,
+    kTournamentWeekQuits = 22,
+    kTournamentSkill = 0xFFFF0000,
+    kExhibitionSkill = 0xFFFF0001,
+};
+
 // ── rows as the game keeps them ─────────────────────────────────────────────
 
 /** Column numbers. The first three have a fixed meaning in the Xbox SDK. */
