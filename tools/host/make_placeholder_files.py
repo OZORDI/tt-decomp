@@ -29,7 +29,22 @@ technique drawskinned
 technique unlit_drawskinned
 technique drawblit
 """,
-    "pong_postfx": "\n".join("technique " + name for name in """
+    # The code sets most of these textures and vectors without asking whether they are there.
+    "pong_postfx": """
+texture FullResMap
+texture RenderMap
+texture RenderMapLinear
+texture DepthMap
+texture ToneMap
+texture AdaptedLuminanceMap
+float4 TexelSize
+float4 ColorCorrect
+float4 ConstAdd
+float4 DOF_PARAMS
+float4 DOF_PROJ
+float4 FOG_PARAMS
+float4 FOG_COLOR
+""" + "\n".join("technique " + name for name in """
 CrossFade GaussianBlur OnlyColorFilters CopyRT ScaledCopyRT Exposure DownSampleRT SampleAverageLuminance
 ReSampleAverageLuminance ReSampleAverageLuminanceExp CalculateAdaptedLuminance GaussX GaussY BrightPass ToneMap
 ToneMapSepia ToneMapAntiAlias ToneMapRadialBlur DownSampleDepth4RT DownSampleDepth2RT DownSampleDepthAndBloom2RT
@@ -37,8 +52,9 @@ DOFGaussianBlur DepthCopy DepthMask CrossBlend FBRestore ToneMapDOF DOFAlone DOF
 KawaseScaleBuffer KawaseBloom KawaseBloomFinal KawaseScreenblit
 """.split()),
 }
+EFFECTS["pong_motionblur"] = "texture FrameBufferTex\nfloat blurScale\ntechnique draw"
 # Without parameters of its own: the code does not set what it did not find.
-for name in ["pong_motionblur", "pong_shadowdepth", "pong_shadowmap", "pong_itztrail", "pong_lightshaft", "rage_bink",
+for name in ["pong_shadowdepth", "pong_shadowmap", "pong_itztrail", "pong_lightshaft", "rage_bink",
              "rmptx"]:
     EFFECTS[name] = "technique draw"
 
@@ -152,6 +168,11 @@ LIST_MARK LIST_CASSIDY
 START_MATCH = ["GLOBAL_START_GAME=1"]
 
 
+# Numbers that the game reads from the movies of the loading screens without asking whether they are there: no panel is
+# open and no tip is wanted. The others say that the player wants to go on and that the movie is at its end.
+LOADING_NUMBERS = ["current_info_state=0", "tip_action=0", "ReadyToContinue=1", "StartUnLoadMovie=1", "loadTransitionDone=1"]
+
+
 def get_files(starts_match=False):
     files = dict(TEXTS)
     files.update((name, "<root>\n</root>\n") for name in EMPTY)
@@ -159,6 +180,11 @@ def get_files(starts_match=False):
                  for name in MOVIES)
     # Levels without parts, see src/platform/stand_in_objects.cpp
     files.update(("resource/level/%s.xeck" % name, "TT-HOST-OBJECT level\n") for name in LEVELS)
+    # Portraits without pictures
+    files.update(("resource/portraits/characters/placeholder%d.xeck" % i, "TT-HOST-OBJECT portrait\n") for i in range(11))
+    files.update(("resource/portraits/levels/%s.xeck" % name, "TT-HOST-OBJECT portrait\n") for name in LEVELS)
+    for name in ("LadderLoad", "trainingLoad"):
+        files["resource/flash/%s.xeck" % name] += "\n".join(LOADING_NUMBERS) + "\n"
     if starts_match:
         files["resource/flash/pongUI_001.xeck"] += "\n".join(START_MATCH) + "\n"
     for name, text in EFFECTS.items():

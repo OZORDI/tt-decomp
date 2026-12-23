@@ -19,6 +19,7 @@ static SDL_Window*   s_pWindow    = NULL;
 static SDL_GLContext  s_glContext  = NULL;
 static int            s_bSDLInited = 0;
 static std::atomic<bool> s_isFrameFinished{false};
+static std::atomic<bool> s_mustClear{false};
 
 /** hostWindow_Init — one-shot SDL2 + OpenGL 3.3 context creation. */
 static void hostWindow_Init()
@@ -85,6 +86,10 @@ void hostWindow_Update() {
     }
 
     if (s_isFrameFinished.exchange(false)) {
+        if (s_mustClear.exchange(false)) {
+            glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        }
         SDL_GL_SwapWindow(s_pWindow);
     }
 }
@@ -103,8 +108,7 @@ void hostWindow_FinishFrame() {
     s_isFrameFinished = true;
 }
 
+/** hostWindow_Clear — any thread: the frame that is being made is black. Nothing else draws yet. */
 void hostWindow_Clear() {
-    if (!s_pWindow) return;
-    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    s_mustClear = true;
 }

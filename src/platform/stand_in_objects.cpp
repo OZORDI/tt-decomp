@@ -1,11 +1,12 @@
 /**
- * stand_in_objects.cpp — stand-ins for the resource files (.xeck) of levels
+ * stand_in_objects.cpp — stand-ins for some resource files (.xeck)
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. tools/host/make_placeholder_files.py writes, in the place of such a file, one line that
  * names what it stands for. When the game opens it, this file makes the image of the smallest object that the game
  * accepts, with the memory layout of this program, and gives the game a file with that image. So the game reads and places
- * it like any other one. NOTHING OF IT IS DATA OF THE GAME: a level has no parts and shows nothing.
+ * it like any other one. NOTHING OF IT IS DATA OF THE GAME: a level has no parts and shows nothing, a portrait has no
+ * pictures.
  *
  * A real resource file is refused: it has the memory layout of the console, and nothing converts it yet.
  */
@@ -22,6 +23,7 @@
 #include "platform/host_log.h"
 #include "rage/endian.hpp"
 #include "rage/resource_memory.hpp"
+#include "ui/portraits.hpp"
 
 namespace {
 
@@ -42,11 +44,29 @@ std::vector<uint8_t> MakeImage(size_t objectSize, int32_t version) {
     return image;
 }
 
+/** An object in an image, by its distance to the end of the header. */
+template <typename T>
+T& ObjectAt(std::vector<uint8_t>& image, size_t offset) {
+    return *reinterpret_cast<T*>(image.data() + sizeof(pgResourceHeader) + offset);
+}
+
+/** A pointer as it is in a file: the address that the object had in the memory where the file was made. */
+template <typename T>
+T* FilePointer(size_t offset) {
+    return reinterpret_cast<T*>(static_cast<uintptr_t>(kFileBase + sizeof(pgResourceHeader) + offset));
+}
+
 /** Empty for an unknown name. */
 std::vector<uint8_t> MakeObject(const char* name) {
     if (std::strcmp(name, "level") == 0) {
         HOST_NOT_IMPLEMENTED("levels from resource files; empty ones are used");
         return MakeImage(sizeof(lvlLevel), g_levelVersion + kFirstVersion);
+    }
+    if (std::strcmp(name, "portrait") == 0) {
+        HOST_NOT_IMPLEMENTED("portraits from resource files; there are no pictures in them");
+        std::vector<uint8_t> image = MakeImage(sizeof(PortraitResource) + sizeof(PortraitTextures), 0);
+        ObjectAt<PortraitResource>(image, 0).m_pPortraits[0] = FilePointer<PortraitTextures>(sizeof(PortraitResource));
+        return image;
     }
     std::fprintf(stderr, "[host] unknown stand-in object \"%s\"\n", name);
     return {};
