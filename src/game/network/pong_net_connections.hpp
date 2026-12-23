@@ -31,8 +31,14 @@ void* GetConnections();
 /** Number of the connection to a gamer, kNoConnection without one. @ 0x823B4928 */
 int FindGamerConnection(void* gamer);
 
-/** Address of the other machine, null if the connection is not open. @ 0x824137D0 */
-void* GetConnectionAddress(void* connections, int connection);
+/**
+ * What is known about an open connection, null if it is not open. The first word is the
+ * time after which a message is sent again, in milliseconds. @ 0x824137D0
+ */
+void* GetConnectionStatistics(void* connections, int connection);
+
+/** Whether both machines have agreed on the connection. @ 0x82413D88 */
+bool IsConnectionOpen(void* connections, int connection);
 
 /** Nothing happens if the connection is not open. @ 0x82413758 */
 void SetConnectionPolicies(void* connections, int connection,
@@ -51,5 +57,7 @@ bool QueueMessage(int connection, rage::netBitBuffer& buffer, int flags, uint16_
  * every message class.
  */
 bool SendMessage(int connection, PongNetMessage& message, int flags, uint16_t* sequence = nullptr);
+/** Sends a message reliably. False only if there is no connection (kNoConnection). @ 0x823A76A0 */
+bool SendReliableMessage(int connection, PongNetMessage& message);
 
 } // namespace pongnet

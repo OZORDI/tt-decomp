@@ -31,6 +31,7 @@ extern "C" void PostPageGroupMessage(int msgCode, int mask, int paramCount,
 
 extern void* g_pGameData;       // @ 0x825EAB28 — match settings
 extern void* g_pMatchData;      // @ 0x825EAB2C — match score
+extern void* g_pOptionsData;    // @ 0x8271A364
 
 namespace {
 
@@ -177,4 +178,38 @@ extern "C" void gmLogicSpectator_vfn_20_impl(void* self) {
 extern "C" void gmLogicSpectator_D550_p46_impl(void* self, const void* snapshot) {
     static_cast<SpectatorLogic*>(self)->snapshot = *static_cast<const SpectatorSnapshot*>(snapshot);
     PostPageGroupMessage(14376, 64, 0, nullptr);
+}
+
+/**
+ * gmLogicSpectator_FindServingPlayer @ 0x8238CE10 | size: 0xFC (was game_CE10)
+ *
+ * Works out who serves from the score that has just arrived with the match data. The
+ * serve changes after a number of points and with every game. Which of the two players
+ * began depends on which one this machine calls the host.
+ */
+void gmLogicSpectator_FindServingPlayer(void* self) {
+    constexpr int kMatchDataKind = 0xF00;   // SpectatorNetworkClient
+    constexpr int kWithScore = 2;
+    constexpr int kMatchLength = 0x18;      // in the options
+    constexpr int kIsHost = 0x14D;          // in the match settings, bool
+    constexpr int kServingPlayer = 0x128;   // in the match
+
+    auto* client = static_cast<const uint8_t*>(static_cast<SpectatorLogic*>(self)->gameObject);
+    if (client == nullptr || *reinterpret_cast<const int32_t*>(client + kMatchDataKind) != kWithScore) {
+        return;
+    }
+    const auto* score = static_cast<const MatchScore*>(g_pMatchData);
+    const int points = score->m_points[0] + score->m_points[1];
+    const int games = score->m_games[0] + score->m_games[1];
+    const auto matchLength = *reinterpret_cast<const uint32_t*>(
+        static_cast<const uint8_t*>(g_pOptionsData) + kMatchLength);
+    const int servesPerTurn = matchLength == 1 ? 5 : 2;
+
+    const bool isFirstTurn = points / servesPerTurn % 2 == 0;
+    const bool isFirstGame = games % 2 == 0;
+    bool isBeginner = isFirstTurn == isFirstGame;
+    if (*(static_cast<const uint8_t*>(g_pGameData) + kIsHost) == 0) {
+        isBeginner = !isBeginner;
+    }
+    *reinterpret_cast<int32_t*>(static_cast<uint8_t*>(g_pMatchData) + kServingPlayer) = isBeginner ? 0 : 1;
 }

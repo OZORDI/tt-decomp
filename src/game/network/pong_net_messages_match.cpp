@@ -161,13 +161,13 @@ void MatchDataMessage::Write(Buffer& buffer) {
 /** RequestDataMessage::Read @ 0x823BC0F0 | size: 0x5C */
 void RequestDataMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadBytes(&m_unk08, sizeof(m_unk08));
+    buffer.ReadBytes(&m_messageType, sizeof(m_messageType));
 }
 
 /** RequestDataMessage::Write @ 0x823BC150 | size: 0x50 */
 void RequestDataMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBytes(&m_unk08, sizeof(m_unk08));
+    buffer.AppendBytes(&m_messageType, sizeof(m_messageType));
 }
 
 /** DataRequestMessage::Read @ 0x823BABE0 | size: 0x5C */
@@ -363,28 +363,28 @@ void MatchScoreMessage::Write(Buffer& buffer) {
 /** LevelConfigMessage::Read @ 0x823BC0F0 | size: 0x5C */
 void LevelConfigMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadBytes(&m_unk08, sizeof(m_unk08));
+    buffer.ReadBytes(&m_level, sizeof(m_level));
 }
 
 /** LevelConfigMessage::Write @ 0x823BC150 | size: 0x50 */
 void LevelConfigMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBytes(&m_unk08, sizeof(m_unk08));
+    buffer.AppendBytes(&m_level, sizeof(m_level));
 }
 
 /** NextMatchMessage::Read @ 0x823BC648 | size: 0x7C */
 void NextMatchMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadBytes(&m_unk0C, sizeof(m_unk0C));
-    buffer.ReadBytes(&m_unk10, sizeof(m_unk10));
+    buffer.ReadBytes(&m_opponentIndex, sizeof(m_opponentIndex));
+    buffer.ReadBytes(&m_isSenderHost, sizeof(m_isSenderHost));
     buffer.ReadBytes(&m_unk08, sizeof(m_unk08));
 }
 
 /** NextMatchMessage::Write @ 0x823BC6C8 | size: 0x70 */
 void NextMatchMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBytes(&m_unk0C, sizeof(m_unk0C));
-    buffer.AppendBytes(&m_unk10, sizeof(m_unk10));
+    buffer.AppendBytes(&m_opponentIndex, sizeof(m_opponentIndex));
+    buffer.AppendBytes(&m_isSenderHost, sizeof(m_isSenderHost));
     buffer.AppendBytes(&m_unk08, sizeof(m_unk08));
 }
 
@@ -420,15 +420,15 @@ void TournamentCompleteMessage::Use() {
 /** ForfeitMatchMessage::Read @ 0x823BDC30 | size: 0x6C */
 void ForfeitMatchMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadBytes(&m_unk08, sizeof(m_unk08));
-    buffer.ReadBytes(&m_unk0C, sizeof(m_unk0C));
+    buffer.ReadBytes(&m_matchIndex, sizeof(m_matchIndex));
+    buffer.ReadBytes(&m_spectatorIndex, sizeof(m_spectatorIndex));
 }
 
 /** ForfeitMatchMessage::Write @ 0x823BDCA0 | size: 0x60 */
 void ForfeitMatchMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBytes(&m_unk08, sizeof(m_unk08));
-    buffer.AppendBytes(&m_unk0C, sizeof(m_unk0C));
+    buffer.AppendBytes(&m_matchIndex, sizeof(m_matchIndex));
+    buffer.AppendBytes(&m_spectatorIndex, sizeof(m_spectatorIndex));
 }
 
 /** TerminateRallyMessage::Use @ 0x823BDDD8 | size: 0x78 */

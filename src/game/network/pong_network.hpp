@@ -27,8 +27,6 @@ struct netGamerName {
 
 bool UpdateSessionPings(void* self);                                          // @ 0x822FDDC0
 void SetMemberPolicies(void* manager);                                         // @ 0x823B2FD8
-void SendToOtherSessionMembers(PongNetMessage& message);                      // @ 0x823A87E8
-bool IsGamerValueSet(void* gamer);                                            // @ 0x823B4E18
 bool ReadGamerName(rage::netBitBuffer& buffer, netGamerName& gamer);          // @ 0x823F3EE8
 
 // ── pongLiveManager  [vtable @ 0x8206E64C] ───

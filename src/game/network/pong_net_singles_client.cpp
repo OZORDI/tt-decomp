@@ -29,75 +29,11 @@ constexpr int kIsHost = 0x14D;               // in the match settings, bool
 /** Event for the code that shows who may serve; a conclusion from where it is posted. */
 constexpr int kEmoteAcknowledged = 0x3846;
 
-/** Game code of the original stores a pointer to this function in every client. */
-int OnMessageThunk(NetworkClient* client, void* unk, int connection, rage::netBitBuffer* buffer) {
-    return client->OnMessage(unk, connection, *buffer);
-}
-
 } // namespace
-
-// ── NetSpectators ───────────────────────────────────────────────────────────
-
-namespace pongnet {
-
-int GetGamerConnection(void* gamer) {
-    return gamer != nullptr ? FindGamerConnection(gamer) : kNoConnection;
-}
-
-/** NetSpectators::Find @ 0x82397038 | size: 0x70 */
-int NetSpectators::Find(int connection) const {
-    for (int i = 0; i < m_count; ++i) {
-        if (GetGamerConnection(m_entries[i].m_pGamer) == connection) {
-            return i;
-        }
-    }
-    return kNotFound;
-}
-
-/** NetSpectators::Remove @ 0x823970A8 | size: 0x84 */
-bool NetSpectators::Remove(int connection) {
-    const int index = connection != kNoConnection ? Find(connection) : kNotFound;
-    if (index < 0) {
-        return false;
-    }
-    m_entries[index] = {};
-    --m_count;
-    m_entries[index] = m_entries[m_count];
-    return true;
-}
-
-void NetSpectators::Add(void* gamer) {
-    const int connection = FindGamerConnection(gamer);
-    if (connection != kNoConnection && Find(connection) < 0) {
-        m_entries[m_count++] = Entry{gamer, false};
-    }
-}
-
-int NetSpectators::GetReadyConnection(int index) const {
-    const int connection = GetGamerConnection(m_entries[index].m_pGamer);
-    if (connection == kNoConnection) {
-        return kNoConnection;
-    }
-    const int found = Find(connection);
-    return found >= 0 && m_entries[found].m_hasMatchData ? connection : kNoConnection;
-}
 
 // ── Messages that wait in the match clock ───────────────────────────────────
 
-namespace {
-
-/** Removes the first message of a type that waits. */
-template <class Message>
-void RemovePending(NetTimedMessageSortedQueue* clock, bool use = false) {
-    if (NetTimedMessageNode* node = clock->Find(Message::s_type)) {
-        if (use) {
-            node->m_pMessage->Use();
-        }
-        clock->Remove(node);
-    }
-}
-
-} // namespace
+namespace pongnet {
 
 /** PongNet::FindPendingHitMessage @ 0x82399478 | size: 0x78 */
 PongNetMessage* PongNet::FindPendingHitMessage() {
@@ -133,7 +69,7 @@ uint8_t NetworkIndex(int playerIndex) {
 SinglesNetworkClient::SinglesNetworkClient() {
     ResetHits();
     m_messageHandler.m_unk04 = this;
-    m_messageHandler.m_unk08 = reinterpret_cast<void*>(&OnMessageThunk);
+    m_messageHandler.m_unk08 = reinterpret_cast<void*>(&DispatchMessage);
 }
 
 /** SinglesNetworkClient::~SinglesNetworkClient @ 0x82391FE8 | size: 0x88 */
@@ -300,14 +236,8 @@ void SinglesNetworkClient::SendToPeer(PongNetMessage& message, int flags) {
     }
 }
 
-/** Sends to the spectators that have the match data. The copies are listed above. */
 void SinglesNetworkClient::SendToSpectators(PongNetMessage& message, int flags) {
-    for (int i = 0; i < m_spectators.m_count; ++i) {
-        const int connection = m_spectators.GetReadyConnection(i);
-        if (connection != kNoConnection) {
-            pongnet::SendMessage(connection, message, flags);
-        }
-    }
+    m_spectators.SendToReady(message, flags);
 }
 
 // ── SinglesNetworkClient: state for others ──────────────────────────────────

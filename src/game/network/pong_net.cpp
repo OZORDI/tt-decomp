@@ -453,7 +453,7 @@ void PongNet::OnPoliciesChanged(PongNet* /*net*/) {
 
 /** PongNet::SetConnectionPolicies @ 0x82391AE8 | size: 0x148 */
 void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
-    if (GetConnectionAddress(GetConnections(), connection) == nullptr) {
+    if (GetConnectionStatistics(GetConnections(), connection) == nullptr) {
         return;
     }
     const netPoliciesDerived* policies;
