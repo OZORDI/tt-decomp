@@ -5,6 +5,7 @@
  */
 
 #include "graphics/host_window.hpp"
+#include "platform/host_ball_test.hpp"
 
 #include <atomic>
 #include <cstdlib>
@@ -72,6 +73,7 @@ static void hostWindow_Init()
  * macOS allows events only there, and the OpenGL context is current there.
  */
 void hostWindow_Update() {
+    hostBallTest_Update();
     hostWindow_Init();
     if (!s_pWindow) return;
 
