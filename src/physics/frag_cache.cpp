@@ -21,8 +21,6 @@
 
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
-extern uint8_t lbl_825D4520[];  // @ 0x825D4520  rage::phInstBehavior
-extern uint8_t lbl_825D4544[];  // @ 0x825D4544  rage::phRope
 extern const float g_identityMatrix[16];     // @ 0x825CB800
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
@@ -320,7 +318,7 @@ void fragCacheEntry::Release() {
         }
     }
     if (m_state.m_pRope != 0) {
-        simulator->RemoveEntry(phGuestPtr(m_state.m_pRope));
+        simulator->RemoveEntry(phGuestPtr<phInstBehavior>(m_state.m_pRope));
     }
 
     for (int i = 0; i < GetType(phGuestPtr<const fragInst>(m_pInst))->m_childCount; i++) {
@@ -489,10 +487,9 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
         RemoveUnusedLinks(m_state, type->m_childCount);
     }
     if (m_state.m_pRope != 0) {
-        phRopeLayout* rope =
-            static_cast<phRopeLayout*>(rage_DynamicCast(phGuestPtr(m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
+        phRope* const rope = dynamic_cast<phRope*>(phGuestPtr<phInstBehavior>(m_state.m_pRope));
         for (int i = type->m_childCount - 1; i > 0; i--) {
-            const int32_t edge = phGuestPtr<const int32_t>(rope->m_pEdgeOfPart)[i];
+            const int32_t edge = rope->m_pEdgeOfPart[i];
             if (m_state.IsMissing(i) && edge != -1) {
                 rope->RemoveEdge(edge);
             }

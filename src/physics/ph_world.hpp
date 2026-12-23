@@ -19,6 +19,7 @@ namespace rage {
 struct phCollider;
 struct phContact;
 struct phInst;
+class phInstBehavior;
 
 // ── Impacts between two objects ──────────────────────────────────────────────
 //
@@ -147,7 +148,7 @@ struct phSimulator {
     uint32_t  m_pColliderFlags;   // +0x1C — bytes; bit 0: stays active when it comes to rest
     uint32_t  m_pSleeps;          // +0x20 — phSleep[m_maxColliders]
     uint32_t  m_pFreeColliders;   // +0x24 — uint16_t indices, used from m_colliderCount on
-    uint32_t  m_pEntries;         // +0x28 — see FindEntry
+    uint32_t  m_pEntries;         // +0x28 — phInstBehavior*[m_entryCapacity], 32-bit addresses
     uint16_t  m_entryCount;       // +0x2C
     uint16_t  m_entryCapacity;    // +0x2E
     int32_t   m_firstTestCount;   // +0x30 — level indices to test once against active and inactive instances
@@ -174,13 +175,15 @@ struct phSimulator {
     void  AddInstance(phInst* instance, uint32_t stays);               // @ 0x822C4660
     void  AddCollider(phCollider* collider);                           // @ 0x822C4800
     void  RemoveInstance(uint32_t levelIndex);                         // @ 0x822C48A8
-    void* FindEntry(uint32_t levelIndex) const;                        // @ 0x822C1C60
+    /** The behavior of the instance with this level index, or null. */
+    phInstBehavior* FindEntry(uint32_t levelIndex) const;              // @ 0x822C1C60
+    void  AddEntry(phInstBehavior* entry) { phGuestPtr<uint32_t>(m_pEntries)[m_entryCount++] = phGuestAddress(entry); }
     bool  IsRefused(uint32_t levelIndex) const;                        // inlined
     phCollider* Activate(uint16_t levelIndex, uint32_t unused, uint32_t hitContext, uint32_t unk1, uint32_t unk2);  // @ 0x822C4980
     phCollider* HitInstance(void* hitContext, phInst* instance);       // @ 0x822C3B80
     void  Deactivate(uint32_t levelIndex);                             // @ 0x822C4B60
     bool  TestInactive(uint16_t levelIndex);                           // @ 0x822C1B98
-    void  RemoveEntry(const void* entry);                              // @ 0x822C1C00
+    void  RemoveEntry(const phInstBehavior* entry);                              // @ 0x822C1C00
 
     void  TestActive();                                                // @ 0x822C26E0
     void  TestFirstTests(phImpactList* impacts);                       // @ 0x822C2B08

@@ -28,7 +28,6 @@ namespace {
 
 constexpr uint32_t kEnvironmentClothVtable = 0x82071C34;
 constexpr uint32_t kControllerVtable       = 0x82071C40;
-constexpr uint32_t kBehaviorVtable         = 0x82079010;
 
 /** Moves a pointer in the resource that is being loaded. Anywhere else it becomes null. */
 bool PlacePointer(uint32_t* pointer) {
@@ -55,12 +54,7 @@ void clothDrawablePointer_Place(uint32_t* pointer) {
 /** @ 0x823D7FC8 | size: 0x140 (was ke_7FC8) */
 void clothBehaviorPointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
-        clothBehaviorLayout* const behavior = phGuestPtr<clothBehaviorLayout>(*pointer);
-        behavior->m_pInstance = 0;
-        behavior->m_pVtable   = kBehaviorVtable;
-        snListNode_Init(&behavior->m_pCloth);
-        behavior->m_instances = {};
-        behavior->m_colliders = {};
+        new (phGuestPtr(*pointer)) rage::phClothVerletBehavior(*grcResourceMap::GetCurrent());
     }
 }
 

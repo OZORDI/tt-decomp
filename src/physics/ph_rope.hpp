@@ -6,11 +6,9 @@
 
 #include "ph_bound_layout.hpp"
 #include "ph_impact_list.hpp"
+#include "ph_inst_behavior.hpp"
 
 namespace rage {
-
-struct phInst;
-struct phPointConstraint;
 
 /** A mass point. The rows of m_constraint are 3x3; their fourth lanes are not meaningful. */
 struct phRopeVertex {
@@ -81,62 +79,63 @@ PH_CHECK_OFFSET(phRopeEdge, m_vertex, 0x34);
 PH_CHECK_OFFSET(phRopeEdge, m_part, 0x54);
 static_assert(sizeof(phRopeEdge) == 0x60, "phRopeEdge");
 
-/** Vtable 0x820650B0, an instance behaviour. Edge 0 and vertex 0 are the start of the rope. */
-struct phRopeLayout {
-    static constexpr uint32_t VTABLE = 0x820650B0;
+/** rage::phRope [vtable @ 0x820650B0]. Edge 0 and vertex 0 are the start of the rope. */
+class phRope : public phInstBehavior {
+public:
+    /** Room for 128 edges and vertices. Without Init the rope has none. Expanded inline in the original. */
+    phRope();
+    ~phRope() override;                                                                  // [0] @ 0x82342A38, body @ 0x82342A88
+    phRope(const phRope&) = delete;
+    phRope& operator=(const phRope&) = delete;
+
+    void Reset() override;                                                               // [1] @ 0x823433A0
+    bool vfn_2() override { return true; }                                               // [2] shared
+    bool IsAtRest() const override { return m_isAsleep; }                                // [3] @ 0x82342060
+    void Update(float timeStep) override;                                                // [5] @ 0x823435D8
+    bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) override;          // [6] @ 0x823454A0
+    bool CanBeHit() const override { return false; }                                     // [7] shared
+    bool AcceptsConstraint(phPointConstraint* constraint, float invTimeStep, phImpact* impact) override;  // [8] @ 0x82344AF8
+
+    void Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, float density);  // @ 0x82342AE8
+    void RemoveEdge(int32_t edge);                                                       // @ 0x823453C0
+    void AddForce(const phVec4* force, const phVec4* position, int32_t edge);            // @ 0x823458F0
+
     static constexpr int32_t MAX_IGNORED = 4;
     static constexpr int32_t MAX_IGNORED_PARTS = 6;
 
-    uint32_t m_pVtable;          // +0x00
-    uint32_t m_pInstance;        // +0x04 — phInst with a composite bound of capsules
-    uint32_t m_pEdges;           // +0x08 — phRopeEdge[m_edgeCount]
-    uint32_t m_pVertices;        // +0x0C — phRopeVertex[m_vertexCount]
-    uint32_t m_pMatrices;        // +0x10 — phMat44[], of the parts
-    uint32_t m_pLastMatrices;    // +0x14 — phMat44[], one step before
-    uint32_t m_pOwnMatrices;     // +0x18 — used if Init gets none
-    uint32_t m_pOwnLastMatrices; // +0x1C
-    uint32_t m_pIgnored[MAX_IGNORED];                          // +0x20 — instances that parts of the rope pass through
+    // m_pInst has a composite bound of capsules.
+    phRopeEdge*   m_pEdges;          // +0x08 — [m_edgeCount]
+    phRopeVertex* m_pVertices;       // +0x0C — [m_vertexCount]
+    phMat44* m_pMatrices;            // +0x10 — of the parts
+    phMat44* m_pLastMatrices;        // +0x14 — one step before
+    phMat44* m_pOwnMatrices;         // +0x18 — used if Init gets none
+    phMat44* m_pOwnLastMatrices;     // +0x1C
+    phInst*  m_pIgnored[MAX_IGNORED];                          // +0x20 — instances that parts of the rope pass through
     int32_t  m_ignoredPartCount[MAX_IGNORED];                  // +0x30 — -1: all
     int32_t  m_ignoredParts[MAX_IGNORED][MAX_IGNORED_PARTS];   // +0x40 — of the rope
-    int32_t  m_ignoredCount;     // +0xA0
-    uint32_t m_pEdgeOfPart;      // +0xA4 — int32_t[], -1: none
-    int32_t  m_vertexCount;      // +0xA8
-    int32_t  m_edgeCount;        // +0xAC
-    float    m_unkB0;            // +0xB0 — 64 from Init
-    float    m_damping;          // +0xB4 — of the springs
-    float    m_unkB8;            // +0xB8 — 0 from Init
-    float    m_stiffness;        // +0xBC — of the springs
-    float    m_drag;             // +0xC0
-    float    m_density;          // +0xC4 — mass per length
-    float    m_sleepDistance;    // +0xC8
-    float    m_sleepSpeed;       // +0xCC
-    uint8_t  m_isAsleep;         // +0xD0
-    uint8_t  _padD1[15];
-    phVec4   m_instanceOffset;   // +0xE0 — position of the instance at Init
-    int32_t  m_freeEdge;         // +0xF0 — first of the unused ones
-    int32_t  m_freeVertex;       // +0xF4
-    int32_t  m_restFreeEdge;     // +0xF8
-    int32_t  m_restFreeVertex;   // +0xFC
-
-    phRopeEdge*   Edges() const { return phGuestPtr<phRopeEdge>(m_pEdges); }
-    phRopeVertex* Vertices() const { return phGuestPtr<phRopeVertex>(m_pVertices); }
-
-    static phRopeLayout* Construct(void* memory);  // inlined in the original
-    void  Destruct();                                                                    // @ 0x82342A88
-    void  Init(phInst* instance, uint32_t matrices, uint32_t lastMatrices, float density); // @ 0x82342AE8
-    void  UpdateMatrices();                                                              // @ 0x82344EA8
-    void  UpdateBound(int32_t vertexCount);                                              // @ 0x82345170
-    void  RemoveEdge(int32_t edge);                                                      // @ 0x823453C0
-    void  AddForce(const phVec4* force, const phVec4* position, int32_t edge);           // @ 0x823458F0
-
-    phRopeLayout* ScalarDestructor(uint32_t flags);                                      // [0] @ 0x82342A38
-    void  Reset();                                                                       // [1] @ 0x823433A0
-    bool  IsAsleep() const;                                                              // [3] @ 0x82342060
-    void  Update(float timeStep);                                                        // [5] @ 0x823435D8
-    bool  AddImpacts(phImpactListLayout* impacts, void* otherBehavior);                  // [6] @ 0x823454A0
-    bool  SolveConstraint(phPointConstraint* constraint, float invTimeStep);             // [8] @ 0x82344AF8
+    int32_t  m_ignoredCount;         // +0xA0
+    int32_t* m_pEdgeOfPart;          // +0xA4 — -1: none
+    int32_t  m_vertexCount;          // +0xA8
+    int32_t  m_edgeCount;            // +0xAC
+    float    m_unkB0;                // +0xB0 — 64 from Init
+    float    m_damping;              // +0xB4 — of the springs
+    float    m_unkB8;                // +0xB8 — 0 from Init
+    float    m_stiffness;            // +0xBC — of the springs
+    float    m_drag;                 // +0xC0
+    float    m_density;              // +0xC4 — mass per length
+    float    m_sleepDistance;        // +0xC8
+    float    m_sleepSpeed;           // +0xCC
+    bool     m_isAsleep;             // +0xD0
+    phVec4   m_instanceOffset;       // +0xE0 — position of the instance at Init
+    int32_t  m_freeEdge;             // +0xF0 — first of the unused ones
+    int32_t  m_freeVertex;           // +0xF4
+    int32_t  m_restFreeEdge;         // +0xF8
+    int32_t  m_restFreeVertex;       // +0xFC
 
 private:
+    void UpdateMatrices();                                                               // @ 0x82344EA8
+    void UpdateBound(int32_t vertexCount);                                               // @ 0x82345170
+
     const phBoundCompositeLayout* Bound() const;
     phBoundCapsuleLayout* Capsule(int32_t part) const;
     int32_t NearerVertex(const phRopeEdge& edge, const phVec4& position, float* distanceSq) const;
@@ -145,43 +144,24 @@ private:
     void    ShortenEdges();
     bool    FinishStep(int32_t* vertexCount);
 };
-PH_CHECK_OFFSET(phRopeLayout, m_ignoredCount, 0xA0);
-PH_CHECK_OFFSET(phRopeLayout, m_isAsleep, 0xD0);
-PH_CHECK_OFFSET(phRopeLayout, m_instanceOffset, 0xE0);
-static_assert(sizeof(phRopeLayout) == 0x100, "phRopeLayout");
+PH_CHECK_OFFSET32(phRope, m_ignoredCount, 0xA0);
+PH_CHECK_OFFSET32(phRope, m_isAsleep, 0xD0);
+PH_CHECK_OFFSET32(phRope, m_instanceOffset, 0xE0);
+static_assert(sizeof(void*) != 4 || sizeof(phRope) == 0x100, "phRope");
 
-/** Inlined in fragCacheEntry::CreateRope, the only place that makes one. */
-inline phRopeLayout* phRopeLayout::Construct(void* memory) {
-    const int32_t kMaxVertices = 128;
-    phRopeLayout* rope = static_cast<phRopeLayout*>(memory);
-    rope->m_pVtable = VTABLE;
-    rope->m_pInstance = 0;
-    rope->m_pEdges = 0;
-    rope->m_pVertices = 0;
-    rope->m_pMatrices = 0;
-    rope->m_pLastMatrices = 0;
-    rope->m_pOwnMatrices = 0;
-    rope->m_pOwnLastMatrices = 0;
+/** fragCacheEntry::CreateRope is the only place that makes one. m_pEdgeOfPart is not set. */
+inline phRope::phRope()
+    : m_pEdges(nullptr), m_pVertices(nullptr), m_pMatrices(nullptr), m_pLastMatrices(nullptr), m_pOwnMatrices(nullptr),
+      m_pOwnLastMatrices(nullptr), m_ignoredCount(0), m_vertexCount(128), m_edgeCount(128), m_unkB0(0.0f),
+      m_damping(0.0f), m_unkB8(0.0f), m_stiffness(0.0f), m_drag(0.0f), m_density(0.0f), m_sleepDistance(0.008f),
+      m_sleepSpeed(0.04f), m_isAsleep(false) {
     for (int32_t i = 0; i < MAX_IGNORED; i++) {
-        rope->m_pIgnored[i] = 0;
-        rope->m_ignoredPartCount[i] = -1;
-        for (int32_t& part : rope->m_ignoredParts[i]) {
+        m_pIgnored[i] = nullptr;
+        m_ignoredPartCount[i] = -1;
+        for (int32_t& part : m_ignoredParts[i]) {
             part = 0;
         }
     }
-    rope->m_ignoredCount = 0;
-    rope->m_vertexCount = kMaxVertices;
-    rope->m_edgeCount = kMaxVertices;
-    rope->m_unkB0 = 0.0f;
-    rope->m_damping = 0.0f;
-    rope->m_unkB8 = 0.0f;
-    rope->m_stiffness = 0.0f;
-    rope->m_drag = 0.0f;
-    rope->m_density = 0.0f;
-    rope->m_sleepDistance = 0.008f;
-    rope->m_sleepSpeed = 0.04f;
-    rope->m_isAsleep = 0;
-    return rope;
 }
 
 }  // namespace rage

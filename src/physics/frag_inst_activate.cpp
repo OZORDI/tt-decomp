@@ -5,12 +5,11 @@
 #include "frag_cache_internal.hpp"
 #include "game/ball/pong_ball_internal.hpp"
 #include "ph_contact_groups.hpp"
+#include "ph_rope.hpp"
 
 namespace rage {
 
 namespace {
-
-constexpr int kRopeCanMove = 7;    // of the rope
 
 /** The entry of an object that is hit now must not be given to another one in this frame. */
 void KeepCacheEntry(uint32_t inst) {
@@ -71,8 +70,8 @@ phInst* fragInst::PrepareForActivation(uint32_t* outCollider, const phImpactList
         }
     }
     const fragState& state = phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state;
-    void* const rope = phGuestPtr<void>(state.m_pRope);
-    if (rope != nullptr && !phGuestVCall<kRopeCanMove, bool>(rope)) {
+    const phRope* const rope = phGuestPtr<const phRope>(state.m_pRope);
+    if (rope != nullptr && !rope->CanBeHit()) {
         return nullptr;
     }
     if (state.m_pBody != 0) {

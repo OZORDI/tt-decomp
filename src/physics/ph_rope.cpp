@@ -21,7 +21,6 @@ void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* t
 namespace rage {
 namespace {
 
-constexpr uint32_t kBehaviorVtable = 0x82065080;
 constexpr int32_t  kMaxParts = 128;            // room for part numbers in Init
 constexpr float    kContactSlack = 0.001f;     // depth that a contact may keep
 constexpr float    kMinEdgeLengthSq = 1e-06f;
@@ -80,33 +79,22 @@ void InitVertex(phRopeVertex* vertex, int32_t next) {
 
 }  // namespace
 
-const phBoundCompositeLayout* phRopeLayout::Bound() const {
-    return phLayout<phBoundCompositeLayout>(static_cast<const void*>(InstanceBound(phGuestPtr<phInst>(m_pInstance))));
+const phBoundCompositeLayout* phRope::Bound() const {
+    return phLayout<phBoundCompositeLayout>(static_cast<const void*>(InstanceBound(m_pInst)));
 }
 
-phBoundCapsuleLayout* phRopeLayout::Capsule(int32_t part) const {
+phBoundCapsuleLayout* phRope::Capsule(int32_t part) const {
     return phGuestPtr<phBoundCapsuleLayout>(phGuestPtr<const uint32_t>(Bound()->m_pChildren)[part]);
 }
 
 // ── Construction ────────────────────────────────────────────────────────────
 
-/** phRope destructor (rage_2A88) @ 0x82342A88 | size: 0x60. The base vtable is left installed. */
-void phRopeLayout::Destruct() {
-    m_pVtable = phRopeLayout::VTABLE;
-    rage_free(phGuestPtr(m_pOwnLastMatrices));
-    rage_free(phGuestPtr(m_pOwnMatrices));
-    rage_free(phGuestPtr(m_pVertices));
-    rage_free(phGuestPtr(m_pEdges));
-    m_pVtable = kBehaviorVtable;
-}
-
-/** phRope slot 0 @ 0x82342A38 | size: 0x50 */
-phRopeLayout* phRopeLayout::ScalarDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
+/** phRope::~phRope @ 0x82342A88 (was rage_2A88) | size: 0x60. The memory of m_pEdgeOfPart is lost, as in the original. */
+phRope::~phRope() {
+    rage_free(m_pOwnLastMatrices);
+    rage_free(m_pOwnMatrices);
+    rage_free(m_pVertices);
+    rage_free(m_pEdges);
 }
 
 /**
@@ -118,16 +106,16 @@ phRopeLayout* phRopeLayout::ScalarDestructor(uint32_t flags) {
  * null. The original takes the density and more constants after it, but uses
  * its own.
  */
-void phRopeLayout::Init(phInst* instance, uint32_t matrices, uint32_t lastMatrices, float /* density */) {
-    m_pInstance = AddressOf(instance);
+void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, float /* density */) {
+    m_pInst = instance;
     phBoundCompositeLayout* bound = phLayout<phBoundCompositeLayout>(InstanceBound(instance));
     m_instanceOffset = InstanceMatrix(instance).row[3];
-    m_pMatrices = matrices != 0 ? matrices : m_pOwnMatrices;
-    m_pLastMatrices = matrices != 0 ? lastMatrices : m_pOwnLastMatrices;
+    m_pMatrices = matrices != nullptr ? matrices : m_pOwnMatrices;
+    m_pLastMatrices = matrices != nullptr ? lastMatrices : m_pOwnLastMatrices;
 
-    m_pEdges = phHeap_Allocate(phHeap_ArraySize(m_edgeCount, sizeof(phRopeEdge)));
-    m_pVertices = phHeap_Allocate(phHeap_ArraySize(m_vertexCount, sizeof(phRopeVertex)));
-    m_pEdgeOfPart = phHeap_Allocate(phHeap_ArraySize(m_edgeCount, sizeof(int32_t)));
+    m_pEdges = phGuestPtr<phRopeEdge>(phHeap_Allocate(phHeap_ArraySize(m_edgeCount, sizeof(phRopeEdge))));
+    m_pVertices = phGuestPtr<phRopeVertex>(phHeap_Allocate(phHeap_ArraySize(m_vertexCount, sizeof(phRopeVertex))));
+    m_pEdgeOfPart = phGuestPtr<int32_t>(phHeap_Allocate(phHeap_ArraySize(m_edgeCount, sizeof(int32_t))));
 
     m_unkB0 = 64.0f;
     m_damping = 4.0f;
@@ -137,18 +125,17 @@ void phRopeLayout::Init(phInst* instance, uint32_t matrices, uint32_t lastMatric
 
     int32_t parts[kMaxParts];
     int32_t usedCount = 0;
-    int32_t* edgeOfPart = phGuestPtr<int32_t>(m_pEdgeOfPart);
     for (int32_t part = 0; part < bound->m_childCount; part++) {
         if (phGuestPtr<const uint32_t>(bound->m_pChildren)[part] != 0) {
             parts[usedCount] = part;
-            edgeOfPart[part] = usedCount++;
+            m_pEdgeOfPart[part] = usedCount++;
         } else {
-            edgeOfPart[part] = -1;
+            m_pEdgeOfPart[part] = -1;
         }
     }
 
-    phRopeEdge* edges = Edges();
-    phRopeVertex* vertices = Vertices();
+    phRopeEdge* const edges = m_pEdges;
+    phRopeVertex* const vertices = m_pVertices;
     for (int32_t i = 0; i < usedCount; i++) {
         phRopeEdge& edge = edges[i];
         edge.m_restVertex[0] = i;
@@ -198,8 +185,8 @@ void phRopeLayout::Init(phInst* instance, uint32_t matrices, uint32_t lastMatric
         vertices[edge.m_vertex[1]].m_restPosition = phTransformPoint(instanceMatrix, bottom);
     }
 
-    bound->m_pChildMatrices = m_pMatrices;
-    bound->m_pLastChildMatrices = m_pLastMatrices;
+    bound->m_pChildMatrices = AddressOf(m_pMatrices);
+    bound->m_pLastChildMatrices = AddressOf(m_pLastMatrices);
 
     // A direction across each edge that turns as little as possible from edge to edge.
     phVec4 difference = vertices[vertices[0].m_next].m_restPosition - vertices[0].m_restPosition;
@@ -236,13 +223,13 @@ void phRopeLayout::Init(phInst* instance, uint32_t matrices, uint32_t lastMatric
     end.m_totalForce = kZero;
     end.m_unk0D0 = kZero;
 
-    phGuestVCall<1>(this);  // Reset
+    Reset();
 }
 
 /** phRope slot 1, Reset (phRope_vfn_1) @ 0x823433A0 | size: 0x238 — back to the state after Init */
-void phRopeLayout::Reset() {
+void phRope::Reset() {
     for (int32_t i = 0; i < m_vertexCount; i++) {
-        phRopeVertex& vertex = Vertices()[i];
+        phRopeVertex& vertex = m_pVertices[i];
         vertex.m_velocity = kZero;
         vertex.m_totalForce = kZero;
         vertex.m_unk0D0 = kZero;
@@ -259,7 +246,7 @@ void phRopeLayout::Reset() {
         vertex.m_lastVelocity = vertex.m_velocity;
     }
     for (int32_t i = 0; i < m_edgeCount; i++) {
-        phRopeEdge& edge = Edges()[i];
+        phRopeEdge& edge = m_pEdges[i];
         edge.m_side = edge.m_restSide;
         edge.m_unk20 = 0.0f;
         edge.m_unk24 = 0.0f;
@@ -276,23 +263,18 @@ void phRopeLayout::Reset() {
     const phMat44* childMatrices = phGuestPtr<const phMat44>(Bound()->m_pChildMatrices);
     int32_t index = 0;
     do {
-        const phRopeEdge& edge = Edges()[index];
-        phGuestPtr<phMat44>(m_pMatrices)[edge.m_part] = childMatrices[edge.m_part];
-        phGuestPtr<phMat44>(m_pLastMatrices)[edge.m_part] = childMatrices[edge.m_part];
+        const phRopeEdge& edge = m_pEdges[index];
+        m_pMatrices[edge.m_part] = childMatrices[edge.m_part];
+        m_pLastMatrices[edge.m_part] = childMatrices[edge.m_part];
         index = edge.m_next;
     } while (index != -1);
-    m_isAsleep = 0;
-}
-
-/** phRope slot 3 (phRope_vfn_3) @ 0x82342060 | size: 0x8 */
-bool phRopeLayout::IsAsleep() const {
-    return m_isAsleep;
+    m_isAsleep = false;
 }
 
 /** phRope::RemoveEdge (phArticulatedCollider_53C0_2hr) @ 0x823453C0 | size: 0xE0 — with its second vertex */
-void phRopeLayout::RemoveEdge(int32_t index) {
-    phRopeEdge* edges = Edges();
-    phRopeVertex* vertices = Vertices();
+void phRope::RemoveEdge(int32_t index) {
+    phRopeEdge* const edges = m_pEdges;
+    phRopeVertex* const vertices = m_pVertices;
     phRopeEdge& edge = edges[index];
     int32_t followingVertex = -1;
     if (edge.m_next != -1) {
@@ -308,7 +290,7 @@ void phRopeLayout::RemoveEdge(int32_t index) {
     vertices[edge.m_vertex[0]].m_next = followingVertex;
     vertices[edge.m_vertex[1]].m_next = m_freeVertex;
     m_freeVertex = edge.m_vertex[1];
-    phGuestPtr<int32_t>(m_pEdgeOfPart)[edge.m_part] = -1;
+    m_pEdgeOfPart[edge.m_part] = -1;
     ClearEdge(&edge, m_freeEdge);
     m_freeEdge = index;
 }
@@ -316,13 +298,13 @@ void phRopeLayout::RemoveEdge(int32_t index) {
 // ── From the vertices to the bound ──────────────────────────────────────────
 
 /** phRope::UpdateMatrices (phBoundCapsule_4EA8_g) @ 0x82344EA8 | size: 0x2C4 — puts each capsule around its edge */
-void phRopeLayout::UpdateMatrices() {
-    const phMat44& instanceMatrix = InstanceMatrix(phGuestPtr<phInst>(m_pInstance));
-    phVec4 start = Vertices()[0].m_position;
+void phRope::UpdateMatrices() {
+    const phMat44& instanceMatrix = InstanceMatrix(m_pInst);
+    phVec4 start = m_pVertices[0].m_position;
     int32_t index = 0;
     do {
-        const phRopeEdge& edge = Edges()[index];
-        const phVec4 end = Vertices()[edge.m_vertex[1]].m_position;
+        const phRopeEdge& edge = m_pEdges[index];
+        const phVec4 end = m_pVertices[edge.m_vertex[1]].m_position;
         const phVec4 difference = end - start;
         const phVec4 middle = difference * 0.5f + start;
         alignas(16) phVec4 up = phUnrotate(instanceMatrix, difference);
@@ -337,7 +319,7 @@ void phRopeLayout::UpdateMatrices() {
             up = kUp;
         }
 
-        phMat44& partMatrix = phGuestPtr<phMat44>(m_pMatrices)[edge.m_part];
+        phMat44& partMatrix = m_pMatrices[edge.m_part];
         alignas(16) phMat44 matrix;
         matrix.row[0] = partMatrix.row[0];
         matrix.row[1] = partMatrix.row[1];
@@ -345,7 +327,7 @@ void phRopeLayout::UpdateMatrices() {
         matrix.row[3] = phUnrotate(instanceMatrix, middle - instanceMatrix.row[3]);
         matrix.row[3].w = matrix.row[3].y;  // as the vector code leaves it
         phMatrix33_TurnTowards(&matrix, &partMatrix.row[1], &up);
-        phGuestPtr<phMat44>(m_pLastMatrices)[edge.m_part] = partMatrix;
+        m_pLastMatrices[edge.m_part] = partMatrix;
         partMatrix = matrix;
 
         phBoundCapsuleLayout* capsule = Capsule(edge.m_part);
@@ -361,12 +343,12 @@ void phRopeLayout::UpdateMatrices() {
  * Moves the instance with the first vertex and gives its bound a sphere around
  * the vertex in the middle.
  */
-void phRopeLayout::UpdateBound(int32_t vertexCount) {
-    phInst* instance = phGuestPtr<phInst>(m_pInstance);
+void phRope::UpdateBound(int32_t vertexCount) {
+    phInst* const instance = m_pInst;
     phMat44& instanceMatrix = instance->m_matrix;
     instance->SetLastMatrix(&instanceMatrix);
 
-    const phRopeVertex* vertices = Vertices();
+    const phRopeVertex* vertices = m_pVertices;
     instanceMatrix.row[3] = m_instanceOffset + vertices[0].m_position - vertices[0].m_restPosition;
 
     int32_t middle = 0;
@@ -377,11 +359,11 @@ void phRopeLayout::UpdateBound(int32_t vertexCount) {
 
     // Not a true bound: the square of the distance is added to the radius of the capsule.
     const phVec4 toStart = centre - vertices[0].m_position;
-    float reachSq = Capsule(Edges()[0].m_part)->m_radius.x + phDot3(toStart, toStart);
+    float reachSq = Capsule(m_pEdges[0].m_part)->m_radius.x + phDot3(toStart, toStart);
     float totalLength = 0.0f;
     int32_t index = 0;
     do {
-        const phRopeEdge& edge = Edges()[index];
+        const phRopeEdge& edge = m_pEdges[index];
         totalLength = edge.m_length + totalLength;
         const phVec4 toVertex = centre - vertices[edge.m_vertex[1]].m_position;
         const float edgeReachSq = Capsule(edge.m_part)->m_radius.x + phDot3(toVertex, toVertex);
@@ -410,9 +392,9 @@ void phRopeLayout::UpdateBound(int32_t vertexCount) {
 // ── Contacts, constraints and forces ────────────────────────────────────────
 
 /** Vertex of an edge that is nearer to a position; the second one if both are equally near. */
-int32_t phRopeLayout::NearerVertex(const phRopeEdge& edge, const phVec4& position, float* distanceSq) const {
-    const phVec4 toFirst = Vertices()[edge.m_vertex[0]].m_position - position;
-    const phVec4 toSecond = Vertices()[edge.m_vertex[1]].m_position - position;
+int32_t phRope::NearerVertex(const phRopeEdge& edge, const phVec4& position, float* distanceSq) const {
+    const phVec4 toFirst = m_pVertices[edge.m_vertex[0]].m_position - position;
+    const phVec4 toSecond = m_pVertices[edge.m_vertex[1]].m_position - position;
     const float firstSq = phDot3(toFirst, toFirst);
     const float secondSq = phDot3(toSecond, toSecond);
     const bool isFirst = firstSq < secondSq;
@@ -420,7 +402,7 @@ int32_t phRopeLayout::NearerVertex(const phRopeEdge& edge, const phVec4& positio
     return edge.m_vertex[isFirst ? 0 : 1];
 }
 
-bool phRopeLayout::IgnoresPart(int32_t ignored, int32_t part) const {
+bool phRope::IgnoresPart(int32_t ignored, int32_t part) const {
     for (int32_t i = 0; i < m_ignoredPartCount[ignored]; i++) {
         if (m_ignoredParts[ignored][i] == part) {
             return true;
@@ -433,24 +415,21 @@ bool phRopeLayout::IgnoresPart(int32_t ignored, int32_t part) const {
  * phRope slot 6 (phRope_vfn_6) @ 0x823454A0 | size: 0x44C
  *
  * Turns the impacts of a pair into contacts of the vertices and empties the
- * list. Leaves it alone and returns true if the other behaviour wants it.
+ * list. Leaves it alone and returns true if the other behavior wants it.
  */
-bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) {
-    if (otherBehavior != nullptr && phGuestVCall<9, bool>(otherBehavior)) {
+bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior) {
+    if (otherBehavior != nullptr && otherBehavior->HandlesRopeImpacts()) {
         return true;
     }
 
-    const phImpactLayout& lastImpact = impacts->m_impacts[impacts->m_count - 1];
-    const uint32_t objectA = impacts->m_pInstance[0] != 0 ? impacts->m_pInstance[0] : lastImpact.m_pInstance[0];
-    const int own = m_pInstance == objectA ? 0 : 1;
+    const uint32_t first = impacts->LastInst(0);
+    const int own = AddressOf(m_pInst) == first ? 0 : 1;
     const int other = 1 - own;
-    const uint32_t otherAddress =
-        own != 0 ? objectA : (impacts->m_pInstance[1] != 0 ? impacts->m_pInstance[1] : lastImpact.m_pInstance[1]);
-    phInst* otherInstance = phGuestPtr<phInst>(otherAddress);
+    phInst* const otherInstance = phGuestPtr<phInst>(own != 0 ? first : impacts->LastInst(1));
 
     int32_t ignored = -1;
     for (int32_t i = 0; i < m_ignoredCount; i++) {
-        if (m_pIgnored[i] == otherAddress) {
+        if (m_pIgnored[i] == otherInstance) {
             if (m_ignoredPartCount[i] == -1) {
                 impacts->m_count = 0;
                 return false;
@@ -461,12 +440,12 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
     }
 
     const phBoundCompositeLayout* bound = Bound();
-    void* firstBound = own == 0 ? InstanceBound(phGuestPtr<phInst>(m_pInstance)) : InstanceBound(otherInstance);
-    phGuestVCall<27, void, phImpactListLayout*>(firstBound, impacts);  // fills the list
+    void* firstBound = InstanceBound(own == 0 ? m_pInst : otherInstance);
+    phGuestVCall<27, void, phImpactList*>(firstBound, impacts);  // fills the list
 
     const int32_t count = impacts->m_count;
     for (int32_t i = 0; i < count; i++) {
-        const phImpactLayout& impact = impacts->m_impacts[i];
+        const phImpact& impact = impacts->m_impacts[i];
         const int32_t part = impact.m_part[own];
         if (ignored != -1 && IgnoresPart(ignored, part)) {
             continue;
@@ -474,20 +453,22 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
 
         alignas(16) phVec4 normal = own == 0 ? impact.m_normal : kZero - impact.m_normal;
         alignas(16) phVec4 velocity;
-        GetVelocityAt(otherInstance, phGuestPtr<phCollider>(phImpactList_GetCollider(impacts, otherAddress)),
-                      &impact.m_position[other], impact.m_part[other], &velocity);
+        const uint32_t collider =
+            phImpactList_GetCollider(reinterpret_cast<const phImpactListLayout*>(impacts), AddressOf(otherInstance));
+        GetVelocityAt(otherInstance, phGuestPtr<phCollider>(collider), &impact.m_position[other], impact.m_part[other],
+                      &velocity);
 
         const float capsuleRadius = phGuestPtr<const phBoundCapsuleLayout>(
             phGuestPtr<const uint32_t>(bound->m_pChildren)[part])->m_radius.x;
         const phVec4 onAxis = normal * capsuleRadius + impact.m_position[own];
         float distanceSq;
         const int32_t vertexIndex =
-            NearerVertex(Edges()[phGuestPtr<const int32_t>(m_pEdgeOfPart)[part]], onAxis, &distanceSq);
+            NearerVertex(m_pEdges[m_pEdgeOfPart[part]], onAxis, &distanceSq);
         if (vertexIndex == -1) {
             continue;
         }
 
-        phRopeVertex& vertex = Vertices()[vertexIndex];
+        phRopeVertex& vertex = m_pVertices[vertexIndex];
         const float depth = impact.m_depth - kContactSlack;
         if (vertex.AddContact(&normal, phSelect(-depth, 0.0f, depth), &velocity) && m_isAsleep) {
             m_isAsleep = vertex.m_contactDepth <= m_sleepDistance && vertex.m_contactSpeed <= m_sleepSpeed;
@@ -497,7 +478,7 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
     return false;
 }
 
-bool phRopeLayout::IsHoldSmall(const phRopeVertex& vertex) const {
+bool phRope::IsHoldSmall(const phRopeVertex& vertex) const {
     return phDot3(vertex.m_holdMove, vertex.m_holdMove) <= m_sleepDistance * m_sleepDistance &&
            phDot3(vertex.m_holdVelocity, vertex.m_holdVelocity) <= m_sleepSpeed * m_sleepSpeed;
 }
@@ -508,13 +489,13 @@ bool phRopeLayout::IsHoldSmall(const phRopeVertex& vertex) const {
  * Keeps a vertex within the length of a point constraint. The vertex is chosen
  * once, near the constrained point. Always returns false.
  */
-bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeStep) {
+bool phRope::AcceptsConstraint(phPointConstraint* constraint, float invTimeStep, phImpact* /*impact*/) {
     phPointConstraint& c = *constraint;
     alignas(16) phVec4 target;
     int32_t ownPart;
     int32_t otherPart;
     phInst* otherInstance;
-    if (m_pInstance == c.m_pInst[0]) {
+    if (AddressOf(m_pInst) == c.m_pInst[0]) {
         ownPart = c.m_part[0];
         if (c.m_pInst[1] != 0) {
             c.GetWorldPoint(&c.m_target, phGuestPtr(c.m_pInst[1]), c.m_part[1], &target);
@@ -532,7 +513,7 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
 
     if (c.m_ropeVertex == -1) {
         alignas(16) phVec4 ownPoint;
-        if (m_pInstance == c.m_pInst[0]) {
+        if (AddressOf(m_pInst) == c.m_pInst[0]) {
             c.GetWorldPoint(&c.m_localPoint, phGuestPtr(c.m_pInst[0]), c.m_part[0], &ownPoint);
         } else if (c.m_pInst[1] != 0) {
             c.GetWorldPoint(&c.m_target, phGuestPtr(c.m_pInst[1]), c.m_part[1], &ownPoint);
@@ -541,11 +522,11 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
         }
         float distanceSq;
         c.m_ropeVertex =
-            NearerVertex(Edges()[phGuestPtr<const int32_t>(m_pEdgeOfPart)[ownPart]], ownPoint, &distanceSq);
+            NearerVertex(m_pEdges[m_pEdgeOfPart[ownPart]], ownPoint, &distanceSq);
         c.m_length = sqrtf(distanceSq) + c.m_length;
     }
 
-    phRopeVertex& vertex = Vertices()[c.m_ropeVertex];
+    phRopeVertex& vertex = m_pVertices[c.m_ropeVertex];
     const phVec4 toVertex = vertex.m_position - target;
     const float distanceSq = phDot3(toVertex, toVertex);
     const float lengthSq = c.m_length * c.m_length;
@@ -576,10 +557,10 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
 }
 
 /** phRope::AddForce (pongCreatureInst_58F0_wrh) @ 0x823458F0 | size: 0x158 — shares it between the ends of an edge */
-void phRopeLayout::AddForce(const phVec4* force, const phVec4* position, int32_t edgeIndex) {
-    const phRopeEdge& edge = Edges()[edgeIndex];
-    phRopeVertex& first = Vertices()[edge.m_vertex[0]];
-    phRopeVertex& second = Vertices()[edge.m_vertex[1]];
+void phRope::AddForce(const phVec4* force, const phVec4* position, int32_t edgeIndex) {
+    const phRopeEdge& edge = m_pEdges[edgeIndex];
+    phRopeVertex& first = m_pVertices[edge.m_vertex[0]];
+    phRopeVertex& second = m_pVertices[edge.m_vertex[1]];
     const phVec4 toFirst = *position - first.m_position;
     const phVec4 toSecond = *position - second.m_position;
     const float distanceToFirst = sqrtf(phDot3(toFirst, toFirst));

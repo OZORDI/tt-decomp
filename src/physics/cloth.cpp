@@ -1,28 +1,20 @@
 /**
- * cloth.cpp — destructors of the cloth classes and the behaviour that makes a
- * verlet cloth follow and collide with physics instances.
- *
- * Free functions over partial guest layouts: the class declarations in
- * ph_soft_body.hpp have no fields and unnamed slots. The older cloth.hpp is no
- * longer included; it declared conflicting versions of the same classes.
+ * cloth.cpp — rage::phClothVerletBehavior and the destructors of the cloth classes
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include "environment_cloth.hpp"
+#include "ph_collider.hpp"
 #include "ph_inst.hpp"
 #include "ph_level.hpp"
 #include "ph_verlet_cloth.hpp"
+#include "ph_world.hpp"
 
 extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-
 using rage::phClothArray;
 using rage::phVerletCloth;
-
-
-static void* GetBound(const rage::phInst* instance) {
-    return instance->Bound();
-}
 
 static void ClearArray(phClothArray* array) {
     if (array->m_capacity == 0) {
@@ -50,111 +42,89 @@ static void* FreeIfRequested(void* self, uint32_t flags) {
 
 // ── phClothVerletBehavior ───────────────────────────────────────────────────
 
-/** @ 0x82421F70 | size: 0x68. The base vtable is left installed. */
-void phClothVerletBehavior_Destructor(void* self) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
-    behavior->m_pVtable = 0x82079010;
-    FreeArray(&behavior->m_colliders);
-    FreeArray(&behavior->m_instances);
-    behavior->m_pVtable = 0x82065080;
+namespace rage {
+
+phClothVerletBehavior::phClothVerletBehavior(const ResourceMap& /*map*/) : m_instances{}, m_colliders{} {
+    ResourceMap::PlacePointer(m_pCloth);
 }
 
-/** Slot 0. @ 0x82421F20 | size: 0x50 */
-void* phClothVerletBehavior_ScalarDtor(void* self, uint32_t flags) {
-    phClothVerletBehavior_Destructor(self);
-    return FreeIfRequested(self, flags);
+/** phClothVerletBehavior::~phClothVerletBehavior @ 0x82421F70 | size: 0x68 */
+phClothVerletBehavior::~phClothVerletBehavior() {
+    FreeArray(&m_colliders);
+    FreeArray(&m_instances);
 }
 
-/** Slot 1. Forgets the contacts. @ 0x823D7C50 | size: 0x40 */
-void phClothVerletBehavior_Reset(void* self) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
-    ClearArray(&behavior->m_instances);
-    ClearArray(&behavior->m_colliders);
+/** phClothVerletBehavior::Reset @ 0x823D7C50 | size: 0x40 */
+void phClothVerletBehavior::Reset() {
+    ClearArray(&m_instances);
+    ClearArray(&m_colliders);
 }
 
 /**
- * Slot 5 @ 0x82421FD8 | size: 0x188
+ * phClothVerletBehavior::Update @ 0x82421FD8 | size: 0x188
  *
- * Updates the cloth against the instances collected since the last call, then
- * moves its own instance to the cloth's centre (without rotation) and gives
- * the instance's bound the cloth's radius.
+ * Moves the cloth, then its instance to the middle of the cloth, without a rotation. The bound of the instance gets
+ * the radius of the cloth.
  */
-void phClothVerletBehavior_Update(void* self, float timeStep) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
-    phVerletCloth* cloth = phGuestPtr<phVerletCloth>(behavior->m_pCloth);
-    const float previousRadius = cloth->m_radius.x;
+void phClothVerletBehavior::Update(float timeStep) {
+    const float previousRadius = m_pCloth->m_radius.x;
+    m_pCloth->Update(timeStep, &m_instances, &m_colliders);
+    m_pCloth->UpdateSphere();
+    Reset();
 
-    cloth->Update(timeStep, &behavior->m_instances, &behavior->m_colliders);
-    cloth->UpdateSphere();
-    phClothVerletBehavior_Reset(self);
-
-    rage::phInst* instance = phGuestPtr<rage::phInst>(behavior->m_pInstance);
-    const float radius = cloth->m_radius.x;
+    const float radius = m_pCloth->m_radius.x;
     // w of the axes is not set in the original.
-    instance->m_matrix = {
-        {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, cloth->m_centre}};
+    m_pInst->m_matrix = {
+        {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, m_pCloth->m_centre}};
 
-    void* bound = GetBound(instance);
+    void* bound = m_pInst->Bound();
     *reinterpret_cast<float*>(static_cast<uint8_t*>(bound) + 0x08) = radius;
     *reinterpret_cast<phVec4*>(static_cast<uint8_t*>(bound) + 0x70) = phSplat(radius);
     phGuestVCall<37>(bound);  // recalculate extents
     const phVec4 zero = phSplat(0.0f);  // @ 0x82606750
     phGuestVCall<6, void, const phVec4*>(bound, &zero);  // set centroid offset
 
-    static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateRadius(instance->m_levelIndex, previousRadius);
+    static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
 }
-
-/** A pair of touching instances; only what the next function reads. */
-struct clothContactLayout {
-    uint32_t m_entryCount;         // +0x0000  0xB0-byte entries, starting at +0xB0
-    uint8_t  m_unk0004[0x42A4];
-    uint32_t m_colliders[2];       // +0x42A8
-    uint32_t m_instances[2];       // +0x42B0  null: taken from the last entry
-};
-PH_CHECK_OFFSET(clothContactLayout, m_instances, 0x42B0);
 
 /**
- * Slot 6 @ 0x82422160 | size: 0x15C
+ * phClothVerletBehavior::AcceptsImpacts @ 0x82422160 | size: 0x15C
  *
- * Records the other party of a contact for the next update. Its bound is told
- * through slots 1 (with 1) and 3 (with +0xA0 of the collider). The original
- * does not check for a null collider here; nor does this.
+ * Keeps the other instance for the next step of the cloth, which handles the contact itself. Like the original it does
+ * not check for an instance without a collider. The original returns no value if it does not keep the
+ * instance; what is in the register then nearly always counts as true.
  */
-void phClothVerletBehavior_AddContact(void* self, const void* contactPtr) {
-    clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
-    const clothContactLayout* contact = static_cast<const clothContactLayout*>(contactPtr);
-    if (!behavior->m_collides) {
-        return;
+bool phClothVerletBehavior::AcceptsImpacts(phImpactList* impacts, phInstBehavior* /*other*/) {
+    constexpr int kMaxInstances = 255;
+    if (!m_collides) {
+        return true;
     }
 
-    const uint32_t* lastEntry = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(contactPtr) +
-                                                                  contact->m_entryCount * 0xB0);
-    uint32_t other = contact->m_instances[0] != 0 ? contact->m_instances[0] : lastEntry[0];
-    if (other == behavior->m_pInstance) {
-        other = contact->m_instances[1] != 0 ? contact->m_instances[1] : lastEntry[1];
+    uint32_t other = impacts->LastInst(0);
+    if (other == phGuestAddress(m_pInst)) {
+        other = impacts->LastInst(1);
     }
-
-    uint32_t collider = 0;
-    if (other == contact->m_instances[0]) {
-        collider = contact->m_colliders[0];
-    } else if (other == contact->m_instances[1]) {
-        collider = contact->m_colliders[1];
+    uint32_t colliderAddress = 0;
+    if (other == impacts->m_pInst[0]) {
+        colliderAddress = impacts->m_pCollider[0];
+    } else if (other == impacts->m_pInst[1]) {
+        colliderAddress = impacts->m_pCollider[1];
     }
-
-    if (behavior->m_instances.m_count >= 255) {
+    if (m_instances.m_count >= kMaxInstances) {
         nop_8240E6D0("max collision objects exceeded for cloth");
-        return;
+        return true;
     }
 
-    uint8_t* colliderObject = phGuestPtr<uint8_t>(collider);
-    const uint32_t* colliderInstance = reinterpret_cast<const uint32_t*>(colliderObject + 0x10);
-    phGuestVCall<1, void, int>(GetBound(phGuestPtr<const rage::phInst>(*colliderInstance)), 1);
-    phGuestVCall<3, void, const void*>(GetBound(phGuestPtr<const rage::phInst>(*colliderInstance)),
-                                       colliderObject + 0xA0);
-
-    Append(&behavior->m_instances, other);
-    Append(&behavior->m_colliders, collider);
+    const phCollider* const collider = phGuestPtr<const phCollider>(colliderAddress);
+    phGuestVCall<1, void, int>(phGuestPtr<const phInst>(collider->m_pInstance)->Bound(), 1);
+    phGuestVCall<3, void, const phMat44*>(phGuestPtr<const phInst>(collider->m_pInstance)->Bound(),
+                                          &collider->m_matrix);
+    Append(&m_instances, other);
+    Append(&m_colliders, colliderAddress);
+    return false;
 }
+
+} // namespace rage
 
 // ── Other classes ───────────────────────────────────────────────────────────
 

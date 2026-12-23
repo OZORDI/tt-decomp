@@ -76,9 +76,9 @@ void Constrain(const phRopeVertex& vertex, phVec4* change, const phVec4& holdCha
 }
 
 /** Adds the force of the spring of an edge to both vertices and derives its changes, the `spring`th ones. */
-void PrepareSpring(const phRopeLayout& rope, const phRopeEdge& edge, const phRopeSprings& springs, int32_t spring) {
-    phRopeVertex& a = rope.Vertices()[edge.m_vertex[0]];
-    phRopeVertex& b = rope.Vertices()[edge.m_vertex[1]];
+void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprings& springs, int32_t spring) {
+    phRopeVertex& a = rope.m_pVertices[edge.m_vertex[0]];
+    phRopeVertex& b = rope.m_pVertices[edge.m_vertex[1]];
     const phVec4 difference = b.m_position - a.m_position;
     const float distance = sqrtf(phDot3(difference, difference));
     const float shortest = edge.m_length * 0.5f;
@@ -132,9 +132,9 @@ void PrepareSpring(const phRopeLayout& rope, const phRopeEdge& edge, const phRop
 }
 
 /** Adds the force that a spring gains by the current change of its vertices. */
-void ApplySpring(const phRopeLayout& rope, const phRopeEdge& edge, const phRopeSprings& springs, int32_t spring) {
-    phRopeVertex& a = rope.Vertices()[edge.m_vertex[0]];
-    phRopeVertex& b = rope.Vertices()[edge.m_vertex[1]];
+void ApplySpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprings& springs, int32_t spring) {
+    phRopeVertex& a = rope.m_pVertices[edge.m_vertex[0]];
+    phRopeVertex& b = rope.m_pVertices[edge.m_vertex[1]];
     const phVec4 move = a.m_move - b.m_move;
     const phVec4 velocity = a.m_velocityChange - b.m_velocityChange;
 
@@ -153,8 +153,8 @@ void ApplySpring(const phRopeLayout& rope, const phRopeEdge& edge, const phRopeS
     b.m_force = b.m_force - byMoveSq;
 }
 
-void ApplySprings(const phRopeLayout& rope, const phRopeSprings& springs) {
-    const phRopeEdge* edges = rope.Edges();
+void ApplySprings(const phRope& rope, const phRopeSprings& springs) {
+    const phRopeEdge* edges = rope.m_pEdges;
     int32_t spring = 0;
     int32_t index = 0;
     do {
@@ -282,12 +282,12 @@ int32_t phRopeVertex::Advance(float timeStep, float drag) {
 // ── Rope ────────────────────────────────────────────────────────────────────
 
 /** Pulls the ends of edges together that are still too long. */
-void phRopeLayout::ShortenEdges() {
+void phRope::ShortenEdges() {
     int32_t index = 0;
     do {
-        const phRopeEdge& edge = Edges()[index];
-        phRopeVertex& a = Vertices()[edge.m_vertex[0]];
-        phRopeVertex& b = Vertices()[edge.m_vertex[1]];
+        const phRopeEdge& edge = m_pEdges[index];
+        phRopeVertex& a = m_pVertices[edge.m_vertex[0]];
+        phRopeVertex& b = m_pVertices[edge.m_vertex[1]];
         const phVec4 difference = b.m_position - a.m_position;
         const float distance = sqrtf(phDot3(difference, difference));
         const phVec4 direction = phScale3(difference, 1.0f / distance);
@@ -314,14 +314,14 @@ void phRopeLayout::ShortenEdges() {
 }
 
 /** Prepares the vertices for the next step. Returns whether one of them moved. */
-bool phRopeLayout::FinishStep(int32_t* vertexCount) {
+bool phRope::FinishStep(int32_t* vertexCount) {
     const float sleepDistanceSq = m_sleepDistance * m_sleepDistance;
     const float sleepSpeedSq = m_sleepSpeed * m_sleepSpeed;
     bool moved = false;
     int32_t count = 0;
     int32_t index = 0;
     do {
-        phRopeVertex& vertex = Vertices()[index];
+        phRopeVertex& vertex = m_pVertices[index];
         count++;
         const phVec4 move = vertex.m_position - vertex.m_lastPosition;
         const phVec4 change = vertex.m_velocity - vertex.m_lastVelocity;
@@ -345,7 +345,7 @@ bool phRopeLayout::FinishStep(int32_t* vertexCount) {
 }
 
 /** phRope slot 5, Update (phRope_vfn_5) @ 0x823435D8 | size: 0x151C */
-void phRopeLayout::Update(float timeStep) {
+void phRope::Update(float timeStep) {
     if (m_isAsleep) {
         return;
     }
@@ -353,7 +353,7 @@ void phRopeLayout::Update(float timeStep) {
     const phVec4* gravity = reinterpret_cast<const phVec4*>(g_gravity);
     int32_t index = 0;
     do {
-        phRopeVertex& vertex = Vertices()[index];
+        phRopeVertex& vertex = m_pVertices[index];
         vertex.m_lastPosition = vertex.m_position;
         vertex.m_lastVelocity = vertex.m_velocity;
         vertex.m_outsideForce = vertex.m_totalForce;
@@ -368,7 +368,7 @@ void phRopeLayout::Update(float timeStep) {
     index = 0;
     do {
         edgeCount++;
-        index = Edges()[index].m_next;
+        index = m_pEdges[index].m_next;
     } while (index != -1);
 
     const float iterationTime = timeStep * kPerIteration;
@@ -377,13 +377,13 @@ void phRopeLayout::Update(float timeStep) {
     for (int32_t pass = 0; pass < kPasses; pass++) {
         index = 0;
         do {
-            index = Vertices()[index].BeginIterations(gravity, m_drag, kPerIteration);
+            index = m_pVertices[index].BeginIterations(gravity, m_drag, kPerIteration);
         } while (index != -1);
 
         int32_t spring = 0;
         index = 0;
         do {
-            const phRopeEdge& edge = Edges()[index];
+            const phRopeEdge& edge = m_pEdges[index];
             PrepareSpring(*this, edge, springs, spring++);
             index = edge.m_next;
         } while (index != -1);
@@ -391,13 +391,13 @@ void phRopeLayout::Update(float timeStep) {
         for (int32_t iteration = 0; iteration < kIterations; iteration++) {
             index = 0;
             do {
-                index = Vertices()[index].Predict(iterationTime, m_drag);
+                index = m_pVertices[index].Predict(iterationTime, m_drag);
             } while (index != -1);
             ApplySprings(*this, springs);
 
             index = 0;
             do {
-                index = Vertices()[index].Advance(iterationTime, m_drag);
+                index = m_pVertices[index].Advance(iterationTime, m_drag);
             } while (index != -1);
             ApplySprings(*this, springs);
         }
@@ -411,7 +411,7 @@ void phRopeLayout::Update(float timeStep) {
     m_isAsleep = !FinishStep(&vertexCount);
     UpdateBound(vertexCount);
     UpdateMatrices();
-    static_cast<phSimulator*>(g_phSimulatorPtr)->TestInactive(phGuestPtr<phInst>(m_pInstance)->m_levelIndex);
+    static_cast<phSimulator*>(g_phSimulatorPtr)->TestInactive(m_pInst->m_levelIndex);
 }
 
 }  // namespace rage

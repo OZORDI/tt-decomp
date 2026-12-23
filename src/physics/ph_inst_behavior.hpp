@@ -9,7 +9,9 @@
 
 namespace rage {
 
+struct phImpact;
 struct phImpactList;
+struct phPointConstraint;
 
 /**
  * rage::phInstBehavior [vtable @ 0x82065080]. The simulator has a list of them,
@@ -33,8 +35,10 @@ public:
     virtual bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) = 0;         // [6]
     /** Whether the instance can be hit. */
     virtual bool CanBeHit() const = 0;                                                     // [7]
-    /** Whether a constraint between points of two instances is handled as usual. */
-    virtual bool AcceptsConstraint() { return true; }                                      // [8] shared
+    /** Whether a constraint of the instance is handled as usual. `impact` is the one that would keep it. */
+    virtual bool AcceptsConstraint(phPointConstraint* /*constraint*/, float /*invTimeStep*/, phImpact* /*impact*/) {
+        return true;
+    }                                                                                      // [8] shared
     /** Whether it handles the impacts with a rope, instead of the rope. */
     virtual bool HandlesRopeImpacts() const { return false; }                              // [9] shared
 
