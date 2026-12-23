@@ -89,7 +89,7 @@ public:
 };
 
 /** pongCutScene — vtable @ 0x820656B0, 0x1C bytes. Plays its children at the same time, until it is skipped. */
-class pongCutScene final : public pongCSActionWithData<gdCutSceneData> {
+class pongCutScene : public pongCSActionWithData<gdCutSceneData> {
 public:
     void Reset() override;                                  // [5]  @ 0x82349A78
     bool IsFinished() override;                             // [8]  @ 0x82349530
@@ -102,13 +102,13 @@ public:
 };
 
 /** pongCSActionDoTogether — vtable @ 0x820656EC, 0x10 bytes. What the base class does. */
-class pongCSActionDoTogether final : public pongCSAction {
+class pongCSActionDoTogether : public pongCSAction {
 public:
     Type GetType() const override { return kDoTogether; }   // [10] @ 0x8210CBD0
 };
 
 /** pongCSActionDoInOrder — vtable @ 0x82065728, 0x14 bytes. Plays one child after the other. */
-class pongCSActionDoInOrder final : public pongCSAction {
+class pongCSActionDoInOrder : public pongCSAction {
 public:
     void Reset() override;                                  // [5]  @ 0x82349680
     void Play() override;                                   // [6]  @ 0x823496B8
@@ -122,7 +122,7 @@ public:
 };
 
 /** pongCSActionLoop — vtable @ 0x82065764, 0x18 bytes. */
-class pongCSActionLoop final : public pongCSActionWithData<gdCSActionLoopData> {
+class pongCSActionLoop : public pongCSActionWithData<gdCSActionLoopData> {
 public:
     void Reset() override;                                  // [5]  @ 0x82349808
     void Play() override;                                   // [6]  @ 0x82349840
@@ -139,7 +139,7 @@ private:
 };
 
 /** pongCSActionIf — vtable @ 0x820657A0, 0x1C bytes. */
-class pongCSActionIf final : public pongCSActionWithData<gdCSActionIfData> {
+class pongCSActionIf : public pongCSActionWithData<gdCSActionIfData> {
 public:
     void Load() override;                                   // [3]  @ 0x823499F0
     void Reset() override;                                  // [5]  @ 0x82349A78, shared with pongCutScene
@@ -158,13 +158,13 @@ private:
 };
 
 /** pongCSActionElse — vtable @ 0x820657DC, 0x10 bytes. What the base class does. */
-class pongCSActionElse final : public pongCSAction {
+class pongCSActionElse : public pongCSAction {
 public:
     Type GetType() const override { return kElse; }         // [10] @ 0x8210CC70
 };
 
 /** pongCSActionWait — vtable @ 0x82065818, 0x18 bytes. */
-class pongCSActionWait final : public pongCSLeafAction<gdCSActionWaitData> {
+class pongCSActionWait : public pongCSLeafAction<gdCSActionWaitData> {
 public:
     void Reset() override;                                  // [5]  @ 0x82349FC0
     void Play() override;                                   // [6]  same function
@@ -177,7 +177,7 @@ public:
 };
 
 /** pongCSActionCamAnim — vtable @ 0x82065854, 0x20 bytes. Shows one camera shot or a sequence of them. */
-class pongCSActionCamAnim final : public pongCSLeafAction<gdCSActionCamAnimData> {
+class pongCSActionCamAnim : public pongCSLeafAction<gdCSActionCamAnimData> {
 public:
     void Load() override;                                   // [3]  @ 0x8234A038
     void SelectAnimations() override;                       // [4]  @ 0x8234A108
@@ -193,7 +193,7 @@ public:
 };
 
 /** pongCSActionCharAnim — vtable @ 0x82065890, 0x24 bytes. Animates a character and shows it with the camera. */
-class pongCSActionCharAnim final : public pongCSLeafAction<gdCSActionCharAnimData> {
+class pongCSActionCharAnim : public pongCSLeafAction<gdCSActionCharAnimData> {
 public:
     void Load() override;                                   // [3]  @ 0x8234A4B8
     void SelectAnimations() override;                       // [4]  @ 0x8234A590
@@ -212,42 +212,42 @@ public:
 };
 
 /** pongCSActionCharVisible — vtable @ 0x820658CC, 0x14 bytes. */
-class pongCSActionCharVisible final : public pongCSLeafAction<gdCSActionCharVisibleData> {
+class pongCSActionCharVisible : public pongCSLeafAction<gdCSActionCharVisibleData> {
 public:
     void Play() override;                                   // [6]  @ 0x8234ABC8
     Type GetType() const override { return kCharVisible; }  // [10] @ 0x8210CD30
 };
 
 /** pongCSActionPlayAudio — vtable @ 0x82065908, 0x14 bytes. */
-class pongCSActionPlayAudio final : public pongCSLeafAction<gdCSActionPlayAudioData> {
+class pongCSActionPlayAudio : public pongCSLeafAction<gdCSActionPlayAudioData> {
 public:
     void Play() override;                                   // [6]  @ 0x8234AC28
     Type GetType() const override { return kPlayAudio; }    // [10] @ 0x8210CD68
 };
 
 /** pongCSActionLvlAnim — vtable @ 0x82065944, 0x14 bytes. */
-class pongCSActionLvlAnim final : public pongCSLeafAction<gdCSActionLvlAnimData> {
+class pongCSActionLvlAnim : public pongCSLeafAction<gdCSActionLvlAnimData> {
 public:
     void Play() override;                                   // [6]  @ 0x8234AC88
     Type GetType() const override { return kLvlAnim; }      // [10] @ 0x82348860
 };
 
 /** pongCSActionLvlAmbAnim — vtable @ 0x82065980, 0x14 bytes. */
-class pongCSActionLvlAmbAnim final : public pongCSLeafAction<gdCSActionLvlAmbAnimData> {
+class pongCSActionLvlAmbAnim : public pongCSLeafAction<gdCSActionLvlAmbAnimData> {
 public:
     void Play() override;                                   // [6]  @ 0x8234AD10
     Type GetType() const override { return kLvlAmbAnim; }   // [10] @ 0x8216EB20
 };
 
 /** pongCSActionCharAmbAnim — vtable @ 0x820659BC, 0x14 bytes. */
-class pongCSActionCharAmbAnim final : public pongCSLeafAction<gdCSActionCharAmbAnimData> {
+class pongCSActionCharAmbAnim : public pongCSLeafAction<gdCSActionCharAmbAnimData> {
 public:
     void Play() override;                                   // [6]  @ 0x8234AD98
     Type GetType() const override { return kCharAmbAnim; }  // [10] @ 0x82348868
 };
 
 /** pongCSActionShowAllAmbients — vtable @ 0x820659F8, 0x14 bytes. */
-class pongCSActionShowAllAmbients final : public pongCSLeafAction<gdCSActionShowAllAmbientsData> {
+class pongCSActionShowAllAmbients : public pongCSLeafAction<gdCSActionShowAllAmbientsData> {
 public:
     void Play() override;                                       // [6]  @ 0x8234AE88
     Type GetType() const override { return kShowAllAmbients; }  // [10] @ 0x82348870
