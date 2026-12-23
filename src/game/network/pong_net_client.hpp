@@ -150,6 +150,7 @@ public:
         m_onReset = onReset;
     }
 
+    pongnet::NetBallOwner& GetBallOwner() { return m_ballOwner; }
     bool HasGameLogic() const { return m_pGameLogic != nullptr; }
 
     /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */

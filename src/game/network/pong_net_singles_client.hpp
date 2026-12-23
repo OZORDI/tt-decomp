@@ -47,6 +47,18 @@ public:
     bool IsHitMissing() const;
     /** Stores where the players stand and sends the match data to new spectators. @ 0x82395D90 */
     void SendMatchData();
+    /**
+     * Brings the other machine to `state`, which this one is in, and stays there `extraTime` seconds longer. Does
+     * nothing while the machines are being synchronised. @ 0x823961F0
+     */
+    void SyncState(int state, float extraTime, const char* stateName);
+    bool IsSyncing() const { return m_stateSync.m_unk3C != 0; }
+    /** Shows what the message with the emote and the replay has told, see m_pPendingEmote. @ 0x82395F78 */
+    void UsePendingEmote();
+    /** Tells the clients when it is too late to watch a match that takes so many seconds. @ 0x82396420 */
+    void SetSpectatorCutoff(float matchSeconds);
+    /** Whether it is a ranked match of a session. @ 0x82396530 */
+    static bool IsRankedSession();
     /** Whether messages for this connection are possible: the other player or a spectator. @ 0x82399998 */
     static bool IsConnected(SinglesNetworkClient* client, int connection);
 
@@ -125,7 +137,6 @@ private:
     void OnConnectionClosed(int connection);
 
     void UsePendingSwing();                                    // @ 0x82395A50
-    void UsePendingEmote();                                    // @ 0x82395F78
     void AddHitMessage(bool isHomePlayer, float hitTime);      // @ 0x823960C0
     void RequestLoadingState();                                // @ 0x82396598
     void StorePlayerPositions();                               // @ 0x823966F0
@@ -134,6 +145,7 @@ private:
     static void OnServeAcknowledged(SinglesNetworkClient* client);   // @ 0x823966B8
     static void OnHitAcknowledged(SinglesNetworkClient* client);     // @ 0x823966C8
     static void OnEmoteAcknowledged(SinglesNetworkClient* client);   // @ 0x823966D8
+    static void OnSpectatorCutoff(void* client);               // @ 0x82396518
     static void GetLogicState(SinglesNetworkClient* client, int32_t* state);     // @ 0x82396690
     static void GetConnection(SinglesNetworkClient* client, int32_t* connection);   // @ 0x823966A0
 };

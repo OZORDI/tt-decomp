@@ -35,7 +35,7 @@ public:
     void onReset() override;                                // [10] @ 0x82102A58
     void OnBeforeUpdate() override;                         // [11] @ 0x82102A90
     bool onIsStateChangeOK(int state) override;             // [13] @ 0x82102B60
-    void vfn_15() override;                                 // [15] @ 0x82102BC0  shows the target
+    void Draw() override;                                   // [15] @ 0x82102BC0  shows the target
     void OnMessage(const pongMessage* message) override;    // [18] @ 0x82102BF0
     bool IsTraining() const override { return true; }       // [19] @ 0x8210CBD0
 
@@ -53,7 +53,6 @@ public:
     /** Whether the drill is over. Without a drill it always is, and counts as passed. */
     bool IsDrillFinished(uint8_t* pPassed) const;
 
-    uint32_t m_unk14;                               // +0x14
     XmlTree m_tuning;                    // +0x18
     pongTrainingDrill* m_pDrills[kDrillCount];      // +0x28  by pongDrillType
     int32_t m_drill;                                // +0x54  a pongDrillType, -1 = none

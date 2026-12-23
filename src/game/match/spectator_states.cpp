@@ -86,11 +86,11 @@ Ret CallVirtual(void* object, size_t slot, Args... args) {
 extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
     fsmMachine_Reset(self);
 
-    uint8_t* score = static_cast<uint8_t*>(g_pMatchData);
-    *reinterpret_cast<int32_t*>(score + 292) = -1;
-    *reinterpret_cast<int32_t*>(score + 296) = -1;
-    *reinterpret_cast<int32_t*>(score + 300) = -1;
-    static_cast<MatchScore*>(g_pMatchData)->Reset();
+    auto* const score = static_cast<MatchScore*>(g_pMatchData);
+    score->m_hitter = -1;
+    score->m_server = -1;
+    score->m_pointWinner = MatchScore::kNoWinner;
+    score->Reset();
 
     static_cast<SpectatorLogic*>(self)->snapshot = {-1, 0xFF, {0, 0, 0, 0, 0, 0}, 0xFF, 0.0f};
 }
@@ -118,7 +118,7 @@ extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
     bool running = false;
     if (context[12] != 0) {
         const MatchScore* score = static_cast<const MatchScore*>(g_pMatchData);
-        running = score->m_unk66 != 0 || score->IsMatchOver() ||
+        running = score->m_isTimeExpired != 0 || score->IsMatchOver() ||
                   logic->spectatorModeActive != 0;
     }
     context[13] = running ? 1 : 0;
@@ -192,7 +192,6 @@ void gmLogicSpectator_FindServingPlayer(void* self) {
     constexpr int kWithScore = 2;
     constexpr int kMatchLength = 0x18;      // in the options
     constexpr int kIsHost = 0x14D;          // in the match settings, bool
-    constexpr int kServingPlayer = 0x128;   // in the match
 
     auto* client = static_cast<const uint8_t*>(static_cast<SpectatorLogic*>(self)->gameObject);
     if (client == nullptr || *reinterpret_cast<const int32_t*>(client + kMatchDataKind) != kWithScore) {
@@ -211,5 +210,5 @@ void gmLogicSpectator_FindServingPlayer(void* self) {
     if (*(static_cast<const uint8_t*>(g_pGameData) + kIsHost) == 0) {
         isBeginner = !isBeginner;
     }
-    *reinterpret_cast<int32_t*>(static_cast<uint8_t*>(g_pMatchData) + kServingPlayer) = isBeginner ? 0 : 1;
+    static_cast<MatchScore*>(g_pMatchData)->m_server = isBeginner ? 0 : 1;
 }

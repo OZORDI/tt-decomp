@@ -65,7 +65,7 @@ public:
     int32_t m_gameType;             // +0x08
     bool m_bTimedPoints;            // +0x0C
     bool m_bCanResume;              // +0x0D  a match is running
-    int32_t m_unk10;                // +0x10
+    float m_timeLimit;              // +0x10  seconds, of a match with m_bTimedPoints
     int32_t m_trainingType;         // +0x14  0 = no training
     uint8_t m_unk18[3];             // +0x18
     bool m_bQuitRequested;          // +0x1B
@@ -85,16 +85,21 @@ public:
     const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     PlayerSetup m_wishes[kMaxPlayers];          // +0x64  before the locks and the other player were looked at
-    uint8_t m_unk7C[0x18];          // +0x7C
-    float m_matchTime;              // +0x94
+    uint8_t m_unk7C[0x14];          // +0x7C
+    float m_logicTime;              // +0x90  seconds since the match began, with the time between the rallies
+    float m_matchTime;              // +0x94  of the rallies only, as the next one
     float m_tournamentTime;         // +0x98
-    uint8_t m_unk9C[0x10];          // +0x9C
+    int32_t m_unk9C[2];             // +0x9C  0 after each point
+    uint8_t m_unkA4[8];             // +0xA4
     struct Unknown {
         bool m_unk00;               // +0x00  the player's time and points are also counted separately
         uint8_t m_unk01[0x0B];      // +0x01
     };
     Unknown m_unkAC[kMaxPlayers][3];            // +0xAC
-    uint8_t m_unkF4[0x12C - 0xF4];  // +0xF4
+    uint8_t m_unkF4[0x120 - 0xF4];  // +0xF4
+    bool m_unk120;                  // +0x120  together they choose who is shown before the serve
+    bool m_unk121;                  // +0x121
+    uint8_t m_unk122[0x12C - 0x122];    // +0x122
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
     int32_t m_serveSetting;         // +0x134

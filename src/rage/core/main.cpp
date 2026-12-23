@@ -11,6 +11,7 @@
 
 #include "crt/crt_internal.h"
 #include "rage/sys_mem_simple_allocator.h"
+#include "game/match/match_score.hpp"
 #include "globals.h"
 #include "rage/archives.hpp"
 #include "rage/dirty_disc.hpp"
@@ -122,8 +123,6 @@ struct GameShellParams {
 void* pongMatchSettings_Create();                   // operator new(0x15C) and constructor 0x821C77E8
 void pongMatchSettings_Init(void* settings);        // [1] @ 0x821C7948
 void pongMatchSettings_Delete(void* settings);      // [0] @ 0x821C7900
-void* pongMatchScore_Create();                      // operator new(0x130) and constructor 0x82100B78
-void pongMatchScore_Delete(void* score);            // [0] @ 0x823083F8
 gameLoop* gameShell_Create();                       // operator new(0x250) and constructor 0x822BC2D0
 void gameShell_Delete(gameLoop* shell);             // [0] @ 0x822BC3D8
 
@@ -240,7 +239,7 @@ static int GameMain() {
     MountArchives(mainArchive);
 
     g_pGameData = pongMatchSettings_Create();
-    g_pMatchData = pongMatchScore_Create();
+    g_pMatchData = new MatchScore;
     pongMatchSettings_Init(g_pGameData);
 
     GameShellParams params = {};
@@ -284,7 +283,7 @@ static int GameMain() {
     gameLoop_Shutdown_94B8(g_pShell);
     gameShell_Delete(g_pShell);
     g_pShell = nullptr;
-    pongMatchScore_Delete(g_pMatchData);
+    delete static_cast<MatchScore*>(g_pMatchData);
     g_pMatchData = nullptr;
     pongMatchSettings_Delete(g_pGameData);
     g_pGameData = nullptr;

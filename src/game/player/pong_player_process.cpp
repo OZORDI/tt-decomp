@@ -312,7 +312,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
 
     shot->m_flags &= 0xFF;
     shot->m_tableTargetKick = noKick;
-    shot->m_unk0C0 = static_cast<uint16_t>(static_cast<const MatchScore*>(g_pMatchData)->m_unk18);
+    shot->m_unk0C0 = static_cast<uint16_t>(static_cast<const MatchScore*>(g_pMatchData)->m_rallyCount);
     StampShot(shot);
     player->m_unk1E4 = shot->m_tableTargetPos[0];
     player->m_unk1E8 = shot->m_tableTargetPos[1];

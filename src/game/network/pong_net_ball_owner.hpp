@@ -12,8 +12,8 @@ namespace pongnet {
  * Part of LogicNetworkClient, 0x10 bytes. Its own name is not known. The hits of the
  * owner count; the other machine uses what it receives.
  *
- * Reset() locks the object and nothing found so far unlocks it. So after the first
- * serve of a match neither machine is the owner and all events here do nothing.
+ * Reset() locks the object; gmLogicSinglesMatch unlocks it before each serve and locks
+ * it again after the rally.
  */
 struct NetBallOwner {
     enum Event : int32_t {

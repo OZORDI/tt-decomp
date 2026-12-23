@@ -233,6 +233,18 @@ void NetDataQuery::CreateStates() {
     m_pStates[kFinish] = new QueryStateFinish(this);
 }
 
+/** NetDataQuery::Request @ 0x823D18B0 | size: 0xA8 */
+void NetDataQuery::Request(uint16_t tag, const netCallback& onReceived) {
+    Reset();
+    m_block.m_tag = tag;
+    m_block.m_byteCount = 0;
+    m_onReceived = onReceived;
+    m_onFailed = netCallback{};
+    m_unk214 = 1;
+    m_result = kWaiting;
+    SetNextState(kRequestData);
+}
+
 /** NetDataQuery::onReset @ 0x823D17C8 | size: 0x84. The received bytes stay as they are. */
 void NetDataQuery::onReset() {
     m_block.m_tag = 0;

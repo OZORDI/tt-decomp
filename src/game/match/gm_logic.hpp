@@ -7,13 +7,13 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "pong_context.hpp"
 
-/** gmLogic::stateBase in the original. Slots 7 to 12 are those of the state machine, 14 on are added here. */
+/** Slots 7 to 12 are those of the state machine, 14 on are added here. */
 class gmLogicState : public pongnet::State {
 public:
-    virtual void Draw() {}                                          // [14]
+    /** Ends the scene, replay or dialog that the state shows, because the match is left. */
+    virtual void Abort() {}                                         // [14]
     bool CanTransitionTo(int nextState) const override = 0;         // [15]
     virtual void OnMessage(const pongMessage* /*message*/) {}       // [16]
-    virtual void vfn_17() {}                                        // [17]
 };
 
 /** gmLogic — vtable @ 0x820300EC, 0x14 bytes. */
@@ -21,16 +21,19 @@ class gmLogic : public pongnet::StateMachine {
 public:
     ~gmLogic() override = default;              // [0]  @ 0x82104718
 
-    virtual void vfn_15() {}                    // [15]
-    virtual void vfn_16() {}                    // [16]
-    virtual void Draw();                        // [17] @ 0x82101EE8  passed on to the state
+    // gmLogicNode calls these from its own functions of the same names.
+    virtual void Draw() {}                      // [15]
+    virtual void DrawDebug() {}                 // [16]
+    virtual void Abort();                       // [17] @ 0x82101EE8  passed on to the state
     virtual void OnMessage(const pongMessage* message) = 0;     // [18]
     virtual bool IsTraining() const = 0;        // [19] whether it is a gmLogicSwingPractice
-    virtual void vfn_20() {}                    // [20]
+    virtual void Release() {}                   // [20]
     virtual bool vfn_21() const { return false; }   // [21] @ 0x8210CAF8
     virtual bool vfn_22() const { return false; }   // [22] @ 0x8210CAF8
 
     gmLogicState* GetState() const { return static_cast<gmLogicState*>(GetCurrentState()); }
+
+    bool m_unk14 = false;                       // +0x14  true for a gmLogicSinglesMatch
 
 protected:
     /**

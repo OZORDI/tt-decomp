@@ -26,7 +26,7 @@ void postPointCutsceneState::DecideEmote() {
     const MatchScore* const pScore = static_cast<const MatchScore*>(g_pMatchData);
     const bool isOver = pScore->IsMatchOver() || pScore->IsGameOver();
     const bool isWanted = GetIntensity().m_isEmoteWanted && !GetIntensity().m_unk67 && !AreBothPlayersOnFire();
-    const bool isChosen = FieldAt<int32_t>(pScore, 0x12C) != -1 && (isWanted || isOver);
+    const bool isChosen = pScore->m_pointWinner != MatchScore::kNoWinner && (isWanted || isOver);
 
     int32_t player = -1;
     if (isChosen) {
@@ -38,7 +38,7 @@ void postPointCutsceneState::DecideEmote() {
         } else if (m_lastPlayer != -1) {
             player = m_lastPlayer == winner ? WrapInclusive(m_lastPlayer + 1, 0, 1) : -1;
         } else {
-            const int32_t matchWinner = pScore->m_unk68;
+            const int32_t matchWinner = pScore->m_matchWinner;
             player = matchWinner == 0 || matchWinner == 1 ? matchWinner : winner;
         }
     }

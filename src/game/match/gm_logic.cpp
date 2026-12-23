@@ -16,9 +16,9 @@ extern void* g_pShotDataMgr;                    // @ 0x8271A314  gdShotDataMgr
 extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
 extern "C" uint32_t g_phFrameIndex;             // @ 0x826065DC
 
-/** gmLogic::Draw @ 0x82101EE8 | size: 0x20 */
-void gmLogic::Draw() {
-    static_cast<gmLogicState*>(m_pStates[m_currentState])->Draw();
+/** gmLogic::Abort @ 0x82101EE8 | size: 0x20 */
+void gmLogic::Abort() {
+    static_cast<gmLogicState*>(m_pStates[m_currentState])->Abort();
 }
 
 /** gmLogic::SelectCameras @ 0x82101C18 | size: 0x1E8 */

@@ -68,6 +68,8 @@ class gmLogicSwingPractice::stateBase : public gmLogicState {
 public:
     explicit stateBase(gmLogicSwingPractice* pLogic) : m_pLogic(pLogic) {}
 
+    virtual void vfn_17() {}            // [17]
+
 protected:
     gmLogicSwingPractice* m_pLogic;     // +0x08
 };
@@ -540,8 +542,8 @@ bool gmLogicSwingPractice::onIsStateChangeOK(int state) {
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kInit;
 }
 
-/** gmLogicSwingPractice::vfn_15 @ 0x82102BC0 | size: 0x30 */
-void gmLogicSwingPractice::vfn_15() {
+/** gmLogicSwingPractice::Draw @ 0x82102BC0 | size: 0x30 */
+void gmLogicSwingPractice::Draw() {
     if (m_showsTarget && m_pTarget != nullptr) {
         m_pTarget->Show();
     }

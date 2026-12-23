@@ -1,49 +1,73 @@
 /**
- * Timer and TimerAlert declarations.
+ * timer.hpp — A clock that runs backwards and tells others about it
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #pragma once
 
 #include <cstdint>
 
-// 16-byte callback payload copied verbatim by Timer::SetAlert.
-struct TimerAlertCallbackPayload {
-    uint32_t m_aWords[4];
+/** A member function without arguments and its object. All zero for none. */
+struct TimerCallback {
+    void    (*m_function)(void* object) = nullptr;      // +0x00
+    int32_t m_adjustment = 0;                           // +0x04
+    void*   m_object = nullptr;                         // +0x08
+    void    (*m_invoke)(TimerCallback* callback) = nullptr;     // +0x0C
+
+    /** Calls m_function with m_object; the usual m_invoke. @ 0x823999E0 */
+    static void InvokePlain(TimerCallback* callback);
+
+    bool IsSet() const { return m_function != nullptr || m_object != nullptr; }
+    void Invoke() { m_invoke(this); }
 };
 
-// Runtime bytes at the tail of each 32-byte alert slot.
-struct TimerAlertRuntimeState {
-    uint8_t m_phase;
-    uint8_t m_subPhase;
-    bool m_isQueued;
-    uint8_t m_aReserved[3];
+/** What happens at one moment of a Timer. [vtable @ 0x82030CB8, of the alerts within a Timer 0x8203F258] */
+struct TimerAlert {
+    TimerAlert() = default;
+    TimerAlert(float time, const TimerCallback& callback, uint16_t message = 0)
+        : m_time(time), m_callback(callback), m_message(message) {}
+
+    virtual void Reset();                   // [0] @ 0x821DC708
+
+    /** Calls the function and sends the message, whichever there is. Expanded inline in the original. */
+    void Fire();
+
+    float         m_time = 0.0f;            // +0x04  it happens when less than this is left
+    TimerCallback m_callback;               // +0x08
+    uint16_t      m_message = 0;            // +0x18  0 for none
+    uint8_t       _pad1A[2] = {};           // +0x1A  keeps the members of sAlerts out of the padding
 };
 
-class TimerAlert {
-public:
-    TimerAlert();
-    virtual ~TimerAlert() = default;
-
-    float m_triggerTime;
-    TimerAlertCallbackPayload m_callbackPayload;
-    uint16_t m_flags;
-    TimerAlertRuntimeState m_runtimeState;
-};
-
+/** 0xB0 bytes. */
 class Timer {
 public:
-    static constexpr uint32_t kMaxAlerts = 4;
+    enum Mode : uint32_t {
+        kRepeats = 1,       // starts again at the end
+        kStops = 2,         // is disabled at the end
+        kHasAlerts = 4,     // m_end and m_alerts are used
+    };
+    static constexpr int32_t kMaxAlerts = 4;
 
+    /** Forgets everything. Expanded inline in the original, like the next two. */
+    void Clear();
+    /** Starts again with the same time. */
+    void Rewind();
+    void SetTime(float seconds) { m_startTime = m_remaining = seconds; }
+
+    /** Adds an alert; more than kMaxAlerts are ignored. @ 0x821DC7A0 */
     void SetAlert(const TimerAlert* pAlert);
+    /** Advances the time by one frame and returns the time that is left; 0 while disabled. @ 0x821DC880 */
+    float Update();
 
-    // Fields before +0x2C are still only partially understood.
-    bool m_isEnabled;
-    uint8_t m_aReserved00[3];
-    uint32_t m_alertMode;
-    float m_currentTime;
-    float m_previousTime;
-    uint8_t m_aInternalState[28];
+    struct sAlerts : TimerAlert {
+        bool m_hasFired = false;            // +0x1C
+    };
 
-    TimerAlert m_aAlerts[kMaxAlerts];
-    uint32_t m_numQueuedAlerts;
+    bool        m_isEnabled = false;        // +0x00
+    uint32_t    m_mode = 0;                 // +0x04  Mode
+    float       m_startTime = 0.0f;         // +0x08
+    float       m_remaining = 0.0f;         // +0x0C
+    TimerAlert  m_end;                      // +0x10  at the end of the time; its own time is not used
+    sAlerts     m_alerts[kMaxAlerts];       // +0x2C
+    int32_t     m_alertCount = 0;           // +0xAC
 };
+static_assert(sizeof(Timer) == 0xB0 || sizeof(void*) != 4, "Timer layout");

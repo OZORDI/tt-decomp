@@ -16,20 +16,6 @@
 #include "pong_player_fields.hpp"
 #include "pong_save_file.hpp"
 
-namespace Timer {
-
-// ── Timer::sAlerts  [vtable @ 0x8203F258] ──────────────────────────
-struct sAlerts {
-    void**      vtable;           // +0x00
-};
-
-} // namespace Timer
-
-// ── TimerAlert  [vtable @ 0x82030CB8] ──────────────────────────
-struct TimerAlert {
-    void**      vtable;           // +0x00
-};
-
 // ── aiPlayer  [vtable @ 0x8203A83C] ──────────────────────────
 struct aiPlayer {
     void**      vtable;           // +0x00
@@ -100,6 +86,3 @@ struct pongXMVMovie {
     virtual void Validate();  // [21] @ 0x823174c8
     virtual void PostLoadChildren();  // [22] @ 0x82317530
 };
-
-/** Starts the state machine at +0x408 of ctx in its sync state; see pong_misc.cpp. @ 0x823961F0 */
-void StartFromSyncState(void* ctx, uint32_t param, float time, const char* name);
