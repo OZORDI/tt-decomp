@@ -21,6 +21,8 @@ public:
     /** Frees the memory if the pool owns it. @ 0x82122C00 */
     ~atPoolBase();
 
+    bool HasFree() const { return m_freeCount != 0; }
+
     /** Takes an element, or null when none is left. The free count drops in both cases. */
     void* Allocate() {
         FreeElement* const element = m_pFirstFree;

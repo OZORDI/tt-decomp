@@ -94,6 +94,8 @@ struct netBitBuffer {
     bool AppendBool(bool value);                         // @ 0x820D6918
     bool AppendFloat(float value);                       // @ 0x820D6990
     int  AppendString(const char* text);                 // @ 0x821D9AD8
+    bool AppendU64(uint64_t value);                      // @ 0x823DD1F0
+    int  AppendBits(const void* source, int sourceBit, int bitCount);   // inlined in the original
 
     // ── not in the original as separate functions ──
     bool ReadFloat(float* output) {
@@ -105,5 +107,7 @@ static_assert(sizeof(netBitBuffer) == 0x28, "netBitBuffer is overlaid on guest m
 
 // Allocator given to message buffers. @ 0x825F33CC
 extern datBitBuffer::Allocator* g_pNetMessageBufferAllocator;
+// Allocator of the buffers that are not made for a message. @ 0x825CB9B0
+extern datBitBufferDefaultAllocator g_netDefaultBufferAllocator;
 
 } // namespace rage

@@ -1,0 +1,96 @@
+/**
+ * safe_list.hpp — list of handlers that can be changed while it is walked through
+ * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * The list knows its iterators. An iterator whose handler is removed moves to the next one, and
+ * its next step then does nothing. rage::atSafeDLListSimple<Handler, 0> in the original.
+ */
+#pragma once
+
+#include <cstdint>
+
+#include "rage/intrusive_list.hpp"
+
+namespace rage {
+
+/** List of Handlers, which are linked through their member m_links. It does not own them. */
+template <class Handler> class SafeList {
+public:
+    class Iterator {
+    public:
+        Iterator() = default;
+        explicit Iterator(SafeList& list) { Start(&list, list.m_handlers.First()); }
+        ~Iterator() { Stop(); }
+
+        void Start(SafeList* list, Handler* first);   // @ 0x82415EA0
+        void Next();                                  // @ 0x82415520
+        void Stop() {                                 // @ 0x823735A8
+            if (m_pList != nullptr) {
+                m_pList->m_iterators.Remove(this);
+            }
+            m_pCurrent = nullptr;
+            m_pList = nullptr;
+            m_advances = true;
+        }
+        Handler* Get() const { return m_pCurrent; }
+
+    private:
+        friend class SafeList;
+
+        Handler* m_pCurrent = nullptr;     // +0x00
+        SafeList* m_pList = nullptr;       // +0x04
+        ListLinks<Iterator> m_links;       // +0x08
+        uint8_t m_advances : 1 = 1;        // +0x10  bit 7; 0 if the current handler was removed
+                                           //        and Next() is therefore done
+    };
+
+    virtual ~SafeList() {   // of rlNotifier: @ 0x823E9140, body @ 0x823E8FB0
+        while (m_iterators.First() != nullptr) {
+            m_iterators.First()->Stop();
+        }
+    }
+
+    void PushFront(Handler* handler) { m_handlers.PushFront(handler); }
+    void PushBack(Handler* handler) { m_handlers.PushBack(handler); }
+    void Remove(Handler* handler);         // @ 0x823B3D80
+
+private:
+    IntrusiveList<Handler, &Handler::m_links> m_handlers;      // +0x04
+    IntrusiveList<Iterator, &Iterator::m_links> m_iterators;   // +0x10
+};
+
+template <class Handler> void SafeList<Handler>::Remove(Handler* handler) {
+    for (Iterator* iterator = m_iterators.First(); iterator != nullptr; iterator = iterator->m_links.m_pNext) {
+        if (iterator->m_pCurrent == handler) {
+            if (handler != nullptr) {
+                iterator->m_pCurrent = handler->m_links.m_pNext;
+            }
+            iterator->m_advances = 0;
+        }
+    }
+    m_handlers.Remove(handler);
+}
+
+template <class Handler> void SafeList<Handler>::Iterator::Start(SafeList* list, Handler* first) {
+    if (list == nullptr || first == nullptr) {
+        Stop();
+        return;
+    }
+    m_pCurrent = first;
+    m_pList = list;
+    m_advances = true;
+    list->m_iterators.PushBack(this);
+}
+
+template <class Handler> void SafeList<Handler>::Iterator::Next() {
+    if (!m_advances) {
+        m_advances = true;
+    } else if (m_pCurrent != nullptr) {
+        m_pCurrent = m_pCurrent->m_links.m_pNext;
+    }
+    if (m_pCurrent == nullptr && m_pList != nullptr) {
+        Stop();
+    }
+}
+
+} // namespace rage

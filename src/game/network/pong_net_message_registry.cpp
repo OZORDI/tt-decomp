@@ -91,3 +91,14 @@ int netMessageTypeRegistry::FindIndex(uint32_t id) const {
     }
     return kNotFound;
 }
+
+/** GetNetMessageName @ 0x82238600 | size: 0x78. For debug output. */
+const char* GetNetMessageName(uint32_t id) {
+    const netMessageTypeRegistry& registry = netMessageTypeRegistry::Get();
+    const int index = registry.FindIndex(id);
+    if (index < 0) {
+        return "*** UNKNOWN ID ***";
+    }
+    const char* name = registry.m_ppSorted[index]->m_name;
+    return name != nullptr ? name : "";
+}

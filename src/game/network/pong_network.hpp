@@ -19,15 +19,8 @@
 #include "game/network/pong_net_state_machine.hpp"
 #include "game/network/pong_network_clients.hpp"
 
-/** Name and number that identify a gamer in the session data. */
-struct netGamerName {
-    char     m_name[16];              // +0x00
-    uint64_t m_unk10;                 // +0x10
-};
-
 bool UpdateSessionPings(void* self);                                          // @ 0x822FDDC0
 void SetMemberPolicies(void* manager);                                         // @ 0x823B2FD8
-bool ReadGamerName(rage::netBitBuffer& buffer, netGamerName& gamer);          // @ 0x823F3EE8
 
 // ── pongLiveManager  [vtable @ 0x8206E64C] ───
 // Confirmed methods: EndSession, GetAvailablePeerIndex, GetAvailableSpectatorIndex, SetSpectatorSlot, StatsReaderNotifyHandler

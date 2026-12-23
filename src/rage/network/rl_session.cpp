@@ -412,6 +412,14 @@ bool rlSession::Destroy() {
     return true;
 }
 
+void rlSession::Cancel() {
+    if (IsPending()) {
+        XCancelOverlapped(&m_overlapped);
+        m_operation = m_state;
+        m_notifier.Notify(this, kCancelled, nullptr);
+    }
+}
+
 /** rlSession::RegisterForArbitration @ 0x8236EFE0 | size: 0x254 */
 bool rlSession::RegisterForArbitration() {
     nop_8240E6D0("Registering session:0x%I64x for arbitration with key:0x%I64x...", m_info.m_session.sessionID,

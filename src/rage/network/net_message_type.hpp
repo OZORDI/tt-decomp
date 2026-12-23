@@ -55,3 +55,6 @@ public:
     uint32_t         m_firstId = 0;         // +0x10
     uint32_t         m_lastId = 0;          // +0x14
 };
+
+/** Name of the class of a message, never null. @ 0x82238600 */
+const char* GetNetMessageName(uint32_t id);

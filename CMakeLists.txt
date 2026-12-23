@@ -186,9 +186,20 @@ set(SOURCES
     src/rage/network/rl_session.cpp
     src/rage/network/rl_session_members.cpp
     src/rage/network/netBBAllocator.cpp
-    src/rage/network/session_events.cpp
-    src/rage/network/snSessionStates.cpp
-    src/rage/network/snSessionHelpers.cpp
+    src/rage/network/sn_arb_machine.cpp
+    src/rage/network/sn_connection_manager.cpp
+    src/rage/network/sn_create_machine.cpp
+    src/rage/network/sn_events.cpp
+    src/rage/network/sn_gamer.cpp
+    src/rage/network/sn_gamer_data.cpp
+    src/rage/network/sn_join_machine.cpp
+    src/rage/network/sn_leave_machine.cpp
+    src/rage/network/sn_messages.cpp
+    src/rage/network/sn_migrate_machine.cpp
+    src/rage/network/sn_session.cpp
+    src/rage/network/sn_session_manager.cpp
+    src/rage/network/sn_session_messages.cpp
+    src/rage/network/sn_session_states.cpp
     src/rage/swf.cpp
     src/rage/core/timer.cpp
     src/rage/core/rage_core_utils.cpp
@@ -395,7 +406,6 @@ set(SOURCES
     src/game/network/msg_xact_wave.cpp
     src/game/network/net_io_bit_buffer.cpp
     src/game/network/net_io_dynamic_cast.cpp
-    src/game/network/net_io_hsm_context.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
     src/game/network/net_io_session_helpers.cpp

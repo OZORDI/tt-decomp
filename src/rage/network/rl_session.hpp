@@ -53,7 +53,10 @@ public:
         kNoJoinViaPresence   = 0x20,
         kNoJoinInProgress    = 0x40,
     };
+    /** What ChangeFlags() can change. */
+    static constexpr uint32_t kChangeableFlags = 0x7C;
     enum NotifyCode {
+        kCancelled                = 0,
         kHostCreated              = 2,
         kHostCreateFailed         = 3,
         kGuestCreated             = 4,
@@ -112,6 +115,7 @@ public:
     rlSession();                             // @ 0x8236D3D0
     virtual ~rlSession();                    // [0] @ 0x8236D5C0
     void Shutdown();                         // @ 0x8236D6F0
+    void Reset();                            // @ 0x8236F9B8
 
     // ── operations ──
     /** `type` is kOnline or kSystemLink. @ 0x8236D758 */
@@ -141,6 +145,8 @@ public:
     /** The array has one element. @ 0x8236EE00 */
     bool Leave(const rlGamer* const* gamers);
     bool RegisterForArbitration();           // @ 0x8236EFE0
+    /** Gives up what the system is doing. Inlined in 0x823F3518. */
+    void Cancel();
     void Update();                           // @ 0x8236F4E0
 
     // ── state ──
@@ -155,6 +161,10 @@ public:
     bool IsPrivateMember(const netGamerId& id) const;             // @ 0x8236F358
     int32_t GetSlotType(const netGamerId& id) const;              // @ 0x8236F3D8
     int GetMemberCount() const { return m_publicCount + m_privateCount; }
+    int GetFreePublicSlots() const { return m_config.m_publicSlots - m_publicCount; }
+    int GetFreePrivateSlots() const { return m_config.m_privateSlots - m_privateCount; }
+    bool IsHost() const { return m_isHost; }
+    bool IsArbitrated() const { return m_isArbitrated; }
     /** All members, those with private slots after the others. @ 0x82370240 */
     const Member* GetMember(int index) const;
 
@@ -182,8 +192,7 @@ private:
         kMigrating              = kPending | 12,
     };
 
-    /** What ChangeFlags() can change, and what the system can change in an existing session. */
-    static constexpr uint32_t kChangeableFlags = 0x7C;
+    /** What the system can change in an existing session. */
     static constexpr uint32_t kModifiableFlags = kChangeableFlags & ~uint32_t{kNoPresence};
 
     /** Gamers in the form in which the system wants them, 0x210 bytes. */
@@ -236,7 +245,6 @@ private:
 
     bool Configure(const rlGamer* owner, int32_t type, int32_t publicSlots, int32_t privateSlots,
                    const rlSchema* attributes, uint32_t flags, uint64_t arbitrationNonce);   // @ 0x8236F710
-    void Reset();                                    // @ 0x8236F9B8
     /** Flags of the Xbox SDK for a new session. @ 0x8236FB20 */
     static uint32_t ToCreateFlags(int32_t type, const rlSchema* attributes, uint32_t flags, bool isRanked);
     uint32_t GetCreateFlags() const;                 // @ 0x8236FC58

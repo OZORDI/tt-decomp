@@ -156,15 +156,6 @@ void SetMemberPolicies(void* manager) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Gamers
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** ReadGamerName @ 0x823F3EE8 | size: 0x6C. A name of up to 16 characters and a 64-bit number. */
-bool ReadGamerName(netBitBuffer& buffer, netGamerName& gamer) {
-    return buffer.ReadString(gamer.m_name) > 0 && buffer.ReadU64(&gamer.m_unk10);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Names other files need. The first two are not decompiled.
 // ─────────────────────────────────────────────────────────────────────────────
 

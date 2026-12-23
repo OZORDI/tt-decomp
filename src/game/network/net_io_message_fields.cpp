@@ -181,4 +181,20 @@ int netBitBuffer::AppendString(const char* text) {
     return written;
 }
 
+/** netBitBuffer::AppendU64 @ 0x823DD1F0 | size: 0x68 */
+bool netBitBuffer::AppendU64(uint64_t value) {
+    EnsureHeader();
+    const bool written = WriteU64(value);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** Returns the number of bits written. */
+int netBitBuffer::AppendBits(const void* source, int sourceBit, int bitCount) {
+    EnsureHeader();
+    const int written = WriteBitRange(source, sourceBit, bitCount);
+    UpdateByteLength(*this);
+    return written;
+}
+
 } // namespace rage
