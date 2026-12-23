@@ -48,7 +48,13 @@ bool QueueMessage(int connection, netBitBuffer& buffer, int flags, uint16_t* seq
 
 /*
  * The copies in the original:
- *   0x8239B6F0  0x8239B800  0x8239B910  0x8239BA20  0x8239BB30  0x8239BC40   LogicNetworkClient
+ * LogicNetworkClient:
+ *   0x8239B6F0  StateSyncRequestMessage
+ *   0x8239B800  StateSyncMessage
+ *   0x8239B910  ForceMatchTimeSyncMessage
+ *   0x8239BA20  MatchTimeSyncRequestMessageEx
+ *   0x8239BB30  MatchTimeSyncRequestMessage
+ *   0x8239BC40  MatchTimeSyncMessage
  * SinglesNetworkClient:
  *   0x82397130  HitDataMessage
  *   0x82397248  ServeReadyMessage
