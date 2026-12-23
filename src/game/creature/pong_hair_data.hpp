@@ -29,7 +29,7 @@ struct pongHairData : rage::parFileIO {
     void Draw(CreatureDrawable& drawable, const rage::cmMatrix34& matrix, int bucket, int unused) const;
 
     uint32_t m_unk08;                    // +0x08
-    bool     m_drawsTwice;               // +0x0C  with two techniques, the first one with alpha to mask
+    bool     m_drawsTwice;               // +0x0C  long hair: first its depth, then its color
     float    m_primaryShift;             // +0x10
     float    m_secondaryShift;           // +0x14
     float    m_midTanShiftScale;         // +0x18

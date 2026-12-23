@@ -23,7 +23,7 @@
 using rage::Relocate;
 using rage::RelocateObject;
 
-/** TODO: not decompiled. The resource constructor of the drawable. @ 0x82224AD8 */
+/** The resource constructor of the drawable. @ 0x82224AD8 */
 extern void pongDrawable_Restore(void* drawable, const rage::ResourceMap& map);
 /** TODO: not decompiled. Creates vertex buffers for a skeleton with more than one bone. @ 0x8225C9E8 */
 extern void rmcDrawable_CreateSkinBuffers(void* drawable);

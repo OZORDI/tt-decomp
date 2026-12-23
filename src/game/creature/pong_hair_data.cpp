@@ -64,8 +64,8 @@ int GetShellCount(int count, const rage::cmMatrix34& matrix) {
 }  // namespace
 
 bool g_hairSharesRegisters = false;    // @ 0x82606335  nothing in the game sets it
-int32_t g_hairMaskVariant = -1;        // @ 0x825C9D38  set at 0x8213E65C, index of a technique variant
-int32_t g_hairBlendVariant = -1;       // @ 0x825C9D3C  the same at 0x8213E674
+int32_t g_longHairDepthVariant = -1;  // @ 0x825C9D38  technique variant "longHairDepth", registered at 0x8213E64C
+int32_t g_longHairColorVariant = -1;  // @ 0x825C9D3C  "longHairColor"
 
 /** pongHairData::pongHairData @ 0x820D03E8 | size: 0x108 */
 pongHairData::pongHairData(const rage::ResourceMap& map) : parFileIO(map) {
@@ -120,11 +120,11 @@ void pongHairData::Draw(CreatureDrawable& drawable, const rage::cmMatrix34& matr
         }
         g_pD3DDevice->SetRenderState(kAlphaToMaskEnable, 1);
         g_pD3DDevice->SetRenderState(kAlphaToMaskOffsets, kAlphaToMaskSolid);
-        g_grmForcedVariant = g_hairMaskVariant;
+        g_grmForcedVariant = g_longHairDepthVariant;
         DrawBucket(drawable, matrix, bucket);
         g_grmForcedVariant = -1;
         g_pD3DDevice->SetRenderState(kAlphaToMaskEnable, 0);
-        g_grmForcedVariant = g_hairBlendVariant;
+        g_grmForcedVariant = g_longHairColorVariant;
         DrawBucket(drawable, matrix, bucket);
         g_grmForcedVariant = -1;
         return;

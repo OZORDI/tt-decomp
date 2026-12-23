@@ -298,6 +298,7 @@ set(SOURCES
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
     src/game/creature/creature_resource.cpp
+    src/game/creature/pong_drawable_resource.cpp
     src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_movement.cpp

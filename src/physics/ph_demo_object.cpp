@@ -21,7 +21,7 @@ extern uint32_t* g_sda_base;         // thread-local storage block (r13)
 }
 
 extern void* evtInstance_2D98_p46(void* drawable);           // pongDrawable constructor @ 0x82222D98
-/** TODO: not decompiled. The resource constructor of the drawable. @ 0x82224AD8 */
+/** The resource constructor of the drawable. @ 0x82224AD8 */
 extern void  pongDrawable_Restore(void* drawable, const rage::ResourceMap& map);
 extern void  rage_GetFactory(void* assetManager, const char* folder);  // enters a folder @ 0x822E2E60
 extern void* rage_32B8(void* dictionary, int capacity);      // texture dictionary constructor @ 0x820C32B8
