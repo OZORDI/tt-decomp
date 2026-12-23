@@ -273,6 +273,16 @@ rmcDrawable::rmcDrawable()
 /** rmcDrawable::rmcDrawable @ 0x8225CAC0 | size: 0xA4 */
 rmcDrawable::rmcDrawable(const grcResourceMap& map)
     : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
+    PlaceParts();
+}
+
+rmcDrawable::rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
+    : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
+    PlaceParts();
+}
+
+/** The part of the constructors for resources that they have in common. */
+void rmcDrawable::PlaceParts() {
     PlaceSkeleton(m_pSkeleton);
     grcResourceMap::PlaceObject(m_pEdges);    // the constructor of the pointer is at 0x8225CF78
     // The constructor of the array is at 0x8225CB68 and that of its elements at 0x8225D0B8.

@@ -24,18 +24,6 @@ void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsign
                                 unsigned int unused3);
 void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0 (was pongCreatureInst_83B0)  one bone matrix
 
-void* fragDrawable_Constructor(void* object);  // @ 0x82124220
-// Loaders of the drawable. The last four call its virtual functions 11 to 14.
-void fragDrawable_LoadBound(void* drawable, const rage::fragLoaderArguments* arguments);       // @ 0x82124A90
-void fragDrawable_LoadAnimations(void* drawable, const rage::fragLoaderArguments* arguments);  // @ 0x821245E0  TODO: not decompiled yet
-void fragDrawable_LoadBoneTag(void* drawable, const rage::fragLoaderArguments* arguments);     // @ 0x821249F0  TODO: not decompiled yet
-void fragDrawable_LoadLocator(void* drawable, const rage::fragLoaderArguments* arguments);     // @ 0x82124D30  TODO: not decompiled yet
-void fragDrawable_LoadSkeletonType(uint8_t* drawable, void* shapeDesc);                         // @ 0x82124EF0
-void pongCreatureInst_CC48_p42(void* drawable);                                                // @ 0x8211CC48
-void pongCreatureInst_CC58_p42(void* drawable);                                                // @ 0x8211CC58
-void pongCreatureInst_CC68_p42(void* drawable);                                                // @ 0x8211CC68
-void pongCreatureInst_CC78_p33(void* drawable);                                                // @ 0x8211CC78
-
 void  phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices);  // @ 0x8228DF50
 void  phBoundComposite_CalculateCentreOfGravity(void* self);                     // @ 0x8228F098
 void  phBoundComposite_CalculateCentroid(void* self);                            // @ 0x8228F250
@@ -199,12 +187,6 @@ const int kSetAngInertia = 14;
 const uint8_t kComposite = 9;  // phBoundLayout::m_type
 const float kMinInertiaShare = 0.001f;
 
-typedef void (*LoadFunction)(void*, const fragLoaderArguments*);
-const LoadFunction kLoadLodGroup = reinterpret_cast<LoadFunction>(&pongCreatureInst_CC48_p42);
-const LoadFunction kLoadSkeleton = reinterpret_cast<LoadFunction>(&pongCreatureInst_CC58_p42);
-const LoadFunction kLoadShaders = reinterpret_cast<LoadFunction>(&pongCreatureInst_CC68_p42);
-const LoadFunction kLoadEdges = reinterpret_cast<LoadFunction>(&pongCreatureInst_CC78_p33);
-
 /** AnimSkeletonData */
 struct SkeletonDataLayout {
     uint32_t m_pBones;     // +0x00  fragBoneLayout[]
@@ -234,12 +216,12 @@ struct BoneEntries {
     }
 };
 
-fragDrawableLayout* CommonDrawable(const fragTypeLayout* type) {
-    return phGuestPtr<fragDrawableLayout>(type->m_pCommonDrawable);
+fragDrawable* CommonDrawable(const fragTypeLayout* type) {
+    return phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
 }
 
-fragDrawableLayout* DrawableOf(const fragTypeChildLayout* child) {
-    return phGuestPtr<fragDrawableLayout>(child->m_pDrawable);
+fragDrawable* DrawableOf(const fragTypeChildLayout* child) {
+    return phGuestPtr<fragDrawable>(child->m_pDrawable);
 }
 
 fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {
@@ -250,15 +232,11 @@ int BoneOf(const fragTypeChildLayout* child) {
     return static_cast<int16_t>(child->m_boneIndex);
 }
 
-fragDrawableLayout* ConstructDrawable(void* memory) {
-    return static_cast<fragDrawableLayout*>(memory != nullptr ? fragDrawable_Constructor(memory) : nullptr);
-}
-
 /** Of the sections that an object has once. */
 void RegisterCommonLoaders(rmcTypeFileParser& parser, fragTypeLayout* type) {
-    void* drawable = CommonDrawable(type);
-    fragRegister(parser, "animation", drawable, &fragDrawable_LoadAnimations, "anim");
-    fragRegister(parser, "bonetag", drawable, &fragDrawable_LoadBoneTag);
+    fragDrawable* const drawable = CommonDrawable(type);
+    parser.RegisterLoader("animation", "anim", rmcMakeLoader<fragDrawable, &fragDrawable::LoadAnimations>(drawable));
+    parser.RegisterLoader("bonetag", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadBoneTag>(drawable));
     fragRegister(parser, "entityclass", type, &fragType_LoadEntityClass, "class");
 
     const char* fragments = "fragments";
@@ -280,10 +258,10 @@ void RegisterCommonLoaders(rmcTypeFileParser& parser, fragTypeLayout* type) {
     fragRegister(parser, fragments, type, &fragType_LoadSelfCollision, "selfCollision");
     fragRegister(parser, fragments, type, &fragType_LoadArtAssetID, "artAssetID");
 
-    fragRegister(parser, "locator", drawable, &fragDrawable_LoadLocator);
-    fragRegister(parser, "shadinggroup", drawable, kLoadShaders, "shadinggroup");
-    fragRegister(parser, "skel", drawable, kLoadSkeleton, "skel");
-    fragRegister(parser, "skeletontype", drawable, reinterpret_cast<LoadFunction>(&fragDrawable_LoadSkeletonType));
+    parser.RegisterLoader("locator", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadLocator>(drawable));
+    parser.RegisterLoader("shadinggroup", "shadinggroup", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadShaders>(drawable));
+    parser.RegisterLoader("skel", "skel", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadSkeleton>(drawable));
+    parser.RegisterLoader("skeletontype", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadSkeletonType>(drawable));
 }
 
 /** Goes back to the start of the file. */
@@ -307,10 +285,10 @@ evtSetLayout* CreateEventSet() {
  */
 void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) {
     rmcTypeFileParser parser;
-    fragDrawableLayout* drawable = ConstructDrawable(rage_Alloc(sizeof(fragDrawableLayout)));
-    fragRegister<void>(parser, "bound", drawable, &fragDrawable_LoadBound);
-    fragRegister<void>(parser, "lodgroup", CommonDrawable(type), kLoadLodGroup);
-    fragRegister<void>(parser, "edge", CommonDrawable(type), kLoadEdges);
+    fragDrawable* const drawable = new fragDrawable;
+    parser.RegisterLoader("bound", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadBound>(drawable));
+    parser.RegisterLoader("lodgroup", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(CommonDrawable(type)));
+    parser.RegisterLoader("edge", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadEdges>(CommonDrawable(type)));
     Rewind(tokenizer);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 
@@ -348,11 +326,10 @@ void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) 
     uint32_t* children = phGuestPtr<uint32_t>(type->m_pChildren);
     const int extraCount = drawable->m_extraBoundCount;
     for (int i = 0; i < extraCount; i++) {
-        fragDrawableLayout* part = ConstructDrawable(phGuestPtr(phHeap_Allocate(sizeof(fragDrawableLayout))));
-        uint32_t* bounds = phGuestPtr<uint32_t>(drawable->m_pExtraBounds);
-        part->m_pBound = bounds[i];
-        bounds[i] = 0;
-        part->m_boundMatrix = phGuestPtr<const phMat44>(drawable->m_pExtraBoundMatrices)[i];
+        fragDrawable* const part = fragDrawable::Create();
+        part->m_pBound = drawable->m_extraBounds[i];
+        drawable->m_extraBounds[i] = nullptr;
+        part->m_boundMatrix = drawable->m_pExtraBoundMatrices[i];
 
         fragTypeChildLayout* copy =
             phGuestPtr<fragTypeChildLayout>(phHeap_Allocate(sizeof(fragTypeChildLayout)));
@@ -410,11 +387,11 @@ void StoreParts(fragTypeLayout* type, const uint32_t* groups, const uint32_t* ch
 }
 
 bool HasModel(const fragTypeLayout* type) {
-    if (CommonDrawable(type)->m_radius > 0.0f) {
+    if (CommonDrawable(type)->m_lodGroup.m_radius > 0.0f) {
         return true;
     }
     for (int i = 0; i < type->m_childCount; i++) {
-        if (DrawableOf(GetChild(type, i))->m_radius > 0.0f) {
+        if (DrawableOf(GetChild(type, i))->m_lodGroup.m_radius > 0.0f) {
             return true;
         }
     }
@@ -424,7 +401,7 @@ bool HasModel(const fragTypeLayout* type) {
 /** Reads the file again for a model at the top of it. */
 void LoadCommonModel(fragTypeLayout* type, void* tokenizer) {
     rmcTypeFileParser parser;
-    fragRegister<void>(parser, "lodgroup", CommonDrawable(type), kLoadLodGroup);
+    parser.RegisterLoader("lodgroup", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(CommonDrawable(type)));
     Rewind(tokenizer);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 }
@@ -566,10 +543,10 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
         entries->Add(bone, index);
         phMatrix34TransposeMultiply(&child->m_matrix.row[0].x, &child->m_unkMatrix.row[0].x);
         SetIdentityAxes(&child->m_matrix);
-        const uint32_t bound = DrawableOf(child)->m_pBound;
-        if (bound != 0) {
+        const phBoundLayout* const bound = DrawableOf(child)->m_pBound;
+        if (bound != nullptr) {
             const phMat44& unkMatrix = child->m_unkMatrix;
-            phVec4 centre = phUnrotate(unkMatrix, phGuestPtr<const phBoundLayout>(bound)->m_cgOffset - unkMatrix.row[3]);
+            phVec4 centre = phUnrotate(unkMatrix, bound->m_cgOffset - unkMatrix.row[3]);
             centre.w = centre.y;  // as the vector code leaves it
             child->m_matrix.row[3] = centre;
         }
@@ -598,7 +575,7 @@ float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
         if (bound != 0) {
             withDamagedBound = phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild);
         } else {
-            bound = DrawableOf(child)->m_pBound;
+            bound = AddressOf(DrawableOf(child)->m_pBound);
             if (bound != 0) {
                 if (!*hasNestedBounds && phGuestPtr<const phBoundLayout>(bound)->m_type == kComposite) {
                     *hasNestedBounds = true;
@@ -612,7 +589,7 @@ float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
     }
     uint32_t damagedBound = 0;
     if (withDamagedBound != nullptr && withDamagedBound->m_pDamagedDrawable != 0) {
-        damagedBound = phGuestPtr<const fragDrawableLayout>(withDamagedBound->m_pDamagedDrawable)->m_pBound;
+        damagedBound = AddressOf(phGuestPtr<const fragDrawable>(withDamagedBound->m_pDamagedDrawable)->m_pBound);
     }
 
     const phVec4& unitInertia = *reinterpret_cast<const phVec4*>(g_phVectorOne);
@@ -680,7 +657,7 @@ void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* group
     type->m_pDamagedInertias = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phVec4)));
     type->m_pPristineInertias = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phVec4)));
 
-    SkeletonDataLayout* skeletonData = phGuestPtr<SkeletonDataLayout>(CommonDrawable(type)->m_pSkeletonData);
+    SkeletonDataLayout* skeletonData = reinterpret_cast<SkeletonDataLayout*>(CommonDrawable(type)->m_pSkeleton);
     phMat44* boneMatrices = nullptr;
     if (skeletonData != nullptr) {
         boneMatrices = static_cast<phMat44*>(__builtin_alloca(skeletonData->m_boneCount * sizeof(phMat44)));
@@ -702,20 +679,20 @@ void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* group
     FinishBound(type, mass);
 }
 
-uint32_t CreateSimpleArchetype(const fragDrawableLayout* drawable) {
+uint32_t CreateSimpleArchetype(const fragDrawable* drawable) {
     void* memory = rage_Alloc(sizeof(phArchetypeDamp));
     phArchetypeDamp* archetype = memory != nullptr ? phArchetypeDamp::Construct(memory) : nullptr;
     if (g_phBoundRefCounting != 0) {
         archetype->m_refCount++;
     }
-    archetype->SetBound(phGuestPtr(drawable->m_pBound));
+    archetype->SetBound(drawable->m_pBound);
     return AddressOf(archetype);
 }
 
 /** For an object with a child, but no groups. */
 bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
     const fragTypeChildLayout* child = phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild);
-    if (DrawableOf(child)->m_pBound == 0) {
+    if (DrawableOf(child)->m_pBound == nullptr) {
         nop_8240E6D0("Entity.type for banger archetype %s is simple but has no bounds! - aborting", name);
         return false;
     }
@@ -723,7 +700,7 @@ bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
     phGuestVCall<kSetMass>(phGuestPtr(type->m_pArchetype), child->m_pristineMass);
     if (child->m_pDamagedDrawable != 0) {
         type->m_pDamagedArchetype =
-            CreateSimpleArchetype(phGuestPtr<const fragDrawableLayout>(child->m_pDamagedDrawable));
+            CreateSimpleArchetype(phGuestPtr<const fragDrawable>(child->m_pDamagedDrawable));
         phGuestVCall<kSetMass>(phGuestPtr(type->m_pDamagedArchetype), child->m_damagedMass);
     }
     return true;
@@ -731,15 +708,15 @@ bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
 
 /** The sphere is that of the model of the whole object, else of its first part. */
 void SetCentre(fragTypeLayout* type) {
-    const fragDrawableLayout* drawable = CommonDrawable(type);
-    if (!(drawable->m_radius > 0.0f)) {
+    const fragDrawable* drawable = CommonDrawable(type);
+    if (!(drawable->m_lodGroup.m_radius > 0.0f)) {
         const fragTypeChildLayout* child = type->m_pUnkChild != 0
                                                ? phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild)
                                                : GetChild(type, GetGroup(type, 0)->m_firstChild);
         drawable = DrawableOf(child);
     }
-    type->m_centre = drawable->m_centre;
-    type->m_centre.w = drawable->m_radius;
+    const grcVector4& centre = drawable->m_lodGroup.m_center;
+    type->m_centre = {centre.x, centre.y, centre.z, drawable->m_lodGroup.m_radius};
 }
 
 }  // namespace
@@ -754,7 +731,7 @@ bool fragType_Load(fragTypeLayout* type, void* tokenizer, const char* name, bool
     type->m_pChildMatrices = 0;
     type->m_pGroups = AddressOf(groups);
     type->m_pChildren = AddressOf(children);
-    type->m_pCommonDrawable = AddressOf(ConstructDrawable(phGuestPtr(phHeap_Allocate(sizeof(fragDrawableLayout)))));
+    type->m_pCommonDrawable = AddressOf(fragDrawable::Create());
 
     {
         rmcTypeFileParser parser;

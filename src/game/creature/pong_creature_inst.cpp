@@ -290,26 +290,6 @@ void FragList::PushFront(FragNode* node) {
     m_count++;
 }
 
-/** pongCreatureInst_CC48_p42 @ 0x8211CC48 | size: 0x10 */
-void pongCreatureInst_CC48_p42(void* object) {
-    CallSlot(object, 11);
-}
-
-/** pongCreatureInst_CC58_p42 @ 0x8211CC58 | size: 0x10 */
-void pongCreatureInst_CC58_p42(void* object) {
-    CallSlot(object, 12);
-}
-
-/** pongCreatureInst_CC68_p42 @ 0x8211CC68 | size: 0x10 */
-void pongCreatureInst_CC68_p42(void* object) {
-    CallSlot(object, 13);
-}
-
-/** pongCreatureInst_CC78_p33 @ 0x8211CC78 | size: 0x10 */
-void pongCreatureInst_CC78_p33(void* object) {
-    CallSlot(object, 14);
-}
-
 /** Array_RemoveItem @ 0x822C9420 (was pongCreatureInst_9420_h) | size: 0x74 */
 void Array_RemoveItem(uint32_t* array, const void* element, int32_t* count) {
     const uint32_t address = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(element));

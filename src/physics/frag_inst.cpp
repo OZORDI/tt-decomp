@@ -386,7 +386,7 @@ static void PlaceSkeleton(fragInstLayout* inst, const fragTypeLayout* type, frag
 
         alignas(16) phMat44 matrix;
         Matrix_InvertOrthonormal(&matrix.row[0].x,
-                                 &phGuestPtr<const fragDrawableLayout>(child->m_pDrawable)->m_boundMatrix.row[0].x);
+                                 &phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_boundMatrix.row[0].x);
         Matrix_PostMultiply(&matrix, &matrices[i]);
         Matrix_PostMultiply(&matrix, &inst->m_matrix);
         if (!ManagerUnkFlag() || !reinterpret_cast<const fragType*>(type)->HasFlagBit2()) {
@@ -550,7 +550,7 @@ void fragInstLayout::PlaceParts() {
         } else {
             boneMatrix = phGuestPtr<const phMat44>(skeleton->m_pBoneMatrices)[bone];
         }
-        alignas(16) phMat44 boundMatrix = phGuestPtr<const fragDrawableLayout>(child->m_pDrawable)->m_boundMatrix;
+        alignas(16) phMat44 boundMatrix = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_boundMatrix;
         phMat44* matrix = phGuestPtr<phMat44>(state.m_pMatrices) + i;
         Matrix_Multiply(&matrix->row[0].x, &boundMatrix.row[0].x, &boneMatrix.row[0].x);
         phMatrix34TransposeMultiply(&matrix->row[0].x, &m_matrix.row[0].x);

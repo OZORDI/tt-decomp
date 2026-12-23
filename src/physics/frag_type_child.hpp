@@ -12,31 +12,12 @@
  */
 #pragma once
 
+#include "frag_drawable.hpp"
 #include "ph_bound_layout.hpp"
 #include "rage/event/evt_player.hpp"
 #include "rage/rmcore/rmc_type_file_parser.hpp"
 
 namespace rage {
-
-/** The part of rage::fragDrawable [vtable @ 0x82033094] that is used here. */
-struct fragDrawableLayout {
-    uint32_t m_pVtable;              // +0x000
-    uint32_t m_pShaders;             // +0x004  grmShaderGroup, shared by all parts
-    uint32_t m_pSkeletonData;        // +0x008
-    uint32_t m_unk00C;               // +0x00C
-    phVec4   m_centre;               // +0x010  of a sphere around the model
-    uint8_t  m_unk020[0x50];         // +0x020
-    float    m_radius;               // +0x070  0 without a model
-    uint8_t  m_unk074[0x4C];         // +0x074
-    phMat44  m_boundMatrix;          // +0x0C0
-    uint32_t m_pBound;               // +0x100
-    uint32_t m_pExtraBounds;         // +0x104  phBound**
-    uint32_t m_unk108;               // +0x108
-    uint32_t m_pExtraBoundMatrices;  // +0x10C  phMat44*
-    uint16_t m_extraBoundCount;      // +0x110
-    uint8_t  m_unk112[0x1E];         // +0x112
-};
-static_assert(sizeof(fragDrawableLayout) == 0x130, "fragDrawableLayout");
 
 /** rage::fragTypeChild [vtable @ 0x82033040] */
 struct fragTypeChildLayout {
@@ -169,7 +150,7 @@ void* fragTypeChild_Delete(fragTypeChildLayout* child, uint32_t flags);         
  * game/network/pong_network_helpers.cpp, which has another layout.
  */
 void  fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from);  // @ 0x821232F0
-float fragTypeChild_GetBoundMass(const void* unused, const fragDrawableLayout* drawable);  // @ 0x82123E78
+float fragTypeChild_GetBoundMass(const void* unused, const fragDrawable* drawable);  // @ 0x82123E78
 fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex,  // @ 0x82123760
                                         uint16_t boneIndex);
 void  fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void* shaders);  // @ 0x82123CC8
@@ -183,6 +164,8 @@ int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point);  
 // ── Types ───────────────────────────────────────────────────────────────────
 
 fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResourceMap* map);  // @ 0x8211BD60
+/** The same; does nothing for null. */
+void  fragType_Place(fragTypeLayout* type, const grcResourceMap* map);            // @ 0x82126138
 
 // ── Groups ──────────────────────────────────────────────────────────────────
 
@@ -211,7 +194,7 @@ void  fragType_SortGroups(const uint32_t* groups, uint32_t* sorted, uint8_t grou
 /** The second file may be null. */
 fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* name);  // @ 0x8211B500
 /** From name.type; null without that file. */
-fragTypeLayout* fragType_LoadByName(const char* name);                            // @ 0x82118990
+fragTypeLayout* fragType_LoadByName(const char* name);                            // @ 0x82118990, through a jump @ 0x82126130
 
 // ── Types: frag_type_load.cpp ───────────────────────────────────────────────
 

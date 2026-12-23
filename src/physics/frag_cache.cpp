@@ -416,12 +416,12 @@ bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
 /** fragCacheEntry::HasTurningChildren @ 0x82127C48 (was pongCreatureInst_7C48_p46) | size: 0x108 */
 bool fragCacheEntry::HasTurningChildren() const {
     const fragTypeLayout* type = GetType(phGuestPtr<const fragInstLayout>(m_pInst));
-    const fragDrawableLayout* drawable = phGuestPtr<const fragDrawableLayout>(type->m_pCommonDrawable);
-    if (drawable == nullptr || drawable->m_pSkeletonData == 0) {
+    const fragDrawable* drawable = phGuestPtr<const fragDrawable>(type->m_pCommonDrawable);
+    if (drawable == nullptr || drawable->m_pSkeleton == nullptr) {
         return false;
     }
     const fragBoneLayout* bones =
-        phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(phGuestPtr(drawable->m_pSkeletonData), 0));
+        phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(drawable->m_pSkeleton, 0));
 
     bool foundOne = false;
     for (int i = 0; i < type->m_childCount; i++) {

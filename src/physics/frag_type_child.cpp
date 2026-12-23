@@ -11,24 +11,17 @@
 #include "rage/par_manager.hpp"
 
 #include <initializer_list>
+#include <new>
 
 extern void  rage_free(void* ptr);       // @ 0x820C00C0
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 extern "C" void nop_8240E6D0(const char* format, ...);
-void* fragDrawable_Constructor(void* object);  // @ 0x82124220
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,  // @ 0x8214B8D8
                                 unsigned int unused3);
-
-// Loaders of the drawable. The last two call its virtual functions 11 and 14.
-void fragDrawable_LoadBound(void* drawable, const rage::fragLoaderArguments* arguments);  // @ 0x82124A90
-void pongCreatureInst_CC48_p42(void* drawable);                                           // @ 0x8211CC48
-void pongCreatureInst_CC78_p33(void* drawable);                                           // @ 0x8211CC78
 
 extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 
 namespace rage {
-
-void* fragDrawable_ResourceConstruct(void* drawable, const grcResourceMap* map, void* shaders);  // @ 0x82125490
 
 static constexpr uint32_t kVtableDatBase = 0x820276C4;
 static constexpr uint32_t kVtableFragTypeChild = 0x82033040;
@@ -72,21 +65,21 @@ fragTypeChildLayout* fragTypeChild_Constructor(
 /** Places the pointer to a drawable and constructs it. Its bound is placed, but not constructed. */
 static void PlaceDrawable(uint32_t* pointer, const grcResourceMap* map, void* shaders, bool keepsSkeletonData) {
     phResource_Fixup(pointer, map);
-    fragDrawableLayout* drawable = phGuestPtr<fragDrawableLayout>(*pointer);
-    uint32_t bound = drawable->m_pBound;
-    const uint32_t skeletonData = drawable->m_pSkeletonData;
-    drawable->m_pBound = 0;
+    fragDrawable* drawable = phGuestPtr<fragDrawable>(*pointer);
+    phBoundLayout* bound = drawable->m_pBound;
+    AnimSkeletonData* const skeletonData = drawable->m_pSkeleton;
+    drawable->m_pBound = nullptr;
     if (keepsSkeletonData) {
-        drawable->m_pSkeletonData = 0;
+        drawable->m_pSkeleton = nullptr;
     }
     if (*pointer != 0) {
-        fragDrawable_ResourceConstruct(drawable, map, shaders);
+        new (drawable) fragDrawable(*map, static_cast<grmShaderGroup*>(shaders));
     }
-    if (bound != 0) {
-        phResource_Fixup(&bound, map);
+    if (bound != nullptr) {
+        map->Fixup(bound);
         drawable->m_pBound = bound;
         if (keepsSkeletonData) {
-            drawable->m_pSkeletonData = skeletonData;
+            drawable->m_pSkeleton = skeletonData;
         }
     }
 }
@@ -126,8 +119,9 @@ void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResou
 /** The shaders belong to the object, so the drawable must not delete them. */
 static void DeleteDrawable(const uint32_t* pointer) {
     if (*pointer != 0) {
-        phGuestPtr<fragDrawableLayout>(*pointer)->m_pShaders = 0;
-        phGuestVCall<0>(phGuestPtr<void>(*pointer), 1);
+        fragDrawable* const drawable = phGuestPtr<fragDrawable>(*pointer);
+        drawable->m_pShaders = nullptr;
+        delete drawable;
     }
 }
 
@@ -227,10 +221,10 @@ void fragTypeChild_LoadBreakEvents(fragTypeChildLayout* child, const fragLoaderA
 }
 
 /** The mass of a part of density 300, or 0 without a bound. @ 0x82123E78 | size: 0x9C */
-float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawableLayout* drawable) {
+float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawable* drawable) {
     float volume = 0.0f;
-    if (drawable->m_pBound != 0) {
-        volume = phGuestVCall<8, float>(phGuestPtr<void>(drawable->m_pBound));
+    if (drawable->m_pBound != nullptr) {
+        volume = phGuestVCall<8, float>(drawable->m_pBound);
         if (volume < 0.0f) {
             nop_8240E6D0("Bound part has volume %f!", volume);
             volume = -volume;
@@ -241,12 +235,10 @@ float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawableLayou
 }
 
 /** The functions that load sections of a drawable. */
-static void RegisterDrawable(rmcTypeFileParser& parser, uint32_t drawable) {
-    typedef void (*LoadFunction)(void*, const fragLoaderArguments*);
-    void* object = phGuestPtr<void>(drawable);
-    fragRegister(parser, "bound", object, &fragDrawable_LoadBound);
-    fragRegister(parser, "lodgroup", object, reinterpret_cast<LoadFunction>(&pongCreatureInst_CC48_p42));
-    fragRegister(parser, "edge", object, reinterpret_cast<LoadFunction>(&pongCreatureInst_CC78_p33));
+static void RegisterDrawable(rmcTypeFileParser& parser, fragDrawable* drawable) {
+    parser.RegisterLoader("bound", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadBound>(drawable));
+    parser.RegisterLoader("lodgroup", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(drawable));
+    parser.RegisterLoader("edge", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadEdges>(drawable));
 }
 
 /** Reads a child, up to its closing brace. @ 0x82123760 | size: 0x568 */
@@ -259,12 +251,9 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
     child->m_boneIndex = boneIndex;
     child->m_groupIndex = groupIndex;
 
-    void* drawable = phGuestPtr<void>(phHeap_Allocate(sizeof(fragDrawableLayout)));
-    if (drawable != nullptr) {
-        drawable = fragDrawable_Constructor(drawable);
-    }
+    fragDrawable* const drawable = fragDrawable::Create();
     child->m_pDrawable = phGuestAddress(drawable);
-    static_cast<fragDrawableLayout*>(drawable)->m_pShaders = phGuestAddress(shaders);
+    drawable->m_pShaders = static_cast<grmShaderGroup*>(shaders);
 
     rmcTypeFileParser parser;
     fragRegister(parser, "DisappearsWhenDead", child, &fragTypeChild_LoadDisappearsWhenDead);
@@ -277,11 +266,11 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
     fragRegister(parser, "continuousEvents", child, &fragTypeChild_LoadContinuousEvents);
     fragRegister(parser, "collisionEvents", child, &fragTypeChild_LoadCollisionEvents);
     fragRegister(parser, "breakEvents", child, &fragTypeChild_LoadBreakEvents);
-    RegisterDrawable(parser, child->m_pDrawable);
+    RegisterDrawable(parser, drawable);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 
     if (child->m_pristineMass < 0.0f) {
-        const float mass = fragTypeChild_GetBoundMass(child, phGuestPtr<fragDrawableLayout>(child->m_pDrawable));
+        const float mass = fragTypeChild_GetBoundMass(child, drawable);
         child->m_damagedMass = mass != 0.0f ? mass : 1.0f;
         child->m_pristineMass = child->m_damagedMass;
     }
@@ -312,19 +301,16 @@ void fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void
 
     rmcTypeFileParser parser;
     if (child->m_pDamagedDrawable == 0) {
-        void* drawable = rage_Alloc(sizeof(fragDrawableLayout));
-        if (drawable != nullptr) {
-            drawable = fragDrawable_Constructor(drawable);
-        }
+        fragDrawable* const drawable = new fragDrawable;
         child->m_pDamagedDrawable = phGuestAddress(drawable);
-        static_cast<fragDrawableLayout*>(drawable)->m_pShaders = phGuestAddress(shaders);
-        RegisterDrawable(parser, child->m_pDamagedDrawable);
+        drawable->m_pShaders = static_cast<grmShaderGroup*>(shaders);
+        RegisterDrawable(parser, drawable);
     }
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 
     if (child->m_pristineMass < 0.0f) {
         const float mass =
-            fragTypeChild_GetBoundMass(child, phGuestPtr<fragDrawableLayout>(child->m_pDamagedDrawable));
+            fragTypeChild_GetBoundMass(child, phGuestPtr<fragDrawable>(child->m_pDamagedDrawable));
         child->m_damagedMass = mass != 0.0f ? mass : 1.0f;
     }
 }
@@ -360,7 +346,7 @@ static uint16_t FindBoneIndex(void* skeletonData, char* name) {
 
 /** Makes a child for each further bound of the drawable of `child`. Returns their number. */
 static uint8_t SplitBounds(const fragTypeChildLayout* child, uint8_t* childCount, uint32_t* children) {
-    fragDrawableLayout* drawable = phGuestPtr<fragDrawableLayout>(child->m_pDrawable);
+    fragDrawable* drawable = phGuestPtr<fragDrawable>(child->m_pDrawable);
     if (drawable == nullptr) {
         return 0;
     }
@@ -368,14 +354,10 @@ static uint8_t SplitBounds(const fragTypeChildLayout* child, uint8_t* childCount
     uint8_t made = 0;
     // A count over 255 never ends: the original has this counter in a byte.
     for (uint8_t i = 0; i < count; i++) {
-        fragDrawableLayout* part = static_cast<fragDrawableLayout*>(rage_Alloc(sizeof(fragDrawableLayout)));
-        if (part != nullptr) {
-            part = static_cast<fragDrawableLayout*>(fragDrawable_Constructor(part));
-        }
-        uint32_t* bounds = phGuestPtr<uint32_t>(drawable->m_pExtraBounds);
-        part->m_pBound = bounds[i];
-        bounds[i] = 0;
-        part->m_boundMatrix = phGuestPtr<const phMat44>(drawable->m_pExtraBoundMatrices)[i];
+        fragDrawable* const part = new fragDrawable;
+        part->m_pBound = drawable->m_extraBounds[i];
+        drawable->m_extraBounds[i] = nullptr;
+        part->m_boundMatrix = drawable->m_pExtraBoundMatrices[i];
 
         fragTypeChildLayout* copy = static_cast<fragTypeChildLayout*>(rage_Alloc(sizeof(fragTypeChildLayout)));
         if (copy != nullptr) {
@@ -475,18 +457,18 @@ void fragTypeGroup_Load(void* tokenizer, void* skeletonData, void* shaders, uint
 
 /** @ 0x82118DB8 | size: 0x44 */
 void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* arguments) {
-    const fragDrawableLayout* common = phGuestPtr<fragDrawableLayout>(type->m_pCommonDrawable);
+    const fragDrawable* common = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
     type->m_pUnkChild = phGuestAddress(fragTypeChild_Load(phGuestPtr<void>(arguments->m_pTokenizer),
-                                                          phGuestPtr<void>(common->m_pShaders),
+                                                          common->m_pShaders,
                                                           fragTypeGroupLayout::kNone, 0));
 }
 
 /** @ 0x82118E00 | size: 0x6C */
 void fragType_LoadGroup(fragTypeLayout* type, const fragLoaderArguments* arguments) {
-    const fragDrawableLayout* common = phGuestPtr<fragDrawableLayout>(type->m_pCommonDrawable);
+    const fragDrawable* common = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
     // The original tests the pointer here, but not for the shaders.
-    void* skeletonData = common != nullptr ? phGuestPtr<void>(common->m_pSkeletonData) : nullptr;
-    fragTypeGroup_Load(phGuestPtr<void>(arguments->m_pTokenizer), skeletonData, phGuestPtr<void>(common->m_pShaders),
+    AnimSkeletonData* skeletonData = common != nullptr ? common->m_pSkeleton : nullptr;
+    fragTypeGroup_Load(phGuestPtr<void>(arguments->m_pTokenizer), skeletonData, common->m_pShaders,
                        &type->m_groupCount, phGuestPtr<uint32_t>(type->m_pGroups), &type->m_childCount,
                        phGuestPtr<uint32_t>(type->m_pChildren), fragTypeGroupLayout::kNone);
     type->m_rootGroupCount++;

@@ -106,7 +106,6 @@ set(SOURCES
     src/rage/core/thread_pool.cpp
     src/rage/core/sys_thread.cpp
     src/rage/core/time_manager.cpp
-    src/rage/rage_grm.cpp
     src/rage/grmodel/grm_shader.cpp
     src/rage/grmodel/grm_shader_var.cpp
     src/rage/grmodel/grm_shader_fx.cpp
@@ -652,6 +651,7 @@ set(SOURCES
     src/physics/frag_cache.cpp
     src/physics/frag_cache_body.cpp
     src/physics/frag_cache_setup.cpp
+    src/physics/frag_drawable.cpp
     src/physics/frag_events.cpp
     src/physics/frag_heap.cpp
     src/physics/frag_inst.cpp

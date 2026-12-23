@@ -109,12 +109,6 @@ struct FragList {
 /** Replaces the archetype of an instance. @ 0x822C9030 */
 void phInst_SetArchetype(void* instance, void* archetype);
 
-/** Calls virtual slot 11, 12, 13 or 14 of an object. @ 0x8211CC48, 0x8211CC58, 0x8211CC68, 0x8211CC78 */
-void pongCreatureInst_CC48_p42(void* object);
-void pongCreatureInst_CC58_p42(void* object);
-void pongCreatureInst_CC68_p42(void* object);
-void pongCreatureInst_CC78_p33(void* object);
-
 /** Removes the first match from a pointer array and closes the gap. @ 0x822C9420 */
 void Array_RemoveItem(uint32_t* array, const void* element, int32_t* count);
 

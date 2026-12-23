@@ -54,10 +54,42 @@ private:
     uint8_t m_unk10 : 7;
 };
 
-/**
- * Pool of N elements whose memory is a part of it. The original has a class of this layout that can
- * own its memory, too; the memory is freed by its destructor @ 0x82125D60.
- */
+/** The same with 32-bit sizes. Its name is made up. */
+class atLargePool {
+public:
+    /** Frees the memory if the pool owns it. @ 0x82125D60 */
+    ~atLargePool();
+
+    /** Takes an element. The pool must not be empty. */
+    void* Allocate() {
+        FreeElement* const element = m_pFirstFree;
+        --m_freeCount;
+        m_pFirstFree = element->m_pNext;
+        return element;
+    }
+
+    void Free(void* memory) {
+        FreeElement* const element = static_cast<FreeElement*>(memory);
+        element->m_pNext = m_pFirstFree;
+        m_pFirstFree = element;
+        ++m_freeCount;
+    }
+
+private:
+    struct FreeElement {
+        FreeElement* m_pNext;
+    };
+
+    void* m_pMemory;                // +0x00
+    int32_t m_capacity;             // +0x04
+    int32_t m_freeCount;            // +0x08
+    int32_t m_elementSize;          // +0x0C
+    FreeElement* m_pFirstFree;      // +0x10
+    uint8_t m_bOwnsMemory : 1;      // +0x14
+    uint8_t m_unk14 : 7;
+};
+
+/** Pool of N elements whose memory is a part of it. The original uses atLargePool for these, too. */
 template <class T, int N> class atInlinePool {
 public:
     atInlinePool() {

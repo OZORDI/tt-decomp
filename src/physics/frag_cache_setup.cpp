@@ -408,16 +408,17 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
 
     m_state.m_pSkeleton = 0;
     const uint32_t drawable = GetType(Inst())->m_pCommonDrawable;
-    const uint32_t bones = drawable != 0 ? phGuestPtr<const fragDrawableLayout>(drawable)->m_pSkeletonData : 0;
-    if (bones != 0) {
-        const int boneCount = FieldAt<uint16_t>(phGuestPtr(bones), 0xC);
+    AnimSkeletonData* const bones =
+        drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
+    if (bones != nullptr) {
+        const int boneCount = FieldAt<uint16_t>(bones, 0xC);
         if (boneCount > 0) {
             AnimSkeleton* skeleton = static_cast<AnimSkeleton*>(rage_Alloc(fragSkeletonLayout::kSize));
             if (skeleton != nullptr) {
                 AnimSkeleton_Construct(skeleton, boneCount, 1);
             }
             m_state.m_pSkeleton = AddressOf(skeleton);
-            AnimSkeleton_Init(skeleton, phGuestPtr<AnimSkeletonData>(bones), &Inst()->m_matrix.row[0].x);
+            AnimSkeleton_Init(skeleton, bones, &Inst()->m_matrix.row[0].x);
         }
     }
     CreateDamage(from);
