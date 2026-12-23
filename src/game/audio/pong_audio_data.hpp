@@ -13,6 +13,8 @@
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 
+struct netRoundRobinData;
+
 /** Object at g_pGameData: the settings of the match. */
 struct pongAudioMatchView {
     uint8_t m_unk00[8];
@@ -238,10 +240,10 @@ inline float LimitToUnit(float value) {
 }
 
 /** The state of the tournament on the network. */
-inline void* GetAudioRoundRobin() {
+inline netRoundRobinData* GetAudioRoundRobin() {
     struct CoordinatorView {
-        uint8_t m_unk00[0x54];
-        void*   m_pTournament;  // +0x54
+        uint8_t            m_unk00[0x54];
+        netRoundRobinData* m_pTournament;  // +0x54
     };
     void* const pCoordinator = static_cast<const pongAudioNetView*>(g_pPongNet)->m_pSession->m_pCoordinator;
     return static_cast<const CoordinatorView*>(rlEvent_Init(pCoordinator, 0, lbl_825E0AFC, lbl_825E0B54, 0))

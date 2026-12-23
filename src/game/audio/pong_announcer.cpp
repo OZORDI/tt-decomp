@@ -11,13 +11,12 @@
 
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
 extern void* g_pLiveManager;  // @ 0x8271A7B0
-
-int32_t PongNetRoundRobinCoordinator_0E48_g(void* tournament);  // @ 0x82210E48  id of the winner, -1 for a tie
 
 namespace {
 
@@ -142,7 +141,7 @@ void pongAnnouncer::SayGameWon(int32_t player, bool isMatch, bool isMatchSilent)
 
 /** pongAnnouncer::SayTournamentResult @ 0x821B3118 | size: 0x124 — for the end of a tournament on the network. */
 void pongAnnouncer::SayTournamentResult() {
-    const int32_t winner = PongNetRoundRobinCoordinator_0E48_g(GetAudioRoundRobin());
+    const int32_t winner = GetAudioRoundRobin()->GetWinner();
 
     char aCue[kCueNameSize];
     if (winner == -1) {
