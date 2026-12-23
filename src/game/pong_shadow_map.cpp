@@ -5,6 +5,7 @@
 #include "game/pong_shadow_map.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 #include "game/pong_draw_bucket.hpp"
@@ -208,7 +209,7 @@ void pongShadowMap::LoadLevel(int level) {
 
     pongShadowLevel& settings = m_pLevels[level];
     void* const pRecord = xmlNodeStruct_GetChild(g_pLevelDataManager, level);
-    fiAsciiTokenizer_0030_g(settings.m_name, Field<const char*>(pRecord, 0x14));
+    std::sprintf(settings.m_name, Field<const char*>(pRecord, 0x14));
 
     fiAssetManager_PushFolder(&g_assetManager, "tune/shadows");
     if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, settings.m_name, "txt", 0, true)) {
