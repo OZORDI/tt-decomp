@@ -9,10 +9,19 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../creature/creature_slots.hpp"
+#include "../creature/pong_creature.hpp"
+#include "../data/gd_shot_data.hpp"
+#include "../data/player_slots.hpp"
+#include "../network/pong_network_props.hpp"
 #include "camera_viewport.hpp"
 #include "cm_cam_parameters.hpp"
 #include "pong_camera_graph.hpp"
 #include "pong_cm_camera.hpp"
+#include "replay_data.hpp"
+#include "rage/animation/anim_dof.hpp"
+#include "rage/animation/anim_frame.hpp"
+#include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_tuning_set.hpp"
 
@@ -21,9 +30,16 @@ using rage::cmVec4;
 
 extern "C" int32_t lbl_825C9A2C;             // @ 0x825C9A2C
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
-extern void* g_pGameData;                    // @ 0x825EAB28
+extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
+extern void* g_pReplayMgr;                   // @ 0x8271A2EC  replayData
+extern void* lbl_8271A320;                   // @ 0x8271A320  full-screen fade
+extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
+extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
+extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
 extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern float g_cameraBallPos[4];             // @ 0x82619AE0
+extern "C" void nop_8240E6D0(const char* format, ...);
 
 namespace {
 
@@ -50,6 +66,75 @@ constexpr InlineVariants kInlineVariants[CMtoCSAdapter::kInlineTypeCount] = {
     {true, false},  {true, false},  {true, true}, {true, true}, {true, false},  {false, false}, {false, false},
     {false, false}, {true, false},  {true, false}, {true, true}, {true, true},  {false, false}, {false, false},
 };
+
+/** Part of the full-screen fade at *0x8271A320. */
+struct ScreenFadeView {
+    struct State {
+        uint8_t m_unk00[0xD];
+        bool    m_unk0D;                     // +0x0D
+    };
+    const State* m_pStates[4];               // +0x00
+    int32_t      m_state;                    // +0x10  -1: there is no fade
+};
+
+/** What a creature has at +0xB0. */
+struct RootBoneView {
+    uint8_t  m_unk00[0x14];
+    uint16_t m_index;                        // +0x14
+};
+
+const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
+
+/** The players are known by their side of the table; the first is the one that the game data tells. */
+int GetFirstPlayer() {
+    return static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[1];
+}
+
+const PlayerView* GetPlayer(int side) {
+    const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
+    return pPlayers->m_pPlayers[pPlayers->m_slotPlayers[side]];
+}
+
+cmVec4 LoadVector(const float* pVector) {
+    cmVec4 vector;
+    std::memcpy(&vector, pVector, sizeof(vector));
+    return vector;
+}
+
+cmVec4 GetRootPosition(int side) {
+    const pongCreature* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(side)->m_pUnk1C4);
+    const int bone = reinterpret_cast<const RootBoneView*>(pCreature->m_unkB0)->m_index;
+    return LoadVector(&pCreature->m_skeleton->m_boneMatrices[bone][12]);
+}
+
+cmVec4 GetPaddlePosition(int side) {
+    return LoadVector(&g_pPlrPropMgr->m_pPaddles[side]->m_matrix[12]);
+}
+
+/** Where the creature stands. */
+cmVec4 GetGroundPosition(int side) {
+    return LoadVector(static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 12);
+}
+
+cmVec4 GetBallPosition() {
+    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
+    return LoadVector(reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40));
+}
+
+/** a * scale + b, computed as the original does. */
+cmVec4 MultiplyAdd(const cmVec4& a, float scale, const cmVec4& b) {
+    return {std::fma(a.x, scale, b.x), std::fma(a.y, scale, b.y), std::fma(a.z, scale, b.z), std::fma(a.w, scale, b.w)};
+}
+
+bool IsAnimated(int32_t camType) {
+    return camType == gdCamData::CAM_ANIMATED || camType == gdCamData::CAM_ANIMATED_BALL_TRACKER ||
+           camType == gdCamData::CAM_ANIMATED_POSZ_TRACKER || camType == gdCamData::CAM_ANIMATED_NEGZ_TRACKER;
+}
+
+/** The angle of the zero vector is 0. */
+float SafeAtan2(float y, float x) {
+    return x == 0.0f && y == 0.0f ? 0.0f : static_cast<float>(std::atan2(y, x));
+}
 
 }  // namespace
 
@@ -153,19 +238,19 @@ void CMtoCSAdapter::Reset() {
     m_isOneshot = false;
     m_unkD0 = {};
     m_startTime = 0.0f;
-    m_unkF0 = {};
-    m_unk100 = {};
-    m_unk110 = {};
-    m_unk120 = {};
-    m_unk140 = false;
+    m_centroidPPBA = {};
+    m_centroidPPBB = {};
+    m_centroidPPB = {};
+    m_trackingCentroid = {};
+    m_isSideNegZ = false;
     m_unk141 = false;
     m_unk142 = false;
-    m_unk150[0] = {};
-    m_unk150[1] = {};
-    m_unk170[0] = 1.0f;
-    m_unk170[1] = 1.0f;
-    m_unk180[0] = {};
-    m_unk180[1] = {};
+    m_endPositions[0] = {};
+    m_endPositions[1] = {};
+    m_rootHeights[0] = 1.0f;
+    m_rootHeights[1] = 1.0f;
+    m_paddleOffsets[0] = {};
+    m_paddleOffsets[1] = {};
     m_ballPosition = {};
     m_ballPathOrigin = {};
     m_ballPathBearing = 0.0f;
@@ -260,4 +345,267 @@ void CMtoCSAdapter::SetMatrix(const rage::cmMatrix34* pMatrix) {
     pParameters->GetValue(CAM_PARAM_CAMERA_UP)->m_vector = pMatrix->m_aRows[1];
     pParameters->GetValue(CAM_PARAM_CAMERA_FORWARD)->m_vector = pMatrix->m_aRows[2];
     pParameters->GetValue(CAM_PARAM_CAMERA_POS)->m_vector = pMatrix->m_aRows[3];
+}
+
+/** CMtoCSAdapter::SetShot @ 0x82172580 | size: 0x478 (was pongLerpQueue_2580_h) */
+void CMtoCSAdapter::SetShot(const camShot* pShot) {
+    const gdShotData* const pDefinition = pShot->m_pDefinition;
+    const gdCamData* const pCamera = pDefinition->m_pCam;
+    const int32_t camType = pCamera->m_camType;
+    const int32_t previousType = m_pCMCamera->m_camType;
+    if (camType == previousType || (IsAnimated(camType) && IsAnimated(previousType))) {
+        m_unkC4 = true;
+    } else {
+        const ScreenFadeView* const pFade = static_cast<const ScreenFadeView*>(lbl_8271A320);
+        const ScreenFadeView::State* const pState = pFade->m_state != -1 ? pFade->m_pStates[pFade->m_state] : nullptr;
+        m_unkC4 = pState != nullptr && pState->m_unk0D;
+    }
+
+    m_unkC0 = pDefinition->m_pView->m_isOnSidePosZ;
+    const int32_t view = pDefinition->m_viewIndex;
+    if ((view >= 3 && view <= 6) || view == 10 || view == 11) {
+        m_unkC1 = m_unkC0;
+    } else if (view == 8 || view == 9) {
+        m_unkC1 = true;
+    }
+
+    const bool arePlayersValid = GetPlayer(0) != nullptr && GetPlayer(1) != nullptr;
+    if (!IsAnimated(camType) && camType != gdCamData::CAM_REPLAY) {
+        m_pAnimation = nullptr;
+    } else {
+        m_pAnimation = pCamera->m_pAnimation;
+        m_animType = pCamera->m_animType;
+        m_trackingType = pCamera->m_trackingType;
+        m_isSideNegZ = pCamera->m_isSideNegZ;
+        const float duration = reinterpret_cast<const AnimClip*>(m_pAnimation)->m_duration;
+
+        const int first = GetFirstPlayer();
+        const int second = first == 0;
+        replayData* const pReplay = static_cast<replayData*>(g_pReplayMgr);
+        if (static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->m_state == pongCineCamMgr::kReplay &&
+            pReplay->IsReady()) {
+            pReplay->GetPlayerPosition(&m_endPositions[0], first, duration);
+            static_cast<replayData*>(g_pReplayMgr)->GetPlayerPosition(&m_endPositions[1], second, duration);
+        } else {
+            m_endPositions[0] = {};
+            m_endPositions[1] = {};
+        }
+
+        if (arePlayersValid) {
+            const cmVec4 firstRoot = GetRootPosition(first);
+            const cmVec4 secondRoot = GetRootPosition(second);
+            m_rootHeights[0] = firstRoot.y;
+            m_rootHeights[1] = secondRoot.y;
+            m_paddleOffsets[0] = GetPaddlePosition(first) - firstRoot;
+            m_paddleOffsets[1] = GetPaddlePosition(second) - secondRoot;
+        } else {
+            nop_8240E6D0("trying to setup a shot when players are invalid.  zeroing.  please see shot info");
+            m_rootHeights[0] = 0.0f;
+            m_rootHeights[1] = 0.0f;
+            m_paddleOffsets[0] = {};
+            m_paddleOffsets[1] = {};
+        }
+    }
+
+    if (camType == gdCamData::CAM_SWING || camType == 1) {
+        m_unk20C = true;
+    } else {
+        m_unk20C = false;
+        m_pShotTuning = pShot->m_pTuning;
+    }
+    m_pCMCamera->m_camType = camType;
+    m_pCMCamera->m_pShotTuning = pShot->m_pTuning;
+}
+
+/** CMtoCSAdapter::UpdateCentroids @ 0x82170640 | size: 0x2B0 */
+void CMtoCSAdapter::UpdateCentroids() {
+    constexpr float kBallWeight = 0.333f;            // @ 0x825C89E8
+    constexpr float kBodyWeight = 0.25849998f;          // @ 0x8207A028
+    constexpr float kAnchorWeight = 0.15f;           // @ 0x825C89EC
+    constexpr float kAnchorHeight = 1.5f;            // @ 0x825C9C8C
+    constexpr float kAnchorDistance = 0.0f;          // @ 0x82606428, nothing sets it
+
+    const int first = GetFirstPlayer();
+    const int second = first == 0;
+    const cmVec4 ball = GetBallPosition();
+    const cmVec4 firstRoot = GetRootPosition(first);
+    const cmVec4 secondRoot = GetRootPosition(second);
+
+    m_centroidPPBA = MultiplyAdd(firstRoot, kBodyWeight, ball * kBallWeight);
+    m_centroidPPBA = MultiplyAdd(firstRoot + m_paddleOffsets[0], kBodyWeight, m_centroidPPBA);
+    m_centroidPPBA = MultiplyAdd({0.0f, kAnchorHeight, kAnchorDistance, 0.0f}, kAnchorWeight, m_centroidPPBA);
+
+    m_centroidPPBB = MultiplyAdd(secondRoot, kBodyWeight, ball * kBallWeight);
+    m_centroidPPBB = MultiplyAdd(secondRoot + m_paddleOffsets[1], kBodyWeight, m_centroidPPBB);
+    m_centroidPPBB = MultiplyAdd({0.0f, kAnchorHeight, -kAnchorDistance, 0.0f}, kAnchorWeight, m_centroidPPBB);
+
+    m_centroidPPB = MultiplyAdd(firstRoot, kBodyWeight, ball * kBallWeight);
+    m_centroidPPB = MultiplyAdd(secondRoot, kBodyWeight, m_centroidPPB);
+
+    switch (m_trackingType) {
+        case 4: m_trackingCentroid = m_centroidPPBA; break;
+        case 5: m_trackingCentroid = m_centroidPPBB; break;
+        case 6: m_trackingCentroid = m_centroidPPB; break;
+        default: break;
+    }
+}
+
+/** CMtoCSAdapter::IsInView @ 0x821723D8 | size: 0x1A4 (was phBoundCapsule_23D8_fw) */
+bool CMtoCSAdapter::IsInView(const rage::cmMatrix34& matrix, const cmVec4& point, float fieldOfView,
+                             float aspectRatio) const {
+    constexpr float kMinSquare = 0.0001f;
+    const cmVec4 offset = point - matrix.m_aRows[3];
+    const cmVec4 local = {cmDot3(matrix.m_aRows[0], offset), cmDot3(matrix.m_aRows[1], offset),
+                          cmDot3(matrix.m_aRows[2], offset), 0.0f};
+    if (cmDot3(local, local) < kMinSquare) {
+        return false;
+    }
+
+    // The original takes the arc tangent, not the tangent, so that its picture is somewhat smaller.
+    const float height = std::atan(fieldOfView * 0.5f);
+    const float width = height * aspectRatio;
+    const cmVec4 corners[4] = {
+        {width, height, -1.0f, 0.0f},
+        {-width, height, -1.0f, 0.0f},
+        {-width, -height, -1.0f, 0.0f},
+        {width, -height, -1.0f, 0.0f},
+    };
+    for (int i = 0; i < 4; i++) {
+        // The normal of a side of the picture points to the outside.
+        const cmVec4& a = corners[i];
+        const cmVec4& b = corners[(i + 1) % 4];
+        const cmVec4 normal = {
+            -std::fma(b.y, a.z, -(b.z * a.y)),
+            -std::fma(b.z, a.x, -(b.x * a.z)),
+            -std::fma(b.x, a.y, -(b.y * a.x)),
+            0.0f,
+        };
+        if (cmDot3(local, normal) >= 0.0f) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** CMtoCSAdapter::CheckView @ 0x8216FAF0 | size: 0x2AC (was phBoundCapsule_FAF0_g) */
+void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix) {
+    constexpr float kFieldOfViewScale = 1.5f;        // @ 0x825C9C8C
+    constexpr float kStepForward = -1.0f;            // @ 0x825C5938
+
+    rage::cmMatrix34 view = matrix;
+    view.m_aRows[3] = MultiplyAdd(matrix.m_aRows[2], kStepForward, matrix.m_aRows[3]);
+    const float angle = fieldOfView * kFieldOfViewScale;
+
+    const int first = GetFirstPlayer();
+    const int second = first == 0;
+    const cmVec4 firstRoot = GetRootPosition(first);
+    const cmVec4 secondRoot = GetRootPosition(second);
+    const cmVec4 ball = LoadVector(g_cameraBallPos);
+    const cmVec4 firstPaddle = GetPaddlePosition(first);
+    const cmVec4 secondPaddle = GetPaddlePosition(second);
+
+    const bool isFirstInView = IsInView(view, firstRoot, angle, aspectRatio);
+    const bool isSecondInView = IsInView(view, secondRoot, angle, aspectRatio);
+    const bool isBallInView = IsInView(view, ball, angle, aspectRatio);
+    const bool isFirstPaddleInView = IsInView(view, firstPaddle, angle, aspectRatio);
+    const bool isSecondPaddleInView = IsInView(view, secondPaddle, angle, aspectRatio);
+    g_poiInFrustumPPBA = isFirstInView && isFirstPaddleInView && isBallInView;
+    g_poiInFrustumPPBB = isSecondInView && isSecondPaddleInView && isBallInView;
+    g_poiInFrustumPPB = isFirstInView && isSecondInView && isBallInView;
+}
+
+/** CMtoCSAdapter::CheckViewOfAnimation @ 0x82170430 | size: 0x20C (was phBoundCapsule_0430_g) */
+void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
+    constexpr float kDefaultFieldOfView = 0.785398185f;    // a quarter of pi
+    constexpr float kInchesPerMillimetre = 0.03937f;
+    constexpr float kFilmWidth = 0.7085f;                  // inches
+
+    const AnimClip* const pClip = reinterpret_cast<const AnimClip*>(pCamera->m_pAnimation);
+    if (pClip == nullptr) {
+        return;
+    }
+    const float aspectRatio = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
+    const float inverseRatio = 1.0f / aspectRatio;
+    rage::cmMatrix34 matrix = {};
+    matrix.m_aRows[0].x = matrix.m_aRows[1].y = matrix.m_aRows[2].z = 1.0f;
+    float fieldOfView = inverseRatio * kDefaultFieldOfView;
+
+    AnimDofVector3 position(0, 0, 0);
+    if (AnimClip_SampleDof(pClip, 0.0f, &position)) {
+        matrix.m_aRows[3] = LoadVector(position.m_value);
+    }
+    AnimDofQuaternion rotation(1, 1, 0);
+    if (AnimClip_SampleDof(pClip, 0.0f, &rotation)) {
+        Quat_ToMatrix(&matrix.m_aRows[0].x, rotation.m_value);
+    }
+    AnimDofFloat focalLength(2, 10, 0);
+    if (AnimClip_SampleDof(pClip, 0.0f, &focalLength)) {
+        const float ratio = kFilmWidth / (focalLength.m_value * kInchesPerMillimetre);
+        fieldOfView = static_cast<float>(std::atan(ratio)) * 2.0f * inverseRatio;
+    }
+
+    PlaceAnimatedCamera(&matrix, pCamera, m_unk141);
+    CheckView(fieldOfView, aspectRatio, matrix);
+}
+
+/** CMtoCSAdapter::PlaceAnimatedCamera @ 0x8216FDA0 | size: 0x690 (was phBoundCapsule_FDA0_g) */
+void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const {
+    constexpr float kHalfPi = 1.57079637f;
+    const int first = GetFirstPlayer();
+    const int second = first == 0;
+    const cmVec4* const pRows = pMatrix->m_aRows;
+    cmVec4& position = pMatrix->m_aRows[3];
+    const bool isSideNegZ = pCamera->m_isSideNegZ;
+
+    float eulers[4] = {};
+    eulers[2] = SafeAtan2(pRows[0].y, pRows[1].y);
+    eulers[1] = SafeAtan2(pRows[2].x, pRows[2].z);
+    eulers[0] = std::asin(-pRows[2].y);
+    if (isSideNegZ) {
+        // As seen in a mirror at the net.
+        eulers[1] = std::fma(kHalfPi - eulers[1], 2.0f, eulers[1]);
+        eulers[2] = -eulers[2];
+        position.z = -position.z;
+    }
+    if (isMirrored) {
+        eulers[1] = -eulers[1];
+        eulers[2] = -eulers[2];
+        position.x = -position.x;
+    }
+    if (isSideNegZ || isMirrored) {
+        Matrix_FromEulersZXY(&pMatrix->m_aRows[0].x, eulers);
+    }
+
+    switch (pCamera->m_animType) {
+        case 1:
+        case 4: position = position + GetGroundPosition(isSideNegZ ? second : first); break;
+        case 2: position = position + GetBallPosition(); break;
+        default: break;
+    }
+
+    cmVec4 target;
+    switch (pCamera->m_trackingType) {
+        case 1: target = GetBallPosition(); break;
+        case 2:
+        case 3: {
+            // Between the feet and the paddle, at the height of the root bone.
+            const int side = pCamera->m_trackingType == 2 ? first : second;
+            const cmVec4 ground = GetGroundPosition(side);
+            target = (GetPaddlePosition(side) - ground) * 0.75f + ground;
+            target.y = GetRootPosition(side).y;
+            break;
+        }
+        case 4: target = m_centroidPPBA; break;
+        case 5: target = m_centroidPPBB; break;
+        case 6: target = m_centroidPPB; break;
+        case 7:
+        case 8:
+            target = GetGroundPosition(pCamera->m_trackingType == 7 ? first : second);
+            target.y += 1.0f;
+            break;
+        case 9: target = (GetRootPosition(first) + GetRootPosition(second)) * 0.5f; break;
+        default: return;
+    }
+    const cmVec4 direction = target - position;
+    Matrix_LookAlong(&pMatrix->m_aRows[0].x, &direction.x, &kWorldUp.x);
 }

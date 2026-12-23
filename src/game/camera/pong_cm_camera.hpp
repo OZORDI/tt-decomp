@@ -35,7 +35,8 @@ public:
     bool                         m_unk2C = false;         // +0x2C
     uint8_t                      m_unk30[0xFC];           // +0x30
     const char*                  m_pFolder;               // +0x12C  of the files
-    uint32_t                     m_unk130 = 0;            // +0x130
+    int32_t                      m_camType = 0;           // +0x130  of the shot, see gdCamData
+    rage::cmTuningDiff*          m_pShotTuning = nullptr; // +0x134
 
 private:
     /** Loads the machines, or takes those that are built in. @ 0x8216E760 */

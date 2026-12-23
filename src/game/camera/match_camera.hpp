@@ -66,7 +66,8 @@ public:
     void Reset() override;                                // [8]  @ 0x8216F828
     void Update() override;                               // [9]  TODO: 0x821709F8, 0x1574 bytes
 
-    void SetShot(const class camShot* pShot);             // TODO: 0x82172580, 0x478 bytes
+    /** Prepares everything that the kind of shot decides. @ 0x82172580 */
+    void SetShot(const camShot* pShot);
     /** Tells the machine where a camera is. @ 0x821722F8 */
     void SetMatrix(const rage::cmMatrix34* pMatrix);
 
@@ -83,36 +84,47 @@ public:
     /** Follows the ball of a replay to where it crosses the middle of the table. @ 0x821708F0 */
     void UpdateBallPath();
 
-    /** Finds out which of the players and the ball an animated camera has in its picture. TODO: 0x82170430 */
+    /** Finds out which of the players and the ball an animated camera has in its first picture. @ 0x82170430 */
     void CheckViewOfAnimation(const gdCamData* pCamera);
-    /** The same for a given view. The angle is in radians. TODO: 0x8216FAF0 */
+    /** The same for a given view. The angle is in radians. @ 0x8216FAF0 */
     void CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix);
+
+    /** Mixes the positions of the players, their paddles and the ball. @ 0x82170640 */
+    void UpdateCentroids();
+
+    /**
+     * Moves an animated camera from the middle of the table to what the animation is relative to, and turns it
+     * to what it tracks. @ 0x8216FDA0
+     */
+    void PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const;
 
     bool                m_unkC0 = true;                   // +0xC0  copied to ActiveCamera at each new shot
     bool                m_unkC1 = true;                   // +0xC1
     bool                m_unkC2 = true;                   // +0xC2
     bool                m_unkC3 = true;                   // +0xC3
-    bool                m_unkC4 = false;                  // +0xC4
+    bool                m_unkC4 = false;                  // +0xC4  unless the shot begins with a change of the kind of camera
     bool                m_isOneshot = false;              // +0xC5  the shot runs once, as its graph says
     bool                m_unkC6 = true;                   // +0xC6
     bool                m_unkC7 = true;                   // +0xC7
     bool                m_unkC8 = false;                  // +0xC8
     rage::cmVec4        m_unkD0;                          // +0xD0  cleared for each new shot, except within a sequence
     float               m_startTime = 0.0f;               // +0xE0  how far into its movement the shot starts
-    rage::cmVec4        m_unkF0;                          // +0xF0  mixtures of the positions of the ball and the players
-    rage::cmVec4        m_unk100;                         // +0x100
-    rage::cmVec4        m_unk110;                         // +0x110
-    rage::cmVec4        m_unk120;                         // +0x120  the one that the animation tracks
+    // Of a player, that player's paddle and the ball, or of both players and the ball.
+    rage::cmVec4        m_centroidPPBA;                   // +0xF0
+    rage::cmVec4        m_centroidPPBB;                   // +0x100
+    rage::cmVec4        m_centroidPPB;                    // +0x110
+    rage::cmVec4        m_trackingCentroid;               // +0x120  the one that the camera tracks
     pongCMCamera*       m_pCMCamera;                      // +0x130
     crAnimation*        m_pAnimation = nullptr;           // +0x134  these three are from gdCamData
     int32_t             m_animType = -1;                  // +0x138
     int32_t             m_trackingType = -1;              // +0x13C
-    bool                m_unk140 = false;                 // +0x140
+    bool                m_isSideNegZ = false;             // +0x140  this one too
     bool                m_unk141 = false;                 // +0x141  cleared at the end of a replay
     bool                m_unk142 = false;                 // +0x142
-    rage::cmVec4        m_unk150[2];                      // +0x150  positions from the replay, by side of the table
-    float               m_unk170[2] = {1.0f, 1.0f};       // +0x170  of the players when the shot started
-    rage::cmVec4        m_unk180[2];                      // +0x180
+    // The two players, the one at the side of the server first.
+    rage::cmVec4        m_endPositions[2];                // +0x150  in the replay when the animation of the camera ends
+    float               m_rootHeights[2] = {1.0f, 1.0f};  // +0x170  when the shot started
+    rage::cmVec4        m_paddleOffsets[2];               // +0x180  from the root bone, when the shot started
     rage::cmVec4        m_ballPosition;                   // +0x1A0  in the last frame of the replay
     rage::cmVec4        m_ballPathOrigin;                 // +0x1B0  where it crosses the line z = 0
     float               m_ballPathBearing = 0.0f;         // +0x1C0
@@ -141,6 +153,9 @@ public:
     Ramp                m_ramp;                           // +0x1190
 
 private:
+    /** Whether a point is in the picture of a camera. @ 0x821723D8 */
+    bool IsInView(const rage::cmMatrix34& matrix, const rage::cmVec4& point, float fieldOfView,
+                  float aspectRatio) const;
     /** Loads the files with changes to the tunables. @ 0x8216F0D8 */
     void LoadTuning();
 };
