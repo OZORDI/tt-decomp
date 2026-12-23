@@ -221,7 +221,7 @@ void gmBallNode::Load() {
 
     // The original does not test for null here.
     ActiveCollider(GuestPtr<pongBallInstance>(m_pInstance)->m_levelIndex)
-        ->m_maxAngularSpeed = kMaxAngularSpeed;
+        ->m_maxAngSpeed = kMaxAngularSpeed;
 
     *g_gameBallStatePtr = GuestPtr<pongBallInstance>(m_pInstance);
     m_isLoaded = 1;

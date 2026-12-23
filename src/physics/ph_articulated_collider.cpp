@@ -80,10 +80,8 @@ void phVec3_NormalizeOrUp(const float* in, phVec4* out) {
 
 // ── State ───────────────────────────────────────────────────────────────────
 
-/** phArticulatedCollider::Construct (phPolytree_E430_w) @ 0x8224E430 | size: 0x150 — m_pBody is not set */
-phArticulatedCollider* phArticulatedCollider::Construct() {
-    phCollider::Construct();
-    m_pVtable = 0x8204FD74;
+/** phArticulatedCollider::phArticulatedCollider (phPolytree_E430_w) @ 0x8224E430 | size: 0x150 — m_pBody is not set */
+phArticulatedCollider::phArticulatedCollider() {
     m_dofJoint = {};
     m_dofIndex = {};
     m_dofRange = {};
@@ -109,11 +107,10 @@ phArticulatedCollider* phArticulatedCollider::Construct() {
         m_selfCollisionA[i] = -1;
         m_selfCollisionB[i] = -1;
     }
-    return this;
 }
 
-/** phArticulatedCollider::ScalarDestructor @ 0x8224E580 | size: 0xE4 | slot 0 */
-void* phArticulatedCollider::ScalarDestructor(uint32_t flags) {
+/** phArticulatedCollider::~phArticulatedCollider @ 0x8224E580 | size: 0xE4 | slot 0 */
+phArticulatedCollider::~phArticulatedCollider() {
     FreeArray(&m_selfCollisionB);
     FreeArray(&m_selfCollisionA);
     FreeArray(&m_dofValue);
@@ -121,11 +118,6 @@ void* phArticulatedCollider::ScalarDestructor(uint32_t flags) {
     FreeArray(&m_dofRange);
     FreeArray(&m_dofIndex);
     FreeArray(&m_dofJoint);
-    m_pVtable = 0x82059C3C;  // phCollider
-    if ((flags & 1) != 0) {
-        rage_free(this);
-    }
-    return this;
 }
 
 /** phArticulatedCollider::Reset @ 0x8224E6D8 | size: 0x48 | slot 1 */
@@ -143,7 +135,7 @@ void phArticulatedCollider::Freeze() {
     m_angMomentum = kZero;
     m_velocity = kZero;
     m_angVelocity = kZero;
-    phGuestVCall<4>(this);
+    ClearAccumulators();
     Body()->ClearVelocities();
 }
 
@@ -281,8 +273,8 @@ void phArticulatedCollider::SyncWithInstance() {
     Body()->Rotate(&axis);
 }
 
-/** phArticulatedCollider::ApplyJointDrives @ 0x8224EBC8 | size: 0x8C | slot 9 — joint slot 18 */
-void phArticulatedCollider::ApplyJointDrives() {
+/** phArticulatedCollider::ApplyImpulses @ 0x8224EBC8 | size: 0x8C | slot 9 — the drives of the joints, their slot 18 */
+void phArticulatedCollider::ApplyImpulses() {
     const phArticulatedBody* body = Body();
     for (int i = 0, count = body->JointCount(); i < count; i++) {
         phJoint* joint = body->Joint(i);
@@ -383,7 +375,7 @@ void phArticulatedCollider::GetInvInertiaMatrix(phMat44* out, int component) con
  * With `pointB`, only that point and its component are used.
  */
 void phArticulatedCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA, const phVec4* pointB,
-                                             int componentA, int componentB) const {
+                                             int componentA, int componentB, const phVec4* /*direction*/) const {
     alignas(16) const phVec4 offset = *(pointB != nullptr ? pointB : pointA) - m_matrix.row[3];
     const int link = LinkOfComponent(pointB != nullptr ? componentB : componentA);
     Body()->GetResponseMatrix(link, &offset, out);
@@ -470,8 +462,8 @@ phVec4 phArticulatedCollider::GetForceAngVelocity(float, int component) const {
 
 // ── Forces ──────────────────────────────────────────────────────────────────
 
-/** phArticulatedCollider::ApplyLinkGravity @ 0x8224F220 | size: 0x8 | slot 22 */
-void phArticulatedCollider::ApplyLinkGravity() {
+/** phArticulatedCollider::ApplyLevelGravity @ 0x8224F220 | size: 0x8 | slot 22 */
+void phArticulatedCollider::ApplyLevelGravity() {
     Body()->ApplyGravity();
 }
 
@@ -497,8 +489,8 @@ void phArticulatedCollider::ApplyDamping(float timeStep) {
     }
 }
 
-/** phArticulatedCollider::Turn @ 0x8224FD50 | size: 0x8 | slot 25 */
-void phArticulatedCollider::Turn(const phVec4* turn) {
+/** phArticulatedCollider::AccumulateTurn @ 0x8224FD50 | size: 0x8 | slot 25 */
+void phArticulatedCollider::AccumulateTurn(const phVec4* turn) {
     Body()->Rotate(turn);
 }
 
@@ -506,21 +498,21 @@ void phArticulatedCollider::Turn(const phVec4* turn) {
 void phArticulatedCollider::ApplyAngAccelerationX(float acceleration) {
     const phArticulatedLink* root = Body()->Link(0);
     alignas(16) const phVec4 torque = RootAxis(root, 0) * (root->m_angInertia.x * acceleration);
-    phGuestVCall<33>(this, &torque);
+    ApplyTorque(&torque);
 }
 
 /** phArticulatedCollider::ApplyAngAccelerationZ @ 0x8224FE40 | size: 0x94 | slot 29 */
 void phArticulatedCollider::ApplyAngAccelerationZ(float acceleration) {
     const phArticulatedLink* root = Body()->Link(0);
     alignas(16) const phVec4 torque = RootAxis(root, 2) * (root->m_angInertia.z * acceleration);
-    phGuestVCall<33>(this, &torque);
+    ApplyTorque(&torque);
 }
 
 /** phArticulatedCollider::ApplyAngAccelerationY @ 0x8224FED8 | size: 0x94 | slot 30 */
 void phArticulatedCollider::ApplyAngAccelerationY(float acceleration) {
     const phArticulatedLink* root = Body()->Link(0);
     alignas(16) const phVec4 torque = RootAxis(root, 1) * (root->m_angInertia.y * acceleration);
-    phGuestVCall<33>(this, &torque);
+    ApplyTorque(&torque);
 }
 
 /** phArticulatedCollider::ApplyForce @ 0x8224FA98 | size: 0xF4 | slot 31 — also notifies the instance */
@@ -548,13 +540,13 @@ void phArticulatedCollider::ApplyTorque(const phVec4* torque) {
 
 /** phArticulatedCollider::ApplyImpulse @ 0x8224F990 | size: 0x104 | slot 34 — `push` is optional */
 void phArticulatedCollider::ApplyImpulse(const phVec4* impulse, const phVec4* point, int component,
-                                         const phVec4* push) {
+                                         const phVec4* push, const phCollider* /*other*/) {
     alignas(16) const phVec4 offset = *point - m_matrix.row[3];
     phLinkForce* total = &ComponentLink(component)->m_impulse;
     phAdd3(&total->m_angular, phCross3(offset, *impulse));
     total->m_linear = total->m_linear + *impulse;
     if (push != nullptr) {
-        phGuestVCall<24>(this, push, &kZero, 0);
+        AccumulatePush(push, &kZero, 0);
     }
 }
 
@@ -568,12 +560,12 @@ void phArticulatedCollider::ApplyImpulseAtCenter(const phVec4* impulse) {
 
 /** phArticulatedCollider::ApplyPush @ 0x8224EFA0 | size: 0x24 | slot 36 — an impulse; `scale` is not used */
 void phArticulatedCollider::ApplyPush(float, const phVec4* push, const phVec4* point, int component) {
-    phGuestVCall<34>(this, push, point, component, static_cast<void*>(nullptr), static_cast<void*>(nullptr));
+    ApplyImpulse(push, point, component, nullptr, nullptr);
 }
 
 /** phArticulatedCollider::ApplyTurn @ 0x8224EFC8 | size: 0x18 | slot 37 — an angular impulse */
 void phArticulatedCollider::ApplyTurn(float, const phVec4* turn, int component) {
-    phGuestVCall<38>(this, turn, component);
+    ApplyAngImpulse(turn, component);
 }
 
 /** phArticulatedCollider::ApplyAngImpulse @ 0x8224EFE0 | size: 0x60 | slot 38 */
@@ -626,10 +618,11 @@ int phArticulatedCollider::GetDofCount() const {
 }
 
 /** phArticulatedCollider::UpdateDofs @ 0x82250528 | size: 0x50 | slot 47 */
-void phArticulatedCollider::UpdateDofs() {
+int phArticulatedCollider::UpdateDofs() {
     m_dofsAreValid = 1;
     m_dofCount = Body()->GetJointLimits(&m_dofJoint[0], &m_dofIndex[0], &m_dofRange[0], &m_dofMaxOffset[0],
                                         &m_dofValue[0]);
+    return m_dofCount;
 }
 
 /** phArticulatedCollider::GetDofResponse @ 0x822505B0 | size: 0x34 | slot 17 */
@@ -678,20 +671,20 @@ void phArticulatedCollider::ApplyJointLimits(float timeStep) {
 void phArticulatedCollider::ApplyForces(float timeStep) {
     Body()->ApplyForces(timeStep);
     if (!m_dofsAreValid) {
-        phGuestVCall<47>(this);
+        UpdateDofs();
         phConstraintSolver* solver = &g_phConstraintSolver;
         if (m_dofCount > 1) {
             solver->m_count = m_dofCount;
             solver->Clear();
             for (int i = 0; i < m_dofCount; i++) {
-                phGuestVCall<51>(this, i);
+                UpdateLimitResponse(i);
                 phGuestPtr<int32_t>(solver->m_pRowKind)[i] = PH_ROW_UNILATERAL;
                 phGuestPtr<float>(solver->m_pFriction)[i] = 0.0f;
-                const float value = phGuestVCall<56, float>(this, i);
-                phGuestPtr<float>(solver->m_pRightSide)[i] = -(phGuestVCall<57, float>(this, i) + value);
+                const float value = GetDofValue(i);
+                phGuestPtr<float>(solver->m_pRightSide)[i] = -(GetDofCorrection(i) + value);
                 for (int row = 0; row < m_dofCount; row++) {
                     phGuestPtr<float>(solver->m_pMatrix)[solver->m_count * row + i] =
-                        phGuestVCall<50, float>(this, row);
+                        GetLimitResponse(row);
                 }
             }
             phConstraintSolver::SolveBySweeps(
@@ -702,7 +695,7 @@ void phArticulatedCollider::ApplyForces(float timeStep) {
                 phGuestPtr<float>(solver->m_pWorkVelocity), solver->m_hasWorkSolution != 0, 1e-5f, 32);
             solver->m_hasWorkSolution = 0;
             for (int i = 0; i < m_dofCount; i++) {
-                phGuestVCall<58>(this, i, -phGuestPtr<float>(solver->m_pSolution)[i]);
+                ApplyLimitImpulse(i, -phGuestPtr<float>(solver->m_pSolution)[i]);
             }
         } else if (m_dofCount == 1) {
             Body()->ApplyJointLimits(timeStep);
@@ -716,7 +709,7 @@ void phArticulatedCollider::ApplyForces(float timeStep) {
     m_angVelocity = link->m_angVelocity;
     m_momentum = m_velocity * m_mass;
     alignas(16) phMat44 inertia;
-    phCollider::GetInertiaMatrix(&inertia);
+    phCollider::GetInertiaMatrix(&inertia, 0);
     m_angMomentum = phToWorld(inertia, m_angVelocity);
 }
 

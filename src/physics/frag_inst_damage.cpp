@@ -44,7 +44,6 @@ const int kInstGetPointVelocity = 6;
 const int kPutIntoCache = 43;
 const int kOnCollision = 56;
 const int kNoCacheEntryWasFree = 57;
-const int kColliderGetPointVelocity = 18;
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -80,7 +79,7 @@ static void GetPointVelocity(uint32_t inst, const phVec4* point, phVec4* out, in
     phCollider* collider =
         static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(phGuestPtr(inst), 0x08));
     if (collider != nullptr) {
-        phGuestVCall<kColliderGetPointVelocity>(collider, point, out, part);
+        collider->GetPointVelocity(point, out, part);
     } else {
         phGuestVCall<kInstGetPointVelocity>(phGuestPtr(inst), point, out, part);
     }

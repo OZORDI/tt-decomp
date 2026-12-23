@@ -68,8 +68,8 @@ bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
     const rage::phCollider* const collider = rage::phSimulator_Current()->GetCollider(FieldAt<uint16_t>(ball, 0x08));
     if (!collider)
         return false;
-    *outVelocity = FieldAt<vec3>(collider, 0xE0);
-    *outAngularVelocity = FieldAt<vec3>(collider, 0xF0);
+    *outVelocity = reinterpret_cast<const vec3&>(collider->m_velocity);
+    *outAngularVelocity = reinterpret_cast<const vec3&>(collider->m_angVelocity);
     return true;
 }
 

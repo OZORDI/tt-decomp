@@ -35,7 +35,7 @@
 using namespace pongGuest;
 
 struct pongCreature;
-struct pongPhysCollider;
+namespace rage { struct phCollider; }
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
@@ -51,8 +51,8 @@ extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
-extern pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
-extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider);     // @ 0x8218EAA8
+extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
+extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)

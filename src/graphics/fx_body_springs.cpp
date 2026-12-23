@@ -21,7 +21,6 @@ extern "C" float g_cm_frameTime;                                    // @ 0x825CA
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
 extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x821A99B0
-extern void phBound_RelocatePointers(void* collider, void* map);    // @ 0x822CD1B0
 extern void phBoundRef_Construct(void* pointer);                    // @ 0x823D8108
 extern void phMorphGeometry_Update(void* mesh);                     // @ 0x823461F0
 
@@ -51,7 +50,7 @@ void PlaceArchetype(const rage::ResourceMap& map, uint32_t* pointer) {
 void PlaceCollider(const rage::ResourceMap& map, uint32_t* pointer) {
     rage::Relocate(*pointer, map);
     if (*pointer != 0) {
-        phBound_RelocatePointers(phGuestPtr<void>(*pointer), const_cast<rage::ResourceMap*>(&map));
+        new (phGuestPtr<void>(*pointer)) rage::phCollider(map);
     }
 }
 
@@ -120,7 +119,7 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
     const float newSpeed = -(acceleration * stretch * timeStep - speed)
         / ((acceleration * timeStep + m_damping / (mass * 2.0f)) * timeStep + 1.0f);
     const phVec4 impulse = direction * ((newSpeed - speed) * mass);
-    phGuestVCall<34>(Simulator()->GetCollider(Inst()->m_levelIndex), &impulse, &attachPoint, 0, 0, 0);
+    Simulator()->GetCollider(Inst()->m_levelIndex)->ApplyImpulse(&impulse, &attachPoint, 0, nullptr, nullptr);
 }
 
 // ── fxBoobSpring ────────────────────────────────────────────────────────────
@@ -136,7 +135,7 @@ void fxBoobSpring::Reset() {
     m_lastTarget = m_target;
     if (Inst()->m_levelIndex != kNotInLevel) {
         // The original does not test for an instance without a collider either.
-        phGuestVCall<1>(Simulator()->GetCollider(Inst()->m_levelIndex));
+        Simulator()->GetCollider(Inst()->m_levelIndex)->Reset();
     }
 }
 

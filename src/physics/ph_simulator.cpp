@@ -116,9 +116,6 @@ pongImpactList* AsPong(phImpactList* impacts) {
 pongPhysInst* AsPong(phInst* instance) {
     return reinterpret_cast<pongPhysInst*>(instance);
 }
-pongPhysCollider* AsPong(phCollider* collider) {
-    return reinterpret_cast<pongPhysCollider*>(collider);
-}
 
 } // namespace
 
@@ -170,7 +167,7 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
         block[0] = maxColliders;
         colliders = reinterpret_cast<phCollider*>(block + 4);
         for (int32_t i = 0; i < maxColliders; i++) {
-            colliders[i].Construct();
+            new (&colliders[i]) phCollider;
         }
     }
     m_pColliders = AddressOf(colliders);
@@ -184,7 +181,7 @@ void phSimulator::Init(phLevelNew* level, int32_t maxColliders) {
         phCollider* collider = phGuestPtr<phCollider>(m_pColliders) + i;
         phSleep* sleep = phGuestPtr<phSleep>(m_pSleeps) + i;
         collider->m_pInstance = 0;
-        phGuestVCall<1>(collider);  // Reset
+        collider->Reset();
         collider->m_pSleep = AddressOf(sleep);
         phGuestPtr<uint8_t>(m_pColliderFlags)[i] = 0;
         sleep->m_pCollider = AddressOf(phGuestPtr<phCollider>(m_pColliders) + i);
@@ -245,11 +242,10 @@ phSimulator::~phSimulator() {
     rage_free(phGuestPtr(m_pColliderFlags));
     if (m_pColliders != 0) {
         int32_t* block = phGuestPtr<int32_t>(m_pColliders) - 4;
-        if (block[0] != 0) {
-            phGuestVCall<0>(phGuestPtr(m_pColliders), 3);
-        } else {
-            rage_free(block);
+        for (int32_t i = block[0] - 1; i >= 0; i--) {
+            phGuestPtr<phCollider>(m_pColliders)[i].~phCollider();
         }
+        rage_free(block);
     }
 }
 
@@ -281,7 +277,7 @@ void phSimulator::AddInstance(phInst* instance, uint32_t stays) {
         sleep->Activate();
         phGuestPtr<uint8_t>(m_pColliderFlags)[index] = (stays & 0xFF) != 0 ? 1 : 0;
         collider->m_pInstance = AddressOf(added);
-        AsPong(collider)->Reset();
+        collider->ResetFromInstance();
     }
     collider->m_lastMatrix = *phGuestVCall<2, const phMat44*>(added);
 
@@ -365,7 +361,7 @@ phCollider* phSimulator::Activate(uint16_t levelIndex, uint32_t /*unused*/, uint
         const uint16_t next = phGuestPtr<uint16_t>(m_pFreeColliders)[m_colliderCount];
         collider = phGuestPtr<phCollider>(m_pColliders) + next;
         collider->m_pInstance = AddressOf(instance);
-        AsPong(collider)->Reset();
+        collider->ResetFromInstance();
         collider->m_lastMatrix = *phGuestVCall<2, const phMat44*>(instance);
         m_colliderCount++;
 
@@ -465,7 +461,7 @@ bool phSimulator::PreUpdate(float timeStep) {
         phCollider* collider = Level()->GetCollider(index);
         const phSleep* sleep = phGuestPtr<const phSleep>(collider->m_pSleep);
         if (sleep == nullptr || sleep->m_state == phSleep::MOVING) {
-            phGuestVCall<5>(collider, timeStep);
+            collider->Update(timeStep);
         }
         Level()->UpdateLocation(index);
     }
@@ -524,7 +520,7 @@ void phSimulator::PostUpdate(float timeStep) {
                 continue;
             }
         }
-        phGuestVCall<8>(collider, timeStep);  // ApplyForces
+        collider->ApplyForces(timeStep);
     }
 
     Contacts()->SolvePushes(timeStep, problems);
@@ -533,7 +529,7 @@ void phSimulator::PostUpdate(float timeStep) {
         phCollider* collider = GetCollider(index);
         const phSleep* sleep = phGuestPtr<const phSleep>(collider->m_pSleep);
         if (sleep == nullptr || sleep->m_state == phSleep::MOVING) {
-            phGuestVCall<11>(collider);  // MoveInstance
+            collider->MoveInstance();
             Level()->UpdateLocation(index);
         }
     }
@@ -712,11 +708,11 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
     bool isSwapped = false;
     if (stateB == PH_LEVEL_ACTIVE) {
         phCollider* colliderB = GetCollider(FieldAt<uint16_t>(b, 0x08));
-        pongImpactList_SetTwoColliders(&list, AsPong(colliderA), AsPong(colliderB));
+        pongImpactList_SetTwoColliders(&list, colliderA, colliderB);
         list.m_isMoving = !(colliderA->m_isNearlyStill && colliderB->m_isNearlyStill);
     } else if (stateB == PH_LEVEL_INACTIVE) {
         if (colliderA != nullptr) {
-            pongImpactList_SetColliderAndInstance(&list, AsPong(colliderA), AsPong(b));
+            pongImpactList_SetColliderAndInstance(&list, colliderA, AsPong(b));
         } else {
             AsPong(&list)->Clear();
             const uint8_t typeA = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(a)->m_pBound)->m_type;

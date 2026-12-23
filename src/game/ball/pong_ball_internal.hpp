@@ -2,7 +2,7 @@
  * pong_ball_internal.hpp — physics objects used by the ball code
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Overlays of the engine's instance, collider and impact list with the fields
+ * Overlays of the engine's instance and impact list with the fields
  * the ball code needs. ph_physics.hpp declares the same classes for
  * src/physics. Pointers are 32-bit guest addresses.
  */
@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "game/player/pong_player_internal.hpp"
+#include "physics/ph_collider.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "physics/ph_world.hpp"
 #include "pong_ball.hpp"
@@ -29,34 +30,10 @@ struct pongPhysInst {
     }
 };
 
-/** rage::phCollider, the moving state of an active instance */
-struct pongPhysCollider {
-    uint32_t m_pVtable;            // +0x000
-    uint8_t  _pad004[0x0C];        // +0x004
-    uint32_t m_pInstance;          // +0x010
-    uint8_t  _pad014[0x0C];        // +0x014
-    vec3     m_matrix[4];          // +0x020
-    uint32_t m_pSleep;             // +0x060
-    float    m_unk064;             // +0x064  from the archetype, as the next three
-    float    m_unk068;             // +0x068
-    uint8_t  _pad06C[4];           // +0x06C
-    vec3     m_unk070;             // +0x070
-    vec3     m_unk080;             // +0x080
-    float    m_maxSpeed;           // +0x090
-    float    m_maxAngularSpeed;    // +0x094
-    uint8_t  _pad098[0x48];        // +0x098
-    vec3     m_velocity;           // +0x0E0
-    vec3     m_angularVelocity;    // +0x0F0
-    vec3     m_unk100;             // +0x100  scaled together with the velocity
-    vec3     m_unk110;             // +0x110  scaled together with the angular velocity
-    uint8_t  _pad120[0xB0];        // +0x120
-
-    void Reset();                  // @ 0x822CA9B8
-    void SyncWithInstance();       // @ 0x822CAA88
-    void ClampVelocity();          // @ 0x822CAE18
-    void ClampAngularVelocity();   // @ 0x822CAEA8
-};
-static_assert(sizeof(pongPhysCollider) == 0x1D0, "pongPhysCollider size");
+/** The same vector as the game's type. */
+inline const vec3& AsVec3(const phVec4& v) {
+    return reinterpret_cast<const vec3&>(v);
+}
 
 /** One contact between the two objects of a pongImpactList. */
 struct pongImpact {
@@ -93,12 +70,12 @@ struct pongImpactList {
     uint32_t   m_pInstance[2];     // +0x42B0  0 if each impact has its own
 
     void Clear();                                                  // @ 0x82294330
-    void ReplaceWithCollider(pongPhysCollider* collider, const void* instance);  // @ 0x822CD500
+    void ReplaceWithCollider(rage::phCollider* collider, const void* instance);  // @ 0x822CD500
     const rage::phMaterial* GetMaterial(int32_t impactIndex, bool first);            // @ 0x822CD730
     void ComputeMaterialsAndVelocities();                          // @ 0x822CDA60
     void ComputeRelativeVelocity(pongImpact* impact);              // @ 0x822CDB30
 
-    void SetCollider(int side, pongPhysCollider* collider);
+    void SetCollider(int side, rage::phCollider* collider);
     void SetInstance(int side, pongPhysInst* instance);
 };
 static_assert(offsetof(pongImpactList, m_pInstanceMatrix) == 0x4210, "pongImpactList layout");
@@ -106,8 +83,8 @@ static_assert(sizeof(pongImpactList) == 0x42B8, "pongImpactList size");
 
 // The first argument of these four is a pongImpactList that they do not read;
 // they fill the global one.
-void pongImpactList_SetTwoColliders(void* unused, pongPhysCollider* a, pongPhysCollider* b);   // @ 0x822CD228
-void pongImpactList_SetColliderAndInstance(void* unused, pongPhysCollider* collider,
+void pongImpactList_SetTwoColliders(void* unused, rage::phCollider* a, rage::phCollider* b);   // @ 0x822CD228
+void pongImpactList_SetColliderAndInstance(void* unused, rage::phCollider* collider,
                                            pongPhysInst* instance);                             // @ 0x822CD3C0
 void pongImpactList_SetFirstInstance(void* unused, pongPhysInst* instance);                     // @ 0x822CD5F0
 void pongImpactList_SetSecondInstance(void* unused, pongPhysInst* instance);                    // @ 0x822CD690
@@ -119,10 +96,10 @@ inline uint32_t LevelState(uint16_t levelIndex) {
     return rage::phLevel_Current()->State(levelIndex);
 }
 /** Collider of an active instance, else null. */
-inline pongPhysCollider* ActiveCollider(const rage::phSimulator* simulator, uint16_t levelIndex) {
-    return reinterpret_cast<pongPhysCollider*>(simulator->GetCollider(levelIndex));
+inline rage::phCollider* ActiveCollider(const rage::phSimulator* simulator, uint16_t levelIndex) {
+    return simulator->GetCollider(levelIndex);
 }
-inline pongPhysCollider* ActiveCollider(uint16_t levelIndex) {
+inline rage::phCollider* ActiveCollider(uint16_t levelIndex) {
     return ActiveCollider(rage::phSimulator_Current(), levelIndex);
 }
 

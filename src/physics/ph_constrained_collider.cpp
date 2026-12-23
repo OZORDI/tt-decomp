@@ -31,8 +31,6 @@ namespace rage {
 
 namespace {
 
-const uint32_t kVtableCollider = 0x82059C3C;
-const uint32_t kVtableConstrainedCollider = 0x82059DAC;
 
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const phVec4 kUp = {0.0f, 1.0f, 0.0f, 0.0f};  // @ 0x825CB7A0
@@ -176,10 +174,8 @@ void RotateLocal(phMat44* matrix, int axis, float angle) {
 
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
-/** phConstrainedCollider::Construct @ 0x822DA7E8 | size: 0x130 — free in every direction and without limits */
-phConstrainedCollider* phConstrainedCollider::Construct() {
-    phCollider::Construct();
-    m_pVtable = kVtableConstrainedCollider;
+/** phConstrainedCollider::phConstrainedCollider @ 0x822DA7E8 | size: 0x130 — free in every direction and without limits */
+phConstrainedCollider::phConstrainedCollider() {
     m_pushAxis = kUp;
     m_turnAxis = kUp;
     m_pushFreedom = FREEDOM_ALL;
@@ -197,17 +193,10 @@ phConstrainedCollider* phConstrainedCollider::Construct() {
     m_minPosition = phSplat(FLT_MAX);
     m_pushRestitution = kDefaultRestitution;
     m_positionLimit = 0;
-    return this;
 }
 
-/** phConstrainedCollider::ScalarDestructor @ 0x822DA918 | size: 0x48 | slot 0 */
-void* phConstrainedCollider::ScalarDestructor(uint32_t flags) {
-    m_pVtable = kVtableCollider;
-    if ((flags & 1) != 0) {
-        rage_free(this);
-    }
-    return this;
-}
+/** phConstrainedCollider::~phConstrainedCollider @ 0x822DA918 | size: 0x48 | slot 0 */
+phConstrainedCollider::~phConstrainedCollider() {}
 
 // ── Freedoms ────────────────────────────────────────────────────────────────
 
@@ -278,7 +267,7 @@ void phConstrainedCollider::KeepPositionInLimits() {
     const float speed = -phDot3(m_velocity, back);
     if (speed > 0.0f) {
         alignas(16) const phVec4 velocity = back * ((m_pushRestitution + 1.0f) * speed) + m_velocity;
-        phGuestVCall<40>(this, &velocity);
+        SetVelocity(&velocity);
     }
 }
 
@@ -374,7 +363,7 @@ void phConstrainedCollider::BounceTurn(const phVec4* axis) {
     const float speed = -phDot3(local, *axis);
     if (speed > 0.0f) {
         alignas(16) const phVec4 angVelocity = *axis * ((m_turnRestitution + 1.0f) * speed) + m_angVelocity;
-        phGuestVCall<42>(this, &angVelocity);
+        SetAngVelocity(&angVelocity);
     }
 }
 
@@ -496,7 +485,7 @@ void phConstrainedCollider::GetTurnResponse(phMat44* out, const phVec4* pointA, 
         phGetInvInertiaAt(out, *this, offsetA, offsetB);
     } else if (m_turnFreedom == FREEDOM_ALONG_AXIS || m_turnFreedom == FREEDOM_ACROSS_AXIS) {
         alignas(16) phMat44 invInertia;
-        phGuestVCall<14>(const_cast<phConstrainedCollider*>(this), &invInertia, 0);
+        GetInvInertiaMatrix(&invInertia, 0);
         const phVec4* row = invInertia.row;
         const phVec4 turn[3] = {
             row[1] * offsetA.z - row[2] * offsetA.y,
@@ -536,7 +525,7 @@ void phConstrainedCollider::GetInvMassMatrix(phMat44* out, const phVec4* pointA,
  * Moves the object as an impulse would. The turn is the one that gives the point
  * the displacement which the turning adds.
  */
-void phConstrainedCollider::ApplyPush(float scale, const phVec4* push, const phVec4* point) {
+void phConstrainedCollider::ApplyPush(float scale, const phVec4* push, const phVec4* point, int component) {
     if (!(phDot3(*push, *push) > kMinPushSq)) {
         return;
     }
@@ -555,7 +544,7 @@ void phConstrainedCollider::ApplyPush(float scale, const phVec4* push, const phV
 }
 
 /** phConstrainedCollider::GetPointForceVelocity @ 0x822DBBE8 | size: 0x1D0 | slot 19 */
-phVec4 phConstrainedCollider::GetPointForceVelocity(const phVec4* point, float timeStep) const {
+phVec4 phConstrainedCollider::GetPointForceVelocity(const phVec4* point, float timeStep, int /*component*/) const {
     alignas(16) phVec4 velocity = m_force * (m_invMass * timeStep);
     ConstrainPush(&velocity);
     if (phAnyNonZero3(m_torque)) {
@@ -568,7 +557,7 @@ phVec4 phConstrainedCollider::GetPointForceVelocity(const phVec4* point, float t
 }
 
 /** phConstrainedCollider::GetForceAngVelocity @ 0x822DBDB8 | size: 0x120 | slot 20 */
-phVec4 phConstrainedCollider::GetForceAngVelocity(float timeStep) const {
+phVec4 phConstrainedCollider::GetForceAngVelocity(float timeStep, int /*component*/) const {
     if (!phAnyNonZero3(m_torque)) {
         return kZero;
     }
@@ -623,14 +612,14 @@ void phConstrainedCollider::Move(float timeStep) {
 /** phConstrainedCollider::ApplyForces @ 0x822DCE28 | size: 0x40 | slot 8 */
 void phConstrainedCollider::ApplyForces(float timeStep) {
     phCollider::ApplyForces(timeStep);
-    phGuestVCall<67>(this);
+    ConstrainVelocity();
 }
 
 /** phConstrainedCollider::MoveInstance @ 0x822DCDB8 | size: 0x6C | slot 11 */
 void phConstrainedCollider::MoveInstance() {
     ConstrainPush(&m_push);
     ConstrainTurn(&m_turn);
-    phGuestVCall<10>(this);
+    ApplyPushAndTurn();
     CopyMatrixToInstance();
     phGuestVCall<28>(phGuestPtr(m_pInstance));
     KeepPositionInLimits();
@@ -643,7 +632,7 @@ void phConstrainedCollider::ApplyLevelGravity() {
     force = force * (m_mass * factor);
     alignas(16) phVec4 point = phTransformPoint(m_matrix, m_gravityPoint);
     point.w = m_gravityPoint.x;  // left over in the original
-    phGuestVCall<31>(this, &force, &point, 0);
+    ApplyForce(&force, &point, 0);
 }
 
 } // namespace rage

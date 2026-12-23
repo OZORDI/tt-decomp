@@ -284,20 +284,6 @@ static void phFixupPointer(uint32_t& pointer, const phResourceFixup* fixup) {
     }
 }
 
-/**
- * phCollider resource constructor @ 0x822CD1B0 | size: 0x78
- *
- * Not a bound: 0x82059C3C is the phCollider vtable. Relocates the pointers at
- * +0x10 and +0x60 after the resource has been loaded.
- */
-void phBound_RelocatePointers(void* collider, void* relocDesc) {
-    uint32_t* words = static_cast<uint32_t*>(collider);
-    const phResourceFixup* fixup = static_cast<const phResourceFixup*>(relocDesc);
-    words[0] = 0x82059C3C;
-    phFixupPointer(words[0x10 / 4], fixup);
-    phFixupPointer(words[0x60 / 4], fixup);
-}
-
 namespace rage {
 
 /** Slot 1 @ 0x8228CE18. Writes +0x07; the bound type itself is at +0x04. */

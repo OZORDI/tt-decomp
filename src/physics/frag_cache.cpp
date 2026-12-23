@@ -455,9 +455,9 @@ void fragCacheEntry::SetMass(float mass) {
 
     inst = phGuestPtr<const fragInstLayout>(m_pInst);
     if (inst->m_levelIndex != kNotInLevel) {
-        void* collider = phLevel_GetCollider(Simulator()->Level(), inst->m_levelIndex);
+        phCollider* collider = Simulator()->GetCollider(inst->m_levelIndex);
         if (collider != nullptr) {
-            phGuestVCall<7>(collider);  // phCollider::SyncWithInstance
+            collider->SyncWithInstance();
         }
     }
 

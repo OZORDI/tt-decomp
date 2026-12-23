@@ -248,8 +248,8 @@ inline phVec4 phContact_PositionOn(const phContact& contact, uint32_t instance) 
     return contact.m_position[isFirst && part == contact.m_part[0] ? 0 : 1];
 }
 
-inline bool phCollider_IsArticulated(void* collider) {
-    return phGuestVCall<44, bool>(collider);
+inline bool phCollider_IsArticulated(const phCollider* collider) {
+    return collider->IsArticulated();
 }
 
 } // namespace rage

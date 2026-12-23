@@ -255,8 +255,8 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
 void pongBallInstance::HandleNetCollision() {
     vec3 velocity = { 0.0f, 0.0f, 0.0f, 0.0f };
     const float frameTime = g_cm_frameTime;
-    if (const pongPhysCollider* collider = ActiveCollider(m_levelIndex))
-        velocity = collider->m_velocity;
+    if (const rage::phCollider* collider = ActiveCollider(m_levelIndex))
+        velocity = AsVec3(collider->m_velocity);
     else
         CallVirtual(this, 4, &velocity);
 
@@ -377,8 +377,8 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
 
     // The original does not expect a null collider here.
-    pongPhysCollider* collider = ActiveCollider(m_levelIndex);
-    collider->SyncWithInstance();
+    rage::phCollider* collider = ActiveCollider(m_levelIndex);
+    collider->TakeInstanceMotion();
 
     const vec3 position = m_position;
     const vec3& last    = CallVirtual<vec3*>(this, 2)[3];
@@ -388,7 +388,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         (position.z - last.z) * g_cm_frameRate,
         (position._pad - last._pad) * g_cm_frameRate,
     };
-    CallVirtual(collider, 40, &velocity);
+    collider->SetVelocity(reinterpret_cast<const phVec4*>(&velocity));
 
     if (impacts) {
         impacts->ReplaceWithCollider(collider, this);

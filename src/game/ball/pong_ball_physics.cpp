@@ -8,8 +8,6 @@
 
 #include "pong_ball_internal.hpp"
 
-#include <cmath>
-
 using namespace pongGuest;
 
 extern pongImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
@@ -20,7 +18,7 @@ uint8_t BoundType(const pongPhysInst* instance) {
     return rage::phInst_GetBound(instance)->m_type;
 }
 
-uint8_t BoundType(const pongPhysCollider* collider) {
+uint8_t BoundType(const rage::phCollider* collider) {
     return BoundType(GuestPtr<pongPhysInst>(collider->m_pInstance));
 }
 
@@ -29,67 +27,7 @@ void CopyMatrix(vec3* destination, const vec3* source) {
         destination[row] = source[row];
 }
 
-void Scale(vec3& v, float factor) {
-    v = { v.x * factor, v.y * factor, v.z * factor, v._pad * factor };
-}
-
-// Shortens a vector to the given length and scales a second one with it.
-void ClampLength(vec3& v, vec3& companion, float maximum) {
-    const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    if (!(lengthSquared > maximum * maximum))
-        return;
-    const float inverse = lengthSquared == 0.0f ? 0.0f : 1.0f / std::sqrt(lengthSquared);
-    const float factor  = maximum * inverse;
-    Scale(v, factor);
-    Scale(companion, factor);
-}
-
 }  // namespace
-
-// ── pongPhysCollider ─────────────────────────────────────────────────────
-
-/** pongPhysCollider::ClampVelocity @ 0x822CAE18 | size: 0x8C */
-void pongPhysCollider::ClampVelocity() {
-    ClampLength(m_velocity, m_unk100, m_maxSpeed);
-}
-
-/** pongPhysCollider::ClampAngularVelocity @ 0x822CAEA8 | size: 0x8C */
-void pongPhysCollider::ClampAngularVelocity() {
-    ClampLength(m_angularVelocity, m_unk110, m_maxAngularSpeed);
-}
-
-/**
- * pongPhysCollider::SyncWithInstance @ 0x822CAA88 | size: 0xE8
- *
- * Takes over the velocities (slots 4 and 5) and the last matrix (slot 2) of
- * the instance.
- */
-void pongPhysCollider::SyncWithInstance() {
-    vec3 velocity;
-    CallVirtual(GuestPtr<void>(m_pInstance), 4, &velocity);
-    CallVirtual<void, const vec3*>(this, 40, &velocity);
-    ClampVelocity();
-    CallVirtual(GuestPtr<void>(m_pInstance), 5, &velocity);
-    CallVirtual<void, const vec3*>(this, 42, &velocity);
-    ClampAngularVelocity();
-    CopyMatrix(m_matrix, CallVirtual<const vec3*>(GuestPtr<void>(m_pInstance), 2));
-}
-
-/**
- * pongPhysCollider::Reset @ 0x822CA9B8 | size: 0xCC
- *
- * Reads the values of slots 7 to 10 of the archetype and starts from the state
- * of the instance.
- */
-void pongPhysCollider::Reset() {
-    void* archetype = GuestPtr<void>(GuestPtr<pongPhysInst>(m_pInstance)->m_pArchetype);
-    m_unk064 = CallVirtual<float>(archetype, 7);
-    m_unk068 = CallVirtual<float>(archetype, 8);
-    m_unk070 = *CallVirtual<const vec3*>(archetype, 9);
-    m_unk080 = *CallVirtual<const vec3*>(archetype, 10);
-    CallVirtual(this, 7);
-    SyncWithInstance();
-}
 
 // ── pongImpactList ───────────────────────────────────────────────────────
 
@@ -114,13 +52,13 @@ void pongImpactList::Clear() {
 }
 
 /** Fills one side from a collider. The original has this code in each caller. */
-void pongImpactList::SetCollider(int side, pongPhysCollider* collider) {
+void pongImpactList::SetCollider(int side, rage::phCollider* collider) {
     const pongPhysInst* instance = GuestPtr<pongPhysInst>(collider->m_pInstance);
     m_pCollider[side]       = AddressOf(collider);
     m_pInstance[side]       = collider->m_pInstance;
     m_pBound[side]          = instance->Bound();
     m_pInstanceMatrix[side] = AddressOf(instance->m_matrix);
-    CopyMatrix(m_matrix[side], collider->m_matrix);
+    CopyMatrix(m_matrix[side], &AsVec3(collider->m_lastMatrix.row[0]));
 }
 
 /** Fills one side from an instance without a collider. */
@@ -138,7 +76,7 @@ void pongImpactList::SetInstance(int side, pongPhysInst* instance) {
  *
  * Fills the first side if `instance` is what it holds, else the second.
  */
-void pongImpactList::ReplaceWithCollider(pongPhysCollider* collider, const void* instance) {
+void pongImpactList::ReplaceWithCollider(rage::phCollider* collider, const void* instance) {
     SetCollider(m_pInstance[0] == AddressOf(instance) ? 0 : 1, collider);
 }
 
@@ -177,7 +115,7 @@ void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
     vec3 velocity[2];
     for (int side = 0; side < 2; ++side) {
         void* instance = GuestPtr<void>(m_pInstance[side]);
-        void* collider = GuestPtr<void>(m_pCollider[side]);
+        const rage::phCollider* collider = GuestPtr<rage::phCollider>(m_pCollider[side]);
         if (!instance) {
             const pongPhysInst* own = GuestPtr<pongPhysInst>(impact->m_pInstance[side]);
             instance = GuestPtr<void>(impact->m_pInstance[side]);
@@ -185,7 +123,8 @@ void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
         }
         const vec3* point = &impact->m_contactPoint[side];
         if (collider)
-            CallVirtual(collider, 18, point, &velocity[side], impact->m_part[side]);
+            collider->GetPointVelocity(reinterpret_cast<const phVec4*>(point),
+                                       reinterpret_cast<phVec4*>(&velocity[side]), impact->m_part[side]);
         else
             CallVirtual(instance, 6, point, &velocity[side], impact->m_part[side]);
     }
@@ -228,7 +167,7 @@ void pongImpactList_SetSecondInstance(void* /*unused*/, pongPhysInst* instance) 
  * The one with the lower bound type becomes the second; if they are equal, a
  * stays first.
  */
-void pongImpactList_SetTwoColliders(void* /*unused*/, pongPhysCollider* a, pongPhysCollider* b) {
+void pongImpactList_SetTwoColliders(void* /*unused*/, rage::phCollider* a, rage::phCollider* b) {
     g_pairBroadphaseScratch.Clear();
     const int sideOfA = BoundType(a) < BoundType(b) ? 1 : 0;
     g_pairBroadphaseScratch.SetCollider(sideOfA, a);
@@ -236,7 +175,7 @@ void pongImpactList_SetTwoColliders(void* /*unused*/, pongPhysCollider* a, pongP
 }
 
 /** pongImpactList_SetColliderAndInstance @ 0x822CD3C0 | size: 0x13C — ordered as above */
-void pongImpactList_SetColliderAndInstance(void* /*unused*/, pongPhysCollider* collider,
+void pongImpactList_SetColliderAndInstance(void* /*unused*/, rage::phCollider* collider,
                                            pongPhysInst* instance) {
     g_pairBroadphaseScratch.Clear();
     if (BoundType(collider) < BoundType(instance)) {

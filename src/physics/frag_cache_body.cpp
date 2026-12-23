@@ -6,7 +6,6 @@
 
 #include "frag_cache_internal.hpp"
 
-#include "game/ball/pong_ball_internal.hpp"  // pongPhysCollider: velocity limits
 #include "game/creature/frag_type.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
@@ -285,15 +284,13 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
     body->m_linkCount = 1;
     body->m_gravityFactor = phGuestVCall<12, float>(phGuestPtr(m_entry->Inst()->m_pArchetype));
 
-    phArticulatedCollider* collider = static_cast<phArticulatedCollider*>(rage_Alloc(sizeof(phArticulatedCollider)));
-    if (collider != nullptr) {
-        collider->Construct();
-    }
+    void* memory = rage_Alloc(sizeof(phArticulatedCollider));
+    phArticulatedCollider* collider = memory != nullptr ? new (memory) phArticulatedCollider : nullptr;
     state.m_pCollider = AddressOf(collider);
     collider->m_pBody = state.m_pBody;
     collider->m_pInstance = m_entry->m_pInst;
     if (collider->m_pInstance != 0) {
-        reinterpret_cast<pongPhysCollider*>(collider)->Reset();
+        collider->ResetFromInstance();
     }
     const float mass = fragType_GetPristineMass(m_type);
     collider->SetMass(mass, phGuestPtr<const phVec4>(phGuestVCall<9, uint32_t>(&m_entry->m_archetype)));
@@ -618,7 +615,7 @@ void fragCacheEntry::ConstrainRoot() {
 
     void* memory = rage_Alloc(sizeof(phConstrainedCollider));
     phConstrainedCollider* collider =
-        memory != nullptr ? static_cast<phConstrainedCollider*>(memory)->Construct() : nullptr;
+        memory != nullptr ? new (memory) phConstrainedCollider : nullptr;
     m_state.m_pCollider = AddressOf(collider);
 
     // It turns about its origin, not about its centre of gravity.
