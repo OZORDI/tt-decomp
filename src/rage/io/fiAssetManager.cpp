@@ -87,7 +87,7 @@ bool RemoveParentStep(char* path) {
  * become '/', and double ones single except at the start, which may be a
  * network name. @ 0x822E2830 | size: 0x1EC
  */
-void AppendName(char* out, int outSize, const char* name, const char* extension) {
+void AppendName(fiAssetManager* /*manager*/, char* out, int outSize, const char* name, const char* extension) {
     if (outSize > 0) {
         AppendBounded(out, name, outSize);
     } else {
@@ -171,7 +171,7 @@ void fiAssetManager_BuildPath(fiAssetManager* manager, char* out, int outSize,
     }
     while (RemoveParentStep(out)) {
     }
-    AppendName(out, outSize, name, extension);
+    AppendName(manager, out, outSize, name, extension);
 }
 
 /** fiAssetManager_GetFolder @ 0x822E2D30 | size: 0x12C */

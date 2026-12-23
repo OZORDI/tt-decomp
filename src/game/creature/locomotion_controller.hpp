@@ -157,7 +157,7 @@ struct LocomotionSpeedSettings {
 
 /** What the player wants the creature to do. */
 struct LocomotionInput {
-    rage::cmVec4 m_direction;       // +0x00  on the floor; its length is the magnitude
+    rage::cmVec4 m_direction = {};  // +0x00  on the floor; its length is the magnitude
     float        m_heading = 0.0f;  // +0x10
     float        m_magnitude = 0.0f;  // +0x14
     bool         m_isStopped = true;  // +0x18

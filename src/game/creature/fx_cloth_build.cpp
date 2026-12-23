@@ -103,7 +103,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
       m_unkDD(1), m_unkDE(0), m_thread(-1) {
     (void)name;
 
-    phBoundGeometryLayout* bound;
+    phBoundGeometry* bound;
     {
         AlternateAllocatorScope usesTemporaryMemory;
         bound = CreateBound();
@@ -169,7 +169,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
     (*drawable->m_lodGroup.m_pLods[0])[m_model]->m_bSkinned = false;
     {
         AlternateAllocatorScope usesTemporaryMemory;
-        phGuestVCall<0>(bound, 1);
+        delete bound;
     }
     m_unkC0 = new char[kUnkC0Size];
     m_unkC0[0] = '\0';
@@ -185,15 +185,14 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
  * A mesh bound of the triangles. It comes from the alternate allocator, which
  * the caller has selected; what the buffers need does not.
  */
-phBoundGeometryLayout* fxCloth::CreateBound() const {
+phBoundGeometry* fxCloth::CreateBound() const {
     grcVertexBuffer& vertices = GetVertices();
     grcIndexBuffer& indices = GetIndices();
     const int vertexCount = vertices.m_count;
     const int triangleCount = indices.m_count / 3;
 
-    phBoundGeometryLayout* const bound =
-        static_cast<phBoundGeometryLayout*>(phBoundGeometry_Constructor(::operator new(sizeof(phBoundGeometryLayout))));
-    phBoundGeometry_Allocate(bound, vertexCount, 1, triangleCount);
+    phBoundGeometry* const bound = new phBoundGeometry;
+    bound->Allocate(vertexCount, 1, triangleCount);
     phVec4* const corners = phGuestPtr<phVec4>(bound->m_pVertices);
     {
         UsualAllocatorScope usesUsualMemory;
@@ -220,11 +219,11 @@ phBoundGeometryLayout* fxCloth::CreateBound() const {
         }
         indices.Unlock();
     }
-    phGuestVCall<40>(bound);
+    bound->vfn_40();
     alignas(16) phVec4 centre;
-    phGuestVCall<38>(bound, &centre);
+    bound->CalculateCenter(&centre);
     bound->m_cgOffset = centre;
-    bound->m_hasCGOffset = 1;
+    bound->m_hasCGOffset = true;
     return bound;
 }
 

@@ -11,7 +11,6 @@
 
 #include <stdint.h>
 
-extern int   phBound_Release(void* bound, int destroyAtZero);  // drops one bound reference @ 0x8228CEE0 (was ph_CEE0)
 extern "C" void* rage_Alloc(uint32_t byteCount);           // operator new @ 0x820DEC88 (was xe_EC88)
 extern "C" void  nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
 
@@ -20,8 +19,6 @@ extern "C" uint32_t g_phCollisionFlags;    // @ 0x825C48E8
 
 /** Allocates and constructs an archetype; null for an unknown type or without memory. */
 rage::phArchetype* phArchetype_CreateByType(int type);
-
-const float* phBound_CalcInertia(const void* bound, float mass, float* out);
 
 // In ph_math.cpp
 void phVec3_LimitAspectRatio(float* vector);                                         // @ 0x824119A0

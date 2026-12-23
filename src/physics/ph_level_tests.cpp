@@ -70,7 +70,6 @@ template <class Test> bool ForEachInstance(phLevelNew* level, phLevelIterator* i
     return false;
 }
 
-
 } // namespace
 
 /** phLevelNew::TestPoint (phLevelNew_vfn_21) @ 0x822C85F0 | size: 0x290 — finds the bound in which it lies least deep */
@@ -93,7 +92,7 @@ bool phLevelNew::TestPoint(const phVec4* point, phSegmentHit* hit, const phInst*
             continue;
         }
         alignas(16) const phVec4 local = PointToLocal(instance, *point);
-        if (!phGuestVCall<18, bool>(phLevel_GetBound(instance), &local, hit != nullptr ? &found : nullptr)) {
+        if (!phLevel_GetBound(instance)->ContainsPoint(&local, hit != nullptr ? &found : nullptr)) {
             continue;
         }
         if (hit == nullptr) {
@@ -124,8 +123,8 @@ bool phLevelNew::TestSegment(const phSegment* segment, phSegmentHit* hit, const 
 
     const bool isHit = ForEachInstance(this, &iterator, ignored, [&](const phInst* instance) {
         alignas(16) const phSegment local = {PointToLocal(instance, segment->start), PointToLocal(instance, segment->end)};
-        if (!phGuestVCall<19, bool>(phLevel_GetBound(instance), &local, hit != nullptr ? &found : nullptr,
-                                    hit != nullptr ? hit->m_t : kNoHitT)) {
+        if (!phLevel_GetBound(instance)->TestSegment(&local, hit != nullptr ? &found : nullptr,
+                                                     hit != nullptr ? hit->m_t : kNoHitT)) {
             return false;
         }
         if (hit == nullptr) {
@@ -170,9 +169,9 @@ int phLevelNew::TestSegmentBothWays(const phSegment* segment, phSegmentHit* ente
 
     const bool isHit = ForEachInstance(this, &iterator, ignored, [&](const phInst* instance) {
         alignas(16) const phSegment local = {PointToLocal(instance, segment->start), PointToLocal(instance, segment->end)};
-        if (phGuestVCall<20, int>(phLevel_GetBound(instance), &local, enter != nullptr ? &foundEnter : nullptr,
-                                  exit != nullptr ? &foundExit : nullptr, enter != nullptr ? enter->m_t : kNoHitT,
-                                  exit != nullptr ? exit->m_t : kNoExitT) == 0) {
+        if (phLevel_GetBound(instance)->TestSegmentBothWays(&local, enter != nullptr ? &foundEnter : nullptr,
+                                                            exit != nullptr ? &foundExit : nullptr, enter != nullptr ? enter->m_t : kNoHitT,
+                                                            exit != nullptr ? exit->m_t : kNoExitT) == 0) {
             return false;
         }
         if (enter != nullptr) {
@@ -196,15 +195,15 @@ int phLevelNew::TestSegmentBothWays(const phSegment* segment, phSegmentHit* ente
  * Tests up to 64 segments that lie in a sphere, and in a box with the axes and
  * the size `box`. An entry of `hits` may be null.
  */
-bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius, const phMat44* box,
+bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4* center, float radius, const phMat44* box,
                               uint32_t* hits, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                               uint8_t stateFlags) {
     alignas(16) phBoundSegmentQuery batch;
     uint16_t hitIndices[64];
     batch.m_segmentCount = count;
     batch.m_pSegments = AddressOf(segments);
-    batch.m_boundCentre = {0.0f, 0.0f, 0.0f, 0.0f};
-    batch.m_boxCentre = *centre;
+    batch.m_boundCenter = {0.0f, 0.0f, 0.0f, 0.0f};
+    batch.m_boxCenter = *center;
     batch.m_box = *box;
     batch.m_boxRadius = radius;
     batch.m_pMatrix = 0;
@@ -213,7 +212,7 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
     batch.m_pHitIndices = AddressOf(hitIndices);
 
     phLevelIterator iterator;
-    iterator.m_start = *centre;
+    iterator.m_start = *center;
     iterator.m_radius = radius;
     iterator.m_shape = PH_LEVEL_SPHERE;
     iterator.SetFilter(typeFlags, includeFlags, stateFlags);
@@ -234,16 +233,16 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
                 (archetype->m_includeFlags & includeFlags) == 0) {
                 continue;
             }
-            phBoundLayout* bound = phLevel_GetBound(instance);
-            const phVec4 boundCentre = phLevel_GetCentre(instance);
-            alignas(16) const phVec4 offset = *centre - boundCentre;
+            phBound* bound = phLevel_GetBound(instance);
+            const phVec4 boundCenter = phLevel_GetCentre(instance);
+            alignas(16) const phVec4 offset = *center - boundCenter;
             const float distance = bound->m_radiusAboutCentroid + radius;
             if (!(phDot3(offset, offset) < distance * distance)) {
                 continue;
             }
-            batch.m_boundCentre = boundCentre;
+            batch.m_boundCenter = boundCenter;
             batch.m_pMatrix = AddressOf(phLevel_GetMatrix(instance));
-            if (!phGuestVCall<25, bool>(bound, &batch)) {
+            if (!bound->TestSegments(&batch)) {
                 continue;
             }
             for (int hitNumber = 0; hitNumber < batch.m_hitCount; hitNumber++) {
@@ -263,7 +262,7 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
 }
 
 /** phLevelNew::TestSphere (phLevelNew_vfn_25) @ 0x822C8880 | size: 0x2D0 — finds the deepest hit */
-bool phLevelNew::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
+bool phLevelNew::TestSphere(const phVec4* center, float radius, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
                             uint32_t includeFlags, uint8_t stateFlags) {
     if (hit != nullptr) {
         hit->m_pInstance = 0;
@@ -272,14 +271,14 @@ bool phLevelNew::TestSphere(const phVec4* centre, float radius, phSegmentHit* hi
     alignas(16) phSegmentHit found;
     phSegmentHit_Reset(&found);
     phLevelIterator iterator;
-    iterator.m_start = *centre;
+    iterator.m_start = *center;
     iterator.m_radius = radius;
     iterator.m_shape = PH_LEVEL_SPHERE;
     iterator.SetFilter(typeFlags, includeFlags, stateFlags);
 
     const bool isHit = ForEachInstance(this, &iterator, ignored, [&](const phInst* instance) {
-        alignas(16) const phVec4 local = PointToLocal(instance, *centre);
-        if (!phGuestVCall<21, bool>(phLevel_GetBound(instance), &local, radius, hit != nullptr ? &found : nullptr)) {
+        alignas(16) const phVec4 local = PointToLocal(instance, *center);
+        if (!phLevel_GetBound(instance)->TestSphere(&local, radius, hit != nullptr ? &found : nullptr)) {
             return false;
         }
         if (hit == nullptr) {
@@ -287,8 +286,8 @@ bool phLevelNew::TestSphere(const phVec4* centre, float radius, phSegmentHit* hi
         }
         if (found.m_depth > hit->m_depth) {
             CopyHit(hit, found, instance);
-            // Only what comes nearer to the centre can be deeper.
-            iterator.m_start = *centre;
+            // Only what comes nearer to the center can be deeper.
+            iterator.m_start = *center;
             iterator.m_radius = radius - found.m_depth;
             iterator.m_shape = PH_LEVEL_SPHERE;
         }
@@ -336,8 +335,8 @@ bool phLevelNew::FindDeepestCapsuleHit(phVec4 start, phVec4 direction, float len
         }
         alignas(16) const phVec4 localStart = PointToLocal(instance, start);
         alignas(16) const phVec4 localDirection = DirectionToLocal(phLevel_GetMatrix(instance), direction);
-        if (!phGuestVCall<22, bool>(phLevel_GetBound(instance), &localStart, &localDirection, radius, length,
-                                    hit != nullptr ? &found : nullptr, boundFlag)) {
+        if (!phLevel_GetBound(instance)->TestMovingSphere(&localStart, &localDirection, radius, length,
+                                                          hit != nullptr ? &found : nullptr, boundFlag)) {
             continue;
         }
         if (hit == nullptr) {
@@ -362,8 +361,8 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
     if (hit != nullptr) {
         hit->m_depth = 0.0f;
     }
-    phBoundLayout* bound = phLevel_GetBound(instance);
-    const phVec4 centre = phLevel_GetCentre(instance);
+    phBound* bound = phLevel_GetBound(instance);
+    const phVec4 center = phLevel_GetCentre(instance);
 
     alignas(16) phImpactList impacts;
     pongImpactList* const pongImpacts = reinterpret_cast<pongImpactList*>(&impacts);
@@ -372,7 +371,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
     phImpactList_Constructor(impactLayout);
 
     phLevelIterator iterator;
-    iterator.m_start = centre;
+    iterator.m_start = center;
     iterator.m_radius = bound->m_radiusAboutCentroid;
     iterator.m_shape = PH_LEVEL_SPHERE;
     iterator.SetFilter(typeFlags, includeFlags, stateFlags);
@@ -394,7 +393,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
         if (bound->m_type < phLevel_GetBound(other)->m_type) {
             phImpactList_SwapObjects(impactLayout);
         }
-        if (!phGuestVCall<27, bool>(phGuestPtr(impacts.m_pBound[0]), &impacts)) {
+        if (!phGuestPtr<phBound>(impacts.m_pBound[0])->FindImpacts(impactLayout)) {
             continue;
         }
         if (hit == nullptr) {

@@ -22,10 +22,8 @@ extern uint8_t lbl_825D4544[];     // @ 0x825D4544  rage::phRope
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                        // @ 0x82430978  __RTDynamicCast
-int   phBoundComposite_ChildOfPart(const void* composite, int component);  // @ 0x8228F5C8
 
 namespace rage {
-
 
 namespace {
 
@@ -316,7 +314,7 @@ int32_t fragInst::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t*
             continue;
         }
         const uint8_t part = static_cast<uint8_t>(impact->m_part[side]);
-        const uint8_t child = static_cast<uint8_t>(phBoundComposite_ChildOfPart(GetBound(this), part));
+        const uint8_t child = static_cast<uint8_t>(GetBound(this)->GetChildOfComponent(part));
         uint32_t owner = newEntry->m_pInst;
         if (!newEntry->m_state.IsMissing(child)) {
             hasImpacts[0] = true;

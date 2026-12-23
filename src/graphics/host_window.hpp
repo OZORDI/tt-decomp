@@ -4,11 +4,11 @@
 #pragma once
 
 #if defined(TT_PLATFORM_PC) && !defined(__powerpc__)
-void hostWindow_Init();          // once; later calls do nothing
-void hostWindow_PollAndSwap();   // events, and show the frame
+void hostWindow_Update();        // main thread, once per frame: window, events, show the finished frame
+void hostWindow_FinishFrame();   // any thread
 void hostWindow_Clear();
 #else
-inline void hostWindow_Init() {}
-inline void hostWindow_PollAndSwap() {}
+inline void hostWindow_Update() {}
+inline void hostWindow_FinishFrame() {}
 inline void hostWindow_Clear() {}
 #endif

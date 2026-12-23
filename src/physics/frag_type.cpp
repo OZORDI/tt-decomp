@@ -17,7 +17,6 @@
 #include <new>
 #include <string.h>
 
-
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
@@ -154,9 +153,9 @@ void fragType_Destructor(fragTypeLayout* type) {
     FreeBlock(type->m_pDamagedInertias);
     FreeBlock(type->m_pChildMatrices);
     if (g_phBoundRefCounting == 0) {
-        DeleteObject(type->m_pBound);
+        delete phGuestPtr<phBound>(type->m_pBound);
     } else if (type->m_pBound != 0) {
-        phBound_Release(phGuestPtr(type->m_pBound), 1);
+        phGuestPtr<phBound>(type->m_pBound)->Release(true);
     }
     for (int i = 0; i < type->m_groupCount; i++) {
         FreeBlock(phGuestPtr<const uint32_t>(type->m_pGroups)[i]);

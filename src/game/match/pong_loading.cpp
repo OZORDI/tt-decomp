@@ -98,6 +98,12 @@ bool pongLoadingContext::OnActivate() {
     return true;
 }
 
+/** pongLoadingContext::OnDeactivate @ 0x82309E00. The same function as pongDialogContext's. */
+bool pongLoadingContext::OnDeactivate() {
+    m_pHud = nullptr;
+    return true;
+}
+
 /** pongLoadingContext::LoadMovie @ 0x823078E0 | size: 0xA0 */
 void pongLoadingContext::LoadMovie(const char* name) {
     rage_debugLog("Loading loading screen...");
@@ -203,7 +209,7 @@ void pongLoadingContext::BeginLoading() {
 
 void pongLoadingContext::PrepareLevel() {
     GetAmbientManager()->LoadLevel();
-    for (int i = 0; i < static_cast<int16_t>(g_pCutSceneManager->m_scenes.m_count); ++i) {
+    for (int i = 0; i < g_pCutSceneManager->m_scenes.m_count; ++i) {
         pongCSAction* const scene = g_pCutSceneManager->m_scenes[i];
         scene->SelectAnimations();
     }

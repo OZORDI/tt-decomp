@@ -44,7 +44,7 @@ struct phArchetype : phArchetypeBase {
     virtual int32_t GetType() const { return PH_ARCHETYPE_BASE; }                  // [1]  @ 0x8210CAF8, shared code
     virtual const char* GetTypeName() const;                // [2]  @ 0x822C94E0
     virtual void  Reset();                                  // [3]  @ 0x822C9968
-    virtual void  LoadData(void* tokenizer, void* bound);   // [4]  @ 0x822C9A28
+    virtual void  LoadData(void* tokenizer, phBound* bound);   // [4]  @ 0x822C9A28
     virtual void  CopyFrom(const phArchetype* source);      // [5]  @ 0x822C9C18
     virtual phArchetype* Clone() const;                     // [6]  @ 0x822C9CD0
     virtual float GetMass() const { return 1.0f; }          // [7]  @ 0x822C94F0, also [8] and [12]
@@ -59,8 +59,8 @@ struct phArchetype : phArchetypeBase {
     virtual bool  HasDamping() const { return false; }      // [16] @ 0x8210CAF8, shared code
 
     static phArchetype* CreateOfType(void* tokenizer);        // @ 0x822C9750
-    static phArchetype* Load(const char* name, void* bound);  // @ 0x822C9610
-    void SetBound(void* bound);                             // @ 0x822C9E50
+    static phArchetype* Load(const char* name, phBound* bound);  // @ 0x822C9610
+    void SetBound(phBound* bound);                             // @ 0x822C9E50
     /** Drops one reference; the last one deletes the archetype or only resets it. Returns how many are left. */
     int  Release(bool destroy);                             // @ 0x822C9D98
 
@@ -86,7 +86,7 @@ struct phArchetypePhys : phArchetype {
     int32_t GetType() const override { return PH_ARCHETYPE_PHYS; }                 // [1]  @ 0x8210CBD0, shared code
     const char* GetTypeName() const override;               // [2]  @ 0x822C9558
     void  Reset() override;                                 // [3]  @ 0x822C9F38
-    void  LoadData(void* tokenizer, void* bound) override;  // [4]  @ 0x822C9F90
+    void  LoadData(void* tokenizer, phBound* bound) override;  // [4]  @ 0x822C9F90
     void  CopyFrom(const phArchetype* source) override;     // [5]  @ 0x822CA288
     float GetMass() const override { return m_mass; }       // [7]  @ 0x82162528
     float GetInvMass() const override { return m_invMass; }  // [8]  @ 0x82160768
@@ -118,7 +118,7 @@ struct phArchetypeDamp : phArchetypePhys {
     int32_t GetType() const override { return PH_ARCHETYPE_DAMP; }                 // [1]  @ 0x8210CC08, shared code
     const char* GetTypeName() const override;               // [2]  @ 0x822C9600
     void  Reset() override;                                 // [3]  @ 0x822CA3D8
-    void  LoadData(void* tokenizer, void* bound) override;  // [4]  @ 0x822CA438
+    void  LoadData(void* tokenizer, phBound* bound) override;  // [4]  @ 0x822CA438
     void  CopyFrom(const phArchetype* source) override;     // [5]  @ 0x822CA680
     bool  HasDamping() const override { return true; }      // [16] @ 0x8210CBD0, shared code
 
@@ -153,12 +153,12 @@ struct phArchetypeMgr : datBase {
     void         Init(int capacity);                                                     // @ 0x822DD750
     void         Clear();                                                                // @ 0x822DD870
     phArchetype* Get(const char* name);                                                  // @ 0x822DDA88
-    phArchetype* LoadOrCreate(void* bound, const char* name, float density, int type);   // @ 0x822DDB90
+    phArchetype* LoadOrCreate(phBound* bound, const char* name, float density, int type);   // @ 0x822DDB90
     phArchetype* AddWithUniqueName(phArchetype* archetype, const char* name);            // @ 0x822DDC90
     Entry*       AllocateEntry(const char* name);                                        // @ 0x822DDD28
     bool         Remove(int index);                                                      // @ 0x822DDE78
     phArchetype* Add(phArchetype* archetype, const char* name);                          // @ 0x822DE010
-    void         SetMassFromBound(phArchetype* archetype, const void* bound, float density);  // @ 0x822DE088
+    void         SetMassFromBound(phArchetype* archetype, const phBound* bound, float density);  // @ 0x822DE088
 };
 PH_CHECK_OFFSET32(phArchetypeMgr, m_default, 0x10);
 static_assert(sizeof(void*) != 4 || sizeof(phArchetypeMgr) == 0x2C, "phArchetypeMgr");
