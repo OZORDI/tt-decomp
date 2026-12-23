@@ -127,15 +127,10 @@ static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
 
 /** Restores a map after loading. @ 0x820C2A58 */
 static void RestoreMap(FaceClipMap& clips, const rage::ResourceMap& map) {
-    rage::Relocate(clips.m_buckets, map);
-    for (uint32_t i = 0; i < clips.m_bucketCount; ++i) {
-        rage::Relocate(clips.m_buckets[i], map);
-        for (FaceClipMap::Node* node = clips.m_buckets[i]; node; node = node->m_next) {
-            rage::Relocate(node->m_next, map);
-            rage::Relocate(node->m_key, map);
-            RestoreClip(map, node->m_clip);
-        }
-    }
+    rage::RelocateHashMap(clips.m_buckets, clips.m_bucketCount, map, [&map](FaceClipMap::Node* node) {
+        rage::Relocate(node->m_key, map);
+        RestoreClip(map, node->m_clip);
+    });
 }
 
 /** Restores one block of a table after loading. @ 0x820C2CF0 */

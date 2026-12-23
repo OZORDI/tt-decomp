@@ -367,6 +367,7 @@ set(SOURCES
     src/anim/clip_player.cpp
     src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/pcr_anim_events_resource.cpp
     src/anim/pcr_face_anim_blender.cpp
     src/anim/pcr_serve_blender.cpp
     src/anim/pcr_swing_blender.cpp

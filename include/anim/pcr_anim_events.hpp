@@ -13,6 +13,7 @@
 
 #include "game/data/xml_data_node.hpp"
 #include "game/data/xml_tree.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cstdint>
 
@@ -50,6 +51,11 @@ struct pcrAnimEvent : xmlDataNode {
     uint16_t  m_phaseCapacity = 0;  // +0x22
     AnimClip* m_clip = nullptr;     // +0x24
 
+    pcrAnimEvent() = default;
+    /** For an object that was loaded as a resource. @ 0x820DE8A8 */
+    explicit pcrAnimEvent(const rage::ResourceMap& map);
+    /** Restores an event as the class that its m_kind names. @ 0x820DEB38 */
+    static void Restore(const rage::ResourceMap& map, pcrAnimEvent* event);
     ~pcrAnimEvent() override;                      // [0]  @ 0x820DE640 (body 0x820DE690)
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820DE7D8
     void RegisterFields() override;                // [21] @ 0x820DE820
@@ -66,6 +72,8 @@ struct pcrAnimEvent : xmlDataNode {
 struct pcrAnimEventFootAud : pcrAnimEvent {
     float m_volume = 0.0f;  // +0x28  XML "Volume"
 
+    pcrAnimEventFootAud() = default;
+    explicit pcrAnimEventFootAud(const rage::ResourceMap& map) : pcrAnimEvent(map), m_volume(m_volume) {}
     ~pcrAnimEventFootAud() override;               // [0]  @ 0x820EBD48
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBBD8
     void RegisterFields() override;                // [21] @ 0x820EBC30
@@ -75,24 +83,32 @@ struct pcrAnimEventFootAud : pcrAnimEvent {
 
 /** Vtable @ 0x8202EC4C. */
 struct pcrAnimEventFootContact : pcrAnimEventFootAud {
+    pcrAnimEventFootContact() = default;
+    explicit pcrAnimEventFootContact(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
     const char* GetTypeName() const override;      // [22] @ 0x820DEAD8 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDA8
 };
 
 /** Vtable @ 0x8202ECBC. */
 struct pcrAnimEventFootScuff : pcrAnimEventFootAud {
+    pcrAnimEventFootScuff() = default;
+    explicit pcrAnimEventFootScuff(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
     const char* GetTypeName() const override;      // [22] @ 0x820DEAE8 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDB0
 };
 
 /** Vtable @ 0x8202ED2C. */
 struct pcrAnimEventFootStep : pcrAnimEventFootAud {
+    pcrAnimEventFootStep() = default;
+    explicit pcrAnimEventFootStep(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
     const char* GetTypeName() const override;      // [22] @ 0x820DEAF8 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDB8
 };
 
 /** Vtable @ 0x8202ED9C. */
 struct pcrAnimEventFootStomp : pcrAnimEventFootAud {
+    pcrAnimEventFootStomp() = default;
+    explicit pcrAnimEventFootStomp(const rage::ResourceMap& map) : pcrAnimEventFootAud(map) {}
     const char* GetTypeName() const override;      // [22] @ 0x820DEB08 (was GetKey)
     int GetMessageId() const override;             // [24] @ 0x820EBDC0
 };
@@ -102,6 +118,9 @@ struct pcrAnimEventMsg : pcrAnimEvent {
     char*    m_messageName = nullptr;  // +0x28  XML "MsgName"
     uint16_t m_messageId = 0;          // +0x2C  0 = the name is unknown
 
+    pcrAnimEventMsg() = default;
+    /** For an object that was loaded as a resource. @ 0x820EC0D8 */
+    explicit pcrAnimEventMsg(const rage::ResourceMap& map);
     ~pcrAnimEventMsg() override;                   // [0]  @ 0x820EBDC8
     void PostLoadProperties() override;            // [2]  @ 0x820EBED8 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBE30
@@ -115,6 +134,9 @@ struct pcrAnimEventMsg : pcrAnimEvent {
 struct pcrAnimEventMsg_s : pcrAnimEventMsg {
     char* m_payload = nullptr;  // +0x30  XML "PayloadStr"
 
+    pcrAnimEventMsg_s() = default;
+    /** For an object that was loaded as a resource. */
+    explicit pcrAnimEventMsg_s(const rage::ResourceMap& map);
     ~pcrAnimEventMsg_s() override;                 // [0]  @ 0x820EBF70
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBFF0
     void RegisterFields() override;                // [21] @ 0x820EC010
@@ -130,6 +152,9 @@ struct pcrAnimObserved : xmlDataNode {
     uint16_t       m_eventCount = 0;       // +0x1C
     uint16_t       m_eventCapacity = 0;    // +0x1E
 
+    pcrAnimObserved() = default;
+    /** For an object that was loaded as a resource. @ 0x820CF598 */
+    explicit pcrAnimObserved(const rage::ResourceMap& map);
     ~pcrAnimObserved() override;                   // [0]  @ 0x820CECA8
     void PostLoadChildren() override;              // [3]  @ 0x820CEDE8 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820CED38
@@ -140,14 +165,26 @@ struct pcrAnimObserved : xmlDataNode {
 /** One loaded event file (vtable @ 0x820283C4). */
 struct pcrAnimObserverHash {
     char*    m_name = nullptr;       // +0x04
+    struct Node {
+        char*            m_clipName;
+        pcrAnimObserved* m_observed;
+        Node*            m_next;
+    };
     struct {
-        void**   m_buckets = nullptr;
+        Node**   m_buckets = nullptr;
         uint16_t m_bucketCount = 0;
         uint16_t m_entryCount = 0;
     } m_observedByClip;              // +0x08  clip name to pcrAnimObserved*
     XmlTree  m_tree = {};            // +0x10  owns the events
+    xmlDataNode* m_root = nullptr;   // +0x20  the root of m_tree again; restored when a resource is loaded
 
+    pcrAnimObserverHash() = default;
+    /** For an object that was loaded as a resource. @ 0x820CF778 */
+    explicit pcrAnimObserverHash(const rage::ResourceMap& map);
     virtual ~pcrAnimObserverHash();                // [0]  @ 0x820CF038
+
+    /** Gives the tree its root and appends the values of the map to it, sorted by clip name. @ 0x820CF0F0 */
+    void RebuildTree();
 };
 
 /** Fires the events of the clips that one creature plays (vtable @ 0x820283B8). */
@@ -158,6 +195,9 @@ struct pcrAnimObserver {
     uint16_t              m_fileCount = 0;      // +0x10
     uint16_t              m_fileCapacity = 0;   // +0x12
 
+    pcrAnimObserver() = default;
+    /** For an object that was loaded as a resource. @ 0x820CF848 */
+    explicit pcrAnimObserver(const rage::ResourceMap& map);
     virtual ~pcrAnimObserver();                    // [0]  @ 0x820CF3A8
 
     /** Fires the clip's events between two phases. @ 0x820CF420 */

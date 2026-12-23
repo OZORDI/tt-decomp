@@ -81,6 +81,22 @@ void RelocateObject(T*& pointer, const ResourceMap& map) {
 }
 
 /**
+ * Relocates the buckets and the links of a hash map with chained nodes.
+ * restoreNode has to restore the key and the value of a node.
+ */
+template <typename Node, typename RestoreNode>
+void RelocateHashMap(Node**& buckets, uint32_t bucketCount, const ResourceMap& map, RestoreNode restoreNode) {
+    Relocate(buckets, map);
+    for (uint32_t i = 0; i < bucketCount; ++i) {
+        Relocate(buckets[i], map);
+        for (Node* node = buckets[i]; node != nullptr; node = node->m_next) {
+            Relocate(node->m_next, map);
+            restoreNode(node);
+        }
+    }
+}
+
+/**
  * The vector that was saved at the place of `saved`; to be used as the
  * initialiser of that same member. The original's vector, like that of the
  * port, consists of the pointers to begin, end and end of the storage.
