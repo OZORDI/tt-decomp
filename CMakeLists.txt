@@ -218,9 +218,11 @@ set(SOURCES
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_state.cpp
     src/game/creature/pong_creature_play_mode.cpp
+    src/game/creature/pong_creature_replay.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_mover.cpp
+    src/game/creature/pong_mover_update.cpp
     src/game/creature/rmc_drawable.cpp
     src/game/drill/pong_drill.cpp
     src/game/drill/drill_charging.cpp

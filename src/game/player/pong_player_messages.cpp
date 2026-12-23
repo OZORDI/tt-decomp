@@ -7,6 +7,7 @@
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
 
+#include "anim/pcr_face_anim_blender.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
@@ -36,7 +37,6 @@ extern void  pongCreature_7CE8_g(pongCreature* creature, const char* caller, con
 extern void  pongCreature_ReplayStarting_5780(void* creature, int isReady);  // @ 0x820C5780
 extern void  pongCreature_StartEmote(void* creature, int isWinner);          // @ 0x820C7530
 extern float pongLerpQueue_DCE8_g(void* replay);                             // @ 0x821CDCE8
-extern void  ref_fi_2770(uint32_t object, uint32_t clipName);                // @ 0x820C2770
 extern void* game_BAA0(void* clipStack);                                     // @ 0x820DBAA0  AnimClip with the most weight
 
 namespace {
@@ -251,7 +251,7 @@ void HandleServeClip(pongPlayer* player) {
     if (blender->m_unk084) {
         const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
         const void* const clip = game_BAA0(GuestPtr<void>(stacks[FieldAt<int32_t>(serve, 0x28)]));
-        ref_fi_2770(blender->m_unk084, FieldAt<uint32_t>(clip, 0x20));
+        GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartServe(ReadGuestPtr<char>(clip, 0x20));
     }
 }
 
