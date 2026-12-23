@@ -93,14 +93,31 @@ void AppendDof(AnimFrame* frame, int kind, uint8_t type, uint16_t id) {
 }  // namespace
 
 /**
- * AnimDofList::Allocate @ 0x8224DDE8 | size: 0xB0
+ * PlaceDof @ 0x8224DFC0 | size: 0x138
  *
- * The constructor of the original's elements (0x8224DFC0) restores a dof if
- * the list is part of a resource that is being loaded, and clears the
- * pointer otherwise. The port only needs the second.
+ * Constructor of a pointer in the list: restores the dof if the list is part
+ * of a resource that is being loaded, and clears the pointer otherwise.
  */
+static void PlaceDof(AnimDof*& dof) {
+    if (!rage::ResourceMap::IsLoading(dof)) {
+        dof = nullptr;
+        return;
+    }
+    rage::ResourceMap::GetCurrent()->Fixup(dof);
+    dof->RestoreInPlace(*rage::ResourceMap::GetCurrent());
+}
+
+static AnimDof** NewDofPointers(int count) {
+    AnimDof** const elements = new AnimDof*[count];
+    for (int i = 0; i < count; ++i) {
+        PlaceDof(elements[i]);
+    }
+    return elements;
+}
+
+/** AnimDofList::Allocate @ 0x8224DDE8 | size: 0xB0 */
 void AnimDofList::Allocate(int capacity) {
-    m_elements = new AnimDof*[capacity]();
+    m_elements = NewDofPointers(capacity);
     m_capacity = static_cast<uint16_t>(capacity);
 }
 
@@ -110,7 +127,7 @@ void AnimDofList::Allocate(int capacity) {
 AnimDof*& AnimDofList::Append(uint16_t growBy) {
     if (m_count == m_capacity) {
         m_capacity = static_cast<uint16_t>(m_capacity + growBy);
-        AnimDof** elements = new AnimDof*[m_capacity]();
+        AnimDof** elements = NewDofPointers(m_capacity);
         for (uint16_t i = 0; i < m_count; ++i) {
             elements[i] = m_elements[i];
         }

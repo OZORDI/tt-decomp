@@ -590,7 +590,6 @@ set(SOURCES
     src/anim/pcr_anim_blenders.cpp
     src/anim/locomotion.cpp
     src/anim/clip_player.cpp
-    src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
     src/anim/pcr_anim_events_resource.cpp
     src/anim/pong_blend_shape_controller.cpp
@@ -895,6 +894,12 @@ message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "SDL2 version: ${SDL2_VERSION}")
 message(STATUS "OpenGL found: ${OPENGL_FOUND}")
 message(STATUS "GLEW found: ${GLEW_FOUND}")
+
+# The log of the original is an empty function. Only this file knows about the option.
+option(TT_DEBUG_LOG "Print what the game passes to rage_DebugLog" OFF)
+if(TT_DEBUG_LOG)
+    set_source_files_properties(src/rage/core/rage_core_utils.cpp PROPERTIES COMPILE_DEFINITIONS TT_DEBUG_LOG)
+endif()
 
 # Optional focused regressions; also configurable directly from tools/tests.
 option(TT_BUILD_NATIVE_TESTS "Build the isolated native render regression tests" OFF)

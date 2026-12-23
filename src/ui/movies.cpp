@@ -168,7 +168,7 @@ void pongMovieMgr::SwitchMovie() {
 
 /** pongMovieMgr::Update @ 0x82305E78 | size: 0x188 */
 void pongMovieMgr::Update() {
-    hostWindow_Init();      // PC build only
+    hostWindow_Update();    // PC build only
     if (g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         // gameLoop +0x1ED: a dialog is open.
         if (!m_runsWhenFrozen || g_pShell->m_bDialogOpen != 0 || g_pShell->m_bSystemUIOpen != 0) {

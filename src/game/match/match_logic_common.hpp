@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_ball_audio.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/pong_camera_graph.hpp"
@@ -74,8 +75,8 @@ inline const pongBallInstance* GetBall() {
 }
 /** Marks the sounds of the ball for the time from the serve to the end of statePostPoint. */
 inline void SetBallAudioUnk338(bool value) {
-    if (void* const pAudio = pongnet::FromGuest(GetBall()->m_pAudio)) {
-        static_cast<pongBallAudio*>(pAudio)->m_unk338 = value;
+    if (pongBallAudio* const audio = GetBall()->m_pAudio) {
+        audio->m_unk338 = value;
     }
 }
 /** The effects that are switched off outside a match. */

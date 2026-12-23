@@ -14,6 +14,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/level/lvl_table.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -61,10 +62,6 @@ static bool s_usesPixelRegisters = false;   // @ 0x82606357  nothing sets it
 static constexpr uint32_t kDitheredOffsets = 0x87;
 static constexpr float kDefaultScale = 4.0f / 255.0f;
 static constexpr float kMaxBoneIndex = 255.0f;
-
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
 
 static cameraViewport& Viewport() {
     return *static_cast<cameraViewport*>(g_pHudOverlay);
@@ -243,12 +240,9 @@ void pongMotionBlur::Begin() {
     pongDrawBucket_SetDefaultStates(0);
     grcSetState(grcsColorWrite, 0);
     for (int i = 0; i < 2; ++i) {
-        void* const pPlayer = plrPlayerMgr::GetPlayer(i);
-        if (pPlayer != nullptr) {
-            void* const pCreature = Field<void*>(pPlayer, 0x1C4);
-            if (Field<bool>(pCreature, 0xD4)) {
-                static_cast<const pongCreature*>(pCreature)->DrawDepth();
-            }
+        const pongPlayer* const pPlayer = reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(i));
+        if (pPlayer != nullptr && pPlayer->m_creature->m_isVisible) {
+            pPlayer->m_creature->DrawDepth();
         }
     }
     grcSetState(grcsColorWrite, 15);

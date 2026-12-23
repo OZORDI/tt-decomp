@@ -12,6 +12,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -36,7 +37,7 @@ enum SwingMessage {
 };
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** 0 to 1; NaN becomes 0. */
@@ -241,8 +242,7 @@ void pcrSwingBlender::UpdatePose(const SwingPlan* plan) {
     vec3 motion = { pose.m_translation[0], pose.m_translation[1], pose.m_translation[2], pose.m_translation[3] };
 
     if (m_phase > m_contactPhase && m_blendEndPhase < 1.0f) {
-        alignas(16) vec3 rest;
-        ClipStack_GetMotion(&rest, &plan->m_clips, m_blendEndPhase, 1.0f);
+        const vec3 rest = plan->m_clips.GetMotion(m_blendEndPhase, 1.0f);
         const float to = m_phase - m_blendEndPhase >= 0.0f ? m_blendEndPhase : m_phase;
         const float from = m_previousPhase - m_contactPhase >= 0.0f ? m_previousPhase : m_contactPhase;
         motion = Add(motion, Scale(rest, (to - from) / (m_blendEndPhase - m_contactPhase)));
@@ -297,8 +297,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
 
     // Clips are made for one side of the table.
     const bool isMirrored = MatchSlots()->m_unk40[m_playerIndex] == 0;
-    alignas(16) vec3 motion;
-    ClipStack_GetMotion(&motion, &plan->m_clips, 0.0f, m_previousPhase);
+    vec3 motion = plan->m_clips.GetMotion(0.0f, m_previousPhase);
     if (isMirrored) {
         motion = Negate(motion);
     }
@@ -321,14 +320,13 @@ void pcrSwingBlender::FillPlayback(const SwingPlan* plan) const {
     const vec3* axes = reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(m_playerIndex));
     const AnimClip* clip = plan->m_clips.m_clips[0];
 
-    alignas(16) vec3 motion;
-    ClipStack_GetMotion(&motion, &plan->m_clips, 0.0f, 1.0f);
+    const vec3 motion = plan->m_clips.GetMotion(0.0f, 1.0f);
 
     playback->m_isServe = 0;
     playback->m_isKindOne = 0;
     playback->m_hitZone = plan->m_hitZone;
     playback->m_endPosition = Transform(motion, axes, m_targetPosition);
-    playback->m_contactPosition = Transform(reinterpret_cast<const vec3&>(plan->m_clips.m_unk30[0]), axes,
+    playback->m_contactPosition = Transform(plan->m_clips.m_contactPoint, axes,
                                             m_targetPosition);
     playback->m_anticipationTime = m_anticipationTime;
 
