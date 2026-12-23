@@ -100,6 +100,13 @@ public:
 /** Collects what is to be drawn, so that everything with the same effect is drawn together. */
 class grmShaderSorter {
 public:
+    /** The numbers include the first elements, which are not used. Inlined in the original. */
+    grmShaderSorter(uint16_t maxShaders, uint16_t maxParts) {
+        m_shaders.Create(maxShaders);
+        m_parts.Create(maxParts);
+        m_shaders.Resize(1);
+        m_parts.Resize(1);
+    }
     void Add(grmShader* pShader, const grmModel* pModel, int geometry);    // @ 0x820F0AA0
     /** Draws and forgets everything. @ 0x820F0B50 */
     void Draw();

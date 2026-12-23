@@ -382,7 +382,6 @@ void* g_pPostEffects = NULL;
 void* g_objFactory = NULL;
 void* g_movieRecord = NULL;
 void* g_pgStreamerPool = NULL;
-uint32_t g_numDrawBuckets = 0;
 void* g_serializationRegistry = NULL;
 void* g_configCallback = NULL;
 uint8_t g_bProfilingActive = 0;
