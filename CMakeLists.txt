@@ -279,6 +279,7 @@ set(SOURCES
     src/game/creature/look_at_controller.cpp
     src/game/creature/look_at_driver.cpp
     src/game/creature/pong_mover.cpp
+    src/game/creature/pong_mover_steering.cpp
     src/game/creature/rmc_drawable.cpp
     src/game/drill/pong_drill.cpp
     src/game/drill/drill_charging.cpp
