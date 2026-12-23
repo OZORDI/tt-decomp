@@ -71,8 +71,8 @@ struct pcrSwingBlend : xmlDataNode {
     float GetRelativeWeight(int index) const;
     /** The clip with the largest weight, nullptr if there is none. @ 0x820DBAA0 */
     AnimClip* GetHeaviestClip() const;
-    /** Blended movement between two phases, which may be in either order. Returns outMotion. @ 0x820DBBF8 */
-    vec3* GetMotion(vec3* outMotion, float fromPhase, float toPhase) const;
+    /** Blended movement between two phases, which may be in either order. @ 0x820DBBF8 */
+    vec3 GetMotion(float fromPhase, float toPhase) const;
     /**
      * Blends the poses of all clips into frame, with the movement between two
      * phases in its mover dofs. scratch holds one clip at a time. False if a
@@ -86,7 +86,8 @@ struct pcrSwingBlend : xmlDataNode {
 // TODO: the old names go when pong_player_recovery.cpp uses the class.
 using ClipStack = pcrSwingBlend;
 inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float fromPhase, float toPhase) {
-    return clips->GetMotion(outMotion, fromPhase, toPhase);
+    *outMotion = clips->GetMotion(fromPhase, toPhase);
+    return outMotion;
 }
 
 /** One clip of a swing set (vtable @ 0x8202E9AC). */

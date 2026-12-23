@@ -242,8 +242,7 @@ void pcrSwingBlender::UpdatePose(const SwingPlan* plan) {
     vec3 motion = { pose.m_translation[0], pose.m_translation[1], pose.m_translation[2], pose.m_translation[3] };
 
     if (m_phase > m_contactPhase && m_blendEndPhase < 1.0f) {
-        alignas(16) vec3 rest;
-        plan->m_clips.GetMotion(&rest, m_blendEndPhase, 1.0f);
+        const vec3 rest = plan->m_clips.GetMotion(m_blendEndPhase, 1.0f);
         const float to = m_phase - m_blendEndPhase >= 0.0f ? m_blendEndPhase : m_phase;
         const float from = m_previousPhase - m_contactPhase >= 0.0f ? m_previousPhase : m_contactPhase;
         motion = Add(motion, Scale(rest, (to - from) / (m_blendEndPhase - m_contactPhase)));
@@ -298,8 +297,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
 
     // Clips are made for one side of the table.
     const bool isMirrored = MatchSlots()->m_unk40[m_playerIndex] == 0;
-    alignas(16) vec3 motion;
-    plan->m_clips.GetMotion(&motion, 0.0f, m_previousPhase);
+    vec3 motion = plan->m_clips.GetMotion(0.0f, m_previousPhase);
     if (isMirrored) {
         motion = Negate(motion);
     }
@@ -322,8 +320,7 @@ void pcrSwingBlender::FillPlayback(const SwingPlan* plan) const {
     const vec3* axes = reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(m_playerIndex));
     const AnimClip* clip = plan->m_clips.m_clips[0];
 
-    alignas(16) vec3 motion;
-    plan->m_clips.GetMotion(&motion, 0.0f, 1.0f);
+    const vec3 motion = plan->m_clips.GetMotion(0.0f, 1.0f);
 
     playback->m_isServe = 0;
     playback->m_isKindOne = 0;

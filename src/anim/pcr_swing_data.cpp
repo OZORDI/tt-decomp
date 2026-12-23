@@ -166,16 +166,16 @@ AnimClip* pcrSwingBlend::GetHeaviestClip() const {
 }
 
 /** pcrSwingBlend::GetMotion @ 0x820DBBF8 | size: 0x1F8 */
-vec3* pcrSwingBlend::GetMotion(vec3* outMotion, float fromPhase, float toPhase) const {
-    outMotion->x = 0.0f;
-    outMotion->y = 0.0f;
-    outMotion->z = 0.0f;
+vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
+    vec3 result;
+    result.x = 0.0f;
+    result.y = 0.0f;
+    result.z = 0.0f;
 
     if (fromPhase > toPhase) {
-        alignas(16) vec3 forward;
-        const vec3& motion = *GetMotion(&forward, toPhase, fromPhase);
-        *outMotion = { 0.0f - motion.x, 0.0f - motion.y, 0.0f - motion.z, 0.0f - motion._pad };
-        return outMotion;
+        const vec3 forward = GetMotion(toPhase, fromPhase);
+        result = { 0.0f - forward.x, 0.0f - forward.y, 0.0f - forward.z, 0.0f - forward._pad };
+        return result;
     }
 
     const float step = toPhase - fromPhase;
@@ -188,9 +188,9 @@ vec3* pcrSwingBlend::GetMotion(vec3* outMotion, float fromPhase, float toPhase) 
     alignas(16) QuatPose motion = {};
     if (!AnimClip_GetMoverMotion(clip, clip->m_duration * toPhase, step * clip->m_duration, &motion)) {
         WarnNoMover(clip);
-        return outMotion;
+        return result;
     }
-    std::memcpy(outMotion, motion.m_translation, sizeof(*outMotion));
+    std::memcpy(&result, motion.m_translation, sizeof(result));
 
     for (index++; index < CountClips(); index++) {
         const float weight = GetRelativeWeight(index);
@@ -200,14 +200,14 @@ vec3* pcrSwingBlend::GetMotion(vec3* outMotion, float fromPhase, float toPhase) 
         clip = m_clips[index];
         if (!AnimClip_GetMoverMotion(clip, clip->m_duration * toPhase, clip->m_duration * step, &motion)) {
             WarnNoMover(clip);
-            return outMotion;
+            return result;
         }
-        float* out = &outMotion->x;
+        float* out = &result.x;
         for (int i = 0; i < 4; i++) {
             out[i] = (motion.m_translation[i] - out[i]) * weight + out[i];
         }
     }
-    return outMotion;
+    return result;
 }
 
 /** pcrSwingBlend::Sample @ 0x820DBDF0 | size: 0x27C */
