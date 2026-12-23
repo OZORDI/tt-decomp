@@ -8,8 +8,8 @@
 
 /** The part of a player that a sound follows. */
 enum pongSoundPoint : int32_t {
-    kPongSoundUnk0 = 0,
-    kPongSoundUnk1 = 1,
+    kPongSoundPaddle = 0,
+    kPongSoundUpperBody = 1,
     kPongSoundCreature = 2,
     kPongSoundFeet = 3,       // between two parts of the player, for footsteps
 };

@@ -87,7 +87,7 @@ int32_t cmStateMachine::AddState(cmBlock* pBlock) {
     if (m_buildState != CM_BUILDING) {
         return -1;
     }
-    m_states.Append() = new cmState(pBlock);
+    m_states.Append(16) = new cmState(pBlock);
     if (m_resumeState < 0) {
         m_firstState = 0;
         m_resumeState = 0;
@@ -117,7 +117,7 @@ void cmStateMachine::Update(cmBlockUpdateData* pData) {
 cmTransition* cmStateMachine::AddTransition(int32_t state, int32_t target) {
     cmTransition* const pTransition = new cmTransition;
     pTransition->m_target = target;
-    m_states[state]->m_transitions.Append() = pTransition;
+    m_states[state]->m_transitions.Append(16) = pTransition;
     return pTransition;
 }
 
@@ -192,7 +192,7 @@ void cmMachine::ShiftOrigin(const cmVec4& position) {
 /** cmMachine::AddStateMachine @ 0x822734C0 | size: 0xB8 */
 cmStateMachine* cmMachine::AddStateMachine(const uint32_t& slotMask) {
     cmStateMachine* const pStateMachine = new cmStateMachine(slotMask);
-    m_stateMachines.Append() = pStateMachine;
+    m_stateMachines.Append(16) = pStateMachine;
     return pStateMachine;
 }
 
@@ -225,7 +225,7 @@ cmBlock* cmMachineBank::FindMachine(const char* pName) const {
 /** cmMachineBank::CreateMachine @ 0x822738A0 | size: 0xF0 */
 cmGang* cmMachineBank::CreateMachine(const char* pName, cmBlockEnd end, const uint32_t& slotMask) {
     cmGang* const pMachine = new cmGang(pName, end, slotMask);
-    m_machines.Append() = new cmBlockEntry{"", pMachine};
+    m_machines.Append(16) = new cmBlockEntry{"", pMachine};
     return pMachine;
 }
 

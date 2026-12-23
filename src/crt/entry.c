@@ -13,6 +13,7 @@
  */
 
 #include "crt/crt_internal.h"
+#include "rage/sys_mem_simple_allocator.h"
 
 int  rage_main_stub(void* argc, void* argv);          /* @ 0x82186970 */
 int  atexit(void (*fn)(void));
@@ -21,40 +22,12 @@ void rage_DebugLog(const char* format, ...);          /* @ 0x8240E6D0 */
 extern uint32_t* g_sda_base;                          /* r13 */
 extern uint8_t   g_allocatorInitFlag;                 /* @ 0x8271B1D8, bit 0: heap made */
 
-/* The main heap object. @ 0x8271B114, size 0xC4
- * (globals.c also has a pointer-sized g_mainThreadXtf for this address. It is
- * too small to hold the object, so it is not used here.) */
-static XeTlsBlock s_mainHeap;
+/* @ 0x8271B114 */
+static sysMemSimpleAllocator s_mainHeap;
 
 enum {
-    kMainHeapSize = 0x002C0000,
-    kHeapProtect  = 0x20000004
+    kMainHeapSize = 0x002C0000
 };
-
-/**
- * sysMemSimpleAllocator_Constructor @ 0x82186CA8 (was xe_alloc_thread_ctx_6CA8) | size: 0x94
- *
- * rage::sysMemSimpleAllocator constructor: allocates heapSize bytes, rounded up
- * to 64 KB, and builds a heap in them.
- */
-void sysMemSimpleAllocator_Constructor(XeTlsBlock* heap, uint32_t heapSize, uint32_t unkB8)
-{
-    const uint32_t alignedSize = (heapSize + 0xFFFFu) & 0xFFFF0000u;
-
-    heap->m_vtable        = 0x82038C4Cu;
-    heap->m_requestedSize = heapSize;
-    heap->m_unkB8         = (uint8_t)unkB8;
-    heap->m_isLocked      = 0;
-    heap->m_flags        |= 0x80u;
-
-    void* memory = XePhysicalAlloc_stub(alignedSize, -1, 0, kHeapProtect);
-    if (memory == NULL) {
-        rage_DebugLog("Unable to allocate %dK heap", (int32_t)alignedSize >> 10);
-        /* The original carries on and writes a block header at address 0. */
-        return;
-    }
-    XeTlsBlock_InitStack(heap, memory, alignedSize);
-}
 
 /**
  * sysMemAllocator_DestroyMainHeap @ 0x825836E8 (was xe_get_thread_ctx_36E8) | size: 0x0C
@@ -63,7 +36,7 @@ void sysMemSimpleAllocator_Constructor(XeTlsBlock* heap, uint32_t heapSize, uint
  */
 void sysMemAllocator_DestroyMainHeap(void)
 {
-    XeTlsBlock_BindMainThread(&s_mainHeap);
+    sysMemSimpleAllocator_Destroy(&s_mainHeap);
 }
 
 /**

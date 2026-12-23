@@ -4,9 +4,14 @@
  */
 #include "game/network/pong_net_gamer_data.hpp"
 
+#include <cstring>
+
 #include "game/network/net_io_bit_buffer.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "game/network/pong_net_session_gamers.hpp"
+#include "game/network/pong_network.hpp"
 
 bool xam_F238_g(void* members, const void* name);   // @ 0x8236F238, looks for a name in a list
 
@@ -15,15 +20,15 @@ namespace pongnet {
 namespace {
 
 constexpr int kData = 0xA5C;
+constexpr int kChanges = 0x1C8;   // of netGamerChange
 constexpr int kMaxSessionGamers = 32;
 
 /** Marks the data as changed if the gamer takes part in a session. */
-void MarkChanged(void* gamer) {
+void MarkChanged(void* gamer, uint32_t change) {
     constexpr int kIndex = 0x24;          // -1 for a gamer who is not signed in; a conclusion from the use
     constexpr int kIsShared = 0x1C7;
-    constexpr int kChanges = 0x1C8;
     if (Field<int32_t>(gamer, kIndex) >= 0 && Field<uint8_t>(gamer, kIsShared) != 0) {
-        Field<uint32_t>(gamer, kChanges) |= 1u;
+        Field<uint32_t>(gamer, kChanges) |= change;
     }
 }
 
@@ -45,7 +50,101 @@ void SetGamerValue(void* gamer, const netGamerValue& value, int32_t newValue) {
     data.m_writeBit = value.m_bit;
     data.WriteSigned(newValue, value.m_bitCount);
     data.m_writeBit = writeBit;
-    MarkChanged(gamer);
+    MarkChanged(gamer, value.m_change);
+}
+
+/** GetGamerCharacter @ 0x823B47B8 | size: 0x54 */
+int32_t GetGamerCharacter(void* gamer) {
+    return GetGamerValue(gamer, kGamerCharacter);
+}
+
+/** GetGamerUnk21 @ 0x823B4810 | size: 0x54 */
+int32_t GetGamerUnk21(void* gamer) {
+    return GetGamerValue(gamer, kGamerUnk21);
+}
+
+/** GetGamerRole @ 0x823B4B48 | size: 0x54 */
+int32_t GetGamerRole(void* gamer) {
+    return GetGamerValue(gamer, kGamerRole);
+}
+
+/** GetGamerUnk41 @ 0x823B4D28 | size: 0x54 */
+int32_t GetGamerUnk41(void* gamer) {
+    return GetGamerValue(gamer, kGamerUnk41);
+}
+
+/** IsForfeiter @ 0x823B4E18 | size: 0x64 */
+bool IsForfeiter(void* gamer) {
+    return GetGamerValue(gamer, kIsForfeiter) != 0;
+}
+
+/** IsSessionGamer @ 0x823B5748 | size: 0x70 */
+bool IsSessionGamer(void* gamer) {
+    const int32_t role = GetGamerValue(gamer, kGamerRole);
+    return role == kRolePlayer || role == kRoleSpectator;
+}
+
+/** IsWatching @ 0x823B5828 | size: 0x68 */
+static bool IsWatching(void* gamer) {
+    return GetGamerValue(gamer, kGamerRole) == kRoleSpectatorOnly;
+}
+
+/** SetGamerRole @ 0x823B4A18 | size: 0x130 */
+void SetGamerRole(void* gamer, int32_t role) {
+    if (GetGamerValue(gamer, kGamerRole) == role) {
+        return;
+    }
+    SetGamerValue(gamer, kGamerRole, role);
+    if (gamer == GetLocalGamer()) {
+        if (GetSessionManager() != nullptr) {
+            SetMemberPolicies(GetSessionManager());
+        }
+    } else {
+        PongNet::Get()->SetConnectionPolicies(FindGamerConnection(gamer), role != kRolePlayer);
+    }
+}
+
+/** SetForfeiter @ 0x823B4D80 | size: 0x98 */
+void SetForfeiter(void* gamer, bool isForfeiter) {
+    if (IsForfeiter(gamer) != isForfeiter) {
+        SetGamerValue(gamer, kIsForfeiter, isForfeiter ? 1 : 0);
+    }
+}
+
+/** SetGamerUnk48 @ 0x823B4E80 | size: 0xA0 */
+void SetGamerUnk48(void* gamer, int32_t value) {
+    if (GetGamerValue(gamer, kGamerUnk48) != value) {
+        SetGamerValue(gamer, kGamerUnk48, value);
+    }
+}
+
+/** IsGamerConnected @ 0x823B49A0 | size: 0x78 */
+bool IsGamerConnected(void* gamer) {
+    const int connection = FindGamerConnection(gamer);
+    return connection != kNoConnection && IsConnectionOpen(GetConnections(), connection);
+}
+
+/** WriteGamerChanges @ 0x823B4F78 | size: 0x3BC. The block gets the changes as its tag. */
+void WriteGamerChanges(void* gamer, netDataBlock& block) {
+    constexpr int kStatistics = 0xAC4, kStatisticsSize = 0x18;
+    // In the order of their bits. All but the last are sent as single bytes.
+    static constexpr netGamerValue kValues[] = {
+        kSpectatorCount, kGamerRole,    kMatchIndex, kSpectatorIndex, kGamerCharacter,
+        kGamerUnk21,     kGamerUnk41,   kIsForfeiter, kGamerUnk48,
+    };
+    const auto changes = Field<uint32_t>(gamer, kChanges);
+    block.m_tag = static_cast<int16_t>(changes);
+    block.m_byteCount = 0;
+    for (const netGamerValue& value : kValues) {
+        if ((changes & value.m_change) == 0) {
+            continue;
+        }
+        const int32_t number = GetGamerValue(gamer, value);
+        block.Append(static_cast<int8_t>(value.m_change == kIsForfeiterChanged ? number != 0 : number));
+    }
+    if ((changes & kGamerStatisticsChanged) != 0) {
+        block.AppendBytes(&Field<uint8_t>(gamer, kStatistics), kStatisticsSize);
+    }
 }
 
 /** GetSpectatorCount @ 0x823B4C30 | size: 0x54 */
@@ -62,7 +161,7 @@ void ClearSpectatorCount(void* gamer) {
         data.WriteUnsigned(0, kSpectatorCount.m_bitCount - 1);
     }
     data.m_writeBit = writeBit;
-    MarkChanged(gamer);
+    MarkChanged(gamer, kSpectatorCountChanged);
 }
 
 /** RemoveOneSpectator @ 0x8239B358 | size: 0xC4 */
@@ -81,6 +180,51 @@ void* GetSessionGamer(int session, int index) {
     }
     return Pointer(GetSessionManager(),
                    kGamers + session * kSessionStride + index * static_cast<int>(sizeof(uint32_t)));
+}
+
+/** FindSessionGamer @ 0x823ACCF8 | size: 0x84 */
+void* FindSessionGamer(int session, netGamerId& id) {
+    return ToGamer(FindGamerInSession(GetSession(session), id));
+}
+
+/** GetSessionHost @ 0x823AD020 | size: 0x21C */
+void* GetSessionHost(int session) {
+    // In a session
+    constexpr int kUnk7C8 = 0x7C8, kFlags = 0xEA0;
+    constexpr uint8_t kIsHost = 0x80;
+    constexpr int kHostAddress = 0xB0;
+    // In the address of a machine
+    constexpr int kEthernetAddress = 0x0A, kEthernetAddressSize = 6;
+    constexpr int kGamerAddress = 0x28;
+
+    void* object = GetSession(session);
+    if (Field<uint32_t>(object, kUnk7C8) == 0) {
+        return nullptr;
+    }
+    if ((Field<uint8_t>(object, kFlags) & kIsHost) != 0) {
+        return GetLocalGamer();
+    }
+    // The original asks for the flag again here and would take another address.
+    const uint8_t* host = &Field<uint8_t>(object, kHostAddress) + kEthernetAddress;
+    for (SessionGamerNode* node = SessionGamerNode::First(object); node != nullptr; node = node->Next()) {
+        const uint8_t* address = &Field<uint8_t>(FromGuest(node->m_pGamer), kGamerAddress) + kEthernetAddress;
+        if (std::memcmp(address, host, kEthernetAddressSize) == 0) {
+            return node->GetGamer();
+        }
+    }
+    return nullptr;
+}
+
+/** IsLocalGamerWatching @ 0x823B2BA8 | size: 0x60 */
+bool IsLocalGamerWatching() {
+    void* gamer = GetLocalGamer();
+    return gamer != nullptr && IsWatching(gamer);
+}
+
+/** IsLocalGamerInSpectatorSession @ 0x823B2C08 | size: 0x88 */
+bool IsLocalGamerInSpectatorSession() {
+    constexpr int kId = 0x60;
+    return IsGamerInSession(GetSession(1), Field<netGamerId>(GetLocalGamer(), kId));
 }
 
 /** FindSessionGamer @ 0x823AD498 | size: 0x8C */

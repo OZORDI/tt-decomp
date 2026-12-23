@@ -10,17 +10,13 @@
 #include <cstring>
 
 #include "graphics/grc_texture.hpp"
+#include "rage/fiDevice.hpp"
 #include "rage/fiStreamBuf.h"
 
 extern "C" void  rage_free(void* memory);                                       // @ 0x820C00C0
 extern "C" void  nop_8240E6D0(const char* format, ...);                         // @ 0x8240E6D0  debug log, empty in this build
-extern "C" void  datString_Set(void* pStringValue, const char* pText);          // @ 0x820CEC58
-extern "C" void* fiStream_Open(const char* path, int isReadOnly);               // @ 0x822E3518
-extern "C" void* fiDevice_GetDevice(const char* path, int isReadOnly);          // @ 0x822E12A0
-
-namespace rage {
-void* UnregisterSingleton(const void* text);                                    // @ 0x820C29E0  copy of a string, null for null
-}
+extern "C" void  rage_strReplace(char** destination, const char* text);         // @ 0x820CEC58
+extern "C" char* rage_strDuplicate(const char* text);                            // @ 0x820C29E0  copy of a string, null for null
 
 struct fiAssetManager;
 extern fiAssetManager g_assetManager;                                           // @ 0x825D0080
@@ -87,17 +83,16 @@ bool grcEffect::Init(const char* pName) {
         if (!InsertSubfolder(path, sizeof(path))) {
             return false;
         }
-        datString_Set(&m_pName, path);
+        rage_strReplace(&m_pName, path);
     }
 
-    fiStreamBuf* const pStream = static_cast<fiStreamBuf*>(fiStream_Open(m_pName, 1));
+    fiStreamBuf* const pStream = fiStream_Open(m_pName, true);
     if (pStream == nullptr) {
         return false;
     }
-    fiStreamDevice* const pDevice = static_cast<fiStreamDevice*>(fiDevice_GetDevice(m_pName, 1));
-    m_fileTime = pDevice->m_pDispatch->m_getFileTime(pDevice, m_pName);
+    m_fileTime = fiDevice::GetDevice(m_pName, true)->GetFileTime(m_pName);
 
-    const int32_t size = pStream->m_pDevice->m_pDispatch->m_getSize(pStream->m_pDevice, pStream->m_handle);
+    const int32_t size = pStream->m_pDevice->Size(pStream->m_handle);
     uint8_t* const pData = new uint8_t[size];
     fiStreamBuf_Read(pStream, pData, size);
     fiStreamBuf_Close(pStream);
@@ -119,7 +114,7 @@ bool grcEffect::Clone(const grcEffect& source) {
 
     char name[128];
     snprintf(name, sizeof(name), "Clone of %s", source.m_pName);
-    char* const pName = static_cast<char*>(rage::UnregisterSingleton(name));    // a copy, despite its name
+    char* const pName = rage_strDuplicate(name);
     rage_free(m_pName);
     m_pName = pName;
     return m_pEffect != nullptr;
@@ -281,12 +276,12 @@ void grcEffect::SetVar(FXLHANDLE var, const float* pComponents) {
 }
 
 /** grcEffect::SetVar (seven pairs) @ 0x8215AC28 | size: 0x100 */
-void grcEffect::SetVar(FXLHANDLE var, const float (&pairs)[7][2]) {
+void grcEffect::SetVar(FXLHANDLE var, const float (*pPairs)[2]) {
     --m_globalVarCount;
     FXLConstant vectors[7];
     for (int i = 0; i < 7; ++i) {
-        vectors[i].f[0] = pairs[i][0];
-        vectors[i].f[1] = pairs[i][1];
+        vectors[i].f[0] = pPairs[i][0];
+        vectors[i].f[1] = pPairs[i][1];
         vectors[i].f[2] = 0.0f;
         vectors[i].f[3] = 0.0f;
     }

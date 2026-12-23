@@ -12,10 +12,9 @@
 #include <cstdint>
 
 #include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net_message.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_message_pool.hpp"
-
-class PongNetMessage;
 
 namespace pongnet {
 
@@ -68,6 +67,24 @@ struct NetTimedMessageSortedQueue : NetMatchTimer {
 
     NetTimedMessageList m_messages;              // +0x5C
 };
+
+/** The first message of a class that waits, null if there is none. Copies in the original: see the client classes. */
+template <class Message>
+Message* FindPending(const NetTimedMessageSortedQueue& queue) {
+    const NetTimedMessageNode* node = queue.Find(Message::s_type);
+    return node != nullptr ? static_cast<Message*>(node->m_pMessage) : nullptr;
+}
+
+/** Removes the first message of a class that waits, after using it if asked to. */
+template <class Message>
+void RemovePending(NetTimedMessageSortedQueue* queue, bool use = false) {
+    if (NetTimedMessageNode* node = queue->Find(Message::s_type)) {
+        if (use) {
+            node->m_pMessage->Use();
+        }
+        queue->Remove(node);
+    }
+}
 
 /** Asks for data and sends it, see NetDataRequestQueue. */
 struct netDataRequest {

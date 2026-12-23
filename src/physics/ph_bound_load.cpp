@@ -8,11 +8,8 @@
 #include "ph_bound_load.hpp"
 
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
-extern "C" const char* rage_StringFindChar(const char* text, char character);          // @ 0x824321B0
-void rage_StringCopy(char* out, const char* text, int size);                // @ 0x820F0908
+void phNormalizePath(char* out, const char* path, int size);               // @ 0x820F0908
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
-void fiPath_GetFolder(char* out, int size, const char* path);               // @ 0x822E31E0
-const char* fiPath_GetFileName(const char* path);                           // @ 0x822E3170
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
 
 void ph_ctor_FFD8(void* bound, void* resource);                             // @ 0x822AFFD8
@@ -122,14 +119,14 @@ static void* FinishLoad(void* bound, void* tokenizer) {
 void* phBound_LoadFile(const char* name) {
     char path[256];
     char folder[256];
-    rage_StringCopy(path, name, static_cast<int>(sizeof path));
+    phNormalizePath(path, name, static_cast<int>(sizeof path));
     const char* fileName = path;
     bool inFolder = false;
-    if (rage_StringFindChar(path, '/') != nullptr) {
-        fiPath_GetFolder(folder, static_cast<int>(sizeof folder), path);
+    if (strchr(path, '/') != nullptr) {
+        fiAssetManager_RemoveFileName(folder, static_cast<int>(sizeof folder), path);
         fiAssetManager_PushFolder(&g_assetManager, folder);
         inFolder = true;
-        fileName = fiPath_GetFileName(path);
+        fileName = fiAssetManager_GetFileName(path);
     }
 
     void* stream = fiStreamBuf_OpenAll(&g_assetManager, fileName, "bnd", 1, 1);

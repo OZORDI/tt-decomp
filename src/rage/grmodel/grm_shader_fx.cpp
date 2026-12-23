@@ -10,11 +10,6 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
-/** Transforms the vertices into the buffers of a frame. */
-void rage_E7D8(grmMemExportBuffers* pBuffers, uint32_t frame);                                      // @ 0x820EE7D8
-/** Draws from them. */
-void rage_E6E8(grmMemExportBuffers* pBuffers, uint32_t frame, void* pStream2, bool usesSource);     // @ 0x820EE6E8
-
 grmShaderTemplate* g_grmTemplates[kGrmTemplateCount] = {};
 char    g_grmVariantNames[kGrmMaxVariants][kGrmVariantNameSize] = {};
 int32_t g_grmVariantCount = 0;
@@ -43,8 +38,8 @@ void grmLoadTemplate(int32_t slot, const char* pName) {
     grmShaderTemplate* const pTemplate = new grmShaderTemplate;
     g_grmTemplates[slot] = pTemplate;
     char* const pCopy = rage_strDuplicate(fiAssetManager_GetFileName(pName));
-    rage_free(pTemplate->m_pName);
-    pTemplate->m_pName = pCopy;
+    rage_free(pTemplate->m_name.m_pText);
+    pTemplate->m_name.m_pText = pCopy;
     if (g_grmTemplates[slot]->m_effect.Init(pName)) {
         g_grmTemplates[slot]->InitVarDescs();
     } else {
@@ -322,7 +317,7 @@ void grmShaderFx::ReloadTemplate() {
 
 /** grmShaderFx::GetTemplateName @ 0x820EF9E8 | size: 0x1C */
 const char* grmShaderFx::GetTemplateName() const {
-    return g_grmTemplates[m_template]->m_pName;
+    return g_grmTemplates[m_template]->m_name.m_pText;
 }
 
 /** grmShaderFx::GetVarCount @ 0x820F0710 | size: 0x1C */
@@ -437,11 +432,11 @@ void grmShaderFx::DrawMemExport(int pass, const grmModel& model, int geometry, c
     grmGeometry& part = model.m_pGeometries[geometry];
     if (pass == 0) {
         grcDevice_SetVertexDeclaration(part.m_pDeclaration);
-        rage_E7D8(part.m_pMemExport, g_grmMemExportFrame);
-        part.m_memExportFrame = static_cast<uint8_t>(g_grmMemExportFrame);
+        part.m_pBuffers->Export(g_grmMemExportFrame);
+        part.m_exportFrame = static_cast<uint8_t>(g_grmMemExportFrame);
     } else {
-        grcDevice_SetVertexDeclaration(part.m_pMemExportDeclaration);
-        rage_E6E8(part.m_pMemExport, part.m_bUsesMemExport ? g_grmMemExportFrame : 0, nullptr, false);
+        grcDevice_SetVertexDeclaration(part.m_pExportDeclaration);
+        part.m_pBuffers->Draw(part.m_bUsesFrames ? g_grmMemExportFrame : 0, nullptr, false);
     }
     UnBind();
     EndDraw();

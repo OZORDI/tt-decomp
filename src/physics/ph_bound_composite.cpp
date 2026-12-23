@@ -2,12 +2,13 @@
  * ph_bound_composite.cpp — rage::phBoundComposite, a bound made of child
  * bounds, each with its own local matrix. Vtable 0x82057FD4.
  *
- * Child bounds may be composites too. Slots 18..22, 27, 35 and 36 are not
- * decompiled. Several declarations in ph_shapes.hpp lack the arguments that
- * the code reads; those slots are free functions here.
+ * Child bounds may be composites too. The tests against points, segments,
+ * spheres and other bounds are in ph_bound_composite_tests.cpp.
  */
 
 #include "ph_bound_layout.hpp"
+#include "ph_bound_load.hpp"
+#include "ph_heap.hpp"
 #include "ph_physics.hpp"
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
@@ -17,6 +18,10 @@ extern void SinglesNetworkClient_8108_gen(void* boundPointer);          // @ 0x8
 extern void snListNode_Init(void* node);                                // @ 0x82121B00
 extern void Matrix_PostMultiply(void* matrix, void* parent);           // @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g), matrix = matrix * parent
 extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // @ 0x8228E828, recomputes the extents
+void* phBound_LoadFile(const char* name);                               // @ 0x8228C3C0
+void* phBound_LoadFromTokenizer(void* tokenizer);                       // @ 0x8228CA78
+extern "C" void* rage_Alloc(uint32_t size);                             // @ 0x820DEC88
+extern "C" void rage_free(void* block);                                 // @ 0x820C00C0
 int phBound_Release(void* bound, int destroyAtZero);                    // @ 0x8228CEE0 (was ph_CEE0), drops one reference
 
 static void* GetChild(const phBoundCompositeLayout* composite, int index) {
@@ -31,12 +36,12 @@ void phBoundComposite_Constructor(void* self) {
     composite->m_pVtable = 0x82057FD4;
     // Resource pointer fix-ups; both words are overwritten just below.
     snListNode_Init(&composite->m_pChildMatrices);
-    snListNode_Init(&composite->m_unk7C);
+    snListNode_Init(&composite->m_pLastChildMatrices);
     composite->m_type = PH_BOUND_COMPOSITE;
     composite->m_pChildren = 0;
-    composite->m_unk74 = 0;
+    composite->m_pOwnMatrices = 0;
     composite->m_pChildMatrices = 0;
-    composite->m_unk7C = 0;
+    composite->m_pLastChildMatrices = 0;
     composite->m_centroidOffset = phSplat(0.0f);
     composite->m_unk84[0] = 0;
     composite->m_unk84[1] = 0;
@@ -48,7 +53,7 @@ void phBoundComposite_ResourceConstructor(void* self, void* resource) {
     phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
     composite->m_pVtable = 0x82057FD4;
     snListNode_Init(&composite->m_pChildMatrices);
-    snListNode_Init(&composite->m_unk7C);
+    snListNode_Init(&composite->m_pLastChildMatrices);
     ph_AdvanceSegmentedPtr(resource, &composite->m_pChildren);
     for (int i = 0; i < composite->m_maxChildren; i++) {
         uint32_t* child = phGuestPtr<uint32_t>(composite->m_pChildren) + i;
@@ -56,8 +61,221 @@ void phBoundComposite_ResourceConstructor(void* self, void* resource) {
             SinglesNetworkClient_8108_gen(child);
         }
     }
-    ph_AdvanceSegmentedPtr(resource, &composite->m_unk74);
+    ph_AdvanceSegmentedPtr(resource, &composite->m_pOwnMatrices);
 }
+
+/** @ 0x8228DF50 | size: 0x188. Makes room for `count` children. Without `matrices` the bound gets its own, all identity. */
+void phBoundComposite_Allocate(void* self, uint16_t count, phMat44* matrices) {
+    phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    composite->m_childCount = count;
+    composite->m_maxChildren = count;
+    const uint32_t children = phHeap_Allocate(count * sizeof(uint32_t));
+    if (children != 0) {
+        for (int i = 0; i < count; i++) {
+            SinglesNetworkClient_8108_gen(phGuestPtr<uint32_t>(children) + i);
+        }
+    }
+    composite->m_pChildren = children;
+    if (matrices != nullptr) {
+        composite->m_pOwnMatrices = 0;
+        composite->m_pChildMatrices = phGuestAddress(matrices);
+        composite->m_pLastChildMatrices = composite->m_pChildMatrices;
+        return;
+    }
+
+    composite->m_pOwnMatrices = phGuestAddress(rage_Alloc(composite->m_maxChildren * static_cast<uint32_t>(sizeof(phMat44))));
+    composite->m_pChildMatrices = composite->m_pOwnMatrices;
+    for (int i = 0; i < composite->m_maxChildren; i++) {
+        phMat44* matrix = phGuestPtr<phMat44>(composite->m_pOwnMatrices) + i;
+        for (int row = 0; row < 3; row++) {  // the w lanes stay as they are
+            matrix->row[row].x = row == 0 ? 1.0f : 0.0f;
+            matrix->row[row].y = row == 1 ? 1.0f : 0.0f;
+            matrix->row[row].z = row == 2 ? 1.0f : 0.0f;
+        }
+        matrix->row[3] = phSplat(0.0f);
+    }
+    composite->m_pLastChildMatrices = composite->m_pChildMatrices;
+}
+
+/** Destructor @ 0x8228E0D8 | size: 0x108. Drops the children and frees the arrays that belong to this bound. */
+void phBoundComposite_Destructor(void* self) {
+    phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    composite->m_pVtable = 0x82057FD4;
+    if (composite->m_pChildren != 0) {
+        for (int i = 0; i < composite->m_maxChildren; i++) {
+            void* child = GetChild(composite, i);
+            if (child != nullptr) {
+                phBound_Release(child, 1);
+            }
+            phGuestPtr<uint32_t>(composite->m_pChildren)[i] = 0;
+        }
+        if (composite->m_pChildren != 0) {
+            phHeap_Free(composite->m_pChildren);
+        }
+    }
+    if (composite->m_pOwnMatrices != 0) {
+        phHeap_Free(composite->m_pOwnMatrices);
+    }
+    composite->m_pVtable = 0x820276C4;
+}
+
+/** Slot 0 @ 0x8228DF00 | size: 0x50. Bit 0 of `flags` frees the object as well. */
+void* phBoundComposite_Delete(void* self, uint32_t flags) {
+    phBoundComposite_Destructor(self);
+    if ((flags & 1) != 0) {
+        rage_free(self);
+    }
+    return self;
+}
+
+/** Slot 35 @ 0x8228F870 | size: 0x9C. The copy has the same children, and its own matrices. */
+void* phBoundComposite_Clone(const void* self) {
+    void* copy = phGuestPtr<void>(phHeap_Allocate(sizeof(phBoundCompositeLayout)));
+    if (copy != nullptr) {
+        phBoundComposite_Constructor(copy);
+    }
+    phBoundComposite_Allocate(copy, phLayout<phBoundCompositeLayout>(self)->m_maxChildren, nullptr);
+    phGuestVCall<34>(copy, self);
+    return copy;
+}
+
+// ── Centroid and centre of gravity ──────────────────────────────────────────
+
+/** @ 0x8228F098 | size: 0x1B8. Sets the centre of gravity to that of the children, weighted by volume. */
+void phBoundComposite_CalculateCentreOfGravity(void* self) {
+    phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    phVec4 sum = phSplat(0.0f);
+    float total = 0.0f;
+    for (int i = 0; i < composite->m_childCount; i++) {
+        void* child = GetChild(composite, i);
+        if (child == nullptr) {
+            continue;
+        }
+        const float volume = phGuestVCall<8, float>(child);
+        const phBoundLayout* bound = phLayout<phBoundLayout>(child);
+        const phMat44& matrix = phGuestPtr<const phMat44>(composite->m_pChildMatrices)[i];
+        const phVec4 centre =
+            bound->m_hasCGOffset ? phTransformPoint(matrix, bound->m_cgOffset) : matrix.row[3];
+        sum = centre * volume + sum;
+        total = volume + total;
+    }
+    if (total > 1e-6f) {
+        sum = phScale3(sum, 1.0f / total);
+    }
+    composite->m_cgOffset = sum;
+    composite->m_hasCGOffset = 1;
+}
+
+/** @ 0x8228F250 | size: 0x18C. Sets the centroid to the average of those of the children. */
+void phBoundComposite_CalculateCentroid(void* self) {
+    const phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    phVec4 sum = phSplat(0.0f);
+    int count = 0;
+    for (int i = 0; i < composite->m_childCount; i++) {
+        const void* child = GetChild(composite, i);
+        if (child == nullptr) {
+            continue;
+        }
+        const phMat44& matrix = phGuestPtr<const phMat44>(composite->m_pChildMatrices)[i];
+        sum = sum + (phBound_HasCentroidOffset(child)
+                         ? phTransformPoint(matrix, phLayout<phBoundLayout>(child)->m_centroidOffset)
+                         : matrix.row[3]);
+        count++;
+    }
+    if (count > 0) {
+        sum = phScale3(sum, 1.0f / static_cast<float>(count));
+    }
+    phGuestVCall<6>(self, static_cast<const phVec4*>(&sum));
+}
+
+// ── Loading ─────────────────────────────────────────────────────────────────
+
+/**
+ * Slot 36 @ 0x8228E2B0 | size: 0x4A0
+ *
+ * Reads "NAME count", the optional "centroid:", "cg:" and "materials:", and
+ * then for each child "bound: NAME index", a file name or the bound itself, and
+ * its matrix or position. One material in the header goes to all children.
+ */
+bool phBoundComposite_Load(void* self, void* tokenizer) {
+    phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    char token[64];
+    token[0] = '\0';
+    phTokenizer_GetToken(tokenizer, token, static_cast<int>(sizeof token));
+    phBoundComposite_Allocate(self, static_cast<uint16_t>(phTokenizer_GetInt(tokenizer)), nullptr);
+
+    if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
+        phVec4 centroid;
+        phTokenizer_GetVector3(tokenizer, &centroid.x);
+        phGuestVCall<6>(self, static_cast<const phVec4*>(&centroid));
+    }
+    const bool hasCentreOfGravity = fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true);
+    if (hasCentreOfGravity) {
+        phVec4 centreOfGravity;
+        phTokenizer_GetVector3(tokenizer, &centreOfGravity.x);
+        composite->m_cgOffset = centreOfGravity;
+        composite->m_hasCGOffset = 1;
+    }
+    const bool hasMaterial = phBoundLoad_MaterialCount(tokenizer) == 1;
+    const uint32_t materialId = hasMaterial ? phBound_LoadMaterial(tokenizer) : 0;
+
+    for (int i = 0; i < composite->m_childCount; i++) {
+        if (!fiAsciiTokenizer_CheckToken(tokenizer, "bound:", false)) {
+            continue;
+        }
+        token[0] = '\0';
+        phTokenizer_GetToken(tokenizer, token, static_cast<int>(sizeof token));
+        const int index = phTokenizer_GetInt(tokenizer);
+        void* child;
+        if (fiAsciiTokenizer_CheckToken(tokenizer, "name:", true)) {
+            char name[128];
+            phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
+            child = phBound_LoadFile(name);
+        } else {
+            child = phBound_LoadFromTokenizer(tokenizer);
+        }
+        if (child != nullptr && g_phBoundRefCounting) {
+            phLayout<phBoundLayout>(child)->m_refCount++;
+        }
+        void* old = GetChild(composite, index);
+        if (old != nullptr) {
+            phBound_Release(old, 1);
+        }
+        phGuestPtr<uint32_t>(composite->m_pChildren)[index] = phGuestAddress(child);
+        phBound_Release(child, 1);  // the reference of the loader
+
+        phMat44 matrix;
+        if (fiAsciiTokenizer_CheckToken(tokenizer, "matrix:", true)) {
+            for (int row = 0; row < 4; row++) {
+                phTokenizer_GetVector3(tokenizer, &matrix.row[row].x);
+            }
+        } else if (fiAsciiTokenizer_CheckToken(tokenizer, "position:", true)) {
+            matrix.row[0] = {1.0f, 0.0f, 0.0f, 0.0f};  // the original leaves all w lanes unset
+            matrix.row[1] = {0.0f, 1.0f, 0.0f, 0.0f};
+            matrix.row[2] = {0.0f, 0.0f, 1.0f, 0.0f};
+            phTokenizer_GetVector3(tokenizer, &matrix.row[3].x);
+        } else {
+            continue;
+        }
+        phGuestPtr<phMat44>(composite->m_pOwnMatrices)[index] = matrix;
+    }
+
+    if (hasMaterial) {
+        for (int i = 0; i < composite->m_childCount; i++) {
+            void* child = GetChild(composite, i);
+            if (child != nullptr) {
+                phGuestVCall<13>(child, materialId);
+            }
+        }
+    }
+    if (!hasCentreOfGravity) {
+        phBoundComposite_CalculateCentreOfGravity(self);
+    }
+    phGuestVCall<37>(self);
+    return true;
+}
+
+// ── Properties ──────────────────────────────────────────────────────────────
 
 /** Slot 3 @ 0x8228E1E0 | size: 0xD0. Updates the world centroid of this bound and of every child. */
 void phBoundComposite_CalcAABB(void* self, const phMat44* matrix) {
@@ -160,6 +378,27 @@ int phBoundComposite_CountParts(const void* self) {
         }
     }
     return count;
+}
+
+/** @ 0x8228F5C8 | size: 0xA0. The child that is part `part` or contains it; 0 if there is none. */
+int phBoundComposite_ChildOfPart(const void* self, int part) {
+    const phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
+    const int childCount = composite->m_childCount;
+    if (part < childCount) {
+        return part;
+    }
+    part -= childCount;
+    for (int i = 0; i < childCount; i++) {
+        const void* child = GetChild(composite, i);
+        if (child != nullptr && phLayout<phBoundLayout>(child)->m_type == PH_BOUND_COMPOSITE) {
+            const int count = phBoundComposite_CountParts(child);
+            if (part < count) {
+                return i;
+            }
+            part -= count;
+        }
+    }
+    return 0;
 }
 
 /**
@@ -283,8 +522,8 @@ void phBoundComposite_CopyFrom(void* self, const void* sourceBound) {
 
     uint32_t* children = phGuestPtr<uint32_t>(composite->m_pChildren);
     const uint32_t* sourceChildren = phGuestPtr<const uint32_t>(source->m_pChildren);
-    phMat44* matrices = phGuestPtr<phMat44>(composite->m_unk74);
-    const phMat44* sourceMatrices = phGuestPtr<const phMat44>(source->m_unk74);
+    phMat44* matrices = phGuestPtr<phMat44>(composite->m_pOwnMatrices);
+    const phMat44* sourceMatrices = phGuestPtr<const phMat44>(source->m_pOwnMatrices);
     for (int i = 0; i < composite->m_childCount; i++) {
         if (g_phBoundRefCounting && children[i] != 0) {
             phBound_Release(phGuestPtr(children[i]), 0);

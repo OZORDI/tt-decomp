@@ -12,9 +12,8 @@
 #include <initializer_list>
 
 extern void CCalChannel_60A8_p46(void *obj, uint32_t param);
-extern void grcDevice_Shutdown(void *obj);
-extern void MmFreePhysicalMemory(uint32_t flags, void *address);
-extern "C" void* rage_strDuplicate(const char* str);  // @ 0x820C29E0
+extern "C" void MmFreePhysicalMemory(uint32_t flags, void *address);
+extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 extern void datBase_InitChain_057A4(atSingleton* obj);
 extern void *crAnimation_Construct(const char *name, int flag1, int flag2);
 

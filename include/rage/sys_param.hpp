@@ -21,6 +21,9 @@ public:
     /** The value, "" if the option has none, or null if it was not given. */
     const char* GetValue() const { return m_value; }
 
+    /** Acts as if the option had been given. Inlined in the main function. */
+    void Set(const char* value) { m_value = value; }
+
     /** These return false and leave `value` alone if there is no value. */
     bool Get(int& value) const;             // @ 0x82186628
     bool Get(float& value) const;           // @ 0x82186690

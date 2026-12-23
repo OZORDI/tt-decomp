@@ -229,7 +229,7 @@ inline uint8_t phCapsule_ContainsPoint(void* thisPtr, const phVec4* point, phSeg
     hit->m_part = part;
     hit->m_feature = 2;
     hit->m_startsOutside = 0;
-    hit->m_unk46 = 0;
+    hit->m_compositePart = 0;
     return 1;
 }
 

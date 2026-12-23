@@ -26,12 +26,6 @@ void ph_SetCollisionBits(uint32_t bits, bool enable);                           
 }
 using namespace rage;
 
-/** Bits of g_phCollisionFlags. */
-const uint32_t kReportEmptyBounds = 1;
-const uint32_t kAlwaysCheckPolygons = 2;
-const uint32_t kRemoveBadPolygons = 8;
-const uint32_t kTrustPolygons = 0x10;
-
 /** The first part of a version 1.10 mesh file, kept between the two loading steps. */
 int32_t g_loadVertexCount;       // @ 0x82606588
 int32_t g_loadEdgeCount;         // @ 0x8260658C

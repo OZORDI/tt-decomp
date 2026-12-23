@@ -31,7 +31,7 @@ cmOperator* cmOperatorSet::Create(const char* pName, cmBlock* pBlock) {
 
     cmOperator* const pOperator = (*ppCtor)->Create();
     if ((*ppCtor)->HasState()) {
-        (pBlock != nullptr ? pBlock->m_operators : m_operators).Append() = pOperator;
+        (pBlock != nullptr ? pBlock->m_operators : m_operators).Append(16) = pOperator;
     }
     return pOperator;
 }

@@ -63,6 +63,9 @@ public:
     virtual void OnMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
     virtual void OnForceMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
 
+    /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408, body @ 0x823A9B10 */
+    static int DispatchMessage(NetworkClient* client, void* unk, int connection, rage::netBitBuffer* buffer);
+
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
 
     snMessageHandler m_messageHandler;      // +0x04

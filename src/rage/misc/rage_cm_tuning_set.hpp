@@ -6,7 +6,7 @@
  */
 #pragma once
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage_cm_value_set.hpp"
 

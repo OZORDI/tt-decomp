@@ -1,6 +1,8 @@
 /**
  * aud_bank.cpp — audBank and audBankMgr
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * std::string replaces the string class of the original (constructor from text @ 0x82162C68, size: 0x70).
  */
 #include "aud_bank.hpp"
 
@@ -9,8 +11,8 @@
 #include "aud_text_file.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
-extern "C" int  _snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
-extern "C" void pg_SleepYield(int milliseconds);  // @ 0x82566C80
+extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
+extern "C" void Sleep(int milliseconds);  // @ 0x82566C80
 
 namespace rage {
 
@@ -86,7 +88,7 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
     for (int32_t i = 0; i < m_numEntries; ++i) {
         char aName[128];
         tokenizer.GetToken(aName, sizeof(aName));
-        _snprintf(aPath, sizeof(aPath), "%s:%s", pKey, aName);
+        rage_snprintf(aPath, sizeof(aPath), "%s:%s", pKey, aName);
         for (char* pChar = aPath; *pChar != '\0'; ++pChar) {
             if (*pChar == ' ') {
                 *pChar = '_';
@@ -146,7 +148,7 @@ bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuff
 
     int32_t elapsed = 0;
     do {
-        pg_SleepYield(kPollInterval);
+        Sleep(kPollInterval);
         elapsed += kPollInterval;
         FlushDriver();
     } while (IsLoading() && elapsed < kPollTimeout);
@@ -178,7 +180,7 @@ void audBank::RemoveUser(bool wait) {
             if (wait) {
                 int32_t elapsed = 0;
                 do {
-                    pg_SleepYield(kPollInterval);
+                    Sleep(kPollInterval);
                     elapsed += kPollInterval;
                     FlushDriver();
                 } while (IsLoaded() && elapsed < kPollTimeout);

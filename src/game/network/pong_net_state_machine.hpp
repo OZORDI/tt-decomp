@@ -35,7 +35,8 @@ public:
     virtual void OnEnter(int /*previousState*/) {}              // [11]
     virtual void OnExit(int /*nextState*/) {}                   // [12]
     virtual const char* GetName() const = 0;                    // [13]
-    virtual bool CanTransitionTo(int nextState) const = 0;      // [14]
+    /** The states of mcMemcardControl have no such function. */
+    virtual bool CanTransitionTo(int /*nextState*/) const { return true; }   // [14]
 
     StateMachine* m_pMachine = nullptr;   // +0x04
 };

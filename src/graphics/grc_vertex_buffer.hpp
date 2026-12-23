@@ -79,6 +79,7 @@ struct grcVertexBuffer {
     grcVertexBuffer(int count, uint32_t usage, const grcFvf& format, bool isMemExport);
     /** @ 0x821574A0 */
     explicit grcVertexBuffer(const grcResourceMap& map);
+    ~grcVertexBuffer();    // @ 0x820EC748
 
     bool Lock();      // @ 0x82157578
     bool Unlock();    // @ 0x82157628
@@ -127,6 +128,7 @@ struct grcIndexBuffer {
 
     /** @ 0x821589B8 */
     grcIndexBuffer(int count, int indexSize);
+    ~grcIndexBuffer();
     /** @ 0x82158BD0 */
     static grcIndexBuffer* Create(int count, int indexSize);
 

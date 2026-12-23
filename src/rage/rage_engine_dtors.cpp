@@ -11,7 +11,6 @@
  *     - datResource_ReleaseBuffer     — network-aware resource buffer release
  *
  *   grmShaderGroup (Graphics):
- *     - grmShaderGroup_ArrayDtor64    — array dtor for 64-byte shader elements
  *     - grmShaderGroup_ArrayDtor68    — array dtor for 68-byte shader elements
  *     - grmModelGeom_Destroy          — graphics model geometry destructor
  *     - grmShaderGroup_Cleanup        — resource cleanup (buffer + pointer array)
@@ -48,10 +47,6 @@ extern "C" void netBuffer_Release(void* buffer, int mode);
 // grmShaderGroup element destructor — destroys a single 68-byte shader element.
 // @ 0x820E39C0 | size: 0x90
 extern "C" void grmShaderGroup_DestroyElement68(void* element);
-
-// grmShaderGroup element destructor — destroys a single 64-byte shader element.
-// @ 0x820EEA70 | size: 0xA4
-extern "C" void grmShaderGroup_DestroyElement64(void* element);
 
 // crAnimFrame field cleanup — tears down animation clip references.
 // @ 0x8224AC28 | size: 0x74
@@ -143,30 +138,6 @@ extern "C" void datResource_ReleaseBuffer(void* self)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
- * grmShaderGroup_ArrayDtor64  @ 0x820EEA18 | size: 0x54
- *
- * Array destructor for 64-byte shader elements.  Reads element count
- * from the uint32_t at (arrayBase - 4) (prepended count convention),
- * iterates backwards calling grmShaderGroup_DestroyElement64 on each,
- * then frees the entire block (count prefix + array data).
- */
-extern "C" void grmShaderGroup_ArrayDtor64(void* arrayBase, int /*mode*/)
-{
-    uint8_t* base = static_cast<uint8_t*>(arrayBase);
-    uint32_t* countPtr = reinterpret_cast<uint32_t*>(base - 4);
-    uint32_t count = *countPtr;
-
-    // Iterate backwards through 64-byte elements
-    uint8_t* ptr = base + count * 64;
-    for (int32_t i = static_cast<int32_t>(count) - 1; i >= 0; i--) {
-        ptr -= 64;
-        grmShaderGroup_DestroyElement64(ptr);
-    }
-
-    rage_free(countPtr);
-}
-
-/**
  * grmShaderGroup_ArrayDtor68  @ 0x820E7520 | size: 0x68
  *
  * Array destructor for 68-byte shader elements.  Checks flags at +6,
@@ -198,40 +169,6 @@ extern "C" void grmShaderGroup_ArrayDtor68(void* self)
     }
 }
 
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  grmModelGeom — Graphics Model Geometry Destructor
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * grmModelGeom_Destroy  @ 0x820F12E0 | size: 0x68
- *
- * Destructor for a graphics model geometry resource.
- * Frees the data buffer at +12 if ownership flag at +20 is set,
- * then destroys the element array at +0 via grmShaderGroup_ArrayDtor64.
- */
-extern "C" void grmModelGeom_Destroy(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    int32_t ownsData = *reinterpret_cast<int32_t*>(obj + 20);
-    if (ownsData != 0) {
-        void* dataBuffer = *reinterpret_cast<void**>(obj + 12);
-        rage_free(dataBuffer);
-    }
-
-    int32_t hasArray = *reinterpret_cast<int32_t*>(obj + 8);
-    if (hasArray != 0) {
-        void* arrayBase = *reinterpret_cast<void**>(obj + 0);
-        if (arrayBase == nullptr) {
-            rage_free(self);
-            return;
-        }
-        grmShaderGroup_ArrayDtor64(arrayBase, 3);
-    }
-
-    rage_free(self);
-}
 
 /**
  * grmShaderGroup_Cleanup  @ 0x82124020 | size: 0x5C

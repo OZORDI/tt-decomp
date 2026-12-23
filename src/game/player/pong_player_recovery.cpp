@@ -8,6 +8,7 @@
 
 #include "pong_player_internal.hpp"
 
+#include "../network/pong_net_message_data.hpp"
 #include "anim/pcr_swing_blender.hpp"
 
 using namespace pongGuest;
@@ -16,7 +17,6 @@ extern const float g_kFloatOneThirtieth;  // @ 0x82079BB8  1/30, seconds per fra
 extern const float g_kFloatMinusOne;      // @ 0x825C5938  -1.0
 extern int32_t     g_unk825C9A2C;         // @ 0x825C9A2C  -1 in the image; 1 skips a call in game_D060
 
-extern bool util_FFF8(void* callback, int32_t* outResult);                // @ 0x8225FFF8
 extern void game_E0F0(void* gameData);                                    // @ 0x821CE0F0
 
 namespace {
@@ -213,7 +213,7 @@ bool game_D388(const void* recoveryState) {
         return false;
 
     int32_t result;
-    util_FFF8(const_cast<uint8_t*>(static_cast<const uint8_t*>(recoveryState)) + 0x60, &result);
+    reinterpret_cast<const netCallback*>(static_cast<const uint8_t*>(recoveryState) + 0x60)->Invoke(&result);
     return result != 0;
 }
 

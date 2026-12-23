@@ -138,6 +138,7 @@ private:
  */
 class camShotMgr final : public pongnet::StateMachine {
 public:
+    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the base class has work to do
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates() override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558

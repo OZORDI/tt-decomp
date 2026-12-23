@@ -10,59 +10,123 @@
 #include "game/network/pong_net_averager.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "game/network/pong_net_message_queue.hpp"
+#include "game/network/pong_net_spectators.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 
-/** Time since a start. Both times are FLT_MAX while it is stopped. */
-struct netStopwatch {
-    enum State : int32_t { kStopped = 0, kRunning = 1 };
-
-    void Update();                    // @ 0x823CCEF8
-
-    State m_state = kStopped;         // +0x00
-    float m_startTime = FLT_MAX;      // +0x04
-    float m_currentTime = FLT_MAX;    // +0x08
-};
-
-/** SpectatorNetworkClient — vtable @ 0x82070D14, 0x11C0 bytes */
-class SpectatorNetworkClient : public LogicNetworkClient {
-public:
-    /** Not decompiled yet; as SinglesNetworkClient uses two hits, this keeps the last ones. */
-    struct UnkSlot {
-        void* m_unk00 = nullptr;      // +0x00
-        bool  m_unk04 = false;        // +0x04
+/** Exchange of the match data with the machine that sends the match. */
+struct netMatchDataSync {
+    enum State : int32_t {
+        kNone = 0,
+        kRequested = 1,    // MatchDataSyncMessage was sent
+        kReceived = 2,     // the messages of the match can be used
+        kResetting = 3,    // only inside of Connect and ResetPeerConnection
     };
 
+    void Reset(State state) {
+        m_requestTime = FLT_MAX;
+        m_acknowledgeTime = FLT_MAX;
+        m_state = state;
+    }
+
+    State m_state = kNone;               // +0x00
+    float m_requestTime = FLT_MAX;       // +0x04
+    float m_acknowledgeTime = FLT_MAX;   // +0x08
+};
+
+/** Where a player stands. SinglesNetworkClient::StorePlayerPositions fills two of them. */
+struct netPlayerPlace {
+    float   m_x;           // +0x00
+    float   m_z;           // +0x04
+    int32_t m_playMode;    // +0x08
+};
+
+/**
+ * SpectatorNetworkClient — vtable @ 0x82070D14, 0x11C0 bytes
+ *
+ * Gets the messages of a match from a player or from another spectator and passes
+ * them on to its own spectators. They are used later than they arrive, see m_delay.
+ */
+class SpectatorNetworkClient : public LogicNetworkClient {
+public:
     SpectatorNetworkClient();                                  // @ 0x823CA2A0
-    // TODO: decompile the functions below; they are declared to complete the class.
-    ~SpectatorNetworkClient() override;                        // [0] @ 0x823CA408
+    ~SpectatorNetworkClient() override;                        // [0] @ 0x823CA408, body @ 0x823CA458
+
     bool SetState(int state) override { return SetStateBase(state); }   // [1] @ 0x823CA528
     void Update() override;                                    // [2] @ 0x823CA530
     void Reset() override;                                     // [3] @ 0x823CA5E8
-    uint32_t GetEventGroups() const override { return 0x86; }  // [4] @ 0x823CA628
+    uint32_t GetEventGroups() const override { return 0x80; }  // [4] @ 0x823CA628
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823CA630
     int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823CAA48
     void OnMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;        // [7] @ 0x823CC3C8
     bool Start(netGameLogic* logic, int state) override;       // [22] @ 0x823CA4C8
 
-    alignas(16) int32_t m_connection = kNoConnection;   // +0x03E0
+    /** Starts to watch over a connection. @ 0x823CC2C8 */
+    void Connect(int connection);
+    /** Forgets the machine that sends the match, and the spectators if asked to. @ 0x823CCCD8 */
+    void ResetPeerConnection(bool dropSpectators, bool viaForfeit);
+    /** Asks for the match data, which arrives in OnMatchData. @ 0x823CC620 */
+    void RequestMatchData();
+    /** Puts the players where they stand according to the match data. @ 0x823CC818 */
+    void PlacePlayers();
+
+    void RemovePendingSkipReplay();                            // @ 0x823CCB20
+    void RemovePendingPostPointExit();                         // @ 0x823CCB88
+    void RemovePendingEnteringReplay();                        // @ 0x823CCBF0
+
+    /** Whether messages for this connection are possible. @ 0x823CE798 */
+    static bool IsConnected(SpectatorNetworkClient* client, int connection);
+
+    alignas(16) int32_t m_connection = kNoConnection;   // +0x03E0  to the machine that sends the match
     bool        m_unk3E4 = false;                 // +0x03E4
-    UnkSlot     m_unk3E8[2];                      // +0x03E8
-    int32_t     m_unk3F8 = 0;                     // +0x03F8  number of the elements before
+    pongnet::NetSpectators<2> m_spectators;       // +0x03E8
     uint8_t     m_unk3FC[0x168] = {};             // +0x03FC
     int32_t     m_unk564 = 0;                     // +0x0564
-    float       m_unk568 = 0.0f;                  // +0x0568
-    bool        m_unk56C = false;                 // +0x056C
-    FloatAverager<10> m_unk570;                   // +0x0570
+    float       m_delay = 0.0f;                   // +0x0568  seconds added to the time of the messages
+    bool        m_hasDelay = false;               // +0x056C
+    FloatAverager<10> m_delays;                   // +0x0570
     NetDataQuery      m_dataQuery;                // +0x05E4
     alignas(16) pongnet::NetDataRequestQueue m_dataRequests;   // +0x0830
-    int32_t      m_unkF00 = 0;                    // +0x0F00
-    netDataBlock m_unkF04;                        // +0x0F04
-    int32_t      m_unk1104 = 0;                   // +0x1104
-    int32_t      m_unk1108 = -1;                  // +0x1108
-    pongnet::NetTimedMessageSortedQueue m_queue;  // +0x110C
+    int32_t      m_matchDataKind = 0;             // +0x0F00  m_unk08 of the message, 2 with data for PlacePlayers
+    netDataBlock m_matchData;                     // +0x0F04
+    uint32_t     m_places = 0;                    // +0x1104  guest address of two netPlayerPlace in m_matchData
+    int32_t      m_matchState = -1;               // +0x1108  state of the logic of the other machine
+    pongnet::NetTimedMessageSortedQueue m_queue;  // +0x110C  replays and other messages for later
     alignas(8) netGamerId m_gamers[2];            // +0x1170  the players of the match
-    netCallback  m_unk11A0;                       // +0x11A0
-    bool         m_unk11B0 = false;               // +0x11B0
-    bool         m_unk11B1 = false;               // +0x11B1
-    netStopwatch m_stopwatch;                     // +0x11B4
+    netCallback  m_onLoadData;                    // +0x11A0  gets the netMatchSetup of the answer
+    bool         m_isLoadDataQueried = false;     // +0x11B0
+    bool         m_unk11B1 = false;               // +0x11B1  true while the match data is missing
+    netMatchDataSync m_matchDataSync;             // +0x11B4
+
+private:
+    void ForgetMatchData();                                    // inlined in the original
+    void SendToSpectators(PongNetMessage& message, int flags); // those that have the match data
+    bool IsMatchRunning() const;                               // inlined in the original
+    bool CanUseData(int connection) const;                     // inlined in the original
+    bool CanUsePlay(int connection) const;                     // inlined in the original
+
+    // Messages. All parts of OnMessage, some are functions in the original.
+    template <class Message>
+    Message* ReceiveDelayed(rage::netBitBuffer& buffer);
+    template <class Message>
+    void RelayDelayed(rage::netBitBuffer& buffer, int flags);
+    template <class Message>
+    void RelayAndKeep(rage::netBitBuffer& buffer);
+    bool OnPlayMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
+    bool OnReplayMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
+    bool OnDataMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
+    bool OnConnectionMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
+    void OnPlayerUpdate(rage::netBitBuffer& buffer);
+    void OnServeUnlock(rage::netBitBuffer& buffer);
+    void OnSwingStarted(rage::netBitBuffer& buffer);
+    void OnJunkSwingStarted(rage::netBitBuffer& buffer);
+    void OnScore(rage::netBitBuffer& buffer);
+    void OnDataRequest(int connection, rage::netBitBuffer& buffer);
+    void OnMatchData(rage::netBitBuffer& buffer);              // @ 0x823CC710
+    void OnSpectatorQuit(int connection, rage::netBitBuffer& buffer);
+    void OnConnectionClosed(int connection);
+    void LogReceived(const char* format) const;
+
+    void SendDataRequest(int32_t dataId);                      // part of OnEvent
+    void Leave();                                              // part of OnEvent
+    static void OnMatchDataRequestAcknowledged(SpectatorNetworkClient* client);   // @ 0x823CCEF8
 };

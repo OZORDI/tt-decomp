@@ -8,57 +8,13 @@
 #include <cstring>
 
 #include "game/camera/pong_camera.hpp"
+#include "xml_enum_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
 extern "C" void nop_8240E6D0(const char* pFormat, ...);     // debug text, compiled out
 extern void* crAnimation_Construct(const char* name, int unk1, int unk2);   // @ 0x82248F98
 
 extern void* g_pMatchConfig;    // @ 0x8271A32C  ActiveCamera
-
-// Field types of the two enumerations; their objects are set up at run time.
-void* g_xmlType_CamType;        // @ 0x825CB660
-void* g_xmlType_SubCamType;     // @ 0x825CB664
-
-/** @ 0x825C5B58 */
-const char* g_camTypeNames[gdCamData::CAM_TYPE_COUNT] = {
-    "CAM_SWING",
-    "CAM_SIDE",
-    "CAM_LOOKATLERP",
-    "CAM_LOOKATLERP_POSZ",
-    "CAM_LOOKATLERP_NEGZ",
-    "CAM_LOOKATLERP_BALL",
-    "CAM_LOOKATELLIPSE",
-    "CAM_LOOKATELLIPSE_POSZ",
-    "CAM_LOOKATELLIPSE_NEGZ",
-    "CAM_LOOKATELLIPSE_BALL",
-    "CAM_LOOKATTARGET_ELLIPSE",
-    "CAM_LOOKATTARGET_ELLIPSE_POSZ",
-    "CAM_LOOKATTARGET_ELLIPSE_NEGZ",
-    "CAM_LOOKATTARGET_ELLIPSE_BALL",
-    "CAM_ANIMATED",
-    "CAM_ANIMATED_BALL_TRACKER",
-    "CAM_ANIMATED_POSZ_TRACKER",
-    "CAM_ANIMATED_NEGZ_TRACKER",
-    "CAM_REPLAY",
-};
-
-/** @ 0x825C5BA4 */
-const char* g_subCamTypeNames[] = {
-    "SUBCAMTYPE_FOCUSSHOT_1",
-    "SUBCAMTYPE_LUNGE_1",
-    "SUBCAMTYPE_MINIEMOTE",
-    "SUBCAMTYPE_MISS_FAR",
-    "SUBCAMTYPE_MISS_NEAR",
-    "SUBCAMTYPE_NETGLANCE",
-    "SUBCAMTYPE_NETSTOP_CENTER",
-    "SUBCAMTYPE_NETSTOP_SIDE",
-    "SUBCAMTYPE_OUT_CENTER",
-    "SUBCAMTYPE_OUT_SIDE",
-    "SUBCAMTYPE_SERVE",
-    "SUBCAMTYPE_SERVEREADY",
-    "SUBCAMTYPE_TABLEEDGE_CENTER",
-    "SUBCAMTYPE_TABLEEDGE_SIDE",
-};
 
 namespace {
 
@@ -136,8 +92,8 @@ void gdCamData::RegisterFields() {
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "SideNegZ", &m_isSideNegZ, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "CamType", &m_camType, &g_xmlType_CamType, 0);
-    RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_xmlType_SubCamType, 0);
+    RegisterSerializedField(this, "CamType", &m_camType, &g_camTypeFieldType, 0);
+    RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_subCamTypeFieldType, 0);
     RegisterSerializedField(this, "TuningFileName", &m_pTuningFileName, &g_stringFieldType, 0);
 }
 
@@ -216,9 +172,7 @@ const char* gdShotData::GetTypeName() const {
 // ── gdShotDataMgr ───────────────────────────────────────────────
 
 /** gdShotDataMgr::~gdShotDataMgr @ 0x821DD958 | size: 0x98 (scalar deleting wrapper at 0x821DD908) */
-gdShotDataMgr::~gdShotDataMgr() {
-    xmlTree_Destroy(&m_tree);
-}
+gdShotDataMgr::~gdShotDataMgr() = default;
 
 /**
  * gdShotDataMgr::AddNodeTypes @ 0x821DDBF0 | size: 0x19C
@@ -227,12 +181,12 @@ gdShotDataMgr::~gdShotDataMgr() {
  * 0x821DD508, in this order.
  */
 void gdShotDataMgr::AddNodeTypes() {
-    AddXmlNodeType<gdShotData>(m_tree, "gdShotData");
-    AddXmlNodeType<gdCamData>(m_tree, "gdCamData");
-    AddXmlNodeType<gdViewData>(m_tree, "gdViewData");
-    AddXmlNodeType<gdShotName>(m_tree, "gdShotName");
-    AddXmlNodeType<gdShotSet>(m_tree, "gdShotSet");
-    AddXmlNodeType<gdShotMultiSet>(m_tree, "gdShotMultiSet");
+    m_tree.AddNodeType<gdShotData>("gdShotData");
+    m_tree.AddNodeType<gdCamData>("gdCamData");
+    m_tree.AddNodeType<gdViewData>("gdViewData");
+    m_tree.AddNodeType<gdShotName>("gdShotName");
+    m_tree.AddNodeType<gdShotSet>("gdShotSet");
+    m_tree.AddNodeType<gdShotMultiSet>("gdShotMultiSet");
 }
 
 /** gdShotDataMgr::FindCam @ 0x821DD9F0 | size: 0x80 */
@@ -259,14 +213,14 @@ int32_t gdShotDataMgr::FindShotSet(const char* pName) const {
 void gdShotDataMgr::Load() {
     nop_8240E6D0("Loading camera shot data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/camera");
-    xmlTree_Load(&m_tree, "shots.xml", nullptr, 1);
+    m_tree.Load("shots.xml", 0, 1);
     --g_assetManager.m_folderDepth;
 
     int camCount = 0;
     int viewCount = 0;
     int shotCount = 0;
     int shotSetCount = 0;
-    for (xmlDataNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
+    for (xmlNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
         if (pNode->IsType(gdCamData::kTypeId)) {
             ++camCount;
         } else if (pNode->IsType(gdViewData::kTypeId)) {
@@ -284,7 +238,7 @@ void gdShotDataMgr::Load() {
     m_views.Allocate(viewCount);
     m_shots.Allocate(shotCount);
     m_shotSets.Allocate(shotSetCount);
-    for (xmlDataNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
+    for (xmlNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
         if (pNode->IsType(gdCamData::kTypeId)) {
             m_cams.Append(static_cast<gdCamData*>(pNode));
         } else if (pNode->IsType(gdViewData::kTypeId)) {

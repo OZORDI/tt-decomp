@@ -16,6 +16,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_network.hpp"
 #include "rage/network/netBBAllocator.hpp"
+#include "xam/xapi.h"
 
 extern "C" {
 extern void* g_pPongNet;              // @ 0x8271A328
@@ -25,10 +26,6 @@ extern uint8_t lbl_825D3758[];        // type descriptor of gmLogic
 extern uint8_t lbl_825D4124[];        // type descriptor of gmLogicSinglesMatch
 extern uint8_t lbl_825D6FAC[];        // type descriptor of gmLogicSpectator
 
-uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");   // @ 0x8242C3B8
-void sysIpcReleaseSema(void* handle, int32_t count, int32_t* previous) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0
-void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
-void pg_SleepYield(int milliseconds);                                                          // @ 0x82566C80
 void sysMemAllocator_Free(void* block);                                                        // @ 0x82186228
 void* xam_6D28_g(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);   // @ 0x82566D28, CreateSemaphore
 uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
@@ -200,7 +197,7 @@ void NetLoadingThread::Run() {
         sysThread_WaitTimeout(m_hStart, kWaitForever);
         if (PongNet::Get()->m_loadingThread.IsActive() && g_pLiveManager != nullptr) {
             xam_C3E8_g(g_pLiveManager);
-            pg_SleepYield(1);
+            Sleep(1);
         }
         sysIpcReleaseSema(m_hStart, 1, nullptr);
     } while (!ReadFlag(m_isStopRequested));
@@ -440,7 +437,7 @@ void PongNet::WaitForLoading() {
         // The original also measures intervals of 1.5 seconds here, without a use.
         Update();
         client->Update();
-        pg_SleepYield(16);
+        Sleep(16);
     } while (m_loadingState != kLoadingDone);
 }
 
@@ -453,7 +450,7 @@ void PongNet::OnPoliciesChanged(PongNet* /*net*/) {
 
 /** PongNet::SetConnectionPolicies @ 0x82391AE8 | size: 0x148 */
 void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
-    if (GetConnectionAddress(GetConnections(), connection) == nullptr) {
+    if (GetConnectionStatistics(GetConnections(), connection) == nullptr) {
         return;
     }
     const netPoliciesDerived* policies;

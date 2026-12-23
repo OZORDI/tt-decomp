@@ -62,7 +62,13 @@ void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments);
 
 // ── network game ────────────────────────────────────────────────────────────
 
-NetTimedMessageSortedQueue* GetClock();   // PONGNET (0x8271A328) +0x0C
+/** Clocks that both machines keep equal. */
+enum ClockIndex : int {
+    kMatchClock = 0,
+    kSessionClock = 1,   // runs in the lobby, too
+};
+
+NetTimedMessageSortedQueue* GetClock(ClockIndex index = kMatchClock);   // PONGNET (0x8271A328) +0x0C
 NetTimer* GetMainClock();                 // PONGNET +0x14
 NetBallHitManager* GetBallHitManager();   // PONGNET +0x18
 NetTuningData* GetNetworkTuning();        // PONGNET +0x04
@@ -71,8 +77,8 @@ void* GetBallPrediction();
 float GetFrameTime();                     // time of the match clock at the start of the frame
 /** Seconds. A predicted hit may be off by 1.05 times this value, the average frame time. */
 float GetHitTimeTolerance();
-/** Sets the match clock to the time of the other machine if that improves it. @ 0x82391570 */
-void SyncMatchTimer(const netClockTime& time, bool force);
+/** Sets a clock to the time of the other machine if that improves it. @ 0x82391570 */
+void SyncMatchTimer(const netClockTime& time, bool force, ClockIndex clock = kMatchClock);
 
 /** True if NetBallHitManager has a pending hit of this player. */
 bool HasPendingHit(int playerIndex);
@@ -139,7 +145,7 @@ void* FindGamerInSession(void* session, netGamerId& gamer);
 void FormatTime(char* text, float seconds);              // @ 0x8239BE30
 const char* FormatTime(float seconds);                   // in one buffer for all callers
 const char* FormatClockTime(const netClockTime& time);   // @ 0x8239BF30, static buffer
-/** Current time as text. @ 0x82391480 with argument 0 */
-const char* FormatCurrentTime();
+/** Current time as text. @ 0x82391480 */
+const char* FormatCurrentTime(ClockIndex clock = kMatchClock);
 
 } // namespace pongnet

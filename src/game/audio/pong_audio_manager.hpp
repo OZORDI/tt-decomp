@@ -41,14 +41,14 @@ public:
     // Neither of the next two uses this.
     void Play2dSound(const char* pName, rage::audControlGroup* pGroup, uint32_t unk38, float volume,
                      float reverbVolume);                               // @ 0x821B5ED8
-    void Play3dSound(const char* pName, rage::audControlGroup* pGroup, const rage::audVector& position, int32_t unused,
-                     int32_t player);                                   // @ 0x821B5FC0
+    void Play3dSound(const char* pName, rage::audControlGroup* pGroup, const rage::audVector& position,
+                     float unusedVolume, int32_t player);               // @ 0x821B5FC0
     int32_t GetNearerVisiblePlayer() const;                             // @ 0x821B6498
 
     void PlayPlayerSound(const char* pName, int32_t player, rage::audControlGroup* pGroup,
-                         pongSoundPoint point);                         // @ 0x821B6118
-    void PlayFootstep(int32_t player, int32_t unused, const rage::audVector& velocity, int32_t message,
-                      float volume);                                    // @ 0x821B61A8
+                         pongSoundPoint point, float unusedVolume);     // @ 0x821B6118
+    void PlayFootstep(int32_t player, float volume, const rage::audVector& velocity,
+                      int32_t message);                                 // @ 0x821B61A8
 
     // The names of the banks, or null if they are not loaded. Inlined in the original.
     const char* GetVoiceBankName(int32_t player) const {

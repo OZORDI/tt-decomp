@@ -137,7 +137,7 @@ void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGr
 
 /** pongAudioManager::Play3dSound @ 0x821B5FC0 | size: 0x154 — player is -1 for sounds that belong to nobody. */
 void pongAudioManager::Play3dSound(const char* pName, rage::audControlGroup* pGroup, const rage::audVector& position,
-                                   int32_t unused, int32_t player) {
+                                   float unusedVolume, int32_t player) {
     rage::audControlPool* const pPool = GetManager()->m_pControlPool;
     auto* const pControl = pPool ? static_cast<rage::audControl3d*>(pPool->Get(true, true)) : nullptr;
     if (!pControl) {
@@ -157,7 +157,7 @@ void pongAudioManager::Play3dSound(const char* pName, rage::audControlGroup* pGr
 
 /** pongAudioManager::PlayPlayerSound @ 0x821B6118 | size: 0x90 — a sound that moves along with a player. */
 void pongAudioManager::PlayPlayerSound(const char* pName, int32_t player, rage::audControlGroup* pGroup,
-                                       pongSoundPoint point) {
+                                       pongSoundPoint point, float unusedVolume) {
     if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi) {
         return;
     }
@@ -173,8 +173,8 @@ static float GetLength(const rage::audVector& vector) {
 }
 
 /** pongAudioManager::PlayFootstep @ 0x821B61A8 | size: 0x25C — the volume only matters for walking. */
-void pongAudioManager::PlayFootstep(int32_t player, int32_t unused, const rage::audVector& velocity, int32_t message,
-                                    float volume) {
+void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::audVector& velocity,
+                                    int32_t message) {
     constexpr int32_t kMessageRun = 0x180E;
     constexpr int32_t kMessageWalk = 0x180F;
     constexpr int32_t kMessageStomp = 0x1810;
@@ -182,7 +182,8 @@ void pongAudioManager::PlayFootstep(int32_t player, int32_t unused, const rage::
     constexpr int32_t kMessageIdle = 0x1813;
     constexpr float kSlowestSpeed = 0.0001f;
 
-    if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi || (m_onlyVisiblePlayers && !pongAudio_IsPlayerVisible(player))) {
+    if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi ||
+        (m_onlyVisiblePlayers && !pongAudio_IsPlayerVisible(player))) {
         return;
     }
 

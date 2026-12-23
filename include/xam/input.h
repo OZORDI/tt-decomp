@@ -94,9 +94,6 @@ uint32_t XamShowFriendsUI(uint32_t dwUserIndex);                                
 uint32_t XamShowGamerCardUIForXUID(uint32_t dwUserIndex, uint64_t xuid);           /* @ 0x8258614C */
 uint32_t XamShowAchievementsUI(uint32_t dwUserIndex);                              /* @ 0x8258615C */
 uint32_t XamShowPlayerReviewUI(uint32_t dwUserIndex, uint64_t xuid);               /* @ 0x8258616C */
-uint32_t XamShowDeviceSelectorUI(uint32_t dwUserIndex, uint32_t dwContentType,
-                                 uint32_t dwContentFlags, uint64_t qwTotalRequested,
-                                 void* pDeviceID);                                 /* @ 0x8258617C */
 uint32_t XamShowDirtyDiscErrorUI(uint32_t dwUserIndex);                            /* @ 0x8258618C */
 
 /* ── Users ───────────────────────────────────────────────────────────────── */

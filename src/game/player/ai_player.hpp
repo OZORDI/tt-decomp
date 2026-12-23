@@ -10,6 +10,7 @@
 #include "pong_player_internal.hpp"
 
 #include "game/data/gd_ai_data_mgr.hpp"
+#include "rage/time_manager.hpp"
 
 struct aiPlayer;
 
@@ -276,7 +277,6 @@ extern void* g_pAIDataMgr;              // @ 0x8271A330
 extern void* g_pPlayerMgr;              // @ 0x82606430  players at +0x74, the player of each slot at +0x84
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
-constexpr float kTargetFrameTime = 1.0f / 60.0f;    // @ 0x825CAF0C, writable in the original
 
 inline const gdaiDataMgr* AiData() {
     return static_cast<const gdaiDataMgr*>(g_pAIDataMgr);

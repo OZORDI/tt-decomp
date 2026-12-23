@@ -36,7 +36,7 @@ constexpr int kEntrySize = 0xF8;
 constexpr int kNextUsedEntry = 0x04;
 constexpr int kQueue = 0x28;             // the part that sends and receives
 constexpr int kNumber = 0x54;
-constexpr int kAddress = 0x60;
+constexpr int kStatistics = 0x60;
 constexpr int kState = 0xE8;             // 0 while the entry is not used
 
 /** Entry of an open connection, null if there is no such connection. */
@@ -56,7 +56,7 @@ void* GetEntry(void* connections, int connection) {
 void SetQueuePolicies(void* queue, const snConnectionPolicies::Values& policies) {
     Field<snConnectionPolicies::Values>(queue, 0x38) = policies;
 
-    const uint32_t now = xact::GetTickCountMs();
+    const uint32_t now = GetTickCount();
     Field<uint32_t>(queue, 0x5C) = now + static_cast<uint32_t>(policies.m_keepAliveInterval);
     Field<uint32_t>(queue, 0x60) = now + static_cast<uint32_t>(policies.m_qosInterval);
     std::memset(&Field<uint8_t>(queue, 0x68), 0, 0x4C);
@@ -79,10 +79,17 @@ int FindGamerConnection(void* gamer) {
     return entry != nullptr ? Field<int32_t>(entry, kNumber) : kNoConnection;
 }
 
-/** GetConnectionAddress @ 0x824137D0 | size: 0x70 */
-void* GetConnectionAddress(void* connections, int connection) {
+/** GetConnectionStatistics @ 0x824137D0 | size: 0x70 */
+void* GetConnectionStatistics(void* connections, int connection) {
     void* entry = GetEntry(connections, connection);
-    return entry != nullptr ? &Field<uint8_t>(entry, kAddress) : nullptr;
+    return entry != nullptr ? &Field<uint8_t>(entry, kStatistics) : nullptr;
+}
+
+/** IsConnectionOpen @ 0x82413D88 | size: 0x74 */
+bool IsConnectionOpen(void* connections, int connection) {
+    constexpr int32_t kOpen = 2;
+    void* entry = GetEntry(connections, connection);
+    return entry != nullptr && Field<int32_t>(entry, kState) == kOpen;
 }
 
 /** SetConnectionPolicies @ 0x82413758 | size: 0x78 */
@@ -109,7 +116,15 @@ void SetInitialPolicies(const snConnectionPolicies::Values& policies) {
     }
 }
 
-/** WriteMessage @ 0x823A9720 | size: 0xA8 — for LeaveSpectatorSessionMessage */
+/**
+ * WriteMessage @ 0x823A9720 | size: 0xA8 — for LeaveSpectatorSessionMessage
+ *
+ * The other copies:
+ *   0x823A8E48  JoinSpectatorSessionMessage     0x823A9870  LevelConfigMessage
+ *   0x823A8EF0  SpectatorQuitMessage            0x823A9918  GamerReadyMessage
+ *   0x823A9678  ForfeitMatchMessage             0x823A99C0  RemoveSpectatorMessage
+ *   0x823A97C8  GamerUpdateMessage              0x823A9A68  MatchScoreMessage
+ */
 void WriteMessage(netBitBuffer& buffer, PongNetMessage& message) {
     buffer.InitForMessage();
     buffer.SetHeaderValue14(static_cast<uint16_t>(message.GetTypeId()));
@@ -164,6 +179,12 @@ bool QueueMessage(int connection, netBitBuffer& buffer, int flags, uint16_t* seq
  *   0x8239A310  TwoMinuteWarningMessage
  *   0x8239A428  EnteringReplayMessage
  *   0x8239A540  MatchStatsMessage
+ * SpectatorNetworkClient:
+ *   0x823CE680  MatchDataSyncMessage
+ * PongNetGameModeCoordinator, never reliable:
+ *   0x823A7590  SessionTimeSyncMessage
+ *   0x823A7788  ForceSessionTimeSyncMessage
+ *   0x823A7898  SessionTimeSyncRequestMessage
  */
 bool SendMessage(int connection, PongNetMessage& message, int flags, uint16_t* sequence) {
     (void)message.GetTypeName();   // for a debug print that is not in the retail game
@@ -173,6 +194,22 @@ bool SendMessage(int connection, PongNetMessage& message, int flags, uint16_t* s
     const bool isQueued = QueueMessage(connection, buffer, flags, sequence);
     buffer.Clear();
     return isQueued;
+}
+
+/**
+ * SendReliableMessage @ 0x823A76A0 | size: 0xE8 — for PlayerCacheMessage
+ *
+ * The other copies:
+ *   0x823A81A8  RoundRobinDataMessage           0x823A9590  SpectatorConnectRequest
+ *   0x823A8300  MatchDataMessage                0x823CA1B8  RequestDataMessage
+ *   0x823A94A8  NextMatchMessage
+ */
+bool SendReliableMessage(int connection, PongNetMessage& message) {
+    if (connection == kNoConnection) {
+        return false;
+    }
+    SendMessage(connection, message, kSendReliable);
+    return true;
 }
 
 } // namespace pongnet

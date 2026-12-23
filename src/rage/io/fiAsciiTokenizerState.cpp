@@ -157,7 +157,7 @@ std::int32_t fiAsciiTokenizerState::ReadToken(char* output, std::int32_t outputC
 }
 
 /**
- * InitializeAsciiTokenizerState (rage_52B0_1) @ 0x822E52B0 | size: 0x5C
+ * InitializeAsciiTokenizerState @ 0x822E52B0 | size: 0x5C
  *
  * Reset after seeking, even when the seek fails. +0x9C is the optional delimiter
  * pointer; the unrelated +0xA0 word and the rest of replay storage are preserved.
@@ -178,7 +178,3 @@ void InitializeAsciiTokenizerState(fiAsciiTokenizerState* state) {
 }
 
 } // namespace rage
-
-extern "C" void rage_52B0_1(rage::fiAsciiTokenizerState* state) {
-    rage::InitializeAsciiTokenizerState(state);
-}
