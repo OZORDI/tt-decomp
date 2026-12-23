@@ -37,7 +37,7 @@ bool postPointMgr::IsWinnerShown() {
 void postPointMgr::FinishDecisions() {
     postPointMgr* pManager;
     bool isEmoteChosen;
-    gmLogic* const pLogic = static_cast<gmLogic*>(g_pGameLogic);
+    gmLogic* const pLogic = g_pGameLogic;
     if (pLogic->GetType() == GAME_LOGIC_MATCH) {
         static_cast<gmLogicSinglesMatch*>(pLogic)->DecideEmote();
         pManager = g_pPostPointMgr;

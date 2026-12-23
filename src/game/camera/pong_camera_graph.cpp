@@ -44,7 +44,6 @@ extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
 extern void* g_pLevelDataManager;        // @ 0x8271A310  gdLevelDataManager
 extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
-extern void* g_pGameLogic;               // @ 0x8260639C  gmLogic of the match
 extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
 extern uint8_t g_isFinishedShotLeft;             // @ 0x82606419  set once the shot that is over has been left
@@ -533,7 +532,7 @@ void pongCineCamMgr::UpdateState() {
             if (m_request == kStop) {
                 m_request = kNoRequest;
                 if (g_gameLogicType == GAME_LOGIC_MATCH) {
-                    static_cast<gmLogicSinglesMatch*>(static_cast<gmLogic*>(g_pGameLogic))->PrepareServe();
+                    static_cast<gmLogicSinglesMatch*>(g_pGameLogic)->PrepareServe();
                 }
                 m_state = kIdle;
             } else if (pInline->m_pRootState->IsAtFinalShot(pInline)) {

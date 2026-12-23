@@ -53,6 +53,6 @@ protected:
 };
 
 /** The logic of the running match. */
-extern void* g_pGameLogic;                      // @ 0x8260639C
+extern gmLogic* g_pGameLogic;                   // @ 0x8260639C
 /** Which of the logics it is, a gameLogicType. */
 extern int32_t g_gameLogicType;                 // @ 0x825C9A2C

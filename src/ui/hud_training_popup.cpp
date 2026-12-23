@@ -211,7 +211,7 @@ void hudTrainingPopUp::LoadHelpTip(int drill) {
 /** hudTrainingPopUp::OnEnter @ 0x823185B0 | size: 0x5D0 */
 void hudTrainingPopUp::OnEnter() {
     m_isFinished = false;
-    m_pLogic = static_cast<gmLogicSwingPractice*>(static_cast<gmLogic*>(g_pGameLogic));
+    m_pLogic = static_cast<gmLogicSwingPractice*>(g_pGameLogic);
     Advance(g_timeManager.m_realFrameTime);
     EnableControllers();
 

@@ -45,10 +45,6 @@ enum SpectatorButton : int {
     BUTTON_SELECT = 17,
 };
 
-const gmLogic* GetLogic() {
-    return static_cast<const gmLogic*>(g_pGameLogic);
-}
-
 bool IsInOrGoesTo(const gmLogic& logic, int state) {
     return logic.m_currentState == state || logic.m_requestedState == state;
 }
@@ -163,7 +159,7 @@ int hudHUD::FindSpectatorPage() {
 
     const bool isExhibition = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION;
     if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
-        const gmLogic& logic = *GetLogic();
+        const gmLogic& logic = *g_pGameLogic;
         const int state = logic.m_currentState;
         const bool isStaying = logic.m_requestedState == gmLogic::kNoState;
         if (state == gmLogicSpectator::kPreGameSync && isStaying) {
@@ -194,7 +190,7 @@ int hudHUD::FindSpectatorPage() {
             return GetPageForSelection(SPECTATOR_PAGE_POST_TOURNAMENT, SPECTATOR_PAGE_POST_TOURNAMENT_CAN_SPECTATE);
         }
     } else if (g_gameLogicType == GAME_LOGIC_MATCH) {
-        if (GetLogic()->m_currentState != gmLogicSinglesMatch::kPostMatch) {
+        if (g_pGameLogic->m_currentState != gmLogicSinglesMatch::kPostMatch) {
             return GetScore()->IsMatchOver() ? static_cast<int>(SPECTATOR_PAGE_POST_GAME) : kKeepPage;
         }
         if (m_mode != MODE_POST_NET_TOURNEY) {
@@ -365,7 +361,7 @@ bool hudHUD::AllowsPause() {
     }
     if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         return g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT
-               && GetLogic()->m_currentState < gmLogicSpectator::kPostGame;
+               && g_pGameLogic->m_currentState < gmLogicSpectator::kPostGame;
     }
     return g_gameLogicType != GAME_LOGIC_MATCH;
 }

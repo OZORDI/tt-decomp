@@ -50,10 +50,6 @@ T& FieldAt(void* object, int offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
 }
 
-gmLogic* GetLogic() {
-    return static_cast<gmLogic*>(g_pGameLogic);
-}
-
 /** The effects that only a match has. */
 void SetMatchEffects(bool enabled) {
     if (!PARAM_nodof.IsSet()) {
@@ -142,7 +138,7 @@ void pongGameState::vfn_10() {
 
 /** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 (was game_76A8) — plays the match again from the start. */
 void pongGameState::Restart() {
-    GetLogic()->Abort();
+    g_pGameLogic->Abort();
     g_pGameData->m_unk40[0] = g_pGameData->m_unk42[0];
     g_pGameData->m_unk40[1] = g_pGameData->m_unk42[1];
     m_pContext->OnReset();
@@ -182,7 +178,7 @@ void pongGameState::SaveAndLeave() {
 
 /** The gamer may have asked for the drill once more, or for another one. Part of onEnterState in the original. */
 void pongGameState::LeaveTrainingPause() {
-    gmLogicSwingPractice* const training = static_cast<gmLogicSwingPractice*>(GetLogic());
+    gmLogicSwingPractice* const training = static_cast<gmLogicSwingPractice*>(g_pGameLogic);
     if (g_pGameData->m_bRestartDrill) {
         g_pGameData->m_bRestartDrill = false;
         if (training->HasDrill()) {
@@ -255,7 +251,7 @@ void pongGameState::onEnterState(int previousState) {
 
     if (g_pGameData->m_bQuitRequested) {
         g_pGameData->m_bQuitRequested = false;
-        GetLogic()->Abort();
+        g_pGameLogic->Abort();
         GoToFrontEnd();
     }
 }

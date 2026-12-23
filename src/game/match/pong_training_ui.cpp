@@ -133,7 +133,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
         m_pContext->m_isSaving = false;
         GetContextManager()->Push(m_pContext);
         SendContextMessage(msgGame::kEnterTrainingUIState, kMessageTargetsUi, 0, 0);
-        static_cast<gmLogic*>(g_pGameLogic)->Update();
+        g_pGameLogic->Update();
         break;
     case GAME_STATE_DIALOG:
         break;
