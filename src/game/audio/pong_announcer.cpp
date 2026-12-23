@@ -323,7 +323,8 @@ bool pongAnnouncer::PlayEntry(rage::audBankEntry* pEntry) {
 
 /** Plays the cue that has been waiting. Inlined in pongAudioManager::Update. */
 void pongAnnouncer::Update() {
-    if (!m_pPendingEntry || m_pControl->IsActive() || static_cast<const pongAudioManager*>(g_pAudioManager)->m_isPaused) {
+    if (!m_pPendingEntry || m_pControl->IsActive() ||
+        static_cast<const pongAudioManager*>(g_pAudioManager)->m_isPaused) {
         return;
     }
     m_delay -= g_cm_frameTime;

@@ -41,7 +41,7 @@ private:
 
 }  // namespace
 
-/** pongAudioTuning::Load @ 0x821BCC40 | size: 0x1BE8 — the order of the values in the file is not that of the fields. */
+/** pongAudioTuning::Load @ 0x821BCC40 | size: 0x1BE8 — the values in the file have a different order. */
 bool pongAudioTuning::Load() {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/audio");
     auto* const pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "global", "data", 0, 1));

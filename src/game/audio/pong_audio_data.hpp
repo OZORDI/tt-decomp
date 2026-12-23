@@ -205,7 +205,8 @@ inline const MatchScore* GetAudioScore() {
 
 /** The level of the current match. */
 inline const pongAudioLevelView* GetAudioLevel() {
-    return static_cast<const pongAudioLevelView*>(xmlNodeStruct_GetChild(g_pLevelDataManager, GetAudioMatch()->m_level));
+    return static_cast<const pongAudioLevelView*>(
+        xmlNodeStruct_GetChild(g_pLevelDataManager, GetAudioMatch()->m_level));
 }
 
 /** The character of a player. */

@@ -151,7 +151,7 @@ struct audDriverSettings {
     bool   m_handlesAttenuation;  // +0x01  volume over distance
     bool   m_handlesDoppler;      // +0x02
     bool   m_handlesGroups;       // +0x03  volume and pause state of control groups
-    int8_t m_numListeners;        // +0x04  with more listeners than this, positions are sent relative to the nearest one
+    int8_t m_numListeners;        // +0x04  with more listeners, positions are sent relative to the nearest one
 };
 extern audDriverSettings g_audDriverSettings;  // @ 0x825EDD38
 
