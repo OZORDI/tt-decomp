@@ -36,6 +36,11 @@ public:
     void OnForfeit(ForfeitMatchMessage& message, bool isMessage) override;   // [22] @ 0x823A5F18
     void OnSpectatorForfeit(void* gamer) override;             // [23] @ 0x823A6030
 
+    // Numbers in the first session, -1 before the end of the match
+    int GetWinner() const { return m_winner; }
+    int GetLoser() const { return m_loser; }
+    const MatchScore& GetScore() const { return m_score; }
+
 private:
     /** Gets the answer to RequestGameModeData. @ 0x823A8420, body @ 0x823A5908 */
     static void OnMatchData(void* coordinator, bool isReceived, int connection, rage::netBitBuffer* buffer);

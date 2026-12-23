@@ -516,6 +516,7 @@ set(SOURCES
     src/game/pong_frontend_dialogs.cpp
     src/game/pong_frontend_live.cpp
     src/game/pong_frontend_live_lobby.cpp
+    src/game/pong_frontend_live_results.cpp
     src/game/pong_frontend_live_search.cpp
     src/game/pong_frontend_live_start.cpp
     src/game/pong_stats_context.cpp

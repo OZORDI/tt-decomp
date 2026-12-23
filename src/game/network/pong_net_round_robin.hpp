@@ -50,6 +50,7 @@ public:
         m_nextOpponent = -1;
         m_nextMatch = -1;
     }
+    const netRoundRobinData& GetData() const { return *m_pData; }
 
 private:
     using Match = netRoundRobinData::Match;
