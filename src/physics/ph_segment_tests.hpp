@@ -76,6 +76,8 @@ int phEdge_TestCapsule(const phVec4* capsuleStart, const phVec4* capsuleEnd, con
 
 // ── Planes ──────────────────────────────────────────────────────────────────
 
+/** Normal and distance of the plane through three points. */
+void phPlane_FromPoints(phVec4* outPlane, const phVec4* v0, const phVec4* v1, const phVec4* v2);     // @ 0x821330C0
 bool phPlane_IntersectRay(const phVec4* start, const phVec4* direction, const phVec4* plane, float* outDistance,
                           bool unused);                                                      // @ 0x8223E120
 

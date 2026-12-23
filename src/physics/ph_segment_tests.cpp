@@ -702,6 +702,19 @@ bool phPolygonLayout_TestSegmentTwoSided(const phPolygonLayout* polygon, const p
 }
 
 /**
+ * phPlane_FromPoints @ 0x821330C0 | size: 0xC8 (was atSingleton_30C0_p33)
+ *
+ * The normal is (v1 - v0) x (v2 - v0), or zero if the points are on a line.
+ */
+void phPlane_FromPoints(phVec4* outPlane, const phVec4* v0, const phVec4* v1, const phVec4* v2) {
+    const phVec4 normal = phNormalize3(phCross3(*v1 - *v0, *v2 - *v0));
+    outPlane->x = normal.x;
+    outPlane->y = normal.y;
+    outPlane->z = normal.z;
+    outPlane->w = phDot3(normal, *v0);
+}
+
+/**
  * phPlane_IntersectRay @ 0x8223E120 | size: 0x70
  *
  * How far along `direction` a point in front of the plane (normal and distance) reaches it. That is negative

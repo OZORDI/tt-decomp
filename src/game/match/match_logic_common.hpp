@@ -19,6 +19,7 @@
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/screen_transition.hpp"
+#include "graphics/pong_light_glow.hpp"
 #include "match_score.hpp"
 #include "pong_message_ids.hpp"
 #include "post_point_mgr.hpp"
@@ -30,7 +31,6 @@ extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern uint32_t g_gameBallStatePtr;             // @ 0x8271A2F4  the ball instance is at +0x00
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern void* g_pLightShaftMgr;                  // @ 0x82606684  fxLightShaftMgr
-extern void* lbl_82606688;                      // @ 0x82606688  fxAmbientMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670
 extern uint8_t g_canSkipCutScenes;              // @ 0x825C2CDB
 extern int32_t g_cutSceneFocusPlayer;           // @ 0x825C76B4  whom the next cut scene is about
@@ -82,9 +82,9 @@ inline void SetBallAudioUnk338(bool value) {
 }
 /** The effects that are switched off outside a match. */
 inline void EnableLightEffects() {
-    constexpr int kLightShaftsEnabled = 0x64, kAmbientEnabled = 0x0C;
+    constexpr int kLightShaftsEnabled = 0x64;
     pongnet::Field<bool>(g_pLightShaftMgr, kLightShaftsEnabled) = true;
-    pongnet::Field<bool>(lbl_82606688, kAmbientEnabled) = true;
+    g_pLightGlowMgr->m_bEnabled = true;
 }
 
 inline int32_t OtherPlayer(int32_t player) { return player == 0 ? 1 : 0; }

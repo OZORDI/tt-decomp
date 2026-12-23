@@ -50,6 +50,9 @@ void grcBegin(int mode, int vertexCount);
 void grcVertex(float x, float y, float z, float normalX, float normalY, float normalZ, uint32_t color,
                float u, float v);
 
+/** Colour of the next vertices, from red, green, blue and alpha between 0 and 1. @ 0x823796B0 */
+void grcSetImmediateColor(const float* rgba);
+
 /** Vertices with the current normal, colour and texture coordinates. */
 void grcVertex3(const float* position);     // @ 0x82379748
 inline void grcVertex2(float x, float y) {

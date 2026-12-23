@@ -31,38 +31,6 @@ struct pongGammaControl {
     void**      vtable;           // +0x00
 };
 
-// ── pongLightGlowCapsule  [vtable @ 0x8206A69C] ──────────────────────────
-struct pongLightGlowCapsule {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongLightGlowCapsule();                  // [0] @ 0x823795f0
-    virtual void IsType();              // [20] @ 0x8237ca50 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8237cb68 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8237ca98 (was PostLoadChildren)
-};
-
-// ── pongLightGlowMgr  [vtable @ 0x8206A768] ──────────────────────────
-struct pongLightGlowMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    // [0] PPC32 scalar-deleting-dtor — takes hidden `flags` arg.
-    // Split out as Dtor(int flags) per pongGameContext convention.
-    virtual void Dtor(int flags);                 // [0] @ 0x8237d060
-};
-
-// ── pongLightGlowSquare  [vtable @ 0x8206A704] ──────────────────────────
-struct pongLightGlowSquare {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongLightGlowSquare();                  // [0] @ 0x82379650
-    virtual void IsType();              // [20] @ 0x8237c8a0 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8237c9a8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8237c8e8 (was PostLoadChildren)
-};
-
 // ── pongRenderThread  [vtable @ 0x820581D8] ──────────────────────────
 // No virtual methods; real work lives in non-virtual pongRenderThread__Thread state machine. Dtor 0x822C05D8 is non-virtual.
 struct pongRenderThread {

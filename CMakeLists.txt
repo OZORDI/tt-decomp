@@ -730,6 +730,9 @@ set(SOURCES
     src/graphics/fx_lvl_anim.cpp
     src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
+    src/graphics/fx_light_shaft_beam.cpp
+    src/graphics/fx_light_shaft_tune.cpp
+    src/graphics/pong_light_glow.cpp
     src/graphics/fx_reticle.cpp
     src/graphics/fx_special_fx.cpp
     src/graphics/fx_strings.cpp

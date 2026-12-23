@@ -80,6 +80,7 @@ void* g_pAIDataMgr = NULL;        // @ 0x8271A330
 void* g_pTournamentData = NULL;  // @ 0x8271A334
 void* g_pDialogManager = NULL;  // @ 0x8271A33C
 void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
+void* g_pCutSceneManager = NULL;  // @ 0x8271A824
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
 void* g_pSaveFile = NULL;  // @ 0x8271A350  a pongSaveFile
 int32_t g_pausingPlayer = -1;  // @ 0x825C478C  who opened the pause menu
@@ -115,7 +116,7 @@ TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
 uint8_t lbl_8260660D = 0;  // @ 0x8260660D
 TT_SAME_OBJECT(g_flashLoadUnk1C, lbl_8260660D);
 void* g_pLightShaftMgr = NULL;  // @ 0x82606684
-void* lbl_82606688 = NULL;  // @ 0x82606688
+void* g_pLightGlowMgr = NULL;  // @ 0x82606688
 void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
