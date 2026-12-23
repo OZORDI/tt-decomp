@@ -170,7 +170,7 @@ namespace {
 
 const int kMaxParts = 0x100;  // groups or children
 const int kMaxBones = 0x800;
-const uint8_t kComposite = 9;  // phBoundLayout::m_type
+const uint8_t kComposite = 9;  // phBound::m_type
 const float kMinInertiaShare = 0.001f;
 
 /** AnimSkeletonData */
@@ -517,7 +517,7 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
         entries->Add(bone, index);
         phMatrix34TransposeMultiply(&child->m_matrix.row[0].x, &child->m_unkMatrix.row[0].x);
         SetIdentityAxes(&child->m_matrix);
-        const phBoundLayout* const bound = DrawableOf(child)->m_pBound;
+        const phBound* const bound = DrawableOf(child)->m_pBound;
         if (bound != nullptr) {
             const phMat44& unkMatrix = child->m_unkMatrix;
             phVec4 centre = phUnrotate(unkMatrix, bound->m_cgOffset - unkMatrix.row[3]);
@@ -533,7 +533,7 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
 /** Puts the bound of a child into that of the object and gets its inertias. Returns the mass it adds. */
 float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
     const fragTypeChildLayout* child = GetChild(type, index);
-    phBoundCompositeLayout* composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
+    phBoundComposite* composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     uint32_t bound = 0;
     const fragTypeChildLayout* withDamagedBound = nullptr;
     if (child->m_pDrawable != 0) {
@@ -543,7 +543,7 @@ float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
         } else {
             bound = AddressOf(DrawableOf(child)->m_pBound);
             if (bound != 0) {
-                if (!*hasNestedBounds && phGuestPtr<const phBoundLayout>(bound)->m_type == kComposite) {
+                if (!*hasNestedBounds && phGuestPtr<const phBound>(bound)->m_type == kComposite) {
                     *hasNestedBounds = true;
                     nop_8240E6D0("Fragment type '%s' has nested composite bounds!  Objects of this type will not "
                                  "behave properly when breaking!", phGuestPtr<const char>(type->m_pName));
@@ -581,11 +581,11 @@ float LargestInertia(const fragTypeLayout* type) {
 
 /** Finishes bound and archetype, once the bound has its children. */
 void FinishBound(fragTypeLayout* type, float mass) {
-    phBoundCompositeLayout* composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
+    phBoundComposite* composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     if ((type->m_flags & fragTypeLayout::kHasTurningChildren) != 0) {
         // An articulated body has the centre of its first part.
         phVec4 centre =
-            phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
+            phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
         if (type->m_pChildMatrices != 0) {
             centre = phTransformPoint(phGuestPtr<const phMat44>(type->m_pChildMatrices)[0], centre);
         }

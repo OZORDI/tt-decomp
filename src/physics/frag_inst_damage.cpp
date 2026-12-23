@@ -100,8 +100,8 @@ void fragInst::OnImpulses(phImpulseReport* report) {
     } else {
         ReadHit(report->Impact(), report->m_pInst, &collision);
     }
-    const phBoundLayout* bound = GetBound(this);
-    const phBoundLayout* otherBound = nullptr;
+    const phBound* bound = GetBound(this);
+    const phBound* otherBound = nullptr;
     if (collision.m_pOtherInst != 0) {
         const void* const other = phGuestPtr(collision.m_pOtherInst);
         otherBound = phInst_GetArchetype(other) != nullptr ? phInst_GetBound(other) : nullptr;
@@ -152,7 +152,7 @@ int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point) {
     const fragTypeChildLayout* child = type->m_pUnkChild != 0
                                            ? phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild)
                                            : GetChild(type, GetGroup(type, 0)->m_firstChild);
-    const phBoundLayout* bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
+    const phBound* bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
     const phVec4 offset = *point - bound->m_boxMin;
     const phVec4 size = bound->m_boxMax - bound->m_boxMin;
     const float x = offset.x / size.x;
@@ -197,9 +197,9 @@ static void PlayCollisionEvents(evtPlayerLayout* player, const fragInst* inst, c
 
 /** Computes the mass again after a change of the parts, and tells the level about a new radius. */
 static void UpdateMass(fragCacheEntry* entry, const fragTypeLayout* type) {
-    const float oldRadius = phGuestPtr<const phBoundLayout>(entry->m_pBound)->m_radiusAboutCentroid;
+    const float oldRadius = phGuestPtr<const phBound>(entry->m_pBound)->m_radiusAboutCentroid;
     entry->SetMass(fragState::GetMass(entry, type, &entry->m_state));
-    if (oldRadius != phGuestPtr<const phBoundLayout>(entry->m_pBound)->m_radiusAboutCentroid) {
+    if (oldRadius != phGuestPtr<const phBound>(entry->m_pBound)->m_radiusAboutCentroid) {
         Level()->UpdateRadius(entry->Inst()->m_levelIndex, oldRadius);
     }
 }
@@ -247,7 +247,7 @@ static float DamageChild(const fragInst* inst, fragCacheEntry* entry, const frag
         if ((child->m_flags & fragTypeChildLayout::kDisappearsWhenDead) != 0) {
             phGuestPtr<uint32_t>(phGuestPtr<BitSetLayout>(entry->m_state.m_pMissingChildren)->m_pWords)[index / 32] |=
                 1u << (index % 32);
-            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(entry->m_pBound)->m_pChildren)[index]);
+            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(entry->m_pBound)->m_pChildren)[index]);
             UpdateMass(entry, type);
         } else {
             healths[index] = least;

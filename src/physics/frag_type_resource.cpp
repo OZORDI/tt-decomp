@@ -74,7 +74,7 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
     // The bound of the drawable is placed, but not constructed.
     phResource_Fixup(&type->m_pCommonDrawable, map);
     fragDrawable* const drawable = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
-    phBoundLayout* bound = drawable->m_pBound;
+    phBound* bound = drawable->m_pBound;
     drawable->m_pBound = nullptr;
     new (drawable) fragDrawable(*map);
     if (bound != nullptr) {
@@ -122,12 +122,12 @@ void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
 
 /** Puts the bounds of the children into the bound of the type. Returns the mass of the children. */
 float CollectParts(fragTypeLayout* type) {
-    phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
+    phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     float mass = 0.0f;
     bool isWarned = false;
     for (int i = 0; i < type->m_childCount; ++i) {
         const fragTypeChildLayout* const child = GetChild(type, i);
-        phBoundLayout* const bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
+        phBound* const bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
         if (bound != nullptr) {
             if (!isWarned && bound->m_type == PH_BOUND_COMPOSITE) {
                 isWarned = true;
@@ -145,12 +145,12 @@ float CollectParts(fragTypeLayout* type) {
 
 /** The centre of gravity of the bound: that of the first part, or the one of all parts. */
 void SetCentreOfGravity(fragTypeLayout* type) {
-    phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
+    phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     if ((type->m_flags & fragTypeLayout::kHasTurningChildren) == 0) {
         composite->CalculateCenterOfGravity();
         return;
     }
-    phVec4 centre = phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
+    phVec4 centre = phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
     if (type->m_pChildMatrices != 0) {
         centre = phTransformPoint(*phGuestPtr<const phMat44>(type->m_pChildMatrices), centre);
     }
@@ -172,7 +172,7 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
     phResource_Fixup(&type->m_pDamagedInertias, map);
     SetCentreOfGravity(type);
 
-    phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
+    phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     composite->CalculateCentroid();
     composite->FitBox();
     composite->m_radiusAboutCentroid =

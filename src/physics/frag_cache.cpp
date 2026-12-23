@@ -324,8 +324,8 @@ void fragCacheEntry::Release() {
     if (m_state.m_pSkeleton != 0) {
         AnimSkeletonData_Release(static_cast<AnimSkeletonData*>(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4)));
     }
-    for (int i = 0; i < phGuestPtr<const phBoundCompositeLayout>(m_pBound)->m_childCount; i++) {
-        ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
+    for (int i = 0; i < phGuestPtr<const phBoundComposite>(m_pBound)->m_childCount; i++) {
+        ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
     }
 
     fragInst* inst = phGuestPtr<fragInst>(m_pInst);
@@ -493,7 +493,7 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
     float mass = 0.0f;
     for (int i = 0; i < type->m_childCount; i++) {
         if (m_state.IsMissing(i)) {
-            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
+            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
         } else {
             const fragTypeChildLayout* child = GetChild(type, i);
             mass += m_state.IsDamaged(i) ? child->m_damagedMass : child->m_pristineMass;

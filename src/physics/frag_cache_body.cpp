@@ -295,9 +295,9 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
         const phMat44& rootMatrix = matrices[m_rootChild];
         const phVec4 origin = rootMatrix.row[3];
         const uint32_t* bounds =
-            phGuestPtr<const uint32_t>(phGuestPtr<const phBoundCompositeLayout>(m_entry->m_pBound)->m_pChildren);
+            phGuestPtr<const uint32_t>(phGuestPtr<const phBoundComposite>(m_entry->m_pBound)->m_pChildren);
         const phVec4 centroid =
-            phToWorld(rootMatrix, phGuestPtr<const phBoundLayout>(bounds[m_rootChild])->m_centroidOffset);
+            phToWorld(rootMatrix, phGuestPtr<const phBound>(bounds[m_rootChild])->m_centroidOffset);
         collider->m_matrix.row[3] = collider->m_matrix.row[3] + origin + centroid;
         collider->CopyMatrixToInstance();
         for (int i = 0; i < m_type->m_childCount; i++) {
@@ -612,7 +612,7 @@ void fragCacheEntry::ConstrainRoot() {
     m_state.m_pCollider = AddressOf(collider);
 
     // It turns about its origin, not about its centre of gravity.
-    phBoundLayout* bound = phGuestPtr<phBoundLayout>(m_archetype.m_pBound);
+    phBound* bound = phGuestPtr<phBound>(m_archetype.m_pBound);
     const phVec4 cgOffset = bound->m_cgOffset;
     bound->m_hasCGOffset = true;
     bound->m_cgOffset = kZero;

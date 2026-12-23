@@ -155,7 +155,7 @@ void phVerletCloth::FollowInstance() {
 void phVerletCloth::UpdatePartMotions() {
     alignas(16) phMat44 instMatrix = *InstMatrix(m_pInst);
     alignas(16) phMat44 lastInstMatrix = m_lastInstMatrix;
-    const phBoundCompositeLayout* bound = static_cast<const phBoundCompositeLayout*>(phGuestPtr<const phInst>(m_pInst)->Bound());
+    const phBoundComposite* bound = static_cast<const phBoundComposite*>(phGuestPtr<const phInst>(m_pInst)->Bound());
     phMat44* motions = phGuestPtr<phMat44>(m_pPartMotions);
     const int count = m_collisionParts.m_count;
     for (int i = 0; i < count; i++) {

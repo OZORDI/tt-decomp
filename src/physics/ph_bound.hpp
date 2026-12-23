@@ -561,6 +561,7 @@ struct phBoundOctree : phBoundGeomCullable {
     /** [0] @ 0x8229B6F8, which also deletes arrays; the destructor itself is @ 0x82297220 */
     ~phBoundOctree() override;
 
+    bool ContainsPoint(const phVec4* /*point*/, phSegmentHit* /*hit*/) override { return false; }    // [18] shared
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x82298DB8
     bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x82298DC0
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
@@ -597,6 +598,7 @@ struct phBoundQuadtree : phBoundGeomCullable {
     /** [0] @ 0x822AD0F0; the destructor itself is @ 0x822AD140 */
     ~phBoundQuadtree() override;
 
+    bool ContainsPoint(const phVec4* /*point*/, phSegmentHit* /*hit*/) override { return false; }    // [18] shared
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x822AED40
     bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822AEDB0
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
@@ -913,18 +915,6 @@ using rage::phBoundRibbon;
 using rage::phBoundSphere;
 using rage::phBoundSurface;
 using rage::phBoundTaperedCapsule;
-
-// The names before the classes had their own.
-using phBoundLayout = rage::phBound;
-using phBoundBoxLayout = rage::phBoundBox;
-using phBoundCapsuleLayout = rage::phBoundCapsule;
-using phBoundCompositeLayout = rage::phBoundComposite;
-using phBoundGeometryLayout = rage::phBoundGeometry;
-using phBoundOTGridLayout = rage::phBoundOTGrid;
-using phBoundRibbonLayout = rage::phBoundRibbon;
-using phBoundSphereLayout = rage::phBoundSphere;
-using phBoundTaperedCapsuleLayout = rage::phBoundTaperedCapsule;
-using phBoundTreeLayout = rage::phBoundGeomCullable;
 
 /**
  * A pointer to a bound in an array or an object that can be part of a resource. The constructor makes it null, or,

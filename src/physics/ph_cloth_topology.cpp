@@ -172,7 +172,7 @@ int phClothMesh_CountEdges(const phPolygonLayout* polygons, int polygonCount) {
 }
 
 /** The polygon whose edge is nearest to a point, in the space of the bound. Of the two at that edge, the one facing it. */
-static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& point) {
+static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point) {
     const phPolygonLayout* const polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const phVec4* const corners = phGuestPtr<const phVec4>(bound->m_pVertices);
     float leastDistance = FLT_MAX;
@@ -218,7 +218,7 @@ static int FindNearestPolygon(const phBoundGeometryLayout* bound, const phVec4& 
  * Finds the polygon that each vertex is over. `matrix` is that of the bound. The original then goes through the edges
  * of the polygons once more and tests how they are folded, but does nothing with the result.
  */
-void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometryLayout* bound, const phMat44* matrix) {
+void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometry* bound, const phMat44* matrix) {
     const int vertexCount = mesh->m_positions.m_count;
     if (mesh->m_pPolygonOfVertex == 0) {
         phClothPolygonMap* const map = static_cast<phClothPolygonMap*>(rage_Alloc(sizeof(phClothPolygonMap)));

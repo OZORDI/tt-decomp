@@ -164,8 +164,8 @@ void phArticulatedCollider::Update(float timeStep) {
  */
 void phArticulatedCollider::CollideWithItself() {
     const void* instance = phGuestPtr(m_pInstance);
-    const phBoundCompositeLayout* composite =
-        static_cast<const phBoundCompositeLayout*>(static_cast<const phInst*>(instance)->Bound());
+    const phBoundComposite* composite =
+        static_cast<const phBoundComposite*>(static_cast<const phInst*>(instance)->Bound());
     const phMat44* lastMatrices = phGuestPtr<const phMat44>(composite->m_pLastChildMatrices);
     const phMat44* matrices = phGuestPtr<const phMat44>(composite->m_pChildMatrices);
 

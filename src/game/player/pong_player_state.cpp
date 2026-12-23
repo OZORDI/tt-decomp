@@ -8,6 +8,8 @@
 
 #include "pong_player_internal.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/data/gd_cr_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "pong_blender.hpp"
 #include "platform/host_address.h"
 
@@ -139,8 +141,8 @@ void pongPlayer::UpdateAnimationState() {
  *
  * Runs on the player state. The position the current action aims at:
  *   - swing timer running: the vector at +0x50 of the timing state, negated
- *     when the handedness byte of the character (+0x104 of its data at +0x2C)
- *     differs from the player's court side
+ *     when the clips of the character do not face the way that its side of
+ *     the court needs
  *   - swing phase blocked: the position of the junk swing animation
  *   - recovering: the vector stored at +0x70 of the recovery state
  * Otherwise x, y and z are zero; the original leaves the fourth lane unset.
@@ -150,9 +152,8 @@ vec3 pongPlayer::GetSwingTargetVector() const {
         const uint32_t playerIndex = m_pSwingBlender->m_playerIndex;
         vec3 target = m_pSwingBlender->m_motion;
 
-        const void* character = plrPlayerMgr_GetCharData(g_pGameData, playerIndex);
-        const uint8_t handedness = FieldAt<uint8_t>(ReadGuestPtr<void>(character, 0x2C), 0x104);
-        if (handedness != MatchSlots()->m_unk40[playerIndex]) {
+        const uint8_t facesNegZ = GetPlayerCharData(playerIndex).m_pCreature->m_bFacingDownNegZ;
+        if (facesNegZ != MatchSlots()->m_unk40[playerIndex]) {
             target.x    = g_hitVectorFlip.x - target.x;
             target.y    = g_hitVectorFlip.y - target.y;
             target.z    = g_hitVectorFlip.z - target.z;

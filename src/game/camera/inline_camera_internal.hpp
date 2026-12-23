@@ -47,7 +47,7 @@ inline CMtoCSAdapter* GetMatchCamera() {
 
 /** Of the picture, in frames per second. */
 inline float GetFrameRate() {
-    return FieldAt<float>(g_pShell, 0x208);
+    return static_cast<const displaySettings*>(g_pShell)->m_refreshRate;
 }
 
 inline bool IsCameraPosZ() {

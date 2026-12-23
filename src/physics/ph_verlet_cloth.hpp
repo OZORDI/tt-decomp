@@ -116,15 +116,15 @@ private:
     void  FollowInstance();                                                                 // @ 0x823404B0
     void  UpdatePartMotions();
 
-    void CollideWithGeometry(phBoundGeometryLayout* bound, const phVec4* slack, const phVec4* margin,
+    void CollideWithGeometry(phBoundGeometry* bound, const phVec4* slack, const phVec4* margin,
                              int hasFriction);                                              // @ 0x82339240
-    void CollideWithSphere(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+    void CollideWithSphere(const phBound* bound, int part, const phVec4* slack, const phVec4* margin,
                            int hasFriction);                                                // @ 0x82338588
-    void CollideWithCapsule(const phBoundCapsuleLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+    void CollideWithCapsule(const phBoundCapsule* bound, int part, const phVec4* slack, const phVec4* margin,
                             int hasFriction);                                               // @ 0x82338730
-    void CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout* bound, int part, const phVec4* slack,
+    void CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound, int part, const phVec4* slack,
                                    const phVec4* margin, int hasFriction);                  // @ 0x823389E8
-    void CollideWithRound(const phBoundLayout* bound, int part, const phVec4* slack, const phVec4* margin,
+    void CollideWithRound(const phBound* bound, int part, const phVec4* slack, const phVec4* margin,
                           int hasFriction);
     void CollideOnPathWithBound(phBound* bound, const phMat44* lastMatrix, const phMat44* matrix,
                                 const phVec4* keptVelocity, const phVec4* minLengthSq);     // @ 0x82337360

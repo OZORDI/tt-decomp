@@ -233,7 +233,7 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
                 (archetype->m_includeFlags & includeFlags) == 0) {
                 continue;
             }
-            phBoundLayout* bound = phLevel_GetBound(instance);
+            phBound* bound = phLevel_GetBound(instance);
             const phVec4 boundCenter = phLevel_GetCentre(instance);
             alignas(16) const phVec4 offset = *center - boundCenter;
             const float distance = bound->m_radiusAboutCentroid + radius;
@@ -361,7 +361,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
     if (hit != nullptr) {
         hit->m_depth = 0.0f;
     }
-    phBoundLayout* bound = phLevel_GetBound(instance);
+    phBound* bound = phLevel_GetBound(instance);
     const phVec4 center = phLevel_GetCentre(instance);
 
     alignas(16) phImpactList impacts;

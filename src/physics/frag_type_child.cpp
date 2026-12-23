@@ -66,7 +66,7 @@ fragTypeChildLayout* fragTypeChild_Constructor(
 static void PlaceDrawable(uint32_t* pointer, const grcResourceMap* map, void* shaders, bool keepsSkeletonData) {
     phResource_Fixup(pointer, map);
     fragDrawable* drawable = phGuestPtr<fragDrawable>(*pointer);
-    phBoundLayout* bound = drawable->m_pBound;
+    phBound* bound = drawable->m_pBound;
     AnimSkeletonData* const skeletonData = drawable->m_pSkeleton;
     drawable->m_pBound = nullptr;
     if (keepsSkeletonData) {

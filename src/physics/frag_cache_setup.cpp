@@ -35,7 +35,7 @@ namespace rage {
 namespace {
 
 const uint16_t kNotInLevel = 0xFFFF;
-const uint8_t  kCapsule = 1;  // phBoundLayout::m_type
+const uint8_t  kCapsule = 1;  // phBound::m_type
 
 BitSetLayout* CreateBitSet() {
     BitSetLayout* set = phGuestPtr<BitSetLayout>(phHeap_Allocate(sizeof(BitSetLayout)));
@@ -47,7 +47,7 @@ BitSetLayout* CreateBitSet() {
 }
 
 /** Puts a copy of a child's bound in its place. Returns the copy. */
-uint32_t CloneChild(phBoundCompositeLayout* composite, int index) {
+uint32_t CloneChild(phBoundComposite* composite, int index) {
     const uint32_t clone = AddressOf(composite->GetChild(index)->Clone());
     SetChildBound(composite, index, clone);
     return clone;
@@ -107,7 +107,7 @@ void fragCacheEntry::CreateBound(const fragState* from) {
         memcpy(phGuestPtr(m_state.m_pLastMatrices), matrices, matricesSize);
     }
 
-    const phBoundCompositeLayout* source = phGuestPtr<const phBoundCompositeLayout>(type->m_pBound);
+    const phBoundComposite* source = phGuestPtr<const phBoundComposite>(type->m_pBound);
     phBoundComposite* bound = new phBoundComposite;
     m_pBound = AddressOf(bound);
     AddBoundReference(m_pBound);
@@ -187,7 +187,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
     }
 
     if ((type->m_flags & fragTypeLayout::kCloneBoundPartsInCache) != 0) {
-        phBoundCompositeLayout* bound = phGuestPtr<phBoundCompositeLayout>(m_pBound);
+        phBoundComposite* bound = phGuestPtr<phBoundComposite>(m_pBound);
         for (int i = 0; i < bound->m_childCount; i++) {
             if (phGuestPtr<const uint32_t>(bound->m_pChildren)[i] != 0) {
                 CloneChild(bound, i);
@@ -200,7 +200,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
 
     inst = Inst();
     if (inst->m_levelIndex != kNotInLevel &&
-        phGuestPtr<const phBoundLayout>(m_pBound)->m_radiusAboutCentroid != oldRadius) {
+        phGuestPtr<const phBound>(m_pBound)->m_radiusAboutCentroid != oldRadius) {
         static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(inst->m_levelIndex, oldRadius);
     }
 }
@@ -211,10 +211,10 @@ void fragCacheEntry::CreateRope() {
     if (type->m_becomeRope == 0) {
         return;
     }
-    phBoundCompositeLayout* bound = phGuestPtr<phBoundCompositeLayout>(m_pBound);
+    phBoundComposite* bound = phGuestPtr<phBoundComposite>(m_pBound);
     for (int i = 0; i < type->m_childCount; i++) {
         if (!m_state.IsMissing(i) &&
-            phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(bound->m_pChildren)[i])->m_type != kCapsule) {
+            phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(bound->m_pChildren)[i])->m_type != kCapsule) {
             nop_8240E6D0("Fragment type %s requests rope in its tuning, but has non-capsules bounds.",
                          phGuestPtr<const char>(type->m_pName));
             return;

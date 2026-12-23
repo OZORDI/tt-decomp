@@ -3,13 +3,15 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "pong_ball_audio.hpp"
 #include "pong_ball_internal.hpp"
 
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/player/ai_player.hpp"
-#include "rage/audio/aud_control.hpp"
+#include "game/player/player_char_data.hpp"
+#include "game/player/plyr_intensity_mgr.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/audio/aud_driver.hpp"
 #include "rage/audio/aud_text_file.hpp"
@@ -17,7 +19,6 @@
 #include "game/data/gd_game_data.hpp"
 
 #include <cstring>
-#include <new>
 
 using namespace pongGuest;
 
@@ -34,7 +35,6 @@ float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more sp
 
 extern bool  IsOfflineMatch();                                                                // @ 0x822823E0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);                 // @ 0x821DC2A0  a level
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);              // @ 0x821C9C00
 extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
 extern void  audControl_SetVolume(rage::audControl* pControl, float volume);           // @ 0x82162218
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);      // @ 0x820C0B40
@@ -62,22 +62,8 @@ constexpr int32_t kZoneLoudness[] = {1, 1, 2, 1, 3, 2, 0, 0, 0, 1, 2, 1};
 pongAudioManager* Manager() {
     return static_cast<pongAudioManager*>(g_pAudioManager);
 }
-uint32_t ToGuest(const void* pointer) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
-}
-rage::audControl3d* Sound3d(uint8_t (&sound)[0xA0]) {
-    return reinterpret_cast<rage::audControl3d*>(sound);
-}
 void SetPosition(rage::audControl3d* sound, const vec3* position) {
     sound->SetPosition(*reinterpret_cast<const rage::audVector*>(position));
-}
-
-// The virtual functions of audControl by their slots in the original.
-bool SetSound(rage::audControl* sound, const char* name) {
-    return (CallVirtual<int>(sound, 9, name) & 0xFF) != 0;
-}
-void Play(rage::audControl* sound) {
-    CallVirtual(sound, 3);
 }
 
 /** Bank with the sounds of the current level. */
@@ -111,37 +97,13 @@ void SendVoiceParameter(int32_t effect, uint32_t parameter, float value) {
 
 }  // namespace
 
-/** pongBallAudio::pongBallAudio @ 0x8228A7D8 | size: 0x404 (was rage_A7D8) */
-pongBallAudio* pongBallAudio::Construct() {
-    m_pVtable = 0x82057CDC;
-    rage::audControl3d* const impact = new (m_impactSound) rage::audControl3d;
-    rage::audControl3d* const paddle = new (m_paddleSound) rage::audControl3d;
-    rage::audControl* const   focus  = new (m_focusSound) rage::audControl;
-    rage::audControl3d* const roll   = new (m_rollSound) rage::audControl3d;
-    rage::audControl3d* const spin   = new (m_spinSound) rage::audControl3d;
-    m_minimumDistance     = 6.0f;
-    m_maximumDistance     = 15.0f;
-    m_spinMinimumDistance = 5.0f;
-    m_spinMaximumDistance = 25.0f;
-    m_spinRolloff         = 2.0f;
-    m_smashImpact         = 9.0f;
-    m_hardImpact          = 5.0f;
-    m_mediumImpact        = 3.5f;
-    m_unk300              = 24.0f;
-    m_unk304              = 10.0f;
-    m_unk308              = 6.0f;
-    m_unk30C              = 1.0f;
-    m_playerImpact        = 16.0f;
-    m_spinOffset          = 0.0f;
-    m_itemCount     = 0;
-    m_pItems        = 0;
-    m_highContacts  = 0;
-    m_isRolling     = 0;
-    m_tableContacts = 0;
-    m_contactFrame  = 0;
-    m_netFrame      = 0;
-    m_playerFrame   = 0;
-    m_unk338        = 1;
+/** pongBallAudio::pongBallAudio @ 0x8228A7D8 | size: 0x404 */
+pongBallAudio::pongBallAudio() {
+    rage::audControl3d* const impact = &m_impactSound;
+    rage::audControl3d* const paddle = &m_paddleSound;
+    rage::audControl* const   focus  = &m_focusSound;
+    rage::audControl3d* const roll   = &m_rollSound;
+    rage::audControl3d* const spin   = &m_spinSound;
 
     impact->SetDistances(m_minimumDistance, m_maximumDistance);
     audControl_SetGroup(impact, Manager()->m_pBallGroup);
@@ -168,19 +130,26 @@ pongBallAudio* pongBallAudio::Construct() {
         rage::fiAsciiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "ballsounds.list", stream);
         rage::audSkipLabel(&tokenizer);
-        m_itemCount = tokenizer.rage::fiAsciiTokenizer::GetInt();
-        uint32_t* const items = reinterpret_cast<uint32_t*>(new char*[m_itemCount]);
-        m_pItems = ToGuest(items);
-        for (int32_t i = 0; i < m_itemCount; ++i) {
+        m_materialCount = tokenizer.rage::fiAsciiTokenizer::GetInt();
+        m_materialNames = new char*[m_materialCount];
+        for (int32_t i = 0; i < m_materialCount; ++i) {
             char name[0x40];
             tokenizer.rage::fiAsciiTokenizer::GetInt();  // its number
             tokenizer.rage::fiAsciiTokenizer::GetToken(name, 0x80);
-            GuestPtr<uint32_t>(m_pItems)[i] = ToGuest(rage_strDuplicate(name));
+            m_materialNames[i] = rage_strDuplicate(name);
         }
         fiStreamBuf_Close(stream);
     }
     --g_assetManager.m_folderDepth;
-    return this;
+}
+
+/** pongBallAudio::~pongBallAudio @ 0x8228ABE0 | size: 0x50 (body 0x8228AC30, size 0x124) */
+pongBallAudio::~pongBallAudio() {
+    if (m_materialNames != nullptr) {
+        for (int32_t i = 0; i < m_materialCount; ++i)
+            rage_free(m_materialNames[i]);
+        delete[] m_materialNames;
+    }
 }
 
 /**
@@ -196,11 +165,11 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
     const bool hasOtherSounds  = isBigBall || isPong;
     const char* const bank     = LevelBank();
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    rage::audControl3d* const impact = Sound3d(m_impactSound);
-    rage::audControl3d* const roll   = Sound3d(m_rollSound);
+    rage::audControl3d* const impact = &m_impactSound;
+    rage::audControl3d* const roll   = &m_rollSound;
     SetPosition(impact, position);
     SetPosition(roll, position);
-    SetPosition(Sound3d(m_spinSound), position);
+    SetPosition(&m_spinSound, position);
 
     const int32_t framesSinceContact = static_cast<int32_t>(g_frameNumber) - m_contactFrame;
     if (collision == BALL_HIT_TABLE || collision == BALL_HIT_UNKNOWN)
@@ -212,29 +181,29 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
         bool hasSound = false;
         if (collision == BALL_HIT_TABLE) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_BOUNCE", bank);
-            hasSound = !hasOtherSounds && SetSound(roll, name);
+            hasSound = !hasOtherSounds && roll->SetSound(name);
         } else if (collision == BALL_HIT_UNKNOWN) {
-            if (material < m_itemCount) {
+            if (material < m_materialCount) {
                 rage_snprintf(name, sizeof(name), "%s:%s_BOUNCE", bank,
-                              GuestPtr<const char>(GuestPtr<uint32_t>(m_pItems)[material]));
-                hasSound = !hasOtherSounds && SetSound(roll, name);
+                              m_materialNames[material]);
+                hasSound = !hasOtherSounds && roll->SetSound(name);
             } else {
                 nop_8240E6D0("[pongBallAudio] Sound index %d out of range!", material);
             }
         }
         if (hasSound)
-            Play(roll);
-        m_isRolling = 1;
+            roll->Play();
+        m_isRolling = true;
     }
     if (framesSinceContact < 2 && framesSinceContact != m_contactFrame) {
         ++m_highContacts;
         return false;
     }
-    if ((CallVirtual<int>(roll, 19) & 0xFF) != 0 && !isAtTable)  // IsActive
-        CallVirtual(roll, 4);                                    // Stop
+    if (roll->IsActive() && !isAtTable)
+        roll->Stop();
     m_highContacts = 0;
     if (!isAtTable)
-        m_isRolling = 0;
+        m_isRolling = false;
 
     bool  hasSound     = false;
     float volume       = 1.0f;
@@ -245,27 +214,27 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
             return false;
         if (isPong) {
             rage_snprintf(name, sizeof(name), "%s:PONG_BALL_TABLE", bank);
-            hasSound     = SetSound(impact, name);
+            hasSound     = impact->SetSound(name);
             reverbVolume = tuning.m_unk090[5];
         } else if (isBigBall) {
             rage_snprintf(name, sizeof(name), "HUD:KICKBALL_TABLE");
-            hasSound     = SetSound(impact, name);
+            hasSound     = impact->SetSound(name);
             reverbVolume = tuning.m_unk090[5];
         } else if (impactSquared >= m_smashImpact * kImpactScale) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_SMASH", bank);
-            hasSound     = SetSound(impact, name);
+            hasSound     = impact->SetSound(name);
             reverbVolume = tuning.m_unk090[3];
         } else if (impactSquared >= m_hardImpact * kImpactScale) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_HARD", bank);
-            hasSound     = SetSound(impact, name);
+            hasSound     = impact->SetSound(name);
             reverbVolume = tuning.m_unk090[2];
         } else if (impactSquared >= m_mediumImpact * kImpactScale) {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_MEDIUM", bank);
-            hasSound     = SetSound(impact, name);
+            hasSound     = impact->SetSound(name);
             reverbVolume = tuning.m_unk090[1];
         } else {
             rage_snprintf(name, sizeof(name), "%s:BALL_TABLE_SOFT", bank);
-            hasSound     = SetSound(impact, name);
+            hasSound     = impact->SetSound(name);
             reverbVolume = tuning.m_unk090[0];
         }
         ++m_tableContacts;
@@ -274,7 +243,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
     case BALL_HIT_NET:
         rage_snprintf(name, sizeof(name), isPong ? "%s:PONG_BALL_NET" : "%s:BALL_NET", bank);
         reverbVolume = tuning.m_unk090[isPong ? 5 : 4];
-        hasSound     = SetSound(impact, name);
+        hasSound     = impact->SetSound(name);
         if (IsSoonAfter(m_netFrame, 2.0f))
             hasSound = false;
         else
@@ -290,7 +259,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
                 rage_snprintf(name, sizeof(name), "HUD:KICKBALL_PERSON");
             else
                 rage_snprintf(name, sizeof(name), "%s:BALL_HIT_PERSON", bank);
-            hasSound = SetSound(impact, name);
+            hasSound = impact->SetSound(name);
         }
         reverbVolume = 0.0f;
         if (IsSoonAfter(m_playerFrame, 3.0f))  // @ 0x825C2EA0
@@ -319,13 +288,13 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
             if (material == kFloorMaterial && position->y <= BallRestHeight() && MatchSlots()->m_trainingType > 0)
                 volume = 0.25f;  // @ 0x825C8080
             rage_snprintf(name, sizeof(name), "%s:%s%s", Manager()->GetLevelBankName(),
-                          GuestPtr<const char>(GuestPtr<uint32_t>(m_pItems)[material]), loudness);
+                          m_materialNames[material], loudness);
         } else if (isBigBall) {
             rage_snprintf(name, sizeof(name), "HUD:KICKBALL_TABLE");
             volume = 0.5f;
         }
         if (!isPong || material == kNetMaterial)
-            hasSound = SetSound(impact, name);
+            hasSound = impact->SetSound(name);
         m_tableContacts = 0;
         break;
     }
@@ -338,7 +307,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
         return false;
     audControl_SetVolume(impact, volume);
     impact->SetReverbVolume(reverbVolume);
-    Play(impact);
+    impact->Play();
     return true;
 }
 
@@ -351,15 +320,14 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     const char* const bank = LevelBank();
     const bool isBigBall = IsBigBall();
     const bool isPong    = UsesPongSounds();
-    m_isRolling     = 0;
+    m_isRolling     = false;
     m_tableContacts = 0;
     m_highContacts  = 0;
     m_contactFrame  = 0;
     m_netFrame      = 0;
     m_playerFrame   = 0;
-    const float rally = ClampToRange(FieldAt<float>(g_pIntensityMgr, 0x88), 0.0f, 1.0f);
-    void* const character    = plrPlayerMgr_GetCharData(g_pGameData, slot);
-    const int32_t paddleType = FieldAt<int32_t>(ReadGuestPtr<void>(character, 0x34), 0x1C);
+    const float rally = ClampToRange(static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_deepRally, 0.0f, 1.0f);
+    const int32_t paddleType = GetPlayerCharData(slot).m_pAudio->m_paddleSound;
 
     const pongBallHitData& hit = g_playerShots[slot].m_hit;
     const int32_t swingType = hit.m_swingType;
@@ -371,21 +339,21 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     char  name[0x40];
     float volume       = 1.0f;
     float reverbVolume = 1.0f;
-    rage::audControl3d* const paddle = Sound3d(m_paddleSound);
+    rage::audControl3d* const paddle = &m_paddleSound;
     if (isPong) {
         rage_snprintf(name, sizeof(name), "%s:PONG_BALL_PADDLE", bank);
-        SetSound(paddle, name);
+        paddle->SetSound(name);
         reverbVolume = g_pAudioTuning->m_unk090[5];
     } else if (isBigBall) {
         rage_snprintf(name, sizeof(name), "HUD:KICKBALL_PADDLE");
-        SetSound(paddle, name);
+        paddle->SetSound(name);
         reverbVolume = g_pAudioTuning->m_unk090[5];
     } else if (rally > g_pAudioTuning->m_unk1B4[1]) {
         const char* const cue = paddleType == 0   ? "BALL_PADDLE_RALLYHIT"
                                 : paddleType == 1 ? "BALL_PENPADDLE_RALLYHIT"
                                                   : "BALL_PROPADDLE_RALLYHIT";
         rage_snprintf(name, sizeof(name), "%s:%s", bank, cue);
-        SetSound(paddle, name);
+        paddle->SetSound(name);
         const float start  = g_pAudioTuning->m_unk1B4[1];
         const float lowest = g_pAudioTuning->m_unk1B4[2];
         volume = 1.0f / (1.0f - start) * (rally - start) * (1.0f - lowest) + lowest;
@@ -401,12 +369,12 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         else if (loudness == kTrickyLoudness)
             reverbVolume = 0.0f;
         rage_snprintf(name, sizeof(name), "%s:%s", bank, kPaddleCues[loudness][paddleType]);
-        SetSound(paddle, name);
+        paddle->SetSound(name);
     }
 
     if (isFocusShot && MatchSlots()->m_unkAC[slot][2].m_isSet) {
-        rage::audControl* const focus = reinterpret_cast<rage::audControl*>(m_focusSound);
-        SetSound(focus, name);
+        rage::audControl* const focus = &m_focusSound;
+        focus->SetSound(name);
         const pongAudioTuning& tuning = *g_pAudioTuning;
         const int32_t effect = tuning.m_voiceEffect;
         if (Manager()->m_isEnabled) {
@@ -419,29 +387,29 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         focus->m_effectVolume = focusMeter;
         focus->m_changes |= rage::kAudChangeEffectVolume;
         focus->SetReverbVolume(1.0f);
-        Play(focus);
+        focus->Play();
     } else {
         SetPosition(paddle, position);
         audControl_SetVolume(paddle, volume);
         paddle->SetReverbVolume(reverbVolume);
-        Play(paddle);
+        paddle->Play();
     }
     PlaceSpin(slot, position, false);
 }
 
 /** pongBallAudio::PlayRobotLaunch @ 0x8228BC88 | size: 0xD0 (was pg_BC88_g) */
 void pongBallAudio::PlayRobotLaunch(const vec3* position) {
-    m_isRolling     = 0;
+    m_isRolling     = false;
     m_tableContacts = 0;
     rage::audControl3d* sound = nullptr;
     if (Manager()->m_pControlPool != nullptr)
         sound = static_cast<rage::audControl3d*>(Manager()->m_pControlPool->Get(true, true));
-    SetSound(sound, "LS_LVL_TRAINING:ROBOPONG_LAUNCH");  // the original does not check for null either
+    sound->SetSound("LS_LVL_TRAINING:ROBOPONG_LAUNCH");  // the original does not check for null either
     audControl_SetGroup(sound, Manager()->m_pBallGroup);
     SetPosition(sound, position);
     sound->SetReverbVolume(1.0f);
     audControl_SetVolume(sound, 0.5f);
-    Play(sound);
+    sound->Play();
     PlaceSpin(1, position, true);
 }
 
@@ -467,14 +435,14 @@ void pongBallAudio::PlaceSpin(int32_t slot, const vec3* position, bool isAfterLa
     const char* const backCue  = isAfterLaunch ? "HUD:BALL_BACKSPIN" : "HUD:BACKSPIN_WHOOSH";
     const char* const leftCue  = isAfterLaunch ? "HUD:BALL_SIDESPIN_LEFT" : "HUD:SIDESPIN_LEFT_WHOOSH";
     const char* const rightCue = isAfterLaunch ? "HUD:BALL_SIDESPIN_RIGHT" : "HUD:SIDESPIN_RIGHT_WHOOSH";
-    rage::audControl3d* const sound = Sound3d(m_spinSound);
+    rage::audControl3d* const sound = &m_spinSound;
     if (!g_ballSoundOffsetEnabled) {
         if (!(vertical > 0.0f) && !(side > 0.0f))
             return;
         const bool isVertical = vertical > 0.0f && side > 0.0f ? vertical - g_ballSpinSoundMargin > side
                                                                : vertical > side;
         const char* const cue = isVertical ? (isTopspin ? topCue : backCue) : (isLeft ? leftCue : rightCue);
-        if (SetSound(sound, cue))
+        if (sound->SetSound(cue))
             SetPosition(sound, position);
         return;
     }
@@ -486,7 +454,7 @@ void pongBallAudio::PlaceSpin(int32_t slot, const vec3* position, bool isAfterLa
         cue = rightCue;
     else
         return;
-    if (!SetSound(sound, cue))
+    if (!sound->SetSound(cue))
         return;
     alignas(16) vec3 place = *position;
     if (right > 0.0f)
