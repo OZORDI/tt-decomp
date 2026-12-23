@@ -223,6 +223,7 @@ set(SOURCES
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
     src/game/camera/camera_bounds.cpp
+    src/game/camera/inline_camera.cpp
     src/game/camera/inline_cinematics.cpp
     src/game/camera/match_camera.cpp
     src/game/camera/pong_camera.cpp
