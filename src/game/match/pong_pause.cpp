@@ -49,6 +49,12 @@ bool pongPauseContext::OnActivate() {
     return true;
 }
 
+/** pongPauseContext::OnDeactivate @ 0x82309E00. The same function as pongDialogContext's. */
+bool pongPauseContext::OnDeactivate() {
+    m_pHud = nullptr;
+    return true;
+}
+
 /** pongPauseContext::LoadMovie @ 0x82308AD0 | size: 0x98 */
 void pongPauseContext::LoadMovie() {
     rage_debugLog("Loading pause menu...");

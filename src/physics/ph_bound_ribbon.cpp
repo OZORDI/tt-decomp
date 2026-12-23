@@ -130,14 +130,14 @@ void phBoundRibbon::SetMaterial(uint32_t materialId) {
 // ── Curves ──────────────────────────────────────────────────────────────────
 
 void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent) const {
-    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3WM*>(outPoint), unk, t,
-                                        reinterpret_cast<Vector3WM*>(outTangent), nullptr);
+    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unk, t,
+                                        reinterpret_cast<Vector3*>(outTangent), nullptr);
 }
 
 void phBoundRibbon::EvaluateCurves(phVec4* outEdges, float t, phVec4* outTangent) const {
-    const cvCurve<Vector3WM>* const curves[2] = {GetCurve(0), GetCurve(1)};
-    Vector3WM* const tangents[2] = {reinterpret_cast<Vector3WM*>(outTangent), nullptr};
-    GetCurve(0)->EvaluateMany(2, curves, reinterpret_cast<Vector3WM*>(outEdges), -1, t, tangents);
+    const cvCurve<Vector3>* const curves[2] = {GetCurve(0), GetCurve(1)};
+    Vector3* const tangents[2] = {reinterpret_cast<Vector3*>(outTangent), nullptr};
+    GetCurve(0)->EvaluateMany(2, curves, reinterpret_cast<Vector3*>(outEdges), -1, t, tangents);
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
@@ -162,18 +162,18 @@ void phVec4Array_Resize(void* array, int count) {
     sizes[0] = static_cast<uint16_t>(count);
 }
 
-static void AllocatePoints(cvCurve<Vector3WM>* curve, int count) {
+static void AllocatePoints(cvCurve<Vector3>* curve, int count) {
     curve->m_points = nullptr;
     if (count != 0) {
         const bool overflows = static_cast<uint32_t>(count) > 0x0FFFFFFFu;
         curve->m_points =
-            static_cast<Vector3WM*>(rage_Alloc(overflows ? 0xFFFFFFFFu : count * static_cast<uint32_t>(sizeof(Vector3WM))));
+            static_cast<Vector3*>(rage_Alloc(overflows ? 0xFFFFFFFFu : count * static_cast<uint32_t>(sizeof(Vector3))));
     }
     curve->m_pointCapacity = static_cast<uint16_t>(count);
 }
 
 /** @ 0x822A2948 | size: 0x198. Text form: name[count] open|closed { x y z ... } */
-void cvCurve_Load(cvCurve<Vector3WM>* curve, void* tokenizer) {
+void cvCurve_Load(cvCurve<Vector3>* curve, void* tokenizer) {
     char name[128];
     phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
     char* bracket = strrchr(name, '[');
@@ -232,7 +232,7 @@ bool phBoundRibbon::Load_v110(void* tokenizer) {
         } else if (g_pCurveManager != 0) {
             curve = phGuestVCall<5, uint32_t>(phGuestPtr<void>(g_pCurveManager), tokenizer);
         } else {
-            cvCurve<Vector3WM>* created = new cvCurve<Vector3WM>;
+            cvCurve<Vector3>* created = new cvCurve<Vector3>;
             cvCurve_Load(created, tokenizer);
             curve = phGuestAddress(created);
         }
