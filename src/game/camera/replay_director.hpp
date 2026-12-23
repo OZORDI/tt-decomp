@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "../data/xml_data_node.hpp"
+#include "scene/sg_node.hpp"
 #include "../match/pong_context.hpp"
 #include "gd_timeline.hpp"
 
@@ -14,16 +14,14 @@
  * Turns the messages of the game into events of the replay's timeline, by which the cameras of a replay are chosen,
  * and marks the end of a point that is worth showing again.
  */
-class pongCSReplayDirector : public xmlDataNode, public pongMessageSink {
+class pongCSReplayDirector : public sgNode, public pongMessageSink {
 public:
     ~pongCSReplayDirector() override = default;           // [0]  @ 0x824222C8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82422460
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x824223B0
-    virtual void Create();                                // [23] @ 0x82422340
-    virtual void Destroy();                               // [24] @ 0x82422398
-    /** Creates the object for the reader of game data. @ 0x824223C0 */
-    static xmlNode* CreateObject();
+    void Initialize() override;                           // [23] @ 0x82422340
+    void Terminate() override;                            // [24] @ 0x82422398
 
     void OnMessage(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82422498
 

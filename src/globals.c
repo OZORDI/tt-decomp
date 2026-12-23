@@ -28,7 +28,6 @@ extern const double lbl_8202CFF4; /* 8-byte .rdata constant */
 extern uint32_t lbl_825C803C;     /* 8 bytes .data — aiTypeId / attrHash / xmlNodeStruct_typeId alias */
 extern uint32_t lbl_825C8038;     /* 4 bytes .data — aiTypeId / attrHash alias */
 extern uint32_t lbl_825CAF88;     /* 4 bytes .data — resource/string field type slot */
-extern uint32_t lbl_825C93D0;     /* 8 bytes .data — cameraProperty2 / sgNode_typeId alias */
 extern uint8_t  g_zeroVector[16]; /* 16 zero bytes */
 extern uint8_t  lbl_82619BE0[16]; /* SIMD comparison mask */
 extern float    lbl_825C5938[4];  /* 16 bytes .data — input scale / msgSink init */
@@ -499,7 +498,6 @@ int32_t g_atexit_guard_1 = 0;              // @ 0x8273304C
 
 // Camera system
 uint32_t g_cameraProperty1   = 0;          // @ 0x825C8A40
-uint32_t g_cameraProperty2   = 0;          // @ 0x825C93D0
 uint8_t  g_cameraResetFlag       = 0;         // @ 0x8260641A
 int32_t  g_cameraState           = -1;        // @ 0x825C5EB8
 float    g_cameraCounterLimit    = 99999.0f;  // @ 0x825C5EBC
@@ -705,8 +703,6 @@ void* g_pPlayerMgr  = NULL;                // @ 0x82606430
 // Selected character index
 
 // Scene graph type IDs
-uint32_t g_sgNode_typeId       = 0;        // @ 0x825C93D0
-uint32_t g_sgRMDrawable_typeId = 0;        // @ 0x825C2D78
 
 // Slow motion manager
 

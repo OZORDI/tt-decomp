@@ -18,7 +18,6 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/audio/aud_control.hpp"
-#include "../../scene/sg_physical.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -27,10 +26,6 @@ using namespace pongGuest;
 
 extern uint32_t g_activeBallNodePtr;           // @ 0x82606570
 extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
-extern uint32_t g_messageSinkCount;            // @ 0x825F3864
-extern void*    g_messageSinks[256];           // @ 0x825F3868
-extern uint32_t g_messageSinkGroups[256];      // @ 0x825F3968
-extern uint8_t  g_messageSinkTargets[64];      // @ 0x825F3A68
 extern void*    g_phShadowState;               // @ 0x826063C8
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
@@ -100,13 +95,6 @@ void AddToDrawBucket(pongRenderable* renderable) {
                             FieldAt<uint32_t>(g_pDrawBucketManager, 0x5C));
 }
 
-void AddMessageSink(void* sink, uint32_t group) {
-    g_messageSinkTargets[g_messageSinkCount] = 0x80;
-    g_messageSinks[g_messageSinkCount]       = sink;
-    g_messageSinkGroups[g_messageSinkCount]  = group;
-    ++g_messageSinkCount;
-}
-
 /** The last component of the rotation rows stays as it is. */
 void SetIdentity(vec3 (&matrix)[4]) {
     for (int row = 0; row < 3; ++row) {
@@ -124,34 +112,25 @@ bool io_23E0() {
     return static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) == 0 && g_gameLogicType == 0;
 }
 
-/** gmBallNode::DeletingDestructor @ 0x82280B18 | size: 0x80 */
-gmBallNode* gmBallNode::DeletingDestructor(int flags) {
-    m_pVtable  = 0x820571DC;
-    m_pVtableB = 0x82057288;
-    m_pVtableC = 0x82027B34;  // the original first stores the class's own vtable here
-    sgPhysicalObject_Destruct(this);
-    if (flags & 1)
-        rage_free(this);
-    return this;
-}
-
-/** Destructor entry for the base at +0x80. gmBallNode_SecondaryDtorThunk @ 0x82282498 | size: 0x8 */
-gmBallNode* gmBallNode_SecondaryDtorThunk(void* baseC, int flags) {
-    return reinterpret_cast<gmBallNode*>(static_cast<uint8_t*>(baseC) - 0x80)->DeletingDestructor(flags);
-}
-
 /**
- * gmBallNode_TertiaryDtorThunk @ 0x82281CF8 | size: 0x14
+ * gmBallNode::~gmBallNode @ 0x82280B18 | size: 0x80
  *
- * Slot 0 of the vtable at +0x60. Calls slot 0 of the object at +0x1C of that
- * base with whatever the caller passed as further arguments.
+ * Has only the bases to destroy. The entry of the message sink is 0x82282498.
  */
-void gmBallNode_TertiaryDtorThunk(void* baseB, uint32_t argument) {
-    CallVirtual(ReadGuestPtr<void>(baseB, 0x1C), 0, argument);
+gmBallNode::~gmBallNode() = default;
+
+/** gmBallNode::Draw @ 0x82281CF8 | size: 0x14. The object draws itself, slot 0. */
+void gmBallNode::Draw(int bucket) {
+    CallVirtual(GuestPtr<void>(m_pObject), 0, static_cast<uint32_t>(bucket));
+}
+
+/** The same function as GetTypeName in the original. */
+const char* gmBallNode::GetName() const {
+    return GetTypeName();
 }
 
 /** gmBallNode::GetTypeName @ 0x82280940 | size: 0xC */
-const char* gmBallNode::GetTypeName() {
+const char* gmBallNode::GetTypeName() const {
     return "gmBallNode";  // @ 0x820570A0
 }
 
@@ -160,12 +139,12 @@ const char* gmBallNode::GetTypeName() {
  *
  * A type id is the address of a variable that holds it.
  */
-bool gmBallNode::IsType(uint32_t typeId) {
+bool gmBallNode::IsType(uint32_t typeId) const {
     switch (typeId) {
     case 0x825C4954:
-    case 0x825C2D74:  // sgPhysicalObject
-    case 0x825C2D78:  // sgRMDrawable
-    case 0x825C93D0:  // sgNode
+    case TYPE_SG_PHYSICAL_OBJECT:
+    case TYPE_SG_RM_DRAWABLE:
+    case TYPE_SG_NODE:
         return true;
     default:
         return false;
@@ -174,11 +153,10 @@ bool gmBallNode::IsType(uint32_t typeId) {
 
 /** gmBallNode::RegisterFields @ 0x82280B98 | size: 0x1B0 */
 void gmBallNode::RegisterFields() {
-    sgRMDrawable_RegisterFields(this);  // with "Fixed" this is sgPhysicalObject_RegisterFields, inlined
+    sgPhysicalObject::RegisterFields();
     const auto add = [this](const char* name, void* field, const void* type) {
         RegisterSerializedField(this, name, field, type, 0);
     };
-    add("Fixed", &m_isFixed, &g_boolFieldType);
     add("PopFlyMinHeight", &m_popFlyMinHeight, &g_floatFieldType);
     add("Scale", &m_scale, &g_floatFieldType);
     add("VisualSpinScale", &m_visualSpinScale, &g_floatFieldType);
@@ -194,18 +172,18 @@ void gmBallNode::RegisterFields() {
 }
 
 /**
- * gmBallNode::Load @ 0x82280D48 | size: 0x560
+ * gmBallNode::Initialize @ 0x82280D48 | size: 0x560
  *
  * Loads the model and the instance through the base class, corrects what the
  * file cannot say about a ball, limits the settings, creates the effects and
  * publishes the pace of the game in the match settings.
  */
-void gmBallNode::Load() {
+void gmBallNode::Initialize() {
     fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "$/props");
-    m_matrix[3].x = 0.0f;
-    m_matrix[3].y = 4.0f;  // @ 0x825C90BC
-    m_matrix[3].z = 0.0f;
-    sgPhysicalObject_Initialize(this);
+    m_matrix.row[3].x = 0.0f;
+    m_matrix.row[3].y = 4.0f;  // @ 0x825C90BC
+    m_matrix.row[3].z = 0.0f;
+    sgPhysicalObject::Initialize();
     --g_assetManager[0x600 / 4];
 
     void* const instance  = GuestPtr<void>(m_pInstance);
@@ -243,16 +221,16 @@ void gmBallNode::Load() {
     fxBallSplash2D* const splash = new fxBallSplash2D;
     m_pSplash = AddressOf(splash);
     splash->Reset();
-    AddMessageSink(splash, 1);
+    RegisterMessageSink(splash, 1);
     for (auto& marks : splash->m_frameMarks) {
         for (fxBallSplash2D::Mark& mark : marks)
             mark.m_isActive = 0;
     }
-    AddMessageSink(&m_pVtableC, 35);
+    RegisterMessageSink(this, 35);
 
     g_activeBallNodePtr = AddressOf(this);
     FieldAt<uint32_t>(ReadGuestPtr<void>(g_phShadowState, 0x08), 0x460) = AddressOf(this);
-    FieldAt<int32_t>(GuestPtr<void>(m_pDrawable), 0x0C) = 2;
+    FieldAt<int32_t>(GuestPtr<void>(m_pObject), 0x0C) = 2;
 
     FieldAt<float>(g_pGameData, 0x9C)    = m_gamePace;
     FieldAt<float>(g_pGameData, 0xA0)    = m_gamePace;
@@ -267,12 +245,12 @@ void gmBallNode::Load() {
 }
 
 /**
- * gmBallNode::Unload @ 0x82281368 | size: 0xA0
+ * gmBallNode::Terminate @ 0x82281368 | size: 0xA0
  *
  * Clears the pointer to the ball object, frees what the node owns and clears
  * the pointer to the active node. The fields keep their old values.
  */
-void gmBallNode::Unload() {
+void gmBallNode::Terminate() {
     *GuestPtr<uint32_t>(g_gameBallStatePtr) = 0;
     for (uint32_t trail : m_pTrails)
         rage_free(GuestPtr<void>(trail));
@@ -296,9 +274,9 @@ void gmBallNode::ResetEffects() {
 
 /** gmBallNode::Reset @ 0x82281408 | size: 0x228 */
 void gmBallNode::Reset() {
-    CallVirtual<void, const vec3*>(this, 32, m_matrix);
+    SetMatrix(m_matrix);
     ResetEffects();
-    CallVirtual(this, 35, 0);
+    SetVisible(false);
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
     if (LevelState(Level(), instance->m_levelIndex) == PH_STATE_ACTIVE)
@@ -329,7 +307,7 @@ void gmBallNode::Reset() {
  * velocity, feeds the trails and moves the sounds, the effects and the fade.
  */
 void gmBallNode::Update() {
-    FieldAt<uint8_t>(g_pShadowMap, g_phFrameIndex + 0x440) = CallVirtual<uint8_t>(this, 34);
+    FieldAt<uint8_t>(g_pShadowMap, g_phFrameIndex + 0x440) = IsVisible();
     if (IsReplayPlaying()) {
         PlaceFromReplay();
         BallPath_CopyForFrame(static_cast<pongLerpCorrection*>(g_pBallPredictManager));
@@ -424,7 +402,7 @@ void gmBallNode::Update() {
 
 /** gmBallNode::Draw @ 0x82281C10 | size: 0xE8 */
 void gmBallNode::Draw() {
-    void* const drawable = GuestPtr<void>(m_pDrawable);
+    void* const drawable = GuestPtr<void>(m_pObject);
     if (FieldAt<uint32_t>(drawable, 0x60) != 0)
         CallVirtual(drawable, 1);
     if (m_pTrails[0] != 0)
@@ -443,47 +421,42 @@ void gmBallNode::Draw() {
     }
 }
 
-/**
- * gmBallNode::HandleMessage @ 0x82281D10 | size: 0x300
- *
- * Slot 1 of the vtable at +0x80.
- */
-void gmBallNode::HandleMessage(void* baseC, const uint16_t* message) {
-    auto* const node = reinterpret_cast<gmBallNode*>(static_cast<uint8_t*>(baseC) - 0x80);
-    switch (*message) {
+/** gmBallNode::OnMessage @ 0x82281D10 | size: 0x300 */
+void gmBallNode::OnMessage(const pongMessage* message) {
+    switch (message->m_id) {
     case 0x23:
     case 0x2803:
     case 0x2802:
     case 0x86B:
-        CallVirtual(node, 35, 1);
+        SetVisible(true);
         break;
     case 0x24:
     case 0x2801:
-        CallVirtual(node, 35, 0);
+        SetVisible(false);
         break;
     case 0x81E:
     case 0x81F:
-        node->m_resetWhenActive = 1;
+        m_resetWhenActive = 1;
         break;
     case 0x821:
-        node->m_resetWhenActive = 0;
+        m_resetWhenActive = 0;
         break;
     case 0x29: {  // fade to a value in a time
         float value, duration;
-        Message_ReadArguments(reinterpret_cast<const pongMessage*>(message), "ff", &value, &duration);
-        node->m_fadeStart = node->m_fadeValue;
-        node->m_fadeEnd   = value;
+        Message_ReadArguments(message, "ff", &value, &duration);
+        m_fadeStart = m_fadeValue;
+        m_fadeEnd   = value;
         if (duration <= 0.0f) {
-            node->m_fadeValue = value;
-            node->m_fadeTime  = -1.0f;  // @ 0x825C5938
+            m_fadeValue = value;
+            m_fadeTime  = -1.0f;  // @ 0x825C5938
         } else {
-            node->m_fadeDuration = duration;
-            node->m_fadeTime     = 0.0f;
+            m_fadeDuration = duration;
+            m_fadeTime     = 0.0f;
         }
         break;
     }
     case 0x810:
-        CallVirtual(node, 25);
+        Reset();
         break;
     case 1:
         ++FieldAt<int32_t>(g_pBallPredictManager, 0x2C);
@@ -497,46 +470,12 @@ void gmBallNode::HandleMessage(void* baseC, const uint16_t* message) {
 }
 
 /** gmBallNode::gmBallNode @ 0x822809B8 | size: 0x160 (was ph_09B8) */
-gmBallNode* gmBallNode::Construct() {
-    sgPhysicalObject_Construct(this);
-    m_popFlyMinHeight = 1.0f;
-    m_scale           = 1.0f;
-    m_isLoaded        = 1;
-    m_resetWhenActive = 1;
-    m_visualSpinScale = 1.0f;
-    m_pVtable         = 0x820571DC;
-    m_pVtableB        = 0x82057288;
-    m_pVtableC        = 0x82057298;
-    m_pTrails[0]      = 0;
-    m_pTrails[1]      = 0;
-    m_pShadow         = 0;
-    m_pSpinEffect     = 0;
-    m_pSplash         = 0;
-    m_fadeValue       = 1.0f;
-    m_fadeStart       = 1.0f;
-    m_fadeEnd         = 1.0f;
-    m_fadeDuration    = 0.0f;
-    m_fadeTime        = -1.0f;  // @ 0x825C5938
-    _padE4[0]         = 0;
-    _padE4[1]         = 0;
-    _padE4[2]         = 0;
-    m_gamePace            = 0.0f;
-    m_gamePaceFactor      = 2.0f;
-    m_gamePaceNormalBias  = -0.6f;
-    m_gamePaceNetworkBias = -0.6f;
-    m_ballColorVar        = 0;
-    m_gamePaceStart       = 5;
-    m_minGamePaceDelta    = 0.0f;
-    m_maxGamePaceDelta    = 0.1f;
-    m_serveTimeout        = 10.0f;                // @ 0x825C8A50
-    m_networkFastestBallTravelTime = 0.2f;        // @ 0x825C8084
+gmBallNode::gmBallNode() {
     SetIdentity(m_lastMatrix);
-    m_velocity = {};
-    return this;
 }
 
-/** gmBallNode::CreateInstance @ 0x82282430 | size: 0x68 */
-pongBallInstance* gmBallNode::CreateInstance() {
+/** gmBallNode::NewInstance @ 0x82282430 | size: 0x68 */
+void* gmBallNode::NewInstance() {
     void* memory = cmOperatorCtor_Allocate(sizeof(pongBallInstance));
     return memory != nullptr ? cmOperatorCtor_F870_w(memory) : nullptr;
 }
@@ -590,7 +529,7 @@ void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matri
 
 /** gmBallNode::SetScale @ 0x82282318 | size: 0xC8 */
 void gmBallNode::SetScale(float scale) {
-    FieldAt<vec3>(GuestPtr<void>(m_pDrawable), 0x70) = { scale, scale, scale, scale };
+    FieldAt<vec3>(GuestPtr<void>(m_pObject), 0x70) = { scale, scale, scale, scale };
 
     void* const archetype = ReadGuestPtr<void>(GuestPtr<void>(m_pInstance), 0x04);
     void* const sphere    = rage_DynamicCast(ReadGuestPtr<void>(archetype, 0x0C), 0, g_phBoundTypeDescriptor,

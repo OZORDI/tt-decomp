@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-#include "game/data/xml_data_node.hpp"
+#include "scene/sg_node.hpp"
 #include "game/match/pong_context.hpp"
 #include "graphics/fx_ambient.hpp"
 #include "graphics/fx_crowd.hpp"
@@ -36,21 +36,20 @@ public:
  * the audience of a level and moves and draws them. They are parts of the
  * buffers and thus never freed on their own.
  */
-class fxAmbientMgr : public xmlDataNode, public pongMessageSink {
+class fxAmbientMgr : public sgNode, public pongMessageSink {
 public:
     /** Expanded inline in CreateObject. */
     fxAmbientMgr();
-    static fxAmbientMgr* CreateObject();                    //      @ 0x8237DB58
 
     ~fxAmbientMgr() override;                               // [0]  @ 0x8237DC60
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x8237DB10
     void RegisterFields() override;                         // [21] @ 0x8237E490
     const char* GetTypeName() const override { return "fxAmbientMgr"; }     // [22] @ 0x8237DB48
-    virtual void Initialize();                              // [23] @ 0x8237DCE8
-    virtual void Terminate();                               // [24] @ 0x8237DE60
-    virtual void Reset();                                   // [25] @ 0x8237DF88
-    virtual void Update();                                  // [27] @ 0x8237E128
-    virtual void Draw();                                    // [29] @ 0x8237E3A0
+    void Initialize() override;                             // [23] @ 0x8237DCE8
+    void Terminate() override;                              // [24] @ 0x8237DE60
+    void Reset() override;                                  // [25] @ 0x8237DF88
+    void Update() override;                                 // [27] @ 0x8237E128
+    void Draw() override;                                   // [29] @ 0x8237E3A0
 
     void OnMessage(const pongMessage* pMessage) override;   // [1] of the second vtable  @ 0x8237E518
 

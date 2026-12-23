@@ -40,9 +40,6 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty i
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
-/** In the image it holds its own address. */
-uint32_t g_lvlLevelMgr_typeId = 0;                      // @ 0x825C5844
-
 constexpr int kMaxEdgeModels = 50;
 grmEdgeModel* g_levelEdgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known
 
@@ -52,28 +49,10 @@ sysParam g_clothNetOption("clothnet");                  // @ 0x825CB958
 
 namespace {
 
-constexpr uint32_t kVtable     = 0x8204F2C4;
-constexpr uint32_t kSinkVtable = 0x8204F348;
-
 constexpr float    kMegabyte       = 1048576.0f;        // @ 0x8207A294
 constexpr int32_t  kFirstVersion   = 0x90;              // of the resource files
 constexpr uint32_t kPhysicalMemory = 0xE0010000;        // attributes for XMemFree
 constexpr int      kAudioTargets   = 0xC0;
-
-
-xmlNode* AsNode(sgNodeLayout* node) {
-    return reinterpret_cast<xmlNode*>(node);
-}
-xmlNode* AsNode(lvlTable* table) {
-    return AsNode(&table->m_base.m_node);
-}
-
-pongMessageSink* SinkOf(lvlLevelMgr* manager) {
-    return reinterpret_cast<pongMessageSink*>(&manager->m_sinkVtable);
-}
-lvlLevelMgr* ManagerOf(void* sink) {
-    return reinterpret_cast<lvlLevelMgr*>(static_cast<uint8_t*>(sink) - offsetof(lvlLevelMgr, m_sinkVtable));
-}
 
 int32_t ToBytes(float megabytes) {
     return static_cast<int32_t>(megabytes * kMegabyte);
@@ -105,8 +84,8 @@ template <typename T>
 void DeleteInBuffer(T*& object, const char* message) {
     if (object != nullptr) {
         rage_debugLog(message);
-        AsNode(object)->Unlink();
-        phGuestVCall<0, void, uint32_t>(object, 0);
+        object->Unlink();
+        object->~T();
         object = nullptr;
     }
 }
@@ -159,64 +138,25 @@ void AddEdgeModels(const atArray<grmEdgeModel*>& models) {
 
 // ── Creation ────────────────────────────────────────────────────────────────
 
-/** lvlLevelMgr::Construct @ 0x8223FB70 | size: 0x180 (was ph_ctor_FB70) */
-lvlLevelMgr* lvlLevelMgr::Construct() {
+/** lvlLevelMgr::lvlLevelMgr @ 0x8223FB70 | size: 0x180 (was ph_ctor_FB70) */
+lvlLevelMgr::lvlLevelMgr() :
+    m_drawsLevel(!g_noLevelDrawOption.IsSet()), m_drawsTable(!g_noTableDrawOption.IsSet()),
+    m_usesClothNet(g_clothNetOption.IsSet()) {
     g_pLevelMgr = this;
-    m_pParent = m_pNextSibling = m_pFirstChild = 0;
-    m_pVtable    = kVtable;
-    m_sinkVtable = kSinkVtable;
-    m_currentLevel       = -1;
-    m_levelBufferSize    = 0.0f;
-    m_pLevelBuffer       = nullptr;
-    m_frontEndBufferSize = 0.0f;
-    m_pFrontEndBuffer    = nullptr;
-    m_tableBufferSize    = 0.0f;
-    m_pTableBuffer       = nullptr;
-    m_pLevelLoad         = nullptr;
-    m_pTableLoad         = nullptr;
-    m_isLevelLoaded      = false;
-    m_isTableLoaded      = false;
-    m_drawsLevel         = !g_noLevelDrawOption.IsSet();
-    m_drawsTable         = !g_noTableDrawOption.IsSet();
-    m_usesClothNet       = g_clothNetOption.IsSet();
-    m_pLevel             = nullptr;
-    m_pTable             = nullptr;
-    m_pTableTop          = nullptr;
-    m_pFrontEndLevel     = nullptr;
-    m_pEnvironmentMap    = nullptr;
-    m_pEnvironmentMap2   = nullptr;
-    m_pGroundMap         = nullptr;
-    m_pRefractionMap     = nullptr;
-    m_isLevelRequested   = false;
-    m_isTableRequested   = false;
-
     constexpr uint32_t kGameMessages   = 1u << (msgGame::kEnterFrontend >> 11);
     constexpr uint32_t kInlineMessages = 1u << (msgInline::kEnvelopeStart >> 11);
-    RegisterMessageSink(SinkOf(this), kGameMessages | kInlineMessages);
-    return this;
+    RegisterMessageSink(this, kGameMessages | kInlineMessages);
 }
 
-/** lvlLevelMgr::DeletingDestructor @ 0x8223FCF0 | size: 0x88 */
-lvlLevelMgr* lvlLevelMgr::DeletingDestructor(uint32_t flags) {
-    m_pVtable    = kVtable;
-    m_sinkVtable = kSinkVtable;
-    UnregisterMessageSink(SinkOf(this));
+/** lvlLevelMgr::~lvlLevelMgr @ 0x8223FCF0 | size: 0x88. The entry of the message sink is 0x82241280. */
+lvlLevelMgr::~lvlLevelMgr() {
+    UnregisterMessageSink(this);
     g_pLevelMgr = nullptr;
-    sgNode_ScalarDtor(this, 0);     // inlined in the original
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-/** lvlLevelMgr::SinkDeletingDestructor @ 0x82241280 | size: 0x8 */
-lvlLevelMgr* lvlLevelMgr::SinkDeletingDestructor(void* sink, uint32_t flags) {
-    return ManagerOf(sink)->DeletingDestructor(flags);
 }
 
 /** lvlLevelMgr::IsType @ 0x8223FD78 | size: 0x38 */
 bool lvlLevelMgr::IsType(uint32_t typeId) const {
-    return typeId == g_lvlLevelMgr_typeId || typeId == g_sgNode_typeId;
+    return typeId == TYPE_LVL_LEVEL_MGR || typeId == TYPE_SG_NODE;
 }
 
 /** lvlLevelMgr::GetTypeName @ 0x8223FDB0 | size: 0xC */
@@ -251,12 +191,12 @@ void lvlLevelMgr::Initialize() {
     LoadFrontEndLevel();
 
     if (m_pTableTop == nullptr) {
-        m_pTableTop = lvlTableTop::Create();
+        m_pTableTop = new lvlTableTop;
         char* const name = rage_strDuplicate("tabletop");
-        rage_free(phGuestPtr(m_pTableTop->m_base.m_pName));
-        m_pTableTop->m_base.m_pName = AddressOf(name);
-        m_pTableTop->m_isFixed = 1;
-        phGuestVCall<23>(m_pTableTop);
+        rage_free(m_pTableTop->m_pName);
+        m_pTableTop->m_pName = name;
+        m_pTableTop->m_isFixed = true;
+        m_pTableTop->Initialize();
         m_pTableTop->PublishTableSize();
     }
 }
@@ -267,23 +207,23 @@ void lvlLevelMgr::Initialize() {
  * The memory of the front end's level is not freed.
  */
 void lvlLevelMgr::Terminate() {
-    m_pFirstChild = 0;
+    m_pFirstChild = nullptr;
     ReleaseReference(m_pEnvironmentMap);
     ReleaseReference(m_pEnvironmentMap2);
     ReleaseReference(m_pGroundMap);
     ReleaseReference(m_pRefractionMap);
     if (m_pTableTop != nullptr) {
-        sgPhysicalObject_RemoveFromLevel(m_pTableTop);
+        m_pTableTop->RemoveFromLevel();
     }
     if (m_pTable != nullptr) {
-        sgPhysicalObject_RemoveFromLevel(m_pTable);
+        m_pTable->RemoveFromLevel();
     }
     if (m_pLevel != nullptr) {
         m_pLevel->RemoveFromLevel();
     }
     if (m_pFrontEndLevel != nullptr) {
         m_pFrontEndLevel->RemoveFromLevel();
-        phGuestVCall<0, void, uint32_t>(m_pFrontEndLevel, 1);
+        delete m_pFrontEndLevel;
     }
     FreeBuffer(m_pTableBuffer);
     m_pFrontEndBuffer = nullptr;
@@ -297,28 +237,27 @@ void lvlLevelMgr::Terminate() {
 // ── Messages ────────────────────────────────────────────────────────────────
 
 /** lvlLevelMgr::OnMessage @ 0x8223FEB0 | size: 0x160 */
-void lvlLevelMgr::OnMessage(void* sink, const pongMessage* message) {
-    lvlLevelMgr* const self = ManagerOf(sink);
+void lvlLevelMgr::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kShotChange:
     case msgInline::kEnvelopeStart:
-        self->UpdateVisiblePieces(true);
+        UpdateVisiblePieces(true);
         break;
     case msgInline::kEnvelopeStop:
     case msgInline::kEnvelopeCutOut:
-        self->UpdateVisiblePieces(false);
+        UpdateVisiblePieces(false);
         break;
     case msgGame::kEnterFrontend:
     case msgGame::kEnterCharViewState:
-        while (self->m_pFirstChild != 0) {
-            phGuestPtr<xmlNode>(self->m_pFirstChild)->Unlink();
+        while (m_pFirstChild != nullptr) {
+            m_pFirstChild->Unlink();
         }
-        AsNode(self->m_pFrontEndLevel)->AppendTo(AsNode(self));
-        self->SetTextures(*self->m_pFrontEndLevel);
+        m_pFrontEndLevel->AppendTo(this);
+        SetTextures(*m_pFrontEndLevel);
         break;
     case msgGame::kExitFrontend:
-        AsNode(self->m_pFrontEndLevel)->Unlink();
-        self->ClearTextures();
+        m_pFrontEndLevel->Unlink();
+        ClearTextures();
         break;
     default:
         break;
@@ -424,9 +363,9 @@ void lvlLevelMgr::LoadLevel(int32_t level) {
 const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
     const gdLevelData* const data = g_pLevelDataManager->GetLevel(level);
     if (level == m_currentLevel) {
-        if (m_pFirstChild == 0) {
-            AsNode(m_pLevel)->AppendTo(AsNode(this));
-            AsNode(m_pTable)->AppendTo(AsNode(this));
+        if (m_pFirstChild == nullptr) {
+            m_pLevel->AppendTo(this);
+            m_pTable->AppendTo(this);
             SetTextures(*m_pLevel);
         }
         rage_debugLog("already loaded level: %s", data->m_pFriendlyName);
@@ -437,7 +376,7 @@ const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
         m_pLevel->RemoveFromLevel();
     }
     if (m_pTable != nullptr) {
-        sgPhysicalObject_RemoveFromLevel(m_pTable);
+        m_pTable->RemoveFromLevel();
     }
     m_currentLevel     = level;
     m_isLevelRequested = false;
@@ -526,14 +465,14 @@ void lvlLevelMgr::FinishTable() {
         return;
     }
     rage_debugLog("Finished streaming the table");
-    sgPhysicalObject_AddToLevel(m_pTable);
+    m_pTable->AddToLevel();
     AddTable();
     m_isTableLoaded = true;
 }
 
 /** lvlLevelMgr::AddLevel @ 0x82240F40 | size: 0xF0 (was game_0F40) */
 void lvlLevelMgr::AddLevel() {
-    AsNode(m_pLevel)->AppendTo(AsNode(this));
+    m_pLevel->AppendTo(this);
     m_drawsLevel = !g_noLevelDrawOption.IsSet();
     if (m_pLevel != nullptr) {
         m_pLevel->SetActive(m_drawsLevel);
@@ -543,13 +482,13 @@ void lvlLevelMgr::AddLevel() {
 /** lvlLevelMgr::AddTable @ 0x82241030 | size: 0xE0 (was game_1030) */
 void lvlLevelMgr::AddTable() {
     m_pTable->FindShaderVars();
-    AsNode(m_pTable)->AppendTo(AsNode(this));
+    m_pTable->AppendTo(this);
     m_drawsTable = !g_noTableDrawOption.IsSet();
     if (m_pTable != nullptr) {
-        phGuestVCall<35, void, bool>(m_pTable, m_drawsTable);
+        m_pTable->SetVisible(m_drawsTable);
         m_pTable->m_usesClothNet = m_usesClothNet;
     }
     if (m_pTableTop != nullptr) {
-        phGuestVCall<35, void, bool>(m_pTableTop, m_drawsTable);
+        m_pTableTop->SetVisible(m_drawsTable);
     }
 }

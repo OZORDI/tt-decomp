@@ -7,7 +7,10 @@
 #include <cstddef>
 #include <initializer_list>
 
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/level/lvl_level_mgr.hpp"
+#include "game/level/lvl_table.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -382,8 +385,9 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    void* const pNet = Field<bool>(g_pShell, 0x240) ? nullptr : Field<void*>(g_pLevelMgr, 0x44);
-    CallSlot<41>(pNet);
+    lvlTable* const pTable =
+        Field<bool>(g_pShell, 0x240) ? nullptr : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    pTable->DrawNet();
     g_grmForcedVariant = -1;
 }
 
@@ -398,8 +402,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
-    CallSlot<0>(pBallNode + 0x60, 12);
+    phGuestPtr<gmBallNode>(g_activeBallNodePtr)->Draw(12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
     }

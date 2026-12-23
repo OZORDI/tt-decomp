@@ -542,6 +542,7 @@ set(SOURCES
     src/game/gd_data.cpp
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
+    src/game/gm_scene_graph.cpp
     src/game/pong_frontend.cpp
     src/game/pong_frontend_dialogs.cpp
     src/game/pong_frontend_live.cpp

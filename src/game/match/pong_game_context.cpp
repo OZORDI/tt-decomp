@@ -249,7 +249,7 @@ void pongGameContext::OnReset() {
 void pongGameContext::OnUpdate() {
     if (IsWorldRunning()) {
         phGuestVCall<2>(m_pWorld);      // BeginUpdate
-        sgSceneGraph_Visit(&sgSceneGraphLayout::m_pUpdate);
+        g_pSceneGraph->Visit(*g_pSceneGraph->m_pUpdate);
         phGuestVCall<3>(m_pWorld);      // Update
         phGuestVCall<4>(m_pWorld);
         if (GetReplay()->m_state == gdReplayMgr::kRecording) {
@@ -278,7 +278,7 @@ void pongGameContext::OnPostUpdate() {
     if (!IsWorldRunning()) {
         return;
     }
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pPostUpdate);
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pPostUpdate);
     gdReplayMgr* const replay = GetReplay();
     if (replay->m_state == gdReplayMgr::kRecording && replay->IsBallDue() && GetPredictionCount() == 0) {
         RecordBall(replay);
@@ -294,7 +294,7 @@ bool pongGameContext::IsWorldVisible() const {
 /** pongGameContext::OnDraw @ 0x823D58F0 | size: 0x140 */
 void pongGameContext::OnDraw() {
     if (IsWorldVisible()) {
-        sgSceneGraph_Visit(&sgSceneGraphLayout::m_pDraw);
+        g_pSceneGraph->Visit(*g_pSceneGraph->m_pDraw);
     }
     if (IsWorldVisible() || (m_bTournamentPageOpen && !IsSystemOrDialogOpen())) {
         if (g_gameLogicType == GAME_LOGIC_TRAINING) {
@@ -309,7 +309,7 @@ void pongGameContext::OnDraw() {
 
 /** pongGameContext::vfn_22 @ 0x823D5A30 | size: 0xC0 — draws what is of use to the developers. */
 void pongGameContext::vfn_22() {
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pDrawDebug);
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pDrawDebug);
     phGuestVCall<6>(m_pGame->m_pWorld);     // EndFrame
     if (GetReplay()->m_state == gdReplayMgr::kPlaying && GetReplay()->m_unk68CFA) {
         DrawReplayBar(m_pHud->m_pUnkD98);

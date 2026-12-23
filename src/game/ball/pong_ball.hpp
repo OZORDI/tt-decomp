@@ -2,16 +2,18 @@
  * pong_ball.hpp — Ball, shot data, ball robot and paddle declarations
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Classes whose fields are known keep their PPC32 layout: vtables and
- * pointers are 32-bit guest addresses and methods are not virtual. The slot
- * numbers in the comments are those of the original vtables.
+ * Except for gmBallNode the classes whose fields are known keep their PPC32
+ * layout: vtables and pointers are 32-bit guest addresses and methods are not
+ * virtual. The slot numbers in the comments are those of the original vtables.
  */
 #pragma once
 
 #include <cstddef>
 #include <cstdint>
 
+#include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
+#include "scene/sg_physical.hpp"
 
 struct pongImpactList;
 
@@ -25,62 +27,53 @@ struct pongBallInstance;
  * The ball in the scene: its settings, its physics instance and its effects.
  * Also a renderable (+0x60) and a message sink (+0x80).
  */
-struct gmBallNode {
-    uint32_t m_pVtable;            // +0x00
-    uint8_t  _pad04[0x0C];         // +0x04
-    vec3     m_matrix[4];          // +0x10  "matrix" of the scene node
-    uint8_t  _pad50[0x10];         // +0x50
-    uint32_t m_pVtableB;           // +0x60
-    uint8_t  _pad64[0x0C];         // +0x64
-    uint8_t  m_isFixed;            // +0x70  XML Fixed
-    uint8_t  _pad71[3];            // +0x71
-    uint32_t m_pInstance;          // +0x74  pongBallInstance
-    uint8_t  _pad78[4];            // +0x78
-    uint32_t m_pDrawable;          // +0x7C
-    uint32_t m_pVtableC;           // +0x80
-    float    m_popFlyMinHeight;    // +0x84  XML PopFlyMinHeight
-    uint8_t  m_isLoaded;           // +0x88
-    uint8_t  _pad89[3];            // +0x89
-    float    m_scale;              // +0x8C  XML Scale
-    float    m_visualSpinScale;    // +0x90  XML VisualSpinScale
-    float    m_fadeValue;          // +0x94  moves from m_fadeStart to m_fadeEnd; what it scales is not established
-    float    m_fadeStart;          // +0x98
-    float    m_fadeEnd;            // +0x9C
-    float    m_fadeDuration;       // +0xA0
-    float    m_fadeTime;           // +0xA4  -1 when not fading
-    uint8_t  m_resetWhenActive;    // +0xA8  clear the effects as long as the ball has a collider
-    uint8_t  _padA9[3];            // +0xA9
-    uint32_t m_pTrails[2];         // +0xAC  fxBallTrail
-    uint32_t m_pShadow;            // +0xB4  fxBallShadow
-    uint32_t m_pSpinEffect;        // +0xB8  fxBallSpinTex
-    uint32_t m_pSplash;            // +0xBC  fxBallSplash2D
-    float    m_gamePace;           // +0xC0  XML GamePace, as the names of the next eight
-    float    m_gamePaceFactor;     // +0xC4
-    float    m_gamePaceNormalBias; // +0xC8
-    float    m_gamePaceNetworkBias;  // +0xCC
-    int32_t  m_gamePaceStart;      // +0xD0
-    float    m_minGamePaceDelta;   // +0xD4
-    float    m_maxGamePaceDelta;   // +0xD8
-    float    m_serveTimeout;       // +0xDC
-    float    m_networkFastestBallTravelTime;  // +0xE0
-    uint8_t  _padE4[0x0C];         // +0xE4
-    vec3     m_lastMatrix[4];      // +0xF0  matrix of the instance at the last update
-    vec3     m_velocity;           // +0x130  distance to the update before, by the frame time
-    uint32_t m_ballColorVar;       // +0x140  global shader parameter "Ball_Color"
-    uint8_t  _pad144[0x0C];        // +0x144
+struct gmBallNode : sgPhysicalObject, pongMessageSink {
+    float    m_popFlyMinHeight = 1.0f;                  // +0x84  XML PopFlyMinHeight
+    uint8_t  m_isLoaded = 1;                            // +0x88
+    uint8_t  _pad89[3];                                 // +0x89
+    float    m_scale = 1.0f;                            // +0x8C  XML Scale
+    float    m_visualSpinScale = 1.0f;                  // +0x90  XML VisualSpinScale
+    float    m_fadeValue = 1.0f;                        // +0x94  moves from m_fadeStart to m_fadeEnd = 1.0f; what it scales is not established
+    float    m_fadeStart = 1.0f;                        // +0x98
+    float    m_fadeEnd = 1.0f;                          // +0x9C
+    float    m_fadeDuration = 0.0f;                     // +0xA0
+    float    m_fadeTime = -1.0f;                        // +0xA4  -1 when not fading
+    uint8_t  m_resetWhenActive = 1;                     // +0xA8  clear the effects as long as the ball has a collider
+    uint8_t  _padA9[3];                                 // +0xA9
+    uint32_t m_pTrails[2] = {};                         // +0xAC  fxBallTrail
+    uint32_t m_pShadow = 0;                             // +0xB4  fxBallShadow
+    uint32_t m_pSpinEffect = 0;                         // +0xB8  fxBallSpinTex
+    uint32_t m_pSplash = 0;                             // +0xBC  fxBallSplash2D
+    float    m_gamePace = 0.0f;                         // +0xC0  XML GamePace, as the names of the next eight
+    float    m_gamePaceFactor = 2.0f;                   // +0xC4
+    float    m_gamePaceNormalBias = -0.6f;              // +0xC8
+    float    m_gamePaceNetworkBias = -0.6f;             // +0xCC
+    int32_t  m_gamePaceStart = 5;                       // +0xD0
+    float    m_minGamePaceDelta = 0.0f;                 // +0xD4
+    float    m_maxGamePaceDelta = 0.1f;                 // +0xD8
+    float    m_serveTimeout = 10.0f;                    // +0xDC
+    float    m_networkFastestBallTravelTime = 0.2f;     // +0xE0
+    uint8_t  m_unkE4[3] = {};                           // +0xE4
+    uint8_t  _padE7[9];                                 // +0xE7
+    vec3     m_lastMatrix[4];                           // +0xF0  matrix of the instance at the last update
+    vec3     m_velocity = {};                           // +0x130  distance to the update before, by the frame time
+    uint32_t m_ballColorVar = 0;                        // +0x140  global shader parameter "Ball_Color"
+    uint8_t  _pad144[0x0C];                             // +0x144
 
-    gmBallNode* Construct();                     // @ 0x822809B8
-    gmBallNode* DeletingDestructor(int flags);   // [0]  @ 0x82280B18
-    const char* GetTypeName();                   // [19] @ 0x82280940
-    bool IsType(uint32_t typeId);                // [20] @ 0x822808E8
-    void RegisterFields();                       // [21] @ 0x82280B98
-    void Load();                                 // [23] @ 0x82280D48
-    void Unload();                               // [24] @ 0x82281368
-    void Reset();                                // [25] @ 0x82281408
-    void Update();                               // [27] @ 0x82281630
-    void Draw();                                 // [29] @ 0x82281C10
-    pongBallInstance* CreateInstance();          // [37] @ 0x82282430
-    static void HandleMessage(void* baseC, const uint16_t* message);  // [1] of the vtable at +0x80 @ 0x82281D10
+    gmBallNode();                                // @ 0x822809B8
+    ~gmBallNode() override;                      // [0]  @ 0x82280B18
+    const char* GetName() const override;        // [19] @ 0x82280940
+    bool IsType(uint32_t typeId) const override; // [20] @ 0x822808E8
+    void RegisterFields() override;              // [21] @ 0x82280B98
+    const char* GetTypeName() const override;    // [22] @ 0x82280940
+    void Initialize() override;                  // [23] @ 0x82280D48
+    void Terminate() override;                   // [24] @ 0x82281368
+    void Reset() override;                       // [25] @ 0x82281408
+    void Update() override;                      // [27] @ 0x82281630
+    void Draw() override;                        // [29] @ 0x82281C10
+    void* NewInstance() override;                // [37] @ 0x82282430
+    void Draw(int bucket) override;              // [0] of the renderable    @ 0x82281CF8
+    void OnMessage(const pongMessage* message) override;  // [1] of the message sink  @ 0x82281D10
 
     void SetTrails(int32_t power);               // @ 0x82282010
     void PlaceFromReplay();                      // @ 0x82282110
@@ -88,7 +81,7 @@ struct gmBallNode {
     void SetScale(float scale);                  // @ 0x82282318
     void ResetEffects();
 };
-static_assert(sizeof(gmBallNode) == 0x150, "gmBallNode size");
+static_assert(sizeof(void*) != 4 || sizeof(gmBallNode) == 0x150, "gmBallNode size");
 
 /** pongBallAudio  [vtable @ 0x82057CDC] */
 struct pongBallAudio {

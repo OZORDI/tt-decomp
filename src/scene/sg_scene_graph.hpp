@@ -1,76 +1,109 @@
-#pragma once
 /**
- * sg_scene_graph.hpp — sgSceneGraph and the visitors that walk it.
- *
- * sgSceneGraph (vtable 0x82071D0C) is a rage::xmlTree of sgNodes. A visitor
- * is an object with only a vtable: slot 0 walks a range, slot 1 handles one
- * node by calling a fixed virtual slot of it.
+ * sg_scene_graph.hpp — sgSceneGraph and the visitors that walk it
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#pragma once
 
+#include "game/data/xml_tree.hpp"
 #include "sg_node.hpp"
-#include "../physics/ph_bound_layout.hpp"
-
-struct sgSceneGraphLayout {
-    uint32_t m_pVtable;       // +0x00
-    uint32_t m_pRoot;         // +0x04
-    uint8_t  m_unk08[8];      // +0x08
-    uint32_t m_pFileName;     // +0x10  owned
-    uint32_t m_pInitialize;   // +0x14  the visitors
-    uint32_t m_pReset;        // +0x18
-    uint32_t m_pRestart;      // +0x1C  the destructor does not free this one
-    uint32_t m_pUpdate;       // +0x20
-    uint32_t m_pPostUpdate;   // +0x24
-    uint32_t m_pDraw;         // +0x28
-    uint32_t m_pDrawDebug;    // +0x2C
-    uint32_t m_pTerminate;    // +0x30  nor this one
-};
-static_assert(sizeof(sgSceneGraphLayout) == 0x34, "sgSceneGraphLayout");
 
 /** Pre-order walk of the nodes below and including the root. */
 struct sgIterator {
-    explicit sgIterator(uint32_t root) : m_pRoot(root), m_pCurrent(root) { SkipOtherNodes(); }
+    explicit sgIterator(xmlNode* root) : m_pRoot(root), m_pCurrent(root) { SkipOtherNodes(); }
 
     /** Goes back to the root. Expanded inline in the original. */
     void Restart() {
         m_pCurrent = m_pRoot;
         SkipOtherNodes();
     }
-    void Next();                                // @ 0x823D9FD0 (was pongGameContext_9FD0_w)
+    void Next();                                // @ 0x823D9FD0
     /** Moves to the next node that is an sgNode, starting with the current one. @ 0x823DA070 */
     void SkipOtherNodes();
+    sgNode* GetNode() const { return static_cast<sgNode*>(m_pCurrent); }
 
-    uint32_t m_pRoot;     // +0x00
-    uint32_t m_pCurrent;  // +0x04  null at the end
+    xmlNode* m_pRoot;     // +0x00
+    xmlNode* m_pCurrent;  // +0x04  null at the end
 
 private:
     /** The node that follows a node's subtree. @ 0x823DA0F8 */
-    uint32_t FindAfter(uint32_t node) const;
+    xmlNode* FindAfter(const xmlNode* node) const;
 };
 
-extern void* g_pSceneGraph;     // @ 0x8271A820  the sgSceneGraph of the game
+/** Calls one function for each node of a range. */
+class sgTraverse {
+public:
+    virtual void Run(sgIterator& iterator);     // [0] @ 0x823D9E90
+    virtual void Apply(sgNode* node) = 0;       // [1]
+};
 
-void* sgSceneGraph_ScalarDtor(void* self, uint32_t flags);  // slot 0
-void  sgSceneGraph_Destructor(void* self);
-void  sgSceneGraph_CreateVisitors(void* self);              // slot 13
-/** Reads scenegraph.xml and initializes the nodes. False if there is no such file. */
-bool  sgSceneGraph_Load(void* self);
+class sgTraverseInitialize : public sgTraverse {    // [vtable @ 0x82071D4C]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9F10
+};
 
-/** Slot 0 of all eight visitors. */
-void sgTraverse_Run(void* visitor, sgIterator* iterator);
+class sgTraverseReset : public sgTraverse {         // [vtable @ 0x82071D5C]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9F28
+};
 
-/** Has a visitor of g_pSceneGraph handle all nodes. */
-inline void sgSceneGraph_Visit(uint32_t sgSceneGraphLayout::* visitor) {
-    const sgSceneGraphLayout* const graph = static_cast<const sgSceneGraphLayout*>(g_pSceneGraph);
-    sgIterator iterator(graph->m_pRoot);
-    phGuestVCall<0>(phGuestPtr(graph->*visitor), &iterator);
-}
+class sgTraverseRestart : public sgTraverse {       // [vtable @ 0x82071D6C]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9F40
+};
 
-// Slot 1 of each visitor.
-void sgTraverseInitialize_Apply(void* visitor, void* node);
-void sgTraverseReset_Apply(void* visitor, void* node);
-void sgTraverseRestart_Apply(void* visitor, void* node);
-void sgTraverseUpdate_Apply(void* visitor, void* node);
-void sgTraversePostUpdate_Apply(void* visitor, void* node);
-void sgTraverseDraw_Apply(void* visitor, void* node);
-void sgTraverseDrawDebug_Apply(void* visitor, void* node);
-void sgTraverseTerminate_Apply(void* visitor, void* node);
+class sgTraverseUpdate : public sgTraverse {        // [vtable @ 0x82071D7C]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9F58
+};
+
+class sgTraversePostUpdate : public sgTraverse {    // [vtable @ 0x82071D8C]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9F70
+};
+
+class sgTraverseDraw : public sgTraverse {          // [vtable @ 0x82071D9C]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9F88
+};
+
+class sgTraverseDrawDebug : public sgTraverse {     // [vtable @ 0x82071DAC]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9FA0
+};
+
+class sgTraverseTerminate : public sgTraverse {     // [vtable @ 0x82071DBC]
+public:
+    void Apply(sgNode* node) override;              // @ 0x823D9FB8
+};
+
+/** sgSceneGraph — [vtable @ 0x82071D0C], 0x34 bytes: the tree of the nodes of a game */
+class sgSceneGraph : public XmlTree {
+public:
+    ~sgSceneGraph() override;               // [0]  @ 0x823D9AA8 (body 0x823D9AF8)
+
+    virtual void AddNodeTypes() {}          // [12]
+    virtual void CreateVisitors();          // [13] @ 0x823D9C48
+
+    /** Reads scenegraph.xml and initializes the nodes. False if there is no such file. @ 0x823D9B70 */
+    bool Load();
+    using XmlTree::Load;
+
+    /** Has a visitor handle all nodes. Expanded inline in the original. */
+    void Visit(sgTraverse& visitor) {
+        sgIterator iterator(m_pRoot);
+        visitor.Run(iterator);
+    }
+
+    char* m_pFileName;                      // +0x10  owned
+    sgTraverseInitialize* m_pInitialize;    // +0x14
+    sgTraverseReset* m_pReset;              // +0x18
+    sgTraverseRestart* m_pRestart;          // +0x1C  the destructor does not free this one
+    sgTraverseUpdate* m_pUpdate;            // +0x20
+    sgTraversePostUpdate* m_pPostUpdate;    // +0x24
+    sgTraverseDraw* m_pDraw;                // +0x28
+    sgTraverseDrawDebug* m_pDrawDebug;      // +0x2C
+    sgTraverseTerminate* m_pTerminate;      // +0x30  nor this one
+};
+static_assert(sizeof(void*) != 4 || sizeof(sgSceneGraph) == 0x34, "sgSceneGraph");
+
+extern sgSceneGraph* g_pSceneGraph;     // @ 0x8271A820  the scene graph of the game, a gmSceneGraph

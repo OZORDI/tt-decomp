@@ -245,13 +245,8 @@ const char* pongInlineCinematics::GetTypeName() const {
     return "pongInlineCinematics";
 }
 
-/** pongInlineCinematics::CreateObject @ 0x821694C0 | size: 0x64 */
-xmlNode* pongInlineCinematics::CreateObject() {
-    return new pongInlineCinematics;
-}
-
-/** pongInlineCinematics::Create @ 0x821696D8 | size: 0x140 */
-void pongInlineCinematics::Create() {
+/** pongInlineCinematics::Initialize @ 0x821696D8 | size: 0x140 */
+void pongInlineCinematics::Initialize() {
     RegisterMessageSink(this, 0x307);
     postPointMgr* const pManager = static_cast<postPointMgr*>(g_pPostPointMgr);
     RegisterMessageSink(pManager, 0x82);

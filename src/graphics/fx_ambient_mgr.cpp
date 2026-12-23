@@ -109,12 +109,6 @@ void SetShown(T* pFirst, bool isShown) {
 fxAmbientMgr::fxAmbientMgr()
     : m_ambientVersion(g_ambientVersion + kFirstVersion), m_crowdVersion(g_crowdVersion + kFirstVersion) {}
 
-/** fxAmbientMgr::CreateObject @ 0x8237DB58 | size: 0x108 (was xe_DB58) */
-fxAmbientMgr* fxAmbientMgr::CreateObject() {
-    void* const memory = ::operator new(sizeof(fxAmbientMgr));
-    return memory != nullptr ? new (memory) fxAmbientMgr : nullptr;
-}
-
 /** fxAmbientMgr::~fxAmbientMgr @ 0x8237DC60 | size: 0x88 */
 fxAmbientMgr::~fxAmbientMgr() {
     fxAmbientMgr::Terminate();

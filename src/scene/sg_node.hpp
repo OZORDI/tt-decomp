@@ -1,32 +1,40 @@
-#pragma once
 /**
- * sg_node.hpp — sgNode, the base of all scene graph nodes. Vtable 0x8203338C.
- *
- * Nodes are guest objects: pointers are 32-bit guest addresses and the
- * methods are free functions that take the node first. sgNode derives from
- * rage::xmlNode, whose three links are the only data.
- *
- * Virtual slots that the scene code calls:
- *   19 class name as written in XML   20 is-a test       22 class name
- *   23 Initialize   24 Terminate      25 Reset           26 Restart
- *   27 Update       28 PostUpdate     29 Draw            30 DrawDebug
- *   31 get matrix   32 set matrix
+ * sg_node.hpp — sgNode, the base of everything in the scene graph
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#pragma once
 
-#include <stdint.h>
+#include "game/data/xml_data_node.hpp"
 
-struct sgNodeLayout {
-    uint32_t m_pVtable;       // +0x00
-    uint32_t m_pParent;       // +0x04
-    uint32_t m_pNextSibling;  // +0x08
-    uint32_t m_pFirstChild;   // +0x0C
+/** Type ids of the scene graph's classes, see xml_data_node.hpp. */
+enum : uint32_t {
+    TYPE_SG_NODE            = 0x825C93D0,
+    TYPE_SG_RM_DRAWABLE     = 0x825C2D78,
+    TYPE_SG_PHYSICAL_OBJECT = 0x825C2D74,
 };
-static_assert(sizeof(sgNodeLayout) == 0x10, "sgNodeLayout");
 
-void*       sgNode_ScalarDtor(void* self, uint32_t flags);      // slot 0
-bool        sgNode_IsType(const void* self, uint32_t typeId);   // slot 20
-const char* sgNode_GetClassName(const void* self);              // slot 22
+/**
+ * sgNode — [vtable @ 0x8203338C], 0x10 bytes
+ *
+ * The scene graph calls these functions for all of its nodes, see sgSceneGraph.
+ */
+class sgNode : public xmlDataNode {
+public:
+    sgNode() = default;
+    /** For an object in a resource file. @ 0x8212B3B0 */
+    explicit sgNode(const rage::ResourceMap& map) : xmlDataNode(map) {}
+    ~sgNode() override {}                               // [0]  @ 0x8212B350
 
-/** Type ids. In the image each variable holds its own address. */
-extern "C" uint32_t g_sgNode_typeId;        // @ 0x825C93D0
-extern "C" uint32_t g_sgRMDrawable_typeId;  // @ 0x825C2D78
+    bool IsType(uint32_t typeId) const override;        // [20] @ 0x8212B330
+    void RegisterFields() override {}                   // [21]
+    const char* GetTypeName() const override;           // [22] @ 0x8212B2A0
+    virtual void Initialize() {}                        // [23]
+    virtual void Terminate() {}                         // [24]
+    virtual void Reset() {}                             // [25]
+    virtual void Restart() {}                           // [26]
+    virtual void Update() {}                            // [27]
+    virtual void PostUpdate() {}                        // [28]
+    virtual void Draw() {}                              // [29]
+    virtual void DrawDebug() {}                         // [30]
+};
+static_assert(sizeof(void*) != 4 || sizeof(sgNode) == 0x10, "sgNode");

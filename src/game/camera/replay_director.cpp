@@ -94,24 +94,19 @@ bool IsReplayWanted() {
 
 }  // namespace
 
-/** pongCSReplayDirector::Create @ 0x82422340 | size: 0x58 */
-void pongCSReplayDirector::Create() {
+/** pongCSReplayDirector::Initialize @ 0x82422340 | size: 0x58 */
+void pongCSReplayDirector::Initialize() {
     RegisterMessageSink(this, 0x127);
 }
 
-/** pongCSReplayDirector::Destroy @ 0x82422398 | size: 0x18 */
-void pongCSReplayDirector::Destroy() {
+/** pongCSReplayDirector::Terminate @ 0x82422398 | size: 0x18 */
+void pongCSReplayDirector::Terminate() {
     UnregisterMessageSink(this);
 }
 
 /** pongCSReplayDirector::GetTypeName @ 0x824223B0 | size: 0x10 */
 const char* pongCSReplayDirector::GetTypeName() const {
     return "pongCSReplayDirector";
-}
-
-/** pongCSReplayDirector::CreateObject @ 0x824223C0 | size: 0xA0 */
-xmlNode* pongCSReplayDirector::CreateObject() {
-    return new pongCSReplayDirector;
 }
 
 /** pongCSReplayDirector::IsType @ 0x82422460 | size: 0x38 */

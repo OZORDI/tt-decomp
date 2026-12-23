@@ -29,6 +29,13 @@ public:
     xmlNode* m_pFirstChild = nullptr;   // +0x0C
 
     xmlNode() = default;
+    /** For an object in a resource file. */
+    explicit xmlNode(const rage::ResourceMap& map)
+        : m_pParent(m_pParent), m_pNextSibling(m_pNextSibling), m_pFirstChild(m_pFirstChild) {
+        rage::Relocate(m_pParent, map);
+        rage::Relocate(m_pNextSibling, map);
+        rage::Relocate(m_pFirstChild, map);
+    }
     xmlNode(const xmlNode&) = delete;
     xmlNode& operator=(const xmlNode&) = delete;
 
@@ -129,6 +136,9 @@ public:
 // list shared by all nodes, and forgotten as soon as they have been read.
 // ─────────────────────────────────────────────────────────────────────────────
 struct xmlDataNode : xmlNode {
+    xmlDataNode() = default;
+    explicit xmlDataNode(const rage::ResourceMap& map) : xmlNode(map) {}
+
     void PreLoadProperties() override;                      // [1]  @ 0x821A88D0
     void PostLoadProperties() override;                     // [2]  @ 0x821A8988
     void PreSave() override;                                // [4]  @ 0x821A88E0
