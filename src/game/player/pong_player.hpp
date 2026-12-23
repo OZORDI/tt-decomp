@@ -20,26 +20,16 @@
  *  pongPlayer is a moderately large object (>500 bytes confirmed).  It acts
  *  as the outer shell for everything about a single player:
  *
- *   [outer shell: pongPlayer]
- *     ├── m_pPhysicsBody    +0x0A4  physics transform/pose
- *     ├── m_pPhysicsBound   +0x0A8  phBoundCapsule for collision
- *     ├── m_pPlayerState    +0x0BC  heap-alloc'd inner state (swing, anim, recovery)
- *     ├── m_swingInputResult +0x0C8  state code; 2 and 3 count as complete, 7 stops the position clamp
- *     ├── m_swingInputSlot  +0x0CC  index into the global per-player input score table
- *     ├── m_bSwingActive    +0x0C5  bool: is the player currently in a swing?
- *     ├── m_inputSlotIdx    +0x1D0  player's button/input slot index (0-based)
- *     ├── m_pOpponent       +0x1C4  pongPlayer* opponent reference (read-only after init)
- *     └── m_pActionState    +0x1F0  some action state object
- *
- *  The "inner state" at m_pPlayerState (+0x0BC) stores all mutable per-frame
- *  swing data: timing, recovery, anim phase, creature state references.
- *  Most of the 0x820Cxxxx functions operate on m_pPlayerState, not pongPlayer directly.
+ *     m_creature      +0x1C4  the body: instance, mover, skeleton and the
+ *                             blenders (pongCreature::m_animBlock)
+ *     m_inputSlotIdx  +0x1D0  slot of the player in the match, 0 or 1
+ *     m_pActionState  +0x1F0  aiPlayer
  *
  * Field offsets are given beside each member below. They were read from the
  * original code; the few still unknown are named m_unkXX.
  *
- * The player state (+0xBC) is typed as pongPlayer here because the state
- * queries were first written that way. It is a different object: its +0x04 and
+ * The player state, the pongBlender of the creature, is typed as pongPlayer here
+ * because the state queries were first written that way. It is a different object: its +0x04 and
  * +0x08 are player indices, and +0x20/+0x50 are embedded animation lists.
  *
  * ── Notes ─────────────────────────────────────────────────────────────
@@ -59,6 +49,7 @@
 class fxHairGroup;
 class fxTrail;
 class gdGameData;
+struct pongCreature;
 struct pcrCreature;
 struct pcrSwingBlender;
 struct vec3 {
@@ -302,28 +293,14 @@ struct pongPlayer {
     uint32_t            m_bodyPartFilter;    // +0x098  (player state) AnimBoneSlotWeightFilter
     uint32_t            m_extraFrame;        // +0x09C  (player state) frame that is laid over everything, or null
     float               m_fadeInEnd;         // +0x0A0  (player state) phase at which a clip hides the movement
-    void*               m_pPhysicsBody;      // +0x0A4  vtable slot3 = physics pose update
-    void*               m_pPhysicsBound;     // +0x0A8  phBoundCapsule; floats +56,+60,+64,+72
+    uint8_t             _pad0A4[4];          // +0x0A4
+    float               m_movementWeight;    // +0x0A8  (player state) of the movement against the clip, 0 to 1
     int32_t             m_swingSelectResult; // +0x0AC  (player state) last result of 0x820CBF18
     float               m_animTimer;         // +0x0B0  compared vs g_recoveryTimerThreshold in D228
-    uint8_t             _pad0B4[8];          // +0x0B4
-    pongPlayerState*    m_pPlayerState;      // +0x0BC
-    uint8_t             _pad0C0[4];          // +0x0C0
-    uint8_t             m_unk0C4;            // +0x0C4  cleared by ProcessSwingDecision when no swing starts
-    uint8_t             m_bSwingActive;      // +0x0C5  a swing is queued ("Player %d is queueing a swing")
-    uint8_t             _pad0C6[2];          // +0x0C6
-    int32_t             m_swingInputResult;  // +0x0C8  state code
-    int32_t             m_swingInputSlot;    // +0x0CC  index into g_inputScoreByPlayer[]
-    float               m_serveSpeed;        // +0x0D0  written on the opponent object by UpdateServeSpeed
-    uint8_t             _pad0D4[18];         // +0x0D4
-    uint8_t             m_bSwingCommit1;     // +0x0E6 (+230) — checked in 5890_g
-    uint8_t             m_bSwingCommit2;     // +0x0E7 (+231)
-    uint8_t             _pad0E8[16];         // +0x0E8
-    void*               m_pDebugDrawObject;  // +0x0F8  registered for debug drawing when non-null
-    uint8_t             _pad0FC[192];        // +0x0FC..+0x1BB
+    uint8_t             _pad0B4[0x108];      // +0x0B4
     void*               m_pDrawData;         // +0x1BC (+444) draw/render data object
     uint32_t            m_unk1C0;            // +0x1C0  guest address of the ball object
-    pongPlayer*         m_pOpponent;         // +0x1C4 (+452) R:66 W:0 — set once at init
+    pongCreature*       m_creature;          // +0x1C4  the body of this player
     uint32_t            m_unk1C8;            // +0x1C8
     int32_t             m_playMode;          // +0x1CC  written by pongPlayer_SetPlayMode; 2, 3 and 4 allow a swing
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
@@ -499,17 +476,7 @@ struct pongPlayer {
     bool IsLocomotionReady() const;                       // @ 0x82192578
     bool CheckOpponentSwingApex() const;                  // @ 0x82195890
 
-    // ── Recovery (pong_player_recovery.cpp) ────────────────────────────
-    bool IsActionComplete()       const;                  // @ 0x820C7890
-    void SetupRecoverySlots(const vec3* pSlotA,
-                            const vec3* pSlotB);          // @ 0x820C7248
-
     // ── Per-frame update and swing decision (pong_player.cpp) ───────────
-    void UpdatePhysicsAndSwingInput();                    // @ 0x820C5FB8
-    void ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
-                              bool cancelFirst,
-                              const vec3* pTargetVec);    // @ 0x820C7038
-    void SetSwingActiveState(bool active);                // @ 0x820C7C78
     void UpdateCreatureSlotAnims(uint8_t resetFlag);      // @ 0x821987B0
     void RegisterDebugDrawEntries();                      // @ 0x8218BB38
     void UpdateOpponentBoundTransform();                  // @ 0x82194C08
@@ -548,13 +515,9 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_inputSlotIdx) == 0x1
               "pongPlayer layout");
 
 // ── Inner heap state: pongPlayerState ────────────────────────────────────
-// Same layout as pongPlayer; used for the heap-allocated state sub-object.
-// NOTE: get_class_context reports pongPlayer has 3 vtables (multiple
-//       inheritance or virtual-base) and rtti_classes.txt has no distinct
-//       `pongPlayerState` RTTI entry — consistent with pongPlayerState being
-//       a re-use of pongPlayer's layout at +0xBC, treated as inheritance
-//       here for compile-time typing. The 0x820CDxxx state queries are
-//       declared once, on pongPlayer.
+// The pongBlender of a creature (pongCreature::m_animBlock). It is another object
+// than pongPlayer; it is derived from it here only because the state queries at
+// 0x820CDxxx are declared there.
 struct pongPlayerState : pongPlayer {
     // On this object +0x08 holds the player index, not a pointer.
     int32_t PlayerIndex() const {
@@ -575,7 +538,6 @@ extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
 bool pongPlayer_IsLocoStateReady(void* locoState);                    // @ 0x820D6AA0
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
-bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
 bool pongAnimState_StartClip(void* animState, float startTime);       // @ 0x820DC7A0
 void pongAnimState_Update(pongAnimState* state);                      // @ 0x820DC540
 /** Where the movement comes back, as a fraction of the clip. @ 0x820DC8E0 */

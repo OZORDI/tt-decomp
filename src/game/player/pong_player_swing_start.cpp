@@ -92,9 +92,9 @@ void ClearButtonStrengths(pongPlayer* player) {
 void pongPlayer_StartSwing(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     player->m_unk1DF = 0;
-    player->m_pOpponent->ProcessSwingDecision(&player->m_swingFlags, true, false, nullptr);
+    player->m_creature->ProcessSwingDecision(&player->m_swingFlags, true, false, nullptr);
 
-    const int32_t result = player->m_pOpponent->m_pPlayerState->m_swingSelectResult;
+    const int32_t result = player->m_creature->m_animBlock->m_swingSelectResult;
     if (result != 0) {
         if (result == 5)
             player->m_unk18B9 = 0;
@@ -109,15 +109,15 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     PostGameMessage(0x3844, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
     const pongLerpEntry* hit = static_cast<pongLerpEntry*>(
-        pongPlayerState_GetActiveSwing(reinterpret_cast<pongPlayer*>(player->m_pOpponent->m_pPlayerState)));
+        pongPlayerState_GetActiveSwing(reinterpret_cast<pongPlayer*>(player->m_creature->m_animBlock)));
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->IsLocomotionReady()) {
             shot->m_hitElapsedTime = hit->m_time;
             shot->m_ballPos = hit->m_position;
             vec3 velocity;
-            shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&velocity, player->m_pOpponent->m_pPlayerState);
-            const void* swing = ReadGuestPtr<void>(player->m_pOpponent->m_pPlayerState, 0x78);
+            shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&velocity, player->m_creature->m_animBlock);
+            const void* swing = player->m_creature->m_animBlock->m_pSwingSubState;
             if (swing)
                 shot->m_unk150[1] = (FieldAt<uint8_t>(swing, 0x158) & 0x10) != 0;
         }
@@ -137,8 +137,8 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         }
     }
 
-    pongPlayer* const creature = player->m_pOpponent;
-    if (player->m_unk18B8 && !creature->m_bSwingActive) {
+    pongCreature* const creature = player->m_creature;
+    if (player->m_unk18B8 && !creature->m_isSwingQueued) {
         player->m_unk18B8 = 0;
         creature->SetSwingActiveState(false);
     }
@@ -192,7 +192,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     entry->m_unk158 = SpeedFactor(pace) * speed;
 
     alignas(16) vec3 paddleVelocity;
-    shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&paddleVelocity, player->m_pOpponent->m_pPlayerState);
+    shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&paddleVelocity, player->m_creature->m_animBlock);
     shot->m_flags = (shot->m_flags & 0x7000) | kFlagFinal | kFlagCounted;
     shot->Lock();
     PostGameMessage(0x1015, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -256,7 +256,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 
     bool hasHit = false;
     const pongLerpEntry* hit = static_cast<pongLerpEntry*>(
-        pongPlayerState_GetActiveSwing(reinterpret_cast<pongPlayer*>(player->m_pOpponent->m_pPlayerState)));
+        pongPlayerState_GetActiveSwing(reinterpret_cast<pongPlayer*>(player->m_creature->m_animBlock)));
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->IsLocomotionReady()) {

@@ -131,7 +131,7 @@ void pongPlayer::InitMovementAndContact() {
         return;
 
     float restMatrix[16];
-    pongMover::CalcInitMatrix(restMatrix, static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound),
+    pongMover::CalcInitMatrix(restMatrix, m_creature->m_mover,
                               false);
     static_cast<aiPlayer*>(m_pActionState)->WalkTo(reinterpret_cast<vec3*>(restMatrix + 12), 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
 }
@@ -155,18 +155,18 @@ void pongPlayer::UpdateServeSpeed() {
         const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
         speed = FieldAt<float>(values, firstPlayer == m_inputSlotIdx ? 0x18 : 0x1C);
     }
-    m_pOpponent->m_serveSpeed = speed;
+    m_creature->m_serveSpeed = speed;
 }
 
 /**
  * pongPlayer::ResetServePosition @ 0x821936D8 | size: 0x60
  *
- * Moves the player to the other court side and returns the creature at
- * m_pOpponent to its rest position.
+ * Moves the player to the other court side and returns its creature
+ * to its rest position.
  */
 void pongPlayer::ResetServePosition() {
     pongPlayer_SetSide(this, MatchSlots()->m_unk40[m_inputSlotIdx] == 0);
-    static_cast<pongMover*>(m_pOpponent->m_pPhysicsBound)->Reset(pongPlayer_IsServing(this));
+    m_creature->m_mover->Reset(pongPlayer_IsServing(this));
 }
 
 /**
@@ -180,10 +180,10 @@ void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPowe
         return;
 
     const float value = pongPlayer_GetTopSpeed(this);
-    void* bound = m_pOpponent->m_pPhysicsBound;
-    FieldAt<float>(bound, 0x48) = value;
-    FieldAt<float>(bound, 0x4C) = value * value;
-    pongMover_SetVelocity(bound, swingDirection, swingPower);
+    pongMover* const mover = m_creature->m_mover;
+    mover->m_unk48[0] = value;
+    mover->m_unk48[1] = value * value;
+    pongMover_SetVelocity(mover, swingDirection, swingPower);
 }
 
 /**
@@ -201,13 +201,13 @@ void pongPlayer::SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMo
             remotePlayer->PlaceMarker(targetVec->x, targetVec->z);
         return;
     }
-    if (m_pOpponent->m_pPlayerState->IsCreatureState2Active())
+    if (m_creature->m_animBlock->IsCreatureState2Active())
         return;
 
-    void* bound = m_pOpponent->m_pPhysicsBound;
-    FieldAt<float>(bound, 0x20) = 0.0f;
-    FieldAt<float>(bound, 0x24) = 0.0f;
-    FieldAt<uint8_t>(bound, 0x40) |= 0x10;
+    pongMover* const mover = m_creature->m_mover;
+    mover->m_unk18[2] = 0.0f;
+    mover->m_unk18[3] = 0.0f;
+    mover->m_flags |= pongMover::kUseRemoteRestMatrix;
     remotePlayer->StopAt(*targetVec, false);
 }
 
@@ -244,7 +244,7 @@ void pongPlayer_StartServe(pongPlayer* player) {
     }
     alignas(16) const serveCallback onServe  = MakeCallback(player, &pongPlayer_Serve, 1);
     alignas(16) const serveCallback isLocked = MakeCallback(player, &pongPlayer_IsServeLocked, 4);
-    player->m_pOpponent->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
+    player->m_creature->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
                                             reinterpret_cast<const vec3*>(&isLocked));
 
     player->m_unk18C8 = 1;
