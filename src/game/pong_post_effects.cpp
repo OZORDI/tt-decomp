@@ -54,12 +54,8 @@ static constexpr uint32_t kBlack = 0xFF000000;
 static constexpr int kPixelRegisters = 96;
 static constexpr int kOverdrawBorder = 8;    // lines
 
-template <class T> static T& Field(void* pObject, size_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
 static float& AspectScale() {
-    return Field<float>(g_pShell, 0x204);
+    return static_cast<displaySettings*>(g_pShell)->m_aspectScale;
 }
 
 static int GetOverdraw() {
@@ -475,7 +471,7 @@ void pongPostEffects::Begin(bool isCleared, bool isDirect, bool usesCourt) {
     if (PARAM_nodof.IsSet()) {
         m_bHasDepthOfField = false;
     }
-    g_bIsPlain = !Field<bool>(g_pShell, 0x242);
+    g_bIsPlain = !static_cast<const pongShell*>(g_pShell)->m_bClearStencil;
     g_bIsTiled = !isDirect;
 
     if (g_bIsTiled) {
