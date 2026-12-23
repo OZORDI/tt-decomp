@@ -27,6 +27,11 @@ extern "C" {
 #endif
 #define WSAEINVAL                    10022
 #define WSAEWOULDBLOCK               10035
+#define WSAEMSGSIZE                  10040
+#define WSAENETDOWN                  10050
+#define WSAECONNRESET                10054
+#define WSAENOBUFS                   10055
+#define WSAEHOSTUNREACH              10065
 
 /** Address of a console, 36 bytes. */
 typedef struct _XNADDR {
@@ -69,7 +74,15 @@ typedef struct _XNQOS {
 } XNQOS;
 
 /** What XNetGetTitleXnAddr returns when the console has no address. */
+#define XNET_GET_XNADDR_PENDING      0       /* not yet */
 #define XNET_GET_XNADDR_NONE         1
+#define XNET_GET_XNADDR_TROUBLESHOOT 0x8000  /* the network does not work */
+
+/** Settings of XNetStartup. The game sets none of them. */
+typedef struct XNetStartupParams {
+    uint8_t cfgSizeOfStruct;     /* +0x00 */
+    uint8_t cfgOptions[12];      /* +0x01  0 for the usual value */
+} XNetStartupParams;
 
 /* ── XNet ────────────────────────────────────────────────────────────────── */
 

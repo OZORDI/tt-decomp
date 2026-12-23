@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace rage {
@@ -50,6 +51,56 @@ private:
     FreeElement* m_pFirstFree;      // +0x0C
     uint8_t m_bOwnsMemory : 1;      // +0x10
     uint8_t m_unk10 : 7;
+};
+
+/**
+ * Pool of N elements whose memory is a part of it. The original has a class of this layout that can
+ * own its memory, too; the memory is freed by its destructor @ 0x82125D60.
+ */
+template <class T, int N> class atInlinePool {
+public:
+    atInlinePool() {
+        for (int i = 0; i < N; ++i) {
+            FreeElement* const element = GetElement(i);
+            element->m_pNext = i + 1 < N ? GetElement(i + 1) : nullptr;
+        }
+        m_pFirstFree = GetElement(0);
+    }
+    atInlinePool(const atInlinePool&) = delete;
+    atInlinePool& operator=(const atInlinePool&) = delete;
+
+    /** Memory for an element, null when none is left. */
+    void* Allocate() {
+        if (m_freeCount == 0) {
+            return nullptr;
+        }
+        FreeElement* const element = m_pFirstFree;
+        --m_freeCount;
+        m_pFirstFree = element->m_pNext;
+        return element;
+    }
+
+    void Free(void* memory) {
+        FreeElement* const element = static_cast<FreeElement*>(memory);
+        element->m_pNext = m_pFirstFree;
+        m_pFirstFree = element;
+        ++m_freeCount;
+    }
+
+private:
+    struct FreeElement {
+        FreeElement* m_pNext;
+    };
+
+    FreeElement* GetElement(int index) { return reinterpret_cast<FreeElement*>(m_storage + index * sizeof(T)); }
+
+    alignas(T) std::byte m_storage[N * sizeof(T)];   // +0x00, the offsets below follow it
+    void* m_pMemory = m_storage;             // +0x00
+    int32_t m_capacity = N;                  // +0x04
+    int32_t m_freeCount = N;                 // +0x08
+    int32_t m_elementSize = sizeof(T);       // +0x0C
+    FreeElement* m_pFirstFree;               // +0x10
+    uint8_t m_ownsMemory : 1 = 0;            // +0x14
 };
 
 }  // namespace rage

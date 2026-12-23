@@ -81,7 +81,7 @@ void snSessionFinder::StopAnswering() {
 
 /** snSessionFinder::OnMessage @ 0x823EF298 | size: 0x1A0, called by 0x823EF990 */
 uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, netBitBuffer& message) {
-    if (connection >= 0 || !message.GetHeaderFlag17() || !IsMessage(message, g_snNetMsgSyslinkRequestType)) {
+    if (connection >= 0 || !message.IsHeaderBroadcast() || !IsMessage(message, g_snNetMsgSyslinkRequestType)) {
         return kMessageIgnored;
     }
     snSyslinkRequest request;
@@ -239,7 +239,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
 /** slfBroadcasting::OnMessage @ 0x823EF620 | size: 0x230, called by 0x823EF988 */
 uint32_t snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnMessage(
     const netAddress&, int connection, netBitBuffer& message) {
-    if (connection >= 0 || !message.GetHeaderFlag17() || !IsMessage(message, g_snNetMsgSyslinkReplyType)) {
+    if (connection >= 0 || !message.IsHeaderBroadcast() || !IsMessage(message, g_snNetMsgSyslinkReplyType)) {
         return kMessageIgnored;
     }
     snSyslinkReply reply;

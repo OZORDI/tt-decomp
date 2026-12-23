@@ -11,22 +11,11 @@
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "rage/intrusive_map.hpp"
+#include "rage/network/net_address.hpp"
+#include "rage/network/net_hardware.hpp"
 #include "rage/safe_list.hpp"
 
 namespace rage {
-
-/** Address in the network, as in a SOCKADDR_IN. */
-struct netAddress {
-    static constexpr uint32_t kLocalHost = 0x7F000001;
-
-    bool operator<(const netAddress& other) const {
-        return m_ip < other.m_ip || (m_ip == other.m_ip && m_port < other.m_port);
-    }
-    bool IsLocalHost() const;   // @ 0x82416628
-
-    uint32_t m_ip = 0;     // +0x00
-    uint16_t m_port = 0;   // +0x04
-};
 
 /** A random number for sessions and requests. @ 0x82416650 */
 uint64_t CreateNonce();
@@ -93,12 +82,6 @@ struct netConnection {
     MapLink<netConnection, netAddress> m_addressLink;   // +0x08
     uint8_t m_unk1C[0x0C];                              // +0x1C
     netChannel m_channel;                               // +0x28
-};
-
-/** Only the used part. */
-struct netSocket {
-    uint8_t  m_unk00[0x0C];
-    uint16_t m_port;           // +0x0C
 };
 
 /** rage::netConnectionManager, size 0x264 */

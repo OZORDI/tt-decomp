@@ -68,7 +68,7 @@ void SinglesNetworkClient::UseAndRelay(netBitBuffer& buffer, int flags) {
 /** Drops a message about the movement that comes after a later one. Two parts of OnMessage. */
 template <class Message>
 void SinglesNetworkClient::RelayAndUseMovement(netBitBuffer& buffer) {
-    const uint16_t number = buffer.GetHeaderWord0();
+    const uint16_t number = buffer.GetHeaderSequence();
     if (static_cast<int16_t>(number - m_lastMovement) <= 0) {
         return;
     }

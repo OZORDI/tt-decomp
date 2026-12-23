@@ -90,19 +90,6 @@ bool IsStateOneOrTwo(const void* session) {
 }
 
 /**
- * IsMessageInsidePacket @ 0x82418CE8 | size: 0x64
- * Whether the whole message lies in the payload of a received packet. The
- * payload follows an 8-byte header with its little-endian length at +0x02.
- */
-bool IsMessageInsidePacket(const uint8_t* packet, netBitBuffer* message) {
-    const uint32_t payload = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(packet)) + 8;
-    const uint32_t payloadLength = packet[2] | packet[3] << 8;
-    const uint32_t start = message->m_pReadData;
-    const uint32_t length = message->GetHeaderByteLength();
-    return start >= payload && start + length <= payload + payloadLength;
-}
-
-/**
  * ContainsName @ 0x8236A0F8 | size: 0x80
  * Looks for the text among the 24-byte entries at +0x50, whose number is at
  * +0xB0.

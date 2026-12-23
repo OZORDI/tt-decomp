@@ -233,7 +233,7 @@ bool snConnectionManager::Resolve(const rlPeerAddress& address, const snSession&
         return false;
     }
     result.m_ip = ip;
-    result.m_port = m_pSocket != nullptr ? m_pSocket->m_port : 0;
+    result.m_port = m_pSocket != nullptr ? m_pSocket->GetPort() : 0;
     return true;
 }
 
@@ -321,7 +321,7 @@ uint32_t snConnectionManager::DispatchMessage(const netAddress& from, int id, ne
         if (connection != nullptr) {
             address = connection->GetAddress();
         }
-    } else if (!message.GetHeaderFlag17()) {   // set for messages to all consoles
+    } else if (!message.IsHeaderBroadcast()) {   // set for messages to all consoles
         XNADDR xnAddress;
         XNKID sessionId;
         if (XNetInAddrToXnAddr(from.m_ip, &xnAddress, &sessionId) != 0) {
