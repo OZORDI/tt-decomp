@@ -255,7 +255,7 @@ void* phBound_LoadFromTokenizer(void* tokenizer) {
 uint32_t phBound_LoadMaterial(void* tokenizer) {
     char type[16];
     char name[0x800];
-    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "type:", 1) & 0xFF) {
+    if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "type:", 1)) {
         // One byte is too few for a type name; the value is not used.
         phTokenizer_GetToken(tokenizer, type, 1);
     }
