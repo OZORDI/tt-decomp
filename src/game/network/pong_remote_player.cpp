@@ -44,11 +44,11 @@ void SetMoverTarget(pongPlayer* player, const vec3& position) {
 }
 
 bool IsIdleInput(pongPlayer* player) {
-    return player->m_pOpponent->m_swingInputResult == 2;
+    return player->m_creature->m_playMode == 2;
 }
 
 pongLocomotionController* GetLocomotion(pongPlayer* player) {
-    return player->m_pOpponent->m_pPlayerState->m_pLocomotion;
+    return player->m_creature->m_animBlock->m_pLocomotion;
 }
 
 bool HasSameSign(float a, float b) {
@@ -262,7 +262,7 @@ void pongRemotePlayer::ServeCallback(pongRemotePlayer* remotePlayer) {
 void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarget) {
     netPlayerHitRecord& record = pongnet::PlayerHitRecord(m_pPlayer);
     m_unk16A = true;
-    m_pPlayer->m_pOpponent->m_unk0C4 = 1;
+    m_pPlayer->m_creature->m_unkC4 = 1;
     if (record.m_isLockingEnabled) {
         record.m_isLocked = false;
     } else {
@@ -272,10 +272,10 @@ void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarge
     m_pPlayer->UpdateOpponentSwingTiming(0.0f, 0.0f);
 
     const uint32_t swingFlags = 0;
-    m_pPlayer->m_pOpponent->ProcessSwingDecision(&swingFlags, false, true, &swingTarget);
+    m_pPlayer->m_creature->ProcessSwingDecision(&swingFlags, false, true, &swingTarget);
     SetMoverTarget(m_pPlayer, moveTarget);
     m_pPlayer->m_unk18B8 = 0;
-    m_pPlayer->m_pOpponent->SetSwingActiveState(false);
+    m_pPlayer->m_creature->SetSwingActiveState(false);
     if (record.m_isLockingEnabled) {
         record.m_isLocked = true;
     } else {
@@ -359,7 +359,7 @@ void pongRemotePlayer::JumpToTarget() {
         rage::phLevel_Current()->UpdateLocation(
             pongnet::GetCreature(m_pPlayer)->m_instance->m_levelIndex);
     } else {
-        pongCreature_MoveTo(m_pPlayer->m_pOpponent, &m_move.m_target);
+        pongCreature_MoveTo(m_pPlayer->m_creature, &m_move.m_target);
     }
     EndMove();
 }

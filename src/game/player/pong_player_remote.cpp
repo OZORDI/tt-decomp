@@ -11,9 +11,13 @@
 
 #include "anim/pcr_serve_blender.hpp"
 #include "game/ball/pong_ball_internal.hpp"
+#include "game/creature/fx_cloth.hpp"
+#include "game/creature/fx_hair.hpp"
+#include "game/creature/pong_creature_inst.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/player/pong_blender.hpp"
+#include "game/pong_drawable.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_collider.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -61,7 +65,7 @@ void pongRemotePlayer_StartJunkSwing(pongPlayer* player, float delay) {
     }
     nop_8240E6D0("\nPlayer %d %s", remotePlayer->m_pPlayer->m_inputSlotIdx,
                  "pongRemotePlayer::StartJunkSwing");
-    pongPlayer_ProcessSwingInput(remotePlayer->m_pPlayer->m_pOpponent, delay);
+    remotePlayer->m_pPlayer->m_creature->ProcessSwingInput(delay);
 }
 
 /** pongPlayer_IsServeLocked @ 0x82198A48 | size: 0x78 */
@@ -88,11 +92,11 @@ void pongPlayer_StartRemoteServe(pongPlayer* player, float time, const vec3& pos
                              ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::ServeCallback)), 0, 1};
     pongPlayer* owner = remotePlayer->m_pPlayer;
     serveCallback isLocked = {ToGuest(owner), ToGuest(reinterpret_cast<void*>(&pongPlayer_IsServeLocked)), 0, 4};
-    owner->m_pOpponent->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
+    owner->m_creature->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
                                            reinterpret_cast<const vec3*>(&isLocked));
-    void* bound = owner->m_pOpponent->m_pPhysicsBound;
-    Field<float>(bound, 0x10) = target.x;
-    Field<float>(bound, 0x14) = target.z;
+    pongMover* const mover = owner->m_creature->m_mover;
+    mover->m_posX = target.x;
+    mover->m_posZ = target.z;
 }
 
 // ── Movement ────────────────────────────────────────────────────────────────
@@ -112,13 +116,13 @@ void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const
         }
         return;
     }
-    pongPlayer* creature = player->m_pOpponent;
-    if (creature->m_pPlayerState->IsCreatureState2Active()) {
+    pongCreature* creature = player->m_creature;
+    if (creature->m_animBlock->IsCreatureState2Active()) {
         return;
     }
-    Field<float>(creature->m_pPhysicsBound, 0x20) = 0.0f;
-    Field<float>(creature->m_pPhysicsBound, 0x24) = 0.0f;
-    Field<uint8_t>(creature->m_pPhysicsBound, 0x40) |= 0x10;
+    creature->m_mover->m_unk18[2] = 0.0f;
+    creature->m_mover->m_unk18[3] = 0.0f;
+    creature->m_mover->m_flags |= pongMover::kUseRemoteRestMatrix;
     GetRemotePlayer(player)->MoveTo(position, velocity);
 }
 
@@ -127,41 +131,37 @@ void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const
  *
  * Places a character at once, together with the points of its cloth.
  */
-void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
-    const int32_t slot = creature->m_swingInputSlot;
+void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
+    const int32_t slot = creature->m_playerIndex;
     const auto& oldPosition = FieldAt<vec3>(g_pGameData->GetPlayerMatrix(slot), 0x30);
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
                        position->z - oldPosition.z, position->_pad - oldPosition._pad};
 
-    const auto moveCloth = [&move](void* cloth) {
-        void* points = &FieldAt<uint8_t>(cloth, 0x0C);
-        const int count = FieldAt<uint16_t>(points, 0x14);
-        for (int index = 0; index < count; ++index) {
-            for (const int array : {0x10, 0x18}) {   // current and previous positions
-                vec3& point = ReadGuestPtr<vec3>(points, array)[index];
+    const auto moveCloth = [&move](ClothSimulation* cloth) {
+        ClothPoints& points = cloth->m_points;
+        for (int index = 0; index < points.m_count; ++index) {
+            for (float (*const array)[4] : {points.m_positions, points.m_previousPositions}) {
+                vec3& point = reinterpret_cast<vec3&>(array[index]);
                 point = {point.x + move.x, point.y + move.y, point.z + move.z,
                          point._pad + move._pad};
             }
         }
     };
-    void* clothes = ReadGuestPtr<void>(ReadGuestPtr<void>(creature, 0xA0), 0x14);
-    void* first = ReadGuestPtr<void>(clothes, 0xD8);
-    void* second = ReadGuestPtr<void>(clothes, 0xDC);
-    if (first != nullptr) {
-        moveCloth(ReadGuestPtr<void>(first, 0x24));
+    const pongDrawable* const drawable = creature->m_type->m_drawable;
+    if (drawable->m_pShirt != nullptr) {
+        moveCloth(drawable->m_pShirt->m_simulation);
     }
-    if (second != nullptr) {
-        moveCloth(ReadGuestPtr<void>(second, 0x24));
+    if (drawable->m_pShorts != nullptr) {
+        moveCloth(drawable->m_pShorts->m_simulation);
     }
-    void* player = plrPlayerMgr::GetPlayer(static_cast<int>(slot));
-    if (void* third = ReadGuestPtr<void>(player, 0x1800)) {
-        void* parts = ReadGuestPtr<void>(third, 0x24);
-        moveCloth(ReadGuestPtr<void>(ReadGuestPtr<void>(parts, 0), 0x140));
+    const auto* const player = reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(static_cast<int>(slot)));
+    if (player->m_pHair != nullptr) {
+        moveCloth(player->m_pHair->m_hairs[0]->m_simulation);
     }
 
-    void* body = creature->m_pPhysicsBody;
-    FieldAt<vec3>(body, 0x40) = *position;
-    rage::phLevel_Current()->UpdateLocation(FieldAt<uint16_t>(body, 0x08));
+    pongCreatureInst* const instance = creature->m_instance;
+    reinterpret_cast<vec3&>(instance->m_matrix[12]) = *position;
+    rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 }
 
 // ── State that both machines keep equal ─────────────────────────────────────
@@ -258,7 +258,7 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
 
 /** pongPlayer_GetSwingHitTime @ 0x82194CB0 | size: 0x80. Match time, -FLT_MAX without a swing. */
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time) {
-    const auto* hitTime = static_cast<const float*>(pongPlayerState_GetActiveSwing(player->m_pOpponent->m_pPlayerState));
+    const auto* hitTime = static_cast<const float*>(pongPlayerState_GetActiveSwing(player->m_creature->m_animBlock));
     if (hitTime != nullptr && *hitTime > 0.0f) {
         *time = *hitTime;
         return true;
@@ -354,7 +354,7 @@ rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player) {
 /** pongPlayer_PlaceBallInHand @ 0x8218EAA8 | size: 0xF8 */
 void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider) {
     alignas(16) vec3 matrix[4];
-    pongBlender_GetHeldBallMatrix(player->m_pOpponent->m_pPlayerState, reinterpret_cast<phMat44*>(matrix));
+    pongBlender_GetHeldBallMatrix(player->m_creature->m_animBlock, reinterpret_cast<phMat44*>(matrix));
     pongPhysInst* ball = GetBall(player);
     CallVirtual(ball, 3, &ball->m_matrix[0]);
 
@@ -403,7 +403,7 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
  */
 void pongPlayer_ThrowBall(pongPlayer* player, rage::phCollider* collider, float time) {
     const float halfGravity = g_gravity[1] * 0.5f;
-    const auto* serves = ReadGuestPtr<pcrServeBlender>(player->m_pOpponent->m_pPlayerState, 0x80);
+    const auto* serves = reinterpret_cast<const pcrServeBlender*>(player->m_creature->m_animBlock->m_pRecoveryState);
     alignas(16) const vec3 target = serves->GetBallContactPosition();
     const vec3& position = AsVec3(collider->m_matrix.row[3]);
     const float mass = collider->m_mass;
@@ -453,9 +453,9 @@ void pongPlayer_Serve(pongPlayer* player) {
     pongPlayer_PlaceBallInHand(player, ball);
 
     // Time until the racket hits the ball.
-    void* recoveryState = ReadGuestPtr<void>(player->m_pOpponent->m_pPlayerState, 0x80);
-    const int32_t frames = FieldAt<int32_t>(ReadGuestPtr<void>(recoveryState, 0x24), 0x1C);
-    const float hitTime = FieldAt<float>(recoveryState, 0x30) + static_cast<float>(frames) * kSecondsPerFrame;
+    const pongRecoveryState* const serve = player->m_creature->m_animBlock->m_pRecoveryState;
+    const int32_t frames = FieldAt<int32_t>(serve->m_pFollowAction, 0x1C);
+    const float hitTime = serve->m_startTime + static_cast<float>(frames) * kSecondsPerFrame;
     const float timeLeft = hitTime - FieldAt<float>(g_pongMatchTiming, 0x30);
     FieldAt<float>(player, 0x18F0) = timeLeft;
     FieldAt<float>(player, 0x18F4) = FieldAt<float>(g_pongMatchTiming, 0x30);

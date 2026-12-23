@@ -524,8 +524,7 @@ void plrPlayerMgr::StartReplay() {
         return;
     }
     const auto getSkeleton = [this](int slot) {
-        const void* const creature = PlayerOf(m_pPlayers[m_slotPlayers[slot]])->m_pOpponent;
-        return ReadGuestPtr<const AnimSkeletonData>(ReadGuestPtr<void>(creature, 0xA0), 0x1C);
+        return static_cast<const AnimSkeletonData*>(PlayerOf(m_pPlayers[m_slotPlayers[slot]])->m_creature->m_type->m_unk1C);
     };
     replay->Init(getSkeleton(0), getSkeleton(1));
 }
@@ -783,17 +782,17 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
     if (m_pPlayers[row] == nullptr) {
         return;
     }
-    void* const creature = PlayerOf(m_pPlayers[row])->m_pOpponent;
-    void* const model    = creature ? ReadGuestPtr<void>(creature, 0xA0) : nullptr;
-    void* const drawable = model ? ReadGuestPtr<void>(model, 0x14) : nullptr;
+    const pongCreature* const creature = PlayerOf(m_pPlayers[row])->m_creature;
+    const pongCreatureType* const type = creature ? creature->m_type : nullptr;
+    void* const drawable = type ? type->m_drawable : nullptr;
     if (drawable == nullptr) {
         return;
     }
-    void* const skeleton = ReadGuestPtr<void>(creature, 0xAC);
+    const AnimSkeleton* const skeleton = creature->m_skeleton;
     const CharacterData* const character = GetCharacter(stream.m_character);
     if (skeleton != nullptr && character != nullptr && character->m_pBody != nullptr) {
         character->m_pBody->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
-                                           static_cast<const AnimSkeleton*>(skeleton), stream.m_variation);
+                                           skeleton, stream.m_variation);
     }
 }
 

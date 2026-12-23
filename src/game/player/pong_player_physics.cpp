@@ -277,18 +277,18 @@ extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable) {
         self->m_unk1970 = 0.0f;
         self->m_unk1974 = 0.0f;
         self->m_unk19AC = 0.0f;
-        FieldAt<uint8_t>(self->m_pOpponent->m_pPhysicsBound, 0x40) |= 1;
+        self->m_creature->m_mover->m_flags |= 1;
         self->m_unk19ED = 0;
     }
 
-    if (!self->m_pOpponent)
+    if (!self->m_creature)
         return;
 
-    void* bound = self->m_pOpponent->m_pPhysicsBound;
+    pongMover* const mover = self->m_creature->m_mover;
     if (enable) {
-        FieldAt<vec3>(bound, 0xD0) = {};
-        FieldAt<uint8_t>(bound, 0x86) = 1;
+        reinterpret_cast<vec3&>(mover->m_unkD0) = {};
+        mover->m_unk86 = 1;
     } else {
-        FieldAt<uint8_t>(bound, 0x86) = 0;
+        mover->m_unk86 = 0;
     }
 }

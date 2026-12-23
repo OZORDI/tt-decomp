@@ -93,34 +93,8 @@ void pongPlayer::UpdateReplay() {
         nop_8240E6D0("pongPlayer::UpdateReplay() - player is not active");
         return;
     }
-    pongCreature_59C0_g(m_pOpponent);
+    pongCreature_59C0_g(m_creature);
     UpdateOpponentBoundTransform();
-}
-
-/**
- * pongPlayer::UpdatePhysicsAndSwingInput @ 0x820C5FB8 | size: 0x10C
- *
- * Steps the physics body and bound and the swing data, moves the bound by its
- * X/Z velocity (+0x38, +0x3C) for one frame, and publishes the body value at
- * +0x48 in the per-player score table. State code 7 lifts the court limits.
- */
-void pongPlayer::UpdatePhysicsAndSwingInput() {
-    CallVirtual(m_pPhysicsBody, 3, static_cast<void*>(static_cast<uint8_t*>(m_pPhysicsBody) + 0x10));
-    phBoundCapsule_A080_g(m_pPhysicsBound);
-
-    if (pongLocomotionController* const locomotion = m_pPlayerState->m_pLocomotion)
-        locomotion->Update(g_cm_frameTime);
-
-    const bool clampToCourt = m_swingInputResult != 7;
-    const vec3 movement = {
-        FieldAt<float>(m_pPhysicsBound, 0x38) * g_cm_frameTime,
-        g_kFloatZero * g_cm_frameTime,
-        FieldAt<float>(m_pPhysicsBound, 0x3C) * g_cm_frameTime,
-        0.0f,
-    };
-    pongMover_Move(m_pPhysicsBound, &movement, clampToCourt);
-
-    g_inputScoreByPlayer[m_swingInputSlot] = FieldAt<float>(m_pPhysicsBody, 0x48);
 }
 
 /**
@@ -192,85 +166,6 @@ int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags
 }
 
 /**
- * pongPlayer::ProcessSwingDecision @ 0x820C7038 | size: 0x210
- *
- * Finds the swing target, selects a swing and acts on the result.
- *
- * @param swingFlags   passed to pongPlayerState_StartSwing
- * @param reselect     passed to pongPlayerState_StartSwing
- * @param cancelFirst  cancel the current swing before anything else
- * @param pTargetVec   explicit target; when null it is the place where the
- *                     creature will stop, or the racket position while the input
- *                     poll returns non-zero
- */
-void pongPlayer::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
-                                      bool cancelFirst, const vec3* pTargetVec) {
-    pongLerpQueue_BlendToTarget(g_pBallPredictManager);
-    if (cancelFirst)
-        m_pPlayerState->CancelSwing();
-
-    float strength = g_kFloatZero;
-    vec3  target   = {};
-    if (pTargetVec) {
-        target = *pTargetVec;
-    } else if (!g_pGameData->IsOnlineMatch()) {
-        m_pPlayerState->m_pLocomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
-    } else {
-        pongPlayer_GetRacketPosition(&target, m_pPhysicsBound);
-    }
-
-    pongPlayerState_SetSwingTarget(m_pPlayerState, &target);
-
-    switch (pongPlayerState_StartSwing(m_pPlayerState, swingFlags, strength, reselect)) {
-    case 0:
-        if (!g_pGameData->IsOnlineMatch()) {
-            pongLocomotionController* const locomotion = m_pPlayerState->m_pLocomotion;
-            locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
-            locomotion->m_stopTime = strength;
-            locomotion->m_hasStopTarget = true;
-            locomotion->m_stopTarget = {target.x, target.y, target.z, target._pad};
-        } else if (pongLocomotionController* const boundLocomotion = pongMover_GetLocomotion(m_pPhysicsBound)) {
-            boundLocomotion->m_isMoverIgnored = true;
-        }
-        m_unk0C4 = 0;
-        SetSwingActiveState(false);
-        break;
-
-    case 3:
-    case 4:
-        nop_8240E6D0("Player %d can't swing because a swing or junk swing is already in progress",
-                     m_swingInputSlot);
-        SetSwingActiveState(true);
-        break;
-
-    case 5:
-        pongPlayer_ProcessSwingInput(this, g_kFloatZero);
-        break;
-
-    case 2:
-        SetSwingActiveState(true);
-        break;
-
-    default:
-        break;
-    }
-}
-
-/**
- * pongPlayer::SetSwingActiveState @ 0x820C7C78 | size: 0x6C
- *
- * Sets the "swing queued" flag and logs the change.
- */
-void pongPlayer::SetSwingActiveState(bool active) {
-    if (m_bSwingActive == static_cast<uint8_t>(active))
-        return;
-
-    nop_8240E6D0(active ? "Player %d is queueing a swing" : "Player %d is dequeueing a swing",
-                 m_swingInputSlot);
-    m_bSwingActive = active;
-}
-
-/**
  * pongPlayer_SetPlayMode @ 0x82195C00 (was pongPlayer_5C00_g) | size: 0x14C
  *
  * Changes the play mode. Every mode but 1 first drops the opponent's queued
@@ -279,9 +174,9 @@ void pongPlayer::SetSwingActiveState(bool active) {
  * the opponent and to the table at *0x8260641C.
  */
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
-    if (playMode != 1 && (player->m_unk18B8 || player->m_pOpponent->m_bSwingActive)) {
+    if (playMode != 1 && (player->m_unk18B8 || player->m_creature->m_isSwingQueued)) {
         player->m_unk18B8 = 0;
-        player->m_pOpponent->SetSwingActiveState(false);
+        player->m_creature->SetSwingActiveState(false);
     }
 
     if (player->m_playMode != playMode
@@ -296,7 +191,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     }
 
     player->m_playMode = playMode;
-    pongCreature_SetPlayMode(reinterpret_cast<pongCreature*>(player->m_pOpponent), playMode);
+    pongCreature_SetPlayMode(player->m_creature, playMode);
 
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
 
@@ -345,8 +240,8 @@ void pongPlayer::RegisterDebugDrawEntries() {
     };
 
     append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
-    if (m_pOpponent->m_pDebugDrawObject)
-        append(m_pOpponent->m_pDebugDrawObject, 15);
+    if (m_creature->m_lookAtController)
+        append(m_creature->m_lookAtController, 15);
     append(&m_flags, 0x6A7);
 
     g_messageSinkCount = count;
@@ -359,10 +254,10 @@ void pongPlayer::RegisterDebugDrawEntries() {
  * +0x20 of the object at +0x30.
  */
 void pongPlayer::UpdateOpponentBoundTransform() {
-    if (!m_pOpponent)
+    if (!m_creature)
         return;
 
-    const pongPlayerState* state = m_pOpponent->m_pPlayerState;
+    const pongPlayerState* state = m_creature->m_animBlock;
     void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->PlayerIndex()));
     const gdCrData* data = ReadGuestPtr<gdCrData>(record, 0x2C);
 

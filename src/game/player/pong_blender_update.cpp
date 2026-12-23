@@ -29,7 +29,7 @@ constexpr float kMovementPhase  = 0.4f;          // @ 0x825C9A40  the legs follo
 constexpr float kPostPointFade  = 0.26666668f;   // @ 0x82079D38  seconds
 
 /** How much of the movement shows, 0 to 1. On the player this is a pointer. */
-float& MovementWeight(pongPlayerState* blender) { return FieldAt<float>(blender, 0xA8); }
+float& MovementWeight(pongPlayerState* blender) { return blender->m_movementWeight; }
 
 /** The clip that covers the movement and how far it has come. */
 struct ActionPhase {
