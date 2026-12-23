@@ -63,6 +63,9 @@ struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
+struct fxBoobs;         // graphics/fx_body_springs.hpp
+class fxReticle;        // graphics/fx_reticle.hpp
+struct fxStringGroup;   // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
 struct pongRecoveryState;
 struct pongAnimState;
@@ -250,7 +253,10 @@ struct pongPlayerShaderParams {
     const void* m_unk08;        // +0x08
     const void* m_unk0C;        // +0x0C
     uint8_t     m_isEnabled;    // +0x10
-    uint8_t     _pad11[0x1B];   // +0x11
+    uint8_t     _pad11[0x0F];   // +0x11
+    int32_t     m_unk20;        // +0x20  a grmShaderGroupVar that gets m_unk34 times m_unk28; 0 = none
+    int32_t     m_unk24;        // +0x24  one that gets m_unk34
+    float       m_unk28;        // +0x28
     float       m_unk2C;        // +0x2C  from m_unk0C
     float       m_unk30;        // +0x30  from m_unk08
     float       m_unk34;        // +0x34
@@ -258,6 +264,8 @@ struct pongPlayerShaderParams {
     float       m_unk3C;        // +0x3C  25 times the difference, -1 to 1
 
     void UpdateParams();
+    /** Gives the values to the shaders of the player. */
+    void Apply() const;
 };
 
 /** A call that waits until something else has happened. */
@@ -288,7 +296,7 @@ struct pongPlayer {
     uint8_t             _pad015[7];          // +0x015
     void*               m_pParent;           // +0x01C  (player state) owner passed to the animation nodes
     uint32_t            m_unk020;            // +0x020  (player state) start of an embedded animation list
-    uint8_t             m_unk024;            // +0x024  0: SaveDrawData logs "player is not active"
+    uint8_t             m_unk024;            // +0x024
     uint8_t             m_unk025;            // +0x025
     uint8_t             m_unk026;            // +0x026  cleared by every swing
     uint8_t             _pad027[5];          // +0x027
@@ -356,15 +364,15 @@ struct pongPlayer {
     pongPlayerShaderParams* m_pShaderParams;  // +0x17F4
     uint8_t             m_unk17F8;           // +0x17F8  set while the spin stick is in its dead zone
     uint8_t             _pad17F9[3];         // +0x17F9
-    void*               m_pClothes;          // +0x17FC  pongPartList
+    fxStringGroup*      m_pStrings;          // +0x17FC
     fxHairGroup*        m_pHair;             // +0x1800
     void*               m_pCreatureSlots[4]; // +0x1804
-    void*               m_pAccessories;      // +0x1814  array of TransitionBlend pointers
+    uint32_t*           m_pAccessories;      // +0x1814  array of fxBoneSpringAnim pointers
     uint16_t            m_accessoryCount;    // +0x1818
     uint8_t             _pad181A[2];         // +0x181A
-    void*               m_unk181C;           // +0x181C  physics instance at +0x38, its phUpdateObject at +0x30
+    fxBoobs*            m_pBoobs;            // +0x181C
     int32_t             m_limbBones[8];      // +0x1820  bone indices of elbow_r, wrist_r, elbow_l, wrist_l, knee_r, ankle_r, knee_l, ankle_l
-    void*               m_unk1840;           // +0x1840  +4 of this object is registered for debug drawing
+    fxReticle*          m_pReticle;          // +0x1840
     float               m_unk1844;           // +0x1844
     float               m_unk1848;           // +0x1848
     float               m_unk184C;           // +0x184C
@@ -519,7 +527,6 @@ struct pongPlayer {
                               const vec3* pTargetVec);    // @ 0x820C7038
     void SetSwingActiveState(bool active);                // @ 0x820C7C78
     void UpdateCreatureSlotAnims(uint8_t resetFlag);      // @ 0x821987B0
-    void SaveDrawData();                                  // @ 0x8218E860
     void RegisterDebugDrawEntries();                      // @ 0x8218BB38
     void UpdateOpponentBoundTransform();                  // @ 0x82194C08
 

@@ -276,6 +276,7 @@ set(SOURCES
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_shot_data.cpp
     src/game/data/gd_clip_data.cpp
+    src/game/message_names.cpp
     src/game/data/gd_cheats.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
@@ -308,11 +309,13 @@ set(SOURCES
     src/game/audio/pong_sound_tracker.cpp
     src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
+    src/game/ball/ball_splash.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_audio.cpp
     src/game/ball/pong_ball_flight.cpp
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
+    src/game/ball/pong_paddle.cpp
     src/game/ball/pong_ball_path.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
@@ -342,6 +345,7 @@ set(SOURCES
     src/game/camera/gd_pattern_set.cpp
     src/game/camera/pong_camera_graph.cpp
     src/game/creature/pong_creature.cpp
+    src/game/creature/pong_creature_mesh.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
     src/game/creature/creature_resource.cpp
@@ -475,6 +479,8 @@ set(SOURCES
     src/game/player/pong_player_process.cpp
     src/game/player/pong_player_recovery.cpp
     src/game/player/pong_player_remote.cpp
+    src/game/player/pong_player_render.cpp
+    src/game/player/pong_player_resource.cpp
     src/game/player/pong_player_setup.cpp
     src/game/player/pong_hit_timing.cpp
     src/game/player/pong_player_update.cpp
@@ -562,9 +568,9 @@ set(SOURCES
     src/anim/pcr_serve_blender.cpp
     src/anim/pcr_swing_blender.cpp
     src/anim/pcr_swing_data.cpp
+    src/anim/pcr_swing_resource.cpp
     src/anim/pcr_swing_solver.cpp
     src/anim/player_anim_state.cpp
-    src/anim/resource_fixup.cpp
 
     # Physics
     src/physics/ph_octree.cpp
@@ -671,7 +677,10 @@ set(SOURCES
     src/graphics/color.cpp
     src/graphics/grc_debug_strings.cpp
     src/graphics/fx_ball_trail_shader.cpp
+    src/graphics/fx_body_springs.cpp
     src/graphics/fx_light_shaft.cpp
+    src/graphics/fx_reticle.cpp
+    src/graphics/fx_strings.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
     src/graphics/grc_immediate.cpp

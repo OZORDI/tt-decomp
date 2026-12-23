@@ -22,7 +22,6 @@ extern "C" {
     void atSingleton_E998_g(void* r3, const char* key, void* outSlot);
 
     // ── helpers used by the 7 true vtable slots (lifted in this pass) ──
-    void  atSingleton_ECE0_h(void* ctx);                          // @ 0x8227ECE0
     extern "C" int   io_Input_poll_9D68(void* inputObj);                     // @ 0x821C9D68
     void  atSingleton_A600_h(void* arg, float f);                 // @ 0x8240A600
     void  sgIter_SkipNonSgNodes(void* guardRec);                  // @ 0x823DA070 (was pongGameContext_A070)

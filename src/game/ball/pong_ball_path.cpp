@@ -9,6 +9,7 @@
 
 #include "pong_ball_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "physics/ph_world.hpp"
 
 #include <cmath>
 
@@ -17,7 +18,6 @@ using namespace pongGuest;
 extern uint32_t g_pLevelMgr;               // @ 0x82606564
 extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
 extern uint8_t  g_replayStateData[];       // @ 0x825CB3C0
-extern float    lbl_82606740[];            // @ 0x82606740  origin
 extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of pongBallInstance
 
@@ -25,7 +25,6 @@ extern "C" int io_Input_poll_9D68(void* pMatch);                                
 extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType, int isReference);  // @ 0x82430978
 extern void  util_6470(void* to, const void* from);                                  // @ 0x821E6470
 extern void  game_3860(void* gameState, int unused, const char* caller);             // @ 0x821D3860  clears the prediction
-extern bool  game_1B98_h(void* simulator, uint32_t levelIndex);                      // @ 0x822C1B98
 extern int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                   // @ 0x821D8990
 extern int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first);    // @ 0x821D8A30
 extern void  PostGameMessagef(int messageId, int flags, const char* format, ...);    // @ 0x8225E480
@@ -185,8 +184,8 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
 
     alignas(16) SweepHit hit;
     hit.m_unk00    = 0;
-    hit.m_position = *reinterpret_cast<const vec3*>(lbl_82606740);
-    hit.m_normal   = *reinterpret_cast<const vec3*>(lbl_82606740);
+    hit.m_position = {};
+    hit.m_normal   = {};
     hit.m_t        = 0.0f;
     hit.m_unk34    = 0.0f;
     hit.m_unk38    = 0;
@@ -755,7 +754,7 @@ void BallPath_UpdateBall() {
         ball->m_position      = matrix[3];
         CallVirtual(GuestPtr<void>(g_playerManagerPtr), 11, static_cast<uint32_t>(ball->m_levelIndex), matrix);
         if (ring.m_count > 1)
-            game_1B98_h(g_phSimulatorPtr, ball->m_levelIndex);
+            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->TestInactive(ball->m_levelIndex);
     }
 
     alignas(16) vec3 velocity;

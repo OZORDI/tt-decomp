@@ -7,8 +7,16 @@
 
 #include "xml_enum_types.hpp"
 
+#include "anim/pong_blend_shape_controller.hpp"
+#include "rage/animation/anim_frame.hpp"
+
+#include <strings.h>
+#include <cstdio>
+#include <cstring>
+
 extern void rage_debugLog(const void* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
+extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {
 
@@ -107,6 +115,51 @@ void gdBlendTargetName::RegisterFields() {
 /** gdBlendTargetName::GetTypeName @ 0x821D47A8 | size: 0xC */
 const char* gdBlendTargetName::GetTypeName() const {
     return "gdBlendTargetName";
+}
+
+/**
+ * gdBlendTargetName::ConnectToModel @ 0x821D4988 | size: 0x1D4 (was mfMotionClipRAGE_4988_w)
+ *
+ * A bone that the skeleton does not have keeps its old index.
+ */
+void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton) {
+    char name[0x40];
+    std::snprintf(name, sizeof(name), std::strstr(m_name, ".bsd") != nullptr ? "%s" : "%s.bsd", m_name);
+
+    bool isFound = false;
+    for (int i = 0; i < drawable->m_modelCount && !isFound; ++i) {
+        const BlendShapeModel* const model = drawable->m_models[i];
+        if (model == nullptr) {
+            continue;
+        }
+        for (int j = 0; j < model->m_geometryCount && !isFound; ++j) {
+            const BlendShapeGeometry* const geometry = model->m_geometries[j];
+            if (geometry == nullptr) {
+                continue;
+            }
+            for (int k = 0; k < geometry->m_targetCount && !isFound; ++k) {
+                const char* const shape = geometry->m_targetNames[k];
+                if (shape != nullptr && strcasecmp(shape, name) == 0) {
+                    m_modelIndex    = i;
+                    m_geometryIndex = j;
+                    m_targetIndex   = k;
+                    isFound         = true;
+                }
+            }
+        }
+    }
+
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+        if (!node->IsType(TYPE_BTGT_BONE_NAME)) {
+            rage_debugLog(kUnknownNodeType, node->GetName());
+            continue;
+        }
+        gdBTgtBoneName* const boneName = static_cast<gdBTgtBoneName*>(node);
+        const void* const bone = AnimSkeletonData_FindBone(skeleton->m_data, boneName->m_name, 0, 0);
+        if (bone != nullptr) {
+            boneName->m_boneIndex = static_cast<const AnimBone*>(bone)->m_index;
+        }
+    }
 }
 
 // ── gdBlendTargets ──────────────────────────────────────────────────────────

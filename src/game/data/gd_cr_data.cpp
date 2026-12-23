@@ -1,15 +1,15 @@
 /**
  * gd_cr_data.cpp - the model, animations and attachments of a character
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Not decompiled: 0x821D0BA0, which reads the blend targets of the faces, and
- * 0x821D0F48, which prepares them for the loaded model.
  */
 
 #include "gd_cr_data.hpp"
+#include "gd_blend_targets.hpp"
 
+#include "anim/pong_blend_shape_controller.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/audio/aud_text_file.hpp"
 
 #include <cstdio>
 #include <strings.h>
@@ -161,6 +161,12 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
     }
 }
 
+/** Destructor of an array of five strings. @ 0x821D17E8 | size: 0x6C (was atSingleton_17E8_fw) */
+static void FreeStrings(char* (&strings)[5]) {
+    for (int i = 4; i >= 0; --i)
+        rage_free(strings[i]);
+}
+
 // ── gdCrData ────────────────────────────────────────────────────────────────
 
 /** gdCrData::gdCrData @ 0x821D01D0 | size: 0x1EC (was ph_ctor_01D0) */
@@ -212,8 +218,7 @@ gdCrData::~gdCrData() {
     rage_free(m_feReadyAnim);
     rage_free(m_feIdleAnim);
     rage_free(m_paddleAssetName);
-    for (int i = kMaxVariations - 1; i >= 0; --i)
-        rage_free(m_blendShapes[i]);
+    FreeStrings(m_blendShapes);
     for (int lod = kLodCount - 1; lod >= 0; --lod) {
         for (int i = kMaxVariations - 1; i >= 0; --i)
             rage_free(m_modelNames[lod][i]);
@@ -315,6 +320,39 @@ void gdCrData::PostLoadChildren() {
             rage_debugLog("gdCrData::PostLoadChildren() - character '%s' variation '%d' missing blend shape tuning file name",
                           m_modelNames[0][0], i + 1);
     }
+}
+
+/**
+ * gdCrData::LoadBlendTargets @ 0x821D0BA0 | size: 0x2D8 (was atSingleton_0BA0_g)
+ *
+ * Reads the file of each variation that has one.
+ */
+void gdCrData::LoadBlendTargets() {
+    fiAssetManager_PushFolder(&g_assetManager, "$/tune/character");
+    for (int i = 0; i < kMaxVariations; ++i) {
+        if (!m_blendShapes[i])
+            continue;
+        XmlTree& tree = m_blendTargets[i];
+        tree.AddNodeType<gdBlendTargets>("gdBlendTargets");
+        tree.AddNodeType<gdBlendTargetName>("gdBlendTargetName");
+        tree.AddNodeType<gdBTgtBoneName>("gdBTgtBoneName");
+        tree.Load(m_blendShapes[i], 1, 1);
+    }
+    --g_assetManager.m_folderDepth;
+}
+
+/** gdCrData::ConnectToModel @ 0x821D0F48 | size: 0xEC (was game_0F48) */
+void gdCrData::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkeleton* skeleton, int variation) {
+    const xmlNode* const targets = m_blendTargets[variation].m_pRoot;
+    if (targets && targets->IsType(TYPE_BLEND_TARGETS) && drawable->m_modelCount != 0) {
+        for (xmlNode* node = targets->m_pFirstChild; node; node = node->m_pNextSibling) {
+            if (node->IsType(TYPE_BLEND_TARGET_NAME))
+                static_cast<gdBlendTargetName*>(node)->ConnectToModel(drawable, skeleton);
+            else
+                rage_debugLog("unknown node type found: %s", node->GetName());
+        }
+    }
+    PostLoadAttachments(skeleton);
 }
 
 /** gdCrData::PostLoadAttachments @ 0x821D0E78 | size: 0xD0 (was gdCrAttachmentData_0E78) */

@@ -8,13 +8,18 @@
 
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
+#include "game/network/pong_remote_player.hpp"
+#include "game/random_order.hpp"
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
+#include "game/creature/pong_creature.hpp"
 #include "game/creature/fx_hair.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "graphics/fx_body_springs.hpp"
+#include "graphics/fx_strings.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/grc_setup_types.h"
@@ -26,6 +31,7 @@
 using namespace pongGuest;
 
 struct pongCreature;
+struct pongPhysCollider;
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
@@ -43,16 +49,11 @@ extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
+extern pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
+extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider);     // @ 0x8218EAA8
+extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
+
 // Not decompiled.
-extern void game_5E68(void* creature);                             // @ 0x820C5E68
-extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
-extern void* pongPlayer_25C8_g(pongPlayer* player);                // @ 0x821925C8
-extern bool game_4CB0(pongPlayer* player, float* outTime);         // @ 0x82194CB0  match time of the hit
-extern void game_3338(void* stringList, float timeStep);           // @ 0x82383338
-extern void LocomotionStateAnim_3C58_g(void* accessory);           // @ 0x82383C58
-extern void game_27D8(void* object);                               // @ 0x823827D8
-extern void LocomotionStateAnim_BBA8_g(void* dof, float unused, void* skeleton);  // @ 0x8224BBA8
-extern int32_t pg_2C08_g(const void* audio);                       // @ 0x821B2C08
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE000
 
 namespace {
@@ -128,8 +129,9 @@ void pongPlayer_Update1(pongPlayer* player) {
     CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 7);
 }
 
-// pongPlayerShaderParams::UpdateParams, written out in 0x8218D200. The name is from its debug string.
+// The name is from its debug string.
 __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams() {
+    // Written out in pongPlayer_Update2 (0x8218D200) in the original.
     if (!m_isEnabled)
         return;
     m_unk2C = 0.0f;
@@ -153,7 +155,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     }
     if (player->m_unk18B9)
         pongPlayer_StartSwing(player);
-    game_5E68(player->m_pOpponent);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->UpdateMesh();
     pongPlayer_SendMovement(player);
     pongPlayer_UpdateAttachments(player);
     pongPlayer_UpdateFootSounds(player);
@@ -163,7 +165,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     float hitTime = 0.0f;
     const int32_t mode = player->m_playMode;
     const bool isAfterHit = mode == 1
-                         && !(player->IsLocomotionReady() && game_4CB0(player, &hitTime)
+                         && !(player->IsLocomotionReady() && pongPlayer_GetSwingHitTime(player, &hitTime)
                               && hitTime >= FieldAt<float>(g_pongMatchTiming, 0x30));
     const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !player->m_pOpponent->IsActionComplete();
     const bool isFlagSet = isAfterHit || isBeforeServe;
@@ -264,7 +266,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
         if (FieldAt<uint8_t>(g_pGameData, 0x14D) && g_unk825C9A2C == 0) {
-            const int32_t voice = pg_2C08_g(ReadGuestPtr<void>(g_pAudioManager, 0x90));
+            const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }
         player->m_unk18BA = 1;
@@ -335,7 +337,7 @@ void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive) {
 void pongPlayer_UpdateAttachments(pongPlayer* player) {
     player->UpdateOpponentBoundTransform();
     if (player->m_pOpponent->IsActionComplete() && BallSampleCount() == 0)
-        pongPlayer_EAA8_g(player, pongPlayer_25C8_g(player));
+        pongPlayer_PlaceBallInHand(player, pongPlayer_GetBallCollider(player));
 
     // Head, neck, ankles and toes, from +0x40 on.
     phMat44* matrix = &FieldAt<phMat44>(player, 0x40);
@@ -347,8 +349,8 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         data->m_attachments[which]->GetPropMatrix(matrix, static_cast<const AnimSkeleton*>(blender->m_pParent));
     }
 
-    if (player->m_pClothes)
-        game_3338(player->m_pClothes, g_cm_frameTime);
+    if (player->m_pStrings)
+        player->m_pStrings->Update(g_cm_frameTime);
     const bool hasHair = player->m_pHair && g_optionNoPonytail[1] == nullptr;
     const bool hasAccessories = player->m_accessoryCount != 0;
     if (hasHair) {
@@ -356,16 +358,16 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
             hair->Update();
     }
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
-        LocomotionStateAnim_3C58_g(GuestPtr<void>(static_cast<const uint32_t*>(player->m_pAccessories)[i]));
-    if (player->m_unk181C)
-        game_27D8(player->m_unk181C);
+        GuestPtr<fxBoneSpringAnim>(player->m_pAccessories[i])->Update();
+    if (player->m_pBoobs)
+        player->m_pBoobs->Update();
 
     if (hasAccessories && !hasHair) {
         // Reads the pose back from the skeleton.
         void* const skeleton = ReadGuestPtr<void>(player->m_pOpponent, 0xAC);
         const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_pOpponent->m_pPlayerState->m_unk020);
         for (int i = 0; i < frame->m_dofs.m_count; ++i)
-            LocomotionStateAnim_BBA8_g(frame->m_dofs[i], 0.0f, skeleton);
+            AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }
 
     void* const trail = player->m_pCreatureSlots[0];

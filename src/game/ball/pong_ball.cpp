@@ -10,6 +10,7 @@
 
 #include "game/camera/replay_data.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "physics/ph_world.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -36,7 +37,6 @@ extern float g_blendCurveOffset;          // @ 0x825C8078  0.01 once initialised
 extern "C" void rage_free(void* memory);                                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);                // @ 0x822C8FD0  phInst destructor
 extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
-extern void game_4B60(void* simulator, uint32_t levelIndex);             // @ 0x822C4B60  takes an instance out of the active ones
 
 namespace {
 
@@ -381,7 +381,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
-            game_4B60(g_phSimulatorPtr, ball->m_levelIndex);
+            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(ball->m_levelIndex);
         hitFlags = flags;
     };
     switch (*message) {

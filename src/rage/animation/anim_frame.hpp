@@ -428,7 +428,7 @@ template <class T> struct AnimArray {
  * AnimDof_BlendCallback. @ 0x8224BA28
  */
 void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
-                         const void*, const AnimArray<float>& weights, AnimDofBlendFn, int);
+                         const void*, const AnimArray<float>& weights, int, AnimDofBlendFn, int);
 
 /** Function for AnimFrame_VisitDofs. */
 using AnimDofVisitFn = void (*)(AnimDof* dof, float weight, void* data);

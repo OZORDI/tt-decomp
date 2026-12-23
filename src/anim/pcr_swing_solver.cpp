@@ -11,6 +11,8 @@
 
 #include "anim/pcr_swing.hpp"
 
+#include "game/network/net_io_bit_buffer.hpp"
+#include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
@@ -265,6 +267,40 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
     m_flags             = source.m_flags;
     m_hitZone           = source.m_hitZone;
     m_entryPose         = source.m_entryPose;
+}
+
+/** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 (was SinglesNetworkClient_74F8_h) */
+void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
+    buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
+    for (float* vector : m_clips.m_unk30)
+        ReadVector3FromNetwork(buffer, vector);
+    m_snapshot.ReadFrom(buffer);
+    ReadVector3FromNetwork(buffer, &m_contactPosition);
+    for (vec3& row : m_matrix)
+        ReadVector3FromNetwork(buffer, &row);
+    for (float* value : {&m_timeUntilStart, &m_score, &m_unk128, &m_unk12C})
+        buffer->ReadFloat(value);
+    for (int16_t* frame : {&m_anticipationFrame, &m_contactFrame, &m_blendOutFrame, &m_blendEndFrame})
+        buffer->ReadS16(frame);
+    for (uint8_t* value : {&m_flags, &m_hitZone, &m_entryPose})
+        buffer->ReadU8(value, 8);
+}
+
+/** SwingPlan::WriteTo @ 0x820D7688 | size: 0x1A8 (was SinglesNetworkClient_7688_g) */
+void SwingPlan::WriteTo(rage::netBitBuffer* buffer) const {
+    m_clips.WriteTo(buffer);
+    m_snapshot.WriteTo(buffer);
+    for (const vec3* vector : {&m_contactPosition, &m_matrix[0], &m_matrix[1], &m_matrix[2], &m_matrix[3]}) {
+        buffer->AppendFloat(vector->x);
+        buffer->AppendFloat(vector->y);
+        buffer->AppendFloat(vector->z);
+    }
+    for (float value : {m_timeUntilStart, m_score, m_unk128, m_unk12C})
+        buffer->AppendFloat(value);
+    for (int16_t frame : {m_anticipationFrame, m_contactFrame, m_blendOutFrame, m_blendEndFrame})
+        buffer->AppendSigned(frame, 16);
+    for (uint8_t value : {m_flags, m_hitZone, m_entryPose})
+        buffer->AppendUnsigned(value, 8);
 }
 
 /** SwingPlan::HasSnapshot @ 0x820D6D20 | size: 0x24 */

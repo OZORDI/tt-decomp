@@ -30,6 +30,7 @@
 
 #include "pong_game_internal.hpp"
 #include "game/screen_transition.hpp"
+#include "physics/ph_demo_world.hpp"
 
 // ────────────────────────────────────────────────────────────────────────────
 // pongGameState / pongGameContext / pongGame — declared in pong_game.hpp
@@ -90,7 +91,7 @@ void pongGameContext::Dtor(int flags) {
  * Tears down the three child HSM-state members (local player / network
  * client / spectator). Each child's slot-0 dtor is invoked with the
  * "also free" flag (r4=1); the slot is then nulled. After the children
- * are gone, atSingleton_ECE0_h de-registers the gameState and rage_free
+ * are gone, phDemoWorld::Destruct takes the physics world apart and rage_free
  * releases the gameState slot.
  */
 void pongGameContext::OnExit() {
@@ -118,7 +119,7 @@ void pongGameContext::OnExit() {
     m_pSpectatorState = 0;
 
     void* gs = reinterpret_cast<void*>(static_cast<uintptr_t>(m_pGameState));
-    atSingleton_ECE0_h(gs);
+    static_cast<phDemoWorld*>(gs)->Destruct();
     rage_free(gs);
 }
 

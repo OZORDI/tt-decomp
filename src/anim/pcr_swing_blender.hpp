@@ -52,6 +52,7 @@ struct pcrSwingBlender : pcrBlenderBase, pcrBlenderBase2 {
     uint8_t           m_hasAnticipation;    // +0x8C  there is time to wait at the anticipation frame
     uint8_t           m_unk8D;              // +0x8D
 
+    explicit pcrSwingBlender(const rage::ResourceMap& map);  // @ 0x820DB458
     ~pcrSwingBlender() override;  // [0] @ 0x820DA170, through the second base 0x820DB500
     void vfn_1() override {}      // [1] of the second base, shared empty function 0x8240E6D0
 

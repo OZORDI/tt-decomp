@@ -22,6 +22,7 @@ class pongDrawable;
 struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
+struct ClothSimulation;
 
 namespace rage {
 struct cmMatrix34;
@@ -128,7 +129,7 @@ struct pongCreature {
     uint8_t               m_pad104[0x0C];    // +0x104
     PendingTeleport       m_pendingTeleport;  // +0x110
     uint8_t               m_pad154[0x0C];    // +0x154
-    void*                 m_unk160;          // +0x160
+    void**                m_unk160;          // +0x160  the first one is the ball
     uint16_t              m_unk164;          // +0x164
     uint16_t              m_unk166;          // +0x166  capacity of m_unk160
 
@@ -150,6 +151,12 @@ struct pongCreature {
     static constexpr int kLastDrawnMatrices = 2;
 
     void UpdatePose();                            // @ 0x820C69A0
+    /** Skins the models if the option "cpuskin" asks for it, and sets the blend shapes. @ 0x820C5E68 */
+    void UpdateMesh();
+    /** Fills the depth buffer before the creature is drawn. @ 0x820C6180 */
+    void DrawDepth() const;
+    /** Lets the cloths collide with the ball. @ 0x820C58B8 */
+    void AddBallToCloth(ClothSimulation* simulation, int unused);
     /** Puts the creature where a replay begins. @ 0x820C5780 */
     void ReplayStarting(bool skipInstance);
     /** Plays the clip of g_creatureAnimationRequests. @ 0x820C7530 */

@@ -152,7 +152,7 @@ const char* pcrJunkSwingData::GetTypeName() const {
 
 // ── pcrSwingSpace ───────────────────────────────────────────────────────────
 
-/** pcrSwingSpace::~pcrSwingSpace @ 0x820E9808 | size: 0x88 */
+/** pcrSwingSpace::~pcrSwingSpace @ 0x820E9808 | size: 0x88 (body only: 0x820DE690) */
 pcrSwingSpace::~pcrSwingSpace() {
     if (m_blends.m_capacity != 0)
         rage_free(m_blends.m_data);

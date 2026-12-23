@@ -10,6 +10,7 @@
 
 #include "anim/clip_player.hpp"
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_tree.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pcr_anim_blenders.hpp"
 
@@ -51,7 +52,7 @@ struct pcrSwingBlend : xmlDataNode {
     vec3      m_totalMoverTranslation;  // +0x60  XML TotalMoverTrans
 
     pcrSwingBlend() = default;
-    explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428  TODO: not written yet
+    explicit pcrSwingBlend(const rage::ResourceMap& map);  // @ 0x820DC428
     ~pcrSwingBlend() override;                    // [0]  @ 0x820DB990
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820DC280
     void RegisterFields() override;               // [21] @ 0x820DC2C8
@@ -97,6 +98,7 @@ struct pcrSwingSpace : xmlDataNode {
     vec3     m_lower;                        // +0x30  box around the contact points
     vec3     m_upper;                        // +0x40
 
+    explicit pcrSwingSpace(const rage::ResourceMap& map);  // @ 0x820E9F98
     ~pcrSwingSpace() override;                    // [0]  @ 0x820E9808
     void PostLoadChildren() override;             // [3]  @ 0x820E9D78
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E9CA0
@@ -141,6 +143,7 @@ struct pcrSwingSet : xmlDataNode {
     int32_t  m_entryPose;              // +0x6C  XML EntryPose
     pcrSwingSpace* m_space;            // +0x70
 
+    explicit pcrSwingSet(const rage::ResourceMap& map);  // @ 0x820EB210
     ~pcrSwingSet() override;                      // [0]  @ 0x820EA1B8
     void PostLoadChildren() override;             // [3]  @ 0x820EA4D0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EA248
@@ -157,7 +160,8 @@ struct pcrSwingSet : xmlDataNode {
 
 /** Condition under which a miss clip is used (vtable @ 0x8202EF54). */
 struct pcrSwingMissRange : xmlDataNode {
-    float m_unk10;                   // +0x10
+    enum Type : int32_t { kSphere, kHeading };
+    int32_t m_type;                  // +0x10  tells the class of an object in a resource
 
     ~pcrSwingMissRange() override;                         // [0]  @ 0x820EC2F8, used by both subclasses
     virtual void Prepare(const vec3* creatureMatrix) = 0;  // [23]
@@ -212,6 +216,7 @@ struct pcrSwingMissData : xmlDataNode {
     int32_t    m_activationCategory;  // +0x34  XML ActivationCategory
     AnimArray<pcrSwingMissRange*> m_ranges;  // +0x38
 
+    explicit pcrSwingMissData(const rage::ResourceMap& map);  // @ 0x820E8490
     ~pcrSwingMissData() override;                 // [0]  @ 0x820E7CB8
     void PostLoadChildren() override;             // [3]  @ 0x820E83F8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E8268
@@ -229,9 +234,11 @@ struct pcrSwingMissData : xmlDataNode {
 struct pcrSwingMissSet : xmlDataNode {
     AnimArray<pcrSwingMissData*> m_misses;  // +0x10
 
+    explicit pcrSwingMissSet(const rage::ResourceMap& map);  // @ 0x820E7B10
     ~pcrSwingMissSet() override;                  // [0]  @ 0x820E79A8
     void PostLoadChildren() override;             // [3]  @ 0x820E7A78
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E7A30
+    void RegisterFields() override {}             // [21]
     const char* GetTypeName() const override;     // [22] @ 0x820E7A20
 };
 
@@ -242,6 +249,7 @@ struct pcrSwingAbortData : xmlDataNode {
     int32_t   m_anticipationFrameTolerance;  // +0x18  XML AnticipationFrameTolerance
     int32_t   m_approxHitZone;       // +0x1C  XML ApproxHitZone, see pcrSwingAbortSet::ClassifyBall
 
+    explicit pcrSwingAbortData(const rage::ResourceMap& map) { rage::Relocate(m_clip, map); }
     ~pcrSwingAbortData() override;                // [0]  @ 0x820EB4B0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB520
     void RegisterFields() override;               // [21] @ 0x820EB568
@@ -254,6 +262,7 @@ struct pcrSwingAbortSet : xmlDataNode {
     float m_autoMoveWidth;           // +0x18  XML AutoMoveWidth
     float m_midRangeWidth;           // +0x1C  XML MidRangeWidth
 
+    explicit pcrSwingAbortSet(const rage::ResourceMap& map);  // @ 0x820E9648
     ~pcrSwingAbortSet() override;                 // [0]  @ 0x820E8F70
     void PostLoadChildren() override;             // [3]  @ 0x820E95B0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E94F8
@@ -296,10 +305,15 @@ struct SwingPlan {
     uint8_t       m_flags;           // +0x138
     uint8_t       m_hitZone;         // +0x139
     uint8_t       m_entryPose;       // +0x13A
+    uint8_t       m_pad13B[5];       // +0x13B
 
     SwingPlan* Construct();                       // @ 0x820D69F8
     void Clear();                                 // @ 0x820D6D48
     void CopyFrom(const SwingPlan& source);       // @ 0x820D7358 (was pongPlayer_7358_g)
+    /** Reads everything but the clips. @ 0x820D74F8 */
+    void ReadFrom(rage::netBitBuffer* buffer);
+    /** Appends everything but the clips. @ 0x820D7688 */
+    void WriteTo(rage::netBitBuffer* buffer) const;
     bool HasSnapshot() const;                     // @ 0x820D6D20
     void FudgeBall();                             // @ 0x820D6B90, pong_ball_predict.cpp
     /** True if this plan is to replace another. @ 0x820D6F48 */
@@ -309,9 +323,11 @@ struct SwingPlan {
 /** Chooses among the swings of one kind (vtable @ 0x82028964). */
 struct pcrSwingSolver {
     void**    vtable;                // +0x000
-    uint8_t   m_pad004[0x1C];        // +0x004
+    char*     m_unk004;              // +0x004  owned
+    char*     m_unk008;              // +0x008  owned
+    XmlTree   m_tree;                // +0x00C  empty after loading from a resource
+    xmlNode*  m_root;                // +0x01C  the parent of all sets
     SwingPlan m_plan;                // +0x020
-    uint8_t   m_pad15C[4];           // +0x15C
     AnimArray<pcrSwingSet*>      m_sets;       // +0x160
     AnimArray<pcrSwingMissSet*>  m_missSets;   // +0x168  tried when no set fits
     AnimArray<pcrSwingAbortSet*> m_abortSets;  // +0x170  used instead while the ball flags 0 and 1 are set
@@ -325,6 +341,13 @@ struct pcrSwingSolver {
     uint8_t   m_unk1A4;              // +0x1A4
     uint8_t   m_pad1A5[3];           // +0x1A5
     float     m_startPhase;          // +0x1A8  contact frame as a fraction of the clip
+    uint8_t   m_pad1AC[0x14];        // +0x1AC
+    SwingPlan m_unk1C0[2];           // +0x1C0
+
+    explicit pcrSwingSolver(const rage::ResourceMap& map);  // @ 0x820D9E70
+    pcrSwingSolver* DeletingDestructor(int flags);           // [0] @ 0x820D7E68
+    /** Makes the sets the children of m_root. @ 0x820D9C70 */
+    void LinkSets();
 
     /** Chooses a plan for the ball. False if nothing fits. @ 0x820D7F40 */
     bool Select(const uint32_t* swingFlags, float strength, bool fromITZ, bool fromSoft);

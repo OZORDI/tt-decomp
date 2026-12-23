@@ -179,6 +179,9 @@ public:
     uint8_t           m_unk44C[0x14];
     pongShadowBall*   m_pBall;               // +0x460
 
+    /** Gives the parameters of a set of casters to the shaders. @ 0x82147228 */
+    void SetShaderVars(int set);
+
 private:
     /** @ 0x82145198 */
     void CreateTargets();
@@ -200,8 +203,6 @@ private:
     void BlurTable();
     /** @ 0x82147000 */
     void BlurFloor();
-    /** Gives the parameters of a set of casters to the shaders. @ 0x82147228 */
-    void SetShaderVars(int set);
     /** Draws a horizontal rectangle with the shader. The original ignores the second argument. @ 0x82147828 */
     void DrawBounds(pongShadowBounds& bounds, bool unused);
 

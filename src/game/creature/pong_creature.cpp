@@ -48,6 +48,8 @@ extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
+extern uint32_t g_gameBallStatePtr;  // @ 0x8271A2F4  guest address of a pointer to the ball
+extern void* g_phSimulatorPtr;       // @ 0x825F5BD0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
 
 namespace rage {
@@ -62,7 +64,6 @@ struct pongPlayerState;  // the pongBlender in m_animBlock
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
-extern void pongCreature_58B8_g(pongCreature* creature, ClothSimulation* simulation, int arg);  // @ 0x820C58B8
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 namespace {
@@ -541,13 +542,33 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* fram
     }
 }
 
+/** pongCreature::AddBallToCloth @ 0x820C58B8 | size: 0x108 (was pongCreature_58B8_g). The simulation is not used. */
+void pongCreature::AddBallToCloth(ClothSimulation*, int) {
+    constexpr uint32_t kHoldsBall = 2;
+    const void* const archetype = PointerAt(phGuestPtr<void>(m_update.m_pInstance), 0x04);
+    if ((FieldAt<uint32_t>(archetype, 0x14) & kHoldsBall) == 0) {
+        return;
+    }
+    void* const ball = phGuestPtr<void*>(g_gameBallStatePtr)[0];
+    m_unk160[0] = ball;
+    if (ball == nullptr) {
+        return;
+    }
+    // The original does nothing with the collider that it looks up.
+    const auto* const simulator = static_cast<const rage::phSimulator*>(g_phSimulatorPtr);
+    const uint16_t levelIndex = FieldAt<uint16_t>(ball, 0x08);
+    if (simulator->GetCollider(levelIndex) != nullptr) {
+        simulator->GetCollider(levelIndex);
+    }
+}
+
 /** Hands a cloth the new pose and starts its next simulation step. */
 static void StartCloth(pongCreature* creature, fxCloth* cloth) {
     cloth->m_timeStep = g_timeManager.m_realFrameTime;
     cloth->m_skeleton = creature->m_skeleton;
     sysIpcSetEvent(cloth->m_startEvent);
     cloth->m_isRunning = 1;
-    pongCreature_58B8_g(creature, cloth->m_simulation, 0);
+    creature->AddBallToCloth(cloth->m_simulation, 0);
 }
 
 /** Starts the next simulation step of both cloths. */

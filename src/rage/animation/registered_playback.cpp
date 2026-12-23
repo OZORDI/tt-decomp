@@ -236,7 +236,7 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
     const uint16_t frameCount = (uint16_t)frames.size();
     const AnimArray<float> weightArray = {const_cast<float*>(weights.data()), weightCount, weightCount};
     const AnimArray<AnimFrame*> frameArray = {frames.data(), frameCount, frameCount};
-    AnimFrame_BlendMany(m_frame, frameArray, nullptr, nullptr, weightArray, AnimDof_BlendCallback, 0);
+    AnimFrame_BlendMany(m_frame, frameArray, nullptr, nullptr, weightArray, 1, AnimDof_BlendCallback, 0);
 
     if (s_onlyMovesRoot) {
         QuatPose root;

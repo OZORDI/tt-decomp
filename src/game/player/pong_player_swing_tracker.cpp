@@ -13,7 +13,7 @@ using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
 
-extern void* g_controllerArray;              // @ 0x8271A3A8  controllers at +0x1C
+extern void* g_pVibMgr;              // @ 0x8271A3A8  controllers at +0x1C
 
 /** One controller as the vibration sees it. */
 struct PadVibration {
@@ -152,7 +152,7 @@ void pongSwingTracker::StopVibration() {
     if (MatchSlots()->m_controlMode[slot] != 1)
         return;
 
-    void* const vibration = ReadGuestPtr<void>(g_controllerArray, 0x1C + 4 * PlayerRecordIndex(slot));
+    void* const vibration = ReadGuestPtr<void>(g_pVibMgr, 0x1C + 4 * PlayerRecordIndex(slot));
     FieldAt<float>(vibration, 0x14)   = 0.0f;
     FieldAt<uint32_t>(vibration, 0x10) = 0;
     FieldAt<uint8_t>(vibration, 0x04)  = 0;
