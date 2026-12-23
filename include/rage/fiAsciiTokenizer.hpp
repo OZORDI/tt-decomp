@@ -115,4 +115,7 @@ private:
     bool WriteText(const char* text, int length);
 };
 
+/** What the game reads its text files with. It changes nothing. [vtable @ 0x8205A594] */
+class fiTokenizer : public fiAsciiTokenizer {};
+
 } // namespace rage
