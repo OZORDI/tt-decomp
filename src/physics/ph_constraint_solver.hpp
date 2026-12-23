@@ -9,7 +9,10 @@
  */
 #pragma once
 
+#include <initializer_list>
+
 #include "ph_bound_layout.hpp"
+#include "ph_heap.hpp"
 
 namespace rage {
 
@@ -38,6 +41,13 @@ struct phConstraintSolver {
     uint8_t  _pad2D[3];         // +0x2D
 
     void Construct(int32_t capacity);                                         // @ 0x82351818
+    /** Frees the arrays. Inlined in the original. */
+    void Destruct() {
+        for (const uint32_t array : {m_pMatrix, m_pRightSide, m_pSolution, m_pBlockInverses, m_pWorkSolution,
+                                     m_pWorkVelocity, m_pVelocity, m_pFriction, m_pRowKind}) {
+            rage_free(phGuestPtr(array));
+        }
+    }
     void Clear();                                                             // @ 0x82351A58
     void AddBlock(int columnBlock, int rowBlock, const phMat44* block);       // @ 0x82351B90
     void RemoveFrictionRows(int contactCount, int otherCount);                // @ 0x82351C18
