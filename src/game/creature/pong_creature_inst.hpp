@@ -23,7 +23,7 @@ struct phImpactList;
 /** The object at +0x54 of rage::fragInst; its purpose is not confirmed. */
 struct FragCacheEntry {
     uint8_t m_pad00[0x0C];  // +0x00
-    void*   m_unk0C;        // +0x0C
+    uint32_t m_lastFrame;   // +0x0C
     uint8_t m_pad10[0x1D4];  // +0x10
     AnimSkeleton* m_skeleton;  // +0x1E4  receives the creature's pose
 };

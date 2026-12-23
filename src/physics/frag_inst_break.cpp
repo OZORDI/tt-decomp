@@ -44,17 +44,6 @@ const int kGetSkeleton = 53;
 const int kPartsBrokeOff = 58;  // empty in fragInst; gets the instance of the parts
 const int kLevelUpdateInstance = 11;  // of phLevelNew
 
-/** The function of the manager that is told when parts break off, with its data. */
-struct BreakCallback {
-    uint32_t m_unk00[3];   // +0x00
-    uint32_t m_pFunction;  // +0x0C
-
-    void Call(fragInstLayout* inst, const uint32_t* childBits, fragInstLayout* partInst) {
-        typedef void (*Function)(BreakCallback*, fragInstLayout*, const uint32_t*, fragInstLayout*);
-        reinterpret_cast<Function>(static_cast<uintptr_t>(m_pFunction))(this, inst, childBits, partInst);
-    }
-};
-
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
 }
@@ -210,8 +199,8 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     if (entry->m_state.m_pConstraints[2] != 0) {
         Simulator()->Contacts()->ReleaseConstraint(phGuestPtr<phPointConstraint>(entry->m_state.m_pConstraints[2]));
     }
-    BreakCallback callback = FieldAt<BreakCallback>(g_creatureManager, 0x30C);
-    callback.Call(this, childBits, newEntry->Inst());
+    const phFunctor onBreak = Manager()->m_onBreak;
+    fragManager::Call(onBreak, this, childBits, newEntry->Inst());
 }
 
 /** Of the children of a group: once for the instance that they were part of, once for the new one. */

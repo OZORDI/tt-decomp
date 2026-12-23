@@ -658,6 +658,7 @@ set(SOURCES
     src/physics/frag_inst_activate.cpp
     src/physics/frag_inst_break.cpp
     src/physics/frag_inst_damage.cpp
+    src/physics/frag_manager.cpp
     src/physics/frag_type.cpp
     src/physics/frag_type_child.cpp
     src/physics/frag_type_load.cpp

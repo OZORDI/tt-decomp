@@ -40,9 +40,6 @@ void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float de
                                   const phVec4* inertias);              // @ 0x8228EF10
 extern "C" void phBoundComposite_UpdateExtents(void* bound, unsigned int flags);  // recomputes the extents @ 0x8228E828 (was pongCreatureInst_E828_v12)
 
-// Not decompiled yet; the names are those of the symbol list.
-float pongCreatureInst_1328_2hr(void* inst, float unk, int unk2, void* const* camera, int unk3);  // @ 0x82121328
-
 namespace rage {
 
 namespace {
@@ -55,14 +52,6 @@ const int kKeepsCacheEntry = 44;  // @ 0x821212B0
 const int kBeforeReset = 51;      // empty in fragInst
 const int kAfterReset = 52;       // @ 0x82121488
 
-// In the manager of breakable objects
-const uint32_t kManagerView = 0x20;         // the view that instances are tested with
-const uint32_t kManagerCamera = 0x100;
-const uint32_t kManagerOnNewInst = 0x31C;   // phFunctor
-
-const uint32_t kViewPlanes = 0x1B0;  // phVec4[6]; the distance is in w
-const int kViewPlaneCount = 6;
-
 phSimulator* Simulator() {
     return static_cast<phSimulator*>(g_phSimulatorPtr);
 }
@@ -71,10 +60,9 @@ uint32_t CurrentFrame() {
     return Cache()->m_frame;
 }
 
-bool IsVisible(const uint8_t* view, const phVec4& centre, float radius) {
-    const phVec4* planes = reinterpret_cast<const phVec4*>(view + kViewPlanes);
-    for (int i = 0; i < kViewPlaneCount; i++) {
-        if (phDot3(planes[i], centre) - planes[i].w > radius) {
+bool IsVisible(const spdShaftLayout& view, const phVec4& centre, float radius) {
+    for (const phVec4& plane : view.m_planes) {
+        if (phDot3(plane, centre) - plane.w > radius) {
             return false;
         }
     }
@@ -211,10 +199,7 @@ void fragCache::Init() {
         entries++;
     }
     for (uint32_t i = 0; i < m_capacity; i++) {
-        phFunctor* onNewInst = reinterpret_cast<phFunctor*>(static_cast<uint8_t*>(g_creatureManager) + kManagerOnNewInst);
-        typedef void (*Invoke)(phFunctor*, void*);
-        reinterpret_cast<Invoke>(static_cast<uintptr_t>(onNewInst->m_pInvoke))(
-            onNewInst, &phGuestPtr<fragCacheEntry>(m_pEntries)[i].m_ownInst);
+        fragManager::Call(Manager()->m_onNewInst, &phGuestPtr<fragCacheEntry>(m_pEntries)[i].m_ownInst);
     }
 }
 
@@ -239,6 +224,25 @@ int fragCache::CountAvailable() const {
 }
 
 /**
+ * How much an instance counts for a camera: less the farther away it is, nothing from 1 / distanceScale on, and up to
+ * twice as much in front of the camera as behind it. A larger instance counts less.
+ * The original takes the length of the vector from an estimate that it refines, so its last bits differ.
+ * fragInst_GetWeight @ 0x82121328 (was pongCreatureInst_1328_2hr) | size: 0x15C
+ */
+static float fragInst_GetWeight(const fragInstLayout* inst, float distanceScale, bool /*unused*/,
+                                const phMat44* const* camera, bool /*unused2*/) {
+    const phVec4 position = phTransformPoint(**camera, inst->m_viewCentre);
+    const float distance = sqrtf(phDot3(position, position));
+    float share = distance * distanceScale;
+    if (share > 1.0f) {
+        share = 1.0f;
+    }
+    const float ahead = 1.0f - position.z / distance;    // 0 behind the camera to 2 in front of it
+    const float weight = (ahead * 0.25f + 0.5f) * (1.0f - share);
+    return (weight > 0.0f ? weight : 0.0f) / inst->m_viewRadius;
+}
+
+/**
  * fragCache::Acquire @ 0x821263B8 (was pongCreatureInst_63B8) | size: 0x28C
  *
  * Without a free entry, takes the first whose instance is out of view, or else
@@ -260,12 +264,11 @@ fragCacheEntry* fragCache::Acquire() {
     };
 
     fragCacheEntry* taken = nullptr;
-    const uint8_t* view = static_cast<const uint8_t*>(g_creatureManager) + kManagerView;
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_entries.m_pFirst);
     for (uint32_t i = 0; taken == nullptr && i < m_usedCount; i++) {
         if (canTake(entry)) {
             const fragInstLayout* inst = phGuestPtr<const fragInstLayout>(entry->m_pInst);
-            if (!IsVisible(view, inst->m_viewCentre, inst->m_viewRadius)) {
+            if (!IsVisible(Manager()->m_view, inst->m_viewCentre, inst->m_viewRadius)) {
                 taken = entry;
             }
         }
@@ -273,15 +276,15 @@ fragCacheEntry* fragCache::Acquire() {
     }
 
     if (taken == nullptr) {
-        void* camera = static_cast<uint8_t*>(g_creatureManager) + kManagerCamera;
+        const phMat44* const camera = &Manager()->m_view.m_camera;
         float least = FLT_MAX;
         entry = phGuestPtr<fragCacheEntry>(m_entries.m_pFirst);
         for (uint32_t i = 0; i < m_usedCount; i++) {
             if (canTake(entry)) {
-                const float size =
-                    pongCreatureInst_1328_2hr(phGuestPtr(entry->m_pInst), 0.00333333341f, 0, &camera, 1);
-                if (size < least) {
-                    least = size;
+                const float weight = fragInst_GetWeight(phGuestPtr<const fragInstLayout>(entry->m_pInst),
+                                                        0.00333333341f, false, &camera, true);
+                if (weight < least) {
+                    least = weight;
                     taken = entry;
                 }
             }
@@ -430,7 +433,7 @@ bool fragCacheEntry::HasTurningChildren() const {
         }
         const int16_t bone = GetChild(type, i)->m_boneIndex;
         bool x, y, z;
-        if (util_84E0(&bones[bone], &x, &y, &z)) {
+        if (fragBone_GetTurnAxes(&bones[bone], &x, &y, &z)) {
             if (foundOne) {
                 return true;
             }

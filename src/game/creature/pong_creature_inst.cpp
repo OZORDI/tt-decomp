@@ -6,11 +6,11 @@
 #include "pong_creature_inst.hpp"
 
 #include "globals.h"
+#include "physics/frag_manager.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
 
 extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
-extern void* g_creatureManager;   // @ 0x826063B8
 extern void* g_pFragTuning;       // @ 0x8271A36C
 
 extern void phBound_Place(void* resource, void* bound);  // @ 0x8228DBC0
@@ -31,31 +31,6 @@ constexpr uint32_t kPhInstVtable = 0x8205991C;
 constexpr uint32_t kCreatureInstVtable = 0x82027DAC;
 constexpr uint32_t kFragInstVtable = 0x82032D2C;
 constexpr uint32_t kBoundStride = 0x100;  // of the array at m_unk124
-
-/** The callback object at +0x35C of the fragment manager. */
-struct AttachCallback {
-    uint8_t m_pad00[0x0C];                                                   // +0x00
-    uint32_t (*m_onAttach)(AttachCallback* self, pongCreatureInst* instance);  // +0x0C  returns m_unkC0
-};
-
-/** The callback object at +0x36C of the fragment manager. */
-struct DetachCallback {
-    uint8_t m_pad00[0x0C];                                   // +0x00
-    void (*m_onDetach)(DetachCallback* self, uint32_t arg);  // +0x0C
-};
-
-struct FragManagerInfo {
-    uint8_t m_pad00[8];  // +0x00
-    void*   m_unk08;     // +0x08
-};
-
-struct FragManager {
-    uint8_t          m_pad000[0x2F0];  // +0x000
-    FragManagerInfo* m_unk2F0;         // +0x2F0
-    uint8_t          m_pad2F4[0x68];   // +0x2F4
-    AttachCallback   m_attach;         // +0x35C
-    DetachCallback   m_detach;         // +0x36C
-};
 
 /** Children of the composite bound, as far as slots 37 and 38 read them. */
 struct CompositeChildren {
@@ -93,8 +68,7 @@ static void RestoreFragInst(pongCreatureInst* instance) {
     rage::RelocateOrClear(instance->m_type);
     rage::RelocateOrClear(instance->m_extra);
     instance->m_unkA0 = 0;
-    AttachCallback* callback = &((FragManager*)g_creatureManager)->m_attach;
-    instance->m_unkC0 = callback->m_onAttach(callback, instance);
+    instance->m_unkC0 = rage::fragManager::Call<uint32_t>(rage::Manager()->m_onConstruct, instance);
 }
 
 /** pongCreatureInst::Restore @ 0x820C9090 | size: 0xD8 (the resource constructor) */
@@ -160,12 +134,12 @@ void pongCreatureInst::ForwardToSlot10(void* arg1, void* arg2, void* arg3) {
 /**
  * pongCreatureInst::RefreshCacheEntry @ 0x8211DDB8 | size: 0x3C [vtable slot 22]
  *
- * Copies one pointer from the fragment manager into the cache entry, if the
- * instance has one. Always returns true.
+ * Marks the cache entry, if the instance has one, as used in this frame.
+ * Always returns true.
  */
 bool pongCreatureInst::RefreshCacheEntry() {
     if (m_cacheEntry) {
-        m_cacheEntry->m_unk0C = ((const FragManager*)g_creatureManager)->m_unk2F0->m_unk08;
+        m_cacheEntry->m_lastFrame = rage::Manager()->m_pCache->m_frame;
     }
     return true;
 }
@@ -218,8 +192,7 @@ float* pongCreatureInst::GetChildMatrix(int index) const {
  */
 void pongCreatureInst::Detach() {
     SetVtable(this, kFragInstVtable);
-    DetachCallback* callback = &((FragManager*)g_creatureManager)->m_detach;
-    callback->m_onDetach(callback, m_unkC0);
+    rage::fragManager::Call(rage::Manager()->m_onDestruct, m_unkC0);
     pongCreatureInst_Cleanup(this);
 }
 

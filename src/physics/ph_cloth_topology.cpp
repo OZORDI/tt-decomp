@@ -13,7 +13,7 @@
 extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 extern "C" void  rage_free(void* memory);    // @ 0x820C00C0
 void phVec4Array_Allocate(uint32_t* array, int count);  // @ 0x822A2C08
-void xe_7C20(void* array, int count);  // sets the count of a vector array and allocates an empty one  @ 0x82247C20
+void phVec4Array_Resize(void* array, int count);       // @ 0x82247C20
 
 namespace rage {
 
@@ -235,15 +235,15 @@ void phClothMesh_Allocate(phClothMesh* mesh, int vertexCount, int edgeCount) {
         position.y = 0.0f;
         position.z = 0.0f;
     };
-    xe_7C20(&mesh->m_startPositions, vertexCount);
-    xe_7C20(&mesh->m_lastPositions, vertexCount + 2);
+    phVec4Array_Resize(&mesh->m_startPositions, vertexCount);
+    phVec4Array_Resize(&mesh->m_lastPositions, vertexCount + 2);
     setPosition(mesh->m_lastPositions, vertexCount, 0.0f);
     setPosition(mesh->m_lastPositions, vertexCount + 1, 0.0f);
-    xe_7C20(&mesh->m_positions, vertexCount + 2);
+    phVec4Array_Resize(&mesh->m_positions, vertexCount + 2);
     setPosition(mesh->m_positions, vertexCount, 0.0f);
     setPosition(mesh->m_positions, vertexCount + 1, 1.0f);
-    xe_7C20(&mesh->m_positions, vertexCount);
-    xe_7C20(&mesh->m_lastPositions, vertexCount);
+    phVec4Array_Resize(&mesh->m_positions, vertexCount);
+    phVec4Array_Resize(&mesh->m_lastPositions, vertexCount);
     phIntPairArray_SetCount(&mesh->m_edges, edgeCount);
 }
 
@@ -559,7 +559,7 @@ void phVerletCloth_BuildEdges(phVerletCloth* cloth, const float* compressWeights
         edges->m_pElements = capacity != 0 ? phHeap_Allocate(ArraySize(capacity, sizeof(phVerletEdge))) : 0;
         edges->m_capacity = static_cast<uint16_t>(capacity);
     }
-    xe_7C20(edges, cloth->m_edgeCount);
+    phVec4Array_Resize(edges, cloth->m_edgeCount);
 
     int stored = 0;
     for (int i = 0; i < cloth->m_edgeVertexCount; i++) {
@@ -673,7 +673,7 @@ void phVerletCloth_BuildSecondEdges(phVerletCloth* cloth, const phClothTopology*
         }
         phVec4Array_Allocate(&edges->m_pElements, fillCount + edgeCount);
     }
-    xe_7C20(edges, edgeCount);
+    phVec4Array_Resize(edges, edgeCount);
 
     int stored = 0;
     for (int i = 0; i < cloth->m_edgeVertexCount; i++) {

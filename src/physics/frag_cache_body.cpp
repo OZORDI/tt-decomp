@@ -61,7 +61,7 @@ struct TurnAxes {
 };
 
 bool GetTurnAxes(const fragBoneLayout* bone, TurnAxes* axes) {
-    return util_84E0(bone, &axes->x, &axes->y, &axes->z);
+    return fragBone_GetTurnAxes(bone, &axes->x, &axes->y, &axes->z);
 }
 
 /** Angular inertia of a point mass at `offset`. */

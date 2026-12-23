@@ -385,7 +385,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     }
 
     memset(outBreak->m_groupForces, 0, groupCount * 2 * sizeof(float));  // only the first half is used
-    const bool canBreak = FieldAt<uint8_t>(g_creatureManager, 0x308) == 0;
+    const bool canBreak = !Manager()->m_bNothingBreaks;
     const void* composite = rage_DynamicCast(GetBound(this), 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     const int partCount = phBoundComposite_CountParts(composite);
     float total = 0.0f;

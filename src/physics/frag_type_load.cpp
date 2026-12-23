@@ -164,14 +164,10 @@ void fragType_SetSelfCollisionPair(fragTypeLayout* type, int index, const char* 
 
 /** @ 0x82118D30 (was atSingleton_8D30_p42) | size: 0x88 */
 void fragType_LoadEntityClass(fragTypeLayout* type, const fragLoaderArguments* arguments) {
-    const uint32_t kManagerClassFinder = 0x38C;
     char name[0x40] = {};
     phTokenizer_GetToken(phGuestPtr<void>(arguments->m_pTokenizer), name, sizeof(name));
 
-    void* finder = SubObject(g_creatureManager, kManagerClassFinder);
-    typedef uint8_t (*FindClass)(void*, const char*);
-    const FindClass find = reinterpret_cast<FindClass>(static_cast<uintptr_t>(FieldAt<uint32_t>(finder, 0xC)));
-    type->m_entityClass = find(finder, name);
+    type->m_entityClass = fragManager::Call<uint8_t>(Manager()->m_findClass, static_cast<const char*>(name));
 }
 
 // =============================================================================
@@ -533,7 +529,7 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
 
     const fragBoneLayout* boneData = phGuestPtr<const fragBoneLayout>(data->m_pBones) + bone;
     bool x, y, z;
-    const bool turns = util_84E0(boneData, &x, &y, &z);
+    const bool turns = fragBone_GetTurnAxes(boneData, &x, &y, &z);
     if (index != 0 && (!turns || entries->m_entryOfBone[bone] != -1)) {
         if (entries->m_entryOfBone[bone] == -1) {
             entries->m_entryOfBone[bone] = FindParentEntry(type, child, *entries);
@@ -551,7 +547,7 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
             child->m_matrix.row[3] = centre;
         }
     }
-    if (util_84E0(boneData, &x, &y, &z)) {
+    if (fragBone_GetTurnAxes(boneData, &x, &y, &z)) {
         type->m_flags |= fragTypeLayout::kHasTurningChildren;
     }
 }

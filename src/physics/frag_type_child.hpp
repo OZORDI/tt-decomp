@@ -182,7 +182,6 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type);                     
 void  fragType_Destructor(fragTypeLayout* type);                                  // @ 0x8211C5A0
 void* fragType_Delete(fragTypeLayout* type, uint32_t flags);                      // slot 0 @ 0x8211BD10
 void  AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer);                   // @ 0x8211CB18
-void  AnimClipPointer_ResourceConstruct(uint32_t* pointer);                       // @ 0x8212AF48  used by fragDrawable
 /** Puts all instances of a type that has been loaded again into the level. */
 void  fragType_WasLoaded(fragTypeLayout* type, void* holder);                     // slot 1 @ 0x8211C508
 void  fragType_SetSelfCollisionCount(fragTypeLayout* type, uint8_t count);        // @ 0x82118BB0

@@ -70,29 +70,6 @@ const int kNoCacheEntryWasFree = 57;
 const int kLevelAddInstance = 7;      // of phLevelNew @ 0x822C5798
 const int kLevelUpdateInstance = 11;  // @ 0x822C5998
 
-/** A callback in the manager of breakable objects. The value is that at m_unkC0 of the instance. */
-struct ManagerCallback {
-    uint8_t  m_unk00[0x0C];  // +0x00
-    uint32_t m_pFunction;    // +0x0C
-
-    uint32_t Call(uint32_t value) {
-        typedef uint32_t (*Function)(ManagerCallback*, uint32_t);
-        return reinterpret_cast<Function>(static_cast<uintptr_t>(m_pFunction))(this, value);
-    }
-};
-
-struct ManagerCallbacks {
-    uint8_t         m_unk000[0x32C];
-    ManagerCallback m_onAdd;        // +0x32C  the instance gets into the world
-    ManagerCallback m_onRemove;     // +0x33C
-    ManagerCallback m_onMove;       // +0x34C
-    ManagerCallback m_onConstruct;  // +0x35C  gets the instance and returns the value
-};
-
-ManagerCallbacks* Callbacks() {
-    return static_cast<ManagerCallbacks*>(g_creatureManager);
-}
-
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
 }
@@ -156,7 +133,7 @@ fragInstLayout* fragInstLayout::Construct() {
 
     const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
     m_startPosition = identity.row[3];
-    m_unkC0 = Callbacks()->m_onConstruct.Call(AddressOf(this));
+    m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
     m_matrix = identity;
     m_viewRadius = 0.0f;
     m_viewCentre = identity.row[3];
@@ -190,7 +167,7 @@ bool fragInstLayout::Add(bool checkMap) {
         }
     }
     m_flags |= kIsAdded;
-    Callbacks()->m_onAdd.Call(m_unkC0);
+    fragManager::Call(Manager()->m_onAdd, m_unkC0);
     if (GetType(this) != nullptr) {
         phGuestVCall<kAddToLevel>(this);
     }
@@ -242,7 +219,7 @@ void fragInstLayout::Remove() {
         start.row[3] = m_startPosition;
         m_viewCentre = phTransformPoint(start, GetType(this)->m_centre);
     }
-    Callbacks()->m_onRemove.Call(m_unkC0);
+    fragManager::Call(Manager()->m_onRemove, m_unkC0);
     if (m_levelIndex != kNotInLevel) {
         static_cast<phSimulator*>(g_phSimulatorPtr)->RemoveInstance(m_levelIndex);
     }
@@ -331,7 +308,7 @@ void fragInstLayout::HasMoved() {
         phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(m_pArchetype), 0xC));
     m_viewRadius = bound->m_radiusAboutCentroid;
     m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
-    Callbacks()->m_onMove.Call(m_unkC0);
+    fragManager::Call(Manager()->m_onMove, m_unkC0);
     phGuestVCall<kPlaceParts>(this);
 }
 
@@ -435,7 +412,7 @@ void fragInstLayout::PoseWasChanged() {
             m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
         }
     }
-    Callbacks()->m_onMove.Call(m_unkC0);
+    fragManager::Call(Manager()->m_onMove, m_unkC0);
     if (m_levelIndex == kNotInLevel) {
         return;
     }
