@@ -366,7 +366,7 @@ void SpectatorBallHitMessage::Use() {
 
 /** ServeUnlockMessage::Print @ 0x823B6C90 | size: 0x3C */
 void ServeUnlockMessage::Print() {
-    nop_8240E6D0("unlocking serve %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("unlocking serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 }
 
 /** ServeUnlockMessage::Use @ 0x823B6CD0 | size: 0x54 */
@@ -391,7 +391,7 @@ void RemoteServeReadyMessage::Write(Buffer& buffer) {
 
 /** RemoteServeReadyMessage::Print @ 0x823B6E98 | size: 0x3C */
 void RemoteServeReadyMessage::Print() {
-    nop_8240E6D0("Remote Player Is Ready To Serve %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("Remote Player Is Ready To Serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 }
 
 /** RemoteServeReadyMessage::Set @ 0x823B6E50 | size: 0x48 */
