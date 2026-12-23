@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The worker threads and their start-up and shutdown are in
- * cal_movie_threads.cpp. Not decompiled: slot 19 @ 0x8248FF40.
+ * cal_movie_threads.cpp, playing frame by frame is in cal_movie_step.cpp.
  */
 
 #include "cal_movie_player.hpp"
@@ -66,8 +66,8 @@ void CCalMoviePlayer::ResetMembers() {
     m_playFlags = 0;
     m_audioRequests = 0;
     m_videoRequests = 0;
-    m_unkE8 = 0;
-    m_unkEC = 0;
+    m_width = 0;
+    m_height = 0;
     m_bAudioRenderHeld = 1;
     m_audioInFlight = 0;
     m_videoInFlight = 0;
@@ -164,17 +164,6 @@ int32_t CCalMoviePlayer::SetChannel(CCalChannel* channel) {
     return 0;
 }
 
-/** CCalMoviePlayer::vfn_18 @ 0x8248E418 | size: 0x1C — unpacks args for slot 19. */
-int32_t CCalMoviePlayer::vfn_18(const void* args) {
-    const uint32_t playFlags = static_cast<const uint32_t*>(args)[1];
-    return vfn_19(playFlags, static_cast<const uint8_t*>(args) + 8, args);
-}
-
-/** CCalMoviePlayer::vfn_20 @ 0x8248E438 | size: 0x14 */
-int32_t CCalMoviePlayer::vfn_20(uint32_t playFlags, const void* arg1) {
-    return vfn_19(playFlags, arg1, nullptr);
-}
-
 /**
  * CCalMoviePlayer::GetChannel @ 0x8248E868 | size: 0x60
  *
@@ -239,8 +228,8 @@ int32_t CCalMoviePlayer::PreparePlayback() {
     m_audioInFlight = 0;
     m_videoInFlight = 0;
     m_videoDrainPending = 0;
-    m_unkE8 = 0;
-    m_unkEC = 0;
+    m_width = 0;
+    m_height = 0;
     m_bAudioRenderHeld = 1;
     m_audioDoneIndex = 0;
 

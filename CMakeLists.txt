@@ -368,6 +368,7 @@ set(SOURCES
     src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
+    src/game/misc/cal_movie_step.cpp
     src/game/misc/cal_movie_threads.cpp
     src/game/misc/cal_object.cpp
     src/game/misc/pong_config.cpp
