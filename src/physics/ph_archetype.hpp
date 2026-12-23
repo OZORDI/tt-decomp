@@ -60,6 +60,10 @@ struct phArchetype : phArchetypeBase {
 };
 static_assert(sizeof(phArchetype) == 0x1C, "phArchetype");
 
+struct ResourceMap;
+/** Relocates a pointer in a resource and restores the archetype it leads to. @ 0x82243DA0 */
+void phArchetype_PlacePointer(const ResourceMap& map, uint32_t& pointer);
+
 /** rage::phArchetypePhys, vtable @ 0x82059B9C. */
 struct phArchetypePhys : phArchetype {
     float    m_mass;              // +0x1C

@@ -7,6 +7,7 @@
 #include "ph_bound_layout.hpp"
 #include "ph_physics.hpp"
 #include "ph_tokenizer.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <string.h>
 #include <strings.h>
@@ -92,6 +93,17 @@ void* phArchetype::ScalarDestructor(uint32_t flags) {
 /** phArchetype::GetTypeName @ 0x822C94E0 | size: 0xC | slot 2 */
 const char* phArchetype::GetTypeName() {
     return "BASE";
+}
+
+/** phArchetype_PlacePointer @ 0x82243DA0 | size: 0x80 (was SinglesNetworkClient_3DA0_w) */
+void phArchetype_PlacePointer(const ResourceMap& map, uint32_t& pointer) {
+    Relocate(pointer, map);
+    if (pointer != 0) {
+        phArchetype* const archetype = phGuestPtr<phArchetype>(pointer);
+        archetype->m_pVtable = kVtableArchetype;
+        snListNode_Init(&archetype->m_unk08);
+        phBoundRef_Construct(&archetype->m_pBound);
+    }
 }
 
 /** phArchetype::Reset @ 0x822C9968 | size: 0x60 | slot 3 */

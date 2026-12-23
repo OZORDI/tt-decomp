@@ -17,6 +17,7 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/audio/aud_control.hpp"
+#include "../../scene/sg_physical.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -46,9 +47,6 @@ uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second 
 void*   g_ballSpinLooks = nullptr;             // @ 0x8271A7F8  index at +0x2C, entries of 12 bytes from +0x00
 
 extern "C" void rage_free(void* memory);           // @ 0x820C00C0
-extern void gmBallNode_DestructBase(void* node);  // @ 0x823D90A0  destructor of the base class
-extern void sgRMDrawable_RegisterFields(void* self);                                  // @ 0x823D8F18
-extern void lvlTableTop_vfn_23(void* node);        // @ 0x823D9160  slot 23 of the base class
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
@@ -170,7 +168,7 @@ gmBallNode* gmBallNode::DeletingDestructor(int flags) {
     m_pVtable  = 0x820571DC;
     m_pVtableB = 0x82057288;
     m_pVtableC = 0x82027B34;  // the original first stores the class's own vtable here
-    gmBallNode_DestructBase(this);
+    sgPhysicalObject_Destruct(this);
     if (flags & 1)
         rage_free(this);
     return this;
@@ -199,15 +197,14 @@ const char* gmBallNode::GetTypeName() {
 /**
  * gmBallNode::IsType @ 0x822808E8 | size: 0x58
  *
- * A type id is the address of a variable that holds it. The first is this
- * class's or a base class's, as are the others; which is which is not known.
+ * A type id is the address of a variable that holds it.
  */
 bool gmBallNode::IsType(uint32_t typeId) {
     switch (typeId) {
     case 0x825C4954:
-    case 0x825C2D74:
-    case 0x825C2D78:
-    case 0x825C93D0:
+    case 0x825C2D74:  // sgPhysicalObject
+    case 0x825C2D78:  // sgRMDrawable
+    case 0x825C93D0:  // sgNode
         return true;
     default:
         return false;
@@ -216,7 +213,7 @@ bool gmBallNode::IsType(uint32_t typeId) {
 
 /** gmBallNode::RegisterFields @ 0x82280B98 | size: 0x1B0 */
 void gmBallNode::RegisterFields() {
-    sgRMDrawable_RegisterFields(this);
+    sgRMDrawable_RegisterFields(this);  // with "Fixed" this is sgPhysicalObject_RegisterFields, inlined
     const auto add = [this](const char* name, void* field, const void* type) {
         RegisterSerializedField(this, name, field, type, 0);
     };
@@ -247,7 +244,7 @@ void gmBallNode::Load() {
     m_matrix[3].x = 0.0f;
     m_matrix[3].y = 4.0f;  // @ 0x825C90BC
     m_matrix[3].z = 0.0f;
-    lvlTableTop_vfn_23(this);
+    sgPhysicalObject_Initialize(this);
     --g_assetManager[0x600 / 4];
 
     void* const instance  = GuestPtr<void>(m_pInstance);
@@ -556,30 +553,9 @@ void gmBallNode::HandleMessage(void* baseC, const uint16_t* message) {
     }
 }
 
-/** The base class of gmBallNode, a scene node that is also a renderable. @ 0x8223FA58 | size: 0xC0 (was ph_ctor_FA58) */
-void gmBallNode_ConstructBase(gmBallNode* node) {
-    FieldAt<uint32_t>(node, 0x04) = 0;
-    FieldAt<uint32_t>(node, 0x08) = 0;
-    FieldAt<uint32_t>(node, 0x0C) = 0;
-    FieldAt<uint32_t>(node, 0x50) = 0;
-    FieldAt<uint32_t>(node, 0x54) = 0;
-    SetIdentity(node->m_matrix);
-    FieldAt<float>(node, 0x64)    = 0.0f;
-    FieldAt<uint32_t>(node, 0x68) = 0;
-    FieldAt<int32_t>(node, 0x6C)  = -1;
-    node->m_pVtable  = 0x8204F35C;
-    node->m_pVtableB = 0x8204F408;
-    node->m_isFixed  = 0;
-    FieldAt<uint8_t>(node, 0x71)  = 1;
-    FieldAt<uint8_t>(node, 0x72)  = 0;
-    node->m_pInstance = 0;
-    FieldAt<uint32_t>(node, 0x78) = 0;
-    node->m_pDrawable = 0;
-}
-
 /** gmBallNode::gmBallNode @ 0x822809B8 | size: 0x160 (was ph_09B8) */
 gmBallNode* gmBallNode::Construct() {
-    gmBallNode_ConstructBase(this);
+    sgPhysicalObject_Construct(this);
     m_popFlyMinHeight = 1.0f;
     m_scale           = 1.0f;
     m_isLoaded        = 1;

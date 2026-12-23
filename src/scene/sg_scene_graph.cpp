@@ -4,6 +4,7 @@
 
 extern "C" {
 extern "C" void  rage_free(void* memory);      // @ 0x820C00C0
+extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new
 
 // sgIterator, in match/scene_iterator.cpp
@@ -58,6 +59,23 @@ void sgSceneGraph_CreateVisitors(void* self) {
     graph->m_pDraw = CreateVisitor(0x82071D9C);
     graph->m_pDrawDebug = CreateVisitor(0x82071DAC);
     graph->m_pTerminate = CreateVisitor(0x82071DBC);
+}
+
+/** sgSceneGraph_Load @ 0x823D9B70 | size: 0xD8 (was atSingleton_9B70) */
+bool sgSceneGraph_Load(void* self) {
+    sgSceneGraphLayout* graph = static_cast<sgSceneGraphLayout*>(self);
+    const char* name = rage_strDuplicate("scenegraph.xml");
+    rage_free(phGuestPtr(graph->m_pFileName));
+    graph->m_pFileName = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(name));
+    phGuestVCall<13>(self);
+    phGuestVCall<12>(self);
+    if ((phGuestVCall<1, uint32_t, uint32_t, int, int>(self, graph->m_pFileName, 0, 1) & 0xFF) == 0) {
+        return false;
+    }
+    sgIterator iterator = {graph->m_pRoot, graph->m_pRoot};
+    sgIter_SkipNonSgNodes(&iterator);
+    phGuestVCall<0, void, sgIterator*>(phGuestPtr(graph->m_pInitialize), &iterator);
+    return true;
 }
 
 /** @ 0x823D9E90 | size: 0x7C */
