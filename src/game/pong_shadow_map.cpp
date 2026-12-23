@@ -32,7 +32,7 @@ using rage::cmVec4;
 extern "C" {
 extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
-extern void* g_pGameData;     // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pPlayerMgr;    // @ 0x82606430
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused2,
                                 unsigned int unused3);             // @ 0x8214B8D8

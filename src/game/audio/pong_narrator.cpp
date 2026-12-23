@@ -9,10 +9,11 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_bank.hpp"
+#include "rage/sys_param.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 
-const char* g_optionNoNarrator[4] = {"nonarrator"};  // @ 0x825CB0B4
+static sysParam g_optionNoNarrator("nonarrator");  // @ 0x825CB0B4
 
 static constexpr int kCueNameSize = 0x80;
 
@@ -47,7 +48,7 @@ void pongNarrator::SayCompletion(bool isSuccessful) {
 
 /** pongNarrator::Play @ 0x821C4DE8 | size: 0x88 */
 bool pongNarrator::Play(const char* pCue) {
-    if (g_optionNoNarrator[1]) {
+    if (g_optionNoNarrator.IsSet()) {
         return false;
     }
     if (rage::audBankEntry* const pEntry = rage::g_pAudBankMgr->FindEntry(pCue)) {

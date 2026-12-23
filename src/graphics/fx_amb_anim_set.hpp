@@ -49,7 +49,8 @@ struct fxAmbAnim {
 
 /** fxAmbAnimSet — 0x44 bytes */
 struct fxAmbAnimSet {
-    typedef rage::atMap<const char*, AnimClip*> ClipMap;    // by file name
+    /** By file name. Insert is 0x82380610, AllocateBuckets 0x82380710, Rehash 0x8241D940. */
+    typedef rage::atMap<const char*, AnimClip*> ClipMap;
 
     enum State : uint32_t {
         kPausing = 0,

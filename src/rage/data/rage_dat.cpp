@@ -49,6 +49,7 @@ bool datBitBufferDefaultAllocator::CanAllocate(std::uint32_t sizeBytes) const {
     return sizeBytes > 0u;
 }
 
+/** datBitBufferDefaultAllocator::Allocate @ 0x822600D8 | size: 0x50. The original does not check the allocator. */
 void* datBitBufferDefaultAllocator::Allocate(std::uint32_t sizeBytes) {
     sysMemAllocator_InitMainThread();
 

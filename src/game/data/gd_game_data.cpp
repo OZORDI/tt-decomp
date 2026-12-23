@@ -10,6 +10,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_controls.hpp"
 #include "game/random_order.hpp"
+#include "game/table_dims.hpp"
 #include "gd_char_data.hpp"
 #include "gd_cr_data.hpp"
 #include "gd_unlock_data.hpp"
@@ -35,9 +36,15 @@ sysParam g_loadAllPaddles("loadallpaddles");             // @ 0x825CB384
 sysParam g_loadAllPortraits("loadallportraits");         // @ 0x825CB398
 sysParam g_loggingEnabled("loggingEnabled");             // @ 0x825CB3AC
 
+sysParam g_networkedShotTester("networkedShotTester");   // @ 0x825CB3C0
+
 bool g_unk8260648E = false;                              // @ 0x8260648E  cleared here and never read
 
 extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
+extern "C" const float g_columnSpeeds[3];                // @ 0x825C76DC  for the flags of m_unkAC
+extern pongTableDims* g_pGlobalClock;                    // @ 0x8271A304
+extern void* g_pMatchConfig;                             // @ 0x8271A32C
+extern int32_t pongPlayer_7CC0_g(void* matchConfig);     // @ 0x821E7CC0
 extern MatchScore* g_pMatchData;                         // @ 0x825EAB2C
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
@@ -47,6 +54,65 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 /** gdGameData::IsOnlineMatch @ 0x821C9D68 | size: 0x60 */
 bool gdGameData::IsOnlineMatch() const {
     return (m_unk14E || m_unk154 != 0) && m_unk14C;
+}
+
+/** gdGameData::GetGamePaceBias @ 0x821C8E88 | size: 0x74 (was pongPlayer_8E88_g) */
+float gdGameData::GetGamePaceBias() const {
+    return IsInOnlineSession() || g_networkedShotTester.IsSet() ? m_gamePaceNetworkBias : m_gamePaceNormalBias;
+}
+
+/** gdGameData::SetControllerLayout @ 0x821C9C60 | size: 0x70 (was pongPlayer_9C60_g) */
+void gdGameData::SetControllerLayout(int player, uint32_t layout) {
+    const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
+    const int32_t controller = g_pInputDataMgr->m_playerControllers[player];
+    if (controller < 0 || controller >= 4) {
+        return;
+    }
+    ControllerRecord& record = g_pInputDataMgr->m_records[controller];
+    record.m_layout = layout;
+    record.ApplyLayout(m_unk40[player], setting);
+}
+
+/** gdGameData::SetOnFire @ 0x821C9870 | size: 0xA4 (was pongMatchSlots_SetTrackedColumn) */
+void gdGameData::SetOnFire(int player, int index) {
+    m_unkF4[player] = g_columnSpeeds[index];
+    NotifiedFlag& flag = m_unkAC[player][index];
+    if (!flag.m_isSet) {
+        PostGameMessage(msgPlyr::kJustGotOnFire, static_cast<uint8_t>(1 << player) | 0x40, 1, &index);
+        m_unk120[player] = true;
+    }
+    flag.Set(true);
+}
+
+/** gdGameData::ResetOnFire @ 0x821C9918 | size: 0xF8 (was pongMatchSlots_ResetTrackedColumns) */
+void gdGameData::ResetOnFire(int player) {
+    for (int i = 0; i < 3; ++i) {
+        if (m_unkAC[player][i].m_isSet) {
+            PostGameMessage(msgPlyr::kJustLostOnFire, static_cast<uint8_t>(1 << player) | 0x40, 1, &i);
+            break;
+        }
+    }
+    m_unkF4[player] = 0.0f;
+    for (NotifiedFlag& flag : m_unkAC[player]) {
+        flag.Clear();
+    }
+    m_unkFC[player] = 0.0f;
+}
+
+/** gdGameData::GetPlayerArea @ 0x821C9CD0 | size: 0x94 (was pongPlayer_9CD0_g) */
+void gdGameData::GetPlayerArea(int player, float* lower, float* upper) const {
+    lower[1] = 0.0f;
+    upper[1] = 0.0f;
+    lower[0] = m_areaWidth * -0.5f;
+    upper[0] = m_areaWidth * 0.5f;
+    const float tableEnd = g_pGlobalClock->m_extentZ * 0.5f;
+    if (m_unk40[player]) {
+        lower[2] = m_areaDistance + tableEnd;
+        upper[2] = m_areaLength + lower[2];
+    } else {
+        upper[2] = -tableEnd - m_areaDistance;
+        lower[2] = upper[2] - m_areaLength;
+    }
 }
 
 namespace {
