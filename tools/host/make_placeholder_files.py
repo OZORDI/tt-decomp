@@ -87,6 +87,9 @@ TEXTS = {
 
 # Files of data without any entry
 EMPTY = [
+    "tune/tourney/ladder_common_data.xml",
+    "tune/helptips/helptips.xml",
+    "tune/dialogs/dialogs_en.xml",
     "tune/charviewer/settings.xml",
     "tune/frontend/settings.xml",
     "tune/unlockables/rules.xml",
