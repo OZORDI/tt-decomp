@@ -39,7 +39,7 @@ inline bool ManagerUnkFlag() {
 
 inline const fragTypeLayout* GetType(const fragInstLayout* inst) {
     const uint32_t type =
-        inst->m_pTypeHolder != 0 ? FieldAt<uint32_t>(phGuestPtr(inst->m_pTypeHolder), 0x18) : inst->m_pType;
+        inst->m_pTypeHolder != 0 ? phGuestPtr<const fragTypeHolderLayout>(inst->m_pTypeHolder)->m_pType : inst->m_pType;
     return phGuestPtr<const fragTypeLayout>(type);
 }
 

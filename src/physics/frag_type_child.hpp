@@ -84,10 +84,11 @@ struct fragTypeLayout {
     enum Flags : uint8_t { kCloneBoundPartsInCache = 1 << 3 };
     static constexpr uint8_t kNoArtAsset = 0xFF;
 
-    uint8_t  m_unk000[8];          // +0x000
+    uint32_t m_pVtable;            // +0x000
+    float    m_minMoveForce;       // +0x004  an instance moves only after a hit of this force; 0 = freely
     float    m_minAngInertia;      // +0x008  limits for the parts of an articulated body
     float    m_maxAngInertia;      // +0x00C
-    uint8_t  m_unk010[0x10];       // +0x010
+    phVec4   m_centre;             // +0x010  sphere around the object, w is the radius
     phVec4   m_rootCGOffset;       // +0x020
     phVec4   m_unk030;             // +0x030  subtracted from m_rootCGOffset
     phVec4   m_damping[6];         // +0x040  linear C, V, V2, angular C, V, V2; 0 = that of the archetype

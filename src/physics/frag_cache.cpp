@@ -41,8 +41,6 @@ void  phBoundComposite_SumInertia(phVec4* outInertia, const void* self, float de
 extern "C" void pongCreatureInst_E828_v12(void* bound, unsigned int flags);  // recomputes the extents @ 0x8228E828
 
 // Not decompiled yet; the names are those of the symbol list.
-void* ke_D220(void* memory, void* type, const float* matrix, int unk);  // constructor of rage::fragInst @ 0x8211D220
-void  pongCreatureInst_F060_g(void* inst);                              // @ 0x8211F060
 float pongCreatureInst_1328_2hr(void* inst, float unk, int unk2, void* const* camera, int unk3);  // @ 0x82121328
 
 namespace rage {
@@ -308,7 +306,7 @@ fragCacheEntry* fragCacheEntry::Construct(void* memory) {
     entry->m_pages.m_count = 0;
     entry->m_flags = 0;
     phArchetypeDamp::Construct(&entry->m_archetype);
-    ke_D220(&entry->m_ownInst, nullptr, g_identityMatrixRef, 0);
+    entry->m_ownInst.Construct();
     entry->m_pBound = 0;
     entry->m_pInst = 0;
     entry->m_links.m_pPrevious = 0;
@@ -362,7 +360,7 @@ void fragCacheEntry::Release() {
             }
         } else {
             // Back to the archetype of its type.
-            pongCreatureInst_F060_g(inst);
+            inst->Reset();
             phGuestVCall<kBeforeReset>(phGuestPtr(m_pInst));
             inst = phGuestPtr<fragInstLayout>(m_pInst);
             const float oldRadius = BoundRadius(inst);

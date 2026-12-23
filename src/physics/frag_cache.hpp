@@ -18,10 +18,15 @@
 namespace rage {
 
 struct fragCacheEntry;
+struct fragSkeletonLayout;
 
-/** The part of rage::fragInst [vtable @ 0x82032D2C] that is used here. */
+/** rage::fragInst [vtable @ 0x82032D2C, base class phInst]: an instance of an object that can break. */
 struct fragInstLayout {
-    enum Flags : uint32_t { kRemovedWithCacheEntry = 1 << 2 };
+    enum Flags : uint32_t {
+        kIsAdded               = 1 << 0,  // see Add
+        kMovesFreely           = 1 << 1,  // else it stays in place until a hit is hard enough
+        kRemovedWithCacheEntry = 1 << 2,
+    };
 
     uint32_t m_pVtable;       // +0x00
     uint32_t m_pArchetype;    // +0x04  counted reference
@@ -30,7 +35,8 @@ struct fragInstLayout {
     phMat44  m_matrix;        // +0x10
     uint32_t m_flags;         // +0x50
     uint32_t m_pCacheEntry;   // +0x54
-    uint8_t  m_unk58[0x18];   // +0x58
+    fragListLinks m_links;    // +0x58  in the list of the type's holder
+    uint8_t  m_unk60[0x10];   // +0x60
     phVec4   m_viewCentre;    // +0x70  sphere that is compared with the view
     float    m_viewRadius;    // +0x80
     uint8_t  m_unk84[0x0C];   // +0x84
@@ -38,8 +44,43 @@ struct fragInstLayout {
     uint32_t m_pTypeHolder;   // +0x94  if set, the type at its +0x18 counts instead
     uint32_t m_cacheKey;      // +0x98  of the instance in fragCache::m_pMap
     uint8_t  m_unk9C[4];      // +0x9C
-    uint32_t m_packedEulers;  // +0xA0  see fragPackEulers
-    uint8_t  m_unkA4[0x2C];   // +0xA4
+    uint32_t m_packedEulers;  // +0xA0  at the start, see fragPackEulers
+    uint8_t  m_unkA4[0x0C];   // +0xA4
+    phVec4   m_startPosition; // +0xB0
+    uint32_t m_unkC0;         // +0xC0  what the manager returned for the instance
+    uint8_t  m_unkC4[0x0C];   // +0xC4
+
+    fragListLinks* GetLinks() { return &m_links; }
+
+    // frag_inst.cpp
+    fragInstLayout* Construct();                                                // @ 0x8211D220
+    void Reset();                                                               // @ 0x8211F060
+    fragInstLayout* ScalarDestructor(uint32_t flags);                           // [0]  @ 0x8211D368
+    /** Whether a hit can change more than its motion. */
+    bool CanBreak() const;                                                      // [8]  @ 0x8211EC48
+    void ApplyForce(const phVec4* force, const phVec4* position, int32_t part);  // [11] @ 0x821210A8
+    void Activate(void* simulator);                                             // [40] @ 0x82121088
+    /** Puts the instance into the world. */
+    bool Add(bool checkMap);                                                    // [41] @ 0x8211D0E0
+    void Remove();                                                              // [42] @ 0x8211ECC0
+    fragCacheEntry* PutIntoCache();                                             // [43] @ 0x8211EFC0
+    bool NeedsCacheEntry() const;                                               // [44] @ 0x821212B0
+    void HasMoved();                                                            // [46] @ 0x82121530
+    /** Sets the matrices of the parts in the cache from the skeleton. */
+    void PlaceParts();                                                          // [47] @ 0x8211FAC8
+    void AddToLevel();                                                          // [48] @ 0x82121138
+    void AfterReset();                                                          // [52] @ 0x82121488
+    fragSkeletonLayout* GetSkeleton() const;                                    // [53] @ 0x821214E0
+    void NoCacheEntryWasFree() const;                                           // [57] @ 0x8211FA00
+};
+static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
+
+/** The object at m_pTypeHolder; only what is used here. */
+struct fragTypeHolderLayout {
+    uint8_t  m_unk00[0x18];              // +0x00
+    uint32_t m_pType;                    // +0x18  fragType
+    uint8_t  m_unk1C[0x20];              // +0x1C
+    fragList<fragInstLayout> m_instances;  // +0x3C
 };
 static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
 
@@ -221,6 +262,9 @@ void fragType_CollectGroup(const void* unused, const void* type, uint16_t group,
 
 /** Euler angles in 11, 11 and 10 bits. @ 0x8223F968 */
 uint32_t fragPackEulers(const float* eulers);
+
+/** The reverse of Matrix_GetEulersZYX. @ 0x8211CD58 */
+void Matrix_FromEulersZYX(phMat44* matrix, const phVec4* eulers);
 
 /** Gives the types that have it their own damping. @ 0x821192F8 */
 void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype);

@@ -37,7 +37,7 @@ void  AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);           
 float ph_Atan2fSafe(float y, float x);                                            // @ 0x820D0550
 float phInst_SumWeights(uint8_t* type);                                           // @ 0x82118438  mass of all children
 
-static sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
+sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 
 namespace rage {
 
