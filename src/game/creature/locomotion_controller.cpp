@@ -1,5 +1,5 @@
 /**
- * locomotion_controller.cpp - picks locomotion states and keeps a creature in bounds
+ * locomotion_controller.cpp - start, update, input and bounds of a locomotion controller
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Angles are movement directions on the floor: 0 is towards +X and PI/2
@@ -8,15 +8,26 @@
 
 #include "locomotion_controller.hpp"
 
-#include "creature_slots.hpp"
-#include "pong_creature_inst.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/animation/motion_clip_factory.hpp"
 
 #include <cfloat>
 #include <cmath>
+#include <cstdio>
 
-/** Two corners of a player's half of the court. */
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0 (was pongPlayer_9CD0_g)
+struct LocomotionPad {
+    uint8_t  m_pad00[4];     // +0x00
+    uint32_t m_buttons;      // +0x04
+    uint32_t m_lastButtons;  // +0x08
+    uint8_t  m_stickX;       // +0x0C  0 to 255, centre 127.5
+    uint8_t  m_stickY;       // +0x0D
+    uint8_t  m_pad0E[0x0E];  // +0x0E
+    uint8_t  m_isConnected;  // +0x1C
+};
+
+extern uint32_t lbl_82619AF0[4 * 0x24 / 4];     // @ 0x82619AF0  one LocomotionPad per controller, 0x24 bytes each
+extern void* crAnimation_Construct(const char* name, int flag1, int flag2);  // @ 0x82248F98
+extern float ph_Atan2fSafe(float y, float x);   // @ 0x820D0550
 
 namespace {
 
@@ -39,8 +50,9 @@ float EdgeBlend(float distance, float nearDistance, float farDistance) {
     return -t >= 0.0f ? 0.0f : t;
 }
 
-const CreatureSlots& Slots() {
-    return *(const CreatureSlots*)g_pGameData;
+/** Position of a stick from -1 to 1. */
+float StickToFloat(uint8_t value) {
+    return Clamp(((float)value - 127.5f) * 0.007874015718698502f, -1.0f, 1.0f);
 }
 
 }  // namespace
@@ -49,11 +61,225 @@ const CreatureSlots& Slots() {
 // LocomotionController
 // ---------------------------------------------------------------------------
 
-/** LocomotionController::vfn_10 @ 0x820DF5C8 | size: 0x50. True unless the source matrix has moved along +X. */
-bool LocomotionController::vfn_10() {
+/** LocomotionController::~LocomotionController @ 0x820E3CD0 | size: 0xA0 */
+LocomotionController::~LocomotionController() {
+    Unload();
+}
+
+/** LocomotionController::Unload @ 0x820E3D70 | size: 0xD4 */
+void LocomotionController::Unload() {
+    m_blender.DestroyStates();
+    for (int i = 0; i < m_speedSettings.GetCount(); i++) {
+        m_speedSettings[i].Clear();
+    }
+    m_speedSettings.Reset();
+    delete m_hierarchy;
+    rage::mfMotionClipFactory_Get()->m_hierarchy = nullptr;
+}
+
+/** LocomotionBlender::Advance, part of LocomotionController::Update. */
+void LocomotionBlender::Advance(float timeStep, float rate) {
+    m_stateTime += timeStep;
+    m_scaledStep = rate * timeStep;
+    if (m_state != nullptr) {
+        m_phase = m_state->GetProgress();
+        m_state->Update(m_scaledStep);
+    }
+}
+
+/** LocomotionController::Update @ 0x820E3E48 | size: 0x1AC */
+bool LocomotionController::Update(float timeStep) {
+    rage::mfMotionClipFactory_Get()->m_hierarchy = m_hierarchy;
+    if (m_blender.m_state == nullptr) {
+        Start(kLocomotionRally, nullptr, 0);
+        return true;
+    }
+
+    LocomotionInput input;
+    ReadInput(&input);
+    LocomotionInput turned = input;
+    turned.m_heading = Angle_Wrap(m_catchUpHeading + input.m_heading);
+    UpdateAction(timeStep, &turned);
+
+    m_blender.Advance(timeStep, Settings().m_playbackRate);
+    m_blender.m_state->Evaluate(&m_frame);
+    UpdateMovement(timeStep, &input);
+    return false;
+}
+
+/** LocomotionController::GetMoverPosition @ 0x820D3468 | size: 0x10 */
+void LocomotionController::GetMoverPosition(float* position) const {
+    std::memcpy(position, &m_position, 4 * sizeof(float));
+}
+
+/** LocomotionController::Start @ 0x820E3FF8 | size: 0x18C */
+void LocomotionController::Start(int mode, const float* world, int stance) {
+    rage::mfMotionClipFactory_Get()->m_hierarchy = m_hierarchy;
+    UpdateMagnitudeRange();
+
+    m_mode = mode;
+    m_unk28 = 1.0f;
+    m_side = kLocomotionLeft;
+    m_action = kLocomotionIdle;
+    m_position = m_velocity = m_animationOffset = m_error = {};
+    if (world != nullptr) {
+        std::memcpy(&m_position, &world[12], 4 * sizeof(float));
+    }
+    m_position.y = 0.0f;
+    m_catchUpHeading = 0.0f;
+    m_magnitudeOffset = 0.0f;
+    m_stanceIndex = stance;
+
+    const int stateIndex = GetStateIndex(m_action, m_side, m_mode);
+    if (m_blender.m_state != nullptr) {
+        m_blender.m_state->Stop();
+    }
+    m_blender.m_state = m_blender.m_states[stateIndex];
+    m_blender.m_state->Start(world);
+    m_blender.m_stateTime = 0.0f;
+    m_blender.m_phase = -1.0f;
+
+    for (int i = 0; i < m_frame.m_dofs.m_count; i++) {
+        m_frame.m_dofs[i]->SetToIdentity();
+    }
+    m_blender.m_state->Evaluate(&m_frame);
+}
+
+/** LocomotionController::FindClip @ 0x820E6978 | size: 0x40 */
+AnimClip* LocomotionController::FindClip(const char* name) {
+    char path[256];
+    std::sprintf(path, "..\\default\\%s", name);
+    return (AnimClip*)crAnimation_Construct(path, 0, 0);
+}
+
+/** LocomotionController::GetFrameTime @ 0x820DF638 | size: 0xC */
+float LocomotionController::GetFrameTime() const {
+    return 0.01666666753590107f;
+}
+
+/** LocomotionPad_GetStickX @ 0x820DEFF8 | size: 0x54. From -1 to 1. */
+static float LocomotionPad_GetStickX(const LocomotionPad* pad) {
+    return StickToFloat(pad->m_stickX);
+}
+
+/** LocomotionPad_GetStickY @ 0x820DF050 | size: 0x54. From -1 to 1. */
+static float LocomotionPad_GetStickY(const LocomotionPad* pad) {
+    return StickToFloat(pad->m_stickY);
+}
+
+/**
+ * LocomotionController::ReadInput @ 0x820E4408 | size: 0x194
+ *
+ * Reads the first pad, for tests without a player. Two of its buttons start
+ * the controller again, one in the other mode. Returns false without a pad.
+ */
+bool LocomotionController::ReadInput(LocomotionInput* input) {
+    constexpr uint32_t kInnerIdleButton = 0x40;
+    constexpr uint32_t kRestartButton = 0x08;
+    constexpr uint32_t kNextModeButton = 0x04;
+    constexpr float kDeadZone = 0.3f;                        // @ 0x825C4890
+    constexpr float kMagnitudeScale = 1.4285714626312256f;   // @ 0x82079F0C, 1 / (1 - kDeadZone)
+
+    const LocomotionPad* const pad = (const LocomotionPad*)lbl_82619AF0;
+    if (!pad->m_isConnected) {
+        return false;
+    }
+
+    input->m_direction.x = -LocomotionPad_GetStickX(pad);
+    input->m_direction.z = -LocomotionPad_GetStickY(pad);
+    input->m_magnitude = std::sqrt(input->m_direction.z * input->m_direction.z +
+                                   input->m_direction.x * input->m_direction.x);
+    input->m_heading = ph_Atan2fSafe(input->m_direction.z, input->m_direction.x);
+    input->m_isStopped = input->m_magnitude <= kDeadZone;
+    input->m_magnitude = Clamp((input->m_magnitude - kDeadZone) * kMagnitudeScale, 0.0f, 1.0f);
+    input->m_wantsInnerIdle = (pad->m_buttons & kInnerIdleButton) != 0;
+
+    const uint32_t pressed = (pad->m_lastButtons ^ pad->m_buttons) & pad->m_buttons;
+    if (pressed & (kRestartButton | kNextModeButton)) {
+        if (pressed & kNextModeButton) {
+            Start((m_mode + 1) % kLocomotionModeCount, nullptr, 0);
+        } else {
+            Start(m_mode, nullptr, 0);
+        }
+    }
+    return true;
+}
+
+/** LocomotionController::GetIdleSide @ 0x820DF5C8 | size: 0x50. Right unless the root has moved along +X. */
+int LocomotionController::GetIdleSide() {
     alignas(16) float matrix[16];
-    m_matrixSource->GetMatrix(matrix);
-    return !(matrix[12] > 0.0f);
+    m_blender.m_state->GetRootMatrix(matrix);
+    return matrix[12] > 0.0f ? kLocomotionLeft : kLocomotionRight;
+}
+
+/** LocomotionController::GetPosition @ 0x820E6C38 | size: 0x10 */
+rage::cmVec4 LocomotionController::GetPosition() const {
+    return m_position;
+}
+
+/** LocomotionController::GetMoverSpeeds @ 0x820D3478 | size: 0x6C */
+void LocomotionController::GetMoverSpeeds(float* minSpeed, float* acceleration, float* maxSpeed,
+                                          bool /*isLimited*/) {
+    Settings().GetMoverSpeeds(m_action, minSpeed, acceleration, maxSpeed);
+}
+
+/**
+ * LocomotionController::UpdateMagnitudeRange @ 0x820E4188 | size: 0x280
+ *
+ * The states blend between a slowest and a fastest animation. This finds the
+ * magnitudes at which they move as fast as the mover does.
+ */
+void LocomotionController::UpdateMagnitudeRange() {
+    float minSpeeds[kLocomotionModeCount];
+    float maxSpeeds[kLocomotionModeCount];
+    float accelerations[kLocomotionModeCount];
+
+    float key = 1.0f;
+    for (int mode = 0; mode < kLocomotionModeCount; mode++) {
+        const int savedMode = m_mode;
+        const int savedAction = m_action;
+        m_mode = mode;
+        m_action = kLocomotionMove;
+        GetMoverSpeeds(&minSpeeds[mode], &accelerations[mode], &maxSpeeds[mode], false);
+        m_mode = savedMode;
+        m_action = savedAction;
+        const float product = maxSpeeds[mode] * accelerations[mode] * minSpeeds[mode];
+        key = product * key + maxSpeeds[mode] + accelerations[mode] + minSpeeds[mode];
+    }
+    if (key == m_magnitudeKey) {
+        return;
+    }
+
+    static const char* const kModeNames[kLocomotionModeCount] = {"serve", "rally"};  // @ 0x825C9B80
+    constexpr float kLowest = 0.05000000074505806f;
+    constexpr float kHighest = 0.949999988079071f;
+    for (int mode = 0; mode < kLocomotionModeCount; mode++) {
+        // The mean of both sides.
+        const auto limit = [&](bool highest) {
+            const int left = GetStateIndex(kLocomotionMove, kLocomotionLeft, mode);
+            const float leftHalf = m_blender.m_states[left]->GetMovementLimit(false, highest) * 0.5f;
+            const int right = GetStateIndex(kLocomotionMove, kLocomotionRight, mode);
+            return m_blender.m_states[right]->GetMovementLimit(false, highest) * 0.5f + leftHalf;
+        };
+        m_minMoveAmount[mode] = limit(false);
+        m_maxMoveAmount[mode] = limit(true);
+        const float scale = 1.0f / (m_maxMoveAmount[mode] - m_minMoveAmount[mode]);
+        m_minMagnitude[mode] = (minSpeeds[mode] - m_minMoveAmount[mode]) * scale;
+        m_maxMagnitude[mode] = (maxSpeeds[mode] - m_minMoveAmount[mode]) * scale;
+        nop_8240E6D0("Motion Families: calculated %s magnitude limits min %.3f max %.3f\n", kModeNames[mode],
+                     (double)m_minMagnitude[mode], (double)m_maxMagnitude[mode]);
+        if (m_minMagnitude[mode] < kLowest) {
+            nop_8240E6D0("Motion Families: min mover vel <= anim vel - to prevent poor mover tracking will clamp "
+                         "at runtime");
+            m_minMagnitude[mode] = kLowest;
+        }
+        if (m_maxMagnitude[mode] > kHighest) {
+            nop_8240E6D0("Motion Families: max mover vel >= anim vel - to prevent poor mover tracking will clamp "
+                         "at runtime");
+            m_maxMagnitude[mode] = kHighest;
+        }
+    }
+    m_magnitudeKey = key;
 }
 
 /** LocomotionController::GetBounds @ 0x820DF618 | size: 0x20. No bounds by default. */
@@ -78,10 +304,9 @@ float LocomotionController::GetDistanceToEdge(float angle) {
         return FLT_MAX;
     }
 
-    alignas(16) float position[4];
-    GetPosition(position);
-    const float x = Clamp(position[0], lower[0], upper[0]);
-    const float z = Clamp(position[2], lower[2], upper[2]);
+    const rage::cmVec4 position = GetPosition();
+    const float x = Clamp(position.x, lower[0], upper[0]);
+    const float z = Clamp(position.z, lower[2], upper[2]);
 
     const float size = std::fabs(angle);
     float distance = FLT_MAX;
@@ -110,12 +335,11 @@ float LocomotionController::SteerAlongEdge(float angle) {
         return angle;
     }
 
-    alignas(16) float position[4];
-    GetPosition(position);
-    const float x = Clamp(position[0], lower[0], upper[0]);
-    const float z = Clamp(position[2], lower[2], upper[2]);
+    const rage::cmVec4 position = GetPosition();
+    const float x = Clamp(position.x, lower[0], upper[0]);
+    const float z = Clamp(position.z, lower[2], upper[2]);
 
-    const LocomotionSpeedSettings& settings = m_speedSettings[m_speedIndex];
+    const LocomotionSpeedSettings& settings = Settings();
     const float nearDistance = settings.m_nearDistance;
     const float farDistance = settings.m_farDistance;
 
@@ -163,7 +387,7 @@ float LocomotionController::SteerAlongEdge(float angle) {
 /** LocomotionController::LimitWeightNearEdge @ 0x820E6DD8 | size: 0xB4 */
 float LocomotionController::LimitWeightNearEdge(float maxWeight, float angle) {
     const float distance = GetDistanceToEdge(SteerAlongEdge(angle));
-    const LocomotionSpeedSettings& settings = m_speedSettings[m_speedIndex];
+    const LocomotionSpeedSettings& settings = Settings();
 
     if (distance < settings.m_nearDistance) {
         return 0.0f;
@@ -175,61 +399,4 @@ float LocomotionController::LimitWeightNearEdge(float maxWeight, float angle) {
         return weight - maxWeight >= 0.0f ? maxWeight : weight;
     }
     return maxWeight;
-}
-
-// ---------------------------------------------------------------------------
-// pongLocomotionController
-// ---------------------------------------------------------------------------
-
-/**
- * pongLocomotionController::GetDistanceToEdge @ 0x820D3F18 | size: 0x4C
- *
- * A creature on side 0 faces the other way, so its angle is turned round.
- */
-float pongLocomotionController::GetDistanceToEdge(float angle) {
-    if (Slots().m_courtSide[m_creature->m_playerIndex] == 0) {
-        angle += angle > 0.0f ? -kPi : kPi;
-    }
-    return LocomotionController::GetDistanceToEdge(angle);
-}
-
-/** pongLocomotionController::GetBounds @ 0x820D3F68 | size: 0x3C */
-bool pongLocomotionController::GetBounds(float* lower, float* upper) {
-    gdGameData_GetPlayerArea(g_pGameData, m_creature->m_playerIndex, lower, upper);
-    return true;
-}
-
-/** pongLocomotionController::GetPosition @ 0x820D3FA8 | size: 0x18 */
-void pongLocomotionController::GetPosition(float* position) {
-    std::memcpy(position, &m_creature->m_instance->m_matrix[12], 4 * sizeof(float));
-}
-
-/** pongLocomotionController::vfn_14 @ 0x820D3EF0 | size: 0x28 */
-bool pongLocomotionController::vfn_14() {
-    return Slots().m_courtSide[m_creature->m_playerIndex] == 0;
-}
-
-// ---------------------------------------------------------------------------
-// TransitionTimeTable
-// ---------------------------------------------------------------------------
-
-/**
- * TransitionTimeTable::Find @ 0x820DF220 | size: 0x6C
- *
- * Returns 0 when nothing is set, not even for (any, any). The purpose of the
- * number is inferred from its use with pairs of locomotion states.
- */
-float TransitionTimeTable::Find(int row, int column) const {
-    float time = m_rows[row].m_cells[column].m_time;
-    while (time < 0.0f) {
-        if (column == kAny && row == kAny) {
-            return 0.0f;
-        }
-        if (column == kAny) {
-            row = kAny;
-        }
-        column = kAny;
-        time = m_rows[row].m_cells[kAny].m_time;
-    }
-    return time;
 }

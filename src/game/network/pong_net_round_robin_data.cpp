@@ -29,13 +29,6 @@ netRoundRobinData::Match::Match() {
     m_flags &= static_cast<uint8_t>(~(kIsFinished | kIsForfeited));
 }
 
-int netRoundRobinData::Match::FindSide(int player) const {
-    if (m_players[0] == player) {
-        return 0;
-    }
-    return m_players[1] == player ? 1 : -1;
-}
-
 /**
  * netRoundRobinData::Match::SetPoints @ 0x82211160 | size: 0xA0
  *
@@ -91,6 +84,26 @@ void netRoundRobinData::Player::AddResult(const Match& match) {
 }
 
 // ── netRoundRobinData ───────────────────────────────────────────────────────
+
+/** netRoundRobinData::Match::GetPoints @ 0x82211200 | size: 0x98 */
+void netRoundRobinData::Match::GetPoints(int player, int32_t (&points)[kMaxGames]) const {
+    const uint8_t* const own = m_points[FindSide(player)];
+    for (int game = 0; game < kMaxGames; ++game) {
+        points[game] = static_cast<int8_t>(own[game]);
+    }
+}
+
+/** netRoundRobinData::Match::GetGameCount @ 0x82211298 | size: 0x68 */
+int netRoundRobinData::Match::GetGameCount() const {
+    int count = 0;
+    for (int game = 0; game < kMaxGames; ++game) {
+        if (static_cast<int8_t>(m_points[0][game]) <= 0 && static_cast<int8_t>(m_points[1][game]) <= 0) {
+            break;
+        }
+        ++count;
+    }
+    return count;
+}
 
 /** netRoundRobinData::netRoundRobinData @ 0x8220FC20 | size: 0x4BC */
 netRoundRobinData::netRoundRobinData() {
@@ -348,13 +361,4 @@ int32_t netRoundRobinData::GetWinner() const {
         winner = &m_players[i];
     }
     return winner != nullptr ? winner->m_index : -1;
-}
-
-const netRoundRobinData::Player* netRoundRobinData::FindPlayer(int index) const {
-    for (int i = 0; i < m_playerCount; ++i) {
-        if (m_players[i].m_index == index) {
-            return &m_players[i];
-        }
-    }
-    return nullptr;
 }

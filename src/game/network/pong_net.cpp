@@ -18,6 +18,8 @@
 #include "rage/network/netBBAllocator.hpp"
 #include "xam/xapi.h"
 
+extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+
 extern "C" {
 extern void* g_pPongNet;              // @ 0x8271A328
 extern void* g_pLiveManager;          // @ 0x8271A7B0 — session manager
@@ -169,6 +171,26 @@ void NetLoadingThread::WriteFlag(bool& flag) {
 
 bool NetLoadingThread::IsActive() const {
     return ReadFlag(m_isActive);
+}
+
+void NetLoadingThread::Start() {
+    if (m_isActive) {
+        rage_debugLog("attempting to start thread when it is already running");
+        return;
+    }
+    WriteFlag(m_isActive);
+    sysIpcReleaseSema(m_hStart, 1, nullptr);
+}
+
+void NetLoadingThread::Stop() {
+    if (!m_isActive) {
+        rage_debugLog("attempting to stop thread when it is already stopped");
+        return;
+    }
+    sysThread_WaitTimeout(m_hStart, kWaitForever);
+    sysThread_WaitTimeout(m_hLock, kWaitForever);
+    m_isActive = false;
+    sysIpcReleaseSema(m_hLock, 1, nullptr);
 }
 
 /** NetLoadingThread::~NetLoadingThread @ 0x823D1388 | size: 0xC0 */

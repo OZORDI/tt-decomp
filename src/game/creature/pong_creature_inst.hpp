@@ -10,6 +10,7 @@
 #pragma once
 
 #include "creature_internal.hpp"
+#include "rage/data/resource_map.hpp"
 
 struct AnimSkeleton;
 struct fragType;
@@ -36,19 +37,31 @@ struct pongCreatureInst {
     float           m_matrix[16];     // +0x10  row 3 (+0x40) is the position
     uint32_t        m_flags;          // +0x50
     FragCacheEntry* m_cacheEntry;     // +0x54
-    uint8_t         m_pad58[0x38];    // +0x58
+    void*           m_unk58;          // +0x58
+    void*           m_unk5C;          // +0x5C
+    uint8_t         m_pad60[0x10];    // +0x60
+    float           m_unk70[3];       // +0x70
+    uint8_t         m_pad7C[4];       // +0x7C
+    float           m_unk80;          // +0x80
+    uint8_t         m_pad84[0x0C];    // +0x84
     fragType*       m_type;           // +0x90
     FragInstExtra*  m_extra;          // +0x94  its type is used instead of m_type when set
-    uint8_t         m_pad98[0x28];    // +0x98
+    uint8_t         m_pad98[8];       // +0x98
+    uint32_t        m_unkA0;          // +0xA0
+    uint8_t         m_padA4[0x1C];    // +0xA4
     uint32_t        m_unkC0;          // +0xC0  handed to the fragment manager on destruction
     uint8_t         m_padC4[0x0C];    // +0xC4
     pongCreature*   m_creature;       // +0xD0
     uint8_t         m_padD4[0x0C];    // +0xD4
     float           m_unkE0[16];      // +0xE0  matrix, see SetSubObjectTransform
-    uint8_t         m_pad120[4];      // +0x120
+    uint8_t         m_unk120;         // +0x120  the creature only finishes its update when this is set
+    uint8_t         m_pad121[3];      // +0x121
     void*           m_unk124;         // +0x124  array of objects with a count 16 bytes before it
     uint16_t        m_unk128;         // +0x128
     uint16_t        m_unk12A;         // +0x12A  array capacity
+
+    /** Finishes an instance that was loaded as a resource. @ 0x820C9090 */
+    void Restore(const rage::ResourceMap& map);
 
     pongCreatureInst* Destroy(int flags);              // [0] @ 0x820C8EE0
     int GetType() const { return 3; }                  // [1] @ 0x8210CC40

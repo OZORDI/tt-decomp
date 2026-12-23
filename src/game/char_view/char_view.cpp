@@ -15,6 +15,7 @@
 #include "char_view_internal.hpp"
 #include "char_view_types.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
@@ -28,10 +29,8 @@ extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
 extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
-extern void* g_pUnlockMgr;              // @ 0x8271A34C  what has been unlocked
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
-extern uint8_t lbl_825C5EC8[];          // @ 0x825C5EC8  options; meaning of [0x40] unknown
 
 extern uint32_t g_charViewSelectCounter;    // @ 0x82606490
 extern uint32_t g_charViewSelectFlag;       // @ 0x82606494
@@ -52,9 +51,6 @@ extern void PostGameMessagef(int messageId, int targets, const char* format, ...
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00 (was pg_9C00_g)
 
-// Not decompiled.
-extern bool pg_E630_g(void* unlocks, int kind, const char* name, int unk);          // @ 0x821EE630  is it unlocked?
-
 namespace {
 
 constexpr int kMessageCharViewEntered = 0x811;
@@ -72,11 +68,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-enum UnlockKind {
-    UNLOCK_CHARACTER = 0,
-    UNLOCK_COSTUME = 2,
-};
 
 /** Only what the viewer reads of the picked characters. */
 struct PickedCharactersView {
@@ -190,7 +181,7 @@ bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character
         return false;
     }
     const PlayerManagerView::CharacterStream& entry = manager->m_streams[manager->m_slotPlayers[slot]][stream];
-    return entry.m_character == character && static_cast<int32_t>(entry.m_unk08) == costume;
+    return entry.m_character == character && entry.m_variation == costume;
 }
 
 xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
@@ -207,8 +198,7 @@ xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
  * Resets the object at 0x8271A2F0, except for its first word, and what is
  * remembered about the last selection. The original writes every field twice.
  */
-void ResetSelection() {
-    MatchFlowView* const flow = static_cast<MatchFlowView*>(g_charViewData_ptr);
+void ResetSelection(MatchFlowView* flow) {
     for (MatchFlowView::Player& player : flow->m_players) {
         player = {};
     }
@@ -430,7 +420,7 @@ void pongCharViewContext::Enter() {
 /** pongCharViewContext::Leave @ 0x8230C400 | size: 0x8C */
 void pongCharViewContext::Leave() {
     fsmMachine_SetNextState(g_pShell, GAME_STATE_FRONTEND);
-    StartScreenFade(2, 1);
+    StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
 }
 
 /** The first slot is seen from afar, the second from close by. */
@@ -447,16 +437,16 @@ PlayerView* pongCharViewContext::GetSlotPlayer(int slot) const {
 /**
  * pongCharViewContext::FindCharacter @ 0x8230BCE8 | size: 0xC4
  *
- * Next unlocked character in the given direction; the current one if there is
- * no other.
+ * Next character in the given direction that is not locked; the current one if
+ * there is no other.
  */
 int pongCharViewContext::FindCharacter(int step) const {
     const GameCharacters* const game = GetGameCharacters();
     int character = m_character;
     do {
         character = StepIndex(character, step, game->m_characterCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_CHARACTER,
-                        game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0], 1) &&
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS,
+                                          game->m_ppCharacters[character]->m_pInfo->m_costumeNames[0]) &&
              character != m_character);
     return character;
 }
@@ -467,7 +457,7 @@ int pongCharViewContext::FindCostume(int step) const {
     int costume = m_costume;
     do {
         costume = StepIndex(costume, step, info->m_costumeCount);
-    } while (!pg_E630_g(g_pUnlockMgr, UNLOCK_COSTUME, info->m_costumeNames[costume], 1) &&
+    } while (g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, info->m_costumeNames[costume]) &&
              costume != m_costume);
     return costume;
 }
@@ -677,7 +667,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearPlayerFlags(GetSlotPlayer(slot));
 
-    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[0x40] ? 1.0f : 0.0f;
+    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);
@@ -714,8 +704,8 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     const CharacterInfo* const info =
         static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;
-    request.m_clip = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
-    request.m_unk44 = 0.0f;
+    request.m_clipName = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
+    request.m_startTime = 0.0f;
 
     ClearPlayerFlags(GetSlotPlayer(slot));
 
@@ -760,9 +750,9 @@ void pongCharViewState::Init() {
 void pongCharViewState::onEnterState(int previousState) {
     switch (previousState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPending(m_pContext);
+        GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
-        ResetSelection();
+        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
         g_pShell->m_bClearDepth = 1;
         SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
         break;
@@ -779,11 +769,11 @@ void pongCharViewState::onEnterState(int previousState) {
 void pongCharViewState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_FRONTEND:
-        GetContextStack()->SetPendingLeave();
+        GetContextManager()->RequestPop();
         StopAllCharacterLoad(GetPlayerManager());
         static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
-        ResetSelection();
+        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
         g_pShell->m_bClearDepth = 0;
         SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
         break;

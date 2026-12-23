@@ -16,7 +16,12 @@ public:
     template <class ResourceMap> explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
     }
-    atArray(const atArray&) = delete;
+    /** The copy has no spare capacity. */
+    atArray(const atArray& other) : atArray(other.m_count) {
+        for (; m_count < other.m_count; ++m_count) {
+            m_data[m_count] = other.m_data[m_count];
+        }
+    }
     ~atArray() {
         if (m_capacity != 0) {
             delete[] m_data;

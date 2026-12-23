@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "physics/ph_field_access.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/pong_controls.hpp"
@@ -23,15 +24,7 @@ inline T* GuestPtr(uint32_t address) {
     return reinterpret_cast<T*>(static_cast<uintptr_t>(address));
 }
 
-template <typename T>
-inline T& FieldAt(void* object, uint32_t byteOffset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + byteOffset);
-}
-
-template <typename T>
-inline const T& FieldAt(const void* object, uint32_t byteOffset) {
-    return *reinterpret_cast<const T*>(static_cast<const uint8_t*>(object) + byteOffset);
-}
+using ::FieldAt;
 
 template <typename T>
 inline T* ReadGuestPtr(const void* object, uint32_t byteOffset) {
@@ -103,7 +96,8 @@ struct pongMatchSlots {
     int32_t  m_unk130;             // +0x130  0 to 2, length of a match (see plyrIntensityMgr)
     uint8_t  _pad134[4];           // +0x134
     int32_t  m_unk138;             // +0x138  the difference in points is divided by it
-    uint8_t  _pad13C[18];          // +0x13C
+    uint8_t  _pad13C[17];          // +0x13C
+    uint8_t  m_unk14D;             // +0x14D  set: the first player starts on the +Z side
     uint8_t  m_unk14E;             // +0x14E
     uint8_t  m_unk14F;             // +0x14F  set: no swing with the buttons, see pongPlayer_IsSwingPressed
     uint8_t  _pad150[4];           // +0x150

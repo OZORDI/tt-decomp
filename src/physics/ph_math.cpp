@@ -5,9 +5,6 @@
  * Matrices are rows of four floats. The original works on them with VMX, and
  * several routines leave a by-product in the fourth lane of each row; that is
  * reproduced here because callers can read those lanes.
- *
- * The swfMath_* functions at the end are the natives behind the Flash player's
- * Math object. They came from the same source file and are not physics code.
  */
 
 #include "ph_archetype_internal.hpp"
@@ -391,106 +388,4 @@ void phVec3_InvertSafe(float* out, const float* vector) {
     for (int axis = 0; axis < 3; axis++) {
         out[axis] = vector[axis] != 0.0f ? 1.0f / vector[axis] : 3.40282347e+38f;
     }
-}
-
-// =============================================================================
-// Flash Math object natives
-//
-// Registered in the table at 0x820AB320. The first two arguments are unused by
-// every native; `args` is the first call argument.
-// =============================================================================
-
-namespace {
-
-enum swfValueType : uint32_t {
-    kSwfValueString0 = 0, // types 0 and 1 are both parsed as text
-    kSwfValueString1 = 1,
-    kSwfValueBool = 2,
-    kSwfValueInt = 3,
-    kSwfValueFloat = 4,
-};
-
-} // namespace
-
-struct swfValue {
-    union {
-        float asFloat;
-        int32_t asInt;
-        uint8_t asBool;
-        uint32_t asPointer; // 32-bit address of the text
-    };
-    uint32_t type; // +0x04, swfValueType
-};
-
-/**
- * swfValue_ToFloat @ 0x823FA688 | size: 0xDC
- *
- * Converts a script value to a float. Unknown types give zero.
- */
-float swfValue_ToFloat(const swfValue* value) {
-    switch (value->type) {
-    case kSwfValueString0:
-    case kSwfValueString1:
-        return static_cast<float>(atof(reinterpret_cast<const char*>(static_cast<uintptr_t>(value->asPointer))));
-    case kSwfValueBool:
-        return static_cast<float>(value->asBool);
-    case kSwfValueInt:
-        return static_cast<float>(value->asInt);
-    case kSwfValueFloat:
-        return value->asFloat;
-    default:
-        return 0.0f;
-    }
-}
-
-static void SetFloat(swfValue* result, float value) {
-    result->type = kSwfValueFloat;
-    result->asFloat = value;
-}
-
-/** swfMath_Sin @ 0x823FD888 | size: 0x44 */
-void swfMath_Sin(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, sinf(swfValue_ToFloat(args)));
-}
-
-/** swfMath_Cos @ 0x823FD8D0 | size: 0x44 */
-void swfMath_Cos(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, cosf(swfValue_ToFloat(args)));
-}
-
-/** swfMath_Tan @ 0x823FD918 | size: 0x44 */
-void swfMath_Tan(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, tanf(swfValue_ToFloat(args)));
-}
-
-/** swfMath_Atan @ 0x823FD960 | size: 0x44 */
-void swfMath_Atan(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, atanf(swfValue_ToFloat(args)));
-}
-
-/** swfMath_Acos @ 0x823FD9A8 | size: 0x44 */
-void swfMath_Acos(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, acosf(swfValue_ToFloat(args)));
-}
-
-/** swfMath_Asin @ 0x823FD9F0 | size: 0x44 */
-void swfMath_Asin(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, asinf(swfValue_ToFloat(args)));
-}
-
-/** swfMath_Sqrt @ 0x823FDA38 | size: 0x44 */
-void swfMath_Sqrt(void*, void*, const swfValue* args, swfValue* result) {
-    SetFloat(result, sqrtf(swfValue_ToFloat(args)));
-}
-
-/** swfResult_SetIntZero @ 0x823FDAD8 | size: 0x14 */
-void swfResult_SetIntZero(void*, void*, const swfValue*, swfValue* result) {
-    result->type = kSwfValueInt;
-    result->asInt = 0;
-}
-
-/** swfResult_SetFalse @ 0x823FDAF0 | size: 0x14 */
-void swfResult_SetFalse(void*, void*, const swfValue*, swfValue* result) {
-    result->type = kSwfValueBool;
-    result->asBool = 0;
 }

@@ -4,23 +4,10 @@
  *
  * Cross-subsystem destructor implementations that span multiple RAGE modules:
  *
- *   datBase:
- *     - datBase_DestroyChild          — generic child-object destructor wrapper
- *
- *   datResource:
- *     - datResource_ReleaseBuffer     — network-aware resource buffer release
- *
  *   grmShaderGroup (Graphics):
  *     - grmShaderGroup_ArrayDtor68    — array dtor for 68-byte shader elements
  *     - grmModelGeom_Destroy          — graphics model geometry destructor
- *     - grmShaderGroup_Cleanup        — resource cleanup (buffer + pointer array)
  *     - grmDataBlock_CopyAssign       — copy assignment for managed resources
- *
- *   crAnimFrame (Animation):
- *     - crAnimFrame_Destroy           — animation frame destructor
- *
- *   crIKBodyBoneFinderByName (Animation/IK):
- *     - crIKBodyBoneFinderByName_Dtor — IK bone finder destructor
  *
  *   sysThread (Threading):
  *     - sysThread_UnlinkAndDestroy    — thread pool unlink + cleanup
@@ -35,31 +22,14 @@
 // @ 0x820C00C0
 extern "C" void rage_free(void* ptr);
 
-// datResource cleanup — tears down resource references and tracking data.
-// @ 0x8214C788 | size: 0xF4
-extern "C" void datResource_Cleanup(void* self);
-
-// Network buffer release — releases a network-allocated buffer.
-// mode=3 means "release with deferred cleanup".
-// @ 0x82115B40 | size: 0x98
-extern "C" void netBuffer_Release(void* buffer, int mode);
-
 // grmShaderGroup element destructor — destroys a single 68-byte shader element.
 // @ 0x820E39C0 | size: 0x90
 extern "C" void grmShaderGroup_DestroyElement68(void* element);
 
-// crAnimFrame field cleanup — tears down animation clip references.
-// @ 0x8224AC28 | size: 0x74
-extern "C" void crAnimFrame_CleanupFields(void* self);
 
 // Thread pool per-thread cleanup — tears down thread state (508 bytes).
 // @ 0x82176878 | size: 0x1FC
 extern "C" void sysThread_Cleanup(void* thread);
-
-// grmShaderGroup pointer-array destructor — iterates pointer array and
-// destroys each entry, then frees.
-// @ 0x821240F8 | size: 0x6C
-extern "C" void grmShaderGroup_PtrArrayDtor(void* arrayBase, int mode);
 
 // Managed resource copy assignment helper — deep-copies resource data.
 // @ 0x82126998 | size: 0x94
@@ -73,64 +43,6 @@ extern "C" void grmDataBlock_CopyConstruct(void* dst, void* src);
 // Each node has a 'next' pointer at offset +20.
 // @ 0x825EBCBC (.data, 36 bytes)
 extern "C" uint32_t* g_threadpool_head;
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  datBase — Generic Object Destructor
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * datBase_DestroyChild  @ 0x820C18B8 | size: 0x54
- *
- * Generic destructor wrapper.  Reads the child object pointer at self+4,
- * calls its virtual destructor (vtable slot 0, mode=1 = scalar delete),
- * then frees self.
- */
-extern "C" void datBase_DestroyChild(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-    void* child = *reinterpret_cast<void**>(obj + 4);
-
-    if (child != nullptr) {
-        void** vtable = *reinterpret_cast<void***>(child);
-        typedef void (*DtorFunc)(void*, int);
-        DtorFunc dtor = reinterpret_cast<DtorFunc>(vtable[0]);
-        dtor(child, 1);
-    }
-
-    rage_free(self);
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  datResource — Network-Aware Resource Destructor
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * datResource_ReleaseBuffer  @ 0x820C5658 | size: 0x58
- *
- * Calls datResource_Cleanup on the resource, then checks refCount at +30.
- * If non-zero and a buffer exists at +24, releases it via netBuffer_Release.
- * Always frees self at the end.
- */
-extern "C" void datResource_ReleaseBuffer(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    datResource_Cleanup(self);
-
-    uint16_t refCount = *reinterpret_cast<uint16_t*>(obj + 30);
-    if (refCount != 0) {
-        void* buffer = *reinterpret_cast<void**>(obj + 24);
-        if (buffer == nullptr) {
-            rage_free(self);
-            return;
-        }
-        netBuffer_Release(buffer, 3);
-    }
-
-    rage_free(self);
-}
 
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -169,33 +81,6 @@ extern "C" void grmShaderGroup_ArrayDtor68(void* self)
     }
 }
 
-
-/**
- * grmShaderGroup_Cleanup  @ 0x82124020 | size: 0x5C
- *
- * Cleanup for a resource with an owned buffer and a pointer array.
- * Frees the buffer at +12 if ownership flag at +18 is set,
- * then destroys the pointer array at +0 via grmShaderGroup_PtrArrayDtor.
- */
-extern "C" void grmShaderGroup_Cleanup(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    uint16_t ownsBuffer = *reinterpret_cast<uint16_t*>(obj + 18);
-    if (ownsBuffer != 0) {
-        void* buffer = *reinterpret_cast<void**>(obj + 12);
-        rage_free(buffer);
-    }
-
-    uint16_t hasArray = *reinterpret_cast<uint16_t*>(obj + 6);
-    if (hasArray != 0) {
-        void* arrayBase = *reinterpret_cast<void**>(obj + 0);
-        if (arrayBase == nullptr)
-            return;
-        grmShaderGroup_PtrArrayDtor(arrayBase, 3);
-    }
-}
-
 /**
  * grmDataBlock_CopyAssign  @ 0x82126A30 | size: 0x5C
  *
@@ -220,41 +105,6 @@ extern "C" void* grmDataBlock_CopyAssign(void* dst, void* src)
     }
 
     return dst;
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  crAnimFrame — Animation Frame Destructor
-//
-//  RTTI vtable: rage::crAnimFrame  @ 0x8204FCBC
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * crAnimFrame_Destroy  @ 0x820EB628 | size: 0x64
- *
- * Destructor for rage::crAnimFrame.  Optionally destroys the child object
- * at +16 via datBase_DestroyChild, resets vtable to crAnimFrame base,
- * calls crAnimFrame_CleanupFields, and frees owned buffer at +8.
- */
-extern "C" void crAnimFrame_Destroy(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-    void* child = *reinterpret_cast<void**>(obj + 16);
-
-    if (child != nullptr) {
-        datBase_DestroyChild(child);
-    }
-
-    // Reset vtable to rage::crAnimFrame base
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x8204FCBC;
-
-    crAnimFrame_CleanupFields(self);
-
-    uint16_t ownsBuffer = *reinterpret_cast<uint16_t*>(obj + 14);
-    if (ownsBuffer != 0) {
-        void* buffer = *reinterpret_cast<void**>(obj + 8);
-        rage_free(buffer);
-    }
 }
 
 
@@ -301,46 +151,4 @@ extern "C" void sysThread_UnlinkAndDestroy(void* self)
 
     sysThread_Cleanup(self);
     rage_free(self);
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  crIKBodyBoneFinderByName — IK Bone Finder Destructor
-//
-//  RTTI vtables:
-//    rage::crIKBodyBoneFinderByName  @ 0x82033C28
-//    rage::crIKBodyBoneFinder (base) @ 0x82033BF0
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * crIKBodyBoneFinderByName_Dtor  @ 0x821365B0 | size: 0x68
- *
- * Destructor for rage::crIKBodyBoneFinderByName.
- * Sets vtable to derived class, frees owned arrays (name array at +12,
- * bone index array at +4) based on ownership flags, then resets vtable
- * to the base class rage::crIKBodyBoneFinder.
- */
-extern "C" void crIKBodyBoneFinderByName_Dtor(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    // Set vtable to rage::crIKBodyBoneFinderByName
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x82033C28;
-
-    // Free name array at +12 if owned (flag at +18)
-    uint16_t ownsNames = *reinterpret_cast<uint16_t*>(obj + 18);
-    if (ownsNames != 0) {
-        void* nameArray = *reinterpret_cast<void**>(obj + 12);
-        rage_free(nameArray);
-    }
-
-    // Free bone index array at +4 if owned (flag at +10)
-    uint16_t ownsIndices = *reinterpret_cast<uint16_t*>(obj + 10);
-    if (ownsIndices != 0) {
-        void* indexArray = *reinterpret_cast<void**>(obj + 4);
-        rage_free(indexArray);
-    }
-
-    // Reset vtable to base class rage::crIKBodyBoneFinder
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x82033BF0;
 }

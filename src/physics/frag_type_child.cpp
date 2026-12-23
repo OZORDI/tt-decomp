@@ -18,151 +18,22 @@ extern "C" void nop_8240E6D0(const char* format, ...);
 void* fragDrawable_Constructor(void* object);  // @ 0x82124220
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,  // @ 0x8214B8D8
                                 unsigned int unused3);
-extern "C" void grmShaderPtrArray_DestroyEntries(void* dataPtr, int flags);  // @ 0x821240F8
 
 // Loaders of the drawable. The last two call its virtual functions 11 and 14.
 void fragDrawable_LoadBound(void* drawable, const rage::fragLoaderArguments* arguments);  // @ 0x82124A90
 void pongCreatureInst_CC48_p42(void* drawable);                                           // @ 0x8211CC48
 void pongCreatureInst_CC78_p33(void* drawable);                                           // @ 0x8211CC78
 
-// The first two start with a phAnyArrayLayout.
-extern "C" uint32_t g_collisionEventParameters[5];  // @ 0x82617DC4
-extern "C" uint32_t g_breakEventParameters[5];      // @ 0x82617DB0
-extern "C" uint32_t g_unk8271A370;                  // @ 0x8271A370
+extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 
 namespace rage {
 
 void* fragDrawable_ResourceConstruct(void* drawable, const grcResourceMap* map, void* shaders);  // @ 0x82125490
-void  phEventSet_ResourceConstruct(void* set, const grcResourceMap* map);                        // @ 0x82220978
-void  phEventPlayer_Stop(phEventPlayerLayout* player, float time);                               // @ 0x82221110
 
 static constexpr uint32_t kVtableDatBase = 0x820276C4;
-static constexpr uint32_t kVtableEventSet = 0x8204DA44;
 static constexpr uint32_t kVtableFragTypeChild = 0x82033040;
 
-static const phAnyArrayLayout* CollisionParameters() {
-    return reinterpret_cast<const phAnyArrayLayout*>(g_collisionEventParameters);
-}
-
-static const phAnyArrayLayout* BreakParameters() {
-    return reinterpret_cast<const phAnyArrayLayout*>(g_breakEventParameters);
-}
-
 static constexpr float kDensity = 300.0f;  // @ 0x8202D114
-
-// =============================================================================
-// Events
-// =============================================================================
-
-/** Makes `any` hold a copy of what `from` holds. @ 0x82123FA8 | size: 0x78 */
-void phAny_Assign(uint32_t* any, const uint32_t* from) {
-    const uint32_t copy = *from != 0 ? phGuestVCall<2, uint32_t>(phGuestPtr<void>(*from)) : 0;
-    const uint32_t old = *any;
-    *any = copy;
-    if (old != 0) {
-        phGuestVCall<0>(phGuestPtr<void>(old), 1);
-    }
-}
-
-/**
- * Copies the parameters and remembers where they are from. @ 0x82221C30 | size: 0x128
- * An array of another size is replaced; the original does not free the old one.
- */
-void phEventPlayer_CopyParameters(phEventPlayerLayout* player, const phAnyArrayLayout* source) {
-    phAnyArrayLayout& parameters = player->m_parameters;
-    const uint32_t count = source->m_count;
-    if (parameters.m_count == count) {
-        if (parameters.m_capacity == 0) {
-            parameters.m_capacity = 0;
-            parameters.m_pItems = 0;
-        }
-        parameters.m_count = 0;
-    } else {
-        uint32_t* block = count != 0 ? static_cast<uint32_t*>(rage_Alloc(count * 4 + 4)) : nullptr;
-        uint32_t* items = nullptr;
-        if (block != nullptr) {
-            block[0] = count;
-            items = block + 1;
-            memset(items, 0, count * 4);
-        }
-        parameters.m_pItems = phGuestAddress(items);
-        parameters.m_capacity = static_cast<uint16_t>(count);
-    }
-
-    for (int i = 0; i < source->m_count; i++) {
-        uint32_t* item = phGuestPtr<uint32_t>(parameters.m_pItems) + parameters.m_count;
-        parameters.m_count++;
-        phAny_Assign(item, phGuestPtr<const uint32_t>(source->m_pItems) + i);
-    }
-    player->m_pParameterSource = phGuestAddress(source);
-}
-
-/** Selects a set and goes to its start. @ 0x82220E08 | size: 0x64 */
-void phEventPlayer_SetEventSet(phEventPlayerLayout* player, phEventSetLayout* set) {
-    if (player->m_isPlaying != 0) {
-        phEventPlayer_Stop(player, player->m_time);
-    }
-    player->m_pSet = phGuestAddress(set);
-    player->m_time = 0.0f;
-    player->m_state = phEventPlayerLayout::kForward;
-    player->m_nextEvent = 0;
-    player->m_unkC9 = 0;
-}
-
-/** Constructor, but for the parameters. */
-static void InitEventPlayer(phEventPlayerLayout* player) {
-    player->m_parameters.m_pItems = 0;
-    player->m_parameters.m_count = 0;
-    player->m_parameters.m_capacity = 0;
-    player->m_pTimeline = 0;
-    player->m_pSet = 0;
-    player->m_activeCount = 0;
-    player->m_time = 0.0f;
-    player->m_state = phEventPlayerLayout::kStill;
-    player->m_isPlaying = 0;
-    player->m_unkC9 = 0;
-    player->m_unkCA = 0;
-    player->m_unkCB = 0;
-}
-
-static void DestroyEventPlayer(phEventPlayerLayout* player) {
-    if (player->m_parameters.m_capacity != 0 && player->m_parameters.m_pItems != 0) {
-        grmShaderPtrArray_DestroyEntries(phGuestPtr<void>(player->m_parameters.m_pItems), 3);
-    }
-}
-
-/** Constructor of the player for collisions in a resource. @ 0x82124080 | size: 0x74 */
-void phEventPlayer_ResourceConstruct(phEventPlayerLayout* player, const grcResourceMap* /*map*/) {
-    InitEventPlayer(player);
-    phEventPlayer_CopyParameters(player, CollisionParameters());
-}
-
-/** Places a pointer to an event set and the set, or makes it null. @ 0x8211C9E8 | size: 0x130 */
-void phEventSetPtr_ResourceConstruct(uint32_t* pointer) {
-    if (!phResource_IsLoading(pointer)) {
-        *pointer = 0;
-        return;
-    }
-    phResource_Fixup(pointer, grcResourceMap::GetCurrent());
-    const grcResourceMap* map = grcResourceMap::GetCurrent();
-    if (*pointer != 0) {
-        phEventSet_ResourceConstruct(phGuestPtr<void>(*pointer), map);
-    }
-}
-
-static phEventSetLayout* CreateEventSet() {
-    phEventSetLayout* set = static_cast<phEventSetLayout*>(rage_Alloc(sizeof(phEventSetLayout)));
-    if (set != nullptr) {
-        // The original leaves m_unk14 as it is.
-        set->m_pVtable = kVtableEventSet;
-        set->m_pEvents = 0;
-        set->m_count = 0;
-        set->m_capacity = 0;
-        set->m_unk0C = 0;
-        set->m_unk10 = 0;
-    }
-    return set;
-}
 
 // =============================================================================
 // Children: construction
@@ -187,11 +58,11 @@ fragTypeChildLayout* fragTypeChild_Constructor(
     child->m_pContinuousEvents = 0;
     child->m_pCollisionEvents = 0;
     child->m_pBreakEvents = 0;
-    InitEventPlayer(&child->m_collisionPlayer);
-    InitEventPlayer(&child->m_breakPlayer);
-    if (g_unk8271A370 != 0) {
-        phEventPlayer_CopyParameters(&child->m_collisionPlayer, CollisionParameters());
-        phEventPlayer_CopyParameters(&child->m_breakPlayer, BreakParameters());
+    evtPlayer_Init(&child->m_collisionPlayer);
+    evtPlayer_Init(&child->m_breakPlayer);
+    if (g_pEventTypes != 0) {
+        evtPlayer_CopyParameters(&child->m_collisionPlayer, evtPlayer_CollisionParameters());
+        evtPlayer_CopyParameters(&child->m_breakPlayer, evtPlayer_BreakParameters());
     }
     child->m_unk248[0] = 0;
     child->m_unk248[1] = 0;
@@ -227,14 +98,14 @@ static void PlaceDrawable(uint32_t* pointer, const grcResourceMap* map, void* sh
  */
 void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResourceMap* map, void* shaders) {
     child->m_pVtable = kVtableFragTypeChild;
-    phEventSetPtr_ResourceConstruct(&child->m_pContinuousEvents);
-    phEventSetPtr_ResourceConstruct(&child->m_pCollisionEvents);
-    phEventSetPtr_ResourceConstruct(&child->m_pBreakEvents);
-    phEventPlayer_ResourceConstruct(&child->m_collisionPlayer, map);
-    InitEventPlayer(&child->m_breakPlayer);
-    phEventPlayer_CopyParameters(&child->m_breakPlayer, BreakParameters());
-    phEventPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<phEventSetLayout>(child->m_pCollisionEvents));
-    phEventPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<phEventSetLayout>(child->m_pBreakEvents));
+    evtSetPointer_ResourceConstruct(&child->m_pContinuousEvents);
+    evtSetPointer_ResourceConstruct(&child->m_pCollisionEvents);
+    evtSetPointer_ResourceConstruct(&child->m_pBreakEvents);
+    evtPlayer_ResourceConstruct(&child->m_collisionPlayer, map);
+    evtPlayer_Init(&child->m_breakPlayer);
+    evtPlayer_CopyParameters(&child->m_breakPlayer, evtPlayer_BreakParameters());
+    evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSetLayout>(child->m_pCollisionEvents));
+    evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
 
     if (child->m_pDamagedDrawable == child->m_pDrawable) {
         if (child->m_pDrawable != 0) {
@@ -270,8 +141,8 @@ void fragTypeChild_Destructor(fragTypeChildLayout* child) {
             phGuestVCall<0>(phGuestPtr<void>(set), 1);
         }
     }
-    DestroyEventPlayer(&child->m_breakPlayer);
-    DestroyEventPlayer(&child->m_collisionPlayer);
+    evtPlayer_Destroy(&child->m_breakPlayer);
+    evtPlayer_Destroy(&child->m_collisionPlayer);
     child->m_pVtable = kVtableDatBase;
 }
 
@@ -346,13 +217,13 @@ void fragTypeChild_LoadContinuousEvents(fragTypeChildLayout* child, const fragLo
 /** "collisionEvents" @ 0x82123680 | size: 0x70 */
 void fragTypeChild_LoadCollisionEvents(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
     LoadEventSet(&child->m_pCollisionEvents, arguments);
-    phEventPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<phEventSetLayout>(child->m_pCollisionEvents));
+    evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSetLayout>(child->m_pCollisionEvents));
 }
 
 /** "breakEvents" @ 0x821236F0 | size: 0x70 */
 void fragTypeChild_LoadBreakEvents(fragTypeChildLayout* child, const fragLoaderArguments* arguments) {
     LoadEventSet(&child->m_pBreakEvents, arguments);
-    phEventPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<phEventSetLayout>(child->m_pBreakEvents));
+    evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
 }
 
 /** The mass of a part of density 300, or 0 without a bound. @ 0x82123E78 | size: 0x9C */
@@ -427,15 +298,15 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
     }
 
     if (child->m_pContinuousEvents == 0) {
-        child->m_pContinuousEvents = phGuestAddress(CreateEventSet());
+        child->m_pContinuousEvents = phGuestAddress(evtSet_Create());
     }
     if (child->m_pCollisionEvents == 0) {
-        child->m_pCollisionEvents = phGuestAddress(CreateEventSet());
-        phEventPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<phEventSetLayout>(child->m_pCollisionEvents));
+        child->m_pCollisionEvents = phGuestAddress(evtSet_Create());
+        evtPlayer_SetEventSet(&child->m_collisionPlayer, phGuestPtr<evtSetLayout>(child->m_pCollisionEvents));
     }
     if (child->m_pBreakEvents == 0) {
-        child->m_pBreakEvents = phGuestAddress(CreateEventSet());
-        phEventPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<phEventSetLayout>(child->m_pBreakEvents));
+        child->m_pBreakEvents = phGuestAddress(evtSet_Create());
+        evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
     }
     return child;
 }

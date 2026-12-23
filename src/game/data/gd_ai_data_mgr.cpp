@@ -4,17 +4,10 @@
  */
 
 #include "gd_ai_data_mgr.hpp"
+#include "rage/fiAssetManager.hpp"
 
-// Asset path stack: folder names of 0x80 bytes each, then the current depth.
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;                              // +0x600
-};
-
-extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern uint8_t g_unk825C5F20;                           // @ 0x825C5F20  always plays at the level AllStar
 
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 extern "C" char* rage_strDuplicate(const char* str);    // @ 0x820C29E0
 extern "C" void rage_free(void* ptr);                   // @ 0x820C00C0

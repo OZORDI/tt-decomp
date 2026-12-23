@@ -525,7 +525,7 @@ void gameLoop_Present(gameLoop* pLoop)
  *      set its vtable to lbl_8204E984.
  *   3. Load default FPS from rdata (lbl_8202D108) → m_fTargetFPS, m_fDefaultFPS.
  *   4. Load initial scene-time from rdata (lbl_8202D110) → m_fLastSceneTime,
- *      m_fUnknown544.
+ *      m_brightness.
  *   5. Load initial refresh rate float from rdata (lbl_825C4948) → m_fRefreshRate.
  *   6. Zero all flags 488–495, set m_bFullscreenMode=1, m_bFramePresented=1.
  *   7. Overwrite vtable with derived vtable (lbl_82059154).
@@ -577,7 +577,7 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
     pLoop->m_fTargetFPS     = k_defaultFPS;
     pLoop->m_fDefaultFPS    = k_defaultFPS;
     pLoop->m_fLastSceneTime = k_initSceneTime;
-    pLoop->m_fUnknown544    = k_initSceneTime;
+    pLoop->m_brightness    = k_initSceneTime;
 
     /* Integer fields. */
     pLoop->m_nPendingUpdates = 0;
@@ -596,9 +596,9 @@ void gameLoop_init_C2D0(gameLoop* pLoop)
     pLoop->m_nUnknown548    = 0;
     pLoop->m_nUnknown552    = 0;
     pLoop->m_nUnknown556    = 0;
-    pLoop->m_nUnknown560    = 0;
-    pLoop->m_nUnknown564    = 0;
-    pLoop->m_bUnknown568    = 0;
+    pLoop->m_pBootScreen    = NULL;
+    pLoop->m_pLegalsScreen  = NULL;
+    pLoop->m_bThreadStopped = 0;
     pLoop->m_bClearColor    = 0;
     pLoop->m_bClearDepth    = 0;
     pLoop->m_bClearStencil  = 0;

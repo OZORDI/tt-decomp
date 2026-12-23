@@ -8,15 +8,12 @@
 
 #include "gd_ai_data.hpp"
 
+#include "game/match/pong_ladder.hpp"
 #include "game/player/pong_player_internal.hpp"
 
 using namespace pongGuest;
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
-extern void* g_pTournamentData;                         // @ 0x8271A334
-
-// Not decompiled. @ 0x82115280
-extern void* Tournament_GetRound(void* tournament);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // gdaiData
@@ -51,11 +48,8 @@ const char* gdaiData::GetTypeName() const {
 /** gdaiData::GetDifficulty @ 0x821E8A60 | size: 0x160 */
 float gdaiData::GetDifficulty(int setting, int gameMode) const {
     if (gameMode == 3) {
-        const uint8_t* tournament = static_cast<const uint8_t*>(g_pTournamentData);
-        const void* round = Tournament_GetRound(g_pTournamentData);
-        const uint32_t* opponents = ReadGuestPtr<uint32_t>(round, 0x14);
-        const void* opponent = GuestPtr<void>(opponents[FieldAt<int32_t>(tournament, 0x80)]);
-        return static_cast<float>(FieldAt<int32_t>(opponent, 0x48));
+        const gdDifficultyLadder* const ladder = g_pTournamentData->GetLadder();
+        return static_cast<float>(ladder->m_matches[g_pTournamentData->m_currentMatch]->m_difficulty);
     }
     switch (setting) {
     case 0:  return static_cast<float>(m_exhibitionEasy);

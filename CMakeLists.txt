@@ -47,6 +47,7 @@ set(SOURCES
     src/crt/exit.c
     src/crt/heap.c
     src/crt/memory.c
+    src/crt/random.c
     src/crt/startup.c
     src/crt/string.c
     src/crt/xe_tls.c
@@ -96,7 +97,6 @@ set(SOURCES
     src/rage/audio/aud_control_manager.cpp
     src/rage/audio/aud_voice.cpp
     src/rage/core/fsm_machine.cpp
-    src/rage/core/io_input.cpp
     src/rage/core/archives.cpp
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp
@@ -121,9 +121,12 @@ set(SOURCES
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/dat_parser.cpp
+    src/rage/data/at_pool.cpp
     src/rage/data/at_types.cpp
+    src/rage/data/resource_map.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
+    src/rage/data/resource_map.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
     src/rage/data/asset_loading.cpp
@@ -147,6 +150,7 @@ set(SOURCES
     src/rage/io/fiBinTokenizer.cpp
     src/rage/io/parFileIO.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
+    src/rage/io/fiSerialize.cpp
     src/rage/io/dirty_disc.cpp
     src/rage/io/disk_cache.cpp
     src/rage/io/fiAssetManager.cpp
@@ -181,11 +185,28 @@ set(SOURCES
     src/rage/core/rage_core_utils.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp
+    src/rage/animation/anim_channel.cpp
+    src/rage/animation/anim_channel_packed.cpp
     src/rage/animation/anim_clip.cpp
+    src/rage/animation/anim_clip_load.cpp
+    src/rage/animation/anim_track.cpp
     src/rage/animation/anim_frame.cpp
+    src/rage/animation/anim_frame_dofs.cpp
+    src/rage/animation/motion_clip.cpp
+    src/rage/animation/motion_clip_factory.cpp
+    src/rage/animation/motion_points.cpp
+    src/rage/animation/registered_playback.cpp
+    src/rage/animation/registered_root.cpp
+    src/rage/animation/registration_curve.cpp
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/animation/ik_resource.cpp
+    src/rage/math/rage_math.cpp
+    src/rage/animation/ik_bone_finder.cpp
+    src/rage/animation/ik_parts.cpp
+    src/rage/animation/ik_solver_limb.cpp
+    src/rage/animation/ik_solver_simple.cpp
     src/rage/misc/rage_globals.cpp
     src/rage/misc/rage_misc.cpp
     src/rage/misc/rage_cm_approach.cpp
@@ -220,11 +241,21 @@ set(SOURCES
     src/game/cutscene/gd_cutscene.cpp
     src/game/cutscene/gd_cutscene_anims.cpp
     src/game/cutscene/cutscene_manager.cpp
+    src/game/data/gd_blend_targets.cpp
     src/game/data/gd_cr_data.cpp
     src/game/data/gd_data.cpp
+    src/game/data/gd_hit_tuning.cpp
+    src/game/data/gd_game_data.cpp
+    src/game/data/gd_unlock_conditions.cpp
+    src/game/data/gd_char_data.cpp
+    src/game/data/gd_level_data.cpp
+    src/game/data/gd_unlock_data.cpp
+    src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
-    src/game/data/gd_vib_event.cpp
+    src/game/data/gd_options_data.cpp
+    src/game/data/gd_ladder.cpp
+    src/game/data/gd_vibration_data.cpp
     src/game/data/gd_ai_data.cpp
     src/game/data/gd_ai_data_mgr.cpp
     src/game/data/gd_ai_logic.cpp
@@ -233,13 +264,17 @@ set(SOURCES
     src/game/data/gd_clip_data.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
+    src/game/data/gd_stats_counting.cpp
+    src/game/data/gd_stats_data.cpp
+    src/game/data/gd_stats_mgr.cpp
+    src/game/data/gd_stats_profile.cpp
     src/game/data/player_slots.cpp
     src/game/data/xml_data_node.cpp
     src/game/data/xml_enum_types.cpp
     src/game/debug_strings.cpp
     src/game/dialog_strings.cpp
-    src/game/dialog/dialog_validation.cpp
     src/game/dialog/dialog_loader.cpp
+    src/game/dialog/dialog_manager.cpp
     src/game/pong_logos_strings.cpp
     src/game/pong_strings.cpp
     src/game/save/mc_memcard.cpp
@@ -292,13 +327,27 @@ set(SOURCES
     src/game/creature/pong_creature.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
+    src/game/creature/creature_resource.cpp
+    src/game/creature/pong_drawable_resource.cpp
+    src/game/creature/fx_cloth.cpp
+    src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
+    src/game/creature/locomotion_movement.cpp
+    src/game/creature/locomotion_resource.cpp
+    src/game/creature/locomotion_settings.cpp
     src/game/creature/locomotion_state.cpp
+    src/game/creature/locomotion_state_mf.cpp
     src/game/creature/pong_creature_play_mode.cpp
     src/game/creature/pong_creature_replay.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
+    src/game/creature/pong_hair_data.cpp
+    src/game/creature/pong_locomotion_controller.cpp
+    src/game/creature/look_at_blend_driver.cpp
+    src/game/creature/look_at_controller.cpp
+    src/game/creature/look_at_driver.cpp
     src/game/creature/pong_mover.cpp
+    src/game/creature/pong_mover_steering.cpp
     src/game/creature/pong_mover_update.cpp
     src/game/drill/pong_drill.cpp
     src/game/drill/drill_charging.cpp
@@ -307,13 +356,14 @@ set(SOURCES
     src/game/drill/drill_shots.cpp
     src/game/drill/drill_spin.cpp
     src/game/drill/table_targets.cpp
-    src/game/drill/training_hud_values.cpp
+    src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
     src/game/misc/cm_camera_factories.cpp
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
+    src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
     src/game/misc/cal_movie_threads.cpp
@@ -372,6 +422,7 @@ set(SOURCES
     src/game/network/pong_net_message_requester.cpp
     src/game/network/pong_net_spectator_client.cpp
     src/game/network/pong_net_spectator_messages.cpp
+    src/game/network/pong_match_properties.cpp
     src/game/network/pong_net_game_access.cpp
     src/game/network/pong_net_message.cpp
     src/game/network/pong_net_message_data.cpp
@@ -392,6 +443,7 @@ set(SOURCES
     src/game/player/ai_player_aim.cpp
     src/game/player/ai_player_choice.cpp
     src/game/player/ai_player_move.cpp
+    src/game/player/player_mgr.cpp
     src/game/player/pong_player.cpp
     src/game/player/pong_player_swing.cpp
     src/game/player/pong_player_grid.cpp
@@ -415,23 +467,25 @@ set(SOURCES
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp
-    src/game/pong_render.cpp
     src/game/pong_draw_bucket.cpp
     src/game/pong_drawable.cpp
     src/game/pong_draw_callbacks.cpp
     src/game/pong_graphics_manager.cpp
+    src/game/pong_level_ambient.cpp
     src/game/pong_motion_blur.cpp
     src/game/pong_post_effects.cpp
+    src/game/pong_post_effects_screen.cpp
     src/game/pong_reflections.cpp
     src/game/pong_shadow_bounds.cpp
     src/game/pong_shadow_map.cpp
-    src/game/pong_scrn_trans_swipe.cpp
     src/game/pong_scrn_trans_swipe_data.cpp
-    src/game/pong_scrn_trans_crossfade.cpp
+    src/game/screen_capture.cpp
+    src/game/screen_transition.cpp
     src/game/gd_data.cpp
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
+    src/game/pong_stats_context.cpp
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp
     src/game/pong_logos.cpp
@@ -445,6 +499,11 @@ set(SOURCES
     src/game/match/pong_game.cpp
     src/game/match/pong_game_messages.cpp
     src/game/match/pong_legals.cpp
+    src/game/match/pong_overlays.cpp
+    src/game/match/pong_ladder.cpp
+    src/game/match/pong_loading.cpp
+    src/game/match/pong_training_ui.cpp
+    src/game/match/pong_pause.cpp
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
     src/game/match/post_game_states.cpp
@@ -454,9 +513,18 @@ set(SOURCES
     src/game/match/spectator_states.cpp
     src/game/match/swing_practice.cpp
     src/rage/rtti_class_strings.cpp
+    src/rage/swf_button.cpp
     src/rage/swf_command.cpp
+    src/rage/swf_file.cpp
+    src/rage/swf_function.cpp
+    src/rage/swf_input.cpp
     src/rage/swf_instance.cpp
+    src/rage/swf_interpreter.cpp
     src/rage/swf_script.cpp
+    src/rage/swf_shape.cpp
+    src/rage/swf_text.cpp
+    src/rage/swf_transform.cpp
+    src/rage/swf_value.cpp
     src/rage/swf_stubs.cpp
     
     # Animation
@@ -465,10 +533,13 @@ set(SOURCES
     src/anim/anim_sequence.cpp
     src/anim/clip_player.cpp
     src/anim/court_region.cpp
-    src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/pcr_anim_events_resource.cpp
+    src/anim/pong_blend_shape_controller.cpp
+    src/anim/pong_blender_resource.cpp
     src/anim/anim_library.cpp
     src/anim/pcr_face_anim_blender.cpp
+    src/anim/pcr_serve_blender.cpp
     src/anim/pcr_swing_blender.cpp
     src/anim/pcr_swing_data.cpp
     src/anim/pcr_swing_solver.cpp
@@ -478,6 +549,9 @@ set(SOURCES
     # Physics
     src/physics/ph_octree.cpp
     src/physics/ph_physics.cpp
+    src/physics/ph_point_constraint.cpp
+    src/physics/ph_rope.cpp
+    src/physics/ph_rope_solver.cpp
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp
@@ -493,21 +567,32 @@ set(SOURCES
     src/physics/ph_bound_otgrid.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_bound_quadtree.cpp
+    src/physics/ph_inst_motion.cpp
     src/physics/ph_instances.cpp
-    src/physics/ph_joints.cpp
+    src/physics/ph_joint.cpp
+    src/physics/ph_joint_1dof.cpp
+    src/physics/ph_joint_3dof.cpp
+    src/physics/ph_joint_3dof_solver.cpp
+    src/physics/ph_joint_misnamed.cpp
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
+    src/physics/frag_cache.cpp
     src/physics/frag_type_child.cpp
+    src/rage/event/evt_player.cpp
+    src/rage/spatialdata/spd_shaft.cpp
     src/physics/ph_archetype.cpp
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
     src/physics/ph_articulated_collider_state.cpp
+    src/physics/ph_articulated_link.cpp
+    src/physics/ph_articulated_response.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
     src/physics/ph_bound_composite_tests.cpp
     src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
+    src/physics/ph_bound_morph.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_material_mgr.cpp
@@ -524,12 +609,29 @@ set(SOURCES
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_cloth_topology.cpp
     src/physics/ph_collider.cpp
+    src/physics/ph_constrained_collider.cpp
     src/physics/ph_collision.cpp
+    src/physics/ph_constraint_solver.cpp
+    src/physics/ph_impact_response.cpp
+    src/physics/ph_simulator_impacts.cpp
+    src/physics/ph_level.cpp
+    src/physics/ph_level_iterator.cpp
+    src/physics/ph_level_tests.cpp
+    src/physics/ph_sleep.cpp
+    src/physics/ph_contact_groups.cpp
+    src/physics/ph_contact_problem.cpp
+    src/physics/ph_contact_rows.cpp
+    src/physics/ph_contact_solve.cpp
+    src/physics/ph_contact_sort.cpp
     src/physics/ph_demo_object.cpp
+    src/physics/ph_demo_world.cpp
     src/physics/ph_helpers.cpp
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
+    src/physics/ph_spatial_math.cpp
     src/physics/ph_vtable_thunks.cpp
+    src/physics/ph_verlet_cloth.cpp
+    src/physics/ph_verlet_cloth_collision.cpp
     src/physics/ph_xaudio_effect_support.cpp
     src/physics/ph_xaudio_objects.cpp
     src/physics/ph_xaudio_voice.cpp
@@ -541,18 +643,20 @@ set(SOURCES
     src/graphics/fx_light_shaft.cpp
     src/graphics/fxl_effect.cpp
     src/graphics/grc_device.cpp
+    src/graphics/grc_immediate.cpp
     src/graphics/gamma_control.cpp
     src/graphics/grc_draw.cpp
     src/graphics/grc_vertex_format.cpp
     src/graphics/grc_vertex_buffer.cpp
+    src/graphics/grc_vertex_skinning.cpp
     src/graphics/grc_effect.cpp
     src/graphics/grc_font.cpp
     src/graphics/grc_image.cpp
     src/graphics/grc_matrix.cpp
-    src/graphics/grc_render.cpp
     src/graphics/grc_setup.cpp
     src/graphics/grc_state.cpp
     src/graphics/grc_texture.cpp
+    src/graphics/grc_texture_dictionary.cpp
     src/graphics/grc_texture_xenon.cpp
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
@@ -564,25 +668,38 @@ set(SOURCES
     src/scene/sg_drawable.cpp
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
-    src/ui/cv_ui.cpp
+    src/rage/curve/cv_curve.cpp
     src/ui/hud.cpp
     src/ui/hud_boot.cpp
+    src/ui/hud_controller.cpp
     src/ui/hud_credits.cpp
     src/ui/hud_dialog.cpp
     src/ui/hud_flash_base.cpp
+    src/ui/hud_flash_draw.cpp
     src/ui/hud_legals.cpp
+    src/ui/hud_list.cpp
+    src/ui/hud_loading.cpp
+    src/ui/hud_loading_pages.cpp
+    src/ui/hud_loading_panels.cpp
+    src/ui/hud_training.cpp
+    src/ui/hud_training_popup.cpp
+    src/ui/movie_players.cpp
+    src/ui/movies.cpp
+    src/ui/hud_pause.cpp
+    src/ui/hud_shell.cpp
+    src/ui/hud_unlocks.cpp
+    src/ui/localized_text.cpp
+    src/ui/portraits.cpp
 )
 
 # Transition arithmetic preserves separate single-precision instructions.
 # Swipe color interpolation uses explicit std::fma; other pairs stay separate.
 if(MSVC)
     set_property(SOURCE
-        src/game/pong_scrn_trans_swipe.cpp src/game/pong_scrn_trans_crossfade.cpp
-        APPEND_STRING PROPERTY COMPILE_FLAGS " /fp:strict")
+            APPEND_STRING PROPERTY COMPILE_FLAGS " /fp:strict")
 else()
     set_property(SOURCE
-        src/game/pong_scrn_trans_swipe.cpp src/game/pong_scrn_trans_crossfade.cpp
-        APPEND_STRING PROPERTY COMPILE_FLAGS " -ffp-contract=off")
+            APPEND_STRING PROPERTY COMPILE_FLAGS " -ffp-contract=off")
 endif()
 
 # Create executable

@@ -42,18 +42,6 @@ void SetCapacity(CountedArray<Block64>& array, int capacity) {
     ResetCapacity(array, capacity);
 }
 
-/**
- * @ 0x821379C8 | size: 0x94 — called by crIKSpine::Init and crIKHead::Init
- *
- * m_count is left alone. The original constructs each pointer with 0x82121B00,
- * which sets it to null unless the object is part of a resource being loaded;
- * then it relocates the pointer.
- */
-void InitPointerArray(SmallArray<void*>& array, uint16_t count) {
-    array.m_pData = count != 0 ? new void*[count]() : nullptr;
-    array.m_capacity = count;
-}
-
 /** @ 0x8212FE60 | size: 0xCC */
 void Copy(CountedArray<uint16_t>& to, const CountedArray<uint16_t>& from) {
     if (&to == &from) {
@@ -278,17 +266,6 @@ void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const 
 // Menu and Flash code
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** @ 0x823FA420 | size: 0xA8 — called by the Flash player (0x823FA964, 0x823FFE70) and the menus */
-bool IsTrue(const ScriptValue& value) {
-    switch (value.m_type) {
-    case ScriptValue::kBool:    return value.m_bool != 0;
-    case ScriptValue::kInt:     return value.m_int != 0;
-    case ScriptValue::kFloat:   return value.m_float != 0.0f;
-    case ScriptValue::kPointer: return value.m_pointer != 0;
-    default:                    return false;
-    }
-}
-
 /** NamedEntryTable::Find @ 0x822F97B8 | size: 0x80 — called by 0x822F65D0 and 0x822F8750 */
 NamedEntryTable::Entry* NamedEntryTable::Find(const char* name) {
     for (int i = 0; i < m_count; ++i) {
@@ -305,86 +282,6 @@ int CompareNumbers(const NumberedEntry* a, const NumberedEntry* b) {
         return 0;
     }
     return a->m_number < b->m_number ? -1 : 1;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Serialization
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** @ 0x8222DEE0 | size: 0x18C */
-Serializer& Serialize(Serializer& stream, TextField& field) {
-    if (!stream.IsLoading()) {
-        if (field.m_ppText != nullptr) {
-            int32_t size = 1;
-            if (field.m_text != nullptr) {
-                size += static_cast<int32_t>(std::strlen(field.m_text));
-            }
-            stream.Int(size);
-        }
-        stream.WriteText(field.m_text);
-        return stream;
-    }
-
-    int32_t storedSize = field.m_size;
-    if (field.m_ppText != nullptr) {
-        stream.Int(storedSize);
-    }
-    int32_t size = std::max(field.m_size, storedSize);
-    char* text = field.m_text;
-    if (field.m_ppText != nullptr && field.m_size <= storedSize) {
-        text = new char[storedSize];
-        size = storedSize;
-        delete[] *field.m_ppText;
-        *field.m_ppText = text;
-    }
-    stream.ReadText(text, size);
-    if (size > 0) {
-        text[size - 1] = '\0';
-    }
-    *field.m_pSize = size;
-    return stream;
-}
-
-static void SerializeCount(Serializer& stream, int32_t& count) { stream.Int(count); }
-static void SerializeCount(Serializer& stream, uint16_t& count) { stream.Short(count); }
-
-/** Count, then every word of every element. A larger array is made when loading. */
-template <class T, class Count>
-static Serializer& SerializeArray(Serializer& stream, ArrayField<T, Count>& field) {
-    static_assert(sizeof(T) % sizeof(uint32_t) == 0, "the elements are made of words");
-
-    Count count = field.m_count;
-    SerializeCount(stream, count);
-
-    T* data = field.m_pData;
-    if (field.m_ppData != nullptr && stream.IsLoading() && field.m_count < count) {
-        data = new T[count]();   // only the 360-byte elements are cleared in the original
-        delete[] *field.m_ppData;
-        *field.m_ppData = data;
-        *field.m_pCount = count;
-    }
-
-    auto* words = reinterpret_cast<uint32_t*>(data);
-    const int wordCount = static_cast<int>(count) * static_cast<int>(sizeof(T) / sizeof(uint32_t));
-    for (int i = 0; i < wordCount; ++i) {
-        stream.Word(words[i]);
-    }
-    return stream;
-}
-
-/** @ 0x82232940 | size: 0x108 — called by cvCurveNurbsWM */
-Serializer& Serialize(Serializer& stream, ArrayField<uint32_t, int32_t>& field) {
-    return SerializeArray(stream, field);
-}
-
-/** @ 0x82232B50 | size: 0x160 — called by cvCurve */
-Serializer& Serialize(Serializer& stream, ArrayField<Block360, uint16_t>& field) {
-    return SerializeArray(stream, field);
-}
-
-/** @ 0x822374F8 | size: 0x120 — called by cvCurve */
-Serializer& Serialize(Serializer& stream, ArrayField<WordPair, uint16_t>& field) {
-    return SerializeArray(stream, field);
 }
 
 } // namespace pongnet_misc

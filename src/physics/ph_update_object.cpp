@@ -116,7 +116,7 @@ extern "C" void phUpdateObject_Reset(void* self, void* level, void* simulator) {
         phGuestVCall<11>(level, uint32_t(levelIndex));
     } else if (object->m_updateMode == PH_UPDATE_REMOVE) {
         if (IsStateClear(level, levelIndex)) {
-            game_4B60(simulator, levelIndex);
+            static_cast<rage::phSimulator*>(simulator)->Deactivate(levelIndex);
         }
         memcpy(InstanceMatrix(object), object->m_resetMatrix, sizeof(phMat44));
         phGuestVCall<11>(level, uint32_t(levelIndex));
@@ -168,7 +168,7 @@ void phDemoObject::DrawShadow(void* pass, float scale) {
     if (m_pDrawable == 0) {
         return;
     }
-    phMat44 matrix = *FrameMatrix(this, g_phFrameCounter);
+    alignas(16) phMat44 matrix = *FrameMatrix(this, g_phFrameCounter);
     for (int i = 0; i < 3; i++) {
         matrix.row[i] = matrix.row[i] * scale;
     }
@@ -200,7 +200,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, uint32_t pass) {
         return;
     }
 
-    phMat44 drawMatrix = *matrix;
+    alignas(16) phMat44 drawMatrix = *matrix;
     if (FieldAt<uint8_t>(g_animState, 0x18) != 0) {
         Matrix_PostMultiply(&drawMatrix, SubObject(g_animState, 0x20));
     }

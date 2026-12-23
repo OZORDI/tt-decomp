@@ -1,176 +1,140 @@
 /**
- * gd_ladder.hpp — game data classes: tournament ladder, tiers and rivalries
+ * gd_ladder.hpp — opponents of the offline tournaments
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Included by gd_data.hpp.
+ * ladder_common_data.xml holds the rival of every character and the tiers,
+ * lists of characters of about the same strength. A ladder file says for each
+ * difficulty which matches are played: "<character>_ladder.xml", or
+ * char_default_ladder.xml for characters without one of their own.
  */
 #pragma once
 
-#include <stdint.h>
+#include <cstdint>
 
-////////////////////////////////////////////////////////////////////////////////
-// Ladder / Rivalry System — merged from gd_ladder.hpp
-////////////////////////////////////////////////////////////////////////////////
+#include "xml_node_types.hpp"
 
-/**
- * Ladder/Rivalry System Classes
- * Rockstar Presents Table Tennis (Xbox 360)
- *
- * Game data classes for tournament ladder, tier, and rivalry systems.
- * Manages competitive progression and character matchups.
- */
+/** The rival of one character.  [vtable @ 0x82042DF4], 0x1C bytes */
+struct gdRivalryData : public xmlDataNode {
+    char* m_pCharacterName = nullptr;       // +0x10  "CharacterName"
+    char* m_pRivalName = nullptr;           // +0x14  "RivalName"
+    int32_t m_rival = -1;                   // +0x18  position in gdCharDataMgr
 
-
-
-// xmlNodeStruct — base class for XML-serializable data nodes
-//
-// Layout (reverse-engineered from PostLoadChildren walks):
-//   +0x00: vtable
-//   +0x04: (unused / reserved)
-//   +0x08: m_pNextSibling
-//   +0x0C: m_pFirstChild
-// Virtual slots of interest:
-//   [19]  GetTypeName() const
-//   [20]  IsType(uint32_t typeId) / PostLoadProperties (per subclass)
-//   [21]  Validate / RegisterFields (per subclass)
-//   [22]  PostLoadChildren / GetTypeName (per subclass)
-struct xmlNodeStruct {
-    void**          vtable;         // +0x00
-    uint32_t        _xml_pad04;     // +0x04
-    xmlNodeStruct*  m_pNextSibling; // +0x08
-    xmlNodeStruct*  m_pFirstChild;  // +0x0C
-    virtual ~xmlNodeStruct() {}
-    virtual void PostLoadProperties() {}
-    virtual void Validate() {}
-    virtual void PostLoadChildren() {}
-    // Slot 19 — returns the class name (RTTI-like).
-    virtual const char* GetTypeName() const { return "xmlNodeStruct"; }
-    // Slot 20 — checks a type-id. Also the dispatch slot used by PostLoadChildren walkers.
-    virtual bool IsType(uint32_t /*typeId*/) { return false; }
-};
-struct gdCharData;
-
-/**
- * gdRivalryData
- * @ RTTI: 0x82032544
- *
- * Holds a single rivalry relationship (character to rival).
- */
-class gdRivalryData : public xmlNodeStruct {
-public:
-    virtual bool IsType(uint32_t typeId) override;       // vfn_20 @ 0x821F0650
-    virtual const char* GetTypeName() const override;    // vfn_22 @ 0x821F0698
-    virtual void RegisterFields();                       // vfn_21 @ 0x821F0738
-    virtual void PostLoadProperties() override;          // @ 0x821F07A8
-
-    const char* m_characterName;  // +0x10
-    const char* m_rivalName;      // +0x14
-    int32_t     m_rivalCharIndex; // +0x18 — cached index from FindCharacterByName
+    ~gdRivalryData() override;                      // [0]  @ 0x821D0168, shared code
+    void PostLoadProperties() override;             // [2]  @ 0x821F07A8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0650
+    void RegisterFields() override;                 // [21] @ 0x821F0738
+    const char* GetTypeName() const override;       // [22] @ 0x821F0698
 };
 
-/**
- * gdRivalry
- * @ RTTI: 0x820325AC
- *
- * Represents a rivalry relationship between two characters.
- * Used for special matchups and story progression.
- */
-class gdRivalry : public xmlNodeStruct {
-public:
-    virtual ~gdRivalry() {}                              // vfn_0
-    virtual bool IsType(uint32_t typeId) override;       // vfn_20 @ 0x821F0888
-    virtual const char* GetTypeName() const override;    // vfn_22 @ 0x821F08D0
-    virtual void PostLoadProperties() override {}        // vfn_20
-    virtual void PostLoadChildren() override;            // vfn_22
+/** The rivals of all characters.  [vtable @ 0x820325AC], 0x18 bytes */
+struct gdRivalry : public xmlDataNode {
+    xmlArray<gdRivalryData*> m_rivals;      // +0x10  in the order of gdCharDataMgr; not freed
 
-    // Dynamic array of gdRivalryData* sized to character count.
-    gdRivalryData** m_pEntries;   // +0x10 — array of per-character entries
-    uint16_t        m_numEntries; // +0x14 — count of populated entries
-    uint16_t        m_capacity;   // +0x16 — allocated capacity
+    ~gdRivalry() override {}                        // [0]  @ 0x82115088
+    void PostLoadChildren() override;               // [3]  @ 0x821F09D0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0888
+    void RegisterFields() override {}               // [21] empty
+    const char* GetTypeName() const override;       // [22] @ 0x821F08D0
 };
 
-/**
- * gdTierMember
- * @ RTTI: 0x82042E5C
- *
- * Represents a character member within a tournament tier.
- * Links character data to tier position.
- */
-class gdTierMember : public xmlNodeStruct {
-public:
-    virtual bool IsType(uint32_t typeId) override;       // vfn_20 @ 0x821F0B88
-    virtual const char* GetTypeName() const override;    // vfn_22 @ 0x821F0BD0
-    virtual void RegisterFields();                       // vfn_21 @ 0x821F0C68
-    virtual void PostLoadProperties() override;          // vfn_20 @ 0x821F0C88
+/** [vtable @ 0x82042E5C], 0x18 bytes */
+struct gdTierMember : public xmlDataNode {
+    char* m_pCharacterName = nullptr;       // +0x10  "CharacterName"
+    int32_t m_character = -1;               // +0x14  position in gdCharDataMgr
 
-    const char* m_characterName;         // +0x10 - Character name string
-    gdCharData* m_pCharData;             // +0x14 - Pointer to character data (index stored as ptr)
+    ~gdTierMember() override;                       // [0]  @ 0x821D05D8, shared code
+    void PostLoadProperties() override;             // [2]  @ 0x821F0C88
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0B88
+    void RegisterFields() override;                 // [21] @ 0x821F0C68
+    const char* GetTypeName() const override;       // [22] @ 0x821F0BD0
 };
 
-/**
- * gdTier
- * @ RTTI: 0x82032614
- *
- * Represents a tier/bracket in the tournament ladder.
- * Contains multiple tier members (characters at this level).
- */
-class gdTier : public xmlNodeStruct {
-public:
-    virtual ~gdTier() {}                                 // vfn_0
-    virtual void PostLoadProperties() override;          // vfn_20 @ 0x821F0EA0
-    virtual void Validate() override {}                  // vfn_21
-    virtual void PostLoadChildren() override;            // vfn_22
+/** Characters of about the same strength.  [vtable @ 0x82032614], 0x1C bytes */
+struct gdTier : public xmlDataNode {
+    char* m_pName = nullptr;                // +0x10  "TierName"
+    xmlArray<gdTierMember*> m_members;      // +0x14  not freed
 
-    // NOTE: gdLadder's PostLoadChildren reads child+0x10 as a uint32 tier index,
-    //       while gdTier::PostLoadProperties checks a TierName string at +0x10.
-    //       These overlap — treat m_tierName and m_tierLevel as a union.
-    union {
-        const char* m_tierName;          // +0x10 — string view (PostLoadProperties)
-        uint32_t    m_tierLevel;         // +0x10 — uint view  (gdLadder walker)
+    ~gdTier() override;                             // [0]  @ 0x821150D8
+    void PostLoadProperties() override;             // [2]  @ 0x821F0EA0
+    void PostLoadChildren() override;               // [3]  @ 0x821F0F10
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0D28
+    void RegisterFields() override;                 // [21] @ 0x821F0E80
+    const char* GetTypeName() const override;       // [22] @ 0x821F0D70
+};
+
+/** What all ladders share.  [vtable @ 0x82042EC4], 0x1C bytes */
+struct gdLadderCommonData : public xmlDataNode {
+    gdRivalry* m_pRivalry = nullptr;        // +0x10
+    xmlArray<gdTier*> m_tiers;              // +0x14  not freed
+
+    ~gdLadderCommonData() override {}               // [0]  @ 0x821F1118
+    void PostLoadChildren() override;               // [3]  @ 0x821F11D0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1030
+    void RegisterFields() override {}               // [21] empty
+    const char* GetTypeName() const override;       // [22] @ 0x821F1078
+};
+
+/** One match of a tournament.  [vtable @ 0x82042F2C], 0x4C bytes */
+struct gdLadderMatch : public xmlDataNode {
+    enum OpponentType { OPPONENT_RIVAL, OPPONENT_TIER, OPPONENT_CHARACTER };
+    enum ArenaType {
+        ARENA_HOME,         // where the character of the player plays tournaments
+        ARENA_RIVAL,        // the same of the rival
+        ARENA_LEVEL,
+        ARENA_OPPONENT,     // the same of the opponent in one of the matches
     };
-    gdTierMember**  m_pMembers;          // +0x14 — member array pointer
-                                         //         (cpp arithmetic: (char*)this+20)
-    uint16_t        m_numMembers;        // +0x18
-    uint16_t        m_memberCap;         // +0x1A
+    enum TourneyLevel { TOURNEY_REGIONAL, TOURNEY_NATIONAL, TOURNEY_WORLD };
+    enum TourneyType { TOURNEY_PLAYOFFS, TOURNEY_QUARTERFINALS, TOURNEY_SEMIFINALS, TOURNEY_CHAMPIONSHIPS };
+
+    char* m_pOpponentName = nullptr;        // +0x10  "Opponent": "Rival", a tier or a character
+    char* m_pArenaName = nullptr;           // +0x14  "Arena": "Home", "Rival", a level or the number of a match
+    char* m_pTourneyLevelName = nullptr;    // +0x18  "TourneyLevel"
+    char* m_pTourneyTypeName = nullptr;     // +0x1C  "TourneyType"
+    char* m_pCrowdSizeName = nullptr;       // +0x20  "CrowdSize": "Small" or "Large"
+    char* m_pCrowdRowdinessName = nullptr;  // +0x24  "CrowdRowdiness": "Normal" or "Rowdy"
+    int32_t m_opponentType = -1;            // +0x28
+    int32_t m_opponent = -1;                // +0x2C  position of the tier or the character
+    int32_t m_arenaType = -1;               // +0x30
+    int32_t m_arena = -1;                   // +0x34  position of the level or the match
+    int32_t m_tourneyLevel = -1;            // +0x38
+    int32_t m_tourneyType = -1;             // +0x3C
+    int32_t m_crowdSize = -1;               // +0x40  1 = large
+    int32_t m_crowdRowdiness = -1;          // +0x44  1 = rowdy
+    int32_t m_difficulty = 0;               // +0x48  "Difficulty"
+
+    ~gdLadderMatch() override;                      // [0]  @ 0x821F14A0 (body 0x82115028)
+    void PostLoadProperties() override;             // [2]  @ 0x821F15F0
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1390
+    void RegisterFields() override;                 // [21] @ 0x821F14F0
+    const char* GetTypeName() const override;       // [22] @ 0x821F13D8
+
+private:
+    void FindOpponent();                            // expanded inline
+    void FindArena();                               // expanded inline
 };
 
-/**
- * gdLadder
- * @ RTTI: 0x8203267C
- *
- * Main ladder/tournament structure.
- * Contains multiple tiers forming the competitive progression.
- */
-class gdLadder : public xmlNodeStruct {
-public:
-    virtual ~gdLadder() {}                               // vfn_0
-    virtual void PostLoadProperties() override {}        // vfn_20
-    virtual void PostLoadChildren() override;            // vfn_22
+/** The matches at one difficulty.  [vtable @ 0x82042F94], 0x1C bytes */
+struct gdDifficultyLadder : public xmlDataNode {
+    int32_t m_level = -1;                   // +0x10  "Level", see gdOptionsValues
+    xmlArray<gdLadderMatch*> m_matches;     // +0x14  not freed
 
-    // Layout derived from PostLoadChildren (uses +0x10 for array, uint16 count/cap at +0x14):
-    gdTier**  m_pTiers;    // +0x10  — array of 4 tier pointers (fixed capacity)
-    uint16_t  m_numTiers;  // +0x14
-    uint16_t  m_tierCap;   // +0x16
+    ~gdDifficultyLadder() override {}               // [0]  @ 0x821F1C58
+    void PostLoadProperties() override;             // [2]  @ 0x821F1D30
+    void PostLoadChildren() override;               // [3]  @ 0x821F1D80
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1B70
+    void RegisterFields() override;                 // [21] @ 0x821F1D10
+    const char* GetTypeName() const override;       // [22] @ 0x821F1BB8
 };
 
-// Compile-time size verification
-static_assert(sizeof(gdTierMember) >= 24, "gdTierMember minimum size check");
-static_assert(sizeof(gdTier) >= 28, "gdTier minimum size check");
-static_assert(sizeof(gdLadder) >= 24, "gdLadder minimum size check");
+/** [vtable @ 0x8203267C], 0x18 bytes */
+struct gdLadder : public xmlDataNode {
+    enum { DIFFICULTY_COUNT = 4 };
 
-// Minimal view of the game-data manager used by rivalry / tier lookups.
-// Only the two fields consumed by gd_data.cpp are declared.
-struct gdGameDataMgrView {
-    uint8_t  _pad00[24];       // +0x00..+0x17
-    void**   m_pCharArray;     // +0x18 — array of character entries
-    uint32_t m_numCharacters;  // +0x1C — character count
-};
+    xmlArray<gdDifficultyLadder*> m_ladders;    // +0x10  not freed
 
-// A character-data entry as accessed by the rivalry walker.
-// Layout is partial; only the two fields read below are declared.
-struct gdCharDataEntry {
-    uint8_t     _pad00[16];    // +0x00..+0x0F
-    const char* m_entryName;   // +0x10
-    uint8_t     _pad14[24];    // +0x14..+0x2B
-    const char* m_charName;    // +0x2C
+    ~gdLadder() override {}                         // [0]  @ 0x82115128
+    void PostLoadChildren() override;               // [3]  @ 0x821F1FE8
+    bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1EA0
+    void RegisterFields() override {}               // [21] empty
+    const char* GetTypeName() const override;       // [22] @ 0x821F1EE8
 };

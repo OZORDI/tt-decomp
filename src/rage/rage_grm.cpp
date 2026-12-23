@@ -1,30 +1,8 @@
 /**
- * rage_grm.cpp — Leftovers: string comparison of fragments and distances of a level of detail
+ * rage_grm.cpp — Leftovers: string comparison of fragments
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage_grm.hpp"
-
-namespace rage {
-
-// ── rage::spdApical ───────────────────────────────────────────────────────────
-
-void spdApical::SetLodNear(float value) {
-    unk_10 = value;
-}
-
-void spdApical::SetLodFar(float value) {
-    unk_14 = value;
-}
-
-void spdApical::SetLodFadeStart(float value) {
-    unk_18 = value;
-}
-
-void spdApical::SetLodFadeEnd(float value) {
-    unk_1C = value;
-}
-
-} // namespace rage
 
 namespace rage {
 

@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "game/data/gd_cr_data.hpp"
+#include "game/data/player_slots.hpp"
 #include "cm_factory_support.hpp"
 
 #include "game/ball/pong_ball.hpp"
@@ -11,11 +11,7 @@
 
 // Constructors that belong to other modules.
 extern "C" {
-void* phJoint3Dof_8BE8_fw(void* mem);
-void* atSingleton_2560_2hr(void* mem);
-void* phJoint3Dof_AA28_w(void* mem);
 void* ph_ctor_FEC8(void* mem);
-void* atSingleton_E050_2hr(void* mem);
 void* ph_ctor_FB70(void* mem);
 void* atSingleton_B358_p46(void* mem);
 void* ph_ctor_97F0(void* mem);
@@ -31,48 +27,7 @@ void* ph_ctor_97F0(void* mem);
 void* cmOperatorCtor_plrPlayerMgr() {
     void* mem = cmOperatorCtor_Allocate(300);
     if (mem != nullptr) {
-        return phJoint3Dof_8BE8_fw(mem);
-    }
-    return nullptr;
-}
-
-// ── gdCrData factory ─────────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_0AF0_w @ 0x821D0AF0 | size: 0x64
- *
- * Allocates 368 bytes and constructs a gdCrData object.
- */
-void* cmOperatorCtor_gdCrData() {
-    return new gdCrData();
-}
-
-// ── gdCharPlayerBias factory ─────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_2878_w @ 0x821D2878 | size: 0x64
- *
- * Allocates 160 bytes and constructs a gdCharPlayerBias object.
- */
-void* cmOperatorCtor_gdCharPlayerBias() {
-    void* mem = cmOperatorCtor_Allocate(160);
-    if (mem != nullptr) {
-        return atSingleton_2560_2hr(mem);
-    }
-    return nullptr;
-}
-
-// ── gdLevelData factory ──────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_AE88_w @ 0x821DAE88 | size: 0x64
- *
- * Allocates 5936 bytes and constructs a gdLevelData object.
- */
-void* cmOperatorCtor_gdLevelData() {
-    void* mem = cmOperatorCtor_Allocate(5936);
-    if (mem != nullptr) {
-        return phJoint3Dof_AA28_w(mem);
+        return static_cast<plrPlayerMgr*>(mem)->Construct();
     }
     return nullptr;
 }
@@ -88,21 +43,6 @@ void* cmOperatorCtor_gdNetData() {
     void* mem = cmOperatorCtor_Allocate(144);
     if (mem != nullptr) {
         return ph_ctor_FEC8(mem);
-    }
-    return nullptr;
-}
-
-// ── gdPlyrLimits factory ─────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_E338_w @ 0x8220E338 | size: 0x64
- *
- * Allocates 148 bytes and constructs a gdPlyrLimits object.
- */
-void* cmOperatorCtor_gdPlyrLimits() {
-    void* mem = cmOperatorCtor_Allocate(148);
-    if (mem != nullptr) {
-        return atSingleton_E050_2hr(mem);
     }
     return nullptr;
 }

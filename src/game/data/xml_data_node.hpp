@@ -10,7 +10,10 @@
 
 #include <cstdint>
 
-#include "../../rage/data/xml_field_types.hpp"
+#include <new>
+
+#include "rage/data/resource_map.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // xmlNode — rage::xmlNode  [vtable @ 0x8203AB8C]
@@ -109,6 +112,13 @@ public:
     const char* GetPropertyValue(int index) const override; // [13] @ 0x82227AB0
     const char* GetName() const override { return GetPropertyName(0); }    // [19] @ 0x82227AC0
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x82227B50
+
+    /** Finds a root node again in a loaded resource; its children are lost. @ 0x820CFB88 */
+    static void Restore(const rage::ResourceMap& map, xmlNode*& root) {
+        rage::Relocate(root, map);
+        if (root != nullptr)
+            new (root) xmlRoot;
+    }
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

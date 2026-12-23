@@ -29,6 +29,8 @@ public:
 
     /** True while this thread and not the game loop updates the network. */
     bool IsActive() const;                   // inlined in the original
+    void Start();                            // inlined in the original
+    void Stop();                             // inlined in the original
 
     bool     m_isActive = false;             // +0x04
     bool     m_isStopRequested = false;      // +0x05
@@ -56,7 +58,7 @@ public:
     enum Client : int { kSingles = 0, kSpectator = 1 };
 
     /** Values of m_loadingState. Known from the function that waits for the last. */
-    enum LoadingState : int32_t { kLoadingWaiting = 2, kLoadingDone = 3 };
+    enum LoadingState : int32_t { kLoadingStarted = 1, kLoadingWaiting = 2, kLoadingDone = 3 };
 
     static PongNet* Get();
 

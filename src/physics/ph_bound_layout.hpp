@@ -128,6 +128,8 @@ enum phBoundType : uint8_t {
     PH_BOUND_RIBBON = 7,
     PH_BOUND_SURFACE = 8,
     PH_BOUND_COMPOSITE = 9,
+    PH_BOUND_MORPH_GEOMETRY = 12,
+    PH_BOUND_TAPERED_CAPSULE = 13,
     PH_BOUND_UNSET = 0xFF,
 };
 
@@ -345,7 +347,7 @@ struct phSegment {
 
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
-    uint32_t m_unk00;          // +0x00  zeroed by the pair tests
+    uint32_t m_pInstance;      // +0x00  phInst, set by the tests of the level; else 0
     uint8_t  m_unk04[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
@@ -365,7 +367,7 @@ PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
 
 /** Default values of a hit; +0x04 to +0x0F stay as they are. */
 inline void phSegmentHit_Reset(phSegmentHit* hit) {
-    hit->m_unk00 = 0;
+    hit->m_pInstance = 0;
     hit->m_position = {0.0f, 0.0f, 0.0f, 0.0f};
     hit->m_normal = {0.0f, 0.0f, 0.0f, 0.0f};
     hit->m_t = 0.0f;
@@ -397,7 +399,7 @@ void phBound_Constructor(void* bound);              // @ 0x8228CE50
 void phBoundSphere_Constructor(void* bound);        // @ 0x822954C8
 void phBoundCapsule_Constructor(void* bound);       // @ 0x822A2E08
 void phBoundBox_Constructor(void* bound, const float* size);  // @ 0x822A7450
-void phBoundGeometry_Constructor(void* bound);      // @ 0x82290F78
+void* phBoundGeometry_Constructor(void* bound);     // @ 0x82290F78
 void phBoundOctree_Constructor(void* bound);        // @ 0x822971A8
 void phBoundQuadtree_Constructor(void* bound);      // @ 0x822AD088
 void phBoundOTGrid_Constructor(void* bound);        // @ 0x8229B4E0

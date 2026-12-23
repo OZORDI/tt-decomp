@@ -16,12 +16,12 @@ extern hudDialog* g_pHudDialog;             // @ 0x82606628
 namespace {
 
 enum DialogMessage : uint16_t {
-    MESSAGE_200E = 0x200E,          // these two carry a player index
-    MESSAGE_200F = 0x200F,
-    MESSAGE_CLOSE_MENUS = 0x2019,
-    MESSAGE_201B = 0x201B,          // carries a player index
-    MESSAGE_CLOSE_ANY_DIALOG = 0x201C,
-    MESSAGE_CLOSE_DIALOG = 0x201D,  // carries mode and dialog id
+    MESSAGE_USER_SIGNED_IN = 0x200E,  // these two carry a controller
+    MESSAGE_USER_SIGNED_OUT = 0x200F,
+    MESSAGE_JOIN_FROM_HUD_REQUESTED = 0x2019,
+    MESSAGE_USER_SIGNED_OFFLINE = 0x201B,  // carries a controller
+    MESSAGE_TERMINATE_ALL_DIALOGS = 0x201C,
+    MESSAGE_TERMINATE_DIALOG = 0x201D,  // carries type and dialog id
 };
 
 // Dialogs that message 0x201B leaves open.
@@ -92,47 +92,47 @@ void pongDialogContext::OnDraw() {
 /** pongDialogContext::OnMessage @ 0x8230C9A8 | size: 0x274 */
 void pongDialogContext::OnMessage(const pongMessage* message) {
     bool close = false;
-    int32_t playerIndex;
+    int32_t controller;
 
     switch (message->m_id) {
-    case MESSAGE_200E:
-    case MESSAGE_200F:
-        Message_ReadArguments(message, "i", &playerIndex);
-        if (m_pHud != nullptr && m_pHud->m_request.m_playerIndex == playerIndex) {
-            const int mode = m_pHud->m_request.m_mode;
-            close = mode == 1 || mode == 3 || mode == 5 || mode == 8;
+    case MESSAGE_USER_SIGNED_IN:
+    case MESSAGE_USER_SIGNED_OUT:
+        Message_ReadArguments(message, "i", &controller);
+        if (m_pHud != nullptr && m_pHud->m_page.m_controller == controller) {
+            const int type = m_pHud->m_page.m_type;
+            close = type == 1 || type == 3 || type == 5 || type == 8;
         }
         break;
 
-    case MESSAGE_CLOSE_MENUS:
-        close = m_pHud != nullptr && m_pHud->m_request.m_mode != 7;
+    case MESSAGE_JOIN_FROM_HUD_REQUESTED:
+        close = m_pHud != nullptr && m_pHud->m_page.m_type != DIALOG_TYPE_JOIN;
         break;
 
-    case MESSAGE_201B:
-        Message_ReadArguments(message, "i", &playerIndex);
-        if (m_pHud != nullptr && m_pHud->m_request.m_playerIndex == playerIndex) {
-            const int dialogId = m_pHud->m_request.m_dialogId;
-            const int mode = m_pHud->m_request.m_mode;
-            close = dialogId != DIALOG_ID_A0 && dialogId != DIALOG_ID_B9 && (mode == 6 || mode == 7);
+    case MESSAGE_USER_SIGNED_OFFLINE:
+        Message_ReadArguments(message, "i", &controller);
+        if (m_pHud != nullptr && m_pHud->m_page.m_controller == controller) {
+            const int dialogId = m_pHud->m_page.m_dialogId;
+            const int type = m_pHud->m_page.m_type;
+            close = dialogId != DIALOG_ID_A0 && dialogId != DIALOG_ID_B9 && (type == 6 || type == DIALOG_TYPE_JOIN);
         }
         break;
 
-    case MESSAGE_CLOSE_ANY_DIALOG:
+    case MESSAGE_TERMINATE_ALL_DIALOGS:
         close = m_pHud != nullptr;
         break;
 
-    case MESSAGE_CLOSE_DIALOG:
+    case MESSAGE_TERMINATE_DIALOG:
         if (m_pHud != nullptr) {
-            int32_t mode;
+            int32_t type;
             int32_t dialogId;
-            Message_ReadArguments(message, "ii", &mode, &dialogId);
-            close = m_pHud->m_request.m_mode == mode && m_pHud->m_request.m_dialogId == dialogId;
+            Message_ReadArguments(message, "ii", &type, &dialogId);
+            close = m_pHud->m_page.m_type == type && m_pHud->m_page.m_dialogId == dialogId;
         }
         break;
     }
 
     if (close) {
-        m_pHud->m_request.m_timeLeft = 0.0f;
+        m_pHud->m_page.m_timeLeft = 0.0f;
     }
 }
 
@@ -184,7 +184,7 @@ void pongDialogState::onEnterState(int previousState) {
         return;
     }
 
-    GetContextStack()->Push(m_pContext);
+    GetContextManager()->Push(m_pContext);
     if (!m_bWasDialogOpen) {
         if (m_pContext->m_pHud != nullptr) {
             m_pContext->m_pHud->OnEnter();
@@ -206,5 +206,5 @@ void pongDialogState::onExitState(int nextState) {
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
-    GetContextStack()->Pop();
+    GetContextManager()->Pop();
 }

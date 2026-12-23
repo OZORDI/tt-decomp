@@ -10,6 +10,7 @@
 #include "anim_library.hpp"
 
 #include "anim/pcr_anim_events.hpp"
+#include "anim/pcr_swing.hpp"
 #include "court_region.hpp"
 #include "game/creature/creature_internal.hpp"
 #include "game/creature/creature_slots.hpp"
@@ -38,6 +39,7 @@ struct CourtRegionOwner {
 };
 
 extern void* g_pIntensityMgr;            // @ 0x8271A308
+extern uint32_t g_emotePathBytes;        // @ 0x82606344
 extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
 
 namespace {
@@ -47,6 +49,12 @@ constexpr uint32_t kTypeEmoteData = 0x825C9A88;
 }  // namespace
 
 // ── pcrEmoteBlender ─────────────────────────────────────────────────────────
+
+/** pcrEmoteBlender(map) @ 0x820DB7E0 | size: 0x80 */
+pcrEmoteBlender::pcrEmoteBlender(const rage::ResourceMap& map)
+    : m_creature(m_creature), m_player(map), m_playerIndex(m_playerIndex) {
+    rage::Relocate(m_creature, map);
+}
 
 /** pcrEmoteBlender::~pcrEmoteBlender @ 0x820CB878 | size: 0x54 */
 pcrEmoteBlender::~pcrEmoteBlender() = default;
@@ -166,6 +174,11 @@ xmlNode* pcrEmoteData_Create(xmlNode*, XmlTree*, const char*) {
     return new pcrEmoteData;
 }
 
+/** pcrEmoteData(map), only in 0x820DE1E0. */
+pcrEmoteData::pcrEmoteData(const rage::ResourceMap& map) : m_clip(m_clip), m_emotion(m_emotion) {
+    rage::Relocate(m_clip, map);
+}
+
 /** pcrEmoteData::~pcrEmoteData @ 0x820EB8E8 | size: 0x5C */
 pcrEmoteData::~pcrEmoteData() = default;
 
@@ -206,7 +219,40 @@ bool EmotePath::IsInside(const float* creatureMatrix, const CourtRegion* region)
     return true;
 }
 
+/**
+ * EmotePath(map) @ 0x820EBB50 | size: 0x88
+ *
+ * The total size of the paths is counted; nothing here reads it.
+ */
+EmotePath::EmotePath(const rage::ResourceMap& map) {
+    rage::Relocate(m_x, map);
+    rage::Relocate(m_z, map);
+    g_emotePathBytes += m_pointCount * 2 * sizeof(float) + 4;
+}
+
 // ── pcrPostPointBlender ─────────────────────────────────────────────────────
+
+/** pcrPostPointBlender(map) @ 0x820DE1E0 | size: 0x320 */
+pcrPostPointBlender::pcrPostPointBlender(const rage::ResourceMap& map)
+    : pcrEmoteBlender(map),
+      m_emotes(map),
+      m_paths(map),
+      m_playCounts(map),
+      m_startFailed(m_startFailed),
+      m_activeEmote(m_activeEmote),
+      m_unk1B0(m_unk1B0),
+      m_root(m_root) {
+    rage::Relocate(m_unk1B0, map);
+    for (int32_t i = 0; i < m_emotes.m_count; ++i) {
+        rage::RelocateObject(m_emotes.m_data[i], map);
+        rage::RelocateObject(m_paths.m_data[i], map);
+    }
+    xmlRoot::Restore(map, m_root);
+    m_tree.m_pRoot = m_root;
+    for (int32_t i = 0; i < m_emotes.m_count; ++i) {
+        m_emotes.m_data[i]->AppendTo(m_root);
+    }
+}
 
 /** pcrPostPointBlender::~pcrPostPointBlender @ 0x820DDCB8 | size: 0xBC */
 pcrPostPointBlender::~pcrPostPointBlender() {
@@ -260,7 +306,7 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     const pongMover* mover = m_creature->m_mover;
     const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
-    const bool isMoving = side * mover->m_unk30 > kMovingThreshold || side * mover->m_unk34 > kMovingThreshold;
+    const bool isMoving = side * mover->m_inputX > kMovingThreshold || side * mover->m_inputZ > kMovingThreshold;
 
     bool started = false;
     if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_animBlock)) {
@@ -335,4 +381,22 @@ int32_t pcrPostPointBlender::SelectEmote() const {
         }
     }
     return best;
+}
+
+// ── pcrJunkSwingBlender ─────────────────────────────────────────────────────
+
+/** pcrJunkSwingBlender(map) @ 0x820DCA40 | size: 0x220 */
+pcrJunkSwingBlender::pcrJunkSwingBlender(const rage::ResourceMap& map)
+    : m_player(map), m_frame(map) {
+    rage::Relocate(m_unk1A0, map);
+    rage::Relocate(m_creature, map);
+    xmlRoot::Restore(map, m_root);
+    rage::Relocate(m_swings, map);
+    for (int32_t i = 0; i < m_swingCount; ++i) {
+        rage::RelocateObject(m_swings[i], map);
+    }
+    m_tree.m_pRoot = m_root;
+    for (int32_t i = 0; i < m_swingCount; ++i) {
+        m_swings[i]->AppendTo(m_root);
+    }
 }

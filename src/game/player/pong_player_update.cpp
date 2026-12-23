@@ -367,7 +367,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         // Reads the pose back from the skeleton.
         void* const skeleton = ReadGuestPtr<void>(player->m_pOpponent, 0xAC);
         const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_pOpponent->m_pPlayerState->m_unk020);
-        for (int i = 0; i < frame->m_dofCount; ++i)
+        for (int i = 0; i < frame->m_dofs.m_count; ++i)
             LocomotionStateAnim_BBA8_g(frame->m_dofs[i], 0.0f, skeleton);
     }
 

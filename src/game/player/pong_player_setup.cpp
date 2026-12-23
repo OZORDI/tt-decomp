@@ -17,7 +17,7 @@ using namespace pongGuest;
 
 struct pongCreature;
 
-extern void*    g_controllerArray;         // @ 0x8271A3A8
+extern void*    g_pVibMgr;                 // @ 0x8271A3A8
 extern void*    g_pCameraMgr;              // @ 0x8260641C
 extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
 extern uint32_t g_playerManagerPtr;        // @ 0x826065E4  guest address of the physics level
@@ -44,7 +44,7 @@ extern void fxString_Init(void* string, void* skeleton);        // @ 0x82383070
 extern void fxHair_Init(void* hair, void* creature);            // @ 0x820FF078
 extern void game_F188(void* hair);                              // @ 0x820FF188
 extern void LocomotionStateAnim_FDC0_g(void* hairList, const void* frame, void* skeleton);  // @ 0x820FFDC0
-extern int32_t game_F550(void* controllers, const char* name);  // @ 0x8220F550  index of a rumble effect
+extern int32_t game_F550(void* vibrationManager, const char* name);  // @ 0x8220F550  a gdVibEffect
 extern bool game_CFE0(void* replayMgr, int32_t slot);           // @ 0x821CCFE0
 extern void game_D460(void* replayMgr, int32_t slot, const void* matrix, const void* frame,
                       float time);                              // @ 0x821CD460
@@ -219,7 +219,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_gridB.m_mode = side;
     tracker->m_gridB.m_zone = 0;
     tracker->m_gridB.Initialize(side, 0);
-    FieldAt<int32_t>(tracker, 0x1584) = game_F550(g_controllerArray, "FootStompVibe");
+    FieldAt<int32_t>(tracker, 0x1584) = game_F550(g_pVibMgr, "FootStompVibe");
 
     player->m_deferredCall.Flush();
     player->m_unk19E4 = 1.0f;

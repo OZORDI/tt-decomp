@@ -38,9 +38,9 @@ void pongDrillMovement::Reset() {
 /** pongDrillMovement::Begin @ 0x8210DBA0 | size: 0xA4 */
 void pongDrillMovement::Begin() {
     pongTrainingDrill::Begin();
-    TrainingHud_ShowArrow(*g_pTrainingHud);
+    g_pTrainingHud->ShowArrow(0);
     UpdateClock();
-    TrainingHud_SetTimeLow(*g_pTrainingHud, false);
+    g_pTrainingHud->SetTimeLow(false);
     HideReticle();
     g_pTableTargets->m_isOnTable = false;
 }
@@ -48,7 +48,7 @@ void pongDrillMovement::Begin() {
 /** pongDrillMovement::End @ 0x8210DC48 | size: 0x30 */
 void pongDrillMovement::End(pongDrillShot* pShot) {
     pongTrainingDrill::End(pShot);
-    TrainingHud_ShowArrow(*g_pTrainingHud);
+    g_pTrainingHud->ShowArrow(0);
 }
 
 /** pongDrillMovement::Update @ 0x8210DC78 | size: 0x210 */
@@ -91,9 +91,9 @@ void pongDrillMovement::Update(float seconds) {
 
 /** pongDrillMovement::UpdateClock @ 0x8210E378 | size: 0x118 */
 void pongDrillMovement::UpdateClock() {
-    TrainingHud_SetClock(*g_pTrainingHud, m_timeLeft);
+    g_pTrainingHud->SetClock(m_timeLeft);
     if (!m_isTimeLowShown && m_timeLeft <= m_pMovementConfig->m_urgentTime) {
-        TrainingHud_SetTimeLow(*g_pTrainingHud, true);
+        g_pTrainingHud->SetTimeLow(true);
         m_isTimeLowShown = true;
     }
 }

@@ -13,6 +13,7 @@
 
 #include <cstdint>
 
+struct pcrJunkSwingData;
 struct pongCreature;
 struct CourtRegion;
 
@@ -21,7 +22,10 @@ struct pcrEmoteBlender {
     pongCreature* m_creature = nullptr;  // +0x04
     AnimPlayer    m_player = {};         // +0x10
     int32_t       m_playerIndex = 0;     // +0x180
+    uint8_t       m_pad184[0x0C];        // +0x184  alignment; members of subclasses start after it
 
+    pcrEmoteBlender() = default;
+    explicit pcrEmoteBlender(const rage::ResourceMap& map);   // @ 0x820DB7E0
     virtual ~pcrEmoteBlender();                               // [0]  @ 0x820CB878
     virtual void Attach(pongCreature* creature, const void* source);  // [1]  @ 0x820DB508
     virtual void SetPlayerIndex(int32_t playerIndex);         // [2]  @ 0x820CB8D0
@@ -40,6 +44,8 @@ struct pcrEmoteData : xmlDataNode {
     AnimClip* m_clip = nullptr;  // +0x10  XML "AnimName"
     float     m_emotion = 0.0f;  // +0x14  XML "Emotion": above zero happy, below zero not
 
+    pcrEmoteData() = default;
+    explicit pcrEmoteData(const rage::ResourceMap& map);  // always inlined
     ~pcrEmoteData() override;                     // [0]  @ 0x820EB8E8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB9E8
     void RegisterFields() override;               // [21] @ 0x820EBA30
@@ -55,24 +61,10 @@ struct EmotePath {
     float*  m_x;           // +0x04
     float*  m_z;           // +0x08
 
+    explicit EmotePath(const rage::ResourceMap& map);  // @ 0x820EBB50
+
     /** True when every point stays in the region, starting from a creature matrix. @ 0x820EBA98 */
     bool IsInside(const float* creatureMatrix, const CourtRegion* region) const;
-};
-
-/** Array with 16-bit sizes, as rage::atArray stores it. */
-template <class T> struct AnimArray {
-    T*       m_data = nullptr;
-    uint16_t m_count = 0;
-    uint16_t m_capacity = 0;
-
-    /** Sets the number of entries; an array that has none yet is allocated. @ 0x8240A250 */
-    void SetCount(uint32_t count) {
-        if (m_capacity == 0) {
-            m_capacity = static_cast<uint16_t>(count);
-            m_data = count != 0 ? new T[count] : nullptr;
-        }
-        m_count = static_cast<uint16_t>(count);
-    }
 };
 
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */
@@ -84,7 +76,10 @@ struct pcrPostPointBlender : pcrEmoteBlender {
     int32_t                  m_activeEmote = -1;     // +0x1AC
     void*                    m_unk1B0 = nullptr;     // +0x1B0
     XmlTree                  m_tree;         // +0x1B4
+    xmlNode*                 m_root = nullptr;  // +0x1C4  parent of the emotes
 
+    pcrPostPointBlender() = default;
+    explicit pcrPostPointBlender(const rage::ResourceMap& map);  // @ 0x820DE1E0
     ~pcrPostPointBlender() override;                          // [0]  @ 0x820DDCB8
     void Attach(pongCreature* creature, const void* source) override;  // [1]  @ 0x820DDD78
     void Reset() override;                                    // [3]  @ 0x820DDE28
@@ -95,6 +90,26 @@ struct pcrPostPointBlender : pcrEmoteBlender {
 
     /** Least played emote that suits the player's emotion and fits; -1 if none. @ 0x820DE040 */
     int32_t SelectEmote() const;
+};
+
+/**
+ * Plays one of the swings without a ball. The class has no name in the original;
+ * the player code sees the same object as a pongAnimState.
+ */
+struct pcrJunkSwingBlender {
+    pongCreature*      m_creature;    // +0x000
+    pcrJunkSwingData** m_swings;      // +0x004
+    int32_t            m_swingCount;  // +0x008
+    AnimPlayer         m_player;      // +0x010
+    FilteredAnimFrame  m_frame;       // +0x180
+    int32_t            m_swingIndex;  // +0x194  the next one
+    int32_t            m_playerIndex; // +0x198
+    float              m_waitTime;    // +0x19C  seconds until the next clip, zero or less while one runs
+    void*              m_unk1A0;      // +0x1A0
+    XmlTree            m_tree;        // +0x1A4
+    xmlNode*           m_root;        // +0x1B4  parent of the swings
+
+    explicit pcrJunkSwingBlender(const rage::ResourceMap& map);  // @ 0x820DCA40
 };
 
 /** Starts the post-point animation of a player state and the matching face. @ 0x820CC490 */

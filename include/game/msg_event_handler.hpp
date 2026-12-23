@@ -13,11 +13,14 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
 
+extern "C" void rage_free(void* block);  // @ 0x820C00C0
+
 /** Base of the events. The original name is known from RTTI. */
 struct msgEvent : xmlDataNode {
     char*    m_pMessageName = nullptr;  // +0x10  XML attribute
     uint16_t m_messageId = 0;           // +0x14  0 = the name is unknown
 
+    ~msgEvent() override { rage_free(m_pMessageName); }
     virtual void Fire(const pongMessage* message) = 0;  // [23]
 };
 

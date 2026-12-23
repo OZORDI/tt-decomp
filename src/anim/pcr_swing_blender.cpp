@@ -17,7 +17,6 @@
 #include "rage/animation/anim_math.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
-extern void rage_crAnimFrame_Dtor(void* frame);         // @ 0x820EB628
 
 using namespace pongGuest;
 
@@ -98,8 +97,6 @@ vec3 Transform(const vec3& local, const vec3* axes, const vec3& origin) {
 
 /** pcrSwingBlender::~pcrSwingBlender @ 0x820DA170 | size: 0x8C */
 pcrSwingBlender::~pcrSwingBlender() {
-    rage_crAnimFrame_Dtor(&m_blendFrame);
-    rage_crAnimFrame_Dtor(&m_frame);
 }
 
 /** pcrSwingBlender::Start @ 0x820DA200 | size: 0x4EC (was pg_A200) */

@@ -7,9 +7,18 @@
  */
 #pragma once
 
+#include "ph_archetype.hpp"
 #include "ph_bound_layout.hpp"
+#include "ph_collider.hpp"
+
+#include <float.h>
+#include <math.h>
+
+void phMatrix33_Multiply(float* out, const float* a, const float* b);  // @ 0x820D4F88  out = a * b
 
 namespace rage {
+
+extern const phVec4 g_phUnitAxes[3];  // @ 0x825CB790  x, y and z
 
 /** (row0 . v, row1 . v, row2 . v): a world vector in the frame of the matrix. */
 inline phVec4 phToLocal(const phMat44& m, const phVec4& v) {
@@ -28,6 +37,9 @@ inline phVec4 phScale(const phVec4& a, const phVec4& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
 }
 
+/** Unit vector along the first three floats of `in`, or the y axis if they are nearly zero. */
+void phVec3_NormalizeOrUp(const float* in, phVec4* out);  // @ 0x8224E398
+
 /** a += b in x, y and z. */
 inline void phAdd3(phVec4* a, const phVec4& b) {
     a->x += b.x;
@@ -43,6 +55,67 @@ inline void phTransposeRotation(phMat44* out, const phMat44& m) {
     out->row[0] = x;
     out->row[1] = y;
     out->row[2] = z;
+}
+
+/**
+ * Velocity change that turning gives the point at `offsetA` from the centre for a
+ * unit impulse at `offsetB`. Part of phCollider::GetInvMassMatrix and
+ * phConstrainedCollider::GetTurnResponse. Row 3 is not written.
+ */
+inline void phGetInvInertiaAt(phMat44* out, const phCollider& collider, const phVec4& offsetA, const phVec4& offsetB) {
+    alignas(16) phMat44 arms;
+    alignas(16) phMat44 response;  // row 3 is not used
+    for (int axis = 0; axis < 3; axis++) {
+        arms.row[axis] = phCross3(collider.m_matrix.row[axis], offsetA);
+        response.row[axis] = phCross3(collider.m_matrix.row[axis], offsetB) * (&collider.m_invAngInertia.x)[axis];
+    }
+    arms.row[3] = collider.m_matrix.row[3];
+    alignas(16) phMat44 armColumns;
+    phTransposeRotation(&armColumns, arms);
+    phMatrix33_Multiply(&out->row[0].x, &armColumns.row[0].x, &response.row[0].x);
+}
+
+/** Keeps the direction of row 1. A row of zeros makes the rotation the identity. */
+inline void phOrthonormalizeRotation(phMat44* matrix) {
+    phVec4* row = matrix->row;
+    if (!phAnyNonZero3(row[0]) || !phAnyNonZero3(row[1]) || !phAnyNonZero3(row[2])) {
+        for (int i = 0; i < 3; i++) {  // w stays
+            row[i].x = i == 0 ? 1.0f : 0.0f;
+            row[i].y = i == 1 ? 1.0f : 0.0f;
+            row[i].z = i == 2 ? 1.0f : 0.0f;
+        }
+        return;
+    }
+    row[1] = phNormalize3(row[1]);
+    row[2] = phNormalize3(phCross3(row[0], row[1]));
+    row[0] = phCross3(row[1], row[2]);
+}
+
+/**
+ * Deceleration that phCollider and phArticulatedCollider derive from three
+ * damping vectors (constant, linear and quadratic) in the axes of the object.
+ * It stops the motion within the step at most. `type` is the first of the three.
+ */
+inline phVec4 phDampingAcceleration(const phArchetypeDamp* archetype, int type, const phVec4& velocity, float timeStep) {
+    phVec4 result = {0.0f, 0.0f, 0.0f, 0.0f};
+    for (int axis = 0; axis < 3; axis++) {
+        const float speed = (&velocity.x)[axis];
+        float slowing = 0.0f;
+        if (archetype->IsDampingEnabled(type + 2)) {
+            slowing = fabsf(speed) * speed * archetype->m_damping[type + 2][axis];
+        }
+        if (archetype->IsDampingEnabled(type + 1)) {
+            slowing += archetype->m_damping[type + 1][axis] * speed;
+        }
+        if (archetype->IsDampingEnabled(type)) {
+            slowing += speed > 0.0f ? archetype->m_damping[type][axis] : -archetype->m_damping[type][axis];
+        }
+        if (fabsf(slowing) * timeStep > fabsf(speed)) {
+            slowing = speed * (timeStep == 0.0f ? FLT_MAX : 1.0f / timeStep);
+        }
+        (&result.x)[axis] = slowing;
+    }
+    return result;
 }
 
 } // namespace rage

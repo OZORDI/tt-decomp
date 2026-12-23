@@ -40,8 +40,8 @@ void pongDrillCharging::Reset() {
 void pongDrillCharging::Begin() {
     pongTrainingDrill::Begin();
     UpdateClock();
-    TrainingHud_SetTimeLow(*g_pTrainingHud, false);
-    TrainingHud_SetFullCharges(*g_pTrainingHud, m_fullCharges);
+    g_pTrainingHud->SetTimeLow(false);
+    g_pTrainingHud->SetFullCharges(m_fullCharges);
 }
 
 /** pongDrillCharging::Update @ 0x8210F718 | size: 0x304 */
@@ -67,15 +67,15 @@ void pongDrillCharging::Update(float seconds) {
         m_pendingCharge = m_pChargingConfig->m_chargePerFrame + m_pendingCharge;
     }
 
-    TrainingHud_SetValue(*g_pTrainingHud, "charge_meter", ToPercent(m_charge));
-    TrainingHud_SetValue(*g_pTrainingHud, "ghost_meter", ToPercent(m_pendingCharge));
+    g_pTrainingHud->SetValue("charge_meter", ToPercent(m_charge));
+    g_pTrainingHud->SetValue("ghost_meter", ToPercent(m_pendingCharge));
 }
 
 /** pongDrillCharging::UpdateClock @ 0x82110060 | size: 0x118 */
 void pongDrillCharging::UpdateClock() {
-    TrainingHud_SetClock(*g_pTrainingHud, m_timeLeft);
+    g_pTrainingHud->SetClock(m_timeLeft);
     if (!m_isTimeLowShown && m_timeLeft <= m_pChargingConfig->m_urgentTime) {
-        TrainingHud_SetTimeLow(*g_pTrainingHud, true);
+        g_pTrainingHud->SetTimeLow(true);
         m_isTimeLowShown = true;
     }
 }
@@ -128,13 +128,13 @@ void pongDrillCharging::IncreaseNumSuccesses(int count) {
             m_charge -= kFullCharge;
             m_pendingCharge = m_charge;
             m_fullCharges++;
-            TrainingHud_SetFullCharges(*g_pTrainingHud, m_fullCharges);
+            g_pTrainingHud->SetFullCharges(m_fullCharges);
         }
     } else if (ToPercent(m_charge) == 100) {
         m_pendingCharge = 0.0f;
         m_charge = 0.0f;
         m_fullCharges = previousFullCharges + 1;
-        TrainingHud_SetFullCharges(*g_pTrainingHud, m_fullCharges);
+        g_pTrainingHud->SetFullCharges(m_fullCharges);
     }
 
     const bool reachedFullCharge = previousFullCharges < m_fullCharges;

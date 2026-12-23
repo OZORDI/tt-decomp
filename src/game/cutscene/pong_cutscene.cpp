@@ -332,7 +332,7 @@ bool pongCutScene::IsFinished() {
 
 /** pongCutScene::OnMessage @ 0x82349558 | size: 0x110. Looks for the message that skips the scene. */
 void pongCutScene::OnMessage(const pongMessage* message) {
-    if (!IsScreenFading() && g_canSkipCutScenes != 0 && message->m_id == m_pData->m_skipMessageId) {
+    if (!g_pScreenTransitions->IsRunning() && g_canSkipCutScenes != 0 && message->m_id == m_pData->m_skipMessageId) {
         const CutSceneMatchView* const match = GetMatch();
         const bool isPlayerChecked = match->m_unk38[0] == 1 && match->m_unk38[1] == 1 && m_pData->m_skippableBy != -1;
         if (isPlayerChecked) {
@@ -802,8 +802,8 @@ void pongCSActionCharAnim::Play() {
         Matrix_FromEulersXYZ(request.m_matrix, angles);
         std::memcpy(request.m_matrix[3], position, sizeof(position));
     }
-    request.m_unk44 = anim->m_timeOffset;
-    request.m_clip = anim->m_fileName;
+    request.m_startTime = anim->m_timeOffset;
+    request.m_clipName = anim->m_fileName;
 
     int32_t argument = 1;
     PostGameMessage(kMessageCharAnimStarted, (1 << playerId) | kMessageTargetsUi, 1, &argument);

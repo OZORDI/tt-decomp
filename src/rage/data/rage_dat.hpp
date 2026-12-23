@@ -4,8 +4,7 @@
  */
 #pragma once
 
-#include "dat_base.hpp"
-
+#include "rage/data/dat_base.hpp"
 #include <cstdint>
 
 class dcamPolarCam;
@@ -36,11 +35,6 @@ public:
     bool CanAllocate(std::uint32_t sizeBytes) const override;
     void* Allocate(std::uint32_t sizeBytes) override;
     void Free(void* memory) override;
-};
-
-class datSerialize {
-public:
-    virtual ~datSerialize();  // @ 0x822E7378
 };
 
 /**

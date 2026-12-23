@@ -33,34 +33,34 @@ float ClampWeight(float weight) {
 }
 
 /** crAnimDofVector3_43D0_wrh @ 0x820C43D0 | size: 0xD0 */
-void SampleVector(const AnimChannel* channel, float time, float* out) {
-    switch (channel->GetFormat()) {
-    case AnimChannel::kOneCurve:
-        channel->m_curves[0]->GetVector(time, out);
+void SampleVector(const AnimTrack* track, float time, float* out) {
+    switch (track->GetFormat()) {
+    case AnimTrack::kOneChannel:
+        track->m_channels[0]->GetVector(time, out);
         break;
-    case AnimChannel::kCurvePerLane:
+    case AnimTrack::kChannelPerLane:
         for (int lane = 0; lane < 3; lane++) {
-            channel->m_curves[lane]->GetFloat(time, &out[lane]);
+            track->m_channels[lane]->GetFloat(time, &out[lane]);
         }
         break;
     }
 }
 
 /** phBoundCapsule_44A0_h @ 0x820C44A0 | size: 0x1E8. The project's name for it is wrong. */
-void SampleQuaternion(const AnimChannel* channel, float time, float* out) {
-    switch (channel->GetFormat()) {
-    case AnimChannel::kOneCurve:
-        channel->m_curves[0]->GetQuaternion(time, out);
+void SampleQuaternion(const AnimTrack* track, float time, float* out) {
+    switch (track->GetFormat()) {
+    case AnimTrack::kOneChannel:
+        track->m_channels[0]->GetQuaternion(time, out);
         break;
-    case AnimChannel::kCurvePerLane:
+    case AnimTrack::kChannelPerLane:
         for (int lane = 0; lane < 4; lane++) {
-            channel->m_curves[lane]->GetFloat(time, &out[lane]);
+            track->m_channels[lane]->GetFloat(time, &out[lane]);
         }
         Quat_Normalize(out);
         break;
-    case AnimChannel::kCurvesWithoutW: {
+    case AnimTrack::kChannelsWithoutW: {
         for (int lane = 0; lane < 3; lane++) {
-            channel->m_curves[lane]->GetFloat(time, &out[lane]);
+            track->m_channels[lane]->GetFloat(time, &out[lane]);
         }
         const float lengthSquared = out[0] * out[0] + out[1] * out[1] + out[2] * out[2];
         if (lengthSquared > 1.0f) {
@@ -117,19 +117,19 @@ AnimDof* AnimDofVector3::Clone() const {
     return new AnimDofVector3(*this);
 }
 
-/** AnimDofVector3::SampleChannel @ 0x820C47A0 | size: 0x10 */
-void AnimDofVector3::SampleChannel(float time, const AnimChannel* channel) {
-    SampleVector(channel, time, m_value);
+/** AnimDofVector3::SampleTrack @ 0x820C47A0 | size: 0x10 */
+void AnimDofVector3::SampleTrack(float time, const AnimTrack* track) {
+    SampleVector(track, time, m_value);
 }
 
-/** AnimDofVector3::BlendToChannel @ 0x820C47B0 | size: 0xA0 */
-void AnimDofVector3::BlendToChannel(float time, const AnimChannel* channel, float weight) {
+/** AnimDofVector3::BlendToTrack @ 0x820C47B0 | size: 0xA0 */
+void AnimDofVector3::BlendToTrack(float time, const AnimTrack* track, float weight) {
     if (!(weight > kMinWeight)) {
         return;
     }
     // Not set by the original when the format is unknown.
     float target[4] = {};
-    SampleVector(channel, time, target);
+    SampleVector(track, time, target);
     if (weight < kMaxWeight) {
         LerpLanes(m_value, target, weight);
     } else {
@@ -214,19 +214,19 @@ AnimDof* AnimDofQuaternion::Clone() const {
     return new AnimDofQuaternion(*this);
 }
 
-/** AnimDofQuaternion::SampleChannel @ 0x820C4BF0 | size: 0x10 */
-void AnimDofQuaternion::SampleChannel(float time, const AnimChannel* channel) {
-    SampleQuaternion(channel, time, m_value);
+/** AnimDofQuaternion::SampleTrack @ 0x820C4BF0 | size: 0x10 */
+void AnimDofQuaternion::SampleTrack(float time, const AnimTrack* track) {
+    SampleQuaternion(track, time, m_value);
 }
 
-/** AnimDofQuaternion::BlendToChannel @ 0x820C4C00 | size: 0x12C */
-void AnimDofQuaternion::BlendToChannel(float time, const AnimChannel* channel, float weight) {
+/** AnimDofQuaternion::BlendToTrack @ 0x820C4C00 | size: 0x12C */
+void AnimDofQuaternion::BlendToTrack(float time, const AnimTrack* track, float weight) {
     if (!(weight > kMinWeight)) {
         return;
     }
     // Not set by the original when the format is unknown.
     float target[4] = {};
-    SampleQuaternion(channel, time, target);
+    SampleQuaternion(track, time, target);
     if (weight < kMaxWeight) {
         BlendQuaternion(m_value, target, weight);
     } else {
@@ -338,19 +338,19 @@ AnimDof* AnimDofFloat::Clone() const {
     return new AnimDofFloat(*this);
 }
 
-/** AnimDofFloat::SampleChannel @ 0x8216EB28 | size: 0x30 */
-void AnimDofFloat::SampleChannel(float time, const AnimChannel* channel) {
-    if (channel->GetFormat() == AnimChannel::kOneCurve) {
-        channel->m_curves[0]->GetFloat(time, &m_value);
+/** AnimDofFloat::SampleTrack @ 0x8216EB28 | size: 0x30 */
+void AnimDofFloat::SampleTrack(float time, const AnimTrack* track) {
+    if (track->GetFormat() == AnimTrack::kOneChannel) {
+        track->m_channels[0]->GetFloat(time, &m_value);
     }
 }
 
-/** AnimDofFloat::BlendToChannel @ 0x8216EB58 | size: 0x94 */
-void AnimDofFloat::BlendToChannel(float time, const AnimChannel* channel, float weight) {
+/** AnimDofFloat::BlendToTrack @ 0x8216EB58 | size: 0x94 */
+void AnimDofFloat::BlendToTrack(float time, const AnimTrack* track, float weight) {
     // Not set by the original when the format is unknown.
     float target = 0.0f;
-    if (channel->GetFormat() == AnimChannel::kOneCurve) {
-        channel->m_curves[0]->GetFloat(time, &target);
+    if (track->GetFormat() == AnimTrack::kOneChannel) {
+        track->m_channels[0]->GetFloat(time, &target);
     }
     m_value += (target - m_value) * ClampWeight(weight);
 }

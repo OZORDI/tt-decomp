@@ -5,23 +5,24 @@
 
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
+#include "ph_demo_world.hpp"
 #include "ph_field_access.hpp"
+#include "ph_heap.hpp"
 #include "ph_update_object.hpp"
 
 #include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/data/resource_map.hpp"
 #include "rage/fiAsciiTokenizerState.hpp"
 
 #include <new>
 #include <string.h>
 
-extern "C" {
-void sysMemAllocator_InitMainThread();  // makes sure the thread has a heap @ 0x820C0038 (was xe_main_thread_init_0038)
-extern "C" void rage_free(void* memory);   // operator delete @ 0x820C00C0
-extern uint32_t* g_sda_base;         // thread-local storage block (r13)
-}
 
+struct AnimInstanceRef;
+int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
+extern void* g_locomotionAnimInstance;   // @ 0x8271A378  here: the current texture dictionary
 extern void* lbl_826065E4;               // @ 0x826065E4  the physics level
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
 extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
@@ -31,13 +32,6 @@ namespace {
 const uint32_t kDemoObjectVtable = 0x82056C3C;
 const uint32_t kDrawableSize = 0x120;
 const int kTokenSize = 0x100;
-
-/** Allocates from the thread's current heap, 16-byte aligned. */
-void* AllocateFromHeap(uint32_t size) {
-    sysMemAllocator_InitMainThread();
-    void* heap = phGuestPtr<void>(phGuestPtr<uint32_t>(g_sda_base[0])[1]);
-    return phGuestVCall<1, void*>(heap, size, 0x10u);
-}
 
 void DeleteObject(uint32_t object) {
     if (object != 0) {
@@ -139,7 +133,7 @@ phDemoObject* phDemoObject_Construct(phDemoObject* object) {
     }
     object->m_unk84 = 1;
 
-    phMat44* frames = static_cast<phMat44*>(AllocateFromHeap(2 * sizeof(phMat44)));
+    phMat44* frames = phGuestPtr<phMat44>(phHeap_Allocate(2 * sizeof(phMat44)));
     object->m_pFrameMatrices = AddressOf(frames);
     SetIdentity(frames[0]);
     SetIdentity(frames[1]);
@@ -191,7 +185,7 @@ void phDemoObject_SetInstance(phDemoObject* object, void* instance, const phMat4
  * current while the drawable loads. A drawable that fails to load is deleted.
  */
 void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
-    void* drawable = AllocateFromHeap(kDrawableSize);
+    void* drawable = phGuestPtr(phHeap_Allocate(kDrawableSize));
     object->m_pDrawable = drawable != nullptr ? AddressOf(new (drawable) pongDrawable) : 0;
     nop_8240E6D0("\nloading phDemoObject: %s", assetFolder);
 
@@ -226,27 +220,23 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     nop_8240E6D0("\tphDemoObject load complete");
 }
 
-/**
- * xe_F4C0 @ 0x8227F4C0 | size: 0xC0
- *
- * Creates an object in the first free entry of the demo world's object array
- * (+0xB8, used length +0xB0, high-water mark +0xB4).
- */
-phDemoObject* phDemoWorld_AddObject(void* world) {
-    const uint32_t* objects = static_cast<const uint32_t*>(PointerAt(world, 0xB8));
+/** phDemoWorld_AddObject (xe_F4C0) @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
+phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
+    phDemoWorld* world = static_cast<phDemoWorld*>(demoWorld);
+    uint32_t* objects = phGuestPtr<uint32_t>(world->m_pObjects);
     int32_t index = 0;
-    while (index < FieldAt<int32_t>(world, 0xB0) && objects[index] != 0) {
+    while (index < world->m_maxObjects && objects[index] != 0) {
         index++;
     }
-    if (index >= FieldAt<int32_t>(world, 0xB4)) {
-        FieldAt<int32_t>(world, 0xB4) = index + 1;
+    if (index >= world->m_objectCount) {
+        world->m_objectCount = index + 1;
     }
 
-    phDemoObject* object = static_cast<phDemoObject*>(AllocateFromHeap(sizeof(phDemoObject)));
+    phDemoObject* object = phGuestPtr<phDemoObject>(phHeap_Allocate(sizeof(phDemoObject)));
     if (object != nullptr) {
-        phDemoObject_Construct(object);
+        object = phDemoObject_Construct(object);
     }
-    static_cast<uint32_t*>(PointerAt(world, 0xB8))[index] = AddressOf(object);
+    phGuestPtr<uint32_t>(world->m_pObjects)[index] = AddressOf(object);
     return object;
 }
 
@@ -258,4 +248,37 @@ extern "C" void* CreateSimplePhysicsInstance(void* world, void* instance) {
     object->m_updateMode = PH_UPDATE_ACTIVE;
     object->m_pDrawable = 0;
     return object;
+}
+
+/** Restores the instance when it is a plain phInst. @ 0x82243D48 */
+static void RestorePlainInstance(const rage::ResourceMap& map, uint32_t& instance) {
+    rage::Relocate(instance, map);
+    if (instance != 0) {
+        uint32_t* const fields = phGuestPtr<uint32_t>(instance);
+        fields[0] = 0x8205991C;      // rage::phInst
+        snListNode_Init(&fields[1]);  // its archetype
+    }
+}
+
+/** phDemoObject_Restore @ 0x8227DB78 | size: 0x1A8 */
+void phDemoObject_Restore(phDemoObject* object, const rage::ResourceMap& map) {
+    object->m_pVtable = 0x82056C3C;
+    object->m_unk04 = 0.0f;
+    object->m_lodLevel = 0;
+    object->m_unk0C = -1;
+    if (object->m_unk86 != 0) {
+        RestorePlainInstance(map, object->m_pInstance);
+    } else {
+        rage::Relocate(object->m_pInstance, map);  // its owner restores it
+    }
+    rage::Relocate(object->m_pTextureDictionary, map);
+    if (object->m_pTextureDictionary != 0) {
+        new (phGuestPtr<void>(object->m_pTextureDictionary)) grcTextureDictionary(map);
+    }
+    rage::Relocate(object->m_pDrawable, map);
+    if (object->m_pDrawable != 0) {
+        new (phGuestPtr<void>(object->m_pDrawable)) pongDrawable(map);
+    }
+    rage::Relocate(object->m_pCloth, map);
+    rage::Relocate(object->m_pFrameMatrices, map);
 }

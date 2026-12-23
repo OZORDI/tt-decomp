@@ -37,6 +37,7 @@ TT_ALIGN16 float g_unk825CBCE0[4] = {0.0f, -9.8f, 0.0f, 0.0f};  // @ 0x825CBCE0 
 uint32_t g_replayStateData[5] = {0x8203CD10u, 0u, 0u, 0u, 0u};  // @ 0x825CB3C0  first word is a guest vtable
 float g_inputScoreByPlayer[2] = {0};  // @ 0x825EAB40
 TT_ALIGN16 uint8_t lbl_8261A3D0[2 * 0x1A0] = {0};  // @ 0x8261A3D0  hit record per player
+TT_SAME_OBJECT(g_playerShots, lbl_8261A3D0);
 TT_SAME_OBJECT(g_ballSplashArray, lbl_8261A3D0);
 TT_SAME_OBJECT(g_playerDataArray2, lbl_8261A3D0);
 void* g_phSimulatorPtr = NULL;  // @ 0x825F5BD0
@@ -71,29 +72,25 @@ void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
 void* g_pShotDataMgr = NULL;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets
 void* g_pLogicalClipDataMgr = NULL;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
-void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
-TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
-TT_SAME_OBJECT(g_pMatchResultData, lbl_8271A320);
+void* g_pScreenTransitions = NULL;  // @ 0x8271A320  pongScrnTransitionMgr
 void* g_pStatsMgr = NULL;   // @ 0x8271A324
 void* g_pPongNet = NULL;    // @ 0x8271A328
 void* g_pAIDataMgr = NULL;        // @ 0x8271A330
 void* g_pTournamentData = NULL;  // @ 0x8271A334
-void* g_pHelpTipsManager = NULL;       // @ 0x8271A338
 void* g_pDialogManager = NULL;  // @ 0x8271A33C
 void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
+void* g_pSaveFile = NULL;  // @ 0x8271A350  a pongSaveFile
+int32_t g_pausingPlayer = -1;  // @ 0x825C478C  who opened the pause menu
+uint8_t g_unk825C5F20 = 0;  // @ 0x825C5F20
 void* g_pCtxManager = NULL;  // @ 0x8271A358
 void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C
 void* g_pInlineCinematics = NULL;  // @ 0x82606424  pongInlineCinematics
 void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
 void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
-void* lbl_8271A81C = NULL;  // @ 0x8271A81C
-TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
-TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
 float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
 float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
 float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
-int32_t lbl_825C9014 = 1;        // @ 0x825C9014
 uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
@@ -124,9 +121,17 @@ TT_SAME_OBJECT(g_dynamicBufferCount, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
+int32_t g_bootScreenVersion = 0;  // @ 0x82606528
 int32_t g_legalScreenVersion = 0;  // @ 0x8260652C
 int32_t g_creditsScreenVersion = 0;  // @ 0x82606520
+int32_t g_loadingScreenVersion = 0;  // @ 0x8260651C
+int32_t g_pauseMenuVersion = 0;  // @ 0x82606510
 int32_t g_dialogMenuVersion = 0;  // @ 0x82606514
+int32_t g_trainingPopUpVersion = 0;  // @ 0x82606538
+int32_t g_trainingHudVersion = 0;  // @ 0x8260653C
+int32_t g_shellHudVersion = 0;  // @ 0x8260654C
+int32_t g_controllerHudVersion = 0;  // @ 0x82606550
+int32_t g_unlocksHudVersion = 0;  // @ 0x82606554
 void* g_flashCommandHandler = NULL;  // @ 0x826066D4
 void* g_pHudDialog = NULL;  // @ 0x82606628
 void* g_pStatsContext = NULL;  // @ 0x8260662C
@@ -137,7 +142,6 @@ TT_ALIGN16 uint32_t lbl_8261A0C0[4] = {0};  // @ 0x8261A0C0
 TT_SAME_OBJECT(g_msgSinkTemplate, lbl_8261A0C0);
 TT_SAME_OBJECT(g_sceneResetMatrix, lbl_8261A0C0);
 TT_SAME_OBJECT(g_defaultViewportRect, lbl_8261A0C0);
-TT_SAME_OBJECT(g_unlockDialogParams, lbl_8261A0C0);
 
 // ============================================================================
 // Drills.
@@ -232,6 +236,7 @@ void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory
 void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary
 TT_SAME_OBJECT(g_pTextureDictionary, g_locomotionAnimInstance);
 int32_t g_screenWidth = 1;   // @ 0x825C9014
+TT_SAME_OBJECT(lbl_825C9014, g_screenWidth);
 int32_t g_screenHeight = 1;  // @ 0x825C9018
 const float g_grcRenderTargetDefaultLOD = 0.0f;  // @ 0x8202D110
 TT_SAME_OBJECT(kFloatZero, g_grcRenderTargetDefaultLOD);
@@ -394,6 +399,9 @@ uint8_t g_unk8260642F = 0;        // @ 0x8260642F
 int32_t g_unk82606580 = 0;        // @ 0x82606580
 int32_t g_unk8271A834 = 0;        // @ 0x8271A834
 uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
+TT_SAME_OBJECT(g_renderClearRingSaved, g_grmMemExportFrame);
+uint32_t g_grmWriteFrame = 0u;  // @ 0x82606348  the frame whose vertices the CPU writes; the next g_grmMemExportFrame
+TT_SAME_OBJECT(g_renderClearRingIdx, g_grmWriteFrame);
 uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
 
 // ============================================================================
@@ -407,17 +415,41 @@ const char* g_optionDebugFace[4] = {"debugface"};              // @ 0x825C9F00
 const char* g_optionNoFaceAnim[4] = {"nofaceanim"};            // @ 0x825C9F14
 const char* g_optionNoDeferredSwings[4] = {"nodeferredswings"};  // @ 0x825C9FA8
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
+const char* g_optionNoHeadIk[4] = {"noheadik"};                // @ 0x825C9F3C
+const char* g_optionDebugHeadIk[4] = {"debugheadik"};          // @ 0x825C9FBC
+const char* g_optionDebugHeadXy[4] = {"debugheadxy"};          // @ 0x825C9FD0
 const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionAlwaysWriteStats[4] = {"alwayswritestats"};  // @ 0x825D0FC8
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+
+// ============================================================================
+// Heaps of a thread, while code replaces them for a short time.
+// ============================================================================
+
+uint32_t g_savedHeaps[8] = {0};  // @ 0x825EBCC0
+int32_t  g_savedHeapCount = 0;   // @ 0x825EBCE0
+
 const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
 const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
 const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
+// ============================================================================
+// Position of the mouse, which the console does not have.
+// ============================================================================
+
+int32_t g_mouseX = 0;                                       // @ 0x825F312C
+int32_t g_mouseY = 0;                                       // @ 0x825F3138
+// phContactGroups* of the simulator that is current; null without one.
+void* g_phContactGroupsPtr = NULL;  // @ 0x825F5BD4
+
+const char* g_optionRealTime[4] = {"realTime"};                // @ 0x825CBA20
+uint8_t g_unk8260656C = 0;                                     // @ 0x8260656C  set by phDemoWorld::InitPhysics
+
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
 
+uint32_t g_emotePathBytes = 0;  // @ 0x82606344  total size of the paths of all emotes
 // Object that loads and owns the curves of the ribbon bounds. Nothing in this game sets it.
 uint32_t g_pCurveManager = 0;  // @ 0x8260666C
 
@@ -429,11 +461,11 @@ void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws every
 TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);
 
 // ============================================================================
-// Breakable objects.
+// Events.
 // ============================================================================
 
 // Parameters that the event players of a rage::fragTypeChild copy: an array of rage::atAny (items, count, capacity),
 // a word that is not known and an array of names. Filled when the game starts.
 uint32_t g_collisionEventParameters[5] = {0};  // @ 0x82617DC4
 uint32_t g_breakEventParameters[5] = {0};      // @ 0x82617DB0
-uint32_t g_unk8271A370 = 0;                    // @ 0x8271A370  0 = the event players get no parameters
+uint32_t g_pEventTypes = 0;                    // @ 0x8271A370  array of the types of events: evtType**, count, capacity
