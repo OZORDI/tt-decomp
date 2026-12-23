@@ -52,6 +52,10 @@ BUCKETS[13] = "Effects"
 LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_training"]
 
 # Path in assets: contents
+# lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
+# have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
+SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "gmBallNode", "fxSpecialFx", "fxAmbientMgr",
+               "pongInlineCinematics", "pongCSReplayDirector"]
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
     "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
@@ -67,6 +71,8 @@ TEXTS = {
     # The code needs one element of these classes. They have no attributes, so their values are those of the code.
     "tune/stats/list.xml": "<root>\n<List />\n</root>\n",
     "tune/stats/stats.xml": "<root>\n<Thresholds />\n</root>\n",
+    # One node of each class that has a global pointer. Which nodes the real file has, and their order, is not known.
+    "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + "</sgNode>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     # One character with the values that the code gives it when the file says nothing. It has no model.
@@ -94,7 +100,6 @@ TEXTS = {
 EMPTY = [
     "tune/credits/credits.xml",
     "tune/credits/fonts.xml",
-    "scenegraph.xml",
     "tune/helptips/helptips.xml",
     "tune/dialogs/dialogs_en.xml",
     "tune/charviewer/settings.xml",
