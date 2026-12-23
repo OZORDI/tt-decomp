@@ -13,7 +13,6 @@
 #include "xam/xapi.h"
 
 extern "C" void nop_8240E6D0(const char* format, ...);
-extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 
 namespace {
 
@@ -246,5 +245,5 @@ void gdReplayMgr::RequestReplay(int32_t player) {
 /** gdReplayMgr::UpdateReplayDecision @ 0x821CCE00 | size: 0xE8 */
 void gdReplayMgr::UpdateReplayDecision() const {
     const bool isWanted = m_unk68CFC || m_unk68CFD || m_unk68CFB;
-    static_cast<postPointMgr*>(g_pPostPointMgr)->m_replay.Set(isWanted && HasSegments(), m_unk68D00);
+    g_pPostPointMgr->m_replay.Set(isWanted && HasSegments(), m_unk68D00);
 }

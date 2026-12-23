@@ -10,12 +10,6 @@
 #include "spectator_match.hpp"
 #include "swing_practice.hpp"
 
-extern int32_t g_gameLogicType;                 // @ 0x825C9A2C  a gameLogicType, that of the running logic
-
-static gmLogic* GetRunningLogic() {
-    return static_cast<gmLogic*>(g_pGameLogic);
-}
-
 /** gmLogicNode::IsType @ 0x82101E00 | size: 0x38 */
 bool gmLogicNode::IsType(uint32_t typeId) const {
     return typeId == 0x825C9A30 || typeId == 0x825C93D0;
@@ -51,27 +45,27 @@ void gmLogicNode::Terminate() {
 
 /** gmLogicNode::Reset @ 0x82101AD0 | size: 0x18 */
 void gmLogicNode::Reset() {
-    GetRunningLogic()->Reset();
+    g_pGameLogic->Reset();
 }
 
 /** gmLogicNode::Update @ 0x82101AE8 | size: 0x18 */
 void gmLogicNode::Update() {
-    GetRunningLogic()->Update();
+    g_pGameLogic->Update();
 }
 
 /** gmLogicNode::Abort @ 0x82101B00 | size: 0x18 */
 void gmLogicNode::Abort() {
-    GetRunningLogic()->Abort();
+    g_pGameLogic->Abort();
 }
 
 /** gmLogicNode::Draw @ 0x82101B18 | size: 0x18 */
 void gmLogicNode::Draw() {
-    GetRunningLogic()->Draw();
+    g_pGameLogic->Draw();
 }
 
 /** gmLogicNode::DrawDebug @ 0x82101B30 | size: 0x18 */
 void gmLogicNode::DrawDebug() {
-    GetRunningLogic()->DrawDebug();
+    g_pGameLogic->DrawDebug();
 }
 
 /** gmLogicNode::OnMessage @ 0x82101B48 | size: 0xD0 */
@@ -81,8 +75,8 @@ void gmLogicNode::OnMessage(const pongMessage* message) {
         Message_ReadArguments(message, "i", &type);
         g_gameLogicType = type;
         g_pGameLogic = m_pLogics[type];
-        GetRunningLogic()->Reset();
+        g_pGameLogic->Reset();
     } else if (g_pGameLogic != nullptr) {
-        GetRunningLogic()->OnMessage(message);
+        g_pGameLogic->OnMessage(message);
     }
 }

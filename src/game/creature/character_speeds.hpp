@@ -45,5 +45,4 @@ struct CharacterSpeedTable {
     const MoverSpeeds* m_speeds;       // +0x14
 };
 
-extern void* g_pCharDataMgr;                                               // @ 0x8271A2E4  CharacterSpeedTable
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
