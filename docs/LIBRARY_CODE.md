@@ -8,8 +8,8 @@ written; the game only needs its entry points. All ranges are half open: the end
 |Start|End|What|Confidence|Functions|
 |-|-|-|-|-|
 |820C0000|82352298|Game and RAGE|high|8,474|
-|82352298|82368158|Direct3D (D3D9LTCG)|high|401|
-|82368158|823F3F58|Game and RAGE|high| |
+|82352298|82368DA0|Direct3D (D3D9LTCG)|high|412|
+|82368DA0|823F3F58|Game and RAGE|high| |
 |823F3F58|823F6400|zlib 1.2.1 inflate|high|9|
 |823F6400|823F6408|Game: shared deleting stub, also used as zlib's free|high|1|
 |823F6408|823F6920|zlib 1.2.1 inflate_table|high|1|

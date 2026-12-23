@@ -29,7 +29,7 @@ using namespace pongGuest;
 extern const float g_kOneMinusAlpha;  // @ 0x8202CFE8  0.1
 
 extern uint32_t g_messageSinkCount;     // @ 0x825F3864
-extern uint32_t g_messageSinks[];       // @ 0x825F3868
+extern void*    g_messageSinks[256];    // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
@@ -63,7 +63,7 @@ void pongPlayer::ScalarDtor(int flags) {
  * record is assigned to its slot.
  */
 bool pongPlayer::IsMatchSlotValid() const {
-    return MatchSlots()->m_controlMode[m_inputSlotIdx] == 1
+    return MatchSlots()->m_controlModes[m_inputSlotIdx] == 1
         && PlayerRecordIndex(m_inputSlotIdx) != -1;
 }
 
@@ -179,7 +179,7 @@ int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags
         return state->m_swingSelectResult = 5;
 
     const int32_t player = static_cast<const pongPlayerState*>(state)->PlayerIndex();
-    if ((MatchSlots()->m_controlMode[player] == 1
+    if ((MatchSlots()->m_controlModes[player] == 1
          && (state->m_pSwingSubState->m_plan.m_flags & SwingPlan::kInTime))
         || pongBlender_MustQueueSwing(static_cast<pongPlayerState*>(state), &state->m_pSwingSubState->m_plan))
         return state->m_swingSelectResult = 2;
@@ -286,7 +286,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     }
 
     if (player->m_playMode != playMode
-        && (MatchSlots()->m_controlMode[player->m_inputSlotIdx] == 0
+        && (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0
             || pongPlayer_5B60_gen(player))) {
         void* actionState = player->m_pActionState;
         FieldAt<uint8_t>(actionState, 0x4E3) = 0;
@@ -339,14 +339,14 @@ void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
  */
 void pongPlayer::RegisterDebugDrawEntries() {
     uint32_t count = g_messageSinkCount;
-    const auto append = [&count](const void* object, uint32_t type) {
-        g_messageSinks[count]     = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
+    const auto append = [&count](void* object, uint32_t type) {
+        g_messageSinks[count]     = object;
         g_messageSinkGroups[count]    = type;
         g_messageSinkTargets[count] = 128;
         ++count;
     };
 
-    append(static_cast<const pongMessageSink*>(m_pReticle), 0x407);
+    append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
     if (m_pOpponent->m_pDebugDrawObject)
         append(m_pOpponent->m_pDebugDrawObject, 15);
     append(&m_flags, 0x6A7);

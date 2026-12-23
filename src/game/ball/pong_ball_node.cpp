@@ -68,7 +68,7 @@ void* phInst_Construct(void* object);                                           
 namespace {
 
 constexpr float    kBallRadius         = 0.02f;        // @ 0x825C8138
-constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x8207A31C  20 turns in a second
+constexpr float    kMaxAngularSpeed    = 125.66371f;   // @ 0x82079B28  20 turns in a second
 constexpr float    kSphereInertia      = 0.6666667f;   // @ 0x825D4164  of a hollow sphere: 2/3 m r^2
 
 const vec3* AsVector(const phVec4* vector) {
@@ -258,15 +258,15 @@ void gmBallNode::Load() {
     FieldAt<uint32_t>(ReadGuestPtr<void>(g_phShadowState, 0x08), 0x460) = AddressOf(this);
     FieldAt<int32_t>(GuestPtr<void>(m_pDrawable), 0x0C) = 2;
 
-    FieldAt<float>(g_pGameData, 0x9C)    = m_gamePace;
-    FieldAt<float>(g_pGameData, 0xA0)    = m_gamePace;
-    FieldAt<float>(g_pGameData, 0x104)   = m_gamePaceFactor;
-    FieldAt<float>(g_pGameData, 0x108)   = m_gamePaceNormalBias;
-    FieldAt<float>(g_pGameData, 0x10C)   = m_gamePaceNetworkBias;
-    FieldAt<int32_t>(g_pGameData, 0x110) = m_gamePaceStart;
-    FieldAt<float>(g_pGameData, 0x114)   = m_minGamePaceDelta;
-    FieldAt<float>(g_pGameData, 0x118)   = m_maxGamePaceDelta;
-    FieldAt<float>(g_pGameData, 0x11C)   = m_networkFastestBallTravelTime;
+    g_pGameData->m_gamePace[0] = m_gamePace;
+    g_pGameData->m_gamePace[1] = m_gamePace;
+    g_pGameData->m_gamePaceFactor = m_gamePaceFactor;
+    g_pGameData->m_gamePaceNormalBias = m_gamePaceNormalBias;
+    g_pGameData->m_gamePaceNetworkBias = m_gamePaceNetworkBias;
+    g_pGameData->m_gamePaceStart = m_gamePaceStart;
+    g_pGameData->m_minGamePaceDelta = m_minGamePaceDelta;
+    g_pGameData->m_maxGamePaceDelta = m_maxGamePaceDelta;
+    g_pGameData->m_fastestBallTravelTime = m_networkFastestBallTravelTime;
     m_ballColorVar = grcEffect::LookupGlobalVar("Ball_Color", true);
 }
 
@@ -319,7 +319,7 @@ void gmBallNode::Reset() {
     m_fadeDuration = 0.0f;
     m_fadeTime     = -1.0f;  // @ 0x825C5938
 
-    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, FieldAt<int32_t>(g_pGameData, 0x28));
+    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level);
     grcEffect::SetGlobalVar(m_ballColorVar, FieldAt<FXLConstant>(level, 0x1710));
 
     const bool isBigBall = io_23E0() && lbl_825C5EC8[0x30];

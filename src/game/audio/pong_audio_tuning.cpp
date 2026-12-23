@@ -138,7 +138,8 @@ bool pongAudioTuning::Load() {
 
         reader.Read(m_unk1B4);
         reader.Read(m_unk1C0);
-        reader.Read(m_unk1C4);
+        reader.Read(m_footSoundChances);
+        reader.Read(m_minFootSoundInterval);
         reader.Read(m_unk1D0);
         reader.Read(m_unk1D4);
         for (int32_t option = 1; option >= 0; --option) {
@@ -163,6 +164,6 @@ bool pongAudioTuning::Load() {
         fiStreamBuf_Close(pStream);
     }
     --g_assetManager.m_folderDepth;
-    reinterpret_cast<pongAudioMatchView*>(g_pGameData)->m_unk128 = m_unk1C0;
+    g_pGameData->m_unk128 = m_unk1C0;
     return isFound;
 }

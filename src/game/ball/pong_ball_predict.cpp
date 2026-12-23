@@ -37,7 +37,7 @@ extern "C" uint32_t g_phFrameIndex;                           // @ 0x826065DC  t
 
 namespace {
 
-constexpr float kTableEdgeWidth  = 0.05f;    // @ 0x8202D008
+constexpr float kTableEdgeWidth  = 0.05f;    // @ 0x820290F0
 constexpr float kTableEdgeHeight = 0.02f;    // @ 0x825C8138
 constexpr float kRacketThickness = 0.006f;   // @ 0x825D30BC
 constexpr float kTableMargin     = 0.1f;     // @ 0x8202CFE8
@@ -502,7 +502,7 @@ void gdBallPredictData::AddBounce(int32_t index) {
     const pongLerpEntry& sample = m_queue.m_ring.At(index);
     pongPredictedBounce& bounce = m_bounces[m_bounceCount++];
     bounce.m_time = sample.m_time;
-    bounce.m_isServerSide = FieldAt<uint8_t>(g_pGameData, 0x40) == (sample.m_position.z > 0.0f ? 1 : 0);
+    bounce.m_isServerSide = g_pGameData->m_unk40[0] == (sample.m_position.z > 0.0f ? 1 : 0);
 }
 
 /** gdBallPredictData::CollectBounces @ 0x821D90B8 | size: 0x108 (was ballPredict_90B8_fw) */

@@ -34,7 +34,7 @@ extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
 extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
-extern uint32_t g_messageSinks[];          // @ 0x825F3868
+extern void*    g_messageSinks[256];       // @ 0x825F3868
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
@@ -48,7 +48,7 @@ extern void game_56B0(void* creature);                          // @ 0x820C56B0
 
 namespace {
 
-constexpr float    kAccessoryFadeTime = 0.75f;    // @ 0x82079B8C
+constexpr float    kAccessoryFadeTime = 0.75f;    // @ 0x8202D124
 constexpr uint16_t kNoLevelIndex      = 0xFFFF;
 constexpr int      kLimbBoneCount     = 8;
 
@@ -190,7 +190,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->m_unk196D    = 0;
     g_pGameData->ResetOnFire(player->m_inputSlotIdx);
 
-    const uint8_t side = MatchSlots()->m_side[player->m_inputSlotIdx];
+    const uint8_t side = MatchSlots()->m_unk40[player->m_inputSlotIdx];
     tracker->m_gridA.m_zone = 1;
     tracker->m_gridA.m_mode = side;
     tracker->m_gridA.Initialize(side, 0);
@@ -254,7 +254,7 @@ void pongPlayer_Activate(pongPlayer* player) {
         }
     }
 
-    const uint32_t sink = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)) + 4;
+    const void* const sink = SinkOf(player, 4);
     bool isRegistered = false;
     for (uint32_t i = 0; i < g_messageSinkCount && !isRegistered; ++i)
         isRegistered = g_messageSinks[i] == sink;
@@ -376,7 +376,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         player->m_pOpponent->SetSwingActiveState(false);
     }
     if (player->m_playMode != 7) {
-        if (MatchSlots()->m_controlMode[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
+        if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
             void* const ai = player->m_pActionState;
             FieldAt<float>(ai, 0x4E4)   = 0.0f;
             FieldAt<uint8_t>(ai, 0x4E3) = 0;
@@ -461,11 +461,11 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19C3 = 0;
     player->m_unk18FC = 0;
     if (!FieldAt<uint8_t>(g_pShell, 0x240))
-        pongPlayer_SetSide(player, MatchSlots()->m_side[player->m_inputSlotIdx]);
+        pongPlayer_SetSide(player, MatchSlots()->m_unk40[player->m_inputSlotIdx]);
     player->m_pReticle->m_isVisible = 1;
     player->m_deferredCall.Flush();
 
-    const uint8_t side = MatchSlots()->m_side[player->m_inputSlotIdx];
+    const uint8_t side = MatchSlots()->m_unk40[player->m_inputSlotIdx];
     player->m_unk1DE = 0;
     pongSwingTracker* const grids = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
     grids->m_gridA.Initialize(side, 1);

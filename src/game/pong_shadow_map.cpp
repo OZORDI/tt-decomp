@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "game/data/gd_game_data.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
@@ -32,7 +33,6 @@ using rage::cmVec4;
 extern "C" {
 extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
-extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pPlayerMgr;    // @ 0x82606430
 void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused2,
                                 unsigned int unused3);             // @ 0x8214B8D8
@@ -57,8 +57,8 @@ grmShader* g_pShadowMapShader = nullptr;           // @ 0x826063E4
 static bool g_bShowsTargets = false;               // @ 0x826063D3
 static bool g_bUsesFewPixelRegisters = false;      // @ 0x826063D9  nothing sets it
 static FXLConstant s_misc;                         // @ 0x82617DF0
-static bool s_clearsDepth = false;                 // @ 0x825D4AF0
-static int32_t s_boneLevel = 0;                    // @ 0x825D4A88  the level g_shadowBones was filled in
+static bool s_clearsDepth = true;                  // @ 0x825D4AF0
+static int32_t s_boneLevel = -10;                  // @ 0x825D4A88  the level g_shadowBones was filled in
 static float s_tableBlur = 4.0f;                   // @ 0x825C90BC
 static float s_ballEdge = 1.5f;                    // @ 0x825C9C8C
 static float s_intensityMapScale = 0.3f;           // @ 0x825C4890
@@ -435,7 +435,7 @@ void pongShadowMap::UpdateNearestPlayer() {
     for (int player = 0; player < kPlayerCount; ++player) {
         distances[player] = 1e+08f;
         if (GetPlayer(player) != nullptr && m_bCastsShadow[player][g_phFrameCounter]) {
-            const cmMatrix34& matrix = *Field<const cmMatrix34*>(g_pGameData, 0x44 + 4 * player);
+            const cmMatrix34& matrix = *g_pGameData->m_pPlayerMatrices[player];
             const cmVec4 offset =
                 matrix.m_aRows[3] - pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
             distances[player] = std::sqrt(cmDot3(offset, offset));
@@ -790,7 +790,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
             for (int player = 0; player < kPlayerCount; ++player) {
                 isDrawn[player] =
                     isDrawn[player] &&
-                    Field<const cmMatrix34*>(g_pGameData, 0x44 + 4 * player)->m_aRows[3].z * side > 0.0f;
+                    g_pGameData->m_pPlayerMatrices[player]->m_aRows[3].z * side > 0.0f;
             }
             if (isDrawn[2] && m_pBall->GetMatrix().m_aRows[3].y < g_shadowTableLimits.y - kPlaneDistance) {
                 m_accumulated[kTable + 2].m_center = cmVec4();

@@ -105,7 +105,7 @@ public:
     bool                 m_interpolates = true;  // +0xDC  otherwise SetTime rounds to a whole frame
     bool                 m_isBorrowed = false;   // +0xDD  m_animation is not released
     bool                 m_isLowerBody = false;  // +0xDE  GetPoints only takes hips and legs
-    float                m_displacement[16];     // +0xE0  root of the last frame relative to the first
+    float                m_displacement[16];     // +0xE0  root of the first frame relative to the last
     std::vector<uint32_t> m_unk120;              // +0x120  only freed here
     uint32_t             m_pad12C;               // +0x12C
     float                m_unk130[4][4];         // +0x130

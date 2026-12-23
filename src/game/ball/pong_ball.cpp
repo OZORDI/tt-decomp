@@ -25,7 +25,6 @@ constexpr uint32_t kBallVtable          = 0x8205700C;
 constexpr uint32_t kBallVtableB         = 0x82057094;
 constexpr uint32_t kBaseVtableB         = 0x82027B34;
 constexpr uint32_t kDatBaseVtable       = 0x820276C4;
-constexpr uint32_t kPongSurfaceMaterial = 2;
 
 }  // namespace
 
@@ -45,7 +44,7 @@ pongRing<pongLerpEntry, 120>& Prediction() {
 }
 
 bool IsOnSideOf(int slot, float z) {
-    return MatchSlots()->m_side[slot] == (z > 0.0f ? 1 : 0);
+    return MatchSlots()->m_unk40[slot] == (z > 0.0f ? 1 : 0);
 }
 
 }  // namespace
@@ -173,7 +172,7 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
     // The other object is the first one, unless that is the ball itself.
     uint32_t other = instanceOf(0);
     int32_t part   = impact.m_part[0];
-    void* material = impacts->GetMaterial(0, true);
+    const rage::phMaterial* material = impacts->GetMaterial(0, true);
     if (GuestPtr<void>(other) == this) {
         other    = instanceOf(1);
         part     = impact.m_part[1];
@@ -232,9 +231,9 @@ void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
 
     int soundIndex = 0;
     if (collision == BALL_HIT_UNKNOWN) {
-        const char* name = ReadGuestPtr<const char>(material, 0x08);
-        if (FieldAt<uint32_t>(material, 0x04) == kPongSurfaceMaterial) {
-            soundIndex = FieldAt<int16_t>(material, 0x36);
+        const char* name = material->m_pName;
+        if (material->m_type == pongSurface::PONG_MATERIAL) {
+            soundIndex = static_cast<const pongSurface*>(material)->m_soundEffect;
             if (soundIndex < 0) {
                 nop_8240E6D0("[pongBallInstance] got a material with a bad sound index: %s", name);
                 soundIndex = 0;

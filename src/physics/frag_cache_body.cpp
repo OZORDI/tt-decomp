@@ -35,11 +35,20 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);            
 struct AnimBone;
 void  AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);             // @ 0x8214E718
 float ph_Atan2fSafe(float y, float x);                                            // @ 0x820D0550
-float phInst_SumWeights(uint8_t* type);                                           // @ 0x82118438  mass of all children
 
 sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 
 namespace rage {
+
+/** Sum of the masses of the children. @ 0x82118438 | size: 0xA8 (was phInst_SumWeights) */
+float fragType_GetPristineMass(const fragTypeLayout* type) {
+    const uint32_t* const children = phGuestPtr<const uint32_t>(type->m_pChildren);
+    float mass = 0.0f;
+    for (int i = 0; i < type->m_childCount; ++i) {
+        mass += phGuestPtr<const fragTypeChildLayout>(children[i])->m_pristineMass;
+    }
+    return mass;
+}
 
 namespace {
 
@@ -61,7 +70,7 @@ struct TurnAxes {
 };
 
 bool GetTurnAxes(const fragBoneLayout* bone, TurnAxes* axes) {
-    return util_84E0(bone, &axes->x, &axes->y, &axes->z);
+    return fragBone_GetTurnAxes(bone, &axes->x, &axes->y, &axes->z);
 }
 
 /** Angular inertia of a point mass at `offset`. */
@@ -126,8 +135,7 @@ BodyBuilder::BodyBuilder(fragCacheEntry* entry, const fragTypeLayout* type, cons
         m_linkOfBone[i] = kNoLink;
     }
     if (type->m_pCommonDrawable != 0) {
-        const uint32_t bones = phGuestPtr<const fragDrawableLayout>(type->m_pCommonDrawable)->m_pSkeletonData;
-        m_pBones = FieldAt<uint32_t>(phGuestPtr(bones), 0);
+        m_pBones = FieldAt<uint32_t>(phGuestPtr<const fragDrawable>(type->m_pCommonDrawable)->m_pSkeleton, 0);
     }
     m_objectAxes = entry->Inst()->m_matrix;
     m_position = m_objectAxes.row[3];
@@ -288,7 +296,7 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
     if (collider->m_pInstance != 0) {
         reinterpret_cast<pongPhysCollider*>(collider)->Reset();
     }
-    const float mass = phInst_SumWeights(reinterpret_cast<uint8_t*>(const_cast<fragTypeLayout*>(m_type)));
+    const float mass = fragType_GetPristineMass(m_type);
     collider->SetMass(mass, phGuestPtr<const phVec4>(phGuestVCall<9, uint32_t>(&m_entry->m_archetype)));
 
     if (m_from != nullptr) {
@@ -553,11 +561,12 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
 bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outAxisCount, phVec4* outAxis,
                           phVec4* outLow, phVec4* outHigh) {
     const uint32_t drawable = static_cast<const fragTypeLayout*>(type)->m_pCommonDrawable;
-    const uint32_t skeleton = drawable != 0 ? phGuestPtr<const fragDrawableLayout>(drawable)->m_pSkeletonData : 0;
-    if (skeleton == 0) {
+    const AnimSkeletonData* const skeleton =
+        drawable != 0 ? phGuestPtr<const fragDrawable>(drawable)->m_pSkeleton : nullptr;
+    if (skeleton == nullptr) {
         return false;
     }
-    const fragBoneLayout* bone = phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(phGuestPtr(skeleton), 0));
+    const fragBoneLayout* bone = phGuestPtr<const fragBoneLayout>(FieldAt<uint32_t>(skeleton, 0));
     TurnAxes axes;
     if (!GetTurnAxes(bone, &axes)) {
         return false;

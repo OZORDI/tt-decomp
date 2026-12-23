@@ -158,7 +158,19 @@ static_assert(sizeof(fragState) == 0x3C, "fragState");
 
 /** AnimBone (rage/animation/anim_frame.hpp) with 32-bit pointers; the part that is used here. */
 struct fragBoneLayout {
-    uint8_t m_unk00[0x50];   // +0x00
+    /** See AnimBone. A bone does not turn about an axis with a limit if both limits are the same. */
+    enum Flags : uint32_t {
+        kTurnsAboutX = 1 << 1,
+        kTurnsAboutY = 1 << 2,
+        kTurnsAboutZ = 1 << 3,
+        kLimitsX     = 1 << 4,
+        kLimitsY     = 1 << 5,
+        kLimitsZ     = 1 << 6,
+    };
+
+    uint32_t m_unk00;        // +0x00
+    uint32_t m_flags;        // +0x04
+    uint8_t m_unk08[0x48];   // +0x08
     phVec4  m_restPosition;  // +0x50
     uint8_t m_unk60[0x40];   // +0x60
     phVec4  m_lowEulers;     // +0xA0

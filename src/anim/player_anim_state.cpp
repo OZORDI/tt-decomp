@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/player/pong_player.hpp"
 #include "pcr_anim_blenders.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -12,7 +12,6 @@
 #include <cstring>
 
 extern "C" void nop_8240E6D0(const char* format, ...);          // @ 0x8240E6D0
-extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
 
 extern sysParam g_optionNoFace;  // @ 0x825C9EB0
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324
@@ -47,13 +46,13 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
         return started;
     }
 
-    void* entry = atHashMap_Find(&faceBlender->m_postPointClips, bodyClipName);
+    ClipPlayer* const* const entry = faceBlender->m_postPointClips.Find(bodyClipName);
     if (entry != nullptr) {
         if (faceBlender->m_active != nullptr) {
             faceBlender->m_active->m_phase = 0.0f;
             g_faceAnimDirty = 0;
         }
-        faceBlender->m_active = *static_cast<ClipPlayer**>(entry);
+        faceBlender->m_active = *entry;
         nop_8240E6D0("pcrFaceAnimBlender::StartPostPoint - body=(%s) face=(%s)", bodyClipName,
                      faceBlender->m_active->m_name);
     }
@@ -86,7 +85,7 @@ void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* animState) {
     std::memcpy(&playerIndex, animState->_pad198, sizeof(playerIndex));
     float* out = reinterpret_cast<float*>(outMotion);
     const float* flip = reinterpret_cast<const float*>(&g_hitVectorFlip);
-    const bool mirror = reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerIndex] == 0;
+    const bool mirror = g_pGameData->m_unk40[playerIndex] == 0;
     for (int i = 0; i < 4; ++i) {
         out[i] = mirror ? flip[i] - motion.m_translation[i] : motion.m_translation[i];
     }

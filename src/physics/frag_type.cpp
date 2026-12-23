@@ -199,9 +199,20 @@ void AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer) {
     PlaceAndConstruct<AnimSkeleton>(pointer);
 }
 
-/** @ 0x8212AF48 | size: 0x130 */
-void AnimClipPointer_ResourceConstruct(uint32_t* pointer) {
-    PlaceAndConstruct<AnimClip>(pointer);
+/** Whether the bone turns about an axis: it has a limit there, which leaves some room. */
+static bool TurnsAbout(const fragBoneLayout* bone, uint32_t turns, uint32_t limits, float low, float high) {
+    return (bone->m_flags & limits) != 0 && (bone->m_flags & turns) != 0 && low != high;
+}
+
+/** fragBone_GetTurnAxes @ 0x821184E0 (was util_84E0) | size: 0xE0 */
+bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z) {
+    typedef fragBoneLayout Bone;
+    const phVec4& low = bone->m_lowEulers;
+    const phVec4& high = bone->m_highEulers;
+    *x = TurnsAbout(bone, Bone::kTurnsAboutX, Bone::kLimitsX, low.x, high.x);
+    *y = TurnsAbout(bone, Bone::kTurnsAboutY, Bone::kLimitsY, low.y, high.y);
+    *z = TurnsAbout(bone, Bone::kTurnsAboutZ, Bone::kLimitsZ, low.z, high.z);
+    return *x || *y || *z;
 }
 
 /** @ 0x8211C508 (was fragType_vfn_1) | size: 0x94 */
@@ -209,8 +220,8 @@ void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
     const fragTypeStubLayout* typeStub =
         static_cast<const fragTypeStubLayout*>(rage_DynamicCast(holder, 0, lbl_825D43D0, lbl_825D43F0, 0));
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
-    archetype->m_typeFlags = FieldAt<uint32_t>(g_creatureManager, 0x300);
-    archetype->m_includeFlags = FieldAt<uint32_t>(g_creatureManager, 0x304);
+    archetype->m_typeFlags = Manager()->m_typeFlags;
+    archetype->m_includeFlags = Manager()->m_includeFlags;
     for (uint32_t inst = typeStub->m_instances.m_pLast; inst != 0;
          inst = phGuestPtr<fragInstLayout>(inst)->m_links.m_pPrevious) {
         phGuestVCall<kAddToLevel>(phGuestPtr(inst));

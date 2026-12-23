@@ -59,7 +59,7 @@ private:
     Function m_function = nullptr;   // +0x08
 };
 
-/** Size 0xF8. The name is ours. */
+/** netConnectionManager::CxnRecord in the original, size 0xF8. An array of these is deleted by 0x82415618. */
 struct netConnection {
     netConnection() = default;                          // @ 0x82413160
 
@@ -195,7 +195,7 @@ protected:
     netChannelListener* m_pListener = nullptr;     // +0x1B4  for all new channels; nothing sets it
     netChannelPolicies m_policies;                 // +0x1B8  of new channels
     SafeList<MessageHandler> m_messageHandlers;    // +0x1D0
-    netConnection* m_pConnections = nullptr;       // +0x1EC; destroyed @ 0x82415618
+    netConnection* m_pConnections = nullptr;       // +0x1EC
     uint16_t m_connectionCount = 0;                // +0x1F0
     uint16_t m_connectionCapacity = 0;             // +0x1F2
     SafeList<netConnection> m_freeConnections;     // +0x1F4

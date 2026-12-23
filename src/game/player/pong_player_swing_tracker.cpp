@@ -6,24 +6,13 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/data/gd_vibration_data.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
-
-extern void* g_pVibMgr;              // @ 0x8271A3A8  controllers at +0x1C
-
-/** One controller as the vibration sees it. */
-struct PadVibration {
-    uint8_t  m_unk00[0x1E];
-    uint8_t  m_isChanged;          // +0x1E
-    uint8_t  m_unk1F;
-    uint16_t m_leftMotor;          // +0x20
-    uint16_t m_rightMotor;         // +0x22
-};
-extern PadVibration g_controllerInputs[4];  // @ 0x82619AF0
 
 /**
  * pongSwingTracker::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
@@ -76,7 +65,7 @@ void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float
     m_position = { target.x + offset.x, target.y + offset.y, target.z + offset.z,
                    target._pad + offset._pad };
 
-    const float side = FieldAt<float>(MatchSlots()->m_pTransform[m_pOwner->m_inputSlotIdx], 0x38);
+    const float side = FieldAt<float>(MatchSlots()->GetPlayerMatrix(m_pOwner->m_inputSlotIdx), 0x38);
     const int32_t direction = side * inputX >= 0.0f ? -1 : 1;
 
     int32_t spin = 0;
@@ -149,17 +138,8 @@ void pongSwingTracker::FinalizeServeSetup() {
  */
 void pongSwingTracker::StopVibration() {
     const int32_t slot = m_pOwner->m_inputSlotIdx;
-    if (MatchSlots()->m_controlMode[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != 1)
         return;
 
-    void* const vibration = ReadGuestPtr<void>(g_pVibMgr, 0x1C + 4 * PlayerRecordIndex(slot));
-    FieldAt<float>(vibration, 0x14)   = 0.0f;
-    FieldAt<uint32_t>(vibration, 0x10) = 0;
-    FieldAt<uint8_t>(vibration, 0x04)  = 0;
-    FieldAt<uint32_t>(vibration, 0x08) = 0;
-    FieldAt<uint32_t>(vibration, 0x0C) = 0;
-    PadVibration& pad = g_controllerInputs[FieldAt<int32_t>(vibration, 0x18)];
-    pad.m_leftMotor  = 0;
-    pad.m_isChanged  = 1;
-    pad.m_rightMotor = 0;
+    g_pVibMgr->m_pVibrators[PlayerRecordIndex(slot)]->Stop();
 }

@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * A red-black tree. An element has a MapLink member for each map that it can be in; the map
- * does not own its elements and never allocates. The names are ours, the original has no type
- * information for these templates.
+ * does not own its elements and never allocates. rage::atInBinTree<Key, Element, offset, atLess<Key>>
+ * in the original; the names of the functions are ours.
  *
  * The addresses at the functions are those of one copy; the original has one per type of element
  * (order: Insert, Remove, Clear, Find, First, Next, Previous, RotateRight, RotateLeft):

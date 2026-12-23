@@ -56,7 +56,6 @@ extern "C" bool pongPlayer_8740_wrh(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta);  // @ 0x820E8740
 extern "C" bool pongPlayer_8E28_2h(const vec3* pos);                        // @ 0x820E8E28
 extern bool pongPlayer_9420_wrh(void* unused, void* outSnapshot);           // @ 0x820D9420
-extern uint8_t atSingleton_9C18_2hr();                                      // @ 0x820D9C18
 extern void Matrix_FromObjectPosition(struct phMat44* matrix, const void* object);  // @ 0x820D9730
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);          // @ 0x820C3F98
 extern void Matrix_PostMultiply(void* matrix, void* transform);             // @ 0x820C3AD8
@@ -79,6 +78,11 @@ gdBallPredictData* BallPath() {
 }
 uint32_t BallFlags() {
     return *GuestPtr<uint32_t>(BallPath()->m_pFlags);
+}
+/** Whether both of these flags of the ball are set. @ 0x820D9C18 | size: 0x58 (was atSingleton_9C18_2hr) */
+bool HasBallFlags1And4() {
+    const uint32_t ballFlags = BallFlags();
+    return (ballFlags & 0x1) && (ballFlags & 0x4);
 }
 float MatchTime() {
     return FieldAt<float>(g_pongMatchTiming, 0x30);
@@ -111,7 +115,7 @@ bool LeavesRectangle(const vec3& move, const vec3* lower, const vec3* upper) {
 /** Position of the solver's target along X, as seen from the +Z side. */
 float MirroredX(const pcrSwingSolver* solver) {
     const float x = solver->m_targetPosition.x;
-    return MatchSlots()->m_side[solver->m_playerIndex] == 0 ? -x : x;
+    return MatchSlots()->m_unk40[solver->m_playerIndex] == 0 ? -x : x;
 }
 
 void CopyBlend(SwingPlan* plan, const pcrSwingBlend* blend) {
@@ -170,7 +174,7 @@ bool IsStickForward(int32_t playerIndex) {
  * not. A sticky category passes once it was used for the current ball.
  */
 bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
-    if (MatchSlots()->m_controlMode[playerIndex] != 1)
+    if (MatchSlots()->m_controlModes[playerIndex] != 1)
         return true;
     if (!g_ignoreActivationHistory && g_isCategorySticky[category]
         && g_categoryUsed[playerIndex][category])
@@ -548,7 +552,7 @@ void TableBox_Update(const vec3* position) {
     const float netHeight = net
         ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(net, 0x04), 0x0C), 0x08) : 0.0f;
 
-    constexpr float kHalfWidth = 1.15f;     // @ 0x8202E3F8
+    constexpr float kHalfWidth = 1.15f;     // @ 0x82079E5C
     const float height = netHeight + 0.8f;  // @ 0x8202D13C
     const float nearZ  = halfLength + g_phDefaultDensity;
 
@@ -647,7 +651,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
  * Returns 1 for the start, 2 for the end and 0 for a point between them.
  */
 int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint) {
-    constexpr float kEpsilon = 1e-12f;  // @ 0x82079D74
+    constexpr float kEpsilon = 1e-12f;  // @ 0x82079C58
     const float along = -(path->x * start->x + path->y * start->y + path->z * start->z);
     if (along <= kEpsilon) {
         *outPoint = *start;
@@ -726,9 +730,9 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         return true;
 
     if (set->m_bShortAndLow) {
-        if (atSingleton_9C18_2hr())
+        if (HasBallFlags1And4())
             return false;
-        const bool  isNearSide = MatchSlots()->m_side[m_playerIndex] == 0;
+        const bool  isNearSide = MatchSlots()->m_unk40[m_playerIndex] == 0;
         const float depth = isNearSide ? -m_targetPosition.z : m_targetPosition.z;
         const float x     = isNearSide ? -m_targetPosition.x : m_targetPosition.x;
         const bool  isBackhandLunge = set->m_hitZone == HIT_ZONE_BACKHAND_LUNGE;
@@ -739,7 +743,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
 
     const int32_t zone = set->m_hitZone;
     if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND || zone == HIT_ZONE_SIDE_OF_TABLE_BACKHAND) {
-        if (atSingleton_9C18_2hr())
+        if (HasBallFlags1And4())
             return false;
         const AnimArray<pcrSwingData*>& swings = set->m_swings;
         if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND) {
@@ -763,7 +767,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         nop_8240E6D0("Unknown SOT swing set!  (Power Zone %d)", zone);
     }
 
-    if (!atSingleton_9C18_2hr()) {
+    if (!HasBallFlags1And4()) {
         const uint32_t ballFlags = BallFlags();
         if (!((ballFlags & 0x1) && (ballFlags & 0x10)))
             return set->IsNotOverTable();

@@ -21,7 +21,6 @@
 void ph_AdvanceSegmentedPtr(void* resource, void* pointer);  // @ 0x820C3870, relocates one pointer
 extern "C" void rage_free(void* block);                      // operator delete @ 0x820C00C0
 extern "C" int _stricmp(const char* a, const char* b);       // @ 0x82433A40
-void xe_7C20(void* array, int count);  // sets the count of a vector array and allocates an empty one  @ 0x82247C20
 extern "C" uint32_t g_pCurveManager;       // object that owns all curves, may be null  @ 0x8260666C
 
 namespace {
@@ -151,12 +150,12 @@ void phBoundRibbon_ResourceConstructor(void* self, void* resource) {
 }
 
 /** Slot 11 @ 0x8229D6A0 | size: 0x20 */
-void phBoundRibbon_SelectMaterial(const void* self) {
-    phBound_SelectMaterial(phLayout<phBoundRibbonLayout>(self)->m_materialId);
+const rage::phMaterial* phBoundRibbon_GetMaterial(const void* self) {
+    return phBound_GetMaterial(phLayout<phBoundRibbonLayout>(self)->m_materialId);
 }
 
 /** Slot 12 @ 0x8229D6C0 | size: 0x8 */
-uint32_t phBoundRibbon_GetMaterial(const void* self) {
+uint32_t phBoundRibbon_GetMaterialId(const void* self) {
     return phLayout<phBoundRibbonLayout>(self)->m_materialId;
 }
 
@@ -176,6 +175,15 @@ void phVec4Array_Allocate(uint32_t* array, int count) {
     }
     array[0] = points;
     reinterpret_cast<uint16_t*>(array)[3] = static_cast<uint16_t>(count);
+}
+
+/** Sets the count; an array without memory gets it. phVec4Array_Resize @ 0x82247C20 (was xe_7C20) | size: 0x78 */
+void phVec4Array_Resize(void* array, int count) {
+    uint16_t* const sizes = static_cast<uint16_t*>(array) + 2;    // count and capacity
+    if (sizes[1] == 0) {
+        phVec4Array_Allocate(static_cast<uint32_t*>(array), count);
+    }
+    sizes[0] = static_cast<uint16_t>(count);
 }
 
 /** Slot 0 of cvCurve @ 0x822A2B98 | size: 0x70 */
@@ -204,7 +212,7 @@ void phCurve_Load(phCurveLayout* self, void* tokenizer) {
     }
     self->m_pointCount = 0;
     phGuestVCall<6>(self);
-    xe_7C20(&self->m_pPoints, count);
+    phVec4Array_Resize(&self->m_pPoints, count);
 
     char shape[16];
     phTokenizer_GetToken(tokenizer, shape, static_cast<int>(sizeof shape));

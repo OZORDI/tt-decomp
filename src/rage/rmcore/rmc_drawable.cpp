@@ -27,10 +27,10 @@ using rage::cmMatrix34;
 extern "C" {
 void TransformPoint3x4(float* pResult, const float* pPoint, const float* pMatrix);    // @ 0x820E86A8
 extern const float g_identityMatrix[16];                                              // @ 0x825CB800
-void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress, uint32_t alignment, uint32_t protect);  // @ 0x82566AC8
+void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress, uint32_t alignment, uint32_t protect);  // @ 0x82566AC8
+void XPhysicalFree(void* memory);                                          // @ 0x82566B58
 }
 extern void* g_pHudOverlay;                                                // @ 0x825EBAA0  the current cameraViewport
-void rage_FreePhysicalMemory(void* pMemory);                               // @ 0x82566B58
 
 // Matrices of the previous frame for the shaders. Nothing in the game sets any of these.
 static bool s_sendsPreviousMatrices = false;               // @ 0x8260633D
@@ -269,6 +269,16 @@ rmcDrawable::rmcDrawable()
 /** rmcDrawable::rmcDrawable @ 0x8225CAC0 | size: 0xA4 */
 rmcDrawable::rmcDrawable(const grcResourceMap& map)
     : rmcDrawableBase(map), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
+    PlaceParts();
+}
+
+rmcDrawable::rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
+    : rmcDrawableBase(pShaders), m_lodGroup(map), m_blendShapes(map), m_pBoneBuffers(), m_pBoneMemory() {
+    PlaceParts();
+}
+
+/** The part of the constructors for resources that they have in common. */
+void rmcDrawable::PlaceParts() {
     PlaceSkeleton(m_pSkeleton);
     grcResourceMap::PlaceObject(m_pEdges);    // the constructor of the pointer is at 0x8225CF78
     // The constructor of the array is at 0x8225CB68 and that of its elements at 0x8225D0B8.
@@ -295,7 +305,7 @@ rmcDrawable::~rmcDrawable() {
         if (m_pBoneBuffers[i] != nullptr) {
             delete m_pBoneBuffers[i];
             m_pBoneBuffers[i] = nullptr;
-            rage_FreePhysicalMemory(m_pBoneMemory[i]);
+            XPhysicalFree(m_pBoneMemory[i]);
             m_pBoneMemory[i] = nullptr;
         }
     }
@@ -310,7 +320,7 @@ void rmcDrawable::CreateBoneBuffers() {
         for (int i = 0; i < g_grmMemExportFrameCount; ++i) {
             m_pBoneBuffers[i] = new D3DBuffer;
             XGSetVertexBufferHeader(size, kUsageDynamic, 0, 0, m_pBoneBuffers[i]);
-            m_pBoneMemory[i] = static_cast<BoneTransform*>(XePhysicalAlloc_stub(size, -1, 0, kReadWrite));
+            m_pBoneMemory[i] = static_cast<BoneTransform*>(XPhysicalAlloc(size, -1, 0, kReadWrite));
             XGOffsetResourceAddress(m_pBoneBuffers[i]->AsResource(), m_pBoneMemory[i]);
         }
     }

@@ -8,6 +8,7 @@
 #pragma once
 
 #include "rage/animation/anim_frame.hpp"
+#include "rage/at_pool.hpp"
 
 #include <cstdint>
 #include <vector>
@@ -43,25 +44,15 @@ struct mfHierarchyRAGE : mfHierarchy {
     AnimSkeleton* m_skeleton;  // +0x04
 };
 
-/** Memory that something of the factory works in. The names of these two are made up. */
-struct mfWorkBuffer {
-    ~mfWorkBuffer();  // @ 0x82125D60
-
-    void*    m_data;     // +0x00
-    int32_t  m_unk04;    // +0x04
-    int32_t  m_unk08;    // +0x08
-    int32_t  m_unk0C;    // +0x0C
-    int32_t  m_unk10;    // +0x10
-    uint8_t  m_flags;    // +0x14  0x80: m_data is owned
-};
+/** Memory that something of the factory works in. The name is made up. */
 struct mfWorkBuffers {
     ~mfWorkBuffers();  // @ 0x82237A60
 
-    mfWorkBuffer* m_buffers[3];
+    atLargePool* m_buffers[3];
 };
 struct mfWork {
     mfWorkBuffers* m_buffers;  // +0x00
-    mfWorkBuffer*  m_buffer;   // +0x04
+    atLargePool*   m_buffer;   // +0x04
 };
 
 /** Vtable @ 0x8204EDCC. */

@@ -313,7 +313,7 @@ inline float NextRandomFrom(float base) {
 
 /** Position of a player, from its matrix. */
 inline const vec3& PlayerPosition(int32_t slot) {
-    return pongGuest::FieldAt<vec3>(MatchSlots()->m_pTransform[slot], 0x30);
+    return pongGuest::FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30);
 }
 
 /** The player on the other side, null when there is none. */

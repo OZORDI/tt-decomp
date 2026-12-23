@@ -11,7 +11,7 @@
 
 namespace rage {
 
-/** Inlined in the original but for the constructor of g_netNotifyOpenMessageType, @ 0x824165A0. The name is ours. */
+/** Inlined in the original, except in netConnectionManager. The name is ours. */
 class netMessage : public netBitBuffer {
 public:
     explicit netMessage(const netMessageType& type) {

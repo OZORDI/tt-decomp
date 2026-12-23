@@ -70,7 +70,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
             listener.m_position = AddScaled(cameraPosition, backwards, 1.0f);
         } else if (pActiveCamera->m_isBehindPlayer) {
-            const rage::audVector& mouth = GetAudioPlayer(GetAudioMatch()->m_unk40 ^ pActiveCamera->m_unk05)->m_mouth;
+            const rage::audVector& mouth = GetAudioPlayer(GetAudioMatch()->m_unk40[0] ^ pActiveCamera->m_unk05)->m_mouth;
             const rage::audVector offset = AddScaled(mouth, cameraPosition, -1.0f);
             listener.m_position = AddScaled(cameraPosition, offset, m_listenerShift);
         } else {
@@ -229,11 +229,10 @@ bool pongAudio_IsPlayerVisible(int32_t player) {
     };
     const cameraViewport* const pViewport =
         &static_cast<const CameraManagerView*>(g_pCameraMgr)->m_pViewports[g_phFrameCounter];
-    const auto* const pCreature = GetAudioMatch()->m_apCreatures[player];
-    if (!pCreature || !pViewport) {
+    if (!GetAudioMatch()->m_pPlayerMatrices[player] || !pViewport) {
         return false;
     }
-    const rage::audVector& position = pCreature->m_position;
+    const rage::audVector& position = GetCreaturePosition(player);
     return pViewport->IsSphereVisible(position.x, position.y, position.z, kRadius, nullptr) != 0;
 }
 
@@ -250,9 +249,8 @@ int32_t pongAudioManager::GetNearerVisiblePlayer() const {
     const bool isVisible0 = pongAudio_IsPlayerVisible(0);
     const bool isVisible1 = pongAudio_IsPlayerVisible(1);
     if (isVisible0 && isVisible1) {
-        const pongAudioMatchView* const pMatch = GetAudioMatch();
-        const float distance0 = GetSquaredDistanceToListener(pMatch->m_apCreatures[0]->m_position);
-        const float distance1 = GetSquaredDistanceToListener(pMatch->m_apCreatures[1]->m_position);
+        const float distance0 = GetSquaredDistanceToListener(GetCreaturePosition(0));
+        const float distance1 = GetSquaredDistanceToListener(GetCreaturePosition(1));
         return distance0 < distance1 ? 0 : 1;
     }
     if (isVisible0) {
@@ -274,6 +272,7 @@ void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, floa
     pPosition->x = static_cast<float>(std::sin(static_cast<double>(angle))) * kRadius;
     pPosition->y = 0.0f * kRadius;
     pPosition->z = -static_cast<float>(std::cos(static_cast<double>(angle))) * kRadius;
+    pPosition->w *= kRadius;  // the original multiplies the whole vector
 
     const float distance = static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + kNearest;  // up to 0.75
     const float raised = distance >= kLowestUnk ? distance : kLowestUnk;

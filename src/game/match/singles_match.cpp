@@ -22,7 +22,6 @@
 #include "rage/time_manager.hpp"
 #include "game/data/gd_game_data.hpp"
 
-struct pongMatchSlots;
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr

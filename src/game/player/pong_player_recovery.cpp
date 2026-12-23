@@ -90,7 +90,7 @@ void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
     pongPlayerState* ps = m_pPlayerState;
 
     if (ps->IsSwingTimerActive()
-        && MatchSlots()->m_controlMode[m_swingInputSlot] == 2) {
+        && MatchSlots()->m_controlModes[m_swingInputSlot] == 2) {
         ps->CancelSwing();
     }
 
@@ -232,7 +232,7 @@ void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool 
     const int32_t slot = static_cast<const pongCreature*>(recovery->m_pCreature)->m_playerIndex;
     if (recovery->m_bForceBlock && startClip && !game_D388(recovery)) {
         recovery->m_bForceBlock = 0;
-        pongRecoveryState_Start(recovery, &FieldAt<vec3>(MatchSlots()->m_pTransform[slot], 0x30), startClip, useAlternate);
+        pongRecoveryState_Start(recovery, &FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(slot), 0x30), startClip, useAlternate);
     }
     if (recovery->m_bForceBlock)
         return;
@@ -267,7 +267,7 @@ void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool 
     alignas(16) QuatPose motion;
     AnimFrame_GetPose(frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &motion);
     recovery->m_recoveryVec = reinterpret_cast<const vec3&>(motion.m_translation);
-    if (!MatchSlots()->m_side[slot]) {
+    if (!MatchSlots()->m_unk40[slot]) {
         const vec3 movement = recovery->m_recoveryVec;
         recovery->m_recoveryVec = { g_hitVectorFlip.x - movement.x, g_hitVectorFlip.y - movement.y,
                                     g_hitVectorFlip.z - movement.z, g_hitVectorFlip._pad - movement._pad };
@@ -298,7 +298,7 @@ void pongRecoveryState_RecordForReplay(const void* recoveryState) {
 
     const uint32_t* transforms = GuestPtr<uint32_t>(clip->m_ppTransforms);
     void* transform = GuestPtr<void>(transforms[recovery->m_transformIndex]);
-    const vec3 position = FieldAt<vec3>(MatchSlots()->m_pTransform[player], 0x30);
+    const vec3 position = FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(player), 0x30);
     entry->m_endPosition = AddVec(FieldAt<vec3>(transform, 0x60), position);
 
     alignas(16) vec3 result;

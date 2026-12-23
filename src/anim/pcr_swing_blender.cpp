@@ -82,7 +82,7 @@ bool IsZero(const vec3& v) {
 }
 
 const vec3& PlayerPosition(int32_t playerIndex) {
-    return FieldAt<vec3>(MatchSlots()->m_pTransform[playerIndex], 0x30);
+    return FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(playerIndex), 0x30);
 }
 
 /** Turns a vector by the first three rows of a matrix and moves it. */
@@ -296,7 +296,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
     }
 
     // Clips are made for one side of the table.
-    const bool isMirrored = MatchSlots()->m_side[m_playerIndex] == 0;
+    const bool isMirrored = MatchSlots()->m_unk40[m_playerIndex] == 0;
     alignas(16) vec3 motion;
     ClipStack_GetMotion(&motion, &plan->m_clips, 0.0f, m_previousPhase);
     if (isMirrored) {
@@ -318,7 +318,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
 /** pcrSwingBlender::FillPlayback @ 0x820DB138 | size: 0x320 */
 void pcrSwingBlender::FillPlayback(const SwingPlan* plan) const {
     pcrPlayback* playback = PlaybackOf(m_playerIndex);
-    const vec3* axes = static_cast<const vec3*>(MatchSlots()->m_pTransform[m_playerIndex]);
+    const vec3* axes = reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(m_playerIndex));
     const AnimClip* clip = plan->m_clips.m_clips[0];
 
     alignas(16) vec3 motion;

@@ -20,7 +20,7 @@ static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSou
             *pPosition = GetAudioPlayer(player)->m_unkB0;
             break;
         case kPongSoundCreature:
-            *pPosition = GetAudioMatch()->m_apCreatures[player]->m_position;
+            *pPosition = GetCreaturePosition(player);
             break;
         case kPongSoundFeet: {
             const pongAudioPlayerView* const pPlayer = GetAudioPlayer(player);
@@ -71,7 +71,8 @@ void pongSoundTracker::Update() {
             sound.m_pControl->SetPosition(position);
         } else {
             static_cast<pongAudioManager*>(g_pAudioManager)->m_pControlPool->Release(sound.m_pControl);
-            for (int32_t j = i; j + 1 < m_numSounds; ++j) {
+            // The original also copies the entry behind the last one.
+            for (int32_t j = i; j < m_numSounds; ++j) {
                 m_sounds[j] = m_sounds[j + 1];
             }
             --m_numSounds;

@@ -66,7 +66,7 @@ struct Wave {
     Result Play();                                        // @ 0x82459048
     void   Update();                                      // @ 0x824598F8
     void   SetVolume(float volume);                       // @ 0x82458D80
-    void   ForwardPlayEventSlot44(uint32_t argument);         // @ 0x82458DA0
+    void   ForwardPlayEventSlot44(float value);               // @ 0x82458DA0
     void   SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82458DE0
     void   UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82458E00
     void   SetChannelMap(ChannelVolumes* map);            // @ 0x82458E20

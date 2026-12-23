@@ -7,7 +7,7 @@
 #include "anim_library.hpp"
 
 #include "game/creature/creature_internal.hpp"
-#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/message_names.hpp"
@@ -17,8 +17,6 @@
 
 struct atSingleton;
 
-extern "C" void* atHashMap_Find(void* table, const void* key);   // @ 0x8234C208
-extern "C" void atHashMap_Clear(void* table);                    // @ 0x8234C0E0
 extern "C" void* rage_Alloc(uint32_t byteCount);                     // @ 0x820DEC88 (was xe_EC88)  operator new
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
@@ -102,8 +100,8 @@ void pcrAnimEventFootAud::RegisterFields() {
  */
 void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const pongMover* mover = observer->m_creature->m_mover;
-    const CreatureSlots* slots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
-    const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
+    const gdGameData* slots = g_pGameData;
+    const float side = slots->m_unk40[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
     PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_inputZ, 0.0f,
                      side * mover->m_inputX, m_volume);
@@ -308,7 +306,7 @@ void pcrAnimObserved::PostLoadChildren() {
 
 /** pcrAnimObserverHash::~pcrAnimObserverHash @ 0x820CF038 | size: 0x7C */
 pcrAnimObserverHash::~pcrAnimObserverHash() {
-    atHashMap_Clear(&m_observedByClip);
+    m_observedByClip.Clear();
     rage_free(m_name);
 }
 
@@ -326,8 +324,7 @@ pcrAnimObserver::~pcrAnimObserver() {
  */
 void pcrAnimObserver::OnClipPlayed(const char* clipName, float previousPhase, float phase) {
     for (int fileIndex = 0; fileIndex < m_fileCount; ++fileIndex) {
-        pcrAnimObserved* const* entry = static_cast<pcrAnimObserved* const*>(
-            atHashMap_Find(&m_files[fileIndex]->m_observedByClip, clipName));
+        pcrAnimObserved* const* const entry = m_files[fileIndex]->m_observedByClip.Find(clipName);
         if (entry == nullptr) {
             continue;
         }

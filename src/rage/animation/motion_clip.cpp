@@ -124,7 +124,7 @@ bool mfMotionClipRAGE::Init(AnimClip* animation, mfHierarchyRAGE* hierarchy, int
     m_frameRate = frameRate;
     m_animation = animation;
     if ((animation->m_flags & AnimClip::kLoops) != 0) {
-        nop_8240E6D0("MF doesnt like looping .anim files - reexport %s", animation->m_name);
+        nop_8240E6D0("MF doesnt like looping .anim files - reexport %s\n", animation->m_name);
         return false;
     }
 
@@ -247,7 +247,9 @@ void mfMotionClipRAGE::Measure() {
     mfMatrix last = GetRootMatrix(static_cast<float>(m_lastFrame));
     mfMatrix inverse;
     Matrix_Invert(inverse, first);
-    Matrix_Multiply(m_displacement, inverse, last);
+    mfMatrix movement;
+    Matrix_Multiply(movement, inverse, last);
+    Matrix_Invert(m_displacement, movement);
 }
 
 // ── mfHierarchyRAGE ─────────────────────────────────────────────────────────
