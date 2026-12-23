@@ -7,6 +7,7 @@
  * longer included; it declared conflicting versions of the same classes.
  */
 
+#include "environment_cloth.hpp"
 #include "ph_level.hpp"
 #include "ph_verlet_cloth.hpp"
 
@@ -18,19 +19,6 @@ extern void* lbl_826065E4;  // @ 0x826065E4, the physics level
 
 using rage::phClothArray;
 using rage::phVerletCloth;
-
-/** Vtable 0x82079010. */
-struct clothBehaviorLayout {
-    uint32_t   m_pVtable;    // +0x00
-    uint32_t   m_pInstance;  // +0x04  the instance that carries the cloth
-    uint32_t   m_pCloth;     // +0x08
-    uint8_t    m_collides;   // +0x0C  0: contacts are ignored
-    uint8_t    m_unk0D[3];
-    phClothArray m_instances;  // +0x10  instances touching the cloth this frame
-    phClothArray m_colliders;  // +0x18  the matching second pointer of the contact, or null
-};
-PH_CHECK_OFFSET(clothBehaviorLayout, m_instances, 0x10);
-static_assert(sizeof(clothBehaviorLayout) == 0x20, "clothBehaviorLayout");
 
 /** The parts of a phInst read here. */
 struct clothInstLayout {
@@ -108,7 +96,7 @@ void phClothVerletBehavior_Update(void* self, float timeStep) {
 
     cloth->Update(timeStep, &behavior->m_instances, &behavior->m_colliders);
     cloth->UpdateSphere();
-    phClothVerletBehavior_Reset(self);
+    phGuestVCall<1>(self);  // Reset
 
     clothInstLayout* instance = phGuestPtr<clothInstLayout>(behavior->m_pInstance);
     const float radius = cloth->m_radius.x;
