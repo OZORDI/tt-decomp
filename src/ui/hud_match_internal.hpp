@@ -37,10 +37,6 @@ namespace hudMatch {
 constexpr int kTargetGame = 0x40;
 constexpr int kTargetMenus = 0x80;
 
-/** A cheat's place in the table: the gamertags are also shown without a network match, and nothing is measured. */
-constexpr int kCheatGamertags = 7;
-constexpr int kCheatNoMeters = 10;
-
 /**
  * The Flash lock of the display. The original also counts how many of these there are and never reads the number.
  * The constructor @ 0x822F9838 is also expanded inline.

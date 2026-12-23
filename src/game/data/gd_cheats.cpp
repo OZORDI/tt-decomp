@@ -15,6 +15,21 @@ extern void* g_pAudioManager;                   // @ 0x82606410
 
 gdCheatMgr* g_pCheatMgr = nullptr;              // @ 0x8271A368
 
+CheatState lbl_825C5EC8[CHEAT_COUNT] = {        // @ 0x825C5EC8
+    { false, false, 8 },
+    { false, true, 13 },
+    { false, true, 9 },
+    { false, true, 10 },
+    { false, true, 11 },
+    { false, true, 14 },
+    { false, false, 12 },
+    { false, true, 15 },
+    { false, true, 16 },
+    { false, true, 17 },
+    { false, true, 18 },
+    { false, false, 19 },
+};
+
 /** gdCheatMgr::CheckCheats @ 0x821F2C10 | size: 0x170 */
 void gdCheatMgr::CheckCheats(int controller) {
     constexpr int kTargetData = 0x80;

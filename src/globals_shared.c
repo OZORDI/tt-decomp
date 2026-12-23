@@ -80,7 +80,6 @@ void* g_pCutSceneManager = NULL;  // @ 0x8271A824
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
 void* g_pSaveFile = NULL;  // @ 0x8271A350  a pongSaveFile
 int32_t g_pausingPlayer = -1;  // @ 0x825C478C  who opened the pause menu
-uint8_t g_unk825C5F20 = 0;  // @ 0x825C5F20
 void* g_pCtxManager = NULL;  // @ 0x8271A358
 void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C  a gdTrainingSaveData
 void* g_pAssetRootMgr = NULL;  // @ 0x8271A7CC  a gdAssetRootMgr
@@ -160,16 +159,6 @@ int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 
 uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
 TT_ALIGN16 float g_debugRestMatrix[16] = {0};  // @ 0x82606910
-TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
-    0, 0, 0, 0, 0, 0, 0, 8, 0, 1, 0, 0,
-    0, 0, 0, 0x0D, 0, 1, 0, 0, 0, 0, 0, 9,
-    0, 1, 0, 0, 0, 0, 0, 0x0A, 0, 1, 0, 0,
-    0, 0, 0, 0x0B, 0, 1, 0, 0, 0, 0, 0, 0x0E,
-    0, 0, 0, 0, 0, 0, 0, 0x0C, 0, 1, 0, 0,
-    0, 0, 0, 0x0F, 0, 1, 0, 0, 0, 0, 0, 0x10,
-    0, 1, 0, 0, 0, 0, 0, 0x11, 0, 1, 0, 0,
-    0, 0, 0, 0x12, 0, 0, 0, 0, 0, 0, 0, 0x13,
-};  // @ 0x825C5EC8
 TT_ALIGN16 uint32_t g_ioPads[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  rage::ioPad per controller
 TT_SAME_OBJECT(g_controllerInputs, g_ioPads);
 void* g_animState = NULL;  // @ 0x826063C4
