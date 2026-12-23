@@ -4,11 +4,11 @@
  */
 
 #include "cal_movie_player.hpp"
+#include "xam/xapi.h"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void Sleep(int milliseconds);                                       // @ 0x82566C80
 extern "C" void sysIpcHandle_Release(void* handle) __asm__("_ResumeThread");   // @ 0x82566F48 - resumes a thread
 
 static const int32_t kResultPending = static_cast<int32_t>(0x8000000A);         // E_PENDING

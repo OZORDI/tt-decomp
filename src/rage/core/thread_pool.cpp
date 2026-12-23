@@ -10,12 +10,12 @@
 
 #include <cstddef>
 
+#include "rage/rage_string.h"
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);
-char* rage_snprintf(char* buffer, size_t size, const char* format, ...);   // @ 0x820C0B40
 }
 
 namespace rage {

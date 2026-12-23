@@ -12,7 +12,6 @@
 
 
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
-extern "C" void rage_free(void* block);             // @ 0x820C00C0
 
 
 namespace {

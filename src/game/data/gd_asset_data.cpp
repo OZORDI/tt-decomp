@@ -10,7 +10,6 @@
 #include "rage/fiAssetManager.hpp"
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 
 namespace {
 

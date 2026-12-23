@@ -4,10 +4,11 @@
  */
 #include "rage/network/hsm.hpp"
 
+#include "rage/rage_string.h"
+
 #include <cstring>
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);   // @ 0x820C0B40
 
 namespace rage {
 

@@ -22,6 +22,10 @@ enum {
     kCreateSuspended = 4            /* flag of CreateThread */
 };
 
+/* ── Memory. The attributes name the owner, the alignment and whether to clear it. Both are the game's own. */
+void* XMemAlloc(uint32_t size, uint32_t attributes);                    /* @ 0x820C01B8 */
+void XMemFree(void* memory, uint32_t attributes);                       /* @ 0x820C02D0 */
+
 /* ── Events and semaphores. BOOL functions return 1, or 0 with the last error set. */
 /** CreateEvent and CreateSemaphore. Both return null on failure. The name may be null. */
 void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name); /* @ 0x82566C88 */
@@ -54,7 +58,7 @@ int32_t SetThreadPriority(void* thread, int32_t priority);
 /** Returns the old processor, or -1. */
 int32_t XSetThreadProcessor(void* thread, uint32_t processor);
 uint32_t SleepEx(uint32_t milliseconds, int32_t alertable);
-void Sleep(uint32_t milliseconds);
+void Sleep(uint32_t milliseconds);                                      /* @ 0x82566C80 */
 
 /* ── Time */
 int32_t QueryPerformanceFrequency(int64_t* frequency);

@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "game/cutscene/cutscene_manager.hpp"
 #include "game/data/gd_level_data.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -29,7 +30,6 @@
 extern "C" {
 extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
-extern void* g_pCutScenePlayer;                // @ 0x8271A340
 extern void* g_pDrawBucketManager;             // @ 0x826064F4
 
 int32_t g_defaultPixelRegisters = 80;    // @ 0x825C9340
@@ -191,7 +191,7 @@ void pongGraphicsManager::DrawModels(const atArray<grmModel*>& models, grmShader
         return (1u << (flags >> grmShader::kBucketShift & grmShader::kBucketMask) & bucketMask) != 0;
     };
 
-    setWorldMatrix(*pMatrices, static_cast<uint8_t*>(g_pCutScenePlayer)[8] == 0);
+    setWorldMatrix(*pMatrices, !g_pCutScenePlayer->m_isPlaying);
     bool mustBegin = true;
     bool mustBind = true;
     int passCount = 1;

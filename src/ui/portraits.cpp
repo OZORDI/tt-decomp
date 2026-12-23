@@ -18,8 +18,6 @@
 
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0, no-op in the shipped game
 
-extern "C" void XMemFree(void* memory, uint32_t attributes);                // @ 0x820C02D0
-
 PortraitManager* g_pPortraits = nullptr;    // @ 0x8271A7D8
 
 namespace {

@@ -24,7 +24,6 @@ using namespace pongGuest;
 
 extern void*    g_pPlayerMgr;            // @ 0x82606430
 extern void*    g_pDrawBucketManager;    // @ 0x826064F4
-extern uint32_t g_phFrameIndex;          // @ 0x826065DC  the frame that is being filled
 extern void     Matrix_PostMultiply(void* matrix, void* transform);    // @ 0x820C3AD8
 
 namespace {

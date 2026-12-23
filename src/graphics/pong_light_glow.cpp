@@ -15,6 +15,7 @@
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
@@ -25,7 +26,6 @@ extern "C" const float g_identityMatrix[16];            // @ 0x825CB800
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
-extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 #if defined(__powerpc__)
 static_assert(sizeof(pongLightGlowSquare) == 0x40, "size of pongLightGlowSquare");

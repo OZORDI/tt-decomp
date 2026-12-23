@@ -12,9 +12,9 @@
 
 #include "graphics/d3d_device.hpp"
 #include "rage/audio/xaudio_api.hpp"
+#include "xam/xapi.h"
 
 extern "C" {
-void Sleep(int milliseconds);                                                       // @ 0x82566C80
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                      // @ 0x8242B850
 uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
 void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                       // @ 0x82566F10

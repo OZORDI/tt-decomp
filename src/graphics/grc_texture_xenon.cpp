@@ -11,12 +11,10 @@
 
 #include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
-extern "C" char* rage_strDuplicate(const char* text);                // @ 0x820C29E0
-extern "C" void  rage_free(void* memory);                            // @ 0x820C00C0
 extern "C" void  nop_8240E6D0(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
-extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
-extern "C" void  sysMemAllocator_Free(void* memory);                 // @ 0x82186228
 extern "C" int   ke_KeGetCurrentProcessType_5E9C();                  // @ 0x82585E9C
 extern "C" void* _crt_tls_fiber_setup(void);                         // @ 0x82566B78  returns the current thread id
 extern "C" uint32_t MmQueryAllocationSize(void* pMemory);            // @ 0x82566B50

@@ -8,11 +8,11 @@
 #include "grc_immediate.hpp"
 
 #include "game/camera/camera_viewport.hpp"
+#include "graphics/color.hpp"
 
 #include <cmath>
 
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
-extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);    // @ 0x8223F840
 
 grcSpriteFrame        g_grcWholeTexture[1] = {{0.0f, 1.0f, 1.0f, 0.0f}};    // @ 0x825C2ADC
 const grcSpriteFrame* g_grcSpriteFrames = g_grcWholeTexture;            // @ 0x825C2B10

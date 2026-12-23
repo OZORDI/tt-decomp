@@ -9,6 +9,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
+#include "rage/data/dat_parser.hpp"
 #include "pong_creature.hpp"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -17,7 +18,6 @@
 #include <cmath>
 
 // Registers a field for the XML reader; type 6 is a float, 9 a vector. @ 0x82177B60
-extern "C" void RegisterTuningField(void* parser, int type, const char* name, void* field, int unk1, int unk0);
 
 namespace {
 

@@ -37,8 +37,6 @@ extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 
 
 extern "C" {
-extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
-extern "C" void rage_free(void* block);                // @ 0x820C00C0
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }

@@ -15,6 +15,7 @@
 #include "game/data/gd_shot_data.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/pong_motion_blur.hpp"
+#include "graphics/draw_frames.h"
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
 #include "replay_data.hpp"
@@ -34,7 +35,6 @@ extern float g_cameraBallPos[4];         // @ 0x82619AE0
 extern uint8_t g_poiInFrustumPPBB;       // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;        // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;       // @ 0x825EE294
-extern uint32_t g_phFrameIndex;          // @ 0x826065DC
 }
 
 extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr

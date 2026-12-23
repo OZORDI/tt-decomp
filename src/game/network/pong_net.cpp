@@ -27,7 +27,6 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 extern "C" {
 extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
 
-void sysMemAllocator_Free(void* block);                                                        // @ 0x82186228
 void* CreateSemaphoreA(void* attributes, int32_t initialCount, int32_t maximumCount, const char* name);  // @ 0x82566D28 (was xam_6D28_g), CreateSemaphore
 uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize, int32_t priority,
                              const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0

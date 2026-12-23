@@ -30,7 +30,6 @@ extern void* g_pPlayerMgr;                  // @ 0x82606430  the player manager
 extern void* g_pAudioManager;               // @ 0x82606410  the sound manager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
-extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
 extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won the last point
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player

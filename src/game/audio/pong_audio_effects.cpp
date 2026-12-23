@@ -8,11 +8,11 @@
 
 #include "pong_audio_effects.hpp"
 
+#include "xam/audio.h"
+
 #include <math.h>
 #include <new>
 #include <string.h>
-
-extern "C" int32_t XAudioGetSpeakerConfig(uint32_t* config);
 
 namespace {
 

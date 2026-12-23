@@ -5,12 +5,11 @@
 #include "aud_control.hpp"
 
 #include "aud_bank.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 #include <cmath>
 #include <cstring>
-
-extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
-extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 
 namespace rage {
 

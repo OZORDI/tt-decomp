@@ -10,13 +10,12 @@
 #include <cstring>
 
 #include "physics/ph_field_access.hpp"
+#include "xam/xapi.h"
 #include "xaudio_api.hpp"
 
 extern "C" {
 void  RtlEnterCriticalSection(void* criticalSection);
 void  RtlLeaveCriticalSection(void* criticalSection);
-void* XMemAlloc(uint32_t size, uint32_t attributes);    // @ 0x820C01B8
-void  XMemFree(void* memory, uint32_t attributes);      // @ 0x820C02D0
 extern void* g_phGlobalState;                           // @ 0x825E788C  the XAudio engine
 }
 extern uint8_t g_audioCriticalSection[];                // @ 0x825B2320  vtable, then the critical section

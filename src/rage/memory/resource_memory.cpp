@@ -14,10 +14,9 @@
 #include "rage/fiStreamBuf.h"
 #include "platform/host_heap.h"
 #include "platform/resource_files.hpp"
+#include "xam/xapi.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
-extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);     // @ 0x820C01B8
-extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 
 const char g_resourceExtension[] = "xeck";      // @ 0x8202FB50
 

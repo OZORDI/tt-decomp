@@ -13,11 +13,10 @@
 #include "rage/fiDevice.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
-extern "C" void  rage_free(void* memory);                                       // @ 0x820C00C0
 extern "C" void  nop_8240E6D0(const char* format, ...);                         // @ 0x8240E6D0  debug log, empty in this build
-extern "C" void  rage_strReplace(char** destination, const char* text);         // @ 0x820CEC58
-extern "C" char* rage_strDuplicate(const char* text);                            // @ 0x820C29E0  copy of a string, null for null
 
 
 FXLEffectPool* grcEffect::s_pPool = nullptr;

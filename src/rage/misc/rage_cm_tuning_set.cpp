@@ -13,7 +13,6 @@
 #include "rage/par_manager.hpp"
 #include "rage/par_structure.hpp"
 
-extern "C" char* rage_strDuplicate(const char* pText);          // @ 0x820C29E0
 extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
 
 namespace rage {

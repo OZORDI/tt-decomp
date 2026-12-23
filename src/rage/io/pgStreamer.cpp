@@ -17,7 +17,6 @@
 #include "xam/xapi.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
-extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 
 sysParam g_synchronousOption("synchronous");    // @ 0x825CA074
 

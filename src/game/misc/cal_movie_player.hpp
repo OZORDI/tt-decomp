@@ -21,8 +21,7 @@
 
 #include <stdint.h>
 #include "cal_object.hpp"
-
-extern "C" void XMemFree(void* memory, uint32_t attributes);  // @ 0x820C02D0
+#include "xam/xapi.h"
 
 struct CCalMoviePlayer;
 

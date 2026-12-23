@@ -4,8 +4,9 @@
  */
 #include "sg_scene_graph.hpp"
 
-extern "C" void  rage_free(void* memory);                   // @ 0x820C00C0
-extern "C" char* rage_strDuplicate(const char* text);       // @ 0x820C29E0
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
+
 extern "C" void  nop_8240E6D0(const char* format, ...);     // @ 0x8240E6D0, prints a debug message
 
 // ── sgSceneGraph ────────────────────────────────────────────────────────────

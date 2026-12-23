@@ -12,6 +12,8 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 #include <cstring>
 #include <new>
@@ -22,9 +24,6 @@ extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @
 
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);       // @ 0x822E5908
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
-extern "C" char* rage_strDuplicate(const char* text);                  // @ 0x820C29E0
-extern "C" void rage_free(void* memory);                               // @ 0x820C00C0
-extern "C" int  _stricmp(const char* a, const char* b);                // @ 0x82433A40
 extern "C" void nop_8240E6D0(const char* format, ...);                 // empty in the retail build
 
 using rage::fiAsciiTokenizer;

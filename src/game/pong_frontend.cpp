@@ -52,7 +52,6 @@ extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
 extern void* g_pCamShotMgr;                         // @ 0x8271A318
 extern void* g_pCameraMgr;                          // @ 0x8260641C
-extern uint32_t g_phFrameIndex;                     // @ 0x826065DC  the frame that is being filled
 extern int32_t g_frontEndVersion;                   // @ 0x8260650C  numbers of the movies in versions.xml
 extern int32_t g_leaderboardVersion;                // @ 0x82606524
 extern int32_t g_listHudVersion;                    // @ 0x82606544

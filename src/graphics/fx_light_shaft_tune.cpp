@@ -6,10 +6,10 @@
 
 #include <cstddef>
 
+#include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
-extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 #if defined(__powerpc__)
 static_assert(offsetof(fxLightShaftTune, m_useSquareCookie) == 0xB4, "wrong fxLightShaftTune layout");

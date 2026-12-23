@@ -15,8 +15,6 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/sys_param.hpp"
 
-extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
-extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
 extern "C" float g_frameTimer[];                          // @ 0x825CAEB8  frame timer; [20] is the speed of the time
 

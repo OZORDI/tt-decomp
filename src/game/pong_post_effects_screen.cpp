@@ -9,8 +9,6 @@
 #include "graphics/grc_state.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
-extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
-
 /** pongPostEffects::DrawKeptFrame @ 0x821403C0 | size: 0x5C */
 void pongPostEffects::DrawKeptFrame(const uint32_t& color) {
     if (m_pKeptFrame != nullptr) {

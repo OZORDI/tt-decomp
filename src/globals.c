@@ -47,17 +47,17 @@ uint8_t g_bInitComplete = 0;
 void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
 
 // ============================================================================
-// Physics System Globals
+// Frames that are filled and drawn at the same time
 // ============================================================================
 
-uint32_t g_phFrameCounter = 1;      /* @ 0x825C4898 — per-tick ring cursor */
-uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC — rollback frame cursor */
+uint32_t g_phFrameCounter = 1;      /* @ 0x825C4898 */
+uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC */
 
 // ============================================================================
-// Matrix Comparison System
+// Matrices
 // ============================================================================
 
-// Reference identity matrix @ 0x825CB800
+/* @ 0x825CB800 */
 const float g_identityMatrix[16] = {
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 1.0f, 0.0f, 0.0f,

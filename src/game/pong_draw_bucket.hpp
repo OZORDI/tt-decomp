@@ -12,6 +12,7 @@
 
 #include <cstdint>
 
+#include "graphics/draw_frames.h"
 #include "graphics/grc_state.hpp"
 #include "rage/at_array.hpp"
 

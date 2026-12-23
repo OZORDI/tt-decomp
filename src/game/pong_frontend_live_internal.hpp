@@ -24,7 +24,6 @@
 #include "ui/hud_tournament.hpp"
 
 extern "C" uint32_t XShowFriendsUI(uint32_t userIndex);        // @ 0x825670B8
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 // Functions of the live manager

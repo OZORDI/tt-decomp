@@ -8,6 +8,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/fxl_effect.hpp"
 #include "rage/at_array.hpp"
 
@@ -68,7 +69,6 @@ extern void* g_phShadowState;                  // @ 0x826063C8  the pongGraphics
 
 extern "C" FXLConstant g_groundFog;            // @ 0x82606700
 
-extern "C" uint32_t g_phFrameCounter;         // @ 0x825C4898  the frame that is being drawn
 extern void* g_pHudOverlay;                   // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pCameraMgr;                    // @ 0x8260641C
 void grcViewport_Apply();                     // @ 0x82152E30

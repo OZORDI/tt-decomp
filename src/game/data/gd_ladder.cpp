@@ -14,7 +14,6 @@
 #include "game/match/pong_ladder.hpp"
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
-extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 
 namespace {
 

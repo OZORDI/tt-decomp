@@ -99,5 +99,8 @@ private:
 
 } // namespace rage
 
-/** For the code that does not have the class. The last two arguments are not used. */
+/**
+ * For the code that does not have the class. The types 6 and 9 are a float and a vector; the last two arguments are
+ * not used. @ 0x82177B60
+ */
 extern "C" void RegisterTuningField(void* pParser, int type, const char* pName, void* pValue, int count, int unused);

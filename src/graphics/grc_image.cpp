@@ -9,8 +9,8 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* memory);                 // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug log, empty in this build
 
 

@@ -8,13 +8,13 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/pong_lerp_queue.hpp"
 
 using namespace pongGuest;
 
 extern const float g_kOneMinusAlpha;                  // @ 0x8202CFE8  0.1
 
 extern void phBoundCapsule_A080_g(void* mover);       // @ 0x820CA080
-extern void pongLerpQueue_BlendToTarget(void* queue);  // @ 0x821D3410
 
 /**
  * pongCreature::UpdatePhysicsAndSwingInput @ 0x820C5FB8 | size: 0x10C

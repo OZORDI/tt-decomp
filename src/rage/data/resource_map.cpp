@@ -5,7 +5,7 @@
 
 #include "resource_map.hpp"
 
-extern "C" uint32_t KeTlsSetValue(uint32_t dwTlsIndex, void* lpTlsValue);  // @ 0x8258622C
+#include "xam/kernel.h"
 
 /** Number of maps that exist, not read by the code that is known. */
 int32_t g_resourceMapCount = 0;  // @ 0x826025FC

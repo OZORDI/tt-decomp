@@ -27,7 +27,6 @@
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
-char* rage_snprintf(char* buffer, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern uint8_t g_bInitComplete;                 // @ 0x825EE296
 extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport

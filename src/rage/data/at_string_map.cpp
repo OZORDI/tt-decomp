@@ -8,11 +8,9 @@
 #include <cstring>
 
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
-extern "C" {
-char* rage_strDuplicate(const char* text);              // @ 0x820C29E0
-void rage_free(void* memory);                           // @ 0x820C00C0
-}
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern void* g_threadpool_head;    // @ 0x825EBCBC  an atListedStringMap, the first in the list

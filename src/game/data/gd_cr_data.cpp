@@ -16,7 +16,6 @@
 
 
 extern void rage_debugLog(const void* fmt, ...);                   // @ 0x8240E6D0, no-op in the shipped game
-extern "C" void rage_free(void* memory);                           // @ 0x820C00C0
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int unused1, unsigned int unused2);  // @ 0x8214B8D8
 extern void Matrix_FromEulersXYZ(void* matrix, void* eulers);      // @ 0x82118278

@@ -17,11 +17,11 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/spin_lock.h"
 #include "platform/host_address.h"
+#include "rage/rage_allocator.h"
 
 #include <cstring>
 
 extern "C" {
-void rage_free(void* ptr);                        // @ 0x820C00C0
 void MmFreePhysicalMemory(uint32_t type, void* address);    // @ 0x8258635C
 void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0
 }

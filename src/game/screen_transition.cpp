@@ -26,8 +26,6 @@
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_pauseFlag;             // @ 0x82606670
-extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is being drawn
 extern int32_t g_screenWidth;               // @ 0x825C9014
 extern int32_t g_screenHeight;              // @ 0x825C9018
 

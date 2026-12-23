@@ -11,13 +11,11 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 extern "C" {
 void  nop_8240E6D0(const char* format, ...);                                   // @ 0x8240E6D0  debug log, empty here
-void  rage_free(void* pointer);                                                // @ 0x820C00C0
-int   _stricmp(const char* a, const char* b);                                  // @ 0x82433A40
-char* rage_snprintf(char* text, size_t size, const char* format, ...);             // @ 0x820C0B40
-char* rage_strDuplicate(const char* text);                                     // @ 0x820C29E0
 }
 /** Lower case, and '/' instead of '\\'. */
 void phNormalizePath(char* out, const char* path, int size);                                // @ 0x820F0908

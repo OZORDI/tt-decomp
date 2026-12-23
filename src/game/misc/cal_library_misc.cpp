@@ -11,8 +11,7 @@
 #include <cstdint>
 
 #include "cal_object.hpp"
-
-extern "C" void XMemFree(void* memory, uint32_t attributes);  // @ 0x820C02D0
+#include "xam/xapi.h"
 
 // ── The object with the vtable 0x82008A48 and its parts ─────────────────────
 

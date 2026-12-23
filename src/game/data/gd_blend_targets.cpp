@@ -9,13 +9,13 @@
 
 #include "anim/pong_blend_shape_controller.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/rage_allocator.h"
 
 #include <strings.h>
 #include <cstdio>
 #include <cstring>
 
 extern void rage_debugLog(const void* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
-extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {

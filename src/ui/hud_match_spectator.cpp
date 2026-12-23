@@ -27,7 +27,6 @@ using rage::swfVALUE;
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
-extern "C" int32_t g_phFrameIndex;          // @ 0x826065DC
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0

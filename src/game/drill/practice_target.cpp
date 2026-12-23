@@ -9,6 +9,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/random_order.hpp"
+#include "graphics/color.hpp"
 #include "graphics/grc_draw.hpp"
 #include "graphics/grc_immediate.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
@@ -16,12 +17,8 @@
 
 using rage::cmVec4;
 
-extern "C" void  rage_free(void* memory);                                   // @ 0x820C00C0
-extern "C" char* rage_strDuplicate(const char* text);                       // @ 0x820C29E0
-extern "C" uint32_t* util_PackColorRGBA(uint32_t* pColor, const float* pRgba);   // @ 0x8223F840
 void Vector_RotateY(float* vector, float angle);                            // @ 0x8223AB70
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);   // @ 0x822E5908
-extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);             // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 extern "C" void* g_pNoneTexture;            // @ 0x825EBA20
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
 

@@ -10,12 +10,12 @@
 #include "../match/gm_logic.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "graphics/draw_frames.h"
 #include "rage/sys_param.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
-extern "C" uint32_t g_phFrameCounter;                    // @ 0x825C4898  frame being drawn
 extern void* g_pCameraMgr;                               // @ 0x8260641C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 

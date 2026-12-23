@@ -32,10 +32,6 @@ extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern void* g_animState;                               // @ 0x826063C4  pongReflections
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 
-extern "C" void rage_free(void* memory);                // @ 0x820C00C0
-extern "C" char* rage_strDuplicate(const char* text);   // @ 0x820C29E0
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);       // @ 0x820C0B40
-extern "C" void XMemFree(void* memory, uint32_t attributes);                            // @ 0x820C02D0
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);

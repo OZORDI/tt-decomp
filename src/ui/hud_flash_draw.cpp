@@ -19,13 +19,11 @@
 
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
 
 extern void game_2E80(void* viewport);          // @ 0x82152E80  sends the matrices to the shader registers
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);   // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 namespace {
 

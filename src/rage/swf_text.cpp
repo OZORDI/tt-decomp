@@ -17,9 +17,6 @@
 #include "rage/par_stream.hpp"
 #include "rage/par_tree.hpp"
 
-extern "C" int _stricmp(const char* a, const char* b);                      // @ 0x82433A40
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);   // @ 0x820C0B40
-
 /** Position on the screen of the text that is being drawn. */
 static rage::swfMATRIX s_textMatrix;                            // @ 0x82606120
 /** Texture that the last character used. */

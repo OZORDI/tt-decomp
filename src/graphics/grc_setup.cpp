@@ -17,10 +17,10 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_base.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_string.h"
 
 extern "C" void     nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void*    _crt_tls_fiber_setup(void);               // @ 0x82566B78  in fact GetCurrentThreadId
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 
 
 sysParam PARAM_frametime("frametime");          // @ 0x825CA8A4

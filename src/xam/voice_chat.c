@@ -15,9 +15,6 @@
 #include <stddef.h>
 #include <string.h>
 
-void* XMemAlloc(uint32_t size, uint32_t attributes);    /* @ 0x820C01B8 */
-void  XMemFree(void* memory, uint32_t attributes);      /* @ 0x820C02D0 */
-
 typedef uint32_t GuestAddress;
 
 static void* GuestPtr(GuestAddress address)

@@ -19,13 +19,12 @@
 #include "platform/host_heap.h"
 #include "platform/host_log.h"
 #include "platform/xenon_format.hpp"
+#include "xam/xapi.h"
 
 struct D3DRECT;         // src/graphics/grc_tiling.cpp
 struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
 
 extern "C" {
-void* XMemAlloc(size_t size, uint32_t attributes);        // @ 0x820C01B8
-void  XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 void* _crt_tls_fiber_setup(void);                         // @ 0x82566B78, the id of the thread
 }
 

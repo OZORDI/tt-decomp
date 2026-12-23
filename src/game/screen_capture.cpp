@@ -12,8 +12,6 @@
 
 extern void* g_pGrcDeviceAlt;               // @ 0x825EBA9C  the default cameraViewport
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
-extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is being drawn
 
 extern float ph_ClampAndSin(float t);       // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 extern void game_2E80(void* viewport);      // @ 0x82152E80  sends the matrices to the shader registers

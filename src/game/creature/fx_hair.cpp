@@ -17,7 +17,6 @@
 
 struct netCallback;
 
-extern "C" void  rage_free(void* memory);        // @ 0x820C00C0
 extern "C" void  nop_8240E6D0(const char* message, ...);
 
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,

@@ -17,7 +17,6 @@
 #include "game/random_order.hpp"
 #include "hud_internal.hpp"
 
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 
 namespace {

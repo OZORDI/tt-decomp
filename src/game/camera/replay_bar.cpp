@@ -21,7 +21,6 @@ extern float g_blendCurveOffset;                // @ 0x825C8078  0.01
 extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 extern void game_2E80(void* viewport);          // @ 0x82152E80  sends the matrices to the shader registers
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);   // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
 
 namespace {
 

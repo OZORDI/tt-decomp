@@ -13,8 +13,6 @@
 extern int g_shellHudVersion;                   // @ 0x8260654C  "ShellHUD" in versions.xml
 extern int g_controllerHudVersion;              // @ 0x82606550  "ControllerHUD"
 extern int g_unlocksHudVersion;                 // @ 0x82606554  "UnlocksHUD"
-extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 
 pongShellContext* g_pShellContext = nullptr;            // @ 0x8271A7C8
 pongControllerContext* g_pControllerContext = nullptr;  // @ 0x8271A82C

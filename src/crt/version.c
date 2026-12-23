@@ -7,6 +7,7 @@
  */
 
 #include "crt/crt_internal.h"
+#include "xam/xapi.h"
 
 typedef uint16_t WideChar;   /* UTF-16, two bytes on every host */
 
@@ -14,8 +15,6 @@ int      xe_XexCheckEcutablePrivilege_5DBC(uint32_t privilege);  /* @ 0x82585DBC
 int32_t  ExGetXConfigSetting(uint32_t category, uint32_t setting, void* value,
                              uint32_t valueSize, uint32_t* requiredSize); /* @ 0x82585DAC */
 uint32_t XGetLanguage(void);                                     /* @ 0x82585CFC */
-void*    XMemAlloc(uint32_t size, uint32_t attributes); /* @ 0x820C01B8 (was rage_AllocInternal) */
-void     XMemFree(void* memory, uint32_t attributes);            /* @ 0x820C02D0 (was _locale_register), frees */
 uint32_t xam_XamShowMessageBoxUIEx_5CEC(uint32_t user, const WideChar* title, const WideChar* text,
                              uint32_t buttonCount, const WideChar* const* buttons,
                              uint32_t focusedButton, uint32_t flags,

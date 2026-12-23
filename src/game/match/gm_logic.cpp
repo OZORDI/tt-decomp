@@ -11,10 +11,10 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_shot_data.hpp"
 #include "game/pong_motion_blur.hpp"
+#include "graphics/draw_frames.h"
 
 extern void* g_pShotDataMgr;                    // @ 0x8271A314  gdShotDataMgr
 extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
-extern "C" uint32_t g_phFrameIndex;             // @ 0x826065DC
 
 /** gmLogic::Abort @ 0x82101EE8 | size: 0x20 */
 void gmLogic::Abort() {

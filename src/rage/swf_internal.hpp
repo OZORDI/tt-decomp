@@ -168,8 +168,6 @@ extern rage::swfINPUT* g_pSwfInput;                             // @ 0x82604848
 
 // ─── Drawing ─────────────────────────────────────────────────────────────────
 
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);  // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
-
 extern float g_swfScreenScaleX;                                 // @ 0x82602824
 extern float g_swfScreenScaleY;                                 // @ 0x8260283C
 extern uint16_t g_swfMaskDepth;                                 // @ 0x826066CC  last depth the mask covers

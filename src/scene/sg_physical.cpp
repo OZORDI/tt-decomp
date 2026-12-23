@@ -21,7 +21,6 @@ extern void* g_physicsSystem;                   // @ 0x82606568  the current phD
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern void* g_pCameraMgr;                      // @ 0x8260641C  the camera machine
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 
 extern "C" void* CreatePhysicsInstance(void* physics, rage::phInst* instance, void* name);     // @ 0x8227F6A8
 extern "C" void* CreateSimplePhysicsInstance(void* physics, rage::phInst* instance);           // @ 0x8227F810

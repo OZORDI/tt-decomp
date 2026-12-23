@@ -8,8 +8,6 @@
 #include "rage/fiAssetManager.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
-extern "C" char* rage_strDuplicate(const char* str);    // @ 0x820C29E0
-extern "C" void rage_free(void* ptr);                   // @ 0x820C00C0
 
 namespace {
 

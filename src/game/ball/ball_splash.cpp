@@ -18,6 +18,7 @@
 #include "rage/data/dat_parser.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
+#include "graphics/color.hpp"
 
 #include <cmath>
 
@@ -28,13 +29,9 @@ struct fiAssetManager;
 extern void*    g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
 extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
 extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its folder stack is at +0x600
-extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;       // @ 0x825C4898  the frame that is being drawn
 extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
 extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);               // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture
-extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
 extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxBallSplashLook g_ballSplashLooks[fxBallSplash2D::kMarkCount];    // @ 0x82630730

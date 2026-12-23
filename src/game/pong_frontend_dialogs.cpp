@@ -19,8 +19,6 @@
 #include "ui/hud_internal.hpp"
 #include "xam/input.h"
 
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
-
 namespace {
 
 /** Buttons of a dialog, see dialogManager::m_unk0C. */

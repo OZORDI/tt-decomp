@@ -35,7 +35,6 @@ mcMemcardControl* g_pMemcardControl = nullptr;                                  
 
 extern "C" {
 void rage_DebugLog(const char* format, ...);                                          // @ 0x8240E6D0, empty in this build
-char* rage_snprintf(char* text, size_t size, const char* format, ...);                // @ 0x820C0B40
 int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
                             int outLength);                                           // @ 0x82566FA8
 }
