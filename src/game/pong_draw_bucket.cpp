@@ -52,7 +52,9 @@ struct DrawCallback {
     const char*  m_pName;
     netCallback* m_pCallback;
 };
-static DrawCallback s_callbacks[9] = {{"None", nullptr}};    // @ 0x825C58E8
+/** The first one stands for no callback and has an empty name; InitStatics sets the others. @ 0x825C58E8 */
+static DrawCallback s_callbacks[9] = {{"", nullptr}, {"", nullptr}, {"", nullptr},
+                                      {"", nullptr}, {"", nullptr}, {"", nullptr}};
 
 static void SetCallback(int index, const char* pName, void* pFunction) {
     s_callbacks[index].m_pName = pName;
