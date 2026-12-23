@@ -682,7 +682,7 @@ bool cmCompiledMachineBank::ReadSimpleMachine(fiAsciiTokenizer& tokenizer) {
     const MachineHeader header(tokenizer);
     cmSimple* const pMachine = new cmSimple(header.m_pName, header.m_end, header.m_slotMask);
     pMachine->AddStateMachine(header.m_slotMask);
-    AddBlock(pMachine);
+    AddBlock("", pMachine);
     m_pBlock = pMachine;
     m_ppBlocks[header.m_index] = pMachine;
     return ReadBlock(tokenizer, header.m_cachedOperatorCount, header.m_itemCount, pMachine);
@@ -691,7 +691,7 @@ bool cmCompiledMachineBank::ReadSimpleMachine(fiAsciiTokenizer& tokenizer) {
 /** cmCompiledMachineBank::ReadMachine @ 0x82182590 | size: 0x204 */
 bool cmCompiledMachineBank::ReadMachine(fiAsciiTokenizer& tokenizer) {
     const MachineHeader header(tokenizer);
-    cmGang* const pMachine = CreateMachine(header.m_pName, header.m_end, header.m_slotMask);
+    cmGang* const pMachine = CreateMachine(header.m_pName, "", header.m_end, header.m_slotMask);
     m_pBlock = pMachine;
     m_ppBlocks[header.m_index] = pMachine;
     return ReadBlock(tokenizer, header.m_cachedOperatorCount, header.m_itemCount, pMachine);

@@ -109,7 +109,7 @@ int32_t AddCachedOperator(cmBlock* pBlock, cmOperator* pOperator) {
 cmBlock* cmSampleCamMachineBank::CreateMoveRoam(cmActionFactory& actions, cmOperatorSet& operators,
                                                 const cmValueSet& parameters, cmConstValueSet& constants,
                                                 cmTuningSet& /*tuning*/, cmValueSet& values) {
-    cmGang* const pMachine = CreateMachine("MoveRoam", CM_BLOCK_NEVER_ENDS, kPlaceSlots);
+    cmGang* const pMachine = CreateMachine("MoveRoam", "", CM_BLOCK_NEVER_ENDS, kPlaceSlots);
 
     // The height follows the distance between the subject and another position.
     cmOperator* const pTargetHeight = operators.Create("SmoothRemap2", nullptr);
@@ -161,7 +161,7 @@ cmBlock* cmSampleCamMachineBank::CreateMoveRoam(cmActionFactory& actions, cmOper
 cmBlock* cmSampleCamMachineBank::CreateStandRoam(cmActionFactory& actions, cmOperatorSet& operators,
                                                  const cmValueSet& parameters, cmConstValueSet& constants,
                                                  cmTuningSet& /*tuning*/, cmValueSet& values) {
-    cmGang* const pMachine = CreateMachine("StandRoam", CM_BLOCK_NEVER_ENDS, kPlaceSlots);
+    cmGang* const pMachine = CreateMachine("StandRoam", "", CM_BLOCK_NEVER_ENDS, kPlaceSlots);
     pMachine->m_buildState = CM_BUILDING;
 
     // The crane stays where it is and loses its bearing.
@@ -202,7 +202,7 @@ cmBlock* cmSampleCamMachineBank::CreateStandRoam(cmActionFactory& actions, cmOpe
 cmBlock* cmSampleCamMachineBank::CreateRoamCamera(cmActionFactory& actions, cmOperatorSet& operators,
                                                   const cmValueSet& parameters, cmConstValueSet& constants,
                                                   cmTuningSet& tuning, cmValueSet& values) {
-    cmGang* const pMachine = CreateMachine("RoamCamera", CM_BLOCK_NEVER_ENDS, kCameraSlots);
+    cmGang* const pMachine = CreateMachine("RoamCamera", "", CM_BLOCK_NEVER_ENDS, kCameraSlots);
     pMachine->m_buildState = CM_BUILDING;
 
     const cmNodePort movement(parameters.GetValue(SAMPLE_PARAM_MOVEMENT));
@@ -231,7 +231,7 @@ cmBlock* cmSampleCamMachineBank::CreateRoamCamera(cmActionFactory& actions, cmOp
 
 /** cmSampleCamMachineBank::Begin @ 0x82184A50 | size: 0x108 */
 void cmSampleCamMachineBank::Begin(cmMachineRunner* pRunner) {
-    cmGang* const pRoot = CreateMachine("cameraroot", CM_BLOCK_NEVER_ENDS, kCameraSlots | kDebugSlots);
+    cmGang* const pRoot = CreateMachine("cameraroot", "", CM_BLOCK_NEVER_ENDS, kCameraSlots | kDebugSlots);
     pRoot->m_buildState = CM_BUILDING;
 
     cmStateMachine* const pCamera = pRoot->AddStateMachine(kCameraSlots);

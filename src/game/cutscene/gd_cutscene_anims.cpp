@@ -13,7 +13,7 @@
 #include <strings.h>
 
 #include "cutscene_internal.hpp"
-#include "rage/audio/aud_string_map.hpp"
+#include "rage/at_map.hpp"
 
 extern void* g_pGameData;               // @ 0x825EAB28  the characters picked for a match
 extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
@@ -52,8 +52,9 @@ const CommandLineOption g_noCutSceneDebugOption = {"nocsdebug", nullptr, {}};
 // with two characters uses it to give the second one a different animation.
 char g_lastCharacterAnimation[64];
 
-// @ 0x8262F660  animation files by name
-rage::audStringMap<XmlTree*> g_cutSceneAnimations;
+// @ 0x8262F660  animation files by name. The original has its own copy of Insert (0x82346B28), AllocateBuckets
+// (0x82346C60) and Rehash (0x82346D00) for this map.
+rage::atMap<const char*, XmlTree*> g_cutSceneAnimations;
 
 bool IsEmpty(const char* text) {
     return text == nullptr || *text == '\0';
@@ -571,7 +572,7 @@ bool LoadCutSceneAnimation(const char* fileName) {
 
 /** FindCutSceneAnimation @ 0x82348878 | size: 0xB4 */
 XmlTree* const* FindCutSceneAnimation(const char* fileName) {
-    return g_cutSceneAnimations.FindValue(fileName);
+    return g_cutSceneAnimations.Find(fileName);
 }
 
 /** ForgetCutSceneAnimations @ 0x823469F8 | size: 0x12C */

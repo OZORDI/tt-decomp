@@ -262,7 +262,10 @@ public:
 //
 // Ports: a = initial value, b = target, c = rate per second (cmApproach2: duration in seconds).
 
-/** cmApproachOperator — moves at a constant rate; floats and vectors. vtable @ 0x82056A04 */
+/**
+ * cmApproachOperator — moves at a constant rate; floats and vectors. vtable @ 0x82056A04
+ * Its deleting destructor (0x8226CC20) is also that of the power, angle and pause approaches.
+ */
 class cmApproachOperator : public cmBufferedOperator<3> {
 public:
     void Start() override { StartFromPort(m_aPorts[0]); }  // @ 0x82278AE0
@@ -291,40 +294,44 @@ public:
 };
 
 /**
- * cmPauseApproach — follows a at once while ShouldFollow holds. Afterwards it waits for b seconds and then approaches a
- * at rate c. The update works on floats only, although RegisterPorts also accepts a vector.
+ * cmPauseApproach — follows a at once while the condition of the class holds. Afterwards it waits for b seconds and then
+ * approaches a at rate c. The update works on floats only, although RegisterPorts also accepts a vector.
  */
 class cmPauseApproach : public cmBufferedOperator<3> {
 public:
     float m_pauseLeft = 0.0f;  // +0x30
 
     void Start() override;          // @ 0x822791B8
-    void Update() override;         // @ 0x82278FE8, 0x822790D0, 0x822791C8 for min, max and expand
     void RegisterPorts() override;  // @ 0x82262B98
 
 protected:
-    virtual bool ShouldFollow(float input, float current) const = 0;
+    /** The three updates are this function with shouldFollow(input, current) expanded inline. */
+    template <class Condition>
+    void UpdateWith(Condition shouldFollow);
 };
 
 /** cmMinPauseApproach — follows a downwards. vtable @ 0x82054AEC */
 class cmMinPauseApproach : public cmPauseApproach {
-protected:
-    bool ShouldFollow(float input, float current) const override { return input <= current; }
+public:
+    void Update() override;  // @ 0x82278FE8
 };
 
 /** cmMaxPauseApproach — follows a upwards. vtable @ 0x82054B44 */
 class cmMaxPauseApproach : public cmPauseApproach {
-protected:
-    bool ShouldFollow(float input, float current) const override { return input >= current; }
+public:
+    void Update() override;  // @ 0x822790D0
 };
 
 /** cmExpandPauseApproach — follows a away from zero, on the same side of it. vtable @ 0x82054B9C */
 class cmExpandPauseApproach : public cmPauseApproach {
-protected:
-    bool ShouldFollow(float input, float current) const override;
+public:
+    void Update() override;  // @ 0x822791C8
 };
 
-/** cmApproach2 — eases from the value a had at the start to b over c seconds. vtable @ 0x82056A5C */
+/**
+ * cmApproach2 — eases from the value a had at the start to b over c seconds. vtable @ 0x82056A5C
+ * Deleting destructor @ 0x822792D8.
+ */
 class cmApproach2 : public cmNaryOperator<3> {
 public:
     enum EaseType : int32_t { kLinear = 0, kEaseIn = 1, kEaseOut = 2, kEaseInOut = 3 };
@@ -352,19 +359,25 @@ private:
  * cmProbe — a query against the physics level and its cached result. Several probe operators can share one.
  */
 struct cmProbe {
-    enum Shape : int32_t { kSegment = 1, kSweptSphere = 2, kSphere = 3 };
+    enum Shape : int32_t { kNoShape = 0, kSegment = 1, kSweptSphere = 2, kSphere = 3 };
 
+    // The first 0x50 bytes are what the level writes (phSegmentHit).
     const void* m_pHitInstance = nullptr;  // +0x00  null when nothing was hit
     cmVec4      m_position;                // +0x10
     cmVec4      m_normal;                  // +0x20
-    uint32_t    m_unk30 = 0;               // +0x30
+    float       m_t = 0.0f;                // +0x30  0 at the start of a segment, 1 at its end
     float       m_depth = 0.0f;            // +0x34
     int32_t     m_materialId = 0;          // +0x38
-    uint32_t    m_unk3C[5] = {};           // +0x3C
+    int32_t     m_unk3C = -1;              // +0x3C
+    uint16_t    m_part = 0xFFFF;           // +0x40
+    uint16_t    m_feature = 0;             // +0x42
+    uint8_t     m_startsOutside = 0;       // +0x44
+    uint16_t    m_compositePart = 0;       // +0x46
+    uint8_t     m_unk48[8] = {};           // +0x48
     cmNodePort  m_start;                   // +0x50
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60
-    Shape       m_shape = kSegment;        // +0x68
+    Shape       m_shape = kNoShape;        // +0x68
     uint32_t    m_unk6C = 0;               // +0x6C  passed on to the query
     bool        m_hit = false;             // +0x70
     bool        m_evaluated = false;       // +0x71

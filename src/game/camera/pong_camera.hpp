@@ -141,7 +141,7 @@ private:
 class camShotMgr final : public pongMessageSink, public pongnet::StateMachine {
 public:
     void OnMessage(const pongMessage* /*message*/) override {}
-    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do
+    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through StateMachine 0x82166E38
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates() override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558
@@ -179,7 +179,7 @@ public:
     /** Creates the manager for the reader of game data. @ 0x82165840 */
     static xmlNode* CreateObject();
 
-    ~pongCameraMgr() override;                            // [0]  @ 0x821658E0
+    ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through pongMessageSink 0x82166DB8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)
