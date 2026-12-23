@@ -123,7 +123,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
         }
     }
 
-    const phBoundGeometryLayout* other = phGuestPtr<const phBoundGeometryLayout>(cut->m_pOther);
+    const phBoundPolyhedron* other = phGuestPtr<const phBoundPolyhedron>(cut->m_pOther);
     const phVec4* corners = phMesh_Corners(other);
     const int sideCount = phPolygonLayout_VertexCount(face);
     float firstTime = FLT_MAX;
@@ -215,9 +215,8 @@ static bool IsEdgeAgainstNormal(const phVec4& edge, const phVec4& normalSum, con
  * The normals of both polygons are added although each is in the space of its
  * own mesh, and the impact that moves up after a removal is not looked at.
  */
-int phMeshes_RemoveVertexImpacts(const void* self, phImpactListLayout* list, int end, int edgeA, int edgeB) {
-    const phBoundGeometryLayout* boundA = phLayout<phBoundGeometryLayout>(self);
-    const phBoundGeometryLayout* boundB = phGuestPtr<const phBoundGeometryLayout>(list->m_pBound[1]);
+int phMeshes_RemoveVertexImpacts(const phBoundPolyhedron* boundA, phImpactListLayout* list, int end, int edgeA, int edgeB) {
+    const phBoundPolyhedron* boundB = phGuestPtr<const phBoundPolyhedron>(list->m_pBound[1]);
     const phPolygonLayout& polygonA = phGuestPtr<const phPolygonLayout>(boundA->m_pPolygons)[edgeA >> 2];
     const phPolygonLayout& polygonB = phGuestPtr<const phPolygonLayout>(boundB->m_pPolygons)[edgeB >> 2];
     const int startA = polygonA.m_vertex[edgeA & 3];
@@ -340,7 +339,7 @@ struct EdgeOfCut {
     int neighbour;
 
     explicit EdgeOfCut(const phMeshCut& cut) {
-        const phBoundGeometryLayout* bound = phGuestPtr<const phBoundGeometryLayout>(cut.m_pBound);
+        const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
         polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         polygon = &polygons[cut.m_edge >> 2];
         corners = phMesh_Corners(bound);
@@ -629,12 +628,12 @@ static void AddPendingImpacts(MeshPair* pair, int side) {
  * the mesh with fewer cut edges is tested against the edges of the polygons.
  * Returns whether there are impacts.
  */
-bool phMeshes_MakeImpacts(void* self, const phVec4* separation, const phMat44* matrixA, const phMat44* lastMatrixA,
+bool phMeshes_MakeImpacts(phBoundPolyhedron* bound, const phVec4* separation, const phMat44* matrixA, const phMat44* lastMatrixA,
                           const phMat44* matrixB, const phMat44* lastMatrixB, int countA, int countB,
                           phImpactListLayout* impacts) {
     const int first = impacts->m_firstOfPair;
     const int free = kMaxImpacts - first;
-    MeshPair pair = {self,
+    MeshPair pair = {bound,
                      {matrixA, matrixB},
                      {lastMatrixA, lastMatrixB},
                      {countA, countB},

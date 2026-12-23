@@ -13,7 +13,7 @@
 
 namespace {
 
-bool IsOnStrip(const phBoundRibbonLayout* ribbon, int segment) {
+bool IsOnStrip(const phBoundRibbon* ribbon, int segment) {
     return segment != -1 && segment != ribbon->m_segmentCount;
 }
 
@@ -23,13 +23,13 @@ bool IsBesideStrip(const phVec4& point, const phVec4& left, const phVec4& right)
 }
 
 /** Height of a point over the middle of the slab of a segment. */
-float HeightOverSlab(const phBoundRibbonLayout* ribbon, const phVec4& point, int segment) {
+float HeightOverSlab(const phBoundRibbon* ribbon, const phVec4& point, int segment) {
     return phDot3(point - phGuestPtr<const phVec4>(ribbon->m_pSectionPoints)[segment],
                   phGuestPtr<const phVec4>(ribbon->m_pSegmentNormals)[segment]) -
            phGuestPtr<const float>(ribbon->m_pSegmentOffsets)[segment];
 }
 
-bool IsOutsideSlab(const phBoundRibbonLayout* ribbon, float height, int segment) {
+bool IsOutsideSlab(const phBoundRibbon* ribbon, float height, int segment) {
     const float halfHeight = phGuestPtr<const float>(ribbon->m_pSegmentHalfHeights)[segment];
     return halfHeight * halfHeight < height * height;
 }
@@ -39,8 +39,7 @@ bool IsOutsideSlab(const phBoundRibbonLayout* ribbon, float height, int segment)
 // ── Points ──────────────────────────────────────────────────────────────────
 
 /** @ 0x822A2200 | size: 0x70. -1 before the first section, m_segmentCount past the last one. */
-int phBoundRibbon_FindSegment(const void* self, const phVec4* point) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+int phBoundRibbon_FindSegment(const phBoundRibbon* ribbon, const phVec4* point) {
     const phVec4* points = phGuestPtr<const phVec4>(ribbon->m_pSectionPoints);
     const phVec4* normals = phGuestPtr<const phVec4>(ribbon->m_pSectionNormals);
     int first = -1;
@@ -57,8 +56,7 @@ int phBoundRibbon_FindSegment(const void* self, const phVec4* point) {
 }
 
 /** @ 0x822A2270 | size: 0x8C. t on the curves, from the distances to the sections on both sides. */
-float phBoundRibbon_FindCurveT(const void* self, const phVec4* point, int segment) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+float phBoundRibbon_FindCurveT(const phBoundRibbon* ribbon, const phVec4* point, int segment) {
     const float* sectionT = phGuestPtr<const float>(ribbon->m_pSectionT) + segment;
     const phVec4* points = phGuestPtr<const phVec4>(ribbon->m_pSectionPoints) + segment;
     const phVec4* normals = phGuestPtr<const phVec4>(ribbon->m_pSectionNormals) + segment;
@@ -79,12 +77,11 @@ float phBoundRibbon_DepthBelow(const void* /* unused */, const phVec4* point, co
 }
 
 /** @ 0x822A00C8 | size: 0x80. `outEdges` gets the points of both curves. */
-float phBoundRibbon_DepthAt(const void* self, float t, const phVec4* point, phVec4* outTangent, phVec4* outNormal,
+float phBoundRibbon_DepthAt(const phBoundRibbon* ribbon, float t, const phVec4* point, phVec4* outTangent, phVec4* outNormal,
                             float* outDepth, phVec4* outEdges) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
     const uint32_t tangents[2] = {phGuestAddress(outTangent), 0};
     phCurves_Evaluate(phRibbon_Curves(ribbon), 2, outEdges, t, tangents);
-    const float depth = phBoundRibbon_DepthBelow(self, point, &outEdges[0], &outEdges[1], outTangent, outNormal);
+    const float depth = ribbon->DepthBelow(point, &outEdges[0], &outEdges[1], outTangent, outNormal);
     *outDepth = depth;
     return depth;
 }
@@ -95,7 +92,7 @@ float phBoundRibbon_DepthAt(const void* self, float t, const phVec4* point, phVe
  * Segment of a mesh vertex, kept in the state word of the vertex: the segment
  * with kSegmentKnown, or kNotOnStrip.
  */
-bool phBoundRibbon_FindVertexSegment(const void* self, int vertex, const phVec4* points, uint32_t* states,
+bool phBoundRibbon_FindVertexSegment(const phBoundRibbon* bound, int vertex, const phVec4* points, uint32_t* states,
                                      int32_t* outSegment) {
     const uint32_t kSegmentKnown = 0x400;
     const uint32_t kNotOnStrip = 0xC00;
@@ -104,9 +101,9 @@ bool phBoundRibbon_FindVertexSegment(const void* self, int vertex, const phVec4*
         *outSegment = static_cast<int32_t>(state & 0x3FF);
         return true;
     }
-    const int segment = phBoundRibbon_FindSegment(self, &points[vertex]);
+    const int segment = bound->FindSegment(&points[vertex]);
     *outSegment = segment;
-    if (!IsOnStrip(phLayout<phBoundRibbonLayout>(self), segment)) {
+    if (!IsOnStrip(bound, segment)) {
         states[vertex] = kNotOnStrip;
         return false;
     }
@@ -121,9 +118,8 @@ bool phBoundRibbon_FindVertexSegment(const void* self, int vertex, const phVec4*
  * that the line between them cannot reach the surface. With `withInside`
  * points below the slabs count as touching.
  */
-bool phBoundRibbon_MayTouchSlabs(const void* self, const phVec4* start, const phVec4* end, int startSegment,
+bool phBoundRibbon_MayTouchSlabs(const phBoundRibbon* ribbon, const phVec4* start, const phVec4* end, int startSegment,
                                  int endSegment, uint8_t withInside) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
     const float startHeight = HeightOverSlab(ribbon, *start, startSegment);
     if (!IsOutsideSlab(ribbon, startHeight, startSegment)) {
         return true;
@@ -156,16 +152,15 @@ int phLine_SideOfEdge(const phVec4* point, const phVec4* edgeStart, const phVec4
  * or on the same side of it is not found. There is at most one hit; the last
  * three parameters are not used.
  */
-int phBoundRibbon_TestSegmentBothWays(void* self, const phSegment* segment, phSegmentHit* hit,
+int phBoundRibbon_TestSegmentBothWays(phBoundRibbon* ribbon, const phSegment* segment, phSegmentHit* hit,
                                       phSegmentHit* /* last */, float /* firstT */, float /* lastT */) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    const int startSegment = phBoundRibbon_FindSegment(self, &segment->start);
+    const int startSegment = ribbon->FindSegment(&segment->start);
     if (!IsOnStrip(ribbon, startSegment)) {
         return 0;
     }
-    const int endSegment = phBoundRibbon_FindSegment(self, &segment->end);
+    const int endSegment = ribbon->FindSegment(&segment->end);
     if (!IsOnStrip(ribbon, endSegment) ||
-        !phBoundRibbon_MayTouchSlabs(self, &segment->start, &segment->end, startSegment, endSegment, 0)) {
+        !ribbon->MayTouchSlabs(&segment->start, &segment->end, startSegment, endSegment, 0)) {
         return 0;
     }
 
@@ -173,14 +168,14 @@ int phBoundRibbon_TestSegmentBothWays(void* self, const phSegment* segment, phSe
     phVec4 startTangent;
     const uint32_t startTangents[2] = {phGuestAddress(&startTangent), 0};
     phCurves_Evaluate(phRibbon_Curves(ribbon), 2, startEdges,
-                      phBoundRibbon_FindCurveT(self, &segment->start, startSegment), startTangents);
+                      ribbon->FindCurveT(&segment->start, startSegment), startTangents);
     if (IsBesideStrip(segment->start, startEdges[0], startEdges[1])) {
         return 0;
     }
     phVec4 endEdges[2];
     phVec4 endTangent;
     const uint32_t endTangents[2] = {phGuestAddress(&endTangent), 0};
-    phCurves_Evaluate(phRibbon_Curves(ribbon), 2, endEdges, phBoundRibbon_FindCurveT(self, &segment->end, endSegment),
+    phCurves_Evaluate(phRibbon_Curves(ribbon), 2, endEdges, ribbon->FindCurveT(&segment->end, endSegment),
                       endTangents);
     if (IsBesideStrip(segment->end, endEdges[0], endEdges[1])) {
         return 0;
@@ -189,9 +184,9 @@ int phBoundRibbon_TestSegmentBothWays(void* self, const phSegment* segment, phSe
     phVec4 startNormal;
     phVec4 endNormal;
     const float startDepth =
-        phBoundRibbon_DepthBelow(self, &segment->start, &startEdges[0], &startEdges[1], &startTangent, &startNormal);
+        ribbon->DepthBelow(&segment->start, &startEdges[0], &startEdges[1], &startTangent, &startNormal);
     const float endDepth =
-        phBoundRibbon_DepthBelow(self, &segment->end, &endEdges[0], &endEdges[1], &endTangent, &endNormal);
+        ribbon->DepthBelow(&segment->end, &endEdges[0], &endEdges[1], &endTangent, &endNormal);
     if (!(endDepth * startDepth < 0.0f)) {
         return 0;
     }
@@ -206,21 +201,20 @@ int phBoundRibbon_TestSegmentBothWays(void* self, const phSegment* segment, phSe
 }
 
 /** Slot 19 @ 0x822A2300 | size: 0x70. Only segments that come from above. Needs a hit. */
-bool phBoundRibbon_TestSegment(void* self, const phSegment* segment, phSegmentHit* hit, float /* maxT */) {
-    const int count = phGuestVCall<20, int>(self, segment, hit, static_cast<phSegmentHit*>(nullptr), 2.0f, -1.0f);
+bool phBoundRibbon_TestSegment(phBoundRibbon* bound, const phSegment* segment, phSegmentHit* hit, float /* maxT */) {
+    const int count = bound->TestSegmentBothWays(segment, hit, static_cast<phSegmentHit*>(nullptr), 2.0f, -1.0f);
     return count == 1 && hit->m_startsOutside != 0;
 }
 
 // ── Spheres ─────────────────────────────────────────────────────────────────
 
 /** Slot 21 @ 0x822A2420 | size: 0x190. Sets only the depth, position, normal and material of the hit. */
-bool phBoundRibbon_TestSphere(void* self, const phVec4* centre, float radius, phSegmentHit* hit) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    const int segment = phBoundRibbon_FindSegment(self, centre);
+bool phBoundRibbon_TestSphere(phBoundRibbon* ribbon, const phVec4* centre, float radius, phSegmentHit* hit) {
+    const int segment = ribbon->FindSegment(centre);
     if (!IsOnStrip(ribbon, segment)) {
         return false;
     }
-    const float t = phBoundRibbon_FindCurveT(self, centre, segment);
+    const float t = ribbon->FindCurveT(centre, segment);
     phVec4 left;
     phVec4 right;
     phVec4 tangent;
@@ -230,7 +224,7 @@ bool phBoundRibbon_TestSphere(void* self, const phVec4* centre, float radius, ph
         return false;
     }
     phVec4 normal;
-    const float depth = phBoundRibbon_DepthBelow(self, centre, &left, &right, &tangent, &normal);
+    const float depth = ribbon->DepthBelow(centre, &left, &right, &tangent, &normal);
     if (!(depth * depth <= radius * radius)) {
         return false;
     }
@@ -250,19 +244,18 @@ bool phBoundRibbon_TestSphere(void* self, const phVec4* centre, float radius, ph
  * surface at the end, or its centre went through it from above. `outZero`
  * only gets three zeros. The other results are left alone without a contact.
  */
-bool phBoundRibbon_FindSphereContact(const void* self, const phVec4* lastCentre, const phVec4* centre, float radius,
+bool phBoundRibbon_FindSphereContact(const phBoundRibbon* ribbon, const phVec4* lastCentre, const phVec4* centre, float radius,
                                      phVec4* outZero, phVec4* outOnSphere, float* outDepth, phVec4* outNormal,
                                      int32_t* outSegment) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
     outZero->x = 0.0f;
     outZero->y = 0.0f;
     outZero->z = 0.0f;
 
-    const int segment = phBoundRibbon_FindSegment(self, centre);
+    const int segment = ribbon->FindSegment(centre);
     if (!IsOnStrip(ribbon, segment)) {
         return false;
     }
-    const float t = phBoundRibbon_FindCurveT(self, centre, segment);
+    const float t = ribbon->FindCurveT(centre, segment);
     phVec4 left;
     phVec4 right;
     phVec4 tangent;
@@ -272,22 +265,22 @@ bool phBoundRibbon_FindSphereContact(const void* self, const phVec4* lastCentre,
         return false;
     }
     phVec4 normal;
-    const float depth = phBoundRibbon_DepthBelow(self, centre, &left, &right, &tangent, &normal);
+    const float depth = ribbon->DepthBelow(centre, &left, &right, &tangent, &normal);
     if (!(depth * depth <= radius * radius)) {
         if (depth < 0.0f) {
             return false;
         }
-        const int lastSegment = phBoundRibbon_FindSegment(self, lastCentre);
+        const int lastSegment = ribbon->FindSegment(lastCentre);
         if (!IsOnStrip(ribbon, lastSegment)) {
             return false;
         }
-        const float lastT = phBoundRibbon_FindCurveT(self, lastCentre, lastSegment);
+        const float lastT = ribbon->FindCurveT(lastCentre, lastSegment);
         phVec4 lastTangent;
         phVec4 lastNormal;
         phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &left, 0, lastT, &lastTangent);
         phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &right, 0, lastT);
         if (IsBesideStrip(*lastCentre, left, right) ||
-            !(phBoundRibbon_DepthBelow(self, lastCentre, &left, &right, &lastTangent, &lastNormal) < 0.0f)) {
+            !(ribbon->DepthBelow(lastCentre, &left, &right, &lastTangent, &lastNormal) < 0.0f)) {
             return false;
         }
     }
@@ -304,7 +297,7 @@ bool phBoundRibbon_FindSphereContact(const void* self, const phVec4* lastCentre,
  * The original writes the hit without a contact too, from locals that were
  * never set; here they are zero then.
  */
-bool phBoundRibbon_TestMovingSphere(void* self, const phVec4* start, const phVec4* travel, float radius,
+bool phBoundRibbon_TestMovingSphere(phBoundRibbon* bound, const phVec4* start, const phVec4* travel, float radius,
                                     float travelLength, phSegmentHit* hit, uint8_t /* firstContact */) {
     const phVec4 end = *travel * travelLength + *start;
     phVec4 zero;
@@ -312,14 +305,13 @@ bool phBoundRibbon_TestMovingSphere(void* self, const phVec4* start, const phVec
     phVec4 normal = {};
     float depth = 0.0f;
     int32_t segment = 0;
-    const bool touches = phBoundRibbon_FindSphereContact(self, start, &end, radius, &zero, &position, &depth, &normal,
-                                                         &segment);
+    const bool touches = bound->FindSphereContact(start, &end, radius, &zero, &position, &depth, &normal, &segment);
     if (hit != nullptr) {
         hit->m_depth = depth;
         hit->m_part = static_cast<uint16_t>(segment);
         hit->m_position = position;
         hit->m_normal = normal;
-        hit->m_materialId = phLayout<phBoundRibbonLayout>(self)->m_materialId;
+        hit->m_materialId = bound->m_materialId;
     }
     return touches;
 }
@@ -330,9 +322,8 @@ bool phBoundRibbon_TestMovingSphere(void* self, const phVec4* start, const phVec
  * Whether a sphere comes near the surface below a node of the box tree. With
  * `boxCorners` (eight points) a box has to reach into the slab of the node too.
  */
-bool phBoundRibbon_NodeTouchesSphere(const void* self, const phVec4* centre, float radius, int index, int level,
+bool phBoundRibbon_NodeTouchesSphere(const phBoundRibbon* ribbon, const phVec4* centre, float radius, int index, int level,
                                      const phVec4* boxCorners) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
     const int node = phRibbonNode_Index(level, index);
     const phVec4& nodeCentre = phGuestPtr<const phVec4>(ribbon->m_pNodeCentres)[node];
     const phVec4 away = *centre - nodeCentre;
@@ -365,6 +356,6 @@ bool phBoundRibbon_NodeTouchesSphere(const void* self, const phVec4* centre, flo
         }
     }
     return level == ribbon->m_levelCount - 1 ||
-           phBoundRibbon_NodeTouchesSphere(self, centre, radius, index * 2, level + 1, boxCorners) ||
-           phBoundRibbon_NodeTouchesSphere(self, centre, radius, index * 2 + 1, level + 1, boxCorners);
+           ribbon->NodeTouchesSphere(centre, radius, index * 2, level + 1, boxCorners) ||
+           ribbon->NodeTouchesSphere(centre, radius, index * 2 + 1, level + 1, boxCorners);
 }

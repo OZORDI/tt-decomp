@@ -13,10 +13,7 @@ extern "C" void rage_free(void* block);                 // @ 0x820C00C0
 extern "C" int  _stricmp(const char* a, const char* b);  // @ 0x82433A40
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                    // @ 0x82430978  __RTDynamicCast
-void* phBound_LoadFile(const char* name);               // @ 0x8228C3C0
-void* phBound_LoadFromTokenizer(void* tokenizer);       // @ 0x8228CA78
-void* phBoundGeometryIntermediate_Constructor(void* self, void* resource);  // @ 0x82291310
-void  phBoundGeometry_Copy(void* self, const void* other);                  // @ 0x822941D0
+void* phBoundGeometryIntermediate_Constructor(phBoundGeometry* bound, void* resource);  // @ 0x82291310
 namespace rage { void phBoundGeometry_Destruct(void* self); }               // @ 0x82291058
 
 extern uint8_t g_type_phBound[];          // @ 0x825D2C78  type descriptors
@@ -27,8 +24,8 @@ namespace {
 const uint32_t kMorphVtable = 0x820650F4;
 const uint32_t kTaperedCapsuleVtable = 0x82064FBC;
 
-struct phMorphGeometryLayout : phBoundGeometryLayout {
-    uint32_t m_pTargets;             // +0xB0  phBoundGeometryLayout**, all with the same vertices
+struct phMorphGeometryLayout : phBoundGeometry {
+    uint32_t m_pTargets;             // +0xB0  phBoundGeometry**, all with the same vertices
     uint32_t m_pWeights;             // +0xB4  float[], one for each target
     uint32_t m_pDifferences;         // +0xB8  phVec4[], one for each target; only used when loading
     uint16_t m_targetCount;          // +0xBC
@@ -39,8 +36,8 @@ struct phMorphGeometryLayout : phBoundGeometryLayout {
 };
 static_assert(sizeof(phMorphGeometryLayout) == 0xD0, "phMorphGeometryLayout");
 
-phBoundGeometryLayout* GetTarget(const phMorphGeometryLayout* bound, int index) {
-    return phGuestPtr<phBoundGeometryLayout>(phGuestPtr<const uint32_t>(bound->m_pTargets)[index]);
+phBoundGeometry* GetTarget(const phMorphGeometryLayout* bound, int index) {
+    return phGuestPtr<phBoundGeometry>(phGuestPtr<const uint32_t>(bound->m_pTargets)[index]);
 }
 
 const phVec4& TargetVertex(const phMorphGeometryLayout* bound, int target, int vertex) {
@@ -77,8 +74,8 @@ void* phMorphGeometry_CreateByName(const char* typeName) {
 }
 
 /** Constructor for a bound in a resource. @ 0x823462F8 | size: 0x108 */
-void phMorphGeometry_ResourceConstruct(void* self, const grcResourceMap* map) {
-    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(self);
+void phMorphGeometry_ResourceConstruct(phBoundGeometry* bound, const grcResourceMap* map) {
+    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(bound);
     phBoundGeometryIntermediate_Constructor(bound, const_cast<grcResourceMap*>(map));
     bound->m_pVtable = kMorphVtable;
     phResource_Fixup(&bound->m_pTargets, map);
@@ -93,8 +90,8 @@ void phMorphGeometry_ResourceConstruct(void* self, const grcResourceMap* map) {
 }
 
 /** Constructs a bound of one of the two optional types in a resource. False for others. @ 0x82345C88 | size: 0x7C */
-bool phOptionalBound_ResourceConstruct(void* self, const grcResourceMap* map) {
-    phBoundLayout* bound = static_cast<phBoundLayout*>(self);
+bool phOptionalBound_ResourceConstruct(phBoundGeometry* bound, const grcResourceMap* map) {
+    phBound* bound = static_cast<phBound*>(bound);
     if (bound->m_type == PH_BOUND_MORPH_GEOMETRY) {
         phMorphGeometry_ResourceConstruct(bound, map);
         return true;
@@ -109,13 +106,13 @@ bool phOptionalBound_ResourceConstruct(void* self, const grcResourceMap* map) {
 }
 
 /** @ 0x82345B80 | size: 0x108. The weights and the differences are not freed. */
-void phMorphGeometry_Destruct(void* self) {
-    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(self);
+void phMorphGeometry_Destruct(phBoundGeometry* bound) {
+    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(bound);
     bound->m_pVtable = kMorphVtable;
     if (bound->m_pTargets != 0) {
         for (int i = 0; i < bound->m_targetCount; i++) {
             if (GetTarget(bound, i) != nullptr) {
-                phBound_Release(GetTarget(bound, i), 1);
+                GetTarget(bound, i)->Release(true);
             }
             phGuestPtr<uint32_t>(bound->m_pTargets)[i] = 0;
         }
@@ -130,12 +127,12 @@ void phMorphGeometry_Destruct(void* self) {
 }
 
 /** Slot 0 @ 0x82345A48 | size: 0x50 */
-void* phMorphGeometry_Delete(void* self, uint32_t flags) {
-    phMorphGeometry_Destruct(self);
+void* phMorphGeometry_Delete(phBoundGeometry* bound, uint32_t flags) {
+    phMorphGeometry_Destruct(bound);
     if ((flags & 1) != 0) {
-        rage_free(self);
+        rage_free(bound);
     }
-    return self;
+    return bound;
 }
 
 // =============================================================================
@@ -143,8 +140,8 @@ void* phMorphGeometry_Delete(void* self, uint32_t flags) {
 // =============================================================================
 
 /** Makes the arrays with one element for each target. @ 0x82345A98 | size: 0xE8 */
-void phMorphGeometry_AllocateTargets(void* self, int count) {
-    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(self);
+void phMorphGeometry_AllocateTargets(phBoundGeometry* bound, int count) {
+    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(bound);
     bound->m_targetCount = static_cast<uint16_t>(count);
     bound->m_pTargets = phHeap_Allocate(bound->m_targetCount * sizeof(uint32_t));
     bound->m_pWeights = phHeap_Allocate(bound->m_targetCount * sizeof(float));
@@ -154,8 +151,8 @@ void phMorphGeometry_AllocateTargets(void* self, int count) {
 }
 
 /** Lists the vertices that move and copies the mesh `shape`. @ 0x82345FD8 | size: 0x218 */
-void phMorphGeometry_SetShape(void* self, const void* shape) {
-    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(self);
+void phMorphGeometry_SetShape(phBoundGeometry* bound, const void* shape) {
+    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(bound);
     const uint32_t list = phHeap_Allocate(WordArraySize(GetTarget(bound, 0)->m_vertexCount));
     bound->m_movingVertexCount = 0;
     for (int vertex = 0; vertex < static_cast<int>(GetTarget(bound, 0)->m_vertexCount); vertex++) {
@@ -182,7 +179,7 @@ void phMorphGeometry_SetShape(void* self, const void* shape) {
     if (list != 0) {
         phHeap_Free(list);
     }
-    phBoundGeometry_Copy(bound, shape);
+    bound->Copy(shape);
     bound->m_type = PH_BOUND_MORPH_GEOMETRY;
 }
 
@@ -190,8 +187,8 @@ void phMorphGeometry_SetShape(void* self, const void* shape) {
  * Slot 36 @ 0x82345D90 | size: 0x248
  * The file has the number of targets, optional vectors, and for each target its index and a file name or the bound.
  */
-bool phMorphGeometry_Load(void* self, void* tokenizer) {
-    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(self);
+bool phMorphGeometry_Load(phBoundGeometry* bound, void* tokenizer) {
+    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(bound);
     char token[0x40];
     char fileName[0x80];
     phVec4 vector;
@@ -201,7 +198,7 @@ bool phMorphGeometry_Load(void* self, void* tokenizer) {
     phMorphGeometry_AllocateTargets(bound, phTokenizer_GetInt(tokenizer));
     if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
         phTokenizer_GetVector3(tokenizer, &vector.x);
-        phGuestVCall<6>(bound, &vector);
+        bound->SetCentroidOffset(&vector);
     }
     if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
         phTokenizer_GetVector3(tokenizer, &vector.x);
@@ -216,24 +213,24 @@ bool phMorphGeometry_Load(void* self, void* tokenizer) {
         const int index = phTokenizer_GetInt(tokenizer);
         if (fiAsciiTokenizer_CheckToken(tokenizer, "name:", true)) {
             phTokenizer_GetToken(tokenizer, fileName, sizeof(fileName));
-            target = phBound_LoadFile(fileName);
+            target = phBound::LoadFile(fileName);
         } else {
-            target = phBound_LoadFromTokenizer(tokenizer);
+            target = phBound::LoadFromTokenizer(tokenizer);
         }
         target = rage_DynamicCast(target, 0, g_type_phBound, g_type_phBoundGeometry, 0);
         if (target != nullptr && g_phBoundRefCounting != 0) {
-            phLayout<phBoundLayout>(target)->m_refCount++;
+            target->m_refCount++;
         }
         uint32_t* place = phGuestPtr<uint32_t>(bound->m_pTargets) + index;
         if (*place != 0) {
-            phBound_Release(phGuestPtr<void>(*place), 1);
+            phGuestPtr<void>(*place)->Release(true);
         }
         phGuestPtr<uint32_t>(bound->m_pTargets)[index] = phGuestAddress(target);
     }
 
     // The mesh starts as the target that came last in the file.
     phMorphGeometry_SetShape(bound, target);
-    phGuestVCall<37>(bound);
+    bound->CalculateExtents();
     return true;
 }
 
@@ -242,8 +239,8 @@ bool phMorphGeometry_Load(void* self, void* tokenizer) {
 // =============================================================================
 
 /** Mixes the targets by their weights and updates the polygons. @ 0x823461F0 | size: 0x108 */
-void phMorphGeometry_Update(void* self) {
-    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(self);
+void phMorphGeometry_Update(phBoundGeometry* bound) {
+    phMorphGeometryLayout* bound = static_cast<phMorphGeometryLayout*>(bound);
     const float* weights = phGuestPtr<const float>(bound->m_pWeights);
     for (int i = 0; i < bound->m_movingVertexCount; i++) {
         const int vertex = phGuestPtr<const int32_t>(bound->m_pMovingVertices)[i];

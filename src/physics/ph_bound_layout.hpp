@@ -1,10 +1,9 @@
 /**
- * ph_bound_layout.hpp — guest memory layout of the phBound family, plus the
- * small helpers shared by the ph_bound_*.cpp files. Private to src/physics.
+ * ph_bound_layout.hpp — vectors, polygons and segments: what the bounds of
+ * ph_bound.hpp and the rest of the physics code are made of.
  *
- * The bound structs in ph_physics.hpp start with a 64-bit host pointer and do
- * not match the original offsets. The structs here do: every pointer is a
- * 32-bit guest address and each offset is checked at compile time.
+ * A pointer inside an object is a 32-bit address, see phGuestPtr, so that the
+ * offsets are those of the original.
  */
 #pragma once
 
@@ -125,110 +124,7 @@ inline bool phAnyNonZero3(const phVec4& v) {
     return v.x != 0.0f || v.y != 0.0f || v.z != 0.0f;
 }
 
-// ── Bounds ──────────────────────────────────────────────────────────────────
-
-enum phBoundType : uint8_t {
-    PH_BOUND_SPHERE = 0,
-    PH_BOUND_CAPSULE = 1,
-    PH_BOUND_BOX = 2,
-    PH_BOUND_GEOMETRY = 3,
-    PH_BOUND_OCTREE = 4,
-    PH_BOUND_QUADTREE = 5,
-    PH_BOUND_OTGRID = 6,
-    PH_BOUND_RIBBON = 7,
-    PH_BOUND_SURFACE = 8,
-    PH_BOUND_COMPOSITE = 9,
-    PH_BOUND_MORPH_GEOMETRY = 12,
-    PH_BOUND_TAPERED_CAPSULE = 13,
-    PH_BOUND_UNSET = 0xFF,
-};
-
-/** Fields common to every bound. Vtable of the base class: 0x82057EF4. */
-struct phBoundLayout {
-    uint32_t m_pVtable;            // +0x00
-    uint8_t  m_type;               // +0x04  phBoundType
-    uint8_t  m_hasCentroidOffset;  // +0x05  any of m_centroidOffset.xyz != 0
-    uint8_t  m_hasCGOffset;        // +0x06  set by phBound_SetCGOffset
-    uint8_t  m_unk07;              // +0x07  slot 3 updates the world centroid only if set
-    float    m_radiusAboutCentroid;  // +0x08
-    float    m_radiusAboutOrigin;    // +0x0C
-    phVec4   m_boxMax;             // +0x10
-    phVec4   m_boxMin;             // +0x20
-    phVec4   m_centroidOffset;     // +0x30
-    phVec4   m_worldCentroid;      // +0x40
-    phVec4   m_cgOffset;           // +0x50
-    uint16_t m_refCount;           // +0x60
-    uint16_t m_unk62[7];           // +0x62  zeroed by the constructor
-};
-PH_CHECK_OFFSET(phBoundLayout, m_unk07, 0x07);
-PH_CHECK_OFFSET(phBoundLayout, m_boxMax, 0x10);
-PH_CHECK_OFFSET(phBoundLayout, m_centroidOffset, 0x30);
-PH_CHECK_OFFSET(phBoundLayout, m_refCount, 0x60);
-static_assert(sizeof(phBoundLayout) == 0x70, "phBoundLayout");
-
-// The shapes derive from phBoundLayout, which makes offsetof conditionally
-// supported; clang and GCC both implement it for single inheritance.
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Winvalid-offsetof"
-
-struct phBoundSphereLayout : phBoundLayout {  // vtable 0x82058584
-    phVec4   m_radius;         // +0x70  splat
-    uint32_t m_materialId;     // +0x80
-    uint32_t m_unk84[3];       // +0x84
-};
-static_assert(sizeof(phBoundSphereLayout) == 0x90, "phBoundSphereLayout");
-
-struct phBoundCapsuleLayout : phBoundLayout {  // vtable 0x82058AAC
-    phVec4   m_radius;         // +0x70  splat
-    phVec4   m_length;         // +0x80  splat; distance between the cap centres
-    phVec4   m_worldEndA;      // +0x90  cap centre at local +y
-    phVec4   m_worldEndB;      // +0xA0  cap centre at local -y
-    phVec4   m_worldAxis;      // +0xB0  unit vector from A to B
-    uint32_t m_materialId;     // +0xC0
-    uint32_t m_unkC4[3];       // +0xC4
-};
-static_assert(sizeof(phBoundCapsuleLayout) == 0xD0, "phBoundCapsuleLayout");
-
-struct phBoundTaperedCapsuleLayout : phBoundLayout {  // vtable 0x82064FBC
-    phVec4   m_radiusA;        // +0x70  splat
-    phVec4   m_radiusB;        // +0x80  splat
-    phVec4   m_length;         // +0x90  splat
-    phVec4   m_taperSine;      // +0xA0  (radiusA - radiusB) / length
-    phVec4   m_taperCosine;    // +0xB0
-    phVec4   m_worldEndA;      // +0xC0
-    phVec4   m_worldEndB;      // +0xD0
-    phVec4   m_worldAxis;      // +0xE0  unit vector
-    uint32_t m_materialId;     // +0xF0
-};
-PH_CHECK_OFFSET(phBoundTaperedCapsuleLayout, m_materialId, 0xF0);
-
-/** A strip between two curves. Everything from +0x80 on is computed from the curves. */
-struct phBoundRibbonLayout : phBoundLayout {  // vtable 0x820589BC
-    uint32_t m_materialId;        // +0x70
-    uint32_t m_pCurves;           // +0x74  phCurveLayout* []; the surface lies between the first two
-    int32_t  m_curveCount;        // +0x78
-    int32_t  m_pointsPerCurve;    // +0x7C
-    float    m_pointStep;         // +0x80  1 / (m_pointsPerCurve - 1)
-    int32_t  m_segmentCount;      // +0x84  not written by the constructor
-    int32_t  m_sectionCount;      // +0x88  cross-sections between the segments, m_segmentCount + 1
-    int32_t  m_levelCount;        // +0x8C  of the box tree; not written by the constructor
-    // Box tree: a node is a sphere with a slab. Level n = 1.. has 2^n nodes, see phRibbonNode_Index.
-    uint32_t m_pNodeCentres;      // +0x90  phVec4[]
-    uint32_t m_pNodeRadii;        // +0x94  float[]
-    uint32_t m_pNodeNormals;      // +0x98  phVec4[]
-    uint32_t m_pNodeHalfHeights;  // +0x9C  float[], along the normal
-    uint32_t m_pNodeOffsets;      // +0xA0  float[], middle of the slab over the centre
-    uint32_t m_pSectionT;         // +0xA4  float[], position of a section on the curves, 0..1
-    uint32_t m_pSectionNormals;   // +0xA8  phVec4[], along the strip
-    uint32_t m_pSectionPoints;    // +0xAC  phVec4[], on the first curve
-    uint32_t m_pSegmentNormals;   // +0xB0  phVec4[], up from the surface
-    uint32_t m_pSegmentHalfHeights;  // +0xB4  float[], along the segment normal
-    uint32_t m_pSegmentOffsets;   // +0xB8  float[]
-    uint32_t m_unkBC;             // +0xBC  not written by the constructor
-};
-PH_CHECK_OFFSET(phBoundRibbonLayout, m_levelCount, 0x8C);
-PH_CHECK_OFFSET(phBoundRibbonLayout, m_pSectionT, 0xA4);
-static_assert(sizeof(phBoundRibbonLayout) == 0xC0, "phBoundRibbonLayout");
+// ── Polygons ────────────────────────────────────────────────────────────────
 
 /** Triangle or quad. The low byte of the area's bit pattern holds the material index. */
 struct phPolygonLayout {
@@ -250,102 +146,6 @@ inline void phPolygon_SetMaterialIndex(phPolygonLayout* polygon, uint8_t index) 
     memcpy(&bits, &polygon->m_area, sizeof bits);
     bits = (bits & 0xFFFFFF00u) | index;
     memcpy(&polygon->m_area, &bits, sizeof bits);
-}
-
-struct phBoundGeometryLayout : phBoundLayout {  // vtable 0x82058494
-    uint32_t m_pVertices;        // +0x70  phVec4[]
-    uint32_t m_pWorldVertices;   // +0x74  phVec4[], may be null
-    uint32_t m_pPolygons;        // +0x78  phPolygonLayout[]
-    uint32_t m_pWorldPolygons;   // +0x7C  phPolygonLayout[], may be null
-    uint8_t  m_isCulled;         // +0x80  tests use only the listed polygons; 1 for an octree or quadtree
-    uint8_t  m_unk81[3];         // +0x81
-    uint32_t m_listedPolygonCount;  // +0x84
-    uint32_t m_pListedPolygons;  // +0x88  uint16_t[]
-    uint32_t m_listedVertexCount;  // +0x8C  corners of the listed polygons
-    uint32_t m_pListedVertices;  // +0x90  uint16_t[]
-    uint32_t m_vertexCount;      // +0x94
-    uint32_t m_polygonCount;     // +0x98
-    uint32_t m_unk9C;            // +0x9C
-    uint32_t m_pMaterials;       // +0xA0  pointer array
-    uint32_t m_currentMaterial; // +0xA4
-    uint8_t  m_materialCount;    // +0xA8
-    uint8_t  m_unkA9[7];         // +0xA9
-};
-PH_CHECK_OFFSET(phBoundGeometryLayout, m_vertexCount, 0x94);
-PH_CHECK_OFFSET(phBoundGeometryLayout, m_materialCount, 0xA8);
-static_assert(sizeof(phBoundGeometryLayout) == 0xB0, "phBoundGeometryLayout");
-
-struct phBoundTreeLayout : phBoundGeometryLayout {  // octree 0x8205872C, quadtree 0x82058C34
-    uint32_t m_pTree;          // +0xB0  phPolytree
-    uint32_t m_unkB4[3];       // +0xB4  zeroed by the octree constructor only
-};
-static_assert(sizeof(phBoundTreeLayout) == 0xC0, "phBoundTreeLayout");
-
-/** Grid of octrees or quadtrees laid out in the xz plane. Vtable 0x82058854. */
-struct phBoundOTGridLayout : phBoundLayout {
-    float    m_cellSize;         // +0x70
-    float    m_cellsPerUnit;     // +0x74  1 / m_cellSize
-    int32_t  m_minCellX;         // +0x78
-    int32_t  m_maxCellX;         // +0x7C
-    int32_t  m_cellCountX;       // +0x80
-    int32_t  m_minCellZ;         // +0x84
-    int32_t  m_maxCellZ;         // +0x88
-    int32_t  m_cellCountZ;       // +0x8C
-    uint32_t m_pCells;           // +0x90  phBoundTreeLayout[], index = z * m_cellCountX + x
-    int32_t  m_unk94;            // +0x94
-    uint32_t m_unk98[2];         // +0x98
-};
-PH_CHECK_OFFSET(phBoundOTGridLayout, m_pCells, 0x90);
-static_assert(sizeof(phBoundOTGridLayout) == 0xA0, "phBoundOTGridLayout");
-
-struct phBoundBoxLayout : phBoundLayout {  // vtable 0x82058B8C
-    uint32_t m_pVertices;      // +0x70  points at m_corners
-    uint32_t m_unk74;          // +0x74
-    uint32_t m_pPolygons;      // +0x78  points at m_polygons
-    uint32_t m_unk7C;          // +0x7C
-    uint8_t  m_unk80;          // +0x80
-    uint8_t  m_unk81[3];       // +0x81
-    uint32_t m_unk84[4];       // +0x84
-    uint32_t m_vertexCount;    // +0x94  8
-    uint32_t m_polygonCount;   // +0x98  6
-    uint32_t m_unk9C;          // +0x9C  not written by the constructor
-    phVec4   m_size;           // +0xA0  full edge lengths
-    phVec4   m_corners[8];     // +0xB0
-    phPolygonLayout m_polygons[6];  // +0x130
-    uint32_t m_materialId;     // +0x1F0
-    uint32_t m_unk1F4[3];      // +0x1F4
-};
-PH_CHECK_OFFSET(phBoundBoxLayout, m_size, 0xA0);
-PH_CHECK_OFFSET(phBoundBoxLayout, m_materialId, 0x1F0);
-static_assert(sizeof(phBoundBoxLayout) == 0x200, "phBoundBoxLayout");
-
-struct phBoundCompositeLayout : phBoundLayout {  // vtable 0x82057FD4
-    uint32_t m_pChildren;       // +0x70  phBound* []
-    uint32_t m_pOwnMatrices;    // +0x74  phMat44[], null if somebody else has the matrices
-    uint32_t m_pChildMatrices;  // +0x78  phMat44[]
-    uint32_t m_pLastChildMatrices;  // +0x7C  phMat44[] at the start of the step; may be the same array
-    uint16_t m_maxChildren;     // +0x80
-    uint16_t m_childCount;      // +0x82
-    uint32_t m_unk84[3];        // +0x84
-};
-PH_CHECK_OFFSET(phBoundCompositeLayout, m_childCount, 0x82);
-static_assert(sizeof(phBoundCompositeLayout) == 0x90, "phBoundCompositeLayout");
-
-#pragma GCC diagnostic pop
-
-/** Reads a bound object through its guest layout. */
-template <class Layout> inline Layout* phLayout(void* bound) {
-    return static_cast<Layout*>(bound);
-}
-template <class Layout> inline const Layout* phLayout(const void* bound) {
-    return static_cast<const Layout*>(bound);
-}
-
-/** The larger of the two end radii. */
-inline float phLargerRadius(const phBoundTaperedCapsuleLayout* capsule) {
-    const float a = capsule->m_radiusA.x;
-    const float b = capsule->m_radiusB.x;
-    return phSelect(a - b, a, b);
 }
 
 // ── Segment queries ─────────────────────────────────────────────────────────
@@ -403,32 +203,6 @@ inline void phSegmentHit_SetCommon(phSegmentHit* hit, float t, float depth, uint
     hit->m_compositePart = 0;
 }
 
-// ── Constructors (each returns nothing; `bound` is raw storage) ─────────────
-
-void phBound_Constructor(void* bound);              // @ 0x8228CE50
-void phBoundSphere_Constructor(void* bound);        // @ 0x822954C8
-void phBoundCapsule_Constructor(void* bound);       // @ 0x822A2E08
-void phBoundBox_Constructor(void* bound, const float* size);  // @ 0x822A7450
-void* phBoundGeometry_Constructor(void* bound);     // @ 0x82290F78
-void phBoundOctree_Constructor(void* bound);        // @ 0x822971A8
-void phBoundQuadtree_Constructor(void* bound);      // @ 0x822AD088
-void phBoundOTGrid_Constructor(void* bound);        // @ 0x8229B4E0
-void phBoundRibbon_Constructor(void* bound);        // @ 0x8229D8D0
-void phBoundComposite_Constructor(void* bound);     // @ 0x8228DE80
-
-// ── Shared base helpers ─────────────────────────────────────────────────────
-
-bool  phBound_HasCentroidOffset(const void* bound);             // @ 0x8228DD88
-void  phBound_CalcAABB(void* bound, const phMat44* matrix);     // slot 3 @ 0x8228D0E8
-void  phBound_CentreOnBox(void* bound);                         // @ 0x8228CF78
-void  phBound_CopyBase(void* bound, const void* source);        // @ 0x8228DA50
-void  phBound_CapsuleInertia(float mass, float radius, float length, float* outInertia);  // @ 0x82411B78
-void  phBound_AddCentroidOffset(void* bound, const phVec4* offset);          // slot 7 @ 0x8233AB50
-void  phBound_SetCentroidOffsetAndRecalc(void* bound, const phVec4* offset); // slot 6 @ 0x8233AB08
-const rage::phMaterial* phBound_GetFirstMaterial(void* bound);               // slots 14 and 15 @ 0x8233A8F8
-int   phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float radiusSq, float* outNear, float* outFar,
-                               bool nearOnly);                               // @ 0x8223DF98
-
 /** Batch of segments tested against one bound (virtual slot 25). */
 struct phBoundSegmentQuery {
     int32_t  m_segmentCount;   // +0x00
@@ -446,17 +220,12 @@ struct phBoundSegmentQuery {
 PH_CHECK_OFFSET(phBoundSegmentQuery, m_boundCentre, 0x10);
 PH_CHECK_OFFSET(phBoundSegmentQuery, m_pMatrix, 0x74);
 
-void  phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices);  // @ 0x8221FE48
-void  phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint32_t count);  // @ 0x822B7208
-void  phBoundGeometry_ComputeSphereAndBox(const void* bound, phVec4* outCentre, float* outRadius, phVec4* outMin,
-                                          phVec4* outMax);  // @ 0x822B7288
+int phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float radiusSq, float* outNear, float* outFar,
+                             bool nearOnly);  // @ 0x8223DF98
+/** Whether any point of a segment is within `radius` of `centre`. */
+bool phSegment_TouchesSphere(const phVec4* centre, float radius, const phSegment* segment);  // @ 0x8228D6B0
 
-/** Slot 11 of the shapes that hold one material id. */
-inline const rage::phMaterial* phBound_GetMaterial(uint32_t materialId) {
-    return &g_pMaterialMgr->GetMaterial(static_cast<int32_t>(materialId));
-}
+void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices);  // @ 0x8221FE48
+void phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint32_t count);  // @ 0x822B7208
 
-/** For a bound without a material. */
-inline const rage::phMaterial* phBound_GetDefaultMaterial() {
-    return &g_pMaterialMgr->GetDefaultMaterial();
-}
+#include "ph_bound.hpp"

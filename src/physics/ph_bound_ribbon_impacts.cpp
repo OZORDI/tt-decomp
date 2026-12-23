@@ -54,10 +54,10 @@ void Edge_FindSides(phRibbonEdge* edge, const phVec4& start, const phVec4& end, 
 }
 
 /** Cut with the left (0) or right (1) border curve, taken as a straight line. */
-bool Edge_CutBorder(const phRibbonEdge& edge, const void* self, const phVec4& start, const phVec4& end, int border,
+bool Edge_CutBorder(const phRibbonEdge& edge, const phBoundRibbon* bound, const phVec4& start, const phVec4& end, int border,
                     float maxDepth, phMeshCut* cut, float startDepth) {
-    return phBoundRibbon_CutBorder(self, &start, &end, &edge.m_strip[0][border], &edge.m_strip[1][border], maxDepth,
-                                   cut, startDepth);
+    return bound->CutBorder(&start, &end, &edge.m_strip[0][border], &edge.m_strip[1][border], maxDepth, cut,
+                            startDepth);
 }
 
 /** Where on the edge the given border is reached. */
@@ -67,7 +67,7 @@ float Edge_BorderT(const phRibbonEdge& edge, int border) {
     return (limit - startAcross) / (edge.Across(1) - startAcross);
 }
 
-void Cut_SetSurface(phMeshCut* cut, const void* self, float t, float depth, float endDepth, const phVec4& position,
+void Cut_SetSurface(phMeshCut* cut, const phBoundRibbon* bound, float t, float depth, float endDepth, const phVec4& position,
                     const phVec4& normal) {
     cut->m_t = t;
     cut->m_depth = depth;
@@ -78,7 +78,7 @@ void Cut_SetSurface(phMeshCut* cut, const void* self, float t, float depth, floa
     cut->m_unk46 = -1;
     cut->m_unk3C = -1;
     cut->m_face = 0;
-    cut->m_materialId = phLayout<phBoundRibbonLayout>(self)->m_materialId;
+    cut->m_materialId = bound->m_materialId;
 }
 
 /** Sum of the normals on both sides of a mesh edge. False if the normal of the cut is not between them. */
@@ -97,11 +97,11 @@ bool Cut_SetEdgeNormal(phMeshCut* cut, const phPolygonLayout* polygons, const ph
     return true;
 }
 
-void Cut_SetEdge(phMeshCut* cut, void* self, void* mesh, int edge, int startVertex, int endVertex,
+void Cut_SetEdge(phMeshCut* cut, phBoundRibbon* bound, phBoundPolyhedron* mesh, int edge, int startVertex, int endVertex,
                  const phVec4* points, const phMat44* matrix, uint8_t flags) {
     cut->m_start = points[startVertex];
     cut->m_end = points[endVertex];
-    cut->m_pOther = phGuestAddress(self);
+    cut->m_pOther = phGuestAddress(bound);
     cut->m_pBound = phGuestAddress(mesh);
     cut->m_pFace = 0;
     cut->m_face = 0;
@@ -117,11 +117,11 @@ void Cut_SetEdge(phMeshCut* cut, void* self, void* mesh, int edge, int startVert
 // ── Spheres and capsules ────────────────────────────────────────────────────
 
 /** Slot 28 @ 0x822A09E0 | size: 0x210. The strip is object A. Its present matrix is used for the last position too. */
-bool phBoundRibbon_FindImpactsToSphere(void* self, phImpactListLayout* list) {
+bool phBoundRibbon_FindImpactsToSphere(phBoundRibbon* bound, phImpactListLayout* list) {
     const phMat44& matrixA = *phGuestPtr<const phMat44>(list->m_pMatrix[0]);
     const phMat44& matrixB = *phGuestPtr<const phMat44>(list->m_pMatrix[1]);
     const phMat44& lastMatrixB = list->m_lastMatrix[1];
-    const phBoundLayout* sphere = phGuestPtr<const phBoundLayout>(list->m_pBound[1]);
+    const phBound* sphere = phGuestPtr<const phBound>(list->m_pBound[1]);
 
     phVec4 centre = matrixB.row[3] - matrixA.row[3];
     phVec4 lastCentre = lastMatrixB.row[3] - matrixA.row[3];
@@ -137,8 +137,8 @@ bool phBoundRibbon_FindImpactsToSphere(void* self, phImpactListLayout* list) {
     phVec4 normal;
     float depth;
     int32_t segment;
-    if (!phBoundRibbon_FindSphereContact(self, &lastCentre, &centre, sphere->m_radiusAboutCentroid, &onStrip,
-                                         &onSphere, &depth, &normal, &segment)) {
+    if (!bound->FindSphereContact(&lastCentre, &centre, sphere->m_radiusAboutCentroid, &onStrip, &onSphere, &depth,
+                                  &normal, &segment)) {
         return false;
     }
     phImpactList_AddCulled(list, 0, PH_CULL_ALL, &onStrip, &onSphere, &normal, depth, PH_IMPACT_FACE_ON_A, segment, 0,
@@ -153,11 +153,11 @@ bool phBoundRibbon_FindImpactsToSphere(void* self, phImpactListLayout* list) {
  * ends are taken with the present direction of the capsule. True if the list
  * has any impact, also one from an earlier pair.
  */
-bool phBoundRibbon_FindImpactsToCapsule(void* self, phImpactListLayout* list) {
+bool phBoundRibbon_FindImpactsToCapsule(phBoundRibbon* bound, phImpactListLayout* list) {
     const phMat44& matrixA = *phGuestPtr<const phMat44>(list->m_pMatrix[0]);
     const phMat44& matrixB = *phGuestPtr<const phMat44>(list->m_pMatrix[1]);
     const phMat44& lastMatrixB = list->m_lastMatrix[1];
-    const phBoundCapsuleLayout* capsule = phGuestPtr<const phBoundCapsuleLayout>(list->m_pBound[1]);
+    const phBoundCapsule* capsule = phGuestPtr<const phBoundCapsule>(list->m_pBound[1]);
 
     phVec4 centre = matrixB.row[3] - matrixA.row[3];
     phVec4 lastCentre = lastMatrixB.row[3] - matrixA.row[3];
@@ -175,8 +175,8 @@ bool phBoundRibbon_FindImpactsToCapsule(void* self, phImpactListLayout* list) {
         phVec4 normal;
         float depth;
         int32_t segment;
-        if (phBoundRibbon_FindSphereContact(self, &lastEnds[end], &ends[end], capsule->m_radius.x, &onStrip, &onSphere,
-                                            &depth, &normal, &segment)) {
+        if (bound->FindSphereContact(&lastEnds[end], &ends[end], capsule->m_radius.x, &onStrip, &onSphere, &depth,
+                                     &normal, &segment)) {
             phImpactList_AddCulled(list, 0, PH_CULL_ALL, &onStrip, &onSphere, &normal, depth, PH_IMPACT_FACE_ON_A,
                                    segment, end, 1, &g_phZeroVector, &g_phZeroVector);
         }
@@ -235,7 +235,7 @@ bool phBoundRibbon_CutBorder(const void* /* unused */, const phVec4* start, cons
  * With `withBorders` a contact with a border is preferred. Returns the number
  * of cuts, 0 or 1. Fills normals, depths and tangents of both vertices.
  */
-int phBoundRibbon_CutEdge(const void* self, int startVertex, int endVertex, const phVec4* points, phVec4* normals,
+int phBoundRibbon_CutEdge(const phBoundRibbon* bound, int startVertex, int endVertex, const phVec4* points, phVec4* normals,
                           float* depths, phVec4* tangents, uint32_t* states, phMeshCut* cut, uint8_t withBorders) {
     if ((states[startVertex] & kNotOnStrip) == kNotOnStrip || (states[endVertex] & kNotOnStrip) == kNotOnStrip) {
         return 0;
@@ -244,18 +244,18 @@ int phBoundRibbon_CutEdge(const void* self, int startVertex, int endVertex, cons
     const phVec4& end = points[endVertex];
     int32_t startSegment;
     int32_t endSegment;
-    if (!phBoundRibbon_FindVertexSegment(self, startVertex, points, states, &startSegment) ||
-        !phBoundRibbon_FindVertexSegment(self, endVertex, points, states, &endSegment) ||
-        !phBoundRibbon_MayTouchSlabs(self, &start, &end, startSegment, endSegment, 0)) {
+    if (!bound->FindVertexSegment(startVertex, points, states, &startSegment) ||
+        !bound->FindVertexSegment(endVertex, points, states, &endSegment) ||
+        !bound->MayTouchSlabs(&start, &end, startSegment, endSegment, 0)) {
         return 0;
     }
 
     // The original could skip these if the vertex was done already, but nothing sets the flag (0x800) for that.
     phRibbonEdge edge;
-    phBoundRibbon_DepthAt(self, phBoundRibbon_FindCurveT(self, &start, startSegment), &start, &tangents[startVertex],
-                          &normals[startVertex], &depths[startVertex], edge.m_strip[0]);
-    phBoundRibbon_DepthAt(self, phBoundRibbon_FindCurveT(self, &end, endSegment), &end, &tangents[endVertex],
-                          &normals[endVertex], &depths[endVertex], edge.m_strip[1]);
+    bound->DepthAt(bound->FindCurveT(&start, startSegment), &start, &tangents[startVertex], &normals[startVertex],
+                   &depths[startVertex], edge.m_strip[0]);
+    bound->DepthAt(bound->FindCurveT(&end, endSegment), &end, &tangents[endVertex], &normals[endVertex],
+                   &depths[endVertex], edge.m_strip[1]);
     const float startDepth = depths[startVertex];
     const float endDepth = depths[endVertex];
     if (!(endDepth * startDepth <= 0.0f)) {
@@ -274,7 +274,7 @@ int phBoundRibbon_CutEdge(const void* self, int startVertex, int endVertex, cons
 
     if (edge.m_side[0] == 2 && edge.m_side[1] == 2) {
         const int border = edge.Across(deeper) < edge.Across(1 - deeper) ? 0 : 1;
-        if (withBorders != 0 && Edge_CutBorder(edge, self, start, end, border, depth, cut, startDepth)) {
+        if (withBorders != 0 && Edge_CutBorder(edge, bound, start, end, border, depth, cut, startDepth)) {
             return 1;
         }
     } else if (otherSide == deeperSide) {
@@ -286,7 +286,7 @@ int phBoundRibbon_CutEdge(const void* self, int startVertex, int endVertex, cons
         if (depth <= 0.0f) {
             return 0;
         }
-        if (withBorders != 0 && Edge_CutBorder(edge, self, start, end, deeperSide, depth, cut, startDepth)) {
+        if (withBorders != 0 && Edge_CutBorder(edge, bound, start, end, deeperSide, depth, cut, startDepth)) {
             return 1;
         }
         normal = phNormalize3((normals[endVertex] - normals[startVertex]) * t + normals[startVertex]);
@@ -298,16 +298,16 @@ int phBoundRibbon_CutEdge(const void* self, int startVertex, int endVertex, cons
         }
         // Tests the border on the other side of the strip, unlike the case above
         const int border = otherSide == 0 ? 1 : 0;
-        if (withBorders != 0 && Edge_CutBorder(edge, self, start, end, border, depth, cut, startDepth)) {
+        if (withBorders != 0 && Edge_CutBorder(edge, bound, start, end, border, depth, cut, startDepth)) {
             return 1;
         }
     }
-    Cut_SetSurface(cut, self, t, depth, endDepth, position, normal);
+    Cut_SetSurface(cut, bound, t, depth, endDepth, position, normal);
     return 1;
 }
 
 /** @ 0x8229F890 | size: 0x4C0. As phBoundRibbon_CutEdge for an edge that is below the surface at both ends. */
-int phBoundRibbon_CutInnerEdge(const void* self, int startVertex, int endVertex, const phVec4* points,
+int phBoundRibbon_CutInnerEdge(const phBoundRibbon* bound, int startVertex, int endVertex, const phVec4* points,
                                phVec4* normals, float* depths, phVec4* tangents, uint32_t* states, phMeshCut* cut) {
     if ((states[startVertex] & kNotOnStrip) == kNotOnStrip || (states[endVertex] & kNotOnStrip) == kNotOnStrip) {
         return 0;
@@ -316,20 +316,20 @@ int phBoundRibbon_CutInnerEdge(const void* self, int startVertex, int endVertex,
     const phVec4& end = points[endVertex];
     int32_t startSegment;
     int32_t endSegment;
-    if (!phBoundRibbon_FindVertexSegment(self, startVertex, points, states, &startSegment) ||
-        !phBoundRibbon_FindVertexSegment(self, endVertex, points, states, &endSegment) ||
-        !phBoundRibbon_MayTouchSlabs(self, &start, &end, startSegment, endSegment, 1)) {
+    if (!bound->FindVertexSegment(startVertex, points, states, &startSegment) ||
+        !bound->FindVertexSegment(endVertex, points, states, &endSegment) ||
+        !bound->MayTouchSlabs(&start, &end, startSegment, endSegment, 1)) {
         return 0;
     }
 
     phRibbonEdge edge;
-    phBoundRibbon_DepthAt(self, phBoundRibbon_FindCurveT(self, &start, startSegment), &start, &tangents[startVertex],
-                          &normals[startVertex], &depths[startVertex], edge.m_strip[0]);
+    bound->DepthAt(bound->FindCurveT(&start, startSegment), &start, &tangents[startVertex], &normals[startVertex],
+                   &depths[startVertex], edge.m_strip[0]);
     if (depths[startVertex] < 0.0f) {
         return 0;
     }
-    phBoundRibbon_DepthAt(self, phBoundRibbon_FindCurveT(self, &end, endSegment), &end, &tangents[endVertex],
-                          &normals[endVertex], &depths[endVertex], edge.m_strip[1]);
+    bound->DepthAt(bound->FindCurveT(&end, endSegment), &end, &tangents[endVertex], &normals[endVertex],
+                   &depths[endVertex], edge.m_strip[1]);
     if (!(depths[endVertex] >= 0.0f)) {
         return 0;
     }
@@ -361,10 +361,10 @@ int phBoundRibbon_CutInnerEdge(const void* self, int startVertex, int endVertex,
     } else {
         border = otherSide == 0 ? 1 : 0;
     }
-    if (Edge_CutBorder(edge, self, start, end, border, depth, cut, startDepth)) {
+    if (Edge_CutBorder(edge, bound, start, end, border, depth, cut, startDepth)) {
         return 1;
     }
-    Cut_SetSurface(cut, self, t, depth, endDepth, position, normal);
+    Cut_SetSurface(cut, bound, t, depth, endDepth, position, normal);
     return 1;
 }
 
@@ -376,8 +376,7 @@ int phBoundRibbon_CutInnerEdge(const void* self, int startVertex, int endVertex,
  * Whether a bound comes near any part of the strip. If its box is smaller than
  * a cube on its radius, the corners of the box are used too.
  */
-bool phBoundRibbon_TouchesMesh(const void* self, const void* mesh, const phMat44* matrix) {
-    const phBoundLayout* bound = phLayout<phBoundLayout>(mesh);
+bool phBoundRibbon_TouchesMesh(const phBoundRibbon* bound, const phBound* bound, const phMat44* matrix) {
     const phVec4 centre = phTransformPoint(*matrix, bound->m_centroidOffset);
     const float radius = bound->m_radiusAboutCentroid;
     const phVec4& low = bound->m_boxMin;
@@ -393,8 +392,8 @@ bool phBoundRibbon_TouchesMesh(const void* self, const void* mesh, const phMat44
         }
         boxCorners = corners;
     }
-    return phBoundRibbon_NodeTouchesSphere(self, &centre, radius, 0, 1, boxCorners) ||
-           phBoundRibbon_NodeTouchesSphere(self, &centre, radius, 1, 1, boxCorners);
+    return bound->NodeTouchesSphere(&centre, radius, 0, 1, boxCorners) ||
+           bound->NodeTouchesSphere(&centre, radius, 1, 1, boxCorners);
 }
 
 /**
@@ -405,9 +404,8 @@ bool phBoundRibbon_TouchesMesh(const void* self, const void* mesh, const phMat44
  * last polygon of the mesh is left out of the edge searches; its border edges
  * are never tested.
  */
-bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, const phMat44* lastMatrix,
+bool phBoundRibbon_FindMeshCuts(phBoundRibbon* bound, phBoundPolyhedron* geometry, const phMat44* matrix, const phMat44* lastMatrix,
                                 float /* unused */, phMeshCut* /* cuts */, int32_t* outCount, uint8_t isMoving) {
-    const phBoundGeometryLayout* geometry = phLayout<phBoundGeometryLayout>(mesh);
     const phVec4* vertices = phGuestPtr<const phVec4>(geometry->m_pVertices);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(geometry->m_pPolygons);
     const int vertexCount = static_cast<int>(geometry->m_vertexCount);
@@ -432,7 +430,7 @@ bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, c
     // Paths of the vertices from above to below the surface
     for (int i = 0; isMoving != 0 && i < vertexCount; i++) {
         const int count =
-            phBoundRibbon_CutEdge(self, vertexCount + i, i, points, normals, depths, tangents, states, cut, 0);
+            bound->CutEdge(vertexCount + i, i, points, normals, depths, tangents, states, cut, 0);
         if (count != 1 || cut->m_endIsInside == 0) {
             continue;
         }
@@ -442,8 +440,8 @@ bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, c
         }
         cut->m_start = points[vertexCount + i];
         cut->m_end = points[i];
-        cut->m_pOther = phGuestAddress(self);
-        cut->m_pBound = phGuestAddress(self);
+        cut->m_pOther = phGuestAddress(bound);
+        cut->m_pBound = phGuestAddress(bound);
         cut->m_pFace = 0;
         cut->m_face = 0;
         cut->m_edge = i;
@@ -461,8 +459,7 @@ bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, c
             const int startVertex = polygon->m_vertex[side];
             const int endVertex = polygon->m_vertex[phMesh_NextSide(*polygon, side)];
             if (p > neighbour || ((states[startVertex] & kHasCut) != 0 && (states[endVertex] & kHasCut) != 0) ||
-                phBoundRibbon_CutEdge(self, startVertex, endVertex, points, normals, depths, tangents, states, cut,
-                                      1) == 0) {
+                bound->CutEdge(startVertex, endVertex, points, normals, depths, tangents, states, cut, 1) == 0) {
                 continue;
             }
             if (depths[startVertex] > 0.0f) {
@@ -482,7 +479,7 @@ bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, c
                 }
                 *state |= kHasCut;
             }
-            Cut_SetEdge(cut, self, mesh, p * 4 + side, startVertex, endVertex, points, matrix, 0);
+            Cut_SetEdge(cut, bound, geometry, p * 4 + side, startVertex, endVertex, points, matrix, 0);
             cut++;
         }
     }
@@ -501,8 +498,7 @@ bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, c
             const uint32_t endState = states[endVertex];
             if (((startState & kHasCut) != 0 && (endState & kHasCut) != 0) ||
                 ((startState & kIsInside) == 0 && (endState & kIsInside) == 0) ||
-                phBoundRibbon_CutInnerEdge(self, startVertex, endVertex, points, normals, depths, tangents, states,
-                                           cut) == 0 ||
+                bound->CutInnerEdge(startVertex, endVertex, points, normals, depths, tangents, states, cut) == 0 ||
                 cut->m_depth == 0.0f || (cut->m_t == 0.0f && (states[startVertex] & kHasCut) != 0) ||
                 (cut->m_t == 1.0f && (states[endVertex] & kHasCut) != 0) ||
                 !Cut_SetEdgeNormal(cut, polygons, polygon, neighbour, matrix)) {
@@ -514,7 +510,7 @@ bool phBoundRibbon_FindMeshCuts(void* self, void* mesh, const phMat44* matrix, c
             if (-phDot3(travel, cut->m_faceNormal) < cut->m_depth * kMinSpeedShare) {
                 continue;
             }
-            Cut_SetEdge(cut, self, mesh, p * 4 + side, startVertex, endVertex, points, matrix, PH_CUT_INNER_EDGE);
+            Cut_SetEdge(cut, bound, geometry, p * 4 + side, startVertex, endVertex, points, matrix, PH_CUT_INNER_EDGE);
             cut++;
         }
     }
@@ -555,12 +551,11 @@ bool phBoundRibbon_AddImpactsFromCuts(void* /* self */, phMeshCut* /* cuts */, p
 }
 
 /** Slot 31 @ 0x822A1198 | size: 0x98 */
-bool phBoundRibbon_FindImpactsToGeometry(void* self, phImpactListLayout* list) {
+bool phBoundRibbon_FindImpactsToGeometry(phBoundRibbon* bound, phImpactListLayout* list) {
     void* mesh = phGuestPtr(list->m_pBound[1]);
     const phMat44* matrix = phGuestPtr<const phMat44>(list->m_pMatrix[1]);
     int32_t count;
-    return phBoundRibbon_TouchesMesh(self, mesh, matrix) &&
-           phBoundRibbon_FindMeshCuts(self, mesh, matrix, &list->m_lastMatrix[1], 0.007f, g_phMeshCutsA, &count,
-                                      list->m_unk08[0]) &&
-           phBoundRibbon_AddImpactsFromCuts(self, g_phMeshCutsA, list, count);
+    return bound->TouchesMesh(mesh, matrix) &&
+           bound->FindMeshCuts(mesh, matrix, &list->m_lastMatrix[1], 0.007f, g_phMeshCutsA, &count, list->m_unk08[0]) &&
+           bound->AddImpactsFromCuts(g_phMeshCutsA, list, count);
 }

@@ -1,85 +1,48 @@
 /**
- * ph_bound_capsule.cpp — rage::phBoundCapsule (vtable 0x82058AAC): a capsule
- * on the local y axis.
+ * ph_bound_capsule.cpp — rage::phBoundCapsule: a capsule on the local y axis.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * m_length is the distance between the cap centres, so the capsule is
- * m_length + 2 * m_radius tall. Its parts are numbered 0 for the cap at -y, 1
- * for the cap at +y and 2 for the side. Functions that carried the phBoundCapsule
- * name but are not about bounds are in ph_bound_misnamed.cpp.
  */
 
 #include "ph_bound_load.hpp"
 #include "ph_capsule_impacts.hpp"
-#include "ph_impact_list.hpp"
-#include "ph_segment_tests.hpp"
-#include "ph_physics.hpp"
-#include <string.h>
-
-int phBoundCapsule_ClipSegment(const phBoundCapsuleLayout* capsule, const phVec4* start, const phVec4* end,
-                               float* outNear, float* outFar, float* outAlongNear, float* outAlongFar,
-                               int* outPartNear, int* outPartFar);
-void phBoundCapsule_NormalAt(phVec4* out, const phBoundCapsuleLayout* capsule, const phVec4* local, int part);
 
 template <>
-struct phCapsuleTraits<phBoundCapsuleLayout> {
+struct phCapsuleTraits<phBoundCapsule> {
     static constexpr bool kMeasuresTravelOfA = true;
 
-    static float& Radius(phBoundCapsuleLayout* capsule) { return capsule->m_radius.x; }
-    static float Radius(const phBoundCapsuleLayout* capsule) { return capsule->m_radius.x; }
-    static uint32_t HitMaterial(const phBoundCapsuleLayout* capsule) { return capsule->m_materialId; }
-    static bool Contains(const phBoundCapsuleLayout* capsule, const phVec4& local) {
-        rage::phBoundCapsule* bound =
-            reinterpret_cast<rage::phBoundCapsule*>(const_cast<phBoundCapsuleLayout*>(capsule));
-        return (bound->TestPointContainment(&local.x) & 0xFF) != 0;
-    }
-    static int ClipSegment(const phBoundCapsuleLayout* capsule, const phVec4* start, const phVec4* end, float* outNear,
-                           float* outFar, float* outAlongNear, float* outAlongFar, int* outPartNear, int* outPartFar) {
-        return phBoundCapsule_ClipSegment(capsule, start, end, outNear, outFar, outAlongNear, outAlongFar, outPartNear,
-                                          outPartFar);
-    }
-    static void NormalAt(phVec4* out, const phBoundCapsuleLayout* capsule, const phVec4* local, int part) {
-        phBoundCapsule_NormalAt(out, capsule, local, part);
-    }
+    static float& Radius(phBoundCapsule* capsule) { return capsule->m_radius.x; }
+    static float Radius(const phBoundCapsule* capsule) { return capsule->m_radius.x; }
+    static uint32_t HitMaterial(const phBoundCapsule* capsule) { return capsule->m_materialId; }
 };
 
 /** Slot 37 @ 0x822A2FE8 | size: 0xDC. Rebuilds the box and both radii. */
-void phBoundCapsule_RecalcBounds(void* thisPtr) {
-    phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
+void phBoundCapsule::CalculateExtents() {
     const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};
-    const float radius = capsule->m_radius.x;
-    const float halfLength = capsule->m_length.x * 0.5f;
+    const float radius = m_radius.x;
+    const float halfLength = m_length.x * 0.5f;
 
-    capsule->m_radiusAboutCentroid = halfLength + radius;
-    capsule->m_radiusAboutOrigin = capsule->m_radiusAboutCentroid;
-    capsule->m_boxMax.x = radius;
-    capsule->m_boxMax.y = capsule->m_radiusAboutCentroid;
-    capsule->m_boxMax.z = radius;  // w keeps its old value
-    capsule->m_boxMin = zero - capsule->m_boxMax;
+    m_radiusAboutCentroid = halfLength + radius;
+    m_radiusAboutOrigin = m_radiusAboutCentroid;
+    m_boxMax.x = radius;
+    m_boxMax.y = m_radiusAboutCentroid;
+    m_boxMax.z = radius;  // w keeps its old value
+    m_boxMin = zero - m_boxMax;
 
-    if (capsule->m_hasCentroidOffset) {
-        const phVec4 offset = capsule->m_centroidOffset;
-        capsule->m_boxMax = capsule->m_boxMax + offset;
-        capsule->m_boxMin = capsule->m_boxMin + offset;
+    if (m_hasCentroidOffset) {
+        const phVec4 offset = m_centroidOffset;
+        m_boxMax = m_boxMax + offset;
+        m_boxMin = m_boxMin + offset;
         const float y = halfLength + fabsf(offset.y);
-        capsule->m_radiusAboutOrigin = sqrtf(y * y + offset.z * offset.z + offset.x * offset.x) + radius;
+        m_radiusAboutOrigin = sqrtf(y * y + offset.z * offset.z + offset.x * offset.x) + radius;
     }
 }
 
-/** Constructor @ 0x822A2E08 | size: 0x94. Unit radius and length, at the origin. */
-void phBoundCapsule_Constructor(void* thisPtr) {
-    phBound_Constructor(thisPtr);
-    phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    capsule->m_pVtable = 0x82058AAC;
-    capsule->m_radius = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
-    capsule->m_length = {1.0f, 1.0f, 1.0f, 0.0f};
-    capsule->m_materialId = 0;
-    capsule->m_type = PH_BOUND_CAPSULE;
-    capsule->m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
-    phBoundCapsule_RecalcBounds(thisPtr);
-    for (uint32_t& value : capsule->m_unkC4) {
-        value = 0;
-    }
+/** @ 0x822A2E08 | size: 0x94 */
+phBoundCapsule::phBoundCapsule()
+    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0), m_unkC4() {
+    m_type = PH_BOUND_CAPSULE;
+    m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
+    phBoundCapsule::CalculateExtents();
 }
 
 /**
@@ -87,52 +50,38 @@ void phBoundCapsule_Constructor(void* thisPtr) {
  *
  * World-space centroid, cap centres and axis. A zero length gives a NaN axis.
  */
-void phBoundCapsule_CalcAABB(void* thisPtr, const phMat44* matrix) {
-    phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    if (capsule->m_unk07 == 0) {
+void phBoundCapsule::UpdateWorldSpace(const phMat44* matrix) {
+    if (!m_updatesWorldSpace) {
         return;
     }
-    phBound_CalcAABB(thisPtr, matrix);
+    phBound::UpdateWorldSpace(matrix);
 
-    phVec4 endA = capsule->m_centroidOffset;
-    phVec4 endB = capsule->m_centroidOffset;
-    endA.y += capsule->m_length.x * 0.5f;
-    endB.y -= capsule->m_length.x * 0.5f;
-    capsule->m_worldEndA = phTransformPoint(*matrix, endA);
-    capsule->m_worldEndB = phTransformPoint(*matrix, endB);
-    const phVec4 axis = capsule->m_worldEndB - capsule->m_worldEndA;
-    capsule->m_worldAxis = axis * (1.0f / sqrtf(phDot3(axis, axis)));
+    phVec4 endA = m_centroidOffset;
+    phVec4 endB = m_centroidOffset;
+    endA.y += m_length.x * 0.5f;
+    endB.y -= m_length.x * 0.5f;
+    m_worldEndA = phTransformPoint(*matrix, endA);
+    m_worldEndB = phTransformPoint(*matrix, endB);
+    const phVec4 axis = m_worldEndB - m_worldEndA;
+    m_worldAxis = axis * (1.0f / sqrtf(phDot3(axis, axis)));
 }
 
-/**
- * Slot 18 @ 0x822A32B8 | size: 0x1D4
- *
- * Tests a local-space point. If it is inside and `hit` is given, records how
- * to push it out: the surface point, the normal and the depth.
- */
-uint8_t phBoundCapsule_ContainsPoint(void* thisPtr, const phVec4* point, phSegmentHit* hit) {
-    return phCapsule_ContainsPoint<phBoundCapsuleLayout>(thisPtr, point, hit);
+/** Slot 18 @ 0x822A32B8 | size: 0x1D4 */
+bool phBoundCapsule::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
+    return phCapsule_ContainsPoint(this, point, hit);
 }
 
 // ── Segment tests ───────────────────────────────────────────────────────────
 
-/** @ 0x822A4808 | size: 0xD0. Unit normal at a point on the surface of the given part. */
-void phBoundCapsule_NormalAt(phVec4* out, const phBoundCapsuleLayout* capsule, const phVec4* local, int part) {
-    phCapsule_NormalAt(out, capsule, local, part);
+/** @ 0x822A4808 | size: 0xD0 */
+void phBoundCapsule::GetNormalAt(phVec4* out, const phVec4* point, int part) const {
+    phCapsule_NormalAt(out, this, point, part);
 }
 
-/**
- * @ 0x822A4338 | size: 0x4D0
- *
- * Crossings of a segment with the surface, in the capsule's own frame. Returns
- * how many of them lie on the segment; a single one is always stored as the
- * near one. For each it gives the parameter, the place along the axis (0 at the
- * -y cap centre, 1 at the +y one; taken from the infinite cylinder) and the part.
- */
-int phBoundCapsule_ClipSegment(const phBoundCapsuleLayout* capsule, const phVec4* start, const phVec4* end,
-                               float* outNear, float* outFar, float* outAlongNear, float* outAlongFar,
-                               int* outPartNear, int* outPartFar) {
-    return phCapsule_ClipSegment(capsule, start, end, outNear, outFar, outAlongNear, outAlongFar, outPartNear,
+/** @ 0x822A4338 | size: 0x4D0 */
+int phBoundCapsule::ClipSegment(const phVec4* start, const phVec4* end, float* outNear, float* outFar,
+                                float* outAlongNear, float* outAlongFar, int* outPartNear, int* outPartFar) const {
+    return phCapsule_ClipSegment(this, start, end, outNear, outFar, outAlongNear, outAlongFar, outPartNear,
                                  outPartFar);
 }
 
@@ -142,42 +91,41 @@ int phBoundCapsule_ClipSegment(const phBoundCapsuleLayout* capsule, const phVec4
  * First entry of a local-space segment, not beyond `maxT`. A segment that
  * starts inside does not hit. `hit` may be null.
  */
-uint8_t phBoundCapsule_TestSegment(const void* thisPtr, const phSegment* segment, phSegmentHit* hit, float maxT) {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    const phVec4 start = ToCapsuleFrame(capsule, segment->start);
-    if (phCapsuleTraits<phBoundCapsuleLayout>::Contains(capsule, start)) {
-        return 0;
+bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
+    const phVec4 start = ToCapsuleFrame(this, segment->start);
+    if (ContainsPointInFrame(&start)) {
+        return false;
     }
-    const phVec4 end = ToCapsuleFrame(capsule, segment->end);
+    const phVec4 end = ToCapsuleFrame(this, segment->end);
     float t, tFar, along, alongFar;
     int part, partFar;
-    if (phBoundCapsule_ClipSegment(capsule, &start, &end, &t, &tFar, &along, &alongFar, &part, &partFar) == 0 ||
+    if (ClipSegment(&start, &end, &t, &tFar, &along, &alongFar, &part, &partFar) == 0 ||
         t > maxT) {
-        return 0;
+        return false;
     }
     if (hit != nullptr) {
         const phVec4 travelled = (segment->end - segment->start) * t;
         const phVec4 local = start + travelled;
         phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-        phBoundCapsule_NormalAt(&normal, capsule, &local, part);
+        &normal->GetNormalAt(this, &local, part);
         hit->m_position = segment->start + travelled;
         hit->m_normal = normal;
         const float behind = phDot3(hit->m_position - segment->end, normal);
         phSegmentHit_SetCommon(hit, t, phSelect(-behind, 0.0f, behind), static_cast<uint16_t>(part),
-                               capsule->m_materialId, 1);
+                               m_materialId, 1);
     }
-    return 1;
+    return true;
 }
 
 /** One crossing of a segment, for slot 20. `from` is the end of the segment that `unk44` is about. */
-static void WriteCrossing(const phBoundCapsuleLayout* capsule, const phSegment* segment, const phVec4& start,
+static void WriteCrossing(const phBoundCapsule* capsule, const phSegment* segment, const phVec4& start,
                           const phVec4& from, float t, int part, phSegmentHit* hit) {
     const phVec4 travelled = (segment->end - segment->start) * t;
     const phVec4 local = start + travelled;
     phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-    phBoundCapsule_NormalAt(&normal, capsule, &local, part);
+    &normal->GetNormalAt(capsule, &local, part);
     phSegmentHit_SetCommon(hit, t, 0.0f, static_cast<uint16_t>(part), capsule->m_materialId,
-                           phCapsuleTraits<phBoundCapsuleLayout>::Contains(capsule, from));
+                           capsule->ContainsPointInFrame(&from));
     hit->m_position = segment->start + travelled;
     hit->m_normal = normal;
 }
@@ -190,15 +138,14 @@ static void WriteCrossing(const phBoundCapsuleLayout* capsule, const phSegment* 
  * both but counts once, as `first`. Unlike the sphere, this sets m_startsOutside if the
  * start (or for a second crossing the end) of the segment is inside.
  */
-int phBoundCapsule_TestSegmentBothWays(const void* thisPtr, const phSegment* segment, phSegmentHit* first,
-                                       phSegmentHit* last, float maxT, float minT) {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    const phVec4 start = ToCapsuleFrame(capsule, segment->start);
-    const phVec4 end = ToCapsuleFrame(capsule, segment->end);
+int phBoundCapsule::TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last,
+                                        float maxT, float minT) {
+    const phVec4 start = ToCapsuleFrame(this, segment->start);
+    const phVec4 end = ToCapsuleFrame(this, segment->end);
     float tNear, tFar, alongNear, alongFar;
     int partNear, partFar;
-    const int crossings = phBoundCapsule_ClipSegment(capsule, &start, &end, &tNear, &tFar, &alongNear, &alongFar,
-                                                     &partNear, &partFar);
+    const int crossings = ClipSegment(&start, &end, &tNear, &tFar, &alongNear, &alongFar, &partNear,
+                                               &partFar);
     if (crossings <= 0) {
         return 0;
     }
@@ -207,18 +154,18 @@ int phBoundCapsule_TestSegmentBothWays(const void* thisPtr, const phSegment* seg
     if (tNear < maxT) {
         hits = 1;
         if (first != nullptr) {
-            WriteCrossing(capsule, segment, start, start, tNear, partNear, first);
+            WriteCrossing(this, segment, start, start, tNear, partNear, first);
         }
     }
     if (crossings == 2) {
         if (tFar > minT) {
             hits++;
             if (last != nullptr) {
-                WriteCrossing(capsule, segment, start, end, tFar, partFar, last);
+                WriteCrossing(this, segment, start, end, tFar, partFar, last);
             }
         }
     } else if (crossings == 1 && tNear > minT && last != nullptr) {
-        WriteCrossing(capsule, segment, start, start, tNear, partNear, last);
+        WriteCrossing(this, segment, start, start, tNear, partNear, last);
     }
     return hits;
 }
@@ -226,30 +173,29 @@ int phBoundCapsule_TestSegmentBothWays(const void* thisPtr, const phSegment* seg
 // ── Sphere tests ────────────────────────────────────────────────────────────
 
 /** Slot 21 @ 0x822A3948 | size: 0x1C8. Tests a sphere given in local space. */
-uint8_t phBoundCapsule_TestSphere(const void* thisPtr, const phVec4* centre, float radius, phSegmentHit* hit) {
-    return phCapsule_TestSphere<phBoundCapsuleLayout>(thisPtr, centre, radius, hit);
+bool phBoundCapsule::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
+    return phCapsule_TestSphere(this, centre, radius, hit);
 }
 
 /** Slot 24 @ 0x822A3B10 | size: 0x160. Tests a sphere given in world space. The part is not set. */
-uint8_t phBoundCapsule_TestWorldSphere(const void* thisPtr, const phVec4* centre, float radius, phSegmentHit* hit) {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    float along = phDot3(*centre - capsule->m_worldEndA, capsule->m_worldAxis);
-    along = phSelect(along, phSelect(along - capsule->m_length.x, capsule->m_length.x, along), 0.0f);
-    const phVec4 nearest = capsule->m_worldAxis * along + capsule->m_worldEndA;
+bool phBoundCapsule::TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
+    float along = phDot3(*centre - m_worldEndA, m_worldAxis);
+    along = phSelect(along, phSelect(along - m_length.x, m_length.x, along), 0.0f);
+    const phVec4 nearest = m_worldAxis * along + m_worldEndA;
     const float distanceSq = phDot3(nearest - *centre, nearest - *centre);
-    const float reach = capsule->m_radius.x + radius;
+    const float reach = m_radius.x + radius;
     if (!(reach * reach - distanceSq >= 0.0f)) {
-        return 0;
+        return false;
     }
     if (hit != nullptr) {
         const float distance = sqrtf(distanceSq);
         const float depth = reach - distance;
         const phVec4 normal = phScale3(*centre - nearest, 1.0f / distance);
-        phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, capsule->m_materialId, depth < radius);
+        phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, m_materialId, depth < radius);
         hit->m_position = *centre - normal * (radius - depth);
         hit->m_normal = normal;
     }
-    return 1;
+    return true;
 }
 
 /**
@@ -258,21 +204,20 @@ uint8_t phBoundCapsule_TestWorldSphere(const void* thisPtr, const phVec4* centre
  * The world-space sphere test for vector registers: `centre` and `radius` (a
  * splat) come in v1 and v2, and the depth goes out as a splat.
  */
-uint8_t phBoundCapsule_TestWorldSphereVec(const void* thisPtr, const phVec4* centre, phVec4* outPosition,
-                                          phVec4* outNormal, phVec4* outDepth, const phVec4* radius) {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    const float length = capsule->m_length.x;
-    float along = phDot3(capsule->m_worldAxis, *centre - capsule->m_worldEndA);
+bool phBoundCapsule::TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal,
+                                        phVec4* outDepth, const phVec4* radius) {
+    const float length = m_length.x;
+    float along = phDot3(m_worldAxis, *centre - m_worldEndA);
     if (0.0f > along) {
         along = 0.0f;
     } else if (along > length) {
         along = length;
     }
-    const phVec4 nearest = capsule->m_worldAxis * along + capsule->m_worldEndA;
+    const phVec4 nearest = m_worldAxis * along + m_worldEndA;
     const float distanceSq = phDot3(nearest - *centre, nearest - *centre);
-    const phVec4 reach = *radius + capsule->m_radius;
+    const phVec4 reach = *radius + m_radius;
     if (!(reach.x * reach.x >= distanceSq && reach.y * reach.y >= distanceSq && reach.z * reach.z >= distanceSq)) {
-        return 0;
+        return false;
     }
     const float distance = sqrtf(distanceSq);
     const phVec4 normal = phScale3(*centre - nearest, 1.0f / distance);
@@ -282,7 +227,7 @@ uint8_t phBoundCapsule_TestWorldSphereVec(const void* thisPtr, const phVec4* cen
                     centre->w};
     *outNormal = normal;
     *outDepth = depth;
-    return 1;
+    return true;
 }
 
 /**
@@ -292,10 +237,9 @@ uint8_t phBoundCapsule_TestWorldSphereVec(const void* thisPtr, const phVec4* cen
  * `start`, in local space. With `firstContact` the hit is where the surfaces
  * first meet; otherwise it is the point of the path nearest to the axis.
  */
-uint8_t phBoundCapsule_TestMovingSphere(void* thisPtr, const phVec4* start, const phVec4* travel, float radius,
-                                        float travelLength, phSegmentHit* hit, uint8_t firstContact) {
-    return phCapsule_TestMovingSphere<phBoundCapsuleLayout>(thisPtr, start, travel, radius, travelLength, hit,
-                                                            firstContact);
+bool phBoundCapsule::TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
+                                      phSegmentHit* hit, bool firstContact) {
+    return phCapsule_TestMovingSphere(this, start, travel, radius, travelLength, hit, firstContact);
 }
 
 /**
@@ -304,8 +248,8 @@ uint8_t phBoundCapsule_TestMovingSphere(void* thisPtr, const phVec4* start, cons
  * Contact between this capsule (object A) and a sphere (object B). First looks
  * for the moment of contact during the step, then for an overlap at its end.
  */
-bool phBoundCapsule_FindImpactsToSphere(void* thisPtr, phImpactListLayout* impacts) {
-    return phCapsule_FindImpactsToSphere(thisPtr, impacts);
+bool phBoundCapsule::FindImpactsToSphere(phImpactListLayout* impacts) {
+    return phCapsule_FindImpactsToSphere(this, impacts);
 }
 
 /**
@@ -315,62 +259,54 @@ bool phBoundCapsule_FindImpactsToSphere(void* thisPtr, phImpactListLayout* impac
  * bounds moved, first looks for contacts during the step. Without any, tests for
  * an overlap at the end of the step; parallel capsules can get two contacts.
  */
-bool phBoundCapsule_FindImpactsToCapsule(void* thisPtr, phImpactListLayout* impacts) {
-    return phCapsule_FindImpactsToCapsule<phBoundCapsuleLayout>(thisPtr, impacts);
+bool phBoundCapsule::FindImpactsToCapsule(phImpactListLayout* impacts) {
+    return phCapsule_FindImpactsToCapsule(this, impacts);
 }
 
 /** Slot 36, Load_v110 @ 0x822A6828 | size: 0x1B8. The length comes first, then the radius. */
-bool phBoundCapsule_Load(void* thisPtr, void* tokenizer) {
+bool phBoundCapsule::Load_v110(void* tokenizer) {
     const float length = phBoundLoad_NamedFloat(tokenizer);
     const float radius = phBoundLoad_NamedFloat(tokenizer);
-    static_cast<rage::phBoundCapsule*>(thisPtr)->InitializeCapsule(radius, length);
-    phBoundLoad_Centroids(thisPtr, tokenizer);
+    SetDimensions(radius, length);
+    phBoundLoad_Centroids(this, tokenizer);
     if (phBoundLoad_MaterialCount(tokenizer) == 1) {
-        phLayout<phBoundCapsuleLayout>(thisPtr)->m_materialId = phBound_LoadMaterial(tokenizer);
+        m_materialId = phBound_LoadMaterial(tokenizer);
     }
     return true;
 }
 
-namespace rage {
-
 /** Slot 13 @ 0x822A2E00 | size: 0x8 */
-void phBoundCapsule::SetMaterialIndex(uint32_t index) {
-    phLayout<phBoundCapsuleLayout>(this)->m_materialId = index;
+void phBoundCapsule::SetMaterial(uint32_t materialId) {
+    m_materialId = materialId;
 }
 
 /** Slot 12 @ 0x8256FBD0 | size: 0x8 */
-uint32_t phBoundCapsule::GetMaterialIndex() const {
-    return phLayout<phBoundCapsuleLayout>(this)->m_materialId;
+uint32_t phBoundCapsule::GetMaterialId(int /*index*/) const {
+    return m_materialId;
 }
 
 /** Slot 8 @ 0x822A2DB0 | size: 0x2C. (4/3 r + L) r^2 pi. */
 float phBoundCapsule::GetVolume() const {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(this);
-    const float radius = capsule->m_radius.x;
-    return (radius * 1.3333334f + capsule->m_length.x) * radius * radius * 3.1415927f;
+    const float radius = m_radius.x;
+    return (radius * 1.3333334f + m_length.x) * radius * radius * 3.1415927f;
 }
 
-/** Slot 11 @ 0x822A2DE0 | size: 0x20. */
-const phMaterial* phBoundCapsule::GetMaterial() {
-    return phBound_GetMaterial(phLayout<phBoundCapsuleLayout>(this)->m_materialId);
+/** Slot 11 @ 0x822A2DE0 | size: 0x20 */
+const rage::phMaterial* phBoundCapsule::GetMaterial(int /*index*/) const {
+    return phBound_GetMaterial(m_materialId);
 }
 
-/**
- * Point test in the capsule's own frame @ 0x822A4288 | size: 0xAC
- *
- * Returns 1 inside or on the surface. A NaN coordinate counts as inside.
- */
-int32_t phBoundCapsule::TestPointContainment(const float* point) {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(this);
-    const float radius = capsule->m_radius.x;
-    const float halfLength = capsule->m_length.x * 0.5f;
-    const float x = point[0];
-    const float y = point[1];
-    const float z = point[2];
+/** @ 0x822A4288 | size: 0xAC. A NaN coordinate counts as inside. */
+bool phBoundCapsule::ContainsPointInFrame(const phVec4* point) const {
+    const float radius = m_radius.x;
+    const float halfLength = m_length.x * 0.5f;
+    const float x = point->x;
+    const float y = point->y;
+    const float z = point->z;
     const float radiusSq = radius * radius;
 
     if (y > radius + halfLength || y < -(radius + halfLength) || x * x + z * z > radiusSq) {
-        return 0;
+        return false;
     }
     if (y > halfLength) {
         const float above = y - halfLength;
@@ -380,50 +316,33 @@ int32_t phBoundCapsule::TestPointContainment(const float* point) {
         const float below = y + halfLength;
         return !(below * below + z * z + x * x > radiusSq);
     }
-    return 1;
+    return true;
 }
 
-/**
- * Sets the dimensions @ 0x822A2EA0 | size: 0x84
- *
- * The declaration in ph_physics.hpp calls these halfHeight and radius; they are
- * the radius and the length. Recentres the bound and calls slot 37.
- */
-void phBoundCapsule::InitializeCapsule(float radius, float length) {
-    phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(this);
-    capsule->m_radius = phSplat(radius);
-    capsule->m_length = phSplat(length);
-    capsule->m_radiusAboutCentroid = length * 0.5f + radius;
-    capsule->m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
-    phGuestVCall<37>(this);
+/** @ 0x822A2EA0 | size: 0x84 */
+void phBoundCapsule::SetDimensions(float radius, float length) {
+    m_radius = phSplat(radius);
+    m_length = phSplat(length);
+    m_radiusAboutCentroid = length * 0.5f + radius;
+    m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
+    CalculateExtents();
 }
 
-/** Slot 33 @ 0x822A3268 | size: 0x50. Reach along `direction`; `aboutCentroid` leaves the offset out. */
-float phBoundCapsule::GetBoundingDistance(const float* direction, uint8_t aboutCentroid) const {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(this);
-    const float reach = capsule->m_length.x * fabsf(direction[1]) * 0.5f + capsule->m_radius.x;
-    if (aboutCentroid != 0) {
-        return reach;
-    }
-    return phDot3(capsule->m_centroidOffset, *reinterpret_cast<const phVec4*>(direction)) + reach;
+/** Slot 33 @ 0x822A3268 | size: 0x50 */
+float phBoundCapsule::GetReach(const phVec4* direction, bool fromCentroid) const {
+    const float reach = m_length.x * fabsf(direction->y) * 0.5f + m_radius.x;
+    return fromCentroid ? reach : phDot3(m_centroidOffset, *direction) + reach;
 }
 
-/** Slot 34 @ 0x822A2F28 | size: 0xBC. The copy starts with one reference. */
-void phBoundCapsule::CopyFrom(const phBoundCapsule* source) {
-    phBound_CopyBase(this, source);
-    memcpy(reinterpret_cast<uint8_t*>(this) + 0x70, reinterpret_cast<const uint8_t*>(source) + 0x70,
-           sizeof(phBoundCapsuleLayout) - 0x70);
-    phLayout<phBoundCapsuleLayout>(this)->m_refCount = 1;
+/** Slot 34 @ 0x822A2F28 | size: 0xBC */
+void phBoundCapsule::Copy(const phBound* source) {
+    *this = *static_cast<const phBoundCapsule*>(source);
+    m_refCount = 1;
 }
 
-} // namespace rage
-
-/**
- * Slot 9 @ 0x822A3258 | size: 0x10
- *
- * The original returns the vector by value (r3 result, r4 bound, f1 mass).
- */
-void phBoundCapsule_GetInertia(float* outInertia, const void* thisPtr, float mass) {
-    const phBoundCapsuleLayout* capsule = phLayout<phBoundCapsuleLayout>(thisPtr);
-    phBound_CapsuleInertia(mass, capsule->m_radius.x, capsule->m_length.x, outInertia);
+/** Slot 9 @ 0x822A3258 | size: 0x10 */
+phVec4 phBoundCapsule::GetInertia(float mass) const {
+    phVec4 inertia;
+    phBound_CapsuleInertia(mass, m_radius.x, m_length.x, &inertia);
+    return inertia;
 }

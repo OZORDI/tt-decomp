@@ -46,7 +46,7 @@ static_assert(sizeof(phPolytreeCell) == 4, "phPolytreeCell");
 
 struct phPolytree {
     uint32_t m_pRoot;         // +0x00  phPolytreeCell
-    uint32_t m_pBound;        // +0x04  phBoundTreeLayout
+    uint32_t m_pBound;        // +0x04  phBoundTree
     int32_t  m_polygonCount;  // +0x08
     int32_t  m_vertexCount;   // +0x0C
     uint32_t m_pIndices;      // +0x10  uint16_t[], the polygons of the leaves
@@ -161,7 +161,7 @@ template <class Tree> struct phPolytreeCode {
     }
 
     static bool TouchesBox(int polygonIndex) {
-        const phBoundGeometryLayout* bound = phGuestPtr<const phBoundGeometryLayout>(Work::bound);
+        const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(Work::bound);
         const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons) + polygonIndex;
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
         const phVec4* fourth = polygon->m_vertex[3] != 0 ? &vertices[polygon->m_vertex[3]] : nullptr;
@@ -300,7 +300,7 @@ template <class Tree> struct phPolytreeCode {
         if (Work::polygonCount <= 0) {
             return;
         }
-        const phBoundGeometryLayout* bound = phGuestPtr<const phBoundGeometryLayout>(Work::bound);
+        const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(Work::bound);
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         int count = 0;
         for (int i = 0; i < Work::polygonCount; i++) {
@@ -427,7 +427,7 @@ template <class Tree> struct phPolytreeCode {
      * earlier one. Without `hit` any polygon will do.
      */
     static bool TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
-        phBoundGeometryLayout* bound = phGuestPtr<phBoundGeometryLayout>(tree->m_pBound);
+        phBoundPolyhedron* bound = phGuestPtr<phBoundPolyhedron>(tree->m_pBound);
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
         Work::walkStart = segment->start;
@@ -487,7 +487,7 @@ template <class Tree> struct phPolytreeCode {
                 hit->m_startsOutside = polygonHit.m_startsOutside;
                 hit->m_compositePart = polygonHit.m_compositePart;
                 hit->m_materialId = polygonHit.m_materialId;
-                hit->m_materialId = phGuestVCall<12, uint32_t>(bound, hit->m_materialId);
+                hit->m_materialId = bound->GetMaterialId(hit->m_materialId);
                 Work::hitCount++;
                 maxT = hit->m_t;
             }
@@ -526,7 +526,7 @@ template <class Tree> struct phPolytreeCode {
         uint32_t listed;
         Tree::FindInBox(tree, &centre, query->m_boxRadius, &box, &centre, &polygonCount, &listed);
 
-        phBoundGeometryLayout* bound = phGuestPtr<phBoundGeometryLayout>(tree->m_pBound);
+        phBoundPolyhedron* bound = phGuestPtr<phBoundPolyhedron>(tree->m_pBound);
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
         query->m_hitCount = 0;
@@ -546,7 +546,7 @@ template <class Tree> struct phPolytreeCode {
                 if (hit == nullptr) {
                     return true;
                 }
-                hit->m_materialId = phGuestVCall<12, uint32_t>(bound, hit->m_materialId);
+                hit->m_materialId = bound->GetMaterialId(hit->m_materialId);
                 hit->m_part = index;
                 isHit = true;
             }
@@ -629,7 +629,7 @@ template <class Tree> struct phPolytreeCode {
     /** Makes the tree of a bound and reads its cells. The limits are kept for the tools. */
     static void Load(void* self, void* tokenizer, int cellCount, int indexCount, int maxHeight, int maxPerCell,
                      float maxDuplication, const phVec4* boxMin, const phVec4* boxMax) {
-        phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+        phBoundTree* bound = phLayout<phBoundTree>(self);
         phPolytree* tree = phGuestPtr<phPolytree>(phHeap_Allocate(sizeof(phPolytree)));
         if (tree != nullptr) {
             Tree::Construct(tree);

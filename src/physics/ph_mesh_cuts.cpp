@@ -34,9 +34,8 @@ void phMesh_PushAway(phVec4* point, const phVec4* from) {
  * How far the mesh reaches along `direction`, over its current and its last
  * position. Also gives the direction in the space of the mesh.
  */
-float phBoundGeometry_MaxExtent(const void* self, const phVec4* direction, const phMat44* matrix,
+float phBoundGeometry_MaxExtent(const phBoundPolyhedron* bound, const phVec4* direction, const phMat44* matrix,
                                 const phVec4* lastPosition, phVec4* outLocalDirection) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     const phVec4 local = phUnrotate(*matrix, *direction);
     *outLocalDirection = local;
     const phVec4* vertices = phMesh_Corners(bound);
@@ -57,10 +56,9 @@ float phBoundGeometry_MaxExtent(const void* self, const phVec4* direction, const
  * `points` are the vertices in the space of that mesh. A vertex is skipped if
  * it lies below `limit` in both directions, and an edge if both ends do.
  */
-static void ListCandidates(void* self, float radiusSq, phMeshPath* paths, phMeshEdgeCuts* edges,
+static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath* paths, phMeshEdgeCuts* edges,
                            const phMat44* lastMatrix, float limit, const phVec4* direction, const phVec4* lastDirection, uint8_t* isSkipped,
                            const phVec4* points, int32_t* outPathCount, int32_t* outEdgeCount) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     const phVec4* vertices = phMesh_Corners(bound);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     for (int i = static_cast<int>(bound->m_vertexCount) - 1; i >= 0; i--) {
@@ -148,19 +146,18 @@ static void ListCandidates(void* self, float radiusSq, phMeshPath* paths, phMesh
  * step. An edge gives at most two cuts: the first and the last polygon.
  * Positions and face normals are in the space of the other mesh.
  */
-void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, const phMat44* lastMatrix,
-                              const phMat44* otherMatrix, const phMat44* otherLastMatrix, phMeshCut* cuts,
-                              int32_t* outCount, float limit, const phVec4* direction, const phVec4* lastDirection,
-                              uint8_t withPaths) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
-    const phBoundGeometryLayout* otherBound = phLayout<phBoundGeometryLayout>(other);
-    const int vertexCount = static_cast<int>(bound->m_vertexCount);
-    const uint32_t roundedCount = (bound->m_vertexCount + 3) & ~3u;
-    uint8_t* isSkipped = static_cast<uint8_t*>(__builtin_alloca(bound->m_vertexCount));
+void phBoundPolyhedron::FindCuts(void* other, const phMat44* matrix, const phMat44* lastMatrix,
+                                 const phMat44* otherMatrix, const phMat44* otherLastMatrix, phMeshCut* cuts,
+                                 int32_t* outCount, float limit, const phVec4* direction,
+                                 const phVec4* lastDirection, bool withPaths) {
+    const phBoundPolyhedron* otherBound = phLayout<phBoundGeometry>(other);
+    const int vertexCount = static_cast<int>(m_vertexCount);
+    const uint32_t roundedCount = (m_vertexCount + 3) & ~3u;
+    uint8_t* isSkipped = static_cast<uint8_t*>(__builtin_alloca(m_vertexCount));
     phVec4* points = static_cast<phVec4*>(__builtin_alloca(roundedCount * sizeof(phVec4)));
     float* heights = static_cast<float*>(__builtin_alloca(roundedCount * sizeof(float)));
     phMeshEdgeCuts* edges =
-        static_cast<phMeshEdgeCuts*>(__builtin_alloca(bound->m_polygonCount * 4 * sizeof(phMeshEdgeCuts)));
+        static_cast<phMeshEdgeCuts*>(__builtin_alloca(m_polygonCount * 4 * sizeof(phMeshEdgeCuts)));
 
     phMat44 toOther;
     phMat44 relative;
@@ -169,17 +166,17 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
     Matrix_Multiply(&relative, const_cast<phMat44*>(matrix), &toOther);
     phMeshPath* paths = nullptr;
     if (withPaths) {
-        paths = static_cast<phMeshPath*>(__builtin_alloca(bound->m_vertexCount * sizeof(phMeshPath)));
+        paths = static_cast<phMeshPath*>(__builtin_alloca(m_vertexCount * sizeof(phMeshPath)));
         Matrix_InvertOrthonormal(&toOther.row[0].x, &otherLastMatrix->row[0].x);
         Matrix_Multiply(&lastRelative, const_cast<phMat44*>(lastMatrix), &toOther);
     }
-    phMat44_TransformPoints(&relative, phMesh_Corners(bound), points, static_cast<int>(roundedCount));
+    phMat44_TransformPoints(&relative, phMesh_Corners(this), points, static_cast<int>(roundedCount));
     int32_t pathCount;
     int32_t edgeCount;
-    ListCandidates(self, otherBound->m_radiusAboutOrigin * otherBound->m_radiusAboutOrigin, paths, edges,
+    ListCandidates(this, otherBound->m_radiusAboutOrigin * otherBound->m_radiusAboutOrigin, paths, edges,
                    &lastRelative, limit, direction, lastDirection, isSkipped, points, &pathCount, &edgeCount);
 
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
+    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
     const phVec4* otherVertices = phMesh_Corners(otherBound);
     for (int face = static_cast<int>(otherBound->m_polygonCount) - 1; face >= 0; face--) {
         const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(otherBound->m_pPolygons) + face;
@@ -214,7 +211,7 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
         if (path.m_polygon == 0xFFFF) {
             continue;
         }
-        phMeshCut_SetPath(&cuts[count++], self, other, path, points[path.m_vertex]);
+        phMeshCut_SetPath(&cuts[count++], this, other, path, points[path.m_vertex]);
     }
     for (int i = 0; i < edgeCount; i++) {
         const phMeshEdgeCuts& edge = edges[i];
@@ -222,14 +219,14 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
             if (count >= kMaxMeshCuts) {
                 break;
             }
-            phMeshCut_SetEdge(&cuts[count++], self, other, edge.m_edge, edge.m_firstPolygon, edge.m_firstT,
+            phMeshCut_SetEdge(&cuts[count++], this, other, edge.m_edge, edge.m_firstPolygon, edge.m_firstT,
                               edge.m_firstDepth, points, matrix);
         }
         if (edge.m_lastPolygon != 0xFFFF && edge.m_lastPolygon != edge.m_firstPolygon) {
             if (count >= kMaxMeshCuts) {
                 break;
             }
-            phMeshCut_SetEdge(&cuts[count++], self, other, edge.m_edge, edge.m_lastPolygon, edge.m_lastT,
+            phMeshCut_SetEdge(&cuts[count++], this, other, edge.m_edge, edge.m_lastPolygon, edge.m_lastT,
                               edge.m_lastDepth, points, matrix);
         }
     }
@@ -237,7 +234,7 @@ void phBoundGeometry_FindCuts(void* self, void* other, const phMat44* matrix, co
 }
 
 /** @ 0x822B2A50 | size: 0x250. Fills both tables of cuts. Returns false if there are none. */
-bool phMeshes_FindCuts(void* self, phImpactListLayout* impacts, const phVec4* separation, int32_t* outCountA,
+bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, const phVec4* separation, int32_t* outCountA,
                        int32_t* outCountB) {
     void* other = phGuestPtr<void>(impacts->m_pBound[1]);
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
@@ -248,7 +245,7 @@ bool phMeshes_FindCuts(void* self, phImpactListLayout* impacts, const phVec4* se
 
     phVec4 directionA;
     phVec4 directionB;
-    const float extentA = phBoundGeometry_MaxExtent(self, separation, matrixA, &lastA->row[3], &directionA);
+    const float extentA = phBoundGeometry_MaxExtent(bound, separation, matrixA, &lastA->row[3], &directionA);
     const float startB = -phBoundGeometry_MaxExtent(other, &opposite, matrixB, &lastB->row[3], &directionB);
     if (extentA < startB) {
         return false;
@@ -261,10 +258,10 @@ bool phMeshes_FindCuts(void* self, phImpactListLayout* impacts, const phVec4* se
     const phVec4 lastDirectionB = phUnrotate(*lastB, lastA->row[3] - lastB->row[3]);
     const uint8_t withPaths = impacts->m_unk08[0];
 
-    phGuestVCall<39>(self, other, matrixA, lastA, matrixB, lastB, &g_phMeshCutsA[0], outCountA,
+    phGuestVCall<39>(bound, other, matrixA, lastA, matrixB, lastB, &g_phMeshCutsA[0], outCountA,
                      startB - (positionA - lastPositionA >= 0.0f ? positionA : lastPositionA),
                      static_cast<const phVec4*>(&directionA), static_cast<const phVec4*>(&lastDirectionA), withPaths);
-    phGuestVCall<39>(other, self, matrixB, lastB, matrixA, lastA, &g_phMeshCutsB[0], outCountB,
+    phGuestVCall<39>(other, bound, matrixB, lastB, matrixA, lastA, &g_phMeshCutsB[0], outCountB,
                      (positionB - lastPositionB >= 0.0f ? lastPositionB : positionB) - extentA,
                      static_cast<const phVec4*>(&directionB), static_cast<const phVec4*>(&lastDirectionB), withPaths);
     return *outCountA + *outCountB > 0;
@@ -280,9 +277,8 @@ bool phMeshes_FindCuts(void* self, phImpactListLayout* impacts, const phVec4* se
  * added behind the cuts, unless it is there already. The neighbour for the edge
  * normal is that of the side after the vertex, whichever edge it is.
  */
-static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int added, int index,
+static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, int count, int added, int index,
                          const phMat44* matrix, int polygonIndex, const phPolygonLayout* polygon) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const int last = phPolygonLayout_VertexCount(*polygon) - 1;
     int previous = -1;
@@ -327,7 +323,7 @@ static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int
     int slot = count;
     for (; slot < count + added; slot++) {
         const phMeshCut& cut = cuts[slot];
-        if (phGuestPtr<void>(cut.m_pBound) == self && cut.m_endVertex == vertex && cut.m_startVertex == otherVertex) {
+        if (phGuestPtr<void>(cut.m_pBound) == bound && cut.m_endVertex == vertex && cut.m_startVertex == otherVertex) {
             break;
         }
     }
@@ -352,7 +348,7 @@ static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int
         cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + phMesh_NormalAt(polygons, neighbour));
     }
     cut->m_matrix = *matrix;
-    cut->m_pBound = phGuestAddress(self);
+    cut->m_pBound = phGuestAddress(bound);
     cut->m_pOther = cuts[found].m_pOther;
     cut->m_face = cuts[found].m_face;
     cut->m_pFace = cuts[found].m_pFace;
@@ -367,8 +363,7 @@ static bool AddInnerEdge(void* self, int vertex, phMeshCut* cuts, int count, int
 }
 
 /** @ 0x822B3658 | size: 0x138. Returns the number of edges added after the first `count` cuts. */
-int phMeshCuts_AddInnerEdges(void* self, phMeshCut* cuts, int count, const phMat44* matrix) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+int phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int count, const phMat44* matrix) {
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     int added = 0;
     for (int i = 0; i < count && count + added < kMaxMeshCuts; i++) {
@@ -379,12 +374,12 @@ int phMeshCuts_AddInnerEdges(void* self, phMeshCut* cuts, int count, const phMat
         const int vertex = cut.m_endIsInside ? cut.m_endVertex : cut.m_startVertex;
         const int polygon = cut.m_edge >> 2;
         const int side = cut.m_edge & 3;
-        if (AddInnerEdge(self, vertex, cuts, count, added, i, matrix, polygon, &polygons[polygon])) {
+        if (AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, polygon, &polygons[polygon])) {
             added++;
         }
         const int neighbour = polygons[polygon].m_neighbour[side];
         if (count + added < kMaxMeshCuts && neighbour != 0xFFFF &&
-            AddInnerEdge(self, vertex, cuts, count, added, i, matrix, neighbour, &polygons[neighbour])) {
+            AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, neighbour, &polygons[neighbour])) {
             added++;
         }
     }
@@ -420,11 +415,11 @@ void phMeshCuts_ToWorld(const phMat44* matrix, const phMat44* otherMatrix, phMes
  *
  * Completes the tables of cuts, moves them to world space and makes the impacts.
  */
-bool phMeshes_AddImpactsFromCuts(void* self, phImpactListLayout* impacts, const phVec4* separation, int32_t* countA,
+bool phMeshes_AddImpactsFromCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, const phVec4* separation, int32_t* countA,
                                  int32_t* countB) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
-    const int addedA = phMeshCuts_AddInnerEdges(self, g_phMeshCutsA, *countA, matrixA);
+    const int addedA = phMeshCuts_AddInnerEdges(bound, g_phMeshCutsA, *countA, matrixA);
     const int addedB =
         phMeshCuts_AddInnerEdges(phGuestPtr<void>(impacts->m_pBound[1]), g_phMeshCutsB, *countB, matrixB);
     phMeshCuts_ToWorld(matrixA, matrixB, g_phMeshCutsB, *countB);
@@ -437,6 +432,6 @@ bool phMeshes_AddImpactsFromCuts(void* self, phImpactListLayout* impacts, const 
         phMeshCuts_ToWorld(matrixB, matrixA, &g_phMeshCutsB[*countB], addedB);
         *countB += addedB;
     }
-    return phMeshes_MakeImpacts(self, separation, matrixA, &impacts->m_lastMatrix[0], matrixB,
+    return phMeshes_MakeImpacts(bound, separation, matrixA, &impacts->m_lastMatrix[0], matrixB,
                                 &impacts->m_lastMatrix[1], *countA, *countB, impacts);
 }

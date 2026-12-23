@@ -70,7 +70,7 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
         return true;
     }
     const int side = cut.m_edge & 3;
-    const phBoundGeometryLayout* bound = phGuestPtr<const phBoundGeometryLayout>(cut.m_pBound);
+    const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const phPolygonLayout& polygon = polygons[polygonIndex];
     const int neighbour = polygon.m_neighbour[side];
@@ -103,7 +103,7 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
  * True if a line through the vertex, against the normal of the polygon, comes
  * through the polygon. Puts the contact point on the polygon in `*position`.
  */
-static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, const phBoundGeometryLayout* other,
+static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, const phBoundPolyhedron* other,
                               phVec4* position) {
     phVec4 start, end;
     if ((cut.m_flags & PH_CUT_INNER_EDGE) == 0) {
@@ -154,7 +154,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
                                 phImpactLayout** impact, int* remaining, uint8_t isA) {
     const int otherSide = isA != 0 ? 1 : 0;
     const phMat44& otherMatrix = *phGuestPtr<const phMat44>(list->m_pMatrix[otherSide]);
-    const phBoundGeometryLayout* other = phGuestPtr<const phBoundGeometryLayout>(list->m_pBound[otherSide]);
+    const phBoundPolyhedron* other = phGuestPtr<const phBoundPolyhedron>(list->m_pBound[otherSide]);
     const float timeLimit = g_cm_frameTime * 1.5f;
 
     phVec4 travelA, travelB;
@@ -200,7 +200,7 @@ void phMeshCuts_AddVertexImpact(int vertex, phMeshCut* cuts, int count, const ph
                     cut->m_flags |= PH_CUT_APPROACHES;
                 }
             } else {
-                const phBoundLayout* own = phGuestPtr<const phBoundLayout>(list->m_pBound[isA != 0 ? 0 : 1]);
+                const phBound* own = phGuestPtr<const phBound>(list->m_pBound[isA != 0 ? 0 : 1]);
                 if (speed * timeLimit < -own->m_radiusAboutCentroid) {
                     continue;
                 }

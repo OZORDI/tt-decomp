@@ -16,9 +16,6 @@ namespace rage { void phBoundGeometry_Destruct(void* self); }                // 
 extern "C" uint32_t g_phCollisionFlags;                                      // @ 0x825C48E8
 void phMatrix33TransposeMultiply(float* out, const float* a, const float* b);  // @ 0x82296D20
 void phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
-bool phBoundGeometry_Load(void* self, void* tokenizer);                      // @ 0x82291738
-bool phBoundGeometry_FindImpactsToSphere(void* self, phImpactListLayout* impacts);   // @ 0x822B08A8
-bool phBoundGeometry_FindImpactsToCapsule(void* self, phImpactListLayout* impacts);  // @ 0x822B0F10
 
 const uint32_t kMeshCullableVtable = 0x82058E7C;  // base class of both bounds
 
@@ -27,12 +24,12 @@ template <class Bound> struct phBoundTreeCode {
     typedef typename Bound::Tree Tree;
 
     static phPolytree* GetTree(const void* self) {
-        return phGuestPtr<phPolytree>(phLayout<phBoundTreeLayout>(self)->m_pTree);
+        return phGuestPtr<phPolytree>(self->m_pTree);
     }
 
     /** Destructor of the bound with its tree. */
     static void Destroy(void* self, uint32_t vtable) {
-        phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+        phBoundTree* bound = phLayout<phBoundTree>(self);
         bound->m_pVtable = vtable;
         if (bound->m_pTree != 0) {
             phPolytreeCell* root = phGuestPtr<phPolytreeCell>(GetTree(self)->m_pRoot);
@@ -51,7 +48,7 @@ template <class Bound> struct phBoundTreeCode {
 
     /** Lists the polygons that a sphere touches. */
     static bool TestSphere(void* self, const phVec4* centre, float radius, phSegmentHit* hit) {
-        phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+        phBoundTree* bound = phLayout<phBoundTree>(self);
         Tree::FindInSphere(GetTree(self), centre, radius, reinterpret_cast<int32_t*>(&bound->m_listedPolygonCount),
                            &bound->m_pListedPolygons);
         return phBoundGeometry_FindSphereContact(centre, radius, self, hit);
@@ -59,7 +56,7 @@ template <class Bound> struct phBoundTreeCode {
 
     static bool TestMovingSphere(void* self, const phVec4* start, const phVec4* travel, float radius,
                                  float travelLength, phSegmentHit* hit, uint8_t firstContact) {
-        phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+        phBoundTree* bound = phLayout<phBoundTree>(self);
         const phVec4 end = *travel + *start;
         phMat44 box;
         phVec4 delta;
@@ -90,7 +87,7 @@ template <class Bound> struct phBoundTreeCode {
      * longer to hold the way that it went.
      */
     static void ListNear(void* self, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
-                         const phBoundLayout* other, const phMat44* matrix, const phVec4* centre, uint8_t withBox) {
+                         const phBound* other, const phMat44* matrix, const phVec4* centre, uint8_t withBox) {
         phMat44 box = {};
         box.row[0].x = 1.0f;
         box.row[1].y = 1.0f;
@@ -116,7 +113,7 @@ template <class Bound> struct phBoundTreeCode {
                 radius = sqrtf(travelSq) + radius;
             }
         }
-        phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+        phBoundTree* bound = phLayout<phBoundTree>(self);
         Tree::FindWithVertices(GetTree(self), centre, radius, &box, &boxCentre,
                                reinterpret_cast<int32_t*>(&bound->m_listedPolygonCount), &bound->m_pListedPolygons,
                                reinterpret_cast<int32_t*>(&bound->m_listedVertexCount), &bound->m_pListedVertices,
@@ -125,7 +122,7 @@ template <class Bound> struct phBoundTreeCode {
 
     /** Lists the polygons near object B of an impact list. Returns false if there are none. */
     static bool ListNearOther(void* self, phImpactListLayout* impacts, uint8_t withBox) {
-        const phBoundLayout* other = phGuestPtr<phBoundLayout>(impacts->m_pBound[1]);
+        const phBound* other = phGuestPtr<phBound>(impacts->m_pBound[1]);
         const phMat44* matrix = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
         const phMat44* otherMatrix = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
         phVec4 centre = otherMatrix->row[3] - matrix->row[3];
@@ -134,15 +131,15 @@ template <class Bound> struct phBoundTreeCode {
         }
         centre = phUnrotate(*matrix, centre);
         Bound::ListNear(self, otherMatrix, &impacts->m_lastMatrix[1], other, matrix, &centre, withBox);
-        return phLayout<phBoundTreeLayout>(self)->m_listedPolygonCount != 0;
+        return self->m_listedPolygonCount != 0;
     }
 
     static bool FindImpactsToSphere(void* self, phImpactListLayout* impacts) {
-        return ListNearOther(self, impacts, 0) && phBoundGeometry_FindImpactsToSphere(self, impacts);
+        return ListNearOther(self, impacts, 0) && self->FindImpactsToSphere(impacts);
     }
 
     static bool FindImpactsToCapsule(void* self, phImpactListLayout* impacts) {
-        return ListNearOther(self, impacts, 1) && phBoundGeometry_FindImpactsToCapsule(self, impacts);
+        return ListNearOther(self, impacts, 1) && self->FindImpactsToCapsule(impacts);
     }
 
     // ── Cuts with another mesh ──────────────────────────────────────────────
@@ -156,11 +153,11 @@ template <class Bound> struct phBoundTreeCode {
      */
     static int CutOwnEdges(void* self, void* other, const phMat44* otherMatrix, const phMat44* matrix,
                            phMeshCut* cuts, int maxCount, int32_t* outCount) {
-        const phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
+        const phBoundTree* bound = phLayout<phBoundTree>(self);
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         const phVec4* vertices = phMesh_Corners(bound);
         const phPolygonLayout* otherPolygons =
-            phGuestPtr<const phPolygonLayout>(phLayout<phBoundGeometryLayout>(other)->m_pPolygons);
+            phGuestPtr<const phPolygonLayout>(other->m_pPolygons);
         phMat44 toOther;
         phMatrix34_MultiplyTranspose(&toOther.row[0].x, &matrix->row[0].x, &otherMatrix->row[0].x);
         int left = maxCount;
@@ -184,8 +181,8 @@ template <class Bound> struct phBoundTreeCode {
                 const phSegment edge = {phTransformPoint(toOther, vertices[startVertex]),
                                         phTransformPoint(toOther, vertices[endVertex])};
                 phMeshCut* cut = cuts + (maxCount - left);
-                const int hitCount = phGuestVCall<20, int>(other, static_cast<const phSegment*>(&edge), cut,
-                                                           left > 1 ? cut + 1 : nullptr, 2.0f, -1.0f);
+                const int hitCount = other->TestSegmentBothWays(&edge, cut, left > 1 ? cut + 1 : nullptr, 2.0f,
+                                                                -1.0f);
                 if (hitCount <= 0) {
                     continue;
                 }
@@ -222,8 +219,8 @@ template <class Bound> struct phBoundTreeCode {
      */
     static int CutOtherEdges(void* self, void* other, const phMat44* toLocal, const phMat44* lastToLocal,
                              uint8_t withPaths, phMeshCut* cuts, int maxCount, int32_t* outCount) {
-        const phBoundTreeLayout* bound = phLayout<phBoundTreeLayout>(self);
-        const phBoundGeometryLayout* otherBound = phLayout<phBoundGeometryLayout>(other);
+        const phBoundTree* bound = phLayout<phBoundTree>(self);
+        const phBoundGeometry* otherBound = phLayout<phBoundGeometry>(other);
         const phVec4* otherVertices = phMesh_Corners(otherBound);
         const phPolygonLayout* otherPolygons = phGuestPtr<const phPolygonLayout>(otherBound->m_pPolygons);
         const int vertexCount = static_cast<int>(otherBound->m_vertexCount);
@@ -303,7 +300,7 @@ template <class Bound> struct phBoundTreeCode {
     static bool FindCuts(void* self, phImpactListLayout* impacts, phMeshCut* ownCuts, int maxOwnCuts,
                          int32_t* outOwnCount, phMeshCut* otherCuts, int maxOtherCuts, int32_t* outOtherCount) {
         void* other = phGuestPtr(impacts->m_pBound[1]);
-        const phBoundGeometryLayout* otherBound = phLayout<phBoundGeometryLayout>(other);
+        const phBoundGeometry* otherBound = phLayout<phBoundGeometry>(other);
         const phMat44* matrix = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
         const phMat44* otherMatrix = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
         const phMat44* otherLastMatrix = &impacts->m_lastMatrix[1];
@@ -311,7 +308,7 @@ template <class Bound> struct phBoundTreeCode {
         const phVec4 centre =
             phTree_ToLocal(*matrix, phTransformPoint(*otherMatrix, otherBound->m_centroidOffset));
         Bound::ListNear(self, otherMatrix, otherLastMatrix, otherBound, matrix, &centre, 1);
-        if (phLayout<phBoundTreeLayout>(self)->m_listedPolygonCount == 0) {
+        if (self->m_listedPolygonCount == 0) {
             return false;
         }
         Bound::CutOwnEdges(self, other, otherMatrix, &centre, matrix, ownCuts, maxOwnCuts, outOwnCount);
@@ -344,7 +341,7 @@ struct phBoundOctreeCode {
 
     static void FreeRoot(phPolytreeCell* root);
     static void ListNear(void* self, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
-                         const phBoundLayout* other, const phMat44* matrix, const phVec4* centre, uint8_t withBox);  // @ 0x82297C18
+                         const phBound* other, const phMat44* matrix, const phVec4* centre, uint8_t withBox);  // @ 0x82297C18
     static int  CutOwnEdges(void* self, void* other, const phMat44* otherMatrix, const phVec4* centre,
                             const phMat44* matrix, phMeshCut* cuts, int maxCount, int32_t* outCount);  // @ 0x82297F38
     static int  CutOtherEdges(void* self, void* other, const phMat44* toLocal, const phMat44* lastToLocal,
@@ -358,7 +355,7 @@ struct phBoundQuadtreeCode {
 
     static void FreeRoot(phPolytreeCell* root);
     static void ListNear(void* self, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
-                         const phBoundLayout* other, const phMat44* matrix, const phVec4* centre, uint8_t withBox);  // @ 0x822ADBD8
+                         const phBound* other, const phMat44* matrix, const phVec4* centre, uint8_t withBox);  // @ 0x822ADBD8
     static int  CutOwnEdges(void* self, void* other, const phMat44* otherMatrix, const phVec4* centre,
                             const phMat44* matrix, phMeshCut* cuts, int maxCount, int32_t* outCount);
     static int  CutOtherEdges(void* self, void* other, const phMat44* toLocal, const phMat44* lastToLocal,

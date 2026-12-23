@@ -64,7 +64,7 @@ static float Lane(const phVec4& v, int i) {
     return (&v.x)[i];
 }
 
-static phVec4 HalfExtents(const phBoundLayout* bound) {
+static phVec4 HalfExtents(const phBound* bound) {
     return bound->m_hasCentroidOffset ? bound->m_boxMax - bound->m_centroidOffset : bound->m_boxMax;
 }
 
@@ -76,10 +76,10 @@ static phVec4 HalfExtents(const phBoundLayout* bound) {
  * Contact between this box (object A) and a sphere (object B). First looks for
  * the moment of contact during the step, then for an overlap at its end.
  */
-bool phBoundBox_FindImpactsToSphere(void* self, phImpactListLayout* impacts) {
+bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
     const phMat44* matrixA = Matrix(impacts->m_pMatrix[0]);
     const phMat44* matrixB = Matrix(impacts->m_pMatrix[1]);
-    const phBoundLayout* other = phGuestPtr<phBoundLayout>(impacts->m_pBound[1]);
+    const phBound* other = phGuestPtr<phBound>(impacts->m_pBound[1]);
     const float otherRadius = other->m_radiusAboutCentroid;
 
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];
@@ -97,14 +97,12 @@ bool phBoundBox_FindImpactsToSphere(void* self, phImpactListLayout* impacts) {
     const float travelLength = sqrtf(phDot3(localTravel, localTravel));
     if (travelLength > 1e-6f) {
         const phVec4 start = localCentre - localTravel;
-        if (phGuestVCall<22, uint8_t>(self, static_cast<const phVec4*>(&start),
-                                      static_cast<const phVec4*>(&localTravel), otherRadius, travelLength, &hit,
-                                      static_cast<uint8_t>(1))) {
+        if (TestMovingSphere(&start, &localTravel, otherRadius, travelLength, &hit, true)) {
             positionB = localTravel * (hit.m_depth / travelLength) + hit.m_position;
             found = true;
         }
     }
-    if (!found && phGuestVCall<21, uint8_t>(self, static_cast<const phVec4*>(&localCentre), otherRadius, &hit)) {
+    if (!found && TestSphere(&localCentre, otherRadius, &hit)) {
         positionB = hit.m_position - hit.m_normal * hit.m_depth;
         found = true;
     }
@@ -112,9 +110,8 @@ bool phBoundBox_FindImpactsToSphere(void* self, phImpactListLayout* impacts) {
         return false;
     }
 
-    const phBoundLayout* box = phLayout<phBoundLayout>(self);
-    const phVec4 half = HalfExtents(box);
-    const phVec4 contact = box->m_hasCentroidOffset ? hit.m_position - box->m_centroidOffset : hit.m_position;
+    const phVec4 half = HalfExtents(this);
+    const phVec4 contact = m_hasCentroidOffset ? hit.m_position - m_centroidOffset : hit.m_position;
     int feature, element;
     phBox_NearestFeature(&half, &contact, &feature, &element);
     uint32_t kind = PH_IMPACT_FACE_ON_A;
@@ -705,8 +702,7 @@ static bool SameSign(float a, float b) {
  *
  * Contacts between this box (object A) and another one (object B).
  */
-bool phBoundBox_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
-    const phBoundLayout* boxA = phLayout<phBoundLayout>(self);
+bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
     if (kMaxImpacts - impacts->m_count < 8) {
         if (g_phCollisionFlags & 0x200) {
             nop_8240E6D0("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
@@ -715,7 +711,7 @@ bool phBoundBox_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
     }
     const phMat44* matrixA = Matrix(impacts->m_pMatrix[0]);
     const phMat44* matrixB = Matrix(impacts->m_pMatrix[1]);
-    const phBoundLayout* boxB = phGuestPtr<phBoundLayout>(impacts->m_pBound[1]);
+    const phBound* boxB = phGuestPtr<phBound>(impacts->m_pBound[1]);
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
             s_axisDot[i][j] = phDot3(matrixA->row[i], matrixB->row[j]);
@@ -725,14 +721,14 @@ bool phBoundBox_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
     s_timeLimit = g_cm_frameTime * 1.5f;
 
     phVec4 toA = -(matrixB->row[3] - matrixA->row[3]);
-    if (boxA->m_hasCentroidOffset) {
-        toA = toA + phRotate(*matrixA, boxA->m_centroidOffset);
+    if (m_hasCentroidOffset) {
+        toA = toA + phRotate(*matrixA, m_centroidOffset);
     }
     phVec4 centreA = phUnrotate(*matrixB, toA);  // in the frame of B
     if (boxB->m_hasCentroidOffset) {
         centreA = centreA - boxB->m_centroidOffset;
     }
-    const phVec4 halfA = HalfExtents(boxA);
+    const phVec4 halfA = HalfExtents(this);
     const phVec4 halfB = HalfExtents(boxB);
     const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};
     const float margin = g_phNearlyStillDistance;
@@ -750,7 +746,7 @@ bool phBoundBox_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
 
     const phVec4 centreB = -phUnrotate(*matrixA, phRotate(*matrixB, centreA));  // in the frame of A
     PlaceOtherCorners(&halfB, &centreB, false);
-    const phVec4 offsetA = boxA->m_hasCentroidOffset ? boxA->m_centroidOffset : zero;
+    const phVec4 offsetA = m_hasCentroidOffset ? m_centroidOffset : zero;
     TestBoxFaces(&halfA, &offsetA, impacts, 0, matrixB, &impacts->m_lastMatrix[1], matrixA, &impacts->m_lastMatrix[0],
                  margin);
     if (s_contactCount == -1) {
@@ -806,7 +802,7 @@ bool phBoundBox_FindImpactsToBox(void* self, phImpactListLayout* impacts) {
                 continue;  // the normal must point from the centre of A to that of B
             }
             const phVec4 position =
-                phTransformPoint(*matrixA, boxA->m_hasCentroidOffset ? onA + boxA->m_centroidOffset : onA);
+                phTransformPoint(*matrixA, m_hasCentroidOffset ? onA + m_centroidOffset : onA);
             const phVec4 worldNormal = phRotate(*matrixA, zero - normal);
             const phVec4 positionB = position - worldNormal * depth;
             if (TakeOverlap(&position, &positionB, &worldNormal, depth, matrixA, &impacts->m_lastMatrix[0], matrixB,

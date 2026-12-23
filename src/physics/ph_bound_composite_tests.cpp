@@ -11,7 +11,6 @@
 
 #include <cfloat>
 
-int  phBoundComposite_CountParts(const void* self);          // @ 0x8228E750
 void Matrix_PostMultiply(void* matrix, void* parent);        // @ 0x820C3AD8, matrix = matrix * parent
 
 /** Copies a hit without the three words that the tests do not write. */
@@ -30,16 +29,16 @@ static void CopyHit(phSegmentHit* hit, const phSegmentHit& source) {
 
 /** Goes through the children that exist and counts the parts of nested composites. */
 struct ChildWalk {
-    const phBoundCompositeLayout* composite;
+    const phBoundComposite* composite;
     int index;
     int nestedStart;  // part number of the first part inside the next nested composite
 
     explicit ChildWalk(const void* self)
-        : composite(phLayout<phBoundCompositeLayout>(self)), index(-1), nestedStart(composite->m_childCount) {}
+        : composite(phLayout<phBoundComposite>(self)), index(-1), nestedStart(composite->m_childCount) {}
 
     bool Next() {
         if (index >= 0 && IsComposite()) {
-            nestedStart += phBoundComposite_CountParts(Child());
+            nestedStart += Child()->CountComponents();
         }
         do {
             index++;
@@ -51,7 +50,7 @@ struct ChildWalk {
     }
     bool IsComposite() const {
         const void* child = Child();
-        return child != nullptr && phLayout<phBoundLayout>(child)->m_type == PH_BOUND_COMPOSITE;
+        return child != nullptr && child->m_type == PH_BOUND_COMPOSITE;
     }
     const phMat44& Matrix() const {
         return phGuestPtr<const phMat44>(composite->m_pChildMatrices)[index];
@@ -78,7 +77,7 @@ struct KeptHit {
         part = walk.PartOf(source);
     }
     /** Moves the hit to the space of the composite. Returns false if there is none. */
-    bool Finish(const phBoundCompositeLayout* composite) const {
+    bool Finish(const phBoundComposite* composite) const {
         if (child == -1) {
             return false;
         }
@@ -89,16 +88,15 @@ struct KeptHit {
 };
 
 /** Slot 18 @ 0x8228F910 | size: 0x24C. Keeps the child with the least depth. */
-bool phBoundComposite_ContainsPoint(void* self, const phVec4* point, phSegmentHit* hit) {
+bool phBoundComposite::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
     phSegmentHit childHit;
     phSegmentHit_Reset(&childHit);
     KeptHit kept(hit);
     float least = FLT_MAX;
-    ChildWalk walk(self);
+    ChildWalk walk(this);
     while (walk.Next()) {
         const phVec4 local = walk.ToChild(*point);
-        if (!phGuestVCall<18, bool>(walk.Child(), static_cast<const phVec4*>(&local),
-                                    hit != nullptr ? &childHit : nullptr)) {
+        if (!walk.Child()->ContainsPoint(&local, hit != nullptr ? &childHit : nullptr)) {
             continue;
         }
         if (hit == nullptr) {
@@ -113,15 +111,14 @@ bool phBoundComposite_ContainsPoint(void* self, const phVec4* point, phSegmentHi
 }
 
 /** Slot 19 @ 0x8228FB60 | size: 0x27C. Every hit shortens the segment for the children after it. */
-bool phBoundComposite_TestSegment(void* self, const phSegment* segment, phSegmentHit* hit, float maxT) {
+bool phBoundComposite::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
     phSegmentHit childHit;
     phSegmentHit_Reset(&childHit);
     KeptHit kept(hit);
-    ChildWalk walk(self);
+    ChildWalk walk(this);
     while (walk.Next()) {
         const phSegment local = {walk.ToChild(segment->start), walk.ToChild(segment->end)};
-        if (!phGuestVCall<19, bool>(walk.Child(), static_cast<const phSegment*>(&local),
-                                    hit != nullptr ? &childHit : nullptr, maxT)) {
+        if (!walk.Child()->TestSegment(&local, hit != nullptr ? &childHit : nullptr, maxT)) {
             continue;
         }
         if (hit == nullptr) {
@@ -134,8 +131,8 @@ bool phBoundComposite_TestSegment(void* self, const phSegment* segment, phSegmen
 }
 
 /** Slot 20 @ 0x8228FDE0 | size: 0x3DC. Returns the number of ends that were found. */
-int phBoundComposite_TestSegmentBothWays(void* self, const phSegment* segment, phSegmentHit* first, phSegmentHit* last,
-                                         float firstT, float lastT) {
+int phBoundComposite::TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last,
+                                          float firstT, float lastT) {
     phSegmentHit childFirst, childLast;
     phSegmentHit_Reset(&childFirst);
     phSegmentHit_Reset(&childLast);
@@ -143,12 +140,11 @@ int phBoundComposite_TestSegmentBothWays(void* self, const phSegment* segment, p
     KeptHit keptLast(last);
     int foundFirst = 0;
     int foundLast = 0;
-    ChildWalk walk(self);
+    ChildWalk walk(this);
     while (walk.Next()) {
         const phSegment local = {walk.ToChild(segment->start), walk.ToChild(segment->end)};
-        const int count = phGuestVCall<20, int>(walk.Child(), static_cast<const phSegment*>(&local),
-                                                first != nullptr ? &childFirst : nullptr,
-                                                last != nullptr ? &childLast : nullptr, 2.0f, -1.0f);
+        const int count = walk.Child()->TestSegmentBothWays(&local, first != nullptr ? &childFirst : nullptr,
+                                                            last != nullptr ? &childLast : nullptr, 2.0f, -1.0f);
         if (count <= 0) {
             continue;
         }
@@ -174,16 +170,15 @@ int phBoundComposite_TestSegmentBothWays(void* self, const phSegment* segment, p
 }
 
 /** Slot 21 @ 0x822901C0 | size: 0x264. Keeps the child with the greatest depth. */
-bool phBoundComposite_TestSphere(void* self, const phVec4* centre, float radius, phSegmentHit* hit) {
+bool phBoundComposite::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
     phSegmentHit childHit;
     phSegmentHit_Reset(&childHit);
     KeptHit kept(hit);
     float deepest = -1.0f;
-    ChildWalk walk(self);
+    ChildWalk walk(this);
     while (walk.Next()) {
         const phVec4 local = walk.ToChild(*centre);
-        if (!phGuestVCall<21, bool>(walk.Child(), static_cast<const phVec4*>(&local), radius,
-                                    hit != nullptr ? &childHit : nullptr)) {
+        if (!walk.Child()->TestSphere(&local, radius, hit != nullptr ? &childHit : nullptr)) {
             continue;
         }
         if (hit == nullptr) {
@@ -198,19 +193,18 @@ bool phBoundComposite_TestSphere(void* self, const phVec4* centre, float radius,
 }
 
 /** Slot 22 @ 0x82290428 | size: 0x2C4. Keeps the child with the greatest depth, also for the first contact. */
-bool phBoundComposite_TestMovingSphere(void* self, const phVec4* start, const phVec4* travel, float radius,
-                                       float travelLength, phSegmentHit* hit, uint8_t firstContact) {
+bool phBoundComposite::TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
+                                        phSegmentHit* hit, bool firstContact) {
     phSegmentHit childHit;
     phSegmentHit_Reset(&childHit);
     KeptHit kept(hit);
     float deepest = -1.0f;
-    ChildWalk walk(self);
+    ChildWalk walk(this);
     while (walk.Next()) {
         const phVec4 localStart = walk.ToChild(*start);
         const phVec4 localTravel = phUnrotate(walk.Matrix(), *travel);
-        if (!phGuestVCall<22, bool>(walk.Child(), static_cast<const phVec4*>(&localStart),
-                                    static_cast<const phVec4*>(&localTravel), radius, travelLength,
-                                    hit != nullptr ? &childHit : nullptr, firstContact)) {
+        if (!walk.Child()->TestMovingSphere(&localStart, &localTravel, radius, travelLength,
+                                            hit != nullptr ? &childHit : nullptr, firstContact)) {
             continue;
         }
         if (hit == nullptr) {
@@ -225,8 +219,8 @@ bool phBoundComposite_TestMovingSphere(void* self, const phVec4* start, const ph
 }
 
 /** Centre of a bound in world space. */
-static phVec4 WorldCentre(const phBoundLayout* bound, const phMat44& matrix) {
-    return phBound_HasCentroidOffset(bound) ? phRotate(matrix, bound->m_centroidOffset) + matrix.row[3] : matrix.row[3];
+static phVec4 WorldCentre(const phBound* bound, const phMat44& matrix) {
+    return bound->HasCentroidOffset() ? phRotate(matrix, bound->m_centroidOffset) + matrix.row[3] : matrix.row[3];
 }
 
 /**
@@ -237,17 +231,16 @@ static phVec4 WorldCentre(const phBoundLayout* bound, const phMat44& matrix) {
  * test. The object with the lower type has to be B there, so the list may have
  * to be turned around and back.
  */
-bool phBoundComposite_FindImpacts(void* self, phImpactListLayout* list) {
-    const phBoundCompositeLayout* composite = phLayout<phBoundCompositeLayout>(self);
-    const phBoundLayout* other = phGuestPtr<const phBoundLayout>(list->m_pBound[1]);
+bool phBoundComposite::FindImpacts(phImpactListLayout* list) {
+    const phBound* other = phGuestPtr<const phBound>(list->m_pBound[1]);
     const uint32_t matrixAddress = list->m_pMatrix[0];
     const int firstOfPair = list->m_firstOfPair;
     const phMat44 lastMatrix = list->m_lastMatrix[0];
 
     bool found = false;
-    ChildWalk walk(self);
+    ChildWalk walk(this);
     while (walk.Next()) {
-        phBoundLayout* child = phLayout<phBoundLayout>(walk.Child());
+        phBound* child = phLayout<phBound>(walk.Child());
         phMat44 matrix = walk.Matrix();
         Matrix_PostMultiply(&matrix, phGuestPtr(matrixAddress));
         const phMat44& otherMatrix = *phGuestPtr<const phMat44>(list->m_pMatrix[1]);
@@ -259,14 +252,14 @@ bool phBoundComposite_FindImpacts(void* self, phImpactListLayout* list) {
 
         list->m_pBound[0] = phGuestAddress(child);
         list->m_pMatrix[0] = phGuestAddress(&matrix);
-        phMat44 childLastMatrix = phGuestPtr<const phMat44>(composite->m_pLastChildMatrices)[walk.index];
+        phMat44 childLastMatrix = phGuestPtr<const phMat44>(m_pLastChildMatrices)[walk.index];
         Matrix_PostMultiply(&childLastMatrix, const_cast<phMat44*>(&lastMatrix));
         list->m_lastMatrix[0] = childLastMatrix;
-        const bool isTurned = child->m_type < phGuestPtr<const phBoundLayout>(list->m_pBound[1])->m_type;
+        const bool isTurned = child->m_type < phGuestPtr<const phBound>(list->m_pBound[1])->m_type;
         if (isTurned) {
             phImpactList_SwapObjects(list);
         }
-        const bool touches = phGuestVCall<27, bool>(phGuestPtr(list->m_pBound[0]), list);
+        const bool touches = phGuestPtr(list->m_pBound[0])->FindImpacts(list);
         if (isTurned) {
             phImpactList_Reverse(list, list->m_firstOfPair);
         }
@@ -285,7 +278,7 @@ bool phBoundComposite_FindImpacts(void* self, phImpactListLayout* list) {
         }
     }
 
-    list->m_pBound[0] = phGuestAddress(self);
+    list->m_pBound[0] = phGuestAddress(this);
     list->m_pMatrix[0] = matrixAddress;
     list->m_lastMatrix[0] = lastMatrix;
     list->m_firstOfPair = firstOfPair;

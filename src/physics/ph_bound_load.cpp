@@ -15,14 +15,14 @@ void phNormalizePath(char* out, const char* path, int size);               // @ 
 void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
 
-void phBoundPolyhedron_ResourceConstructor(void* bound, void* resource);    // @ 0x822AFFD8 (was ph_ctor_FFD8)
+void phBoundPolyhedron_ResourceConstructor(phBoundGeometry* bound, void* resource);    // @ 0x822AFFD8 (was ph_ctor_FFD8)
 void phCollisionPairArrayInit(void* polygon);                               // @ 0x8221FD78
-void* phBoundGeometryIntermediate_Constructor(void* bound, void* resource);  // @ 0x82291310
-void phBoundOctree_ResourceConstructor(void* bound, void* resource);        // @ 0x82298F50
-void phBoundQuadtree_ResourceConstructor(void* bound, void* resource);      // @ 0x822AD610
-void phBoundOTGrid_ResourceConstructor(void* bound, void* resource);        // @ 0x8229D5D0
-void phBoundRibbon_ResourceConstructor(void* bound, void* resource);        // @ 0x822A2668
-void phBoundComposite_ResourceConstructor(void* bound, void* resource);     // @ 0x82290E50
+void* phBoundGeometryIntermediate_Constructor(phBoundGeometry* bound, void* resource);  // @ 0x82291310
+void phBoundOctree_ResourceConstructor(phBoundGeometry* bound, void* resource);        // @ 0x82298F50
+void phBoundQuadtree_ResourceConstructor(phBoundGeometry* bound, void* resource);      // @ 0x822AD610
+void phBoundOTGrid_ResourceConstructor(phBoundGeometry* bound, void* resource);        // @ 0x8229D5D0
+void phBoundRibbon_ResourceConstructor(phBoundGeometry* bound, void* resource);        // @ 0x822A2668
+void phBoundComposite_ResourceConstructor(phBoundGeometry* bound, void* resource);     // @ 0x82290E50
 
 extern uint8_t g_physicsDisabled;  // @ 0x826064E0
 
@@ -56,39 +56,39 @@ static void* CreateByTypeName(const char* typeName, bool* known) {
     *known = true;
     void* bound;
     if (_stricmp(typeName, "SPHERE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundSphereLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundSphere))) != nullptr) {
             phBoundSphere_Constructor(bound);
         }
     } else if (_stricmp(typeName, "HOTDOG") == 0 || _stricmp(typeName, "CAPSULE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundCapsuleLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundCapsule))) != nullptr) {
             phBoundCapsule_Constructor(bound);
         }
     } else if (_stricmp(typeName, "BOX") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundBoxLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundBox))) != nullptr) {
             phBoundBox_Constructor(bound, &kUnitSize.x);
         }
     } else if (_stricmp(typeName, "GEOMETRY") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundGeometryLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundGeometry))) != nullptr) {
             phBoundGeometry_Constructor(bound);
         }
     } else if (_stricmp(typeName, "OCTREE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundTreeLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundTree))) != nullptr) {
             phBoundOctree_Constructor(bound);
         }
     } else if (_stricmp(typeName, "QUADTREE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundTreeLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundTree))) != nullptr) {
             phBoundQuadtree_Constructor(bound);
         }
     } else if (_stricmp(typeName, "OTGRID") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundOTGridLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundOTGrid))) != nullptr) {
             phBoundOTGrid_Constructor(bound);
         }
     } else if (_stricmp(typeName, "COMPOSITE") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundCompositeLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundComposite))) != nullptr) {
             phBoundComposite_Constructor(bound);
         }
     } else if (_stricmp(typeName, "RIBBON") == 0) {
-        if ((bound = rage_Alloc(sizeof(phBoundRibbonLayout))) != nullptr) {
+        if ((bound = rage_Alloc(sizeof(phBoundRibbon))) != nullptr) {
             phBoundRibbon_Constructor(bound);
         }
     } else {
@@ -99,8 +99,8 @@ static void* CreateByTypeName(const char* typeName, bool* known) {
 }
 
 /** Reads the rest of the file into `bound` (slot 36). Deletes the bound and returns null if that fails. */
-static void* FinishLoad(void* bound, void* tokenizer) {
-    if (bound != nullptr && !phGuestVCall<36, uint8_t>(bound, tokenizer)) {
+static void* FinishLoad(phBoundGeometry* bound, void* tokenizer) {
+    if (bound != nullptr && !bound->Load_v110(tokenizer)) {
         phGuestVCall<0>(bound, 1);
         return nullptr;
     }
@@ -158,11 +158,11 @@ void* phBound_LoadFile(const char* name) {
                 PopFolder();
                 inFolder = false;
             }
-            bound = rage_Alloc(sizeof(phBoundGeometryLayout));
+            bound = rage_Alloc(sizeof(phBoundGeometry));
             if (bound != nullptr) {
                 phBoundGeometry_Constructor(bound);
             }
-            if (!phBoundGeometry_LoadFile(bound, name, nullptr)) {
+            if (!bound->LoadFile(name, nullptr)) {
                 if (bound != nullptr) {
                     phGuestVCall<0>(bound, 1);
                 }
@@ -272,10 +272,10 @@ uint32_t phBound_LoadMaterial(void* tokenizer) {
 }
 
 /** phBound slot 36 @ 0x8228DB60 | size: 0x5C. Every shape that can be loaded overrides this. */
-bool phBound_Load(const void* self, void* /*tokenizer*/) {
+bool phBound::Load_v110(void* /*tokenizer*/) {
     if (HasDebugOutput(0x200)) {
         nop_8240E6D0("phBound::Load_v110 - not defined for this bound type (%d)",
-                     static_cast<unsigned>(phLayout<phBoundLayout>(self)->m_type));
+                     static_cast<unsigned>(m_type));
     }
     return false;
 }
@@ -286,9 +286,8 @@ bool phBound_Load(const void* self, void* /*tokenizer*/) {
  * Turns a bound that came with a resource into a live object: sets its vtable
  * and relocates its pointers.
  */
-void phBound_Place(void* resource, void* bound) {
+void phBound_Place(void* resource, phBound* layout) {
     g_physicsDisabled = 1;
-    phBoundLayout* layout = phLayout<phBoundLayout>(bound);
     switch (layout->m_type) {
         case PH_BOUND_SPHERE:
             layout->m_pVtable = 0x82058584;
@@ -297,29 +296,29 @@ void phBound_Place(void* resource, void* bound) {
             layout->m_pVtable = 0x82058AAC;
             break;
         case PH_BOUND_BOX:
-            phBoundPolyhedron_ResourceConstructor(bound, resource);
+            phBoundPolyhedron_ResourceConstructor(layout, resource);
             layout->m_pVtable = 0x82058B8C;
-            for (phPolygonLayout& polygon : phLayout<phBoundBoxLayout>(bound)->m_polygons) {
+            for (phPolygonLayout& polygon : layout->m_polygons) {
                 phCollisionPairArrayInit(&polygon);
             }
             break;
-        case PH_BOUND_GEOMETRY:  phBoundGeometryIntermediate_Constructor(bound, resource); break;
-        case PH_BOUND_OCTREE:    phBoundOctree_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_QUADTREE:  phBoundQuadtree_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_OTGRID:    phBoundOTGrid_ResourceConstructor(bound, resource); break;
-        case PH_BOUND_RIBBON:    phBoundRibbon_ResourceConstructor(bound, resource); break;
+        case PH_BOUND_GEOMETRY:  phBoundGeometryIntermediate_Constructor(layout, resource); break;
+        case PH_BOUND_OCTREE:    phBoundOctree_ResourceConstructor(layout, resource); break;
+        case PH_BOUND_QUADTREE:  phBoundQuadtree_ResourceConstructor(layout, resource); break;
+        case PH_BOUND_OTGRID:    phBoundOTGrid_ResourceConstructor(layout, resource); break;
+        case PH_BOUND_RIBBON:    phBoundRibbon_ResourceConstructor(layout, resource); break;
         case PH_BOUND_SURFACE:
             // Not relocated: the surface starts empty.
-            phBound_Constructor(bound);
+            phBound_Constructor(layout);
             layout->m_pVtable = 0x82058CE4;
             break;
-        case PH_BOUND_COMPOSITE: phBoundComposite_ResourceConstructor(bound, resource); break;
+        case PH_BOUND_COMPOSITE: phBoundComposite_ResourceConstructor(layout, resource); break;
         default: {
             typedef uint8_t (*Invoker)(const rage::phFunctor*, void*, void*);
             const uintptr_t invoker = g_phBoundPlaceUnknownType.m_pInvoke;
             if (!IsSet(g_phBoundPlaceUnknownType) ||
-                !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, bound, resource)) {
-                nop_8240E6D0("Unknown bound type %d\n", static_cast<unsigned>(layout->m_type));
+                !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, layout, resource)) {
+                nop_8240E6D0("Unknown layout type %d\n", static_cast<unsigned>(layout->m_type));
             }
             break;
         }

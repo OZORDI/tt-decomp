@@ -171,9 +171,8 @@ void phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint3
  * Enclosing sphere and axis-aligned box of the vertices. Either box pointer
  * may be null. With no vertices, everything is set to zero.
  */
-void phBoundGeometry_ComputeSphereAndBox(const void* self, phVec4* outCentre, float* outRadius, phVec4* outMin,
+void phBoundGeometry_ComputeSphereAndBox(const phBoundGeometry* bound, phVec4* outCentre, float* outRadius, phVec4* outMin,
                                          phVec4* outMax) {
-    const phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
     const int count = static_cast<int>(bound->m_vertexCount);
     phVec4 low = phSplat(0.0f);
     phVec4 high = phSplat(0.0f);
