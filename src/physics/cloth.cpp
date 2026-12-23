@@ -88,16 +88,15 @@ void phClothVerletBehavior::Update(float timeStep) {
 }
 
 /**
- * phClothVerletBehavior::AcceptsImpacts @ 0x82422160 | size: 0x15C
+ * phClothVerletBehavior::AcceptsImpacts @ 0x82422160 | size: 0x168
  *
- * Keeps the other instance for the next step of the cloth, which handles the contact itself. Like the original it does
- * not check for an instance without a collider. The original returns no value if it does not keep the
- * instance; what is in the register then nearly always counts as true.
+ * Never lets the simulator handle a contact. Keeps the other instance for the next step of the cloth, which handles it
+ * itself. Like the original it does not check for an instance without a collider.
  */
 bool phClothVerletBehavior::AcceptsImpacts(phImpactList* impacts, phInstBehavior* /*other*/) {
     constexpr int kMaxInstances = 255;
     if (!m_collides) {
-        return true;
+        return false;
     }
 
     uint32_t other = impacts->LastInst(0);
@@ -112,7 +111,7 @@ bool phClothVerletBehavior::AcceptsImpacts(phImpactList* impacts, phInstBehavior
     }
     if (m_instances.m_count >= kMaxInstances) {
         nop_8240E6D0("max collision objects exceeded for cloth");
-        return true;
+        return false;
     }
 
     const phCollider* const collider = phGuestPtr<const phCollider>(colliderAddress);
