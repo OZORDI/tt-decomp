@@ -182,7 +182,7 @@ bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
     strcpy(mount.m_path, path);
     mount.m_pathLength = static_cast<uint16_t>(strlen(path));
     mount.m_isReadOnly = 1;
-    mount.m_devices.Append(1) = device;
+    mount.m_devices.Append(1) = device;    // @ 0x822E20C0
     return true;
 }
 

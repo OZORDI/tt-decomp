@@ -86,7 +86,8 @@ struct AnimDof {
     AnimDof(const AnimDof&) = default;
 
     virtual ~AnimDof() = default;                                  // [0]  @ 0x8216EE20
-    // [1] stores the vtable of the class, for dofs that come out of a resource.
+    // [1] stores the vtable of the class, for dofs that come out of a resource: 0x8224C7E0 for vectors, 0x8224C7C8 for
+    // rotations and 0x8224C7F8 for floats. Our dofs of a resource are made by their constructors.
     /** A copy made with new. */
     virtual AnimDof* Clone() const = 0;                            // [2]
     /** Size of the object in the original. */
