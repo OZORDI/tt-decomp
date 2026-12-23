@@ -328,7 +328,7 @@ struct EvtJoinRequest final : snEventType<EvtJoinRequest> {
 /** Base class of the next two, not sent itself. */
 struct EvtJoinReply : snEventType<EvtJoinReply> {
     static constexpr const char* kName = "EvtJoinReply";
-    EvtJoinReply() = default;   // @ 0x823E04A0
+    EvtJoinReply() {}   // @ 0x823E04A0  not "= default", which would clear a temporary object first
     explicit EvtJoinReply(const snJoinReply& reply) : m_reply(reply) {}
 
     snJoinReply m_reply;        // +0x10
