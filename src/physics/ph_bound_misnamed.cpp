@@ -279,7 +279,6 @@ void Packed_Write20(int32_t value, uint8_t* base, void*, uint32_t index) {
 
 extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);           // @ 0x820C01B8 (was rage_01B8)
 extern "C" void XMemFree(void* memory, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register), releases a tagged block
-extern void  msgMsgSink_DispatchNested(void* sink);
 
 static const uint32_t kRuntimeHeapTag = 0x648A0018;
 
@@ -303,11 +302,3 @@ int32_t Runtime_SetHook2(uint32_t hook) { s_runtimeHooks[2] = hook; return 0; }
 int32_t Runtime_SetHook3(uint32_t hook) { s_runtimeHooks[3] = hook; return 0; }
 int32_t Runtime_SetHook4(uint32_t hook) { s_runtimeHooks[4] = hook; return 0; }
 int32_t Runtime_SetHook5(uint32_t hook) { s_runtimeHooks[5] = hook; return 0; }
-
-/** @ 0x82459C78 | size: 0x14 (was phBoundCapsule_ForwardToSink) */
-void Object_ForwardToSink(void* object) {
-    const uint32_t sink = At<uint32_t>(object, 0x18);
-    if (sink != 0) {
-        msgMsgSink_DispatchNested(phGuestPtr(sink));
-    }
-}
