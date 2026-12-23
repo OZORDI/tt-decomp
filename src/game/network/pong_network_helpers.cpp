@@ -206,12 +206,6 @@ void SetCount(BytePairArray& arrays, uint8_t count) {
     arrays.m_count = count;
 }
 
-/** @ 0x8222A838 | size: 0x124 — called by phMaterialMgrImpl slot 1. m_count is left alone. */
-void InitSurfaces(SmallArray<SurfaceDefaults>& array, uint16_t count) {
-    array.m_pData = count != 0 ? new SurfaceDefaults[count] : nullptr;
-    array.m_capacity = count;
-}
-
 /** SampleHistory::SampleHistory @ 0x821D7668 | size: 0xE4 — every value is in the declaration */
 SampleHistory::SampleHistory() = default;
 

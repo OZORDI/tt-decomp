@@ -5,33 +5,11 @@
 
 #include "../memory/memory_internal.hpp"
 
-#include "rage/par_manager.hpp"
-
 #include <cstdio>
 
 extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0 — debug print, empty in retail
 extern "C" int _stricmp(const char* a, const char* b);                             // @ 0x82433A40
 
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* text, bool consume);  // @ 0x822E5908 (was ph_5908) — expects a token
-extern void ke_0E08(void* target, void* source);                               // @ 0x82220E08
-
-namespace {
-
-/**
- * Reads "{ object }" from a tokenizer: loads the object into the pointer at
- * `result` through the parser, then hands it to the object at `target`.
- */
-void LoadBracedObject(uint32_t* result, void* target, void* descriptor) {
-    fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "{", true);
-    void* tokenizer = GuestPointer(Field<uint32_t>(descriptor, 4));
-    void* object = GuestPointer(*result);
-    g_parManager->LoadObject(static_cast<fiStreamBuf*>(GuestPointer(Field<uint32_t>(tokenizer, 0x0C))), &object);
-    *result = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
-    fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "}", true);
-    ke_0E08(target, object);
-}
-
-}  // namespace
 
 /**
  * fragDrawable_CopyData48 @ 0x821257F0 | size: 0x88
@@ -47,16 +25,6 @@ void fragDrawable_CopyData48(atSingleton* dest, void* nameSource, void* sourceDa
     Field<uint32_t>(dest, 0x34) = 0;
     Field<uint32_t>(dest, 0x38) = 0;
     Field<uint32_t>(dest, 0x3C) = 0;
-}
-
-/** phBound_WriteChannelData @ 0x82123680 | size: 0x70 — see LoadBracedObject. */
-void phBound_WriteChannelData(uint8_t* dest, uint8_t* descriptor) {
-    LoadBracedObject(&Field<uint32_t>(dest, 0xA8), dest + 0xB0, descriptor);
-}
-
-/** phBound_WriteChannelDataAlt @ 0x821236F0 | size: 0x70 — see LoadBracedObject. */
-void phBound_WriteChannelDataAlt(uint8_t* dest, uint8_t* descriptor) {
-    LoadBracedObject(&Field<uint32_t>(dest, 0xAC), dest + 0x17C, descriptor);
 }
 
 /**

@@ -12,8 +12,10 @@
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics_internal.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 
-extern void util_B8A0(void* drawable);  // rmcDrawable constructor @ 0x8225B8A0
+#include <new>
+
 extern "C" void fiAsciiTokenizer_3310_g(void* memory);  // called by the exception destructor @ 0x82433310
 void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
@@ -86,9 +88,12 @@ void* ph_GetSimulationContext(void* object) {
 // Constructors
 // =============================================================================
 
-/** ph_4220 @ 0x82124220 | size: 0xCC — rage::fragDrawable constructor */
+/**
+ * ph_4220 @ 0x82124220 | size: 0xCC — rage::fragDrawable constructor. The class derives from rmcDrawable; its own
+ * members are still addressed by the offsets of the original.
+ */
 void* fragDrawable_Constructor(void* object) {
-    util_B8A0(object);
+    new (object) rmcDrawable;
 
     FieldAt<uint32_t>(object, 0x000) = 0x82033094;
     memset(SubObject(object, 0x100), 0, 0x30);

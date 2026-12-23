@@ -325,7 +325,7 @@ extern uint32_t g_phFrameCounter;  // @ 0x825C4898
 extern float g_cameraTableA7DC[];  // @ 0x8271A7DC, zero in the image
 extern const float g_cameraTable81B4[];  // @ 0x825D81B4, starts {1, 0, 0.5}
 
-extern int   phBoundCapsule_ResolvePlayerIndex(void* config);   // @ 0x821E7D90
+extern int32_t phBoundCapsule_7D90_g(void* config);  // the shot in the set of shots in use  @ 0x821E7D90
 extern "C" void nop_8240E6D0(const char* format, ...);
 
 /**
@@ -350,8 +350,8 @@ extern "C" void phBoundCapsule_DB10_g(void* camera) {
 
 /** Values for the player selected by the match configuration. @ 0x8216CF48 | size: 0x70 (was LookupTableValues) */
 void Camera_LoadPlayerTableValues(void* object) {
-    At<float>(object, 4) = g_cameraTableA7DC[phBoundCapsule_ResolvePlayerIndex(g_pMatchConfig)];
-    At<float>(object, 8) = g_cameraTable81B4[phBoundCapsule_ResolvePlayerIndex(g_pMatchConfig)];
+    At<float>(object, 4) = g_cameraTableA7DC[phBoundCapsule_7D90_g(g_pMatchConfig)];
+    At<float>(object, 8) = g_cameraTable81B4[phBoundCapsule_7D90_g(g_pMatchConfig)];
 }
 
 /** Names logged by the next function. @ 0x825C8A38 */
@@ -469,62 +469,4 @@ void Object_ForwardToSink(void* object) {
     if (sink != 0) {
         msgMsgSink_DispatchNested(phGuestPtr(sink));
     }
-}
-
-// ── 2D image transform ──────────────────────────────────────────────────────
-
-extern void phBoundOTGrid_F7D0_h(rage::phBoundOTGrid* self, float tx, float ty);                          // @ 0x824FF7D0
-extern void phBoundOTGrid_0568(rage::phBoundOTGrid* self, float tx, float ty, float g);                   // @ 0x82500568
-extern void phBoundOTGrid_2130_h(rage::phBoundOTGrid* self, float scale, float tx, float ty);             // @ 0x82502130
-extern void phBoundOTGrid_35F0_h(rage::phBoundOTGrid* self, float scale, float tx, float ty, float g);    // @ 0x825035F0
-extern void phBoundOTGrid_4A68(rage::phBoundOTGrid* self, float scaleX, float tx, float scaleY, float ty);  // @ 0x82504A68
-extern void phBoundOTGrid_5E80_h(rage::phBoundOTGrid* self, float scaleX, float tx, float scaleY, float ty,
-                                 float g);                                                                // @ 0x82505E80
-extern void phBoundCapsule_7BD0(rage::phBoundOTGrid* self, float a, float b, float tx, float d, float e, float ty,
-                                float g);                                                                 // @ 0x82507BD0
-
-/**
- * @ 0x82508098 | size: 0x1A0
- *
- * Not a grid function: it stores three pointers in and three out, then picks
- * a routine for the affine transform [a b tx; d e ty] with a factor g. There
- * are special cases for no shear, equal scales, unit scale and g == 1. Called
- * from 0x824CF5D4..0x8250DD60. Returns 0, or 7 if any pointer is null.
- *
- * Parameters as declared in ph_shapes.hpp: extentX = a, extentY = b,
- * extentZ = tx, minX = d, minY = e, minZ = ty, maxX = g; the last two are not
- * read. Which pointers are inputs is a guess from their order.
- */
-int rage::phBoundOTGrid::SetupCollisionGrid(void* gridMinX, void* gridMinY, void* gridMinZ, float a, float b, float tx,
-                                            void* gridMaxX, void* gridMaxY, void* gridMaxZ, float d, float e, float ty,
-                                            float g, float, float) {
-    if (gridMinX == nullptr || gridMinY == nullptr || gridMinZ == nullptr || gridMaxX == nullptr ||
-        gridMaxY == nullptr || gridMaxZ == nullptr) {
-        return 7;
-    }
-    void* const planes[6] = {gridMinX, gridMinY, gridMinZ, gridMaxX, gridMaxY, gridMaxZ};
-    for (int i = 0; i < 6; i++) {
-        At<uint32_t>(this, 0x3BBC + i * 4) = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(planes[i]));
-    }
-
-    if (b != 0.0f || d != 0.0f) {
-        phBoundCapsule_7BD0(this, a, b, tx, d, e, ty, g);
-    } else if (a != e) {
-        if (g == 1.0f) {
-            phBoundOTGrid_4A68(this, a, tx, e, ty);
-        } else {
-            phBoundOTGrid_5E80_h(this, a, tx, e, ty, g);
-        }
-    } else if (a != 1.0f) {
-        if (g == 1.0f) {
-            phBoundOTGrid_2130_h(this, a, tx, ty);
-        } else {
-            phBoundOTGrid_35F0_h(this, a, tx, ty, g);
-        }
-    } else if (g == 1.0f) {
-        phBoundOTGrid_F7D0_h(this, tx, ty);
-    } else {
-        phBoundOTGrid_0568(this, tx, ty, g);
-    }
-    return 0;
 }

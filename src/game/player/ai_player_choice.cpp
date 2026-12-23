@@ -17,11 +17,6 @@ extern float g_missSideLimit;               // @ 0x825C90BC  4.0
 
 namespace {
 
-/** Hit zones that are treated alike below; what they have in common is not established. */
-bool IsZoneOfGroup(int32_t zone) {
-    return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
-}
-
 }  // namespace
 
 /** aiPlayer::HasOpponentSpinPositiveX @ 0x821A0C58 | size: 0x50 (was pongPlayer_0C58_g) */

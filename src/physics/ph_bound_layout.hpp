@@ -190,16 +190,32 @@ struct phBoundTaperedCapsuleLayout : phBoundLayout {  // vtable 0x82064FBC
 };
 PH_CHECK_OFFSET(phBoundTaperedCapsuleLayout, m_materialId, 0xF0);
 
+/** A strip between two curves. Everything from +0x80 on is computed from the curves. */
 struct phBoundRibbonLayout : phBoundLayout {  // vtable 0x820589BC
-    uint32_t m_materialId;     // +0x70
-    uint32_t m_unk74[3];       // +0x74
-    float    m_unk80;          // +0x80
-    uint32_t m_unk84;          // +0x84  not written by the constructor
-    int32_t  m_unk88;          // +0x88
-    uint32_t m_unk8C;          // +0x8C  not written by the constructor
-    uint32_t m_unk90[11];      // +0x90  mostly pointers, see phBoundRibbon_ResourceConstructor
-    uint32_t m_unkBC;          // +0xBC  not written by the constructor
+    uint32_t m_materialId;        // +0x70
+    uint32_t m_pCurves;           // +0x74  phCurveLayout* []; the surface lies between the first two
+    int32_t  m_curveCount;        // +0x78
+    int32_t  m_pointsPerCurve;    // +0x7C
+    float    m_pointStep;         // +0x80  1 / (m_pointsPerCurve - 1)
+    int32_t  m_segmentCount;      // +0x84  not written by the constructor
+    int32_t  m_sectionCount;      // +0x88  cross-sections between the segments, m_segmentCount + 1
+    int32_t  m_levelCount;        // +0x8C  of the box tree; not written by the constructor
+    // Box tree: a node is a sphere with a slab. Level n = 1.. has 2^n nodes, see phRibbonNode_Index.
+    uint32_t m_pNodeCentres;      // +0x90  phVec4[]
+    uint32_t m_pNodeRadii;        // +0x94  float[]
+    uint32_t m_pNodeNormals;      // +0x98  phVec4[]
+    uint32_t m_pNodeHalfHeights;  // +0x9C  float[], along the normal
+    uint32_t m_pNodeOffsets;      // +0xA0  float[], middle of the slab over the centre
+    uint32_t m_pSectionT;         // +0xA4  float[], position of a section on the curves, 0..1
+    uint32_t m_pSectionNormals;   // +0xA8  phVec4[], along the strip
+    uint32_t m_pSectionPoints;    // +0xAC  phVec4[], on the first curve
+    uint32_t m_pSegmentNormals;   // +0xB0  phVec4[], up from the surface
+    uint32_t m_pSegmentHalfHeights;  // +0xB4  float[], along the segment normal
+    uint32_t m_pSegmentOffsets;   // +0xB8  float[]
+    uint32_t m_unkBC;             // +0xBC  not written by the constructor
 };
+PH_CHECK_OFFSET(phBoundRibbonLayout, m_levelCount, 0x8C);
+PH_CHECK_OFFSET(phBoundRibbonLayout, m_pSectionT, 0xA4);
 static_assert(sizeof(phBoundRibbonLayout) == 0xC0, "phBoundRibbonLayout");
 
 /** Triangle or quad. The low byte of the area's bit pattern holds the material index. */

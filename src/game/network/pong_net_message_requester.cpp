@@ -140,8 +140,8 @@ void StateAwaitingMessage::OnUpdate() {
 
 /** SessionMessageRequester::SessionMessageRequester @ 0x823C9900 | size: 0x7C */
 SessionMessageRequester::SessionMessageRequester() {
-    m_messageHandler.m_unk04 = this;
-    m_messageHandler.m_unk08 = reinterpret_cast<void*>(&DispatchMessage);
+    m_messageHandler.m_pObject = this;
+    m_messageHandler.m_pFunction = reinterpret_cast<void*>(&DispatchMessage);
 }
 
 /** SessionMessageRequester::CreateStates @ 0x823C9C40 | size: 0x140 */

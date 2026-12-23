@@ -9,6 +9,7 @@
  */
 
 #include "game/pong_graphics_manager.hpp"
+#include "rage/rmcore/rmc_drawable.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
@@ -171,7 +172,7 @@ void phDemoObject::DrawShadow(void* pass, float scale) {
     for (int i = 0; i < 3; i++) {
         matrix.row[i] = matrix.row[i] * scale;
     }
-    pongGetGraphicsManager()->DrawWithOverrideShader(phGuestPtr<void>(m_pDrawable),
+    pongGetGraphicsManager()->DrawWithOverrideShader(*phGuestPtr<rmcDrawable>(m_pDrawable),
                                                      reinterpret_cast<const rage::cmMatrix34&>(matrix),
                                                      (reinterpret_cast<uintptr_t>(pass) & 0xFF) != 0);
 }

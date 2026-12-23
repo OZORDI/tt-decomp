@@ -389,7 +389,7 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
     }
 
     alignas(16) phVec4 bend;
-    Quat_FromAxisAngle(&bend.x, angle - oldAngle, &bendAxis->x);
+    Quat_FromAxisAngle(&bend.x, &bendAxis->x, angle - oldAngle);
     lower = Product(bend, lower);
     if (m_hasLimits) {
         Quat_ClampEulers(&lower.x, &limits->m_lowerLow.x, &limits->m_lowerHigh.x);

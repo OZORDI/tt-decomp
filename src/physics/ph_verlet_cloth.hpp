@@ -38,14 +38,17 @@ struct phVerletCloth {
     int32_t      m_part;               // +0x004 — its part in the composite bound of the instance
     int32_t      m_firstFree;          // +0x008 — the vertices before this one are not simulated
     uint32_t     m_pEdgeVertices;      // +0x00C — address of an array of int32_t[2]
-    uint8_t      m_unk010[4];
+    uint16_t     m_edgeVertexCount;    // +0x010
+    uint16_t     m_edgeVertexCapacity; // +0x012
     uint32_t     m_pStartPositions;    // +0x014 — phVec4[]
-    uint8_t      m_unk018[4];
+    uint16_t     m_startPositionCount;    // +0x018
+    uint16_t     m_startPositionCapacity; // +0x01A
     uint32_t     m_pPositions;         // +0x01C — phVec4[]
     uint16_t     m_vertexCount;        // +0x020
-    uint8_t      m_unk022[2];
+    uint16_t     m_vertexCapacity;     // +0x022
     uint32_t     m_pLastPositions;     // +0x024 — phVec4[]
-    uint8_t      m_unk028[4];
+    uint16_t     m_lastPositionCount;     // +0x028
+    uint16_t     m_lastPositionCapacity;  // +0x02A
     uint32_t     m_pPolygonOfVertex;   // +0x02C — phClothPolygonMap, or null
     int32_t      m_edgeCount;          // +0x030
     int32_t      m_simulatedCount;     // +0x034 — end of the vertices that move
@@ -56,36 +59,41 @@ struct phVerletCloth {
     float        m_keptVelocity;       // +0x040 — part of the movement that stays from step to step
     float        m_instMotionShare;    // +0x044 — of the instance's movement that the vertices make
     float        m_instBrakeShare;     // +0x048 — of its change that is taken back
-    uint8_t      m_unk04C[4];
+    float        m_compressWeight;     // +0x04C — of edges without a weight of their own
     phVec4       m_slowFriction;       // +0x050 — splat; part of a slow sliding movement that stops
     phVec4       m_fastFriction;       // +0x060 — splat; length that a fast one loses
     phVec4       m_slowSpeedSq;        // +0x070 — splat; movements below this are slow
     float        m_thickness;          // +0x080
     float        m_margin;             // +0x084 — distance at which a vertex is tested
-    uint8_t      m_unk088[4];
+    float        m_unk088;             // +0x088
     float        m_edgeDamping;        // +0x08C
     float        m_edgeStiffness;      // +0x090
-    uint8_t      m_unk094[8];
+    float        m_secondCompressWeight;  // +0x094 — of second edges without a weight of their own
+    float        m_secondLengthScale;     // +0x098
     uint8_t      m_usesSecondEdges;    // +0x09C
     uint8_t      m_unk09D[3];
     uint32_t     m_pEdges;             // +0x0A0 — phVerletEdge[]
-    uint8_t      m_unk0A4[4];
+    uint16_t     m_storedEdgeCount;    // +0x0A4
+    uint16_t     m_edgeCapacity;       // +0x0A6
     uint32_t     m_pSecondEdges;       // +0x0A8 — phVerletEdge[]; they only resist compression
     uint16_t     m_secondEdgeCount;    // +0x0AC
-    uint8_t      m_unk0AE[2];
+    uint16_t     m_secondEdgeCapacity; // +0x0AE
     phMat44      m_lastInstMatrix;     // +0x0B0
     phVec4       m_lastInstPosition;   // +0x0F0 — one step older than the matrix
     phClothArray m_collisionParts;     // +0x100 — int32_t[]
     phClothArray m_verticesOfPart;     // +0x108 — phClothArray of int32_t[] for each part
     phClothArray m_edgeRanges;         // +0x110 — phClothEdgeRange[]; the count is in words
     uint32_t     m_pEdgeRangeIndices;  // +0x118 — int32_t[]
-    uint8_t      m_unk11C[4];
+    uint16_t     m_edgeRangeIndexCount;     // +0x11C
+    uint16_t     m_edgeRangeIndexCapacity;  // +0x11E
     phVec4       m_centre;             // +0x120
     phVec4       m_radius;             // +0x130 — splat; of a sphere at the centre around the vertices
     uint32_t     m_pPartMotions;       // +0x140 — phMat44[], from a place in this step to the same in the last
-    uint8_t      m_unk144[4];
+    uint16_t     m_partMotionCount;     // +0x144
+    uint16_t     m_partMotionCapacity;  // +0x146
     uint32_t     m_pMotionOfPart;      // +0x148 — int32_t[]
-    uint8_t      m_unk14C[4];
+    uint16_t     m_motionOfPartCount;     // +0x14C
+    uint16_t     m_motionOfPartCapacity;  // +0x14E
     int32_t      m_currentPart;        // +0x150 — in contact with the cloth now, or -1
     uint8_t      m_unk154[12];
     phVec4       m_instShift;          // +0x160 — movement that the vertices made with the instance
@@ -134,8 +142,11 @@ PH_CHECK_OFFSET(phVerletCloth, m_lastTimeStep, 0x170);
 /** Polygon of the geometry bound that each vertex was over last, and at the start. */
 struct phClothPolygonMap {
     uint32_t m_pCurrent;    // +0x00 — uint16_t[]
-    uint32_t m_unk04;       // +0x04
+    uint16_t m_currentCount;      // +0x04
+    uint16_t m_currentCapacity;   // +0x06
     uint32_t m_pStart;      // +0x08 — uint32_t[]
+    uint32_t m_unk0C;       // +0x0C
+    uint32_t m_unk10;       // +0x10 — a pointer
 };
 
 /**

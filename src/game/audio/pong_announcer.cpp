@@ -11,7 +11,7 @@
 
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
-#include "game/network/pong_net_message_data.hpp"
+#include "game/network/pong_net_round_robin_data.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 

@@ -58,16 +58,16 @@ void BlendSamples(replayPlayerSample* pResult, float weight, const replayPlayerS
     pResult->m_time = std::fma(second.m_time - first.m_time, weight, first.m_time);
 }
 
+}  // namespace
+
 /** Closes the gap that a point leaves. @ 0x821CE910 | size: 0x11C (was game_E910) */
-void RemoveBallPoint(pongLerpPointRing* pRing, int32_t index) {
+void pongLerpPoint_RemoveAt(pongLerpPointRing* pRing, int32_t index) {
     for (int32_t i = index + 1; i < pRing->m_count; i++) {
         pRing->At(i - 1).CopyFrom(pRing->At(i));
     }
     pRing->m_count--;
     pRing->m_writeIndex = pRing->m_writeIndex == 0 ? pongLerpPointRing::kCapacity - 1 : pRing->m_writeIndex - 1;
 }
-
-}  // namespace
 
 /** replayPlayerTrack::Push @ 0x821CEE38 | size: 0xA4 (was game_EE38) */
 bool replayPlayerTrack::Push(const replayPlayerSample& sample) {
@@ -101,7 +101,7 @@ replayPlayerSample* replayPlayerTrack::Sample(float time) {
 void replayData::PurgeReplaySampleBallAfterTime(float time) {
     int dropCount = 0;
     while (m_ballPoints.m_count != 0 && m_ballPoints.At(m_ballPoints.m_count - 1).m_time > time) {
-        RemoveBallPoint(&m_ballPoints, m_ballPoints.m_count - 1);
+        pongLerpPoint_RemoveAt(&m_ballPoints, m_ballPoints.m_count - 1);
         dropCount++;
     }
     nop_8240E6D0("gdReplayMgr::PurgeReplaySampleBallAfterTime(%f) - dropped %d samples", time, dropCount);

@@ -86,19 +86,7 @@ float Quat_GetAngle(const float* quat);
 void Quat_ToAxisAngle(const float* quat, float* axis, float* angle);
 
 /** Builds a rotation about a unit axis. @ 0x8223B198 */
-void Quat_FromAxisAngle(float* quat, float angle, const float* axis);
-
-/** Multiplies the angle of a rotation; one without an angle or axis is left alone. @ 0x820C4248 */
-void Quat_ScaleAngle(float* quat, float scale);
-
-/** Full rotation angle between two unit quaternions, sign of the dot product ignored. @ 0x82137BF8 */
-float Quat_AngleBetween(const float* a, const float* b);
-
-/** out = spherical interpolation from a to b. out may alias a. @ 0x8223AED0 */
-void Quat_Slerp(float* out, float t, const float* a, const float* b);
-
-/** The same, the short way round. @ 0x82137CA8 */
-void Quat_SlerpShort(float* out, float t, const float* a, const float* b);
+void Quat_FromAxisAngle(float* quat, const float* axis, float angle);
 
 /**
  * Shortest rotation that turns one direction into another. Returns false for
@@ -111,6 +99,18 @@ void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to
 
 /** Angle that a rotation turns about a unit axis, from -pi to pi. @ 0x8223BA80 */
 float Quat_GetTwist(const float* quat, const float* axis);
+
+/** Multiplies the angle of a rotation; one without an angle or axis is left alone. @ 0x820C4248 */
+void Quat_ScaleAngle(float* quat, float scale);
+
+/** Full rotation angle between two unit quaternions, sign of the dot product ignored. @ 0x82137BF8 */
+float Quat_AngleBetween(const float* a, const float* b);
+
+/** out = spherical interpolation from a to b. out may alias a. @ 0x8223AED0 */
+void Quat_Slerp(float* out, float t, const float* a, const float* b);
+
+/** The same, the short way round. @ 0x82137CA8 */
+void Quat_SlerpShort(float* out, float t, const float* a, const float* b);
 
 /** Interpolates rotation (short way round) and translation from a to b. @ 0x8223ADE0 */
 void Matrix_Interpolate(float* out, const float* a, const float* b, float t);

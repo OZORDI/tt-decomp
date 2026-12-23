@@ -12,6 +12,7 @@
 
 #include "game/creature/creature_slots.hpp"
 #include "game/data/gd_shot_data.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/fiAssetManager.hpp"
 
@@ -21,7 +22,6 @@ using pongnet::StateMachine;
 extern "C" {
 extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
-extern uint32_t g_grcDevicePtr;              // @ 0x8260637C  guest address
 }
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -261,7 +261,7 @@ void ActiveCamera::SelectShot(int32_t position) const {
     pSet->SetCurrent(position);
 
     // One flag for each frame in flight: the picture does not follow on the last.
-    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[0x93 + g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCutNext[g_phFrameIndex] = true;
 
     camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
     pShotMgr->m_shotSetIndex = setIndex;
