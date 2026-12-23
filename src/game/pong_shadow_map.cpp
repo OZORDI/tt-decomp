@@ -131,11 +131,12 @@ void pongShadowNet::Draw() const {
 
 /** pongShadowCaster::pongShadowCaster @ 0x82144180 | size: 0xD8 — the clips and the angles are not set. */
 pongShadowCaster::pongShadowCaster() : m_bEnabled(false), m_depthBias(-0.005f), m_set(0) {
-    m_camera.m_aRows[0].x = 1.0f;
-    m_camera.m_aRows[1].y = 1.0f;
-    m_camera.m_aRows[2].z = 1.0f;
+    m_camera.Identity();
     m_composite = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f},
                     {0.0f, 0.0f, 0.0f, 1.0f}}};
+    m_color = {};
+    m_unkA0 = {};
+    m_unkB0 = {};
 }
 
 /** pongShadowLevel::pongShadowLevel @ 0x82144258 | size: 0x258 */
@@ -143,13 +144,10 @@ pongShadowLevel::pongShadowLevel() : m_casterCount(0), m_boundsCount(0), m_blur(
     std::memcpy(m_name, "uninitilized", sizeof("uninitilized"));
     for (pongShadowCaster& caster : m_casters) {
         caster.m_bEnabled = true;
-        cmVec4* const pAxes = caster.m_camera.m_aRows;
-        for (int i = 0; i < 3; ++i) {
-            pAxes[i].x = i == 0 ? 1.0f : 0.0f;
-            pAxes[i].y = i == 1 ? 1.0f : 0.0f;
-            pAxes[i].z = i == 2 ? 1.0f : 0.0f;
-        }
-        caster.m_camera.m_aRows[3] = {3.15f, 2.7f, -1.287f, 0.0f};
+        caster.m_camera.Identity();
+        caster.m_camera.m_aRows[3].x = 3.15f;
+        caster.m_camera.m_aRows[3].y = 2.7f;
+        caster.m_camera.m_aRows[3].z = -1.287f;
         caster.m_color = {1.0f, 0.803f, 0.739f, 0.9788f};
         caster.m_nearClip = 8.5f;
         caster.m_farClip = 50.0f;

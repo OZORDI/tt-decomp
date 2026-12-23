@@ -84,11 +84,16 @@ struct netClockTime {
     netClockTime() = default;
     netClockTime(int32_t seconds, float fraction) : m_seconds(seconds), m_fraction(fraction) {}
 
+    /** Adds seconds; the whole ones move from the fraction to m_seconds. */
     void  Add(float seconds);                       // @ 0x823CEA38
     float ToSeconds() const { return static_cast<float>(m_seconds) + m_fraction; }
 
     void Read(rage::netBitBuffer& buffer);          // @ 0x823CEA98
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
+
+private:
+    /** Gives both parts the same sign. */
+    void Normalize();                               // @ 0x823CEAF8
 };
 
 /** Tagged block of bytes with a read position. */
@@ -211,6 +216,7 @@ struct netPlayerCache {
     int32_t         m_playerCount = 0;        // +0x1C0
 
     netPlayerCache() = default;                     // @ 0x823B35E0
+    void Clear() { m_playerCount = 0; }             // inlined in the original
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540
