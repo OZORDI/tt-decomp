@@ -10,27 +10,11 @@
 
 // Constructors that belong to other modules.
 extern "C" {
-void* atSingleton_9560_2hr(void* mem);
 void* phJoint3Dof_8BE8_fw(void* mem);
 void* ph_ctor_FEC8(void* mem);
 void* ph_ctor_FB70(void* mem);
 void* atSingleton_B358_p46(void* mem);
 void* ph_ctor_97F0(void* mem);
-}
-
-// ── pongInlineCinematics factory ─────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_94C0_w @ 0x821694C0 | size: 0x64
- *
- * Allocates 12512 bytes and constructs a pongInlineCinematics object.
- */
-void* cmOperatorCtor_pongInlineCinematics() {
-    void* mem = cmOperatorCtor_Allocate(12512);
-    if (mem != nullptr) {
-        return atSingleton_9560_2hr(mem);
-    }
-    return nullptr;
 }
 
 // ── plrPlayerMgr factory ─────────────────────────────────────────────────────

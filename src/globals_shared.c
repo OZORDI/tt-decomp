@@ -91,7 +91,6 @@ void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
 float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
 float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
-int32_t lbl_825C9014 = 1;        // @ 0x825C9014
 uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
@@ -219,8 +218,6 @@ int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
 void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
-float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
-const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
 
 // ============================================================================
 // Graphics.
@@ -239,6 +236,7 @@ void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory
 void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary
 TT_SAME_OBJECT(g_pTextureDictionary, g_locomotionAnimInstance);
 int32_t g_screenWidth = 1;   // @ 0x825C9014
+TT_SAME_OBJECT(lbl_825C9014, g_screenWidth);
 int32_t g_screenHeight = 1;  // @ 0x825C9018
 const float g_grcRenderTargetDefaultLOD = 0.0f;  // @ 0x8202D110
 TT_SAME_OBJECT(kFloatZero, g_grcRenderTargetDefaultLOD);
@@ -418,6 +416,14 @@ const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionAlwaysWriteStats[4] = {"alwayswritestats"};  // @ 0x825D0FC8
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+
+// ============================================================================
+// Heaps of a thread, while code replaces them for a short time.
+// ============================================================================
+
+uint32_t g_savedHeaps[8] = {0};  // @ 0x825EBCC0
+int32_t  g_savedHeapCount = 0;   // @ 0x825EBCE0
+
 const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
 const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
 const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
@@ -428,6 +434,11 @@ const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
 int32_t g_mouseX = 0;                                       // @ 0x825F312C
 int32_t g_mouseY = 0;                                       // @ 0x825F3138
+// phContactGroups* of the simulator that is current; null without one.
+void* g_phContactGroupsPtr = NULL;  // @ 0x825F5BD4
+
+const char* g_optionRealTime[4] = {"realTime"};                // @ 0x825CBA20
+uint8_t g_unk8260656C = 0;                                     // @ 0x8260656C  set by phDemoWorld::InitPhysics
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
@@ -443,11 +454,11 @@ void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws every
 TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);
 
 // ============================================================================
-// Breakable objects.
+// Events.
 // ============================================================================
 
 // Parameters that the event players of a rage::fragTypeChild copy: an array of rage::atAny (items, count, capacity),
 // a word that is not known and an array of names. Filled when the game starts.
 uint32_t g_collisionEventParameters[5] = {0};  // @ 0x82617DC4
 uint32_t g_breakEventParameters[5] = {0};      // @ 0x82617DB0
-uint32_t g_unk8271A370 = 0;                    // @ 0x8271A370  0 = the event players get no parameters
+uint32_t g_pEventTypes = 0;                    // @ 0x8271A370  array of the types of events: evtType**, count, capacity

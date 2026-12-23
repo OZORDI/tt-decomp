@@ -16,10 +16,6 @@ extern pongImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
 
 namespace {
 
-uint32_t AddressOf(const void* object) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
-}
-
 uint8_t BoundType(const pongPhysInst* instance) {
     return FieldAt<uint8_t>(GuestPtr<void>(instance->Bound()), 0x04);
 }

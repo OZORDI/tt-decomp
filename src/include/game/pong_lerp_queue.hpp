@@ -73,9 +73,17 @@ struct pongLerpPoint {
 };
 static_assert(sizeof(pongLerpPoint) == 0x30, "pongLerpPoint size");
 
-/** Three words; their meaning is not established. */
+/** A motion of the net, or of something that is not identified. */
 struct pongLerpWords {
-    uint32_t m_unk00[3];       // +0x00
+    float m_time;              // +0x00
+    float m_strength;          // +0x04
+    float m_unk08;             // +0x08
+};
+
+/** A sample of the replay whose meaning is not established. */
+struct pongLerpUnkSample {
+    float    m_time;           // +0x00
+    uint32_t m_unk04[5];       // +0x04
 };
 
 /** Ring buffer. The oldest entry sits one place after m_readIndex. */
@@ -114,6 +122,7 @@ struct pongRing {
 };
 using pongLerpPointRing = pongRing<pongLerpPoint, 900>;
 using pongLerpWordRing  = pongRing<pongLerpWords, 900>;
+using pongLerpUnkRing   = pongRing<pongLerpUnkSample, 900>;
 static_assert(offsetof(pongLerpPointRing, m_writeIndex) == 0xA8C0, "point ring layout");
 static_assert(offsetof(pongLerpWordRing, m_writeIndex) == 0x2A30, "word ring layout");
 
@@ -127,6 +136,7 @@ struct pongLerpQueue {
     bool FindNeighborIndices(float time, int32_t* outFirst, int32_t* outSecond, float* outT);
 
     pongLerpQueue* Construct();                                    // @ 0x821D7668
+    pongLerpQueue* CopySamples(const pongLerpQueue& other);        // @ 0x821D4110  not m_sample
     void RemoveAt(int32_t index);                                  // @ 0x821D99A0
 
     /** Blends the entries around a time into `outSample`, unless the queue is empty. @ 0x821D95A8 */
@@ -182,6 +192,7 @@ struct gdBallPredictData {
     uint8_t       _pad27F8[8];   // +0x27F8
 
     gdBallPredictData* Construct();                                // @ 0x821D75B0
+    gdBallPredictData* CopyFrom(const gdBallPredictData& other);   // @ 0x821D3E78
     void Reset(const char* caller);                                // @ 0x821D7750
     int  RemoveExpiredSamples(bool record);                        // @ 0x821D7840
 
@@ -265,7 +276,8 @@ struct pongLerpCorrection {
     float    m_startTime;      // +0x0C
     uint32_t m_pTarget;        // +0x10  gdBallPredictData that is faded to
     uint32_t m_pCorrected;     // +0x14  gdBallPredictData that is changed
-    uint8_t  _pad18[0x10];     // +0x18
+    uint32_t m_pTargetCopies[2];     // +0x18  for each frame of the renderer
+    uint32_t m_pCorrectedCopies[2];  // +0x20
     float    m_sampleTime;     // +0x28  time between two samples, changed by the pace of the game
     int32_t  m_serverSideBounces;  // +0x2C  bounces that were seen, see CountExpiredBounces
     int32_t  m_otherSideBounces;   // +0x30
@@ -285,6 +297,12 @@ void BallPath_FindShortBall(int32_t unused, uint32_t* outcome, int32_t first);  
 void BallPath_Extrapolate(pongLerpEntry* sample, int32_t* outEvent);
 /** Drops the samples that are due and adds as many at the end. @ 0x82287930 */
 void BallPath_Advance(int32_t queue, bool record);
+/** The next sample, faded over during a correction. @ 0x821D36F8 */
+void BallPath_GetNext(pongLerpCorrection* state, pongLerpEntry* outSample);
+void BallPath_CopyForFrame(pongLerpCorrection* state);                   // @ 0x821D3E10
+/** Destructor of gdBallPredictManager and its deleting form. @ 0x821D3218, 0x821D31C8 */
+void BallPath_Destruct(pongLerpCorrection* state);
+pongLerpCorrection* BallPath_DeletingDestructor(pongLerpCorrection* state, int32_t flags);
 /** The sample for a time, faded over during a correction. @ 0x821D3C60 */
 void BallPath_Sample(pongLerpCorrection* state, float time, pongLerpEntry* outSample);
 void BallPath_UpdateBall();                                              // @ 0x822870C8
@@ -303,6 +321,12 @@ void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t,
                                      const pongLerpPoint* start,
                                      const pongLerpPoint* end);                // @ 0x821CB048
 int  pongLerpQueue_CalculateFrameOffset(const pcrSwingSet* clip);           // @ 0x820EAE60
+bool pongLerpWords_FindNeighborIndices(pongLerpWordRing* ring, float time, int32_t* outFirst,
+                                       int32_t* outSecond, float* outT);       // @ 0x821CF698
+void pongLerpWords_InsertAt(pongLerpWordRing* ring, int32_t index, const pongLerpWords* entry);  // @ 0x821CFA10
+void pongLerpWords_InsertByTime(pongLerpWordRing* ring, const pongLerpWords* entry);   // @ 0x821CEBA0
+bool pongLerpUnk_FindNeighborIndices(pongLerpUnkRing* ring, float time, int32_t* outFirst,
+                                     int32_t* outSecond, float* outT);         // @ 0x821CFE68
 bool pongLerpQueue_PushEntry(pongLerpWordRing* ring, const pongLerpWords* entry);      // @ 0x821CF998
 bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* entry); // @ 0x821CF1F8
 /** Finds the points around a time, as pongLerpQueue::FindNeighborIndices. @ 0x821CFB60 */

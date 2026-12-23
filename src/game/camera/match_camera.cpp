@@ -362,9 +362,9 @@ void CMtoCSAdapter::Reset() {
     m_shake1030.Reset();
     m_shakes[0].Reset();
     m_shakes[1].Reset();
-    m_isSideShiftEnabled = false;
-    m_sideShiftState = lbl_825C9A2C == 1;
-    m_isSideShiftServe = false;
+    m_sideShift.m_isEnabled = false;
+    m_sideShift.m_state = lbl_825C9A2C == 1;
+    m_sideShift.m_isServe = false;
     m_swingTilt = {};
     m_rallyCount = 0;
 }
@@ -737,7 +737,7 @@ void CMtoCSAdapter::Update() {
     constexpr int kShotTuning = 2;
     constexpr float kHalfAngleToDegrees = 114.591553f;       // the angle is twice that
     const pongInlineCinematics* const pInline = static_cast<const pongInlineCinematics*>(g_pInlineCinematics);
-    const inlineCinematicRequest& scene = pInline->m_request;
+    const inlineCinematicRequest& scene = pInline->m_camera.m_request;
     const pongCineCamMgr* const pCinematics = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
     const auto isReplay = [pCinematics] { return pCinematics->m_state == pongCineCamMgr::kReplay; };
 
@@ -834,7 +834,7 @@ void CMtoCSAdapter::Update() {
     setFloat(CAM_PARAM_PLAYER_F_HEIGHT, GetHeight(far));
 
     // The inline cinematic.
-    const inlineCinematicClock& clock = pInline->m_clock;
+    const inlineCinematicClock& clock = pInline->m_camera.m_clock;
     setVector(CAM_PARAM_INLINE_POSITION, m_inlinePosition);
     setVector(CAM_PARAM_INLINE_LOOK_AT, m_inlineLookAt);
     setBool(CAM_PARAM_INLINE_FLIP, scene.m_isFlipped);
@@ -842,7 +842,7 @@ void CMtoCSAdapter::Update() {
     setInt(CAM_PARAM_INLINE_TYPE, scene.m_type);
     setBool(CAM_PARAM_INLINE_BACKHAND, scene.m_isBack);
     setBool(CAM_PARAM_INLINE_NEAR, scene.m_isNear);
-    setBool(CAM_PARAM_INLINE_DONE, pInline->m_isDone);
+    setBool(CAM_PARAM_INLINE_DONE, pInline->m_camera.m_isDone);
     setBool(CAM_PARAM_INLINE_TRANS_OUT,
             clock.m_isActive && clock.m_time > clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut - 1) &&
                 clock.m_time <= clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut));
@@ -853,9 +853,9 @@ void CMtoCSAdapter::Update() {
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
     setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_isSideShiftEnabled);
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShiftState);
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_isSideShiftServe);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_sideShift.m_isServe);
     int32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
     if (hall < 0 || hall >= kHallCount) {
         hall = 0;

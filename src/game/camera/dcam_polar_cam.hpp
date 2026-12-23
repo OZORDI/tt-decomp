@@ -22,6 +22,7 @@ struct dcamSphere {
  */
 class dcamPolarCam {
 public:
+    dcamPolarCam();                                                                   // @ 0x8227DFD8
     virtual ~dcamPolarCam();                                                          // [0]  @ 0x8227E148
     virtual void LookAt(const rage::cmVec4* pPosition, const rage::cmVec4* pTarget);  // [1]  @ 0x823F6FA0
     virtual void vfn_2() {}                                                           // [2]
@@ -39,7 +40,8 @@ public:
 
     uint8_t             m_unk04[0x0C];     // +0x04
     bool                m_zUp;             // +0x10  z is up instead of y
-    uint8_t             m_unk11[0x1F];
+    uint8_t             m_unk11[0x0F];
+    rage::cmVec4        m_unk20;           // +0x20  (0, 1, 0, 0)
     bool                m_acceptsInput;    // +0x30
     float               m_distance;        // +0x34  the camera looks along -z from here to the target
     float               m_azimuth;         // +0x38
@@ -58,4 +60,9 @@ public:
     rage::cmVec4        m_defaultTarget;   // +0x80
     uint8_t             m_unk90[0x40];
     rage::cmMatrix34    m_matrix;          // +0xD0
+    uint32_t            m_unk110;          // +0x110  from here on: state of the buttons and sticks
+    uint32_t            m_unk114;          // +0x114
+    uint8_t             m_unk118[0x300];
+    uint8_t             m_buttons[11][4];  // +0x418
+    uint8_t             m_unk444[0x0C];
 };

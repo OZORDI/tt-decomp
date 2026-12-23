@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/camera/camera_viewport.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "graphics/fxl_effect.hpp"
 #include "rage/at_array.hpp"
 
@@ -74,9 +75,7 @@ void grcViewport_Apply();                     // @ 0x82152E30
 
 /** Viewport of the camera for the frame that is being drawn. */
 inline cameraViewport* pongCameraMgr_GetViewport(void* pCameraManager) {
-    cameraViewport* const pViewports =
-        *reinterpret_cast<cameraViewport**>(static_cast<uint8_t*>(pCameraManager) + 0x18);
-    return &pViewports[g_phFrameCounter];
+    return &static_cast<pongCameraMgr*>(pCameraManager)->m_pFrameViewports[g_phFrameCounter];
 }
 
 /** Makes it the current one. Some callers have a call of 0x82166310 for this, in others it is inlined. */

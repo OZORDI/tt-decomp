@@ -13,19 +13,23 @@
 #include <string.h>
 
 extern "C" {
-extern "C" void rage_free(void* memory);     // operator delete @ 0x820C00C0
 char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
-extern uint32_t* g_sda_base;           // thread-local storage block (r13)
 }
 
 // String hash map used by the manager. Not decompiled.
 extern void* ph_6FC8(void* map, const char* name);                     // Find @ 0x82176FC8
 extern bool atSingleton_6B60_g(void* map, const char* name, void* value);  // Insert @ 0x82176B60
 extern bool rage_6D50(void* map, const char* name);                    // Remove @ 0x82176D50
+extern void* game_64E0(int bucketCount, int unknown2, int unknown3, int unknown4, int unknown5);  // new map @ 0x821764E0
+extern void rage_6788(void* map, int bucketCount);                     // empties the map @ 0x82176788
+extern "C" void rage_88D8(void* map, int unknown);                     // deletes the map @ 0x820C88D8
 
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
 extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
+
+struct phArchetypeRef;  // an archetype
+int phArchetype_Release(phArchetypeRef* archetype, bool destroy);  // @ 0x822C9D98, in pong_creature_inst.cpp
 
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
@@ -38,9 +42,18 @@ const float kWaterDensity = 1000.0f;
 const float kSphereMassFactor = 4188.7798f;    // 4/3 pi * 1000
 const float kCylinderMassFactor = 3141.5928f;  // pi * 1000
 const int kNameBufferSize = 256;
+const int kDefaultCapacity = 400;
+
+const uint32_t kVtableBase = 0x820276C4;
+const uint32_t kVtableArchetypeMgr = 0x82059F18;
 
 phArchetype* ArchetypeOf(const phArchetypeMgr::Entry* entry) {
     return phGuestPtr<phArchetype>(entry->m_pArchetype);
+}
+
+/** Drops one reference; `destroy` deletes the archetype with the last one. */
+void Release(phArchetype* archetype, bool destroy) {
+    phArchetype_Release(reinterpret_cast<phArchetypeRef*>(archetype), destroy);
 }
 
 /** Writes `name`, or `name` followed by the first free number, to `out`. */
@@ -57,6 +70,94 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
 }
 
 } // namespace
+
+/** phArchetypeMgr::Create (game_D600) @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
+phArchetypeMgr* phArchetypeMgr::Create() {
+    phArchetypeMgr* manager = phGuestPtr<phArchetypeMgr>(phHeap_Allocate(sizeof(phArchetypeMgr)));
+    if (manager != nullptr) {
+        manager->m_pVtable = kVtableArchetypeMgr;
+        phArchetype::Construct(&manager->m_default);
+        manager->m_pEntries = 0;
+        manager->m_capacity = kDefaultCapacity;
+        manager->m_pNameMap = AddressOf(game_64E0(kDefaultCapacity, 0, 0x20, 0, 0));
+        if (g_phBoundRefCounting != 0) {
+            manager->m_default.m_refCount++;
+        }
+        manager->Init(kDefaultCapacity);
+    }
+    g_phArchetypeMgr = manager;
+    return manager;
+}
+
+/** phArchetypeMgr::ScalarDestructor @ 0x822DD6E8 | size: 0x68 | slot 0 */
+phArchetypeMgr* phArchetypeMgr::ScalarDestructor(uint32_t flags) {
+    m_pVtable = kVtableArchetypeMgr;
+    Clear();
+    Release(&m_default, false);
+    m_default.Destruct();
+    m_pVtable = kVtableBase;
+    if ((flags & 1) != 0) {
+        rage_free(this);
+    }
+    return this;
+}
+
+/** phArchetypeMgr::Init (game_D750) @ 0x822DD750 | size: 0x11C — the table always gets 400 entries */
+void phArchetypeMgr::Init(int capacity) {
+    (void)capacity;
+    Clear();
+    m_capacity = kDefaultCapacity;
+    void* map = phGuestPtr(m_pNameMap);
+    FieldAt<uint8_t>(map, 2) = 0;
+    rage_6788(map, kDefaultCapacity);
+
+    {
+        phBaseHeapScope heap;
+        m_pEntries = phHeap_Allocate(phHeap_ArraySize(m_capacity, sizeof(Entry)));
+    }
+    Entry* entries = phGuestPtr<Entry>(m_pEntries);
+    for (int i = 0; i < m_capacity; i++) {
+        entries[i].m_pName = 0;
+        entries[i].m_pArchetype = 0;
+    }
+}
+
+/**
+ * phArchetypeMgr::Clear (phArchetypeMgr_D870_w) @ 0x822DD870 | size: 0x218
+ *
+ * Releases the archetypes and frees the table and the name map, whose pointer
+ * stays. Also takes this manager out of the global pointer.
+ */
+void phArchetypeMgr::Clear() {
+    if (Entry* entries = phGuestPtr<Entry>(m_pEntries)) {
+        for (int i = 0; i < m_capacity; i++) {
+            if (phArchetype* archetype = ArchetypeOf(&entries[i])) {
+                Release(archetype, true);
+            }
+        }
+        if (m_pNameMap != 0) {
+            rage_88D8(phGuestPtr(m_pNameMap), 1);
+        }
+        for (int i = 0; i < m_capacity; i++) {
+            {
+                phBaseHeapScope heap;
+                if (entries[i].m_pName != 0) {
+                    phHeap_Free(entries[i].m_pName);
+                }
+            }
+            entries[i].m_pName = 0;
+            entries[i].m_pArchetype = 0;
+        }
+        {
+            phBaseHeapScope heap;
+            phHeap_Free(AddressOf(entries));
+        }
+        m_pEntries = 0;
+    }
+    if (g_phArchetypeMgr == this) {
+        g_phArchetypeMgr = nullptr;
+    }
+}
 
 /**
  * phArchetypeMgr::Get (ph_DA88) @ 0x822DDA88 | size: 0x108
@@ -198,7 +299,7 @@ phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
  */
 void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound, float density) {
     float mass = 1.0f;
-    phVec4 inertia;  // w is only written for a sphere or composite
+    alignas(16) phVec4 inertia;  // w is only written for a sphere or composite
     inertia.x = inertia.y = inertia.z = 1.0f;
 
     switch (bound != nullptr ? static_cast<const phBoundLayout*>(bound)->m_type : uint8_t(PH_BOUND_UNSET)) {
@@ -240,7 +341,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
     }
     case PH_BOUND_COMPOSITE: {
         mass = phGuestVCall<8, float>(const_cast<void*>(bound)) * density * kWaterDensity;
-        phVec4 result;
+        alignas(16) phVec4 result;
         memcpy(&inertia, phBound_CalcInertia(bound, mass, &result.x), sizeof inertia);
         break;
     }
@@ -275,7 +376,7 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     rage::phArchetype* archetype = rage::phArchetype::Load(name, bound);
     if (archetype == nullptr) {
         archetype = phArchetype_CreateByType(rage::PH_ARCHETYPE_PHYS);
-        rage::phArchetypeMgr::SetMassFromBound(archetype, bound, g_phDefaultDensity);
+        manager->SetMassFromBound(archetype, bound, g_phDefaultDensity);
     }
     archetype->SetBound(bound);
     phBound_Release(bound, 1);

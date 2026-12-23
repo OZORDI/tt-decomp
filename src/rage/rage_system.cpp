@@ -318,7 +318,6 @@ extern "C" {
     void* parMember_FindField(void* obj, void* structDef);           // @ 0x8234BBC0
     void parMember_StoreField(void* obj, void* value);               // @ 0x8234D620
     void parMember_CleanupContext(void* ctx);                        // @ 0x8234AEA0
-    void grmShaderPtrArray_DestroyEntries(void* dataPtr, int flags); // @ 0x821240F8 (forward decl)
 }
 
 
@@ -354,77 +353,6 @@ void atArray_ClearOwned20(void* obj) {
     *(uint32_t*)((uint8_t*)obj + 8) = 0;
     *(uint32_t*)((uint8_t*)obj + 16) = 0;
     *(uint8_t*)((uint8_t*)obj + 20) = preservedFlags;
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// grmShaderGroup_DestroyOwnedArrays @ 0x82124020 | size: 0x5C
-//
-// Destroys owned sub-arrays from a shader group structure. Frees the
-// secondary array at +12 if owned (flag at +18), then destroys the
-// primary array of pointers at +0 if owned (flag at +6) via
-// grmShaderPtrArray_DestroyEntries.
-//
-// Layout:
-//   +0:  primary pointer array (array of object pointers)
-//   +6:  (uint16_t) primary ownership flag
-//   +12: secondary data array
-//   +18: (uint16_t) secondary ownership flag
-// ─────────────────────────────────────────────────────────────────────────────
-void grmShaderGroup_DestroyOwnedArrays(void* obj) {
-    // Free secondary array at +12 if owned
-    uint16_t ownsSecondary = *(uint16_t*)((uint8_t*)obj + 18);
-    if (ownsSecondary != 0) {
-        void* secondaryArray = *(void**)((uint8_t*)obj + 12);
-        rage_free(secondaryArray);
-    }
-
-    // Destroy primary pointer array at +0 if owned
-    uint16_t ownsPrimary = *(uint16_t*)((uint8_t*)obj + 6);
-    if (ownsPrimary != 0) {
-        void* primaryArray = *(void**)obj;
-        if (primaryArray == nullptr) {
-            return;
-        }
-        // Destroy entries in the pointer array with cleanup flag 3
-        grmShaderPtrArray_DestroyEntries(primaryArray, 3);
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// grmShaderPtrArray_DestroyEntries @ 0x821240F8 | size: 0x6C
-//
-// Destroys all non-null entries in an array of object pointers. The element
-// count is stored at offset -4 from the data pointer. Each entry is a
-// pointer to an object with a virtual destructor at vtable slot 0.
-// Iterates backward through the array calling the virtual destructor
-// with flags=1, then frees the array backing memory.
-//
-// Parameters:
-//   dataPtr - Pointer to the first element of the pointer array
-// ─────────────────────────────────────────────────────────────────────────────
-void grmShaderPtrArray_DestroyEntries(void* dataPtr, int flags) {
-    // Element count is stored 4 bytes before the data pointer
-    uint32_t* countPtr = (uint32_t*)((uint8_t*)dataPtr - 4);
-    uint32_t elementCount = *countPtr;
-
-    // Calculate end of array (each element is a 4-byte pointer)
-    void** elementPtr = (void**)((uint8_t*)dataPtr + elementCount * 4);
-
-    // Destroy elements in reverse order
-    for (int32_t i = elementCount - 1; i >= 0; i--) {
-        elementPtr--;
-        void* entry = *elementPtr;
-        if (entry != nullptr) {
-            // Call virtual destructor (vtable slot 0) with flags=1
-            void** vtable = *(void***)entry;
-            typedef void (*DtorFn)(void*, int);
-            DtorFn dtorFn = (DtorFn)vtable[0];
-            dtorFn(entry, 1);
-        }
-    }
-
-    // Free the array backing memory (including count prefix)
-    rage_free(countPtr);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
