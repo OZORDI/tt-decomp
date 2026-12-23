@@ -22,7 +22,7 @@ extern float g_audRealFrameTime;                // @ 0x825CAF0C  seconds
 extern const float g_identityMatrix[16];        // @ 0x825CB800
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
-extern void* g_pGameData;                       // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pIntensityMgr;                   // @ 0x8271A308
 extern void* g_pLevelDataManager;               // @ 0x8271A310
 extern void* g_pLightShaftMgr;                  // @ 0x82606684

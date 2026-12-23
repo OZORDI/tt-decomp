@@ -18,12 +18,12 @@
 #include "pong_audio_manager.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
-extern "C" int io_Input_poll_9D68(void* pMatch);         // @ 0x821C9D68
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
 extern uint8_t g_ballHitData[];                          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint8_t lbl_825D2CB8[];                           // @ 0x825D2CB8  type descriptor of rage::phInst
@@ -1222,7 +1222,7 @@ void audMsgSink::UpdateTimers() {
         return;
     }
 
-    if (g_gameLogicType == 0 && !static_cast<bool>(io_Input_poll_9D68(g_pGameData)) &&
+    if (g_gameLogicType == 0 && !g_pGameData->IsOnlineMatch() &&
         m_quietTime >= tuning.m_boredomTime) {
         PostGameMessage(msgAudio::kBoredomCallout, kBoredomTargets, 0, nullptr);
         m_quietTime = 0.0f;

@@ -298,7 +298,7 @@ extern "C" void pongCameraMgr_6280_g(void* pManager) {
 
 /** The point that the depth of field follows. */
 static const float* GetFocusPoint(int32_t target) {
-    const CreatureSlots* const pSlots = static_cast<const CreatureSlots*>(g_pGameData);
+    const CreatureSlots* const pSlots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
     switch (target) {
         case DOF_TRACK_BALL: {
             const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
@@ -354,7 +354,7 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
  * Both sets have to be gdShotMultiSet nodes: other sets are left alone.
  */
 void ActiveCamera::SelectShot(int32_t position) const {
-    const MatchControllersView* const pMatch = static_cast<const MatchControllersView*>(g_pGameData);
+    const MatchControllersView* const pMatch = reinterpret_cast<const MatchControllersView*>(g_pGameData);
     const bool isTwoPlayer = pMatch->m_controllers[0] == 1 && pMatch->m_controllers[1] == 1;
     const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
     if (setIndex == -1) return;
@@ -373,7 +373,7 @@ void ActiveCamera::SelectShot(int32_t position) const {
 
 /** ActiveCamera::SwitchShotSet @ 0x821E7E50 | size: 0xF8 (was game_7E50) */
 void ActiveCamera::SwitchShotSet() const {
-    const MatchControllersView* const pMatch = static_cast<const MatchControllersView*>(g_pGameData);
+    const MatchControllersView* const pMatch = reinterpret_cast<const MatchControllersView*>(g_pGameData);
     const bool isTwoPlayer = pMatch->m_controllers[0] == 1 && pMatch->m_controllers[1] == 1;
     const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
     if (setIndex == -1) return;

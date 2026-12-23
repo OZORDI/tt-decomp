@@ -14,6 +14,7 @@
 #include "pong_creature.hpp"
 #include "pong_mover.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -164,7 +165,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         for (int i = 0; i < 16; ++i)
             g_debugRestMatrix[i] = place[i];
         const int32_t player = creature->m_playerIndex;
-        if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0
+        if (g_pGameData->IsOnlineMatch()
             && MatchSlots()->m_controlMode[player] == 1) {
             PostGameMessage(0x3809, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
         }

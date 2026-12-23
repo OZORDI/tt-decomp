@@ -18,6 +18,7 @@
 #include "game/match/pong_context.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -109,7 +110,7 @@ void HandleMeterReset(pongPlayer* player) {
     player->m_unk195D = 0;
     player->m_unk1958 = 0.33f;  // @ 0x825C76F4
     player->m_unk1960 = 0.33f;
-    pongMatchSlots_ResetTrackedColumns(MatchSlots(), player->m_inputSlotIdx);
+    g_pGameData->ResetOnFire(player->m_inputSlotIdx);
     g_useDebugRestMatrix = 0;
 }
 
@@ -119,7 +120,7 @@ void HandleMatchStart(pongPlayer* player) {
         FieldAt<uint8_t>(player->m_pMessageHandler, 0x16B) = 0;
 
     pongMatchSlots* const slots = MatchSlots();
-    if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) && slots->m_unk014 <= 0
+    if (!g_pGameData->IsOnlineMatch() && slots->m_unk014 <= 0
         && FieldAt<int32_t>(slots, 0x08) == 1 && g_unk825C5F20) {
         if (slots->m_controlMode[player->m_inputSlotIdx] == 1)
             slots->m_unk159 = 1;
@@ -130,7 +131,7 @@ void HandleMatchStart(pongPlayer* player) {
 
 void HandleTimingReset(pongPlayer* player) {
     pongPlayer_Reset(player, false);
-    if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+    if (!g_pGameData->IsOnlineMatch())
         return;
     pongHitTiming* const timing = HitTiming(player);
     if (IsRemote(player)) {
@@ -485,7 +486,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x101F:
         if (player->m_playMode == 3 && !player->m_unk196D) {
             player->m_unk196D = 1;
-            if (isHere || !static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+            if (isHere || !g_pGameData->IsOnlineMatch())
                 ShotEntry(slot)->m_flags |= 0x2000;
         }
         break;
@@ -527,7 +528,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         break;
     case 0x383E:
     case 0x383F:
-        if (isHere && static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+        if (isHere && g_pGameData->IsOnlineMatch())
             player->m_unk19F2 = message->m_id == 0x383E;
         break;
 

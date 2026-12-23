@@ -42,7 +42,7 @@ extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
 extern void* g_pLevelDataManager;        // @ 0x8271A310  gdLevelDataManager
-extern void* g_pGameData;                // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
 extern void* g_pGameLogic;               // @ 0x8260639C  gmLogic of the match
 extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
@@ -95,7 +95,7 @@ gdPatternSet* FindPattern(const char* pName, const gdCameraDest& dest) {
 
 /** Whether a node may be shown in the level of the match. @ 0x821678A0 | size: 0xAC */
 bool IsAllowedNow(const gdCameraInst* pNode) {
-    const uint32_t level = *reinterpret_cast<const uint32_t*>(static_cast<const char*>(g_pGameData) + 0x28);
+    const uint32_t level = *reinterpret_cast<const uint32_t*>(reinterpret_cast<const char*>(g_pGameData) + 0x28);
     const bool isUnlockable = static_cast<const uint8_t*>(xmlNodeStruct_GetChild(g_pLevelDataManager, level))[0x20] != 0;
 
     const int32_t playType =

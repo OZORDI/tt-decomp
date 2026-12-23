@@ -10,6 +10,7 @@
 #include "game/data/gd_character_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -61,7 +62,7 @@ bool IsReachableHeight(float y) {
 bool aiPlayer::WalkTo(vec3* target, float unk18, float radius) {
     vec3 lower;
     vec3 upper;
-    gdGameData_GetPlayerArea(MatchSlots(), m_pPlayer->m_inputSlotIdx, &lower, &upper);
+    g_pGameData->GetPlayerArea(m_pPlayer->m_inputSlotIdx, &lower.x, &upper.x);
     target->x = ClampToRange(target->x, lower.x, upper.x);
     target->z = ClampToRange(target->z, lower.z, upper.z);
 

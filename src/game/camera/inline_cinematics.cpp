@@ -334,7 +334,7 @@ bool pongInlineCinematics::RequestMiniEmote(int player) {
     request.m_isBack = NextRandomFraction(s_random) < 0.5f;
 
     const int32_t index = FieldAt<int32_t>(GetPlayer(player), 0x1D0);
-    const float* const pMatrix = static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[index];
+    const float* const pMatrix = reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[index];
     cmVec4 position = *reinterpret_cast<const cmVec4*>(pMatrix + 12);
     position.y = 0.0f;
     if (!m_nextCamera.Request(&request)) {
@@ -481,7 +481,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     constexpr float kMaxSpeedIntoNet = 12.0f;                // @ 0x82079CA8
     constexpr float kMinNetDistance = 0.45f;                 // @ 0x82079CD8
 
-    const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+    const pongMatchSlots* const pSlots = reinterpret_cast<const pongMatchSlots*>(g_pGameData);
     const bool isEnabledByPlayer = FieldAt<bool>(g_pOptionsData, 0x3D);
     const bool isWaiting = GetInlineCinematics()->IsWaiting();
     if (g_gameLogicType == 1 || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
@@ -641,7 +641,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
 /** Asks for the scene of a ball that touches the edge of the table. */
 bool pongInlineCinematics::RequestTableEdge(float time) {
     constexpr float kMinNetDistance = 0.45f;                 // @ 0x82079CD8
-    const pongMatchSlots* const pSlots = static_cast<const pongMatchSlots*>(g_pGameData);
+    const pongMatchSlots* const pSlots = reinterpret_cast<const pongMatchSlots*>(g_pGameData);
     const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
     gdBallPredictData* const pPath = GetBallPath();
     cmVec4 position, velocity;

@@ -15,25 +15,6 @@ extern "C" {
 extern "C" char* rage_strDuplicate(const char* str);  // @ 0x820C29E0
 
 /**
- * atSingleton_4D18_w @ 0x82244D18 | size: 0x20
- * 
- * Checks if the least significant bit of a 16-bit field is set.
- * Returns boolean result as uint8_t.
- * 
- * @param obj    Pointer to object with flags at offset 0
- * @return       1 if LSB is set, 0 otherwise
- */
-uint8_t atSingleton_4D18_w(void* obj) {
-    // Load 16-bit value from object
-    uint16_t value = *(uint16_t*)obj;
-    
-    // Check if least significant bit is set
-    bool isSet = (value & 0x1) != 0;
-    
-    return isSet ? 1 : 0;
-}
-
-/**
  * atSingleton_EB38_p @ 0x8225EB38 | size: 0x18
  * 
  * Indirect function call wrapper.

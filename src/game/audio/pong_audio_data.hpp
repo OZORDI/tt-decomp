@@ -180,7 +180,7 @@ struct pongAudioNetView {
 };
 
 extern void* g_pPongNet;           // @ 0x8271A328
-extern void* g_pGameData;          // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
 extern void* g_pCharDataMgr;       // @ 0x8271A2E4
 extern void* g_pOptionsData;       // @ 0x8271A364
@@ -199,7 +199,7 @@ extern "C" uint8_t lbl_825E0B54[];  // type descriptor of PongNetRoundRobinCoord
 void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType, int isReference);
 
 inline const pongAudioMatchView* GetAudioMatch() {
-    return static_cast<const pongAudioMatchView*>(g_pGameData);
+    return reinterpret_cast<const pongAudioMatchView*>(g_pGameData);
 }
 
 inline const MatchScore* GetAudioScore() {

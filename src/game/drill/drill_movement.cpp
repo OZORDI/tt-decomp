@@ -5,6 +5,7 @@
 #include "game/drill/drill_internal.hpp"
 
 #include "game/player/pong_player_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 namespace {
 
@@ -126,7 +127,7 @@ void pongDrillMovement::IncreaseNumTries(int count) {
 
     vec3 areaMin;
     vec3 areaMax;
-    gdGameData_GetPlayerArea(MatchSlots(), 0, &areaMin, &areaMax);
+    g_pGameData->GetPlayerArea(0, &areaMin.x, &areaMax.x);
     const float x = PlayerPosition()[0];
     const float z = PlayerPosition()[2];
 

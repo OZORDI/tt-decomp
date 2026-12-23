@@ -102,7 +102,7 @@ void pcrAnimEventFootAud::RegisterFields() {
  */
 void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const pongMover* mover = observer->m_creature->m_mover;
-    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
+    const CreatureSlots* slots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
     PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_inputZ, 0.0f,

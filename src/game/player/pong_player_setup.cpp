@@ -19,6 +19,8 @@
 #include "graphics/fx_strings.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_vibration_data.hpp"
 
 #include <initializer_list>
 
@@ -26,7 +28,6 @@ using namespace pongGuest;
 
 struct pongCreature;
 
-extern void*    g_pVibMgr;                 // @ 0x8271A3A8
 extern void*    g_pCameraMgr;              // @ 0x8260641C
 extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
 extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
@@ -43,7 +44,6 @@ extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
 
 // Not decompiled.
 extern void game_56B0(void* creature);                          // @ 0x820C56B0
-extern int32_t game_F550(void* vibrationManager, const char* name);  // @ 0x8220F550  a gdVibEffect
 
 namespace {
 
@@ -187,7 +187,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->m_unk1958    = 0.0f;
     player->m_unk195D    = 0;
     player->m_unk196D    = 0;
-    pongMatchSlots_ResetTrackedColumns(MatchSlots(), player->m_inputSlotIdx);
+    g_pGameData->ResetOnFire(player->m_inputSlotIdx);
 
     const uint8_t side = MatchSlots()->m_side[player->m_inputSlotIdx];
     tracker->m_gridA.m_zone = 1;
@@ -196,7 +196,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_gridB.m_mode = side;
     tracker->m_gridB.m_zone = 0;
     tracker->m_gridB.Initialize(side, 0);
-    FieldAt<int32_t>(tracker, 0x1584) = game_F550(g_pVibMgr, "FootStompVibe");
+    FieldAt<int32_t>(tracker, 0x1584) = static_cast<int32_t>(
+        reinterpret_cast<uintptr_t>(g_pVibMgr->FindEffect("FootStompVibe")));
 
     player->m_deferredCall.Flush();
     player->m_unk19E4 = 1.0f;

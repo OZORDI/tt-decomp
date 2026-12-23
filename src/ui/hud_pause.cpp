@@ -29,7 +29,6 @@ extern const char* g_optionForceSpectator[4];   // @ 0x825D1768  the option "for
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 /** Changes the use of the buttons of a player during a match. @ 0x821C9C60 */
-extern void pongPlayer_9C60_g(void* gameData, int player, uint32_t controllerConfig);
 
 float g_timeUntilResume = 0.0f;         // @ 0x825D08C8
 
@@ -272,7 +271,7 @@ void hudPause::Leave() {
     const int32_t currentConfig =
         controller > -1 && controller < 4 ? static_cast<int32_t>(g_pInputDataMgr->m_records[controller].m_layout) : -1;
     if (config != currentConfig) {
-        pongPlayer_9C60_g(g_pGameData, m_player, config);
+        g_pGameData->SetControllerLayout(m_player, config);
     }
     if (!g_pOptionsData->m_values.m_bHelpTips) {
         g_pHelpTipsManager->Retract(controller);

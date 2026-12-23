@@ -19,6 +19,7 @@
 #include "../network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "ui/hud_match.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -139,7 +140,7 @@ bool pongPlayer_IsSwingButtonPressed(pongPlayer* player) {
  */
 bool pongPlayer_IsSwingPressed(pongPlayer* player) {
     const pongMatchSlots* const slots = MatchSlots();
-    const bool isBlocked = static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0 && slots->m_unk14F;
+    const bool isBlocked = g_pGameData->IsOnlineMatch() && slots->m_unk14F;
     const int32_t controlMode = slots->m_controlMode[player->m_inputSlotIdx];
     if ((controlMode == 0 || player->m_unk1988 || pongPlayer_5B60_gen(player)) && controlMode != 2)
         return static_cast<const aiPlayer*>(player->m_pActionState)->m_isSwingPressed;
@@ -759,7 +760,7 @@ void UpdateStick(pongPlayer* player) {
 void pongPlayer_ProcessInput(pongPlayer* player) {
     constexpr int32_t kStatePaused = 10;  // the name is a guess from what is skipped
     const pongMatchSlots* const slots = MatchSlots();
-    const bool isPolled = static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0;
+    const bool isPolled = g_pGameData->IsOnlineMatch();
     const int32_t shellState = FieldAt<int32_t>(g_pShell, 0x0C);
     if (shellState == kStatePaused
         && !(isPolled && (slots->m_controlMode[player->m_inputSlotIdx] == 2 || player->m_unk1988)))

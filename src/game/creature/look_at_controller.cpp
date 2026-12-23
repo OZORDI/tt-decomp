@@ -386,7 +386,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case MESSAGE_CALLOUT:
         if (g_lookAtPointPlayer == m_playerIndex && m_mode == MODE_OPPONENT &&
-            static_cast<const CreatureSlots*>(g_pGameData)->m_players[m_playerIndex].m_unk00 == 0) {
+            reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_players[m_playerIndex].m_unk00 == 0) {
             Message_ReadArguments(message, "fff", &g_lookAtPoint.x, &g_lookAtPoint.y, &g_lookAtPoint.z);
             g_lookAtPoint.y = 2.0f;
             if (wanderer != nullptr) {
@@ -397,7 +397,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
     }
 
     // The original does not check that there is a wanderer.
-    if (static_cast<const CreatureSlots*>(g_pGameData)->m_players[m_playerIndex].m_unk00 != 0) {
+    if (reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_players[m_playerIndex].m_unk00 != 0) {
         controller->m_wanderer->m_isAllowed = false;
     }
 }

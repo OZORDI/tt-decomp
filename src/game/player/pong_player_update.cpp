@@ -27,6 +27,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -257,7 +258,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
 bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
     if (PARAM_noautoserves.IsSet())
         return false;
-    if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
+    if (!g_pGameData->IsOnlineMatch())
         return false;
     if (player->m_playMode != 2 && player->m_playMode != 3)
         return false;

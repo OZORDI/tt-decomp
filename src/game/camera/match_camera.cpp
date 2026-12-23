@@ -147,7 +147,7 @@ const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
 /** The players are known by their side of the table; the first is the one that the game data tells. */
 int GetFirstPlayer() {
-    return static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[1];
+    return reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[1];
 }
 
 const PlayerView* GetPlayer(int side) {
@@ -173,7 +173,7 @@ cmVec4 GetPaddlePosition(int side) {
 
 /** Where the creature stands. */
 cmVec4 GetGroundPosition(int side) {
-    return LoadVector(static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 12);
+    return LoadVector(reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 12);
 }
 
 cmVec4 GetBallPosition() {
@@ -392,7 +392,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
     }
 
     const bool isNarrow = static_cast<const displaySettings*>(g_pShell)->m_aspectMode == 1;
-    const int32_t* const pControllers = static_cast<const MatchControllersView*>(g_pGameData)->m_controllers;
+    const int32_t* const pControllers = reinterpret_cast<const MatchControllersView*>(g_pGameData)->m_controllers;
     const bool isTwoPlayers = pControllers[0] == 1 && pControllers[1] == 1;
 
     // The more special changes come first and win.
@@ -797,7 +797,7 @@ void CMtoCSAdapter::Update() {
 
     // The players, first by their end of the table and then by their distance to the camera.
     const auto getFacing = [](int side) {
-        return LoadVector(static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 8) * -1.0f;
+        return LoadVector(reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 8) * -1.0f;
     };
     const cmVec4 firstGround = GetGroundPosition(first);
     const cmVec4 secondGround = GetGroundPosition(second);
@@ -845,7 +845,7 @@ void CMtoCSAdapter::Update() {
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
     setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_sideShift.m_isServe);
-    int32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
+    int32_t hall = reinterpret_cast<const MatchHallView*>(g_pGameData)->m_hall;
     if (hall < 0 || hall >= kHallCount) {
         hall = 0;
     }
