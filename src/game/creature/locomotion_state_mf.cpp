@@ -129,7 +129,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
     }
     m_clips = new LocomotionClips;
     if (m_looping) {
-        m_clipSpeeds.Allocate(clipCount);
+        m_clipSpeeds.Create(clipCount);
     }
     m_clips->Add(clipCount);
 
@@ -216,7 +216,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
                 nop_8240E6D0("LocomotionStateMf::Load - bad number of limits %d", limitCount);
                 return false;
             }
-            m_limits.Allocate(limitCount);
+            m_limits.Create(limitCount);
             for (int i = 0; i < limitCount; i++) {
                 std::snprintf(name, sizeof(name), "limit%d", i);
                 if (!MatchToken(tokenizer, name)) {

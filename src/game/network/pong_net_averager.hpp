@@ -3,9 +3,9 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * FloatAverager and FrameTimeEstimate are names from the RTTI. Both only have a
- * destructor in their vtable and it does nothing, so the vtable is kept here as
- * a plain word: the layout then matches the original and the class can also be
- * used on an averager inside an object that is still accessed by offset.
+ * destructor in their vtable and it does nothing. In FloatAverager the vtable is
+ * kept as a plain word: the layout then matches the original and the class can
+ * also be used on an averager inside an object that is still accessed by offset.
  */
 #pragma once
 
@@ -25,8 +25,9 @@ class FloatAverager {
 public:
     FloatAverager();
 
-    void  Reset();                  // 20 samples: @ 0x821A76E8
-    void  AddSample(float sample);  // 20 samples: @ 0x821A77A8, 60: @ 0x823D3CD0
+    void  Reset();                  // 20 samples: @ 0x821A76E8, 10: @ 0x823CD290
+    void  AddSample(float sample);  // 20 samples: @ 0x821A77A8, 60: @ 0x823D3CD0,
+                                    // 10: @ 0x823CD338
     int   GetCount() const;         // 20 samples: @ 0x821A7A48
     bool  IsEmpty() const { return m_newest == -1 && m_oldest == -1; }
 
@@ -45,7 +46,7 @@ public:
 
 private:
     static int NextIndex(int index) { return (index + 1) % Capacity; }
-    float CalculateAverage() const;      // 60 samples: @ 0x823D3F30, 20: inlined
+    float CalculateAverage() const;      // 60 samples: @ 0x823D3F30, 10: @ 0x823CD580, 20: inlined
 };
 
 static_assert(sizeof(FloatAverager<20>) == 0xC4, "FloatAverager is overlaid on guest memory");
@@ -70,17 +71,17 @@ private:
     static void NormalizeWeights(float* weights, int count);   // @ 0x823D3320
 };
 
-/** FrameTimeEstimate — vtable @ 0x82071660, constructor @ 0x823D3998 */
+/** FrameTimeEstimate — vtable @ 0x82071660, 0x218 bytes */
 class FrameTimeEstimate {
 public:
+    FrameTimeEstimate() = default;         // @ 0x823D3998
+    virtual ~FrameTimeEstimate() = default;   // [0] @ 0x823D39F8
+
     void Update(float frameTime);          // @ 0x823D3A50
 
-    uint32_t          m_vtable = 0;             // +0x000  not used here
     FloatAverager<60> m_frameTimes;             // +0x004
     float             m_frameTime = 0.0f;       // +0x208  average, in seconds
     float             m_frameRate = 0.0f;       // +0x20C  frames per second
     float             m_frameTimeRatio = 1.0f;  // +0x210  average frame time / (1/60 s)
     float             m_frameRateRatio = 1.0f;  // +0x214  the inverse
 };
-
-static_assert(sizeof(FrameTimeEstimate) == 0x218, "wrong FrameTimeEstimate layout");

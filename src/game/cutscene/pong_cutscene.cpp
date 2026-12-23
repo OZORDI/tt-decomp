@@ -9,7 +9,7 @@
 #include <cstring>
 
 #include "../audio/pong_audio_manager.hpp"
-#include "../camera/pong_camera.hpp"
+#include "../camera/match_camera.hpp"
 #include "../char_view/char_view_internal.hpp"
 #include "../char_view/char_view_types.hpp"
 #include "../creature/pong_creature.hpp"
@@ -91,19 +91,6 @@ struct AmbientManagerView {
     CharacterAmbient* m_pCharacterAmbients[2];  // +0x20  lists, by player index
 };
 
-/**
- * CMtoCSAdapter — vtable @ 0x82036844, the camera that shows matches. Only
- * what cut scenes write; the meaning of the first fields is not known.
- */
-class CMtoCSAdapter : public camBaseCS {
-public:
-    uint8_t m_unkC0[5];
-    bool    m_unkC5;                    // +0xC5  set for each new shot
-    uint8_t m_padC6[0x0A];
-    float   m_unkD0[4];                 // +0xD0  cleared for each new shot, except within a sequence
-    float   m_startTime;                // +0xE0  how far into its movement the shot starts
-};
-
 const CutSceneMatchView* GetMatch() {
     return static_cast<const CutSceneMatchView*>(g_pGameData);
 }
@@ -129,19 +116,8 @@ pongCameraMgr* GetCameraManager() {
 }
 
 CMtoCSAdapter* GetMatchCamera() {
-    return static_cast<CMtoCSAdapter*>(GetCameraManager()->m_pMatchCamera);
+    return GetCameraManager()->m_pMatchCamera;
 }
-
-/** Lets camShotMgr use a gdShotSet, which it only knows by two of its methods. */
-class ShotSetAdapter final : public cameraShotSet {
-public:
-    explicit ShotSetAdapter(gdShotSet& set) : m_set(set) {}
-    int GetShotIndex() override { return m_set.GetCurrentShotIndex(); }
-    const char* GetName() override { return m_set.GetCurrentShotName(); }
-
-private:
-    gdShotSet& m_set;
-};
 
 /** Cuts to a shot, given by its position in the shot set. Expanded inline in the original. */
 void StartShot(int32_t position) {
@@ -152,17 +128,16 @@ void StartShot(int32_t position) {
     reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + 0x93] = 1;
 
     camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
-    shots->m_unk1C = g_cutSceneShotSetIndex;
-    ShotSetAdapter adapter(*set);
-    shots->SetShot(&adapter);
+    shots->m_shotSetIndex = g_cutSceneShotSetIndex;
+    shots->SetShot(set);
 }
 
 /** Cuts to the only shot of an animation, or to the first of a sequence. */
 void StartFirstShot(int32_t position, float startTime) {
     StartShot(position);
     CMtoCSAdapter* const camera = GetMatchCamera();
-    camera->m_unkC5 = true;
-    std::memset(camera->m_unkD0, 0, sizeof(camera->m_unkD0));
+    camera->m_isOneshot = true;
+    camera->m_unkD0 = {};
     camera->m_startTime = startTime;
 }
 
@@ -170,26 +145,14 @@ void StartFirstShot(int32_t position, float startTime) {
 void StartNextShot(int32_t position, float startTime) {
     StartShot(position);
     CMtoCSAdapter* const camera = GetMatchCamera();
-    camera->m_unkC5 = true;
+    camera->m_isOneshot = true;
     camera->m_startTime = startTime;
-}
-
-/** pongCSActionCamAnim_E6C0 @ 0x8216E6C0 | size: 0x50 — whether the camera's movement has an end. */
-bool CanCameraFinish(const pongCMCamera* camera) {
-    const cmCamTunable* const value = cmCamTunables_Find(camera->m_pMachine->m_pTunables, "CameraHasFinish");
-    return value != nullptr && value->m_isSet;
-}
-
-/** pongCSActionCamAnim_E710 @ 0x8216E710 | size: 0x50 — whether it has reached it. */
-bool IsCameraFinished(const pongCMCamera* camera) {
-    const cmCamTunable* const value = cmCamTunables_Find(camera->m_pMachine->m_pTunables, "CameraIsFinished");
-    return value != nullptr && value->m_isSet;
 }
 
 /** A camera without an end counts as finished at once. Expanded inline in the original. */
 bool IsShotOver() {
     const pongCMCamera* const camera = GetCameraManager()->m_pCMCamera;
-    return camera == nullptr || !CanCameraFinish(camera) || IsCameraFinished(camera);
+    return camera == nullptr || !camera->HasFinish() || camera->IsFinished();
 }
 
 // ── Creation of actions ──
@@ -743,10 +706,10 @@ bool pongCSActionCamAnim::IsFinished() {
         return true;
     }
     const pongCMCamera* const camera = GetCameraManager()->m_pCMCamera;
-    if (camera == nullptr || !CanCameraFinish(camera)) {
+    if (camera == nullptr || !camera->HasFinish()) {
         return true;    // even in the middle of a sequence
     }
-    return IsCameraFinished(camera) &&
+    return camera->IsFinished() &&
            (m_pSequence == nullptr || m_sequenceShot >= m_pSequence->m_shots.m_count);
 }
 

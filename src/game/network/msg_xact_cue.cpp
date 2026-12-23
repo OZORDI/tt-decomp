@@ -552,12 +552,12 @@ Result Cue::CreateSound(uint32_t soundOffset, Sound** result) {
     if ((data->m_flags & kSoundHasTracks) == 0) {
         sound = static_cast<Sound*>(XMemAlloc(sizeof(SimpleSound), kMemTagSimpleSound));
         if (sound != nullptr) {
-            snNotifyGamerAdded_5940_fw(sound, m_pEngine, this, data);
+            sound->ConstructSimple(m_pEngine, this, data);
         }
     } else {
         sound = static_cast<Sound*>(XMemAlloc(sizeof(Sound), kMemTagSound));
         if (sound != nullptr) {
-            snNotifyGamerAdded_5550_fw(sound, m_pEngine, this, data);
+            sound->ConstructTracked(m_pEngine, this, data);
         }
     }
     if (sound == nullptr) {

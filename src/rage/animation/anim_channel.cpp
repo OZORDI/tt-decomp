@@ -174,7 +174,7 @@ void AnimChannelRawFloat::GetFloat(float time, float* out) const {
 /** AnimChannelRawFloat::SetFloats @ 0x82245650 | size: 0x104 [vtable slot 8] */
 bool AnimChannelRawFloat::SetFloats(const float* values, int count, int skip, float /*tolerance*/) {
     m_values.Clear();
-    m_values.Allocate(count);
+    m_values.Create(count);
     for (int i = 0; i < count; ++i) {
         m_values[i] = values[i * (skip + 1)];
     }
@@ -186,7 +186,7 @@ void AnimChannelRawFloat::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Allocate(count);
+        m_values.Create(count);
     }
     for (uint16_t i = 0; i < count; ++i) {
         archive.Float(m_values[i]);
@@ -223,7 +223,7 @@ void AnimChannelRawVector::GetVector(float time, float* out) const {
 /** AnimChannelRawVector::SetVectors @ 0x822459E0 | size: 0x78 [vtable slot 9] */
 bool AnimChannelRawVector::SetVectors(const float* values, int count, float /*tolerance*/) {
     m_values.Clear();
-    m_values.Allocate(count);
+    m_values.Create(count);
     for (int i = 0; i < count; ++i) {
         std::memcpy(m_values[i].m_lanes, &values[i * 4], sizeof(AnimChannelLanes));
     }
@@ -235,7 +235,7 @@ void AnimChannelRawVector::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Allocate(count);
+        m_values.Create(count);
     }
     for (uint16_t i = 0; i < count; ++i) {
         archive.Vector(m_values[i].m_lanes);
@@ -277,7 +277,7 @@ void AnimChannelRawQuaternion::GetQuaternion(float time, float* out) const {
  */
 bool AnimChannelRawQuaternion::SetQuaternions(const float* values, int count, float /*tolerance*/) {
     m_values.Clear();
-    m_values.Allocate(count);
+    m_values.Create(count);
     for (int i = 0; i < count; ++i) {
         float* value = m_values[i].m_lanes;
         std::memcpy(value, &values[i * 4], sizeof(AnimChannelLanes));
@@ -300,7 +300,7 @@ void AnimChannelRawQuaternion::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Allocate(count);
+        m_values.Create(count);
     }
     for (uint16_t i = 0; i < count; ++i) {
         archive.Quaternion(m_values[i].m_lanes);
@@ -327,7 +327,7 @@ void AnimChannelRawInt::GetInt(float time, int32_t* out) const {
 /** AnimChannelRawInt::SetInts @ 0x82246180 | size: 0x78 [vtable slot 11] */
 bool AnimChannelRawInt::SetInts(const int32_t* values, int count) {
     m_values.Clear();
-    m_values.Allocate(count);
+    m_values.Create(count);
     for (int i = 0; i < count; ++i) {
         m_values[i] = values[i];
     }
@@ -339,7 +339,7 @@ void AnimChannelRawInt::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Allocate(count);
+        m_values.Create(count);
     }
     for (uint16_t i = 0; i < count; ++i) {
         archive.Int(reinterpret_cast<uint32_t&>(m_values[i]));
@@ -385,7 +385,7 @@ bool AnimChannelRawBool::SetBools(const bool* values, int count) {
     if (byteCount <= 0) {
         return true;
     }
-    m_values.Allocate(byteCount);
+    m_values.Create(byteCount);
 
     int frame = 0;
     for (int byte = 0; byte < byteCount; ++byte) {
@@ -406,7 +406,7 @@ void AnimChannelRawBool::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Allocate(count);
+        m_values.Create(count);
     }
     for (uint16_t i = 0; i < count; ++i) {
         archive.Byte(m_values[i]);

@@ -32,7 +32,7 @@ struct MatchScore {
     void SetFirstPlayerPoints(int32_t points);
     /** @ 0x82100DD0 | size: 0x80 — sends the score to the other parts of the game. */
     void SendMessages() const;
-    /** @ 0x82100E50 | size: 0x104 — copies a score with the two players exchanged. `source` is laid out as +0x04 onwards. */
+    /** @ 0x82100E50 | size: 0x104 — copies a score with the players exchanged. `source` has the layout from +0x04 on. */
     void SetExchanged(const void* source);
 
     /** @ 0x82101048 | size: 0x94 */
@@ -45,7 +45,7 @@ struct MatchScore {
     bool IsGamePoint() const;
     /** @ 0x82101200 | size: 0xA0 — a player can win the match with the next point. */
     bool IsMatchPoint() const;
-    /** @ 0x82101480 | size: 0x6C — the other player serves next. When both could win soon, that is so after each point. */
+    /** @ 0x82101480 | size: 0x6C — the other player serves next: after each point when both could win soon. */
     bool IsServeChange() const;
     /** @ 0x821015F0 | size: 0x78 — the end of the match for the rules with m_unk0C set. */
     bool IsLastGameOver() const;

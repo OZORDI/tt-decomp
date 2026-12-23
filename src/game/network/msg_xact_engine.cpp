@@ -400,6 +400,16 @@ void PostNotification(Engine* engine, Notification notification) {
 
 // ── fades ───────────────────────────────────────────────────────────────────
 
+/** Fade::ConstructBase @ 0x82453A08 | size: 0x30 */
+void Fade::ConstructBase() {
+    m_vtable = 0x82004A94;
+    m_gain = 1.0f;
+    m_position = 1.0f;
+    m_duration = 0;
+    m_curve = 0;
+    m_direction = kIdle;
+}
+
 /** Fade::DestroyBase @ 0x82453A38 | size: 0x10 */
 void Fade::DestroyBase() {
     m_vtable = kVtableFade;

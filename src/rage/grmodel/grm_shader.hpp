@@ -13,6 +13,7 @@
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_texture.hpp"
 #include "rage/at_array.hpp"
+#include "rage/at_string.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 
 extern "C" void  rage_free(void* pointer);                 // @ 0x820C00C0
@@ -90,7 +91,7 @@ struct grmShaderVar {
 
 /** An effect file and the parameters that an editor shows. */
 struct grmShaderTemplate {
-    char*     m_pName = nullptr;              // +0x00
+    atString  m_name;                         // +0x00
     grcEffect m_effect;                       // +0x08
     atArray<grmShaderVarDesc> m_varDescs;     // +0x20
 
@@ -126,6 +127,7 @@ extern int32_t g_grmUnlitVariant;      // @ 0x825C9A64
 /** Index of a variant, which is added if necessary. Shaders created before do not have it. @ 0x820EFF10 */
 int32_t grmRegisterVariant(const char* pName);
 
+extern "C" grmShader* g_pGrmOverrideShader;    // @ 0x82606350  draws every model, instead of the model's own shaders
 extern grmShader* g_pActiveShader;    // @ 0x825EBA68  between BeginDraw and EndDraw
 
 /** Common interface of shaders. [vtable @ 0x8202F5C4] */
@@ -133,7 +135,7 @@ class grmShader {
 public:
     enum Type { kBasic = 0, kEffect = 2 };
 
-    explicit grmShader(Type type) : m_template(0), m_unk08(0), m_lastUsedFrame(0) {
+    explicit grmShader(Type type) : m_template(0), m_sorterIndex(0), m_lastUsedFrame(0) {
         // The original does not initialise kHidden.
         m_flags = static_cast<uint16_t>((m_flags & kHidden) | type << kTypeShift);
         m_pNext = s_pFirst;
@@ -189,7 +191,7 @@ public:
 
     uint16_t   m_flags;              // +0x04
     uint16_t   m_template;           // +0x06  index in g_grmTemplates
-    uint32_t   m_unk08;              // +0x08
+    uint32_t   m_sorterIndex;        // +0x08  position in the current grmShaderSorter; 0 = not in it
     grcEffect  m_effect;             // +0x10
     grmShader* m_pNext;              // +0x28
     int32_t    m_lastUsedFrame;      // +0x2C

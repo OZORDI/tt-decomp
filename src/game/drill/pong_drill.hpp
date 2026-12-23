@@ -335,7 +335,7 @@ public:
     void SetUpBallSpin(pongDrillShot* pShot) override;      // [30] @ 0x82111738
 
 private:
-    float   m_robotSpin[4] = {};                    // +0x30
+    alignas(16) float m_robotSpin[4] = {};        // +0x30
     int32_t m_spinGoal = SPIN_NONE;                 // +0x40  main spin, robot's and player's
     int32_t m_secondarySpin = SPIN_Y_POSITIVE;      // +0x44  second part of the robot's spin
     int32_t m_tryState = TRY_WAITING;               // +0x48

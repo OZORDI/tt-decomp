@@ -4,13 +4,15 @@
  */
 #pragma once
 
-#include "rage/data/par_file_io.hpp"
+#include "rage/parFileIO.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <cstdint>
 
+struct grcVertexBuffer;
+
 /** Vtable @ 0x820284F4. The values are in "$/tune/character/<name>.hairTune". */
-struct pongHairData : parFileIO {
+struct pongHairData : rage::parFileIO {
     /** For an object that was loaded as a resource. @ 0x820D03E8 */
     explicit pongHairData(const rage::ResourceMap& map);
     ~pongHairData() override = default;            // [0] @ 0x820CFC08
@@ -36,6 +38,6 @@ struct pongHairData : parFileIO {
     uint8_t  m_pad78[0x58];              // +0x78
     float    m_hairShellScale;           // +0xD0
     uint8_t  m_padD4[8];                 // +0xD4
-    void*    m_vertices;                 // +0xDC  grcVertexBuffer
+    grcVertexBuffer* m_vertices;                 // +0xDC
     void*    m_unkE0;                    // +0xE0
 };

@@ -317,7 +317,7 @@ void AnimChannelCurveFloat::Serialize(AnimArchive& archive) {
     uint16_t count = m_segments.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_segments.Allocate(count);
+        m_segments.Create(count);
     }
     for (int i = 0; i < count; ++i) {
         m_segments[i].Serialize(archive);
@@ -378,7 +378,7 @@ void AnimChannelQuantizeFloat::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.m_count;
     archive.Short(count);
     if (archive.IsLoading()) {
-        m_values.Allocate(count);
+        m_values.Create(count);
     }
     for (int i = 0; i < count; ++i) {
         archive.Short(m_values[i]);

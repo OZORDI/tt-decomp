@@ -9,7 +9,6 @@ extern bool game_4648(const void* player);     // @ 0x82194648  true while the p
 namespace {
 
 const float kFullCharge = 100.0f;       // @ 0x8202D118
-const float kCountdown[] = {5.0f, 4.0f, 3.0f, 2.0f, 1.0f};
 
 int ToPercent(float charge) {
     const int percent = RoundToInt(charge);

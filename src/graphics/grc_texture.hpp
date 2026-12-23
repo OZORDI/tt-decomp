@@ -82,7 +82,6 @@ struct grcTextureLock {
     uint32_t  m_layer;          // +0x1C
 };
 
-/** Moves pointers when a resource is loaded. */
 using grcResourceMap = rage::ResourceMap;
 
 /** Follows the fields of a structure while a file for the other byte order is written. */

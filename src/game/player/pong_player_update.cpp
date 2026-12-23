@@ -40,7 +40,6 @@ extern float    g_gameTime;                // @ 0x825CAECC  seconds
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 // Not decompiled.
-extern void pongPlayer_StartSwing(pongPlayer* player);             // @ 0x82190ED8
 extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
 extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
 extern void pongPlayer_9390_g(void* unk, bool isRunning, float unk1960, int32_t slot, bool isUnseen);  // @ 0x82199390

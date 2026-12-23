@@ -21,7 +21,7 @@ namespace rage {
 
 /** Constructor of the tokenizer, inlined in the original. pName is only for messages. */
 inline void audOpenTokenizer(fiAsciiTokenizer* pTokenizer, const char* pName, fiStreamBuf* pStream) {
-    pTokenizer->m_objectFlags = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pName));
+    pTokenizer->m_pFileName = pName;
     pTokenizer->m_lineNumber = 1;
     pTokenizer->m_pStream = pStream;
     pTokenizer->m_currentChar = ' ';

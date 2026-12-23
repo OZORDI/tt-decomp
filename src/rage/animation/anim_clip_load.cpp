@@ -101,7 +101,7 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
     case kAnimDofVector: {
         track = new AnimTrack;
         rage::atArray<AnimChannelLanes> values;
-        values.Allocate(keyCount);
+        values.Create(keyCount);
         std::memcpy(values[0].m_lanes, first->GetVector(), sizeof(AnimChannelLanes));
         for (int i = 1; i < frameCount; ++i) {
             std::memcpy(values[i].m_lanes, getDof(i)->GetVector(), sizeof(AnimChannelLanes));
@@ -112,7 +112,7 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
     case kAnimDofQuaternion: {
         track = new AnimTrack;
         rage::atArray<AnimChannelLanes> values;
-        values.Allocate(keyCount);
+        values.Create(keyCount);
         std::memcpy(values[0].m_lanes, first->GetQuaternion(), sizeof(AnimChannelLanes));
         for (int i = 1; i < frameCount; ++i) {
             std::memcpy(values[i].m_lanes, getDof(i)->GetQuaternion(), sizeof(AnimChannelLanes));
@@ -123,7 +123,7 @@ AnimTrack* CreateTrack(const AnimDof* first, int keyCount, int frameCount, float
     case kAnimDofFloat: {
         track = new AnimTrack;
         rage::atArray<float> values;
-        values.Allocate(keyCount);
+        values.Create(keyCount);
         values[0] = first->GetFloat();
         for (int i = 1; i < frameCount; ++i) {
             values[i] = getDof(i)->GetFloat();

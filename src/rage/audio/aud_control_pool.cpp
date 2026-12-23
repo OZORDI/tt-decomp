@@ -13,7 +13,7 @@ namespace rage {
 // ── Owners ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * audControlWrapper::~audControlWrapper @ 0x823F7C28 | size: 0x5C, with the deleting destructors 0x823F7C88 | size: 0x50
+ * audControlWrapper::~audControlWrapper @ 0x823F7C28 | size: 0x5C, deleting destructors 0x823F7C88 | size: 0x50
  * and, for arrays, 0x823F8138 | size: 0xD0
  */
 audControlWrapper::~audControlWrapper() {

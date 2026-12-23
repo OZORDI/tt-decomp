@@ -130,40 +130,6 @@ void atSingleton_rtti_92D4_1(void* self, void* argument) {
 }
 
 /**
- * atSingleton_1E38_h @ 0x823D1E38 | size: 0x138
- *
- * StartBeforeSyncState, going by its messages: sets a state machine up to
- * enter `state` (stored at +0x34) after a synchronisation. While waiting
- * (machine state 6) it ends the wait first; otherwise it refuses when a
- * synchronisation is already under way (+0x3C). `name` is only printed.
- */
-bool atSingleton_1E38_h(void* self, const uint32_t* first, const uint32_t* second, uint32_t state,
-                        float value, const char* name) {
-    using MachineFn = void (*)(void* self);
-
-    if (Field<int32_t>(self, 0x0C) == 6) {
-        nop_8240E6D0("StartBeforeSyncState %s, killing wait time", name);
-        GuestVirtual<MachineFn>(self, 3)(self);
-        PostGameMessage(0x3806, 0x80, 0, 0);
-        Field<uint8_t>(g_pGameData, 0x14F) = 0;
-    } else {
-        if (Field<int32_t>(self, 0x3C) != 0) {
-            nop_8240E6D0("Cannot StartBeforeSyncState %s, still syncing", name);
-            return false;
-        }
-        nop_8240E6D0("StartBeforeSyncState %s", name);
-        GuestVirtual<MachineFn>(self, 3)(self);
-    }
-
-    for (size_t i = 0; i < 4; ++i) {
-        Field<uint32_t>(self, 0x14 + i * 4) = first[i];
-        Field<uint32_t>(self, 0x24 + i * 4) = second[i];
-    }
-    Field<float>(self, 0x40) = value;
-    Field<int32_t>(self, 0x3C) = 2;
-    Field<uint32_t>(self, 0x34) = state;
-    fsmMachine_SetNextState(self, 1);
-    return true;
 }
 
 /**

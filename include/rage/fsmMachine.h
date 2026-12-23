@@ -16,15 +16,14 @@ extern "C" {
  * Base class for finite state machines used throughout the game.
  * Vtable @ 0x8204DD14
  * 
- * Layout:
- *   +0x00  void*     m_pVtable
- *   +0x04  uint32_t  m_flags
- *   +0x08  void*     m_pStateData  (freed in destructor if non-null)
+ * The C++ version of the class is StateMachine in src/game/network/pong_net_state_machine.hpp.
  */
 typedef struct fsmMachine {
-    void*     m_pVtable;      /* +0x00 */
-    uint32_t  m_flags;        /* +0x04 */
-    void*     m_pStateData;   /* +0x08 — freed in destructor */
+    void**    m_pVtable;         /* +0x00 */
+    int32_t   m_numStates;       /* +0x04 */
+    void**    m_pStates;         /* +0x08  each starts with a vtable */
+    int32_t   m_currentState;    /* +0x0C  -1 if there is none */
+    int32_t   m_requestedState;  /* +0x10  likewise */
 } fsmMachine;
 
 /**
@@ -35,10 +34,16 @@ typedef struct fsmMachine {
  * 
  * Destructor for fsmMachine base class:
  *   1. Sets vtable to fsmMachine base vtable (0x8204DD14)
- *   2. Frees m_pStateData if non-null
+ *   2. Frees m_pStates if non-null
  *   3. Sets final vtable to rage::datBase (0x820276C4)
  */
 void fsmMachine_Destructor(fsmMachine* pMachine);
+
+/** fsmMachine_Start @ 0x82222930 | size: 0x90 — creates the states and enters the first one. */
+void fsmMachine_Start(void* pMachine, void* pArgument);
+
+/** fsmMachine_Stop @ 0x822229C0 | size: 0xB4 — leaves the current state and destroys all of them. */
+void fsmMachine_Stop(void* pMachine);
 
 #ifdef __cplusplus
 }

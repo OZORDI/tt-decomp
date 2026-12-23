@@ -66,6 +66,7 @@ TT_ALIGN16 float g_kCourtBoxInnerMin[4] = {0};        // @ 0x82607240
 TT_ALIGN16 float g_kCourtBoxOuterMax[4] = {0};        // @ 0x82607220
 TT_ALIGN16 float g_kCourtBoxOuterMin[4] = {0};        // @ 0x82607210
 float g_ballHitTime = 0.0f;  // @ 0x8260657C
+float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are kept, see 0x82282A50
 
 // ============================================================================
 // XML field type descriptors. Only their addresses are used; each holds a guest vtable.
@@ -100,7 +101,8 @@ void* g_pPostPointMgr = NULL;  // @ 0x8271A2FC
 void* g_pIntensityMgr = NULL;  // @ 0x8271A308
 void* g_pMotionRangeMgr = NULL;  // @ 0x8271A30C
 void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
-void* g_pShotDataMgr = NULL;  // @ 0x8271A314  camera shot sets
+void* g_pShotDataMgr = NULL;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets
+void* g_pLogicalClipDataMgr = NULL;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
 void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
 TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
@@ -121,6 +123,11 @@ void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 void* lbl_8271A81C = NULL;  // @ 0x8271A81C
 TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
 TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
+float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
+float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
+float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
+int32_t lbl_825C9014 = 1;        // @ 0x825C9014
+uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30
@@ -133,7 +140,7 @@ void* lbl_82606328 = NULL;  // @ 0x82606328
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* lbl_826063A4 = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
-uint32_t lbl_82606420 = 0u;  // @ 0x82606420
+const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
 void* lbl_82606600 = NULL;  // @ 0x82606600
 TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
@@ -145,7 +152,9 @@ void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
-int32_t g_pongMenuPendingState = 3;  // @ 0x825C9A6C
+int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
+TT_SAME_OBJECT(g_pongMenuPendingState, g_grmMemExportFrameCount);  // no menu code of the game reads this address
+TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
@@ -206,7 +215,6 @@ void* g_phArchetypeMgr = NULL;  // @ 0x826065EC
 float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 float g_phRangeFactor = 1.2f;  // @ 0x825C5834
 uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
-TT_SAME_OBJECT(g_phDebugFlags, g_phCollisionFlags);
 TT_ALIGN16 const float g_identityQuatPose[8] = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB850  no rotation, no offset
 TT_ALIGN16 const float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  phAudioLock
@@ -238,6 +246,7 @@ TT_ALIGN16 const uint32_t g_phStateTransitionTable[120] = {
 int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
+void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
 const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
 uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
@@ -418,8 +427,17 @@ const char* g_optionDebugHeadXy[4] = {"debugheadxy"};          // @ 0x825C9FD0
 const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
+const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
+const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
+const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
 
 uint32_t g_emotePathBytes = 0;  // @ 0x82606344  total size of the paths of all emotes
+// ============================================================================
+// Models.
+// ============================================================================
+
+void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
+TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);

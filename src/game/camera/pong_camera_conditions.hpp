@@ -45,6 +45,16 @@ uint8_t EventTimeline_FindNextEvent(void* timeline, EventQuery* query, int event
 extern "C" bool EventTimeline_FindEventInWindow(void* timeline, EventQuery* query, int eventType,
                                                 const EventCondition* conditions, int conditionCount);
 
+// A property with a float value, to be filled in from an event.
+struct EventFloatProperty {
+    int32_t property;  // +0x00
+    float   value;     // +0x04
+};
+constexpr int32_t kEventFloatProperty = 6;
+
+// First event inside the query window that sets the speed of the replay. @ 0x82217278
+bool EventTimeline_FindSpeedEvent(void* timeline, EventQuery* query, EventFloatProperty* speed);
+
 // Serves, lets and paddle hits
 CameraConditionFn MatchService;                                  // @ 0x821F3780
 CameraConditionFn MatchServeHit;                                 // @ 0x821F3800

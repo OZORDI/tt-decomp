@@ -46,6 +46,10 @@ struct ResourceMap {
         return GetCurrent() != nullptr && pointer != nullptr && GetCurrent()->Contains(&pointer);
     }
 
+    /** Constructor of a pointer in a file, see RelocateOrClear. */
+    template <class T>
+    static void PlacePointer(T*& pointer);
+
     uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
 
     /** Turns the saved address in a pointer into the one where the object is now. */
@@ -129,6 +133,11 @@ namespace rage {
 template <typename T>
 void RelocateOrClear(T*& pointer) {
     snListNode_Init(&pointer);
+}
+
+template <typename T>
+void ResourceMap::PlacePointer(T*& pointer) {
+    RelocateOrClear(pointer);
 }
 
 }  // namespace rage

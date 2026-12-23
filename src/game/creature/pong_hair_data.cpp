@@ -7,11 +7,10 @@
 
 #include "pong_hair_data.hpp"
 
+#include "graphics/grc_vertex_buffer.hpp"
+
 // Registers a field for the XML reader; type 6 is a float, 9 a vector. @ 0x82177B60
 extern "C" void RegisterTuningField(void* parser, int type, const char* name, void* field, int unk1, int unk0);
-
-/** The resource constructor of grcVertexBuffer. @ 0x821574A0 */
-extern void grcVertexBuffer_Restore(void* vertices, const rage::ResourceMap& map);
 
 namespace {
 
@@ -23,10 +22,7 @@ constexpr int kVectorField = 9;
 /** pongHairData::pongHairData @ 0x820D03E8 | size: 0x108 */
 pongHairData::pongHairData(const rage::ResourceMap& map) : parFileIO(map) {
     m_unk08 = 0;
-    rage::Relocate(m_vertices, map);
-    if (m_vertices != nullptr) {
-        grcVertexBuffer_Restore(m_vertices, map);
-    }
+    rage::RelocateObject(m_vertices, map);
     rage::Relocate(m_unkE0, map);
 }
 

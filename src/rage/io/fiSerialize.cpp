@@ -183,7 +183,7 @@ void fiSerialize::Short(int16_t& value) {
         if (IsBinary()) {
             fiStreamBuf_ReadShorts(m_stream, &value, 1);
         } else {
-            value = (int16_t)Tokenizer().vfn_3();
+            value = (int16_t)Tokenizer().GetShort();
         }
     } else if (IsBinary()) {
         const uint16_t swapped = SwapToFile((uint16_t)value);
@@ -199,7 +199,7 @@ void fiSerialize::UnsignedShort(uint16_t& value) {
         if (IsBinary()) {
             fiStreamBuf_ReadShorts(m_stream, &value, 1);
         } else {
-            value = (uint16_t)Tokenizer().vfn_3();
+            value = (uint16_t)Tokenizer().GetShort();
         }
     } else if (IsBinary()) {
         const uint16_t swapped = SwapToFile(value);
@@ -215,12 +215,12 @@ void fiSerialize::Char(int8_t& value) {
         if (IsBinary()) {
             fiStreamBuf_Read(m_stream, &value, 1);
         } else {
-            value = (int8_t)Tokenizer().GetIntTrampoline();
+            value = (int8_t)Tokenizer().GetByte();
         }
     } else if (IsBinary()) {
         fiStreamBuf_Write(m_stream, &value, 1);
     } else {
-        Tokenizer().WriteChar(value);
+        Tokenizer().WriteByte(value);
     }
 }
 
@@ -230,12 +230,12 @@ void fiSerialize::UnsignedChar(uint8_t& value) {
         if (IsBinary()) {
             fiStreamBuf_Read(m_stream, &value, 1);
         } else {
-            value = (uint8_t)Tokenizer().GetIntTrampoline();
+            value = (uint8_t)Tokenizer().GetByte();
         }
     } else if (IsBinary()) {
         fiStreamBuf_Write(m_stream, &value, 1);
     } else {
-        Tokenizer().WriteChar(value);
+        Tokenizer().WriteByte(value);
     }
 }
 
@@ -246,13 +246,13 @@ void fiSerialize::Bool(bool& value) {
             char byte;
             value = fiStreamBuf_Read(m_stream, &byte, 1) == 1 && byte == 1;
         } else {
-            value = Tokenizer().GetIntTrampoline() == 1;
+            value = Tokenizer().GetByte() == 1;
         }
     } else if (IsBinary()) {
         const char byte = value ? 1 : 0;
         fiStreamBuf_Write(m_stream, &byte, 1);
     } else {
-        Tokenizer().WriteChar(value ? 1 : 0);
+        Tokenizer().WriteByte(value ? 1 : 0);
     }
 }
 

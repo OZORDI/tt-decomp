@@ -27,15 +27,10 @@ public:
 
     charViewCS();                                   //      @ 0x8216BC48
     ~charViewCS() override = default;               // [0]  @ 0x8216BD20
-    virtual void RegisterFields(void* pParser);     // [3]  @ 0x8216DBB8
-    virtual void PostLoad();                        // [4]  @ 0x8216DCB0 (was ApplyFields)
-    virtual const char* GetDirectory() const;       // [6]  @ 0x8216DB00
-    virtual const char* GetFileType() const;        // [7]  @ 0x82177840 (was GetName)
     void Reset() override {}                        // [8]  empty
     void Update() override;                         // [9]  @ 0x8216C200
     // Slot 10 moves the camera here; the name is that of the base class.
     void ApplyToViewport() override;                // [10] @ 0x8216BED0
-    virtual void Translate(const rage::cmVec4* pOffset);    // [11] @ 0x8216DB88
 
     using camBaseCS::SetView;
     /** Starts a view, with every value at its start value. @ 0x8216BD88 */

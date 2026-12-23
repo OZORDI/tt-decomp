@@ -136,31 +136,6 @@ void datBase_DestroyArray192(uint8_t* container) {
 }
 
 /**
- * datBase_DestroyHashMap @ 0x82156160 | size: 0xC8
- *
- * Frees an array of {data, count, capacity} arrays with their data, and the
- * outer array object. Returns the freed object.
- */
-void* datBase_DestroyHashMap(uint8_t* hashMap) {
-    auto& outer = Field<SmallArray>(hashMap, 0);
-    for (int32_t i = 0; i < outer.m_count; ++i) {
-        SmallArray& inner = static_cast<SmallArray*>(GuestPointer(outer.m_data))[i];
-        rage_free(GuestPointer(inner.m_data));
-        inner.m_data = 0;
-        inner.m_count = 0;
-        inner.m_capacity = 0;
-    }
-    if (outer.m_data != 0) {
-        mfResource_Free(GuestPointer(outer.m_data), 3);
-    }
-    outer.m_data = 0;
-    outer.m_count = 0;
-    outer.m_capacity = 0;
-    rage_free(hashMap);
-    return hashMap;
-}
-
-/**
  * xmlTree_SetAttribute @ 0x821A8218 | size: 0x50
  *
  * Appends {copy of the name, value, 0} to the array of 12-byte entries at

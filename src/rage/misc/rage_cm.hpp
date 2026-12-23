@@ -10,7 +10,14 @@
  *                                                                           rage_cm_approach.cpp, rage_cm_probe.cpp
  *   rage_cm_value_set.hpp  tuning values                                    rage_cm_value_set.cpp
  *
- * The classes that hold and run operators have not been decompiled; rage_cm_machine.hpp sketches their vtables.
+ * The machines that hold and run operators have headers of their own:
+ *
+ *   rage_cm_tuning_set.hpp     tuning values in files                       rage_cm_tuning_set.cpp
+ *   rage_cm_reporter.hpp       values for the game                          rage_cm_reporter.cpp
+ *   rage_cm_operator_list.hpp  the operators of a block                     rage_cm_operator_list.cpp
+ *   rage_cm_block.hpp          cmBlock and cmBlockBank                      rage_cm_block.cpp
+ *   rage_cm_action.hpp         blocks that compute something                rage_cm_action.cpp
+ *   rage_cm_machine.hpp        blocks that are state machines               rage_cm_machine.cpp
  */
 #pragma once
 

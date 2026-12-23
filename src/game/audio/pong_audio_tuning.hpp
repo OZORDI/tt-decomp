@@ -52,22 +52,28 @@ struct pongAudioTuning {
     float   m_focusResonance5;           // +0x0CC
     float   m_focusCutoffOffset5;        // +0x0D0  the last focus effect cuts off this much lower
     float   m_announcerDelay;            // +0x0D4  seconds between two cues, at random up to 20 % more or less
-    float   m_unk0D8;                    // +0x0D8
+    float   m_scoreProbability;          // +0x0D8  that the announcer says the score after a point
     float   m_bothScoresProbability;     // +0x0DC  that the announcer says the score from both views
-    float   m_unk0E0[2];                 // +0x0E0  limits of a random interval of audMsgSink, seconds
+    float   m_calloutDelay[2];           // +0x0E0  limits of a random interval between two callouts of fans, seconds
     float   m_fanProbability[5];         // +0x0E8  of a fan's callout, for five steps of the progress of the match
-    float   m_unk0FC[2];                 // +0x0FC
+    float   m_postPointCalloutDelay[2];  // +0x0FC  the same after the start of a scene
     float   m_emoteReverbVolume;         // +0x104
-    float   m_unk108[2];                 // +0x108
+    float   m_anticipationCalloutDelay[2];  // +0x108  likewise
     float   m_calloutMessageDelay;       // +0x110  seconds from a fan's callout to the message about it
-    float   m_unk114[3];                 // +0x114
+    float   m_announcerBoredomProbability;  // +0x114  that it is the announcer who is bored
+    float   m_boredomProbability;        // +0x118
+    float   m_boredomTime;               // +0x11C  seconds without a hit
     float   m_shutUpProbability;         // +0x120  of the answer to a fan's callout out of boredom
     float   m_heckleProbability;         // +0x124
     float   m_heckleSupportFactor;       // +0x128  the more fans of the opponent, the less probable
-    float   m_unk12C[2];                 // +0x12C  limits of random intervals of audMsgSink, seconds
-    float   m_unk134[2];                 // +0x134  the same, minutes
-    float   m_unk13C[2];                 // +0x13C  the same, minutes
-    float   m_unk144[5];                 // +0x144
+    float   m_noiseDelay[2];             // +0x12C  between two noises of the level, seconds
+    float   m_specialNoiseDelay[2];      // +0x134  the same, minutes
+    float   m_superSpecialNoiseDelay[2];  // +0x13C  the same, minutes
+    float   m_priorityDropDelay;         // +0x144  seconds until any reaction of the crowd may replace the last one
+    float   m_cueEndingTime;             // +0x148  seconds before the end of a cue at which the crowd stops moving
+    float   m_shortCueMoveTime;          // +0x14C  the same from the start of a cue that is not longer than that
+    float   m_idleNoiseDelay;            // +0x150  seconds until a silent crowd makes a noise
+    float   m_reactionDelay;             // +0x154  seconds
     float   m_slowMotionFadeRate;        // +0x158  all rates are volume per second
     float   m_slowMotionReturnRate;      // +0x15C
     float   m_unk160;                    // +0x160  music and crowd, see pongControlGroup::UpdateFades
@@ -87,8 +93,10 @@ struct pongAudioTuning {
     float   m_focusCutoff;               // +0x198  Hz with full focus
     float   m_focusFadeRate;             // +0x19C
     float   m_focusReturnRate;           // +0x1A0
-    int32_t m_unk1A4[3];                 // +0x1A4
-    float   m_unk1B0;                    // +0x1B0
+    int32_t m_maxEmoteChants;            // +0x1A4  per match
+    int32_t m_maxAnticipationChants;     // +0x1A8  per game
+    int32_t m_unk1AC;                    // +0x1AC
+    float   m_matchPointChantPercent;    // +0x1B0  probability
     float   m_unk1B4[3];                 // +0x1B4
     int32_t m_unk1C0;                    // +0x1C0
     float   m_unk1C4[3];                 // +0x1C4

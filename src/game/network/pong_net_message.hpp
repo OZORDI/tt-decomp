@@ -97,3 +97,27 @@ public:
 
     uint8_t m_playerIndex = 0xFF;                            // +0x08
 };
+
+namespace pongnet {
+
+/** A message of the pool that goes back at the end of the scope. */
+template <class Message>
+class PooledMessage {
+public:
+    PooledMessage() : m_pMessage(Message::Allocate()) {}
+    ~PooledMessage() {
+        if (m_pMessage != nullptr) {
+            m_pMessage->ReturnToPool();
+        }
+    }
+    PooledMessage(const PooledMessage&) = delete;
+    PooledMessage& operator=(const PooledMessage&) = delete;
+
+    Message* operator->() const { return m_pMessage; }
+    Message& operator*() const { return *m_pMessage; }
+
+private:
+    Message* m_pMessage;
+};
+
+} // namespace pongnet
