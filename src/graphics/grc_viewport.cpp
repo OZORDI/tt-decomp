@@ -10,6 +10,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
+#include "graphics/grc_matrix.hpp"
 
 extern void* g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
 
@@ -29,18 +30,6 @@ static void SetIdentity(rage::cmMatrix34& matrix) {
         matrix.m_aRows[row].z = row == 2 ? 1.0f : 0.0f;
     }
     matrix.m_aRows[3] = {0.0f, 0.0f, 0.0f, 0.0f};
-}
-
-/** (x, y, z, w) * matrix */
-static void Transform(const float (&vector)[4], const cameraMatrix44& matrix, float (&result)[4]) {
-    float sums[4];
-    for (int column = 0; column < 4; ++column) {
-        sums[column] = vector[0] * matrix.m[0][column] + vector[1] * matrix.m[1][column] +
-                       vector[2] * matrix.m[2][column] + vector[3] * matrix.m[3][column];
-    }
-    for (int column = 0; column < 4; ++column) {
-        result[column] = sums[column];
-    }
 }
 
 /** Matrix that maps -1..1 to the pixels of a window. y points up before and down after it. */
@@ -222,7 +211,7 @@ int cameraViewport::IsSphereVisible(float x, float y, float z, float radius, flo
 int cameraViewport::TestSphere(const float (&sphere)[4]) const {
     const float center[4] = {sphere[0], sphere[1], sphere[2], 1.0f};
     float viewCenter[4];
-    Transform(center, m_worldView, viewCenter);
+    grcTransform(m_worldView, center, viewCenter);
 
     // The radius grows with the scale of the x axis.
     float radius = sphere[3];
@@ -273,9 +262,11 @@ void grcViewport_Apply() {
  */
 int grcViewport_ProjectPoint(const float (&point)[3], float& x, float& y, const cameraMatrix44& pointToView,
                              const cameraViewport& viewport) {
-    float projected[4] = {point[0], point[1], point[2], 1.0f};
-    Transform(projected, pointToView, projected);
-    Transform(projected, viewport.m_projection, projected);
+    const float position[4] = {point[0], point[1], point[2], 1.0f};
+    float viewPosition[4];
+    grcTransform(viewPosition, position, pointToView);
+    float projected[4];
+    grcTransform(projected, viewPosition, viewport.m_projection);
     if (!(projected[3] > 0.0f)) {
         return 0;
     }

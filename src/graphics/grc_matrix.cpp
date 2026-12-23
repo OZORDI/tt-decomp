@@ -16,13 +16,21 @@ void grcInvert(cmMatrix34& matrix) {
     Matrix_InvertInPlace(&matrix.m_aRows[0].x);
 }
 
-/** grcTransform @ 0x8223ECB0 | size: 0xD8. 0x8214EA10 is the same with the matrix as the first argument and the
- *  result as the last; planes and spheres go through that one. */
+/** grcTransform @ 0x8223ECB0 | size: 0xD8 */
 void grcTransform(float* pResult, const float* pVector, const cameraMatrix44& matrix) {
     for (int column = 0; column < 4; ++column) {
         pResult[column] = pVector[0] * matrix.m[0][column] +
                           (matrix.m[2][column] * pVector[2] +
                            (matrix.m[3][column] * pVector[3] + matrix.m[1][column] * pVector[1]));
+    }
+}
+
+/** grcTransform @ 0x8214EA10 | size: 0xD4 */
+void grcTransform(const cameraMatrix44& matrix, const float* pVector, float* pResult) {
+    for (int column = 0; column < 4; ++column) {
+        pResult[column] = pVector[0] * matrix.m[0][column] +
+                          (pVector[1] * matrix.m[1][column] +
+                           (pVector[3] * matrix.m[3][column] + pVector[2] * matrix.m[2][column]));
     }
 }
 
