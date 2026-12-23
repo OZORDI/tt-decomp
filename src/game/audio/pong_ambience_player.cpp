@@ -10,7 +10,7 @@
 
 #include "../match/pong_message_ids.hpp"
 #include "pong_audio_data.hpp"
-#include "game/network/pong_net_message_data.hpp"
+#include "game/network/pong_net_round_robin_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -914,7 +914,7 @@ bool pongAmbiencePlayer::IsTournamentFinal() const {
     const int32_t mode = GetAudioMatch()->m_mode;
     if (mode == kModeNetTournament) {
         const netRoundRobinData* const pRoundRobin = GetAudioRoundRobin();
-        return pRoundRobin->m_unk3A4 == pRoundRobin->m_unk39C;
+        return pRoundRobin->m_round == pRoundRobin->m_roundCount;
     }
     if (mode == kModeTournament) {
         const auto* const pTournament = static_cast<const TournamentView*>(g_pTournamentData);

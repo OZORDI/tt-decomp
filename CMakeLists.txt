@@ -340,6 +340,14 @@ set(SOURCES
     src/game/network/pong_net_ball_hits.cpp
     src/game/network/pong_net_ball_owner.cpp
     src/game/network/pong_net_connections.cpp
+    src/game/network/pong_net_coordinator.cpp
+    src/game/network/pong_net_exhibition.cpp
+    src/game/network/pong_net_game_modes.cpp
+    src/game/network/pong_net_round_robin.cpp
+    src/game/network/pong_net_round_robin_data.cpp
+    src/game/network/pong_net_spectate_request.cpp
+    src/game/network/pong_net_statistics.cpp
+    src/rage/network/rl_stats_writer.cpp
     src/game/network/pong_net_gamer_data.cpp
     src/game/network/pong_net_singles_client.cpp
     src/game/network/pong_net_singles_events.cpp
