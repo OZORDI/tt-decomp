@@ -295,6 +295,7 @@ set(SOURCES
     src/game/player/pong_player_input.cpp
     src/game/player/pong_player_net.cpp
     src/game/player/pong_player_move.cpp
+    src/game/player/pong_player_messages.cpp
     src/game/player/pong_player_physics.cpp
     src/game/player/pong_player_process.cpp
     src/game/player/pong_player_recovery.cpp

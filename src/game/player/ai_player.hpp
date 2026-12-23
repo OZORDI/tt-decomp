@@ -159,7 +159,10 @@ struct aiPlayer {
     float        m_unk4B8;              // +0x4B8  0 to 1, rises with 0.1
     float        m_strengthX;           // +0x4BC
     float        m_strengthY;           // +0x4C0
-    uint8_t      _pad4C4[29];           // +0x4C4
+    uint8_t      _pad4C4[12];           // +0x4C4
+    float        m_incomingSpin[3];     // +0x4D0  X and Y of the spin of the opponent's shot, 0
+    uint8_t      _pad4DC[4];            // +0x4DC
+    uint8_t      m_unk4E0;              // +0x4E0  set when the opponent hits the ball in a rally
     uint8_t      m_isSwingPressed;      // +0x4E1
     uint8_t      m_unk4E2;              // +0x4E2  set once m_catchPosition has been chosen
     uint8_t      m_unk4E3;              // +0x4E3
