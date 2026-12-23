@@ -4,6 +4,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "game/creature/fx_hair.hpp"
 
 #include <initializer_list>
 #include <new>
@@ -21,7 +22,6 @@
 using namespace pongGuest;
 
 extern "C" void rage_free(void* memory);                                    // @ 0x820C00C0
-extern void game_FBD8(void* hairGroup, const rage::ResourceMap& map);       // @ 0x820FFBD8  constructor of an fxHairGroup in a resource
 
 namespace {
 
@@ -104,7 +104,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     });
     rage::Relocate(player->m_pServeMeter, map);
     PlaceMember(player->m_pStrings, map, [&](fxStringGroup* strings) { strings->PlaceResource(map); });
-    PlaceMember(player->m_pHair, map, [&](void* hair) { game_FBD8(hair, map); });
+    PlaceMember(player->m_pHair, map, [&](fxHairGroup* hair) { new (hair) fxHairGroup(map); });
     PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { boobs->PlaceResource(map); });
     PlaceMember(player->m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
     PlaceMember(player->m_pShaderParams, map, [&](pongPlayerShaderParams* params) {

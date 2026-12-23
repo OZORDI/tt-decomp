@@ -69,8 +69,7 @@ bool sgSceneGraph_Load(void* self) {
     if ((phGuestVCall<1, uint32_t, uint32_t, int, int>(self, graph->m_pFileName, 0, 1) & 0xFF) == 0) {
         return false;
     }
-    sgIterator iterator = {graph->m_pRoot, graph->m_pRoot};
-    sgIter_SkipNonSgNodes(&iterator);
+    sgIterator iterator(graph->m_pRoot);
     phGuestVCall<0, void, sgIterator*>(phGuestPtr(graph->m_pInitialize), &iterator);
     return true;
 }
