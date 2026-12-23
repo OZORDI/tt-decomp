@@ -77,8 +77,6 @@ extern uint32_t game_88C8(const char* characterName, int lod);                  
 extern void plrPropMgr_LoadPaddle(plrPropMgr* manager, int slot, int character);  // @ 0x823D4930, not decompiled
 extern void pcrPostPointBlender_4DA0_2hr();                                     // @ 0x820D4DA0, not decompiled
 extern void pongPlayer_Draw(void* player, int isFrontEnd);                      // @ 0x8218E1E0, not decompiled
-/** Finds the shapes and bones of the blend targets in a model. @ 0x821D0F48, not decompiled */
-extern void gdCrData_FindBlendTargets(gdCrData* data, void* drawable, void* skeleton, int32_t variation);
 /** Constructs a player over its loaded image. @ 0x82198BA0, not decompiled */
 extern pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* map);
 extern void atSingleton_C100_g(void* replay);                                   // @ 0x821CC100, not decompiled
@@ -917,7 +915,8 @@ void plrPlayerMgr::FinishLoad(int slot, int lod) {
     void* const skeleton = ReadGuestPtr<void>(creature, 0xAC);
     const CharacterData* const character = GetCharacter(stream.m_character);
     if (skeleton != nullptr && character != nullptr && character->m_pBody != nullptr) {
-        gdCrData_FindBlendTargets(character->m_pBody, drawable, skeleton, stream.m_variation);
+        character->m_pBody->ConnectToModel(static_cast<const BlendShapeDrawable*>(drawable),
+                                           static_cast<const AnimSkeleton*>(skeleton), stream.m_variation);
     }
 }
 
