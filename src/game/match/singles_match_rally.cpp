@@ -26,7 +26,7 @@ extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 /** Whether the player serves. */
 bool pongPlayer_IsServing(const pongPlayer* player);                        // @ 0x8218C690
 
-using namespace singlesMatch;
+using namespace matchLogic;
 
 /** The ball has touched the net in this shot. */
 uint8_t g_isNetGraze = 0;                       // @ 0x826063A3

@@ -519,7 +519,6 @@ set(SOURCES
     src/game/match/hsm_log_strings.cpp
     src/game/match/pong_states.cpp
     src/game/match/match_rtti_strings.cpp
-    src/game/match/logic_spectator.cpp
     src/game/match/match_score.cpp
     src/game/match/pong_context.cpp
     src/game/match/pong_dialog.cpp
@@ -532,13 +531,14 @@ set(SOURCES
     src/game/match/pong_training_ui.cpp
     src/game/match/pong_pause.cpp
     src/game/match/gm_logic.cpp
+    src/game/match/gm_logic_node.cpp
     src/game/match/match_timing.cpp
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
-    src/game/match/post_game_states.cpp
     src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
-    src/game/match/spectator_states.cpp
+    src/game/match/spectator_match.cpp
+    src/game/match/spectator_match_states.cpp
     src/game/match/singles_match.cpp
     src/game/match/singles_match_end.cpp
     src/game/match/singles_match_points.cpp

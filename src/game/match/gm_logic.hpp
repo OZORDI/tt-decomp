@@ -16,6 +16,15 @@ public:
     virtual void OnMessage(const pongMessage* /*message*/) {}       // [16]
 };
 
+/** The rules a match is played by. msgGame::kSetGameLogicType sets it. */
+enum gameLogicType : int32_t {
+    GAME_LOGIC_NONE = -1,
+    GAME_LOGIC_MATCH = 0,       // gmLogicSinglesMatch
+    GAME_LOGIC_TRAINING = 1,    // gmLogicSwingPractice
+    GAME_LOGIC_SPECTATOR = 2,   // gmLogicSpectator
+    GAME_LOGIC_COUNT = 3,
+};
+
 /** gmLogic — vtable @ 0x820300EC, 0x14 bytes. */
 class gmLogic : public pongnet::StateMachine {
 public:
@@ -26,8 +35,8 @@ public:
     virtual void DrawDebug() {}                 // [16]
     virtual void Abort();                       // [17] @ 0x82101EE8  passed on to the state
     virtual void OnMessage(const pongMessage* message) = 0;     // [18]
-    virtual bool IsTraining() const = 0;        // [19] whether it is a gmLogicSwingPractice
-    virtual void Release() {}                   // [20]
+    virtual gameLogicType GetType() const = 0;  // [19]
+    virtual void Release() {}                   // [20] goes on without the client of the network
     virtual bool vfn_21() const { return false; }   // [21] @ 0x8210CAF8
     virtual bool vfn_22() const { return false; }   // [22] @ 0x8210CAF8
 

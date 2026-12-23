@@ -63,9 +63,13 @@ public:
     void OnAfterUpdate() override;                          // [12] @ 0x821057C0
     bool onIsStateChangeOK(int state) override;             // [13] @ 0x82105AF8
     void OnMessage(const pongMessage* message) override;    // [18] @ 0x82106458
-    bool IsTraining() const override { return false; }      // [19] @ 0x8210CAF8
-    /** Goes on without the client of the network. */
+    gameLogicType GetType() const override { return GAME_LOGIC_MATCH; }     // [19] @ 0x8210CAF8
     void Release() override;                                // [20] @ 0x82106788
+
+    /** Gets the client of the network and starts it. */
+    void AttachClient();                                    // @ 0x82105CA0
+    /** To the new spectators, if they can still join before the serve. */
+    void SendMatchDataIfPossible();                         // @ 0x82105D38
 
     /** Decides whose emotion the scene after the point shows. Expanded inline in postPointMgr::FinishDecisions. */
     void DecideEmote();
@@ -82,7 +86,7 @@ public:
     bool    m_unk36 = false;                // +0x36
     int32_t m_anticipationScene = 0;        // +0x38  sent with msgCS::kPlayCSAnticipationCam; always 0
 
-    /** Points the cameras and the controls of the players at the present server. */
+    /** Chooses the cameras for the present server, and gives the controllers their layout for the side of the table. */
     void PrepareServe();                                    // @ 0x82105DF0
 
 private:
@@ -139,7 +143,6 @@ private:
     /** The remote player has hit before this machine saw the bounces: goes through the states up to his hit. */
     void CatchUp();                                         // @ 0x821059E0
     void CountHit();                                        // @ 0x82105C18
-    /** Chooses the cameras, and gives the controllers their layout for the side of the table. */
     /** Gives the point to m_pointWinner of the score and tells what follows from it. */
     void AwardPoint();                                      // @ 0x82105EF8
     /** Which player to show before the serve. */

@@ -112,11 +112,6 @@ private:
     void RegisterClient();                   // inlined in the original
 };
 
-/** Gives gmLogicSinglesMatch its client and starts it. @ 0x82105CA0 */
-LogicNetworkClient* AttachSinglesMatch(void* logic);
-/** Sends the match data to the new spectators if the game is in a state that allows it. @ 0x82105D38 */
-void SendMatchDataIfPossible(netGameLogic* logic);
-
 /** Creates the ids of the messages and the heap for them. @ 0x82413078 */
 void InitMessages(uint32_t heapSize);
 

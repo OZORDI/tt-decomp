@@ -33,7 +33,7 @@ extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 int32_t pongPlayer_7CC0_g(void* matchConfig);                               // @ 0x821E7CC0
 void pongMatchSlots_ResetTrackedColumns(pongMatchSlots* slots, int slot);   // @ 0x821C9918
 
-using namespace singlesMatch;
+using namespace matchLogic;
 
 // Options of the command line. Nothing reads the three flags that are made from them.
 static sysParam s_noReplayOption("noreplay");                   // @ 0x825CA130
@@ -104,6 +104,33 @@ void gmLogicSinglesMatch::Release() {
         Send(msgNet::kResetMatchTimer, 0, 1);
         m_pClient = nullptr;
     }
+}
+
+// ── network ─────────────────────────────────────────────────────────────────
+
+/** gmLogicSinglesMatch::AttachClient @ 0x82105CA0 | size: 0x94 */
+void gmLogicSinglesMatch::AttachClient() {
+    pongnet::PongNet* const pNet = pongnet::PongNet::Get();
+    if (pNet->m_clientIndex == pongnet::PongNet::kSingles && m_pClient != nullptr) {
+        m_pClient = static_cast<SinglesNetworkClient*>(pNet->GetClient());
+        return;
+    }
+    m_pClient = static_cast<SinglesNetworkClient*>(pNet->SetClient(pongnet::PongNet::kSingles));
+    m_pClient->Start(this, g_pGameData->m_unk14D ? NetworkClient::kHost : NetworkClient::kClient);
+}
+
+/** gmLogicSinglesMatch::SendMatchDataIfPossible @ 0x82105D38 | size: 0xB8 */
+void gmLogicSinglesMatch::SendMatchDataIfPossible() {
+    if (m_currentState == kPreServeSpectatorSync) {
+        const float time = static_cast<stateBase*>(m_pStates[kPreServeSpectatorSync])->GetTimeInState();
+        if (time >= pongnet::GetNetworkTuning()->m_maxSpectatorJoinWindow) {
+            return;
+        }
+    } else if (m_currentState != kPrePreServe) {
+        return;
+    }
+    m_pClient->m_playerPositions.Clear();
+    m_pClient->SendMatchData();
 }
 
 // ── time ────────────────────────────────────────────────────────────────────
@@ -208,7 +235,7 @@ void gmLogicSinglesMatch::OnAfterUpdate() {
     if (m_pClient != nullptr) {
         m_pClient->m_spectatorSyncs.Update();
         if (m_pClient->m_spectatorSyncs.m_count > 0) {
-            pongnet::SendMatchDataIfPossible(reinterpret_cast<netGameLogic*>(this));
+            SendMatchDataIfPossible();
         }
     }
     if (m_isPeerGone && m_currentState >= kPreMatchSync && m_currentState < kPointScoring) {

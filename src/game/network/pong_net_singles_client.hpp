@@ -48,7 +48,7 @@ public:
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x82392318
     int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x82394268
     void vfn_9() override;                                     // [9] @ 0x823941D0, asks for the loading state
-    bool Start(netGameLogic* logic, int state) override;       // [22] @ 0x82392070
+    bool Start(gmLogic* logic, int state) override;       // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
     virtual bool OnDataEvent(const pongGameEvent& event);
 

@@ -2,6 +2,7 @@
  * pong_net_singles_events.cpp — SinglesNetworkClient: game events become messages
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/match/gm_logic.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_events.hpp"
@@ -420,15 +421,15 @@ void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
     const PooledMessage<ScoreMessage> message;
     netScoreEvent& score = message->m_event;
     score.m_unk00 = -1;
-    score.m_unk04 = static_cast<uint8_t>(Field<int32_t>(match, kUnk12C));
-    score.m_unk05 = static_cast<uint8_t>(Field<int32_t>(match, kUnk04));
-    score.m_unk06 = static_cast<uint8_t>(Field<int32_t>(match, kUnk08));
-    score.m_unk07 = Field<uint8_t>(match, kUnk66) != 0;
-    score.m_unk08 = g_isLet != 0;
-    score.m_unk09 = emote.m_unk0A;
-    score.m_unk0A = emote.m_unk09;
-    score.m_unk0B = emote.m_unk08;
-    score.m_unk0C = g_postPointDelay;
+    score.m_pointWinner = static_cast<uint8_t>(Field<int32_t>(match, kUnk12C));
+    score.m_points[0] = static_cast<uint8_t>(Field<int32_t>(match, kUnk04));
+    score.m_points[1] = static_cast<uint8_t>(Field<int32_t>(match, kUnk08));
+    score.m_isTimeExpired = Field<uint8_t>(match, kUnk66) != 0;
+    score.m_isLet = g_isLet != 0;
+    score.m_isReplayChosen = emote.m_isReplayChosen;
+    score.m_isEmoteChosen = emote.m_isEmoteChosen;
+    score.m_emotePlayer = emote.m_player;
+    score.m_postPointDelay = g_postPointDelay;
     message->m_time = pongnet::GetFrameTime();
     SendToSpectators(*message, kSendReliable);
 }
@@ -436,9 +437,9 @@ void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
 /** Part of OnEvent */
 void SinglesNetworkClient::SendReplayEmote(const pongGameEvent& event) {
     const PooledMessage<ReplayEmoteMessage> message;
-    message->m_unk08 = static_cast<int8_t>(event.GetArgument(1));
-    message->m_unk09 = event.GetArgument(0) != 0;
-    message->m_unk0A = event.GetArgument(2) != 0;
+    message->m_player = static_cast<int8_t>(event.GetArgument(1));
+    message->m_isEmoteChosen = event.GetArgument(0) != 0;
+    message->m_isReplayChosen = event.GetArgument(2) != 0;
     if (m_connection != kNoConnection) {
         message->m_time = pongnet::GetFrameTime();
         SendWithAcknowledgement(*message, reinterpret_cast<void*>(&OnEmoteAcknowledged));

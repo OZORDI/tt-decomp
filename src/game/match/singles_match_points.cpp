@@ -14,12 +14,11 @@
 #include "rage/time_manager.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
 extern int32_t g_lastPointWinner;               // @ 0x825C76B8  the player who won the last point
 
 int WrapInclusive(int value, int low, int high);    // @ 0x820DC4E8
 
-using namespace singlesMatch;
+using namespace matchLogic;
 
 namespace {
 
@@ -480,20 +479,7 @@ void gmLogicSinglesMatch::stateReplay::OnEnter(int /*previousState*/) {
         return;
     }
 
-    gdReplayMgr* const pReplay = GetReplay();
-    if (!pReplay->m_unk68CFB) {
-        // Without segments the original gives the address before the list.
-        const int count = pReplay->HasSegments() ? pReplay->m_pSegments->GetCount() : 0;
-        replaySegment* const pLast = &(*pReplay->m_pSegments)[0] + (count - 1);
-        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->FindReplayStart(&pLast->m_start);
-    }
-    if (pReplay->m_unk68CFC) {
-        pReplay->m_unk68D00 = g_pStatsMgr->m_pointWinner;
-    }
-    util_CE00(pReplay);
-    if (GetReplay()->m_isInitialized) {
-        GetReplay()->m_requestedState = gdReplayMgr::kPlaying;
-    }
+    StartReplay();
     m_isReplaying = true;
     GetPostPointMgr()->m_replay.m_hasStarted = true;
 }
@@ -595,10 +581,5 @@ void gmLogicSinglesMatch::stateHelpTips::OnMessage(const pongMessage* message) {
 /** gmLogicSinglesMatch::stateHelpTips::StartNextPoint @ 0x8210AA50 | size: 0x98 */
 void gmLogicSinglesMatch::stateHelpTips::StartNextPoint() {
     SetNextState(kAnticipationCam);
-    MatchScore* const pScore = GetScore();
-    if (pScore->m_pointWinner != MatchScore::kNoWinner && pScore->IsServeChange()) {
-        pScore->m_server = OtherPlayer(pScore->m_server);
-    }
-    pScore->m_pointWinner = MatchScore::kNoWinner;
-    pScore->m_isPointOver = false;
+    ChooseNextServer();
 }

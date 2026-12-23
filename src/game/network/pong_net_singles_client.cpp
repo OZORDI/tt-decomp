@@ -11,6 +11,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
+#include "game/match/singles_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -116,7 +117,7 @@ SinglesNetworkClient::SinglesNetworkClient() {
 SinglesNetworkClient::~SinglesNetworkClient() = default;
 
 /** SinglesNetworkClient::Start @ 0x82392070 | size: 0x78 */
-bool SinglesNetworkClient::Start(netGameLogic* logic, int state) {
+bool SinglesNetworkClient::Start(gmLogic* logic, int state) {
     const bool isSet = SetState(state);
     if (isSet) {
         m_pGameLogic = logic;
@@ -199,7 +200,7 @@ void SinglesNetworkClient::ForgetStreams() {
 void SinglesNetworkClient::Connect(int connection, bool isHost) {
     m_connection = connection;
     ForgetStreams();
-    pongnet::AttachSinglesMatch(m_pGameLogic);
+    static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->AttachClient();
     Field<bool>(pongnet::GetMatchSettings(), kIsHost) = isHost;
     m_state = isHost ? kHost : kClient;
     m_hasMatchTime = isHost;

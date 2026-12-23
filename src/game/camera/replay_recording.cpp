@@ -186,8 +186,8 @@ void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, b
     }
 }
 
-/** gdReplayMgr::ClearEvents @ 0x821CE0F0 | size: 0xBC (was game_E0F0) */
-void gdReplayMgr::ClearEvents() {
+/** gdReplayMgr::StartRecording @ 0x821CE0F0 | size: 0xBC (was game_E0F0) */
+void gdReplayMgr::StartRecording() {
     if (!m_isInitialized) {
         return;
     }

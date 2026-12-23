@@ -37,7 +37,7 @@ public:
     bool onIsStateChangeOK(int state) override;             // [13] @ 0x82102B60
     void Draw() override;                                   // [15] @ 0x82102BC0  shows the target
     void OnMessage(const pongMessage* message) override;    // [18] @ 0x82102BF0
-    bool IsTraining() const override { return true; }       // [19] @ 0x8210CBD0
+    gameLogicType GetType() const override { return GAME_LOGIC_TRAINING; }  // [19] @ 0x8210CBD0
 
     /** Reads training_drills.xml and gives each drill its settings. */
     void LoadDrills();                                      // @ 0x82102F58

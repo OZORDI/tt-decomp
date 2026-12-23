@@ -9,96 +9,12 @@
 
 #include <cstdint>
 
-#include "game/ball/pong_ball.hpp"
-#include "game/camera/replay_data.hpp"
-#include "game/cutscene/cutscene_manager.hpp"
-#include "game/data/gd_game_data.hpp"
-#include "game/network/pong_net.hpp"
-#include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_singles_client.hpp"
-#include "game/screen_transition.hpp"
-#include "match_score.hpp"
-#include "pong_message_ids.hpp"
-#include "post_point_mgr.hpp"
+#include "match_logic_common.hpp"
 #include "singles_match.hpp"
 
-extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
-extern void* g_pReplayMgr;                      // @ 0x8271A2EC  gdReplayMgr
-extern void* g_pPostPointMgr;                   // @ 0x8271A2FC  postPointMgr
-extern void* g_pBallPredictManager;             // @ 0x8271A2F8
-extern uint32_t g_gameBallStatePtr;             // @ 0x8271A2F4  the ball instance is at +0x00
-extern void* g_pLightShaftMgr;                  // @ 0x82606684  fxLightShaftMgr
-extern void* lbl_82606688;                      // @ 0x82606688  fxAmbientMgr
-extern uint8_t g_pauseFlag;                     // @ 0x82606670
-extern uint8_t g_canSkipCutScenes;              // @ 0x825C2CDB
-extern int32_t g_cutSceneFocusPlayer;           // @ 0x825C76B4  whom the next cut scene is about
+namespace matchLogic {
 
-extern float   g_postPointDelay;                // @ 0x825C9A18  seconds that statePostPoint takes
-extern float   g_pointEndTimeLeft;              // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
-extern float   g_replayRequestTime;             // @ 0x825C9A20  when a player asked for the replay; FLT_MAX if none did
-extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is repeated, nobody gets a point
-
-void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
-void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
-void game_3860(void* gameState, int unused, const char* caller);                // @ 0x821D3860
-/** Tells the sequence after the point about the replay. */
-void util_CE00(void* pReplay);                  // @ 0x821CCE00
-extern "C" void nop_8240E6D0(const char* format, ...);      // debug text, compiled out
-
-namespace singlesMatch {
-
-/** Targets of a message, apart from the players' own 1 and 2. */
-enum Targets : int {
-    kSendNow = 0x40,
-    kSendLater = 0x80,
-    kSendBoth = kSendNow | kSendLater,
-};
-
-inline void Send(int messageId, int targets) {
-    PostGameMessage(messageId, targets, 0, nullptr);
-}
-inline void Send(int messageId, int targets, int32_t argument) {
-    PostGameMessage(messageId, targets, 1, &argument);
-}
-
-inline MatchScore* GetScore() {
-    return static_cast<MatchScore*>(g_pMatchData);
-}
-inline postPointMgr* GetPostPointMgr() {
-    return static_cast<postPointMgr*>(g_pPostPointMgr);
-}
-inline gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
-}
-inline const pongBallInstance* GetBall() {
-    return static_cast<const pongBallInstance*>(
-        pongnet::FromGuest(*static_cast<const uint32_t*>(pongnet::FromGuest(g_gameBallStatePtr))));
-}
-/** Marks the sounds of the ball for the time from the serve to the end of statePostPoint. */
-inline void SetBallAudioUnk338(bool value) {
-    if (void* const pAudio = pongnet::FromGuest(GetBall()->m_pAudio)) {
-        static_cast<pongBallAudio*>(pAudio)->m_unk338 = value;
-    }
-}
-/** The effects that are switched off outside a match. */
-inline void EnableLightEffects() {
-    constexpr int kLightShaftsEnabled = 0x64, kAmbientEnabled = 0x0C;
-    pongnet::Field<bool>(g_pLightShaftMgr, kLightShaftsEnabled) = true;
-    pongnet::Field<bool>(lbl_82606688, kAmbientEnabled) = true;
-}
-
-inline int32_t OtherPlayer(int32_t player) { return player == 0 ? 1 : 0; }
-
-/** The ball touches the side of the table, or the paddle, of the player who has hit or will hit. */
-inline bool IsOwnBounce(uint16_t message, int32_t hitter) {
-    return (message == msgBall::kBounceTableA && hitter == 0) || (message == msgBall::kBounceTableB && hitter == 1);
-}
-inline bool IsOtherBounce(uint16_t message, int32_t hitter) {
-    return (message == msgBall::kBounceTableA && hitter == 1) || (message == msgBall::kBounceTableB && hitter == 0);
-}
-inline bool IsOwnPaddle(uint16_t message, int32_t hitter) {
-    return (message == msgBall::kBouncePaddleA && hitter == 0) || (message == msgBall::kBouncePaddleB && hitter == 1);
-}
 /** A player on another machine has hit the ball before it was his turn here. */
 inline bool IsEarlyRemotePaddle(uint16_t message, int32_t hitter) {
     return (message == msgBall::kBouncePaddleA && hitter == 1 &&
@@ -111,20 +27,7 @@ inline bool IsTournament() { return g_pGameData->m_gameType == gdGameData::GAME_
 /** The local player is always the first one in a tournament. */
 inline bool IsTournamentMatchWon() { return IsTournament() && GetScore()->m_games[0] > GetScore()->m_games[1]; }
 
-/** Forgets that the replay was asked for. */
-inline void CancelReplayRequests() {
-    gdReplayMgr* const pReplay = GetReplay();
-    pReplay->m_unk68CFD = false;
-    pReplay->m_unk68CFC = false;
-    pReplay->m_unk68CFB = false;
-    util_CE00(pReplay);
-}
-
-inline void CrossFade() {
-    g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
-}
-
-}  // namespace singlesMatch
+}  // namespace matchLogic
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -140,11 +43,11 @@ public:
     virtual int OnPointDeclared(const pongMessage* message);    // [18] @ 0x82107040
     /** Tells who made the point or the fault, as far as the state knows. */
     virtual void AnnouncePoint() {}                 // [19]
+    /** Of the match clock; 0 without a network. @ 0x82106CB0 */
+    float GetTimeInState() const { return GetClient() != nullptr ? pongnet::GetFrameTime() - m_enterTime : 0.0f; }
 
 protected:
     SinglesNetworkClient* GetClient() const { return m_pLogic->m_pClient; }
-    /** Of the match clock; 0 without a network. @ 0x82106CB0 */
-    float GetTimeInState() const { return GetClient() != nullptr ? pongnet::GetFrameTime() - m_enterTime : 0.0f; }
     /** The point goes to the player because of a message. Always true. @ 0x82106D18 */
     bool ScorePoint(int32_t player, uint16_t message);
     /** @ 0x82106DA0 */

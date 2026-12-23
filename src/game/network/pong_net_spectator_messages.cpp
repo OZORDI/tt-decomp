@@ -7,6 +7,7 @@
  */
 #include <cmath>
 
+#include "game/match/spectator_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_data_transfer.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -19,9 +20,6 @@
 #include "game/network/pong_net_spectator_client.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-extern "C" void gmLogicSpectator_D550_p46_impl(void* logic, const void* score);   // @ 0x8238D550
-void gmLogicSpectator_FindServingPlayer(void* logic);    // @ 0x8238CE10
 
 using pongnet::kSendReliable;
 using pongnet::PooledMessage;
@@ -219,7 +217,7 @@ void SpectatorNetworkClient::OnScore(netBitBuffer& buffer) {
     }
     ScoreMessage* message = ScoreMessage::Allocate();
     message->Read(buffer);
-    message->m_onUse = netCallback{m_pGameLogic, reinterpret_cast<void*>(&gmLogicSpectator_D550_p46_impl),
+    message->m_onUse = netCallback{m_pGameLogic, reinterpret_cast<void*>(&gmLogicSpectator::OnScore),
                                    nullptr, netCallback::kWithEvent};
     message->m_time += m_delay;
     pongnet::GetClock()->Add(message);
@@ -300,13 +298,13 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
         m_places = pongnet::ToGuest(m_matchData.m_data);
     }
 
-    constexpr int kClient = 0x2C;   // in the logic, the client while a match is watched
-    netGameLogic* logic = m_pGameLogic;
-    if (auto* client = static_cast<SpectatorNetworkClient*>(pongnet::Pointer(logic, kClient))) {
-        const int32_t kind = client->m_matchDataKind;
+    // The client of the logic is this one while the match is watched.
+    auto* const logic = static_cast<gmLogicSpectator*>(m_pGameLogic);
+    if (logic->m_pClient != nullptr) {
+        const int32_t kind = logic->m_pClient->m_matchDataKind;
         pongnet::PostEvent(kMatchDataReceived, pongnet::kEvent40);
         if (kind == kWithPlaces) {
-            gmLogicSpectator_FindServingPlayer(logic);
+            logic->ChooseServer();
         }
     }
     m_matchDataSync.Reset(netMatchDataSync::kReceived);
