@@ -213,8 +213,9 @@ void mfRegisteredPlayback::SetPosition(const float* mover, const std::vector<flo
     const mfMatrix root = m_registeredRoot->GetRoot(u, weights);
     const mfMatrix target = Matrix_FlattenY(mover);
     m_registeredRoot->Align(Matrix_FlattenY(root), target);
-    // Here the original multiplies m_clipMatrices with the displacements of
-    // the clips, into a local variable that it does not use.
+    for (size_t i = 0; i < m_clips->size(); ++i) {
+        Matrix_PreMultiply(m_clipMatrices[i], (*m_clips)[i]->m_displacement);
+    }
 
     std::copy(mover, mover + 16, m_mover.m_values);
     AnimFrame_SetMoverMatrix(m_frame, m_mover, true);
