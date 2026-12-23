@@ -273,7 +273,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
     const int32_t zone = ShotEntry(player->m_inputSlotIdx)->m_hitZone;
     if (!IsAnySpinButtonDown(player))
         return false;
-    const pcrSwingBlender* const swing = player->m_pOpponent->m_pPlayerState->m_pSwingBlender;
+    const pcrSwingBlender* const swing = player->m_creature->m_animBlock->m_pSwingBlender;
     return swing && swing->IsRunning() && !IsZoneOfGroup(zone);
 }
 

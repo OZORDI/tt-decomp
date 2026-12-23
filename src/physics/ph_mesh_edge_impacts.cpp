@@ -167,23 +167,23 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     const phVec4 cutDelta = cut->m_end - cut->m_start;
 
     // At an open edge the polygon gives the normal; it is only turned for the edges of B, with the matrix of B.
-    const int neighbour = face.m_neighbour[startSide];
+    const int neighbor = face.m_neighbor[startSide];
     phVec4 openNormal = faceNormal;
-    if (neighbour == 0xFFFF && edgeIsOfA == 0) {
+    if (neighbor == 0xFFFF && edgeIsOfA == 0) {
         phMesh_RotateInPlace(cut->m_matrix, &openNormal);
     }
     phVec4 onFaceEdge, onCutEdge;
     uint8_t crosses;
     phEdges_Overlap(&start, &end, &delta, &cut->m_start, &cut->m_end, &cutDelta, outNormal, &onFaceEdge, &onCutEdge,
-                    outDepth, &crosses, neighbour == 0xFFFF ? &openNormal : nullptr);
+                    outDepth, &crosses, neighbor == 0xFFFF ? &openNormal : nullptr);
     if (crosses == 0) {
         return false;
     }
-    if (neighbour != 0xFFFF) {
-        const phVec4 neighbourNormal =
-            phMesh_NormalAt(phGuestPtr<const phPolygonLayout>(other->m_pPolygons), neighbour);
-        if (!(phDot3(phUnrotate(*matrix, delta), phCross3(faceNormal, neighbourNormal)) > 0.0f) ||
-            !phEdge_IsNormalBetween(outNormal, &faceNormal, &neighbourNormal, matrix, 0, 0.003f)) {
+    if (neighbor != 0xFFFF) {
+        const phVec4 neighborNormal =
+            phMesh_NormalAt(phGuestPtr<const phPolygonLayout>(other->m_pPolygons), neighbor);
+        if (!(phDot3(phUnrotate(*matrix, delta), phCross3(faceNormal, neighborNormal)) > 0.0f) ||
+            !phEdge_IsNormalBetween(outNormal, &faceNormal, &neighborNormal, matrix, 0, 0.003f)) {
             return false;
         }
     } else if (!(phDot3(*outNormal, openNormal) < 0.0f)) {
@@ -336,7 +336,7 @@ struct EdgeOfCut {
     const phPolygonLayout* polygon;
     const phVec4* corners;
     int side;
-    int neighbour;
+    int neighbor;
 
     explicit EdgeOfCut(const phMeshCut& cut) {
         const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
@@ -344,14 +344,14 @@ struct EdgeOfCut {
         polygon = &polygons[cut.m_edge >> 2];
         corners = phMesh_Corners(bound);
         side = cut.m_edge & 3;
-        neighbour = polygon->m_neighbour[side];
+        neighbor = polygon->m_neighbor[side];
     }
-    bool IsOpen() const { return neighbour == 0xFFFF; }
+    bool IsOpen() const { return neighbor == 0xFFFF; }
 
     /** For an edge between two polygons: it sticks out, and `normal` lies between the polygons. */
     bool HasInFold(const phVec4& normal, const phMat44& matrix, uint8_t reversed) const {
         const phVec4 own = phPolygonLayout_Normal(*polygon);
-        const phVec4* next = reinterpret_cast<const phVec4*>(polygons[neighbour].m_normal);
+        const phVec4* next = reinterpret_cast<const phVec4*>(polygons[neighbor].m_normal);
         const phVec4 edge = corners[polygon->m_vertex[(side + 1) % phPolygonLayout_VertexCount(*polygon)]] -
                             corners[polygon->m_vertex[side]];
         return phDot3(phCross3(own, *next), edge) > 0.0f &&

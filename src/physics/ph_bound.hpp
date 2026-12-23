@@ -97,7 +97,7 @@ struct phBound : phBoundBase {
     /** Where a segment enters before `maxT` and leaves after `minT`. Returns the number of hits. */
     virtual int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                                     float minT) = 0;                                                // [20]
-    virtual bool TestSphere(const phVec4* /*centre*/, float /*radius*/, phSegmentHit* /*hit*/) { return false; }  // [21] shared
+    virtual bool TestSphere(const phVec4* /*center*/, float /*radius*/, phSegmentHit* /*hit*/) { return false; }  // [21] shared
     /**
      * A sphere that moves by `travel`, which is `travelLength` long. With `firstContact` the hit is where the
      * surfaces first meet, otherwise where the sphere is deepest.
@@ -110,11 +110,11 @@ struct phBound : phBoundBase {
     // The same in world space.
 
     /** With the values in vector registers: each component of `radius` and `outDepth` is the same. */
-    virtual bool TestWorldSphereVec(const phVec4* /*centre*/, phVec4* /*outPosition*/, phVec4* /*outNormal*/,
+    virtual bool TestWorldSphereVec(const phVec4* /*center*/, phVec4* /*outPosition*/, phVec4* /*outNormal*/,
                                     phVec4* /*outDepth*/, const phVec4* /*radius*/) {
         return false;
     }                                                                                               // [23] shared
-    virtual bool TestWorldSphere(const phVec4* /*centre*/, float /*radius*/, phSegmentHit* /*hit*/) { return false; }  // [24] shared
+    virtual bool TestWorldSphere(const phVec4* /*center*/, float /*radius*/, phSegmentHit* /*hit*/) { return false; }  // [24] shared
     /** Tests a batch of segments and lists those that hit. Returns whether there are any. */
     virtual bool TestSegments(phBoundSegmentQuery* query);                                          // [25] @ 0x8228D450
     /** Whether an object with this bound can move. */
@@ -149,10 +149,10 @@ struct phBound : phBoundBase {
     void AddRef();
     void SetCGOffset(const phVec4* offset);                                                         // @ 0x8228D1B8
     void GetWorldCentroid(const phMat44* matrix, phVec4* outCentroid) const;                        // @ 0x8228D1D0
-    /** The position in `matrix` unless the bound has an offset for its centre of gravity. */
+    /** The position in `matrix` unless the bound has an offset for its center of gravity. */
     void GetWorldCG(const phMat44* matrix, phVec4* outCG) const;                                    // @ 0x8228D250
     /** Puts the centroid in the middle of the box and computes both radii from the box. */
-    void CentreOnBox();                                                                             // @ 0x8228CF78
+    void CenterOnBox();                                                                             // @ 0x8228CF78
 
     /** Null for a type that the library has no class for. @ 0x8228C1F0 */
     static phBound* CreateByType(uint8_t type);
@@ -176,7 +176,7 @@ struct phBound : phBoundBase {
     phVec4   m_boxMin;               // +0x20
     phVec4   m_centroidOffset;       // +0x30
     phVec4   m_worldCentroid;        // +0x40
-    phVec4   m_cgOffset;             // +0x50  centre of gravity
+    phVec4   m_cgOffset;             // +0x50  center of gravity
     uint16_t m_refCount;             // +0x60
     uint16_t m_unk62[7];             // +0x62  zeroed by the constructor
 };
@@ -210,12 +210,12 @@ struct phBoundSphere : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x82295DC8
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x82295FA0
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x82296300
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x82296300
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x82296438
-    bool TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal, phVec4* outDepth,
+    bool TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal, phVec4* outDepth,
                             const phVec4* radius) override;                                         // [23] @ 0x82296B38
-    bool TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;           // [24] @ 0x82296A10
+    bool TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) override;           // [24] @ 0x82296A10
     bool CanBecomeActive() const override { return true; }                                          // [26] shared
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x82295898
     float GetReach(const phVec4* direction, bool fromCentroid) const override;                      // [33] @ 0x82295860
@@ -260,12 +260,12 @@ struct phBoundCapsule : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x822A3490
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x822A3648
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x822A3948
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822A3948
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x822A3DB0
-    bool TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal, phVec4* outDepth,
+    bool TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal, phVec4* outDepth,
                             const phVec4* radius) override;                                         // [23] @ 0x822A3C70
-    bool TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;           // [24] @ 0x822A3B10
+    bool TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) override;           // [24] @ 0x822A3B10
     bool CanBecomeActive() const override { return true; }                                          // [26] shared
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x822A48D8
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x822A4DC8
@@ -274,14 +274,14 @@ struct phBoundCapsule : phBound {
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x822A6828
     void CalculateExtents() override;                                                               // [37] @ 0x822A2FE8
 
-    /** Sets the radius and the distance between the cap centres. The capsule is then centred on the origin. @ 0x822A2EA0 */
+    /** Sets the radius and the distance between the cap centers. The capsule is then centered on the origin. @ 0x822A2EA0 */
     void SetDimensions(float radius, float length);
 
-    // In the frame of the capsule, where it is centred at the origin.
+    // In the frame of the capsule, where it is centered at the origin.
     bool ContainsPointInFrame(const phVec4* point) const;                                           // @ 0x822A4288
     /**
      * Crossings of a segment with the surface. Returns how many of them lie on the segment; a single one is always
-     * stored as the near one. For each it gives the parameter, the place along the axis (0 at the -y cap centre, 1
+     * stored as the near one. For each it gives the parameter, the place along the axis (0 at the -y cap center, 1
      * at the +y one; taken from the infinite cylinder) and the part. @ 0x822A4338
      */
     int ClipSegment(const phVec4* start, const phVec4* end, float* outNear, float* outFar, float* outAlongNear,
@@ -290,9 +290,9 @@ struct phBoundCapsule : phBound {
     void GetNormalAt(phVec4* out, const phVec4* point, int part) const;
 
     phVec4   m_radius;      // +0x70  in each component
-    phVec4   m_length;      // +0x80  in each component; distance between the cap centres
-    phVec4   m_worldEndA;   // +0x90  cap centre at local +y
-    phVec4   m_worldEndB;   // +0xA0  cap centre at local -y
+    phVec4   m_length;      // +0x80  in each component; distance between the cap centers
+    phVec4   m_worldEndA;   // +0x90  cap center at local +y
+    phVec4   m_worldEndB;   // +0xA0  cap center at local -y
     phVec4   m_worldAxis;   // +0xB0  unit vector from A to B
     uint32_t m_materialId;  // +0xC0
     uint32_t m_unkC4[3];    // +0xC4  zeroed by the constructor
@@ -327,12 +327,12 @@ struct phBoundTaperedCapsule : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x8233B1F8
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x8233ADA8
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x8233B6F8
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x8233B6F8
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x8233BC28
-    bool TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal, phVec4* outDepth,
+    bool TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal, phVec4* outDepth,
                             const phVec4* radius) override;                                         // [23] @ 0x8233BA48
-    bool TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;           // [24] @ 0x8233B8B8
+    bool TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) override;           // [24] @ 0x8233B8B8
     bool CanBecomeActive() const override { return true; }                                          // [26] shared
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x8233C760
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x8233CC50
@@ -340,7 +340,7 @@ struct phBoundTaperedCapsule : phBound {
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x8233E688
     void CalculateExtents() override;                                                               // [37] @ 0x8233AA00
 
-    /** Sets the radii and the distance between the ends. The capsule is then centred on the origin. @ 0x8233A910 */
+    /** Sets the radii and the distance between the ends. The capsule is then centered on the origin. @ 0x8233A910 */
     void SetDimensions(float radiusA, float radiusB, float length);
 
     // In the frame of the capsule, see phBoundCapsule.
@@ -389,7 +389,7 @@ struct phBoundPolyhedron : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x822B9D40
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x822B9DE8
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x822BA048
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822BA048
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x822BA0B0
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x822B08A8
@@ -400,8 +400,8 @@ struct phBoundPolyhedron : phBound {
     /** The arrays of this bound have to be large enough. */
     void Copy(const phBound* source) override;                                                      // [34] @ 0x822B99F0
 
-    /** Centre of the volume of a closed mesh, or of the surface of an open one. */
-    virtual void CalculateCentre(phVec4* outCentre) const;                                          // [38] @ 0x822B94D0
+    /** Center of the volume of a closed mesh, or of the surface of an open one. */
+    virtual void CalculateCenter(phVec4* outCenter) const;                                          // [38] @ 0x822B94D0
     /**
      * Finds where the edges of this bound go through the polygons of another one, and with `withPaths` also where
      * its vertices came through them during the step. Only what reaches `limit` along `direction` is looked at.
@@ -415,7 +415,7 @@ struct phBoundPolyhedron : phBound {
      * The smallest sphere and box around all vertices. Either box pointer may be null. Without vertices all results
      * are zero. @ 0x822B7288
      */
-    void ComputeSphereAndBox(phVec4* outCentre, float* outRadius, phVec4* outMin, phVec4* outMax) const;
+    void ComputeSphereAndBox(phVec4* outCenter, float* outRadius, phVec4* outMin, phVec4* outMax) const;
 
     /** Counts of the lists until the first search. */
     static constexpr uint32_t kNoList = 0xFFFFFFFF;
@@ -458,7 +458,7 @@ struct phBoundBox : phBoundPolyhedron {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x822AAEB0
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x822AB018
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x822AB2E0
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822AB2E0
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x822ABA68
     bool CanBecomeActive() const override { return true; }                                          // [26] shared
@@ -522,7 +522,7 @@ struct phBoundGeometry : phBoundPolyhedron {
     /** Reads the counts at the start of a version 1.10 mesh. Load_v110 does it if this was not called. @ 0x822914F8 */
     static void LoadHeader(void* tokenizer);
     /** Fills in the polygon across each edge. `fileName` is for the message about edges with too many. @ 0x822B02A0 */
-    void FindNeighbours(const char* fileName);
+    void FindNeighbors(const char* fileName);
 
     uint32_t m_pMaterials;       // +0xA0  uint32_t[], ids
     uint32_t m_currentMaterial;  // +0xA4  for a part index that is not a polygon
@@ -562,7 +562,7 @@ struct phBoundOctree : phBoundGeomCullable {
     ~phBoundOctree() override;
 
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x82298DB8
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x82298DC0
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x82298DC0
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x82298E10
     bool TestSegments(phBoundSegmentQuery* query) override;                                         // [25] @ 0x82298F18
@@ -578,8 +578,8 @@ struct phBoundOctree : phBoundGeomCullable {
     // See phBoundTreeCode.
     static void FreeRoot(phPolytreeCell* root);
     void ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
-                  const phMat44* matrix, const phVec4* centre, bool withBox);                       // @ 0x82297C18
-    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* centre, const phMat44* matrix,
+                  const phMat44* matrix, const phVec4* center, bool withBox);                       // @ 0x82297C18
+    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* center, const phMat44* matrix,
                     phMeshCut* cuts, int maxCount, int32_t* outCount);                              // @ 0x82297F38
     int CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal, bool withPaths,
                       phMeshCut* cuts, int maxCount, int32_t* outCount);                            // @ 0x82298280
@@ -598,7 +598,7 @@ struct phBoundQuadtree : phBoundGeomCullable {
     ~phBoundQuadtree() override;
 
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x822AED40
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x822AEDB0
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822AEDB0
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x822AEE00
     bool TestSegments(phBoundSegmentQuery* query) override;                                         // [25] @ 0x822AED78
@@ -614,15 +614,15 @@ struct phBoundQuadtree : phBoundGeomCullable {
     // See phBoundTreeCode.
     static void FreeRoot(phPolytreeCell* root);
     void ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
-                  const phMat44* matrix, const phVec4* centre, bool withBox);                       // @ 0x822ADBD8
-    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* centre, const phMat44* matrix,
+                  const phMat44* matrix, const phVec4* center, bool withBox);                       // @ 0x822ADBD8
+    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* center, const phMat44* matrix,
                     phMeshCut* cuts, int32_t* outCount);                                            // @ 0x822ADEF8
     int CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal, phMeshCut* cuts,
                       int32_t* outCount, bool withPaths);                                           // @ 0x822AE238
     // With a limit, as in the octree. The tables have one size only.
-    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* centre, const phMat44* matrix,
+    int CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* center, const phMat44* matrix,
                     phMeshCut* cuts, int /*maxCount*/, int32_t* outCount) {
-        return CutOwnEdges(other, otherMatrix, centre, matrix, cuts, outCount);
+        return CutOwnEdges(other, otherMatrix, center, matrix, cuts, outCount);
     }
     int CutOtherEdges(phBoundPolyhedron* other, const phMat44* toLocal, const phMat44* lastToLocal, bool withPaths,
                       phMeshCut* cuts, int /*maxCount*/, int32_t* outCount) {
@@ -649,7 +649,7 @@ struct phBoundOTGrid : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x8229C888
     int TestSegmentBothWays(const phSegment* /*segment*/, phSegmentHit* /*first*/, phSegmentHit* /*last*/,
                             float /*maxT*/, float /*minT*/) override { return 0; }                  // [20] shared
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x8229CE38
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x8229CE38
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x8229D120
     bool TestSegments(phBoundSegmentQuery* query) override;                                         // [25] @ 0x8229CA78
@@ -713,7 +713,7 @@ struct phBoundRibbon : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x822A2300
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x822A1E48
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x822A2420
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822A2420
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x822A25B0
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x822A09E0
@@ -732,9 +732,9 @@ struct phBoundRibbon : phBound {
 
     // The functions below are described where they are written.
     void AllocateCurves(int count);
-    void CalculateSphere(phVec4* outCentre, float* outRadius, float startT, float endT, phVec4* outMin,
+    void CalculateSphere(phVec4* outCenter, float* outRadius, float startT, float endT, phVec4* outMin,
                          phVec4* outMax) const;
-    void CalculateSlab(const phVec4* centre, phVec4* outNormal, float* outHalfHeight, float* outOffset,
+    void CalculateSlab(const phVec4* center, phVec4* outNormal, float* outHalfHeight, float* outOffset,
                        float startT, float endT) const;
     void BalanceSections(float* sectionT, int segmentCount, const float* weights) const;
     void MeasureSegments(const float* sectionT, int segmentCount, float* outHalfHeights, float* outOffsets,
@@ -749,9 +749,9 @@ struct phBoundRibbon : phBound {
     bool FindVertexSegment(int vertex, const phVec4* points, uint32_t* states, int32_t* outSegment) const;
     bool MayTouchSlabs(const phVec4* start, const phVec4* end, int startSegment, int endSegment,
                        bool withInside) const;
-    bool FindSphereContact(const phVec4* lastCentre, const phVec4* centre, float radius, phVec4* outZero,
+    bool FindSphereContact(const phVec4* lastCenter, const phVec4* center, float radius, phVec4* outZero,
                            phVec4* outOnSphere, float* outDepth, phVec4* outNormal, int32_t* outSegment) const;
-    bool NodeTouchesSphere(const phVec4* centre, float radius, int index, int level,
+    bool NodeTouchesSphere(const phVec4* center, float radius, int index, int level,
                            const phVec4* boxCorners) const;
     bool CutBorder(const phVec4* start, const phVec4* end, const phVec4* borderStart,
                    const phVec4* borderEnd, float maxDepth, phMeshCut* cut, float startDepth) const;
@@ -773,11 +773,11 @@ struct phBoundRibbon : phBound {
     int32_t  m_sectionCount;      // +0x88  cross-sections between the segments, m_segmentCount + 1
     int32_t  m_levelCount;        // +0x8C  of the box tree; not written by the constructor
     // Box tree: a node is a sphere with a slab. Level n = 1.. has 2^n nodes, see phRibbonNode_Index.
-    uint32_t m_pNodeCentres;      // +0x90  phVec4[]
+    uint32_t m_pNodeCenters;      // +0x90  phVec4[]
     uint32_t m_pNodeRadii;        // +0x94  float[]
     uint32_t m_pNodeNormals;      // +0x98  phVec4[]
     uint32_t m_pNodeHalfHeights;  // +0x9C  float[], along the normal
-    uint32_t m_pNodeOffsets;      // +0xA0  float[], middle of the slab over the centre
+    uint32_t m_pNodeOffsets;      // +0xA0  float[], middle of the slab over the center
     uint32_t m_pSectionT;         // +0xA4  float[], position of a section on the curves, 0..1
     uint32_t m_pSectionNormals;   // +0xA8  phVec4[], along the strip
     uint32_t m_pSectionPoints;    // +0xAC  phVec4[], on the first curve
@@ -831,7 +831,7 @@ struct phBoundComposite : phBound {
     bool TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) override;             // [19] @ 0x8228FB60
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* first, phSegmentHit* last, float maxT,
                             float minT) override;                                                   // [20] @ 0x8228FDE0
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) override;                // [21] @ 0x822901C0
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit) override;                // [21] @ 0x822901C0
     bool TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x82290428
     bool CanBecomeActive() const override { return true; }                                          // [26] shared
@@ -856,23 +856,23 @@ struct phBoundComposite : phBound {
     /** Makes room for `count` children. Without `matrices` the bound gets its own, all identity. @ 0x8228DF50 */
     void Allocate(uint16_t count, phMat44* matrices);
     /** The average of the children, weighted by volume. @ 0x8228F098 */
-    void CalculateCentreOfGravity();
+    void CalculateCenterOfGravity();
     /** The average of the children. @ 0x8228F250 */
     void CalculateCentroid();
     /**
-     * Adds up the inertias of the children about the centre of gravity. `masses` and `inertias` replace the values
+     * Adds up the inertias of the children about the center of gravity. `masses` and `inertias` replace the values
      * of the children; without them the mass of a child is its volume times `density`. @ 0x8228EF10
      */
     void SumInertia(phVec4* outInertia, float density, const float* masses, const phVec4* inertias) const;
     /** Replaces a child and takes a reference to the new one. @ 0x8228E7B8 */
     void SetChild(int index, phBound* child);
 
-    /** Computes the box and both radii. With `centred` the box is symmetric about the origin. @ 0x8228E828 */
-    void UpdateExtents(bool centred);
+    /** Computes the box and both radii. With `centered` the box is symmetric about the origin. @ 0x8228E828 */
+    void UpdateExtents(bool centered);
     /** Puts the box around the boxes of the children, and the centroid in its middle. @ 0x8228E888 */
     void FitBox();
-    /** Radius of a sphere about `centre` that has the spheres of all children inside. @ 0x8228ECB0 */
-    float CalculateRadius(const phMat44* matrices, const phVec4* centre) const;
+    /** Radius of a sphere about `center` that has the spheres of all children inside. @ 0x8228ECB0 */
+    float CalculateRadius(const phMat44* matrices, const phVec4* center) const;
     /** Grows the box until it is symmetric about the origin. Both radii become half its diagonal. @ 0x8228F3E0 */
     void MakeSymmetric();
 
@@ -936,7 +936,7 @@ struct phBoundRef {
     uint32_t m_address;  // +0x00  phBound
 };
 
-/** Inertia of a solid capsule along y. `length` is the distance between the cap centres. @ 0x82411B78 */
+/** Inertia of a solid capsule along y. `length` is the distance between the cap centers. @ 0x82411B78 */
 void phBound_CapsuleInertia(float mass, float radius, float length, phVec4* outInertia);
 
 /** For a bound without a material. */

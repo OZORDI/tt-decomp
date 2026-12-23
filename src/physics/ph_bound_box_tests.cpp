@@ -2,7 +2,7 @@
  * ph_bound_box_tests.cpp — segments and spheres against a rage::phBoundBox.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The tests work in a frame around the centre of the box, where the box is
+ * The tests work in a frame around the center of the box, where the box is
  * given by its half extents. Faces come in the order +x, -x, +y, -y, +z, -z,
  * so face / 2 is the axis.
  */
@@ -53,7 +53,7 @@ static const float* Lanes(const phVec4& v) {
     return &v.x;
 }
 
-/** A corner of the box around its centre. */
+/** A corner of the box around its center. */
 static phVec4 Corner(const phVec4& half, int corner) {
     return {kBoxCornerSigns[corner].x * half.x, kBoxCornerSigns[corner].y * half.y, kBoxCornerSigns[corner].z * half.z,
             0.0f};
@@ -223,9 +223,9 @@ int phBoundBox::TestSegmentBothWays(const phSegment* segment, phSegmentHit* firs
 // ── Spheres ─────────────────────────────────────────────────────────────────
 
 /** Slot 21 @ 0x822AB2E0 | size: 0x788. Tests a sphere given in local space. */
-bool phBoundBox::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
+bool phBoundBox::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
     const phVec4 half = ToBoxFrame(this, m_boxMax);
-    const phVec4 local = ToBoxFrame(this, *centre);
+    const phVec4 local = ToBoxFrame(this, *center);
     for (int axis = 0; axis < 3; axis++) {
         const float reach = Lanes(half)[axis] + radius;
         if (Lanes(local)[axis] > reach || Lanes(local)[axis] < -reach) {
@@ -306,7 +306,7 @@ bool phBoundBox::TestSphere(const phVec4* centre, float radius, phSegmentHit* hi
             return true;
         }
 
-        default: {  // the centre is inside
+        default: {  // the center is inside
             if (hit == nullptr) {
                 return true;
             }
@@ -574,8 +574,8 @@ static bool SweepAgainstFace(const phBoundBox* box, const phVec4& half, const ph
     }
     // The lowest point of the sphere where the path comes nearest to the face.
     const phVec4& normal = kBoxFaceNormals[path.index];
-    const phVec4 centre = fromHeight >= fabsf(Lanes(path.to)[axis]) ? start + travel : start;
-    const phVec4 lowest = centre - normal * radius;
+    const phVec4 center = fromHeight >= fabsf(Lanes(path.to)[axis]) ? start + travel : start;
+    const phVec4 lowest = center - normal * radius;
     const float height = Lanes(lowest)[axis];
     const bool sameSide = std::signbit(height) == std::signbit(Lanes(normal)[axis]);
     const float depth = sameSide ? Lanes(half)[axis] - fabsf(height) : Lanes(half)[axis] + fabsf(height);
@@ -632,10 +632,10 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
 
     float onPath, onEdge;
     phSegments_Nearest(&path.from, &path.delta, &edgeStart, &edgeDelta, &onPath, &onEdge);
-    const phVec4 centre = path.delta * onPath + path.from;
-    phVec4 away = centre - (edgeDelta * onEdge + edgeStart);
+    const phVec4 center = path.delta * onPath + path.from;
+    phVec4 away = center - (edgeDelta * onEdge + edgeStart);
     const float distanceSq = phDot3(away, away);
-    const bool inside = IsInsideBox(half, centre);
+    const bool inside = IsInsideBox(half, center);
     if (distanceSq > 1e-12f) {
         if (inside) {
             away = -away;
@@ -646,17 +646,17 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
             const float distance = sqrtf(distanceSq);
             const phVec4 normal = phScale3(away, 1.0f / distance);
             SetHit(box, hit, 0.0f, inside ? distance + radius : radius - distance, path.index, PH_POLYGON_EDGE, 1,
-                   FromBoxFrame(box, centre - normal * distance), normal);
+                   FromBoxFrame(box, center - normal * distance), normal);
         }
         return true;
     }
     if (hit != nullptr) {
-        // The path crosses the edge: push at a right angle to both, away from the centre of the box.
+        // The path crosses the edge: push at a right angle to both, away from the center of the box.
         phVec4 normal = phNormalize3(phCross3(travel, edgeDelta));
-        if (phDot3(normal, centre) < 0.0f) {
+        if (phDot3(normal, center) < 0.0f) {
             normal = -normal;
         }
-        const phVec4 position = inside ? normal * radius + centre : centre - normal * radius;
+        const phVec4 position = inside ? normal * radius + center : center - normal * radius;
         SetHit(box, hit, 0.0f, radius, path.index, PH_POLYGON_EDGE, 1, FromBoxFrame(box, position), normal);
     }
     return true;
@@ -694,8 +694,8 @@ static bool SweepAgainstCorner(const phBoundBox* box, const phVec4& half, const 
     float t = -phDot3(path.delta, path.from - corner);
     const float lengthSq = phDot3(path.delta, path.delta);
     t = t <= 0.0f ? 0.0f : lengthSq <= t ? 1.0f : t / lengthSq;
-    const phVec4 centre = path.delta * t + path.from;
-    const phVec4 away = centre - corner;
+    const phVec4 center = path.delta * t + path.from;
+    const phVec4 away = center - corner;
     const float distanceSq = phDot3(away, away);
     if (distanceSq > radius * radius) {
         return false;
@@ -706,12 +706,12 @@ static bool SweepAgainstCorner(const phBoundBox* box, const phVec4& half, const 
         if (distanceSq > 1e-12f) {
             const float distance = sqrtf(distanceSq);
             normal = phScale3(away, 1.0f / distance);
-            depth = IsInsideBox(half, centre) ? distance + radius : radius - distance;
+            depth = IsInsideBox(half, center) ? distance + radius : radius - distance;
         } else {
             normal = kBoxCornerSigns[path.index] * 0.577350259f;
         }
         SetHit(box, hit, (path.toT - path.fromT) * t + path.fromT, depth, path.index, PH_POLYGON_VERTEX, 1,
-               FromBoxFrame(box, centre - normal * (radius - depth)), normal);
+               FromBoxFrame(box, center - normal * (radius - depth)), normal);
     }
     return true;
 }

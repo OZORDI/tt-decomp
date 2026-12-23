@@ -239,8 +239,8 @@ inline void phMeshCut_SetEdge(phMeshCut* cut, phBoundPolyhedron* bound, phBoundP
     cut->m_flags &= 0x3F;
     cut->m_startVertex = startVertex;
     cut->m_endVertex = endVertex;
-    const int neighbour = polygon.m_neighbour[side];
-    cut->m_edgeNormal = neighbour != 0xFFFF ? phMesh_NormalAt(polygons, neighbour) + phPolygonLayout_Normal(polygon)
+    const int neighbor = polygon.m_neighbor[side];
+    cut->m_edgeNormal = neighbor != 0xFFFF ? phMesh_NormalAt(polygons, neighbor) + phPolygonLayout_Normal(polygon)
                                             : phPolygonLayout_Normal(polygon);
     cut->m_matrix = *matrix;
 }

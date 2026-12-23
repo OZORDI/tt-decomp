@@ -24,7 +24,7 @@
 template <class Capsule>
 struct phCapsuleTraits;
 
-/** The point in the capsule's own frame, where it is centred at the origin. */
+/** The point in the capsule's own frame, where it is centered at the origin. */
 template <class Capsule>
 inline phVec4 ToCapsuleFrame(const Capsule* capsule, const phVec4& point) {
     return capsule->m_hasCentroidOffset ? point - capsule->m_centroidOffset : point;
@@ -51,7 +51,7 @@ inline bool IsInRange01(float t) {
     return t >= 0.0f && t <= 1.0f;
 }
 
-/** Where `y` lies between the cap centres, from 0 at -y to 1 at +y. Not limited. */
+/** Where `y` lies between the cap centers, from 0 at -y to 1 at +y. Not limited. */
 template <class Capsule>
 inline float AlongAxis(const Capsule* capsule, float y, float halfLength) {
     return capsule->m_length.x > 1e-6f ? (y + halfLength) / capsule->m_length.x : 0.5f;
@@ -66,13 +66,13 @@ inline void Swap(T* a, T* b) {
 
 /** Replaces the crossings with the infinite cylinder that lie beyond one end by those with the cap there. */
 template <class Capsule>
-inline void ClipToCap(const Capsule* capsule, const phVec4* start, const phVec4& delta, float capCentreY, int part,
+inline void ClipToCap(const Capsule* capsule, const phVec4* start, const phVec4& delta, float capCenterY, int part,
                       bool replaceNear, bool replaceFar, float* outNear, float* outFar, int* outPartNear,
                       int* outPartFar) {
     if (!replaceNear && !replaceFar) {
         return;
     }
-    const phVec4 offset = {start->x, start->y - capCentreY, start->z, 0.0f};
+    const phVec4 offset = {start->x, start->y - capCenterY, start->z, 0.0f};
     const float along = phDot3(offset, delta);
     const float lengthSq = phDot3(delta, delta);
     const float discriminant =
@@ -96,7 +96,7 @@ inline void ClipToCap(const Capsule* capsule, const phVec4* start, const phVec4&
  * Crossings of a segment with the surface, in the capsule's own frame. Returns
  * how many of them lie on the segment; a single one is always stored as the
  * near one. For each it gives the parameter, the place along the axis (0 at the
- * -y cap centre, 1 at the +y one; taken from the infinite cylinder) and the part.
+ * -y cap center, 1 at the +y one; taken from the infinite cylinder) and the part.
  */
 template <class Capsule>
 inline int phCapsule_ClipSegment(const Capsule* capsule, const phVec4* start, const phVec4* end,
@@ -232,9 +232,9 @@ inline bool phCapsule_ContainsPoint(Capsule* capsule, const phVec4* point, phSeg
 
 /** Slot 21. Tests a sphere given in local space. */
 template <class Capsule>
-inline bool phCapsule_TestSphere(const Capsule* capsule, const phVec4* centre, float radius, phSegmentHit* hit) {
+inline bool phCapsule_TestSphere(const Capsule* capsule, const phVec4* center, float radius, phSegmentHit* hit) {
     // From the nearest point of the axis to the sphere. m_centroidOffset is zero if it is not used.
-    phVec4 relative = *centre - capsule->m_centroidOffset;
+    phVec4 relative = *center - capsule->m_centroidOffset;
     const float halfLength = capsule->m_length.x * 0.5f;
     uint16_t part = 2;
     if (relative.y - halfLength >= 0.0f) {
@@ -264,7 +264,7 @@ inline bool phCapsule_TestSphere(const Capsule* capsule, const phVec4* centre, f
         }
         const float depth = reach - distance;
         phSegmentHit_SetCommon(hit, 0.0f, depth, part, phCapsuleTraits<Capsule>::HitMaterial(capsule), depth < radius);
-        hit->m_position = *centre - normal * (radius - depth);
+        hit->m_position = *center - normal * (radius - depth);
         hit->m_normal = normal;
     }
     return true;
@@ -330,7 +330,7 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
             position = nearest - normal * phCapsuleTraits<Capsule>::Radius(capsule);
         }
     } else {
-        // The path of the centre against a capsule that is larger by `radius`.
+        // The path of the center against a capsule that is larger by `radius`.
         const float ownRadius = phCapsuleTraits<Capsule>::Radius(capsule);
         phCapsuleTraits<Capsule>::Radius(capsule) = ownRadius + radius;
         if (capsule->ContainsPointInFrame(&from)) {

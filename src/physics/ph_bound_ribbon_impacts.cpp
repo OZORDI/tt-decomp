@@ -82,13 +82,13 @@ void Cut_SetSurface(phMeshCut* cut, const phBoundRibbon* bound, float t, float d
 }
 
 /** Sum of the normals on both sides of a mesh edge. False if the normal of the cut is not between them. */
-bool Cut_SetEdgeNormal(phMeshCut* cut, const phPolygonLayout* polygons, const phPolygonLayout* polygon, int neighbour,
+bool Cut_SetEdgeNormal(phMeshCut* cut, const phPolygonLayout* polygons, const phPolygonLayout* polygon, int neighbor,
                        const phMat44* matrix) {
     cut->m_edgeNormal = phPolygonLayout_Normal(*polygon);
-    if (neighbour == 0xFFFF) {
+    if (neighbor == 0xFFFF) {
         return !(phDot3(cut->m_normal, cut->m_edgeNormal) > 0.0f);
     }
-    const phVec4 otherNormal = phPolygonLayout_Normal(polygons[neighbour]);
+    const phVec4 otherNormal = phPolygonLayout_Normal(polygons[neighbor]);
     const phVec4 normal = phPolygonLayout_Normal(*polygon);
     if (!phEdge_IsNormalBetween(&cut->m_normal, &normal, &otherNormal, matrix, 1, kNormalTolerance)) {
         return false;
@@ -123,21 +123,21 @@ bool phBoundRibbon::FindImpactsToSphere(phImpactListLayout* list) {
     const phMat44& lastMatrixB = list->m_lastMatrix[1];
     const phBound* sphere = phGuestPtr<const phBound>(list->m_pBound[1]);
 
-    phVec4 centre = matrixB.row[3] - matrixA.row[3];
-    phVec4 lastCentre = lastMatrixB.row[3] - matrixA.row[3];
+    phVec4 center = matrixB.row[3] - matrixA.row[3];
+    phVec4 lastCenter = lastMatrixB.row[3] - matrixA.row[3];
     if (sphere->m_hasCentroidOffset) {
-        centre = centre + RotatedOffset(matrixB, sphere->m_centroidOffset);
-        lastCentre = lastCentre + RotatedOffset(lastMatrixB, sphere->m_centroidOffset);
+        center = center + RotatedOffset(matrixB, sphere->m_centroidOffset);
+        lastCenter = lastCenter + RotatedOffset(lastMatrixB, sphere->m_centroidOffset);
     }
-    centre = phUnrotate(matrixA, centre);
-    lastCentre = phUnrotate(matrixA, lastCentre);
+    center = phUnrotate(matrixA, center);
+    lastCenter = phUnrotate(matrixA, lastCenter);
 
     phVec4 onStrip;
     phVec4 onSphere;
     phVec4 normal;
     float depth;
     int32_t segment;
-    if (!FindSphereContact(&lastCentre, &centre, sphere->m_radiusAboutCentroid, &onStrip, &onSphere, &depth,
+    if (!FindSphereContact(&lastCenter, &center, sphere->m_radiusAboutCentroid, &onStrip, &onSphere, &depth,
                            &normal, &segment)) {
         return false;
     }
@@ -159,15 +159,15 @@ bool phBoundRibbon::FindImpactsToCapsule(phImpactListLayout* list) {
     const phMat44& lastMatrixB = list->m_lastMatrix[1];
     const phBoundCapsule* capsule = phGuestPtr<const phBoundCapsule>(list->m_pBound[1]);
 
-    phVec4 centre = matrixB.row[3] - matrixA.row[3];
-    phVec4 lastCentre = lastMatrixB.row[3] - matrixA.row[3];
+    phVec4 center = matrixB.row[3] - matrixA.row[3];
+    phVec4 lastCenter = lastMatrixB.row[3] - matrixA.row[3];
     if (capsule->m_hasCentroidOffset) {
-        centre = centre + RotatedOffset(matrixB, capsule->m_centroidOffset);
-        lastCentre = lastCentre + RotatedOffset(lastMatrixB, capsule->m_centroidOffset);
+        center = center + RotatedOffset(matrixB, capsule->m_centroidOffset);
+        lastCenter = lastCenter + RotatedOffset(lastMatrixB, capsule->m_centroidOffset);
     }
     const phVec4 toEnd = matrixB.row[1] * (capsule->m_length.x * 0.5f);
-    const phVec4 ends[2] = {phUnrotate(matrixA, centre - toEnd), phUnrotate(matrixA, centre + toEnd)};
-    const phVec4 lastEnds[2] = {phUnrotate(matrixA, lastCentre - toEnd), phUnrotate(matrixA, lastCentre + toEnd)};
+    const phVec4 ends[2] = {phUnrotate(matrixA, center - toEnd), phUnrotate(matrixA, center + toEnd)};
+    const phVec4 lastEnds[2] = {phUnrotate(matrixA, lastCenter - toEnd), phUnrotate(matrixA, lastCenter + toEnd)};
 
     for (int end = 0; end < 2; end++) {
         phVec4 onStrip;
@@ -376,7 +376,7 @@ int phBoundRibbon::CutInnerEdge(int startVertex, int endVertex, const phVec4* po
  * a cube on its radius, the corners of the box are used too.
  */
 bool phBoundRibbon::TouchesMesh(const phBound* bound, const phMat44* matrix) const {
-    const phVec4 centre = phTransformPoint(*matrix, bound->m_centroidOffset);
+    const phVec4 center = phTransformPoint(*matrix, bound->m_centroidOffset);
     const float radius = bound->m_radiusAboutCentroid;
     const phVec4& low = bound->m_boxMin;
     const phVec4& high = bound->m_boxMax;
@@ -391,8 +391,8 @@ bool phBoundRibbon::TouchesMesh(const phBound* bound, const phMat44* matrix) con
         }
         boxCorners = corners;
     }
-    return NodeTouchesSphere(&centre, radius, 0, 1, boxCorners) ||
-           NodeTouchesSphere(&centre, radius, 1, 1, boxCorners);
+    return NodeTouchesSphere(&center, radius, 0, 1, boxCorners) ||
+           NodeTouchesSphere(&center, radius, 1, 1, boxCorners);
 }
 
 /**
@@ -454,10 +454,10 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
     for (int p = 0; p < lastPolygon; p++) {
         const phPolygonLayout* polygon = &polygons[p];
         for (int side = 0; side < phPolygonLayout_VertexCount(*polygon); side++) {
-            const int neighbour = polygon->m_neighbour[side];
+            const int neighbor = polygon->m_neighbor[side];
             const int startVertex = polygon->m_vertex[side];
             const int endVertex = polygon->m_vertex[phMesh_NextSide(*polygon, side)];
-            if (p > neighbour || ((states[startVertex] & kHasCut) != 0 && (states[endVertex] & kHasCut) != 0) ||
+            if (p > neighbor || ((states[startVertex] & kHasCut) != 0 && (states[endVertex] & kHasCut) != 0) ||
                 CutEdge(startVertex, endVertex, points, normals, depths, tangents, states, cut, true) == 0) {
                 continue;
             }
@@ -467,7 +467,7 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
             if (depths[endVertex] > 0.0f) {
                 states[endVertex] |= kIsInside;
             }
-            if (cut->m_depth == 0.0f || !Cut_SetEdgeNormal(cut, polygons, polygon, neighbour, matrix)) {
+            if (cut->m_depth == 0.0f || !Cut_SetEdgeNormal(cut, polygons, polygon, neighbor, matrix)) {
                 continue;
             }
             // A cut at a vertex is taken once for all edges of the vertex
@@ -487,10 +487,10 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
     for (int p = 0; p < lastPolygon; p++) {
         const phPolygonLayout* polygon = &polygons[p];
         for (int side = 0; side < phPolygonLayout_VertexCount(*polygon); side++) {
-            const int neighbour = polygon->m_neighbour[side];
+            const int neighbor = polygon->m_neighbor[side];
             const int startVertex = polygon->m_vertex[side];
             const int endVertex = polygon->m_vertex[phMesh_NextSide(*polygon, side)];
-            if (p > neighbour) {
+            if (p > neighbor) {
                 continue;
             }
             const uint32_t startState = states[startVertex];
@@ -500,7 +500,7 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
                 CutInnerEdge(startVertex, endVertex, points, normals, depths, tangents, states, cut) == 0 ||
                 cut->m_depth == 0.0f || (cut->m_t == 0.0f && (states[startVertex] & kHasCut) != 0) ||
                 (cut->m_t == 1.0f && (states[endVertex] & kHasCut) != 0) ||
-                !Cut_SetEdgeNormal(cut, polygons, polygon, neighbour, matrix)) {
+                !Cut_SetEdgeNormal(cut, polygons, polygon, neighbor, matrix)) {
                 continue;
             }
             const phVec4 startTravel = points[startVertex] - points[vertexCount + startVertex];

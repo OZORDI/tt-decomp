@@ -11,7 +11,7 @@
  * phIntersectSegmentSphere @ 0x8223DF98 | size: 0x180
  *
  * Intersects a segment with a sphere at the origin. `start` is the segment
- * start relative to the centre. Returns the number of crossings stored:
+ * start relative to the center. Returns the number of crossings stored:
  *   - start inside, end outside: 1, with the exit in `outNear`
  *   - start outside: 1 for the entry, or 2 with the exit in `outFar` when
  *     `nearOnly` is false and the exit also lies on the segment
@@ -98,7 +98,7 @@ void phBoundSphere::AddCentroidOffset(const phVec4* offset) {
  *
  * Tests a local-space point. If it is inside and `hit` is given, records how
  * to push it out: the surface point, the normal and the depth. At the exact
- * centre the normal is +y and the depth the full radius.
+ * center the normal is +y and the depth the full radius.
  */
 bool phBoundSphere::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
     phVec4 local = *point;
@@ -174,7 +174,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
     return true;
 }
 
-/** One crossing of a segment with the sphere. `start` is relative to the centre. */
+/** One crossing of a segment with the sphere. `start` is relative to the center. */
 static void WriteCrossing(const phBoundSphere* sphere, const phSegment* segment, const phVec4& start,
                           const phVec4& delta, float t, uint8_t startsOutside, phSegmentHit* hit) {
     const phVec4 travelled = delta * t;
@@ -226,8 +226,8 @@ int phBoundSphere::TestSegmentBothWays(const phSegment* segment, phSegmentHit* f
     return hits;
 }
 
-/** Slots 21 and 24: a sphere of `radius` at `centre` against the bound centred at `boundCentre`. */
-static bool TestSphereAt(const phBoundSphere* sphere, const phVec4& centre, const phVec4& relative, float radius,
+/** Slots 21 and 24: a sphere of `radius` at `center` against the bound centered at `boundCenter`. */
+static bool TestSphereAt(const phBoundSphere* sphere, const phVec4& center, const phVec4& relative, float radius,
                          phSegmentHit* hit) {
     const float distanceSq = phDot3(relative, relative);
     const float reach = sphere->m_radiusAboutCentroid + radius;
@@ -243,35 +243,35 @@ static bool TestSphereAt(const phBoundSphere* sphere, const phVec4& centre, cons
         }
         const float depth = reach - distance;
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0, sphere->m_materialId, depth < radius);
-        hit->m_position = centre - normal * (distance - sphere->m_radiusAboutCentroid);
+        hit->m_position = center - normal * (distance - sphere->m_radiusAboutCentroid);
         hit->m_normal = normal;
     }
     return true;
 }
 
 /** Slot 21 @ 0x82296300 | size: 0x134. Tests a sphere given in local space. */
-bool phBoundSphere::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    phVec4 relative = *centre;
+bool phBoundSphere::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    phVec4 relative = *center;
     if (m_hasCentroidOffset) {
         relative = relative - m_centroidOffset;
     }
-    return TestSphereAt(this, *centre, relative, radius, hit);
+    return TestSphereAt(this, *center, relative, radius, hit);
 }
 
 /** Slot 24 @ 0x82296A10 | size: 0x124. Tests a sphere given in world space. */
-bool phBoundSphere::TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    return TestSphereAt(this, *centre, *centre - m_worldCentroid, radius, hit);
+bool phBoundSphere::TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    return TestSphereAt(this, *center, *center - m_worldCentroid, radius, hit);
 }
 
 /**
  * Slot 23 @ 0x82296B38 | size: 0x16C
  *
- * The world-space sphere test for vector registers: `centre` and `radius` (a
+ * The world-space sphere test for vector registers: `center` and `radius` (a
  * splat) come in v1 and v2, and the depth goes out as a splat.
  */
-bool phBoundSphere::TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal,
+bool phBoundSphere::TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal,
                                        phVec4* outDepth, const phVec4* radius) {
-    const phVec4 relative = *centre - m_worldCentroid;
+    const phVec4 relative = *center - m_worldCentroid;
     const phVec4 reach = m_radius + *radius;
     const float distanceSq = phDot3(relative, relative);
     if (!(reach.x * reach.x > distanceSq && reach.y * reach.y > distanceSq && reach.z * reach.z > distanceSq)) {
@@ -287,8 +287,8 @@ bool phBoundSphere::TestWorldSphereVec(const phVec4* centre, phVec4* outPosition
     *outDepth = reach - phSplat(distance);
     *outNormal = normal;
     const phVec4 above = phSplat(distance) - m_radius;
-    *outPosition = {centre->x - normal.x * above.x, centre->y - normal.y * above.y, centre->z - normal.z * above.z,
-                    centre->w - normal.w * above.w};
+    *outPosition = {center->x - normal.x * above.x, center->y - normal.y * above.y, center->z - normal.z * above.z,
+                    center->w - normal.w * above.w};
     return true;
 }
 
@@ -308,7 +308,7 @@ static phVec4 PerpendicularTo(const phVec4& axis) {
  *
  * A sphere of `radius` that moves by `travel` (of length `travelLength`) from
  * `start`, in local space. With `firstContact` the hit is where the surfaces
- * first meet; otherwise it is the point of the path nearest to the centre.
+ * first meet; otherwise it is the point of the path nearest to the center.
  */
 bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, float radius, float travelLength,
                                      phSegmentHit* hit, bool firstContact) {
@@ -362,7 +362,7 @@ bool phBoundSphere::TestMovingSphere(const phVec4* start, const phVec4* travel, 
             position = contact - normal * radius;
         }
     } else {
-        // The path runs through the centre.
+        // The path runs through the center.
         if (!firstContact) {
             if (hit == nullptr) {
                 return true;
@@ -416,11 +416,11 @@ bool phBoundSphere::FindImpactsToSphere(phImpactListLayout* impacts) {
     phVec4 travel;
     phImpactList_RelativeTravel(matrixA, &impacts->m_lastMatrix[0], &impacts->m_lastMatrix[1].row[3], &separation,
                                 &travel);
-    phVec4 centre = separation;
+    phVec4 center = separation;
     if (other->m_hasCentroidOffset) {
-        centre = centre + other->m_centroidOffset;
+        center = center + other->m_centroidOffset;
     }
-    const phVec4 localCentre = phUnrotate(*matrixA, centre);
+    const phVec4 localCenter = phUnrotate(*matrixA, center);
 
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
@@ -429,7 +429,7 @@ bool phBoundSphere::FindImpactsToSphere(phImpactListLayout* impacts) {
     const float travelSq = phDot3(travel, travel);
     if (travelSq > 1e-6f) {
         // `travel` is still in world axes here, although the test takes local ones.
-        const phVec4 start = localCentre - travel;
+        const phVec4 start = localCenter - travel;
         if (TestMovingSphere(&start, &travel, otherRadius, sqrtf(travelSq), &hit, true)) {
             const phVec4 direction = phNormalize3(travel);
             positionB = direction * hit.m_depth + hit.m_position;
@@ -437,7 +437,7 @@ bool phBoundSphere::FindImpactsToSphere(phImpactListLayout* impacts) {
             found = true;
         }
     }
-    if (!found && TestSphere(&localCentre, otherRadius, &hit)) {
+    if (!found && TestSphere(&localCenter, otherRadius, &hit)) {
         positionB = hit.m_position - hit.m_normal * hit.m_depth;
         found = true;
     }

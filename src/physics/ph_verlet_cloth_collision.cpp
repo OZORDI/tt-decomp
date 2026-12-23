@@ -46,14 +46,14 @@ phBound* BoundOf(const void* instance) {
 /**
  * lvlTable_7D28_2h @ 0x82337D28 | size: 0x860
  *
- * Copies the indices of the vertices nearer to the centre than the radius, and
+ * Copies the indices of the vertices nearer to the center than the radius, and
  * returns how many. `count` is a multiple of 32, and `out` needs room for all.
  */
 int CollectInSphere(int count, const phVec4* positions, const int32_t* indices, int32_t* out, float radiusSq,
-                    const phVec4& centre) {
+                    const phVec4& center) {
     int found = 0;
     for (int i = 0; i < count; i++) {
-        const phVec4 difference = positions[indices[i]] - centre;
+        const phVec4 difference = positions[indices[i]] - center;
         out[found] = indices[i];
         found += radiusSq > phDot3(difference, difference);
     }
@@ -320,20 +320,20 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsuleLayout*
         contact.m_vertex = near[i];
         contact.m_cosine = cosine;
         contact.m_sine = sine;
-        float centre;
+        float center;
         if (0.0f > along - coneStart) {
-            centre = 0.0f;
+            center = 0.0f;
             contact.m_radius = bound->m_radiusA.x;
             contact.m_cosine = 1.0f;
             contact.m_sine = 0.0f;
         } else if (0.0f > along - coneEnd) {
-            centre = along;
+            center = along;
             contact.m_radius = (coneStart - along) * sine + cosine * radiusA;
         } else {
-            centre = bound->m_length.x;
+            center = bound->m_length.x;
             contact.m_radius = bound->m_radiusB.x;
         }
-        contact.m_difference = position - (bound->m_worldAxis * centre + bound->m_worldEndA);
+        contact.m_difference = position - (bound->m_worldAxis * center + bound->m_worldEndA);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += contact.m_radius * contact.m_radius > contact.m_distanceSq;
     }
@@ -448,7 +448,7 @@ void phVerletCloth::PushEdgesOutOfParts() {
  *
  * Follows each vertex from the polygon that it was over last to the one that it
  * is over now, at most eight polygons on. Vertices deeper than 5 cm are taken
- * to be on the other side of the body; they start again from a neighbour.
+ * to be on the other side of the body; they start again from a neighbor.
  */
 void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVec4* slack, const phVec4* margin,
                                         int hasFriction) {
@@ -477,7 +477,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
             if (edge < 0) {
                 if (!isAbove) {
                     if (isTooDeep) {
-                        polygonOfVertex[i] = polygon.m_neighbour[0];
+                        polygonOfVertex[i] = polygon.m_neighbor[0];
                     } else {
                         PushVertex(&positions[i], hasFriction, normal, depth, lastPositions[i]);
                     }
@@ -485,7 +485,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
                 break;
             }
 
-            const uint16_t next = polygon.m_neighbour[edge];
+            const uint16_t next = polygon.m_neighbor[edge];
             if (next == kNoPolygon) {
                 break;
             }
@@ -504,7 +504,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
             const int nextEdge = FindCrossedEdge(nextPolygon, corners, nextOffset - nextNormal * nextHeight);
             if (nextEdge < 0) {
                 if (!isAbove && isTooDeep) {
-                    polygonOfVertex[i] = polygon.m_neighbour[0];
+                    polygonOfVertex[i] = polygon.m_neighbor[0];
                 } else {
                     // The depth is still that of the polygon before.
                     polygonOfVertex[i] = next;
@@ -512,8 +512,8 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVe
                 }
                 break;
             }
-            // Looks at the neighbours of the polygon before, not of the next one.
-            if (isAbove && polygon.m_neighbour[nextEdge] == current) {
+            // Looks at the neighbors of the polygon before, not of the next one.
+            if (isAbove && polygon.m_neighbor[nextEdge] == current) {
                 break;
             }
             polygonOfVertex[i] = next;

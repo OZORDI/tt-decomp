@@ -98,10 +98,10 @@ phBound* phBoundComposite::Clone() const {
     return copy;
 }
 
-// ── Centroid and centre of gravity ──────────────────────────────────────────
+// ── Centroid and center of gravity ──────────────────────────────────────────
 
 /** @ 0x8228F098 | size: 0x1B8 */
-void phBoundComposite::CalculateCentreOfGravity() {
+void phBoundComposite::CalculateCenterOfGravity() {
     phVec4 sum = phSplat(0.0f);
     float total = 0.0f;
     for (int i = 0; i < m_childCount; i++) {
@@ -111,8 +111,8 @@ void phBoundComposite::CalculateCentreOfGravity() {
         }
         const float volume = child->GetVolume();
         const phMat44& matrix = phGuestPtr<const phMat44>(m_pChildMatrices)[i];
-        const phVec4 centre = child->m_hasCGOffset ? phTransformPoint(matrix, child->m_cgOffset) : matrix.row[3];
-        sum = centre * volume + sum;
+        const phVec4 center = child->m_hasCGOffset ? phTransformPoint(matrix, child->m_cgOffset) : matrix.row[3];
+        sum = center * volume + sum;
         total = volume + total;
     }
     if (total > 1e-6f) {
@@ -163,11 +163,11 @@ bool phBoundComposite::Load_v110(void* tokenizer) {
         phTokenizer_GetVector3(tokenizer, &centroid.x);
         SetCentroidOffset(&centroid);
     }
-    const bool hasCentreOfGravity = fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true);
-    if (hasCentreOfGravity) {
-        phVec4 centreOfGravity;
-        phTokenizer_GetVector3(tokenizer, &centreOfGravity.x);
-        m_cgOffset = centreOfGravity;
+    const bool hasCenterOfGravity = fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true);
+    if (hasCenterOfGravity) {
+        phVec4 centerOfGravity;
+        phTokenizer_GetVector3(tokenizer, &centerOfGravity.x);
+        m_cgOffset = centerOfGravity;
         m_hasCGOffset = true;
     }
     const bool hasMaterial = phBoundLoad_MaterialCount(tokenizer) == 1;
@@ -222,8 +222,8 @@ bool phBoundComposite::Load_v110(void* tokenizer) {
             }
         }
     }
-    if (!hasCentreOfGravity) {
-        CalculateCentreOfGravity();
+    if (!hasCenterOfGravity) {
+        CalculateCenterOfGravity();
     }
     CalculateExtents();
     return true;

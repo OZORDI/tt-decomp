@@ -121,7 +121,7 @@ bool phBoundOTGrid::Load_v110(void* tokenizer) {
         }
     }
     if (isLoaded) {
-        CentreOnBox();
+        CenterOnBox();
     }
     g_phCollisionFlags = (g_phCollisionFlags & ~kOff) | oldFlags;
     return isLoaded;
@@ -153,7 +153,7 @@ void phBoundOTGrid::CalculateExtents() {
         m_boxMin.y = phSelect(m_boxMin.y - cell.m_boxMin.y, cell.m_boxMin.y, m_boxMin.y);
         m_boxMax.y = phSelect(m_boxMax.y - cell.m_boxMax.y, m_boxMax.y, cell.m_boxMax.y);
     }
-    CentreOnBox();
+    CenterOnBox();
 }
 
 /** Slot 11 @ 0x8229D448 | size: 0x3C */
@@ -344,8 +344,8 @@ static void KeepHit(phSegmentHit* out, phSegmentHit* hit, int index) {
  * The deepest contact. After each one the sphere is made smaller by its depth,
  * and at the end the depths are put together.
  */
-bool phBoundOTGrid::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    const phCellRange cells(this, centre->x - radius, centre->x + radius, centre->z - radius, centre->z + radius);
+bool phBoundOTGrid::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    const phCellRange cells(this, center->x - radius, center->x + radius, center->z - radius, center->z + radius);
     phSegmentHit cellHit;
     phSegmentHit_Reset(&cellHit);
     if (hit != nullptr) {
@@ -358,7 +358,7 @@ bool phBoundOTGrid::TestSphere(const phVec4* centre, float radius, phSegmentHit*
             const int index = CellIndex(this, x, z);
             phBoundOctree* cell = GetCell(index);
             if (cell == nullptr ||
-                !cell->TestSphere(centre, radiusLeft, hit != nullptr ? &cellHit : nullptr)) {
+                !cell->TestSphere(center, radiusLeft, hit != nullptr ? &cellHit : nullptr)) {
                 continue;
             }
             if (hit == nullptr) {
@@ -425,10 +425,10 @@ bool phBoundOTGrid::TestSegments(phBoundSegmentQuery* query) {
     memset(segmentIsHit, 0, static_cast<uint32_t>(byteCount));
 
     const phMat44* matrix = phGuestPtr<phMat44>(query->m_pMatrix);
-    const phVec4 centre = phUnrotate(*matrix, query->m_boxCentre - matrix->row[3]);
+    const phVec4 center = phUnrotate(*matrix, query->m_boxCenter - matrix->row[3]);
     const float radius = query->m_boxRadius;
-    const phCellRange cells(this, centre.x - radius, radius + centre.x, centre.z - radius, radius + centre.z);
-    const phVec4 boundCentre = query->m_boundCentre;
+    const phCellRange cells(this, center.x - radius, radius + center.x, center.z - radius, radius + center.z);
+    const phVec4 boundCenter = query->m_boundCenter;
     bool isHit = false;
     for (int x = cells.minX; x <= cells.maxX; x++) {
         for (int z = cells.minZ; z <= cells.maxZ; z++) {
@@ -437,7 +437,7 @@ bool phBoundOTGrid::TestSegments(phBoundSegmentQuery* query) {
             if (cell == nullptr) {
                 continue;
             }
-            query->m_boundCentre = phTransformPoint(*phGuestPtr<phMat44>(query->m_pMatrix),
+            query->m_boundCenter = phTransformPoint(*phGuestPtr<phMat44>(query->m_pMatrix),
                                                     cell->m_centroidOffset);
             if (!cell->TestSegments(query)) {
                 continue;
@@ -461,7 +461,7 @@ bool phBoundOTGrid::TestSegments(phBoundSegmentQuery* query) {
             }
         }
     }
-    query->m_boundCentre = boundCentre;
+    query->m_boundCenter = boundCenter;
     return isHit;
 }
 
@@ -473,10 +473,10 @@ static bool FindImpactsWithCells(const phBoundOTGrid* grid, phImpactListLayout* 
     const phBound* other = phGuestPtr<phBound>(list->m_pBound[1]);
     const phMat44* matrix = phGuestPtr<phMat44>(list->m_pMatrix[0]);
     const phMat44* otherMatrix = phGuestPtr<phMat44>(list->m_pMatrix[1]);
-    const phVec4 centre =
+    const phVec4 center =
         phUnrotate(*matrix, phTransformPoint(*otherMatrix, other->m_centroidOffset) - matrix->row[3]);
     const float radius = other->m_radiusAboutCentroid;
-    const phCellRange cells(grid, centre.x - radius, centre.x + radius, centre.z - radius, centre.z + radius);
+    const phCellRange cells(grid, center.x - radius, center.x + radius, center.z - radius, center.z + radius);
     const int32_t firstOfPair = list->m_firstOfPair;
     bool found = false;
     bool isFull = false;

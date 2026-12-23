@@ -147,7 +147,7 @@ float CollectParts(fragTypeLayout* type) {
 void SetCentreOfGravity(fragTypeLayout* type) {
     phBoundCompositeLayout* const composite = phGuestPtr<phBoundCompositeLayout>(type->m_pBound);
     if ((type->m_flags & fragTypeLayout::kHasTurningChildren) == 0) {
-        composite->CalculateCentreOfGravity();
+        composite->CalculateCenterOfGravity();
         return;
     }
     phVec4 centre = phGuestPtr<const phBoundLayout>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;

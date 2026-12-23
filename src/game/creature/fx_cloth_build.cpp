@@ -221,7 +221,7 @@ phBoundGeometry* fxCloth::CreateBound() const {
     }
     bound->vfn_40();
     alignas(16) phVec4 centre;
-    bound->CalculateCentre(&centre);
+    bound->CalculateCenter(&centre);
     bound->m_cgOffset = centre;
     bound->m_hasCGOffset = true;
     return bound;

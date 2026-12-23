@@ -98,8 +98,8 @@ template <class Tree> struct phPolytreeWork {
     // Search with a sphere and a box around the same place.
     inline static int32_t depth = -1;                         // @ 0x825C48C8, 0x825C48A8
     inline static float radiusSq = 0.0f;                      // @ 0x825F5AB0, 0x825F5BC8
-    inline static phVec4 centre = {};                         // @ 0x8261A740, 0x8262F290
-    inline static phVec4 boxCentre = {};                      // @ 0x8261A770, 0x8262EFB0
+    inline static phVec4 center = {};                         // @ 0x8261A740, 0x8262F290
+    inline static phVec4 boxCenter = {};                      // @ 0x8261A770, 0x8262EFB0
     inline static phMat44 box = {};                           // @ 0x8261A910, 0x8262EF70  half size in row 3
     inline static phVec4 cellMax[20] = {};                    // @ 0x8261A7D0, 0x8262EFC0  by depth
     inline static phVec4 cellMin[20] = {};                    // @ 0x8261A950, 0x8262F100
@@ -139,7 +139,7 @@ inline bool phBitSet_TestAndSet(uint8_t* bits, int index) {
  *   kAxisCount, kAxis[]  the axes that a cell is divided along, as numbers of floats in a vector
  *   kAxisBit[]           for these axes: the bit of a child's index that is set in the upper half
  *   kSearchOrder[]       in which order the children are searched, as the bits in which they differ from
- *                        the child that has the centre; the one that differs in all bits is not listed
+ *                        the child that has the center; the one that differs in all bits is not listed
  * and the functions of the instance, which call each other through it.
  */
 template <class Tree> struct phPolytreeCode {
@@ -167,7 +167,7 @@ template <class Tree> struct phPolytreeCode {
         const phVec4* fourth = polygon->m_vertex[3] != 0 ? &vertices[polygon->m_vertex[3]] : nullptr;
         return phPolygon_TouchesBox(&vertices[polygon->m_vertex[0]], &vertices[polygon->m_vertex[1]],
                                     &vertices[polygon->m_vertex[2]], fourth,
-                                    reinterpret_cast<const phVec4*>(polygon), &Work::boxCentre, &Work::box,
+                                    reinterpret_cast<const phVec4*>(polygon), &Work::boxCenter, &Work::box,
                                     &Work::box.row[3].x);
     }
 
@@ -197,17 +197,17 @@ template <class Tree> struct phPolytreeCode {
             return;
         }
 
-        // Squares of the distances to the half of the cell that has the centre, and to the other half.
-        const float* centre = &Work::centre.x;
+        // Squares of the distances to the half of the cell that has the center, and to the other half.
+        const float* center = &Work::center.x;
         const phVec4 middle = (Work::cellMax[Work::depth] + Work::cellMin[Work::depth]) * 0.5f;
         float toNear[3];
         float toFar[3];
         int nearChild = 0;
         for (int i = 0; i < Tree::kAxisCount; i++) {
             const int axis = Tree::kAxis[i];
-            const float offset = centre[axis] - (&middle.x)[axis];
-            const float outside = offset > 0.0f ? centre[axis] - (&Work::cellMax[Work::depth].x)[axis]
-                                                : (&Work::cellMin[Work::depth].x)[axis] - centre[axis];
+            const float offset = center[axis] - (&middle.x)[axis];
+            const float outside = offset > 0.0f ? center[axis] - (&Work::cellMax[Work::depth].x)[axis]
+                                                : (&Work::cellMin[Work::depth].x)[axis] - center[axis];
             nearChild |= offset > 0.0f ? Tree::kAxisBit[i] : 0;
             toNear[i] = outside > 0.0f ? outside * outside : 0.0f;
             toFar[i] = offset * offset;
@@ -240,8 +240,8 @@ template <class Tree> struct phPolytreeCode {
         Work::depth--;
     }
 
-    static void StartSearch(const phPolytree* tree, const phVec4* centre, float radius) {
-        Work::centre = *centre;
+    static void StartSearch(const phPolytree* tree, const phVec4* center, float radius) {
+        Work::center = *center;
         Work::radiusSq = radius * radius;
         Work::polygonCount = 0;
         memset(Work::polygonIsListed, 0, (tree->m_polygonCount + 7) >> 3);
@@ -257,20 +257,20 @@ template <class Tree> struct phPolytreeCode {
         Work::indices = nullptr;
     }
 
-    static void FindInSphere(const phPolytree* tree, const phVec4* centre, float radius, int32_t* outCount,
+    static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
                              uint32_t* outPolygons) {
-        StartSearch(tree, centre, radius);
+        StartSearch(tree, center, radius);
         Tree::ListPolygons(phGuestPtr<phPolytreeCell>(tree->m_pRoot), 0);
         *outCount = Work::polygonCount;
         *outPolygons = phGuestAddress(Work::polygons);
         EndSearch();
     }
 
-    static void FindInBox(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                          const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons) {
+    static void FindInBox(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                          const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons) {
         Work::box = *box;
-        Work::boxCentre = *boxCentre;
-        StartSearch(tree, centre, radius);
+        Work::boxCenter = *boxCenter;
+        StartSearch(tree, center, radius);
         Tree::ListPolygons(phGuestPtr<phPolytreeCell>(tree->m_pRoot), 1);
         *outCount = Work::polygonCount;
         *outPolygons = phGuestAddress(Work::polygons);
@@ -278,12 +278,12 @@ template <class Tree> struct phPolytreeCode {
     }
 
     /** Also gives the corners of the polygons. `withBox` 0 looks at the sphere alone. */
-    static void FindWithVertices(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                                 const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons,
+    static void FindWithVertices(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                                 const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons,
                                  int32_t* outVertexCount, uint32_t* outVertices, uint8_t withBox) {
         Work::box = *box;
-        Work::boxCentre = *boxCentre;
-        StartSearch(tree, centre, radius);
+        Work::boxCenter = *boxCenter;
+        StartSearch(tree, center, radius);
         Tree::ListPolygons(phGuestPtr<phPolytreeCell>(tree->m_pRoot), withBox);
         Tree::ListVertices(tree, tree->m_vertexCount);
         *outCount = Work::polygonCount;
@@ -518,13 +518,13 @@ template <class Tree> struct phPolytreeCode {
      */
     static bool TestSegments(const phPolytree* tree, phBoundSegmentQuery* query) {
         phMat44 box = query->m_box;
-        box.row[3] = query->m_boxCentre;
+        box.row[3] = query->m_boxCenter;
         phMatrix34TransposeMultiply(&box.row[0].x, &phGuestPtr<phMat44>(query->m_pMatrix)->row[0].x);
-        const phVec4 centre = box.row[3];
+        const phVec4 center = box.row[3];
         box.row[3] = query->m_box.row[3];
         int32_t polygonCount;
         uint32_t listed;
-        Tree::FindInBox(tree, &centre, query->m_boxRadius, &box, &centre, &polygonCount, &listed);
+        Tree::FindInBox(tree, &center, query->m_boxRadius, &box, &center, &polygonCount, &listed);
 
         phBoundPolyhedron* bound = phGuestPtr<phBoundPolyhedron>(tree->m_pBound);
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
@@ -710,12 +710,12 @@ struct phOctree {
     static const bool kStopsBehindStart = true;
 
     static void Construct(phPolytree* tree);                                                 // @ 0x82298FA8
-    static void FindInSphere(const phPolytree* tree, const phVec4* centre, float radius, int32_t* outCount,
+    static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
                              uint32_t* outPolygons);                                         // @ 0x82299138
-    static void FindInBox(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                          const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons);  // @ 0x82299218
-    static void FindWithVertices(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                                 const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons,
+    static void FindInBox(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                          const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons);  // @ 0x82299218
+    static void FindWithVertices(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                                 const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons,
                                  int32_t* outVertexCount, uint32_t* outVertices, uint8_t withBox);  // @ 0x82299348
     static bool TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT);  // @ 0x822994A8
     static bool TestSegments(const phPolytree* tree, phBoundSegmentQuery* query);            // @ 0x82299940
@@ -746,12 +746,12 @@ struct phQuadtree {
     static const bool kStopsBehindStart = false;
 
     static void Construct(phPolytree* tree);                                                 // @ 0x822AEF08
-    static void FindInSphere(const phPolytree* tree, const phVec4* centre, float radius, int32_t* outCount,
+    static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
                              uint32_t* outPolygons);                                         // @ 0x822AEFD0
-    static void FindInBox(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                          const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons);  // @ 0x822AF0B0
-    static void FindWithVertices(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                                 const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons,
+    static void FindInBox(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                          const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons);  // @ 0x822AF0B0
+    static void FindWithVertices(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                                 const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons,
                                  int32_t* outVertexCount, uint32_t* outVertices, uint8_t withBox);  // @ 0x822AF1E0
     static bool TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT);  // @ 0x822AF340
     static bool TestSegments(const phPolytree* tree, phBoundSegmentQuery* query);            // @ 0x822AF7D8

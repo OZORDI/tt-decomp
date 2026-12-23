@@ -22,7 +22,7 @@ static const uint16_t kFaceVertices[6][4] = {
 };
 
 /** Face across each edge. @ 0x8202CF40 */
-static const uint16_t kFaceNeighbours[6][4] = {
+static const uint16_t kFaceNeighbors[6][4] = {
     {2, 4, 3, 5}, {4, 2, 5, 3}, {4, 0, 5, 1}, {0, 4, 1, 5}, {0, 2, 1, 3}, {2, 0, 3, 1},
 };
 
@@ -58,7 +58,7 @@ phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
         phPolygonLayout& polygon = m_polygons[i];
         for (int edge = 0; edge < 4; edge++) {
             polygon.m_vertex[edge] = kFaceVertices[i][edge];
-            polygon.m_neighbour[edge] = kFaceNeighbours[i][edge];
+            polygon.m_neighbor[edge] = kFaceNeighbors[i][edge];
         }
         phPolygon_ComputeNormalAndArea(&polygon, m_corners);
         phPolygon_SetMaterialIndex(&polygon, 0);

@@ -14,7 +14,7 @@
  * Slot 28 @ 0x822B08A8 | size: 0x4D0
  *
  * The other bound counts as a sphere. A polygon that it does not touch is also
- * tested against the path of the centre during this step.
+ * tested against the path of the center during this step.
  */
 bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
@@ -23,9 +23,9 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
     const float radius = other->m_radiusAboutCentroid;
 
     const phVec4 separation = matrixB->row[3] - matrixA->row[3];
-    phVec4 centre = phUnrotate(*matrixA, separation);
+    phVec4 center = phUnrotate(*matrixA, separation);
     if (other->m_hasCentroidOffset) {
-        centre = centre + phUnrotate(*matrixA, phRotate(*matrixB, other->m_centroidOffset));
+        center = center + phUnrotate(*matrixA, phRotate(*matrixB, other->m_centroidOffset));
     }
     phVec4 travel;
     phImpactList_RelativeTravel(matrixA, &impacts->m_lastMatrix[0], &impacts->m_lastMatrix[1].row[3], &separation,
@@ -46,7 +46,7 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
         float depth;
         int element;
         uint32_t kind;
-        const int feature = phPolygon_TestSphere(&centre, radius, corners, cornerCount, &polygonNormal, &onSphere,
+        const int feature = phPolygon_TestSphere(&center, radius, corners, cornerCount, &polygonNormal, &onSphere,
                                                  &onPolygon, &element, &normal, &depth);
         if (feature == PH_POLYGON_VERTEX) {
             normal = -normal;
@@ -64,13 +64,13 @@ bool phBoundPolyhedron::FindImpactsToSphere(phImpactListLayout* impacts) {
             if (!(phDot3(polygonNormal, localTravel) < 0.0f)) {
                 continue;
             }
-            const phSegment path = {centre - localTravel, centre};
+            const phSegment path = {center - localTravel, center};
             if (!phPolygonLayout_TestSegment(&polygon, phGuestPtr<const phVec4>(m_pVertices), &path, &hit,
                                              2.0f)) {
                 continue;
             }
             normal = -polygonNormal;
-            onSphere = centre - polygonNormal * radius;
+            onSphere = center - polygonNormal * radius;
             depth = phDot3(corners[0] - onSphere, polygonNormal);
             onPolygon = onSphere + polygonNormal * depth;
             element = index;

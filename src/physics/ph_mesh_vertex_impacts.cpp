@@ -73,14 +73,14 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
     const phBoundPolyhedron* bound = phGuestPtr<const phBoundPolyhedron>(cut.m_pBound);
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     const phPolygonLayout& polygon = polygons[polygonIndex];
-    const int neighbour = polygon.m_neighbour[side];
-    if (neighbour == 0xFFFF) {
+    const int neighbor = polygon.m_neighbor[side];
+    if (neighbor == 0xFFFF) {
         return true;
     }
     const phVec4* corners = phMesh_Corners(bound);
     const phVec4 normal = phPolygonLayout_Normal(polygon);
-    const phVec4 neighbourNormal = phMesh_NormalAt(polygons, neighbour);
-    const phVec4 fold = phCross3(normal, neighbourNormal);
+    const phVec4 neighborNormal = phMesh_NormalAt(polygons, neighbor);
+    const phVec4 fold = phCross3(normal, neighborNormal);
     const phVec4 edge =
         corners[polygon.m_vertex[(side + 1) % phPolygonLayout_VertexCount(polygon)]] - corners[polygon.m_vertex[side]];
     if (!(phDot3(fold, edge) > 0.0f)) {
@@ -96,7 +96,7 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
     if (!(phDot3(across, across) > 0.005f)) {
         return true;
     }
-    return phEdge_IsNormalBetween(&across, &normal, &neighbourNormal, nullptr, 1, 0.012f);
+    return phEdge_IsNormalBetween(&across, &normal, &neighborNormal, nullptr, 1, 0.012f);
 }
 
 /**

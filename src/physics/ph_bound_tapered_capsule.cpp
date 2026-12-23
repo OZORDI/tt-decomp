@@ -23,7 +23,7 @@ void phBoundTaperedCapsule::SetDimensions(float radiusA, float radiusB, float le
 /**
  * Slot 3 @ 0x8233AB98 | size: 0x19C
  *
- * World-space centroid, end centres and axis. A zero length gives a NaN axis.
+ * World-space centroid, end centers and axis. A zero length gives a NaN axis.
  */
 void phBoundTaperedCapsule::UpdateWorldSpace(const phMat44* matrix) {
     if (!m_updatesWorldSpace) {
@@ -266,8 +266,8 @@ int phBoundTaperedCapsule::TestSegmentBothWays(const phSegment* segment, phSegme
 }
 
 /** Slot 21 @ 0x8233B6F8 | size: 0x1C0. Tests a sphere given in local space. */
-bool phBoundTaperedCapsule::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    return phCapsule_TestSphere(this, centre, radius, hit);
+bool phBoundTaperedCapsule::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    return phCapsule_TestSphere(this, center, radius, hit);
 }
 
 /** Slot 22 @ 0x8233BC28 | size: 0x4D0. Tests a moving sphere. */
@@ -286,7 +286,7 @@ struct TaperedCapsuleReach {
 };
 
 /**
- * `along` is where the centre of the sphere is along the axis. For the two balls
+ * `along` is where the center of the sphere is along the axis. For the two balls
  * the original forgets to add the radius of the sphere to `reach`.
  */
 static TaperedCapsuleReach ReachAt(const phBoundTaperedCapsule* capsule, float along, float radius) {
@@ -305,11 +305,11 @@ static TaperedCapsuleReach ReachAt(const phBoundTaperedCapsule* capsule, float a
 }
 
 /** Slot 24 @ 0x8233B8B8 | size: 0x190. Tests a sphere given in world space. The part is not set. */
-bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
+bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) {
     const TaperedCapsuleReach part =
-        ReachAt(this, phDot3(*centre - m_worldEndA, m_worldAxis), radius);
+        ReachAt(this, phDot3(*center - m_worldEndA, m_worldAxis), radius);
     const phVec4 onAxis = m_worldAxis * part.along + m_worldEndA;
-    const float distanceSq = phDot3(onAxis - *centre, onAxis - *centre);
+    const float distanceSq = phDot3(onAxis - *center, onAxis - *center);
     if (!(part.reach * part.reach - distanceSq >= 0.0f)) {
         return false;
     }
@@ -318,10 +318,10 @@ bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* centre, float radius, 
         const float distance = sqrtf(distanceSq);
         const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
         const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
-        phVec4 normal = m_worldAxis * (distance * lean) + (*centre - onAxis);
+        phVec4 normal = m_worldAxis * (distance * lean) + (*center - onAxis);
         normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, 0, depth < radius);
-        hit->m_position = *centre - normal * (radius - depth);
+        hit->m_position = *center - normal * (radius - depth);
         hit->m_normal = normal;
     }
     return true;
@@ -330,24 +330,24 @@ bool phBoundTaperedCapsule::TestWorldSphere(const phVec4* centre, float radius, 
 /**
  * Slot 23 @ 0x8233BA48 | size: 0x1E0
  *
- * The world-space sphere test for vector registers: `centre` and `radius` (a
+ * The world-space sphere test for vector registers: `center` and `radius` (a
  * splat) come in v1 and v2, and the depth goes out as a splat.
  */
-bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal,
+bool phBoundTaperedCapsule::TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal,
                                                phVec4* outDepth, const phVec4* radius) {
     const TaperedCapsuleReach part =
-        ReachAt(this, phDot3(m_worldAxis, *centre - m_worldEndA), radius->x);
+        ReachAt(this, phDot3(m_worldAxis, *center - m_worldEndA), radius->x);
     const phVec4 onAxis = m_worldAxis * part.along + m_worldEndA;
-    const float distanceSq = phDot3(onAxis - *centre, onAxis - *centre);
+    const float distanceSq = phDot3(onAxis - *center, onAxis - *center);
     if (!(part.reach * part.reach >= distanceSq)) {
         return false;
     }
     const float distance = sqrtf(distanceSq);
     const float lean = part.beforeSide ? 0.0f : m_taperSine.x;
     const float depth = part.reach - distance * (part.beforeSide ? 1.0f : m_taperCosine.x);
-    phVec4 normal = m_worldAxis * (lean * distance) + (*centre - onAxis);
+    phVec4 normal = m_worldAxis * (lean * distance) + (*center - onAxis);
     normal = normal * (1.0f / sqrtf(phDot3(normal, normal)));
-    *outPosition = *centre - normal * (radius->x - depth);
+    *outPosition = *center - normal * (radius->x - depth);
     *outNormal = normal;
     *outDepth = {depth, depth, depth, m_radiusA.w};
     return true;

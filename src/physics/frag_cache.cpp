@@ -435,7 +435,7 @@ void fragCacheEntry::SetMass(float mass) {
         bound->m_hasCGOffset = true;
         bound->m_cgOffset = typeBound->m_cgOffset;
     } else {
-        bound->CalculateCentreOfGravity();
+        bound->CalculateCenterOfGravity();
     }
     bound->CalculateCentroid();
     bound->UpdateExtents(false);

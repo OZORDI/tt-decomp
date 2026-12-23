@@ -22,8 +22,8 @@ inline bool phCapsule_FindImpactsToSphere(phBound* capsule, phImpactListLayout* 
     phImpactList_RelativeTravel(matrixA, &impacts->m_lastMatrix[0], &impacts->m_lastMatrix[1].row[3], &separation,
                                 &travel);
     const phVec4 localTravel = phUnrotate(*matrixA, travel);
-    const phVec4 centre = other->m_hasCentroidOffset ? separation + other->m_centroidOffset : separation;
-    const phVec4 localCentre = phUnrotate(*matrixA, centre);
+    const phVec4 center = other->m_hasCentroidOffset ? separation + other->m_centroidOffset : separation;
+    const phVec4 localCenter = phUnrotate(*matrixA, center);
 
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
@@ -31,13 +31,13 @@ inline bool phCapsule_FindImpactsToSphere(phBound* capsule, phImpactListLayout* 
     bool found = false;
     const float travelSq = phDot3(localTravel, localTravel);
     if (travelSq > 1e-6f) {
-        const phVec4 start = localCentre - localTravel;
+        const phVec4 start = localCenter - localTravel;
         if (capsule->TestMovingSphere(&start, &localTravel, otherRadius, sqrtf(travelSq), &hit, true)) {
             positionB = phNormalize3(localTravel) * hit.m_depth + hit.m_position;
             found = true;
         }
     }
-    if (!found && capsule->TestSphere(&localCentre, otherRadius, &hit)) {
+    if (!found && capsule->TestSphere(&localCenter, otherRadius, &hit)) {
         positionB = hit.m_position - hit.m_normal * hit.m_depth;
         found = true;
     }
@@ -55,7 +55,7 @@ inline bool phCapsule_FindImpactsToSphere(phBound* capsule, phImpactListLayout* 
 
 /** Ends of a capsule axis in world space. */
 struct CapsuleAxis {
-    phVec4 centre;
+    phVec4 center;
     phVec4 delta;  // from the -y end to the +y end
     phVec4 low;
     phVec4 high;
@@ -64,10 +64,10 @@ struct CapsuleAxis {
 template <class Capsule>
 inline CapsuleAxis WorldAxis(const Capsule* capsule, const phMat44* matrix) {
     CapsuleAxis axis;
-    axis.centre = capsule->m_hasCentroidOffset ? phTransformPoint(*matrix, capsule->m_centroidOffset) : matrix->row[3];
+    axis.center = capsule->m_hasCentroidOffset ? phTransformPoint(*matrix, capsule->m_centroidOffset) : matrix->row[3];
     axis.delta = matrix->row[1] * capsule->m_length.x;
-    axis.low = axis.centre - axis.delta * 0.5f;
-    axis.high = axis.centre + axis.delta * 0.5f;
+    axis.low = axis.center - axis.delta * 0.5f;
+    axis.high = axis.center + axis.delta * 0.5f;
     return axis;
 }
 
@@ -75,7 +75,7 @@ inline CapsuleAxis WorldAxis(const Capsule* capsule, const phMat44* matrix) {
 struct MovingCap {
     phBound* target;           // the other capsule
     const phMat44* matrix;     // its matrix
-    const phVec4* start;       // where the cap centre was, in the space of `matrix`
+    const phVec4* start;       // where the cap center was, in the space of `matrix`
     const phVec4* travel;      // how it moved since, in the same space
     float radius;
     phVec4 inward;             // from this cap to the opposite one, in the same space

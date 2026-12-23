@@ -203,28 +203,28 @@ bool phBoundRibbon::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
 // ── Spheres ─────────────────────────────────────────────────────────────────
 
 /** Slot 21 @ 0x822A2420 | size: 0x190. Sets only the depth, position, normal and material of the hit. */
-bool phBoundRibbon::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    const int segment = FindSegment(centre);
+bool phBoundRibbon::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    const int segment = FindSegment(center);
     if (!IsOnStrip(this, segment)) {
         return false;
     }
-    const float t = FindCurveT(centre, segment);
+    const float t = FindCurveT(center, segment);
     phVec4 left;
     phVec4 right;
     phVec4 tangent;
     EvaluateCurve(0, &left, -1, t, &tangent);
     EvaluateCurve(1, &right, -1, t);
-    if (IsBesideStrip(*centre, left, right)) {
+    if (IsBesideStrip(*center, left, right)) {
         return false;
     }
     phVec4 normal;
-    const float depth = DepthBelow(centre, &left, &right, &tangent, &normal);
+    const float depth = DepthBelow(center, &left, &right, &tangent, &normal);
     if (!(depth * depth <= radius * radius)) {
         return false;
     }
     if (hit != nullptr) {
         hit->m_depth = depth + radius;
-        hit->m_position = *centre - normal * radius;
+        hit->m_position = *center - normal * radius;
         hit->m_normal = -normal;
         hit->m_materialId = m_materialId;
     }
@@ -234,53 +234,53 @@ bool phBoundRibbon::TestSphere(const phVec4* centre, float radius, phSegmentHit*
 /**
  * @ 0x8229FD50 | size: 0x2E0
  *
- * Contact of a sphere that moves from `lastCentre` to `centre`: it touches the
- * surface at the end, or its centre went through it from above. `outZero`
+ * Contact of a sphere that moves from `lastCenter` to `center`: it touches the
+ * surface at the end, or its center went through it from above. `outZero`
  * only gets three zeros. The other results are left alone without a contact.
  */
-bool phBoundRibbon::FindSphereContact(const phVec4* lastCentre, const phVec4* centre, float radius,
+bool phBoundRibbon::FindSphereContact(const phVec4* lastCenter, const phVec4* center, float radius,
                                       phVec4* outZero, phVec4* outOnSphere, float* outDepth, phVec4* outNormal,
                                       int32_t* outSegment) const {
     outZero->x = 0.0f;
     outZero->y = 0.0f;
     outZero->z = 0.0f;
 
-    const int segment = FindSegment(centre);
+    const int segment = FindSegment(center);
     if (!IsOnStrip(this, segment)) {
         return false;
     }
-    const float t = FindCurveT(centre, segment);
+    const float t = FindCurveT(center, segment);
     phVec4 left;
     phVec4 right;
     phVec4 tangent;
     EvaluateCurve(0, &left, 0, t, &tangent);
     EvaluateCurve(1, &right, 0, t);
-    if (IsBesideStrip(*centre, left, right)) {
+    if (IsBesideStrip(*center, left, right)) {
         return false;
     }
     phVec4 normal;
-    const float depth = DepthBelow(centre, &left, &right, &tangent, &normal);
+    const float depth = DepthBelow(center, &left, &right, &tangent, &normal);
     if (!(depth * depth <= radius * radius)) {
         if (depth < 0.0f) {
             return false;
         }
-        const int lastSegment = FindSegment(lastCentre);
+        const int lastSegment = FindSegment(lastCenter);
         if (!IsOnStrip(this, lastSegment)) {
             return false;
         }
-        const float lastT = FindCurveT(lastCentre, lastSegment);
+        const float lastT = FindCurveT(lastCenter, lastSegment);
         phVec4 lastTangent;
         phVec4 lastNormal;
         EvaluateCurve(0, &left, 0, lastT, &lastTangent);
         EvaluateCurve(1, &right, 0, lastT);
-        if (IsBesideStrip(*lastCentre, left, right) ||
-            !(DepthBelow(lastCentre, &left, &right, &lastTangent, &lastNormal) < 0.0f)) {
+        if (IsBesideStrip(*lastCenter, left, right) ||
+            !(DepthBelow(lastCenter, &left, &right, &lastTangent, &lastNormal) < 0.0f)) {
             return false;
         }
     }
     *outDepth = depth + radius;
     *outSegment = segment;
-    *outOnSphere = *centre - normal * radius;
+    *outOnSphere = *center - normal * radius;
     *outNormal = -normal;
     return true;
 }
@@ -316,11 +316,11 @@ bool phBoundRibbon::TestMovingSphere(const phVec4* start, const phVec4* travel, 
  * Whether a sphere comes near the surface below a node of the box tree. With
  * `boxCorners` (eight points) a box has to reach into the slab of the node too.
  */
-bool phBoundRibbon::NodeTouchesSphere(const phVec4* centre, float radius, int index, int level,
+bool phBoundRibbon::NodeTouchesSphere(const phVec4* center, float radius, int index, int level,
                                       const phVec4* boxCorners) const {
     const int node = phRibbonNode_Index(level, index);
-    const phVec4& nodeCentre = phGuestPtr<const phVec4>(m_pNodeCentres)[node];
-    const phVec4 away = *centre - nodeCentre;
+    const phVec4& nodeCenter = phGuestPtr<const phVec4>(m_pNodeCenters)[node];
+    const phVec4 away = *center - nodeCenter;
     const float reach = phGuestPtr<const float>(m_pNodeRadii)[node] + radius;
     if (!(phDot3(away, away) <= reach * reach)) {
         return false;
@@ -328,20 +328,20 @@ bool phBoundRibbon::NodeTouchesSphere(const phVec4* centre, float radius, int in
     const phVec4& normal = phGuestPtr<const phVec4>(m_pNodeNormals)[node];
     const float offset = phGuestPtr<const float>(m_pNodeOffsets)[node];
     const float halfHeight = phGuestPtr<const float>(m_pNodeHalfHeights)[node];
-    const float heightOverCentre = phDot3(away, normal);
-    const float height = heightOverCentre - offset;
+    const float heightOverCenter = phDot3(away, normal);
+    const float height = heightOverCenter - offset;
     const float slabReach = halfHeight + radius;
     if (height * height > slabReach * slabReach) {
         return false;
     }
 
     if (boxCorners != nullptr) {
-        // The original projects the height again as if it were still the vector to the centre, so this reference
+        // The original projects the height again as if it were still the vector to the center, so this reference
         // side is wrong unless the components of the normal add up to 1.
-        const float reference = phDot3(phSplat(heightOverCentre), normal) - offset;
+        const float reference = phDot3(phSplat(heightOverCenter), normal) - offset;
         bool touches = reference * reference < halfHeight * halfHeight;
         for (int i = 0; i < 8 && !touches; i++) {
-            const float cornerHeight = phDot3(boxCorners[i] - nodeCentre, normal) - offset;
+            const float cornerHeight = phDot3(boxCorners[i] - nodeCenter, normal) - offset;
             touches = cornerHeight * cornerHeight < halfHeight * halfHeight ||
                       std::signbit(cornerHeight) != std::signbit(reference);
         }
@@ -350,6 +350,6 @@ bool phBoundRibbon::NodeTouchesSphere(const phVec4* centre, float radius, int in
         }
     }
     return level == m_levelCount - 1 ||
-           NodeTouchesSphere(centre, radius, index * 2, level + 1, boxCorners) ||
-           NodeTouchesSphere(centre, radius, index * 2 + 1, level + 1, boxCorners);
+           NodeTouchesSphere(center, radius, index * 2, level + 1, boxCorners) ||
+           NodeTouchesSphere(center, radius, index * 2 + 1, level + 1, boxCorners);
 }

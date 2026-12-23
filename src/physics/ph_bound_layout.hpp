@@ -131,7 +131,7 @@ struct phPolygonLayout {
     float    m_normal[3];      // +0x00  unit length
     float    m_area;           // +0x0C  see phPolygon_GetMaterialIndex
     uint16_t m_vertex[4];      // +0x10  the fourth is 0 for a triangle
-    uint16_t m_neighbour[4];   // +0x18  polygon across each edge, 0xFFFF = none
+    uint16_t m_neighbor[4];   // +0x18  polygon across each edge, 0xFFFF = none
 };
 static_assert(sizeof(phPolygonLayout) == 0x20, "phPolygonLayout");
 
@@ -208,8 +208,8 @@ struct phBoundSegmentQuery {
     int32_t  m_segmentCount;   // +0x00
     uint32_t m_pSegments;      // +0x04  phSegment* []
     uint8_t  m_unk08[8];       // +0x08
-    phVec4   m_boundCentre;    // +0x10  world space
-    phVec4   m_boxCentre;      // +0x20  of a box around all segments, world space
+    phVec4   m_boundCenter;    // +0x10  world space
+    phVec4   m_boxCenter;      // +0x20  of a box around all segments, world space
     phMat44  m_box;            // +0x30  its axes, and half the size of its box in row 3
     float    m_boxRadius;      // +0x70  of a sphere around the box
     uint32_t m_pMatrix;        // +0x74  bound to world
@@ -217,15 +217,15 @@ struct phBoundSegmentQuery {
     int32_t  m_hitCount;       // +0x7C
     uint32_t m_pHitIndices;    // +0x80  uint16_t[], segment index of each hit
 };
-PH_CHECK_OFFSET(phBoundSegmentQuery, m_boundCentre, 0x10);
+PH_CHECK_OFFSET(phBoundSegmentQuery, m_boundCenter, 0x10);
 PH_CHECK_OFFSET(phBoundSegmentQuery, m_pMatrix, 0x74);
 
 int phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float radiusSq, float* outNear, float* outFar,
                              bool nearOnly);  // @ 0x8223DF98
-/** Whether any point of a segment is within `radius` of `centre`. */
-bool phSegment_TouchesSphere(const phVec4* centre, float radius, const phSegment* segment);  // @ 0x8228D6B0
+/** Whether any point of a segment is within `radius` of `center`. */
+bool phSegment_TouchesSphere(const phVec4* center, float radius, const phSegment* segment);  // @ 0x8228D6B0
 
 void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vertices);  // @ 0x8221FE48
-void phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint32_t count);  // @ 0x822B7208
+void phSphere_Enclose(phVec4* center, float* radius, const phVec4* points, uint32_t count);  // @ 0x822B7208
 
 #include "ph_bound.hpp"

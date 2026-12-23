@@ -7,7 +7,7 @@
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
-bool phBoundGeometry_FindSphereContact(const phVec4* centre, float radius, const phBoundPolyhedron* bound,
+bool phBoundGeometry_FindSphereContact(const phVec4* center, float radius, const phBoundPolyhedron* bound,
                                        phSegmentHit* hit);  // @ 0x822B4D20
 bool phBoundGeometry_FindMovingSphereContact(const phVec4* start, const phVec4* travel, float radius,
                                              float travelLength, const phBoundPolyhedron* bound, phSegmentHit* hit,

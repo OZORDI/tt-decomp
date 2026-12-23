@@ -86,9 +86,9 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
     phVec4 travel;
     phImpactList_RelativeTravel(matrixA, &impacts->m_lastMatrix[0], &impacts->m_lastMatrix[1].row[3], &separation,
                                 &travel);
-    const phVec4 centre = other->m_hasCentroidOffset ? separation + other->m_centroidOffset : separation;
+    const phVec4 center = other->m_hasCentroidOffset ? separation + other->m_centroidOffset : separation;
     const phVec4 localTravel = phUnrotate(*matrixA, travel);
-    const phVec4 localCentre = phUnrotate(*matrixA, centre);
+    const phVec4 localCenter = phUnrotate(*matrixA, center);
 
     phSegmentHit hit;
     phSegmentHit_Reset(&hit);
@@ -96,13 +96,13 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
     bool found = false;
     const float travelLength = sqrtf(phDot3(localTravel, localTravel));
     if (travelLength > 1e-6f) {
-        const phVec4 start = localCentre - localTravel;
+        const phVec4 start = localCenter - localTravel;
         if (TestMovingSphere(&start, &localTravel, otherRadius, travelLength, &hit, true)) {
             positionB = localTravel * (hit.m_depth / travelLength) + hit.m_position;
             found = true;
         }
     }
-    if (!found && TestSphere(&localCentre, otherRadius, &hit)) {
+    if (!found && TestSphere(&localCenter, otherRadius, &hit)) {
         positionB = hit.m_position - hit.m_normal * hit.m_depth;
         found = true;
     }
@@ -132,7 +132,7 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
 // ── Relative directions of the axes ─────────────────────────────────────────
 
 /** @ 0x822A8F30 | size: 0x1A8. Places the corners of one box in the frame of the other. */
-static void PlaceOtherCorners(const phVec4* half, const phVec4* centre, bool ofA) {
+static void PlaceOtherCorners(const phVec4* half, const phVec4* center, bool ofA) {
     for (int i = 0; i < 3; i++) {
         s_otherAxes[i].x = ofA ? s_axisDot[i][0] : s_axisDot[0][i];
         s_otherAxes[i].y = ofA ? s_axisDot[i][1] : s_axisDot[1][i];
@@ -149,7 +149,7 @@ static void PlaceOtherCorners(const phVec4* half, const phVec4* centre, bool ofA
         s_otherCorners[i + 4] = -s_otherCorners[i ^ 2];
     }
     for (int i = 0; i < 8; i++) {
-        s_otherCorners[i] = s_otherCorners[i] + *centre;
+        s_otherCorners[i] = s_otherCorners[i] + *center;
     }
 }
 
@@ -327,7 +327,7 @@ static void MarkEdgeOnFace(int edge, int face, bool faceIsOfB) {
 /** What the tests of one face share. The face belongs to B if `faceIsOfB`. */
 struct FaceTest {
     const phVec4* half;           // of the box with the face
-    const phVec4* offset;         // from its origin to its centre
+    const phVec4* offset;         // from its origin to its center
     phImpactListLayout* impacts;
     BoxPairMatrices matrices;
     float margin;
@@ -724,16 +724,16 @@ bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
     if (m_hasCentroidOffset) {
         toA = toA + phRotate(*matrixA, m_centroidOffset);
     }
-    phVec4 centreA = phUnrotate(*matrixB, toA);  // in the frame of B
+    phVec4 centerA = phUnrotate(*matrixB, toA);  // in the frame of B
     if (boxB->m_hasCentroidOffset) {
-        centreA = centreA - boxB->m_centroidOffset;
+        centerA = centerA - boxB->m_centroidOffset;
     }
     const phVec4 halfA = HalfExtents(this);
     const phVec4 halfB = HalfExtents(boxB);
     const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};
     const float margin = g_phNearlyStillDistance;
 
-    PlaceOtherCorners(&halfA, &centreA, true);
+    PlaceOtherCorners(&halfA, &centerA, true);
     ClassifyAxes();
     s_contactCount = 0;
     const phVec4 offsetB = boxB->m_hasCentroidOffset ? boxB->m_centroidOffset : zero;
@@ -744,8 +744,8 @@ bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
         return false;
     }
 
-    const phVec4 centreB = -phUnrotate(*matrixA, phRotate(*matrixB, centreA));  // in the frame of A
-    PlaceOtherCorners(&halfB, &centreB, false);
+    const phVec4 centerB = -phUnrotate(*matrixA, phRotate(*matrixB, centerA));  // in the frame of A
+    PlaceOtherCorners(&halfB, &centerB, false);
     const phVec4 offsetA = m_hasCentroidOffset ? m_centroidOffset : zero;
     TestBoxFaces(&halfA, &offsetA, impacts, 0, matrixB, &impacts->m_lastMatrix[1], matrixA, &impacts->m_lastMatrix[0],
                  margin);
@@ -798,8 +798,8 @@ bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
                 impacts->m_count = impacts->m_firstOfPair;
                 return false;  // this axis separates the boxes
             }
-            if (alongB0 > 0.0f || alongB1 > 0.0f || phDot3(normal, centreB) <= 0.0f) {
-                continue;  // the normal must point from the centre of A to that of B
+            if (alongB0 > 0.0f || alongB1 > 0.0f || phDot3(normal, centerB) <= 0.0f) {
+                continue;  // the normal must point from the center of A to that of B
             }
             const phVec4 position =
                 phTransformPoint(*matrixA, m_hasCentroidOffset ? onA + m_centroidOffset : onA);

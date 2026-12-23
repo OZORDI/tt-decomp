@@ -86,7 +86,7 @@ static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath*
     for (int i = static_cast<int>(bound->m_polygonCount) - 1; i >= 0; i--) {
         const phPolygonLayout& polygon = polygons[i];
         for (int side = phPolygonLayout_VertexCount(polygon) - 1; side >= 0; side--) {
-            if (i > polygon.m_neighbour[side]) {
+            if (i > polygon.m_neighbor[side]) {
                 continue;  // the neighbour lists this edge
             }
             const int vertexA = polygon.m_vertex[side];
@@ -342,7 +342,7 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
     cut->m_start = phMesh_Corners(bound)[otherVertex];
     cut->m_end = phMesh_Corners(bound)[vertex];
     cut->m_edgeNormal = phPolygonLayout_Normal(*polygon);
-    const int neighbour = polygon->m_neighbour[side];
+    const int neighbour = polygon->m_neighbor[side];
     if (neighbour != 0xFFFF) {
         cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + phMesh_NormalAt(polygons, neighbour));
     }
@@ -376,7 +376,7 @@ int phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int coun
         if (AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, polygon, &polygons[polygon])) {
             added++;
         }
-        const int neighbour = polygons[polygon].m_neighbour[side];
+        const int neighbour = polygons[polygon].m_neighbor[side];
         if (count + added < kMaxMeshCuts && neighbour != 0xFFFF &&
             AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, neighbour, &polygons[neighbour])) {
             added++;

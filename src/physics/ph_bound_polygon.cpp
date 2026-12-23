@@ -61,14 +61,14 @@ static const float kDegenerate = 1e-12f;          // @ 0x82079C58
 /**
  * phSphere_Through3 @ 0x822B6B20 | size: 0x27C
  *
- * Smallest sphere through three points: their circumcircle's centre.
+ * Smallest sphere through three points: their circumcircle's center.
  *
  * Deviation: for collinear points the original loops, adding a random offset
  * to both edges on each pass, but it never recomputes the cross product that
  * it tests, so it cannot leave the loop. Here the points are displaced by a
  * fixed offset instead and the cross product is recomputed.
  */
-void phSphere_Through3(phVec4* outCentre, float* outRadius, const phVec4* p0, const phVec4* p1, const phVec4* p2) {
+void phSphere_Through3(phVec4* outCenter, float* outRadius, const phVec4* p0, const phVec4* p1, const phVec4* p2) {
     phVec4 a = *p1 - *p0;
     phVec4 b = *p2 - *p0;
     phVec4 normal = phCross3(a, b);
@@ -83,7 +83,7 @@ void phSphere_Through3(phVec4* outCentre, float* outRadius, const phVec4* p0, co
     const phVec4 offset =
         (phCross3(normal, a) * phDot3(b, b) + phCross3(b, normal) * phDot3(a, a)) * (1.0f / denominator);
     *outRadius = sqrtf(phDot3(offset, offset)) * kSphereRadiusScale;
-    *outCentre = offset + *p0;
+    *outCenter = offset + *p0;
 }
 
 /**
@@ -92,7 +92,7 @@ void phSphere_Through3(phVec4* outCentre, float* outRadius, const phVec4* p0, co
  * Circumsphere of a tetrahedron. A flat one has its last point pushed off the
  * plane of the other three first.
  */
-void phSphere_Through4(phVec4* outCentre, float* outRadius, const phVec4* p0, const phVec4* p1, const phVec4* p2,
+void phSphere_Through4(phVec4* outCenter, float* outRadius, const phVec4* p0, const phVec4* p1, const phVec4* p2,
                        const phVec4* p3) {
     const phVec4 a = *p1 - *p0;
     const phVec4 b = *p2 - *p0;
@@ -107,7 +107,7 @@ void phSphere_Through4(phVec4* outCentre, float* outRadius, const phVec4* p0, co
     const phVec4 offset =
         (aCrossB * phDot3(c, c) + phCross3(c, a) * phDot3(b, b) + phCross3(b, c) * phDot3(a, a)) * (1.0f / denominator);
     *outRadius = sqrtf(phDot3(offset, offset)) * kSphereRadiusScale;
-    *outCentre = offset + *p0;
+    *outCenter = offset + *p0;
 }
 
 /**
@@ -116,57 +116,57 @@ void phSphere_Through4(phVec4* outCentre, float* outRadius, const phVec4* p0, co
  * points[-1] .. points[-supportCount] lie on the sphere; the first `count`
  * entries must end up inside it. Reorders `points`.
  */
-void phSphere_EncloseRecursive(phVec4* centre, float* radius, const phVec4** points, uint32_t count,
+void phSphere_EncloseRecursive(phVec4* center, float* radius, const phVec4** points, uint32_t count,
                                uint32_t supportCount) {
     switch (supportCount) {
         case 0:
             *radius = 0.0f;
-            *centre = phSplat(0.0f);
+            *center = phSplat(0.0f);
             break;
         case 1:
             *radius = 0.0f;
-            *centre = *points[-1];
+            *center = *points[-1];
             break;
         case 2: {
             const phVec4 difference = *points[-1] - *points[-2];
-            *centre = (*points[-2] + *points[-1]) * 0.5f;
-            centre->w = 0.0f;
+            *center = (*points[-2] + *points[-1]) * 0.5f;
+            center->w = 0.0f;
             *radius = sqrtf(phDot3(difference, difference)) * kPairRadiusScale;
             break;
         }
         case 3:
-            phSphere_Through3(centre, radius, points[-1], points[-2], points[-3]);
+            phSphere_Through3(center, radius, points[-1], points[-2], points[-3]);
             break;
         default:
-            phSphere_Through4(centre, radius, points[-1], points[-2], points[-3], points[-4]);
+            phSphere_Through4(center, radius, points[-1], points[-2], points[-3], points[-4]);
             return;
     }
 
     for (uint32_t i = 0; i < count; i++) {
         const phVec4* point = points[i];
-        const phVec4 offset = *centre - *point;
+        const phVec4 offset = *center - *point;
         if (phDot3(offset, offset) >= *radius * *radius) {
             for (uint32_t j = i; j > 0; j--) {
                 points[j] = points[j - 1];
             }
             points[0] = point;
-            phSphere_EncloseRecursive(centre, radius, points + 1, i, supportCount + 1);
+            phSphere_EncloseRecursive(center, radius, points + 1, i, supportCount + 1);
         }
     }
 }
 
 /** phSphere_Enclose @ 0x822B7208 | size: 0x7C */
-void phSphere_Enclose(phVec4* centre, float* radius, const phVec4* points, uint32_t count) {
+void phSphere_Enclose(phVec4* center, float* radius, const phVec4* points, uint32_t count) {
     // The original puts this list on the stack as well.
     const phVec4** list = static_cast<const phVec4**>(__builtin_alloca(count * sizeof(const phVec4*) + 1));
     for (uint32_t i = 0; i < count; i++) {
         list[i] = &points[i];
     }
-    phSphere_EncloseRecursive(centre, radius, list, count, 0);
+    phSphere_EncloseRecursive(center, radius, list, count, 0);
 }
 
 /** @ 0x822B7288 | size: 0x1BC */
-void phBoundPolyhedron::ComputeSphereAndBox(phVec4* outCentre, float* outRadius, phVec4* outMin,
+void phBoundPolyhedron::ComputeSphereAndBox(phVec4* outCenter, float* outRadius, phVec4* outMin,
                                             phVec4* outMax) const {
     const int count = static_cast<int>(m_vertexCount);
     phVec4 low = phSplat(0.0f);
@@ -184,9 +184,9 @@ void phBoundPolyhedron::ComputeSphereAndBox(phVec4* outCentre, float* outRadius,
             high.y = v.y > high.y ? v.y : high.y;
             high.z = v.z > high.z ? v.z : high.z;
         }
-        phSphere_Enclose(outCentre, outRadius, vertices, static_cast<uint32_t>(count));
+        phSphere_Enclose(outCenter, outRadius, vertices, static_cast<uint32_t>(count));
     } else {
-        outCentre->x = outCentre->y = outCentre->z = 0.0f;
+        outCenter->x = outCenter->y = outCenter->z = 0.0f;
         *outRadius = 0.0f;
     }
 

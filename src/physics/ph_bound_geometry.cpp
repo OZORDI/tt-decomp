@@ -189,11 +189,11 @@ void phBoundGeometry::CalculateExtents() {
 
     // The original fills the box in a loop of its own first; this call
     // computes the same box again.
-    phVec4 centre = phSplat(0.0f);
-    ComputeSphereAndBox(&centre, &m_radiusAboutCentroid, &m_boxMin, &m_boxMax);
-    m_centroidOffset = centre;
-    m_hasCentroidOffset = phAnyNonZero3(centre);
-    m_radiusAboutOrigin = m_radiusAboutCentroid + sqrtf(phDot3(centre, centre));
+    phVec4 center = phSplat(0.0f);
+    ComputeSphereAndBox(&center, &m_radiusAboutCentroid, &m_boxMin, &m_boxMax);
+    m_centroidOffset = center;
+    m_hasCentroidOffset = phAnyNonZero3(center);
+    m_radiusAboutOrigin = m_radiusAboutCentroid + sqrtf(phDot3(center, center));
 }
 
 /** Slot 6 @ 0x82293D88 | size: 0x84 */
@@ -251,7 +251,7 @@ bool phBoundGeometry::vfn_40() {
     return true;
 }
 
-// ── Centre ──────────────────────────────────────────────────────────────────
+// ── Center ──────────────────────────────────────────────────────────────────
 
 /** Mean of the corners of a polygon. */
 static phVec4 PolygonMiddle(const phPolygonLayout& polygon, const phVec4* vertices) {
@@ -264,8 +264,8 @@ static phVec4 PolygonMiddle(const phPolygonLayout& polygon, const phVec4* vertic
 
 static bool HasOpenEdge(const phPolygonLayout& polygon) {
     const uint16_t kNone = 0xFFFF;
-    return polygon.m_neighbour[0] == kNone || polygon.m_neighbour[1] == kNone || polygon.m_neighbour[2] == kNone ||
-           (polygon.m_vertex[3] != 0 && polygon.m_neighbour[3] == kNone);
+    return polygon.m_neighbor[0] == kNone || polygon.m_neighbor[1] == kNone || polygon.m_neighbor[2] == kNone ||
+           (polygon.m_vertex[3] != 0 && polygon.m_neighbor[3] == kNone);
 }
 
 /**
@@ -274,7 +274,7 @@ static bool HasOpenEdge(const phPolygonLayout& polygon) {
  * The original looks for open edges at every second polygon only. A quad counts as a
  * pyramid over the mean of its corners.
  */
-void phBoundPolyhedron::CalculateCentre(phVec4* outCentre) const {
+void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
     const phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(m_pPolygons);
     const phVec4* vertices = phGuestPtr<phVec4>(m_pVertices);
     const int count = static_cast<int>(m_polygonCount);
@@ -284,25 +284,25 @@ void phBoundPolyhedron::CalculateCentre(phVec4* outCentre) const {
         isOpen = HasOpenEdge(polygons[i]);
     }
 
-    *outCentre = {0.0f, 0.0f, 0.0f, 0.0f};
+    *outCenter = {0.0f, 0.0f, 0.0f, 0.0f};
     float total = 0.0f;
     for (int i = 0; i < count; i++) {
         const phPolygonLayout& polygon = polygons[i];
         phVec4 middle = PolygonMiddle(polygon, vertices);
         float weight = polygon.m_area;
         if (!isOpen) {
-            // Pyramid from the origin: its centre is at 3/4 of the way, its volume a third of this weight.
+            // Pyramid from the origin: its center is at 3/4 of the way, its volume a third of this weight.
             middle = middle * 0.75f;
             weight *= phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]);
         }
-        *outCentre = *outCentre + middle * weight;
+        *outCenter = *outCenter + middle * weight;
         total += weight;
     }
-    *outCentre = *outCentre * (1.0f / total);
-    outCentre->w = 0.0f;
+    *outCenter = *outCenter * (1.0f / total);
+    outCenter->w = 0.0f;
 }
 
-// ── Neighbours ──────────────────────────────────────────────────────────────
+// ── Neighbors ──────────────────────────────────────────────────────────────
 
 /** Entry of the list of polygons that use a vertex. */
 struct PolygonUse {
@@ -316,7 +316,7 @@ struct PolygonUse {
  * Fills in the polygon across each edge, 0xFFFF where there is none. An edge
  * with more than two polygons is reported with the name of the bound's file.
  */
-void phBoundGeometry::FindNeighbours(const char* fileName) {
+void phBoundGeometry::FindNeighbors(const char* fileName) {
     if (m_polygonCount == 0) {
         return;
     }
@@ -327,11 +327,11 @@ void phBoundGeometry::FindNeighbours(const char* fileName) {
 
     for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
         phPolygonLayout& polygon = polygons[i];
-        polygon.m_neighbour[0] = 0xFFFF;
-        polygon.m_neighbour[1] = 0xFFFF;
-        polygon.m_neighbour[2] = 0xFFFF;
+        polygon.m_neighbor[0] = 0xFFFF;
+        polygon.m_neighbor[1] = 0xFFFF;
+        polygon.m_neighbor[2] = 0xFFFF;
         if (polygon.m_vertex[3] != 0) {
-            polygon.m_neighbour[3] = 0xFFFF;
+            polygon.m_neighbor[3] = 0xFFFF;
         }
         for (int j = 0; j < (polygon.m_vertex[3] != 0 ? 4 : 3); j++) {
             const uint32_t block = phHeap_Allocate(sizeof(PolygonUse));
@@ -368,9 +368,9 @@ void phBoundGeometry::FindNeighbours(const char* fileName) {
                 if (nextVertex != other.m_vertex[previous]) {
                     continue;
                 }
-                if (polygon.m_neighbour[j] == 0xFFFF && other.m_neighbour[previous] == 0xFFFF) {
-                    polygon.m_neighbour[j] = static_cast<uint16_t>(otherIndex);
-                    other.m_neighbour[previous] = static_cast<uint16_t>(i);
+                if (polygon.m_neighbor[j] == 0xFFFF && other.m_neighbor[previous] == 0xFFFF) {
+                    polygon.m_neighbor[j] = static_cast<uint16_t>(otherIndex);
+                    other.m_neighbor[previous] = static_cast<uint16_t>(i);
                 } else if (rage::ph_TestCollisionBit9()) {
                     nop_8240E6D0("More than two polygons are incident at the same edge in file '%s'.", fileName);
                 }

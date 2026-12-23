@@ -90,8 +90,8 @@ bool phBoundQuadtree::TestSegment(const phSegment* segment, phSegmentHit* hit, f
 }
 
 /** Slot 21 @ 0x822AEDB0 | size: 0x50 */
-bool phBoundQuadtree::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    return Code::TestSphere(this, centre, radius, hit);
+bool phBoundQuadtree::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    return Code::TestSphere(this, center, radius, hit);
 }
 
 /** Slot 22 @ 0x822AEE00 | size: 0x108 */
@@ -109,8 +109,8 @@ bool phBoundQuadtree::TestSegments(phBoundSegmentQuery* query) {
 
 /** @ 0x822ADBD8 | size: 0x31C */
 void phBoundQuadtree::ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
-                               const phMat44* matrix, const phVec4* centre, bool withBox) {
-    Code::ListNear(this, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
+                               const phMat44* matrix, const phVec4* center, bool withBox) {
+    Code::ListNear(this, otherMatrix, otherLastMatrix, other, matrix, center, withBox);
 }
 
 /** Slot 28 @ 0x822AD668 | size: 0x130 */
@@ -125,8 +125,8 @@ bool phBoundQuadtree::FindImpactsToCapsule(phImpactListLayout* impacts) {
 
 // As in the octree, the tables of cuts are constants in the original.
 
-/** @ 0x822ADEF8 | size: 0x33C. `centre` is not used. */
-int phBoundQuadtree::CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
+/** @ 0x822ADEF8 | size: 0x33C. `center` is not used. */
+int phBoundQuadtree::CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*center*/,
                                  const phMat44* matrix, phMeshCut* /*cuts*/, int32_t* outCount) {
     return Code::CutOwnEdges(this, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
 }

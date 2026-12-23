@@ -167,14 +167,14 @@ int phBoundComposite::TestSegmentBothWays(const phSegment* segment, phSegmentHit
 }
 
 /** Slot 21 @ 0x822901C0 | size: 0x264. Keeps the child with the greatest depth. */
-bool phBoundComposite::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
+bool phBoundComposite::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
     phSegmentHit childHit;
     phSegmentHit_Reset(&childHit);
     KeptHit kept(hit);
     float deepest = -1.0f;
     ChildWalk walk(this);
     while (walk.Next()) {
-        const phVec4 local = walk.ToChild(*centre);
+        const phVec4 local = walk.ToChild(*center);
         if (!walk.Child()->TestSphere(&local, radius, hit != nullptr ? &childHit : nullptr)) {
             continue;
         }
@@ -215,8 +215,8 @@ bool phBoundComposite::TestMovingSphere(const phVec4* start, const phVec4* trave
     return kept.Finish(walk.composite);
 }
 
-/** Centre of a bound in world space. */
-static phVec4 WorldCentre(const phBound* bound, const phMat44& matrix) {
+/** Center of a bound in world space. */
+static phVec4 WorldCenter(const phBound* bound, const phMat44& matrix) {
     return bound->HasCentroidOffset() ? phRotate(matrix, bound->m_centroidOffset) + matrix.row[3] : matrix.row[3];
 }
 
@@ -241,7 +241,7 @@ bool phBoundComposite::FindImpacts(phImpactListLayout* list) {
         phMat44 matrix = walk.Matrix();
         Matrix_PostMultiply(&matrix, phGuestPtr(matrixAddress));
         const phMat44& otherMatrix = *phGuestPtr<const phMat44>(list->m_pMatrix[1]);
-        const phVec4 offset = WorldCentre(child, matrix) - WorldCentre(other, otherMatrix);
+        const phVec4 offset = WorldCenter(child, matrix) - WorldCenter(other, otherMatrix);
         const float reach = child->m_radiusAboutCentroid + other->m_radiusAboutCentroid;
         if (!(phDot3(offset, offset) < reach * reach)) {
             continue;

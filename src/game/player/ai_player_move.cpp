@@ -24,7 +24,7 @@ constexpr float kWalkUnk18 = 10.0f;     // @ 0x825C8A50, see aiPlayer::WalkTo
 
 vec3 RestPosition(const pongPlayer* player) {
     alignas(16) float matrix[16];
-    pongMover::CalcInitMatrix(matrix, static_cast<pongMover*>(player->m_pOpponent->m_pPhysicsBound), false);
+    pongMover::CalcInitMatrix(matrix, player->m_creature->m_mover, false);
     return *reinterpret_cast<const vec3*>(matrix + 12);
 }
 
@@ -65,7 +65,7 @@ bool aiPlayer::WalkTo(vec3* target, float unk18, float radius) {
     target->x = ClampToRange(target->x, lower.x, upper.x);
     target->z = ClampToRange(target->z, lower.z, upper.z);
 
-    const pongPlayerState* state = m_pPlayer->m_pOpponent->m_pPlayerState;
+    const pongPlayerState* state = m_pPlayer->m_creature->m_animBlock;
     const bool isSwinging = state->IsSwingTimerActive() || state->IsRecovering();
     const float speed = pongPlayer_GetTopSpeed(m_pPlayer);
     m_walkUnk18 = unk18;
@@ -77,7 +77,7 @@ bool aiPlayer::WalkTo(vec3* target, float unk18, float radius) {
         m_mustRepeatWalk = 1;
         return false;
     }
-    pongMover* mover = static_cast<pongMover*>(m_pPlayer->m_pOpponent->m_pPhysicsBound);
+    pongMover* mover = m_pPlayer->m_creature->m_mover;
     mover->m_unk48[2] = radius;
     mover->m_unk48[3] = radius * radius;
     pongPlayer_MoveTo(m_pPlayer, target->x, target->z, unk18, speed);

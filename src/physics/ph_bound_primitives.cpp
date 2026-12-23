@@ -44,17 +44,17 @@ void phBound::AddRef() {
  * Puts the centroid at the middle of the local box and rebuilds both radii:
  * the half diagonal, and the distance from the origin to the farthest corner.
  */
-void phBound::CentreOnBox() {
+void phBound::CenterOnBox() {
     const phVec4 boxMax = m_boxMax;
     const phVec4 boxMin = m_boxMin;
 
     // The original scales by {0.5, 0.5, 0.5, 0} (0x825CB7D0).
-    phVec4 centre = (boxMax + boxMin) * 0.5f;
-    centre.w = 0.0f;
-    m_centroidOffset = centre;
-    m_hasCentroidOffset = phAnyNonZero3(centre);
+    phVec4 center = (boxMax + boxMin) * 0.5f;
+    center.w = 0.0f;
+    m_centroidOffset = center;
+    m_hasCentroidOffset = phAnyNonZero3(center);
 
-    const phVec4 halfDiagonal = centre - boxMax;
+    const phVec4 halfDiagonal = center - boxMax;
     m_radiusAboutCentroid = sqrtf(phDot3(halfDiagonal, halfDiagonal));
 
     const phVec4 farCorner = {
@@ -111,17 +111,17 @@ void phBound::SetCentroidOffset(const phVec4* offset) {
 }
 
 /** @ 0x8228D6B0 | size: 0xD4. The comparisons are written so that NaN gives false, as in the original. */
-bool phSegment_TouchesSphere(const phVec4* centre, float radius, const phSegment* segment) {
-    const phVec4 toStart = segment->start - *centre;
+bool phSegment_TouchesSphere(const phVec4* center, float radius, const phSegment* segment) {
+    const phVec4 toStart = segment->start - *center;
     const phVec4 delta = segment->end - segment->start;
     const float along = phDot3(toStart, delta);
 
-    if (along >= 0.0f) {  // the segment leads away from the centre
+    if (along >= 0.0f) {  // the segment leads away from the center
         return phDot3(toStart, toStart) <= radius * radius;
     }
     const float lengthSq = phDot3(delta, delta);
     if (-along >= lengthSq) {  // the closest point is the end
-        const phVec4 toEnd = segment->end - *centre;
+        const phVec4 toEnd = segment->end - *center;
         return phDot3(toEnd, toEnd) <= radius * radius;
     }
     return phDot3(toStart, toStart) * lengthSq - along * along <= lengthSq * radius * radius;
@@ -150,7 +150,7 @@ bool phBound::TestSegments(phBoundSegmentQuery* query) {
     query->m_hitCount = 0;
     for (int32_t i = 0; i < query->m_segmentCount; i++) {
         const phSegment* segment = phGuestPtr<phSegment>(phGuestPtr<uint32_t>(query->m_pSegments)[i]);
-        if (!phSegment_TouchesSphere(&query->m_boundCentre, m_radiusAboutCentroid, segment)) {
+        if (!phSegment_TouchesSphere(&query->m_boundCenter, m_radiusAboutCentroid, segment)) {
             continue;
         }
         const phMat44* matrix = phGuestPtr<phMat44>(query->m_pMatrix);

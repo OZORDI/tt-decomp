@@ -42,10 +42,10 @@ template <class Bound> struct phBoundTreeCode {
     }
 
     /** Lists the polygons that a sphere touches. */
-    static bool TestSphere(Bound* bound, const phVec4* centre, float radius, phSegmentHit* hit) {
-        Tree::FindInSphere(GetTree(bound), centre, radius, reinterpret_cast<int32_t*>(&bound->m_listedPolygonCount),
+    static bool TestSphere(Bound* bound, const phVec4* center, float radius, phSegmentHit* hit) {
+        Tree::FindInSphere(GetTree(bound), center, radius, reinterpret_cast<int32_t*>(&bound->m_listedPolygonCount),
                            &bound->m_pListedPolygons);
-        return phBoundGeometry_FindSphereContact(centre, radius, bound, hit);
+        return phBoundGeometry_FindSphereContact(center, radius, bound, hit);
     }
 
     static bool TestMovingSphere(Bound* bound, const phVec4* start, const phVec4* travel, float radius,
@@ -75,23 +75,23 @@ template <class Bound> struct phBoundTreeCode {
 
     /**
      * Lists the polygons near another bound, which was at `otherLastMatrix`
-     * before this step. `centre` is that of its sphere in the space of this
+     * before this step. `center` is that of its sphere in the space of this
      * bound. With `withBox` the polygons have to touch its box as well, made
      * longer to hold the way that it went.
      */
     static void ListNear(Bound* bound, const phMat44* otherMatrix, const phMat44* otherLastMatrix,
-                         const phBound* other, const phMat44* matrix, const phVec4* centre, bool withBox) {
+                         const phBound* other, const phMat44* matrix, const phVec4* center, bool withBox) {
         phMat44 box = {};
         box.row[0].x = 1.0f;
         box.row[1].y = 1.0f;
         box.row[2].z = 1.0f;
-        phVec4 boxCentre = phSplat(0.0f);
+        phVec4 boxCenter = phSplat(0.0f);
         float radius = other->m_radiusAboutCentroid;
         if (withBox) {
             phMatrix33TransposeMultiply(&box.row[0].x, &otherMatrix->row[0].x, &matrix->row[0].x);
             box.row[3] = (other->m_boxMax - other->m_boxMin) * 0.5f;
             const phVec4 middle = phScale3(other->m_boxMin + other->m_boxMax, 0.5f);
-            boxCentre = phTree_ToLocal(*matrix, phTransformPoint(*otherMatrix, middle));
+            boxCenter = phTree_ToLocal(*matrix, phTransformPoint(*otherMatrix, middle));
             const phVec4 travel = otherMatrix->row[3] - otherLastMatrix->row[3];
             const float travelSq = phDot3(travel, travel);
             if (travelSq > 1e-6f) {
@@ -100,13 +100,13 @@ template <class Bound> struct phBoundTreeCode {
                     const float along = phDot3(travel, otherMatrix->row[axis]);
                     if (fabsf(along) > halfSize[axis]) {
                         halfSize[axis] = fabsf(along * 0.5f) + halfSize[axis];
-                        boxCentre = boxCentre - box.row[axis] * (along * 0.5f);
+                        boxCenter = boxCenter - box.row[axis] * (along * 0.5f);
                     }
                 }
                 radius = sqrtf(travelSq) + radius;
             }
         }
-        Tree::FindWithVertices(GetTree(bound), centre, radius, &box, &boxCentre,
+        Tree::FindWithVertices(GetTree(bound), center, radius, &box, &boxCenter,
                                reinterpret_cast<int32_t*>(&bound->m_listedPolygonCount), &bound->m_pListedPolygons,
                                reinterpret_cast<int32_t*>(&bound->m_listedVertexCount), &bound->m_pListedVertices,
                                withBox);
@@ -117,12 +117,12 @@ template <class Bound> struct phBoundTreeCode {
         const phBound* other = phGuestPtr<phBound>(impacts->m_pBound[1]);
         const phMat44* matrix = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
         const phMat44* otherMatrix = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
-        phVec4 centre = otherMatrix->row[3] - matrix->row[3];
+        phVec4 center = otherMatrix->row[3] - matrix->row[3];
         if (other->m_hasCentroidOffset) {
-            centre = centre + phRotate(*otherMatrix, other->m_centroidOffset);
+            center = center + phRotate(*otherMatrix, other->m_centroidOffset);
         }
-        centre = phUnrotate(*matrix, centre);
-        bound->ListNear(otherMatrix, &impacts->m_lastMatrix[1], other, matrix, &centre, withBox);
+        center = phUnrotate(*matrix, center);
+        bound->ListNear(otherMatrix, &impacts->m_lastMatrix[1], other, matrix, &center, withBox);
         return bound->m_listedPolygonCount != 0;
     }
 
@@ -140,7 +140,7 @@ template <class Bound> struct phBoundTreeCode {
      * Cuts of the edges of the listed polygons through another mesh, by slot 20
      * of that mesh: the first and the last polygon of each edge. Positions are in
      * the space of the other mesh. An edge belongs to the polygon with the higher
-     * number unless its neighbour is higher still, so with a neighbour that is
+     * number unless its neighbor is higher still, so with a neighbor that is
      * not listed it may be missing. Returns the number of cuts.
      */
     static int CutOwnEdges(Bound* bound, phBoundPolyhedron* other, const phMat44* otherMatrix, const phMat44* matrix,
@@ -162,8 +162,8 @@ template <class Bound> struct phBoundTreeCode {
                 if (Bound::kStopsWhenFull && left <= 0) {
                     break;
                 }
-                const int neighbour = polygon.m_neighbour[side];
-                if (index > neighbour) {
+                const int neighbor = polygon.m_neighbor[side];
+                if (index > neighbor) {
                     continue;
                 }
                 const int next = phMesh_NextSide(polygon, side);
@@ -178,8 +178,8 @@ template <class Bound> struct phBoundTreeCode {
                     continue;
                 }
                 phVec4 edgeNormal = phPolygonLayout_Normal(polygon);
-                if (neighbour != 0xFFFF) {
-                    edgeNormal = edgeNormal + phPolygonLayout_Normal(polygons[neighbour]);
+                if (neighbor != 0xFFFF) {
+                    edgeNormal = edgeNormal + phPolygonLayout_Normal(polygons[neighbor]);
                 }
                 const phVec4 along = edge.end - edge.start;
                 for (int k = 0; k < hitCount && left != 0; k++, cut++, left--) {
@@ -250,7 +250,7 @@ template <class Bound> struct phBoundTreeCode {
             for (int i = edgeCount - 1; i >= 0; i--) {
                 const phPolygonLayout& edgePolygon = otherPolygons[i >> 2];
                 const int side = i & 3;
-                if (side >= phPolygonLayout_VertexCount(edgePolygon) || (i >> 2) > edgePolygon.m_neighbour[side]) {
+                if (side >= phPolygonLayout_VertexCount(edgePolygon) || (i >> 2) > edgePolygon.m_neighbor[side]) {
                     continue;
                 }
                 const int startVertex = edgePolygon.m_vertex[side];
@@ -293,13 +293,13 @@ template <class Bound> struct phBoundTreeCode {
         const phMat44* otherMatrix = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
         const phMat44* otherLastMatrix = &impacts->m_lastMatrix[1];
         const bool withPaths = impacts->m_unk08[0] != 0;
-        const phVec4 centre =
+        const phVec4 center =
             phTree_ToLocal(*matrix, phTransformPoint(*otherMatrix, other->m_centroidOffset));
-        bound->ListNear(otherMatrix, otherLastMatrix, other, matrix, &centre, true);
+        bound->ListNear(otherMatrix, otherLastMatrix, other, matrix, &center, true);
         if (bound->m_listedPolygonCount == 0) {
             return false;
         }
-        bound->CutOwnEdges(other, otherMatrix, &centre, matrix, ownCuts, maxOwnCuts, outOwnCount);
+        bound->CutOwnEdges(other, otherMatrix, &center, matrix, ownCuts, maxOwnCuts, outOwnCount);
         if (static_cast<int32_t>(other->m_vertexCount) <= 32) {
             phMat44 toLocal = *otherMatrix;
             phMatrix34TransposeMultiply(&toLocal.row[0].x, &matrix->row[0].x);

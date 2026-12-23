@@ -82,8 +82,8 @@ bool phBoundOctree::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
 }
 
 /** Slot 21 @ 0x82298DC0 | size: 0x50 */
-bool phBoundOctree::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    return Code::TestSphere(this, centre, radius, hit);
+bool phBoundOctree::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    return Code::TestSphere(this, center, radius, hit);
 }
 
 /** Slot 22 @ 0x82298E10 | size: 0x108 */
@@ -101,8 +101,8 @@ bool phBoundOctree::TestSegments(phBoundSegmentQuery* query) {
 
 /** @ 0x82297C18 | size: 0x31C */
 void phBoundOctree::ListNear(const phMat44* otherMatrix, const phMat44* otherLastMatrix, const phBound* other,
-                             const phMat44* matrix, const phVec4* centre, bool withBox) {
-    Code::ListNear(this, otherMatrix, otherLastMatrix, other, matrix, centre, withBox);
+                             const phMat44* matrix, const phVec4* center, bool withBox) {
+    Code::ListNear(this, otherMatrix, otherLastMatrix, other, matrix, center, withBox);
 }
 
 /** Slot 28 @ 0x82297660 | size: 0x130 */
@@ -118,8 +118,8 @@ bool phBoundOctree::FindImpactsToCapsule(phImpactListLayout* impacts) {
 // The compiler knew that the tables of cuts are always the same two and used them
 // and their size in place of the parameters.
 
-/** @ 0x82297F38 | size: 0x348. `centre` is not used. */
-int phBoundOctree::CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*centre*/,
+/** @ 0x82297F38 | size: 0x348. `center` is not used. */
+int phBoundOctree::CutOwnEdges(phBoundPolyhedron* other, const phMat44* otherMatrix, const phVec4* /*center*/,
                                const phMat44* matrix, phMeshCut* /*cuts*/, int /*maxCount*/, int32_t* outCount) {
     return Code::CutOwnEdges(this, other, otherMatrix, matrix, g_phMeshCutsA, kMaxMeshCuts, outCount);
 }

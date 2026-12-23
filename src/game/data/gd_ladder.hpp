@@ -30,7 +30,7 @@ struct gdRivalryData : public xmlDataNode {
 struct gdRivalry : public xmlDataNode {
     xmlArray<gdRivalryData*> m_rivals;      // +0x10  in the order of gdCharDataMgr; not freed
 
-    ~gdRivalry() override {}                        // [0]  @ 0x82115088; body @ 0x821F0968
+    ~gdRivalry() override { m_rivals.Clear(); }  // [0]  @ 0x82115088; body @ 0x821F0968
     void PostLoadChildren() override;               // [3]  @ 0x821F09D0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0888
     void RegisterFields() override {}               // [21] empty
@@ -54,7 +54,7 @@ struct gdTier : public xmlDataNode {
     char* m_pName = nullptr;                // +0x10  "TierName"
     xmlArray<gdTierMember*> m_members;      // +0x14  not freed
 
-    ~gdTier() override;                             // [0]  @ 0x821150D8
+    ~gdTier() override;                             // [0]  @ 0x821150D8, body 0x821F0E10
     void PostLoadProperties() override;             // [2]  @ 0x821F0EA0
     void PostLoadChildren() override;               // [3]  @ 0x821F0F10
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0D28
@@ -67,7 +67,7 @@ struct gdLadderCommonData : public xmlDataNode {
     gdRivalry* m_pRivalry = nullptr;        // +0x10
     xmlArray<gdTier*> m_tiers;              // +0x14  not freed
 
-    ~gdLadderCommonData() override {}               // [0]  @ 0x821F1118; body @ 0x821F1168
+    ~gdLadderCommonData() override { m_tiers.Clear(); }  // [0]  @ 0x821F1118; body @ 0x821F1168
     void PostLoadChildren() override;               // [3]  @ 0x821F11D0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1030
     void RegisterFields() override {}               // [21] empty
@@ -118,7 +118,7 @@ struct gdDifficultyLadder : public xmlDataNode {
     int32_t m_level = 0;                    // +0x10  "Level", see gdOptionsValues
     xmlArray<gdLadderMatch*> m_matches;     // +0x14  not freed
 
-    ~gdDifficultyLadder() override {}               // [0]  @ 0x821F1C58; body @ 0x821F1CA8
+    ~gdDifficultyLadder() override { m_matches.Clear(); }  // [0]  @ 0x821F1C58; body @ 0x821F1CA8
     void PostLoadProperties() override;             // [2]  @ 0x821F1D30
     void PostLoadChildren() override;               // [3]  @ 0x821F1D80
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1B70
@@ -132,7 +132,7 @@ struct gdLadder : public xmlDataNode {
 
     xmlArray<gdDifficultyLadder*> m_ladders;    // +0x10  not freed
 
-    ~gdLadder() override {}                         // [0]  @ 0x82115128; body @ 0x821F1F80
+    ~gdLadder() override { m_ladders.Clear(); }  // [0]  @ 0x82115128; body @ 0x821F1F80
     void PostLoadChildren() override;               // [3]  @ 0x821F1FE8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1EA0
     void RegisterFields() override {}               // [21] empty

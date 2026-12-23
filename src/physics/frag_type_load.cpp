@@ -594,7 +594,7 @@ void FinishBound(fragTypeLayout* type, float mass) {
         type->m_rootCGOffset = centre;
         type->m_unk030 = centre;
     } else {
-        composite->CalculateCentreOfGravity();
+        composite->CalculateCenterOfGravity();
     }
     composite->CalculateCentroid();
     composite->FitBox();

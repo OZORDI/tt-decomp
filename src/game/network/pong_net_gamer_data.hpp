@@ -43,7 +43,7 @@ constexpr netGamerValue kMatchIndex{0, 7, kMatchIndexChanged};           // numb
 constexpr netGamerValue kSpectatorIndex{7, 7, kSpectatorIndexChanged};   // number in the second session
 constexpr netGamerValue kGamerCharacter{14, 7, kGamerCharacterChanged};          // goes to +0x4C and +0x64 of the match settings
 constexpr netGamerValue kGamerVariation{21, 7, kGamerVariationChanged};      // outfit of the character
-constexpr netGamerValue kJoinRole{28, 3};   // see netGamerJoinRole; no change is noted for it. Read @ 0x823B4868
+constexpr netGamerValue kJoinRole{28, 3};   // see netGamerJoinRole; no change is noted for it
 constexpr netGamerValue kSpectatorCount{31, 7, kSpectatorCountChanged};
 constexpr netGamerValue kGamerRole{38, 3, kGamerRoleChanged};            // see netGamerRole
 constexpr netGamerValue kGamerUnk41{41, 5, kGamerUnk41Changed};          // grows on the way from the lobby to the match
@@ -64,6 +64,7 @@ void SetGamerValue(Gamer* gamer, const netGamerValue& value, int32_t newValue);
 
 int32_t GetGamerCharacter(Gamer* gamer);         // @ 0x823B47B8
 int32_t GetGamerVariation(Gamer* gamer);     // @ 0x823B4810
+int32_t GetJoinRole(Gamer* gamer);           // @ 0x823B4868, a netGamerJoinRole
 int32_t GetGamerRole(Gamer* gamer);          // @ 0x823B4B48
 int32_t GetGamerUnk41(Gamer* gamer);         // @ 0x823B4D28
 bool    IsPlaying(Gamer* gamer);           // @ 0x823B4E18

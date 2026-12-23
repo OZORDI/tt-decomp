@@ -47,13 +47,13 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
             *reinterpret_cast<phVec4*>(worldPolygons[i].m_normal) = phRotate(*matrix, phPolygonLayout_Normal(polygons[i]));
             for (int j = 0; j < vertexCount; j++) {
                 worldPolygons[i].m_vertex[j] = polygons[i].m_vertex[j];
-                worldPolygons[i].m_neighbour[j] = polygons[i].m_neighbour[j];
+                worldPolygons[i].m_neighbor[j] = polygons[i].m_neighbor[j];
             }
         }
     }
 }
 
-/** Slot 9 @ 0x822B9918 | size: 0xD8. About the centre of gravity. */
+/** Slot 9 @ 0x822B9918 | size: 0xD8. About the center of gravity. */
 phVec4 phBoundPolyhedron::GetInertia(float mass) const {
     phVec4 inertia;
     float massOfWater;
@@ -246,8 +246,8 @@ int phBoundPolyhedron::TestSegmentBothWays(const phSegment* segment, phSegmentHi
 // ── Spheres ─────────────────────────────────────────────────────────────────
 
 /** @ 0x822B4D20 | size: 0x26C. The contact of a sphere whose depth is nearest to its radius. */
-bool phBoundGeometry_FindSphereContact(const phVec4* centre, float radius, const phBoundPolyhedron* bound, phSegmentHit* hit) {
-    const phVec4 offset = *centre - bound->m_centroidOffset;
+bool phBoundGeometry_FindSphereContact(const phVec4* center, float radius, const phBoundPolyhedron* bound, phSegmentHit* hit) {
+    const phVec4 offset = *center - bound->m_centroidOffset;
     const float reach = bound->m_radiusAboutCentroid + radius;
     if (phDot3(offset, offset) > reach * reach) {
         return false;
@@ -266,7 +266,7 @@ bool phBoundGeometry_FindSphereContact(const phVec4* centre, float radius, const
         float depth;
         int element;
         const int feature =
-            phPolygon_TestSphere(centre, radius, corners, cornerCount,
+            phPolygon_TestSphere(center, radius, corners, cornerCount,
                                  reinterpret_cast<const phVec4*>(polygon.m_normal), &onSphere, &onPolygon, &element,
                                  &normal, &depth);
         if (feature == PH_POLYGON_NONE) {
@@ -291,8 +291,8 @@ bool phBoundGeometry_FindSphereContact(const phVec4* centre, float radius, const
 }
 
 /** Slot 21 @ 0x822BA048 | size: 0x64 */
-bool phBoundPolyhedron::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    const bool found = phBoundGeometry_FindSphereContact(centre, radius, this, hit);
+bool phBoundPolyhedron::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    const bool found = phBoundGeometry_FindSphereContact(center, radius, this, hit);
     if (found && hit != nullptr) {
         ResolveMaterial(this, hit);
     }
@@ -310,7 +310,7 @@ struct MovingSphere {
 
 /**
  * Deepest contact of a sphere anywhere on its way: with the vertices, edges and
- * faces at both ends, where the centre crosses a face, and along the edges.
+ * faces at both ends, where the center crosses a face, and along the edges.
  * Returns 1 at the first contact without a hit.
  */
 static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedron* bound, phSegmentHit* hit) {
@@ -376,7 +376,7 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
         const int index = selection.Index(i);
         const phPolygonLayout* polygon = &selection.polygons[index];
         for (int side = 0; side < phPolygon_VertexCount(polygon); side++) {
-            if (index > polygon->m_neighbour[side]) {
+            if (index > polygon->m_neighbor[side]) {
                 continue;  // done with the other polygon
             }
             const int next = side < phPolygon_VertexCount(polygon) - 1 ? side + 1 : 0;
@@ -425,23 +425,23 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
         }
         const phVec4 normal = phNormalize3(polygonNormal);
         const float radiusT = sphere.radius / descent;  // negative
-        const float centreT = -1.0f / descent * phDot3(fromVertex, normal);
-        if (!(centreT <= 1.0f - radiusT)) {
+        const float centerT = -1.0f / descent * phDot3(fromVertex, normal);
+        if (!(centerT <= 1.0f - radiusT)) {
             continue;
         }
-        const float depth = (1.0f - centreT - radiusT) * sphere.length;
+        const float depth = (1.0f - centerT - radiusT) * sphere.length;
         if (!(depth < sphere.length) || (hit != nullptr && !(depth > hit->m_depth))) {
             continue;
         }
-        const phVec4 centre = direction * (sphere.length - depth) + *sphere.start;
-        const phVec4 below = centre - normal * (sphere.radius * 1.01f);
-        if (!phPolygonLayout_LineEnters(&polygon, selection.vertices, &centre, &below)) {
+        const phVec4 center = direction * (sphere.length - depth) + *sphere.start;
+        const phVec4 below = center - normal * (sphere.radius * 1.01f);
+        if (!phPolygonLayout_LineEnters(&polygon, selection.vertices, &center, &below)) {
             continue;
         }
         if (hit == nullptr) {
             return true;
         }
-        SetHit(hit, centreT, depth, index, PH_POLYGON_FACE, 1, centre - normal * sphere.radius, normal);
+        SetHit(hit, centerT, depth, index, PH_POLYGON_FACE, 1, center - normal * sphere.radius, normal);
         found = true;
     }
 
@@ -450,8 +450,8 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
         const int index = selection.Index(i);
         const phPolygonLayout* polygon = &selection.polygons[index];
         for (int side = 0; side < phPolygon_VertexCount(polygon); side++) {
-            const int neighbour = polygon->m_neighbour[side];
-            if (index > neighbour) {
+            const int neighbor = polygon->m_neighbor[side];
+            if (index > neighbor) {
                 continue;
             }
             const int next = side < phPolygon_VertexCount(polygon) - 1 ? side + 1 : 0;
@@ -462,8 +462,8 @@ static bool FindFirstContact(const MovingSphere& sphere, const phBoundPolyhedron
             float depth = hit != nullptr ? hit->m_depth : -1.0f;
             phVec4 position, normal;
             bool touches;
-            if (neighbour != 0xFFFF) {
-                const phVec4 normalB = phPolygonLayout_Normal(selection.polygons[neighbour]);
+            if (neighbor != 0xFFFF) {
+                const phVec4 normalB = phPolygonLayout_Normal(selection.polygons[neighbor]);
                 touches = phEdge_TestMovingSphere(sphere.start, sphere.travel, &end, &edgeStart, &edgeDelta,
                                                   sphere.radius, sphere.length, &normalA, &normalB, &depth, &position,
                                                   &normal);

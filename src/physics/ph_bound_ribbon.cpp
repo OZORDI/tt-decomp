@@ -62,7 +62,7 @@ void BalanceSegments(const phBoundRibbon* bound, float* sectionT, int count, flo
 /** @ 0x8229D8D0 | size: 0xA0 */
 phBoundRibbon::phBoundRibbon()
     : m_materialId(0), m_pCurves(0), m_curveCount(0), m_pointsPerCurve(0), m_pointStep(1.0f), m_sectionCount(-1),
-      m_pNodeCentres(0), m_pNodeRadii(0), m_pNodeNormals(0), m_pNodeHalfHeights(0), m_pNodeOffsets(0), m_pSectionT(0),
+      m_pNodeCenters(0), m_pNodeRadii(0), m_pNodeNormals(0), m_pNodeHalfHeights(0), m_pNodeOffsets(0), m_pSectionT(0),
       m_pSectionNormals(0), m_pSectionPoints(0), m_pSegmentNormals(0), m_pSegmentHalfHeights(0), m_pSegmentOffsets(0) {
     m_type = PH_BOUND_RIBBON;
     m_radiusAboutCentroid = 1.0f;
@@ -81,7 +81,7 @@ phBoundRibbon::~phBoundRibbon() {
         phHeap_Free(m_pCurves);
     }
     FreeArray(&m_pNodeRadii);
-    FreeArray(&m_pNodeCentres);
+    FreeArray(&m_pNodeCenters);
     FreeArray(&m_pSectionT);
     FreeArray(&m_pSectionNormals);
     FreeArray(&m_pSectionPoints);
@@ -105,7 +105,7 @@ phBoundRibbon::phBoundRibbon(const rage::ResourceMap& map) : phBound(map) {
     rage::Relocate(m_pSegmentNormals, map);
     rage::Relocate(m_pSegmentHalfHeights, map);
     rage::Relocate(m_pSegmentOffsets, map);
-    rage::Relocate(m_pNodeCentres, map);
+    rage::Relocate(m_pNodeCenters, map);
     rage::Relocate(m_pNodeRadii, map);
     rage::Relocate(m_pNodeNormals, map);
     rage::Relocate(m_pNodeHalfHeights, map);
@@ -267,7 +267,7 @@ bool phBoundRibbon::Load_v110(void* tokenizer) {
  * starts as the longest of four lines between the ends and grows over samples.
  * `outMin` and `outMax` may be null.
  */
-void phBoundRibbon::CalculateSphere(phVec4* outCentre, float* outRadius, float startT, float endT,
+void phBoundRibbon::CalculateSphere(phVec4* outCenter, float* outRadius, float startT, float endT,
                                     phVec4* outMin, phVec4* outMax) const {
     if (outMin != nullptr) {
         outMin->x = outMin->y = outMin->z = FLT_MAX;
@@ -293,7 +293,7 @@ void phBoundRibbon::CalculateSphere(phVec4* outCentre, float* outRadius, float s
         const phVec4 line = *kLines[i][0] - *kLines[i][1];
         const float lengthSq = phDot3(line, line);
         if (i == 0 || lengthSq > radiusSq * 4.0f) {
-            *outCentre = phScale3(*kLines[i][0] + *kLines[i][1], 0.5f);
+            *outCenter = phScale3(*kLines[i][0] + *kLines[i][1], 0.5f);
             radiusSq = lengthSq * 0.25f;
         }
     }
@@ -304,12 +304,12 @@ void phBoundRibbon::CalculateSphere(phVec4* outCentre, float* outRadius, float s
         for (int curve = 0; curve < m_curveCount; curve++) {
             phVec4 point;
             EvaluateCurve(curve, &point, -1, t);
-            const phVec4 away = point - *outCentre;
+            const phVec4 away = point - *outCenter;
             const float distanceSq = phDot3(away, away);
             if (distanceSq > radiusSq) {
                 const float ratio = sqrtf(radiusSq / distanceSq);
-                *outCentre = away * ((1.0f - ratio) * 0.5f) + *outCentre;
-                const phVec4 newRadius = *outCentre - point;
+                *outCenter = away * ((1.0f - ratio) * 0.5f) + *outCenter;
+                const phVec4 newRadius = *outCenter - point;
                 radiusSq = phDot3(newRadius, newRadius);
             }
             if (outMin != nullptr) {
@@ -327,8 +327,8 @@ void phBoundRibbon::CalculateSphere(phVec4* outCentre, float* outRadius, float s
     *outRadius = sqrtf(radiusSq);
 }
 
-/** @ 0x8229E748 | size: 0x2B4. Mean normal of a part of the strip, and its extent along that normal from `centre`. */
-void phBoundRibbon::CalculateSlab(const phVec4* centre, phVec4* outNormal, float* outHalfHeight,
+/** @ 0x8229E748 | size: 0x2B4. Mean normal of a part of the strip, and its extent along that normal from `center`. */
+void phBoundRibbon::CalculateSlab(const phVec4* center, phVec4* outNormal, float* outHalfHeight,
                                   float* outOffset, float startT, float endT) const {
     phVec4 corners[2][2];  // curve, end
     EvaluateCurve(0, &corners[0][0], -1, startT);
@@ -343,7 +343,7 @@ void phBoundRibbon::CalculateSlab(const phVec4* centre, phVec4* outNormal, float
         for (int curve = 0; curve < 2; curve++) {
             phVec4 point;
             EvaluateCurve(curve, &point, -1, t);
-            const float height = phDot3(point - *centre, *outNormal);
+            const float height = phDot3(point - *center, *outNormal);
             lowest = phSelect(height - lowest, lowest, height);
             highest = phSelect(height - highest, height, highest);
         }
@@ -356,10 +356,10 @@ void phBoundRibbon::CalculateSlab(const phVec4* centre, phVec4* outNormal, float
 void phBoundRibbon::CalculateExtents() {
     m_boxMin.x = m_boxMin.y = m_boxMin.z = FLT_MAX;
     m_boxMax.x = m_boxMax.y = m_boxMax.z = -FLT_MAX;
-    phVec4 centre;
-    CalculateSphere(&centre, &m_radiusAboutCentroid, 0.0f, 1.0f, &m_boxMin,
+    phVec4 center;
+    CalculateSphere(&center, &m_radiusAboutCentroid, 0.0f, 1.0f, &m_boxMin,
                     &m_boxMax);
-    SetCentroidOffset(&centre);
+    SetCentroidOffset(&center);
     m_radiusAboutOrigin =
         sqrtf(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
 
@@ -376,7 +376,7 @@ void phBoundRibbon::CalculateExtents() {
     }
 
     const int nodeCount = phRibbonNode_Index(m_levelCount, 0);
-    m_pNodeCentres = AllocateArray<phVec4>(nodeCount);
+    m_pNodeCenters = AllocateArray<phVec4>(nodeCount);
     m_pNodeRadii = AllocateArray<float>(nodeCount);
     m_pNodeNormals = AllocateArray<phVec4>(nodeCount);
     m_pNodeHalfHeights = AllocateArray<float>(nodeCount);
@@ -400,10 +400,10 @@ void phBoundRibbon::CalculateExtents() {
             const int node = phRibbonNode_Index(level, i);
             const float startT = borderT[i * width];
             const float endT = borderT[(i + 1) * width];
-            phVec4* nodeCentre = phGuestPtr<phVec4>(m_pNodeCentres) + node;
-            CalculateSphere(nodeCentre, phGuestPtr<float>(m_pNodeRadii) + node, startT, endT,
+            phVec4* nodeCenter = phGuestPtr<phVec4>(m_pNodeCenters) + node;
+            CalculateSphere(nodeCenter, phGuestPtr<float>(m_pNodeRadii) + node, startT, endT,
                             nullptr, nullptr);
-            CalculateSlab(nodeCentre, phGuestPtr<phVec4>(m_pNodeNormals) + node,
+            CalculateSlab(nodeCenter, phGuestPtr<phVec4>(m_pNodeNormals) + node,
                           phGuestPtr<float>(m_pNodeHalfHeights) + node,
                           phGuestPtr<float>(m_pNodeOffsets) + node, startT, endT);
         }
@@ -522,7 +522,7 @@ void phBoundRibbon::BuildSegments() {
  * Slot 38 of phBoundSurface @ 0x822AFE88 | size: 0x12C
  *
  * Bilinear lookup in a 32 x 32 height grid with two units between samples,
- * centred on the origin. Samples past the last row or column count as 0.
+ * centered on the origin. Samples past the last row or column count as 0.
  */
 float phBoundSurface::SampleHeight(float fx, float fy) const {
     if (m_pSamples == 0) {

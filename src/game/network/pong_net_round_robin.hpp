@@ -85,6 +85,10 @@ private:
     void SendMatchScore(const netMatchScore& score);           // @ 0x823A2B28
     void SetMatchScore(const netMatchScore& score);            // @ 0x823A2BC8
 
+    // Results of a player who has not left
+    void WriteFourPlayerWin(Gamer* gamer);                     // @ 0x823A0C68
+    void WriteEightPlayerWin(Gamer* gamer);                    // @ 0x823A0F78
+    void WriteLoss(Gamer* gamer);                              // @ 0x823A1288
     void WriteRelativeScores();                                // @ 0x823A3C38
     /** For somebody who has quit. @ 0x823A4030 */
     void WriteRelativeScoreOf(int player);

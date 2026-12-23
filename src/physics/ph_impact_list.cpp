@@ -185,7 +185,7 @@ bool phImpactList_IsFull(const phImpactListLayout* list) {
 
 // ── Culling ─────────────────────────────────────────────────────────────────
 //
-// Neighbouring polygons of one surface give several contacts for the same
+// Neighboring polygons of one surface give several contacts for the same
 // touch. Two impacts conflict when neither contact point on A lies behind the
 // plane of the other; the deeper one, or the one of the higher part, stays.
 

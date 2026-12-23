@@ -48,7 +48,7 @@ phBoundCapsule::phBoundCapsule()
 /**
  * Slot 3 @ 0x822A30C8 | size: 0x18C
  *
- * World-space centroid, cap centres and axis. A zero length gives a NaN axis.
+ * World-space centroid, cap centers and axis. A zero length gives a NaN axis.
  */
 void phBoundCapsule::UpdateWorldSpace(const phMat44* matrix) {
     if (!m_updatesWorldSpace) {
@@ -173,16 +173,16 @@ int phBoundCapsule::TestSegmentBothWays(const phSegment* segment, phSegmentHit* 
 // ── Sphere tests ────────────────────────────────────────────────────────────
 
 /** Slot 21 @ 0x822A3948 | size: 0x1C8. Tests a sphere given in local space. */
-bool phBoundCapsule::TestSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    return phCapsule_TestSphere(this, centre, radius, hit);
+bool phBoundCapsule::TestSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    return phCapsule_TestSphere(this, center, radius, hit);
 }
 
 /** Slot 24 @ 0x822A3B10 | size: 0x160. Tests a sphere given in world space. The part is not set. */
-bool phBoundCapsule::TestWorldSphere(const phVec4* centre, float radius, phSegmentHit* hit) {
-    float along = phDot3(*centre - m_worldEndA, m_worldAxis);
+bool phBoundCapsule::TestWorldSphere(const phVec4* center, float radius, phSegmentHit* hit) {
+    float along = phDot3(*center - m_worldEndA, m_worldAxis);
     along = phSelect(along, phSelect(along - m_length.x, m_length.x, along), 0.0f);
     const phVec4 nearest = m_worldAxis * along + m_worldEndA;
-    const float distanceSq = phDot3(nearest - *centre, nearest - *centre);
+    const float distanceSq = phDot3(nearest - *center, nearest - *center);
     const float reach = m_radius.x + radius;
     if (!(reach * reach - distanceSq >= 0.0f)) {
         return false;
@@ -190,9 +190,9 @@ bool phBoundCapsule::TestWorldSphere(const phVec4* centre, float radius, phSegme
     if (hit != nullptr) {
         const float distance = sqrtf(distanceSq);
         const float depth = reach - distance;
-        const phVec4 normal = phScale3(*centre - nearest, 1.0f / distance);
+        const phVec4 normal = phScale3(*center - nearest, 1.0f / distance);
         phSegmentHit_SetCommon(hit, 0.0f, depth, 0xFFFF, m_materialId, depth < radius);
-        hit->m_position = *centre - normal * (radius - depth);
+        hit->m_position = *center - normal * (radius - depth);
         hit->m_normal = normal;
     }
     return true;
@@ -201,30 +201,30 @@ bool phBoundCapsule::TestWorldSphere(const phVec4* centre, float radius, phSegme
 /**
  * Slot 23 @ 0x822A3C70 | size: 0x140
  *
- * The world-space sphere test for vector registers: `centre` and `radius` (a
+ * The world-space sphere test for vector registers: `center` and `radius` (a
  * splat) come in v1 and v2, and the depth goes out as a splat.
  */
-bool phBoundCapsule::TestWorldSphereVec(const phVec4* centre, phVec4* outPosition, phVec4* outNormal,
+bool phBoundCapsule::TestWorldSphereVec(const phVec4* center, phVec4* outPosition, phVec4* outNormal,
                                         phVec4* outDepth, const phVec4* radius) {
     const float length = m_length.x;
-    float along = phDot3(m_worldAxis, *centre - m_worldEndA);
+    float along = phDot3(m_worldAxis, *center - m_worldEndA);
     if (0.0f > along) {
         along = 0.0f;
     } else if (along > length) {
         along = length;
     }
     const phVec4 nearest = m_worldAxis * along + m_worldEndA;
-    const float distanceSq = phDot3(nearest - *centre, nearest - *centre);
+    const float distanceSq = phDot3(nearest - *center, nearest - *center);
     const phVec4 reach = *radius + m_radius;
     if (!(reach.x * reach.x >= distanceSq && reach.y * reach.y >= distanceSq && reach.z * reach.z >= distanceSq)) {
         return false;
     }
     const float distance = sqrtf(distanceSq);
-    const phVec4 normal = phScale3(*centre - nearest, 1.0f / distance);
+    const phVec4 normal = phScale3(*center - nearest, 1.0f / distance);
     const phVec4 depth = reach - phSplat(distance);
     const phVec4 inside = *radius - depth;
-    *outPosition = {centre->x - normal.x * inside.x, centre->y - normal.y * inside.y, centre->z - normal.z * inside.z,
-                    centre->w};
+    *outPosition = {center->x - normal.x * inside.x, center->y - normal.y * inside.y, center->z - normal.z * inside.z,
+                    center->w};
     *outNormal = normal;
     *outDepth = depth;
     return true;

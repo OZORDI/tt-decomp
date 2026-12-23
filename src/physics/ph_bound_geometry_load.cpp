@@ -32,7 +32,7 @@ int32_t g_loadMaterialCount;     // @ 0x82606590
 int32_t g_loadPolygonCount;      // @ 0x82606594
 uint8_t g_loadHeaderWasRead;     // @ 0x82606598
 uint8_t g_loadHasCG;             // @ 0x8260656F
-phVec4  g_loadCentreOfGravity;   // @ 0x82606770
+phVec4  g_loadCenterOfGravity;   // @ 0x82606770
 
 // ── Parts of the file ───────────────────────────────────────────────────────
 
@@ -185,7 +185,7 @@ void phBoundGeometry::LoadHeader(void* tokenizer) {
         }
         g_loadHasCG = 0;
         if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
-            phTokenizer_GetVector3(tokenizer, &g_loadCentreOfGravity.x);
+            phTokenizer_GetVector3(tokenizer, &g_loadCenterOfGravity.x);
             g_loadHasCG = 1;
         }
         g_loadMaterialCount = ReadCount(tokenizer, "materials:");
@@ -215,7 +215,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
         return true;
     }
     if (g_loadHasCG != 0) {
-        SetCGOffset(&g_loadCentreOfGravity);
+        SetCGOffset(&g_loadCenterOfGravity);
     }
     if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
@@ -256,7 +256,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     ph_SetCollisionBits(kTrustPolygons, trusted);
     ph_SetCollisionBits(kRemoveBadPolygons, removed);
 
-    FindNeighbours(phTokenizer_GetFileName(tokenizer));
+    FindNeighbors(phTokenizer_GetFileName(tokenizer));
     CalculateExtents();
     if (!hasCG && m_hasCentroidOffset) {
         SetCGOffset(&m_centroidOffset);
@@ -289,9 +289,9 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
         }
     }
     if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
-        phVec4 centreOfGravity;
-        phTokenizer_GetVector3(tokenizer, &centreOfGravity.x);
-        SetCGOffset(&centreOfGravity);
+        phVec4 centerOfGravity;
+        phTokenizer_GetVector3(tokenizer, &centerOfGravity.x);
+        SetCGOffset(&centerOfGravity);
     } else if (m_hasCentroidOffset) {
         SetCGOffset(&m_centroidOffset);
     }
@@ -326,7 +326,7 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
         }
     }
 
-    FindNeighbours(phTokenizer_GetFileName(tokenizer));
+    FindNeighbors(phTokenizer_GetFileName(tokenizer));
     CalculateExtents();
     if (m_hasCentroidOffset) {
         SetCGOffset(&m_centroidOffset);
@@ -435,7 +435,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     }
     fiStreamBuf_Close(stream);
 
-    FindNeighbours(name);
+    FindNeighbors(name);
     vfn_40();
     if (m_hasCentroidOffset) {
         SetCGOffset(&m_centroidOffset);

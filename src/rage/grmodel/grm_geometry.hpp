@@ -8,6 +8,7 @@
 
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_buffer.hpp"
+#include "rage/resource_pointer.hpp"
 
 namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
@@ -56,28 +57,31 @@ void grmClearDeclarations();
 /** Whether all of them were released. */
 bool grmHasDeclarations();
 
+/** Index buffers have no constructor of their own for resources. */
+void ConstructInResource(grcIndexBuffer* pBuffer, const grcResourceMap& map);
+
 /** The buffers of a part of a model. 72 bytes. */
 struct grmGeometryBuffers {
     static constexpr int kMaxFrames = 4;
 
     // If a shader transforms the vertices and writes them to memory, there is one for each frame that the GPU may be
     // working on. Otherwise only the first is used.
-    grcVertexBuffer* m_pVertices[kMaxFrames];         // +0x00
-    grcIndexBuffer*  m_pIndices[kMaxFrames];          // +0x10
-    uint32_t         m_exportAddresses[kMaxFrames];   // +0x20  of the vertices, for the shader that writes them
-    grcVertexBuffer* m_pSource;                       // +0x30  the vertices that it reads
-    uint16_t         m_vertexCount;                   // +0x34
-    uint16_t         m_indexCount;                    // +0x36
-    uint16_t*        m_pBones;                        // +0x38  the bone for each matrix of the shader
-    uint16_t         m_stride;                        // +0x3C
-    uint16_t         m_boneCount;                     // +0x3E
-    uint16_t         m_primitiveType;                 // +0x40  D3DPRIMITIVETYPE
-    uint16_t         m_primitiveCount;                // +0x42
-    int32_t          m_exportStride;                  // +0x44  vectors that the shader writes for a vertex
+    rage::ResourceOwner<grcVertexBuffer> m_pVertices[kMaxFrames];          // +0x00
+    rage::ResourceOwner<grcIndexBuffer>  m_pIndices[kMaxFrames];           // +0x10
+    uint32_t                             m_exportAddresses[kMaxFrames];    // +0x20  of the vertices, for that shader
+    rage::ResourceOwner<grcVertexBuffer> m_pSource;                        // +0x30  the vertices that it reads
+    uint16_t                             m_vertexCount;                    // +0x34
+    uint16_t                             m_indexCount;                     // +0x36
+    uint16_t*                            m_pBones;            // +0x38  the bone for each matrix of the shader
+    uint16_t                             m_stride;            // +0x3C
+    uint16_t                             m_boneCount;         // +0x3E
+    uint16_t                             m_primitiveType;     // +0x40  D3DPRIMITIVETYPE
+    uint16_t                             m_primitiveCount;    // +0x42
+    int32_t                              m_exportStride;      // +0x44  vectors that the shader writes for a vertex
 
     grmGeometryBuffers();
     /** For an object that a resource file already filled in. */
-    explicit grmGeometryBuffers(const grcResourceMap& map);
+    explicit grmGeometryBuffers(const grcResourceMap& map) { map.Fixup(m_pBones); }
     ~grmGeometryBuffers();    // @ 0x820EC5D0
 
     /** Packs the vertices of a mesh and makes one strip of all its strips. @ 0x820EDF20 */
@@ -93,15 +97,15 @@ struct grmGeometryBuffers {
 
 /** Part of a model that is drawn with one shader. 40 bytes. */
 struct grmGeometry {
-    grmGeometryBuffers*   m_pBuffers;               // +0x00
-    D3DVertexDeclaration* m_pDeclaration;           // +0x04
-    D3DVertexDeclaration* m_pExportDeclaration;     // +0x08  for the vertices that a shader writes, if they differ
-    grcFvf                m_format;                 // +0x0C
-    grcVertexBuffer*      m_pSecondStream;          // +0x20
-    uint8_t               m_exportFrame;            // +0x24  frame for which the vertices were transformed last
-    bool                  m_bUsesFrames;            // +0x25  the vertices of g_grmMemExportFrame are drawn
-    bool                  m_bMemExport;             // +0x26
-    bool                  m_bHasExportFormat;       // +0x27
+    rage::ResourceOwner<grmGeometryBuffers> m_pBuffers;    // +0x00
+    D3DVertexDeclaration*                   m_pDeclaration;          // +0x04
+    D3DVertexDeclaration*                   m_pExportDeclaration;    // +0x08  for what a shader writes, if it differs
+    grcFvf                                  m_format;                // +0x0C
+    rage::ResourcePointer<grcVertexBuffer>  m_pSecondStream;         // +0x20
+    uint8_t                                 m_exportFrame;         // +0x24  frame of the last transformation
+    bool                                    m_bUsesFrames;         // +0x25  those of g_grmMemExportFrame are drawn
+    bool                                    m_bMemExport;          // +0x26
+    bool                                    m_bHasExportFormat;    // +0x27
 
     grmGeometry();                                  // @ 0x820F0E00
     explicit grmGeometry(const grcResourceMap& map);
