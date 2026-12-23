@@ -63,14 +63,6 @@ struct gdInputDataMgr {
     void**      vtable;           // +0x00
 };
 
-// ── gdInputSeq  [vtable @ 0x82049890] ──────────────────────────
-struct gdInputSeq {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdInputSeq();                  // [0] @ 0x8220d260
-};
-
 namespace gdMovieDataInner {
 
 // ── gdMovieData::xmlNodeStructMovieType  [vtable @ 0x82076018] ──────────────────────────

@@ -7,6 +7,14 @@
 
 #include <utility>
 
+/** NextRandomRanged @ 0x820C0BF0 | size: 0x58 (was game_0BF0) */
+float NextRandomRanged(uint32_t* pState, float minimum, float maximum) {
+    const uint64_t product = static_cast<uint64_t>(pState[0]) * 0x5CDCFAA7u + pState[1];
+    pState[0] = static_cast<uint32_t>(product);
+    pState[1] = static_cast<uint32_t>(product >> 32);
+    return __builtin_fmaf((maximum - minimum) * static_cast<float>(pState[0] & 0x7FFFFF), 0x1p-23f, minimum);
+}
+
 /** randomOrder::Init @ 0x821B2A58 | size: 0xD0 */
 void randomOrder::Init(int32_t count, bool isOneBased, bool isShuffledAgain) {
     m_count = count;

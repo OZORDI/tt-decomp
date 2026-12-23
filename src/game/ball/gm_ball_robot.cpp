@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "game/audio/pong_audio_manager.hpp"
+#include "game/network/pong_net_message_data.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "pong_ball_internal.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -52,7 +53,6 @@ void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned
                                 unsigned int unused2);  // @ 0x8214B8D8
 void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
 void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
-void  util_6470(void* pTo, const void* pFrom);          // @ 0x821E6470  assignment of netBallHitData
 extern "C" float pongPlayer_8E88_g(void* pMatchSlots);  // @ 0x821C8E88
 namespace rage {
 void ReleaseSingleton(void* pObject);                   // @ 0x821A9420  destructor of rage::xmlNode
@@ -230,7 +230,7 @@ void gmBallRobot::ApplyShot() const {
     pongBallHitData& hit = g_playerShots[1].m_hit;
     hit.m_isLockingEnabled = 0;
     hit.m_isLocked = 1;
-    util_6470(&hit.m_quality, &m_shot.m_quality);       // the members that are sent over the network
+    hit.SentData() = m_shot.SentData();
     hit.m_tableTargetError = m_shot.m_tableTargetError;
     hit.m_tableTargetKick = m_shot.m_tableTargetKick;
     hit.m_tableTargetPos[0] = m_shot.m_tableTargetPos[0];

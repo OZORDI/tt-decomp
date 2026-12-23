@@ -14,6 +14,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/dcam_polar_cam.hpp"
 #include "graphics/grc_font.hpp"
+#include "rage/at_pool.hpp"
 
 #include <new>
 #if !defined(__PPC__)
@@ -30,7 +31,6 @@ extern float g_kTicksPerSec;                                       // @ 0x8202D9
 void  pg_SleepYield(int milliseconds);                  // @ 0x82566C80
 void  phInst_SetArchetype(void* instance, void* archetype);  // @ 0x822C9030
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
-void* game_2C60(void* pool, int itemSize, int itemCount);  // @ 0x82122C60  constructor of a pool with a list of free items
 
 extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
 extern uint8_t      g_unk8260656C;          // @ 0x8260656C
@@ -268,7 +268,7 @@ void phDemoWorld::Init(int maxNodes, int maxActive, int maxInstances, const phVe
 
     rage::phContactGroups* contacts = Simulator()->Contacts();
     void* pool = phGuestPtr(phHeap_Allocate(0x14));
-    contacts->m_pConstraintPool = pool != nullptr ? AddressOf(game_2C60(pool, kPointConstraintSize, kMaxPointConstraints)) : 0;
+    contacts->m_pConstraintPool = pool != nullptr ? AddressOf(new (pool) rage::atPoolBase(kPointConstraintSize, kMaxPointConstraints)) : 0;
     contacts->m_pConstraints = phHeap_Allocate(kMaxPointConstraints * sizeof(uint32_t));
     contacts->m_constraintCount = 0;
 

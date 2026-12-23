@@ -279,6 +279,7 @@ set(SOURCES
     src/game/data/gd_game_data.cpp
     src/game/data/gd_game_data_managers.cpp
     src/game/data/gd_itz_data.cpp
+    src/game/data/gd_input_seq.cpp
     src/game/data/gd_unlock_conditions.cpp
     src/game/data/gd_char_data.cpp
     src/game/data/gd_char_emotion.cpp
