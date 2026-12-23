@@ -532,7 +532,7 @@ void pongCineCamMgr::UpdateState() {
             UpdatePaddleHitCount(&pInline->m_query);
             if (m_request == kStop) {
                 m_request = kNoRequest;
-                if (g_gameLogicType == 0) {
+                if (g_gameLogicType == GAME_LOGIC_MATCH) {
                     static_cast<gmLogicSinglesMatch*>(static_cast<gmLogic*>(g_pGameLogic))->PrepareServe();
                 }
                 m_state = kIdle;

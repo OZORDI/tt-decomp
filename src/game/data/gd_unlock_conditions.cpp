@@ -848,7 +848,7 @@ const char* gdUnlockConditionSpectatedMatch::GetTypeName() const {
 
 /** gdUnlockConditionSpectatedMatch::IsFulfilled @ 0x8221B3C0 | size: 0x50 */
 bool gdUnlockConditionSpectatedMatch::IsFulfilled(int event, int) {
-    const bool isSpectating = g_gameLogicType == 2;
+    const bool isSpectating = g_gameLogicType == GAME_LOGIC_SPECTATOR;
     return isSpectating && event == UNLOCK_EVENT_MATCH;
 }
 

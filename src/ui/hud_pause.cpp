@@ -53,7 +53,7 @@ enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 }
 enum DialogAnswer { ANSWER_NEXT = 1, ANSWER_PREVIOUS = 3 };
 
 bool IsWatching() {
-    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
 }
 
 const char* GetQuitMessage() {

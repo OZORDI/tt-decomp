@@ -40,7 +40,6 @@ enum DialogId : int32_t {
 
 constexpr int kSignInDialogType = 5;
 constexpr int kTournamentDialogType = 8;
-constexpr int kSpectating = 2;
 constexpr int kNoController = -1;
 
 bool IsSignedIn(int controller) {
@@ -115,7 +114,7 @@ void pongFrontendContext::UpdateGamers() {
         g_pGameData->m_controlModes[1] = gdGameData::CONTROL_CPU;
         return;
     }
-    if (g_gameLogicType == kSpectating) {
+    if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         return;
     }
     for (int player = 0; player < hudFrontEnd::kPlayerCount; ++player) {

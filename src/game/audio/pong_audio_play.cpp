@@ -64,7 +64,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
 
     rage::audMatrix listener = *pCamera;
     const rage::audVector cameraPosition = listener.m_position;
-    if (g_gameLogicType != 2 && !g_forceSpectator.IsSet()) {
+    if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !g_forceSpectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {

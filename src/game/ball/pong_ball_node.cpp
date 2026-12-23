@@ -107,7 +107,7 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 /** IsOfflineMatch @ 0x822823E0 | size: 0x50 (was io_23E0). Not in training either. */
 bool IsOfflineMatch() {
-    return !g_pGameData->IsOnlineMatch() && g_gameLogicType == 0;
+    return !g_pGameData->IsOnlineMatch() && g_gameLogicType == GAME_LOGIC_MATCH;
 }
 
 /**

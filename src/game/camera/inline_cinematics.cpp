@@ -83,7 +83,7 @@ bool IsNearPlayer(int player) {
 }
 
 bool IsSpectator() {
-    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
+    return g_gameLogicType == GAME_LOGIC_SPECTATOR || g_forceSpectator.IsSet();
 }
 
 bool IsReplay() {
@@ -93,7 +93,7 @@ bool IsReplay() {
 void EndSideShift() {
     CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
     pMatchCamera->m_sideShift.m_isEnabled = false;
-    pMatchCamera->m_sideShift.m_state = g_gameLogicType == 1;
+    pMatchCamera->m_sideShift.m_state = g_gameLogicType == GAME_LOGIC_TRAINING;
     pMatchCamera->m_sideShift.m_isServe = false;
 }
 
@@ -210,7 +210,7 @@ void inlineMiniEmote::Decide() {
     const bool isAfterScene =
         pCinematics->m_camera.m_clock.m_isFinished && pCinematics->m_camera.m_isAfterPoint;
     const bool hasScene = pCinematics->IsRunning() || pCinematics->IsWaiting();
-    const bool isPrevented = g_gameLogicType == 1 || IsSpectator() || PARAM_nominiemote.IsSet() ||
+    const bool isPrevented = g_gameLogicType == GAME_LOGIC_TRAINING || IsSpectator() || PARAM_nominiemote.IsSet() ||
                              isAfterScene || hasScene || intensity.m_isBallInPlay || IsReplay();
 
     // The player who does not show a longer emotion later.
@@ -481,7 +481,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     const gdGameData* const pSlots = g_pGameData;
     const bool isEnabledByPlayer = FieldAt<bool>(g_pOptionsData, 0x3D);
     const bool isWaiting = GetInlineCinematics()->IsWaiting();
-    if (g_gameLogicType == 1 || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
+    if (g_gameLogicType == GAME_LOGIC_TRAINING || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
         PARAM_noinline.IsSet() || isWaiting) {
         return true;
     }
