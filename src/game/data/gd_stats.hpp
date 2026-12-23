@@ -60,8 +60,9 @@ class gdStatsGroup {
 public:
     virtual void Reset() = 0;                           // [0]
     virtual const char* GetName() const = 0;            // [1]
-    virtual const gdStatValue* GetValue(int index) const = 0;   // [2]
+    // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual gdStatValue* GetValue(int index) = 0;       // [3]  same code as slot 2
+    virtual const gdStatValue* GetValue(int index) const = 0;   // [2]
     virtual int GetValueCount() const = 0;              // [4]
     virtual void GetText(char* text, int textSize, int index);  // [5]  @ 0x822193F0 (plain numbers)
 
