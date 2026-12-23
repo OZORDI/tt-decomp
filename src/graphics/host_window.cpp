@@ -89,8 +89,17 @@ void hostWindow_Update() {
     }
 }
 
-/** hostWindow_FinishFrame — any thread: the next hostWindow_Update shows the frame. */
+/**
+ * hostWindow_FinishFrame — any thread: the next hostWindow_Update shows the frame. The log tells of the frames 1, 10,
+ * 100 and so on.
+ */
 void hostWindow_FinishFrame() {
+    static uint32_t s_frameCount = 0;
+    static uint32_t s_nextReport = 1;
+    if (++s_frameCount == s_nextReport) {
+        fprintf(stderr, "[host] frame %u finished after %u ms\n", s_frameCount, SDL_GetTicks());
+        s_nextReport *= 10;
+    }
     s_isFrameFinished = true;
 }
 
