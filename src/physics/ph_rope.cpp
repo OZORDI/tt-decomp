@@ -439,7 +439,7 @@ bool phRope::AcceptsImpacts(phImpactList* impacts, phInstBehavior* otherBehavior
 
     const phBoundComposite* bound = Bound();
     phBound* firstBound = InstanceBound(own == 0 ? m_pInst : otherInstance);
-    firstBound->FindImpacts(impacts);
+    firstBound->FindImpacts(reinterpret_cast<phImpactListLayout*>(impacts));
 
     const int32_t count = impacts->m_count;
     for (int32_t i = 0; i < count; i++) {
