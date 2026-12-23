@@ -57,3 +57,14 @@ private:
     Section m_sections[kMaxSections];    // +0x00008
     int32_t m_sectionCount;              // +0x0BC88
 };
+
+/** Lets a parser call a method of an object. */
+template <class T, void (T::*kMethod)(const rmcTypeFileParser::Arguments&)> netCallback rmcMakeLoader(T* pObject) {
+    netCallback loader;
+    loader.m_object = pObject;
+    loader.m_function = reinterpret_cast<void*>(+[](void* pTarget, void* pArguments) {
+        (static_cast<T*>(pTarget)->*kMethod)(*static_cast<rmcTypeFileParser::Arguments*>(pArguments));
+    });
+    loader.m_kind = netCallback::kWithEvent;
+    return loader;
+}

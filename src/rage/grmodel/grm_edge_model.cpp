@@ -8,6 +8,8 @@
 
 #include "graphics/grc_texture.hpp"
 #include "rage/at_array.hpp"
+#include "rage/fiBinTokenizer.hpp"
+#include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
@@ -258,6 +260,34 @@ void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
         nop_8240E6D0(
             "Edgemodel packet count > 1, can cause shadow volume artifacts!  May need to increase packet size");
     }
+    // The original leaves the temporary memory selected here, and Create ends it.
     AlternateAllocatorScope usesTemporaryMemory;
     delete[] pPackets;
+}
+
+/** grmEdgeModel::Create @ 0x82375F40 | size: 0x1F0 */
+grmEdgeModel* grmEdgeModel::Create(fiStreamBuf* pStream, const char* pName) {
+    static constexpr int kVersionLength = 12;    // the version is the tenth character
+    if (pStream == nullptr) {
+        return nullptr;
+    }
+    char version[kVersionLength];
+    fiStreamBuf_Read(pStream, version, kVersionLength);
+    grmEdgeModel* pModel;
+    if (version[9] == '1') {
+        pModel = new grmEdgeModel;
+        rage::fiAsciiTokenizer tokenizer;
+        tokenizer.Start(pName, pStream);
+        pModel->Load(tokenizer);
+    } else if (version[9] == '2') {
+        pModel = new grmEdgeModel;
+        rage::fiBinTokenizer tokenizer;
+        tokenizer.Start(pName, pStream);
+        pModel->Load(tokenizer);
+    } else {
+        nop_8240E6D0("grmEdgeModel::Create - '%s' is not an em file", pName);
+        return nullptr;
+    }
+    strcpy(pModel->m_name, pName);
+    return pModel;
 }

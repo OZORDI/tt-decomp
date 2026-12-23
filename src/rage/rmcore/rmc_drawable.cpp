@@ -354,28 +354,16 @@ bool rmcDrawable::Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pPa
     return LoadSections(tokenizer, pParser, registersLoaders);
 }
 
-/** Lets a parser call a method of a drawable. */
-template <void (rmcDrawable::*kMethod)(const rmcTypeFileParser::Arguments&)>
-static netCallback MakeLoader(rmcDrawable* pDrawable) {
-    netCallback loader;
-    loader.m_object = pDrawable;
-    loader.m_function = reinterpret_cast<void*>(+[](void* pObject, void* pArguments) {
-        (static_cast<rmcDrawable*>(pObject)->*kMethod)(*static_cast<rmcTypeFileParser::Arguments*>(pArguments));
-    });
-    loader.m_kind = netCallback::kWithEvent;
-    return loader;
-}
-
 /** rmcDrawable::LoadSections @ 0x8225BDE8 | size: 0x19C */
 bool rmcDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
     rmcTypeFileParser ownParser;
     rmcTypeFileParser& parser = pParser != nullptr ? *pParser : ownParser;
     if (registersLoaders) {
-        parser.RegisterLoader("shadinggroup", "shadinggroup", MakeLoader<&rmcDrawable::LoadShaders>(this));
-        parser.RegisterLoader("lodgroup", "mesh", MakeLoader<&rmcDrawable::LoadLodGroup>(this));
-        parser.RegisterLoader("skel", "skel", MakeLoader<&rmcDrawable::LoadSkeleton>(this));
-        parser.RegisterLoader("edge", "edge", MakeLoader<&rmcDrawable::LoadEdges>(this));
-        parser.RegisterLoader("blendshapes", "blendshape", MakeLoader<&rmcDrawable::LoadBlendShapes>(this));
+        parser.RegisterLoader("shadinggroup", "shadinggroup", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadShaders>(this));
+        parser.RegisterLoader("lodgroup", "mesh", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(this));
+        parser.RegisterLoader("skel", "skel", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadSkeleton>(this));
+        parser.RegisterLoader("edge", "edge", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadEdges>(this));
+        parser.RegisterLoader("blendshapes", "blendshape", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadBlendShapes>(this));
     }
     return parser.Parse(tokenizer, false);
 }

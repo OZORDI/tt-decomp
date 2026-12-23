@@ -52,9 +52,8 @@ public:
     explicit grmEdgeModel(const grcResourceMap& map);
     virtual ~grmEdgeModel();    // [0] @ 0x82375DB8
 
-    /** Loads an *.em file, in text or in binary form. Returns null if it is neither.
-     *  TODO: not decompiled @ 0x82375F40 | size: 0x1F0. Needs rage::fiBinTokenizer: the tenth of the first 12 bytes
-     *  is '1' for text and '2' for binary; Load gets the matching tokenizer, m_name the name. */
+    /** Loads an *.em file, in text or in binary form. Returns null if it is neither. The name can have up to 39
+     *  characters. @ 0x82375F40 */
     static grmEdgeModel* Create(fiStreamBuf* pStream, const char* pName);
 
     /** Reads the edges and divides them into packets. @ 0x823764A0 */
