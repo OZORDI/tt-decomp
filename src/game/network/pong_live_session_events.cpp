@@ -358,17 +358,17 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
 
 /** Expanded inline in the original. */
 void pongLiveManager::AddSpectator(Gamer* gamer) {
-    for (int i = 0; i < m_spectatorCount; ++i) {
-        if (gamer->GetId() == m_spectators[i].m_gamer) {
+    for (int i = 0; i < m_spectatorCache.m_count; ++i) {
+        if (gamer->GetId() == m_spectatorCache.m_players[i].m_gamer) {
             return;
         }
     }
     const int number = GetSessionNumber(gamer, kSpectatorSession);
-    if (m_spectatorCount >= kMaxSpectators) {
+    if (m_spectatorCache.m_count >= kMaxSpectators) {
         nop_8240E6D0("Gamer cache is full! Could not add '%s'.", gamer->GetName());
         return;
     }
-    m_spectators[m_spectatorCount++].Set(gamer->GetId(), gamer->GetName(), number, -1, -1);
+    m_spectatorCache.m_players[m_spectatorCache.m_count++].Set(gamer->GetId(), gamer->GetName(), number, -1, -1);
 }
 
 /** Expanded inline in the original. */

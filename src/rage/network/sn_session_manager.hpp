@@ -30,6 +30,14 @@ public:
     void Init(rageAllocator* allocator, uint16_t port);
     void Shutdown();                                // @ 0x823EC378
 
+    /** For every frame. Inlined in pongLiveManager::Update. */
+    void Update(int time) {
+        m_connections.UpdateAndSend();
+        for (int i = 0; i < m_sessionCount; ++i) {
+            m_pSessions[i].Update(time);
+        }
+    }
+
     snSession& GetSession(int index) { return m_pSessions[index]; }
     /** Null when there is no such session. Inlined in the original. */
     snSession* FindSession(int index) const {

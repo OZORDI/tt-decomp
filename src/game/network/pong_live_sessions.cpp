@@ -189,6 +189,28 @@ void pongLiveManager::LeaveSessions() {
     ResetLobbyClock();
 }
 
+/**
+ * pongLiveManager::EndSession @ 0x823ADD68 | size: 0x178
+ *
+ * Ends the match session. The session of the spectators is started, not ended, if
+ * this console is its host.
+ */
+void pongLiveManager::EndSession() {
+    nop_8240E6D0("pongLiveManager::EndSession() called..");
+
+    // Without a user the original goes on with a null pointer.
+    if (!GetGamer(g_pInputDataMgr->m_activeIndex)->IsOnline()) {
+        nop_8240E6D0("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
+        return;
+    }
+
+    GetNetSession(0)->End();
+    rage::snSession* const spectators = GetNetSession(1);
+    if (spectators->IsHost() && (spectators->Exists() || spectators->IsBusy())) {
+        spectators->Start();
+    }
+}
+
 /** pongLiveManager::HasOldSession @ 0x823AE218 | size: 0x8C */
 bool pongLiveManager::HasOldSession() const {
     for (int i = 0; i < kSessionCount; ++i) {
@@ -286,4 +308,40 @@ void pongLiveManager::SetMemberPolicies() {
         SetMatchPolicies();
         SetSpectatorPolicies();
     }
+}
+
+// ── numbers ─────────────────────────────────────────────────────────────────
+
+/**
+ * pongLiveManager::GetAvailablePeerIndex @ 0x823AD240 | size: 0xBC
+ * First free slot of a session, -1 if there is none.
+ */
+int pongLiveManager::GetAvailablePeerIndex(int session) const {
+    for (int number = 0; number < kMaxNumbers; ++number) {
+        if (IsNumberFree(session, number)) {
+            return number;
+        }
+    }
+    nop_8240E6D0("pongLiveManager::GetAvailablePeerIndex() Out of peer indexes!!!");
+    return -1;
+}
+
+/**
+ * pongLiveManager::GetAvailableSpectatorIndex @ 0x823AD300 | size: 0x130
+ * A gamer who is in the match keeps the number that he has there. Others get a free
+ * number of the second session behind those that are reserved there.
+ */
+int pongLiveManager::GetAvailableSpectatorIndex(Gamer* gamer) const {
+    if (GetNetSession(0)->HasMember(gamer->GetId())) {
+        return pongnet::GetSessionNumber(gamer, 0);
+    }
+    // The original does not check that there is a second session.
+    const int reserved = GetNetSession(1)->GetOnlineSession().GetConfig().m_privateSlots;
+    for (int number = reserved; number < kMaxNumbers; ++number) {
+        if (static_cast<uint32_t>(number) >= static_cast<uint32_t>(kMaxNumbers) || IsNumberFree(1, number)) {
+            return number;
+        }
+    }
+    nop_8240E6D0("pongLiveManager::GetAvailableSpectatorIndex() Out of peer indexes!!!");
+    return -1;
 }

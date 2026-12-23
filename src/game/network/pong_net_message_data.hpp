@@ -199,6 +199,7 @@ struct netPlayerCache {
     netCachedPlayer m_players[kMaxPlayers];   // +0x000
     int32_t         m_playerCount = 0;        // +0x1C0
 
+    netPlayerCache() = default;                     // @ 0x823B35E0
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540

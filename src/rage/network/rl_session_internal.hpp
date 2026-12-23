@@ -40,6 +40,26 @@ inline bool CheckSessionStarted(const char* function, uint32_t result, const XOV
     return true;
 }
 
+/** A call goes on in the background. Inlined in the original. */
+inline bool IsPendingResult(uint32_t result) {
+    return result == kErrorIoPending || result == kErrorIoIncomplete;
+}
+
+/** Clears the state of a call and gives it an event, which is made the first time. Inlined in the original. */
+inline void PrepareOverlapped(XOVERLAPPED& overlapped, void*& event) {
+    overlapped = {};
+    if (event == nullptr) {
+        event = xam_CreateEvent(nullptr, 0, 0, nullptr);
+    }
+    overlapped.hEvent = event;
+}
+
+/** Gives a call five seconds to end before its object is used for something else. Inlined in the original. */
+inline void WaitForPendingCall(void* event) {
+    constexpr uint32_t kTimeoutMs = 5000;
+    sysThread_WaitTimeout(event, kTimeoutMs);
+}
+
 inline const char* GetLocationName(bool isLocal) { return isLocal ? "Local" : "Remote"; }
 
 inline void CloseSessionHandle(uint32_t handle) {

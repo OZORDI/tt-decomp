@@ -1,14 +1,11 @@
 /**
- * pongLiveManager.cpp — sessions and statistics of Xbox Live games
+ * pong_live_stats.cpp — what the leaderboards say about the gamers of this console
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * The one pongLiveManager is at 0x8271A7B0. It holds up to two sessions (the
- * match and, from the names in the debug texts, its spectators), the four
- * gamers at this console and the leaderboard reads.
  */
 #include <cstdint>
 
 #include "game/pong_controls.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/live_leaderboard.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_events.hpp"
@@ -25,28 +22,7 @@ namespace {
 
 // ── leaderboard reads ───────────────────────────────────────────────────────
 
-/** Leaderboard reads of the manager, an array m_statsViews. */
-enum StatsRead {
-    kReadSkillA,
-    kReadSkillB,
-    kReadWeeklyWins,
-    kReadYearlyWins,
-    kReadWeeklyLosses,
-    kReadYearlyLosses,
-    kReadWeeklyWins8,       // tournaments of eight players
-    kReadYearlyWins8,
-    kReadWeeklyWins4,       // tournaments of four players
-    kReadYearlyWins4,
-    kReadTournamentWeeklyLosses,
-    kReadTournamentYearlyLosses,
-};
-
-/** What the reads in progress are for, at +0x1C6C8. */
-enum StatsReadMode : int32_t {
-    kNoStatsRead     = 0,
-    kExhibitionStats = 1,
-    kTournamentStats = 2,
-};
+using StatsRead = pongLiveManager::StatsRead;
 
 /**
  * Reads row `rowIndex` of a leaderboard and returns the index of the local
@@ -130,18 +106,18 @@ void StoreExhibitionStats(pongLiveManager* manager) {
         }
         nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on gamer: %s row: %d",
                      gamers[i].GetName(), i);
-        StoreRowValue(manager, kReadWeeklyLosses, i, &weeklyLosses, 1, &Gamer::Totals::m_weeklyLosses,
+        StoreRowValue(manager, pongLiveManager::kReadWeeklyLosses, i, &weeklyLosses, 1, &Gamer::Totals::m_weeklyLosses,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly losses=0");
-        StoreRowValue(manager, kReadYearlyLosses, i, &yearlyLosses, 1, &Gamer::Totals::m_yearlyLosses,
+        StoreRowValue(manager, pongLiveManager::kReadYearlyLosses, i, &yearlyLosses, 1, &Gamer::Totals::m_yearlyLosses,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - yearly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - yearly losses=0");
-        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, &Gamer::Totals::m_skillA);
-        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, &Gamer::Totals::m_skillB);
-        StoreRowValue(manager, kReadYearlyWins, i, &yearlyWins, 0, &Gamer::Totals::m_yearlyWins,
+        StoreRowValue(manager, pongLiveManager::kReadSkillA, i, &skillA, 0, &Gamer::Totals::m_skillA);
+        StoreRowValue(manager, pongLiveManager::kReadSkillB, i, &skillB, 0, &Gamer::Totals::m_skillB);
+        StoreRowValue(manager, pongLiveManager::kReadYearlyWins, i, &yearlyWins, 0, &Gamer::Totals::m_yearlyWins,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - yearly wins=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - yearly wins=0");
-        StoreRowValue(manager, kReadWeeklyWins, i, &weeklyWins, 0, &Gamer::Totals::m_weeklyWins,
+        StoreRowValue(manager, pongLiveManager::kReadWeeklyWins, i, &weeklyWins, 0, &Gamer::Totals::m_weeklyWins,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly wins=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly wins=0");
     }
@@ -182,20 +158,20 @@ void StoreTournamentStats(pongLiveManager* manager) {
             continue;
         }
         nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on Gamer: %s", gamers[i].GetName());
-        AddRowValue(manager, kReadWeeklyWins8, i, &weeklyWins8, 1, weeklyWinTotals,
+        AddRowValue(manager, pongLiveManager::kReadWeeklyWins8, i, &weeklyWins8, 1, weeklyWinTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d 8pWeekWins=%d");
-        AddRowValue(manager, kReadYearlyWins8, i, &yearlyWins8, 1, yearlyWinTotals,
+        AddRowValue(manager, pongLiveManager::kReadYearlyWins8, i, &yearlyWins8, 1, yearlyWinTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d 8pYearWins=%d");
-        AddRowValue(manager, kReadWeeklyWins4, i, &weeklyWins4, 0, weeklyWinTotals,
+        AddRowValue(manager, pongLiveManager::kReadWeeklyWins4, i, &weeklyWins4, 0, weeklyWinTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d 4pWeekWins=%d");
-        AddRowValue(manager, kReadYearlyWins4, i, &yearlyWins4, 0, yearlyWinTotals,
+        AddRowValue(manager, pongLiveManager::kReadYearlyWins4, i, &yearlyWins4, 0, yearlyWinTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d 4pYearWins=%d");
-        AddRowValue(manager, kReadTournamentWeeklyLosses, i, &weeklyLosses, 1, weeklyLossTotals,
+        AddRowValue(manager, pongLiveManager::kReadTournamentWeeklyLosses, i, &weeklyLosses, 1, weeklyLossTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d WeekLosses=%d");
-        AddRowValue(manager, kReadTournamentYearlyLosses, i, &yearlyLosses, 1, yearlyLossTotals,
+        AddRowValue(manager, pongLiveManager::kReadTournamentYearlyLosses, i, &yearlyLosses, 1, yearlyLossTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d YearLosses=%d");
-        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, &Gamer::Totals::m_skillB);
-        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, &Gamer::Totals::m_skillA);
+        StoreRowValue(manager, pongLiveManager::kReadSkillB, i, &skillB, 0, &Gamer::Totals::m_skillB);
+        StoreRowValue(manager, pongLiveManager::kReadSkillA, i, &skillA, 0, &Gamer::Totals::m_skillA);
     }
 
     for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
@@ -213,89 +189,62 @@ void StoreTournamentStats(pongLiveManager* manager) {
 
 }  // namespace
 
-/**
- * pongLiveManager::GetAvailablePeerIndex @ 0x823AD240 | size: 0xBC
- * First free slot of a session, -1 if there is none.
- */
-int pongLiveManager::GetAvailablePeerIndex(int session) const {
-    for (int number = 0; number < kMaxNumbers; ++number) {
-        if (IsNumberFree(session, number)) {
-            return number;
-        }
+/** Gets the memory for the results of all leaderboards. */
+template <int Count> void pongLiveManager::StatsReadGroup<Count>::AllocateBuffer() {
+    m_bufferSize = 0;
+    for (const rage::rlStatsView* view : m_pViews) {
+        m_bufferSize += static_cast<int32_t>(view->GetBufferSize());
     }
-    nop_8240E6D0("pongLiveManager::GetAvailablePeerIndex() Out of peer indexes!!!");
-    return -1;
+    m_pBuffer = new uint8_t[static_cast<uint32_t>(m_bufferSize)];
+}
+
+/** pongLiveManager::InitStatsReads @ 0x823B05C8 | size: 0x5F0 */
+void pongLiveManager::InitStatsReads() {
+    constexpr struct {
+        uint32_t m_leaderboard;
+        uint32_t m_column;
+    } kReads[kStatsReadCount] = {   // by StatsRead
+        {0xFFFF0001, live::kColumnSkill}, {0xFFFF0000, live::kColumnSkill}, {5, live::kColumnRating},
+        {7, live::kColumnRating},         {4, live::kColumnRating},         {8, live::kColumnRating},
+        {16, live::kColumnRating},        {15, live::kColumnRating},        {14, live::kColumnRating},
+        {13, live::kColumnRating},        {18, live::kColumnRating},        {17, live::kColumnRating},
+    };
+    for (int i = 0; i < kStatsReadCount; ++i) {
+        m_statsViews[i].m_leaderboard = static_cast<int32_t>(kReads[i].m_leaderboard);
+        m_statsViews[i].AddColumn(kReads[i].m_column);
+    }
+
+    for (int i = kReadSkillA; i <= kReadYearlyLosses; ++i) {
+        m_exhibitionReads.m_pViews[i] = &m_statsViews[i];
+    }
+    m_tournamentReads.m_pViews[0] = &m_statsViews[kReadSkillA];
+    m_tournamentReads.m_pViews[1] = &m_statsViews[kReadSkillB];
+    for (int i = kReadWeeklyWins8; i <= kReadTournamentYearlyLosses; ++i) {
+        m_tournamentReads.m_pViews[i - kReadWeeklyWins8 + 2] = &m_statsViews[i];
+    }
+    m_exhibitionReads.AllocateBuffer();
+    m_tournamentReads.AllocateBuffer();
+
+    m_statsHandler.Bind<pongLiveManager, &pongLiveManager::OnStatsRead>(this);
+    m_statsHandler.Register(m_statsReader.m_notifier);
+    m_statsReadMode = kNoStatsRead;
 }
 
 /**
- * pongLiveManager::GetAvailableSpectatorIndex @ 0x823AD300 | size: 0x130
- * A gamer who is in the match keeps the number that he has there. Others get a free
- * number of the second session behind those that are reserved there.
+ * pongLiveManager::OnStatsRead @ 0x823B0D38 | size: 0x1580, called by 0x823B3F00
+ * Copies the results into the gamers of this console and tells the game about it.
  */
-int pongLiveManager::GetAvailableSpectatorIndex(Gamer* gamer) const {
-    if (GetNetSession(0)->HasMember(gamer->GetId())) {
-        return pongnet::GetSessionNumber(gamer, 0);
-    }
-    // The original does not check that there is a second session.
-    const int reserved = GetNetSession(1)->GetOnlineSession().GetConfig().m_privateSlots;
-    for (int number = reserved; number < kMaxNumbers; ++number) {
-        if (static_cast<uint32_t>(number) >= static_cast<uint32_t>(kMaxNumbers) || IsNumberFree(1, number)) {
-            return number;
-        }
-    }
-    nop_8240E6D0("pongLiveManager::GetAvailableSpectatorIndex() Out of peer indexes!!!");
-    return -1;
-}
-
-/**
- * pongLiveManager::EndSession @ 0x823ADD68 | size: 0x178
- *
- * Ends the match session. The session of the spectators is started, not ended, if
- * this console is its host.
- */
-void pongLiveManager::EndSession() {
-    nop_8240E6D0("pongLiveManager::EndSession() called..");
-
-    // Without a user the original goes on with a null pointer.
-    if (!GetGamer(g_pInputDataMgr->m_activeIndex)->IsOnline()) {
-        nop_8240E6D0("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
+void pongLiveManager::OnStatsRead(rage::rlStatsReader* reader, rage::rlStatsReader::NotifyCode code, void*) {
+    if (code != rage::rlStatsReader::kStatusChanged || reader->GetStatus() != rage::rlStatsReader::kSucceeded) {
         return;
     }
-
-    GetNetSession(0)->End();
-    rage::snSession* const spectators = GetNetSession(1);
-    if (spectators->IsHost() && (spectators->Exists() || spectators->IsBusy())) {
-        spectators->Start();
+    if (m_statsReadMode == kExhibitionStats) {
+        m_statsReadMode = kNoStatsRead;
+        StoreExhibitionStats(this);
+    } else if (m_statsReadMode == kTournamentStats) {
+        m_statsReadMode = kNoStatsRead;
+        StoreTournamentStats(this);
     }
-}
-
-/**
- * pongLiveManager_StatsReaderNotifyHandler @ 0x823B0D38 | size: 0x1580
- * (0x823B3F00 is a branch to it.)
- *
- * Called when the leaderboard reads end. Copies the results into the gamers at
- * this console and tells the game about it.
- *
- * @param request  +0x1C is its state
- * @param error    0 if the notification is the one this handler wants; its true
- *                 meaning is not established
- */
-void pongLiveManager_StatsReaderNotifyHandler(pongLiveManager* manager, void* request, int error) {
-    constexpr int kRequestDone = 2;
-    constexpr int msgUI_kStatsLoaded = 0x2018;
-    constexpr int kEveryone = 0x80;
-
-    if (error != 0 || pongnet::Field<int32_t>(request, 0x1C) != kRequestDone) {
-        return;
-    }
-    int32_t& mode = manager->m_unk1C6C8;
-    if (mode == kExhibitionStats) {
-        mode = kNoStatsRead;
-        StoreExhibitionStats(manager);
-    } else if (mode == kTournamentStats) {
-        mode = kNoStatsRead;
-        StoreTournamentStats(manager);
-    }
-    PostGameMessage(msgUI_kStatsLoaded, kEveryone, 0, nullptr);
+    PostGameMessage(msgUI::kStatsLoaded, pongnet::kEvent80, 0, nullptr);
     nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Stats read complete");
 }
