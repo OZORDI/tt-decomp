@@ -189,11 +189,9 @@ Result WaveBank::GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loop
 }
 
 /** WaveBank::GetWaveFormat @ 0x82455C10 | size: 0x5C */
-Result WaveBank::GetWaveFormat(uint16_t index, uint32_t* format) {
+void WaveBank::GetWaveFormat(uint16_t index, uint32_t* format) {
     const auto* entry = CallSlot<const WaveEntry*>(this, kSlotGetWaveEntry, index);
     std::memcpy(format, &entry->m_format, sizeof(*format));
-    // The original leaves the address of the format in the result register.
-    return kOk;
 }
 
 /** WaveBank::PostNotification @ 0x82455CD0 | size: 0x7C */

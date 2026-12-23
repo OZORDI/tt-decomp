@@ -247,7 +247,7 @@ public:
     netCallback   m_onUse;                  // +0x18  not sent, so empty in a received message
 };
 
-/** Result of a tournament match. Sent as raw bytes; constructor @ 0x823C7F80. */
+/** Result of a tournament match. Sent as raw bytes. */
 struct netMatchScore {
     enum Result : int32_t { kRunning = 0, kHomeWon = 1, kAwayWon = 2, kTie = 3 };
 
@@ -263,7 +263,7 @@ struct netMatchScore {
 };
 static_assert(sizeof(netMatchScore) == 0x58, "wrong netMatchScore layout");
 
-/** MatchScoreMessage — vtable @ 0x8206F970 */
+/** MatchScoreMessage — vtable @ 0x8206F970, constructor @ 0x823C7F80 */
 class MatchScoreMessage final : public PooledNetMessage<MatchScoreMessage, PongNetMessage, 5> {
 public:
     static constexpr const char* kTypeName = "MatchScoreMessage";
