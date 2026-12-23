@@ -46,7 +46,6 @@ extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pBallPredictManager;         // @ 0x8271A2F8
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
-extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr

@@ -26,7 +26,6 @@
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 extern void* g_pMatchConfig;                    // @ 0x8271A32C
-extern void* g_pAIDataMgr;                      // @ 0x8271A330  gdaiDataMgr
 
 /** The setting that ControllerRecord::ApplyLayout gets. */
 int32_t pongPlayer_7CC0_g(void* matchConfig);                               // @ 0x821E7CC0
@@ -515,7 +514,7 @@ static void TellComebackLogic(int32_t pointsWon0, int32_t pointsWon1) {
     const int32_t* const total = GetScore()->m_totalPoints;
     if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER) {
         if (const gdaiComeBackLogic* const pLogic =
-                static_cast<gdaiDataMgr*>(g_pAIDataMgr)->m_comeBackLogics.m_ppNodes[0]) {
+                g_pAIDataMgr->m_comeBackLogics.m_ppNodes[0]) {
             pLogic->OnScoreChanged(total[0], total[1], total[0] + pointsWon0, total[1] + pointsWon1);
         }
     }

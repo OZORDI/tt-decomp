@@ -47,7 +47,6 @@ extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
 extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
 extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr; // @ 0x8271A380
 extern gdOptionsData* g_pOptionsData;               // @ 0x8271A364
-extern gdaiDataMgr* g_pAIDataMgr;                   // @ 0x8271A330
 extern pongMatchClock* g_pongMatchTiming;           // @ 0x8271A2E8
 
 namespace {
