@@ -7,6 +7,7 @@
  * meets the racket of a chosen swing.
  */
 
+#include "rage/data/bit_set.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
@@ -25,7 +26,6 @@ extern uint32_t g_phSimulatorPtr;                             // @ 0x825F5BD0  g
 extern void* pongPlayer_1510_g(void* self);                   // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
-extern "C" void* grmDataBlock_CopyAssign(void* dst, void* src);  // @ 0x82126A30  assignment of a TimedBitSet
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
 extern "C" void rage_free(void* memory);                      // @ 0x820C00C0
 extern "C" uint32_t g_phFrameIndex;                           // @ 0x826065DC  the frame that is being filled
@@ -116,7 +116,8 @@ gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
     m_queue.m_sample.CopyFrom(other.m_queue.m_sample);
     m_unk2600   = other.m_unk2600;
     m_fudgeTime = other.m_fudgeTime;
-    grmDataBlock_CopyAssign(&m_pFlags, const_cast<uint32_t*>(&other.m_pFlags));
+    rage::BitSet_Assign(reinterpret_cast<rage::BitSetLayout*>(&m_pFlags),
+                        reinterpret_cast<const rage::BitSetLayout*>(&other.m_pFlags));
     m_outcomeTime = other.m_outcomeTime;
     reinterpret_cast<pongBallHitData*>(m_hit)->CopyFrom(*reinterpret_cast<const pongBallHitData*>(other.m_hit));
     for (int i = 0; i < kMaxBounces; ++i)

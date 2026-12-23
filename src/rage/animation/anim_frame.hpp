@@ -283,6 +283,9 @@ void AnimSkeleton_Delete(AnimSkeleton* skeleton);
 /** Works out all bone matrices from the local pose. @ 0x8214C8F8 */
 void AnimSkeleton_CalcBoneMatrices(void* skeleton);
 
+/** The reverse of AnimSkeleton_CalcBoneMatrices. @ 0x8214CAA0 */
+void AnimSkeleton_CalcLocalMatrices(void* skeleton);
+
 /** Puts every local matrix back to the rest pose. @ 0x8214C880 */
 void AnimSkeleton_ResetLocalMatrices(void* skeleton);
 

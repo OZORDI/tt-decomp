@@ -164,6 +164,30 @@ void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
 }
 
 /**
+ * AnimSkeleton_CalcLocalMatrices @ 0x8214CAA0 (was LocomotionStateAnim_CAA0_g) | size: 0x188
+ */
+void AnimSkeleton_CalcLocalMatrices(void* skeletonPtr) {
+    AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
+    const AnimSkeletonData* data = skeleton->m_data;
+    float (*bones)[16] = skeleton->m_boneMatrices;
+    AnimLocalBone* locals = skeleton->m_localBones;
+
+    alignas(16) float inverse[16];
+    if (skeleton->m_rootTransform) {
+        memcpy(inverse, skeleton->m_rootTransform, sizeof(inverse));
+        Matrix_InvertInPlace(inverse);
+        Matrix_Multiply(locals[0].m_matrix, bones[0], inverse);
+    } else {
+        memcpy(locals[0].m_matrix, bones[0], sizeof(bones[0]));
+    }
+    for (int i = 1; i < data->m_boneCount; i++) {
+        memcpy(inverse, bones[data->m_parentIndices[i]], sizeof(inverse));
+        Matrix_InvertInPlace(inverse);
+        Matrix_Multiply(locals[i].m_matrix, bones[i], inverse);
+    }
+}
+
+/**
  * AnimSkeleton_ResetLocalMatrices @ 0x8214C880 (was util_C880) | size: 0x74
  */
 void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {

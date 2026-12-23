@@ -10,8 +10,10 @@
  */
 #pragma once
 
+#include "frag_heap.hpp"
 #include "ph_archetype.hpp"
 #include "ph_bound_layout.hpp"
+#include "rage/data/bit_set.hpp"
 
 namespace rage {
 
@@ -24,7 +26,8 @@ struct fragInstLayout {
     uint32_t m_pVtable;       // +0x00
     uint32_t m_pArchetype;    // +0x04  counted reference
     uint16_t m_levelIndex;    // +0x08  0xFFFF while not in the level
-    uint8_t  m_unk0A[0x46];   // +0x0A
+    uint8_t  m_unk0A[6];      // +0x0A
+    phMat44  m_matrix;        // +0x10
     uint32_t m_flags;         // +0x50
     uint32_t m_pCacheEntry;   // +0x54
     uint8_t  m_unk58[0x18];   // +0x58
@@ -33,70 +36,77 @@ struct fragInstLayout {
     uint8_t  m_unk84[0x0C];   // +0x84
     uint32_t m_pType;         // +0x90  fragType
     uint32_t m_pTypeHolder;   // +0x94  if set, the type at its +0x18 counts instead
-    uint8_t  m_unk98[0x38];   // +0x98
+    uint32_t m_cacheKey;      // +0x98  of the instance in fragCache::m_pMap
+    uint8_t  m_unk9C[4];      // +0x9C
+    uint32_t m_packedEulers;  // +0xA0  see fragPackEulers
+    uint8_t  m_unkA4[0x2C];   // +0xA4
 };
 static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
 
-/** A list that is linked in both directions. Entry has GetLinks(). */
-template <class Entry> struct fragList {
-    uint32_t m_pLast;   // +0x00
-    uint32_t m_pFirst;  // +0x04
-    uint32_t m_count;   // +0x08
+/** What is left of an object, and in what shape it is. */
+struct fragState {
+    uint32_t m_pDamageHealth;         // +0x00  float per child, not above 0 when damaged
+    uint32_t m_pMissingGroups;        // +0x04  BitSetLayout
+    uint32_t m_pMissingChildren;      // +0x08  BitSetLayout
+    uint32_t m_pMatrices;             // +0x0C  phMat44 per child, in the object
+    uint32_t m_pLastMatrices;         // +0x10  one step before
+    uint32_t m_pUnkMatrices[2];       // +0x14  phMat44 per child, for some types
+    uint32_t m_pSkeleton;             // +0x1C  AnimSkeleton
+    uint32_t m_pBody;                 // +0x20  phArticulatedBody
+    uint32_t m_pCollider;             // +0x24  phArticulatedCollider
+    uint32_t m_pConstraints[3];       // +0x28  phPointConstraint
+    uint32_t m_pEventPlayers;         // +0x34  evtPlayer* per child
+    uint32_t m_pRope;                 // +0x38  phRope, a behaviour of the simulator
 
-    void InsertAfterLast(Entry* entry);
-    void InsertBeforeFirst(Entry* entry);
-    /** Returns the entry that came before. */
-    Entry* Remove(Entry* entry);
+    bool IsMissing(int child) const { return phGuestPtr<const BitSetLayout>(m_pMissingChildren)->Test(child); }
+    bool IsDamaged(int child) const { return phGuestPtr<const float>(m_pDamageHealth)[child] <= 0.0f; }
+
+    /** Mass of the children that are left. @ 0x82127340 */
+    static float GetMass(const void* unusedObject, const void* type, const fragState* state);
 };
+static_assert(sizeof(fragState) == 0x3C, "fragState");
 
-struct fragListLinks {
-    uint32_t m_pNext;      // +0x00
-    uint32_t m_pPrevious;  // +0x04
-};
+/** The part of AnimSkeleton (rage/animation/anim_frame.hpp) that is used here, with 32-bit pointers. */
+struct fragSkeletonLayout {
+    static constexpr uint32_t kSize = 0x28;
+    static constexpr uint32_t kLocalBoneSize = 0x50;
 
-/** Memory for nodes of one size. */
-struct fragNodePool {
-    uint8_t  m_unk00[6];   // +0x00
-    uint16_t m_freeCount;  // +0x06
-    uint32_t m_unk08;      // +0x08
-    uint32_t m_pFirstFree; // +0x0C  fragCacheNode
-};
+    uint32_t m_unk00;           // +0x00
+    uint32_t m_pData;           // +0x04  AnimSkeletonData
+    uint32_t m_pRootTransform;  // +0x08  phMat44
+    uint32_t m_pLocalBones;     // +0x0C  each starts with its matrix
+    uint32_t m_unk10;           // +0x10
+    uint32_t m_pBoneMatrices;   // +0x14  phMat44[]
 
-/** What the nodes of an entry are for is not known; here they are only given back. */
-struct fragCacheNode {
-    uint32_t      m_pNextFree;  // +0x00
-    uint32_t      m_unk04;      // +0x04
-    uint32_t      m_pPool;      // +0x08  fragNodePool
-    fragListLinks m_links;      // +0x0C
-
-    fragListLinks* GetLinks() { return &m_links; }
+    int BoneCount() const { return FieldAt<uint16_t>(phGuestPtr(m_pData), 0xC); }
 };
 
 struct fragCacheEntry {
-    fragList<fragCacheNode> m_nodes;       // +0x000
+    enum Flags : uint32_t {
+        kIsCreated   = 1 << 0,
+        kIsRequested = 1 << 1,  // Create has not run yet
+    };
+    static constexpr uint16_t kWholeObject = 0xFF;
+
+    fragList<fragPage> m_pages;            // +0x000
     uint32_t        m_lastFrame;           // +0x00C  in which it was given out
-    uint32_t        m_unk010;              // +0x010
+    uint32_t        m_flags;               // +0x010
     uint8_t         m_unk014[0x0C];        // +0x014
     phArchetypeDamp m_archetype;           // +0x020
     fragInstLayout  m_ownInst;             // +0x0E0  for parts that have broken off
     uint32_t        m_pBound;              // +0x1B0  phBoundComposite
     uint32_t        m_pInst;               // +0x1B4  the user, fragInst; can be m_ownInst
-    uint8_t         m_unk1B8[8];           // +0x1B8
+    uint32_t        m_pPose;               // +0x1B8  arguments of Create, kept if there is no type yet
+    uint16_t        m_group;               // +0x1BC
+    uint8_t         m_unk1BE[2];           // +0x1BE
     fragListLinks   m_links;               // +0x1C0  in the cache
-    uint32_t        m_pDamageHealth;       // +0x1C8  float per child, not above 0 when damaged
-    uint32_t        m_unk1CC;              // +0x1CC
-    uint32_t        m_pMissingChildren;    // +0x1D0  uint32_t**, a bit per child
-    uint8_t         m_unk1D4[0x10];        // +0x1D4
-    uint32_t        m_pSkeleton;           // +0x1E4  AnimSkeleton
-    uint8_t         m_unk1E8[8];           // +0x1E8
-    uint32_t        m_pConstraints[3];     // +0x1F0  phPointConstraint
-    uint32_t        m_pEventPlayers;       // +0x1FC  phEventPlayer* per child
-    uint32_t        m_pUpdateObject;       // +0x200  registered with the simulator
+    fragState       m_state;               // +0x1C8
     uint8_t         m_unk204[0x0C];        // +0x204
 
     static fragCacheEntry* Construct(void* memory);  // @ 0x82126F60
 
     fragListLinks* GetLinks() { return &m_links; }
+    fragInstLayout* Inst() const { return phGuestPtr<fragInstLayout>(m_pInst); }
 
     /** Takes everything away from the instance that uses the entry. @ 0x82127808 */
     void Release();
@@ -106,14 +116,44 @@ struct fragCacheEntry {
 
     /** Whether more than one child is on a bone that can turn. @ 0x82127C48 */
     bool HasTurningChildren() const;
+
+    /** Takes out children and groups; bits as in fragState. Returns the mass that is left. @ 0x821273E8 */
+    float RemoveParts(const uint32_t* childBits, const uint32_t* groupBits);
+
+    // ── frag_cache_setup.cpp ────────────────────────────────────────────────
+
+    /**
+     * Gives the entry to an instance, or without one to its own instance, which
+     * gets the type and the matrix. The rest are the arguments of Create. @ 0x8212A700
+     */
+    void SetUser(uint32_t typeHolder, uint32_t type, const phMat44* matrix, fragInstLayout* inst, uint16_t group,
+                 const fragSkeletonLayout* pose, const fragState* from);
+
+    /**
+     * Makes all parts, if that was requested. Only the parts of `group` remain, or
+     * all for kWholeObject. The state is that of another object, or else new; `pose`
+     * is used if there is no such object. @ 0x8212A808
+     */
+    void Create(uint16_t group, const fragSkeletonLayout* pose, const fragState* from);
+
+    void CreateDamage(const fragState* from);                                   // @ 0x82127D50
+    void CreateBound(const fragState* from);                                    // @ 0x82127F38
+    void SetPose(const fragState* from, const fragSkeletonLayout* pose);        // @ 0x82128200
+    void InitArchetype(uint16_t group);                                         // @ 0x82128350
+    void CreateRope();                                                          // @ 0x821286E0
+    void CreateArticulatedBody(const fragState* from);                          // @ 0x821289B8  not decompiled yet
+    void CreateConstraints();                                                   // @ 0x8212A0B0  not decompiled yet
+    void CreateEventPlayers();                                                  // @ 0x8212A3B0
+    void SetSelfCollision();                                                    // @ 0x8212A558
+    void StartContinuousEvents();                                               // @ 0x8212AAF0
 };
 static_assert(sizeof(fragCacheEntry) == 0x210, "fragCacheEntry");
 
-/** Finds what belongs to a key; open hashing. */
+/** Counts per key; each slot has a list. */
 struct fragCacheMap {
     struct Node {
         uint32_t m_key;    // +0x00
-        uint16_t m_unk04;  // +0x04
+        uint16_t m_count;  // +0x04  entries that have been made for the key
         uint32_t m_pNext;  // +0x08
     };
 
@@ -123,8 +163,35 @@ struct fragCacheMap {
     uint32_t m_pFirstFree;  // +0x0C
     uint32_t m_pNodes;      // +0x10
 
-    void Init(uint32_t capacity);  // @ 0x82126648
+    void  Init(uint32_t capacity);        // @ 0x82126648
+    Node* Find(const uint32_t* key) const;  // @ 0x82121660
+    Node* Add(uint32_t key);                // inlined in the original
+    uint32_t SlotOf(uint32_t key) const;    // inlined in the original
 };
+
+inline uint32_t fragCacheMap::SlotOf(uint32_t key) const {
+    uint32_t hash = (key << 12) + key;
+    hash ^= hash >> 22;
+    hash += hash << 4;
+    hash ^= hash >> 9;
+    hash += hash << 10;
+    hash ^= hash >> 2;
+    hash += hash << 7;
+    hash ^= hash >> 12;
+    return (hash == 0 ? 1 : hash) & (m_slotCount - 1);
+}
+
+inline fragCacheMap::Node* fragCacheMap::Add(uint32_t key) {
+    uint32_t* slot = phGuestPtr<uint32_t>(m_pSlots) + SlotOf(key);
+    Node* node = phGuestPtr<Node>(m_pFirstFree);
+    m_pFirstFree = node->m_pNext;
+    node->m_pNext = *slot;
+    *slot = AddressOf(node);
+    node->m_key = key;
+    node->m_count = 0;
+    m_count++;
+    return node;
+}
 
 struct fragCache {
     uint32_t m_capacity;                 // +0x00
@@ -145,14 +212,17 @@ struct fragCache {
 };
 static_assert(sizeof(fragCache) == 0x20, "fragCache");
 
-/** The mass of the children that are left. @ 0x82127340 */
-float fragDamage_GetMass(const void* unused, const void* type, const uint32_t* damage);
-
 /**
  * Sets the bits of a group, of its children and of all groups in it, except for
  * the group `without`. @ 0x82126FF8
  */
 void fragType_CollectGroup(const void* unused, const void* type, uint16_t group, uint32_t* childBits,
                            uint32_t* groupBits, uint16_t without);
+
+/** Euler angles in 11, 11 and 10 bits. @ 0x8223F968 */
+uint32_t fragPackEulers(const float* eulers);
+
+/** Gives the types that have it their own damping. @ 0x821192F8 */
+void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype);
 
 }  // namespace rage

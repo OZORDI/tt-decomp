@@ -121,6 +121,7 @@ set(SOURCES
     src/rage/data/rage_dat.cpp
     src/rage/data/xml_field_types.cpp
     src/rage/data/dat_parser.cpp
+    src/rage/data/bit_set.cpp
     src/rage/data/at_pool.cpp
     src/rage/data/at_types.cpp
     src/rage/data/resource_map.cpp
@@ -542,6 +543,8 @@ set(SOURCES
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/frag_cache.cpp
+    src/physics/frag_cache_setup.cpp
+    src/physics/frag_heap.cpp
     src/physics/frag_type_child.cpp
     src/rage/event/evt_player.cpp
     src/rage/spatialdata/spd_shaft.cpp

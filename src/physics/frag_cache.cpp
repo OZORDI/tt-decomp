@@ -5,11 +5,14 @@
 
 #include "frag_cache.hpp"
 
-#include "frag_type_child.hpp"
+#include "frag_cache_internal.hpp"
+#include "ph_articulated_body.hpp"
+#include "ph_articulated_collider.hpp"
 #include "ph_contact_groups.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
+#include "ph_rope.hpp"
 #include "ph_world.hpp"
 
 #include <float.h>
@@ -19,11 +22,14 @@ struct phArchetypeRef;  // an archetype
 
 extern void*       g_phSimulatorPtr;        // @ 0x825F5BD0
 extern void*       lbl_826065E4;            // @ 0x826065E4  the physics level
-extern void*       g_creatureManager;       // @ 0x826063B8  the manager of breakable objects
-extern uint8_t     g_phBoundRefCounting;    // @ 0x826064E1  bounds and archetypes are only released when this is set
+extern uint8_t lbl_825D2C78[];  // @ 0x825D2C78  type descriptor of rage::phBound
+extern uint8_t lbl_825D2C94[];  // @ 0x825D2C94  rage::phBoundComposite
+extern uint8_t lbl_825D4520[];  // @ 0x825D4520  rage::phInstBehavior
+extern uint8_t lbl_825D4544[];  // @ 0x825D4544  rage::phRope
 extern const float g_identityMatrixRef[16];  // @ 0x825CB800
 
-int   phBound_Release(void* bound, int destroyAtZero);                  // @ 0x8228CEE0
+void* rlEvent_Init(void* object, int offset, void* fromType, void* toType,
+                   int isReference);                                    // @ 0x82430978  __RTDynamicCast
 int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 extern "C" uint16_t datRef_Release(void* object);                                  // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
@@ -54,7 +60,6 @@ const int kAfterReset = 52;       // @ 0x82121488
 // In the manager of breakable objects
 const uint32_t kManagerView = 0x20;         // the view that instances are tested with
 const uint32_t kManagerCamera = 0x100;
-const uint32_t kManagerClock = 0x2F0;       // pointer to an object with the number of the frame at +8
 const uint32_t kManagerOnNewInst = 0x31C;   // phFunctor
 
 const uint32_t kViewPlanes = 0x1B0;  // phVec4[6]; the distance is in w
@@ -65,23 +70,7 @@ phSimulator* Simulator() {
 }
 
 uint32_t CurrentFrame() {
-    return FieldAt<uint32_t>(PointerAt(g_creatureManager, kManagerClock), 8);
-}
-
-const fragTypeLayout* GetType(const fragInstLayout* inst) {
-    const uint32_t type =
-        inst->m_pTypeHolder != 0 ? FieldAt<uint32_t>(phGuestPtr(inst->m_pTypeHolder), 0x18) : inst->m_pType;
-    return phGuestPtr<const fragTypeLayout>(type);
-}
-
-const fragTypeChildLayout* GetChild(const fragTypeLayout* type, int index) {
-    return phGuestPtr<const fragTypeChildLayout>(phGuestPtr<const uint32_t>(type->m_pChildren)[index]);
-}
-
-/** `missing` is the address of a pointer to the bits. */
-bool IsMissing(uint32_t missing, int child) {
-    const uint32_t* bits = phGuestPtr<const uint32_t>(*phGuestPtr<const uint32_t>(missing));
-    return (bits[child >> 5] & (1u << (child & 31))) != 0;
+    return Cache()->m_frame;
 }
 
 bool IsVisible(const uint8_t* view, const phVec4& centre, float radius) {
@@ -94,16 +83,43 @@ bool IsVisible(const uint8_t* view, const phVec4& centre, float radius) {
     return true;
 }
 
-void ReleaseBound(uint32_t* bound) {
-    if (*bound != 0) {
-        phBound_Release(phGuestPtr(*bound), 1);
-    }
-    *bound = 0;
-}
-
 void ReleaseArchetype(uint32_t archetype) {
     if (archetype != 0) {
         phArchetype_Release(phGuestPtr<phArchetypeRef>(archetype), true);
+    }
+}
+
+void AddBits(uint32_t set, const uint32_t* bits) {
+    const BitSetLayout* target = phGuestPtr<const BitSetLayout>(set);
+    const int wordCount = target->m_wordCount < 4 ? target->m_wordCount : 4;
+    for (int i = 0; i < wordCount; i++) {
+        phGuestPtr<uint32_t>(target->m_pWords)[i] |= bits[i];
+    }
+}
+
+/** Takes the links that have no children any more out of the articulated body. */
+void RemoveUnusedLinks(const fragState& state, int childCount) {
+    phArticulatedBody* body = phGuestPtr<phArticulatedBody>(state.m_pBody);
+    phArticulatedCollider* collider = phGuestPtr<phArticulatedCollider>(state.m_pCollider);
+    uint8_t isUsed[32] = {};
+    for (int i = childCount - 1; i > 0; i--) {
+        if (!state.IsMissing(i)) {
+            isUsed[collider->LinkOfComponent(i)] = 1;
+        }
+    }
+    for (int link = body->m_linkCount - 1; link > 0; link--) {
+        if (isUsed[link]) {
+            continue;
+        }
+        void* bound = PointerAt(PointerAt(phGuestPtr(collider->m_pInstance), 4), 0xC);
+        const phBoundCompositeLayout* composite =
+            static_cast<const phBoundCompositeLayout*>(rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0));
+        const int partCount = composite->m_childCount;
+        for (int i = 0; i < partCount; i++) {
+            int32_t& linkOfPart = collider->m_componentLink[i];
+            linkOfPart = linkOfPart > link ? linkOfPart - 1 : linkOfPart == link ? 0 : linkOfPart;
+        }
+        body->RemoveLink(link);
     }
 }
 
@@ -114,77 +130,12 @@ float BoundRadius(const fragInstLayout* inst) {
 
 }  // namespace
 
-// ── Lists ───────────────────────────────────────────────────────────────────
-
-template <class Entry> void fragList<Entry>::InsertAfterLast(Entry* entry) {
-    fragListLinks* links = entry->GetLinks();
-    if (m_pLast != 0) {
-        const uint32_t last = m_pLast;
-        fragListLinks* lastLinks = phGuestPtr<Entry>(last)->GetLinks();
-        links->m_pNext = lastLinks->m_pNext;
-        if (links->m_pNext != 0) {
-            phGuestPtr<Entry>(links->m_pNext)->GetLinks()->m_pPrevious = AddressOf(entry);
-        } else {
-            m_pLast = AddressOf(entry);
-        }
-        lastLinks->m_pNext = AddressOf(entry);
-        links->m_pPrevious = last;
-    } else {
-        m_pLast = AddressOf(entry);
-        m_pFirst = AddressOf(entry);
-        links->m_pPrevious = 0;
-        links->m_pNext = 0;
-    }
-    m_count++;
-}
-
-template <class Entry> void fragList<Entry>::InsertBeforeFirst(Entry* entry) {
-    fragListLinks* links = entry->GetLinks();
-    if (m_pLast != 0) {
-        const uint32_t first = m_pFirst;
-        fragListLinks* firstLinks = phGuestPtr<Entry>(first)->GetLinks();
-        links->m_pPrevious = firstLinks->m_pPrevious;
-        if (links->m_pPrevious != 0) {
-            phGuestPtr<Entry>(links->m_pPrevious)->GetLinks()->m_pNext = AddressOf(entry);
-        } else {
-            m_pFirst = AddressOf(entry);
-        }
-        firstLinks->m_pPrevious = AddressOf(entry);
-        links->m_pNext = first;
-    } else {
-        m_pLast = AddressOf(entry);
-        m_pFirst = AddressOf(entry);
-        links->m_pPrevious = 0;
-        links->m_pNext = 0;
-    }
-    m_count++;
-}
-
-/** For the entries of the cache @ 0x82126858 | size: 0x84; inline for nodes */
-template <class Entry> Entry* fragList<Entry>::Remove(Entry* entry) {
-    fragListLinks* links = entry->GetLinks();
-    const uint32_t previous = links->m_pPrevious;
-    const uint32_t next = links->m_pNext;
-    if (next != 0) {
-        phGuestPtr<Entry>(next)->GetLinks()->m_pPrevious = previous;
-    } else {
-        m_pLast = previous;
-    }
-    if (previous != 0) {
-        phGuestPtr<Entry>(previous)->GetLinks()->m_pNext = next;
-    } else {
-        m_pFirst = next;
-    }
-    links->m_pPrevious = 0;
-    links->m_pNext = 0;
-    m_count--;
-    return phGuestPtr<Entry>(previous);
-}
+// ── Map ─────────────────────────────────────────────────────────────────────
 
 template struct fragList<fragCacheEntry>;
-template struct fragList<fragCacheNode>;
+template struct fragList<fragPage>;
 
-// ── Map ─────────────────────────────────────────────────────────────────────
+// ── Counts per key ──────────────────────────────────────────────────────────
 
 /**
  * fragCacheMap::Init @ 0x82126648 (was atSingleton_6648_wrh) | size: 0x1A0
@@ -207,7 +158,7 @@ void fragCacheMap::Init(uint32_t capacity) {
     Node* nodes = phGuestPtr<Node>(phHeap_Allocate(phHeap_ArraySize(capacity, sizeof(Node))));
     if (nodes != nullptr) {
         for (int i = 0; i <= static_cast<int>(capacity - 1); i++) {
-            nodes[i].m_unk04 = 0;
+            nodes[i].m_count = 0;
         }
     }
     m_pNodes = AddressOf(nodes);
@@ -218,6 +169,15 @@ void fragCacheMap::Init(uint32_t capacity) {
     }
     nodes[capacity - 1].m_pNext = 0;
     memset(phGuestPtr(m_pSlots), 0, m_slotCount * sizeof(uint32_t));
+}
+
+/** fragCacheMap::Find @ 0x82121660 (was pongCreatureInst_1660_w) | size: 0xB0 */
+fragCacheMap::Node* fragCacheMap::Find(const uint32_t* key) const {
+    Node* node = phGuestPtr<Node>(phGuestPtr<const uint32_t>(m_pSlots)[SlotOf(*key)]);
+    while (node != nullptr && node->m_key != *key) {
+        node = phGuestPtr<Node>(node->m_pNext);
+    }
+    return node;
 }
 
 // ── Cache ───────────────────────────────────────────────────────────────────
@@ -343,10 +303,10 @@ fragCacheEntry* fragCache::Acquire() {
 /** fragCacheEntry::Construct @ 0x82126F60 (was ke_6F60) | size: 0x98 */
 fragCacheEntry* fragCacheEntry::Construct(void* memory) {
     fragCacheEntry* entry = static_cast<fragCacheEntry*>(memory);
-    entry->m_nodes.m_pFirst = 0;
-    entry->m_nodes.m_pLast = 0;
-    entry->m_nodes.m_count = 0;
-    entry->m_unk010 = 0;
+    entry->m_pages.m_pFirst = 0;
+    entry->m_pages.m_pLast = 0;
+    entry->m_pages.m_count = 0;
+    entry->m_flags = 0;
     phArchetypeDamp::Construct(&entry->m_archetype);
     ke_D220(&entry->m_ownInst, nullptr, g_identityMatrixRef, 0);
     entry->m_pBound = 0;
@@ -363,23 +323,23 @@ fragCacheEntry* fragCacheEntry::Construct(void* memory) {
 void fragCacheEntry::Release() {
     phSimulator* simulator = Simulator();
     for (int i = 2; i >= 0; i--) {
-        if (m_pConstraints[i] != 0) {
-            simulator->Contacts()->ReleaseConstraint(phGuestPtr<phPointConstraint>(m_pConstraints[i]));
+        if (m_state.m_pConstraints[i] != 0) {
+            simulator->Contacts()->ReleaseConstraint(phGuestPtr<phPointConstraint>(m_state.m_pConstraints[i]));
         }
     }
-    if (m_pUpdateObject != 0) {
-        simulator->RemoveEntry(phGuestPtr(m_pUpdateObject));
+    if (m_state.m_pRope != 0) {
+        simulator->RemoveEntry(phGuestPtr(m_state.m_pRope));
     }
 
     for (int i = 0; i < GetType(phGuestPtr<const fragInstLayout>(m_pInst))->m_childCount; i++) {
-        uint32_t* players = phGuestPtr<uint32_t>(m_pEventPlayers);
+        uint32_t* players = phGuestPtr<uint32_t>(m_state.m_pEventPlayers);
         if (players[i] != 0) {
             evtPlayer_Stop(phGuestPtr<evtPlayerLayout>(players[i]), 1.0f);
-            phGuestPtr<uint32_t>(m_pEventPlayers)[i] = 0;
+            phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i] = 0;
         }
     }
-    if (m_pSkeleton != 0) {
-        datRef_Release(PointerAt(phGuestPtr(m_pSkeleton), 4));  // its data
+    if (m_state.m_pSkeleton != 0) {
+        datRef_Release(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4));  // its data
     }
     for (int i = 0; i < phGuestPtr<const phBoundCompositeLayout>(m_pBound)->m_childCount; i++) {
         ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
@@ -428,16 +388,16 @@ void fragCacheEntry::Release() {
         }
     }
 
-    for (fragCacheNode* node = phGuestPtr<fragCacheNode>(m_nodes.m_pLast); node != nullptr;) {
-        fragCacheNode* previous = m_nodes.Remove(node);
-        fragNodePool* pool = phGuestPtr<fragNodePool>(node->m_pPool);
-        node->m_pNextFree = pool->m_pFirstFree;
+    for (fragPage* node = phGuestPtr<fragPage>(m_pages.m_pLast); node != nullptr;) {
+        fragPage* previous = m_pages.Remove(node);
+        fragPagePool* pool = phGuestPtr<fragPagePool>(node->m_pPool);
+        node->m_pFree = pool->m_pFirstFree;
         pool->m_pFirstFree = AddressOf(node);
         pool->m_freeCount++;
         node = previous;
     }
     ReleaseBound(&m_archetype.m_pBound);
-    m_unk010 = 0;
+    m_flags = 0;
     m_pInst = 0;
 }
 
@@ -453,7 +413,7 @@ bool fragCacheEntry::HasTurningChildren() const {
 
     bool foundOne = false;
     for (int i = 0; i < type->m_childCount; i++) {
-        if (IsMissing(m_pMissingChildren, i)) {
+        if (m_state.IsMissing(i)) {
             continue;
         }
         const int16_t bone = GetChild(type, i)->m_boneIndex;
@@ -501,10 +461,10 @@ void fragCacheEntry::SetMass(float mass) {
     float* masses = static_cast<float*>(__builtin_alloca(childCount * sizeof(float)));
     for (int i = 0; i < childCount; i++) {
         // The bound has no children that are missing, so their values are not needed.
-        if (IsMissing(m_pMissingChildren, i)) {
+        if (m_state.IsMissing(i)) {
             continue;
         }
-        const bool damaged = phGuestPtr<const float>(m_pDamageHealth)[i] <= 0.0f;
+        const bool damaged = m_state.IsDamaged(i);
         inertias[i] = phGuestPtr<const phVec4>(damaged ? type->m_pDamagedInertias : type->m_pPristineInertias)[i];
         masses[i] = damaged ? GetChild(type, i)->m_damagedMass : GetChild(type, i)->m_pristineMass;
     }
@@ -513,21 +473,73 @@ void fragCacheEntry::SetMass(float mass) {
     phGuestVCall<14>(&m_archetype, AddressOf(&inertia));  // phArchetypePhys::SetAngInertia
 }
 
+/** fragCacheEntry::RemoveParts @ 0x821273E8 (was phArticulatedCollider_73E8) | size: 0x420 */
+float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* groupBits) {
+    const fragTypeLayout* type = GetType(Inst());
+    AddBits(m_state.m_pMissingChildren, childBits);
+    AddBits(m_state.m_pMissingGroups, groupBits);
+
+    if (m_state.m_pBody != 0) {
+        RemoveUnusedLinks(m_state, type->m_childCount);
+    }
+    if (m_state.m_pRope != 0) {
+        phRopeLayout* rope =
+            static_cast<phRopeLayout*>(rlEvent_Init(phGuestPtr(m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
+        for (int i = type->m_childCount - 1; i > 0; i--) {
+            const int32_t edge = phGuestPtr<const int32_t>(rope->m_pEdgeOfPart)[i];
+            if (m_state.IsMissing(i) && edge != -1) {
+                rope->RemoveEdge(edge);
+            }
+        }
+    }
+
+    float mass = 0.0f;
+    for (int i = 0; i < type->m_childCount; i++) {
+        if (m_state.IsMissing(i)) {
+            ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundCompositeLayout>(m_pBound)->m_pChildren)[i]);
+        } else {
+            const fragTypeChildLayout* child = GetChild(type, i);
+            mass += m_state.IsDamaged(i) ? child->m_damagedMass : child->m_pristineMass;
+        }
+    }
+    for (int i = 0; i < type->m_childCount; i++) {
+        evtPlayerLayout* player = phGuestPtr<evtPlayerLayout>(phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i]);
+        if (player != nullptr && m_state.IsMissing(i)) {
+            evtPlayer_Stop(player, 1.0f);
+            phGuestPtr<uint32_t>(m_state.m_pEventPlayers)[i] = 0;
+        }
+    }
+    return mass;
+}
+
 // ── Types ───────────────────────────────────────────────────────────────────
 
-/** fragDamage_GetMass @ 0x82127340 (was pongCreatureInst_7340_w) | size: 0xA4 */
-float fragDamage_GetMass(const void* /*unused*/, const void* type, const uint32_t* damage) {
+/** fragState::GetMass @ 0x82127340 (was pongCreatureInst_7340_w) | size: 0xA4 */
+float fragState::GetMass(const void* /*unusedObject*/, const void* type, const fragState* state) {
     const fragTypeLayout* layout = static_cast<const fragTypeLayout*>(type);
     float mass = 0.0f;
     for (int i = 0; i < layout->m_childCount; i++) {
-        if (IsMissing(damage[2], i)) {
-            continue;
+        if (!state->IsMissing(i)) {
+            const fragTypeChildLayout* child = GetChild(layout, i);
+            mass += state->IsDamaged(i) ? child->m_damagedMass : child->m_pristineMass;
         }
-        const bool damaged = phGuestPtr<const float>(damage[0])[i] <= 0.0f;
-        const fragTypeChildLayout* child = GetChild(layout, i);
-        mass += damaged ? child->m_damagedMass : child->m_pristineMass;
     }
     return mass;
+}
+
+/** fragType_CopyDamping @ 0x821192F8 (was pongCreatureInst_92F8_p42) | size: 0xA0 */
+void fragType_CopyDamping(const void* type, phArchetypeDamp* archetype) {
+    if (archetype == nullptr) {
+        return;
+    }
+    for (int i = 0; i < phArchetypeDamp::kDampingTypeCount; i++) {
+        const phVec4& damping = static_cast<const fragTypeLayout*>(type)->m_damping[i];
+        const bool isSet = damping.x != 0.0f || damping.y != 0.0f || damping.z != 0.0f;
+        archetype->m_dampingEnabled[i] = isSet;
+        if (isSet) {
+            memcpy(archetype->m_damping[i], &damping, sizeof(damping));
+        }
+    }
 }
 
 /** fragType_CollectGroup @ 0x82126FF8 (was util_6FF8) | size: 0xF8 */

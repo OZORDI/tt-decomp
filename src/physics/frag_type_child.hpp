@@ -78,9 +78,14 @@ struct fragTypeGroupLayout {
 };
 static_assert(sizeof(fragTypeGroupLayout) == 0x44, "fragTypeGroupLayout");
 
-/** The part of rage::fragType [vtable @ 0x82032CA4] that is used here. */
+/** The part of rage::fragType [vtable @ 0x82032CA4] that is used here; see also game/creature/frag_type.hpp. */
 struct fragTypeLayout {
-    uint8_t  m_unk000[0xA4];       // +0x000
+    enum Flags : uint8_t { kCloneBoundPartsInCache = 1 << 3 };
+    static constexpr uint8_t kNoArtAsset = 0xFF;
+
+    uint8_t  m_unk000[0x40];       // +0x000
+    phVec4   m_damping[6];         // +0x040  linear C, V, V2, angular C, V, V2; 0 = that of the archetype
+    uint32_t m_pName;              // +0x0A0
     uint32_t m_pCommonDrawable;    // +0x0A4  fragDrawable
     uint32_t m_pUnkChild;          // +0x0A8  fragTypeChild that is in no group
     uint32_t m_unk0AC;             // +0x0AC
@@ -91,12 +96,25 @@ struct fragTypeLayout {
     uint32_t m_pBound;             // +0x0C0  phBoundComposite
     uint32_t m_pPristineInertias;  // +0x0C4  phVec4 per child
     uint32_t m_pDamagedInertias;   // +0x0C8  phVec4 per child
-    uint8_t  m_unk0CC[0xDE];       // +0x0CC
+    uint32_t m_pChildMatrices;     // +0x0CC  phMat44 per child; may be null
+    uint32_t m_pSelfCollisionA;    // +0x0D0  uint8_t[], groups that can hit each other
+    uint32_t m_pSelfCollisionB;    // +0x0D4
+    uint8_t  m_unk0D8[0xD0];       // +0x0D8
+    uint8_t  m_selfCollisionCount; // +0x1A8
+    uint8_t  m_unk1A9;             // +0x1A9
     uint8_t  m_groupCount;         // +0x1AA
     uint8_t  m_childCount;         // +0x1AB
     uint8_t  m_rootGroupCount;     // +0x1AC
+    uint8_t  m_damageRegions;      // +0x1AD
+    uint8_t  m_unk1AE;             // +0x1AE
+    uint8_t  m_flags;              // +0x1AF
+    uint8_t  m_unk1B0[0x0D];       // +0x1B0
+    uint8_t  m_becomeRope;         // +0x1BD
+    uint8_t  m_artAssetId;         // +0x1BE
+    uint8_t  m_attachBottomEnd;    // +0x1BF
 };
 static_assert(offsetof(fragTypeLayout, m_groupCount) == 0x1AA, "fragTypeLayout");
+static_assert(offsetof(fragTypeLayout, m_attachBottomEnd) == 0x1BF, "fragTypeLayout");
 
 /** The arguments of the functions that rmcTypeFileParser calls, in the original layout. */
 struct fragLoaderArguments {
