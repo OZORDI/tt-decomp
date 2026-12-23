@@ -127,8 +127,8 @@ static bool AddVertexImpacts(const phBoundGeometryLayout* mesh, const CapsuleInM
     const phMat44* matrixA = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
     const phMat44* matrixB = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
     const phVec4* vertices = phGuestPtr<const phVec4>(mesh->m_pVertices);
-    const uint16_t* listed = phGuestPtr<const uint16_t>(mesh->m_unk90);
-    const int count = static_cast<int>(mesh->m_isCulled ? mesh->m_unk8C : mesh->m_vertexCount);
+    const uint16_t* listed = phGuestPtr<const uint16_t>(mesh->m_pListedVertices);
+    const int count = static_cast<int>(mesh->m_isCulled ? mesh->m_listedVertexCount : mesh->m_vertexCount);
     void* other = const_cast<phBoundCapsuleLayout*>(capsule.bound);
 
     bool full = false;

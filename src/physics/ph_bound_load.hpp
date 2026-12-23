@@ -9,12 +9,26 @@
 
 uint32_t phBound_LoadMaterial(void* tokenizer);  // @ 0x8228D308
 
+/** Bits of g_phCollisionFlags. */
+const uint32_t kReportEmptyBounds = 1;
+const uint32_t kAlwaysCheckPolygons = 2;
+const uint32_t kRemoveBadPolygons = 8;
+const uint32_t kTrustPolygons = 0x10;
+
 /** Skips a field name of up to 63 characters and reads the number after it. */
 inline float phBoundLoad_NamedFloat(void* tokenizer) {
     char name[64];
     name[0] = '\0';
     phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
     return phTokenizer_GetFloat(tokenizer);
+}
+
+/** The same for a whole number. */
+inline int phBoundLoad_NamedInt(void* tokenizer) {
+    char name[64];
+    name[0] = '\0';
+    phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
+    return phTokenizer_GetInt(tokenizer);
 }
 
 /** Optional "centroid:" and "cg:" vectors. Without the second, the first is also the centre of gravity. */

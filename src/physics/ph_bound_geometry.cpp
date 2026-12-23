@@ -13,7 +13,7 @@
 
 static const int32_t kNoCurrentMaterial = -1;
 
-extern uint32_t g_phDebugFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
+extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 extern "C" void nop_8240E6D0(const char* format, ...);
 namespace rage { void rage_1058(void*); }                                  // @ 0x82291058, frees the mesh arrays
@@ -38,8 +38,8 @@ void phBoundGeometry_Constructor(void* self) {
     bound->m_isCulled = 0;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
     bound->m_pListedPolygons = 0;
-    bound->m_unk8C = 0xFFFFFFFF;
-    bound->m_unk90 = 0;
+    bound->m_listedVertexCount = 0xFFFFFFFF;
+    bound->m_pListedVertices = 0;
     bound->m_vertexCount = 0;
     bound->m_polygonCount = 0;
     bound->m_pMaterials = 0;
@@ -59,8 +59,8 @@ void ph_ctor_FFD8(void* self, void* resource) {
     bound->m_pVtable = 0x82058DD4;
     bound->m_listedPolygonCount = 0xFFFFFFFF;
     bound->m_pListedPolygons = 0;
-    bound->m_unk8C = 0xFFFFFFFF;
-    bound->m_unk90 = 0;
+    bound->m_listedVertexCount = 0xFFFFFFFF;
+    bound->m_pListedVertices = 0;
     for (uint32_t offset = 0x70; offset <= 0x7C; offset += 4) {
         ph_AdvanceSegmentedPtr(resource, static_cast<uint8_t*>(self) + offset);
     }
@@ -188,7 +188,7 @@ int phBoundGeometry_GetMaterialIndexFromPartIndex(const void* self, int partInde
         return phPolygon_GetMaterialIndex(&phGuestPtr<const phPolygonLayout>(bound->m_pPolygons)[partIndex]);
     }
 
-    if (g_phDebugFlags & 0x200) {
+    if (g_phCollisionFlags & 0x200) {
         nop_8240E6D0("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
         nop_8240E6D0("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
@@ -242,6 +242,16 @@ void phBoundGeometry::Destructor(int shouldFree) {
     if (shouldFree & 1) {
         rage_free(this);
     }
+}
+
+/** Slot 0 of rage::phBoundGeomCullable @ 0x822BB2D8 | size: 0x5C. Bit 0 of `flags` frees the memory. */
+void* phBoundGeomCullable_Delete(void* self, uint32_t flags) {
+    phLayout<phBoundLayout>(self)->m_pVtable = 0x82058E7C;
+    rage::rage_1058(self);
+    if ((flags & 1) != 0) {
+        rage_free(self);
+    }
+    return self;
 }
 
 /** @ 0x82228C58 | size: 0xC. Does not read `this`; returns the object the material selectors call. */
@@ -368,19 +378,11 @@ void phBoundGeometry_CalculateCentre(const void* self, phVec4* outCentre) {
 
 // ── Neighbours ──────────────────────────────────────────────────────────────
 
-extern "C" uint8_t rage_FindSingleton(void* block);  // @ 0x820F90D0, whether the address registry owns a block
-
 /** Entry of the list of polygons that use a vertex. */
 struct PolygonUse {
     uint32_t m_polygon;  // +0x00
     uint32_t m_pNext;    // +0x04  PolygonUse
 };
-
-static void FreeToHeap(uint32_t block) {
-    if (rage_FindSingleton(phGuestPtr(block)) == 0) {
-        phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
-    }
-}
 
 /**
  * phBoundGeometry_FindNeighbours @ 0x822B02A0 | size: 0x3F0
@@ -454,11 +456,11 @@ void phBoundGeometry_FindNeighbours(void* self, const char* fileName) {
     for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
         for (uint32_t address = usesOfVertex[i]; address != 0;) {
             const uint32_t next = phGuestPtr<PolygonUse>(address)->m_pNext;
-            FreeToHeap(address);
+            phHeap_Free(address);
             address = next;
         }
     }
     if (usesOfVertex != nullptr) {
-        FreeToHeap(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
+        phHeap_Free(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(usesOfVertex)));
     }
 }

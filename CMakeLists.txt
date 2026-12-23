@@ -393,6 +393,7 @@ set(SOURCES
     src/anim/resource_fixup.cpp
 
     # Physics
+    src/physics/ph_octree.cpp
     src/physics/ph_physics.cpp
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
@@ -406,7 +407,9 @@ set(SOURCES
     src/physics/ph_mesh_inertia.cpp
     src/physics/ph_mesh_vertex_impacts.cpp
     src/physics/ph_bound_octree.cpp
+    src/physics/ph_bound_otgrid.cpp
     src/physics/ph_bound_primitives.cpp
+    src/physics/ph_bound_quadtree.cpp
     src/physics/ph_instances.cpp
     src/physics/ph_joints.cpp
     src/physics/ph_object.cpp
@@ -418,12 +421,14 @@ set(SOURCES
     src/physics/ph_articulated_collider_state.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
+    src/physics/ph_bound_composite_tests.cpp
     src/physics/ph_bound_load.cpp
     src/physics/ph_bound_misnamed.cpp
     src/physics/ph_bound_polygon.cpp
     src/physics/ph_bound_ribbon.cpp
     src/physics/ph_bound_sphere.cpp
     src/physics/ph_impact_list.cpp
+    src/physics/ph_quadtree.cpp
     src/physics/ph_segment_tests.cpp
     src/physics/ph_sphere_sweep.cpp
     src/physics/ph_polygon_overlap.cpp

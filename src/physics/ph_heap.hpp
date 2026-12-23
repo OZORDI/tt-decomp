@@ -15,6 +15,25 @@ struct phHeapSelection {
     uint32_t m_pBase;      // +0x08
     int32_t  m_depth;      // +0x0C
     uint32_t m_pPrevious;  // +0x10
+
+    /** Selects the base heap. If it is current already, only counts. */
+    void EnterBase() {
+        if (m_pCurrent == m_pBase) {
+            m_depth++;
+        } else {
+            m_pPrevious = m_pCurrent;
+            m_pCurrent = m_pBase;
+        }
+    }
+
+    void LeaveBase() {
+        if (m_depth != 0) {
+            m_depth--;
+        } else {
+            m_pCurrent = m_pPrevious;
+            m_pPrevious = 0;
+        }
+    }
 };
 
 inline phHeapSelection* phHeap_Selection() {
@@ -27,26 +46,20 @@ inline uint32_t phHeap_Allocate(uint32_t size) {
     return phGuestVCall<1, uint32_t>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), size, 0x10u);
 }
 
+extern "C" uint8_t rage_FindSingleton(void* block);  // @ 0x820F90D0, whether the address registry owns a block
+
+/** Gives a block back to the thread's current heap unless the address registry owns it. */
+inline void phHeap_Free(uint32_t block) {
+    if (rage_FindSingleton(phGuestPtr(block)) == 0) {
+        phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
+    }
+}
+
 /** While this object exists the thread allocates from its base heap. */
 class phBaseHeapScope {
 public:
-    phBaseHeapScope() : m_heaps(phHeap_Selection()) {
-        if (m_heaps->m_pCurrent == m_heaps->m_pBase) {
-            m_heaps->m_depth++;
-        } else {
-            m_heaps->m_pPrevious = m_heaps->m_pCurrent;
-            m_heaps->m_pCurrent = m_heaps->m_pBase;
-        }
-    }
-
-    ~phBaseHeapScope() {
-        if (m_heaps->m_depth != 0) {
-            m_heaps->m_depth--;
-        } else {
-            m_heaps->m_pCurrent = m_heaps->m_pPrevious;
-            m_heaps->m_pPrevious = 0;
-        }
-    }
+    phBaseHeapScope() : m_heaps(phHeap_Selection()) { m_heaps->EnterBase(); }
+    ~phBaseHeapScope() { m_heaps->LeaveBase(); }
 
     phBaseHeapScope(const phBaseHeapScope&) = delete;
     phBaseHeapScope& operator=(const phBaseHeapScope&) = delete;
