@@ -24,7 +24,7 @@ void cmPrintMessage(const char* pFormat, ...) {
     char text[0x110];
     va_list arguments;
     va_start(arguments, pFormat);
-    std::vsnprintf(text, sizeof(text), pFormat, arguments);
+    std::vsprintf(text, pFormat, arguments);
     va_end(arguments);
     nop_8240E6D0(text);
 }

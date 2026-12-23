@@ -13,11 +13,6 @@
 extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 extern "C" int snprintf(char* text, size_t size, const char* format, ...);
 
-// The address of its type information identifies a class, as in asset_versions.cpp.
-static const uint32_t kAssetVersionsTypeId = 0x825C5864;
-static const uint32_t kAssetVersionsCharTypeId = 0x825C5868;
-static const uint32_t kAssetVersionsCharSpecificTypeId = 0x825C586C;
-
 int32_t g_ambientCharVersion = 0;       // @ 0x82606500  "CharAmbient"
 int32_t g_instCrowdVersion = 0;         // @ 0x82606508  "InstCrowdAmbient"
 int32_t g_paddleVersion = 0;            // @ 0x82606530  "PropPaddle"
@@ -57,7 +52,7 @@ void UseAssetVersions(const assetVersions& versions) {
 void UseCharacterVersions(const assetVersionsChar& versions) {
     g_sharedCharacterVersion = versions.m_character;
     for (const xmlNode* node = versions.m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
-        if (!node->IsType(kAssetVersionsCharSpecificTypeId)) {
+        if (!node->IsType(assetVersionsCharSpecific::kTypeId)) {
             continue;
         }
         const auto* const character = static_cast<const assetVersionsCharSpecific*>(node);
@@ -93,7 +88,7 @@ void LoadAssetVersions() {
     characterVersions.Load("versions_char.xml", 0, 1);
 
     // The original does not check that the files were there.
-    if (versions.m_pRoot->IsType(kAssetVersionsTypeId)) {
+    if (versions.m_pRoot->IsType(assetVersions::kTypeId)) {
         UseAssetVersions(*static_cast<const assetVersions*>(versions.m_pRoot));
     }
     g_characterVersionCount = 0;
@@ -101,7 +96,7 @@ void LoadAssetVersions() {
     for (auto& name : g_characterVersionNames) {
         name[0] = '\0';
     }
-    if (characterVersions.m_pRoot->IsType(kAssetVersionsCharTypeId)) {
+    if (characterVersions.m_pRoot->IsType(assetVersionsChar::kTypeId)) {
         UseCharacterVersions(*static_cast<const assetVersionsChar*>(characterVersions.m_pRoot));
     }
     --g_assetManager.m_folderDepth;
