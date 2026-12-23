@@ -31,7 +31,6 @@ extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
 extern "C" void* _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
-uint32_t util_8858(void* seed);                                  // @ 0x82568858  random number
 void     atSingleton_9980(void* engine, uint64_t word0, uint64_t word1, uint64_t word2,
                           uint64_t word3);                       // @ 0x82449980  post notification
 int32_t  RtlEnterCriticalSection_D310_fw(void* settings, void* sound);  // @ 0x8244D310
@@ -377,7 +376,7 @@ struct Engine {
                                                        //        apart from m_cues is unknown
     uint8_t                         m_unk8C[4];
     uint8_t                         m_lock[0x1C];      // +0x90  critical section
-    uint8_t                         m_random[4];       // +0xAC
+    uint32_t                        m_random;          // +0xAC  state of the random generator
     uint8_t                         m_unkB0[0xC];
     uint32_t                        m_pGetOverlappedResult;  // +0xBC  file callback
 

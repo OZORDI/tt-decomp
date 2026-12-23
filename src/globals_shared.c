@@ -373,6 +373,21 @@ uint32_t g_messageSinkGroups[256] = {0};  // @ 0x825F3968
 uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 
 // ============================================================================
+// Match, serve meter and graphics.
+// ============================================================================
+
+uint32_t g_ballTuning = 0u;       // @ 0x8271A300  guest address
+void* g_pMatchHud = NULL;         // @ 0x82606610
+void* lbl_8271A398 = NULL;        // @ 0x8271A398  settings of the effects
+float g_spinTilt = 0.0f;          // @ 0x82606498
+float g_unk825C8104 = -3.40282347e+38f;  // @ 0x825C8104
+uint8_t g_unk8260642F = 0;        // @ 0x8260642F
+int32_t g_unk82606580 = 0;        // @ 0x82606580
+int32_t g_unk8271A834 = 0;        // @ 0x8271A834
+uint32_t g_grmMemExportFrame = 0u;  // @ 0x8260634C
+uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
+
+// ============================================================================
 // Command line options: name, value and two more words.
 // ============================================================================
 

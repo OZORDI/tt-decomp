@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "globals.h"
+#include "tt_symbol_alias.h"
 
 // ============================================================================
 // Named externs for top-referenced raw addresses.
@@ -18,16 +19,6 @@
 // holding shape — this file is C, not C++, and the real typed decls live
 // in per-subsystem headers as they land.
 // ============================================================================
-
-/* .rdata (RTTI vtables) — typed as opaque bytes in C. Real class decls
- * live in C++ headers and are imported via extern "C" when this file is
- * finally converted to .cpp — permanent shape until that conversion. */
-extern const uint8_t lbl_8203A910[12];   /* FloatAverager vtbl #1 */
-extern const uint8_t lbl_8203A91C[12];   /* FloatAverager vtbl #2 */
-extern const uint8_t lbl_82070D78[12];   /* FloatAverager vtbl #3 */
-extern const uint8_t lbl_8207166C[12];   /* FloatAverager vtbl #4 */
-extern const uint8_t lbl_820533CC[16];   /* cmRefreshableCtor vtbl */
-extern const uint8_t lbl_82033094[72];   /* rage::fragDrawable vtbl */
 
 /* .rdata scalar/float constants */
 extern const float lbl_8202D110;  /* 4-byte float constant (heavily reused) */
@@ -539,6 +530,7 @@ float    g_cameraCounterLimit    = 99999.0f;  // @ 0x825C5EBC
 float    g_cameraTimeLimit       = 99999.0f;  // @ 0x825C5EC0
 float    g_cameraTransitionTime  = 0.0f;      // @ 0x826064BC
 int32_t  g_cameraOnceTimerState  = 0;         // @ 0x826064C0
+TT_SAME_OBJECT(g_pongGlobalMode, g_cameraOnceTimerState);
 int32_t  g_cameraHitCount        = 0;         // @ 0x826064C4
 float    g_cameraBallSpeedScale  = 0.0f;      // @ 0x826064C8
 uint8_t  g_swapNearFar           = 0;         // @ 0x826064CC
@@ -561,11 +553,6 @@ uint32_t g_charViewTypeId         = 0;     // @ 0x825C2BC4
 uint32_t g_character_type_id      = 0;     // @ 0x825C2BC0
 uint32_t g_character_type_id_2    = 0;     // @ 0x825C803C
 uint32_t g_character_type_id_3    = 0;     // @ 0x825C8038
-
-// Network: cmRefreshableCtor vtable (RTTI, 20 vtables / virtual base MI).
-// Typed as const uint8_t* while this file stays in C; the C++ typed form
-// lives alongside cmRefreshableCtor once that class header lands.
-const uint8_t* g_cmRefreshableCtorVtable = lbl_820533CC;  // @ 0x820533CC
 
 // Player contact zone constants
 const float g_contactZoneMinA = 0.0f;
@@ -609,18 +596,6 @@ const float g_floatConstant4 = -11.85f;       // @ 0x825C7600
 const float g_floatEpsilon   = 0.0f;       // @ 0x8202D110
 const float g_floatOne       = 1.0f;  // @ 0x8202D108
 const float g_floatZero      = 0.0f;       // @ 0x8202D110
-
-// FloatAverager vtables (network classes) — RTTI: FloatAverager (4 vtables, MI).
-// Opaque-byte pointer retained because this file is C; typed C++ decl lands
-// with the FloatAverager class header.
-const uint8_t* g_FloatAverager_vtable_1 = lbl_8203A910;   // @ 0x8203A910
-const uint8_t* g_FloatAverager_vtable_2 = lbl_8203A91C;   // @ 0x8203A91C
-const uint8_t* g_FloatAverager_vtable_3 = lbl_82070D78;   // @ 0x82070D78
-const uint8_t* g_FloatAverager_vtable_4 = lbl_8207166C;   // @ 0x8207166C
-
-// Physics: rage::fragDrawable vtable.
-// Opaque bytes while this stays in C — see FloatAverager note above.
-const uint8_t* g_fragDrawableVtable = lbl_82033094;       // @ 0x82033094
 
 // Frame sync object
 void* g_frameSyncObj = NULL;               // @ 0x825F64F4

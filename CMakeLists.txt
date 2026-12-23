@@ -119,6 +119,7 @@ set(SOURCES
     src/rage/data/vertex_declarator_cache.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
+    src/rage/data/at_array.cpp
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
     src/rage/memory/rage_memory.cpp

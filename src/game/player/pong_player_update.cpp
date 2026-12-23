@@ -16,6 +16,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/grc_setup_types.h"
+#include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -23,6 +24,8 @@
 using namespace pongGuest;
 
 struct pongCreature;
+
+static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
@@ -35,7 +38,6 @@ extern void*    lbl_8260639C;              // @ 0x8260639C  network coordinator
 extern int32_t  g_unk825C9A2C;             // @ 0x825C9A2C
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 extern const char* g_optionNoPonytail[];   // @ 0x825CAF68
-extern const char* g_unkOption825CAF2C[];  // @ 0x825CAF2C  turns the serve time limit off
 extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
@@ -258,7 +260,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
  * computer then takes over.
  */
 bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
-    if (g_unkOption825CAF2C[1] != nullptr)
+    if (PARAM_noautoserves.IsSet())
         return false;
     if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
         return false;

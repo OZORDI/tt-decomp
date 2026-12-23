@@ -68,16 +68,8 @@ int32_t fiStreamBuf_WriteInts(fiStreamBuf* stream, const uint32_t* values, int32
 /** printf into the file; at most 1024 characters. */
 void fiStreamBuf_Printf(fiStreamBuf* stream, const char* format, ...);             /* @ 0x822E3E40 */
 
-/* Existing parser names are forwarding interfaces, not extra implementations. */
-int32_t fiAsciiTokenizer_51F0(void* stream, int32_t value);
-void fiAsciiTokenizer_WriteChar(void* stream, int32_t value);
-
 /* Historical Reset name: the original operation seeks to an absolute position. */
 int32_t fiStreamBuf_Reset(fiStreamBuf* stream, int32_t position);                  /* @ 0x822E3AC8 */
-
-/* Existing void-returning callers retain their ABI; count must fit a nonnegative int32_t. */
-void fiStreamBuf_Read_stub(void* stream, void* destination, uint32_t count);
-void fiStreamBuf_Close_stub(void* stream);
 
 #ifdef __cplusplus
 }

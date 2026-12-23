@@ -40,7 +40,7 @@ extern "C" std::int32_t fiStreamBuf_ReadByte(fiStreamBuf* stream) {
 }
 
 /**
- * fiStreamBuf_WriteByte (fiAsciiTokenizer_51F0) @ 0x822E51F0 | size: 0x88
+ * fiStreamBuf_WriteByte @ 0x822E51F0 | size: 0x88
  *
  * The fast path uses extsb; the fallback uses lbz. Do not normalize their return
  * values into one unsigned-byte convention. Only the low byte is stored.
@@ -55,13 +55,6 @@ extern "C" std::int32_t fiStreamBuf_WriteByte(fiStreamBuf* stream, std::int32_t 
     return fiStreamBuf_Write(stream, &byte, 1) == 1 ? static_cast<std::int32_t>(byte) : -1;
 }
 
-extern "C" std::int32_t fiAsciiTokenizer_51F0(void* stream, std::int32_t value) {
-    return fiStreamBuf_WriteByte(static_cast<fiStreamBuf*>(stream), value);
-}
-
-extern "C" void fiAsciiTokenizer_WriteChar(void* stream, std::int32_t value) {
-    fiStreamBuf_WriteByte(static_cast<fiStreamBuf*>(stream), value);
-}
 
 /**
  * fiStreamBuf_Flush (rage_obj_close_3BA8) @ 0x822E3BA8 | size: 0xC0
@@ -227,14 +220,6 @@ extern "C" std::int32_t fiStreamBuf_Close(fiStreamBuf* stream) {
     return 0;
 }
 
-// Legacy entry points keep their calling contract and discard the native result.
-extern "C" void fiStreamBuf_Read_stub(void* stream, void* destination, std::uint32_t count) {
-    fiStreamBuf_Read(static_cast<fiStreamBuf*>(stream), destination, SignedPositionWord(count));
-}
-
-extern "C" void fiStreamBuf_Close_stub(void* stream) {
-    fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
-}
 
 /**
  * fiStreamBuf_Printf @ 0x822E3E40 | size: 0x74

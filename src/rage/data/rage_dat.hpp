@@ -40,14 +40,8 @@ public:
 /** rage::datParserRecord — vtable @ 0x82037494, 0x58 bytes. A named value of a parser. */
 class datParserRecord {
 public:
-    /** Destructor @ 0x82177850 | size: 0x50, body @ 0x82177A68 */
+    /** Destructor @ 0x82177850 | size: 0x50, body @ 0x82177A68. Deletes the owned object. */
     virtual ~datParserRecord();
-
-    /**
-     * Cleanup @ 0x82177A68 | size: 0x68
-     * Deletes the owned sub-object when m_type == 10 (pointer-owning record).
-     */
-    void Cleanup();
 
 private:
     friend class datParser;

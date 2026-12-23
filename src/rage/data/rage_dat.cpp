@@ -84,8 +84,12 @@ datParser::~datParser() {
     // The pooled records are destroyed after this, last one first.
 }
 
+/** datParserRecord::~datParserRecord @ 0x82177A68 | size: 0x68 */
 datParserRecord::~datParserRecord() {
-    Cleanup();
+    if (m_type == 10) {
+        delete m_pOwnedObject;
+        m_pOwnedObject = nullptr;
+    }
 }
 
 datSerialize::~datSerialize() = default;
@@ -126,16 +130,6 @@ void* netBBAllocator::GetBufferBase() const {
     }
 
     return const_cast<Backend*>(m_pBackend)->GetBufferBase();
-}
-
-/**
- * datParserRecord::Cleanup @ 0x82177A68 | size: 0x68
- */
-void datParserRecord::Cleanup() {
-    if (m_type == 10) {
-        delete m_pOwnedObject;
-        m_pOwnedObject = nullptr;
-    }
 }
 
 } // namespace rage
