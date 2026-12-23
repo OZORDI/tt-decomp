@@ -51,9 +51,6 @@ pongPaddle::~pongPaddle() {
 
 inline pongPaddle::pongPaddle(const rage::ResourceMap& map) :
     m_pDrawable(m_pDrawable), m_matrix(m_matrix), m_previousMatrix(m_previousMatrix), m_frameMatrices(m_frameMatrices) {
-    m_sortKey    = 0.0f;
-    m_unk08      = 0;
-    m_lightGroup = -1;
     rage::Relocate(m_pDrawable, map);
     if (m_pDrawable != nullptr) {
         new (m_pDrawable) pongDrawable(map);

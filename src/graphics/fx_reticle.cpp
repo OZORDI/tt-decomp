@@ -179,9 +179,6 @@ fxReticle::fxReticle(const rage::ResourceMap& map)
     : m_isVisible(m_isVisible), m_unk19(m_unk19), m_usesGridA(m_usesGridA), m_slot(m_slot),
       m_pIdealTexture(m_pIdealTexture), m_pActualTexture(m_pActualTexture), m_ideal(map), m_actual(map),
       m_target(map), m_base(map) {
-    m_sortKey    = 0.0f;
-    m_unk08      = 0;
-    m_lightGroup = -1;
     g_pGrcTextureFactory->PlaceTexture(map, &m_pIdealTexture, 1);
     g_pGrcTextureFactory->PlaceTexture(map, &m_pActualTexture, 1);
 }
