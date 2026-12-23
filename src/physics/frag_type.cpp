@@ -85,7 +85,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     type->m_pName = 0;
     type->m_pCommonDrawable = 0;
     type->m_pUnkChild = 0;
-    type->m_unk0AC = 0;
+    type->m_pGroupNames = 0;
     type->m_pGroups = 0;
     type->m_pChildren = 0;
     type->m_pArchetype = 0;
@@ -103,12 +103,12 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     type->m_groupCount = 0;
     type->m_childCount = 0;
     type->m_rootGroupCount = 0;
-    type->m_unk1AE = 0;
+    type->m_placedChildCount = 0;
     type->m_flags = 0;
     type->m_unk1B0 = 0;
     type->m_pSkeletons[0] = 0;
     type->m_pSkeletons[1] = 0;
-    type->m_unk1BC = 0;
+    type->m_entityClass = 0;
     type->m_becomeRope = 0;
     type->m_artAssetId = fragTypeLayout::kNoArtAsset;
     type->m_attachBottomEnd = 0;
@@ -150,7 +150,7 @@ void fragType_Destructor(fragTypeLayout* type) {
     }
     FreeBlock(type->m_pChildren);
     FreeBlock(type->m_pName);
-    FreeBlock(type->m_unk0AC);
+    FreeBlock(type->m_pGroupNames);
     ReleaseArchetype(type->m_pDamagedArchetype);
     ReleaseArchetype(type->m_pArchetype);
     FreeBlock(type->m_pPristineInertias);

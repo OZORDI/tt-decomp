@@ -329,29 +329,6 @@ void atSingleton_BF40_2h(void* wrapper, void* value) {
 }
 
 /**
- * atSingleton_8D30_p42 @ 0x82118D30 | size: 0x88
- *
- * Asks the provider at wrapper+0x04 for a string (virtual slot 1, 64-byte
- * buffer), looks that string up through the function pointer at +0x398 of the
- * object at [0x826063B8] (called with that object's +0x38C sub-object), and
- * stores the resulting byte at obj+0x1BC.
- */
-void atSingleton_8D30_p42(void* obj, void* wrapper) {
-    char name[64];
-    name[0] = 0;
-    memset(name + 1, 0, 63);
-
-    void* provider = *(void**)((char*)wrapper + 0x04);
-    typedef void (*GetNameFn)(void*, char*, int);
-    ((GetNameFn)(*(uint32_t**)provider)[1])(provider, name, 64);
-
-    uint8_t* lookup = *(uint8_t**)0x826063B8 + 0x38C;
-    typedef uint8_t (*LookupFn)(void*, char*);
-    LookupFn find = *(LookupFn*)(lookup + 0x0C);
-    *((uint8_t*)obj + 0x1BC) = find(lookup, name);
-}
-
-/**
  * atSingleton_DCE8_gen @ 0x8212DCE8 | size: 0xA8
  *
  * Destroys an array of 20-byte entries in reverse order, then frees the

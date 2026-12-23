@@ -50,16 +50,6 @@ const int kBoundClone = 35;         // of phBound
 const int kInstPoseWasSet = 47;     // of fragInst @ 0x8211FAC8
 const int kInstGetSkeleton = 53;    // of fragInst @ 0x821214E0
 
-/** Copies the axes only; w keeps what it has. */
-void SetIdentityAxes(phMat44* matrix) {
-    for (int i = 0; i < 3; i++) {
-        phVec4& row = matrix->row[i];
-        row.x = i == 0 ? 1.0f : 0.0f;
-        row.y = i == 1 ? 1.0f : 0.0f;
-        row.z = i == 2 ? 1.0f : 0.0f;
-    }
-}
-
 BitSetLayout* CreateBitSet() {
     BitSetLayout* set = phGuestPtr<BitSetLayout>(phHeap_Allocate(sizeof(BitSetLayout)));
     if (set != nullptr) {
@@ -73,14 +63,7 @@ BitSetLayout* CreateBitSet() {
 uint32_t CloneChild(phBoundCompositeLayout* composite, int index) {
     void* child = phGuestPtr(phGuestPtr<const uint32_t>(composite->m_pChildren)[index]);
     const uint32_t clone = phGuestVCall<kBoundClone, uint32_t>(child);
-    if (clone != 0) {
-        AddBoundReference(clone);
-    }
-    uint32_t* slot = phGuestPtr<uint32_t>(composite->m_pChildren) + index;
-    if (*slot != 0) {
-        phBound_Release(phGuestPtr(*slot), 1);
-    }
-    phGuestPtr<uint32_t>(composite->m_pChildren)[index] = clone;
+    SetChildBound(composite, index, clone);
     return clone;
 }
 
@@ -151,15 +134,7 @@ void fragCacheEntry::CreateBound(const fragState* from) {
     bound->m_pLastChildMatrices = m_state.m_pLastMatrices;
 
     for (int i = 0; i < source->m_childCount; i++) {
-        const uint32_t child = phGuestPtr<const uint32_t>(source->m_pChildren)[i];
-        if (child != 0) {
-            AddBoundReference(child);
-        }
-        const uint32_t old = phGuestPtr<const uint32_t>(bound->m_pChildren)[i];
-        if (old != 0) {
-            phBound_Release(phGuestPtr(old), 1);
-        }
-        phGuestPtr<uint32_t>(bound->m_pChildren)[i] = child;
+        SetChildBound(bound, i, phGuestPtr<const uint32_t>(source->m_pChildren)[i]);
     }
 }
 

@@ -83,4 +83,26 @@ inline void AddBoundReference(uint32_t bound) {
     }
 }
 
+/** Puts a bound, which may be null, in the place of a child. */
+inline void SetChildBound(phBoundCompositeLayout* composite, int index, uint32_t bound) {
+    if (bound != 0) {
+        AddBoundReference(bound);
+    }
+    const uint32_t old = phGuestPtr<const uint32_t>(composite->m_pChildren)[index];
+    if (old != 0) {
+        phBound_Release(phGuestPtr(old), 1);
+    }
+    phGuestPtr<uint32_t>(composite->m_pChildren)[index] = bound;
+}
+
+/** Sets the axes only; w keeps what it has. */
+inline void SetIdentityAxes(phMat44* matrix) {
+    for (int i = 0; i < 3; i++) {
+        phVec4& row = matrix->row[i];
+        row.x = i == 0 ? 1.0f : 0.0f;
+        row.y = i == 1 ? 1.0f : 0.0f;
+        row.z = i == 2 ? 1.0f : 0.0f;
+    }
+}
+
 }  // namespace rage

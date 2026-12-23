@@ -23,7 +23,11 @@ struct fragDrawableLayout {
     uint32_t m_pVtable;              // +0x000
     uint32_t m_pShaders;             // +0x004  grmShaderGroup, shared by all parts
     uint32_t m_pSkeletonData;        // +0x008
-    uint8_t  m_unk00C[0xB4];         // +0x00C
+    uint32_t m_unk00C;               // +0x00C
+    phVec4   m_centre;               // +0x010  of a sphere around the model
+    uint8_t  m_unk020[0x50];         // +0x020
+    float    m_radius;               // +0x070  0 without a model
+    uint8_t  m_unk074[0x4C];         // +0x074
     phMat44  m_boundMatrix;          // +0x0C0
     uint32_t m_pBound;               // +0x100
     uint32_t m_pExtraBounds;         // +0x104  phBound**
@@ -82,7 +86,10 @@ static_assert(sizeof(fragTypeGroupLayout) == 0x44, "fragTypeGroupLayout");
 /** The part of rage::fragType [vtable @ 0x82032CA4] that is used here; see also game/creature/frag_type.hpp. */
 struct fragTypeLayout {
     enum Flags : uint8_t {
-        kUnkBit0 = 1 << 0,  // an instance without a cache entry still goes through its impacts when it breaks
+        kUnkBit0 = 1 << 0,  // several groups, or the first bone turns: an instance without a cache entry still goes
+                            // through its impacts when it breaks
+        kHasTurningChildren = 1 << 1,  // some child is on a bone that can turn
+        kUnkBit2 = 1 << 2,             // from flag 1 << 2 of the skeleton data
         kCloneBoundPartsInCache = 1 << 3,
     };
     static constexpr uint8_t kNoArtAsset = 0xFF;
@@ -98,7 +105,7 @@ struct fragTypeLayout {
     uint32_t m_pName;              // +0x0A0
     uint32_t m_pCommonDrawable;    // +0x0A4  fragDrawable
     uint32_t m_pUnkChild;          // +0x0A8  fragTypeChild that is in no group
-    uint32_t m_unk0AC;             // +0x0AC
+    uint32_t m_pGroupNames;        // +0x0AC  const char* per group
     uint32_t m_pGroups;            // +0x0B0  fragTypeGroup**
     uint32_t m_pChildren;          // +0x0B4  fragTypeChild**
     uint32_t m_pArchetype;         // +0x0B8  of an instance in one piece
@@ -117,11 +124,11 @@ struct fragTypeLayout {
     uint8_t  m_childCount;         // +0x1AB
     uint8_t  m_rootGroupCount;     // +0x1AC
     uint8_t  m_damageRegions;      // +0x1AD  each has its own health; they come first, for the first child
-    uint8_t  m_unk1AE;             // +0x1AE
+    uint8_t  m_placedChildCount;   // +0x1AE  children placed at a bone
     uint8_t  m_flags;              // +0x1AF
     uint32_t m_unk1B0;             // +0x1B0
     uint32_t m_pSkeletons[2];      // +0x1B4  AnimSkeleton; may be null
-    uint8_t  m_unk1BC;             // +0x1BC
+    uint8_t  m_entityClass;        // +0x1BC  what a function of the manager makes of the name
     uint8_t  m_becomeRope;         // +0x1BD
     uint8_t  m_artAssetId;         // +0x1BE
     uint8_t  m_attachBottomEnd;    // +0x1BF
@@ -136,6 +143,17 @@ struct fragLoaderArguments {
     uint32_t m_pEntity;       // +0x00
     uint32_t m_pTokenizer;    // +0x04
 };
+
+/** Registers a function for an entity, or for all entities of a section, as "section value" has them. */
+template <class Object>
+void fragRegister(rmcTypeFileParser& parser, const char* section, Object* object,
+                  void (*load)(Object*, const fragLoaderArguments*), const char* entity = "all") {
+    netCallback loader;
+    loader.m_object = object;
+    loader.m_function = reinterpret_cast<void*>(load);
+    loader.m_kind = netCallback::kWithEvent;
+    parser.RegisterLoader(section, entity, loader);
+}
 
 // ── Children ────────────────────────────────────────────────────────────────
 
@@ -157,6 +175,9 @@ fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t 
                                         uint16_t boneIndex);
 void  fragTypeChild_LoadDamaged(fragTypeChildLayout* child, void* tokenizer, void* shaders);  // @ 0x82123CC8
 
+/** See frag_cache_body.cpp. @ 0x821185C0 */
+bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outAxisCount, phVec4* outAxis,
+                          phVec4* outLow, phVec4* outHigh);
 /** Region of the first child that a point of the object is in, 0 to 15, for types with m_damageRegions. */
 int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point);     // @ 0x821187D8
 
@@ -190,13 +211,18 @@ fragTypeLayout* fragType_LoadByName(const char* name);                          
 
 // ── Types: frag_type_load.cpp ───────────────────────────────────────────────
 
-/** Reads a type from a file. Not decompiled yet. @ 0x82119398 */
+/**
+ * Reads a type from a file. False if the object has neither groups nor a bound, unless the file only has tuning data.
+ * @ 0x82119398
+ */
 bool fragType_Load(fragTypeLayout* type, void* tokenizer, const char* name, bool isMainFile);
 
+void fragType_LoadEntityClass(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118D30
 // Functions for the entities of the section "fragments"
 void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118DB8
 void fragType_LoadGroup(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118E00
 void fragType_LoadDamageRegions(fragTypeLayout* type, const fragLoaderArguments* arguments);           // @ 0x82118E70
+void fragType_LoadMinMoveForce(fragTypeLayout* type, const fragLoaderArguments* arguments);            // @ 0x82123488
 void fragType_LoadBecomeRope(fragTypeLayout* type, const fragLoaderArguments* arguments);              // @ 0x82118EB0
 void fragType_LoadCloneBoundPartsInCache(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118F00
 void fragType_LoadAttachBottomEnd(fragTypeLayout* type, const fragLoaderArguments* arguments);         // @ 0x82118F70
