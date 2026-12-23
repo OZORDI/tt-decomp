@@ -632,7 +632,7 @@ const char* pcrSwingMissData::GetTypeName() const {
  */
 bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int32_t playerIndex) {
     bool allowed = pcrActivationCategory_IsActive(playerIndex, m_activationCategory);
-    if (!static_cast<const gmLogic*>(g_pGameLogic)->vfn_21())
+    if (!g_pGameLogic->AllowsMissSwings())
         allowed = false;
     if (!allowed || IsStartBlocked(creatureMatrix))
         return false;
@@ -773,7 +773,7 @@ const char* pcrSwingAbortSet::GetTypeName() const {
 
 /** pcrSwingAbortSet::TryPlan @ 0x820E8FE8 | size: 0xE0 (was pongLerpQueue_8FE8) */
 bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) const {
-    if (!static_cast<const gmLogic*>(g_pGameLogic)->vfn_22())
+    if (!g_pGameLogic->AllowsAbortSwings())
         return false;
 
     int32_t zone = 6;

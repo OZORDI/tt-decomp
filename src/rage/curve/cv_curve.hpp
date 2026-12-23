@@ -4,7 +4,7 @@
  *
  * cvCurveNurbs is a cubic B-spline with the point type as parameter. The class
  * names, the template and its arguments are from the type information of the
- * image: Vector2WM, Vector3WM, VectorN<30> and VectorN<90>.
+ * image: Vector2WM, Vector3WM, VectorN<30> and VectorN<90>; Vector3 only for the base class.
  *
  * Offsets are those of the original 32-bit layout; pointers are native.
  */
@@ -65,6 +65,15 @@ struct alignas(16) Vector3WM {
     void SetUnit();
 };
 static_assert(sizeof(Vector3WM) == 16, "Vector3WM");
+
+/** The usual vector: the point type of the curves of a phBoundRibbon. */
+struct alignas(16) Vector3 {
+    float m_x = 0.0f;  // +0x00
+    float m_y = 0.0f;  // +0x04
+    float m_z = 0.0f;  // +0x08
+    float m_w = 0.0f;  // +0x0C
+};
+static_assert(sizeof(Vector3) == 16, "Vector3");
 
 /** Base class of the curves. */
 template <class T>

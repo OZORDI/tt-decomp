@@ -47,6 +47,12 @@ void SerializeElement(rage::datSerialize& stream, Vector3WM& vector) {
     stream.Float(vector.m_z);
 }
 
+void SerializeElement(rage::datSerialize& stream, Vector3& vector) {
+    stream.Float(vector.m_x);
+    stream.Float(vector.m_y);
+    stream.Float(vector.m_z);
+}
+
 template <class T, class Count>
 rage::datSerialize& SerializeElements(rage::datSerialize& stream, rage::datSerializeArray<T, Count>& array) {
     return rage::SerializeArray(stream, array, [](rage::datSerialize& s, T& element) { SerializeElement(s, element); });
@@ -474,6 +480,9 @@ T cvCurveNurbs<T>::GetPoint(float u) {
 //   Normalize            0x82232260   0x822309A0   inline       inline
 //   the points array     0x822327E0   0x82232B50   0x822374F8   0x822A2C70
 //
+// cvCurve<Vector3> has ~cvCurve at 0x822A2B98 (with the delete) and the vtable 0x82058A84; its Serialize is that of
+// Vector3WM.
+//
 // The arrays of numbers are read and written by 0x82232A48 and 0x82232940.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -490,3 +499,4 @@ template class cvCurve<VectorN<30>>;
 template class cvCurve<VectorN<90>>;
 template class cvCurve<Vector2WM>;
 template class cvCurve<Vector3WM>;
+template class cvCurve<Vector3>;
