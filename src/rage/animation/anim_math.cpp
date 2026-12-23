@@ -475,10 +475,7 @@ void QuatPose_CombineInverse(QuatPose* out, const QuatPose* a, const QuatPose* b
 void Quat_Normalize(float* quat) {
     const float lengthSquared = quat[0] * quat[0] + quat[1] * quat[1] +
                                 quat[2] * quat[2] + quat[3] * quat[3];
-    if (lengthSquared == 0.0f) {
-        return;
-    }
-    const float scale = 1.0f / sqrtf(lengthSquared);
+    const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSquared);
     for (int lane = 0; lane < 4; lane++) {
         quat[lane] *= scale;
     }

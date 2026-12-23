@@ -265,7 +265,7 @@ void charViewCS::UpdateSound() {
     if (m_view == VIEW_NEAR) {
         const float speed = std::fabs(m_speeds[CHAR_VIEW_ZOOM]) + std::fabs(m_speeds[CHAR_VIEW_ROTATION]) +
                             std::fabs(m_speeds[CHAR_VIEW_HEIGHT]);
-        isMoving = speed > m_pSettings->m_minAudioMotorSpeed;
+        isMoving = speed >= m_pSettings->m_minAudioMotorSpeed;
     }
     if (isMoving && !m_sound.IsActive()) {
         m_sound.Play();
