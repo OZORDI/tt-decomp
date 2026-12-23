@@ -265,6 +265,7 @@ set(SOURCES
     src/game/data/gd_shot_set.cpp
     src/game/data/gd_shot_data.cpp
     src/game/data/gd_clip_data.cpp
+    src/game/data/gd_cheats.cpp
     src/game/random_order.cpp
     src/game/data/gd_stats.cpp
     src/game/data/gd_stats_counting.cpp
@@ -488,6 +489,7 @@ set(SOURCES
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
+    src/game/pong_frontend_dialogs.cpp
     src/game/pong_stats_context.cpp
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp

@@ -49,11 +49,6 @@ int GetSlotCharacter(int slot) {
     return g_defaultSlotCharacters[slot];
 }
 
-void RequestPlayerDeactivation(PlayerManagerView* manager, int slot) {
-    manager->m_bDeactivateRequested[manager->m_slotPlayers[slot]] = 1;
-    rage_debugLog("[PLAYERMGR] deactivate player[%d] REQUESTED", slot);
-}
-
 bool IsCharacterLoading(PlayerManagerView* manager, int slot) {
     const int player = manager->m_slotPlayers[slot];
     sysThread_WaitTimeout(manager->m_hLoadLocks[player], 0xFFFFFFFF);

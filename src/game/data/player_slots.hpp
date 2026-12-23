@@ -147,6 +147,8 @@ using PlayerManagerView = plrPlayerMgr;
 
 extern void* g_pPlayerMgr;                  // @ 0x82606430
 
+extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+
 inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
 }
@@ -161,8 +163,11 @@ bool IsCharacterLoaded(const PlayerManagerView* manager, int slot, int character
 int GetSlotCharacter(int slot);                                                     // @ 0x821C9B70
 
 // Marks the player of a slot for removal once its character has stopped
-// loading. Expanded inline by the states.
-void RequestPlayerDeactivation(PlayerManagerView* manager, int slot);
+// loading.
+inline void RequestPlayerDeactivation(PlayerManagerView* manager, int slot) {
+    manager->m_bDeactivateRequested[manager->m_slotPlayers[slot]] = 1;
+    rage_debugLog("[PLAYERMGR] deactivate player[%d] REQUESTED", slot);
+}
 
 // Removes the player of a slot when that was requested and nothing is loading.
 void DeactivatePlayerIfRequested(PlayerManagerView* manager, int slot);             // @ 0x8218A5E0

@@ -174,7 +174,7 @@ void hudLoadingScreen::SetUpRoundRobin() {
             CopyText(m_gamerNames[i], gamer->m_name, kNameSize);
             char stringId[0x20];
             snprintf(stringId, sizeof(stringId), "name_%s",
-                     g_pCharDataMgr->m_ppCharacters[gamer->m_unk2C]->m_pCreature->m_modelNames[0][0]);
+                     g_pCharDataMgr->m_ppCharacters[gamer->m_character]->m_pCreature->m_modelNames[0][0]);
             CopyLocalizedText(stringId, m_gamerCharacters[i], kNameSize);
         } else {
             CopyText(m_gamerNames[i], kQuitter, kNameSize);

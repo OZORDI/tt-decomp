@@ -10,6 +10,10 @@
 #include "gd_cr_data.hpp"
 #include "gd_unlock_data.hpp"
 #include "gd_unlock_mgr.hpp"
+#include "rage/sys_param.hpp"
+
+sysParam g_winningScore("winningscore");         // @ 0x825CB208
+sysParam g_gamesPerMatch("gamespermatch");       // @ 0x825CB21C
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 

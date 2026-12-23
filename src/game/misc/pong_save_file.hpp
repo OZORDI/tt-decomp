@@ -55,6 +55,9 @@ public:
 
     /** Asks for something to be done with a profile, or with the settings. Expanded inline in the original. */
     void SetRequest(int slot, Request request) { m_slots[slot].m_request = request; }
+    /** The profile or the settings have been loaded or saved. */
+    bool IsKnown(int slot) const { return m_slots[slot].m_isKnown; }
+    void SetSilent(bool isSilent) { m_isSilent = isSilent; }
     /** Something is loaded or saved, or will be. @ 0x821045D0 */
     bool HasWork() const;
 

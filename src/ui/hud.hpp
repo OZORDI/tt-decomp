@@ -303,9 +303,18 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudLeaderboard : public hudFlashBase {
 public:
-    virtual ~hudLeaderboard();     // [0] @ 0x8232A808
-    virtual void Update();        // [2] @ 0x8232BC50  size 0x128 — leaderboard scroll/query update (296 bytes)
-    virtual void OnEnter();        // [5] @ 0x8232BA78
+    hudLeaderboard();              //     @ 0x82329E90
+    ~hudLeaderboard() override;    // [0] @ 0x8232A808
+    void Update() override;        // [2] @ 0x8232BC50  size 0x128 — leaderboard scroll/query update (296 bytes)
+    void OnEnter() override;       // [5] @ 0x8232BA78
+
+    /** Makes the queries for the boards of the service. @ 0x8232AAD0 */
+    void CreateQueries();
+    /** Asks the movie for the numbers of its commands. @ 0x8232E7A0 */
+    void ReadCommands(rage::swfCONTEXT* movie);
+    void LoadTexts(rage::swfCONTEXT* movie);        // @ 0x8232E918
+
+    uint8_t m_unk60[0x2820];       // +0x60
 };
 
 

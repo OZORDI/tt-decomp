@@ -24,7 +24,7 @@ public:
         // anything else is played online
     };
     enum { kMaxPlayers = 2 };
-    enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1 };
+    enum ControlMode : int32_t { CONTROL_CPU = 0, CONTROL_HUMAN = 1, CONTROL_REMOTE = 2 };
 
     /** Settings of one player for the coming match. */
     struct PlayerSetup {
@@ -52,6 +52,13 @@ public:
      */
     int32_t CalculateVariation(int player, int32_t character, int32_t lod, int32_t choice);
 
+    /** Takes part in an online session, with or without IsOnlineMatch. */
+    bool IsInOnlineSession() const { return m_unk14E || m_unk154 != 0; }
+    /** Takes a character and an outfit as they are. */
+    void SetCharacter(int player, int32_t character, int32_t variation) {
+        m_players[player].m_character = m_wishes[player].m_character = character;
+        m_players[player].m_variation = m_wishes[player].m_variation = variation;
+    }
     bool IsTraining() const { return m_trainingType > 0; }
 
     int32_t m_unk04;                // +0x04
