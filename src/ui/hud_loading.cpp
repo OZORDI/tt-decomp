@@ -112,9 +112,7 @@ hudLoadingScreen::~hudLoadingScreen() {
 
 /** hudLoadingScreen::LoadMovie @ 0x8231B5B0 | size: 0x118 */
 void hudLoadingScreen::LoadMovie(const char* name) {
-    m_pMovieInfo = new FlashMovieInfo(name, 2000, 0x1400);
-    m_pMovieInfo->m_eventCount = 200;
-    m_pMovieInfo->m_objectCount = 800;
+    SetMovie(name, 2000, 200, 2000, 800, 0x1400);
     Load(g_loadingScreenVersion + 50);
 
     const uint32_t nameCount = g_pCharDataMgr->m_count + 1;
@@ -544,9 +542,7 @@ void hudLoadingScreen::UpdatePanels() {
 
 /** hudTrainingLoadScreen::LoadMovie @ 0x8231ECA8 | size: 0xC8 */
 void hudTrainingLoadScreen::LoadMovie(const char* name) {
-    m_pMovieInfo = new FlashMovieInfo(name, 1000, 0x1400);
-    m_pMovieInfo->m_eventCount = 200;
-    m_pMovieInfo->m_objectCount = 200;
+    SetMovie(name, 1000, 200, 1000, 200, 0x1400);
     Load(g_loadingScreenVersion + 50);
 }
 

@@ -18,28 +18,6 @@ namespace {
 
 constexpr int kStatCount = 4;
 
-struct Label {
-    const char* m_stringId;
-    const char* m_variable;
-};
-
-// In the order of m_labels.
-const Label kLabels[12] = {
-    {"stxt_charview_confirm", "t_confirm"},   {"stxt_charview_back", "t_back"},
-    {"stxt_charview_clothes", "t_x_button"},  {"stxt_controls", "t_controls"},
-    {"stxt_charview_rotate", "t_help_rotate"}, {"stxt_charview_pan", "t_help_pan"},
-    {"stxt_zoom_in", "t_zoom_in"},            {"stxt_zoom_out", "t_zoom_out"},
-    {"stxt_spin", "t_spin"},                  {"stxt_speed", "t_speed"},
-    {"stxt_power", "t_power"},                {"stxt_accuracy", "t_accuracy"},
-};
-
-const Label kFactLabels[4] = {
-    {"stxt_born", "t_born"},
-    {"stxt_age", "t_age"},
-    {"stxt_height", "t_height"},
-    {"stxt_weight", "t_weight"},
-};
-
 template <size_t Size>
 void LoadFact(const char* format, const char* characterName, char (&text)[Size]) {
     char stringId[0x20];
@@ -51,7 +29,7 @@ void LoadFact(const char* format, const char* characterName, char (&text)[Size])
 
 /** hudCharViewScreen::hudCharViewScreen @ 0x82320A20 | size: 0x100. The texts are not cleared. */
 hudCharViewScreen::hudCharViewScreen() {
-    m_pMovieInfo = new FlashMovieInfo("charviewer", 500, 0x1400);
+    SetMovie("charviewer", 500, 500, 500, 500, 0x1400);
     m_sortKey = 1.0f;
 }
 
@@ -91,16 +69,23 @@ void hudCharViewScreen::OnEnter() {
 
 /** hudCharViewScreen::LoadLabels @ 0x82321190 | size: 0x418 */
 void hudCharViewScreen::LoadLabels() {
-    for (int i = 0; i < 12; ++i) {
-        CopyLocalizedText(kLabels[i].m_stringId, m_labels[i], sizeof(m_labels[i]));
-        GetFlashContext()->SetString(kLabels[i].m_variable, m_labels[i]);
-    }
-    CopyLocalizedText("stxt_loading", m_loadingText, sizeof(m_loadingText));
-    GetFlashContext()->SetString("t_loading", m_loadingText);
-    for (int i = 0; i < 4; ++i) {
-        CopyLocalizedText(kFactLabels[i].m_stringId, m_factLabels[i], sizeof(m_factLabels[i]));
-        GetFlashContext()->SetString(kFactLabels[i].m_variable, m_factLabels[i]);
-    }
+    LoadLabel("stxt_charview_confirm", "t_confirm", m_confirmLabel);
+    LoadLabel("stxt_charview_back", "t_back", m_backLabel);
+    LoadLabel("stxt_charview_clothes", "t_x_button", m_clothesLabel);
+    LoadLabel("stxt_controls", "t_controls", m_controlsLabel);
+    LoadLabel("stxt_zoom_in", "t_zoom_in", m_zoomInLabel);
+    LoadLabel("stxt_zoom_out", "t_zoom_out", m_zoomOutLabel);
+    LoadLabel("stxt_charview_rotate", "t_help_rotate", m_rotateLabel);
+    LoadLabel("stxt_charview_pan", "t_help_pan", m_panLabel);
+    LoadLabel("stxt_spin", "t_spin", m_spinLabel);
+    LoadLabel("stxt_speed", "t_speed", m_speedLabel);
+    LoadLabel("stxt_power", "t_power", m_powerLabel);
+    LoadLabel("stxt_accuracy", "t_accuracy", m_accuracyLabel);
+    LoadLabel("stxt_loading", "t_loading", m_loadingText);
+    LoadLabel("stxt_born", "t_born", m_bornLabel);
+    LoadLabel("stxt_age", "t_age", m_ageLabel);
+    LoadLabel("stxt_height", "t_height", m_heightLabel);
+    LoadLabel("stxt_weight", "t_weight", m_weightLabel);
 }
 
 /** hudCharViewScreen::Update @ 0x82320D68 | size: 0x90 */

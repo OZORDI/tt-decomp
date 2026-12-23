@@ -76,13 +76,7 @@ float LimitToOne(float value) {
 
 /** hudFrontEnd::hudFrontEnd @ 0x82323238 | size: 0x190 */
 hudFrontEnd::hudFrontEnd() {
-    m_pMovieInfo = new FlashMovieInfo("pongUI_001", 0, 0);
-    m_pMovieInfo->m_instanceCount = 3000;
-    m_pMovieInfo->m_eventCount = 200;
-    m_pMovieInfo->m_symbolCount = 4500;
-    m_pMovieInfo->m_objectCount = 1500;
-    m_pMovieInfo->m_stringBytes = 0x2800;
-    m_pMovieInfo->m_bWrapTextures = false;
+    SetMovie("pongUI_001", 3000, 200, 4500, 1500, 0x2800);
     for (int player = 0; player < kPlayerCount; ++player) {
         m_loadDelays[player] = kLoaded;
         m_characterEntries[player] = -1;

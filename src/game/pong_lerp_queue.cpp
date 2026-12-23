@@ -12,11 +12,13 @@
 #include "rage/animation/anim_math.hpp"
 
 #include <cmath>
+#include <cstring>
+#include <initializer_list>
 
 using namespace pongGuest;
 
 extern uint8_t g_unk8260648C;                          // @ 0x8260648C  zero in the image
-
+extern "C" const float g_identityMatrix[16];           // @ 0x825CB800
 
 namespace {
 
@@ -593,4 +595,14 @@ void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
 
     layWindow(frameOf(state->m_clips.m_clips[0]->m_duration) - 10);
     state->m_entryPose = 1;
+}
+
+// The fourth component of the vectors is not set.
+pongReplayFudge::pongReplayFudge() : m_time(0.0f) {
+    for (vec3* vector : {&m_unk10, &m_unk20, &m_ballPosition}) {
+        vector->x = 0.0f;
+        vector->y = 0.0f;
+        vector->z = 0.0f;
+    }
+    std::memcpy(m_matrix, g_identityMatrix, sizeof(m_matrix));
 }

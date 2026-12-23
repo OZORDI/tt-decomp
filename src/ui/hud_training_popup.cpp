@@ -178,9 +178,7 @@ hudTrainingPopUp::hudTrainingPopUp()
     for (int32_t& state : m_statesBegin) {
         state = -1;
     }
-    m_pMovieInfo = new FlashMovieInfo("TrainingMode", 500, 0x1400);
-    m_pMovieInfo->m_eventCount = 100;
-    m_pMovieInfo->m_symbolCount = 1000;
+    SetMovie("TrainingMode", 500, 100, 1000, 500, 0x1400);
 
     char* text = m_texts;
     for (const TextEntry& entry : kTexts) {
