@@ -545,7 +545,7 @@ phPointConstraint* phContactGroups::AddPointConstraint(const phVec4* target, con
     constraint->m_target = *target;
     constraint->m_part[1] = 0;
     constraint->m_lastTarget = *target;
-    constraint->m_unkA0 = -1;
+    constraint->m_ropeVertex = -1;
     constraint->m_startTarget = *target;
     return constraint;
 }

@@ -411,6 +411,8 @@ set(SOURCES
     src/physics/ph_octree.cpp
     src/physics/ph_physics.cpp
     src/physics/ph_point_constraint.cpp
+    src/physics/ph_rope.cpp
+    src/physics/ph_rope_solver.cpp
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp

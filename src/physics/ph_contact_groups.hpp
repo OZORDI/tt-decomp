@@ -86,7 +86,7 @@ struct phPointConstraint {
     uint8_t  m_isDisabled;        // +0x9D
     uint8_t  m_isIdle;            // +0x9E — did nothing in this step, as both objects sleep
     uint8_t  _pad9F;
-    int32_t  m_unkA0;             // +0xA0 — -1 from AddPointConstraint
+    int32_t  m_ropeVertex;        // +0xA0 — that a rope chose to hold, or -1
 
     int32_t GetImpact(float invTimeStep, phImpact* impact);                                             // @ 0x822D7C90
     void    GetWorldPoint(const phVec4* point, const void* instance, int32_t part, phVec4* out) const;  // @ 0x822D8C90
@@ -95,7 +95,7 @@ struct phPointConstraint {
     void    TurnTogether(phCollider* a, phCollider* b, const phVec4* axis, float angle) const;          // @ 0x822D9138
 };
 PH_CHECK_OFFSET(phPointConstraint, m_localPoint, 0x30);
-PH_CHECK_OFFSET(phPointConstraint, m_unkA0, 0xA0);
+PH_CHECK_OFFSET(phPointConstraint, m_ropeVertex, 0xA0);
 
 /** Header of the memory for the point constraints; free ones form a list. */
 struct phConstraintPool {
