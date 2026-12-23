@@ -15,6 +15,7 @@
 #include <cstdint>
 
 #include "anim_dof.hpp"
+#include "rage/at_array.hpp"
 #include "rage/data/resource_map.hpp"
 
 struct QuatPose;
@@ -427,8 +428,8 @@ template <class T> struct AnimArray {
  * name are not read: the original was compiled for no filter and
  * AnimDof_BlendCallback. @ 0x8224BA28
  */
-void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
-                         const void*, const AnimArray<float>& weights, int, AnimDofBlendFn, int);
+void AnimFrame_BlendMany(AnimFrame* frame, const atArray<AnimFrame*>& others, AnimDofFilterFn,
+                         const void*, const atArray<float>& weights, int, AnimDofBlendFn, int);
 
 /** Function for AnimFrame_VisitDofs. */
 using AnimDofVisitFn = void (*)(AnimDof* dof, float weight, void* data);
