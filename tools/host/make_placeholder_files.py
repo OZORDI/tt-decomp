@@ -85,6 +85,10 @@ TEXTS = {
     "tune/stats/stats.xml": "<root>\n<Thresholds />\n</root>\n",
     # One node of each class that has a global pointer. Which nodes the real file has, and their order, is not known.
     "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + "</sgNode>\n",
+    # The sets that the code asks for. Their only shot does not exist, which the game reports and leaves the camera alone.
+    "tune/camera/shots.xml": "<root>\n" + "".join(
+        '  <gdShotSet Name="%s">\n    <gdShotName Name="placeholder" />\n  </gdShotSet>\n' % name
+        for name in ("Frontend", "OnePlayer", "TwoPlayer", "Replay", "CutScene")) + "</root>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     # Characters with the values that the code gives them when the file says nothing. They have no models. The code has
@@ -106,7 +110,6 @@ EMPTY = [
     "tune/frontend/settings.xml",
     "tune/unlockables/rules.xml",
     "tune/camera/clips.xml",
-    "tune/camera/shots.xml",
     "anim/motionrange.xml",
     "anim/ballfudge.xml",
     "tune/input/vibration.xml",
@@ -120,8 +123,8 @@ MOVIES = ["boot", "LadderLoad", "trainingLoad", "legals", "leaderboard", "list",
 MOVIE_ARRAYS = """
 BEST_TOURNEY GLOBAL_CHARACTER GLOBAL_CHARACTER_FADEIN GLOBAL_CHARACTER_LOCKED GLOBAL_CHARACTER_VISIBLE
 GLOBAL_CHAR_LOADING GLOBAL_CHAR_SELECT GLOBAL_CONTROLLER GLOBAL_CONTROLLERS_CONNECTED GLOBAL_LEVEL_IDS
-GLOBAL_LEVEL_SELECT_LOCKED GLOBAL_OUTFIT_SELECT Gamertags LIGHT_RING LIST_CONTROLLER LIST_DESCRIPTION NEXT_ITEM
-NEXT_PAGE audioOptions charNames characterStats circuitLevel dataRank dataTitleLong finalGames flagList gameOptions
+GLOBAL_LEVEL_SELECT_LOCKED GLOBAL_OUTFIT_SELECT Gamertags LIGHT_RING LIST_CONTROLLER[] LIST_DESCRIPTION NEXT_ITEM
+NEXT_PAGE audioOptions charNames characterStats[] circuitLevel dataRank dataTitleLong finalGames flagList gameOptions
 gameSelection iButtonActive iButtonPressed iMatchScores matchup_portraits matchup_position portraits positionA positionB
 sPlayerNames spectatorJoinFlag standings_losses standings_portraits standings_rank standings_ties standings_wins t_labels
 tourneyGame_matchups tourneyGame_names tourneyGame_standings data0 data1 data2 data3 data4 data5 data6 data7
