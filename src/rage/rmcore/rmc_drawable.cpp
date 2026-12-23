@@ -359,6 +359,7 @@ bool rmcDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFilePar
     rmcTypeFileParser ownParser;
     rmcTypeFileParser& parser = pParser != nullptr ? *pParser : ownParser;
     if (registersLoaders) {
+        // Calls through the vtable: 0x8211CC68, 0x8211CC48, 0x8211CC58, 0x8211CC78, 0x8225D230.
         parser.RegisterLoader("shadinggroup", "shadinggroup", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadShaders>(this));
         parser.RegisterLoader("lodgroup", "mesh", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(this));
         parser.RegisterLoader("skel", "skel", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadSkeleton>(this));
@@ -435,7 +436,7 @@ void rmcDrawable::LoadBlendShapes(const rmcTypeFileParser::Arguments& arguments)
             pMorphable->CreateBuffers((*ppModel)->m_pGeometries[pMorphable->m_geometry].m_format);
         }
     }
-    m_blendShapes.Append(16) = pShape;
+    m_blendShapes.Append(16) = pShape;  // @ 0x8225CBF0
     tokenizer.GetToken(brace, sizeof(brace));
 }
 

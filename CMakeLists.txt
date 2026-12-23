@@ -125,6 +125,7 @@ set(SOURCES
     src/rage/rmptx/rm_ptx_emitter.cpp
     src/rage/rmptx/rm_ptx_system.cpp
     src/rage/mesh/msh_mesh.cpp
+    src/rage/mesh/msh_strips.cpp
     src/rage/mesh/msh_mesh_serialize.cpp
     src/rage/mesh/msh_optimize.cpp
     src/rage/mesh/msh_serializer.cpp
@@ -184,8 +185,6 @@ set(SOURCES
     src/rage/parser/par_stream_out_xml.cpp
     src/rage/parser/par_structure.cpp
     src/rage/parser/par_tree.cpp
-    src/rage/render_loop.c
-    src/rage/scene_render.c
     src/rage/network/hsm.cpp
     src/rage/network/rl_gamer.cpp
     src/rage/network/rl_qos_query.cpp
@@ -216,7 +215,9 @@ set(SOURCES
     src/rage/network/sn_session_states.cpp
     src/rage/swf.cpp
     src/rage/core/timer.cpp
+    src/rage/core/demo_check.cpp
     src/rage/core/rage_core_utils.cpp
+    src/rage/core/sh_shell.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp
     src/rage/animation/anim_channel.cpp
@@ -418,6 +419,7 @@ set(SOURCES
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
+    src/game/misc/asset_versions_load.cpp
     src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
@@ -584,6 +586,8 @@ set(SOURCES
     src/game/match/pong_ui_data.cpp
     src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
+    src/game/pong_shell.cpp
+    src/game/pong_shell_states.cpp
     src/game/match/spectator_match.cpp
     src/game/match/spectator_match_states.cpp
     src/game/match/singles_match.cpp

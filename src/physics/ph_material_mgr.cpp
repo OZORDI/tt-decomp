@@ -448,6 +448,14 @@ void phMaterialMgrImpl_Shutdown(void* self) {
     g_display_obj_ptr = nullptr;
 }
 
+void phMaterialMgrImpl_Create() {
+    phMaterialMgrLayout* const mgr = new phMaterialMgrLayout();     // zeroes
+    mgr->m_pVtable = VTABLE_MATERIAL_MGR_IMPL;
+    pongSurface_Construct(&mgr->m_default);
+    g_display_obj_ptr = mgr;
+    mgr->m_default.m_pName = phGuestAddress("default");
+}
+
 /** Slot 3 @ 0x8222A4A8 | size: 0x10 — with the default material */
 int phMaterialMgrImpl_GetMaterialCount(const void* self) {
     return static_cast<const phMaterialMgrLayout*>(self)->m_materials.m_count + 1;

@@ -52,3 +52,10 @@ PH_CHECK_OFFSET(phMaterialMgrLayout, m_materials, 0x4C);
 static_assert(sizeof(phMaterialMgrLayout) == 0x54, "phMaterialMgrLayout");
 
 extern "C" phMaterialLayout* pongSurface_Construct(phMaterialLayout* material);  // @ 0x82243E20
+
+/** Makes the material manager at 0x826066E4, with only the material "default". Inlined in shShell::Start. */
+void phMaterialMgrImpl_Create();
+/** Slot 1 @ 0x8222A040 — loads all materials of the current folder. */
+void phMaterialMgrImpl_LoadAll(void* self, int extraCount);
+/** Slot 2 @ 0x82229E90 — deletes the material manager. */
+void phMaterialMgrImpl_Shutdown(void* self);

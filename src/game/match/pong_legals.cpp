@@ -86,7 +86,7 @@ void pongLegalsContext::OnDraw() {
 // pongLegalsState
 // ─────────────────────────────────────────────────────────────────────────────
 
-void pongLegalsState::onCreate(int) {
+void pongLegalsState::onCreate(void*) {
     ActivateContext(m_pContext);
 }
 

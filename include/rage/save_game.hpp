@@ -71,6 +71,7 @@ public:
     void EndSetIcon() { End(STATE_ICON_SET); }
     void EndVerify() { End(STATE_VERIFIED); }
     void EndDelete() { End(STATE_DELETED); }
+    void ForgetDevice() { m_device = 0; }
 
 private:
     enum { PATH_LENGTH = 32 };

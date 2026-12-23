@@ -15,13 +15,12 @@ extern "C" void rage_DebugLog(const char* format, ...);     // empty in this bui
 
 fiDirtyDisc* g_dirtyDisc;           // @ 0x82606604
 
-/** Event: set while the renderer does not draw, so that the message can take the screen. */
-extern "C" void* lbl_82606600;      // @ 0x82606600
+void* g_hDiscError;                 // @ 0x826065F8
+void* g_hDiscErrorDone;             // @ 0x826065FC
+void* g_hRendererIdle;              // @ 0x82606600
 
 namespace {
 
-void* s_errorEvent;                 // @ 0x826065F8
-void* s_unk826065FC;                // @ 0x826065FC  an event; nothing found that uses it
 int32_t s_threadId = -1;            // @ 0x825D0078
 
 /** The thread's function: waits for an error and then draws for ever. @ 0x822E2598 | size: 0x90 */
@@ -31,8 +30,8 @@ void DrawMessageThread(void* parameter) {
         rage_DebugLog("You need to initialize the dirty disc system first");
         return;
     }
-    sysThread_WaitTimeout(s_errorEvent, 0xFFFFFFFF);
-    sysThread_WaitTimeout(lbl_82606600, 0xFFFFFFFF);
+    sysThread_WaitTimeout(g_hDiscError, 0xFFFFFFFF);
+    sysThread_WaitTimeout(g_hRendererIdle, 0xFFFFFFFF);
     dirtyDisc->Begin();
     for (;;) {
         dirtyDisc->Draw();
@@ -47,9 +46,9 @@ void SetupDirtyDisc() {
         rage_DebugLog("You need to initialize the dirty disc system first");
         return;
     }
-    s_errorEvent = xam_CreateEvent(nullptr, 1, 0, nullptr);
-    s_unk826065FC = xam_CreateEvent(nullptr, 1, 0, nullptr);
-    lbl_82606600 = xam_CreateEvent(nullptr, 1, 1, nullptr);
+    g_hDiscError = xam_CreateEvent(nullptr, 1, 0, nullptr);
+    g_hDiscErrorDone = xam_CreateEvent(nullptr, 1, 0, nullptr);
+    g_hRendererIdle = xam_CreateEvent(nullptr, 1, 1, nullptr);
     s_threadId = static_cast<int32_t>(rage_RegisterThread(
         DrawMessageThread, g_dirtyDisc, 0x18000, 8, "DirtyDiscRenderThread", 1, 0));
 }
@@ -64,7 +63,7 @@ void ShowDirtyDiscError() {
         rage_DebugLog("You need to call SetupDirtyDisc() first");
         return;
     }
-    sysIpcSetEvent(s_errorEvent);
-    sysThread_WaitTimeout(lbl_82606600, 0xFFFFFFFF);
+    sysIpcSetEvent(g_hDiscError);
+    sysThread_WaitTimeout(g_hRendererIdle, 0xFFFFFFFF);
     XShowDirtyDiscErrorUI(0);       // XShowDirtyDiscErrorUI: does not return
 }

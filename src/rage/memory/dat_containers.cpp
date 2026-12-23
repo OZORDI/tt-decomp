@@ -102,26 +102,6 @@ void datBase_DestroyArray192(uint8_t* container) {
 }
 
 /**
- * datPtrArray_DestroyAll @ 0x821350B8 | size: 0x80
- *
- * Frees an array object, its entries and the blocks each entry owns at +0x08
- * and +0x10. Returns the freed object.
- */
-void* datPtrArray_DestroyAll(uint8_t* array) {
-    for (uint32_t i = 0; i < Field<uint32_t>(array, 4); ++i) {
-        void* entry = GuestPointer(static_cast<uint32_t*>(GuestPointer(Field<uint32_t>(array, 0)))[i]);
-        if (entry != nullptr) {
-            rage_free(GuestPointer(Field<uint32_t>(entry, 0x08)));
-            rage_free(GuestPointer(Field<uint32_t>(entry, 0x10)));
-            rage_free(entry);
-        }
-    }
-    rage_free(GuestPointer(Field<uint32_t>(array, 0)));
-    rage_free(array);
-    return array;
-}
-
-/**
  * atSingleton_9850 @ 0x82459850 | size: 0x50
  *
  * Unlinks the first node whose word at +0x0C is `key` from the circular list

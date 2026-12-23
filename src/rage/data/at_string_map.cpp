@@ -15,6 +15,8 @@ void rage_free(void* memory);                           // @ 0x820C00C0
 }
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
+extern void* g_threadpool_head;    // @ 0x825EBCBC  an atListedStringMap, the first in the list
+
 constexpr int kMinBucketCount = 100;
 
 /** atStringMap::InitPool @ 0x821765D8 | size: 0x1B0 */
@@ -240,4 +242,27 @@ void atStringMap::Rehash(int bucketCount) {
 /** atStringMap::Clear under the name the start-up code uses. */
 extern "C" void rage_ThreadPool_Cleanup(void* map) {
     static_cast<atStringMap*>(map)->Clear();
+}
+
+/** atListedStringMap::Create @ 0x821764E0 | size: 0xF8 (was game_64E0) */
+atListedStringMap* atListedStringMap::Create(int bucketCount, int /*poolSize*/, int /*maxKeyLength*/,
+                                             bool usesCurrentHeap) {
+    AlternateAllocatorScope alternateAllocator(!usesCurrentHeap);
+    auto* const map = new atListedStringMap;
+    map->m_usesCurrentHeap = usesCurrentHeap;
+    map->Init(bucketCount);
+    return map;
+}
+
+/** atListedStringMap::Destroy @ 0x820C88D8 | size: 0x80 (was rage_88D8) */
+void atListedStringMap::Destroy(atListedStringMap* map) {
+    auto** link = reinterpret_cast<atListedStringMap**>(&g_threadpool_head);
+    while (*link != nullptr && *link != map) {
+        link = &(*link)->m_pNext;
+    }
+    if (*link != nullptr) {
+        *link = (*link)->m_pNext;
+    }
+    map->Clear();
+    rage_free(map);
 }

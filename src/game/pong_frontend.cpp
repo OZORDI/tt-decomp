@@ -427,7 +427,7 @@ void pongFrontendContext::OnDraw() {
 /** pongFrontendContext::OnUpdate @ 0x8230DB30 | size: 0xFB8 */
 void pongFrontendContext::OnUpdate() {
     if (m_bStartRequested) {
-        if (g_pShell->m_bUnknown488 && g_pShell->_unk00C == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
+        if (g_pShell->m_bUnknown488 && g_pShell->m_currentState == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
             m_pHud->m_bDrawsScene[g_phFrameIndex] = false;
             fsmMachine_SetNextState(g_pShell, GAME_STATE_LOADING);
         }

@@ -229,6 +229,17 @@ void rage_SetRenderMode(int32_t interval, bool presentsLateFrames) {
     CreateSurfaces();
 }
 
+void grcDevice_SetNotWidescreen() {
+    g_bIsWidescreen = false;
+    InitializeRenderConfig();
+    D3DDevice* const pDevice = g_pD3DDevice;
+    D3DDevice_BlockUntilIdle(pDevice);
+    D3DDevice_ReleaseBuffers(pDevice);
+    if (D3DDevice_ApplyPresentParameters(pDevice, &s_presentParameters) == 0) {
+        D3DDevice_ReleaseBuffers(pDevice);
+    }
+}
+
 /** Inline part of the library: Direct3D_CreateDevice. */
 static bool CreateDevice(uint32_t flags) {
     g_pD3DDevice = nullptr;
