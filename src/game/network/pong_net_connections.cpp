@@ -36,7 +36,7 @@ constexpr int kEntrySize = 0xF8;
 constexpr int kNextUsedEntry = 0x04;
 constexpr int kQueue = 0x28;             // the part that sends and receives
 constexpr int kNumber = 0x54;
-constexpr int kAddress = 0x60;
+constexpr int kStatistics = 0x60;
 constexpr int kState = 0xE8;             // 0 while the entry is not used
 
 /** Entry of an open connection, null if there is no such connection. */
@@ -79,10 +79,10 @@ int FindGamerConnection(void* gamer) {
     return entry != nullptr ? Field<int32_t>(entry, kNumber) : kNoConnection;
 }
 
-/** GetConnectionAddress @ 0x824137D0 | size: 0x70 */
-void* GetConnectionAddress(void* connections, int connection) {
+/** GetConnectionStatistics @ 0x824137D0 | size: 0x70 */
+void* GetConnectionStatistics(void* connections, int connection) {
     void* entry = GetEntry(connections, connection);
-    return entry != nullptr ? &Field<uint8_t>(entry, kAddress) : nullptr;
+    return entry != nullptr ? &Field<uint8_t>(entry, kStatistics) : nullptr;
 }
 
 /** SetConnectionPolicies @ 0x82413758 | size: 0x78 */

@@ -281,7 +281,10 @@ set(SOURCES
     src/game/network/pong_net_clock.cpp
     src/game/network/pong_net_message_queue.cpp
     src/game/network/pong_net_tuning.cpp
+    src/game/network/pong_net_data_transfer.cpp
     src/game/network/pong_net_events.cpp
+    src/game/network/pong_net_spectator_client.cpp
+    src/game/network/pong_net_spectator_messages.cpp
     src/game/network/pong_net_game_access.cpp
     src/game/network/pong_net_message.cpp
     src/game/network/pong_net_message_data.cpp

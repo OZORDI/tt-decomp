@@ -64,6 +64,11 @@ snMessageHandler::~snMessageHandler() {
     }
 }
 
+/** NetworkClient::DispatchMessage @ 0x823A9B10 | size: 0x10 */
+int NetworkClient::DispatchMessage(NetworkClient* client, void* unk, int connection, netBitBuffer* buffer) {
+    return client->OnMessage(unk, connection, *buffer);
+}
+
 /** NetworkClient::~NetworkClient @ 0x8239A6A0 | size: 0x74 */
 NetworkClient::~NetworkClient() {
     if (m_isActive) {

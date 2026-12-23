@@ -261,18 +261,6 @@ bool ReadGamerName(netBitBuffer& buffer, netGamerName& gamer) {
     return buffer.ReadString(gamer.m_name) > 0 && buffer.ReadU64(&gamer.m_unk10);
 }
 
-/**
- * netStopwatch::Update @ 0x823CCEF8 | size: 0x8C */
-void netStopwatch::Update() {
-    if (m_startTime != FLT_MAX && m_state == kRunning) {
-        m_currentTime = pongnet::GetMainClock()->GetTime();
-        return;
-    }
-    m_startTime = FLT_MAX;
-    m_currentTime = FLT_MAX;
-    m_state = kStopped;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Names other files need. The first two are not decompiled.
 // ─────────────────────────────────────────────────────────────────────────────

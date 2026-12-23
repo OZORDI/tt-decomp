@@ -288,7 +288,7 @@ public:
     pongnet_misc::TimedBitSet m_predictionBits;           // +0x178
     uint8_t  m_swingSlot = 0xFF;            // +0x184  of the player state, 0..4
     uint8_t  m_unk185 = 0xFF;               // +0x185  +0xAC of the player state
-    bool     m_hasPredictionBits = false;   // +0x186  never set by the code found so far
+    bool     m_hasPredictionBits = false;   // +0x186  set by SpectatorNetworkClient
 
 private:
     void MergePrediction(void* player);     // inlined in the original

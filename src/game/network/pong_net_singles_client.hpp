@@ -10,39 +10,10 @@
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
+#include "game/network/pong_net_spectators.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 
 class ReplayEmoteMessage;
-
-namespace pongnet {
-
-/** Connection to a gamer, kNoConnection if there is no gamer. Inlined in the original. */
-int GetGamerConnection(void* gamer);
-
-/** Spectators that this machine sends the match to. Part of SinglesNetworkClient. */
-class NetSpectators {
-public:
-    static constexpr int kMaxSpectators = 4;
-    static constexpr int kNotFound = -1;
-
-    struct Entry {
-        void* m_pGamer = nullptr;        // +0x00
-        bool  m_hasMatchData = false;    // +0x04  gets the messages of the match
-    };
-
-    int  Find(int connection) const;     // @ 0x82397038
-    /** Connection to a spectator, kNoConnection unless it has the match data. Inlined in the original. */
-    int  GetReadyConnection(int index) const;
-    /** The last entry takes the place of the removed one. False if there is none. @ 0x823970A8 */
-    bool Remove(int connection);
-    /** Does nothing without a connection to the gamer. Inlined in the original. */
-    void Add(void* gamer);
-
-    Entry   m_entries[kMaxSpectators];   // +0x00
-    int32_t m_count = 0;                 // +0x20
-};
-
-} // namespace pongnet
 
 /**
  * SinglesNetworkClient — vtable @ 0x8206C32C, 0x11E0 bytes
@@ -80,7 +51,7 @@ public:
     static bool IsConnected(SinglesNetworkClient* client, int connection);
 
     alignas(16) int32_t           m_connection = kNoConnection;   // +0x03E0  to the other player
-    pongnet::NetSpectators        m_spectators;                // +0x03E4
+    pongnet::NetSpectators<4>     m_spectators;                // +0x03E4
     NetStateSync                  m_stateSync;                 // +0x0408
     NetDataQuery                  m_dataQuery;                 // +0x0450
     alignas(16) pongnet::NetDataRequestQueue  m_dataRequests;  // +0x0690
@@ -127,7 +98,6 @@ private:
     bool OnSpectatorEvent(const pongGameEvent& event);
     template <class Block>
     void AnswerDataRequest(const Block& block);                // inlined in the original
-    void SendRequestedData();
 
     // Messages. A result is a player index or kNoPlayer.
     template <class Message>
@@ -148,7 +118,6 @@ private:
     void OnServeUnlock(rage::netBitBuffer& buffer);
     bool OnStateSyncRequest(int connection, rage::netBitBuffer& buffer);
     void OnDataRequest(int connection, rage::netBitBuffer& buffer);
-    void OnDataSend(rage::netBitBuffer& buffer);
     void OnLoadingStateRequest(int connection);
     void OnLoadingStateResponse(rage::netBitBuffer& buffer);
     void OnLoadDataQuery();
@@ -170,26 +139,6 @@ private:
 };
 
 namespace pongnet {
-
-/** A message of the pool that goes back at the end of the scope. */
-template <class Message>
-class PooledMessage {
-public:
-    PooledMessage() : m_pMessage(Message::Allocate()) {}
-    ~PooledMessage() {
-        if (m_pMessage != nullptr) {
-            m_pMessage->ReturnToPool();
-        }
-    }
-    PooledMessage(const PooledMessage&) = delete;
-    PooledMessage& operator=(const PooledMessage&) = delete;
-
-    Message* operator->() const { return m_pMessage; }
-    Message& operator*() const { return *m_pMessage; }
-
-private:
-    Message* m_pMessage;
-};
 
 /** Number of the player that an index of the player manager stands for, see FindPlayer. */
 uint8_t NetworkIndex(int playerIndex);

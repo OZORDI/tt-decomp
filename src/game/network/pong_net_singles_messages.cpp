@@ -6,6 +6,7 @@
 
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
+#include "game/network/pong_net_data_transfer.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_match.hpp"
@@ -344,10 +345,7 @@ bool SinglesNetworkClient::OnStateSyncRequest(int connection, netBitBuffer& buff
 /** Part of OnMessage */
 void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
     if (pongnet::IsLoopInState8(false)) {
-        const PooledMessage<DataRequestFailedMessage> failed;
-        failed->m_unk08 = 1;
-        failed->m_time = pongnet::GetFrameTime();
-        pongnet::SendMessage(connection, *failed, kSendReliable | kSendNow);
+        pongnet::RefuseDataRequest(connection);
         return;
     }
     const PooledMessage<DataRequestMessage> message;
@@ -356,19 +354,6 @@ void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
         const auto isReady = reinterpret_cast<pongnet::netDataRequest::IsReadyFunction>(&IsConnected);
         m_dataRequests.Add(message->m_unk08, connection, {this, isReady});
     }
-}
-
-/** Part of OnMessage */
-void SinglesNetworkClient::OnDataSend(netBitBuffer& buffer) {
-    constexpr int kWaitingForData = 2;
-
-    if (m_dataQuery.m_unk214 != kWaitingForData) {
-        return;
-    }
-    const PooledMessage<DataSendMessage> message;
-    message->Read(buffer);
-    m_dataQuery.m_block.AppendBytes(message->m_data.m_data, message->m_data.m_byteCount);
-    m_dataQuery.m_result = NetDataQuery::kReceived;
 }
 
 /** Part of OnMessage */
@@ -431,13 +416,9 @@ bool SinglesNetworkClient::OnSyncMessage(int32_t type, int connection, netBitBuf
     } else if (type == DataRequestMessage::s_type.m_id) {
         OnDataRequest(connection, buffer);
     } else if (type == DataRequestFailedMessage::s_type.m_id) {
-        const PooledMessage<DataRequestFailedMessage> message;
-        message->Read(buffer);
-        if (m_dataQuery.m_unk214 != 0) {
-            m_dataQuery.m_result = NetDataQuery::kFailed;
-        }
+        pongnet::ReceiveDataFailure(m_dataQuery, buffer);
     } else if (type == DataSendMessage::s_type.m_id) {
-        OnDataSend(buffer);
+        pongnet::ReceiveData(m_dataQuery, buffer);
     } else if (type == LoadingStateRequestMessage::s_type.m_id) {
         OnLoadingStateRequest(connection);
     } else if (type == LoadingStateResponseMessage::s_type.m_id) {
@@ -503,8 +484,8 @@ bool SinglesNetworkClient::CanAddSpectator(void* gamer, int connection) const {
     constexpr int kPlacesForOthers = 2;
 
     const int count = m_spectators.m_count;
-    if (count == pongnet::NetSpectators::kMaxSpectators ||
-        m_spectators.Find(connection) != pongnet::NetSpectators::kNotFound) {
+    if (count == m_spectators.kMaxSpectators ||
+        m_spectators.Find(connection) != m_spectators.kNotFound) {
         return false;
     }
     if (count >= kPlacesForOthers && !pongnet::IsMatchSessionMember(gamer)) {
