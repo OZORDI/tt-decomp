@@ -145,7 +145,7 @@ const char* gdLevelData::GetTypeName() const {
 void gdLevelData::PostLoadChildren() {
     m_pieceCount = 0;
     m_biasCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_LEVEL_PIECE)) {
             ++m_pieceCount;
         } else if (child->IsType(TYPE_LEVEL_REGIONAL_BIAS)) {
@@ -159,7 +159,7 @@ void gdLevelData::PostLoadChildren() {
     m_ppBiases = new gdLevelRegionalBias*[static_cast<uint32_t>(m_biasCount)];
     m_pieceCount = 0;
     m_biasCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_LEVEL_PIECE)) {
             m_ppPieces[m_pieceCount++] = static_cast<gdLevelPieceData*>(child);
         } else if (child->IsType(TYPE_LEVEL_REGIONAL_BIAS)) {
@@ -187,12 +187,12 @@ int32_t gdLevelData::GetRegionalBias(const char* characterName) const {
 /** gdLevelDataManager::Load @ 0x821DC0D8 | size: 0x138 */
 void gdLevelDataManager::Load() {
     fiAssetManager_PushFolder(&g_assetManager, "level");
-    xmlTree_Load(&m_tree, "levels.xml", nullptr, 1);
+    m_tree.Load("levels.xml", 0, 1);
     --g_assetManager.m_folderDepth;
 
     m_levelCount = 0;
     m_selectableCount = 0;
-    for (xmlDataNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_LEVEL_DATA)) {
             rage_debugLog("found non-leveldata node in level tree");
             continue;
@@ -213,7 +213,7 @@ void gdLevelDataManager::Load() {
 /** gdLevelDataManager::FindLevel @ 0x821DC210 | size: 0x90. Nodes of other types count too, as in GetLevel. */
 int32_t gdLevelDataManager::FindLevel(const char* name) const {
     int32_t index = 0;
-    for (xmlDataNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_LEVEL_DATA) && IsSameName(static_cast<gdLevelData*>(node)->m_pName, name)) {
             return index;
         }
@@ -224,7 +224,7 @@ int32_t gdLevelDataManager::FindLevel(const char* name) const {
 
 /** gdLevelDataManager::GetLevel @ 0x821DC2A0 | size: 0x54 */
 gdLevelData* gdLevelDataManager::GetLevel(uint32_t index) const {
-    xmlDataNode* node = m_tree.m_pRoot->m_pFirstChild;
+    xmlNode* node = m_tree.m_pRoot->m_pFirstChild;
     while (node != nullptr && index != 0) {
         node = node->m_pNextSibling;
         --index;

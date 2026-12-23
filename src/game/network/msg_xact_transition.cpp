@@ -66,7 +66,7 @@ Result TransitionCue::Play() {
         return kInstanceLimit;
     }
     if (limit != kLimitQueued) {
-        m_playTick = static_cast<int32_t>(GetTickCountMs());
+        m_playTick = static_cast<int32_t>(GetTickCount());
         ObserveVariable();
         m_state = kCuePlaying;
         CallSlot(this, kSlotOnStarted);
@@ -120,7 +120,7 @@ int32_t TransitionCue::GetPlayTime() {
     if (m_playTick == 0) {
         return 0;
     }
-    const auto now = static_cast<int32_t>(GetTickCountMs());
+    const auto now = static_cast<int32_t>(GetTickCount());
     const int32_t currentPause = m_pauseTick > 0 ? now - m_pauseTick : 0;
     return now - m_pausedTime - currentPause - m_playTick;
 }
@@ -183,7 +183,7 @@ void TransitionCue::Update() {
         case kPhaseIntermediate: {
             const TransitionData* transition = m_pTransition;
             if (m_fadeNext != 0) {
-                const auto now = static_cast<int32_t>(GetTickCountMs());
+                const auto now = static_cast<int32_t>(GetTickCount());
                 const auto endTime = CallSlot<int32_t>(m_pIntermediate, kSlotSoundGetEndTime);
                 if (now >= endTime - transition->m_fadeInTime) {
                     m_pIntermediate->m_fade.Start(Fade::kOut, transition->m_fadeInTime,

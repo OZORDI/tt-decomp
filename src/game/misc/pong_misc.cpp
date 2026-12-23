@@ -19,10 +19,10 @@ extern "C" void rage_free(void* ptr);                                           
 // Kernel wrappers. Handles are thread, event and semaphore handles.
 extern "C" {
 // sysThread_WaitTimeout and sysIpcReleaseSema: see render_thread.hpp
-uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_pg_B850");                         // @ 0x8242B850
+uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                         // @ 0x8242B850
 void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
-void pg_6EB0_g(int32_t exitCode) __asm__("_pg_6EB0_g");                                        // @ 0x82566EB0 - ends this thread
-void* pg_B760(uint32_t access, int32_t inherit, int32_t threadId) __asm__("_pg_B760");         // @ 0x8242B760 - opens a thread
+void ExitThread(int32_t exitCode);                                        // @ 0x82566EB0 - ends this thread
+void* OpenThread(uint32_t access, int32_t inherit, int32_t threadId);         // @ 0x8242B760 - opens a thread
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                   // @ 0x82566C40 (was pg_6C40_g) - sets an event
 void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                               // @ 0x82566ED8 (was pg_6ED8_g) - clears an event
 }
@@ -32,18 +32,6 @@ static const uint32_t kWaitForever = 0xFFFFFFFF;
 // ─────────────────────────────────────────────────────────────────────────────
 // State machines
 // ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * fsmMachine::~fsmMachine @ 0x822227A8 | size: 0x58
- *
- * The deleting destructor @ 0x82222758 is this plus freeing the object.
- */
-fsmMachine::~fsmMachine() {
-    if (m_ppStates != nullptr) {
-        rage_free(m_ppStates);
-        m_ppStates = nullptr;
-    }
-}
 
 namespace {
 
@@ -102,7 +90,7 @@ extern "C" void pg_1448_g(void* self) __asm__("_pg_1448_g");          // @ 0x823
 /** pg_1320_g @ 0x823D1320 | size: 0x18 — entry point of the network loading thread. */
 void pg_1320_g(void* netLoadingThread) {
     pg_1448_g(netLoadingThread);
-    pg_6EB0_g(0);
+    ExitThread(0);
 }
 
 namespace {
@@ -140,7 +128,7 @@ void pg_8058(void* channelContext) {
 
         if (channel->m_bThreadRunning != 0 && channel->m_unk01 == 0 && channel->m_threadId != -1) {
             sysThread_WaitTimeout(channel->m_hThreadSemaphore, kWaitForever);
-            void* const thread = pg_B760(0x001F03FF, 0, channel->m_threadId);
+            void* const thread = OpenThread(0x001F03FF, 0, channel->m_threadId);
             if (thread != nullptr) {
                 sysIpcThread_Suspend(thread);
                 sysIpcHandle_Close(thread);

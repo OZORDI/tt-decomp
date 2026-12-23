@@ -8,7 +8,7 @@
 
 #include "rage_cm_types.hpp"
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
 #include "rage_cm_name_table.hpp"
 
 namespace rage {

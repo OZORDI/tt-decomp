@@ -103,13 +103,13 @@ void pongMovieMgr::Load() {
         return;
     }
     rage_debugLog("Loading movie data...");
-    XmlTree tree = MakeXmlTree();
-    AddXmlNodeType<gdMovieData>(tree, "Movie");
+    XmlTree tree;
+    tree.AddNodeType<gdMovieData>("Movie");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/movies");
-    xmlTree_Load(&tree, kMovieFile, nullptr, 1);
+    tree.Load(kMovieFile, 0, 1);
     --g_assetManager.m_folderDepth;
 
-    for (xmlDataNode* node = tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_MOVIE_DATA)) {
             AddMovie(static_cast<gdMovieData*>(node));
         } else {
@@ -117,7 +117,6 @@ void pongMovieMgr::Load() {
         }
     }
     rage_debugLog("Movie data load done...");
-    xmlTree_Destroy(&tree);
 }
 
 /** pongMovieMgr::AddMovie @ 0x82306358 | size: 0x1C0 */

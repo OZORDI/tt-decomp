@@ -56,7 +56,7 @@ void* GetEntry(void* connections, int connection) {
 void SetQueuePolicies(void* queue, const snConnectionPolicies::Values& policies) {
     Field<snConnectionPolicies::Values>(queue, 0x38) = policies;
 
-    const uint32_t now = xact::GetTickCountMs();
+    const uint32_t now = GetTickCount();
     Field<uint32_t>(queue, 0x5C) = now + static_cast<uint32_t>(policies.m_keepAliveInterval);
     Field<uint32_t>(queue, 0x60) = now + static_cast<uint32_t>(policies.m_qosInterval);
     std::memset(&Field<uint8_t>(queue, 0x68), 0, 0x4C);

@@ -103,7 +103,7 @@ const char* gdVibSample::GetTypeName() const {
 
 /** gdVibActuator::PostLoadChildren @ 0x8220EBD8 | size: 0x118 */
 void gdVibActuator::PostLoadChildren() {
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_VIB_SAMPLE)) {
             AppendNode(m_samples, static_cast<gdVibSample*>(node));
         }
@@ -165,7 +165,7 @@ float gdVibActuator::GetMagnitude(float time) const {
 
 /** gdVibEffect::PostLoadChildren @ 0x8220EE28 | size: 0x80. The type of an actuator is not checked. */
 void gdVibEffect::PostLoadChildren() {
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_VIB_ACTUATOR)) {
             gdVibActuator* const actuator = static_cast<gdVibActuator*>(node);
             m_pActuators[actuator->m_motor] = actuator;
@@ -318,7 +318,7 @@ bool gdVibrator::IsFinished() const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** gdVibMgr::gdVibMgr @ 0x8220EEA8 | size: 0xF0 */
-gdVibMgr::gdVibMgr() : m_tree(MakeXmlTree()) {
+gdVibMgr::gdVibMgr() {
     for (int i = 0; i < kControllerCount; ++i) {
         m_pVibrators[i] = new gdVibrator(i);
     }
@@ -331,16 +331,15 @@ gdVibMgr::~gdVibMgr() {
     }
     delete[] m_effects.m_pData;
     m_effects.m_pData = nullptr;
-    xmlTree_Destroy(&m_tree);
 }
 
 /** gdVibMgr::AddNodeTypes @ 0x8220F0A8 | size: 0x160 */
 void gdVibMgr::AddNodeTypes() {
-    AddXmlNodeType<gdVibSample>(m_tree, "gdVibSample");             // creator @ 0x8220E7B0
-    AddXmlNodeType<gdVibActuator>(m_tree, "gdVibActuator");         // creator @ 0x8220EAE0
-    AddXmlNodeType<gdVibEffect>(m_tree, "gdVibEffect");             // creator @ 0x8220ED38
-    AddXmlNodeType<msgEventHandler>(m_tree, "msgEventHandler");     // creator @ 0x8225EC68
-    AddXmlNodeType<gdVibEvent>(m_tree, "gdVibEvent");               // creator @ 0x8220F9C0
+    m_tree.AddNodeType<gdVibSample>("gdVibSample");             // creator @ 0x8220E7B0
+    m_tree.AddNodeType<gdVibActuator>("gdVibActuator");         // creator @ 0x8220EAE0
+    m_tree.AddNodeType<gdVibEffect>("gdVibEffect");             // creator @ 0x8220ED38
+    m_tree.AddNodeType<msgEventHandler>("msgEventHandler");     // creator @ 0x8225EC68
+    m_tree.AddNodeType<gdVibEvent>("gdVibEvent");               // creator @ 0x8220F9C0
 }
 
 /** gdVibMgr::StopAll @ 0x8220F208 | size: 0x88 */

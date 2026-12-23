@@ -94,7 +94,7 @@ void charViewData::PostLoadChildren() {
         m_ppHeights[m_heightCount++] = new CharacterHeight{0.0f, 0.0f};
     }
 
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(charViewCharData::kTypeId)) {
             rage_debugLog("unknown node type found in %s node: %s", GetName(), node->GetName());
             continue;

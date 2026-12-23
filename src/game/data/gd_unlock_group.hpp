@@ -32,5 +32,3 @@ struct gdUnlockGroupData : public xmlDataNode {
 
     gdUnlockItemData* FindItem(const char* name) const;     // @ 0x82104510
 };
-
-void rage_UntrackMemory(void* pointer);                                         // @ 0x820F8EE8 (was datResourceMgr_RemoveEntry)

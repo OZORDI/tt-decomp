@@ -7,20 +7,18 @@
 
 #include "gd_data.hpp"
 #include "game/gd_data_strings.hpp"
+#include "rage/resource_memory.hpp"
 #include <cstddef>
 #include <cstdint>
 
 // External function declarations
 extern "C" void rage_free(void* ptr);
-extern void rage_UntrackMemory(void* obj);                            // @ 0x820F8EE8 (was datResourceMgr_RemoveEntry) - Object cleanup
-extern "C" void sysMemAllocator_PlatformFree(void* obj, uint32_t flags);    // @ 0x82566C20 - Free/release with flags
+extern "C" void XMemFreeDefault(void* obj, uint32_t flags);    // @ 0x82566C20 - Free/release with flags
 extern "C" void sysMemAllocator_Free(void* ptr);                            // @ 0x82186228 - TLS allocator free
 extern "C" void sysMemAllocator_InitMainThread(void);          // @ 0x820C0038 - Main thread init
 
 namespace rage {
     void  ReleaseSingleton(void* obj);               // @ 0x821A9420
-    bool  FindSingleton(void* obj);                  // @ 0x820F90D0
-    void* UnregisterSingleton(const void* key);      // @ 0x820C29E0
 }
 
 // RAGE allocator structure (minimal definition for this file)
@@ -42,14 +40,13 @@ extern uint32_t* g_sda_base;            // @ SDA:0x82600000 - Small Data Area ba
 extern "C" void xmlNodeStruct_Initialize(void* obj);                              // @ 0x821A8988
 extern "C" void rage_DebugLog(const char* msg, ...);                          // @ 0x8240E6D0
 extern "C" void RegisterSerializationField(void* obj, const char* name,
-                                           void* fieldPtr, void* typeDesc,
+                                           void* fieldPtr, const void* typeDesc,
                                            int flags);                        // @ 0x821A8F58
 
 // Game data manager singleton
 extern void* g_pCharDataMgr;            // @ 0x8271A2E4
 
 // Serialization type descriptor for string fields
-extern void* g_stringFieldType;          // @ 0x825CAF88
 
 /**
  * plrPlayerMgr_ReleaseResourcePairs @ 0x8218B2E0 | size: 0x90
@@ -66,7 +63,7 @@ extern void* g_stringFieldType;          // @ 0x825CAF88
  *   1. Start at base + 48 (end of array)
  *   2. Loop 2 times, moving back 24 bytes each iteration
  *   3. For each sub-object:
- *      - If primary object exists: call rage_UntrackMemory, then sysMemAllocator_PlatformFree with flag 0xE001
+ *      - If primary object exists: call rage_UntrackMemory, then XMemFreeDefault with flags 0xE0010000
  *      - If singleton object exists and not in registry: free via allocator vtable slot 2
  */
 void plrPlayerMgr_ReleaseResourcePairs(void* subObjectArrayBase) {
@@ -86,13 +83,13 @@ void plrPlayerMgr_ReleaseResourcePairs(void* subObjectArrayBase) {
         // Handle primary object
         if (subObj->m_pObject1) {
             rage_UntrackMemory(subObj->m_pObject1);
-            sysMemAllocator_PlatformFree(subObj->m_pObject1, 0xE001);
+            XMemFreeDefault(subObj->m_pObject1, 0xE0010000);
         }
 
         // Handle singleton-managed object
         if (subObj->m_pObject2) {
             // Check if object is in singleton registry
-            if (!rage::FindSingleton(subObj->m_pObject2)) {
+            if (!rage_FreeResourceMemory(subObj->m_pObject2)) {
                 // Not in singleton registry — free via the thread-local
                 // rage::sysMemAllocator (vtable slot 2). The original PPC
                 // code fetches the allocator from r13+0 → TLS[1] (+4),

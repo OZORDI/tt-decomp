@@ -137,7 +137,7 @@ void StartFirstShot(int32_t position, float startTime) {
     StartShot(position);
     CMtoCSAdapter* const camera = GetMatchCamera();
     camera->m_isOneshot = true;
-    camera->m_unkD0 = {};
+    camera->m_animBaseVector = {};
     camera->m_startTime = startTime;
 }
 
@@ -186,7 +186,7 @@ const ActionType kActionTypes[] = {
 };
 
 /** The action for an element of a script. An Else is only accepted in an If. */
-pongCSAction* CreateActionFor(const xmlDataNode& data, pongCSAction::Type parentType) {
+pongCSAction* CreateActionFor(const xmlNode& data, pongCSAction::Type parentType) {
     for (const ActionType& type : kActionTypes) {
         if (data.IsType(type.m_dataTypeId)) {
             if (type.m_dataTypeId == gdCSActionElseData::kTypeId && parentType != pongCSAction::kIf) {
@@ -229,7 +229,7 @@ void pongCSAction::SetData(gdCSActionData* data) {
  */
 void pongCSAction::Load() {
     uint32_t count = 0;
-    for (const xmlDataNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (const xmlNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(gdCSActionData::kTypeId)) {
             ++count;
         } else {
@@ -242,7 +242,7 @@ void pongCSAction::Load() {
     }
 
     m_childCount = 0;
-    for (xmlDataNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pActionData->m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         pongCSAction* const action = CreateActionFor(*child, GetType());
         if (action != nullptr) {
             m_ppChildren[m_childCount++] = action;

@@ -19,7 +19,7 @@
 
 extern "C" void     nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void*    _crt_tls_fiber_setup(void);               // @ 0x82566B78  in fact GetCurrentThreadId
-extern "C" int      _snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
+extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 
 struct fiAssetManager;
 extern fiAssetManager g_assetManager;                         // @ 0x825D0080
@@ -171,7 +171,7 @@ void grcSetup::EndDraw() {
     g_bTexturesEnabled = true;
     if (m_bShowsTimes) {
         char text[0x40];
-        _snprintf(text, sizeof(text), "Up:%6.3f+Dr:%6.3f=%6.3f GPU:%6.3f", m_updateTime, m_drawTime, m_frameTime,
+        rage_snprintf(text, sizeof(text), "Up:%6.3f+Dr:%6.3f=%6.3f GPU:%6.3f", m_updateTime, m_drawTime, m_frameTime,
                   m_gpuTime);
         grcSetTexture(g_pNoneTexture);
 

@@ -11,6 +11,7 @@
 
 #include "char_view_types.hpp"
 #include "ui/hud_internal.hpp"
+#include "rage/time_manager.hpp"
 
 namespace {
 
@@ -104,8 +105,7 @@ void hudCharViewScreen::LoadLabels() {
 
 /** hudCharViewScreen::Update @ 0x82320D68 | size: 0x90 */
 void hudCharViewScreen::Update() {
-    constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
-    Advance(kFrameTime);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     if (const rage::swfVALUE* state = GetFlashContext()->FindVariable("CURRENT_STATE")) {

@@ -10,11 +10,11 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
-#include "rage/io/par_rt_structure.hpp"
+#include "rage/par_manager.hpp"
+#include "rage/par_structure.hpp"
 
 extern "C" char* rage_strDuplicate(const char* pText);          // @ 0x820C29E0
 extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
-extern void* g_phCollisionSolver;       // @ 0x8271A374  the XML reader; the name comes from another file
 
 namespace rage {
 
@@ -65,7 +65,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
         if (tokenizer.GetToken(type, sizeof(type)) == 0) {
             break;
         }
-        AddTuning(type, &m_descriptions.Append(), tokenizer);
+        AddTuning(type, &m_descriptions.Append(16), tokenizer);
     } while (tokenCount < kMaxTokenCount);
     if (tokenCount >= kMaxTokenCount) {
         nop_8240E6D0("Error: Load Tuning Descriptions sanity check (<10000 tuning descriptions) failed");
@@ -215,7 +215,7 @@ int32_t cmMetafileTuningSet::FindIndex(const char* pName) const {
 void cmMetafileTuningSet::LoadValues() {
     parRTStructure structure(m_valueFile);
     BuildStructure(&structure);
-    if (!parManager_LoadStructure(g_phCollisionSolver, m_valueFile, "cmt", &structure)) {
+    if (!g_parManager->LoadStructure(m_valueFile, "cmt", &structure)) {
         nop_8240E6D0("cmMetafileTuningSet::Load() - can't load %s.cmt", m_valueFile);
     }
 }
@@ -225,8 +225,8 @@ void cmMetafileTuningSet::LoadValues() {
 /** cmDiffTuningSet::Init @ 0x82178990 | size: 0x7C */
 void cmDiffTuningSet::Init(const char* pDescriptionFile, const char* pValueFile) {
     cmMetafileTuningSet::Init(pDescriptionFile, pValueFile);
-    m_currentValues.Clear();
-    m_currentValues.Create(m_descriptions.GetCount());
+    m_currentValues.Reset();
+    m_currentValues.Resize(m_descriptions.GetCount());
     for (int32_t i = 0; i < m_descriptions.GetCount(); ++i) {
         m_currentValues[i] = m_values[i];
     }
@@ -384,14 +384,14 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
             default:
                 break;
         }
-        pDiff->m_values.Append() = pValue;
-        pDiff->m_indices.Append() = index;
+        pDiff->m_values.Append(16) = pValue;
+        pDiff->m_indices.Append(16) = index;
     } while (tokenCount < kMaxTokenCount);
     if (tokenCount >= kMaxTokenCount) {
         nop_8240E6D0("Error: Sanity check (number of diffs < 10000) failed");
     }
 
-    m_diffs.Append() = pDiff;
+    m_diffs.Append(16) = pDiff;
     fiStreamBuf_Close(pStream);     // expanded inline
     return pDiff;
 }

@@ -121,7 +121,7 @@ public:
     /** Null when there is no such level. @ 0x821DC2A0 */
     gdLevelData* GetLevel(uint32_t index) const __asm__("_xmlNodeStruct_GetChild");
 
-    XmlTree m_tree = MakeXmlTree();     // +0x04
+    XmlTree m_tree;     // +0x04
     int32_t m_levelCount = 0;           // +0x14
     int32_t m_selectableCount = 0;      // +0x18
     int32_t m_trainingLevel;            // +0x1C

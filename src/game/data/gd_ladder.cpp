@@ -39,14 +39,14 @@ bool IsSame(const char* a, const char* b) {
 
 /** The array is allocated only once, but always filled. */
 template <typename Node>
-void CollectChildren(const xmlDataNode* parent, uint32_t typeId, int count, xmlArray<Node*>& nodes) {
+void CollectChildren(const xmlNode* parent, uint32_t typeId, int count, xmlArray<Node*>& nodes) {
     if (nodes.m_capacity == 0) {
         nodes.Allocate(count);
     }
     nodes.m_count = static_cast<uint16_t>(count);
 
     int position = 0;
-    for (xmlDataNode* node = parent->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = parent->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(typeId)) {
             nodes[position++] = static_cast<Node*>(node);
         }
@@ -110,7 +110,7 @@ void gdRivalry::PostLoadChildren() {
         m_rivals[i] = nullptr;
     }
 
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_RIVALRY_DATA)) {
             rage_debugLog("gdRivalry::PostLoadChildren() - unknown node type '%s'", node->GetName());
             continue;
@@ -202,7 +202,7 @@ void gdTier::PostLoadProperties() {
 /** gdTier::PostLoadChildren @ 0x821F0F10 | size: 0x120 */
 void gdTier::PostLoadChildren() {
     int count = 0;
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_TIER_MEMBER)) {
             ++count;
         } else {
@@ -234,7 +234,7 @@ const char* gdTier::GetTypeName() const {
 /** gdLadderCommonData::PostLoadChildren @ 0x821F11D0 | size: 0x1C0 */
 void gdLadderCommonData::PostLoadChildren() {
     int tierCount = 0;
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_RIVALRY)) {
             if (m_pRivalry != nullptr) {
                 rage_debugLog("gdLadderCommonData::PostLoadChildren() - cannot have more than one '%s'",
@@ -419,7 +419,7 @@ void gdDifficultyLadder::PostLoadProperties() {
 /** gdDifficultyLadder::PostLoadChildren @ 0x821F1D80 | size: 0x120 */
 void gdDifficultyLadder::PostLoadChildren() {
     int count = 0;
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_LADDER_MATCH)) {
             ++count;
         } else {
@@ -458,7 +458,7 @@ void gdLadder::PostLoadChildren() {
         m_ladders[i] = nullptr;
     }
 
-    for (xmlDataNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_DIFFICULTY_LADDER)) {
             rage_debugLog("gdLadder::PostLoadChildren() - unknown node type '%s'", node->GetName());
             continue;

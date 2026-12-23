@@ -20,7 +20,7 @@
 #include "ui/movies.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
-extern bool pongLiveManager_IsGamerSignedIn(const LiveManagerUnlocks::Gamer* gamer);    // @ 0x823695A8
+extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 
 namespace {
 

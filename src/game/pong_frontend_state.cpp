@@ -20,7 +20,7 @@ extern const char* g_optionNoMultithreadFe[4];      // @ 0x825D07F4  "nomultithr
 extern const char* g_optionNoDof[4];                // @ 0x825CA360  "nodof"
 
 extern "C" {
-void pg_SleepYield(int milliseconds);                                   // @ 0x82566C80
+void Sleep(int milliseconds);                                   // @ 0x82566C80
 void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");        // @ 0x82566ED8
 }
 
@@ -218,7 +218,7 @@ void pongFrontendState::WaitForCharLoadToEnd() {
         if (loading) {
             PlayerManagerView* const manager = GetPlayerManager();
             reinterpret_cast<ManagerMethod>(manager->m_pVtable[32])(manager);
-            pg_SleepYield(kPollMilliseconds);
+            Sleep(kPollMilliseconds);
         }
     } while (loading);
 
@@ -242,7 +242,7 @@ void pongFrontendState::WaitForCharLoadToEnd() {
             }
         }
         if (playersLeft) {
-            pg_SleepYield(kPollMilliseconds);
+            Sleep(kPollMilliseconds);
         }
     } while (playersLeft);
 }

@@ -4,6 +4,8 @@
  */
 #include "fx_effects_internal.hpp"
 
+#include "rage/fiAssetManager.hpp"
+
 // ─────────────────────────────────────────────────────────────────────
 // fxSpecialFx — RTTI-style virtual dispatch class
 // Vtables @ 0x820797BC and 0x82079840 (MI/virtual base)
@@ -11,7 +13,6 @@
 
 // External helpers used by fxSpecialFx methods
 extern "C" void  rage_free(void*);
-extern void  atFactory_GetFactory(void*);
 extern void* xmlNodeStruct_GetChild(void*, int);
 extern void  rage_7600(void* self, void* prev, int index);
 extern void  fxSpecialFx_8738_wrh(void* obj);
@@ -22,12 +23,10 @@ extern void  pongDrawBucket_AddEntry(void* bucket, void* geom, int mode);
 // Globals referenced by these methods
 // lbl_82722798 — class-type sentinel A         (fxSpecialFx::vfn_20)
 // lbl_8271A390 — class-type sentinel B         (fxSpecialFx::vfn_20)
-// lbl_825D0080 — atSingleton<fxSpecialFxMgr>   (fxSpecialFx::vfn_23)
 // lbl_825CAEB8 — tuning constants (60 bytes)   (fxSpecialFx::vfn_27)
 // g_pGrcTextureFactory — rage::fwArchetypeManager*     (fxSpecialFx::vfn_23)
 extern uintptr_t lbl_82722798;
 extern uintptr_t lbl_8271A390;
-extern uintptr_t lbl_825D0080;
 extern float     lbl_825CAEB8[];
 extern void*     g_pGrcTextureFactory;
 extern const char lbl_82079818[];   // class-name string
@@ -65,16 +64,14 @@ const char* fxSpecialFx_vfn_22(void* /*this*/) {
  * fxSpecialFx::vfn_23 @ 0x82427408
  * Heavy "LoadResource"-like setup routine.
  *  1. Call vtable slot 1 (destructor/reset path) on `this`.
- *  2. atFactory_GetFactory(&lbl_825D0080) and invoke its vtable slot 2
- *     with the global archetype-manager pointer; store result at +240.
- *  3. Decrement refcount/field at lbl_825D0080+1536.
+ *  2. Load the texture "fx_particles_4x4.dds" from the folder $/fx/tex with
+ *     slot 2 of the texture factory; store it at +240.
+ *  3. Leave the folder.
  *  4. Loop across g_someArray->count (glob @ -23792(-32142)) — for each
  *     element, bump counter at this+52+176 and dispatch to rage_7600 via
  *     xmlNodeStruct_GetChild(i).
  *
  * Resolved globals:
- *   0x825D0080  atSingletonHolder<fxSpecialFxMgr> (see g_fxReticleSingleton
- *               alias — same holder reused across fx subclasses).
  *   0x82548490  atSingleton_83B0 + 0xE0 — anonymous per-entry array base in
  *               rage's fx subsystem (no named symbol; treated as raw glob).
  * Field offsets 52/176/240 remain unnamed on fxSpecialFx; they are read by
@@ -86,17 +83,16 @@ void fxSpecialFx_vfn_23(void* thisPtr) {
     void** vt = *(void***)thisPtr;
     ((vfn1_t)vt[1])(thisPtr);
 
-    // 2. Construct factory, store result at +240
-    atFactory_GetFactory((void*)&lbl_825D0080);
+    // 2. Load the particle texture, store it at +240
+    fiAssetManager_PushFolder(&g_assetManager, "$/fx/tex");
     void* archMgr = g_pGrcTextureFactory;
     void** archVt = *(void***)archMgr;
     typedef void* (*archCreate_t)(void*, const char*);
-    void* result = ((archCreate_t)archVt[2])(archMgr, /*lbl_82077EFC-26820*/ (const char*)0);
+    void* result = ((archCreate_t)archVt[2])(archMgr, "fx_particles_4x4.dds");
     *(void**)((char*)thisPtr + 240) = result;
 
-    // 3. Drop refcount at +1536
-    uint32_t& rc = *(uint32_t*)((char*)&lbl_825D0080 + 1536);
-    rc = rc - 1;
+    // 3. Leave the folder
+    --g_assetManager.m_folderDepth;
 
     // 4. Iterate the per-entry array and dispatch. The array lives inside
     // the anonymous atSingleton @ 0x82548490 (rage fx subsystem). Each entry

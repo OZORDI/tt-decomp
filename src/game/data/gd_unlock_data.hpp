@@ -106,8 +106,8 @@ public:
 
     gdUnlockRuleData* FindRule(const char* name) const;     // @ 0x821EDBE8
 
-    XmlTree m_ruleTree = MakeXmlTree();         // +0x04
-    XmlTree m_groupTree = MakeXmlTree();        // +0x14
+    XmlTree m_ruleTree;         // +0x04
+    XmlTree m_groupTree;        // +0x14
     int32_t m_limitedRuleCount = 0;             // +0x24  rules with a GlobalLimit
     xmlArray<gdUnlockRuleData*> m_rules;        // +0x28
     struct {

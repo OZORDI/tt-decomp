@@ -69,7 +69,7 @@ const uint32_t kConditionTypes[] = {
     TYPE_CONDITION_SPECTATED_MATCH,
 };
 
-bool IsCondition(const xmlDataNode* node) {
+bool IsCondition(const xmlNode* node) {
     for (const uint32_t type : kConditionTypes) {
         if (node->IsType(type)) {
             return true;
@@ -121,7 +121,7 @@ void gdUnlockRuleData::PostLoadProperties() {
 /** gdUnlockRuleData::PostLoadChildren @ 0x8221B858 | size: 0x9F0 */
 void gdUnlockRuleData::PostLoadChildren() {
     int conditionCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (IsCondition(child)) {
             ++conditionCount;
         } else {
@@ -131,7 +131,7 @@ void gdUnlockRuleData::PostLoadChildren() {
     }
 
     m_conditions.Allocate(conditionCount);
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (IsCondition(child)) {
             m_conditions.Append(static_cast<gdUnlockCondition*>(child));
         }
@@ -224,7 +224,7 @@ void gdUnlockItemData::PostLoadProperties() {
 /** gdUnlockItemData::PostLoadChildren @ 0x8221C4C8 | size: 0x134 */
 void gdUnlockItemData::PostLoadChildren() {
     int ruleCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_RULE)) {
             ++ruleCount;
         } else {
@@ -234,7 +234,7 @@ void gdUnlockItemData::PostLoadChildren() {
     }
 
     m_rules.Allocate(ruleCount);
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_RULE)) {
             m_rules.Append(static_cast<gdUnlockItemRuleData*>(child));
         }
@@ -277,8 +277,6 @@ gdUnlockDataMgr::~gdUnlockDataMgr() {
     atHashMap_Clear(&m_rulesByName);
     delete[] m_rules.m_pData;
     m_rules.m_pData = nullptr;
-    xmlTree_Destroy(&m_groupTree);
-    xmlTree_Destroy(&m_ruleTree);
 }
 
 /**
@@ -287,51 +285,51 @@ gdUnlockDataMgr::~gdUnlockDataMgr() {
  * The original makes an object of each class to ask it for its element name.
  */
 void gdUnlockDataMgr::AddRuleNodeTypes() {
-    AddXmlNodeType<gdUnlockRuleData>(m_ruleTree, "Rule");
-    AddXmlNodeType<gdUnlockConditionWinTournamentData>(m_ruleTree, "Condition_Win_Tournament");
-    AddXmlNodeType<gdUnlockConditionWinMatchData>(m_ruleTree, "Condition_Win_Match");
-    AddXmlNodeType<gdUnlockConditionSettingsData>(m_ruleTree, "Condition_Settings");
-    AddXmlNodeType<gdUnlockConditionCPUMatchWinsData>(m_ruleTree, "Condition_CPU_Match_Wins");
-    AddXmlNodeType<gdUnlockConditionCharMatchCountData>(m_ruleTree, "Condition_Char_Match_Count");
-    AddXmlNodeType<gdUnlockConditionMatchTimeData>(m_ruleTree, "Condition_Match_Time");
-    AddXmlNodeType<gdUnlockConditionTourneyTimeData>(m_ruleTree, "Condition_Tournament_Time");
-    AddXmlNodeType<gdUnlockConditionFinalHitData>(m_ruleTree, "Condition_Final_Hit");
-    AddXmlNodeType<gdUnlockConditionMultiBounce>(m_ruleTree, "Condition_Multi_Bounce");
-    AddXmlNodeType<gdUnlockConditionNetHit>(m_ruleTree, "Condition_Net_Hit");
-    AddXmlNodeType<gdUnlockConditionSkunk>(m_ruleTree, "Condition_Skunk");
-    AddXmlNodeType<gdUnlockConditionPointDeficit>(m_ruleTree, "Condition_Point_Deficit");
-    AddXmlNodeType<gdUnlockConditionChar>(m_ruleTree, "Condition_Char");
-    AddXmlNodeType<gdUnlockConditionLevel>(m_ruleTree, "Condition_Level");
-    AddXmlNodeType<gdUnlockConditionVersus>(m_ruleTree, "Condition_Versus");
-    AddXmlNodeType<gdUnlockConditionAce>(m_ruleTree, "Condition_Ace");
-    AddXmlNodeType<gdUnlockConditionRallyCount>(m_ruleTree, "Condition_Rally_Count");
-    AddXmlNodeType<gdUnlockConditionGameDeficit>(m_ruleTree, "Condition_Game_Deficit");
-    AddXmlNodeType<gdUnlockConditionBeatTraining>(m_ruleTree, "Condition_Beat_Training");
-    AddXmlNodeType<gdUnlockConditionBeatAllTourneys>(m_ruleTree, "Condition_Beat_All_Tourneys");
-    AddXmlNodeType<gdUnlockConditionPlayTime>(m_ruleTree, "Condition_Play_Time");
-    AddXmlNodeType<gdUnlockConditionUnlockedGroup>(m_ruleTree, "Condition_Unlocked_Group");
-    AddXmlNodeType<gdUnlockConditionRankedSkunks>(m_ruleTree, "Condition_Ranked_Skunks");
-    AddXmlNodeType<gdUnlockConditionRankedTourneyWins>(m_ruleTree, "Condition_Ranked_Tourney_Wins");
-    AddXmlNodeType<gdUnlockConditionRankedWinStreak>(m_ruleTree, "Condition_Ranked_Win_Streak");
-    AddXmlNodeType<gdUnlockConditionHighestSkill>(m_ruleTree, "Condition_Highest_Skill");
-    AddXmlNodeType<gdUnlockConditionOnlineMatches>(m_ruleTree, "Condition_Online_Matches");
-    AddXmlNodeType<gdUnlockConditionSpectatedMatch>(m_ruleTree, "Condition_Spectated_Match");
+    m_ruleTree.AddNodeType<gdUnlockRuleData>("Rule");
+    m_ruleTree.AddNodeType<gdUnlockConditionWinTournamentData>("Condition_Win_Tournament");
+    m_ruleTree.AddNodeType<gdUnlockConditionWinMatchData>("Condition_Win_Match");
+    m_ruleTree.AddNodeType<gdUnlockConditionSettingsData>("Condition_Settings");
+    m_ruleTree.AddNodeType<gdUnlockConditionCPUMatchWinsData>("Condition_CPU_Match_Wins");
+    m_ruleTree.AddNodeType<gdUnlockConditionCharMatchCountData>("Condition_Char_Match_Count");
+    m_ruleTree.AddNodeType<gdUnlockConditionMatchTimeData>("Condition_Match_Time");
+    m_ruleTree.AddNodeType<gdUnlockConditionTourneyTimeData>("Condition_Tournament_Time");
+    m_ruleTree.AddNodeType<gdUnlockConditionFinalHitData>("Condition_Final_Hit");
+    m_ruleTree.AddNodeType<gdUnlockConditionMultiBounce>("Condition_Multi_Bounce");
+    m_ruleTree.AddNodeType<gdUnlockConditionNetHit>("Condition_Net_Hit");
+    m_ruleTree.AddNodeType<gdUnlockConditionSkunk>("Condition_Skunk");
+    m_ruleTree.AddNodeType<gdUnlockConditionPointDeficit>("Condition_Point_Deficit");
+    m_ruleTree.AddNodeType<gdUnlockConditionChar>("Condition_Char");
+    m_ruleTree.AddNodeType<gdUnlockConditionLevel>("Condition_Level");
+    m_ruleTree.AddNodeType<gdUnlockConditionVersus>("Condition_Versus");
+    m_ruleTree.AddNodeType<gdUnlockConditionAce>("Condition_Ace");
+    m_ruleTree.AddNodeType<gdUnlockConditionRallyCount>("Condition_Rally_Count");
+    m_ruleTree.AddNodeType<gdUnlockConditionGameDeficit>("Condition_Game_Deficit");
+    m_ruleTree.AddNodeType<gdUnlockConditionBeatTraining>("Condition_Beat_Training");
+    m_ruleTree.AddNodeType<gdUnlockConditionBeatAllTourneys>("Condition_Beat_All_Tourneys");
+    m_ruleTree.AddNodeType<gdUnlockConditionPlayTime>("Condition_Play_Time");
+    m_ruleTree.AddNodeType<gdUnlockConditionUnlockedGroup>("Condition_Unlocked_Group");
+    m_ruleTree.AddNodeType<gdUnlockConditionRankedSkunks>("Condition_Ranked_Skunks");
+    m_ruleTree.AddNodeType<gdUnlockConditionRankedTourneyWins>("Condition_Ranked_Tourney_Wins");
+    m_ruleTree.AddNodeType<gdUnlockConditionRankedWinStreak>("Condition_Ranked_Win_Streak");
+    m_ruleTree.AddNodeType<gdUnlockConditionHighestSkill>("Condition_Highest_Skill");
+    m_ruleTree.AddNodeType<gdUnlockConditionOnlineMatches>("Condition_Online_Matches");
+    m_ruleTree.AddNodeType<gdUnlockConditionSpectatedMatch>("Condition_Spectated_Match");
 }
 
 /** gdUnlockDataMgr::AddGroupNodeTypes @ 0x82215670 | size: 0x1C0 */
 void gdUnlockDataMgr::AddGroupNodeTypes() {
-    AddXmlNodeType<gdUnlockGroupData>(m_groupTree, "UnlockGroup");
-    AddXmlNodeType<gdUnlockItemData>(m_groupTree, "UnlockItem");
-    AddXmlNodeType<gdUnlockItemRuleData>(m_groupTree, "UnlockRule");
+    m_groupTree.AddNodeType<gdUnlockGroupData>("UnlockGroup");
+    m_groupTree.AddNodeType<gdUnlockItemData>("UnlockItem");
+    m_groupTree.AddNodeType<gdUnlockItemRuleData>("UnlockRule");
 }
 
 /** gdUnlockDataMgr::LoadRules @ 0x82215830 | size: 0x1B8 */
 void gdUnlockDataMgr::LoadRules() {
     rage_debugLog("Loading unlock rules...");
-    xmlTree_Load(&m_ruleTree, kRulesFile, nullptr, 1);
+    m_ruleTree.Load(kRulesFile, 0, 1);
 
     uint16_t ruleCount = 0;
-    for (xmlDataNode* node = m_ruleTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_ruleTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_UNLOCK_RULE)) {
             ++ruleCount;
         } else {
@@ -341,7 +339,7 @@ void gdUnlockDataMgr::LoadRules() {
 
     m_rules.Allocate(ruleCount);
     atHashMap_Init(&m_rulesByName, atHashMap_ChooseBucketCount(ruleCount));
-    for (xmlDataNode* node = m_ruleTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_ruleTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_UNLOCK_RULE)) {
             continue;
         }
@@ -363,9 +361,9 @@ void gdUnlockDataMgr::LoadRules() {
  */
 void gdUnlockDataMgr::LoadGroups() {
     rage_debugLog("Loading unlock groups...");
-    xmlTree_Load(&m_groupTree, kGroupsFile, nullptr, 1);
+    m_groupTree.Load(kGroupsFile, 0, 1);
 
-    for (xmlDataNode* node = m_groupTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_groupTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_UNLOCK_GROUP)) {
             rage_debugLog("unknown node type found in %s: %s", kGroupsFile, node->GetName());
             continue;

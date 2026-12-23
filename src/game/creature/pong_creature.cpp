@@ -18,9 +18,11 @@
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 
+#include "game/pong_graphics_manager.hpp"
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -48,8 +50,6 @@ struct pongPlayerState;  // the pongBlender in m_animBlock
 
 // Not decompiled.
 extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C668  -1 takes the bone count
-extern void pongShadowMap_EC70_g(void* drawable, void* shadowMap, uint32_t unk, void* matrices,
-                                 uint32_t flags);                 // @ 0x8213EC70
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 extern void pongPlayer_69A0_g(pongCreature* creature);           // @ 0x820C69A0
 extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  // @ 0x820FAB78
@@ -217,8 +217,10 @@ void pongCreature::DrawShadow(bool useThirdLod) {
         return;
     }
     rage_C668(drawable, matrices, -1);
-    pongShadowMap_EC70_g(lod, g_phShadowAtlasSlot, drawable->m_unk04, matrices,
-                         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
+    pongGraphicsManager::DrawModels(
+        *reinterpret_cast<const atArray<grmModel*>*>(lod), *static_cast<grmShader*>(g_phShadowAtlasSlot),
+        *phGuestPtr<const grmShaderGroup>(drawable->m_unk04), reinterpret_cast<const rage::cmMatrix34*>(matrices),
+        (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
 }
 
 /**
@@ -436,8 +438,7 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* fram
 
 /** Hands an attachment the new pose and starts its next simulation step. */
 static void StartAttachment(pongCreature* creature, CreatureAttachment* attachment) {
-    constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
-    attachment->m_timeStep = kFrameTime;
+    attachment->m_timeStep = g_timeManager.m_realFrameTime;
     attachment->m_skeleton = creature->m_skeleton;
     sysIpcSetEvent(attachment->m_startEvent);
     attachment->m_isRunning = 1;

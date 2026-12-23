@@ -16,8 +16,6 @@
 extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
 /** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
-/** Reads up to the end of the line and returns the length. @ 0x822E5A70 */
-extern "C" int util_5A70(void* tokenizer, void* buffer, int maxLength, int delimiter, int skipBlanks);
 
 namespace rage {
 
@@ -62,7 +60,7 @@ char* DuplicateString(const char* pText) {
 /** ReadLine @ 0x8217F920 | size: 0xB4 — the next line that is not empty, allocated with new. */
 char* ReadLine(fiAsciiTokenizer& tokenizer) {
     char line[0x200];
-    while (util_5A70(&tokenizer, line, sizeof(line), '\n', 0) == 0) {
+    while (tokenizer.ReadLine(line, sizeof(line), '\n', false) == 0) {
     }
     return DuplicateString(line);
 }
@@ -445,7 +443,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             if (!ReadPort(tokenizer, pBlock, &start) || !ReadPort(tokenizer, pBlock, &end)) {
                 return false;
             }
-            cmProbe& probe = pBlock->m_probes.Append();
+            cmProbe& probe = pBlock->m_probes.Append(16);
             probe.m_start = start;
             probe.m_end = end;
             probe.m_shape = cmProbe::kSegment;
@@ -456,7 +454,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             if (!ReadPort(tokenizer, pBlock, &start) || !ReadPort(tokenizer, pBlock, &radius)) {
                 return false;
             }
-            cmProbe& probe = pBlock->m_probes.Append();
+            cmProbe& probe = pBlock->m_probes.Append(16);
             probe.m_start = start;
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSphere;
@@ -468,7 +466,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
                 !ReadPort(tokenizer, pBlock, &radius)) {
                 return false;
             }
-            cmProbe& probe = pBlock->m_probes.Append();
+            cmProbe& probe = pBlock->m_probes.Append(16);
             probe.m_start = start;
             probe.m_end = end;
             probe.m_radius = radius;
@@ -498,7 +496,7 @@ bool cmCompiledMachineBank::ReadState(fiAsciiTokenizer& tokenizer, cmSimple* pSi
         SkipToken(tokenizer);
         tokenizer.GetInt();
         tokenizer.GetInt();
-        if (!ReadPort(tokenizer, pOwner, &pStates->m_states[state]->m_ports.Append())) {
+        if (!ReadPort(tokenizer, pOwner, &pStates->m_states[state]->m_ports.Append(16))) {
             return false;
         }
     }
@@ -594,7 +592,7 @@ bool cmCompiledMachineBank::ReadBlock(fiAsciiTokenizer& tokenizer, int32_t cache
                     if (!ReadPort(tokenizer, pBlock, &port)) {
                         return false;
                     }
-                    cmBlockReport& report = pBlock->m_reports.Append();
+                    cmBlockReport& report = pBlock->m_reports.Append(16);
                     report.m_pReporter = pReporter;
                     report.m_port = port;
                     break;
@@ -786,7 +784,7 @@ bool cmCompiledMachineBank::Load(fiAsciiTokenizer& tokenizer, const char* /*pVer
             hasReporters = true;
             reporters.Add(name, g_pReporterFactory->Create(pClass));
         } else {
-            m_reporterNames.Append() = DuplicateString(name);
+            m_reporterNames.Append(16) = DuplicateString(name);
         }
     }
     reporters.Sort();

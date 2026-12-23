@@ -50,5 +50,3 @@ struct fiAsciiTokenizerState {
 void InitializeAsciiTokenizerState(fiAsciiTokenizerState* state); // @ 0x822E52B0 | size: 0x5C
 
 } // namespace rage
-
-extern "C" void rage_52B0_1(rage::fiAsciiTokenizerState* state);

@@ -362,7 +362,7 @@ powerZoneAttr::~powerZoneAttr() {}
 /** powerZoneAttr::PostLoadChildren @ 0x8220D798 | size: 0x60. The number of zones is not checked. */
 void powerZoneAttr::PostLoadChildren() {
     powerZoneData** zone = m_pZones;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_POWER_ZONE_DATA)) {
             *zone++ = static_cast<powerZoneData*>(child);
         }
@@ -422,7 +422,7 @@ void gdCharData::PostLoadProperties() {
 
 /** gdCharData::PostLoadChildren @ 0x821D1B58 | size: 0x270 */
 void gdCharData::PostLoadChildren() {
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_PLAYER_ATTR)) {
             m_pAttributes = static_cast<gdPlyrAttr*>(child);
         } else if (child->IsType(TYPE_CR_DATA)) {
@@ -447,7 +447,7 @@ void gdCharData::PostLoadChildren() {
 
     m_ppBiases = new gdCharPlayerBias*[m_biasCount];
     int count = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_CHAR_PLAYER_BIAS)) {
             m_ppBiases[count++] = static_cast<gdCharPlayerBias*>(child);
         }
@@ -479,37 +479,36 @@ void gdCharData::FindLevels() {
 /** gdCharDataMgr::~gdCharDataMgr @ 0x821D1EF0 | size: 0x74 */
 gdCharDataMgr::~gdCharDataMgr() {
     rage_free(m_ppCharacters);
-    xmlTree_Destroy(&m_tree);
 }
 
 /** gdCharDataMgr::AddNodeTypes @ 0x821D1F68 | size: 0x31C */
 void gdCharDataMgr::AddNodeTypes() {
-    AddXmlNodeType<gdCharData>(m_tree, "gdCharData");                               // creator @ 0x821D1868
-    AddXmlNodeType<gdCrAttachmentData>(m_tree, "gdCrAttachmentData");               // creator @ 0x821D0648
-    AddXmlNodeType<gdCrData>(m_tree, "gdCrData");                                   // creator @ 0x821D0AF0
-    AddXmlNodeType<powerZoneAttr>(m_tree, "powerZoneAttr");                         // creator @ 0x8220D6B0
-    AddXmlNodeType<powerZoneData>(m_tree, "powerZoneData");                         // creator @ 0x8220D870
-    AddXmlNodeType<gdAudData>(m_tree, "gdAudData");                                 // creator @ 0x82217608
-    AddXmlNodeType<gdPlyrAttr>(m_tree, "gdPlyrAttr");                               // creator @ 0x8220DAC8
-    AddXmlNodeType<gdPlyrLimits>(m_tree, "gdPlyrLimits");                           // creator @ 0x8220E338
-    AddXmlNodeType<gdCharEmoFactors>(m_tree, "gdCharEmoFactors");                   // creator @ 0x821D2D60
-    AddXmlNodeType<gdCharSweatFactors>(m_tree, "gdCharSweatFactors");               // creator @ 0x821D2F10
-    AddXmlNodeType<gdCharIntensityFactors>(m_tree, "gdCharIntensityFactors");       // creator @ 0x821D2878
-    AddXmlNodeType<gdCharPlayerBias>(m_tree, "gdCharPlayerBias");                   // creator @ 0x821D26C8
+    m_tree.AddNodeType<gdCharData>("gdCharData");                               // creator @ 0x821D1868
+    m_tree.AddNodeType<gdCrAttachmentData>("gdCrAttachmentData");               // creator @ 0x821D0648
+    m_tree.AddNodeType<gdCrData>("gdCrData");                                   // creator @ 0x821D0AF0
+    m_tree.AddNodeType<powerZoneAttr>("powerZoneAttr");                         // creator @ 0x8220D6B0
+    m_tree.AddNodeType<powerZoneData>("powerZoneData");                         // creator @ 0x8220D870
+    m_tree.AddNodeType<gdAudData>("gdAudData");                                 // creator @ 0x82217608
+    m_tree.AddNodeType<gdPlyrAttr>("gdPlyrAttr");                               // creator @ 0x8220DAC8
+    m_tree.AddNodeType<gdPlyrLimits>("gdPlyrLimits");                           // creator @ 0x8220E338
+    m_tree.AddNodeType<gdCharEmoFactors>("gdCharEmoFactors");                   // creator @ 0x821D2D60
+    m_tree.AddNodeType<gdCharSweatFactors>("gdCharSweatFactors");               // creator @ 0x821D2F10
+    m_tree.AddNodeType<gdCharIntensityFactors>("gdCharIntensityFactors");       // creator @ 0x821D2878
+    m_tree.AddNodeType<gdCharPlayerBias>("gdCharPlayerBias");                   // creator @ 0x821D26C8
 }
 
 /** gdCharDataMgr::Load @ 0x821D2288 | size: 0x1CC */
 void gdCharDataMgr::Load() {
     gdCrData_InitFieldNames();
     fiAssetManager_PushFolder(&g_assetManager, "$/characters");
-    xmlTree_Load(&m_tree, kCharactersFile, nullptr, 1);
+    m_tree.Load(kCharactersFile, 0, 1);
     --g_assetManager.m_folderDepth;
 
-    xmlDataNode* const firstNode = m_tree.m_pRoot->m_pFirstChild;
+    xmlNode* const firstNode = m_tree.m_pRoot->m_pFirstChild;
     rage_free(m_ppCharacters);
     m_count = 0;
     m_pLimits = nullptr;
-    for (xmlDataNode* node = firstNode; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = firstNode; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_CHAR_DATA)) {
             ++m_count;
         }
@@ -517,7 +516,7 @@ void gdCharDataMgr::Load() {
 
     m_ppCharacters = new gdCharData*[m_count];
     int count = 0;
-    for (xmlDataNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_CHAR_DATA)) {
             m_ppCharacters[count++] = static_cast<gdCharData*>(node);
         } else if (node->IsType(TYPE_PLAYER_LIMITS)) {

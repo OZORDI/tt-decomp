@@ -13,6 +13,7 @@
 #include "ph_field_access.hpp"
 #include "ph_inst.hpp"
 #include "ph_xaudio_voice.hpp"
+#include "rage/audio/xact2_types.hpp"
 
 extern "C" {
 void RtlEnterCriticalSection(void* criticalSection);
@@ -21,7 +22,7 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t allocationTag);       // rage
 extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage free @ 0x820C02D0 (was _locale_register)
 }
 
-extern void  thunk_rage_free(void* memory);         // @ 0x820C0120
+extern "C" void rage_free(void* memory);            // @ 0x820C00C0, through the jump at 0x820C0120
 extern "C" int32_t XAudioUnregisterRenderDriverClient(void* client);
 extern int32_t msgMsgSink_84C0_gen(void* object);   // compares the calling thread with +0x14 @ 0x824484C0
 extern int32_t ph_vt5CD8_15_D080(void* object, uint32_t flags, uint32_t operationSet);  // @ 0x8246D080
@@ -181,7 +182,7 @@ void ph_A2A0(void* object) {
 void* ph_A330(void* object, uint32_t flags) {
     ph_A2A0(object);
     if (flags & 1) {
-        thunk_rage_free(object);
+        rage_free(object);
     }
     return object;
 }
@@ -356,16 +357,6 @@ void ke_A428(void* object) {
 // Class with vtable 0x825C25B0
 // =============================================================================
 
-/** phInst_08B8 @ 0x824608B8 | size: 0x64 — slot 2 of the object, under the lock at 0x825B2324 */
-uint32_t phInst_08B8(void* object) {
-    typedef uint32_t (*Release)(void*);
-    void* criticalSection = SubObject(g_audioCriticalSection, 4);
-    RtlEnterCriticalSection(criticalSection);
-    const uint32_t result = VirtualSlot<Release>(object, 2)(object);
-    RtlLeaveCriticalSection(criticalSection);
-    return result;
-}
-
 /** util_C788 @ 0x8256C788 | size: 0x84 — frees two owned blocks and the object */
 void util_C788(void* object) {
     if (object == nullptr) {
@@ -383,7 +374,7 @@ void phInst_B120_w(void* object) {
     }
     if (FieldAt<uint32_t>(object, 0x24) == 1) {
         if (void* child = PointerAt(object, 0x3C)) {
-            phInst_08B8(child);
+            rage::xaudReleaseVoice(static_cast<rage::xaudVoice*>(child));
             FieldAt<uint32_t>(object, 0x3C) = 0;
         }
         phInst_D020_w(PointerAt(object, 0x44));

@@ -1,47 +1,21 @@
 /**
- * asset_loading.cpp — loading and teardown of drawables, animations and effects
+ * asset_loading.cpp — loading and teardown of drawables and effects
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
 #include "../memory/memory_internal.hpp"
 
+#include "rage/par_manager.hpp"
+
 #include <cstdio>
 
 extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0 — debug print, empty in retail
 extern "C" int _stricmp(const char* a, const char* b);                             // @ 0x82433A40
-extern char* game_0EA0(char* text, int character);                             // @ 0x82430EA0 — strrchr
-extern "C" int _snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
-
-// Asset search paths: a stack of paths at 0x825D0080, depth at +0x600.
-extern void AssetPath_Push(void* pathStack, const char* path);                 // @ 0x822E2E60
-extern uint8_t AssetPath_Exists(void* pathStack, const char* name, const char* extension);  // @ 0x822E3118
-
-extern void* ph_6FC8(void* cache, const char* name);                           // @ 0x82176FC8
-extern void atSingleton_6B60_g(void* cache, const char* name, void* animation);  // @ 0x82176B60
-extern void* crAnimation_Construct(const char* name, int flag1, int flag2);    // @ 0x82248F98
 
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* text, bool consume);  // @ 0x822E5908 (was ph_5908) — expects a token
-extern int parMember_DeserializeField(void* parser, void* stream, void* result);  // @ 0x82123F18
 extern void ke_0E08(void* target, void* source);                               // @ 0x82220E08
 
-extern void* atSingleton_1E58_fw(void* effect, uint32_t typeId);               // @ 0x821B1E58
-
-extern uint8_t g_assetManager[];             // @ 0x825D0080
-extern void* g_phCollisionSolver;            // @ 0x8271A374
-
 namespace {
-
-
-/** Finds "<path>/<file>.anim" and loads it; null if the file is missing. */
-void* LoadAnimationFrom(const char* path, const char* file, const char* name) {
-    void* animation = nullptr;
-    AssetPath_Push(g_assetManager, path);
-    if (AssetPath_Exists(g_assetManager, file, "anim") != 0) {
-        animation = crAnimation_Construct(name, 1, 0);
-    }
-    --Field<int32_t>(g_assetManager, 0x600);
-    return animation;
-}
 
 /**
  * Reads "{ object }" from a tokenizer: loads the object into the pointer at
@@ -50,9 +24,11 @@ void* LoadAnimationFrom(const char* path, const char* file, const char* name) {
 void LoadBracedObject(uint32_t* result, void* target, void* descriptor) {
     fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "{", true);
     void* tokenizer = GuestPointer(Field<uint32_t>(descriptor, 4));
-    parMember_DeserializeField(g_phCollisionSolver, GuestPointer(Field<uint32_t>(tokenizer, 0x0C)), result);
+    void* object = GuestPointer(*result);
+    g_parManager->LoadObject(static_cast<fiStreamBuf*>(GuestPointer(Field<uint32_t>(tokenizer, 0x0C))), &object);
+    *result = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
     fiAsciiTokenizer_CheckToken(GuestPointer(Field<uint32_t>(descriptor, 4)), "}", true);
-    ke_0E08(target, GuestPointer(*result));
+    ke_0E08(target, object);
 }
 
 }  // namespace
@@ -71,40 +47,6 @@ void fragDrawable_CopyData48(atSingleton* dest, void* nameSource, void* sourceDa
     Field<uint32_t>(dest, 0x34) = 0;
     Field<uint32_t>(dest, 0x38) = 0;
     Field<uint32_t>(dest, 0x3C) = 0;
-}
-
-/**
- * crAnimation_LoadByName @ 0x820C8958 | size: 0x168
- *
- * Returns the named animation from the cache at +0x04 of the loader. If it is
- * not cached and `cachedOnly` is zero, loads it from the loader's path
- * (+0x00) or else from "default", and adds it to the cache.
- */
-void* crAnimation_LoadByName(atSingleton* loader, const char* animName, uint8_t cachedOnly) {
-    void* animation = ph_6FC8(GuestPointer(Field<uint32_t>(loader, 4)), animName);
-    if (animation != nullptr || cachedOnly != 0) {
-        return animation;
-    }
-
-    char fileName[64];
-    _snprintf(fileName, sizeof(fileName), "%s", animName);
-    if (char* extension = game_0EA0(fileName, '.')) {
-        *extension = '\0';
-    }
-
-    animation = LoadAnimationFrom(static_cast<const char*>(GuestPointer(Field<uint32_t>(loader, 0))),
-                                  fileName, animName);
-    if (animation == nullptr) {
-        animation = LoadAnimationFrom("default", fileName, animName);
-    }
-    if (animation == nullptr) {
-        nop_8240E6D0("Could not load %s/%s or %s/%s",
-                     static_cast<const char*>(GuestPointer(Field<uint32_t>(loader, 0))), animName,
-                     "default", animName);
-        return nullptr;
-    }
-    atSingleton_6B60_g(GuestPointer(Field<uint32_t>(loader, 4)), animName, animation);
-    return animation;
 }
 
 /** phBound_WriteChannelData @ 0x82123680 | size: 0x70 — see LoadBracedObject. */
@@ -173,23 +115,4 @@ void fxHairGroup_Destroy(uint8_t* obj) {
     Field<uint16_t>(obj, 0x28) = 0;
     Field<uint16_t>(obj, 0x2A) = 0;
     Field<uint32_t>(obj, 0) = 0x820276C4;
-}
-
-/**
- * audEffect_AllocAndInit @ 0x821B2630 | size: 0x78
- *
- * Creates a 0x94-byte object from `allocator` (virtual slot 5), attaches it
- * to the context through its own slot 7, stores it in `outPtr` and returns 0.
- * The original calls slot 7 even when the allocation failed.
- */
-int32_t audEffect_AllocAndInit(uint8_t* context, void* allocator, uint32_t* outPtr) {
-    using AllocateFn = void* (*)(void* self, uint32_t size);
-    void* effect = GuestVirtual<AllocateFn>(allocator, 5)(allocator, 0x94);
-    if (effect != nullptr) {
-        effect = atSingleton_1E58_fw(effect, Field<uint32_t>(context, 4));
-    }
-    using AttachFn = void (*)(void* self, uint8_t* context, void* allocator);
-    GuestVirtual<AttachFn>(effect, 7)(effect, context, allocator);
-    *outPtr = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(effect));
-    return 0;
 }

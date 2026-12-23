@@ -33,7 +33,7 @@ extern void* parMember_LoadByName(void* list, const char* name, void* type);    
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern "C" uint32_t XGetLanguage();                                             // @ 0x82585CFC
-extern bool pongLiveManager_IsGamerSignedIn(const LiveManagerUnlocks::Gamer* gamer);    // @ 0x823695A8
+extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 /** The gamer's choice in the settings of the console. @ 0x82369F18 */
 extern bool pongLiveManager_IsVibrationWanted(const void* profileSettings);
 

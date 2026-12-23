@@ -21,9 +21,6 @@ extern "C" {
     extern "C" void sysMemAllocator_Free(void* ptr, int alignment);             // @ 0x82186228
     void rage_ReleaseRef(void* ptr);                                 // @ 0x82352EE0
     void datBase_DestroyWithFlag(void* obj, int flags);              // @ 0x82156160
-    void rage_UpdateDeviceState(void* devicePtr);                    // @ 0x82357400
-    void rage_ApplyRenderState(void* device, void* state,
-                               uint32_t flags, uint8_t forceApply);  // @ 0x820EE6E8
     uint8_t datBase_FindInPool(void* ptr);                           // @ 0x820F90D0
     void datBase_DestroyArrayEntries(void* array);                   // @ 0x820E3548
     void LocomotionController_DestroyAnimData(void* obj);            // @ 0x820E3D70
@@ -39,15 +36,10 @@ extern "C" {
 extern void* g_threadpool_head;
 
 // Device state globals
-extern struct D3DVertexDeclaration* g_pVertexDeclaration;    // @ 0x825EB98C  the current one
-extern void*    g_renderStateDevice;     // @ 0x825EB988
 
 // Shader lookup table globals
 extern int32_t  g_shaderEntryCount;      // @ 0x8260635C (SDA +25436)
 extern void*    g_shaderEntryTable;      // @ 0x82606364 (SDA +25444, g_audio_obj_ptr alias)
-
-// ICC profile pointer @ 0x8260634C
-extern void*    g_iccProfilePtr;
 
 // SDA base global @ 0x82600000
 extern void*    g_sdaBasePtr;
@@ -258,41 +250,6 @@ void rage_CleanupRenderResources(void* obj) {
 
     // Free the container object itself
     rage_free(obj);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// rage_ApplyDeviceRenderState @ 0x820EE910 | size: 0x74
-//
-// Applies render state changes to the graphics device. Compares the current
-// state ID with the cached last-applied ID; if different, updates the device.
-// Then assembles parameters from the object and calls the full render state
-// application function.
-//
-// Called by grmModelGeom's scalar destructor and game rendering code.
-// ─────────────────────────────────────────────────────────────────────────────
-void rage_ApplyDeviceRenderState(void* stateObj) {
-    uint32_t stateId = *(uint32_t*)((uint8_t*)stateObj + 4);
-
-    // Only update device if state ID has changed
-    if (stateId != reinterpret_cast<uintptr_t>(g_pVertexDeclaration)) {
-        g_pVertexDeclaration = reinterpret_cast<D3DVertexDeclaration*>(static_cast<uintptr_t>(stateId));
-        rage_UpdateDeviceState(g_renderStateDevice);
-    }
-
-    // Check if ICC profile override is active
-    uint8_t hasIccOverride = *(uint8_t*)((uint8_t*)stateObj + 37);
-    void* iccOverride = nullptr;
-    if (hasIccOverride != 0) {
-        iccOverride = g_iccProfilePtr;
-    }
-
-    // Gather remaining render state parameters
-    uint8_t forceApply = *(uint8_t*)((uint8_t*)stateObj + 39);
-    uint32_t renderFlags = *(uint32_t*)((uint8_t*)stateObj + 32);
-    void* devicePtr = *(void**)stateObj;
-
-    // Apply the full render state
-    rage_ApplyRenderState(devicePtr, iccOverride, renderFlags, forceApply);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

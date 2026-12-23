@@ -4,7 +4,7 @@
  */
 #pragma once
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
 #include "rage_cm_base.hpp"
 
 namespace rage {

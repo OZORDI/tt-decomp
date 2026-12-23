@@ -20,11 +20,11 @@ cmValueSet::~cmValueSet() {
 /** cmValueSet::SetCount @ 0x822754A8 | size: 0x198 */
 void cmValueSet::SetCount(int32_t count) {
     if (count == m_values.GetCount() + 1) {
-        m_values.Append() = nullptr;
+        m_values.Append(16) = nullptr;
         return;
     }
     atArray<cmValue*> values;
-    values.Create(count);
+    values.Resize(count);
     int32_t i = 0;
     for (; i < m_values.GetCount(); ++i) {
         values[i] = m_values[i];
@@ -32,7 +32,8 @@ void cmValueSet::SetCount(int32_t count) {
     for (; i < count; ++i) {
         values[i] = nullptr;
     }
-    m_values.Take(values);
+    m_values.Reset();
+    m_values.Swap(values);
 }
 
 /** cmValueSet::AddInt @ 0x82275770 | size: 0x8C */
@@ -73,7 +74,7 @@ static cmValue* CreateConstant(cmDimType dim) {
 cmValue* cmConstValueSet::AddBool(bool value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_BOOL);
     pConstant->m_bool = value;
-    m_values.Append() = pConstant;
+    m_values.Append(16) = pConstant;
     return pConstant;
 }
 
@@ -81,7 +82,7 @@ cmValue* cmConstValueSet::AddBool(bool value) {
 cmValue* cmConstValueSet::AddInt(int32_t value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_INT);
     pConstant->m_int = value;
-    m_values.Append() = pConstant;
+    m_values.Append(16) = pConstant;
     return pConstant;
 }
 
@@ -89,7 +90,7 @@ cmValue* cmConstValueSet::AddInt(int32_t value) {
 cmValue* cmConstValueSet::AddFloat(float value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_FLOAT);
     pConstant->m_float = value;
-    m_values.Append() = pConstant;
+    m_values.Append(16) = pConstant;
     return pConstant;
 }
 
@@ -97,7 +98,7 @@ cmValue* cmConstValueSet::AddFloat(float value) {
 cmValue* cmConstValueSet::AddVector(const cmVec4& value) {
     cmValue* const pConstant = CreateConstant(CM_DIM_VECTOR);
     pConstant->m_vector = value;
-    m_values.Append() = pConstant;
+    m_values.Append(16) = pConstant;
     return pConstant;
 }
 

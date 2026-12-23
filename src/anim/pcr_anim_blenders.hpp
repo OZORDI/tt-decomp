@@ -47,7 +47,7 @@ struct pcrEmoteData : xmlDataNode {
 };
 
 /** Creates the object for a "pcrEmoteData" element. @ 0x820EB958 */
-xmlDataNode* pcrEmoteData_Create();
+xmlNode* pcrEmoteData_Create(xmlNode* parent, XmlTree* tree, const char* name);
 
 /** Points on the ground that a clip passes, relative to where it starts. */
 struct EmotePath {
@@ -83,7 +83,7 @@ struct pcrPostPointBlender : pcrEmoteBlender {
     bool                     m_startFailed = false;  // +0x1A8  the last Start did not start a clip
     int32_t                  m_activeEmote = -1;     // +0x1AC
     void*                    m_unk1B0 = nullptr;     // +0x1B0
-    XmlTree                  m_tree = {};    // +0x1B4
+    XmlTree                  m_tree;         // +0x1B4
 
     ~pcrPostPointBlender() override;                          // [0]  @ 0x820DDCB8
     void Attach(pongCreature* creature, const void* source) override;  // [1]  @ 0x820DDD78

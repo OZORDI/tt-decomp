@@ -30,25 +30,18 @@ namespace {
 
 /** Creates a document and tells it about the elements of a ladder file. Expanded inline. */
 XmlTree* CreateLadderTree() {
-    XmlTree* const tree = new XmlTree(MakeXmlTree());
-    AddXmlNodeType<gdLadder>(*tree, "gdLadder");                        // creator @ 0x821F1EF8
-    AddXmlNodeType<gdDifficultyLadder>(*tree, "gdDifficultyLadder");    // creator @ 0x821F1BC8
-    AddXmlNodeType<gdLadderMatch>(*tree, "gdLadderMatch");              // creator @ 0x821F13E8
+    XmlTree* const tree = new XmlTree;
+    tree->AddNodeType<gdLadder>("gdLadder");                        // creator @ 0x821F1EF8
+    tree->AddNodeType<gdDifficultyLadder>("gdDifficultyLadder");    // creator @ 0x821F1BC8
+    tree->AddNodeType<gdLadderMatch>("gdLadderMatch");              // creator @ 0x821F13E8
     return tree;
-}
-
-void DeleteTree(XmlTree* tree) {
-    if (tree != nullptr) {
-        xmlTree_Destroy(tree);
-        delete tree;
-    }
 }
 
 }  // namespace
 
 void pongLadder::DeleteTrees() {
     for (int i = 0; i < m_characterTrees.m_count; ++i) {
-        DeleteTree(m_characterTrees[i]);
+        delete m_characterTrees[i];
     }
     m_characterTrees.Clear();
     for (int i = 0; i < m_shuffledTiers.m_count; ++i) {
@@ -61,7 +54,6 @@ void pongLadder::DeleteTrees() {
 /** pongLadder::~pongLadder @ 0x82114108 | size: 0x260 */
 pongLadder::~pongLadder() {
     DeleteTrees();
-    xmlTree_Destroy(&m_commonTree);
 }
 
 /** pongLadder::Unload @ 0x82114368 | size: 0x1A8 */
@@ -75,12 +67,12 @@ void pongLadder::Load() {
     rage_debugLog("Loading offline tournament ladder...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/tourney");
 
-    AddXmlNodeType<gdLadderCommonData>(m_commonTree, "gdLadderCommonData"); // creator @ 0x821F1088
-    AddXmlNodeType<gdRivalry>(m_commonTree, "gdRivalry");                   // creator @ 0x821F08E0
-    AddXmlNodeType<gdRivalryData>(m_commonTree, "gdRivalryData");           // creator @ 0x821F06A8
-    AddXmlNodeType<gdTier>(m_commonTree, "gdTier");                         // creator @ 0x821F0D80
-    AddXmlNodeType<gdTierMember>(m_commonTree, "gdTierMember");             // creator @ 0x821F0BE0
-    xmlTree_Load(&m_commonTree, "ladder_common_data", nullptr, 1);
+    m_commonTree.AddNodeType<gdLadderCommonData>("gdLadderCommonData"); // creator @ 0x821F1088
+    m_commonTree.AddNodeType<gdRivalry>("gdRivalry");                   // creator @ 0x821F08E0
+    m_commonTree.AddNodeType<gdRivalryData>("gdRivalryData");           // creator @ 0x821F06A8
+    m_commonTree.AddNodeType<gdTier>("gdTier");                         // creator @ 0x821F0D80
+    m_commonTree.AddNodeType<gdTierMember>("gdTierMember");             // creator @ 0x821F0BE0
+    m_commonTree.Load("ladder_common_data", 0, 1);
     m_pCommonData = static_cast<gdLadderCommonData*>(m_commonTree.m_pRoot);
 
     const int tierCount = m_pCommonData->m_tiers.m_count;
@@ -106,15 +98,15 @@ void pongLadder::Load() {
         snprintf(fileName, sizeof(fileName), "%s%s",
                  g_pCharDataMgr->m_ppCharacters[i]->m_pCreature->m_modelNames[0][0], "_ladder");
         XmlTree* const tree = CreateLadderTree();
-        if (xmlTree_Load(tree, fileName, reinterpret_cast<void*>(1), 1)) {
+        if (tree->Load(fileName, 1, 1)) {
             m_characterTrees[i] = tree;
         } else {
-            DeleteTree(tree);
+            delete tree;
         }
     }
 
     XmlTree* const defaultTree = CreateLadderTree();
-    xmlTree_Load(defaultTree, "char_default_ladder", nullptr, 1);
+    defaultTree->Load("char_default_ladder", 0, 1);
     m_characterTrees[characterCount] = defaultTree;
 
     --g_assetManager.m_folderDepth;

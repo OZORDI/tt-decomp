@@ -97,7 +97,7 @@ void msgEventHandler::PostLoadChildren() {
     UnregisterMessageSink(this);
 
     uint32_t groups = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (!child->IsType(kTypeMsgEvent)) {
             continue;
         }

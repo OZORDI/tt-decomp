@@ -18,7 +18,7 @@
 /** rage::atSingleton<pongHelpTipMgr>, object at *0x8271A338  [vtable @ 0x82059234, sink @ 0x82059240], 0x20 bytes */
 class pongHelpTipMgr : public rage::datBase, public pongMessageSink {
 public:
-    pongHelpTipMgr() : m_tree(MakeXmlTree()) {}         // expanded inline
+    pongHelpTipMgr() {}         // expanded inline
     ~pongHelpTipMgr() override;                         // [0] @ 0x822C0240 (body 0x82116420)
 
     static void Create();                               // @ 0x822BFCC8

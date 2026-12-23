@@ -5,9 +5,6 @@
  * Objects here live in 32-bit guest layout, so fields are read through the
  * overlay structs below. Functions with C linkage are the ones C files (or
  * extern "C" declarations) refer to.
- *
- * TODO: atFactory_GetFactory @ 0x822E2E60 is still a stub, because its
- * callers' declarations do not match the original.
  */
 
 #include <cstdint>
@@ -508,13 +505,3 @@ void atSingleton_8A48_p42(void* self) {
 }
 
 // ── Not reconstructed ───────────────────────────────────────────────────────
-
-/**
- * TODO: GetFactory @ 0x822E2E60 takes (search-path stack, path). It makes a
- * relative path absolute, normalises it and pushes it on the stack at
- * 0x825D0080. The callers declare it with one argument, so no path arrives
- * here and nothing is pushed.
- */
-extern "C" void atFactory_GetFactory(void* pathStack) {
-    (void)pathStack;
-}

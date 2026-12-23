@@ -17,7 +17,10 @@
 #include "../game/match/pong_overlays.hpp"
 #include "../game/pong_controls.hpp"
 #include "../game/pong_render.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
+#include "rage/resource_memory.hpp"
+#include "rage/time_manager.hpp"
 
 extern ControllerRecords* g_pInputDataMgr;   // @ 0x8271A31C
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
@@ -28,19 +31,6 @@ extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in th
 // Kernel object wrappers, bound by the labels pong_misc.cpp uses for them.
 extern "C" uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
 extern "C" void sysIpcReleaseSema(void* handle, int32_t count, int32_t unused) __asm__("_sysIpcReleaseSema"); // @ 0x82566DC0
-
-// Asset path stack: folder names of 0x80 bytes each, then the current depth.
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;          // +0x600
-};
-extern fiAssetManager g_assetManager;                                           // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);     // @ 0x822E2E60
-extern void fiAssetManager_BuildPath(fiAssetManager* manager, char* out, int outSize,
-                                     const char* name, const char* extension, int unk); // @ 0x822E2B50
-
-// Loads a resource file. `base` is the address it was saved for. @ 0x820F9380
-extern void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size);
 
 extern uint8_t g_flashLoadUnk1C;                                                // @ 0x8260660D
 extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
@@ -89,38 +79,7 @@ FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t stri
       m_objectCount(poolCount),
       m_stringBytes(stringBytes),
       m_unk1C(0) {
-    SetName(name);
-}
-
-FlashMovieInfo::~FlashMovieInfo() {
-    delete[] m_pName;
-}
-
-/** FlashMovieInfo::SetName @ 0x8224D370 | size: 0x68 */
-void FlashMovieInfo::SetName(const char* name) {
-    m_nameLength = 0;
-    if (name != nullptr) {
-        AppendName(name, static_cast<int>(strlen(name)));
-    }
-}
-
-/** FlashMovieInfo::AppendName @ 0x8223A8D0 | size: 0xA8 */
-void FlashMovieInfo::AppendName(const char* text, int length) {
-    const int needed = m_nameLength + length + 1;
-    if (needed > m_nameCapacity) {
-        const int newCapacity = (needed + 15) & ~15;
-        char* newName = new char[newCapacity];
-        if (m_pName != nullptr) {
-            memcpy(newName, m_pName, m_nameCapacity);
-        }
-        m_nameCapacity = static_cast<uint16_t>(newCapacity);
-        delete[] m_pName;
-        m_pName = newName;
-    }
-
-    memcpy(m_pName + m_nameLength, text, length);
-    m_pName[m_nameLength + length] = '\0';
-    m_nameLength = static_cast<uint16_t>(m_nameLength + length);
+    m_name.Set(name);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -258,7 +217,7 @@ void hudFlashBase::AdvanceOneFrame() {
 
 /** hudFlashBase::Update @ 0x8231EFD0 | size: 0x1C */
 void hudFlashBase::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 }
 
 /** hudFlashBase::Advance @ 0x822EB058 | size: 0x8C */

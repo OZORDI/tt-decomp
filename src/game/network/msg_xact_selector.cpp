@@ -133,7 +133,7 @@ Result VariationSelector::SelectByValue(float value, uint16_t* index, uint32_t* 
         *soundOffset = ranges[chosen].m_soundOffset;
         *index = chosen;
     }
-    thunk_rage_free(matches);
+    rage_free(matches);
     return kOk;
 }
 
@@ -213,14 +213,6 @@ void VariationSelector::Shuffle() {
     if (previousLast == 0) {
         SwapEntries(entries, entrySize, 0, (m_pEngine->RandomUnsigned(0, count - 2) + 1) & 0xFFFF);
     }
-}
-
-/**
- * Engine::RandomUnsigned @ 0x82447C78 | size: 0x68
- * Uniform integer in [minimum, maximum].
- */
-uint32_t Engine::RandomUnsigned(uint32_t minimum, uint32_t maximum) {
-    return minimum == maximum ? minimum : util_8858(m_random) % (maximum - minimum + 1) + minimum;
 }
 
 // ── wave banks ──────────────────────────────────────────────────────────────

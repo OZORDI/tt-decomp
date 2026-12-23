@@ -28,7 +28,7 @@ extern void* parMember_LoadByName(void* list, const char* name, void* type);    
 
 /** Tells the console that a gamer has an achievement. False when nobody is signed in there. */
 extern bool pongLiveManager_AwardAchievement(LiveManagerUnlocks* manager, int controller, int achievementId);   // @ 0x823ACB68
-extern bool pongLiveManager_IsGamerSignedIn(const LiveManagerUnlocks::Gamer* gamer);    // @ 0x823695A8
+extern bool pongLiveManager_IsGamerSignedIn(const void* gamer);    // @ 0x823695A8
 
 // Descriptions of the saved classes for rage::par, made when the game starts.
 rage::parStructure* g_pUnlockProfileStructure;              // @ 0x826064AC

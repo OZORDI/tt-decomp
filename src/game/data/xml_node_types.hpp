@@ -10,7 +10,6 @@
 
 extern "C" char* rage_strDuplicate(const char* text);       // @ 0x820C29E0
 extern "C" void rage_free(void* block);                     // @ 0x820C00C0
-extern void* lbl_8203A928[];                                // @ 0x8203A928  vtable of rage::xmlTree
 
 /** An array that is allocated once for a known number of entries. */
 template <typename T>
@@ -46,25 +45,3 @@ struct xmlArray {
     T& operator[](int index) { return m_pData[index]; }
     const T& operator[](int index) const { return m_pData[index]; }
 };
-
-/** Creates the object for an XML element; one copy for each class in the original. */
-template <typename Node>
-xmlDataNode* CreateXmlNode() {
-    return new Node;
-}
-
-/** Tells the XML reader about an element. Expanded inline in the original. */
-template <typename Node>
-void AddXmlNodeType(XmlTree& tree, const char* elementName) {
-    XmlNodeType* const type = xmlTree_AddNodeType(&tree.m_pNodeTypes, 16);
-    char* const name = rage_strDuplicate(elementName);
-    rage_free(type->m_pName);
-    type->m_pName = name;
-    type->m_pCreate = CreateXmlNode<Node>;
-    type->m_unk08 = nullptr;
-}
-
-/** An empty document. */
-inline XmlTree MakeXmlTree() {
-    return {lbl_8203A928, nullptr, nullptr, 0, 0};
-}

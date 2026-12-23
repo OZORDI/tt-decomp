@@ -10,6 +10,7 @@
 #endif
 
 #include "game/network/pong_net_game_access.hpp"
+#include "xam/xapi.h"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -18,11 +19,6 @@ extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
 extern uint32_t g_unk825CAEE0;                // @ 0x825CAEE0 — number of the frame
 
-void     pg_SleepYield(int milliseconds);     // @ 0x82566C80
-uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");   // @ 0x8242C3B8
-void     sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");          // @ 0x82566C40
-void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name);   // @ 0x82566C88
-void  sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");    // @ 0x82566F10
 }
 
 namespace pongnet {
@@ -238,7 +234,7 @@ void NetPeerTiming::DropFrame() {
         }
 
         const uint64_t start = ReadTicks();
-        pg_SleepYield(m_sleepMs);
+        Sleep(m_sleepMs);
         const auto ticks = static_cast<int64_t>(ReadTicks() - start);
         m_sleptTime = static_cast<float>(ticks) * kSecondsPerTick;
         m_sleepError += static_cast<float>(m_sleepMs) * 0.001f - m_sleptTime;   // seconds, unlike above

@@ -10,8 +10,8 @@ extern "C" int32_t NtSetEvent(void* eventHandle, int32_t* previousState);
 // ============================================================================
 // Stubs pending full implementation — pg_/PageGroup/swf*/hudFlashBase/Dialog
 // (moved from src/stubs.cpp and src/stubs_final.cpp). These bodies remain
-// as no-ops until their callees (pg_5B10_fw, pg_5BC8_fw, pg_80D0, sysThread_WaitTimeout,
-// UpdatePageGroup, pg_6C80_g, pongCameraMgr_5CE8_2hr, etc.) are themselves lifted.
+// as no-ops until their callees (pg_5B10_fw, pg_5BC8_fw, pg_80D0,
+// pongCameraMgr_5CE8_2hr, etc.) are themselves lifted.
 // ============================================================================
 
 // Forward decls for typed params used below.
@@ -24,12 +24,6 @@ void* PageGroupNames_ResolveByHandle(void* namesMgr, int handle) { (void)namesMg
 void PostPageGroupMessage_Internal(int messageId, int param1, int param2, int param3) { (void)messageId; (void)param1; (void)param2; (void)param3; }
 void GeneratePageGroupCommands(void) {}
 
-extern "C" void UpdatePageGroup(void* eventHandle) {
-    // Binary symbol sysIpcSetEvent @ 0x82566C40 (was pg_6C40_g) is an NtSetEvent wrapper.  The
-    // historical compatibility name is misleading, but callers depend on it.
-    (void)NtSetEvent(eventHandle, nullptr);
-}
-extern "C" void pgBase_AcquireRef(void* a, int b) { (void)a; (void)b; }
 
 void PageGroup_DispatchEventCompat(void* group, void* event, int eventType,
                                    unsigned int* outResult, int flags) {
@@ -47,8 +41,6 @@ void* PageGroup_SetState(void* a) { (void)a; return nullptr; }
 
 extern "C" {
 void DestroyPageGroup(void* group) { (void)group; }
-int GetPageGroupState(void* group) { (void)group; return 0; }
-void ProcessPageGroupInput(void* group) { (void)group; }
 void NotifyUIEvent(int event) { (void)event; }
 void* GetStateContextName(void* a) { (void)a; return nullptr; }
 } // extern "C"

@@ -49,6 +49,7 @@
 
 #include "../game/data/xml_tree.hpp"
 #include "../game/dialog/dialog_manager.hpp"
+#include "../rage/data/at_string.hpp"
 #include <stdint.h>
 
 #include "localized_text.hpp"
@@ -69,9 +70,7 @@ struct creditsSettings;   // game/match/pong_ui_data.hpp
 // Allocated by each screen's constructor and freed by its destructor.
 // ─────────────────────────────────────────────────────────────────────────────
 struct FlashMovieInfo {
-    char* m_pName = nullptr;        // +0x00  movie file name without extension
-    uint16_t m_nameLength = 0;      // +0x04
-    uint16_t m_nameCapacity = 0;    // +0x06
+    atString m_name;                // +0x00  movie file name without extension
     int32_t m_instanceCount;        // +0x08  pool sizes, see rage::swfCONTEXT
     int32_t m_eventCount;           // +0x0C
     int32_t m_symbolCount;          // +0x10
@@ -80,11 +79,8 @@ struct FlashMovieInfo {
     uint8_t m_unk1C;                // +0x1C  copied to a global (0x8260660D) while the file loads
 
     FlashMovieInfo(const char* name, int32_t poolCount, int32_t stringBytes);
-    ~FlashMovieInfo();
 
-    void SetName(const char* name);                     // @ 0x8224D370
-    void AppendName(const char* text, int length);      // @ 0x8223A8D0
-    const char* GetName() const { return m_nameLength != 0 ? m_pName : ""; }
+    const char* GetName() const { return m_name.c_str(); }
 };
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -7,10 +7,9 @@
  */
 
 #include "hud_internal.hpp"
+#include "rage/resource_memory.hpp"
+#include "rage/time_manager.hpp"
 
-namespace rage {
-bool FindSingleton(void* object);                   // @ 0x820F90D0
-}
 extern "C" int io_Input_poll_9D68(void* inputObj);      // @ 0x821C9D68
 extern void* g_pGameData;                           // @ 0x825EAB28
 

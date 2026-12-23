@@ -41,7 +41,7 @@ public:
     /** The current match for a negative number. */
     const Match& GetMatch(int32_t match) const { return m_matches[match >= 0 ? match : m_currentMatch]; }
 
-    XmlTree m_commonTree = MakeXmlTree();   // +0x00
+    XmlTree m_commonTree;   // +0x00
     xmlArray<XmlTree*> m_characterTrees;    // +0x10  null for no file of its own; the last is the default ladder
     gdLadderCommonData* m_pCommonData = nullptr;    // +0x18
     xmlArray<xmlArray<int32_t>> m_shuffledTiers;    // +0x1C  characters of each tier in random order

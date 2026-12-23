@@ -10,6 +10,7 @@
 
 #include "game/data/gd_cr_data.hpp"
 #include "ui/hud.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
@@ -33,7 +34,6 @@ extern int32_t g_unk82606580;          // @ 0x82606580
 
 namespace {
 
-constexpr float kFrameTime     = 1.0f / 60.0f;  // @ 0x825CAF0C
 constexpr float kMaxSpeed      = 2.8f;
 constexpr float kFullValue     = 100.0f;
 constexpr int   kFillTurns     = 5;
@@ -102,7 +102,7 @@ void pongServeMeter::Update(bool isFull) {
     m_speed = GetSpeed(m_turnCount);
     m_unk20 = 1;
     m_speed = static_cast<float>(Clamp(m_speed, 0.0, kMaxSpeed));
-    m_riseTimeLeft -= m_speed * kFrameTime;
+    m_riseTimeLeft -= m_speed * g_timeManager.m_realFrameTime;
 
     if (m_riseTimeLeft < 0.0f && m_isRising) {
         m_fallTimeLeft = m_fallTime;
@@ -112,7 +112,7 @@ void pongServeMeter::Update(bool isFull) {
             m_stopsWhenFull = 1;
     }
     if (!m_isRising) {
-        m_fallTimeLeft -= m_speed * kFrameTime;
+        m_fallTimeLeft -= m_speed * g_timeManager.m_realFrameTime;
         if (m_fallTimeLeft < 0.0f) {
             m_riseTimeLeft = m_riseTime;
             m_isRising = 1;
@@ -142,7 +142,7 @@ void pongServeMeter::Stop() {
         return;
     const float value = GetValue();
     m_stoppedValue = value;
-    const float step = m_speed / m_riseTime * kFrameTime * kFullValue;
+    const float step = m_speed / m_riseTime * g_timeManager.m_realFrameTime * kFullValue;
     const float tolerance = static_cast<float>(Clamp(step, 0.0, 10.0));
     if (value > kFullValue - tolerance && m_isRising)
         m_stoppedValue = kFullValue;

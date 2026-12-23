@@ -84,9 +84,14 @@ void KeQuerySystemTime(LARGE_INTEGER* CurrentTime)
 
 uint64_t KeQueryPerformanceFrequency(void)
 {
-    /* TODO: the original's counter is the CPU's time base register. Whoever
-     * reads it on the host has to use CLOCK_MONOTONIC in nanoseconds. */
     return 1000000000ULL;
+}
+
+uint64_t KeQueryPerformanceCounter(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
 }
 
 /* ── Strings and errors ──────────────────────────────────────────────────── */
@@ -117,6 +122,12 @@ uint32_t RtlNtStatusToDosError(NTSTATUS Status)
         { STATUS_INVALID_HANDLE,    6 },      /* ERROR_INVALID_HANDLE */
         { STATUS_INVALID_PARAMETER, 87 },     /* ERROR_INVALID_PARAMETER */
         { 0xC000000Fu,              2 },      /* no such file: ERROR_FILE_NOT_FOUND */
+        { 0x80000006u,              18 },     /* ERROR_NO_MORE_FILES */
+        { 0xC0000011u,              38 },     /* end of file: ERROR_HANDLE_EOF */
+        { 0xC000003Au,              3 },      /* ERROR_PATH_NOT_FOUND */
+        { 0xC000007Fu,              112 },    /* ERROR_DISK_FULL */
+        { 0xC00000BAu,              5 },      /* file is a directory: ERROR_ACCESS_DENIED */
+        { 0xC0000101u,              145 },    /* ERROR_DIR_NOT_EMPTY */
         { 0xC0000010u,              1 },      /* bad device request: ERROR_INVALID_FUNCTION */
         { STATUS_NO_MEMORY,         8 },      /* ERROR_NOT_ENOUGH_MEMORY */
         { 0xC0000022u,              5 },      /* ERROR_ACCESS_DENIED */

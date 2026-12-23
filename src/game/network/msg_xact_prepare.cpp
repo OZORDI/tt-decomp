@@ -132,7 +132,7 @@ void RpcInstance::Evaluate() {
     if (playEvent == nullptr || CallSlot<int32_t>(playEvent, slot) == 0) {
         return;
     }
-    const uint32_t now = GetTickCountMs();
+    const uint32_t now = GetTickCount();
     playEvent = m_pTrack->m_pWave->m_pPlayEvent;
     const uint32_t start = playEvent != nullptr ? CallSlot<uint32_t>(playEvent, slot) : 0;
     CallSlot(this, kSlotRpcApply, static_cast<float>(static_cast<int32_t>(now - start)));
@@ -279,7 +279,7 @@ void ScheduledEvent::Cancel() {
 void ScheduledEvent::Schedule() {
     const uint32_t header = m_pData->m_header;
     if ((header & kEventFromWaveStart) != 0) {
-        const auto start = (m_flags & kEventInWaveList) != 0 ? static_cast<int32_t>(GetTickCountMs())
+        const auto start = (m_flags & kEventInWaveList) != 0 ? static_cast<int32_t>(GetTickCount())
                                                              : m_pWave->m_playTick;
         m_time = GetTimeOffset() - m_unk20 + start;
     } else {

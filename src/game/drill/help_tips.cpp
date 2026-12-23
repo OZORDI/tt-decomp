@@ -65,7 +65,7 @@ enum MatchValue {
 };
 enum GeneralValue { GENERAL_VALUE_FIRST_SERVE_TIPS = 33 };
 
-bool IsTip(const xmlDataNode& node) {
+bool IsTip(const xmlNode& node) {
     static const uint32_t kTypes[] = {
         TYPE_HIT_TIP, TYPE_SERVE_TIP, TYPE_FOCUS_METER_TIP, TYPE_FORCED_FROM_TABLE_CENTER_TIP,
         TYPE_NO_SOFT_SHOTS_TIP, TYPE_TOO_FAR_FROM_TABLE_TIP, TYPE_BAD_SOFT_SHOT_TIP,
@@ -80,7 +80,7 @@ bool IsTip(const xmlDataNode& node) {
 }
 
 /** Every tip has the same two base classes, so the original uses one offset for all of them. */
-tipDataBase* GetTip(xmlDataNode* node) {
+tipDataBase* GetTip(xmlNode* node) {
     return static_cast<reviewOnlyTipData*>(node);
 }
 
@@ -132,7 +132,6 @@ bool AreCountsReached(const tipCounts& counts, int eventCount, Matches matches) 
 /** pongHelpTipMgr::~pongHelpTipMgr @ 0x82116420 (scalar deleting wrapper at 0x822C0240) */
 pongHelpTipMgr::~pongHelpTipMgr() {
     m_tips.Clear();     // before the document
-    xmlTree_Destroy(&m_tree);
 }
 
 /** pongHelpTipMgr::Create @ 0x822BFCC8 | size: 0xC8 */
@@ -142,16 +141,16 @@ void pongHelpTipMgr::Create() {
 
 /** pongHelpTipMgr::Init @ 0x82116490 | size: 0x5E8 */
 void pongHelpTipMgr::Init() {
-    AddXmlNodeType<hitTipData>(m_tree, "HitTip");                                       // creator @ 0x82115BE8
-    AddXmlNodeType<serveTipData>(m_tree, "ServeTip");                                   // creator @ 0x82115CC8
-    AddXmlNodeType<focusMeterTipData>(m_tree, "FocusMeterTip");                         // creator @ 0x82115DA0
-    AddXmlNodeType<forcedFromTableCenterTipData>(m_tree, "ForcedFromTableCenterTip");   // creator @ 0x82115E78
-    AddXmlNodeType<noSoftShotsTipData>(m_tree, "NoSoftShotsTip");                       // creator @ 0x82115F48
-    AddXmlNodeType<tooFarFromTableTipData>(m_tree, "TooFarFromTableTip");               // creator @ 0x82116020
-    AddXmlNodeType<badSoftShotTipData>(m_tree, "BadSoftShotTip");                       // creator @ 0x821160F8
-    AddXmlNodeType<backspinTipData>(m_tree, "BadBackSpinDefenseTip");                   // creator @ 0x821161D0
-    AddXmlNodeType<firstServeTipData>(m_tree, "FirstServeTip");                         // creator @ 0x82116298
-    AddXmlNodeType<reviewOnlyTipData>(m_tree, "ReviewOnlyTip");                         // creator @ 0x82116368
+    m_tree.AddNodeType<hitTipData>("HitTip");                                       // creator @ 0x82115BE8
+    m_tree.AddNodeType<serveTipData>("ServeTip");                                   // creator @ 0x82115CC8
+    m_tree.AddNodeType<focusMeterTipData>("FocusMeterTip");                         // creator @ 0x82115DA0
+    m_tree.AddNodeType<forcedFromTableCenterTipData>("ForcedFromTableCenterTip");   // creator @ 0x82115E78
+    m_tree.AddNodeType<noSoftShotsTipData>("NoSoftShotsTip");                       // creator @ 0x82115F48
+    m_tree.AddNodeType<tooFarFromTableTipData>("TooFarFromTableTip");               // creator @ 0x82116020
+    m_tree.AddNodeType<badSoftShotTipData>("BadSoftShotTip");                       // creator @ 0x821160F8
+    m_tree.AddNodeType<backspinTipData>("BadBackSpinDefenseTip");                   // creator @ 0x821161D0
+    m_tree.AddNodeType<firstServeTipData>("FirstServeTip");                         // creator @ 0x82116298
+    m_tree.AddNodeType<reviewOnlyTipData>("ReviewOnlyTip");                         // creator @ 0x82116368
     RegisterMessageSink(this, kMessageSelector);
 }
 
@@ -159,11 +158,11 @@ void pongHelpTipMgr::Init() {
 void pongHelpTipMgr::Load() {
     rage_debugLog("Loading help tip data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/helptips");
-    xmlTree_Load(&m_tree, kTipsFile, nullptr, 1);
+    m_tree.Load(kTipsFile, 0, 1);
     --g_assetManager.m_folderDepth;
 
     int count = 0;
-    for (xmlDataNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (IsTip(*node)) {
             ++count;
         } else {
@@ -171,7 +170,7 @@ void pongHelpTipMgr::Load() {
         }
     }
     m_tips.Allocate(count);
-    for (xmlDataNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (IsTip(*node)) {
             m_tips.Append(GetTip(node));
         }

@@ -8,9 +8,14 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/fxl_effect.hpp"
+#include "rage/at_array.hpp"
 
+class grmModel;
+class grmShader;
+class grmShaderGroup;
 struct pongDrawBucketManager;
 class pongGammaControl;
+class pongShadowMap;
 
 struct pongGraphicsManager {
     /** Shares the registers of the shader processor: count for pixels, the others for vertices. 0 or 64 = the
@@ -18,10 +23,16 @@ struct pongGraphicsManager {
     void SetPixelRegisters(int count);
     /** Gives g_groundFog to the shaders, with a strength that depends on the level. @ 0x8213EBC8 */
     void UpdateGroundFog() const;
+    /** Draws all parts of a drawable with g_pGrmOverrideShader. @ 0x8213F010 */
+    void DrawWithOverrideShader(void* pDrawable, const rage::cmMatrix34& matrix, bool usesThirdLod);
+    /** Draws the parts of a skinned object whose own shaders are in one of the buckets, but with another shader: first
+     *  the models that one bone moves, then the skinned ones. @ 0x8213EC70 */
+    static void DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,
+                           const rage::cmMatrix34* pMatrices, uint32_t bucketMask);
 
     uint32_t               m_unk00;                // +0x00
     pongDrawBucketManager* m_pDrawBuckets;         // +0x04
-    void*                  m_pShadowMap;           // +0x08  pongShadowMap
+    pongShadowMap*         m_pShadowMap;           // +0x08
     pongGammaControl*      m_pGammaControl;        // +0x0C
     int32_t                m_pixelRegisters;       // +0x10
     FXLHANDLE              m_shaderTimeVar;        // +0x14  "globalShaderTime"
