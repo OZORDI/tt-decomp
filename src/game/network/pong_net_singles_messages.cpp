@@ -248,8 +248,8 @@ void SinglesNetworkClient::OnRemoteServeReady(netBitBuffer& buffer) {
 /** Part of OnMessage */
 void SinglesNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
     pongnet::NetTimedMessageSortedQueue* clock = pongnet::GetClock();
-    if (pongnet::NetTimedMessageNode* pending = clock->Find(ServeUnlockMessage::s_type)) {
-        clock->Remove(pending);
+    if (pongnet::FindPending<ServeUnlockMessage>(*clock) != nullptr) {
+        pongnet::RemovePending<ServeUnlockMessage>(clock);
     }
     ServeUnlockMessage* message = ServeUnlockMessage::Allocate();
     message->Read(buffer);
