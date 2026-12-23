@@ -8,20 +8,21 @@
 #include <cstdint>
 
 #include "pong_camera_conditions.hpp"
+#include "rage/at_array.hpp"
 
 /** A callback object. Nothing calls the ones of the patterns. */
 struct gdPatternCallback {
-    void (*m_pfnFunction)();                             // +0x00
+    void (*m_pfnFunction)() = nullptr;                   // +0x00
     uint32_t m_unk04;                                    // +0x04
-    uint32_t m_unk08;                                    // +0x08
+    uint32_t m_unk08 = 0;                                // +0x08
     void (*m_pfnInvoke)(gdPatternCallback* pCallback);   // +0x0C
 };
 
 /** One condition of a pattern. */
 struct gdPatternCondition {
-    CameraConditionFn* m_pCondition;  // +0x00
-    void (*m_pUnk04)();               // +0x04  a function that does nothing (0x8240E6D0)
-    gdPatternCallback  m_callback;    // +0x08  by default it calls the same function
+    CameraConditionFn* m_pCondition = nullptr;  // +0x00
+    void (*m_pUnk04)() = nullptr;               // +0x04  a function that does nothing (0x8240E6D0)
+    gdPatternCallback  m_callback;              // +0x08  by default it calls the same function
 };
 
 /** gdPatternSet — vtable @ 0x8204911C. A pattern: conditions that are tested against the events of the match. */
@@ -36,7 +37,7 @@ public:
 
     gdPatternSet(const char* pName, bool needsAll, ViewEvent viewEvent)
         : m_pName(pName), m_needsAll(needsAll), m_viewEvent(viewEvent) {}
-    virtual ~gdPatternSet() = default;                // [0] @ 0x821F9920, body 0x821F9970
+    virtual ~gdPatternSet() { m_conditions.Reset(); }  // [0] @ 0x821F9920, body 0x821F9970
 
     void AddCondition(gdPatternCondition condition);  // @ 0x821F99D0
 
@@ -45,19 +46,7 @@ public:
 
     static constexpr float kNoOffset = 99999.0f;      // @ 0x82079B4C
 
-    /** An array that grows by 16. */
-    struct ConditionArray {
-        gdPatternCondition* m_pItems = nullptr;       // +0x00
-        uint16_t            m_count = 0;              // +0x04
-        uint16_t            m_capacity = 0;           // +0x06
-
-        ~ConditionArray() { delete[] m_pItems; }
-
-        /** Adds a condition for the caller to fill in. @ 0x8220B9B0 */
-        gdPatternCondition* Append();
-    };
-
-    ConditionArray      m_conditions;                 // +0x04
+    atArray<gdPatternCondition> m_conditions;         // +0x04
     float               m_defaultOffset = 0.0f;       // +0x0C  how far ahead of the query the test starts
     float               m_offset = kNoOffset;         // +0x10  replaces the default; the camera transition sets it
     float               m_param = 0.0f;               // +0x14  third argument of the conditions
@@ -81,10 +70,7 @@ public:
     /** The pattern with this name, with its own offset, or null. @ 0x8220B928 */
     gdPatternSet* Find(const char* pName) const;
 
-    // An array that grows by 16. The original is 8 bytes.
-    gdPatternSet** m_ppSets = nullptr;                // +0x04
-    uint16_t       m_setCount = 0;                    // +0x08
-    uint16_t       m_setCapacity = 0;                 // +0x0A
+    atArray<gdPatternSet*> m_sets;                    // +0x04
 };
 
 /** A condition whose callback does nothing. @ 0x821F3498 */

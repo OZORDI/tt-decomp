@@ -31,6 +31,9 @@ struct cameraTimewarp {
 
 /** What a scene shows and when. */
 struct inlineCinematicRequest {
+    /** Back to no scene. Expanded inline in the original, which leaves the padding as it is. */
+    void Reset();
+
     float   m_time = 0.0f;                                // +0x00  now
     float   m_eventTime = 0.0f;                           // +0x04
     int32_t m_type = -1;                                  // +0x08  see CMtoCSAdapter::kInlineTypeCount
@@ -49,6 +52,25 @@ struct inlineCinematicRequest {
     float   m_maxBallSpeed = 0.0f;                        // +0x24
     bool    m_isCalledOff = false;                        // +0x28
 };
+
+inline void inlineCinematicRequest::Reset() {
+    m_time = 0.0f;
+    m_eventTime = 0.0f;
+    m_type = -1;
+    m_isNear = false;
+    m_isBack = false;
+    m_isImmediate = false;
+    m_tolerance = 0.0f;
+    m_isHeld = false;
+    m_isFlipped = false;
+    m_speed = 0;
+    m_needsNearPlayer = false;
+    m_needsFarPlayer = false;
+    m_needsClearView = false;
+    m_minBallSpeed = 0.0f;
+    m_maxBallSpeed = 0.0f;
+    m_isCalledOff = false;
+}
 
 /**
  * The time of a scene. It goes through six steps, whose tunables are named after the ends A to L of the steps: a

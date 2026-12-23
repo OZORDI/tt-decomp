@@ -10,8 +10,8 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "anim/clip_player.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/match/pong_message_ids.hpp"
-#include "game/data/gd_game_data.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_unk8260648C;                // @ 0x8260648C  samples are not blended
@@ -30,7 +30,7 @@ float Mix(float from, float to, float weight) { return std::fma(to - from, weigh
 
 /** The present time, not that of the replay. */
 float GetNow() {
-    return *reinterpret_cast<const float*>(static_cast<const uint8_t*>(g_pongMatchTiming) + 0x30);
+    return static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
 }
 
 /** The recorded pose of a player. @ 0x821CD9E8 | size: 0xBC (was LocomotionStateAnim_D9E8_fw) */

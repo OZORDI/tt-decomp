@@ -38,10 +38,9 @@ struct gdCSCharCamShotName : public xmlDataNode {
 struct gdCSCharCamShotNameSeq : public gdCSCharCamShotName {
     static constexpr uint32_t kTypeId = 0x825C2B88;
 
-    // Destructor made by the compiler.              // [0]  @ 0x823469A8
+    ~gdCSCharCamShotNameSeq() override { m_shots.Clear(); }    // [0]  @ 0x823469A8, body 0x8240C800
     void PostLoadProperties() override;             // [2]  @ 0x8240C878 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240C8C0 (was OnChildrenLoaded)
-    // destructor                                   //      body @ 0x8240C800, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C6F0
     const char* GetTypeName() const override;       // [22] @ 0x8240C748 (was GetKey)
 
@@ -69,10 +68,9 @@ struct gdCSCamAnimShotName : public xmlDataNode {
 struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
     static constexpr uint32_t kTypeId = 0x825C2B7C;
 
-    // Destructor made by the compiler.              // [0]  @ 0x82346958
+    ~gdCSCamAnimShotNameSeq() override { m_shots.Clear(); }    // [0]  @ 0x82346958, body 0x8240DFC8
     void PostLoadProperties() override;             // [2]  @ 0x8240E038 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240E080 (was OnChildrenLoaded)
-    // destructor                                   //      body @ 0x8240DFC8, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240DEB8
     const char* GetTypeName() const override;       // [22] @ 0x8240DF10 (was GetKey)
 
@@ -87,9 +85,11 @@ struct gdCSCamAnimShotNameSeq : public gdCSCamAnimShotName {
 struct gdCSCamAnimNames : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B80;
 
-    // Destructor made by the compiler.              // [0]  @ 0x82346908
+    ~gdCSCamAnimNames() override {                  // [0]  @ 0x82346908, body 0x8240E240
+        m_shots.Clear();
+        m_isShotUsed.Clear();
+    }
     void PostLoadChildren() override;               // [3]  @ 0x8240E2D8 (was OnChildrenLoaded)
-    // destructor                                   //      body @ 0x8240E240, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240E150
     void RegisterFields() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x8240E198 (was GetKey)
@@ -106,7 +106,12 @@ struct gdCSCharAnimData : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B8C;
     static constexpr float kNoPosition = -1001.0f;
 
-    // The constructor @ 0x8240CA50 only sets the values below.
+    gdCSCharAnimData() {                            // @ 0x8240CA50
+        for (int i = 0; i < 3; ++i) {
+            m_position[i] = kNoPosition;
+            m_orientation[i] = 0.0f;
+        }
+    }
     ~gdCSCharAnimData() override;                   // [0]  @ 0x8240CAE0, body 0x8240CB30
     void PostLoadProperties() override;             // [2]  @ 0x8240CD00 (was OnFieldsLoaded)
     void PostLoadChildren() override;               // [3]  @ 0x8240CDE8 (was OnChildrenLoaded)
@@ -119,8 +124,8 @@ struct gdCSCharAnimData : public xmlDataNode {
 
     char*   m_fileName = nullptr;           // +0x10  "FileName"
     bool    m_isEnabled = true;             // +0x14  "Enable"
-    alignas(16) float m_position[4] = {kNoPosition, kNoPosition, kNoPosition, 0.0f};  // +0x20  "Position"
-    float   m_orientation[4] = {};          // +0x30  "Orientation", degrees about x, y and z
+    alignas(16) float m_position[4];        // +0x20  "Position"
+    float   m_orientation[4];               // +0x30  "Orientation", degrees about x, y and z
     float   m_timeOffset = 0.0f;            // +0x40  "TimeOffset"
     int32_t m_weight = 1;                   // +0x44  "Weight"
     float   m_emoteMin = -1.0f;             // +0x48  "EmoteMin"  only used while the emotion of the
@@ -130,10 +135,15 @@ struct gdCSCharAnimData : public xmlDataNode {
     xmlArray<bool> m_isShotUsed;                   // +0x5C
 };
 
-/** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4, destructor 0x8240D280, deleting: 0x8240D230] */
+/** The animations to choose from for a CharAnim action.  [vtable @ 0x82076DB4] */
 struct gdCSCharAnimNames : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B90;
 
+    ~gdCSCharAnimNames() override {                 // [0]  @ 0x8240D230, body 0x8240D280
+        m_anims.Clear();
+        m_isInEmotionRange.Clear();
+        m_isAnimUsed.Clear();
+    }
     void PostLoadChildren() override;               // [3]  @ 0x8240D340 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240D130
     void RegisterFields() override {}               // [21]
