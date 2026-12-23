@@ -266,15 +266,13 @@ xmlNode* LoadFile(const char* name, XmlNodeType::CreateFn create, XmlTree* tree,
 // XmlNodeType
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Part of the array delete, 0x820C2980. */
+/** XmlNodeType::~XmlNodeType @ 0x821A8118 | size: 0x68 (array delete: 0x820C2980) */
 XmlNodeType::~XmlNodeType() {
-    rage_free(m_pName);
-}
-
-void XmlNodeType::SetName(const char* name) {
-    char* const copy = rage_strDuplicate(name);
-    rage_free(m_pName);
-    m_pName = copy;
+    for (XmlNodeTypeItem* item = m_pItems; item != nullptr;) {
+        XmlNodeTypeItem* const next = item->m_pNext;
+        delete item;
+        item = next;
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -284,10 +282,7 @@ void XmlNodeType::SetName(const char* name) {
 /** XmlTree::~XmlTree @ 0x821A8070 | size: 0xA8 (deleting destructor: 0x821A8020) */
 XmlTree::~XmlTree() {
     delete m_pRoot;
-}
-
-XmlNodeTypeArray::~XmlNodeTypeArray() {
-    delete[] m_pElements;
+    m_nodeTypes.Reset();
 }
 
 /** XmlTree::Load @ 0x821A8180 | size: 0x78 — replaces the document; false when there is no such file. */
@@ -299,17 +294,17 @@ bool XmlTree::Load(const char* name, int unused, int isReadOnly) {
 
 /** XmlTree::AddNodeType @ 0x821A8218 | size: 0x50 */
 void XmlTree::AddNodeType(const char* name, XmlNodeType::CreateFn create) {
-    XmlNodeType* const type = m_nodeTypes.Append(16);
-    type->SetName(name);
-    type->m_pCreate = create;
-    type->m_unk08 = nullptr;
+    XmlNodeType& type = m_nodeTypes.Append(16);
+    type.m_name = name;
+    type.m_pCreate = create;
+    type.m_pItems = nullptr;
 }
 
 /** XmlTree::FindNodeType @ 0x821A8268 | size: 0x80 — ignores case. */
 XmlNodeType* XmlTree::FindNodeType(const char* name) {
-    for (int i = 0; i < m_nodeTypes.m_count; ++i) {
-        if (strcasecmp(name, m_nodeTypes.m_pElements[i].m_pName) == 0) {
-            return &m_nodeTypes.m_pElements[i];
+    for (XmlNodeType& type : m_nodeTypes) {
+        if (strcasecmp(name, type.m_name.m_pText) == 0) {
+            return &type;
         }
     }
     return nullptr;
@@ -374,20 +369,4 @@ void XmlTree::InsertFirst(xmlNode* parent, xmlNode* node) {
 /** XmlTree::GetNodeName @ 0x821A8570 | size: 0x18 */
 const char* XmlTree::GetNodeName(xmlNode* node) {
     return node->GetName();
-}
-
-/** XmlNodeTypeArray::Append @ 0x821A8588 | size: 0x190 — a new entry at the end; grows by `growBy` when full. */
-XmlNodeType* XmlNodeTypeArray::Append(int growBy) {
-    if (m_count == m_capacity) {
-        m_capacity = static_cast<uint16_t>(m_capacity + growBy);
-        XmlNodeType* const grown = new XmlNodeType[m_capacity];
-        for (int i = 0; i < m_count; ++i) {
-            grown[i].SetName(m_pElements[i].m_pName);
-            grown[i].m_pCreate = m_pElements[i].m_pCreate;
-            grown[i].m_unk08 = m_pElements[i].m_unk08;
-        }
-        delete[] m_pElements;
-        m_pElements = grown;
-    }
-    return &m_pElements[m_count++];
 }

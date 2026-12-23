@@ -6,29 +6,32 @@
 
 #include <cstdint>
 
+#include "rage/at_array.hpp"
+#include "rage/const_string.hpp"
 #include "xml_data_node.hpp"
 
 struct XmlTree;
+
+/** Element of a list that a node type can own. The game never makes one, so its meaning is not known. */
+struct XmlNodeTypeItem {
+    virtual ~XmlNodeTypeItem() = default;
+
+    uint32_t m_unk04;
+    XmlNodeTypeItem* m_pNext;       // +0x08
+};
 
 /** An element name and the function that creates the object for it. */
 struct XmlNodeType {
     using CreateFn = xmlNode* (*)(xmlNode* parent, XmlTree* tree, const char* name);
 
-    char* m_pName = nullptr;        // +0x00  owned
-    CreateFn m_pCreate;             // +0x04
-    void* m_unk08 = nullptr;        // +0x08  only ever cleared
+    ConstString m_name;                     // +0x00
+    CreateFn m_pCreate;                     // +0x04
+    XmlNodeTypeItem* m_pItems = nullptr;    // +0x08  owned; a copy shares them
 
-    ~XmlNodeType();
-    void SetName(const char* name);
-};
-
-struct XmlNodeTypeArray {
-    XmlNodeType* m_pElements = nullptr;     // +0x00
-    uint16_t m_count = 0;                   // +0x04
-    uint16_t m_capacity = 0;                // +0x06
-
-    ~XmlNodeTypeArray();
-    XmlNodeType* Append(int growBy);        // @ 0x821A8588
+    XmlNodeType() = default;
+    XmlNodeType(const XmlNodeType&) = delete;
+    XmlNodeType& operator=(const XmlNodeType&) = default;
+    ~XmlNodeType();                         // @ 0x821A8118
 };
 
 /** Creates the object for an XML element; one copy for each class in the original. */
@@ -45,7 +48,7 @@ xmlNode* CreateXmlNode(xmlNode*, XmlTree*, const char*) {
 // ─────────────────────────────────────────────────────────────────────────────
 struct XmlTree {
     xmlNode* m_pRoot = nullptr;             // +0x04  owned
-    XmlNodeTypeArray m_nodeTypes;           // +0x08
+    atArray<XmlNodeType> m_nodeTypes;       // +0x08  its Append is 0x821A8588
 
     XmlTree() = default;
     XmlTree(const XmlTree&) = delete;
