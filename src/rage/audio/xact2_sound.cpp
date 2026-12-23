@@ -301,7 +301,9 @@ void xact2Sound::SetOutputs(bool hasEffect, bool useGlobalEffects) {
         aOutputs[2].m_pVoice = g_aXact2Effects[m_effect].m_pVoice;
         aOutputs[2].m_pChannelMap = &m_channelMap;
     }
-    m_outputs = {static_cast<uint8_t>(hasEffect ? 3 : 2), aOutputs};
+    m_outputs = {};
+    m_outputs.m_count = hasEffect ? 3 : 2;
+    m_outputs.m_pOutputs = aOutputs;
     m_pCue->SetOutputs(&m_outputs);
 }
 

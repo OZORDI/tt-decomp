@@ -245,7 +245,7 @@ static float GetSquaredDistanceToListener(const rage::audVector& position) {
 }
 
 /** pongAudioManager::GetNearerVisiblePlayer @ 0x821B6498 | size: 0x110 — -1 if no player can be seen. */
-int32_t pongAudioManager::GetNearerVisiblePlayer() const {
+int32_t pongAudioManager::GetNearerVisiblePlayer() {
     const bool isVisible0 = pongAudio_IsPlayerVisible(0);
     const bool isVisible1 = pongAudio_IsPlayerVisible(1);
     if (isVisible0 && isVisible1) {

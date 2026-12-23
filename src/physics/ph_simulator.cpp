@@ -80,7 +80,7 @@ void ReturnCollider(phSimulator* simulator, const phCollider* collider) {
 
 template <class... Args> uint32_t Invoke(const phFunctor& functor, Args... args) {
     typedef uint32_t (*Function)(const phFunctor*, Args...);
-    return reinterpret_cast<Function>(static_cast<uintptr_t>(functor.m_pInvoke))(&functor, args...);
+    return reinterpret_cast<Function>(HostPointer(functor.m_pInvoke))(&functor, args...);
 }
 
 /** Calls slot 20 of the instance. @ 0x822C1B10 | size: 0x10 */

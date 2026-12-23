@@ -125,9 +125,10 @@ int32_t xaudSetVoiceVolume(xaudVoice* voice, float volume) {
 
 // ── XACT ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** Fails, so that the game itself switches its sound off. */
 int32_t xactInitialize(const xactInitParams* /*params*/) {
-    HOST_NOT_IMPLEMENTED("the XACT sound engine");
-    return kSuccess;
+    HOST_NOT_IMPLEMENTED("the XACT sound engine, the game runs without sound");
+    return kNotImplemented;
 }
 
 int32_t xactShutDown() { return kSuccess; }

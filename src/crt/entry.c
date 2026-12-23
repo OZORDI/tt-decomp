@@ -47,8 +47,8 @@ void sysMemAllocator_DestroyMainHeap(void)
  */
 void sysMemAllocator_InitMainThread(void)
 {
-    /* Host builds have no per-thread block. Allocation then goes to malloc
-     * (heap.c) and there is nothing to set up. */
+    /* On the host the block of a thread has its heap from the start, see
+     * src/platform/host_thread.c, and there is nothing to set up. */
     if (g_sda_base == NULL || g_sda_base[0] == 0u) {
         return;
     }

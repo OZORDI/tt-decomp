@@ -48,18 +48,20 @@ BUCKETS = ["PLACEHOLDER%d" % i for i in range(23)]
 BUCKETS[19] = "UI"
 BUCKETS[13] = "Effects"
 
+# The code asks for the first and the last by name, and starts with number 4.
+LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_training"]
+
 # Path in assets: contents
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
     "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
+    # Without this file a folder stays on the stack, as in the original
+    "tune/intensity/intensity.tune": "\n",
     # Some effects are only found because they are in this list.
     "tune/shaders/lib/preload.list": "".join(name + ".fx\n" for name in EFFECTS if name != "rage_im"),
-    # The two levels that the code asks for by name
-    "level/levels.xml": '''<gdLevelDataRoot>
-  <gdLevelData LevelName="frontend" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
-  <gdLevelData LevelName="lvl_training" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
-</gdLevelDataRoot>
-''',
+    "level/levels.xml": "<gdLevelDataRoot>\n" + "".join(
+        '  <gdLevelData LevelName="%s" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />\n' %
+        name for name in LEVELS) + "</gdLevelDataRoot>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     # One character with the values that the code gives it when the file says nothing. It has no model.
@@ -85,6 +87,8 @@ TEXTS = {
 
 # Files of data without any entry
 EMPTY = [
+    "tune/charviewer/settings.xml",
+    "tune/frontend/settings.xml",
     "tune/unlockables/rules.xml",
     "tune/stats/list.xml",
     "tune/stats/stats.xml",
@@ -93,14 +97,29 @@ EMPTY = [
     "anim/motionrange.xml",
     "anim/ballfudge.xml",
     "tune/input/vibration.xml",
-    "tune/level/frontend_light_shafts.xml",
-    "tune/level/lvl_training_light_shafts.xml",
 ]
+EMPTY += ["tune/level/%s_light_shafts.xml" % name for name in LEVELS]
+
+# Flash movies, see src/platform/resource_files.cpp
+MOVIES = ["boot", "LadderLoad", "trainingLoad", "legals", "leaderboard", "list", "TrainingMode", "pongUI_001", "controller", "unlockable",
+          "Pong_HUD_001", "charviewer", "shell", "credits", "TrainingHUD", "Pong_Popups_001", "pongPause_001"]
+# The arrays that the game reads or fills in any of the movies
+MOVIE_ARRAYS = """
+BEST_TOURNEY GLOBAL_CHARACTER GLOBAL_CHARACTER_FADEIN GLOBAL_CHARACTER_LOCKED GLOBAL_CHARACTER_VISIBLE
+GLOBAL_CHAR_LOADING GLOBAL_CHAR_SELECT GLOBAL_CONTROLLER GLOBAL_CONTROLLERS_CONNECTED GLOBAL_LEVEL_IDS
+GLOBAL_LEVEL_SELECT_LOCKED GLOBAL_OUTFIT_SELECT Gamertags LIGHT_RING LIST_CONTROLLER LIST_DESCRIPTION NEXT_ITEM
+NEXT_PAGE audioOptions charNames characterStats circuitLevel dataRank dataTitleLong finalGames flagList gameOptions
+gameSelection iButtonActive iButtonPressed iMatchScores matchup_portraits matchup_position portraits positionA positionB
+sPlayerNames spectatorJoinFlag standings_losses standings_portraits standings_rank standings_ties standings_wins t_labels
+tourneyGame_matchups tourneyGame_names tourneyGame_standings data0 data1 data2 data3 data4 data5 data6 data7
+""".split()
 
 
 def get_files():
     files = dict(TEXTS)
     files.update((name, "<root>\n</root>\n") for name in EMPTY)
+    files.update(("resource/flash/%s.xeck" % name, "TT-HOST-PLACEHOLDER-MOVIE".ljust(31) + "\n" + "\n".join(MOVIE_ARRAYS) + "\n")
+                 for name in MOVIES)
     for name, text in EFFECTS.items():
         lines = ["TT-HOST-PLACEHOLDER-EFFECT"]
         lines += ["shared " + line for line in SHARED if line]

@@ -1,10 +1,8 @@
 # Linking the program
 
-State after batch 3 of the decompilation. `ninja` compiles every file and the linker then stops at names without a body.
-**No name of the game or of RAGE is left.** The names below belong to Microsoft and RAD libraries that were linked into the
-image (address ranges: [LIBRARY_CODE.md](LIBRARY_CODE.md)). They are not decompiled. A program for another system has to supply
-them, in a place of its own and not in the decompiled files. None of them has an empty body here, on purpose: the linker is the
-list of what is missing.
+`ninja` compiles and links the program on macOS (arm64); no name is undefined. The names in the first section belong to
+Microsoft and RAD libraries that were linked into the image (address ranges: [LIBRARY_CODE.md](LIBRARY_CODE.md)). They are not
+decompiled. The host versions are in src/platform and nowhere else. Many of them **do nothing**: the second section lists them.
 
 The declarations with the exact arguments are in the files named in the tables.
 
@@ -76,6 +74,42 @@ Direct3D device (8235EB30, 8235EB70; render_thread.cpp).
 |xam_ADB0_g: sends voice packets to an XAudio voice|8256ADB0|src/xam/voice_chat.c, itself library code; of it only xam_D760_sp is used (xaudio_api.cpp)|
 
 The kernel, XAM and socket imports have bodies in src/xam and link. How much each of them does is written there.
+
+## Host versions that do nothing or return a fixed value
+
+That a function links and returns does not mean that the feature works. With "log" the function writes one line
+"[host] not implemented" when it is first called; the others are silent because nothing is lost at that point.
+
+|Functions in src/platform|What they do|Log|
+|-|-|-|
+|D3DDevice_Clear, _Resolve, _DrawIndexedVertices, _BeginTiling, _BeginExport|nothing: **nothing is ever drawn**|yes|
+|D3DDevice_BeginVertices|returns memory that the game fills; it is not drawn|yes|
+|D3DDevice_Swap|counts the frame, shows no picture|yes|
+|D3DDevice_ApplyPresentParameters|keeps the parameters, opens no window|for buffers made by the library|
+|D3DDevice_SetGammaRamp|nothing|yes|
+|D3DDevice_EndTiling, _EndExport, _ReleaseBuffers, _SetShaderGPRAllocation, _BlockUntilIdle, _BlockOnFence, D3D_UnlockResource|nothing; there is no graphics chip to wait for|no|
+|FXLCreateEffect|refuses compiled effects of the console (E_NOTIMPL). Accepts text placeholders with names of parameters and techniques, without shaders|yes|
+|FXLEffect_GetScalar|gives 0|yes|
+|XGTileTextureLevel|does whole levels; with a rectangle or a point nothing|for a part|
+|xaudInitialize, xaudCreateSourceVoice, xaudCreateSubmixVoice, xaudSubmitPacket|voices with a state, but **nothing can be heard**|yes|
+|xaudEnableEffect, xaudSetEffectParam, xaudSetOutputVolumes|return success, no effect|no|
+|xaudEffect0_*, xaudEffect2_*, xaudReverb_*, xaudRegisterEffects|refuse (E_NOTIMPL)|yes|
+|xactInitialize|refuses, so the game switches its sound off|yes|
+|xactCreateSoundBank, xactCreateInMemoryWaveBank, xactCreateStreamingWaveBank|refuse|yes|
+|xactShutDown, xactDoWork, xactPauseCategory, xactSetCategoryVolume, xactGetCategory|return success; the last one "no such category"|no|
+|x3dInitialize, x3dCalculate|only the distance is right, all volumes are 0|yes|
+|BinkOpen, XMVPlayer_CreateFromFile|refuse; the other functions of both do nothing|yes|
+|XamOverrideUserMusic, XamRestoreUserMusic|return 0|no|
+|Refresh_7100_w|refuses with error 0x32|yes|
+|KeGetCurrentProcessType|always 1, a title|no|
+
+The functions of src/xam (kernel, XAM, sockets) are not in this list; what they do is written there.
+
+The host heap (host_heap.c, host_new.cpp, host_thread.c) replaces the heaps of the original. Objects, textures and buffers of
+Direct3D (d3d_resource.cpp, xgraphics.cpp) have real memory, headers and user counts. State for drawing is stored.
+
+tools/host/make_placeholder_files.py writes files that stand in for missing files of the game: empty lists, and names that the
+code asks for. They hold no data of the game.
 
 ## What the linker does not show
 
