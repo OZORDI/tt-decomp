@@ -370,10 +370,10 @@ uint32_t sysMemSimpleAllocator_GetMemoryAvailable(const sysMemSimpleAllocator* h
     return heap->m_bytesAvailable;
 }
 
-/** GetLargestAvailableBlock @ 0x82186DF0 | size: 0x50 — it is in the last list that is not empty */
+/** GetLargestAvailableBlock @ 0x82186DF0 | size: 0x50 — it is in the last list that is not empty. The first list is not looked at. */
 uint32_t sysMemSimpleAllocator_GetLargestAvailableBlock(const sysMemSimpleAllocator* heap) {
     uint32_t largest = 0;
-    for (int list = kNumFreeLists - 1; list >= 0; --list) {
+    for (int list = kNumFreeLists - 1; list > 0; --list) {
         if (heap->m_freeLists[list] == 0) {
             continue;
         }
