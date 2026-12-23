@@ -55,7 +55,9 @@ public:
     int32_t m_quitReason;           // +0x30  4 = online match left, 1 = other matches
     int32_t m_unk34;                // +0x34
     int32_t m_controlModes[kMaxPlayers];        // +0x38
-    int32_t m_unk40[3];             // +0x40
+    bool m_unk40[2];                // +0x40  for each player; given to his ControllerRecords
+    bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
+    int32_t m_unk44[2];             // +0x44
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     uint8_t m_unk64[0x30];          // +0x64
     float m_matchTime;              // +0x94

@@ -118,9 +118,6 @@ void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C
 void* g_pInlineCinematics = NULL;  // @ 0x82606424  pongInlineCinematics
 void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
 void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
-void* lbl_8271A81C = NULL;  // @ 0x8271A81C
-TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
-TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30

@@ -9,8 +9,8 @@
 #include "pong_states_internal.hpp"
 
 #include "../../ui/hud.hpp"
+#include "ui/movies.hpp"
 
-extern "C" void FadePageGroupOut(void* uiContext, float unkF1, int unk1, int unk2, int unk3); // @ 0x823061E8
 
 extern int g_creditsScreenVersion;                  // @ 0x82606520  "CreditsScreen" in versions.xml
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
@@ -74,7 +74,7 @@ void pongCreditsContext::OnDraw() {
     if (IsScreenBlocked()) {
         return;
     }
-    DismissPageGroup(g_ui_context);
+    g_pMovieMgr->Draw();
     if (m_pHud != nullptr) {
         m_pHud->Draw();
     }
@@ -98,7 +98,7 @@ void pongCreditsContext::OnMessage(const pongMessage* message) {
 /** pongCreditsContext::Restart @ 0x82309D68 | size: 0x98 */
 void pongCreditsContext::Restart(bool showBackPrompt) {
     if (!showBackPrompt) {
-        FadePageGroupOut(g_ui_context, 0.0f, 2, 1, 0);
+        g_pMovieMgr->Play(MOVIE_FRONT_END, true, false, 0.0f);
     }
     if (m_pHud != nullptr) {
         m_pHud->m_bShowBackPrompt = showBackPrompt;

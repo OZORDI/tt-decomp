@@ -6,10 +6,8 @@
 #include "match/pong_states_internal.hpp"
 
 #include "../ui/hud.hpp"
+#include "ui/movies.hpp"
 
-extern uint8_t pg_60D8_g(void* uiContext);              // @ 0x823060D8  0 once the logos are over
-extern "C" void grcDevice_beginScene(void* pDevice);        // @ 0x82305E78
-extern "C" void FadePageGroupOut(void* uiContext, float unkF1, int unk1, int unk2, int unk3);   // @ 0x823061E8
 
 // ─────────────────────────────────────────────────────────────────────────────
 // pongLogosContext
@@ -22,14 +20,14 @@ void pongLogosContext::OnReset() {
 
 /** pongLogosContext::OnUpdate @ 0x82306D58 | size: 0x50 */
 void pongLogosContext::OnUpdate() {
-    if (!pg_60D8_g(g_ui_context)) {
+    if (!g_pMovieMgr->IsPlaying()) {
         fsmMachine_SetNextState(m_pState->m_pMachine, GAME_STATE_LEGALS);
     }
 }
 
 /** pongLogosContext::OnDraw @ 0x82306DA8 | size: 0xC */
 void pongLogosContext::OnDraw() {
-    DismissPageGroup(g_ui_context);
+    g_pMovieMgr->Draw();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -66,8 +64,8 @@ void pongLogosState::onEnterState(int previousState) {
     }
 
     m_pContext->ResetToReady();
-    FadePageGroupOut(g_ui_context, 0.0f, 0, 0, 0);
-    grcDevice_beginScene(g_ui_context);
+    g_pMovieMgr->Play(MOVIE_LOGO, false, false, 0.0f);
+    g_pMovieMgr->Update();
     g_pShell->m_bClearColor = 1;
     GetContextManager()->RequestPush(m_pContext);
 }
@@ -79,6 +77,6 @@ void pongLogosState::onExitState(int nextState) {
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }
-    FadePageGroupOut(g_ui_context, 0.0f, -1, 0, 0);
+    g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);
     GetContextManager()->Pop();
 }

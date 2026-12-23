@@ -178,18 +178,6 @@ struct gdLogicalClipDataMgr {
     virtual ~gdLogicalClipDataMgr();                  // [0] @ 0x8220cc08
 };
 
-// ── gdMovieData  [vtable @ 0x82075FB4] ──────────────────────────
-struct gdMovieData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdMovieData();                  // [0] @ 0x8240aff0
-    virtual void PostLoadProperties();  // [2] @ 0x8240b168 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x8240afa8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8240b058 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x82305a78 (was PostLoadChildren)
-};
-
 namespace gdMovieDataInner {
 
 // ── gdMovieData::xmlNodeStructMovieType  [vtable @ 0x82076018] ──────────────────────────

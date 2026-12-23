@@ -11,6 +11,7 @@
 
 #include "data/player_slots.hpp"
 #include "match/pong_states_internal.hpp"
+#include "ui/movies.hpp"
 
 
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
@@ -155,7 +156,7 @@ void pongFrontendContext::OnDraw() {
         return;
     }
 
-    DismissPageGroup(g_ui_context);
+    g_pMovieMgr->Draw();
     m_pHud->Draw();
     if (g_pScreenTransitions->IsRunning()) {
         return;

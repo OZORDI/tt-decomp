@@ -7,6 +7,7 @@
  * pointers); see each function for what has been established.
  */
 
+#include "game/match/render_thread.hpp"
 #include "pong_misc.hpp"
 
 #include <cstring>
@@ -17,11 +18,10 @@ extern "C" void rage_free(void* ptr);                                           
 
 // Kernel wrappers. Handles are thread, event and semaphore handles.
 extern "C" {
-uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
+// sysThread_WaitTimeout and sysIpcReleaseSema: see render_thread.hpp
 uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_pg_B850");                         // @ 0x8242B850
 void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
 void pg_6EB0_g(int32_t exitCode) __asm__("_pg_6EB0_g");                                        // @ 0x82566EB0 - ends this thread
-void sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* outPrevious) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0 (was pg_6DC0_g) - releases
 void* pg_B760(uint32_t access, int32_t inherit, int32_t threadId) __asm__("_pg_B760");         // @ 0x8242B760 - opens a thread
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                   // @ 0x82566C40 (was pg_6C40_g) - sets an event
 void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                               // @ 0x82566ED8 (was pg_6ED8_g) - clears an event
@@ -198,25 +198,6 @@ void pg_6708_g(void* resetContext) {
     }
 }
 
-namespace {
-
-struct ThreadStarter {
-    uint8_t m_pad00[4];                      // +0x00
-    uint8_t m_bRunning;                      // +0x04
-    uint8_t m_pad05[2];                      // +0x05
-    uint8_t m_unk07;                         // +0x07
-    uint8_t m_pad08[12];                     // +0x08
-    void* m_hEvent14;                        // +0x14
-    uint8_t m_pad18[4];                      // +0x18
-    void* m_hEvent1C;                        // +0x1C
-    uint8_t m_pad20[4];                      // +0x20
-    void* m_hStarted;                        // +0x24
-    uint8_t m_pad28[20];                     // +0x28
-    uint32_t m_params[4];                    // +0x3C
-};
-
-}  // namespace
-
 extern "C" void game_7868(void* object, int32_t enable) __asm__("_game_7868");    // @ 0x82227868
 extern "C" void* g_binkVideoPlayer;                                   // @ 0x825EB988 - in fact the graphics device
 extern void* g_pDrawBucketManager;
@@ -226,14 +207,13 @@ extern uint8_t lbl_825C40FF;
 /**
  * pg_0708_g @ 0x822C0708 | size: 0xD8
  *
- * Hands the graphics device over to a waiting worker thread, copies the four
- * parameter words to it, wakes it and waits for it to report that it started.
- * Which thread this is has not been worked out.
+ * Hands the graphics device over to the waiting render thread, gives it its job,
+ * wakes it and waits for it to report that it started.
  */
 void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
-    ThreadStarter* const starter = static_cast<ThreadStarter*>(requestContext);
+    renderThread* const starter = static_cast<renderThread*>(requestContext);
 
-    if (starter->m_bRunning != 0) {
+    if (starter->m_bRunning) {
         rage_debugLog("attempting to start thread when it is already running");
         return;
     }
@@ -242,7 +222,7 @@ void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
     sysIpcResetEvent(lbl_82606600);
     grcDevice_ReleaseThreadOwnership(g_binkVideoPlayer);
 
-    std::memcpy(starter->m_params, params, sizeof(starter->m_params));
+    starter->m_job = *static_cast<const renderThreadJob*>(params);
     starter->m_unk07 = flag;
     sysIpcSetEvent(starter->m_hEvent1C);
     sysIpcSetEvent(starter->m_hEvent14);
@@ -251,7 +231,7 @@ void pg_0708_g(void* requestContext, const void* params, uint8_t flag) {
         sysIpcSetEvent(starter->m_hEvent14);
     }
 
-    starter->m_bRunning = 1;
+    starter->m_bRunning = true;
     lbl_825C40FF = 1;
 }
 

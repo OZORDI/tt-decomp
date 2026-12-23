@@ -186,37 +186,7 @@ public:
     pongLegalsContext* m_pContext = nullptr;        // +0x08
 };
 
-// ── pongLoadingContext  [vtable @ 0x8205E8BC] ──────────────────────────
-struct pongLoadingContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void OnEnter();  // [11] @ 0x823078a8
-    virtual void OnEnterCredits();  // [16] @ 0x82307a18
-    virtual void OnExitCredits();  // [18] @ 0x82307b00
-    virtual void vfn_23();  // [23] @ 0x823078e0
-    virtual void vfn_24();  // [24] @ 0x82307980
-    virtual void vfn_25();  // [25] @ 0x823079c8
-    virtual void vfn_26();  // [26] @ 0x823079d8
-    virtual void vfn_27();  // [27] @ 0x82307a00
-    virtual void vfn_28();  // [28] @ 0x82307b28
-    virtual void vfn_29();  // [29] @ 0x82307d30
-    virtual void vfn_30();  // [30] @ 0x82307f48
-    virtual void vfn_31();  // [31] @ 0x82308008
-};
-
-// ── pongLoadingState  [vtable @ 0x8205E874] ──────────────────────────
-struct pongLoadingState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void onCreate();  // [7] @ 0x82308440 (was Reset)
-    virtual void onDestroy();  // [8] @ 0x823085a8 (was Shutdown)
-    virtual void onEnterState();  // [11] @ 0x82308660 (was OnEnter)
-    virtual void onExitState();  // [12] @ 0x823087d8 (was OnExit)
-    virtual void GetName();  // [13] @ 0x82308938
-    virtual void ProcessInput();  // [14] @ 0x82308498
-};
+// pongLoadingContext and pongLoadingState are in pong_loading.hpp.
 
 // ── pongLogosContext  [vtable @ 0x8205E564] ──────────────────────────
 class pongLogosState;
@@ -245,16 +215,6 @@ public:
     void Init() override;                           // [14] @ 0x82306DB8
 
     pongLogosContext* m_pContext = nullptr;         // +0x08
-};
-
-// ── pongTrainingLoadingContext  [vtable @ 0x8205E944] ──────────────────────────
-struct pongTrainingLoadingContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void vfn_23();  // [23] @ 0x82308350
-    virtual void vfn_28();  // [28] @ 0x823080d0
-    virtual void vfn_29();  // [29] @ 0x823081e8
 };
 
 // ── pongTrainingUIContext  [2 vtables — template/MI] ──────────────────────────

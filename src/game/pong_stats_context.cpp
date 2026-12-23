@@ -17,6 +17,7 @@
 #include "game/match/pong_states_internal.hpp"
 #include "game/screen_capture.hpp"
 #include "ui/hud_internal.hpp"
+#include "ui/movies.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern bool pongLiveManager_IsGamerSignedIn(const LiveManagerUnlocks::Gamer* gamer);    // @ 0x823695A8
@@ -232,7 +233,7 @@ void pongStatsContext::OnDraw() {
         return;
     }
     if (g_pShell->m_bClearColor != 0) {
-        DismissPageGroup(g_ui_context);
+        g_pMovieMgr->Draw();
     }
     m_pListHud->Draw();
 }

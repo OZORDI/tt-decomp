@@ -8,6 +8,7 @@
 #include "data/player_slots.hpp"
 #include "match/pong_states_internal.hpp"
 #include "match/render_thread.hpp"
+#include "ui/movies.hpp"
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object
@@ -21,12 +22,8 @@ extern const char* g_optionNoDof[4];                // @ 0x825CA360  "nodof"
 extern "C" {
 void pg_SleepYield(int milliseconds);                                   // @ 0x82566C80
 void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");        // @ 0x82566ED8
-void FadePageGroupOut(void* uiContext, float unkF1, int unk1, int unk2, int unk3);  // @ 0x823061E8
 }
 
-// Sets the byte at +0x70 of the screen switcher, without which its fades do
-// nothing. @ 0x82306518
-extern void pg_6518_g(void* uiContext, int enabled);
 
 namespace {
 
@@ -150,7 +147,7 @@ void pongFrontendState::onEnterState(int previousState) {
     case GAME_STATE_CHAR_VIEW:
         SendFrontendMessage(MESSAGE_FRONTEND_ENTERED);
         RequestDeactivationOfBothPlayers();
-        pg_6518_g(g_ui_context, 1);
+        g_pMovieMgr->SetEnabled(true);
         break;
 
     case GAME_STATE_DIALOG:
@@ -181,7 +178,7 @@ void pongFrontendState::onExitState(int nextState) {
 
     case GAME_STATE_CHAR_VIEW:
         SendFrontendMessage(MESSAGE_FRONTEND_LEFT);
-        pg_6518_g(g_ui_context, 0);
+        g_pMovieMgr->SetEnabled(false);
         break;
 
     case GAME_STATE_LOADING:
@@ -190,7 +187,7 @@ void pongFrontendState::onExitState(int nextState) {
         StopAllCharacterLoad(GetPlayerManager());
         RequestDeactivationOfBothPlayers();
         WaitForCharLoadToEnd();
-        FadePageGroupOut(g_ui_context, 0.0f, -1, 0, 0);
+        g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);
         break;
 
     case GAME_STATE_DIALOG:

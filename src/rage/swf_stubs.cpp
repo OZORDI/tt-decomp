@@ -51,18 +51,7 @@ int GetPageGroupState(void* group) { (void)group; return 0; }
 void ProcessPageGroupInput(void* group) { (void)group; }
 void NotifyUIEvent(int event) { (void)event; }
 void* GetStateContextName(void* a) { (void)a; return nullptr; }
-void FadePageGroup(void* a, float b, uint32_t c, uint32_t d, uint32_t e) {
-    (void)a; (void)b; (void)c; (void)d; (void)e;
-}
-void FadePageGroupOut(void* a, float b, int c, int d, int e) {
-    (void)a; (void)b; (void)c; (void)d; (void)e;
-}
 } // extern "C"
-
-// C++-linkage FadePageGroup overload (different signature).
-void FadePageGroup(void* a, int b, int c, float d, float e) {
-    (void)a; (void)b; (void)c; (void)d; (void)e;
-}
 
 // C++-linkage PostPageGroupMessage overloads.
 void PostPageGroupMessage(int a, int b, int c, int d, int e) {
@@ -80,7 +69,6 @@ extern "C" void PostPageGroupMessage_C(int a, int b, int c, int d) {
     (void)a; (void)b; (void)c; (void)d;
 }
 
-void DismissPageGroup(void* a) { (void)a; }
 void InitializePageGroup(void* a) { (void)a; }
 void SetPageGroupVisible(void* a) { (void)a; }
 

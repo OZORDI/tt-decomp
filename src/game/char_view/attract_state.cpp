@@ -8,8 +8,8 @@
 #include "game/char_view.hpp"
 
 #include "char_view_internal.hpp"
+#include "ui/movies.hpp"
 
-extern uint8_t pg_60D8_g(void* uiContext);  // @ 0x823060D8  0 once the logos are over
 
 namespace {
 
@@ -49,7 +49,7 @@ void pongAttractContext::OnUpdate() {
     if (IsScreenBlocked()) {
         return;
     }
-    if (pg_60D8_g(g_ui_context) && !m_isButtonPressed) {
+    if (g_pMovieMgr->IsPlaying() && !m_isButtonPressed) {
         if (IsAnyControllerPressed()) {
             m_isButtonPressed = 1;
         }
@@ -67,7 +67,7 @@ void pongAttractContext::OnUpdate() {
 /** pongAttractContext::OnDraw @ 0x82305790 | size: 0x54 */
 void pongAttractContext::OnDraw() {
     if (!IsScreenBlocked()) {
-        DismissPageGroup(g_ui_context);
+        g_pMovieMgr->Draw();
     }
 }
 
@@ -110,7 +110,7 @@ void pongAttractState::onEnterState(int previousState) {
     switch (previousState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPush(m_pContext);
-        FadePageGroupOut(g_ui_context, 0.0f, 1, 0, 0);
+        g_pMovieMgr->Play(MOVIE_ATTRACT, false, false, 0.0f);
         m_pContext->m_isButtonPressed = 0;
         break;
     case GAME_STATE_GAME:
@@ -130,7 +130,7 @@ void pongAttractState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPop();
-        FadePageGroupOut(g_ui_context, 0.0f, -1, 0, 0);
+        g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);
         break;
     case GAME_STATE_LOADING:
     case GAME_STATE_DIALOG:

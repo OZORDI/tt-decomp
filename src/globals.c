@@ -48,7 +48,6 @@ extern uint8_t  lbl_826064CC;     /* SDA+25804 — UI input enable flag */
 extern uint8_t  lbl_826063B8[8];  /* SDA+25528 — creature manager slot */
 
 /* .data — UI/system singleton pointer slots */
-extern void* lbl_8271A81C;  /* grcDevice / ui_context pointer slot */
 extern void* g_pPongNet;
 extern void* g_pLiveManager;
 extern void* g_pCtxManager;
@@ -69,10 +68,8 @@ extern uint8_t        lbl_820176C0[];       /* 0x82017888 = +0x1C8 into this sym
 // Graphics System
 // ============================================================================
 
-void* g_grcDevice = (void*)&lbl_8271A81C;  /* was 0x8271A81C */
 
 /* grcDevice instances — the two device pointers used by the rendering pipeline */
-// REMOVED: g_pGrcDevice_beginScene (in globals_extended.c)  /* full device for beginScene */
 // REMOVED: g_pGrcDevice_clear (in globals_extended.c)  /* compact clear-queue device */
 
 void* g_grcDeviceVtable = NULL;
@@ -178,11 +175,9 @@ void* g_cachedAssetPath = NULL;
 // Camera System
 // ============================================================================
 
-/* rage::cmSampleCamActions global pointer (gate in beginScene) */
 void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
 
 /* Camera actions flags gate word (inside lbl_825D07CC + 4) */
-uint32_t g_pCamActionsFlags = 0;        /* @ 0x825D07D0 */
 
 void* g_pCamera = NULL;
 
