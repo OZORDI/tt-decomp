@@ -180,7 +180,8 @@ void pongPlayer_Render(void* renderable, int bucket) {
         pongPlayer_DrawLights(player, lights);
     }
     player->m_pShaderParams->Apply();
-    reinterpret_cast<pongCreature*>(player->m_pOpponent)->Draw(bucket);
+    phUpdateObject& creature = *reinterpret_cast<pongCreature*>(player->m_pOpponent);
+    creature.Draw(bucket);
     player->m_isPoseNew[g_phFrameCounter] = 0;
 }
 
