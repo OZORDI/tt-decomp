@@ -55,7 +55,7 @@ struct XmlTree {
     XmlTree& operator=(const XmlTree&) = delete;
 
     virtual ~XmlTree();                                             // [0]  @ 0x821A8070 (deleting: 0x821A8020)
-    virtual bool Load(const char* name, int unused, int isReadOnly);        // [1]  @ 0x821A8180
+    virtual bool Load(const char* name, int unused, bool isReadOnly);       // [1]  @ 0x821A8180
     virtual xmlNode* CreateStringNode(xmlNode* parent, const char* name);   // [2]  @ 0x821A82E8
     virtual void Remove(xmlNode* node);                             // [3]  @ 0x821A83D8
     virtual void InsertFirst(xmlNode* parent, xmlNode* node);       // [4]  @ 0x821A8508

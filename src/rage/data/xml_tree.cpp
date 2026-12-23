@@ -235,7 +235,7 @@ xmlNode* CreateNodeOfTree(xmlNode* parent, XmlTree* tree, const char* name) {
  * Reads name.xml and returns its first element, or null when there is no such
  * file. Like the original it always uses CreateNodeOfTree, not `create`.
  */
-xmlNode* LoadFile(const char* name, XmlNodeType::CreateFn create, XmlTree* tree, int unused, int isReadOnly) {
+xmlNode* LoadFile(const char* name, XmlNodeType::CreateFn create, XmlTree* tree, int unused, bool isReadOnly) {
     (void)create;
     fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, "xml", unused, isReadOnly);
     if (stream == nullptr) {
@@ -286,7 +286,7 @@ XmlTree::~XmlTree() {
 }
 
 /** XmlTree::Load @ 0x821A8180 | size: 0x78 — replaces the document; false when there is no such file. */
-bool XmlTree::Load(const char* name, int unused, int isReadOnly) {
+bool XmlTree::Load(const char* name, int unused, bool isReadOnly) {
     delete m_pRoot;
     m_pRoot = LoadFile(name, CreateNodeOfTree, this, unused, isReadOnly);
     return m_pRoot != nullptr;
@@ -350,7 +350,7 @@ void XmlTree::InsertLast(xmlNode* parent, xmlNode* node) {
 
 /** XmlTree::LoadInto @ 0x821A84A8 | size: 0x5C — adds the contents of a file as the first child. */
 xmlNode* XmlTree::LoadInto(xmlNode* parent, const char* name) {
-    xmlNode* const node = LoadFile(name, CreateNodeOfTree, this, 0, 1);
+    xmlNode* const node = LoadFile(name, CreateNodeOfTree, this, 0, true);
     InsertFirst(parent, node);
     return node;
 }
