@@ -347,7 +347,7 @@ struct phSegment {
 
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
-    uint32_t m_unk00;          // +0x00  zeroed by the pair tests
+    uint32_t m_pInstance;      // +0x00  phInst, set by the tests of the level; else 0
     uint8_t  m_unk04[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
@@ -367,7 +367,7 @@ PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
 
 /** Default values of a hit; +0x04 to +0x0F stay as they are. */
 inline void phSegmentHit_Reset(phSegmentHit* hit) {
-    hit->m_unk00 = 0;
+    hit->m_pInstance = 0;
     hit->m_position = {0.0f, 0.0f, 0.0f, 0.0f};
     hit->m_normal = {0.0f, 0.0f, 0.0f, 0.0f};
     hit->m_t = 0.0f;

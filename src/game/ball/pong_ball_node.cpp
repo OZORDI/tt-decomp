@@ -12,6 +12,7 @@
 #include "graphics/fx_effects.hpp"
 #include "graphics/grc_effect.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_field_access.hpp"
 #include "rage/audio/aud_control.hpp"
 
 #include <algorithm>
@@ -128,10 +129,6 @@ struct BallSplash {
 };
 static_assert(sizeof(BallSplash::Mark) == 0x50, "BallSplash::Mark size");
 static_assert(sizeof(BallSplash) == 0x240, "BallSplash size");
-
-uint32_t AddressOf(const void* object) {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(object));
-}
 
 phMat44* AsMatrix(vec3* rows) {
     return reinterpret_cast<phMat44*>(rows);

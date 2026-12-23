@@ -188,6 +188,10 @@ set(SOURCES
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/animation/ik_bone_finder.cpp
+    src/rage/animation/ik_parts.cpp
+    src/rage/animation/ik_solver_limb.cpp
+    src/rage/animation/ik_solver_simple.cpp
     src/rage/misc/rage_globals.cpp
     src/rage/misc/rage_misc.cpp
     src/rage/misc/rage_cm_approach.cpp
@@ -509,6 +513,9 @@ set(SOURCES
     # Physics
     src/physics/ph_octree.cpp
     src/physics/ph_physics.cpp
+    src/physics/ph_point_constraint.cpp
+    src/physics/ph_rope.cpp
+    src/physics/ph_rope_solver.cpp
     src/physics/ph_articulated_collider.cpp
     src/physics/ph_bound_capsule.cpp
     src/physics/ph_bound_geometry.cpp
@@ -524,11 +531,17 @@ set(SOURCES
     src/physics/ph_bound_otgrid.cpp
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_bound_quadtree.cpp
+    src/physics/ph_inst_motion.cpp
     src/physics/ph_instances.cpp
-    src/physics/ph_joints.cpp
+    src/physics/ph_joint.cpp
+    src/physics/ph_joint_1dof.cpp
+    src/physics/ph_joint_3dof.cpp
+    src/physics/ph_joint_3dof_solver.cpp
+    src/physics/ph_joint_misnamed.cpp
     src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
+    src/physics/frag_cache.cpp
     src/physics/frag_type_child.cpp
     src/rage/event/evt_player.cpp
     src/rage/spatialdata/spd_shaft.cpp
@@ -536,6 +549,8 @@ set(SOURCES
     src/physics/ph_archetype_mgr.cpp
     src/physics/ph_articulated_body.cpp
     src/physics/ph_articulated_collider_state.cpp
+    src/physics/ph_articulated_link.cpp
+    src/physics/ph_articulated_response.cpp
     src/physics/ph_bound_box.cpp
     src/physics/ph_bound_composite.cpp
     src/physics/ph_bound_composite_tests.cpp
@@ -558,12 +573,29 @@ set(SOURCES
     src/physics/ph_bound_tapered_capsule.cpp
     src/physics/ph_cloth_topology.cpp
     src/physics/ph_collider.cpp
+    src/physics/ph_constrained_collider.cpp
     src/physics/ph_collision.cpp
+    src/physics/ph_constraint_solver.cpp
+    src/physics/ph_impact_response.cpp
+    src/physics/ph_simulator_impacts.cpp
+    src/physics/ph_level.cpp
+    src/physics/ph_level_iterator.cpp
+    src/physics/ph_level_tests.cpp
+    src/physics/ph_sleep.cpp
+    src/physics/ph_contact_groups.cpp
+    src/physics/ph_contact_problem.cpp
+    src/physics/ph_contact_rows.cpp
+    src/physics/ph_contact_solve.cpp
+    src/physics/ph_contact_sort.cpp
     src/physics/ph_demo_object.cpp
+    src/physics/ph_demo_world.cpp
     src/physics/ph_helpers.cpp
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
+    src/physics/ph_spatial_math.cpp
     src/physics/ph_vtable_thunks.cpp
+    src/physics/ph_verlet_cloth.cpp
+    src/physics/ph_verlet_cloth_collision.cpp
     src/physics/ph_xaudio_effect_support.cpp
     src/physics/ph_xaudio_objects.cpp
     src/physics/ph_xaudio_voice.cpp

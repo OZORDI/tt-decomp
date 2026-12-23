@@ -316,27 +316,6 @@ float Object_GetLocalAngleScale(const void* object, const phVec4* point, float u
     return sqrtf(c * c + s * s * 0.25f);
 }
 
-extern void phBoundCapsule_ComputeAngleXZ(void* object, const phVec4* vec);  // @ 0x82258FC0
-
-/**
- * @ 0x82256C28 | size: 0x108 (was phBoundCapsule_6C28_fw)
- *
- * For every object of a list (+4 count, +0x28 pointers): with d = vec x +0xC0,
- * adds d to +0xC0 and d x +0x130 to +0x140. +0xC0 is read before the call.
- */
-void ObjectList_ApplyCross(void* list, const phVec4* vec) {
-    for (int i = 0; i < At<int32_t>(list, 4); i++) {
-        void* object = phGuestPtr(At<uint32_t>(list, 0x28 + i * 4));
-        const phVec4 d = phCross3(*vec, At<phVec4>(object, 0xC0));
-        phBoundCapsule_ComputeAngleXZ(object, vec);
-        At<phVec4>(object, 0xC0) = At<phVec4>(object, 0xC0) + d;
-        const phVec4 change = phCross3(d, At<phVec4>(object, 0x130));
-        phVec4& total = At<phVec4>(object, 0x140);
-        total.x += change.x;
-        total.y += change.y;
-        total.z += change.z;
-    }
-}
 
 // ── Packed integers ─────────────────────────────────────────────────────────
 //

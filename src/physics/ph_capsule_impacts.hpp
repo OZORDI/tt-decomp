@@ -143,7 +143,7 @@ inline void FindMovingCapsuleImpacts(Layout* capsuleA, phBoundCapsuleLayout* cap
     }
 
     phSegmentHit hit;
-    hit.m_unk00 = 0;
+    hit.m_pInstance = 0;
     for (int end = 0; end < 2; end++) {
         const phVec4& cap = end == 0 ? b.low : b.high;
         // The motion of B alone, in the present frame of A.

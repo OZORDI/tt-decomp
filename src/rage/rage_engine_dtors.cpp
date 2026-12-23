@@ -18,8 +18,6 @@
  *   crAnimFrame (Animation):
  *     - crAnimFrame_Destroy           — animation frame destructor
  *
- *   crIKBodyBoneFinderByName (Animation/IK):
- *     - crIKBodyBoneFinderByName_Dtor — IK bone finder destructor
  *
  *   sysThread (Threading):
  *     - sysThread_UnlinkAndDestroy    — thread pool unlink + cleanup
@@ -268,46 +266,4 @@ extern "C" void sysThread_UnlinkAndDestroy(void* self)
 
     sysThread_Cleanup(self);
     rage_free(self);
-}
-
-
-// ═══════════════════════════════════════════════════════════════════════════════
-//  crIKBodyBoneFinderByName — IK Bone Finder Destructor
-//
-//  RTTI vtables:
-//    rage::crIKBodyBoneFinderByName  @ 0x82033C28
-//    rage::crIKBodyBoneFinder (base) @ 0x82033BF0
-// ═══════════════════════════════════════════════════════════════════════════════
-
-/**
- * crIKBodyBoneFinderByName_Dtor  @ 0x821365B0 | size: 0x68
- *
- * Destructor for rage::crIKBodyBoneFinderByName.
- * Sets vtable to derived class, frees owned arrays (name array at +12,
- * bone index array at +4) based on ownership flags, then resets vtable
- * to the base class rage::crIKBodyBoneFinder.
- */
-extern "C" void crIKBodyBoneFinderByName_Dtor(void* self)
-{
-    uint8_t* obj = static_cast<uint8_t*>(self);
-
-    // Set vtable to rage::crIKBodyBoneFinderByName
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x82033C28;
-
-    // Free name array at +12 if owned (flag at +18)
-    uint16_t ownsNames = *reinterpret_cast<uint16_t*>(obj + 18);
-    if (ownsNames != 0) {
-        void* nameArray = *reinterpret_cast<void**>(obj + 12);
-        rage_free(nameArray);
-    }
-
-    // Free bone index array at +4 if owned (flag at +10)
-    uint16_t ownsIndices = *reinterpret_cast<uint16_t*>(obj + 10);
-    if (ownsIndices != 0) {
-        void* indexArray = *reinterpret_cast<void**>(obj + 4);
-        rage_free(indexArray);
-    }
-
-    // Reset vtable to base class rage::crIKBodyBoneFinder
-    *reinterpret_cast<uint32_t*>(obj + 0) = 0x82033BF0;
 }

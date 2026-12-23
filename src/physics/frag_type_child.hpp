@@ -86,7 +86,12 @@ struct fragTypeLayout {
     uint32_t m_unk0AC;             // +0x0AC
     uint32_t m_pGroups;            // +0x0B0  fragTypeGroup**
     uint32_t m_pChildren;          // +0x0B4  fragTypeChild**
-    uint8_t  m_unk0B8[0xF2];       // +0x0B8
+    uint32_t m_pArchetype;         // +0x0B8  of an instance in one piece
+    uint32_t m_unk0BC;             // +0x0BC
+    uint32_t m_pBound;             // +0x0C0  phBoundComposite
+    uint32_t m_pPristineInertias;  // +0x0C4  phVec4 per child
+    uint32_t m_pDamagedInertias;   // +0x0C8  phVec4 per child
+    uint8_t  m_unk0CC[0xDE];       // +0x0CC
     uint8_t  m_groupCount;         // +0x1AA
     uint8_t  m_childCount;         // +0x1AB
     uint8_t  m_rootGroupCount;     // +0x1AC
