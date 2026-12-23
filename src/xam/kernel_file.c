@@ -248,6 +248,10 @@ NTSTATUS NtCreateFile(HANDLE* FileHandle, uint32_t DesiredAccess,
         result = OpenPath(file, DesiredAccess, CreateDisposition, CreateOptions,
                           &IoStatusBlock->Information);
     }
+    if (getenv("TT_LOG_FILES") != NULL) {
+        fprintf(stderr, "[host] open %.*s: %s\n", (int)ObjectAttributes->ObjectName->Length,
+                ObjectAttributes->ObjectName->Buffer, result >= 0 ? "yes" : "no");
+    }
     if (result >= 0) {
         result = KernelObject_OpenFile(file, DestroyFile, FileHandle);
     } else {

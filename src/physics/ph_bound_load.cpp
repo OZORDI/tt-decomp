@@ -7,6 +7,7 @@
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
 #include "ph_polytree.hpp"
+#include "ph_world.hpp"
 
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 extern "C" const char* rage_strchr(const char* text, int character);          // @ 0x824321B0
@@ -25,19 +26,14 @@ void phBoundComposite_ResourceConstructor(void* bound, void* resource);     // @
 
 extern uint8_t g_physicsDisabled;  // @ 0x826064E0
 
-/** A callback for bound types that this library does not know; `m_invoker` is called with its address first. */
-struct phBoundCallback {
-    uint32_t m_function;  // +0x00
-    uint32_t m_unk04;     // +0x04
-    uint32_t m_object;    // +0x08
-    uint32_t m_invoker;   // +0x0C
+/** For bound types that this library does not know: creates one from its type name, or loads one from a resource.
+ *  Both are set by phDemoWorld. */
+rage::phFunctor g_phBoundCreateByName;      // @ 0x8261A710
+rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
-    bool IsSet() const { return m_function != 0 || m_object != 0; }
-};
-
-/** Creates a bound from its type name, or loads one from a resource. Both are set by phDemoWorld. */
-phBoundCallback g_phBoundCreateByName;      // @ 0x8261A710
-phBoundCallback g_phBoundPlaceUnknownType;  // @ 0x8261A720
+static bool IsSet(const rage::phFunctor& functor) {
+    return functor.m_pFunction != 0 || functor.m_pObject != 0;
+}
 
 static bool HasDebugOutput(uint32_t flag) {
     return (g_phCollisionFlags & flag) != 0;
@@ -179,9 +175,9 @@ void* phBound_LoadFile(const char* name) {
             bool known;
             bound = CreateByTypeName(token, &known);
             if (!known) {
-                if (g_phBoundCreateByName.IsSet()) {
-                    typedef void* (*Invoker)(phBoundCallback*, const char*);
-                    const uintptr_t invoker = g_phBoundCreateByName.m_invoker;
+                if (IsSet(g_phBoundCreateByName)) {
+                    typedef void* (*Invoker)(const rage::phFunctor*, const char*);
+                    const uintptr_t invoker = g_phBoundCreateByName.m_pInvoke;
                     bound = reinterpret_cast<Invoker>(invoker)(&g_phBoundCreateByName, token);
                 }
                 if (bound == nullptr) {
@@ -261,11 +257,11 @@ uint32_t phBound_LoadMaterial(void* tokenizer) {
     }
     fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "mtl", 1);
     phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
-    const int32_t materialId = phGuestVCall<6, int32_t>(g_display_obj_ptr, static_cast<const char*>(name));
+    const int32_t materialId = g_pMaterialMgr->FindMaterialId(name);
     if (fiAsciiTokenizer_CheckToken(tokenizer, "{", true)) {
         fiAsciiTokenizer_SkipBlock(tokenizer);
     }
-    if (materialId == -1) {
+    if (materialId == rage::phMaterialMgr::kInvalidId) {
         if (HasDebugOutput(0x200)) {
             nop_8240E6D0("Bound %s uses material %s that was not in the materials list",
                          phTokenizer_GetFileName(tokenizer), name);
@@ -319,9 +315,9 @@ void phBound_Place(void* resource, void* bound) {
             break;
         case PH_BOUND_COMPOSITE: phBoundComposite_ResourceConstructor(bound, resource); break;
         default: {
-            typedef uint8_t (*Invoker)(phBoundCallback*, void*, void*);
-            const uintptr_t invoker = g_phBoundPlaceUnknownType.m_invoker;
-            if (!g_phBoundPlaceUnknownType.IsSet() ||
+            typedef uint8_t (*Invoker)(const rage::phFunctor*, void*, void*);
+            const uintptr_t invoker = g_phBoundPlaceUnknownType.m_pInvoke;
+            if (!IsSet(g_phBoundPlaceUnknownType) ||
                 !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, bound, resource)) {
                 nop_8240E6D0("Unknown bound type %d\n", static_cast<unsigned>(layout->m_type));
             }

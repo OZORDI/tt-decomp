@@ -36,7 +36,7 @@ void* phInst_Construct(void* object);                                           
 }
 
 /** In the image it holds its own address. */
-uint32_t g_sgPhysicalObject_typeId = 0;         // @ 0x825C2D74
+uint32_t g_sgPhysicalObject_typeId = 0x825C2D74;// @ 0x825C2D74
 
 namespace {
 

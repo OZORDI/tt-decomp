@@ -22,8 +22,6 @@ constexpr float kAlmostOne       = 0.999f;                // @ 0x82079C48
 constexpr float kLoopOffset      = 100.0f;                // @ 0x8202D118
 
 constexpr uint32_t kVtable       = 0x8204FD00;
-constexpr uint32_t kInvokeTarget = 0x821E7BC0;  // calls AnimPlayerCallback::m_target
-constexpr uint32_t kNoOperation  = 0x8240E6D0;
 
 template <class T> T* FromAddress(uint32_t address) {
     return reinterpret_cast<T*>(HostPointer(address));
@@ -37,11 +35,23 @@ void Invoke(AnimPlayerCallback& callback) {
     FromAddress<void(AnimPlayerCallback*)>(callback.m_invoke)(&callback);
 }
 
+/** Calls the function of a callback object. @ 0x821E7BC0 | size: 0x10, shared with the camera patterns */
+void InvokeTarget(AnimPlayerCallback* callback) {
+    FromAddress<void()>(callback->m_target)();
+}
+
+/** @ 0x8240E6D0 */
+void DoNothing() {}
+
+template <class Function> uint32_t AddressOfFunction(Function* function) {
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(function));
+}
+
 /** Fills in a callback that does nothing. The second word is left alone. */
 void ResetCallback(AnimPlayerCallback& callback) {
-    callback.m_target = kNoOperation;
+    callback.m_target = AddressOfFunction(&DoNothing);
     callback.m_unk08 = 0;
-    callback.m_invoke = kInvokeTarget;
+    callback.m_invoke = AddressOfFunction(&InvokeTarget);
 }
 
 /** Number of frame steps in a clip, at least 1. */

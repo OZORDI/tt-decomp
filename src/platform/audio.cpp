@@ -26,12 +26,10 @@ int32_t RefuseEffect() {
 
 }  // namespace
 
-// ── Effects that belong to the library ───────────────────────────────────────────────────────────────────────────────
+// ── Effects that belong to the library; number 1 is in rage/audio/xaudio_effects.cpp ─────────────────────────────────────
 
 int32_t xaudEffect0_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }
 int32_t xaudEffect0_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }
-int32_t xaudEffect1_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }
-int32_t xaudEffect1_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }
 int32_t xaudEffect2_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }
 int32_t xaudEffect2_Create(const audEffectFormat*, audEffectAllocator*, IXAudioEffect**) { return RefuseEffect(); }
 int32_t xaudReverb_GetSize(const audEffectFormat* /*format*/, uint32_t* /*size*/) { return RefuseEffect(); }

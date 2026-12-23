@@ -10,22 +10,12 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/motion_clip_factory.hpp"
+#include "rage/io_pad.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
 
-struct LocomotionPad {
-    uint8_t  m_pad00[4];     // +0x00
-    uint32_t m_buttons;      // +0x04
-    uint32_t m_lastButtons;  // +0x08
-    uint8_t  m_stickX;       // +0x0C  0 to 255, centre 127.5
-    uint8_t  m_stickY;       // +0x0D
-    uint8_t  m_pad0E[0x0E];  // +0x0E
-    uint8_t  m_isConnected;  // +0x1C
-};
-
-extern uint32_t g_controllerInputs[4 * 0x24 / 4];  // @ 0x82619AF0  one LocomotionPad per controller, 0x24 bytes each
 extern void* crAnimation_Construct(const char* name, int flag1, int flag2);  // @ 0x82248F98
 extern float ph_Atan2fSafe(float y, float x);   // @ 0x820D0550
 
@@ -48,11 +38,6 @@ float Clamp(float value, float low, float high) {
 float EdgeBlend(float distance, float nearDistance, float farDistance) {
     const float t = (distance - nearDistance) / (farDistance - nearDistance);
     return -t >= 0.0f ? 0.0f : t;
-}
-
-/** Position of a stick from -1 to 1. */
-float StickToFloat(uint8_t value) {
-    return Clamp(((float)value - 127.5f) * 0.007874015718698502f, -1.0f, 1.0f);
 }
 
 }  // namespace
@@ -157,16 +142,6 @@ float LocomotionController::GetFrameTime() const {
     return 0.01666666753590107f;
 }
 
-/** LocomotionPad_GetStickX @ 0x820DEFF8 | size: 0x54. From -1 to 1. */
-static float LocomotionPad_GetStickX(const LocomotionPad* pad) {
-    return StickToFloat(pad->m_stickX);
-}
-
-/** LocomotionPad_GetStickY @ 0x820DF050 | size: 0x54. From -1 to 1. */
-static float LocomotionPad_GetStickY(const LocomotionPad* pad) {
-    return StickToFloat(pad->m_stickY);
-}
-
 /**
  * LocomotionController::ReadInput @ 0x820E4408 | size: 0x194
  *
@@ -174,29 +149,27 @@ static float LocomotionPad_GetStickY(const LocomotionPad* pad) {
  * the controller again, one in the other mode. Returns false without a pad.
  */
 bool LocomotionController::ReadInput(LocomotionInput* input) {
-    constexpr uint32_t kInnerIdleButton = 0x40;
-    constexpr uint32_t kRestartButton = 0x08;
-    constexpr uint32_t kNextModeButton = 0x04;
+    using rage::ioPad;
     constexpr float kDeadZone = 0.3f;                        // @ 0x825C4890
     constexpr float kMagnitudeScale = 1.4285714626312256f;   // @ 0x82079F0C, 1 / (1 - kDeadZone)
 
-    const LocomotionPad* const pad = (const LocomotionPad*)g_controllerInputs;
-    if (!pad->m_isConnected) {
+    const ioPad& pad = g_ioPads[0];
+    if (!pad.m_bConnected) {
         return false;
     }
 
-    input->m_direction.x = -LocomotionPad_GetStickX(pad);
-    input->m_direction.z = -LocomotionPad_GetStickY(pad);
+    input->m_direction.x = -pad.GetLeftX();
+    input->m_direction.z = -pad.GetLeftY();
     input->m_magnitude = std::sqrt(input->m_direction.z * input->m_direction.z +
                                    input->m_direction.x * input->m_direction.x);
     input->m_heading = ph_Atan2fSafe(input->m_direction.z, input->m_direction.x);
     input->m_isStopped = input->m_magnitude <= kDeadZone;
     input->m_magnitude = Clamp((input->m_magnitude - kDeadZone) * kMagnitudeScale, 0.0f, 1.0f);
-    input->m_wantsInnerIdle = (pad->m_buttons & kInnerIdleButton) != 0;
+    input->m_wantsInnerIdle = (pad.m_buttons & ioPad::BUTTON_A) != 0;
 
-    const uint32_t pressed = (pad->m_lastButtons ^ pad->m_buttons) & pad->m_buttons;
-    if (pressed & (kRestartButton | kNextModeButton)) {
-        if (pressed & kNextModeButton) {
+    const uint32_t pressed = (pad.m_previousButtons ^ pad.m_buttons) & pad.m_buttons;
+    if (pressed & (ioPad::RIGHT_SHOULDER | ioPad::LEFT_SHOULDER)) {
+        if (pressed & ioPad::LEFT_SHOULDER) {
             Start((m_mode + 1) % kLocomotionModeCount, nullptr, 0);
         } else {
             Start(m_mode, nullptr, 0);

@@ -55,17 +55,13 @@ pongAnimationInfo::pongAnimationInfo(const rage::ResourceMap& map) : m_clip(m_cl
 pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
     : m_clipCount(m_clipCount),
       m_clips(m_clips),
-      m_buckets(m_buckets),
-      m_bucketCount(m_bucketCount),
-      m_entryCount(m_entryCount),
+      m_clipsByName(  // @ 0x820C3700
+          map, [](const rage::ResourceMap& map, const char*& name) { Relocate(name, map); },
+          [](const rage::ResourceMap& map, pongAnimationInfo*& clip) { Relocate(clip, map); }),
       m_drawable(m_drawable),
       m_unk18(m_unk18),
       m_unk1C(m_unk1C),
       m_textures(m_textures) {
-    rage::RelocateHashMap(m_buckets, m_bucketCount, map, [&map](CreatureClipNode* node) {  // @ 0x820C3700
-        Relocate(node->m_name, map);
-        Relocate(node->m_entry, map);
-    });
     Relocate(m_clips, map);
     for (int i = 0; i < m_clipCount; ++i) {
         new (&m_clips[i]) pongAnimationInfo(map);

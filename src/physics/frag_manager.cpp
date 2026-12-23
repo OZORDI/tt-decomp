@@ -10,8 +10,6 @@ extern void* rage_Alloc(uint32_t size);    // @ 0x820DEC88
 
 namespace rage {
 
-void phFunctor_InvokeOnImpacts(const phFunctor* functor, void* instance, phImpactList* impacts, void* other);  // @ 0x822C4CF0
-
 /** Lets the instance handle it itself, with its virtual function 55. @ 0x82122BF0 (was Holder_2BF0_p45) | size: 0x10 */
 static void OnBreak(void* inst, const uint32_t* childBits, void* partInst) {
     phGuestVCall<55>(inst, childBits, partInst);
@@ -25,10 +23,7 @@ fragManager::fragManager(phFunctor onNewInst, phFunctor onAdd, phFunctor onRemov
       m_onMove(onMove), m_onConstruct(onConstruct), m_onDestruct(onDestruct), m_unk37C(unk37C),
       m_findClass(findClass) {
     spdShaft_Constructor(&m_view);
-    m_onBreak.m_pFunction = phGuestAddress(reinterpret_cast<const void*>(&OnBreak));
-    m_onBreak.m_unk04 = 0;
-    m_onBreak.m_pObject = 0;
-    m_onBreak.m_pInvoke = phGuestAddress(reinterpret_cast<const void*>(&phFunctor_InvokeOnImpacts));
+    m_onBreak = phMakeFunctor(&OnBreak);
     g_creatureManager = this;
 
     m_pPageHeap = phGuestPtr<fragPageHeap>(phHeap_Allocate(sizeof(fragPageHeap)));

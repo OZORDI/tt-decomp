@@ -82,6 +82,8 @@ set(SOURCES
     src/xam/video.c
     src/xam/session.c
     src/xam/voice.c
+    src/xam/xhv.cpp
+    src/xam/xe_buffers.c
     src/xam/xam_shims.c
     src/xam/xam_stubs.c
     src/xam/xam_utils.c
@@ -98,6 +100,7 @@ set(SOURCES
     src/rage/audio/xact2_effects.cpp
     src/rage/audio/xact2_sound.cpp
     src/rage/audio/xact2_system.cpp
+    src/rage/audio/xaudio_effects.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
@@ -142,15 +145,12 @@ set(SOURCES
     src/rage/data/resource_map.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
-    src/rage/data/resource_map.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
-    src/rage/data/asset_loading.cpp
     src/rage/data/at_array.cpp
+    src/rage/data/at_types.cpp
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
-    src/rage/memory/dat_containers.cpp
-    src/rage/memory/rage_memory.cpp
     src/rage/memory/resource_memory.cpp
     src/rage/memory/aligned_alloc.cpp
     src/rage/memory/array_alloc.cpp
@@ -245,7 +245,7 @@ set(SOURCES
     src/rage/animation/ik_solver_limb.cpp
     src/rage/animation/ik_solver_simple.cpp
     src/rage/misc/rage_globals.cpp
-    src/rage/misc/rage_misc.cpp
+    src/rage/memory/miniheap.cpp
     src/rage/misc/rage_cm_approach.cpp
     src/rage/misc/rage_cm_arithmetic.cpp
     src/rage/misc/rage_cm_branch.cpp
@@ -265,7 +265,6 @@ set(SOURCES
     src/rage/misc/rage_cm_value_set.cpp
     src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
-    src/rage/rage_engine_dtors.cpp
 
     # Game logic
     src/game/char_view/char_view.cpp
@@ -417,7 +416,6 @@ set(SOURCES
     src/game/level/lvl_level_mgr.cpp
     src/game/level/lvl_table.cpp
     src/game/misc/cm_object_factories.cpp
-    src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/asset_versions_load.cpp
     src/game/misc/pong_config.cpp
@@ -705,9 +703,9 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_spatial_math.cpp
+    src/physics/ph_bound_misnamed.cpp
     src/physics/ph_verlet_cloth.cpp
     src/physics/ph_verlet_cloth_collision.cpp
-    src/physics/ph_xaudio_effect_support.cpp
     
     # Graphics
     src/graphics/color.cpp
@@ -827,24 +825,11 @@ set(LIBRARY_SOURCES
     src/game/network/msg_xact_sound.cpp
     src/game/network/msg_xact_transition.cpp
     src/game/network/msg_xact_wave.cpp
-    src/graphics/movie_image_warp.cpp
     src/physics/ph_articulated_collider_state.cpp
-    src/physics/ph_bound_misnamed.cpp
-    src/physics/ph_instances.cpp
-    src/physics/ph_object.cpp
-    src/physics/ph_vtable_thunks.cpp
-    src/physics/ph_xaudio_objects.cpp
-    src/physics/ph_xaudio_voice.cpp
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
-    src/rage/data/at_types.cpp
-    src/rage/memory.cpp
-    src/rage/memory/bit_reader.cpp
-    src/rage/memory/unidentified_routines.cpp
     src/xam/voice_chat.c
-    src/xam/xe_buffers.c
     src/xam/xe_factories.c
-    src/xam/xhv.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
 if(NOT MSVC)

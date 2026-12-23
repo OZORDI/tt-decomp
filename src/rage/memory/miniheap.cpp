@@ -1,16 +1,14 @@
 /**
- * rage_misc.cpp — RAGE Engine Miscellaneous Systems
+ * miniheap.cpp — allocator for memory that is only needed for a moment
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- * 
- * Implements miniheap allocator and other utility classes.
  */
 
-#include "rage_misc.hpp"
+#include "miniheap.hpp"
+
 #include "platform/host_address.h"
-#include <cstdint>
 
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
-uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  set by the static initialiser @ 0x82585B40
+uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
 
 void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
 

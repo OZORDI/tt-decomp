@@ -208,7 +208,7 @@ void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t hea
     heap->m_isLocked = 0;
     heap->m_flags |= kOwnsMemory;
 
-    void* const memory = XePhysicalAlloc_stub(alignedSize, -1, 0, kProtect);
+    void* const memory = XPhysicalAlloc(alignedSize, -1, 0, kProtect);
     if (memory == nullptr) {
         rage_DebugLog("Unable to allocate %dK heap", static_cast<int32_t>(alignedSize) >> 10);
         return;     // The original goes on and writes the first node at address 0.

@@ -66,18 +66,6 @@ void rage_debugLog(const char* format, ...) {
 void rage_debugLog(const void* /*format*/, ...) {}
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Strings and callbacks
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** Copies a string and always ends it. TODO: 0x82228990, whose name this was, looks up a localized text. */
-extern "C" void rage_atStringCopy(const char* src, char* dest, int maxSize) {
-    if (dest == nullptr || maxSize <= 0) {
-        return;
-    }
-    std::snprintf(dest, static_cast<size_t>(maxSize), "%s", src != nullptr ? src : "");
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Entry point of the host build
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -88,26 +76,11 @@ int main(int argc, char** argv) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Virtual tables that C code writes into its objects. TODO: they are empty; the
-// objects have to become C++ classes.
-// ─────────────────────────────────────────────────────────────────────────────
-
-extern "C" {
-void* grcDisplay_vtable[16] = {nullptr};
-void* grcDisplay_vtable2[16] = {nullptr};
-void* hsmContext_vtable_init[16] = {nullptr};
-void* physicsWorld_vtable[16] = {nullptr};
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // Globals of other modules
 // ─────────────────────────────────────────────────────────────────────────────
 
 namespace rage {
 
-uint8_t g_contextStack[128] = {};               // @ 0x82604C68
-extern "C" uint32_t g_mmioStoredValue = 0;      // @ 0x825E7890
-extern "C" uint16_t g_phDefaultStatusId = 10;
 extern "C" void* g_phGlobalState = nullptr;     // @ 0x825E788C
 
 } // namespace rage
