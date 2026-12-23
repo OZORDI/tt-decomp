@@ -145,7 +145,7 @@ void* FindGamerInSession(void* session, const netGamerId& gamer);
 // ── time formatting ─────────────────────────────────────────────────────────
 
 void FormatTime(char* text, float seconds);              // @ 0x8239BE30
-const char* FormatTime(float seconds);                   // in one buffer for all callers
+const char* FormatTime(float seconds);                   // in one buffer for all callers, 0x8271B1DC
 const char* FormatClockTime(const netClockTime& time);   // @ 0x8239BF30, static buffer
 /** Current time as text. @ 0x82391480 */
 const char* FormatCurrentTime(ClockIndex clock = kMatchClock);

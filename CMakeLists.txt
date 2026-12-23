@@ -258,10 +258,15 @@ set(SOURCES
     src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
     src/game/ball/gm_ball_robot.cpp
+    src/game/ball/pong_ball_audio.cpp
+    src/game/ball/pong_ball_flight.cpp
     src/game/ball/pong_ball_hit_data.cpp
     src/game/ball/pong_ball_node.cpp
+    src/game/ball/pong_ball_path.cpp
     src/game/ball/pong_ball_physics.cpp
     src/game/ball/pong_ball_predict.cpp
+    src/game/ball/pong_shot_search.cpp
+    src/game/ball/pong_shot_speed.cpp
     src/game/camera/camera_bounds.cpp
     src/game/camera/inline_cinematics.cpp
     src/game/camera/match_camera.cpp
@@ -286,9 +291,11 @@ set(SOURCES
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_state.cpp
     src/game/creature/pong_creature_play_mode.cpp
+    src/game/creature/pong_creature_replay.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
     src/game/creature/pong_mover.cpp
+    src/game/creature/pong_mover_update.cpp
     src/game/drill/pong_drill.cpp
     src/game/drill/drill_charging.cpp
     src/game/drill/drill_config.cpp
@@ -376,6 +383,7 @@ set(SOURCES
     src/game/network/pong_network_helpers.cpp
     src/game/network/pong_network_props.cpp
     src/game/player/pong_blender.cpp
+    src/game/player/pong_blender_update.cpp
     src/game/player/ai_player.cpp
     src/game/player/ai_player_aim.cpp
     src/game/player/ai_player_choice.cpp
@@ -387,7 +395,9 @@ set(SOURCES
     src/game/player/pong_player_input.cpp
     src/game/player/pong_player_net.cpp
     src/game/player/pong_player_move.cpp
+    src/game/player/pong_player_messages.cpp
     src/game/player/pong_player_physics.cpp
+    src/game/player/pong_player_process.cpp
     src/game/player/pong_player_recovery.cpp
     src/game/player/pong_player_remote.cpp
     src/game/player/pong_player_setup.cpp
@@ -396,6 +406,8 @@ set(SOURCES
     src/game/player/pong_player_swing_start.cpp
     src/game/player/pong_serve_meter.cpp
     src/game/player/pong_swing_aim.cpp
+    src/game/player/pong_swing_power.cpp
+    src/game/player/plyr_intensity_mgr.cpp
     src/game/player/pong_player_shot.cpp
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp

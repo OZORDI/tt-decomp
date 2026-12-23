@@ -27,7 +27,7 @@ public:
 
     void  Reset();                  // 20 samples: @ 0x821A76E8, 10: @ 0x823CD290
     void  AddSample(float sample);  // 20 samples: @ 0x821A77A8, 60: @ 0x823D3CD0,
-                                    // 10: @ 0x823CD338
+                                    // 120: @ 0x821A72B0, 10: @ 0x823CD338
     int   GetCount() const;         // 20 samples: @ 0x821A7A48
     bool  IsEmpty() const { return m_newest == -1 && m_oldest == -1; }
 
@@ -46,7 +46,8 @@ public:
 
 private:
     static int NextIndex(int index) { return (index + 1) % Capacity; }
-    float CalculateAverage() const;      // 60 samples: @ 0x823D3F30, 10: @ 0x823CD580, 20: inlined
+    float CalculateAverage() const;      // 60 samples: @ 0x823D3F30, 120: @ 0x821A7B30, 10: @ 0x823CD580,
+                                         // 20: inlined
 };
 
 static_assert(sizeof(FloatAverager<20>) == 0xC4, "FloatAverager is overlaid on guest memory");
