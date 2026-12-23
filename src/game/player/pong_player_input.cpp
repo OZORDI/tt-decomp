@@ -100,7 +100,7 @@ void pongPlayer::CheckButtonInput() {
  */
 void pongPlayer::OnButtonReleased() {
     if (MatchSlots()->m_controlModes[m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(this))
-        static_cast<aiPlayer*>(m_pActionState)->PrepareShot();
+        m_pActionState->PrepareShot();
 }
 
 /**

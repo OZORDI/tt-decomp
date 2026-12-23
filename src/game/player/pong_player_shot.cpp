@@ -113,9 +113,9 @@ void pongPlayer::UpdateSwingTrajectory() {
     const void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(slot));
     const float recordValue = FieldAt<float>(ReadGuestPtr<void>(record, 0x28), 0x9C);
 
-    static_cast<pongSwingTracker*>(m_pSwingTracker)->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0), recordValue,
+    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0), recordValue,
                       m_playMode == 4, slots->m_unk40[slot], ShotEntry(slot)->m_swingType == 3);
-    static_cast<pongSwingTracker*>(m_pSwingTracker)->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
+    m_pSwingTracker->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
 /**
@@ -133,7 +133,7 @@ void pongPlayer::InitMovementAndContact() {
     float restMatrix[16];
     pongMover::CalcInitMatrix(restMatrix, m_creature->m_mover,
                               false);
-    static_cast<aiPlayer*>(m_pActionState)->WalkTo(reinterpret_cast<vec3*>(restMatrix + 12), 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
+    m_pActionState->WalkTo(reinterpret_cast<vec3*>(restMatrix + 12), 10.0f, 0.25f);  // @ 0x825C8A50, 0x825C8080
 }
 
 /**
@@ -195,7 +195,7 @@ void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPowe
  * set.
  */
 void pongPlayer::SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMovement) {
-    auto* remotePlayer = static_cast<pongRemotePlayer*>(m_pMessageHandler);
+    auto* remotePlayer = m_pMessageHandler;
     if (!remotePlayer->m_unk16B) {
         if (hasDirectMovement)
             remotePlayer->PlaceMarker(targetVec->x, targetVec->z);
@@ -261,7 +261,7 @@ void pongPlayer_StartServe(pongPlayer* player) {
  */
 void pongPlayer_SendApex(pongPlayer* player, float) {
     const bool isServe = (ShotEntry(player->m_inputSlotIdx)->m_flags & pongBallHitData::kFlagServe) != 0;
-    if (FieldAt<int32_t>(player->m_pMessageHandler, 0x60) == 1)
+    if (player->m_pMessageHandler->IsActive())
         HitTiming(player)->ResetReceived();
     if (isServe)
         return;
@@ -300,15 +300,15 @@ void pongPlayer_HitBall(pongPlayer* player) {
         hitTimeError = now - expected;
     }
 
-    if (FieldAt<int32_t>(player->m_pMessageHandler, 0x60) == 1)
-        FieldAt<uint8_t>(player->m_pMessageHandler, 0x16A) = 0;
+    if (player->m_pMessageHandler->IsActive())
+        player->m_pMessageHandler->m_unk16A = false;
     player->m_unk1855 = 1;
     player->m_unk026 = 1;
     player->m_unk1858 = 0;
     ShotHeader(player->m_inputSlotIdx)->OnHit();
     pongPlayer_SendApex(player, hitTimeError);
     if (IsComputerControlled(player))
-        static_cast<aiPlayer*>(player->m_pActionState)->m_pSpin->Clear();
+        player->m_pActionState->m_pSpin->Clear();
 
     if (!g_unk8260642E)
         return;

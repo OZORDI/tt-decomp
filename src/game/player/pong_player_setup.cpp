@@ -9,6 +9,7 @@
 #include "game/creature/fx_cloth.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "ai_player.hpp"
+#include "game/network/pong_remote_player.hpp"
 #include "physics/ph_world.hpp"
 #include "pong_blender.hpp"
 
@@ -123,7 +124,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->m_pReticle->m_slot = player->m_inputSlotIdx;
     FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
 
-    aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
+    aiPlayer* const ai = player->m_pActionState;
     player->m_unk1C0 = FieldAt<uint32_t>(g_gameBallStatePtr, 0);
     ai->m_pPlayer = player;
     ai->m_memory.m_ai = ai;
@@ -138,8 +139,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ai->m_unk750 = 0;
     ai->Reset();
 
-    CallVirtual(player->m_pMessageHandler, 1, player);
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    player->m_pMessageHandler->SetPlayer(player);
+    pongSwingTracker* const tracker = player->m_pSwingTracker;
     tracker->m_pOwner = player;
 
     const AnimSkeleton* const skeleton = creature ? creature->m_skeleton : nullptr;
@@ -193,7 +194,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     tracker->m_gridB.m_mode = side;
     tracker->m_gridB.m_zone = 0;
     tracker->m_gridB.Initialize(side, 0);
-    FieldAt<int32_t>(tracker, 0x1584) = static_cast<int32_t>(
+    tracker->m_stompEffect = static_cast<int32_t>(
         reinterpret_cast<uintptr_t>(g_pVibMgr->FindEffect("FootStompVibe")));
 
     player->m_deferredCall.Flush();
@@ -339,7 +340,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         player->m_unk1D4 = -1;
         player->m_unk1D8 = -1;
     }
-    CallVirtual(player->m_pMessageHandler, 3);
+    player->m_pMessageHandler->Reset();
     phUpdateObject& object = *player->m_creature;
     object.Reset(rage::phLevel_Current(), rage::phSimulator_Current());
     player->UpdateServeSpeed();
@@ -362,12 +363,12 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     }
     if (player->m_playMode != 7) {
         if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
-            void* const ai = player->m_pActionState;
-            FieldAt<float>(ai, 0x4E4)   = 0.0f;
-            FieldAt<uint8_t>(ai, 0x4E3) = 0;
-            FieldAt<float>(ai, 0x4E8)   = 0.0f;
-            FieldAt<uint8_t>(ai, 0x3D)  = 0;
-            FieldAt<uint8_t>(ai, 0x4E2) = 0;
+            aiPlayer* const ai = player->m_pActionState;
+            ai->m_reactionStart    = 0.0f;
+            ai->m_unk4E3           = 0;
+            ai->m_reactionTime     = 0.0f;
+            ai->m_hasReadyPosition = 0;
+            ai->m_unk4E2           = 0;
         }
     }
     player->m_playMode = 7;
@@ -375,7 +376,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->UpdateCreatureSlotAnims(1);
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    pongSwingTracker* const tracker = player->m_pSwingTracker;
     tracker->m_gridA.Clear();
     tracker->m_gridB.Clear();
 
@@ -412,7 +413,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
         creature->m_isSwingQueued = 0;
     }
     player->m_unk18CB = 1;
-    static_cast<aiPlayer*>(player->m_pActionState)->Reset();
+    player->m_pActionState->Reset();
     player->m_unk17E8 = 0.0f;
     player->m_unk17EC = 0;
     player->m_unk18D0 = 0.0f;
@@ -452,7 +453,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
 
     const uint8_t side = MatchSlots()->m_unk40[player->m_inputSlotIdx];
     player->m_unk1DE = 0;
-    pongSwingTracker* const grids = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    pongSwingTracker* const grids = player->m_pSwingTracker;
     grids->m_gridA.Initialize(side, 1);
     grids->m_gridB.Initialize(side, 0);
     player->m_unk1970 = 0.0f;

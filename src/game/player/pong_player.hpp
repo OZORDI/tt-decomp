@@ -45,10 +45,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "rage/data/dat_base.hpp"
+
 // Forward declarations
 class fxHairGroup;
 class fxTrail;
 class gdGameData;
+class pongRemotePlayer;  // game/network/pong_remote_player.hpp
+struct aiPlayer;         // ai_player.hpp
+struct pongSwingTracker;  // pong_player_internal.hpp
 struct pongCreature;
 struct pcrCreature;
 struct pcrSwingBlender;
@@ -222,8 +227,7 @@ struct pongServeMeter {
 };
 
 /** Values for the shaders of a player. The two sources are not identified. */
-struct pongPlayerShaderParams {
-    uint8_t     _pad00[4];      // +0x00
+struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
     pongPlayer* m_player;       // +0x04
     const void* m_unk08;        // +0x08
     const void* m_unk0C;        // +0x0C
@@ -242,6 +246,10 @@ struct pongPlayerShaderParams {
     /** Gives the values to the shaders of the player. */
     void Apply() const;
 };
+
+static_assert(sizeof(void*) != 4 || (offsetof(pongPlayerShaderParams, m_player) == 0x04
+                                     && offsetof(pongPlayerShaderParams, m_unk3C) == 0x3C),
+              "pongPlayerShaderParams layout");
 
 /** A call that waits until something else has happened. */
 struct pongDeferredCall {
@@ -315,9 +323,9 @@ struct pongPlayer {
     uint8_t             _pad1E3[1];          // +0x1E3
     float               m_unk1E4;            // +0x1E4  compared with the target of a shot, like m_unk1E8
     float               m_unk1E8;            // +0x1E8
-    void*               m_pSwingTracker;     // +0x1EC  pongSwingTracker
-    void*               m_pActionState;      // +0x1F0  aiPlayer
-    void*               m_pMessageHandler;   // +0x1F4  serve flag at +0x16B
+    pongSwingTracker*   m_pSwingTracker;     // +0x1EC
+    aiPlayer*           m_pActionState;      // +0x1F0
+    pongRemotePlayer*   m_pMessageHandler;   // +0x1F4
     uint8_t             _pad1F8[5616];       // +0x1F8  pongHitTiming
     float               m_unk17E8;           // +0x17E8
     uint32_t            m_unk17EC;           // +0x17EC

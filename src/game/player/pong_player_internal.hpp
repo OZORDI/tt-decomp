@@ -200,8 +200,8 @@ struct pongSwingGrid {
 // Object at pongPlayer +0x1EC.
 struct pongHitTiming;  // pong_hit_timing.hpp
 
-struct pongSwingTracker {
-    uint8_t     _pad0000[4];       // +0x0000
+/** shotTarget of the original  [vtable @ 0x8203A824] */
+struct pongSwingTracker : rage::datBase {
     float       m_unk0004;         // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
     float       m_unk0008;         // +0x0008  the same for the Y
     float       m_unk000C;         // +0x000C  X that a player at the edge of its area adds to the aim
@@ -225,7 +225,8 @@ struct pongSwingTracker {
     pongSwingGrid m_gridA;         // +0x0060
     pongSwingGrid m_gridB;         // +0x0AF0
     uint8_t     m_unk1580;         // +0x1580  copied to pongBallHitData +0xD8
-    uint8_t     _pad1581[7];       // +0x1581
+    uint8_t     _pad1581[3];       // +0x1581
+    int32_t     m_stompEffect;     // +0x1584  "FootStompVibe" of g_pVibMgr, a guest address
     uint8_t     m_unk1588;         // +0x1588
     uint8_t     m_unk1589;         // +0x1589
 
@@ -246,6 +247,11 @@ struct pongSwingTracker {
     void AddAimError();                                           // @ 0x8219F7B0
     void MoveBySpin(int unused, float left, float right, float up, float down);  // @ 0x8219EE88
 };
+
+static_assert(sizeof(void*) != 4 || (offsetof(pongSwingTracker, m_position) == 0x30
+                                     && offsetof(pongSwingTracker, m_gridA) == 0x60
+                                     && offsetof(pongSwingTracker, m_stompEffect) == 0x1584),
+              "pongSwingTracker layout");
 
 // ── Globals ──────────────────────────────────────────────────────────────
 class gdReplayMgr;

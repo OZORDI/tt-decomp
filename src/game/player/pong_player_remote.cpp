@@ -17,6 +17,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/player/pong_blender.hpp"
+#include "game/player/ai_player.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_collider.hpp"
@@ -39,7 +40,7 @@ using pongnet::ToGuest;
 namespace {
 
 pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
-    return static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
+    return player->m_pMessageHandler;
 }
 
 /** Function with its argument, as the recovery state keeps it. */
@@ -384,8 +385,7 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
     if (controlMode != 0 && !pongPlayer_5B60_gen(player)) {
         return;
     }
-    const float unk = FieldAt<float>(ReadGuestPtr<void>(player->m_pActionState, 0x34), 0x04);
-    if (unk <= 0.0f && (player->m_playMode == 2 || player->m_playMode == 4)) {
+    if (player->m_pActionState->m_pServePlan->m_timeLeft <= 0.0f && (player->m_playMode == 2 || player->m_playMode == 4)) {
         return;
     }
     pongPlayer_SetPlayMode(player, 2);
@@ -474,6 +474,6 @@ void pongPlayer_Serve(pongPlayer* player) {
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
     pongnet::PostEvent(0x820, pongnet::EventPlayer(player->m_inputSlotIdx));
-    pongSwingTracker_CorrectServeTarget(static_cast<pongSwingTracker*>(player->m_pSwingTracker), ball);
+    pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
     FieldAt<uint8_t>(player, 0x18BA) = 0;
 }

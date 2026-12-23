@@ -265,7 +265,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
  * computer lets ChooseShot have the last word.
  */
 void aiPlayer::PrepareShot() {
-    static_cast<pongSwingTracker*>(m_pPlayer->m_pSwingTracker)->ResetTrackingState();
+    m_pPlayer->m_pSwingTracker->ResetTrackingState();
     m_pSpin->Clear();
     m_unk718 = 1.0f;
     m_serveMeterTarget = 90.0f;

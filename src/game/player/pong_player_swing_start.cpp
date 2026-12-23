@@ -4,6 +4,7 @@
  */
 
 #include "ai_player.hpp"
+#include "game/network/pong_remote_player.hpp"
 #include "pong_blender.hpp"
 #include "plyr_intensity_mgr.hpp"
 #include "pong_hit_timing.hpp"
@@ -128,7 +129,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     }
 
     if (IsComputerControlled(player)) {
-        aiPlayer* ai = static_cast<aiPlayer*>(player->m_pActionState);
+        aiPlayer* ai = player->m_pActionState;
         pongPlayer* aiOwner = ai->m_pPlayer;
         ai->m_isSwingPressed = 0;
         if (aiOwner) {
@@ -144,7 +145,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     }
     player->m_unk18B9 = 0;
 
-    if (FieldAt<int32_t>(player->m_pMessageHandler, 0x60) != 1) {
+    if (!player->m_pMessageHandler->IsActive()) {
         ShotEntry(player->m_inputSlotIdx)->m_flags &= static_cast<uint16_t>(~(kFlagCounted - 1));
         PostGameMessage(0x380F, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
     }
@@ -165,7 +166,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
 
     gdGameData* const slots = MatchSlots();
     if (IsComputerControlled(player)) {
-        aiPlayer* ai = static_cast<aiPlayer*>(player->m_pActionState);
+        aiPlayer* ai = player->m_pActionState;
         ai->m_strengthX = 0.0f;
         ai->m_strengthY = 0.0f;
         ai->MixUpAim();
@@ -218,14 +219,14 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
         return;
 
     if (IsComputerControlled(player))
-        static_cast<aiPlayer*>(player->m_pActionState)->MixUpAim();
+        player->m_pActionState->MixUpAim();
     pongPlayer_SpendMeterForSwing(player, shot->m_hitZone);
 
     const void* stats = CharacterStats(player);
     const bool isShotType3 = shot->m_swingType == 3;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    pongSwingTracker* const tracker = player->m_pSwingTracker;
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0), FieldAt<float>(stats, 0x9C),
                        player->m_playMode == 4, MatchSlots()->m_unk40[player->m_inputSlotIdx], isShotType3);
     tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
@@ -398,10 +399,10 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
             player->m_unk18DC = down;
         }
     } else {
-        aiSpin* spin = static_cast<aiPlayer*>(player->m_pActionState)->m_pSpin;
+        aiSpin* spin = player->m_pActionState->m_pSpin;
         if (!spin->m_isChosen)
             spin->Choose();
-        aiPlayer* ai = static_cast<aiPlayer*>(player->m_pActionState);
+        aiPlayer* ai = player->m_pActionState;
         if (isServe) {
             if (ai->m_isSwingPressed) {
                 left  = spin->m_presses[3];
@@ -447,7 +448,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
         player->m_unk19C5 = 1;
         return;
     }
-    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->MoveBySpin(0, left, right, up, down);
+    player->m_pSwingTracker->MoveBySpin(0, left, right, up, down);
 }
 
 /**
