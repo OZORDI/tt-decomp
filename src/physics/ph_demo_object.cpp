@@ -59,7 +59,7 @@ grcTextureDictionary* SwapCurrentDictionary(grcTextureDictionary* dictionary) {
 /** Loads the textures named in entityTextureList.txt into a new dictionary. */
 grcTextureDictionary* LoadTextureDictionary() {
     fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     char name[kTokenSize];
 
     int count = 0;
