@@ -134,8 +134,6 @@ struct gdCSCharAnimData : public xmlDataNode {
 struct gdCSCharAnimNames : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C2B90;
 
-    // The destructor is [0] @ 0x8240D230, body @ 0x8240D280.
-
     void PostLoadChildren() override;               // [3]  @ 0x8240D340 (was OnChildrenLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240D130
     void RegisterFields() override {}               // [21]
