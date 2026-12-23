@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Elements of aidata.xml, see gd_ai_data_mgr.hpp. The names of the fields are
- * those of the attributes. Included by gd_data.hpp.
+ * those of the attributes.
  */
 #pragma once
 
@@ -56,6 +56,7 @@ struct gdaiMeterLogic : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C60B4;
 
     void PostLoadProperties() override;             // [2]  @ 0x821E9370
+    // destructor                                   // [0]  @ 0x821E9160, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E91C0
     void RegisterFields() override;                 // [21] @ 0x821E92B0
     const char* GetTypeName() const override;       // [22] @ 0x821E9208 (was GetKey)
@@ -78,6 +79,7 @@ struct gdaiData : public xmlDataNode {
 
     static constexpr uint32_t kTypeId = 0x825C60A8;
 
+    // destructor                                   // [0]  @ 0x821E88F0, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E8950
     void RegisterFields() override;                 // [21] @ 0x821E8BC0
     const char* GetTypeName() const override;       // [22] @ 0x821E8998
@@ -98,6 +100,7 @@ struct gdaiDefPos : public xmlDataNode {
 
     static constexpr uint32_t kTypeId = 0x825C60AC;
 
+    // destructor                                   // [0]  @ 0x821E8D50, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E8DB0
     void RegisterFields() override;                 // [21] @ 0x821E8EA8
     const char* GetTypeName() const override;       // [22] @ 0x821E8DF8
@@ -112,6 +115,7 @@ struct gdaiOffPos : public xmlDataNode {
 
     static constexpr uint32_t kTypeId = 0x825C60B0;
 
+    // destructor                                   // [0]  @ 0x821E8F68, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E8FC8
     void RegisterFields() override;                 // [21] @ 0x821E90B8
     const char* GetTypeName() const override;       // [22] @ 0x821E9010
@@ -138,6 +142,7 @@ struct gdaiShotSelection : public xmlDataNode {
 
     static constexpr uint32_t kTypeId = 0x825C60B8;
 
+    // destructor                                   // [0]  @ 0x821E9378, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E93D8
     void RegisterFields() override;                 // [21] @ 0x821E94F8
     const char* GetTypeName() const override;       // [22] @ 0x821E9420
@@ -156,6 +161,7 @@ struct gdaiSkillSet : public xmlDataNode {
 
     static constexpr uint32_t kTypeId = 0x825C60BC;
 
+    // destructor                                   // [0]  @ 0x821E96F0, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E9750
     void RegisterFields() override;                 // [21] @ 0x821E9850
     const char* GetTypeName() const override;       // [22] @ 0x821E9798
@@ -173,6 +179,7 @@ struct gdaiDifficulty : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C60C0;
 
     void PostLoadChildren() override;               // [3]  @ 0x821E9AB0
+    // destructor                                   // [0]  @ 0x821E9968, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E99C8
     void RegisterFields() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x821E9A10
@@ -195,6 +202,7 @@ struct gdaiSkillStats : public xmlDataNode {
 
     static constexpr uint32_t kTypeId = 0x825C60C4;
 
+    // destructor                                   // [0]  @ 0x821E9DB0, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E9E10
     void RegisterFields() override;                 // [21] @ 0x821E9F10
     const char* GetTypeName() const override;       // [22] @ 0x821E9E58
@@ -204,6 +212,7 @@ struct gdaiSkillStats : public xmlDataNode {
 struct gdaiDeficit : public gdaiScoreGapNode {
     static constexpr uint32_t kTypeId = 0x825C60CC;
 
+    // destructor                                   // [0]  @ 0x821EA670, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA6D0
     void RegisterFields() override;                 // [21] @ 0x821EA7C0
     const char* GetTypeName() const override;       // [22] @ 0x821EA718
@@ -213,6 +222,7 @@ struct gdaiDeficit : public gdaiScoreGapNode {
 struct gdaiLead : public gdaiScoreGapNode {
     static constexpr uint32_t kTypeId = 0x825C60D0;
 
+    // destructor                                   // [0]  @ 0x821EA850, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA8B0
     void RegisterFields() override;                 // [21] @ 0x821EA9A0
     const char* GetTypeName() const override;       // [22] @ 0x821EA8F8

@@ -80,7 +80,7 @@ rage::parStructure* gdTourneySaveValues::GetStructure() const {
     return g_pTourneySaveValuesStructure;
 }
 
-/** gdTourneySaveValues::RegisterStructure @ 0x821E8008 | size: 0x1C8 */
+/** gdTourneySaveValues::RegisterStructure @ 0x821E8008 | size: 0x1C8. The parser makes objects with 0x821E8888. */
 void gdTourneySaveValues::RegisterStructure() {
     rage::parRegisterStructure<gdTourneySaveValues>(g_pTourneySaveValuesStructure, "gdTourneySaveValues",
                                                     s_tourneyMembers);
@@ -204,7 +204,7 @@ rage::parStructure* gdTrainingSaveValues::GetStructure() const {
     return g_pTrainingSaveValuesStructure;
 }
 
-/** gdTrainingSaveValues::RegisterStructure @ 0x82212E88 | size: 0x168 */
+/** gdTrainingSaveValues::RegisterStructure @ 0x82212E88 | size: 0x168. The parser makes objects with 0x82213120. */
 void gdTrainingSaveValues::RegisterStructure() {
     rage::parRegisterStructure<gdTrainingSaveValues>(g_pTrainingSaveValuesStructure, "gdTrainingSaveValues",
                                                      s_trainingMembers);

@@ -125,7 +125,7 @@ void hudDialog::SetPrompts() {
 
 /** hudDialog::Update @ 0x82322090 | size: 0x240 */
 void hudDialog::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
     if (!m_bHasPage) {
         return;
     }
@@ -144,7 +144,7 @@ void hudDialog::Update() {
             }
         }
         if (m_page.m_timeLeft >= 0.0f) {
-            m_page.m_timeLeft -= kFrameSeconds;
+            m_page.m_timeLeft -= g_timeManager.m_realFrameTime;
             if (m_page.m_timeLeft <= 0.0f) {
                 m_page.m_timeLeft = 0.0f;
                 isTimeUp = true;

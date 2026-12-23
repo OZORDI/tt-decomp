@@ -401,7 +401,8 @@ pongDrawBucketManager::pongDrawBucketManager() : m_uiBucketMask(0), m_effectsBuc
     m_postEffects[0] = 0;
 }
 
-/** pongDrawBucketManager::~pongDrawBucketManager @ 0x82227300 | size: 0x130 — m_pLights and m_pSorter are not freed. */
+/** pongDrawBucketManager::~pongDrawBucketManager @ 0x82227300 | size: 0x130 (deleting: 0x822272B0) — m_pLights
+ *  and m_pSorter are not freed. */
 pongDrawBucketManager::~pongDrawBucketManager() {
     for (int i = 0; i < m_buckets.GetCount(); ++i) {
         delete m_buckets[i];

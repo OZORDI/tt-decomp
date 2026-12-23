@@ -44,6 +44,7 @@ rage::parMemberData* const s_groupMembers[] = {&s_ints, &s_floats, nullptr};
 rage::parMemberStructData s_values =
     rage::parStructMember("NonCharacterStats", offsetof(gdStatsProfile, m_values), kGroupName);
 rage::parMemberStructData s_character = rage::parStructMember("Item", 0, kNamedGroupName);
+/** The parser sets the number of elements with 0x821E7908, which goes to 0x821E7AD0. */
 rage::parMemberArrayData s_characters = rage::parArrayMember<gdStatsProfileNamedGroup>(
     "CharacterStats", offsetof(gdStatsProfile, m_characters), &s_character);
 rage::parMemberData* const s_profileMembers[] = {&s_values, &s_characters, nullptr};
@@ -55,7 +56,7 @@ rage::parStructure* gdStatsProfileNamedGroup::GetStructure() const {
     return g_pStatsProfileNamedGroupStructure;
 }
 
-/** gdStatsProfileNamedGroup::RegisterStructure @ 0x821E1448 | size: 0x168 */
+/** gdStatsProfileNamedGroup::RegisterStructure @ 0x821E1448 | size: 0x168. The parser makes objects with 0x821E7A40. */
 void gdStatsProfileNamedGroup::RegisterStructure() {
     rage::parRegisterStructure<gdStatsProfileNamedGroup>(g_pStatsProfileNamedGroupStructure, kNamedGroupName,
                                                          s_namedGroupMembers);
@@ -66,7 +67,7 @@ rage::parStructure* gdStatsProfileGroup::GetStructure() const {
     return g_pStatsProfileGroupStructure;
 }
 
-/** gdStatsProfileGroup::RegisterStructure @ 0x821E12D0 | size: 0x178 */
+/** gdStatsProfileGroup::RegisterStructure @ 0x821E12D0 | size: 0x178. The parser makes objects with 0x821E79B8. */
 void gdStatsProfileGroup::RegisterStructure() {
     rage::parRegisterStructure<gdStatsProfileGroup>(g_pStatsProfileGroupStructure, kGroupName, s_groupMembers);
 }
@@ -76,7 +77,7 @@ rage::parStructure* gdStatsProfile::GetStructure() const {
     return g_pStatsProfileStructure;
 }
 
-/** gdStatsProfile::RegisterStructure @ 0x821E1130 | size: 0x1A0 */
+/** gdStatsProfile::RegisterStructure @ 0x821E1130 | size: 0x1A0. The parser makes objects with 0x821E7910. */
 void gdStatsProfile::RegisterStructure() {
     rage::parRegisterStructure<gdStatsProfile>(g_pStatsProfileStructure, "gdStatsProfile", s_profileMembers);
 }

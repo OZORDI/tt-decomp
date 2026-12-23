@@ -123,7 +123,7 @@ gdAssetDataFile::~gdAssetDataFile() {}
 
 /** gdAssetDataFile::AddNodeTypes @ 0x82212708 | size: 0x70 */
 void gdAssetDataFile::AddNodeTypes() {
-    m_tree.AddNodeType<xmlRoot>("root");
+    m_tree.AddNodeType<xmlRoot>("root");  // creator @ 0x82227AD0
 }
 
 /** gdAssetDataFile::Load @ 0x82212778 | size: 0xFC */

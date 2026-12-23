@@ -473,7 +473,7 @@ void lvlLevelMgr::RequestTable(const gdLevelData& level) {
     m_isTableRequested = true;
     const char* const name = level.m_pTableName;
     if (name == nullptr || name[0] == '\0') {
-        rage_debugLog("invalid table name for level '%s'", level.m_pName);
+        rage_debugLog("invalid table name for level '%s', skipping table loading", level.m_pName);
         return;
     }
     DeleteInBuffer(m_pTable, "Deleting old table");

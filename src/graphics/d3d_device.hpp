@@ -302,7 +302,8 @@ extern "C" {
 uint32_t D3DResource_AddRef(D3DResource* pResource);                                       // @ 0x82352E78
 uint32_t D3DResource_Release(D3DResource* pResource);                                      // @ 0x82352EE0
 void     D3DResource_Destroy(D3DResource* pResource);                                      // @ 0x82352708
-void     D3DResource_InvalidateGpuCache(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
+/** Makes the GPU read the memory of a resource again after it was written. */
+void     D3D_UnlockResource(D3DResource* pResource, uint32_t address, uint32_t mipAddress);  // @ 0x82352CC8
 /** Waits until the GPU does not use a buffer any more, and returns the address for the processor. The library has no
  *  public name for it. @ 0x823529E0 */
 void*    D3DBuffer_Lock(D3DBuffer* pBuffer, uint32_t fence, uint32_t reason, uint32_t flags, uint32_t address,

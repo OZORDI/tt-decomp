@@ -11,6 +11,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/sys_param.hpp"
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
@@ -19,8 +20,11 @@ extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...)
 extern pongInlineCinematics* g_pInlineCinematics;       // @ 0x82606424
 extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern int32_t g_levelVersion;                          // @ 0x826064F8
+uint8_t g_isLevelForcedOn = 0;                          // @ 0x8260648F  "forcelevelon" was given; never read
 
 namespace {
+
+sysParam s_forceLevelOnOption("forcelevelon");          // @ 0x825CB3E8
 
 enum : uint32_t {
     TYPE_LEVEL_REGIONAL_BIAS = 0x825C752C,
@@ -115,6 +119,10 @@ const char* gdLevelRegionalBias::GetTypeName() const {
 // ─────────────────────────────────────────────────────────────────────────────
 // gdLevelPieceData
 // ─────────────────────────────────────────────────────────────────────────────
+
+gdLevelPieceData::gdLevelPieceData() {
+    g_isLevelForcedOn = s_forceLevelOnOption.IsSet();
+}
 
 /** gdLevelPieceData::~gdLevelPieceData @ 0x821DA720 */
 gdLevelPieceData::~gdLevelPieceData() {
@@ -409,10 +417,10 @@ int32_t gdLevelData::GetRegionalBias(const char* characterName) const {
 
 /** gdLevelDataManager::AddNodeTypes @ 0x821DBFB8 | size: 0x11C */
 void gdLevelDataManager::AddNodeTypes() {
-    m_tree.AddNodeType<gdLevelDataRoot>("gdLevelDataRoot");
-    m_tree.AddNodeType<gdLevelData>("gdLevelData");
-    m_tree.AddNodeType<gdLevelPieceData>("gdLevelPieceData");
-    m_tree.AddNodeType<gdLevelRegionalBias>("gdLevelRegionalBias");
+    m_tree.AddNodeType<gdLevelDataRoot>("gdLevelDataRoot");          // creator @ 0x821DBF38
+    m_tree.AddNodeType<gdLevelData>("gdLevelData");                  // creator @ 0x821DAE88
+    m_tree.AddNodeType<gdLevelPieceData>("gdLevelPieceData");        // creator @ 0x821DA7F8
+    m_tree.AddNodeType<gdLevelRegionalBias>("gdLevelRegionalBias");  // creator @ 0x821DA630
 }
 
 /** gdLevelDataManager::Load @ 0x821DC0D8 | size: 0x138 */

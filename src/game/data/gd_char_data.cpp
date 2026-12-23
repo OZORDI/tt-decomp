@@ -479,10 +479,10 @@ void gdCharDataMgr::AddNodeTypes() {
     m_tree.AddNodeType<powerZoneData>("powerZoneData");                         // creator @ 0x8220D870
     m_tree.AddNodeType<gdAudData>("gdAudData");                                 // creator @ 0x82217608
     m_tree.AddNodeType<gdPlyrAttr>("gdPlyrAttr");                               // creator @ 0x8220DAC8
-    m_tree.AddNodeType<gdPlyrLimits>("gdPlyrLimits");                           // creator @ 0x8220E338
+    m_tree.AddNodeType<gdPlyrLimits>("gdPlyrLimits");                           // creator @ 0x8220E338, constructor @ 0x8220E050
     m_tree.AddNodeType<gdCharEmoFactors>("gdCharEmoFactors");                   // creator @ 0x821D2D60
     m_tree.AddNodeType<gdCharSweatFactors>("gdCharSweatFactors");               // creator @ 0x821D2F10
-    m_tree.AddNodeType<gdCharIntensityFactors>("gdCharIntensityFactors");       // creator @ 0x821D2878
+    m_tree.AddNodeType<gdCharIntensityFactors>("gdCharIntensityFactors");       // creator @ 0x821D2878, constructor @ 0x821D2560
     m_tree.AddNodeType<gdCharPlayerBias>("gdCharPlayerBias");                   // creator @ 0x821D26C8
 }
 

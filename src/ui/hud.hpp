@@ -77,7 +77,7 @@ struct FlashMovieInfo {
     int32_t m_symbolCount;          // +0x10
     int32_t m_objectCount;          // +0x14
     int32_t m_stringBytes;          // +0x18
-    uint8_t m_unk1C;                // +0x1C  copied to a global (0x8260660D) while the file loads
+    bool m_bWrapTextures;           // +0x1C  repeats the textures of the file at their edges
 
     FlashMovieInfo(const char* name, int32_t poolCount, int32_t stringBytes);
 

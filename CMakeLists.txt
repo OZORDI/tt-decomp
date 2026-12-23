@@ -278,7 +278,6 @@ set(SOURCES
     src/game/cutscene/cutscene_manager.cpp
     src/game/data/gd_blend_targets.cpp
     src/game/data/gd_cr_data.cpp
-    src/game/data/gd_data.cpp
     src/game/data/gd_hit_tuning.cpp
     src/game/data/gd_game_data.cpp
     src/game/data/gd_game_data_managers.cpp
@@ -289,6 +288,7 @@ set(SOURCES
     src/game/data/gd_char_emotion.cpp
     src/game/data/gd_level_data.cpp
     src/game/data/gd_unlock_data.cpp
+    src/game/data/gd_unlock_group.cpp
     src/game/data/gd_unlock_mgr.cpp
     src/game/data/gd_data_strings.cpp
     src/game/data/gd_logic_strings.cpp
@@ -411,7 +411,6 @@ set(SOURCES
     src/game/drill/practice_target.cpp
     src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
-    src/game/misc/cm_operators.cpp
     src/game/misc/cm_camera_factories.cpp
     src/game/level/lvl_level.cpp
     src/game/level/lvl_level_mgr.cpp
@@ -540,6 +539,7 @@ set(SOURCES
     src/game/player/pong_player_swing_tracker.cpp
     src/game/pong_draw_bucket.cpp
     src/game/pong_drawable.cpp
+    src/game/pong_drawable_sections.cpp
     src/game/pong_draw_callbacks.cpp
     src/game/pong_graphics_manager.cpp
     src/game/pong_level_ambient.cpp
@@ -552,7 +552,6 @@ set(SOURCES
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/screen_capture.cpp
     src/game/screen_transition.cpp
-    src/game/gd_data.cpp
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
@@ -611,7 +610,6 @@ set(SOURCES
     src/rage/swf_text.cpp
     src/rage/swf_transform.cpp
     src/rage/swf_value.cpp
-    src/rage/swf_stubs.cpp
     
     # Animation
     src/anim/pcr_anim_blenders.cpp
@@ -790,6 +788,8 @@ set(SOURCES
     src/ui/hud_controller.cpp
     src/ui/hud_credits.cpp
     src/ui/hud_dialog.cpp
+    src/ui/console_banner.cpp
+    src/ui/flash_setup.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_flash_draw.cpp
     src/ui/hud_leaderboard.cpp
@@ -812,6 +812,8 @@ set(SOURCES
     src/ui/hud_pause.cpp
     src/ui/hud_shell.cpp
     src/ui/hud_unlocks.cpp
+    src/rage/text/txt_font_tex.cpp
+    src/rage/text/txt_string_table.cpp
     src/ui/localized_text.cpp
     src/ui/portraits.cpp
 )
