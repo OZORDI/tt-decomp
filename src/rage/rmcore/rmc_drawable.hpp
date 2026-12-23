@@ -11,6 +11,7 @@
 #include "graphics/grc_vertex_format.hpp"
 #include "rage/at_array.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/resource_pointer.hpp"
 #include "rage/rmcore/rmc_type_file_parser.hpp"
 
 struct AnimSkeleton;
@@ -30,6 +31,11 @@ struct rmcBoneBits {
     bool Has(int bone) const { return (m_pWords[bone >> 5] & (1u << (bone & 31))) != 0; }
 };
 
+/** In a resource file every model is a grmModelGeom. */
+void ConstructInResource(grmModel* pModel, const grcResourceMap& map);
+/** For the models of a level that was loaded. */
+void PlaceElement(grmModel*& pModel);
+
 typedef atArray<grmModel*> rmcLod;
 
 /** The models for each level of detail, and what encloses them. */
@@ -39,7 +45,7 @@ public:
 
     rmcLodGroup();
     /** For an object in a resource file. */
-    explicit rmcLodGroup(const grcResourceMap& map);
+    explicit rmcLodGroup(const grcResourceMap&) {}
     ~rmcLodGroup();    // @ 0x8225D240
 
     /** @ 0x8225D570 */
@@ -59,14 +65,14 @@ public:
         return lod;
     }
 
-    grcVector4 m_center;                    // +0x00
-    grcVector4 m_boxMin;                    // +0x10
-    grcVector4 m_boxMax;                    // +0x20
-    rmcLod*    m_pLods[kLodCount];          // +0x30
-    float      m_distances[kLodCount];      // +0x40  up to where a level is used
-    uint32_t   m_bucketMasks[kLodCount];    // +0x50  bit n = has a shader in bucket n; all bits = unknown
-    float      m_radius;                    // +0x60
-    float      m_unk64[3];                  // +0x64  0
+    grcVector4                  m_center;                    // +0x00
+    grcVector4                  m_boxMin;                    // +0x10
+    grcVector4                  m_boxMax;                    // +0x20
+    rage::ResourceOwner<rmcLod> m_pLods[kLodCount];          // +0x30
+    float                       m_distances[kLodCount];      // +0x40  up to where a level is used
+    uint32_t                    m_bucketMasks[kLodCount];    // +0x50  bit n = has a shader in bucket n; all = unknown
+    float                       m_radius;                    // +0x60
+    float                       m_unk64[3];                  // +0x64  0
 
 private:
     /** @ 0x8225D318 */
@@ -104,7 +110,7 @@ public:
     /** Of a level, or of the next one that has a mask. */
     virtual uint32_t GetBucketMask(int lod) const = 0;                                          // [10]
 
-    grmShaderGroup* m_pShaders;    // +0x04
+    rage::ResourceOwner<grmShaderGroup> m_pShaders;    // +0x04
 };
 
 /** [vtable @ 0x8204FFB4] */
@@ -156,10 +162,11 @@ public:
     /** Vertex stream with the bone matrices. */
     static constexpr int kBoneStream = 3;
 
-    AnimSkeletonData*       m_pSkeleton;                       // +0x08
-    grmEdgeModel*           m_pEdges;                          // +0x0C
-    rmcLodGroup             m_lodGroup;                        // +0x10
-    atArray<grbBlendShape*> m_blendShapes;                     // +0x80
+    AnimSkeletonData*                           m_pSkeleton;      // +0x08
+    rage::ResourceOwner<grmEdgeModel>           m_pEdges;         // +0x0C
+    rmcLodGroup                                 m_lodGroup;       // +0x10
+    atArray<rage::ResourceOwner<grbBlendShape>> m_blendShapes;    // +0x80
+
     const grcFvf*           m_pExportFormat;                   // +0x88  for the models, see grmModel::Build
     D3DBuffer*              m_pBoneBuffers[kMaxFrames];        // +0x8C  for each frame, first the current matrices
     BoneTransform*          m_pBoneMemory[kMaxFrames];         // +0x9C  their data
@@ -169,7 +176,4 @@ public:
     const rage::cmMatrix34* m_pPreviousBoneMatrices;           // +0xB8
     bool                    m_bMemExport;                      // +0xBC
     bool                    m_unkBD[3];                        // +0xBD
-
-private:
-    void PlaceParts();
 };

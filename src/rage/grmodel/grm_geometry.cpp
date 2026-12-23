@@ -28,48 +28,19 @@ int32_t g_grmVertexByteTotal = 0;     // @ 0x825EAB80
 
 // ── Buffers ──────────────────────────────────────────────────────────────────────────────────────
 
-/** Constructor of a pointer to a vertex buffer in a file @ 0x820EECA8 | size: 0x130 */
-static void PlaceVertexBuffer(grcVertexBuffer*& pBuffer) {
-    if (!grcResourceMap::IsLoading(pBuffer)) {
-        pBuffer = nullptr;
-        return;
-    }
-    grcResourceMap::GetCurrent()->Fixup(pBuffer);
-    const grcResourceMap& map = *grcResourceMap::GetCurrent();
-    if (pBuffer != nullptr) {
-        new (pBuffer) grcVertexBuffer(map);
-    }
-}
-
-/** Constructor of a pointer to an index buffer in a file @ 0x820EEDD8 | size: 0x194 */
-static void PlaceIndexBuffer(grcIndexBuffer*& pBuffer) {
-    if (!grcResourceMap::IsLoading(pBuffer)) {
-        pBuffer = nullptr;
-        return;
-    }
-    grcResourceMap::GetCurrent()->Fixup(pBuffer);
-    const grcResourceMap& map = *grcResourceMap::GetCurrent();
-    if (pBuffer != nullptr) {
-        grcResourceMap::PlacePointer(pBuffer->m_pMemory);
-        map.Fixup(pBuffer->m_pBuffer);
-        pBuffer->m_pBuffer->m_address += map.GetOffset(pBuffer->m_pBuffer->m_address);
-    }
+/** The original has this in the constructor of the pointer, 0x820EEDD8. */
+void ConstructInResource(grcIndexBuffer* pBuffer, const grcResourceMap& map) {
+    grcResourceMap::PlacePointer(pBuffer->m_pMemory);
+    map.Fixup(pBuffer->m_pBuffer);
+    pBuffer->m_pBuffer->m_address += map.GetOffset(pBuffer->m_pBuffer->m_address);
 }
 
 grmGeometryBuffers::grmGeometryBuffers()
-    : m_pVertices(), m_pIndices(), m_pSource(nullptr), m_vertexCount(0), m_indexCount(0), m_pBones(nullptr),
-      m_stride(0), m_boneCount(0) {
-}
-
-grmGeometryBuffers::grmGeometryBuffers(const grcResourceMap& map) {
-    for (grcVertexBuffer*& pVertices : m_pVertices) {
-        PlaceVertexBuffer(pVertices);
+    : m_vertexCount(0), m_indexCount(0), m_pBones(nullptr), m_stride(0), m_boneCount(0) {
+    for (int i = 0; i < g_grmMemExportFrameCount; ++i) {
+        m_pVertices[i] = nullptr;
+        m_pIndices[i] = nullptr;
     }
-    for (grcIndexBuffer*& pIndices : m_pIndices) {
-        PlaceIndexBuffer(pIndices);
-    }
-    PlaceVertexBuffer(m_pSource);
-    map.Fixup(m_pBones);
 }
 
 /** grmGeometryBuffers::~grmGeometryBuffers @ 0x820EC5D0 | size: 0x178 - m_pSource stays */
@@ -257,20 +228,9 @@ void grmGeometryBuffers::Draw(int frame, const grcVertexBuffer* pSecondStream, b
 
 /** grmGeometry::grmGeometry @ 0x820F0E00 | size: 0x78 */
 grmGeometry::grmGeometry() : m_pBuffers(nullptr), m_pDeclaration(nullptr), m_bUsesFrames(false) {
-    grcResourceMap::PlacePointer(m_pSecondStream);
 }
 
-grmGeometry::grmGeometry(const grcResourceMap& fileMap) : m_format(fileMap) {
-    if (grcResourceMap::IsLoading(m_pBuffers)) {    // the constructor of the pointer is at 0x820EEB18
-        grcResourceMap::GetCurrent()->Fixup(m_pBuffers);
-        const grcResourceMap& map = *grcResourceMap::GetCurrent();
-        if (m_pBuffers != nullptr) {
-            new (m_pBuffers) grmGeometryBuffers(map);
-        }
-    } else {
-        m_pBuffers = nullptr;
-    }
-    grcResourceMap::PlacePointer(m_pSecondStream);
+grmGeometry::grmGeometry(const grcResourceMap& map) : m_format(map) {
     m_pDeclaration = grmGetDeclaration(&m_format, nullptr);
 }
 

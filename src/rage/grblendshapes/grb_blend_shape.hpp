@@ -13,6 +13,7 @@
 #include "graphics/grc_vertex_format.hpp"
 #include "rage/at_array.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/resource_pointer.hpp"
 
 /** What one shape adds to each vertex. 112 bytes. */
 struct grbTarget {
@@ -46,31 +47,31 @@ struct grbMorphable {
     static constexpr int kBufferCount = 2;
 
     grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokenizer);    // @ 0x8241ED40
-    explicit grbMorphable(const grcResourceMap& map);
+    explicit grbMorphable(const grcResourceMap& map) : m_targets(map) {}
     ~grbMorphable();                                                          // @ 0x8241EEC0
 
     /** Creates the vertex buffers, with those channels of a format that can be blended. @ 0x8241F0C0 */
     void CreateBuffers(const grcFvf& format);
     int GetVertexCount() const;                                               // @ 0x8241F038
 
-    char                m_name[64];                   // +0x00
-    int32_t             m_geometry;                   // +0x40  index of the part in the model
-    atArray<grbTarget*> m_targets;                    // +0x44
-    grbBlendShape*      m_pOwner;                     // +0x4C
-    grcVertexBuffer*    m_pBuffers[kBufferCount];     // +0x50
-    grcFvf*             m_pFormat;                    // +0x58
+    char                                    m_name[64];                  // +0x00
+    int32_t                                 m_geometry;                  // +0x40  index of the part in the model
+    atArray<rage::ResourceOwner<grbTarget>> m_targets;                   // +0x44
+    rage::ResourcePointer<grbBlendShape>    m_pOwner;                    // +0x4C
+    rage::ResourceOwner<grcVertexBuffer>    m_pBuffers[kBufferCount];    // +0x50
+    rage::ResourceOwner<grcFvf>             m_pFormat;                   // +0x58
 };
 
 /** The shapes of a model. 144 bytes. */
 struct grbBlendShape {
     explicit grbBlendShape(rage::fiAsciiTokenizer& tokenizer);    // @ 0x8241F578
-    explicit grbBlendShape(const grcResourceMap& map);
+    explicit grbBlendShape(const grcResourceMap& map) : m_morphables(map) {}
     ~grbBlendShape();
 
-    char                   m_name[128];      // +0x00
-    int32_t                m_lod;            // +0x80  level of detail of the drawable
-    int32_t                m_model;          // +0x84  index in it
-    atArray<grbMorphable*> m_morphables;     // +0x88
+    char                                       m_name[128];     // +0x00
+    int32_t                                    m_lod;           // +0x80  level of detail of the drawable
+    int32_t                                    m_model;         // +0x84  index in it
+    atArray<rage::ResourceOwner<grbMorphable>> m_morphables;    // +0x88
 };
 
 #if defined(__powerpc__)

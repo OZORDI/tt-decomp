@@ -6,15 +6,21 @@
 
 #include <cstdint>
 
+/** Elements of a loaded array stay as they are, except for the pointers in rage/resource_pointer.hpp. */
+template <class T> void PlaceElement(T&) {}
+
 /** The original is 8 bytes: data +0x00, count +0x04, capacity +0x06. */
 template <class T> class atArray {
 public:
     atArray() : m_data(nullptr), m_count(0), m_capacity(0) {}
     explicit atArray(uint16_t capacity)
         : m_data(capacity != 0 ? new T[capacity] : nullptr), m_count(0), m_capacity(capacity) {}
-    /** For an array in a loaded resource: only moves the pointer. */
+    /** For an array in a loaded resource. */
     template <class ResourceMap> explicit atArray(const ResourceMap& map) {
         map.Fixup(m_data);
+        for (int i = 0; i < m_count; ++i) {
+            PlaceElement(m_data[i]);
+        }
     }
     /** The copy has no spare capacity. */
     atArray(const atArray& other) : atArray(other.m_count) {
