@@ -20,13 +20,13 @@ struct TimerCallback {
     void Invoke() { m_invoke(this); }
 };
 
-/** What happens at one moment of a Timer. [vtable @ 0x82030CB8, of the alerts within a Timer 0x8203F258] */
+/** What happens at one moment of a Timer. [vtable @ 0x82030CB8] */
 struct TimerAlert {
     TimerAlert() = default;
     TimerAlert(float time, const TimerCallback& callback, uint16_t message = 0)
         : m_time(time), m_callback(callback), m_message(message) {}
 
-    virtual void Reset();                   // [0] @ 0x821DC708, of sAlerts @ 0x821DC750
+    virtual void Reset();                   // [0] @ 0x821DC708
 
     /** Calls the function and sends the message, whichever there is. Expanded inline in the original. */
     void Fire();
@@ -58,7 +58,13 @@ public:
     /** Advances the time by one frame and returns the time that is left; 0 while disabled. @ 0x821DC880 */
     float Update();
 
+    /** [vtable @ 0x8203F258] */
     struct sAlerts : TimerAlert {
+        void Reset() override {             // [0] @ 0x821DC750
+            TimerAlert::Reset();
+            m_hasFired = false;
+        }
+
         bool m_hasFired = false;            // +0x1C
     };
 
