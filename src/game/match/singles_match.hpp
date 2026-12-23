@@ -65,6 +65,8 @@ public:
     void OnMessage(const pongMessage* message) override;    // [18] @ 0x82106458
     gameLogicType GetType() const override { return GAME_LOGIC_MATCH; }     // [19] @ 0x8210CAF8
     void Release() override;                                // [20] @ 0x82106788
+    bool AllowsMissSwings() const override { return true; }     // [21] @ 0x8210CBD0
+    bool AllowsAbortSwings() const override { return true; }    // [22] @ 0x8210CBD0
 
     /** Gets the client of the network and starts it. */
     void AttachClient();                                    // @ 0x82105CA0

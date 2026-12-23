@@ -4,6 +4,7 @@
  */
 #include <cstdio>
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -32,10 +33,6 @@ using rage::netBitBuffer;
 namespace {
 
 constexpr float kHalfMillisecond = 0.0005f;   // @ 0x8202D064, one way of a round trip in milliseconds
-
-// Game events
-constexpr int kEmoteUsed = 0x3847;
-constexpr int kConnectionLost = 0x381C;
 
 /** Index in the player manager of a player that a message names, -1 without such a player. */
 int PlayerIndexOf(uint8_t networkIndex) {
@@ -85,7 +82,7 @@ int SinglesNetworkClient::OnHitData(netBitBuffer& buffer) {
     m_receivedHit.Read(buffer);
     const netBallHitData& hit = m_receivedHit.m_hit;
     nop_8240E6D0("received HitDataMessage %d %d %d %s", hit.GameCount(), hit.RallyCount(),
-                 hit.UpdateCount(), pongnet::FormatCurrentTime());
+                 hit.UpdateCount(), PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     if (!m_receivedHit.CanUse()) {
         return kNoPlayer;
     }
@@ -117,7 +114,7 @@ void SinglesNetworkClient::AddHitMessage(bool isHomePlayer, float hitTime) {
         PongNet::Get()->RemovePendingHitMessage();
     } else {
         nop_8240E6D0("adding hit message for %s %s", isHomePlayer ? "kHomePlayer" : "kAwayPlayer",
-                     pongnet::FormatCurrentTime());
+                     PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     }
 
     HitMessage* message = HitMessage::Allocate();
@@ -142,7 +139,8 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
     if (!message->CanUse() || WasLastHitBy(PlayerIndexOf(message->m_playerIndex))) {
         return;
     }
-    nop_8240E6D0("%s %s", "SinglesNetworkClient::HandleBallHitMessage", pongnet::FormatCurrentTime());
+    nop_8240E6D0("%s %s", "SinglesNetworkClient::HandleBallHitMessage",
+                 PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 
     pongnet::HitTimingOf(pongnet::FindPlayer(message->m_playerIndex)).m_unk15E8 = message->m_time;
     if (PongNet::Get()->FindPendingHitMessage() != nullptr) {
@@ -150,7 +148,7 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
     } else {
         char text[50];   // for a debug print that is not in the retail game
         snprintf(text, sizeof(text), "%s %s", message->m_playerIndex == 0 ? "kHomePlayer" : "kAwayPlayer",
-                 pongnet::FormatCurrentTime());
+                 PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     }
     HitMessage* hit = HitMessage::Allocate();
     hit->Set(message->m_playerIndex, message->m_time);
@@ -164,7 +162,7 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
  * UsePendingSwing. A swing that waits already is lost with its message.
  */
 int SinglesNetworkClient::OnSwingStarted(netBitBuffer& buffer) {
-    nop_8240E6D0("HandleSwingStartMessage %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("HandleSwingStartMessage %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     SwingStartedMessage* message = SwingStartedMessage::Allocate();
     message->Read(buffer);
     SendToSpectators(*message, 0);
@@ -236,7 +234,7 @@ void SinglesNetworkClient::OnRemoteServeReady(netBitBuffer& buffer) {
     const int roundTrip = GetPing(m_connection) + ready->m_unk0C;
     const float unlockTime = static_cast<float>(roundTrip) * kHalfMillisecond +
                              pongnet::GetNetworkTuning()->m_serveTimeDelay + pongnet::GetFrameTime();
-    nop_8240E6D0("Received RemoteServeReadyMessage at %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("Received RemoteServeReadyMessage at %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     nop_8240E6D0("Unlocking Serve at %s", pongnet::FormatTime(unlockTime));
 
     ServeUnlockMessage* unlock = ServeUnlockMessage::Allocate();
@@ -250,13 +248,13 @@ void SinglesNetworkClient::OnRemoteServeReady(netBitBuffer& buffer) {
 /** Part of OnMessage */
 void SinglesNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
     pongnet::NetTimedMessageSortedQueue* clock = pongnet::GetClock();
-    if (pongnet::NetTimedMessageNode* pending = clock->Find(ServeUnlockMessage::s_type)) {
-        clock->Remove(pending);
+    if (pongnet::FindPending<ServeUnlockMessage>(*clock) != nullptr) {
+        pongnet::RemovePending<ServeUnlockMessage>(clock);
     }
     ServeUnlockMessage* message = ServeUnlockMessage::Allocate();
     message->Read(buffer);
     pongnet::LockServe(pongnet::FindPlayer(message->m_playerIndex));
-    nop_8240E6D0("Received ServeUnlockMessage at %s", pongnet::FormatCurrentTime());
+    nop_8240E6D0("Received ServeUnlockMessage at %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     nop_8240E6D0("Unlocking Serve at %s", pongnet::FormatTime(message->m_time));
     clock->Add(message);
     SendToSpectators(*message, kSendReliable);
@@ -300,7 +298,7 @@ bool SinglesNetworkClient::OnPlayerMessage(int32_t type, netBitBuffer& buffer, i
     } else if (type == ServeUnlockMessage::s_type.m_id) {
         OnServeUnlock(buffer);
     } else if (type == SwingStartedMessage::s_type.m_id) {
-        nop_8240E6D0("SwingStartedMessage received %s", pongnet::FormatCurrentTime());
+        nop_8240E6D0("SwingStartedMessage received %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
         if (m_hasMatchTime) {
             *hitPlayer = OnSwingStarted(buffer);
         }
@@ -446,7 +444,7 @@ void SinglesNetworkClient::UsePendingEmote() {
     if (m_spectators.m_count != 0) {
         SendReplayScore(*m_pPendingEmote);
     }
-    pongnet::PostEvent(kEmoteUsed, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEvent40);
     m_pPendingEmote->ReturnToPool();
     m_pPendingEmote = nullptr;
 }
@@ -506,7 +504,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
             pongnet::RemoveOneSpectator();
         }
     } else if (m_pGameLogic != nullptr) {
-        pongnet::PostEvent(kConnectionLost, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, pongnet::kEvent80);
         ResetPeerConnection(false, true, true);
     }
 }

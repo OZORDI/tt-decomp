@@ -18,6 +18,7 @@ public:
     explicit pongLoadingContext(pongLoadingState* state) : m_pState(state) {}   // expanded inline
 
     bool OnActivate() override;                     // [11] @ 0x823078A8
+    bool OnDeactivate() override;                   // [12] @ 0x82309E00 (shared with the dialog context)
     void OnUpdate() override;                       // [16] @ 0x82307A18
     void OnDraw() override;                         // [18] @ 0x82307B00
     virtual void LoadMovie(const char* name);       // [23] @ 0x823078E0

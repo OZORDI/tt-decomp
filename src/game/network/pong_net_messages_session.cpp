@@ -5,8 +5,10 @@
 #include "game/network/pong_net_messages_session.hpp"
 
 #include "game/data/gd_game_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
@@ -290,10 +292,10 @@ void PlayerCacheMessage::Write(Buffer& buffer) {
 
 /** StartLobbyCountdownMessage::Use @ 0x823BF658 | size: 0x3C */
 void StartLobbyCountdownMessage::Use() {
-    pongnet::PostEvent(0x3842, pongnet::kEvent40, m_time);
+    PostGameMessagef(msgNet::kStartLobbyCountdown, pongnet::kEvent40, "f", m_time);
 }
 
 /** CancelLobbyCountdownMessage::Use @ 0x823BF7C0 | size: 0x14 */
 void CancelLobbyCountdownMessage::Use() {
-    pongnet::PostEvent(0x3843, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kCancelLobbyCountdown, pongnet::kEvent40);
 }
