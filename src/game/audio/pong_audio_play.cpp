@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "../camera/inline_cinematics.hpp"
+#include "../match/gm_logic.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/sys_param.hpp"
@@ -15,7 +16,6 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" uint32_t g_phFrameCounter;                    // @ 0x825C4898  frame being drawn
-extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern void* g_pCameraMgr;                               // @ 0x8260641C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 
@@ -64,7 +64,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
 
     rage::audMatrix listener = *pCamera;
     const rage::audVector cameraPosition = listener.m_position;
-    if (g_gameLogicType != 2 && !g_forceSpectator.IsSet()) {
+    if (g_gameLogicType != GAME_LOGIC_SPECTATOR && !g_forceSpectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {

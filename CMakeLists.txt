@@ -411,7 +411,6 @@ set(SOURCES
     src/game/level/lvl_level.cpp
     src/game/level/lvl_level_mgr.cpp
     src/game/level/lvl_table.cpp
-    src/game/misc/cm_object_factories.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/asset_versions_load.cpp
     src/game/misc/pong_config.cpp
@@ -590,7 +589,6 @@ set(SOURCES
     src/anim/pcr_anim_blenders.cpp
     src/anim/locomotion.cpp
     src/anim/clip_player.cpp
-    src/anim/court_region.cpp
     src/anim/pcr_anim_events.cpp
     src/anim/pcr_anim_events_resource.cpp
     src/anim/pong_blend_shape_controller.cpp

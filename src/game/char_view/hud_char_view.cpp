@@ -9,7 +9,8 @@
 
 #include <cstdio>
 
-#include "char_view_types.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "ui/hud_internal.hpp"
 #include "rage/time_manager.hpp"
 
@@ -75,11 +76,10 @@ void hudCharViewScreen::OnEnter() {
         if (m_isFirstEntry) {
             m_isFirstEntry = 0;
             LoadLabels();
-            const GameCharacters* const game = GetGameCharacters();
-            for (int i = 0; i < game->m_characterCount; ++i) {
+            for (int i = 0; i < g_pCharDataMgr->m_count; ++i) {
+                const int32_t* const skills = g_pCharDataMgr->m_ppCharacters[i]->m_menuSkills;
                 for (int stat = 0; stat < kStatCount; ++stat) {
-                    movie->SetArrayElement("characterStats", i, stat,
-                                           rage::swfVALUE(static_cast<int32_t>(game->m_ppCharacters[i]->m_stats[stat])));
+                    movie->SetArrayElement("characterStats", i, stat, rage::swfVALUE(skills[stat]));
                 }
             }
         }
@@ -124,7 +124,7 @@ void hudCharViewScreen::GoToView(int view) {
 
 /** hudCharViewScreen::ShowCharacter @ 0x82320EC8 | size: 0x250 */
 void hudCharViewScreen::ShowCharacter(int character) {
-    const char* const name = GetGameCharacters()->m_ppCharacters[character]->m_pInfo->m_costumeNames[0];
+    const char* const name = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0];
     LoadFact("name_%s", name, m_name);
     LoadFact("strengths_%s", name, m_strengths);
     LoadFact("born_%s", name, m_born);

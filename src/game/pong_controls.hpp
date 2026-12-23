@@ -140,6 +140,8 @@ struct ControllerRecords {
     ControllerRecord m_records[4];  // +0x0C
 };
 
+extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
+
 // True only on the frame a button goes down. @ 0x821DFFF8
 bool CheckButtonPressed(void* record);
 

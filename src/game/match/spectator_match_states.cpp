@@ -12,6 +12,7 @@
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_net_tuning.hpp"
 #include "game/screen_capture.hpp"
+#include "graphics/fx_light_shaft.hpp"
 #include "pong_overlays.hpp"
 
 extern void* g_pInlineCinematics;               // @ 0x82606424  pongInlineCinematics
@@ -213,7 +214,6 @@ void gmLogicSpectator::statePreGameSync::Abort() {
 /** gmLogicSpectator::statePreServe::OnEnter @ 0x8238E628 | size: 0x1B4 */
 void gmLogicSpectator::statePreServe::OnEnter(int previousState) {
     constexpr int32_t kWithPlaces = 2;
-    constexpr int kLightShaftsEnabled = 0x64;
 
     stateBase::OnEnter(previousState);
     ++GetScore()->m_servesThisGame;
@@ -234,7 +234,7 @@ void gmLogicSpectator::statePreServe::OnEnter(int previousState) {
         PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", 0);
     }
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
-    pongnet::Field<bool>(g_pLightShaftMgr, kLightShaftsEnabled) = false;
+    g_pLightShaftMgr->m_bEnabled = false;
     g_pLightGlowMgr->m_bEnabled = false;
     Send(msgGame::kEnterPreServe, kSendNow);
 

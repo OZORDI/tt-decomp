@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "anim/clip_player.hpp"
+#include "anim/pcr_swing.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -256,7 +257,7 @@ void HandleServeClip(pongPlayer* player) {
 
     if (blender->m_unk084) {
         const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
-        const AnimClip* const clip = GuestPtr<ClipStack>(stacks[FieldAt<int32_t>(serve, 0x28)])->GetHeaviestClip();
+        const AnimClip* const clip = GuestPtr<pcrSwingBlend>(stacks[FieldAt<int32_t>(serve, 0x28)])->GetHeaviestClip();
         GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartServe(ReadGuestPtr<char>(clip, 0x20));
     }
 }

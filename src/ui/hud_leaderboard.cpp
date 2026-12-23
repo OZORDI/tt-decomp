@@ -23,7 +23,6 @@ using rage::rlStatsView;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern ControllerRecords* g_pInputDataMgr;              // @ 0x8271A31C
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 

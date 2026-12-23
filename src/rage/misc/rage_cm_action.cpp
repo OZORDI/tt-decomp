@@ -72,24 +72,24 @@ cmVec4 cmAction::ReadPortVector(int index) const {
 // ── cmSimpleAction ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmSimpleAction::cmSimpleAction @ 0x822611D0 | size: 0xBC */
-cmSimpleAction::cmSimpleAction(const char* pName, cmBlockEnd end, const uint32_t& slotMask, SampleFunction pSample,
-                               SampleFunction pBeginSample, EndFunction pEnd)
-    : cmAction(pName, end, slotMask), m_pSample(pSample), m_pBeginSample(pBeginSample), m_pEnd(pEnd) {}
+cmSimpleAction::cmSimpleAction(const char* pName, cmBlockEnd end, const uint32_t& slotMask, const SampleFunctor& sample,
+                               const SampleFunctor& beginSample, const EndFunctor& onEnd)
+    : cmAction(pName, end, slotMask), m_sample(sample), m_beginSample(beginSample), m_onEnd(onEnd) {}
 
 /** cmSimpleAction::Sample @ 0x82261290 | size: 0x14 */
 void cmSimpleAction::Sample(cmBlockUpdateData* pData) {
-    m_pSample(pData, this);
+    m_sample(pData, this);
 }
 
 /** cmSimpleAction::End @ 0x822612A8 | size: 0x48 */
 void cmSimpleAction::End() {
     cmBlock::End();
-    m_pEnd(this);
+    m_onEnd(this);
 }
 
 /** cmSimpleAction::BeginSample @ 0x822612F0 | size: 0x14 */
 void cmSimpleAction::BeginSample(cmBlockUpdateData* pData) {
-    m_pBeginSample(pData, this);
+    m_beginSample(pData, this);
 }
 
 // ── cmActionFactory ──────────────────────────────────────────────────────────────────────────────────────────────────
