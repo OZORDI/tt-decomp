@@ -143,8 +143,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     void* const skeleton = creature ? ReadGuestPtr<void>(creature, 0xAC) : nullptr;
     if (skeleton) {
         if (player->m_pStrings) {
-            for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
-                player->m_pStrings->String(i)->Init(static_cast<const AnimSkeleton*>(skeleton));
+            for (fxString* string : player->m_pStrings->m_strings)
+                string->Init(static_cast<const AnimSkeleton*>(skeleton));
         }
         if (player->m_pHair) {
             for (fxHair* hair : player->m_pHair->m_hairs)
@@ -380,8 +380,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_unk19C4 = 0;
     player->m_unk19C5 = 0;
     if (player->m_pStrings) {
-        for (int32_t i = 0; i < player->m_pStrings->m_stringCount; ++i)
-            player->m_pStrings->String(i)->Reset();
+        for (fxString* string : player->m_pStrings->m_strings)
+            string->Reset();
     }
     if (player->m_pHair) {
         for (fxHair* hair : player->m_pHair->m_hairs)

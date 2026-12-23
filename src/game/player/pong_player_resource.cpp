@@ -102,7 +102,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
         tracker->m_gridB.Construct();
     });
     rage::Relocate(player->m_pServeMeter, map);
-    PlaceMember(player->m_pStrings, map, [&](fxStringGroup* strings) { strings->PlaceResource(map); });
+    PlaceMember(player->m_pStrings, map, [&](fxStringGroup* strings) { new (strings) fxStringGroup(map); });
     PlaceMember(player->m_pHair, map, [&](fxHairGroup* hair) { new (hair) fxHairGroup(map); });
     PlaceMember(player->m_pBoobs, map, [&](fxBoobs* boobs) { boobs->PlaceResource(map); });
     PlaceMember(player->m_pReticle, map, [&](fxReticle* reticle) { new (reticle) fxReticle(map); });
