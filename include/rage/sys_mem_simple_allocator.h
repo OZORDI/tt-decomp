@@ -40,6 +40,9 @@ typedef struct sysMemSimpleAllocator {
 
 /** Allocates memory and makes a heap of it. @ 0x82186CA8 */
 void     sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t unkB8);
+/** Uses the memory of the caller. Inlined in the original. */
+void     sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void* memory, uint32_t heapSize,
+                                                  uint8_t unkB8);
 /** Makes a heap out of one block of memory. @ 0x82187AE8 */
 void     sysMemSimpleAllocator_Init(sysMemSimpleAllocator* heap, void* memory, uint32_t size);
 /** The destructor. @ 0x82186D40 */

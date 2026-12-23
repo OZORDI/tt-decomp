@@ -17,17 +17,18 @@
 #include "../pong_motion_blur.hpp"
 #include "cutscene_internal.hpp"
 #include "cutscene_manager.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "graphics/fx_ambient_mgr.hpp"
 #include "rage/animation/anim_math.hpp"
 
 class pongPlayer;
 
-extern void* g_pGameData;                   // @ 0x825EAB28  CutSceneMatchView
 extern void* g_pPlayerMgr;                  // @ 0x82606430  the player manager
 extern void* g_pAudioManager;               // @ 0x82606410  the sound manager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
-extern void* g_pAmbientMgr;                 // @ 0x8260668C  AmbientManagerView
 extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is being filled
 extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won the last point
 
@@ -36,10 +37,6 @@ extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  wh
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
-extern bool fxAmbientMgr_E810_2hr(void* ambientManager, const char* animName);              // @ 0x8237E810
-extern "C" void util_E8E8(void* ambientManager, const char* ambientName, const char* animName,
-                          int32_t isImmediate);                                             // @ 0x8237E8E8
-extern void fxAmbientMgr_E958_p39(void* ambientManager, bool isShown, bool unk);            // @ 0x8237E958
 
 int32_t g_cutSceneFocusPlayer = -1;         // @ 0x825C76B4
 uint8_t g_canSkipCutScenes = 1;             // @ 0x825C2CDB  0 while a spectator watches the scene after a point
@@ -50,46 +47,12 @@ constexpr float kPi = 3.14159274f;
 constexpr float kDegreesToRadians = 0.01745329238474369f;
 constexpr float kLowestPosition = -1000.0f;     // an animation without a position has -1001
 
-/** The part of the match settings that cut scenes read. */
-struct CutSceneMatchView {
-    uint8_t m_unk00[8];
-    int32_t m_gameType;                 // +0x08
-    uint8_t m_unk0C[0x1C];
-    int32_t m_level;                    // +0x28
-    uint8_t m_unk2C[0x0C];
-    int32_t m_unk38[2];                 // +0x38  for each player; a scene that names who may skip it only
-                                        //        insists on that when both are 1
-    bool    m_isOnPosZSide[2];          // +0x40  for each player
-};
-
 struct PlayerTableView {
     uint8_t     m_unk00[0x74];
     pongPlayer* m_pPlayers[2];          // +0x74
     uint8_t     m_unk7C[8];
     int32_t     m_slots[2];             // +0x84  index into m_pPlayers for each player
 };
-
-/** A bystander that belongs to a character. Those of the level are laid out differently. */
-struct CharacterAmbient {
-    struct VTable {
-        void* m_unk00[4];
-        void (*m_pPlayAnim)(CharacterAmbient* ambient, const char* animName, bool isImmediate);     // [4]
-    };
-    const VTable*     m_pVTable;        // +0x00
-    uint8_t           m_unk04[0x10];
-    const char*       m_pName;          // +0x14
-    uint8_t           m_unk18[0xC0];
-    CharacterAmbient* m_pNext;          // +0xD8
-};
-
-struct AmbientManagerView {
-    uint8_t           m_unk00[0x20];
-    CharacterAmbient* m_pCharacterAmbients[2];  // +0x20  lists, by player index
-};
-
-const CutSceneMatchView* GetMatch() {
-    return static_cast<const CutSceneMatchView*>(g_pGameData);
-}
 
 const char* GetCharacterName(int playerId) {
     return static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, playerId))->m_pInfo->m_costumeNames[0];
@@ -329,8 +292,8 @@ bool pongCutScene::IsFinished() {
 /** pongCutScene::OnMessage @ 0x82349558 | size: 0x110. Looks for the message that skips the scene. */
 void pongCutScene::OnMessage(const pongMessage* message) {
     if (!g_pScreenTransitions->IsRunning() && g_canSkipCutScenes != 0 && message->m_id == m_pData->m_skipMessageId) {
-        const CutSceneMatchView* const match = GetMatch();
-        const bool isPlayerChecked = match->m_unk38[0] == 1 && match->m_unk38[1] == 1 && m_pData->m_skippableBy != -1;
+        const gdGameData* const match = g_pGameData;
+        const bool isPlayerChecked = match->m_controlModes[0] == 1 && match->m_controlModes[1] == 1 && m_pData->m_skippableBy != -1;
         if (isPlayerChecked) {
             int32_t playerId = 0;
             Message_ReadArguments(message, "i", &playerId);
@@ -509,7 +472,7 @@ void pongCSActionIf::Play() {
 
         case gdCSActionIfData::kGameType: {
             // The names of these values are not known.
-            const int32_t gameType = GetMatch()->m_gameType;
+            const int32_t gameType = g_pGameData->m_gameType;
             if (m_pData->m_gameType == gdCSActionIfData::kTournament) {
                 PlayBranch(gameType == 3 || gameType == 5);
             } else if (m_pData->m_gameType == gdCSActionIfData::kExhibition) {
@@ -519,10 +482,10 @@ void pongCSActionIf::Play() {
         }
 
         case gdCSActionIfData::kArenaType: {
-            const CutSceneLevel* const level = GetActiveLevel();
+            const gdLevelData* const level = GetActiveLevel();
             if (level != nullptr) {
-                PlayBranch((m_pData->m_arenaType == gdCSActionIfData::kNonArena && level->m_isNonArena) ||
-                           (m_pData->m_arenaType == gdCSActionIfData::kArena && !level->m_isNonArena));
+                PlayBranch((m_pData->m_arenaType == gdCSActionIfData::kNonArena && level->m_bIsUnlockable) ||
+                           (m_pData->m_arenaType == gdCSActionIfData::kArena && !level->m_bIsUnlockable));
             }
             break;
         }
@@ -638,8 +601,8 @@ void pongCSActionWait::ClearData() {
 /** pongCSActionCamAnim::Load @ 0x8234A038 | size: 0xD0. Loads the version for each level and the default one. */
 void pongCSActionCamAnim::Load() {
     char name[kAnimNameSize];
-    for (int i = 0; i < GetLevels()->m_levelCount; ++i) {
-        const CutSceneLevel* const level = GetLevel(i);
+    for (int i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
+        const gdLevelData* const level = g_pLevelDataManager->GetLevel(i);
         if (level != nullptr) {
             snprintf(name, sizeof(name), "lvl_%s_%s", level->m_pName, m_pData->m_fileName);
             LoadAnimationOnce(name);
@@ -652,7 +615,7 @@ void pongCSActionCamAnim::Load() {
 /** pongCSActionCamAnim::SelectAnimations @ 0x8234A108 | size: 0xB4 */
 void pongCSActionCamAnim::SelectAnimations() {
     char name[kAnimNameSize];
-    snprintf(name, sizeof(name), "lvl_%s_%s", GetLevel(GetMatch()->m_level)->m_pName, m_pData->m_fileName);
+    snprintf(name, sizeof(name), "lvl_%s_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName, m_pData->m_fileName);
     XmlTree* const* animation = FindCutSceneAnimation(name);
     if (animation == nullptr) {
         snprintf(name, sizeof(name), "%s_%s", "lvl_default", m_pData->m_fileName);
@@ -765,7 +728,7 @@ void pongCSActionCharAnim::Play() {
     }
 
     const int32_t playerId = m_pData->m_playerId;
-    const bool isOnPosZSide = GetMatch()->m_isOnPosZSide[playerId];
+    const bool isOnPosZSide = g_pGameData->m_unk40[playerId];
     if (m_pData->m_isCameraUsed) {
         gdCSCharCamShotName* shot = anim->FindRandShot(m_pData->m_isNoRepeatCam);
         if (shot->IsType(gdCSCharCamShotNameSeq::kTypeId)) {
@@ -815,7 +778,7 @@ void pongCSActionCharAnim::Update(float) {
     ++m_sequenceShot;
     if (m_sequenceShot < m_pSequence->m_shots.m_count) {
         const gdCSCharCamShotName* const shot = m_pSequence->m_shots[m_sequenceShot];
-        const bool isOnPosZSide = GetMatch()->m_isOnPosZSide[m_pData->m_playerId];
+        const bool isOnPosZSide = g_pGameData->m_unk40[m_pData->m_playerId];
         StartNextShot(isOnPosZSide ? shot->m_shotPosZ : shot->m_shotNegZ, 0.0f);
     }
 }
@@ -874,16 +837,16 @@ void pongCSActionPlayAudio::Play() {
 
 /** pongCSActionLvlAnim::Play @ 0x8234AC88 | size: 0x14 */
 void pongCSActionLvlAnim::Play() {
-    fxAmbientMgr_E810_2hr(g_pAmbientMgr, m_pData->m_animName);
+    GetAmbientManager()->RestartLevelAnimation(m_pData->m_animName);
 }
 
 /** pongCSActionLvlAmbAnim::Play @ 0x8234AD10 | size: 0x84. The bystander is called "<AmbName>_<level>". */
 void pongCSActionLvlAmbAnim::Play() {
-    const CutSceneLevel* const level = GetLevel(GetMatch()->m_level);
+    const gdLevelData* const level = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
     if (level != nullptr) {
         char name[0x40];
         snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, level->m_pName);
-        util_E8E8(g_pAmbientMgr, name, m_pData->m_animName, m_pData->m_isImmediate);
+        GetAmbientManager()->PlayAnimation(name, m_pData->m_animName, m_pData->m_isImmediate);
     }
 }
 
@@ -896,11 +859,10 @@ void pongCSActionLvlAmbAnim::Play() {
 void pongCSActionCharAmbAnim::Play() {
     char name[0x40];
     snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, GetCharacterName(m_pData->m_playerId) + 5);
-    CharacterAmbient* ambient =
-        static_cast<const AmbientManagerView*>(g_pAmbientMgr)->m_pCharacterAmbients[m_pData->m_playerId];
-    for (; ambient != nullptr; ambient = ambient->m_pNext) {
+    for (fxCharacterAmbient* ambient = GetAmbientManager()->m_pCharacterAmbients[m_pData->m_playerId];
+         ambient != nullptr; ambient = ambient->m_pNext) {
         if (std::strcmp(name, ambient->m_pName) == 0) {
-            ambient->m_pVTable->m_pPlayAnim(ambient, m_pData->m_animName, m_pData->m_isImmediate);
+            ambient->Play(m_pData->m_animName, m_pData->m_isImmediate);
             return;
         }
     }
@@ -908,5 +870,5 @@ void pongCSActionCharAmbAnim::Play() {
 
 /** pongCSActionShowAllAmbients::Play @ 0x8234AE88 | size: 0x18 */
 void pongCSActionShowAllAmbients::Play() {
-    fxAmbientMgr_E958_p39(g_pAmbientMgr, m_pData->m_isShown, false);
+    GetAmbientManager()->ShowAll(m_pData->m_isShown, false);
 }

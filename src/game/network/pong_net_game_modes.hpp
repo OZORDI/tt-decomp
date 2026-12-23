@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/network/pong_net_client.hpp"
+#include "rage/network/sn_session.hpp"
 
 class ForfeitMatchMessage;
 class NextMatchMessage;
@@ -66,7 +67,7 @@ public:
     void Reset() override;                                     // [3] @ 0x8239E920
     uint32_t GetEventGroups() const override { return 1; }     // [4] @ 0x8210CBD0
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E9E8
-    int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239ECA8
+    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239ECA8
 
     /** Asks another member for the state of the game. */
     virtual void RequestGameModeData() {}                      // [9]
@@ -112,12 +113,12 @@ public:
 
     SessionMessageRequester* m_pRequester;                     // +0x24
     bool                     m_hasWrittenStats = false;        // +0x28
-    snSessionEventHandler    m_sessionEvents;                  // +0x2C
+    rage::snSession::Notifier::NotifyHandler m_sessionEvents;  // +0x2C
     SessionEntry             m_sessions[kSessionCount];        // +0x44
 
 private:
     /** Called by the sessions. @ 0x823A8410, body @ 0x823A0120 */
-    static void OnSessionEvent(void* coordinator, void* session, int notifyCode, void* notification);
+    void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
 
     void OnLevelConfig(rage::netBitBuffer& buffer);            // these are inlined in the original
     void OnJoinSpectatorSession(rage::netBitBuffer& buffer);
@@ -152,7 +153,7 @@ public:
     void Reset() override;                                     // [3] @ 0x8239DF80
     uint32_t GetEventGroups() const override { return kEventGroups; }   // [4] @ 0x8239E008
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0, 0x8239E288
-    int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239E260
+    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239E260
 
     /** Starts a game of this kind. `state` is a NetworkClient::State. @ 0x8239E010 */
     void Start(GameMode mode, int state);

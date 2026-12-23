@@ -13,11 +13,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-namespace rage {
-struct snNotifier;
-void SinglesNetworkClient_RegisterNotify(void* connectionManager, snNotifier* node);   // @ 0x823DA940
-}
-void snNotifyHandler_Unregister(void* notifyList, void* handler);   // @ 0x823B3D80
 
 using pongnet::Field;
 using pongnet::PooledMessage;
@@ -140,8 +135,7 @@ void StateAwaitingMessage::OnUpdate() {
 
 /** SessionMessageRequester::SessionMessageRequester @ 0x823C9900 | size: 0x7C */
 SessionMessageRequester::SessionMessageRequester() {
-    m_messageHandler.m_pObject = this;
-    m_messageHandler.m_pFunction = reinterpret_cast<void*>(&DispatchMessage);
+    m_messageHandler.Bind(this, &DispatchMessage);
 }
 
 /** SessionMessageRequester::CreateStates @ 0x823C9C40 | size: 0x140 */
@@ -168,31 +162,26 @@ bool SessionMessageRequester::onIsStateChangeOK(int state) {
 }
 
 /** SessionMessageRequester::StartRequest @ 0x823C99F8 | size: 0xAC */
-void SessionMessageRequester::StartRequest(int32_t messageType, const Callback& callback) {
+void SessionMessageRequester::StartRequest(int32_t messageType, int session, const Callback& callback) {
     constexpr uint32_t kTimeoutMs = 5000;
-    constexpr int kSpectatorSession = 1;
 
     nop_8240E6D0("SessionMessageRequester: StartRequest called for msgId = %d", messageType);
     m_messageType = messageType;
     m_callback = callback;
     m_status = kWaiting;
     m_deadline = GetTickCount() + kTimeoutMs;
-    rage::SinglesNetworkClient_RegisterNotify(pongnet::GetConnections(),
-                                              reinterpret_cast<rage::snNotifier*>(&m_messageHandler));
+    pongnet::GetConnections()->AddHandler(&m_messageHandler);
 
     auto* request = static_cast<StateRequestingMessage*>(m_pStates[kRequestingMessage]);
-    request->m_session = kSpectatorSession;
+    request->m_session = session;
     request->m_messageType = messageType;
     SetNextState(kRequestingMessage);
 }
 
 /** SessionMessageRequester::Finish @ 0x823C9AA8 | size: 0x70 */
 void SessionMessageRequester::Finish() {
-    constexpr int kMessageHandlers = 0x2E0;   // in the session manager
     nop_8240E6D0("SessionMessageRequester: Finish()");
-    snNotifyHandler_Unregister(&Field<uint8_t>(pongnet::GetSessionManager(), kMessageHandlers),
-                               &m_messageHandler);
-    m_messageHandler.m_pManager = nullptr;
+    pongnet::GetConnections()->RemoveHandler(&m_messageHandler);
     Reset();
 }
 
@@ -205,14 +194,14 @@ void SessionMessageRequester::Complete(Status status, int connection, netBitBuff
 }
 
 /** SessionMessageRequester::DispatchMessage @ 0x823C9B18 | size: 0x88 */
-int SessionMessageRequester::DispatchMessage(SessionMessageRequester* requester, void* /*unk*/,
-                                             int connection, netBitBuffer* buffer) {
-    constexpr int kNotHandled = 0, kHandled = 2;
+uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerAddress* /*from*/,
+                                                  int connection, netBitBuffer* buffer) {
+    auto* requester = static_cast<SessionMessageRequester*>(object);
     if (buffer->GetHeaderValue14() != static_cast<uint32_t>(requester->m_messageType)) {
-        return kNotHandled;
+        return rage::kMessageIgnored;
     }
     requester->Complete(kReceived, connection, buffer);
-    return kHandled;
+    return rage::kMessageHandled;
 }
 
 /** SessionMessageRequester::Update @ 0x823C9BA0 | size: 0xA0 */

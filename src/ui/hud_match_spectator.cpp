@@ -30,10 +30,6 @@ extern int32_t phBoundCapsule_7D90_g(void* activeCamera);       // @ 0x821E7D90 
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
 extern netGamerId* PongNetRoundRobinCoordinator_CF68_g(void* sessionManager);   // @ 0x823ACF68  id of the opponent
-extern "C" {
-uint8_t lbl_825DEE68[] = {0};               // type descriptor of rage::snNotifyBase
-uint8_t lbl_825DEE88[] = {0};               // type descriptor of rage::snNotifyGamerRemoved
-}
 
 /** The camera button has switched the set of shots, and goes to the next shot now. The name is ours. */
 bool g_hasSwitchedShotSet = false;          // @ 0x8271A838
@@ -614,25 +610,23 @@ void hudHUD::UpdateSpectatorCount() {
 }
 
 /** hudHUD::OnSessionEvent @ 0x822F5198 | size: 0x258 (was PongNetRoundRobinCoordinator_5198_g) */
-void hudHUD::OnSessionEvent(void* session, int code, void* notification) {
-    enum { NOTIFY_GAMER_ADDED = 10, NOTIFY_GAMER_REMOVED = 11 };
-    constexpr int kMember = 0x04;           // in the notification
+void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification) {
     constexpr int kController = 0x24, kName = 0x4C, kGamerId = 0x60, kIsMember = 0x1C1;     // in a gamer
 
-    if (code != NOTIFY_GAMER_ADDED && code != NOTIFY_GAMER_REMOVED) {
+    if (code != rage::kSnGamerAdded && code != rage::kSnGamerRemoved) {
         return;
     }
     if (session == pongnet::GetSession(1)) {
         m_bSpectatorsChanged = true;
         return;
     }
-    if (code != NOTIFY_GAMER_REMOVED || session != pongnet::GetSession(0)) {
+    if (code != rage::kSnGamerRemoved || session != pongnet::GetSession(0)) {
         return;
     }
 
     // Tells who of the others has left. For the opponent there is a dialog.
-    void* const event = rlEvent_Init(notification, 0, lbl_825DEE68, lbl_825DEE88, 0);
-    void* const gamer = pongnet::ToGamer(pongnet::Pointer(event, kMember));
+    const auto* const event = dynamic_cast<rage::snNotifyGamerRemoved*>(notification);
+    void* const gamer = pongnet::ToGamer(event->m_pGamer);
     const char* const name = &Field<char>(gamer, kName);
     if (Field<int32_t>(gamer, kController) >= 0 || name[0] == '\0') {
         return;
@@ -648,19 +642,11 @@ void hudHUD::OnSessionEvent(void* session, int code, void* notification) {
     m_droppedEnd = (m_droppedEnd + 1) % kMaxDropped;
 }
 
-/** hudHUD::HandleSessionEvent @ 0x822F99C0 | size: 0x10 */
-void hudHUD::HandleSessionEvent(void* hud, void* session, int code, void* notification) {
-    static_cast<hudHUD*>(hud)->OnSessionEvent(session, code, notification);
-}
-
-/** hudHUD::OnNetMessage @ 0x822F53F0 | size: 0x68 (was SinglesNetworkClient_53F0_fw) */
-void hudHUD::OnNetMessage(void* /*unk*/, int /*connection*/, rage::netBitBuffer* buffer) {
-    if (buffer->GetHeaderValue14() == GamerUpdateMessage::s_type.m_id) {
-        m_bSpectatorsChanged = true;
+/** hudHUD::OnNetMessage @ 0x822F53F0 | size: 0x68 */
+uint32_t hudHUD::OnNetMessage(const rage::rlPeerAddress& /*from*/, int /*connection*/, rage::netBitBuffer& message) {
+    if (message.GetHeaderValue14() != GamerUpdateMessage::s_type.m_id) {
+        return rage::kMessageIgnored;
     }
-}
-
-/** hudHUD::HandleNetMessage @ 0x822F99D0 | size: 0x10 */
-void hudHUD::HandleNetMessage(hudHUD* hud, void* unk, int connection, rage::netBitBuffer* buffer) {
-    hud->OnNetMessage(unk, connection, buffer);
+    m_bSpectatorsChanged = true;
+    return rage::kMessageHandled;
 }

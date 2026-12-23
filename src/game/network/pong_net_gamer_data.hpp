@@ -83,6 +83,8 @@ bool IsSpectator(void* gamer);
 bool IsGamerConnected(void* gamer);
 /** Puts the values that have changed into a block for GamerUpdateMessage. @ 0x823B4F78 */
 void WriteGamerChanges(void* gamer, netDataBlock& block);
+/** Takes over such a block for a gamer on another console. @ 0x823B5338 */
+void ReadGamerChanges(void* gamer, const netDataBlock& block);
 
 void ClearSpectatorCount(void* gamer);      // @ 0x823B4BA0
 /** Counts one spectator less for the local gamer. @ 0x8239B358 */
@@ -103,6 +105,8 @@ void* FindSessionGamer(int session, int connection);
 void* FindGamerWithConnection(int connection);
 /** The other player of the match, null without one. Inlined in the original. */
 void* GetOpponentGamer();
+/** Id of the other player, also if he has left. Null without one. @ 0x823ACF68 */
+netGamerId* GetOpponentId();
 /** Gamer with this id in a session, null without one. @ 0x823ACCF8 */
 void* FindSessionGamer(int session, const netGamerId& id);
 /** The gamer that a session belongs to, null without one. @ 0x823AD020 */

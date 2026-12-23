@@ -23,6 +23,9 @@ netMessageType::netMessageType(const char* name, netMessageTypeRegistry& registr
     registry.Register(this);
 }
 
+netMessageType g_netKeepAliveMessageType{"netKeepAliveMessage"};     // linked @ 0x82583288
+netMessageType g_netPingMessageType{"netPingMessage"};               // linked @ 0x825832C8
+netMessageType g_netPongMessageType{"netPongMessage"};               // linked @ 0x82583308
 netMessageType g_netNotifyDropMessageType{"netNotifyDropMessage"};   // linked @ 0x82583348
 netMessageType g_netNotifyConnectFailedMessageType{"netNotifyConnectFailedMessage"};   // linked @ 0x82583388
 netMessageType g_netNotifyOpenMessageType{"netNotifyOpenMessage"};   // linked @ 0x825833C8
@@ -90,4 +93,15 @@ int netMessageTypeRegistry::FindIndex(uint32_t id) const {
         }
     }
     return kNotFound;
+}
+
+/** GetNetMessageName @ 0x82238600 | size: 0x78. For debug output. */
+const char* GetNetMessageName(uint32_t id) {
+    const netMessageTypeRegistry& registry = netMessageTypeRegistry::Get();
+    const int index = registry.FindIndex(id);
+    if (index < 0) {
+        return "*** UNKNOWN ID ***";
+    }
+    const char* name = registry.m_ppSorted[index]->m_name;
+    return name != nullptr ? name : "";
 }

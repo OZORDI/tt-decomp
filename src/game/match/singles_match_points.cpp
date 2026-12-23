@@ -444,7 +444,7 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate() {
         if (m_peer.m_hasRequest && isPeerFirst) {
             GetReplay()->m_unk68D00 = 1;
             GetReplay()->m_unk68CFD = true;
-            util_CE00(GetReplay());
+            GetReplay()->UpdateReplayDecision();
         }
         SetNextState(kReplay);
     } else if (query.m_result == NetDataQuery::kFailed) {

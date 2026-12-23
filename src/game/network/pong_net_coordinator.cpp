@@ -114,13 +114,12 @@ PongNetGameModeCoordinator::~PongNetGameModeCoordinator() {
 
 /** PongNetGameModeCoordinator::SetState @ 0x8239E4F0 | size: 0xA0. Listens to the session of this state. */
 bool PongNetGameModeCoordinator::SetState(int state) {
-    m_sessionEvents.m_pObject = this;
-    m_sessionEvents.m_pFunction = &OnSessionEvent;
+    m_sessionEvents.Bind<PongNetGameModeCoordinator, &PongNetGameModeCoordinator::OnSessionEvent>(this);
 
     const int index = state == kState3 ? kSpectatorSession : kMatchSession;
     m_sessions[index].m_state = SessionEntry::kStateSet;
     m_sessions[index].m_isListening = true;
-    snSessionEventHandler::Register(GetSession(index), &m_sessionEvents);
+    GetSession(index)->GetNotifier().Add(&m_sessionEvents);
 
     if (!m_isActive) {
         m_isActive = true;
@@ -158,7 +157,8 @@ void PongNetGameModeCoordinator::Reset() {
     }
     for (int i = 0; i < kSessionCount; ++i) {
         if (m_sessions[i].m_isListening) {
-            m_sessionEvents.Unregister(GetSession(i));
+            GetSession(i)->GetNotifier().Remove(&m_sessionEvents);
+            m_sessionEvents.m_pNotifier = nullptr;
         }
         m_sessions[i] = {};
     }
@@ -291,19 +291,19 @@ void PongNetGameModeCoordinator::OnGamerLeft(void* session, void* gamer) {
 }
 
 /** PongNetGameModeCoordinator::OnSessionEvent @ 0x823A0120 | size: 0x8C */
-void PongNetGameModeCoordinator::OnSessionEvent(void* coordinator, void* session, int notifyCode,
-                                                void* /*notification*/) {
+void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code,
+                                                rage::snNotifyBase* /*notification*/) {
     const int index = GetSession(kMatchSession) == session ? kMatchSession : kSpectatorSession;
-    int32_t& state = static_cast<PongNetGameModeCoordinator*>(coordinator)->m_sessions[index].m_state;
-    switch (notifyCode) {
-    case 6:
+    int32_t& state = m_sessions[index].m_state;
+    switch (code) {
+    case rage::kSnJoined:
         state = SessionEntry::kNotified6;
         break;
-    case 8:
+    case rage::kSnLeft:
         state = SessionEntry::kNone;
         break;
-    case 1:
-    case 7:
+    case rage::kSnCreateFailed:
+    case rage::kSnJoinFailed:
         state = SessionEntry::kNotified1Or7;
         break;
     default:
@@ -496,7 +496,7 @@ int PongNetGameModeCoordinator::OnRequestData(int connection, netBitBuffer& buff
 }
 
 /** PongNetGameModeCoordinator::OnMessage @ 0x8239ECA8 | size: 0x964 */
-int PongNetGameModeCoordinator::OnMessage(void* /*unk*/, int connection, netBitBuffer& buffer) {
+int PongNetGameModeCoordinator::OnMessage(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
     const int32_t type = buffer.GetHeaderValue14();
     if (OnLobbyMessage(type, buffer) || OnTimeMessage(type, connection, buffer)) {
         return kHandled;

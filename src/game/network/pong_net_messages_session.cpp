@@ -8,6 +8,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
+#include "rage/network/sn_session.hpp"
 
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
@@ -24,10 +25,7 @@ void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targe
                    int isReference);
 void SinglesNetworkClient_D910_g(void* sessionManager, void* sessionInfo,
                                  int localGamerIndex, bool unk);       // @ 0x823AD910
-void SinglesNetworkClient_6F48_w(void* session, void* localGamer);     // @ 0x823E6F48
-void atSingleton_5338_g(void* gamer, netDataBlock* data);              // @ 0x823B5338
 
-netGamerId* PongNetRoundRobinCoordinator_CF68_g(void* sessionManager);  // @ 0x823ACF68, id of the opponent
 
 using pongnet::Field;
 using pongnet::PongNet;
@@ -164,7 +162,7 @@ void AcceptSpectatorMessage::SetFromMatch() {
         m_gamers[0] = Field<netGamerId>(localGamer, kGamerId);
         void* manager = pongnet::GetSessionManager();
         if (Field<int32_t>(manager, kOpponentIndex) != -1) {
-            m_gamers[1] = *PongNetRoundRobinCoordinator_CF68_g(manager);
+            m_gamers[1] = *pongnet::GetOpponentId();
         } else {
             m_gamers[1] = netGamerId();
         }
@@ -228,10 +226,10 @@ void JoinSpectatorSessionMessage::Use() {
 /** LeaveSpectatorSessionMessage::Use @ 0x823BBEF8 | size: 0xC8 */
 void LeaveSpectatorSessionMessage::Use() {
     void* localGamer = pongnet::GetLocalGamer();
-    void* session = pongnet::GetSession(1);
+    rage::snSession* session = pongnet::GetSession(1);
     // Only the presence in the map is tested, not the entry.
     if (pongnet::IsGamerInSession(session, Field<netGamerId>(localGamer, 0x60))) {
-        SinglesNetworkClient_6F48_w(session, localGamer);
+        session->Leave(static_cast<rage::snGamer*>(localGamer));
     }
 }
 
@@ -297,7 +295,7 @@ void GamerUpdateMessage::Print() {
 void GamerUpdateMessage::Use() {
     void* gamer = FindGamerInAnySession(m_gamer);
     if (gamer != nullptr) {
-        atSingleton_5338_g(gamer, &m_data);
+        pongnet::ReadGamerChanges(gamer, m_data);
     }
 }
 

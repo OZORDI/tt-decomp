@@ -18,6 +18,7 @@
 class PongNetMessage;
 extern "C" netPlayerHitRecord lbl_8261A3D0[2];   // @ 0x8261A3D0, by player index
 struct pongPlayer;
+namespace rage { class snSession; }
 
 namespace pongnet {
 
@@ -137,7 +138,7 @@ constexpr int kMaxLocalGamers = 4;
 void* GetLocalGamer(int index);
 void* GetLocalGamer();   // the one that plays
 /** Session 0 or 1, null if there are not that many. */
-void* GetSession(int index);
+rage::snSession* GetSession(int index);
 bool IsGamerInSession(void* session, const netGamerId& gamer);
 /** Entry of a gamer in a session, null if it is not a member. */
 void* FindGamerInSession(void* session, const netGamerId& gamer);

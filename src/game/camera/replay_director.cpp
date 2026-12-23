@@ -28,7 +28,6 @@ extern uint8_t  lbl_825D2CD4[];              // @ 0x825D2CD4  type descriptor of
 
 void* rlEvent_Init(void* pObject, int offset, void* pFromType, void* pToType, int isReference);     // @ 0x82430978  dynamic_cast
 int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
-void util_CE00(void* pReplay);               // @ 0x821CCE00  tells the sequence after the point about the replay
 
 sysParam PARAM_alwaysreplay("alwaysreplay");                     // @ 0x825D1D00
 sysParam PARAM_replaybuffermax("replaybuffermax");               // @ 0x825D1D14
@@ -149,14 +148,14 @@ void pongCSReplayDirector::MarkSegment() {
     const bool isDue = IsReplayWanted() && pReplay->HasSamples();
     if (PARAM_alwaysreplay.IsSet() || isDue) {
         pReplay->m_unk68CFC = true;
-        util_CE00(pReplay);
+        pReplay->UpdateReplayDecision();
     }
     if (!pReplay->HasSamples()) {
         return;
     }
     if (pReplay->HasSegments()) {
         pReplay->m_pSegments->Clear();
-        util_CE00(pReplay);
+        pReplay->UpdateReplayDecision();
     }
     float end = pReplay->m_unk68D40 + GetTime();
     if (PARAM_replaybuffermax.IsSet()) {
@@ -165,7 +164,7 @@ void pongCSReplayDirector::MarkSegment() {
     const float start = pReplay->GetStartTime();
     if (end > start) {
         pReplay->m_pSegments->Append() = {start, end, 1.0f, 0};
-        util_CE00(pReplay);
+        pReplay->UpdateReplayDecision();
     }
 }
 

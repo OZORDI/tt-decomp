@@ -25,7 +25,6 @@ extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
 extern "C" float g_cm_frameTime;            // @ 0x825CAEC0  in seconds of the match
 extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
-void game_CD78(void* replayManager, int player);    // @ 0x821CCD78  starts the replay a player has asked for
 
 namespace {
 
@@ -153,7 +152,7 @@ void hudHUD::Update() {
         && !g_pGameData->m_bCanResume && !hudPause::CanResume()) {
         PauseMatch(pausingPlayer);
     } else if (replayingPlayer > -1 && m_replayButtonTimer >= kReplayButtonDelay) {
-        game_CD78(g_pReplayMgr, replayingPlayer);
+        static_cast<gdReplayMgr*>(g_pReplayMgr)->RequestReplay(replayingPlayer);
         PostGameMessage(msgNet::kUserReplayEnabled, kTargetGame, 0, nullptr);
     }
 

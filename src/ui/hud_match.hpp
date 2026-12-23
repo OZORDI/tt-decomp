@@ -14,6 +14,7 @@
 #include "game/match/pong_context.hpp"
 #include "game/network/pong_net_client.hpp"
 #include "hud.hpp"
+#include "rage/network/sn_session.hpp"
 #include "spectator_hud.hpp"
 
 /** The name that floats over the head of a player. 0x54 bytes. */
@@ -110,9 +111,9 @@ public:
         LINE_COUNT = 94,
     };
 
-    snSessionEventHandler m_matchHandler;       // +0x0064  events of the first session
-    snSessionEventHandler m_spectatorHandler;   // +0x007C  and of the second one
-    snMessageHandler m_messageHandler;          // +0x0094
+    rage::snSession::Notifier::NotifyHandler m_matchHandler;       // +0x0064  events of the first session
+    rage::snSession::Notifier::NotifyHandler m_spectatorHandler;   // +0x007C  and of the second one
+    rage::snConnectionManager::MessageHandler m_messageHandler;    // +0x0094
     int32_t m_unkAC;                            // +0x00AC  0
     int32_t m_server;                           // +0x00B0  the player who serves, -1 at first
     float m_skipDelay;                          // +0x00B4  seconds until the page after a game goes on by itself
@@ -291,8 +292,7 @@ private:
     void HideNoSpectate();                                  // @ 0x822F5F50
 
     /** Notes who has left the match and that the number of spectators has changed. @ 0x822F5198 */
-    void OnSessionEvent(void* session, int code, void* notification);
-    static void HandleSessionEvent(void* hud, void* session, int code, void* notification);     // @ 0x822F99C0
-    void OnNetMessage(void* unk, int connection, rage::netBitBuffer* buffer);       // @ 0x822F53F0
-    static void HandleNetMessage(hudHUD* hud, void* unk, int connection, rage::netBitBuffer* buffer);   // @ 0x822F99D0
+    void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
+    /** A combination of rage::netMessageResult. @ 0x822F53F0 */
+    uint32_t OnNetMessage(const rage::rlPeerAddress& from, int connection, rage::netBitBuffer& message);
 };

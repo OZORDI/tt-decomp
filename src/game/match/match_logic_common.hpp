@@ -43,8 +43,6 @@ extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is re
 void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 void game_3860(void* gameState, int unused, const char* caller);                // @ 0x821D3860
-/** Tells the sequence after the point about the replay. */
-void util_CE00(void* pReplay);                  // @ 0x821CCE00
 extern "C" void nop_8240E6D0(const char* format, ...);      // debug text, compiled out
 
 namespace matchLogic {
@@ -107,7 +105,7 @@ inline void CancelReplayRequests() {
     pReplay->m_unk68CFD = false;
     pReplay->m_unk68CFC = false;
     pReplay->m_unk68CFB = false;
-    util_CE00(pReplay);
+    pReplay->UpdateReplayDecision();
 }
 
 /** Starts the replay of the last point, or only of its end. */
@@ -122,7 +120,7 @@ inline void StartReplay() {
     if (pReplay->m_unk68CFC) {
         pReplay->m_unk68D00 = g_pStatsMgr->m_pointWinner;
     }
-    util_CE00(pReplay);
+    pReplay->UpdateReplayDecision();
     if (GetReplay()->m_isInitialized) {
         GetReplay()->m_requestedState = gdReplayMgr::kPlaying;
     }

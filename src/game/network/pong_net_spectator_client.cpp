@@ -43,8 +43,7 @@ enum SpectatorEvent : int {
 
 /** SpectatorNetworkClient::SpectatorNetworkClient @ 0x823CA2A0 | size: 0x164 */
 SpectatorNetworkClient::SpectatorNetworkClient() {
-    m_messageHandler.m_pObject = this;
-    m_messageHandler.m_pFunction = reinterpret_cast<void*>(&DispatchMessage);
+    m_messageHandler.Bind(this, &DispatchMessage);
 }
 
 /** SpectatorNetworkClient::~SpectatorNetworkClient @ 0x823CA458 | size: 0x6C */

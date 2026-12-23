@@ -14,6 +14,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_network.hpp"
+#include "graphics/fx_ambient_mgr.hpp"
 #include "pong_overlays.hpp"
 #include "pong_states_internal.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
@@ -30,7 +31,6 @@ extern void* g_pDrawBucketManager;              // @ 0x826064F4
 extern uint32_t g_activeBallNodePtr;            // @ 0x82606570
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* lbl_82606688;                      // @ 0x82606688  fxAmbientMgr
-extern void* g_pAmbientMgr;                     // @ 0x8260668C
 extern pongCutSceneManager* g_pCutSceneManager; // @ 0x8271A824
 extern int32_t lbl_825C9198[];                  // @ 0x825C9198  bones of the shadow of the first player
 extern int32_t lbl_825C9260[];                  // @ 0x825C9260  the same for the second player
@@ -42,8 +42,6 @@ void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                    
 }
 
 
-extern void ke_E630(void* ambientManager);      // @ 0x8237E630  loads the bystanders
-extern void pg_EAF8_g(void* ambientManager);    // @ 0x8237EAF8
 extern void phBoundCapsule_A1F8_p46(void* lightShaftManager, int level);    // @ 0x8237A1F8  collects the light shafts of a level
 extern void fxAmbientMgr_D450_p46(void* ambientEffects, int level);         // @ 0x8237D450
 
@@ -210,7 +208,7 @@ void pongLoadingContext::BeginLoading() {
 }
 
 void pongLoadingContext::PrepareLevel() {
-    ke_E630(g_pAmbientMgr);
+    GetAmbientManager()->LoadLevel();
     for (int i = 0; i < static_cast<int16_t>(g_pCutSceneManager->m_sceneCount); ++i) {
         pongCSAction* const scene = g_pCutSceneManager->m_ppScenes[i];
         scene->SelectAnimations();
@@ -221,7 +219,7 @@ void pongLoadingContext::PrepareLevel() {
     lbl_825C9198[0] = -1;
     lbl_825C9260[0] = -1;
     GetPlayerManager()->SetUpPlayers();
-    pg_EAF8_g(g_pAmbientMgr);
+    GetAmbientManager()->PrepareMatch();
 }
 
 /** pongLoadingContext::EndLoading @ 0x82307D30 | size: 0x218 */

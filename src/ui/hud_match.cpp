@@ -159,32 +159,6 @@ dialogRequest MakeRequest(hudHUD* hud, void (*onAnswer)(hudHUD*), int type, int 
     return request;
 }
 
-/** Puts a handler of messages before the others. Expanded inline in the original. */
-void RegisterMessageHandler(void* liveManager, snMessageHandler* handler) {
-    constexpr int kConnectionManager = 0x40;
-    constexpr int kFirst = 0x2E4, kLast = 0x2E8, kCount = 0x2EC;
-    uint32_t& first = Field<uint32_t>(liveManager, kFirst);
-
-    if (first != 0) {
-        auto* const next = static_cast<snMessageHandler*>(pongnet::FromGuest(first));
-        handler->m_pPrevious = next->m_pPrevious;
-        if (handler->m_pPrevious != nullptr) {
-            handler->m_pPrevious->m_pNext = handler;
-        } else {
-            first = pongnet::ToGuest(handler);
-        }
-        next->m_pPrevious = handler;
-        handler->m_pNext = next;
-    } else {
-        first = pongnet::ToGuest(handler);
-        Field<uint32_t>(liveManager, kLast) = pongnet::ToGuest(handler);
-        handler->m_pNext = nullptr;
-        handler->m_pPrevious = nullptr;
-    }
-    ++Field<int32_t>(liveManager, kCount);
-    handler->m_pManager = &Field<uint8_t>(liveManager, kConnectionManager);
-}
-
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -401,20 +375,17 @@ void hudHUD::SetPlayerNames() {
 
 /** Expanded inline in OnEnter in the original. */
 void hudHUD::ConnectHandlers() {
-    if (m_matchHandler.m_pList == nullptr) {
-        m_matchHandler.m_pObject = this;
-        m_matchHandler.m_pFunction = HandleSessionEvent;
-        snSessionEventHandler::Register(pongnet::GetSession(0), &m_matchHandler);
+    if (m_matchHandler.m_pNotifier == nullptr) {
+        m_matchHandler.Bind<hudHUD, &hudHUD::OnSessionEvent>(this);           // @ 0x822F99C0
+        m_matchHandler.Register(pongnet::GetSession(0)->GetNotifier());
     }
-    if (m_spectatorHandler.m_pList == nullptr) {
-        m_spectatorHandler.m_pObject = this;
-        m_spectatorHandler.m_pFunction = HandleSessionEvent;
-        snSessionEventHandler::Register(pongnet::GetSession(1), &m_spectatorHandler);
+    if (m_spectatorHandler.m_pNotifier == nullptr) {
+        m_spectatorHandler.Bind<hudHUD, &hudHUD::OnSessionEvent>(this);
+        m_spectatorHandler.Register(pongnet::GetSession(1)->GetNotifier());
     }
     if (m_messageHandler.m_pManager == nullptr) {
-        m_messageHandler.m_pObject = this;
-        m_messageHandler.m_pFunction = reinterpret_cast<void*>(HandleNetMessage);
-        RegisterMessageHandler(g_pLiveManager, &m_messageHandler);
+        m_messageHandler.Bind<hudHUD, &hudHUD::OnNetMessage>(this);           // @ 0x822F99D0
+        pongnet::GetConnections()->AddHandler(&m_messageHandler);
     }
 }
 

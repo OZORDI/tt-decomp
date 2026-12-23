@@ -18,6 +18,7 @@ struct netGamerId {
 
     /** Only the names count. Inlined in the original. */
     bool operator==(const netGamerId& other) const { return std::strcmp(m_name, other.m_name) == 0; }
+    bool operator<(const netGamerId& other) const { return std::strcmp(m_name, other.m_name) < 0; }
 };
 static_assert(sizeof(netGamerId) == 0x18, "wrong netGamerId layout");
 
@@ -27,8 +28,18 @@ namespace rage {
 struct rlPeerAddress {
     XNADDR m_address = {};
 
+    /** Compares the hardware addresses only. Inlined in the original. */
+    int Compare(const rlPeerAddress& other) const {
+        return std::memcmp(m_address.abEnet, other.m_address.abEnet, sizeof(m_address.abEnet));
+    }
+    bool IsSameConsole(const rlPeerAddress& other) const { return Compare(other) == 0; }
     /** Reads the address of this console. False if there is none. @ 0x82373650 */
     bool InitLocal();
+};
+
+/** Order of the maps with addresses as keys. */
+struct rlPeerAddressLess {
+    bool operator()(const rlPeerAddress& a, const rlPeerAddress& b) const { return a.Compare(b) < 0; }
 };
 
 /** What a console needs to join a session, 0x60 bytes. */

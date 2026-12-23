@@ -48,14 +48,14 @@ public:
     void onReset() override {}                    // [10] @ 0x8234A1C0
     bool onIsStateChangeOK(int state) override;   // [13] @ 0x823C9D80
 
-    /** Asks the members of the second session. @ 0x823C99F8 */
-    void StartRequest(int32_t messageType, const Callback& callback);
+    /** Asks the members of a session. @ 0x823C99F8 */
+    void StartRequest(int32_t messageType, int session, const Callback& callback);
 
     int32_t          m_messageType;               // +0x14  not initialised
     Callback         m_callback;                  // +0x18
     Status           m_status = kNoRequest;       // +0x20
     uint32_t         m_deadline;                  // +0x24  in ticks, not initialised
-    snMessageHandler m_messageHandler;            // +0x28
+    rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x28
 
 private:
     void Complete(Status status, int connection, rage::netBitBuffer* buffer);   // inlined in the original
@@ -63,6 +63,6 @@ private:
     pongnet::State* GetState(int state) const;    // @ 0x823C9E18
 
     /** Takes the messages of the network. @ 0x823CA1B0, body @ 0x823C9B18 */
-    static int DispatchMessage(SessionMessageRequester* requester, void* unk, int connection,
-                               rage::netBitBuffer* buffer);
+    static uint32_t DispatchMessage(void* requester, const rage::rlPeerAddress* from, int connection,
+                                    rage::netBitBuffer* buffer);
 };

@@ -32,13 +32,6 @@ uint32_t rage_RegisterThread(void* function, void* argument, uint32_t stackSize,
                              const char* name, uint32_t unk8, uint32_t unk9);                  // @ 0x82187FD0
 }
 
-void snNotifyHandler_Unregister(void* notifyList, void* handler);   // @ 0x823B3D80
-
-namespace rage {
-struct snNotifier;
-void SinglesNetworkClient_RegisterNotify(void* connectionManager, snNotifier* node);   // @ 0x823DA940
-}
-
 // The session manager, not decompiled yet.
 void* SinglesNetworkClient_A128_g(void* memory);     // @ 0x823AA128, base constructor
 void xe_B5A0(void* manager);                         // @ 0x823AB5A0, starts it
@@ -240,7 +233,7 @@ void PongNet::Init() {
     for (LogicNetworkClient* client : m_pClients) {
         client->SetCallbacks(onActive, onReset);
     }
-    SetInitialPolicies(m_pTuning->m_initialPolicies.m_values);
+    GetConnections()->SetPolicies(m_pTuning->m_initialPolicies.m_values);
     m_pUnk50 = rage_Alloc(1);
     IsNetworkReady() = true;
 }
@@ -319,8 +312,7 @@ void PongNet::RegisterClient() {
     LogicNetworkClient* client = m_pClients[m_clientIndex];
     if (!client->m_unk20) {
         // The original does not check for a session manager either.
-        rage::SinglesNetworkClient_RegisterNotify(
-            GetConnections(), reinterpret_cast<rage::snNotifier*>(&client->m_messageHandler));
+        GetConnections()->AddHandler(&client->m_messageHandler);
         client->m_unk20 = true;
     }
 }
@@ -366,14 +358,11 @@ void PongNet::OnClientActive(PongNet* net, LogicNetworkClient* client) {
 
 /** PongNet::OnClientReset @ 0x82391A58 | size: 0x60 */
 void PongNet::OnClientReset(PongNet* net, LogicNetworkClient* client) {
-    constexpr int kMessageHandlers = 0x2E0;   // in the session manager
     if (net->GetClient() != client) {
         return;
     }
     if (client->m_unk20) {
-        snNotifyHandler_Unregister(&Field<uint8_t>(g_pLiveManager, kMessageHandlers),
-                                   &client->m_messageHandler);
-        client->m_messageHandler.m_pManager = nullptr;
+        GetConnections()->RemoveHandler(&client->m_messageHandler);
         client->m_unk20 = false;
     }
     net->m_clientIndex = kNoClient;
@@ -406,7 +395,7 @@ void PongNet::OnPoliciesChanged(PongNet* /*net*/) {
 
 /** PongNet::SetConnectionPolicies @ 0x82391AE8 | size: 0x148 */
 void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
-    if (GetConnectionStatistics(GetConnections(), connection) == nullptr) {
+    if (GetConnections()->GetConnectionPolicies(connection) == nullptr) {
         return;
     }
     const netPoliciesDerived* policies;
@@ -417,7 +406,7 @@ void PongNet::SetConnectionPolicies(int connection, bool isSpectator) {
         policies = m_loadingThread.IsActive() ? &m_pTuning->m_loadingPolicies
                                               : &m_pTuning->m_inGamePolicies;
     }
-    pongnet::SetConnectionPolicies(GetConnections(), connection, policies->m_values);
+    GetConnections()->SetConnectionPolicies(connection, policies->m_values);
 }
 
 } // namespace pongnet
