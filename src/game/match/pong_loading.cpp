@@ -209,7 +209,7 @@ void pongLoadingContext::BeginLoading() {
 
 void pongLoadingContext::PrepareLevel() {
     GetAmbientManager()->LoadLevel();
-    for (int i = 0; i < static_cast<int16_t>(g_pCutSceneManager->m_scenes.m_count); ++i) {
+    for (int i = 0; i < g_pCutSceneManager->m_scenes.m_count; ++i) {
         pongCSAction* const scene = g_pCutSceneManager->m_scenes[i];
         scene->SelectAnimations();
     }
