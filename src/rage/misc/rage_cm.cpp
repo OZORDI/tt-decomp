@@ -2,7 +2,7 @@
  * rage_cm.cpp — values, ports and base classes of the rage::cm* operator graph.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * rage_cm.hpp lists the files that hold the individual operators.
+ * rage_cm_base.hpp lists the files that hold the individual operators.
  */
 #include "rage_cm_base.hpp"
 
