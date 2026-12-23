@@ -210,7 +210,7 @@ void grcEffect::SetGlobalVar(FXLHANDLE var, grcTexture* pTexture) {
     GetPoolConstant(var)->texture = pResource;
 }
 
-/** grcEffect::SetGlobalVar (array of vectors) @ 0x8215A670 | size: 0xD0 */
+/** grcEffect::SetGlobalVar (array of vectors) @ 0x8215A670 | size: 0xD0, of which the loop is at 0x8215A6E8 */
 void grcEffect::SetGlobalVar(FXLHANDLE var, const FXLConstant* pVectors, uint32_t count) {
     const FXLParameter* const pArray = &s_pPool->m_pParameters[var >> 18];
     ++s_globalVarCount;

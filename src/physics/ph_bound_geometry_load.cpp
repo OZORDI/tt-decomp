@@ -351,7 +351,7 @@ bool phBoundGeometry_LoadVersion(void* self, void* tokenizer, int version) {
  */
 bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale) {
     phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiAsciiTokenizer tokenizer;    // constructor @ 0x820C2DF0, inlined elsewhere
     fiStreamBuf* stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "bnd", 0, 1));
     if (stream == nullptr) {
         return false;
