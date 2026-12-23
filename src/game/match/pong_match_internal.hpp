@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "pong_ladder.hpp"
 #include "pong_match.hpp"
 #include <cstdint>
 #include <cstddef>
@@ -78,16 +79,11 @@ extern "C" {
                               int paramCount, void* params);  // PostGameMessage @ 0x8225E6E0 (was pg_E6E0)
     void RemoveNodeFromList(void* container, void* node); // SinglesNetworkClient_F508_g @ 0x823CF508
     void* FindPostPointMessage(void* container);           // statePostPoint_E7E0_g @ 0x823CE7E0
-    void ShowUnlockProgressDialog(void* unlockData, int mode, int count,
-                                  uint64_t p1, uint64_t p2,
-                                  uint64_t p3, uint64_t p4, int flags); // util_94B8 @ 0x823794B8
 }
 
 // Globals for post-game logic
 extern void* g_pGameData;          // @ 0x825EAB28 — match context singleton
 extern void* g_pMatchData;         // @ 0x825EAB2C
-extern void* g_pMatchResultData;   // @ 0x8271A320 — unlock eligibility (+16,+20 = slot IDs)
-extern void* g_pTournamentData;    // @ 0x8271A334 — tournament progress (+44=total,+128=current)
 extern void* g_pCutScenePlayer; // @ 0x8271A340 — network session state (+8=mode)
 
 // ExitPostGameMessage class identifier for linked list lookups
@@ -95,7 +91,6 @@ extern uint32_t g_exitPostGameMsgClassId; // @ 0x825D1218 — compared against v
 // Message handler pool descriptor (+8 = pool manager ptr, 12-byte node stride)
 extern char g_messagePoolInfo[];           // @ 0x825D1224
 // Dialog parameters (two uint64_t values)
-extern uint64_t g_unlockDialogParams[2];   // @ 0x8261A0C0
 
 // Post-game message codes
 static constexpr uint16_t MSG_ENTER_POST_GAME     = 8197;

@@ -44,6 +44,9 @@ struct alignas(16) netBallHitData : netBallHitState {
 };
 static_assert(sizeof(netBallHitData) == 0xC0, "wrong netBallHitData layout");
 
+extern const char* const kHitZoneNames[19];      // @ 0x825C7620  by hit zone
+extern const char* const kSwingTypeNames[12];    // @ 0x825C766C  by swing type
+
 /**
  * Last hit of one player, 0x1A0 bytes. The two records are at 0x8261A3D0,
  * indexed by the player index. The parts without a name are not used by the

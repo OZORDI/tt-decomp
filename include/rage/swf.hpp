@@ -1,348 +1,438 @@
 /**
- * rage::swf* — Scaleform Flash UI System Classes
+ * swf.hpp — Flash movie player: script values, script objects and movie instances
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- * 
- * The SWF subsystem handles Flash/Scaleform UI rendering and ActionScript
- * execution. These classes form the core of the game's menu and HUD system.
- * 
- * All classes are in the rage:: namespace and follow RAGE engine conventions.
+ *
+ * A swfCONTEXT plays one swfFILE. The file holds the definitions of the
+ * characters (swf_definitions.hpp); every character that is placed on the
+ * stage gets a swfINSTANCE, and the actions of the frames run in a small
+ * ActionScript interpreter (swf_interpreter.cpp).
+ *
+ * The class names come from the type information in the binary, SYMTAB from a
+ * message. The member names are ours.
  */
-
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
-// Forward declarations
-namespace rage {
-    class swfBASE;
-    class swfSCRIPTOBJECT;
-    class swfCONTEXT;
-    class swfFILE;
-    class swfINSTANCE;
-    class swfACTIONFUNC;
-    class swfSCRIPTARRAY;
-    class swfOBJECT;
-    class swfSPRITE;
-    class swfFONT;
-    class swfTEXT;
-    class swfEDITTEXT;
-    class swfSHAPE;
-    class swfBUTTON;
-    class swfBITMAP;
-    class swfCMD;
-    class swfCMD_DoAction;
-    class swfCMD_DoInitAction;
-    class swfCMD_PlaceObject2;
-    class swfCMD_PlaceObject2ClipEvent;
-    class swfCMD_RemoveObject2;
-}
+#include "rage/at_pool.hpp"
+#include "rage/net_callback.hpp"
+
+class grcTexture;
 
 namespace rage {
 
-/**
- * swfValueType — ActionScript value type constants
- *
- * Matches the type IDs used in the SWF virtual machine's {value, type} pairs.
- * Cross-referenced with gameswf's as_value::type enum.
- */
-enum swfValueType : uint32_t {
-    SWF_VALUE_UNDEFINED   = 1,  // Undefined value
-    SWF_VALUE_NUMBER      = 2,  // Number (double)
-    SWF_VALUE_DELETED     = 3,  // Deleted/secondary undefined
-    SWF_VALUE_BOOLEAN     = 4,  // Boolean
-    SWF_VALUE_OBJECT      = 5,  // Object (as_object*)
-    SWF_VALUE_NATIVE_FUNC = 6,  // Native C function pointer
-    SWF_VALUE_STRING      = 7   // String
+class swfBASE;
+class swfFILE;
+class swfINSTANCE;
+class swfOBJECT;
+class swfSCRIPTOBJECT;
+struct swfACTIONS;
+struct swfEVENTHANDLER;
+struct swfVALUE;
+
+// ─── Script values ───────────────────────────────────────────────────────────
+
+/** Text of 12 characters per piece, padded with whatever followed the string. */
+struct swfSTRING {
+    static constexpr int kPieceLength = 12;
+
+    /** Copies a C string into pieces from the pool of the current context. @ 0x823FABC0 */
+    static swfSTRING* Create(const char* text);
+
+    /** Gives this piece and all that follow back to the pool. @ 0x823F8A38 */
+    void Free();
+
+    /** Copies the text and returns `buffer`. There is no check of its size. */
+    char* CopyTo(char* buffer) const;
+
+    /** Marks the pieces as in use, up to the first one that is marked already. */
+    void Mark();
+
+    static void* operator new(size_t size) noexcept;
+
+    char m_text[kPieceLength] = {};     // +0x00
+    swfSTRING* m_pNext = nullptr;       // +0x0C  the lowest bit is the mark
 };
 
-/**
- * swfBASE @ vtable 0x82074CCC
- * 
- * Base class for all SWF objects. Provides fundamental vtable structure
- * and memory management for the Scaleform integration.
- */
+enum swfVALUETYPE : uint32_t {
+    SWF_VALUE_STRING_PIECES = 0,    // swfSTRING, made by the scripts
+    SWF_VALUE_STRING = 1,           // C string, not owned
+    SWF_VALUE_BOOL = 2,
+    SWF_VALUE_INT = 3,
+    SWF_VALUE_FLOAT = 4,
+    SWF_VALUE_OBJECT = 5,
+    SWF_VALUE_NATIVE = 6,
+    SWF_VALUE_UNDEFINED = 7,
+};
+
+/** Function of the player that scripts can call. */
+using swfNATIVE = void (*)(swfBASE* self, int argumentCount, swfVALUE* arguments, swfVALUE* result);
+
+struct swfVALUE {
+    union {
+        int32_t m_int;
+        float m_float;
+        bool m_bool;
+        const char* m_string;
+        swfSTRING* m_pieces;
+        swfBASE* m_object;
+        swfNATIVE m_native;
+    };                              // +0x00
+    swfVALUETYPE m_type;            // +0x04
+
+    swfVALUE() : m_int(0), m_type(SWF_VALUE_UNDEFINED) {}
+    explicit swfVALUE(int32_t value) : m_int(value), m_type(SWF_VALUE_INT) {}
+    explicit swfVALUE(float value) : m_float(value), m_type(SWF_VALUE_FLOAT) {}
+    explicit swfVALUE(bool value) : m_bool(value), m_type(SWF_VALUE_BOOL) {}
+    explicit swfVALUE(const char* value) : m_string(value), m_type(SWF_VALUE_STRING) {}
+    explicit swfVALUE(swfSTRING* value) : m_pieces(value), m_type(SWF_VALUE_STRING_PIECES) {}
+    explicit swfVALUE(swfBASE* value) : m_object(value), m_type(SWF_VALUE_OBJECT) {}
+    explicit swfVALUE(swfNATIVE value) : m_native(value), m_type(SWF_VALUE_NATIVE) {}
+
+    bool IsString() const { return m_type <= SWF_VALUE_STRING; }
+
+    bool ToBool() const;                // @ 0x823FA420  false for strings
+    bool IsInteger() const;             // @ 0x823FA4C8  bool, int, or text without a fraction
+    int ToInt() const;                  // @ 0x823FA5C8
+    float ToFloat() const;              // @ 0x823FA688
+
+    /** The text itself, or the value written to `buffer`; null for objects. @ 0x823FA768 */
+    const char* ToString(char* buffer, int bufferSize) const;
+
+    /** Converts `other` to the type of this value first. @ 0x823FA928 */
+    bool Equals(const swfVALUE& other) const;
+
+    swfBASE* ToObject() const;          // @ 0x823FABA0  null for all other types
+};
+
+// ─── Script objects ──────────────────────────────────────────────────────────
+
+/** Named values. The names are not copied. */
+class swfSYMTAB {
+public:
+    ~swfSYMTAB();                                               // inlined
+
+    /** Sets a value. A few common names go to the front of the list. @ 0x823FB258 */
+    void Insert(const char* name, const swfVALUE& value);
+    swfVALUE* Find(const char* name) const;                     // @ 0x823FB3B8  null when absent
+    void Delete(const char* name);                              // @ 0x823FB420
+    bool GetByIndex(int index, char* name, swfVALUE* value) const;  // @ 0x823FB4F0
+    void Mark();                                                // @ 0x823FECA8
+    int GetCount() const;                                       // inlined
+
+private:
+    struct Symbol {
+        Symbol(const char* name, const swfVALUE& value);
+
+        static void* operator new(size_t size) noexcept;
+        static void operator delete(void* memory);
+
+        const char* m_name;         // +0x00
+        swfVALUE m_value;           // +0x04
+        Symbol* m_pNext;            // +0x0C
+        uint32_t m_hash;            // +0x10  of the name in capital letters
+    };
+
+    Symbol* m_pFirst = nullptr;     // +0x00
+    Symbol* m_pLast = nullptr;      // +0x04
+
+    friend class swfCONTEXT;
+};
+
+/** Everything that a script can hold a reference to. [vtable @ 0x82074CCC] */
 class swfBASE {
 public:
-    virtual ~swfBASE();  // @ 0x823F8A98 | size: 0x48
-    
-protected:
-    void* m_vtable;  // +0x00
+    virtual ~swfBASE() {}                                       // [0] @ 0x823F8A98
+    /** With `execute` the frames run in full, without it only their display list changes. */
+    virtual void GotoFrame(uint16_t frame, bool execute) = 0;                               // [1]
+    virtual void NextFrame(bool execute) = 0;                                               // [2]
+    virtual void PrevFrame() = 0;                                                           // [3]
+    virtual void Play() = 0;                                                                // [4]
+    virtual void Stop() = 0;                                                                // [5]
+    /** Marks the strings that this object holds as in use. */
+    virtual void Mark() = 0;                                                                // [6]
+    virtual swfINSTANCE* PlaceChild(uint16_t depth, uint16_t clipDepth, swfOBJECT* object) = 0; // [7]
+    virtual int GetMemberCount() = 0;                                                       // [8]
+    virtual bool GetMemberByIndex(int index, char* name, swfVALUE* value) = 0;              // [9]
+    virtual bool GetMember(const swfVALUE& name, swfVALUE& value) = 0;                      // [10]
+    virtual bool SetMember(const swfVALUE& name, const swfVALUE& value) = 0;                // [11]
+    virtual void DeleteMember(const char* name, swfVALUE& oldValue) = 0;                    // [12]
+    virtual void CallMethod(const char* name, int argumentCount, swfVALUE* arguments,
+                            swfVALUE& result) = 0;                                          // [13]
+    /** Runs the object as a function. `actions` holds the call, or is null. */
+    virtual void Call(int /*argumentCount*/, swfVALUE* /*arguments*/, swfBASE* /*self*/,
+                      swfACTIONS* /*actions*/) {}                                           // [14]
 };
 
-/**
- * swfSCRIPTOBJECT @ vtable 0x82074D0C
- * 
- * ActionScript object representation. Handles script-side object instances
- * and their properties/methods.
- */
+/** Plain object with members. [vtable @ 0x82074D14] */
 class swfSCRIPTOBJECT : public swfBASE {
 public:
-    swfSCRIPTOBJECT();  // @ 0x823F8AE0 | size: 0x64
-    virtual ~swfSCRIPTOBJECT();  // @ 0x823F8B70 | size: 0x70
+    swfSCRIPTOBJECT() = default;
+    ~swfSCRIPTOBJECT() override;                                // [0] @ 0x823F8B70 (body 0x823F8AE0)
 
-    virtual void EnumerateMembers();  // @ 0x823FED10 | size: 0x8
-    virtual int GetMemberCount();  // @ 0x823F8B48 | size: 0x24
-    virtual int VisitMembers();  // @ 0x823FC1A0 | size: 0x8
-    virtual bool GetMember(const char* name, void* result);  // @ 0x823FBFC0 | size: 0x1DC
-    virtual void SetMember(const char* name, void* value);  // @ 0x823FC8A8 | size: 0x5C
-    virtual void DeleteMember(const char* name);  // @ 0x823FC848 | size: 0x60
-    virtual void Invoke(const char* methodName, void* args, int argCount, void* outResult);  // @ 0x823FEA28 | size: 0x120
+    static void* operator new(size_t size) noexcept;
+    static void operator delete(void* memory);
 
-protected:
-    void* m_pNext;          // +0x04 - linked list next pointer
-    void* m_pPrev;          // +0x08 - linked list prev pointer
-    void* m_pMemberTable;   // +0x0C - SYMTAB member table pointer
+    void GotoFrame(uint16_t, bool) override {}
+    void NextFrame(bool) override {}
+    void PrevFrame() override {}
+    void Play() override {}
+    void Stop() override {}
+    void Mark() override;                                       // [6]  @ 0x823FED10
+    swfINSTANCE* PlaceChild(uint16_t, uint16_t, swfOBJECT*) override { return nullptr; }
+    int GetMemberCount() override;                              // [8]  @ 0x823F8B48
+    bool GetMemberByIndex(int index, char* name, swfVALUE* value) override;     // [9]  @ 0x823FC1A0
+    bool GetMember(const swfVALUE& name, swfVALUE& value) override;             // [10] @ 0x823FBFC0
+    bool SetMember(const swfVALUE& name, const swfVALUE& value) override;       // [11] @ 0x823FC8A8
+    void DeleteMember(const char* name, swfVALUE& oldValue) override;           // [12] @ 0x823FC848
+    void CallMethod(const char* name, int argumentCount, swfVALUE* arguments,
+                    swfVALUE& result) override;                                 // [13] @ 0x823FEA28
+
+    swfSYMTAB m_members;                        // +0x04
+    swfSCRIPTOBJECT* m_pPrototype = nullptr;    // +0x0C
 };
 
-/**
- * swfCONTEXT @ vtable 0x82074D4C
- * 
- * Flash execution context. Manages the runtime environment for ActionScript
- * execution including variable scope and function calls.
- */
-class swfCONTEXT : public swfBASE {
-public:
-    virtual ~swfCONTEXT();  // @ 0x823F8FF0 | size: 0x50
-    virtual void ScalarDestructor(int flags);  // @ 0x823F90C8 | size: 0x16C
-    virtual void Execute();  // @ 0x823F9238 | size: 0x44
-};
-
-/**
- * swfFILE @ vtable 0x82074D8C
- * 
- * Represents a loaded SWF file. Manages the file's resources including
- * sprites, fonts, shapes, and ActionScript bytecode.
- */
-class swfFILE : public swfBASE {
-public:
-    virtual ~swfFILE();  // @ 0x823F8BE0 | size: 0xDC
-    virtual float FindExportFrame(float frameRate, const char* labelName, void* context);  // @ 0x823F9DC8 | size: 0xD4
-};
-
-/**
- * swfINSTANCE @ vtable 0x82074DCC
- * 
- * Instance of a Flash display object on stage. Represents a placed sprite,
- * shape, or other visual element with transform and properties.
- */
-class swfINSTANCE : public swfSCRIPTOBJECT {
-public:
-    virtual ~swfINSTANCE();  // @ 0x823FB600 | size: 0x70
-    virtual void GotoFrame(uint16_t targetFrame, uint8_t skipActions);  // @ 0x823FB7A8 | size: 0xF8
-    virtual void NextFrame(void* context);  // @ 0x823FB8A0 | size: 0x7C
-    virtual void PrevFrame();  // @ 0x823FB920 | size: 0x50
-    virtual void MarkDirty();  // @ 0x823FB760 | size: 0x44
-    virtual void SetVisible();  // @ 0x823FB150 | size: 0xC
-    void EnumerateMembers() override;  // @ 0x823FED18 | size: 0xD0
-    virtual void FindOrCreateChildByDepth();  // @ 0x823FC908 | size: 0x144
-    int GetMemberCount() override;  // @ 0x823FB160 | size: 0x28
-    int VisitMembers() override;  // @ 0x823FBF98 | size: 0x28
-    bool GetMember(const char* name, void* result) override;  // @ 0x823FB970 | size: 0x624
-    void SetMember(const char* name, void* value) override;  // @ 0x823FC1A8 | size: 0x5F0
-    void DeleteMember(const char* name) override;  // @ 0x823FABC0 | size: 0xE8
-    void Invoke(const char* methodName, void* args, int argCount, void* outResult) override;  // @ 0x823FE500 | size: 0x3D0
-};
-
-/**
- * swfACTIONFUNC @ vtable 0x82074E0C
- * 
- * ActionScript function object. Represents a callable function in the
- * ActionScript VM with bytecode and execution context.
- */
-class swfACTIONFUNC : public swfSCRIPTOBJECT {
-public:
-    virtual ~swfACTIONFUNC();  // @ 0x82403460
-    virtual void ScalarDtor(int flags);  // @ 0x823FF4E8
-    virtual void NextFrame();  // @ 0x823FF500
-    virtual void PrevFrame();  // @ 0x823FF518
-    virtual void MarkDirty();  // @ 0x823FF530
-    virtual void SetVisible();  // @ 0x823FF548
-    void EnumerateMembers() override;  // @ 0x823FF560
-    virtual void VisitChildren();  // @ 0x823FF578
-    int GetMemberCount() override;  // @ 0x823FF2A8 | size: 0x44
-    int VisitMembers() override;  // @ 0x823FF3C0 | size: 0xDC
-    bool GetMember(const char* name, void* result) override;  // @ 0x823FF2F0 | size: 0xCC
-    void SetMember(const char* name, void* value) override;  // @ 0x823FF4A0 | size: 0x14
-    void DeleteMember(const char* name) override;  // @ 0x823FF4B8 | size: 0x14
-    void Invoke(const char* methodName, void* args, int argCount, void* outResult) override;  // @ 0x823FF4D0
-    virtual void Execute(void* args, int argCount, void* thisArg, int flags);  // [14] @ 0x823FF590 — AS function call entry
-
-    // ── member fields ──
-    uint8_t     _padAction04[120];   // padding after swfSCRIPTOBJECT fields
-    int         m_localCount;        // +132 (0x84)
-    uint8_t     _padLocalTable[7192]; // local name table (+136 .. +7327)
-    void*       m_pLocalValues;      // +7328 (0x1CA0)
-    // m_pInnerObject at +7332 wraps a swfINSTANCE (MovieClip) for AS closures.
-    // Declared as swfINSTANCE* so forwarding thunks can use virtual dispatch.
-    swfINSTANCE* m_pInnerObject;     // +7332 (0x1CA4)
-};
-
-/**
- * swfSCRIPTARRAY @ vtable 0x82074E4C
- * 
- * ActionScript array object. Implements dynamic arrays accessible from
- * ActionScript code.
- */
+/** Array made by `new Array()`. [vtable @ 0x8207535C] */
 class swfSCRIPTARRAY : public swfSCRIPTOBJECT {
 public:
-    virtual ~swfSCRIPTARRAY();  // @ 0x823FF218 | size: 0x8C
-    bool GetMember(const char* name, void* result) override;  // @ 0x823FEB48 | size: 0xF0
-    void SetMember(const char* name, void* value) override;  // @ 0x823FEC38 | size: 0x70
+    swfSCRIPTARRAY() = default;
+    ~swfSCRIPTARRAY() override;                                 // [0] @ 0x823FF218
+
+    static void* operator new(size_t size) noexcept;
+    static void operator delete(void* memory);
+
+    bool GetMemberByIndex(int, char*, swfVALUE*) override { return false; }     // [9]
+    bool GetMember(const swfVALUE& name, swfVALUE& value) override;             // [10] @ 0x823FEB48
+    bool SetMember(const swfVALUE& name, const swfVALUE& value) override;       // [11] @ 0x823FEC38
+
+    /** The function `Array` of the scripts. @ 0x823FDB08 */
+    static void Construct(swfBASE* self, int argumentCount, swfVALUE* arguments, swfVALUE* result);
+
+private:
+    swfVALUE* m_pElements = nullptr;    // +0x10
+    uint16_t m_count = 0;               // +0x14
+    uint16_t m_capacity = 0;            // +0x16
 };
 
-/**
- * swfOBJECT @ vtable 0x82074E8C
- * 
- * Generic Flash object. Base for display list objects that can be
- * instantiated and placed on the stage.
- */
-class swfOBJECT : public swfBASE {
+// ─── Instances ───────────────────────────────────────────────────────────────
+
+/** x' = a * x + c * y + x0,  y' = b * x + d * y + y0 */
+struct swfMATRIX {
+    float m_a, m_b;
+    float m_c, m_d;
+    float m_x, m_y;
+
+    void SetRotation(float degrees);                                    // @ 0x823FA2A0
+    void SetProduct(const swfMATRIX& first, const swfMATRIX& second);   // @ 0x823FA1E0
+};
+
+/** Colour change: factor in 1/64 and summand in units of four, for red, green, blue and alpha. */
+struct swfCXFORM {
+    int8_t m_multiply[4];
+    int8_t m_add[4];
+
+    void SetIdentity();
+
+    /** The transform of a child inside its parent, with the parent's colour on top. @ 0x823FAE98 */
+    void SetProduct(const swfCXFORM& local, const swfCXFORM& parent, uint32_t rgb, uint8_t alpha);
+
+    /** The changed colour, with its alpha multiplied by `alpha` / 255. Colours are ARGB. */
+    uint32_t Apply(uint32_t color, uint8_t alpha) const;
+};
+
+/** How an instance is drawn. */
+struct swfDRAWSTATE {
+    swfDRAWSTATE();                         // @ 0x823FA320
+    ~swfDRAWSTATE();                        // inlined
+
+    /** Splits the matrix of a PlaceObject tag into rotation, scale and the rest. @ 0x82407C60 */
+    void SetPlacement(const swfMATRIX& matrix);
+    void UpdateMatrix();                    // @ 0x823FB018
+
+    bool IsHidden() const { return m_worldColor.m_multiply[3] == 0; }
+
+    uint32_t GetRgb() const {
+        return static_cast<uint32_t>(m_color[0] << 16 | m_color[1] << 8 | m_color[2]);
+    }
+
+    swfMATRIX m_localMatrix;                // +0x00  from the parts below
+    swfMATRIX m_worldMatrix;                // +0x18
+    swfCXFORM m_localColor;                 // +0x30
+    swfCXFORM m_worldColor;                 // +0x38
+    swfSTRING* m_pText = nullptr;           // +0x40  replaces the text of a text field
+    uint8_t m_color[4];                     // +0x44  text colour and alpha
+    float m_placedRotation = 0.0f;          // +0x48  degrees
+    float m_rotation = 0.0f;                // +0x4C  replaces m_placedRotation unless 0
+    float m_placedX = 0.0f;                 // +0x50
+    float m_placedY = 0.0f;                 // +0x54
+    float m_placedScaleX = 100.0f;          // +0x58
+    float m_placedScaleY = 100.0f;          // +0x5C
+    float m_scaleX = 100.0f;                // +0x60  these two replace the placed scale
+    float m_scaleY = 100.0f;                // +0x64  unless both are 100
+    float m_x = 0.0f;                       // +0x68  added to the placed position
+    float m_y = 0.0f;                       // +0x6C
+    swfMATRIX m_shear;                      // +0x70
+    grcTexture* m_pTexture = nullptr;       // +0x88  set by `__texturename`
+    bool m_bTextureSet = false;             // +0x8C  shapes keep the current texture
+    bool m_bMatrixChanged = false;          // +0x8D  not initialised in the original
+    int32_t m_drawCallback = -1;            // +0x90  set by `__drawcallback`, handed to the game
+    bool m_bSeamFix = false;                // +0x94
+};
+
+/** A character on the stage. [vtable @ 0x820750A4] */
+class swfINSTANCE : public swfBASE {
 public:
-    virtual ~swfOBJECT();
+    static constexpr uint32_t kEventLoad = 1;
+    static constexpr uint32_t kEventEnterFrame = 2;
+
+    swfINSTANCE();                                              // @ 0x823FB570
+    ~swfINSTANCE() override;                                    // [0] @ 0x823FB600 (body 0x823FB670)
+
+    static void* operator new(size_t size) noexcept;
+    static void operator delete(void* memory);
+
+    void GotoFrame(uint16_t frame, bool execute) override;  // [1]  @ 0x823FB7A8
+    void NextFrame(bool execute) override;                  // [2]  @ 0x823FB8A0
+    void PrevFrame() override;                                  // [3]  @ 0x823FB920
+    void Play() override;                                       // [4]  @ 0x823FB760
+    void Stop() override;                                       // [5]  @ 0x823FB150
+    void Mark() override;                                       // [6]  @ 0x823FED18
+    swfINSTANCE* PlaceChild(uint16_t depth, uint16_t clipDepth, swfOBJECT* object) override;    // [7] @ 0x823FC908
+    int GetMemberCount() override;                              // [8]  @ 0x823FB160
+    bool GetMemberByIndex(int index, char* name, swfVALUE* value) override;     // [9]  @ 0x823FBF98
+    bool GetMember(const swfVALUE& name, swfVALUE& value) override;             // [10] @ 0x823FB970
+    bool SetMember(const swfVALUE& name, const swfVALUE& value) override;       // [11] @ 0x823FC1A8
+    void DeleteMember(const char* name, swfVALUE& oldValue) override;           // [12] @ 0x823FC798
+    void CallMethod(const char* name, int argumentCount, swfVALUE* arguments,
+                    swfVALUE& result) override;                                 // [13] @ 0x823FE500
+
+    void Update();                                              // @ 0x823FD078
+    void Draw(const swfDRAWSTATE& parent);                      // @ 0x823FD450
+
+    void SetObject(swfOBJECT* object);                          // inlined
+    swfINSTANCE* FindChild(uint16_t depth) const;               // inlined
+    /** The link that points to the child at `depth`, or to the place for it. */
+    swfINSTANCE** FindChildLink(uint16_t depth);                // inlined
+    /** Depth plus the depths of all parents. */
+    uint16_t GetTotalDepth() const;                             // inlined
+
+    void SetEventHandlers(uint32_t unk1, swfEVENTHANDLER* handlers, int count);       // @ 0x823FD320
+    /** Runs the handlers for any of the events. */
+    void FireEvent(uint32_t events);                            // @ 0x823FD3E8
+
+    void DeleteEvents();                                        // inlined
+
+    float GetWidth(float* left);                                // @ 0x823FEF98
+    float GetHeight(float* top);                                // @ 0x823FF0D8
+
+    swfINSTANCE* AttachMovie(const char* exportName, const char* instanceName, int depth,
+                             swfBASE* members);                 // @ 0x823FEDE8
+
+    /** Calls a global function, or else a method of `MovieClip`. @ 0x823FE8D0 */
+    void CallGlobalMethod(const char* name, int argumentCount, swfVALUE* arguments, swfVALUE& result);
+
+    /** Appends this instance and its children to the list of possible focuses. @ 0x823FCA50 */
+    void CollectFocusCandidates();
+
+    /** Moves the focus with the direction keys, or searches one when there is none. @ 0x823FCB68 */
+    void UpdateFocus();
+
+    swfOBJECT* m_pObject = nullptr;             // +0x04
+    swfDRAWSTATE m_drawState;                   // +0x08
+    swfSCRIPTOBJECT* m_pMembers = nullptr;      // +0xA0  created by the first unknown member
+    uint16_t m_frame = 0;                       // +0xA4
+    uint16_t m_depth = 0;                       // +0xA6
+    uint16_t m_clipDepth = 0;                   // +0xA8  0: not a mask
+    bool m_bPlaying = true;                     // +0xAA
+    bool m_bPlayRequested = false;              // +0xAB
+    bool m_bStopRequested = false;              // +0xAC
+    bool m_bCanFocus = false;                   // +0xAD  drawn at rest in the last frame
+    bool m_bInitialized = false;                // +0xAE  DoInitAction has run
+    bool m_bVisible = false;                    // +0xAF
+    swfINSTANCE* m_pParent = nullptr;           // +0xB0
+    swfINSTANCE* m_pFirstChild = nullptr;       // +0xB4  sorted by depth
+    swfINSTANCE* m_pNextSibling = nullptr;      // +0xB8
+    const char* m_name = nullptr;               // +0xBC
+    uint8_t m_unkC0 = 0;                        // +0xC0  only cleared
+    uint32_t m_unkC4 = 0;                       // +0xC4  from the PlaceObject tag, not read
+    struct EventNode;
+    EventNode* m_pEvents = nullptr;             // +0xC8
+    swfBASE* m_pOnEnterFrame = nullptr;         // +0xCC
+    swfBASE* m_pOnRelease = nullptr;            // +0xD0
 };
 
-/**
- * swfSPRITE @ vtable 0x82074ECC
- * 
- * Flash sprite/movie clip. Contains timeline, frames, and child objects.
- * The primary container for animated Flash content.
- */
-class swfSPRITE : public swfOBJECT {
+/** Entry in the list of event handlers of an instance. */
+struct swfINSTANCE::EventNode {
+    static void* operator new(size_t size) noexcept;
+    static void operator delete(void* memory);
+
+    swfEVENTHANDLER* m_pHandler;    // +0x00
+    EventNode* m_pNext;             // +0x04
+};
+
+// ─── Context ─────────────────────────────────────────────────────────────────
+
+/** A running movie. The game exchanges data with it through global variables. [vtable @ 0x82074D58] */
+class swfCONTEXT {
 public:
-    virtual ~swfSPRITE();
+    swfCONTEXT(swfFILE* file, uint16_t instanceCount, uint16_t eventCount, uint16_t symbolCount,
+               uint16_t objectCount, int32_t stringBytes);      // @ 0x823F8D08
+    virtual ~swfCONTEXT();                                      // [0] @ 0x823F8FF0 (body 0x823F9B80)
+
+    /** Runs the frames that are due. With `onlyOne` the rest of the time is dropped. */
+    virtual void Advance(float seconds, bool onlyOne, bool updateInput);    // [1] @ 0x823F90C8
+    virtual void Draw();                                                    // [2] @ 0x823F9238
+
+    /** Throws the instances and variables away and starts again. @ 0x823F9868 */
+    void Restart();
+
+    swfVALUE* FindVariable(const char* name);                   // @ 0x823F9280  null when absent
+    swfVALUE* FindOrAddVariable(const char* name);              // @ 0x823F9318  new ones are the int 0
+    bool ReadInt(const char* name, int32_t* value);             // @ 0x823F9808  false when absent
+    bool GetArrayElement(const char* name, int index, swfVALUE& value);         // @ 0x823F93D0
+    bool SetArrayElement(const char* name, int index, const swfVALUE& value);   // @ 0x823F94B8
+    bool SetArrayElement(const char* name, int row, int column, const swfVALUE& value);     // @ 0x823F96D0
+    /** The original function is a copy for "LIST_CONTROLLER", 0, 2, the only use. @ 0x823F9600 */
+    bool GetArrayElement(const char* name, int row, int column, swfVALUE& value);
+
+    void SetInt(const char* name, int32_t value) {
+        if (swfVALUE* const variable = FindOrAddVariable(name)) {
+            variable->m_int = value;
+            variable->m_type = SWF_VALUE_INT;
+        }
+    }
+
+    /** The movie keeps the pointer, so the text must outlive the screen. */
+    void SetString(const char* name, const char* text) {
+        if (swfVALUE* const variable = FindOrAddVariable(name)) {
+            variable->m_string = text;
+            variable->m_type = SWF_VALUE_STRING;
+        }
+    }
+
+    /** Makes the pools, and with `withVariables` the scopes, of this context the current ones. @ 0x823F9040 */
+    void Bind(bool withVariables);
+    void Unbind();                                              // inlined
+
+    netCallback m_drawCallback;         // +0x04  called for instances with a `__drawcallback`
+    float m_time;                       // +0x14  time since the last frame
+    swfFILE* m_pFile;                   // +0x18
+    swfINSTANCE* m_pRoot;               // +0x1C
+    swfINSTANCE* m_pFocus;              // +0x20
+    atPoolBase m_instancePool;          // +0x24
+    atPoolBase m_eventPool;             // +0x38
+    atPoolBase m_symbolPool;            // +0x4C
+    atPoolBase m_objectPool;            // +0x60
+    atPoolBase m_arrayPool;             // +0x74
+    atPoolBase m_stringPool;            // +0x88
+    swfSYMTAB* m_pBuiltins;             // +0x9C  classes and functions of the player
+    swfSCRIPTOBJECT* m_pGlobal;         // +0xA0  `_global`: the variables of the movie
+    swfSCRIPTOBJECT* m_pStage;          // +0xA4  `Stage`
+    bool m_bAdvancing;                  // +0xA8  stays bound
+
+private:
+    void CreateScopes();                // inlined
 };
 
-/**
- * swfFONT @ vtable 0x82074F0C
- * 
- * Flash font definition. Contains glyph shapes and metrics for text
- * rendering in the Flash UI.
- */
-class swfFONT : public swfOBJECT {
-public:
-    virtual ~swfFONT();
-};
-
-/**
- * swfTEXT @ vtable 0x82074F4C
- * 
- * Static text field. Represents non-editable text placed in the Flash
- * authoring tool.
- */
-class swfTEXT : public swfOBJECT {
-public:
-    virtual ~swfTEXT();
-};
-
-/**
- * swfEDITTEXT @ vtable 0x82074F8C
- * 
- * Dynamic/editable text field. Supports user input and dynamic text
- * updates from ActionScript.
- */
-class swfEDITTEXT : public swfOBJECT {
-public:
-    virtual ~swfEDITTEXT();
-};
-
-/**
- * swfSHAPE @ vtable 0x82074FCC
- * 
- * Vector shape definition. Contains fill styles, line styles, and
- * edge records for rendering vector graphics.
- */
-class swfSHAPE : public swfOBJECT {
-public:
-    virtual ~swfSHAPE();
-};
-
-/**
- * swfBUTTON @ vtable 0x8207500C
- * 
- * Interactive button. Handles mouse events and button state transitions
- * (up, over, down).
- */
-class swfBUTTON : public swfOBJECT {
-public:
-    virtual ~swfBUTTON();
-};
-
-/**
- * swfBITMAP @ vtable 0x8207504C
- * 
- * Bitmap image resource. Represents raster images embedded in or loaded
- * by the SWF file.
- */
-class swfBITMAP : public swfOBJECT {
-public:
-    virtual ~swfBITMAP();
-};
-
-/**
- * swfCMD @ vtable 0x8207508C
- * 
- * Base class for SWF tag commands. Represents operations in the SWF
- * bytecode stream.
- */
-class swfCMD : public swfBASE {
-public:
-    virtual ~swfCMD();
-};
-
-/**
- * swfCMD_DoAction @ vtable 0x820750CC
- * 
- * DoAction tag. Contains ActionScript bytecode to execute when the
- * playhead reaches this frame.
- */
-class swfCMD_DoAction : public swfCMD {
-public:
-    virtual ~swfCMD_DoAction();
-};
-
-/**
- * swfCMD_DoInitAction @ vtable 0x8207510C
- * 
- * DoInitAction tag. Executes ActionScript initialization code for a
- * sprite, runs once when the sprite is first instantiated.
- */
-class swfCMD_DoInitAction : public swfCMD {
-public:
-    virtual ~swfCMD_DoInitAction();
-    virtual void Cleanup();  // @ 0x821EFC00 | size: 0x10
-};
-
-/**
- * swfCMD_PlaceObject2 @ vtable 0x8207514C
- * 
- * PlaceObject2 tag. Places, moves, or modifies an object on the display
- * list with transform, color, and clip actions.
- */
-class swfCMD_PlaceObject2 : public swfCMD {
-public:
-    virtual ~swfCMD_PlaceObject2();
-};
-
-/**
- * swfCMD_PlaceObject2ClipEvent @ vtable 0x8207518C
- * 
- * Clip event handler for PlaceObject2. Defines ActionScript code to
- * execute in response to movie clip events (load, enterFrame, etc).
- */
-class swfCMD_PlaceObject2ClipEvent : public swfBASE {
-public:
-    virtual ~swfCMD_PlaceObject2ClipEvent();
-};
-
-/**
- * swfCMD_RemoveObject2 @ vtable 0x820751CC
- * 
- * RemoveObject2 tag. Removes an object from the display list at the
- * specified depth.
- */
-class swfCMD_RemoveObject2 : public swfCMD {
-public:
-    virtual ~swfCMD_RemoveObject2();
-};
-
-} // namespace rage
+}  // namespace rage

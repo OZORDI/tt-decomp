@@ -11,17 +11,24 @@
 #include "pong_creature.hpp"
 
 #include "anim/pcr_anim_events.hpp"
-#include "anim/undecompiled_classes.hpp"
 #include "creature_internal.hpp"
 #include "creature_slots.hpp"
 #include "frag_type.hpp"
+#include "fx_cloth.hpp"
+#include "locomotion_state_internal.hpp"
+#include "look_at_driver.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
 
 #include "game/pong_graphics_manager.hpp"
+#include "game/pong_motion_blur.hpp"
 #include "globals.h"
 #include "physics/ph_physics.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "game/pong_drawable.hpp"
+#include "rage/animation/ik_solver.hpp"
+#include "rage/animation/anim_math.hpp"
+#include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -32,13 +39,9 @@ extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
-extern uint32_t g_grcDevicePtr;      // @ 0x8260637C  guest address
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
-
-extern const float g_lookAtRefAngle;    // @ 0x8202D10C, 0.5
-extern const float g_lookAtMultiplier;  // @ 0x8202D184, 2.0
 
 namespace rage {
 uint32_t ComputeHash(const char* text);  // @ 0x8223A818
@@ -49,13 +52,10 @@ extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes a
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
 // Not decompiled.
-extern void rage_C668(void* drawable, void* matrices, int count);  // @ 0x8225C668  -1 takes the bone count
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
-extern void pongPlayer_69A0_g(pongCreature* creature);           // @ 0x820C69A0
-extern void pg_AB78_g(CreatureAttachment* attachment, AnimSkeleton* skeleton);  // @ 0x820FAB78
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
-extern void pongCreature_58B8_g(pongCreature* creature, AttachmentState* state, int arg);  // @ 0x820C58B8
+extern void pongCreature_58B8_g(pongCreature* creature, ClothSimulation* simulation, int arg);  // @ 0x820C58B8
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 /** What a player has besides the parts of its model; not identified. */
@@ -64,7 +64,7 @@ struct MatchPlayerProp {
         uint8_t m_pad00[0x140];               // +0x00
         struct Simulation {
             uint8_t             m_pad00[0x0C];    // +0x00
-            AttachmentParticles m_particles;      // +0x0C
+            ClothPoints         m_points;         // +0x0C
         }* m_simulation;                      // +0x140
     };
     struct State {
@@ -103,11 +103,9 @@ void FreeAndClear(T*& memory) {
     memory = nullptr;
 }
 
-/** Makes the attachment's root follow the creature at once instead of trailing behind. */
-void SnapAttachment(CreatureAttachment* attachment) {
-    AttachmentState* state = attachment->m_state;
-    std::memcpy(state->m_rootMatrix, state->m_source->m_matrix, sizeof(state->m_rootMatrix));
-    std::memcpy(state->m_unkF0, state->m_rootMatrix[3], sizeof(state->m_unkF0));
+/** Makes a cloth follow the creature at once instead of trailing behind. */
+void SnapCloth(fxCloth* cloth) {
+    cloth->m_simulation->SetMatrix(cloth->m_simulation->m_instance->m_matrix);
 }
 
 }  // namespace
@@ -124,35 +122,37 @@ void pongCreature::Destruct() {
     DeleteAndClear(m_instance);
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
-    DeleteAndClear(m_unkEC);
+    DeleteAndClear(m_hairData);
     DeleteAndClear(m_animBlock);
 
-    if (m_unkB8) {
-        if (m_unkB8->m_elements) {
-            atSingleton_8620(m_unkB8->m_elements);
+    if (m_ikSolvers) {
+        if (m_ikSolvers->m_elements.begin()) {
+            atSingleton_8620(m_ikSolvers->m_elements.begin());
         }
-        rage_free(m_unkB8);
+        rage_free(m_ikSolvers);
     }
-    m_unkB8 = nullptr;
+    m_ikSolvers = nullptr;
 
-    DeleteAndClear(m_unkB4);
+    DeleteAndClear(m_ikBody);
     if (m_skeleton) {
         AnimSkeleton_Delete(m_skeleton);
     }
     m_skeleton = nullptr;
 
-    if (m_unkB0) {
-        rage_free(*m_unkB0);
-        rage_free(m_unkB0);
+    if (m_headBone) {
+        rage_free(const_cast<char*>(m_headBone->m_name));
+        rage_free(m_headBone);
     }
-    m_unkB0 = nullptr;
+    m_headBone = nullptr;
 
     for (float (*matrices)[16] : m_skinMatrices) {
         rage_free(matrices);
     }
     FreeAndClear(m_unkFC);
-    DeleteAndClear(m_unkF8);
-    DeleteAndClear(m_unkF4);
+    delete m_lookAtController;
+    m_lookAtController = nullptr;
+    delete m_lookAtDriver;
+    m_lookAtDriver = nullptr;
     FreeAndClear(m_unk100);
     DeleteAndClear(m_type);
 
@@ -200,8 +200,8 @@ void pongCreature::StoreSkinMatrices() {
         return;
     }
 
-    const CreatureModel* model = m_type->m_drawable->m_lods[0]->m_models[0];
-    if (model->m_isSkinned & 1) {
+    const grmModel* model = (*m_type->m_drawable->m_lodGroup.m_pLods[0])[0];
+    if (model->m_flags & grmModel::kMeshIsSkinned) {
         AnimSkeleton_GetSkinMatrices(m_skeleton, matrices);
     } else {
         std::memcpy(matrices, m_skeleton->m_boneMatrices, m_skeleton->m_data->m_boneCount * sizeof(matrices[0]));
@@ -211,44 +211,29 @@ void pongCreature::StoreSkinMatrices() {
 /** pongCreature::DrawShadow @ 0x820C60C8 | size: 0xB4 [slot 5] */
 void pongCreature::DrawShadow(bool useThirdLod) {
     float (*matrices)[16] = m_skinMatrices[g_phFrameCounter];
-    CreatureDrawable* drawable = m_type->m_drawable;
-    CreatureLod* lod = useThirdLod ? drawable->m_lods[2] : drawable->m_lods[0];
+    pongDrawable* drawable = m_type->m_drawable;
+    rmcLod* lod = drawable->m_lodGroup.m_pLods[useThirdLod ? 2 : 0];
     if (!lod) {
         return;
     }
-    rage_C668(drawable, matrices, -1);
+    drawable->SetBoneMatrices(reinterpret_cast<const rage::cmMatrix34*>(matrices), -1);
     pongGraphicsManager::DrawModels(
-        *reinterpret_cast<const atArray<grmModel*>*>(lod), *static_cast<grmShader*>(g_phShadowAtlasSlot),
-        *phGuestPtr<const grmShaderGroup>(drawable->m_unk04), reinterpret_cast<const rage::cmMatrix34*>(matrices),
+        *lod, *static_cast<grmShader*>(g_phShadowAtlasSlot),
+        *drawable->m_pShaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
 }
 
 /**
  * pongCreature::Reset @ 0x820C6840 | size: 0x160 [slot 3]
  *
- * Clears the objects at +0xF4 and +0xF8 when they are in use, the physics
- * state and the blenders, then puts the creature back at its rest position.
+ * Clears what the creature looks at, the physics state and the blenders, then
+ * puts the creature back at its rest position.
  */
 void pongCreature::Reset(void* world, void* scene) {
-    if (m_hasUnkF4) {
-        CallSlot(m_unkF4, 1);
-        void** vtable = *(void***)m_unkF4;
-        ((void (*)(void*, int))vtable[5])(m_unkF4, 0);
-
-        CreatureUnkF8* state = m_unkF8;
-        CallSlot(state->m_unk34, 1);
-        state->m_unk3C = 0;
-        state->m_unk40 = 0;
-        state->m_unk41 = 0;
-        std::memset(state->m_unk10, 0, sizeof(state->m_unk10));
-        state->m_unk20 = 1;
-        if (state->m_unk30) {
-            CreatureUnkF8::Part* part = state->m_unk30;
-            std::memset(part->m_unk04, 0, sizeof(part->m_unk04));
-            std::memset(part->m_unk10, 0, sizeof(part->m_unk10));
-            part->m_unk08 = 0;
-            part->m_unk20 = 0.0f;
-        }
+    if (m_hasLookAt) {
+        m_lookAtDriver->Reset();
+        m_lookAtDriver->Start(false);
+        m_lookAtController->Reset();
     }
 
     phUpdateObject_Reset(&m_update, world, scene);
@@ -291,7 +276,7 @@ void pongCreature_7CE8_g(pongCreature* creature, const char* caller, const float
 /**
  * pongCreature_Teleport @ 0x820C7A28 | size: 0x24C
  *
- * Attachments that are simulated are moved along on request; the objects
+ * Cloths are moved along on request; the objects
  * registered with the player and the renderer are told that the jump was not
  * a movement.
  */
@@ -300,28 +285,28 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
     nop_8240E6D0("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", creature->m_playerIndex,
                  (double)matrix[12], (double)matrix[13], (double)matrix[14]);
 
-    CreatureAttachment* attachmentA = creature->m_type->m_drawable->m_attachmentA;
-    CreatureAttachment* attachmentB = creature->m_type->m_drawable->m_attachmentB;
-    const bool hasAttachment = attachmentA || attachmentB;
+    fxCloth* clothA = creature->m_type->m_drawable->m_pShirt;
+    fxCloth* clothB = creature->m_type->m_drawable->m_pShorts;
+    const bool hasCloth = clothA || clothB;
 
-    if (resetSimulated && hasAttachment && notify) {
-        pongPlayer_69A0_g(creature);
+    if (resetSimulated && hasCloth && notify) {
+        creature->UpdatePose();
     }
     if (!skipInstance) {
         pongCreature_8FA8_g(creature->m_instance, matrix);
     }
-    if (resetSimulated && hasAttachment) {
-        if (attachmentA) {
-            SnapAttachment(attachmentA);
+    if (resetSimulated && hasCloth) {
+        if (clothA) {
+            SnapCloth(clothA);
         }
-        if (attachmentB) {
-            SnapAttachment(attachmentB);
+        if (clothB) {
+            SnapCloth(clothB);
         }
-        if (attachmentA) {
-            pg_AB78_g(attachmentA, creature->m_skeleton);
+        if (clothA) {
+            clothA->Reset(creature->m_skeleton);
         }
-        if (attachmentB) {
-            pg_AB78_g(attachmentB, creature->m_skeleton);
+        if (clothB) {
+            clothB->Reset(creature->m_skeleton);
         }
     }
 
@@ -333,9 +318,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         player->m_unk181C->m_wasTeleported = 1;
     }
 
-    // One flag per frame in flight, in the block at 0x8260637C.
-    uint8_t* frameFlags = (uint8_t*)(uintptr_t)g_grcDevicePtr + 0x91;
-    frameFlags[g_phFrameIndex] = 1;
+    g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
 /** pongCreature_8FA8_g @ 0x820C8FA8 | size: 0xE8 */
@@ -364,7 +347,7 @@ CreatureAnimationRequest g_creatureAnimationRequests[2] = {     // built @ 0x825
  * step, so that the turn does not give them any speed. The project's name for
  * it is wrong.
  */
-static void RotateParticles(AttachmentParticles& particles, const phMat44& rotation) {
+static void RotatePoints(ClothPoints& points, const phMat44& rotation) {
     const auto rotate = [&rotation](float* point) {
         const float x = point[0];
         const float y = point[1];
@@ -375,9 +358,9 @@ static void RotateParticles(AttachmentParticles& particles, const phMat44& rotat
         point[2] = x * row[0].z + y * row[1].z + z * row[2].z;
         point[3] = point[0];    // left over from the vector code
     };
-    for (int i = 0; i < particles.m_count; ++i) {
-        rotate(particles.m_positions[i]);
-        rotate(particles.m_previousPositions[i]);
+    for (int i = 0; i < points.m_count; ++i) {
+        rotate(points.m_positions[i]);
+        rotate(points.m_previousPositions[i]);
     }
 }
 
@@ -391,20 +374,19 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
     phMat44 turn;
     Matrix_FromAxisAngle(&turn, axis, change);
 
-    const CreatureDrawable* const drawable = creature->m_type->m_drawable;
-    for (CreatureAttachment* attachment : {drawable->m_attachmentA, drawable->m_attachmentB}) {
-        if (attachment) {
-            AttachmentState* const state = attachment->m_state;
-            RotateParticles(state->m_particles, turn);
-            std::memcpy(state->m_rootMatrix, &matrix, sizeof(state->m_rootMatrix));
-            std::memcpy(state->m_unkF0, &matrix.row[3], sizeof(state->m_unkF0));
+    const pongDrawable* const drawable = creature->m_type->m_drawable;
+    for (fxCloth* cloth : {drawable->m_pShirt, drawable->m_pShorts}) {
+        if (cloth) {
+            ClothSimulation* const simulation = cloth->m_simulation;
+            RotatePoints(simulation->m_points, turn);
+            simulation->SetMatrix(&matrix.row[0].x);
         }
     }
 
     const MatchPlayer* const player =
         ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
     if (player->m_unk1800) {
-        RotateParticles(player->m_unk1800->m_state->m_source->m_simulation->m_particles, turn);
+        RotatePoints(player->m_unk1800->m_state->m_source->m_simulation->m_points, turn);
     }
 }
 
@@ -422,27 +404,59 @@ struct RecordedCreature {
     float m_unk20;         // +0x20
 };
 
+static const RecordedCreature* GetRecordedCreature(int32_t playerIndex) {
+    const uint32_t recordings = g_pReplayMgr + 0x1BC40;
+    return reinterpret_cast<const RecordedCreature*>(
+        static_cast<uintptr_t>(recordings + (playerIndex != 0 ? 0xA900 : 0)));
+}
+
+/** The teleport has been carried out. */
+static void ClearPendingTeleport(pongCreature* creature) {
+    creature->m_hasPendingTeleport = 0;
+    PendingTeleport& pending = creature->m_pendingTeleport;
+    for (int i = 0; i < 16; ++i) {
+        const bool isUnused = i == 3 || i == 7 || i == 11;
+        if (!isUnused) {
+            pending.m_matrix[i] = (i == 0 || i == 5 || i == 10) ? 1.0f : 0.0f;
+        }
+    }
+    pending.m_resetSimulated = 0;
+    pending.m_skipInstance = 0;
+    pending.m_wait = 0;
+}
+
 /** Applies the dofs of a recorded frame to the local pose. */
 static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* frame) {
     const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
     const uint32_t* dofs = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(frame->m_dofs));
     for (int i = 0; i < frame->m_dofCount; ++i) {
-        void* dof = reinterpret_cast<void*>(static_cast<uintptr_t>(dofs[i]));
+        AnimDof* dof = reinterpret_cast<AnimDof*>(static_cast<uintptr_t>(dofs[i]));
         if (rootOnly) {
-            LocomotionStateAnim_C288_g(dof, skeleton, 0.0f);
+            AnimSkeleton_ApplyDofRootOnly(dof, 0.0f, skeleton);
         } else {
-            LocomotionStateAnim_C128_g(dof, skeleton, 0.0f);
+            AnimSkeleton_ApplyDof(dof, 0.0f, skeleton);
         }
     }
 }
 
-/** Hands an attachment the new pose and starts its next simulation step. */
-static void StartAttachment(pongCreature* creature, CreatureAttachment* attachment) {
-    attachment->m_timeStep = g_timeManager.m_realFrameTime;
-    attachment->m_skeleton = creature->m_skeleton;
-    sysIpcSetEvent(attachment->m_startEvent);
-    attachment->m_isRunning = 1;
-    pongCreature_58B8_g(creature, attachment->m_state, 0);
+/** Hands a cloth the new pose and starts its next simulation step. */
+static void StartCloth(pongCreature* creature, fxCloth* cloth) {
+    cloth->m_timeStep = g_timeManager.m_realFrameTime;
+    cloth->m_skeleton = creature->m_skeleton;
+    sysIpcSetEvent(cloth->m_startEvent);
+    cloth->m_isRunning = 1;
+    pongCreature_58B8_g(creature, cloth->m_simulation, 0);
+}
+
+/** Starts the next simulation step of both cloths. */
+static void StartCloths(pongCreature* creature) {
+    pongDrawable* drawable = creature->m_type->m_drawable;
+    if (drawable->m_pShirt) {
+        StartCloth(creature, drawable->m_pShirt);
+    }
+    if (drawable->m_pShorts) {
+        StartCloth(creature, drawable->m_pShorts);
+    }
 }
 
 /**
@@ -455,8 +469,7 @@ static void StartAttachment(pongCreature* creature, CreatureAttachment* attachme
 void pongCreature_59C0_g(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
     const uint8_t* gameData = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(g_pReplayMgr));
-    const RecordedCreature* recorded = reinterpret_cast<const RecordedCreature*>(
-        gameData + 0x1BC40 + (creature->m_playerIndex ? 0xA900 : 0));
+    const RecordedCreature* recorded = GetRecordedCreature(creature->m_playerIndex);
 
     pongCreatureInst* instance = creature->m_instance;
     instance->SetSubObjectTransform(instance->m_matrix);
@@ -476,10 +489,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
     pongCreature_6B68_g(creature);
 
-    // Which object this is has not been worked out; it has 16 bytes per player.
-    float fraction = (recorded->m_unk20 >= 0.0f) ? recorded->m_unk20 : 0.0f;
-    fraction = (fraction >= 1.0f) ? 1.0f : fraction;
-    static_cast<float*>(lbl_8271A2F0)[creature->m_playerIndex * 4 + 3] = fraction;
+    static_cast<float*>(lbl_8271A2F0)[creature->m_playerIndex * 4 + 3] = ClampUnit(recorded->m_unk20);
 
     if (creature->m_hasPendingTeleport) {
         PendingTeleport& pending = creature->m_pendingTeleport;
@@ -488,26 +498,49 @@ void pongCreature_59C0_g(void* creaturePtr) {
         } else {
             pongCreature_Teleport(creature, pending.m_matrix, pending.m_resetSimulated, false,
                                   pending.m_skipInstance);
-            creature->m_hasPendingTeleport = 0;
-            for (int i = 0; i < 16; ++i) {
-                const bool isUnused = i == 3 || i == 7 || i == 11;
-                if (!isUnused) {
-                    pending.m_matrix[i] = (i == 0 || i == 5 || i == 10) ? 1.0f : 0.0f;
-                }
-            }
-            pending.m_resetSimulated = 0;
-            pending.m_skipInstance = 0;
-            pending.m_wait = 0;
+            ClearPendingTeleport(creature);
         }
     }
 
-    CreatureDrawable* drawable = creature->m_type->m_drawable;
-    if (drawable->m_attachmentA) {
-        StartAttachment(creature, drawable->m_attachmentA);
+    StartCloths(creature);
+}
+
+/** pongCreature::FinishUpdate @ 0x820C5D18 | size: 0x150 [update slot 7] */
+void pongCreature::FinishUpdate() {
+    if (!m_instance->m_unk120) {
+        return;
     }
-    if (drawable->m_attachmentB) {
-        StartAttachment(creature, drawable->m_attachmentB);
+    UpdatePose();
+    pongCreature_6B68_g(this);
+    if (m_hasPendingTeleport) {
+        pongCreature_Teleport(this, m_pendingTeleport.m_matrix, m_pendingTeleport.m_resetSimulated, true, false);
+        ClearPendingTeleport(this);
+        return;  // the cloths have been moved along
     }
+    StartCloths(this);
+}
+
+/**
+ * pongCreature::ReplayStarting @ 0x820C5780 | size: 0x138
+ *
+ * The creature faces the middle of the table. The name comes from the string
+ * passed to 0x820C7CE8.
+ */
+void pongCreature::ReplayStarting(bool skipInstance) {
+    const RecordedCreature* const recorded = GetRecordedCreature(m_playerIndex);
+
+    alignas(16) float matrix[16];
+    std::memcpy(matrix, g_identityMatrixRef, sizeof(matrix));
+    if (recorded->m_position[2] < 0.0f) {
+        Matrix_RotateYHalfTurn(matrix);
+    }
+    std::memcpy(&matrix[12], recorded->m_position, sizeof(recorded->m_position));
+
+    float* const view = static_cast<float*>(lbl_8271A2F0) + m_playerIndex * 4;
+    view[4] = view[3];
+    view[3] = ClampUnit(recorded->m_unk20);
+
+    pongCreature_7CE8_g(this, "pongCreature::ReplayStarting", matrix, true, false, skipInstance);
 }
 
 /**
@@ -573,13 +606,4 @@ pongAnimationInfo* game_2F80(const pongCreatureType* type, const char* name) {
         }
     }
     return nullptr;
-}
-
-// ---------------------------------------------------------------------------
-// pongBlendLookAtDriver
-// ---------------------------------------------------------------------------
-
-/** pongBlendLookAtDriver::CalculateBlendFactor @ 0x820D0CA0 | size: 0x2C [vtable slot 18] */
-float pongBlendLookAtDriver::CalculateBlendFactor() {
-    return std::fabs(m_unkE0 - g_lookAtRefAngle) * g_lookAtMultiplier * m_unk10;
 }

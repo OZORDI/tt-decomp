@@ -6,12 +6,16 @@
 
 #include <cstdint>
 
+#include "rage/data/resource_map.hpp"
+
 struct pongCreature;
+struct vec3;
 
 /** Vtable @ 0x820280DC. The field names after +0x44 are not confirmed by the original. */
 struct pongMover {
     enum Flags : uint8_t {
         kUseRemoteRestMatrix = 1 << 4,
+        kHasTarget           = 1 << 5,  // the creature is on its way to m_posX and m_posZ
     };
 
     void**        m_vtable;               // +0x00
@@ -19,13 +23,15 @@ struct pongMover {
     float         m_posX;                 // +0x10
     float         m_posZ;                 // +0x14
     float         m_unk18[6];             // +0x18  zeroed by Reset
-    float         m_unk30;                // +0x30  zeroed by Reset
-    float         m_unk34;                // +0x34  zeroed by Reset
-    float         m_unk38[2];             // +0x38  zeroed by Reset
+    float         m_inputX;               // +0x30  wanted movement, seen by the player
+    float         m_inputZ;               // +0x34
+    float         m_velocityX;            // +0x38  the same for the movement of the creature
+    float         m_velocityZ;            // +0x3C
     uint8_t       m_flags;                // +0x40
     uint8_t       m_pad41[3];             // +0x41
     uint32_t      m_playerIndex;          // +0x44
-    float         m_unk48[4];             // +0x48  zeroed by Reset
+    float         m_unk48[4];             // +0x48  zeroed by Reset; [3] is the squared distance from m_posX and
+                                          //        m_posZ at which the creature has arrived
     uint8_t       m_pad58[8];             // +0x58
     float         m_unk60[4];             // +0x60  zeroed by Reset
     pongCreature* m_creature;             // +0x70
@@ -44,7 +50,7 @@ struct pongMover {
     uint32_t      m_unkE4;                // +0xE4
 
     /** Finishes a mover that was loaded as part of a resource. @ 0x820CB5F0 */
-    void InitFromResource(const uint32_t* relocation);
+    void InitFromResource(const rage::ResourceMap& map);
 
     /** Deleting destructor; frees the mover when bit 0 of flags is set. @ 0x820C9EF8 */
     pongMover* Destroy(int flags);
@@ -55,6 +61,15 @@ struct pongMover {
     /** Works out where the creature waits before play. @ 0x820CAC78 */
     static void CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer);
 };
+
+/** The velocity that leads to the target, see pong_mover_steering.cpp. @ 0x820CA640 */
+vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover);
+/** The one that reaches it in the next step, or that of a callback. @ 0x820CA790 */
+vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover);
+/** @ 0x820CA390 */
+void pongMover_UpdateSpeedUp(pongMover* mover);
+/** Slows down before the edges of the area. @ 0x820CA488 */
+void pongMover_LimitAtAreaEdge(const pongMover* mover, float* velocityX, float* velocityZ);
 
 /** Compares the xyz part of all four rows with the identity matrix. @ 0x820C3C70 */
 uint8_t game_3C70(const float* matrix);

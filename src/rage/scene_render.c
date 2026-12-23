@@ -7,7 +7,7 @@
  *
  *   rage_render_default_08D8  @ 0x822C08D8 (576 bytes)
  *     — THE FIRST DRAW CALL.  Builds the per-frame clear-flags word,
- *       updates the render-command ring buffer, calls grcDevice::beginScene
+ *       updates the render-command ring buffer, updates the movies
  *       and grcDevice::clear, then polls input and invokes the page manager.
  *
  *   rage_render_scene_0B18    @ 0x822C0B18 (304 bytes)
@@ -31,14 +31,14 @@
 
 /* ── Forward declarations ─────────────────────────────────────────────────── */
 
-/* Graphics device — beginScene @ 0x82305E78 */
-extern void    grcDevice_beginScene(void* pDevice);
+/* Movies behind the menus: pongMovieMgr::Update @ 0x82305E78 */
+extern void    pongMovieMgr_Update(void* pMovies) __asm__("__ZN12pongMovieMgr6UpdateEv");
 
-/* Graphics device — clear @ 0x82379290 */
+/* pongScrnTransitionMgr::ApplyNext @ 0x82379290 */
 extern void    grcDevice_clear(void* pDevice);
 
-/* Input system — poll controller state @ 0x821C9D68 */
-extern uint8_t io_Input_poll(void* pInput);
+/* gdGameData::IsOnlineMatch @ 0x821C9D68 */
+extern uint8_t io_Input_poll_9D68(const void* pGameData);
 
 /* Page manager — per-frame completion handler @ 0x823CEDE0 */
 extern void    pgRenderThread_completeFrame(void* pPageObj, char flag);
@@ -125,16 +125,16 @@ extern uint8_t* g_renderCmdBufBase;          /* @ 0x8260637C */
 extern void*    g_pRenderSetupObj;           /* @ 0x82606430 */
 
 /*
- * g_pGrcDevice_beginScene — grcDevice instance used for beginScene.
+ * g_pMovieMgr — the movies behind the menus, see ui/movies.hpp.
  * @ 0x8271A81C.
  */
-extern void*    g_pGrcDevice_beginScene;     /* @ 0x8271A81C */
+extern void*    g_pMovieMgr;     /* @ 0x8271A81C */
 
 /*
- * g_pGrcDevice_clear — grcDevice instance used for clear.
+ * g_pScreenTransitions — starts and ends the full-screen effects between two frames.
  * @ 0x8271A320.
  */
-extern void*    g_pGrcDevice_clear;          /* @ 0x8271A320 */
+extern void*    g_pScreenTransitions;        /* @ 0x8271A320 */
 
 /*
  * g_pStencilMgrObj — stencil manager; vtable slot 34 returns a bool
@@ -197,7 +197,7 @@ extern const float g_renderTicksToSecondsB; /* @ 0x82030000 */
  * 4. If m_bClearColor: call vtable slot 32 on g_pRenderSetupObj to set
  *    the GPU clear colour.
  *
- * 5. If m_bClearColor || m_bClearStencil: call grcDevice::beginScene.
+ * 5. If m_bClearColor || m_bClearStencil: call pongMovieMgr::Update.
  *
  * 6. Always call grcDevice::clear (honours the clearFlags bitmask).
  *
@@ -257,11 +257,11 @@ void rage_render_default(void)
 
     /* 5. Begin GPU scene if any colour or stencil clearing is needed. */
     if (pLoop->m_bClearColor || pLoop->m_bClearStencil) {
-        grcDevice_beginScene(g_pGrcDevice_beginScene);
+        pongMovieMgr_Update(g_pMovieMgr);
     }
 
     /* 6. Clear the GPU framebuffer (colour, depth, and/or stencil). */
-    grcDevice_clear(g_pGrcDevice_clear);
+    grcDevice_clear(g_pScreenTransitions);
 
     /* 7. Store per-frame flags into the GPU command buffer. */
     pLoop = g_pShell;
@@ -280,7 +280,7 @@ void rage_render_default(void)
     /* 8. Secondary device path: input poll + page manager notification. */
     if (g_pSecondaryDevice != NULL) {
         /* 8a. Poll controller input; skip the pg path if not ready. */
-        uint8_t inputReady = io_Input_poll(g_pGameData);
+        uint8_t inputReady = io_Input_poll_9D68(g_pGameData);
         if (inputReady == 0) {
             g_frameRenderCounter++;
             return;
@@ -370,7 +370,7 @@ void rage_render_scene(rageSceneRenderCtx* pThis)
     }
 
     /* 6. ═══ FIRST DRAW CALL ═══
-     *    Performs beginScene, clear, and page-manager notification. */
+     *    Performs movie update, clear, and page-manager notification. */
     rage_render_default();
 
     /* 7. Clear the profiling flag now that the GPU work is submitted. */

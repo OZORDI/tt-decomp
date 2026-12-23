@@ -6,7 +6,7 @@
  *
  * The slot number of each method is its index in the vtable at 0x82059C3C.
  * Calls that the original makes through the vtable still go through it. Slots
- * without a method here: 0, 3 (empty), 5, 6, 8, 9, 12, 17, 20, 22, 23 and 44 on.
+ * without a method here do nothing or return a constant: 3, 12, 17, 44 to 65, 67, 68.
  */
 #pragma once
 
@@ -44,19 +44,28 @@ struct phCollider {
     phVec4   m_turn;             // +0x170  rotation, axis times angle
     phVec4   m_lastPush;         // +0x180
     phVec4   m_lastTurn;         // +0x190
-    phVec4   m_unk1A0;           // +0x1A0  sum of m_push and m_lastPush
+    phVec4   m_totalPush;        // +0x1A0  sum of m_push and m_lastPush
     float    m_maxPushSq;        // +0x1B0  largest push passed to ApplyImpulse
     uint32_t m_pMaxPushInstance; // +0x1B4  instance it came from, -1 without a collider
-    uint32_t m_unk1B8;           // +0x1B8
-    uint8_t  m_unk1BC;           // +0x1BC
+    uint32_t m_pLastMaxPushInstance;  // +0x1B8  m_pMaxPushInstance of the step before
+    uint8_t  m_isNearlyStill;    // +0x1BC  see UpdateNearlyStill
     uint8_t  _pad1BD[3];         // +0x1BD
-    uint32_t m_unk1C0;           // +0x1C0
+    int32_t  m_stepsSinceOrthonormalize;  // +0x1C0
     uint8_t  _pad1C4[0x0C];      // +0x1C4
 
+    phCollider* Construct();                                                   // @ 0x822CA808
+    void   Init(void* instance, void* sleep);                                  // @ 0x822CA958
+    void   SetMass(float mass, const phVec4* angInertia);                      // @ 0x822CAB70
+
+    void*  ScalarDestructor(uint32_t flags);                                   // [0]  @ 0x822C1998
     void   Reset();                                                            // [1]  @ 0x822CABE0
     void   Freeze();                                                           // [2]  @ 0x822CAD28
     void   ClearAccumulators();                                                // [4]  @ 0x822CAD78
+    void   Update(float timeStep);                                             // [5]  @ 0x822CAF38
+    void   Move(float timeStep);                                               // [6]  @ 0x822CB070
     void   SyncWithInstance();                                                 // [7]  @ 0x822CB740
+    void   ApplyForces(float timeStep);                                        // [8]  @ 0x822CB3B8
+    void   ApplyImpulses();                                                    // [9]  @ 0x822CB450
     void   ApplyPushAndTurn();                                                 // [10] @ 0x822CB250
     void   MoveInstance();                                                     // [11] @ 0x822CB360
     void   GetInertiaMatrix(phMat44* out) const;                               // [13] @ 0x822CB8B0
@@ -65,7 +74,10 @@ struct phCollider {
     void   GetInvInertiaCrossMatrix(phMat44* out, const phVec4* point) const;  // [16] @ 0x822CB998
     void   GetPointVelocity(const phVec4* point, phVec4* out) const;           // [18] @ 0x822CBC68
     phVec4 GetPointForceVelocity(const phVec4* point, float timeStep) const;   // [19] @ 0x822CBCB8
+    phVec4 GetForceAngVelocity(float timeStep) const;                          // [20] @ 0x822CBE38
     void   GetPointAcceleration(const phVec4* point, phVec4* out) const;       // [21] @ 0x822CBF30
+    void   ApplyLevelGravity();                                                // [22] @ 0x822CC080
+    void   ApplyDamping(float timeStep);                                       // [23] @ 0x822CC128
     void   AccumulatePush(const phVec4* push);                                 // [24] @ 0x822CC700
     void   AccumulateTurn(const phVec4* turn);                                 // [25] @ 0x822CC708
     void   ApplyAngAcceleration(const phVec4* acceleration);                   // [26] @ 0x822CC7B8
@@ -88,6 +100,12 @@ struct phCollider {
     void   SetAngVelocity(const phVec4* angVelocity);                          // [42] @ 0x822CCD28
     void   SetAngMomentum(const phVec4* angMomentum);                          // [43] @ 0x822CCDE0
 
+    void   OrthonormalizeMatrix();                                             // [66] @ 0x822CCFA0
+
+    void Rotate(const phVec4* turn);                                             // @ 0x822CB0E0
+    void UpdateNearlyStill(float timeStep);                                      // @ 0x822CB520
+    void ApplyImpulseNow(const phVec4* impulse, const phVec4* point);            // @ 0x822CCBB8
+    void GetLastMatrixFor(phMat44* out, const phCollider* other) const;          // @ 0x822CCF38
     void UpdateVelocityFromMomentum();        // @ 0x822CCDF0
     void UpdateAngVelocityFromMomentum();     // @ 0x822CCE58
     void CopyMatrixToInstance() const;        // @ 0x822CB680

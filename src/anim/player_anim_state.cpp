@@ -67,7 +67,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
  * for a player on side 0.
  */
 void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* animState) {
-    std::memset(outMotion, 0, sizeof(*outMotion));
+    outMotion->x = outMotion->y = outMotion->z = 0.0f;  // the fourth lane is left alone
     if (!(animState->m_swingPhase <= 0.0f)) {
         return;
     }

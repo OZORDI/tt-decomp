@@ -70,7 +70,6 @@ struct TwoBufferEntry {
 void SetCapacity(CountedArray<Block16>& array, int capacity);    // @ 0x8212D2E8
 void SetCapacity(CountedArray<uint32_t>& array, int capacity);   // @ 0x82133EB8
 void SetCapacity(CountedArray<Block64>& array, int capacity);    // @ 0x8212D1D8
-void InitPointerArray(SmallArray<void*>& array, uint16_t count); // @ 0x821379C8
 
 void Copy(CountedArray<uint16_t>& to, const CountedArray<uint16_t>& from);   // @ 0x8212FE60
 void Copy(WordTable& to, const WordTable& from);                             // @ 0x8212B690
@@ -112,27 +111,6 @@ struct BytePairArray {
     uint8_t  m_capacity = 0;
 };
 void SetCount(BytePairArray& arrays, uint8_t count);             // @ 0x82118BB0
-
-/** Default values of a pongSurface (vtable @ 0x8204F70C). */
-struct SurfaceDefaults {
-    int32_t     m_unk04 = 2;             // +0x04
-    const char* m_name = "default";      // +0x08
-    float       m_unk0C = 0.5f;
-    float       m_unk10 = 0.1f;
-    float       m_unk14 = 1.0f;
-    float       m_unk18 = 0.0f;
-    float       m_unk1C = 1.0f;
-    float       m_unk20 = 0.0f;
-    float       m_unk24 = 0.0f;
-    int16_t     m_unk28 = -1;
-    int16_t     m_unk2A = -1;
-    float       m_unk2C = 0.25f;
-    float       m_unk30 = 0.5f;
-    int16_t     m_unk34 = -1;
-    int16_t     m_unk36 = -1;
-    uint16_t    m_unk38 = 0;
-};
-void InitSurfaces(SmallArray<SurfaceDefaults>& array, uint16_t count);   // @ 0x8222A838
 
 /**
  * History of 120 samples, 2 seconds at 60 frames per second.
@@ -231,23 +209,6 @@ void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const 
 
 // ── menu and Flash code ─────────────────────────────────────────────────────
 
-/** Value of a script variable. */
-struct ScriptValue {
-    enum Type : int32_t {
-        kNothing0 = 0, kNothing1 = 1,    // both count as false
-        kBool = 2, kInt = 3, kFloat = 4, kPointer = 5,
-    };
-
-    union {
-        uint8_t  m_bool;
-        int32_t  m_int;
-        float    m_float;
-        uint32_t m_pointer;
-    };                                                   // +0x00
-    Type m_type;                                         // +0x04
-};
-bool IsTrue(const ScriptValue& value);                   // @ 0x823FA420
-
 /** Table of up to 8 named entries. What an entry describes is not known. */
 struct NamedEntryTable {
     struct Entry {
@@ -266,47 +227,5 @@ struct NumberedEntry {
     uint32_t m_number;                                   // +0x04
 };
 int CompareNumbers(const NumberedEntry* a, const NumberedEntry* b);   // @ 0x82329E68
-
-// ── serialization ───────────────────────────────────────────────────────────
-
-/** rage::datSerialize. Only the functions used here are declared; the comments give the slots. */
-class Serializer {
-public:
-    virtual ~Serializer() = default;
-    virtual void Word(uint32_t& value) = 0;                   // [2]
-    virtual void Int(int32_t& value) = 0;                     // [3]
-    virtual void Short(uint16_t& value) = 0;                  // [6]
-    virtual void WriteText(const char* text) = 0;             // [10]
-    virtual void ReadText(char* text, int size) = 0;          // [11]
-
-    bool IsLoading() const { return (m_flags & 1) != 0; }
-
-    uint32_t m_flags = 0;   // +0x04
-};
-
-/** Arguments for a string. With m_ppText null the buffer has a fixed size and the length is not stored. */
-struct TextField {
-    char*    m_text;       // +0x00
-    int32_t  m_size;       // +0x04
-    char**   m_ppText;     // +0x08  where the owner keeps the buffer
-    int32_t* m_pSize;      // +0x0C
-};
-
-/** Arguments for an array. With m_ppData null the array cannot grow. */
-template <class T, class Count>
-struct ArrayField {
-    T*     m_pData;        // +0x00
-    T**    m_ppData;       // +0x04  where the owner keeps the array
-    Count* m_pCount;       // +0x08
-    Count  m_count;        // +0x0C
-};
-
-struct WordPair  { uint32_t m_words[2]; };
-struct Block360  { uint32_t m_words[90]; };
-
-Serializer& Serialize(Serializer& stream, TextField& field);                         // @ 0x8222DEE0
-Serializer& Serialize(Serializer& stream, ArrayField<uint32_t, int32_t>& field);     // @ 0x82232940
-Serializer& Serialize(Serializer& stream, ArrayField<Block360, uint16_t>& field);    // @ 0x82232B50
-Serializer& Serialize(Serializer& stream, ArrayField<WordPair, uint16_t>& field);    // @ 0x822374F8
 
 } // namespace pongnet_misc

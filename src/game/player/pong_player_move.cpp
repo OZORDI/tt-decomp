@@ -97,9 +97,9 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
                 const pongMover* mover = static_cast<const pongMover*>(creature->m_pPhysicsBound);
                 const bool isMoverFar = slots->m_side[mover->m_creature->m_playerIndex] != 0;
                 vec3 stick;
-                stick.x = isMoverFar ? mover->m_unk30 : -mover->m_unk30;
+                stick.x = isMoverFar ? mover->m_inputX : -mover->m_inputX;
                 stick.y = 0.0f;
-                stick.z = isMoverFar ? mover->m_unk34 : -mover->m_unk34;
+                stick.z = isMoverFar ? mover->m_inputZ : -mover->m_inputZ;
                 if (!isFarSide) {
                     stick.x *= -1.0f;
                     stick.z *= -1.0f;

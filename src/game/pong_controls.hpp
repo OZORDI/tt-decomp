@@ -20,6 +20,16 @@ struct ButtonState {
     float GetAxis() const;
 };
 
+/** Eight entries of a controller, see plrSwingLogic::CheckItzButtons. */
+struct ControllerUnk324 {
+    struct Entry {
+        uint8_t  m_unk00[12];
+        uint32_t m_flags;       // +0x0C
+    };
+    uint8_t m_unk00[0x10];      // +0x00
+    Entry   m_entries[8];       // +0x10
+};
+
 /** Record of one controller, 0x328 bytes in the original. */
 struct ControllerRecord {
     uint8_t m_unk000[4];            // +0x000
@@ -27,7 +37,7 @@ struct ControllerRecord {
     uint8_t m_bMirrorStick1B;       // +0x005
     uint8_t m_bMirrorStick2A;       // +0x006  remaps codes 0x2A..0x31
     uint8_t m_bMirrorStick2B;       // +0x007
-    uint32_t m_layout;              // +0x008  0 to 5
+    uint32_t m_layout;              // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
     uint8_t m_unk00C[8];            // +0x00C
     int32_t m_bindingCount;         // +0x014
     uint8_t m_unk018[4];            // +0x018
@@ -35,7 +45,8 @@ struct ControllerRecord {
     uint32_t m_bindingCodes[64];    // +0x11C
     ButtonState* m_pBindingButtons[64];  // +0x21C
     ButtonState* m_pButtons;        // +0x31C
-    uint8_t m_unk320[8];            // +0x320
+    uint8_t m_unk320[4];            // +0x320
+    ControllerUnk324* m_pUnk324;    // +0x324
 
     int RemapButton(int button) const;      // @ 0x821E0270
     bool IsButtonDown(int button) const;    // @ 0x821E04B0
@@ -44,10 +55,15 @@ struct ControllerRecord {
 
 struct ControllerRecords {
     uint32_t m_unk00;               // +0x00
-    int32_t m_activeIndex;          // +0x04  controller the menus listen to
-    uint32_t m_unk08;               // +0x08
+    union {
+        int32_t m_activeIndex;          // +0x04  controller the menus listen to
+        int32_t m_playerControllers[2]; // +0x04  controller of each player of a match
+    };
     ControllerRecord m_records[4];  // +0x0C
 };
 
 // True only on the frame a button goes down. @ 0x821DFFF8
 bool CheckButtonPressed(void* record);
+
+// True only on the frame a button comes up. @ 0x821E0068
+bool CheckButtonReleased(void* record);

@@ -10,6 +10,10 @@
 
 #include <cstdint>
 
+namespace rage {
+struct ResourceMap;
+}
+
 /** Hash map of face clips by the name of a body clip, see atHashMap_Find. */
 struct FaceClipMap {
     struct Node {
@@ -30,11 +34,11 @@ struct FaceClipList {
     uint16_t     m_capacity;  // +0x06
 };
 
-/** Up to 32 blocks. What they hold is not known. */
+/** Up to 32 blocks. What they hold is not known; both words are pointers. */
 struct FaceUnkTable {
     struct Entry {
-        void*    m_data;   // +0x00
-        uint32_t m_unk04;  // +0x04
+        void* m_data;   // +0x00
+        void* m_unk04;  // +0x04
     };
     Entry*  m_entries[32];  // +0x00
     int32_t m_count;        // +0x80
@@ -88,7 +92,7 @@ struct pcrFaceAnimBlender {
     AnimFrame*    m_frame;             // +0x34  the finished face
     AnimFrame*    m_clipFrame;         // +0x38
     AnimFrame*    m_idleFrame;         // +0x3C
-    uint8_t       m_pad40[4];          // +0x40
+    void*         m_unk40;             // +0x40
     ClipPlayer*   m_active;            // +0x44  clip of a swing or after a point
     ClipPlayer*   m_base;              // +0x48  always played
     ClipPlayer*   m_idle;              // +0x4C
@@ -96,14 +100,16 @@ struct pcrFaceAnimBlender {
     AnimBoneWeightFilter* m_faceFilter;   // +0x54
     AnimBoneWeightFilter* m_blinkFilter;  // +0x58
     FaceClipList* m_lists[FACE_LIST_COUNT];  // +0x5C
-    FaceClipMap   m_unkA0;             // +0xA0
-    FaceClipMap   m_unkA8;             // +0xA8
-    FaceClipMap   m_postPointClips;    // +0xB0  by the name of the body clip
-    uint8_t       m_padB8[4];          // +0xB8
+    FaceClipMap   m_serveClips;        // +0xA0  by the name of the body clip, as are the next two
+    FaceClipMap   m_emoteClips;        // +0xA8
+    FaceClipMap   m_postPointClips;    // +0xB0
+    void*         m_unkB8;             // +0xB8
     FaceUnkTable* m_unkBC;             // +0xBC
     FaceUnkTable* m_unkC0;             // +0xC0
     FaceUnkTable* m_unkC4;             // +0xC4
 
+    pcrFaceAnimBlender() = default;
+    explicit pcrFaceAnimBlender(const rage::ResourceMap& map);  // @ 0x820C0CA0
     /** Deleting destructor; slot 0. @ 0x820C0C50 */
     pcrFaceAnimBlender* Destroy(int flags);
     void Destruct();                                // @ 0x820C1188
@@ -113,10 +119,16 @@ struct pcrFaceAnimBlender {
 
     /** Plays everything and blends the face into the body's frame. @ 0x820C1E68 */
     void Update(AnimFrame* bodyFrame);
+    /** The face for the clip of a serve. @ 0x820C2770 */
+    void StartServe(const char* bodyClipName);
+    /** The face for the clip of an emote. @ 0x820C2678 */
+    void StartEmote(const char* bodyClipName, float startTime);
     /** Chooses the face for a swing, whose times come from pcrPlayback. @ 0x820C2358 */
     void StartSwing(uint8_t swingFlags, uint32_t hitZone);
 
 private:
+    /** Stops the clip that plays now and takes the one of a body clip. No function of its own. */
+    bool Choose(FaceClipMap* clips, const char* bodyClipName);
     /** Weight of a clip at its current phase, ramping at both ends. @ 0x820C1910 */
     float GetWeight(const ClipPlayer* clip) const;
     void UpdateBlink();                             // @ 0x820C1978

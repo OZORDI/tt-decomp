@@ -452,8 +452,8 @@ void pongSaveFile::Ask(const Question& question, void (*onAnswer)(pongSaveFile*)
     const bool isSettings = m_currentSlot == SLOT_SETTINGS;
     dialogRequest dialog;
     dialog.m_dialogId = isSettings ? question.m_settingsText : question.m_userText;
-    dialog.m_unk10 = isSettings ? question.m_settingsUnk10 : question.m_userUnk10;
-    dialog.m_unk14 = question.m_unk14;
+    dialog.m_promptText = isSettings ? question.m_settingsUnk10 : question.m_userUnk10;
+    dialog.m_buttonCount = question.m_unk14;
     dialog.m_callback.m_object = this;
     dialog.m_callback.m_function = reinterpret_cast<void*>(onAnswer);
     dialog.m_callback.m_kind = netCallback::kPlain;
@@ -525,7 +525,7 @@ void pongSaveFile::AskOverwrite() {
 void pongSaveFile::TellGuest(int slot) {
     dialogRequest dialog;
     dialog.m_dialogId = 175;
-    dialog.m_unk10 = 3;
+    dialog.m_promptText = 3;
     ShowDialog(dialog, slot);
 }
 

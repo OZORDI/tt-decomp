@@ -1,62 +1,36 @@
 /**
- * ph_articulated_body.cpp — rage::phArticulatedBody: velocities, forces and
- * inertia of a chain of links.
+ * ph_articulated_body.cpp — rage::phArticulatedBody: velocities and forces of a
+ * chain of links. See ph_articulated_response.cpp for its inertia.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Joints are called through their vtable (phJoint1Dof, phJoint3Dof); the slot
- * numbers are given because the purpose of several slots is not known.
+ * Joints are called through their vtable; ph_joint.hpp lists the slots.
  */
 
 #include <cmath>
+#include <cstring>
 
-#include "ph_collider_math.hpp"
 #include "ph_physics.hpp"
-
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8, in ph_joints.cpp
-
-// Not decompiled yet
-void phArticulatedCollider_6BD0_2hr(void* link);                      // @ 0x82126BD0
-void phArticulatedCollider_6300_w(void* body);                        // @ 0x82256300
-void phArticulatedCollider_71C8_w(void* body, int link, const phVec4* axis, const phVec4* offset);  // @ 0x822571C8
-void phArticulatedCollider_7368_w(void* body, int link, const phVec4* axis);  // @ 0x82257368
-void phArticulatedCollider_8E48_fw(void* link);                       // @ 0x82258E48  updates m_inertia
-void phJoint1Dof_5558(void* out, const void* in);                     // @ 0x82255558
-void phJoint3Dof_B498_h(const void* in, void* out);                   // @ 0x8225B498
 
 namespace rage {
 
 namespace {
 
 const phVec4 kZero = {0.0f, 0.0f, 0.0f, 0.0f};
-const phVec4 kAxes[3] = {  // @ 0x825CB790
-    {1.0f, 0.0f, 0.0f, 0.0f},
-    {0.0f, 1.0f, 0.0f, 0.0f},
-    {0.0f, 0.0f, 1.0f, 0.0f},
-};
-const float kMinSpinSq = 1e-6f;  // @ 0x82079B10
+const float kMinSpinSq = 1e-6f;       // @ 0x82079B10
+const float kDampingPerSecond = 0.1f;  // @ 0x8202CFE8
 
-/** Velocity at the link's position from the one at the collider's position. */
-void UpdateVelocity(phArticulatedLink* link) {
-    link->m_velocity.m_angular = link->m_angVelocity;
-    link->m_velocity.m_linear = link->m_originVelocity;
-    phAdd3(&link->m_velocity.m_linear, phCross3(link->m_matrix.row[3], link->m_angVelocity));
+/** phArticulatedLink::UpdateMotion where the original has it inline. */
+inline void ComputeMotion(phArticulatedLink* link) {
+    link->m_motion.m_angular = link->m_angVelocity;
+    link->m_motion.m_linear = link->m_velocity;
+    phAdd3(&link->m_motion.m_linear, phCross3(link->m_matrix.row[3], link->m_angVelocity));
 }
 
-/** The reverse of UpdateVelocity. */
-void UpdateOriginVelocity(phArticulatedLink* link) {
-    link->m_angVelocity = link->m_velocity.m_angular;
-    link->m_originVelocity = link->m_velocity.m_linear;
-    phAdd3(&link->m_originVelocity, phCross3(link->m_angVelocity, link->m_matrix.row[3]));
-}
-
-/** phSpatialMatrix_Add @ 0x82255478 | size: 0xDC — fourth rows stay */
-void phSpatialMatrix_Add(phSpatialMatrix* total, const phSpatialMatrix* other) {
-    for (int block = 0; block < 3; block++) {
-        for (int i = 0; i < 3; i++) {
-            phVec4* row = &total->m_block[block].row[i];
-            *row = *row + other->m_block[block].row[i];
-        }
-    }
+/** The reverse of ComputeMotion. */
+inline void ComputeVelocity(phArticulatedLink* link) {
+    link->m_angVelocity = link->m_motion.m_angular;
+    link->m_velocity = link->m_motion.m_linear;
+    phAdd3(&link->m_velocity, phCross3(link->m_angVelocity, link->m_matrix.row[3]));
 }
 
 } // namespace
@@ -67,29 +41,48 @@ void phSpatialMatrix_Add(phSpatialMatrix* total, const phSpatialMatrix* other) {
 void phArticulatedBody::ResetPose() {
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        phArticulatedCollider_6BD0_2hr(link);
+        link->ClearMotion();
         link->m_matrix.row[3] = link->m_startMatrix.row[3];
-        UpdateVelocity(link);
+        ComputeMotion(link);
         for (int row = 0; row < 3; row++) {
             link->m_matrix.row[row] = link->m_startMatrix.row[row];
         }
-        m_unk1A4[i] = 0;
+        m_responseFlags[i] = 0;
     }
     for (int i = 0; i < JointCount(); i++) {
         m_jointState[i] = 0;
     }
 }
 
+/**
+ * phArticulatedBody::RemoveLink (5940) @ 0x82255940 | size: 0xFC
+ *
+ * Takes out a link and the joint that connects it to its parent. Children of
+ * the link go to its parent.
+ */
+void phArticulatedBody::RemoveLink(int link) {
+    memmove(&m_pLinks[link], &m_pLinks[link + 1], (m_linkCount - link - 1) * sizeof(uint32_t));
+    if (link != 0) {
+        memmove(&m_pJoints[link - 1], &m_pJoints[link], (m_linkCount - link - 1) * sizeof(uint32_t));
+        const int32_t parent = m_parentLink[link - 1];
+        for (int i = link; i < m_linkCount - 1; i++) {
+            const int32_t other = m_parentLink[i];
+            m_parentLink[i - 1] = other == link ? parent : other > link ? other - 1 : other;
+        }
+    }
+    m_linkCount--;
+}
+
 /** phArticulatedBody::ClearVelocities (5A40) @ 0x82255A40 | size: 0x110 — then joint slot 17 */
 void phArticulatedBody::ClearVelocities() {
-    const phSpatialVector zero = {kZero, kZero};
+    const phSpatialVector zero = phZeroMotion();
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        link->m_originVelocity = kZero;
+        link->m_velocity = kZero;
         link->m_angVelocity = kZero;
-        link->m_velocity = zero;
-        link->m_velocityChange = zero;
-        link->m_savedVelocity = zero;
+        link->m_motion = zero;
+        link->m_motionChange = zero;
+        link->m_savedMotion = zero;
     }
     for (int i = 0, count = JointCount(); i < count; i++) {
         phGuestVCall<17>(Joint(i));
@@ -98,14 +91,12 @@ void phArticulatedBody::ClearVelocities() {
 
 /** phArticulatedBody::ClearForces (5B50) @ 0x82255B50 | size: 0x110 — then joint slot 16 */
 void phArticulatedBody::ClearForces() {
-    const phSpatialVector zero = {kZero, kZero};
-    const phLinkForce noForce = {kZero, kZero};
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        link->m_force = noForce;
-        link->m_impulse = noForce;
-        link->m_unk3D0 = zero;
-        link->m_unk430 = zero;
+        link->m_force = phZeroForce();
+        link->m_impulse = phZeroForce();
+        link->m_velocityForce = phZeroForce();
+        link->m_expectedChange = phZeroMotion();
     }
     for (int i = 0, count = JointCount(); i < count; i++) {
         phGuestVCall<16>(Joint(i));
@@ -119,137 +110,201 @@ void phArticulatedBody::ApplyGravity() {
     const phVec4 gravity = *reinterpret_cast<const phVec4*>(g_unk825CBCE0) * m_gravityFactor;
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        const phVec4 force = gravity * link->m_mass;
+        alignas(16) const phVec4 force = gravity * link->m_mass;
         phAdd3(&link->m_force.m_angular, phCross3(link->m_matrix.row[3], force));
         link->m_force.m_linear = link->m_force.m_linear + force;
     }
 }
 
-// ── Inertia ─────────────────────────────────────────────────────────────────
-
-/**
- * phArticulatedBody::UpdateChainInertia (5D58) @ 0x82255D58 | size: 0x1B8
- *
- * Starts from each link's own inertia, adds what every joint passes on from the
- * child to its parent, from the last joint to the first, then from the parent to the
- * child, and inverts the sums.
- */
-void phArticulatedBody::UpdateChainInertia() {
-    for (int i = 0, count = m_linkCount; i < count; i++) {
-        phArticulatedLink* link = Link(i);
-        phArticulatedCollider_8E48_fw(link);
-        link->m_chainInertia = link->m_inertia;
-    }
-
-    const int jointCount = JointCount();
-    for (int i = jointCount - 1; i >= 0; i--) {
-        uint8_t* joint = static_cast<uint8_t*>(Joint(i));
-        phArticulatedLink* parent = Link(m_parentLink[i]);
-        phSpatialMatrix* childInertia = reinterpret_cast<phSpatialMatrix*>(joint + 0xF0);
-        phSpatialMatrix* parentShare = reinterpret_cast<phSpatialMatrix*>(joint + 0x30);
-        *childInertia = Link(i + 1)->m_chainInertia;
-        phGuestVCall<20>(joint);
-        phGuestVCall<21>(joint, parentShare);
-        phSpatialMatrix_Add(&parent->m_chainInertia, parentShare);
-    }
-
-    for (int i = 0; i < jointCount; i++) {
-        uint8_t* joint = static_cast<uint8_t*>(Joint(i));
-        phArticulatedLink* child = Link(i + 1);
-        phJoint1Dof_5558(joint + 0x30, &Link(m_parentLink[i])->m_chainInertia);
-        phGuestVCall<19>(joint);
-        phSpatialMatrix childShare;
-        phGuestVCall<22>(joint, &childShare);
-        phSpatialMatrix_Add(&child->m_chainInertia, &childShare);
-    }
-
-    for (int i = 0, count = m_linkCount; i < count; i++) {
-        phArticulatedLink* link = Link(i);
-        phJoint3Dof_B498_h(&link->m_chainInertia, &link->m_invChainInertia);
-    }
-}
-
-/**
- * phArticulatedBody::UpdateResponse (77F0) @ 0x822577F0 | size: 0x128
- *
- * Fills m_axisResponse of every link for a unit impulse along x, y and z at an
- * offset on one link.
- */
-void phArticulatedBody::UpdateResponse(int link, const phVec4* offset) {
-    for (int axis = 0; axis < 3; axis++) {
-        for (int i = 0; i < m_linkCount; i++) {
-            Link(i)->m_responseAxis = axis;
-        }
-        phArticulatedCollider_71C8_w(this, link, &kAxes[axis], offset);
-    }
-    for (int i = 0; i < m_linkCount; i++) {
-        Link(i)->m_responseAxis = 0;
-    }
-}
-
-/** phArticulatedBody::UpdateAngResponse (7918) @ 0x82257918 | size: 0x118 — for angular impulses */
-void phArticulatedBody::UpdateAngResponse(int link) {
-    for (int axis = 0; axis < 3; axis++) {
-        for (int i = 0; i < m_linkCount; i++) {
-            Link(i)->m_responseAxis = axis;
-        }
-        phArticulatedCollider_7368_w(this, link, &kAxes[axis]);
-    }
-    for (int i = 0; i < m_linkCount; i++) {
-        Link(i)->m_responseAxis = 0;
-    }
-}
-
-/**
- * phArticulatedBody::GetResponseMatrix (phJoint_7A30_fw) @ 0x82257A30 | size: 0x19C
- *
- * Velocity change of the point at `offset` of one link for a unit impulse along
- * each axis, from the m_axisResponse that UpdateResponse stored. Row 3 of `out`
- * is not written, and the w components have no meaning.
- */
-void phArticulatedBody::GetResponseMatrix(int link, const phVec4* offset, phMat44* out) const {
-    const phSpatialVector* response = Link(link)->m_axisResponse;
-
-    // Cross product with the offset: angular velocity to velocity of the point.
-    out->row[0] = {0.0f, offset->z, -offset->y, -out->row[0].w};
-    out->row[1] = {-offset->z, 0.0f, offset->x, -out->row[1].w};
-    out->row[2] = {offset->y, -offset->x, 0.0f, -out->row[2].w};
-
-    const phVec4& angX = response[0].m_angular;
-    const phVec4& angY = response[1].m_angular;
-    const phVec4& angZ = response[2].m_angular;
-    const phMat44 angular = {{{angX.x, angY.x, angZ.x, 0.0f},
-                              {angX.y, angY.y, angZ.y, 0.0f},
-                              {angX.z, angY.z, angZ.z, 0.0f},
-                              {0.0f, 0.0f, 0.0f, 0.0f}}};
-    Matrix_MultiplyColumns(out, &angular);
-
-    const phVec4& linX = response[0].m_linear;
-    const phVec4& linY = response[1].m_linear;
-    const phVec4& linZ = response[2].m_linear;
-    out->row[0] = out->row[0] + phVec4{linX.x, linY.x, linZ.x, 0.0f};
-    out->row[1] = out->row[1] + phVec4{linX.y, linY.y, linZ.y, 0.0f};
-    out->row[2] = out->row[2] + phVec4{linX.z, linY.z, linZ.z, 0.0f};
-}
-
 // ── Motion ──────────────────────────────────────────────────────────────────
 
-/** phArticulatedBody::ApplyVelocityChange (5FE0) @ 0x82255FE0 | size: 0x114 */
-void phArticulatedBody::ApplyVelocityChange() {
-    phArticulatedCollider_6300_w(this);
+/** phArticulatedBody::ApplyMotionChange (5FE0) @ 0x82255FE0 | size: 0x114 — moves the bodies' impulses into their velocities */
+void phArticulatedBody::ApplyMotionChange() {
+    UpdateMotionChange();
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        link->m_velocity.m_angular = link->m_velocity.m_angular + link->m_velocityChange.m_angular;
-        link->m_velocity.m_linear = link->m_velocity.m_linear + link->m_velocityChange.m_linear;
-        UpdateOriginVelocity(link);
+        link->m_motion = link->m_motion + link->m_motionChange;
+        ComputeVelocity(link);
+    }
+}
+
+/**
+ * phArticulatedBody::DampVelocities (60F8) @ 0x822560F8 | size: 0x204
+ *
+ * Limits the speed of every link and takes away a tenth of it per second.
+ */
+void phArticulatedBody::DampVelocities(float maxSpeed, float maxAngSpeed, float timeStep) {
+    const float remaining = 1.0f - timeStep * kDampingPerSecond;
+    for (int i = 0; i < m_linkCount; i++) {
+        phArticulatedLink* link = Link(i);
+        const float angSpeedSq = phDot3(link->m_angVelocity, link->m_angVelocity);
+        if (angSpeedSq > maxAngSpeed * maxAngSpeed) {
+            const float inverse = angSpeedSq == 0.0f ? 0.0f : 1.0f / sqrtf(angSpeedSq);
+            link->m_angVelocity = link->m_angVelocity * (inverse * maxAngSpeed);
+        }
+        link->m_angVelocity = link->m_angVelocity * remaining;
+
+        const float speedSq = phDot3(link->m_velocity, link->m_velocity);
+        if (speedSq > maxSpeed * maxSpeed) {
+            const float inverse = speedSq == 0.0f ? 0.0f : 1.0f / sqrtf(speedSq);
+            link->m_velocity = link->m_velocity * (inverse * maxSpeed);
+        }
+        link->m_velocity = link->m_velocity * remaining;
+        ComputeMotion(link);
+    }
+}
+
+/**
+ * phArticulatedBody::UpdateMotionChange (6300) @ 0x82256300 | size: 0x218
+ *
+ * Sets m_motionChange to what the impulses on all links do together, and clears
+ * the impulses. The joints pass each link's own change first towards the root and then
+ * the sums back towards the ends.
+ */
+void phArticulatedBody::UpdateMotionChange() {
+    for (int i = 0; i < m_linkCount; i++) {
+        phArticulatedLink* link = Link(i);
+        alignas(16) phSpatialVector change;
+        link->m_invChainInertia.Transform(link->m_impulse, &change);
+        link->m_motionChange = change;
+        link->m_impulse = phZeroForce();
+    }
+
+    for (int i = m_linkCount - 2; i >= 0; i--) {
+        phJoint* joint = Joint(i);
+        phArticulatedLink* parent = Link(m_parentLink[i]);
+        phGuestVCall<27>(joint, &Link(i + 1)->m_motionChange, &joint->m_motionToParent);
+        parent->m_motionChange = parent->m_motionChange + joint->m_motionToParent;
+    }
+
+    for (int i = 0, count = JointCount(); i < count; i++) {
+        phJoint* joint = Joint(i);
+        phArticulatedLink* child = Link(i + 1);
+        alignas(16) const phSpatialVector fromOthers = Link(m_parentLink[i])->m_motionChange - joint->m_motionToParent;
+        phGuestVCall<28>(joint, &fromOthers, &joint->m_motionToChild);
+        child->m_motionChange = child->m_motionChange + joint->m_motionToChild;
+    }
+}
+
+/**
+ * phArticulatedBody::UpdateExpectedChange (6518) @ 0x82256518 | size: 0x2C0
+ *
+ * As UpdateMotionChange for the forces during `timeStep` and, if wanted, the impulses.
+ * Leaves forces, impulses and the joints' own vectors alone.
+ */
+void phArticulatedBody::UpdateExpectedChange(float timeStep, bool withImpulses) {
+    UpdateVelocityForces();
+    for (int i = 0; i < m_linkCount; i++) {
+        phArticulatedLink* link = Link(i);
+        const phLinkForce start = withImpulses ? link->m_impulse : phZeroForce();
+        alignas(16) const phLinkForce impulse = (link->m_force + link->m_velocityForce) * timeStep + start;
+        alignas(16) phSpatialVector change;
+        link->m_invChainInertia.Transform(impulse, &change);
+        link->m_expectedChange = change;
+    }
+
+    alignas(16) phSpatialVector toParent[32];
+    for (int i = m_linkCount - 2; i >= 0; i--) {
+        phArticulatedLink* parent = Link(m_parentLink[i]);
+        phGuestVCall<27>(Joint(i), &Link(i + 1)->m_expectedChange, &toParent[i]);
+        parent->m_expectedChange = parent->m_expectedChange + toParent[i];
+    }
+
+    for (int i = 0; i < m_linkCount - 1; i++) {
+        phArticulatedLink* child = Link(i + 1);
+        alignas(16) const phSpatialVector fromOthers = Link(m_parentLink[i])->m_expectedChange - toParent[i];
+        alignas(16) phSpatialVector toChild;
+        phGuestVCall<28>(Joint(i), &fromOthers, &toChild);
+        child->m_expectedChange = child->m_expectedChange + toChild;
+    }
+}
+
+/**
+ * phArticulatedBody::ApplyForces (67D8) @ 0x822567D8 | size: 0x190
+ *
+ * Turns the forces into impulses, then applies all impulses. The effect of
+ * m_velocityForce is added link by link, with the opposite sign to that in
+ * UpdateExpectedChange.
+ */
+void phArticulatedBody::ApplyForces(float timeStep) {
+    UpdateVelocityForces();
+    for (int i = 0; i < m_linkCount; i++) {
+        phArticulatedLink* link = Link(i);
+        alignas(16) phSpatialVector change;
+        link->m_invChainInertia.Transform(link->m_velocityForce, &change);
+        link->m_motionChange = change * -timeStep;
+        link->m_motion = link->m_motion + link->m_motionChange;
+        link->m_impulse = link->m_force * timeStep + link->m_impulse;
+        link->m_force = phZeroForce();
+    }
+    ApplyMotionChange();
+}
+
+/**
+ * phArticulatedBody::UpdateVelocityForces (6E90) @ 0x82256E90 | size: 0x338
+ *
+ * Sets m_velocityForce, the part of the equations of motion that depends on the
+ * velocities alone, for each link and all that hangs on it.
+ */
+void phArticulatedBody::UpdateVelocityForces() {
+    for (int i = 0, count = m_linkCount; i < count; i++) {
+        phArticulatedLink* link = Link(i);
+        alignas(16) phLinkForce momentum;
+        link->m_inertia.Transform(link->m_motion, &momentum);
+        alignas(16) phSpatialVector product = link->m_motion;
+        phSpatialVector_Cross(&product, &momentum.m_linear);
+        link->m_velocityForce = {product.m_angular, product.m_linear};
+    }
+    for (int i = 0, count = JointCount(); i < count; i++) {
+        Joint(i)->m_forceToParent = phZeroForce();
+    }
+
+    for (int i = m_linkCount - 2; i >= 0; i--) {
+        phJoint* joint = Joint(i);
+        phArticulatedLink* parent = Link(m_parentLink[i]);
+        const phArticulatedLink* child = Link(i + 1);
+        joint->m_velocityProduct = parent->m_motion;
+        phSpatialVector_Cross(&joint->m_velocityProduct, &child->m_motion.m_angular);
+
+        alignas(16) phLinkForce force;
+        joint->m_childInertia.Transform(joint->m_velocityProduct, &force);
+        force = force + child->m_velocityForce;
+        phGuestVCall<24>(joint, &force, &joint->m_forceToParent);
+        parent->m_velocityForce = parent->m_velocityForce + joint->m_forceToParent;
+    }
+
+    for (int i = 0, count = JointCount(); i < count; i++) {
+        phJoint* joint = Joint(i);
+        const phArticulatedLink* parent = Link(m_parentLink[i]);
+        phArticulatedLink* child = Link(i + 1);
+        alignas(16) phLinkForce force;
+        joint->m_parentInertia.Transform(joint->m_velocityProduct, &force);
+        force = phZeroForce() - force + parent->m_velocityForce - joint->m_forceToParent;
+        alignas(16) phLinkForce total = child->m_velocityForce;
+        phGuestVCall<26>(joint, &force, &total);
+        child->m_velocityForce = total;
+    }
+}
+
+/**
+ * phArticulatedBody::Rotate (phBoundCapsule_6C28_fw) @ 0x82256C28 | size: 0x108
+ *
+ * Turns the whole body about the collider's position; `rotation` is axis times angle.
+ */
+void phArticulatedBody::Rotate(const phVec4* rotation) {
+    for (int i = 0; i < m_linkCount; i++) {
+        phArticulatedLink* link = Link(i);
+        alignas(16) const phVec4 shift = phCross3(*rotation, link->m_matrix.row[3]);
+        link->Rotate(rotation);
+        link->m_matrix.row[3] = link->m_matrix.row[3] + shift;
+        phAdd3(&link->m_motion.m_linear, phCross3(shift, link->m_motion.m_angular));
     }
 }
 
 /**
  * phArticulatedBody::BuildRotation (phBoundCapsule_6D98_g) @ 0x82256D98 | size: 0xF8
  *
- * Rotation about a unit axis, with the axes in columns. The original passes the
- * body in r3 and does not use it.
+ * Rotation about a unit axis, with the axes in columns. Does not use the body.
  */
 void phArticulatedBody::BuildRotation(phMat44* out, const phVec4* axis, float angle) {
     const float c = cosf(angle);
@@ -274,16 +329,16 @@ void phArticulatedBody::BuildRotation(phMat44* out, const phVec4* axis, float an
 void phArticulatedBody::UpdatePositions(float timeStep) {
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        const phVec4 spin = link->m_angVelocity;
+        alignas(16) const phVec4 spin = link->m_angVelocity;
         const float speedSq = phDot3(spin, spin);
-        link->m_matrix.row[3] = link->m_matrix.row[3] + link->m_originVelocity * timeStep;
+        link->m_matrix.row[3] = link->m_matrix.row[3] + link->m_velocity * timeStep;
         if (speedSq <= kMinSpinSq) {
             continue;
         }
 
         const float speed = sqrtf(speedSq);
-        const phVec4 axis = spin * (1.0f / speed);
-        phMat44 rotation;
+        alignas(16) const phVec4 axis = spin * (1.0f / speed);
+        alignas(16) phMat44 rotation;
         BuildRotation(&rotation, &axis, speed * timeStep);
         Matrix_MultiplyColumns(&rotation, &link->m_matrix);
         for (int row = 0; row < 3; row++) {
@@ -296,49 +351,49 @@ void phArticulatedBody::UpdatePositions(float timeStep) {
 void phArticulatedBody::RestoreVelocities() {
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        link->m_velocity = link->m_savedVelocity;
-        UpdateOriginVelocity(link);
+        link->m_motion = link->m_savedMotion;
+        ComputeVelocity(link);
     }
 }
 
-/** phArticulatedBody::UpdateJointStates (6D30) @ 0x82256D30 | size: 0x68 — joint slot 11 */
-void phArticulatedBody::UpdateJointStates(float value) {
+/** phArticulatedBody::ApplyJointLimits (6D30) @ 0x82256D30 | size: 0x68 — joint slot 11 */
+void phArticulatedBody::ApplyJointLimits(float timeStep) {
     for (int i = 0, count = JointCount(); i < count; i++) {
-        m_jointState[i] = phGuestVCall<11, uint8_t>(Joint(i), value);
+        m_jointState[i] = phGuestVCall<11, uint8_t>(Joint(i), timeStep);
     }
 }
 
 /**
- * phArticulatedBody::UpdateLinkVelocities (8450) @ 0x82258450 | size: 0xE8
+ * phArticulatedBody::PlaceLinks (8450) @ 0x82258450 | size: 0xE8
  *
- * Joint slot 0 sets the child's velocity at the origin.
+ * Joint slot 0 sets the child's position and velocity from the parent's.
  */
-void phArticulatedBody::UpdateLinkVelocities() {
+void phArticulatedBody::PlaceLinks() {
     for (int i = 0, count = JointCount(); i < count; i++) {
         phArticulatedLink* child = Link(i + 1);
         phGuestVCall<0>(Joint(i));
-        UpdateVelocity(child);
+        ComputeMotion(child);
     }
 }
 
 /** phArticulatedBody::SetRootVelocity (8A30) @ 0x82258A30 | size: 0xE0 — the other links keep their relative motion */
 void phArticulatedBody::SetRootVelocity(const phVec4* velocity) {
-    const phVec4 change = *velocity - Link(0)->m_originVelocity;
+    const phVec4 change = *velocity - Link(0)->m_velocity;
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        link->m_originVelocity = link->m_originVelocity + change;
-        UpdateVelocity(link);
+        link->m_velocity = link->m_velocity + change;
+        ComputeMotion(link);
     }
 }
 
 /** phArticulatedBody::SetRootAngVelocity (8B10) @ 0x82258B10 | size: 0x188 — turns the body as a whole */
 void phArticulatedBody::SetRootAngVelocity(const phVec4* angVelocity) {
-    const phVec4 change = *angVelocity - Link(0)->m_angVelocity;
+    alignas(16) const phVec4 change = *angVelocity - Link(0)->m_angVelocity;
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        link->m_originVelocity = phCross3(change, link->m_matrix.row[3]) + link->m_originVelocity;
+        link->m_velocity = phCross3(change, link->m_matrix.row[3]) + link->m_velocity;
         link->m_angVelocity = change + link->m_angVelocity;
-        UpdateVelocity(link);
+        ComputeMotion(link);
     }
 }
 

@@ -9,9 +9,10 @@
 
 #include "game/drill/pong_drill.hpp"
 #include "game/drill/table_targets.hpp"
-#include "game/drill/training_hud_values.hpp"
+#include "ui/hud_training.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/screen_transition.hpp"
 
 extern void rage_debugLog(const char* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
@@ -80,17 +81,8 @@ struct drillRatingTable {
     int32_t m_unk00[3];                 // +0x00
     int32_t m_ratings[4][12];           // +0x0C  by controller and pongDrillType
 };
-/** Full-screen fade. */
-struct drillFadeView {
-    uint8_t m_pad00[0x10];
-    int32_t m_unk10;                    // +0x10  -1 in both when no fade is running
-    int32_t m_unk14;                    // +0x14
-
-    bool IsRunning() const { return m_unk10 != -1 || m_unk14 != -1; }
-};
 
 extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
-extern void* lbl_8271A320;              // @ 0x8271A320  full-screen fade
 extern void* g_pTrainingSaveData;       // @ 0x8271A35C
 extern uint8_t lbl_8261A3D0[];          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
@@ -98,9 +90,6 @@ extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 inline drillPlayerView* ActivePlayer() {
     const auto* manager = static_cast<const drillPlayerManagerView*>(g_pPlayerMgr);
     return manager->m_pPlayers[manager->m_activePlayer];
-}
-inline const drillFadeView* ScreenFade() {
-    return static_cast<const drillFadeView*>(lbl_8271A320);
 }
 inline const netPlayerHitRecord& LastHit(int playerIndex) {
     return reinterpret_cast<const netPlayerHitRecord*>(lbl_8261A3D0)[playerIndex];

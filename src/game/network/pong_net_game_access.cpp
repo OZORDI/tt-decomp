@@ -289,7 +289,7 @@ void FormatTime(char* text, float seconds) {
                   minutes, wholeSeconds, milliseconds);
 }
 
-char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
+static char g_timeText[kTimeTextSize];   // @ 0x8271B1DC
 
 const char* FormatTime(float seconds) {
     FormatTime(g_timeText, seconds);

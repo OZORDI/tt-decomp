@@ -14,9 +14,11 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cstring>
 
+extern "C" void* atHashMap_Find(void* table, const void* key);  // @ 0x8234C208
 extern "C" void atHashMap_Clear(void* map);     // @ 0x8234C0E0
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
@@ -42,6 +44,8 @@ enum FaceMessage {
     MESSAGE_FACE_ENDED   = 0x580E,
     MESSAGE_FACE_ENDING  = 0x580F,
     MESSAGE_FACE_STARTED = 0x5810,  // with the name of the clip
+    MESSAGE_FACE_EMOTE   = 0x5811,  // with m_unk00 and the name
+    MESSAGE_FACE_SERVE   = 0x5812,  // with the name
 };
 
 float MatchTime() {
@@ -104,13 +108,6 @@ void FreeEntries(FaceUnkTable* table) {
     }
 }
 
-void FreeFilter(AnimBoneWeightFilter* filter) {
-    if (filter) {
-        DeleteObject(const_cast<AnimWeightSet*>(filter->m_weightSet));
-        rage_free(filter);
-    }
-}
-
 }  // namespace
 
 /** pcrFaceAnimBlender::Destroy @ 0x820C0C50 | size: 0x50 */
@@ -122,6 +119,76 @@ pcrFaceAnimBlender* pcrFaceAnimBlender::Destroy(int flags) {
     return this;
 }
 
+/** Restores the clip of a list or map after loading. @ 0x820C2BA0 */
+static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
+    rage::Relocate(clip, map);
+    if (clip) {
+        rage::Relocate(clip->m_name, map);
+        rage::Relocate(clip->m_clip, map);
+    }
+}
+
+/** Restores a map after loading. @ 0x820C2A58 */
+static void RestoreMap(FaceClipMap& clips, const rage::ResourceMap& map) {
+    rage::RelocateHashMap(clips.m_buckets, clips.m_bucketCount, map, [&map](FaceClipMap::Node* node) {
+        rage::Relocate(node->m_key, map);
+        RestoreClip(map, node->m_clip);
+    });
+}
+
+/** Restores one block of a table after loading. @ 0x820C2CF0 */
+static void RestoreEntry(const rage::ResourceMap& map, FaceUnkTable::Entry*& entry) {
+    rage::Relocate(entry, map);
+    if (entry) {
+        rage::Relocate(entry->m_data, map);
+        rage::Relocate(entry->m_unk04, map);
+    }
+}
+
+static void RestoreEntries(FaceUnkTable* table, const rage::ResourceMap& map) {
+    for (int32_t i = 0; i < table->m_count; ++i) {
+        RestoreEntry(map, table->m_entries[i]);
+    }
+}
+
+/** pcrFaceAnimBlender(map) @ 0x820C0CA0 | size: 0x4E8 */
+pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map) {
+    m_vtable = reinterpret_cast<void**>(static_cast<uintptr_t>(0x820276D0));
+    m_anticipationTime = 0.0f;
+    m_contactTime = 0.0f;
+    m_endTime = 0.0f;
+
+    RestoreMap(m_serveClips, map);
+    RestoreMap(m_emoteClips, map);
+    RestoreMap(m_postPointClips, map);
+    rage::Relocate(m_unkB8, map);
+    for (FaceClipList*& list : m_lists) {
+        rage::Relocate(list, map);
+        if (list) {
+            rage::Relocate(list->m_clips, map);
+        }
+        for (int32_t i = 0; i < list->m_count; ++i) {
+            RestoreClip(map, list->m_clips[i]);
+        }
+    }
+    rage::Relocate(m_unk40, map);
+    rage::Relocate(m_base, map);
+    rage::Relocate(m_idle, map);
+
+    rage::RelocateObject(m_frame, map);
+    rage::RelocateObject(m_clipFrame, map);
+    rage::RelocateObject(m_idleFrame, map);
+    rage::RelocateObject(m_faceFilter, map);
+    rage::RelocateObject(m_blinkFilter, map);
+    rage::Relocate(m_unkBC, map);
+    rage::Relocate(m_unkC0, map);
+    rage::Relocate(m_unkC4, map);
+    RestoreEntries(m_unkBC, map);
+    RestoreEntries(m_unkC0, map);
+    RestoreEntries(m_unkC4, map);
+    m_blink = nullptr;
+}
+
 /** pcrFaceAnimBlender::Destruct @ 0x820C1188 | size: 0x730 */
 void pcrFaceAnimBlender::Destruct() {
     for (FaceClipList* list : m_lists) {
@@ -131,8 +198,8 @@ void pcrFaceAnimBlender::Destruct() {
         list->m_capacity = 0;
         rage_free(list);
     }
-    FreeClips(m_unkA0);
-    FreeClips(m_unkA8);
+    FreeClips(m_serveClips);
+    FreeClips(m_emoteClips);
     FreeClips(m_postPointClips);
     FreeEntries(m_unkBC);
     FreeEntries(m_unkC0);
@@ -143,11 +210,11 @@ void pcrFaceAnimBlender::Destruct() {
     DeleteObject(m_frame);
     DeleteObject(m_clipFrame);
     DeleteObject(m_idleFrame);
-    FreeFilter(m_faceFilter);
-    FreeFilter(m_blinkFilter);
+    delete m_faceFilter;
+    delete m_blinkFilter;
     atHashMap_Clear(&m_postPointClips);
-    atHashMap_Clear(&m_unkA8);
-    atHashMap_Clear(&m_unkA0);
+    atHashMap_Clear(&m_emoteClips);
+    atHashMap_Clear(&m_serveClips);
 }
 
 /** pcrFaceAnimBlender::GetWeight @ 0x820C1910 | size: 0x68 */
@@ -321,6 +388,42 @@ bool pcrFaceAnimBlender::ChooseFrom(int32_t listIndex) {
     m_active = list->m_clips[m_clipOffset + m_clipIndex];
     g_faceAnimDirty = 0;
     return true;
+}
+
+bool pcrFaceAnimBlender::Choose(FaceClipMap* clips, const char* bodyClipName) {
+    if (!m_isEnabled || g_optionNoFace[1]) {
+        return false;
+    }
+    ClipPlayer* const* const entry = static_cast<ClipPlayer* const*>(atHashMap_Find(clips, bodyClipName));
+    if (!entry) {
+        return false;
+    }
+    if (m_active) {
+        m_active->m_phase = 0.0f;
+        g_faceAnimDirty = 0;
+    }
+    m_active = *entry;
+    return true;
+}
+
+/** pcrFaceAnimBlender::StartServe @ 0x820C2770 | size: 0xE8 */
+void pcrFaceAnimBlender::StartServe(const char* bodyClipName) {
+    if (!Choose(&m_serveClips, bodyClipName)) {
+        return;
+    }
+    const int target = m_playerIndex != 0 ? 2 : 1;
+    const int words = ((std::strlen(m_active->m_name) + 4) >> 2) & 0xFF;
+    PostGameMessage(MESSAGE_FACE_SERVE, target, words, m_active->m_name);
+}
+
+/** pcrFaceAnimBlender::StartEmote @ 0x820C2678 | size: 0xF4 (was game_2678) */
+void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
+    if (!Choose(&m_emoteClips, bodyClipName)) {
+        return;
+    }
+    const float duration = m_active->m_clip->m_duration;
+    m_active->m_phase = duration > 0.0f ? startTime / duration : 0.0f;
+    PostGameMessagef(MESSAGE_FACE_EMOTE, m_playerIndex != 0 ? 2 : 1, "is", m_active->m_unk00, m_active->m_name);
 }
 
 /** pcrFaceAnimBlender::StartSwing @ 0x820C2358 | size: 0x31C */

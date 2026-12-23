@@ -17,7 +17,8 @@ struct pongAudioTuning {
     static constexpr int32_t kNumStreamBuffers = 7;  // that are allocated
 
     int32_t m_numMenuSongs;              // +0x000  songs FEMUSIC_01 onwards
-    int32_t m_streamBufferSizes[8];      // +0x004
+    int32_t m_streamBufferSizes[kNumStreamBuffers];  // +0x004
+    int32_t m_loadFinishedDelay;         // +0x020  milliseconds, see hudLoadingScreen::PostReady
     int32_t m_announcerEffect;           // +0x024
     int32_t m_voiceEffect;               // +0x028
     int32_t m_focusEffects[6];           // +0x02C  see pongAudioEffectManager

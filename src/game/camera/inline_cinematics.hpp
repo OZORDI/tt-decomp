@@ -4,86 +4,82 @@
  */
 #pragma once
 
-#include <cstdint>
+#include "../data/xml_data_node.hpp"
+#include "../match/pong_context.hpp"
+#include "inline_camera.hpp"
 
-/** Speed of time in up to six steps, each of which goes evenly from one speed to another. 0x48 bytes */
-struct cameraTimewarp {
-    static constexpr int kStepCount = 6;
+/** A short emotion of a player right after the point. The name is from its messages. */
+struct inlineMiniEmote {
+    void Reset();                                         // expanded inline
+    /** Begins the scene once the player has begun to move, unless it is too late. @ 0x82174988 */
+    void Update();
+    void RecordPointEnd();                                // @ 0x82174F70
+    /** Chooses whether there is such a scene, and for which player. @ 0x82174AA0 */
+    void Decide();
 
-    struct Step {
-        float m_startSpeed;
-        float m_endSpeed;
-    };
-
-    /** The speed at a time, or 0 before the first and after the last step. @ 0x82172AE8 */
-    float GetSpeed(float time) const;
-    /** How far the scene has got by then: the integral of the speed. @ 0x82172B60 */
-    float GetDistance(float time) const;
-    /** The time at which a step ends. @ 0x82172C08 */
-    float GetEndTime(int step) const;
-
-    Step  m_steps[kStepCount];                            // +0x00
-    float m_durations[kStepCount];                        // +0x30  0: the step is left out
-};
-
-/** What a scene shows. */
-struct inlineCinematicRequest {
-    uint8_t m_unk00[8];
-    int32_t m_type;                                       // +0x08  see CMtoCSAdapter::kInlineTypeCount
-    bool    m_isNear;                                     // +0x0C
-    bool    m_isBack;                                     // +0x0D
-    uint8_t m_unk0E[7];
-    bool    m_isFlipped;                                  // +0x15
-    uint8_t m_unk16[2];
-    int32_t m_speed;                                      // +0x18  see CMtoCSAdapter::SelectTuning
+    float   m_beginTimes[2] = {};                         // +0x00  of the animation, by player; 0: not yet
+    float   m_pointEndTime = 0.0f;                        // +0x08  0: not yet
+    int32_t m_player = -1;                                // +0x0C  who is shown
+    float   m_minDelay = 0.2f;                            // +0x10  after the end of the point
+    float   m_maxDelay = 0.9f;                            // +0x14
 };
 
 /**
- * The time of a scene. It goes through six steps, whose tunables are named after the ends A to L of the steps: a
- * step before the scene, the transition into it, two within it, the transition out of it and a step after it.
+ * pongInlineCinematics — vtables @ 0x82036214 and, for the messages, 0x82036298; at *0x82606424
+ *
+ * It asks for a scene when something happens that has one. The scene waits in the second camera until its time has
+ * come, then it moves into the first.
  */
-struct inlineCinematicClock {
-    enum Step {
-        kBefore = 0,
-        kTransitionIn = 1,
-        kTransitionOut = 4,
-        kAfter = 5,
-    };
+class pongInlineCinematics : public xmlDataNode, public pongMessageSink {
+public:
+    pongInlineCinematics();                               // @ 0x82169560
+    ~pongInlineCinematics() override;                     // [0]  @ 0x82169658
+    bool IsType(uint32_t typeId) const override;          // [20] @ 0x82169528
+    void RegisterFields() override {}                     // [21]
+    const char* GetTypeName() const override;             // [22] @ 0x821694B0
+    /** Creates the object for the reader of game data. @ 0x821694C0 */
+    static xmlNode* CreateObject();
 
-    /** Takes the tunables of a scene. False if there is no such scene. @ 0x82172F00 */
-    bool Load(const inlineCinematicRequest* pRequest);
-    /**
-     * Tells the game which steps begin and end. When it holds, the time stops where the transition out would begin.
-     * False once the scene is over.
-     * @ 0x82172C98
-     */
-    bool Advance(float timeStep, bool isHeld);
-    /** Leaves a step out. An event after it comes earlier by its duration. @ 0x82173430 */
-    void RemoveStep(int step);
+    virtual void Create();                                // [23] @ 0x821696D8
+    virtual void Reset();                                 // [25] @ 0x821699A0
+    virtual void Update();                                // [27] @ 0x82169818
 
-    float          m_time;                                // +0x00  negative: the scene has not begun
-    bool           m_isActive;                            // +0x04
-    bool           m_isFinished;                          // +0x05
-    float          m_eventShift;                          // +0x08  minus the time of the event, 0: there is none
-    cameraTimewarp m_timewarp;                            // +0x0C
-    float          m_lookAtValues[12];                    // +0x54  A to L, integers
-    float          m_loadedDurations[cameraTimewarp::kStepCount];   // +0x84  as they were before steps were removed
-    bool           m_hasTransitionIn;                     // +0x9C
-    bool           m_hasTransitionOut;                    // +0x9D
-    alignas(16) float m_lookAt[4];                        // +0xA0
-    float          m_lookAtOffset[4];                     // +0xB0
-    bool           m_isTVShotOfNearPlayer;                // +0xC0
-    bool           m_isTVShotOfFarPlayer;                 // +0xC1
-};
+    void OnMessage(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82169A98
 
-/** pongInlineCinematics — vtable @ 0x82036298, at *0x82606424. Only what is used here is declared. */
-struct pongInlineCinematics {
     /** Whether the time is after the first and not after the fifth step. @ 0x8216EA00 */
     bool IsRunning() const;
+    /** Whether a scene has been asked for that has not begun. @ 0x82169408 */
+    bool IsWaiting() const;
+    /** False if it would come too late. @ 0x82174D48 */
+    bool RequestMiniEmote(int player);
 
-    uint8_t                m_unk00[0x20];
-    inlineCinematicClock   m_clock;                       // +0x20
-    inlineCinematicRequest m_request;                     // +0xF0  the scene that is shown
-    uint8_t                m_unk10C[0x14];
-    bool                   m_isDone;                      // +0x120
+    inlineCameraMgr m_camera;                             // +0x0020  the scene that is shown
+    inlineCameraMgr m_nextCamera;                         // +0x1840  the one that waits
+    bool            m_isPlayerNear[2] = {};               // +0x3060  by player, when something happened to it last
+    int32_t         m_lastPlayer = 0;                     // +0x3064  who hit the ball last
+    bool            m_isRallyThresholdReached = false;    // +0x3068
+    float           m_pointEndTime = 0.0f;                // +0x306C  or when a scene was cut to
+    float           m_outDistance = 0.09f;                // +0x3070  a ball that passes the table closer is not shown
+    float           m_missHeight = 0.3f;                  // +0x3074  added for a player who has to reach up
+    float           m_reachHeight = 0.0f;                 // +0x3078  what is higher than this above the player
+    inlineMiniEmote m_miniEmote;                          // +0x307C
+    float           m_time;                               // +0x3094  of the game, set by Reset
+    int32_t         m_resetCountdown = 0;                 // +0x3098  frames
+    float           m_lastTimes[14] = {};                 // +0x309C  by type of scene, used for lunges only
+
+private:
+    void UpdateCameras();                                 // @ 0x821698D0
+    // They return true if the message has been dealt with.
+    bool HandleServe(const pongMessage* pMessage);        // @ 0x82169E00
+    bool HandleBallPath(const pongMessage* pMessage);     // @ 0x8216A308  the net and balls that go out
+    bool HandleSwing(const pongMessage* pMessage);        // @ 0x8216AB30  swings, misses and the edge of the table
+    /** Takes a scene of the edge back when the ball is hit after all. @ 0x8216B7F0 */
+    bool CancelTableEdge(const pongMessage* pMessage);
+
+    // Expanded inline in the original.
+    bool RequestTableEdge(float time);
+    bool RequestMiss(float time, int player, bool isNear, bool isBack);
 };
+static_assert(sizeof(void*) != 4 || (offsetof(pongInlineCinematics, m_time) == 0x3094 &&
+                                     sizeof(pongInlineCinematics) == 0x30E0),
+              "pongInlineCinematics layout");

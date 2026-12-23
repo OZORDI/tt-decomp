@@ -128,6 +128,8 @@ enum phBoundType : uint8_t {
     PH_BOUND_RIBBON = 7,
     PH_BOUND_SURFACE = 8,
     PH_BOUND_COMPOSITE = 9,
+    PH_BOUND_MORPH_GEOMETRY = 12,
+    PH_BOUND_TAPERED_CAPSULE = 13,
     PH_BOUND_UNSET = 0xFF,
 };
 
@@ -190,16 +192,32 @@ struct phBoundTaperedCapsuleLayout : phBoundLayout {  // vtable 0x82064FBC
 };
 PH_CHECK_OFFSET(phBoundTaperedCapsuleLayout, m_materialId, 0xF0);
 
+/** A strip between two curves. Everything from +0x80 on is computed from the curves. */
 struct phBoundRibbonLayout : phBoundLayout {  // vtable 0x820589BC
-    uint32_t m_materialId;     // +0x70
-    uint32_t m_unk74[3];       // +0x74
-    float    m_unk80;          // +0x80
-    uint32_t m_unk84;          // +0x84  not written by the constructor
-    int32_t  m_unk88;          // +0x88
-    uint32_t m_unk8C;          // +0x8C  not written by the constructor
-    uint32_t m_unk90[11];      // +0x90  mostly pointers, see phBoundRibbon_ResourceConstructor
-    uint32_t m_unkBC;          // +0xBC  not written by the constructor
+    uint32_t m_materialId;        // +0x70
+    uint32_t m_pCurves;           // +0x74  phCurveLayout* []; the surface lies between the first two
+    int32_t  m_curveCount;        // +0x78
+    int32_t  m_pointsPerCurve;    // +0x7C
+    float    m_pointStep;         // +0x80  1 / (m_pointsPerCurve - 1)
+    int32_t  m_segmentCount;      // +0x84  not written by the constructor
+    int32_t  m_sectionCount;      // +0x88  cross-sections between the segments, m_segmentCount + 1
+    int32_t  m_levelCount;        // +0x8C  of the box tree; not written by the constructor
+    // Box tree: a node is a sphere with a slab. Level n = 1.. has 2^n nodes, see phRibbonNode_Index.
+    uint32_t m_pNodeCentres;      // +0x90  phVec4[]
+    uint32_t m_pNodeRadii;        // +0x94  float[]
+    uint32_t m_pNodeNormals;      // +0x98  phVec4[]
+    uint32_t m_pNodeHalfHeights;  // +0x9C  float[], along the normal
+    uint32_t m_pNodeOffsets;      // +0xA0  float[], middle of the slab over the centre
+    uint32_t m_pSectionT;         // +0xA4  float[], position of a section on the curves, 0..1
+    uint32_t m_pSectionNormals;   // +0xA8  phVec4[], along the strip
+    uint32_t m_pSectionPoints;    // +0xAC  phVec4[], on the first curve
+    uint32_t m_pSegmentNormals;   // +0xB0  phVec4[], up from the surface
+    uint32_t m_pSegmentHalfHeights;  // +0xB4  float[], along the segment normal
+    uint32_t m_pSegmentOffsets;   // +0xB8  float[]
+    uint32_t m_unkBC;             // +0xBC  not written by the constructor
 };
+PH_CHECK_OFFSET(phBoundRibbonLayout, m_levelCount, 0x8C);
+PH_CHECK_OFFSET(phBoundRibbonLayout, m_pSectionT, 0xA4);
 static_assert(sizeof(phBoundRibbonLayout) == 0xC0, "phBoundRibbonLayout");
 
 /** Triangle or quad. The low byte of the area's bit pattern holds the material index. */
@@ -329,7 +347,7 @@ struct phSegment {
 
 /** One hit written by the segment tests (virtual slot 19). */
 struct phSegmentHit {
-    uint32_t m_unk00;          // +0x00  zeroed by the pair tests
+    uint32_t m_pInstance;      // +0x00  phInst, set by the tests of the level; else 0
     uint8_t  m_unk04[12];      // +0x04
     phVec4   m_position;       // +0x10
     phVec4   m_normal;         // +0x20
@@ -349,7 +367,7 @@ PH_CHECK_OFFSET(phSegmentHit, m_compositePart, 0x46);
 
 /** Default values of a hit; +0x04 to +0x0F stay as they are. */
 inline void phSegmentHit_Reset(phSegmentHit* hit) {
-    hit->m_unk00 = 0;
+    hit->m_pInstance = 0;
     hit->m_position = {0.0f, 0.0f, 0.0f, 0.0f};
     hit->m_normal = {0.0f, 0.0f, 0.0f, 0.0f};
     hit->m_t = 0.0f;
@@ -381,7 +399,7 @@ void phBound_Constructor(void* bound);              // @ 0x8228CE50
 void phBoundSphere_Constructor(void* bound);        // @ 0x822954C8
 void phBoundCapsule_Constructor(void* bound);       // @ 0x822A2E08
 void phBoundBox_Constructor(void* bound, const float* size);  // @ 0x822A7450
-void phBoundGeometry_Constructor(void* bound);      // @ 0x82290F78
+void* phBoundGeometry_Constructor(void* bound);     // @ 0x82290F78
 void phBoundOctree_Constructor(void* bound);        // @ 0x822971A8
 void phBoundQuadtree_Constructor(void* bound);      // @ 0x822AD088
 void phBoundOTGrid_Constructor(void* bound);        // @ 0x8229B4E0

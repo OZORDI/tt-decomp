@@ -3,8 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Each class says when one kind of tip is due and which dialog shows it. The
- * settings come from XML; field names in quotes are the attribute names. The
- * factories are in src/xam/xe_factories.c (0x82115BE8 and following).
+ * settings come from XML; field names in quotes are the attribute names.
  */
 #pragma once
 
@@ -26,12 +25,27 @@ enum : uint32_t {
     TYPE_REVIEW_ONLY_TIP              = 0x825C5F64,
 };
 
+enum tipKind : int32_t {
+    TIP_HIT = 0,
+    TIP_SERVE = 1,
+    TIP_FOCUS_METER = 2,
+    TIP_BACKSPIN = 3,
+    TIP_FORCED_FROM_TABLE_CENTER = 4,
+    TIP_NO_SOFT_SHOTS = 5,
+    TIP_TOO_FAR_FROM_TABLE = 6,
+    TIP_BAD_SOFT_SHOT = 7,
+    TIP_FIRST_SERVE = 8,
+    TIP_REVIEW_ONLY = 9,        // only in the list of the pause menu
+};
+
 /** First base class of every tip, 0x14 bytes. Its real name is not known. */
 struct tipDataBase {
-    int32_t m_unk04 = 0;        // +0x04
-    int32_t m_unk08 = 1;        // +0x08
-    int32_t m_tipKind;          // +0x0C  different for each class
-    bool    m_unk10 = true;     // +0x10  false only for the "no soft shots" tip
+    int32_t m_timesShown = 0;       // +0x04
+    int32_t m_maxTimesShown = 1;    // +0x08
+    int32_t m_tipKind;              // +0x0C  a tipKind, different for each class
+    bool    m_bReviewable = true;   // +0x10  in the list of the pause menu; false only for the "no soft shots" tip
+
+    bool CanShowAgain() const { return m_timesShown < m_maxTimesShown; }
 
     explicit tipDataBase(int32_t tipKind) : m_tipKind(tipKind) {}
     virtual int32_t GetDialogId() const = 0;        // [0]
@@ -65,7 +79,7 @@ struct hitTipData : public tipDataBase, public xmlDataNode {
     tipCounts m_counts;             // +0x28
     float     m_param1 = -1.0f;     // +0x34  "Param1"
 
-    hitTipData() : tipDataBase(0) {}
+    hitTipData() : tipDataBase(TIP_HIT) {}
     int32_t GetDialogId() const override;           // [0]  @ 0x821F2130
     void PostLoadProperties() override;             // [2]  @ 0x821F2298 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2188
@@ -83,7 +97,7 @@ struct serveTipData : public tipDataBase, public xmlDataNode {
     int32_t   m_type = -1;          // +0x24  "Type"
     tipCounts m_counts;             // +0x28
 
-    serveTipData() : tipDataBase(1) {}
+    serveTipData() : tipDataBase(TIP_SERVE) {}
     int32_t GetDialogId() const override;           // [0]  @ 0x821F2158
     void PostLoadProperties() override;             // [2]  @ 0x821F2410 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2320
@@ -97,7 +111,7 @@ struct focusMeterTipData : public tipDataBase, public xmlDataNode {
     int32_t m_focusShotsUsed = 0;   // +0x28  "FocusShotsUsed"
     int32_t m_dialogId = 6;         // +0x2C
 
-    focusMeterTipData() : tipDataBase(2) {}
+    focusMeterTipData() : tipDataBase(TIP_FOCUS_METER) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82488838
     void PostLoadProperties() override;             // [2]  @ 0x821F2550 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2498
@@ -110,7 +124,7 @@ struct forcedFromTableCenterTipData : public tipDataBase, public xmlDataNode {
     int32_t m_atLeastPointLost = 4; // +0x24  "AtLeastPointLost"
     int32_t m_dialogId = 4;         // +0x28
 
-    forcedFromTableCenterTipData() : tipDataBase(4) {}
+    forcedFromTableCenterTipData() : tipDataBase(TIP_FORCED_FROM_TABLE_CENTER) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82135B18
     void PostLoadProperties() override;             // [2]  @ 0x821F2628 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F25C0
@@ -124,7 +138,7 @@ struct noSoftShotsTipData : public tipDataBase, public xmlDataNode {
     int32_t m_softShotsUsed = 0;    // +0x28  "SoftShotsUsed"
     int32_t m_dialogId = 48;        // +0x2C
 
-    noSoftShotsTipData() : tipDataBase(5) { m_unk10 = false; }
+    noSoftShotsTipData() : tipDataBase(TIP_NO_SOFT_SHOTS) { m_bReviewable = false; }
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82488838
     void PostLoadProperties() override;             // [2]  @ 0x821F2730 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2678
@@ -137,7 +151,7 @@ struct tooFarFromTableTipData : public tipDataBase, public xmlDataNode {
     int32_t m_timesPerGame = 2;     // +0x24  "TimesPerGame"
     int32_t m_dialogId = 50;        // +0x28
 
-    tooFarFromTableTipData() : tipDataBase(6) {}
+    tooFarFromTableTipData() : tipDataBase(TIP_TOO_FAR_FROM_TABLE) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82135B18
     void PostLoadProperties() override;             // [2]  @ 0x821F2808 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F27A0
@@ -150,7 +164,7 @@ struct badSoftShotTipData : public tipDataBase, public xmlDataNode {
     int32_t m_timesPerMatch = 2;    // +0x24  "TimesPerMatch"
     int32_t m_dialogId = 52;        // +0x28
 
-    badSoftShotTipData() : tipDataBase(7) {}
+    badSoftShotTipData() : tipDataBase(TIP_BAD_SOFT_SHOT) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x82135B18
     void PostLoadProperties() override;             // [2]  @ 0x821F28C0 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2858
@@ -162,7 +176,7 @@ struct badSoftShotTipData : public tipDataBase, public xmlDataNode {
 struct backspinTipData : public tipDataBase, public xmlDataNode {
     int32_t m_dialogId = 3;         // +0x24
 
-    backspinTipData() : tipDataBase(3) {}
+    backspinTipData() : tipDataBase(TIP_BACKSPIN) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x821F2180
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2910
     void RegisterFields() override {}               // [21] empty in the original
@@ -173,7 +187,7 @@ struct backspinTipData : public tipDataBase, public xmlDataNode {
 struct firstServeTipData : public tipDataBase, public xmlDataNode {
     int32_t m_dialogId = 183;       // +0x24
 
-    firstServeTipData() : tipDataBase(8) {}
+    firstServeTipData() : tipDataBase(TIP_FIRST_SERVE) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x821F2180
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F2958
     void RegisterFields() override {}               // [21] empty in the original
@@ -186,7 +200,7 @@ struct reviewOnlyTipData : public tipDataBase, public xmlDataNode {
 
     int32_t m_dialogId = 0;         // +0x24  "DialogID"
 
-    reviewOnlyTipData() : tipDataBase(9) {}
+    reviewOnlyTipData() : tipDataBase(TIP_REVIEW_ONLY) {}
     int32_t GetDialogId() const override { return m_dialogId; }     // [0]  @ 0x821F2180
     void PostLoadProperties() override;             // [2]  @ 0x821F2A68 (was OnFieldsLoaded)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F29A0

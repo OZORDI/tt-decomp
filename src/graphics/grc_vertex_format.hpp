@@ -8,7 +8,8 @@
 
 #include "graphics/grc_device.hpp"
 
-struct grcResourceMap;
+namespace rage { struct ResourceMap; }
+using grcResourceMap = rage::ResourceMap;
 
 /** Flexible vertex format: which channels a vertex has, and how each is stored. 20 bytes. */
 struct grcFvf {

@@ -171,9 +171,9 @@ cmVec4 LoadVector(const float* pVector) {
     return vector;
 }
 
-cmVec4 GetRootPosition(int side) {
+cmVec4 GetHeadPosition(int side) {
     const pongCreature* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(side)->m_pUnk1C4);
-    const int bone = reinterpret_cast<const RootBoneView*>(pCreature->m_unkB0)->m_index;
+    const int bone = pCreature->m_headBone->m_index;
     return LoadVector(&pCreature->m_skeleton->m_boneMatrices[bone][12]);
 }
 
@@ -362,9 +362,9 @@ void CMtoCSAdapter::Reset() {
     m_shake1030.Reset();
     m_shakes[0].Reset();
     m_shakes[1].Reset();
-    m_isSideShiftEnabled = false;
-    m_sideShiftState = lbl_825C9A2C == 1;
-    m_isSideShiftServe = false;
+    m_sideShift.m_isEnabled = false;
+    m_sideShift.m_state = lbl_825C9A2C == 1;
+    m_sideShift.m_isServe = false;
     m_swingTilt = {};
     m_rallyCount = 0;
 }
@@ -491,8 +491,8 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         }
 
         if (arePlayersValid) {
-            const cmVec4 firstRoot = GetRootPosition(first);
-            const cmVec4 secondRoot = GetRootPosition(second);
+            const cmVec4 firstRoot = GetHeadPosition(first);
+            const cmVec4 secondRoot = GetHeadPosition(second);
             m_rootHeights[0] = firstRoot.y;
             m_rootHeights[1] = secondRoot.y;
             m_paddleOffsets[0] = GetPaddlePosition(first) - firstRoot;
@@ -527,8 +527,8 @@ void CMtoCSAdapter::UpdateCentroids() {
     const int first = GetFirstPlayer();
     const int second = first == 0;
     const cmVec4 ball = GetBallPosition();
-    const cmVec4 firstRoot = GetRootPosition(first);
-    const cmVec4 secondRoot = GetRootPosition(second);
+    const cmVec4 firstRoot = GetHeadPosition(first);
+    const cmVec4 secondRoot = GetHeadPosition(second);
 
     m_centroidPPBA = MultiplyAdd(firstRoot, kBodyWeight, ball * kBallWeight);
     m_centroidPPBA = MultiplyAdd(firstRoot + m_paddleOffsets[0], kBodyWeight, m_centroidPPBA);
@@ -597,8 +597,8 @@ void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::
 
     const int first = GetFirstPlayer();
     const int second = first == 0;
-    const cmVec4 firstRoot = GetRootPosition(first);
-    const cmVec4 secondRoot = GetRootPosition(second);
+    const cmVec4 firstRoot = GetHeadPosition(first);
+    const cmVec4 secondRoot = GetHeadPosition(second);
     const cmVec4 ball = LoadVector(g_cameraBallPos);
     const cmVec4 firstPaddle = GetPaddlePosition(first);
     const cmVec4 secondPaddle = GetPaddlePosition(second);
@@ -629,15 +629,15 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     matrix.m_aRows[0].x = matrix.m_aRows[1].y = matrix.m_aRows[2].z = 1.0f;
     float fieldOfView = inverseRatio * kDefaultFieldOfView;
 
-    AnimDofVector3 position(0, 0, 0);
+    AnimDofVector3 position(0, 0);
     if (AnimClip_SampleDof(pClip, 0.0f, &position)) {
         matrix.m_aRows[3] = LoadVector(position.m_value);
     }
-    AnimDofQuaternion rotation(1, 1, 0);
+    AnimDofQuaternion rotation(1, 0);
     if (AnimClip_SampleDof(pClip, 0.0f, &rotation)) {
         Quat_ToMatrix(&matrix.m_aRows[0].x, rotation.m_value);
     }
-    AnimDofFloat focalLength(2, 10, 0);
+    AnimDofFloat focalLength(10, 0);
     if (AnimClip_SampleDof(pClip, 0.0f, &focalLength)) {
         const float ratio = kFilmWidth / (focalLength.m_value * kInchesPerMillimetre);
         fieldOfView = static_cast<float>(std::atan(ratio)) * 2.0f * inverseRatio;
@@ -691,7 +691,7 @@ void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamDa
             const int side = pCamera->m_trackingType == 2 ? first : second;
             const cmVec4 ground = GetGroundPosition(side);
             target = (GetPaddlePosition(side) - ground) * 0.75f + ground;
-            target.y = GetRootPosition(side).y;
+            target.y = GetHeadPosition(side).y;
             break;
         }
         case 4: target = m_centroidPPBA; break;
@@ -702,7 +702,7 @@ void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamDa
             target = GetGroundPosition(pCamera->m_trackingType == 7 ? first : second);
             target.y += 1.0f;
             break;
-        case 9: target = (GetRootPosition(first) + GetRootPosition(second)) * 0.5f; break;
+        case 9: target = (GetHeadPosition(first) + GetHeadPosition(second)) * 0.5f; break;
         default: return;
     }
     const cmVec4 direction = target - position;
@@ -737,7 +737,7 @@ void CMtoCSAdapter::Update() {
     constexpr int kShotTuning = 2;
     constexpr float kHalfAngleToDegrees = 114.591553f;       // the angle is twice that
     const pongInlineCinematics* const pInline = static_cast<const pongInlineCinematics*>(g_pInlineCinematics);
-    const inlineCinematicRequest& scene = pInline->m_request;
+    const inlineCinematicRequest& scene = pInline->m_camera.m_request;
     const pongCineCamMgr* const pCinematics = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
     const auto isReplay = [pCinematics] { return pCinematics->m_state == pongCineCamMgr::kReplay; };
 
@@ -834,7 +834,7 @@ void CMtoCSAdapter::Update() {
     setFloat(CAM_PARAM_PLAYER_F_HEIGHT, GetHeight(far));
 
     // The inline cinematic.
-    const inlineCinematicClock& clock = pInline->m_clock;
+    const inlineCinematicClock& clock = pInline->m_camera.m_clock;
     setVector(CAM_PARAM_INLINE_POSITION, m_inlinePosition);
     setVector(CAM_PARAM_INLINE_LOOK_AT, m_inlineLookAt);
     setBool(CAM_PARAM_INLINE_FLIP, scene.m_isFlipped);
@@ -842,7 +842,7 @@ void CMtoCSAdapter::Update() {
     setInt(CAM_PARAM_INLINE_TYPE, scene.m_type);
     setBool(CAM_PARAM_INLINE_BACKHAND, scene.m_isBack);
     setBool(CAM_PARAM_INLINE_NEAR, scene.m_isNear);
-    setBool(CAM_PARAM_INLINE_DONE, pInline->m_isDone);
+    setBool(CAM_PARAM_INLINE_DONE, pInline->m_camera.m_isDone);
     setBool(CAM_PARAM_INLINE_TRANS_OUT,
             clock.m_isActive && clock.m_time > clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut - 1) &&
                 clock.m_time <= clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut));
@@ -853,9 +853,9 @@ void CMtoCSAdapter::Update() {
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
     setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_isSideShiftEnabled);
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShiftState);
-    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_isSideShiftServe);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_sideShift.m_isEnabled);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShift.m_state);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_sideShift.m_isServe);
     int32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
     if (hall < 0 || hall >= kHallCount) {
         hall = 0;

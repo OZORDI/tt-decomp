@@ -8,6 +8,7 @@
 #include <cstdio>
 
 #include "../match/pong_context.hpp"
+#include "../player/plyr_intensity_mgr.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -20,7 +21,6 @@ void PostGameMessagef(int messageId, int targets, const char* format, ...);     
 void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0
 /** A value of the level for a character, from a list of names; 0 if the name is missing or there is no crowd. */
 extern "C" int32_t gdLevelData_BCC0(const void* pLevel, const char* pName);          // @ 0x821DBCC0
-extern "C" float pongIntensityMgr_A448(const void* pIntensityMgr);  // @ 0x8219A448  progress of the match, 0 to 1
 
 namespace {
 
@@ -39,7 +39,7 @@ const char* GetFansName(int32_t player) {
 /** Probability of a callout in this part of the match. */
 float GetFanProbability() {
     constexpr float kSteps[4] = {0.2f, 0.4f, 0.6f, 0.8f};
-    const float progress = pongIntensityMgr_A448(g_pIntensityMgr);
+    const float progress = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->GetMatchProgress();
     int32_t step = 0;
     while (step < 4 && !(progress <= kSteps[step])) {
         ++step;

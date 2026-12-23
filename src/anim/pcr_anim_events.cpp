@@ -10,6 +10,7 @@
 #include "game/creature/creature_slots.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/message_names.hpp"
 #include "rage/animation/anim_frame.hpp"
 
 #include <cstring>
@@ -104,8 +105,8 @@ void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
-    PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_unk34, 0.0f,
-                     side * mover->m_unk30, m_volume);
+    PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_inputZ, 0.0f,
+                     side * mover->m_inputX, m_volume);
 }
 
 /** pcrAnimEventFootContact::GetTypeName @ 0x820DEAD8 | size: 0xC */

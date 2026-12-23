@@ -24,9 +24,9 @@ pongCreatureType::~pongCreatureType() {
         DeleteObject(m_drawable);
         m_drawable = nullptr;
     }
-    if (m_unk60) {
-        DeleteObject(m_unk60);
-        m_unk60 = nullptr;
+    if (m_textures) {
+        DeleteObject(m_textures);
+        m_textures = nullptr;
     }
     atHashMap_Clear(&m_buckets);
 }

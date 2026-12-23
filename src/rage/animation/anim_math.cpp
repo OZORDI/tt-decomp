@@ -8,7 +8,7 @@
 #include <cmath>
 #include <cstring>
 
-void ph_SinCos(float* outCos, float* outSin, float angle);  // physics/ph_math.cpp
+void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
 
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750 - all zero, the original's "0 - v" operand
 
@@ -63,6 +63,20 @@ void Matrix_PostMultiply(void* matrix, void* transform) {
  */
 void Matrix_PreMultiply(float* matrix, const float* transform) {
     Matrix_Multiply(matrix, (void*)transform, matrix);
+}
+
+/** Matrix_PreMultiplyRotation @ 0x82137A60 (was util_7A60) | size: 0xA4. The w lanes are left as they were; the original spoils them. */
+void Matrix_PreMultiplyRotation(float* matrix, const float* transform) {
+    float rows[3][3];
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 3; col++) {
+            rows[row][col] = transform[row * 4] * matrix[col] + transform[row * 4 + 1] * matrix[col + 4] +
+                             transform[row * 4 + 2] * matrix[col + 8];
+        }
+    }
+    for (int row = 0; row < 3; row++) {
+        memcpy(&matrix[row * 4], rows[row], sizeof(rows[row]));
+    }
 }
 
 /**
@@ -395,6 +409,16 @@ void Quat_RotateVector(const float* quat, const float* vec, float* out) {
 }
 
 /**
+ * Quat_RotateVectorInverse @ 0x8223BCB0 | size: 0xFC
+ *
+ * v' = 2 (q.v) q + (2w^2 - 1) v - 2w (q x v)
+ */
+void Quat_RotateVectorInverse(const float* quat, const float* vec, float* out) {
+    const float inverse[4] = { -quat[0], -quat[1], -quat[2], quat[3] };
+    Quat_RotateVector(inverse, vec, out);
+}
+
+/**
  * QuatPose_Combine @ 0x8223BDB0 | size: 0x6C
  */
 void QuatPose_Combine(QuatPose* out, const QuatPose* a, const QuatPose* b) {
@@ -464,13 +488,134 @@ void Quat_ToAxisAngle(const float* quat, float* axis, float* angle) {
     }
 }
 
-/** phBoundCapsule_B198_fw @ 0x8223B198 | size: 0x7C. The project's name for it is wrong. */
-void Quat_FromAxisAngle(float* quat, float angle, const float* axis) {
-    const float sine = sinf(0.5f * angle);
+/** Quat_FromAxisAngle (phBoundCapsule_B198_fw) @ 0x8223B198 | size: 0x7C */
+void Quat_FromAxisAngle(float* quat, const float* axis, float angle) {
+    float cosine;
+    float sine;
+    ph_SinCos(&cosine, &sine, 0.5f * angle);
     quat[0] = axis[0] * sine;
     quat[1] = axis[1] * sine;
     quat[2] = axis[2] * sine;
-    quat[3] = cosf(0.5f * angle);
+    quat[3] = cosine;
+}
+
+static inline float Dot3(const float* a, const float* b) {
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+static inline void Cross3(float* out, const float* a, const float* b) {
+    out[0] = a[1] * b[2] - a[2] * b[1];
+    out[1] = a[2] * b[0] - a[0] * b[2];
+    out[2] = a[0] * b[1] - a[1] * b[0];
+}
+
+/** out = v / |v|; a zero vector stays zero. */
+static inline void Normalize3(float* out, const float* v) {
+    const float lengthSquared = Dot3(v, v);
+    const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / sqrtf(lengthSquared);
+    for (int lane = 0; lane < 3; lane++) {
+        out[lane] = v[lane] * scale;
+    }
+}
+
+static inline void SetIdentityQuat(float* quat) {
+    quat[0] = quat[1] = quat[2] = 0.0f;
+    quat[3] = 1.0f;
+}
+
+static const float kSameDirection = 1.0e-6f;  // @ 0x82079B10, limit for the difference of a cosine from 1
+
+/**
+ * Quat_FromTwoDirections (crIKSolverGleicherLimb_B4B8) @ 0x8223B4B8 | size: 0x1F0
+ *
+ * (from x to, 1 + from . to) is twice the half angle form, up to the length.
+ */
+bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
+    float unitFrom[3];
+    float unitTo[3];
+    Normalize3(unitFrom, from);
+    Normalize3(unitTo, to);
+    const float cosine = Dot3(unitFrom, unitTo);
+    if (fabsf(cosine - 1.0f) < kSameDirection) {
+        SetIdentityQuat(quat);
+        return true;
+    }
+
+    const float w = cosine + 1.0f;
+    const bool isUnique = !(fabsf(w) < kSameDirection);
+    if (!isUnique) {
+        // Half a turn about an axis across `from`. The comparisons are signed, so
+        // for a direction along -z this can still give a zero axis.
+        const bool isZLargest = !(from[0] >= from[1]) ? !(from[1] >= from[2]) : !(from[0] >= from[2]);
+        unitTo[0] = 0.0f;
+        unitTo[1] = isZLargest ? 1.0f : 0.0f;
+        unitTo[2] = isZLargest ? 0.0f : 1.0f;
+    }
+    Cross3(quat, unitFrom, unitTo);
+    quat[3] = w;
+    Quat_Normalize(quat);
+    return isUnique;
+}
+
+/** Quat_FromTwoDirectionsAbout (util_B6A8) @ 0x8223B6A8 | size: 0x228 */
+void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to, const float* axis) {
+    // Only the parts across the axis count.
+    const float fromAlong = Dot3(from, axis);
+    const float toAlong = Dot3(to, axis);
+    float across[3];
+    float unitFrom[3];
+    float unitTo[3];
+    for (int lane = 0; lane < 3; lane++) {
+        across[lane] = from[lane] - axis[lane] * fromAlong;
+    }
+    Normalize3(unitFrom, across);
+    for (int lane = 0; lane < 3; lane++) {
+        across[lane] = to[lane] - axis[lane] * toAlong;
+    }
+    Normalize3(unitTo, across);
+
+    const float cosine = Dot3(unitFrom, unitTo);
+    if (fabsf(cosine - 1.0f) < kSameDirection) {
+        SetIdentityQuat(quat);
+        return;
+    }
+    if (fabsf(cosine + 1.0f) < kSameDirection) {
+        Quat_FromAxisAngle(quat, axis, kPi);
+        return;
+    }
+    const float angle = (float)acos((double)cosine);
+    float normal[3];
+    Cross3(normal, unitFrom, unitTo);
+    if (Dot3(normal, axis) >= 0.0f) {
+        Quat_FromAxisAngle(quat, axis, angle);
+    } else {
+        const float reverseAxis[4] = {-axis[0], -axis[1], -axis[2], 0.0f};
+        Quat_FromAxisAngle(quat, reverseAxis, angle);
+    }
+}
+
+/**
+ * Quat_GetTwist (phBoundCapsule_BA80_h) @ 0x8223BA80 | size: 0x130
+ *
+ * Turns the axis back to where it was by the shortest way; what is left of the
+ * rotation is about the axis.
+ */
+float Quat_GetTwist(const float* quat, const float* axis) {
+    float turnedAxis[4];
+    float back[4];
+    float twist[4];
+    Quat_RotateVector(quat, axis, turnedAxis);
+    Quat_FromTwoDirections(back, turnedAxis, axis);
+    twist[0] = back[3] * quat[0] + back[0] * quat[3] + back[1] * quat[2] - back[2] * quat[1];
+    twist[1] = back[3] * quat[1] + back[1] * quat[3] + back[2] * quat[0] - back[0] * quat[2];
+    twist[2] = back[3] * quat[2] + back[2] * quat[3] + back[0] * quat[1] - back[1] * quat[0];
+    twist[3] = back[3] * quat[3] - back[0] * quat[0] - back[1] * quat[1] - back[2] * quat[2];
+
+    const float angle = (float)atan2((double)Dot3(twist, axis), (double)twist[3]) * 2.0f;
+    if (angle > kPi) {
+        return angle - kTwoPi;
+    }
+    return angle < -kPi ? angle + kTwoPi : angle;
 }
 
 /** util_4248 @ 0x820C4248 | size: 0x90 */
@@ -480,7 +625,7 @@ void Quat_ScaleAngle(float* quat, float scale) {
     Quat_ToAxisAngle(quat, axis, &angle);
     const float lengthSquared = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
     if (lengthSquared > 0.999f && angle * angle > 0.0f) {
-        Quat_FromAxisAngle(quat, angle * scale, axis);
+        Quat_FromAxisAngle(quat, axis, angle * scale);
     }
 }
 
@@ -519,6 +664,34 @@ void Quat_Slerp(float* out, float t, const float* a, const float* b) {
         out[lane] = a[lane] * weightA + b[lane] * weightB;
     }
     Quat_Normalize(out);
+}
+
+/** Quat_SlerpInPlace @ 0x8223AFF0 | size: 0xF0. For equal inputs it changes nothing. */
+void Quat_SlerpInPlace(float* a, float t, const float* b) {
+    const float halfAngle = Quat_AngleBetween(a, b) * 0.5f;
+    const float sine = (float)sin((double)halfAngle);
+    if (sine == 0.0f) {
+        return;
+    }
+    const float step = halfAngle * t;
+    const float invSine = 1.0f / sine;
+    const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
+    const float weightB = (float)sin((double)step) * invSine;
+    for (int lane = 0; lane < 4; lane++) {
+        a[lane] = a[lane] * weightA + b[lane] * weightB;
+    }
+    Quat_Normalize(a);
+}
+
+/** Quat_SlerpShort @ 0x82137CA8 (was phBoundCapsule_7CA8_fw) | size: 0xC4 */
+void Quat_SlerpShort(float* out, float t, const float* a, const float* b) {
+    const float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (dot < 0.0f) {
+        const float opposite[4] = {-b[0], -b[1], -b[2], -b[3]};
+        Quat_Slerp(out, t, a, opposite);
+    } else {
+        Quat_Slerp(out, t, a, b);
+    }
 }
 
 /**
@@ -625,20 +798,74 @@ float Angle_ClampToRange(float angle, float low, float high) {
 }
 
 /**
- * LocomotionStateAnim_8110_g @ 0x82138110 | size: 0x8C
+ * StaysAtLow @ 0x823DA3E0 (was LocomotionStateAnim_A3E0_w) | size: 0x12C
+ *
+ * Which end an angle outside of a range goes to. The nearer one if the last
+ * angle was inside, otherwise the last end with an advantage of 10 degrees.
+ */
+static bool StaysAtLow(float angle, float low, float high, float last) {
+    const float kEpsilon = 1e-6f;
+    const float kAdvantage = 0.174532935f;  // 10 degrees
+
+    const float upperLimit = (high < low) ? high + kTwoPi : high;
+    if (last > low + kEpsilon && last < upperLimit - kEpsilon) {
+        return Angle_IsCloser(angle, low, high);
+    }
+    if (Angle_IsCloser(last, low, high)) {
+        return fabsf(Angle_Wrap(angle - low)) < fabsf(Angle_Wrap(angle - high)) + kAdvantage;
+    }
+    return fabsf(Angle_Wrap(angle - low)) + kAdvantage < fabsf(Angle_Wrap(angle - high));
+}
+
+/** Angle_ClampToRangeSteady @ 0x823DA2E0 (was LocomotionStateAnim_A2E0_w) | size: 0x100 */
+float Angle_ClampToRangeSteady(float angle, float low, float high, float last, float /*tolerance*/) {
+    const float kFullRange = 6.28318452835083f;  // @ 0x8207A08C - just under 2 PI
+
+    angle = Angle_Wrap(angle);
+    if (fabsf(high - low) > kFullRange) {
+        return angle;
+    }
+
+    low  = Angle_Wrap(low);
+    high = Angle_Wrap(high);
+    last = Angle_Wrap(last);
+    const float upperLimit = (high < low) ? high + kTwoPi : high;
+    if (angle >= low && angle <= upperLimit) {
+        return angle;
+    }
+    return StaysAtLow(angle, low, high, last) ? low : high;
+}
+
+/** Eulers_Clamp @ 0x82137FD8 (was LocomotionStateAnim_7FD8_w) | size: 0x138 */
+void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last, float tolerance) {
+    const float kPoleMargin = 0.0872664675f;  // 5 degrees
+
+    for (int axis = 0; axis < 3; axis++) {
+        const float angle = fabsf((float)fmod((double)eulers[axis], (double)kPi));
+        if (fabsf(angle - kPi * 0.5f) < kPoleMargin) {
+            memcpy(eulers, last, 4 * sizeof(float));
+            return;
+        }
+    }
+    for (int axis = 0; axis < 3; axis++) {
+        eulers[axis] = Angle_ClampToRangeSteady(eulers[axis], low[axis], high[axis], last[axis], tolerance);
+    }
+}
+
+/**
+ * Quat_ClampEulers (LocomotionStateAnim_8110_g) @ 0x82138110 | size: 0x8C
  *
  * Goes through Euler angles: each is limited on its own, so the result can
  * be far from the input for rotations near the poles.
  */
-void LocomotionStateAnim_8110_g(void* quat, float* lowEulers, float* highEulers) {
-    float* rotation = (float*)quat;
+void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEulers) {
     alignas(16) float matrix[16];
     alignas(16) float eulers[4];
-    Quat_ToMatrix(matrix, rotation);
+    Quat_ToMatrix(matrix, quat);
     Matrix_GetEulersXYZ(matrix, eulers);
     for (int axis = 0; axis < 3; axis++) {
         eulers[axis] = Angle_ClampToRange(eulers[axis], lowEulers[axis], highEulers[axis]);
     }
     Matrix_FromEulersXYZ(matrix, eulers);
-    Quat_FromMatrix(rotation, matrix);
+    Quat_FromMatrix(quat, matrix);
 }

@@ -1,296 +1,252 @@
 /**
- * swf.cpp — rage::swfBASE, swfCONTEXT, swfFILE, swfOBJECT and the globals of the SWF player
+ * swf.cpp — running Flash movie and its exchange of data with the game
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
-#include "swf_internal.hpp"
+
+#include "rage/swf_internal.hpp"
+
+rage::swfCONTEXT* g_pSwfContext = nullptr;              // @ 0x82602814
+rage::swfFILE* g_pSwfFile = nullptr;                    // @ 0x82602838
+rage::swfINSTANCE* g_pSwfRoot = nullptr;                // @ 0x82602828
+rage::swfINSTANCE* g_pSwfFocus = nullptr;               // @ 0x8260281C
+rage::swfSYMTAB* g_pSwfBuiltins = nullptr;              // @ 0x82602818
+rage::swfSCRIPTOBJECT* g_pSwfGlobal = nullptr;          // @ 0x8260282C
+rage::swfSCRIPTOBJECT* g_pSwfStage = nullptr;           // @ 0x82602834
+
+rage::atPoolBase* g_pSwfInstancePool = nullptr;         // @ 0x82604C50
+rage::atPoolBase* g_pSwfSymbolPool = nullptr;           // @ 0x82604C54
+rage::atPoolBase* g_pSwfArrayPool = nullptr;            // @ 0x82604C58
+rage::atPoolBase* g_pSwfEventPool = nullptr;            // @ 0x82604C5C
+rage::atPoolBase* g_pSwfObjectPool = nullptr;           // @ 0x82604C60
+rage::atPoolBase* g_pSwfStringPool = nullptr;           // @ 0x82602844
+
+char g_swfStringBuffer[kSwfStringBufferSize];           // @ 0x82604850
+bool g_bSwfTeardown = false;                            // @ 0x825F5CFD
+rage::swfINPUT* g_pSwfInput = nullptr;                  // @ 0x82604848
 
 namespace rage {
 
-// ===========================================================================
-// swfBASE — Base class for all SWF objects
-// ===========================================================================
-
-/**
- * swfBASE::~swfBASE() @ 0x823F8A98 | size: 0x48
- *
- * Standard RAGE destructor pattern. Sets vtable pointer then conditionally
- * frees the object if the flags parameter has bit 0 set.
- *
- * @param flags  Bit 0 set → free this pointer after destructor runs
- */
-swfBASE::~swfBASE() {
-    // Vtable pointer is set by derived class destructors
+/** swfCONTEXT::swfCONTEXT @ 0x823F8D08 | size: 0x2E8 */
+swfCONTEXT::swfCONTEXT(swfFILE* file, uint16_t instanceCount, uint16_t eventCount, uint16_t symbolCount,
+                       uint16_t objectCount, int32_t stringBytes)
+    : m_instancePool(sizeof(swfINSTANCE), instanceCount),
+      m_eventPool(sizeof(swfINSTANCE::EventNode), eventCount),
+      m_symbolPool(sizeof(swfSYMTAB::Symbol), symbolCount),
+      m_objectPool(sizeof(swfSCRIPTOBJECT), objectCount),
+      m_arrayPool(sizeof(swfSCRIPTARRAY), objectCount),
+      m_stringPool(sizeof(swfSTRING), static_cast<uint16_t>(stringBytes / swfSTRING::kPieceLength)),
+      m_bAdvancing(false) {
+    Bind(false);
+    m_pRoot = new swfINSTANCE;
+    CreateScopes();
+    swfRegisterBuiltins();
+    Unbind();
+    m_pRoot->SetObject(file);
+    m_pRoot->m_bVisible = true;
+    m_time = 0.0f;
+    m_pFocus = nullptr;
+    m_pFile = file;
+    m_drawCallback = netCallback();
 }
 
-void swfBASE_ScalarDestructor(swfBASE* obj, int flags) {
-    // Set vtable to swfBASE vtable (0x82074CCC → points to 0x82074D0C + offset)
-    // The lis + addi pattern: lis r11,-32249; addi r11,r11,19660
-    // Calculation: (-32249 << 16) + 19660 = 0x82074D0C
-
-    if (flags & 0x1) {
-        rage_free(obj);
-    }
-}
-
-// ===========================================================================
-// swfCONTEXT — Flash execution context
-// ===========================================================================
-
-/**
- * swfCONTEXT::~swfCONTEXT() @ 0x823F8FF0 | size: 0x50
- *
- * Destructor. Cleans up the ActionScript execution context.
- */
+/** swfCONTEXT::~swfCONTEXT @ 0x823F9B80 | size: 0x128 */
 swfCONTEXT::~swfCONTEXT() {
-    swfContext_Cleanup(this);
+    Bind(true);
+    g_bSwfTeardown = true;
+    delete m_pRoot;
+    g_bSwfTeardown = false;
+    delete m_pGlobal;
+    delete m_pBuiltins;
+    Unbind();
 }
 
-void swfCONTEXT::ScalarDestructor(int flags) {
-    swfContext_Cleanup(this);
-
-    if (flags & 0x1) {
-        rage_free(this);
-    }
+void swfCONTEXT::CreateScopes() {
+    m_pGlobal = new swfSCRIPTOBJECT;
+    g_pSwfGlobal = m_pGlobal;
+    m_pStage = new swfSCRIPTOBJECT;
+    g_pSwfStage = m_pStage;
+    m_pBuiltins = new swfSYMTAB;
+    g_pSwfBuiltins = m_pBuiltins;
 }
 
-void swfCONTEXT::Execute() {
-    // External function declaration
-    extern void hudFlashBase_ExecuteFromContext(void* flashObj, void* param1, void* param2);  // @ 0x823F9CA8
-    extern void* g_currentSwfContext;  // @ 0x8260281C (SDA offset 10268)
-
-    // Store this context as the current global context
-    g_currentSwfContext = this;
-
-    // Call hudFlashBase processing with internal state
-    // Offsets: +24 (flashObj), +28 (param1), +32 (param2)
-    void* flashObj = *((void**)((char*)this + 24));
-    void* param1 = *((void**)((char*)this + 28));
-    void* param2 = *((void**)((char*)this + 32));
-
-    hudFlashBase_ExecuteFromContext(flashObj, param1, param2);
-
-    // Clear the global context pointer
-    g_currentSwfContext = nullptr;
-}
-
-// ===========================================================================
-// swfFILE — SWF file representation
-// ===========================================================================
-
-/**
- * swfFILE::~swfFILE() @ 0x823F8BE0 | size: 0xDC
- *
- * Destructor. Cleans up all resources in the SWF file including sprites,
- * fonts, shapes, and other display objects.
- */
-swfFILE::~swfFILE() {
-    // Set vtable pointer (lis r11,-32249; addi r11,r11,19820)
-    // Calculation: (-32249 << 16) + 19820 = 0x82074D8C
-
-    void** resourceArray = SwfGetResourceArray(this);
-    uint16_t resourceCount = SwfGetResourceCount(this);
-
-    // Destroy all child resources via virtual destructor dispatch.
-    // The resource array holds pointers to swfOBJECT-derived items.
-    if (resourceCount > 0) {
-        for (uint16_t i = 0; i < resourceCount; i++) {
-            swfOBJECT* resource = reinterpret_cast<swfOBJECT*>(resourceArray[i]);
-            if (resource) {
-                void** vtable = *((void***)resource);
-                typedef void (*DestructorFn)(swfOBJECT*, int);
-                ((DestructorFn)vtable[0])(resource, 1);
-            }
-        }
-    }
-
-    if (resourceArray) {
-        rage_free(resourceArray);
-    }
-}
-
-/**
- * swfFILE::FindExportFrame @ 0x823F9DC8 | size: 0xBC
- *
- * Searches the file's export/label table for a named frame label.
- * The export array is at +20, count at +46. Each entry with type
- * byte == 5 (at entry+4) has a name string at entry+192.
- * Comparison is case-insensitive via _stricmp.
- *
- * If found, computes the frame-relative position by calling a helper
- * that returns a normalized float, then scales by a global factor
- * and the input frameRate. If not found, logs an error and returns 0.0f.
- *
- * @param frameRate   Input time scale (passed in f1)
- * @param labelName   Frame label to search for
- * @param context     Timeline context for position computation
- * @return            Frame position scaled by frameRate, or 0.0f if not found
- */
-float swfFILE::FindExportFrame(float frameRate, const char* labelName, void* context) {
-
-    uint16_t exportCount = *(uint16_t*)((char*)this + 46);
-    void** exportArray = *(void***)((char*)this + 20);
-
-    for (int i = 0; i < exportCount; i++) {
-        void* entry = exportArray[i];
-        if (!entry) continue;
-
-        uint8_t entryType = *(uint8_t*)((char*)entry + 4);
-        if (entryType != 5) continue;
-
-        const char* entryName = (const char*)((char*)entry + 192);
-        if (_stricmp(entryName, labelName) == 0) {
-            // Found — compute frame position and scale
-            float outMin, outMax;
-            float basePosition = swfComputeFramePosition(context, entry, &outMin, &outMax);
-            // Scale: basePosition * globalFrameScale * inputFrameRate
-            extern float g_swfFrameScale;  // @ 0x82079B90
-            return basePosition * g_swfFrameScale * frameRate;
-        }
-    }
-
-    // Not found — log and return zero
-    // Error string @ 0x82076C80: "Couldn't find font with which..."
-    // (reused for "not found" in this context)
-    rage_DebugLog("Couldn't find frame label '%s'", labelName);
-    return 0.0f;
-}
-
-// ===========================================================================
-// swfOBJECT and derived display object classes
-// ===========================================================================
-
-// swfOBJECT/swfSPRITE destructors @ 0x82403518 / 0x82403560 just reseat
-// the vtable pointer and return; any owned heap buffers are released by
-// derived destructors (swfFONT / swfSHAPE / swfBUTTON / swfEDITTEXT).
-swfOBJECT::~swfOBJECT() {}
-swfSPRITE::~swfSPRITE() {}
-
-// ===========================================================================
-// swfCONTEXT Additional Methods
-// ===========================================================================
-
-/**
- * swfContext_IsGlobalSlot13AltMode @ 0x823FB1F0 | size: 0x64
- *
- * Checks if the global SWF object's slot 13 has mismatched sign bits
- * between byte[0] and byte[3], indicating an alternate execution mode.
- * Returns true if the XOR of two bytes exceeds 127 (sign bit differs).
- */
-bool swfContext_IsGlobalSlot13AltMode() {
-    // External declarations
-    extern void* swfGlobalObject_GetSlotValuePtr(void* obj, int slotIndex);  // @ 0x823FB188
-    extern void* g_swfGlobalObject;  // @ 0x82604848 (SDA offset 18504)
-
-    // Get slot 13 value from the global SWF object
-    uint8_t* result = (uint8_t*)swfGlobalObject_GetSlotValuePtr(g_swfGlobalObject, 13);
-
-    // Load bytes at offsets +0 and +3
-    uint8_t byte0 = result[0];
-    uint8_t byte3 = result[3];
-
-    // XOR the bytes and check if result > 127
-    uint8_t xorResult = byte0 ^ byte3;
-    return (xorResult > 127);
-}
-
-/**
- * swfCONTEXT_ProcessContextTree @ 0x823FCA50 | size: 0x118
- *
- * Recursive context processing function. Checks context state flags,
- * calls virtual methods, and manages a context stack. Recursively
- * processes child contexts in a linked list.
- */
-void swfCONTEXT_ProcessContextTree(swfCONTEXT* ctx) {
-    // External declarations
-    extern void* g_currentSwfContext;  // @ 0x8260281C (SDA offset 10268)
-    extern uint8_t g_contextStack[128];  // @ 0x82604C68 (SDA offset 19560)
-
-    // Check flag at offset +173
-    uint8_t flag173 = *((uint8_t*)((char*)ctx + 173));
-    if (flag173 == 0) {
+/** swfCONTEXT::Bind @ 0x823F9040 | size: 0x88 */
+void swfCONTEXT::Bind(bool withVariables) {
+    if (m_bAdvancing) {
         return;
     }
-
-    // Check nested object at offset +176
-    void* nestedObj = *((void**)((char*)ctx + 176));
-    bool shouldCallVirtual = true;
-
-    if (nestedObj != nullptr) {
-        uint8_t nestedFlag = *((uint8_t*)((char*)nestedObj + 170));
-        if (nestedFlag != 0) {
-            shouldCallVirtual = false;
-        }
-    }
-
-    // Call virtual method slot 6 on object at offset +4 (a swfINSTANCE).
-    // Slot 6 on swfINSTANCE is EnumerateMembers; in ProcessContextTree the
-    // original binary reads the return value as a uint8_t — treat as bool.
-    // The declared signature in rage_swf.hpp is `void EnumerateMembers()`,
-    // but the binary leaves r3 populated from the internal walker so the
-    // caller re-interprets it as a bool — we keep the explicit vtable
-    // indirection to preserve the sampled return value.
-    uint8_t callResult = 0;
-    if (shouldCallVirtual) {
-        swfINSTANCE* obj = *((swfINSTANCE**)((char*)ctx + 4));
-        void** vtable = *((void***)obj);
-        typedef uint8_t (*VirtualFn)(swfINSTANCE*);
-        callResult = ((VirtualFn)vtable[6])(obj);
-    }
-
-    // If virtual call returned non-zero, push context onto stack
-    if (callResult != 0) {
-        // Access global context stack
-        int* stackCount = (int*)((char*)g_contextStack + 128 - 1052);
-
-        if (*stackCount < 32) {
-            // Check if this context is the current global context
-            if (g_currentSwfContext == ctx) {
-                // Store previous stack top
-                int* prevTop = (int*)((char*)g_contextStack + 128 - 4);
-                *prevTop = *stackCount;
-            }
-
-            // Push context onto stack
-            int index = *stackCount;
-            void** stackArray = (void**)g_contextStack;
-            stackArray[index] = ctx;
-            (*stackCount)++;
-        }
-    } else {
-        // If this is the current global context, call virtual slot 3.
-        // On swfINSTANCE slot 3 is PrevFrame() but the original binary
-        // passes (ctx, 2, 1) — indicating the real signature is a
-        // different dispatch (likely ClipEvent / state transition) on
-        // a derived display-list node. Keep explicit vtable indirection.
-        if (g_currentSwfContext == ctx) {
-            swfINSTANCE* obj = *((swfINSTANCE**)((char*)ctx + 4));
-            void** vtable = *((void***)obj);
-            typedef void (*VirtualFn3)(swfINSTANCE*, void*, int, int);
-            ((VirtualFn3)vtable[3])(obj, ctx, 2, 1);
-
-            // Clear global context
-            g_currentSwfContext = nullptr;
-        }
-    }
-
-    // Recursively process child contexts (linked list at offset +180/+184)
-    void* childCtx = *((void**)((char*)ctx + 180));
-    while (childCtx != nullptr) {
-        swfCONTEXT_ProcessContextTree((swfCONTEXT*)childCtx);
-        childCtx = *((void**)((char*)childCtx + 184));
+    g_pSwfInstancePool = &m_instancePool;
+    g_pSwfEventPool = &m_eventPool;
+    g_pSwfSymbolPool = &m_symbolPool;
+    g_pSwfObjectPool = &m_objectPool;
+    g_pSwfArrayPool = &m_arrayPool;
+    g_pSwfStringPool = &m_stringPool;
+    if (withVariables) {
+        g_pSwfBuiltins = m_pBuiltins;
+        g_pSwfGlobal = m_pGlobal;
+        g_pSwfStage = m_pStage;
     }
 }
 
-// ============================================================================
-// SWF namespace-rage globals (moved from stubs.cpp)
-// These are the canonical definitions used across the UI/SWF subsystem.
-// ============================================================================
-void*    g_currentSwfContext = nullptr;
-uint32_t g_swfCallDepth = 0;
-float    g_swfFrameScale = 1.0f / 1024.0f;  // @ 0x82079B90
-void*    g_swfGlobalObject = nullptr;
-void*    g_swfGlobalScope = nullptr;
-void*    g_swfStringBuffer = nullptr;
-void*    g_vtable_swfSCRIPTOBJECT = nullptr;
+/** Leaves the pool of the arrays bound, like the original. */
+void swfCONTEXT::Unbind() {
+    if (m_bAdvancing) {
+        return;
+    }
+    g_pSwfInstancePool = nullptr;
+    g_pSwfEventPool = nullptr;
+    g_pSwfSymbolPool = nullptr;
+    g_pSwfObjectPool = nullptr;
+    g_pSwfStringPool = nullptr;
+    g_pSwfBuiltins = nullptr;
+    g_pSwfGlobal = nullptr;
+    g_pSwfStage = nullptr;
+}
+
+/** swfCONTEXT::Advance @ 0x823F90C8 | size: 0x170 */
+void swfCONTEXT::Advance(float seconds, bool onlyOne, bool updateInput) {
+    m_time += seconds;
+    Bind(true);
+    m_bAdvancing = true;
+    const float frameTime = 256.0f / static_cast<float>(m_pFile->m_frameRateFixed);
+    while (m_time >= frameTime) {
+        if (updateInput) {
+            g_pSwfInput->Update();
+        }
+
+        g_pSwfContext = this;
+        g_pSwfFile = m_pFile;
+        g_pSwfRoot = m_pRoot;
+        g_pSwfFocus = m_pFocus;
+        m_pRoot->UpdateFocus();
+        m_pRoot->Update();
+        m_pFocus = g_pSwfFocus;
+        g_pSwfFile = nullptr;
+        g_pSwfFocus = nullptr;
+        g_pSwfRoot = nullptr;
+        g_pSwfContext = nullptr;
+
+        m_time = onlyOne ? 0.0f : m_time - frameTime;
+    }
+    m_bAdvancing = false;
+    Unbind();
+}
+
+/** swfCONTEXT::Draw @ 0x823F9238 | size: 0x48 */
+void swfCONTEXT::Draw() {
+    g_pSwfContext = this;
+    m_pFile->Draw(m_pRoot, m_pFocus);
+    g_pSwfContext = nullptr;
+}
+
+/**
+ * swfCONTEXT::Restart @ 0x823F9868 | size: 0x298
+ * Does not register the built-in classes again, so `Math` and the others are
+ * missing afterwards.
+ */
+void swfCONTEXT::Restart() {
+    Bind(true);
+    g_bSwfTeardown = true;
+    delete m_pRoot;
+    g_bSwfTeardown = false;
+    delete m_pBuiltins;
+    delete m_pGlobal;
+
+    m_symbolPool.Reset();
+    m_objectPool.Reset();
+    m_arrayPool.Reset();
+    m_stringPool.Reset();
+    m_instancePool.Reset();
+    m_eventPool.Reset();
+
+    m_pRoot = new swfINSTANCE;
+    m_pRoot->SetObject(m_pFile);
+    m_pRoot->m_bVisible = true;
+    CreateScopes();
+    Unbind();
+}
+
+// ─── Variables ───────────────────────────────────────────────────────────────
+
+/** swfCONTEXT::FindVariable @ 0x823F9280 | size: 0x98 */
+swfVALUE* swfCONTEXT::FindVariable(const char* name) {
+    Bind(true);
+    swfVALUE* const variable = g_pSwfGlobal->m_members.Find(name);
+    Unbind();
+    return variable;
+}
+
+/** swfCONTEXT::FindOrAddVariable @ 0x823F9318 | size: 0xB8 */
+swfVALUE* swfCONTEXT::FindOrAddVariable(const char* name) {
+    Bind(true);
+    swfSYMTAB& variables = g_pSwfGlobal->m_members;
+    swfVALUE* variable = variables.Find(name);
+    if (variable == nullptr) {
+        variables.Insert(name, swfVALUE(0));
+        variable = variables.Find(name);
+    }
+    Unbind();
+    return variable;
+}
+
+/** swfCONTEXT::ReadInt @ 0x823F9808 | size: 0x60 */
+bool swfCONTEXT::ReadInt(const char* name, int32_t* value) {
+    const swfVALUE* const variable = FindVariable(name);
+    if (variable == nullptr) {
+        return false;
+    }
+    *value = variable->ToInt();
+    return true;
+}
+
+static bool IsValidIndex(swfBASE* array, int index) {
+    swfVALUE length;
+    array->GetMember(swfVALUE("length"), length);
+    return index >= 0 && index < length.ToInt();
+}
+
+/** swfCONTEXT::GetArrayElement @ 0x823F93D0 | size: 0xE8 */
+bool swfCONTEXT::GetArrayElement(const char* name, int index, swfVALUE& value) {
+    const swfVALUE* const variable = FindVariable(name);
+    if (variable == nullptr) {
+        rage_debugLog("global array [%s] does not exist", name != nullptr ? name : "NULL");
+    }
+    swfBASE* const array = variable->m_object;
+    return IsValidIndex(array, index) ? array->GetMember(swfVALUE(index), value) : false;
+}
+
+/** swfCONTEXT::SetArrayElement @ 0x823F94B8 | size: 0x148 */
+bool swfCONTEXT::SetArrayElement(const char* name, int index, const swfVALUE& value) {
+    const swfVALUE* const variable = FindVariable(name);
+    if (variable == nullptr) {
+        rage_debugLog("global array [%s] does not exist", name != nullptr ? name : "NULL");
+    }
+    Bind(true);
+    swfBASE* const array = variable->m_object;
+    const bool result = IsValidIndex(array, index) ? array->SetMember(swfVALUE(index), value) : false;
+    Unbind();
+    return result;
+}
+
+/** swfCONTEXT::GetArrayElement @ 0x823F9600 | size: 0xD0 */
+bool swfCONTEXT::GetArrayElement(const char* name, int row, int column, swfVALUE& value) {
+    swfVALUE rowArray;
+    if (!GetArrayElement(name, row, rowArray)) {
+        return false;
+    }
+    return IsValidIndex(rowArray.m_object, column) ? rowArray.m_object->GetMember(swfVALUE(column), value) : false;
+}
+
+/** swfCONTEXT::SetArrayElement @ 0x823F96D0 | size: 0x138 */
+bool swfCONTEXT::SetArrayElement(const char* name, int row, int column, const swfVALUE& value) {
+    swfVALUE rowArray;
+    if (!GetArrayElement(name, row, rowArray)) {
+        return false;
+    }
+    Bind(true);
+    swfBASE* const array = rowArray.m_object;
+    const bool result = IsValidIndex(array, column) ? array->SetMember(swfVALUE(column), value) : false;
+    Unbind();
+    return result;
+}
 
 }  // namespace rage

@@ -129,6 +129,9 @@ const char* pcrSwingData::GetTypeName() const {
     return "pcrSwingData";
 }
 
+/** pcrJunkSwingData(map) @ 0x820EB888 | size: 0x60 (was pcrSwingData_ctor_B888) */
+pcrJunkSwingData::pcrJunkSwingData(const rage::ResourceMap& map) : pcrSwingData(map) {}
+
 /** pcrJunkSwingData::IsType @ 0x820EB788 | size: 0x58 */
 bool pcrJunkSwingData::IsType(uint32_t typeId) const {
     return typeId == TYPE_JUNK_SWING_DATA || IsTypeOrBase(typeId, TYPE_SWING_DATA);
@@ -652,8 +655,8 @@ bool pcrSwingAbortSet::FindZone(const vec3* creatureMatrix, int32_t* outZone, fl
     if (!(flags & 0x1) || !(flags & 0x2))
         return false;
 
-    *outTime = path->m_unk2610;
-    const int32_t index = BallPath_FindNearestIndex(path, path->m_unk2610);
+    *outTime = path->m_outcomeTime;
+    const int32_t index = BallPath_FindNearestIndex(path, path->m_outcomeTime);
     const vec3* ball = index > 0 ? &path->m_queue.m_ring.At(index).m_position
                                  : &FieldAt<vec3>(GuestPtr<void>(*GuestPtr<uint32_t>(g_gameBallStatePtr)), 0x40);
     *outZone = ClassifyBall(creatureMatrix, ball);

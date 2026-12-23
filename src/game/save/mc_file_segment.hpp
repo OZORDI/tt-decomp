@@ -6,8 +6,8 @@
 
 namespace rage {
 class parStructure;
+class parRTStructure;
 }
-struct parMemberList;
 
 /**
  * mcFileSegment  [vtable @ 0x8203CE14]
@@ -21,7 +21,7 @@ public:
     virtual void StoreProfile(int controller) { (void)controller; }     // [1]  working state to saved form
     virtual void RestoreProfile(int controller) { (void)controller; }   // [2]  saved form to working state
     /** Adds the saved form to a list of things to read or write. The result is always 0. */
-    virtual int AddProfileTo(parMemberList* list, int controller) {     // [3]
+    virtual int AddProfileTo(rage::parRTStructure* list, int controller) {     // [3]
         (void)list;
         (void)controller;
         return 0;

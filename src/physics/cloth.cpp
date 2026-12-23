@@ -7,26 +7,17 @@
  * longer included; it declared conflicting versions of the same classes.
  */
 
-#include "ph_bound_layout.hpp"
+#include "ph_level.hpp"
+#include "ph_verlet_cloth.hpp"
 
 extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" void pongCreatureInst_Cleanup(void* instance);    // @ 0x822C8FD0, destroys a phInst
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-/** @ 0x82341A50, @ 0x823405A8. Not decompiled; what they do to the cloth is not known. */
-void phCloth_CollideWithObjects(void* cloth, void* instances, void* colliders);
-void phCloth_FinishUpdate(void* cloth);
-
-/** @ 0x822C5D78. Not decompiled. Called whenever an instance has been moved. */
-void phLevel_UpdateInstance(void* level, float previousRadius, uint16_t levelIndex);
 extern void* lbl_826065E4;  // @ 0x826065E4, the physics level
 
-/** RAGE's growable array header. */
-struct clothArray {
-    uint32_t m_pElements;  // +0x00
-    uint16_t m_count;      // +0x04
-    uint16_t m_capacity;   // +0x06
-};
+using rage::phClothArray;
+using rage::phVerletCloth;
 
 /** Vtable 0x82079010. */
 struct clothBehaviorLayout {
@@ -35,19 +26,11 @@ struct clothBehaviorLayout {
     uint32_t   m_pCloth;     // +0x08
     uint8_t    m_collides;   // +0x0C  0: contacts are ignored
     uint8_t    m_unk0D[3];
-    clothArray m_instances;  // +0x10  instances touching the cloth this frame
-    clothArray m_colliders;  // +0x18  the matching second pointer of the contact, or null
+    phClothArray m_instances;  // +0x10  instances touching the cloth this frame
+    phClothArray m_colliders;  // +0x18  the matching second pointer of the contact, or null
 };
 PH_CHECK_OFFSET(clothBehaviorLayout, m_instances, 0x10);
 static_assert(sizeof(clothBehaviorLayout) == 0x20, "clothBehaviorLayout");
-
-/** The parts of a cloth read here. The sphere encloses the cloth. */
-struct clothLayout {
-    uint8_t m_unk000[0x120];
-    phVec4  m_centre;      // +0x120
-    phVec4  m_radius;      // +0x130  x is used
-};
-PH_CHECK_OFFSET(clothLayout, m_centre, 0x120);
 
 /** The parts of a phInst read here. */
 struct clothInstLayout {
@@ -63,20 +46,20 @@ static void* GetBound(const clothInstLayout* instance) {
     return phGuestPtr(phGuestPtr<const uint32_t>(instance->m_pArchetype)[3]);
 }
 
-static void ClearArray(clothArray* array) {
+static void ClearArray(phClothArray* array) {
     if (array->m_capacity == 0) {
         array->m_pElements = 0;
     }
     array->m_count = 0;
 }
 
-static void FreeArray(const clothArray* array) {
+static void FreeArray(const phClothArray* array) {
     if (array->m_capacity != 0) {
         rage_free(phGuestPtr(array->m_pElements));
     }
 }
 
-static void Append(clothArray* array, uint32_t value) {
+static void Append(phClothArray* array, uint32_t value) {
     phGuestPtr<uint32_t>(array->m_pElements)[array->m_count++] = value;
 }
 
@@ -118,15 +101,15 @@ void phClothVerletBehavior_Reset(void* self) {
  * moves its own instance to the cloth's centre (without rotation) and gives
  * the instance's bound the cloth's radius.
  */
-void phClothVerletBehavior_Update(void* self) {
+void phClothVerletBehavior_Update(void* self, float timeStep) {
     clothBehaviorLayout* behavior = phLayout<clothBehaviorLayout>(self);
-    const float previousRadius = phGuestPtr<const clothLayout>(behavior->m_pCloth)->m_radius.x;
+    phVerletCloth* cloth = phGuestPtr<phVerletCloth>(behavior->m_pCloth);
+    const float previousRadius = cloth->m_radius.x;
 
-    phCloth_CollideWithObjects(phGuestPtr(behavior->m_pCloth), &behavior->m_instances, &behavior->m_colliders);
-    phCloth_FinishUpdate(phGuestPtr(behavior->m_pCloth));
+    cloth->Update(timeStep, &behavior->m_instances, &behavior->m_colliders);
+    cloth->UpdateSphere();
     phClothVerletBehavior_Reset(self);
 
-    const clothLayout* cloth = phGuestPtr<const clothLayout>(behavior->m_pCloth);
     clothInstLayout* instance = phGuestPtr<clothInstLayout>(behavior->m_pInstance);
     const float radius = cloth->m_radius.x;
     // w of the axes is not set in the original.
@@ -140,7 +123,7 @@ void phClothVerletBehavior_Update(void* self) {
     const phVec4 zero = phSplat(0.0f);  // @ 0x82606750
     phGuestVCall<6, void, const phVec4*>(bound, &zero);  // set centroid offset
 
-    phLevel_UpdateInstance(lbl_826065E4, previousRadius, instance->m_levelIndex);
+    static_cast<rage::phLevelNew*>(lbl_826065E4)->UpdateRadius(instance->m_levelIndex, previousRadius);
 }
 
 /** A pair of touching instances; only what the next function reads. */
@@ -232,7 +215,7 @@ void* environmentCloth_ScalarDtor(void* self, uint32_t flags) {
 void mfResource_Free(void* elements, int flags) {
     (void)flags;
     uint32_t* block = static_cast<uint32_t*>(elements) - 1;
-    const clothArray* arrays = static_cast<const clothArray*>(elements);
+    const phClothArray* arrays = static_cast<const phClothArray*>(elements);
     for (int32_t i = static_cast<int32_t>(block[0]) - 1; i >= 0; --i) {
         FreeArray(&arrays[i]);
     }
@@ -241,15 +224,15 @@ void mfResource_Free(void* elements, int flags) {
 
 /** The object embedded at +0x0C of a cloth. */
 struct clothMember0C {
-    clothArray m_unk00[4];  // +0x00
-    uint32_t   m_pUnk20;    // +0x20  owned, three clothArrays
+    phClothArray m_unk00[4];  // +0x00
+    uint32_t   m_pUnk20;    // +0x20  owned, three phClothArrays
 };
 
 /** @ 0x82339CC8 | size: 0xD0. Destructor. */
 void phCloth_DestroyMember0C(void* member) {
     const clothMember0C* self = static_cast<const clothMember0C*>(member);
     if (self->m_pUnk20 != 0) {
-        clothArray* arrays = phGuestPtr<clothArray>(self->m_pUnk20);
+        phClothArray* arrays = phGuestPtr<phClothArray>(self->m_pUnk20);
         for (int i = 2; i >= 0; --i) {
             FreeArray(&arrays[i]);
         }
@@ -263,17 +246,17 @@ void phCloth_DestroyMember0C(void* member) {
 /** Destroys the object that clothController owns. @ 0x8233F1D0 | size: 0xDC */
 void phCloth_Destructor(void* self) {
     uint8_t* cloth = static_cast<uint8_t*>(self);
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x148));
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x140));
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x118));
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x110));
-    const clothArray* objects = reinterpret_cast<clothArray*>(cloth + 0x108);
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0x148));
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0x140));
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0x118));
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0x110));
+    const phClothArray* objects = reinterpret_cast<phClothArray*>(cloth + 0x108);
     if (objects->m_capacity != 0 && objects->m_pElements != 0) {
         mfResource_Free(phGuestPtr(objects->m_pElements), 3);
     }
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0x100));
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0xA8));
-    FreeArray(reinterpret_cast<clothArray*>(cloth + 0xA0));
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0x100));
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0xA8));
+    FreeArray(reinterpret_cast<phClothArray*>(cloth + 0xA0));
     phCloth_DestroyMember0C(cloth + 0x0C);
 }
 

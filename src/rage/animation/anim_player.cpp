@@ -20,6 +20,7 @@ constexpr float kSecondsPerFrame = 0.03333333507180214f;  // @ 0x82079BB8
 constexpr float kAlmostOne       = 0.999f;                // @ 0x82079C48
 constexpr float kLoopOffset      = 100.0f;                // @ 0x8202D118
 
+constexpr uint32_t kVtable       = 0x8204FD00;
 constexpr uint32_t kInvokeTarget = 0x821E7BC0;  // calls AnimPlayerCallback::m_target
 constexpr uint32_t kNoOperation  = 0x8240E6D0;
 
@@ -50,11 +51,11 @@ float FrameSteps(const AnimClip* clip) {
 
 /** Temporary samples of the root motion. */
 struct RotationDof : AnimDofQuaternion {
-    RotationDof() : AnimDofQuaternion(1, 6, 0) {}
+    RotationDof() : AnimDofQuaternion(kAnimDofMoverRotation, 0) {}
 };
 
 struct TranslationDof : AnimDofVector3 {
-    TranslationDof() : AnimDofVector3(0, 5, 0) {}
+    TranslationDof() : AnimDofVector3(kAnimDofMoverTranslation, 0) {}
 };
 
 }  // namespace
@@ -91,6 +92,38 @@ void crAnimBlenderState_Init(void* playerPtr) {
     player->m_unk92 = 0xFFFF;
     player->m_targetRateScale = 0.0f;
     player->m_rampSpeed = 0.0f;
+}
+
+/**
+ * AnimPlayer::AnimPlayer @ 0x8224D0B0 | size: 0x2C0
+ *
+ * The callbacks cannot be saved, so there are none after loading.
+ */
+AnimPlayer::AnimPlayer(const rage::ResourceMap& map) {
+    m_vtable = kVtable;
+    std::memset(m_onStop, 0, sizeof(m_onStop));
+    ResetCallback(m_onStopped);
+    ResetCallback(m_onNextClip);
+    m_flags &= ~kUnk0800;
+
+    switch (m_mode) {
+    case kModeNone:
+        break;
+    case kModeClip:
+        rage::Relocate(m_clip, map);
+        rage::Relocate(m_nextClip, map);
+        break;
+    case kModeUnk2:
+    case kModeGroup:
+        rage::Relocate(m_clip, map);
+        break;
+    default:
+        nop_8240E6D0("unknown play type set, resource is probably bad");
+        break;
+    }
+    rage::Relocate(m_unk4C, map);
+    rage::Relocate(m_unk74, map);
+    rage::Relocate(m_unk94, map);
 }
 
 /** AnimPlayer_PlayClip @ 0x8224CDF0 (was util_CDF0) | size: 0xB4 */

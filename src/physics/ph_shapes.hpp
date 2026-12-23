@@ -9,6 +9,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+struct phMat44;
+
 namespace rage {
 
 // ── rage::phBound  [vtable @ 0x82057EF4] ─────────────────────────────────────
@@ -18,7 +20,7 @@ struct phBound {
 
     virtual void SetType(uint8_t type);                     // [1] @ 0x8228CE18
     virtual uint8_t GetType();                              // [2] @ 0x8228CE20
-    virtual void CalcAABB();                                // [3] @ 0x8228D0E8  — transform AABB by matrix
+    virtual void CalcAABB(const phMat44* matrix);                                // [3] @ 0x8228D0E8  — transform AABB by matrix
     virtual void SetCentroidOffset(const float* centroid);  // [6] @ 0x8228D178  — store centroid, set flag
     virtual void DebugDraw();                               // [14] @ 0x8228D2F0 — draw via display object
     virtual int  CollideDispatch(void* other);              // [27] @ 0x8228D978 — dispatch by collision type
@@ -324,7 +326,7 @@ struct phBoundCapsule {
     uint8_t     _pad0x3098[16796];
     uint32_t    m_nTriangleData;  // +0x7234  R:1  — triangle data offset
 
-    virtual void CalcAABB();              // [3] @ 0x822A30C8  — extends base with capsule extents
+    virtual void CalcAABB(const phMat44* matrix);              // [3] @ 0x822A30C8  — extends base with capsule extents
     virtual void TranslateAndDispatch(); // [7] @ 0x8233AB50
     virtual void GetVolume();            // [8] @ 0x822A2DB0
     virtual void GetSupportPoint();      // [9] @ 0x822A3258
@@ -411,7 +413,7 @@ struct phBoundComposite {
     uint16_t    m_nMaxChildren;   // +0x0082  R:13 W:1  — allocated capacity
 
     virtual ~phBoundComposite();            // [0] @ 0x8228DF00
-    virtual void CalcAABB();                // [3] @ 0x8228E1E0
+    virtual void CalcAABB(const phMat44* matrix);                // [3] @ 0x8228E1E0
     virtual void GetVolume();               // [8] @ 0x8228EE00
     virtual void GetSupportPoint();         // [9] @ 0x8228EE78
     virtual void* GetFirstChildCentroid();  // [10] @ 0x82290808
@@ -505,7 +507,7 @@ struct phBoundGeometry {
     uint32_t    m_nGeomTriResult1;// +0x42a4  R:1  — triangle result 1
 
     virtual ~phBoundGeometry();               // [0] @ 0x82291008
-    virtual void CalcAABB();                  // [3] @ 0x822B00D0
+    virtual void CalcAABB(const phMat44* matrix);                  // [3] @ 0x822B00D0
     virtual void SetCentroidOffset();         // [6] @ 0x82293D88 — CheckBoundsAndUpdate
     virtual void TranslateAndDispatch();      // [7] @ 0x82293E10 — UpdateBounds
     virtual void GetVolume();                 // [8] @ 0x822B9468
@@ -597,24 +599,8 @@ struct phBoundOTGrid {
     virtual void TestSweepTriangles();                 // [39] @ 0x8229B7A0
 
     // Non-virtual methods
-    int SetupCollisionGrid(void* gridMinX, void* gridMinY, void* gridMinZ,
-                          float extentX, float extentY, float extentZ,
-                          void* gridMaxX, void* gridMaxY, void* gridMaxZ,
-                          float minX, float minY, float minZ,
-                          float maxX, float maxY, float maxZ);  // @ 0x82508098
-
     // Grid coordinate conversion
     int WorldPositionToGridIndex(const float* position);        // @ 0x8229B418
-
-    // Collision detection helpers (called by SetupCollisionGrid)
-    int CollideLineX(float minX, float maxX, float z);
-    int CollidePlaneXZ(float minX, float maxX, float minZ, float maxZ);
-    int CollidePlaneXY(float minX, float maxX, float y);
-    int Collide3D(float minX, float maxX, float y, float minZ, float maxZ);
-    int Collide3DYExtent(float minX, float maxX, float minY, float maxY);
-    int Collide3DFull(float minX, float maxX, float minY, float maxY, float minZ, float maxZ);
-    int CollideCapsule(float minX, float maxX, float minY, float maxY,
-                      float minZ, float maxZ, float extentY, float extentZ);
 };
 
 // ── rage::phBoundOctree  [vtable @ 0x8205872C] ───────────────────────────────
@@ -652,42 +638,14 @@ struct phBoundQuadtree {
 };
 
 // ── rage::phBoundRibbon  [vtable @ 0x820589BC] ───────────────────────────────
-// Physics bound for ribbon/strip geometry (likely used for cloth or flexible objects)
-// Total size: 168 bytes (0xA8)
+// Strip between two curves. Fields: phBoundRibbonLayout in ph_bound_layout.hpp.
 struct phBoundRibbon {
     void**      vtable;           // +0x00
-    uint32_t    m_nBoundType;     // +0x04 — bound type ID
-    uint32_t    m_nRibbonFlags;   // +0x08 — ribbon flags
-    uint32_t    m_nSegmentCount;  // +0x0C — segment count
-    uint32_t    m_pSegmentData;   // +0x10 — segment data ptr
-    uint8_t     _pad0x14[12];     // +0x14
-
-    // SIMD vectors for geometry/physics data
-    float       m_vec1[4];        // +0x20 (32)  - 16-byte aligned vector
-    float       m_vec2[4];        // +0x30 (48)
-    float       m_vec3[4];        // +0x40 (64)
-
-    // Float parameters
-    float       m_float1;         // +0x50 (80)
-    float       m_float2;         // +0x54 (84)
-    float       m_float3;         // +0x58 (88)
-    uint8_t     m_flags;          // +0x5C (92)
-    uint8_t     _pad0x5D[3];      // +0x5D
-
-    // Additional SIMD vectors
-    float       m_vec4[4];        // +0x60 (96)
-    float       m_vec5[4];        // +0x70 (112)
-    float       m_vec6[4];        // +0x80 (128)
-    float       m_vec7[4];        // +0x90 (144)
-
-    // Trailing fields
-    uint32_t    m_nMaterialIndex; // +0xA0 (160) — material index
-    uint32_t    m_pMaterialData;  // +0xA4 (164) — material data ptr
 
     virtual ~phBoundRibbon();     // [0] @ 0x8229D970
-    virtual void UpdateBound();    // [11] @ 0x8229D6A0
-    virtual void GetMaterialIndex(); // [12] @ 0x8229D6C0
-    virtual void SetMaterialIndex(); // [13] @ 0x8229D6C8
+    virtual void SelectMaterial(); // [11] @ 0x8229D6A0
+    virtual void GetMaterial();    // [12] @ 0x8229D6C0
+    virtual void SetMaterial();    // [13] @ 0x8229D6C8
     virtual void TestSegment();    // [19] @ 0x822A2300
     virtual void TestSegmentBothWays(); // [20] @ 0x822A1E48
     virtual void TestSphere();     // [21] @ 0x822A2420
@@ -696,7 +654,7 @@ struct phBoundRibbon {
     virtual void FindImpactsToCapsule(); // [29] @ 0x822A0BF0
     virtual void FindImpactsToGeometry(); // [31] @ 0x822A1198
     virtual void Load();           // [36] @ 0x822A06D0
-    virtual void RecalcBounds();   // [37] @ 0x8229DDF8
+    virtual void CalculateExtents(); // [37] @ 0x8229DDF8
 };
 
 // ── rage::phBoundSphere  [vtable @ 0x82058584] ───────────────────────────────
@@ -752,7 +710,7 @@ struct phBoundTaperedCapsule {
     uint32_t    m_nMaterialIndex; // +0xF0  active material/face index (used by slot 12/13)
 
     virtual ~phBoundTaperedCapsule();                        // [0] @ 0x820C9168
-    virtual void   CalcAABB();                                // [3]  @ 0x8233AB98
+    virtual void CalcAABB(const phMat44* matrix);                                // [3]  @ 0x8233AB98
     virtual float  GetVolume();                               // [8]  @ 0x8233A898
     virtual void   GetSupportPoint(void* direction,
                                    void* outPoint);           // [9]  @ 0x8233AD38

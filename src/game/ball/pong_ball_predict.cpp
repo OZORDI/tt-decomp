@@ -25,6 +25,11 @@ extern uint32_t g_phSimulatorPtr;                             // @ 0x825F5BD0  g
 extern void* pongPlayer_1510_g(void* self);                   // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
+extern "C" void* grmDataBlock_CopyAssign(void* dst, void* src);  // @ 0x82126A30  assignment of a TimedBitSet
+namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
+extern "C" void rage_free(void* memory);                      // @ 0x820C00C0
+extern "C" uint32_t g_phFrameIndex;                           // @ 0x826065DC  the frame that is being filled
+
 namespace {
 
 constexpr float kTableEdgeWidth  = 0.05f;    // @ 0x8202D008
@@ -93,10 +98,39 @@ int32_t NextBounce(pongRing<pongLerpEntry, 120>& ring, int32_t first) {
 
 // ── Construction ────────────────────────────────────────────────────────────
 
+/** pongLerpQueue::CopySamples @ 0x821D4110 | size: 0x4B4 (was atSingleton_4110_p46) */
+pongLerpQueue* pongLerpQueue::CopySamples(const pongLerpQueue& other) {
+    for (int i = 0; i < decltype(m_ring)::kCapacity; ++i)
+        m_ring.m_entries[i].CopyFrom(other.m_ring.m_entries[i]);
+    m_ring.m_writeIndex = other.m_ring.m_writeIndex;
+    m_ring.m_readIndex  = other.m_ring.m_readIndex;
+    m_ring.m_count      = other.m_ring.m_count;
+    return this;
+}
+
+/** gdBallPredictData::CopyFrom @ 0x821D3E78 | size: 0x150 (was rage_3E78) */
+gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
+    m_initialAngularVelocity = other.m_initialAngularVelocity;
+    m_initialVelocity        = other.m_initialVelocity;
+    m_queue.CopySamples(other.m_queue);
+    m_queue.m_sample.CopyFrom(other.m_queue.m_sample);
+    m_unk2600   = other.m_unk2600;
+    m_fudgeTime = other.m_fudgeTime;
+    grmDataBlock_CopyAssign(&m_pFlags, const_cast<uint32_t*>(&other.m_pFlags));
+    m_outcomeTime = other.m_outcomeTime;
+    reinterpret_cast<pongBallHitData*>(m_hit)->CopyFrom(*reinterpret_cast<const pongBallHitData*>(other.m_hit));
+    for (int i = 0; i < kMaxBounces; ++i)
+        m_bounces[i] = other.m_bounces[i];
+    m_bounceCount     = other.m_bounceCount;
+    m_hasBounces      = other.m_hasBounces;
+    m_onSampleExpired = other.m_onSampleExpired;
+    return this;
+}
+
 /** gdBallPredictData::Construct @ 0x821D75B0 | size: 0xB8 (was pongNetMessageHolder_75B0) */
 gdBallPredictData* gdBallPredictData::Construct() {
-    m_unk00.x = m_unk00.y = m_unk00.z = 0.0f;
-    m_unk10.x = m_unk10.y = m_unk10.z = 0.0f;
+    m_initialAngularVelocity.x = m_initialAngularVelocity.y = m_initialAngularVelocity.z = 0.0f;
+    m_initialVelocity.x = m_initialVelocity.y = m_initialVelocity.z = 0.0f;
     m_queue.Construct();
     m_fudgeTime = -1.0f;
     m_unk2600 = 0;
@@ -116,10 +150,10 @@ void gdBallPredictData::Reset(const char* caller) {
     m_queue.m_ring.m_writeIndex = 0;
     for (int i = 0; i < m_flagWordCount; ++i)
         GuestPtr<uint32_t>(m_pFlags)[i] = 0;
-    m_unk2610 = -1.0f;
+    m_outcomeTime = -1.0f;
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
-    m_unk00 = {};
+    m_initialAngularVelocity = {};
     m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_defaultViewportRect);
     m_bounceCount = 0;
     m_hasBounces = 0;
@@ -662,4 +696,56 @@ void pcrSwingSolver::FudgeBall() {
     for (int i = 0; i < 4; ++i)
         record.m_matrix[i] = m_plan.m_matrix[i];
     record.m_ballPosition = m_plan.m_snapshot.m_position;
+}
+
+// ── gdBallPredictManager ────────────────────────────────────────────────────
+
+static void DeletePath(uint32_t address) {
+    if (address == 0)
+        return;
+    gdBallPredictData* const path = GuestPtr<gdBallPredictData>(address);
+    rage::ReleaseSingleton(path->m_hit);
+    if (path->m_pFlags != 0)
+        delete[] GuestPtr<uint32_t>(path->m_pFlags);
+    path->m_pFlags = 0;
+    rage_free(path);
+}
+
+/** gdBallPredictManager::~gdBallPredictManager @ 0x821D3218 | size: 0x174 (was atSingleton_3218_g) */
+void BallPath_Destruct(pongLerpCorrection* state) {
+    FieldAt<uint32_t>(state, 0) = 0x8203DF30;
+    for (int i = 0; i < 2; ++i) {
+        DeletePath((&state->m_pTarget)[i]);
+        DeletePath((&state->m_pTargetCopies[0])[i * 2]);
+        DeletePath((&state->m_pTargetCopies[0])[i * 2 + 1]);
+    }
+    FieldAt<uint32_t>(state, 0) = 0x820276C4;
+}
+
+/** The deleting destructor. @ 0x821D31C8 | size: 0x50 (was gdBallPredictManager_vfn_0) */
+pongLerpCorrection* BallPath_DeletingDestructor(pongLerpCorrection* state, int32_t flags) {
+    BallPath_Destruct(state);
+    if (flags & 1)
+        rage_free(state);
+    return state;
+}
+
+/** BallPath_GetNext @ 0x821D36F8 | size: 0x168 (was pongLerpQueue_36F8_g) */
+void BallPath_GetNext(pongLerpCorrection* state, pongLerpEntry* outSample) {
+    const bool isFading = pongLerpQueue_CheckTimeWindow(state);
+    const pongLerpEntry& corrected = GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.m_ring.At(1);
+    if (!isFading) {
+        outSample->CopyFrom(corrected);
+        return;
+    }
+    const pongLerpEntry& target = GuestPtr<gdBallPredictData>(state->m_pTarget)->m_queue.m_ring.At(1);
+    outSample->Blend((corrected.m_time - state->m_startTime) * state->m_rate, target, corrected);
+}
+
+/** BallPath_CopyForFrame @ 0x821D3E10 | size: 0x64 (was rage_3E10) */
+void BallPath_CopyForFrame(pongLerpCorrection* state) {
+    GuestPtr<gdBallPredictData>(state->m_pCorrectedCopies[g_phFrameIndex])
+        ->CopyFrom(*GuestPtr<gdBallPredictData>(state->m_pCorrected));
+    GuestPtr<gdBallPredictData>(state->m_pTargetCopies[g_phFrameIndex])
+        ->CopyFrom(*GuestPtr<gdBallPredictData>(state->m_pTarget));
 }

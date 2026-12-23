@@ -51,6 +51,8 @@ public:
      *  second and the third value are given to the effect as they are). pPicture is what pTarget starts with; null =
      *  what is there. @ 0x82141470 */
     void DrawOnTarget(grcRenderTarget* pTarget, float focus, float dof1, float dof2, float dof3, grcTexture* pPicture);
+    /** Copies the surface of the court to its texture. @ 0x82142118 */
+    void EndCourt();
     /** Draws these on the current surface: colours, depth values or both. @ 0x82141C80 */
     void Restore(grcTexture* pColor, grcTexture* pDepth);
 
@@ -63,6 +65,21 @@ public:
                      bool usesSourceSize = false, const uint32_t* pColor = nullptr,
                      grcRenderTarget* pDepthTarget = nullptr, float depth = 1.0f, bool isCentered = false,
                      grcRenderTarget* pSecondTarget = nullptr, bool inStrips = false);
+
+    /** Draws the kept picture on the whole screen, with this colour. @ 0x821403C0 */
+    void DrawKeptFrame(const uint32_t& color);
+    /**
+     * Draws the kept picture as a rectangle. offset is the distance of the centres, the unit of both is the
+     * screen. With isLive the kept picture fills the screen and the rectangle shows what was there. The game
+     * wants to turn the rectangle, but the rotation is not used. @ 0x82140420
+     */
+    void DrawMovingFrame(const float (&offset)[2], const float (&size)[2], float rotation, bool isLive,
+                         const uint32_t& color);
+    /**
+     * Draws the kept picture on the whole screen, or these textures, the second one over the first. blur 0 =
+     * sharp, 1 = blurred. @ 0x82140F08
+     */
+    void DrawBlurred(int unused, float blur, float secondAlpha, grcTexture* pFirst, grcTexture* pSecond);
 
     int32_t          m_width;                     // +0x004  of the surface of the court
     int32_t          m_height;                    // +0x008
@@ -186,8 +203,6 @@ public:
     FXLHANDLE m_kawaseScreenBlit;                 // +0x1F4
 
 private:
-    /** Copies the surface of the court to its texture. @ 0x82142118 */
-    void EndCourt();
     /** Fills a texture with a colour. @ 0x8213F500 */
     void Fill(grcRenderTarget* pTarget, const uint32_t& color);
     /** The picture may be smaller than the screen; tells the cameras. @ 0x82142198 */
@@ -211,3 +226,6 @@ private:
 };
 
 extern "C" void* g_renderContext;    // @ 0x826063D4  the pongPostEffects
+inline pongPostEffects* GetPostEffects() {
+    return static_cast<pongPostEffects*>(g_renderContext);
+}

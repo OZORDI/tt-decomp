@@ -43,11 +43,7 @@ extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 // Not decompiled.
-extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
-extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
-extern void pongPlayer_9390_g(void* unk, bool isRunning, float unk1960, int32_t slot, bool isUnseen);  // @ 0x82199390
 extern void game_5E68(void* creature);                             // @ 0x820C5E68
-extern void phBoundOTGrid_4DC0_g(pongPlayer* player);              // @ 0x82194DC0
 extern void pongPlayer_EAA8_g(pongPlayer* player, void* collider);  // @ 0x8218EAA8  puts the ball into the hand
 extern void* pongPlayer_25C8_g(pongPlayer* player);                // @ 0x821925C8
 extern bool game_4CB0(pongPlayer* player, float* outTime);         // @ 0x82194CB0  match time of the hit
@@ -118,15 +114,14 @@ void pongPlayer_Update1(pongPlayer* player) {
     } else {
         player->m_pOpponent->UpdatePhysicsAndSwingInput();
         if (player->m_unk198C > 0)
-            pongPlayer_5ED8_g(player);
+            pongPlayer_ReleaseStick(player);
     }
 
     const bool isLocalGame = g_unk825C9A2C == 0 && FieldAt<int32_t>(lbl_8260639C, 0x0C) == 2;
     const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_unk014 <= 0) {
-        pongPlayer_9390_g(reinterpret_cast<uint8_t*>(player) + 0x185C, isRunning, player->m_unk1960,
-                          player->m_inputSlotIdx, isUnseen);
+        SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
     }
     pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
@@ -161,7 +156,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     if (player->m_unk18B9)
         pongPlayer_StartSwing(player);
     game_5E68(player->m_pOpponent);
-    phBoundOTGrid_4DC0_g(player);
+    pongPlayer_SendMovement(player);
     pongPlayer_UpdateAttachments(player);
     pongPlayer_UpdateFootSounds(player);
     pongPlayer_E038(player);
@@ -239,7 +234,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
             }
         }
         if (player->m_unk19D7)
-            pongPlayer_0988_g(player);
+            pongPlayer_ChooseSwingType(player);
         return;
     }
 
@@ -372,7 +367,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         // Reads the pose back from the skeleton.
         void* const skeleton = ReadGuestPtr<void>(player->m_pOpponent, 0xAC);
         const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_pOpponent->m_pPlayerState->m_unk020);
-        for (int i = 0; i < frame->m_dofCount; ++i)
+        for (int i = 0; i < frame->m_dofs.m_count; ++i)
             LocomotionStateAnim_BBA8_g(frame->m_dofs[i], 0.0f, skeleton);
     }
 

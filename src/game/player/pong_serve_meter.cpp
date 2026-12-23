@@ -8,8 +8,8 @@
 
 #include "pong_player_internal.hpp"
 
+#include "anim/pcr_serve_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
-#include "ui/flash_context.hpp"
 #include "ui/hud.hpp"
 #include "rage/time_manager.hpp"
 
@@ -22,14 +22,9 @@ extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
 
-extern void SinglesNetworkClient_AB80_g(void* trainingHud, float value);           // @ 0x822FAB80
 extern void SinglesNetworkClient_SetFloatContextProperty(void* matchHud, float value);  // @ 0x822F1408
 
 // Not decompiled.
-extern void pongPlayer_StartServe(pongPlayer* player);                              // @ 0x82193190
-extern bool pongPlayer_47B8_g(void* shotEntry, const vec3* ballPos, const vec3* targetPos, const vec3* angularVelocity,
-                              vec3* outVelocity, float meterValue, float unk);      // @ 0x822847B8
-extern vec3* game_D978(vec3* out, const void* serveSet, int32_t contact);          // @ 0x820DD978
 
 extern int32_t g_unk82606580;          // @ 0x82606580
 
@@ -50,35 +45,16 @@ const void* CharacterStats(const pongPlayer* player) {
     return ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, player->m_inputSlotIdx), 0x28);
 }
 
-/** Contact points of one kind of serve. */
-struct ServeSet {
-    uint8_t  _pad00[0x10];    // +0x00
-    int32_t  m_isLeft;        // +0x10
-    uint8_t  _pad14[0x1C];    // +0x14
-    uint16_t m_contactCount;  // +0x30
-};
-
-/** The first set for the wanted side, null when there is none. */
-const ServeSet* FindServeSet(const pongRecoveryState* serve, int32_t isLeft) {
+/** The first serve for the wanted side, null when there is none. */
+const pcrServeData* FindServeSet(const pongRecoveryState* serve, int32_t isLeft) {
     const uint32_t* const sets = GuestPtr<uint32_t>(FieldAt<uint32_t>(serve, 0x1C));
     const int32_t count = FieldAt<uint16_t>(serve, 0x20);
     for (int32_t i = 0; i < count; ++i) {
-        const ServeSet* set = GuestPtr<ServeSet>(sets[i]);
-        if (set->m_isLeft == isLeft)
+        const pcrServeData* set = GuestPtr<pcrServeData>(sets[i]);
+        if (set->m_serveType == isLeft)
             return set;
     }
     return nullptr;
-}
-
-/** Each entry of the shot table follows 0x30 bytes of its own. */
-struct ShotEntryHeader {
-    int32_t m_playerIndex;    // +0x00
-    uint8_t m_isServeReady;   // +0x04  the contact point has been found
-    uint8_t m_isServeWanted;  // +0x05  look for it in the next update
-};
-
-ShotEntryHeader* ShotHeader(int32_t slot) {
-    return reinterpret_cast<ShotEntryHeader*>(g_ballSplashArray + slot * kShotEntrySize);
 }
 
 }  // namespace
@@ -94,6 +70,15 @@ static inline float SpeedForTurn(float difficulty, int32_t turnCount) {
 /** pongServeMeter::GetSpeed @ 0x821A7BF8 | size: 0x68 (was game_7BF8) */
 float pongServeMeter::GetSpeed(int32_t turnCount) const {
     return SpeedForTurn(m_difficulty, turnCount);
+}
+
+/** pongTrainingHud_SetServeMeter @ 0x822FAB80 | size: 0x84 (was SinglesNetworkClient_AB80_g). In whole numbers. */
+void pongTrainingHud_SetServeMeter(void* trainingHud, float value) {
+    hudFlashBase* const hud = static_cast<hudFlashBase*>(trainingHud);
+    const bool isLocked = hud->LockFlash();
+    hud->GetFlashContext()->SetInt("playersServe", static_cast<int32_t>(value));
+    if (isLocked)
+        hud->UnlockFlash();
 }
 
 /** pongServeMeter::Update @ 0x821A7C60 | size: 0x1A8 (was pongPlayer_7C60_g) */
@@ -126,7 +111,7 @@ void pongServeMeter::Update(bool isFull) {
     const bool isTraining = g_unk825C9A2C == 1;
     const float value = m_stoppedValue == 0.0f && !m_isStopped ? GetValue() : m_stoppedValue;
     if (isTraining)
-        SinglesNetworkClient_AB80_g(g_pTrainingHud, value);
+        pongTrainingHud_SetServeMeter(g_pTrainingHud, value);
     else
         SinglesNetworkClient_SetFloatContextProperty(g_pMatchHud, value);
 }
@@ -154,10 +139,7 @@ void pongServeMeter::Stop() {
     const bool isTraining = g_unk825C9A2C == 1;
     hudFlashBase* const hud = isTraining ? static_cast<hudFlashBase*>(g_pTrainingHud) : g_pMatchHud;
     const bool isLocked = hud->LockFlash();
-    if (FlashVariable* variable = FlashContext_FindVariable(hud->GetFlashContext(), "perfectServe")) {
-        variable->m_int  = 1;
-        variable->m_type = 3;
-    }
+    hud->GetFlashContext()->SetInt("perfectServe", 1);
     if (isLocked)
         hud->UnlockFlash();
     if (!isTraining)
@@ -233,7 +215,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (player->m_unk19CC < kPrepareTime) {
         player->m_unk19CC += g_cm_frameTime;
     } else {
-        ShotEntryHeader* const header = ShotHeader(player->m_inputSlotIdx);
+        pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
             const uint8_t isPending = 0;
@@ -258,13 +240,12 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
 
         pongRecoveryState* const serve = player->m_pOpponent->m_pPlayerState->m_pRecoveryState;
         const int32_t isLeft = ShotEntry(player->m_inputSlotIdx)->m_isServeMeterLeft != 0;
-        const int32_t contactCount = FindServeSet(serve, isLeft)->m_contactCount;
+        const int32_t contactCount = FindServeSet(serve, isLeft)->m_blends.m_count;
         int32_t contact = 0;
         bool isFound = false;
         for (int32_t i = 0; i < contactCount && !isFound; ++i) {
             nop_8240E6D0("Trying out serve contact pos %d");
-            vec3 result;
-            const vec3 local = *game_D978(&result, FindServeSet(serve, isLeft), i);
+            const vec3 local = FindServeSet(serve, isLeft)->GetBallContactPosition(i);
             const float* place = static_cast<const float*>(MatchSlots()->m_pTransform[player->m_inputSlotIdx]);
             vec3 position;
             position.x = __builtin_fmaf(place[0], local.x, __builtin_fmaf(place[8], local.z, place[4] * local.y)) + place[12];
@@ -277,7 +258,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             vec3 spin, velocity;
             pongBallHitData::GetAngularVelocity(&entry->m_spinAxis, &spin, entry, true);
             g_unk82606580 = 0;
-            isFound = pongPlayer_47B8_g(ShotHeader(player->m_inputSlotIdx), &entry->m_ballPos,
+            isFound = ShotHeader(player->m_inputSlotIdx)->FindServe(&entry->m_ballPos,
                                         &entry->m_worldTargetPos, &spin, &velocity,
                                         entry->m_serveMeterValue, entry->m_unk13C);
             entry->m_serveHitVelocity = velocity;

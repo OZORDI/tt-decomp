@@ -71,6 +71,12 @@ bool CheckButtonPressed(void* record) {
     return IsDown(state->m_current, state->m_flip) && !IsDown(state->m_previous, state->m_flip);
 }
 
+/** CheckButtonReleased @ 0x821E0068 | size: 0x70 */
+bool CheckButtonReleased(void* record) {
+    const ButtonState* state = static_cast<const ButtonState*>(record);
+    return !IsDown(state->m_current, state->m_flip) && IsDown(state->m_previous, state->m_flip);
+}
+
 /** ButtonState::GetAxis @ 0x821E00D8 | size: 0x60 (was game_00D8) */
 float ButtonState::GetAxis() const {
     const float value = (static_cast<float>(m_current ^ m_flip) - 127.5f) * 0.007843138f;   // 1 / 127.5
