@@ -42,6 +42,7 @@ add_definitions(-DTT_PLATFORM_PC=1)
 # Source files
 set(SOURCES
     # The host in place of the libraries of the console; nothing here is decompiled
+    src/platform/host_crash.c
     src/platform/host_heap.c
     src/platform/host_new.cpp
     src/platform/d3d_device.cpp
