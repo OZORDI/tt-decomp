@@ -334,7 +334,7 @@ void inlineCameraMgr::Reset() {
     m_clock.m_isTVShotOfNearPlayer = false;
     m_clock.m_isTVShotOfFarPlayer = false;
     m_clock.m_hasBegun = false;
-    m_request = inlineCinematicRequest();
+    m_request.Reset();
     m_beginTime = 0.0f;
     m_isDone = false;
     m_isAtPlayer = false;
@@ -368,7 +368,7 @@ bool inlineCameraMgr::Stop() {
     if (HasScene()) {
         hadScene = true;
         SendStopMessage();
-        m_request = inlineCinematicRequest();
+        m_request.Reset();
     }
     SetMatchSpeed(1.0f);
     return hadScene;
