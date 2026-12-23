@@ -390,6 +390,7 @@ set(SOURCES
     src/game/player/ai_player_aim.cpp
     src/game/player/ai_player_choice.cpp
     src/game/player/ai_player_move.cpp
+    src/game/player/player_mgr.cpp
     src/game/player/pong_player.cpp
     src/game/player/pong_player_swing.cpp
     src/game/player/pong_player_grid.cpp
