@@ -93,6 +93,8 @@ public:
 /** rage::atSingleton<gdAssetRootMgr>, object at *0x8271A7CC  [vtable @ 0x8204A610], 0x18 bytes */
 class gdAssetRootMgr : public rage::datBase {
 public:
+    enum { kMaxLoaders = 2, kMaxRoots = 64 };
+
     /** [vtable @ 0x8204A61C], 0x0C bytes */
     struct Root {
         enum State : int32_t { STATE_LOADED = 1, STATE_WAITING = 2 };
@@ -106,6 +108,15 @@ public:
 
     ~gdAssetRootMgr() override;                     // [0] @ 0x822121C8 (body 0x82212218)
 
+    /** Expanded inline in gdGameData::CreateManagers. */
+    void Init() {
+        if (!m_bIsInitialized) {
+            m_loaders.Create(kMaxLoaders);
+            m_roots.Create(kMaxRoots);
+            AddRoot("$/");
+            m_bIsInitialized = true;
+        }
+    }
     /** @ 0x822122F0 */
     void AddRoot(const char* path);
     /** @ 0x822123F0 */
@@ -113,7 +124,7 @@ public:
     /** Loads what is waiting. @ 0x822124B0 */
     void LoadRoots();
 
-    bool m_unk04 = false;                           // +0x04  gdGameData clears it; not read
+    bool m_bIsInitialized = false;                  // +0x04
     atArray<gdAssetLoader*> m_loaders;              // +0x08
     atArray<Root*> m_roots;                         // +0x10
 

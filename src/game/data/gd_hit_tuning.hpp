@@ -26,7 +26,7 @@ public:
     static constexpr int kHitZoneCount = 19;
 
     XmlTree m_tree;                                 // +0x04
-    gdBallFudgeData* m_pByHitZone[kHitZoneCount];   // +0x14
+    gdBallFudgeData* m_pByHitZone[kHitZoneCount] = {};  // +0x14
 
     virtual ~gdBallFudgeMgr() {}                    // [0] @ 0x821CA450 (deleting)
 
@@ -50,4 +50,15 @@ struct gdMotionRange : public xmlDataNode {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DA118
     void RegisterFields() override;                 // [21] @ 0x821DA160
     const char* GetTypeName() const override { return "gdMotionRange"; }      // [22] @ 0x821DA068
+};
+
+/** rage::atSingleton<gdMotionRangeMgr>, object at *0x8271A30C  [vtable @ 0x8203CF80], 0x18 bytes */
+class gdMotionRangeMgr {
+public:
+    virtual ~gdMotionRangeMgr() {}                  // [0] @ 0x821CA4C0 (deleting)
+
+    void Load();                                    // expanded inline in gdGameData::Load
+
+    XmlTree m_tree;                                 // +0x04
+    gdMotionRange* m_pFirst = nullptr;              // +0x14  the others are its siblings
 };

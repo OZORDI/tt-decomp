@@ -107,6 +107,19 @@ gdStatsMgr::~gdStatsMgr() {
 // Settings
 // ─────────────────────────────────────────────────────────────────────────────
 
+void gdStatsMgr::Load() {
+    for (int controller = 0; controller < kControllerCount; ++controller) {
+        CreateGroups(m_groups[controller]);
+        CreateSession(m_sessions[controller]);
+        AllocateProfile(controller);
+    }
+    for (PlayerStats& stats : m_players) {
+        CreateMatchGroups(stats);
+    }
+    LoadThresholds();
+    LoadList();
+}
+
 /** gdStatsMgr::LoadThresholds @ 0x821E1A18 | size: 0x198 */
 void gdStatsMgr::LoadThresholds() {
     m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");

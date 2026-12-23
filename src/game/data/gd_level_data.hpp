@@ -200,9 +200,9 @@ public:
     XmlTree m_tree;     // +0x04
     int32_t m_levelCount = 0;           // +0x14
     int32_t m_selectableCount = 0;      // +0x18
-    int32_t m_trainingLevel;            // +0x1C
-    int32_t m_frontEndLevel;            // +0x20
-    float m_onFireAmount;               // +0x24  0 to 1
+    int32_t m_trainingLevel = -1;       // +0x1C
+    int32_t m_frontEndLevel = -1;       // +0x20
+    float m_onFireAmount = 0.0f;        // +0x24  0 to 1
 };
 
 extern gdLevelDataManager* g_pLevelDataManager;     // @ 0x8271A310

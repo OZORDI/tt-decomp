@@ -56,6 +56,8 @@ public:
     float GetShortestRepeatDelay() override;                                // list [3] @ 0x821E7438
     float GetRepeatAcceleration() override;                                 // list [4] @ 0x821E7448
 
+    /** Makes the groups and reads the files. Expanded inline in gdGameData::Load. */
+    void Load();
     void LoadThresholds();                      // @ 0x821E1A18
     void LoadList();                            // @ 0x821E1BB0
     // The groups of one controller, the session of one controller and the groups of one player.

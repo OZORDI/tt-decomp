@@ -223,12 +223,12 @@ private:
 
 /** What the rest of the game knows about the camera. The object is at *0x8271A32C. */
 struct ActiveCamera {
-    const rage::cmMatrix34* m_pMatrix;                    // +0x00
-    bool                    m_isValid;                    // +0x04
-    bool                    m_unk05;                      // +0x05
-    bool                    m_cameraHasSides;             // +0x06
-    int32_t                 m_onePlayerShotSet;           // +0x08  the sets of shots used in play
-    int32_t                 m_twoPlayerShotSet;           // +0x0C
+    const rage::cmMatrix34* m_pMatrix = nullptr;          // +0x00
+    bool                    m_isValid = true;             // +0x04
+    bool                    m_unk05 = true;               // +0x05
+    bool                    m_cameraHasSides = true;      // +0x06
+    int32_t                 m_onePlayerShotSet = -1;      // +0x08  the sets of shots used in play
+    int32_t                 m_twoPlayerShotSet = -1;      // +0x0C
 
     /** Changes to a shot of the set for this match. @ 0x821E7BD0 */
     void SelectShot(int32_t position) const;

@@ -11,6 +11,7 @@
 
 #include "crt/crt_internal.h"
 #include "rage/sys_mem_simple_allocator.h"
+#include "game/data/gd_game_data.hpp"
 #include "globals.h"
 #include "rage/archives.hpp"
 #include "rage/dirty_disc.hpp"
@@ -45,7 +46,6 @@ void rage_render_default(void);                             // @ 0x822C08D8
 }
 
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
-extern void* g_pGameData;                                   // @ 0x825EAB28  the settings of the match
 extern void* g_pMatchData;                                  // @ 0x825EAB2C  the score of the match
 
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
@@ -118,10 +118,7 @@ struct GameShellParams {
     int32_t m_unk2C;                // +0x2C
 };
 
-// Parts of the classes of 0x82027544 and 0x82027564. TODO: not decompiled.
-void* pongMatchSettings_Create();                   // operator new(0x15C) and constructor 0x821C77E8
-void pongMatchSettings_Init(void* settings);        // [1] @ 0x821C7948
-void pongMatchSettings_Delete(void* settings);      // [0] @ 0x821C7900
+// Parts of the class of 0x82027564. TODO: not decompiled.
 void* pongMatchScore_Create();                      // operator new(0x130) and constructor 0x82100B78
 void pongMatchScore_Delete(void* score);            // [0] @ 0x823083F8
 gameLoop* gameShell_Create();                       // operator new(0x250) and constructor 0x822BC2D0
@@ -239,9 +236,9 @@ static int GameMain() {
     }
     MountArchives(mainArchive);
 
-    g_pGameData = pongMatchSettings_Create();
+    g_pGameData = new gdGameData;
     g_pMatchData = pongMatchScore_Create();
-    pongMatchSettings_Init(g_pGameData);
+    g_pGameData->CreateManagers();
 
     GameShellParams params = {};
     params.m_unk00 = 5;
@@ -286,7 +283,7 @@ static int GameMain() {
     g_pShell = nullptr;
     pongMatchScore_Delete(g_pMatchData);
     g_pMatchData = nullptr;
-    pongMatchSettings_Delete(g_pGameData);
+    delete g_pGameData;
     g_pGameData = nullptr;
     if (hasHeap) {
         sysMemSimpleAllocator_Destroy(&heap);       // its destructor
