@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include "physics/ph_inst.hpp"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
@@ -26,18 +27,6 @@ struct phVerletCloth;
 struct phBoundGeometryLayout;
 struct phVec4;
 
-/** The physics instance that a cloth follows, as far as it is used here. */
-struct ClothInstance {
-    struct Archetype {
-        uint8_t m_pad00[0x0C];  // +0x00
-        void*   m_bound;        // +0x0C
-    };
-    uint32_t   m_vtable;      // +0x00
-    Archetype* m_archetype;   // +0x04
-    uint8_t    m_pad08[8];    // +0x08
-    float      m_matrix[16];  // +0x10
-};
-
 /** The points a cloth consists of. */
 struct ClothPoints {
     uint8_t  m_pad00[0x10];              // +0x00
@@ -48,7 +37,7 @@ struct ClothPoints {
 
 /** The start of the rage::phVerletCloth of src/physics. */
 struct ClothSimulation {
-    ClothInstance* m_instance;                // +0x000
+    rage::phInst* m_instance;                // +0x000
     uint8_t        m_pad004[4];               // +0x004
     int32_t        m_firstFree;               // +0x008  the points before this one are not simulated
     ClothPoints    m_points;                  // +0x00C
@@ -89,7 +78,7 @@ public:
     ~fxCloth() override;  // [0] @ 0x820F9D70 (body 0x820FA388)
 
     /** Puts the cloth on an instance in the pose of the skeleton and starts the thread. @ 0x820FA560 */
-    void Start(ClothInstance* instance, const AnimSkeleton* skeleton, int player, bool isSecond);
+    void Start(rage::phInst* instance, const AnimSkeleton* skeleton, int player, bool isSecond);
     /** Moves all points to where the skeleton alone would put them. @ 0x820FAB78 */
     void Reset(const AnimSkeleton* skeleton);
 

@@ -26,20 +26,12 @@ int   phBoundComposite_ChildOfPart(const void* composite, int component);  // @ 
 
 namespace rage {
 
-void phInst_GetMotion(void* object, phVec4* outCentre, phVec4* outVelocity, phVec4* outAngVelocity);  // @ 0x822C9238
-void phInst_SetMotion(void* object, const phVec4* centre, const phVec4* velocity,
-                      const phVec4* angVelocity);                                                    // @ 0x822C9330
 
 namespace {
 
 const uint8_t kNoGroup = fragTypeGroupLayout::kNone;
 
 // Virtual slots of fragInst
-const int kPoseWasChanged = 28;
-const int kActivate = 40;
-const int kAdd = 41;
-const int kGetSkeleton = 53;
-const int kPartsBrokeOff = 58;  // empty in fragInst; gets the instance of the parts
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -50,10 +42,10 @@ phSimulator* Simulator() {
 }
 
 /** From now on a hit of any force moves it. */
-void MoveFreely(fragInstLayout* inst) {
-    inst->m_flags |= fragInstLayout::kMovesFreely;
+void MoveFreely(fragInst* inst) {
+    inst->m_flags |= fragInst::kMovesFreely;
     if (Level()->State(inst->m_levelIndex) == PH_LEVEL_INACTIVE) {
-        phGuestVCall<kActivate>(inst, AddressOf(g_phSimulatorPtr));
+        inst->Activate(Simulator());
     }
 }
 
@@ -67,7 +59,7 @@ void MoveFreely(fragInstLayout* inst) {
  * Adds a force on a group to that of the groups in it and around it. `levels` is
  * 0 for the group that was hit, below 0 on the way in and above 0 on the way out.
  */
-void fragInstLayout::SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
+void fragInst::SpreadForce(float force, float* groupForces, const fragState* state, uint8_t group, int levels,
                                  const fragTypeLayout* type) {
     while (true) {
         const fragTypeGroupLayout* info = GetGroup(type, group);
@@ -105,7 +97,7 @@ void fragInstLayout::SpreadForce(float force, float* groupForces, const fragStat
  *
  * What is left of a force on a group outside of all groups; 0 if one is missing.
  */
-float fragInstLayout::GetForceOnObject(float force, uint8_t group, const fragState* state,
+float fragInst::GetForceOnObject(float force, uint8_t group, const fragState* state,
                                        const fragTypeLayout* type) const {
     const bool hasTuning = fragTuning_IsSet();
     while (true) {
@@ -133,8 +125,8 @@ float fragInstLayout::GetForceOnObject(float force, uint8_t group, const fragSta
  * entry and that of this instance; it is not set if no part would stay behind.
  * The original does not check whether there was a free entry.
  */
-void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
-    const fragTypeLayout* type = GetType(this);
+void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
+    const fragTypeLayout* type = rage::GetType(this);
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     alignas(16) uint32_t childBits[4] = {};
     alignas(16) uint32_t groupBits[4] = {};
@@ -152,18 +144,18 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     }
 
     fragCacheEntry* newEntry = Cache()->Acquire();
-    phGuestVCall<kPoseWasChanged>(this);
+    PoseWasChanged();
     entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     newEntry->SetUser(m_pTypeStub, m_pType, &m_matrix, nullptr, *group, nullptr, &entry->m_state);
-    phGuestVCall<kPartsBrokeOff>(this, newEntry->m_pInst);
-    phGuestVCall<kAdd>(newEntry->Inst(), 1);
+    PartsBrokeOff(newEntry->Inst());
+    newEntry->Inst()->Add(true);
     newEntry->Inst()->m_flags |= kMovesFreely;
-    phGuestVCall<kActivate>(newEntry->Inst(), AddressOf(g_phSimulatorPtr));
+    newEntry->Inst()->Activate(Simulator());
     outEntries[0] = AddressOf(newEntry);
     if (Level()->State(m_levelIndex) == PH_LEVEL_ACTIVE) {
         alignas(16) phVec4 centre, velocity, angVelocity;
-        phInst_GetMotion(this, &centre, &velocity, &angVelocity);
-        phInst_SetMotion(newEntry->Inst(), &centre, &velocity, &angVelocity);
+        GetMotion(&centre, &velocity, &angVelocity);
+        newEntry->Inst()->SetMotion(&centre, &velocity, &angVelocity);
     }
     Level()->UpdateLocation(newEntry->Inst()->m_levelIndex);
 
@@ -201,7 +193,7 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
 }
 
 /** Of the children of a group: once for the instance that they were part of, once for the new one. */
-void fragInstLayout::PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst) {
+void fragInst::PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst) {
     alignas(16) phVec4 position = {FLT_MAX, FLT_MAX, FLT_MAX, 0.0f};
     for (int i = 0; i < group->m_childCount; i++) {
         fragTypeChildLayout* child = const_cast<fragTypeChildLayout*>(GetChild(type, group->m_firstChild + i));
@@ -210,11 +202,10 @@ void fragInstLayout::PlayBreakEvents(const fragTypeLayout* type, const fragTypeG
         }
         const int bone = static_cast<int16_t>(child->m_boneIndex);
         if (bone != -1) {
-            const uint32_t skeleton = phGuestVCall<kGetSkeleton, uint32_t>(this);
-            position = phGuestPtr<const fragSkeletonLayout>(skeleton)->Bones()[bone].row[3];
+            position = GetSkeleton()->Bones()[bone].row[3];
         }
         if (position.x == FLT_MAX) {
-            const fragInstLayout* parts = phGuestPtr<const fragInstLayout>(partInst);
+            const fragInst* parts = phGuestPtr<const fragInst>(partInst);
             position = phTransformPoint(parts->m_matrix, GetBound(parts)->m_boxMin);
         }
 
@@ -236,8 +227,8 @@ void fragInstLayout::PlayBreakEvents(const fragTypeLayout* type, const fragTypeG
  *
  * Its contacts go to the instance that has the part now.
  */
-void fragInstLayout::BreakPart(const uint8_t* group) {
-    const fragTypeLayout* type = GetType(this);
+void fragInst::BreakPart(const uint8_t* group) {
+    const fragTypeLayout* type = rage::GetType(this);
     if (m_pCacheEntry == 0 && type->m_groupCount <= 1) {
         MoveFreely(this);
         m_flags |= kMovesFreely;
@@ -276,9 +267,9 @@ void fragInstLayout::BreakPart(const uint8_t* group) {
  * that have the parts now. Returns how many of outInsts have impacts; an instance
  * that did not come apart does not count although it is set.
  */
-int fragInstLayout::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
+int32_t fragInst::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_t* instCount, uint32_t* outInsts,
                                   phImpact* oneImpact, const uint8_t* group) {
-    const fragTypeLayout* type = GetType(this);
+    const fragTypeLayout* type = rage::GetType(this);
     Array_RemoveItem(insts, this, instCount);
     if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
         MoveFreely(this);

@@ -349,7 +349,7 @@ void gmLogicSwingPractice::stateReturnHit::OnMessage(const pongMessage* message)
         pongTrainingDrill* const pDrill = m_pLogic->GetDrill();
         gmPracticeTarget* const pTarget = m_pLogic->m_pTarget;
         if ((pDrill == nullptr || pDrill->IsTryCounting()) &&
-            pTarget->Contains(pTarget->m_radius, &GetBall()->m_position.x)) {
+            pTarget->Contains(pTarget->m_radius, &GetBall()->Position().x)) {
             auto* const pScore = static_cast<MatchScore*>(g_pMatchData);
             pScore->SetFirstPlayerPoints(pScore->m_points[0] + 1);
             g_isPracticeTargetHit = 1;

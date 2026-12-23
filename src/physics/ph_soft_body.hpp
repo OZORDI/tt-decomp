@@ -35,12 +35,6 @@ struct phClothVerletBehavior {
     virtual void vfn_6();                         // [6] @ 0x82422160
 };
 
-// ── rage::phClothVerletInst  [vtable @ 0x82071BAC] ───────────────────────────
-struct phClothVerletInst {
-    void**      vtable;           // +0x00
-
-    virtual ~phClothVerletInst(); // [0] @ 0x823D7C90
-};
 
 
 } // namespace rage

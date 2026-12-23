@@ -195,7 +195,7 @@ void pongPlayer_SaveDrawData(void* renderable) {
         nop_8240E6D0("pongPlayer::SaveDrawData() - player is not active");
         return;
     }
-    CallVirtual(static_cast<uint8_t*>(static_cast<void*>(player->m_pOpponent)) + 0x10, 1);
+    static_cast<pongRenderable*>(reinterpret_cast<pongCreature*>(player->m_pOpponent))->OnAdded();
 }
 
 /** 0x82199100, slot 0 of the vtable of the message sink at +0x04. */

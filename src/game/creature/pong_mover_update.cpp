@@ -8,6 +8,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "pong_creature.hpp"
+#include "pong_creature_inst.hpp"
 
 #include <cmath>
 
@@ -37,7 +38,7 @@ constexpr float   kUnk85Time         = 25.0f;  // @ 0x825C9D64  seconds
  */
 void phBoundCapsule_A080_g(void* moverPtr) {
     pongMover* const mover = static_cast<pongMover*>(moverPtr);
-    const vec3 position = FieldAt<vec3>(mover->m_creature->m_instance, 0x40);
+    const vec3 position = reinterpret_cast<const vec3&>(mover->m_creature->m_instance->m_matrix.row[3]);
     FieldAt<vec3>(mover, 0x60) = position;
 
     if (mover->m_flags & kFlagHoldsTarget) {

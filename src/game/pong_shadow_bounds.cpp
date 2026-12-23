@@ -13,6 +13,7 @@
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
 #include "physics/ph_archetype.hpp"
+#include "physics/ph_inst.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;

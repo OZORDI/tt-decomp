@@ -234,11 +234,11 @@ namespace rage {
 
 /** Collider of side 0 or 1 of a contact, or null. The original has this code in most places. */
 inline phCollider* phContact_GetCollider(const phContact& contact, int side) {
-    const void* instance = phGuestPtr(contact.m_pInst[side]);
+    const phInst* instance = phGuestPtr<phInst>(contact.m_pInst[side]);
     if (side == 1 && instance == nullptr) {
         return nullptr;
     }
-    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(instance, 0x08));
+    return static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(instance->m_levelIndex);
 }
 
 /** Side of the contact where the instance is hit, taking the parts into account if both sides are the same. */

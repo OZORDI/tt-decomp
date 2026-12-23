@@ -165,7 +165,7 @@ void gmBallRobot::Update() {
             };
         }
         pongBallInstance* const pBall = *g_gameBallStatePtr;
-        pBall->m_position = m_shot.m_ballPos;
+        pBall->Position() = m_shot.m_ballPos;
         rage::phLevel_Current()->UpdateLocation(pBall->m_levelIndex);
     }
     ApplyShot();
@@ -215,7 +215,7 @@ void gmBallRobot::Launch() {
     m_reloadTime = 0.0f;
     m_isReloading = true;
     const pongBallInstance* const pBall = *g_gameBallStatePtr;
-    ReadGuestPtr<pongBallAudio>(pBall, 0x58)->PlayRobotLaunch(&shot.m_hit.m_ballPos);
+    GuestPtr<pongBallAudio>(pBall->m_pAudio)->PlayRobotLaunch(&shot.m_hit.m_ballPos);
     PostGameMessage(kMessageRobotLaunch, 0x40, 0, nullptr);
 
     m_turnTime = 0.0f;

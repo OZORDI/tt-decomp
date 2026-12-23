@@ -99,7 +99,7 @@ void FreeAndClear(T*& memory) {
 
 /** Makes a cloth follow the creature at once instead of trailing behind. */
 void SnapCloth(fxCloth* cloth) {
-    cloth->m_simulation->SetMatrix(cloth->m_simulation->m_instance->m_matrix);
+    cloth->m_simulation->SetMatrix(&cloth->m_simulation->m_instance->m_matrix.row[0].x);
 }
 
 }  // namespace
@@ -110,7 +110,8 @@ void SnapCloth(fxCloth* cloth) {
 
 /** pongCreature::~pongCreature @ 0x820C53E8 | size: 0x270 */
 pongCreature::~pongCreature() {
-    DeleteAndClear(m_instance);
+    delete m_instance;
+    m_instance = nullptr;
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
     DeleteAndClear(m_hairData);
@@ -305,14 +306,14 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
 
     phDemoObject::Reset(level, simulator);
 
-    m_skeleton->m_rootTransform = m_instance->m_matrix;
+    m_skeleton->m_rootTransform = m_instance->Matrix();
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     pongBlender_Reset(static_cast<pongPlayerState*>(m_animBlock));
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
-        reinterpret_cast<const rage::cmMatrix34*>(m_instance->m_matrix);
+        reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
     m_unkC4 = 0;
     m_unkC5 = 0;
     m_unkE6 = 0;
@@ -391,13 +392,13 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
 
 /** pongCreatureInst_SetMatrix @ 0x820C8FA8 (was pongCreature_8FA8_g) | size: 0xE8 */
 void pongCreatureInst_SetMatrix(pongCreatureInst* instance, const float* matrix) {
-    std::memcpy(instance->m_matrix, matrix, sizeof(instance->m_matrix));
+    std::memcpy(&instance->m_matrix, matrix, sizeof(instance->m_matrix));
     AnimSkeleton_CalcBoneMatrices(instance->m_creature->m_skeleton);
-    ((void (*)(void*, const float*))instance->m_vtable[3])(instance, matrix);
+    instance->SetLastMatrix(reinterpret_cast<const phMat44*>(matrix));
     pongCreature_UpdateCollisionPose(instance->m_creature);
-    CallSlot(instance, 47);
+    instance->PlaceParts();
 
-    if (instance->m_levelIndex != 0xFFFF) {
+    if (instance->m_levelIndex != rage::phInst::kNotInLevel) {
         rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
     }
 }
@@ -433,8 +434,7 @@ static void RotatePoints(ClothPoints& points, const phMat44& rotation) {
 
 /** pongCreature_SetRotation @ 0x820C7F58 | size: 0x1E0 (was game_7F58) */
 void pongCreature_SetRotation(pongCreature* creature, const float* axis, float angle, float change) {
-    phMat44 matrix;
-    std::memcpy(&matrix, creature->m_instance->m_matrix, sizeof(matrix));
+    phMat44 matrix = creature->m_instance->m_matrix;
     Matrix_FromAxisAngle(&matrix, axis, angle);
     pongCreatureInst_SetMatrix(creature->m_instance, &matrix.row[0].x);
 
@@ -498,7 +498,7 @@ void pongCreature::AddBallToCloth(ClothSimulation*, int) {
     }
     // The original does nothing with the collider that it looks up.
     const auto* const simulator = rage::phSimulator_Current();
-    const uint16_t levelIndex = FieldAt<uint16_t>(ball, 0x08);
+    const uint16_t levelIndex = static_cast<const rage::phInst*>(ball)->m_levelIndex;
     if (simulator->GetCollider(levelIndex) != nullptr) {
         simulator->GetCollider(levelIndex);
     }
@@ -536,8 +536,8 @@ void pongCreature_59C0_g(void* creaturePtr) {
     const replayPlayerSample* recorded = &g_pReplayMgr->m_players[creature->m_playerIndex == 0 ? 0 : 1].m_sample;
 
     pongCreatureInst* instance = creature->m_instance;
-    instance->SetSubObjectTransform(instance->m_matrix);
-    std::memcpy(&instance->m_matrix[12], &recorded->m_position, sizeof(recorded->m_position));
+    instance->SetLastMatrix(&instance->m_matrix);
+    std::memcpy(&instance->m_matrix.row[3], &recorded->m_position, sizeof(recorded->m_position));
     rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 
     const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
@@ -617,7 +617,8 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
 
     pongCreatureInst* instance = creature->m_instance;
     const AnimSkeleton* source = creature->m_skeleton;
-    AnimSkeleton* target = phGuestPtr<AnimSkeleton>(instance->m_cacheEntry->m_state.m_pSkeleton);
+    AnimSkeleton* target = phGuestPtr<AnimSkeleton>(
+        phGuestPtr<rage::fragCacheEntry>(instance->m_pCacheEntry)->m_state.m_pSkeleton);
     const int boneCount = source->m_data->m_boneCount;
 
     const fragType* type = instance->GetFragType();
@@ -630,11 +631,11 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
         std::memcpy(target->m_boneMatrices, source->m_boneMatrices, boneCount * sizeof(source->m_boneMatrices[0]));
     }
 
-    CallSlot(instance, 47);
+    instance->PlaceParts();
 
     void* bound = rage::phInst_GetBound(instance);
     if (phGuestVCall<2, bool>(bound)) {
-        phGuestVCall<3>(bound, static_cast<const float*>(instance->m_matrix));
+        phGuestVCall<3>(bound, static_cast<const float*>(instance->Matrix()));
     }
 }
 
