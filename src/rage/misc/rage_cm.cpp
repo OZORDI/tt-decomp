@@ -71,11 +71,12 @@ cmVec4 cmNodePort::GetVector() const {
     if (m_type == CM_PORT_VALUE) {
         return m_pValue->m_vector;
     }
-    cmVec4 result;
     if (m_type == CM_PORT_OPERATOR) {
+        cmVec4 result;
         m_pOperator->EvaluateVector(&result);
+        return result;
     }
-    return result;
+    return cmVec4();
 }
 
 /** cmNodePort::GetFloat @ 0x82179350 */
