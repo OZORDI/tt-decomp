@@ -201,6 +201,7 @@ set(SOURCES
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/animation/anim_skeleton_load.cpp
     src/rage/animation/ik_resource.cpp
     src/rage/math/rage_math.cpp
     src/rage/animation/ik_bone_finder.cpp

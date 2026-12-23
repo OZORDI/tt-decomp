@@ -555,12 +555,16 @@ int AnimSkeletonData_Release(AnimSkeletonData* data) {
     if (--data->m_refCount != 0) {
         return data->m_refCount;
     }
+    AnimSkeletonData_Delete(data);
+    return 0;
+}
+
+void AnimSkeletonData_Delete(AnimSkeletonData* data) {
     FreeSkeletonData(data);
     if (data->m_boneIdCapacity) {
         rage_free((void*)data->m_boneIds);
     }
     rage_free(data);
-    return 0;
 }
 
 /**
