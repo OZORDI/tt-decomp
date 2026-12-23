@@ -49,11 +49,11 @@ bool IsMatchHost() {
 }
 
 bool IsMatchOver() {
-    return static_cast<const MatchScore*>(GetMatch())->IsMatchOver();
+    return GetMatch()->IsMatchOver();
 }
 
 const netMatchState& GetMatchState() {
-    return Field<netMatchState>(GetMatch(), 4);
+    return MatchStateOf(GetMatch());
 }
 
 int32_t GetOwnIndex() {

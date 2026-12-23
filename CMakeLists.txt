@@ -448,7 +448,6 @@ set(SOURCES
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
-    src/game/network/net_io_session_helpers.cpp
     src/game/network/net_io_stream_names.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
@@ -605,6 +604,7 @@ set(SOURCES
     src/rage/swf_input.cpp
     src/rage/swf_instance.cpp
     src/rage/swf_interpreter.cpp
+    src/rage/swf_name_hash.cpp
     src/rage/swf_script.cpp
     src/rage/swf_shape.cpp
     src/rage/swf_text.cpp

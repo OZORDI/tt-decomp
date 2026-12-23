@@ -2,6 +2,11 @@
  * pong_net_messages_rally.cpp — ball, serve and player movement messages
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "anim/pcr_swing_blender.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_creature_inst.hpp"
+#include "game/creature/pong_mover.hpp"
+#include "game/match/gm_logic.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
 
 #include <cmath>
@@ -13,14 +18,11 @@
 extern "C" {
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 extern float g_ballHitTime;                   // @ 0x8260657C
-extern uint8_t g_recoveryPlayback[];          // @ 0x82619990 — 0x50 bytes per player
 }
 
 
-using pongnet::Field;
-using pongnet::Pointer;
+using pongnet::GetRemotePlayer;
 using pongnet::PostEvent;
 using pongnet::EventPlayer;
 using pongnet::kEvent40;
@@ -59,13 +61,7 @@ float ReadFloatIf(PongNetMessage::Buffer& buffer, bool isPresent) {
 
 // In network mode 2 the coordinator does not let a message move the player on.
 bool IsFlagIgnored() {
-    return pongnet::GetNetworkMode() == 2 && pongnet::GetNetworkCoordinator() != nullptr;
-}
-
-// Fields +0x1C and +0x24 of the state object look like a pending and a current
-// state; the names are not confirmed.
-pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
-    return static_cast<pongRemotePlayer*>(player->m_pMessageHandler);
+    return pongnet::GetNetworkMode() == 2 && pongnet::GetGameLogic() != nullptr;
 }
 
 // The vectors of the movement messages are padded to 16 bytes.
@@ -73,10 +69,13 @@ vec3& AsVec3(PlayerMovementMessage::Vector& vector) {
     return reinterpret_cast<vec3&>(vector);
 }
 
-bool IsCreatureState3Active(void* player) {
-    void* unkBC = Pointer(Pointer(player, 0x1C4), 0xBC);
-    void* state = Pointer(unkBC, 0x94);
-    return Field<int32_t>(state, 0x1C) == 0 && Field<int32_t>(state, 0x24) == 3;
+pongPlayerState* GetPlayerState(pongPlayer* player) {
+    return static_cast<pongPlayerState*>(pongnet::GetCreature(player)->m_animBlock);
+}
+
+bool IsCreatureState3Active(pongPlayer* player) {
+    const pongSwingData* data = GetPlayerState(player)->m_pSwingData;
+    return data->m_unk01C == 0 && data->m_unk024 == 3;
 }
 
 } // namespace
@@ -117,7 +116,7 @@ void HitDataMessage::Set(uint8_t playerIndex) {
 
     float unk = 0.0f;
     pongPlayer_GetHitTime(player, &unk);
-    m_estimatedHitTime = pongPlayer_EstimateHitTime(&Field<uint8_t>(player, 0x1F8), unk, 1);
+    m_estimatedHitTime = pongPlayer_EstimateHitTime(&pongnet::HitTimingOf(player), unk, 1);
     if (m_hit.IsFinalized() && !m_hit.IsServe()) {
         PostEvent(0x3811, kEvent40);
     }
@@ -185,15 +184,13 @@ void HitDataMessage::Use() {
     if (pongnet::HasPendingHit(playerIndex) || !(m_estimatedHitTime >= 0.0f)) {
         return;
     }
-    void* hitTiming = &Field<uint8_t>(player, 0x1F8);
-    Field<FloatAverager<20>>(hitTiming, 0x151C).AddSample(m_estimatedHitTime);
-    float& latest = Field<float>(hitTiming, 0x15E0);
-    float& earliest = Field<float>(hitTiming, 0x15E4);
-    if (m_estimatedHitTime > latest) {
-        latest = m_estimatedHitTime;
+    pongHitTiming::Estimates& received = pongnet::HitTimingOf(player).m_receivedEstimates;
+    received.m_average.AddSample(m_estimatedHitTime);
+    if (m_estimatedHitTime > received.m_maximum) {
+        received.m_maximum = m_estimatedHitTime;
     }
-    if (m_estimatedHitTime < earliest) {
-        earliest = m_estimatedHitTime;
+    if (m_estimatedHitTime < received.m_minimum) {
+        received.m_minimum = m_estimatedHitTime;
     }
 }
 
@@ -214,7 +211,7 @@ void HitMessage::Use() {
     }
 
     pongnet::NetTimerBase* clock = pongnet::GetClock();
-    const float expectedTime = Field<float>(player, 0x17E0);   // -1 if not set
+    const float expectedTime = pongnet::HitTimingOf(player).m_unk15E8;   // -1 if not set
     if (expectedTime != -1.0f) {
         const float late = expectedTime - clock->GetTime();
         nop_8240E6D0("received BallHitMessage (which means we are late), "
@@ -223,7 +220,7 @@ void HitMessage::Use() {
     } else {
         const float now = clock->GetTime();
         const float tolerance = pongnet::GetHitTimeTolerance();
-        float hitTime = Field<float>(player, 0x1724);
+        float hitTime = pongnet::HitTimingOf(player).m_receivedEstimates.m_average.m_average;
         if (!pongnet::PlayerHitRecord(player).m_hit.IsFinalized()) {
             hitTime += tolerance * 2.0f;
         }
@@ -411,7 +408,7 @@ void RemoteServeReadyMessage::Set(uint8_t playerIndex, float time) {
 void SignalReadyToServeMessage::Use() {
     switch (pongnet::GetNetworkMode()) {
     case 0: {
-        const int state = Field<int32_t>(pongnet::GetNetworkCoordinator(), 0x0C);
+        const int state = pongnet::GetGameLogic()->m_currentState;
         if (state == 0x1A) {
             PostEvent(0x2804, kEvent40, int32_t{-1});
         } else if (state >= 0x17 && state <= 0x19) {
@@ -480,11 +477,11 @@ void ServeStartedMessage::Read(Buffer& buffer) {
     m_hit.Read(buffer);
     buffer.ReadFloat(&m_positionX);
     buffer.ReadFloat(&m_positionZ);
-    buffer.ReadFloat(&m_unkD8);
-    buffer.ReadFloat(&m_unkDC);
+    buffer.ReadFloat(&m_endPositionX);
+    buffer.ReadFloat(&m_endPositionZ);
     buffer.ReadU8(&m_playerIndex, 8);
     buffer.ReadU8(&m_unkE1, 8);
-    buffer.ReadU8(&m_unkE2, 8);
+    buffer.ReadU8(&m_transformIndex, 8);
 }
 
 /** ServeStartedMessage::Write @ 0x823B9050 | size: 0xAC */
@@ -493,11 +490,11 @@ void ServeStartedMessage::Write(Buffer& buffer) {
     m_hit.Write(buffer);
     buffer.AppendFloat(m_positionX);
     buffer.AppendFloat(m_positionZ);
-    buffer.AppendFloat(m_unkD8);
-    buffer.AppendFloat(m_unkDC);
+    buffer.AppendFloat(m_endPositionX);
+    buffer.AppendFloat(m_endPositionZ);
     buffer.AppendUnsigned(m_playerIndex, 8);
     buffer.AppendUnsigned(m_unkE1, 8);
-    buffer.AppendUnsigned(m_unkE2, 8);
+    buffer.AppendUnsigned(m_transformIndex, 8);
 }
 
 /** ServeStartedMessage::Set @ 0x823B8E10 | size: 0x158 */
@@ -513,14 +510,12 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
     const float* position = pongnet::PlayerPosition(player);
     m_positionX = position[0];
     m_positionZ = position[2];
-    const float* secondPosition =
-        &Field<float>(g_recoveryPlayback, 0x10 + pongnet::PlayerIndex(player) * 0x50);
-    m_unkD8 = secondPosition[0];
-    m_unkDC = secondPosition[2];
+    const vec3& endPosition = PlaybackOf(pongnet::PlayerIndex(player))->m_endPosition;
+    m_endPositionX = endPosition.x;
+    m_endPositionZ = endPosition.z;
 
     m_unkE1 = IsCreatureState3Active(player) ? 1 : 0;
-    void* unkBC = Pointer(Pointer(player, 0x1C4), 0xBC);
-    m_unkE2 = static_cast<uint8_t>(Field<int32_t>(Pointer(unkBC, 0x80), 0x28));
+    m_transformIndex = static_cast<uint8_t>(GetPlayerState(player)->m_pRecoveryState->m_transformIndex);
 }
 
 /** ServeStartedMessage::Use @ 0x823B9100 | size: 0x190 */
@@ -531,13 +526,12 @@ void ServeStartedMessage::Use() {
     }
     pongnet::PlayerHitRecord(player).SetHit(m_hit);
 
-    void* unkBC = Pointer(Pointer(player, 0x1C4), 0xBC);
-    Field<int32_t>(Pointer(unkBC, 0x80), 0x28) = m_unkE2;
+    GetPlayerState(player)->m_pRecoveryState->m_transformIndex = m_transformIndex;
 
     // Both positions get the height of the player.
     const float height = pongnet::PlayerPosition(player)[1];
     alignas(16) const vec3 position = {m_positionX, height, m_positionZ, 0.0f};
-    alignas(16) const vec3 secondPosition = {m_unkD8, height, m_unkDC, 0.0f};
+    alignas(16) const vec3 secondPosition = {m_endPositionX, height, m_endPositionZ, 0.0f};
     pongPlayer_StartRemoteServe(player, m_time, position, secondPosition);
     GetRemotePlayer(player)->m_unk168 = m_unkE1 == 0;
 
@@ -658,19 +652,21 @@ void PlayerMovementMessage::Read(Buffer& buffer) {
 
 /** PlayerMovementMessage::Write @ 0x823B8240 | size: 0x118 */
 void PlayerMovementMessage::Write(Buffer& buffer) {
-    const float values[] = {m_position.x, m_position.z, m_unk20.x, m_unk20.z};
-    uint32_t present = 0;
-    for (int index = 0; index < 4; ++index) {
-        if (values[index] != 0.0f) {
-            present |= 1u << index;
-        }
-    }
+    const uint32_t present = (m_position.x != 0.0f ? 1 : 0) | (m_position.z != 0.0f ? 2 : 0) |
+                             (m_unk20.x != 0.0f ? 4 : 0) | (m_unk20.z != 0.0f ? 8 : 0);
     buffer.AppendUnsigned(present, 4);
     buffer.AppendUnsigned(m_playerIndex, 1);
-    for (float value : values) {
-        if (value != 0.0f) {
-            buffer.AppendFloat(value);
-        }
+    if (present & 1) {
+        buffer.AppendFloat(m_position.x);
+    }
+    if (present & 2) {
+        buffer.AppendFloat(m_position.z);
+    }
+    if (present & 4) {
+        buffer.AppendFloat(m_unk20.x);
+    }
+    if (present & 8) {
+        buffer.AppendFloat(m_unk20.z);
     }
     buffer.AppendBool(m_unk31);
 }
@@ -678,16 +674,11 @@ void PlayerMovementMessage::Write(Buffer& buffer) {
 /** PlayerMovementMessage::Set @ 0x823B8020 | size: 0xF0 */
 void PlayerMovementMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
-    void* unk1C4 = Pointer(pongnet::FindPlayer(playerIndex), 0x1C4);
-    void* unkA8 = Pointer(unk1C4, 0xA8);
-    m_position = Field<Vector>(Pointer(unk1C4, 0xA4), 0x40);
-    m_unk20.x = Field<float>(unkA8, 0x30);
-    m_unk20.y = 0.0f;
-    m_unk20.z = Field<float>(unkA8, 0x34);
-
-    void* coordinator = pongnet::GetNetworkCoordinator();
-    m_unk31 = pongnet::GetNetworkMode() == 0 && coordinator != nullptr &&
-              Field<int32_t>(coordinator, 0x0C) == 5;
+    const pongCreature* creature = pongnet::GetCreature(pongnet::FindPlayer(playerIndex));
+    const float* position = &creature->m_instance->m_matrix[12];
+    m_position = {position[0], position[1], position[2]};
+    m_unk20 = {creature->m_mover->m_inputX, 0.0f, creature->m_mover->m_inputZ};
+    m_unk31 = pongnet::GetMatchLogicState() == 5;
 }
 
 /** PlayerMovementMessage::Use @ 0x823B8358 | size: 0x90 */
@@ -760,8 +751,7 @@ void JunkSwingStartedMessage::Write(Buffer& buffer) {
 void JunkSwingStartedMessage::Use() {
     float delay = 0.0f;
     if (m_unk09 == 0) {
-        void* unk04 = Pointer(g_pPongNet, 0x04);
-        delay = pongnet::GetFrameTime() - m_time + Field<float>(unk04, 0x124);
+        delay = pongnet::GetFrameTime() - m_time + pongnet::GetNetworkTuning()->m_junkSwingSpeedUp;
         if (delay < 0.0f) {
             delay = 0.0f;
         }

@@ -9,16 +9,25 @@
 
 #include "xam/kernel.h"
 #include "xam/voice.h"
+#include "xam/xapi.h"
 
 #include <stdatomic.h>
 #include <stddef.h>
 #include <string.h>
+
+void* XMemAlloc(uint32_t size, uint32_t attributes);    /* @ 0x820C01B8 */
+void  XMemFree(void* memory, uint32_t attributes);      /* @ 0x820C02D0 */
 
 typedef uint32_t GuestAddress;
 
 static void* GuestPtr(GuestAddress address)
 {
     return (void*)(uintptr_t)address;
+}
+
+static GuestAddress ToGuest(const void* object)
+{
+    return (GuestAddress)(uintptr_t)object;
 }
 
 /* ── Packet queues ───────────────────────────────────────────────────────── */
@@ -110,11 +119,51 @@ GuestAddress PacketQueue_FinishPacket(void* queue, GuestAddress nodeAddress)
     return self->m_used.m_pHead;
 }
 
+/**
+ * PacketQueue_Add @ 0x8256C688 (was xam_C688_w) | size: 0xA0
+ *
+ * Puts a packet, which is pending from now on, at the end of a queue. Fails
+ * with the HRESULT of ERROR_INSUFFICIENT_BUFFER if no node is free.
+ */
+int32_t PacketQueue_Add(void* queue, VoicePacket* packet)
+{
+    PacketQueue* const self = (PacketQueue*)queue;
+    const GuestAddress nodeAddress = self->m_free.m_pHead;
+    if (nodeAddress == 0) {
+        return (int32_t)0x8007007Au;
+    }
+    PopFront(&self->m_free);
+
+    PacketNode* const node = (PacketNode*)GuestPtr(nodeAddress);
+    packet->m_completedSize = 0;
+    packet->m_status = PACKET_PENDING;
+    node->m_pPacket = ToGuest(packet);
+    node->m_pNext = 0;
+    PushBack(&self->m_used, nodeAddress);
+    return 0;
+}
+
+/** What a stream says about its packets. */
+typedef struct StreamFormat {
+    uint8_t  m_unk00[0x14];
+    uint32_t m_blockSize;           /* +0x14  a packet should be a multiple of it */
+    uint32_t m_packetSize;          /* +0x18 */
+} StreamFormat;
+
 typedef struct PacketStream {
     uint32_t     m_unk00;           /* +0x00 */
     GuestAddress m_pInput;          /* +0x04  PacketQueue or null */
     GuestAddress m_pOutputs[2];     /* +0x08  PacketQueue or null */
+    uint8_t      m_unk10[8];
+    GuestAddress m_pFormat;         /* +0x18  StreamFormat */
 } PacketStream;
+
+/** PacketStream_AddPacket @ 0x8256C1D8 (was xam_C1D8_w) | size: 0x24 - queue 2 is the input. */
+int32_t PacketStream_AddPacket(void* stream, uint32_t queueIndex, VoicePacket* packet)
+{
+    PacketStream* const self = (PacketStream*)stream;
+    return PacketQueue_Add(GuestPtr(queueIndex == 2 ? self->m_pInput : self->m_pOutputs[queueIndex]), packet);
+}
 
 /** Cancels the first packet of a queue and returns it, or 0. */
 static GuestAddress CancelFirst(PacketQueue* queue)
@@ -177,14 +226,28 @@ int PacketStream_CancelPackets(void* stream, GuestAddress* ppInput, GuestAddress
 }
 
 typedef struct VoiceMixer {
-    uint8_t      m_unk00[0x50];
+    uint32_t     m_unk00;           /* +0x00 */
+    GuestAddress m_pTalker;         /* +0x04  VoiceTalker */
+    GuestAddress m_pData;           /* +0x08  memory of all packets */
+    uint32_t     m_packetCount;     /* +0x0C */
+    uint32_t     m_startTick;       /* +0x10  milliseconds */
+    uint8_t      m_unk14[0x3C];
     GuestAddress m_pStreams[4];     /* +0x50  PacketStream; room for 4 at most */
     GuestAddress m_pNodes;          /* +0x60 */
     PacketList   m_streamLists[2];  /* +0x64  one for each stream */
     PacketList   m_list;            /* +0x74 */
-    uint8_t      m_unk7C[0x0C];
+    uint8_t      m_unk7C[8];
+    GuestAddress m_pPackets;        /* +0x84  MixerPacket, one for each node */
     uint32_t     m_streamCount;     /* +0x88 */
+    uint8_t      m_unk8C;           /* +0x8C */
+    uint32_t     m_unk90;           /* +0x90 */
+    uint32_t     m_unk94;           /* +0x94 */
+    uint32_t     m_unk98;           /* +0x98 */
+    uint32_t     m_unk9C;           /* +0x9C */
 } VoiceMixer;
+_Static_assert(offsetof(VoiceMixer, m_pStreams) == 0x50, "streams offset");
+_Static_assert(offsetof(VoiceMixer, m_pPackets) == 0x84, "packets offset");
+_Static_assert(offsetof(VoiceMixer, m_unk9C) == 0x9C, "mixer layout");
 _Static_assert(offsetof(VoiceMixer, m_streamCount) == 0x88, "stream count offset");
 
 /**
@@ -221,16 +284,17 @@ void xam_AB18_2hr(void* descriptor, uint32_t unk00, uint32_t unk04, uint32_t unk
     *(PacketDescriptor*)descriptor = (PacketDescriptor){ unk00, unk04, unk08, 0, unk10 };
 }
 
-/* TODO 0x8256ADB0 and 0x8256AC20: move packets between the lists at +0x2C and
- * +0x34 of the object. Not translated yet. */
+/* TODO 0x8256ADB0: as VoiceEndpoint_Send, but gives the packets to an XAudio
+ * voice. It needs 0x8256D098, 0x8256CF88, 0x8256CA18 and 0x82460C08. Not
+ * translated yet. */
 int xam_ADB0_g(void* object);
-int phInst_AC20_p39(void* object);
+int VoiceEndpoint_Send(void* endpoint);
 
 /** xam_AFA0_sp @ 0x8256AFA0 | size: 0x14 */
 int xam_AFA0_sp(void* object)
 {
     const int32_t mode = *(const int32_t*)((const uint8_t*)object + 0x24);
-    return mode == 1 ? xam_ADB0_g(object) : phInst_AC20_p39(object);
+    return mode == 1 ? xam_ADB0_g(object) : VoiceEndpoint_Send(object);
 }
 
 /* ── Small getters of three unknown classes ──────────────────────────────── */
@@ -279,7 +343,9 @@ typedef struct VoiceTalker {
     _Atomic uint32_t m_state;       /* +0x48  TalkerState */
     uint8_t      m_unk4C[8];
     uint8_t      m_unk54[0x36];     /* +0x54 */
-    uint8_t      m_unk8A[0x0A];
+    uint8_t      m_unk8A[2];
+    uint32_t     m_unk8C;           /* +0x8C  given to each packet of the mixer */
+    uint8_t      m_unk90[4];
     uint8_t      m_overlapped[0x30];/* +0x94  request in progress; size not known */
     uint32_t     m_unkC4;           /* +0xC4 */
 } VoiceTalker;
@@ -319,9 +385,132 @@ void VoiceTalker_Stop(void* talker)
     }
 }
 
-/* TODO 0x82574E80: clears a mixer, allocates its packets with 0x825742A8 and
- * queues them. Not translated yet. */
-int32_t xam_4E80_w(void* mixer, uint32_t userIndex);
+/* ── Packets of the mixer ────────────────────────────────────────────────── */
+
+typedef struct MixerPacket {
+    VoicePacket m_packet;           /* +0x00 */
+    uint32_t    m_unk10;            /* +0x10 */
+    uint32_t    m_unk14;            /* +0x14  0 before it is submitted for the first time */
+    uint32_t    m_unk18;            /* +0x18 */
+} MixerPacket;
+_Static_assert(sizeof(MixerPacket) == 0x1C, "mixer packet layout");
+
+/* Attributes of the three allocations, see XMemAlloc. */
+#define MIXER_DATA_ATTRIBUTES    0x608A2002u
+#define MIXER_PACKET_ATTRIBUTES  0x618A0009u
+#define MIXER_NODE_ATTRIBUTES    0x618A0003u
+
+/**
+ * VoiceMixer_CreatePackets @ 0x825742A8 (was msgMsgSink_42A8_w) | size: 0x1F0
+ *
+ * Allocates the packets, unless it has them already, and gives each its part of
+ * the memory. Returns E_OUTOFMEMORY if there is not enough.
+ */
+int32_t VoiceMixer_CreatePackets(void* mixer)
+{
+    VoiceMixer* const self = (VoiceMixer*)mixer;
+    const uint32_t count = self->m_packetCount;
+
+    uint32_t packetSize = 0;
+    for (uint32_t i = 0; i < self->m_streamCount; ++i) {
+        const PacketStream* const stream = (const PacketStream*)GuestPtr(self->m_pStreams[i]);
+        const uint32_t size = ((const StreamFormat*)GuestPtr(stream->m_pFormat))->m_packetSize;
+        if (size > packetSize) {
+            packetSize = size;
+        }
+    }
+    for (uint32_t i = 0; i < self->m_streamCount; ++i) {
+        const PacketStream* const stream = (const PacketStream*)GuestPtr(self->m_pStreams[i]);
+        const uint32_t blockSize = ((const StreamFormat*)GuestPtr(stream->m_pFormat))->m_blockSize;
+        if (packetSize % blockSize != 0) {
+            packetSize *= blockSize;
+        }
+    }
+
+    if (self->m_pData == 0) {
+        self->m_pData = ToGuest(XMemAlloc(packetSize * count, MIXER_DATA_ATTRIBUTES));
+        self->m_pPackets = ToGuest(XMemAlloc(count * (uint32_t)sizeof(MixerPacket), MIXER_PACKET_ATTRIBUTES));
+        self->m_pNodes = ToGuest(XMemAlloc(count * (uint32_t)sizeof(PacketNode), MIXER_NODE_ATTRIBUTES));
+        if (self->m_pData == 0 || self->m_pPackets == 0 || self->m_pNodes == 0) {
+            if (self->m_pNodes != 0) {
+                XMemFree(GuestPtr(self->m_pNodes), MIXER_NODE_ATTRIBUTES);
+                self->m_pNodes = 0;
+            }
+            if (self->m_pPackets != 0) {
+                XMemFree(GuestPtr(self->m_pPackets), MIXER_PACKET_ATTRIBUTES);
+                self->m_pPackets = 0;
+            }
+            if (self->m_pData != 0) {
+                XMemFree(GuestPtr(self->m_pData), MIXER_DATA_ATTRIBUTES);
+                self->m_pData = 0;
+            }
+            return (int32_t)0x8007000Eu;
+        }
+    }
+
+    uint8_t* const data = (uint8_t*)GuestPtr(self->m_pData);
+    MixerPacket* const packets = (MixerPacket*)GuestPtr(self->m_pPackets);
+    PacketNode* const nodes = (PacketNode*)GuestPtr(self->m_pNodes);
+    memset(data, 0, packetSize * count);
+    memset(packets, 0, count * sizeof(MixerPacket));
+    memset(nodes, 0, count * sizeof(PacketNode));
+    for (uint32_t i = 0; i < count; ++i) {
+        packets[i].m_packet.m_dataSize = packetSize;
+        packets[i].m_packet.m_pData = ToGuest(data + i * packetSize);
+        nodes[i].m_pPacket = ToGuest(&packets[i]);
+    }
+    return 0;
+}
+
+/**
+ * VoiceMixer_SubmitPacket @ 0x82574630 (was xam_4630) | size: 0xD0
+ *
+ * Gives a packet to the voice of the talker and puts it in the list. If that is
+ * not possible the packet is cancelled.
+ */
+void VoiceMixer_SubmitPacket(void* mixer, void* packetNode)
+{
+    VoiceMixer* const self = (VoiceMixer*)mixer;
+    PacketNode* const node = (PacketNode*)packetNode;
+    MixerPacket* const packet = (MixerPacket*)GuestPtr(node->m_pPacket);
+    const VoiceTalker* const talker = (const VoiceTalker*)GuestPtr(self->m_pTalker);
+
+    if (packet->m_unk14 == 0) {
+        packet->m_packet.m_dataSize /= 4;
+    }
+    packet->m_unk14 = talker->m_unk8C;
+
+    int32_t result = (int32_t)0x80004005u;
+    if (talker->m_voice != 0 && (talker->m_unkC4 & 0x000F0000u) != 0) {
+        result = XamVoiceSubmitPacket((XVOICE_HANDLE)(uintptr_t)talker->m_voice, 1, packet);
+    }
+    if (talker->m_voice == 0 || result < 0) {
+        packet->m_packet.m_completedSize = packet->m_packet.m_dataSize;
+        packet->m_packet.m_status = PACKET_CANCELLED;
+    }
+    node->m_pNext = 0;
+    PushBack(&self->m_list, ToGuest(node));
+}
+
+/** VoiceMixer_Start @ 0x82574E80 (was xam_4E80_w) | size: 0x98 - submits all packets. Returns 0. */
+int32_t VoiceMixer_Start(void* mixer)
+{
+    VoiceMixer* const self = (VoiceMixer*)mixer;
+    const uint32_t count = self->m_packetCount;
+
+    VoiceMixer_CancelAll(self);
+    VoiceMixer_CreatePackets(self);
+    for (uint32_t i = 0; i < count; ++i) {
+        VoiceMixer_SubmitPacket(self, (PacketNode*)GuestPtr(self->m_pNodes) + i);
+    }
+    self->m_unk8C = 0;
+    self->m_unk90 = 0;
+    self->m_unk98 = 0;
+    self->m_unk9C = 0;
+    self->m_unk94 = 600;
+    self->m_startTick = GetTickCount();
+    return 0;
+}
 
 /* @ 0x82022BC4. Initial value of the talker's m_unk54; the meaning is not known. */
 static const uint8_t kUnk82022BC4[0x36] = {
@@ -340,7 +529,7 @@ int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
     int32_t result = XamVoiceCreate(userIndex, 15, &voice);
     self->m_voice = (uint32_t)(uintptr_t)voice;
     if (result >= 0) {
-        result = xam_4E80_w(GuestPtr(self->m_pMixer), userIndex);
+        result = VoiceMixer_Start(GuestPtr(self->m_pMixer));
         self->m_userIndex = userIndex;
         self->m_unkC4 = 0x00026404;
         atomic_store(&self->m_state, kActive);
@@ -359,7 +548,8 @@ typedef struct VoiceEngine {
     uint8_t      m_unk010[0x438];
     GuestAddress m_pFreeTalkers[4];     /* +0x448 */
     GuestAddress m_pUserTalkers[4];     /* +0x458  by user index */
-    uint8_t      m_unk468[0x90];
+    uint8_t      m_unk468[0x8C];
+    uint32_t     m_unk4F4;              /* +0x4F4  bit n: a packet of talker n was queued */
     RTL_CRITICAL_SECTION m_lock;        /* +0x4F8 */
     uint8_t      m_unk514[0x10];
     uint32_t     m_unk524;              /* +0x524  set to 1 once a user has a talker */
@@ -394,4 +584,97 @@ int32_t VoiceEngine_AddTalker(void* engine, uint32_t userIndex)
     }
     RtlLeaveCriticalSection(&self->m_lock);
     return result;
+}
+
+/* ── Packets for the engine ──────────────────────────────────────────────── */
+
+typedef struct VoiceEndpoint {
+    uint32_t     m_unk00;               /* +0x00 */
+    GuestAddress m_pTalker;             /* +0x04  VoiceTalker */
+    GuestAddress m_pStream;             /* +0x08  PacketStream */
+    uint32_t     m_queueIndex;          /* +0x0C  see PacketStream_AddPacket */
+    uint8_t      m_unk10[0x10];
+    GuestAddress m_pEngine;             /* +0x20  VoiceEngine */
+    int32_t      m_mode;                /* +0x24 */
+    uint8_t      m_unk28[4];
+    PacketList   m_filling;             /* +0x2C  the stream writes them */
+    PacketList   m_sending;             /* +0x34 */
+    uint8_t      m_unk3C;               /* +0x3C  m_unk8C of the mixer */
+    uint16_t     m_sequence;            /* +0x3E  number of the next packet */
+} VoiceEndpoint;
+_Static_assert(offsetof(VoiceEndpoint, m_pEngine) == 0x20, "engine offset");
+_Static_assert(offsetof(VoiceEndpoint, m_sequence) == 0x3E, "endpoint layout");
+
+/**
+ * VoiceEndpoint_Refill @ 0x8256AB80 (was util_AB80) | size: 0x9C
+ *
+ * Clears a packet and gives it to the stream again. If the stream does not take
+ * it, it counts as filled with silence.
+ */
+void VoiceEndpoint_Refill(void* endpoint, void* packetNode)
+{
+    VoiceEndpoint* const self = (VoiceEndpoint*)endpoint;
+    PacketNode* const node = (PacketNode*)packetNode;
+    VoicePacket* const packet = (VoicePacket*)GuestPtr(node->m_pPacket);
+
+    memset(GuestPtr(packet->m_pData), 0, packet->m_completedSize);
+    if (PacketStream_AddPacket(GuestPtr(self->m_pStream), self->m_queueIndex, packet) < 0) {
+        packet->m_status = STATUS_SUCCESS;
+        packet->m_completedSize = packet->m_dataSize;
+    }
+    node->m_pNext = 0;
+    PushBack(&self->m_filling, ToGuest(node));
+}
+
+/** The first packet of a list, or null if it is still pending or there is none. */
+static VoicePacket* FirstFinished(const PacketList* list)
+{
+    if (list->m_pHead == 0) {
+        return NULL;
+    }
+    VoicePacket* const packet = (VoicePacket*)GuestPtr(((PacketNode*)GuestPtr(list->m_pHead))->m_pPacket);
+    return packet->m_status != PACKET_PENDING ? packet : NULL;
+}
+
+/**
+ * VoiceEndpoint_Send @ 0x8256AC20 (was phInst_AC20_p39) | size: 0x190
+ *
+ * Refills the packets that were sent, then numbers the packets that the stream
+ * has filled and passes them on.
+ */
+int VoiceEndpoint_Send(void* endpoint)
+{
+    VoiceEndpoint* const self = (VoiceEndpoint*)endpoint;
+
+    while (FirstFinished(&self->m_sending) != NULL) {
+        void* const node = GuestPtr(self->m_sending.m_pHead);
+        PopFront(&self->m_sending);
+        VoiceEndpoint_Refill(self, node);
+    }
+
+    VoicePacket* packet;
+    while ((packet = FirstFinished(&self->m_filling)) != NULL) {
+        const GuestAddress nodeAddress = self->m_filling.m_pHead;
+        PopFront(&self->m_filling);
+        if (packet->m_status != STATUS_SUCCESS) {
+            VoiceEndpoint_Refill(self, GuestPtr(nodeAddress));
+            continue;
+        }
+
+        const VoiceTalker* const talker = (const VoiceTalker*)GuestPtr(self->m_pTalker);
+        self->m_unk3C = ((const VoiceMixer*)GuestPtr(talker->m_pMixer))->m_unk8C;
+        if (self->m_sequence > 0x1000) {
+            self->m_sequence = 0;
+        }
+        /* The header is the word in front of the data. */
+        ((uint16_t*)GuestPtr(packet->m_pData))[-1] =
+            (uint16_t)((self->m_unk3C << 12) | (self->m_sequence & 0x0FFF));
+        ++self->m_sequence;
+
+        packet->m_status = PACKET_PENDING;
+        packet->m_completedSize = 0;
+        PushBack(&self->m_sending, nodeAddress);
+        ((VoiceEngine*)GuestPtr(self->m_pEngine))->m_unk4F4 |= 1u << talker->m_userIndex;
+    }
+    return 0;
 }

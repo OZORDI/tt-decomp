@@ -22,7 +22,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-using pongnet::Field;
 using pongnet::PongNet;
 using pongnet::PooledMessage;
 
@@ -98,8 +97,7 @@ void RemovePendingReadyToServe(NetTimedMessageSortedQueue* clock, bool use) {
 }
 
 uint8_t NetworkIndex(int playerIndex) {
-    constexpr int kNetworkIndex = 0x1D8;
-    return static_cast<uint8_t>(Field<int32_t>(GetPlayer(playerIndex), kNetworkIndex));
+    return static_cast<uint8_t>(GetPlayer(playerIndex)->m_unk1D8);
 }
 
 } // namespace pongnet
@@ -300,7 +298,6 @@ void SinglesNetworkClient::RequestLoadingState() {
 
 /** SinglesNetworkClient::StorePlayerPositions @ 0x823966F0 | size: 0x138 */
 void SinglesNetworkClient::StorePlayerPositions() {
-    constexpr int kPlayMode = 0x1CC;
     struct PlayerPlace {
         float   m_x;
         float   m_z;
@@ -311,7 +308,7 @@ void SinglesNetworkClient::StorePlayerPositions() {
     for (int i = 0; i < 2; ++i) {
         pongPlayer* player = pongnet::FindPlayer(i);
         const float* position = pongnet::PlayerPosition(player);
-        places[i] = {position[0], position[2], Field<int32_t>(player, kPlayMode)};
+        places[i] = {position[0], position[2], player->m_playMode};
     }
     m_playerPositions.Clear();
     m_playerPositions.Append(places);
@@ -325,7 +322,7 @@ void SinglesNetworkClient::SendMatchData() {
     message->m_unk08 = 2;
     message->m_unk0C = m_pGameLogic->m_currentState;
     message->m_time = pongnet::GetFrameTime();
-    message->m_matchState = Field<netMatchState>(pongnet::GetMatch(), 0x04);
+    message->m_matchState = pongnet::MatchStateOf(pongnet::GetMatch());
     message->m_data.Clear();
     message->m_data.AppendBytes(m_playerPositions.m_data, m_playerPositions.m_byteCount);
 

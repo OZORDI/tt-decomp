@@ -318,7 +318,7 @@ LogicNetworkClient* PongNet::SetClient(int index) {
 
 /** PongNet::AttachGameLogic @ 0x823917F0 | size: 0x98 */
 void PongNet::AttachGameLogic() {
-    gmLogic* const logic = static_cast<gmLogic*>(GetNetworkCoordinator());
+    gmLogic* const logic = GetGameLogic();
     const int mode = GetNetworkMode();
     // The original does not look at the results of the casts.
     if (mode == GAME_LOGIC_MATCH) {

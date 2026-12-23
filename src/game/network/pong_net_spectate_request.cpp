@@ -12,12 +12,13 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
+#include "rage/game_loop_types.h"
 
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 }
-extern void* g_pShell;                        // @ 0x825EAB30  the game loop
+extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 namespace pongnet {
 
@@ -86,7 +87,6 @@ bool IsWatchingPossible() {
 void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
                            const netRoundRobinData::Match* match, uint32_t now) {
     constexpr uint32_t kTimeoutMs = 10000;
-    constexpr int kLoopState = 0x0C;
     // Events. The names are conclusions from the use here.
     constexpr int kUnk86D = 0x86D;
     constexpr int kExternalAccepted = 0x3837, kExternalDenied = 0x3836;
@@ -138,7 +138,7 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             SpectateRequest::End(request);
             PostEvent(kUnk86D, kEvent40, static_cast<int32_t>(2));
             if (isExternal) {
-                const bool isInState9 = match != nullptr && Field<int32_t>(g_pShell, kLoopState) == 9;
+                const bool isInState9 = match != nullptr && g_pShell->m_currentState == 9;
                 PostEvent(kExternalAccepted, kEvent40, static_cast<int32_t>(isInState9 ? 1 : 0));
             } else {
                 PostEvent(kInternalAccepted, kEvent40);
