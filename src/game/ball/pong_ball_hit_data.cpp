@@ -6,6 +6,8 @@
  */
 
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "pong_ball.hpp"
@@ -15,10 +17,6 @@
 #include <new>
 
 // More type descriptors, used by address like those in xml_data_node.hpp.
-extern void* g_vector2FieldType;     // @ 0x825CAF98
-extern void* g_vectorFieldType;      // @ 0x825CAF9C
-extern void* g_hitZoneFieldType;     // @ 0x825CB3E0
-extern void* g_swingTypeFieldType;   // @ 0x825CB3E4
 
 extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe while an element is read
 
@@ -236,7 +234,7 @@ void pongBallHitData::AddSpin(const float presses[4], float /*least*/, float mos
  */
 void pongBallHitData::OnFieldsLoaded() {
     m_flags = static_cast<uint16_t>((g_pongBallHitDataIsServe ? kFlagServe : 0) | kFlagLoaded);
-    xmlNodeStruct_BaseInitialize(this);
+    ClearSerializedFields();
 }
 
 /** pongBallHitData::IsType @ 0x821D65C0 | size: 0x48 */

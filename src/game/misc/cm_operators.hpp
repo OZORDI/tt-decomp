@@ -9,15 +9,6 @@
 
 #include <cstdint>
 
-/** Text of a number as the callers pass it. The first word is not used. */
-struct textValue {
-    void*       m_unk00;    // +0x00
-    const char* m_pText;    // +0x04
-};
-
-// Converts the text to a float. False, and *pValue unchanged, without text.
-bool textValue_ReadFloat(const textValue* self, float* pValue);     // @ 0x82186690
-
 // Calls slot 2 of the texture factory, then slot 13 (1, 1) of the result while the flag at 0x8260660D is set.
 void* textureFactory_CallSlot2(void* argument);                     // @ 0x822EC220
 // Calls slot 10 of the texture factory with a third argument of 1.

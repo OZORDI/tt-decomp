@@ -29,11 +29,7 @@ struct atSingleton {
     uint16_t refCount;      // +0x06 - Capacity when this is an array header
 
     const char* GetDebugName();
-    void UpdatePage();
     void SetEnabled(int enableFlag);
-    void OnPauseCheck();
-    void Shutdown();
-    void DestroyTarget();
     int OnTransition(int transitionType);
 };
 

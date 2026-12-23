@@ -13,8 +13,6 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 
-extern "C" int _vsnprintf(char* text, size_t size, const char* format, va_list arguments);    // @ 0x82432958
-
 grcFont* g_pGrcBuiltInFont = nullptr;
 grcFont* g_pGrcFont = nullptr;
 
@@ -197,7 +195,7 @@ void grcFont::Printf(float x, float y, const char* pFormat, ...) const {
     text[0xFF] = '\0';
     va_list arguments;
     va_start(arguments, pFormat);
-    _vsnprintf(text, 0xFF, pFormat, arguments);
+    vsnprintf(text, 0xFF, pFormat, arguments);
     va_end(arguments);
     Draw(x, y, 0.0f, m_color, 1.0f, 1.0f, text);
 }

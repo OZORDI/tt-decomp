@@ -97,42 +97,6 @@ rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
     return FindTuningValue(pName)->m_vector;
 }
 
-/** The time at +0x08 is negative and counts up through the durations. */
-struct DelayedCameraSteps {
-    static constexpr int kStepCount = 18;
-    uint8_t m_unk00[8];
-    float   m_time;                          // +0x08
-    uint8_t m_unk0C[0x30];
-    float   m_durations[kStepCount];         // +0x3C
-    float   m_unk84[kStepCount];             // +0x84
-};
-
-/**
- * pongCameraMgr_3430_2h @ 0x82173430 | size: 0xA0
- *
- * Takes one step out: the part of it that has already passed no longer counts in the
- * time. Called by 0x82172F00, on an object that is not a pongCameraMgr.
- */
-void pongCameraMgr_3430_2h(void* pObject, int step) {
-    DelayedCameraSteps* const pSteps = static_cast<DelayedCameraSteps*>(pObject);
-    float elapsed = -pSteps->m_time;
-
-    float end = 0.0f;
-    for (int i = 0; i <= step; ++i) {
-        const float start = end;
-        end = start + pSteps->m_durations[i];
-        if (end >= elapsed) {
-            break;
-        }
-        if (i == step) {
-            elapsed -= end <= elapsed ? end - start : elapsed - start;
-        }
-    }
-    pSteps->m_time = -elapsed;
-    pSteps->m_durations[step] = 0.0f;
-    pSteps->m_unk84[step] = 0.0f;
-}
-
 // ── pongCameraMgr ───────────────────────────────────────────────────────────
 
 /** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80 */
@@ -257,7 +221,7 @@ float pongCameraMgr::GetFocusDistance() const {
 /** pongCameraMgr::ApplyShot @ 0x82166470 | size: 0x148 */
 void pongCameraMgr::ApplyShot(const camShot* pShot) {
     m_pMatchCamera->SetShot(pShot);
-    GetActiveCamera()->m_unk05 = m_pMatchCamera->m_unkC0;
+    GetActiveCamera()->m_unk05 = m_pMatchCamera->m_isCameraPosZ;
 
     RenderFocusView* const pRender = static_cast<RenderFocusView*>(g_renderContext);
     const bool isAllowed = g_optionNoDof[1] == nullptr;

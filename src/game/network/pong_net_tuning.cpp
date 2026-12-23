@@ -10,10 +10,7 @@ extern "C" {
 // Registers a field for the XML reader. @ 0x82177B60
 void RegisterTuningField(void* parser, int type, const char* name, void* field, int unk1, int unk0);
 void rage_free(void* block);                      // @ 0x820C00C0
-}
-
-namespace rage {
-void* UnregisterSingleton(const void* text);      // @ 0x820C29E0, copies a string
+char* rage_strDuplicate(const char* text);         // @ 0x820C29E0
 }
 
 namespace {
@@ -37,7 +34,7 @@ void Register(void* parser, const char* name, float& value) {
 
 void pongTuningFile::SetName(const char* name) {
     rage_free(m_name);
-    m_name = static_cast<char*>(rage::UnregisterSingleton(name));
+    m_name = rage_strDuplicate(name);
 }
 
 // TODO: Save @ 0x82177688 and Load @ 0x82177760 are not decompiled.

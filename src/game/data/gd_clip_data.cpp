@@ -149,7 +149,7 @@ void gdCameraInst::PostLoadProperties() {
 /** gdCameraInst::PostLoadChildren @ 0x8220C338 | size: 0x118 */
 void gdCameraInst::PostLoadChildren() {
     int destCount = 0;
-    for (xmlDataNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
+    for (xmlNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
         if (pChild->IsType(gdCameraDest::kTypeId)) {
             ++destCount;
         } else {
@@ -157,7 +157,7 @@ void gdCameraInst::PostLoadChildren() {
         }
     }
     m_dests.Allocate(destCount);
-    for (xmlDataNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
+    for (xmlNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
         if (pChild->IsType(gdCameraDest::kTypeId)) {
             m_dests.Append(static_cast<gdCameraDest*>(pChild));
         }
@@ -219,7 +219,7 @@ void gdCameraDef::PostLoadProperties() {
 /** gdCameraDef::PostLoadChildren @ 0x8220C838 | size: 0x1D0 */
 void gdCameraDef::PostLoadChildren() {
     int instCount = 0;
-    for (xmlDataNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
+    for (xmlNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
         if (pChild->IsType(gdEnvelope::kTypeId)) {
             m_pEnvelope = static_cast<gdEnvelope*>(pChild);
         } else if (pChild->IsType(gdCameraInst::kTypeId)) {
@@ -231,7 +231,7 @@ void gdCameraDef::PostLoadChildren() {
     m_insts.Allocate(instCount);
 
     int index = 0;
-    for (xmlDataNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
+    for (xmlNode* pChild = m_pFirstChild; pChild != nullptr; pChild = pChild->m_pNextSibling) {
         if (!pChild->IsType(gdCameraInst::kTypeId)) {
             continue;
         }
@@ -271,9 +271,7 @@ const char* gdCameraDef::GetTypeName() const {
 // ── gdLogicalClipDataMgr ────────────────────────────────────────
 
 /** gdLogicalClipDataMgr::~gdLogicalClipDataMgr @ 0x8220CC58 | size: 0x74 (scalar deleting wrapper at 0x8220CC08) */
-gdLogicalClipDataMgr::~gdLogicalClipDataMgr() {
-    xmlTree_Destroy(&m_tree);
-}
+gdLogicalClipDataMgr::~gdLogicalClipDataMgr() = default;
 
 /**
  * gdLogicalClipDataMgr::AddNodeTypes @ 0x8220CCD0 | size: 0x11C
@@ -281,10 +279,10 @@ gdLogicalClipDataMgr::~gdLogicalClipDataMgr() {
  * The functions that create the nodes are 0x8220CA60, 0x8220C628, 0x8220C190 and 0x8220BC90, in this order.
  */
 void gdLogicalClipDataMgr::AddNodeTypes() {
-    AddXmlNodeType<gdEnvelope>(m_tree, "gdEnvelope");
-    AddXmlNodeType<gdCameraDef>(m_tree, "gdCameraDef");
-    AddXmlNodeType<gdCameraInst>(m_tree, "gdCameraInst");
-    AddXmlNodeType<gdCameraDest>(m_tree, "gdCameraDest");
+    m_tree.AddNodeType<gdEnvelope>("gdEnvelope");
+    m_tree.AddNodeType<gdCameraDef>("gdCameraDef");
+    m_tree.AddNodeType<gdCameraInst>("gdCameraInst");
+    m_tree.AddNodeType<gdCameraDest>("gdCameraDest");
 }
 
 /** gdLogicalClipDataMgr::FindDef @ 0x8220D0E0 | size: 0x74 */
@@ -296,11 +294,11 @@ gdCameraDef* gdLogicalClipDataMgr::FindDef(const char* pName) const {
 void gdLogicalClipDataMgr::Load() {
     nop_8240E6D0("loading logical clip data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/camera");
-    xmlTree_Load(&m_tree, "clips.xml", nullptr, 1);
+    m_tree.Load("clips.xml", 0, 1);
     --g_assetManager.m_folderDepth;
 
     int defCount = 0;
-    for (xmlDataNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
+    for (xmlNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
         if (pNode->IsType(gdCameraDef::kTypeId)) {
             ++defCount;
         } else if (!pNode->IsType(gdShotData::kTypeId)) {
@@ -312,7 +310,7 @@ void gdLogicalClipDataMgr::Load() {
     m_defs.m_count = 0;
     m_defs.Allocate(defCount);
     int index = 0;
-    for (xmlDataNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
+    for (xmlNode* pNode = m_tree.m_pRoot->m_pFirstChild; pNode != nullptr; pNode = pNode->m_pNextSibling) {
         if (pNode->IsType(gdCameraDef::kTypeId)) {
             gdCameraDef* const pDef = static_cast<gdCameraDef*>(pNode);
             pDef->m_index = index++;

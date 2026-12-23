@@ -1,0 +1,595 @@
+/**
+ * pong_shadow_bounds.cpp — Where the shadows are, so that no more than necessary is drawn
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#include <cfloat>
+#include <cmath>
+
+#include "game/pong_graphics_manager.hpp"
+#include "game/pong_level_view.hpp"
+#include "game/pong_shadow_map.hpp"
+#include "graphics/grc_matrix.hpp"
+
+using rage::cmMatrix34;
+using rage::cmVec4;
+
+extern "C" uint32_t g_gameBallStatePtr;    // @ 0x8271A2F4  guest address
+extern void* g_pPlayerMgr;          // @ 0x82606430
+
+template <class T> static T& Field(void* pObject, size_t offset) {
+    return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
+}
+
+int32_t g_shadowBones[pongShadowMap::kPlayerCount][kShadowBoneCount] = {{-1}};          // @ 0x825C9198
+const cmVec4 g_shadowTableLimits = {0.7612055f, 0.763f, 1.3719535f, 0.0f};              // @ 0x825CA480
+
+static constexpr int kCornerCount = 8;
+static constexpr int kPlaneCount = 6;
+/** Room for the corners of a rectangle that was cut at six planes. */
+static constexpr int kMaxPoints = 16;
+static constexpr float kMaxNearClip = 0.1f;
+
+/** The smallest box around the points that were added. */
+struct PointRange {
+    float m_min[3] = {FLT_MAX, FLT_MAX, FLT_MAX};
+    float m_max[3] = {-FLT_MAX, -FLT_MAX, -FLT_MAX};
+
+    void Add(const cmVec4& point) {
+        const float values[3] = {point.x, point.y, point.z};
+        for (int i = 0; i < 3; ++i) {
+            if (!(m_min[i] < values[i])) {
+                m_min[i] = values[i];
+            }
+            if (!(m_max[i] > values[i])) {
+                m_max[i] = values[i];
+            }
+        }
+    }
+    cmVec4 GetSize() const { return {m_max[0] - m_min[0], m_max[1] - m_min[1], m_max[2] - m_min[2], 0.0f}; }
+    cmVec4 GetCenter() const {
+        return {(m_min[0] + m_max[0]) * 0.5f, (m_min[1] + m_max[1]) * 0.5f, (m_min[2] + m_max[2]) * 0.5f, 0.0f};
+    }
+};
+
+static cmVec4 Normalize(const cmVec4& v) {
+    const float length = std::sqrt(cmDot3(v, v));
+    return length != 0.0f ? v * (1.0f / length) : cmVec4();
+}
+
+static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+}
+
+static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
+    const cmVec4* const rows = matrix.m_aRows;
+    return {point.x * rows[0].x + point.y * rows[1].x + point.z * rows[2].x + rows[3].x,
+            point.x * rows[0].y + point.y * rows[1].y + point.z * rows[2].y + rows[3].y,
+            point.x * rows[0].z + point.y * rows[1].z + point.z * rows[2].z + rows[3].z, 1.0f};
+}
+
+static bool HasPlayer(const pongShadowMap& map, int player) {
+    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
+    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
+}
+
+// ── Boxes ────────────────────────────────────────────────────────────────────────────────────────
+
+/** The corners of a box: nearer face (+z) first, lower edge of a face first. @ 0x82147EF8 | size: 0x1C8 */
+void pongGetBoxCorners(cmVec4* pCorners, const cmVec4& center, const cmVec4& size) {
+    const cmVec4 half = size * 0.5f;
+    for (int i = 0; i < kCornerCount; ++i) {
+        pCorners[i].x = center.x + ((i & 1) ? half.x : -half.x);
+        pCorners[i].y = center.y + ((i & 2) ? half.y : -half.y);
+        pCorners[i].z = center.z + ((i & 4) ? -half.z : half.z);
+        pCorners[i].w = center.w;
+    }
+}
+
+struct AxisRange {
+    float m_low, m_high;
+};
+
+static float Select(float condition, float ifNotNegative, float ifNegative) {
+    return condition >= 0.0f ? ifNotNegative : ifNegative;
+}
+
+/** Smallest range that covers both. The comparisons decide what happens to NaN. */
+static AxisRange MergeAxis(float centerA, float sizeA, float centerB, float sizeB) {
+    const auto rangeOf = [](float center, float size) {
+        const float a = center - size * 0.5f;
+        const float b = center + size * 0.5f;
+        return AxisRange{Select(a - b, b, a), Select(a - b, a, b)};
+    };
+    const AxisRange a = rangeOf(centerA, sizeA);
+    const AxisRange b = rangeOf(centerB, sizeB);
+    return {Select(a.m_low - b.m_low, b.m_low, a.m_low), Select(a.m_high - b.m_high, a.m_high, b.m_high)};
+}
+
+/** pongShadowBounds::Add @ 0x82143F90 | size: 0x1F0 */
+void pongShadowBounds::Add(const cmVec4& center, const cmVec4& size) {
+    if (m_size.x <= 0.0f && m_size.y <= 0.0f && m_size.z <= 0.0f) {
+        m_center = center;
+        m_size = size;
+        return;
+    }
+    const AxisRange x = MergeAxis(m_center.x, m_size.x, center.x, size.x);
+    const AxisRange y = MergeAxis(m_center.y, m_size.y, center.y, size.y);
+    const AxisRange z = MergeAxis(m_center.z, m_size.z, center.z, size.z);
+    const float w = size.w * 0.5f;    // without a meaning, as in the original
+    m_size = {x.m_high - x.m_low, y.m_high - y.m_low, z.m_high - z.m_low, w - w};
+    m_center = {m_size.x * 0.5f + x.m_low, m_size.y * 0.5f + y.m_low, m_size.z * 0.5f + z.m_low, m_size.w * 0.5f + w};
+}
+
+/** pongShadowBounds::Add @ 0x82143F08 | size: 0x84 */
+void pongShadowBounds::Add(const pongShadowBounds& other) {
+    if (!other.IsEmpty()) {
+        Add(other.m_center + other.m_offset, other.m_size);
+    }
+}
+
+// ── Cutting ──────────────────────────────────────────────────────────────────────────────────────
+
+/** Positive outside. */
+static float GetDistance(const cmVec4& plane, const cmVec4& point) {
+    return plane.x * point.x + (plane.y * point.y + plane.z * point.z) + plane.w;
+}
+
+/** Whether a plane can be left out, see ClipBounds. */
+static bool FacesDirection(const cmVec4& plane, const cmVec4* pDirection) {
+    return pDirection != nullptr && cmDot3(plane, *pDirection) - plane.w > 0.0f;
+}
+
+/** pongShadowMap::ClipPolygon @ 0x82147A88 | size: 0x170 */
+void pongShadowMap::ClipPolygon(int count, const cmVec4* pPoints, int* pResultCount, cmVec4* pResult,
+                                const cmVec4& plane) {
+    *pResultCount = 0;
+    cmVec4 previous = pPoints[count - 1];
+    for (int i = 0; i < count; ++i) {
+        const cmVec4 current = pPoints[i];
+        const float currentDistance = GetDistance(plane, current);
+        const float previousDistance = GetDistance(plane, previous);
+        const auto getIntersection = [&] {
+            return previous + (current - previous) * (previousDistance / (previousDistance - currentDistance));
+        };
+        if (currentDistance <= 0.0f) {
+            if (!(previousDistance <= 0.0f)) {
+                pResult[(*pResultCount)++] = getIntersection();
+            }
+            pResult[(*pResultCount)++] = current;
+        } else if (previousDistance <= 0.0f) {
+            pResult[(*pResultCount)++] = getIntersection();
+        }
+        previous = current;
+    }
+}
+
+/** pongShadowMap::ClipLine @ 0x82147BF8 | size: 0x120 */
+void pongShadowMap::ClipLine(int count, const cmVec4* pPoints, int* pResultCount, cmVec4* pResult,
+                             const cmVec4& plane) {
+    *pResultCount = count;
+    const float startDistance = GetDistance(plane, pPoints[0]);
+    const float endDistance = GetDistance(plane, pPoints[1]);
+    const auto getIntersection = [&] {
+        return pPoints[0] + (pPoints[1] - pPoints[0]) * (startDistance / (startDistance - endDistance));
+    };
+    if (endDistance <= 0.0f) {
+        pResult[0] = startDistance <= 0.0f ? pPoints[0] : getIntersection();
+        pResult[1] = pPoints[1];
+    } else if (startDistance <= 0.0f) {
+        pResult[0] = pPoints[0];
+        pResult[1] = getIntersection();
+    } else {
+        *pResultCount = 0;
+    }
+}
+
+/** pongShadowMap::ClipPolygon @ 0x82147D18 | size: 0x100 */
+void pongShadowMap::ClipPolygon(int count, const cmVec4* pPoints, int* pResultCount, cmVec4* pResult,
+                                const cmVec4* pPlanes, const cmVec4* pDirection) {
+    cmVec4 points[kMaxPoints];
+    for (int i = 0; i < 4; ++i) {
+        points[i] = pPoints[i];
+    }
+    count = 4;
+    for (int plane = 0; plane < kPlaneCount; ++plane) {
+        if (FacesDirection(pPlanes[plane], pDirection)) {
+            continue;
+        }
+        ClipPolygon(count, points, pResultCount, pResult, pPlanes[plane]);
+        count = *pResultCount;
+        if (count == 0) {
+            break;
+        }
+        for (int i = 0; i < count; ++i) {
+            points[i] = pResult[i];
+        }
+    }
+}
+
+/** pongShadowMap::ClipLine @ 0x82147E18 | size: 0xE0 */
+void pongShadowMap::ClipLine(int count, const cmVec4* pPoints, int* pResultCount, cmVec4* pResult,
+                             const cmVec4* pPlanes, const cmVec4* pDirection) {
+    cmVec4 points[kMaxPoints];
+    points[0] = pPoints[0];
+    points[1] = pPoints[1];
+    count = 2;
+    for (int plane = 0; plane < kPlaneCount; ++plane) {
+        if (FacesDirection(pPlanes[plane], pDirection)) {
+            continue;
+        }
+        ClipLine(count, points, pResultCount, pResult, pPlanes[plane]);
+        count = *pResultCount;
+        if (count == 0) {
+            break;
+        }
+        for (int i = 0; i < count; ++i) {
+            points[i] = pResult[i];
+        }
+    }
+}
+
+/** pongShadowMap::GetViewPlanes @ 0x821480C0 | size: 0x118 */
+void pongShadowMap::GetViewPlanes(float nearClip, float farClip, float fieldOfView, float aspectRatio, cmVec4* pPlanes,
+                                  float offset) {
+    static constexpr float kDegreesToHalfRadians = 0.008726646f;
+    const float vertical = fieldOfView * kDegreesToHalfRadians;
+    const float horizontal = vertical * aspectRatio;
+    const float cosHorizontal = std::cos(horizontal);
+    const float sinHorizontal = std::sin(horizontal);
+    const float cosVertical = std::cos(vertical);
+    const float sinVertical = std::sin(vertical);
+    pPlanes[0] = {0.0f, 0.0f, 1.0f, nearClip};
+    pPlanes[1] = {0.0f, 0.0f, -1.0f, -farClip};
+    pPlanes[2] = {-sinHorizontal, 0.0f, cosHorizontal, -offset};
+    pPlanes[3] = {sinHorizontal, 0.0f, cosHorizontal, -offset};
+    pPlanes[4] = {0.0f, -sinVertical, cosVertical, -offset};
+    pPlanes[5] = {0.0f, sinVertical, cosVertical, -offset};
+}
+
+/** pongShadowMap::ClipBounds @ 0x821481D8 | size: 0x42C */
+bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmMatrix34& camera, float nearClip, float farClip,
+                               float fieldOfView, float aspectRatio, const cmVec4* pDirection) {
+    static const int s_faces[kPlaneCount][4] = {
+        {0, 1, 3, 2}, {4, 5, 7, 6}, {2, 3, 7, 6}, {0, 1, 5, 4}, {0, 2, 6, 4}, {1, 3, 7, 5},
+    };    // @ 0x825D4A90
+
+    if (bounds.IsEmpty()) {
+        return false;
+    }
+    cmVec4 corners[kCornerCount];
+    pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
+    cmMatrix34 view = camera;
+    grcInvert(view);
+    for (cmVec4& corner : corners) {
+        corner = TransformPoint(corner, view);
+    }
+    cmVec4 planes[kPlaneCount];
+    GetViewPlanes(nearClip >= kMaxNearClip ? kMaxNearClip : nearClip, farClip, fieldOfView, aspectRatio, planes, 0.0f);
+
+    PointRange range;
+    int pointCount = 0;
+    for (const int (&face)[4] : s_faces) {
+        cmVec4 points[4];
+        for (int i = 0; i < 4; ++i) {
+            points[i] = corners[face[i]];
+        }
+        cmVec4 visiblePoints[kMaxPoints];
+        int visibleCount = 0;
+        ClipPolygon(4, points, &visibleCount, visiblePoints, planes, pDirection);
+        pointCount += visibleCount;
+        for (int i = 0; i < visibleCount; ++i) {
+            range.Add(TransformPoint(visiblePoints[i], camera));
+        }
+    }
+    if (pointCount == 0) {
+        bounds.SetEmpty();
+        return false;
+    }
+    bounds.m_size = range.GetSize();
+    bounds.m_center = range.GetCenter();
+    return true;
+}
+
+/** pongShadowMap::ClipBounds @ 0x82148608 | size: 0x9C */
+bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmVec4* pDirection) {
+    const cameraViewport& viewport = *pongCameraMgr_GetViewport(g_pCameraMgr);
+    const float aspectRatio = viewport.GetAspectRatio();
+    const float nearClip = kMaxNearClip - viewport.m_nearClip >= 0.0f ? viewport.m_nearClip : kMaxNearClip;
+    return ClipBounds(bounds, viewport.m_camera, nearClip, viewport.m_farClip, viewport.m_fieldOfView, aspectRatio,
+                      pDirection);
+}
+
+// ── What casts the shadows ───────────────────────────────────────────────────────────────────────
+
+/** pongShadowMap::AimCaster @ 0x821486A8 | size: 0x7B0 */
+bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
+    static const cmVec4 s_planeMargin = {8.0f, 0.0f, 0.0f, 0.0f};    // @ 0x825CA498  degrees
+    static const float s_nearMargin = 0.08f;                         // @ 0x825CA490
+    static const float s_farMargin = 0.0f;                           // @ 0x825CA494
+    static constexpr float kMinNearClip = 0.2f;
+    static constexpr float kRadiansToDoubleDegrees = 114.59155f;
+
+    // One box is used, but the code of the original has loops for several.
+    const int player = caster.m_set == 1 ? 1 : 2;
+    pongShadowBounds target = m_pLevel->m_bounds[player];
+    if (target.IsEmpty()) {
+        return false;
+    }
+
+    // Looks in the mean direction of the corners.
+    cmVec4 corners[kCornerCount];
+    pongGetBoxCorners(corners, target.m_center, target.m_size);
+    cmVec4 direction;
+    PointRange range;
+    for (const cmVec4& corner : corners) {
+        direction = direction + Normalize(corner - caster.m_camera.m_aRows[3]);
+        range.Add(corner);
+    }
+    direction = direction * (1.0f / kCornerCount);
+    pongShadowBounds bounds;
+    bounds.Add(range.GetCenter(), range.GetSize());
+
+    cmVec4* const rows = caster.m_camera.m_aRows;
+    rows[2] = Normalize(cmVec4() - direction);
+    rows[1] = Normalize(Cross(rows[2], up));
+    rows[0] = Cross(rows[2], rows[1]);
+    cmMatrix34 view;
+    grcInvert(view, caster.m_camera);
+
+    // The view is as large as the box. It is larger for the shadows on the floor.
+    pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
+    float horizontalMargin = 0.0f;
+    float verticalMargin = 0.0f;
+    if (caster.m_set == 0) {
+        horizontalMargin = s_planeMargin.x;
+        verticalMargin = s_planeMargin.y;
+    }
+    float fieldOfView = 0.0f;
+    float horizontalFieldOfView = 0.0f;
+    for (cmVec4& corner : corners) {
+        corner = TransformPoint(corner, view);
+        const float vertical =
+            std::fabs(std::atan2(corner.y, -corner.z) * kRadiansToDoubleDegrees) + verticalMargin;
+        const float horizontal =
+            std::fabs(std::atan2(corner.x, -corner.z) * kRadiansToDoubleDegrees) + horizontalMargin;
+        if (vertical > fieldOfView) {
+            fieldOfView = vertical;
+        }
+        if (horizontal > horizontalFieldOfView) {
+            horizontalFieldOfView = horizontal;
+        }
+    }
+    caster.m_fieldOfView = fieldOfView;
+    caster.m_aspectRatio = horizontalFieldOfView / fieldOfView;
+
+    if (caster.m_set == 0) {
+        bounds.Add(m_sceneBounds);
+        ClipBounds(bounds, caster.m_camera, kMaxNearClip, 1000.0f, caster.m_fieldOfView, caster.m_aspectRatio, nullptr);
+    }
+    pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
+    PointRange depth;
+    for (const cmVec4& corner : corners) {
+        depth.Add(TransformPoint(corner, view));
+    }
+    const float nearClip = -depth.m_max[2] - s_nearMargin;
+    caster.m_nearClip = kMinNearClip - nearClip >= 0.0f ? kMinNearClip : nearClip;
+    caster.m_farClip = -depth.m_min[2] + s_farMargin;
+    return true;
+}
+
+/** pongShadowMap::UpdateSceneBounds @ 0x82148E58 | size: 0x244 */
+void pongShadowMap::UpdateSceneBounds(int set) {
+    m_sceneBounds.m_center = cmVec4();
+    m_sceneBounds.m_size = cmVec4();
+    if (set == 0) {
+        const bool showsOwnLevel = Field<bool>(g_pShell, 0x240);
+        if (!showsOwnLevel && Field<void*>(g_pLevelMgr, 0x44) != nullptr) {
+            m_sceneBounds.Add(m_pLevel->m_bounds[0]);
+        }
+        float radius = 0.0f;
+        if (void* const pBallState = *reinterpret_cast<void**>(static_cast<uintptr_t>(g_gameBallStatePtr))) {
+            radius = Field<float>(Field<void*>(Field<void*>(pBallState, 4), 0xC), 8);
+        }
+        pongShadowBounds& ball = m_pLevel->m_bounds[3];
+        ball.m_center = m_pBall->GetMatrix().m_aRows[3];
+        const float size = radius * 2.0f + 0.1f;
+        ball.m_size = {size, size, size, 0.0f};
+        m_sceneBounds.Add(ball);
+    }
+    for (int player = 0; player < kPlayerCount; ++player) {
+        if (set == 2 - player) {
+            continue;    // the set of the other player
+        }
+        pongShadowBounds& bounds = m_pLevel->m_bounds[1 + player];
+        if (HasPlayer(*this, player)) {
+            UpdatePlayerBounds(player, bounds, set);
+            m_sceneBounds.Add(bounds);
+        } else {
+            bounds.SetEmpty();
+        }
+    }
+}
+
+/** pongShadowMap::UpdatePlayerBounds @ 0x82149748 | size: 0xC00 */
+bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int set) {
+    static constexpr int kBoneLines = kShadowBoneCount / 2;
+    static constexpr int kLines = kBoneLines + 4;
+    static constexpr float kPlaneOffset = 0.05f;
+    static const cmVec4 s_margin;                                   // @ 0x82606710  zero
+    static const cmVec4 s_lineThickness = {0.16f, 0.1f, 0.16f, 0.0f};
+
+    const bool isSelfShadow = set > 0;
+    cmVec4 lightDirection;
+    if (isSelfShadow) {
+        for (int i = 0; i < m_pLevel->m_casterCount; ++i) {
+            if (m_pLevel->m_casters[i].m_set == set) {
+                lightDirection = Normalize(m_pLevel->m_casters[i].m_camera.m_aRows[3]);
+                break;
+            }
+        }
+    }
+    const cmVec4* const pDirection = isSelfShadow ? &lightDirection : nullptr;
+
+    PointRange range;
+    bool isEmpty = true;
+    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
+    if (void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot)) {
+        void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
+        const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
+        const int32_t* const bones = g_shadowBones[player];
+
+        // The player consists of the lines between bones, and four more around head, hips and chest.
+        cmVec4 lines[kLines][2];
+        for (int i = 0; i < kBoneLines; ++i) {
+            lines[i][0] = pMatrices[bones[2 * i]].m_aRows[3];
+            lines[i][1] = pMatrices[bones[2 * i + 1]].m_aRows[3];
+        }
+        const cmVec4* const head = pMatrices[bones[0]].m_aRows;
+        const cmVec4* const neck = pMatrices[bones[1]].m_aRows;
+        const cmVec4* const pelvis = pMatrices[bones[3]].m_aRows;
+        const cmVec4* const spine = pMatrices[bones[6]].m_aRows;
+        cmVec4(*const more)[2] = &lines[kBoneLines];
+        more[0][0] = head[3] + neck[1] * 0.12f - spine[2] * 0.1f;
+        more[0][1] = head[3] + neck[1] * 0.06f + spine[2] * 0.08f;
+        const cmVec4 hips = pelvis[3] + pelvis[2] * 0.07f - pelvis[1] * 0.15f;
+        more[1][0] = hips + pelvis[0] * 0.1f;
+        more[1][1] = hips - pelvis[0] * 0.1f;
+        const cmVec4 thighs = pelvis[3] + pelvis[2] * 0.07f - pelvis[1] * 0.35f;
+        more[2][0] = thighs + pelvis[0] * 0.1f;
+        more[2][1] = thighs - pelvis[0] * 0.1f;
+        const cmVec4 chest = spine[3] - spine[2] * 0.125f - pelvis[1] * 0.05f;
+        more[3][0] = chest + spine[0] * 0.1f;
+        more[3][1] = chest - spine[0] * 0.1f;
+
+        const cameraViewport& viewport = *pongCameraMgr_GetViewport(g_pCameraMgr);
+        const cmMatrix34& camera = viewport.m_camera;
+        cmVec4 planes[kPlaneCount];
+        const float nearClip = kMaxNearClip - viewport.m_nearClip >= 0.0f ? viewport.m_nearClip : kMaxNearClip;
+        GetViewPlanes(nearClip, viewport.m_farClip, viewport.m_fieldOfView, viewport.GetAspectRatio(), planes,
+                      kPlaneOffset);
+        cmMatrix34 view;
+        grcInvert(view, camera);
+
+        for (const cmVec4 (&line)[2] : lines) {
+            if (!isSelfShadow) {
+                range.Add(line[0]);
+                range.Add(line[1]);
+                isEmpty = false;
+                continue;
+            }
+            const cmVec4 points[2] = {TransformPoint(line[0], view), TransformPoint(line[1], view)};
+            cmVec4 visible[kMaxPoints];
+            int visibleCount = 0;
+            ClipLine(2, points, &visibleCount, visible, planes, pDirection);
+            if (visibleCount == 0) {
+                continue;
+            }
+            isEmpty = false;    // even if ClipBounds leaves nothing below
+            const cmVec4 start = TransformPoint(visible[0], camera);
+            if (visibleCount == 3) {
+                // Never happens: a line keeps two ends.
+                const cmVec4 difference = start - visible[1];
+                if (std::sqrt(cmDot3(difference, difference)) < 0.001f) {
+                    visible[1] = visible[2];
+                }
+            }
+            const cmVec4 end = TransformPoint(visible[1], camera);
+            const cmVec4 extent = start - end;
+            pongShadowBounds box;
+            box.m_size = cmVec4{std::fabs(extent.x), std::fabs(extent.y), std::fabs(extent.z), 0.0f} + s_lineThickness;
+            box.m_center = (start + end) * 0.5f;
+            if (ClipBounds(box, pDirection)) {
+                cmVec4 corners[kCornerCount];
+                pongGetBoxCorners(corners, box.m_center, box.m_size);
+                for (const cmVec4& corner : corners) {
+                    range.Add(corner);
+                }
+            }
+        }
+    }
+    if (isEmpty) {
+        bounds.m_center = cmVec4();
+        bounds.m_size = cmVec4();
+    } else {
+        bounds.m_size = range.GetSize() + s_margin;
+        bounds.m_center = range.GetCenter();
+    }
+    bounds.m_offset = cmVec4();
+    return isEmpty;
+}
+
+// ── Where the shadows are ────────────────────────────────────────────────────────────────────────
+
+/** pongShadowMap::ProjectBounds @ 0x821493F8 | size: 0x350 */
+void pongShadowMap::ProjectBounds(const pongShadowBounds& bounds, const pongShadowCaster& caster,
+                                  pongShadowBounds& result, const cmVec4& limits) {
+    static const cmVec4 s_floorMargin = {0.1f, 0.1f, 0.1f, 0.0f};    // @ 0x825CA420
+    static constexpr float kMaxFloorHeight = 0.01f;
+
+    if (bounds.IsEmpty()) {
+        result.SetEmpty();
+        return;
+    }
+    cmVec4 corners[kCornerCount];
+    pongGetBoxCorners(corners, bounds.m_center + bounds.m_offset, bounds.m_size);
+    const cmVec4& light = caster.m_camera.m_aRows[3];
+    const float height = light.y - limits.y;
+    PointRange range;
+    for (const cmVec4& corner : corners) {
+        const cmVec4 direction = Normalize(corner - light);
+        cmVec4 point = direction * (-1.0f / direction.y * height) + light;
+        point.y = limits.y;
+        range.Add(point);
+    }
+    const float maxX = Select(range.m_max[0] - limits.x, limits.x, range.m_max[0]);
+    const float maxZ = Select(range.m_max[2] - limits.z, limits.z, range.m_max[2]);
+    const float minX = Select(range.m_min[0] - -limits.x, range.m_min[0], -limits.x);
+    const float minZ = Select(range.m_min[2] - -limits.z, range.m_min[2], -limits.z);
+    if (maxX <= minX || maxZ <= minZ) {
+        result.SetEmpty();
+        return;
+    }
+    result.m_size = cmVec4{maxX - minX, range.m_max[1] - range.m_min[1], maxZ - minZ, 0.0f} +
+                    (limits.y < kMaxFloorHeight ? s_floorMargin : cmVec4());
+    result.m_center = {(maxX + minX) * 0.5f, (range.m_max[1] + range.m_min[1]) * 0.5f, (maxZ + minZ) * 0.5f, 0.0f};
+    ClipBounds(result, nullptr);
+}
+
+/** pongShadowMap::UpdateShadowBounds @ 0x821490A0 | size: 0x358 */
+void pongShadowMap::UpdateShadowBounds(int set, const pongShadowCaster& caster) {
+    static constexpr float kInnerX = 3.75f;
+    static constexpr float kInnerZ = 6.0f;
+
+    m_shadowBounds.m_center = cmVec4();
+    m_shadowBounds.m_size = cmVec4();
+    const pongShadowBounds* const casters = &m_pLevel->m_bounds[1];
+    if (set == 0) {
+        cmVec4 limits = g_shadowTableLimits;
+        for (int i = 0; i < 3; ++i) {
+            ProjectBounds(casters[i], caster, m_current[kTable + i], limits);
+        }
+        limits.x = 4.0f;
+        limits.y = 0.0f;
+        limits.z = 8.0f;
+        for (int i = 0; i < 3; ++i) {
+            ProjectBounds(casters[i], caster, m_current[kFloor + i], limits);
+        }
+        for (int i = 0; i < 3; ++i) {
+            m_shadowBounds.Add(m_current[kFloor + i]);
+        }
+
+        pongShadowBounds visible = m_shadowBounds;
+        ClipBounds(visible, nullptr);
+        const cmVec4 low = visible.m_center - visible.m_size * 0.5f;
+        const cmVec4 high = visible.m_center + visible.m_size * 0.5f;
+        m_bLeavesFloor = low.z < -kInnerZ || high.z > kInnerZ || low.x < -kInnerX || high.x > kInnerX;
+        return;
+    }
+    for (int player = 0; player < kPlayerCount; ++player) {
+        if (set != 2 - player && HasPlayer(*this, player)) {
+            m_current[kPlayers + player] = casters[player];
+            ClipBounds(m_current[kPlayers + player], nullptr);
+            m_shadowBounds.Add(m_current[kPlayers + player]);
+        }
+    }
+}

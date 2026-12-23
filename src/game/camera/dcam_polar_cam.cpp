@@ -10,17 +10,12 @@
 #include <cmath>
 #include <string>
 
+#include "graphics/grc_device.hpp"
+
 using rage::cmVec4;
 
 // Draws text with a shadow and returns the y of the next line. In rage/data/rage_dat.cpp.
 int DrawDebugText(int x, int y, const char* text, uint32_t color);  // @ 0x8227DEC0
-
-extern "C" {
-// Counts the open 2D passes, and sets the device up for the first.
-void rage_0000(void);          // @ 0x82150000
-extern int32_t lbl_825EB97C;   // number of open 2D passes
-extern void* g_binkVideoPlayer;  // @ 0x825EB988, really the graphics device
-}
 
 /** SafeAcos @ 0x8227DD20 | size: 0x78 */
 static float SafeAcos(float x) {
@@ -85,18 +80,14 @@ static uint32_t GetTextColor(float opacity) {
 
 /** dcamPolarCam::DrawHelp @ 0x823F7B08 | size: 0x11C */
 void dcamPolarCam::DrawHelp(int x, int y, float opacity) {
-    rage_0000();
+    grcBeginScreenSpace();
     const uint32_t color = GetTextColor(opacity);
     y = DrawDebugText(x, y, "L1 & R1: zoom in/out", color);
     y = DrawDebugText(x, y, "L2 & R2: up/down", color);
     y = DrawDebugText(x, y, "lLeft & lRight: azimuth left/right", color);
     DrawDebugText(x, y, "lUp & lDown: incline left/right", color);
 
-    if (--lbl_825EB97C == 0) {
-        // The device starts with a table of functions that set its render states.
-        using SetRenderStateFn = void (*)(void* pDevice, int32_t value);
-        reinterpret_cast<SetRenderStateFn>(static_cast<void**>(g_binkVideoPlayer)[101])(g_binkVideoPlayer, 1);
-    }
+    grcEndScreenSpace();
 }
 
 /** dcamPolarCam::DrawTitle @ 0x8227DD98 | size: 0x124 — the name, underlined with dashes. */

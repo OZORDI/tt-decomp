@@ -5,7 +5,9 @@
 
 #include "anim/pcr_swing.hpp"
 
+#include "anim_library.hpp"
 #include "court_region.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "game/player/pong_player_internal.hpp"
 
 #include <cmath>
@@ -20,8 +22,6 @@ struct CourtRegionOwner {
 
 extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
 extern void*  lbl_8260639C;                  // @ 0x8260639C  network coordinator
-extern void*  g_vectorFieldType;             // @ 0x825CAF9C
-extern void*  g_hitZoneFieldType;            // @ 0x825CB3E0
 
 extern "C" void* atFreeList_Alloc(void* array, int growBy);  // @ 0x822665C0  new entry of an AnimArray
 extern "C" void rage_free(void* pointer);                    // @ 0x820C00C0
@@ -48,18 +48,6 @@ enum : uint32_t {
     TYPE_SWING_BLEND        = 0x825C9C74,
 };
 
-/** Field types that exist only as addresses here. */
-const void* FieldType(uint32_t address) {
-    return reinterpret_cast<const void*>(static_cast<uintptr_t>(address));
-}
-constexpr uint32_t kClipFieldType        = 0x825C9FA0;  // a clip by its name
-constexpr uint32_t kClipListFieldType    = 0x825C9FA4;
-constexpr uint32_t kCategoryFieldType    = 0x825C9FEC;
-constexpr uint32_t kEntryPoseFieldType   = 0x825CA008;
-constexpr uint32_t kSpecialtyFieldType   = 0x825CA00C;
-constexpr uint32_t kApproxZoneFieldType  = 0x825CA010;
-constexpr uint32_t kColorFieldType       = 0x825CAFA0;
-
 constexpr float kFrameTime = 1.0f / 30.0f;   // @ 0x82079BB8
 constexpr float kFrameRate = 30.0f;          // @ 0x82079BBC
 
@@ -84,7 +72,7 @@ void UseSingleClip(SwingPlan* plan, AnimClip* clip) {
 /** Appends the children of a type to an array. */
 template <typename Entry>
 void CollectChildren(const xmlDataNode* node, uint32_t typeId, AnimArray<Entry*>* entries) {
-    for (xmlDataNode* child = node->m_pFirstChild; child; child = child->m_pNextSibling) {
+    for (xmlNode* child = node->m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(typeId))
             *static_cast<Entry**>(atFreeList_Alloc(entries, 16)) = static_cast<Entry*>(child);
     }
@@ -104,9 +92,9 @@ bool pcrSwingBlend::IsType(uint32_t typeId) const {
 
 /** pcrSwingBlend::RegisterFields @ 0x820DC2C8 | size: 0x160 */
 void pcrSwingBlend::RegisterFields() {
-    RegisterSerializedField(this, "Anim0", &m_clips[0], FieldType(kClipFieldType), 0);
-    RegisterSerializedField(this, "Anim1", &m_clips[1], FieldType(kClipFieldType), 0);
-    RegisterSerializedField(this, "Anim2", &m_clips[2], FieldType(kClipFieldType), 0);
+    RegisterSerializedField(this, "Anim0", &m_clips[0], &g_clipFieldType, 0);
+    RegisterSerializedField(this, "Anim1", &m_clips[1], &g_clipFieldType, 0);
+    RegisterSerializedField(this, "Anim2", &m_clips[2], &g_clipFieldType, 0);
     RegisterSerializedField(this, "W0", &m_weights[0], &g_floatFieldType, 0);
     RegisterSerializedField(this, "W1", &m_weights[1], &g_floatFieldType, 0);
     RegisterSerializedField(this, "W2", &m_weights[2], &g_floatFieldType, 0);
@@ -133,7 +121,7 @@ bool pcrSwingData::IsType(uint32_t typeId) const {
 
 /** pcrSwingData::RegisterFields @ 0x820EB490 | size: 0x1C */
 void pcrSwingData::RegisterFields() {
-    RegisterSerializedField(this, "AnimName", &m_clip, FieldType(kClipFieldType), 0);
+    RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
 }
 
 /** pcrSwingData::GetTypeName @ 0x820EB438 | size: 0xC */
@@ -151,7 +139,7 @@ void pcrJunkSwingData::RegisterFields() {
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "AnimName", &m_clip, FieldType(kClipFieldType), 0);
+    RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
 }
 
 /** pcrJunkSwingData::GetTypeName @ 0x820EB778 | size: 0xC */
@@ -178,7 +166,7 @@ pcrSwingSpace::~pcrSwingSpace() {
 void pcrSwingSpace::PostLoadChildren() {
     m_mixedCount = 0;
     int count = 0;
-    for (xmlDataNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (!child->IsType(TYPE_SWING_BLEND))
             continue;
         const pcrSwingBlend* const blend = static_cast<pcrSwingBlend*>(child);
@@ -192,7 +180,7 @@ void pcrSwingSpace::PostLoadChildren() {
     m_blends.SetCount(count);
 
     int index = 0;
-    for (xmlDataNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (!child->IsType(TYPE_SWING_BLEND))
             continue;
         pcrSwingBlend* const blend = static_cast<pcrSwingBlend*>(child);
@@ -220,7 +208,7 @@ bool pcrSwingSpace::IsType(uint32_t typeId) const {
 
 /** pcrSwingSpace::RegisterFields @ 0x820E9CE8 | size: 0x90 */
 void pcrSwingSpace::RegisterFields() {
-    RegisterSerializedField(this, "AnimList", &m_clips, FieldType(kClipListFieldType), 0);
+    RegisterSerializedField(this, "AnimList", &m_clips, &g_clipArrayFieldType, 0);
     RegisterSerializedField(this, "MaxDistBehind", &m_maxDistanceBehind, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxDistInFront", &m_maxDistanceInFront, &g_floatFieldType, 0);
 }
@@ -248,14 +236,14 @@ pcrSwingSet::~pcrSwingSet() {
  */
 void pcrSwingSet::PostLoadChildren() {
     int count = 0;
-    for (xmlDataNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SWING_DATA))
             ++count;
     }
     m_swings.SetCount(count);
 
     int index = 0;
-    for (xmlDataNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_SWING_DATA))
             m_swings.m_data[index++] = static_cast<pcrSwingData*>(child);
     }
@@ -341,7 +329,7 @@ bool pcrSwingSet::IsType(uint32_t typeId) const {
 /** pcrSwingSet::RegisterFields @ 0x820EA290 | size: 0x240 */
 void pcrSwingSet::RegisterFields() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, FieldType(kCategoryFieldType), 0);
+    RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
@@ -350,14 +338,14 @@ void pcrSwingSet::RegisterFields() {
     RegisterSerializedField(this, "BlendEndFrameDelta", &m_blendEndFrameDelta, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MaxStartToContactTime", &m_maxStartToContactTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FarMaxStartToContactTime", &m_farMaxStartToContactTime, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "DevColor", &m_devColor, FieldType(kColorFieldType), 0);
+    RegisterSerializedField(this, "DevColor", &m_devColor, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "ReverseNormal", &m_bReverseNormal, &g_boolFieldType, 0);
     RegisterSerializedField(this, "OrderTriStrip", &m_bOrderTriStrip, &g_boolFieldType, 0);
     RegisterSerializedField(this, "AllowFallbackFromITZ", &m_bAllowFallbackFromITZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "AllowFallbackFromSoft", &m_bAllowFallbackFromSoft, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "IsSpecialty", &m_specialty, FieldType(kSpecialtyFieldType), 0);
+    RegisterSerializedField(this, "IsSpecialty", &m_specialty, &g_specialtyFieldType, 0);
     RegisterSerializedField(this, "DisableIfSpecialtyCheckFails", &m_bDisableIfSpecialtyFails, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "EntryPose", &m_entryPose, FieldType(kEntryPoseFieldType), 0);
+    RegisterSerializedField(this, "EntryPose", &m_entryPose, &g_entryPoseFieldType, 0);
 }
 
 /** pcrSwingSet::GetTypeName @ 0x820EA238 | size: 0xC */
@@ -470,7 +458,7 @@ bool pcrSwingMissData::IsType(uint32_t typeId) const {
 
 /** pcrSwingMissData::RegisterFields @ 0x820E82B0 | size: 0x148 */
 void pcrSwingMissData::RegisterFields() {
-    RegisterSerializedField(this, "AnimName", &m_clip, FieldType(kClipFieldType), 0);
+    RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "MinStartPosX", &m_minStartX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxStartPosX", &m_maxStartX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
@@ -478,7 +466,7 @@ void pcrSwingMissData::RegisterFields() {
     RegisterSerializedField(this, "MaxFramesAfter", &m_maxFramesAfter, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "MaxSamplesFromEnd", &m_maxSamplesFromEnd, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
-    RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, FieldType(kCategoryFieldType), 0);
+    RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
 }
 
 /** pcrSwingMissData::GetTypeName @ 0x820E8258 | size: 0xC */
@@ -601,8 +589,8 @@ bool pcrSwingAbortData::IsType(uint32_t typeId) const {
 
 /** pcrSwingAbortData::RegisterFields @ 0x820EB568 | size: 0xB0 */
 void pcrSwingAbortData::RegisterFields() {
-    RegisterSerializedField(this, "ApproxHitZone", &m_approxHitZone, FieldType(kApproxZoneFieldType), 0);
-    RegisterSerializedField(this, "AnimName", &m_clip, FieldType(kClipFieldType), 0);
+    RegisterSerializedField(this, "ApproxHitZone", &m_approxHitZone, &g_approxHitZoneFieldType, 0);
+    RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "AnticipationFrameTolerance", &m_anticipationFrameTolerance, &g_xmlType_Int, 0);
 }

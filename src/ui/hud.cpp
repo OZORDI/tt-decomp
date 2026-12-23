@@ -7,10 +7,9 @@
  */
 
 #include "hud_internal.hpp"
+#include "rage/resource_memory.hpp"
+#include "rage/time_manager.hpp"
 
-namespace rage {
-bool FindSingleton(void* object);                   // @ 0x820F90D0
-}
 extern "C" int io_Input_poll_9D68(void* inputObj);      // @ 0x821C9D68
 extern void* g_pGameData;                           // @ 0x825EAB28
 
@@ -36,7 +35,6 @@ extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the s
 
 namespace {
 
-const float kFrameSeconds = 1.0f / 60.0f;           // @ 0x825CAF0C, a writable global in the original
 const float g_hudPauseUnk08 = 4.0f;                 // @ 0x825C90BC, a writable global in the original
 
 enum TrainingHudMessage : uint16_t {
@@ -126,7 +124,7 @@ hudShell::~hudShell() {
 
 /** hudShell::Update @ 0x82316A20 | size: 0xA8 */
 void hudShell::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     // The original tests an uninitialised stack word when the movie has no such
@@ -163,7 +161,7 @@ hudLoadingScreen::~hudLoadingScreen() {
         delete panel;
         panel = nullptr;
     }
-    if (m_unk1006 != 0 && m_pUnk1000 != nullptr && !rage::FindSingleton(m_pUnk1000)) {
+    if (m_unk1006 != 0 && m_pUnk1000 != nullptr && !rage_FreeResourceMemory(m_pUnk1000)) {
         ::operator delete(m_pUnk1000);
     }
 }
@@ -202,38 +200,8 @@ uint8_t hudLoadingScreen::vfn_14() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Two functions that are not HUD code. They were filed here and are kept until
-// they are moved: the first belongs with the graphics device, the second with
-// rage::mfAnimationController in src/anim.
+// Not HUD code. It belongs with rage::mfAnimationController in src/anim.
 // ─────────────────────────────────────────────────────────────────────────────
-
-struct RenderStateCacheEntry {
-    uint32_t m_deviceOffset;
-    uint32_t m_value;
-};
-extern const uint32_t g_renderStateOffsets[31];         // @ 0x825C8ED8  device offset of each state
-extern void* g_renderStateDevice;                       // @ 0x825EB988
-extern RenderStateCacheEntry g_renderStateCache[87];    // @ 0x825B1F90
-
-/**
- * SetRenderState @ 0x8215B060 | size: 0x84
- *
- * Calls the device's setter for a render state and remembers the value.
- */
-void SetRenderState(int state, uint32_t value) {
-    typedef void (*Setter)(uint8_t* device, uint32_t value);
-    const uint32_t deviceOffset = g_renderStateOffsets[state];
-    // The setter table starts at +0x60 of the device.
-    const Setter setter = *reinterpret_cast<Setter*>(static_cast<uint8_t*>(g_renderStateDevice) + deviceOffset + 0x60);
-    setter(static_cast<uint8_t*>(g_renderStateDevice), value);
-
-    for (RenderStateCacheEntry& entry : g_renderStateCache) {
-        if (entry.m_deviceOffset == deviceOffset) {
-            entry.m_value = value;
-            return;
-        }
-    }
-}
 
 /* ── External dependencies for network cleanup ────────────────────────────── */
 

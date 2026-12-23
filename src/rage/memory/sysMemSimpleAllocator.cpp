@@ -11,14 +11,18 @@
  * the first node of the first list that is not empty.
  */
 
-#include "sys_mem_simple_allocator.hpp"
+#include "rage/sys_mem_simple_allocator.h"
+
+#include "crt/crt_internal.h"
+#include "rage/fiStreamBuf.h"
+#include "rage/spin_lock.h"
+
+#include <cstring>
 
 extern "C" {
-extern "C" void  rage_free(void* ptr);                                                // @ 0x820C00C0
-void  rage_DebugLog(const char* format, ...);                              // @ 0x8240E6D0
-void* sysMemSimpleAllocator_3650(const char* path);                        // @ 0x822E3650, creates a file stream
-void  parStreamOutXml_vprintf(void* stream, const char* format, ...);      // @ 0x822E3E40
-void  fiStreamBuf_Close_stub(void* stream);                                // @ 0x822E3B38
+void rage_free(void* ptr);                        // @ 0x820C00C0
+void MmFreePhysicalMemory(uint32_t type, void* address);    // @ 0x8258635C
+void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0
 }
 
 /** Number of heaps whose log is open and counted. @ 0x825EBD20 */
@@ -27,17 +31,15 @@ uint32_t g_activeLoggingAllocatorCount = 0;
 /** Bucket that new allocations belong to; only the low four bits count. @ 0x825EBCE4 */
 uint32_t g_currentMemoryBucket = 0;
 
-namespace rage {
-
 // Taken by Allocate, Free and SanityCheck of every heap. @ 0x825EBCF8
-uint32_t g_sysMemAllocatorInitLock = 0;
+uint32_t g_allocatorLock = 0;
 
 // Selects what new memory is filled with. @ 0x8260642D
-extern "C" uint8_t g_sysMemDebugFillFlag = 0;
+extern "C" uint8_t g_fillWithAddresses = 0;
 
 namespace {
 
-// All pointers are 32-bit guest addresses, like in XeTlsBlock.
+// All pointers are 32-bit guest addresses, like in the heap object.
 struct Node {
     uint32_t m_self;      // +0x00  own address, a guard against overruns
     uint32_t m_size;      // +0x04  bytes after the header
@@ -54,6 +56,10 @@ struct Node {
     static constexpr uint32_t kAllocIdShift = 6;
 };
 
+constexpr uint32_t kVtable = 0x82038C4C;
+constexpr uint32_t kBaseVtable = 0x820332C4;    // rage::sysMemAllocator
+constexpr uint8_t kOwnsMemory = 0x80;           // in m_flags
+
 constexpr int kNumFreeLists = 16;
 constexpr uint32_t kGranularity = 16;
 constexpr uint32_t kAllocIdLimit = 0x04000000;  // does not fit in the flags any more
@@ -66,7 +72,7 @@ uint32_t ToAddress(const void* pointer) {
     return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(pointer));
 }
 
-uint32_t HeapEnd(const XeTlsBlock* heap) {
+uint32_t HeapEnd(const sysMemSimpleAllocator* heap) {
     return heap->m_heapStart + heap->m_heapSize;
 }
 
@@ -76,7 +82,7 @@ uint32_t NodeEnd(const Node* node) {
 }
 
 /** Node that follows in memory, or null. */
-Node* NextNode(const XeTlsBlock* heap, const Node* node) {
+Node* NextNode(const sysMemSimpleAllocator* heap, const Node* node) {
     const uint32_t end = NodeEnd(node);
     return end < HeapEnd(heap) ? ToNode(end) : nullptr;
 }
@@ -87,7 +93,7 @@ int FreeListIndex(uint32_t size) {
     return index < kNumFreeLists - 1 ? index : kNumFreeLists - 1;
 }
 
-void RemoveFromFreeList(XeTlsBlock* heap, Node* node) {
+void RemoveFromFreeList(sysMemSimpleAllocator* heap, Node* node) {
     if (node->m_previousFree != 0) {
         ToNode(node->m_previousFree)->m_nextFree = node->m_nextFree;
     } else {
@@ -98,7 +104,7 @@ void RemoveFromFreeList(XeTlsBlock* heap, Node* node) {
     }
 }
 
-void AddToFreeList(XeTlsBlock* heap, Node* node) {
+void AddToFreeList(sysMemSimpleAllocator* heap, Node* node) {
     uint32_t& head = heap->m_freeLists[FreeListIndex(node->m_size)];
     node->m_nextFree = head;
     if (head != 0) {
@@ -109,13 +115,13 @@ void AddToFreeList(XeTlsBlock* heap, Node* node) {
 }
 
 /** Moves bytes from available to in use. */
-void AddMemoryUsed(XeTlsBlock* heap, uint32_t size) {
-    heap->m_unk54 += size;
-    heap->m_largestFreeBlock -= size;
+void AddMemoryUsed(sysMemSimpleAllocator* heap, uint32_t size) {
+    heap->m_bytesUsed += size;
+    heap->m_bytesAvailable -= size;
 }
 
 /** Smallest free node with room for `size` bytes, or null. */
-Node* FindFreeNode(const XeTlsBlock* heap, uint32_t size) {
+Node* FindFreeNode(const sysMemSimpleAllocator* heap, uint32_t size) {
     for (int list = FreeListIndex(size); list < kNumFreeLists; ++list) {
         Node* best = nullptr;
         uint32_t bestSize = UINT32_MAX;
@@ -136,7 +142,7 @@ Node* FindFreeNode(const XeTlsBlock* heap, uint32_t size) {
 }
 
 /** Cuts a node down to `size` bytes and frees the rest, if that is worth a node. */
-void SplitNode(XeTlsBlock* heap, Node* node, uint32_t size) {
+void SplitNode(sysMemSimpleAllocator* heap, Node* node, uint32_t size) {
     if (node->m_size <= size + Node::kHeaderSize) {
         return;
     }
@@ -154,7 +160,7 @@ void SplitNode(XeTlsBlock* heap, Node* node, uint32_t size) {
 }
 
 /** Adds the free node after `node` to it. `next` must be off the free lists. */
-void MergeWithNext(XeTlsBlock* heap, Node* node, const Node* next) {
+void MergeWithNext(sysMemSimpleAllocator* heap, Node* node, const Node* next) {
     node->m_size += next->m_size + Node::kHeaderSize;
     AddMemoryUsed(heap, 0u - Node::kHeaderSize);
     if (Node* afterNext = NextNode(heap, node)) {
@@ -165,35 +171,67 @@ void MergeWithNext(XeTlsBlock* heap, Node* node, const Node* next) {
 }  // namespace
 
 /**
- * sysMemSimpleAllocator_SpinAcquire @ 0x82187D90 | size: 0xB8
+ * sysMemSimpleAllocator_Init @ 0x82187AE8 | size: 0xB8
  *
- * Takes a lock that is 0 when free. Waits longer after each failure.
+ * The heap starts with a single free node.
  */
-extern "C" void sysMemSimpleAllocator_SpinAcquire(uint32_t* lock) {
-    uint32_t delay = 8;
-    while (!__sync_bool_compare_and_swap(lock, 0u, 1u)) {
-        for (volatile uint32_t i = 0; i < delay; i = i + 1) {
-        }
-        if (delay < 0x4000) {
-            delay <<= 1;
-        }
-    }
-    __sync_synchronize();
+void sysMemSimpleAllocator_Init(sysMemSimpleAllocator* heap, void* memory, uint32_t size) {
+    const uint32_t start = (ToAddress(memory) + kGranularity - 1) & ~(kGranularity - 1);
+    heap->m_allocation = ToAddress(memory);
+    heap->m_heapStart = start;
+    heap->m_heapSize = size + (heap->m_allocation - start);
+
+    const uint32_t freeSize = heap->m_heapSize - Node::kHeaderSize;
+    memset(heap->m_freeLists, 0, sizeof(heap->m_freeLists));
+    heap->m_freeLists[FreeListIndex(freeSize)] = start;
+    heap->m_bytesUsed = Node::kHeaderSize;
+    heap->m_bytesAvailable = freeSize;
+    memset(heap->m_bucketBytesUsed, 0, sizeof(heap->m_bucketBytesUsed));
+
+    *ToNode(start) = {start, freeSize, 0, 0, 0, 0};
+
+    heap->m_allocCount = 0;
+    heap->m_breakAllocIndex = UINT32_MAX;
+    heap->m_layerCount = 0;
+    heap->m_logStream = 0;
 }
 
-static void ReleaseLock(uint32_t* lock) {
-    __sync_synchronize();
-    *lock = 0;
+/** sysMemSimpleAllocator_Constructor @ 0x82186CA8 | size: 0x94 — the size is rounded up to 64 KB */
+void sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t unkB8) {
+    constexpr uint32_t kProtect = 0x20000004;
+    const uint32_t alignedSize = (heapSize + 0xFFFF) & 0xFFFF0000;
+
+    heap->m_vtable = kVtable;
+    heap->m_requestedSize = heapSize;
+    heap->m_unkB8 = static_cast<uint8_t>(unkB8);
+    heap->m_isLocked = 0;
+    heap->m_flags |= kOwnsMemory;
+
+    void* const memory = XePhysicalAlloc_stub(alignedSize, -1, 0, kProtect);
+    if (memory == nullptr) {
+        rage_DebugLog("Unable to allocate %dK heap", static_cast<int32_t>(alignedSize) >> 10);
+        return;     // The original goes on and writes the first node at address 0.
+    }
+    sysMemSimpleAllocator_Init(heap, memory, alignedSize);
+}
+
+/** sysMemSimpleAllocator_Destroy @ 0x82186D40 | size: 0x58 */
+void sysMemSimpleAllocator_Destroy(sysMemSimpleAllocator* heap) {
+    heap->m_vtable = kVtable;
+    if ((heap->m_flags & kOwnsMemory) != 0) {
+        MmFreePhysicalMemory(0, reinterpret_cast<void*>(static_cast<uintptr_t>(heap->m_allocation)));
+    }
+    heap->m_vtable = kBaseVtable;
 }
 
 /**
- * rage_stricmp_6358 @ 0x821862A0 | size: 0xB8
+ * FillNewMemory @ 0x821862A0 | size: 0xB8
  *
- * Despite its name, fills new memory: with 0xCD, or with the low byte of each
- * address if g_sysMemDebugFillFlag is set.
+ * Fills new memory with 0xCD, or with the low byte of each
+ * address if g_fillWithAddresses is set.
  */
-extern "C" void rage_stricmp_6358(uint8_t* memory, uint32_t size) {
-    if (g_sysMemDebugFillFlag != 0) {
+extern "C" void FillNewMemory(uint8_t* memory, uint32_t size) {
+    if (g_fillWithAddresses != 0) {
         for (uint32_t i = 0; i < size; ++i) {
             memory[i] = static_cast<uint8_t>(reinterpret_cast<uintptr_t>(memory + i));
         }
@@ -205,14 +243,13 @@ extern "C" void rage_stricmp_6358(uint8_t* memory, uint32_t size) {
 }
 
 /**
- * Allocate @ 0x82186E40 | size: 0x338, called by vtable slot 1 (0x82186DA0 |
- * size: 0x50) with the lock taken
+ * AllocateNode @ 0x82186E40 | size: 0x338
  *
  * All memory is 16-byte aligned; the requested alignment is not looked at. When
  * no node is large enough the original reports it and then writes to the null
  * node; this returns null.
  */
-static void* AllocateNode(XeTlsBlock* heap, uint32_t size) {
+static void* AllocateNode(sysMemSimpleAllocator* heap, uint32_t size) {
     if (++heap->m_allocCount == heap->m_breakAllocIndex) {
         __builtin_debugtrap();
     }
@@ -241,28 +278,28 @@ static void* AllocateNode(XeTlsBlock* heap, uint32_t size) {
 
     const uint32_t bucket = g_currentMemoryBucket & Node::kBucketMask;
     node->m_flags = (node->m_flags & ~Node::kBucketMask) | bucket;
-    heap->m_unk58[bucket] += node->m_size;
+    heap->m_bucketBytesUsed[bucket] += node->m_size;
 
     auto* memory = reinterpret_cast<uint8_t*>(node) + Node::kHeaderSize;
-    rage_stricmp_6358(memory, node->m_size);
+    FillNewMemory(memory, node->m_size);
     return memory;
 }
 
-void* sysMemSimpleAllocator_Allocate(XeTlsBlock* heap, uint32_t size, uint32_t /*alignment*/) {
-    sysMemSimpleAllocator_SpinAcquire(&g_sysMemAllocatorInitLock);
+/** sysMemSimpleAllocator_Allocate @ 0x82186DA0 | size: 0x50 */
+void* sysMemSimpleAllocator_Allocate(sysMemSimpleAllocator* heap, uint32_t size, uint32_t /*alignment*/) {
+    sysSpinLock_Enter(&g_allocatorLock);
     void* memory = AllocateNode(heap, size);
-    ReleaseLock(&g_sysMemAllocatorInitLock);
+    sysSpinLock_Leave(&g_allocatorLock);
     return memory;
 }
 
 /**
- * Free @ 0x821871C0 | size: 0x318, called by vtable slot 2 (0x82187178 | size:
- * 0x48) with the lock taken
+ * FreeNode @ 0x821871C0 | size: 0x318
  *
  * Fills the memory with 0xDD, except its last 16 bytes, and merges the node
  * with free neighbours.
  */
-static void FreeNode(XeTlsBlock* heap, void* memory) {
+static void FreeNode(sysMemSimpleAllocator* heap, void* memory) {
     Node* node = ToNode(ToAddress(memory) - Node::kHeaderSize);
     node->m_flags &= ~Node::kAllocated;
 
@@ -271,7 +308,7 @@ static void FreeNode(XeTlsBlock* heap, void* memory) {
     __builtin_memset(bytes, 0xDD, fillSize);
 
     AddMemoryUsed(heap, 0u - node->m_size);
-    heap->m_unk58[node->m_flags & Node::kBucketMask] -= node->m_size;
+    heap->m_bucketBytesUsed[node->m_flags & Node::kBucketMask] -= node->m_size;
 
     Node* next = NextNode(heap, node);
     if (next != nullptr && (next->m_flags & Node::kAllocated) == 0) {
@@ -287,10 +324,11 @@ static void FreeNode(XeTlsBlock* heap, void* memory) {
     AddToFreeList(heap, node);
 }
 
-void sysMemSimpleAllocator_Free(XeTlsBlock* heap, void* memory) {
-    sysMemSimpleAllocator_SpinAcquire(&g_sysMemAllocatorInitLock);
+/** sysMemSimpleAllocator_Free @ 0x82187178 | size: 0x48 */
+void sysMemSimpleAllocator_Free(sysMemSimpleAllocator* heap, void* memory) {
+    sysSpinLock_Enter(&g_allocatorLock);
     FreeNode(heap, memory);
-    ReleaseLock(&g_sysMemAllocatorInitLock);
+    sysSpinLock_Leave(&g_allocatorLock);
 }
 
 /**
@@ -299,7 +337,7 @@ void sysMemSimpleAllocator_Free(XeTlsBlock* heap, void* memory) {
  * Size of an allocation, at least what was asked for; 0 if this heap has none
  * at that address.
  */
-uint32_t sysMemSimpleAllocator_GetSize(const XeTlsBlock* heap, const void* memory) {
+uint32_t sysMemSimpleAllocator_GetSize(const sysMemSimpleAllocator* heap, const void* memory) {
     const uint32_t address = ToAddress(memory);
     if (address < heap->m_heapStart || address >= HeapEnd(heap)) {
         return 0;
@@ -312,17 +350,17 @@ uint32_t sysMemSimpleAllocator_GetSize(const XeTlsBlock* heap, const void* memor
 }
 
 /** GetMemoryUsed @ 0x82187840 | size: 0x20 — by one bucket, or in all for any other number */
-uint32_t sysMemSimpleAllocator_GetMemoryUsed(const XeTlsBlock* heap, uint32_t bucket) {
-    return bucket <= Node::kBucketMask ? heap->m_unk58[bucket] : heap->m_unk54;
+uint32_t sysMemSimpleAllocator_GetMemoryUsed(const sysMemSimpleAllocator* heap, uint32_t bucket) {
+    return bucket <= Node::kBucketMask ? heap->m_bucketBytesUsed[bucket] : heap->m_bytesUsed;
 }
 
 /** GetMemoryAvailable @ 0x82187838 | size: 0x8 */
-uint32_t sysMemSimpleAllocator_GetMemoryAvailable(const XeTlsBlock* heap) {
-    return heap->m_largestFreeBlock;
+uint32_t sysMemSimpleAllocator_GetMemoryAvailable(const sysMemSimpleAllocator* heap) {
+    return heap->m_bytesAvailable;
 }
 
 /** GetLargestAvailableBlock @ 0x82186DF0 | size: 0x50 — it is in the last list that is not empty */
-uint32_t sysMemSimpleAllocator_GetLargestAvailableBlock(const XeTlsBlock* heap) {
+uint32_t sysMemSimpleAllocator_GetLargestAvailableBlock(const sysMemSimpleAllocator* heap) {
     uint32_t largest = 0;
     for (int list = kNumFreeLists - 1; list >= 0; --list) {
         if (heap->m_freeLists[list] == 0) {
@@ -339,22 +377,22 @@ uint32_t sysMemSimpleAllocator_GetLargestAvailableBlock(const XeTlsBlock* heap) 
 }
 
 /** SetBreakAllocId @ 0x82186D98 | size: 0x8 — stops in the debugger at that allocation */
-void sysMemSimpleAllocator_SetBreakAllocId(XeTlsBlock* heap, uint32_t allocId) {
+void sysMemSimpleAllocator_SetBreakAllocId(sysMemSimpleAllocator* heap, uint32_t allocId) {
     heap->m_breakAllocIndex = allocId;
 }
 
 /** Lock @ 0x82187860 | size: 0x10 — a locked heap only reports when it is used */
-void sysMemSimpleAllocator_Lock(XeTlsBlock* heap) {
+void sysMemSimpleAllocator_Lock(sysMemSimpleAllocator* heap) {
     heap->m_isLocked = 1;
 }
 
 /** Unlock @ 0x82187870 | size: 0x10 */
-void sysMemSimpleAllocator_Unlock(XeTlsBlock* heap) {
+void sysMemSimpleAllocator_Unlock(sysMemSimpleAllocator* heap) {
     heap->m_isLocked = 0;
 }
 
 /** SetLocked @ 0x82187880 | size: 0x30 — calls Lock or Unlock through the vtable */
-void sysMemSimpleAllocator_SetLocked(XeTlsBlock* heap, bool locked) {
+void sysMemSimpleAllocator_SetLocked(sysMemSimpleAllocator* heap, bool locked) {
     if (locked) {
         sysMemSimpleAllocator_Lock(heap);
     } else {
@@ -363,14 +401,14 @@ void sysMemSimpleAllocator_SetLocked(XeTlsBlock* heap, bool locked) {
 }
 
 /** IsLocked @ 0x821878B0 | size: 0x8 */
-bool sysMemSimpleAllocator_IsLocked(const XeTlsBlock* heap) {
+bool sysMemSimpleAllocator_IsLocked(const sysMemSimpleAllocator* heap) {
     return heap->m_isLocked != 0;
 }
 
 /** BeginLayer @ 0x821878B8 | size: 0x28 — there is room for four layers; this is not checked */
-void sysMemSimpleAllocator_BeginLayer(XeTlsBlock* heap) {
-    heap->m_unkA4[heap->m_snapshotIndex] = heap->m_allocCount;
-    ++heap->m_snapshotIndex;
+void sysMemSimpleAllocator_BeginLayer(sysMemSimpleAllocator* heap) {
+    heap->m_layerStart[heap->m_layerCount] = heap->m_allocCount;
+    ++heap->m_layerCount;
 }
 
 /**
@@ -379,12 +417,12 @@ void sysMemSimpleAllocator_BeginLayer(XeTlsBlock* heap) {
  * Reports the allocations made since the matching BeginLayer that still exist,
  * and writes their numbers to a file if there is a path.
  */
-void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const char* path) {
-    --heap->m_snapshotIndex;
-    const uint32_t firstAllocId = heap->m_unkA4[heap->m_snapshotIndex];
+void sysMemSimpleAllocator_EndLayer(sysMemSimpleAllocator* heap, const char* name, const char* path) {
+    --heap->m_layerCount;
+    const uint32_t firstAllocId = heap->m_layerStart[heap->m_layerCount];
     sysMemSimpleAllocator_SanityCheck(heap);
 
-    void* stream = path != nullptr ? sysMemSimpleAllocator_3650(path) : nullptr;
+    fiStreamBuf* stream = path != nullptr ? fiStream_Create(path) : nullptr;
     rage_DebugLog("Memory leaks in layer '%s':", name);
 
     int numLeaks = 0;
@@ -397,7 +435,7 @@ void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const ch
         rage_DebugLog("Leak allocid=%u, bucket=%u, size=%u bytes", allocId,
                       node->m_flags & Node::kBucketMask, node->m_size);
         if (stream != nullptr) {
-            parStreamOutXml_vprintf(stream, "%u\r\n", allocId);
+            fiStreamBuf_Printf(stream, "%u\r\n", allocId);
         }
         ++numLeaks;
     }
@@ -405,7 +443,7 @@ void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const ch
         rage_DebugLog("%d leak(s) total", numLeaks);
     }
     if (stream != nullptr) {
-        fiStreamBuf_Close_stub(stream);
+        fiStreamBuf_Close(stream);
     }
 }
 
@@ -415,25 +453,25 @@ void sysMemSimpleAllocator_EndLayer(XeTlsBlock* heap, const char* name, const ch
  * Opens a log and writes its heading. Nothing found so far writes the lines
  * that the heading describes.
  */
-void sysMemSimpleAllocator_BeginLogging(XeTlsBlock* heap, const char* path, bool counted) {
+void sysMemSimpleAllocator_BeginLogging(sysMemSimpleAllocator* heap, const char* path, bool counted) {
     if (counted) {
         ++g_activeLoggingAllocatorCount;
     }
-    void* stream = sysMemSimpleAllocator_3650(path);
+    fiStreamBuf* stream = fiStream_Create(path);
     heap->m_logStream = ToAddress(stream);
     if (stream != nullptr) {
-        parStreamOutXml_vprintf(stream, "op,ptr,allocId,size,bucket,stack...\r\n");
+        fiStreamBuf_Printf(stream, "op,ptr,allocId,size,bucket,stack...\r\n");
     }
-    heap->m_unkBA[0] = counted;
+    heap->m_isLogCounted = counted;
 }
 
 /** EndLogging @ 0x82187958 | size: 0x60 */
-void sysMemSimpleAllocator_EndLogging(XeTlsBlock* heap) {
+void sysMemSimpleAllocator_EndLogging(sysMemSimpleAllocator* heap) {
     if (heap->m_logStream != 0) {
-        fiStreamBuf_Close_stub(ToNode(heap->m_logStream));
+        fiStreamBuf_Close(reinterpret_cast<fiStreamBuf*>(static_cast<uintptr_t>(heap->m_logStream)));
         heap->m_logStream = 0;
     }
-    if (heap->m_unkBA[0] != 0) {
+    if (heap->m_isLogCounted != 0) {
         --g_activeLoggingAllocatorCount;
     }
 }
@@ -445,36 +483,34 @@ void sysMemSimpleAllocator_EndLogging(XeTlsBlock* heap) {
  * ("Prev node invalid", "Loop in free list", ...). As that goes to the empty
  * debug print the walk is left out.
  */
-void sysMemSimpleAllocator_SanityCheck(XeTlsBlock* /*heap*/) {
-    sysMemSimpleAllocator_SpinAcquire(&g_sysMemAllocatorInitLock);
-    ReleaseLock(&g_sysMemAllocatorInitLock);
+void sysMemSimpleAllocator_SanityCheck(sysMemSimpleAllocator* /*heap*/) {
+    sysSpinLock_Enter(&g_allocatorLock);
+    sysSpinLock_Leave(&g_allocatorLock);
 }
 
 /** IsValidPointer @ 0x82187558 | size: 0x30 — whether an address is in the heap, after the first header */
-bool sysMemSimpleAllocator_IsValidPointer(const XeTlsBlock* heap, const void* memory) {
+bool sysMemSimpleAllocator_IsValidPointer(const sysMemSimpleAllocator* heap, const void* memory) {
     const uint32_t address = ToAddress(memory);
     return address >= heap->m_heapStart + Node::kHeaderSize && address < HeapEnd(heap);
 }
 
 /**
- * sysMemSimpleAllocator_vfn_0 @ 0x82186C58 | size: 0x50 — deleting destructor
+ * sysMemSimpleAllocator_DeletingDestructor @ 0x82186C58 | size: 0x50 — deleting destructor
  */
-void sysMemSimpleAllocator_vfn_0(XeTlsBlock* heap, uint32_t flags) {
-    XeTlsBlock_BindMainThread(heap);
+void sysMemSimpleAllocator_DeletingDestructor(sysMemSimpleAllocator* heap, uint32_t flags) {
+    sysMemSimpleAllocator_Destroy(heap);
     if ((flags & 1) != 0) {
         rage_free(heap);
     }
 }
 
 /**
- * sysMemAllocator_ScalarDtor_impl @ 0x8212B098 | size: 0x48 — deleting
+ * sysMemAllocator_DeletingDestructor @ 0x8212B098 | size: 0x48 — deleting
  * destructor of the base class rage::sysMemAllocator
  */
-void sysMemAllocator_ScalarDtor_impl(XeTlsBlock* heap, uint32_t flags) {
-    heap->m_vtable = 0x820332C4;
+void sysMemAllocator_DeletingDestructor(sysMemSimpleAllocator* heap, uint32_t flags) {
+    heap->m_vtable = kBaseVtable;
     if ((flags & 1) != 0) {
         rage_free(heap);
     }
 }
-
-}  // namespace rage

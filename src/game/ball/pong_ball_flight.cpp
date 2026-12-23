@@ -21,7 +21,7 @@ extern float    g_ballHitTime;             // @ 0x8260657C
 extern float    g_unk825CBCE0[];           // @ 0x825CBCE0  gravity
 extern uint8_t  lbl_825C5EC8[];            // @ 0x825C5EC8  options; [0x30] big ball
 
-int32_t g_unk82606580 = 0;                 // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+extern "C" int32_t g_unk82606580;         // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 

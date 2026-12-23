@@ -48,7 +48,7 @@ gdShotSet::~gdShotSet() {
 /** gdShotSet::PostLoadChildren @ 0x821DD0A0 | size: 0x134 */
 void gdShotSet::PostLoadChildren() {
     uint16_t count = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(gdShotName::kTypeId)) {
             ++count;
         } else {
@@ -57,7 +57,7 @@ void gdShotSet::PostLoadChildren() {
     }
 
     m_shotNames.Allocate(count);
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(gdShotName::kTypeId)) {
             m_shotNames.Append(static_cast<gdShotName*>(child));
         }
@@ -153,7 +153,7 @@ int32_t gdShotSet::FindPosition(const char* pShotName) const {
 /** gdShotMultiSet::PostLoadChildren @ 0x821DD5C0 | size: 0x190 */
 void gdShotMultiSet::PostLoadChildren() {
     int count = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(gdShotSet::kTypeId)) {
             ++count;
         } else {
@@ -168,7 +168,7 @@ void gdShotMultiSet::PostLoadChildren() {
     }
 
     m_sets.Allocate(count);
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (!child->IsType(gdShotSet::kTypeId)) {
             continue;
         }

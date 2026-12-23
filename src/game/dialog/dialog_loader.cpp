@@ -9,21 +9,13 @@
 
 #include "../data/xml_tree.hpp"
 #include "../match/pong_ui_data.hpp"
+#include "rage/fiAssetManager.hpp"
 
 extern void rage_debugLog(const void* fmt, ...);            // @ 0x8240E6D0, no-op in the shipped game
 extern "C" void* rage_strDuplicate(const char* str);        // @ 0x820C29E0
 extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
 
-// Asset path stack: folder names of 0x80 bytes each, then the current depth.
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;          // +0x600
-};
-extern fiAssetManager g_assetManager;                                               // @ 0x825D0080
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder); // @ 0x822E2E60
-
-extern void* lbl_8203A928[];        // @ 0x8203A928  vtable of rage::xmlTree
 extern void* g_pOptionsData;        // @ 0x8271A364  options object
 
 namespace {
@@ -50,7 +42,7 @@ const char* const kLanguageCodes[] = {"en", "es", "fr", "de", "it", "pt", "jp", 
 }  // namespace
 
 /** @ 0x822EC770 | size: 0x88 — creates the object for a "Dialog" element. */
-xmlDataNode* CreateDialogData() {
+xmlNode* CreateDialogData(xmlNode*, XmlTree*, const char*) {
     dialogData* const dialog = new dialogData;
     dialog->m_id = -1;
     dialog->m_lineCount = 0;
@@ -67,23 +59,18 @@ void LoadDialogData(void* dialogQueue) {
     DialogQueueView* const queue = static_cast<DialogQueueView*>(dialogQueue);
     rage_debugLog("Loading dialog data...");
 
-    XmlTree tree = {lbl_8203A928, nullptr, nullptr, 0, 0};
-    XmlNodeType* const type = xmlTree_AddNodeType(&tree.m_pNodeTypes, 16);
-    char* const name = static_cast<char*>(rage_strDuplicate("Dialog"));
-    rage_free(type->m_pName);
-    type->m_pName = name;
-    type->m_pCreate = CreateDialogData;
-    type->m_unk08 = nullptr;
+    XmlTree tree;
+    tree.AddNodeType("Dialog", CreateDialogData);
 
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/dialogs");
     char fileName[64];
     snprintf(fileName, sizeof(fileName), "dialogs_%s",
              kLanguageCodes[static_cast<OptionsView*>(g_pOptionsData)->m_language]);
-    xmlTree_Load(&tree, fileName, nullptr, 1);
+    tree.Load(fileName, 0, 1);
     --g_assetManager.m_folderDepth;
 
     // As in the original, a file that could not be read is not handled.
-    for (xmlDataNode* node = tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
+    for (xmlNode* node = tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(kDialogDataTypeId)) {
             rage_debugLog("unknown node type found in %s: %s", fileName, node->GetName());
             continue;
@@ -105,5 +92,4 @@ void LoadDialogData(void* dialogQueue) {
     }
 
     rage_debugLog("Dialog data load done...");
-    xmlTree_Destroy(&tree);
 }

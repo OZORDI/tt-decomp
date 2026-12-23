@@ -12,6 +12,7 @@
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
 #include "graphics/host_window.hpp"
+#include "physics/ph_segment_tests.hpp"
 #include "rage/sys_param.hpp"
 
 extern "C" {
@@ -26,6 +27,7 @@ int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            
 int32_t FXLEffectPool_E9F8(FXLEffectPool* pPool, FXLHANDLE parameter, int32_t unk);  // @ 0x8243E9F8
 extern void*    g_pGrcDeviceAlt;            // @ 0x825EBA9C  default viewport
 extern int32_t  lbl_825EB97C;               // @ 0x825EB97C  number of open grcBeginScreenSpace calls
+extern const uint32_t g_renderStateOffsets[31];  // @ 0x825C8ED8  D3DRENDERSTATETYPE
 class grmShader;
 extern grmShader* g_pActiveShader;          // @ 0x825EBA68  its technique replaces the immediate one
 }
@@ -35,7 +37,6 @@ struct fiAssetManager;
 extern fiAssetManager g_assetManager;       // @ 0x825D0080
 /** Copies the current folder. */
 void fiAssetManager_GetFolder(const fiAssetManager* manager, char* path, int maxLength);       // @ 0x822E2D30
-void Matrix44_Inverse(float (&result)[4][4], const float (&matrix)[4][4]);      // @ 0x8223F140
 
 sysParam PARAM_hdr("hdr");                          // @ 0x825CA554
 sysParam PARAM_debugshaders("debugshaders");        // @ 0x825CA568
@@ -476,14 +477,14 @@ void grcDevice_SetClipPlane(int index, const FXLConstant& plane) {
     s_clipPlanes[index] = plane;
 
     const cameraMatrix44& matrix = static_cast<cameraViewport*>(g_pHudOverlay)->m_worldViewProjection;
-    float transposed[4][4];
+    alignas(16) float transposed[4][4];
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
             transposed[row][column] = matrix.m[column][row];
         }
     }
-    float inverse[4][4];
-    Matrix44_Inverse(inverse, transposed);
+    alignas(16) float inverse[4][4];
+    phMat44_Inverse(reinterpret_cast<phMat44*>(inverse), reinterpret_cast<const phMat44*>(transposed));
     FXLConstant devicePlane;
     for (int column = 0; column < 4; ++column) {
         devicePlane.f[column] = plane.f[0] * inverse[0][column] + plane.f[1] * inverse[1][column] +
@@ -499,6 +500,13 @@ void grcBindImmediateTechnique(bool isLit, bool isSkinned) {
     const FXLHANDLE technique = isLit ? (isSkinned ? s_drawSkinnedTechnique : s_drawTechnique)
                                       : (isSkinned ? s_unlitDrawSkinnedTechnique : s_unlitDrawTechnique);
     grcBindImmediateTechnique(&g_imEffect, technique);
+}
+
+/** grcDevice_SetRenderState @ 0x8215B060 | size: 0x88 */
+void grcDevice_SetRenderState(int state, uint32_t value) {
+    const uint32_t type = g_renderStateOffsets[state];
+    g_pD3DDevice->SetRenderState(type, value);
+    SetRenderStateDefault(type, value);
 }
 
 /** grcBeginScreenSpace @ 0x82150000 | size: 0x78 */

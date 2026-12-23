@@ -97,6 +97,12 @@ void grcDevice_SetViewport(const cameraViewport::Window& window);              /
 /** depth, or 1 - depth if the depth buffer is reversed. @ 0x8214EAE8 */
 float grcDevice_GetDeviceDepth(float depth);
 
+/**
+ * Sets a state of the device at once, and makes the value the default. `state` is an index into
+ * g_renderStateOffsets, not a grcStateId. @ 0x8215B060
+ */
+void grcDevice_SetRenderState(int state, uint32_t value);
+
 /** One bit per plane. Returns the old value. @ 0x821503A8 */
 uint32_t grcDevice_SetClipPlaneEnable(uint32_t planes);
 /** Plane in world space: normal and distance. @ 0x821503F8 */

@@ -30,7 +30,7 @@ public:
     rage::cmValueSet*            m_pParameters = nullptr; // +0x18  see cmCamParameter
     rage::cmConstValueSet*       m_pConstants = nullptr;  // +0x1C
     rage::cmOperatorSet*         m_pOperators = nullptr;  // +0x20
-    rage::atArray<rage::cmProbe>* m_pProbes = nullptr;    // +0x24
+    atArray<rage::cmProbe>* m_pProbes = nullptr;    // +0x24
     rage::cmCachedOperatorList*  m_pCachedOperators = nullptr;  // +0x28
     bool                         m_unk2C = false;         // +0x2C
     uint8_t                      m_unk30[0xFC];           // +0x30

@@ -11,6 +11,7 @@
 
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
+#include "rage/audio/xaudio_api.hpp"
 
 #include <string.h>
 
@@ -114,24 +115,6 @@ uint32_t phInst::GetErrorCode() {
  */
 int phInst::GetPhysicsLayer() {
     return static_cast<int>((FieldAt<uint32_t>(this, 0x20) >> 6) & 0xF) + 1;
-}
-
-/**
- * phInst::StoreSize @ 0x82461488 | size: 0x10
- * Reports a storage size of 20 bytes and succeeds.
- */
-int phInst::StoreSize(int* outSize) {
-    *outSize = 20;
-    return 0;
-}
-
-/**
- * phInst::StoreSizeConstant @ 0x824631A0 | size: 0x14
- * Reports a storage size of 0x4BA24 bytes and succeeds.
- */
-int phInst::StoreSizeConstant(uint32_t* outSize) {
-    *outSize = 0x4BA24;
-    return 0;
 }
 
 // =============================================================================
@@ -427,13 +410,13 @@ void phInst_5910_p39(void* object) {
 }
 
 /**
- * phInst_5938_p39 @ 0x82465938 | size: 0x48
+ * xaudEffect1_GetSize @ 0x82465938 | size: 0x48
  *
  * Reports the storage size for an object with N 12-byte entries and a 28-byte
  * header, where N is the larger of the byte at +8 and the count the pointer at
  * +0xC refers to.
  */
-int phInst_5938_p39(void* object, uint32_t* outSize) {
+int32_t xaudEffect1_GetSize(const audEffectFormat* object, uint32_t* outSize) {
     uint8_t entryCount = FieldAt<uint8_t>(object, 8);
     if (const uint8_t* otherCount = static_cast<const uint8_t*>(PointerAt(object, 0xC))) {
         if (entryCount <= *otherCount) {
@@ -446,13 +429,13 @@ int phInst_5938_p39(void* object, uint32_t* outSize) {
 }
 
 /**
- * phInst_5980_p39 @ 0x82465980 | size: 0xD4
+ * xaudEffect1_Create @ 0x82465980 | size: 0xD4
  *
  * Creates an instance of the class with vtable 0x82005918: allocates 28 bytes
  * from `allocator` (slot 5), constructs the object and runs its initializer
  * (slot 13). On failure the object is released through its second interface.
  */
-int phInst_5980_p39(void* params, void* allocator, uint32_t* outObject) {
+int32_t xaudEffect1_Create(const audEffectFormat* params, audEffectAllocator* allocator, IXAudioEffect** outObject) {
     typedef void* (*AllocateMethod)(void*, uint32_t);
     void* object = VirtualSlot<AllocateMethod>(allocator, 5)(allocator, 28);
     if (object == nullptr) {
@@ -465,10 +448,10 @@ int phInst_5980_p39(void* params, void* allocator, uint32_t* outObject) {
     FieldAt<uint32_t>(object, 0x8) = 1; // reference count
     FieldAt<uint32_t>(object, 0xC) = FieldAt<uint32_t>(params, 4);
 
-    typedef int (*InitializeMethod)(void*, void*, void*);
-    const int result = VirtualSlot<InitializeMethod>(object, 13)(object, params, allocator);
+    typedef int32_t (*InitializeMethod)(void*, const audEffectFormat*, audEffectAllocator*);
+    const int32_t result = VirtualSlot<InitializeMethod>(object, 13)(object, params, allocator);
     if (result >= 0) {
-        *outObject = AddressOf(object);
+        *outObject = static_cast<IXAudioEffect*>(object);
         return result;
     }
 

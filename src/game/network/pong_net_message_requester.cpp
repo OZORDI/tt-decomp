@@ -9,12 +9,9 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_match.hpp"
+#include "xam/xapi.h"
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-namespace xact {
-uint32_t GetTickCountMs();                               // @ 0x82566F98
-}
 
 namespace rage {
 struct snNotifier;
@@ -24,7 +21,6 @@ void snNotifyHandler_Unregister(void* notifyList, void* handler);   // @ 0x823B3
 
 using pongnet::Field;
 using pongnet::PooledMessage;
-using xact::GetTickCountMs;
 using rage::netBitBuffer;
 
 namespace {
@@ -128,12 +124,12 @@ void StateAwaitingMessage::OnEnter(int previousState) {
     constexpr uint32_t kAskAgainMs = 250;
     RequesterState::OnEnter(previousState);
     nop_8240E6D0("SessionMessageRequester: Waiting for response");
-    m_askAgainTime = GetTickCountMs() + kAskAgainMs;
+    m_askAgainTime = GetTickCount() + kAskAgainMs;
 }
 
 /** StateAwaitingMessage::OnUpdate @ 0x823CA158 | size: 0x44 */
 void StateAwaitingMessage::OnUpdate() {
-    if (GetTickCountMs() >= m_askAgainTime) {
+    if (GetTickCount() >= m_askAgainTime) {
         m_pMachine->SetNextState(SessionMessageRequester::kRequestingMessage);
     }
 }
@@ -180,7 +176,7 @@ void SessionMessageRequester::StartRequest(int32_t messageType, const Callback& 
     m_messageType = messageType;
     m_callback = callback;
     m_status = kWaiting;
-    m_deadline = GetTickCountMs() + kTimeoutMs;
+    m_deadline = GetTickCount() + kTimeoutMs;
     rage::SinglesNetworkClient_RegisterNotify(pongnet::GetConnections(),
                                               reinterpret_cast<rage::snNotifier*>(&m_messageHandler));
 
@@ -222,7 +218,7 @@ int SessionMessageRequester::DispatchMessage(SessionMessageRequester* requester,
 /** SessionMessageRequester::Update @ 0x823C9BA0 | size: 0xA0 */
 void SessionMessageRequester::Update() {
     const bool isBusy = m_currentState == kRequestingMessage || m_currentState == kAwaitingMessage;
-    if (isBusy && GetTickCountMs() >= m_deadline) {
+    if (isBusy && GetTickCount() >= m_deadline) {
         Complete(kTimedOut, pongnet::kNoConnection, nullptr);
     }
     StateMachine::Update();
