@@ -142,6 +142,14 @@ void SessionMessageRequester::CreateStates(void* /*argument*/) {
     m_pStates[kAwaitingMessage] = new stateAwaitingMessage;
 }
 
+/**
+ * SessionMessageRequester::onReset @ 0x8234A1C0 | size: 0x10
+ * Forgets who asked. The linker merged it with pongCSActionCamAnim::Reset, which is the same code.
+ */
+void SessionMessageRequester::onReset() {
+    m_callback = Callback{};
+}
+
 /** SessionMessageRequester::GetState @ 0x823C9E18 | size: 0x7C */
 SessionMessageRequester::stateBase* SessionMessageRequester::GetState(int state) const {
     return IsValidState(state) ? dynamic_cast<stateBase*>(m_pStates[state]) : nullptr;

@@ -45,7 +45,7 @@ public:
 
     void Update() override;                       // [4]  @ 0x823C9BA0
     void CreateStates(void* argument) override;                 // [8]  @ 0x823C9C40
-    void onReset() override {}                    // [10] @ 0x8234A1C0
+    void onReset() override;                      // [10] @ 0x8234A1C0
     bool onIsStateChangeOK(int state) override;   // [13] @ 0x823C9D80
 
     /** Asks the members of a session, always the one with the spectators. @ 0x823C99F8 */
