@@ -126,7 +126,7 @@ void hudUnlocks::OnEnter() {
 
 /** hudUnlocks::Update @ 0x82315440 | size: 0x158 */
 void hudUnlocks::Update() {
-    Advance(kFrameSeconds);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     rage::swfCONTEXT* const movie = GetFlashContext();

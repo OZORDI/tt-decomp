@@ -285,42 +285,42 @@ gdUnlockDataMgr::~gdUnlockDataMgr() {
  * The original makes an object of each class to ask it for its element name.
  */
 void gdUnlockDataMgr::AddRuleNodeTypes() {
-    m_ruleTree.AddNodeType<gdUnlockRuleData>("Rule");
-    m_ruleTree.AddNodeType<gdUnlockConditionWinTournamentData>("Condition_Win_Tournament");
-    m_ruleTree.AddNodeType<gdUnlockConditionWinMatchData>("Condition_Win_Match");
-    m_ruleTree.AddNodeType<gdUnlockConditionSettingsData>("Condition_Settings");
-    m_ruleTree.AddNodeType<gdUnlockConditionCPUMatchWinsData>("Condition_CPU_Match_Wins");
-    m_ruleTree.AddNodeType<gdUnlockConditionCharMatchCountData>("Condition_Char_Match_Count");
-    m_ruleTree.AddNodeType<gdUnlockConditionMatchTimeData>("Condition_Match_Time");
-    m_ruleTree.AddNodeType<gdUnlockConditionTourneyTimeData>("Condition_Tournament_Time");
-    m_ruleTree.AddNodeType<gdUnlockConditionFinalHitData>("Condition_Final_Hit");
-    m_ruleTree.AddNodeType<gdUnlockConditionMultiBounce>("Condition_Multi_Bounce");
-    m_ruleTree.AddNodeType<gdUnlockConditionNetHit>("Condition_Net_Hit");
-    m_ruleTree.AddNodeType<gdUnlockConditionSkunk>("Condition_Skunk");
-    m_ruleTree.AddNodeType<gdUnlockConditionPointDeficit>("Condition_Point_Deficit");
-    m_ruleTree.AddNodeType<gdUnlockConditionChar>("Condition_Char");
-    m_ruleTree.AddNodeType<gdUnlockConditionLevel>("Condition_Level");
-    m_ruleTree.AddNodeType<gdUnlockConditionVersus>("Condition_Versus");
-    m_ruleTree.AddNodeType<gdUnlockConditionAce>("Condition_Ace");
-    m_ruleTree.AddNodeType<gdUnlockConditionRallyCount>("Condition_Rally_Count");
-    m_ruleTree.AddNodeType<gdUnlockConditionGameDeficit>("Condition_Game_Deficit");
-    m_ruleTree.AddNodeType<gdUnlockConditionBeatTraining>("Condition_Beat_Training");
-    m_ruleTree.AddNodeType<gdUnlockConditionBeatAllTourneys>("Condition_Beat_All_Tourneys");
-    m_ruleTree.AddNodeType<gdUnlockConditionPlayTime>("Condition_Play_Time");
-    m_ruleTree.AddNodeType<gdUnlockConditionUnlockedGroup>("Condition_Unlocked_Group");
-    m_ruleTree.AddNodeType<gdUnlockConditionRankedSkunks>("Condition_Ranked_Skunks");
-    m_ruleTree.AddNodeType<gdUnlockConditionRankedTourneyWins>("Condition_Ranked_Tourney_Wins");
-    m_ruleTree.AddNodeType<gdUnlockConditionRankedWinStreak>("Condition_Ranked_Win_Streak");
-    m_ruleTree.AddNodeType<gdUnlockConditionHighestSkill>("Condition_Highest_Skill");
-    m_ruleTree.AddNodeType<gdUnlockConditionOnlineMatches>("Condition_Online_Matches");
-    m_ruleTree.AddNodeType<gdUnlockConditionSpectatedMatch>("Condition_Spectated_Match");
+    m_ruleTree.AddNodeType<gdUnlockRuleData>("Rule");                                             // creator @ 0x82214878
+    m_ruleTree.AddNodeType<gdUnlockConditionWinTournamentData>("Condition_Win_Tournament");       // creator @ 0x822137D0
+    m_ruleTree.AddNodeType<gdUnlockConditionWinMatchData>("Condition_Win_Match");                 // creator @ 0x82213860
+    m_ruleTree.AddNodeType<gdUnlockConditionSettingsData>("Condition_Settings");                  // creator @ 0x822138F0
+    m_ruleTree.AddNodeType<gdUnlockConditionCPUMatchWinsData>("Condition_CPU_Match_Wins");        // creator @ 0x82213998
+    m_ruleTree.AddNodeType<gdUnlockConditionCharMatchCountData>("Condition_Char_Match_Count");    // creator @ 0x82213A30
+    m_ruleTree.AddNodeType<gdUnlockConditionMatchTimeData>("Condition_Match_Time");               // creator @ 0x82213AC8
+    m_ruleTree.AddNodeType<gdUnlockConditionTourneyTimeData>("Condition_Tournament_Time");        // creator @ 0x82213B60
+    m_ruleTree.AddNodeType<gdUnlockConditionFinalHitData>("Condition_Final_Hit");                 // creator @ 0x82213BF8
+    m_ruleTree.AddNodeType<gdUnlockConditionMultiBounce>("Condition_Multi_Bounce");               // creator @ 0x82213CA8
+    m_ruleTree.AddNodeType<gdUnlockConditionNetHit>("Condition_Net_Hit");                         // creator @ 0x82213D38
+    m_ruleTree.AddNodeType<gdUnlockConditionSkunk>("Condition_Skunk");                            // creator @ 0x82213DC8
+    m_ruleTree.AddNodeType<gdUnlockConditionPointDeficit>("Condition_Point_Deficit");             // creator @ 0x82213EF0
+    m_ruleTree.AddNodeType<gdUnlockConditionChar>("Condition_Char");                              // creator @ 0x82214018
+    m_ruleTree.AddNodeType<gdUnlockConditionLevel>("Condition_Level");                            // creator @ 0x82213F88
+    m_ruleTree.AddNodeType<gdUnlockConditionVersus>("Condition_Versus");                          // creator @ 0x822140A8
+    m_ruleTree.AddNodeType<gdUnlockConditionAce>("Condition_Ace");                                // creator @ 0x82214140
+    m_ruleTree.AddNodeType<gdUnlockConditionRallyCount>("Condition_Rally_Count");                 // creator @ 0x822141D8
+    m_ruleTree.AddNodeType<gdUnlockConditionGameDeficit>("Condition_Game_Deficit");               // creator @ 0x82213E58
+    m_ruleTree.AddNodeType<gdUnlockConditionBeatTraining>("Condition_Beat_Training");             // creator @ 0x82214270
+    m_ruleTree.AddNodeType<gdUnlockConditionBeatAllTourneys>("Condition_Beat_All_Tourneys");      // creator @ 0x82214300
+    m_ruleTree.AddNodeType<gdUnlockConditionPlayTime>("Condition_Play_Time");                     // creator @ 0x82214390
+    m_ruleTree.AddNodeType<gdUnlockConditionUnlockedGroup>("Condition_Unlocked_Group");           // creator @ 0x82214430
+    m_ruleTree.AddNodeType<gdUnlockConditionRankedSkunks>("Condition_Ranked_Skunks");             // creator @ 0x822144C0
+    m_ruleTree.AddNodeType<gdUnlockConditionRankedTourneyWins>("Condition_Ranked_Tourney_Wins");  // creator @ 0x82214550
+    m_ruleTree.AddNodeType<gdUnlockConditionRankedWinStreak>("Condition_Ranked_Win_Streak");      // creator @ 0x82214630
+    m_ruleTree.AddNodeType<gdUnlockConditionHighestSkill>("Condition_Highest_Skill");             // creator @ 0x822147E8
+    m_ruleTree.AddNodeType<gdUnlockConditionOnlineMatches>("Condition_Online_Matches");           // creator @ 0x822146C0
+    m_ruleTree.AddNodeType<gdUnlockConditionSpectatedMatch>("Condition_Spectated_Match");         // creator @ 0x82214758
 }
 
 /** gdUnlockDataMgr::AddGroupNodeTypes @ 0x82215670 | size: 0x1C0 */
 void gdUnlockDataMgr::AddGroupNodeTypes() {
-    m_groupTree.AddNodeType<gdUnlockGroupData>("UnlockGroup");
-    m_groupTree.AddNodeType<gdUnlockItemData>("UnlockItem");
-    m_groupTree.AddNodeType<gdUnlockItemRuleData>("UnlockRule");
+    m_groupTree.AddNodeType<gdUnlockGroupData>("UnlockGroup");                                    // creator @ 0x82213690
+    m_groupTree.AddNodeType<gdUnlockItemData>("UnlockItem");                                      // creator @ 0x822135A8
+    m_groupTree.AddNodeType<gdUnlockItemRuleData>("UnlockRule");                                  // creator @ 0x82213470
 }
 
 /** gdUnlockDataMgr::LoadRules @ 0x82215830 | size: 0x1B8 */

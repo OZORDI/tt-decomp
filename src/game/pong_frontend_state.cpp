@@ -11,6 +11,7 @@
 #include "match/render_thread.hpp"
 #include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
+#include "xam/xapi.h"
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object

@@ -9,17 +9,7 @@
 #include <cstdint>
 
 #include "graphics/grc_texture.hpp"
-
-struct pgStreamerRequest;
-
-/** A whole file that is being read into memory. The same as in pgStreamer.hpp of the streaming code. */
-struct pgFileLoad {
-    int32_t m_file;                         // +0x00
-    const pgStreamerRequest* m_request;     // +0x04
-    void* m_buffer;                         // +0x08
-    uint32_t m_size;                        // +0x0C
-    void* m_doneSemaphore;                  // +0x10
-};
+#include "rage/pgStreamer.hpp"
 
 /** The picture for each shape of the display. */
 struct PortraitTextures {

@@ -210,7 +210,7 @@ grmEdgeModel::~grmEdgeModel() {
     delete[] m_pPackets;
 }
 
-/** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C */
+/** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C (growing the arrays: 0x82377C10, 0x82377D88, 0x82377EE8, 0x82378040) */
 void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
     static constexpr int kGrowBy = 16;
     const int vertexCount = tokenizer.MatchIntField("verts:");

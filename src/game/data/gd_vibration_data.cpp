@@ -14,6 +14,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/io_pad.hpp"
+#include "rage/time_manager.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
@@ -38,7 +39,6 @@ enum : uint32_t {
 };
 
 const int kArrayGrowth = 16;
-const float kFrameSeconds = 1.0f / 60.0f;       // @ 0x825CAF0C, a writable global in the original
 
 float Clamp01(float value) {
     const float positive = value >= 0.0f ? value : 0.0f;
@@ -286,7 +286,7 @@ void gdVibrator::Update() {
         SetMotor(VIB_MOTOR_RIGHT, m_pulse[VIB_MOTOR_RIGHT]);
         m_bPulse = false;
     } else if (m_pEffect != nullptr) {
-        m_time += kFrameSeconds;
+        m_time += g_timeManager.m_realFrameTime;
         for (int i = 0; i < VIB_MOTOR_COUNT; ++i) {
             if (const gdVibActuator* const actuator = m_pEffect->m_pActuators[i]) {
                 SetMotor(i, actuator->GetMagnitude(m_time));

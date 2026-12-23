@@ -18,10 +18,7 @@
 
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0, no-op in the shipped game
 
-void* pgFileLoad_Start(const char* name, pgFileLoad* load, void* buffer);   // @ 0x820F8C38
-bool pgFileLoad_Finish(pgFileLoad* load, bool isWaiting);                   // @ 0x820F9178
 extern "C" void XMemFree(void* memory, uint32_t attributes);                // @ 0x820C02D0
-extern "C" void pgStreamer_Drain();                                         // @ 0x820F8B00
 
 PortraitManager* g_pPortraits = nullptr;    // @ 0x8271A7D8
 
@@ -169,7 +166,7 @@ void PortraitManager::FinishLoad(int slot) {
     Slot& entry = m_slots[slot];
     const bool isPlaced = entry.m_pResource != nullptr && !entry.m_bLoaded;
     if (isPlaced || FinishPortraitFile(entry.m_pResource, &entry.m_load)) {
-        pgStreamer_Drain();
+        pgStreamer::Drain();
         entry.m_bLoaded = true;
         rage_debugLog("finished portrait load for player[%d]", slot);
     }

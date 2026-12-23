@@ -532,7 +532,7 @@ Result TransitionCue::AttachVariable() {
             return m_pVariable != nullptr ? kOk : kInvalidVariable;
         }
     }
-    Variable* variable = nullptr;
+    Variable* variable = m_pVariable;
     const Result result = GetOrCreateVariable(index, &variable);
     m_pVariable = variable;
     return result;

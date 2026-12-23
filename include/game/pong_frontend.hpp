@@ -16,7 +16,7 @@ struct pongFrontendState;
 class pongLeaderboardContext : public pongContextBase, public pongMessageSink {
 public:
     pongLeaderboardContext() { RegisterMessageSink(this); }     // expanded inline
-    ~pongLeaderboardContext() override;             // [0]  @ 0x82322EC8  m_pHud is not freed
+    ~pongLeaderboardContext() override;             // [0]  @ 0x82322EC8  m_pHud is not freed; second base @ 0x82323230
     bool OnActivate() override;                     // [11] @ 0x82323020
     bool OnDeactivate() override;                   // [12] @ 0x82309E00  clears m_pHud
     void OnUpdate() override;                       // [16] @ 0x82323050
@@ -35,7 +35,7 @@ public:
         m_title[0] = '\0';
         RegisterMessageSink(this);
     }
-    ~pongStatsContext() override;                   // [0]  @ 0x82322530
+    ~pongStatsContext() override;                   // [0]  @ 0x82322530; second base @ 0x82322EC0
     bool OnActivate() override;                     // [11] @ 0x82322598
     void OnUpdate() override;                       // [16] @ 0x82322C10
     void OnDraw() override;                         // [18] @ 0x82322E28
@@ -70,7 +70,7 @@ private:
 class pongFrontendContext : public pongContextBase, public pongMessageSink {
 public:
     explicit pongFrontendContext(pongFrontendState* state);     // @ 0x8230D020
-    ~pongFrontendContext() override;                // [0]  @ 0x8230D110
+    ~pongFrontendContext() override;                // [0]  @ 0x8230D110; second base @ 0x82310EB8
 
     bool OnActivate() override;                     // [11] @ 0x8230D198
     bool OnDeactivate() override;                   // [12] @ 0x8230D958

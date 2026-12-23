@@ -155,8 +155,6 @@ void fxCrowdGfx::Draw(int /*bucket*/) {
 
 /** fxCrowdGfx::DrawPart @ 0x82385C88 | size: 0x1AC (was game_5C88_1) */
 void fxCrowdGfx::DrawPart(grmShaderFx* pShader, const grmGeometry* pGeometry) {
-    enum { CHEAT_BIG_CROWDS = 3, CHEAT_SMALL_CROWDS = 4 };
-
     pShader->BeginDraw(0, true, 0);
     pShader->Bind(0);
 

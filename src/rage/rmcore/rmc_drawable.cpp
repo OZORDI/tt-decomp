@@ -31,9 +31,6 @@ void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress, uint32_t alig
 }
 extern void* g_pHudOverlay;                                                // @ 0x825EBAA0  the current cameraViewport
 void rage_FreePhysicalMemory(void* pMemory);                               // @ 0x82566B58
-/** Loads the bones from a *.skel file. */
-AnimSkeletonData* crSkeletonData_AllocateAndLoad(const char* pName, fiStreamBuf* pStream);    // @ 0x8214B4E8
-int  AnimSkeletonData_Release(AnimSkeletonData* pSkeleton);                                   // @ 0x82126A90
 
 // Matrices of the previous frame for the shaders. Nothing in the game sets any of these.
 static bool s_sendsPreviousMatrices = false;               // @ 0x8260633D
@@ -407,7 +404,7 @@ void rmcDrawable::LoadSkeleton(const rmcTypeFileParser::Arguments& arguments) {
     }
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, name, "skel", false, true);
     if (pStream != nullptr) {
-        m_pSkeleton = crSkeletonData_AllocateAndLoad(name, pStream);
+        m_pSkeleton = AnimSkeletonData_AllocateAndLoad(name, pStream);
         fiStreamBuf_Close(pStream);
     }
 }
@@ -432,7 +429,8 @@ void rmcDrawable::LoadEdges(const rmcTypeFileParser::Arguments& arguments) {
     }
 }
 
-/** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 */
+/** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 (growing the array: 0x8225CBF0). 0x8225D230 calls it as a
+ *  virtual function for the loader. */
 void rmcDrawable::LoadBlendShapes(const rmcTypeFileParser::Arguments& arguments) {
     rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
     char brace[64];

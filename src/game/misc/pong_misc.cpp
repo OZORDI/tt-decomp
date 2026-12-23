@@ -8,22 +8,12 @@
  */
 
 #include "pong_misc.hpp"
+#include "xam/xapi.h"
 
 #include <cstring>
 
 extern void rage_debugLog(const char* fmt, ...);                      // @ 0x8240E6D0 - does nothing in the shipped game
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
-
-// Kernel wrappers. Handles are thread, event and semaphore handles.
-extern "C" {
-uint32_t sysThread_WaitTimeout(void* handle, uint32_t milliseconds) __asm__("_sysThread_WaitTimeout");  // @ 0x8242C3B8
-void sysIpcReleaseSema(void* semaphore, int32_t count, int32_t* previousCount) __asm__("_sysIpcReleaseSema");  // @ 0x82566DC0
-uint32_t sysIpcThread_Suspend(void* threadHandle) __asm__("_SuspendThread");                         // @ 0x8242B850
-void sysIpcHandle_Close(void* handle) __asm__("_sysIpcHandle_Close");                          // @ 0x82566F10
-void* OpenThread(uint32_t access, int32_t inherit, int32_t threadId);         // @ 0x8242B760 - opens a thread
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");                                   // @ 0x82566C40 (was pg_6C40_g) - sets an event
-void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                               // @ 0x82566ED8 (was pg_6ED8_g) - clears an event
-}
 
 static const uint32_t kWaitForever = 0xFFFFFFFF;
 
@@ -68,7 +58,7 @@ void pg_8058(void* channelContext) {
             sysThread_WaitTimeout(channel->m_hThreadSemaphore, kWaitForever);
             void* const thread = OpenThread(0x001F03FF, 0, channel->m_threadId);
             if (thread != nullptr) {
-                sysIpcThread_Suspend(thread);
+                SuspendThread(thread);
                 sysIpcHandle_Close(thread);
             }
             sysIpcReleaseSema(channel->m_hThreadSemaphore, 1, nullptr);

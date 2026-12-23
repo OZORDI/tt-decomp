@@ -89,7 +89,7 @@ public:
     };
 
     hudHUD();                                               //     @ 0x822EDB58
-    ~hudHUD() override;                                     // [0] @ 0x822EDE90, body @ 0x822EDEE0
+    ~hudHUD() override;                                     // [0] @ 0x822EDE90, body @ 0x822EDEE0; second base @ 0x822F9758
     void Update() override;                                 // [2] @ 0x822EE2F0
     void OnEnter() override;                                // [5] @ 0x822EF778
     void Draw() override;                                   // [6] @ 0x822F0030

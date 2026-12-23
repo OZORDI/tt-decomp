@@ -8,6 +8,7 @@
 #include "hud_internal.hpp"
 #include "graphics/grc_device.hpp"
 #include "rage/sys_param.hpp"
+#include "xam/xapi.h"
 
 extern int g_bootScreenVersion;                 // @ 0x82606528  "BootScreen" in versions.xml
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game

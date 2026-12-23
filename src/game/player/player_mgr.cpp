@@ -69,7 +69,6 @@ namespace {
 constexpr uint32_t kForever = 0xFFFFFFFF;
 constexpr uint32_t kPhysicalMemory = 0xE0010000;
 constexpr float    kMegabyte = 1048576.0f;
-constexpr int      kFramesPerSecond = 58;   // least number of frames per second, for the input sequences
 constexpr int      kResourceHeaderSize = 0x20;
 
 constexpr uint32_t kReplayMode = 0x68CF0;
@@ -157,71 +156,6 @@ void PlaceMissing(int32_t side) {
     MatchSlots()->m_side[1] = static_cast<uint8_t>(side);
     ShotEntry(1)->m_side = static_cast<uint8_t>(side);
 }
-
-/** Watches a controller for a set of sequences; an object with callbacks. */
-struct ControllerSequences {
-    struct Entry {
-        uint32_t    m_flags;        // +0x00  1 on, 4 usable at the frame rate, 8 entered
-        gdInputSeq* m_pSequence;    // +0x04
-        float       m_unk08;        // +0x08
-        int32_t     m_unk0C;        // +0x0C
-    };
-    enum { kMaxSequences = 32 };
-
-    bool              m_isOn;       // +0x00
-    void*             m_pObject;    // +0x04  a netCallback: called with the object, the argument and the sequence
-    void*             m_pFunction;  // +0x08
-    uint32_t          m_argument;   // +0x0C
-    int32_t           m_kind;       // +0x10
-    ControllerRecord* m_pOwner;     // +0x14
-    ControllerSequenceSet* m_pSet;  // +0x18
-    Entry             m_entries[kMaxSequences];  // +0x1C
-
-    ControllerSequences() : m_isOn(true), m_pObject(nullptr), m_pFunction(nullptr), m_argument(0), m_kind(0),
-                            m_pOwner(nullptr), m_pSet(nullptr) {
-        for (Entry& entry : m_entries) {
-            entry = { 1, nullptr, 0.0f, 0 };
-        }
-    }
-
-    static void CheckRange(Entry* entry, int framesPerSecond) {
-        const gdInputSeq* const sequence = entry->m_pSequence;
-        const bool isUsable = sequence->m_minFrames < framesPerSecond && sequence->m_maxFrames < framesPerSecond;
-        entry->m_flags = isUsable ? entry->m_flags | 4 : entry->m_flags & ~4u;
-        if (!isUsable) {
-            nop_8240E6D0("desired range for sequence %s is invalid - min: %d max: %d, got: %d", sequence->m_pName,
-                         sequence->m_minFrames, sequence->m_maxFrames, framesPerSecond);
-        }
-    }
-
-    void SetSequences(ControllerSequenceSet* set) {
-        const int framesPerSecond = m_pOwner != nullptr ? kFramesPerSecond : 0;
-        m_pSet = set;
-        for (int i = 0; i < kMaxSequences; ++i) {
-            Entry& entry = m_entries[i];
-            entry.m_flags &= ~4u;
-            if (i < set->m_count) {
-                entry.m_pSequence = set->m_pSequences[i];
-                if (m_pOwner != nullptr) {
-                    CheckRange(&entry, framesPerSecond);
-                }
-            } else {
-                entry.m_pSequence = nullptr;
-                entry.m_unk08 = 0.0f;
-                entry.m_unk0C = 0;
-            }
-        }
-    }
-
-    void Restart() {
-        m_isOn = true;
-        for (Entry& entry : m_entries) {
-            entry.m_unk08 = 0.0f;
-            entry.m_unk0C = 0;
-        }
-    }
-};
-static_assert(sizeof(void*) != 4 || sizeof(ControllerSequences) == 0x21C, "ControllerSequences size");
 
 }  // namespace
 
@@ -380,11 +314,9 @@ void plrPlayerMgr::Initialize() {
         ControllerRecord* const record = PlayerRecord(i);
         record->ApplyLayout(0, 0);
         ControllerSequences* const sequences = new ControllerSequences;
-        sequences->m_pObject   = this;
-        sequences->m_pFunction = reinterpret_cast<void*>(&pongPlayer_AED0_p39);
-        sequences->m_argument  = static_cast<uint32_t>(i);
-        sequences->m_kind      = 3;
-        record->m_pUnk324      = reinterpret_cast<ControllerUnk324*>(sequences);
+        sequences->m_onEntered = {this, reinterpret_cast<void*>(&pongPlayer_AED0_p39),
+                                  reinterpret_cast<void*>(static_cast<intptr_t>(i)), netCallback::kWithArgumentAndEvent};
+        record->m_pSequences   = sequences;
         sequences->m_pOwner    = record;
         sequences->SetSequences(set);
         sequences->Restart();
