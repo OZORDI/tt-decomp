@@ -4,6 +4,7 @@
  */
 #include "sg_physical.hpp"
 
+#include "game/camera/pong_camera.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_demo_world.hpp"
 #include "physics/ph_field_access.hpp"
@@ -263,10 +264,9 @@ void sgPhysicalObject::Draw() {
 
     uint8_t byteResult = 0;
     float floatResult  = 0.0f;
-    const uint32_t view     = FieldAt<uint32_t>(g_pCameraMgr, 0x28);
-    const uint32_t viewData = ReadWord(ReadWord(view, 0x2C), 0x98);
+    const uint32_t viewport = AddressOf(static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport);
     if (phGuestVCall<9, int, uint32_t, uint32_t, uint8_t*, float*>(
-            phGuestPtr(object->m_pDrawable), GetDrawMatrix(object), viewData, &byteResult, &floatResult) != 0) {
+            phGuestPtr(object->m_pDrawable), GetDrawMatrix(object), viewport, &byteResult, &floatResult) != 0) {
         m_sortKey = floatResult;
         m_unk08   = byteResult;
         const uint32_t bucketMask = phGuestVCall<10, uint32_t>(phGuestPtr(ObjectOf(*this)->m_pDrawable));

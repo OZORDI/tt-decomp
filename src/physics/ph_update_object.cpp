@@ -8,6 +8,7 @@
  * functions read the one of the frame being drawn (index 0x825C4898).
  */
 
+#include "game/camera/pong_camera.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "ph_bound_layout.hpp"
@@ -150,7 +151,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     uint8_t lodLevel = 0;
     float unk04 = 0.0f;
     if (!skipVisibilityTest) {
-        void* viewport = PointerAt(PointerAt(PointerAt(g_pCameraMgr, 0x28), 0x2C), 0x98);
+        void* viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
         if (phGuestVCall<9, int>(drawable, matrix, viewport, &lodLevel, &unk04) == 0) {
             phGuestVCall<1>(this);
             return;

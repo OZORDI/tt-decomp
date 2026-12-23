@@ -68,25 +68,13 @@ vec3 AddVec(const vec3& a, const vec3& b) {
 
 }  // namespace
 
-// ===========================================================================
-// SetupRecoverySlots  @ 0x820C7248 | size: 0x19C
-// Called from: pongPlayer_StartServe, ServeStartedMessage_5728
-//
-// Configures the recovery system with two target "slot" vectors — the
-// positions the player should move through during a serve recovery arc.
-//
-// @param pSlotA  First 16-byte target vector (serve aim or return start)
-// @param pSlotB  Second 16-byte target vector (serve aim or return end)
-//
-// Logic:
-//  1. If the swing timer is running and this player's control mode is 2, cancel the swing.
-//  2. If the timer is still running, stop.
-//  3. Copy both vectors into the recovery state and start the recovery clip
-//     (0x820DD060), passing the racket position and two flags read from the
-//     swing data.  The flags do not gate the copy or the call.
-// ===========================================================================
-void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB)
-{
+/**
+ * pongPlayer::SetupRecoverySlots @ 0x820C7248 | size: 0x19C
+ *
+ * Gives the recovery state its two target positions and starts its clip. Does
+ * nothing during a swing, which is only cancelled in control mode 2.
+ */
+void pongPlayer::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB) {
     pongPlayerState* ps = m_pPlayerState;
 
     if (ps->IsSwingTimerActive()
