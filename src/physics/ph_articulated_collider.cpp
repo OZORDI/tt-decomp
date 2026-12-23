@@ -18,7 +18,7 @@ void* rlEvent_Init(void* object, int sourceOffset, void* sourceType, void* targe
                    int isReference);                            // @ 0x82430978  __RTDynamicCast
 
 // Not decompiled yet
-int   pongCreatureInst_F5C8(void* composite, int component);    // @ 0x8228F5C8
+int   phBoundComposite_ChildOfPart(const void* composite, int component);    // @ 0x8228F5C8
 void  phArticulatedCollider_60F8(void* body, float unknown1, float unknown2, float timeStep);  // @ 0x822560F8
 void  phArticulatedCollider_6518(void* body, float timeStep, int unknown);                     // @ 0x82256518
 
@@ -235,7 +235,7 @@ void phArticulatedCollider::MoveToRoot() {
 int phArticulatedCollider::LinkOfComponent(int component) const {
     void* bound = PointerAt(PointerAt(phGuestPtr(m_pInstance), 4), 0xC);
     void* composite = rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0);
-    return m_componentLink[pongCreatureInst_F5C8(composite, component)];
+    return m_componentLink[phBoundComposite_ChildOfPart(composite, component)];
 }
 
 // ── Mass ────────────────────────────────────────────────────────────────────

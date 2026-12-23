@@ -4,69 +4,171 @@
  */
 #pragma once
 
+#include <cstddef>
 #include "game/random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 
-/** pongAmbiencePlayer, 0x1F0 bytes  [vtable @ 0x8203C36C] — the background noise of a level and its crowd. */
+/**
+ * Reactions of the crowd. The names are those of the sounds. LG, MD and SM are for the size of the reaction.
+ * kAnticipateRally also appears in a debug message.
+ */
+enum pongCrowdReaction : int32_t {
+    kMatchPointChant = -1,        // the name of a player
+    kAnticipationChant = -2,      // likewise
+    kNoReaction = -3,
+    kCheerMatch = 0,
+    kCheerGame = 1,
+    kCheerLarge = 2,
+    kCheerMedium = 3,
+    kCheerSmall = 4,
+    kApplauseLarge = 5,
+    kApplauseMedium = 6,
+    kApplauseSmall = 7,
+    kMixedLarge = 8,
+    kMixedMedium = 9,
+    kMixedSmall = 10,
+    kControversialLarge = 11,     // these three only for a full crowd
+    kControversialMedium = 12,
+    kControversialSmall = 13,
+    kControversial = 14,          // for a small crowd
+    kSubdued = 15,
+    kSympathy = 16,
+    kMildAwe = 17,
+    kMildAweClap = 18,
+    kAnticipateRally = 19,
+    kDeepRallyCheer = 20,
+    kFaultOutNegative = 21,
+    kFaultOutPositive = 22,
+    kFaultShortNegative = 23,
+    kFaultShortPositive = 24,
+    kShocked = 25,
+    kSlug = 26,
+    kEmoteWin = 27,
+    kEmoteLose = 28,
+    kAnticipateFeet = 29,
+    kCheerBeerDrunk = 30,
+    kSpikeAh = 31,
+    kSpikeAhShort = 32,
+    kSpikeAw = 33,
+    kSpikeAwShort = 34,
+    kSpikeOh = 35,
+    kSpikeOhShort = 36,
+    kSpikeOo = 37,
+    kSpikeOoShort = 38,
+    kSpikeGasp = 39,
+    kBodyFall = 40,
+    kEndingApplause = 41,
+    kEndingCheer = 42,
+    kFanGeneric = 43,
+    kFanFemale = 44,              // only for a full crowd
+    kNumCrowdReactions = 45,
+};
+
+/**
+ * pongAmbiencePlayer, 0x1F0 bytes  [vtable @ 0x8203C36C] — the background noise of a level and its crowd.
+ *
+ * The name comes from debug messages. A crowd reacts with one cue at a time, which consists of a sound in front of the
+ * listener and one around him. A reaction with a lower priority than that of the current cue is dropped.
+ */
 class pongAmbiencePlayer {
 public:
-    /** A reaction of the crowd, for which there are several sounds. */
     struct CrowdCue {
-        char        m_name[0x20];    // +0x00
-        randomOrder m_order1;        // +0x20
-        randomOrder m_order2;        // +0x34
-        bool        m_unk48;         // +0x48
-        int32_t     m_unk4C;         // +0x4C
-        float       m_unk50;         // +0x50
-        float       m_unk54;         // +0x54
-        float       m_unk58;         // +0x58
+        char        m_name[0x20];         // +0x00
+        randomOrder m_fullCrowdOrder;     // +0x20  numbers of the sounds
+        randomOrder m_smallCrowdOrder;    // +0x34
+        bool        m_unk48;              // +0x48  always true, see PlayCue
+        int32_t     m_movements;          // +0x4C  flags of what the bystanders do, for msgCrowd::kCompound
+        float       m_movementWeights[3]; // +0x50
     };
-    static constexpr int32_t kNumCrowdCues = 45;
 
     pongAmbiencePlayer();                       // @ 0x821B8918
     virtual ~pongAmbiencePlayer();              // [0] @ 0x821B8C90
     pongAmbiencePlayer(const pongAmbiencePlayer&) = delete;
     pongAmbiencePlayer& operator=(const pongAmbiencePlayer&) = delete;
 
-    void Start();                               // @ 0x821B8D60
-    void Stop();                                // @ 0x821B9028
-    void Update();                              // @ 0x821BBC68
+    void Start();                                                  // @ 0x821B8D60
+    void Stop();                                                   // @ 0x821B9028
+    void Update();                                                 // @ 0x821BBC68
+
+    void WelcomePlayers();                                         // @ 0x821B9198
+    void PlayNoise();                                              // @ 0x821B9278
+    void PlaySpecialNoise(bool isSuperSpecial);                    // @ 0x821B9410
+
+    // Reactions to messages. A player is 0 or 1.
+    void OnGameWon(bool isMatch);                                  // @ 0x821B9650
+    void OnClosePoint(int32_t winner);                             // @ 0x821B97F0
+    void EndCheering();                                            // @ 0x821B99D8
+    void Cheer();                                                  // @ 0x821B9AC0
+    void OnPointScored();                                          // @ 0x821B9B70
+    void OnServeFault(int32_t loser);                              // @ 0x821B9D00
+    void OnServiceAce(int32_t winner);                             // @ 0x821B9E10
+    void OnNetBall(int32_t loser);                                 // @ 0x821B9F40
+    void OnLungeMissed(int32_t loser, bool isFar);                 // @ 0x821BA080
+    void OnLungeHit(int32_t player, bool isFar);                   // @ 0x821BA290
+    void OnWinningShot(int32_t loser);                             // @ 0x821BA360
+    void OnWhiff(int32_t loser);                                   // @ 0x821BA508
+    void OnTableEdge();                                            // @ 0x821BA5F8
+    void OnTableEdgeMissed(int32_t loser);                        // @ 0x821BA6C0
+    void OnTableEdgeReturned(int32_t player);                     // @ 0x821BA808
+    void OnFocusShot(int32_t player, bool isLanded);               // @ 0x821BA980
+    void OnSoftShot(int32_t player, bool isLanded);                // @ 0x821BAB18
+    void OnBallHitPlayer(int32_t loser);                           // @ 0x821BAD38
+    void OnLobApex();                                              // @ 0x821BAED0
+    void Applaud();                                                // @ 0x821BAFE0
+    void OnPostPointScene(bool isGame, bool isMatch, int32_t winner, int32_t shownPlayer);  // @ 0x821BB060
+    void OnMatchPoint(int32_t player);                             // @ 0x821BB7C0
+    void OnAnticipationCamera(int32_t player, int32_t unk);        // @ 0x821BBA90
+
+    void ForcePriorityDrop(bool evenInAnticipateRally);            // @ 0x821BC098
+    void React(int32_t reaction, int32_t priority, float delay);   // @ 0x821BC2F8
+    bool PlayCue(const char* pName, int32_t number, bool unk, int32_t movements, float weight0, float weight1,
+                 float weight2, int32_t priority);                 // @ 0x821BC440
+
+    bool IsCueActive() const { return m_pCueFront || m_pCueSurround; }
     bool IsSlowMotionCuePlaying() const {
-        return (m_pUnkFC || m_pUnk100) &&
-               (m_unk1D8 == -1 || m_unk1D8 == -2 || m_unk1D8 == 0x1D || m_unk1D8 == 0x14);
+        return IsCueActive() && (m_reaction == kMatchPointChant || m_reaction == kAnticipationChant ||
+                                 m_reaction == kAnticipateFeet || m_reaction == kDeepRallyCheer);
     }
 
-    bool              m_isStarted = false;      // +0x04
-    bool              m_hasCrowd = false;       // +0x05
-    bool              m_unk06 = false;          // +0x06
-    bool              m_unk07 = false;          // +0x07
-    float             m_unk08 = 0.0f;           // +0x08
-    bool              m_unk0C = false;          // +0x0C
-    int32_t           m_unk10 = 0;              // +0x10
-    int32_t           m_unk14 = 0;              // +0x14
-    int32_t           m_unk18 = 0;              // +0x18
-    bool              m_unk1C = false;          // +0x1C
-    bool              m_unk1D = false;          // +0x1D
-    int32_t           m_unk20 = 1;              // +0x20
-    rage::audControl  m_front;                  // +0x24
-    rage::audControl  m_surround;               // +0x6C
-    rage::audControl  m_roomTone;               // +0xB4
-    rage::audControl* m_pUnkFC = nullptr;       // +0xFC
-    rage::audControl* m_pUnk100 = nullptr;      // +0x100
-    CrowdCue*         m_apCrowdCues[kNumCrowdCues];  // +0x104
-    float             m_unk1B8;                 // +0x1B8
-    float             m_unk1BC;                 // +0x1BC
-    float             m_unk1C0 = 0.0f;          // +0x1C0
-    bool              m_unk1C4 = false;         // +0x1C4
-    int32_t           m_unk1C8 = 0;             // +0x1C8
-    float             m_unk1CC = 0.0f;          // +0x1CC
-    float             m_unk1D0 = 0.0f;          // +0x1D0
-    bool              m_unk1D4 = false;         // +0x1D4
-    bool              m_unk1D5 = false;         // +0x1D5
-    int32_t           m_unk1D8 = -3;            // +0x1D8
-    float             m_unk1DC = 0.0f;          // +0x1DC
-    int32_t           m_unk1E0 = 4;             // +0x1E0
-    int32_t           m_unk1E4 = -3;            // +0x1E4
-    int32_t*          m_pUnk1E8;                // +0x1E8  one per level
-    int32_t*          m_pUnk1EC;                // +0x1EC  one per level
+    static constexpr float kDefaultDelay = -1.0f;  // for React: the one from pongAudioTuning
+
+    bool              m_isStarted = false;           // +0x04
+    bool              m_hasCrowd = false;            // +0x05
+    bool              m_unk06 = false;               // +0x06
+    bool              m_isDeepRally = false;         // +0x07  the current rally has reached the threshold
+    float             m_unk08 = 0.0f;                // +0x08  pongAudioIntensityView::m_unk8C at the last point
+    bool              m_hasTouchedTableEdge = false;  // +0x0C  the last shot
+    int32_t           m_numEmoteChants = 0;          // +0x10
+    int32_t           m_unk14 = 0;                   // +0x14
+    int32_t           m_numAnticipationChants = 0;   // +0x18
+    bool              m_hasChantedAtMatchPoint = false;  // +0x1C
+    bool              m_hasStampedFeet = false;      // +0x1D
+    int32_t           m_game = 1;                    // +0x20  number of the game
+    rage::audControl  m_front;                       // +0x24
+    rage::audControl  m_surround;                    // +0x6C
+    rage::audControl  m_roomTone;                    // +0xB4
+    rage::audControl* m_pCueFront = nullptr;         // +0xFC  from the pool of the audio manager
+    rage::audControl* m_pCueSurround = nullptr;      // +0x100
+    CrowdCue*         m_apCues[kNumCrowdReactions];  // +0x104
+    float             m_priorityDropTime;            // +0x1B8  seconds left
+    float             m_idleTime;                    // +0x1BC  seconds left until a noise
+    float             m_bigCheerTime = 0.0f;         // +0x1C0  time of the match during the last one
+    bool              m_isPointAfterBigCheer = false;  // +0x1C4
+    int32_t           m_priority = 0;                // +0x1C8  of the current cue
+    float             m_cueLength = 0.0f;            // +0x1CC  seconds
+    float             m_cueTime = 0.0f;              // +0x1D0  seconds
+    bool              m_isCueEnding = false;         // +0x1D4
+    bool              m_isShortCueMoving = false;    // +0x1D5
+    int32_t           m_reaction = kNoReaction;      // +0x1D8  current or last pongCrowdReaction
+    float             m_pendingDelay = 0.0f;         // +0x1DC
+    int32_t           m_pendingPriority = 4;         // +0x1E0
+    int32_t           m_pendingReaction = kNoReaction;  // +0x1E4
+    int32_t*          m_pLastSpecialNoises;          // +0x1E8  one per level
+    int32_t*          m_pLastSuperSpecialNoises;     // +0x1EC  one per level
+
+private:
+    bool IsHomeLevel(int32_t player) const;                        // @ 0x821BC110
+    bool IsFavourite(int32_t player) const;                        // @ 0x821BC160
+    bool IsTournamentFinal() const;                                // @ 0x821BC220
 };
+static_assert(offsetof(pongAmbiencePlayer, m_reaction) == 0x1D8 || sizeof(void*) != 4, "layout");

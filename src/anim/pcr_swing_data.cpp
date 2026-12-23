@@ -27,7 +27,7 @@ extern "C" void* atFreeList_Alloc(void* array, int growBy);  // @ 0x822665C0  ne
 extern "C" void rage_free(void* pointer);                    // @ 0x820C00C0
 namespace rage {
 struct cmVec4;
-float AngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
+float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
 }
 
 float g_missSideLimit = 4.0f;                // @ 0x825C90BC
@@ -412,7 +412,7 @@ bool pcrSwingMissRangeHeading::Contains(const pongLerpEntry* ball, float* /*outS
 
     const vec3& back = m_creatureMatrix[2];
     alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back._pad };
-    float angle = rage::AngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
+    float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
                                      reinterpret_cast<const rage::cmVec4&>(forward));
     if (toBall.z * forward.x - toBall.x * forward.z < 0.0f)
         angle = -angle;

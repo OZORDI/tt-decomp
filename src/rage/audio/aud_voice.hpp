@@ -19,7 +19,7 @@ struct audBankEntry {
     int32_t m_sound;                // +0x08  passed to the driver
     uint8_t m_type;                 // +0x0C  1 for a sound effect, 2 for a stream
     bool    m_restartWhenAudible;   // +0x0D  a control that is silent stops, and plays again when it can be heard
-    int32_t m_unk10;                // +0x10  read from the bank's description file
+    int32_t m_length;               // +0x10  milliseconds, from the description file of the bank
 };
 
 /**

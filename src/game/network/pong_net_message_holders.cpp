@@ -50,9 +50,6 @@ void pongNetMessageHolderBase::DestroyAllPools() {
  * those of the holder, CreatePool, DestroyPool and Allocate; "inlined" means
  * that every caller has its own copy of Allocate. The type record of a class is
  * the 12 bytes in front of its holder.
- *
- * SwingStartedMessage (20 messages, holder @ 0x825D123C, CreatePool @ 0x823C1160,
- * DestroyPool @ 0x823C1230) is missing because the class is not decompiled yet.
  */
 // 0x825D0FFC, 0x823BFBA8, 0x823BFC00, inlined
 template class PooledNetMessage<HitDataMessage, PongNetMessage, 50>;
@@ -102,6 +99,8 @@ template class PooledNetMessage<ServeFaultMessage, PongNetMessage, 2>;
 template class PooledNetMessage<ServeLetMessage, PongNetMessage, 2>;
 // 0x825D1224, 0x823C1080, 0x823C3878, 0x823B9820
 template class PooledNetMessage<ExitPostGameMessage, PongNetMessage, 2>;
+// 0x825D123C, 0x823C1160, 0x823C1230, 0x823B9950
+template class PooledNetMessage<SwingStartedMessage, PongNetMessage, 20>;
 // 0x825D1254, 0x823C12E0, 0x823C13D0, 0x823BA560
 template class PooledNetMessage<JunkSwingStartedMessage, PongNetMessage, 20>;
 // 0x825D126C, 0x823C1438, 0x823C1628, 0x823BA750

@@ -13,6 +13,8 @@
 
 #include "game/player/pong_player.hpp"
 
+namespace rage { struct netBitBuffer; }
+
 /** Snapshot of a moving object at one time. */
 struct pongLerpEntry {
     float   m_time;            // +0x00
@@ -40,6 +42,10 @@ struct pongLerpEntry {
 
     /** Copies everything except padding. @ 0x820D6E58 */
     void CopyFrom(const pongLerpEntry& source);
+
+    /** Neither m_unk08 nor padding is sent; reading clears m_unk08. @ 0x821D6F40 */
+    void ReadFrom(rage::netBitBuffer* buffer);
+    void WriteTo(rage::netBitBuffer* buffer) const;    // @ 0x821D7010
 
     /** Blends time, position and rotation of two entries. @ 0x821D72C0 */
     void Blend(float t, const pongLerpEntry& first, const pongLerpEntry& second);
@@ -259,7 +265,6 @@ struct SwingPlan;    // anim/pcr_swing.hpp
 struct pcrSwingSet;
 
 void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime);     // @ 0x820D6EE0
-void pongLerpQueue_ProcessCamera(void* object, float minimumValue);            // @ 0x82167110
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
 void pongLerpQueue_3410_g(void* correction);                                   // @ 0x821D3410
 void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,

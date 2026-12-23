@@ -8,6 +8,8 @@
 
 #include <cmath>
 
+void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
+
 float ph_ClampAndSin(float t);  // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 
 namespace rage {
@@ -264,9 +266,11 @@ void cmApproach2::AllocateState() {
     m_pStartValue = std::make_unique<cmValue>(static_cast<cmDimType>(m_outputType));
 }
 
-/** cmApproach2::GetEasedTime @ 0x822794A8 | size: 0xC0 — unknown ease types act as kLinear, after a debug message. */
+/** cmApproach2::GetEasedTime @ 0x822794A8 | size: 0xC0 — unknown ease types act as kLinear. */
 float cmApproach2::GetEasedTime() const {
     switch (m_ease) {
+    case kLinear:
+        return m_time;
     case kEaseIn:
         return cmEaseIn(m_time);
     case kEaseOut:
@@ -274,6 +278,7 @@ float cmApproach2::GetEasedTime() const {
     case kEaseInOut:
         return cmEaseInOut(m_time);
     default:
+        rage_debugLog("Error: Invalid ease type");
         return m_time;
     }
 }

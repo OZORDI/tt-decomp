@@ -134,5 +134,6 @@ float cmEaseInOut(float t);  // @ 0x820CB768  (1 - cos(t * pi)) / 2
 
 float  cmLength(const cmVec4& v);
 cmVec4 cmNormalize(const cmVec4& v);
+float  cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned; 0 if either has no length
 
 }  // namespace rage

@@ -12,6 +12,7 @@
 
 #include "../audio/pong_audio_manager.hpp"
 #include "../match/match_score.hpp"
+#include "../network/pong_net_game_access.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include <cmath>
@@ -39,7 +40,6 @@ extern int32_t phBoundCapsule_7D90_g(void* activeCamera);                       
 extern void pg_7BD0_g(void* activeCamera, int32_t shot);                          // @ 0x821E7BD0  changes to a camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
-namespace pongnet { const char* FormatCurrentTime(); }                            // @ 0x82391480
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
 extern "C" bool pongPlayer_5800_h(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
 extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);                      // @ 0x820CE000  pongLerpEntry of the hit

@@ -5,7 +5,7 @@
 #pragma once
 
 #include "aud_voice.hpp"
-#include "rage/data/par_file_io.hpp"
+#include "rage/parFileIO.hpp"
 
 namespace rage {
 
@@ -226,8 +226,8 @@ public:
     virtual void Init(int32_t packetSize, const char* pSettingsName, audHeap* pSampleHeap,
                       audHeap* pDriverHeap);                      // [1] @ 0x82160280
     virtual void Update();                                               // [2] @ 0x82160518
-    virtual void PauseAll();                                             // [3] @ 0x82160578  pauses every group (was EnableAll)
-    virtual void ResumeAll();                                            // [4] @ 0x821605C8  resumes every group (was DisableAll)
+    virtual void PauseAll();                                             // [3] @ 0x82160578  every group
+    virtual void ResumeAll();                                            // [4] @ 0x821605C8  every group
     virtual void StopExcept(const audControlGroup* pGroup);              // [5] @ 0x82160618
 
     static void UpdateControls();                                        // @ 0x82161610

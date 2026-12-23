@@ -28,43 +28,38 @@ static Fn GetLevelFunction(int32_t slot) {
 }
 
 /**
- * cmProbe::Evaluate — the "evaluated" test is inlined in each getter; the query is @ 0x822796F0 | size: 0x184.
+ * cmProbe::Query @ 0x822796F0 | size: 0x188
  *
  * The level's functions have not been identified beyond their slots. They fill in the first 0x40 bytes of the probe,
  * and the constant arguments are passed as in the original (-1 and 7 look like type masks).
  */
-void cmProbe::Evaluate() {
-    if (m_evaluated) {
-        return;
-    }
-
+void cmProbe::Query() {
     void* const pLevel = lbl_826065E4;
     switch (m_shape) {
     case kSegment: {
-        using Fn = bool (*)(void*, const ProbeSegment*, cmProbe*, int32_t, void*, int32_t, int32_t);
+        using Fn = bool (*)(void*, const ProbeSegment*, cmProbe*, int32_t, uint32_t, int32_t, int32_t);
         const ProbeSegment segment = {m_start.GetVector(), m_end.GetVector()};
-        m_hit = GetLevelFunction<Fn>(22)(pLevel, &segment, this, 0, m_pUnk6C, -1, 7);
+        m_hit = GetLevelFunction<Fn>(22)(pLevel, &segment, this, 0, m_unk6C, -1, 7);
         break;
     }
     case kSweptSphere: {
-        using Fn = bool (*)(void*, cmVec4, cmVec4, float, cmProbe*, int32_t, void*, int32_t, int32_t, int32_t);
+        using Fn = bool (*)(void*, cmVec4, cmVec4, float, cmProbe*, int32_t, uint32_t, int32_t, int32_t, int32_t);
         const float radius = m_radius.GetFloat();
         const cmVec4 end = m_end.GetVector();
         const cmVec4 start = m_start.GetVector();
-        m_hit = GetLevelFunction<Fn>(26)(pLevel, start, end, radius, this, 0, m_pUnk6C, -1, 7, 0);
+        m_hit = GetLevelFunction<Fn>(26)(pLevel, start, end, radius, this, 0, m_unk6C, -1, 7, 0);
         break;
     }
     case kSphere: {
-        using Fn = bool (*)(void*, const cmVec4*, float, cmProbe*, int32_t, void*, int32_t, int32_t);
+        using Fn = bool (*)(void*, const cmVec4*, float, cmProbe*, int32_t, uint32_t, int32_t, int32_t);
         const float radius = m_radius.GetFloat();
         const cmVec4 center = m_start.GetVector();
-        m_hit = GetLevelFunction<Fn>(25)(pLevel, &center, radius, this, 0, m_pUnk6C, -1, 7);
+        m_hit = GetLevelFunction<Fn>(25)(pLevel, &center, radius, this, 0, m_unk6C, -1, 7);
         break;
     }
     default:
         break;
     }
-    m_evaluated = true;
 }
 
 // ── Probe operators ──────────────────────────────────────────────────────────────────────────────────────────────────

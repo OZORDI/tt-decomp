@@ -11,66 +11,9 @@
  */
 #pragma once
 #include <stdint.h>
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_scrn_trans_swipe.hpp"
 #include "game/pong_scrn_trans_crossfade.hpp"
-
-/**
- * pongDrawBucket — one named draw bucket, 0x1D8 bytes in the original.
- *
- * A bucket keeps two lists of renderables. g_phFrameIndex (0x826065DC) selects
- * the list being filled while the other one is drawn.
- * Layout from the constructor @ 0x82224F40 and pongDrawBucket_AddEntry.
- */
-struct pongDrawBucket {
-    struct List {
-        void** m_pEntries;          // +0x00
-        uint16_t m_size;            // +0x04  number of slots, the limit AddEntry checks
-        uint16_t m_capacity;        // +0x06  allocated slots
-    };
-
-    char m_name[0x20];              // +0x00
-    uint32_t m_unk20;               // +0x20
-    List m_lists[2];                // +0x24
-    int32_t m_entryCounts[2];       // +0x34
-    uint32_t m_unk3C;               // +0x3C
-    uint32_t m_unk40;               // +0x40
-    uint8_t m_unk44[2][200];        // +0x44  zeroed by the constructor
-    uint8_t m_unk1D4;               // +0x1D4 1; the manager clears it for buckets 12, 15 and 16
-
-    explicit pongDrawBucket(int size);      // @ 0x82224F40
-    ~pongDrawBucket();                      // @ 0x82225070
-
-    static void InitStatics();              // @ 0x822260B8, not lifted
-    void Load(void* tokenizer);             // @ 0x82225150, not lifted
-};
-
-// ── pongDrawBucketManager  [vtable @ 0x8204E280] ──────────────────────────
-//
-// The set of draw buckets named in "$/tune/settings/bucket.cfg".
-// g_pDrawBucketManager (0x826064F4) points to the single instance.
-// Layout from Load @ 0x82227430, the destructor @ 0x82227300 and AddEntry.
-struct pongDrawBucketManager {
-    uint32_t         m_unk04;               // +0x04
-    pongDrawBucket** m_pBuckets;            // +0x08  heap array [m_numBuckets]
-    uint16_t         m_numBuckets;          // +0x0C  1..32
-    uint16_t         m_bucketCapacity;      // +0x0E  allocated slots of m_pBuckets
-    char             m_configBasename[32];  // +0x10  "bucket"
-    char             m_configExt[32];       // +0x30  "cfg"
-    uint8_t          m_bEnabled;            // +0x50  AddEntry ignores everything while clear
-    uint8_t          m_unk51[7];            // +0x51
-    uint32_t         m_uiBucketMask;        // +0x58  1 << index of the bucket named "UI"
-    uint32_t         m_effectsBucketMask;   // +0x5C  1 << index of the bucket named "Effects"
-    uint8_t          m_unk60[8];            // +0x60
-    uint8_t          m_unk68;               // +0x68  non-zero makes the HUD draw at once instead of queueing
-
-    virtual ~pongDrawBucketManager();       // [0] @ 0x822272B0 (body 0x82227300)
-
-    void Load();                            // @ 0x82227430
-};
-
-// Adds a renderable to every bucket whose bit is set in bucketMask.
-// @ 0x822278D8
-void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
 
 // ── pongDrawable  [vtable @ 0x8204DB10] ──────────────────────────
 // KNOWN LIMITATION: 14 vtable slots remain unlifted. Tracked addresses:
@@ -122,27 +65,10 @@ struct pongLightGlowSquare {
     virtual void GetTypeName();       // [22] @ 0x8237c8e8 (was PostLoadChildren)
 };
 
-// ── pongPostEffects  [vtable @ 0x820342F0] ──────────────────────────
-struct pongPostEffects {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPostEffects();                  // [0] @ 0x8213f4b0
-};
-
 // ── pongRenderThread  [vtable @ 0x820581D8] ──────────────────────────
 // No virtual methods; real work lives in non-virtual pongRenderThread__Thread state machine. Dtor 0x822C05D8 is non-virtual.
 struct pongRenderThread {
     void**      vtable;           // +0x00
-};
-
-// ── pongRenderable  [vtable @ 0x82030F18] ──────────────────────────
-// Abstract interface marker — concrete subclass supplies dispatch. pongDrawable entries implement this.
-struct pongRenderable {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ── (1 slot, nullsub)
-    virtual void vfn_0();  // [0] nullsub
 };
 
 // ── pongScreenCapture  [vtable @ 0x8205B0EC] ──────────────────────────
