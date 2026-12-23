@@ -13,9 +13,12 @@
 #include "rage/sys_mem_simple_allocator.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
+#include "game/match/pong_context.hpp"
+#include "game/match/render_thread.hpp"
 #include "globals.h"
 #include "graphics/grc_setup.hpp"
 #include "rage/archives.hpp"
+#include "rage/dirty_disc.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/fiPackfile.hpp"
@@ -29,21 +32,6 @@
 extern "C" {
 void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0, empty in the shipped game
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
-void gameOptions_GetScreenSize(uint32_t* width, uint32_t* height);
-
-// The game shell. These are the methods of the class of 0x820274B4, in src/rage/render_loop.c.
-void pongShell_Constructor(gameLoop* shell);                // constructor @ 0x822BC2D0 (was gameLoop_init_C2D0)
-void shShell_Start(gameLoop* shell, void* params);          // [1]  @ 0x82228F30 (was gameLoop_Init_8F30)
-void shShell_Stop(gameLoop* shell);                         // [2]  @ 0x822294B8 (was gameLoop_Shutdown_94B8)
-void gameLoop_Tick(gameLoop* shell);                        // [4]  @ 0x822297D8
-void gameLoop_Update(gameLoop* shell);                      // [18] @ 0x82229768
-void gameLoop_PreRender(gameLoop* shell);                   // [21] @ 0x82229938
-void gameLoop_BeginRender(gameLoop* shell);                 // [23] @ 0x82229950
-void gameLoop_Render(gameLoop* shell, uint8_t isForced);    // [25] @ 0x82229A58
-void gameLoop_EndRender(gameLoop* shell);                   // [27] @ 0x82229AF8
-void gameLoop_PostRender(gameLoop* shell);                  // [29] @ 0x82229BA0
-void gameLoop_Present(gameLoop* shell);                     // [30] @ 0x82229F30
-void rage_render_default(void);                             // @ 0x822C08D8
 }
 
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
@@ -75,45 +63,12 @@ static sysParam s_ringBufferSegmentsOption("cbsegs");               // @ 0x825C9
 static sysParam s_noFaceBlinkOption("nofaceblink");                 // @ 0x825C9EC4
 extern sysParam g_clothNetOption;                                   // @ 0x825CB958
 
-static sysParam s_widthOption("width");                             // @ 0x825CB6F8
-static sysParam s_heightOption("height");                           // @ 0x825CB70C
-
-/** Part of the shell's Init, 0x82229048-0x82229074. Leaves a size without an option alone. */
-void gameOptions_GetScreenSize(uint32_t* width, uint32_t* height) {
-    s_widthOption.Get(reinterpret_cast<int&>(*width));
-    s_heightOption.Get(reinterpret_cast<int&>(*height));
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Main function of the game
 // ─────────────────────────────────────────────────────────────────────────────
 
 static const char s_discAssetFolder[] = "D:\\assets";               // @ 0x82027408
 static const char s_devkitAssetFolder[] = "T:\\pong\\assets";       // @ 0x82027414
-
-/** Settings of the shell (0x30 bytes). */
-struct GameShellParams {
-    int32_t m_unk00;                // +0x00
-    const char* m_iopModuleFolder;  // +0x04  not used on this console
-    const char* m_assetFolder;      // +0x08
-    const char* m_name;             // +0x0C
-    float m_unk10;                  // +0x10
-    int32_t m_unk14;                // +0x14
-    void (*m_callback)();           // +0x18
-    void* m_unk1C;                  // +0x1C
-    int32_t m_unk20;                // +0x20
-    sysMemSimpleAllocator* m_heap;             // +0x24
-    int32_t m_unk28;                // +0x28
-    int32_t m_unk2C;                // +0x2C
-};
-
-gameLoop* gameShell_Create();                       // operator new(0x250) and constructor 0x822BC2D0
-void gameShell_Delete(gameLoop* shell);             // [0] @ 0x822BC3D8
-
-/** The thread that draws while a level is loaded. In src/game/match/render_thread.cpp. */
-struct pongRenderThread;
-extern "C" void rage_render_scene(void* thread);    // @ 0x822C0B18
-extern "C" void rage_scene_cleanup(void* thread);   // @ 0x822C07E0
 
 /** The first archive is read into memory, so that its table of contents needs no disc access. */
 static void* LoadMainArchive(char (&name)[0x100]) {
@@ -159,18 +114,17 @@ static const char* GetAssetFolder() {
 
 /** A frame that is drawn without the render thread. */
 static void DrawFrame() {
-    rage_render_default();
-    if (g_pShell->m_bFramePresented == 0) {
-        gameLoop_Render(g_pShell, 1);
-        gameLoop_EndRender(g_pShell);
-        gameLoop_PostRender(g_pShell);
+    pongShell::NextFrame();
+    if (!g_pShell->m_bFramePresented) {
+        g_pShell->BeginDraw(true);
+        g_pShell->Draw();
+        g_pShell->EndDraw();
     }
 }
 
-/** The thread's byte +0x04 tells that it is running. */
-static void* GetRunningRenderThread() {
-    uint8_t* const thread = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_pShell->m_nUnknown556));
-    return thread != nullptr && thread[4] != 0 ? thread : nullptr;
+static pongRenderThread* GetRunningRenderThread() {
+    pongRenderThread* const thread = g_pShell->m_pRenderThread;
+    return thread != nullptr && thread->m_bRunning ? thread : nullptr;
 }
 
 /** main @ 0x820C0378 | size: 0x7C8 */
@@ -226,46 +180,46 @@ static int GameMain() {
     g_pMatchData = new MatchScore;
     g_pGameData->CreateManagers();
 
-    GameShellParams params = {};
-    params.m_unk00 = 5;
+    shShellParams params = {};
+    params.m_maxContexts = 5;
     params.m_iopModuleFolder = "T:\\pong\\bin\\iop\\modules";
     params.m_assetFolder = GetAssetFolder();
     params.m_name = "pong";
-    params.m_unk10 = 1.0f;
-    params.m_unk14 = 2;
+    params.m_framelock = 1.0f;
+    params.m_firstState = GAME_STATE_BOOT;
     params.m_callback = [] {};      // @ 0x8210CBD0, an empty function
-    params.m_unk1C = nullptr;
-    params.m_unk20 = 0x200;
+    params.m_demoText = nullptr;
+    params.m_maxShaderPresets = 0x200;
     params.m_heap = hasHeap ? &heap : nullptr;
     params.m_unk28 = 0x40;
     params.m_unk2C = 4;
-    g_pShell = gameShell_Create();
-    shShell_Start(g_pShell, &params);
-    g_pShell->m_bUpdateEnabled = 1;
+    g_pShell = new pongShell;
+    g_pShell->Start(&params);
+    g_pShell->m_bUpdateEnabled = true;
 
     if (IsStartedFromDisc()) {
         UnloadMainArchive(archiveMemory);
     }
 
-    g_pShell->m_bUnknown488 = 1;
+    g_pShell->m_bUnknown488 = true;
     do {
-        gameLoop_Update(g_pShell);
-        gameLoop_Tick(g_pShell);
-        gameLoop_PreRender(g_pShell);
-        gameLoop_BeginRender(g_pShell);
-        if (void* const thread = GetRunningRenderThread()) {
-            rage_render_scene(thread);
+        g_pShell->BeginUpdate();
+        g_pShell->Update();
+        g_pShell->EndUpdate();
+        g_pShell->BeginRender();
+        if (pongRenderThread* const thread = GetRunningRenderThread()) {
+            thread->Sync();
         } else {
             DrawFrame();
         }
-        gameLoop_Present(g_pShell);
-    } while (g_pShell->m_bUnknown488 != 0);
+        g_pShell->EndFrame();
+    } while (g_pShell->m_bUnknown488);
 
-    if (void* const thread = GetRunningRenderThread()) {
-        rage_scene_cleanup(thread);
+    if (pongRenderThread* const thread = GetRunningRenderThread()) {
+        thread->Stop();
     }
-    shShell_Stop(g_pShell);
-    gameShell_Delete(g_pShell);
+    g_pShell->Stop();
+    delete g_pShell;
     g_pShell = nullptr;
     delete static_cast<MatchScore*>(g_pMatchData);
     g_pMatchData = nullptr;

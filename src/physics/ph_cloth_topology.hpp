@@ -55,6 +55,7 @@ void phClothMesh_SwapVertices(phClothMesh* mesh, int a, int b, phClothTopology* 
 int  phClothMesh_GetThirdVertex(const phClothMesh* mesh, int triangle, int edge,  // @ 0x8233A5F0
                                 const phClothTopology* topology);
 void phClothMesh_ConstructPolygonMap(uint32_t* pointer);                                             // @ 0x8233A6D8
+void phClothMesh_FindPolygons(phClothMesh* mesh, const phBoundGeometryLayout* bound, const phMat44* matrix);  // @ 0x82339F50
 
 void phIntPairArray_SetCount(phClothArray* array, int count);                                        // @ 0x8233A660
 void phIntTripleArray_SetCount(phClothArray* array, int count);                                      // @ 0x8233EC88
@@ -78,6 +79,8 @@ void phVerletCloth_FixVertices(phVerletCloth* cloth, phClothArray* vertices, phC
 void phVerletCloth_BuildEdges(phVerletCloth* cloth, const float* compressWeights);                   // @ 0x8233F640
 void phVerletCloth_BuildSecondEdges(phVerletCloth* cloth, const phClothTopology* topology,  // @ 0x8233FC50
                                     const float* compressWeights, const float* lengthScales);
+void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth);                                            // @ 0x823406E8
+void phVerletCloth_CalcNormals(const phVerletCloth* cloth, phVec4* normals, const phClothTopology* topology);  // @ 0x82341C88
 int  phVerletEdges_Group(int count, phVerletEdge* edges, int unused, int fillVertex, int groupSize); // @ 0x8233F3D8
 
 } // namespace rage

@@ -119,14 +119,32 @@ struct ScheduledEvent {
     int32_t GetTimeOffset() const;           // @ 0x82452880
     void Cancel();                           // @ 0x824527C0
     void Schedule();                         // @ 0x824528A8
+
+protected:
+    void ConstructBase(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                       bool isInWaveList);   // @ 0x824526E8
 };
 static_assert(sizeof(ScheduledEvent) == 0x30, "ScheduledEvent is overlaid on guest memory");
 constexpr uint8_t kEventScheduled = 0x20;  // in ScheduledEvent::m_flags
 
+// The event that plays the wave of a simple sound. The rest of its class is not decompiled.
+struct PlayEvent : ScheduledEvent {
+    uint32_t m_unk30;     // +0x30
+    uint8_t  m_unk34;     // +0x34  from the data
+    uint32_t m_unk38;     // +0x38
+    uint32_t m_unk3C[3];  // +0x3C
+
+    PlayEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                         uint32_t unk38);    // @ 0x8245D3E8
+};
+static_assert(sizeof(PlayEvent) == 0x48, "PlayEvent is overlaid on guest memory");
+
 // The event that makes Track::ReleasePendingEvent load another wave.
 struct NextWaveEvent : ScheduledEvent {
-    uint32_t m_unk30;  // +0x30
-    int32_t  m_unk34;  // +0x34  0: the data has no offset of events at +0x29
+    int32_t  m_isUnconditional;  // +0x30
+    int32_t  m_unk34;            // +0x34  0: the data has no offset of events at +0x29
+
+    bool IsConditionMet();   // @ 0x8245A758
 };
 
 // Marker events are larger. A TransitionCue waits for them.
@@ -260,10 +278,14 @@ enum CueSlot : uint32_t {
     kSlotPrepareVariables    = 0x50,
     kSlotOnSoundDestroyed    = 0x54,
     kSlotUsesWaveBank        = 0x60,
+    kSlotGetLimitData        = 0x64,
+    kSlotHasInstanceLimit    = 0x68,
     kSlotOnStopped           = 0x6C,
     kSlotOnStarted           = 0x70,
     kSlotCheckInstanceLimit  = 0x74,
+    kSlotStartFadeIn         = 0x78,
     kSlotIsTransitionCue     = 0x7C,
+    kSlotGetReleaseWhenStopped = 0x80,
 };
 
 struct Cue {
@@ -318,7 +340,7 @@ struct Cue {
     Result PrepareVariables();                                  // @ 0x8244ED38
     void OnSoundDestroyed();                                    // @ 0x8244E138
     bool UsesWaveBank(const WaveBank* bank);                    // @ 0x8244E148
-    uint8_t* GetInstanceLimitData();                            // @ 0x8244F7B8
+    InstanceLimit* GetInstanceLimitData();                      // @ 0x8244F7B8
     void OnStopped();                                           // @ 0x8244E628
     void OnStarted();                                           // @ 0x8244E680
     LimitResult CheckInstanceLimit();                           // @ 0x8244F768

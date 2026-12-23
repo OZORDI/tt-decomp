@@ -33,8 +33,6 @@ void AllocateU32Buffer(XeBuffer* buffer, uint32_t capacity);
 void AllocateU32BufferZeroed(XeBuffer* buffer, uint32_t capacity);
 /** Allocates 6 words. @ 0x821362D0 */
 void AllocateFixed6Capacity24Bytes(XeBuffer* buffer);
-/** Allocates `elementCount` words and sets count and capacity to 0. @ 0x82134408 */
-void AllocateU32AlignedWithCounter(XeBuffer* buffer, uint32_t elementCount);
 
 /* These set the count, and allocate only if the array has no memory yet. */
 void EnsureBufferInit8(XeBuffer* buffer);                                  /* @ 0x820F0DA0 */

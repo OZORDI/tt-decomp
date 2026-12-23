@@ -41,6 +41,19 @@ extern "C" void rage_DebugLog(const char* format, ...) {
 
 extern "C" void nop_8240E6D0(const char* /*format*/, ...) {}
 
+/** rage_FatalError @ 0x823DA138 | size: 0x54 (was aud_A138) — stops the game, with the message only in a local buffer. */
+[[noreturn]] void rage_FatalError(const char* format, ...) {
+    char message[256];
+    message[sizeof(message) - 1] = '\0';
+    va_list arguments;
+    va_start(arguments, format);
+    std::vsnprintf(message, sizeof(message) - 1, format, arguments);
+    va_end(arguments);
+    for (;;) {
+        __asm__ volatile("" : : "r"(message) : "memory");
+    }
+}
+
 void rage_debugLog(const char* format, ...) {
     va_list arguments;
     va_start(arguments, format);
@@ -78,8 +91,6 @@ int main(int argc, char** argv) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 extern "C" {
-void* gameLoop_vtable_derived[16] = {nullptr};
-void* gameLoop_vtable_parent[16] = {nullptr};
 void* grcDisplay_vtable[16] = {nullptr};
 void* grcDisplay_vtable2[16] = {nullptr};
 void* hsmContext_vtable_init[16] = {nullptr};

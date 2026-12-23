@@ -14,8 +14,8 @@
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"
+#include "rage/at_pool.hpp"
 
-void atArray_ClearOwned16(void* pool);     // frees the memory of a pool @ 0x82122C00
 extern void* g_phContactGroupsPtr;      // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
 
 struct phImpactListLayout;
@@ -243,9 +243,9 @@ void phSimulator::Destruct() {
     phContactGroups* contacts = Contacts();
     if (contacts != nullptr) {
         rage_free(phGuestPtr(contacts->m_pConstraints));
-        void* pool = phGuestPtr(contacts->m_pConstraintPool);
+        atPoolBase* pool = phGuestPtr<atPoolBase>(contacts->m_pConstraintPool);
         if (pool != nullptr) {
-            atArray_ClearOwned16(pool);
+            pool->~atPoolBase();
             rage_free(pool);
         }
         rage_free(phGuestPtr(contacts->m_pWorkMemory));

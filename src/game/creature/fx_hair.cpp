@@ -6,7 +6,7 @@
 #include "fx_hair.hpp"
 
 #include "fx_cloth.hpp"
-#include "physics/ph_verlet_cloth.hpp"
+#include "physics/ph_cloth_topology.hpp"
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -28,10 +28,6 @@ extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      
 extern void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);
 /** Whether the rows are unit vectors at right angles. The tolerance is not used. @ 0x820FE710 */
 extern bool phMatrix33_IsOrthonormal(const phMat44* matrix, float tolerance);
-/** Forgets the speed of a cloth and its instance's. @ 0x823406E8 */
-extern void phVerletCloth_ResetMotion(ClothSimulation* simulation);
-/** Normals at the points of a cloth. @ 0x82341C88 */
-extern void phVerletCloth_CalcNormals(const ClothSimulation* simulation, phVec4* normals, const void* topology);
 
 namespace {
 
@@ -48,6 +44,15 @@ bool IsUnit(const phVec4& v) {
     return std::fabs(phDot3(v, v) - 1.0f) <= kUnitTolerance;
 }
 
+void SetIdentity(phMat44& matrix) {  // the w lanes of the rows stay undefined
+    for (int row = 0; row < 3; ++row) {
+        matrix.row[row].x = row == 0 ? 1.0f : 0.0f;
+        matrix.row[row].y = row == 1 ? 1.0f : 0.0f;
+        matrix.row[row].z = row == 2 ? 1.0f : 0.0f;
+    }
+    matrix.row[3] = phSplat(0.0f);
+}
+
 void TurnAbout(phMat44& matrix, const phVec4& axis, float angle) {
     alignas(16) phMat44 turn;
     Matrix_FromAxisAngle(&turn, &axis.x, angle);
@@ -59,6 +64,28 @@ void TurnAbout(phMat44& matrix, const phVec4& axis, float angle) {
 // ---------------------------------------------------------------------------
 // fxHair
 // ---------------------------------------------------------------------------
+
+/** fxHair::fxHair @ 0x820FEB38 | size: 0x320 (was pongShadowMap_EB38_p46) */
+fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map), m_unk14(map), m_unk1C(map) {
+    for (Segment*& segment : m_segments) {
+        rage::Relocate(segment, map);
+        if (segment != nullptr) {
+            rage::Relocate(segment->m_boneMatrix, map);
+        }
+    }
+    rage::Relocate(m_simulation, map);
+    if (m_simulation != nullptr) {
+        rage::phVerletCloth_Place(m_simulation->AsVerletCloth(), &map);
+    }
+    rage::Relocate(m_topology, map);
+    if (m_topology != nullptr) {
+        rage::phClothTopology_Place(m_topology, &map);
+    }
+    rage::Relocate(m_unk30[0], map);
+    rage::Relocate(m_unk30[1], map);
+    SetIdentity(m_turnedRootMatrix);
+    SetIdentity(m_turnedParentMatrix);
+}
 
 /** fxHair::~fxHair @ 0x820FEE58 | size: 0x21C (was atSingleton_EE58_fw) */
 fxHair::~fxHair() {
@@ -86,7 +113,7 @@ void fxHair::Init(const pongCreature* creature) {
         segment->m_boneMatrix = reinterpret_cast<phMat44*>(skeleton->m_boneMatrices[bone->m_index]);
         segment->m_localBone = &skeleton->m_localBones[bone->m_index];
     }
-    phVerletCloth_ResetMotion(m_simulation);
+    phVerletCloth_UpdateAfterJump(m_simulation->AsVerletCloth());
 }
 
 /** fxHair::Reset @ 0x820FF188 | size: 0xD4 (was game_F188) */
@@ -97,7 +124,7 @@ void fxHair::Reset() {
         AsVector(points.m_previousPositions[i]) = position;
         AsVector(points.m_positions[i]) = position;
     }
-    phVerletCloth_ResetMotion(m_simulation);
+    phVerletCloth_UpdateAfterJump(m_simulation->AsVerletCloth());
 }
 
 /** fxHair::Update @ 0x820FF260 | size: 0x4E4 (was phBoundCapsule_F260_g) */
@@ -140,7 +167,7 @@ void fxHair::Update() {
 
     // The air slows down what moves across the surface.
     auto* const normals = static_cast<phVec4*>(__builtin_alloca(points.m_count * sizeof(phVec4)));
-    phVerletCloth_CalcNormals(m_simulation, normals, m_topology);
+    phVerletCloth_CalcNormals(m_simulation->AsVerletCloth(), normals, m_topology);
     const float drag = g_timeManager.m_timeScale * kAirDrag;
     for (int i = m_simulation->m_firstFree; i < points.m_count; ++i) {
         phVec4& position = AsVector(points.m_positions[i]);

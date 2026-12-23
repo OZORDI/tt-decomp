@@ -127,7 +127,7 @@ void hudTrainingHUD::Update() {
     rage::swfCONTEXT* const movie = GetFlashContext();
     movie->Advance(kFrameSeconds, true, false);
 
-    if (g_pShell->_unk00C == GAME_STATE_GAME) {
+    if (g_pShell->m_currentState == GAME_STATE_GAME) {
         const ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
         if (CheckButtonPressed(&controller.m_pButtons[kPauseButton])) {
             PauseMatch(0);

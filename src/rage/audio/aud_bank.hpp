@@ -7,14 +7,13 @@
 #include "aud_string_map.hpp"
 #include "aud_voice.hpp"
 
-#include <string>
 
 namespace rage {
 
 /** audBank  [vtable @ 0x82035CB4] — a bank and the sounds in it. */
 class audBank {
 public:
-    explicit audBank(const char* pName) : m_name(pName ? pName : "") {}  // inlined in 0x82162DF0
+    explicit audBank(const char* pName) : m_name(pName) {}  // inlined in 0x82162DF0
     virtual ~audBank();                                                  // [0] @ 0x821645F8
     audBank(const audBank&) = delete;
     audBank& operator=(const audBank&) = delete;
@@ -33,7 +32,7 @@ public:
     int32_t     m_numEntries = 0;   // +0x14
     int32_t     m_packetSize = 0;   // +0x18  bytes that a stream reads at once
     int32_t     m_unk1C = 0;        // +0x1C  number of lines that the description file has after m_packetSize
-    std::string m_name;             // +0x20
+    audStringKey m_name;            // +0x20
     audStringMap<audBankEntry*> m_entries;  // +0x28
 };
 

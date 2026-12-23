@@ -66,7 +66,7 @@ void dialogManager::EnterDialogState() {
         rage_debugLog("Tried to enter dialog state, but there are no dialogs types to show!");
         return;
     }
-    if (g_pShell->_unk00C != GAME_STATE_DIALOG && g_pShell->_unk010 != GAME_STATE_DIALOG) {
+    if (g_pShell->m_currentState != GAME_STATE_DIALOG && g_pShell->m_requestedState != GAME_STATE_DIALOG) {
         fsmMachine_SetNextState(g_pShell, GAME_STATE_DIALOG);
     }
 }

@@ -574,6 +574,19 @@ XmlTree* const* FindCutSceneAnimation(const char* fileName) {
     return g_cutSceneAnimations.FindValue(fileName);
 }
 
+/** CreateCutSceneAnimations @ 0x82346C60 | size: 0xA0 (was xe_6C60) */
+void CreateCutSceneAnimations(int bucketCount) {
+    g_cutSceneAnimations.Reserve(static_cast<uint32_t>(bucketCount));
+}
+
+void DeleteCutSceneAnimations() {
+    g_cutSceneAnimations.ForEach([](XmlTree* animation) {
+        delete animation;
+        return false;
+    });
+    ForgetCutSceneAnimations();
+}
+
 /** ForgetCutSceneAnimations @ 0x823469F8 | size: 0x12C */
 void ForgetCutSceneAnimations() {
     g_cutSceneAnimations.Clear();
