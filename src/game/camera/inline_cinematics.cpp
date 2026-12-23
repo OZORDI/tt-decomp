@@ -400,7 +400,7 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
 
 /** pongInlineCinematics::HandleServe @ 0x82169E00 | size: 0x508 */
 bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
-    const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     const bool hasServeScenes = shot == 0 || shot == 1 || shot == 2;
     if (!hasServeScenes || IsSpectator() || IsReplay()) {
         return true;
@@ -501,7 +501,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         const float netTime = sample.m_time;
         cmVec4 position = ToVector(sample.m_position);
         const auto isShotFromEnd = [] {
-            const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+            const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
             return shot == 2 || shot == 5;
         };
 

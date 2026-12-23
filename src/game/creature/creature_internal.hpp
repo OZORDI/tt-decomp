@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstddef>
+#include "game/data/player_slots.hpp"
 #include <cstdint>
 #include <cstring>
 
@@ -68,13 +69,9 @@ struct MatchPlayer {
 };
 
 /** Players of the running match. @ *0x82606430 */
-struct MatchPlayerTable {
-    uint8_t      m_pad00[0x74];  // +0x00
-    MatchPlayer* m_players[4];   // +0x74
-    int32_t      m_slots[4];     // +0x84  index into m_players, per player index
-
-    MatchPlayer* GetPlayer(uint32_t playerIndex) const { return m_players[m_slots[playerIndex]]; }
-};
+inline MatchPlayer* GetMatchPlayer(uint32_t playerIndex) {
+    return reinterpret_cast<MatchPlayer*>(GetPlayerManager()->GetPlayer(static_cast<int>(playerIndex)));
+}
 
 /** Reference counting of rage::phArchetype: +0x1A holds the count. */
 struct phArchetypeRef {

@@ -10,6 +10,7 @@
 
 #include "physics/ph_world.hpp"
 #include "pong_ball_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -26,7 +27,7 @@ extern "C" int32_t g_unk82606580;         // @ 0x82606580  calls of ComputePostH
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
-extern bool  io_23E0();                    // @ 0x822823E0
+extern bool  IsOfflineMatch();                    // @ 0x822823E0
 extern void  ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time,
                                     bool unk, bool keepsQueue);                      // @ 0x82287B50
 extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
@@ -71,7 +72,7 @@ float WrapAngle(float angle) {
 
 /** Y of the net's top edge. The big ball gets another net. */
 float NetTop() {
-    const bool isBigBall = lbl_825C5EC8[0x30] && io_23E0();
+    const bool isBigBall = lbl_825C5EC8[0x30] && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
     return table->m_surfaceY + FieldAt<float>(ReadGuestPtr<void>(table, 0), isBigBall ? 0x84 : 0x80)
          + g_extraNetHeight;
@@ -559,7 +560,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     } else {
         CallVirtual(GuestPtr<void>(Ball()->m_pArchetype), 15, m_hit.m_gravity / g_gravity[1]);
         g_unk82606580 = 0;
-        if (FieldAt<int32_t>(g_pGameData, 0x38 + m_slot * 4) == 2)
+        if (g_pGameData->m_controlModes[m_slot] == 2)
             spin = m_hit.m_spinVelocity;
         else
             pongBallHitData::GetAngularVelocity(&m_hit.m_spinAxis, &spin, &m_hit, true);

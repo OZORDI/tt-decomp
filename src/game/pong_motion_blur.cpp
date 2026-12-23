@@ -24,6 +24,8 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 
 using rage::cmMatrix34;
 
@@ -246,8 +248,7 @@ void pongMotionBlur::Begin() {
     pongDrawBucket_SetDefaultStates(0);
     grcSetState(grcsColorWrite, 0);
     for (int i = 0; i < 2; ++i) {
-        const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * i);
-        void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+        void* const pPlayer = GetPlayerManager()->GetPlayer(i);
         if (pPlayer != nullptr) {
             void* const pCreature = Field<void*>(pPlayer, 0x1C4);
             if (Field<bool>(pCreature, 0xD4)) {
@@ -398,7 +399,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcSetState(grcsColorWrite, 0);
     } else {
         const auto& level = *static_cast<const pongLevelView*>(
-            xmlNodeStruct_GetChild(g_pLevelDataManager, Field<uint32_t>(g_pGameData, 0x28)));
+            xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level));
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }

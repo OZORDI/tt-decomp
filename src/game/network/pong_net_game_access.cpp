@@ -9,6 +9,8 @@
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/pong_controls.hpp"
 #include "rage/network/sn_session.hpp"
+#include "game/data/player_slots.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -21,7 +23,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 extern void* g_pMatchData;                    // @ 0x825EAB2C — match
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
-extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
 extern void* g_pBallPredictManager;           // @ 0x8271A2F8 — pongLerpCorrection
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
@@ -167,10 +168,9 @@ pongPlayer* FindPlayer(int networkIndex) {
     if (networkIndex != 0 && networkIndex != 1) {
         return nullptr;
     }
-    for (int offset : {0x74, 0x78}) {
-        void* player = Pointer(g_pPlayerMgr, offset);
+    for (PlayerView* const player : GetPlayerManager()->m_pPlayers) {
         if (Field<int32_t>(player, 0x1D8) == networkIndex) {
-            return static_cast<pongPlayer*>(player);
+            return reinterpret_cast<pongPlayer*>(player);
         }
     }
     nop_8240E6D0("No home player set");
@@ -178,9 +178,7 @@ pongPlayer* FindPlayer(int networkIndex) {
 }
 
 pongPlayer* GetPlayer(int playerIndex) {
-    constexpr int kPlayers = 0x74, kSlotOfPlayer = 0x84;
-    const auto slot = Field<int32_t>(g_pPlayerMgr, kSlotOfPlayer + playerIndex * 4);
-    return static_cast<pongPlayer*>(Pointer(g_pPlayerMgr, kPlayers + slot * 4));
+    return GetPlayerManager()->GetPlayer(playerIndex);
 }
 
 netPlayerHitRecord& PlayerHitRecord(void* player) {
@@ -188,8 +186,7 @@ netPlayerHitRecord& PlayerHitRecord(void* player) {
 }
 
 const float* PlayerPosition(void* player) {
-    const int entryOffset = (PlayerIndex(player) + 17) * 4;
-    return &Field<float>(Pointer(g_pGameData, entryOffset), 0x30);
+    return &g_pGameData->m_pPlayerMatrices[PlayerIndex(player)]->m_aRows[3].x;
 }
 
 void LockServe(void* player, int reason) {

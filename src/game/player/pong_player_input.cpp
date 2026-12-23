@@ -6,6 +6,7 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/pong_camera.hpp"
 
 #include <cmath>
 
@@ -103,13 +104,13 @@ void pongPlayer::OnButtonReleased() {
 }
 
 /**
- * pongPlayer_5800_h @ 0x82195800 | size: 0x90
+ * pongPlayer_CanSwing @ 0x82195800 | size: 0x90 (was pongPlayer_5800_h)
  *
  * Whether the player may swing: never while both bytes at +0xD4 and +0xD5 of
  * its shot entry are set, always in play modes 2, 3 and 4, otherwise while
  * the opponent has not reached the peak of its swing.
  */
-extern "C" bool pongPlayer_5800_h(pongPlayer* self) {
+extern "C" bool pongPlayer_CanSwing(pongPlayer* self) {
     const pongBallHitData* shot = ShotEntry(self->m_inputSlotIdx);
     if (shot->m_isLockingEnabled && shot->m_isLocked)
         return false;
@@ -126,10 +127,10 @@ void* gdShotMultiSet_Cast(void* shotSet) {
 }
 
 /** The shot set in use, one for a single player and one for two. Null when there is none of the right type. */
-static void* CurrentShotMultiSet(const void* activeCamera) {
+static void* CurrentShotMultiSet(const ActiveCamera* camera) {
     const pongMatchSlots* slots = MatchSlots();
     const bool hasTwoPlayers = slots->m_controlMode[0] == 1 && slots->m_controlMode[1] == 1;
-    const int32_t index = FieldAt<int32_t>(activeCamera, hasTwoPlayers ? 0x0C : 0x08);
+    const int32_t index = hasTwoPlayers ? camera->m_twoPlayerShotSet : camera->m_onePlayerShotSet;
     if (index == -1)
         return nullptr;
     void* shotSet = GuestPtr<void>(ReadGuestPtr<uint32_t>(g_pShotDataMgr, 0x2C)[index]);
@@ -138,13 +139,13 @@ static void* CurrentShotMultiSet(const void* activeCamera) {
 
 /** pongPlayer_7CC0_g @ 0x821E7CC0 | size: 0xCC. Whether +0x30 of the shot set in use is 0, true without one. */
 int32_t pongPlayer_7CC0_g(void* activeCamera) {
-    const void* shotSet = CurrentShotMultiSet(activeCamera);
+    const void* shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
     return !shotSet || FieldAt<int32_t>(shotSet, 0x30) == 0;
 }
 
-/** phBoundCapsule_7D90_g @ 0x821E7D90 | size: 0xC0. +0x28 of the shot set in use, the number of its current shot. */
-int32_t phBoundCapsule_7D90_g(void* activeCamera) {
-    const void* shotSet = CurrentShotMultiSet(activeCamera);
+/** ActiveCamera_GetShot @ 0x821E7D90 | size: 0xC0 (was phBoundCapsule_7D90_g). +0x28 of the shot set in use, the number of its current shot. */
+int32_t ActiveCamera_GetShot(void* activeCamera) {
+    const void* shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
     return shotSet ? FieldAt<int32_t>(shotSet, 0x28) : -1;
 }
 
@@ -199,7 +200,7 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     if (MatchSlots()->m_controlMode[slot] != 1)
         return 0;
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
-    const int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     const bool isSwapped = shot == 3 || shot == 4 || shot == 5;
     const ButtonState* buttons = record->m_pButtons;
     const float first = buttons[isSwapped ? 32 : 33].GetAxis();
@@ -208,8 +209,8 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     float stick[2];
     Vector2_ApplyDeadZone(raw, stick);
 
-    const bool keepsY = FieldAt<uint8_t>(g_pMatchConfig, 6)
-                     && (MatchSlots()->m_side[0] ^ FieldAt<uint8_t>(g_pMatchConfig, 5)) == slot;
+    const bool keepsY = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides
+                     && (MatchSlots()->m_side[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05) == slot;
     const float y = keepsY ? stick[1] : stick[1] * -1.0f;
     const float x = stick[0];
     const float lengthSquared = __builtin_fmaf(x, x, y * y);

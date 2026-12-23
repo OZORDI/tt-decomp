@@ -14,6 +14,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/screen_transition.hpp"
+#include "game/data/player_slots.hpp"
 
 extern void rage_debugLog(const char* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
@@ -72,18 +73,12 @@ struct drillPlayerView {
         uint8_t m_isEnabled;            // +0x18
     }* m_pReticle;                      // +0x1840
 };
-struct drillPlayerManagerView {
-    uint8_t m_pad00[0x74];
-    drillPlayerView* m_pPlayers[4];     // +0x74
-    int32_t m_activePlayer;             // +0x84
-};
 extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline drillPlayerView* ActivePlayer() {
-    const auto* manager = static_cast<const drillPlayerManagerView*>(g_pPlayerMgr);
-    return manager->m_pPlayers[manager->m_activePlayer];
+    return reinterpret_cast<drillPlayerView*>(GetPlayerManager()->GetPlayer(0));
 }
 inline const netPlayerHitRecord& LastHit(int playerIndex) {
     return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];

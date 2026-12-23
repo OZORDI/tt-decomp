@@ -9,6 +9,8 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_matrix.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -68,8 +70,7 @@ static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
 }
 
 static bool HasPlayer(const pongShadowMap& map, int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
+    return GetPlayerManager()->GetPlayer(player) != nullptr && map.m_bCastsShadow[player][g_phFrameCounter];
 }
 
 // ── Boxes ────────────────────────────────────────────────────────────────────────────────────────
@@ -383,7 +384,7 @@ void pongShadowMap::UpdateSceneBounds(int set) {
     m_sceneBounds.m_size = cmVec4();
     if (set == 0) {
         const bool showsOwnLevel = Field<bool>(g_pShell, 0x240);
-        if (!showsOwnLevel && Field<void*>(g_pLevelMgr, 0x44) != nullptr) {
+        if (!showsOwnLevel && static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable != nullptr) {
             m_sceneBounds.Add(m_pLevel->m_bounds[0]);
         }
         float radius = 0.0f;
@@ -432,8 +433,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
 
     PointRange range;
     bool isEmpty = true;
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    if (void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot)) {
+    if (void* const pPlayer = GetPlayerManager()->GetPlayer(player)) {
         void* const pSkeleton = Field<void*>(Field<void*>(pPlayer, 0x1C4), 0xAC);
         const cmMatrix34* const pMatrices = Field<const cmMatrix34*>(pSkeleton, 0x14);
         const int32_t* const bones = g_shadowBones[player];

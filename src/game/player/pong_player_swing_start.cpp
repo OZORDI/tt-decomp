@@ -27,7 +27,7 @@ extern uint8_t g_unk8260642E;   // @ 0x8260642E  log the time from the button pr
 extern uint8_t g_unk8260642F;   // @ 0x8260642F
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
-extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x82391510  the network time as text
+extern void* pongNet_GetTimeText(void* pongNet);                     // @ 0x82391510  the network time as text
 
 
 namespace {
@@ -103,7 +103,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     const int64_t ticks = static_cast<int64_t>(
         __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
     HitTiming(player)->m_startSwingDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kSecondsPerTick);
-    nop_8240E6D0("pongPlayer::StartSwing() %s", pongPlayer_1510_g(g_pPongNet));
+    nop_8240E6D0("pongPlayer::StartSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongPlayer_RememberStick(player);
     PostGameMessage(0x3844, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
@@ -211,7 +211,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
  * nothing for a shot that is final already.
  */
 void pongPlayer_FinalizeSwing(pongPlayer* player) {
-    nop_8240E6D0("pongPlayer::FinalizeSwing() %s", pongPlayer_1510_g(g_pPongNet));
+    nop_8240E6D0("pongPlayer::FinalizeSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     if (shot->m_flags & kFlagFinal)
         return;
@@ -539,7 +539,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
  * pongPlayer_RememberStick @ 0x82196180 | size: 0x140 (was pongPlayer_6180_g)
  *
  * Notes the direction of the left stick of a person when a swing starts, for
- * the change that pongPlayer_62C0_g watches for.
+ * the change that pongPlayer_SetOpponentUnk86 watches for.
  */
 void pongPlayer_RememberStick(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;

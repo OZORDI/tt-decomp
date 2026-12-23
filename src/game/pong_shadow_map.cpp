@@ -25,6 +25,10 @@
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -77,8 +81,7 @@ template <class T> static T& Field(void* pObject, size_t offset) {
 }
 
 static void* GetPlayer(int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+    return GetPlayerManager()->GetPlayer(player);
 }
 
 static bool ShowsOwnLevel() {
@@ -435,7 +438,7 @@ void pongShadowMap::UpdateNearestPlayer() {
     for (int player = 0; player < kPlayerCount; ++player) {
         distances[player] = 1e+08f;
         if (GetPlayer(player) != nullptr && m_bCastsShadow[player][g_phFrameCounter]) {
-            const cmMatrix34& matrix = *Field<const cmMatrix34*>(g_pGameData, 0x44 + 4 * player);
+            const cmMatrix34& matrix = *g_pGameData->m_pPlayerMatrices[player];
             const cmVec4 offset =
                 matrix.m_aRows[3] - pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
             distances[player] = std::sqrt(cmDot3(offset, offset));
@@ -478,11 +481,11 @@ void pongShadowMap::GenerateShadowMaps() {
         return;
     }
     m_pLevel = &m_pLevels[level];
-    const int ownLevel = Field<int32_t>(g_pLevelDataManager, 0x20);
+    const int ownLevel = g_pLevelDataManager->m_frontEndLevel;
     if (level == ownLevel || s_boneLevel != level || g_shadowBones[0][0] == -1) {
         UpdateBones();
         s_boneLevel = level;
-        if (level != Field<int32_t>(g_pLevelDataManager, 0x20)) {
+        if (level != g_pLevelDataManager->m_frontEndLevel) {
             level = -1;    // no shadows in the first frame of a level
         }
     }
@@ -587,7 +590,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
                                                          false);
     }
     if (drawsBall && m_pBall != nullptr && m_bCastsShadow[kPlayerCount][g_phFrameCounter] &&
-        pongGetCurrentLevelIndex() != Field<int32_t>(g_pLevelDataManager, 0x20)) {
+        pongGetCurrentLevelIndex() != g_pLevelDataManager->m_frontEndLevel) {
         m_pBall->DrawShadow(1, set == 0 ? 1.25f : 1.0f);
     }
 }
@@ -746,7 +749,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         grcDevice_SetClipPlaneEnable(0);    // so the planes have no effect
     } else {
         // The floor starts with the shadows that never change.
-        void* const pFloorShadow = Field<void*>(g_pLevelMgr, ShowsOwnLevel() ? 0x4C : 0x40);
+        void* const pFloorShadow = ShowsOwnLevel() ? static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pFrontEndLevel : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pLevel;
         if (m_textureVar != 0 && pFloorShadow != nullptr) {
             grcEffect::SetGlobalVar(m_textureVar, Field<grcTexture*>(pFloorShadow, 0x24));
         }
@@ -790,7 +793,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
             for (int player = 0; player < kPlayerCount; ++player) {
                 isDrawn[player] =
                     isDrawn[player] &&
-                    Field<const cmMatrix34*>(g_pGameData, 0x44 + 4 * player)->m_aRows[3].z * side > 0.0f;
+                    g_pGameData->m_pPlayerMatrices[player]->m_aRows[3].z * side > 0.0f;
             }
             if (isDrawn[2] && m_pBall->GetMatrix().m_aRows[3].y < g_shadowTableLimits.y - kPlaneDistance) {
                 m_accumulated[kTable + 2].m_center = cmVec4();
@@ -798,7 +801,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
                 isDrawn[2] = false;
             }
             if (!ShowsOwnLevel()) {
-                if (void* const pNet = Field<void*>(g_pLevelMgr, 0x44)) {
+                if (void* const pNet = static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable) {
                     g_pGrmOverrideShader = nullptr;
                     g_grmForcedVariant = g_netShadowVariant;
                     static_cast<pongShadowNet*>(pNet)->Draw();

@@ -16,6 +16,7 @@
 #include "../player/plyr_intensity_mgr.hpp"
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
+#include "game/data/player_slots.hpp"
 
 struct netRoundRobinData;
 
@@ -81,13 +82,6 @@ struct pongAudioPlayerView {
     rage::audVector m_unkF0;       // +0xF0  position of the matrix at +0xC0
     uint8_t         m_unk100[0x30];
     rage::audVector m_unk130;      // +0x130  position of the matrix at +0x100
-};
-
-/** Object at g_pPlayerMgr. */
-struct pongAudioPlayerListView {
-    uint8_t              m_unk00[0x74];
-    pongAudioPlayerView* m_apPlayers[4];     // +0x74
-    int32_t              m_aPlayerIndex[2];  // +0x84  in the previous array
 };
 
 /** Object at g_pOptionsData. */
@@ -159,8 +153,7 @@ inline int32_t GetRegionalBias(const gdLevelData& level, int32_t player) {
 }
 
 inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
-    const auto* const pPlayers = static_cast<const pongAudioPlayerListView*>(g_pPlayerMgr);
-    return pPlayers->m_apPlayers[pPlayers->m_aPlayerIndex[player]];
+    return reinterpret_cast<const pongAudioPlayerView*>(GetPlayerManager()->GetPlayer(player));
 }
 
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */

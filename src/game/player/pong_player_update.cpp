@@ -28,6 +28,7 @@
 #include "rage/time_manager.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 #include <cmath>
 
@@ -161,7 +162,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     pongPlayer_SendMovement(player);
     pongPlayer_UpdateAttachments(player);
     pongPlayer_UpdateFootSounds(player);
-    pongPlayer_E038(player);
+    pongPlayer_UpdateOnFire(player);
 
     // The hand holds the ball after the hit and before a serve.
     float hitTime = 0.0f;
@@ -267,7 +268,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
 
     const float elapsed = g_gameTime - player->m_unk18F8;
     if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
-        if (FieldAt<uint8_t>(g_pGameData, 0x14D) && g_gameLogicType == 0) {
+        if (g_pGameData->m_unk14D && g_gameLogicType == 0) {
             const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
             PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
         }
@@ -421,7 +422,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
         return;
     pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
     const bool isMoving = blender->m_pSwingData && FieldAt<uint8_t>(blender->m_pSwingData, 0x154);
-    if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_D738(blender)))
+    if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_IsPlayingAlternative(blender)))
         && !FieldAt<uint8_t>(lbl_8271A398, 0x1D0)) {
         return;
     }
@@ -467,9 +468,9 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     }
 }
 
-/** pongPlayer_E038 @ 0x8218E038 | size: 0x140 (was game_E038). Also passes the side of the player on to the level. */
-void pongPlayer_E038(pongPlayer* player) {
-    const float target = FieldAt<uint8_t>(g_pGameData, player->m_inputSlotIdx * 0x24 + 0xC4) ? 1.0f : 0.0f;
+/** pongPlayer_UpdateOnFire @ 0x8218E038 | size: 0x140 (was game_E038). Fades the fire of the player in or out and tells the level. */
+void pongPlayer_UpdateOnFire(pongPlayer* player) {
+    const float target = g_pGameData->m_unkAC[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
     float value = player->m_unk1968;
     if (value < target) {
         value = __builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, value);
@@ -485,7 +486,7 @@ void pongPlayer_E038(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
     const int32_t level =
-        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : FieldAt<int32_t>(g_pLevelMgr, 0x14);
+        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_unk1968);
 }
 

@@ -6,6 +6,7 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/pong_camera.hpp"
 
 #include <cmath>
 
@@ -363,7 +364,7 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
     }
 
     // Which way is left depends on the camera, for a person.
-    const bool isTurned = FieldAt<uint8_t>(g_pMatchConfig, 5) != 0;
+    const bool isTurned = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05 != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
         m_targetOffset.x = __builtin_fmaf(left, kStep, __builtin_fmaf(-right, kStep, m_targetOffset.x));

@@ -29,7 +29,7 @@ void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0
 // The swing plan. Its own code is in the player and animation areas.
 bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
 
-void pongPlayer_6D90_p46(void* bits, const void* sourceBits);             // @ 0x821D6D90
+void TimedBitSet_Copy(void* bits, const void* sourceBits);             // @ 0x821D6D90
 bool gdBallPredictData_2A50_g(netPlayerHitRecord* record, float mergeTime,
                               const netBallHitData* hit, bool startCorrection);   // @ 0x82282A50
 
@@ -152,7 +152,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     m_hasPredictionBits = false;
     m_time = pongnet::GetClock()->GetTime();
-    pongPlayer_6D90_p46(&m_predictionBits,
+    TimedBitSet_Copy(&m_predictionBits,
                         &Field<uint8_t>(pongnet::GetBallPrediction(), kPredictedBits));
 
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
@@ -273,7 +273,7 @@ void SwingStartedMessage::Use() {
     }
     pongnet::PostEvent(0x3844, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEvent40);
     if (m_hasPredictionBits) {
-        pongPlayer_6D90_p46(&Field<uint8_t>(pongnet::GetBallPrediction(), kPredictedBits),
+        TimedBitSet_Copy(&Field<uint8_t>(pongnet::GetBallPrediction(), kPredictedBits),
                             &m_predictionBits);
     }
 

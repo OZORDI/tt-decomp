@@ -21,6 +21,7 @@
 #include "ui/hud_match.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/camera/match_camera.hpp"
 
 #include <cmath>
 
@@ -41,11 +42,11 @@ extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each play
 extern void*       g_pOptionsData;           // @ 0x8271A364
 extern void*       g_pPongNet;               // @ 0x8271A328
 
-extern int32_t phBoundCapsule_7D90_g(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
+extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
-extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
-extern "C" bool pongPlayer_5800_h(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
+extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
+extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);         // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry of the hit
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
@@ -199,7 +200,7 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
 
     const pongMatchSlots* const slots = MatchSlots();
     const bool isOnePerson = (slots->m_controlMode[1] == 1) + (slots->m_controlMode[0] == 1) == 1;
-    int32_t shot = phBoundCapsule_7D90_g(g_pMatchConfig);
+    int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
     const uint32_t settingOffset = isOnePerson ? 0x40 : 0x44;
     const int32_t setting = FieldAt<int32_t>(g_pOptionsData, settingOffset);
 
@@ -214,8 +215,7 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
     if (pongPlayer_IsCameraChangePressed(player)) {
         shot = NextCameraShot(shot);
         static_cast<const ActiveCamera*>(g_pMatchConfig)->SelectShot(shot);
-        reinterpret_cast<CMtoCSAdapter::Tilt*>(static_cast<uint8_t*>(ReadGuestPtr<void>(g_pCameraMgr, 0x30)) + 0x1190)
-            ->LoadValues();
+        static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_swingTilt.LoadValues();
         pongAudioManager* const audio = static_cast<pongAudioManager*>(g_pAudioManager);
         audio->Play2dSound("HUD:CAMERA_CHANGE", ReadGuestPtr<rage::audControlGroup>(audio, 0x38), 0, 1.0f, 0.0f);
         isPlayerShot = IsPlayerShot(shot);
@@ -223,7 +223,7 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
 
     if (!isPlayerShot)
         return;
-    const int32_t current = phBoundCapsule_7D90_g(g_pMatchConfig);
+    const int32_t current = ActiveCamera_GetShot(g_pMatchConfig);
     if (current == 0 && setting == 1)
         FieldAt<int32_t>(g_pOptionsData, settingOffset) = 0;
     else if (current == 2 && setting == 0)
@@ -594,7 +594,7 @@ void pongPlayer_ReleaseStick(pongPlayer* player) {
     const float x = direction(STICK_X);
     const float y = direction(STICK_Y);
     if (player->m_unk1970 != x || player->m_unk1974 != y || standingTime > player->m_unk19AC)
-        pongPlayer_62C0_g(player, 1);
+        pongPlayer_SetOpponentUnk86(player, 1);
 }
 
 // ── Every frame ──────────────────────────────────────────────────────────
@@ -722,7 +722,7 @@ void UpdateStick(pongPlayer* player) {
         player->m_swingStrengthX = x;
         const float y = ControllerRecord_GetStickValue(controller, STICK_Y);
         player->m_swingStrengthY = y;
-        if (!FieldAt<uint8_t>(g_pMatchConfig, 5)) {
+        if (!static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05) {
             player->m_swingStrengthX = -x;
             player->m_swingStrengthY = -y;
         }
@@ -767,9 +767,9 @@ void pongPlayer_ProcessInput(pongPlayer* player) {
         && !(isPolled && (slots->m_controlMode[player->m_inputSlotIdx] == 2 || player->m_unk1988)))
         return;
 
-    const bool isReady = FieldAt<uint8_t>(g_pMatchConfig, 4) && !(shellState == 9 ? player->m_unk1DE : 1);
+    const bool isReady = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_isValid && !(shellState == 9 ? player->m_unk1DE : 1);
     const bool isActive = isReady || player->m_unk1988;
-    const bool canSwing = pongPlayer_5800_h(player) || player->CheckOpponentSwingApex();
+    const bool canSwing = pongPlayer_CanSwing(player) || player->CheckOpponentSwingApex();
     pongPlayer_UpdateCameraShot(player);
 
     if (MatchSlots()->m_controlMode[player->m_inputSlotIdx] == 2) {
@@ -824,7 +824,7 @@ void pongPlayer_ProcessInput(pongPlayer* player) {
     if (!player->m_pServeMeter->m_unk21 && !player->m_unk19C4)
         UpdateServeState(player, startsMeter);
 
-    if (!pongPlayer_5800_h(player))
+    if (!pongPlayer_CanSwing(player))
         return;
     if (!IsInServeMode(player) && player->m_pOpponent->m_pPlayerState->IsSwingTimerActive()) {
         if (player->m_unk19E1)

@@ -13,6 +13,7 @@
 #include "rage/animation/anim_player.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/creature/locomotion_controller.hpp"
 
 using namespace pongGuest;
 
@@ -50,54 +51,6 @@ bool pongPlayer_IsLocoStateReady(void* locoState) {
         && bytes[0x88] == 0
         && (flags & 0x04) == 0
         && (flags & 0x08) == 0;
-}
-
-/**
- * pongPlayer_ComputeSwingStrength @ 0x820D42E0 | size: 0x14C
- *
- * Computes the swing strength, then the target position it leads to:
- * position + direction * 0.5 * strength, clamped to the player's side.
- *
- * Strength by swing type (+0x24):
- *   0      0.0
- *   9      virtual slot 10 of the object at +0xC0, clamped to [0, limit]
- *   other  limit
- */
-void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
-                                     float* outStrength, vec3* outTarget) {
-    const auto* swingBytes = static_cast<const uint8_t*>(swingData);
-    const int32_t swingType = *reinterpret_cast<const int32_t*>(swingBytes + 0x24);
-
-    // fsel on -limit: negative limits become 0
-    limit = (-limit >= 0.0f) ? 0.0f : limit;
-
-    if (swingType == 0) {
-        *outStrength = kZero;
-    } else if (swingType == 9) {
-        const float value = CallVirtual<float>(ReadGuestPtr<void>(swingData, 0xC0), 10);
-        *outStrength = ClampToRange(value, 0.0f, limit);
-    } else {
-        *outStrength = limit;
-    }
-
-    const float strength = *outStrength;
-    const auto* direction = reinterpret_cast<const vec3*>(swingBytes + 0x180);
-    const void* creature = ReadGuestPtr<void>(swingData, 0x150);
-    const auto* position = reinterpret_cast<const vec3*>(
-        ReadGuestPtr<uint8_t>(creature, 0xA4) + 0x40);
-
-    outTarget->x    = position->x    + direction->x    * kHalf * strength;
-    outTarget->y    = position->y    + direction->y    * kHalf * strength;
-    outTarget->z    = position->z    + direction->z    * kHalf * strength;
-    outTarget->_pad = position->_pad + direction->_pad * kHalf * strength;
-
-    const int32_t playerIndex = *reinterpret_cast<const int32_t*>(
-        static_cast<const uint8_t*>(creature) + 0xCC);
-    vec3 lower, upper;
-    g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
-
-    outTarget->x = ClampToRange(outTarget->x, lower.x, upper.x);
-    outTarget->z = ClampToRange(outTarget->z, lower.z, upper.z);
 }
 
 /**
@@ -272,7 +225,7 @@ bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime) {
     if (!g_pGameData->IsOnlineMatch()) {
         auto* swingData = ReadGuestPtr<pongSwingData>(playerState, 0x94);
         vec3 target = {};
-        pongPlayer_ComputeSwingStrength(swingData, kSwingInputStrength, &strength, &target);
+        reinterpret_cast<pongLocomotionController*>(swingData)->PredictStop(kSwingInputStrength, &strength, &target.x);
 
         swingData->m_swingStrength = strength;
         swingData->m_bTriggered = 1;

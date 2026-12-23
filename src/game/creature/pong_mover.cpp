@@ -11,7 +11,7 @@
 #include "game/data/gd_game_data.hpp"
 
 extern "C" float g_hitVectorFlip[4];                    // @ 0x82606750, zero; a vector is flipped as g_hitVectorFlip - v
-extern void* g_pPlayerMgr;      // @ 0x82606430  MatchPlayerTable
+extern void* g_pPlayerMgr;      // @ 0x82606430
 
 /** Record of the character a player uses. */
 struct CharacterRecord;
@@ -87,7 +87,7 @@ void pongMover::Reset(bool isLocalPlayer) {
 
     if (!m_creature) {
         nop_8240E6D0("WTF");
-    } else if (((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(m_playerIndex)) {
+    } else if (GetMatchPlayer(m_playerIndex)) {
         pongCreature_RequestTeleport(m_creature, "pongMover::Reset", rest, false, true, false);
     }
 

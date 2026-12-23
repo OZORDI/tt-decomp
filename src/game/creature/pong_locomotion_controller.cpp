@@ -23,7 +23,7 @@
 #include "pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
 
-extern void* g_pPlayerMgr;              // @ 0x82606430  MatchPlayerTable
+extern void* g_pPlayerMgr;              // @ 0x82606430
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern "C" float g_frameTimer[24];      // @ 0x825CAEB8  timer; [2] is the length of a frame
 
@@ -357,7 +357,7 @@ int pongLocomotionController::GetSpeedIndex() {
     if (Slots().m_players[playerIndex].m_unk00 != 0) {
         return 3;
     }
-    const MatchPlayer* const player = ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(playerIndex);
+    const MatchPlayer* const player = GetMatchPlayer(playerIndex);
     if (player == nullptr) {
         return 0;
     }

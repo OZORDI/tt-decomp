@@ -18,6 +18,7 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/data/dat_parser.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -368,7 +369,7 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
 /** fxTrail::OnAdded @ 0x82382150 | size: 0xE0 — copies what is needed to draw the frame. */
 void fxTrail::OnAdded() {
     // Trails that refract are not shown in replays.
-    if (m_pData->m_isRefracting && FieldAt<int32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 1 && m_count > 0)
+    if (m_pData->m_isRefracting && GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kPlaying && m_count > 0)
         Reset();
     const uint32_t frame = g_phFrameIndex;
     m_frameCounts[frame] = m_count;

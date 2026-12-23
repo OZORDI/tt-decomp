@@ -22,6 +22,8 @@
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
+#include "game/camera/pong_camera.hpp"
+#include "game/camera/match_camera.hpp"
 
 #include <initializer_list>
 
@@ -387,7 +389,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     }
     player->m_playMode = 7;
     pongCreature_SetPlayMode(reinterpret_cast<pongCreature*>(player->m_pOpponent), 7);
-    ReadGuestPtr<int32_t>(g_pCameraMgr, 0x30)[0x81 + player->m_inputSlotIdx] = player->m_playMode;
+    static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->UpdateCreatureSlotAnims(1);
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);

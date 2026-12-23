@@ -4,6 +4,7 @@
  */
 
 #include "ai_player.hpp"
+#include "game/camera/pong_camera.hpp"
 
 #include <cmath>
 
@@ -54,7 +55,7 @@ void aiPlayer::SetSideSpin(float aimX) {
     const uint8_t side = MatchSlots()->m_side[m_pPlayer->m_inputSlotIdx];
     const bool isNegative = aimX < 0.0f;
     bool usePositiveX;
-    if (FieldAt<uint8_t>(g_pMatchConfig, 5) != side)
+    if (static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05 != side)
         usePositiveX = side ? !isNegative : isNegative;
     else
         usePositiveX = side ? isNegative : !isNegative;

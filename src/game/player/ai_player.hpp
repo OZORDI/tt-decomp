@@ -12,6 +12,7 @@
 #include "game/data/gd_ai_data_mgr.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/time_manager.hpp"
+#include "game/data/player_slots.hpp"
 
 struct aiPlayer;
 
@@ -318,9 +319,7 @@ inline const vec3& PlayerPosition(int32_t slot) {
 
 /** The player on the other side, null when there is none. */
 inline pongPlayer* GetOpponent(const pongPlayer* player) {
-    const uint32_t* const players = &pongGuest::FieldAt<uint32_t>(g_pPlayerMgr, 0x74);
-    const int32_t* const slotPlayers = &pongGuest::FieldAt<int32_t>(g_pPlayerMgr, 0x84);
-    return pongGuest::GuestPtr<pongPlayer>(players[slotPlayers[player->m_inputSlotIdx == 0 ? 1 : 0]]);
+    return GetPlayerManager()->GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0);
 }
 
 inline int32_t aiPlayer::GetLead() const {

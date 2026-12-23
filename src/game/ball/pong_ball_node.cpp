@@ -19,6 +19,7 @@
 #include "physics/ph_world.hpp"
 #include "rage/audio/aud_control.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -83,7 +84,7 @@ pongBallInstance* BallInstance() {
 }
 
 bool IsReplayPlaying() {
-    return FieldAt<int32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 1;
+    return GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kPlaying;
 }
 
 vec3 Cross(const vec3& a, const vec3& b) {
@@ -111,8 +112,8 @@ void SetIdentity(vec3 (&matrix)[4]) {
 
 }  // namespace
 
-/** Neither watched nor in training; the first test is not established. io_23E0 @ 0x822823E0 | size: 0x50 */
-bool io_23E0() {
+/** IsOfflineMatch @ 0x822823E0 | size: 0x50 (was io_23E0). Not in training either. */
+bool IsOfflineMatch() {
     return !g_pGameData->IsOnlineMatch() && g_gameLogicType == 0;
 }
 
@@ -236,15 +237,15 @@ void gmBallNode::Initialize() {
     FieldAt<uint32_t>(ReadGuestPtr<void>(g_phShadowState, 0x08), 0x460) = AddressOf(this);
     FieldAt<int32_t>(GuestPtr<void>(m_pObject), 0x0C) = 2;
 
-    FieldAt<float>(g_pGameData, 0x9C)    = m_gamePace;
-    FieldAt<float>(g_pGameData, 0xA0)    = m_gamePace;
-    FieldAt<float>(g_pGameData, 0x104)   = m_gamePaceFactor;
-    FieldAt<float>(g_pGameData, 0x108)   = m_gamePaceNormalBias;
-    FieldAt<float>(g_pGameData, 0x10C)   = m_gamePaceNetworkBias;
-    FieldAt<int32_t>(g_pGameData, 0x110) = m_gamePaceStart;
-    FieldAt<float>(g_pGameData, 0x114)   = m_minGamePaceDelta;
-    FieldAt<float>(g_pGameData, 0x118)   = m_maxGamePaceDelta;
-    FieldAt<float>(g_pGameData, 0x11C)   = m_networkFastestBallTravelTime;
+    g_pGameData->m_gamePace[0]    = m_gamePace;
+    g_pGameData->m_gamePace[1]    = m_gamePace;
+    g_pGameData->m_gamePaceFactor   = m_gamePaceFactor;
+    g_pGameData->m_gamePaceNormalBias   = m_gamePaceNormalBias;
+    g_pGameData->m_gamePaceNetworkBias   = m_gamePaceNetworkBias;
+    g_pGameData->m_gamePaceStart = m_gamePaceStart;
+    g_pGameData->m_minGamePaceDelta   = m_minGamePaceDelta;
+    g_pGameData->m_maxGamePaceDelta   = m_maxGamePaceDelta;
+    g_pGameData->m_fastestBallTravelTime   = m_networkFastestBallTravelTime;
     m_ballColorVar = grcEffect::LookupGlobalVar("Ball_Color", true);
 }
 
@@ -297,10 +298,10 @@ void gmBallNode::Reset() {
     m_fadeDuration = 0.0f;
     m_fadeTime     = -1.0f;  // @ 0x825C5938
 
-    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, FieldAt<int32_t>(g_pGameData, 0x28));
+    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level);
     grcEffect::SetGlobalVar(m_ballColorVar, FieldAt<FXLConstant>(level, 0x1710));
 
-    const bool isBigBall = io_23E0() && lbl_825C5EC8[0x30];
+    const bool isBigBall = IsOfflineMatch() && lbl_825C5EC8[0x30];
     GuestPtr<gmBallNode>(g_activeBallNodePtr)->SetScale(isBigBall ? 5.0f : 1.0f);  // @ 0x8202C504
 }
 
@@ -500,7 +501,7 @@ void* gmBallNode::NewInstance() {
 
 /** gmBallNode::SetTrails @ 0x82282010 | size: 0x100 */
 void gmBallNode::SetTrails(int32_t power) {
-    const int32_t look = io_23E0() && lbl_825C5EC8[0x48] ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
+    const int32_t look = IsOfflineMatch() && lbl_825C5EC8[0x48] ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
     for (const uint32_t& trail : m_pTrails) {
         if (trail == 0)
             continue;

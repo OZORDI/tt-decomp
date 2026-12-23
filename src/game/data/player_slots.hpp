@@ -13,6 +13,7 @@
 #include "scene/sg_node.hpp"
 
 class grmShaderGroup;
+struct pongPlayer;
 
 /** The part of a pongPlayer the screens touch. */
 struct PlayerView {
@@ -122,6 +123,9 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     /** Gives the players their sides and tells whether they are here or on another machine. @ 0x8218AF40 */
     void SetUpPlayers();
 
+    /** The player in a slot, null when there is none. Expanded inline in the original. */
+    pongPlayer* GetPlayer(int slot) const { return reinterpret_cast<pongPlayer*>(m_pPlayers[m_slotPlayers[slot]]); }
+
     void LoadAllCharacters();                               // @ 0x8218A060
     void LoadAllLowResCharacters();                         // @ 0x8218A108
     /** @ 0x8218A698 */
@@ -129,9 +133,12 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     void SetLoading(int slot, bool isLoading);              // @ 0x8218A438
     void StartLoad(int slot, int character, int variation, int lod);    // @ 0x8218A948
     bool UpdateLoad(int slot, int lod, bool isWaiting);     // @ 0x8218AB50  true when it is done
+    void UnloadCharacter(int slot, int lod);                // @ 0x8218AE10
     void CancelLoad(int slot, int lod);                     // @ 0x8218A1B0
     void FinishLoad(int slot, int lod);                     // @ 0x8218ACE0
     void StartLoader();                                     // @ 0x8218A490
+    /** Called when a controller has begun one of the stick movements. @ 0x8218AED0 */
+    static void OnSequenceEntered(const plrPlayerMgr* manager, int controller, const gdInputSeq* sequence);
     static void RunLoader(void* manager);                   // @ 0x821883D8  a thread
 
 private:

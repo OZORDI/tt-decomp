@@ -153,7 +153,7 @@ void pongRecoveryState_Start(void* recoveryState, const vec3* position,
         return;
 
     const uint32_t playerSlot = FieldAt<uint32_t>(recovery->m_pCreature, 0xCC);
-    if (!startClip || game_D388(recovery)) {
+    if (!startClip || pongRecoveryState_InvokeCallback(recovery)) {
         recovery->m_bForceBlock = 1;
         return;
     }
@@ -207,12 +207,12 @@ bool pongPlayer_IsWithinTimingWindow(void* recoveryState) {
 }
 
 /**
- * game_D388 @ 0x820DD388 | size: 0x60
+ * pongRecoveryState_InvokeCallback @ 0x820DD388 | size: 0x60 (was game_D388)
  *
  * Runs the event callback stored at +0x60 and tells whether it reported a
  * non-zero result. False when no callback is set (kind at +0x6C is 0).
  */
-bool game_D388(const void* recoveryState) {
+bool pongRecoveryState_InvokeCallback(const void* recoveryState) {
     if (FieldAt<int32_t>(recoveryState, 0x6C) == 0)
         return false;
 
@@ -230,7 +230,7 @@ bool game_D388(const void* recoveryState) {
  */
 void pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool useAlternate) {
     const int32_t slot = static_cast<const pongCreature*>(recovery->m_pCreature)->m_playerIndex;
-    if (recovery->m_bForceBlock && startClip && !game_D388(recovery)) {
+    if (recovery->m_bForceBlock && startClip && !pongRecoveryState_InvokeCallback(recovery)) {
         recovery->m_bForceBlock = 0;
         pongRecoveryState_Start(recovery, &FieldAt<vec3>(MatchSlots()->m_pTransform[slot], 0x30), startClip, useAlternate);
     }

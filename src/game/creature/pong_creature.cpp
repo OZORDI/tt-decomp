@@ -45,7 +45,7 @@
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
-extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
+extern void* g_pPlayerMgr;           // @ 0x82606430
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
 extern uint32_t g_gameBallStatePtr;  // @ 0x8271A2F4  guest address of a pointer to the ball
@@ -245,7 +245,7 @@ void pongCreature::Draw(const float*, int bucket) {
     drawable->SetBoneMatrices(matrices, -1);
 
     auto* const player = reinterpret_cast<pongPlayer*>(
-        static_cast<const MatchPlayerTable*>(g_pPlayerMgr)->GetPlayer(m_playerIndex));
+        GetMatchPlayer(m_playerIndex));
     if (isFirst) {
         uint8_t& isPoseNew = player->m_isPoseNew[g_phFrameCounter];
         const float (*last)[16] = m_skinMatrices[isPoseNew ? g_phFrameCounter : kLastDrawnMatrices];
@@ -413,7 +413,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         }
     }
 
-    MatchPlayer* player = ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
+    MatchPlayer* player = GetMatchPlayer(creature->m_playerIndex);
     for (int i = 0; i < player->m_partCount; i++) {
         player->m_parts[i]->m_wasTeleported = 1;
     }
@@ -487,7 +487,7 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
     }
 
     const MatchPlayer* const player =
-        ((const MatchPlayerTable*)g_pPlayerMgr)->GetPlayer(creature->m_playerIndex);
+        GetMatchPlayer(creature->m_playerIndex);
     if (player->m_hair) {
         RotatePoints(player->m_hair->m_hairs[0]->m_simulation->m_points, turn);
     }

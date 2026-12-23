@@ -16,6 +16,7 @@
 #include "game/network/pong_network_helpers.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_field_access.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 #include <new>
@@ -24,7 +25,7 @@ using namespace pongGuest;
 
 extern void* g_pPongNet;                                      // @ 0x8271A328
 extern uint32_t g_phSimulatorPtr;                             // @ 0x825F5BD0  guest address
-extern void* pongPlayer_1510_g(void* self);                   // @ 0x82391510  text of the network time
+extern void* pongNet_GetTimeText(void* self);                   // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
@@ -146,7 +147,7 @@ gdBallPredictData* gdBallPredictData::Construct() {
 
 /** gdBallPredictData::Reset @ 0x821D7750 | size: 0xF0 (was game_7750). `caller` is only logged. */
 void gdBallPredictData::Reset(const char* caller) {
-    nop_8240E6D0("%s called BallPredictData::Reset() %s", caller, pongPlayer_1510_g(g_pPongNet));
+    nop_8240E6D0("%s called BallPredictData::Reset() %s", caller, pongNet_GetTimeText(g_pPongNet));
     m_queue.m_ring.m_count = 0;
     m_queue.m_ring.m_readIndex = 0;
     m_queue.m_ring.m_writeIndex = 0;
@@ -498,7 +499,7 @@ void gdBallPredictData::AddBounce(int32_t index) {
     const pongLerpEntry& sample = m_queue.m_ring.At(index);
     pongPredictedBounce& bounce = m_bounces[m_bounceCount++];
     bounce.m_time = sample.m_time;
-    bounce.m_isServerSide = FieldAt<uint8_t>(g_pGameData, 0x40) == (sample.m_position.z > 0.0f ? 1 : 0);
+    bounce.m_isServerSide = g_pGameData->m_unk40[0] == (sample.m_position.z > 0.0f ? 1 : 0);
 }
 
 /** gdBallPredictData::CollectBounces @ 0x821D90B8 | size: 0x108 (was ballPredict_90B8_fw) */

@@ -70,7 +70,7 @@ static_assert(offsetof(pongLevelView, m_otherLights) == 0xDE0, "wrong pongLevelV
 static_assert(offsetof(pongLevelView, m_bAdaptsLuminance) == 0x1705, "wrong pongLevelView layout");
 
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);    // @ 0x821DC2A0  a level
-extern void* g_pLevelDataManager;    // @ 0x8271A310
+extern class gdLevelDataManager* g_pLevelDataManager;    // @ 0x8271A310
 extern void* g_pLevelMgr;            // @ 0x82606564
 extern void* g_pShell;               // @ 0x825EAB30
 

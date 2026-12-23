@@ -22,6 +22,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "game/data/player_slots.hpp"
 
 class pongPlayer;
 
@@ -46,13 +47,6 @@ namespace {
 constexpr float kPi = 3.14159274f;
 constexpr float kDegreesToRadians = 0.01745329238474369f;
 constexpr float kLowestPosition = -1000.0f;     // an animation without a position has -1001
-
-struct PlayerTableView {
-    uint8_t     m_unk00[0x74];
-    pongPlayer* m_pPlayers[2];          // +0x74
-    uint8_t     m_unk7C[8];
-    int32_t     m_slots[2];             // +0x84  index into m_pPlayers for each player
-};
 
 const char* GetCharacterName(int playerId) {
     return static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, playerId))->m_pInfo->m_costumeNames[0];
@@ -453,8 +447,7 @@ void pongCSActionIf::Play() {
             break;
 
         case gdCSActionIfData::kIsServer: {
-            const PlayerTableView* const players = static_cast<const PlayerTableView*>(g_pPlayerMgr);
-            PlayBranch(pongPlayer_IsServing(players->m_pPlayers[players->m_slots[m_pData->m_playerId]]));
+            PlayBranch(pongPlayer_IsServing(GetPlayerManager()->GetPlayer(m_pData->m_playerId)));
             break;
         }
 

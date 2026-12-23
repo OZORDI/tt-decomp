@@ -15,6 +15,8 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "../match/match_score.hpp"
 #include "../match/pong_context.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -117,8 +119,7 @@ const plyrIntensityFactors& Factors(const plyrIntensityMgr* manager, int32_t pla
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    const int32_t player = FieldAt<int32_t>(g_pPlayerMgr, 0x84 + 4 * slot);
-    return ReadGuestPtr<pongPlayer>(g_pPlayerMgr, 0x74 + 4 * player);
+    return GetPlayerManager()->GetPlayer(slot);
 }
 
 /** Matrix of the ball. */
@@ -233,7 +234,7 @@ void plyrIntensityMgr::Update() {
     if (MatchSlots()->m_unk014 > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
         return;
 
-    if (FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 0 && !FieldAt<uint8_t>(g_pCutScenePlayer, 0x08) &&
+    if (GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording && !FieldAt<uint8_t>(g_pCutScenePlayer, 0x08) &&
         m_isDecaying) {
         const float step = g_cm_frameTime;
         for (int32_t i = 0; i < 2; ++i) {

@@ -15,6 +15,7 @@
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <cmath>
 
@@ -40,7 +41,6 @@ constexpr float kFloorMargin   = 0.01f;   // @ 0x825C8078
 constexpr float kShortWidth    = 1.36f;   // @ 0x825C7554
 constexpr float kShortLength   = 1.71f;   // @ 0x825C7558
 constexpr int   kMaxSamples    = 120;
-constexpr uint32_t kReplayIsPlaying = 0x68CF0;
 
 /** Result of a bound's sweep test. */
 struct SweepHit {
@@ -368,13 +368,13 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     game_3860(g_pBallPredictManager, 1, "ballPredict::ProcessHit");
 
     const float paceShare  = ClampToRange(pace, -1.0f, 1.0f);
-    const float paceFactor = FieldAt<float>(g_pGameData, 0x104);
+    const float paceFactor = g_pGameData->m_gamePaceFactor;
     const float timeFactor = paceShare <= 0.0f ? (paceFactor - 1.0f) * std::fabs(paceShare) + 1.0f
                                                : (1.0f / paceFactor - 1.0f) * paceShare + 1.0f;
     State()->m_sampleTime = 1.0f / FieldAt<float>(g_pShell, 0x208) * timeFactor;
     CorrectedPath()->PushSample(first);
 
-    if (time < 0.0f && FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), kReplayIsPlaying) == 0 && first.m_time != MatchTime()) {
+    if (time < 0.0f && GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
         pongReplayBuffers* const replay = GuestPtr<pongReplayBuffers>(g_pReplayMgr);
         if (hit->m_flags & pongBallHitData::kFlagServe)
             pongLerpPoint_RemoveAt(&replay->m_ballPoints, replay->m_ballPoints.m_count - 1);
@@ -383,7 +383,7 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
         point.m_unk04   = first.m_unk04;
         point.m_blended = first.m_position;
         point.m_stepped = first.m_angularVelocity;
-        if (FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), kReplayIsPlaying) == 0)
+        if (GuestPtr<gdReplayMgr>(g_pReplayMgr)->m_state == gdReplayMgr::kRecording)
             pongReplay_RecordBallPoint(replay, &point);
     }
 
@@ -566,7 +566,7 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
     }
 
     const bool isOtherSideNegative =
-        FieldAt<uint8_t>(g_pGameData, 0x40 + (g_currentInputSlot == 0 ? 1 : 0)) == 0;
+        g_pGameData->m_unk40[g_currentInputSlot == 0 ? 1 : 0] == 0;
     if (!path->MayStillReachSide(isOtherSideNegative)) {
         Outcome(path) |= gdBallPredictData::kOutcomeKnown;
         Outcome(path) |= gdBallPredictData::kOutcomeFault;
@@ -723,7 +723,7 @@ void BallPath_UpdateBall() {
         fallsBelowTable = std::fabs(from.y) >= tableHeight && std::fabs(to.y) < tableHeight;
         leavesTableEnd  = std::fabs(from.z) < tableEnd && std::fabs(to.z) >= tableEnd;
         hitsFloor       = from.y > BallRadius() && to.y <= BallRadius();
-        slot = (to.z > 0.0f ? 1 : 0) != FieldAt<uint8_t>(g_pGameData, 0x40) ? 1 : 0;
+        slot = (to.z > 0.0f ? 1 : 0) != g_pGameData->m_unk40[0] ? 1 : 0;
         void* const player = ReadGuestPtr<void>(g_pGameData, 0x44 + slot * 4);
         const float behindPlayer = std::fabs(FieldAt<float>(player, 0x38)) + 1.0f;
         passesPlayer = std::fabs(from.z) < behindPlayer && std::fabs(to.z) >= behindPlayer;

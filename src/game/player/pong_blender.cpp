@@ -16,6 +16,7 @@
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/sys_param.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <initializer_list>
 
@@ -275,8 +276,8 @@ AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* fra
     return result;
 }
 
-/** pongBlender_D738 @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
-int pongBlender_D738(pongPlayerState* blender) {
+/** pongBlender_IsPlayingAlternative @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
+int pongBlender_IsPlayingAlternative(pongPlayerState* blender) {
     if (FieldAt<float>(blender, 0xA8) > 0.0f || FieldAt<float>(blender, 0xA8) != FieldAt<float>(blender, 0xA8)) {
         const pongSwingData* movement = blender->m_pSwingData;
         if (FieldAt<uint8_t>(movement, 0x154)) {
@@ -299,7 +300,7 @@ void pongBlender_GetHeldBallMatrix(pongPlayerState* blender, phMat44* outMatrix)
     BallAttachment(blender)->GetBoneMatrix(&hand, skeleton);
     BallAttachment(blender)->GetPropMatrix(outMatrix, skeleton);
 
-    const float scale = FieldAt<float>(GuestPtr<void>(g_activeBallNodePtr), 0x8C);
+    const float scale = GuestPtr<gmBallNode>(g_activeBallNodePtr)->m_scale;
     const float distance = (1.0f - 1.0f / scale) * BallRadius();
     outMatrix->row[3].x += hand.row[0].x * distance;
     outMatrix->row[3].y += hand.row[0].y * distance;

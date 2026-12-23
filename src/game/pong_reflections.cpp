@@ -19,9 +19,12 @@
 #include "graphics/pong_light_glow.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 
 extern "C" const float g_identityMatrix[16];                       // @ 0x825CB800
-extern void* g_pGameData;                                          // @ 0x825EAB28
+extern class gdGameData* g_pGameData;                                          // @ 0x825EAB28
 extern void* g_pPlayerMgr;                                         // @ 0x82606430
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
@@ -52,8 +55,7 @@ template <class T> static T& Field(void* pObject, size_t offset) {
 }
 
 static void* GetPlayer(int player) {
-    const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * player);
-    return Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+    return GetPlayerManager()->GetPlayer(player);
 }
 
 static bool IsBehind(const FXLConstant& plane, const rage::cmVec4& point) {
@@ -267,7 +269,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             if (pPlayer == nullptr || !pShadowMap->m_bCastsShadow[i][g_phFrameCounter]) {
                 continue;
             }
-            rage::cmMatrix34 matrix = *Field<const rage::cmMatrix34*>(g_pGameData, 0x44 + 4 * i);
+            rage::cmMatrix34 matrix = *g_pGameData->m_pPlayerMatrices[i];
             pongCreature* const pCreature = Field<pongCreature*>(pPlayer, 0x1C4);
             Matrix_PostMultiply(&matrix, &m_mirror);
             if (!isFloor) {
@@ -297,7 +299,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     grcState_SetLightingGroup(lights);
 
     // The level behind the menus has no ball.
-    const auto isFrontEndLevel = [levelIndex] { return levelIndex == Field<int32_t>(g_pLevelDataManager, 0x20); };
+    const auto isFrontEndLevel = [levelIndex] { return levelIndex == g_pLevelDataManager->m_frontEndLevel; };
     if (!isFrontEndLevel()) {
         lights.m_lights[0].m_intensity *= kBallBrightness;
         for (int i = 0; i < 3; ++i) {

@@ -450,7 +450,7 @@ struct pongPlayer {
     pongDeferredCall    m_deferredCall;      // +0x1978
     float               m_unk1984;           // +0x1984
     uint8_t             m_unk1988;           // +0x1988
-    uint8_t             m_unk1989;           // +0x1989  set while a reset is pending (pongPlayer_62C0_g)
+    uint8_t             m_unk1989;           // +0x1989  set while a reset is pending (pongPlayer_SetOpponentUnk86)
     uint8_t             _pad198A[2];         // +0x198A
     int32_t             m_unk198C;           // +0x198C
     uint8_t             _pad1990[20];        // +0x1990
@@ -591,8 +591,6 @@ extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
 bool pongPlayer_IsLocoStateReady(void* locoState);                    // @ 0x820D6AA0
-void pongPlayer_ComputeSwingStrength(void* swingData, float limit,
-                                     float* outStrength, vec3* outTarget); // @ 0x820D42E0
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
 bool pongPlayer_ProcessSwingInput(pongPlayer* player, float startTime); // @ 0x820C73E8
 bool pongAnimState_StartClip(void* animState, float startTime);       // @ 0x820DC7A0

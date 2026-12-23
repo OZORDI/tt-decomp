@@ -20,7 +20,7 @@ extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinemati
 extern void* g_pIntensityMgr;                // @ 0x8271A308
 extern "C" void nop_8240E6D0(const char* format, ...);    // debug text, compiled out
 
-int32_t phBoundCapsule_7D90_g(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
+int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
 
 namespace inlineCinematicParts {
 

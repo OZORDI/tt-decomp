@@ -56,7 +56,7 @@ const void* CharacterStats(uint32_t playerIndex) {
 
 /** The character's attributes do not count for this player. */
 bool IgnoresStats(uint32_t playerIndex) {
-    return FieldAt<uint8_t>(g_pGameData, 0xC4 + playerIndex * 0x24) != 0;
+    return g_pGameData->m_unkAC[playerIndex][2].m_isSet;
 }
 
 float Clamp(float value, float lower, float upper) {
@@ -199,7 +199,7 @@ void pongCreature::UpdatePose() {
             (blender->IsSwingTimerActive() || blender->IsRecovering() || blender->IsSwingPhaseBlocked())) {
             const bool clampToCourt = blender->IsSwingPhaseBlocked();
             const vec3 movement = blender->GetSwingTargetVector();
-            pongPlayer_B208_g(m_mover, &movement, clampToCourt);
+            pongMover_Move(m_mover, &movement, clampToCourt);
         }
     }
 
@@ -250,7 +250,7 @@ void pongCreature::StartEmote(bool resetSimulated) {
     pongPlayerState* const blender = static_cast<pongPlayerState*>(m_animBlock);
     float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original
     if (CallVirtual<bool>(blender->m_pCreatureState, 5, clip, motion, request.m_startTime)) {
-        if (auto* const face = FieldAt<pcrFaceAnimBlender*>(blender, 0x84)) {
+        if (auto* const face = GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)) {
             face->StartEmote(clip->m_name, request.m_startTime);
         }
     }
