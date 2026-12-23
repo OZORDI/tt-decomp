@@ -17,6 +17,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/data/gd_char_emotion.hpp"
 #include "game/data/player_slots.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
@@ -27,14 +28,10 @@ extern float lbl_825CAEB8[];            // @ 0x825CAEB8  frame timer; [2] is the
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
-extern void* g_charViewData_ptr;        // @ 0x8271A2F0  see MatchFlowView
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern const char* g_optionNoPlayerDraw[4];  // @ 0x825C9F28  [1] is the value; if set the players stay hidden
 
-extern uint32_t g_charViewSelectCounter;    // @ 0x82606490
-extern uint32_t g_charViewSelectFlag;       // @ 0x82606494
-extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8
 
 extern "C" {
 extern "C" char* rage_strDuplicate(const char* text);  // @ 0x820C29E0
@@ -66,18 +63,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-/** What the first word of g_charViewData_ptr's object is for is not known. 0x34 bytes are used here. */
-struct MatchFlowView {
-    uint32_t m_unk00;
-    struct Player {
-        int32_t m_unk00[2];
-        float   m_unk08;                    // +0x0C of the object for the first player
-        float   m_unk0C;
-    } m_players[2];                         // +0x04
-    float m_unk24[4];                       // +0x24
-};
-static_assert(sizeof(MatchFlowView) == 0x34, "MatchFlowView");
 
 struct BackgroundsView {
     uint8_t m_unk00[0x40];
@@ -169,24 +154,6 @@ xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {     // @ 0x8230A598
 
 xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
     return new charViewCharData;
-}
-
-/**
- * pongCharViewState_A570 @ 0x8240A570 | size: 0x8C
- *
- * Resets the object at 0x8271A2F0, except for its first word, and what is
- * remembered about the last selection. The original writes every field twice.
- */
-void ResetSelection(MatchFlowView* flow) {
-    for (MatchFlowView::Player& player : flow->m_players) {
-        player = {};
-    }
-    for (float& value : flow->m_unk24) {
-        value = 0.0f;
-    }
-    g_charViewSelectCounter = 0;
-    g_charViewSelectFlag = 0;
-    g_selectedCharacterIndex = -1;
 }
 
 }  // namespace
@@ -646,7 +613,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearPlayerFlags(GetSlotPlayer(slot));
 
-    static_cast<MatchFlowView*>(g_charViewData_ptr)->m_players[slot].m_unk08 = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
+    g_pCharEmotionManager->m_players[slot].m_sweat = lbl_825C5EC8[8].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);
@@ -731,7 +698,7 @@ void pongCharViewState::onEnterState(int previousState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
-        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
+        g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 1;
         SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
         break;
@@ -752,7 +719,7 @@ void pongCharViewState::onExitState(int nextState) {
         StopAllCharacterLoad(GetPlayerManager());
         static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
-        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
+        g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;
         SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
         break;
