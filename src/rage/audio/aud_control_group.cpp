@@ -7,16 +7,14 @@
 #include <cmath>
 #include <cstring>
 
+#include "rage/data/dat_parser.hpp"
+
 extern "C" {
 extern "C" char* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
 extern "C" void rage_free(void* pMemory);                 // @ 0x820C00C0
 
 /** Adds a named record to the parser and returns it @ 0x82177AD0. */
 void* datParser_AppendChildGroup(void* pParser, const char* pName) __asm__("pongHairData_7AD0_g");
-
-/** Binds a named value of the record to a variable @ 0x82177B60. Kind 1 is a byte and 6 a float. */
-void datParser_RegisterRecord(void* pRecord, int32_t kind, const char* pName, void* pValue, int32_t enableFlag,
-                              int32_t unused, int32_t zero) __asm__("RegisterTuningField");
 }
 
 namespace rage {
@@ -131,13 +129,13 @@ void audControlGroup::RegisterFields(void* pParser) {
 void audControlGroup::RegisterParameters(void* pParserRecord) {
     constexpr int32_t kKindByte = 1;
     constexpr int32_t kKindFloat = 6;
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "MasterVolume", &m_masterVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "Direct", &m_directVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "Reverb", &m_reverbVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindFloat, "Effect", &m_effectVolume, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindByte, "MuteOnPause", &m_muteOnPause, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindByte, "PauseOnSilence", &m_pauseOnSilence, 1, 0, 0);
-    datParser_RegisterRecord(pParserRecord, kKindByte, "UseGlobalEffects", &m_useGlobalEffects, 1, 0, 0);
+    RegisterTuningField(pParserRecord, kKindFloat, "MasterVolume", &m_masterVolume, 1, 0);
+    RegisterTuningField(pParserRecord, kKindFloat, "Direct", &m_directVolume, 1, 0);
+    RegisterTuningField(pParserRecord, kKindFloat, "Reverb", &m_reverbVolume, 1, 0);
+    RegisterTuningField(pParserRecord, kKindFloat, "Effect", &m_effectVolume, 1, 0);
+    RegisterTuningField(pParserRecord, kKindByte, "MuteOnPause", &m_muteOnPause, 1, 0);
+    RegisterTuningField(pParserRecord, kKindByte, "PauseOnSilence", &m_pauseOnSilence, 1, 0);
+    RegisterTuningField(pParserRecord, kKindByte, "UseGlobalEffects", &m_useGlobalEffects, 1, 0);
 }
 
 }  // namespace rage
