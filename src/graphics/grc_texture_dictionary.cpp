@@ -66,6 +66,19 @@ grcTextureDictionary::~grcTextureDictionary() {
     }
 }
 
+/** grcTextureDictionary::SetCurrent @ 0x820C34E8 | size: 0x58 */
+grcTextureDictionary* grcTextureDictionary::SetCurrent(grcTextureDictionary* pDictionary) {
+    grcTextureDictionary* const pPrevious = g_pTextureDictionary;
+    g_pTextureDictionary = pDictionary;
+    if (pDictionary != nullptr) {
+        pDictionary->AddRef();
+    }
+    if (pPrevious != nullptr) {
+        pPrevious->Release();
+    }
+    return pPrevious;
+}
+
 /** grcTextureDictionary::Add @ 0x820C3540 | size: 0x118 */
 bool grcTextureDictionary::Add(const char* pName, grcTexture* pTexture) {
     const uint32_t hash = rage::cmHashName(pName, 0);
