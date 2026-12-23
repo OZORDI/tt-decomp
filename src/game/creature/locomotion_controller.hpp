@@ -76,10 +76,10 @@ struct LocomotionTransition {
     float   m_time;                            // +0x18  length of the blend, negative when not set
 };
 
-/** Changes of heading and magnitude per second. A value of 0 or below means that of kLocomotionAnyAction. */
+/** Changes of heading and magnitude per second. A negative value means that of kLocomotionAnyAction. */
 struct LocomotionRates {
-    float m_speedUp;    // +0x00  0 is allowed
-    float m_slowDown;   // +0x04  0 is allowed
+    float m_speedUp;    // +0x00
+    float m_slowDown;   // +0x04
     float m_turn;       // +0x08  degrees
 };
 

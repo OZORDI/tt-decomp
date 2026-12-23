@@ -52,6 +52,10 @@ BUCKETS[13] = "Effects"
 LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_training"]
 
 # Path in assets: contents
+# lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
+# have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
+SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "gmBallNode", "fxSpecialFx", "fxAmbientMgr",
+               "pongInlineCinematics", "pongCSReplayDirector"]
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
     "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
@@ -62,6 +66,13 @@ TEXTS = {
     "level/levels.xml": "<gdLevelDataRoot>\n" + "".join(
         '  <gdLevelData LevelName="%s" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />\n' %
         name for name in LEVELS) + "</gdLevelDataRoot>\n",
+    # No tiers. The code takes the first element for this class without a check.
+    "tune/tourney/ladder_common_data.xml": "<gdLadderCommonData>\n</gdLadderCommonData>\n",
+    # The code needs one element of these classes. They have no attributes, so their values are those of the code.
+    "tune/stats/list.xml": "<root>\n<List />\n</root>\n",
+    "tune/stats/stats.xml": "<root>\n<Thresholds />\n</root>\n",
+    # One node of each class that has a global pointer. Which nodes the real file has, and their order, is not known.
+    "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + "</sgNode>\n",
     "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
         "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     # One character with the values that the code gives it when the file says nothing. It has no model.
@@ -87,11 +98,13 @@ TEXTS = {
 
 # Files of data without any entry
 EMPTY = [
+    "tune/credits/credits.xml",
+    "tune/credits/fonts.xml",
+    "tune/helptips/helptips.xml",
+    "tune/dialogs/dialogs_en.xml",
     "tune/charviewer/settings.xml",
     "tune/frontend/settings.xml",
     "tune/unlockables/rules.xml",
-    "tune/stats/list.xml",
-    "tune/stats/stats.xml",
     "tune/camera/clips.xml",
     "tune/camera/shots.xml",
     "anim/motionrange.xml",
@@ -103,7 +116,7 @@ EMPTY += ["tune/level/%s_light_shafts.xml" % name for name in LEVELS]
 # Flash movies, see src/platform/resource_files.cpp
 MOVIES = ["boot", "LadderLoad", "trainingLoad", "legals", "leaderboard", "list", "TrainingMode", "pongUI_001", "controller", "unlockable",
           "Pong_HUD_001", "charviewer", "shell", "credits", "TrainingHUD", "Pong_Popups_001", "pongPause_001"]
-# The arrays that the game reads or fills in any of the movies
+# The arrays that the game reads or fills in any of the movies; [] is an array of arrays
 MOVIE_ARRAYS = """
 BEST_TOURNEY GLOBAL_CHARACTER GLOBAL_CHARACTER_FADEIN GLOBAL_CHARACTER_LOCKED GLOBAL_CHARACTER_VISIBLE
 GLOBAL_CHAR_LOADING GLOBAL_CHAR_SELECT GLOBAL_CONTROLLER GLOBAL_CONTROLLERS_CONNECTED GLOBAL_LEVEL_IDS
@@ -112,6 +125,11 @@ NEXT_PAGE audioOptions charNames characterStats circuitLevel dataRank dataTitleL
 gameSelection iButtonActive iButtonPressed iMatchScores matchup_portraits matchup_position portraits positionA positionB
 sPlayerNames spectatorJoinFlag standings_losses standings_portraits standings_rank standings_ties standings_wins t_labels
 tourneyGame_matchups tourneyGame_names tourneyGame_standings data0 data1 data2 data3 data4 data5 data6 data7
+Gamertag1 Gamertag2 CTRL_CFG_SCRN controllers[] GLOBAL_CHARACTER_IDS GLOBAL_CHARACTER_SELECT_LOCKED
+GLOBAL_VARIANT_STATES_0 GLOBAL_VARIANT_STATES_1 GLOBAL_VARIANT_COLORS_0 GLOBAL_VARIANT_COLORS_1 audioSelection
+LIST_iPAUSE_MAIN[] LIST_MAIN[] LIST_MEDALS[] tourneyGame_scores tourneyGame_scores0 cells[]
+LIST_JESPER LIST_JUERGEN LIST_KUMI LIST_HALEY LIST_LIU_PING LIST_LUC LIST_SOLAYMAN LIST_KARMEN LIST_JUNG_SOO
+LIST_MARK LIST_CASSIDY
 """.split()
 
 

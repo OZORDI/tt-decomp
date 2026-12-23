@@ -39,6 +39,12 @@ template <class T> struct ServeList : AnimArray<T> {
     ~ServeList();
 };
 
+/** Memory that is freed with its owner. */
+struct ServeMemory {
+    void* m_data;
+    ~ServeMemory();
+};
+
 /**
  * Plays the serve animations (vtable @ 0x82028B0C). The code that runs a serve
  * sees the same object as a pongRecoveryState.
@@ -59,7 +65,7 @@ struct pcrServeBlender : pcrBlenderBase {
     FilteredAnimFrame        m_frame;            // +0x80
     FilteredAnimFrame        m_blendFrame;       // +0x94
     uint8_t                  m_unkA8[8];         // +0xA8
-    void*                    m_unkB0;            // +0xB0  allocated
+    ServeMemory              m_unkB0;            // +0xB0
     XmlTree                  m_tree;             // +0xB4
     xmlNode*                 m_root;             // +0xC4  parent of all serves
     int32_t                  m_unkC8;            // +0xC8

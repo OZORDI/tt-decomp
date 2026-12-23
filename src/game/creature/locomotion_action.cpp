@@ -241,7 +241,7 @@ void LocomotionController::UpdateAction(float timeStep, const LocomotionInput* i
     const LocomotionRates& own = settings.m_actions[m_action].m_rates[0];
     const LocomotionRates& any = settings.m_actions[kLocomotionAnyAction].m_rates[0];
 
-    const float turn = (own.m_turn > 0.0f ? own.m_turn : any.m_turn) * kDegreesToRadians;
+    const float turn = (own.m_turn >= 0.0f ? own.m_turn : any.m_turn) * kDegreesToRadians;
     const float speedUp = own.m_speedUp >= 0.0f ? own.m_speedUp : any.m_speedUp;
     const float slowDown = own.m_slowDown >= 0.0f ? own.m_slowDown : any.m_slowDown;
     const ActionUpdate update = {*input, m_blender.m_state, turn * timeStep, speedUp * timeStep,

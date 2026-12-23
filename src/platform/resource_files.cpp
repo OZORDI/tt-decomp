@@ -21,8 +21,10 @@
 namespace {
 
 constexpr int kMaxNames = 0x1000;       // bytes
-constexpr int kMaxActions = 0x8000;
-constexpr int kArrayLength = 0x58;
+constexpr int kMaxActions = 0x20000;
+constexpr int kArrayLength = 0x58;      // as many as a script can give at once
+constexpr int kOuterLength = 24;
+constexpr int kInnerLength = 40;
 
 /** The image of a movie and all that it points to. */
 struct EmptyMovie {
@@ -47,33 +49,54 @@ uint8_t* WritePush(uint8_t* out, const char* text, size_t length) {
     return out;
 }
 
+uint8_t* WriteInteger(uint8_t* out, int value) {
+    *out++ = 0x96;
+    *out++ = 5;
+    *out++ = 0;
+    *out++ = 7;                         // an integer
+    for (int shift = 0; shift < 32; shift += 8) {
+        *out++ = static_cast<uint8_t>(value >> shift);
+    }
+    return out;
+}
+
+uint8_t* WriteNewArray(uint8_t* out, int length) {
+    out = WriteInteger(out, length);
+    out = WritePush(out, "Array", 5);
+    *out++ = 0x40;                      // NewObject
+    return out;
+}
+
+uint8_t* WriteZeros(uint8_t* out, int count) {
+    for (int i = 0; i < count; ++i) {
+        out = WriteInteger(out, 0);
+    }
+    return out;
+}
+
 /**
- * Writes the actions `_global.name = new Array(0, 0, ...);` for each line, and `stop();`, as a Flash file has them. How
- * long the arrays of the real movies are is not known: the game reads and writes elements without a check, so these have
- * as many as a script can give at once.
+ * Writes the actions `_global.name = new Array(0, 0, ...);` for each line, and `stop();`, as a Flash file has them. A
+ * name with [] behind it gets an array of arrays. How long the arrays of the real movies are is not known: the game
+ * reads and writes elements without a check, so these are long enough for all that it uses.
  */
 void WriteActions(uint8_t* out, const char* names) {
-    enum : uint8_t { kStop = 0x07, kGetVariable = 0x1C, kNewObject = 0x40, kSetMember = 0x4F, kPush = 0x96, kInteger = 7 };
+    enum : uint8_t { kStop = 0x07, kGetVariable = 0x1C, kSetMember = 0x4F };
     while (*names != '\0') {
         const char* const pEnd = std::strchr(names, '\n');
         const size_t length = pEnd != nullptr ? pEnd - names : std::strlen(names);
         if (length != 0) {
+            const bool isNested = length > 2 && names[length - 1] == ']';
             out = WritePush(out, "_global", 7);
             *out++ = kGetVariable;
-            out = WritePush(out, names, length);
-            // The elements and their number.
-            constexpr uint16_t kSize = (kArrayLength + 1) * 5;
-            *out++ = kPush;
-            *out++ = static_cast<uint8_t>(kSize);
-            *out++ = static_cast<uint8_t>(kSize >> 8);
-            for (int i = 0; i <= kArrayLength; ++i) {
-                *out++ = kInteger;
-                std::memset(out, 0, 4);
-                *out = i < kArrayLength ? 0 : kArrayLength;
-                out += 4;
+            out = WritePush(out, names, isNested ? length - 2 : length);
+            if (isNested) {
+                for (int i = 0; i < kOuterLength; ++i) {
+                    out = WriteNewArray(WriteZeros(out, kInnerLength), kInnerLength);
+                }
+                out = WriteNewArray(out, kOuterLength);
+            } else {
+                out = WriteNewArray(WriteZeros(out, kArrayLength), kArrayLength);
             }
-            out = WritePush(out, "Array", 5);
-            *out++ = kNewObject;
             *out++ = kSetMember;
         }
         names += length + (pEnd != nullptr ? 1 : 0);
