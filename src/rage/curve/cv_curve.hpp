@@ -4,7 +4,7 @@
  *
  * cvCurveNurbs is a cubic B-spline with the point type as parameter. The class
  * names, the template and its arguments are from the type information of the
- * image: Vector2WM, Vector3WM, VectorN<30> and VectorN<90>.
+ * image: Vector2WM, Vector3WM, VectorN<30> and VectorN<90>; Vector3 only for the base class.
  *
  * Offsets are those of the original 32-bit layout; pointers are native.
  */
@@ -66,11 +66,20 @@ struct alignas(16) Vector3WM {
 };
 static_assert(sizeof(Vector3WM) == 16, "Vector3WM");
 
+/** The usual vector: the point type of the curves of a phBoundRibbon. */
+struct alignas(16) Vector3 {
+    float m_x = 0.0f;  // +0x00
+    float m_y = 0.0f;  // +0x04
+    float m_z = 0.0f;  // +0x08
+    float m_w = 0.0f;  // +0x0C
+};
+static_assert(sizeof(Vector3) == 16, "Vector3");
+
 /** Base class of the curves. */
 template <class T>
 class cvCurve {
 public:
-    cvCurve() : m_unk04(1), m_isLooping(false), m_points(nullptr), m_pointCount(0), m_pointCapacity(0) {}
+    cvCurve() : m_unk04(0), m_isLooping(false), m_points(nullptr), m_pointCount(0), m_pointCapacity(0) {}
     /** Keeps the fields as they were loaded and corrects the pointer. */
     explicit cvCurve(const rage::ResourceMap& map);
     cvCurve(const cvCurve&) = delete;
@@ -80,7 +89,7 @@ public:
     virtual void Serialize(rage::datSerialize& stream);                                  // [1]
     virtual float Evaluate(T* point, int unk, float u, float previousSpeed, T* tangent) { return 0.0f; }     // [2] @ 0x8228CE28
     virtual void EvaluateDerivative(T* point, int unk, float u, T* derivative, T* tangent) {}                // [3]
-    virtual void EvaluateMany(int count, const cvCurve* const* curves, T* points, void* unk, float u,
+    virtual void EvaluateMany(int count, const cvCurve* const* curves, T* points, int unk, float u,
                               T* const* derivatives) {}                                  // [4]
     virtual void Advance(float distance, float* u, float length) const {}                // [5]
     virtual void vfn_6() {}                                                              // [6]
@@ -106,7 +115,9 @@ public:
     static constexpr int kOrder = 4;
 
     cvCurveNurbs()
-        : m_knotCount(0), m_knotSpans(nullptr), m_knots(nullptr), m_weights(), m_derivativeWeights(), m_factors() {}
+        : m_knotCount(0), m_knotSpans(nullptr), m_knots(nullptr), m_weights(), m_derivativeWeights(), m_factors() {
+        this->m_unk04 = 1;
+    }
     /** Keeps the fields as they were loaded and corrects the pointers. */
     explicit cvCurveNurbs(const rage::ResourceMap& map);
     ~cvCurveNurbs() override;                                                            // [0]
@@ -122,7 +133,7 @@ public:
     void EvaluateDerivative(T* point, int unk, float u, T* derivative, T* tangent) override;         // [3]
 
     /** Evaluates curves that all have the knots of this one. Any of the derivatives may be nullptr. */
-    void EvaluateMany(int count, const Base* const* curves, T* points, void* unk, float u,
+    void EvaluateMany(int count, const Base* const* curves, T* points, int unk, float u,
                       T* const* derivatives) override;                                   // [4]
 
     /** Moves u by a distance along a curve of this length; at the end it stops or starts again. @ 0x82236B88 */

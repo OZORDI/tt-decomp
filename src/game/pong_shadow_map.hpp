@@ -53,17 +53,6 @@ struct pongShadowCaster {
 };
 static_assert(sizeof(pongShadowCaster) == 0xE0, "pongShadowCaster size");
 
-/** What the shadow map needs from the creature of a player, which is a pongCreature. */
-class pongShadowCreature {
-public:
-    virtual ~pongShadowCreature() = default;                     // [0]
-    virtual void vfn_1() = 0;
-    virtual void vfn_2() = 0;
-    virtual void vfn_3() = 0;
-    virtual void vfn_4() = 0;
-    virtual void DrawShadow(bool useThirdLod, float scale) = 0;  // [5]
-};
-
 /** The shadow settings of one level. */
 struct pongShadowLevel {
     static constexpr int kMaxCasters = 7;

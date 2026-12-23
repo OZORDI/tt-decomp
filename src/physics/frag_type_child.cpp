@@ -66,7 +66,7 @@ fragTypeChildLayout* fragTypeChild_Constructor(
 static void PlaceDrawable(uint32_t* pointer, const grcResourceMap* map, void* shaders, bool keepsSkeletonData) {
     phResource_Fixup(pointer, map);
     fragDrawable* drawable = phGuestPtr<fragDrawable>(*pointer);
-    phBoundLayout* bound = drawable->m_pBound;
+    phBound* bound = drawable->m_pBound;
     AnimSkeletonData* const skeletonData = drawable->m_pSkeleton;
     drawable->m_pBound = nullptr;
     if (keepsSkeletonData) {
@@ -252,7 +252,7 @@ void fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLay
 float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawable* drawable) {
     float volume = 0.0f;
     if (drawable->m_pBound != nullptr) {
-        volume = phGuestVCall<8, float>(drawable->m_pBound);
+        volume = drawable->m_pBound->GetVolume();
         if (volume < 0.0f) {
             nop_8240E6D0("Bound part has volume %f!", volume);
             volume = -volume;

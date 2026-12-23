@@ -12,6 +12,7 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "pong_player_internal.hpp"
@@ -68,8 +69,7 @@ float BallRadius() {
 }
 
 const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
-    const void* character = plrPlayerMgr_GetCharData(g_pGameData, blender->PlayerIndex());
-    return ReadGuestPtr<gdCrData>(character, 0x2C)->m_attachments[gdCrData::ATTACHMENT_BALL];
+    return GetPlayerCharData(blender->PlayerIndex()).m_pCreature->m_attachments[gdCrData::ATTACHMENT_BALL];
 }
 
 }  // namespace
@@ -238,7 +238,7 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
 
     if (isSwinging) {
         const SwingPlan& plan = blender->m_pSwingSubState->m_plan;
-        vec3 velocity = reinterpret_cast<const vec3&>(plan.m_clips.m_unk30[2]);
+        vec3 velocity = plan.m_clips.m_postHitPaddleVelocity;
         if (plan.m_timeUntilStart >= 0.0f && !swing->m_hasAnticipation) {
             const float speed = static_cast<float>(plan.m_contactFrame) * kFrameTime
                               / (swing->m_contactTime - swing->m_startTime);

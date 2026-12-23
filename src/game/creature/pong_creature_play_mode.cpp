@@ -6,6 +6,8 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_face_anim_blender.hpp"
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_blender.hpp"
@@ -22,7 +24,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pCharDataMgr;                     // @ 0x8271A2E4
 extern uint8_t g_useDebugRestMatrix;             // @ 0x82606327
 extern float g_debugRestMatrix[16];              // @ 0x82606910
 sysParam g_optionNoPlayerDraw("noplayerdraw");  // @ 0x825C9F28
@@ -45,13 +46,13 @@ enum PlayMode {
 };
 
 /** The limits shared by all characters. */
-const void* MoverSettings() {
-    return ReadGuestPtr<void>(g_pCharDataMgr, 0x14);
+const gdPlyrLimits& Limits() {
+    return *g_pCharDataMgr->m_pLimits;
 }
 
 /** The attributes of the character of a player. */
-const void* CharacterStats(uint32_t playerIndex) {
-    return ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, playerIndex), 0x28);
+const gdPlyrAttr& Attributes(uint32_t playerIndex) {
+    return *static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, playerIndex))->m_pAttributes;
 }
 
 /** The character's attributes do not count for this player. */
@@ -75,11 +76,10 @@ float SignOf(float value) {
 /** pongMover_GetMaxSpeed @ 0x820CB4D0 | size: 0xC8 (was pg_B4D0_g) */
 float pongMover_GetMaxSpeed(const pongMover* mover) {
     if (mover->m_flags & 4)
-        return FieldAt<float>(MoverSettings(), 0x64);
+        return Limits().m_maxSrvMoveSpeed;
     if (IgnoresStats(mover->m_playerIndex))
-        return FieldAt<float>(MoverSettings(), 0x58);
-    const void* stats = CharacterStats(mover->m_playerIndex);
-    return FieldAt<float>(stats, 0x64) * FieldAt<float>(MoverSettings(), 0x58);
+        return Limits().m_maxMoveSpeed;
+    return Attributes(mover->m_playerIndex).m_speed * Limits().m_maxMoveSpeed;
 }
 
 /**
@@ -90,11 +90,10 @@ float pongMover_GetMaxSpeed(const pongMover* mover) {
  */
 float pongMover_GetMaxAcceleration(const pongMover* mover) {
     const uint32_t player = mover->m_playerIndex;
-    const uint32_t setting = mover->m_unk84 ? 0x5C : 0x60;
+    const float limit = mover->m_unk84 ? Limits().m_maxMoveAccel : Limits().m_unk60;
     if (IgnoresStats(player))
-        return FieldAt<float>(MoverSettings(), setting);
-    const float limit = FieldAt<float>(MoverSettings(), setting);
-    return FieldAt<float>(CharacterStats(player), 0x6C) * limit;
+        return limit;
+    return Attributes(player).m_footwork * limit;
 }
 
 /**
@@ -242,10 +241,10 @@ void pongCreature::StartEmote(bool resetSimulated) {
             Matrix_RotateYHalfTurn(matrix[0]);
         }
     }
-    const void* const character =
-        ReadGuestPtr<void>(plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(m_playerIndex)), 0x2C);
+    const gdCrData* const data =
+        static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, m_playerIndex))->m_pCreature;
     nop_8240E6D0("pongCreature::StartEmote() - '%s' playing '%s' anim at (%.2f, %.2f, %.2f)",
-                 ReadGuestPtr<const char>(character, 0x10), request.m_clipName, matrix[3][0], matrix[3][1], matrix[3][2]);
+                 data->m_modelNames[0][0], request.m_clipName, matrix[3][0], matrix[3][1], matrix[3][2]);
 
     pongPlayerState* const blender = m_animBlock;
     float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original

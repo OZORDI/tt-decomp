@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_ball_audio.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/pong_camera_graph.hpp"
@@ -19,6 +20,7 @@
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/screen_transition.hpp"
+#include "graphics/fx_light_shaft.hpp"
 #include "graphics/pong_light_glow.hpp"
 #include "match_score.hpp"
 #include "pong_message_ids.hpp"
@@ -26,11 +28,9 @@
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
 extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
-extern void* g_pPostPointMgr;                   // @ 0x8271A2FC  postPointMgr
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pCameraMgr;                      // @ 0x8260641C  pongCameraMgr
-extern void* g_pLightShaftMgr;                  // @ 0x82606684  fxLightShaftMgr
 extern uint8_t g_pauseFlag;                     // @ 0x82606670
 extern uint8_t g_canSkipCutScenes;              // @ 0x825C2CDB
 extern int32_t g_cutSceneFocusPlayer;           // @ 0x825C76B4  whom the next cut scene is about
@@ -65,7 +65,7 @@ inline MatchScore* GetScore() {
     return static_cast<MatchScore*>(g_pMatchData);
 }
 inline postPointMgr* GetPostPointMgr() {
-    return static_cast<postPointMgr*>(g_pPostPointMgr);
+    return g_pPostPointMgr;
 }
 inline gdReplayMgr* GetReplay() {
     return g_pReplayMgr;
@@ -75,14 +75,13 @@ inline const pongBallInstance* GetBall() {
 }
 /** Marks the sounds of the ball for the time from the serve to the end of statePostPoint. */
 inline void SetBallAudioUnk338(bool value) {
-    if (void* const pAudio = pongnet::FromGuest(GetBall()->m_pAudio)) {
-        static_cast<pongBallAudio*>(pAudio)->m_unk338 = value;
+    if (pongBallAudio* const audio = GetBall()->m_pAudio) {
+        audio->m_unk338 = value;
     }
 }
 /** The effects that are switched off outside a match. */
 inline void EnableLightEffects() {
-    constexpr int kLightShaftsEnabled = 0x64;
-    pongnet::Field<bool>(g_pLightShaftMgr, kLightShaftsEnabled) = true;
+    g_pLightShaftMgr->m_bEnabled = true;
     g_pLightGlowMgr->m_bEnabled = true;
 }
 

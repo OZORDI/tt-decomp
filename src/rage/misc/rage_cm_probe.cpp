@@ -17,6 +17,10 @@ static phVec4 ToPhysics(const cmVec4& vector) {
     return reinterpret_cast<const phVec4&>(vector);
 }
 
+static phSegment MakeSegment(const cmVec4& start, const cmVec4& end) {
+    return {ToPhysics(start), ToPhysics(end)};
+}
+
 /** cmProbe::Query @ 0x822796F0 | size: 0x188 — asks the current physics level about every type and state */
 void cmProbe::Query() {
     constexpr uint32_t kAllFlags = 0xFFFFFFFF;
@@ -25,7 +29,7 @@ void cmProbe::Query() {
     auto* const hit = reinterpret_cast<phSegmentHit*>(this);
     switch (m_shape) {
     case kSegment: {
-        const phSegment segment = {ToPhysics(m_start.GetVector()), ToPhysics(m_end.GetVector())};
+        const phSegment segment = MakeSegment(m_start.GetVector(), m_end.GetVector());
         m_hit = level->TestSegment(&segment, hit, nullptr, m_unk6C, kAllFlags, kAllStates);
         break;
     }

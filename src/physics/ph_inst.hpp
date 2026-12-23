@@ -84,7 +84,7 @@ struct phInst : datBase {
                                   int32_t impulsePart, const phVec4* axis);                         // [31] @ 0x822C9200
 
     phArchetype*   Archetype() const { return phGuestPtr<phArchetype>(m_pArchetype); }
-    phBoundLayout* Bound() const { return phGuestPtr<phBoundLayout>(Archetype()->m_pBound); }
+    phBound* Bound() const { return phGuestPtr<phBound>(Archetype()->m_pBound); }
     void SetArchetype(phArchetype* archetype);                                                      // @ 0x822C9030
 
     /** Of the centre of gravity; only for an active instance. @ 0x822C9238 */
@@ -129,7 +129,7 @@ inline phArchetype* phInst_GetArchetype(const void* instance) {
     return static_cast<const phInst*>(instance)->Archetype();
 }
 /** Bound of the archetype. */
-inline phBoundLayout* phInst_GetBound(const void* instance) {
+inline phBound* phInst_GetBound(const void* instance) {
     return static_cast<const phInst*>(instance)->Bound();
 }
 

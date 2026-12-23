@@ -6,25 +6,24 @@
 #include "anim/pcr_swing.hpp"
 
 #include "anim_library.hpp"
-#include "court_region.hpp"
+#include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
+#include "game/match/gm_logic.hpp"
+#include "game/match/match_timing.hpp"
+#include "game/network/net_io_bit_buffer.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/animation/anim_math.hpp"
 
 #include <cmath>
 #include <cstring>
 
 using namespace pongGuest;
 
-struct CourtRegionOwner {
-    uint8_t            m_pad00[0x14];  // +0x00
-    const CourtRegion* m_region;       // +0x14
-};
-
-extern CourtRegionOwner* g_pMotionRangeMgr;  // @ 0x8271A30C
-extern void*  g_pGameLogic;                  // @ 0x8260639C  network coordinator
+extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
 extern "C" void* atFreeList_Alloc(void* array, int growBy);  // @ 0x822665C0  new entry of an AnimArray
 extern "C" void rage_free(void* pointer);                    // @ 0x820C00C0
+extern "C" void nop_8240E6D0(const char* format, ...);       // @ 0x8240E6D0  debug output, empty in this build
 namespace rage {
 struct cmVec4;
 float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
@@ -56,7 +55,7 @@ int32_t FrameCount(const AnimClip* clip) {
 }
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** A plan for one whole clip. */
@@ -82,9 +81,6 @@ void CollectChildren(const xmlDataNode* node, uint32_t typeId, AnimArray<Entry*>
 
 // ── pcrSwingBlend ───────────────────────────────────────────────────────────
 
-/** pcrSwingBlend::~pcrSwingBlend @ 0x820DB990 | size: 0x5C */
-pcrSwingBlend::~pcrSwingBlend() = default;
-
 /** pcrSwingBlend::IsType @ 0x820DC280 | size: 0x48 */
 bool pcrSwingBlend::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_SWING_BLEND);
@@ -107,6 +103,171 @@ void pcrSwingBlend::RegisterFields() {
 /** pcrSwingBlend::GetTypeName @ 0x820DC270 | size: 0xC */
 const char* pcrSwingBlend::GetTypeName() const {
     return "pcrSwingBlend";
+}
+
+/** pcrSwingBlend::operator= : written out at each place in the original (0x820D7358, 0x820E9890, 0x820E9AB8). */
+pcrSwingBlend& pcrSwingBlend::operator=(const pcrSwingBlend& other) {
+    for (int i = 0; i < 3; ++i) {
+        m_clips[i] = other.m_clips[i];
+        m_weights[i] = other.m_weights[i];
+    }
+    m_contactPoint = other.m_contactPoint;
+    m_contactNormal = other.m_contactNormal;
+    m_postHitPaddleVelocity = other.m_postHitPaddleVelocity;
+    m_totalMoverTranslation = other.m_totalMoverTranslation;
+    return *this;
+}
+
+static void WarnNoMover(const AnimClip* clip) {
+    nop_8240E6D0("anim %s has no mover channels!", clip->m_name);
+}
+
+/** pcrSwingBlend::Clear @ 0x820DB9F0 | size: 0x70 */
+void pcrSwingBlend::Clear() {
+    for (int i = 0; i < 3; i++) {
+        m_clips[i] = nullptr;
+        m_weights[i] = 0.0f;
+    }
+    m_contactPoint = {};
+    m_contactNormal = {};
+    m_postHitPaddleVelocity = {};
+    m_totalMoverTranslation = {};
+}
+
+/** pcrSwingBlend::CountClips @ 0x820DBA60 | size: 0x3C */
+int pcrSwingBlend::CountClips() const {
+    int count = 0;
+    for (const AnimClip* clip : m_clips) {
+        if (clip) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/** pcrSwingBlend::GetRelativeWeight @ 0x820DBB48 | size: 0xAC */
+float pcrSwingBlend::GetRelativeWeight(int index) const {
+    float sum = 0.0f;
+    for (int i = 0; i <= index; i++) {
+        sum += m_weights[i];
+    }
+    return sum == 0.0f ? 0.0f : m_weights[index] / sum;
+}
+
+/** pcrSwingBlend::GetHeaviestClip @ 0x820DBAA0 | size: 0xA4 */
+AnimClip* pcrSwingBlend::GetHeaviestClip() const {
+    int best = -1;
+    for (int i = 0; i < 3; i++) {
+        if (m_clips[i] && (best < 0 || m_weights[i] > m_weights[best])) {
+            best = i;
+        }
+    }
+    return best >= 0 ? m_clips[best] : nullptr;
+}
+
+/** pcrSwingBlend::GetMotion @ 0x820DBBF8 | size: 0x1F8 */
+vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
+    vec3 result;
+    result.x = 0.0f;
+    result.y = 0.0f;
+    result.z = 0.0f;
+
+    if (fromPhase > toPhase) {
+        const vec3 forward = GetMotion(toPhase, fromPhase);
+        result = { 0.0f - forward.x, 0.0f - forward.y, 0.0f - forward.z, 0.0f - forward._pad };
+        return result;
+    }
+
+    const float step = toPhase - fromPhase;
+    const int count = CountClips();
+    int index = 0;
+    while (index < count && !(GetRelativeWeight(index) > 0.0f)) {
+        index++;
+    }
+    const AnimClip* clip = m_clips[index];
+    alignas(16) QuatPose motion = {};
+    if (!AnimClip_GetMoverMotion(clip, clip->m_duration * toPhase, step * clip->m_duration, &motion)) {
+        WarnNoMover(clip);
+        return result;
+    }
+    std::memcpy(&result, motion.m_translation, sizeof(result));
+
+    for (index++; index < CountClips(); index++) {
+        const float weight = GetRelativeWeight(index);
+        if (!(weight > 0.0f)) {
+            continue;
+        }
+        clip = m_clips[index];
+        if (!AnimClip_GetMoverMotion(clip, clip->m_duration * toPhase, clip->m_duration * step, &motion)) {
+            WarnNoMover(clip);
+            return result;
+        }
+        float* out = &result.x;
+        for (int i = 0; i < 4; i++) {
+            out[i] = (motion.m_translation[i] - out[i]) * weight + out[i];
+        }
+    }
+    return result;
+}
+
+/** pcrSwingBlend::Sample @ 0x820DBDF0 | size: 0x27C */
+bool pcrSwingBlend::Sample(float fromPhase, float toPhase, AnimFrame* frame, AnimFrame* scratch) const {
+    int index = 0;
+    while (index < CountClips() && !(GetRelativeWeight(index) > 0.0f)) {
+        index++;
+    }
+    const AnimClip* clip = m_clips[index];
+
+    // The clips are sampled forwards; the movement is turned round at the end.
+    const float difference = fromPhase - toPhase;
+    const float later = difference >= 0.0f ? fromPhase : toPhase;
+    const float earlier = difference >= 0.0f ? toPhase : fromPhase;
+    const float time = clip->m_duration * later;
+    const float step = time - clip->m_duration * earlier;
+
+    if (!(clip->m_flags & AnimClip::kHasMover)) {
+        WarnNoMover(clip);
+        return false;
+    }
+    AnimClip_SampleWithMotion(clip, time, step, frame);
+
+    // All further clips use the time of the first one, whatever their length.
+    for (index++; index < CountClips(); index++) {
+        const float weight = GetRelativeWeight(index);
+        if (!(weight > 0.0f)) {
+            continue;
+        }
+        clip = m_clips[index];
+        if (!(clip->m_flags & AnimClip::kHasMover)) {
+            WarnNoMover(clip);
+            return false;
+        }
+        AnimClip_SampleWithMotion(clip, time, step, scratch);
+        AnimFrame_SetToBlend(frame, weight, frame, scratch);
+    }
+
+    if (toPhase < fromPhase) {
+        alignas(16) QuatPose pose = { { 0.0f, 0.0f, 0.0f, 1.0f }, {} };
+        if (!AnimFrame_GetPose(frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &pose)) {
+            return false;
+        }
+        for (float& value : pose.m_translation) {
+            value = 0.0f - value;
+        }
+        return AnimFrame_SetPose(frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &pose);
+    }
+    return true;
+}
+
+/** pcrSwingBlend::WriteTo @ 0x820DC198 | size: 0xD4 */
+void pcrSwingBlend::WriteTo(rage::netBitBuffer* buffer) const {
+    buffer->AppendBytes(m_weights, sizeof(m_weights));
+    for (const vec3* vector :
+         {&m_contactPoint, &m_contactNormal, &m_postHitPaddleVelocity, &m_totalMoverTranslation}) {
+        buffer->AppendFloat(vector->x);
+        buffer->AppendFloat(vector->y);
+        buffer->AppendFloat(vector->z);
+    }
 }
 
 // ── pcrSwingData, pcrJunkSwingData ──────────────────────────────────────────
@@ -485,7 +646,7 @@ const char* pcrSwingMissData::GetTypeName() const {
  */
 bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int32_t playerIndex) {
     bool allowed = pcrActivationCategory_IsActive(playerIndex, m_activationCategory);
-    if (!CallVirtual<bool>(g_pGameLogic, 21))
+    if (!static_cast<const gmLogic*>(g_pGameLogic)->vfn_21())
         allowed = false;
     if (!allowed || IsStartBlocked(creatureMatrix))
         return false;
@@ -533,7 +694,7 @@ bool pcrSwingMissData::IsStartBlocked(const vec3* creatureMatrix) const {
         if (x < m_minStartX || x > m_maxStartX)
             return true;
     }
-    return !m_path->IsInside(&creatureMatrix->x, g_pMotionRangeMgr->m_region);
+    return !m_path->IsInside(&creatureMatrix->x, g_pMotionRangeMgr->m_pFirst);
 }
 
 /** pcrSwingMissData::FillPlan @ 0x820E80C0 | size: 0x198 */
@@ -632,7 +793,7 @@ const char* pcrSwingAbortSet::GetTypeName() const {
 
 /** pcrSwingAbortSet::TryPlan @ 0x820E8FE8 | size: 0xE0 (was pongLerpQueue_8FE8) */
 bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) const {
-    if (!CallVirtual<bool>(g_pGameLogic, 22))
+    if (!static_cast<const gmLogic*>(g_pGameLogic)->vfn_22())
         return false;
 
     int32_t zone = 6;

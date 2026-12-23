@@ -221,7 +221,7 @@ struct AnimCurveSegment {
     AnimCurveSegment(const AnimCurveSegment&) = delete;
     ~AnimCurveSegment() { delete[] m_coefficients; }
     /** The target has no coefficients yet: they are not deleted. @ 0x822476B0 */
-    AnimCurveSegment& operator=(const AnimCurveSegment& other);
+    void operator=(const AnimCurveSegment& other);
 
     void Serialize(AnimArchive& archive);  // @ 0x82247768
 

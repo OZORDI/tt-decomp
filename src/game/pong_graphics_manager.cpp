@@ -31,7 +31,6 @@ extern const float g_identityMatrix[16];       // @ 0x825CB800
 }
 extern void* g_pCutScenePlayer;                // @ 0x8271A340
 extern void* g_pDrawBucketManager;             // @ 0x826064F4
-extern void* g_pLightShaftMgr;                 // @ 0x82606684  the fxLightShaftMgr
 
 int32_t g_defaultPixelRegisters = 80;    // @ 0x825C9340
 FXLConstant g_groundFog;                 // @ 0x82606700
@@ -92,7 +91,7 @@ pongGraphicsManager::pongGraphicsManager() {
     m_pShadowMap = static_cast<pongShadowMap*>(g_pShadowMap);
     static_cast<pongPostEffects*>(g_renderContext)->Init();
     m_pGammaControl = new pongGammaControl;
-    static_cast<fxLightShaftMgr*>(g_pLightShaftMgr)->Init();
+    g_pLightShaftMgr->Init();
     g_pMotionBlur->Init();
     static_cast<pongShadowMap*>(g_pShadowMap)->Init();
     g_ballTrailShader.Init();
@@ -116,7 +115,7 @@ pongGraphicsManager::~pongGraphicsManager() {
         }
         delete g_pRefraction;
     }
-    delete static_cast<fxLightShaftMgr*>(g_pLightShaftMgr);
+    delete g_pLightShaftMgr;
     g_pLightShaftMgr = nullptr;
     delete g_pLightGlowMgr;
     g_pLightGlowMgr = nullptr;
