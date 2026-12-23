@@ -313,6 +313,9 @@ private:
 
 extern grmShaderPreset* g_shaderPresetArray;    // @ 0x82606364
 extern int32_t          g_shaderPresetCount;    // @ 0x8260635C  loaded so far
+extern uint32_t         g_shaderPresetCapacity; // @ 0x82606360  only written
+extern int32_t          g_unk8260636C;          // @ 0x8260636C  only written, by Allocate
+extern int32_t          g_unk82606370;          // @ 0x82606370  only written, by Allocate
 inline grmShaderPreset* grmShaderPreset::Get(int32_t index) {
     return &g_shaderPresetArray[index];
 }
