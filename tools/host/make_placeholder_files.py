@@ -29,18 +29,39 @@ technique drawskinned
 technique unlit_drawskinned
 technique drawblit
 """,
+    "pong_postfx": "\n".join("technique " + name for name in """
+CrossFade GaussianBlur OnlyColorFilters CopyRT ScaledCopyRT Exposure DownSampleRT SampleAverageLuminance
+ReSampleAverageLuminance ReSampleAverageLuminanceExp CalculateAdaptedLuminance GaussX GaussY BrightPass ToneMap
+ToneMapSepia ToneMapAntiAlias ToneMapRadialBlur DownSampleDepth4RT DownSampleDepth2RT DownSampleDepthAndBloom2RT
+DOFGaussianBlur DepthCopy DepthMask CrossBlend FBRestore ToneMapDOF DOFAlone DOFAndBloom DebugDOFAndBloom StencilSet
+KawaseScaleBuffer KawaseBloom KawaseBloomFinal KawaseScreenblit
+""".split()),
 }
+# Without parameters of its own: the code does not set what it did not find.
+for name in ["pong_motionblur", "pong_shadowdepth", "pong_shadowmap", "pong_itztrail", "pong_lightshaft", "rage_bink",
+             "rmptx"]:
+    EFFECTS[name] = "technique draw"
+
+# The drawing order in pong_draw_bucket.cpp has this many buckets. Which of them the game calls "UI" and "Effects" is not
+# known here: the two positions are arbitrary.
+BUCKETS = ["PLACEHOLDER%d" % i for i in range(23)]
+BUCKETS[19] = "UI"
+BUCKETS[13] = "Effects"
 
 # Path in assets: contents
 TEXTS = {
     "versions.xml": "<assetVersions>\n</assetVersions>\n",
     "versions_char.xml": "<assetVersionsChar>\n</assetVersionsChar>\n",
+    # Some effects are only found because they are in this list.
+    "tune/shaders/lib/preload.list": "".join(name + ".fx\n" for name in EFFECTS if name != "rage_im"),
     # The two levels that the code asks for by name
     "level/levels.xml": '''<gdLevelDataRoot>
   <gdLevelData LevelName="frontend" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
   <gdLevelData LevelName="lvl_training" FriendlyName="PLACEHOLDER" TableName="placeholder" JudgeName="placeholder" />
 </gdLevelDataRoot>
 ''',
+    "tune/settings/bucket.cfg": "BucketCount: %d\nDefaultBucket: 0\n" % len(BUCKETS) + "".join(
+        "DrawBucket: %s {\n  BucketSize: 64\n}\n" % name for name in BUCKETS),
     "tune/level/frontend_light_shafts.xml": "<root>\n</root>\n",
     "tune/level/lvl_training_light_shafts.xml": "<root>\n</root>\n",
 }
