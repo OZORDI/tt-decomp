@@ -87,6 +87,8 @@ TEXTS = {
 
 # Files of data without any entry
 EMPTY = [
+    "tune/charviewer/settings.xml",
+    "tune/frontend/settings.xml",
     "tune/unlockables/rules.xml",
     "tune/stats/list.xml",
     "tune/stats/stats.xml",
@@ -99,7 +101,7 @@ EMPTY = [
 EMPTY += ["tune/level/%s_light_shafts.xml" % name for name in LEVELS]
 
 # Flash movies, see src/platform/resource_files.cpp
-MOVIES = ["boot", "legals", "leaderboard", "list", "TrainingMode", "pongUI_001", "controller", "unlockable",
+MOVIES = ["boot", "LadderLoad", "trainingLoad", "legals", "leaderboard", "list", "TrainingMode", "pongUI_001", "controller", "unlockable",
           "Pong_HUD_001", "charviewer", "shell", "credits", "TrainingHUD", "Pong_Popups_001", "pongPause_001"]
 # The arrays that the game reads or fills in any of the movies
 MOVIE_ARRAYS = """
