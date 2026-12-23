@@ -184,6 +184,7 @@ class PlayerCacheMessage final : public PooledNetMessage<PlayerCacheMessage, Pon
 public:
     static constexpr const char* kTypeName = "PlayerCacheMessage";
 
+    PlayerCacheMessage() { m_cache.Clear(); }   // inlined in 0x823C4548
     void Read(Buffer& buffer) override;     // @ 0x823BF8D8
     void Write(Buffer& buffer) override;    // @ 0x823BF9E8
     void Use() override {}

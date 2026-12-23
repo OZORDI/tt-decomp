@@ -244,6 +244,11 @@ void Sound::SetUnk74(float value) {
     }
 }
 
+/** Sound::CancelEvent @ 0x82453C80 | size: 0x8 */
+void Sound::CancelEvent(ScheduledEvent* event) {
+    event->Cancel();
+}
+
 /**
  * Sound::Pause @ 0x82453C88 | size: 0xE8
  * Resuming moves the scheduled events by the time spent paused.
@@ -580,7 +585,7 @@ bool Sound::UsesWaveBank(const WaveBank* bank) {
 /** Sound::IsAnyWaveBusy @ 0x82453F68 | size: 0x64 */
 bool Sound::IsAnyWaveBusy() {
     for (ListNode* link = m_tracks.m_pNext; link != &m_tracks; link = link->m_pNext) {
-        if (TrackFromLink(link)->IsBusy()) {
+        if (TrackFromLink(link)->IsBusy() != 0) {
             return true;
         }
     }
@@ -1000,8 +1005,8 @@ bool Track::UsesWaveBank(const WaveBank* bank) {
 }
 
 /** Track::IsBusy @ 0x82459D58 | size: 0x18 */
-bool Track::IsBusy() {
-    return m_pWave != nullptr && m_pWave->IsBusy();
+int32_t Track::IsBusy() {
+    return m_pWave != nullptr ? m_pWave->IsBusy() : 0;
 }
 
 /** Track::ForwardPlayEventSlot44 @ 0x82459C78 (was phBoundCapsule_9C78_2hr) | size: 0x14 */
@@ -1126,8 +1131,8 @@ void Wave::SetChannelVolumes(ChannelVolumes* volumes) {
 }
 
 /** Wave::IsBusy @ 0x82458E60 | size: 0x28 */
-bool Wave::IsBusy() {
-    return m_pPlayEvent != nullptr && CallSlot<int32_t>(m_pPlayEvent, kPlayEventIsBusy) != 0;
+int32_t Wave::IsBusy() {
+    return m_pPlayEvent != nullptr ? CallSlot<int32_t>(m_pPlayEvent, kPlayEventIsBusy) : 0;
 }
 
 /** Wave::UsesWaveBank @ 0x82458D28 | size: 0x54 */
