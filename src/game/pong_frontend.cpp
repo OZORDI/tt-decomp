@@ -49,7 +49,6 @@
 #include "ui/movies.hpp"
 
 extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
-extern void* g_pAIDataMgr;                          // @ 0x8271A330
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
 extern void* g_pCamShotMgr;                         // @ 0x8271A318
 extern void* g_pCameraMgr;                          // @ 0x8260641C
@@ -133,7 +132,7 @@ xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {      // @ 0x8230CF90
 }
 
 void DrawBackground() {
-    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    const lvlLevelMgr& levels = *g_pLevelMgr;
     lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 }
@@ -717,7 +716,7 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
             opponent = g_pGameData->m_players[1].m_character;
         }
         if (gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER) {
-            static_cast<gdaiDataMgr*>(g_pAIDataMgr)->SetDifficulty(gameType, g_pOptionsData->m_values.m_difficulty, 0);
+            g_pAIDataMgr->SetDifficulty(gameType, g_pOptionsData->m_values.m_difficulty, 0);
         }
     }
 
@@ -770,7 +769,7 @@ void pongFrontendContext::SetUpTournament(bool isContinued) {
     rage_debugLog("setting first tourney opponent: %s (%d)",
                   g_pCharDataMgr->m_ppCharacters[opponent]->m_pCreature->m_modelNames[0][0], opponent);
     g_pGameData->CalculateVariation(1, opponent, 1, gdGameData::VARIATION_RANDOM);
-    static_cast<gdaiDataMgr*>(g_pAIDataMgr)->SetDifficulty(gdGameData::GAME_TOURNAMENT, g_pOptionsData->m_values.m_difficulty,
+    g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT, g_pOptionsData->m_values.m_difficulty,
                                 ladder->m_currentMatch);
 
     const int32_t level = ladder->m_matches[ladder->m_currentMatch].m_level;

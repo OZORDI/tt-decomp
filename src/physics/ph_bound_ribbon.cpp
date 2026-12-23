@@ -1,5 +1,5 @@
 /**
- * ph_bound_ribbon.cpp — rage::phBoundRibbon (vtable 0x820589BC): life time,
+ * ph_bound_ribbon.cpp — rage::phBoundRibbon: life time,
  * loading and the data computed from the curves. The tests are in
  * ph_bound_ribbon_tests.cpp and ph_bound_ribbon_impacts.cpp. Also the one
  * written method of rage::phBoundSurface.
@@ -11,14 +11,12 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_load.hpp"
 #include "ph_heap.hpp"
-#include "ph_physics.hpp"
 
 #include <cfloat>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 
-void ph_AdvanceSegmentedPtr(void* resource, void* pointer);  // @ 0x820C3870, relocates one pointer
 extern "C" void rage_free(void* block);                      // operator delete @ 0x820C00C0
 extern "C" int _stricmp(const char* a, const char* b);       // @ 0x82433A40
 extern "C" uint32_t g_pCurveManager;       // object that owns all curves, may be null  @ 0x8260666C
@@ -45,15 +43,15 @@ void FreeArray(uint32_t* pointer) {
 }
 
 /** Finds sections that give every segment about the same height, starting from equal steps. */
-void BalanceSegments(const void* self, float* sectionT, int count, float* halfHeights, float* offsets,
+void BalanceSegments(const phBoundRibbon* bound, float* sectionT, int count, float* halfHeights, float* offsets,
                      phVec4* normals) {
-    phBoundRibbon_MeasureSegments(self, sectionT, count, halfHeights, offsets, normals);
+    bound->MeasureSegments(sectionT, count, halfHeights, offsets, normals);
     for (int pass = 0; pass < kBalancePasses; pass++) {
         for (int i = 0; i < count; i++) {
             halfHeights[i] = phSelect(halfHeights[i] - kMinWeight, halfHeights[i], kMinWeight);
         }
-        phBoundRibbon_BalanceSections(self, sectionT, count, halfHeights);
-        phBoundRibbon_MeasureSegments(self, sectionT, count, halfHeights, offsets, normals);
+        bound->BalanceSections(sectionT, count, halfHeights);
+        bound->MeasureSegments(sectionT, count, halfHeights, offsets, normals);
     }
 }
 
@@ -62,106 +60,84 @@ void BalanceSegments(const void* self, float* sectionT, int count, float* halfHe
 // ── Life time ───────────────────────────────────────────────────────────────
 
 /** @ 0x8229D8D0 | size: 0xA0 */
-void phBoundRibbon_Constructor(void* self) {
-    phBound_Constructor(self);
-
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    ribbon->m_pVtable = 0x820589BC;
-    ribbon->m_type = PH_BOUND_RIBBON;
-    ribbon->m_radiusAboutCentroid = 1.0f;
-    ribbon->m_radiusAboutOrigin = 1.0f;
-    ribbon->m_centroidOffset = phSplat(0.0f);
-    ribbon->m_materialId = 0;
-    ribbon->m_pCurves = 0;
-    ribbon->m_curveCount = 0;
-    ribbon->m_pointsPerCurve = 0;
-    ribbon->m_pointStep = 1.0f;
-    ribbon->m_sectionCount = -1;
-    ribbon->m_pNodeCentres = 0;
-    ribbon->m_pNodeRadii = 0;
-    ribbon->m_pNodeNormals = 0;
-    ribbon->m_pNodeHalfHeights = 0;
-    ribbon->m_pNodeOffsets = 0;
-    ribbon->m_pSectionT = 0;
-    ribbon->m_pSectionNormals = 0;
-    ribbon->m_pSectionPoints = 0;
-    ribbon->m_pSegmentNormals = 0;
-    ribbon->m_pSegmentHalfHeights = 0;
-    ribbon->m_pSegmentOffsets = 0;
+phBoundRibbon::phBoundRibbon()
+    : m_materialId(0), m_pCurves(0), m_curveCount(0), m_pointsPerCurve(0), m_pointStep(1.0f), m_sectionCount(-1),
+      m_pNodeCenters(0), m_pNodeRadii(0), m_pNodeNormals(0), m_pNodeHalfHeights(0), m_pNodeOffsets(0), m_pSectionT(0),
+      m_pSectionNormals(0), m_pSectionPoints(0), m_pSegmentNormals(0), m_pSegmentHalfHeights(0), m_pSegmentOffsets(0) {
+    m_type = PH_BOUND_RIBBON;
+    m_radiusAboutCentroid = 1.0f;
+    m_radiusAboutOrigin = 1.0f;
+    m_centroidOffset = phSplat(0.0f);
 }
 
-/** Destructor @ 0x8229D9C0 | size: 0x3C0. The curves are deleted only if no manager owns them. */
-void phBoundRibbon_Destructor(void* self) {
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    ribbon->m_pVtable = 0x820589BC;
+/** @ 0x8229D9C0 | size: 0x3C0. The deleting destructor is @ 0x8229D970 | size: 0x50. */
+phBoundRibbon::~phBoundRibbon() {
     if (g_pCurveManager == 0) {
-        for (int i = 0; i < ribbon->m_curveCount; i++) {
-            const uint32_t curve = phRibbon_Curves(ribbon)[i];
-            if (curve != 0) {
-                phGuestVCall<0>(phGuestPtr<void>(curve), 1);
-            }
+        for (int i = 0; i < m_curveCount; i++) {
+            delete GetCurve(i);
         }
     }
-    if (ribbon->m_pCurves != 0) {
-        phHeap_Free(ribbon->m_pCurves);
+    if (m_pCurves != 0) {
+        phHeap_Free(m_pCurves);
     }
-    FreeArray(&ribbon->m_pNodeRadii);
-    FreeArray(&ribbon->m_pNodeCentres);
-    FreeArray(&ribbon->m_pSectionT);
-    FreeArray(&ribbon->m_pSectionNormals);
-    FreeArray(&ribbon->m_pSectionPoints);
-    FreeArray(&ribbon->m_pSegmentNormals);
-    FreeArray(&ribbon->m_pSegmentHalfHeights);
-    FreeArray(&ribbon->m_pSegmentOffsets);
-    FreeArray(&ribbon->m_pNodeNormals);
-    FreeArray(&ribbon->m_pNodeHalfHeights);
-    FreeArray(&ribbon->m_pNodeOffsets);
-    ribbon->m_pVtable = 0x820276C4;
+    FreeArray(&m_pNodeRadii);
+    FreeArray(&m_pNodeCenters);
+    FreeArray(&m_pSectionT);
+    FreeArray(&m_pSectionNormals);
+    FreeArray(&m_pSectionPoints);
+    FreeArray(&m_pSegmentNormals);
+    FreeArray(&m_pSegmentHalfHeights);
+    FreeArray(&m_pSegmentOffsets);
+    FreeArray(&m_pNodeNormals);
+    FreeArray(&m_pNodeHalfHeights);
+    FreeArray(&m_pNodeOffsets);
 }
 
-/** Slot 0 @ 0x8229D970 | size: 0x50 */
-void* phBoundRibbon_Delete(void* self, int flags) {
-    phBoundRibbon_Destructor(self);
-    if ((flags & 1) != 0) {
-        rage_free(self);
+/** @ 0x822A2668 | size: 0x2E0. The curves themselves are not constructed. */
+phBoundRibbon::phBoundRibbon(const rage::ResourceMap& map) : phBound(map) {
+    rage::Relocate(m_pCurves, map);
+    for (int i = 0; i < m_curveCount; i++) {
+        rage::Relocate(phGuestPtr<uint32_t>(m_pCurves)[i], map);
     }
-    return self;
-}
-
-/** Resource constructor @ 0x822A2668 | size: 0x2E0. Relocates every pointer of a ribbon loaded in place. */
-void phBoundRibbon_ResourceConstructor(void* self, void* resource) {
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    ribbon->m_pVtable = 0x820589BC;
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pCurves);
-    for (int i = 0; i < ribbon->m_curveCount; i++) {
-        ph_AdvanceSegmentedPtr(resource, phGuestPtr<uint32_t>(ribbon->m_pCurves) + i);
-    }
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pSectionT);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pSectionNormals);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pSectionPoints);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pSegmentNormals);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pSegmentHalfHeights);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pSegmentOffsets);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pNodeCentres);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pNodeRadii);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pNodeNormals);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pNodeHalfHeights);
-    ph_AdvanceSegmentedPtr(resource, &ribbon->m_pNodeOffsets);
+    rage::Relocate(m_pSectionT, map);
+    rage::Relocate(m_pSectionNormals, map);
+    rage::Relocate(m_pSectionPoints, map);
+    rage::Relocate(m_pSegmentNormals, map);
+    rage::Relocate(m_pSegmentHalfHeights, map);
+    rage::Relocate(m_pSegmentOffsets, map);
+    rage::Relocate(m_pNodeCenters, map);
+    rage::Relocate(m_pNodeRadii, map);
+    rage::Relocate(m_pNodeNormals, map);
+    rage::Relocate(m_pNodeHalfHeights, map);
+    rage::Relocate(m_pNodeOffsets, map);
 }
 
 /** Slot 11 @ 0x8229D6A0 | size: 0x20 */
-const rage::phMaterial* phBoundRibbon_GetMaterial(const void* self) {
-    return phBound_GetMaterial(phLayout<phBoundRibbonLayout>(self)->m_materialId);
+const rage::phMaterial* phBoundRibbon::GetMaterial(int /*index*/) const {
+    return phBound_GetMaterial(m_materialId);
 }
 
 /** Slot 12 @ 0x8229D6C0 | size: 0x8 */
-uint32_t phBoundRibbon_GetMaterialId(const void* self) {
-    return phLayout<phBoundRibbonLayout>(self)->m_materialId;
+uint32_t phBoundRibbon::GetMaterialId(int /*index*/) const {
+    return m_materialId;
 }
 
 /** Slot 13 @ 0x8229D6C8 | size: 0x8 */
-void phBoundRibbon_SetMaterial(void* self, uint32_t materialId) {
-    phLayout<phBoundRibbonLayout>(self)->m_materialId = materialId;
+void phBoundRibbon::SetMaterial(uint32_t materialId) {
+    m_materialId = materialId;
+}
+
+// ── Curves ──────────────────────────────────────────────────────────────────
+
+void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent) const {
+    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3WM*>(outPoint), unk, t,
+                                        reinterpret_cast<Vector3WM*>(outTangent), nullptr);
+}
+
+void phBoundRibbon::EvaluateCurves(phVec4* outEdges, float t, phVec4* outTangent) const {
+    const cvCurve<Vector3WM>* const curves[2] = {GetCurve(0), GetCurve(1)};
+    Vector3WM* const tangents[2] = {reinterpret_cast<Vector3WM*>(outTangent), nullptr};
+    GetCurve(0)->EvaluateMany(2, curves, reinterpret_cast<Vector3WM*>(outEdges), -1, t, tangents);
 }
 
 // ── Loading ─────────────────────────────────────────────────────────────────
@@ -186,33 +162,34 @@ void phVec4Array_Resize(void* array, int count) {
     sizes[0] = static_cast<uint16_t>(count);
 }
 
-/** Slot 0 of cvCurve @ 0x822A2B98 | size: 0x70 */
-void phCurve_Delete(phCurveLayout* self, uint32_t flags) {
-    self->m_pVtable = 0x82058A84;
-    if (self->m_capacity != 0) {
-        rage_free(phGuestPtr<void>(self->m_pPoints));
+static void AllocatePoints(cvCurve<Vector3WM>* curve, int count) {
+    curve->m_points = nullptr;
+    if (count != 0) {
+        const bool overflows = static_cast<uint32_t>(count) > 0x0FFFFFFFu;
+        curve->m_points =
+            static_cast<Vector3WM*>(rage_Alloc(overflows ? 0xFFFFFFFFu : count * static_cast<uint32_t>(sizeof(Vector3WM))));
     }
-    if ((flags & 1) != 0) {
-        rage_free(self);
-    }
+    curve->m_pointCapacity = static_cast<uint16_t>(count);
 }
 
 /** @ 0x822A2948 | size: 0x198. Text form: name[count] open|closed { x y z ... } */
-void phCurve_Load(phCurveLayout* self, void* tokenizer) {
+void cvCurve_Load(cvCurve<Vector3WM>* curve, void* tokenizer) {
     char name[128];
     phTokenizer_GetToken(tokenizer, name, static_cast<int>(sizeof name));
     char* bracket = strrchr(name, '[');
     *bracket = '\0';
     const int count = atoi(bracket + 1);
 
-    phVec4Array_Allocate(&self->m_pPoints, count);
-    if (self->m_capacity == 0) {
-        self->m_capacity = 0;
-        self->m_pPoints = 0;
+    AllocatePoints(curve, count);
+    if (curve->m_pointCapacity == 0) {
+        curve->m_points = nullptr;
     }
-    self->m_pointCount = 0;
-    phGuestVCall<6>(self);
-    phVec4Array_Resize(&self->m_pPoints, count);
+    curve->m_pointCount = 0;
+    curve->vfn_6();
+    if (curve->m_pointCapacity == 0) {
+        AllocatePoints(curve, count);
+    }
+    curve->m_pointCount = static_cast<uint16_t>(count);
 
     char shape[16];
     phTokenizer_GetToken(tokenizer, shape, static_cast<int>(sizeof shape));
@@ -225,18 +202,17 @@ void phCurve_Load(phCurveLayout* self, void* tokenizer) {
 
     phTokenizer_SkipToken(tokenizer, "{");
     for (int i = 0; i < count; i++) {
-        phTokenizer_GetVector3(tokenizer, &phGuestPtr<phVec4>(self->m_pPoints)[i].x);
+        phTokenizer_GetVector3(tokenizer, &curve->m_points[i].m_x);
     }
     phTokenizer_SkipToken(tokenizer, "}");
-    self->m_isClosed = isClosed;
-    phGuestVCall<7>(self);
+    curve->m_isLooping = isClosed;
+    curve->Rebuild();
 }
 
 /** @ 0x8229DD80 | size: 0x78 */
-void phBoundRibbon_AllocateCurves(void* self, int count) {
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    ribbon->m_curveCount = count;
-    ribbon->m_pCurves = AllocateArray<uint32_t>(count);
+void phBoundRibbon::AllocateCurves(int count) {
+    m_curveCount = count;
+    m_pCurves = AllocateArray<uint32_t>(count);
 }
 
 /**
@@ -245,11 +221,10 @@ void phBoundRibbon_AllocateCurves(void* self, int count) {
  * A curve is "curve:" and a number in the manager, or its points. The number
  * of points is taken from the first curve.
  */
-bool phBoundRibbon_Load(void* self, void* tokenizer) {
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    phBoundRibbon_AllocateCurves(self, phBoundLoad_NamedInt(tokenizer));
+bool phBoundRibbon::Load_v110(void* tokenizer) {
+    AllocateCurves(phBoundLoad_NamedInt(tokenizer));
 
-    for (int i = 0; i < ribbon->m_curveCount; i++) {
+    for (int i = 0; i < m_curveCount; i++) {
         uint32_t curve;
         if (fiAsciiTokenizer_CheckToken(tokenizer, "curve:", true)) {
             const int index = phTokenizer_GetInt(tokenizer);
@@ -257,37 +232,29 @@ bool phBoundRibbon_Load(void* self, void* tokenizer) {
         } else if (g_pCurveManager != 0) {
             curve = phGuestVCall<5, uint32_t>(phGuestPtr<void>(g_pCurveManager), tokenizer);
         } else {
-            curve = phHeap_Allocate(sizeof(phCurveLayout));
-            phCurveLayout* created = phGuestPtr<phCurveLayout>(curve);
-            if (created != nullptr) {
-                created->m_pVtable = 0x82058A84;
-                created->m_pPoints = 0;
-                created->m_pointCount = 0;
-                created->m_capacity = 0;
-                created->m_isClosed = 0;
-                created->m_unk04 = 0;
-            }
-            phCurve_Load(created, tokenizer);
+            cvCurve<Vector3WM>* created = new cvCurve<Vector3WM>;
+            cvCurve_Load(created, tokenizer);
+            curve = phGuestAddress(created);
         }
-        phGuestPtr<uint32_t>(ribbon->m_pCurves)[i] = curve;
-        if (ribbon->m_pointsPerCurve == 0) {
-            const int count = phGuestPtr<const phCurveLayout>(phRibbon_Curves(ribbon)[i])->m_pointCount;
-            ribbon->m_pointStep = 1.0f / static_cast<float>(count - 1);
-            ribbon->m_pointsPerCurve = count;
+        phGuestPtr<uint32_t>(m_pCurves)[i] = curve;
+        if (m_pointsPerCurve == 0) {
+            const int count = GetCurve(i)->m_pointCount;
+            m_pointStep = 1.0f / static_cast<float>(count - 1);
+            m_pointsPerCurve = count;
         }
     }
-    ribbon->m_pointsPerCurve = phGuestPtr<const phCurveLayout>(phRibbon_Curves(ribbon)[0])->m_pointCount;
+    m_pointsPerCurve = GetCurve(0)->m_pointCount;
 
     if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
         phVec4 centroid;
         phTokenizer_GetVector3(tokenizer, &centroid.x);
-        phGuestVCall<6>(self, static_cast<const phVec4*>(&centroid));
+        SetCentroidOffset(&centroid);
     }
     if (phBoundLoad_MaterialCount(tokenizer) > 0) {
-        ribbon->m_materialId = phBound_LoadMaterial(tokenizer);
+        m_materialId = phBound_LoadMaterial(tokenizer);
     }
-    phBoundRibbon_BuildSegments(self);
-    phGuestVCall<37>(self);
+    BuildSegments();
+    CalculateExtents();
     return true;
 }
 
@@ -300,9 +267,8 @@ bool phBoundRibbon_Load(void* self, void* tokenizer) {
  * starts as the longest of four lines between the ends and grows over samples.
  * `outMin` and `outMax` may be null.
  */
-void phBoundRibbon_CalculateSphere(const void* self, phVec4* outCentre, float* outRadius, float startT, float endT,
-                                   phVec4* outMin, phVec4* outMax) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+void phBoundRibbon::CalculateSphere(phVec4* outCenter, float* outRadius, float startT, float endT,
+                                    phVec4* outMin, phVec4* outMax) const {
     if (outMin != nullptr) {
         outMin->x = outMin->y = outMin->z = FLT_MAX;
     }
@@ -311,10 +277,10 @@ void phBoundRibbon_CalculateSphere(const void* self, phVec4* outCentre, float* o
     }
 
     phVec4 corners[2][2];  // curve, end
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &corners[0][0], -1, startT);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &corners[0][1], -1, endT);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &corners[1][0], -1, startT);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &corners[1][1], -1, endT);
+    EvaluateCurve(0, &corners[0][0], -1, startT);
+    EvaluateCurve(0, &corners[0][1], -1, endT);
+    EvaluateCurve(1, &corners[1][0], -1, startT);
+    EvaluateCurve(1, &corners[1][1], -1, endT);
 
     const phVec4* const kLines[4][2] = {
         {&corners[0][0], &corners[0][1]},
@@ -327,23 +293,23 @@ void phBoundRibbon_CalculateSphere(const void* self, phVec4* outCentre, float* o
         const phVec4 line = *kLines[i][0] - *kLines[i][1];
         const float lengthSq = phDot3(line, line);
         if (i == 0 || lengthSq > radiusSq * 4.0f) {
-            *outCentre = phScale3(*kLines[i][0] + *kLines[i][1], 0.5f);
+            *outCenter = phScale3(*kLines[i][0] + *kLines[i][1], 0.5f);
             radiusSq = lengthSq * 0.25f;
         }
     }
 
     // Ten samples for each piece between two points
-    for (int sample = 0; sample <= ribbon->m_pointsPerCurve * 10 - 10; sample++) {
-        const float t = static_cast<float>(sample) * ribbon->m_pointStep * (endT - startT) * 0.1f + startT;
-        for (int curve = 0; curve < ribbon->m_curveCount; curve++) {
+    for (int sample = 0; sample <= m_pointsPerCurve * 10 - 10; sample++) {
+        const float t = static_cast<float>(sample) * m_pointStep * (endT - startT) * 0.1f + startT;
+        for (int curve = 0; curve < m_curveCount; curve++) {
             phVec4 point;
-            phCurve_Evaluate(phRibbon_Curves(ribbon)[curve], &point, -1, t);
-            const phVec4 away = point - *outCentre;
+            EvaluateCurve(curve, &point, -1, t);
+            const phVec4 away = point - *outCenter;
             const float distanceSq = phDot3(away, away);
             if (distanceSq > radiusSq) {
                 const float ratio = sqrtf(radiusSq / distanceSq);
-                *outCentre = away * ((1.0f - ratio) * 0.5f) + *outCentre;
-                const phVec4 newRadius = *outCentre - point;
+                *outCenter = away * ((1.0f - ratio) * 0.5f) + *outCenter;
+                const phVec4 newRadius = *outCenter - point;
                 radiusSq = phDot3(newRadius, newRadius);
             }
             if (outMin != nullptr) {
@@ -361,24 +327,23 @@ void phBoundRibbon_CalculateSphere(const void* self, phVec4* outCentre, float* o
     *outRadius = sqrtf(radiusSq);
 }
 
-/** @ 0x8229E748 | size: 0x2B4. Mean normal of a part of the strip, and its extent along that normal from `centre`. */
-void phBoundRibbon_CalculateSlab(const void* self, const phVec4* centre, phVec4* outNormal, float* outHalfHeight,
-                                 float* outOffset, float startT, float endT) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+/** @ 0x8229E748 | size: 0x2B4. Mean normal of a part of the strip, and its extent along that normal from `center`. */
+void phBoundRibbon::CalculateSlab(const phVec4* center, phVec4* outNormal, float* outHalfHeight,
+                                  float* outOffset, float startT, float endT) const {
     phVec4 corners[2][2];  // curve, end
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &corners[0][0], -1, startT);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &corners[0][1], -1, endT);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &corners[1][0], -1, startT);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &corners[1][1], -1, endT);
+    EvaluateCurve(0, &corners[0][0], -1, startT);
+    EvaluateCurve(0, &corners[0][1], -1, endT);
+    EvaluateCurve(1, &corners[1][0], -1, startT);
+    EvaluateCurve(1, &corners[1][1], -1, endT);
     *outNormal = phNormalize3(phCross3(corners[1][0] - corners[0][1], corners[1][1] - corners[0][0]));
 
     float lowest = 0.0f;
     float highest = 0.0f;
-    for (float t = startT; t <= endT; t = (endT - startT) * ribbon->m_pointStep * 0.25f + t) {
+    for (float t = startT; t <= endT; t = (endT - startT) * m_pointStep * 0.25f + t) {
         for (int curve = 0; curve < 2; curve++) {
             phVec4 point;
-            phCurve_Evaluate(phRibbon_Curves(ribbon)[curve], &point, -1, t);
-            const float height = phDot3(point - *centre, *outNormal);
+            EvaluateCurve(curve, &point, -1, t);
+            const float height = phDot3(point - *center, *outNormal);
             lowest = phSelect(height - lowest, lowest, height);
             highest = phSelect(height - highest, height, highest);
         }
@@ -388,38 +353,37 @@ void phBoundRibbon_CalculateSlab(const void* self, const phVec4* centre, phVec4*
 }
 
 /** Slot 37 @ 0x8229DDF8 | size: 0x4F8. Box and radii of the bound, and the box tree. */
-void phBoundRibbon_CalculateExtents(void* self) {
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    ribbon->m_boxMin.x = ribbon->m_boxMin.y = ribbon->m_boxMin.z = FLT_MAX;
-    ribbon->m_boxMax.x = ribbon->m_boxMax.y = ribbon->m_boxMax.z = -FLT_MAX;
-    phVec4 centre;
-    phBoundRibbon_CalculateSphere(self, &centre, &ribbon->m_radiusAboutCentroid, 0.0f, 1.0f, &ribbon->m_boxMin,
-                                  &ribbon->m_boxMax);
-    phGuestVCall<6>(self, static_cast<const phVec4*>(&centre));
-    ribbon->m_radiusAboutOrigin =
-        sqrtf(phDot3(ribbon->m_centroidOffset, ribbon->m_centroidOffset)) + ribbon->m_radiusAboutCentroid;
+void phBoundRibbon::CalculateExtents() {
+    m_boxMin.x = m_boxMin.y = m_boxMin.z = FLT_MAX;
+    m_boxMax.x = m_boxMax.y = m_boxMax.z = -FLT_MAX;
+    phVec4 center;
+    CalculateSphere(&center, &m_radiusAboutCentroid, 0.0f, 1.0f, &m_boxMin,
+                    &m_boxMax);
+    SetCentroidOffset(&center);
+    m_radiusAboutOrigin =
+        sqrtf(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
 
-    ribbon->m_levelCount = 0;
-    while ((1 << ribbon->m_levelCount) < ribbon->m_pointsPerCurve * 4 - 4) {
-        ribbon->m_levelCount++;
+    m_levelCount = 0;
+    while ((1 << m_levelCount) < m_pointsPerCurve * 4 - 4) {
+        m_levelCount++;
     }
-    if (ribbon->m_levelCount > kMaxLevels) {
+    if (m_levelCount > kMaxLevels) {
         if ((g_phCollisionFlags & kReportSizes) != 0) {
             nop_8240E6D0("Road has %d vertices, resulting in a tree of depth %d.  This is too many (clamping to 6)",
-                         ribbon->m_pointsPerCurve, ribbon->m_levelCount);
+                         m_pointsPerCurve, m_levelCount);
         }
-        ribbon->m_levelCount = kMaxLevels;
+        m_levelCount = kMaxLevels;
     }
 
-    const int nodeCount = phRibbonNode_Index(ribbon->m_levelCount, 0);
-    ribbon->m_pNodeCentres = AllocateArray<phVec4>(nodeCount);
-    ribbon->m_pNodeRadii = AllocateArray<float>(nodeCount);
-    ribbon->m_pNodeNormals = AllocateArray<phVec4>(nodeCount);
-    ribbon->m_pNodeHalfHeights = AllocateArray<float>(nodeCount);
-    ribbon->m_pNodeOffsets = AllocateArray<float>(nodeCount);
+    const int nodeCount = phRibbonNode_Index(m_levelCount, 0);
+    m_pNodeCenters = AllocateArray<phVec4>(nodeCount);
+    m_pNodeRadii = AllocateArray<float>(nodeCount);
+    m_pNodeNormals = AllocateArray<phVec4>(nodeCount);
+    m_pNodeHalfHeights = AllocateArray<float>(nodeCount);
+    m_pNodeOffsets = AllocateArray<float>(nodeCount);
 
     // The last level sets the borders of all nodes. No level at all gives a shift by -1, which is 0 on the PowerPC.
-    const int leafCount = ribbon->m_levelCount > 0 ? 1 << (ribbon->m_levelCount - 1) : 0;
+    const int leafCount = m_levelCount > 0 ? 1 << (m_levelCount - 1) : 0;
     float* borderT = static_cast<float*>(__builtin_alloca((leafCount + 1) * sizeof(float)));
     float* halfHeights = static_cast<float*>(__builtin_alloca((leafCount + 1) * sizeof(float)));
     float* offsets = static_cast<float*>(__builtin_alloca((leafCount + 1) * sizeof(float)));
@@ -428,20 +392,20 @@ void phBoundRibbon_CalculateExtents(void* self) {
     for (int i = 0; i < leafCount + 1; i++) {
         borderT[i] = static_cast<float>(i) * step;
     }
-    BalanceSegments(self, borderT, leafCount, halfHeights, offsets, normals);
+    BalanceSegments(this, borderT, leafCount, halfHeights, offsets, normals);
 
-    for (int level = 1; level < ribbon->m_levelCount; level++) {
-        const int width = 1 << (ribbon->m_levelCount - level - 1);
+    for (int level = 1; level < m_levelCount; level++) {
+        const int width = 1 << (m_levelCount - level - 1);
         for (int i = 0; i < 1 << level; i++) {
             const int node = phRibbonNode_Index(level, i);
             const float startT = borderT[i * width];
             const float endT = borderT[(i + 1) * width];
-            phVec4* nodeCentre = phGuestPtr<phVec4>(ribbon->m_pNodeCentres) + node;
-            phBoundRibbon_CalculateSphere(self, nodeCentre, phGuestPtr<float>(ribbon->m_pNodeRadii) + node, startT,
-                                          endT, nullptr, nullptr);
-            phBoundRibbon_CalculateSlab(self, nodeCentre, phGuestPtr<phVec4>(ribbon->m_pNodeNormals) + node,
-                                        phGuestPtr<float>(ribbon->m_pNodeHalfHeights) + node,
-                                        phGuestPtr<float>(ribbon->m_pNodeOffsets) + node, startT, endT);
+            phVec4* nodeCenter = phGuestPtr<phVec4>(m_pNodeCenters) + node;
+            CalculateSphere(nodeCenter, phGuestPtr<float>(m_pNodeRadii) + node, startT, endT,
+                            nullptr, nullptr);
+            CalculateSlab(nodeCenter, phGuestPtr<phVec4>(m_pNodeNormals) + node,
+                          phGuestPtr<float>(m_pNodeHalfHeights) + node,
+                          phGuestPtr<float>(m_pNodeOffsets) + node, startT, endT);
         }
     }
 }
@@ -454,8 +418,7 @@ void phBoundRibbon_CalculateExtents(void* self) {
  * Moves the inner sections so that all segments get the same share of the
  * weights, taking the weight of a segment as spread evenly over its length.
  */
-void phBoundRibbon_BalanceSections(const void* /* unused */, float* sectionT, int segmentCount,
-                                   const float* weights) {
+void phBoundRibbon::BalanceSections(float* sectionT, int segmentCount, const float* weights) const {
     float* moves = static_cast<float*>(__builtin_alloca(segmentCount * sizeof(float)));
     float total = 0.0f;
     for (int i = 0; i < segmentCount; i++) {
@@ -482,19 +445,18 @@ void phBoundRibbon_BalanceSections(const void* /* unused */, float* sectionT, in
 }
 
 /** @ 0x8229EC50 | size: 0x2E4. Normal of each segment and its extent along it from the start of the first curve. */
-void phBoundRibbon_MeasureSegments(const void* self, const float* sectionT, int segmentCount, float* outHalfHeights,
-                                   float* outOffsets, phVec4* outNormals) {
-    const phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
+void phBoundRibbon::MeasureSegments(const float* sectionT, int segmentCount, float* outHalfHeights,
+                                    float* outOffsets, phVec4* outNormals) const {
     phVec4 leftEnd;
     phVec4 rightEnd;
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &leftEnd, -1, 0.0f);
-    phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &rightEnd, -1, 0.0f);
+    EvaluateCurve(0, &leftEnd, -1, 0.0f);
+    EvaluateCurve(1, &rightEnd, -1, 0.0f);
 
     for (int i = 0; i < segmentCount; i++) {
         const phVec4 left = leftEnd;
         const phVec4 right = rightEnd;
-        phCurve_Evaluate(phRibbon_Curves(ribbon)[0], &leftEnd, -1, sectionT[i + 1]);
-        phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &rightEnd, -1, sectionT[i + 1]);
+        EvaluateCurve(0, &leftEnd, -1, sectionT[i + 1]);
+        EvaluateCurve(1, &rightEnd, -1, sectionT[i + 1]);
         outNormals[i] = phNormalize3(phCross3(right - leftEnd, rightEnd - left));
 
         const float endHeight = phDot3(leftEnd - left, outNormals[i]);
@@ -504,8 +466,8 @@ void phBoundRibbon_MeasureSegments(const void* self, const float* sectionT, int 
         do {
             for (int curve = 0; curve < 2; curve++) {
                 phVec4 point;
-                phCurve_Evaluate(phRibbon_Curves(ribbon)[curve], &point, -1,
-                                 (sectionT[i + 1] - sectionT[i]) * part + sectionT[i]);
+                EvaluateCurve(curve, &point, -1,
+                              (sectionT[i + 1] - sectionT[i]) * part + sectionT[i]);
                 const float height = phDot3(point - left, outNormals[i]) * 1.001f;
                 lowest = phSelect(height - lowest, lowest, height);
                 highest = phSelect(height - highest, height, highest);
@@ -518,57 +480,55 @@ void phBoundRibbon_MeasureSegments(const void* self, const float* sectionT, int 
 }
 
 /** @ 0x822A0268 | size: 0x468. Chooses the sections and computes the arrays from +0xA4 on. */
-void phBoundRibbon_BuildSegments(void* self) {
-    phBoundRibbonLayout* ribbon = phLayout<phBoundRibbonLayout>(self);
-    ribbon->m_segmentCount = ribbon->m_pointsPerCurve * 8 - 8;
-    if (ribbon->m_segmentCount > kMaxSegments) {
+void phBoundRibbon::BuildSegments() {
+    m_segmentCount = m_pointsPerCurve * 8 - 8;
+    if (m_segmentCount > kMaxSegments) {
         if ((g_phCollisionFlags & kReportSizes) != 0) {
             nop_8240E6D0("Road has %d vertices, resulting in %d segments.  This is too many (clamping to 64)",
-                         ribbon->m_pointsPerCurve, ribbon->m_segmentCount);
+                         m_pointsPerCurve, m_segmentCount);
         }
-        ribbon->m_segmentCount = kMaxSegments;
+        m_segmentCount = kMaxSegments;
     }
-    ribbon->m_sectionCount = ribbon->m_segmentCount + 1;
-    ribbon->m_pSectionT = AllocateArray<float>(ribbon->m_sectionCount);
-    ribbon->m_pSectionNormals = AllocateArray<phVec4>(ribbon->m_sectionCount);
-    ribbon->m_pSectionPoints = AllocateArray<phVec4>(ribbon->m_sectionCount);
-    ribbon->m_pSegmentNormals = AllocateArray<phVec4>(ribbon->m_segmentCount);
-    ribbon->m_pSegmentHalfHeights = AllocateArray<float>(ribbon->m_segmentCount);
-    ribbon->m_pSegmentOffsets = AllocateArray<float>(ribbon->m_segmentCount);
+    m_sectionCount = m_segmentCount + 1;
+    m_pSectionT = AllocateArray<float>(m_sectionCount);
+    m_pSectionNormals = AllocateArray<phVec4>(m_sectionCount);
+    m_pSectionPoints = AllocateArray<phVec4>(m_sectionCount);
+    m_pSegmentNormals = AllocateArray<phVec4>(m_segmentCount);
+    m_pSegmentHalfHeights = AllocateArray<float>(m_segmentCount);
+    m_pSegmentOffsets = AllocateArray<float>(m_segmentCount);
 
-    float* sectionT = phGuestPtr<float>(ribbon->m_pSectionT);
-    const float step = 1.0f / static_cast<float>(ribbon->m_segmentCount);
-    for (int i = 0; i < ribbon->m_sectionCount - 1; i++) {
+    float* sectionT = phGuestPtr<float>(m_pSectionT);
+    const float step = 1.0f / static_cast<float>(m_segmentCount);
+    for (int i = 0; i < m_sectionCount - 1; i++) {
         sectionT[i] = static_cast<float>(i) * step;
     }
-    sectionT[ribbon->m_segmentCount] = 1.0f;
-    BalanceSegments(self, sectionT, ribbon->m_segmentCount, phGuestPtr<float>(ribbon->m_pSegmentHalfHeights),
-                    phGuestPtr<float>(ribbon->m_pSegmentOffsets), phGuestPtr<phVec4>(ribbon->m_pSegmentNormals));
+    sectionT[m_segmentCount] = 1.0f;
+    BalanceSegments(this, sectionT, m_segmentCount, phGuestPtr<float>(m_pSegmentHalfHeights),
+                    phGuestPtr<float>(m_pSegmentOffsets), phGuestPtr<phVec4>(m_pSegmentNormals));
 
-    for (int i = 0; i < ribbon->m_sectionCount; i++) {
-        phVec4* left = phGuestPtr<phVec4>(ribbon->m_pSectionPoints) + i;
+    for (int i = 0; i < m_sectionCount; i++) {
+        phVec4* left = phGuestPtr<phVec4>(m_pSectionPoints) + i;
         phVec4 right;
         phVec4 tangent;
-        phCurve_Evaluate(phRibbon_Curves(ribbon)[0], left, -1, sectionT[i], &tangent);
-        phCurve_Evaluate(phRibbon_Curves(ribbon)[1], &right, -1, sectionT[i]);
+        EvaluateCurve(0, left, -1, sectionT[i], &tangent);
+        EvaluateCurve(1, &right, -1, sectionT[i]);
         const phVec4 across = right - *left;
-        phGuestPtr<phVec4>(ribbon->m_pSectionNormals)[i] =
+        phGuestPtr<phVec4>(m_pSectionNormals)[i] =
             phNormalize3(phCross3(phCross3(across, tangent), across));
     }
 }
 
 /**
- * phBoundSurface slot 38 @ 0x822AFE88 | size: 0x12C
+ * Slot 38 of phBoundSurface @ 0x822AFE88 | size: 0x12C
  *
  * Bilinear lookup in a 32 x 32 height grid with two units between samples,
- * centred on the origin. Samples past the last row or column count as 0.
+ * centered on the origin. Samples past the last row or column count as 0.
  */
-float rage::phBoundSurface::SampleHeightBilinear(float fx, float fy) {
-    const uint32_t surfaceData = reinterpret_cast<const uint32_t*>(this)[0x70 / 4];
-    if (surfaceData == 0) {
+float phBoundSurface::SampleHeight(float fx, float fy) const {
+    if (m_pSamples == 0) {
         return 0.0f;
     }
-    const float* heights = phGuestPtr<const float>(phGuestPtr<const uint32_t>(surfaceData)[0x2000 / 4]);
+    const float* heights = phGuestPtr<const float>(phGuestPtr<const uint32_t>(m_pSamples)[0x2000 / 4]);
 
     const float x = fx * 0.5f;
     const float y = fy * 0.5f;

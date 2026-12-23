@@ -31,6 +31,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/player/plyr_intensity_mgr.hpp"
 #include "game/pong_controls.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "game/screen_capture.hpp"
 #include "physics/ph_collider.hpp"
 #include "physics/ph_world.hpp"
@@ -42,13 +43,10 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
-extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pBallPredictManager;         // @ 0x8271A2F8
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
-extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
@@ -112,7 +110,7 @@ gdReplayMgr* GetReplay() {
 
 /** The number of samples of the ball's path from now on. */
 int32_t GetPredictionCount() {
-    return FieldAt<int32_t>(FieldAt<void*>(g_pBallPredictManager, 0x14), 0x25A8);
+    return phGuestPtr<gdBallPredictData>(static_cast<pongLerpCorrection*>(g_pBallPredictManager)->m_pCorrected)->m_queue.m_ring.m_count;
 }
 
 /** Keeps the place of the ball for the replay. Expanded inline in the original. */

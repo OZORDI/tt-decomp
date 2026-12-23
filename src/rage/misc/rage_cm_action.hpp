@@ -36,11 +36,11 @@ public:
 /** cmSimpleAction — an action made of functions. vtable @ 0x8205226C, 0x90 bytes */
 class cmSimpleAction : public cmAction {
 public:
-    typedef void (*SampleFunction)(cmBlockUpdateData* pData, cmSimpleAction* pAction);
-    typedef void (*EndFunction)(cmSimpleAction* pAction);
+    typedef cmFunctor<void(cmBlockUpdateData*, cmSimpleAction*)> SampleFunctor;
+    typedef cmFunctor<void(cmSimpleAction*)> EndFunctor;
 
-    cmSimpleAction(const char* pName, cmBlockEnd end, const uint32_t& slotMask, SampleFunction pSample,
-                   SampleFunction pBeginSample, EndFunction pEnd);  // @ 0x822611D0
+    cmSimpleAction(const char* pName, cmBlockEnd end, const uint32_t& slotMask, const SampleFunctor& sample,
+                   const SampleFunctor& beginSample, const EndFunctor& onEnd);  // @ 0x822611D0
 
     void End() override;                                    // [3]  @ 0x822612A8
     void BeginSample(cmBlockUpdateData* pData) override;    // [5]  @ 0x822612F0
@@ -49,10 +49,9 @@ public:
     bool CanRun() override { return true; }
 
 private:
-    // In the original each is an object of 16 bytes, which can also call a function of a class.
-    SampleFunction m_pSample;                               // +0x60
-    SampleFunction m_pBeginSample;                          // +0x70
-    EndFunction    m_pEnd;                                  // +0x80
+    SampleFunctor m_sample;                                 // +0x60
+    SampleFunctor m_beginSample;                            // +0x70
+    EndFunctor    m_onEnd;                                  // +0x80
 };
 
 /** cmActionCtorBase — makes actions of one kind. */
@@ -67,11 +66,12 @@ struct cmActionCtor : public cmActionCtorBase {
 };
 
 /** cmSimpleActionCtor — for an action that is only one function. */
-template <cmSimpleAction::SampleFunction kSample, cmBlockEnd kEnd, uint32_t kSlotMask>
+template <cmSimpleAction::SampleFunctor::Function kSample, cmBlockEnd kEnd, uint32_t kSlotMask>
 struct cmSimpleActionCtor : public cmActionCtorBase {
     cmBlock* Create(const char* pName) const override {
-        return new cmSimpleAction(
-            pName, kEnd, kSlotMask, kSample, [](cmBlockUpdateData*, cmSimpleAction*) {}, [](cmSimpleAction*) {});
+        const auto doNothing = [](cmBlockUpdateData*, cmSimpleAction*) {};
+        const auto endNothing = [](cmSimpleAction*) {};
+        return new cmSimpleAction(pName, kEnd, kSlotMask, kSample, +doNothing, +endNothing);
     }
 };
 

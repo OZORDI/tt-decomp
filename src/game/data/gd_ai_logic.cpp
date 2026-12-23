@@ -6,7 +6,6 @@
 #include "gd_ai_data.hpp"
 #include "gd_ai_data_mgr.hpp"
 
-extern void* g_pAIDataMgr;                              // @ 0x8271A330
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
@@ -129,7 +128,7 @@ void gdaiComeBackLogic::OnScoreChanged(int previousOwn, int previousOther, int o
     const int gap = Distance(own, other);
     const int previousGap = Distance(previousOwn, previousOther);
     const NodeList& list = other - own <= 0 ? m_deficits : m_leads;
-    gdaiDataMgr* const manager = static_cast<gdaiDataMgr*>(g_pAIDataMgr);
+    gdaiDataMgr* const manager = g_pAIDataMgr;
     for (int i = 0; i < list.m_count; ++i) {
         const gdaiScoreGapNode* const entry = list.m_ppNodes[i];
         if (entry->m_previousGap == previousGap && entry->m_currentGap == gap) {

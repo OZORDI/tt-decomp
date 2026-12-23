@@ -21,7 +21,6 @@
 #include "rage/time_manager.hpp"
 #include "platform/host_address.h"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
@@ -571,6 +570,17 @@ void gmLogicSwingPractice::OnMessage(const pongMessage* message) {
             pCurrent->Process(&message->m_id);
         }
     }
+}
+
+/** gmLogicSwingPractice::GetDrillResult @ 0x82102D58 | size: 0x94 */
+gmLogicSwingPractice::DrillResult gmLogicSwingPractice::GetDrillResult() const {
+    if (m_drill != -1) {
+        uint8_t hasPassed = false;
+        if (m_pDrills[m_drill]->IsFinished(&hasPassed)) {
+            return hasPassed ? RESULT_PASSED : RESULT_FAILED;
+        }
+    }
+    return RESULT_NONE;
 }
 
 /** gmLogicSwingPractice::BeginDrill @ 0x82102DF0 | size: 0x168 */

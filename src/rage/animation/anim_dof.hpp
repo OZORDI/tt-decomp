@@ -84,10 +84,12 @@ struct AnimDof {
     explicit AnimDof(AnimDofKind kind) : m_kind(kind) {}
     AnimDof(AnimDofKind kind, uint8_t type, uint16_t id) : m_kind(kind), m_type(type), m_id(id) {}
     AnimDof(const AnimDof&) = default;
+    /** For the subclasses: the fields keep the values that were loaded. */
+    explicit AnimDof(const rage::ResourceMap&) : m_kind(m_kind), m_type(m_type), m_id(m_id) {}
 
     virtual ~AnimDof() = default;                                  // [0]  @ 0x8216EE20
-    // [1] stores the vtable of the class, for dofs that come out of a resource: 0x8224C7E0 for
-    // vectors, 0x8224C7C8 for quaternions, 0x8224C7F8 for floats. RestoreDof does it here.
+    /** Turns the memory of a dof that was loaded as a resource into an object again. */
+    virtual void RestoreInPlace(const rage::ResourceMap& map) = 0;  // [1]
     /** A copy made with new. */
     virtual AnimDof* Clone() const = 0;                            // [2]
     /** Size of the object in the original. */
@@ -127,7 +129,9 @@ struct AnimDof {
 struct AnimDofVector3 : AnimDof {
     AnimDofVector3() : AnimDof(kAnimDofVector) {}
     AnimDofVector3(uint8_t type, uint16_t id) : AnimDof(kAnimDofVector, type, id) {}
+    explicit AnimDofVector3(const rage::ResourceMap& map) : AnimDof(map) {}
 
+    void RestoreInPlace(const rage::ResourceMap& map) override;             // [1]  @ 0x8224C7E0
     AnimDof* Clone() const override;                                        // [2]  @ 0x820C46F0
     int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
     void SampleTrack(float time, const AnimTrack* track) override;    // [4]  @ 0x820C47A0
@@ -151,7 +155,9 @@ struct AnimDofVector3 : AnimDof {
 struct AnimDofQuaternion : AnimDof {
     AnimDofQuaternion() : AnimDof(kAnimDofQuaternion) {}
     AnimDofQuaternion(uint8_t type, uint16_t id) : AnimDof(kAnimDofQuaternion, type, id) {}
+    explicit AnimDofQuaternion(const rage::ResourceMap& map) : AnimDof(map) {}
 
+    void RestoreInPlace(const rage::ResourceMap& map) override;             // [1]  @ 0x8224C7C8
     AnimDof* Clone() const override;                                        // [2]  @ 0x820C4B20
     int GetSize() const override { return 0x20; }                           // [3]  @ 0x820C4BE8
     void SampleTrack(float time, const AnimTrack* track) override;    // [4]  @ 0x820C4BF0
@@ -176,7 +182,9 @@ struct AnimDofQuaternion : AnimDof {
 struct AnimDofFloat : AnimDof {
     AnimDofFloat() : AnimDof(kAnimDofFloat) {}
     AnimDofFloat(uint8_t type, uint16_t id) : AnimDof(kAnimDofFloat, type, id) {}
+    explicit AnimDofFloat(const rage::ResourceMap& map) : AnimDof(map), m_value(m_value) {}
 
+    void RestoreInPlace(const rage::ResourceMap& map) override;             // [1]  @ 0x8224C7F8
     AnimDof* Clone() const override;                                        // [2]  @ 0x8216EA78
     int GetSize() const override { return 0x0C; }                           // [3]  @ 0x8216EB20
     void SampleTrack(float time, const AnimTrack* track) override;    // [4]  @ 0x8216EB28

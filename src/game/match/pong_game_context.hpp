@@ -98,5 +98,6 @@ public:
 
 private:
     void Restart();                         // @ 0x823D76A8
+    void LeaveTrainingPause();
     void GoToFrontEnd();                    // @ 0x823D7788
 };

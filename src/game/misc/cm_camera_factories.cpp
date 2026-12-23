@@ -21,13 +21,13 @@ static constexpr uint32_t kAll          = kFilm | kHeading | kCamera | kPlatform
 // ── Registration ─────────────────────────────────────────────────────────────
 
 /** For an action that goes on until its state machine leaves it. */
-template <cmSimpleAction::SampleFunction kSample, uint32_t kSlotMask>
+template <cmSimpleAction::SampleFunctor::Function kSample, uint32_t kSlotMask>
 static void RegisterAction(cmActionFactory* pFactory, const char* pName) {
     pFactory->Register(pName, new cmSimpleActionCtor<kSample, CM_BLOCK_NEVER_ENDS, kSlotMask>);
 }
 
 /** For an action of one frame, which changes what the next one starts with. */
-template <cmSimpleAction::SampleFunction kSample, uint32_t kSlotMask>
+template <cmSimpleAction::SampleFunctor::Function kSample, uint32_t kSlotMask>
 static void RegisterTransition(cmActionFactory* pFactory, const char* pName) {
     pFactory->Register(pName, new cmSimpleActionCtor<kSample, CM_BLOCK_ENDS_AT_ONCE, kSlotMask>);
 }

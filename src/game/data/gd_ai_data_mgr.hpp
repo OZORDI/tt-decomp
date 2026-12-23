@@ -118,6 +118,8 @@ private:
     float Interpolate(Group* gdaiDifficulty::*group, float Group::*field) const;
 };
 
+extern gdaiDataMgr* g_pAIDataMgr;              // @ 0x8271A330
+
 inline void gdaiDataMgr::SetDifficultyOffset(float offset) {
     const double raised = offset + m_baseDifficulty >= 0.0f ? offset + m_baseDifficulty : 0.0;
     const float last = static_cast<float>(m_difficulties.m_count) - 1.0f;
