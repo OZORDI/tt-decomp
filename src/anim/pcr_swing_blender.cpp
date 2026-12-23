@@ -12,6 +12,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "game/creature/pong_creature.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -36,7 +37,7 @@ enum SwingMessage {
 };
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** 0 to 1; NaN becomes 0. */

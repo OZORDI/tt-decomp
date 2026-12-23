@@ -8,6 +8,7 @@
 #include "anim_library.hpp"
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -54,7 +55,7 @@ int32_t FrameCount(const AnimClip* clip) {
 }
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** A plan for one whole clip. */

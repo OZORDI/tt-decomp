@@ -11,7 +11,9 @@
 
 #include "anim/pcr_swing.hpp"
 
+#include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -33,7 +35,7 @@ extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
 extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
 extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
 extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
-extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300  see SearchRange
+extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
@@ -82,7 +84,7 @@ bool HasBallFlags1And4() {
     return (ballFlags & 0x1) && (ballFlags & 0x4);
 }
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 float DistanceSquared(const vec3& a, const vec3& b) {
@@ -90,16 +92,9 @@ float DistanceSquared(const vec3& a, const vec3& b) {
     return d.x * d.x + d.y * d.y + d.z * d.z;
 }
 
-/** How far around the ball's path a zone may look: a rate, and its bounds. */
-struct SearchRange {
-    uint8_t _pad00[0x10];  // +0x00
-    float   m_min;         // +0x10
-    float   m_max;         // +0x14
-    float   m_perSecond;   // +0x18
-};
-const SearchRange& RangeOfZone(int32_t hitZone) {
-    const int32_t zone = hitZone < 0 ? 0 : hitZone > HIT_ZONE_LAST ? HIT_ZONE_LAST : hitZone;
-    return *GuestPtr<SearchRange>(reinterpret_cast<uint32_t*>(g_ballTuning)[zone + 5]);
+/** How far around the ball's path a zone may look. */
+const gdBallFudgeData& RangeOfZone(int32_t hitZone) {
+    return *g_ballTuning->m_pByHitZone[hitZone < 0 ? 0 : hitZone > HIT_ZONE_LAST ? HIT_ZONE_LAST : hitZone];
 }
 
 bool LeavesRange(float value, float lower, float upper) {
@@ -766,7 +761,7 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSam
     const vec3& first  = ring.At(path.m_first).m_position;
     const vec3& second = ring.At(path.m_first + 1).m_position;
     const float halfStep = std::sqrt(DistanceSquared(first, second)) * 0.5f;
-    const float margin   = RangeOfZone(set->m_hitZone).m_max + halfStep;
+    const float margin   = RangeOfZone(set->m_hitZone).m_maxFudgeDist + halfStep;
 
     alignas(16) vec3 lower = set->m_space->m_lower;
     alignas(16) vec3 upper = set->m_space->m_upper;
@@ -829,11 +824,11 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
         : pongBall_GetSample(this, samples);
     const float bounceTime = BallPath_TimeOfFirstBounced();
 
-    const SearchRange* range = nullptr;
+    const gdBallFudgeData* range = nullptr;
     const auto rangeAt = [&](float time) {
         range = &RangeOfZone(set->m_hitZone);
-        const float distance = ClampToRange((time - bounceTime) * range->m_perSecond,
-                                            range->m_min, range->m_max);
+        const float distance = ClampToRange((time - bounceTime) * range->m_distPerSecond,
+                                            range->m_minFudgeDist, range->m_maxFudgeDist);
         return distance * distance;
     };
     const auto isAcceptable = [&] {

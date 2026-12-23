@@ -35,3 +35,5 @@ AnimFrame* AnimFrame_SetToBlend(AnimFrame* target, float weight, const AnimFrame
 class gdReplayMgr;
 /** Speed at which the replay plays. @ 0x821CCBD0 */
 float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);
+
+#include "anim/pcr_swing.hpp"  // TODO: goes when pong_player_messages.cpp includes it itself

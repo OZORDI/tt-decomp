@@ -18,6 +18,8 @@
 
 #include <cstdint>
 
+struct EmotePath;
+
 /** Where the ball is hit, XML "HitZone". The names are those of the swing sets. */
 enum HitZone : int32_t {
     HIT_ZONE_PUSH = 0,
