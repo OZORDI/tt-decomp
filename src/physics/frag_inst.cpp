@@ -160,7 +160,7 @@ fragInstLayout* fragInstLayout::Construct() {
     m_matrix = identity;
     m_viewRadius = 0.0f;
     m_viewCentre = identity.row[3];
-    m_pTypeHolder = 0;
+    m_pTypeStub = 0;
     m_pType = 0;
     alignas(16) float eulers[4];
     Matrix_GetEulersZYX(g_identityMatrixRef, eulers);
@@ -194,8 +194,8 @@ bool fragInstLayout::Add(bool checkMap) {
     if (GetType(this) != nullptr) {
         phGuestVCall<kAddToLevel>(this);
     }
-    if (m_pTypeHolder != 0) {
-        phGuestPtr<fragTypeHolderLayout>(m_pTypeHolder)->m_instances.InsertAfterLast(this);
+    if (m_pTypeStub != 0) {
+        phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances.InsertAfterLast(this);
     }
     return true;
 }
@@ -251,8 +251,8 @@ void fragInstLayout::Remove() {
     }
     m_pArchetype = 0;
 
-    if (m_pTypeHolder != 0) {
-        fragList<fragInstLayout>& list = phGuestPtr<fragTypeHolderLayout>(m_pTypeHolder)->m_instances;
+    if (m_pTypeStub != 0) {
+        fragList<fragInstLayout>& list = phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances;
         if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == AddressOf(this)) {
             list.Remove(this);
         }
@@ -307,9 +307,7 @@ bool fragInstLayout::CanBreak() const {
     if (m_pCacheEntry == 0) {
         return false;
     }
-    const fragCacheEntry* entry = phGuestPtr<const fragCacheEntry>(m_pCacheEntry);
-    return pongCreatureInst_7BD8_h(reinterpret_cast<const fragChildBits*>(entry),
-                                   reinterpret_cast<const fragType*>(GetType(this)));
+    return phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->HasTwoChildren(GetType(this));
 }
 
 /** fragInst::ApplyForce @ 0x821210A8 (was pongCreatureInst_vfn_11) | size: 0x8C | slot 11 */
@@ -569,7 +567,7 @@ fragCacheEntry* fragInstLayout::PutIntoCache() {
         return nullptr;
     }
     const uint32_t pose = phGuestVCall<kGetSkeleton, uint32_t>(this);
-    entry->SetUser(m_pTypeHolder, m_pType, &m_matrix, this, fragCacheEntry::kWholeObject,
+    entry->SetUser(m_pTypeStub, m_pType, &m_matrix, this, fragCacheEntry::kWholeObject,
                    phGuestPtr<const fragSkeletonLayout>(pose), nullptr);
     return entry;
 }

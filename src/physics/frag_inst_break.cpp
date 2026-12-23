@@ -63,11 +63,6 @@ phSimulator* Simulator() {
     return static_cast<phSimulator*>(g_phSimulatorPtr);
 }
 
-bool HasTwoParts(const fragCacheEntry* entry, const fragTypeLayout* type) {
-    return pongCreatureInst_7BD8_h(reinterpret_cast<const fragChildBits*>(entry),
-                                   reinterpret_cast<const fragType*>(type));
-}
-
 /** From now on a hit of any force moves it. */
 void MoveFreely(fragInstLayout* inst) {
     inst->m_flags |= fragInstLayout::kMovesFreely;
@@ -173,7 +168,7 @@ void fragInstLayout::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     fragCacheEntry* newEntry = Cache()->Acquire();
     phGuestVCall<kPoseWasChanged>(this);
     entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
-    newEntry->SetUser(m_pTypeHolder, m_pType, &m_matrix, nullptr, *group, nullptr, &entry->m_state);
+    newEntry->SetUser(m_pTypeStub, m_pType, &m_matrix, nullptr, *group, nullptr, &entry->m_state);
     phGuestVCall<kPartsBrokeOff>(this, newEntry->m_pInst);
     phGuestVCall<kAdd>(newEntry->Inst(), 1);
     newEntry->Inst()->m_flags |= kMovesFreely;
@@ -322,7 +317,7 @@ int fragInstLayout::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_
     }
     if (entries[0] == 0) {
         MoveFreely(this);
-        if (HasTwoParts(phGuestPtr<const fragCacheEntry>(m_pCacheEntry), type)) {
+        if (phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->HasTwoChildren(type)) {
             insts[*instCount] = AddressOf(this);
             ++*instCount;
         }
@@ -359,7 +354,7 @@ int fragInstLayout::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_
         if (hasImpacts[i]) {
             const fragCacheEntry* entry = phGuestPtr<const fragCacheEntry>(entries[i]);
             *outInsts++ = entry->m_pInst;
-            if (HasTwoParts(entry, type)) {
+            if (entry->HasTwoChildren(type)) {
                 insts[*instCount] = entry->m_pInst;
                 ++*instCount;
             }

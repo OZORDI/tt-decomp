@@ -112,20 +112,24 @@ struct fragTypeLayout {
     uint32_t m_pCollisionEvents;   // +0x0D8  evtSetLayout
     evtPlayerLayout m_collisionPlayer; // +0x0DC
     uint8_t  m_selfCollisionCount; // +0x1A8
-    uint8_t  m_unk1A9;             // +0x1A9
+    uint8_t  m_selfCollisionCapacity;  // +0x1A9
     uint8_t  m_groupCount;         // +0x1AA
     uint8_t  m_childCount;         // +0x1AB
     uint8_t  m_rootGroupCount;     // +0x1AC
     uint8_t  m_damageRegions;      // +0x1AD  each has its own health; they come first, for the first child
     uint8_t  m_unk1AE;             // +0x1AE
     uint8_t  m_flags;              // +0x1AF
-    uint8_t  m_unk1B0[0x0D];       // +0x1B0
+    uint32_t m_unk1B0;             // +0x1B0
+    uint32_t m_pSkeletons[2];      // +0x1B4  AnimSkeleton; may be null
+    uint8_t  m_unk1BC;             // +0x1BC
     uint8_t  m_becomeRope;         // +0x1BD
     uint8_t  m_artAssetId;         // +0x1BE
     uint8_t  m_attachBottomEnd;    // +0x1BF
+    uint32_t m_unk1C0[4];          // +0x1C0
 };
 static_assert(offsetof(fragTypeLayout, m_groupCount) == 0x1AA, "fragTypeLayout");
 static_assert(offsetof(fragTypeLayout, m_attachBottomEnd) == 0x1BF, "fragTypeLayout");
+static_assert(sizeof(fragTypeLayout) == 0x1D0, "fragTypeLayout");
 
 /** The arguments of the functions that rmcTypeFileParser calls, in the original layout. */
 struct fragLoaderArguments {
@@ -143,6 +147,11 @@ void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResou
                                       void* shaders);
 void  fragTypeChild_Destructor(fragTypeChildLayout* child);                        // @ 0x821231A0
 void* fragTypeChild_Delete(fragTypeChildLayout* child, uint32_t flags);            // slot 0 @ 0x82122E78
+/**
+ * Takes the tuning values and the events of another child. TODO: exists only as Merge(EventSetOwner&, ...) in
+ * game/network/pong_network_helpers.cpp, which has another layout.
+ */
+void  fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from);  // @ 0x821232F0
 float fragTypeChild_GetBoundMass(const void* unused, const fragDrawableLayout* drawable);  // @ 0x82123E78
 fragTypeChildLayout* fragTypeChild_Load(void* tokenizer, void* shaders, uint8_t groupIndex,  // @ 0x82123760
                                         uint16_t boneIndex);
@@ -160,8 +169,47 @@ int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point);  
 void fragTypeGroup_Load(void* tokenizer, void* skeletonData, void* shaders, uint8_t* groupCount,  // @ 0x82121EF8
                         uint32_t* groups, uint8_t* childCount, uint32_t* children, uint8_t parentGroup);
 
-/** Functions for the entities "child" and "group" of the section "fragments". */
+// ── Types: frag_type.cpp ────────────────────────────────────────────────────
+
+fragTypeLayout* fragType_Constructor(fragTypeLayout* type);                       // @ 0x8211BB30
+void  fragType_Destructor(fragTypeLayout* type);                                  // @ 0x8211C5A0
+void* fragType_Delete(fragTypeLayout* type, uint32_t flags);                      // slot 0 @ 0x8211BD10
+void  AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer);                   // @ 0x8211CB18
+/** Puts all instances of a type that has been loaded again into the level. */
+void  fragType_WasLoaded(fragTypeLayout* type, void* holder);                     // slot 1 @ 0x8211C508
+void  fragType_SetSelfCollisionCount(fragTypeLayout* type, uint8_t count);        // @ 0x82118BB0
+/** Takes over what the file with tuning data says. */
+void  fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning);   // @ 0x8211B750
+/** Sorts groups by depth. newIndices gets the new index for each old one. */
+void  fragType_SortGroups(const uint32_t* groups, uint32_t* sorted, uint8_t groupCount, const uint32_t* children,
+                          uint8_t* newIndices);                                   // @ 0x821191C0
+/** The second file may be null. */
+fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const char* name);  // @ 0x8211B500
+/** From name.type; null without that file. */
+fragTypeLayout* fragType_LoadByName(const char* name);                            // @ 0x82118990
+
+// ── Types: frag_type_load.cpp ───────────────────────────────────────────────
+
+/** Reads a type from a file. Not decompiled yet. @ 0x82119398 */
+bool fragType_Load(fragTypeLayout* type, void* tokenizer, const char* name, bool isMainFile);
+
+// Functions for the entities of the section "fragments"
 void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118DB8
 void fragType_LoadGroup(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118E00
+void fragType_LoadDamageRegions(fragTypeLayout* type, const fragLoaderArguments* arguments);           // @ 0x82118E70
+void fragType_LoadBecomeRope(fragTypeLayout* type, const fragLoaderArguments* arguments);              // @ 0x82118EB0
+void fragType_LoadCloneBoundPartsInCache(fragTypeLayout* type, const fragLoaderArguments* arguments);  // @ 0x82118F00
+void fragType_LoadAttachBottomEnd(fragTypeLayout* type, const fragLoaderArguments* arguments);         // @ 0x82118F70
+void fragType_LoadRootCGOffset(fragTypeLayout* type, const fragLoaderArguments* arguments);            // @ 0x82118FC0
+void fragType_LoadDampingLinearC(fragTypeLayout* type, const fragLoaderArguments* arguments);          // @ 0x82118FE0
+void fragType_LoadDampingLinearV(fragTypeLayout* type, const fragLoaderArguments* arguments);          // @ 0x82119000
+void fragType_LoadDampingLinearV2(fragTypeLayout* type, const fragLoaderArguments* arguments);         // @ 0x82119020
+void fragType_LoadDampingAngularC(fragTypeLayout* type, const fragLoaderArguments* arguments);         // @ 0x82119040
+void fragType_LoadDampingAngularV(fragTypeLayout* type, const fragLoaderArguments* arguments);         // @ 0x82119060
+void fragType_LoadDampingAngularV2(fragTypeLayout* type, const fragLoaderArguments* arguments);        // @ 0x82119080
+void fragType_LoadSelfCollisionCount(fragTypeLayout* type, const fragLoaderArguments* arguments);      // @ 0x821190A0
+void fragType_LoadSelfCollision(fragTypeLayout* type, const fragLoaderArguments* arguments);           // @ 0x821190F8
+void fragType_LoadArtAssetID(fragTypeLayout* type, const fragLoaderArguments* arguments);              // @ 0x82119180
+void fragType_SetSelfCollisionPair(fragTypeLayout* type, int index, const char* nameA, const char* nameB);  // @ 0x82118C58
 
 } // namespace rage

@@ -40,6 +40,7 @@ struct fragTuning {
     float   m_maxCollisionDamage;  // +0x28  1 without tuning, as the next two
     float   m_minCollisionSpeed;   // +0x2C  a slower collision does no damage
     float   m_maxCollisionSpeed;   // +0x30  the damage does not grow after it
+    uint32_t m_pTuneFolder;        // +0x34  char*, for the files with tuning data; may be null
 };
 
 inline const fragTuning* Tuning() {
@@ -48,7 +49,7 @@ inline const fragTuning* Tuning() {
 
 inline const fragTypeLayout* GetType(const fragInstLayout* inst) {
     const uint32_t type =
-        inst->m_pTypeHolder != 0 ? phGuestPtr<const fragTypeHolderLayout>(inst->m_pTypeHolder)->m_pType : inst->m_pType;
+        inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStubLayout>(inst->m_pTypeStub)->m_pType : inst->m_pType;
     return phGuestPtr<const fragTypeLayout>(type);
 }
 

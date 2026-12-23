@@ -103,15 +103,6 @@ struct TimedBitSet {
 
 // ── other classes ───────────────────────────────────────────────────────────
 
-/** Two parallel byte arrays of the object 0x8211B750 works on (+0xD0, +0xD4, +0x1A8, +0x1A9). */
-struct BytePairArray {
-    uint8_t* m_pUnkD0 = nullptr;
-    uint8_t* m_pUnkD4 = nullptr;
-    uint8_t  m_count = 0;
-    uint8_t  m_capacity = 0;
-};
-void SetCount(BytePairArray& arrays, uint8_t count);             // @ 0x82118BB0
-
 /**
  * History of 120 samples, 2 seconds at 60 frames per second.
  * Belongs to an object 0x821D30A8 constructs; what is sampled is not known.

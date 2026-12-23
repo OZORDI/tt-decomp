@@ -399,6 +399,20 @@ void fragCacheEntry::Release() {
     m_pInst = 0;
 }
 
+/** fragCacheEntry::HasTwoChildren @ 0x82127BD8 (was pongCreatureInst_7BD8_h) | size: 0x6C */
+bool fragCacheEntry::HasTwoChildren(const fragTypeLayout* type) const {
+    int count = 0;
+    for (int i = 0; i < type->m_childCount; i++) {
+        if (!m_state.IsMissing(i)) {
+            if (count > 0) {
+                return true;
+            }
+            count++;
+        }
+    }
+    return false;
+}
+
 /** fragCacheEntry::HasTurningChildren @ 0x82127C48 (was pongCreatureInst_7C48_p46) | size: 0x108 */
 bool fragCacheEntry::HasTurningChildren() const {
     const fragTypeLayout* type = GetType(phGuestPtr<const fragInstLayout>(m_pInst));

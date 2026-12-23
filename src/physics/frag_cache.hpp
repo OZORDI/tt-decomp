@@ -69,7 +69,7 @@ struct fragInstLayout {
     float    m_viewRadius;    // +0x80
     uint8_t  m_unk84[0x0C];   // +0x84
     uint32_t m_pType;         // +0x90  fragType
-    uint32_t m_pTypeHolder;   // +0x94  if set, the type at its +0x18 counts instead
+    uint32_t m_pTypeStub;   // +0x94  if set, the type at its +0x18 counts instead
     uint32_t m_cacheKey;      // +0x98  of the instance in fragCache::m_pMap
     uint8_t  m_unk9C[4];      // +0x9C
     uint32_t m_packedEulers;  // +0xA0  at the start, see fragPackEulers
@@ -124,8 +124,8 @@ private:
 };
 static_assert(sizeof(fragInstLayout) == 0xD0, "fragInstLayout");
 
-/** The object at m_pTypeHolder; only what is used here. */
-struct fragTypeHolderLayout {
+/** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
+struct fragTypeStubLayout {
     uint8_t  m_unk00[0x18];              // +0x00
     uint32_t m_pType;                    // +0x18  fragType
     uint8_t  m_unk1C[0x20];              // +0x1C
@@ -222,6 +222,9 @@ struct fragCacheEntry {
     /** Gives the archetype this mass, and the inertia of the children that are left. @ 0x821270F0 */
     void SetMass(float mass);
 
+    /** Whether more than one child of the type is left. @ 0x82127BD8 */
+    bool HasTwoChildren(const fragTypeLayout* type) const;
+
     /** Whether more than one child is on a bone that can turn. @ 0x82127C48 */
     bool HasTurningChildren() const;
 
@@ -234,7 +237,7 @@ struct fragCacheEntry {
      * Gives the entry to an instance, or without one to its own instance, which
      * gets the type and the matrix. The rest are the arguments of Create. @ 0x8212A700
      */
-    void SetUser(uint32_t typeHolder, uint32_t type, const phMat44* matrix, fragInstLayout* inst, uint16_t group,
+    void SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInstLayout* inst, uint16_t group,
                  const fragSkeletonLayout* pose, const fragState* from);
 
     /**

@@ -392,7 +392,7 @@ uint32_t fragPackEulers(const float* eulers) {
 }
 
 /** fragCacheEntry::SetUser @ 0x8212A700 (was ph_A700) | size: 0x108 */
-void fragCacheEntry::SetUser(uint32_t typeHolder, uint32_t type, const phMat44* matrix, fragInstLayout* inst,
+void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* matrix, fragInstLayout* inst,
                              uint16_t group, const fragSkeletonLayout* pose, const fragState* from) {
     m_flags |= kIsRequested;
     if (inst != nullptr) {
@@ -401,7 +401,7 @@ void fragCacheEntry::SetUser(uint32_t typeHolder, uint32_t type, const phMat44* 
         m_pInst = AddressOf(&m_ownInst);
         m_ownInst.m_matrix = *matrix;
         m_ownInst.m_viewCentre = matrix->row[3];
-        m_ownInst.m_pTypeHolder = typeHolder;
+        m_ownInst.m_pTypeStub = typeStub;
         m_ownInst.m_pType = type;
         float eulers[3];
         Matrix_GetEulersZYX(&matrix->row[0].x, eulers);
