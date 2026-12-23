@@ -216,6 +216,7 @@ struct netPlayerCache {
     int32_t         m_playerCount = 0;        // +0x1C0
 
     netPlayerCache() = default;                     // @ 0x823B35E0
+    void Clear() { m_playerCount = 0; }             // inlined in the original
     void Read(rage::netBitBuffer& buffer);          // inlined in the original
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540

@@ -334,7 +334,7 @@ void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
 }
 
 void netPlayerCache::Read(netBitBuffer& buffer) {
-    m_playerCount = 0;
+    Clear();
     uint32_t received = 0;
     buffer.ReadU32(&received, 8);
     for (; received != 0; --received) {
@@ -370,7 +370,7 @@ void netPlayerCache::Write(netBitBuffer& buffer) const {
 
 /** netPlayerCache::CopyFrom @ 0x823B3540 | size: 0xA0 */
 void netPlayerCache::CopyFrom(const netPlayerCache& other) {
-    m_playerCount = 0;
+    Clear();
     for (int i = 0; i < other.m_playerCount; ++i) {
         if (m_playerCount < kMaxPlayers) {
             m_players[m_playerCount++] = other.m_players[i];
