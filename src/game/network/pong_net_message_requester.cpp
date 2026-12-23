@@ -14,7 +14,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
-
 using pongnet::PooledMessage;
 using rage::netBitBuffer;
 
@@ -22,10 +21,12 @@ namespace {
 
 constexpr int kMaxMembers = 32;
 
+} // namespace
+
 // ── States ──────────────────────────────────────────────────────────────────
 
 /** Base of the three states. */
-class RequesterState : public pongnet::State {
+class SessionMessageRequester::stateBase : public pongnet::State {
 public:
     /** 0x823C9E98 for Idle, inlined in the others */
     void OnEnter(int /*previousState*/) override {
@@ -37,8 +38,8 @@ public:
     }
 };
 
-/** SessionMessageRequester::stateIdle — vtable @ 0x82070AFC */
-class StateIdle final : public RequesterState {
+/** Vtable @ 0x82070AFC */
+class SessionMessageRequester::stateIdle final : public stateBase {
 public:
     const char* GetName() const override { return "Idle"; }   // @ 0x823C9F18
     bool CanTransitionTo(int nextState) const override {      // @ 0x82103688
@@ -46,8 +47,8 @@ public:
     }
 };
 
-/** SessionMessageRequester::stateRequestingMessage — vtable @ 0x82070B44, 0x14 bytes */
-class StateRequestingMessage final : public RequesterState {
+/** Vtable @ 0x82070B44, 0x14 bytes */
+class SessionMessageRequester::stateRequestingMessage final : public stateBase {
 public:
     void OnReset() override { m_askedMembers = 0; }           // @ 0x823C9F28
     void OnEnter(int previousState) override;                 // @ 0x823C9F38
@@ -64,8 +65,8 @@ private:
     bool AskNextMember();                                     // inlined in the original
 };
 
-/** SessionMessageRequester::stateAwaitingMessage — vtable @ 0x82070B8C, 0x0C bytes */
-class StateAwaitingMessage final : public RequesterState {
+/** Vtable @ 0x82070B8C, 0x0C bytes */
+class SessionMessageRequester::stateAwaitingMessage final : public stateBase {
 public:
     void OnUpdate() override;                                 // @ 0x823CA158
     void OnEnter(int previousState) override;                 // @ 0x823CA0F8
@@ -79,8 +80,7 @@ private:
 };
 
 /** Sends the request to the first member that has not been asked and can be reached. */
-bool StateRequestingMessage::AskNextMember() {
-
+bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
     for (int i = 0; i < kMaxMembers; ++i) {
         if ((m_askedMembers & 1u << i) != 0 ||
             g_pLiveManager->m_sessions[m_session].m_ownPlayer == i) {
@@ -101,9 +101,9 @@ bool StateRequestingMessage::AskNextMember() {
     return false;
 }
 
-/** StateRequestingMessage::OnEnter @ 0x823C9F38 | size: 0x198 */
-void StateRequestingMessage::OnEnter(int previousState) {
-    RequesterState::OnEnter(previousState);
+/** SessionMessageRequester::stateRequestingMessage::OnEnter @ 0x823C9F38 | size: 0x198 */
+void SessionMessageRequester::stateRequestingMessage::OnEnter(int previousState) {
+    stateBase::OnEnter(previousState);
     if (!AskNextMember()) {
         nop_8240E6D0("SessionMessageRequester::stateRequestingMessage: "
                      "No peers left to query at present");
@@ -111,22 +111,20 @@ void StateRequestingMessage::OnEnter(int previousState) {
     m_pMachine->SetNextState(SessionMessageRequester::kAwaitingMessage);
 }
 
-/** StateAwaitingMessage::OnEnter @ 0x823CA0F8 | size: 0x60 */
-void StateAwaitingMessage::OnEnter(int previousState) {
+/** SessionMessageRequester::stateAwaitingMessage::OnEnter @ 0x823CA0F8 | size: 0x60 */
+void SessionMessageRequester::stateAwaitingMessage::OnEnter(int previousState) {
     constexpr uint32_t kAskAgainMs = 250;
-    RequesterState::OnEnter(previousState);
+    stateBase::OnEnter(previousState);
     nop_8240E6D0("SessionMessageRequester: Waiting for response");
     m_askAgainTime = GetTickCount() + kAskAgainMs;
 }
 
-/** StateAwaitingMessage::OnUpdate @ 0x823CA158 | size: 0x44 */
-void StateAwaitingMessage::OnUpdate() {
+/** SessionMessageRequester::stateAwaitingMessage::OnUpdate @ 0x823CA158 | size: 0x44 */
+void SessionMessageRequester::stateAwaitingMessage::OnUpdate() {
     if (GetTickCount() >= m_askAgainTime) {
         m_pMachine->SetNextState(SessionMessageRequester::kRequestingMessage);
     }
 }
-
-} // namespace
 
 // ── SessionMessageRequester ─────────────────────────────────────────────────
 
@@ -139,14 +137,22 @@ SessionMessageRequester::SessionMessageRequester() {
 void SessionMessageRequester::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new pongnet::State*[kStateCount];
-    m_pStates[kIdle] = new StateIdle;
-    m_pStates[kRequestingMessage] = new StateRequestingMessage;
-    m_pStates[kAwaitingMessage] = new StateAwaitingMessage;
+    m_pStates[kIdle] = new stateIdle;
+    m_pStates[kRequestingMessage] = new stateRequestingMessage;
+    m_pStates[kAwaitingMessage] = new stateAwaitingMessage;
+}
+
+/**
+ * SessionMessageRequester::onReset @ 0x8234A1C0 | size: 0x10
+ * Forgets who asked. The linker merged it with pongCSActionCamAnim::Reset, which is the same code.
+ */
+void SessionMessageRequester::onReset() {
+    m_callback = Callback{};
 }
 
 /** SessionMessageRequester::GetState @ 0x823C9E18 | size: 0x7C */
-pongnet::State* SessionMessageRequester::GetState(int state) const {
-    return IsValidState(state) ? m_pStates[state] : nullptr;
+SessionMessageRequester::stateBase* SessionMessageRequester::GetState(int state) const {
+    return IsValidState(state) ? dynamic_cast<stateBase*>(m_pStates[state]) : nullptr;
 }
 
 /** SessionMessageRequester::onIsStateChangeOK @ 0x823C9D80 | size: 0x94 */
@@ -154,13 +160,17 @@ bool SessionMessageRequester::onIsStateChangeOK(int state) {
     if (state >= 0 && state >= m_stateCount) {
         return false;
     }
-    const pongnet::State* current = GetState(m_currentState);
+    const stateBase* current = GetState(m_currentState);
     return current != nullptr ? current->CanTransitionTo(state) : state == kIdle;
 }
 
-/** SessionMessageRequester::StartRequest @ 0x823C99F8 | size: 0xAC */
-void SessionMessageRequester::StartRequest(int32_t messageType, int session, const Callback& callback) {
+/**
+ * SessionMessageRequester::StartRequest @ 0x823C99F8 | size: 0xAC
+ * Does not look at the session: the one with the spectators is asked in any case.
+ */
+void SessionMessageRequester::StartRequest(int32_t messageType, int /*session*/, const Callback& callback) {
     constexpr uint32_t kTimeoutMs = 5000;
+    constexpr int kSpectatorSession = 1;
 
     nop_8240E6D0("SessionMessageRequester: StartRequest called for msgId = %d", messageType);
     m_messageType = messageType;
@@ -169,8 +179,8 @@ void SessionMessageRequester::StartRequest(int32_t messageType, int session, con
     m_deadline = GetTickCount() + kTimeoutMs;
     pongnet::GetConnections()->AddHandler(&m_messageHandler);
 
-    auto* request = static_cast<StateRequestingMessage*>(m_pStates[kRequestingMessage]);
-    request->m_session = session;
+    auto* request = dynamic_cast<stateRequestingMessage*>(m_pStates[kRequestingMessage]);
+    request->m_session = kSpectatorSession;
     request->m_messageType = messageType;
     SetNextState(kRequestingMessage);
 }

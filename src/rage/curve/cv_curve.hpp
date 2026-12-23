@@ -4,7 +4,7 @@
  *
  * cvCurveNurbs is a cubic B-spline with the point type as parameter. The class
  * names, the template and its arguments are from the type information of the
- * image: Vector2WM, Vector3WM, VectorN<30> and VectorN<90>.
+ * image: Vector2WM, Vector3WM, VectorN<30> and VectorN<90>; Vector3 only for the base class.
  *
  * Offsets are those of the original 32-bit layout; pointers are native.
  */
@@ -36,8 +36,8 @@ struct VectorN {
 
 /** Two components. "WM" is part of the original name; its meaning is not known. */
 struct Vector2WM {
-    float m_x = 0.0f;  // +0x00
-    float m_y = 0.0f;  // +0x04
+    float m_x;  // +0x00
+    float m_y;  // +0x04
 
     void SetScaled(const Vector2WM& vector, float scale);
     void AddScaled(const Vector2WM& vector, float scale);
@@ -51,10 +51,10 @@ static_assert(sizeof(Vector2WM) == 8, "Vector2WM");
 
 /** Three components in a vector register; the fourth one is carried along. */
 struct alignas(16) Vector3WM {
-    float m_x = 0.0f;  // +0x00
-    float m_y = 0.0f;  // +0x04
-    float m_z = 0.0f;  // +0x08
-    float m_w = 0.0f;  // +0x0C
+    float m_x;  // +0x00
+    float m_y;  // +0x04
+    float m_z;  // +0x08
+    float m_w;  // +0x0C
 
     void SetScaled(const Vector3WM& vector, float scale);
     void AddScaled(const Vector3WM& vector, float scale);
@@ -65,6 +65,15 @@ struct alignas(16) Vector3WM {
     void SetUnit();
 };
 static_assert(sizeof(Vector3WM) == 16, "Vector3WM");
+
+/** The usual vector: the point type of the curves of a phBoundRibbon. */
+struct alignas(16) Vector3 {
+    float m_x = 0.0f;  // +0x00
+    float m_y = 0.0f;  // +0x04
+    float m_z = 0.0f;  // +0x08
+    float m_w = 0.0f;  // +0x0C
+};
+static_assert(sizeof(Vector3) == 16, "Vector3");
 
 /** Base class of the curves. */
 template <class T>

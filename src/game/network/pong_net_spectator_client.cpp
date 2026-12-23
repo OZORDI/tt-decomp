@@ -9,6 +9,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_data_transfer.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -24,22 +25,6 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x8219
 using pongnet::kSendNow;
 using pongnet::kSendReliable;
 using pongnet::PooledMessage;
-
-namespace {
-
-/** What the events do; the names are conclusions from that. */
-enum SpectatorEvent : int {
-    kUnk861 = 0x861,
-    kRequestData = 0x3808,      // the argument is the event that fills the data on the other machine
-    kDropSpectators = 0x3821,
-    kLockTimeIf = 0x3824,       // locks the match time if the argument is not 0, else unlocks it
-    kLockTime = 0x3825,
-    kUnlockTime = 0x3826,
-    kDataIsReady = 0x382A,
-    kLeave = 0x382F,
-};
-
-} // namespace
 
 // ── Life ────────────────────────────────────────────────────────────────────
 
@@ -285,22 +270,22 @@ bool SpectatorNetworkClient::OnEvent(const pongGameEvent& event) {
         return true;
     }
     switch (event.m_id) {
-    case kRequestData:
+    case msgNet::kRequestData:   // the argument is the event that fills the data on the other machine
         SendDataRequest(event.GetArgument());
         break;
-    case kDataIsReady:
+    case msgNet::kSendQueryResponse:
         pongnet::SendRequestedData(m_dataRequests);
         break;
-    case kLeave:
+    case msgNet::kExitingSpectatorMode:
         Leave();
         break;
-    case kUnk861:
+    case msgGame::kQuitSpectator:
         ResetPeerConnection(true, false);
         break;
-    case kDropSpectators:
+    case msgNet::kOpponentForfeitSpectatorMode:
         ResetPeerConnection(false, true);
         break;
-    case kLockTimeIf: {
+    case msgNet::kResetMatchTimer: {
         const int32_t isLocked = event.GetArgument();
         ResetMatchTime();
         if (isLocked != 0) {
@@ -310,10 +295,10 @@ bool SpectatorNetworkClient::OnEvent(const pongGameEvent& event) {
         }
         break;
     }
-    case kUnlockTime:
+    case msgNet::kUnlockMatchTimer:
         UnlockMatchTime();
         break;
-    case kLockTime:
+    case msgNet::kLockMatchTimer:
         LockMatchTime();
         break;
     default:

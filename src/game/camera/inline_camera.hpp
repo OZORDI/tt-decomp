@@ -109,8 +109,8 @@ struct inlineCinematicClock {                             // constructor @ 0x821
     cameraTimewarp m_lookAtTargets;                       // +0x54  see inlineCameraMgr::SendLookAtPosition
     bool           m_hasTransitionIn = false;             // +0x9C
     bool           m_hasTransitionOut = false;            // +0x9D
-    rage::cmVec4   m_lookAtPosition;                      // +0xA0  from the place of the scene
-    rage::cmVec4   m_lookAtOffset;                        // +0xB0  added to it
+    rage::cmVec4   m_lookAtPosition = {};                 // +0xA0  from the place of the scene
+    rage::cmVec4   m_lookAtOffset = {};                   // +0xB0  added to it
     bool           m_isTVShotOfNearPlayer = false;        // +0xC0
     bool           m_isTVShotOfFarPlayer = false;         // +0xC1
     bool           m_hasBegun = false;                    // +0xC2
@@ -126,8 +126,8 @@ struct positionAverager {
 
     int32_t      m_count = 0;                             // +0x00
     int32_t      m_next = 0;                              // +0x04
-    rage::cmVec4 m_sum;                                   // +0x10
-    rage::cmVec4 m_samples[kSampleCount];                 // +0x20
+    rage::cmVec4 m_sum = {};                              // +0x10
+    rage::cmVec4 m_samples[kSampleCount] = {};            // +0x20
 };
 
 /** The camera of one scene, 0x1820 bytes. The name is from a message of the original. */
@@ -185,7 +185,7 @@ struct inlineCameraMgr {
     bool                   m_isAtPlayer = false;          // +0x0101
     int32_t                m_player = 0;                  // +0x0104
     bool                   m_isAtPosition = false;        // +0x0108
-    rage::cmVec4           m_position;                    // +0x0110
+    rage::cmVec4           m_position = {};               // +0x0110
     float                  m_height = 0.0f;               // +0x0120  above the player or position
     float                  m_lastTime = 0.0f;             // +0x0124  of the game in the last frame
     bool                   m_isAfterPoint = false;        // +0x0128  the scene waits until the ball is out of play

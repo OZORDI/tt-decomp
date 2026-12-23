@@ -115,8 +115,8 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
 
     case msgGame_kStartServeMeter: {
         const bool isEnabled = IsReticleEnabled();
-        if (drillPlayerView::Reticle* reticle = ActivePlayer()->m_pReticle) {
-            reticle->m_isEnabled = isEnabled;
+        if (fxReticle* reticle = ActivePlayer()->m_pReticle) {
+            reticle->m_isVisible = isEnabled;
         }
         break;
     }
