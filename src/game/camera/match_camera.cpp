@@ -14,8 +14,11 @@
 #include "../data/gd_shot_data.hpp"
 #include "../data/player_slots.hpp"
 #include "../network/pong_network_props.hpp"
+#include "../player/pong_player_internal.hpp"
+#include "camera_bounds.hpp"
 #include "camera_viewport.hpp"
 #include "cm_cam_parameters.hpp"
+#include "inline_cinematics.hpp"
 #include "pong_camera_graph.hpp"
 #include "pong_cm_camera.hpp"
 #include "replay_data.hpp"
@@ -23,7 +26,10 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/misc/rage_cm_reporter.hpp"
 #include "rage/misc/rage_cm_tuning_set.hpp"
+#include "rage/sys_param.hpp"
+#include "../cutscene/cutscene_manager.hpp"
 
 using rage::cmTuningDiff;
 using rage::cmVec4;
@@ -31,7 +37,6 @@ using rage::cmVec4;
 extern "C" int32_t lbl_825C9A2C;             // @ 0x825C9A2C
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
-extern void* g_pReplayMgr;                   // @ 0x8271A2EC  replayData
 extern void* lbl_8271A320;                   // @ 0x8271A320  full-screen fade
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
 extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
@@ -39,7 +44,20 @@ extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
 extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern float g_cameraBallPos[4];             // @ 0x82619AE0
+extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
+extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
+extern void* g_pongMatchTiming;              // @ 0x8271A2E8
+extern void* g_pIntensityMgr;                // @ 0x8271A308
+extern const char* g_optionForceSpectator[4];  // @ 0x825D1768  "forcespectator", then its value
+extern "C" float lbl_825CAEB8[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
 extern "C" void nop_8240E6D0(const char* format, ...);
+
+int32_t phBoundCapsule_7D90_g(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
+float util_CBD0(const void* pReplay);                   // @ 0x821CCBD0  the speed of a replay
+void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
+void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
+
+sysParam PARAM_noreplayclipper("noreplayclipper");       // @ 0x825CAA24  the camera of a replay may leave the hall
 
 namespace {
 
@@ -77,11 +95,63 @@ struct ScreenFadeView {
     int32_t      m_state;                    // +0x10  -1: there is no fade
 };
 
+/** Part of the match clock at *0x8271A2E8. */
+struct MatchTimingView {
+    uint8_t m_unk00[0x24];
+    bool    m_unk24;                         // +0x24  machines run without the speed of time
+};
+
+/** Part of the object at *0x8271A308. */
+struct IntensityView {
+    uint8_t m_unk00[0x9D];
+    bool    m_isBallInPlay;                  // +0x9D
+};
+
+/** Part of the data of a character. */
+struct CharacterDataView {
+    struct Body {
+        uint8_t m_unk00[0x100];
+        float   m_height;                    // +0x100
+    };
+    uint8_t     m_unk00[0x2C];
+    const Body* m_pBody;                     // +0x2C
+};
+
+/** Part of the object at *0x825EAB28. */
+struct MatchHallView {
+    uint8_t m_unk00[0x28];
+    int32_t m_hall;                          // +0x28
+};
+
+/** The end of the recording: the time of the last of these is where the speed curves end. */
+struct ReplayCurvesView {
+    struct Curve {
+        uint8_t m_unk00[4];
+        float   m_time;                      // +0x04
+        uint8_t m_unk08[8];
+    };
+    const Curve* m_pCurves;                  // +0x00
+    uint16_t     m_count;                    // +0x04
+};
+
+constexpr int kHallCount = 20;
+
+/** Where the players change serve in each hall. Only x and y are set. @ 0x825CAD00 */
+constexpr float kServiceChangePositions[kHallCount][2] = {
+    {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f}, {2.4f, 1.7f},
+    {2.4f, 1.7f}, {2.4f, 1.0f}, {2.3f, 1.0f}, {2.75f, 1.0f}, {2.4f, 1.0f}, {-1.5f, 1.0f}, {2.5f, 1.0f},
+    {2.4f, 1.0f}, {-2.0f, 2.0f}, {1.0f, 0.8f}, {1.75f, 1.5f}, {-1.8f, 1.5f}, {2.75f, 1.0f},
+};
+
 /** What a creature has at +0xB0. */
 struct RootBoneView {
     uint8_t  m_unk00[0x14];
     uint16_t m_index;                        // +0x14
 };
+
+replayData* GetReplay() {
+    return reinterpret_cast<replayData*>(static_cast<uintptr_t>(g_pReplayMgr));
+}
 
 const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
@@ -124,6 +194,35 @@ cmVec4 GetBallPosition() {
 /** a * scale + b, computed as the original does. */
 cmVec4 MultiplyAdd(const cmVec4& a, float scale, const cmVec4& b) {
     return {std::fma(a.x, scale, b.x), std::fma(a.y, scale, b.y), std::fma(a.z, scale, b.z), std::fma(a.w, scale, b.w)};
+}
+
+/** The middle of the player's paddle, or zero without a player or paddle. */
+cmVec4 GetPaddlePositionIfAny(int side) {
+    return GetPlayer(side) != nullptr && g_pPlrPropMgr->m_pPaddles[side] != nullptr ? GetPaddlePosition(side) : cmVec4();
+}
+
+float GetHeight(int side) {
+    return static_cast<const CharacterDataView*>(plrPlayerMgr_GetCharData(g_pGameData, side))->m_pBody->m_height;
+}
+
+/** Where the player of a side aims, or zero without a player. */
+cmVec4 GetSwingTarget(int side) {
+    const pongPlayer* const pPlayer = reinterpret_cast<const pongPlayer*>(GetPlayer(side));
+    if (pPlayer == nullptr || pPlayer->m_pSwingTracker == nullptr) {
+        return cmVec4();
+    }
+    const pongSwingGrid& grid = static_cast<const pongSwingTracker*>(pPlayer->m_pSwingTracker)->m_gridB;
+    return LoadVector(&grid.m_cells[3 * grid.m_column + grid.m_row].m_target.x);
+}
+
+/** How long the recording goes on after the moment that is shown, or 0 without a replay. */
+float GetReplayTimeRemaining(const replayData* pReplay) {
+    if (pReplay->m_isPlaying != 1) {
+        return 0.0f;
+    }
+    const ReplayCurvesView* const pCurves = static_cast<const ReplayCurvesView*>(pReplay->m_pSpeedCurves);
+    const bool hasEnd = !pReplay->m_isSpeedCurveSkipped && pCurves != nullptr && pCurves->m_count != 0;
+    return (hasEnd ? pCurves->m_pCurves[pCurves->m_count - 1].m_time : 0.0f) - pReplay->m_time;
 }
 
 bool IsAnimated(int32_t camType) {
@@ -230,20 +329,20 @@ void CMtoCSAdapter::LoadTuning() {
 
 /** CMtoCSAdapter::Reset @ 0x8216F828 | size: 0x2C8 */
 void CMtoCSAdapter::Reset() {
-    m_unkC0 = true;
-    m_unkC1 = true;
-    m_unkC2 = true;
-    m_unkC3 = true;
-    m_unkC4 = false;
+    m_isCameraPosZ = true;
+    m_isMainCameraPosZ = true;
+    m_isVertigoEnabled = true;
+    m_isAspectRatioEnabled = true;
+    m_isCameraReset = false;
     m_isOneshot = false;
-    m_unkD0 = {};
+    m_animBaseVector = {};
     m_startTime = 0.0f;
     m_centroidPPBA = {};
     m_centroidPPBB = {};
     m_centroidPPB = {};
     m_trackingCentroid = {};
     m_isSideNegZ = false;
-    m_unk141 = false;
+    m_isLineParityNegX = false;
     m_unk142 = false;
     m_endPositions[0] = {};
     m_endPositions[1] = {};
@@ -256,18 +355,18 @@ void CMtoCSAdapter::Reset() {
     m_ballPathBearing = 0.0f;
     m_pCMCamera->Start();
 
-    m_unk201 = false;
-    m_unk200 = false;
-    m_unk1D0 = {};
-    m_unk1E0 = {};
+    m_isTossing[1] = false;
+    m_isTossing[0] = false;
+    m_inlinePosition = {};
+    m_inlineLookAt = {};
     m_shake1030.Reset();
     m_shakes[0].Reset();
     m_shakes[1].Reset();
-    m_unk1F0 = false;
-    m_unk1F1 = lbl_825C9A2C == 1;
-    m_unk1F2 = false;
-    m_ramp = {};
-    m_unk1F4 = 0;
+    m_isSideShiftEnabled = false;
+    m_sideShiftState = lbl_825C9A2C == 1;
+    m_isSideShiftServe = false;
+    m_swingTilt = {};
+    m_rallyCount = 0;
 }
 
 /** CMtoCSAdapter::UpdateBallPath @ 0x821708F0 | size: 0x108 */
@@ -354,19 +453,19 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
     const int32_t camType = pCamera->m_camType;
     const int32_t previousType = m_pCMCamera->m_camType;
     if (camType == previousType || (IsAnimated(camType) && IsAnimated(previousType))) {
-        m_unkC4 = true;
+        m_isCameraReset = true;
     } else {
         const ScreenFadeView* const pFade = static_cast<const ScreenFadeView*>(lbl_8271A320);
         const ScreenFadeView::State* const pState = pFade->m_state != -1 ? pFade->m_pStates[pFade->m_state] : nullptr;
-        m_unkC4 = pState != nullptr && pState->m_unk0D;
+        m_isCameraReset = pState != nullptr && pState->m_unk0D;
     }
 
-    m_unkC0 = pDefinition->m_pView->m_isOnSidePosZ;
+    m_isCameraPosZ = pDefinition->m_pView->m_isOnSidePosZ;
     const int32_t view = pDefinition->m_viewIndex;
     if ((view >= 3 && view <= 6) || view == 10 || view == 11) {
-        m_unkC1 = m_unkC0;
+        m_isMainCameraPosZ = m_isCameraPosZ;
     } else if (view == 8 || view == 9) {
-        m_unkC1 = true;
+        m_isMainCameraPosZ = true;
     }
 
     const bool arePlayersValid = GetPlayer(0) != nullptr && GetPlayer(1) != nullptr;
@@ -381,11 +480,11 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
 
         const int first = GetFirstPlayer();
         const int second = first == 0;
-        replayData* const pReplay = static_cast<replayData*>(g_pReplayMgr);
+        replayData* const pReplay = GetReplay();
         if (static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->m_state == pongCineCamMgr::kReplay &&
             pReplay->IsReady()) {
             pReplay->GetPlayerPosition(&m_endPositions[0], first, duration);
-            static_cast<replayData*>(g_pReplayMgr)->GetPlayerPosition(&m_endPositions[1], second, duration);
+            GetReplay()->GetPlayerPosition(&m_endPositions[1], second, duration);
         } else {
             m_endPositions[0] = {};
             m_endPositions[1] = {};
@@ -408,9 +507,9 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
     }
 
     if (camType == gdCamData::CAM_SWING || camType == 1) {
-        m_unk20C = true;
+        m_isMachineCamera = true;
     } else {
-        m_unk20C = false;
+        m_isMachineCamera = false;
         m_pShotTuning = pShot->m_pTuning;
     }
     m_pCMCamera->m_camType = camType;
@@ -544,7 +643,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
         fieldOfView = static_cast<float>(std::atan(ratio)) * 2.0f * inverseRatio;
     }
 
-    PlaceAnimatedCamera(&matrix, pCamera, m_unk141);
+    PlaceAnimatedCamera(&matrix, pCamera, m_isLineParityNegX);
     CheckView(fieldOfView, aspectRatio, matrix);
 }
 
@@ -608,4 +707,208 @@ void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamDa
     }
     const cmVec4 direction = target - position;
     Matrix_LookAlong(&pMatrix->m_aRows[0].x, &direction.x, &kWorldUp.x);
+}
+
+/** The value moves evenly from one end of a phase to the other. */
+static float BlendPhase(float time, float duration, float from, float to) {
+    return std::fma(time / duration, to - from, from);
+}
+
+float CMtoCSAdapter::Tilt::GetValue() const {
+    if (!m_isActive) {
+        return m_rest;
+    }
+    if (m_time < m_riseTime) {
+        return BlendPhase(m_time, m_riseTime, m_rest, m_peak);
+    }
+    const float holdEnd = m_riseTime + m_holdTime;
+    if (m_time < holdEnd) {
+        return BlendPhase(m_time - m_riseTime, holdEnd - m_riseTime, m_peak, m_peak);
+    }
+    const float fallEnd = m_fallTime + holdEnd;
+    if (m_time < fallEnd) {
+        return BlendPhase(m_time - holdEnd, fallEnd - holdEnd, m_peak, m_rest);
+    }
+    return m_rest;
+}
+
+/** CMtoCSAdapter::Update @ 0x821709F8 | size: 0x1578 */
+void CMtoCSAdapter::Update() {
+    constexpr int kShotTuning = 2;
+    constexpr float kHalfAngleToDegrees = 114.591553f;       // the angle is twice that
+    const pongInlineCinematics* const pInline = static_cast<const pongInlineCinematics*>(g_pInlineCinematics);
+    const inlineCinematicRequest& scene = pInline->m_request;
+    const pongCineCamMgr* const pCinematics = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
+    const auto isReplay = [pCinematics] { return pCinematics->m_state == pongCineCamMgr::kReplay; };
+
+    if (m_swingTilt.m_isActive) {
+        m_swingTilt.m_time += lbl_825CAEB8[2];
+        if (m_swingTilt.m_time >= m_swingTilt.m_fallTime + m_swingTilt.m_holdTime + m_swingTilt.m_riseTime) {
+            m_swingTilt.m_time = 0.0f;
+            m_swingTilt.m_isActive = false;
+        }
+    }
+
+    // The tunables.
+    const int32_t inlineType = pInline->IsRunning() ? scene.m_type : -1;
+    if (m_isMachineCamera) {
+        SelectTuning(phBoundCapsule_7D90_g(g_pMatchConfig), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
+    } else {
+        cmTuningDiff** const ppChosen = m_pCMCamera->m_pTuning->m_chosenDiffs.m_items;
+        for (int i = 0; i < rage::cmDiffTuningSet::kMaxDiffs; i++) {
+            ppChosen[i] = i == kShotTuning ? m_pShotTuning : nullptr;
+        }
+    }
+
+    // The parameters of the machine. Those of the shot come first.
+    rage::cmValueSet* const pParameters = m_pCMCamera->m_pParameters;
+    const auto setBool = [pParameters](int index, bool value) { pParameters->GetValue(index)->m_bool = value; };
+    const auto setInt = [pParameters](int index, int32_t value) { pParameters->GetValue(index)->m_int = value; };
+    const auto setFloat = [pParameters](int index, float value) { pParameters->GetValue(index)->m_float = value; };
+    const auto setVector = [pParameters](int index, const cmVec4& value) {
+        pParameters->GetValue(index)->m_vector = value;
+    };
+
+    if (isReplay() && GetPlayer(0) != nullptr && GetPlayer(1) != nullptr) {
+        UpdateCentroids();
+    }
+    const int first = GetFirstPlayer();
+    const int second = first == 0;
+    const cmVec4 firstPaddle = GetPaddlePositionIfAny(first);
+    const cmVec4 secondPaddle = GetPaddlePositionIfAny(second);
+
+    pParameters->GetValue(CAM_PARAM_ANIM_ARRAY)->m_pointer = m_pAnimation;
+    setInt(CAM_PARAM_ANIM_TYPE, m_animType);
+    setInt(CAM_PARAM_TRACKING_TYPE, m_trackingType);
+    setBool(CAM_PARAM_ANIM_SIDE_NEG_Z, m_isSideNegZ);
+    setBool(CAM_PARAM_LINE_PARITY_NEG_X, m_isLineParityNegX);
+    setFloat(CAM_PARAM_PLAYER_POS_Z_HEAD_HEIGHT, m_rootHeights[0]);
+    setFloat(CAM_PARAM_PLAYER_NEG_Z_HEAD_HEIGHT, m_rootHeights[1]);
+    setVector(CAM_PARAM_PADDLE_POS_Z_POS, firstPaddle);
+    setVector(CAM_PARAM_PADDLE_NEG_Z_POS, secondPaddle);
+    setVector(CAM_PARAM_TRACKING_POI_CENTROID, m_trackingCentroid);
+    setInt(CAM_PARAM_CAM_TYPE, m_pCMCamera->m_camType);
+    setBool(CAM_PARAM_CAM_ASPECT_RATIO_ENABLE, m_isAspectRatioEnabled);
+    setBool(CAM_PARAM_CAM_VERTIGO_SHIFT_ENABLE, m_isVertigoEnabled);
+    setBool(CAM_PARAM_CAMERA_POS_Z, m_isCameraPosZ);
+    setBool(CAM_PARAM_MAIN_CAM_POS_Z, m_isMainCameraPosZ);
+    setBool(CAM_PARAM_CAMERA_RESET, m_isCameraReset);
+    setBool(CAM_PARAM_CINE_CAM_ONESHOT, m_isOneshot);
+
+    const replayData* const pReplay = GetReplay();
+    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_isPlaying == 1 ? util_CBD0(pReplay) : lbl_825CAEB8[20]);
+    setFloat(CAM_PARAM_REPLAY_BUFFER_TIME_REMAINING, GetReplayTimeRemaining(pReplay));
+    setVector(CAM_PARAM_ANIM_BASE_VECTOR, m_animBaseVector);
+    setFloat(CAM_PARAM_ANIM_TIME_OFFSET, m_startTime);
+    UpdateBallPath();
+    setVector(CAM_PARAM_ANIM_BALLPATH_FOR_ORIGIN, m_ballPathOrigin);
+    setFloat(CAM_PARAM_ANIM_BALLPATH_FOR_BEARING, m_ballPathBearing);
+    setBool(CAM_PARAM_TOSSING, m_isTossing[0] || m_isTossing[1]);
+    setVector(CAM_PARAM_BALL_POS, GetBallPosition());
+
+    // The players, first by their end of the table and then by their distance to the camera.
+    const auto getFacing = [](int side) {
+        return LoadVector(static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[side] + 8) * -1.0f;
+    };
+    const cmVec4 firstGround = GetGroundPosition(first);
+    const cmVec4 secondGround = GetGroundPosition(second);
+    float firstX, firstZ, secondX, secondZ;                  // as fractions of the area of the player
+    pongPlayer_ComputeClampedPositions(first, &firstX, &firstZ);
+    pongPlayer_ComputeClampedPositions(second, &secondX, &secondZ);
+    setVector(CAM_PARAM_PLAYER_POS_Z_POS, firstGround);
+    setVector(CAM_PARAM_PLAYER_POS_Z_POS_END_OF_SHOT, m_endPositions[0]);
+    setVector(CAM_PARAM_PLAYER_POS_Z_FACING_DIR, getFacing(first));
+    setVector(CAM_PARAM_PLAYER_NEG_Z_POS, secondGround);
+    setVector(CAM_PARAM_PLAYER_NEG_Z_POS_END_OF_SHOT, m_endPositions[1]);
+    setVector(CAM_PARAM_PLAYER_NEG_Z_FACING_DIR, getFacing(second));
+    setFloat(CAM_PARAM_PLAYER_POS_Z_X_NORM, firstX);
+    setFloat(CAM_PARAM_PLAYER_POS_Z_Z_NORM, firstZ);
+    setFloat(CAM_PARAM_PLAYER_NEG_Z_X_NORM, secondX);
+    setFloat(CAM_PARAM_PLAYER_NEG_Z_Z_NORM, secondZ);
+
+    const int near = m_isMainCameraPosZ ? first : second;
+    const int far = m_isMainCameraPosZ ? second : first;
+    setInt(CAM_PARAM_PLAYER_N_MOVE_MODE, m_moveModes[near]);
+    setFloat(CAM_PARAM_PLAYER_N_HEIGHT, GetHeight(near));
+    setInt(CAM_PARAM_PLAYER_F_MOVE_MODE, m_moveModes[far]);
+    setFloat(CAM_PARAM_PLAYER_F_HEIGHT, GetHeight(far));
+
+    // The inline cinematic.
+    const inlineCinematicClock& clock = pInline->m_clock;
+    setVector(CAM_PARAM_INLINE_POSITION, m_inlinePosition);
+    setVector(CAM_PARAM_INLINE_LOOK_AT, m_inlineLookAt);
+    setBool(CAM_PARAM_INLINE_FLIP, scene.m_isFlipped);
+    setBool(CAM_PARAM_INLINE_ACTIVE, pInline->IsRunning());
+    setInt(CAM_PARAM_INLINE_TYPE, scene.m_type);
+    setBool(CAM_PARAM_INLINE_BACKHAND, scene.m_isBack);
+    setBool(CAM_PARAM_INLINE_NEAR, scene.m_isNear);
+    setBool(CAM_PARAM_INLINE_DONE, pInline->m_isDone);
+    setBool(CAM_PARAM_INLINE_TRANS_OUT,
+            clock.m_isActive && clock.m_time > clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut - 1) &&
+                clock.m_time <= clock.m_timewarp.GetEndTime(inlineCinematicClock::kTransitionOut));
+
+    // The rally.
+    setInt(CAM_PARAM_RALLY_COUNT, m_rallyCount);
+    setBool(CAM_PARAM_SPECTATOR, lbl_825C9A2C == 2 || g_optionForceSpectator[1] != nullptr);
+    setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
+    setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay);
+    setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_ENABLE, m_isSideShiftEnabled);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_STATE, m_sideShiftState);
+    setBool(CAM_PARAM_SWING_CAM_SIDE_SHIFT_SERVE, m_isSideShiftServe);
+    int32_t hall = static_cast<const MatchHallView*>(g_pGameData)->m_hall;
+    if (hall < 0 || hall >= kHallCount) {
+        hall = 0;
+    }
+    setVector(CAM_PARAM_SERVICE_CHANGE_POS,
+              {kServiceChangePositions[hall][0], kServiceChangePositions[hall][1], 0.0f, 0.0f});
+    const bool isFirstNear = first == near;
+    setVector(CAM_PARAM_PLAYER_N_POS, isFirstNear ? firstGround : secondGround);
+    setVector(CAM_PARAM_PLAYER_F_POS, isFirstNear ? secondGround : firstGround);
+    setFloat(CAM_PARAM_PLAYER_N_X_NORM, isFirstNear ? firstX : secondX);
+    setFloat(CAM_PARAM_PLAYER_N_Z_NORM, isFirstNear ? firstZ : secondZ);
+    setFloat(CAM_PARAM_PLAYER_F_X_NORM, isFirstNear ? secondX : firstX);
+    setFloat(CAM_PARAM_PLAYER_F_Z_NORM, isFirstNear ? secondZ : firstZ);
+
+    // Run the machine.
+    m_pCMCamera->m_pTuning->Update(cmVec4());
+    rage::cmMachineRunner* const pMachine = m_pCMCamera->m_pMachine;
+    pMachine->m_timeScale =
+        static_cast<const MatchTimingView*>(g_pongMatchTiming)->m_unk24 ? 1.0f / lbl_825CAEB8[20] : 1.0f;
+    pMachine->Update();
+    rage::cmSampleCamConfigurationState* const pState =
+        static_cast<rage::cmSampleCamConfigurationState*>(pMachine->m_pPlant->m_pState);
+    const rage::cmReporterTable* const pReporters = pMachine->m_data.m_pReporters;
+    const rage::cmReporter* const pFocus = pReporters->Find("CameraFocus");
+    setVector(CAM_PARAM_CAMERA_LOOK_AT, pFocus != nullptr ? pFocus->m_value.m_vector : cmVec4());
+
+    // Keep the camera inside the hall. In scenes during play that depends on what they show.
+    const bool isClipped = !PARAM_noreplayclipper.IsSet() && isReplay();
+    const bool isCutScene = m_unkC7 && g_pCutScenePlayer->m_isPlaying;
+    const bool isInline = m_unkC6 && pInline->IsRunning();
+    const bool isInlineX = isInline && scene.m_type != 11 && scene.m_type != 10;
+    const bool isInlineTop = isInlineX && scene.m_type != 0;
+    const bool isInlineBottom = isInlineTop && scene.m_type != 2;
+    const boxSides minSides = {isCutScene || isInlineX || isClipped, isInlineBottom, isCutScene || isClipped};
+    const boxSides maxSides = {isCutScene || isInlineX || isClipped, isCutScene || isInlineTop || isClipped,
+                               isCutScene || isClipped};
+    pState->m_camera = KeepCameraInHall(pState->m_camera, minSides, maxSides);
+    setVector(CAM_PARAM_CAMERA_RIGHT, pState->m_camera.m_aRows[0]);
+    setVector(CAM_PARAM_CAMERA_UP, pState->m_camera.m_aRows[1]);
+    setVector(CAM_PARAM_CAMERA_FORWARD, pState->m_camera.m_aRows[2]);
+    setVector(CAM_PARAM_CAMERA_POS, pState->m_camera.m_aRows[3]);
+    pState->ApplyVertigo();
+
+    // Show the result.
+    rage::cmMatrix34 matrix = pState->m_finalCamera;
+    if (!isReplay()) {
+        m_shakes[0].Update(&matrix, rage::g_cm_unwarpedFrameTime);
+    }
+    m_matrix = matrix;
+    m_fieldOfView = static_cast<float>(std::atan2(pState->m_focusEdge, pState->m_focusDistance * 2.0f)) *
+                    kHalfAngleToDegrees;
+    const rage::cmReporter* const pAspectRatio = pReporters->Find("AspectRatio");
+    m_unkB0 = pAspectRatio != nullptr ? pAspectRatio->m_value.m_float : 0.0f;
+    UpdateViewport();
+    m_isCameraReset = false;
 }

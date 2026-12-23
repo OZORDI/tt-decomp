@@ -22,9 +22,10 @@
 #include <cstdint>
 
 #include "game/match/match_score.hpp"
+#include "rage/time_manager.hpp"
 
-extern "C" void gmLogic_vfn_3(void* self);                // @ 0x82222A78 — base reset
-extern "C" void gmLogic_vfn_4(void* self);                // @ 0x82222B20 — base teardown
+extern "C" void fsmMachine_Reset(void* machine);          // @ 0x82222A78
+extern "C" void fsmMachine_Update(void* machine);         // @ 0x82222B20
 extern "C" void atSingleton_CF10_g(void* self, uint32_t arg);  // @ 0x8238CF10
 extern "C" void PostPageGroupMessage(int msgCode, int mask, int paramCount,
                                      void* params);       // @ 0x8225E6E0 (was pg_E6E0) — PostGameMessage
@@ -70,7 +71,6 @@ struct SpectatorLogic {
     int32_t           spectatorModeActive;  // +0x38
 };
 
-constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C
 
 // Calls a virtual method by slot index.
 template <typename Ret = void, typename... Args>
@@ -84,7 +84,7 @@ Ret CallVirtual(void* object, size_t slot, Args... args) {
 // gmLogicSpectator vtable slot 3 @ 0x8238C860 | size: 0x88
 // Resets the base logic, the score and the snapshot.
 extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
-    gmLogic_vfn_3(self);
+    fsmMachine_Reset(self);
 
     uint8_t* score = static_cast<uint8_t*>(g_pMatchData);
     *reinterpret_cast<int32_t*>(score + 292) = -1;
@@ -99,7 +99,7 @@ extern "C" void gmLogicSpectator_vfn_3_impl(void* self) {
 extern "C" void gmLogicSpectator_vfn_4_impl(void* self) {
     void* gameObject = static_cast<SpectatorLogic*>(self)->gameObject;
     if (gameObject) CallVirtual(gameObject, 2);
-    gmLogic_vfn_4(self);
+    fsmMachine_Update(self);
 }
 
 // gmLogicSpectator vtable slot 11 @ 0x8238C0E8 | size: 0xB4
@@ -110,7 +110,7 @@ extern "C" void gmLogicSpectator_vfn_4_impl(void* self) {
 // match is over, or spectator mode is active.
 extern "C" void gmLogicSpectator_vfn_11_impl(void* self) {
     SpectatorLogic* logic = static_cast<SpectatorLogic*>(self);
-    logic->elapsedTime += kFrameTime;
+    logic->elapsedTime += g_timeManager.m_realFrameTime;
 
     uint8_t* context = static_cast<uint8_t*>(g_pGameData);
     *reinterpret_cast<float*>(context + 144) = logic->elapsedTime;

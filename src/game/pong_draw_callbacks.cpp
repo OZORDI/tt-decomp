@@ -10,6 +10,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_reflections.hpp"
+#include "game/pong_shadow_map.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_state.hpp"
@@ -18,7 +19,6 @@ extern "C" {
 extern float g_audRealFrameTime;                // @ 0x825CAF0C  seconds
 extern const float g_identityMatrixRef[16];     // @ 0x825CB800
 extern uint32_t g_grcDevicePtr;                 // @ 0x8260637C  guest address: shadows and motion blur of players
-void pongShadowMap_GenerateShadowMaps(void* pShadowMap);    // @ 0x82145458
 }
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
 extern void* g_pGameData;                       // @ 0x825EAB28
@@ -27,7 +27,6 @@ extern void* g_pLevelDataManager;               // @ 0x8271A310
 extern void* g_pLightShaftMgr;                  // @ 0x82606684
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern void* lbl_82606688;                      // @ 0x82606688
-extern "C" void* g_pShadowMap;                  // @ 0x825EB2FC
 bool pongPlayer_99B0_g(float* pValue, float target, float rate, float timeStep);    // @ 0x820C99B0  approaches
 void hudFlashBase_76F8_g(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
 void hudFlashBase_D528_g(void* pObject, int unused);    // @ 0x8237D528
@@ -72,7 +71,7 @@ void pongPostEffects_BeginCallback() {
     const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrixRef);
     pongCameraMgr_GetViewport(g_pCameraMgr)->SetWorldMatrix(identity, identity);
     if (HasPostEffect(pongDrawBucketManager::kPostEffect2) || HasPostEffect(pongDrawBucketManager::kPostEffect1)) {
-        pongShadowMap_GenerateShadowMaps(pongGetGraphicsManager()->m_pShadowMap);
+        pongGetGraphicsManager()->m_pShadowMap->GenerateShadowMaps();
     }
 
     // The level follows the intensity of the match at once, and goes back slowly.
@@ -150,10 +149,9 @@ void pongPostEffects_EndCallback() {
     }
 
     // The shadows of this frame are used up.
-    uint8_t* const pFrame = static_cast<uint8_t*>(g_pShadowMap) + g_phFrameCounter;
-    pFrame[0x43C] = false;
-    pFrame[0x43E] = false;
-    pFrame[0x440] = false;
+    for (bool(&castsShadow)[pongShadowMap::kFrameCount] : static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow) {
+        castsShadow[g_phFrameCounter] = false;
+    }
     grcClear(false, 0xFF000000, true, 1.0f, 0);
 }
 

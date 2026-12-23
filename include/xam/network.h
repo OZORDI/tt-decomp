@@ -80,21 +80,45 @@ uint32_t XNetQosRelease(XNQOS* pxnqos);                           /* @ 0x82481D3
 
 /* ── Sockets ─────────────────────────────────────────────────────────────── */
 
-/**
- * The import takes the caller first, like the others. This keeps the two
- * parameters that main.c passes. @ 0x82585F2C
- */
-int NetDll_WSAStartup(int version, void* wsaData);
-int NetDll_WSACleanup(int caller);                                /* @ 0x82585F3C */
+/** sockaddr_in. Port and address are in network order. */
+typedef struct SOCKADDR_IN {
+    uint16_t sin_family;        /* +0x00  2 = AF_INET, the only one */
+    uint16_t sin_port;          /* +0x02 */
+    uint32_t sin_addr;          /* +0x04 */
+    uint8_t  sin_zero[8];       /* +0x08 */
+} SOCKADDR_IN;
 
-/* Addresses are in the console's 16-byte layout: family, then port and IPv4
- * address in network order. */
-int NetDll_sendto(int caller, int32_t s, const void* buf, int32_t len, int32_t flags,
-                  const void* to, int32_t tolen);                 /* @ 0x8258600C */
-int NetDll_recvfrom(int caller, int32_t s, void* buf, int32_t len, int32_t flags,
-                    void* from, int32_t* fromlen);                /* @ 0x82585FEC */
-/** On the console the text is the only parameter. @ 0x8258601C */
-int32_t NetDll_inet_addr(int caller, const char* cp);
+/** The library's version and its description (0x190 bytes). */
+typedef struct WSADATA {
+    uint16_t wVersion;          /* +0x000  minor << 8 | major */
+    uint16_t wHighVersion;      /* +0x002 */
+    char szDescription[257];    /* +0x004 */
+    char szSystemStatus[129];   /* +0x105 */
+    uint16_t iMaxSockets;       /* +0x186 */
+    uint16_t iMaxUdpDg;         /* +0x188 */
+    char* lpVendorInfo;         /* +0x18C */
+} WSADATA;
+
+/* Winsock with the kind of caller in front, see xam/winsock.h. */
+int NetDll_WSAStartup(int caller, int32_t version, WSADATA* data);  /* @ 0x82585F2C */
+int NetDll_WSACleanup(int caller);  /* @ 0x82585F3C */
+int32_t NetDll_socket(int caller, int32_t family, int32_t type, int32_t protocol);  /* @ 0x82585F4C */
+int NetDll_closesocket(int caller, int32_t s);  /* @ 0x82585F5C */
+int NetDll_ioctlsocket(int caller, int32_t s, int32_t command, uint32_t* argument);  /* @ 0x82585F6C */
+int NetDll_setsockopt(int caller, int32_t s, int32_t level, int32_t name,
+                      const void* value, int32_t length);  /* @ 0x82585F7C */
+int NetDll_getsockname(int caller, int32_t s, SOCKADDR_IN* name, int32_t* length);  /* @ 0x82585F8C */
+int NetDll_bind(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length);  /* @ 0x82585F9C */
+int NetDll_connect(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length);  /* @ 0x82585FAC */
+int NetDll_listen(int caller, int32_t s, int32_t backlog);  /* @ 0x82585FBC */
+int32_t NetDll_accept(int caller, int32_t s, SOCKADDR_IN* address, int32_t* length);  /* @ 0x82585FCC */
+int NetDll_recv(int caller, int32_t s, void* buffer, int32_t length, int32_t flags);  /* @ 0x82585FDC */
+int NetDll_recvfrom(int caller, int32_t s, void* buffer, int32_t length, int32_t flags,
+                    SOCKADDR_IN* from, int32_t* fromLength);  /* @ 0x82585FEC */
+int NetDll_send(int caller, int32_t s, const void* buffer, int32_t length, int32_t flags);  /* @ 0x82585FFC */
+int NetDll_sendto(int caller, int32_t s, const void* buffer, int32_t length,
+                  int32_t flags, const SOCKADDR_IN* to, int32_t toLength);  /* @ 0x8258600C */
+uint32_t NetDll_inet_addr(const char* text);                      /* @ 0x8258601C */
 int32_t NetDll_WSAGetLastError(void);                             /* @ 0x8258602C */
 
 #ifdef __cplusplus

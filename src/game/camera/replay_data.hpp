@@ -79,9 +79,13 @@ struct replayData {
     uint32_t            m_isPlaying;        // +0x68CF0
     uint8_t             m_unk68CF4[4];
     bool                m_isTrimRequested;  // +0x68CF8
-    uint8_t             m_unk68CF9[0xB];
+    uint8_t             m_unk68CF9[5];
+    bool                m_isSpeedCurveSkipped;  // +0x68CFE
+    uint8_t             m_unk68CFF[5];
     float               m_speedFactor;      // +0x68D04  not used if negative
-    uint8_t             m_unk68D08[0x10];
+    uint8_t             m_unk68D08[8];
+    void*               m_pSpeedCurves;     // +0x68D10  an array of them, see pong_match.cpp
+    uint8_t             m_unk68D14[4];
     void*               m_pTimeline;        // +0x68D18  the events, see pong_camera_helpers.cpp
     void*               m_pEventProperties; // +0x68D1C
     gdPatternBank*      m_pPatterns;        // +0x68D20

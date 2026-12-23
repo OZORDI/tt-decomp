@@ -8,6 +8,7 @@
  * functions read the one of the frame being drawn (index 0x825C4898).
  */
 
+#include "game/pong_graphics_manager.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
@@ -26,7 +27,7 @@ extern void* g_animState;      // @ 0x826063C4  if byte +0x18 is set, the matrix
 extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 
 extern void pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980
-extern void pongShadowMap_F010_g(void* shadowMap, void* drawable, const void* matrix, void* pass);  // @ 0x8213F010
+extern void game_4B60(void* simulator, uint16_t levelIndex);                                    // @ 0x822C4B60
 extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8 (was LocomotionStateAnim_3AD8_g)
 
 struct pongDrawBucketManager;
@@ -170,7 +171,9 @@ void phDemoObject::DrawShadow(void* pass, float scale) {
     for (int i = 0; i < 3; i++) {
         matrix.row[i] = matrix.row[i] * scale;
     }
-    pongShadowMap_F010_g(g_phShadowState, phGuestPtr<void>(m_pDrawable), &matrix, pass);
+    pongGetGraphicsManager()->DrawWithOverrideShader(phGuestPtr<void>(m_pDrawable),
+                                                     reinterpret_cast<const rage::cmMatrix34&>(matrix),
+                                                     (reinterpret_cast<uintptr_t>(pass) & 0xFF) != 0);
 }
 
 /**

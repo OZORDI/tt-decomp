@@ -1,240 +1,362 @@
 /**
- * fiDevice.cpp — RAGE file device layer
+ * fiDevice.cpp — device defaults, mounted paths and the memory device
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Implements the core file device lookup and stream open functions:
- *   fiDeviceMemory_AllocateDeviceMemory  — allocate from the memory device
- *   fiDevice_GetDevice                   @ 0x822E12A0 | size: 0x244
- *   fiStream_Open                        @ 0x822E3518 | size: 0x134
- *
- * The file device system uses a global device table at 0x8262F368 that maps
- * path prefixes ("memory:", "tcpip:", "cache:", "game:") to fiDevice instances.
- * Each device entry is 276 bytes and contains a mount-point string, a priority
- * half-word at +264, and a device pointer array at +268.
  */
 
-#include <cstdint>
-#include <cstddef>
-#include <cstring>
+#include "rage/fiDevice.hpp"
+#include "rage/endian.hpp"
+
 #include <cstdlib>
+#include <cstring>
 
-extern "C" {
+#include "../memory/alternate_allocator.hpp"
 
-// ── External dependencies ───────────────────────────────────────────────────
+extern "C" void rage_DebugLog(const char* format, ...);     // empty in this build @ 0x8240E6D0
 
-// Global device table: array of fiDevice entries
-// @ 0x8262F368 (.data, 16 bytes header)
-//   +0x00  void*    m_pEntries     — base pointer to entry array
-//   +0x04  uint16_t m_nCount       — number of registered devices
-//   +0x06  uint16_t m_nCapacity    — allocated capacity
-extern uint8_t lbl_8262F368[];  // device table header
+fiDeviceLocal  g_deviceLocal;       // @ 0x825D0070
+fiDeviceMemory g_deviceMemory;      // @ 0x825D0074
 
-// Named device singletons (returned for known prefixes)
-// @ 0x825D0074 — fiDeviceMemory singleton (for "memory:" prefix)
-// @ 0x825D06C4 — fiDeviceTcpIp singleton (for "tcpip:" prefix)
-// @ 0x825D0070 — fiDeviceLocal singleton (for "cache:" and "game:" prefixes)
-extern void* lbl_825D0074;  // g_pMemoryDevice
-extern void* lbl_825D06C4;  // g_pTcpIpDevice
-extern void* lbl_825D0070;  // g_pLocalDevice
+// ─────────────────────────────────────────────────────────────────────────────
+// Defaults
+// ─────────────────────────────────────────────────────────────────────────────
 
-// Fallback device pointer
-// @ 0x825C481C (.data, 4 bytes)
-extern void* lbl_825C481C;  // g_pFallbackDevice
+/** fiDevice::Size @ 0x822E1A10 | size: 0x80 */
+int32_t fiDevice::Size(int32_t handle) {
+    const int32_t position = Seek(handle, 0, kSeekCurrent);
+    const int32_t size = Seek(handle, 0, kSeekEnd);
+    Seek(handle, position, kSeekBegin);
+    return size;
+}
 
-// Debug log (no-op in release)
-extern "C" void nop_8240E6D0(const char* fmt, ...);
+/** fiDevice::GetFileSize @ 0x822E1988 | size: 0x88 */
+int64_t fiDevice::GetFileSize(const char* name) {
+    const int32_t handle = Open(name, true);
+    if (handle == kInvalidHandle) {
+        return 0;
+    }
+    const int32_t size = Seek(handle, 0, kSeekEnd);
+    Close(handle);
+    return size;
+}
 
-// File stream callback pointer
-// @ 0x825F5CF0 (.data, 4 bytes)
-extern void* lbl_825F5CF0;  // g_pFileOpenCallback
+/** fiDevice::ReadResourceHeader @ 0x822E1A90 | size: 0xB8 */
+bool fiDevice::ReadResourceHeader(const char* name, uint32_t (&header)[8]) {
+    constexpr uint32_t kMagic = 0x63737272;     // "csrr"
 
-// Internal helpers
-extern int  pg_1218(void* entry, const char* path, uint16_t priority);
-extern void ref_fi_34C0(const char* path);
-extern void pg_3378(const char* path, int handle, void* device);
+    const int32_t handle = Open(name, true);
+    if (handle == kInvalidHandle) {
+        return false;
+    }
+    const bool isResource = Read(handle, header, sizeof(header)) == sizeof(header)
+                         && SwapBigEndian(header[0]) == kMagic;
+    Close(handle);
+    return isResource;
+}
 
-/**
- * fiDeviceMemory_AllocateDeviceMemory @ synthetic
- *
- * Allocates a block of memory from the memory device. In the original
- * Xbox 360 binary this goes through the physical memory allocator;
- * on the host platform we use standard malloc.
- */
-void* fiDeviceMemory_AllocateDeviceMemory(size_t size) {
-    if (size == 0)
-        return nullptr;
-    return std::malloc(size);
+// ─────────────────────────────────────────────────────────────────────────────
+// Mounted paths
+// ─────────────────────────────────────────────────────────────────────────────
+
+int g_maxMounts = 16;                           // @ 0x825C4820
+
+namespace {
+
+fiMount* s_mounts;                              // @ 0x8262F368
+uint16_t s_mountCount;                          // @ 0x8262F36C
+uint16_t s_mountCapacity;                       // @ 0x8262F36E
+
+fiDevice* s_defaultDevice = &g_deviceLocal;     // @ 0x825C481C
+bool s_isDefaultReadOnly;                       // @ 0x826065EA  set when "default" is mounted
+
+int NormalizePathCharacter(int character) {
+    if (character >= 'A' && character <= 'Z') {
+        character += 'a' - 'A';
+    }
+    return character == '\\' ? '/' : character;
 }
 
 /**
- * fiDevice_GetDevice @ 0x822E12A0 | size: 0x244
- *
- * Resolves a file path to the appropriate fiDevice instance.
- *
- * Fast-path prefix matching (strncmp):
- *   "memory:" (7 chars) → g_pMemoryDevice  @ 0x825D0074
- *   "tcpip:"  (6 chars) → g_pTcpIpDevice   @ 0x825D06C4
- *   "cache:"  (6 chars) → g_pLocalDevice    @ 0x825D0070
- *   "game:"   (5 chars) → g_pLocalDevice    @ 0x825D0070
- *
- * If no prefix matches, walks the global device table looking for the
- * best-priority mount that claims the path. Falls back to g_pFallbackDevice
- * if no mount matches.
+ * Compares up to `length` characters; case and the kind of slash do not matter.
+ * Returns 0 if they are equal. @ 0x822E1218 | size: 0x88
  */
-void* fiDevice_GetDevice(const char* path) {
-    if (!path)
-        return nullptr;
-
-    // Fast-path: known prefixes
-    if (std::strncmp(path, "memory:", 7) == 0)
-        return &lbl_825D0074;
-
-    if (std::strncmp(path, "tcpip:", 6) == 0)
-        return &lbl_825D06C4;
-
-    if (std::strncmp(path, "cache:", 6) == 0)
-        return &lbl_825D0070;
-
-    if (std::strncmp(path, "game:", 5) == 0)
-        return &lbl_825D0070;
-
-    // Slow path: walk the device table
-    uint8_t* tableHeader = lbl_8262F368;
-    void*    pEntries    = *reinterpret_cast<void**>(tableHeader + 0);
-    uint16_t count       = *reinterpret_cast<uint16_t*>(tableHeader + 4);
-
-    int32_t bestPriority = 0;
-    int32_t bestIndex    = -1;
-
-    if (count > 0 && pEntries != nullptr) {
-        uint8_t* entryBase = static_cast<uint8_t*>(pEntries);
-        for (int32_t i = 0; i < count; i++) {
-            // Each entry is 276 bytes; priority half-word at +264
-            uint8_t* entry = entryBase + i * 276;
-            uint16_t priority = *reinterpret_cast<uint16_t*>(entry + 264);
-
-            int match = pg_1218(entry, path, priority);
-            if (match == 0 && static_cast<int32_t>(priority) > bestPriority) {
-                bestPriority = static_cast<int32_t>(priority);
-                bestIndex = i;
-            }
+int ComparePaths(const char* a, const char* b, uint32_t length) {
+    int first = 0;
+    int second = 0;
+    while (length != 0) {
+        first = NormalizePathCharacter(static_cast<uint8_t>(*a++));
+        second = NormalizePathCharacter(static_cast<uint8_t>(*b++));
+        if (--length == 0 || first == 0 || first != second) {
+            break;
         }
     }
+    return first - second;
+}
 
-    void* result = nullptr;
-
-    if (bestIndex != -1) {
-        uint8_t* entryBase = static_cast<uint8_t*>(pEntries);
-        uint8_t* bestEntry = entryBase + bestIndex * 276;
-        uint16_t devType = *reinterpret_cast<uint16_t*>(bestEntry + 272);
-
-        if (devType == 1) {
-            // Direct device pointer
-            void** ppDevice = *reinterpret_cast<void***>(bestEntry + 268);
-            result = *ppDevice;
-        } else {
-            // Walk the device pointer array backwards
-            int32_t idx = devType - 1;
-            void** ppDevArray = *reinterpret_cast<void***>(bestEntry + 268);
-
-            while (idx >= 0 && ppDevArray != nullptr) {
-                void* dev = ppDevArray[idx];
-                // Call vtable slot 1 (Open) to test if device claims this path
-                typedef int (*OpenFn)(void*, const char*, int);
-                void** vtable = *reinterpret_cast<void***>(&dev);
-                OpenFn openFn = reinterpret_cast<OpenFn>(vtable[1]);
-                int handle = openFn(dev, path, 1);
-
-                if (handle != -1) {
-                    // Found a device that claims this path — close the test handle
-                    typedef void (*CloseFn)(void*, int);
-                    CloseFn closeFn = reinterpret_cast<CloseFn>(vtable[6]);
-                    closeFn(dev, handle);
-
-                    // Reload and return the device
-                    pEntries = *reinterpret_cast<void**>(tableHeader + 0);
-                    bestEntry = static_cast<uint8_t*>(pEntries) + bestIndex * 276;
-                    ppDevArray = *reinterpret_cast<void***>(bestEntry + 268);
-                    result = ppDevArray[idx];
-                    break;
-                }
-
-                // Reload table pointer (may have been modified)
-                pEntries = *reinterpret_cast<void**>(tableHeader + 0);
-                idx--;
-            }
+/** The index of the first mount whose path starts with `path`, or -1. */
+int FindMount(const char* path) {
+    const uint32_t length = path != nullptr ? static_cast<uint32_t>(strlen(path)) : 0;
+    for (int i = 0; i < s_mountCount; ++i) {
+        if (ComparePaths(s_mounts[i].m_path, path, length) == 0) {
+            return i;
         }
+    }
+    return -1;
+}
+
+} // namespace
+
+/** fiDevice::GetDevice @ 0x822E12A0 | size: 0x248 */
+fiDevice* fiDevice::GetDevice(const char* name, bool isReadOnly) {
+    if (strncmp(name, "memory:", 7) == 0) {
+        return &g_deviceMemory;
+    }
+    if (strncmp(name, "tcpip:", 6) == 0) {
+        return &g_deviceTcpIp;
+    }
+    if (strncmp(name, "cache:", 6) == 0 || strncmp(name, "game:", 5) == 0) {
+        return &g_deviceLocal;
+    }
+
+    int longest = 0;
+    int found = -1;
+    for (int i = 0; i < s_mountCount; ++i) {
+        const fiMount& mount = s_mounts[i];
+        if (ComparePaths(mount.m_path, name, mount.m_pathLength) == 0
+            && mount.m_pathLength > longest) {
+            longest = mount.m_pathLength;
+            found = i;
+        }
+    }
+    if (found == -1) {
+        fiDevice* const device = s_defaultDevice;
+        if (device == nullptr) {
+            rage_DebugLog("fiDevice::GetDevice - Filename '%s' not in mount list, no default device", name);
+        }
+        return isReadOnly || !s_isDefaultReadOnly ? device : nullptr;
+    }
+
+    fiDevice* device = nullptr;
+    if (s_mounts[found].m_devices.GetCount() == 1) {
+        device = s_mounts[found].m_devices[0];
     } else {
-        // No mount matched — use fallback device
-        result = lbl_825C481C;
-        if (result == nullptr) {
-            nop_8240E6D0("fiDevice::GetDevice: no device found for '%s'", path);
+        for (int i = s_mounts[found].m_devices.GetCount() - 1; i >= 0; --i) {
+            const int32_t handle = s_mounts[found].m_devices[i]->Open(name, true);
+            if (handle != kInvalidHandle) {
+                s_mounts[found].m_devices[i]->Close(handle);
+                device = s_mounts[found].m_devices[i];
+                break;
+            }
         }
     }
-
-    return result;
+    return isReadOnly || s_mounts[found].m_isReadOnly == 0 ? device : nullptr;
 }
 
-/**
- * fiStream_Open @ 0x822E3518 | size: 0x134
- *
- * Opens a file stream by resolving the path to a device, then calling
- * the device's Open vtable method. If the open succeeds, constructs a
- * fiStream wrapper around the device handle.
- *
- * Parameters:
- *   path — file path (e.g. "game:/data/config.xml")
- *   mode — open mode (0 = read, 1 = write, etc.)
- *
- * Returns: pointer to the fiStream object, or calls ref_fi_34C0 on failure.
- */
-void* fiStream_Open(const char* path, int mode) {
-    if (!path)
-        return nullptr;
-
-    // Resolve path to a device
-    void* device = fiDevice_GetDevice(path);
-    if (device == nullptr) {
-        ref_fi_34C0(path);
-        return nullptr;
+/** fiDevice::Mount @ 0x822E14E8 | size: 0x2C8 */
+bool fiDevice::Mount(const char* path, fiDevice* device, bool /*unused*/) {
+    if (strcmp(path, "default") == 0) {
+        if (s_defaultDevice != nullptr) {
+            return false;
+        }
+        s_defaultDevice = device;
+        s_isDefaultReadOnly = true;
+        return true;
+    }
+    if (path[0] == '\0' || strchr("/\\", path[strlen(path) - 1]) == nullptr) {
+        rage_DebugLog("fiDevice::Mount - mount name must end in a slash");
+        return false;
+    }
+    if (strlen(path) > fiMount::kMaxPathLength) {
+        rage_DebugLog("fiDevice::Mount - mount name too long");
+        return false;
     }
 
-    // Call device vtable slot 1 (Open)
-    void** vtable = *reinterpret_cast<void***>(&device);
-    typedef int (*OpenFn)(void*, const char*, int);
-    OpenFn openFn = reinterpret_cast<OpenFn>(vtable[1]);
-    int handle = openFn(device, path, mode);
+    if (s_mountCapacity == 0) {
+        s_mounts = new fiMount[g_maxMounts];     // @ 0x822E2198
+        s_mountCapacity = g_maxMounts;
+    }
+    const int found = FindMount(path);
+    if (found == -1 && s_mountCount == s_mountCapacity) {
+        return false;
+    }
+    fiMount& mount = s_mounts[found != -1 ? found : s_mountCount++];
+    strcpy(mount.m_path, path);
+    mount.m_pathLength = static_cast<uint16_t>(strlen(path));
+    mount.m_isReadOnly = 1;
+    mount.m_devices.Append(1) = device;
+    return true;
+}
 
-    bool success = (handle != -1);
-
-    // Debug log the open attempt
-    nop_8240E6D0("fiStream::Open(%s, %d) = %s",
-                  path, mode, success ? "OK" : "FAIL");
-
-    if (!success) {
-        ref_fi_34C0(path);
-        return nullptr;
+/** fiDevice::Unmount @ 0x822E17B0 | size: 0x1D8 */
+bool fiDevice::Unmount(const char* path) {
+    if (strcmp(path, "default") == 0) {
+        if (s_defaultDevice == nullptr) {
+            return false;
+        }
+        s_defaultDevice = nullptr;
+        return true;
     }
 
-    // Check file-open callback
-    if (lbl_825F5CF0 != nullptr) {
-        typedef uint8_t (*CallbackFn)(const char*, int);
-        CallbackFn callback = reinterpret_cast<CallbackFn>(lbl_825F5CF0);
-        uint8_t allowed = callback(path, mode);
+    const int found = FindMount(path);
+    if (found == -1) {
+        return false;
+    }
+    s_mounts[found].m_devices.Clear();
+    for (int i = found; i < s_mountCount - 1; ++i) {
+        s_mounts[i] = s_mounts[i + 1];
+    }
+    if (--s_mountCount == 0) {
+        delete[] s_mounts;                      // @ 0x822E2290
+        s_mounts = nullptr;
+        s_mountCapacity = 0;
+    }
+    return true;
+}
 
-        if (allowed == 0) {
-            // Callback rejected — close the handle and fail
-            typedef void (*CloseFn)(void*, int);
-            CloseFn closeFn = reinterpret_cast<CloseFn>(vtable[6]);
-            closeFn(device, handle);
-            ref_fi_34C0(path);
-            return nullptr;
+// ─────────────────────────────────────────────────────────────────────────────
+// Memory device
+// ─────────────────────────────────────────────────────────────────────────────
+
+namespace {
+
+struct MemoryFile {
+    uint8_t* m_data;        // +0x00  null: free entry
+    int32_t m_size;         // +0x04
+    int32_t m_position;     // +0x08
+    bool m_isOwned;         // +0x0C  freed when the file is closed
+};
+
+const int kMaxMemoryFiles = 16;
+MemoryFile s_memoryFiles[kMaxMemoryFiles];      // @ 0x825F5BF0
+
+MemoryFile* GetMemoryFile(int32_t handle) {
+    return handle >= 0 && handle < kMaxMemoryFiles && s_memoryFiles[handle].m_data != nullptr
+        ? &s_memoryFiles[handle] : nullptr;
+}
+
+/** Reads digits up to the first other character. @ 0x822E1B50 | size: 0xB0 */
+uintptr_t ParseHex(const char* text) {
+    uintptr_t value = 0;
+    for (;; ++text) {
+        const char character = *text;
+        if (character >= '0' && character <= '9') {
+            value = value * 16 + static_cast<uintptr_t>(character - '0');
+        } else if (character >= 'a' && character <= 'f') {
+            value = value * 16 + static_cast<uintptr_t>(character - 'a' + 10);
+        } else if (character >= 'A' && character <= 'F') {
+            value = value * 16 + static_cast<uintptr_t>(character - 'A' + 10);
+        } else {
+            return value;
         }
     }
-
-    // Construct the fiStream wrapper
-    pg_3378(path, handle, device);
-    return nullptr;  // pg_3378 handles the return via r3
 }
 
-} // extern "C"
+/** Opens the block whose address starts at `address`, a part of `name`. */
+int32_t OpenMemoryFile(const char* name, const char* address) {
+    const uintptr_t data = ParseHex(address);
+    const char* comma = strchr(name, ',');
+    if (comma == nullptr) {
+        return fiDevice::kInvalidHandle;
+    }
+    const int32_t size = atoi(comma + 1);
+    comma = strchr(comma + 1, ',');
+    if (comma == nullptr) {
+        return fiDevice::kInvalidHandle;
+    }
+    const bool isOwned = atoi(comma + 1) != 0;
+
+    for (int32_t i = 0; i < kMaxMemoryFiles; ++i) {
+        MemoryFile& file = s_memoryFiles[i];
+        if (file.m_data == nullptr) {
+            file.m_data = reinterpret_cast<uint8_t*>(data);
+            file.m_size = size;
+            file.m_position = 0;
+            file.m_isOwned = isOwned;
+            return i;
+        }
+    }
+    return fiDevice::kInvalidHandle;
+}
+
+} // namespace
+
+/** fiDeviceMemory::Open @ 0x822E1C00 | size: 0x108 — the address may start with "0x". */
+int32_t fiDeviceMemory::Open(const char* name, bool isReadOnly) {
+    if (!isReadOnly || strncmp(name, "memory:", 7) != 0) {
+        return kInvalidHandle;
+    }
+    return OpenMemoryFile(name, name[9] == 'x' ? name + 10 : name + 8);
+}
+
+/** fiDeviceMemory::Create @ 0x822E1D08 | size: 0xF0 */
+int32_t fiDeviceMemory::Create(const char* name) {
+    if (strncmp(name, "memory:", 7) != 0) {
+        return kInvalidHandle;
+    }
+    return OpenMemoryFile(name, name + 8);
+}
+
+/** fiDeviceMemory::Read @ 0x822E1DF8 | size: 0xA0 */
+int32_t fiDeviceMemory::Read(int32_t handle, void* buffer, int32_t size) {
+    MemoryFile* const file = GetMemoryFile(handle);
+    if (file == nullptr) {
+        return -1;
+    }
+    const int32_t available = file->m_size - file->m_position;
+    if (size > available) {
+        size = available;
+    }
+    memcpy(buffer, file->m_data + file->m_position, static_cast<uint32_t>(size));
+    file->m_position += size;
+    return size;
+}
+
+/** fiDeviceMemory::Write @ 0x822E1E98 | size: 0xA8 */
+int32_t fiDeviceMemory::Write(int32_t handle, const void* buffer, int32_t size) {
+    MemoryFile* const file = GetMemoryFile(handle);
+    if (file == nullptr) {
+        return -1;
+    }
+    const int32_t available = file->m_size - file->m_position;
+    const bool isTooLong = size > available;
+    if (isTooLong) {
+        size = available;
+    }
+    memcpy(file->m_data + file->m_position, buffer, static_cast<uint32_t>(size));
+    file->m_position += size;
+    return isTooLong ? 0 : size;
+}
+
+/** fiDeviceMemory::Close @ 0x822E1F40 | size: 0xE0 */
+int32_t fiDeviceMemory::Close(int32_t handle) {
+    MemoryFile* const file = GetMemoryFile(handle);
+    if (file == nullptr) {
+        return -1;
+    }
+    if (file->m_isOwned) {
+        AlternateAllocatorScope scope;
+        delete[] file->m_data;
+    }
+    file->m_data = nullptr;
+    return 0;
+}
+
+/** fiDeviceMemory::Seek @ 0x822E2020 | size: 0xA0 — the position stays inside the block. */
+int32_t fiDeviceMemory::Seek(int32_t handle, int32_t offset, int32_t origin) {
+    MemoryFile* const file = GetMemoryFile(handle);
+    if (file == nullptr) {
+        return -1;
+    }
+    if (origin == kSeekEnd) {
+        file->m_position = file->m_size + offset;
+    } else if (origin == kSeekBegin) {
+        file->m_position = offset;
+    } else {
+        file->m_position += offset;
+    }
+    if (file->m_position < 0) {
+        file->m_position = 0;
+    } else if (file->m_position > file->m_size) {
+        file->m_position = file->m_size;
+    }
+    return file->m_position;
+}

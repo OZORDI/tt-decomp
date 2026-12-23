@@ -46,17 +46,17 @@ inline uint32_t phHeap_Allocate(uint32_t size) {
     return phGuestVCall<1, uint32_t>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), size, 0x10u);
 }
 
-extern "C" void rage_free(void* memory);             // @ 0x820C00C0
-extern "C" uint8_t rage_FindSingleton(void* block);  // @ 0x820F90D0, whether the address registry owns a block
+extern "C" void rage_free(void* memory);     // @ 0x820C00C0
+bool rage_FreeResourceMemory(void* block);  // @ 0x820F90D0, frees a block of a resource; false for other blocks
 
 /** Size of an array; the largest number if that does not fit. */
 inline uint32_t phHeap_ArraySize(uint32_t count, uint32_t elementSize) {
     return count > 0xFFFFFFFF / elementSize ? 0xFFFFFFFF : count * elementSize;
 }
 
-/** Gives a block back to the thread's current heap unless the address registry owns it. */
+/** Gives a block back to the thread's current heap unless it belongs to a resource. */
 inline void phHeap_Free(uint32_t block) {
-    if (rage_FindSingleton(phGuestPtr(block)) == 0) {
+    if (!rage_FreeResourceMemory(phGuestPtr(block))) {
         phGuestVCall<2>(phGuestPtr<void>(phHeap_Selection()->m_pCurrent), block);
     }
 }

@@ -34,9 +34,6 @@ extern void* g_uiManager;
 // Game State Globals
 // ────────────────────────────────────────────────────────────────────────────
 
-// Global game object pointer (main game state)
-// @ 0x82606604 (r13+26116)
-extern void* g_gameObject;
 
 // ────────────────────────────────────────────────────────────────────────────
 // Audio System Globals
@@ -65,24 +62,6 @@ extern void* g_displayObject;
 // Cached asset path pointer
 // @ r13+25836
 extern void* g_cachedAssetPath;
-
-// ────────────────────────────────────────────────────────────────────────────
-// Template Registry System
-// ────────────────────────────────────────────────────────────────────────────
-
-// Template registry structure @ 0x82607C40 (SDA r13+31808)
-// 65616 bytes total: array base + count at offset +0x10000
-struct TemplateRegistryEntry {
-    uint32_t field1;  // Template data field 1
-    uint32_t field2;  // Template data field 2
-};
-
-struct TemplateRegistry {
-    struct TemplateRegistryEntry entries[8192];  // Array of template entries (8 bytes each)
-    uint32_t count;                              // Number of active templates (at offset +0x10000)
-};
-
-extern struct TemplateRegistry g_templateRegistry;  // @ 0x82607C40 (SDA r13+31808)
 
 // ────────────────────────────────────────────────────────────────────────────
 // Matrix Comparison System

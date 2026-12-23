@@ -7,11 +7,11 @@
  */
 
 #include "crt/crt_internal.h"
+#include "xam/kernel.h"
 
 #include <errno.h>
 #include <limits.h>
 #include <pthread.h>
-#include <stdatomic.h>
 #include <stdlib.h>
 
 /* ── Lock table ────────────────────────────────────────────────────────────
@@ -83,13 +83,7 @@ void _tls_dtor_cleanup(void)
  */
 void* _crt_tls_fiber_setup(void)
 {
-    static atomic_uint s_nextThreadId = 1;
-    static _Thread_local uint32_t s_threadId = 0;
-
-    if (s_threadId == 0) {
-        s_threadId = atomic_fetch_add(&s_nextThreadId, 1u);
-    }
-    return (void*)(uintptr_t)s_threadId;
+    return (void*)(uintptr_t)KeGetCurrentThreadId();
 }
 
 /**

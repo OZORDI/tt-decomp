@@ -59,12 +59,21 @@ public:
     virtual bool  WriteByte(int value);                                   // [38] @ 0x822E6A40
     virtual bool  WriteShort(int value);                                  // [39] @ 0x822E6A40
 
+    bool Print(const char* format, ...);                                  // @ 0x822E5D48
+    bool PrintLine(const char* format, ...);                              // @ 0x822E5DC8
+
     /** Read one token and compare it with `expected`, ignoring case. The original result of
      *  the comparison is left in r3 but no caller uses it. */
     void ExpectToken(const char* expected);                               // @ 0x822E58A8
     /** Reads up to the end of the line. */
     void SkipLine();                                                      // @ 0x822E5C00
 
+    /**
+     * Reads up to the end of the line and returns the length, or -1 at the end
+     * of the file. `delimiter` is not used. With `skipsBlanks`, blanks at the
+     * start of the line are left out.
+     */
+    int ReadLine(char* out, int outSize, int delimiter, bool skipsBlanks);    // @ 0x822E5A70
     /** Starts at the present place of a stream. Expanded inline in the original. */
     void Start(const char* pFileName, fiStreamBuf* pStream) {
         m_pFileName = pFileName;
@@ -99,10 +108,3 @@ private:
 };
 
 } // namespace rage
-
-extern "C" {
-/** Printf into a caller-sized buffer: the CRT sprintf. @ 0x82430030 */
-int fiAsciiTokenizer_0030_g(char* out, const char* format, ...);
-/** CRT atof. @ 0x82432B80 */
-double jumptable_2B80(const char* text);
-}

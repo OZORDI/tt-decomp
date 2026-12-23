@@ -11,6 +11,7 @@
 
 #include "char_view_types.hpp"
 #include "ui/hud_internal.hpp"
+#include "rage/time_manager.hpp"
 
 /** Sets an element of a two-dimensional array of a movie. @ 0x823F96D0, not decompiled */
 extern void SinglesNetworkClient_96D0_g(FlashContext* movie, const char* arrayName, int row, int column,
@@ -110,8 +111,7 @@ void hudCharViewScreen::LoadLabels() {
 
 /** hudCharViewScreen::Update @ 0x82320D68 | size: 0x90 */
 void hudCharViewScreen::Update() {
-    constexpr float kFrameTime = 1.0f / 60.0f;  // @ 0x825CAF0C, writable in the original
-    Advance(kFrameTime);
+    Advance(g_timeManager.m_realFrameTime);
 
     FlashLock lock(this);
     if (const FlashVariable* state = FlashContext_FindVariable(GetFlashContext(), "CURRENT_STATE")) {

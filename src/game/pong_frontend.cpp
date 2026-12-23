@@ -95,16 +95,13 @@ pongStatsContext::~pongStatsContext() {}
 
 /** pongFrontendContext::pongFrontendContext @ 0x8230D020 | size: 0xEC */
 pongFrontendContext::pongFrontendContext(pongFrontendState* state)
-    : m_pState(state), m_settingsTree() {
-    // The original stores the vtable of rage::xmlTree in m_settingsTree here.
+    : m_pState(state) {
     m_unk56[0][0] = '\0';
     m_unk56[1][0] = '\0';
 }
 
 /** pongFrontendContext::~pongFrontendContext @ 0x8230D110 | size: 0x84 */
-pongFrontendContext::~pongFrontendContext() {
-    xmlTree_Destroy(&m_settingsTree);
-}
+pongFrontendContext::~pongFrontendContext() = default;
 
 /** pongFrontendContext::OnActivate @ 0x8230D198 | size: 0xDC */
 bool pongFrontendContext::OnActivate() {

@@ -26,7 +26,6 @@ extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE0
 extern "C" float pongPlayer_8E88_g(void* slots);                   // @ 0x821C8E88
 extern void* pongPlayer_1510_g(void* pongNet);                     // @ 0x82391510  the network time as text
 
-extern "C" float fiAsciiTokenizer_2628_g(float angle);             // @ 0x82432628  tan()
 
 // Not decompiled.
 extern void pongPlayer_3A68_g(pongPlayer* player, float left, float right, float up, float down);   // @ 0x82193A68
@@ -339,7 +338,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
     const float remaining = ClampToRange(halfLength - target.z, 0.0f, halfLength);
     const float cosine = target.z < 0.0f ? -direction.z : direction.z;
     const float angle = static_cast<float>(std::acos(static_cast<double>(cosine)));
-    const float extra = fiAsciiTokenizer_2628_g(angle) * remaining;
+    const float extra = static_cast<float>(std::tan(angle)) * remaining;
 
     const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
                          target.z + direction.z * extra - ball.z, 0.0f };

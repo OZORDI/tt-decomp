@@ -32,7 +32,7 @@ enum dofTrackingType : int32_t {
 struct gdCamData final : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C5BDC;
 
-    // Values of m_camType. Their names are in g_camTypeNames.
+    // Values of m_camType. Their names are in xml_enum_types.cpp.
     enum CamType : int32_t {
         CAM_SWING = 0,
         CAM_ANIMATED = 14,
@@ -178,7 +178,7 @@ struct gdShotDataMgr {
     int32_t FindShot(const char* pName) const;      // @ 0x821DDAF0
     int32_t FindShotSet(const char* pName) const;   // @ 0x821DDB70
 
-    XmlTree               m_tree = MakeXmlTree();   // +0x04
+    XmlTree               m_tree;                    // +0x04
     xmlArray<gdCamData*>  m_cams;                   // +0x14
     xmlArray<gdViewData*> m_views;                  // +0x1C
     xmlArray<gdShotData*> m_shots;                  // +0x24

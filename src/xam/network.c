@@ -10,8 +10,11 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <string.h>
+#include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <unistd.h>
 
 /* ── XNet ────────────────────────────────────────────────────────────────── */
 
@@ -104,18 +107,14 @@ uint32_t XNetQosRelease(XNQOS* pxnqos)
 
 /* ── Sockets ─────────────────────────────────────────────────────────────── */
 
-/* Start of WSADATA. The rest describes the library in text. */
-typedef struct WsaData {
-    uint16_t m_version;         /* +0x00 */
-    uint16_t m_highVersion;     /* +0x02 */
-} WsaData;
-
-int NetDll_WSAStartup(int version, void* wsaData)
+int NetDll_WSAStartup(int caller, int32_t version, WSADATA* data)
 {
-    if (wsaData != NULL) {
-        WsaData* const data = (WsaData*)wsaData;
-        data->m_version = (uint16_t)version;
-        data->m_highVersion = 0x0202;
+    (void)caller;
+
+    if (data != NULL) {
+        memset(data, 0, sizeof(*data));
+        data->wVersion = (uint16_t)version;
+        data->wHighVersion = 0x0202;
     }
     return 0;
 }
@@ -126,57 +125,199 @@ int NetDll_WSACleanup(int caller)
     return 0;
 }
 
-typedef struct ConsoleSockAddr {
-    uint16_t m_family;          /* +0x00  2 = AF_INET */
-    uint16_t m_port;            /* +0x02  network order */
-    uint32_t m_address;         /* +0x04  network order */
-    uint8_t  m_zero[8];         /* +0x08 */
-} ConsoleSockAddr;
+static struct sockaddr_in ToHostAddress(const SOCKADDR_IN* address)
+{
+    struct sockaddr_in host = {0};
+    host.sin_family = AF_INET;
+    host.sin_port = address->sin_port;
+    host.sin_addr.s_addr = address->sin_addr;
+    return host;
+}
 
-int NetDll_sendto(int caller, int32_t s, const void* buf, int32_t len, int32_t flags,
-                  const void* to, int32_t tolen)
+/** Stores an address if there is room for it. */
+static void FromHostAddress(const struct sockaddr_in* host, SOCKADDR_IN* address, int32_t* length)
+{
+    if (address != NULL && length != NULL && *length >= (int32_t)sizeof(SOCKADDR_IN)) {
+        memset(address, 0, sizeof(*address));
+        address->sin_family = 2;
+        address->sin_port = host->sin_port;
+        address->sin_addr = host->sin_addr.s_addr;
+        *length = (int32_t)sizeof(*address);
+    }
+}
+
+/** False, with the error set, if an address is too short. */
+static int IsAddressLength(int32_t length)
+{
+    if (length < (int32_t)sizeof(SOCKADDR_IN)) {
+        errno = EFAULT;
+        return 0;
+    }
+    return 1;
+}
+
+int32_t NetDll_socket(int caller, int32_t family, int32_t type, int32_t protocol)
 {
     (void)caller;
 
-    if (to == NULL) {
-        return (int)send(s, buf, (size_t)len, flags);
-    }
-    if (tolen < (int32_t)sizeof(ConsoleSockAddr)) {
-        errno = EFAULT;
+    enum { kVoiceProtocol = 254 };      /* UDP with voice data on the console */
+    if (family != 2) {
+        errno = EINVAL;
         return -1;
     }
-    const ConsoleSockAddr* const address = (const ConsoleSockAddr*)to;
-    struct sockaddr_in host = {0};
-    host.sin_family = AF_INET;
-    host.sin_port = address->m_port;
-    host.sin_addr.s_addr = address->m_address;
-    return (int)sendto(s, buf, (size_t)len, flags, (const struct sockaddr*)&host, sizeof(host));
+    /* 1 is a stream and 2 a datagram socket on both systems. */
+    return socket(AF_INET, type, protocol == kVoiceProtocol ? IPPROTO_UDP : protocol);
 }
 
-int NetDll_recvfrom(int caller, int32_t s, void* buf, int32_t len, int32_t flags,
-                    void* from, int32_t* fromlen)
+int NetDll_closesocket(int caller, int32_t s)
+{
+    (void)caller;
+    return close(s);
+}
+
+int NetDll_ioctlsocket(int caller, int32_t s, int32_t command, uint32_t* argument)
+{
+    (void)caller;
+
+    int value = 0;
+    int result = -1;
+    switch ((uint32_t)command) {
+    case 0x8004667Eu:                   /* FIONBIO: do not wait */
+        value = *argument != 0;
+        result = ioctl(s, FIONBIO, &value);
+        break;
+    case 0x4004667Fu:                   /* FIONREAD: bytes that have arrived */
+        result = ioctl(s, FIONREAD, &value);
+        *argument = (uint32_t)value;
+        break;
+    default:
+        errno = EINVAL;
+        break;
+    }
+    return result;
+}
+
+int NetDll_setsockopt(int caller, int32_t s, int32_t level, int32_t name, const void* value,
+                      int32_t length)
+{
+    (void)caller;
+
+    static const struct { int32_t m_name; int m_host; } kOptions[] = {
+        { 0x0004, SO_REUSEADDR }, { 0x0008, SO_KEEPALIVE }, { 0x0020, SO_BROADCAST },
+        { 0x1001, SO_SNDBUF },    { 0x1002, SO_RCVBUF },
+    };
+    enum { kSocketLevel = 0xFFFF, kTcpNoDelay = 1 };
+
+    if (level == IPPROTO_TCP && name == kTcpNoDelay) {
+        return setsockopt(s, IPPROTO_TCP, TCP_NODELAY, value, (socklen_t)length);
+    }
+    for (size_t i = 0; level == kSocketLevel && i < sizeof(kOptions) / sizeof(kOptions[0]); ++i) {
+        if (kOptions[i].m_name == name) {
+            return setsockopt(s, SOL_SOCKET, kOptions[i].m_host, value, (socklen_t)length);
+        }
+    }
+    /* Encryption (0x5801) and other options of the console have no counterpart. */
+    return 0;
+}
+
+int NetDll_getsockname(int caller, int32_t s, SOCKADDR_IN* name, int32_t* length)
 {
     (void)caller;
 
     struct sockaddr_in host = {0};
     socklen_t hostLength = sizeof(host);
-    const int received = (int)recvfrom(s, buf, (size_t)len, flags,
+    const int result = getsockname(s, (struct sockaddr*)&host, &hostLength);
+    if (result == 0) {
+        FromHostAddress(&host, name, length);
+    }
+    return result;
+}
+
+int NetDll_bind(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length)
+{
+    (void)caller;
+
+    if (!IsAddressLength(length)) {
+        return -1;
+    }
+    const struct sockaddr_in host = ToHostAddress(name);
+    return bind(s, (const struct sockaddr*)&host, sizeof(host));
+}
+
+int NetDll_connect(int caller, int32_t s, const SOCKADDR_IN* name, int32_t length)
+{
+    (void)caller;
+
+    if (!IsAddressLength(length)) {
+        return -1;
+    }
+    const struct sockaddr_in host = ToHostAddress(name);
+    return connect(s, (const struct sockaddr*)&host, sizeof(host));
+}
+
+int NetDll_listen(int caller, int32_t s, int32_t backlog)
+{
+    (void)caller;
+    return listen(s, backlog);
+}
+
+int32_t NetDll_accept(int caller, int32_t s, SOCKADDR_IN* address, int32_t* length)
+{
+    (void)caller;
+
+    struct sockaddr_in host = {0};
+    socklen_t hostLength = sizeof(host);
+    const int accepted = accept(s, (struct sockaddr*)&host, &hostLength);
+    if (accepted >= 0) {
+        FromHostAddress(&host, address, length);
+    }
+    return accepted;
+}
+
+int NetDll_send(int caller, int32_t s, const void* buffer, int32_t length, int32_t flags)
+{
+    (void)caller;
+    return (int)send(s, buffer, (size_t)length, flags);
+}
+
+int NetDll_recv(int caller, int32_t s, void* buffer, int32_t length, int32_t flags)
+{
+    (void)caller;
+    return (int)recv(s, buffer, (size_t)length, flags);
+}
+
+int NetDll_sendto(int caller, int32_t s, const void* buffer, int32_t length, int32_t flags,
+                  const SOCKADDR_IN* to, int32_t toLength)
+{
+    if (to == NULL) {
+        return NetDll_send(caller, s, buffer, length, flags);
+    }
+    if (!IsAddressLength(toLength)) {
+        return -1;
+    }
+    const struct sockaddr_in host = ToHostAddress(to);
+    return (int)sendto(s, buffer, (size_t)length, flags, (const struct sockaddr*)&host,
+                       sizeof(host));
+}
+
+int NetDll_recvfrom(int caller, int32_t s, void* buffer, int32_t length, int32_t flags,
+                    SOCKADDR_IN* from, int32_t* fromLength)
+{
+    (void)caller;
+
+    struct sockaddr_in host = {0};
+    socklen_t hostLength = sizeof(host);
+    const int received = (int)recvfrom(s, buffer, (size_t)length, flags,
                                        (struct sockaddr*)&host, &hostLength);
-    if (received >= 0 && from != NULL && fromlen != NULL &&
-        *fromlen >= (int32_t)sizeof(ConsoleSockAddr)) {
-        const ConsoleSockAddr address = {
-            .m_family = 2, .m_port = host.sin_port, .m_address = host.sin_addr.s_addr,
-        };
-        memcpy(from, &address, sizeof(address));
-        *fromlen = (int32_t)sizeof(address);
+    if (received >= 0) {
+        FromHostAddress(&host, from, fromLength);
     }
     return received;
 }
 
-int32_t NetDll_inet_addr(int caller, const char* cp)
+uint32_t NetDll_inet_addr(const char* text)
 {
-    (void)caller;
-    return (int32_t)inet_addr(cp);
+    return inet_addr(text);
 }
 
 int32_t NetDll_WSAGetLastError(void)

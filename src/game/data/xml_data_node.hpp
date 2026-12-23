@@ -1,41 +1,136 @@
 /**
- * xml_data_node.hpp — base class of the game data read from XML
+ * xml_data_node.hpp — nodes of an XML document and the game data read from it
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The XML reader creates one object per element, asks it to register its
- * fields, fills them in and then calls the "loaded" hooks. The original base
- * class is rage::xmlNodeStruct.
+ * The XML reader (xml_tree.hpp) creates one object per element, asks it to
+ * register its fields, fills them in from the attributes and then calls the
+ * "loaded" hooks.
  */
 #pragma once
 
 #include <cstdint>
 
-// ─────────────────────────────────────────────────────────────────────────────
-// xmlDataNode — the parts of rage::xmlNodeStruct these classes use
-//
-// Only the virtuals that are called or overridden here are declared, so the
-// slot numbers in the comments are those of the original vtable, not of this
-// class.
-// ─────────────────────────────────────────────────────────────────────────────
-struct xmlDataNode {
-    void* m_pParent = nullptr;        // +0x04
-    xmlDataNode* m_pNextSibling = nullptr;   // +0x08
-    xmlDataNode* m_pFirstChild = nullptr;    // +0x0C
+#include "../../rage/data/xml_field_types.hpp"
 
-    virtual ~xmlDataNode();                         // [0]  @ 0x822145D0 (body 0x821A9420)
-    virtual void PostLoadProperties();              // [2]  @ 0x821A8988 (was OnFieldsLoaded)
-    virtual void PostLoadChildren() {}              // [3]  empty in the base (was OnChildrenLoaded)
-    virtual const char* GetName() const;            // [19] @ 0x821AA2B0
-    virtual bool IsType(uint32_t typeId) const = 0; // [20]
-    virtual void RegisterFields() = 0;              // [21]
-    virtual const char* GetTypeName() const = 0;    // [22] name of the XML element (was GetKey)
+// ─────────────────────────────────────────────────────────────────────────────
+// xmlNode — rage::xmlNode  [vtable @ 0x8203AB8C]
+//
+// A node keeps its first child and its next sibling, so the children of a node
+// form a singly linked list. Property 0 is the name of the element, the others
+// are its attributes. The empty virtuals all share one empty function.
+// ─────────────────────────────────────────────────────────────────────────────
+class xmlNode {
+public:
+    xmlNode* m_pParent = nullptr;       // +0x04
+    xmlNode* m_pNextSibling = nullptr;  // +0x08
+    xmlNode* m_pFirstChild = nullptr;   // +0x0C
+
+    xmlNode() = default;
+    xmlNode(const xmlNode&) = delete;
+    xmlNode& operator=(const xmlNode&) = delete;
+
+    virtual ~xmlNode();                             // [0]  @ 0x821A9420 (deleting: 0x822145D0)
+    virtual void PreLoadProperties() {}             // [1]
+    virtual void PostLoadProperties() {}            // [2]  (was OnFieldsLoaded)
+    virtual void PostLoadChildren() {}              // [3]  (was OnChildrenLoaded)
+    virtual void PreSave() {}                       // [4]  named by analogy; the game never saves
+    virtual void PostSave() {}                      // [5]
+    virtual void vfn_6() {}                         // [6]
+    virtual void vfn_7() {}                         // [7]
+    virtual void vfn_8() {}                         // [8]
+    virtual void vfn_9() {}                         // [9]
+    virtual void vfn_10() {}                        // [10]
+    virtual int GetNumProperties() const = 0;               // [11]
+    virtual const char* GetPropertyName(int index) const = 0;   // [12]
+    virtual const char* GetPropertyValue(int index) const = 0;  // [13]
+    virtual const char* FindPropertyValue(const char* name) const;  // [14] @ 0x821A9F60
+    virtual void SetPropertyValue(const char* name, const char* value) {    // [15]
+        (void)name;
+        (void)value;
+    }
+    virtual void SetText(const char* text) { (void)text; }  // [16] text between the tags
+    virtual void RemoveProperty(int index) { (void)index; } // [17]
+    virtual void InsertProperty(int index) { (void)index; } // [18]
+    virtual const char* GetName() const;                    // [19] @ 0x821AA2B0
+    virtual bool IsType(uint32_t typeId) const;             // [20] @ 0x821A9400
+
+    void Unlink();                      // @ 0x821A9EC0
+    void AppendTo(xmlNode* parent);     // @ 0x821A9F08
 };
 
-// Field type descriptors for RegisterSerializedField, passed by address.
-extern void* g_boolFieldType;       // @ 0x825CAF80
-extern void* g_stringFieldType;     // @ 0x825CAF88
-extern void* g_xmlType_Int;         // @ 0x825CAF90
-extern void* g_floatFieldType;      // @ 0x825CAF94
+// ─────────────────────────────────────────────────────────────────────────────
+// xmlNodeString — rage::xmlNodeString  [vtable @ 0x8203ABEC], 0x18 bytes
+//
+// An element nobody registered a class for: keeps its attributes as strings.
+// The text of the element is the value of property 0.
+// ─────────────────────────────────────────────────────────────────────────────
+class xmlNodeString : public xmlNode {
+public:
+    struct Property {
+        char* m_pName = nullptr;    // +0x00  owned
+        char* m_pValue = nullptr;   // +0x04  owned
+
+        ~Property();
+        void Set(const char* name, const char* value);
+    };
+
+    struct PropertyArray {
+        Property* m_pElements = nullptr;    // +0x00
+        uint16_t m_count = 0;               // +0x04
+        uint16_t m_capacity = 0;            // +0x06
+
+        ~PropertyArray();
+        Property* Append(int growBy);       // @ 0x821AA2C8
+        Property* InsertAt(int index);      // @ 0x821AA480
+        void RemoveAt(int index);           // @ 0x821AA580
+    };
+
+    PropertyArray m_properties;     // +0x10
+
+    explicit xmlNodeString(const char* name);               // @ 0x821AA060
+    ~xmlNodeString() override;                              // [0]  @ 0x821AA0C0
+    int GetNumProperties() const override;                  // [11] @ 0x8215DD58, shared code
+    const char* GetPropertyName(int index) const override;  // [12] @ 0x821AA138
+    const char* GetPropertyValue(int index) const override; // [13] @ 0x821AA148
+    void SetPropertyValue(const char* name, const char* value) override;    // [15] @ 0x821AA160
+    void SetText(const char* text) override;                // [16] @ 0x821AA230
+    void RemoveProperty(int index) override;                // [17] @ 0x821AA280
+    void InsertProperty(int index) override;                // [18] @ 0x821AA298
+    bool IsType(uint32_t typeId) const override;            // [20] @ 0x821AA028
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// xmlRoot  [vtable @ 0x8204E28C] — a "root" element, which only has children
+// ─────────────────────────────────────────────────────────────────────────────
+class xmlRoot : public xmlNode {
+public:
+    int GetNumProperties() const override { return 1; }     // [11] @ 0x8210CBD0, shared code
+    const char* GetPropertyName(int index) const override;  // [12] @ 0x82227AC0
+    const char* GetPropertyValue(int index) const override; // [13] @ 0x82227AB0
+    const char* GetName() const override { return GetPropertyName(0); }    // [19] @ 0x82227AC0
+    bool IsType(uint32_t typeId) const override;            // [20] @ 0x82227B50
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// xmlDataNode — rage::xmlNodeStruct  [vtable @ 0x820282EC]
+//
+// Base class of the game data. Its attributes are the fields that
+// RegisterFields names; they are registered just before they are read, in one
+// list shared by all nodes, and forgotten as soon as they have been read.
+// ─────────────────────────────────────────────────────────────────────────────
+struct xmlDataNode : xmlNode {
+    void PreLoadProperties() override;                      // [1]  @ 0x821A88D0
+    void PostLoadProperties() override;                     // [2]  @ 0x821A8988
+    void PreSave() override;                                // [4]  @ 0x821A88E0
+    void PostSave() override;                               // [5]  @ 0x821A8988
+    int GetNumProperties() const override;                  // [11] @ 0x821A9020
+    const char* GetPropertyName(int index) const override;  // [12] @ 0x821A9038
+    const char* GetPropertyValue(int index) const override; // [13] @ 0x821A9068
+    void SetPropertyValue(const char* name, const char* value) override;    // [15] @ 0x821A9148
+    bool IsType(uint32_t typeId) const override;            // [20] @ 0x821A8898
+    virtual void RegisterFields() = 0;                      // [21]
+    virtual const char* GetTypeName() const = 0;            // [22] name of the XML element (was GetKey)
+};
 
 // Tells the XML reader where to store an attribute. @ 0x821A8F58
 void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
@@ -43,8 +138,10 @@ void RegisterSerializedField(void* object, const char* name, void* field, const 
 // Type ids are variables that hold their own address, so the game compares
 // against these constants.
 enum : uint32_t {
-    TYPE_XML_NODE_BASE_A = 0x825C803C,  // the two base classes, xmlNodeStruct
-    TYPE_XML_NODE_BASE_B = 0x825C8038,  // and xmlNode; order not determined
+    TYPE_XML_NODE_STRING = 0x825C8034,  // xmlNodeString
+    TYPE_XML_NODE_BASE_A = 0x825C803C,  // xmlDataNode
+    TYPE_XML_NODE_BASE_B = 0x825C8038,  // xmlNode
+    TYPE_XML_ROOT        = 0x825C5870,  // xmlRoot
 };
 
 // What every IsType override does.

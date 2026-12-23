@@ -7,7 +7,7 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "rage/data/at_array.hpp"
+#include "rage/at_array.hpp"
 
 namespace rage {
 
@@ -28,7 +28,7 @@ public:
     void Add(const char* pName, const T& value) {
         const uint32_t hash = cmHashName(pName, 0);
         m_isSorted = false;
-        m_entries.Append() = {hash, value};
+        m_entries.Append(16) = {hash, value};
     }
 
     void Sort() {

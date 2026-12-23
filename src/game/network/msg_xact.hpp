@@ -21,6 +21,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "xam/xapi.h"
+
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
 extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
@@ -28,8 +30,7 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @
 extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
-void*    _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
-uint32_t util_8858(void* seed);                                  // @ 0x82568858  random number
+extern "C" void* _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
 void     atSingleton_9980(void* engine, uint64_t word0, uint64_t word1, uint64_t word2,
                           uint64_t word3);                       // @ 0x82449980  post notification
 int32_t  RtlEnterCriticalSection_D310_fw(void* settings, void* sound);  // @ 0x8244D310
@@ -38,7 +39,7 @@ int32_t  RtlEnterCriticalSection_A158_h(void* engine, void* bank, uint16_t cueIn
                                         int32_t immediate, int32_t wait);  // @ 0x8244A158
 void     atSingleton_0128_wrh(void* soundBank, void* waveBank);   // @ 0x82450128  forget a wave bank
 extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
-void     thunk_rage_free(void* memory);                           // @ 0x820C0120  operator delete
+extern "C" void rage_free(void* memory);                      // @ 0x820C00C0, through the jump at 0x820C0120
 int32_t  game_A758_h(void* scheduledEvent);                       // @ 0x8245A758
 int32_t  msgMsgSink_9110_w(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 void*    msgMsgSink_D3E8_v12(void* memory, void* engine, void* wave, void* eventData, int32_t argument,
@@ -350,7 +351,7 @@ struct Engine {
                                                        //        apart from m_cues is unknown
     uint8_t                         m_unk8C[4];
     uint8_t                         m_lock[0x1C];      // +0x90  critical section
-    uint8_t                         m_random[4];       // +0xAC
+    uint32_t                        m_random;          // +0xAC  state of the random generator
     uint8_t                         m_unkB0[0xC];
     uint32_t                        m_pGetOverlappedResult;  // +0xBC  file callback
 
@@ -446,7 +447,6 @@ struct Variable {
 static_assert(offsetof(Variable, m_index) == 0xF4 && sizeof(Variable) == 0xFC,
               "Variable is overlaid on guest memory");
 
-uint32_t GetTickCountMs();                                           // @ 0x82566F98
 uint16_t HashName(const char* name, uint16_t tableSize);             // @ 0x82448290
 void PostNotification(Engine* engine, Notification notification);    // forwards to 0x82449980
 

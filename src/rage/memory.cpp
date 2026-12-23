@@ -3,20 +3,16 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The rest of the original memory.cpp is now split by subject into
- *   memory/dat_containers.cpp, memory/page_state_object.cpp,
- *   memory/unidentified_routines.cpp, data/asset_loading.cpp,
+ *   memory/dat_containers.cpp, memory/unidentified_routines.cpp,
+ *   data/asset_loading.cpp,
  *   data/game_data_object.cpp and network/session_lookup.cpp.
  */
 
 #include "memory/memory_internal.hpp"
 
-extern void sysPhysicalFree(void* ptr, uint32_t attributes);                  // @ 0x820C02D0
+extern "C" void XMemFree(void* memory, uint32_t attributes);                   // @ 0x820C02D0
 extern void netSocket_Configure(void* obj, uint32_t param1, uint32_t param2);  // @ 0x82568948
-extern uint64_t PPC_QUERY_TIMEBASE();
 extern void datBase_InitDefaults(atSingleton* obj);
-
-uint64_t g_startTimebase = 0;      // @ 0x82619BB0
-uint64_t g_timebase_storage = 0;   // @ 0x825CAEF0
 
 namespace {
 
@@ -27,18 +23,18 @@ constexpr uint32_t PHYSICAL_ATTRIBUTES = 0x248C8001;
 
 extern uint32_t g_singleton_array[];  // @ 0x825C4960 — {pointer, unknown} pairs
 
-/** rage_Alloc @ 0x824ADC30 | size: 0x10 — allocates physical memory. */
-void* rage_Alloc(uint32_t size) {
+/** rage_AllocPhysicalBlock @ 0x824ADC30 | size: 0x10 — allocates physical memory. */
+void* rage_AllocPhysicalBlock(uint32_t size) {
     return XMemAlloc(size, PHYSICAL_ATTRIBUTES);
 }
 
 /**
  * rage_FreePhysicalBlock @ 0x824ADC40 | size: 0x10
  *
- * Frees a block from rage_Alloc above.
+ * Frees a block from rage_AllocPhysicalBlock.
  */
 void rage_FreePhysicalBlock(void* ptr) {
-    sysPhysicalFree(ptr, PHYSICAL_ATTRIBUTES);
+    XMemFree(ptr, PHYSICAL_ATTRIBUTES);
 }
 
 /** rage_FreePhysicalMemory @ 0x82566B58 | size: 0x10 — kernel physical free. */
@@ -59,11 +55,6 @@ void datBase_SetByteAtIndex(uint8_t* base, uint32_t index, uint8_t value) {
 /** CCalChannel_ForwardCall @ 0x82486438 | size: 0x10 */
 void CCalChannel_ForwardCall(atSingleton* obj, uint32_t param) {
     CCalChannel_60A8_p46(GuestPointer(Field<uint32_t>(obj, 0x260)), param);
-}
-
-/** grcDevice_Callback @ 0x82226EF0 | size: 0x10 */
-void grcDevice_Callback() {
-    grcDevice_Shutdown(GuestPointer(g_grcDevicePtr));
 }
 
 /** datBase_SetVtable @ 0x824522D0 | size: 0x10 */
@@ -121,16 +112,6 @@ int32_t math_ModPositive(int32_t value1, int32_t value2) {
 /** nt_InitThread @ 0x824EAA30 | size: 0x10 */
 void nt_InitThread(void* obj) {
     netSocket_Configure(obj, 0, 0x8000);
-}
-
-/** rage_StoreTimebase @ 0x8257DB58 | size: 0x10 */
-void rage_StoreTimebase() {
-    g_startTimebase = PPC_QUERY_TIMEBASE();
-}
-
-/** rage_StoreTimebase2 @ 0x8257C940 | size: 0x18 */
-void rage_StoreTimebase2() {
-    g_timebase_storage = PPC_QUERY_TIMEBASE();
 }
 
 /** rage_LookupByIndex @ 0x8225FE80 | size: 0x18 — the index is 16-bit, from 1. */

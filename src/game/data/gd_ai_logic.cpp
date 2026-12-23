@@ -21,7 +21,7 @@ int Distance(int a, int b) {
     return b - a < 0 ? a - b : b - a;
 }
 
-void AppendNode(gdaiComeBackLogic::NodeList& list, xmlDataNode* node, int32_t listIndex) {
+void AppendNode(gdaiComeBackLogic::NodeList& list, xmlNode* node, int32_t listIndex) {
     gdaiScoreGapNode* const entry = static_cast<gdaiScoreGapNode*>(node);
     list.m_ppNodes[list.m_count++] = entry;
     entry->m_listIndex = listIndex;
@@ -75,7 +75,7 @@ gdaiComeBackLogic::~gdaiComeBackLogic() {
 void gdaiComeBackLogic::PostLoadChildren() {
     uint16_t deficitCount = 0;
     uint16_t leadCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(gdaiDeficit::kTypeId)) {
             ++deficitCount;
         } else if (child->IsType(gdaiLead::kTypeId)) {
@@ -90,7 +90,7 @@ void gdaiComeBackLogic::PostLoadChildren() {
 
     int32_t deficitIndex = 0;
     int32_t leadIndex = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(gdaiDeficit::kTypeId)) {
             AppendNode(m_deficits, child, deficitIndex++);
         } else if (child->IsType(gdaiLead::kTypeId)) {
