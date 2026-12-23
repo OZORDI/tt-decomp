@@ -6,7 +6,6 @@
 #include "creature_internal.hpp"
 #include "pong_creature.hpp"
 
-extern "C" void atHashMap_Clear(void* table);  // @ 0x8234C0E0
 
 /**
  * pongCreatureType::~pongCreatureType @ 0x820C2DA0 | size: 0x50
@@ -28,7 +27,6 @@ pongCreatureType::~pongCreatureType() {
         DeleteObject(m_textures);
         m_textures = nullptr;
     }
-    atHashMap_Clear(&m_buckets);
 }
 
 /**

@@ -8,12 +8,6 @@
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
-// Hash map from string to pointer, see src/rage/data/at_types.cpp.
-extern "C" void atHashMap_Clear(void* map);                             // @ 0x8234C0E0
-extern "C" void atHashMap_Init(void* map, uint16_t bucketCount);        // @ 0x8221CAB8
-extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
-extern "C" void atHashMap_Insert(void* map, const char* key, void* const* value);   // @ 0x8221C980
-
 namespace {
 
 enum : uint32_t {
@@ -31,7 +25,7 @@ const int kUnlockGroupTypeCount = 7;
 
 /** gdUnlockGroupData::~gdUnlockGroupData @ 0x82213748 | size: 0x78 */
 gdUnlockGroupData::~gdUnlockGroupData() {
-    atHashMap_Clear(&m_itemsByName);
+    m_itemsByName.Clear();
     if (m_itemCapacity != 0) {
         delete[] m_ppItems;
     }
@@ -59,14 +53,13 @@ void gdUnlockGroupData::PostLoadChildren() {
 
     m_ppItems = itemCount != 0 ? new gdUnlockItemData*[itemCount] : nullptr;
     m_itemCapacity = itemCount;
-    atHashMap_Init(&m_itemsByName, atHashMap_ChooseBucketCount(itemCount));
+    m_itemsByName.AllocateBuckets(atHashMap_ChooseBucketCount(itemCount));
 
     for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
             gdUnlockItemData* const item = static_cast<gdUnlockItemData*>(child);
             m_ppItems[m_itemCount++] = item;
-            void* const value = item;
-            atHashMap_Insert(&m_itemsByName, item->m_pName, &value);
+            m_itemsByName.Insert(item->m_pName, item);
         }
     }
 }

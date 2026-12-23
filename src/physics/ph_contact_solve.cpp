@@ -6,7 +6,7 @@
 
 #include "ph_contact_solver.hpp"
 
-#include "../rage/misc/rage_misc.hpp"
+#include "../rage/memory/miniheap.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_heap.hpp"
 

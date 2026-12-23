@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "game/player/pong_player_internal.hpp"
+#include "physics/ph_material_mgr.hpp"
 #include "pong_ball.hpp"
 
 /** rage::phInst */
@@ -92,7 +93,7 @@ struct pongImpactList {
 
     void Clear();                                                  // @ 0x82294330
     void ReplaceWithCollider(pongPhysCollider* collider, const void* instance);  // @ 0x822CD500
-    void* GetMaterial(int32_t impactIndex, bool first);            // @ 0x822CD730
+    const rage::phMaterial* GetMaterial(int32_t impactIndex, bool first);            // @ 0x822CD730
     void ComputeMaterialsAndVelocities();                          // @ 0x822CDA60
     void ComputeRelativeVelocity(pongImpact* impact);              // @ 0x822CDB30
 

@@ -19,7 +19,7 @@ extern "C" {
 void rage_free(void* memory);                                                   // @ 0x820C00C0
 void XMemFree(void* memory, uint32_t attributes);                               // @ 0x820C02D0
 void nop_8240E6D0(const char* format, ...);                                     // @ 0x8240E6D0  debug log, empty in this build
-void thunk_DbgBreakPoint();                                                     // @ 0x82566B70
+extern "C" void DbgBreakPoint();    // @ 0x8258662C, through a jump @ 0x82566B70
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C
 int32_t FXLCreateEffectPool(FXLEffectPool** ppPool);                            // @ 0x824455D0
 int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            // @ 0x824456A8
@@ -51,15 +51,15 @@ D3DVertexDeclaration* g_pQuadDeclaration = nullptr;
 D3DVertexDeclaration* g_pImmediateDeclaration = nullptr;
 
 int32_t  g_presentInterval = 1;                     // @ 0x825C901C
-bool     g_bPresentsLateFrames = true;              // @ 0x826063DB
+bool     g_bPresentsLateFrames = false;             // @ 0x826063DB
 bool     g_bIsDeviceReady = true;                   // @ 0x825C9020
 bool     g_bIsWidescreen = true;                    // @ 0x825C9021
 bool     g_bIsFullscreen = false;                   // @ 0x825EBCA2
 bool     g_unk_825EB9EC = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
 bool     g_unk_825C89E7 = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
 int32_t  g_unk_825EBA1C = 0;                        // @ 0x825EBA1C  written only
-uint32_t g_ringBufferPrimarySize = 0;               // @ 0x825C9060
-uint32_t g_ringBufferSecondarySize = 0;             // @ 0x825C9064
+uint32_t g_ringBufferPrimarySize = 0x8000;          // @ 0x825C9060
+uint32_t g_ringBufferSecondarySize = 0x800000;      // @ 0x825C9064
 uint32_t g_ringBufferSegmentCount = 0;              // @ 0x825EB9E4
 
 float   g_inverseScreenWidth = 0.0f;                // @ 0x825EBD14
@@ -128,7 +128,7 @@ void grcDevice_ReleaseVertexDeclaration(D3DVertexDeclaration*& pDeclaration) {
     if (--pDeclaration->m_refCount == 0) {
         XMemFree(pDeclaration, 0x24800000);
     } else {
-        thunk_DbgBreakPoint();
+        DbgBreakPoint();
     }
     pDeclaration = nullptr;
 }
@@ -139,7 +139,7 @@ void grcDevice_ReleaseVertexDeclaration(D3DVertexDeclaration*& pDeclaration) {
 static void ReleaseLast(D3DResource*& pResource) {
     if (pResource != nullptr) {
         if (D3DResource_Release(pResource) != 0) {
-            thunk_DbgBreakPoint();
+            DbgBreakPoint();
         }
         pResource = nullptr;
     }
@@ -340,7 +340,7 @@ void grcDevice_InitViewport() {
 static void ReleaseLast(grcRenderTarget*& pTarget) {
     if (pTarget != nullptr) {
         if (pTarget->Release() != 0) {
-            thunk_DbgBreakPoint();
+            DbgBreakPoint();
         }
         pTarget = nullptr;
     }
@@ -373,7 +373,7 @@ void grcDevice_shutdown() {
             D3DDevice_Shutdown(g_pD3DDevice);
             XMemFree(reinterpret_cast<void**>(g_pD3DDevice)[-1], 0x24800000);
         } else if (--g_pD3DDevice->m_refCount != 0) {
-            thunk_DbgBreakPoint();
+            DbgBreakPoint();
         }
         g_pD3DDevice = nullptr;
     }

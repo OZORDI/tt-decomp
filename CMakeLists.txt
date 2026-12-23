@@ -92,6 +92,7 @@ set(SOURCES
     src/rage/audio/xact2_system.cpp
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
+    src/rage/audio/xaudio_effects.cpp
     src/rage/audio/aud_voice_stream.cpp
     src/rage/audio/aud_control3d.cpp
     src/rage/audio/aud_bank.cpp
@@ -140,19 +141,13 @@ set(SOURCES
     src/rage/data/resource_map.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
-    src/rage/data/asset_loading.cpp
     src/rage/data/at_array.cpp
     src/rage/data/at_string.cpp
     src/rage/data/at_string_map.cpp
-    src/rage/memory.cpp
-    src/rage/memory/dat_containers.cpp
-    src/rage/memory/unidentified_routines.cpp
-    src/rage/memory/rage_memory.cpp
     src/rage/memory/resource_memory.cpp
     src/rage/memory/aligned_alloc.cpp
     src/rage/memory/array_alloc.cpp
     src/rage/memory/sysMemSimpleAllocator.cpp
-    src/rage/memory/bit_reader.cpp
     src/rage/memory/holder.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
@@ -243,7 +238,7 @@ set(SOURCES
     src/rage/animation/ik_solver_limb.cpp
     src/rage/animation/ik_solver_simple.cpp
     src/rage/misc/rage_globals.cpp
-    src/rage/misc/rage_misc.cpp
+    src/rage/memory/miniheap.cpp
     src/rage/misc/rage_cm_approach.cpp
     src/rage/misc/rage_cm_arithmetic.cpp
     src/rage/misc/rage_cm_branch.cpp
@@ -263,7 +258,6 @@ set(SOURCES
     src/rage/misc/rage_cm_value_set.cpp
     src/rage/misc/rage_cm_tuning_set.cpp
     src/rage/misc/rage_cm_vector.cpp
-    src/rage/rage_engine_dtors.cpp
 
     # Game logic
     src/game/char_view/char_view.cpp
@@ -415,7 +409,6 @@ set(SOURCES
     src/game/level/lvl_level_mgr.cpp
     src/game/level/lvl_table.cpp
     src/game/misc/cm_object_factories.cpp
-    src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
     src/game/misc/asset_versions_load.cpp
     src/game/misc/cal_library_misc.cpp
@@ -650,13 +643,11 @@ set(SOURCES
     src/physics/ph_bound_primitives.cpp
     src/physics/ph_bound_quadtree.cpp
     src/physics/ph_inst_motion.cpp
-    src/physics/ph_instances.cpp
     src/physics/ph_joint.cpp
     src/physics/ph_joint_1dof.cpp
     src/physics/ph_joint_3dof.cpp
     src/physics/ph_joint_3dof_solver.cpp
     src/physics/ph_joint_misnamed.cpp
-    src/physics/ph_object.cpp
     src/physics/ph_update_object.cpp
     src/physics/cloth.cpp
     src/physics/environment_cloth.cpp
@@ -725,12 +716,8 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_spatial_math.cpp
-    src/physics/ph_vtable_thunks.cpp
     src/physics/ph_verlet_cloth.cpp
     src/physics/ph_verlet_cloth_collision.cpp
-    src/physics/ph_xaudio_effect_support.cpp
-    src/physics/ph_xaudio_objects.cpp
-    src/physics/ph_xaudio_voice.cpp
     
     # Graphics
     src/graphics/color.cpp
@@ -773,7 +760,6 @@ set(SOURCES
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
     src/graphics/host_window.cpp
-    src/graphics/movie_image_warp.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp

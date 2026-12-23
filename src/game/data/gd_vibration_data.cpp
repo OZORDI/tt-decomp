@@ -298,6 +298,18 @@ void gdVibrator::Update() {
     }
 }
 
+/** gdVibMgr::PulseForPlayer @ 0x8220F3A0 | size: 0xDC (was game_F3A0, VibrateController) */
+void gdVibMgr::PulseForPlayer(int player, int, float strength) {
+    if (g_pGameData->m_controlModes[player] != 1) {
+        return;
+    }
+    gdVibrator* const vibrator = m_pVibrators[g_pInputDataMgr->m_playerControllers[player]];
+    if (vibrator->IsEnabled() && vibrator->IsFinished()) {
+        vibrator->m_pulse[VIB_MOTOR_RIGHT] = strength;
+        vibrator->m_bPulse = true;
+    }
+}
+
 /** gdVibrator::IsFinished @ 0x8220F820 | size: 0x90 */
 bool gdVibrator::IsFinished() const {
     if (m_pEffect == nullptr) {

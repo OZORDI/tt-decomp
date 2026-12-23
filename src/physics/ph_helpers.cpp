@@ -87,19 +87,3 @@ void rage_ConstructArray(void* elements, int stride, int count, void* constructo
     }
 }
 
-/** ph_MemcpyWrapper @ 0x8256BB38 | size: 0x30 — memcpy with its own return value */
-void* ph_MemcpyWrapper(void* destination, const void* source, size_t size) {
-    memcpy(destination, source, size);
-    return destination;
-}
-
-/**
- * ph_VtableInit @ 0x825764C8 | size: 0x18
- *
- * Stores the address of a constant block and the value 0x4A, probably its size,
- * through two pointers. What the block holds is not known.
- */
-void ph_VtableInit(uint32_t* outTable, uint32_t* outSize) {
-    *outTable = 0x82024320;
-    *outSize = 0x4A;
-}

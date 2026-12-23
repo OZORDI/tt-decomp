@@ -26,7 +26,7 @@ void* g_pMatchData = NULL;
 // Display System
 // ============================================================================
 
-void* g_display_obj_ptr = NULL;
+void* g_pMaterialMgr = NULL;
 
 // ============================================================================
 // UI System
@@ -45,12 +45,6 @@ uint8_t g_bInitComplete = 0;
 // ============================================================================
 
 void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
-
-// ============================================================================
-// Player System Globals
-// ============================================================================
-
-void* g_pPlayerDataTable = NULL;
 
 // ============================================================================
 // Physics System Globals
@@ -180,7 +174,6 @@ uint32_t  g_netMessageHolderCount = 0;     // @ 0x826066A4
 void*     g_pFragTuning           = NULL;  // @ 0x8271A36C  rage::fragTuning
 
 // Network pointer globals
-void*     g_pNetworkBase              = NULL;   // @ 0x8271A7B0
 void*     g_pLiveManager             = NULL;    // @ 0x8271A7B0
 
 // Pause flag
@@ -196,8 +189,8 @@ void* g_renderContext        = NULL;       // @ 0x826063D4
 void* g_pPlayerMgr  = NULL;                // @ 0x82606430
 
 // Scene graph type IDs
-uint32_t g_sgNode_typeId       = 0;        // @ 0x825C93D0
-uint32_t g_sgRMDrawable_typeId = 0;        // @ 0x825C2D78
+uint32_t g_sgNode_typeId       = 0x825C93D0; // @ 0x825C93D0
+uint32_t g_sgRMDrawable_typeId = 0x825C2D78; // @ 0x825C2D78
 
 // Vibration system
 void*    g_pVibMgr        = NULL;          // @ 0x8271A3A8

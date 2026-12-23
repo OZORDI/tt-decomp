@@ -156,7 +156,6 @@ int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
 TT_ALIGN16 float g_debugRestMatrix[16] = {0};  // @ 0x82606910
 TT_ALIGN16 uint32_t g_ioPads[4 * 0x24 / 4] = {0};  // @ 0x82619AF0  rage::ioPad per controller
-TT_SAME_OBJECT(g_controllerInputs, g_ioPads);
 void* g_animState = NULL;  // @ 0x826063C4
 
 void* g_parManager = NULL;  // @ 0x8271A374  rage::parManager
@@ -174,33 +173,10 @@ float g_phRangeFactor = 1.2f;  // @ 0x825C5834
 uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
 TT_ALIGN16 const float g_identityQuatPose[8] = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB850  no rotation, no offset
 TT_ALIGN16 const float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
-TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  phAudioLock
+TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  xaudSpinLock
 uint8_t g_audioAllocator[4] = {0};  // @ 0x825E7888
 TT_ALIGN16 uint32_t g_audioCriticalSection[8] = {0x82003DC4u, 0u, 0u, 0u, 0u, 0u, 0u, 0u};  // @ 0x825B2320  guest vtable, then the critical section
-const uint32_t g_audioSampleSizes[3] = {4u, 2u, 1u};  // @ 0x82005C78
-TT_ALIGN16 const uint32_t g_phStateTransitionTable[120] = {
-    0x82473090u, 0x82473488u, 0x82473790u, 0x82473B08u, 0x82473F98u, 0x82474588u,
-    0x82474A20u, 0x82474D60u, 0x82475150u, 0x824756C0u, 0x82475DD8u, 0x82476260u,
-    0x824765B0u, 0x824769F0u, 0x82476FD8u, 0u, 0u, 0u,
-    0u, 0u, 0x82477798u, 0x82477928u, 0x82477A38u, 0x82477B58u,
-    0x82477C90u, 0x82477DE0u, 0x82477FF8u, 0x82478128u, 0x82478280u, 0x82478420u,
-    0x82478610u, 0x82478808u, 0x82478938u, 0x82478A90u, 0x82478C30u, 0u,
-    0u, 0u, 0u, 0u, 0x82478E20u, 0x82479110u,
-    0x82479258u, 0x824793C8u, 0x82479580u, 0x82479790u, 0x82479CE8u, 0x82479EC0u,
-    0x8247A130u, 0x8247A4D0u, 0x8247A9B8u, 0x8247AF10u, 0x8247B0E8u, 0x8247B360u,
-    0x8247B710u, 0u, 0u, 0u, 0u, 0u,
-    0x82473090u, 0x8247BC20u, 0x8247BD00u, 0x8247BDE0u, 0x8247BEC0u, 0x82474588u,
-    0x8247BFA0u, 0x8247C080u, 0x8247C160u, 0x8247C240u, 0x82475DD8u, 0x8247C320u,
-    0x8247C400u, 0x8247C4E0u, 0x8247C5C0u, 0u, 0u, 0u,
-    0u, 0u, 0x82477798u, 0x8247C6A0u, 0x8247C880u, 0x82477B58u,
-    0x8247CAB0u, 0x82477DE0u, 0x8247CDF8u, 0x8247D030u, 0x82478280u, 0x8247D280u,
-    0x82478610u, 0x8247D600u, 0x82478938u, 0x82478A90u, 0x82478C30u, 0u,
-    0u, 0u, 0u, 0u, 0x82478E20u, 0x8247D8F0u,
-    0x82479258u, 0x824793C8u, 0x82479580u, 0x82479790u, 0x8247DB78u, 0x82479EC0u,
-    0x8247A130u, 0x8247A4D0u, 0x8247A9B8u, 0x8247DE40u, 0x8247B0E8u, 0x8247B360u,
-    0x8247B710u, 0u, 0u, 0u, 0u, 0u,
-};  // @ 0x82006AF8  guest function addresses
-int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
+const uint32_t g_audioSampleSizes[3] = {4u, 2u, 1u};  int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
 void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
@@ -428,7 +404,6 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 
 uint32_t g_ballTuning = 0u;       // @ 0x8271A300  guest address
 void* g_pMatchHud = NULL;         // @ 0x82606610
-void* lbl_8271A398 = NULL;        // @ 0x8271A398  settings of the effects
 float g_spinTilt = 0.0f;          // @ 0x82606498
 float g_unk825C8104 = -3.40282347e+38f;  // @ 0x825C8104
 uint8_t g_unk8260642F = 0;        // @ 0x8260642F

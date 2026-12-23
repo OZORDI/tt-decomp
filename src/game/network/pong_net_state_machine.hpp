@@ -46,7 +46,7 @@ class StateMachine {
 public:
     static constexpr int kNoState = -1;
 
-    virtual ~StateMachine();                      // [0]  @ 0x822227A8
+    virtual ~StateMachine();                      // [0]  @ 0x822227A8 (deleting: 0x82222758)
     virtual void Start(void* argument);           // [1]  @ 0x82222930
     virtual void Stop();                          // [2]  @ 0x822229C0
     virtual void Reset();                         // [3]  @ 0x82222A78

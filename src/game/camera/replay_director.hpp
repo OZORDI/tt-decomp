@@ -16,7 +16,7 @@
  */
 class pongCSReplayDirector : public xmlDataNode, public pongMessageSink {
 public:
-    ~pongCSReplayDirector() override = default;           // [0]  @ 0x824222C8
+    ~pongCSReplayDirector() override = default;           // [0]  @ 0x824222C8, from the other base 0x82423D90
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x82422460
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x824223B0
