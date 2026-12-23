@@ -18,7 +18,6 @@ namespace pongnet {
 
 namespace {
 
-
 /** Marks the data as changed if the gamer takes part in a session. */
 void MarkChanged(Gamer* gamer, uint32_t change) {
     if (gamer->IsLocal() && gamer->m_isShared) {
