@@ -5,6 +5,7 @@
 
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
+#include "ph_demo_world.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_update_object.hpp"
@@ -232,27 +233,23 @@ void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
     nop_8240E6D0("\tphDemoObject load complete");
 }
 
-/**
- * xe_F4C0 @ 0x8227F4C0 | size: 0xC0
- *
- * Creates an object in the first free entry of the demo world's object array
- * (+0xB8, used length +0xB0, high-water mark +0xB4).
- */
-phDemoObject* phDemoWorld_AddObject(void* world) {
-    const uint32_t* objects = static_cast<const uint32_t*>(PointerAt(world, 0xB8));
+/** phDemoWorld_AddObject (xe_F4C0) @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
+phDemoObject* phDemoWorld_AddObject(void* demoWorld) {
+    phDemoWorld* world = static_cast<phDemoWorld*>(demoWorld);
+    uint32_t* objects = phGuestPtr<uint32_t>(world->m_pObjects);
     int32_t index = 0;
-    while (index < FieldAt<int32_t>(world, 0xB0) && objects[index] != 0) {
+    while (index < world->m_maxObjects && objects[index] != 0) {
         index++;
     }
-    if (index >= FieldAt<int32_t>(world, 0xB4)) {
-        FieldAt<int32_t>(world, 0xB4) = index + 1;
+    if (index >= world->m_objectCount) {
+        world->m_objectCount = index + 1;
     }
 
     phDemoObject* object = phGuestPtr<phDemoObject>(phHeap_Allocate(sizeof(phDemoObject)));
     if (object != nullptr) {
-        phDemoObject_Construct(object);
+        object = phDemoObject_Construct(object);
     }
-    static_cast<uint32_t*>(PointerAt(world, 0xB8))[index] = AddressOf(object);
+    phGuestPtr<uint32_t>(world->m_pObjects)[index] = AddressOf(object);
     return object;
 }
 

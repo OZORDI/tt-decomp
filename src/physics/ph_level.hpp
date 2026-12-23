@@ -127,6 +127,7 @@ struct phLevelNew {
     uint16_t m_nodeCount;           // +0x6E — used entries of m_pFreeNodes
     uint32_t m_pNodes;              // +0x70 — phLevelNode[], the first is the root
     uint32_t m_pFreeNodes;          // +0x74 — uint16_t[]
+    uint8_t  _pad78[8];
 
     uint8_t* States() const { return phGuestPtr<uint8_t>(m_pStates); }
     uint32_t State(uint32_t levelIndex) const { return States()[levelIndex] & 7; }
@@ -208,6 +209,7 @@ PH_CHECK_OFFSET(phLevelNew, m_pStates, 0x1C);
 PH_CHECK_OFFSET(phLevelNew, m_keepNodes, 0x28);
 PH_CHECK_OFFSET(phLevelNew, m_halfWidth, 0x50);
 PH_CHECK_OFFSET(phLevelNew, m_pNodes, 0x70);
+static_assert(sizeof(phLevelNew) == 0x80, "phLevelNew");
 
 // ── Shared by the level's files ──────────────────────────────────────────────
 

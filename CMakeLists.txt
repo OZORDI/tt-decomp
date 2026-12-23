@@ -474,6 +474,7 @@ set(SOURCES
     src/physics/ph_contact_solve.cpp
     src/physics/ph_contact_sort.cpp
     src/physics/ph_demo_object.cpp
+    src/physics/ph_demo_world.cpp
     src/physics/ph_helpers.cpp
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
