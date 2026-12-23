@@ -321,6 +321,7 @@ set(SOURCES
     src/game/gd_data.cpp
     src/game/pong_controls.cpp
     src/game/pong_frontend.cpp
+    src/game/pong_stats_context.cpp
     src/game/pong_frontend_state.cpp
     src/game/pong_lerp_queue.cpp
     src/game/pong_logos.cpp
@@ -453,6 +454,7 @@ set(SOURCES
     src/ui/hud_dialog.cpp
     src/ui/hud_flash_base.cpp
     src/ui/hud_legals.cpp
+    src/ui/hud_list.cpp
     src/ui/hud_pause.cpp
     src/ui/hud_shell.cpp
     src/ui/hud_unlocks.cpp

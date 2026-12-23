@@ -69,9 +69,6 @@ bool pongLeaderboardContext::OnDeactivate() {
     return true;
 }
 
-/** pongStatsContext::~pongStatsContext @ 0x82322530 | size: 0x68 */
-pongStatsContext::~pongStatsContext() {}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // pongFrontendContext
 // ─────────────────────────────────────────────────────────────────────────────

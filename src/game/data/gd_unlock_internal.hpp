@@ -12,7 +12,9 @@
 struct LiveManagerUnlocks {
     /** One local gamer. */
     struct Gamer {
-        uint8_t m_unk000[0x1D4];
+        uint8_t m_unk000[0x4C];
+        char m_name[0x10];              // +0x04C  the size is that of XUSER_NAME_SIZE
+        uint8_t m_unk05C[0x1D4 - 0x5C];
         uint8_t m_settings[0xAC4 - 0x1D4];  // +0x1D4  the gamer's settings of the console
         int32_t m_skills[2];            // +0xAC4  two leaderboards; which is which is not known
         uint8_t m_unkACC[0x14];

@@ -350,17 +350,6 @@ public:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudList — generic scrolling list screen  [2 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudList : public hudFlashBase {
-public:
-    virtual ~hudList();            // [0] @ 0x82304F90
-    virtual void Update();        // [2] @ 0x82305258  size 0x138 — list navigation + selection update (312 bytes)
-    virtual void OnEnter();        // [5] @ 0x82305050
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
 // hudLoadingScreen — loading/transition screen  [2 vtables]
 //
 // Owns three optional interactive panels (interactiveStats / interactiveTips /
