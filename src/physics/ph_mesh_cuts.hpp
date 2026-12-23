@@ -27,6 +27,10 @@ enum phMeshCutFlag : uint8_t {
 
 const uint8_t PH_CUT_HAS_IMPACT = 0x80;  // in phMeshCut::m_flags2
 
+/**
+ * A place where an edge of one mesh goes through a polygon of another. It starts with the hit of that edge, so
+ * m_part is a polygon of the other mesh, m_normal its normal, and m_startsOutside tells that m_end is the end inside.
+ */
 struct phMeshCut : phSegmentHit {
     int32_t  m_edge;             // +0x50  polygon * 4 + side; the vertex for a vertex path
     int32_t  m_startVertex;      // +0x54  -1 for a vertex path
