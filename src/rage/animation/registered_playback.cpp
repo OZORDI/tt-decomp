@@ -173,8 +173,8 @@ void mfRegisteredPlayback::SampleClips(const std::vector<float>& weights, const 
 /** mfRegisteredPlayback::UpdateEvents @ 0x8222BF90 | size: 0x198 */
 void mfRegisteredPlayback::UpdateEvents() {
     const int count = (*m_clips)[0]->GetBoneCount();
-    for (int id = 0; id < count; ++id) {
-        AnimDof* dof = AnimFrame_FindDof(m_frame, kEventDof, (uint16_t)id);
+    for (uint16_t id = 0; id < count; ++id) {
+        AnimDof* dof = AnimFrame_FindDof(m_frame, kEventDof, id);
         if (dof == nullptr) {
             continue;
         }
@@ -230,7 +230,9 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
         frames[i] = &(*m_clips)[i]->m_frame;
     }
     m_registeredRoot->Update(m_curve->GetRootOffsets(m_u), weights, frames);
-    AnimFrame_GetMatrix(frames[m_curve->m_masterClip], kAnimDofTranslation, kAnimDofRotation, 0, m_masterRoot);
+    mfMatrix matrix;
+    AnimFrame_GetMatrix(frames[m_curve->m_masterClip], kAnimDofTranslation, kAnimDofRotation, 0, matrix);
+    m_masterRoot = matrix;
 
     // The original copies both lists into arrays of its own.
     const uint16_t weightCount = (uint16_t)weights.size();
@@ -249,8 +251,10 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
         AnimFrame_SetPose(m_frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &mover);
     }
 
-    AnimFrame_GetMatrix(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, m_root);
-    AnimFrame_GetMoverMatrix(m_mover, m_frame);
+    AnimFrame_GetMatrix(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, matrix);
+    m_root = matrix;
+    AnimFrame_GetMoverMatrix(matrix, m_frame);
+    m_mover = matrix;
     m_lastWeights = weights;
 }
 
