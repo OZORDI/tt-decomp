@@ -530,6 +530,8 @@ set(SOURCES
     src/game/match/pong_loading.cpp
     src/game/match/pong_training_ui.cpp
     src/game/match/pong_pause.cpp
+    src/game/match/gm_logic.cpp
+    src/game/match/match_timing.cpp
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
     src/game/match/post_game_states.cpp

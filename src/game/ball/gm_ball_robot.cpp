@@ -260,6 +260,11 @@ void gmBallRobot::ApplyShot() const {
     hit.m_tableTargetPos[1] = m_shot.m_tableTargetPos[1];
 }
 
+/** Expanded inline in the original. */
+bool gmBallRobot::HasTurned() const {
+    return m_turnTime == s_turnDuration;
+}
+
 /** gmBallRobot::UpdateAnimation @ 0x82112870 | size: 0x154 */
 void gmBallRobot::UpdateAnimation() {
     if (m_isReloading) {

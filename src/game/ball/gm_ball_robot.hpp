@@ -29,13 +29,16 @@ public:
     void AimAtTarget();                                     // @ 0x821125F0
     /** Hits the ball, and starts to turn back. */
     void Launch();                                          // @ 0x82112710
+    /** Gives the shot to player 1, whose shot the ball follows. */
+    void ApplyShot() const;                                 // @ 0x821127F0
+    /** Whether the last turn is over. */
+    bool HasTurned() const;
 
     alignas(16) pongBallHitData m_shot;                     // +0x010
     alignas(16) rage::audControl3d m_motorSound;            // +0x180
     bool m_isActive = true;                                 // +0x220
 
 private:
-    void ApplyShot() const;                                 // @ 0x821127F0
     void UpdateAnimation();                                 // @ 0x82112870
 
     ambientCharacter* m_pCharacter = nullptr;               // +0x224  the one with the name "robot"

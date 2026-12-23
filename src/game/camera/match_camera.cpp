@@ -38,7 +38,7 @@ using rage::cmVec4;
 extern "C" int32_t lbl_825C9A2C;             // @ 0x825C9A2C
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
-extern void* lbl_8271A320;                   // @ 0x8271A320  full-screen fade
+extern void* g_pScreenTransitions;                   // @ 0x8271A320  full-screen fade
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
 extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
@@ -444,7 +444,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
     if (camType == previousType || (IsAnimated(camType) && IsAnimated(previousType))) {
         m_isCameraReset = true;
     } else {
-        const ScreenFadeView* const pFade = static_cast<const ScreenFadeView*>(lbl_8271A320);
+        const ScreenFadeView* const pFade = static_cast<const ScreenFadeView*>(g_pScreenTransitions);
         const ScreenFadeView::State* const pState = pFade->m_state != -1 ? pFade->m_pStates[pFade->m_state] : nullptr;
         m_isCameraReset = pState != nullptr && pState->m_unk0D;
     }

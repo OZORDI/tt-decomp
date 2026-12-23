@@ -48,7 +48,13 @@ struct ControllerRecord {
     uint8_t m_bMirrorStick2A;       // +0x006  remaps codes 0x2A..0x31
     uint8_t m_bMirrorStick2B;       // +0x007
     uint32_t m_layout;              // +0x008  0 to 5, use of the buttons, see gdProfileOptionsValues
-    uint8_t m_unk00C[8];            // +0x00C
+    uint8_t m_unk00C[4];            // +0x00C
+    /** Something with a time at +0x08 that the training sets to that of the match when the ball is served. */
+    struct Unknown010 {
+        uint8_t m_unk00[8];         // +0x00
+        float m_time;               // +0x08
+    };
+    Unknown010* m_pUnk010;          // +0x010  may be null
     int32_t m_bindingCount;         // +0x014
     uint8_t m_unk018[4];            // +0x018
     int32_t m_bindingSources[64];   // +0x01C

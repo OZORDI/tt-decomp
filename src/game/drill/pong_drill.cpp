@@ -85,7 +85,7 @@ void pongTrainingDrill::Begin() {
 }
 
 /** pongTrainingDrill::End @ 0x8210CFF0 | size: 0xA4 */
-void pongTrainingDrill::End(pongDrillShot* /*pShot*/) {
+void pongTrainingDrill::End(pongBallHitData* /*pShot*/) {
     SendDrillMessage(MESSAGE_DRILL_END);
     HideReticle();
     UpdateRating(true);
@@ -205,7 +205,7 @@ void pongTrainingDrill::UnlockReward() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongTrainingDrill::SetUpBallHitData @ 0x8210D290 | size: 0x80 */
-void pongTrainingDrill::SetUpBallHitData(pongDrillShot* pShot) {
+void pongTrainingDrill::SetUpBallHitData(pongBallHitData* pShot) {
     SetUpBallSpeed(pShot);
     SetUpBallSpin(pShot);
     pShot->m_kickPitchOffset = m_pConfig->m_kickPitchOffset;
@@ -213,18 +213,18 @@ void pongTrainingDrill::SetUpBallHitData(pongDrillShot* pShot) {
 }
 
 /** pongTrainingDrill::SetUpBallSpeed @ 0x8210D660 | size: 0xD4. Leaves the speed alone without a valid range. */
-void pongTrainingDrill::SetUpBallSpeed(pongDrillShot* pShot) {
+void pongTrainingDrill::SetUpBallSpeed(pongBallHitData* pShot) {
     const float minimum = m_pConfig->m_minBallSpeed;
     const float maximum = m_pConfig->m_maxBallSpeed;
     if (!(minimum > 0.0f && maximum > 0.0f && minimum <= maximum)) {
         return;
     }
-    pShot->m_speed =
+    pShot->m_postHitSpeed =
         minimum == maximum ? minimum : std::fma(maximum - minimum, RandomFraction(), minimum);
 }
 
 /** pongTrainingDrill::SetUpBallSpin @ 0x8210D738 | size: 0x174. Spin along one axis, in a random direction. */
-void pongTrainingDrill::SetUpBallSpin(pongDrillShot* pShot) {
+void pongTrainingDrill::SetUpBallSpin(pongBallHitData* pShot) {
     const int spinType = RandomIndex(SPIN_GOAL_COUNT);
 
     const float minimum = m_pConfig->m_minBallSpin;
@@ -241,16 +241,17 @@ void pongTrainingDrill::SetUpBallSpin(pongDrillShot* pShot) {
         rage_debugLog("pongTrainingDrill::SetUpBallSpin() - unknown spin type [%d]", spinType);
         break;
     }
-    std::memcpy(pShot->m_spin, spin, sizeof(spin));
+    std::memcpy(&pShot->m_spinAxis, spin, sizeof(spin));
 }
 
-void pongTrainingDrill::UseRobotTarget(pongDrillShot* pShot, int index) {
+void pongTrainingDrill::UseRobotTarget(pongBallHitData* pShot, int index) {
     m_targetIndex = index;
-    pShot->m_target = m_pConfig->m_robotTargets[index];
+    pShot->m_tableTargetPos[0] = m_pConfig->m_robotTargets[index].x;
+    pShot->m_tableTargetPos[1] = m_pConfig->m_robotTargets[index].y;
 }
 
 /** pongTrainingDrill::ChooseRobotTarget @ 0x8210D8B0 | size: 0x230 */
-void pongTrainingDrill::ChooseRobotTarget(pongDrillShot* pShot) {
+void pongTrainingDrill::ChooseRobotTarget(pongBallHitData* pShot) {
     constexpr int kTargetCount = gdTrainingDrillData::kRobotTargetCount;
 
     // The easy shots go to the target in the middle.

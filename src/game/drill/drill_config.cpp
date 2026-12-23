@@ -37,6 +37,16 @@ void CheckFraction(float value, const char* className, const char* attribute) {
 // gdTrainingDrillData
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** gdTrainingDrills::IsType @ 0x821DE200 | size: 0x48 */
+bool gdTrainingDrills::IsType(uint32_t typeId) const {
+    return typeId == TYPE_TRAINING_DRILLS || xmlDataNode::IsType(typeId);
+}
+
+/** gdTrainingDrills::GetTypeName @ 0x821DE248 | size: 0xC */
+const char* gdTrainingDrills::GetTypeName() const {
+    return "gdTrainingDrills";
+}
+
 /** gdTrainingDrillData::~gdTrainingDrillData @ 0x821DFD90 | size: 0x5C */
 gdTrainingDrillData::~gdTrainingDrillData() {
     rage_free(m_pUnlockDrillName);
