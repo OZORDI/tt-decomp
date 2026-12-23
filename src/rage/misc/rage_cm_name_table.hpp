@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 
 #include "rage/at_array.hpp"
 
@@ -16,6 +17,16 @@ namespace rage {
  * skipped and then the name ends at the next one. The second argument is not read; callers pass 0.
  */
 uint32_t cmHashName(const char* pName, uint32_t unused);  // @ 0x82165388
+
+/** For bsearch: a hash against an entry of a name table, which begins with its hash. @ 0x82427E28 | size: 0x28 */
+inline int cmCompareHashes(const void* pKey, const void* pEntry) {
+    const uint32_t key = *static_cast<const uint32_t*>(pKey);
+    const uint32_t hash = *static_cast<const uint32_t*>(pEntry);
+    if (hash > key) {
+        return -1;
+    }
+    return hash < key ? 1 : 0;
+}
 
 /**
  * cmNameTable — values by name, 12 bytes. Names are kept only as case-insensitive hashes. The table has to be sorted
@@ -66,9 +77,12 @@ public:
     /** The value with this name, or null. */
     const T* Find(const char* pName) const {
         const uint32_t hash = cmHashName(pName, 0);
-        const Entry* const pEntry = std::lower_bound(m_entries.begin(), m_entries.end(), hash,
-                                                     [](const Entry& e, uint32_t h) { return e.m_hash < h; });
-        return pEntry != m_entries.end() && pEntry->m_hash == hash ? &pEntry->m_value : nullptr;
+        const int32_t count = m_entries.GetCount();
+        if (count <= 0) {
+            return nullptr;
+        }
+        const void* const pFound = std::bsearch(&hash, m_entries.begin(), count, sizeof(Entry), cmCompareHashes);
+        return pFound != nullptr ? &static_cast<const Entry*>(pFound)->m_value : nullptr;
     }
 
     int32_t GetCount() const { return m_entries.GetCount(); }

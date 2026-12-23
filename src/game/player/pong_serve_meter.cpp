@@ -10,6 +10,7 @@
 
 #include "anim/pcr_serve_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "game/match/gm_logic.hpp"
 #include "ui/hud_match.hpp"
 #include "rage/time_manager.hpp"
 
@@ -17,7 +18,6 @@
 
 using namespace pongGuest;
 
-extern int32_t       g_gameLogicType;  // @ 0x825C9A2C  1 in training
 extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
 extern int32_t       g_unk8271A834;    // @ 0x8271A834
@@ -105,7 +105,7 @@ void pongServeMeter::Update(bool isFull) {
         }
     }
 
-    const bool isTraining = g_gameLogicType == 1;
+    const bool isTraining = g_gameLogicType == GAME_LOGIC_TRAINING;
     const float value = m_stoppedValue == 0.0f && !m_isStopped ? GetValue() : m_stoppedValue;
     if (isTraining)
         pongTrainingHud_SetServeMeter(g_pTrainingHud, value);
@@ -133,7 +133,7 @@ void pongServeMeter::Stop() {
     m_isStopped = 1;
     if (m_stoppedValue != 1.0f)
         return;
-    const bool isTraining = g_gameLogicType == 1;
+    const bool isTraining = g_gameLogicType == GAME_LOGIC_TRAINING;
     hudFlashBase* const hud = isTraining ? static_cast<hudFlashBase*>(g_pTrainingHud) : g_pMatchHud;
     const bool isLocked = hud->LockFlash();
     hud->GetFlashContext()->SetInt("perfectServe", 1);

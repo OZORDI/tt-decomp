@@ -6,7 +6,7 @@
 
 #include "player_slots.hpp"
 
-#include "game/char_view/char_view_types.hpp"
+#include "gd_char_data.hpp"
 #include "xam/xapi.h"
 
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
@@ -110,5 +110,5 @@ void* plrPlayerMgr_GetCharData(void* /*slots*/, uint32_t playerIndex) {
     } else {
         character = GetSlotCharacter(static_cast<int>(playerIndex));
     }
-    return GetGameCharacters()->m_ppCharacters[character];
+    return g_pCharDataMgr->m_ppCharacters[character];
 }

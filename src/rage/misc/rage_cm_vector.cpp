@@ -14,6 +14,31 @@ namespace rage {
 static constexpr float kPi = 3.1415927f;        // @ 0x82079B30
 static constexpr float kHeightToWidth = 0.75f;  // @ 0x8202D124  4:3 screen
 
+// ── Vector mathematics ────────────────────────────────────────────────────────────────────────────────────────────────
+
+static void SetXYZ(cmVec4* pOut, float x, float y, float z) {
+    pOut->x = x;
+    pOut->y = y;
+    pOut->z = z;
+}
+
+static float DotXZ(const cmVec4& a, const cmVec4& b) {
+    return a.x * b.x + a.z * b.z;
+}
+
+/** The y component of a × b: its sign tells on which side of b the vector a lies, seen from above. */
+static float CrossY(const cmVec4& a, const cmVec4& b) {
+    return a.z * b.x - a.x * b.z;
+}
+
+static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+}
+
+static cmVec4 Multiply(const cmVec4& a, const cmVec4& b) {
+    return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+}
+
 // ── Port signatures ───────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmVectorUnary::RegisterPorts @ 0x82262F58 */
@@ -86,9 +111,7 @@ void cmVizVectorSpline::RegisterPorts() {
 
 /** cmVector::EvaluateVector @ 0x82279E50 */
 void cmVector::EvaluateVector(cmVec4* pOut) {
-    pOut->x = m_aPorts[0].GetFloat();
-    pOut->y = m_aPorts[1].GetFloat();
-    pOut->z = m_aPorts[2].GetFloat();
+    SetXYZ(pOut, m_aPorts[0].GetFloat(), m_aPorts[1].GetFloat(), m_aPorts[2].GetFloat());
 }
 
 /** cmX::EvaluateFloat @ 0x82279EC0 */
@@ -123,23 +146,17 @@ void cmDot::EvaluateFloat(float* pOut) {
 
 /** cmFlatDot::EvaluateFloat @ 0x82279FF0 */
 void cmFlatDot::EvaluateFloat(float* pOut) {
-    const cmVec4 a = m_aPorts[0].GetVector();
-    const cmVec4 b = m_aPorts[1].GetVector();
-    *pOut = a.x * b.x + a.z * b.z;
+    *pOut = DotXZ(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
 }
 
 /** cmCross::EvaluateVector @ 0x8227A068 */
 void cmCross::EvaluateVector(cmVec4* pOut) {
-    const cmVec4 a = m_aPorts[0].GetVector();
-    const cmVec4 b = m_aPorts[1].GetVector();
-    *pOut = {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
+    *pOut = Cross(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
 }
 
 /** cmCompMult::EvaluateVector @ 0x8227A140 */
 void cmCompMult::EvaluateVector(cmVec4* pOut) {
-    const cmVec4 a = m_aPorts[0].GetVector();
-    const cmVec4 b = m_aPorts[1].GetVector();
-    *pOut = {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+    *pOut = Multiply(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
 }
 
 /** cmScale::EvaluateVector @ 0x8227A6E0 */
@@ -251,7 +268,7 @@ void cmLookAtAngles::EvaluateVector(cmVec4* pOut) {
     const float heading = cmAngleBetween(flat, forward);
     const float pitch = std::atan((to.y - from.y) / cmLength(flat));
     pOut->x = pitch;
-    pOut->y = flat.x > 0.0f ? -heading : heading;
+    pOut->y = CrossY(flat, forward) > 0.0f ? -heading : heading;
     pOut->z = 0.0f;
 }
 

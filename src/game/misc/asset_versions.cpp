@@ -9,12 +9,6 @@
 
 extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
 
-// Each class has a static whose value is its own address, used as a unique type
-// id. These are the values in the image.
-static const uint32_t kAssetVersionsTypeId = 0x825C5864;
-static const uint32_t kAssetVersionsCharTypeId = 0x825C5868;
-static const uint32_t kAssetVersionsCharSpecificTypeId = 0x825C586C;
-
 // ─────────────────────────────────────────────────────────────────────────────
 // assetVersions
 // ─────────────────────────────────────────────────────────────────────────────
@@ -24,7 +18,7 @@ assetVersions::~assetVersions() = default;
 
 /** assetVersions::IsType @ 0x82228048 | size: 0x48 — true for this class's id and its bases'. */
 bool assetVersions::IsType(uint32_t typeId) const {
-    return IsTypeOrBase(typeId, kAssetVersionsTypeId);
+    return IsTypeOrBase(typeId, kTypeId);
 }
 
 /** assetVersions::RegisterFields @ 0x82227D30 | size: 0x2B8 */
@@ -68,7 +62,7 @@ assetVersionsChar::~assetVersionsChar() = default;
 
 /** assetVersionsChar::IsType @ 0x822281F8 | size: 0x48 */
 bool assetVersionsChar::IsType(uint32_t typeId) const {
-    return IsTypeOrBase(typeId, kAssetVersionsCharTypeId);
+    return IsTypeOrBase(typeId, kTypeId);
 }
 
 /** assetVersionsChar::RegisterFields @ 0x82228178 | size: 0x1C */
@@ -92,7 +86,7 @@ assetVersionsCharSpecific::~assetVersionsCharSpecific() {
 
 /** assetVersionsCharSpecific::IsType @ 0x822283C8 | size: 0x48 */
 bool assetVersionsCharSpecific::IsType(uint32_t typeId) const {
-    return IsTypeOrBase(typeId, kAssetVersionsCharSpecificTypeId);
+    return IsTypeOrBase(typeId, kTypeId);
 }
 
 /** assetVersionsCharSpecific::RegisterFields @ 0x822282D0 | size: 0x8C */
