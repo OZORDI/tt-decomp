@@ -6,6 +6,9 @@
 
 #include <cmath>
 
+void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
+void Vector_RotateY(float* vector, float angle);  // @ 0x8223AB70
+
 namespace rage {
 
 static constexpr float kPi = 3.1415927f;        // @ 0x82079B30
@@ -106,7 +109,9 @@ void cmZ::EvaluateFloat(float* pOut) {
 /** cmFlatten::EvaluateVector @ 0x8227A758 */
 void cmFlatten::EvaluateVector(cmVec4* pOut) {
     const cmVec4 v = m_aPorts[0].GetVector();
-    *pOut = {v.x, 0.0f, v.z, v.w};
+    pOut->x = v.x;
+    pOut->y = 0.0f;
+    pOut->z = v.z;
 }
 
 // ── Products ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -188,8 +193,8 @@ void cmFlatDist2::EvaluateFloat(float* pOut) {
 
 // ── Angles and rotation ───────────────────────────────────────────────────────────────────────────────────────────────
 
-/** AngleBetween @ 0x8223ABE0 | size: 0xCC — unsigned angle between two vectors; 0 if either has no length. */
-float AngleBetween(const cmVec4& a, const cmVec4& b) {
+/** cmAngleBetween @ 0x8223ABE0 | size: 0xD0 */
+float cmAngleBetween(const cmVec4& a, const cmVec4& b) {
     const float lengths = std::sqrt(cmDot3(b, b) * cmDot3(a, a));
     if (lengths == 0.0f) {
         return 0.0f;
@@ -203,7 +208,7 @@ float AngleBetween(const cmVec4& a, const cmVec4& b) {
 
 /** cmAngle::EvaluateFloat @ 0x8227A0E0 */
 void cmAngle::EvaluateFloat(float* pOut) {
-    *pOut = AngleBetween(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
+    *pOut = cmAngleBetween(m_aPorts[0].GetVector(), m_aPorts[1].GetVector());
 }
 
 /** cmVectorToBearing::EvaluateFloat @ 0x82279E08 */
@@ -214,24 +219,14 @@ void cmVectorToBearing::EvaluateFloat(float* pOut) {
 
 /** cmRotateX::EvaluateVector @ 0x8227A588 */
 void cmRotateX::EvaluateVector(cmVec4* pOut) {
-    const cmVec4 v = m_aPorts[0].GetVector();
-    const float angle = m_aPorts[1].GetFloat();
-    const float sine = std::sin(angle);
-    const float cosine = std::cos(angle);
-    *pOut = v;
-    pOut->y = v.y * cosine - v.z * sine;
-    pOut->z = v.z * cosine + v.y * sine;
+    *pOut = m_aPorts[0].GetVector();
+    Vector_RotateX(&pOut->x, m_aPorts[1].GetFloat());
 }
 
 /** cmRotateY::EvaluateVector @ 0x8227A5E8 */
 void cmRotateY::EvaluateVector(cmVec4* pOut) {
-    const cmVec4 v = m_aPorts[0].GetVector();
-    const float angle = m_aPorts[1].GetFloat();
-    const float sine = std::sin(angle);
-    const float cosine = std::cos(angle);
-    *pOut = v;
-    pOut->z = v.z * cosine - v.x * sine;
-    pOut->x = v.x * cosine + v.z * sine;
+    *pOut = m_aPorts[0].GetVector();
+    Vector_RotateY(&pOut->x, m_aPorts[1].GetFloat());
 }
 
 /** cmRotateZ::EvaluateVector @ 0x8227A648 */
@@ -253,9 +248,11 @@ void cmLookAtAngles::EvaluateVector(cmVec4* pOut) {
 
     cmVec4 flat = to - from;
     flat.y = 0.0f;
-    const float heading = AngleBetween(flat, forward);
+    const float heading = cmAngleBetween(flat, forward);
     const float pitch = std::atan((to.y - from.y) / cmLength(flat));
-    *pOut = {pitch, flat.x > 0.0f ? -heading : heading, 0.0f, 0.0f};
+    pOut->x = pitch;
+    pOut->y = flat.x > 0.0f ? -heading : heading;
+    pOut->z = 0.0f;
 }
 
 // ── Camera projection ─────────────────────────────────────────────────────────────────────────────────────────────────

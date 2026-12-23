@@ -396,6 +396,24 @@ netRoundRobinData::~netRoundRobinData() {
     }
 }
 
+/** netRoundRobinData::GetWinner @ 0x82210E48 | size: 0xB8 */
+int32_t netRoundRobinData::GetWinner() const {
+    if (m_unk3A4 != m_unk39C - 1 || m_unk3A8 == 0) {
+        return -1;
+    }
+    int32_t candidateCount = 0;
+    const Player* winner = nullptr;
+    for (int32_t i = 0; i < m_unk398; i++) {
+        if (m_players[i].m_unk01[1] == 0) {
+            candidateCount++;
+            if (winner == nullptr) {
+                winner = &m_players[i];
+            }
+        }
+    }
+    return candidateCount == 1 ? winner->m_index : -1;
+}
+
 // ── netCallback ─────────────────────────────────────────────────────────────
 
 /** netCallback::Invoke @ 0x8225FFF8 | size: 0xDC */

@@ -73,8 +73,6 @@ hudCredits::~hudCredits() {
     if (m_entryCapacity != 0) {
         delete[] m_ppEntries;
     }
-    xmlTree_Destroy(&m_tree70);
-    xmlTree_Destroy(&m_tree60);
 }
 
 /** hudCredits::OnEnter @ 0x82320138 | size: 0x194 */

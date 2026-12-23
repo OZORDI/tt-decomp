@@ -6,13 +6,12 @@
 #include <cstdint>
 
 #include "graphics/host_window.hpp"
+#include "xam/xapi.h"
 
 struct RenderPageGroup;
 
 extern "C" {
 void grcDevice_beginGPUPass(void* pScene);                  // @ 0x82305D50
-void pgStreamer_cancelBracket(void* pStream, int32_t mode);   // @ 0x8242C3B8  waits; -1 = without a limit
-void pgStreamer_openBracket(void* pStream);                 // @ 0x82566DC0
 extern uint32_t g_pCamActionsFlags;                         // @ 0x825D07D0
 extern const float g_defaultViewportRect[4];                // @ 0x8261A0C0
 }
@@ -90,7 +89,7 @@ extern "C" void grcDevice_beginScene(sceneRenderer* pScene) {
         return;
     }
     if (g_pShell->m_pLock != nullptr && g_pShell->m_pLock->m_bIsActive) {
-        pgStreamer_cancelBracket(g_pShell->m_pLock->m_pHandle, -1);
+        sysThread_WaitTimeout(g_pShell->m_pLock->m_pHandle, 0xFFFFFFFF);
     }
     if (sceneContent* const pContent = pScene->m_pContent) {
         pContent->vfn_11(pScene->m_unk6C);
@@ -98,7 +97,7 @@ extern "C" void grcDevice_beginScene(sceneRenderer* pScene) {
         pContent->vfn_8();
     }
     if (g_pShell->m_pLock != nullptr && g_pShell->m_pLock->m_bIsActive) {
-        pgStreamer_openBracket(g_pShell->m_pLock->m_pHandle);
+        sysIpcReleaseSema(g_pShell->m_pLock->m_pHandle, 1, nullptr);
     }
 }
 

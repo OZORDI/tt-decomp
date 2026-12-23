@@ -16,12 +16,16 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/grc_setup_types.h"
+#include "rage/sys_param.hpp"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 struct pongCreature;
+
+static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
@@ -34,13 +38,11 @@ extern void*    lbl_8260639C;              // @ 0x8260639C  network coordinator
 extern int32_t  g_unk825C9A2C;             // @ 0x825C9A2C
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 extern const char* g_optionNoPonytail[];   // @ 0x825CAF68
-extern const char* g_unkOption825CAF2C[];  // @ 0x825CAF2C  turns the serve time limit off
-extern float    g_gameTime;                // @ 0x825CAECC  seconds
+extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 // Not decompiled.
-extern void pongPlayer_StartSwing(pongPlayer* player);             // @ 0x82190ED8
 extern void pongPlayer_5ED8_g(pongPlayer* player);                 // @ 0x82195ED8
 extern void pongPlayer_0988_g(pongPlayer* player);                 // @ 0x82190988
 extern void pongPlayer_9390_g(void* unk, bool isRunning, float unk1960, int32_t slot, bool isUnseen);  // @ 0x82199390
@@ -62,7 +64,6 @@ extern "C" void* pongPlayer_E000_g(pongPlayer* playerState);       // @ 0x820CE0
 namespace {
 
 constexpr float kTimeBasePeriod = 2.00501251e-08f;  // @ 0x8202D998  seconds of one tick
-constexpr float kFrameTime      = 1.0f / 60.0f;     // @ 0x825CAF0C
 constexpr float kSecondsPerClipFrame = 1.0f / 30.0f;  // @ 0x82079BB8
 constexpr int   kFootCount = 2;
 
@@ -258,7 +259,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
  * computer then takes over.
  */
 bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
-    if (g_unkOption825CAF2C[1] != nullptr)
+    if (PARAM_noautoserves.IsSet())
         return false;
     if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)))
         return false;
@@ -475,11 +476,11 @@ void pongPlayer_E038(pongPlayer* player) {
     const float target = FieldAt<uint8_t>(g_pGameData, player->m_inputSlotIdx * 0x24 + 0xC4) ? 1.0f : 0.0f;
     float value = player->m_unk1968;
     if (value < target) {
-        value = __builtin_fmaf(kFrameTime, 10.0f, value);
+        value = __builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, value);
         if (value > target)
             value = target;
     } else if (value > target) {
-        value = -__builtin_fmaf(kFrameTime, 10.0f, -value);
+        value = -__builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, -value);
         if (value < target)
             value = target;
     }

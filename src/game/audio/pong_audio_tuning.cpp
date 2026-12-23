@@ -41,7 +41,7 @@ private:
 
 }  // namespace
 
-/** pongAudioTuning::Load @ 0x821BCC40 | size: 0x1BE8 — the order of the values in the file is not that of the fields. */
+/** pongAudioTuning::Load @ 0x821BCC40 | size: 0x1BE8 — the values in the file have a different order. */
 bool pongAudioTuning::Load() {
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/audio");
     auto* const pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "global", "data", 0, 1));
@@ -87,25 +87,33 @@ bool pongAudioTuning::Load() {
         reader.Read(m_focusCutoffOffset5);
 
         reader.Read(m_announcerDelay);
-        reader.Read(m_unk0D8);
+        reader.Read(m_scoreProbability);
         reader.Read(m_bothScoresProbability);
-        reader.Read(m_unk0E0);
+        reader.Read(m_calloutDelay);
         reader.Read(m_fanProbability);
-        reader.Read(m_unk0FC);
+        reader.Read(m_postPointCalloutDelay);
         reader.Read(m_emoteReverbVolume);
-        reader.Read(m_unk108);
+        reader.Read(m_anticipationCalloutDelay);
         reader.Read(m_calloutMessageDelay);
-        reader.Read(m_unk114);
+        reader.Read(m_announcerBoredomProbability);
+        reader.Read(m_boredomProbability);
+        reader.Read(m_boredomTime);
         reader.Read(m_shutUpProbability);
         reader.Read(m_heckleProbability);
         reader.Read(m_heckleSupportFactor);
         reader.Read(m_heckleLeads);
-        reader.Read(m_unk12C);
-        reader.Read(m_unk134);
-        reader.Read(m_unk13C);
-        reader.Read(m_unk144);
-        reader.Read(m_unk1A4);
-        reader.Read(m_unk1B0);
+        reader.Read(m_noiseDelay);
+        reader.Read(m_specialNoiseDelay);
+        reader.Read(m_superSpecialNoiseDelay);
+        reader.Read(m_priorityDropDelay);
+        reader.Read(m_cueEndingTime);
+        reader.Read(m_shortCueMoveTime);
+        reader.Read(m_idleNoiseDelay);
+        reader.Read(m_reactionDelay);
+        reader.Read(m_maxEmoteChants);
+        reader.Read(m_maxAnticipationChants);
+        reader.Read(m_unk1AC);
+        reader.Read(m_matchPointChantPercent);
 
         reader.Read(m_slowMotionFadeRate);
         reader.Read(m_slowMotionReturnRate);

@@ -1,0 +1,222 @@
+/**
+ * resource_memory.cpp — memory of loaded resource files
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#include "rage/resource_memory.hpp"
+
+#include <cstring>
+
+#include "rage/endian.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiStreamBuf.h"
+
+extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
+extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);     // @ 0x820C01B8
+extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
+
+const char g_resourceExtension[] = "xeck";      // @ 0x8202FB50
+
+namespace {
+
+const int32_t kMaxTrackedMemory = 0x2000;
+const uint32_t kPhysicalMemory = 0xE0010000;    // attributes for XMemAlloc
+
+/** The first and last byte of a block. */
+struct TrackedMemory {
+    uintptr_t m_first;
+    uintptr_t m_last;
+};
+
+/** A sorted list of blocks. */
+struct TrackedMemoryList {
+    TrackedMemory m_blocks[kMaxTrackedMemory];  // +0x00000
+    int32_t m_count;                            // +0x10000
+
+    int32_t Find(const TrackedMemory& range) const;     // @ 0x820F94F0
+};
+TrackedMemoryList s_tracked;    // @ 0x82607C40
+
+/** At the start of a resource file (0x20 bytes, big-endian). */
+struct ResourceHeader {
+    uint32_t m_magic;       // +0x00  "csrr"
+    uint32_t m_version;     // +0x04
+    uint32_t m_base;        // +0x08  address of the file when it was made
+    uint32_t m_size;        // +0x0C  with the header
+    uint32_t m_unk10[4];    // +0x10
+};
+const uint32_t kResourceMagic = 0x63737272;
+
+/** Reads a header and changes it to this machine's byte order. */
+void ReadHeader(fiStreamBuf* stream, ResourceHeader* header) {
+    *header = {};
+    fiStreamBuf_Read(stream, header, sizeof(*header));
+    header->m_magic = SwapBigEndian(header->m_magic);
+    header->m_version = SwapBigEndian(header->m_version);
+    header->m_base = SwapBigEndian(header->m_base);
+    header->m_size = SwapBigEndian(header->m_size);
+}
+
+/** TrackedMemoryList::Find @ 0x820F94F0 | size: 0xA8 — the block that contains a range, or -1. */
+int32_t TrackedMemoryList::Find(const TrackedMemory& range) const {
+    int32_t low = 0;
+    int32_t high = m_count - 1;
+    while (low <= high) {
+        const int32_t middle = (low + high) >> 1;
+        const TrackedMemory& block = m_blocks[middle];
+        if (range.m_first >= block.m_first && range.m_last <= block.m_last) {
+            return middle;
+        }
+        if (range.m_last < block.m_first) {
+            high = middle - 1;
+        } else {
+            low = middle + 1;
+        }
+    }
+    return -1;
+}
+
+} // namespace
+
+/** rage_TrackMemory @ 0x820F8E10 | size: 0xD8 — null is not tracked. */
+void* rage_TrackMemory(void* memory, uint32_t size) {
+    if (memory == nullptr) {
+        return nullptr;
+    }
+    if (s_tracked.m_count == kMaxTrackedMemory) {
+        rage_DebugLog("Too many resources active, increase MAX_TRACK");
+        // The original goes on and writes over what is behind the list.
+        return memory;
+    }
+
+    const uintptr_t first = reinterpret_cast<uintptr_t>(memory);
+    int32_t index = 0;
+    while (index < s_tracked.m_count && s_tracked.m_blocks[index].m_first <= first) {
+        ++index;
+    }
+    for (int32_t i = s_tracked.m_count; i > index; --i) {
+        s_tracked.m_blocks[i] = s_tracked.m_blocks[i - 1];
+    }
+    s_tracked.m_blocks[index] = { first, first + size - 1 };
+    ++s_tracked.m_count;
+    return memory;
+}
+
+/** rage_UntrackMemory @ 0x820F8EE8 | size: 0xC8 */
+void rage_UntrackMemory(void* pointer) {
+    const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+    const int32_t index = s_tracked.Find({ address, address });
+    if (index == -1) {
+        rage_DebugLog("Invalid pointer passed to UntrackMemory");
+        // The original goes on with -1: it moves the list down by one block,
+        // which damages the eight bytes in front of it.
+        return;
+    }
+    --s_tracked.m_count;
+    for (int32_t i = index; i < s_tracked.m_count; ++i) {
+        s_tracked.m_blocks[i] = s_tracked.m_blocks[i + 1];
+    }
+}
+
+/**
+ * rage_AllocateResourceMemory @ 0x820F8FB0 | size: 0x118
+ *
+ * If there is no memory left, the original also gives all numbers of
+ * GlobalMemoryStatus (0x82566A48) and the free memory of the current heap to
+ * the debug log, which prints nothing in this build.
+ */
+void* rage_AllocateResourceMemory(uint32_t size) {
+    void* const memory = XMemAlloc(size, kPhysicalMemory);
+    if (memory == nullptr) {
+        rage_DebugLog("XMemAlloc (%dM) failed - Out of physical memory", size >> 20);
+    }
+    return rage_TrackMemory(memory, size);
+}
+
+/**
+ * rage_FreeResourceMemory @ 0x820F90D0 | size: 0xA4
+ *
+ * The original first makes sure that the address is one of physical memory
+ * (0x80000000 and up). This machine has no such addresses.
+ */
+bool rage_FreeResourceMemory(void* pointer) {
+    const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+    const int32_t index = s_tracked.Find({ address, address });
+    if (index == -1) {
+        return false;
+    }
+    if (address - s_tracked.m_blocks[index].m_first == sizeof(ResourceHeader)) {
+        void* const block = static_cast<uint8_t*>(pointer) - sizeof(ResourceHeader);
+        rage_UntrackMemory(block);
+        XMemFree(block, kPhysicalMemory);
+    }
+    return true;
+}
+
+/**
+ * rage_LoadResource @ 0x820F9380 | size: 0x16C
+ *
+ * At the end the original writes the data from the cache to memory, for the
+ * graphics chip.
+ */
+void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size) {
+    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
+    if (stream == nullptr) {
+        return nullptr;
+    }
+    ResourceHeader header;
+    ReadHeader(stream, &header);
+    if (header.m_magic != kResourceMagic) {
+        rage_DebugLog("LoadBuild(%s): Old format", name);
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+    *size = header.m_size;
+    *base = header.m_base + sizeof(header);
+    if (static_cast<int32_t>(header.m_version) != version) {
+        rage_DebugLog("LoadBuild(%s): Version mismatch, expected %d, got %d", name, version,
+                      header.m_version);
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+
+    auto* const block = static_cast<uint8_t*>(rage_AllocateResourceMemory(header.m_size));
+    memcpy(block, &header, sizeof(header));
+    fiStreamBuf_Read(stream, block + sizeof(header), static_cast<int32_t>(header.m_size - sizeof(header)));
+    fiStreamBuf_Close(stream);
+    return block + sizeof(header);
+}
+
+/** rage_ReloadResource @ 0x820F9208 | size: 0x174 — see rage_LoadResource. */
+void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, int32_t version,
+                          uint32_t* base, uint32_t* size) {
+    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
+    if (stream == nullptr) {
+        return nullptr;
+    }
+    auto* const header = static_cast<ResourceHeader*>(buffer);
+    ReadHeader(stream, header);
+    if (header->m_magic != kResourceMagic) {
+        rage_DebugLog("ReloadBuild(%s): Old format", name);
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+    *size = header->m_size;
+    *base = header->m_base + sizeof(*header);
+    if (static_cast<int32_t>(header->m_size) > bufferSize) {
+        rage_DebugLog("ReloadBuild(%s): Buffer not large enough (%d > %d)", name, header->m_size,
+                      bufferSize);
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+    if (static_cast<int32_t>(header->m_version) != version) {
+        rage_DebugLog("ReloadBuild(%s): Version mismatch, expected %d, got %d", name, version,
+                      header->m_version);
+        fiStreamBuf_Close(stream);
+        return nullptr;
+    }
+
+    fiStreamBuf_Read(stream, header + 1, static_cast<int32_t>(header->m_size - sizeof(*header)));
+    fiStreamBuf_Close(stream);
+    return header + 1;
+}

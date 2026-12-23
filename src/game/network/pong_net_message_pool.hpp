@@ -95,6 +95,10 @@ struct netMessageType {
 };
 
 // Messages of the connection manager; their classes are not part of this code.
+extern netMessageType g_netNotifyDropMessageType;   // @ 0x825D1CA4
+extern netMessageType g_netNotifyConnectFailedMessageType;   // @ 0x825D1CB0
+extern netMessageType g_netNotifyOpenMessageType;   // @ 0x825D1CBC
+extern netMessageType g_netNotifyCloseMessageType;  // @ 0x825D1CC8
 extern netMessageType g_netNotifyKillMessageType;   // @ 0x825D1CD4
 extern netMessageType g_netNotifyAckMessageType;    // @ 0x825D1CE0
 

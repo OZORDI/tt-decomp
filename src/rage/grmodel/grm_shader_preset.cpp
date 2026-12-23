@@ -61,9 +61,9 @@ bool grmShaderPreset::Load(const char* pName) {
     }
     char path[0x100];
     if (g_shaderPresetFolder != nullptr) {
-        _snprintf(path, sizeof(path), "%s/%s", g_shaderPresetFolder, m_pName);
+        rage_snprintf(path, sizeof(path), "%s/%s", g_shaderPresetFolder, m_pName);
     } else {
-        _snprintf(path, sizeof(path), "%s", m_pName);
+        rage_snprintf(path, sizeof(path), "%s", m_pName);
     }
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, path, "sps", 0, true);
     if (pStream == nullptr) {
@@ -91,7 +91,7 @@ bool grmShaderPreset::Load(const char* pName) {
             }
         } else if (strcmp(word, "comment") == 0) {
             rage_free(m_pComment);
-            while (util_5A70(&tokenizer, word, sizeof(word), '\n', 1) == 0) {
+            while (tokenizer.ReadLine(word, sizeof(word), '\n', true) == 0) {
             }
             m_pComment = rage_strDuplicate(word);
         } else {
@@ -169,7 +169,7 @@ void grmShaderPreset::LoadFolder(const char* pPath, int prefixLength) {
             if (s_findData.m_name[0] == '.') {
                 continue;
             }
-            _snprintf(s_path, sizeof(s_path), "%s/%s", pPath, s_findData.m_name);
+            rage_snprintf(s_path, sizeof(s_path), "%s/%s", pPath, s_findData.m_name);
             pDevice->FindFileEnd(search);
             LoadFolder(s_path, prefixLength);
             s_path[pathLength] = '\0';
@@ -178,7 +178,7 @@ void grmShaderPreset::LoadFolder(const char* pPath, int prefixLength) {
         } else {
             const char* const pExtension = strrchr(s_findData.m_name, '.');
             if (pExtension != nullptr && strcmp(pExtension, ".sps") == 0) {
-                _snprintf(s_path, sizeof(s_path), "%s/%s", pPath, s_findData.m_name);
+                rage_snprintf(s_path, sizeof(s_path), "%s/%s", pPath, s_findData.m_name);
                 g_shaderPresetArray[g_shaderPresetCount++].Load(s_path + prefixLength);
                 s_path[pathLength] = '\0';
             }

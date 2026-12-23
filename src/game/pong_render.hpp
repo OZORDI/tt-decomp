@@ -11,66 +11,9 @@
  */
 #pragma once
 #include <stdint.h>
+#include "game/pong_draw_bucket.hpp"
 #include "game/pong_scrn_trans_swipe.hpp"
 #include "game/pong_scrn_trans_crossfade.hpp"
-
-/**
- * pongDrawBucket — one named draw bucket, 0x1D8 bytes in the original.
- *
- * A bucket keeps two lists of renderables. g_phFrameIndex (0x826065DC) selects
- * the list being filled while the other one is drawn.
- * Layout from the constructor @ 0x82224F40 and pongDrawBucket_AddEntry.
- */
-struct pongDrawBucket {
-    struct List {
-        void** m_pEntries;          // +0x00
-        uint16_t m_size;            // +0x04  number of slots, the limit AddEntry checks
-        uint16_t m_capacity;        // +0x06  allocated slots
-    };
-
-    char m_name[0x20];              // +0x00
-    uint32_t m_unk20;               // +0x20
-    List m_lists[2];                // +0x24
-    int32_t m_entryCounts[2];       // +0x34
-    uint32_t m_unk3C;               // +0x3C
-    uint32_t m_unk40;               // +0x40
-    uint8_t m_unk44[2][200];        // +0x44  zeroed by the constructor
-    uint8_t m_unk1D4;               // +0x1D4 1; the manager clears it for buckets 12, 15 and 16
-
-    explicit pongDrawBucket(int size);      // @ 0x82224F40
-    ~pongDrawBucket();                      // @ 0x82225070
-
-    static void InitStatics();              // @ 0x822260B8, not lifted
-    void Load(void* tokenizer);             // @ 0x82225150, not lifted
-};
-
-// ── pongDrawBucketManager  [vtable @ 0x8204E280] ──────────────────────────
-//
-// The set of draw buckets named in "$/tune/settings/bucket.cfg".
-// g_pDrawBucketManager (0x826064F4) points to the single instance.
-// Layout from Load @ 0x82227430, the destructor @ 0x82227300 and AddEntry.
-struct pongDrawBucketManager {
-    uint32_t         m_unk04;               // +0x04
-    pongDrawBucket** m_pBuckets;            // +0x08  heap array [m_numBuckets]
-    uint16_t         m_numBuckets;          // +0x0C  1..32
-    uint16_t         m_bucketCapacity;      // +0x0E  allocated slots of m_pBuckets
-    char             m_configBasename[32];  // +0x10  "bucket"
-    char             m_configExt[32];       // +0x30  "cfg"
-    uint8_t          m_bEnabled;            // +0x50  AddEntry ignores everything while clear
-    uint8_t          m_unk51[7];            // +0x51
-    uint32_t         m_uiBucketMask;        // +0x58  1 << index of the bucket named "UI"
-    uint32_t         m_effectsBucketMask;   // +0x5C  1 << index of the bucket named "Effects"
-    uint8_t          m_unk60[8];            // +0x60
-    uint8_t          m_unk68;               // +0x68  non-zero makes the HUD draw at once instead of queueing
-
-    virtual ~pongDrawBucketManager();       // [0] @ 0x822272B0 (body 0x82227300)
-
-    void Load();                            // @ 0x82227430
-};
-
-// Adds a renderable to every bucket whose bit is set in bucketMask.
-// @ 0x822278D8
-void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);
 
 // ── pongDrawable  [vtable @ 0x8204DB10] ──────────────────────────
 // KNOWN LIMITATION: 14 vtable slots remain unlifted. Tracked addresses:
@@ -122,27 +65,10 @@ struct pongLightGlowSquare {
     virtual void GetTypeName();       // [22] @ 0x8237c8e8 (was PostLoadChildren)
 };
 
-// ── pongPostEffects  [vtable @ 0x820342F0] ──────────────────────────
-struct pongPostEffects {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPostEffects();                  // [0] @ 0x8213f4b0
-};
-
 // ── pongRenderThread  [vtable @ 0x820581D8] ──────────────────────────
 // No virtual methods; real work lives in non-virtual pongRenderThread__Thread state machine. Dtor 0x822C05D8 is non-virtual.
 struct pongRenderThread {
     void**      vtable;           // +0x00
-};
-
-// ── pongRenderable  [vtable @ 0x82030F18] ──────────────────────────
-// Abstract interface marker — concrete subclass supplies dispatch. pongDrawable entries implement this.
-struct pongRenderable {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ── (1 slot, nullsub)
-    virtual void vfn_0();  // [0] nullsub
 };
 
 // ── pongScreenCapture  [vtable @ 0x8205B0EC] ──────────────────────────
@@ -188,101 +114,6 @@ struct pongScrnTransFreezeAndFadeOut {
 
 
 
-// ── pongShadowMap  [vtable @ 0x820346D0] ──────────────────────────
-// Confirmed methods: GenerateShadowMaps
-struct pongShadowMap {
-    void**      vtable;           // +0x00
-
-    // ── header / config block (frequently accessed) @ +0x04..+0x48 ──
-    uint32_t     m_flags;              // +0x04  R:3 W:3 — state/flags
-    uint32_t     m_state;              // +0x08  R:13 W:2 — hottest field (drives logic)
-    uint32_t     m_counter;            // +0x0c  R:1 W:4
-    uint32_t     m_activeLight;        // +0x10  R:1 W:0
-    uint32_t     m_lightMask;          // +0x14  R:3 W:1
-    uint32_t     m_param18;            // +0x18  R:1 W:0
-    uint32_t     m_param1c;            // +0x1c  R:1 W:1
-    uint32_t     m_param20;            // +0x20  R:1 W:0
-    uint32_t     m_param24;            // +0x24  R:1 W:0
-    uint32_t     m_param28;            // +0x28  R:3 W:0
-    uint32_t     m_param2c;            // +0x2c  R:2 W:0
-    uint32_t     m_param30;            // +0x30  R:4 W:1
-    uint32_t     m_param34;            // +0x34  R:3 W:1
-    uint32_t     m_param38;            // +0x38  R:1 W:0
-    uint32_t     m_param3c;            // +0x3c  R:2 W:0
-    uint32_t     m_param40;            // +0x40  R:3 W:0
-    uint32_t     m_param44;            // +0x44  R:2 W:0
-    uint32_t     m_param48;            // +0x48  R:3 W:0
-    uint8_t      _pad4c[0x34];         // padding to +0x80
-
-    // ── uniform / matrix buffer @ +0x80..+0x103 (36 words, init'd in Init) ──
-    // Pattern: mostly W:1 writes, suggesting one-shot initialization of a
-    // contiguous float/matrix block (likely shadow projection matrices).
-    uint32_t     m_matrixBlock[33];    // +0x80..+0x100 — written once at init
-    uint8_t      _pad104[0x0c];        // padding to +0x110
-
-    // ── per-light config block @ +0x110..+0x147 ──
-    uint32_t     m_cfg_110;            // +0x110  R:0 W:1
-    uint32_t     m_cfg_114;            // +0x114  R:2 W:1
-    uint8_t      m_flag_118;           // +0x118  R:0 W:1
-    uint8_t      m_flag_119;           // +0x119  R:0 W:1
-    uint8_t      m_flag_11a;           // +0x11a  R:0 W:1
-    uint8_t      _pad11b[5];           // padding to +0x120
-    uint32_t     m_cfg_120[9];         // +0x120..+0x140 — nine config words
-    uint32_t     m_cfg_144;            // +0x144  R:1 W:1
-    uint8_t      _pad148[0x6c];        // padding to +0x1b4
-
-    // ── secondary read-mostly block @ +0x1b4..+0x1bb ──
-    uint32_t     m_read_1b4;           // +0x1b4  R:2 W:0
-    uint32_t     m_read_1b8;           // +0x1b8  R:1 W:0
-    uint8_t      _pad1bc[0x114];       // padding to +0x2d0
-
-    uint32_t     m_read_2d0;           // +0x2d0  R:1 W:0
-    uint32_t     m_read_2d4;           // +0x2d4  R:1 W:0
-    uint8_t      _pad2d8[0x5b];        // padding to +0x333
-
-    uint8_t      m_flag_333;           // +0x333  R:1 W:0
-    uint8_t      _pad334[0x7c];        // padding to +0x3b0
-
-    uint8_t      m_flag_3b0;           // +0x3b0  R:0 W:1
-    uint8_t      _pad3b1[0x1f];        // padding to +0x3d0
-
-    // ── draw submission block @ +0x3d0..+0x460 ──
-    uint32_t     m_draw_3d0;           // +0x3d0  R:4 W:1
-    uint32_t     m_draw_3d4;           // +0x3d4  R:2 W:1
-    uint32_t     m_draw_3d8;           // +0x3d8  R:0 W:1
-    uint8_t      _pad3dc[0x14];        // padding to +0x3f0
-    uint32_t     m_draw_3f0;           // +0x3f0  R:2 W:0
-    uint32_t     m_draw_3f4;           // +0x3f4  R:1 W:0
-    uint32_t     _pad3f8;              // padding
-    uint32_t     m_draw_3fc;           // +0x3fc  R:1 W:0
-    uint32_t     _pad400;              // padding
-    uint32_t     m_draw_404;           // +0x404  R:2 W:0
-    uint32_t     m_draw_408;           // +0x408  R:1 W:0
-    uint32_t     m_draw_40c;           // +0x40c  R:1 W:0
-    uint32_t     m_draw_410;           // +0x410  R:2 W:0
-    uint32_t     m_draw_414;           // +0x414  R:1 W:0
-    uint32_t     _pad418;              // padding
-    uint32_t     m_draw_41c;           // +0x41c  R:2 W:1
-    uint32_t     m_draw_420;           // +0x420  R:1 W:1
-    uint32_t     m_draw_424;           // +0x424  R:1 W:1
-    uint32_t     _pad428;              // padding
-    uint32_t     m_draw_42c;           // +0x42c  R:1 W:1
-    uint32_t     m_draw_430;           // +0x430  R:1 W:1
-    uint32_t     m_draw_434;           // +0x434  R:0 W:1
-    uint32_t     m_draw_438;           // +0x438  R:0 W:1
-    uint8_t      m_flag_43c;           // +0x43c  R:1 W:0
-    uint8_t      _pad43d[7];           // padding to +0x444
-    uint32_t     m_draw_444;           // +0x444  R:1 W:1
-    uint32_t     m_draw_448;           // +0x448  R:4 W:0 — frequently read
-    uint8_t      _pad44c[0x14];        // padding to +0x460
-    uint32_t     m_tail_460;           // +0x460  R:0 W:1
-
-    // ── virtual methods ──
-    virtual ~pongShadowMap();                  // [0] @ 0x82144660
-
-    // ── non-virtual methods (from debug strings) ──
-    void GenerateShadowMaps();
-};
 
 // ── pongSurface  [vtable @ 0x8204F70C] ──────────────────────────
 // VERIFY render-vs-physics: vfn_1 callees land in ph* namespace — may be collision surface not grcRenderTarget wrapper.

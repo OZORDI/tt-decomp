@@ -3,41 +3,28 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "match_camera.hpp"
 #include "pong_camera.hpp"
+#include "rage/data/dat_parser.hpp"
 
+#include <cmath>
 #include <cstdint>
+
+#include "game/creature/creature_slots.hpp"
+#include "game/data/gd_shot_data.hpp"
+#include "pong_camera_graph.hpp"
+#include "rage/fiAssetManager.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
 
-// The camera that the rest of the game sees.
-struct ActiveCamera {
-    const rage::cmMatrix34* m_pMatrix;       // +0x00
-    bool                    m_isValid;       // +0x04
-    bool                    m_unk05;         // +0x05
-    bool                    m_cameraHasSides;  // +0x06
-};
-
-// The list of camera shots of the loaded data.
-struct CameraShotList {
-    uint8_t  m_unk00[0x28];
-    uint16_t m_shotCount;                    // +0x28
-};
-
 extern "C" {
-// Registers a field for the XML reader. @ 0x82177B60
-void RegisterTuningField(void* pParser, int type, const char* pName, void* pField, int unk1, int unk0);
 extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
+extern uint32_t g_grcDevicePtr;              // @ 0x8260637C  guest address
 }
 
-void PostGameMessage(uint32_t messageId, uint32_t flags, uint32_t param1, uint32_t param2);  // @ 0x8225E6E0
-
-// Not decompiled.
-void pongCameraMgr_22F8_wrh(camBaseCS* pMatchCamera, const rage::cmMatrix34* pMatrix);  // @ 0x821722F8
-void game_7180(pongCineCamMgr* pCinematics);                                          // @ 0x82167180
-void pongCameraMgr_7558(pongCineCamMgr* pCinematics);                                 // @ 0x82167558
-void camShotMgr_6470_h(pongCameraMgr* pManager, const camShot* pShot);                  // @ 0x82166470
+void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 // These globals have names from other files. What they hold is given here.
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
@@ -45,14 +32,38 @@ extern void* g_pCamShotMgr;                  // @ 0x8271A318  camShotMgr*
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera*
 extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* that is being drawn
-extern void* g_pShotDataMgr;                 // @ 0x8271A314  CameraShotList*
+extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
+extern void* g_renderContext;                // @ 0x826063D4
+extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern const char* g_optionNoDof[4];         // @ 0x825CA360  "nodof"
+extern const char* g_optionCamPrintDebug[4]; // @ 0x825CA98C  "camprintdebug"
 extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
 extern uint8_t  lbl_82606419;                // @ 0x82606419  set when a transition follows a finished shot
-extern uint32_t lbl_82606420;                // @ 0x82606420  the last animation a transition started, 4 characters
+extern const char* lbl_82606420;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
+
+/** Part of the object at *0x825EAB28. */
+struct MatchControllersView {
+    uint8_t m_unk00[0x38];
+    int32_t m_controllers[2];                // +0x38  1: someone plays here
+};
+
+/** Part of the object at *0x826063D4. */
+struct RenderFocusView {
+    uint8_t m_unk00[0xFC];
+    bool    m_isDepthOfFieldOn;              // +0xFC
+    float   m_focusDistance;                 // +0x100
+    float   m_unk104;                        // +0x104
+    float   m_focusFalloff;                  // +0x108
+    float   m_focusBlurMax;                  // +0x10C
+};
 
 static pongCameraMgr* GetCameraManager() {
     return static_cast<pongCameraMgr*>(g_pCameraMgr);
+}
+
+static const gdShotDataMgr* GetShotData() {
+    return static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
 }
 
 static ActiveCamera* GetActiveCamera() {
@@ -61,79 +72,29 @@ static ActiveCamera* GetActiveCamera() {
 
 // ── Tuning values ───────────────────────────────────────────────────────────
 
-static const void* FindTuningValue(const char* pName) {
-    cameraTuningTable* pTable = GetCameraManager()->m_pCMCamera->m_pMachine->m_pTuning;
-    return pTable->GetValue(pTable->Find(pName));
+static const rage::cmValue* FindTuningValue(const char* pName) {
+    const rage::cmTuningSet* const pTuning = GetCameraManager()->m_pCMCamera->m_pMachine->m_data.m_pTuning;
+    return pTuning->GetValue(pTuning->FindIndex(pName));
 }
 
 /** pongCameraMgr_GetTuningFloat @ 0x821734D0 (was pongCameraMgr_34D0_2hr) | size: 0x78 */
 float pongCameraMgr_GetTuningFloat(const char* pName) {
-    return *static_cast<const float*>(FindTuningValue(pName));
+    return FindTuningValue(pName)->m_float;
 }
 
 /** pongCameraMgr_GetTuningInt @ 0x82173548 (was pongCameraMgr_3548_2hr) | size: 0x78 */
 uint32_t pongCameraMgr_GetTuningInt(const char* pName) {
-    return *static_cast<const uint32_t*>(FindTuningValue(pName));
+    return static_cast<uint32_t>(FindTuningValue(pName)->m_int);
 }
 
 /** pongCameraMgr_GetTuningBool @ 0x821735C0 (was pongCameraMgr_35C0_2h) | size: 0x78 */
 uint8_t pongCameraMgr_GetTuningBool(const char* pName) {
-    return *static_cast<const uint8_t*>(FindTuningValue(pName));
+    return FindTuningValue(pName)->m_bool;
 }
 
 /** pongCameraMgr_GetTuningVector @ 0x82173638 (was pongCameraMgr_3638_2h) | size: 0x8C */
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
-    return *static_cast<const rage::cmVec4*>(FindTuningValue(pName));
-}
-
-/** cameraShake::LoadTuning @ 0x8216D0C0 | size: 0x128 (was pongCameraMgr_D0C0) */
-void cameraShake::LoadTuning() {
-    m_stompTime = pongCameraMgr_GetTuningFloat("SH_StompTime");
-    m_magnitude = pongCameraMgr_GetTuningFloat("SH_Magnitude");
-    m_rotationAmplitude = pongCameraMgr_GetTuningVector("SH_RotAmp");
-    m_rotationFrequency = pongCameraMgr_GetTuningVector("SH_RotFreq");
-    m_rotationRandom = pongCameraMgr_GetTuningVector("SH_RotRandom");
-    m_translationAmplitude = pongCameraMgr_GetTuningVector("SH_TranAmp");
-    m_translationFrequency = pongCameraMgr_GetTuningVector("SH_TranFreq");
-    m_translationRandom = pongCameraMgr_GetTuningVector("SH_TranRandom");
-    m_isEnabled = pongCameraMgr_GetTuningBool("SH_Enable") != 0;
-    m_isContinuous = pongCameraMgr_GetTuningBool("SH_Continuous") != 0;
-}
-
-/** The time at +0x08 is negative and counts up through the durations. */
-struct DelayedCameraSteps {
-    static constexpr int kStepCount = 18;
-    uint8_t m_unk00[8];
-    float   m_time;                          // +0x08
-    uint8_t m_unk0C[0x30];
-    float   m_durations[kStepCount];         // +0x3C
-    float   m_unk84[kStepCount];             // +0x84
-};
-
-/**
- * pongCameraMgr_3430_2h @ 0x82173430 | size: 0xA0
- *
- * Takes one step out: the part of it that has already passed no longer counts in the
- * time. Called by 0x82172F00, on an object that is not a pongCameraMgr.
- */
-void pongCameraMgr_3430_2h(void* pObject, int step) {
-    DelayedCameraSteps* const pSteps = static_cast<DelayedCameraSteps*>(pObject);
-    float elapsed = -pSteps->m_time;
-
-    float end = 0.0f;
-    for (int i = 0; i <= step; ++i) {
-        const float start = end;
-        end = start + pSteps->m_durations[i];
-        if (end >= elapsed) {
-            break;
-        }
-        if (i == step) {
-            elapsed -= end <= elapsed ? end - start : elapsed - start;
-        }
-    }
-    pSteps->m_time = -elapsed;
-    pSteps->m_durations[step] = 0.0f;
-    pSteps->m_unk84[step] = 0.0f;
+    return FindTuningValue(pName)->m_vector;
 }
 
 // ── pongCameraMgr ───────────────────────────────────────────────────────────
@@ -170,14 +131,13 @@ void pongCameraMgr::Terminate() {
 
 /** pongCameraMgr::Reset @ 0x82166068 | size: 0xAC */
 void pongCameraMgr::Reset() {
-    m_unk38 = 0;
+    m_focusTarget = 0;
     m_pView->Reset();
 
-    m_pCinematics->m_unk04 = 0;
-    m_pCinematics->m_unk08 = 0;
+    m_pCinematics->m_request = pongCineCamMgr::kNoRequest;
+    m_pCinematics->m_state = pongCineCamMgr::kIdle;
     for (pongCamGovernor* pGovernor : m_pCinematics->m_pGovernors) {
-        pGovernor->m_time = 0.0f;
-        pGovernor->m_window = 0.0f;
+        pGovernor->m_query = {0.0f, 0.0f};
     }
 
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
@@ -192,22 +152,21 @@ void pongCameraMgr::Update() {
     m_pCameras[m_currentCamera]->ApplyToViewport();
     pShots->Update();
     if (m_currentCamera != 0) {
-        pongCameraMgr_22F8_wrh(m_pCameras[0], &m_pCameras[m_currentCamera]->m_matrix);
+        m_pMatchCamera->SetMatrix(&m_pCameras[m_currentCamera]->m_matrix);
     }
     m_pView->Update();
 
     lbl_82606419 = 0;
-    lbl_82606420 = 0;
-    game_7180(m_pCinematics);
-    pongCameraMgr_7558(m_pCinematics);
+    lbl_82606420 = nullptr;
+    m_pCinematics->UpdateState();
+    m_pCinematics->UpdateShot();
 
     g_cameraSideFlag1 = 0;
     g_cameraSideFlag0 = 0;
     if (pShots->HasShotChanged()) {
-        const cmCamTunable* pHasSides =
-            cmCamTunables_Find(m_pCMCamera->m_pMachine->m_pTunables, "CameraHasSides");
-        pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_isSet;
-        PostGameMessage(0x81C, 0x40, 0, 0);
+        const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
+        pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
+        PostGameMessage(0x81C, 0x40, 0, nullptr);
     }
 
     camBaseCS* const pCamera = m_pView->m_pCamera;
@@ -234,35 +193,122 @@ extern "C" void pongCameraMgr_6280_g(void* pManager) {
     static_cast<pongCameraMgr*>(pManager)->CaptureFrameViewport();
 }
 
-// ── pongCineCamMgr and what it owns ─────────────────────────────────────────
-
-/** pongCameraState::~pongCameraState @ 0x82167770 | size: 0x78 */
-pongCameraState::~pongCameraState() {
-    delete m_pShuffle;
-}
-
-/** pongCamGovernor::~pongCamGovernor @ 0x821688E0 | size: 0x10C */
-pongCamGovernor::~pongCamGovernor() {
-    for (int i = 0; i < m_stateCount; ++i) {
-        delete m_ppStates[i];
-    }
-    delete[] m_ppStates;
-}
-
-/** pongCineCamMgr::pongCineCamMgr @ 0x82166EA0 | size: 0x134 */
-pongCineCamMgr::pongCineCamMgr() {
-    for (pongCamGovernor*& pGovernor : m_pGovernors) {
-        pGovernor = new pongCamGovernor;
+/** The point that the depth of field follows. */
+static const float* GetFocusPoint(int32_t target) {
+    const CreatureSlots* const pSlots = static_cast<const CreatureSlots*>(g_pGameData);
+    switch (target) {
+        case DOF_TRACK_BALL: {
+            const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
+            return reinterpret_cast<const float*>(static_cast<uintptr_t>(ball) + 0x40);
+        }
+        case DOF_TRACK_PLAYER_B: return pSlots->m_creatureMatrix[pSlots->m_courtSide[1]] + 12;
+        case DOF_TRACK_PLAYER_A: return pSlots->m_creatureMatrix[pSlots->m_courtSide[0]] + 12;
+        default:                 return nullptr;
     }
 }
 
-/** pongCineCamMgr::~pongCineCamMgr @ 0x82167028 | size: 0x88 */
-pongCineCamMgr::~pongCineCamMgr() {
-    delete m_pGovernors[0];
-    delete m_pGovernors[1];
+/** pongCameraMgr::GetFocusDistance @ 0x82166370 | size: 0x100 */
+float pongCameraMgr::GetFocusDistance() const {
+    const float* const pPoint = GetFocusPoint(m_focusTarget);
+    // The original asks the manager in g_pCameraMgr for its view, not this one.
+    const rage::cmVec4& camera = GetCameraManager()->m_pView->m_pCamera->m_matrix.m_aRows[3];
+    const float x = camera.x - pPoint[0];
+    const float y = camera.y - pPoint[1];
+    const float z = camera.z - pPoint[2];
+    return std::sqrt(x * x + y * y + z * z);
+}
+
+/** pongCameraMgr::ApplyShot @ 0x82166470 | size: 0x148 */
+void pongCameraMgr::ApplyShot(const camShot* pShot) {
+    m_pMatchCamera->SetShot(pShot);
+    GetActiveCamera()->m_unk05 = m_pMatchCamera->m_isCameraPosZ;
+
+    RenderFocusView* const pRender = static_cast<RenderFocusView*>(g_renderContext);
+    const bool isAllowed = g_optionNoDof[1] == nullptr;
+    const gdCamData* const pCamera = pShot->m_pDefinition->m_pCam;
+    if (!(pCamera->m_dofFalloffRange >= 0.0f)) {
+        if (isAllowed) {
+            pRender->m_isDepthOfFieldOn = false;
+        }
+        return;
+    }
+    if (isAllowed) {
+        pRender->m_isDepthOfFieldOn = true;
+    }
+    m_focusTarget = pCamera->m_dofTrackingType;
+    pRender->m_focusDistance =
+        m_focusTarget != DOF_TRACK_NONE ? GetFocusDistance() : pCamera->m_dofFocalPlaneDistance;
+    pRender->m_unk104 = 1000.0f;             // @ 0x8202D16C
+    pRender->m_focusFalloff = pCamera->m_dofFalloffRange;
+    pRender->m_focusBlurMax = pCamera->m_dofBlurMax;
+}
+
+// ── ActiveCamera ────────────────────────────────────────────────────────────
+
+/**
+ * ActiveCamera::SelectShot @ 0x821E7BD0 | size: 0xF0
+ *
+ * Both sets have to be gdShotMultiSet nodes: other sets are left alone.
+ */
+void ActiveCamera::SelectShot(int32_t position) const {
+    const MatchControllersView* const pMatch = static_cast<const MatchControllersView*>(g_pGameData);
+    const bool isTwoPlayer = pMatch->m_controllers[0] == 1 && pMatch->m_controllers[1] == 1;
+    const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
+    if (setIndex == -1) return;
+
+    gdShotSet* const pSet = GetShotData()->m_shotSets[setIndex];
+    if (pSet == nullptr || !pSet->IsType(gdShotMultiSet::kTypeId)) return;
+    pSet->SetCurrent(position);
+
+    // One flag for each frame in flight: the picture does not follow on the last.
+    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[0x93 + g_phFrameIndex] = 1;
+
+    camShotMgr* const pShotMgr = static_cast<camShotMgr*>(g_pCamShotMgr);
+    pShotMgr->m_shotSetIndex = setIndex;
+    pShotMgr->SetShot(pSet);
 }
 
 // ── camViewCS ───────────────────────────────────────────────────────────────
+
+/** camBaseCS::camBaseCS @ 0x8216D9B8 | size: 0xE8 */
+camBaseCS::camBaseCS() : m_matrix{}, m_matrix50{} {
+    m_matrix.m_aRows[0].x = m_matrix.m_aRows[1].y = m_matrix.m_aRows[2].z = 1.0f;
+    m_matrix50.m_aRows[0].x = m_matrix50.m_aRows[1].y = m_matrix50.m_aRows[2].z = 1.0f;
+}
+
+/** camBaseCS::RegisterFields @ 0x8216DBB8 | size: 0xF4 */
+void camBaseCS::RegisterFields(void* pParser) {
+    RegisterTuningField(pParser, 6, "BlendTime", &m_blendTime, 1, 0);
+    RegisterTuningField(pParser, 6, "BlendGoal", &m_blendGoal, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraFOV", &m_fieldOfView, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraNear", &m_nearClip, 1, 0);
+    RegisterTuningField(pParser, 6, "CameraFar", &m_farClip, 1, 0);
+    RegisterTuningField(pParser, 1, "IgnoreTimeWarp", &m_isTimeWarpIgnored, 1, 0);
+}
+
+/** camBaseCS::PostLoad @ 0x8216DCB0, a jump to UpdateViewport */
+void camBaseCS::PostLoad() {
+    UpdateViewport();
+}
+
+/** camBaseCS::UpdateViewport @ 0x8216DB10 | size: 0x74 */
+void camBaseCS::UpdateViewport() {
+    if (m_pViewport != nullptr) {
+        m_pViewport->SetPerspective(m_fieldOfView, GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell)),
+                                    m_nearClip, m_farClip);
+    }
+}
+
+/** camBaseCS::GetDirectory @ 0x8216DB00 */
+const char* camBaseCS::GetDirectory() const {
+    return "tune/camera";
+}
+
+/** camBaseCS::Translate @ 0x8216DB88 | size: 0x2C */
+void camBaseCS::Translate(const rage::cmVec4* pOffset) {
+    m_matrix.m_aRows[3] = m_matrix.m_aRows[3] + *pOffset;
+    m_matrix50.m_aRows[3] = m_matrix50.m_aRows[3] + *pOffset;
+}
 
 void camBaseCS::SetView(camViewCS* pView) {
     m_pView = pView;
@@ -271,16 +317,20 @@ void camBaseCS::SetView(camViewCS* pView) {
     }
 }
 
+void camViewCS::CutTo(camBaseCS* pCamera) {
+    if (pCamera != m_pBlendCamera && m_pCamera != m_pBlendCamera) {
+        m_transition = kCut;
+    }
+    m_pCamera = pCamera;
+    pCamera->SetView(this);
+    m_pTargetCamera = nullptr;
+}
+
 /** camViewCS::RegisterFields @ 0x8216CEB0 | size: 0x8C */
 void camViewCS::RegisterFields(void* pParser) {
     RegisterTuningField(pParser, 1, "UseGlobalClip", &m_useGlobalClip, 1, 0);
     RegisterTuningField(pParser, 6, "Clip Near", &m_nearClip, 1, 0);
     RegisterTuningField(pParser, 6, "Clip Far", &m_farClip, 1, 0);
-}
-
-/** camViewCS::GetDirectory @ 0x82177830 | size: 0xC */
-const char* camViewCS::GetDirectory() const {
-    return "tune";
 }
 
 /** camViewCS::GetFileType @ 0x8216CAE8 | size: 0xC */
@@ -331,12 +381,7 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
 
     camBlendCamera* const pBlend = m_pBlendCamera;
     if (pCamera == m_pCamera || pBlend == nullptr) {
-        if (pCamera != pBlend && m_pCamera != pBlend) {
-            m_transition = kCut;
-        }
-        m_pCamera = pCamera;
-        pCamera->SetView(this);
-        m_pTargetCamera = nullptr;
+        CutTo(pCamera);
         return false;
     }
 
@@ -345,8 +390,8 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
             m_pTargetCamera = pCamera;
         } else if (pBlend->m_pNext == pBlend->m_pFrom) {
             camBaseCS* const pFrom = pBlend->m_pFrom;
-            pBlend->m_unkD0 = pFrom->m_blendGoal;
-            pBlend->m_unkD4 = pBlend->m_pView->m_transitionTime * pBlend->m_progress;
+            pBlend->m_startGoal = pFrom->m_blendGoal;
+            pBlend->m_duration = pBlend->m_pView->m_transitionTime * pBlend->m_progress;
             pBlend->m_progress = 1.0f - pBlend->m_progress;
             pBlend->m_pFrom = pBlend->m_pTo;
             pBlend->m_pTo = pFrom;
@@ -365,13 +410,7 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
     pBlend->m_pTo = pCamera;
     pCamera->SetView(pBlend->m_pView);
 
-    camViewCS* const pView = pBlend->m_pView;
-    if (pBlend != pView->m_pBlendCamera && pView->m_pCamera != pView->m_pBlendCamera) {
-        pView->m_transition = kCut;
-    }
-    pView->m_pCamera = pBlend;
-    pBlend->SetView(pView);
-    pView->m_pTargetCamera = nullptr;
+    pBlend->m_pView->CutTo(pBlend);
     pBlend->Start();
 
     m_pTargetCamera = pCamera;
@@ -379,7 +418,29 @@ bool camViewCS::SetCamera(camBaseCS* pCamera, const Callback& callback) {
     return true;
 }
 
+/** camBlendCamera::Start @ 0x821750D0 | size: 0x178 */
+void camBlendCamera::Start() {
+    if (m_pTo == nullptr) {
+        m_pView->CutTo(m_pFrom);
+        return;
+    }
+    if (m_pView->m_transition == camViewCS::kCut || m_pView->m_transitionTime == 0.0f) {
+        m_pView->CutTo(m_pTo);
+        return;
+    }
+    m_progress = 0.0f;
+    m_startGoal = m_pFrom->m_blendGoal;
+    m_duration = m_pView->m_transitionTime;
+    m_pTo->Reset();
+    m_pTo->Update();
+    m_matrix = m_pFrom->m_matrix;
+}
+
 // ── camShotMgr ──────────────────────────────────────────────────────────────
+
+const char* camShot::GetShotName() const {
+    return m_pDefinition->m_pName;
+}
 
 /** camShotMgr::Update @ 0x82165458 | size: 0xC */
 void camShotMgr::Update() {
@@ -389,7 +450,7 @@ void camShotMgr::Update() {
 
 /** camShotMgr::CreateStates @ 0x82165468 | size: 0xF0 */
 void camShotMgr::CreateStates() {
-    m_stateCount = static_cast<const CameraShotList*>(g_pShotDataMgr)->m_shotCount + 1;
+    m_stateCount = GetShotData()->m_shots.m_count + 1;
     m_pStates = new State*[m_stateCount];
     for (int i = 0; i < m_stateCount; ++i) {
         m_pStates[i] = new camShot;
@@ -408,7 +469,7 @@ void camShotMgr::DestroyStates() {
 void camShotMgr::onReset() {
     m_lastState = kNoState;
     m_shotIndex = -1;
-    m_unk1C = -1;
+    m_shotSetIndex = -1;
 }
 
 /** camShotMgr::onIsStateChangeOK @ 0x821655F0 | size: 0x18 */
@@ -418,14 +479,33 @@ bool camShotMgr::onIsStateChangeOK(int state) {
 
 /** camShotMgr::OnTransition @ 0x82165608 | size: 0x98 */
 void camShotMgr::OnTransition() {
-    camShotMgr_6470_h(GetCameraManager(), static_cast<const camShot*>(m_pStates[m_shotIndex + 1]));
+    const camShot* const pShot = static_cast<const camShot*>(m_pStates[m_shotIndex + 1]);
+    GetCameraManager()->ApplyShot(pShot);
+    if (g_optionCamPrintDebug[1] != nullptr) {
+        nop_8240E6D0("shot change: %s", pShot->m_pDefinition->m_pName);
+    }
+}
+
+/** camShotMgr::LoadTuning @ 0x821656A0 | size: 0xC8 */
+void camShotMgr::LoadTuning() {
+    for (int i = 1; i < m_stateCount; ++i) {
+        camShot* const pShot = static_cast<camShot*>(m_pStates[i]);
+        pShot->m_pDefinition = GetShotData()->m_shots[i - 1];
+
+        const char* const pFileName = pShot->m_pDefinition->m_pCam->m_pTuningFileName;
+        if (pFileName != nullptr && *pFileName != '\0') {
+            fiAssetManager_PushFolder(&g_assetManager, "$/tune/camera");
+            pShot->m_pTuning = GetCameraManager()->m_pCMCamera->m_pTuning->LoadDiff(pFileName);
+            --g_assetManager.m_folderDepth;
+        }
+    }
 }
 
 /** camShotMgr::SetShot @ 0x82165768 | size: 0x8C */
-void camShotMgr::SetShot(cameraShotSet* pSet) {
-    const int shot = pSet->GetShotIndex();
+void camShotMgr::SetShot(const gdShotSet* pSet) {
+    const int shot = pSet->GetCurrentShotIndex();
     if (shot == -1) {
-        nop_8240E6D0("shot not found in set: %s", pSet->GetName());
+        nop_8240E6D0("shot not found in set: %s", pSet->GetCurrentShotName());
         return;
     }
     m_shotIndex = shot;

@@ -40,7 +40,7 @@ creditsData::~creditsData() {
 /** creditsData::PostLoadChildren @ 0x8240C188 | size: 0x134 */
 void creditsData::PostLoadChildren() {
     uint32_t cellCount = 0;
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_CELL_DATA)) {
             ++cellCount;
         } else {
@@ -48,11 +48,11 @@ void creditsData::PostLoadChildren() {
         }
     }
 
-    m_ppCells = cellCount != 0 ? new xmlDataNode*[cellCount] : nullptr;
+    m_ppCells = cellCount != 0 ? new xmlNode*[cellCount] : nullptr;
     m_cellCapacity = static_cast<uint16_t>(cellCount);
 
     // m_cellCount is appended to, not reset; the loader starts it at 0.
-    for (xmlDataNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_CELL_DATA)) {
             m_ppCells[m_cellCount++] = child;
         }

@@ -5,7 +5,6 @@
 
 #include "cm_operators.hpp"
 
-extern "C" double jumptable_2B80(const char* text);     // @ 0x82432B80  atof
 
 extern "C" void* g_pGrcTextureFactory;      // @ 0x82606404  the texture factory
 extern "C" uint8_t lbl_8260660D;            // @ 0x8260660D
@@ -22,15 +21,6 @@ Method VirtualFunction(void* object, int slot) {
 }
 
 }  // namespace
-
-/** cmOperatorCtor_6690 @ 0x82186690 | size: 0x68 */
-bool textValue_ReadFloat(const textValue* self, float* pValue) {
-    if (self->m_pText == nullptr || self->m_pText[0] == '\0') {
-        return false;
-    }
-    *pValue = static_cast<float>(jumptable_2B80(self->m_pText));
-    return true;
-}
 
 /** cmOperatorCtor_C220_2hr @ 0x822EC220 | size: 0x74 */
 void* textureFactory_CallSlot2(void* argument) {

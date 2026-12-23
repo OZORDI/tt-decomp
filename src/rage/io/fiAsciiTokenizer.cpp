@@ -18,49 +18,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-extern "C" {
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Names other files link against. The bodies below are NOT reconstructed.
-// ─────────────────────────────────────────────────────────────────────────────
-
-// @ 0x8215CE30 | size: 0xC0. Really an asset-path setup: it passes its second argument to
-// 0x822E26E8 (search-path list at 0x825D0080), copies the third, a string of up to 63
-// characters, to 0x825EBC60, then writes 0xFF000000 to object +0x04 and 0 to byte +0x1CC.
-// TODO: render_loop.c passes two words here that the original treats as string pointers.
-void fiAsciiTokenizer_InitializeTokenizer(void* object) {
-    (void)object;
-}
-
-// @ 0x8222CFA8 | size: 0x1A8. string::assign(begin, end) for a string with a 16-byte inline
-// buffer, end pointer at +0x10 and start pointer at +0x14.
-// TODO: needs the append half at 0x8222D5E8.
-void fiAsciiTokenizer_SetString(void* string, const char* begin, const char* end) {
-    (void)string;
-    (void)begin;
-    (void)end;
-}
-
-// @ 0x82432628 | size: 0x250. The CRT tan().
-float fiAsciiTokenizer_2628_g(float angle) {
-    return static_cast<float>(std::tan(static_cast<double>(angle)));
-}
-
-int fiAsciiTokenizer_0030_g(char* out, const char* format, ...) {
-    va_list args;
-    va_start(args, format);
-    // The original has no buffer size to pass on.
-    const int length = std::vsnprintf(out, INT32_MAX, format, args);
-    va_end(args);
-    return length;
-}
-
-double jumptable_2B80(const char* text) {
-    return std::atof(text);
-}
-
-} // extern "C"
-
 namespace rage {
 
 namespace {
@@ -72,6 +29,10 @@ int ParseInt(const char* text) {
 
 bool IsDigit(char c) {
     return c >= '0' && c <= '9';
+}
+
+bool IsBlank(int character) {
+    return character == ' ' || character == '\t' || character == '\n' || character == '\r' || character == 0;
 }
 
 } // namespace
@@ -108,6 +69,49 @@ void fiAsciiTokenizer::ExpectToken(const char* expected) {
     }
 }
 
+/**
+ * ReadLine @ 0x822E5A70 | size: 0x190
+ *
+ * Blanks at the end of the line are cut off. A comment is left out, but its
+ * semicolon is not. The line feed that ends a line is not counted twice, unlike
+ * in GetToken, and the lookahead character is not used.
+ */
+int fiAsciiTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool skipsBlanks) {
+    int length = 0;
+    bool isAtStart = true;
+    while (length < outSize - 1) {
+        const int character = m_pushbackCount != 0
+            ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
+            : fiStreamBuf_ReadByte(m_pStream);
+        if (character == '\n') {
+            ++m_lineNumber;
+            break;
+        }
+        if (character == -1) {
+            if (length == 0) {
+                length = -1;
+            }
+            break;
+        }
+        if (character == ';') {
+            reinterpret_cast<fiAsciiTokenizerState*>(this)->SkipComment();
+        }
+        if (skipsBlanks && isAtStart && IsBlank(character)) {
+            continue;
+        }
+        out[length++] = static_cast<char>(character);
+        isAtStart = false;
+    }
+
+    while (length > 0 && IsBlank(out[length - 1])) {
+        --length;
+    }
+    if (length >= 0) {
+        out[length] = '\0';
+    }
+    return length;
+}
+
 /** SkipToken @ 0x822E6260 | size: 0x40 */
 void fiAsciiTokenizer::SkipToken() {
     char token[64];
@@ -119,13 +123,13 @@ void fiAsciiTokenizer::SkipToken() {
 // Plain values
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** GetIntTrampoline @ 0x822E5E78 | size: 0x10 */
-int fiAsciiTokenizer::GetIntTrampoline() {
+/** GetByte @ 0x822E5E78 | size: 0x10 */
+int fiAsciiTokenizer::GetByte() {
     return GetInt();
 }
 
-/** vfn_3 @ 0x822E5E78 — shares slot 2's code. */
-int fiAsciiTokenizer::vfn_3() {
+/** GetShort @ 0x822E5E78 — shares slot 2's code. */
+int fiAsciiTokenizer::GetShort() {
     return GetInt();
 }
 
@@ -133,18 +137,17 @@ int fiAsciiTokenizer::vfn_3() {
 int fiAsciiTokenizer::GetInt() {
     char token[32];
     token[0] = '\0';
-    if (GetToken(token, sizeof(token)) != 0 && (token[0] == '-' || IsDigit(token[0]))) {
-        return ParseInt(token);
-    }
-    return 0;
+    const int length = GetToken(token, sizeof(token));
+    return (length != 0 && token[0] == '-') || IsDigit(token[0]) ? ParseInt(token) : 0;
 }
 
 /** GetFloat @ 0x822E5F08 | size: 0x90 */
 float fiAsciiTokenizer::GetFloat() {
     char token[32];
     token[0] = '\0';
-    if (GetToken(token, sizeof(token)) != 0 && (token[0] == '-' || token[0] == '.' || IsDigit(token[0]))) {
-        return static_cast<float>(jumptable_2B80(token));
+    const int length = GetToken(token, sizeof(token));
+    if ((length != 0 && token[0] == '-') || token[0] == '.' || IsDigit(token[0])) {
+        return static_cast<float>(std::atof(token));
     }
     return 0.0f;
 }
@@ -358,7 +361,7 @@ bool fiAsciiTokenizer::WriteText(const char* text, int length) {
 bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
+    const int length = std::sprintf(text, "%g\t%g\t%g\t%g ", value[0], value[1], value[2], value[3]);
     return WriteText(text, length);
 }
 
@@ -366,7 +369,7 @@ bool fiAsciiTokenizer::WriteVector4(const float value[4]) {
 bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
+    const int length = std::sprintf(text, "%.8g\t%.8g\t%.8g ", value[0], value[1], value[2]);
     return WriteText(text, length);
 }
 
@@ -374,7 +377,7 @@ bool fiAsciiTokenizer::WriteVector3(const float value[3]) {
 bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
     char text[128];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%.8g\t%.8g ", value[0], value[1]);
+    const int length = std::sprintf(text, "%.8g\t%.8g ", value[0], value[1]);
     return WriteText(text, length);
 }
 
@@ -382,7 +385,7 @@ bool fiAsciiTokenizer::WriteVector2(const float value[2]) {
 bool fiAsciiTokenizer::WriteFloat(float value) {
     char text[64];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%.8g ", value);
+    const int length = std::sprintf(text, "%.8g ", value);
     return WriteText(text, length);
 }
 
@@ -390,7 +393,7 @@ bool fiAsciiTokenizer::WriteFloat(float value) {
 bool fiAsciiTokenizer::WriteInt(int value) {
     char text[64];
     m_lineState = kMidLine;
-    const int length = fiAsciiTokenizer_0030_g(text, "%d ", value);
+    const int length = std::sprintf(text, "%d ", value);
     return WriteText(text, length);
 }
 
@@ -419,6 +422,38 @@ bool fiAsciiTokenizer::WriteStringPadded(const char* text, unsigned tabCount) {
 /** WriteString @ 0x822E6D00 | size: 0x18 */
 bool fiAsciiTokenizer::WriteString(const char* text) {
     return WriteStringPadded(text, 0);
+}
+
+/** fiAsciiTokenizer::Print @ 0x822E5D48 | size: 0x80 — the text may have up to 511 characters, which is not checked. */
+bool fiAsciiTokenizer::Print(const char* format, ...) {
+    m_lineState = kMidLine;
+    char text[512];
+    va_list arguments;
+    va_start(arguments, format);
+    std::vsprintf(text, format, arguments);
+    va_end(arguments);
+    return WriteStringPadded(text, 0);
+}
+
+/** fiAsciiTokenizer::PrintLine @ 0x822E5DC8 | size: 0xB0 — Print with the tabs before it and the end of the line. */
+bool fiAsciiTokenizer::PrintLine(const char* format, ...) {
+    WriteIndent();
+    char text[512];
+    va_list arguments;
+    va_start(arguments, format);
+    std::vsprintf(text, format, arguments);
+    va_end(arguments);
+    const bool isWritten = WriteStringPadded(text, 0);
+    WriteNewLine();
+    return isWritten;
+}
+
+bool fiAsciiTokenizer::WriteByte(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
+}
+
+bool fiAsciiTokenizer::WriteShort(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
 }
 
 } // namespace rage

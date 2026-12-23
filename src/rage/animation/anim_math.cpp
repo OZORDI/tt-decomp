@@ -9,6 +9,7 @@
 #include <cstring>
 
 void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
+
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750 - all zero, the original's "0 - v" operand
 
 static const float kPi      = 3.1415927410125732f;  // @ 0x82079B30
@@ -217,6 +218,24 @@ void Matrix_FromEulersXYZ(void* matrix, void* eulers) {
     m[6]  = cy * sx;
     m[8]  = cz * sy * cx + sz * sx;
     m[9]  = sz * sy * cx - cz * sx;
+    m[10] = cy * cx;
+}
+
+/** Matrix_FromEulersZXY @ 0x8214D4F0 | size: 0x124 */
+void Matrix_FromEulersZXY(float* m, const float* eulers) {
+    float sx = 0.0f, cx = 1.0f, sy = 0.0f, cy = 1.0f, sz = 0.0f, cz = 1.0f;
+    if (eulers[0] != 0.0f) ph_SinCos(&cx, &sx, eulers[0]);
+    if (eulers[1] != 0.0f) ph_SinCos(&cy, &sy, eulers[1]);
+    if (eulers[2] != 0.0f) ph_SinCos(&cz, &sz, eulers[2]);
+
+    m[0]  = fmaf(sz * sy, sx, cz * cy);
+    m[1]  = sz * cx;
+    m[2]  = fmaf(sz * cy, sx, -(cz * sy));
+    m[4]  = fmaf(cz * sy, sx, -(sz * cy));
+    m[5]  = cz * cx;
+    m[6]  = fmaf(cz * cy, sx, sz * sy);
+    m[8]  = sy * cx;
+    m[9]  = -sx;
     m[10] = cy * cx;
 }
 

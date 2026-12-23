@@ -5,6 +5,7 @@
 #include "aud_voice.hpp"
 
 extern "C" void* rage_strDuplicate(const char* pString);  // @ 0x820C29E0
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
 
 namespace rage {
 
@@ -21,9 +22,13 @@ void audVoiceStream::CreateVoices(int32_t count, const char* pPath) {
     }
 }
 
-/** audVoiceStream::GetStreamRef @ 0x82163D28 | size: 0x60 — logs "out of free streams" when there is none. */
+/** audVoiceStream::GetStreamRef @ 0x82163D28 | size: 0x60 — null when there is none. */
 audVoice* audVoiceStream::GetStreamRef() {
-    return g_audFreeStreamVoices.Take();
+    audVoice* const pVoice = g_audFreeStreamVoices.Take();
+    if (!pVoice && audIsEnabled()) {
+        rage_DebugLog("audVoiceStream::GetStreamRef out of free streams");
+    }
+    return pVoice;
 }
 
 /**
@@ -62,9 +67,10 @@ void audVoiceStream::Send(uint16_t commandId, uint32_t value) {
     audDriver_Send(kAudCommandStream, commandId, aParams, 2);
 }
 
-/** audVoiceStream::Prime @ 0x82163E50 | size: 0x84 — logs a message when the bank is not resident. */
+/** audVoiceStream::Prime @ 0x82163E50 | size: 0x84 */
 void audVoiceStream::Prime(const audBankEntry* pEntry) {
     if (pEntry->m_bank == -1) {
+        rage_DebugLog("audVoiceStream::Prime - bank not resident for audBankEntry (%p)", pEntry);
         return;
     }
     const uint32_t aParams[] = {m_pRef->m_handle, static_cast<uint32_t>(pEntry->m_bank),
@@ -73,14 +79,15 @@ void audVoiceStream::Prime(const audBankEntry* pEntry) {
     m_pRef->m_state = kAudStreamRequested;
 }
 
-/** audVoiceStream::PlayByEntry @ 0x82163ED8 | size: 0xC8 — logs a message when the bank is not resident. */
+/** audVoiceStream::PlayByEntry @ 0x82163ED8 | size: 0xC8 */
 void audVoiceStream::PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume,
                                  float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
     if (pEntry->m_bank == -1) {
+        rage_DebugLog("audVoiceStream::PlayByEntry - bank not resident for audBankEntry (%p)", pEntry);
         return;
     }
-    audStream_Play(m_pRef, pEntry->m_bank, pEntry->m_sound,
-                   {volume, reverbVolume, effectVolume, audRatioToOctaves(pitch), is3d, unk, useGlobalEffects});
+    audStream_Play(m_pRef, pEntry->m_bank, pEntry->m_sound, volume, reverbVolume, effectVolume,
+                   audRatioToOctaves(pitch), is3d, unk, useGlobalEffects);
 }
 
 /** audVoiceStream::PlayFile @ 0x82163FA0 | size: 0x7C — the pitch is ignored. */
@@ -146,18 +153,22 @@ void audVoiceStream::SetRelativePosition(float x, float y, float z) {
     audStream_SetPosition(m_pRef, x, y, z, true);
 }
 
-/** audVoiceStream::SetReverbVolume @ 0x821643F0 | size: 0x88 — logs a message when the bank is not resident. */
+/** audVoiceStream::SetReverbVolume @ 0x821643F0 | size: 0x88 */
 void audVoiceStream::SetReverbVolume(const audBankEntry* pEntry, float volume) {
-    if (pEntry->m_bank != -1) {
-        Send(kAudStreamSetReverbVolume, audLevelToDriver(volume));
+    if (pEntry->m_bank == -1) {
+        rage_DebugLog("audVoiceStream::SetReverbVolume - bank not resident for stream entry (%p)", pEntry);
+        return;
     }
+    Send(kAudStreamSetReverbVolume, audLevelToDriver(volume));
 }
 
-/** audVoiceStream::SetEffectVolume @ 0x82164478 | size: 0x88 — logs a message when the bank is not resident. */
+/** audVoiceStream::SetEffectVolume @ 0x82164478 | size: 0x88 */
 void audVoiceStream::SetEffectVolume(const audBankEntry* pEntry, float volume) {
-    if (pEntry->m_bank != -1) {
-        Send(kAudStreamSetEffectVolume, audLevelToDriver(volume));
+    if (pEntry->m_bank == -1) {
+        rage_DebugLog("audVoiceStream::SetEffectVolume - bank not resident for stream entry (%p)", pEntry);
+        return;
     }
+    Send(kAudStreamSetEffectVolume, audLevelToDriver(volume));
 }
 
 /** audVoiceStream::SetEffect @ 0x82164500 | size: 0x60 */

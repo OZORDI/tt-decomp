@@ -110,6 +110,59 @@ int32_t WaveEntry::SamplesToMs(uint32_t samples) const {
     return static_cast<int32_t>(static_cast<int64_t>(samples) * 1000 / sampleRate);
 }
 
+// Expanded inline in the original.
+uint32_t WaveEntry::GetBytesPerSample() const {
+    return GetChannelCount() * ((m_format & 0x80000000) != 0 ? 2 : 1);
+}
+
+/** WaveEntry::GetSampleCount @ 0x82451FD0 | size: 0x74 */
+uint32_t WaveEntry::GetSampleCount() const {
+    return IsPcm() ? m_playLength / GetBytesPerSample() : m_flagsAndDuration >> 4;
+}
+
+/** WaveEntry::GetLoopEndSample @ 0x82451ED8 | size: 0x84 */
+uint32_t WaveEntry::GetLoopEndSample() const {
+    return GetLoopEnd() / GetBytesPerSample();
+}
+
+/**
+ * WaveEntry::GetLoopSampleCount @ 0x824520F0 | size: 0x160
+ * For XMA, the number of samples between the start and the sum of start and end.
+ */
+uint32_t WaveEntry::GetLoopSampleCount() const {
+    if (IsPcm()) {
+        return GetLoopEndSample();
+    }
+    const uint32_t start = GetLoopStart();
+    return (GetLoopEnd() + start) / GetBytesPerSample() - start / GetBytesPerSample();
+}
+
+/**
+ * WaveEntry::GetLoops @ 0x82451C40 | size: 0xDC
+ * An XMA wave has a loop for each of its streams. The original takes their number from the channels, and so can read
+ * beyond the end of the entry.
+ */
+Result WaveEntry::GetLoops(WaveBuffer* buffer) const {
+    if (IsPcm()) {
+        buffer->m_loops[0].m_start = m_loopLength == 0 ? 0 : m_loopStart;
+        buffer->m_loops[0].m_length = m_loopLength == 0 ? m_playLength : m_loopLength;
+        return kOk;
+    }
+    const uint32_t count = GetChannelCount();
+    if (count > sizeof(buffer->m_loops) / sizeof(buffer->m_loops[0])) {
+        return kInvalidArg;
+    }
+    const uint32_t* source = &m_loopStart;
+    for (uint32_t i = 0; i < count; ++i, source += 2) {
+        WaveBuffer::Loop& loop = buffer->m_loops[i];
+        loop.m_start = source[0];
+        loop.m_length = source[1] >> 4;
+        loop.m_unk08 = (source[1] >> 2) & 3;
+        loop.m_unk09 = (source[1] & 3) + 1;
+    }
+    return kOk;
+}
+
 // ── wave bank queries ───────────────────────────────────────────────────────
 
 /** WaveBank::GetWave @ 0x82455EB0 | size: 0x90 */
@@ -130,8 +183,8 @@ Result WaveBank::GetWave(uint16_t index, WaveReference* reference) {
 Result WaveBank::GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loopMs) {
     WaveReference wave = {};
     GetWave(index, &wave);
-    *totalMs = wave.m_entry.SamplesToMs(atSingleton_1FD0_p42(&wave.m_entry, &wave.m_pBank));
-    *loopMs = wave.m_entry.SamplesToMs(msgMsgSink_20F0(&wave.m_entry, &wave.m_pBank));
+    *totalMs = wave.m_entry.SamplesToMs(wave.m_entry.GetSampleCount());
+    *loopMs = wave.m_entry.SamplesToMs(wave.m_entry.GetLoopSampleCount());
     return kOk;
 }
 
@@ -307,7 +360,7 @@ Result WaveBank::AllocateStreamBuffers(uint16_t index, GuestPtr<WaveBuffer>* fir
         if (allowSingle && bufferCount == 1) {
             result = buffers[0]->Allocate(bufferSize, allowSingle);
             // Fills in the loop fields; its own result is ignored.
-            msgMsgSink_1C40_wrh(&wave.m_entry, buffers[0]);
+            wave.m_entry.GetLoops(buffers[0]);
         } else {
             for (int32_t i = 0; i < bufferCount && result >= 0; ++i) {
                 result = buffers[i]->Allocate(bufferSize, false);

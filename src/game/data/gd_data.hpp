@@ -89,38 +89,6 @@ struct gdAudData {
     virtual void GetTypeName();       // [22] @ 0x822175f8 (was PostLoadChildren)
 };
 
-// ── gdCamData  [vtable @ 0x8204C1A4] ──────────────────────────
-struct gdCamData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdCamData();                  // [0] @ 0x82217858
-    virtual void PostLoadProperties();  // [2] @ 0x82217ba0 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x822178d0 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x822179f8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x82217918 (was PostLoadChildren)
-};
-
-namespace gdCamDataInner {
-
-// ── gdCamData::xmlNodeStructCamType  [vtable @ 0x8204C208] ──────────────────────────
-struct xmlNodeStructCamType {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void GetNames();  // [5] @ 0x82217838 (was vfn_5)
-};
-
-// ── gdCamData::xmlNodeStructSubCamType  [vtable @ 0x8204C230] ──────────────────────────
-struct xmlNodeStructSubCamType {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void GetNames();  // [5] @ 0x82217848 (was vfn_5)
-};
-
-} // namespace gdCamDataInner
-
 // ── gdDrillServingData  [vtable @ 0x820410C4] ──────────────────────────
 // Confirmed methods: PostLoadProperties
 struct gdDrillServingData {
@@ -130,17 +98,6 @@ struct gdDrillServingData {
     virtual void IsType();              // [20] @ 0x821ded38 (was PostLoadProperties)
     virtual void GetTypeName();       // [22] @ 0x821ded90 (was PostLoadChildren)
 
-};
-
-// ── gdEnvelope  [vtable @ 0x82049734] ──────────────────────────
-struct gdEnvelope {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdEnvelope();                  // [0] @ 0x8220bb20
-    virtual void IsType();              // [20] @ 0x8220ca08 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8220cb08 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8220ca50 (was PostLoadChildren)
 };
 
 // ── gdITZData  [vtable @ 0x8204A934] ──────────────────────────
@@ -179,14 +136,6 @@ struct gdInputSeq {
 
     // ── virtual methods ──
     virtual ~gdInputSeq();                  // [0] @ 0x8220d260
-};
-
-// ── gdLogicalClipDataMgr  [vtable @ 0x82049800] ──────────────────────────
-struct gdLogicalClipDataMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdLogicalClipDataMgr();                  // [0] @ 0x8220cc08
 };
 
 // ── gdMovieData  [vtable @ 0x82075FB4] ──────────────────────────
@@ -250,21 +199,7 @@ struct gdOptionsValues {
     void**      vtable;           // +0x00
 };
 
-// ── gdPatternBank  [vtable @ 0x8203D22C] ──────────────────────────
-struct gdPatternBank {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPatternBank();                  // [0] @ 0x821cad70
-};
-
-// ── gdPatternSet  [vtable @ 0x8204911C] ──────────────────────────
-struct gdPatternSet {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPatternSet();                  // [0] @ 0x821f9920
-};
+// gdPatternBank and gdPatternSet are in game/camera/gd_pattern_set.hpp.
 
 // ── gdPlyrAttr  [vtable @ 0x82049F1C] ──────────────────────────
 struct gdPlyrAttr {
@@ -387,19 +322,6 @@ struct gdTourneySaveData {
 struct gdTourneySaveValues {
     void**      vtable;           // +0x00
 };
-
-// ── gdViewData  [vtable @ 0x8204C29C] ──────────────────────────
-struct gdViewData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdViewData();                  // [0] @ 0x82217d60
-    virtual void PostLoadProperties();  // [2] @ 0x82217f68 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x82217dc8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x82217eb8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x82217e10 (was PostLoadChildren)
-};
-
 
 ////////////////////////////////////////////////////////////////////////////////
 // RAGE Serialization System

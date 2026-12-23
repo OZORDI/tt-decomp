@@ -112,6 +112,16 @@ struct grcResourceMap {
         return GetCurrent() != nullptr && pointer != nullptr && GetCurrent()->Contains(&pointer);
     }
 
+    /** Constructor of a pointer in a file. Null in any object that is not a part of it. @ 0x82121B00 */
+    template <class T>
+    static void PlacePointer(T*& pointer) {
+        if (GetCurrent() != nullptr && GetCurrent()->Contains(&pointer)) {
+            GetCurrent()->Fixup(pointer);
+        } else {
+            pointer = nullptr;
+        }
+    }
+
     uint32_t GetOffset(uint32_t address) const { return m_offsets[(address - m_fileBase) / m_segmentSize]; }
     template <class T>
     void Fixup(T*& pointer) const {
@@ -236,8 +246,10 @@ struct grcTextureDictionary {
     int32_t               m_refCount;    // +0x08
     uint32_t*             m_pHashes;     // +0x0C
     uint16_t              m_count;       // +0x10
-    uint16_t              m_unk12;       // +0x12
+    uint16_t              m_capacity;    // +0x12
     grcTexture**          m_ppTextures;  // +0x14
+    uint16_t              m_textureCount;     // +0x18
+    uint16_t              m_textureCapacity;  // +0x1A
 
     void AddRef() { ++m_refCount; }
     /** @ 0x820C36A8, shared with other classes */
@@ -249,7 +261,8 @@ struct grcTextureDictionary {
         return m_refCount;
     }
     int  Find(uint32_t hash) const;      // -1 = not there
-    bool Add(const char* pName, grcTexture* pTexture);                                // @ 0x820C3540
+    /** Returns false if there is a texture with this name, or the same hash. There must be room. @ 0x820C3540 */
+    bool Add(const char* pName, grcTexture* pTexture);
     /** Changes g_pTextureDictionary. @ 0x820C34E8, shared with other classes */
     static void SetCurrent(grcTextureDictionary* pDictionary);
 };

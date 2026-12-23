@@ -10,7 +10,7 @@ namespace rage {
 // Compatibility name retained for existing tokenizer callers. All buffered IO
 // behavior is implemented once, in fiStreamBuf.cpp.
 int ResetStreamBuffer(fiStreamBuf* stream, std::int32_t position) {
-    if (stream == nullptr || stream->m_pDevice == nullptr || stream->m_pDevice->m_pDispatch == nullptr) {
+    if (stream == nullptr || stream->m_pDevice == nullptr) {
         return -1;
     }
     return fiStreamBuf_Reset(stream, position);

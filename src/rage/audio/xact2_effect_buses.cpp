@@ -14,7 +14,7 @@
 #include "aud_text_file.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
-extern "C" int  _snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
+extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
 extern "C" int  _stricmp(const char* a, const char* b);                       // @ 0x82433A40
 
 namespace rage {
@@ -152,7 +152,7 @@ void xact2CreateGlobalEffect(const char* pName) {
 
     const bool hasEffect = _stricmp(pName, "none") != 0;
     int32_t managerIndex = -1;
-    _snprintf(s_aGlobalEffectName, sizeof(s_aGlobalEffectName), "%s", pName);
+    rage_snprintf(s_aGlobalEffectName, sizeof(s_aGlobalEffectName), "%s", pName);
     if (hasEffect) {
         managerIndex = g_audEffectManager->FindEffect(pName);
         rage_DebugLog("[xact2System] Creating global effect bus with '%s' (managerIndex %d)...", pName, managerIndex);

@@ -9,15 +9,17 @@
  */
 
 #include "xam/kernel.h"
+#include "kernel_object.h"
 
 #include <errno.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
+#include <stdbool.h>
 #include <stdlib.h>
 #include <time.h>
 
-enum { kSemaphoreObject = 5, kThreadObject = 6 };
+enum { kSemaphoreObject = 5, kThreadObject = 6, kFileObject = 7 };
 
 typedef struct KernelObject {
     DISPATCHER_HEADER m_header;     /* must be first */
@@ -27,9 +29,15 @@ typedef struct KernelObject {
     uint32_t m_suspendCount;
     uint32_t m_affinity;
     uint32_t m_exitCode;
+    uint32_t m_threadId;
+    int32_t m_priority;             /* only recorded */
+    struct KernelObject* m_pNextThread;
     void (*m_pXapiThreadStartup)(void* start, void* context);
     void (*m_pStart)(void* context);
     void* m_pContext;
+    /* Files, see kernel_file.c */
+    void* m_pFile;
+    void (*m_pDestroyFile)(void* file);
 } KernelObject;
 
 static pthread_mutex_t s_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -57,6 +65,9 @@ static KernelObject* NewObject(uint8_t type, int32_t signalState)
 static void ReleaseLocked(KernelObject* object)
 {
     if (--object->m_refCount == 0) {
+        if (object->m_pDestroyFile != NULL) {
+            object->m_pDestroyFile(object->m_pFile);
+        }
         free(object);
     }
 }
@@ -119,6 +130,29 @@ NTSTATUS NtClose(HANDLE Handle)
     return status;
 }
 
+NTSTATUS KernelObject_OpenFile(void* file, void (*destroy)(void* file), HANDLE* handle)
+{
+    KernelObject* const object = NewObject(kFileObject, 1);     /* transfers are always complete */
+    if (object == NULL) {
+        destroy(file);
+        return (NTSTATUS)STATUS_NO_MEMORY;
+    }
+    object->m_pFile = file;
+    object->m_pDestroyFile = destroy;
+    return OpenHandle(object, handle);
+}
+
+void* KernelObject_GetFile(HANDLE handle, void** object)
+{
+    KernelObject* const found = ReferenceHandle(handle);
+    if (found != NULL && found->m_header.Type != kFileObject) {
+        ObDereferenceObject(found);
+        return NULL;
+    }
+    *object = found;
+    return found != NULL ? found->m_pFile : NULL;
+}
+
 NTSTATUS ObReferenceObjectByHandle(HANDLE Handle, void* ObjectType, void** Object)
 {
     (void)ObjectType;
@@ -161,6 +195,74 @@ static struct timespec GetDeadline(int64_t timeout)
     };
 }
 
+static _Thread_local KernelObject* t_thread;    /* NULL in threads made elsewhere */
+
+/**
+ * Stops the calling thread while its suspend count is above 0. A host thread
+ * cannot be stopped from outside, so NtSuspendThread takes effect here: when the
+ * thread next waits or sleeps.
+ */
+static void ObeySuspendLocked(void)
+{
+    while (t_thread != NULL && t_thread->m_suspendCount != 0) {
+        pthread_cond_wait(&s_changed, &s_mutex);
+    }
+}
+
+/** Takes what a successful wait takes: an automatic event or one semaphore count. */
+static void ConsumeSignal(DISPATCHER_HEADER* header)
+{
+    if (header->Type == SynchronizationEvent) {
+        header->SignalState = 0;
+    } else if (header->Type == kSemaphoreObject) {
+        --header->SignalState;
+    }
+}
+
+/** Index of the first signalled object, or -1. With waitAll: 0 if all are. */
+static int32_t FindSignalled(DISPATCHER_HEADER* const* objects, uint32_t count, bool waitAll)
+{
+    for (uint32_t i = 0; i < count; ++i) {
+        const bool signalled = objects[i]->SignalState > 0;
+        if (signalled != waitAll) {
+            return waitAll ? -1 : (int32_t)i;
+        }
+    }
+    return waitAll ? 0 : -1;
+}
+
+/** Returns the index of the object that ended the wait, or STATUS_TIMEOUT. */
+static NTSTATUS WaitForObjects(DISPATCHER_HEADER* const* objects, uint32_t count, bool waitAll,
+                               const LARGE_INTEGER* timeout)
+{
+    const struct timespec deadline = timeout != NULL ? GetDeadline(*timeout) : (struct timespec){0};
+    bool timedOut = false;
+
+    pthread_mutex_lock(&s_mutex);
+    ObeySuspendLocked();
+    int32_t index = FindSignalled(objects, count, waitAll);
+    while (index < 0 && !timedOut) {
+        if (timeout == NULL) {
+            pthread_cond_wait(&s_changed, &s_mutex);
+        } else {
+            timedOut = *timeout == 0 ||
+                       pthread_cond_timedwait(&s_changed, &s_mutex, &deadline) == ETIMEDOUT;
+        }
+        ObeySuspendLocked();
+        /* The state may have changed just as the time ran out. */
+        index = FindSignalled(objects, count, waitAll);
+    }
+    if (index >= 0) {
+        for (uint32_t i = 0; i < count; ++i) {
+            if (waitAll || i == (uint32_t)index) {
+                ConsumeSignal(objects[i]);
+            }
+        }
+    }
+    pthread_mutex_unlock(&s_mutex);
+    return index >= 0 ? (NTSTATUS)index : (NTSTATUS)STATUS_TIMEOUT;
+}
+
 NTSTATUS KeWaitForSingleObject(void* Object, uint32_t WaitReason, uint32_t WaitMode,
                                uint32_t Alertable, LARGE_INTEGER* Timeout)
 {
@@ -169,31 +271,7 @@ NTSTATUS KeWaitForSingleObject(void* Object, uint32_t WaitReason, uint32_t WaitM
     (void)Alertable;
 
     DISPATCHER_HEADER* const header = (DISPATCHER_HEADER*)Object;
-    const struct timespec deadline = Timeout != NULL ? GetDeadline(*Timeout) : (struct timespec){0};
-    NTSTATUS status = STATUS_SUCCESS;
-
-    pthread_mutex_lock(&s_mutex);
-    while (header->SignalState <= 0) {
-        if (Timeout == NULL) {
-            pthread_cond_wait(&s_changed, &s_mutex);
-        } else if (*Timeout == 0 ||
-                   pthread_cond_timedwait(&s_changed, &s_mutex, &deadline) == ETIMEDOUT) {
-            /* The state may have changed just as the time ran out. */
-            if (header->SignalState <= 0) {
-                status = STATUS_TIMEOUT;
-            }
-            break;
-        }
-    }
-    if (status == STATUS_SUCCESS) {
-        if (header->Type == SynchronizationEvent) {
-            header->SignalState = 0;
-        } else if (header->Type == kSemaphoreObject) {
-            --header->SignalState;
-        }
-    }
-    pthread_mutex_unlock(&s_mutex);
-    return status;
+    return WaitForObjects(&header, 1, false, Timeout);
 }
 
 NTSTATUS NtWaitForSingleObjectEx(HANDLE Handle, uint32_t WaitMode, uint32_t Alertable,
@@ -205,6 +283,36 @@ NTSTATUS NtWaitForSingleObjectEx(HANDLE Handle, uint32_t WaitMode, uint32_t Aler
     }
     const NTSTATUS status = KeWaitForSingleObject(object, 0, WaitMode, Alertable, Timeout);
     ObDereferenceObject(object);
+    return status;
+}
+
+NTSTATUS NtWaitForMultipleObjectsEx(uint32_t Count, const HANDLE* Handles, uint32_t WaitType,
+                                    uint32_t WaitMode, uint32_t Alertable, LARGE_INTEGER* Timeout)
+{
+    enum { kWaitAny = 1, kMaximumWaitObjects = 64 };
+    (void)WaitMode;
+    (void)Alertable;
+
+    if (Count == 0 || Count > kMaximumWaitObjects) {
+        return (NTSTATUS)STATUS_INVALID_PARAMETER;
+    }
+    DISPATCHER_HEADER* objects[kMaximumWaitObjects];
+    NTSTATUS status = STATUS_SUCCESS;
+    uint32_t opened = 0;
+    for (; opened < Count; ++opened) {
+        KernelObject* const object = ReferenceHandle(Handles[opened]);
+        if (object == NULL) {
+            status = (NTSTATUS)STATUS_INVALID_HANDLE;
+            break;
+        }
+        objects[opened] = &object->m_header;
+    }
+    if (status == STATUS_SUCCESS) {
+        status = WaitForObjects(objects, Count, WaitType != kWaitAny, Timeout);
+    }
+    while (opened > 0) {
+        ObDereferenceObject(objects[--opened]);
+    }
     return status;
 }
 
@@ -234,10 +342,9 @@ int32_t KeResetEvent(void* Event)
     return SetSignalState((DISPATCHER_HEADER*)Event, 0);
 }
 
-NTSTATUS NtCreateEvent(HANDLE* EventHandle, uint32_t DesiredAccess, void* ObjectAttributes,
+NTSTATUS NtCreateEvent(HANDLE* EventHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
                        uint32_t EventType, uint32_t InitialState)
 {
-    (void)DesiredAccess;
     (void)ObjectAttributes;
 
     if (EventHandle == NULL || EventType > SynchronizationEvent) {
@@ -273,10 +380,9 @@ NTSTATUS NtClearEvent(HANDLE EventHandle)
 
 /* ── Semaphores ──────────────────────────────────────────────────────────── */
 
-NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, uint32_t DesiredAccess,
-                           void* ObjectAttributes, int32_t InitialCount, int32_t MaximumCount)
+NTSTATUS NtCreateSemaphore(HANDLE* SemaphoreHandle, const OBJECT_ATTRIBUTES* ObjectAttributes,
+                           int32_t InitialCount, int32_t MaximumCount)
 {
-    (void)DesiredAccess;
     (void)ObjectAttributes;
 
     if (SemaphoreHandle == NULL || InitialCount < 0 || MaximumCount <= 0 ||
@@ -320,12 +426,61 @@ NTSTATUS NtReleaseSemaphore(HANDLE SemaphoreHandle, int32_t ReleaseCount, int32_
 
 /* ── Threads ─────────────────────────────────────────────────────────────── */
 
-static _Thread_local KernelObject* t_thread;    /* NULL in threads made elsewhere */
+static KernelObject* s_threads;                 /* running threads, for the look-up by number */
+static atomic_uint s_nextThreadId = 1;
+
+uint32_t KeGetCurrentThreadId(void)
+{
+    static _Thread_local uint32_t t_threadId = 0;
+
+    if (t_threadId == 0) {
+        t_threadId = t_thread != NULL ? t_thread->m_threadId : atomic_fetch_add(&s_nextThreadId, 1u);
+    }
+    return t_threadId;
+}
+
+NTSTATUS ObLookupThreadByThreadId(uint32_t ThreadId, void** Thread)
+{
+    pthread_mutex_lock(&s_mutex);
+    KernelObject* thread = s_threads;
+    while (thread != NULL && thread->m_threadId != ThreadId) {
+        thread = thread->m_pNextThread;
+    }
+    if (thread != NULL) {
+        ++thread->m_refCount;
+    }
+    pthread_mutex_unlock(&s_mutex);
+    *Thread = thread;
+    return thread != NULL ? STATUS_SUCCESS : (NTSTATUS)STATUS_INVALID_PARAMETER;
+}
+
+NTSTATUS ObOpenObjectByPointer(void* Object, HANDLE* Handle)
+{
+    KernelObject* const object = (KernelObject*)Object;
+    pthread_mutex_lock(&s_mutex);
+    ++object->m_refCount;           /* the handle's; OpenHandle drops it on failure */
+    pthread_mutex_unlock(&s_mutex);
+    return OpenHandle(object, Handle);
+}
+
+static void UnlinkThread(KernelObject* thread)
+{
+    pthread_mutex_lock(&s_mutex);
+    KernelObject** link = &s_threads;
+    while (*link != NULL && *link != thread) {
+        link = &(*link)->m_pNextThread;
+    }
+    if (*link != NULL) {
+        *link = thread->m_pNextThread;
+    }
+    pthread_mutex_unlock(&s_mutex);
+}
 
 static void FinishThread(uint32_t exitCode)
 {
     if (t_thread != NULL) {
         t_thread->m_exitCode = exitCode;
+        UnlinkThread(t_thread);
         SetSignalState(&t_thread->m_header, 1);
         ObDereferenceObject(t_thread);
         t_thread = NULL;
@@ -338,9 +493,7 @@ static void* ThreadMain(void* argument)
     t_thread = thread;
 
     pthread_mutex_lock(&s_mutex);
-    while (thread->m_suspendCount != 0) {
-        pthread_cond_wait(&s_changed, &s_mutex);
-    }
+    ObeySuspendLocked();
     pthread_mutex_unlock(&s_mutex);
 
     if (thread->m_pXapiThreadStartup != NULL) {
@@ -356,7 +509,6 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
                         void* XapiThreadStartup, void* StartAddress, void* StartContext,
                         uint32_t CreationFlags)
 {
-    static atomic_uint s_nextThreadId = 1;
     /* Host frames are larger than those of the console. */
     enum { kMinimumStackSize = 512 * 1024 };
 
@@ -373,6 +525,8 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
     thread->m_pStart = (void (*)(void*))StartAddress;
     thread->m_pContext = StartContext;
     thread->m_refCount = 2;     /* one for the handle, one for the thread */
+    thread->m_threadId = atomic_fetch_add(&s_nextThreadId, 1u);
+    const uint32_t threadId = thread->m_threadId;
 
     pthread_attr_t attributes;
     pthread_attr_init(&attributes);
@@ -383,15 +537,22 @@ NTSTATUS ExCreateThread(HANDLE* ThreadHandle, uint32_t StackSize, uint32_t* Thre
 
     NTSTATUS status = OpenHandle(thread, ThreadHandle);
     pthread_t hostThread;
+    if (status == STATUS_SUCCESS) {
+        pthread_mutex_lock(&s_mutex);
+        thread->m_pNextThread = s_threads;
+        s_threads = thread;
+        pthread_mutex_unlock(&s_mutex);
+    }
     if (status != STATUS_SUCCESS) {
         ObDereferenceObject(thread);
     } else if (pthread_create(&hostThread, &attributes, ThreadMain, thread) != 0) {
+        UnlinkThread(thread);
         NtClose(*ThreadHandle);
         ObDereferenceObject(thread);
         *ThreadHandle = NULL;
         status = (NTSTATUS)STATUS_NO_MEMORY;
     } else if (ThreadId != NULL) {
-        *ThreadId = atomic_fetch_add(&s_nextThreadId, 1);
+        *ThreadId = threadId;
     }
     pthread_attr_destroy(&attributes);
     return status;
@@ -424,6 +585,36 @@ NTSTATUS NtResumeThread(HANDLE ThreadHandle, uint32_t* SuspendCount)
     return STATUS_SUCCESS;
 }
 
+NTSTATUS NtSuspendThread(HANDLE ThreadHandle, uint32_t* SuspendCount)
+{
+    KernelObject* const thread = ReferenceHandle(ThreadHandle);
+    if (thread == NULL || thread->m_header.Type != kThreadObject) {
+        ObDereferenceObject(thread);
+        return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+    pthread_mutex_lock(&s_mutex);
+    const uint32_t previous = thread->m_suspendCount++;
+    if (SuspendCount != NULL) {
+        *SuspendCount = previous;
+    }
+    if (thread == t_thread) {
+        ObeySuspendLocked();
+    }
+    pthread_mutex_unlock(&s_mutex);
+    ObDereferenceObject(thread);
+    return STATUS_SUCCESS;
+}
+
+int32_t KeSetBasePriorityThread(void* Thread, int32_t Increment)
+{
+    KernelObject* const thread = (KernelObject*)Thread;
+    pthread_mutex_lock(&s_mutex);
+    const int32_t previous = thread->m_priority;
+    thread->m_priority = Increment;
+    pthread_mutex_unlock(&s_mutex);
+    return previous;
+}
+
 NTSTATUS KeSetAffinityThread(void* Thread, uint32_t Affinity, uint32_t* PreviousAffinity)
 {
     KernelObject* const thread = (KernelObject*)Thread;
@@ -449,6 +640,10 @@ NTSTATUS KeDelayExecutionThread(uint32_t WaitMode, uint32_t Alertable, LARGE_INT
 {
     (void)WaitMode;
     (void)Alertable;
+
+    pthread_mutex_lock(&s_mutex);
+    ObeySuspendLocked();
+    pthread_mutex_unlock(&s_mutex);
 
     int64_t remaining = *Interval;
     if (remaining >= 0) {

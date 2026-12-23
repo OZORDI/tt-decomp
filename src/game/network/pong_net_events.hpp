@@ -19,6 +19,9 @@ struct pongGameEvent {
     uint8_t  m_targets;                  // +0x02  see pongnet::EventTarget
     uint8_t  m_argumentCount;            // +0x03  in words
     uint32_t m_arguments[kMaxArguments]; // +0x04  only m_argumentCount of them exist
+
+    /** An int argument. The original reads the arguments with a format string, "i" for this one. */
+    int32_t GetArgument(int index = 0) const { return static_cast<int32_t>(m_arguments[index]); }
 };
 
 /** Posts an event with its arguments as an array of words. @ 0x8225E6E0 */

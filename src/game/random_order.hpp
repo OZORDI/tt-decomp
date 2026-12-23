@@ -19,8 +19,11 @@ inline int32_t NextRandom() {
 /** Gives every number once before one comes again. The original class name is not known. */
 class randomOrder {
 public:
-    /** Its body is @ 0x821B29F8. */
-    ~randomOrder() { delete[] m_pItems; }
+    randomOrder() : m_isShuffledAgain(0), m_isOneBased(0) {}
+    ~randomOrder() {                                                    // @ 0x821B29F8
+        delete[] m_pItems;
+        m_pItems = nullptr;
+    }
 
     void Init(int32_t count, bool isOneBased, bool isShuffledAgain);    // @ 0x821B2A58
     void Shuffle();                                                     // @ 0x821B2B28

@@ -8,14 +8,14 @@
 
 #include <string.h>
 
+int phBoundComposite_CountParts(const void* bound);  // number of parts @ 0x8228E750
+
 namespace rage {
 
 extern "C" {
 void rage_14F0(void* simulator);  // destructor body @ 0x822C14F0
 extern "C" void rage_free(void* memory);
 }
-
-extern int phBoundComposite_CountParts(const void* bound);  // number of parts @ 0x8228E750
 
 namespace {
 

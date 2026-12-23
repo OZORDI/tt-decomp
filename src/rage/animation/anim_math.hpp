@@ -44,6 +44,9 @@ void Matrix_Orthonormalize(float* matrix);
 /** Writes the 3x3 rotation for x, y, z Euler angles (applied in that order). @ 0x82118278 */
 void Matrix_FromEulersXYZ(void* matrix, void* eulers);
 
+/** The same with the rotations about z, x and y in that order. @ 0x8214D4F0 */
+void Matrix_FromEulersZXY(float* matrix, const float* eulers);
+
 /** Reads back the x, y, z Euler angles that 0x82118278 would build from. @ 0x82137B08 */
 void Matrix_GetEulersXYZ(const float* matrix, float* eulers);
 

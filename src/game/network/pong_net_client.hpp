@@ -14,8 +14,10 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net_ack.hpp"
 #include "game/network/pong_net_averager.hpp"
+#include "game/network/pong_net_ball_owner.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/network/pong_net_state_machine.hpp"
 
 class PongNetMessage;
 
@@ -61,6 +63,9 @@ public:
     virtual void OnMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
     virtual void OnForceMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
 
+    /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408, body @ 0x823A9B10 */
+    static int DispatchMessage(NetworkClient* client, void* unk, int connection, rage::netBitBuffer* buffer);
+
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
 
     snMessageHandler m_messageHandler;      // +0x04
@@ -70,14 +75,18 @@ public:
 };
 
 /**
- * Object at +0x34 of the client. Only two of its virtual functions are used; the
- * 18 between the destructor and them are not declared.
+ * What the clients use of gmLogic, the logic of the running match. Only two of its
+ * virtual functions are used here; the 18 between the destructor and them are not
+ * declared.
  */
-class netClientUnk34 {
+class netGameLogic : public pongnet::StateMachine {
 public:
-    virtual ~netClientUnk34() = default;    // [0]
-    virtual int  GetUnk() = 0;              // [19]  +0x4C
-    virtual void Release() = 0;             // [20]  +0x50
+    virtual void vfn_15() = 0;              // [15]
+    virtual void vfn_16() = 0;              // [16]
+    virtual void vfn_17() = 0;              // [17]
+    virtual void vfn_18() = 0;              // [18]
+    virtual int  GetUnk() = 0;              // [19]
+    virtual void Release() = 0;             // [20]
 };
 
 /**
@@ -109,6 +118,22 @@ public:
 
     int GetUnk34Value() const;                                 // @ 0x8239DF58
 
+    /**
+     * Connects the client with the running match and gives it a state. NetStateSync
+     * and NetDataQuery start again. The original declares this in both derived
+     * classes: [22] @ 0x82392070 and 0x823CA4C8.
+     */
+    virtual bool Start(netGameLogic* logic, int state) = 0;
+
+    /** Functions that get this client when it gets a state and when it loses it. */
+    void SetCallbacks(const netCallback& onActive, const netCallback& onReset) {
+        m_onActive = onActive;
+        m_onReset = onReset;
+    }
+
+    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
+    static uint16_t GetPing(int connection);
+
 protected:
     // The derived classes call these from the functions of the same slot.
     bool SetStateBase(int state);                              // @ 0x8239AAB0
@@ -116,15 +141,8 @@ protected:
     bool OnEventBase(const pongGameEvent& event);              // @ 0x8239A718
     int  OnMessageBase(void* unk, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
 
-    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
-    static uint16_t GetPing(int connection);
-
-    int32_t               m_unk24 = -1;               // +0x24
-    float                 m_unk28 = -1.0f;            // +0x28
-    float                 m_unk2C = -1.0f;            // +0x2C
-    bool                  m_unk30 = false;            // +0x30
-    bool                  m_unk31 = false;            // +0x31  true after ResetBase
-    netClientUnk34*       m_pUnk34 = nullptr;         // +0x34
+    pongnet::NetBallOwner m_ballOwner;                // +0x24
+    netGameLogic*         m_pGameLogic = nullptr;     // +0x34
     netCallback           m_onActive;                 // +0x38  gets this client
     netCallback           m_onReset;                  // +0x48  gets this client
     AckHandling           m_acks;                     // +0x60
