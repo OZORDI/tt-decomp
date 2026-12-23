@@ -156,17 +156,17 @@ void netPlayerHitRecord::SetHit(const netBallHitData& hit) {
 
 // ── netClockTime ────────────────────────────────────────────────────────────
 
-/**
- * netClockTime::Add @ 0x823CEA38 | size: 0x60, with 0x823CEAF8
- *
- * Moves whole seconds out of the fraction and gives both parts the same sign.
- */
+/** netClockTime::Add @ 0x823CEA38 | size: 0x60 */
 void netClockTime::Add(float seconds) {
     const float sum = seconds + m_fraction;
     const auto wholeSeconds = static_cast<int32_t>(sum);
     m_seconds += wholeSeconds;
     m_fraction = sum - static_cast<float>(wholeSeconds);
+    Normalize();
+}
 
+/** netClockTime::Normalize @ 0x823CEAF8 | size: 0x68 */
+void netClockTime::Normalize() {
     if (m_seconds > 0 && m_fraction < 0.0f) {
         m_fraction += 1.0f;
         --m_seconds;
@@ -334,7 +334,7 @@ void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
 }
 
 void netPlayerCache::Read(netBitBuffer& buffer) {
-    m_playerCount = 0;
+    Clear();
     uint32_t received = 0;
     buffer.ReadU32(&received, 8);
     for (; received != 0; --received) {
@@ -370,7 +370,7 @@ void netPlayerCache::Write(netBitBuffer& buffer) const {
 
 /** netPlayerCache::CopyFrom @ 0x823B3540 | size: 0xA0 */
 void netPlayerCache::CopyFrom(const netPlayerCache& other) {
-    m_playerCount = 0;
+    Clear();
     for (int i = 0; i < other.m_playerCount; ++i) {
         if (m_playerCount < kMaxPlayers) {
             m_players[m_playerCount++] = other.m_players[i];
