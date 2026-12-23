@@ -15,6 +15,7 @@
 #include "graphics/fxl_effect.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
+struct gmBallNode;
 class grcRenderTarget;
 
 /** An axis aligned box. */
@@ -84,45 +85,6 @@ struct pongShadowLevel {
 };
 static_assert(sizeof(pongShadowLevel) == 0x800, "pongShadowLevel size");
 
-/** What the shadow map needs from the ball. The slots between are those of its class. */
-class pongShadowBall {
-public:
-    virtual ~pongShadowBall() = default;                         // [0]
-    virtual void vfn_1() = 0;
-    virtual void vfn_2() = 0;
-    virtual void vfn_3() = 0;
-    virtual void vfn_4() = 0;
-    virtual void vfn_5() = 0;
-    virtual void vfn_6() = 0;
-    virtual void vfn_7() = 0;
-    virtual void vfn_8() = 0;
-    virtual void vfn_9() = 0;
-    virtual void vfn_10() = 0;
-    virtual void vfn_11() = 0;
-    virtual void vfn_12() = 0;
-    virtual void vfn_13() = 0;
-    virtual void vfn_14() = 0;
-    virtual void vfn_15() = 0;
-    virtual void vfn_16() = 0;
-    virtual void vfn_17() = 0;
-    virtual void vfn_18() = 0;
-    virtual void vfn_19() = 0;
-    virtual void vfn_20() = 0;
-    virtual void vfn_21() = 0;
-    virtual void vfn_22() = 0;
-    virtual void vfn_23() = 0;
-    virtual void vfn_24() = 0;
-    virtual void vfn_25() = 0;
-    virtual void vfn_26() = 0;
-    virtual void vfn_27() = 0;
-    virtual void vfn_28() = 0;
-    virtual void vfn_29() = 0;
-    virtual void vfn_30() = 0;
-    virtual const rage::cmMatrix34& GetMatrix() const = 0;       // [31]
-    virtual void vfn_32() = 0;
-    virtual void DrawShadow(int unk, float scale) = 0;           // [33]
-};
-
 /** [vtable @ 0x820346D0] */
 class pongShadowMap {
 public:
@@ -177,7 +139,7 @@ public:
     int32_t           m_selfShadowCount;     // +0x444  number of players that can be seen
     int32_t           m_nearestPlayer;       // +0x448  -1 = none
     uint8_t           m_unk44C[0x14];
-    pongShadowBall*   m_pBall;               // +0x460
+    gmBallNode*       m_pBall;               // +0x460
 
     /** Gives the parameters of a set of casters to the shaders. @ 0x82147228 */
     void SetShaderVars(int set);

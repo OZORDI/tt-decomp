@@ -496,7 +496,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     }
 
     const bool isInRally = m_request.m_type != 10 && m_request.m_type != 11 && m_request.m_type != -1;
-    const cmVec4& velocity = reinterpret_cast<const cmVec4&>(FieldAt<vec3>(g_activeBallNodePtr, 0x130));
+    const cmVec4& velocity = reinterpret_cast<const cmVec4&>(g_activeBallNodePtr->m_velocity);
     const float ballSpeed = std::sqrt(cmDot3(velocity, velocity));
     const bool isNearPlayerMissing = m_request.m_needsNearPlayer && !IsPlayerAtTable(GetPlayerByDistance(true));
     const bool isFarPlayerMissing = m_request.m_needsFarPlayer && !IsPlayerAtTable(GetPlayerByDistance(false));

@@ -57,6 +57,11 @@ public:
     void EvaluateInteger(int32_t* pOut) override;           // @ 0x82271898, 0x822724B8
     void RegisterPorts() override {}
 
+    // The list runs these operators itself, so a walk through the graph of a value ends here.
+    bool VisitStart() override { return false; }                                // @ 0x8210CAF8
+    bool VisitUpdate() override { return false; }                               // @ 0x8210CAF8
+    bool VisitAddFlags(const uint32_t* /*pFlags*/) override { return false; }   // @ 0x8210CAF8
+
     /** Passes kLatched and kCommitsAtOnce on to all operators that it reads. @ 0x822717F0 */
     void PassFlagsOn();
 
