@@ -48,7 +48,7 @@ typedef struct gameLoop {
     uint32_t    m_nDisplayStateA;   /* +0x214 (532) */
     uint32_t    m_nDisplayStateB;   /* +0x218 (536) */
     uint32_t    m_nConfigParam540;  /* +0x21C (540) */
-    float       m_fUnknown544;      /* +0x220 (544) */
+    float       m_brightness;      /* +0x220 (544) */
     uint32_t    m_nUnknown548;      /* +0x224 (548) */
     uint32_t    m_nUnknown552;      /* +0x228 (552) */
     uint32_t    m_nUnknown556;      /* +0x22C (556) */

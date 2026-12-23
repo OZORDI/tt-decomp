@@ -120,6 +120,9 @@ public:
     /** Makes the ordered transition the current one, between two frames. @ 0x82379290 */
     void ApplyNext() __asm__("_grcDevice_clear");
 
+    /** Takes the order back. Expanded inline in the original. */
+    void CancelNext() { SetNext(TRANSITION_NONE, netCallback(), netCallback()); }
+
     bool IsRunning() const { return m_current != TRANSITION_NONE || m_next != TRANSITION_NONE; }
 
     pongScrnTransition* m_pTransitions[TRANSITION_COUNT] = {};  // +0x00

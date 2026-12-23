@@ -23,7 +23,7 @@
  *       ::interactiveTips    — nested: tips panel on loading screen
  *       ::interactiveUnlocks — nested: unlockables panel on loading screen
  *     hudLogosScreen         — publisher logo screen
- *     hudPause               — pause menu
+ *     hudPause               — pause menu, in hud_pause.hpp
  *     hudShell               — outer shell / system popup layer
  *     hudTrainingHUD         — in-game training HUD
  *     hudTrainingLoadScreen  — training-mode loading screen
@@ -446,21 +446,6 @@ public:
 class hudLogosScreen : public hudFlashBase {
 public:
     ~hudLogosScreen() override {}  // [0] @ 0x82317E50
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudPause — pause menu  [2 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudPause : public hudFlashBase {
-public:
-    ~hudPause() override;           // [0] @ 0x82312C68 (body 0x82312CB8)
-    void Update() override;         // [2] @ 0x823132F0  menu input (1,020 bytes, not lifted)
-    void OnEnter() override;        // [5] @ 0x82312D28
-    void Draw() override;           // [6] @ 0x82314018
-
-    uint8_t m_unk60[3];             // +0x60
-    uint8_t m_bVisible;             // +0x63  nothing is drawn while clear
 };
 
 

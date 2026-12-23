@@ -78,6 +78,11 @@ void pongShellContext::ShowStatus(int player, int animation, const char* stringI
     }
 }
 
+/** pongShellContext::IsOverlayVisible @ 0x82309BC8. The same function as pongControllerContext's. */
+bool pongShellContext::IsOverlayVisible() const {
+    return GetContextManager()->IsOverlayVisible(this);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // pongControllerContext
 // ─────────────────────────────────────────────────────────────────────────────

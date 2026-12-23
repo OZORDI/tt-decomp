@@ -24,7 +24,8 @@ struct ControllerRecord {
     uint8_t m_bMirrorStick1B;       // +0x005
     uint8_t m_bMirrorStick2A;       // +0x006  remaps codes 0x2A..0x31
     uint8_t m_bMirrorStick2B;       // +0x007
-    uint8_t m_unk008[0x314];        // +0x008
+    int32_t m_config;               // +0x008  use of the buttons, see gdProfileOptionsValues
+    uint8_t m_unk00C[0x310];        // +0x00C
     ButtonState* m_pButtons;        // +0x31C
     uint8_t m_unk320[8];            // +0x320
 

@@ -247,30 +247,6 @@ public:
     pongLogosContext* m_pContext = nullptr;         // +0x08
 };
 
-// ── pongPauseContext  [2 vtables — template/MI] ──────────────────────────
-struct pongPauseContext {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPauseContext();                  // [0] @ 0x82308a08
-    virtual void OnEnter();  // [11] @ 0x82308a70
-    virtual void OnEnterCredits();  // [16] @ 0x82308b68
-    virtual void OnExitCredits();  // [18] @ 0x82308d20
-    virtual void vfn_23();  // [23] @ 0x82308ad0
-};
-
-// ── pongPauseState  [vtable @ 0x8205EA6C] ──────────────────────────
-struct pongPauseState {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~pongPauseState();                  // [0] @ 0x82308fe8
-    virtual void onEnterState();  // [11] @ 0x82309108 (was OnEnter)
-    virtual void onExitState();  // [12] @ 0x82309250 (was OnExit)
-    virtual void GetName();  // [13] @ 0x823089f8
-    virtual void ProcessInput();  // [14] @ 0x82309050
-};
-
 // ── pongTrainingLoadingContext  [vtable @ 0x8205E944] ──────────────────────────
 struct pongTrainingLoadingContext {
     void**      vtable;           // +0x00

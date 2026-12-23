@@ -1,5 +1,5 @@
 /**
- * hud.cpp — smaller HUD screens: training, pause, front end, loading
+ * hud.cpp — smaller HUD screens: training, front end, loading
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The base class is in hud_flash_base.cpp; the other screens have files of their
@@ -35,8 +35,6 @@ extern void* g_pPlayerMgr;                          // @ 0x82606430  the player 
 extern uint8_t g_bServeMeterLeft;                   // @ 0x8261A4D7  moves the serve meter from x 800 to 700
 
 namespace {
-
-const float g_hudPauseUnk08 = 4.0f;                 // @ 0x825C90BC, a writable global in the original
 
 enum TrainingHudMessage : uint16_t {
     MESSAGE_SERVE_TOSS = 0x820,     // hides the serve meter after one second
@@ -94,23 +92,6 @@ void hudTrainingHUD::ShowServeMeter(float hideDelay, bool show) {
     } else {
         m_serveMeterTimer = 0.0f;
         movie->SetInt("toggleServeMeter", 0);
-    }
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// hudPause
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** hudPause::~hudPause @ 0x82312CB8 (scalar deleting wrapper at 0x82312C68) */
-hudPause::~hudPause() {
-    delete m_pMovieInfo;
-}
-
-/** hudPause::Draw @ 0x82314018 | size: 0x20 */
-void hudPause::Draw() {
-    if (m_bVisible) {
-        m_unk08 = g_hudPauseUnk08;
-        hudFlashBase::Draw();
     }
 }
 
