@@ -127,6 +127,7 @@ struct pongLerpQueue {
     bool FindNeighborIndices(float time, int32_t* outFirst, int32_t* outSecond, float* outT);
 
     pongLerpQueue* Construct();                                    // @ 0x821D7668
+    pongLerpQueue* CopySamples(const pongLerpQueue& other);        // @ 0x821D4110  not m_sample
     void RemoveAt(int32_t index);                                  // @ 0x821D99A0
 
     /** Blends the entries around a time into `outSample`, unless the queue is empty. @ 0x821D95A8 */
@@ -182,6 +183,7 @@ struct gdBallPredictData {
     uint8_t       _pad27F8[8];   // +0x27F8
 
     gdBallPredictData* Construct();                                // @ 0x821D75B0
+    gdBallPredictData* CopyFrom(const gdBallPredictData& other);   // @ 0x821D3E78
     void Reset(const char* caller);                                // @ 0x821D7750
     int  RemoveExpiredSamples(bool record);                        // @ 0x821D7840
 
@@ -265,7 +267,8 @@ struct pongLerpCorrection {
     float    m_startTime;      // +0x0C
     uint32_t m_pTarget;        // +0x10  gdBallPredictData that is faded to
     uint32_t m_pCorrected;     // +0x14  gdBallPredictData that is changed
-    uint8_t  _pad18[0x10];     // +0x18
+    uint32_t m_pTargetCopies[2];     // +0x18  for each frame of the renderer
+    uint32_t m_pCorrectedCopies[2];  // +0x20
     float    m_sampleTime;     // +0x28  time between two samples, changed by the pace of the game
     int32_t  m_serverSideBounces;  // +0x2C  bounces that were seen, see CountExpiredBounces
     int32_t  m_otherSideBounces;   // +0x30
@@ -285,6 +288,12 @@ void BallPath_FindShortBall(int32_t unused, uint32_t* outcome, int32_t first);  
 void BallPath_Extrapolate(pongLerpEntry* sample, int32_t* outEvent);
 /** Drops the samples that are due and adds as many at the end. @ 0x82287930 */
 void BallPath_Advance(int32_t queue, bool record);
+/** The next sample, faded over during a correction. @ 0x821D36F8 */
+void BallPath_GetNext(pongLerpCorrection* state, pongLerpEntry* outSample);
+void BallPath_CopyForFrame(pongLerpCorrection* state);                   // @ 0x821D3E10
+/** Destructor of gdBallPredictManager and its deleting form. @ 0x821D3218, 0x821D31C8 */
+void BallPath_Destruct(pongLerpCorrection* state);
+pongLerpCorrection* BallPath_DeletingDestructor(pongLerpCorrection* state, int32_t flags);
 /** The sample for a time, faded over during a correction. @ 0x821D3C60 */
 void BallPath_Sample(pongLerpCorrection* state, float time, pongLerpEntry* outSample);
 void BallPath_UpdateBall();                                              // @ 0x822870C8

@@ -30,13 +30,7 @@ struct gdBallFudgeMgr {
     void** vtable;  // +0x00
 };
 
-// ── gdBallPredictManager  [vtable @ 0x8203DF30] ─────────────────────
-struct gdBallPredictManager {
-    void** vtable;  // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdBallPredictManager(); // [0] @ 0x821d31c8
-};
+// gdBallPredictManager  [vtable @ 0x8203DF30] is pongLerpCorrection in game/pong_lerp_queue.hpp.
 
 struct pongBallInstance;
 
@@ -261,6 +255,7 @@ struct pongBallHitData {
     uint8_t  _pad161[15];          // +0x161
 
     pongBallHitData* Construct();                // @ 0x821D5E70
+    pongBallHitData* CopyFrom(const pongBallHitData& other);  // @ 0x821D3FC8
 
     // Written out at every place in the original; the texts are its own.
     void Lock() {

@@ -53,7 +53,6 @@ extern void* rlEvent_Init(void* object, int offset, void* fromType, void* toType
 extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
 extern void* pg_C2A0_g(void* levelDataManager, int level);                           // @ 0x821DC2A0  data of the level
 extern void game_4B60(void* simulator, uint32_t levelIndex);                         // @ 0x822C4B60  deactivates an instance
-extern void rage_3E10(void* ballPredictManager);   // @ 0x821D3E10  keeps the predictions for the frame
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern pongBallInstance* cmOperatorCtor_F870_w(void* memory);                        // @ 0x8227F870  constructor
@@ -523,7 +522,7 @@ void gmBallNode::Update() {
     FieldAt<uint8_t>(g_pShadowMap, g_phFrameIndex + 0x440) = CallVirtual<uint8_t>(this, 34);
     if (IsReplayPlaying()) {
         PlaceFromReplay();
-        rage_3E10(g_pBallPredictManager);
+        BallPath_CopyForFrame(static_cast<pongLerpCorrection*>(g_pBallPredictManager));
         return;
     }
 
@@ -610,7 +609,7 @@ void gmBallNode::Update() {
             m_fadeValue = (m_fadeEnd - m_fadeStart) / m_fadeDuration * m_fadeTime + m_fadeStart;
         }
     }
-    rage_3E10(g_pBallPredictManager);
+    BallPath_CopyForFrame(static_cast<pongLerpCorrection*>(g_pBallPredictManager));
 }
 
 /** gmBallNode::Draw @ 0x82281C10 | size: 0xE8 */
