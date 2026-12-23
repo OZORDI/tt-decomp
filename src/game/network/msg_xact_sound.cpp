@@ -5,6 +5,8 @@
  * See msg_xact.hpp for what this code is and where the names come from.
  */
 
+#include <initializer_list>
+
 #include "game/network/msg_xact_cue.hpp"
 
 #include "game/network/msg_xact_bank.hpp"
@@ -19,10 +21,8 @@ constexpr uint32_t kVtableSoundFade       = 0x82004EE8;
 constexpr uint32_t kVtableSimpleSound     = 0x82004EF0;
 constexpr uint32_t kVtableTrack           = 0x820054A0;
 
-constexpr uint32_t kMemTagRpcInstances = 0x20840053;
 constexpr uint32_t kMemTagTrack        = 0x20848004;
 constexpr uint32_t kMemTagWave         = 0x20848008;
-constexpr uint32_t kWaveSize           = 0x40;
 
 constexpr uint32_t kSlotSoundDelete      = 0x04;
 constexpr uint32_t kSlotSoundGetRpcTable = 0x10;
@@ -31,7 +31,7 @@ constexpr uint32_t kSlotEventFire        = 0x04;
 constexpr uint8_t kTrackSwitchPending = 0x80;
 constexpr uint8_t kWavePlayPending    = 0x40;
 
-// Volume index to gain, @ 0x820050A0. Close to (index / 255)^2 * 1.99526,
+// Volume index to gain, @ 0x820050A0 for tracks and again @ 0x82004AB0 for sounds. Close to (index / 255)^2 * 1.99526,
 // so that 255 is +6 dB.
 constexpr float kTrackVolumes[256] = {
     0.0f, 3.06845e-05f, 0.000122738f, 0.000276161f, 0.000490953f, 0.000767114f, 0.001104643f, 0.001503543f,
@@ -94,6 +94,64 @@ Result ForEachTrack(ListNode& tracks, Method method) {
 }
 
 }  // namespace
+
+// ── creation ────────────────────────────────────────────────────────────────
+
+/** Sound::ConstructBase @ 0x82454CF0 | size: 0x170 */
+void Sound::ConstructBase(Engine* engine, Cue* cue, SoundData* data) {
+    constexpr int16_t kMaxPitch = 2400;
+
+    m_fade.ConstructBase();
+    m_pEngine = engine;
+    m_pData = data;
+    m_fade.m_vtable = kVtableSoundFade;
+    m_vtable = kVtableSoundBase;
+    for (ListNode* list : {&m_tracks, &m_scheduled, &m_waiting}) {
+        list->m_vtable = kVtableListNode;
+        list->m_pNext = list;
+        list->m_pPrev = list;
+    }
+    m_pCue = cue;
+    m_flags = 0;
+    m_unk70 = 1.0f;
+    m_unk74 = 1.0f;
+    m_unk78 = 0.0f;
+    m_countedInCategory = 0;
+    m_pRpcInstances = nullptr;
+    m_playTick = 0;
+    m_startTime = 0;
+    m_state = 0;
+    m_pauseTick = 0;
+    m_stopImmediately = 0;
+    CallSlot(&m_pCue->m_observable, 0, this);
+
+    m_volume = kTrackVolumes[m_pData->m_volume];
+    const int16_t pitch = m_pData->m_pitch;
+    if (pitch >= kMaxPitch) {
+        m_pitch = 2.0f;
+    } else if (pitch <= -kMaxPitch) {
+        m_pitch = -2.0f;
+    } else {
+        m_pitch = static_cast<float>(pitch) * (1.0f / 1200.0f);
+    }
+    m_state = kPlaybackCreated;
+}
+
+/** Sound::ConstructTracked @ 0x82455550 | size: 0x48 */
+Sound* Sound::ConstructTracked(Engine* engine, Cue* cue, SoundData* data) {
+    ConstructBase(engine, cue, data);
+    m_vtable = kVtableTrackedSound;
+    m_fade.m_vtable = kVtableSoundFade;
+    return this;
+}
+
+/** Sound::ConstructSimple @ 0x82455940 | size: 0x48 */
+Sound* Sound::ConstructSimple(Engine* engine, Cue* cue, SoundData* data) {
+    ConstructBase(engine, cue, data);
+    m_vtable = kVtableSimpleSound;
+    m_fade.m_vtable = kVtableSoundFade;
+    return this;
+}
 
 // ── playback ────────────────────────────────────────────────────────────────
 
@@ -294,7 +352,7 @@ void Sound::Update() {
             atSingleton_27C0(event);
             continue;
         }
-        event->m_pWave->m_pTrack->m_pPendingEvent = event;
+        event->m_pWave->m_pTrack->m_pPendingEvent = static_cast<NextWaveEvent*>(event);
         // Everything scheduled after it is cancelled. The original then goes
         // on with `next`, which has just been cancelled as well.
         ListNode* cancelled = link->m_pNext;
@@ -423,43 +481,30 @@ Result Sound::CreateRpcInstances() {
         return kOk;
     }
     const uint8_t count = GetRpcCount();
-    // The array is preceded by its element count.
-    void* memory = count == 0
-                       ? rage_Alloc(sizeof(uint32_t))
-                       : XMemAlloc(count * sizeof(RpcInstance) + sizeof(uint32_t),
-                                   kMemTagRpcInstances);
-    RpcInstance* instances = nullptr;
-    if (memory != nullptr) {
-        *static_cast<uint32_t*>(memory) = count;
-        instances = reinterpret_cast<RpcInstance*>(static_cast<uint32_t*>(memory) + 1);
-        for (uint8_t i = 0; i < count; ++i) {
-            rage_3098(&instances[i]);
-        }
-    }
-    m_pRpcInstances = instances;
-    if (instances == nullptr) {
+    m_pRpcInstances = CreateRpcArray(count);
+    if (m_pRpcInstances == nullptr) {
         return kOutOfMemory;
     }
     Result result = kOk;
     for (uint8_t i = 0; i < count; ++i) {
-        void* data = rage_8D90(m_pEngine, msgMsgSink_40C8_p39(this, i));
-        result = rage_3198(&m_pRpcInstances[i], m_pEngine, this, data);
+        uint16_t* data = m_pEngine->GetRpcData(GetRpcOffset(i));
+        result = m_pRpcInstances[i].AttachToSound(m_pEngine, this, data);
         if (result < 0) {
             return result;
         }
-        atSingleton_2EE0_h(&m_pRpcInstances[i]);
+        m_pRpcInstances[i].Evaluate();
     }
     return result;
 }
 
 /**
  * RpcInstance::Update @ 0x82453078 | size: 0x20
- * Only curves of type 1 and 2 are evaluated on every update.
+ * Only curves over the variables 1 and 2, which are times, are evaluated on every update.
  */
 void RpcInstance::Update() {
-    const uint16_t type = *m_pData;
-    if (type == 1 || type == 2) {
-        atSingleton_2EE0_h(this);
+    const uint16_t variable = *m_pData;
+    if (variable == 1 || variable == 2) {
+        Evaluate();
     }
 }
 
@@ -750,7 +795,7 @@ void Sound::Destroy() {
         uint32_t* count = reinterpret_cast<uint32_t*>(m_pRpcInstances.Get()) - 1;
         if (*count != 0) {
             // Deletes the whole array: bit 0 frees it, bit 1 marks an array.
-            CallSlot(&m_pRpcInstances->m_vtable04, 0, 3u);
+            CallSlot(&m_pRpcInstances->m_link, 0, 3u);
         } else {
             thunk_rage_free(count);
         }
@@ -812,19 +857,19 @@ Track* Track::Construct(Engine* engine, Sound* sound, TrackData* data, uint8_t i
 
 /** Track::PrepareEvent @ 0x8245A1F0 | size: 0xCC */
 Result Track::PrepareEvent(EventData* event, int32_t startTime) {
-    Result result = rage_9F30(this);
-    void* wave = XMemAlloc(kWaveSize, kMemTagWave);
+    Result result = CreateRpcInstances();
+    auto* wave = static_cast<Wave*>(XMemAlloc(sizeof(Wave), kMemTagWave));
     if (wave != nullptr) {
-        wave = msgMsgSink_8EB0_w(wave, m_pEngine, this, -1);
+        wave->Construct(m_pEngine, this);
     }
-    m_pWave = static_cast<Wave*>(wave);
+    m_pWave = wave;
     if (wave == nullptr) {
         return kOutOfMemory;
     }
     if (result >= 0) {
-        result = msgMsgSink_8AE0_w(wave, event, startTime);
+        result = wave->PrepareSingle(event, startTime);
         if (result >= 0) {
-            atSingleton_A088_h(this);
+            EvaluateRpcInstances();
             return result;
         }
     }
@@ -835,12 +880,12 @@ Result Track::PrepareEvent(EventData* event, int32_t startTime) {
 
 /** Track::PrepareEvents @ 0x8245A2C0 | size: 0x58 */
 Result Track::PrepareEvents(uint32_t eventOffset, int32_t startTime) {
-    rage_9F30(this);
+    CreateRpcInstances();
     GuestPtr<Wave> wave = {};
-    const Result result = msgMsgSink_9AE0_w(this, eventOffset, &wave, startTime);
+    const Result result = CreateWave(eventOffset, &wave, startTime);
     if (result >= 0) {
         m_pWave = wave;
-        atSingleton_A088_h(this);
+        EvaluateRpcInstances();
     }
     return result;
 }
@@ -864,15 +909,15 @@ Result Track::Stop(bool immediate) {
     if (m_pWave != nullptr) {
         if (!immediate) {
             ScheduledEvent* playEvent = nullptr;
-            if (game_9D88(this) != 0) {
+            if (HasReleaseVolumeRpc()) {
                 playEvent = m_pWave->m_pPlayEvent;
             }
             immediate = playEvent == nullptr || CallSlot<int32_t>(playEvent, kPlayEventSlot18) == 0;
         }
-        result = game_9760(m_pWave, immediate);
+        result = m_pWave->Stop(immediate);
     }
     if (m_pNextWave != nullptr) {
-        atSingleton_9B30_p42(m_pEngine, m_pNextWave);
+        m_pEngine->ReleaseWave(m_pNextWave);
         m_pNextWave = nullptr;
     }
     return result;
@@ -903,7 +948,7 @@ void Track::SwitchToNextWave() {
         m_flags |= kTrackSwitchPending;
         return;
     }
-    atSingleton_9B30_p42(m_pEngine, m_pWave);
+    m_pEngine->ReleaseWave(m_pWave);
     m_pWave = m_pNextWave;
     m_pNextWave = nullptr;
     m_pWave->Play();
@@ -928,7 +973,7 @@ void Track::UpdateVolume() {
  */
 void Track::ReleasePendingEvent() {
     if (m_pPendingEvent != nullptr) {
-        game_A318_h(this, m_pPendingEvent);
+        LoadNextWave(m_pPendingEvent);
         m_pPendingEvent = nullptr;
     }
     // The original also calls an empty debug function here.
@@ -989,7 +1034,7 @@ Result Wave::Play() {
         if ((event->m_pData->m_header & 0x20000000) != 0) {
             atSingleton_28A8_g_28A8_1(event);
         } else {
-            game_4698_h(m_pTrack->m_pSound, event);
+            m_pTrack->m_pSound->AddWaiting(event);
         }
     }
     return kOk;
@@ -1071,7 +1116,7 @@ bool Wave::UsesWaveBank(const WaveBank* bank) {
 
 /** DeleteWave @ 0x824598A0 | size: 0x58 */
 void* DeleteWave(void* wave, uint32_t flags) {
-    RtlLeaveCriticalSection_8F18_h(wave);
+    static_cast<Wave*>(wave)->Destroy();
     if ((flags & 1) != 0) {
         XMemFree(wave, kMemTagWave);
     }

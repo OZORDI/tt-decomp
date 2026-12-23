@@ -23,17 +23,26 @@ enum PlayEventSlot : uint32_t {
     kPlayEventGetLoopCount   = 0x30,
     kPlayEventGetWaveBank    = 0x34,
     kPlayEventGetWaveEntry   = 0x38,
+    kPlayEventStop           = 0x3C,
     kPlayEventSetVolume      = 0x40,
     kPlayEventSlot44         = 0x44,
     kPlayEventSetChannelMap  = 0x4C,
     kPlayEventSetChannelVolumes = 0x50,
     kPlayEventPause          = 0x54,
+    kPlayEventGetStartTick   = 0x6C,
+    kPlayEventGetReleaseTick = 0x70,
     kPlayEventSetChannelMatrix = 0x74,
     kPlayEventUpdateChannelMatrix = 0x78,
 };
 
+struct WaveEventLink {
+    ListNode                 m_link;    // +0x00
+    GuestPtr<ScheduledEvent> m_pEvent;  // +0x0C
+};
+
 struct Wave {
-    uint8_t                              m_unk00[0x10];
+    ListNode                             m_link;         // +0x00  slot 0x00: deleting destructor
+    GuestPtr<Engine>                     m_pEngine;      // +0x0C
     GuestPtr<Track>                      m_pTrack;       // +0x10
     GuestPtr<GuestPtr<ScheduledEvent>>   m_pEvents;      // +0x14
     uint8_t                              m_eventCount;   // +0x18
@@ -42,6 +51,15 @@ struct Wave {
     GuestPtr<ScheduledEvent>             m_pPlayEvent;      // +0x24
     int32_t                              m_state;        // +0x28  PlaybackState
     uint8_t                              m_activeEvents;  // +0x2C
+    uint8_t                              m_unk2D;        // +0x2D
+    ListNode                             m_eventLinks;   // +0x30  WaveEventLink
+    int32_t                              m_isStoppingImmediately;  // +0x3C
+
+    Wave*  Construct(Engine* engine, Track* track);       // @ 0x82458EB0
+    void   Destroy();                                     // @ 0x82458F18
+    Result PrepareSingle(EventData* event, int32_t startTime);  // @ 0x82458AE0
+    Result Stop(int32_t immediate);                       // @ 0x82459760
+    int32_t CancelEvents();                               // @ 0x82458C28
 
     Result Play();                                        // @ 0x82459048
     void   Update();                                      // @ 0x824598F8
@@ -55,6 +73,7 @@ struct Wave {
     Result Pause(bool pause);                             // @ 0x82458E88
     bool   UsesWaveBank(const WaveBank* bank);            // @ 0x82458D28
 };
+static_assert(sizeof(Wave) == 0x40, "Wave is overlaid on guest memory");
 void* DeleteWave(void* wave, uint32_t flags);             // @ 0x824598A0
 
 // ── WaveEntry ───────────────────────────────────────────────────────────────
