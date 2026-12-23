@@ -27,8 +27,6 @@ using rage::RelocateObject;
 
 namespace {
 
-constexpr uint32_t kLookAtDriverVtable = 0x82028014;
-
 /** Relocates a pointer to an object without a constructor in the port and restores the object. */
 template <typename T, typename Restore>
 void RelocateWith(T*& pointer, const rage::ResourceMap& map, Restore restore) {
@@ -100,13 +98,13 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     m_pendingTeleport.m_wait = 0;
 
     Relocate(m_unk160, map);
-    RelocateWith(m_lookAtDriver, map, [](pongLookAtDriver* driver) { SetVtable(driver, kLookAtDriverVtable); });
+    RelocateWith(m_lookAtDriver, map, [](pongLookAtDriver* driver) { new (driver) pongLookAtDriver; });
     pongLookAtDriver::VirtualConstructFromPtr(map, m_lookAtDriver);
     RestoreLookAtController(map, m_lookAtController);
     Relocate(m_unkFC, map);
     RelocateObject(m_type, map);
     RelocateObject(m_instance, map);
-    RelocateWith(m_mover, map, [&map](pongMover* mover) { mover->InitFromResource(map); });
+    RelocateObject(m_mover, map);
     RelocateObject(m_skeleton, map);
     RelocateObject(m_ikBody, map);
     RestoreIkSolvers(map, m_ikSolvers);
