@@ -24,7 +24,6 @@ extern "C" void XMemFree(void* memory, uint32_t allocationTag);          // rage
 
 extern "C" void rage_free(void* memory);            // @ 0x820C00C0, through the jump at 0x820C0120
 extern "C" int32_t XAudioUnregisterRenderDriverClient(void* client);
-extern int32_t msgMsgSink_84C0_gen(void* object);   // compares the calling thread with +0x14 @ 0x824484C0
 extern int32_t ph_vt5CD8_15_D080(void* object, uint32_t flags, uint32_t operationSet);  // @ 0x8246D080
 extern "C" void XAudioAllocator_Free(void* allocator, void* memory, uint32_t allocationTag);  // @ 0x824667D0 (was phDemoWorld_67D0_g)
 extern void  XmaDecoder_ReleaseContexts(void* decoder);  // @ 0x8246AE80 (was aud_AE80)
@@ -32,7 +31,6 @@ extern "C" void* g_phGlobalState;                       // @ 0x825E788C
 extern uint8_t g_audioCriticalSection[];            // @ 0x825B2320  vtable, then the critical section
 extern uint8_t g_audioAllocator[];                  // @ 0x825E7888
 
-void    ph_vt3DB0_15_9C98(void* object);
 int32_t ph_vt5D38_15_0160(void* object, uint32_t flags, uint32_t operationSet);
 
 namespace {
@@ -63,42 +61,6 @@ void FreeField(void* object, uint32_t offset, uint32_t allocationTag) {
     }
 }
 
-/** List node that starts with its object's vtable. */
-struct ObjectNode {
-    uint32_t m_pVtable;   // +0x0
-    uint32_t m_next;      // +0x4 — 32-bit addresses
-    uint32_t m_previous;  // +0x8
-};
-
-ObjectNode* NodeAt(uint32_t address) {
-    return reinterpret_cast<ObjectNode*>(static_cast<uintptr_t>(address));
-}
-
-/** Unlinks and deletes every node of the circular list headed by `head`. */
-void DeleteAllNodes(ObjectNode* head) {
-    ObjectNode* node = NodeAt(head->m_next);
-    while (node != head) {
-        ObjectNode* next = NodeAt(node->m_next);
-        next->m_previous = node->m_previous;
-        NodeAt(node->m_previous)->m_next = node->m_next;
-        node->m_next = AddressOf(node);
-        node->m_previous = AddressOf(node);
-        DeleteObject(node);
-        node = next;
-    }
-}
-
-/** Calls virtual slot `slot` of every object linked at `linkOffset` in a list. */
-void CallForEach(ObjectNode* head, uint32_t linkOffset, uint32_t slot) {
-    ObjectNode* link = NodeAt(head->m_next);
-    while (link != head) {
-        ObjectNode* next = NodeAt(link->m_next);
-        void* object = SubObject(link, -static_cast<int32_t>(linkOffset));
-        VirtualSlot<Method>(object, slot)(object);
-        link = next;
-    }
-}
-
 /** Calls slot 3 of the first object until the list is empty; the lock is free during the calls. */
 void ReleaseAllObjects(const phAudioList* list) {
     g_audioLock.Lock();
@@ -111,81 +73,6 @@ void ReleaseAllObjects(const phAudioList* list) {
 }
 
 } // namespace
-
-// =============================================================================
-// Class with vtable 0x82003DE0
-// =============================================================================
-
-/** ph_9B50 @ 0x82449B50 | size: 0x7C — deletes the objects in the list at +0x4C */
-void ph_9B50(void* object) {
-    DeleteAllNodes(&FieldAt<ObjectNode>(object, 0x4C));
-}
-
-/**
- * ph_vt3DB0_15_9C98 @ 0x82449C98 | size: 0x190
- *
- * Shutdown: does nothing on the wrong thread. Otherwise empties the three lists,
- * releases the objects at +0x7C and +0xC and marks the object as closed. The
- * original returns the result of the thread check, which its callers ignore.
- */
-void ph_vt3DB0_15_9C98(void* object) {
-    if (msgMsgSink_84C0_gen(object) < 0) {
-        return;
-    }
-
-    void* criticalSection = SubObject(object, 0x90);
-    if (FieldAt<uint32_t>(object, 0x10) != 0) {
-        typedef void (*SetState)(void*, uint32_t);
-        RtlEnterCriticalSection(criticalSection);
-        VirtualSlot<SetState>(object, 9)(object, 0);
-        RtlLeaveCriticalSection(criticalSection);
-    }
-
-    DeleteAllNodes(&FieldAt<ObjectNode>(object, 0x70));
-    CallForEach(&FieldAt<ObjectNode>(object, 0x2C), 0xC, 4);
-    CallForEach(&FieldAt<ObjectNode>(object, 0x38), 0x8, 0);
-
-    RtlEnterCriticalSection(criticalSection);
-    ph_9B50(object);
-    RtlLeaveCriticalSection(criticalSection);
-
-    if (void* child = PointerAt(object, 0x7C)) {
-        DeleteObject(child);
-    }
-    FieldAt<uint32_t>(object, 0x7C) = 0;
-
-    RtlEnterCriticalSection(criticalSection);
-    FieldAt<uint32_t>(object, 0xB4) = 1;
-    void* target = PointerAt(object, 0xC);
-    VirtualSlot<DeletingDestructor>(target, 0)(target, 1);
-    FieldAt<uint32_t>(object, 0x44) = 0;
-    RtlLeaveCriticalSection(criticalSection);
-}
-
-/** ph_A2A0 @ 0x8244A2A0 | size: 0x90 — destructor */
-void ph_A2A0(void* object) {
-    FieldAt<uint32_t>(object, 0x00) = 0x82003DE0;
-    FieldAt<uint32_t>(object, 0x04) = 0x82003DCC;
-    if (FieldAt<uint32_t>(object, 0x44) != 0) {
-        ph_vt3DB0_15_9C98(object);
-    }
-
-    FieldAt<uint32_t>(object, 0x8C) = 0x82003DC4;
-    static const uint8_t kListOffsets[] = { 0x80, 0x70, 0x64, 0x58, 0x4C, 0x38, 0x2C, 0x1C };
-    for (uint8_t offset : kListOffsets) {
-        FieldAt<uint32_t>(object, offset) = 0x82003DC8;
-    }
-    FieldAt<uint32_t>(object, 0x04) = kVtableReleased;
-}
-
-/** ph_A330 @ 0x8244A330 | size: 0x50 — deleting destructor */
-void* ph_A330(void* object, uint32_t flags) {
-    ph_A2A0(object);
-    if (flags & 1) {
-        rage_free(object);
-    }
-    return object;
-}
 
 // =============================================================================
 // Sound sources, vtables 0x82005CD8, 0x82005D38 and 0x82006E40
