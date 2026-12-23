@@ -514,7 +514,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
 
     if (!(shot->m_flags & 0x4000)) {
         const pongLerpEntry* const hit = static_cast<const pongLerpEntry*>(
-            pongPlayerState_GetActiveSwing(player->m_pOpponent->m_pPlayerState));
+            pongPlayerState_GetActiveSwing(player->m_creature->m_animBlock));
         if (hit) {
             const bool isValid = FieldAt<uint8_t>(hit, 0x0A) && !FieldAt<uint8_t>(hit, 0x08);
             if (isValid && player->IsLocomotionReady()) {
@@ -569,7 +569,7 @@ void pongPlayer_ReleaseStick(pongPlayer* player) {
     };
 
     const bool isServe = (ShotEntry(player->m_inputSlotIdx)->m_flags & pongBallHitData::kFlagServe) != 0;
-    const pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
+    const pongPlayerState* const blender = player->m_creature->m_animBlock;
     const bool isSwinging = isServe ? blender->IsRecovering() : blender->IsSwingTimerActive();
     if (!player->m_unk1989)
         return;
@@ -585,7 +585,7 @@ void pongPlayer_ReleaseStick(pongPlayer* player) {
 
     float standingTime = 0.0f;
     if (!IsInServeMode(player) && !isSwinging) {
-        FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) |= 1;
+        player->m_creature->m_mover->m_flags |= 1;
         if (player->m_unk19A4 == 0.0f)
             player->m_unk19A4 = FieldAt<float>(g_pongMatchTiming, 0x30);
         else
@@ -603,16 +603,16 @@ namespace {
 
 /** Keeps the speed limits of a player of another machine, who is moved by the network code. */
 void UpdateRemoteMover(pongPlayer* player) {
-    void* const mover = player->m_pOpponent->m_pPhysicsBound;
+    pongMover* const mover = player->m_creature->m_mover;
     player->m_swingStrengthX = 0.0f;
     player->m_swingStrengthY = 0.0f;
     const float topSpeed = pongPlayer_GetTopSpeed(player);
-    FieldAt<float>(mover, 0x48) = topSpeed;
-    FieldAt<float>(mover, 0x4C) = topSpeed * topSpeed;
+    mover->m_unk48[0] = topSpeed;
+    mover->m_unk48[1] = topSpeed * topSpeed;
     const void* const settings = ReadGuestPtr<void>(g_pPongNet, 0x04);
     const float limit = FieldAt<float>(settings, IsInServeMode(player) ? 0x15C : 0x158);
-    FieldAt<float>(mover, 0x50) = limit;
-    FieldAt<float>(mover, 0x54) = limit * limit;
+    mover->m_unk48[2] = limit;
+    mover->m_unk48[3] = limit * limit;
 }
 
 /** The swing button was pressed. Returns true when the meter for a serve is to start. */
@@ -669,8 +669,8 @@ bool HandleSwingButton(pongPlayer* player) {
     }
 
     default:
-        if (IsPerson(player) && !player->m_unk18B8 && !player->m_pOpponent->m_bSwingActive) {
-            if (pongPlayer_ProcessSwingInput(player->m_pOpponent, 0.0f)) {
+        if (IsPerson(player) && !player->m_unk18B8 && !player->m_creature->m_isSwingQueued) {
+            if (player->m_creature->ProcessSwingInput(0.0f)) {
                 PostGameMessage(0x380E, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
                 nop_8240E6D0("\nPlayer %d started a junk swing\n", player->m_inputSlotIdx);
             }
@@ -715,7 +715,7 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
 
 /** Moves the player and takes over the stick. */
 void UpdateStick(pongPlayer* player) {
-    pongPlayer* const opponent = player->m_pOpponent;
+    pongCreature* const creature = player->m_creature;
     if (IsPerson(player)) {
         const ControllerRecord* const controller = Controller(player);
         const float x = ControllerRecord_GetStickValue(controller, STICK_X);
@@ -740,7 +740,7 @@ void UpdateStick(pongPlayer* player) {
         }
     }
 
-    if (IsPerson(player) && !opponent->m_pPlayerState->IsSwingTimerActive()) {
+    if (IsPerson(player) && !creature->m_animBlock->IsSwingTimerActive()) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);
         g_swingStick[player->m_inputSlotIdx][0] = stick[0];
@@ -808,7 +808,7 @@ void pongPlayer_ProcessInput(pongPlayer* player) {
     if (isPressed) {
         startsMeter = HandleSwingButton(player);
     } else if ((player->m_playMode == 1 || player->m_playMode == 6) && IsPerson(player)
-               && player->m_pOpponent->m_unk0C4 && player->m_pOpponent->m_pPlayerState->IsSwingSystemIdle()) {
+               && player->m_creature->m_unkC4 && player->m_creature->m_animBlock->IsSwingSystemIdle()) {
         ControllerRecord* const controller = Controller(player);
         if (controller->IsButtonDown(BUTTON_UNK54))
             player->m_unk1DF = 1;
@@ -826,7 +826,7 @@ void pongPlayer_ProcessInput(pongPlayer* player) {
 
     if (!pongPlayer_CanSwing(player))
         return;
-    if (!IsInServeMode(player) && player->m_pOpponent->m_pPlayerState->IsSwingTimerActive()) {
+    if (!IsInServeMode(player) && player->m_creature->m_animBlock->IsSwingTimerActive()) {
         if (player->m_unk19E1)
             pongPlayer_AimSwing(player);
         return;
