@@ -270,10 +270,12 @@ set(SOURCES
     src/game/ball/pong_shot_search.cpp
     src/game/ball/pong_shot_speed.cpp
     src/game/camera/camera_bounds.cpp
+    src/game/camera/inline_camera.cpp
     src/game/camera/inline_cinematics.cpp
     src/game/camera/match_camera.cpp
     src/game/camera/pong_camera.cpp
     src/game/camera/pong_camera_conditions.cpp
+    src/game/camera/pong_camera_events.cpp
     src/game/camera/pong_camera_helpers.cpp
     src/game/camera/camera_shake.cpp
     src/game/camera/camera_viewport.cpp
@@ -446,6 +448,7 @@ set(SOURCES
     src/game/match/pong_match.cpp
     src/game/match/pong_ui_data.cpp
     src/game/match/post_game_states.cpp
+    src/game/match/post_point_mgr.cpp
     src/game/match/render_thread.cpp
     src/game/match/scene_iterator.cpp
     src/game/match/spectator_states.cpp

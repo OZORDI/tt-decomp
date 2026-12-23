@@ -10,6 +10,7 @@
 #include "camera_viewport.hpp"
 #include "cm_cam_actions.hpp"
 #include "game/data/xml_data_node.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 #include "pong_cm_camera.hpp"
 #include "rage/parFileIO.hpp"
@@ -112,8 +113,8 @@ public:
     camBaseCS*      m_pTargetCamera = nullptr;            // +0x30  the camera the view is moving to
     camBlendCamera* m_pBlendCamera = nullptr;             // +0x34
     bool            m_useGlobalClip = false;              // +0x38
-    float           m_farClip = 0.0f;                     // +0x3C
-    float           m_nearClip = 0.0f;                    // +0x40
+    float           m_farClip = 300.0f;                   // +0x3C
+    float           m_nearClip = 0.25f;                   // +0x40
     bool            m_unk44 = false;                      // +0x44
 };
 
@@ -133,12 +134,14 @@ private:
 /**
  * camShotMgr — vtables @ 0x82035EB8 and 0x82035ECC.
  *
- * State 0 is "no shot"; shot i is state i + 1. The original has an empty base class in
- * front of the state machine, so offsets there are 4 higher than those given here.
+ * State 0 is "no shot"; shot i is state i + 1. The slots given are those of the state
+ * machine, which is the second base and begins at +0x04. Nothing registers the manager as
+ * a receiver of messages.
  */
-class camShotMgr final : public pongnet::StateMachine {
+class camShotMgr final : public pongMessageSink, public pongnet::StateMachine {
 public:
-    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the base class has work to do
+    void OnMessage(const pongMessage* /*message*/) override {}
+    ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates() override;                         // [8]  @ 0x82165468
     void DestroyStates() override;                        // [9]  @ 0x82165558
@@ -155,30 +158,46 @@ public:
     /** True during the update in which the shot changed. */
     bool HasShotChanged() const { return m_lastState != m_currentState; }
 
-    int32_t m_lastState = kNoState;                       // +0x14  the state before the last update
-    int32_t m_shotIndex = -1;                             // +0x18
-    int32_t m_shotSetIndex = -1;                          // +0x1C  set by those who call SetShot
+    int32_t m_lastState = kNoState;                       // +0x18  the state before the last update
+    int32_t m_shotIndex = -1;                             // +0x1C
+    int32_t m_shotSetIndex = -1;                          // +0x20  set by those who call SetShot
 };
 
 /**
  * pongCameraMgr — vtables @ 0x82035E24 and 0x82035EA8, 0x3C bytes.
- *
- * Create (0x82165960) and the handler of game events (0x82166678) are not decompiled.
  */
-class pongCameraMgr : public xmlDataNode {
+class pongCameraMgr : public xmlDataNode, public pongMessageSink {
 public:
     static constexpr int kFrameCount = 2;
-    static constexpr int kCameraCount = 2;
+
+    enum Camera : int32_t {
+        kMatchCamera = 0,
+        kCharacterCamera = 1,
+        kCameraCount = 2,
+    };
+
+    /** Creates the manager for the reader of game data. @ 0x82165840 */
+    static xmlNode* CreateObject();
 
     ~pongCameraMgr() override;                            // [0]  @ 0x821658E0
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)
+    virtual void Create();                                // [23] @ 0x82165960
     virtual void Terminate();                             // [24] @ 0x82165F30 (was Destroy)
     virtual void Reset();                                 // [25] @ 0x82166068
     virtual void Update();                                // [27] @ 0x82166118
 
+    /** Follows the ball, the rally and the scenes. [1] of the second vtable, @ 0x82166678 */
+    void OnMessage(const pongMessage* pMessage) override;
+
+    /** Shows the picture of one of the cameras. @ 0x821665B8 */
+    void SetCamera(Camera camera);
+
     void CaptureFrameViewport();                          // @ 0x82166280
+
+    /** Makes the viewport of the frame that is being drawn the current one. @ 0x82166310 */
+    void UseFrameViewport() const;
 
     /** Makes the camera and the depth of field follow a new shot. @ 0x82166470 */
     void ApplyShot(const camShot* pShot);
@@ -186,16 +205,20 @@ public:
     /** How far what m_focusTarget tells is from the camera. @ 0x82166370 */
     float GetFocusDistance() const;
 
-    uint32_t          m_unk10 = 0;                        // +0x10  the vtable of the event listener base
     cameraViewport*   m_pViewport = nullptr;              // +0x14
     cameraViewport*   m_pFrameViewports = nullptr;        // +0x18  one for each buffered frame
     int32_t           m_currentCamera = 0;                // +0x1C
-    camBaseCS*        m_pCameras[kCameraCount] = {};      // +0x20  the match camera, then the character view
+    camBaseCS*        m_pCameras[kCameraCount] = {};      // +0x20  see Camera
     camViewCS*        m_pView = nullptr;                  // +0x28
     pongCineCamMgr*   m_pCinematics = nullptr;            // +0x2C
     CMtoCSAdapter*    m_pMatchCamera = nullptr;           // +0x30  same as m_pCameras[0]
     pongCMCamera*     m_pCMCamera = nullptr;              // +0x34
     int32_t           m_focusTarget = 0;                  // +0x38  a dofTrackingType
+
+private:
+    void ChangeShake(const pongMessage* pMessage);
+    void StartSideShift(const pongMessage* pMessage);
+    void SelectFirstShot() const;
 };
 
 /** What the rest of the game knows about the camera. The object is at *0x8271A32C. */
