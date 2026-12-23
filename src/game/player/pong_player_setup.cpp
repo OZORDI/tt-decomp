@@ -18,6 +18,7 @@
 #include "graphics/fx_body_springs.hpp"
 #include "graphics/fx_strings.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/sys_param.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_vibration_data.hpp"
@@ -34,8 +35,8 @@ extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern uint32_t g_messageSinks[];          // @ 0x825F3868
-extern const char* g_optionNoPlayerDraw[]; // @ 0x825C9F28
-extern const char* g_optionNoPonytail[];       // @ 0x825CAF68
+extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
 
 extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
@@ -367,7 +368,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     meter->Clear();
     meter->m_unk22 = 0;
 
-    FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = g_optionNoPlayerDraw[1] == nullptr;
+    FieldAt<uint8_t>(player->m_pOpponent, 0xD4) = !g_optionNoPlayerDraw.IsSet();
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = 1;
 
     if (player->m_unk18B8 || player->m_pOpponent->m_bSwingActive) {
@@ -505,7 +506,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
         return;
     }
     const pongPlayer* const creature = player->m_pOpponent;
-    if (updateHair && player->m_pHair && g_optionNoPonytail[1] == nullptr) {
+    if (updateHair && player->m_pHair && !g_optionNoPonytail.IsSet()) {
         player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_pPlayerState->m_unk020),
                                     ReadGuestPtr<AnimSkeleton>(creature, 0xAC));
     }

@@ -20,13 +20,14 @@
 #include "game/pong_lerp_queue.hpp"
 #include "ui/hud_match.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 extern int32_t     g_gameLogicType;          // @ 0x825C9A2C  1 in training, 2 for a spectator
-extern const char* g_optionForceSpectator[]; // @ 0x825D1768
+extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern void*       g_pGameLogic;             // @ 0x8260639C  network coordinator
 extern void*       g_pAudioManager;          // @ 0x82606410
 extern void*       g_pCameraMgr;             // @ 0x8260641C
@@ -76,7 +77,7 @@ ControllerRecord* Controller(const pongPlayer* player) {
 }
 
 bool IsSpectating() {
-    return g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr;
+    return g_gameLogicType == 2 || g_forceSpectator.IsSet();
 }
 
 /** The three shots from behind a player, or what else they have in common. */

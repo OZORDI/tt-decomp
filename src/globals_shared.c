@@ -452,34 +452,11 @@ TT_SAME_OBJECT(g_renderClearRingIdx, g_grmWriteFrame);
 uint32_t g_unk_825B1F70 = 1u;     // @ 0x825B1F70
 
 // ============================================================================
-// Command line options: name, value and two more words.
-// ============================================================================
-
-const char* g_optionNoFace[4] = {"noface"};                    // @ 0x825C9EB0
-const char* g_optionNoFaceBlink[4] = {"nofaceblink"};          // @ 0x825C9EC4
-const char* g_optionNoFaceDelay[4] = {"nofacedelay"};          // @ 0x825C9ED8
-const char* g_optionDebugFace[4] = {"debugface"};              // @ 0x825C9F00
-const char* g_optionNoFaceAnim[4] = {"nofaceanim"};            // @ 0x825C9F14
-const char* g_optionNoDeferredSwings[4] = {"nodeferredswings"};  // @ 0x825C9FA8
-const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
-const char* g_optionNoHeadIk[4] = {"noheadik"};                // @ 0x825C9F3C
-const char* g_optionDebugHeadIk[4] = {"debugheadik"};          // @ 0x825C9FBC
-const char* g_optionDebugHeadXy[4] = {"debugheadxy"};          // @ 0x825C9FD0
-const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
-const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
-const char* g_optionAlwaysWriteStats[4] = {"alwayswritestats"};  // @ 0x825D0FC8
-const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
-
-// ============================================================================
 // Heaps of a thread, while code replaces them for a short time.
 // ============================================================================
 
 uint32_t g_savedHeaps[8] = {0};  // @ 0x825EBCC0
 int32_t  g_savedHeapCount = 0;   // @ 0x825EBCE0
-
-const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
-const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
-const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
 
 // ============================================================================
 // Position of the mouse, which the console does not have.
@@ -490,7 +467,6 @@ int32_t g_mouseY = 0;                                       // @ 0x825F3138
 // phContactGroups* of the simulator that is current; null without one.
 void* g_phContactGroupsPtr = NULL;  // @ 0x825F5BD4
 
-const char* g_optionRealTime[4] = {"realTime"};                // @ 0x825CBA20
 uint8_t g_unk8260656C = 0;                                     // @ 0x8260656C  set by phDemoWorld::InitPhysics
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.

@@ -8,6 +8,7 @@
 
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "rage/sys_param.hpp"
 
 extern "C" float g_cm_frameTime;     // @ 0x825CAEC0
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
@@ -16,7 +17,7 @@ extern void* g_pInlineCinematics;    // @ 0x82606424
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */
 bool Float_Approach(float* value, float target, float rate, float timeStep);
 
-const char* g_optionNoDynMix[4] = {"nodynmix"};  // @ 0x825CB08C
+static sysParam g_optionNoDynMix("nodynmix");  // @ 0x825CB08C
 
 bool g_audIsEmoteActive = false;
 bool g_audIsSlowMotion = false;
@@ -38,7 +39,7 @@ struct InlineCinematicsView {
 };
 
 bool IsMixFixed() {
-    return g_optionNoDynMix[1] != nullptr;
+    return g_optionNoDynMix.IsSet();
 }
 
 float GetFadedVolume(float volume, const pongVolumeFade& fade) {

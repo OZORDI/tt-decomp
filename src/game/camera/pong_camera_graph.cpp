@@ -16,6 +16,7 @@
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
 #include "replay_data.hpp"
+#include "rage/sys_param.hpp"
 
 extern "C" {
 void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
@@ -46,7 +47,7 @@ extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
 extern void* g_pGameLogic;               // @ 0x8260639C  gmLogic of the match
 extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
-extern const char* g_optionNoReplayTimeWarp[4];  // @ 0x825CA9B4  "noreplaytimewarp"
+sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
 extern uint8_t lbl_82606419;             // @ 0x82606419  set once the shot that is over has been left
 extern const char* lbl_82606420;         // @ 0x82606420  the condition that was just used, or null
 
@@ -329,7 +330,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     gdReplayMgr* const pReplay = GetReplay();
     while (!pNode->m_isShot) {
         const gdEnvelope* const pEnvelope = pNode->m_pDef->m_pEnvelope;
-        if (g_optionNoReplayTimeWarp[1] == nullptr && pEnvelope != nullptr) {
+        if (!g_optionNoReplayTimeWarp.IsSet() && pEnvelope != nullptr) {
             replaySpeedEnvelope& envelope = pReplay->m_envelope;
             pReplay->m_speed = pEnvelope->m_timeWarp;
             if (pEnvelope->m_attack < 0.0f) {

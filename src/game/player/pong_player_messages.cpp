@@ -19,6 +19,7 @@
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/sys_param.hpp"
 
 #include <cmath>
 
@@ -29,8 +30,8 @@ extern uint8_t g_useDebugRestMatrix;          // @ 0x82606327
 extern uint8_t g_unk825C5F20;                 // @ 0x825C5F20
 extern void*   g_pCameraMgr;                  // @ 0x8260641C
 extern float   g_gameTime;                    // @ 0x825CAECC  seconds
-extern const char* g_optionNoPlayerDraw[];    // @ 0x825C9F28
-const char* g_optionServeMeter[4] = {"servemeter"};  // @ 0x825CAF54
+extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
+static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
@@ -69,7 +70,7 @@ int32_t IntArgument(const pongMessage* message) {
 void SetVisible(pongPlayer* player, bool isVisible) {
     void* const creature = player->m_pOpponent;
     FieldAt<uint8_t>(creature, 0xD4) = isVisible;
-    if (g_optionNoPlayerDraw[1])
+    if (g_optionNoPlayerDraw.IsSet())
         FieldAt<uint8_t>(creature, 0xD4) = 0;
     FieldAt<uint8_t>(player->m_pLocoState2, 0x120) = isVisible;
 }
@@ -332,7 +333,7 @@ void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
     const int32_t slot = player->m_inputSlotIdx;
     ShotEntry(slot)->m_isServeMeterLeft = IntArgument(message) == 1;
     player->m_unk18FC = 1;
-    if ((MatchSlots()->m_controlMode[slot] == 1 || g_optionServeMeter[1]) && IsAbout(message, player)
+    if ((MatchSlots()->m_controlMode[slot] == 1 || g_optionServeMeter.IsSet()) && IsAbout(message, player)
         && !IsRemote(player))
         PostGameMessage(0x862, 0x40, 0, nullptr);
 }

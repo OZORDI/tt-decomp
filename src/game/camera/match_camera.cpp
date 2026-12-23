@@ -49,7 +49,7 @@ extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinemati
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern void* g_pIntensityMgr;                // @ 0x8271A308
-extern const char* g_optionForceSpectator[4];  // @ 0x825D1768  "forcespectator", then its value
+extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
 extern "C" void nop_8240E6D0(const char* format, ...);
 
@@ -838,7 +838,7 @@ void CMtoCSAdapter::Update() {
 
     // The rally.
     setInt(CAM_PARAM_RALLY_COUNT, m_rallyCount);
-    setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || g_optionForceSpectator[1] != nullptr);
+    setBool(CAM_PARAM_SPECTATOR, g_gameLogicType == 2 || g_forceSpectator.IsSet());
     setVector(CAM_PARAM_IDEAL_TARGET_POS, GetSwingTarget(near));
     setBool(CAM_PARAM_BALL_IN_PLAY, static_cast<const IntensityView*>(g_pIntensityMgr)->m_isBallInPlay);
     setFloat(CAM_PARAM_SWING_CAM_TILT, rage::cmSaturate(m_swingTilt.GetValue()));

@@ -11,14 +11,15 @@
 #include "match/render_thread.hpp"
 #include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
+#include "rage/sys_param.hpp"
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match
 extern void* g_renderContext;                       // @ 0x826063D4  post effects object
 extern void* g_pLightShaftMgr;                      // @ 0x82606684
 
 // Command line options: { name, value, ... }.
-extern const char* g_optionNoMultithreadFe[4];      // @ 0x825D07F4  "nomultithreadfe"
-extern const char* g_optionNoDof[4];                // @ 0x825CA360  "nodof"
+sysParam g_optionNoMultithreadFe("nomultithreadfe");  // @ 0x825D07F4
+extern sysParam PARAM_nodof;  // @ 0x825CA360
 
 namespace {
 
@@ -28,10 +29,6 @@ enum {
 };
 const int kPollMilliseconds = 15;
 
-bool IsOptionSet(const char* const* option) {
-    return option[1] != nullptr;
-}
-
 template <typename T>
 T& FieldAt(void* object, int offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
@@ -40,7 +37,7 @@ T& FieldAt(void* object, int offset) {
 // The effects of a match that must not carry over into the menus. Only the
 // first is known: it depends on the "nodof" (depth of field) option.
 void ResetMatchEffects() {
-    if (!IsOptionSet(g_optionNoDof)) {
+    if (!PARAM_nodof.IsSet()) {
         FieldAt<uint8_t>(g_renderContext, 0xFC) = 0;
     }
     FieldAt<uint8_t>(g_pLightShaftMgr, 0x64) = 0;
@@ -55,7 +52,7 @@ void RequestDeactivationOfBothPlayers() {
 }
 
 void StopRenderThreadForMenus() {
-    if (IsOptionSet(g_optionNoMultithreadFe) && IsRenderThreadRunning()) {
+    if (g_optionNoMultithreadFe.IsSet() && IsRenderThreadRunning()) {
         StopRenderThread();
     }
 }
@@ -112,7 +109,7 @@ void pongFrontendState::onEnterState(int previousState) {
     case GAME_STATE_GAME: {
         const bool isStartup = previousState == GAME_STATE_INIT || previousState == GAME_STATE_BOOT;
         if (isStartup) {
-            if (!IsOptionSet(g_optionNoMultithreadFe) && HasRenderThread() && !IsRenderThreadRunning()) {
+            if (!g_optionNoMultithreadFe.IsSet() && HasRenderThread() && !IsRenderThreadRunning()) {
                 StartRenderThread();
             }
             GetContextManager()->Push(m_pContext);
