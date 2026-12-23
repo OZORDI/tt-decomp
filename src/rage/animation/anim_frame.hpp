@@ -111,10 +111,14 @@ enum AnimBoneDofFlags : uint32_t {
 struct AnimBone {
     /** Axes about which the bone turns. Inferred: the limits below only count for these. */
     enum Flags : uint32_t {
+        kTurnsFreely = 1 << 0,  // about all three
         kTurnsAboutX = 1 << 1,
         kTurnsAboutY = 1 << 2,
         kTurnsAboutZ = 1 << 3,
+        kIsVisible   = 1 << 19,
     };
+
+    AnimBone();  // @ 0x8214D620
 
     const char* m_name;                // +0x00
     uint32_t    m_flags;               // +0x04  also AnimBoneDofFlags
@@ -123,17 +127,19 @@ struct AnimBone {
     AnimBone*   m_parent;              // +0x10
     uint16_t    m_index;               // +0x14
     uint16_t    m_id;                  // +0x16  the bone's number in animation files
-    uint8_t     m_pad18[2];            // +0x18
-    bool        m_hasTranslationDof;   // +0x1A
-    bool        m_hasRotationDof;      // +0x1B
-    uint8_t     m_pad1C[4];            // +0x1C
+    uint16_t    m_mirrorIndex;         // +0x18  of the same bone on the other side of the body
+    uint8_t     m_translationAxisCount;  // +0x1A  axes along which it moves
+    uint8_t     m_rotationAxisCount;   // +0x1B
+    uint8_t     m_scaleAxisCount;      // +0x1C
+    uint8_t     m_pad1D[3];            // +0x1D
     float       m_restTranslation[4];  // +0x20
     float       m_restEulers[4];       // +0x30
-    uint8_t     m_pad40[0x10];         // +0x40
+    float       m_restScale[4];        // +0x40
     float       m_restPosition[4];     // +0x50  used as the skinning origin
     float       m_preEulers[4];        // +0x60
     float       m_postEulers[4];       // +0x70
-    uint8_t     m_pad80[0x20];         // +0x80
+    float       m_lowTranslation[4];   // +0x80  limits of the translation
+    float       m_highTranslation[4];  // +0x90
     float       m_lowEulers[4];        // +0xA0  limits of the rotation
     float       m_highEulers[4];       // +0xB0
 };
@@ -148,19 +154,30 @@ struct AnimSkeletonData {
     enum Flags : uint32_t {
         kRootTranslationOnly = 1 << 0,  // translation dofs move the root bone only
         kHasBoneIds          = 1 << 1,  // m_boneIds is filled in
+        kHasJointFrames      = 1 << 2,  // some bone has extra rotations
         kPlainLocalMatrices  = 1 << 3,  // local matrices need no extra joint rotations
     };
+
+    AnimSkeletonData()
+        : m_bones(nullptr), m_parentIndices(nullptr), m_jointFrames(nullptr), m_boneCount(0),
+          m_translationAxisCount(0), m_rotationAxisCount(0), m_scaleAxisCount(0), m_flags(0), m_boneIds(nullptr),
+          m_boneIdCount(0), m_boneIdCapacity(0), m_refCount(1), m_unk22(0) {}
+    /** For an object that was loaded as a resource. @ 0x8214B370 */
+    explicit AnimSkeletonData(const rage::ResourceMap& map);
 
     AnimBone*         m_bones;               // +0x00
     const int32_t*    m_parentIndices;       // +0x04
     const float     (*m_jointFrames)[16];    // +0x08  optional, one matrix per bone
     uint16_t          m_boneCount;           // +0x0C
-    uint32_t          m_unk10;               // +0x10
+    uint16_t          m_translationAxisCount;  // +0x0E  of all bones together
+    uint16_t          m_rotationAxisCount;   // +0x10
+    uint16_t          m_scaleAxisCount;      // +0x12
     uint32_t          m_flags;               // +0x14
     const AnimBoneId* m_boneIds;             // +0x18  sorted by id
     uint16_t          m_boneIdCount;         // +0x1C
     uint16_t          m_boneIdCapacity;      // +0x1E  0 when m_boneIds is not owned
     uint16_t          m_refCount;            // +0x20
+    uint16_t          m_unk22;               // +0x22
 };
 
 struct AnimSkeleton;
@@ -494,6 +511,12 @@ void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame);
 /** Gives up a reference and frees the bones with the last one. Returns how many are left. @ 0x82126A90 */
 int AnimSkeletonData_Release(AnimSkeletonData* data);
 
+/** Frees a description whatever its number of users is. Expanded inline in the original. */
+void AnimSkeletonData_Delete(AnimSkeletonData* data);
+
+/** Reads NAME.skel, or a file that is open already. Returns nullptr if that fails. @ 0x8214B4E8 */
+AnimSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStreamBuf* openStream);
+
 /** An empty skeleton with memory for a number of bones. @ 0x8214C320 */
 void AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);
 
@@ -520,6 +543,9 @@ void AnimSkeleton_CalcLocalMatrices(void* skeleton);
 
 /** Same for a bone and everything below it; the matrix of its parent has to be right. @ 0x8214C9C8 */
 void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone);
+
+/** The reverse for one bone and those below it: local matrices from the bone matrices. @ 0x8214CC28 */
+void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone);
 
 /** Local matrix of a bone that gives this matrix with its extra rotations. @ 0x8214D170 */
 void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix);

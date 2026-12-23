@@ -14,7 +14,12 @@ extern void* g_creatureManager;   // @ 0x826063B8
 extern void* g_pFragTuning;       // @ 0x8271A36C
 
 extern void phBound_Place(void* resource, void* bound);  // @ 0x8228DBC0
-extern int fragInst_vfn_30(void* instance, void* a, void* b, void* c, void* d);  // @ 0x82120120
+namespace rage {
+struct fragInstLayout;
+extern fragInstLayout* fragInst_PrepareForActivation(fragInstLayout* inst, uint32_t* outCollider,
+                                                     const phImpactList* impacts, const phImpact* impact,
+                                                     const phContact* contacts);  // @ 0x82120120
+}  // namespace rage
 
 extern "C" void pongCreatureInst_Cleanup(void* object);
 
@@ -166,12 +171,14 @@ bool pongCreatureInst::RefreshCacheEntry() {
 }
 
 /**
- * pongCreatureInst::ForwardToFragInst30 @ 0x820C8F80 | size: 0x24 [vtable slot 30]
+ * pongCreatureInst::PrepareForActivation @ 0x820C8F80 | size: 0x24 [vtable slot 30]
  *
  * Runs the base class version but discards its result.
  */
-int pongCreatureInst::ForwardToFragInst30(void* a, void* b, void* c, void* d) {
-    fragInst_vfn_30(this, a, b, c, d);
+int pongCreatureInst::PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts,
+                                           const rage::phImpact* impact, const rage::phContact* contacts) {
+    rage::fragInst_PrepareForActivation(reinterpret_cast<rage::fragInstLayout*>(this), outCollider, impacts, impact,
+                                        contacts);
     return 0;
 }
 

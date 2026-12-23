@@ -45,10 +45,27 @@ typedef struct _XNKEY {
     uint8_t ab[16];              /* session key */
 } XNKEY;
 
-/** Results of a quality of service query, followed by one record per host. */
+/** Quality of the connection to one host. */
+typedef struct XNQOSINFO {
+    uint8_t  bFlags;             /* +0x00  XNET_XNQOSINFO_* */
+    uint8_t  bReserved;
+    uint16_t cProbesXmit;        /* +0x02 */
+    uint16_t cProbesRecv;        /* +0x04 */
+    uint16_t cbData;             /* +0x06 */
+    uint8_t* pbData;             /* +0x08 */
+    uint16_t wRttMinInMsecs;     /* +0x0C */
+    uint16_t wRttMedInMsecs;     /* +0x0E */
+    uint32_t dwUpBitsPerSec;     /* +0x10 */
+    uint32_t dwDnBitsPerSec;     /* +0x14 */
+} XNQOSINFO;
+
+#define XNET_XNQOSINFO_COMPLETE      0x01
+
+/** Results of a quality of service query. */
 typedef struct _XNQOS {
-    uint32_t cxnqos;
-    uint32_t cxnqosPending;
+    uint32_t  cxnqos;            /* +0x00  number of hosts */
+    uint32_t  cxnqosPending;     /* +0x04 */
+    XNQOSINFO axnqosinfo[1];     /* +0x08  one per host */
 } XNQOS;
 
 /** What XNetGetTitleXnAddr returns when the console has no address. */
@@ -70,9 +87,9 @@ uint32_t XNetInAddrToXnAddr(uint32_t ina, XNADDR* pxna, XNKID* pxnkid);   /* @ 0
 /* Not implemented: both fail. */
 uint32_t XNetQosListen(const XNKID* pxnkid, const uint8_t* pb, uint32_t cb,
                        uint32_t dwBitsPerSec, uint32_t dwFlags);  /* @ 0x82481CA8 */
-/** The first three arrays hold pointers on the console. @ 0x82481CC8 */
-uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* axna, const XNKID* axnkid,
-                       const XNKEY* axnkey, uint32_t cina, const uint32_t* aina,
+/** The first three are arrays of pointers. @ 0x82481CC8 */
+uint32_t XNetQosLookup(uint32_t cxna, const XNADDR* const* apxna, const XNKID* const* apxnkid,
+                       const XNKEY* const* apxnkey, uint32_t cina, const uint32_t* aina,
                        const uint32_t* ainaService, uint32_t cProbes,
                        uint32_t dwBitsPerSec, uint32_t dwFlags, void** phEvent,
                        XNQOS** pxnqos);

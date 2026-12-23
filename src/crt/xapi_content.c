@@ -44,6 +44,15 @@ uint32_t XGetOverlappedResult(XOVERLAPPED* overlapped, uint32_t* result, int32_t
     return overlapped->InternalLow;
 }
 
+/** XGetOverlappedExtendedError @ 0x82568A40 | size: 0x28 */
+uint32_t XGetOverlappedExtendedError(const XOVERLAPPED* overlapped)
+{
+    if (overlapped == NULL) {
+        return (uint32_t)thunk_fn_8242C368();
+    }
+    return overlapped->InternalLow == kErrorIoPending ? kErrorIoIncomplete : overlapped->dwExtendedError;
+}
+
 /** GetOverlappedResult @ 0x825678A0 | size: 0xA8 */
 int32_t GetOverlappedResult(void* file, OVERLAPPED* overlapped, uint32_t* bytes, int32_t wait)
 {

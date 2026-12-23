@@ -29,7 +29,7 @@ enum UnlockMessage : uint16_t {
 
 // gameLoop +0x1ED, set while a dialog is open.
 bool IsDialogOpen() {
-    return g_pShell->_pad2[0] != 0;
+    return g_pShell->m_bDialogOpen != 0;
 }
 
 }  // namespace

@@ -12,8 +12,8 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/network/rl_session.hpp"
 
-bool xam_F238_g(void* members, const void* name);   // @ 0x8236F238, looks for a name in a list
 
 namespace pongnet {
 
@@ -66,9 +66,9 @@ int32_t GetGamerCharacter(void* gamer) {
     return GetGamerValue(gamer, kGamerCharacter);
 }
 
-/** GetGamerUnk21 @ 0x823B4810 | size: 0x54 */
-int32_t GetGamerUnk21(void* gamer) {
-    return GetGamerValue(gamer, kGamerUnk21);
+/** GetGamerVariation @ 0x823B4810 | size: 0x54 */
+int32_t GetGamerVariation(void* gamer) {
+    return GetGamerValue(gamer, kGamerVariation);
 }
 
 /** GetGamerRole @ 0x823B4B48 | size: 0x54 */
@@ -149,7 +149,7 @@ void WriteGamerChanges(void* gamer, netDataBlock& block) {
     // In the order of their bits. All but the last are sent as single bytes.
     static constexpr netGamerValue kValues[] = {
         kSpectatorCount, kGamerRole,    kMatchIndex, kSpectatorIndex, kGamerCharacter,
-        kGamerUnk21,     kGamerUnk41,   kIsPlaying, kTournamentMatch,
+        kGamerVariation, kGamerUnk41,   kIsPlaying, kTournamentMatch,
     };
     const auto changes = Field<uint32_t>(gamer, kChanges);
     block.m_tag = static_cast<int16_t>(changes);
@@ -258,6 +258,36 @@ static bool IsListed(int list, int playerCount, int index) {
     return false;
 }
 
+/** The player with a number in the list of PlayerCacheMessage. */
+static const netCachedPlayer* FindCachedPlayer(int index) {
+    constexpr int kCache = 0x1DCE0;
+    const auto& cache = Field<netPlayerCache>(GetSessionManager(), kCache);
+    for (int i = 0; i < cache.m_playerCount; ++i) {
+        if (cache.m_players[i].m_unk28 == index) {
+            return &cache.m_players[i];
+        }
+    }
+    return nullptr;
+}
+
+/** GetPlayerCharacter @ 0x823B26C0 | size: 0xA8. The original reads through a null pointer for an unknown number. */
+int32_t GetPlayerCharacter(int index) {
+    if (void* gamer = GetSessionGamer(0, index)) {
+        return GetGamerCharacter(gamer);
+    }
+    const netCachedPlayer* const player = FindCachedPlayer(index);
+    return player != nullptr ? player->m_character : -1;
+}
+
+/** GetPlayerVariation @ 0x823B2768 | size: 0xA8. As above. */
+int32_t GetPlayerVariation(int index) {
+    if (void* gamer = GetSessionGamer(0, index)) {
+        return GetGamerVariation(gamer);
+    }
+    const netCachedPlayer* const player = FindCachedPlayer(index);
+    return player != nullptr ? player->m_variation : -1;
+}
+
 /** IsKnownPlayer @ 0x823B2810 | size: 0x158 */
 bool IsKnownPlayer(int session, int index) {
     // The list of PlayerCacheMessage and one for up to 100 players.
@@ -301,12 +331,11 @@ void* GetOpponentGamer() {
 }
 
 bool IsMatchSessionMember(void* gamer) {
-    constexpr int kMembers = 0xE8;   // in a session
-    constexpr int kName = 0x60;      // in a gamer
+    constexpr int kSession = 0xE8;   // the rlSession in a session of the game
     // The original reads near address 0 without a session.
     void* session = GetSession(0);
     return session != nullptr &&
-           xam_F238_g(&Field<uint8_t>(session, kMembers), &Field<uint8_t>(gamer, kName));
+           Field<rage::rlSession>(session, kSession).IsMember(static_cast<rage::rlGamer*>(gamer)->GetId());
 }
 
 } // namespace pongnet

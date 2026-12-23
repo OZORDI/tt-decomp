@@ -86,8 +86,7 @@ static_assert(sizeof(fragTypeGroupLayout) == 0x44, "fragTypeGroupLayout");
 /** The part of rage::fragType [vtable @ 0x82032CA4] that is used here; see also game/creature/frag_type.hpp. */
 struct fragTypeLayout {
     enum Flags : uint8_t {
-        kUnkBit0 = 1 << 0,  // several groups, or the first bone turns: an instance without a cache entry still goes
-                            // through its impacts when it breaks
+        kNeedsCacheEntry = 1 << 0,     // to move: several groups, or the first bone can turn
         kHasTurningChildren = 1 << 1,  // some child is on a bone that can turn
         kUnkBit2 = 1 << 2,             // from flag 1 << 2 of the skeleton data
         kCloneBoundPartsInCache = 1 << 3,
@@ -180,6 +179,10 @@ bool fragType_GetRootTurn(const void* type, const phMat44* matrix, int32_t* outA
                           phVec4* outLow, phVec4* outHigh);
 /** Region of the first child that a point of the object is in, 0 to 15, for types with m_damageRegions. */
 int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point);     // @ 0x821187D8
+
+// ── Types ───────────────────────────────────────────────────────────────────
+
+fragTypeLayout* fragType_ResourceConstruct(fragTypeLayout* type, const grcResourceMap* map);  // @ 0x8211BD60
 
 // ── Groups ──────────────────────────────────────────────────────────────────
 

@@ -24,6 +24,7 @@ struct pongLookAtController;
 struct pongLookAtDriver;
 
 namespace rage {
+struct cmMatrix34;
 class crIKBodyHumanoid;
 struct crIKSolverSet;
 }
@@ -85,8 +86,7 @@ struct PendingTeleport {
 /**
  * Vtables @ 0x82027AFC and, for the phUpdateObject part, 0x82027B08. The
  * methods of that part are given the whole creature here; the original passes
- * the address of m_update. Slot 6 (0x820C6378), which draws the creature, is not
- * decompiled.
+ * the address of m_update.
  */
 struct pongCreature {
     void**                m_vtable;          // +0x000
@@ -106,13 +106,18 @@ struct pongCreature {
     uint8_t               m_padC6[2];        // +0x0C6
     int32_t               m_unkC8;           // +0x0C8  2 or 3 while the mover may be bound to a place
     int32_t               m_playerIndex;     // +0x0CC
-    uint8_t               m_padD0[8];        // +0x0D0
-    float               (*m_skinMatrices[3])[16];  // +0x0D8  one buffer per frame in flight
+    uint8_t               m_padD0[4];        // +0x0D0
+    uint8_t               m_isVisible;       // +0x0D4
+    bool                  m_drawsSilhouette;  // +0x0D5  only its shape, in one color
+    uint8_t               m_padD6[2];        // +0x0D6
+    /** One buffer for each of the two frames, and what was drawn last. */
+    float               (*m_skinMatrices[3])[16];  // +0x0D8
     uint8_t               m_unkE4;           // +0x0E4
     uint8_t               m_hasPendingTeleport;  // +0x0E5
     uint8_t               m_unkE6;           // +0x0E6
     uint8_t               m_unkE7;           // +0x0E7
-    uint8_t               m_padE8[4];        // +0x0E8
+    uint8_t               m_unkE8;           // +0x0E8  set when it is drawn
+    uint8_t               m_padE9[3];        // +0x0E9
     pongHairData*         m_hairData;        // +0x0EC
     uint8_t               m_hasLookAt;       // +0x0F0
     uint8_t               m_padF1[3];        // +0x0F1
@@ -137,7 +142,12 @@ struct pongCreature {
     void StoreSkinMatrices();                     // update slot 1 @ 0x820C67C0
     void Reset(void* world, void* scene);         // update slot 3 @ 0x820C6840
     void DrawShadow(bool useThirdLod);            // update slot 5 @ 0x820C60C8
+    void Draw(const float* matrix, int bucket);   // update slot 6 @ 0x820C6378
     void FinishUpdate();                          // update slot 7 @ 0x820C5D18
+
+    void DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const;
+    /** Index in m_skinMatrices. */
+    static constexpr int kLastDrawnMatrices = 2;
 
     void UpdatePose();                            // @ 0x820C69A0
     /** Puts the creature where a replay begins. @ 0x820C5780 */

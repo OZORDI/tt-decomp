@@ -23,61 +23,6 @@
 #include "gd_stats.hpp"
 #include "gd_unlock_group.hpp"
 
-// ── gdAssetData  [vtable @ 0x8204A7AC] ──────────────────────────
-struct gdAssetData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();              // [20] @ 0x82212580 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x822125d8 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x822125c8 (was PostLoadChildren)
-};
-
-// ── gdAssetDataFile  [vtable @ 0x8204A788] ──────────────────────────
-struct gdAssetDataFile {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAssetDataFile();                  // [0] @ 0x82212648
-    virtual void ScalarDtor(int flags); // [1] @ 0x82212708
-};
-
-// ── gdAssetDataMgr  [vtable @ 0x8204A814] ──────────────────────────
-struct gdAssetDataMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAssetDataMgr();                  // [0] @ 0x822128f0
-};
-
-// ── gdAssetRootMgr  [vtable @ 0x8204A610] ──────────────────────────
-struct gdAssetRootMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAssetRootMgr();                  // [0] @ 0x822121c8
-};
-
-namespace gdAssetRootMgrInner {
-
-// ── gdAssetRootMgr::Root  [vtable @ 0x8204A61C] ──────────────────────────
-struct Root {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~Root();                  // [0] @ 0x82212158
-};
-
-} // namespace gdAssetRootMgrInner
-
-// ── gdAttributeBuffer  [vtable @ 0x8204BB94] ──────────────────────────
-struct gdAttributeBuffer {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdAttributeBuffer();                  // [0] @ 0x82215c80
-};
-
 // ── gdDrillServingData  [vtable @ 0x820410C4] ──────────────────────────
 // Confirmed methods: PostLoadProperties
 struct gdDrillServingData {
@@ -140,93 +85,8 @@ struct xmlNodeStructMovieType {
 
 } // namespace gdMovieDataInner
 
-// ── gdNetData  [vtable @ 0x820424CC] ──────────────────────────
-struct gdNetData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdNetData();                  // [0] @ 0x82211310
-    virtual void IsType();              // [20] @ 0x821effc8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821f0098 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821f0020 (was PostLoadChildren)
-};
-
-// ── gdNetDataFile  [vtable @ 0x8204255C] ──────────────────────────
-struct gdNetDataFile {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdNetDataFile();                  // [0] @ 0x821f0200
-    virtual void ScalarDtor(int flags); // [1] @ 0x821f0260
-    virtual void vfn_3();  // [3] @ 0x821f02d8
-};
-
-// ── gdNetDataMgr  [vtable @ 0x82042534] ──────────────────────────
-struct gdNetDataMgr {
-    void**      vtable;           // +0x00
-};
-
-// ── gdOptionsData  [2 vtables — template/MI] ──────────────────────────
-struct gdOptionsData {
-    void**      vtable;           // +0x00
-};
-
-// ── gdOptionsValues  [vtable @ 0x8204A588] ──────────────────────────
-struct gdOptionsValues {
-    void**      vtable;           // +0x00
-};
-
 // gdPatternBank and gdPatternSet are in game/camera/gd_pattern_set.hpp.
 
-// ── gdProfileOptionsValues  [vtable @ 0x8204A57C] ──────────────────────────
-struct gdProfileOptionsValues {
-    void**      vtable;           // +0x00
-};
-
-// ── gdPropData  [vtable @ 0x8204A364] ──────────────────────────
-struct gdPropData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void IsType();              // [20] @ 0x82211380 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x82211478 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x822113d8 (was PostLoadChildren)
-};
-
-namespace gdPropDataInner {
-
-// ── gdPropData::xmlNodeStructPropType  [vtable @ 0x8204A3CC] ──────────────────────────
-struct xmlNodeStructPropType {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void GetNames();  // [5] @ 0x82211300 (was vfn_5)
-};
-
-} // namespace gdPropDataInner
-
-// ── gdPropDataFile  [vtable @ 0x8204A3F4] ──────────────────────────
-struct gdPropDataFile {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdPropDataFile();                  // [0] @ 0x822114c8
-    virtual void ScalarDtor(int flags); // [1] @ 0x82211528
-    virtual void vfn_3();  // [3] @ 0x822115a0
-};
-
-// ── gdPropDataMgr  [vtable @ 0x8204A414] ──────────────────────────
-struct gdPropDataMgr {
-    void**      vtable;           // +0x00
-};
-
-// ── gdReplayMgr  [vtable @ 0x8203D238] ──────────────────────────
-struct gdReplayMgr {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdReplayMgr();                  // [0] @ 0x821cb928
-};
 
 // ── gdStatsMgr  [3 vtables — template/MI] ──────────────────────────
 struct gdStatsMgr {
@@ -260,23 +120,6 @@ struct gdStatsProfileNamedGroup {
     virtual ~gdStatsProfileNamedGroup();                  // [0] @ 0x821e77c8
 };
 
-// ── gdTimeline  [vtable @ 0x8204BB88] ──────────────────────────
-struct gdTimeline {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdTimeline();                  // [0] @ 0x82216c28
-};
-
-// ── gdTourneySaveData  [2 vtables — template/MI] ──────────────────────────
-struct gdTourneySaveData {
-    void**      vtable;           // +0x00
-};
-
-// ── gdTourneySaveValues  [vtable @ 0x82041754] ──────────────────────────
-struct gdTourneySaveValues {
-    void**      vtable;           // +0x00
-};
 
 ////////////////////////////////////////////////////////////////////////////////
 // RAGE Serialization System

@@ -13,7 +13,7 @@
  *     hudController          — controller overlay / prompt display
  *     hudCredits             — credits roll screen
  *     hudDialog              — generic modal dialog box
- *     hudFrontEnd            — main front-end / menu shell
+ *     hudFrontEnd            — main menu, in hud_front_end.hpp
  *     hudHUD                 — in-game HUD (score, stamina, etc.)
  *     hudLeaderboard         — online leaderboard screen
  *     hudLegals              — legal / age-rating screen
@@ -288,24 +288,6 @@ private:
 
 
 // ─────────────────────────────────────────────────────────────────────────────
-// hudFrontEnd — main front-end / menu shell  [2 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudFrontEnd : public hudFlashBase {
-public:
-    ~hudFrontEnd() override;        // [0] @ 0x823233C8
-    void Update() override;         // [2] @ 0x823240A0  menu state machine (1,604 bytes, not lifted)
-
-    uint8_t m_unk60[0x124 - 0x60];  // +0x60  not identified
-    void* m_pArray124;              // +0x124 freed when its capacity is non-zero
-    uint16_t m_array124Count;       // +0x128
-    uint16_t m_array124Capacity;    // +0x12A
-    void* m_pArray12C;              // +0x12C freed when its capacity is non-zero
-    uint16_t m_array12CCount;       // +0x130
-    uint16_t m_array12CCapacity;    // +0x132
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
 // hudHUD — in-game HUD (score, stamina, spin meters, etc.)  [3 vtables]
 // ─────────────────────────────────────────────────────────────────────────────
 class hudHUD : public hudFlashBase {
@@ -321,9 +303,18 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 class hudLeaderboard : public hudFlashBase {
 public:
-    virtual ~hudLeaderboard();     // [0] @ 0x8232A808
-    virtual void Update();        // [2] @ 0x8232BC50  size 0x128 — leaderboard scroll/query update (296 bytes)
-    virtual void OnEnter();        // [5] @ 0x8232BA78
+    hudLeaderboard();              //     @ 0x82329E90
+    ~hudLeaderboard() override;    // [0] @ 0x8232A808
+    void Update() override;        // [2] @ 0x8232BC50  size 0x128 — leaderboard scroll/query update (296 bytes)
+    void OnEnter() override;       // [5] @ 0x8232BA78
+
+    /** Makes the queries for the boards of the service. @ 0x8232AAD0 */
+    void CreateQueries();
+    /** Asks the movie for the numbers of its commands. @ 0x8232E7A0 */
+    void ReadCommands(rage::swfCONTEXT* movie);
+    void LoadTexts(rage::swfCONTEXT* movie);        // @ 0x8232E918
+
+    uint8_t m_unk60[0x2820];       // +0x60
 };
 
 
@@ -449,51 +440,6 @@ private:
     void SelectFirst();
     void SelectCharacter(int character);            // @ 0x82316600
     ItemState GetItemState(int group, const char* name) const;      // @ 0x82316688
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItem — single element in the spectator-mode overlay
-//   Vtable: 0x8205FCB8
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItem {
-public:
-    virtual void ScalarDtor();     // [1] @ 0x82311448
-    virtual void vfn_2();          // [2] @ 0x82311460  size 0x94  — Update (148 bytes)
-    virtual void vfn_3();          // [3] @ 0x823114F8  size 0x114 — Draw / Render (276 bytes)
-    virtual void vfn_4();          // [4] @ 0x82311610  size 0x94  — Resize / Layout (148 bytes)
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItemPage — a page (group) of SpectatorHudItem elements
-//   Vtable: 0x8205FCF8
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItemPage {
-    // No virtual overrides identified beyond the base destructor.
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItemPageMgr — manages all SpectatorHudItemPage instances
-//   Vtable: 0x8205FCAC
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItemPageMgr {
-public:
-    virtual ~SpectatorHudItemPageMgr();  // [0] @ 0x82311DB0
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// SpectatorHudItemWithText — SpectatorHudItem variant that owns a text label
-//   Vtable: 0x8205FCD8
-// ─────────────────────────────────────────────────────────────────────────────
-class SpectatorHudItemWithText : public SpectatorHudItem {
-public:
-    virtual void ScalarDtor();     // [1] @ 0x823117E8
-    virtual void vfn_2();          // [2] @ 0x82311800  size 0x94 — SetVisible/flag toggle: writes (bool)flag to +24.[+85] (148 bytes)
-    virtual void vfn_3();          // [3] @ 0x82311898  size 0x9C — Draw / text render (156 bytes)
-    virtual void vfn_4();          // [4] @ 0x82311938  size 0x4C — page-refresh: rebuilds loading thread + tip walker (76 bytes)
 };
 
 

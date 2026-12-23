@@ -14,6 +14,7 @@
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_statistics.hpp"
+#include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
 
 extern "C" {
@@ -23,7 +24,6 @@ extern const char* g_optionAlwaysWriteStats[4];   // @ 0x825D0FC8 — name, valu
 extern void* g_pShell;                        // @ 0x825EAB30  the game loop
 
 void pongLiveManager_EndSession(void* manager);   // @ 0x823ADD68
-extern "C" bool xam_9608_g(const void* gamer);           // @ 0x82369608 — true if the gamer can use Live
 
 using rage::netBitBuffer;
 
@@ -320,10 +320,10 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
         void* settings = GetMatchSettings();
         void* opponent = GetSessionGamer(kMatchSession, m_nextOpponent);
         Field<int32_t>(settings, 0x58) = Field<int32_t>(settings, 0x70) = GetGamerCharacter(opponent);
-        Field<int32_t>(settings, 0x5C) = Field<int32_t>(settings, 0x74) = GetGamerUnk21(opponent);
+        Field<int32_t>(settings, 0x5C) = Field<int32_t>(settings, 0x74) = GetGamerVariation(opponent);
         void* local = GetLocalGamer();
         Field<int32_t>(settings, 0x4C) = Field<int32_t>(settings, 0x64) = GetGamerCharacter(local);
-        Field<int32_t>(settings, 0x50) = Field<int32_t>(settings, 0x68) = GetGamerUnk21(local);
+        Field<int32_t>(settings, 0x50) = Field<int32_t>(settings, 0x68) = GetGamerVariation(local);
 
         StartNextMatch(!m_isNextSenderHost);
         nop_8240E6D0("Sending kTourneyNextMatchReady");
@@ -602,7 +602,7 @@ bool PongNetRoundRobinCoordinator::CanWriteStats() const {
         nop_8240E6D0("WriteStats - done, stats not written because you're not a member of this session");
         return false;
     }
-    if (!xam_9608_g(local)) {
+    if (!static_cast<const rage::rlGamer*>(local)->IsOnline()) {
         nop_8240E6D0("WriteStats -- done, user is offline, can't end or write stats");
         return false;
     }

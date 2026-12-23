@@ -294,7 +294,7 @@ int fragInstLayout::BreakAtImpact(phImpactList* impacts, uint32_t* insts, int32_
                                   phImpact* oneImpact, const uint8_t* group) {
     const fragTypeLayout* type = GetType(this);
     pongCreatureInst_9420_h(insts, this, instCount);
-    if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kUnkBit0) == 0) {
+    if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
         MoveFreely(this);
         m_flags |= kMovesFreely;
         outInsts[0] = AddressOf(this);

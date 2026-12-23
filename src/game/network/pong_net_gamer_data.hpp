@@ -20,7 +20,7 @@ enum netGamerChange : uint32_t {
     kMatchIndexChanged = 0x004,
     kSpectatorIndexChanged = 0x008,
     kGamerCharacterChanged = 0x010,
-    kGamerUnk21Changed = 0x020,
+    kGamerVariationChanged = 0x020,
     kGamerUnk41Changed = 0x040,
     kIsPlayingChanged = 0x080,
     kTournamentMatchChanged = 0x100,
@@ -37,7 +37,7 @@ struct netGamerValue {
 constexpr netGamerValue kMatchIndex{0, 7, kMatchIndexChanged};           // number in the first session, -1 without one
 constexpr netGamerValue kSpectatorIndex{7, 7, kSpectatorIndexChanged};   // number in the second session
 constexpr netGamerValue kGamerCharacter{14, 7, kGamerCharacterChanged};          // goes to +0x4C and +0x64 of the match settings
-constexpr netGamerValue kGamerUnk21{21, 7, kGamerUnk21Changed};          // goes to +0x50 and +0x68 of the match settings
+constexpr netGamerValue kGamerVariation{21, 7, kGamerVariationChanged};      // outfit of the character
 constexpr netGamerValue kSpectatorCount{31, 7, kSpectatorCountChanged};
 constexpr netGamerValue kGamerRole{38, 3, kGamerRoleChanged};            // see netGamerRole
 constexpr netGamerValue kGamerUnk41{41, 5, kGamerUnk41Changed};          // grows on the way from the lobby to the match
@@ -61,7 +61,7 @@ int32_t GetGamerValue(void* gamer, const netGamerValue& value);   // inlined in 
 void SetGamerValue(void* gamer, const netGamerValue& value, int32_t newValue);
 
 int32_t GetGamerCharacter(void* gamer);         // @ 0x823B47B8
-int32_t GetGamerUnk21(void* gamer);         // @ 0x823B4810
+int32_t GetGamerVariation(void* gamer);     // @ 0x823B4810
 int32_t GetGamerRole(void* gamer);          // @ 0x823B4B48
 int32_t GetGamerUnk41(void* gamer);         // @ 0x823B4D28
 bool    IsPlaying(void* gamer);           // @ 0x823B4E18
@@ -88,6 +88,9 @@ void RemoveOneSpectator();
 
 /** Gamer number `index` of a session, null without one. @ 0x823AD430 */
 void* GetSessionGamer(int session, int index);
+/** What the player with a number in the first session has chosen, also if he has left. @ 0x823B26C0, 0x823B2768 */
+int32_t GetPlayerCharacter(int index);
+int32_t GetPlayerVariation(int index);
 /** Also true for a player who has left but is still in a list of players. @ 0x823B2810 */
 bool IsKnownPlayer(int session, int index);
 /** Gamer of a session that this machine has the connection to. @ 0x823AD498 */

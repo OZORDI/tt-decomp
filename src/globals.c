@@ -590,7 +590,6 @@ uint32_t g_gdVibEvent_typeId     = 0;      // @ 0x825C5DF4
 // Global streamer
 
 // UI state
-uint32_t* g_pTourneySaveData = NULL;       // @ 0x8271A348
 
 // HUD
 void* g_hudFlashBase   = NULL;            // @ 0x82606454

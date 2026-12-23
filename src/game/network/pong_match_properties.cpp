@@ -4,10 +4,10 @@
  */
 
 #include "pong_match_properties.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 
 #include <cstring>
 
-bool pongLiveManager_2BA8(void* manager);           // @ 0x823B2BA8  the gamer only watches
 
 namespace {
 
@@ -70,7 +70,7 @@ pongMatchProperties::pongMatchProperties() {
 /** pongLiveManager_GetMatchProperties @ 0x823ACD80 | size: 0x110 */
 bool pongLiveManager_GetMatchProperties(void* manager, pongMatchProperties* properties) {
     const LiveManagerSessions* const sessions = static_cast<const LiveManagerSessions*>(manager);
-    const LiveSession* const session = sessions->GetSession(pongLiveManager_2BA8(manager) ? 1 : 0);
+    const LiveSession* const session = sessions->GetSession(pongnet::IsLocalGamerWatching() ? 1 : 0);
     // The original reads address 0x7C8 when there is no such session.
     if (session == nullptr || session->m_unk7C8 == 0) {
         return false;

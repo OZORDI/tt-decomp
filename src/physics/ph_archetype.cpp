@@ -437,7 +437,7 @@ phArchetypeDamp* phArchetypeDamp::Construct(void* memory) {
  * phArchetype_ResourceConstruct @ 0x822CA700 | size: 0xD4
  * Constructor for an archetype in a resource. An unknown type stays as it is.
  */
-void phArchetype_ResourceConstruct(const void* /*map*/, phArchetype* archetype) {
+void phArchetype_ResourceConstruct(const ResourceMap* /*map*/, phArchetype* archetype) {
     const uint32_t type = static_cast<uint32_t>(archetype->m_type);
     if (type > PH_ARCHETYPE_DAMP) {
         return;

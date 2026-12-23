@@ -85,7 +85,7 @@ bool IsSpectator() {
 }
 
 bool IsReplay() {
-    return reinterpret_cast<const replayData*>(static_cast<uintptr_t>(g_pReplayMgr))->m_isPlaying == 1;
+    return reinterpret_cast<const gdReplayMgr*>(static_cast<uintptr_t>(g_pReplayMgr))->m_state == gdReplayMgr::kPlaying;
 }
 
 void EndSideShift() {

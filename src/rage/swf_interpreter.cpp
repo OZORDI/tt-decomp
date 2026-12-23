@@ -12,9 +12,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace xact {
-extern uint32_t GetTickCountMs();                               // @ 0x82566F98
-}
+#include "xam/xapi.h"
 
 rage::swfVALUE g_swfStack[kSwfStackSize];                       // @ 0x82715C98
 int32_t g_swfStackDepth = 0;                                    // @ 0x82604D1C
@@ -463,7 +461,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             break;
         }
         case kActionGetTime:
-            Push(swfVALUE(static_cast<int32_t>(xact::GetTickCountMs())));
+            Push(swfVALUE(static_cast<int32_t>(GetTickCount())));
             break;
 
         // ─── Comparisons ─────────────────────────────────────────────────────

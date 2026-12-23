@@ -38,7 +38,7 @@ void gdPatternSet::AddCondition(gdPatternCondition condition) {
 }
 
 /** gdPatternSet::Test @ 0x821F9A28 | size: 0x2B0 */
-bool gdPatternSet::Test(EventQuery* pQuery, void* pTimeline) const {
+bool gdPatternSet::Test(EventQuery* pQuery, gdTimeline* pTimeline) const {
     g_cameraTimeLimit = pQuery->time;
     g_cameraCounterLimit = GetOffset();
     pQuery->time += GetOffset();

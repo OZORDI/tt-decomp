@@ -11,7 +11,6 @@
 
 // Constructors that belong to other modules.
 extern "C" {
-void* ph_ctor_FEC8(void* mem);
 void* ph_ctor_FB70(void* mem);
 void* atSingleton_B358_p46(void* mem);
 void* ph_ctor_97F0(void* mem);
@@ -28,21 +27,6 @@ void* cmOperatorCtor_plrPlayerMgr() {
     void* mem = cmOperatorCtor_Allocate(300);
     if (mem != nullptr) {
         return static_cast<plrPlayerMgr*>(mem)->Construct();
-    }
-    return nullptr;
-}
-
-// ── gdNetData factory ────────────────────────────────────────────────────────
-
-/**
- * cmOperatorCtor_0030_w @ 0x821F0030 | size: 0x64
- *
- * Allocates 144 bytes and constructs a gdNetData object.
- */
-void* cmOperatorCtor_gdNetData() {
-    void* mem = cmOperatorCtor_Allocate(144);
-    if (mem != nullptr) {
-        return ph_ctor_FEC8(mem);
     }
     return nullptr;
 }

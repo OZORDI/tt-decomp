@@ -235,22 +235,6 @@ struct fxCrowdManager {
     virtual ~fxCrowdManager();                  // [0] @ 0x8238aad8
 };
 
-// ── fxHair  [vtable @ 0x82030034] ──────────────────────────
-struct fxHair {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxHair();                  // [0] @ 0x820feae8
-};
-
-// ── fxHairGroup  [vtable @ 0x82030040] ──────────────────────────
-struct fxHairGroup {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~fxHairGroup();                  // [0] @ 0x820fea98
-};
-
 // ── fxLightShaft  [vtable @ 0x8206A60C] ──────────────────────────
 struct fxLightShaft {
     void**      vtable;           // +0x00

@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "game/table_dims.hpp"
 #include "physics/ph_field_access.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
@@ -108,21 +109,6 @@ struct pongMatchSlots {
     pongSyncByte* TrackedColumns(int slot);
 };
 
-// Table dimensions: the object at *0x8271A304.
-struct pongTableDims {
-    uint8_t _pad00[16];            // +0x00
-    float   m_extentX;             // +0x10  scaled by the factors below to give corner X
-    float   m_surfaceY;            // +0x14  corner Y
-    float   m_extentZ;             // +0x18  Z ranges are fractions of half of this
-    uint8_t _pad1C[4];             // +0x1C
-    float   m_defaultZone[3];      // +0x20  {x scale, z scale, z scale}
-    float   m_zoneA[3];            // +0x2C
-    float   m_zoneB[3];            // +0x38
-
-    void GetZoneCorners(uint8_t side, vec3* outCornerA, vec3* outCornerB,
-                        uint8_t zone, uint8_t useZone) const;     // @ 0x821EFD20
-};
-
 constexpr int32_t kShotEntrySize = 0x30 + sizeof(pongBallHitData);
 
 // Objects that follow a player and fade in and out together (pongPlayer +0x1814);
@@ -141,7 +127,7 @@ struct TransitionBlend {
     uint8_t  m_unk3E;        // +0x3E
 };
 
-// Parts of a player such as hair (pongPlayer +0x17FC and +0x1800).
+// Strings on the clothes of a player (pongPlayer +0x17FC).
 struct pongPartList {
     uint8_t  _pad00[0x24];   // +0x00
     uint32_t m_pParts;       // +0x24  guest array of guest pointers

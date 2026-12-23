@@ -5,12 +5,7 @@
 
 #include "game/network/live_leaderboard.hpp"
 
-#include <cstring>
-
-extern "C" {
-int32_t xam_2030_g(const void* row, uint32_t columnId);   // @ 0x82372030  index of a value, or -1
-const void* xam_2560_g(const void* row, int32_t index);   // @ 0x82372560  a value, or null
-}
+#include "rage/network/rl_schema.hpp"
 
 namespace live {
 
@@ -19,18 +14,6 @@ namespace {
 template <typename T>
 const T* FromGuest(uint32_t address) {
     return reinterpret_cast<const T*>(static_cast<uintptr_t>(address));
-}
-
-/** The function 0x823724B0, which is private to xam_utils.c. -1 for a type a row cannot hold. */
-int GetTypeSize(uint8_t type) {
-    switch (type) {
-    case 0: case 1: case 5:
-        return 4;
-    case 2: case 7:
-        return 8;
-    default:
-        return -1;
-    }
 }
 
 }  // namespace
@@ -64,24 +47,6 @@ TournamentRow* InitRatingRow5(TournamentRow* row) {
     return row;
 }
 
-/**
- * SetRowValue @ 0x823720E0 | size: 0x7C
- */
-bool SetRowValue(void* row, int index, const void* value, int size) {
-    auto* target = static_cast<LeaderboardValue*>(const_cast<void*>(xam_2560_g(row, index)));
-    if (target == nullptr || GetTypeSize(target->m_type) != size) {
-        return false;
-    }
-    std::memcpy(&target->m_value, value, static_cast<size_t>(size));
-    auto* header = static_cast<LeaderboardRow<1>*>(row);
-    if (index < 32) {
-        header->m_readMaskLow |= 1u << index;
-    } else if (index < 64) {
-        header->m_readMaskHigh |= 1u << (index - 32);
-    }
-    return true;
-}
-
 int LeaderboardReader::GetRowCount() const {
     return m_pView != 0 ? FromGuest<StatsView>(m_pView)->m_rowCount : 0;
 }
@@ -105,10 +70,9 @@ bool LeaderboardReader::IsRowSet(int rowIndex) const {
  * Values the row has no column for keep what they held.
  */
 bool LeaderboardReader::ReadRow(int rowIndex, void* row) const {
-    if (row != nullptr) {
-        auto* header = static_cast<LeaderboardRow<1>*>(row);
-        header->m_readMaskHigh = 0;
-        header->m_readMaskLow = 0;
+    auto* schema = static_cast<rage::rlSchema*>(row);
+    if (schema != nullptr) {
+        schema->SetAllNil();
     }
     const StatsRow* source = FindRow(rowIndex);
     if (source == nullptr) {
@@ -126,14 +90,14 @@ bool LeaderboardReader::ReadRow(int rowIndex, void* row) const {
         if (!isWanted) {
             continue;
         }
-        const int index = xam_2030_g(row, column.m_columnId);
+        const int index = schema->FindField(column.m_columnId);
         if (index < 0) {
             continue;
         }
         if (column.m_columnId == kColumnRating) {
-            SetRowValue(row, index, &source->m_rating, sizeof(source->m_rating));
+            schema->SetValue(index, &source->m_rating, sizeof(source->m_rating));
         } else {
-            SetRowValue(row, index, column.m_value, GetTypeSize(column.m_type));
+            schema->SetValue(index, column.m_value, rage::rlSchema::GetTypeSize(column.m_type));
         }
     }
     return true;

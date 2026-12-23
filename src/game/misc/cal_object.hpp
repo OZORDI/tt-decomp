@@ -34,20 +34,25 @@ struct CCalObject {
 };
 
 // One entry of a sample queue (0x3C bytes in the original). Only the slots the
-// player calls are listed with a meaning; the rest are placeholders.
+// player calls are listed with a meaning; the rest are placeholders. The sample is
+// a buffer with a position (functions around 0x82487600). It begins with the
+// presentation time (int64_t), the payload follows.
 struct CCalSample : CCalObject {
+    static constexpr int32_t kSampleBegin = 1;            // origin of MoveTo
+    static constexpr uint32_t kSampleHeaderSize = 8;      // the presentation time
+
     virtual void vfn_9() = 0;
     virtual void vfn_10() = 0;
     virtual void vfn_11() = 0;
     virtual void vfn_12() = 0;
     virtual void vfn_13() = 0;
-    virtual void vfn_14(int32_t value) = 0;               // [14] always called with 1
+    virtual void MoveTo(int32_t origin) = 0;              // [14] 1 = the beginning, 3 = the end
     virtual void vfn_15() = 0;
     virtual void vfn_16() = 0;
     virtual void vfn_17() = 0;
-    virtual void vfn_18(uint32_t value) = 0;              // [18] called with 8, or with the payload size
+    virtual int32_t Skip(uint32_t bytes) = 0;             // [18] moves the position on
     virtual void vfn_19() = 0;
-    virtual const int64_t* GetTimestamp() = 0;            // [20] presentation time
+    virtual const void* GetData() = 0;                    // [20] at the position
     virtual uint32_t GetCapacity() = 0;                   // [21] bytes, including an 8-byte header
     virtual uint32_t GetSize() = 0;                       // [22] bytes, including an 8-byte header
 

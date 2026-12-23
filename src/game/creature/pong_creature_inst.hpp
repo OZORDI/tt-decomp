@@ -14,6 +14,11 @@
 
 struct AnimSkeleton;
 struct fragType;
+namespace rage {
+struct phContact;
+struct phImpact;
+struct phImpactList;
+}  // namespace rage
 
 /** The object at +0x54 of rage::fragInst; its purpose is not confirmed. */
 struct FragCacheEntry {
@@ -73,7 +78,9 @@ struct pongCreatureInst {
     void ForwardToSlot10(void* arg1, void* arg2, void* arg3);  // [14] @ 0x822C90E0
     int GetDefaultIndex() const { return -1; }         // [19] @ 0x824FF7C8
     bool RefreshCacheEntry();                          // [22] @ 0x8211DDB8
-    int ForwardToFragInst30(void* a, void* b, void* c, void* d);  // [30] @ 0x820C8F80
+    /** A creature never gets a collider, see fragInst_PrepareForActivation. [30] @ 0x820C8F80 */
+    int PrepareForActivation(uint32_t* outCollider, const rage::phImpactList* impacts, const rage::phImpact* impact,
+                             const rage::phContact* contacts);
     void ClearMatrix(float* outMatrix) const;          // [31] @ 0x822C9200
     int CountChildBounds() const;                      // [37] @ 0x822C92D8
     float* GetChildMatrix(int index) const;            // [38] @ 0x822C9318

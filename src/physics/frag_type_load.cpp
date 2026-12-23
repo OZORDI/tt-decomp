@@ -491,7 +491,7 @@ void CreateSkeletons(fragTypeLayout* type, SkeletonDataLayout* data, phMat44* bo
     alignas(16) phVec4 axis, low, high;
     if (fragType_GetRootTurn(type, reinterpret_cast<const phMat44*>(g_identityMatrixRef), &axisCount, &axis, &low,
                              &high)) {
-        type->m_flags |= fragTypeLayout::kUnkBit0;
+        type->m_flags |= fragTypeLayout::kNeedsCacheEntry;
     }
 
     fragSkeletonLayout* rest = CreateSkeleton(data);
@@ -691,7 +691,7 @@ void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* group
         CreateSkeletons(type, skeletonData, boneMatrices);
     }
     if (type->m_groupCount > 1) {
-        type->m_flags |= fragTypeLayout::kUnkBit0;
+        type->m_flags |= fragTypeLayout::kNeedsCacheEntry;
     }
 
     BoneEntries entries;

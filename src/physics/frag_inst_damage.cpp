@@ -332,7 +332,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     }
     const fragTypeLayout* type = GetType(this);
     const float minMoveForce = type->m_minMoveForce;
-    if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kUnkBit0) == 0) {
+    if (m_pCacheEntry == 0 && (type->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
         outBreak->m_group = kNoGroup;
         const phBoundLayout* bound = GetBound(this);
         float force = 0.0f;

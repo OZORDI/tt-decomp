@@ -35,6 +35,37 @@ struct CCalEvent {
     void* m_pWaitListPrev;                // +0x0C
 };
 
+// What a decoder tells about its pictures.
+struct CCalVideoFormat {
+    uint8_t m_unk00[0x38];                // +0x00
+    int32_t m_width;                      // +0x38  read through 0x824834D0
+    int32_t m_height;                     // +0x3C  read through 0x820F0730
+};
+
+// Memory for one picture and what CCalMoviePlayer::StepIntoPicture tells about it.
+struct CCalPicture {
+    enum Format : int32_t {
+        kPlanarYuv = 1,                   // a plane for Y, and two of half the width and height for U and V
+        kRgb32 = 0xFF,                    // 0x00RRGGBB
+    };
+
+    int32_t m_format;                     // +0x00  Format
+    uint32_t m_playFlags;                 // +0x04  CCalPlayFlag
+    int32_t m_milliseconds;               // +0x08  out: until the picture is due
+    union {
+        struct {
+            uint8_t* m_pPlanes[3];        // +0x0C  Y, U, V
+            uint32_t m_unk18[3];          // +0x18
+            uint32_t m_pitches[3];        // +0x24  bytes
+        } m_yuv;
+        struct {
+            uint32_t* m_pPixels;          // +0x0C
+            uint32_t m_unk10;             // +0x10
+            uint32_t m_pitch;             // +0x14  bytes
+        } m_rgb;
+    };
+};
+
 // Decoder side of a stream (CCalChannel::GetInputs).
 struct CCalStreamInput : CCalObject {
     virtual void vfn_9() = 0;
@@ -51,7 +82,7 @@ struct CCalStreamInput : CCalObject {
     virtual void vfn_20() = 0;                                          // [20] called when filling ends
     virtual void vfn_21() = 0;
     virtual void vfn_22() = 0;
-    virtual void vfn_23() = 0;
+    virtual int32_t GetFormat(CCalVideoFormat** outFormat) = 0;         // [23]
     virtual void vfn_24() = 0;
     virtual void vfn_25() = 0;
     virtual void vfn_26() = 0;
@@ -69,7 +100,7 @@ struct CCalStreamOutput : CCalObject {
     virtual void SetCallback(int32_t type, void* callback, void* ctx) = 0;  // [12] type 1 = sample finished
     virtual void vfn_13() = 0;
     virtual void SetSample(CCalSample* sample) = 0;                     // [14]
-    virtual void vfn_15() = 0;                                          // [15] called when rendering ends
+    virtual int32_t vfn_15() = 0;                                       // [15] called when rendering ends
     virtual void vfn_16() = 0;
     virtual void vfn_17() = 0;
     virtual void vfn_18() = 0;
@@ -169,9 +200,11 @@ struct CCalMoviePlayer : CCalObject {
     virtual int32_t SetCallbackForSelf(uint32_t type, void* callback);        // [15] @ 0x8248E2D0
     virtual int32_t SetDevice(void* device);                                  // [16] @ 0x8248FCF0
     virtual int32_t SetChannel(CCalChannel* channel);                         // [17] @ 0x8248E398
-    virtual int32_t vfn_18(const void* args);                                 // [18] @ 0x8248E418
-    virtual int32_t vfn_19(uint32_t playFlags, const void* arg1, const void* arg2);  // [19] @ 0x8248FF40 not decompiled
-    virtual int32_t vfn_20(uint32_t playFlags, const void* arg1);             // [20] @ 0x8248E438
+    virtual int32_t StepIntoPicture(CCalPicture* picture);                    // [18] @ 0x8248E418
+    // Shows one frame, in the video output or, if there is a picture, there. The first call starts the
+    // threads that fill the queues. The caller has to wait outMilliseconds before the next step.
+    virtual int32_t Step(uint32_t playFlags, int32_t* outMilliseconds, CCalPicture* picture);  // [19] @ 0x8248FF40
+    virtual int32_t StepIntoOutput(uint32_t playFlags, int32_t* outMilliseconds);  // [20] @ 0x8248E438
     virtual int32_t Play(uint32_t playFlags);                                 // [21] @ 0x8248FD58
     virtual int32_t Pause();                                                  // [22] @ 0x8248E450
     virtual int32_t Resume();                                                 // [23] @ 0x8248E520
@@ -243,8 +276,8 @@ struct CCalMoviePlayer : CCalObject {
     uint32_t m_playFlags;                 // +0xDC  CCalPlayFlag
     uint32_t m_audioRequests;             // +0xE0  CCalStreamRequest
     uint32_t m_videoRequests;             // +0xE4  CCalStreamRequest
-    int32_t m_unkE8;                      // +0xE8  read from the video format in vfn_19
-    int32_t m_unkEC;                      // +0xEC  read from the video format in vfn_19
+    uint32_t m_width;                     // +0xE8  of the video, only known to Step
+    uint32_t m_height;                    // +0xEC
     int32_t m_bAudioRenderHeld;           // +0xF0  render-audio thread waits for the first video frame
     int32_t m_audioInFlight;              // +0xF4  samples handed to the audio output
     int32_t m_videoInFlight;              // +0xF8  samples handed to the video output
