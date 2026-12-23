@@ -220,6 +220,34 @@ void fragTypeChild_LoadBreakEvents(fragTypeChildLayout* child, const fragLoaderA
     evtPlayer_SetEventSet(&child->m_breakPlayer, phGuestPtr<evtSetLayout>(child->m_pBreakEvents));
 }
 
+/** Adds the events of one set to another, which is made if needed. */
+static void CopyEvents(uint32_t* set, uint32_t from) {
+    if (from == 0) {
+        return;
+    }
+    if (*set == 0) {
+        *set = phGuestAddress(evtSet_Create());
+    }
+    evtSet_CopyFrom(phGuestPtr<evtSetLayout>(*set), phGuestPtr<const evtSetLayout>(from));
+}
+
+/** @ 0x821232F0 (was pongNetMessageHolder_32F0_w) | size: 0x184 */
+void fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from) {
+    child->m_minDamageForce = from->m_minDamageForce;
+    child->m_damageHealth = from->m_damageHealth;
+    child->m_latchBreak = from->m_latchBreak;
+    if (from->m_pristineMass > 0.0f) {
+        child->m_pristineMass = from->m_pristineMass;
+    }
+    if (from->m_damagedMass > 0.0f) {
+        child->m_damagedMass = from->m_damagedMass;
+    }
+    child->m_flags = from->m_flags;
+    CopyEvents(&child->m_pContinuousEvents, from->m_pContinuousEvents);
+    CopyEvents(&child->m_pCollisionEvents, from->m_pCollisionEvents);
+    CopyEvents(&child->m_pBreakEvents, from->m_pBreakEvents);
+}
+
 /** The mass of a part of density 300, or 0 without a bound. @ 0x82123E78 | size: 0x9C */
 float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawable* drawable) {
     float volume = 0.0f;

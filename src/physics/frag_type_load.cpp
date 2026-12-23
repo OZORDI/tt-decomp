@@ -267,14 +267,6 @@ void Rewind(void* pTokenizer) {
     tokenizer.Start(tokenizer.m_pFileName, tokenizer.m_pStream);
 }
 
-evtSetLayout* CreateEventSet() {
-    evtSetLayout* set = phGuestPtr<evtSetLayout>(phHeap_Allocate(sizeof(evtSetLayout)));
-    if (set != nullptr) {
-        evtSet_Init(set);
-    }
-    return set;
-}
-
 /**
  * For a file without groups: one group with the whole object, and a child for each bound. The bounds are at the top
  * of the file, so it is read again.
@@ -344,11 +336,11 @@ void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) 
         group->m_name[0] = '\0';
     }
 
-    child->m_pContinuousEvents = AddressOf(CreateEventSet());
-    evtSetLayout* collisionEvents = CreateEventSet();
+    child->m_pContinuousEvents = AddressOf(evtSet_Create());
+    evtSetLayout* collisionEvents = evtSet_Create();
     child->m_pCollisionEvents = AddressOf(collisionEvents);
     evtPlayer_SetEventSet(&child->m_collisionPlayer, collisionEvents);
-    evtSetLayout* breakEvents = CreateEventSet();
+    evtSetLayout* breakEvents = evtSet_Create();
     child->m_pBreakEvents = AddressOf(breakEvents);
     evtPlayer_SetEventSet(&child->m_breakPlayer, breakEvents);
 

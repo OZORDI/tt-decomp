@@ -18,14 +18,6 @@ namespace pongnet_misc {
 
 // ── arrays ──────────────────────────────────────────────────────────────────
 
-/** Array with 16-bit counters. */
-template <class T>
-struct SmallArray {
-    T*       m_pData = nullptr;   // +0x00
-    uint16_t m_count = 0;         // +0x04
-    uint16_t m_capacity = 0;      // +0x06
-};
-
 /** Element of 0x82134E90. */
 struct TwoBufferEntry {
     uint32_t m_unk00[2];
@@ -80,52 +72,6 @@ struct SampleHistory {
     SampleHistory();                   // @ 0x821D7668
 };
 static_assert(sizeof(SampleHistory) == 0x25E0, "SampleHistory");
-
-// ── events of a set ─────────────────────────────────────────────────────────
-
-struct EventInstance;
-
-/** Kind of event. m_pCreate makes an instance of it. */
-struct EventType {
-    struct Factory {
-        uint8_t        m_unk00[0x0C];
-        EventInstance* (*m_pCreate)(Factory* factory);   // +0x0C
-    };
-
-    uint8_t m_unk00[0x24];
-    char    m_name[0x20];                                // +0x24
-    Factory m_factory;                                   // +0x44
-};
-
-struct EventInstance {
-    virtual ~EventInstance() = default;                  // [0]
-    virtual void Unk1() = 0;                             // [1]
-    virtual void CopyFrom(const EventInstance& from) = 0;   // [2]
-
-    EventType* m_pType = nullptr;                        // +0x0C
-    uint32_t   m_typeNameHash = 0;                       // +0x10
-};
-
-/** evtSet — vtable @ 0x8204DA44 */
-struct EventSet {
-    SmallArray<EventInstance*> m_events;                 // +0x04
-    uint32_t m_unk0C = 0;                                // +0x0C
-    uint32_t m_unk10 = 0;                                // +0x10
-    uint32_t m_unk14 = 0;                                // +0x14
-};
-
-/** What 0x821232F0 copies of its object. */
-struct EventSetOwner {
-    float     m_unk04[3];                                // +0x04
-    float     m_unk90;                                   // +0x90
-    float     m_unk94;                                   // +0x94
-    uint8_t   m_unk99;                                   // +0x99
-    EventSet* m_pEventSets[3];                           // +0xA4
-};
-
-/** Copies the events. The hash function is 0x8223A818. */
-void Copy(EventSet& to, const EventSet& from, uint32_t (*hash)(const char*));   // @ 0x82220838
-void Merge(EventSetOwner& to, const EventSetOwner& from, uint32_t (*hash)(const char*));   // @ 0x821232F0
 
 // ── menu and Flash code ─────────────────────────────────────────────────────
 

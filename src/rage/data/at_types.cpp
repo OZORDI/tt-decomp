@@ -132,7 +132,8 @@ extern "C" void atHashMap_Init(void* container, uint16_t bucketCount) {
 }
 
 /** Moves all nodes to a new array of buckets. @ 0x8241D940 | size: 0x120 */
-static void RehashHashMap(HashMap* map, uint16_t bucketCount) {
+extern "C" void atHashMap_Rehash(void* container, uint16_t bucketCount) {
+    HashMap* const map = static_cast<HashMap*>(container);
     HashNode** const buckets = new HashNode*[bucketCount];
     for (uint32_t i = 0; i < bucketCount; ++i) {
         buckets[i] = nullptr;
@@ -167,7 +168,7 @@ extern "C" void atHashMap_Insert(void* container, const char* key, void* const* 
     }
     ++map->m_entryCount;
     if (map->m_entryCount == map->m_bucketCount) {
-        RehashHashMap(map, atHashMap_ChooseBucketCount(map->m_bucketCount));
+        atHashMap_Rehash(map, atHashMap_ChooseBucketCount(map->m_bucketCount));
     }
     HashNode*& bucket = map->m_pBuckets[rage::ComputeHash(key) % map->m_bucketCount];
     bucket = new HashNode{rage_strDuplicate(key), *value, bucket};

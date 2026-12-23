@@ -146,8 +146,7 @@ void* fragTypeChild_ResourceConstruct(fragTypeChildLayout* child, const grcResou
 void  fragTypeChild_Destructor(fragTypeChildLayout* child);                        // @ 0x821231A0
 void* fragTypeChild_Delete(fragTypeChildLayout* child, uint32_t flags);            // slot 0 @ 0x82122E78
 /**
- * Takes the tuning values and the events of another child. TODO: exists only as Merge(EventSetOwner&, ...) in
- * game/network/pong_network_helpers.cpp, which has another layout.
+ * Takes the tuning values of another child, and adds its events. The masses are taken only if they are above 0.
  */
 void  fragTypeChild_CopyTuning(fragTypeChildLayout* child, const fragTypeChildLayout* from);  // @ 0x821232F0
 float fragTypeChild_GetBoundMass(const void* unused, const fragDrawable* drawable);  // @ 0x82123E78

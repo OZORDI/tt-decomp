@@ -33,7 +33,6 @@ extern void* g_pHudOverlay;                                                // @ 
 void rage_FreePhysicalMemory(void* pMemory);                               // @ 0x82566B58
 /** Loads the bones from a *.skel file. */
 AnimSkeletonData* crSkeletonData_AllocateAndLoad(const char* pName, fiStreamBuf* pStream);    // @ 0x8214B4E8
-void AnimSkeletonData_Place(AnimSkeletonData* pSkeleton, const grcResourceMap& map);          // @ 0x8214B370
 int  AnimSkeletonData_Release(AnimSkeletonData* pSkeleton);                                   // @ 0x82126A90
 
 // Matrices of the previous frame for the shaders. Nothing in the game sets any of these.
@@ -54,7 +53,7 @@ static void PlaceSkeleton(AnimSkeletonData*& pSkeleton) {
     grcResourceMap::GetCurrent()->Fixup(pSkeleton);
     const grcResourceMap& map = *grcResourceMap::GetCurrent();
     if (pSkeleton != nullptr) {
-        AnimSkeletonData_Place(pSkeleton, map);
+        new (pSkeleton) AnimSkeletonData(map);
     }
 }
 
