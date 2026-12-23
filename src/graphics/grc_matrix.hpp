@@ -6,6 +6,25 @@
 
 #include "game/camera/camera_viewport.hpp"
 
+// These two are expanded inline in the original.
+/** Leaves w of the axes alone. */
+inline void grcSetIdentity(rage::cmMatrix34& matrix) {
+    for (int row = 0; row < 3; ++row) {
+        rage::cmVec4& axis = matrix.m_aRows[row];
+        axis.x = row == 0 ? 1.0f : 0.0f;
+        axis.y = row == 1 ? 1.0f : 0.0f;
+        axis.z = row == 2 ? 1.0f : 0.0f;
+    }
+    matrix.m_aRows[3] = {};
+}
+inline void grcSetIdentity(cameraMatrix44& matrix) {
+    for (int row = 0; row < 4; ++row) {
+        for (int column = 0; column < 4; ++column) {
+            matrix.m[row][column] = row == column ? 1.0f : 0.0f;
+        }
+    }
+}
+
 /** Inverse of a matrix with a translation, whatever its axes are. The result stays as it was if there is none.
  *  See Matrix_Invert. */
 void grcInvert(rage::cmMatrix34& result, const rage::cmMatrix34& matrix);

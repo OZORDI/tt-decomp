@@ -118,7 +118,7 @@ int grcTextureReferenceBase::GetHeight() const {
 
 /** grcTextureReferenceBase::SetWrap @ 0x8215D7D0 | size: 0x64 */
 void grcTextureReferenceBase::SetWrap(bool wrapU, bool wrapV) {
-    if (grcTexture* pTexture = GetReference()) {
+    if (grcTexture* pTexture = GetReferenceNonConst()) {
         pTexture->SetWrap(wrapU, wrapV);
     }
 }
@@ -138,7 +138,7 @@ int grcTextureReferenceBase::GetFilter() const {
 
 /** grcTextureReferenceBase::SetFilter @ 0x8215D940 | size: 0x54 */
 void grcTextureReferenceBase::SetFilter(int filter) {
-    if (grcTexture* pTexture = GetReference()) {
+    if (grcTexture* pTexture = GetReferenceNonConst()) {
         pTexture->SetFilter(filter);
     }
 }
