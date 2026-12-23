@@ -54,11 +54,10 @@ LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_train
 # Path in assets: contents
 # lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
 # have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
-# gmBallNode is left out until the phBound classes have virtual functions: the ball needs a name and a shape file
-# (bound/NAME.bnd), and reading one calls through a vtable of the image. So there is no ball, and the camera stops the
-# program in its first update.
 SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "fxSpecialFx", "fxAmbientMgr",
                "pongInlineCinematics", "pongCSReplayDirector"]
+# The nodes with a physics object need a name, and a shape file of that name in the folder bound.
+BALL_NODE = '  <gmBallNode name="placeholder_ball" />\n'
 CHARACTER = """  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">
     <gdCrData%s PaddleAssetName="NAME" FEIdleAnim="NAME" FEReadyAnim="NAME" CVIdleAnim="NAME" />
     <gdPlyrAttr />
@@ -87,7 +86,9 @@ TEXTS = {
     "tune/stats/list.xml": "<root>\n<List />\n</root>\n",
     "tune/stats/stats.xml": "<root>\n<Thresholds />\n</root>\n",
     # One node of each class that has a global pointer. Which nodes the real file has, and their order, is not known.
-    "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + "</sgNode>\n",
+    "scenegraph.xml": "<sgNode>\n" + "".join("  <%s />\n" % name for name in SCENE_NODES) + BALL_NODE + "</sgNode>\n",
+    # A sphere with the radius of a table tennis ball in metres. The code skips the word before the number. No material.
+    "bound/placeholder_ball.bnd": "version: 1.10\ntype: SPHERE\nradius: 0.02\n",
     # The sets that the code asks for. Their only shot does not exist, which the game reports and leaves the camera alone.
     "tune/camera/shots.xml": "<root>\n" + "".join(
         '  <gdShotSet Name="%s">\n    <gdShotName Name="placeholder" />\n  </gdShotSet>\n' % name
@@ -98,6 +99,9 @@ TEXTS = {
     # lists for eleven, and starts with numbers 4 and 3.
     "characters/characters.xml": "<root>\n  <gdPlyrLimits />\n" + "".join(CHARACTER.replace("NAME", "placeholder%d" % i)
                                                                           for i in range(11)) + "</root>\n",
+    # The paddles that the characters name. There are no files for them, so nobody holds one.
+    "props/props.xml": "<root>\n" + "".join('  <gdPropData AssetName="placeholder%d" EntityName="placeholder%d" />\n' % (i, i)
+                                            for i in range(11)) + "</root>\n",
     # One empty group of each type, see kGroupTypeNames
     "tune/unlockables/unlockables.xml": "<root>\n" + "".join('  <UnlockGroup Type="%s" />\n' % name for name in
         ['GROUP_CHARACTERS', 'GROUP_LEVELS', 'GROUP_OUTFITS', 'GROUP_VIEWER', 'GROUP_GAME_MODES', 'GROUP_TRAINING_DRILLS', 'GROUP_ACHIEVEMENTS']) + "</root>\n",

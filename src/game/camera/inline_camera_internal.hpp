@@ -8,6 +8,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "../data/player_slots.hpp"
+#include "../player/plyr_intensity_mgr.hpp"
 #include "../player/pong_player_internal.hpp"
 #include "../pong_shell.hpp"
 #include "inline_cinematics.hpp"
@@ -18,7 +19,7 @@ extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
-extern void* g_pIntensityMgr;                // @ 0x8271A308
+extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
 extern "C" void nop_8240E6D0(const char* format, ...);    // debug text, compiled out
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
@@ -33,19 +34,8 @@ inline float NotNegative(float value) {
     return -value >= 0.0f ? 0.0f : value;
 }
 
-/** Part of the object at *0x8271A308. */
-struct IntensityView {
-    uint8_t m_unk00[0x67];
-    bool    m_unk67;                         // +0x67
-    uint8_t m_unk68[2];
-    bool    m_isEmoteWanted;                 // +0x6A  the point deserves an emotion
-    bool    m_isMiniEmoteWanted;             // +0x6B
-    uint8_t m_unk6C[0x31];
-    bool    m_isBallInPlay;                  // +0x9D
-};
-
-inline const IntensityView& GetIntensity() {
-    return *static_cast<const IntensityView*>(g_pIntensityMgr);
+inline const plyrIntensityMgr& GetIntensity() {
+    return *static_cast<const plyrIntensityMgr*>(g_pIntensityMgr);
 }
 
 inline pongInlineCinematics* GetInlineCinematics() {

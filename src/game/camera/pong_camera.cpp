@@ -16,6 +16,7 @@
 #include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
 #include "game/pong_motion_blur.hpp"
+#include "game/pong_post_effects.hpp"
 #include "game/pong_shell.hpp"
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
@@ -53,16 +54,6 @@ extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t  g_cameraSideFlag1;           // @ 0x826064CE
 extern uint8_t  g_isFinishedShotLeft;                // @ 0x82606419  set when a transition follows a finished shot
 extern const char* g_lastCameraCondition;             // @ 0x82606420  the condition that was just used, see pong_camera_graph.cpp
-
-/** Part of the object at *0x826063D4. */
-struct RenderFocusView {
-    uint8_t m_unk00[0xFC];
-    bool    m_isDepthOfFieldOn;              // +0xFC
-    float   m_focusDistance;                 // +0x100
-    float   m_unk104;                        // +0x104
-    float   m_focusFalloff;                  // +0x108
-    float   m_focusBlurMax;                  // +0x10C
-};
 
 static const rage::cmMatrix34 kIdentity = {
     {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};    // @ 0x825CB800
@@ -317,24 +308,24 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
     m_pMatchCamera->SetShot(pShot);
     GetActiveCamera()->m_unk05 = m_pMatchCamera->m_isCameraPosZ;
 
-    RenderFocusView* const pRender = static_cast<RenderFocusView*>(g_renderContext);
+    pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
     const bool isAllowed = !PARAM_nodof.IsSet();
     const gdCamData* const pCamera = pShot->m_pDefinition->m_pCam;
     if (!(pCamera->m_dofFalloffRange >= 0.0f)) {
         if (isAllowed) {
-            pRender->m_isDepthOfFieldOn = false;
+            pEffects->m_bHasDepthOfField = false;
         }
         return;
     }
     if (isAllowed) {
-        pRender->m_isDepthOfFieldOn = true;
+        pEffects->m_bHasDepthOfField = true;
     }
     m_focusTarget = pCamera->m_dofTrackingType;
-    pRender->m_focusDistance =
+    pEffects->m_depthOfField.f[0] =
         m_focusTarget != DOF_TRACK_NONE ? GetFocusDistance() : pCamera->m_dofFocalPlaneDistance;
-    pRender->m_unk104 = 1000.0f;             // @ 0x8202D16C
-    pRender->m_focusFalloff = pCamera->m_dofFalloffRange;
-    pRender->m_focusBlurMax = pCamera->m_dofBlurMax;
+    pEffects->m_depthOfField.f[1] = 1000.0f; // @ 0x8202D16C
+    pEffects->m_depthOfField.f[2] = pCamera->m_dofFalloffRange;
+    pEffects->m_depthOfField.f[3] = pCamera->m_dofBlurMax;
 }
 
 // ── ActiveCamera ────────────────────────────────────────────────────────────

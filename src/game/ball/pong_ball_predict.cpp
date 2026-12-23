@@ -8,6 +8,7 @@
  */
 
 #include "rage/data/bit_set.hpp"
+#include "game/pong_shell.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 #include "anim/pcr_swing.hpp"
@@ -28,7 +29,7 @@ using namespace pongGuest;
 extern void* g_pPongNet;                                      // @ 0x8271A328
 extern float lbl_82606574;                                    // @ 0x82606574  time of the hit
 extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
-extern void* pongNet_GetTimeText(void* self);                 // @ 0x82391510  text of the network time
+extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
 extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
 
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
@@ -43,7 +44,7 @@ constexpr float kRacketThickness = 0.006f;   // @ 0x825D30BC
 constexpr float kTableMargin     = 0.1f;     // @ 0x8202CFE8
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 /** Radius of the ball's bound, 0 when there is no ball. */
@@ -139,7 +140,7 @@ gdBallPredictData* gdBallPredictData::Construct() {
     reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
-    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_zeroVector);
+    m_onSampleExpired = netCallback();
     return this;
 }
 
@@ -155,7 +156,7 @@ void gdBallPredictData::Reset(const char* caller) {
     m_unk2600 = 0;
     m_fudgeTime = -1.0f;
     m_initialAngularVelocity = {};
-    m_onSampleExpired = *reinterpret_cast<const pongSampleCallback*>(g_zeroVector);
+    m_onSampleExpired = netCallback();
     m_bounceCount = 0;
     m_hasBounces = 0;
 }
@@ -188,7 +189,7 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
                 g_pReplayMgr->RecordBallPoint(&point);
         }
         if (m_onSampleExpired.m_kind != 0)
-            reinterpret_cast<netCallback*>(&m_onSampleExpired)->Invoke(&ring.At(0));
+            m_onSampleExpired.Invoke(&ring.At(0));
         ring.PopFront();
         ++removed;
     }
@@ -266,7 +267,7 @@ bool gdBallPredictData::HasHitSinceLastFrame() {
         const pongLerpEntry& sample = ring.At(i);
         if (!(now >= sample.m_time))
             return false;
-        if (FieldAt<float>(g_pongMatchTiming, 0x34) < sample.m_time && sample.m_unk09)
+        if (GetMatchTiming()->m_lastTime < sample.m_time && sample.m_unk09)
             return true;
     }
     return false;
@@ -591,7 +592,7 @@ void BallFudge_MoveTimes(pongLerpEntry* contact, int32_t index, bool wholeFrames
     const float contactTime = contact->m_time;
     float remaining = contactTime - now;
     if (wholeFrames) {
-        const int32_t rate = static_cast<int32_t>(FieldAt<float>(g_pShell, 0x208) + 0.5f);
+        const int32_t rate = static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f);
         const float frame = 1.0f / static_cast<float>(rate);
         const float frames = remaining / frame;
         const int32_t rounded = static_cast<int32_t>(frames < 0.0f ? frames - 0.5f : frames + 0.5f);

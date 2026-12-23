@@ -483,7 +483,7 @@ float inlineCameraMgr::CheckBegin(float pointEndTime) {
     if (m_request.m_isCalledOff) {
         return kCalledOff;
     }
-    if (!GetIntensity().m_isBallInPlay && m_isAfterPoint && !m_isAnytime) {
+    if (!GetIntensity().m_isPointRunning && m_isAfterPoint && !m_isAnytime) {
         return 0.0f;
     }
 

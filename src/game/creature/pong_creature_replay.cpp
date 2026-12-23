@@ -21,13 +21,9 @@
 using namespace pongGuest;
 
 extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
-extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
-extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  type descriptor of rage::phBoundComposite
 
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);             // @ 0x820C7CE8
-extern void* rage_DynamicCast(void* object, int sourceOffset, void* sourceType, void* targetType,
-                              int isReference);                                      // @ 0x82430978  __RTDynamicCast
 
 namespace {
 
@@ -51,9 +47,8 @@ void game_56B0(void* creaturePtr) {
     archetype->m_typeFlags    = 8;
     archetype->m_includeFlags = 0xFFFFFFFF;
 
-    phBoundLayout* const bound = rage::phInst_GetBound(instance);
+    phBound* const bound = rage::phInst_GetBound(instance);
     const float previousRadius = bound->m_radiusAboutCentroid;
-    void* const composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
-    static_cast<phBoundLayout*>(composite)->m_radiusAboutCentroid = kRadiusForEmotes;
+    dynamic_cast<phBoundComposite*>(bound)->m_radiusAboutCentroid = kRadiusForEmotes;
     rage::phLevel_Current()->UpdateRadius(instance->m_levelIndex, previousRadius);
 }

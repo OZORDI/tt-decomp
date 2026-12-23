@@ -45,7 +45,7 @@ bool IsAtRest(const phCollider* collider) {
 }
 
 void GetBoundSphere(const phInst* instance, phVec4* centre, float* radius) {
-    const phBoundLayout* bound = instance->Bound();
+    const phBound* bound = instance->Bound();
     *centre = phTransformPoint(instance->m_matrix, bound->m_centroidOffset);
     centre->w = bound->m_centroidOffset.x;  // not used
     *radius = bound->m_radiusAboutCentroid;
@@ -712,8 +712,8 @@ void phSimulator::DoCollision(phInst* a, phInst* b) {
             pongImpactList_SetColliderAndInstance(&list, colliderA, b);
         } else {
             AsPong(&list)->Clear();
-            const uint8_t typeA = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(a)->m_pBound)->m_type;
-            const uint8_t typeB = phGuestPtr<const phBoundLayout>(phInst_GetArchetype(b)->m_pBound)->m_type;
+            const uint8_t typeA = phGuestPtr<const phBound>(phInst_GetArchetype(a)->m_pBound)->m_type;
+            const uint8_t typeB = phGuestPtr<const phBound>(phInst_GetArchetype(b)->m_pBound)->m_type;
             pongImpactList_SetFirstInstance(&list, typeA < typeB ? b : a);
             pongImpactList_SetSecondInstance(&list, typeA < typeB ? a : b);
         }

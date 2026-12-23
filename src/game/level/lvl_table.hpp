@@ -82,7 +82,7 @@ private:
     environmentClothLayout* Cloth(int index) const { return phGuestPtr<environmentClothLayout>(m_pCloths[index]); }
     void MoveSphere(const phMat44& matrix, const phMat44& lastMatrix);
     void SetSphereRadius(float radius);
-    void* SphereBound() const;
+    phBoundSphere* SphereBound() const;
 };
 static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_hitPosition) == 0x80, "lvlTable");
 static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_penetrationVar) == 0xAC, "lvlTable");

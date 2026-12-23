@@ -10,10 +10,13 @@
 
 #include "physics/ph_world.hpp"
 #include "pong_ball_internal.hpp"
+#include "game/pong_shell.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/data/gd_game_data.hpp"
 
 #include <cfloat>
 #include <cmath>
+#include <new>
 
 using namespace pongGuest;
 
@@ -31,6 +34,7 @@ extern bool  IsOfflineMatch();                    // @ 0x822823E0
 extern void  ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time,
                                     bool unk, bool keepsQueue);                      // @ 0x82287B50
 extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
+namespace rage { void ReleaseSingleton(void* object); }                             // @ 0x821A9420  destructor of rage::xmlNode
 extern void  ph_SinCos(float* outCos, float* outSin, float angle);                   // @ 0x820D04F0
 
 namespace {
@@ -128,6 +132,35 @@ float PushOut(float value, float edge) {
 
 }  // namespace
 
+// ── The shot table ──────────────────────────────────────────────────────────
+
+pongShot::pongShot() {
+    m_hit.Construct();
+}
+
+pongShot::~pongShot() {
+    rage::ReleaseSingleton(&m_hit);
+    m_pVtable = 0x820276C4;  // rage::datBase
+}
+
+namespace {
+
+/** Constructs and destroys g_playerShots, whose memory is defined in globals_shared.c. */
+struct ShotTableLifetime {
+    /** @ 0x8257EB80 | size: 0x8C, part of the static initialisers */
+    ShotTableLifetime() {
+        for (pongShot& shot : g_playerShots)
+            new (&shot) pongShot;
+    }
+    /** @ 0x82583EC0 | size: 0x48, called at exit */
+    ~ShotTableLifetime() {
+        g_playerShots[1].~pongShot();
+        g_playerShots[0].~pongShot();
+    }
+} s_shotTableLifetime;
+
+}  // namespace
+
 // ── Steps of the flight ─────────────────────────────────────────────────────
 
 /** pongShot::GetAcceleration @ 0x822832D0 | size: 0x188 */
@@ -203,7 +236,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
     vec3 acceleration = {};
     float time = 0.0f;
 
-    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(FieldAt<float>(g_pShell, 0x208) + 0.5f));
+    const float stepTime = 1.0f / static_cast<float>(static_cast<int32_t>(static_cast<const pongShell*>(g_pShell)->m_fRefreshRate + 0.5f));
     const pongTableDims* const table = TableDims();
     const float halfX  = table->m_extentX * 0.5f;
     const float halfZ  = table->m_extentZ * 0.5f;
@@ -263,11 +296,10 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
                               && std::fabs(position.x) <= now->m_extentX * 0.5f - kSmallMargin;
     }
     moving = AddScaled(moving, acceleration, -late);
-    void* const bound    = rage::phInst_GetBound(Ball());
-    void* const material = CallVirtual<void*>(bound, 11, 0);
+    const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
     alignas(16) static const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB7A0
     Bounce(&kUp, &position, &moving, &turning, radius,
-           FieldAt<float>(material, 0x0C) * FieldAt<float>(TableDims(), 0x04), m_hit.m_elasticity);
+           material->m_friction * FieldAt<float>(TableDims(), 0x04), m_hit.m_elasticity);
     Step(this, &position, &moving, &turning, late);
     pongShot_CheckNet(flight, &position, &before, netTop);
 
@@ -522,7 +554,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
 /** pongShot::OnHit @ 0x82282758 | size: 0x90 (was pg_2758_w) */
 void pongShot::OnHit() {
     g_currentInputSlot = m_slot;
-    lbl_82606574 = FieldAt<float>(g_pongMatchTiming, 0x30);
+    lbl_82606574 = GetMatchTiming()->m_time;
     float time = -1.0f;  // @ 0x825C5938
     if (g_ballHitTime < 0.0f) {
         time = g_ballHitTime + lbl_82606574;

@@ -8,6 +8,8 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/network/pong_net.hpp"
+#include "game/network/pong_net_message_queue.hpp"
 #include "game/pong_lerp_queue.hpp"
 
 using namespace pongGuest;
@@ -27,15 +29,13 @@ pongBallInstance* BallObject() {
 /**
  * pongNet_GetTimeText @ 0x82391510 | size: 0x5C (was pongPlayer_1510_g)
  *
- * The network time as text, for log lines. It is kept in the clock at +0x0C,
- * whose virtual function 2 returns the time.
+ * The time of the match clock as text, for log lines.
  */
-void* pongNet_GetTimeText(void* self) {
-    uint8_t* inner = ReadGuestPtr<uint8_t>(self, 0x0C);
-    const float seconds = CallVirtual<float>(inner, 2);
-    FieldAt<float>(inner, 0x0C) = seconds;
-    pongnet::FormatTime(reinterpret_cast<char*>(inner + 0x10), seconds);
-    return inner + 0x10;
+const char* pongNet_GetTimeText(void* self) {
+    pongnet::NetTimedMessageSortedQueue* const clock = static_cast<pongnet::PongNet*>(self)->m_pClocks[pongnet::kMatchClock];
+    clock->m_formattedTime = clock->GetTime();
+    pongnet::FormatTime(clock->m_text, clock->m_formattedTime);
+    return clock->m_text;
 }
 
 /**
@@ -64,7 +64,7 @@ bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
     BallObject()->GetVelocity(reinterpret_cast<phVec4*>(&velocity));
 
     pongLerpEntry* snapshot = static_cast<pongLerpEntry*>(outSnapshot);
-    snapshot->m_time            = FieldAt<float>(g_pongMatchTiming, 0x30);
+    snapshot->m_time            = GetMatchTiming()->m_time;
     snapshot->m_position        = BallObject()->Position();
     snapshot->m_velocity        = velocity;
     snapshot->m_angularVelocity = {};

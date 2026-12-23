@@ -19,9 +19,6 @@ extern "C" {
 char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
 }
 
-extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
-
-
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
 
@@ -152,9 +149,9 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
         return archetype == &m_default ? nullptr : archetype;
     }
 
-    void* bound = phBound_LoadFile(name);
+    phBound* bound = phBound::LoadFile(name);
     if (bound != nullptr) {
-        const int type = phGuestVCall<26, bool>(bound) ? PH_ARCHETYPE_PHYS : PH_ARCHETYPE_BASE;
+        const int type = bound->CanBecomeActive() ? PH_ARCHETYPE_PHYS : PH_ARCHETYPE_BASE;
         return LoadOrCreate(bound, name, g_phDefaultDensity, type);
     }
     if ((g_phCollisionFlags & 0x40) == 0) {
@@ -170,7 +167,7 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
  * Takes over the caller's reference to the bound. An archetype made here gets
  * its mass from the bound, except for the base type, which has none.
  */
-phArchetype* phArchetypeMgr::LoadOrCreate(void* bound, const char* name, float density, int type) {
+phArchetype* phArchetypeMgr::LoadOrCreate(phBound* bound, const char* name, float density, int type) {
     phArchetype* archetype = phArchetype::Load(name, bound);
     if (archetype == nullptr) {
         archetype = phArchetype_CreateByType(type);
@@ -179,7 +176,7 @@ phArchetype* phArchetypeMgr::LoadOrCreate(void* bound, const char* name, float d
         }
     }
     archetype->SetBound(bound);
-    phBound_Release(bound, 1);
+    bound->Release(true);
     return Add(archetype, name);
 }
 
@@ -227,9 +224,9 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
  */
 bool phArchetypeMgr::Remove(int index) {
     Entry* entries = phGuestPtr<Entry>(m_pEntries);
-    const phBoundLayout* bound = phGuestPtr<const phBoundLayout>(ArchetypeOf(&entries[index])->m_pBound);
+    const phBound* bound = phGuestPtr<const phBound>(ArchetypeOf(&entries[index])->m_pBound);
     if (bound->m_type == PH_BOUND_COMPOSITE) {
-        const int partCount = static_cast<const phBoundCompositeLayout*>(bound)->m_childCount;
+        const int partCount = static_cast<const phBoundComposite*>(bound)->m_childCount;
         for (int part = partCount - 1; part >= 0; part--) {
             char partName[0x40];
             rage_snprintf(partName, sizeof partName, "%s%i", phGuestPtr<const char>(entries[index].m_pName), part);
@@ -276,30 +273,29 @@ phArchetype* phArchetypeMgr::Add(phArchetype* archetype, const char* name) {
  * density is relative to water. Without a bound, or for a grid, ribbon or type 8,
  * both are one.
  */
-void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound, float density) {
+void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const phBound* bound, float density) {
     float mass = 1.0f;
     alignas(16) phVec4 inertia;  // w is only written for a sphere or composite
     inertia.x = inertia.y = inertia.z = 1.0f;
 
-    switch (bound != nullptr ? static_cast<const phBoundLayout*>(bound)->m_type : uint8_t(PH_BOUND_UNSET)) {
+    switch (bound != nullptr ? bound->m_type : uint8_t(PH_BOUND_UNSET)) {
     case PH_BOUND_SPHERE: {
-        const float radius = static_cast<const phBoundLayout*>(bound)->m_radiusAboutCentroid;
+        const float radius = bound->m_radiusAboutCentroid;
         const float radiusSq = radius * radius;
         mass = radiusSq * radius * density * kSphereMassFactor;
         inertia = phSplat(radiusSq * mass * 0.4f);
         break;
     }
     case PH_BOUND_CAPSULE: {
-        const phBoundCapsuleLayout* capsule = static_cast<const phBoundCapsuleLayout*>(bound);
+        const phBoundCapsule* capsule = static_cast<const phBoundCapsule*>(bound);
         const float radius = capsule->m_radius.x;
         const float length = capsule->m_length.x;
         mass = (radius * 1.3333333f + length) * radius * radius * density * kCylinderMassFactor;
-        phBound_CapsuleInertia(mass, radius, length, &inertia.x);
+        phBound_CapsuleInertia(mass, radius, length, &inertia);
         break;
     }
     case PH_BOUND_BOX: {
-        const phBoundLayout* box = static_cast<const phBoundLayout*>(bound);
-        const phVec4 size = box->m_boxMax - box->m_boxMin;
+        const phVec4 size = bound->m_boxMax - bound->m_boxMin;
         const float xx = size.x * size.x;
         const float yy = size.y * size.y;
         const float zz = size.z * size.z;
@@ -312,16 +308,15 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
     case PH_BOUND_GEOMETRY:
     case PH_BOUND_OCTREE:
     case PH_BOUND_QUADTREE: {
-        const phBoundGeometryLayout* mesh = static_cast<const phBoundGeometryLayout*>(bound);
+        const phBoundGeometry* mesh = static_cast<const phBoundGeometry*>(bound);
         phMesh_MassAndInertia(density, phGuestPtr<const phVec4>(mesh->m_pVertices),
                               phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
                               static_cast<int>(mesh->m_polygonCount), &mesh->m_cgOffset, &mass, &inertia.x);
         break;
     }
     case PH_BOUND_COMPOSITE: {
-        mass = phGuestVCall<8, float>(const_cast<void*>(bound)) * density * kWaterDensity;
-        alignas(16) phVec4 result;
-        memcpy(&inertia, phBound_CalcInertia(bound, mass, &result.x), sizeof inertia);
+        mass = bound->GetVolume() * density * kWaterDensity;
+        inertia = bound->GetInertia(mass);
         break;
     }
     default:
@@ -347,7 +342,7 @@ extern "C" void* CreatePhysicsInstance(void* world, rage::phInst* instance, void
     object->m_pDrawable = 0;
     object->Load(asset);
 
-    void* bound = phGuestPtr<pongDrawable>(object->m_pDrawable)->m_pBound;
+    phBound* bound = phGuestPtr<pongDrawable>(object->m_pDrawable)->m_pBound;
     rage::phArchetypeMgr* manager = g_phArchetypeMgr;
     char name[rage::kNameBufferSize];
     rage::MakeUniqueName(manager, asset, name);
@@ -358,7 +353,7 @@ extern "C" void* CreatePhysicsInstance(void* world, rage::phInst* instance, void
         manager->SetMassFromBound(archetype, bound, g_phDefaultDensity);
     }
     archetype->SetBound(bound);
-    phBound_Release(bound, 1);
+    bound->Release(true);
     instance->SetArchetype(manager->Add(archetype, name));
 
     object->SetInstance(instance, &instance->m_matrix);

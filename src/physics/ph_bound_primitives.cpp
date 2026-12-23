@@ -1,88 +1,61 @@
 /**
  * ph_bound_primitives.cpp — rage::phBound, the base class of every collision
  * bound: construction, reference counting, centroid handling, the segment
- * query entry point and the per-type factory.
+ * query entry point and the factory.
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * The shapes live in ph_bound_sphere, _capsule, _tapered_capsule, _box,
- * _geometry, _octree, _composite and _surface.cpp.
  */
 
-#include "ph_bound_layout.hpp"
-#include "ph_physics.hpp"
-#include <string.h>
+#include "ph_bound.hpp"
+#include "ph_impact_list.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released when this is set
 
-namespace rage {
-extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88 (was xe_EC88), allocator
-}
+/** @ 0x8228CE50 | size: 0x90 */
+phBound::phBound()
+    : m_type(PH_BOUND_UNSET), m_hasCentroidOffset(false), m_hasCGOffset(false), m_updatesWorldSpace(false),
+      m_radiusAboutCentroid(0.0f), m_radiusAboutOrigin(0.0f), m_boxMax(), m_boxMin(), m_centroidOffset(),
+      m_cgOffset(), m_refCount(1), m_unk62() {}
 
-/** phBound constructor @ 0x8228CE50 | size: 0x90 */
-void phBound_Constructor(void* thisPtr) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};  // copied from 0x82606740
-
-    bound->m_pVtable = 0x82057EF4;
-    bound->m_type = PH_BOUND_UNSET;
-    bound->m_radiusAboutCentroid = 0.0f;
-    bound->m_radiusAboutOrigin = 0.0f;
-    bound->m_hasCentroidOffset = 0;
-    bound->m_hasCGOffset = 0;
-    bound->m_unk07 = 0;
-    bound->m_boxMax = zero;
-    bound->m_boxMin = zero;
-    bound->m_centroidOffset = zero;
-    bound->m_cgOffset = zero;
-    bound->m_refCount = 1;
-    for (uint16_t& value : bound->m_unk62) {
-        value = 0;
-    }
-    // m_worldCentroid (+0x40) is left untouched.
-}
-
-/**
- * phBound_Release @ 0x8228CEE0 | size: 0x94
- *
- * Drops one reference. The last one calls the deleting destructor (slot 0)
- * when `destroyAtZero` is set. Returns the references left, or 1 when
- * reference counting is switched off.
- */
-int phBound_Release(void* thisPtr, int destroyAtZero) {
+/** @ 0x8228CEE0 | size: 0x94 */
+int phBound::Release(bool destroy) {
     if (g_phBoundRefCounting == 0) {
         return 1;
     }
-    phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    if (--bound->m_refCount != 0) {
-        return bound->m_refCount;
+    if (--m_refCount != 0) {
+        return m_refCount;
     }
-    if ((destroyAtZero & 0xFF) != 0) {
-        phGuestVCall<0>(thisPtr, 1);
+    if (destroy) {
+        delete this;
     }
     return 0;
 }
 
+void phBound::AddRef() {
+    if (g_phBoundRefCounting != 0) {
+        m_refCount++;
+    }
+}
+
 /**
- * phBound_CentreOnBox @ 0x8228CF78 | size: 0x170
+ * @ 0x8228CF78 | size: 0x170
  *
  * Puts the centroid at the middle of the local box and rebuilds both radii:
  * the half diagonal, and the distance from the origin to the farthest corner.
  */
-void phBound_CentreOnBox(void* thisPtr) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    const phVec4 boxMax = bound->m_boxMax;
-    const phVec4 boxMin = bound->m_boxMin;
+void phBound::CenterOnBox() {
+    const phVec4 boxMax = m_boxMax;
+    const phVec4 boxMin = m_boxMin;
 
     // The original scales by {0.5, 0.5, 0.5, 0} (0x825CB7D0).
-    phVec4 centre = (boxMax + boxMin) * 0.5f;
-    centre.w = 0.0f;
-    bound->m_centroidOffset = centre;
-    bound->m_hasCentroidOffset = phAnyNonZero3(centre);
+    phVec4 center = (boxMax + boxMin) * 0.5f;
+    center.w = 0.0f;
+    m_centroidOffset = center;
+    m_hasCentroidOffset = phAnyNonZero3(center);
 
-    const phVec4 halfDiagonal = centre - boxMax;
-    bound->m_radiusAboutCentroid = sqrtf(phDot3(halfDiagonal, halfDiagonal));
+    const phVec4 halfDiagonal = center - boxMax;
+    m_radiusAboutCentroid = sqrtf(phDot3(halfDiagonal, halfDiagonal));
 
     const phVec4 farCorner = {
         phSelect(fabsf(boxMax.x) - fabsf(boxMin.x), fabsf(boxMax.x), fabsf(boxMin.x)),
@@ -90,65 +63,65 @@ void phBound_CentreOnBox(void* thisPtr) {
         phSelect(fabsf(boxMax.z) - fabsf(boxMin.z), fabsf(boxMax.z), fabsf(boxMin.z)),
         0.0f,
     };
-    bound->m_radiusAboutOrigin = sqrtf(phDot3(farCorner, farCorner));
+    m_radiusAboutOrigin = sqrtf(phDot3(farCorner, farCorner));
 }
 
-/** phBound_HasCentroidOffset @ 0x8228DD88 | size: 0x18 */
-bool phBound_HasCentroidOffset(const void* bound) {
-    return phLayout<phBoundLayout>(bound)->m_hasCentroidOffset != 0;
+/** @ 0x8228DD88 | size: 0x18 */
+bool phBound::HasCentroidOffset() const {
+    return m_hasCentroidOffset;
 }
 
-/** phBound slot 3 @ 0x8228D0E8 | size: 0x90. Updates the world-space centroid. */
-void phBound_CalcAABB(void* thisPtr, const phMat44* matrix) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    if (bound->m_unk07 != 0) {
-        bound->m_worldCentroid = phTransformPoint(*matrix, bound->m_centroidOffset);
+/** Slot 1 @ 0x8228CE18 | size: 0x8 */
+void phBound::SetUpdatesWorldSpace(bool updates) {
+    m_updatesWorldSpace = updates;
+}
+
+/** Slot 2 @ 0x8228CE20 | size: 0x8 */
+bool phBound::UpdatesWorldSpace() const {
+    return m_updatesWorldSpace;
+}
+
+/** Slot 3 @ 0x8228D0E8 | size: 0x90. Only the centroid. */
+void phBound::UpdateWorldSpace(const phMat44* matrix) {
+    if (m_updatesWorldSpace) {
+        m_worldCentroid = phTransformPoint(*matrix, m_centroidOffset);
     }
 }
 
-/** phBound_SetCGOffset @ 0x8228D1B8 | size: 0x18 */
-void phBound_SetCGOffset(void* thisPtr, const phVec4* offset) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    bound->m_hasCGOffset = 1;
-    bound->m_cgOffset = *offset;
+/** @ 0x8228D1B8 | size: 0x18 */
+void phBound::SetCGOffset(const phVec4* offset) {
+    m_hasCGOffset = true;
+    m_cgOffset = *offset;
 }
 
-/**
- * phBound_GetWorldCentroid @ 0x8228D1D0 | size: 0x80
- *
- * Transforms the bound's own centroid offset by `matrix`.
- */
-void phBound_GetWorldCentroid(const void* thisPtr, const phMat44* matrix, phVec4* outCentroid) {
-    *outCentroid = phTransformPoint(*matrix, phLayout<phBoundLayout>(thisPtr)->m_centroidOffset);
+/** @ 0x8228D1D0 | size: 0x80 */
+void phBound::GetWorldCentroid(const phMat44* matrix, phVec4* outCentroid) const {
+    *outCentroid = phTransformPoint(*matrix, m_centroidOffset);
 }
 
-/**
- * phBound_GetWorldCG @ 0x8228D250 | size: 0x98
- *
- * World-space centre of gravity: the matrix position unless a CG offset is set.
- */
-void phBound_GetWorldCG(const void* thisPtr, const phMat44* matrix, phVec4* outCG) {
-    const phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    *outCG = bound->m_hasCGOffset ? phTransformPoint(*matrix, bound->m_cgOffset) : matrix->row[3];
+/** @ 0x8228D250 | size: 0x98 */
+void phBound::GetWorldCG(const phMat44* matrix, phVec4* outCG) const {
+    *outCG = m_hasCGOffset ? phTransformPoint(*matrix, m_cgOffset) : matrix->row[3];
 }
 
-/**
- * phBound_SegmentHitsSphere @ 0x8228D6B0 | size: 0xD4
- *
- * True if any point of `segment` lies within `radius` of `centre`. The
- * comparisons are written so that NaN gives false, as in the original.
- */
-uint8_t phBound_SegmentHitsSphere(const phVec4* centre, float radius, const phSegment* segment) {
-    const phVec4 toStart = segment->start - *centre;
+/** Slot 6 @ 0x8228D178 | size: 0x3C */
+void phBound::SetCentroidOffset(const phVec4* offset) {
+    m_centroidOffset = *offset;
+    m_hasCentroidOffset = phAnyNonZero3(m_centroidOffset);
+}
+
+/** @ 0x8228D6B0 | size: 0xD4. The comparisons are written so that NaN gives false, as in the original. */
+bool phSegment_TouchesSphere(const phVec4* center, float radius, const phSegment* segment) {
+    const phVec4 toStart = segment->start - *center;
     const phVec4 delta = segment->end - segment->start;
     const float along = phDot3(toStart, delta);
 
-    if (along >= 0.0f) {  // the segment leads away from the centre
+    if (along >= 0.0f) {  // the segment leads away from the center
         return phDot3(toStart, toStart) <= radius * radius;
     }
     const float lengthSq = phDot3(delta, delta);
     if (-along >= lengthSq) {  // the closest point is the end
-        const phVec4 toEnd = segment->end - *centre;
+        const phVec4 toEnd = segment->end - *center;
         return phDot3(toEnd, toEnd) <= radius * radius;
     }
     return phDot3(toStart, toStart) * lengthSq - along * along <= lengthSq * radius * radius;
@@ -162,13 +135,13 @@ static phVec4 phUntransformPoint(const phMat44& m, const phVec4& point) {
 }
 
 /**
- * phBound slot 25 @ 0x8228D450 | size: 0x25C
+ * Slot 25 @ 0x8228D450 | size: 0x25C
  *
  * Tests each segment that touches the bounding sphere with slot 19. A caller's
  * hit record limits the search to its current m_t and is overwritten, in the
  * bound's local space, by a closer hit. Returns true if anything was hit.
  */
-uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
+bool phBound::TestSegments(phBoundSegmentQuery* query) {
     phSegmentHit hit;
     memset(&hit, 0, sizeof hit);
     hit.m_unk3C = -1;
@@ -177,8 +150,7 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
     query->m_hitCount = 0;
     for (int32_t i = 0; i < query->m_segmentCount; i++) {
         const phSegment* segment = phGuestPtr<phSegment>(phGuestPtr<uint32_t>(query->m_pSegments)[i]);
-        if (!phBound_SegmentHitsSphere(&query->m_boundCentre,
-                                       phLayout<phBoundLayout>(thisPtr)->m_radiusAboutCentroid, segment)) {
+        if (!phSegment_TouchesSphere(&query->m_boundCenter, m_radiusAboutCentroid, segment)) {
             continue;
         }
         const phMat44* matrix = phGuestPtr<phMat44>(query->m_pMatrix);
@@ -189,7 +161,7 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
         phSegmentHit* callerHit = record != 0 ? phGuestPtr<phSegmentHit>(record) : nullptr;
         const float maxT = callerHit != nullptr ? callerHit->m_t : 2.0f;
 
-        if (phGuestVCall<19, uint8_t>(thisPtr, &local, callerHit != nullptr ? &hit : nullptr, maxT) == 0) {
+        if (!TestSegment(&local, callerHit != nullptr ? &hit : nullptr, maxT)) {
             continue;
         }
         phGuestPtr<uint16_t>(query->m_pHitIndices)[query->m_hitCount++] = static_cast<uint16_t>(i);
@@ -209,195 +181,90 @@ uint8_t phBound_TestSegments(void* thisPtr, phBoundSegmentQuery* query) {
     return query->m_hitCount > 0;
 }
 
-/**
- * Slot 9 @ 0x8228CE38 | size: 0x18
- *
- * Placeholder inertia for a bound that does not compute one. The original
- * returns the vector by value (r3 result, r4 bound, f1 mass) and reads neither
- * argument.
- */
-void phBound_GetInertia(float* outInertia, const void* /*thisPtr*/, float /*mass*/) {
-    outInertia[0] = 1.0f;
-    outInertia[1] = 1.0f;
-    outInertia[2] = 1.0f;
+/** Slot 9 @ 0x8228CE38 | size: 0x18. For a bound that does not compute it. */
+phVec4 phBound::GetInertia(float /*mass*/) const {
+    phVec4 inertia;  // w is not set
+    inertia.x = 1.0f;
+    inertia.y = 1.0f;
+    inertia.z = 1.0f;
+    return inertia;
 }
 
-/** phBound_CopyBase @ 0x8228DA50 | size: 0xB0. Copies +0x04..+0x6F, not the vtable. */
-void phBound_CopyBase(void* thisPtr, const void* source) {
-    memcpy(static_cast<uint8_t*>(thisPtr) + 4, static_cast<const uint8_t*>(source) + 4, sizeof(phBoundLayout) - 4);
-}
+/** @ 0x8228DA50 | size: 0xB0 */
+phBound& phBound::operator=(const phBound& source) = default;
 
-/** Slot 7 of several shapes @ 0x8233AB50 | size: 0x48. Moves the centroid through slot 6. */
-void phBound_AddCentroidOffset(void* thisPtr, const phVec4* offset) {
-    const phVec4 moved = phLayout<phBoundLayout>(thisPtr)->m_centroidOffset + *offset;
-    phGuestVCall<6>(thisPtr, &moved);
-}
-
-/** Slot 6 of several shapes @ 0x8233AB08 | size: 0x48. Sets the centroid and calls slot 37. */
-void phBound_SetCentroidOffsetAndRecalc(void* thisPtr, const phVec4* offset) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(thisPtr);
-    bound->m_centroidOffset = *offset;
-    bound->m_hasCentroidOffset = phAnyNonZero3(bound->m_centroidOffset);
-    phGuestVCall<37>(thisPtr);
-}
-
-/** Slots 14 and 15 of several shapes @ 0x8233A8F8 | size: 0x14. Slot 11 with index 0. */
-const rage::phMaterial* phBound_GetFirstMaterial(void* thisPtr) {
-    return phGuestVCall<11, const rage::phMaterial*>(thisPtr, 0);
-}
-
-/**
- * phBound_CapsuleInertia @ 0x82411B78 | size: 0x9C
- *
- * Principal inertia of a solid capsule along y. `length` is the distance
- * between the cap centres.
- */
-void phBound_CapsuleInertia(float mass, float radius, float length, float* outInertia) {
+/** @ 0x82411B78 | size: 0x9C */
+void phBound_CapsuleInertia(float mass, float radius, float length, phVec4* outInertia) {
     const float radiusSq = radius * radius;
     const float lengthSq = length * length;
     const float inverse = 1.0f / (radius * 1.3333334f + length);
 
     const float along = (radius * 1.0666667f + length) * radiusSq * inverse * mass;
-    outInertia[1] = along * 0.5f;
+    outInertia->y = along * 0.5f;
 
     float across = radiusSq * radius * 1.6f + lengthSq * radius;
     across += lengthSq * length * 0.25f;
     across += radiusSq * length * 2.25f;
-    outInertia[0] = across * inverse * mass * (1.0f / 3.0f);
-    outInertia[2] = outInertia[0];
+    outInertia->x = across * inverse * mass * (1.0f / 3.0f);
+    outInertia->z = outInertia->x;
 }
 
-// ── Resource fix-up ───────────────────────────────────────────────────────
-
-/** Resource header used to turn file-relative pointers into addresses. */
-struct phResourceFixup {
-    uint32_t m_unk00;           // +0x00
-    uint32_t m_fileBase;        // +0x04
-    uint32_t m_chunkOffset[17]; // +0x08  added to a pointer that falls in that chunk
-    uint32_t m_chunkSize;       // +0x4C
-};
-PH_CHECK_OFFSET(phResourceFixup, m_chunkSize, 0x4C);
-
-static void phFixupPointer(uint32_t& pointer, const phResourceFixup* fixup) {
-    if (pointer != 0) {
-        pointer += fixup->m_chunkOffset[(pointer - fixup->m_fileBase) / fixup->m_chunkSize];
-    }
-}
-
-namespace rage {
-
-/** Slot 1 @ 0x8228CE18. Writes +0x07; the bound type itself is at +0x04. */
-void phBound::SetType(uint8_t type) {
-    phLayout<phBoundLayout>(this)->m_unk07 = type;
-}
-
-/** Slot 2 @ 0x8228CE20. Reads +0x07. */
-uint8_t phBound::GetType() {
-    return phLayout<phBoundLayout>(this)->m_unk07;
-}
-
-void phBound::CalcAABB(const phMat44* matrix) {
-    phBound_CalcAABB(this, matrix);
-}
-
-/** Slot 6 @ 0x8228D178 | size: 0x3C */
-void phBound::SetCentroidOffset(const float* centroid) {
-    phBoundLayout* bound = phLayout<phBoundLayout>(this);
-    bound->m_centroidOffset = *reinterpret_cast<const phVec4*>(centroid);
-    bound->m_hasCentroidOffset = phAnyNonZero3(bound->m_centroidOffset);
-}
-
-/** Slots 14 and 15 @ 0x8228D2F0 | size: 0x18. The default material. */
-const phMaterial* phBound::GetPartMaterial() {
+/** Slot 14 @ 0x8228D2F0 | size: 0x18. The default material. */
+const rage::phMaterial* phBound::GetMaterialFromPartIndex(int /*partIndex*/, int /*component*/) const {
     return phBound_GetDefaultMaterial();
 }
 
-/**
- * Slot 27 @ 0x8228D978 | size: 0x80
- *
- * Picks the pair test for the other bound: slot 28 for a sphere, 29 capsule,
- * 30 box, 31 geometry. The other bound is at +0x42A4 of the argument.
- */
-int phBound::CollideDispatch(void* other) {
-    const phBoundLayout* otherBound = phGuestPtr<phBoundLayout>(static_cast<const uint32_t*>(other)[0x42A4 / 4]);
-    switch (otherBound->m_type) {
-        case PH_BOUND_SPHERE:   return phGuestVCall<28, int>(this, other);
-        case PH_BOUND_CAPSULE:  return phGuestVCall<29, int>(this, other);
-        case PH_BOUND_BOX:      return phGuestVCall<30, int>(this, other);
-        case PH_BOUND_GEOMETRY: return phGuestVCall<31, int>(this, other);
-        default:                return 0;
+/** Slot 15. The same code as the function above. */
+const rage::phMaterial* phBound::GetComponentMaterial(int /*component*/) const {
+    return phBound_GetDefaultMaterial();
+}
+
+/** Slot 27 @ 0x8228D978 | size: 0x80. Contacts with the other types are looked for from their side. */
+bool phBound::FindImpacts(phImpactListLayout* impacts) {
+    switch (phGuestPtr<const phBound>(impacts->m_pBound[1])->m_type) {
+        case PH_BOUND_SPHERE:   return FindImpactsToSphere(impacts);
+        case PH_BOUND_CAPSULE:  return FindImpactsToCapsule(impacts);
+        case PH_BOUND_BOX:      return FindImpactsToBox(impacts);
+        case PH_BOUND_GEOMETRY: return FindImpactsToGeometry(impacts);
+        default:                return false;
     }
 }
 
-/**
- * Slot 33 @ 0x8228D9F8 | size: 0x1C
- *
- * Farthest reach of the bound in a direction. The base class ignores the
- * direction and returns a radius: about the centroid if `useOuter`, else about
- * the local origin.
- */
-float phBound::GetMargin(void* /*direction*/, bool useOuter) {
-    const phBoundLayout* bound = phLayout<phBoundLayout>(this);
-    return useOuter ? bound->m_radiusAboutCentroid : bound->m_radiusAboutOrigin;
+/** Slot 33 @ 0x8228D9F8 | size: 0x1C. A radius, whatever the direction. */
+float phBound::GetReach(const phVec4* /*direction*/, bool fromCentroid) const {
+    return fromCentroid ? m_radiusAboutCentroid : m_radiusAboutOrigin;
 }
 
-/** Slot 34 @ 0x8228DA18 | size: 0x34. The copy starts with one reference. */
-void phBound::CopyFrom(const phBound* src) {
-    phBound_CopyBase(this, src);
-    phLayout<phBoundLayout>(this)->m_refCount = 1;
+/** Slot 34 @ 0x8228DA18 | size: 0x34 */
+void phBound::Copy(const phBound* source) {
+    *this = *source;
+    m_refCount = 1;
 }
 
 /** Slot 35 @ 0x8228DB08 | size: 0x54. A failed allocation is not checked. */
-phBound* phBound::Clone() {
-    phBound* copy = AllocateByType(phLayout<phBoundLayout>(this)->m_type);
-    phGuestVCall<34>(copy, static_cast<const phBound*>(this));
+phBound* phBound::Clone() const {
+    phBound* copy = CreateByType(m_type);
+    copy->Copy(this);
     return copy;
 }
 
-/**
- * Slot 37 @ 0x8228D438 | size: 0x18
- *
- * Every shape overrides this to rebuild its box and radii; the base version
- * only reports the type. The declared name is wrong: Load_v110 is slot 36.
- */
-void phBound::LoadFromStream() {
-    nop_8240E6D0("phBound:CalculateExtents - not defined for this bound type, %d",
-                 static_cast<unsigned>(phLayout<phBoundLayout>(this)->m_type));
+/** Slot 37 @ 0x8228D438 | size: 0x18. Every shape that has an extent overrides this. */
+void phBound::CalculateExtents() {
+    nop_8240E6D0("phBound:CalculateExtents - not defined for this bound type, %d", static_cast<unsigned>(m_type));
 }
 
-/** Allocates and constructs a bound of the given type @ 0x8228C1F0 | size: 0x1CC */
-phBound* phBound::AllocateByType(uint8_t boundType) {
-    static const phVec4 kUnitSize = {1.0f, 1.0f, 1.0f, 0.0f};  // w is not set in the original
-
-    uint32_t size;
-    switch (boundType) {
-        case PH_BOUND_SPHERE:    size = sizeof(phBoundSphereLayout); break;
-        case PH_BOUND_CAPSULE:   size = sizeof(phBoundCapsuleLayout); break;
-        case PH_BOUND_BOX:       size = sizeof(phBoundBoxLayout); break;
-        case PH_BOUND_GEOMETRY:  size = sizeof(phBoundGeometryLayout); break;
-        case PH_BOUND_OCTREE:    size = 0xC0; break;
-        case PH_BOUND_QUADTREE:  size = 0xC0; break;
-        case PH_BOUND_OTGRID:    size = 0xA0; break;
-        case PH_BOUND_RIBBON:    size = sizeof(phBoundRibbonLayout); break;
-        case PH_BOUND_COMPOSITE: size = sizeof(phBoundCompositeLayout); break;
+/** @ 0x8228C1F0 | size: 0x1CC */
+phBound* phBound::CreateByType(uint8_t type) {
+    switch (type) {
+        case PH_BOUND_SPHERE:    return new phBoundSphere;
+        case PH_BOUND_CAPSULE:   return new phBoundCapsule;
+        case PH_BOUND_BOX:       return new phBoundBox({1.0f, 1.0f, 1.0f, 0.0f});  // w is not set in the original
+        case PH_BOUND_GEOMETRY:  return new phBoundGeometry;
+        case PH_BOUND_OCTREE:    return new phBoundOctree;
+        case PH_BOUND_QUADTREE:  return new phBoundQuadtree;
+        case PH_BOUND_OTGRID:    return new phBoundOTGrid;
+        case PH_BOUND_RIBBON:    return new phBoundRibbon;
+        case PH_BOUND_COMPOSITE: return new phBoundComposite;
         default:                 return nullptr;
     }
-    void* bound = rage_Alloc(size);
-    if (bound == nullptr) {
-        return nullptr;
-    }
-    switch (boundType) {
-        case PH_BOUND_SPHERE:    phBoundSphere_Constructor(bound); break;
-        case PH_BOUND_CAPSULE:   phBoundCapsule_Constructor(bound); break;
-        case PH_BOUND_BOX:       phBoundBox_Constructor(bound, &kUnitSize.x); break;
-        case PH_BOUND_GEOMETRY:  phBoundGeometry_Constructor(bound); break;
-        case PH_BOUND_OCTREE:    phBoundOctree_Constructor(bound); break;
-        case PH_BOUND_QUADTREE:  phBoundQuadtree_Constructor(bound); break;
-        case PH_BOUND_OTGRID:    phBoundOTGrid_Constructor(bound); break;
-        case PH_BOUND_RIBBON:    phBoundRibbon_Constructor(bound); break;
-        case PH_BOUND_COMPOSITE: phBoundComposite_Constructor(bound); break;
-    }
-    return static_cast<phBound*>(bound);
 }
-
-} // namespace rage

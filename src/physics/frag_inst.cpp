@@ -31,10 +31,6 @@ void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
-void  phBoundComposite_CalculateExtents(phBoundCompositeLayout* composite);  // @ 0x8228E888 (was util_E888)  fits the box
-float phBoundComposite_CalcRadius(const phBoundCompositeLayout* composite, const phMat44* matrices,
-                                  const phVec4* centre);                                  // @ 0x8228ECB0  radius
-void  phBoundComposite_MakeSymmetric(phBoundCompositeLayout* composite);  // @ 0x8228F3E0 (was pongCreatureInst_F3E0_v12)  centres the box
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
 void  snListNode_Init(void* reference);                                 // @ 0x82121B00  relocates one pointer
 void  rage_free(void* block);                                           // @ 0x820C00C0
@@ -295,7 +291,7 @@ void fragInst::HasMoved() {
     if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return;
     }
-    const phBoundLayout* bound =
+    const phBound* bound =
         Bound();
     m_viewRadius = bound->m_radiusAboutCentroid;
     m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
@@ -397,7 +393,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
 /** fragInst::PoseWasChanged @ 0x8211F2A0 (was pongCreatureInst_vfn_28) | size: 0x75C | slot 28 */
 void fragInst::PoseWasChanged() {
     if (m_pArchetype != 0) {
-        const phBoundLayout* bound = Bound();
+        const phBound* bound = Bound();
         if (bound != nullptr) {
             m_viewRadius = bound->m_radiusAboutCentroid;
             m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
@@ -413,13 +409,13 @@ void fragInst::PoseWasChanged() {
     if (entry != nullptr && entry->m_state.m_pBody != 0) {
         PlaceSkeleton(this, rage::GetType(this), entry->m_state, skeleton);
 
-        phBoundCompositeLayout* bound =
-            static_cast<phBoundCompositeLayout*>(Bound());
+        phBoundComposite* bound =
+            static_cast<phBoundComposite*>(Bound());
         const float oldRadius = bound->m_radiusAboutCentroid;
-        phBoundComposite_CalculateExtents(bound);
+        bound->FitBox();
         bound->m_radiusAboutCentroid =
-            phBoundComposite_CalcRadius(bound, phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
-        phBoundComposite_MakeSymmetric(bound);
+            bound->CalculateRadius(phGuestPtr<const phMat44>(bound->m_pChildMatrices), &bound->m_centroidOffset);
+        bound->MakeSymmetric();
         if (oldRadius != bound->m_radiusAboutCentroid) {
             Level()->UpdateRadius(m_levelIndex, oldRadius);
         }
@@ -446,8 +442,8 @@ void fragInst::SetLinksFromPose() {
     alignas(16) phVec4 velocity, angVelocity;
     GetVelocity(&velocity);
     GetAngVelocity(&angVelocity);
-    const phBoundCompositeLayout* bound =
-        static_cast<const phBoundCompositeLayout*>(Bound());
+    const phBoundComposite* bound =
+        static_cast<const phBoundComposite*>(Bound());
 
     for (int i = 0; i < type->m_childCount; i++) {
         const int index = phGuestPtr<const phArticulatedCollider>(state.m_pCollider)->LinkOfComponent(i);
@@ -481,7 +477,7 @@ void fragInst::SetLinksFromPose() {
         for (int row = 0; row < 4; row++) {
             change.row[row] = matrix.row[row] - lastMatrix.row[row];
         }
-        const phVec4 step = phTransformPoint(change, phGuestPtr<const phBoundLayout>(childBound)->m_cgOffset);
+        const phVec4 step = phTransformPoint(change, phGuestPtr<const phBound>(childBound)->m_cgOffset);
         alignas(16) phMat44 turn;
         alignas(16) float quat[4];
         alignas(16) phVec4 axis;
