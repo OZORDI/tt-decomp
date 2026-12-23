@@ -594,7 +594,6 @@ set(SOURCES
     src/rage/swf_text.cpp
     src/rage/swf_transform.cpp
     src/rage/swf_value.cpp
-    src/rage/swf_stubs.cpp
     
     # Animation
     src/anim/pcr_anim_blenders.cpp
