@@ -110,6 +110,10 @@ TEXTS = {
     "bound/tabletop.bnd": "version: 1.10\ntype: COMPOSITE\nNumBounds: 2\n"
                           "bound: 0\nversion: 1.10\ntype: BOX\nsize: 1.525 0.03 2.74\nposition: 0 0.745 0\n"
                           "bound: 1\nversion: 1.10\ntype: BOX\nsize: 1.83 0.1525 0.01\nposition: 0 0.83625 0\n",
+    # The rules of the sport let a ball that falls from 30 cm jump about 23 cm high. The ball and the table have the same
+    # material here, and the game multiplies the two values: 0.936 * 0.936 = sqrt(23 / 30). The friction is the code's.
+    "tune/materials/materials.list": "default\n",
+    "tune/materials/default.mtl": "mtl default {\n\telasticity: 0.936\n\tfriction: 0.5\n}\n",
     # The sets that the code asks for. Their only shot does not exist, which the game reports and leaves the camera alone.
     "tune/camera/shots.xml": "<root>\n" + "".join(
         '  <gdShotSet Name="%s">\n    <gdShotName Name="placeholder" />\n  </gdShotSet>\n' % name

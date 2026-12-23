@@ -4,30 +4,70 @@
  *
  * Not part of the original game. A match needs characters, and their files cannot be used yet. With TT_BALL_TEST=1 this
  * puts the ball of the scene over the top of the table in the menu, gives it a velocity and lets the physics of the game
- * run, 1/60 s after 1/60 s. The log tells the way, so that it can be compared with what a ball does. The table and the
- * ball have stand-in shapes without a material: how high the ball jumps says nothing about the real game.
+ * run, 1/60 s after 1/60 s. Then it asks the game for the path of a shot, which is what moves the ball in a match. The
+ * log tells the way and every touch, so that it can be compared with what a ball does. The shapes, the material and the
+ * elasticity of the shots are stand-ins: they say nothing about the values of the real game.
  */
 
 #include "platform/host_ball_test.hpp"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
 #include "game/ball/pong_ball.hpp"
 #include "game/ball/pong_ball_internal.hpp"
+#include "game/data/gd_net_data.hpp"
+#include "game/pong_lerp_queue.hpp"
+#include "game/table_dims.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_collider.hpp"
+#include "physics/ph_contact_groups.hpp"
 #include "physics/ph_demo_world.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570
+extern void ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time, bool unk,
+                                   bool keepsQueue);      // @ 0x82287B50
 extern void* g_physicsSystem;                       // @ 0x82606568  the current phDemoWorld
 
 namespace {
 
 constexpr int kFirstFrame = 120;        // of the menu, when all has settled
+constexpr float kShotElasticity = 0.9f; // what most shots get, see pong_shot_speed.cpp
+
+const char* PartName(int32_t part) {
+    return part == 0 ? "board" : part == 1 ? "net" : "other part";
+}
+
+/** Tells when the ball has run into something in the last step. Old contacts stay in the lists until there is a new one. */
+void LogTouches(const rage::phSimulator* simulator, const pongBallInstance* ball, int step) {
+    constexpr float kRest = 0.1f;       // m/s; a ball that lies still touches the table in every step
+    static phVec4 s_lastSpeed = {};
+    const rage::phContactGroups* const groups = simulator->Contacts();
+    for (int32_t group = 0; group < groups->m_groupCount; ++group) {
+        for (const rage::phContact* contact = phGuestPtr<rage::phContact>(groups->Groups()[group]); contact != nullptr;
+             contact = contact->Next()) {
+            const bool isFirst = phGuestPtr<const rage::phInst>(contact->m_pInst[0]) == ball;
+            if (!isFirst && phGuestPtr<const rage::phInst>(contact->m_pInst[1]) != ball) {
+                continue;
+            }
+            const phVec4& normal = contact->m_normal;
+            const phVec4 speed = contact->m_relativeVelocity;
+            const bool isNew = speed.x != s_lastSpeed.x || speed.y != s_lastSpeed.y || speed.z != s_lastSpeed.z;
+            if (!isNew || std::fabs(phDot3(speed, normal)) < kRest) {
+                continue;
+            }
+            s_lastSpeed = speed;
+            std::fprintf(stderr, "[ball] %3d: touches the %s, normal %.3f %.3f %.3f, speed %.3f %.3f %.3f, depth %.4f, "
+                         "friction %.3f, restitution %.3f\n", step, PartName(contact->m_part[isFirst ? 1 : 0]), normal.x,
+                         normal.y, normal.z, speed.x, speed.y, speed.z, contact->m_depth, contact->m_friction,
+                         contact->m_restitution);
+        }
+    }
+}
 
 void Fly(const char* name, const vec3& position, const vec3& velocity, int steps, int stepsPerLine) {
     auto* const world = static_cast<phDemoWorld*>(g_physicsSystem);
@@ -59,6 +99,7 @@ void Fly(const char* name, const vec3& position, const vec3& velocity, int steps
             std::fprintf(stderr, "[ball] %3d: %.4f %.4f %.4f, at rest\n", step, now.x, now.y, now.z);
             return;
         }
+        LogTouches(simulator, ball, step);
         const phVec4& speed = collider->m_velocity;
         const bool hasBounced = lastFall < 0.0f && speed.y > 0.0f;
         if (hasBounced || step % stepsPerLine == 0) {
@@ -68,6 +109,49 @@ void Fly(const char* name, const vec3& position, const vec3& velocity, int steps
         lastFall = speed.y;
     }
     simulator->Deactivate(ball->m_levelIndex);
+}
+
+/** The path that the game computes after a hit. It does not use the simulator, only the shape of the table. */
+void Predict(const char* name, const vec3& position, const vec3& velocity, const vec3& spin) {
+    pongTableDims* const table = TableDims();
+    auto* const manager = static_cast<pongLerpCorrection*>(g_pBallPredictManager);
+    if (table == nullptr || manager == nullptr) {
+        std::fprintf(stderr, "[path] %s: the table's data or the manager of the path is missing\n", name);
+        return;
+    }
+    std::fprintf(stderr, "[path] %s: from %.3f %.3f %.3f with %.2f %.2f %.2f m/s, spin %.0f %.0f %.0f; table %.3f x %.3f at "
+                 "%.3f\n", name, position.x, position.y, position.z, velocity.x, velocity.y, velocity.z, spin.x, spin.y,
+                 spin.z, table->m_extentX, table->m_extentZ, table->m_surfaceY);
+
+    if (table->m_pNet == nullptr) {
+        // Only a match chooses the net of its level. This one has the values of the code.
+        static const gdNetData* const s_pNet = new gdNetData;
+        table->m_pNet = s_pNet;
+    }
+    if (table->m_friction == 0.0f) {
+        table->m_friction = 1.0f;   // also from the level; this leaves the material's friction as it is
+    }
+
+    pongBallHitData& hit = g_playerShots[g_currentInputSlot].m_hit;
+    hit.m_ballPos = position;
+    hit.m_elasticity = kShotElasticity;
+    hit.m_gamePace = 0.0f;
+    hit.m_hitElapsedTime = 0.0f;
+    hit.m_paddleVelocity = {};
+    ballPredict_ProcessHit(&hit, &velocity, &spin, 0.0f, false, false);
+
+    const auto& ring = phGuestPtr<gdBallPredictData>(manager->m_pCorrected)->m_queue.m_ring;
+    for (int32_t i = 0; i < ring.m_count; ++i) {
+        const pongLerpEntry& sample = ring.At(i);
+        if (i % 5 != 0 && !sample.m_unk08 && !sample.m_unk09 && i != ring.m_count - 1) {
+            continue;
+        }
+        std::fprintf(stderr, "[path] %3d: %.3f s, %.4f %.4f %.4f, %.3f %.3f %.3f m/s, spin %.0f %.0f %.0f%s%s\n", i,
+                     sample.m_time, sample.m_position.x, sample.m_position.y, sample.m_position.z, sample.m_velocity.x,
+                     sample.m_velocity.y, sample.m_velocity.z, sample.m_angularVelocity.x, sample.m_angularVelocity.y,
+                     sample.m_angularVelocity.z, sample.m_unk08 ? ", touches the board" : "",
+                     sample.m_unk09 ? ", touches the net" : "");
+    }
 }
 
 }  // namespace
@@ -81,5 +165,8 @@ void hostBallTest_Update() {
     Fly("fall on the table", {0.0f, 1.08f, 0.8f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}, 120, 5);
     Fly("flight over the net", {0.2f, 1.0f, 1.3f, 0.0f}, {0.0f, 1.0f, -5.0f, 0.0f}, 60, 5);
     Fly("flight into the net", {0.0f, 0.83f, 0.6f, 0.0f}, {0.0f, 0.5f, -4.0f, 0.0f}, 60, 5);
+    Predict("flight over the net", {0.2f, 1.0f, 1.3f, 0.0f}, {0.0f, 1.0f, -5.0f, 0.0f}, {});
+    Predict("the same with topspin", {0.2f, 1.0f, 1.3f, 0.0f}, {0.0f, 1.0f, -5.0f, 0.0f}, {-100.0f, 0.0f, 0.0f, 0.0f});
+    Predict("flight into the net", {0.0f, 0.83f, 0.6f, 0.0f}, {0.0f, 0.5f, -4.0f, 0.0f}, {});
     std::fprintf(stderr, "[ball] end\n");
 }
