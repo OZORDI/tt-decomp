@@ -106,6 +106,15 @@ void SetShown(T* pFirst, bool isShown) {
 
 // ── Node ────────────────────────────────────────────────────────────────────
 
+fxAmbientMgr::fxAmbientMgr()
+    : m_ambientVersion(g_ambientVersion + kFirstVersion), m_crowdVersion(g_crowdVersion + kFirstVersion) {}
+
+/** fxAmbientMgr::CreateObject @ 0x8237DB58 | size: 0x108 (was xe_DB58) */
+fxAmbientMgr* fxAmbientMgr::CreateObject() {
+    void* const memory = ::operator new(sizeof(fxAmbientMgr));
+    return memory != nullptr ? new (memory) fxAmbientMgr : nullptr;
+}
+
 /** fxAmbientMgr::~fxAmbientMgr @ 0x8237DC60 | size: 0x88 */
 fxAmbientMgr::~fxAmbientMgr() {
     fxAmbientMgr::Terminate();
@@ -245,7 +254,7 @@ void fxAmbientMgr::Draw() {
         for (int i = 0; i < count; ++i) {
             const fxCrowdArchetype& archetype = *m_pCrowd->m_pArchetypes[i];
             if (archetype.m_isShown) {
-                archetype.m_pGfx->Draw();
+                archetype.m_pGfx->AddToBuckets();
             }
         }
     }
@@ -372,8 +381,8 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
 
     // Everybody begins with any of the animations for the first mood.
     for (fxCrowdArchetype* const pArchetype : m_pCrowd->m_pArchetypes) {
-        const fxCrowdAnimSet& anims = *m_pCrowd->m_pAnims[pArchetype->m_type - 1][0];
-        pArchetype->m_pPlayer->Queue(anims.m_pAnims[NextRandom() % anims.m_count]);
+        const fxCrowdAnimSet& anims = *m_pCrowd->m_pAnims[pArchetype->m_series - 1][kCrowdIdle];
+        pArchetype->m_pPlayer->Queue(anims.GetRandom());
     }
     rage_debugLog("crowd resource load complete");
     m_crowdVersion = version;
@@ -386,7 +395,7 @@ void fxAmbientMgr::PrepareMatch() {
         m_pCrowd->m_pOrder30->Shuffle();
         m_pCrowd->m_pOrder34->Shuffle();
         for (int i = 0; i < m_pCrowd->m_archetypeCount; ++i) {
-            m_pCrowd->m_pArchetypes[i]->m_pGfx->m_unk10 = m_pCrowd->m_pOrder30->Next();
+            m_pCrowd->m_pArchetypes[i]->m_pGfx->m_slotList = m_pCrowd->m_pOrder30->Next();
         }
     }
     if (m_pAmbients != nullptr) {

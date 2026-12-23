@@ -720,6 +720,9 @@ set(SOURCES
     src/graphics/fx_amb_anim_set.cpp
     src/graphics/fx_ambient.cpp
     src/graphics/fx_ambient_mgr.cpp
+    src/graphics/fx_crowd.cpp
+    src/graphics/fx_crowd_anim.cpp
+    src/graphics/fx_crowd_gfx.cpp
     src/graphics/fx_ball_trail.cpp
     src/graphics/fx_ball_trail_shader.cpp
     src/graphics/fx_lvl_anim.cpp

@@ -885,7 +885,7 @@ bool pongAmbiencePlayer::IsHomeLevel(int32_t player) const {
 /** pongAmbiencePlayer::IsFavourite @ 0x821BC160 | size: 0xC0 — whether the crowd prefers this character. */
 bool pongAmbiencePlayer::IsFavourite(int32_t player) const {
     const fxCrowdManager* const pCrowd = GetCrowd();
-    if (!pCrowd || !pCrowd->m_hasFavourite) {
+    if (!pCrowd || !pCrowd->m_isRowdy) {
         return false;
     }
     const pongAudioLevelView* const pLevel = GetAudioLevel();
@@ -895,7 +895,7 @@ bool pongAmbiencePlayer::IsFavourite(int32_t player) const {
 }
 
 /** pongAmbiencePlayer::IsTournamentFinal @ 0x821BC220 | size: 0xD8 */
-bool pongAmbiencePlayer::IsTournamentFinal() const {
+bool pongAmbiencePlayer::IsTournamentFinal() {
     constexpr int32_t kModeTournament = 3;
     constexpr int32_t kModeNetTournament = 5;
 

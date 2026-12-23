@@ -13,6 +13,7 @@
 
 #include "game/player/pong_player.hpp"
 
+struct AnimClip;
 namespace rage { struct netBitBuffer; }
 
 /** Snapshot of a moving object at one time. */
@@ -82,12 +83,15 @@ struct pongLerpWords {
 
 /** What a spectator does: one clip that fades into another. */
 struct replayCrowdSample {
-    float       m_time = 0.0f;             // +0x00
-    const void* m_pClip = nullptr;         // +0x04
-    float       m_clipTime = 0.0f;         // +0x08
-    const void* m_pNextClip = nullptr;     // +0x0C
-    float       m_nextClipTime = 0.0f;     // +0x10
-    float       m_weight;                  // +0x14  of the next clip
+    struct ClipTime {
+        const AnimClip* m_pClip = nullptr;    // +0x00
+        float           m_phase = 0.0f;       // +0x04  0 to 1
+    };
+
+    float    m_time = 0.0f;    // +0x00
+    ClipTime m_clip;           // +0x04
+    ClipTime m_nextClip;       // +0x0C  the clip is null if there is none
+    float    m_weight;         // +0x14  of the next clip
 };
 
 /** Ring buffer. The oldest entry sits one place after m_readIndex. */

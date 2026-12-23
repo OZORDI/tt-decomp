@@ -8,8 +8,8 @@
 
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
-#include "game/random_order.hpp"
 #include "graphics/fx_ambient.hpp"
+#include "graphics/fx_crowd.hpp"
 #include "graphics/fx_lvl_anim.hpp"
 
 struct gdLevelData;
@@ -27,76 +27,6 @@ public:
     fxCharacterAmbient* m_pNext;            // +0xD8
 };
 
-// ── Audience ────────────────────────────────────────────────────────────────
-
-/** Animation of a spectator. */
-class fxCrowdAnim;
-
-/** All animations for one mood. */
-struct fxCrowdAnimSet {
-    enum { kMaxAnims = 48 };
-    fxCrowdAnim* m_pAnims[kMaxAnims];   // +0x00
-    int32_t      m_count;               // +0xC0
-};
-
-/** Plays the animations of a spectator one after another. The class of the original is not known. */
-struct fxCrowdPlayer {
-    /** Adds an animation after the running one. @ 0x82386F38 */
-    void Queue(fxCrowdAnim* pAnim);
-};
-
-/** The model of a spectator. */
-class fxCrowdGfx {
-public:
-    virtual ~fxCrowdGfx() {}            // [0]
-    virtual void vfn_1() = 0;           // [1]
-    virtual void vfn_2() = 0;           // [2]
-    virtual void vfn_3() = 0;           // [3]
-    virtual void Draw() = 0;            // [4] @ 0x823859D0
-
-    uint8_t m_unk04[0x0C];              // +0x04
-    int32_t m_unk10;                    // +0x10  another random number for each one
-};
-
-/** A spectator. Many are drawn from each. */
-struct fxCrowdArchetype {
-    uint8_t        m_unk00[0x14];       // +0x00
-    int32_t        m_type;              // +0x14  from 1
-    bool           m_isShown;           // +0x18
-    fxCrowdGfx*    m_pGfx;              // +0x1C
-    fxCrowdPlayer* m_pPlayer;           // +0x20
-};
-
-/** fxCrowdManager — the audience of a level. Vtable 0x8206B538.
- *  TODO: its functions (0x8238AAD8 to 0x8238BDC8) are not here. */
-class fxCrowdManager {
-public:
-    enum { kArchetypeCount = 12, kTypeCount = 4, kMoodCount = 18, kMaxChoices = 4 };
-
-    /** For an object in a resource file. @ 0x8238AB28 */
-    explicit fxCrowdManager(const rage::ResourceMap& map);
-    virtual ~fxCrowdManager();                      // [0] @ 0x8238AAD8
-
-    void Update();                                  // @ 0x8238AE10
-    /** Chooses the next mood. @ 0x8238B5F0 */
-    void OnMessage(const pongMessage* pMessage);
-    /** Chooses the spectators, more for a character that is popular here. @ 0x8238BDC8 */
-    void ChooseSpectators();
-
-    int32_t           m_moods[kMaxChoices];         // +0x04  the next ones, -1 = none
-    int32_t           m_moodCount;                  // +0x14
-    float             m_moodWeights[kMaxChoices];   // +0x18
-    bool              m_unk28;                      // +0x28
-    bool              m_hasFavourite;               // +0x29  the audience prefers a character
-    int32_t           m_size;                       // +0x2C  1: full crowd, 0: small crowd
-    randomOrder*      m_pOrder30;                   // +0x30
-    randomOrder*      m_pOrder34;                   // +0x34
-    int32_t           m_unk38;                      // +0x38
-    fxCrowdArchetype* m_pArchetypes[kArchetypeCount];   // +0x3C
-    int32_t           m_archetypeCount;             // +0x6C
-    fxCrowdAnimSet*   m_pAnims[kTypeCount][kMoodCount]; // +0x70
-};
-
 // ── Manager ─────────────────────────────────────────────────────────────────
 
 /**
@@ -108,6 +38,10 @@ public:
  */
 class fxAmbientMgr : public xmlDataNode, public pongMessageSink {
 public:
+    /** Expanded inline in CreateObject. */
+    fxAmbientMgr();
+    static fxAmbientMgr* CreateObject();                    //      @ 0x8237DB58
+
     ~fxAmbientMgr() override;                               // [0]  @ 0x8237DC60
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x8237DB10
     void RegisterFields() override;                         // [21] @ 0x8237E490
@@ -148,7 +82,7 @@ public:
     float               m_characterBufferSize = 0.0f;       // +0x44  "AmbientBufferSize"
     void*               m_pCharacterBuffer = nullptr;       // +0x48  only if the size is not 0
     uint32_t            m_unk4C[4] = {};                    // +0x4C
-    uint32_t            m_visiblePieces = 0;                // +0x5C  of the level, a bit for each
+    uint32_t            m_visiblePieces = ~0u;               // +0x5C  of the level, a bit for each
 
 private:
     /** Lets the judge point to the side of the player who gets a point. @ 0x8237EBC8 */

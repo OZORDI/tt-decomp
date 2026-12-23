@@ -166,9 +166,11 @@ public:
     int32_t*          m_pLastSpecialNoises;          // +0x1E8  one per level
     int32_t*          m_pLastSuperSpecialNoises;     // +0x1EC  one per level
 
+    /** Does not use the object. @ 0x821BC220 */
+    static bool IsTournamentFinal();
+
 private:
     bool IsHomeLevel(int32_t player) const;                        // @ 0x821BC110
     bool IsFavourite(int32_t player) const;                        // @ 0x821BC160
-    bool IsTournamentFinal() const;                                // @ 0x821BC220
 };
 static_assert(offsetof(pongAmbiencePlayer, m_reaction) == 0x1D8 || sizeof(void*) != 4, "layout");
