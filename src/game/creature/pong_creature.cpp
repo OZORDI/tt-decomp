@@ -24,6 +24,7 @@
 
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "game/data/gd_char_emotion.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -47,7 +48,6 @@ extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430  MatchPlayerTable
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern uint32_t g_pReplayMgr;        // @ 0x8271A2EC  guest address of the game data block
-extern void* lbl_8271A2F0;           // @ 0x8271A2F0
 extern uint32_t g_gameBallStatePtr;  // @ 0x8271A2F4  guest address of a pointer to the ball
 extern void* g_phSimulatorPtr;       // @ 0x825F5BD0
 extern void** lbl_826065E4;          // @ 0x826065E4  physics object told about moved instances
@@ -612,7 +612,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
     pongCreature_6B68_g(creature);
 
-    static_cast<float*>(lbl_8271A2F0)[creature->m_playerIndex * 4 + 3] = ClampUnit(recorded->m_unk20);
+    g_pCharEmotionManager->m_players[creature->m_playerIndex].m_sweat = ClampUnit(recorded->m_unk20);
 
     if (creature->m_hasPendingTeleport) {
         PendingTeleport& pending = creature->m_pendingTeleport;
@@ -659,9 +659,9 @@ void pongCreature::ReplayStarting(bool skipInstance) {
     }
     std::memcpy(&matrix[12], recorded->m_position, sizeof(recorded->m_position));
 
-    float* const view = static_cast<float*>(lbl_8271A2F0) + m_playerIndex * 4;
-    view[4] = view[3];
-    view[3] = ClampUnit(recorded->m_unk20);
+    gdCharEmotionManager::Player& player = g_pCharEmotionManager->m_players[m_playerIndex];
+    player.m_sweatBeforeReplay = player.m_sweat;
+    player.m_sweat = ClampUnit(recorded->m_unk20);
 
     pongCreature_7CE8_g(this, "pongCreature::ReplayStarting", matrix, true, false, skipInstance);
 }

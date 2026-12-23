@@ -25,6 +25,7 @@
 #include "rage/grc_setup_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
+#include "game/data/gd_char_emotion.hpp"
 
 #include <cmath>
 
@@ -38,7 +39,6 @@ static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time li
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
 extern void*    lbl_8271A398;              // @ 0x8271A398  settings of the effects
-extern void*    g_charViewData_ptr;        // @ 0x8271A2F0
 extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
 extern void*    lbl_8260639C;              // @ 0x8260639C  network coordinator
@@ -142,7 +142,7 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
         m_unk30 = FieldAt<float>(m_unk08, 0x28);
     m_unk3C = ClampToRange((m_unk30 - m_unk2C) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
     if (m_player)
-        m_unk34 = static_cast<const float*>(g_charViewData_ptr)[m_player->m_inputSlotIdx * 4 + 3];
+        m_unk34 = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;
     else
         nop_8240E6D0("pongPlayerShaderParams::UpdateParams() called before m_player is set!");
 }

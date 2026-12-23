@@ -287,16 +287,7 @@ private:
 };
 
 
-// ─────────────────────────────────────────────────────────────────────────────
-// hudHUD — in-game HUD (score, stamina, spin meters, etc.)  [3 vtables]
-// ─────────────────────────────────────────────────────────────────────────────
-class hudHUD : public hudFlashBase {
-public:
-    virtual ~hudHUD();             // [0] @ 0x822EDE90
-    virtual void OnEnter();        // [5] @ 0x822EF778
-    virtual void Draw();           // [6] @ 0x822F0030
-};
-
+class hudHUD;     // the display of a match, in hud_match.hpp
 
 // ─────────────────────────────────────────────────────────────────────────────
 // hudLeaderboard — online leaderboard screen  [2 vtables]

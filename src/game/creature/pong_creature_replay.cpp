@@ -14,11 +14,11 @@
 #include "pong_mover.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "game/data/gd_char_emotion.hpp"
 
 using namespace pongGuest;
 
 extern "C" const float g_identityMatrixRef[16];  // @ 0x825CB800
-extern void*   g_charViewData_ptr;     // @ 0x8271A2F0
 extern void*   lbl_826065E4;           // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D2C78[];         // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t lbl_825D2C94[];         // @ 0x825D2C94  type descriptor of rage::phBoundComposite
@@ -87,9 +87,9 @@ void pongCreature_ReplayStarting_5780(void* creaturePtr, int skipInstance) {
     }
     matrix.row[3] = *reinterpret_cast<const phVec4*>(place->m_position);
 
-    float* const view = &FieldAt<float>(g_charViewData_ptr, 0x0C + 16 * creature->m_playerIndex);
-    view[1] = view[0];
-    view[0] = ClampToRange(place->m_unk20, 0.0f, 1.0f);
+    gdCharEmotionManager::Player& player = g_pCharEmotionManager->m_players[creature->m_playerIndex];
+    player.m_sweatBeforeReplay = player.m_sweat;
+    player.m_sweat = ClampToRange(place->m_unk20, 0.0f, 1.0f);
     pongCreature_7CE8_g(creature, "pongCreature::ReplayStarting", &matrix.row[0].x, true, false, skipInstance);
 }
 
