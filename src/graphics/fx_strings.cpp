@@ -11,7 +11,7 @@
 #include "physics/ph_collider_math.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
-#include "rage/resource_map.hpp"
+#include "rage/data/resource_map.hpp"
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0
@@ -20,10 +20,10 @@ extern void* AnimSkeletonData_FindBone(void* data, const char* name, unsigned in
 namespace {
 
 /** Moves the address of an array and the addresses in it. */
-void PlaceArray(const rage::datResourceMap* map, uint32_t& array, int count) {
-    map->FixAddress(array);
+void PlaceArray(const rage::ResourceMap& map, uint32_t& array, int count) {
+    rage::Relocate(array, map);
     for (int i = 0; i < count; ++i) {
-        map->FixAddress(phGuestPtr<uint32_t>(array)[i]);
+        rage::Relocate(phGuestPtr<uint32_t>(array)[i], map);
     }
 }
 
@@ -37,7 +37,7 @@ float Clamp(float value, float lower, float upper) {
 // ── Strings ─────────────────────────────────────────────────────────────────
 
 /** fxString::PlaceResource @ 0x82382F00 | size: 0x98 (was fxBallTrail_2F00_p46) */
-fxString* fxString::PlaceResource(const rage::datResourceMap* map) {
+fxString* fxString::PlaceResource(const rage::ResourceMap& map) {
     PlaceArray(map, m_pPoints, m_pointCount);
     return this;
 }
@@ -122,12 +122,12 @@ void fxStringPoint::Update(float timeStep) {
 // ── Groups ──────────────────────────────────────────────────────────────────
 
 /** fxStringGroup::PlaceResource @ 0x82383158 | size: 0xC8 (was game_3158) */
-fxStringGroup* fxStringGroup::PlaceResource(const rage::datResourceMap* map) {
+fxStringGroup* fxStringGroup::PlaceResource(const rage::ResourceMap& map) {
     m_pVtable = 0x8203A430;
-    map->FixAddress(m_pStrings);
+    rage::Relocate(m_pStrings, map);
     for (int i = 0; i < m_stringCount; ++i) {
         uint32_t& string = phGuestPtr<uint32_t>(m_pStrings)[i];
-        map->FixAddress(string);
+        rage::Relocate(string, map);
         if (string != 0) {
             phGuestPtr<fxString>(string)->PlaceResource(map);
         }

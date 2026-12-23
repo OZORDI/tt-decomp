@@ -6,13 +6,14 @@
 #include "fx_body_springs.hpp"
 
 #include <cmath>
+#include <new>
 
 #include "physics/ph_collider_math.hpp"
 #include "physics/ph_physics.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
-#include "rage/resource_map.hpp"
+#include "rage/data/resource_map.hpp"
 
 extern void* g_phSimulatorPtr;                                      // @ 0x825F5BD0
 extern uint32_t g_playerManagerPtr;                                 // @ 0x826065E4  the physics level
@@ -23,18 +24,8 @@ extern "C" void rage_free(void* memory);                            // @ 0x820C0
 extern void* pongBallInstance_4980_g(void* simulator, uint16_t levelIndex, int, int, int, int);  // @ 0x822C4980
 extern bool pongPlayer_99B0_g(float* value, float target, float rate, float timeStep);  // @ 0x821A99B0
 extern void phBound_RelocatePointers(void* collider, void* map);    // @ 0x822CD1B0
-extern void snListNode_Init(void* pointer);                         // @ 0x82121B00
 extern void phBoundRef_Construct(void* pointer);                    // @ 0x823D8108
 extern void phMorphGeometry_Update(void* mesh);                     // @ 0x823461F0
-extern void atSingleton_AC28_g(void* frame);                        // @ 0x8224AC28
-extern void AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
-// The next five are in the animation code of area 7.
-extern void crAnimDofFloat_AB00_fw(void* frame, const rage::datResourceMap* map);              // @ 0x8224AB00
-extern void LocomotionStateAnim_BA28_g(void* frame, const void* others, int, int, const void* weights, int,
-                                       void (*blend)(AnimDof*, AnimDof*, float, int));          // @ 0x8224BA28
-extern void AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);                 // @ 0x8224C128
-extern void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float unused, void* skeleton);         // @ 0x8224C288
-extern void AnimSkeleton_ReadDof(AnimDof* dof, float unused, void* skeleton);                  // @ 0x8224BBA8
 
 namespace {
 
@@ -51,8 +42,8 @@ float Clamp(float value, float lower, float upper) {
 }
 
 /** Constructor of a pointer to a damped archetype in a resource. @ 0x82382B78 | size: 0x88 */
-void PlaceArchetype(const rage::datResourceMap* map, uint32_t* pointer) {
-    map->FixAddress(*pointer);
+void PlaceArchetype(const rage::ResourceMap& map, uint32_t* pointer) {
+    rage::Relocate(*pointer, map);
     if (*pointer == 0) {
         return;
     }
@@ -63,10 +54,10 @@ void PlaceArchetype(const rage::datResourceMap* map, uint32_t* pointer) {
     archetype->m_pVtable = 0x82059BEC;
 }
 
-void PlaceCollider(const rage::datResourceMap* map, uint32_t* pointer) {
-    map->FixAddress(*pointer);
+void PlaceCollider(const rage::ResourceMap& map, uint32_t* pointer) {
+    rage::Relocate(*pointer, map);
     if (*pointer != 0) {
-        phBound_RelocatePointers(phGuestPtr<void>(*pointer), const_cast<rage::datResourceMap*>(map));
+        phBound_RelocatePointers(phGuestPtr<void>(*pointer), const_cast<rage::ResourceMap*>(&map));
     }
 }
 
@@ -80,9 +71,9 @@ phVec4 WayToTarget(const rage::phSpringAninmatedAttachment& spring) {
 // ── rage::phSpringAninmatedAttachment ───────────────────────────────────────
 
 /** phSpringAninmatedAttachment::PlaceResource @ 0x823824B0 | size: 0x98 (was ke_24B0) */
-rage::phSpringAninmatedAttachment* rage::phSpringAninmatedAttachment::PlaceResource(const datResourceMap* map) {
+rage::phSpringAninmatedAttachment* rage::phSpringAninmatedAttachment::PlaceResource(const ResourceMap& map) {
     m_pVtable = 0x82065080;
-    map->FixAddress(m_pInst);
+    rage::Relocate(m_pInst, map);
     if (m_pInst != 0) {
         Inst()->m_pVtable = 0x8205991C;
         snListNode_Init(&Inst()->m_pArchetype);
@@ -158,9 +149,9 @@ void fxBoobSpring::Reset() {
 // ── fxBoobs ─────────────────────────────────────────────────────────────────
 
 /** fxBoobs::PlaceResource @ 0x82382630 | size: 0x1A4 (was game_2630) */
-fxBoobs* fxBoobs::PlaceResource(const rage::datResourceMap* map) {
+fxBoobs* fxBoobs::PlaceResource(const rage::ResourceMap& map) {
     m_pVtable = 0x8206AD80;
-    map->FixAddress(m_pSpring);
+    rage::Relocate(m_pSpring, map);
     if (m_pSpring != 0) {
         fxBoobSpring* const spring = phGuestPtr<fxBoobSpring>(m_pSpring);
         spring->PlaceResource(map);
@@ -168,10 +159,10 @@ fxBoobs* fxBoobs::PlaceResource(const rage::datResourceMap* map) {
     }
     PlaceCollider(map, &m_pCollider);
     PlaceArchetype(map, &m_pArchetype);
-    map->FixAddress(m_pMesh);
-    map->FixAddress(m_unk3C);
-    map->FixAddress(m_unk48);
-    map->FixAddress(m_pBoneMatrix);
+    rage::Relocate(m_pMesh, map);
+    rage::Relocate(m_unk3C, map);
+    rage::Relocate(m_unk48, map);
+    rage::Relocate(m_pBoneMatrix, map);
     return this;
 }
 
@@ -233,25 +224,25 @@ void fxBoobs::Update() {
 // ── fxBoneSpringAnimSpring ──────────────────────────────────────────────────
 
 /** fxBoneSpringAnimSpring::PlaceResource @ 0x82383428 | size: 0x29C (was crAnimDofFloat_3428_w) */
-fxBoneSpringAnimSpring* fxBoneSpringAnimSpring::PlaceResource(const rage::datResourceMap* map) {
+fxBoneSpringAnimSpring* fxBoneSpringAnimSpring::PlaceResource(const rage::ResourceMap& map) {
     phSpringAninmatedAttachment::PlaceResource(map);
     m_pVtable = 0x8206ADD4;
-    map->FixAddress(m_ownFrames.m_pData);
-    map->FixAddress(m_frames.m_pData);
-    map->FixAddress(m_weights.m_pData);
-    map->FixAddress(m_poses.m_pData);
-    crAnimDofFloat_AB00_fw(&m_pose, map);
+    rage::Relocate(m_ownFrames.m_pData, map);
+    rage::Relocate(m_frames.m_pData, map);
+    rage::Relocate(m_weights.m_pData, map);
+    rage::Relocate(m_poses.m_pData, map);
+    new (&m_pose) AnimFrame(map);
     PlaceCollider(map, &m_pCollider);
     PlaceArchetype(map, &m_pArchetype);
-    map->FixAddress(m_unk58);
-    map->FixAddress(m_unk5C);
-    map->FixAddress(m_pBoneMatrix);
-    map->FixAddress(m_unkE0);
+    rage::Relocate(m_unk58, map);
+    rage::Relocate(m_unk5C, map);
+    rage::Relocate(m_pBoneMatrix, map);
+    rage::Relocate(m_unkE0, map);
     for (int i = 0; i < m_ownFrames.m_count; ++i) {
         uint32_t& frame = m_frames[i];
-        map->FixAddress(frame);
+        rage::Relocate(frame, map);
         if (frame != 0) {
-            crAnimDofFloat_AB00_fw(phGuestPtr<void>(frame), map);
+            new (phGuestPtr<void>(frame)) AnimFrame(map);
         }
     }
     return this;
@@ -278,7 +269,7 @@ void fxBoneSpringAnimSpring::Destruct() {
     m_poses = {};
 
     m_pose.m_pVtable = 0x8204FCBC;
-    atSingleton_AC28_g(&m_pose);
+    AnimFrame_Clear(reinterpret_cast<AnimFrame*>(&m_pose));
     if (m_pose.m_dofs.m_capacity != 0) {
         rage_free(phGuestPtr<void>(m_pose.m_dofs.m_pData));
     }
@@ -311,13 +302,13 @@ void fxBoneSpringAnimSpring::Update(float timeStep) {
 // ── fxBoneSpringAnim ────────────────────────────────────────────────────────
 
 /** fxBoneSpringAnim::PlaceResource @ 0x82383A70 | size: 0x104 (was crAnimDofFloat_3A70_w) */
-fxBoneSpringAnim* fxBoneSpringAnim::PlaceResource(const rage::datResourceMap* map) {
+fxBoneSpringAnim* fxBoneSpringAnim::PlaceResource(const rage::ResourceMap& map) {
     m_pVtable = 0x8206ADC8;
-    map->FixAddress(m_pSprings);
-    map->FixAddress(m_pSkeleton);
+    rage::Relocate(m_pSprings, map);
+    rage::Relocate(m_pSkeleton, map);
     for (int i = 0; i < m_springCount; ++i) {
         uint32_t& spring = phGuestPtr<uint32_t>(m_pSprings)[i];
-        map->FixAddress(spring);
+        rage::Relocate(spring, map);
         if (spring != 0) {
             phGuestPtr<fxBoneSpringAnimSpring>(spring)->PlaceResource(map);
         }
@@ -424,11 +415,12 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     }
     const float rest = 1.0f - sum >= 0.0f ? 1.0f - sum : 0.0f;
     spring->m_weights[spring->m_poses[spring->REST]] = rest * GetAmount();
-    LocomotionStateAnim_BA28_g(&spring->m_pose, &spring->m_frames, 0, 0, &spring->m_weights, 1, AnimDof_BlendCallback);
+    AnimFrame_BlendMany(reinterpret_cast<AnimFrame*>(&spring->m_pose),
+                        reinterpret_cast<const AnimArray<AnimFrame*>&>(spring->m_frames), nullptr, nullptr,
+                        reinterpret_cast<const AnimArray<float>&>(spring->m_weights), 1, AnimDof_BlendCallback, 0);
 
     AnimSkeleton* const skeleton = phGuestPtr<AnimSkeleton>(m_pSkeleton);
-    const bool isRootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
-    const auto apply = isRootOnly ? AnimSkeleton_ApplyDofRootOnly : AnimSkeleton_ApplyDof;
+    const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(skeleton);
     // The number of dofs is read once, the array for every dof.
     const int dofCount = spring->m_pose.m_dofs.m_count;
     for (int i = 0; i < dofCount; ++i) {

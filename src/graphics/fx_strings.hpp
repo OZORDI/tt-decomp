@@ -11,7 +11,7 @@
 
 #include "physics/ph_bound_layout.hpp"
 
-namespace rage { class datResourceMap; }
+namespace rage { struct ResourceMap; }
 struct AnimSkeleton;
 
 /** A bone at the end of a spring. It also sways to and fro. 0x90 bytes. */
@@ -45,7 +45,7 @@ struct fxString {
     uint16_t m_pointCapacity;    // +0x06
     uint8_t  m_isReset;          // +0x08  the points still have to move to their bones
 
-    fxString* PlaceResource(const rage::datResourceMap* map);  // @ 0x82382F00
+    fxString* PlaceResource(const rage::ResourceMap& map);  // @ 0x82382F00
     void Destruct();                                  // @ 0x82382F98
     void Init(const AnimSkeleton* skeleton);          // @ 0x82383070
     void Reset();
@@ -75,7 +75,7 @@ struct fxStringGroup {
     uint16_t m_stringCount;      // +0x28
     uint16_t m_stringCapacity;   // +0x2A
 
-    fxStringGroup* PlaceResource(const rage::datResourceMap* map);  // @ 0x82383158
+    fxStringGroup* PlaceResource(const rage::ResourceMap& map);  // @ 0x82383158
     void Destruct();                                  // @ 0x82383220
     fxStringGroup* DeletingDestructor(uint32_t flags);  // [0] @ 0x8218B370
     void Update(float timeStep);                      // @ 0x82383338

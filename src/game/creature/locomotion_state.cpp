@@ -1,9 +1,10 @@
 /**
- * locomotion_state.cpp - LocomotionState, LocomotionStateAnim and the lifted part of LocomotionStateMf
+ * locomotion_state.cpp - LocomotionState and LocomotionStateAnim
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "locomotion_state.hpp"
+#include "locomotion_controller.hpp"
+#include "locomotion_state_internal.hpp"
 
 #include "globals.h"
 #include "rage/animation/anim_math.hpp"
@@ -13,12 +14,9 @@
 #include <cstdio>
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
-/** Consumes the next token and returns non-zero if it equals name, else leaves it unread. */
-extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
-uint32_t g_locomotionRngState[2] = {1, 65537};
+uint32_t g_locomotionRngState[2] = {1, 65537};  // @ 0x825CA2B8
 
 namespace {
 
@@ -36,24 +34,6 @@ float NextRandomBits() {
     return (float)((uint32_t)sum & 0x7FFFFF);
 }
 
-void SetIdentity(float* matrix) {
-    std::memset(matrix, 0, 16 * sizeof(float));
-    matrix[0] = matrix[5] = matrix[10] = 1.0f;
-}
-
-void CopyMatrix(float* out, const float* matrix) {
-    std::memcpy(out, matrix, 16 * sizeof(float));
-}
-
-bool MatchToken(rage::fiAsciiTokenizer* tokenizer, const char* name) {
-    return fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1);
-}
-
-void ReadName(rage::fiAsciiTokenizer* tokenizer, char (&name)[256]) {
-    while (tokenizer->ReadLine(name, 255, '\n', true) == 0) {
-    }
-}
-
 /** Position of the next token in a list of names; an unlisted token is left unread and gives 0. */
 int MatchName(rage::fiAsciiTokenizer* tokenizer, const char* const (&names)[4]) {
     for (int index = 0; index < 4; index++) {
@@ -64,19 +44,14 @@ int MatchName(rage::fiAsciiTokenizer* tokenizer, const char* const (&names)[4]) 
     return 0;
 }
 
-/** Keeps v within [0, 1]; NaN gives 0. */
-float ClampUnit(float v) {
-    return v >= 0.0f ? (v >= 1.0f ? 1.0f : v) : 0.0f;
-}
-
 }  // namespace
 
 // ── LocomotionState ─────────────────────────────────────────────────────────
 
 /** LocomotionState::~LocomotionState @ 0x820DF648 | body @ 0x820DF870, size: 0x98 */
 LocomotionState::~LocomotionState() {
-    AnimFrame_Delete(m_frame);
-    AnimFrame_Delete(m_blendFrame);
+    delete m_frame;
+    delete m_blendFrame;
     m_blendFrom = nullptr;
 }
 
@@ -112,10 +87,10 @@ bool LocomotionState::Load(rage::fiAsciiTokenizer* tokenizer) {
         } else if (MatchToken(tokenizer, "overlay")) {
             if (MatchToken(tokenizer, "anim")) {
                 ReadName(tokenizer, name);
-                m_overlayClip = m_owner->m_animSource->FindClip(name);
+                m_overlayClip = m_owner->m_controller->FindClip(name);
             } else if (MatchToken(tokenizer, "bone")) {
                 ReadName(tokenizer, name);
-                AnimSkeletonData* skeletonData = m_owner->m_animSource->m_skeletonData;
+                AnimSkeletonData* skeletonData = m_owner->m_controller->m_skeletonData;
                 m_firstOverlayBone = (AnimBone*)AnimSkeletonData_FindBone(skeletonData, name, 0, 0);
                 if (m_firstOverlayBone) {
                     // The range ends at the last bone below the named one.
@@ -181,6 +156,26 @@ bool LocomotionState::Evaluate(AnimFrame* frame) {
     return m_blendFrom ? m_blendFrom->Evaluate(frame) : false;
 }
 
+void LocomotionState::BlendOutgoingPose(AnimFrame* frame) {
+    for (int i = 0; i < m_blendFrame->m_dofs.m_count; i++) {
+        m_blendFrame->m_dofs[i]->SetToIdentity();
+    }
+    if (m_blendFrom->Evaluate(m_blendFrame)) {
+        if (m_earlyRoot) {
+            // Take the horizontal position from this state and the rest from where the old one was.
+            float translation[4];
+            float rotation[4];
+            AnimFrame_GetRootTranslation(frame, 0, translation);
+            Quat_FromMatrix(rotation, m_blendFromMatrix);
+            AnimFrame_SetRootRotation(m_blendFrame, 0, rotation);
+            translation[1] = m_blendFromMatrix[13];
+            AnimFrame_SetRootTranslation(m_blendFrame, 0, translation);
+        }
+        const float weight = ClampUnit(m_blendTimeLeft / m_blendDuration);
+        AnimFrame_Blend(frame, m_blendFrame, nullptr, nullptr, nullptr, weight, AnimDof_BlendCallback, 0);
+    }
+}
+
 /** LocomotionState::GetRootMatrix @ 0x820DFDE0 [vtable slot 8] */
 bool LocomotionState::GetRootMatrix(float* matrix) {
     Evaluate(m_frame);
@@ -216,7 +211,7 @@ void LocomotionState::ApplyOverlay(AnimFrame* frame) {
     AnimClip_Sample(m_overlayClip, 0.0f, m_blendFrame, true, true);
 
     AnimBoneRangeFilter range = {};
-    range.m_skeleton = m_owner->m_animSource->m_skeletonData;
+    range.m_skeleton = m_owner->m_controller->m_skeletonData;
     range.m_firstBone = m_firstOverlayBone->m_index;
     range.m_lastBone = m_lastOverlayBone->m_index;
     AnimFrame_Blend(frame, m_blendFrame, nullptr, AnimFilter_BoneRange, &range, 1.0f,
@@ -271,7 +266,7 @@ float LocomotionStateAnim::RandomAlternativeDelay() const {
 void LocomotionStateAnim::Start(const float* world) {
     Stop();
 
-    LocomotionAnimSource* source = m_owner->m_animSource;
+    LocomotionController* source = m_owner->m_controller;
     m_clip = SelectClip(&m_baseClips, source->GetSpeedIndex(), source->m_stanceIndex);
     m_startClip = m_clip;
     m_playingBase = true;
@@ -288,21 +283,21 @@ void LocomotionStateAnim::ClearClips() {
     m_startClip = nullptr;
 }
 
-/** LocomotionStateAnim::LoadChoice @ 0x820E0190 | size: 0x148 */
-bool LocomotionStateAnim::LoadChoice(ClipChoice* choice, rage::fiAsciiTokenizer* tokenizer) {
+/** LocomotionStateAnim::ClipChoice::Load @ 0x820E0190 | size: 0x148 */
+bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::fiAsciiTokenizer* tokenizer) {
     char name[256];
 
-    choice->m_weight = tokenizer->GetFloat();
-    choice->m_stanceIndex = MatchName(tokenizer, kStanceNames);
-    choice->m_speedIndex = MatchName(tokenizer, kSpeedNames);
+    m_weight = tokenizer->GetFloat();
+    m_stanceIndex = MatchName(tokenizer, kStanceNames);
+    m_speedIndex = MatchName(tokenizer, kSpeedNames);
 
     ReadName(tokenizer, name);
-    AnimClip* clip = m_owner->m_animSource->FindClip(name);
+    AnimClip* clip = state->m_owner->m_controller->FindClip(name);
     if (!clip) {
         nop_8240E6D0("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", "", name);
         return false;
     }
-    choice->m_clip = clip;
+    m_clip = clip;
     return true;
 }
 
@@ -317,7 +312,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
         if (MatchToken(tokenizer, "anim")) {
             ReadName(tokenizer, name);
             m_baseClips.Resize(1);
-            AnimClip* clip = m_owner->m_animSource->FindClip(name);
+            AnimClip* clip = m_owner->m_controller->FindClip(name);
             if (!clip) {
                 nop_8240E6D0("LocomotionStateAnim::Load - failed to load anim file '%s%s", "", name);
                 return false;
@@ -331,7 +326,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
                     nop_8240E6D0("LocomotionStateAnim::Load - missing base animation '%d'", i);
                     return false;
                 }
-                if (!LoadChoice(&m_baseClips.m_choices[i], tokenizer)) {
+                if (!m_baseClips.m_choices[i].Load(this, tokenizer)) {
                     return false;
                 }
             }
@@ -343,7 +338,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
                     nop_8240E6D0("LocomotionStateAnim::Load - missing alt animation '%d'", i);
                     return false;
                 }
-                if (!LoadChoice(&m_alternativeClips.m_choices[i], tokenizer)) {
+                if (!m_alternativeClips.m_choices[i].Load(this, tokenizer)) {
                     return false;
                 }
             }
@@ -371,7 +366,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
 void LocomotionStateAnim::Update(float timeStep) {
     LocomotionState::Update(timeStep);
 
-    LocomotionAnimSource* source = m_owner->m_animSource;
+    LocomotionController* source = m_owner->m_controller;
     const float step = m_rateScale * m_speedup * timeStep;
     float root[16];
 
@@ -457,7 +452,7 @@ void LocomotionStateAnim::Stop() {
  * read before that state is replaced and must exist.
  */
 void LocomotionStateAnim::BlendFrom(LocomotionState* from, float duration, float phase) {
-    m_clip = SelectClip(&m_baseClips, m_owner->m_animSource->GetSpeedIndex(), -1);
+    m_clip = SelectClip(&m_baseClips, m_owner->m_controller->GetSpeedIndex(), -1);
     m_startClip = m_clip;
     m_playingBase = true;
     m_alternativeDelay = RandomAlternativeDelay();
@@ -507,23 +502,7 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
         return true;
     }
 
-    for (int i = 0; i < m_blendFrame->m_dofCount; i++) {
-        m_blendFrame->m_dofs[i]->SetToIdentity();
-    }
-    if (m_blendFrom->Evaluate(m_blendFrame)) {
-        if (m_earlyRoot) {
-            // Take the horizontal position from this state and the rest from where the old one was.
-            float translation[4];
-            float rotation[4];
-            AnimFrame_GetRootTranslation(frame, 0, translation);
-            Quat_FromMatrix(rotation, m_blendFromMatrix);
-            AnimFrame_SetRootRotation(m_blendFrame, 0, rotation);
-            translation[1] = m_blendFromMatrix[13];
-            AnimFrame_SetRootTranslation(m_blendFrame, 0, translation);
-        }
-        const float weight = ClampUnit(m_blendTimeLeft / m_blendDuration);
-        AnimFrame_Blend(frame, m_blendFrame, nullptr, nullptr, nullptr, weight, AnimDof_BlendCallback, 0);
-    }
+    BlendOutgoingPose(frame);
     return true;
 }
 
@@ -535,7 +514,7 @@ bool LocomotionStateAnim::Evaluate(AnimFrame* frame) {
  */
 bool LocomotionStateAnim::GetLoopRootMatrix(float* matrix) {
     if (m_looping) {
-        GetClipRootMatrix(matrix, m_startClip, 0.0f);
+        GetClipRootMatrix(matrix, 0.0f, m_startClip);
         Matrix_PostMultiply(matrix, m_startMatrix);
     } else {
         GetRootMatrix(matrix);
@@ -621,7 +600,7 @@ AnimClip* LocomotionStateAnim::SelectClip(const ClipList* list, int speedIndex, 
 void LocomotionStateAnim::PlaceMover(const float* world) {
     float root[16];
     float inverseRoot[16];
-    GetClipRootMatrix(root, nullptr, -1.0f);
+    GetClipRootMatrix(root, -1.0f, nullptr);
     CopyMatrix(inverseRoot, root);
     Matrix_InvertInPlace(inverseRoot);
 
@@ -634,7 +613,7 @@ void LocomotionStateAnim::PlaceMover(const float* world) {
 }
 
 /** LocomotionStateAnim::GetClipRootMatrix @ 0x820E10D8 | size: 0x9C */
-void LocomotionStateAnim::GetClipRootMatrix(float* matrix, const AnimClip* clip, float time) {
+void LocomotionStateAnim::GetClipRootMatrix(float* matrix, float time, const AnimClip* clip) {
     if (!clip) {
         clip = m_clip;
     }
@@ -647,19 +626,4 @@ void LocomotionStateAnim::GetClipRootMatrix(float* matrix, const AnimClip* clip,
     AnimFrame_GetPose(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, &pose);
     Quat_ToMatrix(matrix, pose.m_rotation);
     std::memcpy(&matrix[12], pose.m_translation, sizeof(pose.m_translation));
-}
-
-// ── LocomotionStateMf ───────────────────────────────────────────────────────
-
-/** LocomotionStateMf::GetWeightedCoordinates @ 0x820E3148 | size: 0x68 */
-float LocomotionStateMf::GetWeightedCoordinates(const Coordinates* coordinates) const {
-    if (!m_looping) {
-        return 0.0f;
-    }
-    float sum = 0.0f;
-    const int count = (int)(coordinates->m_end - coordinates->m_begin);
-    for (int i = 0; i < count; i++) {
-        sum += coordinates->m_begin[i] * m_unkB0[i];
-    }
-    return sum * m_speedup;
 }

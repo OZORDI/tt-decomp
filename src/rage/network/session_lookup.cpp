@@ -1,20 +1,12 @@
 /**
- * session_lookup.cpp — message lookup by id and conditional list additions
+ * session_lookup.cpp — conditional list additions
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The snSession_ and netFirewall_ names predate this reading and are not
- * backed by the binary; what the ids and lists stand for is not known.
+ * The netFirewall_ names predate this reading and are not backed by the
+ * binary; what the lists stand for is not known.
  */
 
 #include "../memory/memory_internal.hpp"
-
-// Tables of {pointer, unknown} pairs, one per id range.
-extern uint32_t g_lookup_table_F148[];  // @ 0x825C5320 — ids from 0x1001
-extern uint32_t g_lookup_table_EE58[];  // @ 0x825C57A0 — ids from 0x3001
-extern uint32_t g_lookup_table_EFD0[];  // @ 0x825C5438 — ids from 0x801
-extern uint32_t g_lookup_table_F2C0[];  // @ 0x825C5218 — ids from 0x4801
-extern uint32_t g_lookup_table_F438[];  // @ 0x825C51B0 — ids from 0x5001
-extern uint32_t g_lookup_table_F5B0[];  // @ 0x825C5140 — ids from 0x2801
 
 extern uint8_t* g_pStatsMgr;       // @ 0x8271A324
 extern uint8_t* g_pMatchData;      // @ 0x825EAB2C
@@ -22,10 +14,6 @@ extern uint8_t* g_pMatchData;      // @ 0x825EAB2C
 extern bool atSingleton_7068_fw(uint8_t* manager, uint32_t playerIndex, void* entry);  // @ 0x82117068
 
 namespace {
-
-void* LookupById(const uint32_t* table, uint32_t id, int32_t firstId) {
-    return GuestPointer(table[(static_cast<int32_t>(id & 0xFFFFu) - firstId) * 2]);
-}
 
 /** List with an entry limit; virtual slot 0 creates the entry to add. */
 struct LimitedList {
@@ -58,36 +46,6 @@ void AddEntry(uint8_t* manager, uint32_t playerIndex, LimitedList* list) {
 }
 
 }  // namespace
-
-/** snSession_LookupById_4097 @ 0x8225F148 | size: 0x20 */
-void* snSession_LookupById_4097(uint32_t id) {
-    return LookupById(g_lookup_table_F148, id, 0x1001);
-}
-
-/** snSession_LookupById_12289 @ 0x8225EE58 | size: 0x20 */
-void* snSession_LookupById_12289(uint32_t id) {
-    return LookupById(g_lookup_table_EE58, id, 0x3001);
-}
-
-/** snSession_LookupById_2049 @ 0x8225EFD0 | size: 0x20 */
-void* snSession_LookupById_2049(uint32_t id) {
-    return LookupById(g_lookup_table_EFD0, id, 0x801);
-}
-
-/** snSession_LookupById_18433 @ 0x8225F2C0 | size: 0x20 */
-void* snSession_LookupById_18433(uint32_t id) {
-    return LookupById(g_lookup_table_F2C0, id, 0x4801);
-}
-
-/** snSession_LookupById_20481 @ 0x8225F438 | size: 0x20 */
-void* snSession_LookupById_20481(uint32_t id) {
-    return LookupById(g_lookup_table_F438, id, 0x5001);
-}
-
-/** snSession_LookupById_10241 @ 0x8225F5B0 | size: 0x20 */
-void* snSession_LookupById_10241(uint32_t id) {
-    return LookupById(g_lookup_table_F5B0, id, 0x2801);
-}
 
 /**
  * netFirewall_TryAddByMaxCount @ 0x82117EF0 | size: 0xB8

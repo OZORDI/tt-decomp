@@ -12,6 +12,7 @@
  */
 
 #include <stddef.h>
+#include <stdint.h>
 
 /**
  * strlen @ 0x820C0000 | size: 0x38
@@ -96,4 +97,20 @@ int rage_stricmp(const char* a, const char* b)
     }
 
     return (int)ca - (int)cb;
+}
+
+/**
+ * rage_wcsncmp @ 0x825693E8 | size: 0x50
+ *
+ * Compares at most count 16-bit characters.
+ */
+int rage_wcsncmp(const uint16_t* a, const uint16_t* b, uint32_t count)
+{
+    if (count == 0)
+        return 0;
+    while (--count != 0 && *a != 0 && *a == *b) {
+        ++a;
+        ++b;
+    }
+    return (int)*a - (int)*b;
 }

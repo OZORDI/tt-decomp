@@ -2,6 +2,8 @@
  * pong_ui_data.cpp — XML-backed data nodes of the credits, front end and dialogs
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
+ *   fontData         a font of the credits
+ *   cellData         one text of the credits
  *   creditsData      one block of the credits roll
  *   creditsSettings  scroll tuning
  *   frontendData     front end tuning
@@ -10,11 +12,16 @@
 
 #include "pong_ui_data.hpp"
 
+#include <cstring>
+
+#include "../data/xml_enum_types.hpp"
+
 extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
 enum : uint32_t {
+    TYPE_FONT_DATA = 0x825C2BAC,
     TYPE_CELL_DATA = 0x825C2BB0,
     TYPE_CREDITS_DATA = 0x825C2BB4,
     TYPE_CREDITS_SETTINGS = 0x825C2BB8,
@@ -27,34 +34,124 @@ const int kDialogIdLimit = 210;
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
+// fontData
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** fontData::~fontData @ 0x821D05D8, shared with other nodes that own one string */
+fontData::~fontData() {
+    rage_free(m_pFontName);
+}
+
+/** fontData::PostLoadProperties @ 0x8240BDF0 | size: 0xC8 */
+void fontData::PostLoadProperties() {
+    if (m_pFontName == nullptr) {
+        rage_debugLog("You must specify a name for each font");
+    }
+    if (m_defaultAlignment < 0 || m_defaultAlignment >= xmlNodeStructAlignmentType::kCount) {
+        rage_debugLog("Invalid alignment found: %d, using default: %d", m_defaultAlignment, 0);
+        m_defaultAlignment = 0;
+    }
+    if (m_face < 0 || m_face >= xmlNodeStructFaceType::kCount) {
+        rage_debugLog("Invalid face type found: %d, using default: %d", m_face, 0);
+        m_face = 0;
+    }
+    if (m_scale <= 0) {
+        rage_debugLog("Invalid scale found: %d, using default", m_scale, 100);
+        m_scale = 100;
+    }
+    xmlDataNode::PostLoadProperties();
+}
+
+/** fontData::IsType @ 0x8240BCC0 | size: 0x48 */
+bool fontData::IsType(uint32_t typeId) const {
+    return IsTypeOrBase(typeId, TYPE_FONT_DATA);
+}
+
+/** fontData::RegisterFields @ 0x8240BD08 | size: 0xE8 */
+void fontData::RegisterFields() {
+    RegisterSerializedField(this, "Name", &m_pFontName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Face", &m_face, &g_faceFieldType, 0);
+    RegisterSerializedField(this, "Indent", &m_indent, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Scale", &m_scale, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Color", &m_color, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "DefaultAlign", &m_defaultAlignment, &g_alignmentFieldType, 0);
+}
+
+/** fontData::GetTypeName @ 0x8231F1F8 | size: 0xC */
+const char* fontData::GetTypeName() const {
+    return "Font";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// cellData
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** cellData::~cellData @ 0x8240F9A0 | size: 0x68 */
+cellData::~cellData() {
+    rage_free(m_pFontName);
+    rage_free(m_pText);
+}
+
+/** cellData::PostLoadProperties @ 0x8240BFB0 | size: 0xC0 — drops the line feeds; the movie wants only 0x0D. */
+void cellData::PostLoadProperties() {
+    if (m_pText != nullptr && !m_bIsStringId) {
+        const int size = static_cast<int>(strlen(m_pText)) + 1;
+        char* const text = new char[size];
+        char* end = text;
+        for (int i = 0; i < size; ++i) {
+            if (m_pText[i] != '\n') {
+                *end++ = m_pText[i];
+            }
+        }
+        char* const copy = rage_strDuplicate(text);
+        rage_free(m_pText);
+        m_pText = copy;
+        delete[] text;
+    }
+    xmlDataNode::PostLoadProperties();
+}
+
+/** cellData::IsType @ 0x8240BEB8 | size: 0x48 */
+bool cellData::IsType(uint32_t typeId) const {
+    return IsTypeOrBase(typeId, TYPE_CELL_DATA);
+}
+
+/** cellData::RegisterFields @ 0x8240BF00 | size: 0xB0 */
+void cellData::RegisterFields() {
+    RegisterSerializedField(this, "Text", &m_pText, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Font", &m_pFontName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Align", &m_alignment, &g_alignmentFieldType, 0);
+    RegisterSerializedField(this, "StringTableizeMe", &m_bIsStringId, &g_boolFieldType, 0);
+}
+
+/** cellData::GetTypeName @ 0x8231F2A8 | size: 0xC */
+const char* cellData::GetTypeName() const {
+    return "Cell";
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // creditsData
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** creditsData::~creditsData @ 0x8240C0B8 | size: 0x68 */
-creditsData::~creditsData() {
-    if (m_cellCapacity != 0) {
-        delete[] m_ppCells;
-    }
-}
+creditsData::~creditsData() {}
 
 /** creditsData::PostLoadChildren @ 0x8240C188 | size: 0x134 */
 void creditsData::PostLoadChildren() {
-    uint32_t cellCount = 0;
+    int cellCount = 0;
     for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_CELL_DATA)) {
             ++cellCount;
         } else {
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), child->GetName());
+            const char* const childName = child->GetName();
+            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
 
-    m_ppCells = cellCount != 0 ? new xmlNode*[cellCount] : nullptr;
-    m_cellCapacity = static_cast<uint16_t>(cellCount);
-
-    // m_cellCount is appended to, not reset; the loader starts it at 0.
+    m_cells.Allocate(cellCount);
     for (xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         if (child->IsType(TYPE_CELL_DATA)) {
-            m_ppCells[m_cellCount++] = child;
+            m_cells.Append(static_cast<cellData*>(child));
         }
     }
 }

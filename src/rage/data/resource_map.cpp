@@ -1,45 +1,44 @@
 /**
- * resource_map.cpp — moves the pointers of a loaded resource
+ * resource_map.cpp - pointers of objects that were loaded as a resource
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "rage/resource_map.hpp"
+#include "resource_map.hpp"
 
-extern "C" {
-uint32_t KeTlsAlloc(void);                                          // @ 0x8258623C
-void* KeTlsGetValue(uint32_t dwTlsIndex);                           // @ 0x8258621C
-uint32_t KeTlsSetValue(uint32_t dwTlsIndex, void* lpTlsValue);      // @ 0x8258622C
-}
+extern "C" uint32_t KeTlsSetValue(uint32_t dwTlsIndex, void* lpTlsValue);  // @ 0x8258622C
 
-/** Slot of the current map of each thread. The original takes 0 as "none yet". */
-static uint32_t s_currentMapSlot = 0;       // @ 0x825F5AA8
 /** Number of maps that exist, not read by the code that is known. */
-static int32_t s_mapCount = 0;              // @ 0x826025FC
+int32_t g_resourceMapCount = 0;  // @ 0x826025FC
 
 namespace rage {
 
-static uint32_t GetCurrentMapSlot() {
-    if (s_currentMapSlot == 0) {
-        s_currentMapSlot = KeTlsAlloc();
-    }
-    return s_currentMapSlot;
-}
-
-/** datResourceMap::datResourceMap @ 0x82188190 | size: 0x90 */
-datResourceMap::datResourceMap(void* resource, uint32_t fileBase, uint32_t unk48)
-    : m_pResource(resource), m_fileBase(fileBase), m_unk48(unk48) {
+/** ResourceMap::ResourceMap @ 0x82188190 | size: 0x90 */
+ResourceMap::ResourceMap(void* resource, uint32_t fileBase, uint32_t size)
+    : m_begin(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(resource))), m_fileBase(fileBase), m_size(size) {
     constexpr uint32_t kOneSegment = 0x7FFFFFFF;
-    m_pPrevious = static_cast<datResourceMap*>(KeTlsGetValue(GetCurrentMapSlot()));
-    KeTlsSetValue(GetCurrentMapSlot(), this);
-    m_offsets[0] = static_cast<intptr_t>(reinterpret_cast<uintptr_t>(resource) - fileBase);
+    m_previous = const_cast<ResourceMap*>(GetCurrent());
+    KeTlsSetValue(GetCurrentSlot(), this);
+    m_offsets[0] = m_begin - fileBase;
     m_segmentSize = kOneSegment;
-    ++s_mapCount;
+    ++g_resourceMapCount;
 }
 
-/** datResourceMap::~datResourceMap @ 0x82188220 | size: 0x60 */
-datResourceMap::~datResourceMap() {
-    KeTlsSetValue(GetCurrentMapSlot(), m_pPrevious);
-    --s_mapCount;
+/** ResourceMap::~ResourceMap @ 0x82188220 | size: 0x60 */
+ResourceMap::~ResourceMap() {
+    KeTlsSetValue(GetCurrentSlot(), m_previous);
+    --g_resourceMapCount;
 }
 
 }  // namespace rage
+
+/** snListNode_Init @ 0x82121B00 | size: 0xF4 */
+void snListNode_Init(void* pointerField) {
+    using rage::ResourceMap;
+    uint32_t& address = *static_cast<uint32_t*>(pointerField);
+    if (ResourceMap::GetCurrent() != nullptr && ResourceMap::GetCurrent()->Contains(pointerField)) {
+        const ResourceMap& map = *ResourceMap::GetCurrent();
+        rage::Relocate(address, map);
+    } else {
+        address = 0;
+    }
+}

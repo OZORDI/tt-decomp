@@ -1,0 +1,344 @@
+/**
+ * registered_playback.cpp - plays a set of similar clips as one
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+
+#include "registered_playback.hpp"
+
+#include "anim_math.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
+extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
+                                       unsigned int unused2);  // @ 0x8214B8D8
+
+extern "C" float lbl_825CAEB8[24];  // frame clock; [5] is the time
+
+namespace rage {
+
+namespace {
+
+constexpr uint8_t kEventDof = 3;  // type of the dofs that UpdateEvents sets; the id is that of the event
+
+const mfMatrix kIdentity = {{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0}};
+
+bool s_printsPlayback = false;  // @ 0x826064E3
+bool s_onlyMovesRoot = false;   // @ 0x82606560  takes every bone but the root out of the pose
+
+void SetToIdentity(AnimFrame* frame) {
+    for (int i = 0; i < frame->m_dofs.m_count; ++i) {
+        frame->m_dofs[i]->SetToIdentity();
+    }
+}
+
+}  // namespace
+
+/** mfRegisteredPlayback::mfRegisteredPlayback @ 0x8222B1E8 | size: 0x3D8 */
+mfRegisteredPlayback::mfRegisteredPlayback(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips)
+    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips), m_mover(kIdentity), m_root(kIdentity),
+      m_masterRoot(kIdentity) {
+    AnimFrame_InitFromClip(m_frame, (*m_clips)[0]->m_animation);
+    SetToIdentity(m_frame);
+
+    m_clipMatrices.resize(m_clips->size(), kIdentity);
+    m_controllers.resize(m_clips->size(), nullptr);
+    for (size_t i = 0; i < m_clips->size(); ++i) {
+        m_controllers[i] = new mfNativeAnimationController((*m_clips)[i]);
+    }
+    m_registeredRoot = new mfRegisteredRoot(curve, m_clips);
+}
+
+/** mfRegisteredPlayback::mfRegisteredPlayback(map) @ 0x8222AF98 | size: 0x250. The label starts over. */
+mfRegisteredPlayback::mfRegisteredPlayback(const ResourceMap& map)
+    : m_curve(m_curve),
+      m_ownFrame(map),
+      m_frame(&m_ownFrame),
+      m_clips(m_clips),
+      m_controllers(RestoreVector(m_controllers, map)),
+      m_u(m_u),
+      m_hasLooped(m_hasLooped),
+      m_isLooping(m_isLooping),
+      m_isFinished(m_isFinished),
+      m_lastWeights(RestoreVector(m_lastWeights, map)),
+      m_registeredRoot(m_registeredRoot),
+      m_keepsRootOnLoop(m_keepsRootOnLoop),
+      m_startsAtMover(m_startsAtMover),
+      m_clipMatrices(RestoreVector(m_clipMatrices, map)),
+      m_nextU(m_nextU),
+      m_leftTime(m_leftTime) {
+    Relocate(m_clips, map);
+    Relocate(m_curve, map);
+    for (size_t i = 0; i < m_controllers.size(); ++i) {
+        RelocateObject(m_controllers[i], map);
+    }
+    RelocateObject(m_registeredRoot, map);
+}
+
+/** mfRegisteredPlayback::~mfRegisteredPlayback @ 0x8222B5C0 | size: 0x178 */
+mfRegisteredPlayback::~mfRegisteredPlayback() {
+    AnimFrame_Clear(m_frame);
+    for (mfNativeAnimationController* controller : m_controllers) {
+        delete controller;
+    }
+    delete m_registeredRoot;
+}
+
+/** mfRegisteredPlayback::Reset @ 0x8222B738 | size: 0xB0 */
+void mfRegisteredPlayback::Reset() {
+    m_u = 0.0f;
+    m_nextU = 0.0f;
+    m_registeredRoot->Reset(0.0f);
+}
+
+/** mfRegisteredPlayback::Update @ 0x8222B7E8 | size: 0x110 */
+void mfRegisteredPlayback::Update(float timeStep, const std::vector<float>& weights) {
+    if (m_isLooping) {
+        if (m_nextU > 1.0f) {
+            // The last step went past the end: play the rest of this round,
+            // then the time that was left over.
+            m_u = 0.0f;
+            Advance(1.0f, weights);
+            SetPosition(m_mover, m_lastWeights, 0.0f);
+            Update(m_leftTime, m_lastWeights);
+            m_hasLooped = true;
+        } else {
+            m_hasLooped = false;
+        }
+    }
+
+    m_u = m_nextU;
+    Evaluate(weights);
+    if (timeStep > kMinClipWeight) {
+        m_nextU = m_u + m_registeredRoot->GetStep(m_u, timeStep, weights);
+        CheckEnd(timeStep, weights);
+    }
+}
+
+/** mfRegisteredPlayback::DebugPrint @ 0x8222B8F8 | size: 0x5D0 */
+void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const std::vector<float>& frames) const {
+    if (!s_printsPlayback) {
+        return;
+    }
+    nop_8240E6D0("time: %f ", lbl_825CAEB8[5]);
+    nop_8240E6D0("u %f ", m_u);
+
+    AnimSkeletonData* bones = (*m_clips)[0]->m_hierarchy->m_skeleton->m_data;
+    const AnimBone* hips = static_cast<const AnimBone*>(AnimSkeletonData_FindBone(bones, "Hips", 0, 0));
+    AnimSkeleton skeleton;
+    AnimSkeleton_Construct(&skeleton, bones->m_boneCount, 1);
+    AnimSkeleton_Init(&skeleton, bones, nullptr);
+    AnimSkeleton_ApplyFrame(&skeleton, m_frame);
+    AnimSkeleton_CalcBoneMatrices(&skeleton);
+    const float* matrix = skeleton.m_boneMatrices[hips->m_index];
+    const float position[3] = {matrix[12], matrix[13], matrix[14]};
+    AnimSkeleton_Destroy(&skeleton);
+
+    nop_8240E6D0(" %20s ", m_label.m_text.c_str());
+    nop_8240E6D0(" g %6.4f %6.4f %6.4f", position[0], position[1], position[2]);
+    nop_8240E6D0("   w");
+    for (size_t i = 0; i < weights.size(); ++i) {
+        nop_8240E6D0(" %6.4f", weights[i]);
+    }
+    nop_8240E6D0("   f");
+    for (size_t i = 0; i < m_clips->size(); ++i) {
+        nop_8240E6D0(" %6.4f", frames[i]);
+    }
+
+    if (m_curve->m_masterClock != nullptr && m_curve->m_masterClockFrames > 0) {
+        const float masterFrame = m_curve->GetFrames(m_u)[m_curve->m_masterClip];
+        const float clock = m_curve->m_masterClock->Find(masterFrame).m_y;
+        const int round = (int)(clock / ((float)m_curve->m_masterClockFrames - 1.0f));
+        if (round >= 0) {
+            nop_8240E6D0(" MCM %1d %6.4f ", round,
+                         (float)std::fmod((double)clock, (double)m_curve->m_masterClockFrames));
+        }
+    }
+    // The original also looks up the frames for two texts, "no_masterclock"
+    // and "no_interrupt", without printing anything.
+    nop_8240E6D0("\n");
+}
+
+/** mfRegisteredPlayback::SampleClips @ 0x8222BEC8 | size: 0xC8 */
+void mfRegisteredPlayback::SampleClips(const std::vector<float>& weights, const std::vector<float>& frames) {
+    for (size_t i = 0; i < m_clips->size(); ++i) {
+        if (weights[i] < kMinClipWeight) {
+            continue;
+        }
+        m_controllers[i]->m_clip->SetTime(frames[i] / (float)(*m_clips)[i]->m_frameRate);
+    }
+}
+
+/** mfRegisteredPlayback::UpdateEvents @ 0x8222BF90 | size: 0x198 */
+void mfRegisteredPlayback::UpdateEvents() {
+    const int count = (*m_clips)[0]->GetBoneCount();
+    for (int id = 0; id < count; ++id) {
+        AnimDof* dof = AnimFrame_FindDof(m_frame, kEventDof, (uint16_t)id);
+        if (dof == nullptr) {
+            continue;
+        }
+        dof->SetFloat(0.0f);
+        for (const mfRegistrationCurveData::Event& event : m_curve->m_events) {
+            if (event.m_id == id && m_u >= event.m_begin && m_u <= event.m_end) {
+                dof->SetFloat(1.0f);
+                break;
+            }
+        }
+    }
+}
+
+/** mfRegisteredPlayback::Evaluate @ 0x8222C128 | size: 0x60 */
+void mfRegisteredPlayback::Evaluate(const std::vector<float>& weights) {
+    EvaluateFrames(weights, m_registeredRoot->UpdateFrames(m_u));
+}
+
+void mfRegisteredPlayback::EvaluateFrames(const std::vector<float>& weights, const std::vector<float>& frames) {
+    SampleClips(weights, frames);
+    BlendPoses(weights);
+    UpdateEvents();
+    DebugPrint(weights, frames);
+}
+
+/** mfRegisteredPlayback::SetPosition @ 0x8222C188 | size: 0x268 */
+void mfRegisteredPlayback::SetPosition(const float* mover, const std::vector<float>& weights, float u) {
+    m_u = u;
+    m_nextU = u;
+    if (u > 1.0f) {
+        m_nextU -= (float)std::floor((double)u);
+        Restart(weights);
+    }
+
+    m_registeredRoot->Reset(u);
+    const mfMatrix root = m_registeredRoot->GetRoot(u, weights);
+    const mfMatrix target = Matrix_FlattenY(mover);
+    m_registeredRoot->Align(Matrix_FlattenY(root), target);
+    // Here the original multiplies m_clipMatrices with the displacements of
+    // the clips, into a local variable that it does not use.
+
+    std::copy(mover, mover + 16, m_mover.m_values);
+    AnimFrame_SetMoverMatrix(m_frame, m_mover, true);
+    Evaluate(weights);
+    DebugPrint(weights, m_registeredRoot->UpdateFrames(m_u));
+}
+
+/** mfRegisteredPlayback::BlendPoses @ 0x8222C3F0 | size: 0x428 */
+void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
+    std::vector<AnimFrame*> frames(m_clips->size(), nullptr);
+    for (size_t i = 0; i < m_clips->size(); ++i) {
+        frames[i] = &(*m_clips)[i]->m_frame;
+    }
+    m_registeredRoot->Update(m_curve->GetRootOffsets(m_u), weights, frames);
+    AnimFrame_GetMatrix(frames[m_curve->m_masterClip], kAnimDofTranslation, kAnimDofRotation, 0, m_masterRoot);
+
+    // The original copies both lists into arrays of its own.
+    const uint16_t weightCount = (uint16_t)weights.size();
+    const uint16_t frameCount = (uint16_t)frames.size();
+    const AnimArray<float> weightArray = {const_cast<float*>(weights.data()), weightCount, weightCount};
+    const AnimArray<AnimFrame*> frameArray = {frames.data(), frameCount, frameCount};
+    AnimFrame_BlendMany(m_frame, frameArray, nullptr, nullptr, weightArray, 1, AnimDof_BlendCallback, 0);
+
+    if (s_onlyMovesRoot) {
+        QuatPose root;
+        QuatPose mover;
+        AnimFrame_GetPose(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, &root);
+        AnimFrame_GetPose(m_frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &mover);
+        SetToIdentity(m_frame);
+        AnimFrame_SetPose(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, &root);
+        AnimFrame_SetPose(m_frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &mover);
+    }
+
+    AnimFrame_GetMatrix(m_frame, kAnimDofTranslation, kAnimDofRotation, 0, m_root);
+    AnimFrame_GetMoverMatrix(m_mover, m_frame);
+    m_lastWeights = weights;
+}
+
+/** mfRegisteredPlayback::GetTimeLeft @ 0x8222C818 | size: 0x88 */
+float mfRegisteredPlayback::GetTimeLeft(const std::vector<float>& weights) const {
+    if (m_u > 1.0f) {
+        nop_8240E6D0("uAtEnd %f >= mCurrentU %f", 1.0, m_u);
+    }
+    return m_registeredRoot->GetTime(m_u, 1.0f - m_u, weights);
+}
+
+/** mfRegisteredPlayback::Restart @ 0x8222C8A0 | size: 0x148 */
+void mfRegisteredPlayback::Restart(const std::vector<float>& weights) {
+    if (!m_curve->m_isLooping) {
+        nop_8240E6D0("looping disabled for this mfRegisteredPlayback");
+        m_nextU = 1.0f;
+        return;
+    }
+    m_hasLooped = true;
+    if (m_keepsRootOnLoop) {
+        return;
+    }
+    if (m_startsAtMover) {
+        m_registeredRoot->Align(m_registeredRoot->GetRoot(0.0f, weights), m_mover);
+        m_registeredRoot->m_offsets = m_curve->GetRootOffsets(0.0f);
+    } else {
+        m_registeredRoot->Reset(0.0f);
+    }
+}
+
+/** mfRegisteredPlayback::CheckEnd @ 0x8222C9E8 | size: 0xD0 */
+void mfRegisteredPlayback::CheckEnd(float timeStep, const std::vector<float>& weights) {
+    if (!(m_nextU > 1.0f)) {
+        return;
+    }
+    if (!m_isLooping) {
+        m_nextU = 1.0f;
+        return;
+    }
+    float leftTime = timeStep;
+    if (m_u < 1.0f) {
+        const float timeToEnd = GetTimeLeft(weights);
+        if (timeToEnd <= 0.0f) {
+            nop_8240E6D0("elapsedT is invalid: %f", timeToEnd);
+        }
+        leftTime = timeStep - timeToEnd;
+    }
+    m_lastWeights = weights;
+    m_leftTime = leftTime;
+}
+
+/** mfRegisteredPlayback::Advance @ 0x8222CAB8 | size: 0xB8 */
+void mfRegisteredPlayback::Advance(float step, const std::vector<float>& weights) {
+    m_isFinished = false;
+    if (!(step > kMinClipWeight)) {
+        return;
+    }
+    const float stepToEnd = 1.0f - m_u;
+    float rest = 0.0f;
+    if (stepToEnd < step) {
+        rest = step - stepToEnd;
+        step = stepToEnd;
+        if (!m_isLooping) {
+            m_isFinished = true;
+        }
+    }
+    m_u += step;
+    Evaluate(weights);
+    AdvanceRest(weights, rest);
+}
+
+/** mfRegisteredPlayback::AdvanceRest @ 0x8222CB70 | size: 0xE0 */
+void mfRegisteredPlayback::AdvanceRest(const std::vector<float>& weights, float step) {
+    if (!m_isLooping) {
+        if (step > kMinClipWeight && m_u != 1.0f) {
+            m_u = 1.0f;
+            Evaluate(weights);
+        }
+        m_hasLooped = false;
+        return;
+    }
+    if (step > kMinClipWeight) {
+        SetPosition(m_mover, weights, 0.0f);
+        m_u = 0.0f;
+        Advance(step, weights);
+        m_hasLooped = true;
+    } else {
+        m_hasLooped = false;
+    }
+}
+
+}  // namespace rage

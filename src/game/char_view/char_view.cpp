@@ -198,8 +198,7 @@ xmlNode* CreateCharSettings(xmlNode*, XmlTree*, const char*) { // @ 0x8230A508
  * Resets the object at 0x8271A2F0, except for its first word, and what is
  * remembered about the last selection. The original writes every field twice.
  */
-void ResetSelection() {
-    MatchFlowView* const flow = static_cast<MatchFlowView*>(g_charViewData_ptr);
+void ResetSelection(MatchFlowView* flow) {
     for (MatchFlowView::Player& player : flow->m_players) {
         player = {};
     }
@@ -438,8 +437,8 @@ PlayerView* pongCharViewContext::GetSlotPlayer(int slot) const {
 /**
  * pongCharViewContext::FindCharacter @ 0x8230BCE8 | size: 0xC4
  *
- * Next unlocked character in the given direction; the current one if there is
- * no other.
+ * Next character in the given direction that is not locked; the current one if
+ * there is no other.
  */
 int pongCharViewContext::FindCharacter(int step) const {
     const GameCharacters* const game = GetGameCharacters();
@@ -705,8 +704,8 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     const CharacterInfo* const info =
         static_cast<const GameCharacter*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pInfo;
-    request.m_clip = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
-    request.m_unk44 = 0.0f;
+    request.m_clipName = slot == 0 ? info->m_pFarIdleClip : info->m_pNearIdleClip;
+    request.m_startTime = 0.0f;
 
     ClearPlayerFlags(GetSlotPlayer(slot));
 
@@ -753,7 +752,7 @@ void pongCharViewState::onEnterState(int previousState) {
     case GAME_STATE_FRONTEND:
         GetContextManager()->RequestPush(m_pContext);
         m_pContext->Enter();
-        ResetSelection();
+        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
         g_pShell->m_bClearDepth = 1;
         SendContextMessage(kMessageCharViewEntered, kMessageTargetsUi, 0, 0);
         break;
@@ -774,7 +773,7 @@ void pongCharViewState::onExitState(int nextState) {
         StopAllCharacterLoad(GetPlayerManager());
         static_cast<pongCameraMgr*>(g_pCameraMgr)->SetCamera(pongCameraMgr::kMatchCamera);
         ResetViewBound(m_pContext, nullptr);
-        ResetSelection();
+        ResetSelection(static_cast<MatchFlowView*>(g_charViewData_ptr));
         g_pShell->m_bClearDepth = 0;
         SendContextMessage(kMessageCharViewLeft, kMessageTargetsUi, 0, 0);
         break;

@@ -1,0 +1,215 @@
+/**
+ * pong_mover_steering.cpp - how a mover steers to its target and slows down
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ *
+ * The step of the mover, 0x820CA080, mixes these velocities with that of the
+ * stick. A function that returns a vector gets the hidden result pointer as its
+ * first argument.
+ */
+
+#include "game/player/pong_player_internal.hpp"
+#include "pong_creature.hpp"
+#include "pong_creature_inst.hpp"
+#include "pong_mover.hpp"
+
+#include <cmath>
+
+using namespace pongGuest;
+
+extern "C" float g_cm_frameRate;                                  // @ 0x825CAEC4  60, 1 / g_cm_frameTime
+extern float pongMover_GetMaxSpeed(const pongMover* mover);         // @ 0x820CB4D0
+extern float pongMover_GetMaxAcceleration(const pongMover* mover);  // @ 0x820CB368
+extern float ph_GetCapsuleRadius(void* object);  // @ 0x820CB598  of a mover: the share of the target, 0 to 1
+
+float g_moverSpeedUpTime = 1.75f;  // @ 0x825C9D60  seconds; also read by the replays at 0x82284BB0
+
+namespace {
+
+constexpr uint8_t kFlagArrived = 1 << 3;  // of pongMover
+constexpr float kStandingTime = 0.05f;    // @ 0x820290F0  seconds without a stick after which the mover counts as standing
+constexpr float kMinDistanceSquared = 1e-6f;
+constexpr int32_t kBoundToPlace = 2;      // pongCreature::m_unkC8
+
+// Distances below which the creature slows down.
+constexpr float kInverseSideDistance = 1.44927537f;  // @ 0x8207A1BC  1 / 0.69
+constexpr float kInverseDistance = 0.724637687f;     // @ 0x8207A1B8  1 / 1.38
+
+/** Other ways to get to the target. `object` is m_unkE0. */
+using SteeringFunction = vec3* (*)(vec3* outVelocity, void* object, float maxSpeed);
+
+template <typename T>
+T FromGuest(uint32_t address) {
+    return reinterpret_cast<T>(static_cast<uintptr_t>(address));
+}
+
+float ClampTo(float value, float lower, float upper) {
+    const float raised = value - lower >= 0.0f ? value : lower;
+    return raised - upper >= 0.0f ? upper : raised;
+}
+
+const vec3& GetPosition(const pongMover* mover) {
+    return FieldAt<vec3>(mover->m_creature->m_instance, 0x40);
+}
+
+}  // namespace
+
+/**
+ * pongMover_CalcVelocityTo @ 0x820CA9A0 | size: 0x1A8 (was phBoundCapsule_A9A0_g)
+ *
+ * Velocity from one point to another: the highest speed far away, less near
+ * the target.
+ */
+vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* from, const vec3* to) {
+    out->x = out->y = out->z = 0.0f;
+    const vec3 way = { to->x - from->x, to->y - from->y, to->z - from->z };
+    const float sideDistance = std::fabs(to->x - from->x);
+    const float distance = sqrtf(way.x * way.x + way.z * way.z);
+    const float timeLeft = mover->m_unk18[0];
+    *out = NormalizeOrZero(way);
+
+    float share;
+    if (distance / timeLeft > pongMover_GetMaxSpeed(mover)) {
+        share = 1.0f;
+    } else {
+        const float nearness = ClampTo(sideDistance > 0.0f ? sideDistance * kInverseSideDistance
+                                                           : distance * kInverseDistance, 0.0f, 1.0f);
+        share = nearness * nearness;
+    }
+    const float speed = std::fabs(pongMover_GetMaxSpeed(mover)) * share;
+    out->x *= speed;
+    out->y *= speed;
+    out->z *= speed;
+    return out;
+}
+
+/**
+ * pongMover_GetTargetVelocity @ 0x820CA640 | size: 0x14C (was phBoundCapsule_A640_g)
+ *
+ * Velocity to m_posX and m_posZ. The mover keeps its movement while the target
+ * has no share, and stops when it has arrived.
+ */
+vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
+    out->x = mover->m_inputX;
+    out->y = 0.0f;
+    out->z = mover->m_inputZ;
+    const vec3 position = GetPosition(mover);
+    if (ph_GetCapsuleRadius(mover) <= 0.0f)
+        return out;
+
+    const float wayX = mover->m_posX - position.x;
+    const float wayZ = mover->m_posZ - position.z;
+    if (sqrtf(wayX * wayX + wayZ * wayZ) <= mover->m_unk48[2]) {
+        *out = {};
+        mover->m_flags |= kFlagArrived;
+        return out;
+    }
+
+    const vec3 target = { mover->m_posX, position.y, mover->m_posZ };
+    vec3 velocity;
+    pongMover_CalcVelocityTo(&velocity, mover, &position, &target);
+    const float limit = mover->m_unk48[0];
+    out->x = ClampTo(velocity.x, -limit, limit);
+    out->z = ClampTo(velocity.z, -limit, limit);
+    return out;
+}
+
+/**
+ * pongMover_GetDirectTargetVelocity @ 0x820CA790 | size: 0x20C (was phBoundCapsule_A790_g)
+ *
+ * Velocity that reaches m_posX and m_posZ in the next step, unless that is too
+ * fast. m_unkE4 can replace the calculation.
+ */
+vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
+    out->x = out->y = out->z = 0.0f;
+    if (!(ph_GetCapsuleRadius(mover) > 0.0f))
+        return out;
+
+    const vec3 position = GetPosition(mover);
+    const vec3 way = { mover->m_posX - position.x, 0.0f, mover->m_posZ - position.z };
+    const float distanceSquared = way.x * way.x + way.z * way.z;
+    const bool isBound = mover->m_creature->m_unkC8 == kBoundToPlace && (mover->m_flags & pongMover::kHasTarget) != 0;
+    if (!(distanceSquared > (isBound ? mover->m_unk48[3] : kMinDistanceSquared))) {
+        mover->m_flags |= kFlagArrived;
+        return out;
+    }
+
+    const float limit = mover->m_unk48[0];
+    if (mover->m_unkE4 != 0) {
+        vec3 velocity;
+        *out = *FromGuest<SteeringFunction>(mover->m_unkE4)(&velocity, FromGuest<void*>(mover->m_unkE0), limit);
+        return out;
+    }
+    float speed = sqrtf(distanceSquared) * g_cm_frameRate;
+    if (speed > limit)
+        speed = limit;
+    const vec3 direction = NormalizeOrZero(way);
+    *out = { direction.x * speed, direction.y * speed, direction.z * speed };
+    return out;
+}
+
+/**
+ * pongMover_UpdateSpeedUp @ 0x820CA390 | size: 0xF4 (was game_A390)
+ *
+ * m_unk74 is set once the stick was let go for a moment. It ends, and with it
+ * the other acceleration that m_unk84 selects, when the player has moved for
+ * g_moverSpeedUpTime or turns round.
+ */
+void pongMover_UpdateSpeedUp(pongMover* mover) {
+    const float stickX = mover->m_unk18[2];
+    const float stickZ = mover->m_unk18[3];
+    float& previousX = mover->m_unk18[4];
+    float& previousZ = mover->m_unk18[5];
+
+    if (std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f) {
+        if (mover->m_unk74) {
+            mover->m_unk84 = 0;
+            return;
+        }
+        mover->m_unk7C += g_cm_frameTime;
+        if (mover->m_unk7C > kStandingTime) {
+            mover->m_unk78 = 0.0f;
+            previousX = 0.0f;
+            previousZ = 0.0f;
+            mover->m_unk7C = 0.0f;
+            mover->m_unk74 = 1;
+        }
+        return;
+    }
+
+    bool isOver = previousX * stickX < 0.0f || previousZ * stickZ < 0.0f;
+    if (!isOver && mover->m_unk74) {
+        mover->m_unk78 += g_cm_frameTime;
+        isOver = mover->m_unk78 >= g_moverSpeedUpTime;
+    }
+    if (isOver) {
+        mover->m_unk84 = 0;
+        mover->m_unk74 = 0;
+    }
+    mover->m_unk7C = 0.0f;
+}
+
+/**
+ * pongMover_LimitAtAreaEdge @ 0x820CA488 | size: 0x1B4 (was phBoundCapsule_A488_g)
+ *
+ * Lowers a velocity so that the creature can still stop before it leaves the
+ * area of its player.
+ */
+void pongMover_LimitAtAreaEdge(const pongMover* mover, float* velocityX, float* velocityZ) {
+    vec3 lower;
+    vec3 upper;
+    gdGameData_GetPlayerArea(g_pGameData, static_cast<int>(mover->m_playerIndex), &lower, &upper);
+    const vec3 position = GetPosition(mover);
+    const float acceleration = pongMover_GetMaxAcceleration(mover);
+
+    const auto limit = [acceleration](float* velocity, float place, float low, float high) {
+        if (*velocity < 0.0f) {
+            const float slowest = -sqrtf(std::fabs(place - low) * acceleration * 2.0f);
+            const float raised = *velocity - slowest >= 0.0f ? *velocity : slowest;
+            *velocity = raised >= 0.0f ? 0.0f : raised;
+        } else if (*velocity > 0.0f) {
+            *velocity = ClampTo(*velocity, 0.0f, sqrtf(std::fabs(place - high) * acceleration * 2.0f));
+        }
+    };
+    limit(velocityX, position.x, lower.x, upper.x);
+    limit(velocityZ, position.z, lower.z, upper.z);
+}

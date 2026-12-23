@@ -1422,7 +1422,6 @@ struct atSingleton {
     virtual void vfn_79();  // [79] @ 0x8245fe98
 
     void ConditionalVirtualDispatch();
-    uint16_t LookupStringIndex(const char* searchStr);
     int HandleStateTransition(int transitionType);
     int InitializeFlags();
     void Constructor();

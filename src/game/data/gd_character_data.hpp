@@ -10,70 +10,7 @@
 
 #include <stdint.h>
 
-// ── gdBTgtBoneName  [vtable @ 0x8203D854] ──────────────────────────
-struct gdBTgtBoneName {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void PostLoadProperties();  // [2] @ 0x821d4df8 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x821d4b60 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d4c98 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d4ba8 (was PostLoadChildren)
-};
-
-namespace gdBTgtBoneNameInner {
-
-// ── gdBTgtBoneName::xmlNodeStructAvgFcnType  [vtable @ 0x8203E068] ──────────────────────────
-struct xmlNodeStructAvgFcnType {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void GetNames();  // [5] @ 0x821d45e8 (was vfn_5)
-};
-
-// ── gdBTgtBoneName::xmlNodeStructInterpFcnType  [vtable @ 0x8203E040] ──────────────────────────
-struct xmlNodeStructInterpFcnType {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void GetNames();  // [5] @ 0x821d45d8 (was vfn_5)
-};
-
-} // namespace gdBTgtBoneNameInner
-
-// ── gdBlendTargetName  [vtable @ 0x8203D7EC] ──────────────────────────
-struct gdBlendTargetName {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~gdBlendTargetName();                  // [0] @ 0x821d05d8
-    virtual void PostLoadChildren();  // [3] @ 0x821d48e8 (was vfn_3)
-    virtual void IsType();              // [20] @ 0x821d4760 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x821d4860 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x821d47a8 (was PostLoadChildren)
-};
-
-namespace gdBlendTargetNameInner {
-
-// ── gdBlendTargetName::xmlNodeStructBlendFcnType  [vtable @ 0x8203E018] ──────────────────────────
-struct xmlNodeStructBlendFcnType {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void GetNames();  // [5] @ 0x821d45c8 (was vfn_5)
-};
-
-} // namespace gdBlendTargetNameInner
-
-// ── gdBlendTargets  [vtable @ 0x8203D784] ──────────────────────────
-struct gdBlendTargets {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void PostLoadChildren();  // [3] @ 0x821d46d0 (was vfn_3)
-    virtual void IsType();              // [20] @ 0x821d45f8 (was PostLoadProperties)
-    virtual void GetTypeName();       // [22] @ 0x821d4640 (was PostLoadChildren)
-};
+// gdBlendTargets, gdBlendTargetName and gdBTgtBoneName are in gd_blend_targets.hpp.
 
 // gdCharData, gdCharDataMgr and the gdChar*Factors are in gd_char_data.hpp.
 

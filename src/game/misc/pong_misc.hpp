@@ -43,34 +43,6 @@ struct aiSpin {
     void**      vtable;           // +0x00
 };
 
-struct cellData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~cellData();                  // [0] @ 0x8240f9a0
-    virtual void PostLoadProperties();  // [2] @ 0x8240bfb0 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x8240beb8 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8240bf00 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8231f2a8 (was PostLoadChildren)
-};
-
-// ── fontData  [vtable @ 0x820765F4] ──────────────────────────
-struct fontData {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual void PostLoadProperties();  // [2] @ 0x8240bdf0 (was vfn_2)
-    virtual void IsType();              // [20] @ 0x8240bcc0 (was PostLoadProperties)
-    virtual void RegisterFields();  // [21] @ 0x8240bd08 (was Validate)
-    virtual void GetTypeName();       // [22] @ 0x8231f1f8 (was PostLoadChildren)
-
-    // ── fontData::xmlNodeStructFaceType  [vtable @ 0x82076658] ──
-    struct xmlNodeStructFaceType {
-        void**      vtable;           // +0x00
-        virtual void GetNames();  // [5] @ 0x8240bcb0 (was vfn_5)
-    };
-};
-
 // ── pongBinkMovie  [vtable @ 0x82060B94] ──────────────────────────
 struct pongBinkMovie {
     void**      vtable;           // +0x00

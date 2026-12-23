@@ -666,6 +666,23 @@ void Quat_Slerp(float* out, float t, const float* a, const float* b) {
     Quat_Normalize(out);
 }
 
+/** Quat_SlerpInPlace @ 0x8223AFF0 | size: 0xF0. For equal inputs it changes nothing. */
+void Quat_SlerpInPlace(float* a, float t, const float* b) {
+    const float halfAngle = Quat_AngleBetween(a, b) * 0.5f;
+    const float sine = (float)sin((double)halfAngle);
+    if (sine == 0.0f) {
+        return;
+    }
+    const float step = halfAngle * t;
+    const float invSine = 1.0f / sine;
+    const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
+    const float weightB = (float)sin((double)step) * invSine;
+    for (int lane = 0; lane < 4; lane++) {
+        a[lane] = a[lane] * weightA + b[lane] * weightB;
+    }
+    Quat_Normalize(a);
+}
+
 /** Quat_SlerpShort @ 0x82137CA8 (was phBoundCapsule_7CA8_fw) | size: 0xC4 */
 void Quat_SlerpShort(float* out, float t, const float* a, const float* b) {
     const float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];

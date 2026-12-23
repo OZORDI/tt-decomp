@@ -13,7 +13,7 @@
 
 namespace rage {
 
-class datResourceMap;
+struct ResourceMap;
 
 /** The fields of rage::phInst that are used here. */
 struct phSpringInst {
@@ -40,7 +40,7 @@ struct phSpringAninmatedAttachment {
     float    m_damping;          // +0x48
     uint8_t  m_unk4C[4];         // +0x4C
 
-    phSpringAninmatedAttachment* PlaceResource(const datResourceMap* map);  // @ 0x823824B0
+    phSpringAninmatedAttachment* PlaceResource(const ResourceMap& map);  // @ 0x823824B0
     phSpringAninmatedAttachment* DeletingDestructor(uint32_t flags);  // [0] @ 0x82382560
     void Reset();                                     // [1] @ 0x82382548
     void Update(float timeStep);                      // [5] @ 0x82421B98
@@ -76,7 +76,7 @@ struct fxBoobs {
     uint8_t  m_unk64[0x40];      // +0x64
     uint8_t  m_isReset;          // +0xA4
 
-    fxBoobs* PlaceResource(const rage::datResourceMap* map);  // @ 0x82382630
+    fxBoobs* PlaceResource(const rage::ResourceMap& map);  // @ 0x82382630
     fxBoobs* DeletingDestructor(uint32_t flags);      // [0] @ 0x823825A8
     void Update();                                    // @ 0x823827D8
     void Reset();                                     // @ 0x82382AE8
@@ -121,7 +121,7 @@ struct fxBoneSpringAnimSpring : fxBoobSpring {
     uint8_t  m_unkDF;            // +0xDF
     uint32_t m_unkE0;            // +0xE0  an address
 
-    fxBoneSpringAnimSpring* PlaceResource(const rage::datResourceMap* map);  // @ 0x82383428
+    fxBoneSpringAnimSpring* PlaceResource(const rage::ResourceMap& map);  // @ 0x82383428
     void Destruct();                                  // @ 0x82383738
     fxBoneSpringAnimSpring* DeletingDestructor(uint32_t flags);  // [0] @ 0x823836C8
     void Update(float timeStep);                      // [5] @ 0x82383BF8
@@ -144,7 +144,7 @@ struct fxBoneSpringAnim {
     uint8_t  m_isConstant;       // +0x3D  the amount is always 1
     uint8_t  m_isReset;          // +0x3E
 
-    fxBoneSpringAnim* PlaceResource(const rage::datResourceMap* map);  // @ 0x82383A70
+    fxBoneSpringAnim* PlaceResource(const rage::ResourceMap& map);  // @ 0x82383A70
     fxBoneSpringAnim* DeletingDestructor(uint32_t flags);  // [0] @ 0x823839E0
     void AddToSimulator();                            // @ 0x82383B78
     void Update();                                    // @ 0x82383C58

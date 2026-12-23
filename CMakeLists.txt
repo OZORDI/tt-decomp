@@ -126,6 +126,7 @@ set(SOURCES
     src/rage/data/resource_map.cpp
     src/rage/data/serialized_fields.cpp
     src/rage/data/vertex_declarator_cache.cpp
+    src/rage/data/resource_map.cpp
     src/rage/data/xml_node.cpp
     src/rage/data/xml_tree.cpp
     src/rage/data/asset_loading.cpp
@@ -149,6 +150,7 @@ set(SOURCES
     src/rage/io/fiBinTokenizer.cpp
     src/rage/io/parFileIO.cpp
     src/rage/io/fiAsciiTokenizerState.cpp
+    src/rage/io/fiSerialize.cpp
     src/rage/io/dirty_disc.cpp
     src/rage/io/disk_cache.cpp
     src/rage/io/fiAssetManager.cpp
@@ -183,11 +185,24 @@ set(SOURCES
     src/rage/core/rage_core_utils.cpp
     src/rage/misc/rage_cm.cpp
     src/rage/animation/anim_blend.cpp
+    src/rage/animation/anim_channel.cpp
+    src/rage/animation/anim_channel_packed.cpp
     src/rage/animation/anim_clip.cpp
+    src/rage/animation/anim_clip_load.cpp
+    src/rage/animation/anim_track.cpp
     src/rage/animation/anim_frame.cpp
+    src/rage/animation/anim_frame_dofs.cpp
+    src/rage/animation/motion_clip.cpp
+    src/rage/animation/motion_clip_factory.cpp
+    src/rage/animation/motion_points.cpp
+    src/rage/animation/registered_playback.cpp
+    src/rage/animation/registered_root.cpp
+    src/rage/animation/registration_curve.cpp
     src/rage/animation/anim_math.cpp
     src/rage/animation/anim_player.cpp
     src/rage/animation/anim_skeleton.cpp
+    src/rage/animation/ik_resource.cpp
+    src/rage/math/rage_math.cpp
     src/rage/animation/ik_bone_finder.cpp
     src/rage/animation/ik_parts.cpp
     src/rage/animation/ik_solver_limb.cpp
@@ -226,6 +241,7 @@ set(SOURCES
     src/game/cutscene/gd_cutscene.cpp
     src/game/cutscene/gd_cutscene_anims.cpp
     src/game/cutscene/cutscene_manager.cpp
+    src/game/data/gd_blend_targets.cpp
     src/game/data/gd_cr_data.cpp
     src/game/data/gd_data.cpp
     src/game/data/gd_hit_tuning.cpp
@@ -310,13 +326,27 @@ set(SOURCES
     src/game/creature/pong_creature.cpp
     src/game/creature/composite_bound.cpp
     src/game/creature/frag_type.cpp
+    src/game/creature/creature_resource.cpp
+    src/game/creature/pong_drawable_resource.cpp
+    src/game/creature/fx_cloth.cpp
+    src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
+    src/game/creature/locomotion_movement.cpp
+    src/game/creature/locomotion_resource.cpp
+    src/game/creature/locomotion_settings.cpp
     src/game/creature/locomotion_state.cpp
+    src/game/creature/locomotion_state_mf.cpp
     src/game/creature/pong_creature_play_mode.cpp
     src/game/creature/pong_creature_replay.cpp
     src/game/creature/pong_creature_inst.cpp
     src/game/creature/pong_creature_type.cpp
+    src/game/creature/pong_hair_data.cpp
+    src/game/creature/pong_locomotion_controller.cpp
+    src/game/creature/look_at_blend_driver.cpp
+    src/game/creature/look_at_controller.cpp
+    src/game/creature/look_at_driver.cpp
     src/game/creature/pong_mover.cpp
+    src/game/creature/pong_mover_steering.cpp
     src/game/creature/pong_mover_update.cpp
     src/game/drill/pong_drill.cpp
     src/game/drill/drill_charging.cpp
@@ -325,7 +355,6 @@ set(SOURCES
     src/game/drill/drill_shots.cpp
     src/game/drill/drill_spin.cpp
     src/game/drill/table_targets.cpp
-    src/game/drill/training_hud_values.cpp
     src/game/drill/help_tips.cpp
     src/game/drill/training_tips.cpp
     src/game/misc/cm_operators.cpp
@@ -333,6 +362,7 @@ set(SOURCES
     src/game/misc/cm_object_factories.cpp
     src/game/misc/pong_misc.cpp
     src/game/misc/asset_versions.cpp
+    src/game/misc/cal_library_misc.cpp
     src/game/misc/cal_movie_device.cpp
     src/game/misc/cal_movie_player.cpp
     src/game/misc/cal_movie_threads.cpp
@@ -440,6 +470,7 @@ set(SOURCES
     src/game/pong_drawable.cpp
     src/game/pong_draw_callbacks.cpp
     src/game/pong_graphics_manager.cpp
+    src/game/pong_level_ambient.cpp
     src/game/pong_motion_blur.cpp
     src/game/pong_post_effects.cpp
     src/game/pong_post_effects_screen.cpp
@@ -501,10 +532,13 @@ set(SOURCES
     src/anim/anim_sequence.cpp
     src/anim/clip_player.cpp
     src/anim/court_region.cpp
-    src/anim/motion_field.cpp
     src/anim/pcr_anim_events.cpp
+    src/anim/pcr_anim_events_resource.cpp
+    src/anim/pong_blend_shape_controller.cpp
+    src/anim/pong_blender_resource.cpp
     src/anim/anim_library.cpp
     src/anim/pcr_face_anim_blender.cpp
+    src/anim/pcr_serve_blender.cpp
     src/anim/pcr_swing_blender.cpp
     src/anim/pcr_swing_data.cpp
     src/anim/pcr_swing_solver.cpp
@@ -615,6 +649,7 @@ set(SOURCES
     src/graphics/grc_draw.cpp
     src/graphics/grc_vertex_format.cpp
     src/graphics/grc_vertex_buffer.cpp
+    src/graphics/grc_vertex_skinning.cpp
     src/graphics/grc_effect.cpp
     src/graphics/grc_font.cpp
     src/graphics/grc_image.cpp
@@ -622,6 +657,7 @@ set(SOURCES
     src/graphics/grc_setup.cpp
     src/graphics/grc_state.cpp
     src/graphics/grc_texture.cpp
+    src/graphics/grc_texture_dictionary.cpp
     src/graphics/grc_texture_xenon.cpp
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
@@ -633,7 +669,7 @@ set(SOURCES
     src/scene/sg_drawable.cpp
     src/scene/sg_physical.cpp
     src/scene/sg_scene_graph.cpp
-    src/ui/cv_ui.cpp
+    src/rage/curve/cv_curve.cpp
     src/ui/hud.cpp
     src/ui/hud_boot.cpp
     src/ui/hud_controller.cpp
@@ -646,6 +682,7 @@ set(SOURCES
     src/ui/hud_loading.cpp
     src/ui/hud_loading_pages.cpp
     src/ui/hud_loading_panels.cpp
+    src/ui/hud_training.cpp
     src/ui/hud_training_popup.cpp
     src/ui/movie_players.cpp
     src/ui/movies.cpp

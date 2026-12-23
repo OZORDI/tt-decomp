@@ -20,11 +20,6 @@ namespace {
 constexpr uint8_t kFocalLengthTrack = 10;   // in millimetres
 constexpr uint8_t kFStopTrack = 14;
 
-// AnimDof::m_unk04 of each class of dof.
-constexpr uint8_t kVectorKind = 0;
-constexpr uint8_t kQuaternionKind = 1;
-constexpr uint8_t kFloatKind = 2;
-
 constexpr float kDefaultFStop = 5.6f;
 constexpr float kInchesPerMillimetre = 0.03937f;
 constexpr float kFilmHeight = 0.7085f;      // in inches
@@ -52,14 +47,14 @@ cmVec4 GetEulers(const float* pMatrix) {
 }
 
 void SampleTranslation(const AnimClip* pAnimation, uint16_t boneId, float time, cmVec4* pOut) {
-    AnimDofVector3 dof(kVectorKind, kAnimDofTranslation, boneId);
+    AnimDofVector3 dof(kAnimDofTranslation, boneId);
     if (AnimClip_SampleDof(pAnimation, time, &dof)) {
         *pOut = {dof.m_value[0], dof.m_value[1], dof.m_value[2], dof.m_value[3]};
     }
 }
 
 void SampleRotation(const AnimClip* pAnimation, uint16_t boneId, float time, cmVec4* pOut) {
-    AnimDofQuaternion dof(kQuaternionKind, kAnimDofRotation, boneId);
+    AnimDofQuaternion dof(kAnimDofRotation, boneId);
     if (AnimClip_SampleDof(pAnimation, time, &dof)) {
         alignas(16) float matrix[16];
         Quat_ToMatrix(matrix, dof.m_value);
@@ -110,7 +105,7 @@ void cmAnimCamFov::EvaluateFloat(float* pOut) {
         nop_8240E6D0("cmAnimCamFov: NULL animation");
         return;
     }
-    AnimDofFloat dof(kFloatKind, kFocalLengthTrack, 0);
+    AnimDofFloat dof(kFocalLengthTrack, 0);
     if (AnimClip_SampleDof(pAnimation, m_aPorts[1].GetFloat(), &dof)) {
         *pOut = 2.0f * std::atan(kFilmHeight / (dof.m_value * kInchesPerMillimetre));
     }
@@ -129,7 +124,7 @@ void cmAnimCamFStop::EvaluateFloat(float* pOut) {
         nop_8240E6D0("cmAnimCamFStop: NULL animation");
         return;
     }
-    AnimDofFloat dof(kFloatKind, kFStopTrack, 0);
+    AnimDofFloat dof(kFStopTrack, 0);
     if (AnimClip_SampleDof(pAnimation, m_aPorts[1].GetFloat(), &dof)) {
         *pOut = dof.m_value;
     }
