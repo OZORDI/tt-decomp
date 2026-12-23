@@ -22,7 +22,6 @@
 #include "rage/time_manager.hpp"
 
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern uint8_t g_bServeMeterLeft;               // @ 0x8261A4D7  moves the serve meter from x 800 to 700
 extern int g_trainingHudVersion;                // @ 0x8260653C

@@ -21,7 +21,6 @@
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern hudHUD* g_pMatchHud;                     // @ 0x82606610
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 
 using namespace matchLogic;
 

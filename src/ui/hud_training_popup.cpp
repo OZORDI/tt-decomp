@@ -17,7 +17,6 @@
 #include "game/screen_transition.hpp"
 #include "hud_internal.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pGameLogic;              // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
 
 namespace {

@@ -27,7 +27,6 @@ extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 extern void* g_pMatchConfig;                    // @ 0x8271A32C
 extern void* g_pAIDataMgr;                      // @ 0x8271A330  gdaiDataMgr
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 
 /** The setting that ControllerRecord::ApplyLayout gets. */
 int32_t pongPlayer_7CC0_g(void* matchConfig);                               // @ 0x821E7CC0

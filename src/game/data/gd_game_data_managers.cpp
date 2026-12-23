@@ -37,7 +37,6 @@ sysParam g_levelOption("level");                    // @ 0x825CB140
 
 struct pongBallInstance;
 extern ControllerSequenceSet* g_pZoneSequences;     // @ 0x8271A390
-extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
 extern gdBallFudgeMgr* g_ballTuning;                // @ 0x8271A300
 extern gdMotionRangeMgr* g_pMotionRangeMgr;         // @ 0x8271A30C
 extern pongTableDims* g_pGlobalClock;               // @ 0x8271A304

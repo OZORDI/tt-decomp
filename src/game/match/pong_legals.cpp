@@ -10,8 +10,6 @@
 #include "../pong_controls.hpp"
 #include "render_thread.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;          // @ 0x8271A31C
-
 namespace {
 
 // Indices into ControllerRecord::m_pButtons of the buttons that skip the screen.

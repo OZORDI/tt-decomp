@@ -15,7 +15,6 @@
 #include "ui/hud_training_popup.hpp"
 
 extern int g_trainingPopUpVersion;              // @ 0x82606538  "TrainingPopUp" in versions.xml
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pGameLogic;                      // @ 0x8260639C  the logic of the match, here a gmLogicSwingPractice
 
 // ─────────────────────────────────────────────────────────────────────────────

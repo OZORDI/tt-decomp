@@ -21,7 +21,6 @@
 #include "rage/time_manager.hpp"
 #include "platform/host_address.h"
 
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore

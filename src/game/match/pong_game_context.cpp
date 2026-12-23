@@ -42,7 +42,6 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 
-extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
 extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pBallPredictManager;         // @ 0x8271A2F8
