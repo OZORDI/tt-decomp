@@ -433,7 +433,7 @@ struct pongPlayer {
     pongDeferredCall    m_deferredCall;      // +0x1978
     float               m_unk1984;           // +0x1984
     uint8_t             m_unk1988;           // +0x1988
-    uint8_t             m_unk1989;           // +0x1989  set while a reset is pending (pongPlayer_62C0_g)
+    uint8_t             m_unk1989;           // +0x1989  set while a reset is pending (pongPlayer_SetOpponentUnk86)
     uint8_t             _pad198A[2];         // +0x198A
     int32_t             m_unk198C;           // +0x198C
     uint8_t             _pad1990[20];        // +0x1990

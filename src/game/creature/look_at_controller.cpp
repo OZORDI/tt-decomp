@@ -20,12 +20,12 @@
 #include <new>
 
 struct pongPlayerState;
-int pongBlender_D738(pongPlayerState* blender);  // @ 0x820CD738  whether the creature walks
+int pongBlender_IsPlayingAlternative(pongPlayerState* blender);  // @ 0x820CD738  whether the creature walks
 
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
-extern void*       g_pPlayerMgr;                 // @ 0x82606430  MatchPlayerTable
+extern void*       g_pPlayerMgr;                 // @ 0x82606430
 extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
 extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
@@ -71,7 +71,7 @@ float NextRandomFraction() {
 }
 
 const MatchPlayer* GetPlayer(uint32_t playerIndex) {
-    return static_cast<const MatchPlayerTable*>(g_pPlayerMgr)->GetPlayer(playerIndex);
+    return GetMatchPlayer(playerIndex);
 }
 
 const phMat44& GetBallMatrix() {
@@ -242,7 +242,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
     const MatchPlayer* const player = GetPlayer(m_playerIndex);
     const bool isWalking =
         player != nullptr && player->m_creature != nullptr &&
-        (pongBlender_D738(static_cast<pongPlayerState*>(player->m_creature->m_animBlock)) & 0xFF) != 0;
+        (pongBlender_IsPlayingAlternative(static_cast<pongPlayerState*>(player->m_creature->m_animBlock)) & 0xFF) != 0;
 
     switch (m_mode) {
     case MODE_OPPONENT:

@@ -23,11 +23,6 @@ extern "C" int32_t g_paddleVersion;     // @ 0x82606530  "PropPaddle" in version
 
 // ── plrPropMgr ──────────────────────────────────────────────────────────────
 
-/** plrPropMgr::Create @ 0x823D4678 | size: 0xB4 (was xe_4678) */
-xmlDataNode* plrPropMgr::Create() {
-    return new plrPropMgr;
-}
-
 /** plrPropMgr::~plrPropMgr @ 0x823D45C0 | size: 0x70 */
 plrPropMgr::~plrPropMgr() {
     plrPropMgr::Terminate();

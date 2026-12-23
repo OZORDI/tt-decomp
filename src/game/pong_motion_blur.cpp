@@ -9,13 +9,17 @@
 #include <cstddef>
 #include <initializer_list>
 
+#include "game/ball/ball_spin.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/level/lvl_table.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/d3d_device.hpp"
+#include "graphics/fx_ball_trail.hpp"
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_effect.hpp"
 #include "graphics/grc_matrix.hpp"
@@ -60,13 +64,6 @@ static constexpr float kMaxBoneIndex = 255.0f;
 
 template <class T> static T& Field(void* pObject, size_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(pObject) + offset);
-}
-
-/** Calls virtual function kSlot of an object whose class is not known here. */
-template <int kSlot, class... Args> static void CallSlot(void* pObject, Args... args) {
-    typedef void (*Method)(void*, Args...);
-    const Method* const pMethods = *static_cast<const Method* const*>(pObject);
-    pMethods[kSlot](pObject, args...);
 }
 
 static cameraViewport& Viewport() {
@@ -204,8 +201,8 @@ void pongMotionBlur::SetVariables(float scale, float strength) const {
 void pongMotionBlur::SetScreenSize() const {
     if (m_screenSizeVar >= 0) {
         const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
-        const float texelWidth = static_cast<float>(1.0 / effects.m_width);
-        const float texelHeight = static_cast<float>(1.0 / effects.m_height);
+        const float texelWidth = 1.0f / static_cast<float>(effects.m_width);
+        const float texelHeight = 1.0f / static_cast<float>(effects.m_height);
         grcEffect::SetGlobalVar(m_screenSizeVar, FXLConstant{{texelWidth, texelHeight, (texelWidth + 1.0f) * 0.5f,
                                                               (texelHeight + 1.0f) * 0.5f}});
     }
@@ -316,7 +313,7 @@ void pongMotionBlur::DrawCharacter(int index) {
     rmcDrawable& drawable = *m_pCharacters[index];
     SetVariables(m_characterScales[index], 1.0f);
     // The shader finds the previous matrices of the bones behind the current ones.
-    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount * static_cast<double>(1.0f / kMaxBoneIndex));
+    g_groundFog.f[3] = static_cast<float>(drawable.m_pSkeleton->m_boneCount) * (1.0f / kMaxBoneIndex);
     pongGetGraphicsManager()->UpdateGroundFog();
     drawable.SetPreviousBoneMatrices(m_previousBones[index], -1);
     if (const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[0]) {
@@ -384,8 +381,8 @@ void pongMotionBlur::DrawNet(bool usesNetVariant) const {
     g_pGrmOverrideShader = nullptr;
     g_grmForcedVariant = usesNetVariant ? m_netVariant : -1;
     // With a level of its own there is no net; the original then calls through a null pointer.
-    void* const pNet = pongShowsFrontEndLevel() ? nullptr : static_cast<lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
-    CallSlot<41>(pNet);
+    lvlTable* const pTable = pongShowsFrontEndLevel() ? nullptr : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTable;
+    pTable->DrawNet();
     g_grmForcedVariant = -1;
 }
 
@@ -399,8 +396,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(g_activeBallNodePtr);
-    CallSlot<0>(pBallNode + 0x60, 12);
+    g_activeBallNodePtr->Draw(12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
     }
@@ -408,12 +404,13 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(g_activeBallNodePtr);
+    const gmBallNode* const pBallNode = g_activeBallNodePtr;
     pongDrawBucket_SetDefaultStates(13);
-    for (const size_t offset : {0xAC, 0xB8}) {
-        if (void* const pEffect = Field<void*>(pBallNode, offset)) {
-            CallSlot<0>(pEffect, 0);
-        }
+    if (auto* const pTrail = phGuestPtr<fxBallTrail>(pBallNode->m_pTrails[0])) {
+        pTrail->Draw(0);
+    }
+    if (auto* const pSpin = phGuestPtr<fxBallSpin>(pBallNode->m_pSpinEffect)) {
+        pSpin->Draw(0);
     }
     pongDrawBucket_SetDefaultStates(11);
 }

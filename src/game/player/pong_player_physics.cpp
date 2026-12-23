@@ -103,14 +103,14 @@ void pongMover_SetVelocity(void* physicsBound, float velocityX, float velocityZ)
 }
 
 /**
- * pongPlayer_B208_g @ 0x820CB208 | size: 0x15C
+ * pongMover_Move @ 0x820CB208 | size: 0x15C (was pongPlayer_B208_g)
  *
  * Moves the player that owns a bound. With clampToCourt set, an X or Z step
  * that leads out of the player's court area is dropped. The height always
  * comes from the geometry record. The object at *0x826065E4 is then told about
  * the change through its virtual function 11.
  */
-void pongPlayer_B208_g(void* physicsBound, const vec3* movement, bool clampToCourt) {
+void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt) {
     const int32_t playerIndex = FieldAt<int32_t>(physicsBound, 0x44);
     pongCreatureInst* const body = static_cast<pongMover*>(physicsBound)->m_creature->m_instance;
     vec3& position = reinterpret_cast<vec3&>(body->m_matrix[12]);
@@ -154,7 +154,7 @@ void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement
         rotate(rows[0].z, rows[1].z, rows[2].z),
         movement->_pad,
     };
-    pongPlayer_B208_g(physicsBound, &rotated, false);
+    pongMover_Move(physicsBound, &rotated, false);
 }
 
 /**
@@ -211,14 +211,14 @@ extern "C" void pongPlayer_8B90_fw(pongPlayer* self, void* srcTransform,
 }
 
 /**
- * pongPlayer_C070_wrh @ 0x820DC070 | size: 0x128
+ * SwingPlan_GetContactMatrix @ 0x820DC070 | size: 0x128 (was pongPlayer_C070_wrh)
  *
  * Builds a 4x4 matrix from a position (+0x30) and a direction (+0x40) of the
  * source: the direction becomes row 2, the position row 3, and rows 0 and 1
  * are unit vectors perpendicular to it. Row 0 is perpendicular to the world Y
  * axis as well.
  */
-extern "C" void pongPlayer_C070_wrh(vec3* dst, const void* srcMatrix) {
+extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix) {
     const vec3 worldUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB810
 
     dst[2] = FieldAt<vec3>(srcMatrix, 0x40);
@@ -228,13 +228,13 @@ extern "C" void pongPlayer_C070_wrh(vec3* dst, const void* srcMatrix) {
 }
 
 /**
- * pongPlayer_8740_wrh @ 0x820E8740 | size: 0xEC
+ * GetWayIntoBox @ 0x820E8740 | size: 0xEC (was pongPlayer_8740_wrh)
  *
  * Writes how far a point must move on each axis to enter a box, 0 where it
  * already lies inside. Returns true when it is inside on all three axes. The
  * original masks out the fourth lane, which it does not write.
  */
-extern "C" bool pongPlayer_8740_wrh(const vec3* pos, const vec3* boundMin,
+extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta) {
     outDelta->x = DistanceIntoRange(pos->x, boundMin->x, boundMax->x);
     outDelta->y = DistanceIntoRange(pos->y, boundMin->y, boundMax->y);
@@ -243,13 +243,13 @@ extern "C" bool pongPlayer_8740_wrh(const vec3* pos, const vec3* boundMin,
 }
 
 /**
- * pongPlayer_8E28_2h @ 0x820E8E28 | size: 0x144
+ * IsInsideCourtBox @ 0x820E8E28 | size: 0x144 (was pongPlayer_8E28_2h)
  *
  * True for a point inside the inner box, or inside the outer box and below the
  * plane that falls from the top of the box at its minimum Z to zero at its
  * maximum Z.
  */
-extern "C" bool pongPlayer_8E28_2h(const vec3* pos) {
+extern "C" bool IsInsideCourtBox(const vec3* pos) {
     if (IsInsideBox(*pos, g_kCourtBoxInnerMin, g_kCourtBoxInnerMax))
         return true;
 
@@ -265,13 +265,13 @@ extern "C" bool pongPlayer_8E28_2h(const vec3* pos) {
 }
 
 /**
- * pongPlayer_62C0_g @ 0x821962C0 | size: 0x88
+ * pongPlayer_SetOpponentUnk86 @ 0x821962C0 | size: 0x88 (was pongPlayer_62C0_g)
  *
  * Finishes the reset that m_unk1989 marks as pending, then sets the byte at
  * +0x86 of the opponent's bound to `enable`. Enabling also clears the vector
  * at +0xD0 of that bound.
  */
-extern "C" void pongPlayer_62C0_g(pongPlayer* self, uint8_t enable) {
+extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable) {
     if (self->m_unk1989) {
         self->m_unk1989 = 0;
         self->m_unk1970 = 0.0f;

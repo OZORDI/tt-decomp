@@ -15,6 +15,7 @@
 #include "rage/animation/anim_player.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/creature/locomotion_controller.hpp"
 
 using namespace pongGuest;
 

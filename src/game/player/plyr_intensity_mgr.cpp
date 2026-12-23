@@ -19,6 +19,8 @@
 #include "../data/player_slots.hpp"
 #include "../match/match_score.hpp"
 #include "../match/pong_context.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/camera/replay_data.hpp"
 #include "../pong_shell.hpp"
 
 #include <cmath>

@@ -53,7 +53,7 @@ extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
 extern "C" void nop_8240E6D0(const char* format, ...);
 
-int32_t phBoundCapsule_7D90_g(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
+int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
 float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
 void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
@@ -728,7 +728,7 @@ void CMtoCSAdapter::Update() {
     // The tunables.
     const int32_t inlineType = pInline->IsRunning() ? scene.m_type : -1;
     if (m_isMachineCamera) {
-        SelectTuning(phBoundCapsule_7D90_g(g_pMatchConfig), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
+        SelectTuning(ActiveCamera_GetShot(g_pMatchConfig), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
     } else {
         cmTuningDiff** const ppChosen = m_pCMCamera->m_pTuning->m_chosenDiffs.m_items;
         for (int i = 0; i < rage::cmDiffTuningSet::kMaxDiffs; i++) {

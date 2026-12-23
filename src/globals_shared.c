@@ -57,7 +57,7 @@ float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are ke
 uint32_t g_prngState[2] = {1u, 0x00010001u};  // @ 0x825CA2C8  multiply-with-carry state: value, carry
 TT_SAME_OBJECT(g_randomState, g_prngState);
 void* g_pReplayMgr = NULL;  // @ 0x8271A2EC  gdReplayMgr
-void* g_pSceneGraph = NULL;  // @ 0x8271A820  the sgSceneGraph
+void* g_pSceneGraph = NULL;  // @ 0x8271A820  gmSceneGraph
 void* g_pCharEmotionManager = NULL;  // @ 0x8271A2F0
 void* g_pBallPredictManager = NULL;  // @ 0x8271A2F8
 void* g_pPostPointMgr = NULL;  // @ 0x8271A2FC

@@ -7,6 +7,7 @@
  */
 
 #include "pong_ball_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 

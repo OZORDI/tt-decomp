@@ -32,7 +32,7 @@ public:
     int   GetCount() const;         // 20 samples: @ 0x821A7A48
     bool  IsEmpty() const { return m_newest == -1 && m_oldest == -1; }
 
-    uint32_t m_vtable = 0;               // +0x00  not used here
+    uint32_t m_vtable = 0;               // +0x00  not used here. Only an empty destructor: 120 samples @ 0x821A7AA0, 20 @ 0x821A7AE8
     int16_t  m_newest = -1;              // +0x04  index of the last sample, -1 if there is none
     int16_t  m_oldest = -1;              // +0x06
     uint16_t m_samplesSinceResum = 0;    // +0x08

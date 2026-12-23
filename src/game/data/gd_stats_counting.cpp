@@ -30,7 +30,7 @@ extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern bool pongPlayer_6050_p46(int32_t hitZone);       // @ 0x821D6050  lunges and hits at a bad distance or time
+extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and hits at a bad distance or time
 
 namespace {
 
@@ -502,7 +502,7 @@ void gdStatsMgr::OnHit(int player) {
     if (IsSpecialSwing(swing)) {
         match->GetValue(gdStatsMatch::VALUE_SPECIAL_SHOTS)->Increment();
     }
-    if (pongPlayer_6050_p46(hitZone)) {
+    if (IsStretchedHit(hitZone)) {
         match->GetValue(gdStatsMatch::VALUE_STRETCHED_HITS)->Increment();
         controller = GetOfflineController(player);
         if (controller != NO_CONTROLLER) {
@@ -668,7 +668,7 @@ void gdStatsMgr::OnPointWon(int player) {
             match->GetValue(gdStatsMatch::VALUE_SLAM_POINTS)->Increment();
             countGeneral(gdStatsOfflineGeneral::VALUE_SLAM_POINTS, gdStatsOfflineGeneral::VALUE_SLAM_POINTS_LOST);
         }
-        if (pongPlayer_6050_p46(hit->m_type)) {
+        if (IsStretchedHit(hit->m_type)) {
             match->GetValue(gdStatsMatch::VALUE_STRETCHED_HIT_POINTS)->Increment();
             countGeneral(gdStatsOfflineGeneral::VALUE_STRETCHED_HIT_POINTS, NO_VALUE);
         }
@@ -715,7 +715,7 @@ void gdStatsMgr::OnPointWon(int player) {
     PostUpdate(msgUI::kStatsPointUpdated, player);
 }
 
-/** Written out twice in 0x821E43A8, once for each player. */
+/** Written out twice in OnGameWon, once for each player. */
 void gdStatsMgr::CountSkunk(int winner) {
     const int loser = 1 - winner;
     m_players[winner].m_pMatch->GetValue(gdStatsMatch::VALUE_SKUNKS)->Increment();

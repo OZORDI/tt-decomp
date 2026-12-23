@@ -15,6 +15,8 @@
 #include "game/network/pong_remote_player.hpp"
 #include "game/pong_lerp_queue.hpp"
 
+extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
+
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
@@ -27,7 +29,7 @@ void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0
 // The swing plan. Its own code is in the player and animation areas.
 bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
 
-void pongPlayer_6D90_p46(void* bits, const void* sourceBits);             // @ 0x821D6D90
+void TimedBitSet_Copy(void* bits, const void* sourceBits);             // @ 0x821D6D90
 
 using pongnet::GetCreature;
 
@@ -143,7 +145,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     m_hasPredictionBits = false;
     m_time = pongnet::GetClock()->GetTime();
-    pongPlayer_6D90_p46(&m_predictionBits, PredictedFlags());
+    TimedBitSet_Copy(&m_predictionBits, PredictedFlags());
 
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const float* position = pongnet::PlayerPosition(player);
@@ -264,7 +266,7 @@ void SwingStartedMessage::Use() {
     }
     pongnet::PostEvent(0x3844, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEvent40);
     if (m_hasPredictionBits) {
-        pongPlayer_6D90_p46(PredictedFlags(), &m_predictionBits);
+        TimedBitSet_Copy(PredictedFlags(), &m_predictionBits);
     }
 
     pongPlayerState* state = GetPlayerState(player);

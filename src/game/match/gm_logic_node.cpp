@@ -16,11 +16,6 @@ static gmLogic* GetRunningLogic() {
     return static_cast<gmLogic*>(g_pGameLogic);
 }
 
-/** gmLogicNode::CreateObject @ 0x82101E48 | size: 0xA0 */
-xmlNode* gmLogicNode::CreateObject() {
-    return new gmLogicNode;
-}
-
 /** gmLogicNode::IsType @ 0x82101E00 | size: 0x38 */
 bool gmLogicNode::IsType(uint32_t typeId) const {
     return typeId == 0x825C9A30 || typeId == 0x825C93D0;

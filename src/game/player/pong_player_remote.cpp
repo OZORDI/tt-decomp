@@ -17,6 +17,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "physics/ph_collider.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
 
 extern float g_gravity[];                 // @ 0x825CBCE0 — element 1 is the gravity, -9.8
 extern void* g_pPlayerMgr;                // @ 0x82606430
@@ -152,8 +153,7 @@ void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
     if (second != nullptr) {
         moveCloth(ReadGuestPtr<void>(second, 0x24));
     }
-    const int32_t character = FieldAt<int32_t>(g_pPlayerMgr, (slot + 33) * 4);
-    void* player = ReadGuestPtr<void>(g_pPlayerMgr, (character + 29) * 4);
+    void* player = plrPlayerMgr::GetPlayer(static_cast<int>(slot));
     if (void* third = ReadGuestPtr<void>(player, 0x1800)) {
         void* parts = ReadGuestPtr<void>(third, 0x24);
         moveCloth(ReadGuestPtr<void>(ReadGuestPtr<void>(parts, 0), 0x140));

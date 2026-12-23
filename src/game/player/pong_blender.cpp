@@ -16,6 +16,7 @@
 #include "pong_player_internal.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/sys_param.hpp"
+#include "game/ball/pong_ball.hpp"
 
 #include <initializer_list>
 
@@ -80,7 +81,7 @@ static void DestroyFrames(pongPlayerState* blender) {
         FrameAt(blender, offset)->AnimFrame::~AnimFrame();
 }
 
-/** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0] */
+/** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0]. The entry of the base at +0x04 is 0x820CEB70. */
 pongPlayerState* pongBlender_Destroy(pongPlayerState* blender, int flags) {
     DestroyFrames(blender);
     if (flags & 1)
@@ -279,8 +280,8 @@ AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* fra
     return result;
 }
 
-/** pongBlender_D738 @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
-int pongBlender_D738(pongPlayerState* blender) {
+/** pongBlender_IsPlayingAlternative @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
+int pongBlender_IsPlayingAlternative(pongPlayerState* blender) {
     if (FieldAt<float>(blender, 0xA8) > 0.0f || FieldAt<float>(blender, 0xA8) != FieldAt<float>(blender, 0xA8)) {
         const pongLocomotionController* const locomotion = blender->m_pLocomotion;
         if (locomotion->m_isEnabled) {
@@ -303,7 +304,7 @@ void pongBlender_GetHeldBallMatrix(pongPlayerState* blender, phMat44* outMatrix)
     BallAttachment(blender)->GetBoneMatrix(&hand, skeleton);
     BallAttachment(blender)->GetPropMatrix(outMatrix, skeleton);
 
-    const float scale = FieldAt<float>(g_activeBallNodePtr, 0x8C);
+    const float scale = g_activeBallNodePtr->m_scale;
     const float distance = (1.0f - 1.0f / scale) * BallRadius();
     outMatrix->row[3].x += hand.row[0].x * distance;
     outMatrix->row[3].y += hand.row[0].y * distance;

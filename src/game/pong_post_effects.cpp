@@ -20,8 +20,6 @@
 #include "rage/time_manager.hpp"
 #include "xam/video.h"
 
-extern "C" {
-}
 extern float g_gameTime;            // @ 0x825CAECC  seconds
 extern void* g_pHudOverlay;         // @ 0x825EBAA0  the current cameraViewport
 extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8 (was hudFlashBase_76F8_g)  selects a texture

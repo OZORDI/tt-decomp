@@ -110,14 +110,11 @@ rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
 /** Names in the messages of SetCamera. @ 0x825C8A38 */
 static const char* const kCameraNames[pongCameraMgr::kCameraCount] = {"CamMach", "CharView"};
 
-/** pongCameraMgr::CreateObject @ 0x82165840 | size: 0xA0, with the constructor */
-xmlNode* pongCameraMgr::CreateObject() {
-    pongCameraMgr* const pManager = new pongCameraMgr;
-    g_pCameraMgr = pManager;
-    return pManager;
+pongCameraMgr::pongCameraMgr() {
+    g_pCameraMgr = this;
 }
 
-/** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80 */
+/** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80. The entry of the message sink is 0x82166DB8. */
 pongCameraMgr::~pongCameraMgr() {
     g_pCameraMgr = nullptr;
 }
@@ -132,8 +129,8 @@ const char* pongCameraMgr::GetTypeName() const {
     return "pongCameraMgr";
 }
 
-/** pongCameraMgr::Create @ 0x82165960 | size: 0x5D0 */
-void pongCameraMgr::Create() {
+/** pongCameraMgr::Initialize @ 0x82165960 | size: 0x5D0 */
+void pongCameraMgr::Initialize() {
     constexpr uint32_t kMessageGroups = 0x207;
 
     m_pViewport = new cameraViewport;
