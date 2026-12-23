@@ -180,8 +180,9 @@ void* fragType_Delete(fragTypeLayout* type, uint32_t flags) {
     return type;
 }
 
-/** Places a pointer to a skeleton and constructs the skeleton, or makes it null. @ 0x8211CB18 | size: 0x130 */
-void AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer) {
+/** Places a pointer and constructs what it points to, or makes it null. */
+template <class Object>
+static void PlaceAndConstruct(uint32_t* pointer) {
     if (!phResource_IsLoading(pointer)) {
         *pointer = 0;
         return;
@@ -189,8 +190,18 @@ void AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer) {
     phResource_Fixup(pointer, grcResourceMap::GetCurrent());
     const grcResourceMap* map = grcResourceMap::GetCurrent();
     if (*pointer != 0) {
-        new (phGuestPtr(*pointer)) AnimSkeleton(*reinterpret_cast<const ResourceMap*>(map));
+        new (phGuestPtr(*pointer)) Object(*reinterpret_cast<const ResourceMap*>(map));
     }
+}
+
+/** @ 0x8211CB18 | size: 0x130 */
+void AnimSkeletonPointer_ResourceConstruct(uint32_t* pointer) {
+    PlaceAndConstruct<AnimSkeleton>(pointer);
+}
+
+/** @ 0x8212AF48 | size: 0x130 */
+void AnimClipPointer_ResourceConstruct(uint32_t* pointer) {
+    PlaceAndConstruct<AnimClip>(pointer);
 }
 
 /** @ 0x8211C508 (was fragType_vfn_1) | size: 0x94 */
