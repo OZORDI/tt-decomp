@@ -63,11 +63,6 @@ struct fxAmbientMgr {
     virtual void Draw();    // [29] @ 0x8237e3a0 (was vfn_29)
 };
 
-// ── fxBallShadow  [vtable @ 0x82057188] ──────────────────────────
-struct fxBallShadow {
-    void**      vtable;           // +0x00
-};
-
 // ── fxBallSpin  [2 vtables — template/MI] ──────────────────────────
 struct fxBallSpin {
     void**      vtable;           // +0x00
@@ -118,11 +113,6 @@ struct fxBallSpinWispData {
 
     // ── virtual methods ──
     virtual void ScalarDtor(int flags); // [1] @ 0x823880b8 — stamp vtable then optional rage_free
-};
-
-// ── fxBallSplash2D  [2 vtables — template/MI] ──────────────────────────
-struct fxBallSplash2D {
-    void**      vtable;           // +0x00
 };
 
 // ── fxBallTrail  [vtable @ 0x820571B8] ──────────────────────────

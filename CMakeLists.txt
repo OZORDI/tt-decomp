@@ -294,6 +294,7 @@ set(SOURCES
     src/game/audio/pong_sound_tracker.cpp
     src/game/audio/pong_speech_player.cpp
     src/game/ball/pong_ball.cpp
+    src/game/ball/ball_splash.cpp
     src/game/ball/gm_ball_robot.cpp
     src/game/ball/pong_ball_audio.cpp
     src/game/ball/pong_ball_flight.cpp
