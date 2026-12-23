@@ -53,8 +53,9 @@ void PostEvent(int eventId, int targets, float argument) {
 
 // ── network game ────────────────────────────────────────────────────────────
 
-NetTimedMessageSortedQueue* GetClock() {
-    return static_cast<NetTimedMessageSortedQueue*>(Pointer(g_pPongNet, 0x0C));
+NetTimedMessageSortedQueue* GetClock(ClockIndex index) {
+    return static_cast<NetTimedMessageSortedQueue*>(
+        Pointer(g_pPongNet, 0x0C + index * static_cast<int>(sizeof(uint32_t))));
 }
 
 NetTimer* GetMainClock() {
@@ -83,19 +84,18 @@ float GetHitTimeTolerance() {
  *
  * A received time is late by a delay that is only estimated, so the smallest
  * difference seen so far is taken as the best one. After two minutes the
- * search starts again. The original can do this for other clocks than the match
- * clock; every call found in the network client passes the match clock.
+ * search starts again.
  */
-void SyncMatchTimer(const netClockTime& time, bool force) {
+void SyncMatchTimer(const netClockTime& time, bool force, ClockIndex clock) {
     constexpr float kNoDifference = 1.0f;
     constexpr float kTooBig = 0.1f;
     constexpr float kSearchSeconds = 120.0f;
 
-    NetMatchTimer* timer = GetClock();
+    NetMatchTimer* timer = GetClock(clock);
     if (force) {
         timer->SetTime(time);
         timer->m_smallestDifference = kNoDifference;
-        nop_8240E6D0("Forcing Match Time %s", FormatCurrentTime());
+        nop_8240E6D0("Forcing Match Time %s", FormatCurrentTime(clock));
         return;
     }
 
@@ -109,14 +109,14 @@ void SyncMatchTimer(const netClockTime& time, bool force) {
         timer->SetTime(time);
         timer->m_smallestDifference = seconds;
         nop_8240E6D0("Abs time difference (in seconds (which is way too big)) between match "
-                     "timers %f, new time %s", seconds, FormatCurrentTime());
+                     "timers %f, new time %s", seconds, FormatCurrentTime(clock));
         return;
     }
     if (seconds < timer->m_smallestDifference) {
         timer->SetTime(time);
         timer->m_smallestDifference = seconds;
         nop_8240E6D0("Abs time difference (in seconds) between match timers %f, new time %s",
-                     seconds, FormatCurrentTime());
+                     seconds, FormatCurrentTime(clock));
         return;
     }
 
@@ -307,9 +307,9 @@ const char* FormatClockTime(const netClockTime& time) {
  * The text is only made again when the time has changed. The original takes the
  * index of one of several clocks; the messages always pass 0.
  */
-const char* FormatCurrentTime() {
-    NetTimerBase* clock = GetClock();
-    const float now = GetFrameTime();
+const char* FormatCurrentTime(ClockIndex clockIndex) {
+    NetTimerBase* clock = GetClock(clockIndex);
+    const float now = clock->GetFrameTime();
     if (clock->m_formattedTime != now) {
         clock->m_formattedTime = now;
         FormatTime(clock->m_text, now);

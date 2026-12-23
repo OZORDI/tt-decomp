@@ -90,39 +90,3 @@ struct PongNetRoundRobinCoordinator {
     virtual void PostLoadChildren();  // [22] @ 0x823a31a0
     virtual void vfn_23();  // [23] @ 0x823a3808
 };
-
-// ── SessionMessageRequester  [vtable @ 0x82070AB4] ───
-struct SessionMessageRequester {
-    // ── virtual methods ──
-    virtual ~SessionMessageRequester();                  // [0] @ 0x823c9980
-    virtual void Update();  // [4] @ 0x823c9ba0 (was vfn_4)
-    virtual void CreateStates();  // [8] @ 0x823c9c40 (was vfn_8)
-    virtual void onIsStateChangeOK();  // [13] @ 0x823c9d80 (was GetName)
-};
-
-namespace SessionMessageRequesterInner {
-
-// ── SessionMessageRequester::stateAwaitingMessage  [vtable @ 0x82070B8C] ───
-struct stateAwaitingMessage {
-    // ── virtual methods ──
-    virtual void onUpdate();  // [10] @ 0x823ca158 (was vfn_10)
-    virtual void onEnterState();  // [11] @ 0x823ca0f8 (was OnEnter)
-    virtual void GetName();  // [13] @ 0x823ca1a0
-};
-
-// ── SessionMessageRequester::stateIdle  [vtable @ 0x82070AFC] ───
-struct stateIdle {
-    // ── virtual methods ──
-    virtual void onEnterState();  // [11] @ 0x823c9e98 (was OnEnter)
-    virtual void onExitState();  // [12] @ 0x823c9ed8 (was vfn_12)
-};
-
-// ── SessionMessageRequester::stateRequestingMessage  [vtable @ 0x82070B44] ───
-struct stateRequestingMessage {
-    // ── virtual methods ──
-    virtual void onReset();  // [9] @ 0x823c9f28 (was vfn_9)
-    virtual void GetName();  // [13] @ 0x823ca0e8
-    virtual void vfn_14();  // [14] @ 0x823ca0d0
-};
-
-} // namespace SessionMessageRequesterInner

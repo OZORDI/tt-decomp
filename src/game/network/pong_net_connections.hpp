@@ -37,6 +37,9 @@ int FindGamerConnection(void* gamer);
  */
 void* GetConnectionStatistics(void* connections, int connection);
 
+/** Whether both machines have agreed on the connection. @ 0x82413D88 */
+bool IsConnectionOpen(void* connections, int connection);
+
 /** Nothing happens if the connection is not open. @ 0x82413758 */
 void SetConnectionPolicies(void* connections, int connection,
                            const snConnectionPolicies::Values& policies);
@@ -54,5 +57,7 @@ bool QueueMessage(int connection, rage::netBitBuffer& buffer, int flags, uint16_
  * every message class.
  */
 bool SendMessage(int connection, PongNetMessage& message, int flags, uint16_t* sequence = nullptr);
+/** Sends a message reliably. False only if there is no connection (kNoConnection). @ 0x823A76A0 */
+bool SendReliableMessage(int connection, PongNetMessage& message);
 
 } // namespace pongnet

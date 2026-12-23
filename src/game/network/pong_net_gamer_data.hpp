@@ -9,25 +9,69 @@
 
 #include <cstdint>
 
+#include "game/network/pong_net_message_data.hpp"
+
 namespace pongnet {
 
-/** Position and size of a value in the data. */
+/** Bits of the values that have changed since the data was sent. */
+enum netGamerChange : uint32_t {
+    kSpectatorCountChanged = 0x001,
+    kGamerRoleChanged = 0x002,
+    kMatchIndexChanged = 0x004,
+    kSpectatorIndexChanged = 0x008,
+    kGamerCharacterChanged = 0x010,
+    kGamerUnk21Changed = 0x020,
+    kGamerUnk41Changed = 0x040,
+    kIsForfeiterChanged = 0x080,
+    kGamerUnk48Changed = 0x100,
+    kGamerStatisticsChanged = 0x2000,
+};
+
+/** Position and size of a value in the data, and its bit in the changes. */
 struct netGamerValue {
     int m_bit;
     int m_bitCount;
+    uint32_t m_change = 0;
 };
 
-constexpr netGamerValue kSpectatorCount{31, 7};
-/** 0 is a player of the match and 1 a spectator, see SetMatchPolicies. */
-constexpr netGamerValue kGamerRole{38, 3};
-constexpr netGamerValue kGamerUnk46{46, 2};
-constexpr netGamerValue kGamerUnk48{48, 6};
+constexpr netGamerValue kMatchIndex{0, 7, kMatchIndexChanged};           // number in the first session, -1 without one
+constexpr netGamerValue kSpectatorIndex{7, 7, kSpectatorIndexChanged};   // number in the second session
+constexpr netGamerValue kGamerCharacter{14, 7, kGamerCharacterChanged};          // goes to +0x4C and +0x64 of the match settings
+constexpr netGamerValue kGamerUnk21{21, 7, kGamerUnk21Changed};          // goes to +0x50 and +0x68 of the match settings
+constexpr netGamerValue kSpectatorCount{31, 7, kSpectatorCountChanged};
+constexpr netGamerValue kGamerRole{38, 3, kGamerRoleChanged};            // see netGamerRole
+constexpr netGamerValue kGamerUnk41{41, 5, kGamerUnk41Changed};          // grows on the way from the lobby to the match
+constexpr netGamerValue kIsForfeiter{46, 2, kIsForfeiterChanged};
+constexpr netGamerValue kGamerUnk48{48, 6, kGamerUnk48Changed};          // -1, or a value of NextMatchMessage
+
+/** The names follow from SetMatchPolicies and from the texts of the coordinators. */
+enum netGamerRole : int32_t {
+    kRolePlayer = 0,
+    kRoleSpectator = 1,       // of a match in a session that he belongs to
+    kRoleSpectatorOnly = 2,   // connected to one player only, see IsLocalGamerWatching
+};
 
 int32_t GetGamerValue(void* gamer, const netGamerValue& value);   // inlined in the original
 /** Also marks the data as changed. Inlined in the original. */
 void SetGamerValue(void* gamer, const netGamerValue& value, int32_t newValue);
 
+int32_t GetGamerCharacter(void* gamer);         // @ 0x823B47B8
+int32_t GetGamerUnk21(void* gamer);         // @ 0x823B4810
+int32_t GetGamerRole(void* gamer);          // @ 0x823B4B48
+int32_t GetGamerUnk41(void* gamer);         // @ 0x823B4D28
+bool    IsForfeiter(void* gamer);           // @ 0x823B4E18
 int  GetSpectatorCount(void* gamer);        // @ 0x823B4C30
+/** Also chooses the connection settings that fit the role. @ 0x823B4A18 */
+void SetGamerRole(void* gamer, int32_t role);
+void SetForfeiter(void* gamer, bool isForfeiter);   // @ 0x823B4D80
+void SetGamerUnk48(void* gamer, int32_t value);     // @ 0x823B4E80
+/** Role 0 or 1. @ 0x823B5748 */
+bool IsSessionGamer(void* gamer);
+/** Whether there is an open connection to the gamer. @ 0x823B49A0 */
+bool IsGamerConnected(void* gamer);
+/** Puts the values that have changed into a block for GamerUpdateMessage. @ 0x823B4F78 */
+void WriteGamerChanges(void* gamer, netDataBlock& block);
+
 void ClearSpectatorCount(void* gamer);      // @ 0x823B4BA0
 /** Counts one spectator less for the local gamer. @ 0x8239B358 */
 void RemoveOneSpectator();
@@ -42,6 +86,14 @@ void* FindSessionGamer(int session, int connection);
 void* FindGamerWithConnection(int connection);
 /** The other player of the match, null without one. Inlined in the original. */
 void* GetOpponentGamer();
+/** Gamer with this id in a session, null without one. @ 0x823ACCF8 */
+void* FindSessionGamer(int session, netGamerId& id);
+/** The gamer that a session belongs to, null without one. @ 0x823AD020 */
+void* GetSessionHost(int session);
+/** The local gamer has the role kRoleSpectatorOnly. @ 0x823B2BA8 */
+bool IsLocalGamerWatching();
+/** The local gamer is a member of the second session. @ 0x823B2C08 */
+bool IsLocalGamerInSpectatorSession();
 /** Whether a gamer has a place in the first session. Inlined in the original. */
 bool IsMatchSessionMember(void* gamer);
 
