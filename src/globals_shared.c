@@ -119,7 +119,6 @@ uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
 int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
-TT_SAME_OBJECT(g_pongMenuPendingState, g_grmMemExportFrameCount);  // no menu code of the game reads this address
 TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
 TT_SAME_OBJECT(g_dynamicBufferCount, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
