@@ -11,6 +11,7 @@
 #include <cstring>
 
 #include "game/data/gd_clip_data.hpp"
+#include "game/data/gd_level_data.hpp"
 #include "game/data/gd_shot_data.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -21,7 +22,6 @@
 
 extern "C" {
 void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
-void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  the level with this number
 extern int32_t g_cameraState;            // @ 0x825C5EB8  the picked node of the state that is looked at
 extern uint8_t g_cameraResetFlag;        // @ 0x8260641A  the envelope of the graph uses default values
 extern int32_t g_cameraOnceTimerState;   // @ 0x826064C0
@@ -42,7 +42,6 @@ extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
-extern void* g_pLevelDataManager;        // @ 0x8271A310  gdLevelDataManager
 extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
 extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
@@ -95,7 +94,7 @@ gdPatternSet* FindPattern(const char* pName, const gdCameraDest& dest) {
 /** Whether a node may be shown in the level of the match. @ 0x821678A0 | size: 0xAC */
 bool IsAllowedNow(const gdCameraInst* pNode) {
     const uint32_t level = static_cast<uint32_t>(g_pGameData->m_level);
-    const bool isUnlockable = static_cast<const uint8_t*>(xmlNodeStruct_GetChild(g_pLevelDataManager, level))[0x20] != 0;
+    const bool isUnlockable = g_pLevelDataManager->GetLevel(level)->m_bIsUnlockable;
 
     const int32_t playType =
         pNode->m_isShot ? pNode->m_pShot->m_pCam->m_unlockablePlayType : pNode->m_pDef->m_unlockablePlayType;

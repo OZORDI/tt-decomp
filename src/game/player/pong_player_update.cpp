@@ -44,7 +44,6 @@ static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time li
 
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
-extern void*    g_pLevelMgr;               // @ 0x82606564
 extern void*    g_pAudioManager;           // @ 0x82606410
 extern uint8_t  g_unk8260642F;             // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
@@ -54,7 +53,6 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 
 extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
-extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
 
@@ -485,7 +483,7 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
     const int32_t level =
-        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
+        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_unk1968);
 }
 

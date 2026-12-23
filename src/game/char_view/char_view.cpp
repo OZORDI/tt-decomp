@@ -32,7 +32,6 @@
 extern float g_frameTimer[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
-extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 
@@ -287,7 +286,7 @@ void pongCharViewContext::OnDraw() {
         m_pHud->Draw();
     }
 
-    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    const lvlLevelMgr& levels = *g_pLevelMgr;
     lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 

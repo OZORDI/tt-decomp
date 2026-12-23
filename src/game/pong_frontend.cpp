@@ -132,7 +132,7 @@ xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {      // @ 0x8230CF90
 }
 
 void DrawBackground() {
-    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    const lvlLevelMgr& levels = *g_pLevelMgr;
     lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
     level->Draw();
 }
