@@ -100,6 +100,10 @@ set(SOURCES
     src/rage/grmodel/grm_shader_preset.cpp
     src/rage/grmodel/grm_shader_factory.cpp
     src/rage/grmodel/grm_shader_group.cpp
+    src/rage/grmodel/grm_geometry.cpp
+    src/rage/grmodel/grm_model.cpp
+    src/rage/grmodel/grm_setup.cpp
+    src/rage/mesh/msh_mesh.cpp
     src/rage/data/rage_dat.cpp
     src/rage/data/dat_parser.cpp
     src/rage/data/rage_xml.cpp
@@ -350,6 +354,11 @@ set(SOURCES
     src/game/player/pong_player_state.cpp
     src/game/player/pong_player_swing_tracker.cpp
     src/game/pong_render.cpp
+    src/game/pong_draw_bucket.cpp
+    src/game/pong_draw_callbacks.cpp
+    src/game/pong_graphics_manager.cpp
+    src/game/pong_post_effects.cpp
+    src/game/pong_reflections.cpp
     src/game/pong_scrn_trans_swipe.cpp
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/pong_scrn_trans_crossfade.cpp

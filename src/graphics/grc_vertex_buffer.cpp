@@ -12,6 +12,7 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
+extern "C" void  sysMemAllocator_Free(void* memory);                      // @ 0x82186228
 extern "C" void* sysMemAllocator_Allocate(void* size, size_t alignment);  // @ 0x821861A0
 extern "C" void* _crt_tls_fiber_setup(void);                              // @ 0x82566B78  returns the current thread id
 namespace rage {
@@ -295,6 +296,23 @@ bool grcVertexBuffer::Lock() {
         m_lockThreadId = AddressOf(_crt_tls_fiber_setup());
     }
     return m_bLocked;
+}
+
+/** Releases a buffer, unless it is a part of a resource file. */
+static void ReleaseBuffer(D3DBuffer* pBuffer) {
+    if (pBuffer != nullptr && (pBuffer->m_common & D3DResource::kD3DCreated) != 0) {
+        D3DResource_Release(pBuffer->AsResource());
+    }
+}
+
+/** grcVertexBuffer::~grcVertexBuffer @ 0x820EC748 | size: 0x8C - also frees the object */
+grcVertexBuffer::~grcVertexBuffer() {
+    delete m_pFormat;
+    if (m_pMemory != nullptr) {
+        sysMemAllocator_Free(m_pMemory);
+    }
+    ReleaseBuffer(m_pBuffer);
+    delete m_pAdjacency;
 }
 
 /** grcVertexBuffer::Unlock @ 0x82157628 | size: 0xB8 - returns whether the buffer is not locked any more */
@@ -794,4 +812,12 @@ bool grcIndexBuffer::Unlock() {
         m_bLocked = false;
     }
     return !m_bLocked;
+}
+
+/** Inlined in the original. */
+grcIndexBuffer::~grcIndexBuffer() {
+    if (m_pMemory != nullptr) {
+        sysMemAllocator_Free(m_pMemory);
+    }
+    ReleaseBuffer(m_pBuffer);
 }

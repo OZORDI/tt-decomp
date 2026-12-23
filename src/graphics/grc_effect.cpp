@@ -281,12 +281,12 @@ void grcEffect::SetVar(FXLHANDLE var, const float* pComponents) {
 }
 
 /** grcEffect::SetVar (seven pairs) @ 0x8215AC28 | size: 0x100 */
-void grcEffect::SetVar(FXLHANDLE var, const float (&pairs)[7][2]) {
+void grcEffect::SetVar(FXLHANDLE var, const float (*pPairs)[2]) {
     --m_globalVarCount;
     FXLConstant vectors[7];
     for (int i = 0; i < 7; ++i) {
-        vectors[i].f[0] = pairs[i][0];
-        vectors[i].f[1] = pairs[i][1];
+        vectors[i].f[0] = pPairs[i][0];
+        vectors[i].f[1] = pPairs[i][1];
         vectors[i].f[2] = 0.0f;
         vectors[i].f[3] = 0.0f;
     }

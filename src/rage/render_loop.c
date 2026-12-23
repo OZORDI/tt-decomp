@@ -776,7 +776,7 @@ void gameLoop_Shutdown_94B8(gameLoop* pLoop)
  *   6. Set default screen 1280×720, apply exe-name overrides.
  *   7. Query XGetVideoMode for hi-def / widescreen detection.
  *   8. Compute truncated refresh rate → m_fRefreshRate (+520).
- *   9. Allocate pongPostEffects → g_pPostEffects (SDA+25556).
+ *   9. Create the pongPostEffects → g_renderContext (0x826063D4).
  *  10. Create display device via rage_obj_factory → grcDisplay (84 bytes).
  *  11. Display-mode matching loop → m_nDisplayModeIdx (+512).
  *  12. Allocate physics world container (64 bytes) → g_pPhysicsWorld (0x8271A358).
@@ -817,12 +817,9 @@ extern void rage_InitializeNetSystem(void);  /* rage::InitializeNetSystem @ 0x82
  * Slot 1 = allocate(size, alignment). */
 extern void* g_pAllocator;  /* SDA+0 @ 0x82600000 — points to allocator table */
 
-/* pongPostEffects constructor — initialises post-processing effect chain
- * (bloom, color grading, etc.) in pre-allocated memory. @ 0x8213F160 */
-extern void* pongPostEffects_Create(void* pMem);
-
-/* Post-effects singleton @ 0x826063D4 */
-extern void* g_pPostEffects;
+/* A new pongPostEffects, see game/pong_post_effects.hpp. */
+extern void* pongPostEffects_Create(void);
+extern void* g_renderContext;  /* @ 0x826063D4 */
 
 /* Render config check for post-render enable @ 0x825CB720 (+4). */
 extern uint8_t g_postRenderConfig[8]; /* lbl_825CB720 */
@@ -1005,18 +1002,8 @@ void gameLoop_Init_8F30(gameLoop* pLoop, void* pConfig)
     g_initStateFlag = 0;
     grmShaderPreset_AllocArray(*(uint32_t*)(pCfg + 32));
 
-    /* 9. Allocate pongPostEffects (512 bytes, align 16). */
-    sysMemAllocator_InitThreadHeap();
-    {
-        rageVObj* allocObj = *(rageVObj**)((uint8_t*)g_pAllocator + 4);
-        void* pFxMem = ((sysMemAlloc_Fn)allocObj->vtable[1])(allocObj, 512, 16);
-
-        if (pFxMem != NULL) {
-            g_pPostEffects = pongPostEffects_Create(pFxMem);
-        } else {
-            g_pPostEffects = NULL;
-        }
-    }
+    /* 9. Create the post effects. */
+    g_renderContext = pongPostEffects_Create();
 
     /* Enable post-render if render config flag is set. */
     {

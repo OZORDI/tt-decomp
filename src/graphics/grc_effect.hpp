@@ -53,9 +53,14 @@ struct grcEffect {
     void SetVar(FXLHANDLE var, float value);                                               // @ 0x8215AA90
     /** As many components as the parameter has; the others are not meaningful. */
     void SetVar(FXLHANDLE var, const float* pComponents);                                  // @ 0x8215AB40
-    void SetVar(FXLHANDLE var, const float (&pairs)[7][2]);                                // @ 0x8215AC28
+    /** Array of seven vectors, of which only two components matter. */
+    void SetVar(FXLHANDLE var, const float (*pPairs)[2]);                                  // @ 0x8215AC28
     void SetVar(FXLHANDLE var, const FXLConstant& vector);                                 // @ 0x8215AD28
 
+    void SetVectors(FXLHANDLE var, const FXLConstant* pVectors, uint32_t count) {
+        --m_globalVarCount;
+        FXLEffect_SetVectorArray(m_pEffect, var, pVectors, count);
+    }
     void SetMatrix(FXLHANDLE var, const FXLConstant* pRows) {
         --m_globalVarCount;
         FXLEffect_SetMatrix(m_pEffect, var, pRows);

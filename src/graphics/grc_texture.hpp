@@ -113,7 +113,8 @@ struct grcResourceMap {
     }
 
     /** Constructor of a pointer in a file. Null in any object that is not a part of it. @ 0x82121B00 */
-    static void PlacePointer(void*& pointer) {
+    template <class T>
+    static void PlacePointer(T*& pointer) {
         if (GetCurrent() != nullptr && GetCurrent()->Contains(&pointer)) {
             GetCurrent()->Fixup(pointer);
         } else {
