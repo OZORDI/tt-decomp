@@ -116,11 +116,11 @@ phVec4 PointToWorld(const phMat44& matrix, const phVec4& point) {
 }
 
 const phMat44* PartMatrix(const void* instance, int32_t part) {
-    const phBoundLayout* bound = static_cast<const phInst*>(instance)->Bound();
+    const phBound* bound = static_cast<const phInst*>(instance)->Bound();
     if (bound->m_type != PH_BOUND_COMPOSITE) {
         return nullptr;
     }
-    return phGuestPtr<const phMat44>(static_cast<const phBoundCompositeLayout*>(bound)->m_pChildMatrices) + part;
+    return phGuestPtr<const phMat44>(static_cast<const phBoundComposite*>(bound)->m_pChildMatrices) + part;
 }
 
 /** Axis and angle of the turn from the wanted rotation of object A to the one that it has. */

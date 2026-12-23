@@ -10,6 +10,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cheats.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -28,7 +29,6 @@
 using namespace pongGuest;
 
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
-extern void*    g_pCharDataMgr;                    // @ 0x8271A2E4
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern uint32_t g_phFrameIndex;                    // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;              // @ 0x825C4898  the frame that is being drawn
@@ -39,7 +39,6 @@ extern void*    g_messageSinks[256];               // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[256];          // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[64];          // @ 0x825F3A68
 
-extern float gdSpin_GetRevolutions(const void* settings, uint32_t direction, int32_t swingType, bool isServe);    // @ 0x8220E1B0
 extern void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);     // @ 0x820C3DA0
 extern "C" uint32_t* util_PackColorRGBA(uint32_t* outColor, const float* rgba);         // @ 0x8223F840
 extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
@@ -75,8 +74,7 @@ const gdBallPredictData* BallPrediction() {
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isServe = (shot->m_flags & 0x1000) != 0;
-    return gdSpin_GetRevolutions(ReadGuestPtr<void>(g_pCharDataMgr, 0x14), shot->GetSpinDirection(),
-                                 shot->m_swingType, isServe) * kFullTurn;
+    return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
 }
 
 float Dot(const vec3& a, const vec3& b) {

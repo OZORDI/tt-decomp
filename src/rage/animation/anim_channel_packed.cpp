@@ -200,7 +200,7 @@ static bool AnimCurve_FitSegments(const float* values, int first, int last, floa
 // ── AnimCurveSegment ────────────────────────────────────────────────────────
 
 /** AnimCurveSegment::operator= @ 0x822476B0 | size: 0xB8 */
-AnimCurveSegment& AnimCurveSegment::operator=(const AnimCurveSegment& other) {
+void AnimCurveSegment::operator=(const AnimCurveSegment& other) {
     m_lastFrame = other.m_lastFrame;
     m_degree = other.m_degree;
     m_unk03 = other.m_unk03;
@@ -208,7 +208,6 @@ AnimCurveSegment& AnimCurveSegment::operator=(const AnimCurveSegment& other) {
     for (int i = 0; i <= m_degree; ++i) {
         m_coefficients[i] = other.m_coefficients[i];
     }
-    return *this;
 }
 
 /** AnimCurveSegment::Serialize @ 0x82247768 | size: 0x11C */

@@ -23,7 +23,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 extern gdReplayMgr* g_pReplayMgr;             // @ 0x8271A2EC  gdReplayMgr
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
-extern void* g_pPostPointMgr;                 // @ 0x8271A2FC  postPointMgr
 }
 
 using pongnet::PostEvent;
@@ -521,7 +520,7 @@ void ReplayEmoteMessage::Write(Buffer& buffer) {
 
 /** ReplayEmoteMessage::Use @ 0x823BD500 | size: 0x84 */
 void ReplayEmoteMessage::Use() {
-    static_cast<postPointMgr*>(g_pPostPointMgr)->m_emote.Set(m_isEmoteChosen, m_player);
+    g_pPostPointMgr->m_emote.Set(m_isEmoteChosen, m_player);
 
     auto* replays = g_pReplayMgr;
     if (m_isReplayChosen) {

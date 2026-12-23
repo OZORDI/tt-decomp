@@ -45,10 +45,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "rage/data/dat_base.hpp"
+
 // Forward declarations
 class fxHairGroup;
 class fxTrail;
 class gdGameData;
+class pongRemotePlayer;  // game/network/pong_remote_player.hpp
+struct aiPlayer;         // ai_player.hpp
+struct pongSwingTracker;  // pong_player_internal.hpp
 struct pongCreature;
 struct pcrCreature;
 struct pcrSwingBlender;
@@ -222,8 +227,7 @@ struct pongServeMeter {
 };
 
 /** Values for the shaders of a player. The two sources are not identified. */
-struct pongPlayerShaderParams {
-    uint8_t     _pad00[4];      // +0x00
+struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
     pongPlayer* m_player;       // +0x04
     const void* m_unk08;        // +0x08
     const void* m_unk0C;        // +0x0C
@@ -242,6 +246,10 @@ struct pongPlayerShaderParams {
     /** Gives the values to the shaders of the player. */
     void Apply() const;
 };
+
+static_assert(sizeof(void*) != 4 || (offsetof(pongPlayerShaderParams, m_player) == 0x04
+                                     && offsetof(pongPlayerShaderParams, m_unk3C) == 0x3C),
+              "pongPlayerShaderParams layout");
 
 /** A call that waits until something else has happened. */
 struct pongDeferredCall {
@@ -268,7 +276,9 @@ struct pongPlayer {
     uint32_t            m_unk00C;            // +0x00C
     uint32_t*           m_pBody;             // +0x010  body/transform (float at +12 = speed)
     uint8_t             m_bActive;           // +0x014
-    uint8_t             _pad015[7];          // +0x015
+    uint8_t             _pad015[3];          // +0x015
+    uint8_t             m_unk018;            // +0x018  set when the player is hidden by message 0x837
+    uint8_t             _pad019[3];          // +0x019
     void*               m_pParent;           // +0x01C  (player state) owner passed to the animation nodes
     uint32_t            m_unk020;            // +0x020  (player state) start of an embedded animation list
     uint8_t             m_unk024;            // +0x024
@@ -301,7 +311,7 @@ struct pongPlayer {
     void*               m_pDrawData;         // +0x1BC (+444) draw/render data object
     uint32_t            m_unk1C0;            // +0x1C0  guest address of the ball object
     pongCreature*       m_creature;          // +0x1C4  the body of this player
-    uint32_t            m_unk1C8;            // +0x1C8
+    float               m_serveTargetZ;      // +0x1C8  set by pongPlayer_Serve; no reader is known
     int32_t             m_playMode;          // +0x1CC  written by pongPlayer_SetPlayMode; 2, 3 and 4 allow a swing
     int32_t             m_inputSlotIdx;      // +0x1D0 (+464) — player's button/input slot index
     int32_t             m_unk1D4;            // +0x1D4  -1 after a full reset; cleared by Deactivate
@@ -315,9 +325,9 @@ struct pongPlayer {
     uint8_t             _pad1E3[1];          // +0x1E3
     float               m_unk1E4;            // +0x1E4  compared with the target of a shot, like m_unk1E8
     float               m_unk1E8;            // +0x1E8
-    void*               m_pSwingTracker;     // +0x1EC  pongSwingTracker
-    void*               m_pActionState;      // +0x1F0  aiPlayer
-    void*               m_pMessageHandler;   // +0x1F4  serve flag at +0x16B
+    pongSwingTracker*   m_pSwingTracker;     // +0x1EC
+    aiPlayer*           m_pActionState;      // +0x1F0
+    pongRemotePlayer*   m_pMessageHandler;   // +0x1F4
     uint8_t             _pad1F8[5616];       // +0x1F8  pongHitTiming
     float               m_unk17E8;           // +0x17E8
     uint32_t            m_unk17EC;           // +0x17EC
@@ -484,7 +494,7 @@ struct pongPlayer {
     // ── Shots and serves (pong_player_shot.cpp) ────────────────────────
     void UpdateSwingTrajectory();                         // @ 0x82192CD0
     void InitMovementAndContact();                        // @ 0x82195D50
-    void UpdateServeSpeed();                              // @ 0x8218CD48
+    void UpdateAlpha();                                   // @ 0x8218CD48
     void ResetServePosition();                            // @ 0x821936D8
     void UpdateOpponentSwingTiming(float swingDir, float swingPower); // @ 0x82193738
     void SendServeOrMovementMessage(vec3* targetVec,

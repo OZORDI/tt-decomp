@@ -6,6 +6,7 @@
  */
 
 #include "game/player/pong_player_internal.hpp"
+#include "game/player/player_char_data.hpp"
 #include "game/camera/pong_camera.hpp"
 
 #include <cmath>
@@ -46,8 +47,8 @@ float Mix(float from, float to, float amount) {
     return __builtin_fmaf(to - from, amount, from);
 }
 
-const float* CharacterStats(int32_t slot) {
-    return ReadGuestPtr<float>(plrPlayerMgr_GetCharData(g_pGameData, slot), 0x28);
+const gdPlyrAttr& CharacterStats(int32_t slot) {
+    return *GetPlayerCharData(slot).m_pAttributes;
 }
 
 }  // namespace
@@ -197,29 +198,27 @@ int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity) {
  * direction; between two directions it is the mean of both. 0 without spin.
  */
 float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity) {
-    // Statistics of a character by the way of the spin.
-    constexpr int kUp = 4, kDown = 5, kSide = 7;   // +0x10, +0x14, +0x1C
     const int32_t slot = g_currentInputSlot;
     switch (pongShot_GetSpinOctant(spin, velocity)) {
-    case 0: return CharacterStats(slot)[kUp];
+    case 0: return CharacterStats(slot).m_topSpin;
     case 1: {
-        const float up = CharacterStats(slot)[kUp];
-        return (CharacterStats(slot)[kSide] + up) * 0.5f;
+        const float up = CharacterStats(slot).m_topSpin;
+        return (CharacterStats(slot).m_sidespin + up) * 0.5f;
     }
-    case 2: return CharacterStats(slot)[kSide];
+    case 2: return CharacterStats(slot).m_sidespin;
     case 3: {
-        const float down = CharacterStats(slot)[kDown];
-        return (CharacterStats(slot)[kSide] + down) * 0.5f;
+        const float down = CharacterStats(slot).m_backSpin;
+        return (CharacterStats(slot).m_sidespin + down) * 0.5f;
     }
-    case 4: return CharacterStats(slot)[kDown];
+    case 4: return CharacterStats(slot).m_backSpin;
     case 5: {
-        const float down = CharacterStats(slot)[kDown];
-        return (CharacterStats(slot)[kSide] + down) * 0.5f;
+        const float down = CharacterStats(slot).m_backSpin;
+        return (CharacterStats(slot).m_sidespin + down) * 0.5f;
     }
-    case 6: return CharacterStats(slot)[kSide];
+    case 6: return CharacterStats(slot).m_sidespin;
     case 7: {
-        const float up = CharacterStats(slot)[kUp];
-        return (CharacterStats(slot)[kSide] + up) * 0.5f;
+        const float up = CharacterStats(slot).m_topSpin;
+        return (CharacterStats(slot).m_sidespin + up) * 0.5f;
     }
     default: return 0.0f;
     }

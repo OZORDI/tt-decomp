@@ -94,7 +94,7 @@ bool phBox_ClipLine(const float* start, const float* delta, const float* halfExt
 int phBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* boxMin, const phVec4* boxMax,
                       float* outFirst, phVec4* outFirstNormal, int* outFirstSide, float* outLast,
                       phVec4* outLastNormal, int* outLastSide);                              // @ 0x8223EA10
-int phCentredBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* halfExtents, float* outFirst,
+int phCenteredBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* halfExtents, float* outFirst,
                              phVec4* outFirstNormal, int* outFirstSide, float* outLast, phVec4* outLastNormal,
                              int* outLastSide);                                              // @ 0x8223EA90
 
