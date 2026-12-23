@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "physics/ph_bound_layout.hpp"
 #include "physics/ph_physics.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/data/dat_base.hpp"
@@ -164,6 +165,14 @@ struct pongCreature : rage::datBase, phUpdateObject {
     void LookupHashValue(AnimClip** outClip, const int32_t* index) const;    // @ 0x820C79F0
     void FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const;      // @ 0x820C7990
 };
+PH_CHECK_OFFSET32(pongCreature, m_updateMode, 0x20);   // +0x10 in phDemoObject, which is at +0x10
+PH_CHECK_OFFSET32(pongCreature, m_type, 0xA0);
+PH_CHECK_OFFSET32(pongCreature, m_animBlock, 0xBC);
+PH_CHECK_OFFSET32(pongCreature, m_playerIndex, 0xCC);
+PH_CHECK_OFFSET32(pongCreature, m_lookAtController, 0xF8);
+PH_CHECK_OFFSET32(pongCreature, m_pendingTeleport, 0x110);
+PH_CHECK_OFFSET32(pongCreature, m_unk166, 0x166);
+
 
 /** Moves an instance and its creature's pose at once. @ 0x820C8FA8 */
 void pongCreatureInst_SetMatrix(pongCreatureInst* instance, const float* matrix);
