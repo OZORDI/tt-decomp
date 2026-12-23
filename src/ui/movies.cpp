@@ -77,7 +77,7 @@ void gdMovieData::RegisterFields() {
 
 /** gdMovieData::GetTypeName @ 0x82305A78 | size: 0xC */
 const char* gdMovieData::GetTypeName() const {
-    return "gdMovieData";
+    return "Movie";
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
