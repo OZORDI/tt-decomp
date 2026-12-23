@@ -9,6 +9,7 @@
 #include "../camera/inline_cinematics.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "rage/sys_param.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
@@ -28,7 +29,7 @@ private:
     uint8_t m_unk000[0x390];
 };
 
-extern const char* g_optionForceSpectator[4];  // @ 0x825D1768
+extern sysParam g_forceSpectator;  // @ 0x825D1768
 rage::audMatrix g_audListenerMatrix;                              // @ 0x82619880
 
 static constexpr float kPlayer3dMinimumDistance = 150.0f;
@@ -63,7 +64,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
 
     rage::audMatrix listener = *pCamera;
     const rage::audVector cameraPosition = listener.m_position;
-    if (g_gameLogicType != 2 && !g_optionForceSpectator[1]) {
+    if (g_gameLogicType != 2 && !g_forceSpectator.IsSet()) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         const auto* const pActiveCamera = static_cast<const pongAudioCameraView*>(g_pMatchConfig);
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {

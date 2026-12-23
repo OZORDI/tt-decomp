@@ -263,8 +263,3 @@ bool IsMidGame(void*, int player) {
     const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
     return score->m_points[player] == middle && score->m_points[1 - player] < middle;
 }
-
-/** The name the network code calls SendMessages by. */
-void pg_0DD0(void* score) {
-    static_cast<MatchScore*>(score)->SendMessages();
-}

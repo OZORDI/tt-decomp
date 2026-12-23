@@ -32,7 +32,6 @@ void PostGameMessagef(int messageId, int targets, const char* format, ...);     
 /** Forgets the path of the ball. `caller` is only for the message. */
 void game_3860(void* gameState, int unused, const char* caller);                // @ 0x821D3860
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
-extern "C" void gdGameData_GetPlayerArea(void* slots, int playerIndex, void* lower, void* upper);  // @ 0x821C9CD0
 
 namespace {
 
@@ -461,7 +460,7 @@ void gmLogicSwingPractice::CreateStates(void* /*argument*/) {
 
     float lower[4];
     float upper[4];
-    gdGameData_GetPlayerArea(g_pGameData, 0, lower, upper);
+    g_pGameData->GetPlayerArea(0, lower, upper);
     m_playerPosition[1] = 0.0f;
     m_playerPosition[0] = (upper[0] + lower[0]) * 0.5f;
     m_playerPosition[2] = (upper[2] + lower[2]) * 0.5f;

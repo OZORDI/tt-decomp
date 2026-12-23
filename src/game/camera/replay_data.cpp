@@ -10,15 +10,15 @@
 
 #include "anim/clip_player.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern void* g_pReplayMgr;                   // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_unk8260648C;                // @ 0x8260648C  samples are not blended
-extern void* g_pGameData;                    // @ 0x825EAB28
+extern class gdGameData* g_pGameData;       // @ 0x825EAB28
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 
-extern "C" bool io_Input_poll_9D68(void* pGameData);    // @ 0x821C9D68
 void PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 
 namespace {
@@ -263,7 +263,7 @@ void gdReplayMgr::Sample(float time) {
     time = Clamp(time);
     m_players[0].Sample(time);
     m_players[1].Sample(time);
-    if (io_Input_poll_9D68(g_pGameData)) {
+    if (g_pGameData->IsOnlineMatch()) {
         m_ball.Sample(time);
     } else {
         m_ball.SampleWithBounces(time);

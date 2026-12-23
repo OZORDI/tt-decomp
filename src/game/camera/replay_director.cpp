@@ -17,6 +17,7 @@
 #include "pong_camera_graph.hpp"
 #include "rage/sys_param.hpp"
 #include "replay_data.hpp"
+#include "game/data/gd_game_data.hpp"
 
 extern uint32_t g_pReplayMgr;                // @ 0x8271A2EC  guest address of the gdReplayMgr
 extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
@@ -60,7 +61,7 @@ pongBallInstance* GetBall() {
 }
 
 uint8_t GetCourtSide(int32_t playerId) {
-    return static_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerId];
+    return reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_courtSide[playerId];
 }
 
 /** The events know a player by the side of the table; 1 is positive Z. */
@@ -257,7 +258,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgBall::kCollidePlayerSoft:
         case msgBall::kCollidePlayerHard:
-            if (!static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData))) {
+            if (!g_pGameData->IsOnlineMatch()) {
                 const int32_t player = GetSideOfSender(message);
                 AddEvent()->SetPlayerCollide(player);
             }

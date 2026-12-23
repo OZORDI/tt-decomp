@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -245,7 +246,7 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
  */
 void pongSwingTracker::ApplyAim(const float* playerPosition) {
     vec3 lower, upper;
-    gdGameData_GetPlayerArea(g_pGameData, m_pOwner->m_inputSlotIdx, &lower, &upper);
+    g_pGameData->GetPlayerArea(m_pOwner->m_inputSlotIdx, &lower.x, &upper.x);
     const float centre = __builtin_fmaf(upper.x - lower.x, 0.5f, lower.x);
     const float sideways = (playerPosition[0] - centre) / (std::fabs(lower.x - upper.x) * 0.5f);
 

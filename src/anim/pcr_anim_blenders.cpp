@@ -304,7 +304,7 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     constexpr float kMovingThreshold = 0.1f;  // @ 0x8202CFE8
 
     const pongMover* mover = m_creature->m_mover;
-    const CreatureSlots* slots = static_cast<const CreatureSlots*>(g_pGameData);
+    const CreatureSlots* slots = reinterpret_cast<const CreatureSlots*>(g_pGameData);
     const float side = slots->m_courtSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
     const bool isMoving = side * mover->m_inputX > kMovingThreshold || side * mover->m_inputZ > kMovingThreshold;
 
@@ -349,7 +349,7 @@ bool pcrPostPointBlender::HasClip() const {
 int32_t pcrPostPointBlender::SelectEmote() const {
     const float emotion = static_cast<const MatchEmotionView*>(g_pIntensityMgr)->m_emotion[m_playerIndex];
     const float* creatureMatrix =
-        static_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[m_playerIndex];
+        reinterpret_cast<const CreatureSlots*>(g_pGameData)->m_creatureMatrix[m_playerIndex];
 
     int32_t best = -1;
     float bestEmotion = 0.0f;

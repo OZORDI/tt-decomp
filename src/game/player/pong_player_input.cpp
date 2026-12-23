@@ -5,6 +5,7 @@
 
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cmath>
 
@@ -45,7 +46,7 @@ float ControllerRecord_GetStickValue(const ControllerRecord* record, int button)
  */
 bool pongPlayer_5B60_gen(const pongPlayer* player) {
     const pongMatchSlots* slots = MatchSlots();
-    if (static_cast<uint8_t>(io_Input_poll_9D68(g_pGameData)) != 0 || slots->m_unk014 > 0)
+    if (g_pGameData->IsOnlineMatch() || slots->m_unk014 > 0)
         return false;
     return slots->m_controlMode[player->m_inputSlotIdx] == 1 && slots->m_unk159 != 0;
 }
@@ -164,23 +165,6 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
         ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
         record->ApplyLayout(flip, pongPlayer_7CC0_g(g_pMatchConfig));
     }
-}
-
-/**
- * pongPlayer_9C60_g @ 0x821C9C60 | size: 0x70
- *
- * Stores a value at +0x08 of a slot's controller record and applies the
- * slot's court side to it. Does nothing for a slot without a record.
- */
-void pongPlayer_9C60_g(void* slots, int slot, uint32_t value) {
-    const int32_t setting     = pongPlayer_7CC0_g(g_pMatchConfig);
-    const int32_t recordIndex = PlayerRecordIndex(slot);
-    if (recordIndex < 0 || recordIndex >= 4)
-        return;
-
-    ControllerRecord* record = PlayerRecord(recordIndex);
-    record->m_layout = value;
-    record->ApplyLayout(static_cast<pongMatchSlots*>(slots)->m_side[slot], setting);
 }
 
 /**

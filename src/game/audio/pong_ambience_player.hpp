@@ -171,6 +171,7 @@ public:
 
 private:
     bool IsHomeLevel(int32_t player) const;                        // @ 0x821BC110
+    bool IsAgainstHomePlayer(int32_t player) const;
     bool IsFavourite(int32_t player) const;                        // @ 0x821BC160
 };
 static_assert(offsetof(pongAmbiencePlayer, m_reaction) == 0x1D8 || sizeof(void*) != 4, "layout");
