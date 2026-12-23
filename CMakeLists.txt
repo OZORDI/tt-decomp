@@ -432,6 +432,7 @@ set(SOURCES
     src/game/network/pong_net_round_robin_data.cpp
     src/game/network/pong_net_spectate_request.cpp
     src/game/network/pong_net_statistics.cpp
+    src/rage/network/rl_stats_reader.cpp
     src/rage/network/rl_stats_writer.cpp
     src/game/network/pong_gamer_settings.cpp
     src/game/network/pong_net_gamer_data.cpp

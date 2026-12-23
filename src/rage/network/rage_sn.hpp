@@ -797,15 +797,6 @@ struct NotifyHandler {
 
 } // namespace rage::generated_rtti::VrlSessionFinderNotifierX
 
-namespace rage::generated_rtti::VrlStatsReaderNotifierX {
-
-// ── rage::X::rage::VrlStatsReader::?$rlNotifier::NotifyHandler  [vtable @ 0x82064F44] ──────────────────────────
-struct NotifyHandler {
-    void**      vtable;           // +0x00
-};
-
-} // namespace rage::generated_rtti::VrlStatsReaderNotifierX
-
 namespace rage {
 
 // ── rage::hsmContext  [vtable @ 0x82073F08] ──────────────────────────
@@ -950,11 +941,6 @@ struct SessionWorker {
 } // namespace rage::rlSession_nested
 
 namespace rage {
-
-// ── rage::rlStatsView  [vtable @ 0x82068198] ──────────────────────────
-struct rlStatsView {
-    void**      vtable;           // +0x00
-};
 
 // ── rage::snArbMachine  [vtable @ 0x820733FC] ──────────────────────────
 struct snArbMachine {
