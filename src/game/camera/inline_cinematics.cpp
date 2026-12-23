@@ -8,13 +8,13 @@
 #include <cmath>
 #include <cstring>
 
+#include "game/pong_motion_blur.hpp"
 #include "match_camera.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
 extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
-extern "C" uint32_t g_grcDevicePtr;          // @ 0x8260637C  guest address
 
 int32_t      phBoundCapsule_7D90_g(void* pActiveCamera);        // @ 0x821E7D90  the shot in the set of shots in use
 void         PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -41,8 +41,7 @@ void Post(InlineMessage message) {
 
 /** The picture of this frame has nothing to do with the last one. */
 void MarkFrameAsCut() {
-    constexpr int kIsCutOffset = 0x91;
-    reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + kIsCutOffset] = 1;
+    g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
 float NotNegative(float value) {

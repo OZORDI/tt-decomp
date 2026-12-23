@@ -55,6 +55,8 @@ netClockTime GetRequestTime() {
 // snMessageHandler, NetworkClient
 // ─────────────────────────────────────────────────────────────────────────────
 
+static constexpr int kEventHandlers = 0x6C;   // in a session
+
 /** snMessageHandler::~snMessageHandler @ 0x822EDA60 | size: 0x78 */
 snMessageHandler::~snMessageHandler() {
     constexpr int kHandlerList = 0x2A0;
@@ -62,6 +64,46 @@ snMessageHandler::~snMessageHandler() {
         snNotifyHandler_Unregister(&Field<uint8_t>(m_pManager, kHandlerList), this);
         m_pManager = nullptr;
     }
+}
+
+/** snSessionEventHandler::~snSessionEventHandler @ 0x822F9888 | size: 0x74 */
+snSessionEventHandler::~snSessionEventHandler() {
+    if (m_pList != nullptr) {
+        snNotifyHandler_Unregister(m_pList, this);
+        m_pList = nullptr;
+    }
+}
+
+/** snSessionEventHandler::Register @ 0x822EDAD8 | size: 0x80. After the other handlers. */
+void snSessionEventHandler::Register(void* session, snSessionEventHandler* handler) {
+    constexpr int kFirst = 0x04, kLast = 0x08, kCount = 0x0C;
+    void* list = &Field<uint8_t>(session, kEventHandlers);
+    auto& first = Field<uint32_t>(list, kFirst);
+    auto& last = Field<uint32_t>(list, kLast);
+
+    if (first != 0) {
+        auto* previous = static_cast<snSessionEventHandler*>(pongnet::FromGuest(last));
+        handler->m_pNext = previous->m_pNext;
+        if (handler->m_pNext != nullptr) {
+            handler->m_pNext->m_pPrevious = handler;
+        } else {
+            last = pongnet::ToGuest(handler);
+        }
+        previous->m_pNext = handler;
+        handler->m_pPrevious = previous;
+    } else {
+        first = pongnet::ToGuest(handler);
+        last = pongnet::ToGuest(handler);
+        handler->m_pPrevious = nullptr;
+        handler->m_pNext = nullptr;
+    }
+    ++Field<int32_t>(list, kCount);
+    handler->m_pList = list;
+}
+
+void snSessionEventHandler::Unregister(void* session) {
+    snNotifyHandler_Unregister(&Field<uint8_t>(session, kEventHandlers), this);
+    m_pList = nullptr;
 }
 
 /** NetworkClient::DispatchMessage @ 0x823A9B10 | size: 0x10 */
@@ -118,11 +160,6 @@ void LogicNetworkClient::ResetBase() {
     }
     m_onReset.Invoke(this);
     m_acks.ReleaseAll();
-}
-
-/** LogicNetworkClient::GetUnk34Value @ 0x8239DF58 | size: 0x28 */
-int LogicNetworkClient::GetUnk34Value() const {
-    return m_pGameLogic != nullptr ? m_pGameLogic->GetUnk() : 0;
 }
 
 /**

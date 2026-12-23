@@ -121,9 +121,4 @@ void SendToOtherSessionMembers(PongNetMessage& message) {
     }
 }
 
-void SendToAllMembers(PongNetMessage& message) {
-    SendToMatchMembers(message);
-    SendToOtherSessionMembers(message);
-}
-
 } // namespace pongnet

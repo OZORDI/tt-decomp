@@ -76,7 +76,7 @@ public:
 
     netMatchSetup m_setup;                  // +0x08
     netGamerId    m_gamers[2];              // +0x10
-    int32_t       m_unk40 = -1;             // +0x40  stored in the local gamer (0x823B4E80)
+    int32_t       m_tournamentMatch = -1;   // +0x40  number of the match
 
 private:
     void Apply();                           // @ 0x823BB888

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "game/network/pong_net_message.hpp"
+#include "game/network/pong_net_round_robin_data.hpp"
 
 // ── loading and state synchronisation ───────────────────────────────────────
 
@@ -130,7 +131,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BF2C8
     void Use() override {}
 
-    bool          m_unk08;                  // +0x08  not initialised
+    bool          m_isHost;                 // +0x08  the sender is the host, not initialised
     netMatchState m_matchState;             // +0x0C
 };
 
@@ -246,12 +247,19 @@ public:
     netCallback   m_onUse;                  // +0x18  not sent, so empty in a received message
 };
 
-/** Body of MatchScoreMessage. Sent as raw bytes; constructor @ 0x823C7F80. */
+/** Result of a tournament match. Sent as raw bytes; constructor @ 0x823C7F80. */
 struct netMatchScore {
-    uint32_t m_unk00;                       // +0x00  not initialised
-    uint32_t m_unk04[19] = {};              // +0x04
-    int32_t  m_unk50 = -1;                  // +0x50
-    int32_t  m_unk54 = 0;                   // +0x54
+    enum Result : int32_t { kRunning = 0, kHomeWon = 1, kAwayWon = 2, kTie = 3 };
+
+    int32_t m_match;                        // +0x00  number in netRoundRobinData, not initialised
+    int32_t m_gameCount = 0;                // +0x04
+    int32_t m_homePoints[8] = {};           // +0x08  in each game
+    int32_t m_awayPoints[8] = {};           // +0x28
+    int32_t m_homeGames = 0;                // +0x48  won
+    int32_t m_awayGames = 0;                // +0x4C
+    int16_t m_homePlayer = -1;              // +0x50
+    int16_t m_awayPlayer = -1;              // +0x52
+    int32_t m_result = kRunning;            // +0x54
 };
 static_assert(sizeof(netMatchScore) == 0x58, "wrong netMatchScore layout");
 
@@ -291,7 +299,7 @@ public:
     void Use() override {}
 
     // None of these is initialised. All are sent as raw bytes.
-    int32_t m_unk08;                        // +0x08  becomes kGamerUnk48 of the local gamer
+    int32_t m_match;                        // +0x08  number of the match in a tournament
     int32_t m_opponentIndex;                // +0x0C  in the first session
     bool    m_isSenderHost;                 // +0x10
 };

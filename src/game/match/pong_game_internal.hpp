@@ -17,7 +17,6 @@ extern "C" {
     void gdGameData_CalculateVariation(void* gdData, uint32_t r4, uint32_t r5, uint32_t r6, int32_t r7);
     void* xmlNodeStruct_GetChild(void* r3, uint32_t r4);
     void game_7208(void* r3);
-    void PongNetExhibitionCoordinator_2BA8_g(void* r3);
     // atSingleton lookup — reads/writes a slot into sp+112 via r5 out-ptr.
     // Signature matches raw ppcrecomp trampoline: (this, key, outSlot).
     void atSingleton_E998_g(void* r3, const char* key, void* outSlot);
@@ -41,7 +40,6 @@ extern "C" {
     uint32_t atSingleton_D070_g(void* ctx, uint32_t r4, uint32_t r5);  // @ 0x822ED070 — bit-query
     void     atSingleton_CBE0_g(void* r3, void* event, void* arg, int r6, int r7, int r8, void* payload);  // @ 0x822ECBE0 — UI modal enqueue (big argpack)
     void     atSingleton_CB90_g(void* r3);                        // @ 0x822ECB90 — finish UI enqueue
-    uint32_t util_CF10(void* coord);                              // @ 0x823ACF10 — tourney join probe
 }
 
 // External globals
@@ -49,7 +47,7 @@ extern void* g_pGameData;              // @ 0x825eab28
 extern void* g_pAIDataMgr;             // @ 0x8271A330
 extern void* g_pHelpTipsManager;       // @ 0x8271A338 — match-logic arg passed to game_7208
 extern void* g_pLiveManager; // @ 0x8271A7B0
-extern int   g_pongMenuPendingState;   // @ 0x825C9A6C — pending sub-menu state (2 = net exhibition)
+extern "C" int32_t lbl_825C9A2C;       // @ 0x825C9A2C  network mode: -1 without a network, 2 in a network match
 extern const float kFloatZero;         // @ 0x8202D110 — shared 0.0f rodata constant
 
 // Globals additionally referenced by the 7 lifted vtable slots.
