@@ -80,9 +80,7 @@ static int pongPlayerState_GetSelectedSlot(const pongPlayerState* state) {
 
 // ── netSwingPlan ────────────────────────────────────────────────────────────
 
-netSwingPlan::netSwingPlan() {
-    m_plan.Construct();
-}
+netSwingPlan::netSwingPlan() = default;
 
 bool netSwingPlan::IsReady() {
     return pongPlayer_IsLocoStateReady(&m_plan);

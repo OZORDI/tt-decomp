@@ -7,6 +7,7 @@
 
 #include <algorithm>
 
+#include "../match/match_timing.hpp"
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
 
@@ -18,7 +19,7 @@ extern "C" void nop_8240E6D0(const char* format, ...);
 namespace {
 
 float GetNow() {
-    return *reinterpret_cast<const float*>(static_cast<const uint8_t*>(g_pongMatchTiming) + 0x30);
+    return static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
 }
 
 /** With the normal pace every frame is recorded. In slow motion some are left out. */

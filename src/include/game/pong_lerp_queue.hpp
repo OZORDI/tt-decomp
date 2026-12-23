@@ -310,6 +310,7 @@ bool IsFiniteVector(const vec3* vector);                                 // @ 0x
 
 struct SwingPlan;    // anim/pcr_swing.hpp
 struct pcrSwingSet;
+struct pcrSwingSolver;
 
 void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime);     // @ 0x820D6EE0
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
@@ -338,7 +339,7 @@ bool pongLerpPoint_FindNeighborIndices(pongLerpPointRing* ring, float time, int3
 void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point);  // @ 0x821CF298
 void pongLerpPoint_RemoveAt(pongLerpPointRing* ring, int32_t index);           // @ 0x821CE910
 void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point);  // @ 0x821CE780
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
+void pongLerpQueue_ProcessLargeUpdate(const pcrSwingSolver* owner, SwingPlan* state,
                                       const pcrSwingSet* clip,
                                       const pongLerpEntry* snapshot, float delay,
                                       float compareLeft, float compareRight);  // @ 0x820D8898
