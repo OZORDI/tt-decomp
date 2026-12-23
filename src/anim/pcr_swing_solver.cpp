@@ -24,6 +24,7 @@
 
 using namespace pongGuest;
 
+class gdBallFudgeMgr;
 extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
 extern float    g_phDefaultDensity;        // @ 0x825C4890  0.3
 extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
@@ -32,7 +33,7 @@ extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
 extern vec3     g_kCourtBoxInnerMax;       // @ 0x82607230
 extern vec3     g_kCourtBoxInnerMin;       // @ 0x82607240
 extern void*    g_pGameLogic;              // @ 0x8260639C  network coordinator
-extern uint32_t g_ballTuning;              // @ 0x8271A300  guest address, see SearchRange
+extern gdBallFudgeMgr* g_ballTuning;       // @ 0x8271A300  see SearchRange
 
 SwingBallPath g_swingBallPath;             // @ 0x82606970
 float    g_swingStick[2][2];               // @ 0x82606960  X and Z of the stick of each player
@@ -98,7 +99,7 @@ struct SearchRange {
 };
 const SearchRange& RangeOfZone(int32_t hitZone) {
     const int32_t zone = hitZone < 0 ? 0 : hitZone > HIT_ZONE_LAST ? HIT_ZONE_LAST : hitZone;
-    return *GuestPtr<SearchRange>(GuestPtr<uint32_t>(g_ballTuning)[zone + 5]);
+    return *GuestPtr<SearchRange>(reinterpret_cast<uint32_t*>(g_ballTuning)[zone + 5]);
 }
 
 bool LeavesRange(float value, float lower, float upper) {
@@ -544,7 +545,7 @@ void TableBox_Update(const vec3* position) {
         Vector_RotateY(&origin.x, kPi);
 
     const float halfLength = TableDims()->m_extentZ * 0.5f;
-    const void* net = GuestPtr<void>(*GuestPtr<uint32_t>(g_gameBallStatePtr));
+    const void* net = *g_gameBallStatePtr;
     const float netHeight = net
         ? FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(net, 0x04), 0x0C), 0x08) : 0.0f;
 

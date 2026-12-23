@@ -22,7 +22,7 @@ TT_ALIGN16 uint8_t g_recoveryPlayback[2 * 0x50] = {0};  // @ 0x82619990  one rec
 int32_t g_gameLogicType = -1;  // @ 0x825C9A2C
 const float g_columnSpeeds[3] = {5.0f, 1e+01f, 15.0f};  // @ 0x825C76DC
 void* g_pongMatchTiming = NULL;  // @ 0x8271A2E8
-uint32_t g_gameBallStatePtr = 0u;  // @ 0x8271A2F4  guest address
+void* g_gameBallStatePtr = NULL;  // @ 0x8271A2F4  points to a pointer to the ball
 void* g_pGlobalClock = NULL;  // @ 0x8271A304
 void* g_pCamShotMgr = NULL;  // @ 0x8271A318  the camera shot manager
 void* g_pMatchConfig = NULL;  // @ 0x8271A32C  the active camera record
@@ -42,7 +42,7 @@ uint32_t g_pairBroadphaseScratch[0x42B8 / 4] = {
 TT_ALIGN16 float g_lastNetHitVelocity[4] = {0};  // @ 0x82619D00
 uint8_t g_unk8260648C = 0;  // @ 0x8260648C
 uint8_t g_pongBallHitDataIsServe = 0;  // @ 0x8260648D
-uint32_t g_activeBallNodePtr = 0u;  // @ 0x82606570  guest address
+void* g_activeBallNodePtr = NULL;  // @ 0x82606570  gmBallNode
 TT_ALIGN16 float g_kCourtBoxInnerMax[4] = {0};        // @ 0x82607230
 TT_ALIGN16 float g_kCourtBoxInnerMin[4] = {0};        // @ 0x82607240
 TT_ALIGN16 float g_kCourtBoxOuterMax[4] = {0};        // @ 0x82607220
@@ -56,7 +56,7 @@ float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are ke
 
 uint32_t g_prngState[2] = {1u, 0x00010001u};  // @ 0x825CA2C8  multiply-with-carry state: value, carry
 TT_SAME_OBJECT(g_randomState, g_prngState);
-void* g_pReplayMgr = NULL;  // @ 0x8271A2EC  game data; some users read a guest address
+void* g_pReplayMgr = NULL;  // @ 0x8271A2EC  gdReplayMgr
 void* g_pSceneGraph = NULL;  // @ 0x8271A820  the sgSceneGraph
 void* g_pCharEmotionManager = NULL;  // @ 0x8271A2F0
 void* g_pBallPredictManager = NULL;  // @ 0x8271A2F8
@@ -96,7 +96,7 @@ void* g_pGameLogic = NULL;  // @ 0x8260639C  gmLogic of the running match, may b
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30
 void* g_pLevelMgr = NULL;   // @ 0x82606564
-void* g_pPhLevel = NULL;    // @ 0x826065E4  physics level; some users read a guest address
+void* g_pPhLevel = NULL;    // @ 0x826065E4  physics level
 void* g_pCameraMgr = NULL;  // @ 0x8260641C  camera manager
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* g_pBallRobot = NULL;  // @ 0x826063A4
@@ -426,7 +426,7 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 // Match, serve meter and graphics.
 // ============================================================================
 
-uint32_t g_ballTuning = 0u;       // @ 0x8271A300  guest address
+void*    g_ballTuning = NULL;     // @ 0x8271A300  gdBallFudgeMgr
 void* g_pMatchHud = NULL;         // @ 0x82606610
 void* lbl_8271A398 = NULL;        // @ 0x8271A398  settings of the effects
 float g_spinTilt = 0.0f;          // @ 0x82606498

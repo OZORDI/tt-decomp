@@ -289,7 +289,7 @@ void pongBallInstance::HandleMessage(void* baseB, const uint16_t* message) {
     auto* const ball = reinterpret_cast<pongBallInstance*>(static_cast<uint8_t*>(baseB) - 0x50);
     uint32_t& hitFlags = FieldAt<uint32_t>(GuestPtr<void>(ball->m_pArchetype), 0x14);
     const auto isInactive = [ball] {
-        return (ReadGuestPtr<uint8_t>(GuestPtr<void>(g_pPhLevel), 0x1C)[ball->m_levelIndex] & 7) == 0;
+        return (ReadGuestPtr<uint8_t>(g_pPhLevel, 0x1C)[ball->m_levelIndex] & 7) == 0;
     };
     const auto takeFromPhysics = [&](uint32_t flags) {
         if (isInactive())
@@ -375,7 +375,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     if (Prediction().m_count <= 0)
         return;
 
-    if (LevelState(GuestPtr<void>(g_pPhLevel), m_levelIndex) != PH_STATE_ACTIVE)
+    if (LevelState(g_pPhLevel, m_levelIndex) != PH_STATE_ACTIVE)
         phSimulator_ActivateInst(g_phSimulatorPtr, m_levelIndex, 0, 0, 0, 0);
 
     // The original does not expect a null collider here.

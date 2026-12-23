@@ -7,7 +7,7 @@
 #include <cstring>
 
 extern "C" {
-extern void** g_pPhLevel;         // @ 0x826065E4  physics level that the probes query
+extern void* g_pPhLevel;          // @ 0x826065E4  physics level that the probes query
 extern void*  g_display_obj_ptr;  // @ 0x826066E4  object that slot 5 is asked for materials here
 }
 
@@ -24,7 +24,7 @@ struct ProbeSegment {
 // Function of the level at a vtable slot.
 template <typename Fn>
 static Fn GetLevelFunction(int32_t slot) {
-    return reinterpret_cast<Fn>(static_cast<void**>(*g_pPhLevel)[slot]);
+    return reinterpret_cast<Fn>((*static_cast<void***>(g_pPhLevel))[slot]);
 }
 
 /**

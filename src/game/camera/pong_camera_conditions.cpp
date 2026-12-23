@@ -12,7 +12,7 @@
 #include <cmath>
 #include <initializer_list>
 
-extern void*    g_pReplayMgr;             // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC  gdReplayMgr
 extern int32_t  g_cameraState;            // @ 0x825C5EB8
 extern float    g_cameraCounterLimit;     // @ 0x825C5EBC — no code writes this; initially 99999
 extern float    g_cameraTimeLimit;        // @ 0x825C5EC0 — look-ahead limit; 99999 = none
@@ -61,7 +61,7 @@ constexpr float kSlamScoreDelay     = 1.0f;      // @ 0x8202D108
 constexpr float kShotMaskLookAhead  = 0.65f;     // @ 0x825C8110
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 
 gdTimeline* CurrentTimeline() {

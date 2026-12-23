@@ -165,8 +165,8 @@ void gmBallRobot::Update() {
                 __builtin_fmaf(forward.w, kBallOffset, origin.w),
             };
         }
-        void* const pLevel = GuestPtr<void>(g_pPhLevel);
-        pongBallInstance* const pBall = ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+        void* const pLevel = g_pPhLevel;
+        pongBallInstance* const pBall = *g_gameBallStatePtr;
         pBall->m_position = m_shot.m_ballPos;
         CallVirtual(pLevel, kUpdateInstance, static_cast<uint32_t>(pBall->m_levelIndex));
     }
@@ -216,7 +216,7 @@ void gmBallRobot::Launch() {
 
     m_reloadTime = 0.0f;
     m_isReloading = true;
-    const pongBallInstance* const pBall = ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    const pongBallInstance* const pBall = *g_gameBallStatePtr;
     ReadGuestPtr<pongBallAudio>(pBall, 0x58)->PlayRobotLaunch(&shot.m_hit.m_ballPos);
     PostGameMessage(kMessageRobotLaunch, 0x40, 0, nullptr);
 

@@ -14,7 +14,7 @@
 #include "ph_heap.hpp"
 
 extern void* g_phSimulatorPtr;       // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;          // @ 0x826065E4  the physics level
+extern void* g_pPhLevel;             // @ 0x826065E4  the physics level
 
 namespace rage {
 
@@ -286,7 +286,7 @@ phContact* phContactGroups::TakeContact() {
  * connect the objects that touch it, so it has no group.
  */
 int32_t phContactGroups::FindGroup(const void* instance) const {
-    if (phLevel_GetState(phGuestPtr(g_pPhLevel), LevelIndex(instance)) == PH_LEVEL_FIXED) {
+    if (phLevel_GetState(g_pPhLevel, LevelIndex(instance)) == PH_LEVEL_FIXED) {
         return -1;
     }
     const uint32_t address = AddressOf(instance);

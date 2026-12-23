@@ -69,7 +69,6 @@ constexpr uint32_t kPhysicalMemory = 0xE0010000;
 constexpr float    kMegabyte = 1048576.0f;
 constexpr int      kResourceHeaderSize = 0x20;
 
-constexpr uint32_t kReplayMode = 0x68CF0;
 
 enum MessageId : uint16_t {
     kMsgLoadPlayer      = 0x814,
@@ -110,7 +109,7 @@ int32_t GetCharacterCount() {
 }
 
 bool IsReplay() {
-    return FieldAt<int32_t>(GuestPtr<void>(g_pReplayMgr), kReplayMode) == 1;
+    return g_pReplayMgr->m_state == gdReplayMgr::kPlaying;
 }
 
 bool HasPauseFlag() {
@@ -555,7 +554,7 @@ void plrPlayerMgr::StartReplay() {
         }
     }
 
-    gdReplayMgr* const replay = GuestPtr<gdReplayMgr>(g_pReplayMgr);
+    gdReplayMgr* const replay = g_pReplayMgr;
     replay->Shutdown();
     if (g_gameLogicType == 1) {
         replay->m_requestedState = gdReplayMgr::kStopped;

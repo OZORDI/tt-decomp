@@ -33,7 +33,7 @@ extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
 extern ControllerRecords* g_pInputDataMgr;  // @ 0x8271A31C
 extern "C" int32_t g_gameLogicType;         // @ 0x825C9A2C  a gameLogicType
 extern void* g_pGameLogic;                  // @ 0x8260639C  the logic of the match, see GameLogic
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pLightShaftMgr;              // @ 0x82606684
 extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
@@ -167,7 +167,7 @@ void pongGameState::Restart() {
     sgSceneGraph_Visit(&sgSceneGraphLayout::m_pReset);
     static_cast<pongAudioManager*>(g_pAudioManager)->Reset();
     g_pAIDataMgr->ForgetLearned();
-    static_cast<gdReplayMgr*>(g_pReplayMgr)->Reset();
+    g_pReplayMgr->Reset();
 }
 
 /** pongGameState::GoToFrontEnd @ 0x823D7788 | size: 0xCC (was game_7788_1) */
@@ -329,7 +329,7 @@ void pongGameState::onExitState(int nextState) {
     }
     g_canSkipCutScenes = 1;
     SetMatchEffects(false);
-    gdReplayMgr* const replay = static_cast<gdReplayMgr*>(g_pReplayMgr);
+    gdReplayMgr* const replay = g_pReplayMgr;
     replay->m_requestedState = gdReplayMgr::kStopped;
     replay->Update();
     SendMessage(msgGame::kExitGameState);

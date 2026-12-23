@@ -30,8 +30,8 @@ using namespace pongGuest;
 struct pongCreature;
 
 extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern void*    g_phSimulatorPtr;          // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;                // @ 0x826065E4  guest address of the physics level
+extern void* g_phSimulatorPtr;             // @ 0x825F5BD0
+extern void* g_pPhLevel;                   // @ 0x826065E4  the physics level
 extern float    g_unk825C8104;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern void*    g_messageSinks[256];       // @ 0x825F3868
@@ -127,7 +127,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     FieldAt<int32_t>(ShotEntry(player->m_inputSlotIdx), -0x08) = player->m_inputSlotIdx;
 
     aiPlayer* const ai = static_cast<aiPlayer*>(player->m_pActionState);
-    player->m_unk1C0 = FieldAt<uint32_t>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    player->m_unk1C0 = FieldAt<uint32_t>(g_gameBallStatePtr, 0);
     ai->m_pPlayer = player;
     ai->m_memory.m_ai = ai;
     for (aiShotMemory::Entry& entry : ai->m_memory.m_shots) {
@@ -356,7 +356,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     CallVirtual(player->m_pMessageHandler, 3);
     // Slot 3 of the creature's phUpdateObject.
     CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 3,
-                GuestPtr<void>(g_pPhLevel), g_phSimulatorPtr);
+                g_pPhLevel, g_phSimulatorPtr);
     player->UpdateServeSpeed();
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
@@ -512,7 +512,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     }
     if (isReplay)
         return;
-    gdReplayMgr* const replayMgr = GuestPtr<gdReplayMgr>(g_pReplayMgr);
+    gdReplayMgr* const replayMgr = g_pReplayMgr;
     const int32_t slot = creature->m_swingInputSlot;
     if (replayMgr->IsPlayerDue(slot)) {
         replayMgr->RecordPlayer(slot,

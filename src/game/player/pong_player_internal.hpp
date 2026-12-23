@@ -244,11 +244,12 @@ struct pongSwingTracker {
 };
 
 // ── Globals ──────────────────────────────────────────────────────────────
+class gdReplayMgr;
 extern void*    g_pShell;                 // @ 0x825EAB30  state number at +0x0C
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
 extern void*    g_pongMatchTiming;        // @ 0x8271A2E8  match clock at +0x30
-extern uint32_t g_pReplayMgr;             // @ 0x8271A2EC  guest address
-extern uint32_t g_gameBallStatePtr;       // @ 0x8271A2F4  guest address of a pointer to the ball object
+extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern void*    g_pBallPredictManager;    // @ 0x8271A2F8
 extern void*    g_pGlobalClock;           // @ 0x8271A304  pongTableDims*
 extern void*    g_pCamShotMgr;            // @ 0x8271A318

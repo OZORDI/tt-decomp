@@ -14,10 +14,11 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "game/camera/replay_data.hpp"
 
 extern void* g_phSimulatorPtr;                                      // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;                                         // @ 0x826065E4  the physics level
-extern uint32_t g_pReplayMgr;                                       // @ 0x8271A2EC
+extern void* g_pPhLevel;                                            // @ 0x826065E4  the physics level
+extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
 extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
@@ -114,7 +115,7 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
     }
 
     const uint16_t levelIndex = Inst()->m_levelIndex;
-    if (phLevel_GetState(phGuestPtr<void>(g_pPhLevel), levelIndex) != PH_LEVEL_ACTIVE) {
+    if (phLevel_GetState(g_pPhLevel, levelIndex) != PH_LEVEL_ACTIVE) {
         phSimulator_ActivateInst(g_phSimulatorPtr, levelIndex, 0, 0, 0, 0);
     }
     const phVec4 direction = way * (1.0f / distance);
@@ -137,7 +138,7 @@ void fxBoobSpring::Reset() {
     position.y -= m_restLength;
     Inst()->m_matrix.row[3] = position;
     if (Inst()->m_levelIndex != kNotInLevel) {
-        phGuestVCall<11>(phGuestPtr<void>(g_pPhLevel), static_cast<uint32_t>(Inst()->m_levelIndex));
+        phGuestVCall<11>(g_pPhLevel, static_cast<uint32_t>(Inst()->m_levelIndex));
     }
     m_lastTarget = m_target;
     if (Inst()->m_levelIndex != kNotInLevel) {
@@ -435,8 +436,7 @@ void fxBoneSpringAnim::Update() {
     if (!m_reached && !m_section && m_amount == 0.0f && !m_isConstant) {
         return;
     }
-    const bool isReplay = phGuestPtr<const uint32_t>(g_pReplayMgr)[0x68CF0 / 4] == 1;
-    if (isReplay) {
+    if (g_pReplayMgr->m_state == gdReplayMgr::kPlaying) {
         return;
     }
 

@@ -23,7 +23,7 @@ using namespace pongGuest;
 
 struct atSingleton;
 
-extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
+extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
 extern void*    g_pPostPointMgr;               // @ 0x8271A2FC
 sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
@@ -60,7 +60,7 @@ void ClearUsedCategories(int32_t playerIndex) {
 }
 
 float BallRadius() {
-    void* ball = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* ball = *g_gameBallStatePtr;
     if (!ball)
         return 0.0f;
     return FieldAt<float>(ReadGuestPtr<void>(ReadGuestPtr<void>(ball, 0x04), 0x0C), 0x08);
@@ -299,7 +299,7 @@ void pongBlender_GetHeldBallMatrix(pongPlayerState* blender, phMat44* outMatrix)
     BallAttachment(blender)->GetBoneMatrix(&hand, skeleton);
     BallAttachment(blender)->GetPropMatrix(outMatrix, skeleton);
 
-    const float scale = FieldAt<float>(GuestPtr<void>(g_activeBallNodePtr), 0x8C);
+    const float scale = FieldAt<float>(g_activeBallNodePtr, 0x8C);
     const float distance = (1.0f - 1.0f / scale) * BallRadius();
     outMatrix->row[3].x += hand.row[0].x * distance;
     outMatrix->row[3].y += hand.row[0].y * distance;

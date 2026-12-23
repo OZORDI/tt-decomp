@@ -15,11 +15,12 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/data/gd_char_emotion.hpp"
+#include "game/camera/replay_data.hpp"
 
 using namespace pongGuest;
 
 extern "C" const float g_identityMatrix[16];     // @ 0x825CB800
-extern void*   g_pPhLevel;             // @ 0x826065E4  the physics level
+extern void* g_pPhLevel;               // @ 0x826065E4  the physics level
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  type descriptor of rage::phBoundComposite
 
@@ -34,16 +35,6 @@ namespace {
 
 constexpr float kPi = 3.14159274f;           // @ 0x82079B30
 constexpr float kRadiusForEmotes = 2.0f;     // @ 0x8202D184
-
-/** Place of a player in the data of a replay. */
-struct ReplayPlace {
-    uint8_t m_pad00[0x10];   // +0x00
-    float   m_position[4];   // +0x10
-    float   m_unk20;         // +0x20  0 to 1; goes to the view of the player
-};
-const ReplayPlace* ReplayPlaceOf(int32_t playerIndex) {
-    return &FieldAt<ReplayPlace>(GuestPtr<void>(g_pReplayMgr), (playerIndex == 0 ? 0x11370 : 0x1BC70) + 0xA8D0);
-}
 
 }  // namespace
 
@@ -68,29 +59,6 @@ void game_56B0(void* creaturePtr) {
     void* const composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     FieldAt<float>(composite, 0x08) = kRadiusForEmotes;
     static_cast<rage::phLevelNew*>(g_pPhLevel)->UpdateRadius(FieldAt<uint16_t>(instance, 0x08), previousRadius);
-}
-
-/**
- * pongCreature_ReplayStarting_5780 @ 0x820C5780 | size: 0x138
- *
- * Puts the creature where the replay begins, facing the table.
- */
-void pongCreature_ReplayStarting_5780(void* creaturePtr, int skipInstance) {
-    pongCreature* const creature = static_cast<pongCreature*>(creaturePtr);
-    const ReplayPlace* const place = ReplayPlaceOf(creature->m_playerIndex);
-
-    alignas(16) phMat44 matrix = *reinterpret_cast<const phMat44*>(g_identityMatrix);
-    if (place->m_position[2] < 0.0f) {
-        alignas(16) phMat44 turn;
-        ph_BuildRotationMatrixY(&turn, kPi);
-        Matrix_MultiplyColumns(&matrix, &turn);
-    }
-    matrix.row[3] = *reinterpret_cast<const phVec4*>(place->m_position);
-
-    gdCharEmotionManager::Player& player = g_pCharEmotionManager->m_players[creature->m_playerIndex];
-    player.m_sweatBeforeReplay = player.m_sweat;
-    player.m_sweat = ClampToRange(place->m_unk20, 0.0f, 1.0f);
-    pongCreature_RequestTeleport(creature, "pongCreature::ReplayStarting", &matrix.row[0].x, true, false, skipInstance);
 }
 
 /**

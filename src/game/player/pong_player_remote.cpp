@@ -162,7 +162,7 @@ void pongCreature_MoveTo(pongPlayer* creature, const vec3* position) {
 
     void* body = creature->m_pPhysicsBody;
     FieldAt<vec3>(body, 0x40) = *position;
-    CallVirtual(pongnet::FromGuest(g_pPhLevel), kUpdateBody,
+    CallVirtual(g_pPhLevel, kUpdateBody,
                 static_cast<uint32_t>(FieldAt<uint16_t>(body, 0x08)));
 }
 
@@ -369,7 +369,7 @@ void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider) 
     if (collider != nullptr) {
         CallVirtual(collider, 1);
     }
-    CallVirtual(pongnet::FromGuest(g_pPhLevel), 11,
+    CallVirtual(g_pPhLevel, 11,
                 static_cast<uint32_t>(GetBall(player)->m_levelIndex));
 }
 

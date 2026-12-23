@@ -38,7 +38,7 @@ extern uint32_t g_phFrameIndex;          // @ 0x826065DC
 extern int32_t g_gameLogicType;          // @ 0x825C9A2C  network mode, -1 without a network
 }
 
-extern void* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;        // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
@@ -59,7 +59,7 @@ constexpr float kDegreesToRadians = 0.017453292f;
 constexpr replaySpeedEnvelope kDefaultEnvelope = {0.5f, 0.0f, 20.0f, 1.0f, 1.0f, 2.0f, 1.0f};
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 
 pongCameraMgr* GetCameraManager() {

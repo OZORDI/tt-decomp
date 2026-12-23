@@ -170,7 +170,7 @@ void pongRecoveryState_Start(void* recoveryState, const vec3* position,
     PostGameMessage(0x1004, SlotMask(playerSlot) | 0x40, 0, nullptr);
 
     if (g_gameLogicType != 1)
-        GuestPtr<gdReplayMgr>(g_pReplayMgr)->StartRecording();
+        g_pReplayMgr->StartRecording();
 
     PostGameMessage(0x1002, SlotMask(static_cast<uint32_t>(recovery->m_playerIndex)) | 0x40,
                     0, nullptr);

@@ -17,8 +17,8 @@
 
 #include <string.h>
 
-extern void*   g_phSimulatorPtr;   // @ 0x825F5BD0
-extern void*   g_pPhLevel;         // @ 0x826065E4  the physics level
+extern void* g_phSimulatorPtr;     // @ 0x825F5BD0
+extern void* g_pPhLevel;           // @ 0x826065E4  the physics level
 extern "C" uint32_t g_savedHeaps[8];   // @ 0x825EBCC0  heaps of the thread that others replace for a while
 extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 extern uint8_t lbl_825D4740[];  // @ 0x825D4740  type descriptor of rage::phCollider

@@ -7,6 +7,7 @@
  */
 
 #include "creature_internal.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "look_at_driver.hpp"
 #include "pong_creature.hpp"
@@ -25,7 +26,7 @@ extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);      
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
 extern void*       g_pPlayerMgr;                 // @ 0x82606430  MatchPlayerTable
-extern uint32_t    g_gameBallStatePtr;           // @ 0x8271A2F4  guest address of a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
 extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
 extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
@@ -74,8 +75,7 @@ const MatchPlayer* GetPlayer(uint32_t playerIndex) {
 }
 
 const phMat44& GetBallMatrix() {
-    const uint32_t ball = *reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(g_gameBallStatePtr));
-    return *reinterpret_cast<const phMat44*>(static_cast<uintptr_t>(ball + 0x10));
+    return *reinterpret_cast<const phMat44*>((*g_gameBallStatePtr)->m_matrix);
 }
 
 const phMat44& GetHeadMatrix(const MatchPlayer* player) {

@@ -13,7 +13,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/data/gd_game_data.hpp"
 
-extern void* g_pReplayMgr;                   // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_unk8260648C;                // @ 0x8260648C  samples are not blended
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
@@ -35,7 +35,7 @@ float GetNow() {
 
 /** The recorded pose of a player. @ 0x821CD9E8 | size: 0xBC (was LocomotionStateAnim_D9E8_fw) */
 void SampleClip(int32_t side, int32_t frame, int32_t clip, const AnimFrame* pPose) {
-    const AnimClip* const pClip = static_cast<const gdReplayMgr*>(g_pReplayMgr)->m_pClips[side][clip];
+    const AnimClip* const pClip = g_pReplayMgr->m_pClips[side][clip];
     float part = 0.0f;
     if (pClip->m_frameCount > 1) {
         part = static_cast<float>(frame) / static_cast<float>(pClip->m_frameCount - 1);
@@ -50,7 +50,7 @@ void SampleClip(int32_t side, int32_t frame, int32_t clip, const AnimFrame* pPos
 void BlendSamples(replayPlayerSample* pResult, float weight, const replayPlayerSample& first,
                   const replayPlayerSample& second) {
     const int32_t side = first.m_side;
-    AnimFrame* const pPoses = static_cast<gdReplayMgr*>(g_pReplayMgr)->m_poses[side];
+    AnimFrame* const pPoses = g_pReplayMgr->m_poses[side];
     if (g_unk8260648C) {
         const replayPlayerSample& nearest = weight < 0.5f ? first : second;
         SampleClip(side, nearest.m_frame, nearest.m_clip, &pPoses[0]);

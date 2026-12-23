@@ -16,7 +16,7 @@
 
 using namespace pongGuest;
 
-extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern float    lbl_82606574;              // @ 0x82606574  time of the hit
 extern float    g_ballHitTime;             // @ 0x8260657C
 extern float    g_gravity[];               // @ 0x825CBCE0  gravity
@@ -43,7 +43,7 @@ constexpr int32_t kMaxCalls    = 128;
 constexpr int32_t kMaxTries    = 64;
 
 const pongBallInstance* Ball() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 float Dot(const vec3& a, const vec3& b) {
@@ -549,7 +549,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     case 10: color = 3; break;
     default: break;
     }
-    GuestPtr<gmBallNode>(g_activeBallNodePtr)->SetTrails(color);
+    g_activeBallNodePtr->SetTrails(color);
 
     alignas(16) vec3 spin, velocity;
     bool isFound = true;
@@ -568,7 +568,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     g_ballSpinPower = pongShot_GetSpinPower(&spin, &velocity);
 
     const uint16_t levelIndex = Ball()->m_levelIndex;
-    if (LevelState(GuestPtr<void>(g_pPhLevel), levelIndex) == PH_STATE_ACTIVE)
+    if (LevelState(g_pPhLevel, levelIndex) == PH_STATE_ACTIVE)
         static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(levelIndex);
     if (isHit) {
         FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;

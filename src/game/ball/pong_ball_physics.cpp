@@ -340,7 +340,7 @@ pongPhysCollider* phSimulator_HitInstance(void* simulator, void* hitContext, pon
  * other instances. The context becomes the last argument of the activation.
  */
 bool phSimulator_ActivateFor(void* context, pongPhysInst* instance) {
-    if (LevelState(GuestPtr<void>(g_pPhLevel), instance->m_levelIndex) != PH_STATE_INACTIVE)
+    if (LevelState(g_pPhLevel, instance->m_levelIndex) != PH_STATE_INACTIVE)
         return true;
     if (IsRefused(g_phSimulatorPtr, instance->m_levelIndex))
         return false;

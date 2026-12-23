@@ -15,6 +15,7 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "../match/match_score.hpp"
 #include "../match/pong_context.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -123,7 +124,7 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 
 /** Matrix of the ball. */
 const vec3* GetBallMatrix() {
-    void* const object = ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    void* const object = *g_gameBallStatePtr;
     void* const ball = rage_DynamicCast(object, 0, lbl_825D2CB8, lbl_825D2CD4, 0);
     return CallVirtual<const vec3*>(ball, 2);
 }
@@ -233,7 +234,7 @@ void plyrIntensityMgr::Update() {
     if (MatchSlots()->m_trainingType > 0 || FieldAt<uint8_t>(g_pShell, 0x240))
         return;
 
-    if (FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), 0x68CF0) == 0 && !FieldAt<uint8_t>(g_pCutScenePlayer, 0x08) &&
+    if (g_pReplayMgr->m_state == gdReplayMgr::kRecording && !FieldAt<uint8_t>(g_pCutScenePlayer, 0x08) &&
         m_isDecaying) {
         const float step = g_cm_frameTime;
         for (int32_t i = 0; i < 2; ++i) {
@@ -461,7 +462,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     else if (IsFarLunge(hitZone))
         PostEvent(EVENT_FAR_LUNGE_SHOT_HIT, target);
 
-    void* const ball = rage_DynamicCast(ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0), 0,
+    void* const ball = rage_DynamicCast(*g_gameBallStatePtr, 0,
                                         lbl_825D2CB8, lbl_825D2CD4, 0);
     if (m_hasHitNet) {
         m_hasHitNet = 0;

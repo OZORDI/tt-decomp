@@ -19,8 +19,7 @@ enum ShotKind : uint32_t {
 
 /** Position of the ball. */
 const float* BallPosition() {
-    const uint32_t* const pointer = pongGuest::GuestPtr<uint32_t>(g_gameBallStatePtr);
-    return &pongGuest::FieldAt<float>(pongGuest::GuestPtr<void>(*pointer), 0x40);
+    return &(*g_gameBallStatePtr)->m_position.x;
 }
 
 }  // namespace

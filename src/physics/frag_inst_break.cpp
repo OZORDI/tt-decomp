@@ -17,8 +17,8 @@
 
 #include <float.h>
 
-extern void*   g_phSimulatorPtr;   // @ 0x825F5BD0
-extern void*   g_pPhLevel;         // @ 0x826065E4  the physics level
+extern void* g_phSimulatorPtr;     // @ 0x825F5BD0
+extern void* g_pPhLevel;           // @ 0x826065E4  the physics level
 extern uint8_t lbl_825D4520[];     // @ 0x825D4520  type descriptor of rage::phInstBehavior
 extern uint8_t lbl_825D4544[];     // @ 0x825D4544  rage::phRope
 

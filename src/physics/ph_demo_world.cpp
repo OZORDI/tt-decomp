@@ -35,9 +35,9 @@ void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
 extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoWorld
 extern uint8_t      g_unk8260656C;          // @ 0x8260656C
-extern void*        g_phSimulatorPtr;       // @ 0x825F5BD0
+extern void* g_phSimulatorPtr;              // @ 0x825F5BD0
 extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
-extern void*        g_pPhLevel;             // @ 0x826065E4  the current level
+extern void* g_pPhLevel;                    // @ 0x826065E4  the current level
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
 extern void*        g_pongMatchTiming;      // @ 0x8271A2E8
 sysParam g_optionRealTime("realTime");  // @ 0x825CBA20

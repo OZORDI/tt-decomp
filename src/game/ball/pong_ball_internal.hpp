@@ -112,7 +112,7 @@ void pongImpactList_SetSecondInstance(void* unused, pongPhysInst* instance);    
 
 // ── rage::phSimulator and its level ──────────────────────────────────────
 extern void* g_phSimulatorPtr;            // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;               // @ 0x826065E4  guest address of the physics level
+extern void* g_pPhLevel;                  // @ 0x826065E4  the physics level
 
 enum : uint8_t {
     PH_STATE_ACTIVE   = 0,  // the instance has a collider
@@ -139,7 +139,7 @@ pongPhysCollider* phSimulator_ActivateInst(void* simulator, uint16_t levelIndex,
 /** Radius of the ball's bound, 0 without a ball. */
 inline float BallRadius() {
     const pongBallInstance* const ball =
-        pongGuest::ReadGuestPtr<pongBallInstance>(pongGuest::GuestPtr<void>(g_gameBallStatePtr), 0);
+        *g_gameBallStatePtr;
     return ball != nullptr ? pongGuest::FieldAt<float>(pongGuest::ReadGuestPtr<void>(
                                  pongGuest::GuestPtr<void>(ball->m_pArchetype), 0x0C), 0x08) : 0.0f;
 }

@@ -33,8 +33,9 @@ static_assert(sizeof(pongMotionBlur) == 0x189E0, "size of pongMotionBlur");
 #endif
 
 extern "C" {
+struct gmBallNode;
 extern const float g_identityMatrix[16];       // @ 0x825CB800
-extern uint32_t g_activeBallNodePtr;           // @ 0x82606570  guest address of a gmBallNode
+extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 }
 extern void* g_pHudOverlay;     // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pPlayerMgr;      // @ 0x82606430
@@ -398,7 +399,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(g_activeBallNodePtr);
     CallSlot<0>(pBallNode + 0x60, 12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
@@ -407,7 +408,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
 
 /** pongMotionBlur::DrawBallEffects @ 0x820FE688 | size: 0x84 */
 void pongMotionBlur::DrawBallEffects() {
-    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+    uint8_t* const pBallNode = reinterpret_cast<uint8_t*>(g_activeBallNodePtr);
     pongDrawBucket_SetDefaultStates(13);
     for (const size_t offset : {0xAC, 0xB8}) {
         if (void* const pEffect = Field<void*>(pBallNode, offset)) {

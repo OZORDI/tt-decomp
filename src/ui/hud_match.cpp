@@ -22,7 +22,7 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern hudHUD* g_pMatchHud;                 // @ 0x82606610
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern int g_matchHudVersion;               // @ 0x82606518  from versions.xml
 extern sysParam PARAM_nomovies;             // @ 0x825D07CC
 sysParam PARAM_nohuddraw("nohuddraw");              // @ 0x825D0704
@@ -514,7 +514,7 @@ void hudHUD::OnReplay() {
     // In an online match the one who may skip the replay is chosen; the others wait.
     bool isOtherChoosing = false;
     if (g_pGameData->IsOnlineMatch()) {
-        const gdReplayMgr* const replay = static_cast<const gdReplayMgr*>(g_pReplayMgr);
+        const gdReplayMgr* const replay = g_pReplayMgr;
         if (replay->m_unk68CFC) {
             const int winner = g_pStatsMgr->m_pointWinner;
             isOtherChoosing = winner >= 0 && g_pGameData->m_controlModes[winner] == gdGameData::CONTROL_REMOTE;
@@ -532,7 +532,7 @@ void hudHUD::OnReplay() {
 void hudHUD::OnPointOver() {
     const bool isWatching = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT
                             || g_gameLogicType == GAME_LOGIC_SPECTATOR;
-    const gdReplayMgr* const replay = static_cast<const gdReplayMgr*>(g_pReplayMgr);
+    const gdReplayMgr* const replay = g_pReplayMgr;
     const bool isReplayWanted = replay->m_unk68CFC || replay->m_unk68CFD;
     if (!isReplayWanted && !isWatching && !GetScore()->m_isForfeited && !m_bLet) {
         m_replayButtonTimer = 0.0f;
