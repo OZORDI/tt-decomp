@@ -41,6 +41,9 @@ phVec4 WayToTarget(const rage::phSpringAninmatedAttachment& spring) {
 
 // ── rage::phSpringAninmatedAttachment ───────────────────────────────────────
 
+/** phSpringAninmatedAttachment::phSpringAninmatedAttachment @ 0x823824B0 | size: 0x98 (was ke_24B0) */
+rage::phSpringAninmatedAttachment::phSpringAninmatedAttachment(const ResourceMap& map) : phInstBehavior(map) {}
+
 /** phSpringAninmatedAttachment::Reset @ 0x82382548 | size: 0x14 */
 void rage::phSpringAninmatedAttachment::Reset() {
     m_lastTarget = m_target;

@@ -22,7 +22,7 @@ namespace rage {
 class phSpringAninmatedAttachment : public phInstBehavior {
 public:
     /** For an object in a resource file. @ 0x823824B0 */
-    explicit phSpringAninmatedAttachment(const ResourceMap& map) : phInstBehavior(map) {}
+    explicit phSpringAninmatedAttachment(const ResourceMap& map);
 
     void Reset() override;                            // [1] @ 0x82382548
     bool vfn_2() override { return true; }            // [2] shared
