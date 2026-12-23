@@ -40,7 +40,7 @@ public:
     bool m_bIsVerbose;    // +0x04  reports what has no function
 
 private:
-    struct Entity {
+    struct Entity {    // the original has its constructor at 0x8225E3F0
         char        m_name[kNameSize];    // +0x00
         netCallback m_loader;             // +0x80
     };
