@@ -114,6 +114,10 @@ struct phArchetypeMgr {
     int32_t     m_capacity;  // +0x0C
     phArchetype m_default;   // +0x10  stands for bounds that failed to load
 
+    static phArchetypeMgr* Create();                                                     // @ 0x822DD600
+    phArchetypeMgr* ScalarDestructor(uint32_t flags);                                    // [0] @ 0x822DD6E8
+    void         Init(int capacity);                                                     // @ 0x822DD750
+    void         Clear();                                                                // @ 0x822DD870
     phArchetype* Get(const char* name);                                                  // @ 0x822DDA88
     phArchetype* LoadOrCreate(void* bound, const char* name, float density, int type);   // @ 0x822DDB90
     phArchetype* AddWithUniqueName(phArchetype* archetype, const char* name);            // @ 0x822DDC90
