@@ -76,14 +76,6 @@ mfMatrix Matrix_FlattenY(const float* matrix) {
 
 // ── Point clouds ────────────────────────────────────────────────────────────
 
-/** The original's starting maximum is the smallest positive float, so it has to be reached first. */
-mfBox::mfBox() {
-    for (int i = 0; i < 3; ++i) {
-        m_min[i] = FLT_MAX;
-        m_max[i] = FLT_MIN;
-    }
-}
-
 /** mfBox::Expand @ 0x82237C18 | size: 0xE0 */
 void mfBox::Expand(const float* point) {
     for (int i = 0; i < 3; ++i) {

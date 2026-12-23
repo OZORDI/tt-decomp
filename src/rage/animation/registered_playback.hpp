@@ -25,6 +25,8 @@ namespace rage {
 class mfRegisteredPlayback {
 public:
     mfRegisteredPlayback(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips);  // @ 0x8222B1E8
+    /** For an object that was loaded as a resource. @ 0x8222AF98 */
+    explicit mfRegisteredPlayback(const ResourceMap& map);
     mfRegisteredPlayback(const mfRegisteredPlayback&) = delete;
     virtual ~mfRegisteredPlayback();                                     // [0] @ 0x8222AF48 (body 0x8222B5C0)
 

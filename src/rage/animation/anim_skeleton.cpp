@@ -527,3 +527,19 @@ void AnimSkeleton_Delete(AnimSkeleton* skeleton) {
     AnimSkeleton_Destroy(skeleton);
     rage_free(skeleton);
 }
+
+/** AnimSkeleton::AnimSkeleton @ 0x8214C388 | size: 0x158 */
+AnimSkeleton::AnimSkeleton(const rage::ResourceMap& map) {
+    rage::RelocateOrClear(m_data);
+    rage::RelocateOrClear(m_rootTransform);
+    rage::RelocateOrClear(m_boneMatrices);
+    rage::Relocate(m_poseSlots, map);
+    for (int i = 0; i < m_poseCount; ++i) {
+        rage::Relocate(m_poseSlots[i].m_matrices, map);
+    }
+    rage::RelocateOrClear(m_skinOrigins);
+    rage::Relocate(m_localBones, map);
+    for (int i = 0; i < m_boneCount; ++i) {
+        rage::RelocateOrClear(m_localBones[i].m_skeleton);
+    }
+}

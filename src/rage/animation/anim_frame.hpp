@@ -172,6 +172,10 @@ struct AnimSkinOrigins {
 };
 
 struct AnimSkeleton {
+    AnimSkeleton() = default;
+    /** For an object that was loaded as a resource. @ 0x8214C388 */
+    explicit AnimSkeleton(const rage::ResourceMap& map);
+
     uint32_t               m_unk00;          // +0x00
     AnimSkeletonData*      m_data;           // +0x04
     const float*           m_rootTransform;  // +0x08  optional world matrix

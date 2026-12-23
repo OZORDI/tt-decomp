@@ -12,6 +12,7 @@
 #include "rage/animation/anim_frame.hpp"
 
 #include <cstdint>
+#include <cfloat>
 #include <vector>
 
 namespace rage {
@@ -41,7 +42,13 @@ struct mfPoint {
 };
 
 struct mfBox {
-    mfBox();
+    /** The starting maximum is the smallest positive float, so it has to be reached first. */
+    mfBox() {
+        for (int i = 0; i < 3; ++i) {
+            m_min[i] = FLT_MAX;
+            m_max[i] = FLT_MIN;
+        }
+    }
     void Expand(const float* point);  // @ 0x82237C18
 
     float m_min[4];  // +0x00

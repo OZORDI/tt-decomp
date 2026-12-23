@@ -29,6 +29,9 @@ struct mfHierarchy {
 
 /** The bones of a skeleton, which it owns. Vtable @ 0x8205A0D4. */
 struct mfHierarchyRAGE : mfHierarchy {
+    mfHierarchyRAGE() = default;
+    /** For an object that was loaded as a resource. Only in 0x820E3B70. */
+    explicit mfHierarchyRAGE(const ResourceMap& map) { RelocateObject(m_skeleton, map); }
     ~mfHierarchyRAGE() override;                         // [0] @ 0x822E07F8
     int GetBoneCount() const override;                   // [1] @ 0x822E0870
     void FreeWork(void* unused, void** work) override;   // [2] @ 0x822E0880

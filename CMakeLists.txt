@@ -231,6 +231,7 @@ set(SOURCES
     src/game/creature/locomotion_action.cpp
     src/game/creature/locomotion_controller.cpp
     src/game/creature/locomotion_movement.cpp
+    src/game/creature/locomotion_resource.cpp
     src/game/creature/locomotion_settings.cpp
     src/game/creature/locomotion_state.cpp
     src/game/creature/locomotion_state_mf.cpp

@@ -31,6 +31,9 @@ struct LocomotionState;
 
 /** The states of a controller and which of them plays. Part of LocomotionController. */
 struct LocomotionBlender {
+    LocomotionBlender() = default;
+    /** For an object that was loaded as a resource. @ 0x820E33A0 */
+    explicit LocomotionBlender(const rage::ResourceMap& map);
     ~LocomotionBlender() { DestroyStates(); }
 
     /** Deletes all states. @ 0x820E3548 */
@@ -59,6 +62,15 @@ struct LocomotionBlender {
 
 /** Base class of the states (vtable @ 0x8202E154). */
 struct LocomotionState {
+    /** Value of m_kind. */
+    enum Kind : uint32_t {
+        kKindAnim = 0,
+        kKindMf   = 1,
+    };
+
+    LocomotionState() = default;
+    /** For an object that was loaded as a resource. @ 0x820DF698 */
+    explicit LocomotionState(const rage::ResourceMap& map);
     virtual ~LocomotionState();                 // [0]  @ 0x820DF648
     virtual void  Start(const float* world);    // [1]  @ 0x8212B088
     virtual void  ClearClips();                 // [2]  @ 0x820DF908
@@ -84,7 +96,8 @@ struct LocomotionState {
     /** Overwrites the bones below m_firstOverlayBone with the overlay clip's first frame. */
     void ApplyOverlay(AnimFrame* frame);        // @ 0x820DFC78
 
-    uint8_t          m_pad04[0x10];       // +0x04
+    uint8_t          m_pad04[0x0C];       // +0x04
+    uint32_t         m_kind;              // +0x10  Kind, used when a resource is loaded
     int32_t          m_index;             // +0x14  its place in LocomotionBlender::m_states
     LocomotionBlender* m_owner;           // +0x18
     AnimFrame*       m_frame;             // +0x1C
@@ -124,10 +137,17 @@ struct LocomotionStateAnim : LocomotionState {
         uint16_t    m_count = 0;          // +0x04
         uint16_t    m_capacity = 0;       // +0x06
 
+        ClipList() = default;
+        /** For an object that was loaded as a resource. @ 0x820E7350 */
+        explicit ClipList(const rage::ResourceMap& map);
+
         void Resize(int count);  // @ 0x820E73E0
         void Free();
     };
 
+    LocomotionStateAnim() = default;
+    /** For an object that was loaded as a resource. Only in 0x820E33A0. */
+    explicit LocomotionStateAnim(const rage::ResourceMap& map);
     ~LocomotionStateAnim() override;                 // [0]  @ 0x820DFF20
     void  Start(const float* world) override;        // [1]  @ 0x820E0048
     void  ClearClips() override;                     // [2]  @ 0x820E0178
@@ -170,6 +190,10 @@ struct LocomotionClips {
     std::vector<rage::mfMotionClipRAGE*> m_clips;                // +0x00
     bool                                 m_isUnlimited = false;  // +0x0C  Add lets the list get longer than 30
 
+    LocomotionClips() = default;
+    /** For an object that was loaded as a resource. @ 0x82232F18 */
+    explicit LocomotionClips(const rage::ResourceMap& map);
+
     /** Makes room for more clips, unless there would be too many. Expanded inline. */
     void Add(int count);
 };
@@ -197,6 +221,9 @@ struct LocomotionStateMf : LocomotionState {
         float m_magnitude;  // +0x04
     };
 
+    LocomotionStateMf() = default;
+    /** For an object that was loaded as a resource. @ 0x820E13A0 */
+    explicit LocomotionStateMf(const rage::ResourceMap& map);
     ~LocomotionStateMf() override;                   // [0]  @ 0x820E1310
     void  Start(const float* world) override;        // [1]  @ 0x820E1570
     void  ClearClips() override;                     // [2]  @ 0x820E15D8

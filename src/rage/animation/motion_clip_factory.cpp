@@ -1,9 +1,6 @@
 /**
  * motion_clip_factory.cpp - rage::mfMotionClipFactory
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * TODO: 0x82232F18 relocates the clips of a factory that was loaded as a
- * resource; it needs the resource constructor of mfMotionClip (0x822DF348).
  */
 
 #include "motion_clip_factory.hpp"

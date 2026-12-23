@@ -26,6 +26,12 @@ class mfMotionClipRAGE;
  */
 struct mfRegisteredRoot {
     mfRegisteredRoot(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips);  // @ 0x82233A40
+    /** For an object that was loaded as a resource. In 0x8222D398, which also relocates the pointer. */
+    explicit mfRegisteredRoot(const ResourceMap& map)
+        : m_offsets(m_offsets), m_frames(RestoreVector(m_frames, map)) {
+        Relocate(m_curve, map);
+        Relocate(m_clips, map);
+    }
 
     /** Takes the root offsets at u and forgets the alignment. */
     void Reset(float u) {

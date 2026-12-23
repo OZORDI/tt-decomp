@@ -105,6 +105,10 @@ struct LocomotionSpeedSettings {
         float m_end;    // +0x04
     };
 
+    LocomotionSpeedSettings() = default;
+    /** For an object that was loaded as a resource. @ 0x820E3758 */
+    explicit LocomotionSpeedSettings(const rage::ResourceMap& map);
+
     /** Frees the arrays. @ 0x820E3A50 */
     void Clear();
 
@@ -156,6 +160,9 @@ struct LocomotionInput {
 
 /** Vtable @ 0x8202E244. */
 struct LocomotionController {
+    LocomotionController() = default;
+    /** For an object that was loaded as a resource. @ 0x820E3B70 */
+    explicit LocomotionController(const rage::ResourceMap& map);
     virtual ~LocomotionController();                 // [0]  @ 0x820E3B20 (body 0x820E3CD0)
     /** Returns true if this only started the controller. */
     virtual bool  Update(float timeStep);            // [1]  @ 0x820E3E48
@@ -267,6 +274,15 @@ struct pongCreature;
 
 /** Controller of a player's creature; bounds are its half of the court. Vtable @ 0x8202863C. */
 struct pongLocomotionController : LocomotionController {
+    pongLocomotionController() = default;
+    /** For an object that was loaded as a resource. Only in 0x820CE658. */
+    explicit pongLocomotionController(const rage::ResourceMap& map)
+        : LocomotionController(map),
+          m_stopTarget(m_stopTarget),
+          m_animationRoot(m_animationRoot),
+          m_moverVelocity(m_moverVelocity) {
+        rage::Relocate(m_creature, map);
+    }
     ~pongLocomotionController() override = default;          // [0]  @ 0x820D34F0
     bool  Update(float timeStep) override;                   // [1]  @ 0x820D37C0
     void  Start(int mode, const float* world, int stance) override;  // [3]  @ 0x820D3E40

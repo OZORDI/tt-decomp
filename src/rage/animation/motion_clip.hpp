@@ -68,6 +68,20 @@ public:
 class mfMotionClipRAGE : public mfMotionClip {
 public:
     explicit mfMotionClipRAGE(int id);                         // @ 0x822DF910
+    /** For an object that was loaded as a resource. Only in 0x82232F18. */
+    explicit mfMotionClipRAGE(const ResourceMap& map)
+        : mfMotionClip(map),
+          m_hierarchy(m_hierarchy),
+          m_animation(m_animation),
+          m_frame(map),
+          m_time(m_time),
+          m_interpolates(m_interpolates),
+          m_isBorrowed(m_isBorrowed),
+          m_isLowerBody(m_isLowerBody),
+          m_unk120(RestoreVector(m_unk120, map)) {
+        Relocate(m_hierarchy, map);
+        Relocate(m_animation, map);
+    }
 
     int GetPointCount() const override;                        // [0] @ 0x822E02B0
     int GetBoneCount() const override;                         // [1] @ 0x822E02C8
@@ -105,6 +119,7 @@ private:
 class mfAnimationController {
 public:
     explicit mfAnimationController(AnimSkeletonData* bones);
+    explicit mfAnimationController(const ResourceMap& map) : m_skeleton(map) {}
     mfAnimationController(const mfAnimationController&) = delete;
 
     virtual ~mfAnimationController();                 // [0] @ 0x822DF638 (body 0x822DF5D8)
@@ -121,6 +136,10 @@ public:
 class mfNativeAnimationController : public mfAnimationController {
 public:
     explicit mfNativeAnimationController(mfMotionClipRAGE* clip);  // @ 0x822E0CF0
+    /** For an object that was loaded as a resource. Only in 0x8222AF98. */
+    explicit mfNativeAnimationController(const ResourceMap& map) : mfAnimationController(map) {
+        Relocate(m_clip, map);
+    }
 
     ~mfNativeAnimationController() override = default;  // [0] @ 0x822DF688
     void Start() override;                              // [2] @ 0x822E0D60

@@ -53,10 +53,19 @@ mfMotionClip::mfMotionClip(int id) : m_id(id) {}
  *
  * The boxes and the strings start over; the rest keeps the values that were
  * loaded.
- *
- * TODO: the original relocates the storage of m_clouds and m_unk80, which
- * needs resources with the layout of the port.
  */
+mfMotionClip::mfMotionClip(const ResourceMap& map)
+    : m_travel(m_travel),
+      m_stepTravel(m_stepTravel),
+      m_turn(m_turn),
+      m_cycleCount(m_cycleCount),
+      m_id(m_id),
+      m_frameRate(m_frameRate),
+      m_firstFrame(m_firstFrame),
+      m_lastFrame(m_lastFrame),
+      m_unk30(m_unk30),
+      m_clouds(RestoreVector(m_clouds, map)),
+      m_unk80(RestoreVector(m_unk80, map)) {}
 
 /** mfMotionClip::~mfMotionClip @ 0x822DF238 | size: 0xC0 (erasing m_clouds: 0x822DF500, 0x822DF558) */
 mfMotionClip::~mfMotionClip() = default;

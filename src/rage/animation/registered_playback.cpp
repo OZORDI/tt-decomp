@@ -50,6 +50,32 @@ mfRegisteredPlayback::mfRegisteredPlayback(mfRegistrationCurveData* curve, std::
     m_registeredRoot = new mfRegisteredRoot(curve, m_clips);
 }
 
+/** mfRegisteredPlayback::mfRegisteredPlayback(map) @ 0x8222AF98 | size: 0x250. The label starts over. */
+mfRegisteredPlayback::mfRegisteredPlayback(const ResourceMap& map)
+    : m_curve(m_curve),
+      m_ownFrame(map),
+      m_frame(&m_ownFrame),
+      m_clips(m_clips),
+      m_controllers(RestoreVector(m_controllers, map)),
+      m_u(m_u),
+      m_hasLooped(m_hasLooped),
+      m_isLooping(m_isLooping),
+      m_isFinished(m_isFinished),
+      m_lastWeights(RestoreVector(m_lastWeights, map)),
+      m_registeredRoot(m_registeredRoot),
+      m_keepsRootOnLoop(m_keepsRootOnLoop),
+      m_startsAtMover(m_startsAtMover),
+      m_clipMatrices(RestoreVector(m_clipMatrices, map)),
+      m_nextU(m_nextU),
+      m_leftTime(m_leftTime) {
+    Relocate(m_clips, map);
+    Relocate(m_curve, map);
+    for (size_t i = 0; i < m_controllers.size(); ++i) {
+        RelocateObject(m_controllers[i], map);
+    }
+    RelocateObject(m_registeredRoot, map);
+}
+
 /** mfRegisteredPlayback::~mfRegisteredPlayback @ 0x8222B5C0 | size: 0x178 */
 mfRegisteredPlayback::~mfRegisteredPlayback() {
     AnimFrame_Clear(m_frame);
