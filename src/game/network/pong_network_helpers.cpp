@@ -126,21 +126,6 @@ void Reallocate(CountedArray<WordTable>& array, int capacity) {
     MoveToNewArray(array, capacity);
 }
 
-/** @ 0x82134350 | size: 0xB8 — called by 0x82134E90. Keeps the order of the others. */
-void RemoveAndDelete(TwoBufferEntry** entries, uint32_t& count, TwoBufferEntry** position) {
-    TwoBufferEntry** const end = entries + count;
-    if (position < entries || position >= end) {
-        return;
-    }
-    if (TwoBufferEntry* const entry = *position) {
-        ::operator delete(entry->m_pUnk08);
-        ::operator delete(entry->m_pUnk10);
-        delete entry;
-    }
-    std::copy(position + 1, end, position);
-    --count;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Bit set, byte arrays, surfaces
 // ─────────────────────────────────────────────────────────────────────────────

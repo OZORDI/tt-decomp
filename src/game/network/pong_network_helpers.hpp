@@ -59,14 +59,6 @@ struct WordTable {
     int32_t   m_stride = 0;           // +0x0C
 };
 
-/** Element of 0x82134E90. */
-struct TwoBufferEntry {
-    uint32_t m_unk00[2];
-    void*    m_pUnk08;                // +0x08
-    uint32_t m_unk0C;
-    void*    m_pUnk10;                // +0x10
-};
-
 void SetCapacity(CountedArray<Block16>& array, int capacity);    // @ 0x8212D2E8
 void SetCapacity(CountedArray<uint32_t>& array, int capacity);   // @ 0x82133EB8
 void SetCapacity(CountedArray<Block64>& array, int capacity);    // @ 0x8212D1D8
@@ -76,9 +68,6 @@ void Copy(WordTable& to, const WordTable& from);                             // 
 void InitCopy(CountedArray<IndexListEntry>& to, const CountedArray<IndexListEntry>& from);   // @ 0x8212FF30
 void Reallocate(CountedArray<IndexListEntry>& array, int capacity);          // @ 0x8212F698
 void Reallocate(CountedArray<WordTable>& array, int capacity);               // @ 0x821321A8
-
-/** `position` points into `entries`. */
-void RemoveAndDelete(TwoBufferEntry** entries, uint32_t& count, TwoBufferEntry** position);   // @ 0x82134350
 
 // ── bit set ─────────────────────────────────────────────────────────────────
 
