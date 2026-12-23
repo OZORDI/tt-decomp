@@ -21,6 +21,9 @@
 #include "graphics/pong_light_glow.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
 
 extern "C" const float g_identityMatrix[16];                       // @ 0x825CB800
 extern void* g_pPlayerMgr;                                         // @ 0x82606430
@@ -78,8 +81,8 @@ static void EnableColorWrite() {
 /** Draws a part of the level if it is visible. Inlined in the original. */
 static void DrawVisiblePiece(const lvlLevel& level, int piece, int bucket) {
     if (level.m_pieceCount > piece && level.m_pPieces[piece] != nullptr &&
-        phGuestVCall<34, bool>(level.m_pPieces[piece])) {
-        phGuestVCall<0>(&level.m_pPieces[piece]->m_pRenderableVtable, bucket);
+        level.m_pPieces[piece]->IsVisible()) {
+        static_cast<pongRenderable*>(level.m_pPieces[piece])->Draw(bucket);
     }
 }
 
@@ -218,7 +221,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
                 for (int bucket = 0; bucket < 4; ++bucket) {
                     pongDrawBucket_SetDefaultStates(bucket);
                     EnableColorWrite();
-                    phGuestVCall<0>(&pPiece->m_pRenderableVtable, bucket);
+                    static_cast<pongRenderable*>(pPiece)->Draw(bucket);
                 }
             }
         }
@@ -285,10 +288,9 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             playerLights = pongPlayer_GetLights(static_cast<pongPlayer*>(GetPlayer(i)));
             Mirror(playerLights);
             grcState_SetLightingGroup(playerLights);
-            auto* const pRenderable = reinterpret_cast<pongRenderable*>(&pCreature->m_update);
-            pRenderable->Draw(0);
-            pRenderable->Draw(4);
-            pRenderable->Draw(5);
+            pCreature->Draw(0);
+            pCreature->Draw(4);
+            pCreature->Draw(5);
             grcState_SetLightingGroup(lights);
             Field<pongRenderable*>(GetPlayer(i), 0x30)->Draw(4);    // the paddle
         }

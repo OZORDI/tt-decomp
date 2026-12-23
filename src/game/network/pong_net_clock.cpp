@@ -13,6 +13,8 @@
 #include "rage/game_loop_types.h"
 #include "xam/xapi.h"
 
+extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
+
 extern "C" {
 void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern gameLoop* g_pShell;                    // @ 0x825EAB30

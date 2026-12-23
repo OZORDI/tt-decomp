@@ -10,7 +10,6 @@
 #include "game/camera/camera_viewport.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
-#include "game/pong_draw_bucket.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
@@ -19,7 +18,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/spin_lock.h"
 
-extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
@@ -27,18 +25,13 @@ extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern "C" float g_cm_frameTime;                            // @ 0x825CAEC0
 extern rage::cmMatrix34 g_identityMatrix;               // @ 0x825CB800
 
-/** In the image it holds its own address. */
-uint32_t g_fxSpecialFx_typeId = 0x825C2AB8;             // @ 0x825C2AB8
-
 fxSpecialFx* g_pSpecialFx = nullptr;                    // @ 0x826066F8
 
 namespace {
 
-constexpr uint32_t kVtable           = 0x820797BC;
-constexpr uint32_t kRenderableVtable = 0x82079840;
-
-constexpr float    kSortKey          = 1000.0f;
-constexpr uint32_t kBucketMask       = 2;
+constexpr uint32_t kTypeId     = 0x825C2AB8;
+constexpr float    kSortKey    = 1000.0f;
+constexpr uint32_t kBucketMask = 2;
 
 }  // namespace
 
@@ -66,30 +59,8 @@ fxEffect* fxEffectTable::Find(const char* pName) const {
 
 // ── fxSpecialFx ──────────────────────────────────────────────────────────────────────────────────
 
-inline fxSpecialFx::fxSpecialFx() {
-    m_pVtable = kVtable;
-    m_pParent = 0;
-    m_pNextSibling = 0;
-    m_pFirstChild = 0;
-    m_renderableVtable = kRenderableVtable;
-    m_sortKey = 0.0f;
-    m_unk18 = 0;
-    m_lightGroup = -1;
-    m_levelCount = 0;
-    m_isLocked = false;
-    g_pSpecialFx = this;
-}
-
-/** fxSpecialFx_Create @ 0x82426F50 | size: 0xFC (was ph_ctor_6F50) */
-void* fxSpecialFx_Create() {
-    void* const memory = ::operator new(sizeof(fxSpecialFx));
-    return memory != nullptr ? new (memory) fxSpecialFx : nullptr;
-}
-
-/** Deletes the kinds of particles. Expanded inline in Destruct. */
-inline fxSpecialFx::~fxSpecialFx() {
-    m_pVtable = kVtable;
-    m_renderableVtable = kRenderableVtable;
+/** fxSpecialFx::~fxSpecialFx @ 0x824270A0 | size: 0x198 (was atSingleton_70A0_g). Deletes the kinds of particles. */
+fxSpecialFx::~fxSpecialFx() {
     for (int i = 0; i < m_table.m_effects.GetCount(); ++i) {
         const fxEffect& effect = *m_table.m_effects.GetValue(i);
         for (int j = 0; j < effect.m_instances.GetCount(); ++j) {
@@ -105,24 +76,9 @@ inline fxSpecialFx::~fxSpecialFx() {
     m_levelCount = 0;
 }
 
-/** fxSpecialFx::Destruct @ 0x824270A0 | size: 0x198 (was atSingleton_70A0_g) */
-void fxSpecialFx::Destruct() {
-    this->~fxSpecialFx();
-    sgNode_ScalarDtor(this, 0);    // inlined in the original
-}
-
-/** fxSpecialFx::DeletingDestructor @ 0x82427050 | size: 0x50 */
-fxSpecialFx* fxSpecialFx::DeletingDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
 /** fxSpecialFx::IsType @ 0x82426F08 | size: 0x38 */
 bool fxSpecialFx::IsType(uint32_t typeId) const {
-    return typeId == g_fxSpecialFx_typeId || typeId == g_sgNode_typeId;
+    return typeId == kTypeId || typeId == TYPE_SG_NODE;
 }
 
 /** fxSpecialFx::GetTypeName @ 0x82426F40 | size: 0xC */
@@ -132,7 +88,7 @@ const char* fxSpecialFx::GetTypeName() const {
 
 /** fxSpecialFx::Initialize @ 0x82427408 | size: 0xC4 */
 void fxSpecialFx::Initialize() {
-    phGuestVCall<1>(this);
+    PreLoadProperties();
     fiAssetManager_PushFolder(&g_assetManager, "$/fx/tex");
     m_pTexture = g_pGrcTextureFactory->Create("fx_particles_4x4.dds");
     --g_assetManager.m_folderDepth;
@@ -246,22 +202,21 @@ void fxSpecialFx::Update() {
     }
 }
 
-/** fxSpecialFx::AddToBucket @ 0x82427B08 | size: 0x20 */
-void fxSpecialFx::AddToBucket() {
+/** fxSpecialFx::Draw @ 0x82427B08 | size: 0x20 */
+void fxSpecialFx::Draw() {
     m_sortKey = kSortKey;
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), &m_renderableVtable, kBucketMask);
+    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this),
+                            kBucketMask);
 }
 
 /** fxSpecialFx::Draw @ 0x82427B28 | size: 0x118 (was fxSpecialFx_rtti_9840_0) */
-void fxSpecialFx::Draw(void* renderable) {
-    const auto& effects =
-        *reinterpret_cast<fxSpecialFx*>(static_cast<uint8_t*>(renderable) - offsetof(fxSpecialFx, m_renderableVtable));
+void fxSpecialFx::Draw(int) {
     grcSprite_SetCamera();
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
-    const atArray<rmPtxEmitter*>& emitters = effects.m_levelEmitters[g_pGameData->m_level];
+    const atArray<rmPtxEmitter*>& emitters = m_levelEmitters[g_pGameData->m_level];
     for (int i = 0; i < emitters.GetCount(); ++i) {
         grcState_Reset();
-        grcSetTexture(effects.m_pTexture);
+        grcSetTexture(m_pTexture);
         const rmPtxEmitter& emitter = *emitters[i];
         sysSpinLock_Enter(&g_rmPtxLock);
         for (int j = 0; j < emitter.m_entries.GetCount(); ++j) {

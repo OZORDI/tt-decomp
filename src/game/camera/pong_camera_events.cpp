@@ -83,8 +83,8 @@ void CMtoCSAdapter::Tilt::Start() {
  * Without a shot, -1, the original also reads the word before each table.
  */
 void CMtoCSAdapter::Tilt::LoadValues() {
-    m_rest = s_restTilt[phBoundCapsule_7D90_g(g_pMatchConfig)];
-    m_peak = s_peakTilt[phBoundCapsule_7D90_g(g_pMatchConfig)];
+    m_rest = s_restTilt[ActiveCamera_GetShot(g_pMatchConfig)];
+    m_peak = s_peakTilt[ActiveCamera_GetShot(g_pMatchConfig)];
 }
 
 // ── CMtoCSAdapter::SideShift ────────────────────────────────────────────────

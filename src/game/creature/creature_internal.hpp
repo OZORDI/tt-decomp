@@ -8,6 +8,7 @@
 #pragma once
 
 #include <cstddef>
+#include "game/data/player_slots.hpp"
 #include <cstdint>
 #include <cstring>
 
@@ -67,31 +68,10 @@ struct MatchPlayer {
     int32_t           m_unk1888;          // +0x1888  1 or 2 while the creature hurries
 };
 
-/** Players of the running match. @ *0x82606430 */
-struct MatchPlayerTable {
-    uint8_t      m_pad00[0x74];  // +0x00
-    MatchPlayer* m_players[4];   // +0x74
-    int32_t      m_slots[4];     // +0x84  index into m_players, per player index
-
-    MatchPlayer* GetPlayer(uint32_t playerIndex) const { return m_players[m_slots[playerIndex]]; }
-};
-
-/** Reference counting of rage::phArchetype: +0x1A holds the count. */
-struct phArchetypeRef {
-    void**   m_vtable;     // +0x00
-    uint8_t  m_pad04[8];   // +0x04
-    void*    m_bound;      // +0x0C
-    uint8_t  m_pad10[4];   // +0x10
-    uint32_t m_flags;      // +0x14
-    uint8_t  m_pad18[2];   // +0x18
-    uint16_t m_refCount;   // +0x1A
-};
-
-/**
- * Drops one reference. At zero the object is deleted, or only told through
- * slot 3 when destroy is false. Returns the references left. @ 0x822C9D98
- */
-int phArchetype_Release(phArchetypeRef* archetype, bool destroy);
+/** A player of the running match, null when there is none. */
+inline MatchPlayer* GetMatchPlayer(uint32_t playerIndex) {
+    return reinterpret_cast<MatchPlayer*>(plrPlayerMgr::GetPlayer(static_cast<int>(playerIndex)));
+}
 
 /** Puts a creature somewhere, now or at its next update. @ 0x820C7CE8 */
 void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,

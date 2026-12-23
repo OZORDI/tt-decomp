@@ -85,9 +85,9 @@ fragInstLayout* fragInst_PrepareForActivation(fragInstLayout* inst, uint32_t* ou
         return nullptr;
     }
     if (state.m_pBody != 0) {
-        pongPhysCollider* const collider = phGuestPtr<pongPhysCollider>(state.m_pCollider);
+        phArticulatedCollider* const collider = phGuestPtr<phArticulatedCollider>(state.m_pCollider);
         collider->m_pInstance = phGuestAddress(inst);
-        collider->Reset();
+        collider->ResetFromInstance();
         inst->SetLinksFromPose();
     }
     if (outCollider != nullptr) {

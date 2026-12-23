@@ -9,6 +9,7 @@
 
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/fiAssetManager.hpp"
 
 extern "C" char* rage_strDuplicate(const char* text);          // @ 0x820C29E0
 extern "C" void  rage_free(void* memory);                      // @ 0x820C00C0
@@ -19,12 +20,6 @@ uint32_t ComputeHash(const char* text);                        // @ 0x8223A818
 uint32_t cmHashName(const char* pName, uint32_t seed);         // @ 0x82165388
 }
 
-/** Folders in which files are looked for. The part used here. */
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;                          // @ 0x825D0080
-/** Null if there is no such file. @ 0x822E3040 */
-extern "C" fiStreamBuf* fiStreamBuf_OpenAll(void* manager, const char* name, const char* extension, int unk1,
-                                            int unk2);
 extern "C" int _stricmp(const char* a, const char* b);         // @ 0x82433A40
 
 namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  write files for the other byte order

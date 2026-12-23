@@ -9,13 +9,12 @@
 #include "globals.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;  // @ 0x825D0080
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
 uint32_t g_locomotionRngState[2] = {1, 65537};  // @ 0x825CA2B8

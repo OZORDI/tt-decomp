@@ -6,7 +6,6 @@
 
 #include "frag_cache_internal.hpp"
 
-#include "game/ball/pong_ball_internal.hpp"  // pongPhysCollider: velocity limits
 #include "game/creature/frag_type.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
@@ -23,7 +22,6 @@
 #include <float.h>
 
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern void* g_phSimulatorPtr;           // @ 0x825F5BD0
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
@@ -243,7 +241,7 @@ void BodyBuilder::AddChild(int index) {
     }
 
     phArticulatedCollider* collider = Collider();
-    void* bound = PointerAt(PointerAt(phGuestPtr(collider->m_pInstance), 4), 0xC);
+    void* bound = phInst_GetBound(phGuestPtr(collider->m_pInstance));
     void* composite = rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0);
     collider->m_componentLink[phBoundComposite_ChildOfPart(composite, index)] = m_linkOfBone[bone];
 }
@@ -286,15 +284,13 @@ void BodyBuilder::CreateRoot(const fragTypeChildLayout* child, int index) {
     body->m_linkCount = 1;
     body->m_gravityFactor = phGuestVCall<12, float>(phGuestPtr(m_entry->Inst()->m_pArchetype));
 
-    phArticulatedCollider* collider = static_cast<phArticulatedCollider*>(rage_Alloc(sizeof(phArticulatedCollider)));
-    if (collider != nullptr) {
-        collider->Construct();
-    }
+    void* memory = rage_Alloc(sizeof(phArticulatedCollider));
+    phArticulatedCollider* collider = memory != nullptr ? new (memory) phArticulatedCollider : nullptr;
     state.m_pCollider = AddressOf(collider);
     collider->m_pBody = state.m_pBody;
     collider->m_pInstance = m_entry->m_pInst;
     if (collider->m_pInstance != 0) {
-        reinterpret_cast<pongPhysCollider*>(collider)->Reset();
+        collider->ResetFromInstance();
     }
     const float mass = fragType_GetPristineMass(m_type);
     collider->SetMass(mass, phGuestPtr<const phVec4>(phGuestVCall<9, uint32_t>(&m_entry->m_archetype)));
@@ -522,9 +518,7 @@ void BodyBuilder::Finish() {
     if (m_entry->m_state.m_pBody == 0) {
         return;
     }
-    void* memory = phGuestPtr(phHeap_Allocate(sizeof(phSleep)));
-    phSleep* sleep = memory != nullptr ? phSleep::Construct(memory, Collider()) : nullptr;
-    Collider()->Init(phGuestPtr(m_entry->m_pInst), sleep);
+    Collider()->Init(phGuestPtr(m_entry->m_pInst), new phSleep(Collider()));
     Body()->UpdateChainInertia();
 }
 
@@ -621,7 +615,7 @@ void fragCacheEntry::ConstrainRoot() {
 
     void* memory = rage_Alloc(sizeof(phConstrainedCollider));
     phConstrainedCollider* collider =
-        memory != nullptr ? static_cast<phConstrainedCollider*>(memory)->Construct() : nullptr;
+        memory != nullptr ? new (memory) phConstrainedCollider : nullptr;
     m_state.m_pCollider = AddressOf(collider);
 
     // It turns about its origin, not about its centre of gravity.
@@ -630,8 +624,7 @@ void fragCacheEntry::ConstrainRoot() {
     bound->m_hasCGOffset = 1;
     bound->m_cgOffset = kZero;
 
-    memory = rage_Alloc(sizeof(phSleep));
-    collider->Init(phGuestPtr(m_pInst), memory != nullptr ? phSleep::Construct(memory, collider) : nullptr);
+    collider->Init(phGuestPtr(m_pInst), new phSleep(collider));
     collider->m_pushAxis = kUnitY;
     collider->m_pushFreedom = phConstrainedCollider::FREEDOM_NONE;
     collider->m_gravityPoint = cgOffset;

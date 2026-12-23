@@ -8,6 +8,7 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
+#include "ph_demo_world.hpp"
 #include "ph_update_object.hpp"
 #include "rage/data/at_string_map.hpp"
 
@@ -20,9 +21,6 @@ char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0
 extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
 extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
-
-struct phArchetypeRef;  // an archetype
-int phArchetype_Release(phArchetypeRef* archetype, bool destroy);  // @ 0x822C9D98, in pong_creature_inst.cpp
 
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water
@@ -37,20 +35,12 @@ const float kCylinderMassFactor = 3141.5928f;  // pi * 1000
 const int kNameBufferSize = 256;
 const int kDefaultCapacity = 400;
 
-const uint32_t kVtableBase = 0x820276C4;
-const uint32_t kVtableArchetypeMgr = 0x82059F18;
-
 phArchetype* ArchetypeOf(const phArchetypeMgr::Entry* entry) {
     return phGuestPtr<phArchetype>(entry->m_pArchetype);
 }
 
 atListedStringMap* NameMap(const phArchetypeMgr* manager) {
     return phGuestPtr<atListedStringMap>(manager->m_pNameMap);
-}
-
-/** Drops one reference; `destroy` deletes the archetype with the last one. */
-void Release(phArchetype* archetype, bool destroy) {
-    phArchetype_Release(reinterpret_cast<phArchetypeRef*>(archetype), destroy);
 }
 
 /** Writes `name`, or `name` followed by the first free number, to `out`. */
@@ -70,33 +60,25 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
 
 /** phArchetypeMgr::Create (game_D600) @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
 phArchetypeMgr* phArchetypeMgr::Create() {
-    phArchetypeMgr* manager = phGuestPtr<phArchetypeMgr>(phHeap_Allocate(sizeof(phArchetypeMgr)));
-    if (manager != nullptr) {
-        manager->m_pVtable = kVtableArchetypeMgr;
-        phArchetype::Construct(&manager->m_default);
-        manager->m_pEntries = 0;
-        manager->m_capacity = kDefaultCapacity;
-        manager->m_pNameMap = AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false));
-        if (g_phBoundRefCounting != 0) {
-            manager->m_default.m_refCount++;
-        }
-        manager->Init(kDefaultCapacity);
-    }
+    phArchetypeMgr* manager = new phArchetypeMgr;
     g_phArchetypeMgr = manager;
     return manager;
 }
 
-/** phArchetypeMgr::ScalarDestructor @ 0x822DD6E8 | size: 0x68 | slot 0 */
-phArchetypeMgr* phArchetypeMgr::ScalarDestructor(uint32_t flags) {
-    m_pVtable = kVtableArchetypeMgr;
-    Clear();
-    Release(&m_default, false);
-    m_default.Destruct();
-    m_pVtable = kVtableBase;
-    if ((flags & 1) != 0) {
-        rage_free(this);
+/** Inlined in phArchetypeMgr::Create. */
+phArchetypeMgr::phArchetypeMgr()
+    : m_pEntries(0), m_pNameMap(AddressOf(atListedStringMap::Create(kDefaultCapacity, 0, 0x20, false))),
+      m_capacity(kDefaultCapacity) {
+    if (g_phBoundRefCounting != 0) {
+        m_default.m_refCount++;
     }
-    return this;
+    Init(kDefaultCapacity);
+}
+
+/** phArchetypeMgr::~phArchetypeMgr @ 0x822DD6E8 | size: 0x68 | slot 0 */
+phArchetypeMgr::~phArchetypeMgr() {
+    Clear();
+    m_default.Release(false);
 }
 
 /** phArchetypeMgr::Init (game_D750) @ 0x822DD750 | size: 0x11C — the table always gets 400 entries */
@@ -129,7 +111,7 @@ void phArchetypeMgr::Clear() {
     if (Entry* entries = phGuestPtr<Entry>(m_pEntries)) {
         for (int i = 0; i < m_capacity; i++) {
             if (phArchetype* archetype = ArchetypeOf(&entries[i])) {
-                Release(archetype, true);
+                archetype->Release(true);
             }
         }
         if (m_pNameMap != 0) {
@@ -346,8 +328,8 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
         break;
     }
 
-    phGuestVCall<13>(archetype, mass);
-    phGuestVCall<14>(archetype, &inertia);
+    archetype->SetMass(mass);
+    archetype->SetAngInertia(&inertia.x);
 }
 
 } // namespace rage
@@ -363,7 +345,7 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     const char* asset = static_cast<const char*>(assetName);
     phDemoObject* object = phDemoWorld_AddObject(world);
     object->m_pDrawable = 0;
-    phDemoObject_Load(object, asset);
+    object->Load(asset);
 
     void* bound = PointerAt(phGuestPtr<void>(object->m_pDrawable), 0xD4);
     rage::phArchetypeMgr* manager = g_phArchetypeMgr;
@@ -379,8 +361,8 @@ extern "C" void* CreatePhysicsInstance(void* world, void* instance, void* assetN
     phBound_Release(bound, 1);
     phInst_SetArchetype(instance, manager->Add(archetype, name));
 
-    phDemoObject_SetInstance(object, instance, &FieldAt<phMat44>(instance, 0x10));
-    phGuestVCall<6>(PointerAt(PointerAt(world, 0x14), 4), phGuestPtr<void>(object->m_pInstance));
+    object->SetInstance(instance, &FieldAt<phMat44>(instance, 0x10));
+    static_cast<phDemoWorld*>(world)->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
     object->m_updateMode = PH_UPDATE_ACTIVE;
     return object;
 }

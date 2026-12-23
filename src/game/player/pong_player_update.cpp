@@ -29,13 +29,14 @@
 #include "rage/time_manager.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
 struct pongCreature;
-struct pongPhysCollider;
+namespace rage { struct phCollider; }
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
@@ -51,8 +52,8 @@ extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
-extern pongPhysCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
-extern void pongPlayer_PlaceBallInHand(pongPlayer* player, pongPhysCollider* collider);     // @ 0x8218EAA8
+extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
+extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);  // @ 0x821DC2A0  a level
 
 extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
@@ -126,8 +127,7 @@ void pongPlayer_Update1(pongPlayer* player) {
     pongPlayer_UpdateUnk1954(player, isLocalGame || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
         player->m_unk1988 = 1;
-    // Slot 7 of the creature's phUpdateObject steps the animation.
-    CallVirtual(reinterpret_cast<uint8_t*>(player->m_pOpponent) + 0x10, 7);
+    reinterpret_cast<pongCreature*>(player->m_pOpponent)->FinishUpdate();
 }
 
 // The name is from its debug string.
@@ -160,7 +160,7 @@ void pongPlayer_Update2(pongPlayer* player) {
     pongPlayer_SendMovement(player);
     pongPlayer_UpdateAttachments(player);
     pongPlayer_UpdateFootSounds(player);
-    pongPlayer_E038(player);
+    pongPlayer_UpdateOnFire(player);
 
     // The hand holds the ball after the hit and before a serve.
     float hitTime = 0.0f;
@@ -194,9 +194,9 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
 
     if (player->m_playMode == 3) {
         if (isRemote) {
-            const void* movement = creature->m_pPlayerState->m_pSwingData;
-            if (player->m_unk17EC == 2 && FieldAt<int32_t>(movement, 0x1C) == 0
-                && FieldAt<int32_t>(movement, 0x24) == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
+            const pongLocomotionController* const locomotion = creature->m_pPlayerState->m_pLocomotion;
+            if (player->m_unk17EC == 2 && locomotion->m_mode == 0
+                && locomotion->m_action == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
                 PostGameMessage(0x380C, MessageForPlayer(1, player) | 0x40, 0, nullptr);
             }
             return;
@@ -419,8 +419,8 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     if (!player->m_pOpponent)
         return;
     pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
-    const bool isMoving = blender->m_pSwingData && FieldAt<uint8_t>(blender->m_pSwingData, 0x154);
-    if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_D738(blender)))
+    const bool isMoving = blender->m_pLocomotion && blender->m_pLocomotion->m_isEnabled;
+    if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_IsPlayingAlternative(blender)))
         && !g_pAudioTuning->m_unk1D0) {
         return;
     }
@@ -466,8 +466,8 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     }
 }
 
-/** pongPlayer_E038 @ 0x8218E038 | size: 0x140 (was game_E038). Also passes the side of the player on to the level. */
-void pongPlayer_E038(pongPlayer* player) {
+/** pongPlayer_UpdateOnFire @ 0x8218E038 | size: 0x140 (was game_E038). Fades the fire of the player in or out and tells the level. */
+void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const float target = g_pGameData->m_unkAC[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
     float value = player->m_unk1968;
     if (value < target) {
@@ -484,7 +484,7 @@ void pongPlayer_E038(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
     const int32_t level =
-        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : FieldAt<int32_t>(g_pLevelMgr, 0x14);
+        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_unk1968);
 }
 

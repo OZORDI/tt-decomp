@@ -33,6 +33,7 @@
 #include "game/pong_controls.hpp"
 #include "game/screen_capture.hpp"
 #include "physics/ph_collider.hpp"
+#include "physics/ph_world.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "scene/sg_scene_graph.hpp"
@@ -48,9 +49,8 @@ extern void* g_pBallPredictManager;         // @ 0x8271A2F8
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
 extern gdaiDataMgr* g_pAIDataMgr;           // @ 0x8271A330
-extern uint32_t g_gameBallStatePtr;         // @ 0x8271A2F4  guest address of a pointer to the ball
-extern void* g_phSimulatorPtr;              // @ 0x825F5BD0
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
+extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
@@ -107,7 +107,7 @@ ActiveCamera* GetActiveCamera() {
 }
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 
 /** The number of samples of the ball's path from now on. */
@@ -117,13 +117,13 @@ int32_t GetPredictionCount() {
 
 /** Keeps the place of the ball for the replay. Expanded inline in the original. */
 void RecordBall(gdReplayMgr* replay) {
-    const pongBallInstance* const ball = phGuestPtr<pongBallInstance>(*phGuestPtr<uint32_t>(g_gameBallStatePtr));
+    const pongBallInstance* const ball = *g_gameBallStatePtr;
     rage::phLevelNew* const level =
-        phGuestPtr<rage::phLevelNew>(static_cast<rage::phSimulator*>(g_phSimulatorPtr)->m_pLevel);
+        rage::phSimulator_Current()->Level();
 
     rage::phCollider* collider = nullptr;
-    if ((phGuestPtr<uint8_t>(level->m_pStates)[ball->m_levelIndex] & 7) == 0) {
-        collider = phGuestVCall<4, rage::phCollider*>(level, static_cast<uint32_t>(ball->m_levelIndex));
+    if (level->State(ball->m_levelIndex) == rage::PH_LEVEL_ACTIVE) {
+        collider = level->GetCollider(ball->m_levelIndex);
     }
 
     alignas(16) pongLerpPoint point;
@@ -136,7 +136,7 @@ void RecordBall(gdReplayMgr* replay) {
         point.m_blended = ball->m_position;
         point.m_stepped = {};
     }
-    pongReplay_RecordBallPoint(reinterpret_cast<pongReplayBuffers*>(replay), &point);
+    replay->RecordBallPoint(&point);
 }
 
 /** Expanded inline in the original. */
@@ -190,8 +190,7 @@ void pongGameContext::Load() {
     rage_debugLog("Training Mode HUD loaded.");
 
     phDemoWorld::InitPhysics();
-    void* const memory = operator new(sizeof(phDemoWorld));
-    m_pWorld = memory != nullptr ? static_cast<phDemoWorld*>(memory)->Construct() : nullptr;
+    m_pWorld = new phDemoWorld;
     const float frameTime = g_pShell->m_fTargetFPS;
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
     rage_debugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
@@ -201,7 +200,7 @@ void pongGameContext::Load() {
 
     alignas(16) const phVec4 max = {40.0f, 40.0f, 40.0f, 0.0f};
     alignas(16) const phVec4 min = {-40.0f, -40.0f, -40.0f, 0.0f};
-    phGuestVCall<0>(m_pWorld, 32, 500, 500, &min, &max);
+    m_pWorld->Init(32, 500, 500, &min, &max);
     m_pWorld->MakeCurrent();
 
     m_pGame = new pongGame(m_pWorld);
@@ -221,8 +220,7 @@ bool pongGameContext::OnDeactivate() {
     m_pLiveHud = nullptr;
     delete m_pTrainingHud;
     m_pTrainingHud = nullptr;
-    m_pWorld->Destruct();
-    rage_free(m_pWorld);
+    delete m_pWorld;
     return true;
 }
 
@@ -248,10 +246,10 @@ void pongGameContext::OnReset() {
 /** pongGameContext::OnUpdate @ 0x823D54E8 | size: 0x238 */
 void pongGameContext::OnUpdate() {
     if (IsWorldRunning()) {
-        phGuestVCall<2>(m_pWorld);      // BeginUpdate
-        sgSceneGraph_Visit(&sgSceneGraphLayout::m_pUpdate);
-        phGuestVCall<3>(m_pWorld);      // Update
-        phGuestVCall<4>(m_pWorld);
+        m_pWorld->BeginUpdate();
+        g_pSceneGraph->Visit(*g_pSceneGraph->m_pUpdate);
+        m_pWorld->Update();
+        m_pWorld->Unknown4();
         if (GetReplay()->m_state == gdReplayMgr::kRecording) {
             g_pCharEmotionManager->Update(g_timeManager.m_frameTime);
         }
@@ -278,7 +276,7 @@ void pongGameContext::OnPostUpdate() {
     if (!IsWorldRunning()) {
         return;
     }
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pPostUpdate);
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pPostUpdate);
     gdReplayMgr* const replay = GetReplay();
     if (replay->m_state == gdReplayMgr::kRecording && replay->IsBallDue() && GetPredictionCount() == 0) {
         RecordBall(replay);
@@ -294,7 +292,7 @@ bool pongGameContext::IsWorldVisible() const {
 /** pongGameContext::OnDraw @ 0x823D58F0 | size: 0x140 */
 void pongGameContext::OnDraw() {
     if (IsWorldVisible()) {
-        sgSceneGraph_Visit(&sgSceneGraphLayout::m_pDraw);
+        g_pSceneGraph->Visit(*g_pSceneGraph->m_pDraw);
     }
     if (IsWorldVisible() || (m_bTournamentPageOpen && !IsSystemOrDialogOpen())) {
         if (g_gameLogicType == GAME_LOGIC_TRAINING) {
@@ -309,8 +307,8 @@ void pongGameContext::OnDraw() {
 
 /** pongGameContext::vfn_22 @ 0x823D5A30 | size: 0xC0 — draws what is of use to the developers. */
 void pongGameContext::vfn_22() {
-    sgSceneGraph_Visit(&sgSceneGraphLayout::m_pDrawDebug);
-    phGuestVCall<6>(m_pGame->m_pWorld);     // EndFrame
+    g_pSceneGraph->Visit(*g_pSceneGraph->m_pDrawDebug);
+    m_pGame->m_pWorld->EndFrame();
     if (GetReplay()->m_state == gdReplayMgr::kPlaying && GetReplay()->m_unk68CFA) {
         DrawReplayBar(m_pHud->m_pUnkD98);
     }

@@ -12,6 +12,8 @@
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
 
+extern void* g_pPhLevel;  // @ 0x826065E4  the current level, a phLevelNew
+
 namespace rage {
 struct phCollider;
 struct phInst;
@@ -96,86 +98,115 @@ struct alignas(16) phLevelIterator {
 PH_CHECK_OFFSET(phLevelIterator, m_stateFlags, 0x3C);
 PH_CHECK_OFFSET(phLevelIterator, m_depth, 0x70);
 
-// ── rage::phLevelNew  [vtable @ 0x82059894, base class phLevelBase @ 0x82059F24] ──
-struct phLevelNew {
-    uint32_t m_pVtable;             // +0x00
-    uint8_t  _pad04[9];
-    uint8_t  m_isFrozen;            // +0x0D — between slots 17 and 18
-    uint16_t m_maxInstances;        // +0x0E
-    uint16_t m_maxActive;           // +0x10
-    uint16_t m_instanceCount;       // +0x12 — used entries of m_pFreeIndices
-    uint16_t m_fixedCount;          // +0x14
-    uint16_t m_inactiveCount;       // +0x16
-    uint16_t m_activeCount;         // +0x18
-    uint8_t  _pad1A[2];
-    uint32_t m_pStates;             // +0x1C — uint8_t[], phLevelState in the low 3 bits
-    uint16_t m_frozenActiveCount;   // +0x20
-    uint8_t  _pad22[2];
-    int32_t  m_nextActive;          // +0x24 — position of slots 15 and 16
-    uint8_t  m_keepNodes;           // +0x28 — do not split or merge nodes
-    uint8_t  _pad29[7];
-    phVec4   m_min;                 // +0x30
-    phVec4   m_max;                 // +0x40
-    float    m_halfWidth;           // +0x50 — of the root
-    int32_t  m_splitCount;          // +0x54 — small instances in an octant that make it a node
-    int32_t  m_mergeCount;          // +0x58 — a leaf with no more instances is merged into its parent
-    uint32_t m_pEntries;            // +0x5C — phLevelEntry[]
-    uint32_t m_pFreeIndices;        // +0x60 — uint16_t[]
-    uint32_t m_pActiveColliders;    // +0x64 — phCollider*[], in the order of m_pActiveIndices
-    uint32_t m_pActiveIndices;      // +0x68 — uint16_t[], ascending
-    uint16_t m_maxNodes;            // +0x6C
-    uint16_t m_nodeCount;           // +0x6E — used entries of m_pFreeNodes
-    uint32_t m_pNodes;              // +0x70 — phLevelNode[], the first is the root
-    uint32_t m_pFreeNodes;          // +0x74 — uint16_t[]
-    uint8_t  _pad78[8];
+// ── rage::phLevelBase  [vtable @ 0x82059F24] ────────────────────────────────
+/** The numbers and states of the instances of a physics level. How the instances are stored is up to the derived class. */
+struct phLevelBase {
+    virtual ~phLevelBase() = default;                                     // [0] @ 0x822DE2E0, also of phLevelNew
+    virtual void Reset() {}                                               // [1] @ 0x8240E6D0, shared code
+    virtual void Init() = 0;                                              // [2]
+    virtual void Shutdown() = 0;                                          // [3]
+    virtual phCollider* GetCollider(uint32_t levelIndex) const = 0;       // [4]
+    virtual uint32_t AddActive(phInst* instance, phCollider* collider, uint32_t unused) = 0;  // [5]
+    virtual uint32_t AddFixed(phInst* instance) = 0;                      // [6]
+    virtual uint32_t AddInactive(phInst* instance) = 0;                   // [7]
+    virtual void RemoveAt(uint32_t levelIndex) = 0;                       // [8]
+    virtual void Remove(phInst* instance) = 0;                            // [9]
+    virtual void RemoveAll() = 0;                                         // [10]
+    virtual void UpdateLocation(uint32_t levelIndex) = 0;                 // [11]
+    virtual bool HasRoomForActive(uint32_t count) const = 0;              // [12]
+    virtual void SetKeepNodes(bool keepNodes) = 0;                        // [13]
+    virtual phInst* GetInstance(uint32_t levelIndex) const = 0;           // [14]
+    virtual uint32_t FirstActive() = 0;                                   // [15]
+    virtual uint32_t NextActive() = 0;                                    // [16]
+    virtual void Freeze();                                                // [17] @ 0x822DE3B8
+    virtual void Unfreeze() = 0;                                          // [18]
+    virtual bool Activate(uint32_t levelIndex, phCollider* collider, uint32_t unused) = 0;  // [19]
+    virtual bool Deactivate(uint32_t levelIndex) = 0;                     // [20]
+    // The tests skip `ignored`. `hit` may be null.
+    virtual bool TestPoint(const phVec4* point, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
+                           uint32_t includeFlags, uint8_t stateFlags) = 0;  // [21]
+    virtual bool TestSegment(const phSegment* segment, phSegmentHit* hit, const phInst* ignored,
+                             uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) = 0;  // [22]
+    virtual int TestSegmentBothWays(const phSegment* segment, phSegmentHit* enter, phSegmentHit* exit,
+                                    const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
+                                    uint8_t stateFlags) = 0;              // [23]
+    virtual bool TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius,
+                              const phMat44* box, uint32_t* hits, const phInst* ignored, uint32_t typeFlags,
+                              uint32_t includeFlags, uint8_t stateFlags) = 0;  // [24]
+    virtual bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored,
+                            uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) = 0;  // [25]
+    virtual bool TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit,
+                             const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
+                             uint8_t stateFlags, uint8_t boundFlag) = 0;  // [26]
+    virtual bool TestInstance(phInst* instance, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
+                              uint32_t includeFlags, uint8_t stateFlags) = 0;  // [27]
+    virtual uint16_t FirstNear(phLevelIterator* iterator) = 0;            // [28]
+    virtual uint16_t NextNear(phLevelIterator* iterator) = 0;             // [29]
+    virtual void Unknown30() {}                                           // [30] @ 0x8240E6D0, shared code; no call is known
+
+    void InitStates();  // @ 0x822DE328
 
     uint8_t* States() const { return phGuestPtr<uint8_t>(m_pStates); }
     uint32_t State(uint32_t levelIndex) const { return States()[levelIndex] & 7; }
+
+    int32_t  m_sphereTests = 0;      // +0x04 — phDemoWorld::Simulate prints both
+    int32_t  m_sphereHits = 0;       // +0x08
+    uint8_t  m_unk0C = 0;            // +0x0C
+    uint8_t  m_isFrozen = 0;         // +0x0D — between slots 17 and 18
+    uint16_t m_maxInstances = 0;     // +0x0E
+    uint16_t m_maxActive = 0;        // +0x10
+    uint16_t m_instanceCount = 0;    // +0x12 — used entries of phLevelNew::m_pFreeIndices
+    uint16_t m_fixedCount = 0;       // +0x14
+    uint16_t m_inactiveCount = 0;    // +0x16
+    uint16_t m_activeCount = 0;      // +0x18
+    uint32_t m_pStates = 0;          // +0x1C — uint8_t[], phLevelState in the low 3 bits
+    uint16_t m_frozenActiveCount;    // +0x20
+};
+
+// ── rage::phLevelNew  [vtable @ 0x82059894] ─────────────────────────────────
+struct alignas(16) phLevelNew : phLevelBase {
+    void Init() override;                                                 // [2] @ 0x822C50D8
+    void Shutdown() override;                                             // [3] @ 0x822C5390
+    phCollider* GetCollider(uint32_t levelIndex) const override;          // [4] @ 0x822C5638
+    uint32_t AddActive(phInst* instance, phCollider* collider, uint32_t unused) override;  // [5] @ 0x822C5528
+    uint32_t AddFixed(phInst* instance) override;                         // [6] @ 0x822C5698
+    uint32_t AddInactive(phInst* instance) override;                      // [7] @ 0x822C5798
+    void RemoveAt(uint32_t levelIndex) override;                          // [8] @ 0x822C58B0
+    void Remove(phInst* instance) override;                               // [9] @ 0x822C5898
+    void RemoveAll() override;                                            // [10] @ 0x822C4D78
+    void UpdateLocation(uint32_t levelIndex) override;                    // [11] @ 0x822C5998
+    bool HasRoomForActive(uint32_t count) const override;                 // [12] @ 0x822C4E08
+    void SetKeepNodes(bool keepNodes) override;                           // [13] @ 0x822C60B0
+    phInst* GetInstance(uint32_t levelIndex) const override;              // [14] @ 0x822C4D68
+    uint32_t FirstActive() override;                                      // [15] @ 0x822C61B8
+    uint32_t NextActive() override;                                       // [16] @ 0x822C61D0
+    void Unfreeze() override;                                             // [18] @ 0x822C6208
+    bool Activate(uint32_t levelIndex, phCollider* collider, uint32_t unused) override;  // [19] @ 0x822C60B8
+    bool Deactivate(uint32_t levelIndex) override;                        // [20] @ 0x822C6138
+    bool TestPoint(const phVec4* point, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
+                   uint32_t includeFlags, uint8_t stateFlags) override;   // [21] @ 0x822C85F0
+    bool TestSegment(const phSegment* segment, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
+                     uint32_t includeFlags, uint8_t stateFlags) override; // [22] @ 0x822C76E8
+    int TestSegmentBothWays(const phSegment* segment, phSegmentHit* enter, phSegmentHit* exit,
+                            const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
+                            uint8_t stateFlags) override;                 // [23] @ 0x822C7A38
+    bool TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius,
+                      const phMat44* box, uint32_t* hits, const phInst* ignored, uint32_t typeFlags,
+                      uint32_t includeFlags, uint8_t stateFlags) override;  // [24] @ 0x822C7E78
+    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored,
+                    uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) override;  // [25] @ 0x822C8880
+    bool TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit,
+                     const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags,
+                     uint8_t boundFlag) override;                         // [26] @ 0x822C5030
+    bool TestInstance(phInst* instance, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
+                      uint32_t includeFlags, uint8_t stateFlags) override;  // [27] @ 0x822C8B50
+    uint16_t FirstNear(phLevelIterator* iterator) override;               // [28] @ 0x822C72D0
+    uint16_t NextNear(phLevelIterator* iterator) override;                // [29] @ 0x822C7350
+
     phLevelEntry* Entry(uint32_t levelIndex) const { return &phGuestPtr<phLevelEntry>(m_pEntries)[levelIndex]; }
     phLevelNode* Node(uint32_t node) const { return &phGuestPtr<phLevelNode>(m_pNodes)[node]; }
 
-    // Virtual functions
-    void*    ScalarDestructor(uint32_t flags);                            // [0]  @ 0x822DE2E0
-    void     Init();                                                      // [2]  @ 0x822C50D8
-    void     Shutdown();                                                  // [3]  @ 0x822C5390
-    phCollider* GetCollider(uint32_t levelIndex) const;                   // [4]  @ 0x822C5638
-    uint32_t AddActive(phInst* instance, phCollider* collider);           // [5]  @ 0x822C5528
-    uint32_t AddFixed(phInst* instance);                                  // [6]  @ 0x822C5698
-    uint32_t AddInactive(phInst* instance);                               // [7]  @ 0x822C5798
-    void     RemoveAt(uint32_t levelIndex);                               // [8]  @ 0x822C58B0
-    void     Remove(phInst* instance);                                    // [9]  @ 0x822C5898
-    void     RemoveAll();                                                 // [10] @ 0x822C4D78
-    void     UpdateLocation(uint32_t levelIndex);                         // [11] @ 0x822C5998
-    bool     HasRoomForActive(uint32_t count) const;                      // [12] @ 0x822C4E08
-    void     SetKeepNodes(bool keepNodes);                                // [13] @ 0x822C60B0
-    phInst*  GetInstance(uint32_t levelIndex) const;                      // [14] @ 0x822C4D68
-    uint32_t FirstActive();                                               // [15] @ 0x822C61B8
-    uint32_t NextActive();                                                // [16] @ 0x822C61D0
-    void     Freeze();                                                    // [17] @ 0x822DE3B8
-    void     Unfreeze();                                                  // [18] @ 0x822C6208
-    bool     Activate(uint32_t levelIndex, phCollider* collider);         // [19] @ 0x822C60B8
-    bool     Deactivate(uint32_t levelIndex);                             // [20] @ 0x822C6138
-    // The tests skip `ignored`. `hit` may be null.
-    bool     TestPoint(const phVec4* point, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
-                       uint32_t includeFlags, uint8_t stateFlags);        // [21] @ 0x822C85F0
-    bool     TestSegment(const phSegment* segment, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
-                         uint32_t includeFlags, uint8_t stateFlags);      // [22] @ 0x822C76E8
-    int      TestSegmentBothWays(const phSegment* segment, phSegmentHit* enter, phSegmentHit* exit, const phInst* ignored,
-                                 uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags);  // [23] @ 0x822C7A38
-    bool     TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius, const phMat44* box,
-                          uint32_t* hits, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
-                          uint8_t stateFlags);                            // [24] @ 0x822C7E78
-    bool     TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
-                        uint32_t includeFlags, uint8_t stateFlags);       // [25] @ 0x822C8880
-    bool     TestCapsule(const phVec4* start, const phVec4* end, float radius, phSegmentHit* hit, const phInst* ignored,
-                         uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags, uint8_t boundFlag);  // [26] @ 0x822C5030
-    bool     TestInstance(phInst* instance, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
-                          uint32_t includeFlags, uint8_t stateFlags);     // [27] @ 0x822C8B50
-    uint16_t FirstNear(phLevelIterator* iterator);                        // [28] @ 0x822C72D0
-    uint16_t NextNear(phLevelIterator* iterator);                         // [29] @ 0x822C7350
-
     void SetExtents(const phVec4* min, const phVec4* max);                // @ 0x822C5430
-    void InitStates();                                                    // @ 0x822DE328
     void UpdateRadius(uint32_t levelIndex, float previousRadius);         // @ 0x822C5D78
 
     // Octree
@@ -200,21 +231,43 @@ struct phLevelNew {
     uint16_t NextInstance(const phLevelIterator* iterator);               // @ 0x822C7158
     uint16_t FirstInstance(phLevelIterator* iterator, uint32_t node);     // @ 0x822C7220
 
-    bool FindDeepestCapsuleHit(const phVec4* start, const phVec4* direction, float length, float radius,
+    bool FindDeepestCapsuleHit(phVec4 start, phVec4 direction, float length, float radius,
                                phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                                uint8_t stateFlags, uint8_t boundFlag);    // @ 0x822C82B8
+
+    int32_t  m_nextActive;            // +0x24 — position of slots 15 and 16
+    uint8_t  m_keepNodes = 0;         // +0x28 — do not split or merge nodes
+    uint8_t  _pad29[7];
+    phVec4   m_min = {};              // +0x30
+    phVec4   m_max = {};              // +0x40
+    float    m_halfWidth = 0.0f;      // +0x50 — of the root
+    int32_t  m_splitCount = 5;        // +0x54 — small instances in an octant that make it a node
+    int32_t  m_mergeCount = 4;        // +0x58 — a leaf with no more instances is merged into its parent
+    uint32_t m_pEntries = 0;          // +0x5C — phLevelEntry[]
+    uint32_t m_pFreeIndices = 0;      // +0x60 — uint16_t[]
+    uint32_t m_pActiveColliders = 0;  // +0x64 — phCollider*[], in the order of m_pActiveIndices
+    uint32_t m_pActiveIndices = 0;    // +0x68 — uint16_t[], ascending
+    uint16_t m_maxNodes = 0;          // +0x6C
+    uint16_t m_nodeCount = 0;         // +0x6E — used entries of m_pFreeNodes
+    uint32_t m_pNodes = 0;            // +0x70 — phLevelNode[], the first is the root
+    uint32_t m_pFreeNodes = 0;        // +0x74 — uint16_t[]
 };
-PH_CHECK_OFFSET(phLevelNew, m_isFrozen, 0x0D);
-PH_CHECK_OFFSET(phLevelNew, m_pStates, 0x1C);
-PH_CHECK_OFFSET(phLevelNew, m_keepNodes, 0x28);
-PH_CHECK_OFFSET(phLevelNew, m_halfWidth, 0x50);
-PH_CHECK_OFFSET(phLevelNew, m_pNodes, 0x70);
-static_assert(sizeof(phLevelNew) == 0x80, "phLevelNew");
+PH_CHECK_OFFSET32(phLevelBase, m_isFrozen, 0x0D);
+PH_CHECK_OFFSET32(phLevelBase, m_pStates, 0x1C);
+PH_CHECK_OFFSET32(phLevelNew, m_nextActive, 0x24);
+PH_CHECK_OFFSET32(phLevelNew, m_keepNodes, 0x28);
+PH_CHECK_OFFSET32(phLevelNew, m_halfWidth, 0x50);
+PH_CHECK_OFFSET32(phLevelNew, m_pNodes, 0x70);
+static_assert(sizeof(void*) != 4 || sizeof(phLevelNew) == 0x80, "phLevelNew");
+
+inline phLevelNew* phLevel_Current() {
+    return static_cast<phLevelNew*>(g_pPhLevel);
+}
 
 // ── Shared by the level's files ──────────────────────────────────────────────
 
 inline const phArchetype* phLevel_GetArchetype(const phInst* instance) {
-    return phGuestPtr<const phArchetype>(FieldAt<uint32_t>(instance, 0x04));
+    return phInst_GetArchetype(instance);
 }
 inline phBoundLayout* phLevel_GetBound(const phInst* instance) {
     return phGuestPtr<phBoundLayout>(phLevel_GetArchetype(instance)->m_pBound);

@@ -21,7 +21,7 @@ using rage::swfCONTEXT;
 
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pReplayMgr;                  // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
 
@@ -47,7 +47,7 @@ bool IsPressed(int controller, int button) {
 }
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 
 /** Tells the part of the game that waits for the end of a page. */
@@ -151,7 +151,7 @@ void hudHUD::Update() {
         && !g_pGameData->m_bCanResume && !hudPause::CanResume()) {
         PauseMatch(pausingPlayer);
     } else if (replayingPlayer > -1 && m_replayButtonTimer >= kReplayButtonDelay) {
-        static_cast<gdReplayMgr*>(g_pReplayMgr)->RequestReplay(replayingPlayer);
+        g_pReplayMgr->RequestReplay(replayingPlayer);
         PostGameMessage(msgNet::kUserReplayEnabled, kTargetGame, 0, nullptr);
     }
 

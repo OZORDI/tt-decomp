@@ -15,12 +15,13 @@
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/camera/replay_data.hpp"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 extern uint8_t  lbl_825D2CB8[];            // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];            // @ 0x825D2CD4  type descriptor of pongBallInstance
@@ -40,7 +41,6 @@ constexpr float kFloorMargin   = 0.01f;   // @ 0x825C8078
 constexpr float kShortWidth    = 1.36f;   // @ 0x825C7554
 constexpr float kShortLength   = 1.71f;   // @ 0x825C7558
 constexpr int   kMaxSamples    = 120;
-constexpr uint32_t kReplayIsPlaying = 0x68CF0;
 
 /** Result of a bound's sweep test. */
 struct SweepHit {
@@ -82,7 +82,7 @@ pongShot* CurrentShot() {
     return &g_playerShots[g_currentInputSlot];
 }
 pongBallInstance* Ball() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 pongBallInstance* CastBall() {
     return static_cast<pongBallInstance*>(rage_DynamicCast(Ball(), 0, lbl_825D2CB8, lbl_825D2CD4, 0));
@@ -182,7 +182,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
 
     const lvlTableTop& top = *static_cast<const lvlLevelMgr*>(g_pLevelMgr)->m_pTableTop;
     void* const tableInst  = ReadGuestPtr<void>(GuestPtr<void>(top.m_pObject), 0x14);
-    void* const tableBound = ReadGuestPtr<void>(ReadGuestPtr<void>(tableInst, 0x04), 0x0C);
+    void* const tableBound = rage::phInst_GetBound(tableInst);
 
     alignas(16) SweepHit hit;
     hit.m_unk00    = 0;
@@ -234,7 +234,7 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                     if (isTable && hit.m_normal.y < 1.0f)
                         BendNormal(&hit.m_normal, reinterpret_cast<const pongBallHitData*>(CorrectedPath()->m_hit)
                                                       ->m_extraCornerBounceAngle);
-                    void* const bound    = ReadGuestPtr<void>(GuestPtr<void>(Ball()->m_pArchetype), 0x0C);
+                    void* const bound    = rage::phInst_GetBound(Ball());
                     const auto* const material = CallVirtual<const rage::phMaterial*>(bound, 11, 0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f
@@ -374,17 +374,17 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
     State()->m_sampleTime = 1.0f / FieldAt<float>(g_pShell, 0x208) * timeFactor;
     CorrectedPath()->PushSample(first);
 
-    if (time < 0.0f && FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), kReplayIsPlaying) == 0 && first.m_time != MatchTime()) {
-        pongReplayBuffers* const replay = GuestPtr<pongReplayBuffers>(g_pReplayMgr);
+    if (time < 0.0f && g_pReplayMgr->m_state == gdReplayMgr::kRecording && first.m_time != MatchTime()) {
+        gdReplayMgr* const replay = g_pReplayMgr;
         if (hit->m_flags & pongBallHitData::kFlagServe)
-            pongLerpPoint_RemoveAt(&replay->m_ballPoints, replay->m_ballPoints.m_count - 1);
+            pongLerpPoint_RemoveAt(&replay->m_ball.m_ring, replay->m_ball.m_ring.m_count - 1);
         alignas(16) pongLerpPoint point;
         point.m_time    = first.m_time;
         point.m_unk04   = first.m_unk04;
         point.m_blended = first.m_position;
         point.m_stepped = first.m_angularVelocity;
-        if (FieldAt<uint32_t>(GuestPtr<void>(g_pReplayMgr), kReplayIsPlaying) == 0)
-            pongReplay_RecordBallPoint(replay, &point);
+        if (replay->m_state == gdReplayMgr::kRecording)
+            replay->RecordBallPoint(&point);
     }
 
     alignas(16) pongLerpEntry sample;
@@ -745,16 +745,16 @@ void BallPath_UpdateBall() {
         ball->m_angularVelocity     = sample.m_angularVelocity;
         alignas(16) const vec3 spin = sample.m_angularVelocity;
         alignas(16) vec3 matrix[4] = { ball->m_matrix[0], ball->m_matrix[1], ball->m_matrix[2], sample.m_position };
-        GuestPtr<gmBallNode>(g_activeBallNodePtr)->SpinMatrix(g_cm_frameTime, &spin, matrix);
+        g_activeBallNodePtr->SpinMatrix(g_cm_frameTime, &spin, matrix);
         for (int i = 0; i < 3; ++i) {
             ball->m_lastMatrix[i] = ball->m_matrix[i];
             ball->m_matrix[i]     = matrix[i];
         }
         ball->m_lastMatrix[3] = ball->m_position;
         ball->m_position      = matrix[3];
-        CallVirtual(GuestPtr<void>(g_pPhLevel), 11, static_cast<uint32_t>(ball->m_levelIndex), matrix);
+        rage::phLevel_Current()->UpdateLocation(ball->m_levelIndex);
         if (ring.m_count > 1)
-            static_cast<rage::phSimulator*>(g_phSimulatorPtr)->TestInactive(ball->m_levelIndex);
+            rage::phSimulator_Current()->TestInactive(ball->m_levelIndex);
     }
 
     alignas(16) vec3 velocity;

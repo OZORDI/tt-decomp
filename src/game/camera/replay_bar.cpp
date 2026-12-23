@@ -12,7 +12,7 @@
 #include "graphics/grc_texture.hpp"
 #include "replay_data.hpp"
 
-extern void* g_pReplayMgr;                      // @ 0x8271A2EC  gdReplayMgr
+extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern int32_t g_screenWidth;                   // @ 0x825C9014
@@ -31,7 +31,7 @@ const uint32_t kBorderColor = 0x99E5E5E5;
 const uint32_t kPositionColor = 0xFFE5E5E5;
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(g_pReplayMgr);
+    return g_pReplayMgr;
 }
 
 void SetViewport(void* viewport) {

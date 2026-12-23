@@ -44,12 +44,14 @@ set(SOURCES
     # The host in place of the libraries of the console; nothing here is decompiled
     src/platform/host_crash.c
     src/platform/host_heap.c
+    src/platform/host_thread.c
     src/platform/host_new.cpp
     src/platform/d3d_device.cpp
     src/platform/d3d_resource.cpp
     src/platform/xgraphics.cpp
     src/platform/fxl.cpp
     src/platform/movies.cpp
+    src/platform/resource_files.cpp
     src/platform/audio.cpp
     src/platform/system.c
 
@@ -528,6 +530,7 @@ set(SOURCES
     src/game/screen_transition.cpp
     src/game/pong_button_layouts.cpp
     src/game/pong_controls.cpp
+    src/game/gm_scene_graph.cpp
     src/game/pong_frontend.cpp
     src/game/pong_frontend_dialogs.cpp
     src/game/pong_frontend_live.cpp

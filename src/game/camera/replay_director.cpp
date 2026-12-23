@@ -18,12 +18,11 @@
 #include "rage/sys_param.hpp"
 #include "replay_data.hpp"
 #include "game/data/gd_game_data.hpp"
-#include "platform/host_address.h"
 
-extern uint32_t g_pReplayMgr;                // @ 0x8271A2EC  guest address of the gdReplayMgr
-extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  the gdReplayMgr
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern void*    g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection
-extern uint32_t g_activeBallNodePtr;         // @ 0x82606570  guest address of a gmBallNode
+extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 extern uint8_t  lbl_825D2CB8[];              // @ 0x825D2CB8  type descriptor of rage::phInst
 extern uint8_t  lbl_825D2CD4[];              // @ 0x825D2CD4  type descriptor of the ball's own class
@@ -44,11 +43,11 @@ constexpr int32_t kSoftSwing = 3;
 constexpr int32_t kPartialFocusSwing = 9;
 
 gdReplayMgr* GetReplay() {
-    return static_cast<gdReplayMgr*>(HostPointer(g_pReplayMgr));
+    return g_pReplayMgr;
 }
 
 pongCineCamMgr* GetCineCamMgr() {
-    return ReadGuestPtr<pongCineCamMgr>(g_pCameraMgr, 0x2C);
+    return static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics;
 }
 
 /** Of the match, in seconds. */
@@ -57,8 +56,7 @@ float GetTime() {
 }
 
 pongBallInstance* GetBall() {
-    const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
-    return static_cast<pongBallInstance*>(HostPointer(ball));
+    return *g_gameBallStatePtr;
 }
 
 uint8_t GetCourtSide(int32_t playerId) {
@@ -96,24 +94,19 @@ bool IsReplayWanted() {
 
 }  // namespace
 
-/** pongCSReplayDirector::Create @ 0x82422340 | size: 0x58 */
-void pongCSReplayDirector::Create() {
+/** pongCSReplayDirector::Initialize @ 0x82422340 | size: 0x58 */
+void pongCSReplayDirector::Initialize() {
     RegisterMessageSink(this, 0x127);
 }
 
-/** pongCSReplayDirector::Destroy @ 0x82422398 | size: 0x18 */
-void pongCSReplayDirector::Destroy() {
+/** pongCSReplayDirector::Terminate @ 0x82422398 | size: 0x18 */
+void pongCSReplayDirector::Terminate() {
     UnregisterMessageSink(this);
 }
 
 /** pongCSReplayDirector::GetTypeName @ 0x824223B0 | size: 0x10 */
 const char* pongCSReplayDirector::GetTypeName() const {
     return "pongCSReplayDirector";
-}
-
-/** pongCSReplayDirector::CreateObject @ 0x824223C0 | size: 0xA0 */
-xmlNode* pongCSReplayDirector::CreateObject() {
-    return new pongCSReplayDirector;
 }
 
 /** pongCSReplayDirector::IsType @ 0x82422460 | size: 0x38 */
@@ -205,9 +198,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
             if (isEverythingRecorded) {
                 float position[3];
                 Message_ReadArguments(&message, "fff", &position[0], &position[1], &position[2]);
-                const gmBallNode* const pNode =
-                    static_cast<const gmBallNode*>(HostPointer(g_activeBallNodePtr));
-                if (position[1] >= pNode->m_popFlyMinHeight) {
+                if (position[1] >= g_activeBallNodePtr->m_popFlyMinHeight) {
                     AddEvent()->SetPopFly(m_lastHitter);
                 }
             }

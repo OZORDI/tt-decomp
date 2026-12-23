@@ -41,7 +41,6 @@ enum : uint16_t {
     kMessageRobotLaunch = 0x869,
 };
 
-constexpr int kUpdateInstance = 11;     // slot of the physics level
 
 float s_turnDuration = 0.5f;            // @ 0x825C9A04
 
@@ -79,7 +78,7 @@ gmBallRobot::gmBallRobot() {
     Reset();
 }
 
-/** gmBallRobot::~gmBallRobot @ 0x821120A8 | size: 0xB8 */
+/** gmBallRobot::~gmBallRobot @ 0x821120A8 | size: 0xB8. The entry of the message sink is 0x821129C8. */
 gmBallRobot::~gmBallRobot() {
     delete m_pFrame;
 }
@@ -165,10 +164,9 @@ void gmBallRobot::Update() {
                 __builtin_fmaf(forward.w, kBallOffset, origin.w),
             };
         }
-        void* const pLevel = GuestPtr<void>(g_pPhLevel);
-        pongBallInstance* const pBall = ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+        pongBallInstance* const pBall = *g_gameBallStatePtr;
         pBall->m_position = m_shot.m_ballPos;
-        CallVirtual(pLevel, kUpdateInstance, static_cast<uint32_t>(pBall->m_levelIndex));
+        rage::phLevel_Current()->UpdateLocation(pBall->m_levelIndex);
     }
     ApplyShot();
 }
@@ -216,7 +214,7 @@ void gmBallRobot::Launch() {
 
     m_reloadTime = 0.0f;
     m_isReloading = true;
-    const pongBallInstance* const pBall = ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    const pongBallInstance* const pBall = *g_gameBallStatePtr;
     ReadGuestPtr<pongBallAudio>(pBall, 0x58)->PlayRobotLaunch(&shot.m_hit.m_ballPos);
     PostGameMessage(kMessageRobotLaunch, 0x40, 0, nullptr);
 

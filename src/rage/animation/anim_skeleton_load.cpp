@@ -10,6 +10,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 
 #include <cstring>
@@ -19,13 +20,8 @@
 struct phMat44;
 extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8, 3x3 only
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;  // @ 0x825D0080
-extern "C" void* fiStreamBuf_OpenAll(void* assetManager, const char* name, const char* extension, int unknown,
-                                     int unknown2);                    // @ 0x822E3040
-extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);             // @ 0x822E3B38
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);       // @ 0x822E5908
-extern int  fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
+extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
 extern "C" char* rage_strDuplicate(const char* text);                  // @ 0x820C29E0
 extern "C" void rage_free(void* memory);                               // @ 0x820C00C0
 extern "C" int  _stricmp(const char* a, const char* b);                // @ 0x82433A40
@@ -580,7 +576,7 @@ AnimSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStreamBuf
     if (openStream != nullptr) {
         isLoaded = LoadSkeleton(data, name, openStream);
     } else if (auto* const stream =
-                   static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "skel", 0, 1))) {
+                   fiStreamBuf_OpenAll(&g_assetManager, name, "skel", 0, 1)) {
         isLoaded = LoadSkeleton(data, name, stream);
         fiStreamBuf_Close(stream);
     }

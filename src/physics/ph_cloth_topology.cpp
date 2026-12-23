@@ -4,6 +4,7 @@
  */
 
 #include "ph_cloth_topology.hpp"
+#include "ph_archetype.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
@@ -784,11 +785,6 @@ void phVerletCloth_BuildSecondEdges(phVerletCloth* cloth, const phClothTopology*
 // Reactions to a movement from outside
 // =============================================================================
 
-/** The bound of the archetype of an instance. */
-static void* GetBound(const void* inst) {
-    return phGuestPtr(FieldAt<uint32_t>(phGuestPtr(FieldAt<uint32_t>(inst, 0x04)), 0x0C));
-}
-
 /**
  * fxHair_06E8_wrh @ 0x823406E8 | size: 0x190
  *
@@ -798,8 +794,8 @@ static void* GetBound(const void* inst) {
 void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
     alignas(16) phMat44 matrix = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};  // @ 0x825CB800
     const void* const inst = phGuestPtr(cloth->m_pInst);
-    if (inst != nullptr && FieldAt<uint32_t>(inst, 0x04) != 0) {
-        void* bound = GetBound(inst);
+    if (inst != nullptr && rage::phInst_GetArchetype(inst) != nullptr) {
+        void* bound = rage::phInst_GetBound(inst);
         if (bound != nullptr) {
             if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE) {
                 const phBoundCompositeLayout* const composite = phLayout<phBoundCompositeLayout>(bound);
@@ -812,7 +808,7 @@ void phVerletCloth_UpdateAfterJump(phVerletCloth* cloth) {
                     phGuestVCall<1>(phGuestPtr(phGuestPtr<uint32_t>(composite->m_pChildren)[part]), 1);
                 }
             }
-            bound = GetBound(inst);
+            bound = rage::phInst_GetBound(inst);
             if (phLayout<phBoundLayout>(bound)->m_type == PH_BOUND_COMPOSITE && cloth->m_part >= 0) {
                 bound = phGuestPtr(
                     phGuestPtr<uint32_t>(phLayout<phBoundCompositeLayout>(bound)->m_pChildren)[cloth->m_part]);

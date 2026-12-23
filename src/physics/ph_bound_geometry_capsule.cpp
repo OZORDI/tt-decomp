@@ -11,12 +11,13 @@
 #include "ph_segment_tests.hpp"
 #include "ph_sphere_sweep.hpp"
 
+extern float g_phNearlyStillDistance;    // @ 0x825C48E0
+
 struct vec3;
 int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8
 
 static const int kCapsuleSide = 2;             // part number, after the two ends
 static const float kEdgeTolerance = 0.003f;    // @ 0x82079F84
-static const float kMinApproach = 0.007f;      // @ 0x825C48E0
 
 /** The capsule in the space of the mesh. Index 0 is the end at -y, 1 the one at +y. */
 struct CapsuleInMesh {
@@ -235,7 +236,7 @@ static bool AddEndImpacts(const phBoundGeometryLayout* mesh, CapsuleInMesh& caps
                     element = index * 4 + side;
                 }
             }
-            const int approaches = phDot3(normal, capsule.travel) > kMinApproach;
+            const int approaches = phDot3(normal, capsule.travel) > g_phNearlyStillDistance;
             full = phImpactList_AddCulled(impacts, approaches, PH_CULL_ALL, &positionA, &positionB, &normal, depth,
                                           kind, element, end, 1, &g_phZeroVector, &g_phZeroVector);
             capsule.touched[end] = true;

@@ -6,9 +6,20 @@
 #include "miniheap.hpp"
 
 #include "platform/host_address.h"
+#include "rage/rage_allocator.h"
 
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
-uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
+#if defined(__powerpc__)
+rageAllocator g_miniheapAllocator[1] = {{reinterpret_cast<const rageAllocatorVtable*>(0x82074BCC)}};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
+#else
+// Callers use slot numbers of the original, which a class of the host compiler does not have.
+static void* Allocate(rageAllocator*, uint32_t size, uint32_t alignment) {
+    return rage::miniheapAllocator().rage::miniheapAllocator::Allocate(size, alignment);
+}
+static void Free(rageAllocator*, void*) {}
+static const rageAllocatorVtable s_functions = {nullptr, Allocate, Free};
+rageAllocator g_miniheapAllocator[1] = {{&s_functions}};
+#endif
 
 void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
 

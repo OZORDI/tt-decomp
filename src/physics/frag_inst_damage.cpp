@@ -20,8 +20,6 @@
 #include <math.h>
 #include <string.h>
 
-extern void*   g_phSimulatorPtr;  // @ 0x825F5BD0
-extern void*   g_pPhLevel;        // @ 0x826065E4  the physics level
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 
@@ -46,8 +44,6 @@ const int kInstGetPointVelocity = 6;
 const int kPutIntoCache = 43;
 const int kOnCollision = 56;
 const int kNoCacheEntryWasFree = 57;
-const int kLevelHasRoomFor = 12;           // of phLevelNew
-const int kColliderGetPointVelocity = 18;
 
 phLevelNew* Level() {
     return static_cast<phLevelNew*>(g_pPhLevel);
@@ -83,7 +79,7 @@ static void GetPointVelocity(uint32_t inst, const phVec4* point, phVec4* out, in
     phCollider* collider =
         static_cast<phSimulator*>(g_phSimulatorPtr)->GetCollider(FieldAt<uint16_t>(phGuestPtr(inst), 0x08));
     if (collider != nullptr) {
-        phGuestVCall<kColliderGetPointVelocity>(collider, point, out, part);
+        collider->GetPointVelocity(point, out, part);
     } else {
         phGuestVCall<kInstGetPointVelocity>(phGuestPtr(inst), point, out, part);
     }
@@ -121,9 +117,8 @@ void fragInstLayout::OnImpulses(phImpulseReport* report) {
     const phBoundLayout* bound = GetBound(this);
     const phBoundLayout* otherBound = nullptr;
     if (collision.m_pOtherInst != 0) {
-        const uint32_t archetype = FieldAt<uint32_t>(phGuestPtr(collision.m_pOtherInst), 0x04);
-        otherBound = archetype != 0 ? phGuestPtr<const phBoundLayout>(FieldAt<uint32_t>(phGuestPtr(archetype), 0x0C))
-                                    : nullptr;
+        const void* const other = phGuestPtr(collision.m_pOtherInst);
+        otherBound = phInst_GetArchetype(other) != nullptr ? phInst_GetBound(other) : nullptr;
     }
     if (bound->m_type == PH_BOUND_COMPOSITE) {
         collision.m_part = phBoundComposite_ChildOfPart(bound, collision.m_part);
@@ -354,7 +349,7 @@ bool fragInstLayout::WouldBreak(const phVec4* impulses, float* outShare, fragBre
     fragCacheEntry* entry = phGuestPtr<fragCacheEntry>(m_pCacheEntry);
     const fragState* state = &entry->m_state;
     entry->m_lastFrame = Cache()->m_frame;
-    if (!phGuestVCall<kLevelHasRoomFor, bool>(Level(), 1)) {
+    if (!Level()->HasRoomForActive(1)) {
         return false;
     }
     if (Cache()->CountAvailable() < 1) {

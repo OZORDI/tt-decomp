@@ -18,10 +18,7 @@
 #include <float.h>
 #include <string.h>
 
-struct phArchetypeRef;  // an archetype
 
-extern void*       g_phSimulatorPtr;        // @ 0x825F5BD0
-extern void*       g_pPhLevel;              // @ 0x826065E4  the physics level
 extern uint8_t g_phBoundTypeDescriptor[];  // @ 0x825D2C78  type descriptor of rage::phBound
 extern uint8_t g_phBoundCompositeTypeDescriptor[];  // @ 0x825D2C94  rage::phBoundComposite
 extern uint8_t lbl_825D4520[];  // @ 0x825D4520  rage::phInstBehavior
@@ -30,7 +27,6 @@ extern const float g_identityMatrix[16];     // @ 0x825CB800
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-int   phArchetype_Release(phArchetypeRef* archetype, bool destroy);     // @ 0x822C9D98
 struct AnimSkeletonData;
 int   AnimSkeletonData_Release(AnimSkeletonData* data);                 // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
@@ -71,7 +67,7 @@ bool IsVisible(const spdShaftLayout& view, const phVec4& centre, float radius) {
 
 void ReleaseArchetype(uint32_t archetype) {
     if (archetype != 0) {
-        phArchetype_Release(phGuestPtr<phArchetypeRef>(archetype), true);
+        phGuestPtr<phArchetype>(archetype)->Release(true);
     }
 }
 
@@ -97,7 +93,7 @@ void RemoveUnusedLinks(const fragState& state, int childCount) {
         if (isUsed[link]) {
             continue;
         }
-        void* bound = PointerAt(PointerAt(phGuestPtr(collider->m_pInstance), 4), 0xC);
+        void* bound = phInst_GetBound(phGuestPtr(collider->m_pInstance));
         const phBoundCompositeLayout* composite =
             static_cast<const phBoundCompositeLayout*>(rage_DynamicCast(bound, 0, g_phBoundTypeDescriptor, g_phBoundCompositeTypeDescriptor, 0));
         const int partCount = composite->m_childCount;
@@ -110,8 +106,7 @@ void RemoveUnusedLinks(const fragState& state, int childCount) {
 }
 
 float BoundRadius(const fragInstLayout* inst) {
-    const phArchetype* archetype = phGuestPtr<const phArchetype>(inst->m_pArchetype);
-    return phGuestPtr<const phBoundLayout>(archetype->m_pBound)->m_radiusAboutCentroid;
+    return phInst_GetBound(inst)->m_radiusAboutCentroid;
 }
 
 }  // namespace
@@ -308,7 +303,7 @@ fragCacheEntry* fragCacheEntry::Construct(void* memory) {
     entry->m_pages.m_pLast = 0;
     entry->m_pages.m_count = 0;
     entry->m_flags = 0;
-    phArchetypeDamp::Construct(&entry->m_archetype);
+    new (&entry->m_archetype) phArchetypeDamp;
     entry->m_ownInst.Construct();
     entry->m_pBound = 0;
     entry->m_pInst = 0;
@@ -460,9 +455,9 @@ void fragCacheEntry::SetMass(float mass) {
 
     inst = phGuestPtr<const fragInstLayout>(m_pInst);
     if (inst->m_levelIndex != kNotInLevel) {
-        void* collider = phLevel_GetCollider(Simulator()->Level(), inst->m_levelIndex);
+        phCollider* collider = Simulator()->GetCollider(inst->m_levelIndex);
         if (collider != nullptr) {
-            phGuestVCall<7>(collider);  // phCollider::SyncWithInstance
+            collider->SyncWithInstance();
         }
     }
 
@@ -485,7 +480,7 @@ void fragCacheEntry::SetMass(float mass) {
     }
     alignas(16) phVec4 inertia;
     phBoundComposite_SumInertia(&inertia, phGuestPtr(m_archetype.m_pBound), 0.0f, masses, inertias);
-    phGuestVCall<14>(&m_archetype, AddressOf(&inertia));  // phArchetypePhys::SetAngInertia
+    m_archetype.SetAngInertia(&inertia.x);
 }
 
 /** fragCacheEntry::RemoveParts @ 0x821273E8 (was phArticulatedCollider_73E8) | size: 0x420 */

@@ -13,14 +13,24 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/ucontext.h>
 #include <unistd.h>
 
 static void Report(int signalNumber, siginfo_t* info, void* context)
 {
+    const void* instruction = NULL;
+#if defined(__APPLE__) && defined(__arm64__)
+    instruction = (const void*)(uintptr_t)((const ucontext_t*)context)->uc_mcontext->__ss.__pc;
+#else
     (void)context;
+#endif
     char text[96];
     const int length = snprintf(text, sizeof(text), "[host] crash: signal %d, address %p\n", signalNumber, info->si_addr);
     (void)!write(STDERR_FILENO, text, (size_t)length);
+    /* A function that calls no other is not among the callers. */
+    if (instruction != NULL) {
+        backtrace_symbols_fd((void* const*)&instruction, 1, STDERR_FILENO);
+    }
     void* callers[48];
     backtrace_symbols_fd(callers, backtrace(callers, 48), STDERR_FILENO);
     raise(signalNumber);        /* the default action is active again, see SA_RESETHAND */

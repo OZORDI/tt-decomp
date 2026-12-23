@@ -7,6 +7,7 @@
  * first argument.
  */
 
+#include "platform/host_address.h"
 #include "game/player/pong_player_internal.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
@@ -40,7 +41,7 @@ using SteeringFunction = vec3* (*)(vec3* outVelocity, void* object, float maxSpe
 
 template <typename T>
 T FromGuest(uint32_t address) {
-    return reinterpret_cast<T>(static_cast<uintptr_t>(address));
+    return reinterpret_cast<T>(HostPointer(address));
 }
 
 float ClampTo(float value, float lower, float upper) {

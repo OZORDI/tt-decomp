@@ -5,6 +5,7 @@
  */
 
 #include "ph_rope.hpp"
+#include "ph_collider.hpp"
 #include "ph_contact_groups.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
@@ -16,8 +17,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);
 
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
 
-extern void* g_phSimulatorPtr;  // @ 0x825F5BD0
-extern void* g_pPhLevel;        // @ 0x826065E4, the physics level
 
 namespace rage {
 namespace {
@@ -36,13 +35,13 @@ const phMat44& InstanceMatrix(const void* instance) {
 }
 
 void* InstanceBound(const void* instance) {
-    return PointerAt(PointerAt(instance, 0x04), 0x0C);
+    return phInst_GetBound(instance);
 }
 
 /** Velocity of an instance at a point; its collider, if it has one, knows better. */
-void GetVelocityAt(void* instance, void* collider, const phVec4* position, int32_t part, phVec4* out) {
+void GetVelocityAt(void* instance, const phCollider* collider, const phVec4* position, int32_t part, phVec4* out) {
     if (collider != nullptr) {
-        phGuestVCall<18, void, const phVec4*, phVec4*, int32_t>(collider, position, out, part);
+        collider->GetPointVelocity(position, out, part);
     } else {
         phGuestVCall<6, void, const phVec4*, phVec4*, int32_t>(instance, position, out, part);
     }
@@ -402,7 +401,7 @@ void phRopeLayout::UpdateBound(int32_t vertexCount) {
     phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
     const uint32_t levelIndex = FieldAt<uint16_t>(instance, 0x08);
     if (previousRadius == radius) {
-        phGuestVCall<11, void, uint32_t>(level, levelIndex);  // UpdateLocation
+        level->UpdateLocation(levelIndex);
     } else {
         level->UpdateRadius(levelIndex, previousRadius);
     }
@@ -475,7 +474,7 @@ bool phRopeLayout::AddImpacts(phImpactListLayout* impacts, void* otherBehavior) 
 
         alignas(16) phVec4 normal = own == 0 ? impact.m_normal : kZero - impact.m_normal;
         alignas(16) phVec4 velocity;
-        GetVelocityAt(otherInstance, phGuestPtr(phImpactList_GetCollider(impacts, otherAddress)),
+        GetVelocityAt(otherInstance, phGuestPtr<phCollider>(phImpactList_GetCollider(impacts, otherAddress)),
                       &impact.m_position[other], impact.m_part[other], &velocity);
 
         const float capsuleRadius = phGuestPtr<const phBoundCapsuleLayout>(
@@ -559,9 +558,9 @@ bool phRopeLayout::SolveConstraint(phPointConstraint* constraint, float invTimeS
     if (otherInstance != nullptr) {
         phLevelNew* level = phGuestPtr<phLevelNew>(static_cast<phSimulator*>(g_phSimulatorPtr)->m_pLevel);
         const uint16_t levelIndex = FieldAt<uint16_t>(otherInstance, 0x08);
-        void* collider = nullptr;
+        phCollider* collider = nullptr;
         if (phLevel_GetState(level, levelIndex) == PH_LEVEL_ACTIVE) {
-            collider = phGuestVCall<4, void*, uint32_t>(level, levelIndex);
+            collider = level->GetCollider(levelIndex);
         }
         GetVelocityAt(otherInstance, collider, &target, otherPart, &velocity);
     } else {

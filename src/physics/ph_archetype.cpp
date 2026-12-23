@@ -9,10 +9,9 @@
 #include "ph_tokenizer.hpp"
 #include "rage/data/resource_map.hpp"
 
+#include <new>
 #include <string.h>
 #include <strings.h>
-
-extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 
 // Constructors of the two reference fields. They relocate the pointer while a
 // resource is being loaded and otherwise clear it.
@@ -29,11 +28,6 @@ namespace rage {
 
 namespace {
 
-const uint32_t kVtableBase = 0x82059B40;
-const uint32_t kVtableArchetype = 0x82059B4C;
-const uint32_t kVtablePhys = 0x82059B9C;
-const uint32_t kVtableDamp = 0x82059BEC;
-
 const int kArchetypeFileVersion = 100;
 const float kWaterDensity = 1000.0f;   // densities in the files are relative to this
 const float kDefaultDensity = 300.0f;
@@ -41,57 +35,52 @@ const float kDefaultDensity = 300.0f;
 } // namespace
 
 // =============================================================================
-// phArchetypeBase
-// =============================================================================
-
-/** phArchetypeBase::ScalarDestructor @ 0x822C9498 | size: 0x48 | slot 0 */
-void* phArchetypeBase::ScalarDestructor(uint32_t flags) {
-    m_pVtable = kVtableBase;
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
-
-// =============================================================================
 // phArchetype
 // =============================================================================
 
-/** phArchetype::Construct (ph_98B8) @ 0x822C98B8 | size: 0x5C */
-phArchetype* phArchetype::Construct(void* memory) {
-    phArchetype* self = static_cast<phArchetype*>(memory);
-    self->m_pVtable = kVtableArchetype;
-    snListNode_Init(&self->m_unk08);
-    phBoundRef_Construct(&self->m_pBound);
-    self->m_type = PH_ARCHETYPE_BASE;
-    self->m_refCount = 0;
-    self->m_pBound = 0;
-    self->m_unk08 = 0;
-    self->Reset();
-    return self;
+/** phArchetype::phArchetype (ph_98B8) @ 0x822C98B8 | size: 0x5C */
+phArchetype::phArchetype() {
+    snListNode_Init(&m_pName);
+    phBoundRef_Construct(&m_pBound);
+    m_type = PH_ARCHETYPE_BASE;
+    m_refCount = 0;
+    m_pBound = 0;
+    m_pName = 0;
+    phArchetype::Reset();
 }
 
-/** phArchetype::Destruct (ph_99C8) @ 0x822C99C8 | size: 0x5C */
-void phArchetype::Destruct() {
-    m_pVtable = kVtableArchetype;
+phArchetype::phArchetype(const ResourceMap& /*map*/) {
+    snListNode_Init(&m_pName);
+    phBoundRef_Construct(&m_pBound);
+}
+
+/** phArchetype::~phArchetype (ph_99C8) @ 0x822C99C8 | size: 0x5C */
+phArchetype::~phArchetype() {
     if (m_pBound != 0) {
         phBound_Release(phGuestPtr(m_pBound), 1);
     }
     m_pBound = 0;
-    m_pVtable = kVtableBase;
 }
 
-/** phArchetype::ScalarDestructor @ 0x822C9918 | size: 0x50 | slot 0 */
-void* phArchetype::ScalarDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
+/** phArchetype::Release @ 0x822C9D98 (was util_9D98) | size: 0xB8. Without reference counting it does nothing. */
+int phArchetype::Release(bool destroy) {
+    if (g_phBoundRefCounting == 0) {
+        return 1;
     }
-    return this;
+    m_refCount--;
+    if (m_refCount != 0) {
+        return m_refCount;
+    }
+    if (destroy) {
+        delete this;
+    } else {
+        Reset();
+    }
+    return 0;
 }
 
 /** phArchetype::GetTypeName @ 0x822C94E0 | size: 0xC | slot 2 */
-const char* phArchetype::GetTypeName() {
+const char* phArchetype::GetTypeName() const {
     return "BASE";
 }
 
@@ -99,10 +88,7 @@ const char* phArchetype::GetTypeName() {
 void phArchetype_PlacePointer(const ResourceMap& map, uint32_t& pointer) {
     Relocate(pointer, map);
     if (pointer != 0) {
-        phArchetype* const archetype = phGuestPtr<phArchetype>(pointer);
-        archetype->m_pVtable = kVtableArchetype;
-        snListNode_Init(&archetype->m_unk08);
-        phBoundRef_Construct(&archetype->m_pBound);
+        new (phGuestPtr(pointer)) phArchetype(map);
     }
 }
 
@@ -167,7 +153,7 @@ void phArchetype::CopyFrom(const phArchetype* source) {
     m_includeFlags = source->m_includeFlags;
     m_propertyFlags = source->m_propertyFlags;
     m_refCount = 0;
-    m_unk08 = source->m_unk08;
+    m_pName = source->m_pName;
 
     if (m_pBound != 0) {
         phGuestVCall<34>(phGuestPtr(m_pBound), source->m_pBound);
@@ -185,19 +171,18 @@ void phArchetype::CopyFrom(const phArchetype* source) {
  * through a null object.
  */
 phArchetype* phArchetype::Clone() const {
-    phArchetype* self = const_cast<phArchetype*>(this);
-    phArchetype* copy = phArchetype_CreateByType(phGuestVCall<1, int32_t>(self));
-    phGuestVCall<5>(copy, self);
+    phArchetype* copy = phArchetype_CreateByType(GetType());
+    copy->CopyFrom(this);
     return copy;
 }
 
-/** phArchetype::GetUnitMass @ 0x822C94F0 | size: 0xC | slots 7, 8 and 12 */
-float phArchetype::GetUnitMass() {
-    return 1.0f;
+/** phArchetype::GetAngInertia @ 0x822C9500 | size: 0xC | slot 9 */
+const float* phArchetype::GetAngInertia() const {
+    return g_phVectorOne;
 }
 
-/** phArchetype::GetUnitInertia @ 0x822C9500 | size: 0xC | slots 9 and 10 */
-const float* phArchetype::GetUnitInertia() {
+/** phArchetype::GetInvAngInertia @ 0x822C9500 | size: 0xC | slot 10 */
+const float* phArchetype::GetInvAngInertia() const {
     return g_phVectorOne;
 }
 
@@ -207,7 +192,7 @@ const float* phArchetype::GetUnitInertia() {
  * Writes the identity matrix with a zero fourth row. The w lanes of the first
  * three rows are left alone.
  */
-void phArchetype::CalcInvInertiaMatrix(const phArchetype* /*self*/, const float* /*matrix*/, float* out) {
+void phArchetype::CalcInvInertiaMatrix(const float* /*matrix*/, float* out) const {
     for (int row = 0; row < 3; row++) {
         for (int column = 0; column < 3; column++) {
             out[row * 4 + column] = row == column ? 1.0f : 0.0f;
@@ -269,7 +254,7 @@ phArchetype* phArchetype::Load(const char* name, void* bound) {
             tokenizer.Start(name, stream);
 
             phArchetype* archetype = CreateOfType(&tokenizer);
-            phGuestVCall<4>(archetype, &tokenizer, bound);
+            archetype->LoadData(&tokenizer, bound);
             fiStreamBuf_Close(stream);
             return archetype;
         }
@@ -285,25 +270,22 @@ phArchetype* phArchetype::Load(const char* name, void* bound) {
 // phArchetypePhys
 // =============================================================================
 
-/** phArchetypePhys::Construct (ph_9EC0_1) @ 0x822C9EC0 | size: 0x78 */
-phArchetypePhys* phArchetypePhys::Construct(void* memory) {
-    phArchetypePhys* self = static_cast<phArchetypePhys*>(phArchetype::Construct(memory));
-    self->m_type = PH_ARCHETYPE_PHYS;
-    self->m_pVtable = kVtablePhys;
-    self->m_mass = 1.0f;
-    self->m_invMass = 1.0f;
-    self->m_gravityFactor = 1.0f;
-    self->m_unk28[0] = 0;
-    self->m_unk28[1] = 0;
+/** phArchetypePhys::phArchetypePhys (ph_9EC0_1) @ 0x822C9EC0 | size: 0x78 */
+phArchetypePhys::phArchetypePhys() {
+    m_type = PH_ARCHETYPE_PHYS;
+    m_mass = 1.0f;
+    m_invMass = 1.0f;
+    m_gravityFactor = 1.0f;
+    m_unk28[0] = 0;
+    m_unk28[1] = 0;
     for (int axis = 0; axis < 3; axis++) {
-        self->m_angInertia[axis] = 1.0f;
-        self->m_invAngInertia[axis] = 1.0f;
+        m_angInertia[axis] = 1.0f;
+        m_invAngInertia[axis] = 1.0f;
     }
-    return self;
 }
 
 /** phArchetypePhys::GetTypeName @ 0x822C9558 | size: 0xC | slot 2 */
-const char* phArchetypePhys::GetTypeName() {
+const char* phArchetypePhys::GetTypeName() const {
     return "PHYS";
 }
 
@@ -369,7 +351,7 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
             }
         }
     }
-    phGuestVCall<14>(this, m_angInertia);
+    SetAngInertia(m_angInertia);
 
     if (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "gravityFactor:", 1)) {
         m_gravityFactor = phTokenizer_GetFloat(tokenizer);
@@ -379,12 +361,11 @@ void phArchetypePhys::LoadData(void* tokenizer, void* bound) {
 /** phArchetypePhys::CopyFrom @ 0x822CA288 | size: 0xC8 | slot 5 */
 void phArchetypePhys::CopyFrom(const phArchetype* source) {
     phArchetype::CopyFrom(source);
-    void* other = const_cast<phArchetype*>(source);
-    m_mass = phGuestVCall<7, float>(other);
-    m_invMass = phGuestVCall<8, float>(other);
-    memcpy(m_angInertia, phGuestVCall<9, const float*>(other), sizeof m_angInertia);
-    memcpy(m_invAngInertia, phGuestVCall<10, const float*>(other), sizeof m_invAngInertia);
-    m_gravityFactor = phGuestVCall<12, float>(other);
+    m_mass = source->GetMass();
+    m_invMass = source->GetInvMass();
+    memcpy(m_angInertia, source->GetAngInertia(), sizeof m_angInertia);
+    memcpy(m_invAngInertia, source->GetInvAngInertia(), sizeof m_invAngInertia);
+    m_gravityFactor = source->GetGravityFactor();
 }
 
 /** phArchetypePhys::GetInvAngInertia @ 0x822C95F8 | size: 0x8 | slot 10 */
@@ -410,7 +391,7 @@ void phArchetypePhys::SetMass(float mass) {
     }
     if (m_pBound != 0) {
         float inertia[4];
-        phGuestVCall<14>(this, phBound_CalcInertia(phGuestPtr(m_pBound), mass, inertia));
+        SetAngInertia(phBound_CalcInertia(phGuestPtr(m_pBound), mass, inertia));
     }
 }
 
@@ -434,38 +415,36 @@ void phArchetypePhys::SetGravityFactor(float factor) {
 // phArchetypeDamp
 // =============================================================================
 
-/** phArchetypeDamp::Construct (ph_A350) @ 0x822CA350 | size: 0x88 */
-phArchetypeDamp* phArchetypeDamp::Construct(void* memory) {
-    phArchetypeDamp* self = static_cast<phArchetypeDamp*>(phArchetypePhys::Construct(memory));
-    self->m_type = PH_ARCHETYPE_DAMP;
-    self->m_pVtable = kVtableDamp;
-    memset(self->m_damping, 0, sizeof self->m_damping);
-    memset(self->m_dampingEnabled, 0, sizeof self->m_dampingEnabled);
-    memset(self->m_unkB6, 0, sizeof self->m_unkB6);
-    return self;
+/** phArchetypeDamp::phArchetypeDamp (ph_A350) @ 0x822CA350 | size: 0x88 */
+phArchetypeDamp::phArchetypeDamp() {
+    m_type = PH_ARCHETYPE_DAMP;
+    memset(m_damping, 0, sizeof m_damping);
+    memset(m_dampingEnabled, 0, sizeof m_dampingEnabled);
+    memset(m_unkB6, 0, sizeof m_unkB6);
 }
 
 /**
  * phArchetype_ResourceConstruct @ 0x822CA700 | size: 0xD4
  * Constructor for an archetype in a resource. An unknown type stays as it is.
  */
-void phArchetype_ResourceConstruct(const ResourceMap* /*map*/, phArchetype* archetype) {
-    const uint32_t type = static_cast<uint32_t>(archetype->m_type);
-    if (type > PH_ARCHETYPE_DAMP) {
-        return;
-    }
-    archetype->m_pVtable = kVtableArchetype;
-    snListNode_Init(&archetype->m_unk08);
-    phBoundRef_Construct(&archetype->m_pBound);
-    if (type == PH_ARCHETYPE_DAMP) {
-        archetype->m_pVtable = kVtableDamp;
-    } else if (type == PH_ARCHETYPE_PHYS) {
-        archetype->m_pVtable = kVtablePhys;
+void phArchetype_ResourceConstruct(const ResourceMap& map, phArchetype* archetype) {
+    switch (archetype->m_type) {
+    case PH_ARCHETYPE_BASE:
+        new (archetype) phArchetype(map);
+        break;
+    case PH_ARCHETYPE_PHYS:
+        new (archetype) phArchetypePhys(map);
+        break;
+    case PH_ARCHETYPE_DAMP:
+        new (archetype) phArchetypeDamp(map);
+        break;
+    default:
+        break;
     }
 }
 
 /** phArchetypeDamp::GetTypeName @ 0x822C9600 | size: 0xC | slot 2 */
-const char* phArchetypeDamp::GetTypeName() {
+const char* phArchetypeDamp::GetTypeName() const {
     return "DAMP";
 }
 
@@ -521,22 +500,15 @@ bool phArchetypeDamp::IsDampingEnabled(int type) const {
 
 /** The original has this switch inline in three functions. */
 rage::phArchetype* phArchetype_CreateByType(int type) {
-    static const uint32_t kSizes[] = { sizeof(rage::phArchetype), sizeof(rage::phArchetypePhys),
-                                       sizeof(rage::phArchetypeDamp) };
-    if (static_cast<uint32_t>(type) > rage::PH_ARCHETYPE_DAMP) {
-        return nullptr;
-    }
-    void* memory = rage_Alloc(kSizes[type]);
-    if (memory == nullptr) {
-        return nullptr;
-    }
     switch (type) {
     case rage::PH_ARCHETYPE_BASE:
-        return rage::phArchetype::Construct(memory);
+        return new rage::phArchetype;
     case rage::PH_ARCHETYPE_PHYS:
-        return rage::phArchetypePhys::Construct(memory);
+        return new rage::phArchetypePhys;
+    case rage::PH_ARCHETYPE_DAMP:
+        return new rage::phArchetypeDamp;
     default:
-        return rage::phArchetypeDamp::Construct(memory);
+        return nullptr;
     }
 }
 

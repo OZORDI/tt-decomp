@@ -21,14 +21,6 @@ uint16_t SwapToFile(uint16_t value) {
 #endif
 }
 
-uint32_t SwapToFile(uint32_t value) {
-#if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
-    return __builtin_bswap32(value);
-#else
-    return value;
-#endif
-}
-
 bool IsBlank(char c) {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
 }
@@ -48,17 +40,6 @@ bool HasInnerBlanks(const char* text) {
 }
 
 }  // namespace
-
-/** fiStreamBuf_WriteInts @ 0x822E3DC0 | size: 0x80 */
-int fiStreamBuf_WriteInts(::fiStreamBuf* stream, const void* values, int count) {
-    const uint32_t* words = (const uint32_t*)values;
-    int written = 0;
-    for (int i = 0; i < count; i++) {
-        const uint32_t word = SwapToFile(words[i]);
-        written += fiStreamBuf_Write(stream, &word, sizeof(word)) >> 2;
-    }
-    return written;
-}
 
 /** datSerialize::Label @ 0x8222DE38 | size: 0xA8 */
 datSerialize& datSerialize::Label(const char* const& name) {

@@ -19,8 +19,11 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/data/gd_char_emotion.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/level/lvl_level.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
+#include "physics/ph_world.hpp"
 #include "../audio/pong_audio_manager.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
@@ -28,7 +31,6 @@
 extern float g_frameTimer[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
-extern void* g_phSimulatorPtr;          // @ 0x825F5BD0
 extern void* g_pLevelMgr;               // @ 0x82606564  holds the backgrounds
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
@@ -41,7 +43,7 @@ extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);        
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
-namespace rage { class phSimulator; void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
+namespace rage { void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
@@ -64,13 +66,6 @@ constexpr int kButtonBack = 4;
 constexpr int kButtonHelp = 11;
 constexpr int kButtonPrevious = 20;
 constexpr int kButtonNext = 21;
-
-struct BackgroundsView {
-    uint8_t m_unk00[0x40];
-    void*   m_pBackground40;                // +0x40
-    uint8_t m_unk44[8];                     // +0x44
-    void*   m_pBackground4C;                // +0x4C  used while the game loop clears the colour buffer
-};
 
 pongAudioManager* GetSoundManager() {
     return static_cast<pongAudioManager*>(g_pAudioManager);
@@ -249,9 +244,7 @@ void pongCharViewContext::OnUpdate() {
         UpdateSlotPlayer(i);
         m_isSlotVisible[i] = IsSlotInView(i) || m_slotStates[i] == SLOT_LOADED;
     }
-    PlayerManagerView* const players = GetPlayerManager();
-    using UpdatePlayers = void (*)(PlayerManagerView*, const uint8_t* visibleSlots, int slotCount);
-    reinterpret_cast<UpdatePlayers>(players->m_pVtable[31])(players, m_isSlotVisible, SLOT_COUNT);
+    GetPlayerManager()->UpdatePlayers(reinterpret_cast<const bool*>(m_isSlotVisible), SLOT_COUNT);
 
     // The camera looks at the origin. The original points it to a matrix on the stack.
     static const rage::cmMatrix34 kTarget = {
@@ -262,9 +255,8 @@ void pongCharViewContext::OnUpdate() {
     FinishViewChange();
 
     const float timeStep = g_frameTimer[2];
-    using UpdateSimulator = void (*)(void*, float);
-    reinterpret_cast<UpdateSimulator>((*static_cast<void***>(g_phSimulatorPtr))[1])(g_phSimulatorPtr, timeStep);
-    rage::phSimulator_UpdateInstances(static_cast<rage::phSimulator*>(g_phSimulatorPtr), timeStep);
+    rage::phSimulator_Current()->Update(timeStep);
+    rage::phSimulator_UpdateInstances(rage::phSimulator_Current(), timeStep);
 }
 
 /** pongCharViewContext::OnPostUpdate @ 0x8230AF50 | size: 0xAC */
@@ -294,11 +286,9 @@ void pongCharViewContext::OnDraw() {
         m_pHud->Draw();
     }
 
-    const BackgroundsView* const backgrounds = static_cast<const BackgroundsView*>(g_pLevelMgr);
-    void* const background =
-        g_pShell->m_bClearColor ? backgrounds->m_pBackground4C : backgrounds->m_pBackground40;
-    using DrawBackground = void (*)(void*);
-    reinterpret_cast<DrawBackground>((*static_cast<void***>(background))[29])(background);
+    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    level->Draw();
 
     bool isDrawn = false;
     for (int i = 0; i < SLOT_COUNT; ++i) {

@@ -10,7 +10,7 @@
 #include "physics/environment_cloth.hpp"
 #include "physics/ph_collider.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
-#include "../../scene/sg_physical.hpp"
+#include "scene/sg_physical.hpp"
 
 struct pongBallInstance;
 struct vec3;
@@ -24,7 +24,7 @@ namespace rage { struct ResourceMap; }
  * is made of three simulated cloths instead. In both cases HitNet starts the
  * movement.
  */
-struct lvlTable : sgPhysicalObjectLayout {
+struct lvlTable : sgPhysicalObject {
     enum { CLOTH_COUNT = 3 };
 
     phVec4   m_hitPosition;             // +0x80
@@ -58,12 +58,11 @@ struct lvlTable : sgPhysicalObjectLayout {
     /** For an object in a resource file. @ 0x82243A68 */
     explicit lvlTable(const rage::ResourceMap& map);
 
-    lvlTable* DeletingDestructor(uint32_t flags);           // [0]  @ 0x82242000
-    void Destruct();                                        //      @ 0x82242050
-    void Update();                                          // [27] @ 0x822421A0
-    void DrawNet();                                         // [41] @ 0x822433A8
-    /** Slot 0 of the renderable at +0x60. @ 0x822432A0 */
-    static void DrawBucket(void* renderable, uint32_t bucket);
+    ~lvlTable() override;                                   // [0]  @ 0x82242000 (body 0x82242050)
+    void Update() override;                                 // [27] @ 0x822421A0
+    virtual void DrawNet();                                 // [41] @ 0x822433A8
+    using sgPhysicalObject::Draw;
+    void Draw(int bucket) override;                         // [0] of the renderable  @ 0x822432A0
 
     /** The ball hits the net in this time, or has hit it if the time is negative. @ 0x822436E8 */
     void HitNet(float timeUntilHit, const vec3& position, const vec3& velocity);
@@ -85,8 +84,8 @@ private:
     void SetSphereRadius(float radius);
     void* SphereBound() const;
 };
-PH_CHECK_OFFSET(lvlTable, m_hitPosition, 0x80);
-PH_CHECK_OFFSET(lvlTable, m_penetrationVar, 0xAC);
-PH_CHECK_OFFSET(lvlTable, m_pCloths, 0xDC);
-PH_CHECK_OFFSET(lvlTable, m_instances, 0xEC);
-PH_CHECK_OFFSET(lvlTable, m_pSphereArchetype, 0x108);
+static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_hitPosition) == 0x80, "lvlTable");
+static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_penetrationVar) == 0xAC, "lvlTable");
+static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_pCloths) == 0xDC, "lvlTable");
+static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_instances) == 0xEC, "lvlTable");
+static_assert(sizeof(void*) != 4 || offsetof(lvlTable, m_pSphereArchetype) == 0x108, "lvlTable");

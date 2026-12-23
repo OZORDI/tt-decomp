@@ -188,10 +188,6 @@ void* g_renderContext        = NULL;       // @ 0x826063D4
 // Scene render objects
 void* g_pPlayerMgr  = NULL;                // @ 0x82606430
 
-// Scene graph type IDs
-uint32_t g_sgNode_typeId       = 0x825C93D0; // @ 0x825C93D0
-uint32_t g_sgRMDrawable_typeId = 0x825C2D78; // @ 0x825C2D78
-
 // Vibration system
 void*    g_pVibMgr        = NULL;          // @ 0x8271A3A8
 

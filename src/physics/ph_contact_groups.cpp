@@ -13,8 +13,6 @@
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
 
-extern void* g_phSimulatorPtr;       // @ 0x825F5BD0
-extern uint32_t g_pPhLevel;          // @ 0x826065E4  the physics level
 
 namespace rage {
 
@@ -145,9 +143,9 @@ void phContact_ApplyImpulse(const phContact* contact, phCollider* collider, void
     const bool isAngular = contact->m_type == phContact::TYPE_ANGULAR;
     if (collider != nullptr) {
         if (isAngular) {
-            phGuestVCall<38>(collider, impulse, 0);  // ApplyAngImpulse
+            collider->ApplyAngImpulse(impulse, 0);
         } else {
-            phGuestVCall<34>(collider, impulse, point, part, 0u);  // ApplyImpulse, without a push
+            collider->ApplyImpulse(impulse, point, part, nullptr, nullptr);
         }
     } else if (isAngular) {
         phGuestVCall<12>(instance, impulse, point, part);
@@ -179,9 +177,9 @@ void phContact::ApplyPush(float timeStep, const phVec4* push) const {
         }
         const phVec4* applied = side == 0 ? push : &opposite;
         if (m_type == TYPE_ANGULAR) {
-            phGuestVCall<37>(collider, timeStep, applied, m_part[side]);  // ApplyTurn
+            collider->ApplyTurn(timeStep, applied, m_part[side]);
         } else {
-            phGuestVCall<36>(collider, timeStep, applied, &m_position[side], m_part[side]);  // ApplyPush
+            collider->ApplyPush(timeStep, applied, &m_position[side], m_part[side]);
         }
     }
 }
@@ -286,7 +284,7 @@ phContact* phContactGroups::TakeContact() {
  * connect the objects that touch it, so it has no group.
  */
 int32_t phContactGroups::FindGroup(const void* instance) const {
-    if (phLevel_GetState(phGuestPtr(g_pPhLevel), LevelIndex(instance)) == PH_LEVEL_FIXED) {
+    if (phLevel_GetState(phLevel_Current(), LevelIndex(instance)) == PH_LEVEL_FIXED) {
         return -1;
     }
     const uint32_t address = AddressOf(instance);
@@ -561,7 +559,7 @@ static phVec4 PointToLocal(const phMat44& matrix, const phVec4& point) {
 void phInst_ToPartSpace(void* /*unused*/, const phVec4* point, const void* instance, int32_t part, phVec4* out) {
     *out = PointToLocal(FieldAt<phMat44>(instance, 0x10), *point);
 
-    const phBoundLayout* bound = static_cast<const phBoundLayout*>(PointerAt(PointerAt(instance, 0x04), 0x0C));
+    const phBoundLayout* bound = phInst_GetBound(instance);
     if (bound->m_type == PH_BOUND_COMPOSITE) {
         const phBoundCompositeLayout* composite = static_cast<const phBoundCompositeLayout*>(bound);
         *out = PointToLocal(phGuestPtr<const phMat44>(composite->m_pChildMatrices)[part], *out);

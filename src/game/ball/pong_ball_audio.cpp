@@ -13,6 +13,8 @@
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/audio/aud_driver.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "game/data/player_slots.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cstring>
 #include <new>
@@ -30,7 +32,7 @@ extern uint8_t  g_ballSoundOffsetEnabled;  // @ 0x8260656D
 uint8_t         g_ballSoundOffsetBySpin = 0;  // @ 0x8260656E  its size depends on the spin
 float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more spin about X is needed than about Y
 
-extern bool  io_23E0();                                                                // @ 0x822823E0
+extern bool  IsOfflineMatch();                                                                // @ 0x822823E0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);                 // @ 0x821DC2A0  a level
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);              // @ 0x821C9C00
 extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
@@ -87,7 +89,7 @@ bool UsesPongSounds() {
     return lbl_825C5EC8[8] != 0;
 }
 bool IsBigBall() {
-    return lbl_825C5EC8[0x30] && io_23E0();
+    return lbl_825C5EC8[0x30] && IsOfflineMatch();
 }
 
 /** The frames from `frame` until now are fewer than those of `seconds`. */
@@ -411,9 +413,8 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
             SendVoiceParameter(effect, 5, isTimeWarp ? tuning.m_unk070 : tuning.m_voiceParameter5);
             SendVoiceParameter(effect, 6, isTimeWarp ? tuning.m_unk07C : tuning.m_voiceParameter6);
         }
-        const int32_t player = FieldAt<int32_t>(g_pPlayerMgr, (slot + 0x21) * 4);
         float focusMeter = 0.0f;
-        if (void* const object = ReadGuestPtr<void>(g_pPlayerMgr, (player + 0x1D) * 4))
+        if (void* const object = plrPlayerMgr::GetPlayer(slot))
             focusMeter = FieldAt<float>(object, 0x1864) * 0.001f;
         focus->m_effectVolume = focusMeter;
         focus->m_changes |= rage::kAudChangeEffectVolume;

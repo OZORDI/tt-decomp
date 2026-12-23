@@ -10,13 +10,14 @@
 
 #include "physics/ph_world.hpp"
 #include "pong_ball_internal.hpp"
+#include "game/data/gd_game_data.hpp"
 
 #include <cfloat>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern uint32_t g_activeBallNodePtr;       // @ 0x82606570
+extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
 extern float    lbl_82606574;              // @ 0x82606574  time of the hit
 extern float    g_ballHitTime;             // @ 0x8260657C
 extern float    g_gravity[];               // @ 0x825CBCE0  gravity
@@ -26,7 +27,7 @@ extern "C" int32_t g_unk82606580;         // @ 0x82606580  calls of ComputePostH
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
-extern bool  io_23E0();                    // @ 0x822823E0
+extern bool  IsOfflineMatch();                    // @ 0x822823E0
 extern void  ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time,
                                     bool unk, bool keepsQueue);                      // @ 0x82287B50
 extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
@@ -43,7 +44,7 @@ constexpr int32_t kMaxCalls    = 128;
 constexpr int32_t kMaxTries    = 64;
 
 const pongBallInstance* Ball() {
-    return ReadGuestPtr<pongBallInstance>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 float Dot(const vec3& a, const vec3& b) {
@@ -71,7 +72,7 @@ float WrapAngle(float angle) {
 
 /** Y of the net's top edge. The big ball gets another net. */
 float NetTop() {
-    const bool isBigBall = lbl_825C5EC8[0x30] && io_23E0();
+    const bool isBigBall = lbl_825C5EC8[0x30] && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
     return table->m_surfaceY + FieldAt<float>(ReadGuestPtr<void>(table, 0), isBigBall ? 0x84 : 0x80)
          + g_extraNetHeight;
@@ -262,7 +263,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
                               && std::fabs(position.x) <= now->m_extentX * 0.5f - kSmallMargin;
     }
     moving = AddScaled(moving, acceleration, -late);
-    void* const bound    = ReadGuestPtr<void>(GuestPtr<void>(Ball()->m_pArchetype), 0x0C);
+    void* const bound    = rage::phInst_GetBound(Ball());
     void* const material = CallVirtual<void*>(bound, 11, 0);
     alignas(16) static const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB7A0
     Bounce(&kUp, &position, &moving, &turning, radius,
@@ -549,7 +550,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     case 10: color = 3; break;
     default: break;
     }
-    GuestPtr<gmBallNode>(g_activeBallNodePtr)->SetTrails(color);
+    g_activeBallNodePtr->SetTrails(color);
 
     alignas(16) vec3 spin, velocity;
     bool isFound = true;
@@ -568,8 +569,8 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     g_ballSpinPower = pongShot_GetSpinPower(&spin, &velocity);
 
     const uint16_t levelIndex = Ball()->m_levelIndex;
-    if (LevelState(GuestPtr<void>(g_pPhLevel), levelIndex) == PH_STATE_ACTIVE)
-        static_cast<rage::phSimulator*>(g_phSimulatorPtr)->Deactivate(levelIndex);
+    if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE)
+        rage::phSimulator_Current()->Deactivate(levelIndex);
     if (isHit) {
         FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;
         FieldAt<float>(g_pBallPredictManager, 0x08) = 0.0f;

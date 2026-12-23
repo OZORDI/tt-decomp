@@ -39,7 +39,7 @@ phVec4 Max0(const phVec4& value) {
 }
 
 void* BoundOf(const void* instance) {
-    return phGuestPtr(FieldAt<uint32_t>(phGuestPtr(FieldAt<uint32_t>(instance, 0x04)), 0x0C));
+    return rage::phInst_GetBound(instance);
 }
 
 /**
@@ -567,10 +567,11 @@ void phVerletCloth::CollideOnPath(const phClothArray* instances, const phClothAr
     const phVec4 keptVelocity = phSplat(m_keptVelocity);
     const int count = instances->m_count;
     for (int i = 0; i < count; i++) {
-        void* collider = phGuestPtr(phGuestPtr<const uint32_t>(colliders->m_pElements)[i]);
+        const phCollider* collider =
+            phGuestPtr<const phCollider>(phGuestPtr<const uint32_t>(colliders->m_pElements)[i]);
         void* instance = phGuestPtr(phGuestPtr<const uint32_t>(instances->m_pElements)[i]);
         const phMat44* lastMatrix =
-            collider != nullptr ? &FieldAt<phMat44>(collider, 0x20) : phGuestVCall<2, const phMat44*>(instance);
+            collider != nullptr ? &collider->m_lastMatrix : phGuestVCall<2, const phMat44*>(instance);
         alignas(16) const phMat44 last = *lastMatrix;
         alignas(16) const phMat44 now = FieldAt<phMat44>(instance, 0x10);
         CollideOnPathWithBound(BoundOf(instance), &last, &now, &keptVelocity, &minLengthSq);

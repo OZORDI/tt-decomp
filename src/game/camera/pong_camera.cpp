@@ -4,13 +4,13 @@
  */
 
 #include "match_camera.hpp"
-#include "platform/host_address.h"
 #include "pong_camera.hpp"
 #include "rage/data/dat_parser.hpp"
 
 #include <cmath>
 #include <cstdint>
 
+#include "game/ball/pong_ball.hpp"
 #include "game/char_view/char_view_camera.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_clip_data.hpp"
@@ -45,7 +45,7 @@ extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* th
 extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
 extern void* g_pLogicalClipDataMgr;          // @ 0x8271A380  gdLogicalClipDataMgr*
 extern void* g_renderContext;                // @ 0x826063D4
-extern uint32_t g_gameBallStatePtr;          // @ 0x8271A2F4  guest address of a pointer to the ball
+extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam PARAM_nodof;  // @ 0x825CA360
 sysParam g_optionCamPrintDebug("camprintdebug");  // @ 0x825CA98C
 extern uint8_t  g_cameraSideFlag0;           // @ 0x826064CD
@@ -110,14 +110,11 @@ rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName) {
 /** Names in the messages of SetCamera. @ 0x825C8A38 */
 static const char* const kCameraNames[pongCameraMgr::kCameraCount] = {"CamMach", "CharView"};
 
-/** pongCameraMgr::CreateObject @ 0x82165840 | size: 0xA0, with the constructor */
-xmlNode* pongCameraMgr::CreateObject() {
-    pongCameraMgr* const pManager = new pongCameraMgr;
-    g_pCameraMgr = pManager;
-    return pManager;
+pongCameraMgr::pongCameraMgr() {
+    g_pCameraMgr = this;
 }
 
-/** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80 */
+/** pongCameraMgr::~pongCameraMgr @ 0x821658E0 | size: 0x80. The entry of the message sink is 0x82166DB8. */
 pongCameraMgr::~pongCameraMgr() {
     g_pCameraMgr = nullptr;
 }
@@ -132,8 +129,8 @@ const char* pongCameraMgr::GetTypeName() const {
     return "pongCameraMgr";
 }
 
-/** pongCameraMgr::Create @ 0x82165960 | size: 0x5D0 */
-void pongCameraMgr::Create() {
+/** pongCameraMgr::Initialize @ 0x82165960 | size: 0x5D0 */
+void pongCameraMgr::Initialize() {
     constexpr uint32_t kMessageGroups = 0x207;
 
     m_pViewport = new cameraViewport;
@@ -296,10 +293,7 @@ extern "C" void pongCameraMgr_6280_g(void* pManager) {
 static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;
     switch (target) {
-        case DOF_TRACK_BALL: {
-            const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
-            return static_cast<const float*>(HostPointer(ball + 0x40));
-        }
+        case DOF_TRACK_BALL:     return &(*g_gameBallStatePtr)->m_position.x;
         case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_unk40[1]) + 12;
         case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_unk40[0]) + 12;
         default:                 return nullptr;

@@ -11,6 +11,9 @@
 
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
+#include "ph_level.hpp"
+
+extern void* g_phSimulatorPtr;  // @ 0x825F5BD0  the current phSimulator
 
 namespace rage {
 struct phCollider;
@@ -78,15 +81,15 @@ enum phLevelState : uint32_t {
 };
 const uint32_t kInvalidLevelIndex = 0xFFFF;
 
-inline uint32_t phLevel_GetState(const void* level, uint32_t levelIndex) {
-    return phGuestPtr<const uint8_t>(FieldAt<uint32_t>(level, 0x1C))[levelIndex] & 7;
+inline uint32_t phLevel_GetState(const phLevelBase* level, uint32_t levelIndex) {
+    return level->State(levelIndex);
 }
 /** Collider of an active instance, else null. */
-inline phCollider* phLevel_GetCollider(void* level, uint32_t levelIndex) {
+inline phCollider* phLevel_GetCollider(const phLevelBase* level, uint32_t levelIndex) {
     if (phLevel_GetState(level, levelIndex) != PH_LEVEL_ACTIVE) {
         return nullptr;
     }
-    return phGuestVCall<4, phCollider*>(level, levelIndex);
+    return level->GetCollider(levelIndex);
 }
 
 // ── rage::phSimulator  [vtable @ 0x8205976C] ─────────────────────────────────
@@ -132,9 +135,7 @@ struct phImpulseReport {
     const phImpact*  Impact() const { return &phGuestPtr<const phImpactList>(m_pImpacts)->m_impacts[m_index]; }
 };
 
-/** Slots are called through m_pVtable, so the methods are declared non-virtual. */
 struct phSimulator {
-    uint32_t  m_pVtable;          // +0x00
     uint32_t  m_pLevel;           // +0x04 — phLevelNew
     uint32_t  m_pContacts;        // +0x08 — phContactGroups
     uint8_t   m_checksSleep;      // +0x0C — enables the first pass of PreUpdate
@@ -146,7 +147,7 @@ struct phSimulator {
     uint32_t  m_pColliderFlags;   // +0x1C — bytes; bit 0: stays active when it comes to rest
     uint32_t  m_pSleeps;          // +0x20 — phSleep[m_maxColliders]
     uint32_t  m_pFreeColliders;   // +0x24 — uint16_t indices, used from m_colliderCount on
-    uint32_t  m_pEntries;         // +0x28 — see phSimulator_FindEntry
+    uint32_t  m_pEntries;         // +0x28 — see FindEntry
     uint16_t  m_entryCount;       // +0x2C
     uint16_t  m_entryCapacity;    // +0x2E
     int32_t   m_firstTestCount;   // +0x30 — level indices to test once against active and inactive instances
@@ -158,22 +159,25 @@ struct phSimulator {
     phFunctor m_onImpacts;        // +0x60 — (instance, impacts, other instance)
     phFunctor m_onImpulses;          // +0x70 — (phImpulseReport by value)
 
-    phSimulator* Construct();                                          // @ 0x822C1328
-    void  Init(void* level, int32_t maxColliders);                     // @ 0x822C1638
-    void  Destruct();                                                  // @ 0x822C14F0
+    phSimulator();                                                     // @ 0x822C1328
+    virtual ~phSimulator();                                            // [0] @ 0x822C14A0 (body 0x822C14F0)
+    virtual bool Update(float timeStep);                               // [1] @ 0x822C4C18
+    virtual void ReportImpulses(const phImpactList* impacts);          // [2] @ 0x822C4228
+    virtual bool PreUpdate(float timeStep);                            // [3] @ 0x822C1D18
+    virtual void FindCollisions();                                     // [4] @ 0x822C1F00
+    virtual void PostUpdate(float timeStep);                           // [5] @ 0x822C4308
+    virtual void ProcessImpacts(phImpactList* impacts);                // [6] @ 0x822C3128
+    virtual void ReportImpacts(phImpactList* impacts);                 // [7] @ 0x822C40C0
 
-    phSimulator* ScalarDestructor(uint32_t flags);                     // [0] @ 0x822C14A0
-    uint32_t Update(float timeStep);                                   // [1] @ 0x822C4C18
-    void  ReportImpulses(const phImpactList* impacts);                    // [2] @ 0x822C4228
-    uint32_t PreUpdate(float timeStep);                                // [3] @ 0x822C1D18
-    void  FindCollisions();                                            // [4] @ 0x822C1F00
-    void  PostUpdate(float timeStep);                                  // [5] @ 0x822C4308
-    void  ProcessImpacts(phImpactList* impacts);                       // [6] @ 0x822C3128
-    void  ReportImpacts(phImpactList* impacts);                        // [7] @ 0x822C40C0
+    void  Init(phLevelNew* level, int32_t maxColliders);               // @ 0x822C1638
 
     void  AddInstance(phInst* instance, uint32_t stays);               // @ 0x822C4660
     void  AddCollider(phCollider* collider);                           // @ 0x822C4800
     void  RemoveInstance(uint32_t levelIndex);                         // @ 0x822C48A8
+    void* FindEntry(uint32_t levelIndex) const;                        // @ 0x822C1C60
+    bool  IsRefused(uint32_t levelIndex) const;                        // inlined
+    phCollider* Activate(uint16_t levelIndex, uint32_t unused, uint32_t hitContext, uint32_t unk1, uint32_t unk2);  // @ 0x822C4980
+    phCollider* HitInstance(void* hitContext, phInst* instance);       // @ 0x822C3B80
     void  Deactivate(uint32_t levelIndex);                             // @ 0x822C4B60
     bool  TestInactive(uint16_t levelIndex);                           // @ 0x822C1B98
     void  RemoveEntry(const void* entry);                              // @ 0x822C1C00
@@ -195,12 +199,18 @@ struct phSimulator {
     phInst* FindWeakestInst(const phImpactList* impacts, const uint32_t* instances, int32_t instanceCount, float* outScore,
                             uint32_t unused, uint32_t* bestParts, uint32_t* scratchParts);  // @ 0x822C3800
 
-    void* Level() const { return phGuestPtr(m_pLevel); }
+    phLevelNew* Level() const { return phGuestPtr<phLevelNew>(m_pLevel); }
     phContactGroups* Contacts() const { return phGuestPtr<phContactGroups>(m_pContacts); }
     phCollider* GetCollider(uint32_t levelIndex) const { return phLevel_GetCollider(Level(), levelIndex); }
 };
-PH_CHECK_OFFSET(phSimulator, m_pEntries, 0x28);
-PH_CHECK_OFFSET(phSimulator, m_onImpulses, 0x70);
+PH_CHECK_OFFSET32(phSimulator, m_pLevel, 0x04);
+PH_CHECK_OFFSET32(phSimulator, m_pEntries, 0x28);
+PH_CHECK_OFFSET32(phSimulator, m_onImpulses, 0x70);
+static_assert(sizeof(void*) != 4 || sizeof(phSimulator) == 0x80, "phSimulator");
+
+inline phSimulator* phSimulator_Current() {
+    return static_cast<phSimulator*>(g_phSimulatorPtr);
+}
 
 // ── rage::phSleep  [vtable @ 0x8203327C] ─────────────────────────────────────
 /** Decides when a collider that hardly moves is put to rest. */
@@ -211,22 +221,22 @@ struct phSleep {
         ASLEEP = 2,  // the simulator may take the collider away
     };
 
-    uint32_t m_pVtable;           // +0x00
+    phSleep() = default;                // inlined in phSimulator::Init
+    /** Leaves all but the collider unset if that is null. */
+    explicit phSleep(phCollider* collider);  // @ 0x82126EF8
+    virtual ~phSleep() = default;       // [0] @ 0x822C1A50
+    virtual void Activate();            // [1] @ 0x822DD238
+    virtual bool IsStill(float timeStep);  // [2] @ 0x822DD248
+
+    void  Update(float timeStep);       // @ 0x822DD4E8
+
     uint32_t m_state;             // +0x04
-    uint32_t m_pCollider;         // +0x08
+    uint32_t m_pCollider = 0;     // +0x08
     int32_t  m_stillSteps;        // +0x0C — still steps while moving, held at 15; starts at 13
     int32_t  m_heldSteps;         // +0x10 — steps while held, asleep at 20; starts at 18
     uint8_t  m_neverDeactivates;  // +0x14
-    uint8_t  _pad15[3];
-
-    /** Leaves all but the collider unset if that is null. */
-    static phSleep* Construct(void* memory, phCollider* collider);  // @ 0x82126EF8
-
-    void* ArrayDestructor(uint32_t flags);  // [0] @ 0x822C1A50
-    void  Activate();                       // [1] @ 0x822DD238
-    bool  IsStill(float timeStep);          // [2] @ 0x822DD248
-    void  Update(float timeStep);           // @ 0x822DD4E8
 };
-static_assert(sizeof(phSleep) == 0x18, "phSleep");
+PH_CHECK_OFFSET32(phSleep, m_neverDeactivates, 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(phSleep) == 0x18, "phSleep");
 
 } // namespace rage

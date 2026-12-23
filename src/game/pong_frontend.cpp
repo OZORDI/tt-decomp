@@ -8,6 +8,8 @@
 
 #include "game/pong_frontend.hpp"
 #include "game/pong_frontend_live.hpp"
+#include "game/level/lvl_level.hpp"
+#include "game/level/lvl_level_mgr.hpp"
 
 #include <cstring>
 
@@ -51,7 +53,6 @@ extern void* g_pAIDataMgr;                          // @ 0x8271A330
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
 extern void* g_pCamShotMgr;                         // @ 0x8271A318
 extern void* g_pCameraMgr;                          // @ 0x8260641C
-extern void* g_pLevelMgr;                           // @ 0x82606564  see DrawBackground
 extern uint32_t g_phFrameIndex;                     // @ 0x826065DC  the frame that is being filled
 extern int32_t g_frontEndVersion;                   // @ 0x8260650C  numbers of the movies in versions.xml
 extern int32_t g_leaderboardVersion;                // @ 0x82606524
@@ -131,19 +132,10 @@ xmlNode* CreateSettings(xmlNode*, XmlTree*, const char*) {      // @ 0x8230CF90
     return settings;
 }
 
-// Calls slot 29 of one of two objects kept at +0x4C and +0x40. What they are
-// has not been worked out.
 void DrawBackground() {
-    typedef void (*Method)(void* self);
-    struct OwnerView {
-        uint8_t m_unk00[0x40];
-        void** m_pUnk40;                            // +0x40
-        uint8_t m_unk44[8];
-        void** m_pUnk4C;                            // +0x4C
-    };
-    OwnerView* const owner = static_cast<OwnerView*>(g_pLevelMgr);
-    void** const object = g_pShell->m_bClearColor ? owner->m_pUnk4C : owner->m_pUnk40;
-    reinterpret_cast<Method>(static_cast<void**>(*object)[29])(object);
+    const lvlLevelMgr& levels = *static_cast<const lvlLevelMgr*>(g_pLevelMgr);
+    lvlLevel* const level = g_pShell->m_bClearColor ? levels.m_pFrontEndLevel : levels.m_pLevel;
+    level->Draw();
 }
 
 void SetPlayerDrawn(PlayerView* player, bool drawn) {
@@ -513,10 +505,7 @@ void pongFrontendContext::UpdatePlayers() {
             m_framesStalled[slot] = 0;
         }
     }
-    PlayerManagerView* const manager = GetPlayerManager();
-    typedef void (*UpdatePlayersMethod)(PlayerManagerView* manager, const bool* isEnabled, int count);
-    reinterpret_cast<UpdatePlayersMethod>(manager->m_pVtable[31])(manager, m_bShowPlayer,
-                                                                  PlayerManagerView::SLOT_COUNT);
+    GetPlayerManager()->UpdatePlayers(m_bShowPlayer, PlayerManagerView::SLOT_COUNT);
 }
 
 /** Changes the clip when the character gets confirmed or not, once it cannot be seen. */

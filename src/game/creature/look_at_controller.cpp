@@ -7,9 +7,9 @@
  */
 
 #include "creature_internal.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "look_at_driver.hpp"
-#include "platform/host_address.h"
 #include "pong_creature.hpp"
 
 #include "game/network/pong_net_message_data.hpp"
@@ -20,13 +20,13 @@
 #include <new>
 
 struct pongPlayerState;
-int pongBlender_D738(pongPlayerState* blender);  // @ 0x820CD738  whether the creature walks
+int pongBlender_IsPlayingAlternative(pongPlayerState* blender);  // @ 0x820CD738  whether the creature walks
 
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
 
-extern void*       g_pPlayerMgr;                 // @ 0x82606430  MatchPlayerTable
-extern uint32_t    g_gameBallStatePtr;           // @ 0x8271A2F4  guest address of a pointer to the ball
+extern void*       g_pPlayerMgr;                 // @ 0x82606430
+extern pongBallInstance** g_gameBallStatePtr;    // @ 0x8271A2F4  points to a pointer to the ball
 extern uint8_t     g_ballHitData[];              // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern uint32_t    g_frameNumber;                // @ 0x825CAEE0  number of the update
 extern uint32_t    g_locomotionRngState[2];      // @ 0x825CA2B8  value, carry
@@ -71,12 +71,11 @@ float NextRandomFraction() {
 }
 
 const MatchPlayer* GetPlayer(uint32_t playerIndex) {
-    return static_cast<const MatchPlayerTable*>(g_pPlayerMgr)->GetPlayer(playerIndex);
+    return GetMatchPlayer(playerIndex);
 }
 
 const phMat44& GetBallMatrix() {
-    const uint32_t ball = *static_cast<const uint32_t*>(HostPointer(g_gameBallStatePtr));
-    return *static_cast<const phMat44*>(HostPointer(ball + 0x10));
+    return *reinterpret_cast<const phMat44*>((*g_gameBallStatePtr)->m_matrix);
 }
 
 const phMat44& GetHeadMatrix(const MatchPlayer* player) {
@@ -243,7 +242,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
     const MatchPlayer* const player = GetPlayer(m_playerIndex);
     const bool isWalking =
         player != nullptr && player->m_creature != nullptr &&
-        (pongBlender_D738(static_cast<pongPlayerState*>(player->m_creature->m_animBlock)) & 0xFF) != 0;
+        (pongBlender_IsPlayingAlternative(static_cast<pongPlayerState*>(player->m_creature->m_animBlock)) & 0xFF) != 0;
 
     switch (m_mode) {
     case MODE_OPPONENT:

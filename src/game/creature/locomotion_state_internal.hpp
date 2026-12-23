@@ -9,8 +9,8 @@
 #include "rage/fiAsciiTokenizer.hpp"
 
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
-/** Consumes the next token and returns non-zero if it equals name, else leaves it unread. */
-extern int fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
+/** Consumes the next token and returns true if it equals name, else leaves it unread. */
+extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
 
 inline void SetIdentity(float* matrix) {
     std::memset(matrix, 0, 16 * sizeof(float));
@@ -22,7 +22,7 @@ inline void CopyMatrix(float* out, const float* matrix) {
 }
 
 inline bool MatchToken(rage::fiAsciiTokenizer* tokenizer, const char* name) {
-    return (fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1) & 0xFF) != 0;
+    return fiAsciiTokenizer_CheckTokenNoCase(tokenizer, name, 1);
 }
 
 inline void ReadName(rage::fiAsciiTokenizer* tokenizer, char (&name)[256]) {

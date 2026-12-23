@@ -19,19 +19,18 @@ namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x
 namespace {
 
 void* BallObject() {
-    return ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
+    return *g_gameBallStatePtr;
 }
 
 }  // namespace
 
 /**
- * pongPlayer_1510_g @ 0x82391510 | size: 0x5C
+ * pongNet_GetTimeText @ 0x82391510 | size: 0x5C (was pongPlayer_1510_g)
  *
- * Stores the float returned by virtual function 2 of the object at +0x0C in
- * that object, passes its member at +0x10 on with the count 50 and returns
- * the member.
+ * The network time as text, for log lines. It is kept in the clock at +0x0C,
+ * whose virtual function 2 returns the time.
  */
-void* pongPlayer_1510_g(void* self) {
+void* pongNet_GetTimeText(void* self) {
     uint8_t* inner = ReadGuestPtr<uint8_t>(self, 0x0C);
     const float seconds = CallVirtual<float>(inner, 2);
     FieldAt<float>(inner, 0x0C) = seconds;
@@ -40,32 +39,11 @@ void* pongPlayer_1510_g(void* self) {
 }
 
 /**
- * pongPlayer_AED0_p39 @ 0x8218AED0 | size: 0x6C
+ * IsStretchedHit @ 0x821D6050 | size: 0xB0 (was pongPlayer_6050_p46)
  *
- * Reports whether `sequence` is among the sequences of a controller (count at
- * +0x90, pointers at +0x98). Only the log line depends on the outcome.
+ * True for the hit zones 2, 3, 5, 7 and 8 and for those 8 higher.
  */
-void pongPlayer_AED0_p39(const void* controller, uint32_t controllerIndex,
-                         const void* sequence) {
-    const int32_t   count     = FieldAt<int32_t>(controller, 0x90);
-    const uint32_t* sequences = ReadGuestPtr<uint32_t>(controller, 0x98);
-    const char*     name      = ReadGuestPtr<char>(sequence, 0x04);
-
-    for (int32_t i = 0; i < count; ++i) {
-        if (GuestPtr<void>(sequences[i]) == sequence) {
-            nop_8240E6D0("controller %d: sequence %s entered", controllerIndex, name);
-            return;
-        }
-    }
-    nop_8240E6D0("controller %d: got callback for unknown sequence %s", controllerIndex, name);
-}
-
-/**
- * pongPlayer_6050_p46 @ 0x821D6050 | size: 0xB0
- *
- * True for the shot types 2, 3, 5, 7, 8 and the same types plus 8.
- */
-bool pongPlayer_6050_p46(int32_t shotType) {
+bool IsStretchedHit(int32_t shotType) {
     switch (shotType) {
     case 2: case 3: case 5: case 7: case 8:
     case 10: case 11: case 13: case 15: case 16:
@@ -76,57 +54,12 @@ bool pongPlayer_6050_p46(int32_t shotType) {
 }
 
 /**
- * plrPlayerMgr_AsyncUnloadCharacter @ 0x8218AE10 (was pongPlayer_AE10_g) | size: 0xBC
- *
- * Destroys one level of detail of a player. The table has two cells of 24 bytes
- * per row; the row is the id stored at +0x84 for the slot.
- */
-void plrPlayerMgr_AsyncUnloadCharacter(void* slotsBase, int32_t slotId, int32_t column) {
-    uint8_t* base = static_cast<uint8_t*>(slotsBase);
-    const uint32_t id   = FieldAt<uint32_t>(base, (slotId + 33) * 4);
-    uint8_t*       cell = base + (id * 2 + column) * 24;
-    pongPlayer*    player = ReadGuestPtr<pongPlayer>(cell, 0x28);
-
-    nop_8240E6D0("unloading player[%d] lod[%d]", slotId, column);
-    if (player->m_bActivated)
-        pongPlayer_Deactivate(player);
-    CallVirtual(player, 0, 0);
-    nop_8240E6D0("unload complete");
-
-    uint32_t& current = FieldAt<uint32_t>(base, (id + 29) * 4);
-    if (current == FieldAt<uint32_t>(cell, 0x28))
-        current = 0;
-
-    FieldAt<uint8_t>(cell, 0x20)  = 0;
-    FieldAt<uint8_t>(cell, 0x21)  = 0;
-    FieldAt<int32_t>(cell, 0x18)  = -1;
-    FieldAt<int32_t>(cell, 0x1C)  = -1;
-    FieldAt<uint32_t>(cell, 0x28) = 0;
-}
-
-/**
- * pongPlayer_F0B8_p46 @ 0x820CF0B8 | size: 0x38
- *
- * qsort-style comparison of two objects by name; the string pointer is the
- * first word of the object. Same result as strcmp on unsigned bytes.
- */
-int pongPlayer_F0B8_p46(const void* a, const void* b) {
-    const uint8_t* nameA = ReadGuestPtr<uint8_t>(ReadGuestPtr<void>(a, 0), 0);
-    const uint8_t* nameB = ReadGuestPtr<uint8_t>(ReadGuestPtr<void>(b, 0), 0);
-    for (;; ++nameA, ++nameB) {
-        const int difference = *nameA - *nameB;
-        if (*nameA == 0 || difference != 0)
-            return difference;
-    }
-}
-
-/**
- * pongPlayer_9420_wrh @ 0x820D9420 | size: 0xD4
+ * pongBall_GetSample @ 0x820D9420 | size: 0xD4 (was pongPlayer_9420_wrh)
  *
  * Fills a snapshot of the ball: the match clock, its position and its velocity
  * (slot 4), with no angular velocity. The rotation is left alone.
  */
-bool pongPlayer_9420_wrh(void* /*unused*/, void* outSnapshot) {
+bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
     vec3 velocity = {};
     CallVirtual(BallObject(), 4, &velocity);
 
@@ -142,12 +75,12 @@ bool pongPlayer_9420_wrh(void* /*unused*/, void* outSnapshot) {
 }
 
 /**
- * pongPlayer_6D90_p46 @ 0x821D6D90 | size: 0x88
+ * TimedBitSet_Copy @ 0x821D6D90 | size: 0x88 (was pongPlayer_6D90_p46)
  *
  * Copies the bits of one bit set to another (words at +0x00, bit count of the
  * destination at +0x06) and the float at +0x08.
  */
-void pongPlayer_6D90_p46(void* destination, const void* source) {
+void TimedBitSet_Copy(void* destination, const void* source) {
     const int bitCount = FieldAt<uint16_t>(destination, 0x06);
     uint32_t*       to   = ReadGuestPtr<uint32_t>(destination, 0x00);
     const uint32_t* from = ReadGuestPtr<uint32_t>(source, 0x00);

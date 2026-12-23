@@ -7,16 +7,12 @@
 #include <cstring>
 
 #include "graphics/grc_texture.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 
 extern "C" void rage_free(void* memory);                 // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug log, empty in this build
 
-struct fiAssetManager;
-extern fiAssetManager g_assetManager;                    // @ 0x825D0080
-/** Null if there is no such file. @ 0x822E3040 */
-extern "C" fiStreamBuf* fiStreamBuf_OpenAll(void* manager, const char* name, const char* extension, int unk1,
-                                            int unk2);
 
 uint8_t g_bConvertHalfFloatImages;                       // @ 0x8260640D  store half float images as RGBE
 

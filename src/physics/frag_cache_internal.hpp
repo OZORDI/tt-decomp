@@ -65,7 +65,7 @@ inline bool IsGroupMissing(const fragState* state, int group) {
 
 /** Bound of the archetype, a phBoundComposite. */
 inline phBoundCompositeLayout* GetBound(const fragInstLayout* inst) {
-    return phGuestPtr<phBoundCompositeLayout>(FieldAt<uint32_t>(phGuestPtr(inst->m_pArchetype), 0xC));
+    return static_cast<phBoundCompositeLayout*>(phInst_GetBound(inst));
 }
 
 inline void ReleaseBound(uint32_t* bound) {
