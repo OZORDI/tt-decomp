@@ -80,11 +80,6 @@ cmVec4 Normalized(const cmVec4& v) {
     return square != 0.0f ? v * (1.0f / std::sqrt(square)) : cmVec4{};
 }
 
-/** The fourth component of the axes is not meaningful. */
-cmMatrix34 MakeIdentity() {
-    return {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
-}
-
 cameraMatrix44 MakeIdentity44() {
     return {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
 }
@@ -198,7 +193,7 @@ fxLightShaft::fxLightShaft() {
         g_lightShaftUnk600[i] = static_cast<float>(NextRandom() & 0x7FFFFF) * 2.98023224e-08f;
     }
 
-    m_world = MakeIdentity();
+    m_world.Identity();
     cmMatrix34 rotation;
     ph_BuildRotationMatrixX(&rotation, kPi / 2.0f);
     RotateAxes(m_world, rotation);
@@ -216,7 +211,7 @@ fxLightShaft::fxLightShaft() {
     m_unk120[1] = 0.75f;
     m_unk120[2] = 1.0f;
     m_unk120[3] = 0.3f;
-    m_camera = MakeIdentity();
+    m_camera.Identity();
     m_pNearCorners = m_corners[0];
     m_pFarCorners = m_corners[1];
 
@@ -376,7 +371,8 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
     setMatrix(manager.m_worldVar, world);
 
     for (int i = 0; i < kNoiseLayerCount; ++i) {
-        cmMatrix34 noise = MakeIdentity();
+        cmMatrix34 noise;
+        noise.Identity();
         for (int row = 0; row < 3; ++row) {
             noise.m_aRows[row] = noise.m_aRows[row] * kNoiseSizes[i];
         }

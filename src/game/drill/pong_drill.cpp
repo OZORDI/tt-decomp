@@ -65,8 +65,8 @@ void pongTrainingDrill::Begin() {
     // The serve drills turn the reticle on when the serve meter is shown.
     if (GetType() != DRILL_SERVE_METER && GetType() != DRILL_SERVE_AIM) {
         const bool isEnabled = IsReticleEnabled();
-        if (drillPlayerView::Reticle* reticle = ActivePlayer()->m_pReticle) {
-            reticle->m_isEnabled = isEnabled;
+        if (fxReticle* reticle = ActivePlayer()->m_pReticle) {
+            reticle->m_isVisible = isEnabled;
         }
     }
 
@@ -348,8 +348,8 @@ void pongTrainingDrill::ShowTriesLeft() {
 }
 
 void pongTrainingDrill::HideReticle() {
-    if (drillPlayerView::Reticle* reticle = ActivePlayer()->m_pReticle) {
-        reticle->m_isEnabled = false;
+    if (fxReticle* reticle = ActivePlayer()->m_pReticle) {
+        reticle->m_isVisible = false;
     }
 }
 

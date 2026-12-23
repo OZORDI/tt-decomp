@@ -66,7 +66,7 @@ struct Track {
     void LoadNextWave(const struct NextWaveEvent* event);        // @ 0x8245A318
     void ReleasePendingEvent();                                  // @ 0x8245A650
     bool UsesWaveBank(const WaveBank* bank);                     // @ 0x82459B98
-    bool IsBusy();                                          // @ 0x82459D58
+    int32_t IsBusy();                                       // @ 0x82459D58, not 0 while the wave is busy
     void ForwardPlayEventSlot44(float value);                    // @ 0x82459C78
     void SetChannelMatrix(ChannelMatrix* matrix);                // @ 0x82459CF8
     void UpdateChannelMatrix(ChannelMatrix* matrix);             // @ 0x82459D10
@@ -239,6 +239,7 @@ struct Sound {
     uint32_t GetTrackRpcOffset(uint8_t trackIndex, uint8_t index);  // @ 0x824548C8
     void AddWaiting(ScheduledEvent* event);              // @ 0x82454698
     void AddScheduled(ScheduledEvent* event);            // @ 0x824545D8
+    void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
     int32_t  GetLoopEndTime();                           // @ 0x82454228
@@ -512,6 +513,7 @@ struct TransitionCue : Cue {
     int32_t                    m_fadeNext;           // +0x1A4
 
     Result Play();                                        // @ 0x82457B40
+    Result PlayAndRelease(int32_t releaseWhenStopped);    // @ 0x821EFD10
     Result Stop(uint32_t flags);                          // @ 0x824577D0
     Result SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82456E38
     Result UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82456EB0

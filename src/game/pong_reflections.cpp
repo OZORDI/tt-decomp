@@ -91,13 +91,7 @@ void pongReflections::Create() {
     pReflections->m_floorFogHeight = s_floorFogHeight;
     pReflections->m_tableFogHeight = s_tableFogHeight;
     pReflections->m_bIsDrawing = false;
-    for (int row = 0; row < 4; ++row) {
-        rage::cmVec4& vector = pReflections->m_mirror.m_aRows[row];
-        vector.x = row == 0 ? 1.0f : 0.0f;
-        vector.y = row == 1 ? 1.0f : 0.0f;
-        vector.z = row == 2 ? 1.0f : 0.0f;
-    }
-    pReflections->m_mirror.m_aRows[3].w = 0.0f;
+    pReflections->m_mirror.Identity();
     pReflections->m_pFloor = nullptr;
     pReflections->m_pTable = nullptr;
     pReflections->m_pDepth = nullptr;
