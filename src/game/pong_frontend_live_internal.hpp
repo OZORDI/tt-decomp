@@ -23,6 +23,7 @@
 #include "ui/hud_tournament.hpp"
 
 extern "C" uint8_t lbl_825E0B28[];                  // @ 0x825E0B28  type descriptor of PongNetExhibitionCoordinator
+extern "C" uint32_t XShowFriendsUI(uint32_t userIndex);        // @ 0x825670B8
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
@@ -34,10 +35,6 @@ extern void pongLiveManager_JoinSession(LiveManagerUnlocks* manager, const rage:
                                         bool unk6, bool isRanked, void* unk8);     // @ 0x823AD730
 /** Whether the users in the list of the check may play online. `error` is an OnlineError. */
 extern bool pongLiveManager_CheckOnline(LiveManagerUnlocks::OnlineCheck* check, int32_t* error);    // @ 0x823D3FF8
-
-// Functions of a gamer
-extern void pongGamer_SetCharacter(LiveManagerUnlocks::Gamer* gamer, int character, int variation);     // @ 0x823B4690
-extern void pongGamer_SetLobbyStep(LiveManagerUnlocks::Gamer* gamer, int step);     // @ 0x823B4C88
 
 // What friends see of a gamer. The texts are those of the messages in the functions.
 extern void pongPresence_SetDefault(int32_t* presence, LiveManagerUnlocks::Gamer* gamer);           // @ 0x823C8310
@@ -155,6 +152,22 @@ inline void pongFrontendLive::SetLine(const char* variable, int line, int32_t va
 
 inline void pongFrontendLive::SetLine(const char* variable, int line, const char* text) {
     m_pMovie->SetArrayElement(variable, line, rage::swfVALUE(text));
+}
+
+/** The user wants to see his list of friends. */
+inline bool pongFrontendLive::WantsFriends() {
+    return ReadBool("SHOW_FRIENDS_LIST");
+}
+
+inline void pongFrontendLive::ShowFriends() {
+    SetBool("SHOW_FRIENDS_LIST", false);
+    XShowFriendsUI(static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex));
+}
+
+/** What the user has asked for has been done, or is not possible. */
+inline void pongFrontendLive::ClearCommands() {
+    SetBool("SHOW_GAMER_TAG", false);
+    SetBool("SHOW_FRIENDS_LIST", false);
 }
 
 inline void pongFrontendLive::StopCountdown() {

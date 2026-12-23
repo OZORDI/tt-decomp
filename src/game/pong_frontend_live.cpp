@@ -294,7 +294,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     }
 
     case PAGE_LOBBY:
-        pongGamer_SetLobbyStep(GetMenuGamer(), STEP_IN_LOBBY);
+        pongnet::SetGamerUnk41(GetMenuGamer(), STEP_IN_LOBBY);
         StopCountdown();
         m_lobbyState = LOBBY_IN_LOBBY;
         break;

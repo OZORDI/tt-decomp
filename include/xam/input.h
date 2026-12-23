@@ -97,6 +97,8 @@ uint32_t XamShowFriendsUI(uint32_t dwUserIndex);                                
 uint32_t XamShowGamerCardUIForXUID(uint32_t dwUserIndex, uint64_t xuid);           /* @ 0x8258614C */
 /** Opens the card of another gamer. The original passes a third argument, 0. */
 uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);                      /* @ 0x825670C0 */
+uint32_t XShowFriendsUI(uint32_t userIndex);                                       /* @ 0x825670B8 */
+uint32_t XShowPlayerReviewUI(uint32_t userIndex, uint64_t xuid);                   /* @ 0x825670D0 */
 uint32_t XamShowAchievementsUI(uint32_t dwUserIndex);                              /* @ 0x8258615C */
 uint32_t XamShowPlayerReviewUI(uint32_t dwUserIndex, uint64_t xuid);               /* @ 0x8258616C */
 uint32_t XamShowDirtyDiscErrorUI(uint32_t dwUserIndex);                            /* @ 0x8258618C */

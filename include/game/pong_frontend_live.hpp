@@ -197,7 +197,7 @@ private:
     void Fail(int32_t failure);                     // @ 0x82302EB0
     void UpdateFailure();                           // @ 0x82302FB0
     void ShowFailure();                             // @ 0x82303120
-    void OnFailureAnswered();                       // @ 0x82303328
+    static void OnFailureAnswered(pongFrontendLive* live);     // @ 0x82303328
 
     // pong_frontend_live_results.cpp
     void UpdateAfterMatch();                        // @ 0x82300308
