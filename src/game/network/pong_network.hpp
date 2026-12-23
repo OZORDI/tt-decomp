@@ -17,10 +17,3 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_messages_timing.hpp"
 #include "game/network/pong_net_state_machine.hpp"
-#include "game/network/pong_network_clients.hpp"
-
-struct vec3;
-struct lfs_vec4 { float x, y, z, w; };
-
-extern void*    g_pNetMsgSingleton;   // @ 0x825D11D0 — type id of ServeStartedMessage
-extern uint8_t* g_pPlayerLerpTable;   // @ 0x8261A3D0 — hit records of the players

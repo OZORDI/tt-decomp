@@ -42,7 +42,7 @@ constexpr float kHalfPi = 1.5707963705062866f;             // @ 0x8202CFF0
 constexpr float kDegreesToRadians = 0.01745329238474369f;  // @ 0x82079BAC
 constexpr float kMinInput = 0.001f;                        // @ 0x8202D168
 
-/** Values of pongCreature::m_unkC8. */
+/** Values of pongCreature::m_playMode. */
 constexpr int32_t kMovesToTarget = 2;
 constexpr int32_t kWaitsToServe = 3;
 
@@ -204,7 +204,7 @@ bool pongLocomotionController::Update(float timeStep) {
  * The return value is not used; it is always false here.
  */
 bool pongLocomotionController::ReadInput(LocomotionInput* input) {
-    input->m_wantsInnerIdle = m_mode == kLocomotionServe && m_creature->m_unkC8 == kWaitsToServe;
+    input->m_wantsInnerIdle = m_mode == kLocomotionServe && m_creature->m_playMode == kWaitsToServe;
 
     float x = 0.0f;
     float z = 0.0f;
@@ -251,7 +251,7 @@ bool pongLocomotionController::IsMoverFree() const {
     if (!(mover->m_flags & pongMover::kUseRemoteRestMatrix)) {
         return true;
     }
-    if (m_creature->m_unkC8 == kMovesToTarget) {
+    if (m_creature->m_playMode == kMovesToTarget) {
         if (!(mover->m_flags & pongMover::kHasTarget)) {
             return true;
         }
@@ -260,7 +260,7 @@ bool pongLocomotionController::IsMoverFree() const {
         const float z = mover->m_posZ - position[2];
         return !(z * z + x * x <= mover->m_unk48[3]);
     }
-    return m_creature->m_unkC8 == kWaitsToServe;
+    return m_creature->m_playMode == kWaitsToServe;
 }
 
 /**

@@ -189,7 +189,7 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
 
     if (IsSystemLink(*session)) {
         SinglesNetworkClient* const client = dynamic_cast<SinglesNetworkClient*>(PongNet::Get()->GetClient());
-        if (GetGamerValue(gamer, kJoinRole) == kJoinAsPlayer) {
+        if (GetJoinRole(gamer) == kJoinAsPlayer) {
             nop_8240E6D0("Got singles join request");
             const int connection = FindGamerConnection(gamer);
             const bool isAccepted = client->m_connection == kNoConnection;
@@ -198,7 +198,7 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
                 client->Connect(connection, true);
             }
             request->m_isAccepted = isAccepted;
-        } else if (GetGamerValue(gamer, kJoinRole) == kJoinAsSpectator) {
+        } else if (GetJoinRole(gamer) == kJoinAsSpectator) {
             nop_8240E6D0("Got spectator join request");
             Gamer* const spectator = g_pLiveManager->FindGamer(kSpectatorSession, FindGamerConnection(gamer));
             const bool isAccepted =
@@ -252,10 +252,10 @@ void pongLiveManager::OnJoined(rage::snSession* session, const rage::snNotifyJoi
     }
     const rage::snConnection* const host = m_sessionManager.GetConnections().Find(session->GetHostAddress());
     const int connection = host != nullptr ? host->GetId() : kNoConnection;
-    if (GetGamerValue(gamer, kJoinRole) == kJoinAsPlayer) {
+    if (GetJoinRole(gamer) == kJoinAsPlayer) {
         nop_8240E6D0("NOTIFY_JOIN_SUCCESS: Successfully joined system link as singles player");
         dynamic_cast<SinglesNetworkClient*>(PongNet::Get()->GetClient())->Connect(connection, false);
-    } else if (GetGamerValue(gamer, kJoinRole) == kJoinAsSpectator) {
+    } else if (GetJoinRole(gamer) == kJoinAsSpectator) {
         nop_8240E6D0("NOTIFY_JOIN_SUCCESS: Successfully joined system link as singles spectator");
         dynamic_cast<SpectatorNetworkClient*>(PongNet::Get()->GetClient())->Connect(connection);
     }

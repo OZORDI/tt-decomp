@@ -54,6 +54,9 @@ LEVELS = ["frontend", "placeholder1", "placeholder2", "placeholder3", "lvl_train
 # Path in assets: contents
 # lvlLevelMgr is left out: it loads the level of the menus at once and stops the program without the file, which we do not
 # have (resource/level/*.xeck). So g_pLevelMgr is null, and what uses it will stop the program later.
+# gmBallNode is left out until the phBound classes have virtual functions: the ball needs a name and a shape file
+# (bound/NAME.bnd), and reading one calls through a vtable of the image. So there is no ball, and the camera stops the
+# program in its first update.
 SCENE_NODES = ["pongCameraMgr", "plrPropMgr", "plrPlayerMgr", "fxSpecialFx", "fxAmbientMgr",
                "pongInlineCinematics", "pongCSReplayDirector"]
 CHARACTER = """  <gdCharData TournamentLevel="lvl_training" ArenaLevel="lvl_training" HomeLevel="lvl_training">

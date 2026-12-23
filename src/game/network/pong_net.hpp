@@ -19,6 +19,12 @@ struct NetTimedMessageSortedQueue;
 class PongNetGameModeManager;
 struct NetTimer;
 
+/** Clocks that both machines keep equal. */
+enum ClockIndex : int {
+    kMatchClock = 0,
+    kSessionClock = 1,   // runs in the lobby, too
+};
+
 /**
  * NetLoadingThread — vtable @ 0x8207114C
  *
@@ -83,8 +89,15 @@ public:
 
     /** Returns when the other machine has loaded, too. @ 0x82391888 */
     void WaitForLoading();
+    /** Gives all connections the policies that hold until a match starts. The name is ours. @ 0x82391C30 */
+    void ApplyInitialPolicies();
     /** Settings that a connection needs in the present part of the game. @ 0x82391AE8 */
     void SetConnectionPolicies(int connection, bool isSpectator);
+
+    /** Sets a clock to the time of the other machine if that improves it. @ 0x82391570 */
+    void SyncMatchTimer(ClockIndex index, bool force, const netClockTime& time);
+    /** Time of a clock as text, for debug output. @ 0x82391480 */
+    const char* FormatCurrentTime(ClockIndex index);
 
     // The first message of its type that waits in the match clock.
     PongNetMessage* FindPendingHitMessage();     // @ 0x82399478

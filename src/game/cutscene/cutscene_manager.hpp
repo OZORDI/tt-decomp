@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "../data/xml_node_types.hpp"
 #include "../data/xml_tree.hpp"
 #include "../match/pong_context.hpp"
 #include "game/gd_cutscene.hpp"
@@ -45,14 +46,10 @@ public:
     void Load();                                            // @ 0x82347A70
     void Unload();                                          // @ 0x82348018
 
-    XmlTree        m_names;                 // +0x04  the list of scripts
-    pongCutScene** m_ppScenes = nullptr;    // +0x14
-    uint16_t       m_sceneCount = 0;        // +0x18
-    uint16_t       m_sceneCapacity = 0;     // +0x1A
-    XmlTree**      m_ppScripts = nullptr;   // +0x1C  one for each scene
-    uint16_t       m_scriptCount = 0;       // +0x20
-    uint16_t       m_scriptCapacity = 0;    // +0x22
+    XmlTree                 m_names;    // +0x04  the list of scripts
+    xmlArray<pongCutScene*> m_scenes;   // +0x14
+    xmlArray<XmlTree*>      m_scripts;  // +0x1C  one for each scene
 
 private:
-    static void AddActionTypes(XmlTree& script);            // @ 0x82348168
+    void AddActionTypes(XmlTree& script);                   // @ 0x82348168
 };

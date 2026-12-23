@@ -527,7 +527,7 @@ void PongNetGameModeCoordinator::OnForceSessionTimeSync(int connection, netBitBu
     message->Print();
     netClockTime time = message->m_senderTime;
     time.Add(OneWaySeconds(LogicNetworkClient::GetPing(connection), message->m_pingMs));
-    SyncMatchTimer(time, true, kSessionClock);
+    PongNet::Get()->SyncMatchTimer(kSessionClock, true, time);
     g_pLiveManager->m_hasSessionTime = true;
 }
 
@@ -572,7 +572,7 @@ void PongNetGameModeCoordinator::OnSessionTimeSync(int connection, netBitBuffer&
     }
     netClockTime time = message->m_senderTime;
     time.Add(pings * kHalf);
-    SyncMatchTimer(time, !hasTime, kSessionClock);
+    PongNet::Get()->SyncMatchTimer(kSessionClock, !hasTime, time);
     g_pLiveManager->m_hasSessionTime = true;
 }
 

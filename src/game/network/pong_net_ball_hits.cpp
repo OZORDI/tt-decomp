@@ -2,6 +2,7 @@
  * pong_net_ball_hits.cpp — hits of the ball that the network code keeps track of
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 
 #include "game/data/gd_game_data.hpp"
@@ -161,7 +162,7 @@ struct ServeClip {
  * hit follows only from where the result is stored.
  */
 bool GetRecoveryHitTime(int playerIndex, float* time) {
-    const pongRecoveryState* recovery = GetPlayer(playerIndex)->m_pOpponent->m_pPlayerState->m_pRecoveryState;
+    const pongRecoveryState* recovery = GetPlayer(playerIndex)->m_creature->m_animBlock->m_pRecoveryState;
     const auto* clip = static_cast<const ServeClip*>(recovery->m_pFollowAction);
     if (clip == nullptr) {
         return false;

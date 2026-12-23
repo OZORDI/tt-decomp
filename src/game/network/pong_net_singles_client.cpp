@@ -168,8 +168,8 @@ void SinglesNetworkClient::Reset() {
     ForgetStreams();
 }
 
-/** SinglesNetworkClient::vfn_9 @ 0x823941D0 | size: 0x28 */
-void SinglesNetworkClient::vfn_9() {
+/** SinglesNetworkClient::QueryLoadingState @ 0x823941D0 | size: 0x28 */
+void SinglesNetworkClient::QueryLoadingState() {
     m_isLoadingQueried = true;
     m_isLoadingQuerySent = false;
     m_loadingQueryTimer = pongnet::GetNetworkTuning()->m_loadingLockQueryResendTime;
