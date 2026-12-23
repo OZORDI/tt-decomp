@@ -182,17 +182,7 @@ void phVerletCloth::CollideOnPathWithBound(void* bound, const phMat44* lastMatri
     }
     for (int i = first; i < count; i++) {
         alignas(16) phSegmentHit hit;
-        hit.m_position = kZero;
-        hit.m_normal = kZero;
-        memset(hit.m_unk00, 0, 4);
-        hit.m_t = 0.0f;
-        hit.m_depth = 0.0f;
-        hit.m_materialId = 0;
-        hit.m_unk3C = -1;
-        hit.m_unk40 = 0xFFFF;
-        hit.m_unk42 = 0;
-        hit.m_unk44 = 0;
-        hit.m_unk46 = 0;
+        phSegmentHit_Reset(&hit);
         if (vertices[i] < m_simulatedCount && phGuestVCall<19, bool>(bound, &paths[i], &hit, 2.0f)) {
             const phVec4 fraction = phSplat(hit.m_t);
             MoveToHit(matrix, &hit.m_position, &fraction, &paths[i], positions, vertices[i]);
@@ -462,8 +452,8 @@ void phVerletCloth::PushEdgesOutOfParts() {
  */
 void phVerletCloth::CollideWithGeometry(phBoundGeometryLayout* bound, const phVec4* slack, const phVec4* margin,
                                         int hasFriction) {
-    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_unk7C);
-    const phVec4* corners = phGuestPtr<const phVec4>(bound->m_unk74);
+    const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pWorldPolygons);
+    const phVec4* corners = phGuestPtr<const phVec4>(bound->m_pWorldVertices);
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVec4* lastPositions = phGuestPtr<const phVec4>(m_pLastPositions);
     uint16_t* polygonOfVertex =

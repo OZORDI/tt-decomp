@@ -20,6 +20,17 @@ static_assert(sizeof(SwingDataImage) == 0x14, "SwingDataImage");
 /** Constructs a pcrJunkSwingData over its loaded image. @ 0x820EB888 */
 void pcrSwingData_ctor_B888(void* swingData, void* relocation);
 
+/**
+ * Moves an address inside a loaded resource to where its block ended up.
+ *
+ * The table holds the original start address in word 1, one displacement per
+ * block from word 2, and the block size in word 19 (+0x4C).
+ */
+inline uint32_t RelocateAddress(uint32_t address, const uint32_t* relocation) {
+    const uint32_t block = (address - relocation[1]) / relocation[19];
+    return address + relocation[block + 2];
+}
+
 /** Relocates words 0 and 3 of a block. @ 0x823851A8 */
 void LocomotionStateAnim_51A8_p46(uint32_t* words, const uint32_t* relocation);
 

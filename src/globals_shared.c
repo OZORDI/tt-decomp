@@ -61,11 +61,12 @@ TT_ALIGN16 float g_unk82619D00[4] = {0};  // @ 0x82619D00
 uint8_t g_unk8260648C = 0;  // @ 0x8260648C
 uint8_t g_pongBallHitDataIsServe = 0;  // @ 0x8260648D
 uint32_t g_activeBallNodePtr = 0u;  // @ 0x82606570  guest address
-TT_ALIGN16 const float g_kCourtBoxInnerMax[4] = {0};  // @ 0x82607230
-TT_ALIGN16 const float g_kCourtBoxInnerMin[4] = {0};  // @ 0x82607240
-TT_ALIGN16 const float g_kCourtBoxOuterMax[4] = {0};  // @ 0x82607220
-TT_ALIGN16 const float g_kCourtBoxOuterMin[4] = {0};  // @ 0x82607210
+TT_ALIGN16 float g_kCourtBoxInnerMax[4] = {0};        // @ 0x82607230
+TT_ALIGN16 float g_kCourtBoxInnerMin[4] = {0};        // @ 0x82607240
+TT_ALIGN16 float g_kCourtBoxOuterMax[4] = {0};        // @ 0x82607220
+TT_ALIGN16 float g_kCourtBoxOuterMin[4] = {0};        // @ 0x82607210
 float g_ballHitTime = 0.0f;  // @ 0x8260657C
+float lbl_82606574 = 0.0f;  // @ 0x82606574  time from which ball samples are kept, see 0x82282A50
 
 // ============================================================================
 // XML field type descriptors. Only their addresses are used; each holds a guest vtable.
@@ -100,7 +101,8 @@ void* g_pPostPointMgr = NULL;  // @ 0x8271A2FC
 void* g_pIntensityMgr = NULL;  // @ 0x8271A308
 void* g_pMotionRangeMgr = NULL;  // @ 0x8271A30C
 void* g_pLevelDataManager = NULL;  // @ 0x8271A310  levels
-void* g_pShotDataMgr = NULL;  // @ 0x8271A314  camera shot sets
+void* g_pShotDataMgr = NULL;  // @ 0x8271A314  gdShotDataMgr: cameras, views, shots and shot sets
+void* g_pLogicalClipDataMgr = NULL;  // @ 0x8271A380  gdLogicalClipDataMgr: graphs of cameras
 void* g_pInputDataMgr = NULL;  // @ 0x8271A31C  controller records
 void* lbl_8271A320 = NULL;  // @ 0x8271A320  screen fade
 TT_SAME_OBJECT(g_pGrcDevice_clear, lbl_8271A320);
@@ -115,12 +117,17 @@ void* g_pCutScenePlayer = NULL;  // @ 0x8271A340
 void* g_pUnlockMgr = NULL;  // @ 0x8271A34C  unlock manager
 void* g_pCtxManager = NULL;  // @ 0x8271A358
 void* g_pTrainingSaveData = NULL;  // @ 0x8271A35C
+void* g_pInlineCinematics = NULL;  // @ 0x82606424  pongInlineCinematics
 void* g_pOptionsData = NULL;  // @ 0x8271A364  options; +0x34 is the language
-void* lbl_8271A398 = NULL;  // @ 0x8271A398
 void* g_pongSinglesMatchCtx = NULL;  // @ 0x8271A3D0
 void* lbl_8271A81C = NULL;  // @ 0x8271A81C
 TT_SAME_OBJECT(g_pGrcDevice_beginScene, lbl_8271A81C);
 TT_SAME_OBJECT(g_ui_context, lbl_8271A81C);
+float   lbl_825C9A18 = 1.0f;     // @ 0x825C9A18  sent with replay scores
+float   lbl_825C9A1C = -1.0f;    // @ 0x825C9A1C
+float   lbl_825C9A20 = -1.0f;    // @ 0x825C9A20  match time of the last replay request
+int32_t lbl_825C9014 = 1;        // @ 0x825C9014
+uint8_t lbl_826063A2 = 0;        // @ 0x826063A2  bool, sent with replay scores
 void* lbl_8260639C = NULL;  // @ 0x8260639C  network coordinator, may be null
 void* g_pGameData = NULL;      // @ 0x825EAB28  match settings
 void* g_pShell = NULL;        // @ 0x825EAB30
@@ -133,7 +140,7 @@ void* lbl_82606328 = NULL;  // @ 0x82606328
 uint8_t lbl_8260637A = 0;  // @ 0x8260637A
 void* lbl_826063A4 = NULL;  // @ 0x826063A4
 uint8_t lbl_82606419 = 0;  // @ 0x82606419
-uint32_t lbl_82606420 = 0u;  // @ 0x82606420
+const char* lbl_82606420 = NULL;  // @ 0x82606420  the condition of a camera graph that was just used
 void* g_pDrawBucketManager = NULL;  // @ 0x826064F4
 void* lbl_82606600 = NULL;  // @ 0x82606600
 TT_SAME_OBJECT(g_globalStreamer, lbl_82606600);
@@ -145,7 +152,9 @@ void* g_pAmbientMgr = NULL;  // @ 0x8260668C  bystander manager
 uint8_t lbl_825C40FF = 1;  // @ 0x825C40FF
 int32_t lbl_825EB97C = 0;  // @ 0x825EB97C  number of open 2D passes
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
-int32_t g_pongMenuPendingState = 3;  // @ 0x825C9A6C
+int32_t g_grmMemExportFrameCount = 3;  // @ 0x825C9A6C  copies of the vertices that shaders write to memory
+TT_SAME_OBJECT(g_pongMenuPendingState, g_grmMemExportFrameCount);  // no menu code of the game reads this address
+TT_SAME_OBJECT(g_renderClearRingDivisor, g_grmMemExportFrameCount);
 const int32_t g_defaultSlotCharacters[2] = {4, 3};  // @ 0x825C76EC
 uint32_t g_exitPostGameMsgClassId = 0xFFFFFFFFu;  // @ 0x825D1218
 int32_t g_charViewScreenVersion = 0;  // @ 0x82606534
@@ -181,7 +190,6 @@ int32_t g_tableTargetSetCount = 0;  // @ 0x826063AC
 
 uint8_t g_useDebugRestMatrix = 0;  // @ 0x82606327
 TT_ALIGN16 float g_debugRestMatrix[16] = {0};  // @ 0x82606910
-uint32_t lbl_825C9EB0[2] = {0x82027600u, 0u};  // @ 0x825C9EB0  guest vtable, value
 TT_ALIGN16 uint8_t lbl_825C5EC8[0x60] = {
     0, 0, 0, 0, 0, 0, 0, 8, 0, 1, 0, 0,
     0, 0, 0, 0x0D, 0, 1, 0, 0, 0, 0, 0, 9,
@@ -207,7 +215,7 @@ void* g_phArchetypeMgr = NULL;  // @ 0x826065EC
 float g_phDefaultDensity = 0.3f;  // @ 0x825C4890
 float g_phRangeFactor = 1.2f;  // @ 0x825C5834
 uint32_t g_phCollisionFlags = 0xFFFFFFFFu;  // @ 0x825C48E8
-TT_SAME_OBJECT(g_phDebugFlags, g_phCollisionFlags);
+TT_ALIGN16 const float g_identityQuatPose[8] = {0.0f, 0.0f, 0.0f, 1.0f};  // @ 0x825CB850  no rotation, no offset
 TT_ALIGN16 const float g_phVectorOne[4] = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
 TT_ALIGN16 uint32_t g_audioLock[4] = {0};  // @ 0x825E7870  phAudioLock
 uint8_t g_audioAllocator[4] = {0};  // @ 0x825E7888
@@ -238,6 +246,7 @@ TT_ALIGN16 const uint32_t g_phStateTransitionTable[120] = {
 int32_t g_loadedTristripCount = 0;  // @ 0x825EB18C
 int32_t g_loadedVertexCount = 0;  // @ 0x825EAB84
 void* g_phShadowState = NULL;  // @ 0x826063C8
+void* g_pShadowMap = NULL;  // @ 0x825EB2FC  pongShadowMap
 float g_cameraTableA7DC[6] = {0};  // @ 0x8271A7DC
 const float g_cameraTable81B4[6] = {1.0f, 0.0f, 0.5f, 0.0f, 0.0f, 0.0f};  // @ 0x825D81B4
 uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
@@ -249,14 +258,18 @@ uint32_t g_unk825CA0F4 = 0u;  // @ 0x825CA0F4
 void* g_binkVideoPlayer = NULL;  // @ 0x825EB988  the graphics device
 TT_SAME_OBJECT(g_renderStateDevice, g_binkVideoPlayer);
 TT_SAME_OBJECT(g_pGrcDeviceObj, g_binkVideoPlayer);
+TT_SAME_OBJECT(g_pD3DDevice, g_binkVideoPlayer);
 uint32_t g_grcDevicePtr = 0u;  // @ 0x8260637C  guest address
 void* g_grcRenderObjects[2] = {0};  // @ 0x82617E60
-void* g_grcRefCountedObjs[4] = {0};  // @ 0x826063E8
 void* g_pGrcTextureCache = NULL;  // @ 0x825EBC40
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
 void* g_grcTextureDevice = NULL;  // @ 0x825EBA18
 uint32_t g_grcFormatId = 0u;  // @ 0x825E9070
-void* g_pGrcTextureFactoryString = NULL;  // @ 0x82606400
+void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory without a device
+void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary
+TT_SAME_OBJECT(g_pTextureDictionary, g_locomotionAnimInstance);
+int32_t g_screenWidth = 1;   // @ 0x825C9014
+int32_t g_screenHeight = 1;  // @ 0x825C9018
 const float g_grcRenderTargetDefaultLOD = 0.0f;  // @ 0x8202D110
 TT_SAME_OBJECT(kFloatZero, g_grcRenderTargetDefaultLOD);
 const uint32_t g_renderStateOffsets[31] = {
@@ -298,17 +311,32 @@ uint32_t g_renderStateCache[87 * 2] = {
     0x0000016Cu, 0u, 0x00000170u, 0u, 0x00000174u, 0u,
     0x00000178u, 0u, 0x0000017Cu, 0u, 0x00000180u, 0u,
 };  // @ 0x825B1F90  device offset, value
-uint32_t g_grmShaderFactory_instance = 0u;  // @ 0x82606374
-uint32_t g_grmShaderFx_activeInstance = 0u;  // @ 0x825EBC4C
-uint32_t g_grmShaderFx_activeState = 0u;  // @ 0x825EBA68
-uint32_t g_grmShaderFx_boundContext = 0u;  // @ 0x825EBC54
-uint32_t g_grmShaderFx_boundParam = 0u;  // @ 0x825EBC50
-uint32_t g_grmShaderFx_defaultVariant = 0xFFFFFFFFu;  // @ 0x825C9A64
+// Sampler, state and value.
+struct { uint16_t sampler, state; uint32_t value; } g_samplerStateCache[20] = {
+    {0, 0x00, 0u},
+    {0, 0x04, 0u},
+    {0, 0x08, 0u},
+    {0, 0x0C, 0u},
+    {0, 0x10, 0u},
+    {0, 0x14, 0u},
+    {0, 0x18, 2u},
+    {0, 0x1C, 0u},
+    {0, 0x20, 0u},
+    {0, 0x24, 1u},
+    {0, 0x28, 0u},
+    {0, 0x2C, 0u},
+    {0, 0x30, 0u},
+    {0, 0x34, 13u},
+    {0, 0x38, 0u},
+    {0, 0x3C, 0u},
+    {0, 0x40, 0u},
+    {0, 0x44, 0u},
+    {0, 0x48, 0u},
+    {0, 0x4C, 1u},
+};  // @ 0x825B2248
 uint32_t g_grmShaderFx_flushRequired = 0u;  // @ 0x825EBB1C
 uint32_t g_grmShaderFx_forceResetFlag = 0u;  // @ 0x825EBAB4
-int32_t g_grmShaderFx_forcedVariantId = -1;  // @ 0x825C9A5C
-uint32_t g_grmShaderFx_frameCounter = 1u;  // @ 0x825C9010
-TT_ALIGN16 uint32_t g_grmShaderFx_registry[128] = {0};  // @ 0x825EAF88
+int32_t g_grcFrameCounter = 1;  // @ 0x825C9010
 
 // ============================================================================
 // C++ type descriptors (guest vtable, zero, mangled name). Only their addresses are used.
@@ -324,6 +352,18 @@ const uint8_t lbl_825D2C94[0x24] = {
     0x70, 0x68, 0x42, 0x6F, 0x75, 0x6E, 0x64, 0x43, 0x6F, 0x6D, 0x70, 0x6F,
     0x73, 0x69, 0x74, 0x65, 0x40, 0x72, 0x61, 0x67, 0x65, 0x40, 0x40, 0,
 };  // @ 0x825D2C94  .?AVphBoundComposite@rage@@
+const uint8_t lbl_825E0AFC[0x2C] = {
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
+    0x50, 0x6F, 0x6E, 0x67, 0x4E, 0x65, 0x74, 0x47, 0x61, 0x6D, 0x65, 0x4D,
+    0x6F, 0x64, 0x65, 0x43, 0x6F, 0x6F, 0x72, 0x64, 0x69, 0x6E, 0x61, 0x74,
+    0x6F, 0x72, 0x40, 0x40, 0, 0, 0, 0,
+};  // @ 0x825E0AFC  .?AVPongNetGameModeCoordinator@@
+const uint8_t lbl_825E0B54[0x2C] = {
+    0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
+    0x50, 0x6F, 0x6E, 0x67, 0x4E, 0x65, 0x74, 0x52, 0x6F, 0x75, 0x6E, 0x64,
+    0x52, 0x6F, 0x62, 0x69, 0x6E, 0x43, 0x6F, 0x6F, 0x72, 0x64, 0x69, 0x6E,
+    0x61, 0x74, 0x6F, 0x72, 0x40, 0x40, 0, 0,
+};  // @ 0x825E0B54  .?AVPongNetRoundRobinCoordinator@@
 const uint8_t lbl_825DEEB0[0x1C] = {
     0x82, 0, 0x14, 0xC8, 0, 0, 0, 0, 0x2E, 0x3F, 0x41, 0x56,
     0x73, 0x6E, 0x47, 0x61, 0x6D, 0x65, 0x72, 0x40, 0x72, 0x61, 0x67, 0x65,
@@ -359,6 +399,7 @@ TT_ALIGN16 float lbl_825CAEB8[24] = {
 TT_PART_OF_OBJECT(g_cm_frameTime, lbl_825CAEB8, 0x08);  // @ 0x825CAEC0
 TT_PART_OF_OBJECT(g_cm_frameRate, lbl_825CAEB8, 0x0C);  // @ 0x825CAEC4
 TT_PART_OF_OBJECT(g_unk825CAEE0, lbl_825CAEB8, 0x28);   // @ 0x825CAEE0
+TT_PART_OF_OBJECT(g_audRealFrameTime, lbl_825CAEB8, 0x54);  // @ 0x825CAF0C
 
 // ============================================================================
 // Queue of messages to the user interface @ 0x825F3864.
@@ -373,7 +414,14 @@ uint8_t  g_messageSinkTargets[64] = {0};  // @ 0x825F3A68
 // Command line options: name, value and two more words.
 // ============================================================================
 
+const char* g_optionNoFace[4] = {"noface"};                    // @ 0x825C9EB0
+const char* g_optionNoFaceBlink[4] = {"nofaceblink"};          // @ 0x825C9EC4
+const char* g_optionNoFaceDelay[4] = {"nofacedelay"};          // @ 0x825C9ED8
+const char* g_optionDebugFace[4] = {"debugface"};              // @ 0x825C9F00
+const char* g_optionNoFaceAnim[4] = {"nofaceanim"};            // @ 0x825C9F14
+const char* g_optionNoDeferredSwings[4] = {"nodeferredswings"};  // @ 0x825C9FA8
 const char* g_optionNoPlayerDraw[4] = {"noplayerdraw"};        // @ 0x825C9F28
+const char* g_optionNoPonytail[4] = {"noponytail"};            // @ 0x825CAF68
 const char* g_optionNoMultithreadFe[4] = {"nomultithreadfe"};  // @ 0x825D07F4
 const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 
@@ -383,3 +431,17 @@ const char* g_optionNoDof[4] = {"nodof"};                      // @ 0x825CA360
 
 uint32_t g_savedHeaps[8] = {0};  // @ 0x825EBCC0
 int32_t  g_savedHeapCount = 0;   // @ 0x825EBCE0
+
+const char* g_optionCamPrintDebug[4] = {"camprintdebug"};      // @ 0x825CA98C
+const char* g_optionForceSpectator[4] = {"forcespectator"};    // @ 0x825D1768
+const char* g_optionNoReplayTimeWarp[4] = {"noreplaytimewarp"};  // @ 0x825CA9B4
+
+// Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
+uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8
+
+// ============================================================================
+// Models.
+// ============================================================================
+
+void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
+TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);

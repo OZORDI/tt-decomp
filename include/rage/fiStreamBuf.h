@@ -26,8 +26,10 @@ typedef struct fiStreamDeviceDispatch {
     int32_t (*m_write)(fiStreamDevice* device, uint32_t handle, const void* source, int32_t count);
     int32_t (*m_seek)(fiStreamDevice* device, uint32_t handle, int32_t offset, int32_t origin);
     void (*m_close)(fiStreamDevice* device, uint32_t handle);
-    void (*m_reservedSlot7)(void);
+    int32_t (*m_getSize)(fiStreamDevice* device, uint32_t handle);
     int32_t (*m_flush)(fiStreamDevice* device, uint32_t handle);
+    void (*m_reservedSlots9To12[4])(void);
+    int64_t (*m_getFileTime)(fiStreamDevice* device, const char* path);
 } fiStreamDeviceDispatch;
 
 struct fiStreamDevice {
@@ -56,6 +58,9 @@ int32_t fiStreamBuf_Read(fiStreamBuf* stream, void* destination, int32_t count);
 int32_t fiStreamBuf_Write(fiStreamBuf* stream, const void* source, int32_t count);  /* @ 0x822E39B0 */
 int32_t fiStreamBuf_Flush(fiStreamBuf* stream);                                    /* @ 0x822E3BA8 */
 int32_t fiStreamBuf_Close(fiStreamBuf* stream);                                    /* @ 0x822E3B38 */
+/* Little-endian values, swapped after reading. Return the number of complete values. */
+int32_t fiStreamBuf_ReadShorts(fiStreamBuf* stream, uint16_t* values, int32_t count);  /* @ 0x822E3C68 */
+int32_t fiStreamBuf_ReadInts(fiStreamBuf* stream, uint32_t* values, int32_t count);    /* @ 0x822E3CD8 */
 
 /* Single-byte paths. Reads return 0..255 or -1. A buffered write returns a
  * sign-extended byte; the fallback returns 0..255 or -1. Thus a fast 0xFF write

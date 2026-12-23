@@ -6,12 +6,15 @@
 
 #include "player_slots.hpp"
 
+#include "game/char_view/char_view_types.hpp"
+
 extern void* g_pPlayerMgr;                              // @ 0x82606430  the player manager
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
 extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
 extern void pongPlayer_Draw(void* player, int flags);   // @ 0x8218E1E0
-extern "C" void pongPlayer_Deactivate(void* player);    // @ 0x8218BDC0
+struct pongPlayer;
+extern void pongPlayer_Deactivate(pongPlayer* player);  // @ 0x8218BDC0
 
 extern "C" {
 uint32_t sysThread_WaitTimeout(void* handle, int timeout) __asm__("_sysThread_WaitTimeout");    // @ 0x8242C3B8  0 when signalled
@@ -69,7 +72,7 @@ void DeactivatePlayerIfRequested(PlayerManagerView* manager, int slot) {
 
     if (manager->m_pPlayers[player] != nullptr) {
         rage_debugLog("[PLAYERMGR] Deactivating Player[%d]", slot);
-        pongPlayer_Deactivate(manager->m_pPlayers[player]);
+        pongPlayer_Deactivate(reinterpret_cast<pongPlayer*>(manager->m_pPlayers[player]));
         manager->m_pPlayers[player] = nullptr;
     } else {
         rage_debugLog("[PLAYERMGR] no need to deactivate player[%d]", slot);
@@ -104,4 +107,15 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
         !view->m_bDeactivateRequested[player]) {
         pongPlayer_Draw(view->m_pPlayers[player], 1);
     }
+}
+
+/** plrPlayerMgr_GetCharData @ 0x821C9C00 | size: 0x60 (was pg_9C00_g). The first argument, the match data, is not used. */
+void* plrPlayerMgr_GetCharData(void* /*slots*/, uint32_t playerIndex) {
+    int character = 0;
+    if (g_pPlayerMgr == nullptr) {
+        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+    } else {
+        character = GetSlotCharacter(static_cast<int>(playerIndex));
+    }
+    return GetGameCharacters()->m_ppCharacters[character];
 }

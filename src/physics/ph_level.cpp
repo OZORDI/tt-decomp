@@ -106,7 +106,7 @@ void* phLevelNew::ScalarDestructor(uint32_t flags) {
 
 /** phLevelNew::InitStates (xe_E328) @ 0x822DE328 | size: 0x8C */
 void phLevelNew::InitStates() {
-    m_pStates = AddressOf(phHeap_Allocate(m_maxInstances));
+    m_pStates = phHeap_Allocate(m_maxInstances);
     for (int i = 0; i < m_maxInstances; i++) {
         States()[i] = PH_LEVEL_UNUSED;
     }
@@ -121,17 +121,17 @@ void phLevelNew::InitStates() {
 void phLevelNew::Init() {
     InitStates();
 
-    m_pEntries = AddressOf(phHeap_Allocate(m_maxInstances * sizeof(phLevelEntry)));
-    m_pFreeIndices = AddressOf(phHeap_Allocate(m_maxInstances * sizeof(uint16_t)));
+    m_pEntries = phHeap_Allocate(m_maxInstances * sizeof(phLevelEntry));
+    m_pFreeIndices = phHeap_Allocate(m_maxInstances * sizeof(uint16_t));
     for (int i = 0; i < m_maxInstances; i++) {
         phGuestPtr<uint16_t>(m_pFreeIndices)[i] = static_cast<uint16_t>(i);
     }
-    m_pActiveColliders = AddressOf(phHeap_Allocate(m_maxActive * sizeof(uint32_t)));
-    m_pActiveIndices = AddressOf(phHeap_Allocate(m_maxActive * sizeof(uint16_t)));
+    m_pActiveColliders = phHeap_Allocate(m_maxActive * sizeof(uint32_t));
+    m_pActiveIndices = phHeap_Allocate(m_maxActive * sizeof(uint16_t));
 
     // The array of nodes follows 16 bytes that hold its length.
     const uint32_t nodeCount = m_maxNodes;
-    uint32_t* const block = static_cast<uint32_t*>(phHeap_Allocate(nodeCount * sizeof(phLevelNode) + 0x10));
+    uint32_t* const block = phGuestPtr<uint32_t>(phHeap_Allocate(nodeCount * sizeof(phLevelNode) + 0x10));
     phLevelNode* nodes = nullptr;
     if (block != nullptr) {
         *block = nodeCount;
@@ -154,7 +154,7 @@ void phLevelNew::Init() {
         }
     }
     m_pNodes = AddressOf(nodes);
-    m_pFreeNodes = AddressOf(phHeap_Allocate(m_maxNodes * sizeof(uint16_t)));
+    m_pFreeNodes = phHeap_Allocate(m_maxNodes * sizeof(uint16_t));
     uint16_t* freeNodes = phGuestPtr<uint16_t>(m_pFreeNodes);
     for (int i = 0; i < m_maxNodes; i++) {
         freeNodes[i] = static_cast<uint16_t>(i);

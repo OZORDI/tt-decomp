@@ -171,7 +171,7 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
 
     // Both arrays have their length in front.
     const uint32_t size = phHeap_ArraySize(maxColliders, sizeof(phCollider));
-    int32_t* block = static_cast<int32_t*>(phHeap_Allocate(size > 0xFFFFFFEF ? 0xFFFFFFFF : size + 0x10));
+    int32_t* block = phGuestPtr<int32_t>(phHeap_Allocate(size > 0xFFFFFFEF ? 0xFFFFFFFF : size + 0x10));
     phCollider* colliders = nullptr;
     if (block != nullptr) {
         block[0] = maxColliders;
@@ -181,11 +181,11 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
         }
     }
     m_pColliders = AddressOf(colliders);
-    m_pColliderFlags = AddressOf(phHeap_Allocate(m_maxColliders));
+    m_pColliderFlags = phHeap_Allocate(m_maxColliders);
 
     const int32_t sleepCount = m_maxColliders;
     const uint32_t sleepSize = phHeap_ArraySize(sleepCount, sizeof(phSleep));
-    block = static_cast<int32_t*>(phHeap_Allocate(sleepSize > 0xFFFFFFFB ? 0xFFFFFFFF : sleepSize + 4));
+    block = phGuestPtr<int32_t>(phHeap_Allocate(sleepSize > 0xFFFFFFFB ? 0xFFFFFFFF : sleepSize + 4));
     phSleep* sleeps = nullptr;
     if (block != nullptr) {
         block[0] = sleepCount;
@@ -196,7 +196,7 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
         }
     }
     m_pSleeps = AddressOf(sleeps);
-    m_pFreeColliders = AddressOf(phHeap_Allocate(phHeap_ArraySize(m_maxColliders, 2)));
+    m_pFreeColliders = phHeap_Allocate(phHeap_ArraySize(m_maxColliders, 2));
 
     for (int32_t i = 0; i < m_maxColliders; i++) {
         phGuestPtr<uint16_t>(m_pFreeColliders)[i] = static_cast<uint16_t>(i);
@@ -217,13 +217,13 @@ void phSimulator::Init(void* level, int32_t maxColliders) {
 
     m_colliderCount = 0;
     m_checksSleep = 1;
-    m_pFirstTests = AddressOf(phHeap_Allocate(kMaxTests * 2));
+    m_pFirstTests = phHeap_Allocate(kMaxTests * 2);
     m_firstTestCount = 0;
-    m_pInactiveTests = AddressOf(phHeap_Allocate(kMaxTests * 2));
+    m_pInactiveTests = phHeap_Allocate(kMaxTests * 2);
     m_inactiveTestCount = 0;
-    m_pEntries = AddressOf(phHeap_Allocate(m_entryCapacity * 4));
+    m_pEntries = phHeap_Allocate(m_entryCapacity * 4);
 
-    phContactGroups* contacts = static_cast<phContactGroups*>(phHeap_Allocate(sizeof(phContactGroups)));
+    phContactGroups* contacts = phGuestPtr<phContactGroups>(phHeap_Allocate(sizeof(phContactGroups)));
     if (contacts != nullptr) {
         contacts = contacts->Construct();
     }

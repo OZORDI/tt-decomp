@@ -143,37 +143,3 @@ void CopyU32Buffer(XeBuffer* dest, const XeBuffer* src)
 {
     CopyElements(dest, src, 4);
 }
-
-/* Element of the array that xe_0780 makes. The owning class is not known. */
-typedef struct Record56 {
-    uint32_t m_unk00;       /* +0x00 */
-    uint32_t m_unk04;       /* +0x04 */
-    uint32_t m_unk08;       /* +0x08  1 */
-    uint32_t m_typeName;    /* +0x0C  guest address of "int" */
-    uint32_t m_unk10[5];    /* +0x10 */
-    float    m_unk24;       /* +0x24  0 */
-    float    m_unk28;       /* +0x28  1 */
-    float    m_unk2C;       /* +0x2C  0.001 */
-    uint32_t m_unk30;       /* +0x30  1 */
-    uint32_t m_unk34;       /* +0x34 */
-} Record56;
-_Static_assert(sizeof(Record56) == 56, "size of the record at 0x820F0780");
-
-/** xe_0780 @ 0x820F0780 | size: 0x108 */
-void xe_0780(XeBuffer* buffer, uint32_t capacity)
-{
-    static const Record56 kDefault = {
-        .m_unk08 = 1, .m_typeName = 0x8202F5B8u,
-        .m_unk24 = 0.0f, .m_unk28 = 1.0f, .m_unk2C = 0.001f, .m_unk30 = 1,
-    };
-
-    Record56* const records = capacity != 0
-        ? (Record56*)AllocateCountedElements(capacity, sizeof(Record56)) : NULL;
-    if (records != NULL) {
-        for (uint32_t i = 0; i < capacity; ++i) {
-            records[i] = kDefault;
-        }
-    }
-    buffer->data = records;
-    buffer->capacity = (uint16_t)capacity;
-}

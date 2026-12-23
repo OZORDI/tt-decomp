@@ -18,8 +18,8 @@ extern "C" void rage_free(void* memory);  // operator delete @ 0x820C00C0
 extern void ke_1B00(void* reference);                       // @ 0x82121B00
 extern void SinglesNetworkClient_8108_gen(void* reference);  // @ 0x823D8108
 
-extern void* ph_C3C0(const char* name);  // loads a bound file @ 0x8228C3C0
-extern void* ph_CA78(void* tokenizer);   // reads a bound from a tokenizer @ 0x8228CA78
+extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
+extern void* phBound_LoadFromTokenizer(void* tokenizer);   // reads a bound from a tokenizer @ 0x8228CA78
 
 extern uint16_t    g_phDefaultPropertyFlags;  // @ 0x826065E8
 extern const float g_phVectorOne[4];          // @ 0x825CB7C0  { 1, 1, 1, 0 }
@@ -119,16 +119,16 @@ void phArchetype::LoadData(void* tokenizer, void* bound) {
             phTokenizer_GetToken(tokenizer, token, sizeof token);
             if (strcasecmp(token, "file") == 0) {
                 phTokenizer_GetToken(tokenizer, token, sizeof token);
-                bound = ph_C3C0(token);
+                bound = phBound_LoadFile(token);
             } else if (strcasecmp(token, "local") == 0) {
                 phTokenizer_SkipToken(tokenizer, "{");
-                bound = ph_CA78(tokenizer);
+                bound = phBound_LoadFromTokenizer(tokenizer);
                 phTokenizer_SkipToken(tokenizer, "}");
             } else {
                 nop_8240E6D0("phArchetype:Load - boundsource unknown, '%s'", token);
             }
         } else {
-            bound = ph_C3C0(phTokenizer_GetFileName(tokenizer));
+            bound = phBound_LoadFile(phTokenizer_GetFileName(tokenizer));
         }
     }
     SetBound(bound);

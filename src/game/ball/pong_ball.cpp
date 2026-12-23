@@ -43,7 +43,7 @@ namespace {
 
 pongRing<pongLerpEntry, 120>& Prediction() {
     const pongLerpCorrection* state = static_cast<const pongLerpCorrection*>(g_pBallPredictManager);
-    return GuestPtr<pongLerpQueueOwner>(state->m_pCorrected)->m_queue.m_ring;
+    return GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.m_ring;
 }
 
 bool IsOnSideOf(int slot, float z) {
@@ -169,8 +169,8 @@ pongBallCollision pongBallInstance::ClassifyCollision(uint32_t otherTypeFlags, i
  * or unknown) hands the ball over to the physics. Table hits send message 1 or
  * 2, for the side of player 0 or 1, unless that side was hit within the last
  * five frames; player hits send 8 or 9 and other hits 10. The impact sound is
- * played only for the net, the player and unknown objects, and like the net's
- * reaction and the table messages only without a prediction.
+ * played for everything but the paddles, and like the net's reaction and the
+ * table messages only without a prediction.
  */
 void pongBallInstance::ProcessCollision(pongImpactList* impacts) {
     const pongImpact& impact = impacts->m_impacts[0];

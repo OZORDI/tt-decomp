@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/data/gd_cr_data.hpp"
 #include "cm_factory_support.hpp"
 
 #include "game/drill/drill_config.hpp"
@@ -11,7 +12,6 @@
 extern "C" {
 void* atSingleton_9560_2hr(void* mem);
 void* phJoint3Dof_8BE8_fw(void* mem);
-void* ph_ctor_01D0(void* mem);
 void* atSingleton_2560_2hr(void* mem);
 void* phJoint3Dof_AA28_w(void* mem);
 void* ph_ctor_FEC8(void* mem);
@@ -20,8 +20,6 @@ void* ph_ctor_FB70(void* mem);
 void* ph_09B8(void* mem);
 void* atSingleton_B358_p46(void* mem);
 void* ph_ctor_97F0(void* mem);
-void* ke_6E80(void* mem, void* a1, void* a2, void* a3);
-void* pongNetMessageHolder_89B8_w(void* mem, void* a1);
 }
 
 // ── pongInlineCinematics factory ─────────────────────────────────────────────
@@ -62,11 +60,7 @@ void* cmOperatorCtor_plrPlayerMgr() {
  * Allocates 368 bytes and constructs a gdCrData object.
  */
 void* cmOperatorCtor_gdCrData() {
-    void* mem = cmOperatorCtor_Allocate(368);
-    if (mem != nullptr) {
-        return ph_ctor_01D0(mem);
-    }
-    return nullptr;
+    return new gdCrData();
 }
 
 // ── gdCharPlayerBias factory ─────────────────────────────────────────────────
@@ -187,38 +181,6 @@ void* cmOperatorCtor_fxLightShaftTune() {
     void* mem = cmOperatorCtor_Allocate(192);
     if (mem != nullptr) {
         return ph_ctor_97F0(mem);
-    }
-    return nullptr;
-}
-
-// ── fragDrawable pass-through factory ────────────────────────────────────────
-
-/**
- * cmOperatorCtor_4B68_w @ 0x82154B68 | size: 0x74
- *
- * Allocates 228 bytes and constructs a fragDrawable object,
- * forwarding 4 arguments to the init function.
- */
-void* cmOperatorCtor_fragDrawable(void* a1, void* a2, void* a3) {
-    void* mem = cmOperatorCtor_Allocate(228);
-    if (mem != nullptr) {
-        return ke_6E80(mem, a1, a2, a3);
-    }
-    return nullptr;
-}
-
-// ── pongNetMessageHolder pass-through factory ────────────────────────────────
-
-/**
- * cmOperatorCtor_8BD0_w @ 0x82158BD0 | size: 0x78
- *
- * Allocates 24 bytes and constructs a pongNetMessageHolder object,
- * forwarding 2 arguments to the init function.
- */
-void* cmOperatorCtor_pongNetMessageHolder(void* a1) {
-    void* mem = cmOperatorCtor_Allocate(24);
-    if (mem != nullptr) {
-        return pongNetMessageHolder_89B8_w(mem, a1);
     }
     return nullptr;
 }

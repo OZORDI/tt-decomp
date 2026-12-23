@@ -16,7 +16,7 @@
 #include <math.h>
 #include <string.h>
 
-extern int phBoundComposite_E750(void* bound);  // number of parts @ 0x8228E750
+extern int phBoundComposite_CountParts(const void* bound);  // number of parts @ 0x8228E750
 
 namespace rage {
 
@@ -399,7 +399,7 @@ phInst* phSimulator::FindWeakestInst(const phImpactList* impacts, const uint32_t
         int partCount = 1;
         void* bound = PointerAt(PointerAt(inst, 4), 0xC);
         if (FieldAt<uint8_t>(bound, 4) == PH_BOUND_COMPOSITE) {
-            partCount = phBoundComposite_E750(bound);
+            partCount = phBoundComposite_CountParts(bound);
             if (partCount > kMaxBreakableParts) {
                 partCount = kMaxBreakableParts;
             }

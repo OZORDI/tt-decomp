@@ -11,61 +11,43 @@
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
 uint32_t g_miniheapAllocator[1] = {0x82074BCC};  // @ 0x825D1C24  set by the static initialiser @ 0x82585B40
 
+void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
+
 namespace rage {
 
-// ─────────────────────────────────────────────────────────────────────────────
-// miniheapAllocator::ScalarDtor() [vtable slot 1 @ 0x823F89B8]
-// Allocates memory from the miniheap with alignment
-// ─────────────────────────────────────────────────────────────────────────────
+/** miniheapAllocator::Allocate @ 0x823F89B8 | size: 0x80 [vtable slot 1] */
 void* miniheapAllocator::Allocate(uint32_t size, uint32_t alignment) {
-    // Determine alignment mask based on size
+    // Small blocks are aligned to their own size class whatever the caller asks for.
     uint32_t alignMask;
     if (size <= 4) {
-        alignMask = 3;  // 4-byte alignment
+        alignMask = 3;
     } else if (size <= 8) {
-        alignMask = 7;  // 8-byte alignment
+        alignMask = 7;
     } else {
-        alignMask = alignment - 1;  // Custom alignment
+        alignMask = alignment - 1;
     }
-    
-    // Align current pointer
-    uint32_t aligned = (g_miniheap.current + alignMask) & ~alignMask;
-    
-    // Update current pointer
-    uint32_t newCurrent = aligned + size;
-    g_miniheap.current = newCurrent;
-    
-    // Check for overflow
-    if (newCurrent > g_miniheap.end) {
-        // Call error handler (nop in current implementation)
-        // Original: calls function @ 0x8240E6D0 with string @ 0x82074BB4
+
+    const uint32_t block = (g_miniheap.current + alignMask) & ~alignMask;
+    g_miniheap.current = block + size;
+    if (g_miniheap.current > g_miniheap.end) {
+        rage_debugLog("Miniheap overflow");
     }
-    
-    return reinterpret_cast<void*>(aligned);
+    return reinterpret_cast<void*>(static_cast<uintptr_t>(block));
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// miniheapAllocator::GetUsedSize [vtable slot 4 @ 0x823F8958]
-// Returns current - start (bytes allocated from the miniheap)
-// ─────────────────────────────────────────────────────────────────────────────
+/** miniheapAllocator::GetUsedSize @ 0x823F8958 | size: 0x18 [vtable slot 4] */
 uint32_t miniheapAllocator::GetUsedSize() const {
     return g_miniheap.current - g_miniheap.start;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// miniheapAllocator::GetFreeSize [vtable slot 5 @ 0x823F8970]
-// Returns end - current (bytes remaining in the miniheap)
-// ─────────────────────────────────────────────────────────────────────────────
+/** miniheapAllocator::GetFreeSize @ 0x823F8970 | size: 0x18 [vtable slot 5] */
 uint32_t miniheapAllocator::GetFreeSize() const {
     return g_miniheap.end - g_miniheap.current;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// miniheapAllocator::IsInRange [vtable slot 20 @ 0x823F8988]
-// Returns true if address falls within [start, end)
-// ─────────────────────────────────────────────────────────────────────────────
+/** miniheapAllocator::IsInRange @ 0x823F8988 | size: 0x30 [vtable slot 20]: whether the address was handed out */
 bool miniheapAllocator::IsInRange(uint32_t address) const {
-    return (address >= g_miniheap.start) && (address < g_miniheap.end);
+    return address >= g_miniheap.start && address < g_miniheap.current;
 }
 
-} // namespace rage
+}  // namespace rage

@@ -11,6 +11,8 @@
 
 namespace rage {
 
+class cmBlock;
+
 class cmValueSet;
 
 // ── Port signature families ───────────────────────────────────────────────────────────────────────────────────────────
@@ -507,6 +509,9 @@ public:
 // vtable @ 0x82054CA4
 class cmDevArg : public cmBoolSource {
 public:
+    const char* m_pName = nullptr;                          // +0x0C
+    uint32_t    m_unk10 = 0;                                // +0x10
+
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227ACE8 (was GetBool)
 };
 
@@ -532,21 +537,12 @@ public:
     void RegisterPorts() override {}           // pure in the original vtable
 };
 
-// Object whose control ports a cmControlRef reads. Only the member used here is known.
-struct cmControlOwner {
-    struct PortArray {
-        const cmNodePort* m_pPorts;  // +0x00
-    };
-    uint8_t          m_unk00[0x54];
-    const PortArray* m_pControls;  // +0x54
-};
-
-// Reads one control port of another object.
+// Reads one of the values that a block got from its state.
 // vtable @ 0x82056B8C
 class cmControlRef : public cmSourceOperator {
 public:
-    const cmControlOwner* m_pOwner = nullptr;  // +0x0C
-    int32_t               m_index = 0;         // +0x10
+    const cmBlock* m_pBlock = nullptr;         // +0x0C
+    int32_t        m_index = 0;                // +0x10
 
     void EvaluatePointer(void** ppOut) override;  // @ 0x8227CD68 (was GetPointer)
     void EvaluateVector(cmVec4* pOut) override;  // @ 0x8227CD08 (was GetVector)
@@ -556,7 +552,7 @@ public:
     void RegisterPorts() override {}           // pure in the original vtable
 
 private:
-    const cmNodePort& GetControl() const { return m_pOwner->m_pControls->m_pPorts[m_index]; }
+    const cmNodePort& GetControl() const;      // expanded inline in the original
 };
 
 // ── Vectors (rage_cm_vector.cpp) ──────────────────────────────────────────────────────────────────────────────────────

@@ -357,18 +357,28 @@ struct cmProbe {
     const void* m_pHitInstance = nullptr;  // +0x00  null when nothing was hit
     cmVec4      m_position;                // +0x10
     cmVec4      m_normal;                  // +0x20
+    uint32_t    m_unk30 = 0;               // +0x30
     float       m_depth = 0.0f;            // +0x34
     int32_t     m_materialId = 0;          // +0x38
+    uint32_t    m_unk3C[5] = {};           // +0x3C
     cmNodePort  m_start;                   // +0x50
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60
     Shape       m_shape = kSegment;        // +0x68
-    void*       m_pUnk6C = nullptr;        // +0x6C  passed on to the query
+    uint32_t    m_unk6C = 0;               // +0x6C  passed on to the query
     bool        m_hit = false;             // +0x70
     bool        m_evaluated = false;       // +0x71
 
     // Runs the query unless its result is already known.
-    void Evaluate();
+    void Evaluate() {
+        if (!m_evaluated) {
+            Query();
+            m_evaluated = true;
+        }
+    }
+
+private:
+    void Query();  // @ 0x822796F0
 };
 
 /** cmProbeOperator — base of the operators that report on a probe. vtable @ 0x82052B94 */

@@ -53,7 +53,7 @@ void RestoreHeap() {
 }
 
 template <class T> uint32_t AllocateArray(uint32_t count) {
-    return AddressOf(phHeap_Allocate(phHeap_ArraySize(count, sizeof(T))));
+    return phHeap_Allocate(phHeap_ArraySize(count, sizeof(T)));
 }
 
 template <class Row> void AllocateRows(phGuestArray<Row>* rows, uint32_t count) {
@@ -77,7 +77,7 @@ void SolveLargestFirst(phConstraintSolver& rows, int32_t iterationsPerBlock) {
 /** Memory for the rows of the sweeps. The dense system allocates its own. */
 void AllocateSweeps(phContactGroups* contacts, phContact* first, phContactProblem* problem) {
     const uint32_t count = problem->m_contactCount;
-    phContactSweeps* sweeps = static_cast<phContactSweeps*>(phHeap_Allocate(sizeof(phContactSweeps)));
+    phContactSweeps* sweeps = phGuestPtr<phContactSweeps>(phHeap_Allocate(sizeof(phContactSweeps)));
     if (sweeps != nullptr) {
         *sweeps = phContactSweeps();
     }

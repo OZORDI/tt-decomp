@@ -17,6 +17,8 @@
 enum AnimDofType : uint8_t {
     kAnimDofTranslation = 0,
     kAnimDofRotation    = 1,
+    kAnimDofMoverTranslation = 5,  // root motion, see AnimClip::kHasMover
+    kAnimDofMoverRotation    = 6,
 };
 
 /** rage::crAnimChannel (vtable @ 0x8204F724) and its subclasses: a curve. Not decompiled. */

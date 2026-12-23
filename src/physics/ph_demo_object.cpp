@@ -111,7 +111,7 @@ void* LoadTextureDictionary() {
     fiStreamBuf_Reset(static_cast<fiStreamBuf*>(stream), 0);
     reader.Begin(stream);
 
-    void* dictionary = rage::phHeap_Allocate(0x1C);
+    void* dictionary = phGuestPtr(phHeap_Allocate(0x1C));
     if (dictionary != nullptr) {
         dictionary = rage_32B8(dictionary, count);
     }
@@ -145,7 +145,7 @@ phDemoObject* phDemoObject_Construct(phDemoObject* object) {
     }
     object->m_unk84 = 1;
 
-    phMat44* frames = static_cast<phMat44*>(rage::phHeap_Allocate(2 * sizeof(phMat44)));
+    phMat44* frames = phGuestPtr<phMat44>(phHeap_Allocate(2 * sizeof(phMat44)));
     object->m_pFrameMatrices = AddressOf(frames);
     SetIdentity(frames[0]);
     SetIdentity(frames[1]);
@@ -197,7 +197,7 @@ void phDemoObject_SetInstance(phDemoObject* object, void* instance, const phMat4
  * current while the drawable loads. A drawable that fails to load is deleted.
  */
 void phDemoObject_Load(phDemoObject* object, const char* assetFolder) {
-    void* drawable = rage::phHeap_Allocate(kDrawableSize);
+    void* drawable = phGuestPtr(phHeap_Allocate(kDrawableSize));
     object->m_pDrawable = drawable != nullptr ? AddressOf(evtInstance_2D98_p46(drawable)) : 0;
     nop_8240E6D0("\nloading phDemoObject: %s", assetFolder);
 
@@ -248,7 +248,7 @@ phDemoObject* phDemoWorld_AddObject(void* world) {
         FieldAt<int32_t>(world, 0xB4) = index + 1;
     }
 
-    phDemoObject* object = static_cast<phDemoObject*>(rage::phHeap_Allocate(sizeof(phDemoObject)));
+    phDemoObject* object = phGuestPtr<phDemoObject>(phHeap_Allocate(sizeof(phDemoObject)));
     if (object != nullptr) {
         phDemoObject_Construct(object);
     }

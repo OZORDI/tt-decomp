@@ -63,7 +63,7 @@ struct pongPlayer {
     uint32_t     m_field0x70;   // +0x0070  R:3 W:0
     uint32_t     m_field0x74; // +0x0074  R:2 W:0
     uint32_t     m_pSwingSubState; // +0x0078  R:4 W:2 pongTimingSubState*
-    uint32_t     m_pTimingState; // +0x007c  R:6 W:0 pongTimingState*
+    uint32_t     m_pSwingBlender; // +0x007c  R:6 W:0 pcrSwingBlender*
     uint32_t     m_pRecoveryState; // +0x0080  R:6 W:0 pongRecoveryState*
     uint32_t     m_field0x84; // +0x0084  R:3 W:0
     uint8_t      m_field0x85; // +0x0085  R:1 W:0

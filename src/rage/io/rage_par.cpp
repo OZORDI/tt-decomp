@@ -1,5 +1,5 @@
 /**
- * rage_par.cpp — parRTStructure: runtime parser slots and their registration
+ * rage_par.cpp — pongSaveFileObject: runtime parser slots and their registration
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
@@ -107,12 +107,12 @@ extern "C" void* atSingleton_CAD0_g(void* self) {
 namespace rage {
 
 /**
- * parRTStructure::parRTStructure() @ 0x821C5090 | size: 0x180
+ * pongSaveFileObject::pongSaveFileObject() @ 0x821C5090 | size: 0x180
  *
  * Initializes five runtime par slots, registers this object with the global
  * save/profile registry tables, and materializes two UTF-16 labels.
  */
-parRTStructure::parRTStructure() {
+pongSaveFileObject::pongSaveFileObject() {
     m_primaryVtable = kPongSaveFilePrimaryVtable;
     m_secondaryVtable = kPongSaveFileSecondaryVtable;
     m_payloadPtr = 0;

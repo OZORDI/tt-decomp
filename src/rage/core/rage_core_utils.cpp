@@ -428,16 +428,6 @@ extern "C" void rage_GameLoopThreadEntry(void* singleton) {
 }
 
 /**
- * rage_SetRenderMode — Set the current rendering mode
- *
- * Controls whether the renderer is in normal, wireframe, debug, etc. mode.
- */
-extern "C" void rage_SetRenderMode(int mode) {
-    (void)mode;
-    // TODO: implement when renderer is more complete
-}
-
-/**
  * rage_RenderDebugOverlay — Render debug overlay information
  *
  * Draws FPS counter, memory stats, and other debug info on screen.
@@ -912,8 +902,6 @@ namespace rage {
 extern const float g_capsuleVolK1 = 1.5f;
 extern const float g_capsuleVolK2 = 4.18879f;
 uint8_t  g_contextStack[128] = {};
-void*    g_currentGeometry = nullptr;
-uint32_t* g_iccProfilePtr = nullptr;
 extern "C" { uint32_t  g_mmioStoredValue = 0; }
 void*    g_phAllocator = nullptr;
 extern "C" { uint16_t g_phDefaultStatusId = 10; }

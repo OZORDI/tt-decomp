@@ -408,7 +408,9 @@ template <class Row> Row* AppendRow(phGuestArray<Row>* rows) {
         for (int i = 0; i < rows->m_count; i++) {
             CopyRow(&moved[i], (*rows)[i]);
         }
-        phHeap_Free(phGuestPtr(rows->m_pData));
+        if (rows->m_pData != 0) {
+            phHeap_Free(rows->m_pData);
+        }
         rows->m_pData = AddressOf(moved);
     }
     return &(*rows)[rows->m_count++];

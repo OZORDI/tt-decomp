@@ -193,7 +193,7 @@ phContactGroups* phContactGroups::Construct() {
     m_workMemorySize = WORK_MEMORY_SIZE;
 
     // The array has its length in front, as every array with a constructor.
-    uint32_t* block = static_cast<uint32_t*>(phHeap_Allocate(0x10 + MAX_CONTACTS * sizeof(phContact)));
+    uint32_t* block = phGuestPtr<uint32_t>(phHeap_Allocate(0x10 + MAX_CONTACTS * sizeof(phContact)));
     phContact* contacts = nullptr;
     if (block != nullptr) {
         block[0] = MAX_CONTACTS;
@@ -203,12 +203,12 @@ phContactGroups* phContactGroups::Construct() {
         }
     }
     m_pContacts = AddressOf(contacts);
-    m_pGroups = AddressOf(phHeap_Allocate(MAX_GROUPS * 4));
-    m_pSorted[0] = AddressOf(phHeap_Allocate(0x2000));
-    m_pSorted[1] = AddressOf(phHeap_Allocate(0x2000));
-    m_pGroupSizes = AddressOf(phHeap_Allocate(MAX_GROUPS * 4));
-    m_pGroupNumbers = AddressOf(phHeap_Allocate(0x800));
-    m_pWorkMemory = AddressOf(phHeap_Allocate(m_workMemorySize));
+    m_pGroups = phHeap_Allocate(MAX_GROUPS * 4);
+    m_pSorted[0] = phHeap_Allocate(0x2000);
+    m_pSorted[1] = phHeap_Allocate(0x2000);
+    m_pGroupSizes = phHeap_Allocate(MAX_GROUPS * 4);
+    m_pGroupNumbers = phHeap_Allocate(0x800);
+    m_pWorkMemory = phHeap_Allocate(m_workMemorySize);
     m_pConstraintPool = 0;
     m_pConstraints = 0;
     m_constraintCount = 0;

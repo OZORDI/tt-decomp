@@ -13,11 +13,13 @@
 
 #include "game/player/pong_player.hpp"
 
+namespace rage { struct netBitBuffer; }
+
 /** Snapshot of a moving object at one time. */
 struct pongLerpEntry {
     float   m_time;            // +0x00
     float   m_unk04;           // +0x04  blended like the time
-    uint8_t m_unk08;           // +0x08
+    uint8_t m_unk08;           // +0x08  the ball bounces on the table
     uint8_t m_unk09;           // +0x09
     uint8_t m_unk0A;           // +0x0A
     uint8_t _pad0B[5];         // +0x0B
@@ -26,8 +28,24 @@ struct pongLerpEntry {
     vec3    m_angularVelocity; // +0x30  as above, slot 5
     float   m_rotation[4];     // +0x40  quaternion
 
+    /** Everything but the padding; the rotation becomes the identity. */
+    void Clear() {
+        m_time = m_unk04 = 0.0f;
+        m_unk08 = m_unk09 = m_unk0A = 0;
+        m_position = m_velocity = m_angularVelocity = {};
+        m_rotation[0] = m_rotation[1] = m_rotation[2] = 0.0f;
+        m_rotation[3] = 1.0f;
+    }
+
+    /** Named by the log string 'sample is not hittable'. */
+    bool IsHittable() const { return m_unk0A != 0 && m_unk08 == 0; }
+
     /** Copies everything except padding. @ 0x820D6E58 */
     void CopyFrom(const pongLerpEntry& source);
+
+    /** Neither m_unk08 nor padding is sent; reading clears m_unk08. @ 0x821D6F40 */
+    void ReadFrom(rage::netBitBuffer* buffer);
+    void WriteTo(rage::netBitBuffer* buffer) const;    // @ 0x821D7010
 
     /** Blends time, position and rotation of two entries. @ 0x821D72C0 */
     void Blend(float t, const pongLerpEntry& first, const pongLerpEntry& second);
@@ -74,6 +92,13 @@ struct pongRing {
         return m_entries[(m_readIndex + 1 + index) % Capacity];
     }
 
+    /** Drops the oldest entry. */
+    void PopFront() {
+        --m_count;
+        if (++m_readIndex == Capacity)
+            m_readIndex = 0;
+    }
+
     /** Place for a new newest entry, null when the ring is full. */
     Entry* PushSlot() {
         if (m_count == Capacity)
@@ -98,16 +123,130 @@ struct pongLerpQueue {
     /** Finds the entries around a time. False when the queue is empty. @ 0x821D96A0 */
     bool FindNeighborIndices(float time, int32_t* outFirst, int32_t* outSecond, float* outT);
 
+    pongLerpQueue* Construct();                                    // @ 0x821D7668
+    void RemoveAt(int32_t index);                                  // @ 0x821D99A0
+
+    /** Blends the entries around a time into `outSample`, unless the queue is empty. @ 0x821D95A8 */
+    void SampleTo(float time, pongLerpEntry* outSample);
+
     /** Blends the entries around a time into m_sample. @ 0x821D94B8 */
     pongLerpEntry* Sample(float time);
 };
 static_assert(offsetof(pongLerpQueue, m_sample) == 0x2590, "pongLerpQueue layout");
 
-/** Object with a queue at +0x20; what else it holds is not established. */
-struct pongLerpQueueOwner {
-    uint8_t       _pad00[0x20];  // +0x00
-    pongLerpQueue m_queue;       // +0x20
+/** Bounce on the table in the predicted path. */
+struct pongPredictedBounce {
+    float   m_time;              // +0x00
+    uint8_t m_isServerSide;      // +0x04  see gdBallPredictData::AddBounce
+    uint8_t _pad05[3];           // +0x05
 };
+
+/** Record that is called with the oldest sample when it leaves the queue, as netCallback in guest words. */
+struct pongSampleCallback {
+    uint32_t m_pObject;          // +0x00
+    uint32_t m_pFunction;        // +0x04
+    uint32_t m_pArgument;        // +0x08
+    uint32_t m_kind;             // +0x0C  0 for none
+};
+
+/** The path the ball is going to take. The name is from log strings. */
+struct gdBallPredictData {
+    static constexpr int kMaxBounces = 10;
+
+    vec3          m_unk00;       // +0x0000
+    vec3          m_unk10;       // +0x0010
+    pongLerpQueue m_queue;       // +0x0020
+    uint8_t       m_unk2600;     // +0x2600  the last sample repeats the one before it, see AppendRest
+    uint8_t       _pad2601[3];   // +0x2601
+    float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
+    uint32_t      m_pFlags;      // +0x2608  TimedBitSet: words of flags, tested by the swing selection
+    uint16_t      m_flagWordCount;   // +0x260C
+    uint16_t      m_flagCount;   // +0x260E
+    float         m_unk2610;     // +0x2610  a time
+    uint8_t       _pad2614[0xC]; // +0x2614
+    uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
+    pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
+    int32_t       m_bounceCount; // +0x27E0
+    uint8_t       m_hasBounces;  // +0x27E4  m_bounces has been filled
+    uint8_t       _pad27E5[3];   // +0x27E5
+    pongSampleCallback m_onSampleExpired;  // +0x27E8
+    uint8_t       _pad27F8[8];   // +0x27F8
+
+    gdBallPredictData* Construct();                                // @ 0x821D75B0
+    void Reset(const char* caller);                                // @ 0x821D7750
+    int  RemoveExpiredSamples(bool record);                        // @ 0x821D7840
+
+    /** Drops the samples after `index` and their bounces; returns their number. @ 0x821D7AB8 */
+    int  TruncateAfter(int32_t index);
+    void PushSample(const pongLerpEntry& sample);                  // @ 0x821D7C10
+    void AppendRest();                                             // @ 0x821D7C88
+
+    bool HasHitSinceLastFrame();                                   // @ 0x821D7D90
+    /** The sample nearest to a plane the ball moves against. @ 0x821D7FD8 */
+    pongLerpEntry* FindNearestToPlane(const vec3* point, const vec3* normal, bool onlyHittable,
+                                      int32_t* outIndex);
+    /** @ 0x821D8298 (was gdBallPredictData_FindNearestHittableSample) */
+    pongLerpEntry* FindNearestHittableSample(const pongLerpEntry* sample, int32_t* outIndex);
+    int32_t FindBounceOnSide(bool negativeZ, int32_t first);       // @ 0x821D8440
+    int32_t FindFirstUnk09(int32_t first);                         // @ 0x821D8538
+    int32_t FindSideChange(int32_t first);                         // @ 0x821D85D8
+    int32_t FindTableEdge(int32_t first, vec3* outPosition, vec3* outVelocity);  // @ 0x821D86F8
+    int32_t FindLeavingTable(int32_t first);                       // @ 0x821D87E8
+    int32_t FindBounceAtOrBefore(int32_t index);                   // @ 0x821D8920
+    bool    MayStillReachSide(bool negativeZ);                     // @ 0x821D8AD0
+    bool    GetNextVelocity(vec3* outVelocity, vec3* outAngularVelocity);     // @ 0x821D8C70
+    bool    GetCurrentVelocity(vec3* outVelocity, vec3* outAngularVelocity);  // @ 0x821D8D88
+
+    void    CollectBounces();                                      // @ 0x821D90B8
+    void    CountExpiredBounces(int32_t* outServerSide, int32_t* outOtherSide);  // @ 0x821D91C0
+    void    LogBounces();                                          // @ 0x821D9238
+    /** Adds the bounces among the last `sampleCount` samples. @ 0x821D92E8 */
+    void    CollectNewBounces(int32_t sampleCount);
+    int32_t FindNextBounce(int32_t first);                         // @ 0x821D93F0
+
+private:
+    void    AddBounce(int32_t index);
+};
+static_assert(offsetof(gdBallPredictData, m_pFlags) == 0x2608, "gdBallPredictData layout");
+static_assert(offsetof(gdBallPredictData, m_hit) == 0x2620, "gdBallPredictData layout");
+static_assert(offsetof(gdBallPredictData, m_onSampleExpired) == 0x27E8, "gdBallPredictData layout");
+
+/** Mean X and Z velocity of the first half of the samples. `out` is the hidden result pointer. @ 0x821D8EA0 */
+float* BallPath_MeanVelocity(float* out, const gdBallPredictData* path);
+
+/** True if the ball touches an edge of the table in this sample. @ 0x821D70F8 */
+bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample);
+
+/** The swing's contact, kept for the replay. */
+struct pongReplayFudge {
+    float   m_time;              // +0x00
+    uint8_t _pad04[0x2C];        // +0x04
+    vec3    m_matrix[4];         // +0x30  place of the creature
+    vec3    m_ballPosition;      // +0x70
+};
+static_assert(sizeof(pongReplayFudge) == 0x80, "pongReplayFudge size");
+
+/** Beginning of the replay manager (@ 0x8271A2EC). */
+struct pongReplayBuffers {
+    static constexpr int kMaxFudges = 128;
+
+    uint8_t           _pad00[0x10];
+    pongReplayFudge   m_fudges[kMaxFudges];  // +0x0010
+    int32_t           m_fudgeCount;          // +0x4010
+    uint8_t           _pad4014[0xC];         // +0x4014
+    pongLerpPointRing m_ballPoints;          // +0x4020
+};
+static_assert(offsetof(pongReplayBuffers, m_ballPoints) == 0x4020, "pongReplayBuffers layout");
+
+/** Records a point of the ball's path, dropping the oldest when full. @ 0x821CD0F8 */
+void pongReplay_RecordBallPoint(pongReplayBuffers* replay, const pongLerpPoint* point);
+
+/** Moves the path so that it meets `position` at the sample `index`. @ 0x82288C68 */
+void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32_t index, int32_t queue);
+/** Stretches the times so that the sample `index` comes when `contact` does. @ 0x82289110 */
+void BallFudge_MoveTimes(pongLerpEntry* contact, int32_t index, bool wholeFrames, int32_t queue);
+/** Gives the path `to` the contact of the path `from`. @ 0x822895C0 */
+void BallFudge_Copy(int32_t from, int32_t to);
 
 /** Fades the snapshots of one queue over to those of another. */
 struct pongLerpCorrection {
@@ -115,55 +254,14 @@ struct pongLerpCorrection {
     float    m_duration;       // +0x04
     float    m_rate;           // +0x08  weight lost per second
     float    m_startTime;      // +0x0C
-    uint32_t m_pTarget;        // +0x10  pongLerpQueueOwner that is faded to
-    uint32_t m_pCorrected;     // +0x14  pongLerpQueueOwner that is changed
+    uint32_t m_pTarget;        // +0x10  gdBallPredictData that is faded to
+    uint32_t m_pCorrected;     // +0x14  gdBallPredictData that is changed
 };
 
-/** Object with a snapshot and a window of animation frames. */
-struct pongRemoteState {
-    uint8_t       _pad000[0x10];   // +0x000
-    uint32_t      m_unk010;        // +0x010  object with a time in seconds at +0x0C
-    uint8_t       _pad014[0x6C];   // +0x014
-    pongLerpEntry m_snapshot;      // +0x080
-    vec3          m_unk0D0;        // +0x0D0  receives the snapshot's position
-    uint8_t       _pad0E0[0x40];   // +0x0E0
-    float         m_timeUntilStart;  // +0x120
-    float         m_unk124;        // +0x124
-    uint8_t       _pad128[4];      // +0x128
-    float         m_unk12C;        // +0x12C
-    int16_t       m_unk130;        // +0x130
-    int16_t       m_unk132;        // +0x132
-    int16_t       m_unk134;        // +0x134
-    int16_t       m_unk136;        // +0x136
-    uint8_t       m_flags;         // +0x138  bits 0 and 1 are set by the functions below
-    uint8_t       m_unk139;        // +0x139
-    uint8_t       m_unk13A;        // +0x13A
-};
-static_assert(offsetof(pongRemoteState, m_timeUntilStart) == 0x120, "pongRemoteState layout");
-static_assert(offsetof(pongRemoteState, m_unk13A) == 0x13A, "pongRemoteState layout");
+struct SwingPlan;    // anim/pcr_swing.hpp
+struct pcrSwingSet;
 
-/** Description of a clip as pongLerpQueue_ProcessLargeUpdate reads it. */
-struct pongRemoteClip {
-    uint8_t  _pad00[0x18];     // +0x00
-    uint32_t m_unk18;          // +0x18
-    int32_t  m_unk1C;          // +0x1C  a number of frames
-    float    m_unk20;          // +0x20  fraction of those frames
-    uint32_t m_unk24;          // +0x24  a number of frames
-    uint32_t m_unk28;          // +0x28  a number of frames
-    float    m_unk2C;          // +0x2C
-    float    m_unk30;          // +0x30
-    uint8_t  _pad34[0x28];     // +0x34
-    uint32_t m_unk5C;          // +0x5C  leads to a time in seconds
-    uint8_t  _pad60[4];        // +0x60
-    uint32_t m_unk64;          // +0x64
-    uint8_t  _pad68[4];        // +0x68
-    uint32_t m_unk6C;          // +0x6C
-};
-static_assert(offsetof(pongRemoteClip, m_unk5C) == 0x5C, "pongRemoteClip layout");
-static_assert(offsetof(pongRemoteClip, m_unk6C) == 0x6C, "pongRemoteClip layout");
-
-void pongLerpQueue_UpdateFlags(pongRemoteState* state, float minimumTime);     // @ 0x820D6EE0
-void pongLerpQueue_ProcessCamera(void* object, float minimumValue);            // @ 0x82167110
+void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime);     // @ 0x820D6EE0
 bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction);      // @ 0x821D3390
 void pongLerpQueue_3410_g(void* correction);                                   // @ 0x821D3410
 void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
@@ -172,10 +270,15 @@ void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t,
 void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t,
                                      const pongLerpPoint* start,
                                      const pongLerpPoint* end);                // @ 0x821CB048
-int  pongLerpQueue_CalculateFrameOffset(const pongRemoteClip* clip);           // @ 0x820EAE60
+int  pongLerpQueue_CalculateFrameOffset(const pcrSwingSet* clip);           // @ 0x820EAE60
 bool pongLerpQueue_PushEntry(pongLerpWordRing* ring, const pongLerpWords* entry);      // @ 0x821CF998
 bool pongLerpQueue_PushFullEntry(pongLerpPointRing* ring, const pongLerpPoint* entry); // @ 0x821CF1F8
-void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, pongRemoteState* state,
-                                      const pongRemoteClip* clip,
+/** Finds the points around a time, as pongLerpQueue::FindNeighborIndices. @ 0x821CFB60 */
+bool pongLerpPoint_FindNeighborIndices(pongLerpPointRing* ring, float time, int32_t* outFirst,
+                                       int32_t* outSecond, float* outT);
+void pongLerpPoint_InsertAt(pongLerpPointRing* ring, int32_t index, const pongLerpPoint* point);  // @ 0x821CF298
+void pongLerpPoint_InsertByTime(pongLerpPointRing* ring, const pongLerpPoint* point);  // @ 0x821CE780
+void pongLerpQueue_ProcessLargeUpdate(const pongPlayer* owner, SwingPlan* state,
+                                      const pcrSwingSet* clip,
                                       const pongLerpEntry* snapshot, float delay,
                                       float compareLeft, float compareRight);  // @ 0x820D8898

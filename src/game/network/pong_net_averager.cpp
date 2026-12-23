@@ -11,7 +11,7 @@
 // FloatAverager
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Constructor: 20 samples @ 0x821A74C8, 60 samples @ 0x823D3AB0. */
+/** Constructor: 10 samples @ 0x823CD080, 20 @ 0x821A74C8, 60 @ 0x823D3AB0, 120 @ 0x821A7090. */
 template <int Capacity, int ResumInterval>
 FloatAverager<Capacity, ResumInterval>::FloatAverager() {
     std::fill_n(m_samples, Capacity, 0.0f);
@@ -75,8 +75,10 @@ void FloatAverager<Capacity, ResumInterval>::AddSample(float sample) {
     m_inverseAverage = m_average != 0.0f ? 1.0f / m_average : 0.0f;
 }
 
+template class FloatAverager<10>;
 template class FloatAverager<20>;
 template class FloatAverager<60>;
+template class FloatAverager<120>;     // only its constructor @ 0x821A7090, AddSample @ 0x821A72B0 and average @ 0x821A7B30
 
 // ─────────────────────────────────────────────────────────────────────────────
 // TimeDifferenceHistory

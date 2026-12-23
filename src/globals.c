@@ -75,7 +75,6 @@ void* g_grcDevice = (void*)&lbl_8271A81C;  /* was 0x8271A81C */
 // REMOVED: g_pGrcDevice_beginScene (in globals_extended.c)  /* full device for beginScene */
 // REMOVED: g_pGrcDevice_clear (in globals_extended.c)  /* compact clear-queue device */
 
-void* g_grcDeviceState = NULL;
 void* g_grcDeviceVtable = NULL;
 void* g_grcFlagsObj = NULL;
 uint32_t g_grcInstanceIdSeed = 0;
@@ -87,8 +86,6 @@ void* g_grcSubsystem2 = NULL;
 void* g_grcDefaultNameRecord = NULL;
 
 void* g_pGrcTextureFactory = NULL;
-void* g_pGrcRenderer = NULL;
-void* g_pGrcRenderer2 = NULL;
 void* g_pGrcScene = NULL;
 void* g_pGrcSceneB = NULL;
 void* g_pSecondaryDevice = NULL;
@@ -113,7 +110,6 @@ const uint8_t g_shaderConstantData[440] = {
 
 void* g_pMatchData = NULL;
 uint64_t g_renderBeginTimestamp = 0;
-uint32_t g_renderClearRingDivisor = 0;
 uint32_t g_renderClearRingIdx = 0;
 uint32_t g_renderClearRingSaved = 0;
 void* g_renderCmdBufBase = NULL;
@@ -236,11 +232,6 @@ void* g_pPhysicsWorld = NULL;
 uint32_t g_phFrameCounter = 0;      /* @ 0x825C4898 — per-tick ring cursor */
 uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC — rollback frame cursor */
 void* g_matMgrGuard = NULL;
-
-/* Renderer-side shadow-atlas / light descriptor slot.
- * SDA offset 25424 (0x82606350). Read by pongCreature::RegisterShadowCasters
- * and handed to pongShadowMap_EC70_g as the per-frame atlas pointer. */
-void* g_phShadowAtlasSlot = NULL;   /* @ 0x82606350 */
 
 // ============================================================================
 // Template Registry System
@@ -387,11 +378,9 @@ void* g_swfScriptObjectPool = NULL;
 
 void* g_pClockObj = NULL;
 void* g_pGmLogic = NULL;
-void* g_pPostEffects = NULL;
 void* g_objFactory = NULL;
 void* g_movieRecord = NULL;
 void* g_pgStreamerPool = NULL;
-uint32_t g_numDrawBuckets = 0;
 void* g_serializationRegistry = NULL;
 void* g_configCallback = NULL;
 uint8_t g_bProfilingActive = 0;
@@ -695,7 +684,6 @@ const float g_phNegThreshold       = -0.0f;            // @ 0x82079D18
 void* g_localUserPtr = NULL;
 
 // Locomotion / creature animation
-void*       g_locomotionAnimInstance = NULL;  // @ 0x8271A378
 const float g_lookAtMultiplier       = 2.0f;  // @ 0x8202D184
 const float g_lookAtRefAngle         = 0.5f;  // @ 0x8202D10C
 

@@ -16,17 +16,6 @@
 #include "pong_player_fields.hpp"
 #include "pong_save_file.hpp"
 
-// ── NetMatchTimer  [vtable @ 0x8206C4B4] ──────────────────────────
-struct NetMatchTimer {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~NetMatchTimer();                  // [0] @ 0x8239c318
-    virtual void ScalarDtor(int flags); // [1] @ 0x8239c3d0
-    virtual void vfn_2();  // [2] @ 0x8239c4e8
-    virtual void vfn_3();  // [3] @ 0x8239c568
-};
-
 namespace Timer {
 
 // ── Timer::sAlerts  [vtable @ 0x8203F258] ──────────────────────────
@@ -196,7 +185,7 @@ struct io {
 struct LoopObject {
     uint8_t _pad[496];             // +0x00
     int m_counter;                 // +0x1F0 (496)
-    uint8_t _pad2[80];             // +0x1F4
+    uint8_t _pad2[76];             // +0x1F4
     uint8_t m_pauseFlag;           // +0x240 (576)
     uint8_t _pad3;                 // +0x241
     uint8_t m_activeFlag;          // +0x242 (578)

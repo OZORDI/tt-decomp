@@ -8,7 +8,8 @@
 #include <cstdio>
 #include <cstring>
 
-#include "../camera/pong_camera.hpp"
+#include "../audio/pong_audio_manager.hpp"
+#include "../camera/match_camera.hpp"
 #include "../char_view/char_view_internal.hpp"
 #include "../char_view/char_view_types.hpp"
 #include "../creature/pong_creature.hpp"
@@ -30,12 +31,10 @@ extern uint32_t g_phFrameIndex;             // @ 0x826065DC  the frame that is b
 extern int32_t g_selectedCharacterIndex;    // @ 0x825C76B8  here the player who won the point, despite the name
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)  character of a player
-extern bool game_C690(pongPlayer* player);                      // @ 0x8218C690  whether the player serves
+extern bool pongPlayer_IsServing(const pongPlayer* player);                      // @ 0x8218C690  whether the player serves
 extern "C" int SinglesNetworkClient_GetPlayerID_E408(void* message, uint32_t reportError);      // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
-extern void PlayMatchIntroductionCues(void* cuePlayer);         // @ 0x821B2DA8
-extern void pg_8230_g(void* musicPlayer, uint32_t cue, int unk);                            // @ 0x821B8230
 extern bool fxAmbientMgr_E810_2hr(void* ambientManager, const char* animName);              // @ 0x8237E810
 extern "C" void util_E8E8(void* ambientManager, const char* ambientName, const char* animName,
                           int32_t isImmediate);                                             // @ 0x8237E8E8
@@ -74,12 +73,6 @@ struct PlayerTableView {
     int32_t     m_slots[2];             // +0x84  index into m_pPlayers for each player
 };
 
-struct SoundManagerView {
-    uint8_t m_unk00[0x8C];
-    void*   m_pMusicPlayer;             // +0x8C
-    void*   m_pCuePlayer;               // +0x90
-};
-
 /** A bystander that belongs to a character. Those of the level are laid out differently. */
 struct CharacterAmbient {
     struct VTable {
@@ -96,18 +89,6 @@ struct CharacterAmbient {
 struct AmbientManagerView {
     uint8_t           m_unk00[0x20];
     CharacterAmbient* m_pCharacterAmbients[2];  // +0x20  lists, by player index
-};
-
-/**
- * CMtoCSAdapter — vtable @ 0x82036844, the camera that shows matches. Only
- * what cut scenes write; the meaning of the first two fields is not known.
- */
-class CMtoCSAdapter : public camBaseCS {
-public:
-    uint8_t m_unkB0[0x15];
-    bool    m_unkC5;                    // +0xC5  set for each new shot
-    float   m_unkD0[4];                 // +0xD0  cleared for each new shot, except within a sequence
-    float   m_startTime;                // +0xE0  how far into its movement the shot starts
 };
 
 const CutSceneMatchView* GetMatch() {
@@ -135,19 +116,8 @@ pongCameraMgr* GetCameraManager() {
 }
 
 CMtoCSAdapter* GetMatchCamera() {
-    return static_cast<CMtoCSAdapter*>(GetCameraManager()->m_pMatchCamera);
+    return GetCameraManager()->m_pMatchCamera;
 }
-
-/** Lets camShotMgr use a gdShotSet, which it only knows by two of its methods. */
-class ShotSetAdapter final : public cameraShotSet {
-public:
-    explicit ShotSetAdapter(gdShotSet& set) : m_set(set) {}
-    int GetShotIndex() override { return m_set.GetCurrentShotIndex(); }
-    const char* GetName() override { return m_set.GetCurrentShotName(); }
-
-private:
-    gdShotSet& m_set;
-};
 
 /** Cuts to a shot, given by its position in the shot set. Expanded inline in the original. */
 void StartShot(int32_t position) {
@@ -158,17 +128,16 @@ void StartShot(int32_t position) {
     reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(g_grcDevicePtr))[g_phFrameIndex + 0x93] = 1;
 
     camShotMgr* const shots = static_cast<camShotMgr*>(g_pCamShotMgr);
-    shots->m_unk1C = g_cutSceneShotSetIndex;
-    ShotSetAdapter adapter(*set);
-    shots->SetShot(&adapter);
+    shots->m_shotSetIndex = g_cutSceneShotSetIndex;
+    shots->SetShot(set);
 }
 
 /** Cuts to the only shot of an animation, or to the first of a sequence. */
 void StartFirstShot(int32_t position, float startTime) {
     StartShot(position);
     CMtoCSAdapter* const camera = GetMatchCamera();
-    camera->m_unkC5 = true;
-    std::memset(camera->m_unkD0, 0, sizeof(camera->m_unkD0));
+    camera->m_isOneshot = true;
+    camera->m_unkD0 = {};
     camera->m_startTime = startTime;
 }
 
@@ -176,26 +145,14 @@ void StartFirstShot(int32_t position, float startTime) {
 void StartNextShot(int32_t position, float startTime) {
     StartShot(position);
     CMtoCSAdapter* const camera = GetMatchCamera();
-    camera->m_unkC5 = true;
+    camera->m_isOneshot = true;
     camera->m_startTime = startTime;
-}
-
-/** pongCSActionCamAnim_E6C0 @ 0x8216E6C0 | size: 0x50 — whether the camera's movement has an end. */
-bool CanCameraFinish(const pongCMCamera* camera) {
-    const cmCamTunable* const value = cmCamTunables_Find(camera->m_pMachine->m_pTunables, "CameraHasFinish");
-    return value != nullptr && value->m_isSet;
-}
-
-/** pongCSActionCamAnim_E710 @ 0x8216E710 | size: 0x50 — whether it has reached it. */
-bool IsCameraFinished(const pongCMCamera* camera) {
-    const cmCamTunable* const value = cmCamTunables_Find(camera->m_pMachine->m_pTunables, "CameraIsFinished");
-    return value != nullptr && value->m_isSet;
 }
 
 /** A camera without an end counts as finished at once. Expanded inline in the original. */
 bool IsShotOver() {
     const pongCMCamera* const camera = GetCameraManager()->m_pCMCamera;
-    return camera == nullptr || !CanCameraFinish(camera) || IsCameraFinished(camera);
+    return camera == nullptr || !camera->HasFinish() || camera->IsFinished();
 }
 
 // ── Creation of actions ──
@@ -539,7 +496,7 @@ void pongCSActionIf::Play() {
 
         case gdCSActionIfData::kIsServer: {
             const PlayerTableView* const players = static_cast<const PlayerTableView*>(g_pPlayerMgr);
-            PlayBranch(game_C690(players->m_pPlayers[players->m_slots[m_pData->m_playerId]]));
+            PlayBranch(pongPlayer_IsServing(players->m_pPlayers[players->m_slots[m_pData->m_playerId]]));
             break;
         }
 
@@ -749,10 +706,10 @@ bool pongCSActionCamAnim::IsFinished() {
         return true;
     }
     const pongCMCamera* const camera = GetCameraManager()->m_pCMCamera;
-    if (camera == nullptr || !CanCameraFinish(camera)) {
+    if (camera == nullptr || !camera->HasFinish()) {
         return true;    // even in the middle of a sequence
     }
-    return IsCameraFinished(camera) &&
+    return camera->IsFinished() &&
            (m_pSequence == nullptr || m_sequenceShot >= m_pSequence->m_shots.m_count);
 }
 
@@ -899,16 +856,16 @@ void pongCSActionCharVisible::Play() {
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */
 void pongCSActionPlayAudio::Play() {
-    const SoundManagerView* const sounds = static_cast<const SoundManagerView*>(g_pAudioManager);
+    const pongAudioManager* const sounds = static_cast<const pongAudioManager*>(g_pAudioManager);
     switch (m_pData->m_audioEventType) {
         case gdCSActionPlayAudioData::kMusic:
             if (sounds->m_pMusicPlayer != nullptr) {
-                pg_8230_g(sounds->m_pMusicPlayer, m_pData->m_musicCue, -1);
+                sounds->m_pMusicPlayer->Play(static_cast<pongMusicType>(m_pData->m_musicCue), -1);
             }
             break;
         case gdCSActionPlayAudioData::kIntroAnnouncement:
-            if (sounds->m_pCuePlayer != nullptr) {
-                PlayMatchIntroductionCues(sounds->m_pCuePlayer);
+            if (sounds->m_pAnnouncer != nullptr) {
+                sounds->m_pAnnouncer->SayMatchIntroduction();
             }
             break;
         default:

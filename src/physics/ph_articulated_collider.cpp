@@ -28,7 +28,7 @@ void phImpactList_Constructor(phImpactListLayout* list);         // @ 0x822943E8
 bool phImpactList_SortByBoundType(phImpactListLayout* list);     // @ 0x82294600
 
 // Not decompiled yet
-int   pongCreatureInst_F5C8(void* composite, int component);    // @ 0x8228F5C8
+int   phBoundComposite_ChildOfPart(const void* composite, int component);    // @ 0x8228F5C8
 
 extern "C" {
 extern uint8_t lbl_825D2C78[];   // @ 0x825D2C78  type descriptor of rage::phBound
@@ -177,7 +177,7 @@ void phArticulatedCollider::CollideWithItself() {
     const void* instance = phGuestPtr(m_pInstance);
     const phBoundCompositeLayout* composite =
         static_cast<const phBoundCompositeLayout*>(PointerAt(PointerAt(instance, 4), 0xC));
-    const phMat44* lastMatrices = phGuestPtr<const phMat44>(composite->m_unk7C);
+    const phMat44* lastMatrices = phGuestPtr<const phMat44>(composite->m_pLastChildMatrices);
     const phMat44* matrices = phGuestPtr<const phMat44>(composite->m_pChildMatrices);
 
     alignas(16) phImpactList impacts;
@@ -357,7 +357,7 @@ void phArticulatedCollider::MoveToRoot() {
 int phArticulatedCollider::LinkOfComponent(int component) const {
     void* bound = PointerAt(PointerAt(phGuestPtr(m_pInstance), 4), 0xC);
     void* composite = rlEvent_Init(bound, 0, lbl_825D2C78, lbl_825D2C94, 0);
-    return m_componentLink[pongCreatureInst_F5C8(composite, component)];
+    return m_componentLink[phBoundComposite_ChildOfPart(composite, component)];
 }
 
 // ── Mass ────────────────────────────────────────────────────────────────────

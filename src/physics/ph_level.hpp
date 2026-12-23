@@ -96,27 +96,6 @@ struct alignas(16) phLevelIterator {
 PH_CHECK_OFFSET(phLevelIterator, m_stateFlags, 0x3C);
 PH_CHECK_OFFSET(phLevelIterator, m_depth, 0x70);
 
-/** Result of the level's tests. The same memory as phSegmentHit, plus the instance. */
-struct alignas(16) phLevelHit {
-    uint32_t m_pInstance;         // +0x00 — 0 without a hit
-    uint8_t  _pad04[12];
-    phVec4   m_position;          // +0x10
-    phVec4   m_normal;            // +0x20
-    float    m_t;                 // +0x30 — 0 at the segment's start, 1 at its end
-    float    m_depth;             // +0x34
-    uint32_t m_material;          // +0x38
-    int32_t  m_unk3C;             // +0x3C
-    uint16_t m_element;           // +0x40
-    uint16_t m_elementKind;       // +0x42
-    uint8_t  m_unk44;             // +0x44
-    uint8_t  m_unk45;             // +0x45
-    uint16_t m_part;              // +0x46 — of a composite bound
-    uint8_t  m_unk48[8];
-};
-PH_CHECK_OFFSET(phLevelHit, m_t, 0x30);
-PH_CHECK_OFFSET(phLevelHit, m_part, 0x46);
-static_assert(sizeof(phLevelHit) == 0x50, "phLevelHit");
-
 // ── rage::phLevelNew  [vtable @ 0x82059894, base class phLevelBase @ 0x82059F24] ──
 struct phLevelNew {
     uint32_t m_pVtable;             // +0x00
@@ -176,20 +155,20 @@ struct phLevelNew {
     bool     Activate(uint32_t levelIndex, phCollider* collider);         // [19] @ 0x822C60B8
     bool     Deactivate(uint32_t levelIndex);                             // [20] @ 0x822C6138
     // The tests skip `ignored`. `hit` may be null.
-    bool     TestPoint(const phVec4* point, phLevelHit* hit, const phInst* ignored, uint32_t typeFlags,
+    bool     TestPoint(const phVec4* point, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
                        uint32_t includeFlags, uint8_t stateFlags);        // [21] @ 0x822C85F0
-    bool     TestSegment(const phSegment* segment, phLevelHit* hit, const phInst* ignored, uint32_t typeFlags,
+    bool     TestSegment(const phSegment* segment, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
                          uint32_t includeFlags, uint8_t stateFlags);      // [22] @ 0x822C76E8
-    int      TestSegmentBothWays(const phSegment* segment, phLevelHit* enter, phLevelHit* exit, const phInst* ignored,
+    int      TestSegmentBothWays(const phSegment* segment, phSegmentHit* enter, phSegmentHit* exit, const phInst* ignored,
                                  uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags);  // [23] @ 0x822C7A38
     bool     TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius, const phMat44* box,
                           uint32_t* hits, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                           uint8_t stateFlags);                            // [24] @ 0x822C7E78
-    bool     TestSphere(const phVec4* centre, float radius, phLevelHit* hit, const phInst* ignored, uint32_t typeFlags,
+    bool     TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
                         uint32_t includeFlags, uint8_t stateFlags);       // [25] @ 0x822C8880
-    bool     TestCapsule(const phVec4* start, const phVec4* end, float radius, phLevelHit* hit, const phInst* ignored,
+    bool     TestCapsule(const phVec4* start, const phVec4* end, float radius, phSegmentHit* hit, const phInst* ignored,
                          uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags, uint8_t boundFlag);  // [26] @ 0x822C5030
-    bool     TestInstance(phInst* instance, phLevelHit* hit, const phInst* ignored, uint32_t typeFlags,
+    bool     TestInstance(phInst* instance, phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags,
                           uint32_t includeFlags, uint8_t stateFlags);     // [27] @ 0x822C8B50
     uint16_t FirstNear(phLevelIterator* iterator);                        // [28] @ 0x822C72D0
     uint16_t NextNear(phLevelIterator* iterator);                         // [29] @ 0x822C7350
@@ -221,7 +200,7 @@ struct phLevelNew {
     uint16_t FirstInstance(phLevelIterator* iterator, uint32_t node);     // @ 0x822C7220
 
     bool FindDeepestCapsuleHit(const phVec4* start, const phVec4* direction, float length, float radius,
-                               phLevelHit* hit, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
+                               phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                                uint8_t stateFlags, uint8_t boundFlag);    // @ 0x822C82B8
 };
 PH_CHECK_OFFSET(phLevelNew, m_isFrozen, 0x0D);

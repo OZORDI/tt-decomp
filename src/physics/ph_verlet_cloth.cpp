@@ -162,7 +162,7 @@ void phVerletCloth::UpdatePartMotions() {
     for (int i = 0; i < count; i++) {
         const int part = phGuestPtr<const int32_t>(m_collisionParts.m_pElements)[i];
         alignas(16) phMat44 matrix = phGuestPtr<const phMat44>(bound->m_pChildMatrices)[part];
-        alignas(16) phMat44 lastMatrix = phGuestPtr<const phMat44>(bound->m_unk7C)[part];
+        alignas(16) phMat44 lastMatrix = phGuestPtr<const phMat44>(bound->m_pLastChildMatrices)[part];
         Matrix_PostMultiply(&matrix, &instMatrix);
         Matrix_PostMultiply(&lastMatrix, &lastInstMatrix);
         phMat44_InvertOrthonormalInPlace(&matrix);

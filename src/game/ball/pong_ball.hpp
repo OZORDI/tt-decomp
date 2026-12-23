@@ -117,12 +117,15 @@ struct pongBallHit {
     pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
 };
 
+extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  logging, empty in release
+
 /**
  * pongBallHitData  [vtable @ 0x8203E59C]
  *
  * Everything about one shot. The field names marked "XML" are the ones the
  * class registers with the XML reader (see RegisterFields). The two entries of
- * the table at 0x8261A400 belong to the player slots.
+ * the table at 0x8261A3D0 belong to the player slots; each follows 0x30 other
+ * bytes there.
  */
 struct pongBallHitData {
     uint32_t m_pVtable;            // +0x000
@@ -135,7 +138,7 @@ struct pongBallHitData {
     int32_t  m_kickPitchOffset;    // +0x030  XML KickPitchOffset, -31 to 31
     uint8_t  _pad034[12];          // +0x034
     vec3     m_spinAxis;           // +0x040  XML SpinAxis
-    uint8_t  _pad050[16];          // +0x050
+    vec3     m_spinVelocity;       // +0x050  angular velocity for m_spinAxis
     vec3     m_ballPos;            // +0x060  XML BallPos
     vec3     m_paddleVelocity;     // +0x070  XML PaddleVel
     float    m_postHitSpeed;       // +0x080  XML PostHitSpeed
@@ -150,43 +153,92 @@ struct pongBallHitData {
     vec3     m_serveHitAngularVelocity;  // +0x0B0  XML ServeHitAngVel
     uint8_t  _pad0C0[6];           // +0x0C0
     uint16_t m_flags;              // +0x0C6  see the constants below
-    uint8_t  _pad0C8[12];          // +0x0C8
-    uint8_t  m_unk0D4;             // +0x0D4
-    uint8_t  m_unk0D5;             // +0x0D5
+    uint8_t  _pad0C8[8];           // +0x0C8
+    uint32_t m_unk0D0;             // +0x0D0
+    uint8_t  m_isLocked;           // +0x0D4  nothing may be changed
+    uint8_t  m_isLockingEnabled;   // +0x0D5
     uint8_t  m_side;               // +0x0D6  court side
-    uint8_t  _pad0D7;              // +0x0D7
+    uint8_t  m_isServeMeterLeft;   // +0x0D7  g_bServeMeterLeft for player 0
     uint8_t  m_bUseFixedTarget;    // +0x0D8  take m_fixedTarget instead of m_tableTargetPos
     uint8_t  _pad0D9[7];           // +0x0D9
     vec3     m_tableTargetError;   // +0x0E0  XML TableTgtError
     vec3     m_tableTargetKick;    // +0x0F0  XML TableTgtKick
     float    m_tableTargetPos[2];  // +0x100  XML TableTgtPos: X and Z on the table, each in [-0.5, 0.5]
-    uint8_t  _pad108[24];          // +0x108
+    uint8_t  _pad108[8];           // +0x108
+    float    m_unk110[4];          // +0x110  the third is 0.5 at first
     vec3     m_fixedTarget;        // +0x120
-    uint8_t  _pad130[4];           // +0x130
+    float    m_unk130;             // +0x130
     float    m_hitElapsedTime;     // +0x134  XML HitElapsedTime
-    uint8_t  _pad138[12];          // +0x138
+    uint32_t m_unk138;             // +0x138
+    float    m_unk13C;             // +0x13C
+    float    m_unk140;             // +0x140  distance between the aim and +0x1E4 of the player
     float    m_targetMaxError;     // +0x144  XML TgtMaxError
-    uint8_t  _pad148[88];          // +0x148..+0x19F
+    float    m_unk148;             // +0x148  1.134464 (65 degrees) at first
+    float    m_unk14C;             // +0x14C
+    uint8_t  m_unk150[3];          // +0x150
+    uint8_t  _pad153;              // +0x153
+    float    m_unk154;             // +0x154
+    float    m_unk158;             // +0x158
+    float    m_unk15C;             // +0x15C
+    uint8_t  m_unk160;             // +0x160
+    uint8_t  _pad161[15];          // +0x161
+
+    pongBallHitData* Construct();                // @ 0x821D5E70
+
+    // Written out at every place in the original; the texts are its own.
+    void Lock() {
+        if (m_isLockingEnabled)
+            m_isLocked = 1;
+        else
+            nop_8240E6D0("Cannot Lock when Lock is not enabled");
+    }
+    void Unlock() {
+        if (m_isLockingEnabled)
+            m_isLocked = 0;
+        else
+            nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+    }
 
     static constexpr uint16_t kFlagServe  = 0x1000;  // XML IsServe
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established
 
+    /** Direction of the stronger axis of m_spinAxis. */
+    enum SpinDirection {
+        SPIN_NEGATIVE_X = 0,  // also no spin
+        SPIN_POSITIVE_X = 1,
+        SPIN_POSITIVE_Y = 2,
+        SPIN_NEGATIVE_Y = 3,
+    };
+
     // pong_ball_hit_data.cpp
+    void Reset();                                // @ 0x821D5F70
+    SpinDirection GetSpinDirection() const;      // @ 0x821D5998
+    float Get5938() const;                       // @ 0x821D5938  7.5, 9.5 or 10 by the kind of swing
+    /** Angular velocity of the ball for a spin of the given strength; world space with `alongShot`. @ 0x821D5010 */
+    static void GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
+                                   bool alongShot);
+    /** Turns a spin given relative to the way of the shot into world space. @ 0x82282E70 */
+    void TurnAlongShot(vec3* spin) const;
+    /** Takes the spin from how far four buttons are pressed: +Y, -Y, -X, +X. @ 0x821D6360 */
+    void SetSpin(const float presses[4]);
+    void AddSpin(const float presses[4]);        // @ 0x821D63E8
     void OnFieldsLoaded();                       // [2]  @ 0x821D6900
     bool IsType(uint32_t typeId);                // [20] @ 0x821D65C0
     void RegisterFields();                       // [21] @ 0x821D6608
     const char* GetKey();                        // [22] @ 0x821D65B0
 
     // pong_player_shot.cpp
-    vec3* GetTargetPosition(vec3* outPosition,
-                            uint8_t ignoreFixedTarget) const;     // @ 0x821D6470
+    vec3 GetTargetPosition(uint8_t ignoreFixedTarget) const;      // @ 0x821D6470
     void UpdateWorldTarget(uint8_t ignoreFixedTarget);            // @ 0x821D62A8
     void UpdateWorldTargetWithoutKick();                          // @ 0x821D6308
     void UpdateGravity(float inputPower);                         // @ 0x821D6100
 };
-static_assert(sizeof(pongBallHitData) == 0x1A0, "pongBallHitData size");
+static_assert(sizeof(pongBallHitData) == 0x170, "pongBallHitData size");
 static_assert(offsetof(pongBallHitData, m_flags) == 0xC6, "pongBallHitData layout");
 static_assert(offsetof(pongBallHitData, m_targetMaxError) == 0x144, "pongBallHitData layout");
+
+/** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */
+void Vector_ClampLength(vec3* vector, float minimum, float maximum);
 
 // XML nodes for the enum types of HitZone and SwingType, declared only:
 // xmlNodeStructHitZone slots 5 @ 0x821D6930 and 6 @ 0x821D6940,

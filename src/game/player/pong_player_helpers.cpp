@@ -16,32 +16,12 @@ extern uint8_t g_replayStateData[];                          // @ 0x825CB3C0
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
 namespace pongnet { void FormatTime(char* text, float seconds); }        // @ 0x8239BE30
-extern void pongPlayer_Deactivate(void* entry);                          // @ 0x8218BDC0
-extern int  fxBallSplash2D_5998_g(void* shotEntry);                      // @ 0x821D5998
-extern void pongPlayer_4EA0_g(void* vector, float x, float y);           // @ 0x821D4EA0
-extern void pongPlayer_5010_g(void* vector, void* output, void* object,
-                              int mode);                                 // @ 0x821D5010
 
 namespace {
 
 void* BallObject() {
     return ReadGuestPtr<void>(GuestPtr<void>(g_gameBallStatePtr), 0);
 }
-
-// Object of the two functions at 0x82384438 and 0x82384510.
-struct TransitionBlend {
-    uint8_t  _pad00[4];      // +0x00
-    uint32_t m_pObjects;     // +0x04  guest array of guest pointers
-    uint16_t m_objectCount;  // +0x08
-    uint8_t  _pad0A[38];     // +0x0A
-    float    m_value;        // +0x30  0 to 1
-    uint8_t  m_section;      // +0x34  non-zero moves the value to 1, zero to 0
-    uint8_t  _pad35[3];      // +0x35
-    float    m_duration;     // +0x38  seconds
-    uint8_t  m_reached;      // +0x3C  section whose goal has been reached
-    uint8_t  m_disabled;     // +0x3D
-    uint8_t  m_unk3E;        // +0x3E
-};
 
 }  // namespace
 
@@ -155,64 +135,6 @@ void pongPlayer_4438_fw(void* transition) {
 }
 
 /**
- * pongPlayer_7F98_g @ 0x821A7F98 | size: 0x84
- *
- * Percentage of a timer. With the byte at +0x1C set it is the part of the
- * first timer (+0x04 of +0x08) that is left; if that timer is invalid the
- * result is 0. Otherwise it is the part of the second (+0x0C of +0x10) that
- * has passed. Values that are not positive give 0.
- */
-extern "C" float pongPlayer_7F98_g(void* self) {
-    if (FieldAt<uint8_t>(self, 0x1C)) {
-        const float current = FieldAt<float>(self, 0x04);
-        const float total   = FieldAt<float>(self, 0x08);
-        if (!(current > 0.0f) || !(total > 0.0f))
-            return 0.0f;
-        return (total - current) / total * 100.0f;  // @ 0x8202D118
-    }
-
-    const float current = FieldAt<float>(self, 0x0C);
-    const float total   = FieldAt<float>(self, 0x10);
-    if (!(current > 0.0f) || !(total > 0.0f))
-        return 0.0f;
-    return (1.0f - (total - current) / total) * 100.0f;
-}
-
-/**
- * pongPlayer_6360_g @ 0x821D6360 | size: 0x84
- *
- * Sets the vector at +0x40 to {bounds[3] - bounds[2], bounds[0] - bounds[1], 0}
- * and updates the data at +0x50 that is derived from it.
- */
-extern "C" void pongPlayer_6360_g(void* self, void* bounds) {
-    const float* rect = static_cast<const float*>(bounds);
-    float* vector = &FieldAt<float>(self, 0x40);
-
-    vector[0] = rect[3] - rect[2];
-    vector[2] = g_kFloatZero;
-    vector[1] = rect[0] - rect[1];
-    pongPlayer_4EA0_g(vector, g_kFloatZero, g_kFloatOne);
-    pongPlayer_5010_g(vector, vector + 4, self, 1);
-}
-
-/**
- * pongPlayer_63E8_g @ 0x821D63E8 | size: 0x88
- *
- * Like pongPlayer_6360_g, but adds to the vector.
- */
-extern "C" void pongPlayer_63E8_g(void* self, void* bounds) {
-    const float* rect = static_cast<const float*>(bounds);
-    float* vector = &FieldAt<float>(self, 0x40);
-
-    vector[1] += rect[0] - rect[1];
-    vector[0] += rect[3] - rect[2];
-    // TODO 0x821D63E8: 0x821D4EA0 also reads a second float, which the original
-    // leaves unset here. The value 1 is what pongPlayer_6360_g passes.
-    pongPlayer_4EA0_g(vector, g_kFloatZero, g_kFloatOne);
-    pongPlayer_5010_g(vector, vector + 4, self, 1);
-}
-
-/**
  * pongPlayer_6050_p46 @ 0x821D6050 | size: 0xB0
  *
  * True for the shot types 2, 3, 5, 7, 8 and the same types plus 8.
@@ -225,73 +147,6 @@ bool pongPlayer_6050_p46(int32_t shotType) {
     default:
         return false;
     }
-}
-
-/**
- * pongPlayer_0F10_g @ 0x821A0F10 | size: 0xB8
- *
- * Writes -1 or 1 according to the X position of the other player: -1 when it
- * is at or above zero. Leaves the output alone inside the dead zone.
- */
-void pongPlayer_0F10_g(void* tracker, float* outSign, float deadZone) {
-    const pongPlayer* player = ReadGuestPtr<pongPlayer>(tracker, 0x30);
-    const int other = player->m_inputSlotIdx == 0 ? 1 : 0;
-    const float x = FieldAt<float>(MatchSlots()->m_pTransform[other], 0x30);
-
-    if (!(__builtin_fabsf(x) >= deadZone))
-        return;
-    *outSign = x >= g_kFloatZero ? g_kFloatMinusOne : g_kFloatOne;
-}
-
-/**
- * pongPlayer_76E8_g @ 0x821A76E8 | size: 0xBC
- *
- * Clears a ring of 20 samples: both indices to -1, count and sums to 0, the
- * first sample array to 0 and the second to the value stored at +0xC0.
- */
-void pongPlayer_76E8_g(void* history) {
-    const float fill = FieldAt<float>(history, 0xC0);
-
-    FieldAt<int16_t>(history, 0x04) = -1;
-    FieldAt<int16_t>(history, 0x06) = -1;
-    FieldAt<int16_t>(history, 0x08) = 0;
-    FieldAt<float>(history, 0x0C) = g_kFloatZero;
-    FieldAt<float>(history, 0x10) = g_kFloatZero;
-    FieldAt<float>(history, 0x14) = g_kFloatZero;
-
-    float* first  = &FieldAt<float>(history, 0x18);
-    float* second = &FieldAt<float>(history, 0x6C);
-    for (int i = 0; i < 20; ++i) {
-        first[i]  = g_kFloatZero;
-        second[i] = fill;
-    }
-}
-
-/**
- * pongPlayer_7A48_g @ 0x821A7A48 | size: 0x58
- *
- * Number of samples in the ring that pongPlayer_76E8_g clears, from its last
- * (+0x04) and first (+0x06) index.
- */
-int pongPlayer_7A48_g(const void* history) {
-    const int32_t last  = FieldAt<int16_t>(history, 0x04);
-    const int32_t first = FieldAt<int16_t>(history, 0x06);
-    if (last == -1 && first == -1)
-        return 0;
-    return last - first + (last >= first ? 1 : 21);
-}
-
-/**
- * pongPlayer_7038 @ 0x821A7038 | size: 0x54
- *
- * Clears the history at +0x151C of its object and resets the largest and
- * smallest value seen (+0x15E0, +0x15E4) and the float at +0x15E8.
- */
-void pongPlayer_7038(void* object) {
-    pongPlayer_76E8_g(static_cast<uint8_t*>(object) + 0x151C);
-    FieldAt<float>(object, 0x15E0) = -3.40282347e+38f;  // @ 0x82079AD4
-    FieldAt<float>(object, 0x15E4) = 3.40282347e+38f;   // @ 0x82079AD8
-    FieldAt<float>(object, 0x15E8) = g_kFloatMinusOne;
 }
 
 /**
@@ -321,68 +176,6 @@ void pongPlayer_AE10_g(void* slotsBase, int32_t slotId, int32_t column) {
     FieldAt<int32_t>(cell, 0x18)  = -1;
     FieldAt<int32_t>(cell, 0x1C)  = -1;
     FieldAt<uint32_t>(cell, 0x28) = 0;
-}
-
-/**
- * pongPlayer_D6C8_fw @ 0x8239D6C8 | size: 0xDC
- *
- * Clears two 80-byte blocks, three vectors and a byte. If the byte at +0x160
- * is set it also puts the player at +0x04 in play mode 3 and clears bit 5 of
- * the flags of the opponent's bound.
- */
-void pongPlayer_D6C8_fw(void* object) {
-    uint32_t* firstBlock  = &FieldAt<uint32_t>(object, 0x70);
-    uint32_t* secondBlock = &FieldAt<uint32_t>(object, 0xC4);
-    for (int i = 0; i < 20; ++i) {
-        firstBlock[i]  = 0;
-        secondBlock[i] = 0;
-    }
-    vec3* vectors = &FieldAt<vec3>(object, 0x120);
-    for (int i = 0; i < 3; ++i)
-        vectors[i] = {};
-    FieldAt<uint8_t>(object, 0x150) = 0;
-
-    if (FieldAt<uint8_t>(object, 0x160)) {
-        pongPlayer* player = ReadGuestPtr<pongPlayer>(object, 0x04);
-        pongPlayer_SetPlayMode(player, 3);
-        FieldAt<uint8_t>(player->m_pOpponent->m_pPhysicsBound, 0x40) &= 0xDF;
-        FieldAt<uint8_t>(object, 0x160) = 0;
-    }
-}
-
-/**
- * pongPlayer_0C58_g @ 0x821A0C58 | size: 0x50
- *
- * Whether 0x821D5998 returns 1 for the current input slot's shot entry.
- */
-uint8_t pongPlayer_0C58_g() {
-    return fxBallSplash2D_5998_g(ShotEntry(g_currentInputSlot)) == 1;
-}
-
-/**
- * pongPlayer_6080_p33 @ 0x821A6080 | size: 0x8C
- *
- * Resets ten entries of 80 bytes, starting at +0x04, and the two words that
- * follow them.
- */
-void pongPlayer_6080_p33(void* object) {
-    struct Entry {
-        uint32_t m_unk00;      // +0x00
-        uint8_t  _pad04[68];   // +0x04
-        uint8_t  m_unk48;      // +0x48
-        uint8_t  m_unk49;      // +0x49
-        uint8_t  _pad4A[6];    // +0x4A
-    };
-    static_assert(sizeof(Entry) == 80, "entry stride");
-
-    Entry* entries = &FieldAt<Entry>(object, 0x04);
-    for (int i = 0; i < 10; ++i) {
-        entries[i].m_unk00 = 0;
-        entries[i].m_unk48 = 0;
-        entries[i].m_unk49 = 1;
-    }
-    FieldAt<uint32_t>(object, 0x320) = 0;
-    FieldAt<uint32_t>(object, 0x324) = 0;
 }
 
 /**

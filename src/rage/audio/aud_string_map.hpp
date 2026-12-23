@@ -86,6 +86,9 @@ public:
         }
     }
 
+    /** For this number of keys or more @ 0x82306758 | size: 0x13C. */
+    void Reserve(uint32_t numBuckets) { Rehash(numBuckets); }
+
 private:
     struct Node {
         std::string m_key;    // +0x00

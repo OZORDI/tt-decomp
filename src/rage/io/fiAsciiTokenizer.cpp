@@ -87,6 +87,18 @@ int fiAsciiTokenizer::GetToken(char* out, int outSize) {
     return reinterpret_cast<fiAsciiTokenizerState*>(this)->ReadToken(out, outSize);
 }
 
+/** fiAsciiTokenizer::SkipLine @ 0x822E5C00 | size: 0xC8 */
+void fiAsciiTokenizer::SkipLine() {
+    int character;
+    do {
+        character = m_pushbackCount != 0 ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
+                                         : fiStreamBuf_ReadByte(m_pStream);
+        if (character == '\n') {
+            ++m_lineNumber;
+        }
+    } while (character != '\n' && character != -1);
+}
+
 /** ExpectToken @ 0x822E58A8 | size: 0x60 */
 void fiAsciiTokenizer::ExpectToken(const char* expected) {
     char token[64];
@@ -107,13 +119,13 @@ void fiAsciiTokenizer::SkipToken() {
 // Plain values
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** GetIntTrampoline @ 0x822E5E78 | size: 0x10 */
-int fiAsciiTokenizer::GetIntTrampoline() {
+/** GetByte @ 0x822E5E78 | size: 0x10 */
+int fiAsciiTokenizer::GetByte() {
     return GetInt();
 }
 
-/** vfn_3 @ 0x822E5E78 — shares slot 2's code. */
-int fiAsciiTokenizer::vfn_3() {
+/** GetShort @ 0x822E5E78 — shares slot 2's code. */
+int fiAsciiTokenizer::GetShort() {
     return GetInt();
 }
 
@@ -407,6 +419,14 @@ bool fiAsciiTokenizer::WriteStringPadded(const char* text, unsigned tabCount) {
 /** WriteString @ 0x822E6D00 | size: 0x18 */
 bool fiAsciiTokenizer::WriteString(const char* text) {
     return WriteStringPadded(text, 0);
+}
+
+bool fiAsciiTokenizer::WriteByte(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
+}
+
+bool fiAsciiTokenizer::WriteShort(int value) {
+    return fiAsciiTokenizer::WriteInt(value);
 }
 
 } // namespace rage

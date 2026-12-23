@@ -1,0 +1,38 @@
+/**
+ * random_order.hpp — random numbers, and the numbers up to a limit in random order
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
+ */
+#pragma once
+
+#include <cstdint>
+
+extern uint32_t g_prngState[2];     // @ 0x825CA2C8  value, carry
+
+/** The next number of the game's random number generator, 31 bits. Expanded inline in the original. */
+inline int32_t NextRandom() {
+    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
+    g_prngState[0] = static_cast<uint32_t>(product);
+    g_prngState[1] = static_cast<uint32_t>(product >> 32);
+    return static_cast<int32_t>(g_prngState[0] & 0x7FFFFFFF);
+}
+
+/** Gives every number once before one comes again. The original class name is not known. */
+class randomOrder {
+public:
+    randomOrder() : m_isShuffledAgain(0), m_isOneBased(0) {}
+    ~randomOrder() {                                                    // @ 0x821B29F8
+        delete[] m_pItems;
+        m_pItems = nullptr;
+    }
+
+    void Init(int32_t count, bool isOneBased, bool isShuffledAgain);    // @ 0x821B2A58
+    void Shuffle();                                                     // @ 0x821B2B28
+    int32_t Next();                                                     // @ 0x821B2C08
+
+    int32_t* m_pItems = nullptr;        // +0x00
+    int32_t  m_count = 0;               // +0x04
+    int32_t  m_capacity = 0;            // +0x08
+    int32_t  m_position = 0;            // +0x0C
+    uint8_t  m_isShuffledAgain : 1;     // +0x10  bit 7: a new order after each round
+    uint8_t  m_isOneBased : 1;          //        bit 6: counts from 1
+};

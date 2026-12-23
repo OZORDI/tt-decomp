@@ -41,12 +41,22 @@ static bool IsEqual(const audVector& a, const audVector& b) {
 
 // ── audListener ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
+/** audListener::Reset @ 0x821613C8 | size: 0xBC */
+void audListener::Reset() {
+    m_position = {};
+    m_previousPosition = {};
+    m_matrix = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
+    m_unk70 = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
+    m_unk00 = false;
+}
+
 /**
  * audListener::Add @ 0x82160EE8 | size: 0x1CC
  *
  * Adds a listener for this frame; a fifth one starts again at the first. The position, which replaces that of the
  * matrix for distances, is optional. The original has a third parameter that it does not use, and compares the matrix
- * with the copy it has just stored, which has no effect unless it contains NaN.
+ * with the copy it has just stored. That comparison @ 0x82160698 (size: 0xC8) is true only when all four rows differ,
+ * so it has no effect unless every row contains NaN, and is left out here.
  */
 void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
     if (!audIsEnabled()) {
@@ -54,7 +64,7 @@ void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
     }
     const int32_t index = g_audNumListeners < kMaxListeners ? g_audNumListeners : 0;
 
-    if (g_audDriverSettings.m_handles3d) {
+    if (g_audHandles3d) {
         uint32_t aParams[10] = {static_cast<uint32_t>(index)};
         std::memcpy(&aParams[1], &matrix.m_position, sizeof(audVector));
         std::memcpy(&aParams[4], &matrix.m_aAxes[2], sizeof(audVector));
@@ -80,7 +90,7 @@ audControl3d::audControl3d() {
 /** audControl3d::Update @ 0x821608A8 | size: 0x100 */
 void audControl3d::Update() {
     if (!m_isDone) {
-        constexpr uint32_t kSpatialChanges = kAudChangePosition | kAudChangeDistances | kAudChangeUnk200;
+        constexpr uint32_t kSpatialChanges = kAudChangePosition | kAudChangeDistances | kAudChangeRolloff;
         if ((m_changes & kSpatialChanges) || g_audHasListenerMoved || g_audForceSpatialUpdate) {
             UpdateSpatial();
         }
@@ -99,7 +109,7 @@ void audControl3d::Play() {
     if (GetDirectVolume() >= kAudSilence) {
         m_isDone = false;
         audControl::Play();
-        if (g_audDriverSettings.m_handles3d) {
+        if (g_audHandles3d) {
             m_changes |= kAudChangePosition;
         }
     } else {
@@ -119,7 +129,7 @@ void audControl3d::Stop() {
 /** audControl3d::ApplyChanges @ 0x82160B28 | size: 0x16C */
 void audControl3d::ApplyChanges(uint32_t changes) {
     audControl::ApplyChanges(changes);
-    if (!g_audDriverSettings.m_handles3d || !m_pVoice) {
+    if (!g_audHandles3d || !m_pVoice) {
         return;
     }
 
@@ -142,7 +152,7 @@ void audControl3d::ApplyChanges(uint32_t changes) {
 
 /** audControl3d::GetPitch @ 0x82160EC0 | size: 0x28 */
 float audControl3d::GetPitch() const {
-    return g_audDriverSettings.m_handlesDoppler ? m_pitch : m_dopplerPitch * m_pitch;
+    return g_audHandlesDoppler ? m_pitch : m_dopplerPitch * m_pitch;
 }
 
 /** audControl3d::IsActive @ 0x821609A8 | size: 0x34 */
@@ -161,7 +171,7 @@ void audControl3d::SetPosition(const audVector& position) {
 /** audControl3d::UpdateSpatial @ 0x82160D08 | size: 0x1A4 — updates the values that depend on the nearest listener. */
 void audControl3d::UpdateSpatial() {
     if (g_audNumListeners == 0) {
-        g_audListeners[0] = audListener();
+        g_audListeners[0].Reset();
     }
 
     m_listener = 0;
@@ -185,7 +195,7 @@ void audControl3d::UpdateSpatial() {
         m_attenuation = attenuation;
         m_changes |= kAudChangeVolume;
     }
-    if (!g_audDriverSettings.m_handles3d) {
+    if (!g_audHandles3d) {
         pan = audClampPan(pan);
         if (pan < m_pan - kPanStep || pan > m_pan + kPanStep) {
             m_pan = pan;
@@ -203,7 +213,7 @@ void audControl3d::ComputeSpatial(const audListener& listener, const audVector& 
                                   float& pan) {
     const float distance = GetDistance(listener.m_position, position);
 
-    if (g_audDriverSettings.m_handlesAttenuation || distance <= m_minimumDistance) {
+    if (g_audHandlesAttenuation || distance <= m_minimumDistance) {
         attenuation = 1.0f;
     } else if (distance >= m_maximumDistance) {
         attenuation = 0.0f;
@@ -215,7 +225,7 @@ void audControl3d::ComputeSpatial(const audListener& listener, const audVector& 
     }
 
     pan = 0.0f;
-    if (!g_audDriverSettings.m_handles3d && distance > kMinimumPanDistance) {
+    if (!g_audHandles3d && distance > kMinimumPanDistance) {
         const float scale = 1.0f / distance;
         const audVector offset = position - listener.m_matrix.m_position;
         const audVector direction = {offset.x * scale, offset.y * scale, offset.z * scale};
@@ -226,7 +236,7 @@ void audControl3d::ComputeSpatial(const audListener& listener, const audVector& 
         }
     }
 
-    if (!g_audDriverSettings.m_handlesDoppler && m_dopplerScale > 0.0f && !listener.m_unk00) {
+    if (!g_audHandlesDoppler && m_dopplerScale > 0.0f && !listener.m_unk00) {
         const float previousDistance = GetDistance(listener.m_previousPosition, m_previousPosition);
         const float speed = (distance - previousDistance) * (m_dopplerScale * g_cm_frameRate);
         float pitch = kSpeedOfSound / (speed + kSpeedOfSound);

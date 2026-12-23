@@ -23,7 +23,7 @@ const float kPreviousPart = 0.9f;    // @ 0x825C4930, equals kOverRelaxation - 1
 const float kMinPivot = 1.0e-12f;    // @ 0x82079C58
 
 uint32_t AllocateWords(uint32_t count) {
-    return AddressOf(phHeap_Allocate(phHeap_ArraySize(count, 4)));
+    return phHeap_Allocate(phHeap_ArraySize(count, 4));
 }
 
 /** phVec_Dot (phArticulatedCollider_1780_2hr) @ 0x82351780 | size: 0x98 */

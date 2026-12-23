@@ -8,6 +8,7 @@
 
 #include "game/camera/dcam_polar_cam.hpp"
 
+#include "graphics/grc_font.hpp"
 #include <math.h>
 #include <cstddef>
 #include <cstdint>
@@ -15,13 +16,6 @@
 extern "C" void sysMemAllocator_InitMainThread(void);
 extern "C" void rage_free(void* ptr);
 extern "C" std::uint32_t* g_sda_base;
-
-// The descriptor of the debug font: line height in pixels at +0x08, scale at +0x24
-extern "C" void* g_pGrcRenderer2;  // @ 0x825EBC3C
-
-// Draws a string glyph by glyph
-void util_84E8(void* font, float x, float y, float z, std::uint32_t color,
-               float scaleX, float scaleY, const char* text);  // @ 0x821584E8
 
 // Reads the pads into the input state of the camera
 void SinglesNetworkClient_F090(void* inputState);  // @ 0x8221F090
@@ -78,76 +72,6 @@ void datBitBufferDefaultAllocator::Free(void* memory) {
     }
 }
 
-datParser::~datParser() {
-    datParserRecord* record = m_pFirstRecord;
-    while (record != nullptr) {
-        datParserRecord* next = record->m_pNext;
-        if (record < m_records || record >= m_records + kNumPooledRecords) {
-            delete record;
-        }
-        record = next;
-    }
-    // The pooled records are destroyed after this, last one first.
-}
-
-datParserRecord::~datParserRecord() {
-    Cleanup();
-}
-
-datSerialize::~datSerialize() = default;
-
-class netBBAllocator::Backend {
-public:
-    virtual ~Backend() = default;
-
-    virtual void* Allocate(std::uint32_t sizeBytes, std::uint32_t allocationFlags) = 0;
-    virtual void* GetBufferBase() = 0;
-    virtual std::uint32_t GetAvailableBytes() const = 0;
-};
-
-netBBAllocator::~netBBAllocator() {
-    delete m_pBackend;
-    m_pBackend = nullptr;
-}
-
-bool netBBAllocator::CanAllocate(std::uint32_t sizeBytes) const {
-    if (m_pBackend == nullptr) {
-        return false;
-    }
-
-    return m_pBackend->GetAvailableBytes() >= sizeBytes;
-}
-
-void* netBBAllocator::Allocate(std::uint32_t sizeBytes) {
-    if (m_pBackend == nullptr) {
-        return nullptr;
-    }
-
-    return m_pBackend->Allocate(sizeBytes, 0u);
-}
-
-void* netBBAllocator::GetBufferBase() const {
-    if (m_pBackend == nullptr) {
-        return nullptr;
-    }
-
-    return const_cast<Backend*>(m_pBackend)->GetBufferBase();
-}
-
-/**
- * datParserRecord::Cleanup @ 0x82177A68 | size: 0x68
- */
-void datParserRecord::Cleanup() {
-    if (m_type == 10) {
-        if (m_pOwnedObject != nullptr) {
-            // Call scalar deleting destructor through vtable slot 0
-            auto vtable = reinterpret_cast<void**>(m_pOwnedObject->m_pVtable);
-            auto scalarDtor = reinterpret_cast<void(*)(datBase*, int)>(vtable[0]);
-            scalarDtor(m_pOwnedObject, 1);  // 1 = delete self
-        }
-        m_pOwnedObject = nullptr;
-    }
-}
 
 } // namespace rage
 
@@ -158,19 +82,17 @@ void datParserRecord::Cleanup() {
  * unless it is fully transparent. Returns the y position of the next line.
  */
 int DrawDebugText(int x, int y, const char* text, std::uint32_t color) {
-    auto* font = static_cast<std::uint8_t*>(g_pGrcRenderer2);
+    const grcFont* const font = g_pGrcFont;
 
     const std::uint32_t alpha = color >> 24;
     if (alpha != 0) {
         const float screenX = static_cast<float>(x);
         const float screenY = static_cast<float>(y);
-        util_84E8(font, screenX + 1.0f, screenY + 2.0f, 0.0f, alpha << 24, 1.0f, 1.0f, text);
-        util_84E8(font, screenX, screenY, 0.0f, color, 1.0f, 1.0f, text);
+        font->Draw(screenX + 1.0f, screenY + 2.0f, 0.0f, alpha << 24, 1.0f, 1.0f, text);
+        font->Draw(screenX, screenY, 0.0f, color, 1.0f, 1.0f, text);
     }
 
-    const auto lineHeight = static_cast<float>(*reinterpret_cast<std::int32_t*>(font + 0x08));
-    const float scale = *reinterpret_cast<float*>(font + 0x24);
-    return y + static_cast<int>(lineHeight * scale) + 2;
+    return y + static_cast<int>(static_cast<float>(font->m_charHeight) * font->m_scale) + 2;
 }
 
 namespace rage {

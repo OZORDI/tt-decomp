@@ -12,6 +12,8 @@
 #include "game/camera/camera_viewport.hpp"
 #include "ph_physics.hpp"
 
+void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
+
 template <class T> static inline T& At(void* object, uint32_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
 }
@@ -28,6 +30,7 @@ void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
 void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 void ph_BuildRotationMatrixZ(void* outMatrix, float angle);  // @ 0x820C4020
 void Matrix_Orthonormalize(float* matrix);                   // @ 0x820C9220
+void ph_SinCos(float* outCos, float* outSin, float angle);   // @ 0x820D04F0
 
 /**
  * Matrix_FromUnitAxisAngle @ 0x820C40A8 | size: 0x13C (was TransformByDirection)
@@ -54,7 +57,7 @@ void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle) {
  * Matrix_FromAxisAngle @ 0x820C3DA0 | size: 0x170 (was InitializeFromDirection)
  * As above for an axis of any length. Writes the 3x3 part only.
  */
-void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis) {
+void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle) {
     if (angle == 0.0f) {
         for (int i = 0; i < 3; i++) {
             matrix->row[i].x = i == 0 ? 1.0f : 0.0f;
@@ -79,17 +82,22 @@ void Matrix_FromAxisAngle(phMat44* matrix, float angle, const float* axis) {
 
 /** Turns two basis rows by `angle` in the plane they span. */
 static void RotateRowPair(phVec4* first, phVec4* second, float angle) {
-    const float c = cosf(angle);
-    const float s = sinf(angle);
+    float c, s;
+    ph_SinCos(&c, &s, angle);
     const phVec4 oldFirst = *first;
     const phVec4 oldSecond = *second;
-    *first = oldFirst * c + oldSecond * s;
     *second = oldSecond * c - oldFirst * s;
+    *first = oldFirst * c + oldSecond * s;
 }
 
 /** Rotates a matrix about its own x axis. @ 0x820D05A0 | size: 0xB4 (was RotateVectors) */
 void Matrix_RotateLocalX(phMat44* matrix, float angle) {
     RotateRowPair(&matrix->row[1], &matrix->row[2], angle);
+}
+
+/** Rotates a matrix about its own y axis. @ 0x82111EA0 | size: 0xB0 (was phBoundCapsule_1EA0_g) */
+void Matrix_RotateLocalY(phMat44* matrix, float angle) {
+    RotateRowPair(&matrix->row[2], &matrix->row[0], angle);
 }
 
 /** Rotates a matrix about its own z axis. @ 0x82175D88 | size: 0xB0 (was RotateVectorsAlt) */
@@ -99,8 +107,8 @@ void Matrix_RotateLocalZ(phMat44* matrix, float angle) {
 
 /** Rotates a vector about the x axis. @ 0x8223AB00 | size: 0x6C (was RotateAxisXZ) */
 void Vector_RotateX(float* vec, float angle) {
-    const float c = cosf(angle);
     const float s = sinf(angle);
+    const float c = cosf(angle);
     const float y = vec[1], z = vec[2];
     vec[1] = y * c - z * s;
     vec[2] = z * c + y * s;
@@ -108,8 +116,8 @@ void Vector_RotateX(float* vec, float angle) {
 
 /** Rotates a vector about the y axis. @ 0x8223AB70 | size: 0x6C (was RotateAxisYZ) */
 void Vector_RotateY(float* vec, float angle) {
-    const float c = cosf(angle);
     const float s = sinf(angle);
+    const float c = cosf(angle);
     const float x = vec[0], z = vec[2];
     vec[0] = x * c + z * s;
     vec[2] = z * c - x * s;
@@ -125,9 +133,11 @@ void Matrix_GetEulers(const phMat44* matrix, float* outAngles) {
     // atan2(0, 0) is avoided: both angles are 0 in that case.
     const float zy = basis.row[0].y, zx = basis.row[1].y;
     const float yy = basis.row[2].x, yx = basis.row[2].z;
+    const float aboutZ = (zx != 0.0f || zy != 0.0f) ? atan2f(zy, zx) : 0.0f;
+    const float aboutY = (yx != 0.0f || yy != 0.0f) ? atan2f(yy, yx) : 0.0f;
     outAngles[0] = asinf(-basis.row[2].y);
-    outAngles[1] = (yx != 0.0f || yy != 0.0f) ? atan2f(yy, yx) : 0.0f;
-    outAngles[2] = (zx != 0.0f || zy != 0.0f) ? atan2f(zy, zx) : 0.0f;
+    outAngles[1] = aboutY;
+    outAngles[2] = aboutZ;
 }
 
 /** Heading of a vector in the xz plane, in [0, 2 pi). @ 0x822238A8 | size: 0x6C (was ComputeNormalizedAngle) */
@@ -214,11 +224,11 @@ int Value_GetSide(const float* value) {
 int Value_GetSideWithMargin(const float* value) {
     const float limit = At<float>(g_pGlobalClock, 0x10) * 0.4f;  // @ 0x825C9A40
     const bool flag = GetCameraFlagC0();
-    if (*value > limit) {
-        return flag ? 1 : -1;
+    if ((*value > limit && flag) || (*value < -limit && !flag)) {
+        return 1;
     }
-    if (*value < -limit) {
-        return flag ? -1 : 1;
+    if ((*value < -limit && flag) || (*value > limit && !flag)) {
+        return -1;
     }
     return 0;
 }
@@ -333,15 +343,6 @@ float Object_GetLocalAngleScale(const void* object, const phVec4* point, float u
     return sqrtf(c * c + s * s * 0.25f);
 }
 
-/** Sum of the `lastIndex` + 1 floats from +0x30. @ 0x82172C08 | size: 0x90 (was SumFloatArray) */
-float Object_SumFloats30(const void* object, int lastIndex) {
-    float sum = 0.0f;
-    for (int i = 0; i <= lastIndex; i++) {
-        sum += At<float>(object, 0x30 + i * 4);
-    }
-    return sum;
-}
-
 // ── Cameras ─────────────────────────────────────────────────────────────────
 
 extern void* g_pShell;             // @ 0x825EAB30
@@ -414,15 +415,16 @@ void CameraMachine_SetActive(void* machine, int index) {
  * @ 0x82148608 | size: 0x9C (was DispatchCapsuleFromCamera)
  * Forwards to 0x821481D8 with the current 0x390-byte view entry of the camera
  * machine: its block at +0x40, +0x340 capped to 0.1, +0x344, +0x338 and the
- * aspect ratio +0x33C.
+ * aspect ratio.
  */
 void Camera_ForwardCurrentView(void* self, void* p1, void* p2) {
     const uint32_t entries = At<uint32_t>(g_pCameraMgr, 0x18);
     const void* entry = phGuestPtr(entries + g_phFrameCounter * 0x390);
+    const float aspect = static_cast<const cameraViewport*>(entry)->GetAspectRatio();
     const float value340 = At<float>(entry, 0x340);
     const float nearLimit = phSelect(0.1f - value340, value340, 0.1f);  // @ 0x8202CFE8, 0x82079FB8
     phBoundCapsule_DispatchCollisionTest(self, p1, static_cast<const uint8_t*>(entry) + 0x40, p2, nearLimit,
-                                         At<float>(entry, 0x344), At<float>(entry, 0x338), At<float>(entry, 0x33C));
+                                         At<float>(entry, 0x344), At<float>(entry, 0x338), aspect);
 }
 
 /** An axis aligned box. */

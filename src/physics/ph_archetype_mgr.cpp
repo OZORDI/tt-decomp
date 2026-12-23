@@ -3,10 +3,11 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "ph_heap.hpp"
+#include "ph_mesh_inertia.hpp"
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
-#include "ph_heap.hpp"
 #include "ph_update_object.hpp"
 
 #include <string.h>
@@ -23,12 +24,7 @@ extern void* game_64E0(int bucketCount, int unknown2, int unknown3, int unknown4
 extern void rage_6788(void* map, int bucketCount);                     // empties the map @ 0x82176788
 extern "C" void rage_88D8(void* map, int unknown);                     // deletes the map @ 0x820C88D8
 
-extern void* ph_C3C0(const char* name);  // loads a bound file @ 0x8228C3C0
-
-// Mass and angular inertia of a triangle mesh @ 0x82411C18
-extern void ph_1C18(int unknown, const phVec4* vertices, const phPolygonLayout* polygons, uint32_t polygonCount,
-                    const phVec4* cgOffset, float* outMass, float* outInertia, int unknown2, int unknown3,
-                    float density);
+extern void* phBound_LoadFile(const char* name);  // loads a bound file @ 0x8228C3C0
 
 extern void phInst_SetArchetype(void* instance, void* archetype);              // @ 0x822C9030 (was pongCreatureInst_9030_g)
 
@@ -50,46 +46,6 @@ const int kDefaultCapacity = 400;
 
 const uint32_t kVtableBase = 0x820276C4;
 const uint32_t kVtableArchetypeMgr = 0x82059F18;
-
-/**
- * While this object exists the thread allocates from its base heap: the
- * thread-local block holds the current heap, the base heap, a nesting depth and
- * the heap to go back to.
- */
-class BaseHeapScope {
-public:
-    BaseHeapScope() : m_heaps(phGuestPtr<HeapSelection>(g_sda_base[0])) {
-        if (m_heaps->m_pCurrent == m_heaps->m_pBase) {
-            m_heaps->m_depth++;
-        } else {
-            m_heaps->m_pPrevious = m_heaps->m_pCurrent;
-            m_heaps->m_pCurrent = m_heaps->m_pBase;
-        }
-    }
-
-    ~BaseHeapScope() {
-        if (m_heaps->m_depth != 0) {
-            m_heaps->m_depth--;
-        } else {
-            m_heaps->m_pCurrent = m_heaps->m_pPrevious;
-            m_heaps->m_pPrevious = 0;
-        }
-    }
-
-    BaseHeapScope(const BaseHeapScope&) = delete;
-    BaseHeapScope& operator=(const BaseHeapScope&) = delete;
-
-private:
-    struct HeapSelection {
-        uint32_t m_unk00;      // +0x00
-        uint32_t m_pCurrent;   // +0x04
-        uint32_t m_pBase;      // +0x08
-        int32_t  m_depth;      // +0x0C
-        uint32_t m_pPrevious;  // +0x10
-    };
-
-    HeapSelection* m_heaps;
-};
 
 phArchetype* ArchetypeOf(const phArchetypeMgr::Entry* entry) {
     return phGuestPtr<phArchetype>(entry->m_pArchetype);
@@ -117,7 +73,7 @@ void MakeUniqueName(const phArchetypeMgr* manager, const char* name, char (&out)
 
 /** phArchetypeMgr::Create (game_D600) @ 0x822DD600 | size: 0xE4 — makes the global manager, with 400 entries */
 phArchetypeMgr* phArchetypeMgr::Create() {
-    phArchetypeMgr* manager = static_cast<phArchetypeMgr*>(phHeap_Allocate(sizeof(phArchetypeMgr)));
+    phArchetypeMgr* manager = phGuestPtr<phArchetypeMgr>(phHeap_Allocate(sizeof(phArchetypeMgr)));
     if (manager != nullptr) {
         manager->m_pVtable = kVtableArchetypeMgr;
         phArchetype::Construct(&manager->m_default);
@@ -156,8 +112,8 @@ void phArchetypeMgr::Init(int capacity) {
     rage_6788(map, kDefaultCapacity);
 
     {
-        BaseHeapScope heap;
-        m_pEntries = AddressOf(phHeap_Allocate(phHeap_ArraySize(m_capacity, sizeof(Entry))));
+        phBaseHeapScope heap;
+        m_pEntries = phHeap_Allocate(phHeap_ArraySize(m_capacity, sizeof(Entry)));
     }
     Entry* entries = phGuestPtr<Entry>(m_pEntries);
     for (int i = 0; i < m_capacity; i++) {
@@ -184,15 +140,17 @@ void phArchetypeMgr::Clear() {
         }
         for (int i = 0; i < m_capacity; i++) {
             {
-                BaseHeapScope heap;
-                phHeap_Free(phGuestPtr(entries[i].m_pName));
+                phBaseHeapScope heap;
+                if (entries[i].m_pName != 0) {
+                    phHeap_Free(entries[i].m_pName);
+                }
             }
             entries[i].m_pName = 0;
             entries[i].m_pArchetype = 0;
         }
         {
-            BaseHeapScope heap;
-            phHeap_Free(entries);
+            phBaseHeapScope heap;
+            phHeap_Free(AddressOf(entries));
         }
         m_pEntries = 0;
     }
@@ -215,7 +173,7 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
         return archetype == &m_default ? nullptr : archetype;
     }
 
-    void* bound = ph_C3C0(name);
+    void* bound = phBound_LoadFile(name);
     if (bound != nullptr) {
         const int type = phGuestVCall<26, bool>(bound) ? PH_ARCHETYPE_PHYS : PH_ARCHETYPE_BASE;
         return LoadOrCreate(bound, name, g_phDefaultDensity, type);
@@ -270,7 +228,7 @@ phArchetypeMgr::Entry* phArchetypeMgr::AllocateEntry(const char* name) {
         const uint32_t size = static_cast<uint32_t>(strlen(name)) + 1;
         char* copy;
         {
-            BaseHeapScope heap;
+            phBaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
             copy = static_cast<char*>(rage_Alloc(size));
             entry->m_pName = AddressOf(copy);
@@ -310,7 +268,7 @@ bool phArchetypeMgr::Remove(int index) {
     const bool removed = rage_6D50(phGuestPtr(m_pNameMap), phGuestPtr<const char>(entry->m_pName));
     if (removed) {
         {
-            BaseHeapScope heap;
+            phBaseHeapScope heap;
             rage_free(phGuestPtr(entry->m_pName));
         }
         entry->m_pName = 0;
@@ -376,8 +334,9 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const void* bound,
     case PH_BOUND_OCTREE:
     case PH_BOUND_QUADTREE: {
         const phBoundGeometryLayout* mesh = static_cast<const phBoundGeometryLayout*>(bound);
-        ph_1C18(0, phGuestPtr<const phVec4>(mesh->m_pVertices), phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
-                mesh->m_polygonCount, &mesh->m_cgOffset, &mass, &inertia.x, 0, 0, density);
+        phMesh_MassAndInertia(density, phGuestPtr<const phVec4>(mesh->m_pVertices),
+                              phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
+                              static_cast<int>(mesh->m_polygonCount), &mesh->m_cgOffset, &mass, &inertia.x);
         break;
     }
     case PH_BOUND_COMPOSITE: {
