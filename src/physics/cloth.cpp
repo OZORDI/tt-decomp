@@ -12,6 +12,7 @@
 
 extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" float g_hitVectorFlip[4];                         // @ 0x82606750  zero
 
 using rage::phClothArray;
 using rage::phVerletCloth;
@@ -70,7 +71,8 @@ void phClothVerletBehavior::Update(float timeStep) {
     const float previousRadius = m_pCloth->m_radius.x;
     m_pCloth->Update(timeStep, &m_instances, &m_colliders);
     m_pCloth->UpdateSphere();
-    Reset();
+    ClearArray(&m_instances);
+    ClearArray(&m_colliders);
 
     const float radius = m_pCloth->m_radius.x;
     // w of the axes is not set in the original.
@@ -81,8 +83,7 @@ void phClothVerletBehavior::Update(float timeStep) {
     *reinterpret_cast<float*>(static_cast<uint8_t*>(bound) + 0x08) = radius;
     *reinterpret_cast<phVec4*>(static_cast<uint8_t*>(bound) + 0x70) = phSplat(radius);
     phGuestVCall<37>(bound);  // recalculate extents
-    const phVec4 zero = phSplat(0.0f);  // @ 0x82606750
-    phGuestVCall<6, void, const phVec4*>(bound, &zero);  // set centroid offset
+    phGuestVCall<6, void, const phVec4*>(bound, reinterpret_cast<const phVec4*>(g_hitVectorFlip));  // set centroid offset
 
     static_cast<phLevelNew*>(g_pPhLevel)->UpdateRadius(m_pInst->m_levelIndex, previousRadius);
 }
