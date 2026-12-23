@@ -91,6 +91,7 @@ struct displaySettings {
     uint8_t m_unk000[0x200];
     int32_t m_aspectMode;    // +0x200  0 = 1:1, 1 = 4:3, 2 = 8:7, 3 = 16:9
     float   m_aspectScale;   // +0x204
+    float   m_refreshRate;   // +0x208
 };
 
 /** displaySettings::m_aspectMode for an aspect ratio, or -1. Inlined in shShell::Start. */
