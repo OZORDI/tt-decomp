@@ -15,13 +15,13 @@ namespace rage {
 namespace {
 
 constexpr int kHeaderBits = 48;
-constexpr int kWord0Bit = 0;
+constexpr int kSequenceBit = 0;
 constexpr int kFlagsBit = 16;
 constexpr int kByteLengthBit = 32;
 constexpr int kHeaderFieldBits = 16;
 
-constexpr uint32_t kFlag16 = 0x8000;
-constexpr uint32_t kFlag17 = 0x4000;
+constexpr uint32_t kReliableFlag = 0x8000;
+constexpr uint32_t kBroadcastFlag = 0x4000;
 constexpr uint32_t kValue14Mask = 0x3FFF;
 
 bool HasHeader(const netBitBuffer& buffer) {
@@ -102,29 +102,34 @@ uint32_t netBitBuffer::GetHeaderByteLength() {
     return HasHeader(*this) ? PeekHeaderField(*this, kByteLengthBit) : 0;
 }
 
-/** netBitBuffer::GetHeaderWord0 @ 0x82238848 | size: 0x74 */
-uint16_t netBitBuffer::GetHeaderWord0() {
-    return HasHeader(*this) ? static_cast<uint16_t>(PeekHeaderField(*this, kWord0Bit)) : 0;
+void netBitBuffer::SetHeaderSequence(uint16_t sequence) {
+    EnsureHeader();
+    PokeHeaderField(*this, kSequenceBit, sequence);
 }
 
-/** netBitBuffer::SetHeaderFlag16 @ 0x822388C0 | size: 0x80 */
-void netBitBuffer::SetHeaderFlag16(bool flag) {
-    SetHeaderFlag(*this, kFlag16, flag);
+/** netBitBuffer::GetHeaderSequence @ 0x82238848 | size: 0x74 */
+uint16_t netBitBuffer::GetHeaderSequence() {
+    return HasHeader(*this) ? static_cast<uint16_t>(PeekHeaderField(*this, kSequenceBit)) : 0;
 }
 
-/** netBitBuffer::GetHeaderFlag16 @ 0x82238940 | size: 0x8C */
-bool netBitBuffer::GetHeaderFlag16() {
-    return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kFlag16) != 0;
+/** netBitBuffer::SetHeaderReliable @ 0x822388C0 | size: 0x80 */
+void netBitBuffer::SetHeaderReliable(bool isReliable) {
+    SetHeaderFlag(*this, kReliableFlag, isReliable);
 }
 
-/** netBitBuffer::SetHeaderFlag17 @ 0x822389D0 | size: 0x80 */
-void netBitBuffer::SetHeaderFlag17(bool flag) {
-    SetHeaderFlag(*this, kFlag17, flag);
+/** netBitBuffer::IsHeaderReliable @ 0x82238940 | size: 0x8C */
+bool netBitBuffer::IsHeaderReliable() {
+    return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kReliableFlag) != 0;
 }
 
-/** netBitBuffer::GetHeaderFlag17 @ 0x82238A50 | size: 0x8C */
-bool netBitBuffer::GetHeaderFlag17() {
-    return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kFlag17) != 0;
+/** netBitBuffer::SetHeaderBroadcast @ 0x822389D0 | size: 0x80 */
+void netBitBuffer::SetHeaderBroadcast(bool isBroadcast) {
+    SetHeaderFlag(*this, kBroadcastFlag, isBroadcast);
+}
+
+/** netBitBuffer::IsHeaderBroadcast @ 0x82238A50 | size: 0x8C */
+bool netBitBuffer::IsHeaderBroadcast() {
+    return HasHeader(*this) && (PeekHeaderField(*this, kFlagsBit) & kBroadcastFlag) != 0;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -177,6 +182,22 @@ bool netBitBuffer::AppendFloat(float value) {
 int netBitBuffer::AppendString(const char* text) {
     EnsureHeader();
     const int written = WriteString(text);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** netBitBuffer::AppendU64 @ 0x823DD1F0 | size: 0x68 */
+bool netBitBuffer::AppendU64(uint64_t value) {
+    EnsureHeader();
+    const bool written = WriteU64(value);
+    UpdateByteLength(*this);
+    return written;
+}
+
+/** Returns the number of bits written. */
+int netBitBuffer::AppendBits(const void* source, int sourceBit, int bitCount) {
+    EnsureHeader();
+    const int written = WriteBitRange(source, sourceBit, bitCount);
     UpdateByteLength(*this);
     return written;
 }

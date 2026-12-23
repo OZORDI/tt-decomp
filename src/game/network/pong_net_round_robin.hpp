@@ -26,7 +26,7 @@ public:
     void Update() override;                                    // [2] @ 0x823A1E98
     void Reset() override;                                     // [3] @ 0x823A09B0
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823A04D8
-    int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823A2370
+    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823A2370
     void RequestGameModeData() override;                       // [9] @ 0x823A2778
     bool IsFinished() const override { return m_pData->IsFinished(); }   // [10] @ 0x823A2830
     bool CanContinue() const override;                         // [11] @ 0x823A2868
@@ -38,6 +38,19 @@ public:
     void OnNextMatch(NextMatchMessage& message) override;      // [20] @ 0x823A30D0
     void OnForfeit(ForfeitMatchMessage& message, bool isMessage) override;   // [22] @ 0x823A31A0
     void OnSpectatorForfeit(void* gamer) override;             // [23] @ 0x823A3808
+
+    /** Forgets the last tournament and chooses the matches of a new one. Expanded inline in the original. */
+    void Prepare(int playerCount) {
+        m_pData->Reset();
+        m_pData->m_playerCount = playerCount;
+        m_pData->m_roundCount = playerCount - 1;
+        m_pData->m_matchesPerRound = playerCount / 2;
+        m_pData->ArrangeMatches();
+        m_isNextSenderHost = false;
+        m_nextOpponent = -1;
+        m_nextMatch = -1;
+    }
+    const netRoundRobinData& GetData() const { return *m_pData; }
 
 private:
     using Match = netRoundRobinData::Match;

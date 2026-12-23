@@ -9,24 +9,14 @@
 #include <cstdint>
 
 #include "game/network/pong_net_message_data.hpp"
+#include "rage/network/net_channel.hpp"
 
-/** Settings of a connection. Times are in milliseconds. */
+/** Settings of a connection. */
 class snConnectionPolicies {
 public:
     virtual ~snConnectionPolicies() = default;   // [0] @ 0x823083F8, shared
 
-    struct Values {
-        int32_t m_retransTimeout = 200;      // +0x00
-        int32_t m_connectTimeout = 1000;     // +0x04
-        int32_t m_maxRetries = 10;           // +0x08
-        int32_t m_keepAliveInterval = 1000;  // +0x0C
-        int32_t m_qosInterval = 1000;        // +0x10
-        uint8_t m_unk14Bit7 : 1;             // +0x14  set
-        uint8_t m_unk14Bit6 : 1;             //        clear
-        uint8_t m_unk14Rest : 6;             //        never written
-
-        Values() : m_unk14Bit7(1), m_unk14Bit6(0) {}
-    };
+    using Values = rage::netChannelPolicies;
 
     Values m_values;                         // +0x04
 };

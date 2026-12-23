@@ -25,7 +25,7 @@ public:
     void Update() override;                                    // [2] @ 0x823A53B0
     void Reset() override;                                     // [3] @ 0x823A4490
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823A4258
-    int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823A5598
+    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823A5598
     void RequestGameModeData() override;                       // [9] @ 0x823A58C0
     bool IsFinished() const override { return m_isFinished; }  // [10] @ 0x823A5970
     bool CanContinue() const override;                         // [11] @ 0x823A5978
@@ -35,6 +35,11 @@ public:
     void WriteStats() override;                                // [17] @ 0x823A46C8
     void OnForfeit(ForfeitMatchMessage& message, bool isMessage) override;   // [22] @ 0x823A5F18
     void OnSpectatorForfeit(void* gamer) override;             // [23] @ 0x823A6030
+
+    // Numbers in the first session, -1 before the end of the match
+    int GetWinner() const { return m_winner; }
+    int GetLoser() const { return m_loser; }
+    const MatchScore& GetScore() const { return m_score; }
 
 private:
     /** Gets the answer to RequestGameModeData. @ 0x823A8420, body @ 0x823A5908 */

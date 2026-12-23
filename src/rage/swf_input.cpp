@@ -5,35 +5,37 @@
 
 #include "rage/swf_internal.hpp"
 
-namespace rage {
-
-/** State of one controller, 0x24 bytes. */
-struct ControllerInput {
-    uint8_t m_unk00[0x1C];
-    uint8_t m_bConnected;           // +0x1C
-    uint8_t m_unk1D[7];
-};
-
-}  // namespace rage
-
-extern "C" rage::ControllerInput lbl_82619AF0[4];               // @ 0x82619AF0
+#include "rage/io_pad.hpp"
 
 namespace rage {
 
 struct ButtonSource {
-    int32_t m_source;               // see ioMapper
+    int32_t m_source;               // see ioMapper::Source
     uint32_t m_parameter;
     int32_t m_button;
 };
 
 /** What the 17 buttons of a controller are read from. @ 0x82029278 */
 static const ButtonSource s_buttonSources[] = {
-    {3, 0x0001, 16},
-    {6, 0x8000, 3},  {6, 0x2000, 1}, {6, 0x1000, 0}, {6, 0x4000, 2},
-    {6, 0x0040, 5},  {6, 0x0080, 14}, {6, 0x0010, 15}, {6, 0x0020, 4},
-    {6, 0x0100, 4},  {6, 0x0800, 12},
-    {9, 6, 3},       {9, 7, 1},      {9, 4, 0},      {9, 5, 2},
-    {6, 0x0004, 6},  {6, 0x0001, 8}, {6, 0x0008, 7}, {6, 0x0002, 9},
+    {ioMapper::MOUSE_ALL_BUTTONS, 1, 16},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::DPAD_LEFT, 3},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::DPAD_RIGHT, 1},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::DPAD_UP, 0},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::DPAD_DOWN, 2},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::BUTTON_A, 5},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::BUTTON_X, 14},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::BUTTON_Y, 15},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::BUTTON_B, 4},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::BUTTON_BACK, 4},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::BUTTON_START, 12},
+    {ioMapper::PAD_AXIS, ioMapper::LEFT_LEFT, 3},
+    {ioMapper::PAD_AXIS, ioMapper::LEFT_RIGHT, 1},
+    {ioMapper::PAD_AXIS, ioMapper::LEFT_UP, 0},
+    {ioMapper::PAD_AXIS, ioMapper::LEFT_DOWN, 2},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::LEFT_SHOULDER, 6},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::LEFT_TRIGGER, 8},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::RIGHT_SHOULDER, 7},
+    {ioMapper::PAD_ALL_BUTTONS, ioPad::RIGHT_TRIGGER, 9},
 };
 
 struct KeySource {
@@ -81,7 +83,7 @@ swfINPUT::swfINPUT() : m_deviceCount(kDeviceCount), m_noButton{} {
 /** swfINPUT::Update @ 0x822EAC20 | size: 0x68 */
 void swfINPUT::Update() {
     for (int device = 0; device < m_deviceCount; ++device) {
-        if (lbl_82619AF0[device].m_bConnected != 0) {
+        if (g_ioPads[device].m_bConnected) {
             m_pMappers[device]->Update();
         }
     }
@@ -89,7 +91,7 @@ void swfINPUT::Update() {
 
 /** swfINPUT::GetKey @ 0x823FB188 | size: 0x68 */
 ButtonState* swfINPUT::GetKey(int key) {
-    if (m_keys[key].m_button != -1 && lbl_82619AF0[m_keys[key].m_device].m_bConnected != 0) {
+    if (m_keys[key].m_button != -1 && g_ioPads[m_keys[key].m_device].m_bConnected) {
         return &m_pButtons[m_keys[key].m_device][m_keys[key].m_button];
     }
     return &m_noButton;

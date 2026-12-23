@@ -15,7 +15,7 @@
 struct ButtonState {
     uint8_t m_current;      // +0x00
     uint8_t m_previous;     // +0x01
-    uint8_t m_unk02;        // +0x02
+    uint8_t m_stamp;        // +0x02  of the last update, see ioMapper::Update
     uint8_t m_flip;         // +0x03  XORed into both samples before the test
 
     /** The current sample as an axis, -1 to 1. @ 0x821E00D8 */

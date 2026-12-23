@@ -39,6 +39,11 @@ public:
     /** Adds a field without a value. Returns its index, or kInvalidIndex. @ 0x82371EC0 */
     int AddField(uint32_t id, uint8_t type);
     int GetFieldCount() const { return m_count; }        // @ 0x82371F60
+    /** Forgets the fields as well. Inlined in the original. */
+    void Clear() {
+        m_count = 0;
+        m_setFields = 0;
+    }
     /** Forgets all values, but keeps the fields. Inlined in the original. */
     void SetAllNil() { m_setFields = 0; }
     /** True if a field exists and has no value. @ 0x82371F78 */

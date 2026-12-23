@@ -8,6 +8,7 @@
 #include "data/player_slots.hpp"
 #include "match/pong_states_internal.hpp"
 #include "match/render_thread.hpp"
+#include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
 
 extern uint8_t g_creditsRollVisible;                // @ 0x8260660E  set when the credits follow a match

@@ -246,8 +246,9 @@ uint32_t XSessionEnd(uint32_t handle, XOVERLAPPED* overlapped)
 
 /** XSessionSearchEx @ 0x8256A4E0 | size: 0xF8 */
 uint32_t XSessionSearchEx(uint32_t procedure, uint32_t user, uint32_t resultCount, uint32_t userCount,
-                          uint16_t propertyCount, uint16_t contextCount, const void* properties,
-                          const void* contexts, uint32_t* resultSize, uint32_t* results,
+                          uint16_t propertyCount, uint16_t contextCount, const XUSER_PROPERTY* properties,
+                          const XUSER_CONTEXT* contexts, uint32_t* resultSize,
+                          XSESSION_SEARCHRESULT_HEADER* results,
                           XOVERLAPPED* overlapped)
 {
     /* Sizes of a result without and with all of its properties. */
@@ -261,11 +262,11 @@ uint32_t XSessionSearchEx(uint32_t procedure, uint32_t user, uint32_t resultCoun
             const void* properties;
             const void* contexts;
             uint32_t resultSize;
-            uint32_t* results;
+            void* results;
             uint32_t userCount;
         } arguments = {procedure, user, resultCount, propertyCount, contextCount,
                        properties, contexts, *resultSize, results, userCount};
-        *results = 0;
+        results->dwSearchResults = 0;
         const int32_t status = XMsgStartIORequest(kLiveApp, kSessionSearch, overlapped, &arguments,
                                                   sizeof(arguments));
         if (status >= 0) {

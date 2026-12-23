@@ -14,6 +14,7 @@
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_statistics.hpp"
+#include "game/network/pong_network.hpp"
 #include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
 
@@ -23,7 +24,6 @@ extern const char* g_optionAlwaysWriteStats[4];   // @ 0x825D0FC8 — name, valu
 }
 extern void* g_pShell;                        // @ 0x825EAB30  the game loop
 
-void pongLiveManager_EndSession(void* manager);   // @ 0x823ADD68
 
 using rage::netBitBuffer;
 
@@ -196,7 +196,7 @@ void PongNetRoundRobinCoordinator::UpdateFinalize() {
         nop_8240E6D0("UpdateFinalize() -- Tournament outcome is known, write stats/scores!");
         WriteStats();
         WriteRelativeScores();
-        pongLiveManager_EndSession(GetSessionManager());
+        static_cast<pongLiveManager*>(GetSessionManager())->EndSession();
         m_isFinalized = true;
         nop_8240E6D0("UpdateFinalize() -- Tournament finalized!!");
     }
@@ -406,10 +406,10 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
 }
 
 /** PongNetRoundRobinCoordinator::OnMessage @ 0x823A2370 | size: 0x408 */
-int PongNetRoundRobinCoordinator::OnMessage(void* unk, int connection, netBitBuffer& buffer) {
+int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetHeaderValue14();
-    if (PongNetGameModeCoordinator::OnMessage(unk, connection, buffer) == kHandled) {
+    if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
         return kHandled;
     }
     if (buffer.m_numBits >= kHeaderBits) {
@@ -460,7 +460,7 @@ int PongNetRoundRobinCoordinator::OnMessage(void* unk, int connection, netBitBuf
 
 /** PongNetRoundRobinCoordinator::RequestGameModeData @ 0x823A2778 | size: 0x48 */
 void PongNetRoundRobinCoordinator::RequestGameModeData() {
-    m_pRequester->StartRequest(RoundRobinDataMessage::s_type.m_id, {this, &OnTournamentData});
+    m_pRequester->StartRequest(RoundRobinDataMessage::s_type.m_id, kSpectatorSession, {this, &OnTournamentData});
 }
 
 /** PongNetRoundRobinCoordinator::OnTournamentData @ 0x823A27C0 | size: 0x70 */

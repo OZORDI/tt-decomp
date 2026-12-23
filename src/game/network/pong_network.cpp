@@ -153,26 +153,8 @@ void SetMemberPolicies(void* manager) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Gamers
+// Names other files need. The first one is not decompiled.
 // ─────────────────────────────────────────────────────────────────────────────
-
-/** ReadGamerName @ 0x823F3EE8 | size: 0x6C. A name of up to 16 characters and a 64-bit number. */
-bool ReadGamerName(netBitBuffer& buffer, netGamerName& gamer) {
-    return buffer.ReadString(gamer.m_name) > 0 && buffer.ReadU64(&gamer.m_unk10);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Names other files need. The first two are not decompiled.
-// ─────────────────────────────────────────────────────────────────────────────
-
-/**
- * 0x8221EFB8 | size: 0x80. Not network code: it updates four objects of 0x24
- * bytes at 0x82619AF0 with 0x8221FA50, then calls up to four functions from the
- * table at 0x825F2E18.
- */
-extern "C" void SinglesNetworkClient_TickAll(void) {
-    // TODO: needs 0x8221FA50
-}
 
 /**
  * 0x821C4FB0 | size: 0xDC. Not network code: unless the flag at +0x27F0 is set,

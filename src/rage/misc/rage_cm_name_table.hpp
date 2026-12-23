@@ -25,10 +25,33 @@ uint32_t cmHashName(const char* pName, uint32_t unused);  // @ 0x82165388
 template <typename T>
 class cmNameTable {
 public:
+    /** An empty table is sorted, but only Insert keeps it so. */
+    explicit cmNameTable(bool isSorted = false) : m_isSorted(isSorted) {}
+
     void Add(const char* pName, const T& value) {
         const uint32_t hash = cmHashName(pName, 0);
         m_isSorted = false;
         m_entries.Append(16) = {hash, value};
+    }
+
+    /** Puts a value at its place in a sorted table, or replaces the one with this name. */
+    void Insert(const char* const& pName, const T& value) {
+        const uint32_t hash = cmHashName(pName, 0);
+        int32_t position = 0;
+        for (int32_t i = 0; i < m_entries.GetCount(); ++i) {
+            if (m_entries[i].m_hash == hash) {
+                m_entries[i].m_value = value;
+                return;
+            }
+            if (m_entries[i].m_hash < hash) {
+                position = i + 1;
+            }
+        }
+        m_entries.Append(16);
+        for (int32_t i = m_entries.GetCount() - 1; i > position; --i) {
+            m_entries[i] = m_entries[i - 1];
+        }
+        m_entries[position] = {hash, value};
     }
 
     void Sort() {
@@ -57,7 +80,7 @@ private:
         T        m_value;  // +0x04
     };
 
-    bool           m_isSorted = false;  // +0x00
+    bool           m_isSorted;          // +0x00
     atArray<Entry> m_entries;           // +0x04  its Append is 0x82261660
 };
 

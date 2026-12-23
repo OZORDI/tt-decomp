@@ -5,6 +5,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 
 #include <cstring>
+#include <initializer_list>
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net.hpp"
@@ -21,12 +22,16 @@ namespace {
 
 constexpr int kData = 0xA5C;
 constexpr int kChanges = 0x1C8;   // of netGamerChange
+constexpr int kIsShared = 0x1C7;  // bool, false while the data of another console is taken over
 constexpr int kMaxSessionGamers = 32;
+
+/** Totals of a gamer in the leaderboards, see pongLiveManager.cpp. */
+constexpr int kTotals = 0xAC4;
+constexpr int kTotalCount = 6;
 
 /** Marks the data as changed if the gamer takes part in a session. */
 void MarkChanged(void* gamer, uint32_t change) {
     constexpr int kIndex = 0x24;          // -1 for a gamer who is not signed in; a conclusion from the use
-    constexpr int kIsShared = 0x1C7;
     if (Field<int32_t>(gamer, kIndex) >= 0 && Field<uint8_t>(gamer, kIsShared) != 0) {
         Field<uint32_t>(gamer, kChanges) |= change;
     }
@@ -93,7 +98,7 @@ bool IsSessionGamer(void* gamer) {
 }
 
 /** IsWatching @ 0x823B5828 | size: 0x68 */
-static bool IsWatching(void* gamer) {
+bool IsWatching(void* gamer) {
     return GetGamerValue(gamer, kGamerRole) == kRoleSpectatorOnly;
 }
 
@@ -109,6 +114,23 @@ void SetGamerRole(void* gamer, int32_t role) {
         }
     } else {
         PongNet::Get()->SetConnectionPolicies(FindGamerConnection(gamer), role != kRolePlayer);
+    }
+}
+
+/** SetGamerCharacter @ 0x823B4690 | size: 0x128 */
+void SetGamerCharacter(void* gamer, int32_t character, int32_t variation) {
+    if (GetGamerValue(gamer, kGamerCharacter) != character) {
+        SetGamerValue(gamer, kGamerCharacter, character);
+    }
+    if (GetGamerValue(gamer, kGamerVariation) != variation) {
+        SetGamerValue(gamer, kGamerVariation, variation);
+    }
+}
+
+/** SetGamerUnk41 @ 0x823B4C88 | size: 0xA0 */
+void SetGamerUnk41(void* gamer, int32_t value) {
+    if (GetGamerValue(gamer, kGamerUnk41) != value) {
+        SetGamerValue(gamer, kGamerUnk41, value);
     }
 }
 
@@ -140,12 +162,11 @@ bool IsSpectator(void* gamer) {
 /** IsGamerConnected @ 0x823B49A0 | size: 0x78 */
 bool IsGamerConnected(void* gamer) {
     const int connection = FindGamerConnection(gamer);
-    return connection != kNoConnection && IsConnectionOpen(GetConnections(), connection);
+    return connection != kNoConnection && GetConnections()->IsOpen(connection);
 }
 
 /** WriteGamerChanges @ 0x823B4F78 | size: 0x3BC. The block gets the changes as its tag. */
 void WriteGamerChanges(void* gamer, netDataBlock& block) {
-    constexpr int kStatistics = 0xAC4, kStatisticsSize = 0x18;
     // In the order of their bits. All but the last are sent as single bytes.
     static constexpr netGamerValue kValues[] = {
         kSpectatorCount, kGamerRole,    kMatchIndex, kSpectatorIndex, kGamerCharacter,
@@ -162,8 +183,55 @@ void WriteGamerChanges(void* gamer, netDataBlock& block) {
         block.Append(static_cast<int8_t>(value.m_change == kIsPlayingChanged ? number != 0 : number));
     }
     if ((changes & kGamerStatisticsChanged) != 0) {
-        block.AppendBytes(&Field<uint8_t>(gamer, kStatistics), kStatisticsSize);
+        block.AppendBytes(&Field<uint8_t>(gamer, kTotals), kTotalCount * sizeof(int32_t));
     }
+}
+
+/** ReadGamerChanges @ 0x823B5338 | size: 0x410 */
+void ReadGamerChanges(void* gamer, const netDataBlock& block) {
+    const auto changes = static_cast<uint32_t>(static_cast<int32_t>(block.m_tag));
+    auto& isShared = Field<uint8_t>(gamer, kIsShared);
+    const uint8_t wasShared = isShared;
+    isShared = 0;
+
+    const uint8_t* bytes = block.m_data;
+    const auto takeSigned = [&bytes] { return static_cast<int32_t>(static_cast<int8_t>(*bytes++)); };
+    if ((changes & kSpectatorCountChanged) != 0) {
+        SetGamerValue(gamer, kSpectatorCount, *bytes++);
+    }
+    if ((changes & kGamerRoleChanged) != 0) {
+        SetGamerRole(gamer, *bytes++);
+    }
+    for (const netGamerValue& value : {kMatchIndex, kSpectatorIndex}) {
+        if ((changes & value.m_change) != 0) {
+            const int32_t index = takeSigned();
+            if (GetGamerValue(gamer, value) != index) {
+                SetGamerValue(gamer, value, index);
+            }
+        }
+    }
+    if ((changes & kGamerCharacterChanged) != 0) {
+        const int32_t character = takeSigned();
+        SetGamerCharacter(gamer, character, GetGamerVariation(gamer));
+    }
+    if ((changes & kGamerVariationChanged) != 0) {
+        const int32_t variation = takeSigned();
+        SetGamerCharacter(gamer, GetGamerCharacter(gamer), variation);
+    }
+    if ((changes & kGamerUnk41Changed) != 0) {
+        SetGamerUnk41(gamer, *bytes++);
+    }
+    if ((changes & kIsPlayingChanged) != 0) {
+        SetPlaying(gamer, *bytes++ != 0);
+    }
+    if ((changes & kTournamentMatchChanged) != 0) {
+        SetTournamentMatch(gamer, takeSigned());
+    }
+    if ((changes & kGamerStatisticsChanged) != 0) {
+        std::memcpy(&Field<uint8_t>(gamer, kTotals), bytes, kTotalCount * sizeof(int32_t));
+        MarkChanged(gamer, kGamerStatisticsChanged);
+    }
+    isShared = wasShared;
 }
 
 /** GetSpectatorCount @ 0x823B4C30 | size: 0x54 */
@@ -259,9 +327,9 @@ static bool IsListed(int list, int playerCount, int index) {
 }
 
 /** The player with a number in the list of PlayerCacheMessage. */
-static const netCachedPlayer* FindCachedPlayer(int index) {
+static netCachedPlayer* FindCachedPlayer(int index) {
     constexpr int kCache = 0x1DCE0;
-    const auto& cache = Field<netPlayerCache>(GetSessionManager(), kCache);
+    auto& cache = Field<netPlayerCache>(GetSessionManager(), kCache);
     for (int i = 0; i < cache.m_playerCount; ++i) {
         if (cache.m_players[i].m_unk28 == index) {
             return &cache.m_players[i];
@@ -328,6 +396,17 @@ void* FindGamerWithConnection(int connection) {
 void* GetOpponentGamer() {
     constexpr int kOpponentIndex = 0x1F4B4;
     return GetSessionGamer(0, Field<int32_t>(GetSessionManager(), kOpponentIndex));
+}
+
+/** GetOpponentId @ 0x823ACF68 | size: 0xB8 */
+netGamerId* GetOpponentId() {
+    constexpr int kOpponentIndex = 0x1F4B4;
+    const int index = Field<int32_t>(GetSessionManager(), kOpponentIndex);
+    if (void* gamer = GetSessionGamer(0, index)) {
+        return &GamerId(gamer);
+    }
+    netCachedPlayer* const player = FindCachedPlayer(index);
+    return player != nullptr ? &player->m_gamer : nullptr;
 }
 
 bool IsMatchSessionMember(void* gamer) {

@@ -5,13 +5,15 @@
 
 #include "replay_data.hpp"
 
+#include "game/match/post_point_mgr.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "gd_pattern_set.hpp"
 #include "rage/sys_thread.h"
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
 
 extern "C" void nop_8240E6D0(const char* format, ...);
-void util_CE00(void* pReplay);               // @ 0x821CCE00  tells the sequence after the point about the replay
+extern void* g_pPostPointMgr;                // @ 0x8271A2FC  postPointMgr
 
 namespace {
 
@@ -201,7 +203,7 @@ void gdReplayMgr::Reset() {
     if (m_pSegments != nullptr) {
         m_pSegments->Clear();
     }
-    util_CE00(this);
+    UpdateReplayDecision();
     for (int32_t side = 0; side < 2; side++) {
         m_frame[side] = 0;
         m_clip[side] = 0;
@@ -226,4 +228,23 @@ void gdReplayMgr::Reset() {
     const uint32_t available = useReplayHeap.GetMemoryAvailable();
     nop_8240E6D0("[REPLAYMGR] Heap size after Reset() = %d bytes = %.3fK", useReplayHeap.GetMemoryAvailable(),
                  ToKilobytes(available));
+}
+
+/** gdReplayMgr::RequestReplay @ 0x821CCD78 | size: 0x88 */
+void gdReplayMgr::RequestReplay(int32_t player) {
+    constexpr uint32_t kReplayRequested = 0x84C;
+    constexpr uint32_t kTargets = 0xC0;
+    if (m_unk68CFC || m_unk68CFD) {
+        return;
+    }
+    m_unk68CFD = true;
+    m_unk68D00 = player;
+    UpdateReplayDecision();
+    PostGameMessage(kReplayRequested, kTargets, 0, nullptr);
+}
+
+/** gdReplayMgr::UpdateReplayDecision @ 0x821CCE00 | size: 0xE8 */
+void gdReplayMgr::UpdateReplayDecision() const {
+    const bool isWanted = m_unk68CFC || m_unk68CFD || m_unk68CFB;
+    static_cast<postPointMgr*>(g_pPostPointMgr)->m_replay.Set(isWanted && HasSegments(), m_unk68D00);
 }

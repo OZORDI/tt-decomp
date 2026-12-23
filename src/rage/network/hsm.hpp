@@ -120,8 +120,12 @@ public:
     void SetTimeout(int milliseconds);
     /** No longer calls Update of this state. @ 0x823ED3B0 */
     void StopUpdates();
+    /** Gives an event to the machine. One copy per type in the original. */
+    template <class Event> void Post(const Event& event);
     /** Goes from this state, one of the current ones, to another state. Inlined in the original. */
     void GoTo(hsmStateBase& target);
+    /** Does something between leaving the old and entering the new states. Inlined in the original. */
+    template <class Action> void GoTo(hsmStateBase& target, Action action);
 
     hsmContext* m_pContext = nullptr;    // +0x04
     hsmStateBase* m_pParent = nullptr;   // +0x08
@@ -149,6 +153,8 @@ public:
 
     /** Events cannot be dispatched during a transition. */
     bool IsInTransition() const { return m_transitionDepth > 0; }
+    /** The event that is being dispatched. */
+    const hsmEvent* GetEvent() const { return m_pEvent; }
     /** Posts an event for the next call of Update. Inlined in the original. */
     template <class Event> bool Post(const Event& event) { return m_pQueue->Post(event); }
 
@@ -160,6 +166,11 @@ protected:
 
     /** The state that contains both, and is neither of them. @ 0x823ED418 */
     static hsmStateBase* FindCommonParent(hsmStateBase* a, hsmStateBase* b);
+    /** The first transition. Inlined in the original. */
+    void EnterRoot() {
+        Leave(nullptr, m_pRoot);
+        Enter(nullptr, m_pRoot);
+    }
     void EnterChild();
 
     hsmStateBase* m_pRoot = nullptr;                   // +0x04
@@ -175,6 +186,17 @@ protected:
     IntrusiveList<hsmActiveLink, &hsmActiveLink::m_links> m_activeLinks;   // +0x5C
     uint8_t m_isTimeoutSet : 1 = 0;                    // +0x68  bit 7
 };
+
+template <class Event> void hsmStateBase::Post(const Event& event) {
+    GetContext()->Post(event);
+}
+
+template <class Action> void hsmStateBase::GoTo(hsmStateBase& target, Action action) {
+    hsmContext* context = GetContext();
+    context->Leave(this, &target);
+    action();
+    context->Enter(this, &target);
+}
 
 /**
  * State of a machine that is part of a session. rage::hsmState<Session, Machine>; the machine is
@@ -193,10 +215,24 @@ public:
         hsmStateBase::Reset();
     }
 
+    /** Prepares the root state and all below it. Inlined in the original. */
+    void InitRoot(Session* session, Machine* self) {
+        m_pContext = session;
+        m_pSession = session;
+        m_pMachine = self;
+        AddChildren();
+    }
+
     Session* m_pSession = nullptr;   // +0x10
     Machine* m_pMachine = nullptr;   // +0x14
 
 protected:
+    /** Does nothing if AddChild() was not called. Inlined in the original. */
+    static void ResetChild(hsmStateBase& child) {
+        if (child.m_pParent != nullptr) {
+            child.Reset();
+        }
+    }
     void AddChild(hsmState& child) {   // @ 0x823EF850
         child.m_pContext = m_pSession;
         child.m_pSession = m_pSession;

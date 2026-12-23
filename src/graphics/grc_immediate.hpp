@@ -50,7 +50,8 @@ void grcBegin(int mode, int vertexCount);
 void grcVertex(float x, float y, float z, float normalX, float normalY, float normalZ, uint32_t color,
                float u, float v);
 
-/** Vertex with the current normal, colour and texture coordinates. */
+/** Vertices with the current normal, colour and texture coordinates. */
+void grcVertex3(const float* position);     // @ 0x82379748
 inline void grcVertex2(float x, float y) {
     grcImmediateState& state = g_grcImmediate;
     if (state.m_wantedCount == 0 || state.m_pNextVertex != nullptr) {

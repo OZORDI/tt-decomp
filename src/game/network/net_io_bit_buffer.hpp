@@ -72,20 +72,21 @@ struct netBitBuffer {
     int  ReadBitRange(netBitBuffer* output, int bitCount);  // @ 0x82260C10
 
     // ── message header ──
-    //   bits  0..15  not named; read by GetHeaderWord0
-    //   bit  16      flag, meaning unknown
-    //   bit  17      flag, meaning unknown
+    //   bits  0..15  number of the message, the channel gives it when it sends the message
+    //   bit  16      whether the message is reliable, set together with the number
+    //   bit  17      whether the message is for all consoles in the local network
     //   bits 18..31  14-bit value, 0x3FFF when unset
     //   bits 32..47  message length in bytes, header included
     void     EnsureHeader();                             // @ 0x82238AE0
     void     SetHeaderValue14(uint16_t value);           // @ 0x822386F0
     uint16_t GetHeaderValue14();                         // @ 0x82238758
     uint32_t GetHeaderByteLength();                      // @ 0x822387D8
-    uint16_t GetHeaderWord0();                           // @ 0x82238848
-    void     SetHeaderFlag16(bool flag);                 // @ 0x822388C0
-    bool     GetHeaderFlag16();                          // @ 0x82238940
-    void     SetHeaderFlag17(bool flag);                 // @ 0x822389D0
-    bool     GetHeaderFlag17();                          // @ 0x82238A50
+    void     SetHeaderSequence(uint16_t sequence);       // inlined in the original
+    uint16_t GetHeaderSequence();                        // @ 0x82238848
+    void     SetHeaderReliable(bool isReliable);         // @ 0x822388C0
+    bool     IsHeaderReliable();                         // @ 0x82238940
+    void     SetHeaderBroadcast(bool isBroadcast);       // @ 0x822389D0
+    bool     IsHeaderBroadcast();                        // @ 0x82238A50
 
     // ── message fields: write, then refresh the length in the header ──
     int  AppendBytes(const void* source, int byteCount); // @ 0x820D67C8
@@ -94,6 +95,8 @@ struct netBitBuffer {
     bool AppendBool(bool value);                         // @ 0x820D6918
     bool AppendFloat(float value);                       // @ 0x820D6990
     int  AppendString(const char* text);                 // @ 0x821D9AD8
+    bool AppendU64(uint64_t value);                      // @ 0x823DD1F0
+    int  AppendBits(const void* source, int sourceBit, int bitCount);   // inlined in the original
 
     // ── not in the original as separate functions ──
     bool ReadFloat(float* output) {
@@ -105,5 +108,7 @@ static_assert(sizeof(netBitBuffer) == 0x28, "netBitBuffer is overlaid on guest m
 
 // Allocator given to message buffers. @ 0x825F33CC
 extern datBitBuffer::Allocator* g_pNetMessageBufferAllocator;
+// Allocator of the buffers that are not made for a message. @ 0x825CB9B0
+extern datBitBufferDefaultAllocator g_netDefaultBufferAllocator;
 
 } // namespace rage

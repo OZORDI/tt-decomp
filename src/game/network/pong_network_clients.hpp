@@ -19,11 +19,6 @@ struct Gamer {
     virtual void vfn_5();  // [5] @ 0x823b48c0
 };
 
-// ── pongPresence  [vtable @ 0x82070914] ───
-struct pongPresence {
-    void**      vtable;           // +0x00
-};
-
 // ── PongNetExhibitionCoordinator  [vtable @ 0x8206D4FC] ───
 struct PongNetExhibitionCoordinator {
     // ── virtual methods ──

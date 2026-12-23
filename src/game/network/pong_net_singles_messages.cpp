@@ -69,7 +69,7 @@ void SinglesNetworkClient::UseAndRelay(netBitBuffer& buffer, int flags) {
 /** Drops a message about the movement that comes after a later one. Two parts of OnMessage. */
 template <class Message>
 void SinglesNetworkClient::RelayAndUseMovement(netBitBuffer& buffer) {
-    const uint16_t number = buffer.GetHeaderWord0();
+    const uint16_t number = buffer.GetHeaderSequence();
     if (static_cast<int16_t>(number - m_lastMovement) <= 0) {
         return;
     }
@@ -458,7 +458,7 @@ void SinglesNetworkClient::UsePendingEmote() {
 }
 
 /** SinglesNetworkClient::OnSpectatorConnectRequest @ 0x82395B40 | size: 0x250 */
-void SinglesNetworkClient::OnSpectatorConnectRequest(void* /*unk*/, int connection, netBitBuffer& /*buffer*/) {
+void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& /*buffer*/) {
     void* gamer = pongnet::FindGamerWithConnection(connection);
     if (gamer != nullptr && CanAddSpectator(gamer, connection)) {
         AddSpectatorConnection(gamer);
@@ -518,7 +518,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
 }
 
 /** Messages about the match and its spectators. True if it is one. Part of OnMessage. */
-bool SinglesNetworkClient::OnMatchMessage(int32_t type, void* unk, int connection,
+bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerAddress* from, int connection,
                                           netBitBuffer& buffer) {
     if (type == SkipReplayMessage::s_type.m_id) {
         const PooledMessage<SkipReplayMessage> message;
@@ -547,7 +547,7 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, void* unk, int connectio
         }
         UsePendingEmote();
     } else if (type == SpectatorConnectRequest::s_type.m_id) {
-        OnSpectatorConnectRequest(unk, connection, buffer);
+        OnSpectatorConnectRequest(from, connection, buffer);
     } else if (type == RemoveSpectatorMessage::s_type.m_id || type == SpectatorQuitMessage::s_type.m_id) {
         if (m_spectators.Remove(connection)) {
             pongnet::RemoveOneSpectator();
@@ -561,10 +561,10 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, void* unk, int connectio
 }
 
 /** SinglesNetworkClient::OnMessage @ 0x82394268 | size: 0x1328 */
-int SinglesNetworkClient::OnMessage(void* unk, int connection, netBitBuffer& buffer) {
+int SinglesNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
     const int32_t type = buffer.GetHeaderValue14();
     const bool wasOwner = m_ballOwner.m_isOwner;
-    if (OnMessageBase(unk, connection, buffer) == kHandled) {
+    if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;
     }
     if (connection == kNoConnection) {
@@ -583,7 +583,7 @@ int SinglesNetworkClient::OnMessage(void* unk, int connection, netBitBuffer& buf
             pongnet::GetBallHitManager()->OnMessage(type, hitPlayer);
         }
     } else if (!OnSyncMessage(type, connection, buffer, &result) &&
-               !OnMatchMessage(type, unk, connection, buffer)) {
+               !OnMatchMessage(type, from, connection, buffer)) {
         result = kNotHandled;
     }
     return result;

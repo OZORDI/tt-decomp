@@ -87,6 +87,8 @@ public:
      * @ 0x82369668
      */
     bool SetPresence(int presence, const rlSchema& values);
+    /** The last SetPresence has not been carried out yet. Inlined in the original. */
+    bool IsSettingPresence() const { return m_presenceWorker.IsQueued(); }
     bool HasPrivilege(uint32_t privilege) const;                      // @ 0x82369758
 
     int GetLocalIndex() const { return m_localIndex; }

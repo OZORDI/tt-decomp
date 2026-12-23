@@ -216,11 +216,3 @@ public:
 
     pongLogosContext* m_pContext = nullptr;         // +0x08
 };
-
-// ── rlConcreteStatsView  [2 vtables — template/MI] ──────────────────────────
-struct rlConcreteStatsView {
-    void**      vtable;           // +0x00
-
-    // ── virtual methods ──
-    virtual ~rlConcreteStatsView();                  // [0] @ 0x82336fb0
-};

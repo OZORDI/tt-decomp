@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
+#include "rage/network/sn_session.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -27,7 +28,6 @@ extern void*   g_pInputDataMgr;               // @ 0x8271A31C
 }
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
-void* SinglesNetworkClient_PeerLookupA250(void* gamerMap, const void* gamer);           // @ 0x823EA250
 
 namespace pongnet {
 
@@ -249,27 +249,20 @@ void* GetLocalGamer() {
     return GetLocalGamer(GetLocalGamerIndex());
 }
 
-void* GetSession(int index) {
-    constexpr int kSessionSize = 0x25D0;
+rage::snSession* GetSession(int index) {
     void* manager = GetSessionManager();
     if (index < 0 || index >= Field<int32_t>(manager, 0x3C)) {
         return nullptr;
     }
-    return &Field<uint8_t>(Pointer(manager, 0x38), index * kSessionSize);
-}
-
-// The map of gamers is at +0xEAC. The original does not check for a null session.
-static void* FindGamerNode(void* session, const netGamerId& gamer) {
-    return SinglesNetworkClient_PeerLookupA250(&Field<uint8_t>(session, 0xEAC), &gamer);
+    return static_cast<rage::snSession*>(Pointer(manager, 0x38)) + index;
 }
 
 bool IsGamerInSession(void* session, const netGamerId& gamer) {
-    return FindGamerNode(session, gamer) != nullptr;
+    return static_cast<const rage::snSession*>(session)->HasMember(gamer);
 }
 
 void* FindGamerInSession(void* session, const netGamerId& gamer) {
-    void* node = FindGamerNode(session, gamer);
-    return node != nullptr ? Pointer(node, 0) : nullptr;
+    return static_cast<const rage::snSession*>(session)->FindMember(gamer);
 }
 
 // ── time formatting ─────────────────────────────────────────────────────────

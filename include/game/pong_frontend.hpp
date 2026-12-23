@@ -9,18 +9,8 @@
 #include "ui/hud_front_end.hpp"
 #include "ui/hud_list.hpp"
 
+class pongFrontendLive;
 struct pongFrontendState;
-
-/** Xbox Live side of the front end, 0x19F4 bytes.  [vtable @ 0x8205DEB4] Not lifted. */
-class pongFrontendLive {
-public:
-    pongFrontendLive();                             //      @ 0x822FBA38
-    virtual ~pongFrontendLive();                    // [0]
-
-    void Update(hudFrontEnd* hud);                  //      @ 0x822FBD50
-
-    uint8_t m_unk04[0x19F0];                        // +0x04
-};
 
 /** Leaderboard screen inside the front end.  [vtable @ 0x820629B4, sink vtable @ 0x82062A1C] */
 class pongLeaderboardContext : public pongContextBase, public pongMessageSink {
