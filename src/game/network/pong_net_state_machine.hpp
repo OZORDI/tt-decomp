@@ -92,9 +92,13 @@ public:
     // Values of m_result. The other values have not been found in this class.
     enum Result : int32_t {
         kNoResult = 0,
+        kWaiting = 1,
         kReceived = 2,   // m_onReceived is called
         kFailed = 3,     // the name is a guess from what happens: m_onFailed is called
     };
+
+    /** Asks the other machine for a block of data. The callback gets it, unless Reset is called before. @ 0x823D18B0 */
+    void Request(uint16_t tag, const netCallback& onReceived);
 
     NetDataQuery();                           // @ 0x823D1530
 

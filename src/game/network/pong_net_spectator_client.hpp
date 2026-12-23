@@ -58,7 +58,7 @@ public:
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823CA630
     int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823CAA48
     void OnMatchTimeSync(rage::netBitBuffer& buffer, int connection) override;        // [7] @ 0x823CC3C8
-    bool Start(netGameLogic* logic, int state) override;       // [22] @ 0x823CA4C8
+    bool Start(gmLogic* logic, int state) override;       // [22] @ 0x823CA4C8
 
     /** Starts to watch over a connection. @ 0x823CC2C8 */
     void Connect(int connection);
@@ -72,6 +72,9 @@ public:
     void RemovePendingSkipReplay();                            // @ 0x823CCB20
     void RemovePendingPostPointExit();                         // @ 0x823CCB88
     void RemovePendingEnteringReplay();                        // @ 0x823CCBF0
+    /** Closes the score table as the players have done. The message is there. @ 0x823CCC58 */
+    void UsePendingExitPostGame();
+    void ForgetMatchData();                                    // inlined in the original
 
     /** Whether messages for this connection are possible. @ 0x823CE798 */
     static bool IsConnected(SpectatorNetworkClient* client, int connection);
@@ -98,7 +101,6 @@ public:
     netMatchDataSync m_matchDataSync;             // +0x11B4
 
 private:
-    void ForgetMatchData();                                    // inlined in the original
     void SendToSpectators(PongNetMessage& message, int flags); // those that have the match data
     bool IsMatchRunning() const;                               // inlined in the original
     bool CanUseData(int connection) const;                     // inlined in the original

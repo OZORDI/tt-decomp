@@ -7,6 +7,7 @@
 
 #include "../char_view/char_view_internal.hpp"
 #include "cutscene_internal.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "rage/fiAssetManager.hpp"
 
 extern void* g_pLevelDataManager;           // @ 0x8271A310  CutSceneLevels
@@ -18,15 +19,8 @@ extern void fxAmbientMgr_E958_p39(void* ambientManager, bool isShown, bool unk);
 
 namespace {
 
-// Ids of cut scene messages; see FindCutSceneMessage for the others.
-constexpr uint16_t kMessageSceneStart = 0x2801;
-constexpr uint16_t kMessageSceneEnd = 0x2802;
-constexpr uint16_t kMessageSceneBypass = 0x2803;
-constexpr uint16_t kMessagePlayMatchIntro = 0x2807;
-constexpr uint16_t kMessageEndCurrentScene = 0x280E;
-
 bool IsCutSceneMessage(uint16_t id) {
-    return id > 0x2800 && id < 0x280F;
+    return id >= msgCS::kSceneStart && id <= msgCS::kEndCurCutScene;
 }
 
 }  // namespace
@@ -58,7 +52,7 @@ const CutSceneLevel* GetActiveLevel() {
 // cutScenePlayer
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pg_6E28_h @ 0x82346E28 | size: 0x11C. The scene ends one frame after it has finished. */
+/** cutScenePlayer::Update @ 0x82346E28 | size: 0x11C. The scene ends one frame after it has finished. */
 void cutScenePlayer::Update() {
     if (IsScreenBlocked()) {
         return;
@@ -74,14 +68,14 @@ void cutScenePlayer::Update() {
         m_pScene = nullptr;
         m_isPlaying = false;
         m_animatedPlayer = -1;
-        SendContextMessage(kMessageSceneEnd, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgCS::kSceneEnd, kMessageTargetsUi, 0, 0);
         fxAmbientMgr_E958_p39(g_pAmbientMgr, true, false);
     }
 }
 
 /** cutScenePlayer::OnMessage @ 0x82346F48 | size: 0xE8 */
 void cutScenePlayer::OnMessage(const pongMessage* message) {
-    if (message->m_id == kMessageEndCurrentScene) {
+    if (message->m_id == msgCS::kEndCurCutScene) {
         m_isPlaying = false;
         int32_t isFadeWanted = 0;
         Message_ReadArguments(message, "i", &isFadeWanted);
@@ -171,7 +165,7 @@ void pongCutSceneManager::Load() {
     rage_debugLog("... Cut scene script load done.");
 }
 
-/** atSingleton_8018_fw @ 0x82348018 | size: 0x14C */
+/** pongCutSceneManager::Unload @ 0x82348018 | size: 0x14C */
 void pongCutSceneManager::Unload() {
     for (int i = 0; i < m_sceneCount; ++i) {
         delete m_ppScenes[i];
@@ -197,10 +191,10 @@ void pongCutSceneManager::Unload() {
  * only shown in an arena; elsewhere the scene is reported as left out.
  */
 void pongCutSceneManager::OnMessage(const pongMessage* message) {
-    if (message->m_id == kMessagePlayMatchIntro) {
+    if (message->m_id == msgCS::kPlayCSMatchIntro) {
         const CutSceneLevel* const level = GetActiveLevel();
         if (level == nullptr || level->m_isNonArena) {
-            SendContextMessage(kMessageSceneBypass, kMessageTargetsUi, 0, 0);
+            SendContextMessage(msgCS::kSceneBypass, kMessageTargetsUi, 0, 0);
             return;
         }
     }
@@ -216,13 +210,13 @@ void pongCutSceneManager::OnMessage(const pongMessage* message) {
         player->m_pScene = scene;
         ResetLastCharacterAnimation();
         player->m_pScene->Reset();
-        SendContextMessage(kMessageSceneStart, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgCS::kSceneStart, kMessageTargetsUi, 0, 0);
         player->m_pScene->Play();
         player->m_isPlaying = true;
     }
 }
 
-/** atSingleton_8168_g @ 0x82348168 | size: 0x6F8. The addresses are those of the functions that create the objects. */
+/** pongCutSceneManager::AddActionTypes @ 0x82348168 | size: 0x6F8. The addresses are those of the CreateObject functions. */
 void pongCutSceneManager::AddActionTypes(XmlTree& script) {
     script.AddNodeType<gdCutSceneData>("CutScene");                         // 0x82347040
     script.AddNodeType<gdCSActionDoTogetherData>("DoTogether");             // 0x823470E8

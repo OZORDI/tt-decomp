@@ -79,7 +79,7 @@ void AddPointPatterns(gdPatternBank* pBank) {
     AddPattern(pBank, "PaddleHitThenScoreB_NotAlmostInterestConclude_TimerPointThreeSevenFiveSec", kAll,
                {MatchPaddleHitThenScoreB, MatchTimerPointThreeSevenFiveSec,
                 MatchNotAlmostInterestConcludeExcludeScore});
-    AddPattern(pBank, "Score", kAny, {MatchScore});
+    AddPattern(pBank, "Score", kAny, {MatchAnyScore});
     AddPattern(pBank, "ScoreA", kAny, {MatchScoreA});
     AddPattern(pBank, "ScoreB", kAny, {MatchScoreB});
     AddPattern(pBank, "WindowScore", kAny, {MatchWindowScore});

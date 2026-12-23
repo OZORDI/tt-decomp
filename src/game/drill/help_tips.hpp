@@ -38,6 +38,9 @@ public:
      */
     int FindReviewable(int index, int step, bool wrap) const;
 
+    /** Whether a tip waits in the list of the dialogs. @ 0x821180C8 */
+    static bool IsAnyWaiting();
+
     // the sink base is at +0x04
     XmlTree m_tree;                     // +0x08
     xmlArray<tipDataBase*> m_tips;      // +0x18
@@ -46,7 +49,6 @@ private:
     void OnPointEnded(int player);                                      // @ 0x82117490
 
     static bool CanShow();                                              // @ 0x82117FA8
-    static bool IsAnyWaiting();                                         // @ 0x821180C8
     /** False if the player does not play with a controller or another tip waits. @ 0x82117068 */
     bool Show(int player, int dialogId);
     void OnClosed() __asm__("_pg_7420_w");                              // @ 0x82117420

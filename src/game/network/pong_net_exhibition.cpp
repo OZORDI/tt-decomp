@@ -77,10 +77,6 @@ int OtherPlayerIndex() {
 } // namespace
 
 PongNetExhibitionCoordinator::PongNetExhibitionCoordinator() {
-    // TODO: the constructor of the score, 0x82100B78, is not written. It also sets
-    // up timers behind the score, which are not used here.
-    m_score.m_servesThisGame = -1;
-    m_score.m_unk68 = -1;
     m_score.m_bNoMessages = 1;
 }
 
@@ -316,9 +312,9 @@ void PongNetExhibitionCoordinator::SetScore(bool isHost, const netMatchState& sc
     if (m_isFinalized) {
         return;
     }
-    if (m_score.m_unk68 == 0) {
+    if (m_score.m_matchWinner == 0) {
         FinalizeMatch(LocalPlayerIndex());
-    } else if (m_score.m_unk68 == 1) {
+    } else if (m_score.m_matchWinner == 1) {
         FinalizeMatch(OtherPlayerIndex());
     }
 }

@@ -565,6 +565,11 @@ bool CheckIn(const MessageInfo (&messages)[kCount], int group, uint16_t id, cons
 
 // ── msgBall ────────────────────────────────────────────────────────────────────
 
+/** Its address in the original has not been found. */
+const char* GetMsgBallName(uint16_t id) {
+    return kBallMessages[id - FirstMessageId(kMsgBall)].m_name;
+}
+
 /** @ 0x8225FE98 | size: 0x20 */
 const char* GetMsgBallFormat(uint16_t id) {
     return kBallMessages[id - FirstMessageId(kMsgBall)].m_format;
@@ -883,6 +888,16 @@ FindMessageCallback g_findMessage[kMessageGroupCount] = {
 };
 
 }  // namespace
+
+/** Expanded inline in the original, which has the functions in callback objects @ 0x82619E80. */
+const char* GetMessageName(uint16_t id) {
+    static const char* (*const kGetName[kMessageGroupCount])(uint16_t) = {
+        GetMsgBallName,  GetMsgGameName, GetMsgPlyrName,      GetMsgAudioName,  GetMsgUIName,       GetMsgCSName,
+        GetMsgCrowdName, GetMsgNetName,  GetMsgIntensityName, GetMsgInlineName, GetMsgTrainingName, GetMsgFaceName,
+    };
+    const int group = id >> 11;
+    return group < kMessageGroupCount ? kGetName[group](id) : "UNKNOWN_MESSAGE";
+}
 
 /**
  * GetMessageIdFromName @ 0x8225EA68 | size: 0xD0

@@ -7,20 +7,13 @@
 #include <cstdint>
 
 #include "physics/ph_demo_world.hpp"
+#include "gm_logic.hpp"
 #include "pong_context.hpp"
 
 class hudHUD;
 class hudTrainingHUD;
 class pongGameState;
 class pongHUDLive;
-
-/** The rules a match is played by. msgGame::kSetGameLogicType sets it. */
-enum gameLogicType : int32_t {
-    GAME_LOGIC_NONE = -1,
-    GAME_LOGIC_MATCH = 0,       // gmLogicSinglesMatch
-    GAME_LOGIC_TRAINING = 1,    // gmLogicSwingPractice
-    GAME_LOGIC_SPECTATOR = 2,   // gmLogicSpectator
-};
 
 /** [vtable @ 0x82071B9C], 0x10 bytes. Prepares the world of the match. */
 class pongGame : public pongMessageSink {

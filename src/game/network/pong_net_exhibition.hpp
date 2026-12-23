@@ -53,8 +53,7 @@ private:
     int32_t          m_loser = -1;                             // +0x058
     SpectateRequest* m_pSpectateRequest = nullptr;             // +0x05C
     bool             m_isFinished = false;                     // +0x060
-    MatchScore       m_score = {};                             // +0x064
-    uint32_t         m_unk188[3];                              // +0x188  rest of the score in the original
+    MatchScore       m_score;                                  // +0x064
     bool             m_isFinalized = false;                    // +0x194
 };
 

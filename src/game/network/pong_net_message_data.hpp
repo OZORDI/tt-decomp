@@ -161,18 +161,17 @@ struct netMatchState {
 };
 static_assert(sizeof(netMatchState) == 0x6C, "wrong netMatchState layout");
 
-/** Body of ScoreMessage. */
+/** Body of ScoreMessage: how a point has ended, for the spectators. */
 struct netScoreEvent {
-    int32_t m_unk00 = -1;       // +0x00
-    uint8_t m_unk04 = 0xFF;     // +0x04
-    uint8_t m_unk05 = 0;        // +0x05
-    uint8_t m_unk06 = 0;        // +0x06
-    bool    m_unk07 = false;    // +0x07
-    bool    m_unk08 = false;    // +0x08
-    bool    m_unk09 = false;    // +0x09
-    bool    m_unk0A = false;    // +0x0A
-    int8_t  m_unk0B = -1;       // +0x0B
-    float   m_unk0C = 0.0f;     // +0x0C
+    int32_t m_unk00 = -1;               // +0x00
+    uint8_t m_pointWinner = 0xFF;       // +0x04  0xFF = nobody
+    uint8_t m_points[2] = {};           // +0x05
+    bool    m_isTimeExpired = false;    // +0x07
+    bool    m_isLet = false;            // +0x08
+    bool    m_isReplayChosen = false;   // +0x09
+    bool    m_isEmoteChosen = false;    // +0x0A
+    int8_t  m_emotePlayer = -1;         // +0x0B
+    float   m_postPointDelay = 0.0f;    // +0x0C
 
     void Read(rage::netBitBuffer& buffer);          // @ 0x82390608
     void Write(rage::netBitBuffer& buffer) const;   // inlined in the original

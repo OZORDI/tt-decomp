@@ -48,7 +48,7 @@ CameraConditionFn MatchPaddleHitThenScoreA;                      // @ 0x821F4080
 CameraConditionFn MatchPaddleHitThenScoreB;                      // @ 0x821F4180
 CameraConditionFn MatchWindowPaddleHitThenScoreA;                // @ 0x821F4280
 CameraConditionFn MatchWindowPaddleHitThenScoreB;                // @ 0x821F43A8
-CameraConditionFn MatchScore;                                    // @ 0x821F44D0
+CameraConditionFn MatchAnyScore;                                    // @ 0x821F44D0
 CameraConditionFn MatchScoreA;                                   // @ 0x821F4520
 CameraConditionFn MatchScoreB;                                   // @ 0x821F4580
 CameraConditionFn MatchWindowScore;                              // @ 0x821F45E0

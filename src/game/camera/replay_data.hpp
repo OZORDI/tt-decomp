@@ -147,8 +147,8 @@ public:
     void PurgeReplaySampleBallAfterTime(float time);
     /** Finishes the last clip of a player. @ 0x821CD5F8 */
     void StopRecording(int32_t side);
-    /** Forgets the events and their attributes. @ 0x821CE0F0 */
-    void ClearEvents();
+    /** Asks for the recording and forgets the old events and their attributes. @ 0x821CE0F0 */
+    void StartRecording();
 
     // ── The replay, replay_data.cpp ──
     /** Shows the next frame and changes the state on request. @ 0x821CC838 */

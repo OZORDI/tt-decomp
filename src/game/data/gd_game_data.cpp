@@ -209,7 +209,7 @@ void gdGameData::Reset() {
     m_unk128 = 0;
     m_gamePaceNormalBias = 0.0f;
     m_bTimedPoints = false;
-    m_unk10 = 0.0f;
+    m_timeLimit = 0.0f;
     m_bCanResume = false;
     m_gamePaceStart = 5;
     m_maxGamePaceDelta = 0.1f;

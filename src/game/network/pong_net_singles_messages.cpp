@@ -4,6 +4,7 @@
  */
 #include <cstdio>
 
+#include "game/match/singles_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_data_transfer.hpp"
@@ -431,7 +432,7 @@ bool SinglesNetworkClient::OnSyncMessage(int32_t type, int connection, netBitBuf
         message->Use();
         const auto isWaiting = reinterpret_cast<pongnet::netSpectatorSync::IsWaitingFunction>(&IsConnected);
         m_spectatorSyncs.Add(connection, {this, isWaiting});
-        pongnet::SendMatchDataIfPossible(m_pGameLogic);
+        static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->SendMatchDataIfPossible();
     } else {
         return false;
     }
@@ -540,7 +541,7 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, void* unk, int connectio
     } else if (type == ReplayEmoteMessage::s_type.m_id) {
         m_pPendingEmote = ReplayEmoteMessage::Allocate();
         m_pPendingEmote->Read(buffer);
-        int8_t& player = m_pPendingEmote->m_unk08;
+        int8_t& player = m_pPendingEmote->m_player;
         if (player != -1) {
             player = player == 0 ? 1 : 0;   // the two players are the other way round there
         }

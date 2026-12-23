@@ -45,17 +45,13 @@ public:
 
     void ResetAll();                         // expanded inline
 
+    /** Whether the point deserves an emotion of a player. Expanded inline in the original, like the next. */
+    static bool IsEmoteWanted();
+    /** By chance: the winner of the point and not the loser shows his emotion, two times out of three. */
+    static bool IsWinnerShown();
+
     postPointDecision m_miniEmote;           // +0x04
     postPointDecision m_emote;               // +0x10
     postPointDecision m_replay;              // +0x1C
     postPointDecision m_anticipation;        // +0x28  the player who is shown before the next serve
-};
-
-/** Part of gmLogicSinglesMatch::statePostPointCS. */
-struct postPointCutsceneState {
-    /** Whether the winner or loser of the point shows an emotion. @ 0x8210B6A0 */
-    void DecideEmote();
-
-    uint8_t m_unk00[0x10];
-    int32_t m_lastPlayer;                    // +0x10  whom the emotion at the end of the match showed last, or -1
 };

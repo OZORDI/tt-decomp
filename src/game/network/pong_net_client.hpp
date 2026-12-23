@@ -19,6 +19,7 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 
+class gmLogic;
 class PongNetMessage;
 
 /**
@@ -96,21 +97,6 @@ public:
 };
 
 /**
- * What the clients use of gmLogic, the logic of the running match. Only two of its
- * virtual functions are used here; the 18 between the destructor and them are not
- * declared.
- */
-class netGameLogic : public pongnet::StateMachine {
-public:
-    virtual void vfn_15() = 0;              // [15]
-    virtual void vfn_16() = 0;              // [16]
-    virtual void vfn_17() = 0;              // [17]
-    virtual void vfn_18() = 0;              // [18]
-    virtual int  GetUnk() = 0;              // [19]
-    virtual void Release() = 0;             // [20]
-};
-
-/**
  * LogicNetworkClient — vtable @ 0x8206C394
  *
  * Keeps the match clocks of the two machines equal, handles acknowledgements
@@ -142,7 +128,7 @@ public:
      * and NetDataQuery start again. The original declares this in both derived
      * classes: [22] @ 0x82392070 and 0x823CA4C8.
      */
-    virtual bool Start(netGameLogic* logic, int state) = 0;
+    virtual bool Start(gmLogic* logic, int state) = 0;
 
     /** Functions that get this client when it gets a state and when it loses it. */
     void SetCallbacks(const netCallback& onActive, const netCallback& onReset) {
@@ -150,6 +136,7 @@ public:
         m_onReset = onReset;
     }
 
+    pongnet::NetBallOwner& GetBallOwner() { return m_ballOwner; }
     bool HasGameLogic() const { return m_pGameLogic != nullptr; }
 
     /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
@@ -163,7 +150,7 @@ protected:
     int  OnMessageBase(void* unk, int connection, rage::netBitBuffer& buffer);   // @ 0x8239ABD8
 
     pongnet::NetBallOwner m_ballOwner;                // +0x24
-    netGameLogic*         m_pGameLogic = nullptr;     // +0x34
+    gmLogic*         m_pGameLogic = nullptr;     // +0x34
     netCallback           m_onActive;                 // +0x38  gets this client
     netCallback           m_onReset;                  // +0x48  gets this client
     AckHandling           m_acks;                     // +0x60

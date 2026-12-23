@@ -519,17 +519,17 @@ void SkipReplayMessage::Use() {
 /** ReplayEmoteMessage::Read @ 0x823BD3E0 | size: 0xAC */
 void ReplayEmoteMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    m_unk09 = ReadBool(buffer);
-    buffer.ReadS8(&m_unk08);
-    m_unk0A = ReadBool(buffer);
+    m_isEmoteChosen = ReadBool(buffer);
+    buffer.ReadS8(&m_player);
+    m_isReplayChosen = ReadBool(buffer);
 }
 
 /** ReplayEmoteMessage::Write @ 0x823BD490 | size: 0x6C */
 void ReplayEmoteMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBool(m_unk09);
-    buffer.AppendSigned(m_unk08, 8);
-    buffer.AppendBool(m_unk0A);
+    buffer.AppendBool(m_isEmoteChosen);
+    buffer.AppendSigned(m_player, 8);
+    buffer.AppendBool(m_isReplayChosen);
 }
 
 /** ReplayEmoteMessage::Use @ 0x823BD500 | size: 0x84 */
@@ -537,13 +537,13 @@ void ReplayEmoteMessage::Use() {
     void* emotes = g_pPostPointMgr;
     if (!Field<bool>(emotes, 0x18)) {
         Field<bool>(emotes, 0x10) = true;
-        Field<bool>(emotes, 0x11) = m_unk09;
-        Field<int32_t>(emotes, 0x14) = m_unk08;
+        Field<bool>(emotes, 0x11) = m_isEmoteChosen;
+        Field<int32_t>(emotes, 0x14) = m_player;
         Field<bool>(emotes, 0x18) = false;
     }
 
     void* gameData = GameData();
-    if (m_unk0A) {
+    if (m_isReplayChosen) {
         Field<bool>(gameData, 0x68CFC) = true;
     } else {
         Field<bool>(gameData, 0x68CFD) = false;

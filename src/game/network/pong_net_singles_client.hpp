@@ -23,6 +23,21 @@ class ReplayEmoteMessage;
  */
 class SinglesNetworkClient : public LogicNetworkClient {
 public:
+    /** Answer to msgNet::kScoreDataQuery. The defaults are those of the states that ask for it. */
+    struct ScoreData {
+        int32_t m_pointWinner = -1;     // +0x00  for the machine that gets it
+        int32_t m_isOwner = -1;         // +0x04  of the ball
+        float   m_ownerSince = 0.0f;    // +0x08
+        float   m_timeLeft = 0.0f;      // +0x0C  see g_pointEndTimeLeft
+        uint8_t m_isLet = 0;            // +0x10
+    };
+    /** Answer to msgNet::kReplayStateQuery. */
+    struct ReplayData {
+        float  m_requestTime = -1.0f;   // +0x00  FLT_MAX without a request
+        bool   m_hasRequest = false;    // +0x04
+        int8_t m_logicState = -1;       // +0x05
+    };
+
     SinglesNetworkClient();                                    // @ 0x82391D80
     ~SinglesNetworkClient() override;                          // [0] @ 0x82391F98, body @ 0x82391FE8
 
@@ -33,7 +48,7 @@ public:
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x82392318
     int  OnMessage(void* unk, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x82394268
     void vfn_9() override;                                     // [9] @ 0x823941D0, asks for the loading state
-    bool Start(netGameLogic* logic, int state) override;       // [22] @ 0x82392070
+    bool Start(gmLogic* logic, int state) override;       // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
     virtual bool OnDataEvent(const pongGameEvent& event);
 
@@ -47,6 +62,18 @@ public:
     bool IsHitMissing() const;
     /** Stores where the players stand and sends the match data to new spectators. @ 0x82395D90 */
     void SendMatchData();
+    /**
+     * Brings the other machine to `state`, which this one is in, and stays there `extraTime` seconds longer. Does
+     * nothing while the machines are being synchronised. @ 0x823961F0
+     */
+    void SyncState(int state, float extraTime, const char* stateName);
+    bool IsSyncing() const { return m_stateSync.m_unk3C != 0; }
+    /** Shows what the message with the emote and the replay has told, see m_pPendingEmote. @ 0x82395F78 */
+    void UsePendingEmote();
+    /** Tells the clients when it is too late to watch a match that takes so many seconds. @ 0x82396420 */
+    void SetSpectatorCutoff(float matchSeconds);
+    /** Whether it is a ranked match of a session. @ 0x82396530 */
+    static bool IsRankedSession();
     /** Whether messages for this connection are possible: the other player or a spectator. @ 0x82399998 */
     static bool IsConnected(SinglesNetworkClient* client, int connection);
 
@@ -125,7 +152,6 @@ private:
     void OnConnectionClosed(int connection);
 
     void UsePendingSwing();                                    // @ 0x82395A50
-    void UsePendingEmote();                                    // @ 0x82395F78
     void AddHitMessage(bool isHomePlayer, float hitTime);      // @ 0x823960C0
     void RequestLoadingState();                                // @ 0x82396598
     void StorePlayerPositions();                               // @ 0x823966F0
@@ -134,6 +160,7 @@ private:
     static void OnServeAcknowledged(SinglesNetworkClient* client);   // @ 0x823966B8
     static void OnHitAcknowledged(SinglesNetworkClient* client);     // @ 0x823966C8
     static void OnEmoteAcknowledged(SinglesNetworkClient* client);   // @ 0x823966D8
+    static void OnSpectatorCutoff(void* client);               // @ 0x82396518
     static void GetLogicState(SinglesNetworkClient* client, int32_t* state);     // @ 0x82396690
     static void GetConnection(SinglesNetworkClient* client, int32_t* connection);   // @ 0x823966A0
 };

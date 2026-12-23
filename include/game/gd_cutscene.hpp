@@ -150,7 +150,7 @@ struct gdCSCharAnimNames : public xmlDataNode {
 bool LoadCutSceneAnimation(const char* fileName);
 
 /** The contents of an animation file that was loaded before, or null. @ 0x82348878 */
-XmlTree* FindCutSceneAnimation(const char* fileName);
+XmlTree* const* FindCutSceneAnimation(const char* fileName);
 
 /** Forgets the animation files, without deleting what was read. @ 0x823469F8 */
 void ForgetCutSceneAnimations();

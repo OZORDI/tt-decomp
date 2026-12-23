@@ -14,7 +14,6 @@
 #include <cstring>
 
 extern void rage_debugLog(const char* fmt, ...);                      // @ 0x8240E6D0 - does nothing in the shipped game
-extern void fsmMachine_SetNextState(void* hsmContext, int stateIndex);    // @ 0x82222800 (was hsmContext_SetNextState)
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
 
 // Kernel wrappers. Handles are thread, event and semaphore handles.
@@ -28,58 +27,6 @@ void sysIpcResetEvent(void* event) __asm__("_sysIpcResetEvent");                
 }
 
 static const uint32_t kWaitForever = 0xFFFFFFFF;
-
-// ─────────────────────────────────────────────────────────────────────────────
-// State machines
-// ─────────────────────────────────────────────────────────────────────────────
-
-namespace {
-
-// An object, a function of it and two words copied with them.
-struct SyncCallback {
-    uint32_t m_object;                       // +0x00
-    uint32_t m_function;                     // +0x04
-    uint32_t m_unk08;                        // +0x08
-    uint32_t m_unk0C;                        // +0x0C
-};
-
-struct SyncStateMachine {
-    void** m_vtable;                         // +0x00
-};
-
-}  // namespace
-
-/**
- * StartFromSyncState @ 0x823961F0 | size: 0x114
- *
- * Starts the state machine at ctx +0x408 in state 2, unless it has already been
- * started. The name comes from the function's own log message. ctx is passed on
- * as a raw pointer because its class has not been identified.
- */
-void StartFromSyncState(void* ctx, uint32_t param, float time, const char* name) {
-    uint8_t* const base = static_cast<uint8_t*>(ctx);
-    uint8_t* const machine = base + 0x408;
-    uint32_t& started = *reinterpret_cast<uint32_t*>(machine + 0x3C);
-    if (started != 0) {
-        return;
-    }
-
-    rage_debugLog("StartFromSyncState %s", name);
-
-    typedef void (*ResetFn)(void* machine);
-    reinterpret_cast<ResetFn>(reinterpret_cast<SyncStateMachine*>(machine)->m_vtable[3])(machine);
-
-    // Guest addresses of two functions of ctx: the first copies out a word of the
-    // object at +0x34 (0x82396690), the second the word at +0x3E0 (0x823966A0).
-    const uint32_t object = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(ctx));
-    *reinterpret_cast<uint32_t*>(machine + 0x34) = param;
-    started = 1;
-    *reinterpret_cast<SyncCallback*>(machine + 0x14) = {object, 0x82396690, 0, 4};
-    *reinterpret_cast<SyncCallback*>(machine + 0x24) = {object, 0x823966A0, 0, 4};
-
-    fsmMachine_SetNextState(machine, 2);
-    *reinterpret_cast<float*>(base + 0x440) = time;
-}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Worker threads

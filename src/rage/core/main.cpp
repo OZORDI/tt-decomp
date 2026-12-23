@@ -12,6 +12,7 @@
 #include "crt/crt_internal.h"
 #include "rage/sys_mem_simple_allocator.h"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/match_score.hpp"
 #include "globals.h"
 #include "rage/archives.hpp"
 #include "rage/dirty_disc.hpp"
@@ -118,9 +119,6 @@ struct GameShellParams {
     int32_t m_unk2C;                // +0x2C
 };
 
-// Parts of the class of 0x82027564. TODO: not decompiled.
-void* pongMatchScore_Create();                      // operator new(0x130) and constructor 0x82100B78
-void pongMatchScore_Delete(void* score);            // [0] @ 0x823083F8
 gameLoop* gameShell_Create();                       // operator new(0x250) and constructor 0x822BC2D0
 void gameShell_Delete(gameLoop* shell);             // [0] @ 0x822BC3D8
 
@@ -237,7 +235,7 @@ static int GameMain() {
     MountArchives(mainArchive);
 
     g_pGameData = new gdGameData;
-    g_pMatchData = pongMatchScore_Create();
+    g_pMatchData = new MatchScore;
     g_pGameData->CreateManagers();
 
     GameShellParams params = {};
@@ -281,7 +279,7 @@ static int GameMain() {
     gameLoop_Shutdown_94B8(g_pShell);
     gameShell_Delete(g_pShell);
     g_pShell = nullptr;
-    pongMatchScore_Delete(g_pMatchData);
+    delete static_cast<MatchScore*>(g_pMatchData);
     g_pMatchData = nullptr;
     delete g_pGameData;
     g_pGameData = nullptr;

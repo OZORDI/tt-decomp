@@ -818,7 +818,7 @@ void gdStatsMgr::OnMatchWon(int player) {
             countsForStreak = pongLiveManager_GetMatchProperties(g_pLiveManager, &properties) &&
                               properties.m_gameMode.m_value == kGameModeWithStreak;
         }
-        if (g_pMatchData->m_unk64 && g_pMatchData->m_unk65) {
+        if (g_pMatchData->m_isForfeited && g_pMatchData->m_isConnectionLost) {
             continue;
         }
         gdStatsGroup* const online = m_groups[controller][GROUP_ONLINE_GENERAL];

@@ -9,6 +9,9 @@
 
 #include <initializer_list>
 
+#include "game/data/gd_game_data.hpp"
+#include "game/match/match_score.hpp"
+#include "game/match/singles_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_game_access.hpp"
@@ -30,6 +33,44 @@ constexpr int kIsHost = 0x14D;               // in the match settings, bool
 constexpr int kEmoteAcknowledged = 0x3846;
 
 } // namespace
+
+// ── Synchronisation ─────────────────────────────────────────────────────────
+
+/** SinglesNetworkClient::SyncState @ 0x823961F0 | size: 0x118 */
+void SinglesNetworkClient::SyncState(int state, float extraTime, const char* stateName) {
+    if (IsSyncing()) {
+        return;
+    }
+    nop_8240E6D0("StartFromSyncState %s", stateName);
+    m_stateSync.Reset();
+    m_stateSync.m_syncState = state;
+    m_stateSync.m_unk3C = 1;
+    m_stateSync.m_getCurrentState = {this, reinterpret_cast<void*>(&GetLogicState), nullptr, netCallback::kWithEvent};
+    m_stateSync.m_getConnection = {this, reinterpret_cast<void*>(&GetConnection), nullptr, netCallback::kWithEvent};
+    m_stateSync.SetNextState(NetStateSync::kEnterState);
+    m_stateSync.m_waitTime = extraTime;
+}
+
+/** SinglesNetworkClient::SetSpectatorCutoff @ 0x82396420 | size: 0xF8 */
+void SinglesNetworkClient::SetSpectatorCutoff(float matchSeconds) {
+    const float cutoff = PongNet::Get()->m_pTuning->m_spectatorJoinCutoff;
+    if (matchSeconds > cutoff) {
+        const TimerAlert alert(cutoff, {&OnSpectatorCutoff, 0, this, &TimerCallback::InvokePlain});
+        static_cast<MatchScore*>(pongnet::GetMatch())->m_timer.SetAlert(&alert);
+    }
+}
+
+/** SinglesNetworkClient::OnSpectatorCutoff @ 0x82396518 | size: 0x18 */
+void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
+    constexpr int kSpectatorCutOff = 0x383B;
+    pongnet::PostEvent(kSpectatorCutOff, 0x40);
+}
+
+/** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */
+bool SinglesNetworkClient::IsRankedSession() {
+    constexpr int32_t kOnlineSession = 5;
+    return g_pGameData->IsOnlineMatch() && g_pGameData->m_gameType == kOnlineSession && pongnet::IsRankedMatch();
+}
 
 // ── Messages that wait in the match clock ───────────────────────────────────
 
@@ -76,7 +117,7 @@ SinglesNetworkClient::SinglesNetworkClient() {
 SinglesNetworkClient::~SinglesNetworkClient() = default;
 
 /** SinglesNetworkClient::Start @ 0x82392070 | size: 0x78 */
-bool SinglesNetworkClient::Start(netGameLogic* logic, int state) {
+bool SinglesNetworkClient::Start(gmLogic* logic, int state) {
     const bool isSet = SetState(state);
     if (isSet) {
         m_pGameLogic = logic;
@@ -159,7 +200,7 @@ void SinglesNetworkClient::ForgetStreams() {
 void SinglesNetworkClient::Connect(int connection, bool isHost) {
     m_connection = connection;
     ForgetStreams();
-    pongnet::AttachSinglesMatch(m_pGameLogic);
+    static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->AttachClient();
     Field<bool>(pongnet::GetMatchSettings(), kIsHost) = isHost;
     m_state = isHost ? kHost : kClient;
     m_hasMatchTime = isHost;

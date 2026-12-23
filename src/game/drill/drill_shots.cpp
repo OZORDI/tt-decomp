@@ -148,7 +148,7 @@ void pongDrillServeBase::SetUpTableTargets() {
     }
 }
 
-bool pongDrillServeBase::GetUnk19() { return false; }       // @ 0x8210CAF8
+bool pongDrillServeBase::UsesRobot() { return false; }       // @ 0x8210CAF8
 bool pongDrillServeBase::GetUnk20() { return false; }       // @ 0x8210CAF8
 
 /** pongDrillServeBase::IsTryCounting @ 0x8210CC20 | size: 0x1C */
@@ -343,7 +343,7 @@ void pongDrillSoftShot::IncreaseNumTries(int count) {
  * Mixes shots with and without spin so that all spin shots fit into the tries
  * that are left and neither kind comes too often in a row.
  */
-void pongDrillSoftShot::SetUpBallSpin(pongDrillShot* pShot) {
+void pongDrillSoftShot::SetUpBallSpin(pongBallHitData* pShot) {
     const gdDrillSoftShotData& config = *m_pSoftShotConfig;
     const int triesLeft = config.m_totalNumTries - m_numTries + 1;
 
@@ -382,7 +382,7 @@ void pongDrillSoftShot::SetUpBallSpin(pongDrillShot* pShot) {
         }
     }
     m_previousSpinGoal = m_spinGoal;
-    std::memcpy(pShot->m_spin, spin, sizeof(spin));
+    std::memcpy(&pShot->m_spinAxis, spin, sizeof(spin));
 }
 
 /** pongDrillSoftShot::UpdateRating @ 0x8210F148 | size: 0xF8 */
@@ -447,7 +447,7 @@ void pongDrillSmash::IncreaseNumTries(int count) {
  * When the table has targets only the robot targets on one half of the table
  * are used: x <= 0 while one of the areas 0, 3 and 6 is active, else x >= 0.
  */
-void pongDrillSmash::ChooseRobotTarget(pongDrillShot* pShot) {
+void pongDrillSmash::ChooseRobotTarget(pongBallHitData* pShot) {
     constexpr int kTargetCount = gdTrainingDrillData::kRobotTargetCount;
 
     if (m_numTries <= m_pConfig->m_numEasyShots) {

@@ -9,12 +9,12 @@
 
 #include <cstring>
 
+#include "game/ball/gm_ball_robot.hpp"
 #include "game/data/gd_unlock_conditions.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 
-extern void* lbl_826063A4;                      // @ 0x826063A4  not identified; flag at +0x220
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 
 namespace {
@@ -22,13 +22,9 @@ namespace {
 const float kShortTimer = 0.1f;                 // @ 0x8202CFE8
 const int kMaxRating = 5;
 
-void SetUnkFlag220(bool value) {
-    static_cast<uint8_t*>(lbl_826063A4)[0x220] = value;
-}
-
 }  // namespace
 
-/** game_CB88 @ 0x8210CB88 | size: 0x48 */
+/** RoundToInt @ 0x8210CB88 | size: 0x48 */
 int RoundToInt(float value) {
     return static_cast<int>(value < 0.0f ? value - 0.5f : value + 0.5f);
 }
@@ -76,7 +72,7 @@ void pongTrainingDrill::Begin() {
         }
     }
 
-    SetUnkFlag220(GetUnk19());
+    g_pBallRobot->m_isActive = UsesRobot();
     g_pTableTargets->m_wasHit = false;
     g_pTableTargets->m_isOnTable = true;
     g_pTableTargets->m_showsAreas = true;
@@ -89,7 +85,7 @@ void pongTrainingDrill::Begin() {
 }
 
 /** pongTrainingDrill::End @ 0x8210CFF0 | size: 0xA4 */
-void pongTrainingDrill::End(pongDrillShot* /*pShot*/) {
+void pongTrainingDrill::End(pongBallHitData* /*pShot*/) {
     SendDrillMessage(MESSAGE_DRILL_END);
     HideReticle();
     UpdateRating(true);
@@ -120,7 +116,7 @@ void pongTrainingDrill::IncreaseNumTries(int count) {
     m_isMissReported = false;
     m_numTries += count;
 
-    SetUnkFlag220(GetUnk19());
+    g_pBallRobot->m_isActive = UsesRobot();
     SetUpTableTargets();
     g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries + 1);
 
@@ -209,7 +205,7 @@ void pongTrainingDrill::UnlockReward() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** pongTrainingDrill::SetUpBallHitData @ 0x8210D290 | size: 0x80 */
-void pongTrainingDrill::SetUpBallHitData(pongDrillShot* pShot) {
+void pongTrainingDrill::SetUpBallHitData(pongBallHitData* pShot) {
     SetUpBallSpeed(pShot);
     SetUpBallSpin(pShot);
     pShot->m_kickPitchOffset = m_pConfig->m_kickPitchOffset;
@@ -217,18 +213,18 @@ void pongTrainingDrill::SetUpBallHitData(pongDrillShot* pShot) {
 }
 
 /** pongTrainingDrill::SetUpBallSpeed @ 0x8210D660 | size: 0xD4. Leaves the speed alone without a valid range. */
-void pongTrainingDrill::SetUpBallSpeed(pongDrillShot* pShot) {
+void pongTrainingDrill::SetUpBallSpeed(pongBallHitData* pShot) {
     const float minimum = m_pConfig->m_minBallSpeed;
     const float maximum = m_pConfig->m_maxBallSpeed;
     if (!(minimum > 0.0f && maximum > 0.0f && minimum <= maximum)) {
         return;
     }
-    pShot->m_speed =
+    pShot->m_postHitSpeed =
         minimum == maximum ? minimum : std::fma(maximum - minimum, RandomFraction(), minimum);
 }
 
 /** pongTrainingDrill::SetUpBallSpin @ 0x8210D738 | size: 0x174. Spin along one axis, in a random direction. */
-void pongTrainingDrill::SetUpBallSpin(pongDrillShot* pShot) {
+void pongTrainingDrill::SetUpBallSpin(pongBallHitData* pShot) {
     const int spinType = RandomIndex(SPIN_GOAL_COUNT);
 
     const float minimum = m_pConfig->m_minBallSpin;
@@ -245,16 +241,17 @@ void pongTrainingDrill::SetUpBallSpin(pongDrillShot* pShot) {
         rage_debugLog("pongTrainingDrill::SetUpBallSpin() - unknown spin type [%d]", spinType);
         break;
     }
-    std::memcpy(pShot->m_spin, spin, sizeof(spin));
+    std::memcpy(&pShot->m_spinAxis, spin, sizeof(spin));
 }
 
-void pongTrainingDrill::UseRobotTarget(pongDrillShot* pShot, int index) {
+void pongTrainingDrill::UseRobotTarget(pongBallHitData* pShot, int index) {
     m_targetIndex = index;
-    pShot->m_target = m_pConfig->m_robotTargets[index];
+    pShot->m_tableTargetPos[0] = m_pConfig->m_robotTargets[index].x;
+    pShot->m_tableTargetPos[1] = m_pConfig->m_robotTargets[index].y;
 }
 
 /** pongTrainingDrill::ChooseRobotTarget @ 0x8210D8B0 | size: 0x230 */
-void pongTrainingDrill::ChooseRobotTarget(pongDrillShot* pShot) {
+void pongTrainingDrill::ChooseRobotTarget(pongBallHitData* pShot) {
     constexpr int kTargetCount = gdTrainingDrillData::kRobotTargetCount;
 
     // The easy shots go to the target in the middle.
@@ -320,7 +317,7 @@ bool pongTrainingDrill::IsReticleEnabled() {
 
 // Shared with every other function that returns a constant: true is 0x8210CBD0,
 // false is 0x8210CAF8.
-bool pongTrainingDrill::GetUnk19() { return true; }
+bool pongTrainingDrill::UsesRobot() { return true; }
 bool pongTrainingDrill::GetUnk20() { return true; }
 bool pongTrainingDrill::IsTryCounting() { return true; }
 bool pongTrainingDrill::IsTryOver() { return false; }
