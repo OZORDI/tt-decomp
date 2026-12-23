@@ -29,13 +29,8 @@ extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...)
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 // Functions of the live manager
-extern void pongLiveManager_LeaveSessions(LiveManagerUnlocks* manager);     // @ 0x823ADEE0
-/** Whether one of the sessions still exists. */
-extern bool pongLiveManager_HasSession(LiveManagerUnlocks* manager);        // @ 0x823AE218
-extern void pongLiveManager_JoinSession(LiveManagerUnlocks* manager, const rage::rlSessionInfo& session, int controller,
-                                        bool unk6, bool isRanked, void* unk8);     // @ 0x823AD730
 /** Whether the users in the list of the check may play online. `error` is an OnlineError. */
-extern bool pongLiveManager_CheckOnline(LiveManagerUnlocks::OnlineCheck* check, int32_t* error);    // @ 0x823D3FF8
+extern bool pongLiveManager_CheckOnline(pongLiveManager::OnlineCheck* check, int32_t* error);    // @ 0x823D3FF8
 
 // What friends see of a gamer. The texts are those of the messages in the functions.
 
@@ -59,12 +54,8 @@ inline int GetConnectionIcon(int ping) {
     return ping <= 30 ? CONNECTION_GOOD : ping <= 90 ? CONNECTION_MEDIUM : CONNECTION_BAD;
 }
 
-inline LiveManagerUnlocks::Gamer* GetMenuGamer() {
+inline pongLiveManager::Gamer* GetMenuGamer() {
     return g_pLiveManager->GetGamer(g_pInputDataMgr->m_activeIndex);
-}
-/** The same gamer as the class that knows Xbox Live. */
-inline rage::rlGamer* GetLiveGamer(LiveManagerUnlocks::Gamer* gamer) {
-    return reinterpret_cast<rage::rlGamer*>(gamer);
 }
 inline pongnet::PongNetGameModeManager* GetModes() {
     return pongnet::PongNet::Get()->m_pGameModes;
@@ -99,11 +90,11 @@ inline pongnet::PongNetRoundRobinCoordinator* GetTournament() {
 
 /** Line of the user in a list of players, by his id. */
 inline bool IsMenuGamer(const netGamerId& gamer) {
-    return gamer == GetMenuGamer()->m_id;
+    return gamer == GetMenuGamer()->GetId();
 }
 /** The gamer with a number in the first session, null for a free place. */
-inline LiveManagerUnlocks::Gamer* GetMember(int number) {
-    LiveManagerUnlocks::Gamer* const gamer = g_pLiveManager->GetSessionGamer(kMatchSession, number);
+inline pongLiveManager::Gamer* GetMember(int number) {
+    pongLiveManager::Gamer* const gamer = g_pLiveManager->GetSessionGamer(kMatchSession, number);
     return gamer != nullptr && gamer->m_sessions[kMatchSession].m_isMember ? gamer : nullptr;
 }
 
@@ -115,8 +106,8 @@ inline bool IsTournament() {
 }
 
 /** Picks the users who have to be allowed to play online: all of them, or the one who uses the menus. */
-inline LiveManagerUnlocks::OnlineCheck* CheckOnly(int controller) {
-    LiveManagerUnlocks::OnlineCheck* const check = g_pLiveManager->m_pOnlineCheck;
+inline pongLiveManager::OnlineCheck* CheckOnly(int controller) {
+    pongLiveManager::OnlineCheck* const check = g_pLiveManager->m_pOnlineCheck;
     check->m_needsLive = false;
     for (bool& isUser : check->m_users) {
         isUser = false;

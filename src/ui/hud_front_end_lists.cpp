@@ -50,7 +50,7 @@ PackedColor::PackedColor(const vec3& color)
 /** GetPreferredDifficulty @ 0x82329118 | size: 0xE0 */
 int32_t GetPreferredDifficulty(int controller) {
     if (controller < kControllerCount) {
-        const LiveManagerUnlocks::Gamer* const gamer = &g_pLiveManager->m_gamers[controller];
+        const pongLiveManager::Gamer* const gamer = &g_pLiveManager->m_gamers[controller];
         if (gamer != nullptr && pongLiveManager_IsGamerSignedIn(gamer)) {
             switch (gamer->m_settings.GetDifficulty()) {
             case GamerSettings::DIFFICULTY_NORMAL:

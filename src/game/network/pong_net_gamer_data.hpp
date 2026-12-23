@@ -65,6 +65,9 @@ int32_t GetGamerVariation(void* gamer);     // @ 0x823B4810
 int32_t GetGamerRole(void* gamer);          // @ 0x823B4B48
 int32_t GetGamerUnk41(void* gamer);         // @ 0x823B4D28
 bool    IsPlaying(void* gamer);           // @ 0x823B4E18
+/** The number of a gamer in the first or the second session, -1 without one. Inlined in the original. */
+int32_t GetSessionNumber(void* gamer, int session);
+void SetSessionNumber(void* gamer, int session, int32_t number);   // @ 0x823B4560
 int  GetSpectatorCount(void* gamer);        // @ 0x823B4C30
 /** Also chooses the connection settings that fit the role. @ 0x823B4A18 */
 void SetGamerRole(void* gamer, int32_t role);

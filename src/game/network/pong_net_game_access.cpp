@@ -3,7 +3,11 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_net_game_access.hpp"
+
+#include "game/data/gd_game_data.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
+#include "game/pong_controls.hpp"
 #include "rage/network/sn_session.hpp"
 
 #include <cfloat>
@@ -16,16 +20,14 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 extern void* g_pPongNet;                      // @ 0x8271A328 — PONGNET
 extern void* g_pMatchData;                    // @ 0x825EAB2C — match
-extern void* g_pGameData;                     // @ 0x825EAB28 — match settings
 extern void* g_pShell;                        // @ 0x825EAB30 — game loop
 extern void* g_pPlayerMgr;                    // @ 0x82606430 — owner of the two players
 extern void* g_pBallPredictManager;           // @ 0x8271A2F8 — pongLerpCorrection
-extern void* g_pLiveManager;                  // @ 0x8271A7B0 — session manager
 
 extern int32_t lbl_825C9A2C;                  // @ 0x825C9A2C
 extern void*   lbl_8260639C;                  // @ 0x8260639C
-extern void*   g_pInputDataMgr;               // @ 0x8271A31C
 }
+extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
 
@@ -233,28 +235,19 @@ void* GetSessionManager() {
 }
 
 int GetLocalGamerIndex() {
-    return Field<int32_t>(g_pInputDataMgr, 0x04);
+    return g_pInputDataMgr->m_activeIndex;
 }
 
-void* GetLocalGamer(int index) {
-    constexpr int kFirstGamer = 0x18DA0;
-    constexpr int kGamerSize = 0xAE0;
-    if (static_cast<uint32_t>(index) >= static_cast<uint32_t>(kMaxLocalGamers)) {
-        return nullptr;
-    }
-    return &Field<uint8_t>(GetSessionManager(), kFirstGamer + index * kGamerSize);
+Gamer* GetLocalGamer(int index) {
+    return g_pLiveManager->GetGamer(index);
 }
 
-void* GetLocalGamer() {
+Gamer* GetLocalGamer() {
     return GetLocalGamer(GetLocalGamerIndex());
 }
 
 rage::snSession* GetSession(int index) {
-    void* manager = GetSessionManager();
-    if (index < 0 || index >= Field<int32_t>(manager, 0x3C)) {
-        return nullptr;
-    }
-    return static_cast<rage::snSession*>(Pointer(manager, 0x38)) + index;
+    return g_pLiveManager->GetNetSession(index);
 }
 
 bool IsGamerInSession(void* session, const netGamerId& gamer) {

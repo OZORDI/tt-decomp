@@ -18,7 +18,6 @@
 #include "ui/localized_text.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
-extern void SinglesNetworkClient_2968_g(void* manager);     // @ 0x823B2968  writes the members into m_gamerCache
 
 // For tests of what happens when something goes wrong.
 sysParam g_lobbyTimer("lobbytimer");                        // @ 0x825D0754  seconds
@@ -42,7 +41,7 @@ constexpr int kNotAgreed = 3;
 
 /** The connection of a session is there. Expanded inline in the original. */
 bool HasNetSession(int index) {
-    return g_pLiveManager->GetNetSession(index)->m_pState != nullptr;
+    return g_pLiveManager->GetNetSession(index)->Exists();
 }
 
 }  // namespace
@@ -55,8 +54,8 @@ bool HasNetSession(int index) {
 void pongFrontendLive::StartCountdown(float time) {
     m_countdownStart = time;
     m_isCountdownRunning = true;
-    LiveManagerUnlocks::Gamer* const gamer = GetMenuGamer();
-    if (gamer != nullptr && gamer->m_index >= 0 && gamer->m_isShared) {
+    pongLiveManager::Gamer* const gamer = GetMenuGamer();
+    if (gamer != nullptr && gamer->GetLocalIndex() >= 0 && gamer->m_isShared) {
         gamer->m_changes |= pongnet::kGamerStatisticsChanged;
     }
 }
@@ -98,7 +97,7 @@ float pongFrontendLive::GetCountdown() {
 void pongFrontendLive::EnterSync() {
     rage_debugLog("EnterLobbySync");
     pongnet::SetGamerUnk41(GetMenuGamer(), STEP_SYNC);
-    SinglesNetworkClient_2968_g(g_pLiveManager);
+    g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
     GoToPage(PAGE_CONNECTING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
@@ -137,9 +136,9 @@ void pongFrontendLive::UpdateArbitration() {
         return;
     }
 
-    const LiveManagerUnlocks::Session& session = g_pLiveManager->m_sessions[kMatchSession];
+    const pongLiveManager::Session& session = g_pLiveManager->m_sessions[kMatchSession];
     if (session.m_unk90 == kAgreed && session.m_unk8C == kAgreed) {
-        const auto* const opponent = static_cast<const LiveManagerUnlocks::Gamer*>(
+        const auto* const opponent = static_cast<const pongLiveManager::Gamer*>(
             pongnet::GetSessionGamer(kMatchSession, g_pLiveManager->m_opponentPlayer));
         const bool hasOpponent = opponent != nullptr && opponent->m_sessions[kMatchSession].m_isMember;
         if (hasOpponent && AreAllPlayersAt(STEP_ARBITRATION)) {
@@ -253,7 +252,7 @@ void pongFrontendLive::UpdateJoining() {
         if (now < m_deadline) {
             ++m_result;
             if (m_result < g_pLiveManager->m_foundCount) {
-                pongLiveManager_LeaveSessions(g_pLiveManager);
+                g_pLiveManager->LeaveSessions();
                 JoinResult(m_result);
                 return;
             }
@@ -312,7 +311,7 @@ void pongFrontendLive::Fail(int32_t failure) {
     m_isFailureAnswered = false;
     HideStatus();
     GetModes()->Stop();
-    pongLiveManager_LeaveSessions(g_pLiveManager);
+    g_pLiveManager->LeaveSessions();
     StopCountdown();
 }
 

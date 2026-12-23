@@ -876,6 +876,6 @@ bool gdUnlockConditionHighestSkill::IsFulfilled(int, int player) {
     if (controller >= kControllerCount) {
         return false;
     }
-    const LiveManagerUnlocks::Gamer& gamer = g_pLiveManager->m_gamers[controller];
-    return gamer.m_skills[1] >= m_atLeast || gamer.m_skills[0] >= m_atLeast;
+    const pongLiveManager::Gamer& gamer = g_pLiveManager->m_gamers[controller];
+    return gamer.m_totals[Gamer::SKILL_B] >= m_atLeast || gamer.m_totals[Gamer::SKILL_A] >= m_atLeast;
 }

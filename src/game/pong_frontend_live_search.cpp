@@ -12,11 +12,6 @@
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
 
-extern void pongLiveManager_FindSessions(LiveManagerUnlocks* manager, int controller, const pongMatchQuery& query);     // @ 0x823AD528
-extern void pongLiveManager_HostSession(LiveManagerUnlocks* manager, int controller,
-                                        const pongMatchProperties& properties);     // @ 0x823AD608
-/** To watch. */
-extern void SinglesNetworkClient_D910_g(void* manager, const void* sessionInfo, int controller, bool unk);      // @ 0x823AD910
 
 sysParam g_halfMaxPlayers("halfmaxplayers");                // @ 0x825D072C
 sysParam g_untimedRoundRobin("untimedroundrobin");          // @ 0x825D0740
@@ -313,7 +308,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
 
     properties.Set(properties.m_version, Properties::FIELD_VERSION, GetNetworkVersion());
     properties.Set(properties.m_isSpectator, Properties::FIELD_IS_SPECTATOR, 0);
-    properties.Set(properties.m_hostId, Properties::FIELD_HOST_ID, static_cast<int64_t>(GetMenuGamer()->m_id.m_id));
+    properties.Set(properties.m_hostId, Properties::FIELD_HOST_ID, static_cast<int64_t>(GetMenuGamer()->GetId().m_id));
 
     const bool hasSpectators = ReadInt("create_Spectators") == 1;
     g_pGameData->m_unk150 = hasSpectators;
@@ -459,7 +454,7 @@ void pongFrontendLive::HostMatch() {
     FillProperties(properties);
     PublishCharacter();
     g_pGameData->m_level = kDefaultLevel;
-    pongLiveManager_HostSession(g_pLiveManager, g_pInputDataMgr->m_activeIndex, properties);
+    g_pLiveManager->HostSession(g_pInputDataMgr->m_activeIndex, properties);
     ApplyProperties(properties, false);
     EnterLimbo(LOBBY_JOINING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
@@ -475,10 +470,10 @@ void pongFrontendLive::JoinResult(int number) {
 
     const int controller = g_pInputDataMgr->m_activeIndex;
     const int index = m_results[number].m_index;
-    const LiveManagerUnlocks::FoundSession& found = g_pLiveManager->m_found[index];
-    rage_debugLog("Joining game sessionIndex = %d, host = %s", index, found.m_hostName);
+    const pongLiveManager::FoundSession& found = g_pLiveManager->m_found[index];
+    rage_debugLog("Joining game sessionIndex = %d, host = %s", index, found.m_name);
     const bool isRanked = IsRanked();
-    pongLiveManager_JoinSession(g_pLiveManager, found.m_session, controller, false, isRanked, nullptr);
+    g_pLiveManager->JoinSession(found.m_info, controller, false, isRanked);
     EnterLimbo(LOBBY_JOINING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     ClearLobby();
@@ -492,8 +487,8 @@ void pongFrontendLive::WatchResult(int number) {
     PublishCharacter();
     g_pGameData->m_level = kDefaultLevel;
 
-    const LiveManagerUnlocks::FoundSession& found = g_pLiveManager->m_found[m_results[number].m_index];
-    SinglesNetworkClient_D910_g(g_pLiveManager, &found.m_session, g_pInputDataMgr->m_activeIndex, false);
+    const pongLiveManager::FoundSession& found = g_pLiveManager->m_found[m_results[number].m_index];
+    g_pLiveManager->JoinSpectatorSession(found.m_info, g_pInputDataMgr->m_activeIndex, false);
     EnterLimbo(LOBBY_JOINING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     ClearLobby();
@@ -521,7 +516,7 @@ void pongFrontendLive::StartSearch(int32_t kind, const pongMatchQuery& query) {
     for (Result& result : m_results) {
         result = Result();
     }
-    pongLiveManager_FindSessions(g_pLiveManager, g_pInputDataMgr->m_activeIndex, query);
+    g_pLiveManager->FindSessions(g_pInputDataMgr->m_activeIndex, reinterpret_cast<const rage::rlSchema&>(query));
 }
 
 /** pongFrontendLive::UpdateSearch @ 0x822FD930 | size: 0x288 */
@@ -543,7 +538,7 @@ void pongFrontendLive::UpdateSearch() {
         HideStatus();
     }
 
-    const LiveManagerUnlocks* const live = g_pLiveManager;
+    const pongLiveManager* const live = g_pLiveManager;
     if (m_searchState == SEARCH_RUNNING && (live->m_searchState == 2 || live->m_searchState == 3)) {
         m_searchState = SEARCH_OVER;
     }
@@ -598,13 +593,13 @@ bool pongFrontendLive::HavePings() {
     for (int i = 0; i < g_pLiveManager->m_foundCount; ++i) {
         rage::rlQosQuery& query = g_pLiveManager->m_pingQueries[i];
         if (!query.IsPending()) {
-            const rage::rlSessionInfo& session = g_pLiveManager->m_found[i].m_session;
+            const rage::rlSessionInfo& session = g_pLiveManager->m_found[i].m_info;
             query.Start(session.m_hostAddress.m_address, session.m_session);
         }
         query.Update();
     }
     for (int i = 0; i < g_pLiveManager->m_foundCount && !m_areResultsSorted; ++i) {
-        const LiveManagerUnlocks::PingReport& report = g_pLiveManager->m_pingReports[i];
+        const pongLiveManager::PingReport& report = g_pLiveManager->m_pingReports[i];
         if (!report.m_isDone) {
             return false;
         }
@@ -630,7 +625,7 @@ void pongFrontendLive::UpdateResults() {
         const int selection = ReadInt("currentMatchSelection");
         if (selection >= 0 && selection < count) {
             pongMatchQueryResult values;
-            CopyMatchValues(&values, &g_pLiveManager->m_found[m_results[selection].m_index].m_values);
+            CopyMatchValues(&values, &g_pLiveManager->m_found[m_results[selection].m_index].m_attributes);
             netGamerId host;
             host.m_id = static_cast<uint64_t>(values.m_hostId.m_value);
             ShowGamerCard(host);
@@ -642,9 +637,9 @@ void pongFrontendLive::UpdateResults() {
 /** pongFrontendLive::ShowResult @ 0x82300848 | size: 0x240 — writes a match into a line of the list */
 void pongFrontendLive::ShowResult(int found, int line) {
     pongMatchQueryResult values;
-    CopyMatchValues(&values, &g_pLiveManager->m_found[found].m_values);
+    CopyMatchValues(&values, &g_pLiveManager->m_found[found].m_attributes);
 
-    rage_snprintf(m_foundNames[line], kTextSize, "%s", g_pLiveManager->m_found[found].m_hostName);
+    rage_snprintf(m_foundNames[line], kTextSize, "%s", g_pLiveManager->m_found[found].m_name);
     SetLine("gamerTags", line, m_foundNames[line]);
 
     const char* games;

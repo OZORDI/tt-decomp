@@ -22,32 +22,6 @@
 bool UpdateSessionPings(void* self);                                          // @ 0x822FDDC0
 void SetMemberPolicies(void* manager);                                         // @ 0x823B2FD8
 
-// ── pongLiveManager  [vtable @ 0x8206E64C] ───
-// Confirmed methods: EndSession, GetAvailablePeerIndex, GetAvailableSpectatorIndex, SetSpectatorSlot, StatsReaderNotifyHandler
-// Field hints: m_peerSlots:array, m_spectatorSlots:array
-struct pongLiveManager {
-    void**      vtable;           // +0x00
-
-    // ── field access clusters ──
-    uint32_t     m_pPeerArray;       // +0x0038  R:7 W:0  pointer to peer array
-    uint32_t     m_numPeers;         // +0x003c  R:7 W:0  number of peers in array
-    uint32_t     m_pSpectatorSlot0;  // +0x0044  R:0 W:1  spectator slot 0
-    uint32_t     m_pSpectatorSlot1;  // +0x004c  R:0 W:1  spectator slot 1
-
-    // ── virtual methods ──
-    virtual ~pongLiveManager();                  // [0] @ 0x823aae40
-
-    // ── non-virtual methods (from debug strings) ──
-    void StartSession();
-    int GetAvailablePeerIndex(int sessionType);
-    void SetSpectatorSlot();
-    int GetAvailableSpectatorIndex(void* coordinator);
-    void EndSession();
-    void InitSessionDescriptor(void* descriptor);
-    void WriteSessionStats();
-    void StatsReaderNotifyHandler(void* notifyEvent);
-};
-
 namespace pongLiveManagerInner {
 
 // ── pongLiveManager::SessionManager  [vtable @ 0x8206E65C] ───

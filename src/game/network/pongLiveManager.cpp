@@ -4,106 +4,28 @@
  *
  * The one pongLiveManager is at 0x8271A7B0. It holds up to two sessions (the
  * match and, from the names in the debug texts, its spectators), the four
- * gamers at this console and the leaderboard reads. It is about 0x1F600 bytes
- * long and mostly unknown, so it is read through offsets here.
+ * gamers at this console and the leaderboard reads.
  */
-
 #include <cstdint>
 
+#include "game/pong_controls.hpp"
 #include "game/network/live_leaderboard.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/network/pong_net_game_access.hpp"
+#include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_network.hpp"
 #include "rage/network/rl_gamer.hpp"
-#include "game/network/pong_net_gamer_data.hpp"
 #include "rage/network/sn_session.hpp"
 
-extern "C" {
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug print, empty in retail
-
-extern void* g_pLiveManager;                  // @ 0x8271A7B0  the pongLiveManager
-extern void* g_pInputDataMgr;                 // @ 0x8271A31C  +4: index of the local gamer
-}
-
-int32_t PeekGamerField(void* gamer, uint32_t field);                       // @ 0x823B4508
-
-// Not decompiled.
-void ref_WriteStats_AF98(void* manager);                          // @ 0x823AAF98
+extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
 namespace {
 
-template <typename T>
-T& FieldAt(void* object, uint32_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-
-uint8_t* PointerAt(void* object, uint32_t offset) {
-    return reinterpret_cast<uint8_t*>(static_cast<uintptr_t>(FieldAt<uint32_t>(object, offset)));
-}
-
-// ── sessions ────────────────────────────────────────────────────────────────
-
-constexpr uint32_t kSlotsPerSession = 37;   // of which 32 are used
-constexpr int      kUsableSlots = 32;
-
-/** Session 0 or 1, null if there are not that many. Inlined everywhere in the original. */
-rage::snSession* GetSession(void* manager, int index) {
-    const auto count = FieldAt<int32_t>(manager, 0x3C);
-    return count > index ? reinterpret_cast<rage::snSession*>(PointerAt(manager, 0x38)) + index : nullptr;
-}
-
-/** A slot is free if it has no gamer or the gamer's flag for this session is clear. */
-bool IsSlotFree(void* manager, int session, int slot) {
-    uint8_t* gamer = PointerAt(manager, 0x1DBC0 + (session * kSlotsPerSession + slot) * 4);
-    return gamer == nullptr || gamer[0x1C1 + session * 3] == 0;
-}
-
-// ── gamers at this console ──────────────────────────────────────────────────
-
-constexpr int kLocalGamerCount = 4;
-
-/** Totals of a gamer in the leaderboards. */
-enum GamerStat {
-    kStatSkillA,        // two skill leaderboards; which is which is not known
-    kStatSkillB,
-    kStatWeeklyWins,
-    kStatWeeklyLosses,
-    kStatYearlyWins,
-    kStatYearlyLosses,
-    kStatCount
-};
-
-struct LocalGamer {
-    uint8_t  m_unk00[0x24];
-    int32_t  m_unk24;            // +0x24  negative: unused, probably the controller number
-    uint8_t  m_unk28[0x24];
-    char     m_name[0x24];       // +0x4C  true length not known
-    uint64_t m_xuid;             // +0x70  0: nobody
-    uint8_t  m_unk78[0x13C];
-    uint8_t  m_unk1B4;           // +0x1B4
-    uint8_t  m_unk1B5[0x12];
-    uint8_t  m_unk1C7;           // +0x1C7
-    uint32_t m_changeFlags;      // +0x1C8 set when something changes; readers not decompiled
-    uint8_t  m_unk1CC[0x8F8];
-    int32_t  m_stats[kStatCount];   // +0xAC4
-    uint8_t  m_unkADC[4];
-
-    void SetStat(GamerStat stat, int32_t value) {
-        constexpr uint32_t kStatsChanged = 0x2000;
-        m_stats[stat] = value;
-        if (m_unk24 >= 0 && m_unk1C7 != 0) {
-            m_changeFlags |= kStatsChanged;
-        }
-    }
-};
-static_assert(sizeof(LocalGamer) == 0xAE0);
-
-LocalGamer* GetLocalGamers(void* manager) {
-    return &FieldAt<LocalGamer>(manager, 0x18DA0);
-}
-
 // ── leaderboard reads ───────────────────────────────────────────────────────
 
-/** Leaderboard reads of the manager, an array at +0x1D9F0. */
+/** Leaderboard reads of the manager, an array m_statsViews. */
 enum StatsRead {
     kReadSkillA,
     kReadSkillB,
@@ -126,19 +48,14 @@ enum StatsReadMode : int32_t {
     kTournamentStats = 2,
 };
 
-/** The original has a rage::rlConcreteStatsView here; its sizes are not known yet. */
-struct StatsReadView : rage::rlStatsView {
-    uint8_t m_unk1C[4];
-};
-
 /**
  * Reads row `rowIndex` of a leaderboard and returns the index of the local
  * gamer it belongs to, or -1. `isSet` tells whether the gamer has an entry.
  */
 template <int Count>
-int ReadLocalGamerRow(void* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
+int ReadLocalGamerRow(pongLiveManager* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
                       bool* isSet) {
-    const rage::rlStatsView& view = (&FieldAt<StatsReadView>(manager, 0x1D9F0))[read];
+    const rage::rlStatsView& view = manager->m_statsViews[read];
     if (rowIndex >= view.GetRowCount()) {
         return -1;
     }
@@ -149,9 +66,9 @@ int ReadLocalGamerRow(void* manager, StatsRead read, int rowIndex, live::Leaderb
     netGamerId rowGamer;
     view.ReadGamer(rowIndex, &rowGamer);
 
-    const LocalGamer* gamers = GetLocalGamers(manager);
-    for (int i = 0; i < kLocalGamerCount; ++i) {
-        if (gamers[i].m_xuid == rowGamer.m_id) {
+    const Gamer* const gamers = manager->m_gamers;
+    for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
+        if (gamers[i].GetId().m_id == rowGamer.m_id) {
             return i;
         }
     }
@@ -160,8 +77,8 @@ int ReadLocalGamerRow(void* manager, StatsRead read, int rowIndex, live::Leaderb
 
 /** Copies one value of a row into the gamer it belongs to, 0 if there is no entry. */
 template <int Count>
-void StoreRowValue(void* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
-                   int valueIndex, GamerStat stat, const char* setText = nullptr,
+void StoreRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
+                   int valueIndex, Gamer::Total total, const char* setText = nullptr,
                    const char* notSetText = nullptr) {
     bool isSet = false;
     const int gamerIndex = ReadLocalGamerRow(manager, read, rowIndex, row, &isSet);
@@ -172,13 +89,13 @@ void StoreRowValue(void* manager, StatsRead read, int rowIndex, live::Leaderboar
     if (setText != nullptr) {
         nop_8240E6D0(isSet ? setText : notSetText, value);
     }
-    GetLocalGamers(manager)[gamerIndex].SetStat(stat, value);
+    manager->m_gamers[gamerIndex].SetTotal(total, value);
 }
 
 /** Adds one value of a row to the total of the gamer it belongs to. */
 template <int Count>
-void AddRowValue(void* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
-                 int valueIndex, int32_t (&totals)[kLocalGamerCount], const char* text) {
+void AddRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live::LeaderboardRow<Count>* row,
+                 int valueIndex, int32_t (&totals)[pongLiveManager::kMaxGamers], const char* text) {
     bool isSet = false;
     const int gamerIndex = ReadLocalGamerRow(manager, read, rowIndex, row, &isSet);
     if (gamerIndex < 0 || !isSet) {
@@ -186,12 +103,12 @@ void AddRowValue(void* manager, StatsRead read, int rowIndex, live::LeaderboardR
     }
     const auto value = static_cast<int32_t>(row->m_values[valueIndex].m_value);
     totals[gamerIndex] += value;
-    nop_8240E6D0(text, GetLocalGamers(manager)[gamerIndex].m_name, gamerIndex, value);
+    nop_8240E6D0(text, manager->m_gamers[gamerIndex].GetName(), gamerIndex, value);
 }
 
-void ClearStats(LocalGamer& gamer) {
-    for (int32_t& stat : gamer.m_stats) {
-        stat = 0;
+void ClearTotals(Gamer& gamer) {
+    for (int32_t& total : gamer.m_totals) {
+        total = 0;
     }
 }
 
@@ -199,7 +116,7 @@ void ClearStats(LocalGamer& gamer) {
  * The statistics of exhibition matches. A row belongs to the gamer with its id,
  * but it is only looked at while there is a gamer of the same number.
  */
-void StoreExhibitionStats(void* manager) {
+void StoreExhibitionStats(pongLiveManager* manager) {
     nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler -- EXHIBITION STATS!");
 
     live::SkillRow skillA, skillB;
@@ -211,26 +128,26 @@ void StoreExhibitionStats(void* manager) {
     live::InitSecondRatingRow4(&yearlyLosses);
     live::InitSecondRatingRow4(&weeklyLosses);
 
-    LocalGamer* gamers = GetLocalGamers(manager);
-    for (int i = 0; i < kLocalGamerCount; ++i) {
-        ClearStats(gamers[i]);
-        if (gamers[i].m_xuid == 0) {
+    Gamer* const gamers = manager->m_gamers;
+    for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
+        ClearTotals(gamers[i]);
+        if (gamers[i].GetId().m_id == 0) {
             continue;
         }
         nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on gamer: %s row: %d",
-                     gamers[i].m_name, i);
-        StoreRowValue(manager, kReadWeeklyLosses, i, &weeklyLosses, 1, kStatWeeklyLosses,
+                     gamers[i].GetName(), i);
+        StoreRowValue(manager, kReadWeeklyLosses, i, &weeklyLosses, 1, Gamer::WEEKLY_LOSSES,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly losses=0");
-        StoreRowValue(manager, kReadYearlyLosses, i, &yearlyLosses, 1, kStatYearlyLosses,
+        StoreRowValue(manager, kReadYearlyLosses, i, &yearlyLosses, 1, Gamer::YEARLY_LOSSES,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - yearly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - yearly losses=0");
-        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, kStatSkillA);
-        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, kStatSkillB);
-        StoreRowValue(manager, kReadYearlyWins, i, &yearlyWins, 0, kStatYearlyWins,
+        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, Gamer::SKILL_A);
+        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, Gamer::SKILL_B);
+        StoreRowValue(manager, kReadYearlyWins, i, &yearlyWins, 0, Gamer::YEARLY_WINS,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - yearly wins=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - yearly wins=0");
-        StoreRowValue(manager, kReadWeeklyWins, i, &weeklyWins, 0, kStatWeeklyWins,
+        StoreRowValue(manager, kReadWeeklyWins, i, &weeklyWins, 0, Gamer::WEEKLY_WINS,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly wins=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly wins=0");
     }
@@ -241,7 +158,7 @@ void StoreExhibitionStats(void* manager) {
  * added up. A gamer's totals are cleared when the loop reaches the gamer, so
  * what an earlier row gave to a later gamer is lost, as in the original.
  */
-void StoreTournamentStats(void* manager) {
+void StoreTournamentStats(pongLiveManager* manager) {
     live::SkillRow skillA, skillB;
     live::TournamentRow yearlyWins8, weeklyWins8, yearlyWins4, weeklyWins4;
     live::ExhibitionRow yearlyLosses, weeklyLosses;
@@ -255,22 +172,22 @@ void StoreTournamentStats(void* manager) {
     live::InitSecondRatingRow4(&weeklyLosses);
     nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler -- TOURNAMENT STATS!");
 
-    int32_t weeklyWinTotals[kLocalGamerCount] = {};
-    int32_t yearlyWinTotals[kLocalGamerCount] = {};
-    int32_t weeklyLossTotals[kLocalGamerCount] = {};
-    int32_t yearlyLossTotals[kLocalGamerCount] = {};
+    int32_t weeklyWinTotals[pongLiveManager::kMaxGamers] = {};
+    int32_t yearlyWinTotals[pongLiveManager::kMaxGamers] = {};
+    int32_t weeklyLossTotals[pongLiveManager::kMaxGamers] = {};
+    int32_t yearlyLossTotals[pongLiveManager::kMaxGamers] = {};
 
-    LocalGamer* gamers = GetLocalGamers(manager);
-    for (int i = 0; i < kLocalGamerCount; ++i) {
-        ClearStats(gamers[i]);
+    Gamer* const gamers = manager->m_gamers;
+    for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
+        ClearTotals(gamers[i]);
         weeklyWinTotals[i] = 0;
         yearlyWinTotals[i] = 0;
         weeklyLossTotals[i] = 0;
         yearlyLossTotals[i] = 0;
-        if (gamers[i].m_xuid == 0) {
+        if (gamers[i].GetId().m_id == 0) {
             continue;
         }
-        nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on Gamer: %s", gamers[i].m_name);
+        nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on Gamer: %s", gamers[i].GetName());
         AddRowValue(manager, kReadWeeklyWins8, i, &weeklyWins8, 1, weeklyWinTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d 8pWeekWins=%d");
         AddRowValue(manager, kReadYearlyWins8, i, &yearlyWins8, 1, yearlyWinTotals,
@@ -283,19 +200,19 @@ void StoreTournamentStats(void* manager) {
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d WeekLosses=%d");
         AddRowValue(manager, kReadTournamentYearlyLosses, i, &yearlyLosses, 1, yearlyLossTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d YearLosses=%d");
-        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, kStatSkillB);
-        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, kStatSkillA);
+        StoreRowValue(manager, kReadSkillB, i, &skillB, 0, Gamer::SKILL_B);
+        StoreRowValue(manager, kReadSkillA, i, &skillA, 0, Gamer::SKILL_A);
     }
 
-    for (int i = 0; i < kLocalGamerCount; ++i) {
-        gamers[i].SetStat(kStatWeeklyLosses, weeklyLossTotals[i]);
-        gamers[i].SetStat(kStatYearlyLosses, yearlyLossTotals[i]);
-        gamers[i].SetStat(kStatWeeklyWins, weeklyWinTotals[i]);
-        gamers[i].SetStat(kStatYearlyWins, yearlyWinTotals[i]);
+    for (int i = 0; i < pongLiveManager::kMaxGamers; ++i) {
+        gamers[i].SetTotal(Gamer::WEEKLY_LOSSES, weeklyLossTotals[i]);
+        gamers[i].SetTotal(Gamer::YEARLY_LOSSES, yearlyLossTotals[i]);
+        gamers[i].SetTotal(Gamer::WEEKLY_WINS, weeklyWinTotals[i]);
+        gamers[i].SetTotal(Gamer::YEARLY_WINS, yearlyWinTotals[i]);
         // The original passes the name only.
         nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Saving Totals for Gamer:%s wk_win=%d "
                      "yr_win=%d wk_loss=%d yr_loss=%d",
-                     gamers[i].m_name, weeklyWinTotals[i], yearlyWinTotals[i], weeklyLossTotals[i],
+                     gamers[i].GetName(), weeklyWinTotals[i], yearlyWinTotals[i], weeklyLossTotals[i],
                      yearlyLossTotals[i]);
     }
 }
@@ -303,22 +220,13 @@ void StoreTournamentStats(void* manager) {
 }  // namespace
 
 /**
- * pongLiveManager::~pongLiveManager @ 0x823AAE40 | size: 0x50
- * The members are destroyed by 0x823AAF98, which is not decompiled. Its name
- * suggests otherwise, but it writes no statistics.
- */
-pongLiveManager::~pongLiveManager() {
-    ref_WriteStats_AF98(this);
-}
-
-/**
  * pongLiveManager::GetAvailablePeerIndex @ 0x823AD240 | size: 0xBC
  * First free slot of a session, -1 if there is none.
  */
-int pongLiveManager::GetAvailablePeerIndex(int session) {
-    for (int slot = 0; slot < kUsableSlots; ++slot) {
-        if (IsSlotFree(this, session, slot)) {
-            return slot;
+int pongLiveManager::GetAvailablePeerIndex(int session) const {
+    for (int number = 0; number < kMaxNumbers; ++number) {
+        if (IsNumberFree(session, number)) {
+            return number;
         }
     }
     nop_8240E6D0("pongLiveManager::GetAvailablePeerIndex() Out of peer indexes!!!");
@@ -327,19 +235,18 @@ int pongLiveManager::GetAvailablePeerIndex(int session) {
 
 /**
  * pongLiveManager::GetAvailableSpectatorIndex @ 0x823AD300 | size: 0x130
- * A gamer who is in the match keeps the index stored in the gamer's data. Others
- * get a free slot of session 1 behind those that are reserved there.
+ * A gamer who is in the match keeps the number that he has there. Others get a free
+ * number of the second session behind those that are reserved there.
  */
-int pongLiveManager::GetAvailableSpectatorIndex(void* gamer) {
-    constexpr uint32_t kMatchPeerIndex = 7;   // seven bits at bit 0
-
-    if (GetSession(this, 0)->HasMember(FieldAt<netGamerId>(gamer, 0x60))) {
-        return PeekGamerField(gamer, kMatchPeerIndex);
+int pongLiveManager::GetAvailableSpectatorIndex(Gamer* gamer) const {
+    if (GetNetSession(0)->HasMember(gamer->GetId())) {
+        return pongnet::GetSessionNumber(gamer, 0);
     }
     // The original does not check that there is a second session.
-    for (int slot = FieldAt<int32_t>(GetSession(this, 1), 0x198); slot < kUsableSlots; ++slot) {
-        if (static_cast<uint32_t>(slot) >= static_cast<uint32_t>(kUsableSlots) || IsSlotFree(this, 1, slot)) {
-            return slot;
+    const int reserved = GetNetSession(1)->GetOnlineSession().GetConfig().m_privateSlots;
+    for (int number = reserved; number < kMaxNumbers; ++number) {
+        if (static_cast<uint32_t>(number) >= static_cast<uint32_t>(kMaxNumbers) || IsNumberFree(1, number)) {
+            return number;
         }
     }
     nop_8240E6D0("pongLiveManager::GetAvailableSpectatorIndex() Out of peer indexes!!!");
@@ -360,13 +267,12 @@ bool pongLiveManager_IsGamerSignedIn(const void* gamer) {
 void pongLiveManager_StartSession(void* coordinator) {
     constexpr int32_t kUnkState = 4;
 
-    void* manager = g_pLiveManager;
     if (pongnet::IsLocalGamerWatching()) {
-        FieldAt<int32_t>(coordinator, 0x4C) = kUnkState;
+        pongnet::Field<int32_t>(coordinator, 0x4C) = kUnkState;
         return;
     }
-    FieldAt<int32_t>(coordinator, 0x44) = kUnkState;
-    rage::snSession* const match = GetSession(manager, 0);
+    pongnet::Field<int32_t>(coordinator, 0x44) = kUnkState;
+    rage::snSession* const match = g_pLiveManager->GetNetSession(0);
     if (!match->IsHost()) {
         return;
     }
@@ -376,8 +282,8 @@ void pongLiveManager_StartSession(void* coordinator) {
     match->ChangePresence(rage::rlSession::kNoMatchmaking | rage::rlSession::kNoInvites |
                           rage::rlSession::kNoJoinViaPresence | rage::rlSession::kNoJoinInProgress);
     match->Start();
-    FieldAt<int32_t>(manager, 0x1DC44) = 1;
-    FieldAt<int32_t>(manager, 0x1DC48) = 1;
+    g_pLiveManager->m_sessions[0].m_unk8C = 1;
+    g_pLiveManager->m_sessions[0].m_unk90 = 1;
 }
 
 /**
@@ -389,16 +295,14 @@ void pongLiveManager_StartSession(void* coordinator) {
 void pongLiveManager::EndSession() {
     nop_8240E6D0("pongLiveManager::EndSession() called..");
 
-    // As in the original, an index above 3 leads to a null pointer that is used.
-    const auto gamerIndex = FieldAt<uint32_t>(g_pInputDataMgr, 4);
-    const LocalGamer* gamer = gamerIndex < kLocalGamerCount ? &GetLocalGamers(this)[gamerIndex] : nullptr;
-    if (!reinterpret_cast<const rage::rlGamer*>(gamer)->IsOnline()) {
+    // Without a user the original goes on with a null pointer.
+    if (!GetGamer(g_pInputDataMgr->m_activeIndex)->IsOnline()) {
         nop_8240E6D0("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
         return;
     }
 
-    GetSession(this, 0)->End();
-    rage::snSession* const spectators = GetSession(this, 1);
+    GetNetSession(0)->End();
+    rage::snSession* const spectators = GetNetSession(1);
     if (spectators->IsHost() && (spectators->Exists() || spectators->IsBusy())) {
         spectators->Start();
     }
@@ -415,15 +319,15 @@ void pongLiveManager::EndSession() {
  * @param error    0 if the notification is the one this handler wants; its true
  *                 meaning is not established
  */
-void pongLiveManager_StatsReaderNotifyHandler(void* manager, void* request, int error) {
+void pongLiveManager_StatsReaderNotifyHandler(pongLiveManager* manager, void* request, int error) {
     constexpr int kRequestDone = 2;
     constexpr int kMessageStatsRead = 0x2018;
     constexpr int kEveryone = 0x80;
 
-    if (error != 0 || FieldAt<int32_t>(request, 0x1C) != kRequestDone) {
+    if (error != 0 || pongnet::Field<int32_t>(request, 0x1C) != kRequestDone) {
         return;
     }
-    auto& mode = FieldAt<int32_t>(manager, 0x1C6C8);
+    int32_t& mode = manager->m_unk1C6C8;
     if (mode == kExhibitionStats) {
         mode = kNoStatsRead;
         StoreExhibitionStats(manager);

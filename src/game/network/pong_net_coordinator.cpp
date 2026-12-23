@@ -5,6 +5,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_game_modes.hpp"
@@ -375,7 +376,7 @@ void PongNetGameModeCoordinator::OnNextMatch(NextMatchMessage& message) {
 bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
     switch (event.m_id) {
     case kForfeitMatch: {
-        if (!static_cast<const rage::rlGamer*>(GetLocalGamer())->IsOnline() || IsLocalGamerWatching()) {
+        if (!GetLocalGamer()->IsOnline() || IsLocalGamerWatching()) {
             break;
         }
         void* manager = GetSessionManager();
@@ -389,7 +390,7 @@ bool PongNetGameModeCoordinator::OnEvent(const pongGameEvent& event) {
         break;
     }
     case kStopWatching:
-        if (static_cast<const rage::rlGamer*>(GetLocalGamer())->IsOnline() && IsLocalGamerWatching()) {
+        if (GetLocalGamer()->IsOnline() && IsLocalGamerWatching()) {
             QuitSpectating();
         }
         break;

@@ -57,11 +57,11 @@ const char* GetGamerName(int gamer) {
     if (gamer < 0 || gamer >= kControllerCount) {
         return nullptr;
     }
-    const LiveManagerUnlocks::Gamer* const live = &g_pLiveManager->m_gamers[gamer];
+    const pongLiveManager::Gamer* const live = &g_pLiveManager->m_gamers[gamer];
     if (live == nullptr || !pongLiveManager_IsGamerSignedIn(live)) {
         return nullptr;
     }
-    return strlen(live->m_name) != 0 ? live->m_name : nullptr;
+    return strlen(live->GetName()) != 0 ? live->GetName() : nullptr;
 }
 
 int WrapGamer(int gamer) {

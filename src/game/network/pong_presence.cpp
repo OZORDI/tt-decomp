@@ -20,7 +20,7 @@
 extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0
 extern void* rlEvent_Init(void* object, int offset, void* sourceType, void* targetType, int isReference);     // @ 0x82430978  __RTDynamicCast
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
-extern LiveManagerUnlocks* g_pLiveManager;                  // @ 0x8271A7B0
+extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern ControllerRecords* g_pInputDataMgr;                  // @ 0x8271A31C
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
 extern void* g_pMatchData;                                  // @ 0x825EAB2C  the MatchScore
@@ -247,7 +247,7 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
 /** pongPresence::OnMessage @ 0x823C9560 | size: 0x1E0 */
 void pongPresence::OnMessage(const pongMessage* message) {
     for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
-        LiveManagerUnlocks::Gamer* const user = g_pLiveManager->GetGamer(g_pInputDataMgr->m_playerControllers[i]);
+        pongLiveManager::Gamer* const user = g_pLiveManager->GetGamer(g_pInputDataMgr->m_playerControllers[i]);
         if (user == nullptr) {
             continue;
         }

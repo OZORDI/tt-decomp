@@ -4,6 +4,7 @@
  */
 #include "game/network/pong_net_exhibition.hpp"
 
+#include "game/network/pong_live_manager.hpp"
 #include <cstring>
 
 #include "game/network/net_io_bit_buffer.hpp"
@@ -357,7 +358,7 @@ void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
         WriteRelativeScores();
     }
     if (Field<int32_t>(GetSession(kMatchSession), kSessionState) == kStarted) {
-        static_cast<pongLiveManager*>(GetSessionManager())->EndSession();
+        g_pLiveManager->EndSession();
     }
     m_isFinished = true;
     m_isFinalized = true;
