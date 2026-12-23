@@ -59,10 +59,8 @@ struct cameraViewport {
     float            m_offsetX;                  // +0x358
     float            m_offsetY;                  // +0x35C
     bool             m_unk360;                   // +0x360  set by everything that sets a perspective
-    uint8_t          m_unk361[3];
     float            m_sideNormals[2][2];        // +0x364  (±cos, -sin) of half the horizontal angle
     float            m_topBottomNormals[2][2];   // +0x374  the same for the vertical angle
-    uint8_t          m_unk384[0xC];
 
     float GetAspectRatio() const;                              // @ 0x82143E98
     void  UpdatePerspective();                                 // @ 0x82153598

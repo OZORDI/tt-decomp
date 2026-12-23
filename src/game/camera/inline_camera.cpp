@@ -317,7 +317,12 @@ cmVec4 positionAverager::Get() const {
 }
 
 void positionAverager::Clear() {
-    *this = positionAverager();
+    m_count = 0;
+    m_next = 0;
+    m_sum = cmVec4();
+    for (cmVec4& sample : m_samples) {
+        sample = cmVec4();
+    }
 }
 
 // ── inlineCameraMgr ─────────────────────────────────────────────────────────
