@@ -28,7 +28,7 @@ int32_t g_grmVertexByteTotal = 0;     // @ 0x825EAB80
 
 // ── Buffers ──────────────────────────────────────────────────────────────────────────────────────
 
-/** The original has this in the constructor of the pointer, 0x820EEDD8. */
+/** Part of the constructor of the pointer in the original. */
 void ConstructInResource(grcIndexBuffer* pBuffer, const grcResourceMap& map) {
     grcResourceMap::PlacePointer(pBuffer->m_pMemory);
     map.Fixup(pBuffer->m_pBuffer);
