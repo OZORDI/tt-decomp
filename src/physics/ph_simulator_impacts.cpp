@@ -100,12 +100,6 @@ void phInst_OnImpulses(const phImpulseReport* event) {
     }
 }
 
-/** phFunctor_InvokeOnImpacts (atSingleton_4CF0_w) @ 0x822C4CF0 | size: 0x1C */
-void phFunctor_InvokeOnImpacts(const phFunctor* functor, void* instance, phImpactList* impacts, void* other) {
-    typedef void (*Function)(void*, phImpactList*, void*);
-    reinterpret_cast<Function>(static_cast<uintptr_t>(functor->m_pFunction))(instance, impacts, other);
-}
-
 /** phFunctor_InvokeOnImpulses (atSingleton_4D10_2h) @ 0x822C4D10 | size: 0x58 */
 void phFunctor_InvokeOnImpulses(const phFunctor* functor, const phImpulseReport* event) {
     typedef void (*Function)(phImpulseReport*);

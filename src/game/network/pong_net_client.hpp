@@ -49,7 +49,7 @@ public:
     virtual void OnMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}        // [7]
     virtual void OnForceMatchTimeSync(rage::netBitBuffer& /*buffer*/, int /*connection*/) {}   // [8]
 
-    /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408, body @ 0x823A9B10 */
+    /** Calls OnMessage. Its address is in m_messageHandler. @ 0x823A8408 and 0x823A83F8, body @ 0x823A9B10 */
     static uint32_t DispatchMessage(void* client, const rage::rlPeerAddress* from, int connection,
                                     rage::netBitBuffer* buffer);
 

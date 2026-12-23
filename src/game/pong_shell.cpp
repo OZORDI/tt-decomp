@@ -38,6 +38,7 @@
 #include "ui/movies.hpp"
 #include "xam/input.h"
 #include "xam/xapi.h"
+#include "platform/host_address.h"
 
 extern pongShell* g_pShell;                         // @ 0x825EAB30
 extern void* g_pongMatchTiming;                     // @ 0x8271A2E8  a pongMatchTiming
@@ -360,7 +361,7 @@ void pongShell::NextFrame() {
     g_pMotionBlur->m_bActive = shell.m_bClearStencil;
     g_pMotionBlur->m_bDrawsBall = false;
     if (shell.m_bClearStencil) {
-        void* const ball = reinterpret_cast<void*>(static_cast<uintptr_t>(g_activeBallNodePtr));
+        void* const ball = HostPointer(g_activeBallNodePtr);
         using IsVisibleFunction = bool (*)(void*);
         g_pMotionBlur->m_bDrawsBall = reinterpret_cast<IsVisibleFunction>((*static_cast<void***>(ball))[34])(ball);
     }

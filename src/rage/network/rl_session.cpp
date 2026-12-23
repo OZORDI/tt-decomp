@@ -36,7 +36,7 @@ rlSession::rlSession()
     Reset();
 }
 
-/** rlSession::~rlSession @ 0x8236D610 | size: 0xE0 */
+/** rlSession::~rlSession @ 0x8236D610 | size: 0xE0. Includes that of the list of handlers, 0x82371D30 | size: 0x60. */
 rlSession::~rlSession() { Shutdown(); }
 
 /** rlSession::Shutdown @ 0x8236D6F0 | size: 0x68 */
@@ -657,7 +657,7 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
     m_notifier.Notify(this, code, argument);
 }
 
-/** rlSession::OnGamerNotify @ 0x823712B8 | size: 0xE4 */
+/** rlSession::OnGamerNotify @ 0x823712B8 | size: 0xE4 — called through the jump @ 0x82371EB8 */
 void rlSession::OnGamerNotify(rlGamer* gamer, rlGamer::NotifyCode code, void*) {
     if (!Exists()) {
         return;

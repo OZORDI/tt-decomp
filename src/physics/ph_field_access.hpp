@@ -12,6 +12,8 @@
 
 #include <stdint.h>
 
+#include "platform/host_address.h"
+
 template <typename T>
 inline T& FieldAt(void* object, uint32_t offset) {
     return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
@@ -29,7 +31,7 @@ inline void* SubObject(void* object, int32_t offset) {
 
 // Pointer stored as a 32-bit address at `offset`.
 inline void* PointerAt(const void* object, uint32_t offset) {
-    return reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(object, offset)));
+    return HostPointer(FieldAt<uint32_t>(object, offset));
 }
 
 inline uint32_t AddressOf(const void* object) {

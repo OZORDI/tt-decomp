@@ -8,8 +8,8 @@ written; the game only needs its entry points. All ranges are half open: the end
 |Start|End|What|Confidence|Functions|
 |-|-|-|-|-|
 |820C0000|82352298|Game and RAGE|high|8,474|
-|82352298|82368158|Direct3D (D3D9LTCG)|high|401|
-|82368158|823F3F58|Game and RAGE|high| |
+|82352298|82368DA0|Direct3D (D3D9LTCG)|high|412|
+|82368DA0|823F3F58|Game and RAGE|high| |
 |823F3F58|823F6400|zlib 1.2.1 inflate|high|9|
 |823F6400|823F6408|Game: shared deleting stub, also used as zlib's free|high|1|
 |823F6408|823F6920|zlib 1.2.1 inflate_table|high|1|
@@ -90,14 +90,8 @@ Names in these files that refer to physics, animation or message classes are wro
 
 |File|Really|
 |-|-|
-|src/physics/ph_articulated_collider_state.cpp|Direct3D render and sampler state functions (177)|
-|src/physics/ph_vtable_thunks.cpp, ph_xaudio_voice.cpp, ph_xaudio_objects.cpp|XAudio, some XACT and XHV|
-|src/physics/ph_instances.cpp|XMEDIA, XAudio, XHV, Direct3D, XONLINE|
-|src/physics/ph_object.cpp|XMEDIA (all 37)|
-|src/game/misc/cal_*.cpp|XMEDIA; cal_movie_device.cpp is Direct3D|
+|src/physics/ph_articulated_collider_state.cpp|Direct3D render and sampler state functions (177); nothing calls them|
+|src/game/misc/cal_*.cpp|XMEDIA; cal_movie_device.cpp is Direct3D. Of these only the two functions for the owner of the Direct3D device are used, by render_thread.cpp|
 |src/game/network/msg_xact*.cpp|XACT; tested against the original and usable as its replacement|
-|src/rage/audio/aud_scene.cpp|XACT and XAudio entry points|
-|src/rage/io/crt_wrappers.cpp, src/crt|C runtime and XAPILIB|
-|src/xam/voice_chat.c|XHV|
-|src/rage/memory.cpp, src/rage/memory/bit_reader.cpp, src/rage/animation/cr_anim_dof.cpp, src/physics/ph_bound_misnamed.cpp|partly XMEDIA|
-|src/rage/io/static_initializers.cpp|initialisers and destructors of globals|
+|src/xam/voice_chat.c|XHV; only xam_D760_sp is used, by xaudio_api.cpp|
+|src/crt|C runtime and XAPILIB|

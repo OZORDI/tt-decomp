@@ -19,7 +19,8 @@ extern "C" {
 /** Gives the calling thread the main heap if it has none. @ 0x820C0038 */
 void  sysMemAllocator_InitMainThread(void);
 /** Allocates memory; `alignment` 0 means the default. @ 0x82566AC8 */
-void* XePhysicalAlloc_stub(uint32_t size, int32_t physicalAddress,
+void  XPhysicalFree(void* memory);
+void* XPhysicalAlloc(uint32_t size, int32_t physicalAddress,
                            uint32_t alignment, uint32_t protect);
 
 /* ── C runtime ───────────────────────────────────────────────────────────── */

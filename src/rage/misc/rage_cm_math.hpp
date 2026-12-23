@@ -463,6 +463,7 @@ public:
 
 // element b of the pointer array that a points to
 // vtable @ 0x82054DAC
+// The original has room for one port only: the second one lies on the port count and behind the end of the object.
 class cmSelectPointerFromArray : public cmNaryOperator<2> {
 public:
     void EvaluatePointer(void** ppOut) override;            // @ 0x8227B028 (was GetPointer)
@@ -561,6 +562,8 @@ private:
 // vtable @ 0x82056ADC
 class cmVector : public cmNaryOperator<3> {
 public:
+    cmVector() { m_outputType = CM_DIM_VECTOR; }
+
     void EvaluateVector(cmVec4* pOut) override;             // @ 0x82279E50 (was GetVector)
     void RegisterPorts() override;                          // @ 0x82279DC8
 };

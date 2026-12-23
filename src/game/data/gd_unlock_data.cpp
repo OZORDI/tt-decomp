@@ -12,15 +12,6 @@
 #include "gd_unlock_internal.hpp"
 #include "gd_unlock_mgr.hpp"
 
-// Hash map from string to pointer, see src/rage/data/at_types.cpp.
-extern "C" void atHashMap_Clear(void* map);                             // @ 0x8234C0E0
-extern "C" void atHashMap_Init(void* map, uint16_t bucketCount);        // @ 0x8221CAB8
-extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);   // @ 0x8223A710
-extern "C" void atHashMap_Insert(void* map, const char* key, void* const* value);   // @ 0x8221C980
-namespace rage {
-uint32_t ComputeHash(const char* text);                                 // @ 0x8223A818
-}
-
 namespace {
 
 enum : uint32_t {
@@ -76,24 +67,6 @@ bool IsCondition(const xmlNode* node) {
         }
     }
     return false;
-}
-
-struct HashNode {
-    const char* m_pKey;         // +0x00
-    void* m_pValue;             // +0x04
-    HashNode* m_pNext;          // +0x08
-};
-
-/** Value of an entry of a hash map, null if there is none. */
-void* FindInMap(void* const* buckets, uint16_t bucketCount, const char* key) {
-    if (bucketCount == 0) {
-        return nullptr;
-    }
-    const HashNode* node = static_cast<const HashNode*>(buckets[rage::ComputeHash(key) % bucketCount]);
-    while (node != nullptr && strcmp(key, node->m_pKey) != 0) {
-        node = node->m_pNext;
-    }
-    return node != nullptr ? node->m_pValue : nullptr;
 }
 
 }  // namespace
@@ -264,8 +237,8 @@ const char* gdUnlockItemData::GetTypeName() const {
 
 /** gdUnlockGroupData::FindItem @ 0x82104510 | size: 0xB8 */
 gdUnlockItemData* gdUnlockGroupData::FindItem(const char* name) const {
-    return static_cast<gdUnlockItemData*>(
-        FindInMap(m_itemsByName.m_ppBuckets, m_itemsByName.m_bucketCount, name));
+    gdUnlockItemData* const* const item = m_itemsByName.Find(name);
+    return item != nullptr ? *item : nullptr;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -274,7 +247,7 @@ gdUnlockItemData* gdUnlockGroupData::FindItem(const char* name) const {
 
 /** gdUnlockDataMgr::~gdUnlockDataMgr @ 0x82214A00 | size: 0x60 */
 gdUnlockDataMgr::~gdUnlockDataMgr() {
-    atHashMap_Clear(&m_rulesByName);
+    m_rulesByName.Clear();
     delete[] m_rules.m_pData;
     m_rules.m_pData = nullptr;
 }
@@ -338,7 +311,7 @@ void gdUnlockDataMgr::LoadRules() {
     }
 
     m_rules.Allocate(ruleCount);
-    atHashMap_Init(&m_rulesByName, atHashMap_ChooseBucketCount(ruleCount));
+    m_rulesByName.AllocateBuckets(atHashMap_ChooseBucketCount(ruleCount));
     for (xmlNode* node = m_ruleTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_UNLOCK_RULE)) {
             continue;
@@ -348,8 +321,7 @@ void gdUnlockDataMgr::LoadRules() {
             ++m_limitedRuleCount;
         }
         m_rules.Append(rule);
-        void* const value = rule;
-        atHashMap_Insert(&m_rulesByName, rule->m_pName, &value);
+        m_rulesByName.Insert(rule->m_pName, rule);
     }
     rage_debugLog("Unlock rules load done...");
 }
@@ -384,6 +356,6 @@ void gdUnlockDataMgr::LoadGroups() {
 
 /** gdUnlockDataMgr::FindRule @ 0x821EDBE8 | size: 0xBC */
 gdUnlockRuleData* gdUnlockDataMgr::FindRule(const char* name) const {
-    return static_cast<gdUnlockRuleData*>(
-        FindInMap(m_rulesByName.m_ppBuckets, m_rulesByName.m_bucketCount, name));
+    gdUnlockRuleData* const* const rule = m_rulesByName.Find(name);
+    return rule != nullptr ? *rule : nullptr;
 }

@@ -37,6 +37,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
+#include "platform/host_address.h"
 
 #include <cmath>
 #include <cstring>
@@ -52,15 +53,9 @@ extern uint32_t g_gameBallStatePtr;  // @ 0x8271A2F4  guest address of a pointer
 extern void* g_phSimulatorPtr;       // @ 0x825F5BD0
 extern void** g_pPhLevel;            // @ 0x826065E4  physics object told about moved instances
 
-namespace rage {
-uint32_t ComputeHash(const char* text);  // @ 0x8223A818
-}
-
-extern void atSingleton_8620(void* elements);         // @ 0x820C8620  deletes an array from new[]
 
 struct pongPlayerState;  // the pongBlender in m_animBlock
 
-// Not decompiled.
 extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
 
 extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
@@ -129,12 +124,7 @@ void pongCreature::Destruct() {
     DeleteAndClear(m_hairData);
     DeleteAndClear(m_animBlock);
 
-    if (m_ikSolvers) {
-        if (m_ikSolvers->m_elements.begin()) {
-            atSingleton_8620(m_ikSolvers->m_elements.begin());
-        }
-        rage_free(m_ikSolvers);
-    }
+    delete m_ikSolvers;
     m_ikSolvers = nullptr;
 
     DeleteAndClear(m_ikBody);
@@ -263,7 +253,7 @@ void pongCreature::Draw(const float*, int bucket) {
     const int32_t oldVariant = g_grmForcedVariant;
     if (m_drawsSilhouette) {
         grcLightGroup lights;
-        lights.m_ambient = kSilhouetteColors[static_cast<const uint8_t*>(g_pShell)[0x240] != 0];
+        lights.m_ambient = kSilhouetteColors[pongShowsFrontEndLevel()];
         grcState_SetLightingGroup(lights);
         g_grmForcedVariant = g_silhouetteVariant;
     }
@@ -532,9 +522,9 @@ static void ClearPendingTeleport(pongCreature* creature) {
 /** Applies the dofs of a recorded frame to the local pose. */
 static void ApplyRecordedFrame(AnimSkeleton* skeleton, const RecordedFrame* frame) {
     const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
-    const uint32_t* dofs = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(frame->m_dofs));
+    const uint32_t* dofs = static_cast<const uint32_t*>(HostPointer(frame->m_dofs));
     for (int i = 0; i < frame->m_dofCount; ++i) {
-        AnimDof* dof = reinterpret_cast<AnimDof*>(static_cast<uintptr_t>(dofs[i]));
+        AnimDof* dof = static_cast<AnimDof*>(HostPointer(dofs[i]));
         if (rootOnly) {
             AnimSkeleton_ApplyDofRootOnly(dof, 0.0f, skeleton);
         } else {
@@ -592,7 +582,7 @@ static void StartCloths(pongCreature* creature) {
  */
 void pongCreature_59C0_g(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
-    const uint8_t* gameData = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(g_pReplayMgr));
+    const uint8_t* gameData = static_cast<const uint8_t*>(HostPointer(g_pReplayMgr));
     const RecordedCreature* recorded = GetRecordedCreature(creature->m_playerIndex);
 
     pongCreatureInst* instance = creature->m_instance;
@@ -720,14 +710,6 @@ void pongCreature::FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const
 
 /** pongCreatureType_FindAnimation @ 0x820C2F80 (was game_2F80) | size: 0xBC */
 pongAnimationInfo* pongCreatureType_FindAnimation(const pongCreatureType* type, const char* name) {
-    if (type->m_bucketCount == 0) {
-        return nullptr;
-    }
-    const uint32_t bucket = rage::ComputeHash(name) % type->m_bucketCount;
-    for (const CreatureClipNode* node = type->m_buckets[bucket]; node; node = node->m_next) {
-        if (std::strcmp(name, node->m_name) == 0) {
-            return node->m_entry;
-        }
-    }
-    return nullptr;
+    pongAnimationInfo* const* const clip = type->m_clipsByName.Find(name);
+    return clip != nullptr ? *clip : nullptr;
 }

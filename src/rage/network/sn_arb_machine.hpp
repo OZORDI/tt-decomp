@@ -11,7 +11,10 @@
 
 namespace rage {
 
-/** rage::snArbMachine, vtable @ 0x820733FC, size 0x554 */
+/**
+ * rage::snArbMachine,
+ * vtable @ 0x820733FC, destructor @ 0x823E65C0, body @ 0x823E6178, constructor @ 0x823E60C8, size 0x554
+ */
 class snArbMachine final : public hsmState<snSession, snArbMachine> {
 public:
     const char* GetName() const override { return "ArbMachine"; }      // [2] @ 0x823E1838
@@ -27,8 +30,8 @@ private:
     /** Another console, size 0x28 */
     struct Peer {
         rlPeerAddress m_address;                              // +0x00
-        uint8_t m_hasReplied : 1;                             // +0x24  bit 7
-        uint8_t m_isRegistered : 1;                           //        bit 6
+        uint8_t m_hasReplied : 1 = 0;                         // +0x24  bit 7
+        uint8_t m_isRegistered : 1 = 0;                       //        bit 6
     };
 
     void StartWaiting();                                      // inlined in the original
@@ -39,9 +42,9 @@ private:
 
     snConnectionManager::MessageHandler m_messageHandler;     // +0x018
     Peer m_peers[kMaxPeers];                                  // +0x030
-    int32_t m_peerCount = 0;                                  // +0x530
-    int32_t m_replyCount = 0;                                 // +0x534
-    int32_t m_registeredCount = 0;                            // +0x538
+    int32_t m_peerCount;                                      // +0x530
+    int32_t m_replyCount;                                     // +0x534
+    int32_t m_registeredCount;                                // +0x538
     rlSession::Notifier::NotifyHandler m_sessionHandler;      // +0x53C
 };
 

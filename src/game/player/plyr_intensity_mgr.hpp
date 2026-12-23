@@ -7,53 +7,9 @@
 #include <cstddef>
 #include <cstdint>
 
-struct pongMessage;
+#include "game/match/pong_context.hpp"
 
-/**
- * How much each event adds to the intensity of a player. This is the class
- * gdCharIntensityFactors of the character data; the names are those of its XML
- * fields.
- */
-struct plyrIntensityFactors {
-    uint8_t _pad00[0x10];
-    float m_aceServe;              // +0x10
-    float m_pointWin;              // +0x14
-    float m_lungeRet;              // +0x18
-    float m_lungeMiss;             // +0x1C
-    float m_rallyThresh;           // +0x20
-    float m_rallyThreshCount;      // +0x24
-    float m_rallyOffset;           // +0x28
-    float m_rallyOffsetCount;      // +0x2C
-    float m_focusShotSucc;         // +0x30
-    float m_focusShotFail;         // +0x34
-    float m_focusShotRetSuccess;   // +0x38
-    float m_focusShotRetFail;      // +0x3C
-    float m_edgeOfTable;           // +0x40
-    float m_edgeOfTableRet;        // +0x44
-    float m_edgeOfTableDist;       // +0x48  metres
-    float m_hitNetRet;             // +0x4C
-    float m_hitNetNoRet;           // +0x50
-    float m_hitNetNoPlay;          // +0x54
-    float m_extremeAngleShot;      // +0x58
-    float m_extremeAngleRet;       // +0x5C
-    float m_extremeAngleDegrees;   // +0x60
-    float m_doubleBounce;          // +0x64
-    float m_farShot;               // +0x68
-    float m_farShotDist;           // +0x6C  metres from the middle of the table
-    float m_serviceNet;            // +0x70
-    float m_deuce;                 // +0x74
-    float m_gamePoint;             // +0x78
-    float m_slamShot;              // +0x7C
-    float m_pointIntDecTime;       // +0x80  seconds between two steps down
-    float m_pointIntDecAmount;     // +0x84
-    float m_gameIntDecTime;        // +0x88
-    float m_gameIntDecAmount;      // +0x8C
-    float m_npiMinInc;             // +0x90
-    float m_npiMinIncVal;          // +0x94
-    float m_npiMaxDec;             // +0x98
-    float m_npiMaxDecVal;          // +0x9C
-};
-static_assert(sizeof(plyrIntensityFactors) == 0xA0, "gdCharIntensityFactors is 0xA0 bytes");
+struct gdCharIntensityFactors;
 
 /** Names of the match events from the table at 0x825C4B78. */
 enum pongMatchEvent : int {
@@ -114,11 +70,10 @@ enum pongMatchEvent : int {
  * emotions of the players, the crowd, replays and cut scenes follow them.
  *
  * The class has two virtual functions: the destructor @ 0x822808A0, which it
- * shares with other singletons, and HandleMessage.
+ * shares with other singletons, and OnMessage.
  */
-struct plyrIntensityMgr {
-    uint32_t m_vtable;             // +0x00  guest address
-    uint32_t m_pFactors[2];        // +0x04  guest addresses of plyrIntensityFactors
+struct plyrIntensityMgr : public pongMessageSink {
+    const gdCharIntensityFactors* m_pFactors[2];    // +0x04  of the characters that the two play
     float    m_pointIntensity[2];  // +0x0C
     float    m_lastPointIntensity[2];  // +0x14  at the end of the point before
     float    m_previousPointIntensity[2];  // +0x1C  before the last event
@@ -180,7 +135,7 @@ struct plyrIntensityMgr {
     float GetMatchProgress() const;                 // @ 0x8219A448
     void DetectEvents(const pongMessage* message);  // @ 0x8219A508 (was SinglesNetworkClient_A508_h)
     void ApplyEvent(const pongMessage* event);      // @ 0x8219B848 (was atSingleton_B848)
-    void HandleMessage(const pongMessage* message); // [1] @ 0x8219C528 (was atSingleton_rtti_92D4_1)
+    void OnMessage(const pongMessage* message) override;    // [1] @ 0x8219C528 (was atSingleton_rtti_92D4_1)
     void UpdateEmotion(int32_t winner);             // @ 0x8219C5B0
     void UpdateRallyEmotion(int32_t winner);        // @ 0x8219C6F8
     void LoadTuning();                              // @ 0x8219C810
@@ -193,12 +148,11 @@ private:
     void HandleHit(int32_t player);
     void HandleMissedSwing(int32_t player);
     void HandlePointScored(int32_t winner);
-    void Raise(int32_t player, float plyrIntensityFactors::*factor);
-    void RaiseBoth(float plyrIntensityFactors::*factor);
+    void Raise(int32_t player, float gdCharIntensityFactors::*factor);
+    void RaiseBoth(float gdCharIntensityFactors::*factor);
     void UpdateGameIntensities();
     float GetTotalPointIntensity() const;
 };
-static_assert(offsetof(plyrIntensityMgr, m_rallyCount) == 0x6C, "plyrIntensityMgr layout");
-static_assert(offsetof(plyrIntensityMgr, m_rallyMatchFactor) == 0xB4, "plyrIntensityMgr layout");
+static_assert(sizeof(void*) == 8 || sizeof(plyrIntensityMgr) == 0xB8, "plyrIntensityMgr layout");
 
 extern float g_maxPointIntensity;  // @ 0x825C8098

@@ -18,7 +18,6 @@ static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
 extern void* g_pOptionsData;            // @ 0x8271A364  from +0x50 on 12 bytes for every controller
-extern "C" bool ValidateControllerVibration(void* controller);      // @ 0x8220F820
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotListsView
 
 /**
@@ -225,23 +224,4 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     if (right < -kSlope)
         return down > kSlope ? 6 : down < -kSlope ? 8 : 7;
     return down < 0.0f ? 1 : 5;
-}
-
-/**
- * VibrateController @ 0x8220F3A0 | size: 0xDC (was game_F3A0)
- *
- * Asks for a vibration of the controller of a person, unless it is switched
- * off for that controller or a stronger one is going on.
- */
-void VibrateController(void* controllers, int32_t slot, int /*unused*/, float strength) {
-    if (MatchSlots()->m_controlModes[slot] != 1)
-        return;
-    void* const vibration = ReadGuestPtr<void>(controllers, 0x1C + 4 * PlayerRecordIndex(slot));
-    const int32_t user = FieldAt<int32_t>(vibration, 0x18);
-    if (!FieldAt<uint8_t>(g_pOptionsData, 0x50 + 12 * user) || FieldAt<uint8_t>(g_pShell, 0x1EE))
-        return;
-    if (ValidateControllerVibration(vibration)) {
-        FieldAt<float>(vibration, 0x0C) = strength;
-        FieldAt<uint8_t>(vibration, 0x04) = 1;
-    }
 }

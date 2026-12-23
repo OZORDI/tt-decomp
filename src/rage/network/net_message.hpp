@@ -11,7 +11,7 @@
 
 namespace rage {
 
-/** Everything here is inlined in the original. The name is ours. */
+/** Inlined in the original, except in netConnectionManager. The name is ours. */
 class netMessage : public netBitBuffer {
 public:
     explicit netMessage(const netMessageType& type) {

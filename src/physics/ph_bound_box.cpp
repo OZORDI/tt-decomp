@@ -137,12 +137,12 @@ void phBoundBox_GetInertia(float* outInertia, const void* self, float mass) {
 }
 
 /** Slot 11 @ 0x822A69E0 | size: 0x20 */
-void phBoundBox_SelectMaterial(const void* self) {
-    phBound_SelectMaterial(phLayout<phBoundBoxLayout>(self)->m_materialId);
+const rage::phMaterial* phBoundBox_GetMaterial(const void* self) {
+    return phBound_GetMaterial(phLayout<phBoundBoxLayout>(self)->m_materialId);
 }
 
 /** Slot 12 @ 0x822A6A00 | size: 0x8 */
-uint32_t phBoundBox_GetMaterial(const void* self) {
+uint32_t phBoundBox_GetMaterialId(const void* self) {
     return phLayout<phBoundBoxLayout>(self)->m_materialId;
 }
 

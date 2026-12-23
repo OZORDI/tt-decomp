@@ -19,7 +19,6 @@
 
 extern "C" void nop_8240E6D0(const char* format, ...);                           // debug output, empty in this build
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
-extern void* atHashMap_FindByStringObject(void* table, const char* const* key);  // @ 0x820CF950
 
 using rage::Relocate;
 
@@ -97,23 +96,25 @@ pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
 
 // ── One event file ──────────────────────────────────────────────────────────
 
-/** pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0 */
+/** pcrAnimObserverHash::pcrAnimObserverHash @ 0x820CF778 | size: 0xD0. The map is 0x820CFA40, its values 0x820CF728. */
 pcrAnimObserverHash::pcrAnimObserverHash(const rage::ResourceMap& map)
-    : m_name(m_name), m_observedByClip(m_observedByClip), m_root(m_root) {
+    : m_name(m_name),
+      m_observedByClip(
+          map, [](const rage::ResourceMap& map, const char*& clipName) { Relocate(clipName, map); },
+          [](const rage::ResourceMap& map, pcrAnimObserved*& observed) { rage::RelocateObject(observed, map); }),
+      m_root(m_root) {
     Relocate(m_name, map);
-    rage::RelocateHashMap(m_observedByClip.m_buckets, m_observedByClip.m_bucketCount, map, [&map](Node* node) {
-        Relocate(node->m_clipName, map);
-        rage::RelocateObject(node->m_observed, map);
-    });
     xmlRoot::Restore(map, m_root);
     RebuildTree();
 }
 
-/** Order of two map nodes by clip name, for qsort. @ 0x820CF0B8 */
+using ObservedEntry = rage::atMap<const char*, pcrAnimObserved*>::Entry;
+
+/** Order of two entries of the map by clip name, for qsort. @ 0x820CF0B8 */
 static int CompareClipNames(const void* left, const void* right) {
-    const auto* a = *static_cast<pcrAnimObserverHash::Node* const*>(left);
-    const auto* b = *static_cast<pcrAnimObserverHash::Node* const*>(right);
-    return std::strcmp(a->m_clipName, b->m_clipName);
+    const auto* a = *static_cast<ObservedEntry* const*>(left);
+    const auto* b = *static_cast<ObservedEntry* const*>(right);
+    return std::strcmp(a->m_key, b->m_key);
 }
 
 /** pcrAnimObserverHash::RebuildTree @ 0x820CF0F0 | size: 0x2B8 */
@@ -123,26 +124,23 @@ void pcrAnimObserverHash::RebuildTree() {
     }
     m_tree.m_pRoot = m_root;
 
-    Node** nodes;  // the original makes room for one node per bucket, not per entry
+    ObservedEntry** entries;  // the original makes room for one entry per bucket, not for GetCount()
     {
         AlternateAllocatorScope useAlternate;
-        nodes = new Node*[m_observedByClip.m_bucketCount];
+        entries = new ObservedEntry*[m_observedByClip.GetBucketCount()];
     }
     int count = 0;
-    for (int i = 0; i < m_observedByClip.m_bucketCount; ++i) {
-        for (Node* node = m_observedByClip.m_buckets[i]; node != nullptr; node = node->m_next) {
-            nodes[count++] = node;
-        }
+    for (rage::atMap<const char*, pcrAnimObserved*>::Iterator it(m_observedByClip); !it.IsAtEnd(); it.Next()) {
+        entries[count++] = it.Get();
     }
-    qsort(nodes, count, sizeof(Node*), CompareClipNames);
+    qsort(entries, count, sizeof(ObservedEntry*), CompareClipNames);
     for (int i = 0; i < count; ++i) {
-        // The original looks each value up again, although it is in the node.
-        const char* const* clipName = &nodes[i]->m_clipName;
-        (*static_cast<pcrAnimObserved**>(atHashMap_FindByStringObject(&m_observedByClip, clipName)))->AppendTo(m_root);
+        // The original looks each value up again, although it is in the entry.
+        (*m_observedByClip.Find(entries[i]->m_key))->AppendTo(m_root);
     }
     {
         AlternateAllocatorScope useAlternate;
-        delete[] nodes;
+        delete[] entries;
     }
 }
 

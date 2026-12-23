@@ -7,6 +7,7 @@
 
 #include "game/data/gd_game_data.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_motion_blur.hpp"
@@ -121,6 +122,7 @@ void pongPostEffects_EndCallback() {
 
     if (hasEffects) {
         // What is drawn on the finished picture has a camera that fits the size of the screen.
+        // 0x82226AE8 is the copy constructor of the compiler.
         cameraViewport viewport(*pongCameraMgr_GetViewport(g_pCameraMgr));
         const float scale = static_cast<float>(g_screenHeight) / static_cast<float>(pEffects->m_height);
         const float aspectRatio = viewport.GetAspectRatio();
@@ -134,8 +136,7 @@ void pongPostEffects_EndCallback() {
         reinterpret_cast<pongRenderable*>(&Field<void*>(g_pLightShaftMgr, 4))->Draw(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
-            const uint32_t slot = Field<uint32_t>(g_pPlayerMgr, 0x84 + 4 * i);
-            void* const pPlayer = Field<void*>(g_pPlayerMgr, 0x74 + 4 * slot);
+            void* const pPlayer = plrPlayerMgr::GetPlayer(i);
             if (pPlayer != nullptr) {
                 if (pongRenderable* const pRenderable = Field<pongRenderable*>(pPlayer, 0x1804)) {
                     pRenderable->Draw(0);

@@ -17,8 +17,9 @@
  * The sum is updated with every sample and made again from the samples after
  * `ResumInterval` of them, which removes the rounding errors.
  *
- * Instances in the original: 10 (vtable 0x82070D78), 20 (0x8203A91C),
- * 60 (0x8207166C) and 120 samples (0x8203A910), all with interval 1000.
+ * Instances in the original: 10 (vtable 0x82070D78, destructor 0x823CD538),
+ * 20 (0x8203A91C, destructor 0x821A7AE8), 60 (0x8207166C, destructor 0x823D3EE8) and 120 samples (0x8203A910,
+ * destructor 0x821A7AA0), all with interval 1000.
  */
 template <int Capacity, int ResumInterval = 1000>
 class FloatAverager {

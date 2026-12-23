@@ -565,7 +565,7 @@ bool CheckIn(const MessageInfo (&messages)[kCount], int group, uint16_t id, cons
 
 // ── msgBall ────────────────────────────────────────────────────────────────────
 
-/** Its address in the original has not been found. */
+/** @ 0x8225FE80 | size: 0x18 (was rage_LookupByIndex) */
 const char* GetMsgBallName(uint16_t id) {
     return kBallMessages[id - FirstMessageId(kMsgBall)].m_name;
 }

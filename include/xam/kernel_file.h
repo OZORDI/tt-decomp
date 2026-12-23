@@ -2,9 +2,10 @@
  * kernel_file.h - the file functions of the Xbox 360 kernel on the host
  * Rockstar Presents Table Tennis
  *
- * Paths start with a drive. The host knows two:
+ * Paths start with a drive. The host knows these:
  *
  *   game:   the folder in the environment variable TT_GAME_PATH, else "."
+ *   D:, T:\pong  the same folder
  *   cache:  the folder in TT_CACHE_PATH, else "cache"
  *
  * Case does not matter, and '/' is as good as '\'. All transfers finish before

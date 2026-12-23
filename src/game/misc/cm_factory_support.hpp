@@ -10,6 +10,8 @@
 
 #include <new>
 
+#include "platform/host_address.h"
+
 typedef void* (*AllocFn)(void* self, uint32_t size, uint32_t alignment);
 
 extern "C" void sysMemAllocator_InitMainThread(void);    // @ 0x820C0038
@@ -18,8 +20,8 @@ extern "C" uint32_t* g_sda_base;                         // thread-local storage
 /** Allocates from the current thread's heap with 16-byte alignment. */
 static inline void* cmOperatorCtor_Allocate(uint32_t size) {
     sysMemAllocator_InitMainThread();
-    uint32_t* const threadData = reinterpret_cast<uint32_t*>(static_cast<uintptr_t>(g_sda_base[0]));
-    void* const allocator = reinterpret_cast<void*>(static_cast<uintptr_t>(threadData[1]));
+    uint32_t* const threadData = static_cast<uint32_t*>(HostPointer(g_sda_base[0]));
+    void* const allocator = HostPointer(threadData[1]);
     void** const vtable = *static_cast<void***>(allocator);
     return reinterpret_cast<AllocFn>(vtable[1])(allocator, size, 16);
 }
