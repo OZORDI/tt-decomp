@@ -313,6 +313,8 @@ set(SOURCES
     src/game/pong_graphics_manager.cpp
     src/game/pong_post_effects.cpp
     src/game/pong_reflections.cpp
+    src/game/pong_shadow_bounds.cpp
+    src/game/pong_shadow_map.cpp
     src/game/pong_scrn_trans_swipe.cpp
     src/game/pong_scrn_trans_swipe_data.cpp
     src/game/pong_scrn_trans_crossfade.cpp
@@ -418,6 +420,7 @@ set(SOURCES
     src/graphics/grc_effect.cpp
     src/graphics/grc_font.cpp
     src/graphics/grc_image.cpp
+    src/graphics/grc_matrix.cpp
     src/graphics/grc_render.cpp
     src/graphics/grc_setup.cpp
     src/graphics/grc_state.cpp

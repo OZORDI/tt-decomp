@@ -9,7 +9,9 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
+#include "game/pong_shadow_map.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_device.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -298,9 +300,9 @@ void pongDrawBucket_SetDefaultStates(int bucket) {
 
     // The effects of the bucket read the shadow map or its counterpart for the hidden pass.
     if (bucket == 17 || bucket == 18 || bucket == 0) {
-        void* const pShadowMap = Field<void*>(g_phShadowState, 8);
-        if (const FXLHANDLE var = Field<FXLHANDLE>(pShadowMap, 0x404)) {
-            grcEffect::SetGlobalVar(var, Field<grcTexture*>(pShadowMap, bucket == 18 ? 0x3D4 : 0x3D0));
+        const pongShadowMap& shadowMap = *pongGetGraphicsManager()->m_pShadowMap;
+        if (shadowMap.m_textureVar != 0) {
+            grcEffect::SetGlobalVar(shadowMap.m_textureVar, bucket == 18 ? shadowMap.m_pFloor : shadowMap.m_pTable);
         }
     }
 
