@@ -283,7 +283,7 @@ AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* fra
 
 /** pongBlender_IsPlayingAlternative @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
 int pongBlender_IsPlayingAlternative(pongPlayerState* blender) {
-    if (FieldAt<float>(blender, 0xA8) > 0.0f || FieldAt<float>(blender, 0xA8) != FieldAt<float>(blender, 0xA8)) {
+    if (blender->m_movementWeight > 0.0f || blender->m_movementWeight != blender->m_movementWeight) {
         const pongLocomotionController* const locomotion = blender->m_pLocomotion;
         if (locomotion->m_isEnabled) {
             if (LocomotionState* const state = locomotion->m_blender.m_state)

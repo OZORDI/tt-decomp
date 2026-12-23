@@ -90,7 +90,7 @@ pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap
     player->m_deferredCall.m_argument  = nullptr;
     player->m_deferredCall.m_function  = nullptr;
 
-    PlaceMember(player->m_pOpponent, map, [&](pongPlayer* creature) {
+    PlaceMember(player->m_creature, map, [&](pongCreature* creature) {
         new (creature) pongCreature(map);
     });
     PlaceMember(player->m_pActionState, map, [&](void* ai) { static_cast<aiPlayer*>(ai)->PlaceResource(map); });
@@ -129,7 +129,7 @@ void pongPlayer_Destruct(pongPlayer* player) {
     constexpr uint32_t kAveragerVtable20 = 0x8203A91C;  // of the ones with fewer samples
 
     SetVtables(player);
-    DeleteMember(player->m_pOpponent);
+    DeleteMember(player->m_creature);
     DeleteMember(player->m_pShaderParams);
     DeleteMember(player->m_pReticle);
     for (int i = 0; i < player->m_accessoryCount; ++i) {
