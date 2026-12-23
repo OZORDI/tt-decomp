@@ -40,7 +40,6 @@ extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // 
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
-extern void  pongCreature_StartEmote(void* creature, int isWinner);          // @ 0x820C7530
 
 namespace {
 
@@ -496,7 +495,7 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
     case 0x2801: pongPlayer_SetPlayMode(player, 7); break;
     case 0x2805:
         if (player->m_playMode == 7 && IsAbout(message, player))
-            pongCreature_StartEmote(creature, IntArgument(message) != 0);
+            static_cast<pongCreature*>(creature)->StartEmote(IntArgument(message) != 0);
         break;
     case 0x2806:
         if (player->m_playMode == 7 && IsAbout(message, player))

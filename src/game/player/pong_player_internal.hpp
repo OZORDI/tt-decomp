@@ -14,6 +14,9 @@
 #include "physics/ph_field_access.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/creature/locomotion_controller.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_mover.hpp"
 #include "game/pong_controls.hpp"
 
 // ── Guest memory helpers ─────────────────────────────────────────────────
@@ -330,12 +333,10 @@ inline plrSwingLogic* SwingLogic(pongPlayer* player) {
     return reinterpret_cast<plrSwingLogic*>(reinterpret_cast<uint8_t*>(player) + 0x185C);
 }
 
-// Swing data of the player state that owns a physics bound: bound +0x70 ->
-// +0xBC (player state) -> +0x94. Null when no swing is set.
-inline pongSwingData* pongPlayer_GetBoundSwingData(const void* physicsBound) {
-    const void* owner = pongGuest::ReadGuestPtr<void>(physicsBound, 0x70);
-    const void* playerState = pongGuest::ReadGuestPtr<void>(owner, 0xBC);
-    return pongGuest::ReadGuestPtr<pongSwingData>(playerState, 0x94);
+/** Controller of the creature that a mover belongs to, or null. */
+inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
+    const pongCreature* const creature = static_cast<const pongMover*>(mover)->m_creature;
+    return static_cast<const pongPlayerState*>(creature->m_animBlock)->m_pLocomotion;
 }
 
 // ── Functions of other modules ───────────────────────────────────────────

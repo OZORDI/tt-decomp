@@ -195,9 +195,9 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
 
     if (player->m_playMode == 3) {
         if (isRemote) {
-            const void* movement = creature->m_pPlayerState->m_pSwingData;
-            if (player->m_unk17EC == 2 && FieldAt<int32_t>(movement, 0x1C) == 0
-                && FieldAt<int32_t>(movement, 0x24) == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
+            const pongLocomotionController* const locomotion = creature->m_pPlayerState->m_pLocomotion;
+            if (player->m_unk17EC == 2 && locomotion->m_mode == 0
+                && locomotion->m_action == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
                 PostGameMessage(0x380C, MessageForPlayer(1, player) | 0x40, 0, nullptr);
             }
             return;
@@ -420,7 +420,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     if (!player->m_pOpponent)
         return;
     pongPlayerState* const blender = player->m_pOpponent->m_pPlayerState;
-    const bool isMoving = blender->m_pSwingData && FieldAt<uint8_t>(blender->m_pSwingData, 0x154);
+    const bool isMoving = blender->m_pLocomotion && blender->m_pLocomotion->m_isEnabled;
     if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_D738(blender)))
         && !g_pAudioTuning->m_unk1D0) {
         return;
