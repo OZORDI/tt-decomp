@@ -71,7 +71,7 @@ const gdBallPredictData* BallPrediction() {
 /** Angular speed of a ball with the full spin of the last shot. */
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
-    const bool isServe = (shot->m_flags & 0x1000) != 0;
+    const bool isServe = (shot->m_flags & pongBallHitData::kFlagServe) != 0;
     return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
 }
 
