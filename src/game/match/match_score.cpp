@@ -4,8 +4,11 @@
 
 #include "game/match/match_score.hpp"
 
+#include <cstring>
+
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/network/pong_net_message_data.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
@@ -67,31 +70,26 @@ void MatchScore::SendMessages() const {
 }
 
 /** MatchScore::SetExchanged @ 0x82100E50 | size: 0x104 */
-void MatchScore::SetExchanged(const void* source) {
-    // Copied first: the source may be this score.
-    int32_t values[27];
-    for (int i = 0; i < 27; ++i) {
-        values[i] = static_cast<const int32_t*>(source)[i];
-    }
-
+void MatchScore::SetExchanged(const netMatchState* source) {
+    // Changed in a copy: the source may be this score.
+    netMatchState state;
+    std::memcpy(&state, source, sizeof(state));
     for (int player = 0; player < 2; ++player) {
-        const int other = 1 - player;
-        m_points[player] = values[other];
-        m_totalPoints[player] = values[2 + other];
-        m_games[player] = values[6 + other];
-        for (int i = 0; i < kGameSlots; ++i) {
-            m_gamePoints[player][i] = values[8 + 8 * other + i];
-        }
+        state.m_points[player] = source->m_points[1 - player];
+        state.m_games[player] = source->m_games[1 - player];
     }
-    m_servesThisGame = values[4];
-    m_rallyCount = values[5];
-
-    const uint8_t* const flags = reinterpret_cast<const uint8_t*>(&values[24]);
-    m_isForfeited = flags[0];
-    m_isConnectionLost = flags[1];
-    m_isTimeExpired = flags[2];
-    m_matchWinner = values[25] == 0 ? 1 : values[25] == 1 ? 0 : values[25];
-    m_isPointOver = reinterpret_cast<const uint8_t*>(&values[26])[0];
+    state.m_totalPointsA = source->m_totalPointsB;
+    state.m_totalPointsB = source->m_totalPointsA;
+    for (int game = 0; game < kGameSlots; ++game) {
+        state.m_gamePointsA[game] = source->m_gamePointsB[game];
+        state.m_gamePointsB[game] = source->m_gamePointsA[game];
+    }
+    if (source->m_matchWinner == 0) {
+        state.m_matchWinner = 1;
+    } else if (source->m_matchWinner == 1) {
+        state.m_matchWinner = 0;
+    }
+    std::memcpy(m_points, &state, sizeof(state));
 
     if (!m_bNoMessages) {
         SendMessages();
