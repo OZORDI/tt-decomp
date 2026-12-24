@@ -76,7 +76,7 @@ public:
         char        m_name[0x20];         // +0x00
         randomOrder m_fullCrowdOrder;     // +0x20  numbers of the sounds
         randomOrder m_smallCrowdOrder;    // +0x34
-        bool        m_unk48;              // +0x48  always true, see PlayCue
+        bool        m_usesLowFrequency;   // +0x48  the rear sound goes to the low frequency speaker too; always true
         int32_t     m_movements;          // +0x4C  flags of what the bystanders do, for msgCrowd::kCompound
         float       m_movementWeights[3]; // +0x50
     };
@@ -121,7 +121,7 @@ public:
 
     void ForcePriorityDrop(bool evenInAnticipateRally);            // @ 0x821BC098
     void React(int32_t reaction, int32_t priority, float delay);   // @ 0x821BC2F8
-    bool PlayCue(const char* pName, int32_t number, bool unk, int32_t movements, float weight0, float weight1,
+    bool PlayCue(const char* pName, int32_t number, bool usesLowFrequency, int32_t movements, float weight0, float weight1,
                  float weight2, int32_t priority);                 // @ 0x821BC440
 
     bool IsCueActive() const { return m_pCueFront || m_pCueSurround; }
