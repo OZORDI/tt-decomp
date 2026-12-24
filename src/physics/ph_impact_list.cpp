@@ -143,8 +143,8 @@ void phImpactList_SwapObjects(phImpactListLayout* list) {
  * Returns whether the objects were exchanged.
  */
 bool phImpactList_SortByBoundType(phImpactListLayout* list) {
-    const phBoundLayout* boundA = phGuestPtr<phBoundLayout>(list->m_pBound[0]);
-    const phBoundLayout* boundB = phGuestPtr<phBoundLayout>(list->m_pBound[1]);
+    const phBound* boundA = phGuestPtr<phBound>(list->m_pBound[0]);
+    const phBound* boundB = phGuestPtr<phBound>(list->m_pBound[1]);
     if (boundA->m_type >= boundB->m_type) {
         return false;
     }
@@ -185,7 +185,7 @@ bool phImpactList_IsFull(const phImpactListLayout* list) {
 
 // ── Culling ─────────────────────────────────────────────────────────────────
 //
-// Neighbouring polygons of one surface give several contacts for the same
+// Neighboring polygons of one surface give several contacts for the same
 // touch. Two impacts conflict when neither contact point on A lies behind the
 // plane of the other; the deeper one, or the one of the higher part, stays.
 
@@ -225,16 +225,16 @@ bool phImpactList_ResolveConflict(phImpactListLayout* list, const phImpactLayout
 }
 
 static bool IsCapsulePart(uint32_t compositeAddress, int part) {
-    const phBoundCompositeLayout* composite = phGuestPtr<phBoundCompositeLayout>(compositeAddress);
+    const phBoundComposite* composite = phGuestPtr<phBoundComposite>(compositeAddress);
     const uint32_t child = phGuestPtr<const uint32_t>(composite->m_pChildren)[part];
-    return phGuestPtr<phBoundLayout>(child)->m_type == PH_BOUND_CAPSULE;
+    return phGuestPtr<phBound>(child)->m_type == PH_BOUND_CAPSULE;
 }
 
 /** @ 0x82295098 | size: 0xD8. Whether the impacts touch different elements (the ends) of a capsule. */
 bool phImpactList_TouchesOtherEnd(const phImpactListLayout* list, const phImpactLayout* candidate, int index) {
     const phImpactLayout& impact = list->m_impacts[index];
-    const uint8_t typeA = phGuestPtr<phBoundLayout>(list->m_pBound[0])->m_type;
-    const uint8_t typeB = phGuestPtr<phBoundLayout>(list->m_pBound[1])->m_type;
+    const uint8_t typeA = phGuestPtr<phBound>(list->m_pBound[0])->m_type;
+    const uint8_t typeB = phGuestPtr<phBound>(list->m_pBound[1])->m_type;
     if (typeA == PH_BOUND_CAPSULE && candidate->m_element[0] != impact.m_element[0]) {
         return true;
     }

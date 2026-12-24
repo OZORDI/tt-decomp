@@ -28,12 +28,12 @@ public:
     rage::cmMachineBank*         m_pMachines = nullptr;   // +0x10
     rage::cmDiffTuningSet*       m_pTuning = nullptr;     // +0x14  the tunables of all shots
     rage::cmValueSet*            m_pParameters = nullptr; // +0x18  see cmCamParameter
-    rage::cmConstValueSet*       m_pConstants = nullptr;  // +0x1C
+    rage::cmConstValueSet*       m_pConstants;            // +0x1C  set by Init
     rage::cmOperatorSet*         m_pOperators = nullptr;  // +0x20
-    atArray<rage::cmProbe>* m_pProbes = nullptr;    // +0x24
+    atArray<rage::cmProbe>*      m_pProbes;               // +0x24  set by Init
     rage::cmCachedOperatorList*  m_pCachedOperators = nullptr;  // +0x28
     bool                         m_unk2C = false;         // +0x2C
-    uint8_t                      m_unk30[0xFC];           // +0x30
+    uint8_t                      m_unk2D[0xFF];           // +0x2D
     const char*                  m_pFolder = nullptr;     // +0x12C  of the files
     int32_t                      m_camType = 0;           // +0x130  of the shot, see gdCamData
     rage::cmTuningDiff*          m_pShotTuning = nullptr; // +0x134

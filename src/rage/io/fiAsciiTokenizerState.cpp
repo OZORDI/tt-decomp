@@ -1,180 +1,140 @@
 /**
- * fiAsciiTokenizerState.cpp — Recovered token input and replay operations.
+ * fiAsciiTokenizerState.cpp — how fiAsciiTokenizer reads characters and tokens
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "rage/fiAsciiTokenizerState.hpp"
-#include "rage/rage_stream_manager.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
 
 #include <cstring>
 
-namespace {
-bool IsTokenSpace(std::int32_t character) {
-    // The binary recognizes these five values, not the locale's isspace set.
-    return character == 0 || character == ' ' || character == '\t' ||
-           character == '\n' || character == '\r';
-}
-
-bool IsAdditionalDelimiter(const char* delimiters, std::int32_t character) {
-    // ph_21B0 compares the full character word against zero-extended bytes.
-    // Unlike a native strchr call with -1, it cannot match a 0xFF byte for EOF.
-    return delimiters != nullptr && character >= 0 && character <= 255 &&
-           std::strchr(delimiters, character) != nullptr;
-}
-} // namespace
-
 namespace rage {
 
+namespace {
+
+bool IsBlank(int character) {
+    return character == ' ' || character == '\t' || character == '\n' || character == '\r' || character == 0;
+}
+
+/** The end of the file, -1, is never a delimiter: the original compares it with characters from 0 to 255. */
+bool IsDelimiter(const char* delimiters, int character) {
+    return delimiters != nullptr && character >= 0 && std::strchr(delimiters, character) != nullptr;
+}
+
+}  // namespace
+
 /**
- * fiAsciiTokenizerState::ReadChar (ph_53F8) @ 0x822E53F8 | size: 0x68
+ * fiAsciiTokenizer::ReadChar @ 0x822E53F8 | size: 0x68
  *
- * Replay bytes before reading the stream. Replayed bytes are sign-extended;
- * stream bytes are zero-extended. Preserve that asymmetry, including replayed
- * 0xFF comparing equal to EOF. Only LF increments the line word.
+ * A character that was put back comes first. It is signed there, so 0xFF looks like the end of the file.
  */
-std::int32_t fiAsciiTokenizerState::ReadChar() {
-    std::int32_t character;
-    if (m_pushbackCount != 0) {
-        --m_pushbackCount;
-        const auto byte = static_cast<std::uint8_t>(m_aPushbackBuffer[m_pushbackCount]);
-        character = byte < 128 ? static_cast<std::int32_t>(byte) : static_cast<std::int32_t>(byte) - 256;
-    } else {
-        character = fiStreamBuf_ReadByte(m_pInputStream);
-    }
+int fiAsciiTokenizer::ReadChar() {
+    const int character = m_pushbackCount != 0 ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
+                                               : fiStreamBuf_ReadByte(m_pStream);
     if (character == '\n') {
-        const std::uint32_t nextLine = static_cast<std::uint32_t>(m_lineNumber) + 1u;
-        std::memcpy(&m_lineNumber, &nextLine, sizeof(nextLine));
+        ++m_lineNumber;
     }
     return character;
 }
 
 /**
- * fiAsciiTokenizerState::PushToken (ph_5310) @ 0x822E5310 | size: 0xE4
+ * fiAsciiTokenizer::PushToken @ 0x822E5310 | size: 0xE4
  *
- * Replace replay storage with a reversed token and a trailing space. Add quotes
- * for embedded spaces/tabs unless the token already starts with a quote. The
- * original does not adjust the current lookahead or undo line accounting.
+ * Puts a token back, last character first, with a blank after it. A token with blanks gets quotes. The number of
+ * the line stays.
  */
-void fiAsciiTokenizerState::PushToken(const char* token, std::int32_t tokenLength) {
-    m_pushbackCount = tokenLength + 1;
-    const bool addQuotes = token[0] != '"' &&
-        (std::strchr(token, ' ') != nullptr || std::strchr(token, '\t') != nullptr);
-    std::int32_t destination = tokenLength;
-    if (addQuotes) {
+void fiAsciiTokenizer::PushToken(const char* token, int length) {
+    m_pushbackCount = length + 1;
+    const bool needsQuotes =
+        token[0] != '"' && (std::strchr(token, ' ') != nullptr || std::strchr(token, '\t') != nullptr);
+    int position = length;
+    if (needsQuotes) {
         m_pushbackCount += 2;
-        m_aPushbackBuffer[tokenLength + 2] = '"';
-        ++destination;
+        m_aPushbackBuffer[length + 2] = '"';
+        position = length + 1;
     }
-
-    for (const char* source = token; *source != '\0'; ++source, --destination) {
-        m_aPushbackBuffer[destination] = *source;
+    for (; *token != '\0'; ++token) {
+        m_aPushbackBuffer[position--] = *token;
     }
-    if (addQuotes) {
+    if (needsQuotes) {
         m_aPushbackBuffer[1] = '"';
     }
     m_aPushbackBuffer[0] = ' ';
 }
 
-/**
- * fiAsciiTokenizerState::SkipComment (ph_5460) @ 0x822E5460 | size: 0xF0
- *
- * A semicolon starts a comment. Leave its terminating CR, LF, or EOF in the
- * lookahead rather than skipping it. Other starting characters do nothing.
- */
-void fiAsciiTokenizerState::SkipComment() {
+/** fiAsciiTokenizer::SkipComment @ 0x822E5460 | size: 0xF0 — a comment goes from a semicolon to the end of the line. */
+void fiAsciiTokenizer::SkipComment() {
     if (m_currentChar != ';') {
         return;
     }
-    for (; m_currentChar != -1 && m_currentChar != '\n' && m_currentChar != '\r';) {
+    while (m_currentChar != -1 && m_currentChar != '\n' && m_currentChar != '\r') {
         m_currentChar = ReadChar();
     }
 }
 
 /**
- * fiAsciiTokenizerState::ReadToken (fiAsciiTokenizer_vfn_1)
- * @ 0x822E5550 | size: 0x354
+ * fiAsciiTokenizer::GetToken @ 0x822E5550 | size: 0x354
  *
- * Preserve branch order, including comments encountered after a partial token
- * and quotes reached after a leading comment. Truncation limits storage only.
- * Delimiters are checked again at the common exit and consumed there.
+ * Returns the length of what fits into `out`; the rest of a longer token is lost. Blanks end a token, except in
+ * quotes, and so do the additional delimiters, one of which is skipped after the token.
  */
-std::int32_t fiAsciiTokenizerState::ReadToken(char* output, std::int32_t outputCapacity) {
-    for (; IsTokenSpace(m_currentChar);) {
+int fiAsciiTokenizer::GetToken(char* out, int outSize) {
+    while (IsBlank(m_currentChar)) {
         m_currentChar = ReadChar();
     }
 
-    std::int32_t stored = 0;
+    int length = 0;
     if (m_currentChar == '"') {
         m_currentChar = ReadChar();
-        for (; m_currentChar != -1 && m_currentChar != '"';) {
-            if (stored < outputCapacity - 1) {
-                const auto byte = static_cast<std::uint8_t>(m_currentChar);
-                std::memcpy(output + stored, &byte, sizeof(byte));
-                ++stored;
+        while (m_currentChar != -1 && m_currentChar != '"') {
+            if (length < outSize - 1) {
+                out[length++] = static_cast<char>(m_currentChar);
             }
             m_currentChar = ReadChar();
         }
-        // Even an unterminated quote performs this extra read at EOF.
         m_currentChar = ReadChar();
     } else {
-        for (; m_currentChar != -1;) {
-            if (IsTokenSpace(m_currentChar) ||
-                IsAdditionalDelimiter(m_pAdditionalTokenDelimiters, m_currentChar)) {
+        while (m_currentChar != -1) {
+            if (IsBlank(m_currentChar) || IsDelimiter(m_pAdditionalTokenDelimiters, m_currentChar)) {
                 break;
             }
             if (m_currentChar == ';') {
                 SkipComment();
-                if (stored == 0) {
-                    for (;;) {
-                        for (; IsTokenSpace(m_currentChar);) {
-                            m_currentChar = ReadChar();
-                        }
-                        if (m_currentChar != ';') {
-                            break;
-                        }
-                        SkipComment();
+                // Comments before the token
+                while (length == 0) {
+                    while (IsBlank(m_currentChar)) {
+                        m_currentChar = ReadChar();
                     }
+                    if (m_currentChar != ';') {
+                        break;
+                    }
+                    SkipComment();
                 }
             }
-            // The original resumes here after comment handling; it does not
-            // restart quote recognition or repeat the delimiter test first.
-            if (m_currentChar != -1 && stored < outputCapacity - 1) {
-                const auto byte = static_cast<std::uint8_t>(m_currentChar);
-                std::memcpy(output + stored, &byte, sizeof(byte));
-                ++stored;
+            if (m_currentChar != -1 && length < outSize - 1) {
+                out[length++] = static_cast<char>(m_currentChar);
             }
             m_currentChar = ReadChar();
         }
     }
 
-    if (IsAdditionalDelimiter(m_pAdditionalTokenDelimiters, m_currentChar)) {
+    if (IsDelimiter(m_pAdditionalTokenDelimiters, m_currentChar)) {
         m_currentChar = ReadChar();
     }
-    if (output != nullptr) {
-        output[stored] = '\0';
+    if (out != nullptr) {
+        out[length] = '\0';
     }
-    return stored;
+    return length;
 }
 
-/**
- * InitializeAsciiTokenizerState @ 0x822E52B0 | size: 0x5C
- *
- * Reset after seeking, even when the seek fails. +0x9C is the optional delimiter
- * pointer; the unrelated +0xA0 word and the rest of replay storage are preserved.
- */
-void InitializeAsciiTokenizerState(fiAsciiTokenizerState* state) {
-    if (state == nullptr) {
-        return;
-    }
-    if (state->m_pInputStream != nullptr) {
-        ResetStreamBuffer(state->m_pInputStream, 0);
-    }
-    state->m_pushbackCount = 0;
-    state->m_lineNumber = 1;
-    state->m_currentChar = ' ';
-    state->m_aPushbackBuffer[0] = '\0';
-    state->m_pAdditionalTokenDelimiters = nullptr;
-    state->m_parseMode = 2;
+/** fiAsciiTokenizer::Reset @ 0x822E52B0 | size: 0x5C — back to the start of the stream. */
+void fiAsciiTokenizer::Reset() {
+    fiStreamBuf_Reset(m_pStream, 0);
+    m_pushbackCount = 0;
+    m_lineNumber = 1;
+    m_currentChar = ' ';
+    m_aPushbackBuffer[0] = '\0';
+    m_pAdditionalTokenDelimiters = nullptr;
+    m_lineState = kLineStart;
 }
 
-} // namespace rage
+}  // namespace rage

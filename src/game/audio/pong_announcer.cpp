@@ -11,12 +11,13 @@
 
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
+#include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_round_robin_data.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0
-extern void* g_pLiveManager;  // @ 0x8271A7B0
+extern pongLiveManager* g_pLiveManager;  // @ 0x8271A7B0
 
 namespace {
 
@@ -56,19 +57,6 @@ int32_t GetPointsPerGame(int32_t pointsSetting) {
             return 21;
     }
 }
-
-struct LiveManagerView {
-    struct Player {
-        uint8_t m_unk00[0x28];
-        int32_t m_id;            // +0x28
-        int32_t m_character;     // +0x2C
-        uint8_t m_unk30[8];
-    };
-
-    uint8_t m_unk00[0x1DCE0];
-    Player  m_players[8];        // +0x1DCE0
-    int32_t m_numPlayers;        // +0x1DEA0
-};
 
 }  // namespace
 
@@ -148,11 +136,11 @@ void pongAnnouncer::SayTournamentResult() {
         snprintf(aCue, sizeof(aCue), "%s:TOURNAMENT_TIE", GetBankName());
     } else {
         // The original does not handle a winner that is not in the list; it reads from address 0x2C then.
-        const LiveManagerView* const pLive = static_cast<const LiveManagerView*>(g_pLiveManager);
-        const LiveManagerView::Player* pWinner = nullptr;
-        for (int32_t i = 0; i < pLive->m_numPlayers; ++i) {
-            if (pLive->m_players[i].m_id == winner) {
-                pWinner = &pLive->m_players[i];
+        const netPlayerCache& players = g_pLiveManager->m_gamerCache;
+        const netCachedPlayer* pWinner = nullptr;
+        for (int32_t i = 0; i < players.m_playerCount; ++i) {
+            if (players.m_players[i].m_unk28 == winner) {
+                pWinner = &players.m_players[i];
                 break;
             }
         }

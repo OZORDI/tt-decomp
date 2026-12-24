@@ -2,12 +2,14 @@
  * pong_ambience_player.cpp — pongAmbiencePlayer
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
-#include "../camera/inline_cinematics.hpp"
 #include "pong_ambience_player.hpp"
 
 #include <algorithm>
 #include <cstdio>
 
+#include "../camera/inline_cinematics.hpp"
+#include "../match/match_timing.hpp"
+#include "../match/pong_ladder.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "pong_audio_data.hpp"
 #include "game/network/pong_net_round_robin_data.hpp"
@@ -15,13 +17,12 @@
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/game_loop_types.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
-extern void* g_pTournamentData;                          // @ 0x8271A334
-extern void* g_pongMatchTiming;                          // @ 0x8271A2E8
-extern void* g_pShell;                                   // @ 0x825EAB30
+extern gameLoop* g_pShell;                                 // @ 0x825EAB30
 
 int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
 extern "C" void* _crt_tls_fiber_setup(void);                                                            // @ 0x82566B78  thread id
@@ -29,26 +30,6 @@ extern void PostGameMessagef(int messageId, int targets, const char* format, ...
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
 namespace {
-
-struct TournamentView {
-    uint8_t m_unk00[0x2C];
-    int32_t m_numRounds;           // +0x2C
-    uint8_t m_unk30[0x50];
-    int32_t m_round;               // +0x80
-};
-
-struct MatchTimingView {
-    uint8_t m_unk00[0x2C];
-    float   m_time;                // +0x2C  seconds
-};
-
-struct ShellView {
-    uint8_t  m_unk000[0x1ED];
-    bool     m_unk1ED;             // +0x1ED
-    bool     m_unk1EE;             // +0x1EE
-    uint8_t  m_unk1EF[0x0D];
-    uint32_t m_threadId;           // +0x1FC  of the main thread
-};
 
 struct CrowdCueInfo {
     const char* pName;
@@ -123,7 +104,7 @@ const fxCrowdManager* GetCrowd() {
 }
 
 float GetMatchTime() {
-    return static_cast<const MatchTimingView*>(g_pongMatchTiming)->m_time;
+    return GetMatchTiming()->m_realTime;
 }
 
 bool IsCrowdFull() {
@@ -786,10 +767,9 @@ void pongAmbiencePlayer::Update() {
     constexpr float kFocusIdleFactor = 0.33f;  // @ 0x825C76F4
 
     const pongAudioManager* const pManager = GetManager();
-    const ShellView* const pShell = static_cast<const ShellView*>(g_pShell);
     const uint32_t threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
     if (pManager->m_isPaused || pManager->m_isInFrontend || pManager->m_isInCharacterView ||
-        pShell->m_threadId != threadId) {
+        g_pShell->m_threadId != threadId) {
         return;
     }
     const pongAudioTuning& tuning = *g_pAudioTuning;
@@ -827,7 +807,7 @@ void pongAmbiencePlayer::Update() {
             m_reaction == kCheerLarge || m_reaction == kCheerMedium) {
             m_bigCheerTime = GetMatchTime();
         }
-    } else if (GetIntensityMgr()->m_isPointRunning && !pShell->m_unk1ED && !pShell->m_unk1EE) {
+    } else if (GetIntensityMgr()->m_isPointRunning && !g_pShell->m_bDialogOpen && !g_pShell->m_bSystemUIOpen) {
         m_idleTime -= g_audRealFrameTime;
         if (m_idleTime < 0.0f) {
             React(kSlug, 1, 0.0f);
@@ -895,8 +875,7 @@ bool pongAmbiencePlayer::IsTournamentFinal() {
         return pRoundRobin->m_round == pRoundRobin->m_roundCount;
     }
     if (mode == kModeTournament) {
-        const auto* const pTournament = static_cast<const TournamentView*>(g_pTournamentData);
-        return pTournament->m_round == pTournament->m_numRounds - 1;
+        return g_pTournamentData->m_currentMatch == g_pTournamentData->m_matchCount - 1;
     }
     return false;
 }

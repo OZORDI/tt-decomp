@@ -12,31 +12,20 @@
 #include <cstring>
 #include <strings.h>
 
+#include "game/data/gd_char_data.hpp"
+#include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/player/plyr_intensity_mgr.hpp"
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
 
-extern void* g_pIntensityMgr;           // @ 0x8271A308  see MatchEmotionView
+extern void* g_pIntensityMgr;           // @ 0x8271A308
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 
 int32_t g_cutSceneShotSetIndex = -1;    // @ 0x825C46C4
 float g_emotionRangeTolerance = 0.0f;   // @ 0x82715FAC  widens every emotion range; nothing that sets it was found
 
 namespace {
-
-struct MatchEmotionView {
-    uint8_t m_unk00[0x40];
-    float   m_emotion[2];               // +0x40  by player index
-};
-
-struct CharacterView {
-    struct Info {
-        uint8_t     m_unk00[0x10];
-        const char* m_pName;            // +0x10
-    };
-    uint8_t     m_unk00[0x2C];
-    const Info* m_pInfo;                // +0x2C
-};
 
 /** A command line option: its name, then its value or null. */
 struct CommandLineOption {
@@ -417,12 +406,12 @@ const char* gdCSCharAnimNames::GetTypeName() const {
 
 /** gdCSCharAnimNames::FindRandAnimData @ 0x8240D4A8 | size: 0x718 */
 gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepeat) {
-    const float emotion = static_cast<const MatchEmotionView*>(g_pIntensityMgr)->m_emotion[playerId];
+    const float emotion = static_cast<const plyrIntensityMgr*>(g_pIntensityMgr)->m_emotion[playerId];
     if (IsCutSceneDebugEnabled()) {
-        const CharacterView* const character =
-            static_cast<const CharacterView*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));
+        const gdCharData* const character =
+            static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));
         rage_debugLog("\nchoose a CS char anim for player[%d] (%s) with intensity %f", playerId,
-                      character->m_pInfo->m_pName, static_cast<double>(emotion));
+                      character->m_pCreature->m_modelNames[0][0], static_cast<double>(emotion));
     }
 
     for (int i = 0; i < m_isInEmotionRange.m_count; ++i) {

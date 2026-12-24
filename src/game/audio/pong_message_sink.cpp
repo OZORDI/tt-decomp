@@ -10,15 +10,20 @@
 #include <cstring>
 
 #include "../match/pong_message_ids.hpp"
+#include "../match/post_point_mgr.hpp"
 #include "../pong_controls.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_ball_audio.hpp"
 #include "game/camera/inline_cinematics.hpp"
+#include "game/cutscene/cutscene_manager.hpp"
 #include "game/random_order.hpp"
+#include "game/table_dims.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
 #include "pong_audio_manager.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_driver.hpp"
+#include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
@@ -26,15 +31,13 @@ extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
 extern "C" int32_t g_gameLogicType;                      // @ 0x825C9A2C
 extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
-extern uint8_t g_ballHitData[];                          // @ 0x8261A3D0  netPlayerHitRecord of each player
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
 extern pongBallInstance** g_gameBallStatePtr;            // @ 0x8271A2F4  points to a pointer to the ball
-extern void* g_pCutScenePlayer;                          // @ 0x8271A340
-extern void* g_pGlobalClock;                             // @ 0x8271A304  measures of the table, despite the name
+extern pongTableDims* g_pGlobalClock;                    // @ 0x8271A304  measures of the table, despite the name
 extern void* g_pInlineCinematics;                        // @ 0x82606424
-extern void* g_pPostPointMgr;                            // @ 0x8271A2FC
-extern void* g_pShell;                                   // @ 0x825EAB30
+extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
+extern gameLoop* g_pShell;                               // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
@@ -46,45 +49,6 @@ constexpr float kSecondsPerMinute = 60.0f;  // @ 0x825C4948
 constexpr float kNow = 0.0f;                // delays for pongAmbiencePlayer::React
 constexpr float kDefaultDelay = pongAmbiencePlayer::kDefaultDelay;
 constexpr int kCueNameSize = 0x80;
-
-/** netPlayerHitRecord */
-struct HitRecordView {
-    uint8_t         m_unk000[0x90];
-    rage::audVector m_position;       // +0x090
-    uint8_t         m_unk0A0[0x2C];
-    int32_t         m_unk0CC;         // +0x0CC  see OnBallMessage
-    uint8_t         m_unk0D0[0xD0];
-};
-static_assert(sizeof(HitRecordView) == 0x1A0, "HitRecordView size");
-
-struct TableView {
-    uint8_t m_unk00[0x10];
-    float   m_width;                  // +0x10
-    uint8_t m_unk14[4];
-    float   m_length;                 // +0x18
-};
-
-struct CutScenePlayerView {
-    uint8_t m_unk00[0x0C];
-    int32_t m_player;                 // +0x0C  the player that is shown, or -1
-};
-
-struct PostPointView {
-    uint8_t m_unk00[4];
-    bool    m_unk04;                  // +0x04  the next two belong together
-    bool    m_unk05;                  // +0x05
-    int32_t m_player;                 // +0x08  who makes a face, or -1
-    uint8_t m_unk0C[4];
-    bool    m_unk10;                  // +0x10
-    bool    m_unk11;                  // +0x11
-    int32_t m_emotePlayer;            // +0x14  whose emote starts, or -1
-};
-
-struct ShellView {
-    uint8_t m_unk000[0x1ED];
-    bool    m_unk1ED;                 // +0x1ED
-    bool    m_unk1EE;                 // +0x1EE
-};
 
 pongAudioManager& GetManager() {
     return *static_cast<pongAudioManager*>(g_pAudioManager);
@@ -229,13 +193,14 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kBouncePaddleA:
         case msgBall::kBouncePaddleB: {
             const int32_t player = message.m_id == msgBall::kBouncePaddleA ? 0 : 1;
-            const HitRecordView& hit = reinterpret_cast<const HitRecordView*>(g_ballHitData)[player];
-            if (hit.m_unk0CC >= 9 && hit.m_unk0CC <= 11) {
-                GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, hit.m_position, 1.0f, player);
+            const pongBallHitData& hit = g_playerShots[player].m_hit;
+            if (hit.m_swingType >= 9 && hit.m_swingType <= 11) {
+                const auto& position = reinterpret_cast<const rage::audVector&>(hit.m_ballPos);
+                GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, position, 1.0f, player);
             }
             pongBallInstance* const pBall = GetBall();
             if (pBall->m_pAudio) {
-                phGuestPtr<pongBallAudio>(pBall->m_pAudio)->PlayPaddle(&pBall->Position(), player);
+                pBall->m_pAudio->PlayPaddle(&pBall->Position(), player);
             }
             m_unk2C = 0.0f;
             m_quietTime = 0.0f;
@@ -255,11 +220,11 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
 
             auto* const pInstance = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(GetBall()));
             const phVec4& position = pInstance->GetLastMatrix()->row[3];
-            const TableView& table = *static_cast<const TableView*>(g_pGlobalClock);
+            const pongTableDims& table = *g_pGlobalClock;
             const pongBallInstance* const pBall = GetBall();
             const float radius = pBall ? pBall->Bound()->m_radiusAboutCentroid : 0.0f;
-            if (std::fabs(position.z) - table.m_length * 0.5f <= radius * kTolerance ||
-                std::fabs(position.x) - table.m_width * 0.5f <= radius * kTolerance) {
+            if (std::fabs(position.z) - table.m_extentZ * 0.5f <= radius * kTolerance ||
+                std::fabs(position.x) - table.m_extentX * 0.5f <= radius * kTolerance) {
                 m_rally.m_wasCloseToTable = true;
             }
             break;
@@ -515,10 +480,10 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
             break;
         case msgGame::kEnterReplay:
             manager.m_isInReplay = true;
-            if (auto* const pBallAudio = phGuestPtr<pongBallAudio>(GetBall()->m_pAudio)) {
-                reinterpret_cast<rage::audControl*>(pBallAudio->m_impactSound)->Stop();
-                reinterpret_cast<rage::audControl*>(pBallAudio->m_rollSound)->Stop();
-                reinterpret_cast<rage::audControl*>(pBallAudio->m_spinSound)->Stop();
+            if (auto* const pBallAudio = GetBall()->m_pAudio) {
+                static_cast<rage::audControl&>(pBallAudio->m_impactSound).Stop();
+                static_cast<rage::audControl&>(pBallAudio->m_rollSound).Stop();
+                static_cast<rage::audControl&>(pBallAudio->m_spinSound).Stop();
             }
             if (!GetMusic().IsPlaying(kPongMusicGameEnd) && !GetMusic().IsPlaying(kPongMusicMatchEnd)) {
                 GetMusic().Play(kPongMusicReplay, -1);
@@ -791,7 +756,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             m_isPostPointScene = true;
             m_hasPostPointCallout = false;
             m_postPointCalloutDelay = GetRandomInterval(tuning.m_postPointCalloutDelay);
-            const int32_t shownPlayer = static_cast<const CutScenePlayerView*>(g_pCutScenePlayer)->m_player;
+            const int32_t shownPlayer = g_pCutScenePlayer->m_animatedPlayer;
             if (shownPlayer != -1) {
                 GetAmbience().OnPostPointScene(message.m_id == msgCS::kPlayCSPostGame,
                                                message.m_id == msgCS::kPlayCSPostMatch, g_lastPointWinner,
@@ -1029,15 +994,9 @@ void audMsgSink::OnFaceMessage(const pongMessage& message) {
             Message_ReadArguments(&message, "is", &flags, &pCue);
             RemoveExtension(pCue);
 
-            const PostPointView& postPoint = *static_cast<const PostPointView*>(g_pPostPointMgr);
-            int32_t expectedPlayer = -1;
-            if (message.m_id == msgFace::kEmoteAnimStart) {
-                if (postPoint.m_unk10 && postPoint.m_unk11) {
-                    expectedPlayer = postPoint.m_emotePlayer;
-                }
-            } else if (postPoint.m_unk04 && postPoint.m_unk05) {
-                expectedPlayer = postPoint.m_player;
-            }
+            const postPointDecision& decision =
+                message.m_id == msgFace::kEmoteAnimStart ? g_pPostPointMgr->m_emote : g_pPostPointMgr->m_miniEmote;
+            const int32_t expectedPlayer = decision.m_isMade && decision.m_isChosen ? decision.m_player : -1;
             if (expectedPlayer == -1) {
                 rage_DebugLog("[audMsgSink] Got a face anim message for player %d, "
                               "but unable to determine camera subject!!", player);
@@ -1158,8 +1117,7 @@ void audMsgSink::UpdateTimers() {
 
     pongAudioManager& manager = GetManager();
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    const ShellView* const pShell = static_cast<const ShellView*>(g_pShell);
-    const bool isHeldUp = pShell->m_unk1ED || pShell->m_unk1EE;
+    const bool isHeldUp = g_pShell->m_bDialogOpen || g_pShell->m_bSystemUIOpen;
     const gdGameData* const pMatch = GetAudioMatch();
 
     if (!manager.m_isBeforeGame && !manager.m_isPostMatchUi && !isHeldUp && !GetIntensityMgr()->m_isPointRunning) {

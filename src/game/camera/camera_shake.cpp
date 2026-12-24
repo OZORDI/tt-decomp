@@ -43,10 +43,6 @@ static cmVec4 GetOffset(const cmVec4& phase, const cmVec4& amplitude, const cmVe
     return {x + wave.x, y + wave.y, z + wave.z, 0.0f};
 }
 
-static cmMatrix34 GetIdentity() {
-    return {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};
-}
-
 /** cameraShakeLayer::LoadTuning @ 0x8216D0C0 | size: 0x128 (was pongCameraMgr_D0C0) */
 void cameraShakeLayer::LoadTuning() {
     m_stompTime = pongCameraMgr_GetTuningFloat("SH_StompTime");
@@ -63,7 +59,8 @@ void cameraShakeLayer::LoadTuning() {
 
 /** cameraShakeLayer::Update @ 0x8216D4B8 | size: 0x500 */
 cmMatrix34 cameraShakeLayer::Update(float weight, float timeStep) {
-    cmMatrix34 result = GetIdentity();
+    cmMatrix34 result;
+    result.Identity();
     if (!m_isEnabled) {
         return result;
     }
@@ -78,7 +75,8 @@ cmMatrix34 cameraShakeLayer::Update(float weight, float timeStep) {
 
     m_rotationPhase = m_rotationPhase + m_rotationFrequency * timeStep;
     cmVec4 angles = GetOffset(m_rotationPhase, m_rotationAmplitude, m_rotationRandom) * strength;
-    cmMatrix34 rotation = GetIdentity();
+    cmMatrix34 rotation;
+    rotation.Identity();
     Matrix_FromEulersXYZ(&rotation, &angles);
 
     m_translationPhase = m_translationPhase + m_translationFrequency * timeStep;

@@ -25,8 +25,6 @@ namespace {
 constexpr float kEighthPi = 0.3926991f;       // half the view angle of the default lens
 constexpr float kMaxVertigo = 0.9999f;
 
-constexpr cmMatrix34 kIdentity = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};
-
 typedef void RotationBuilder(void* outMatrix, float angle);
 
 /** Adds a rotation behind those of a matrix. The translation stays. */
@@ -61,8 +59,8 @@ void cmSampleCamConfigurationState::Reset() {
 
 /** Expanded inline in the original. */
 void cmSampleCamConfigurationState::SetToDefault() {
-    m_camera = kIdentity;
-    m_finalCamera = kIdentity;
+    m_camera.Identity();
+    m_finalCamera.Identity();
     m_focusDistance = 1.0f;
     m_focusEdge = 2.0f * (std::tan(kEighthPi) * m_focusDistance);
 }
@@ -186,15 +184,24 @@ void cmSampleCamMotorPlant::Apply(cmBlockUpdateData* /*pData*/) {
     pState->m_focusEdge = getFloat(CAM_SLOT_FOCUS_EDGE);
     pState->m_vertigo = getFloat(CAM_SLOT_FOCUS_VERTIGO_SHIFT);
 
-    cmMatrix34 head = kIdentity;
-    head.m_aRows[3] = {getFloat(CAM_SLOT_CRANE_X), getFloat(CAM_SLOT_CRANE_Y), getFloat(CAM_SLOT_CRANE_Z), 0.0f};
-    Rotate(&head, ph_BuildRotationMatrixZ, getFloat(CAM_SLOT_HEAD_ROLL));
-    Rotate(&head, ph_BuildRotationMatrixX, getFloat(CAM_SLOT_HEAD_TILT));
-    Rotate(&head, ph_BuildRotationMatrixY, getFloat(CAM_SLOT_CRANE_BEARING) + getFloat(CAM_SLOT_HEAD_BEARING));
+    cmMatrix34 head;
+    head.Identity3x3();
+    head.m_aRows[3].z = getFloat(CAM_SLOT_CRANE_Z);
+    head.m_aRows[3].y = getFloat(CAM_SLOT_CRANE_Y);
+    head.m_aRows[3].x = getFloat(CAM_SLOT_CRANE_X);
+    const float roll = getFloat(CAM_SLOT_HEAD_ROLL);
+    const float headBearing = getFloat(CAM_SLOT_HEAD_BEARING);
+    const float tilt = getFloat(CAM_SLOT_HEAD_TILT);
+    const float bearing = getFloat(CAM_SLOT_CRANE_BEARING) + headBearing;
+    Rotate(&head, ph_BuildRotationMatrixZ, roll);
+    Rotate(&head, ph_BuildRotationMatrixX, tilt);
+    Rotate(&head, ph_BuildRotationMatrixY, bearing);
 
-    cmMatrix34 platform = kIdentity;
-    platform.m_aRows[3] = {getFloat(CAM_SLOT_PLATFORM_X), getFloat(CAM_SLOT_PLATFORM_Y),
-                           getFloat(CAM_SLOT_PLATFORM_Z), 0.0f};
+    cmMatrix34 platform;
+    platform.Identity3x3();
+    platform.m_aRows[3].z = getFloat(CAM_SLOT_PLATFORM_Z);
+    platform.m_aRows[3].y = getFloat(CAM_SLOT_PLATFORM_Y);
+    platform.m_aRows[3].x = getFloat(CAM_SLOT_PLATFORM_X);
     Rotate(&platform, ph_BuildRotationMatrixY, getFloat(CAM_SLOT_PLATFORM_BEARING));
 
     cmMatrix34 camera;
@@ -204,7 +211,8 @@ void cmSampleCamMotorPlant::Apply(cmBlockUpdateData* /*pData*/) {
         m_pPosition->m_vector = camera.m_aRows[3];
     }
 
-    cmMatrix34 debugHead = kIdentity;
+    cmMatrix34 debugHead;
+    debugHead.Identity3x3();
     const cmVec4 angles = m_pValues->GetValue(CAM_SLOT_DEBUG_HEAD_ORIENTATION)->m_vector;
     Rotate(&debugHead, ph_BuildRotationMatrixZ, angles.z);
     Rotate(&debugHead, ph_BuildRotationMatrixX, angles.x);

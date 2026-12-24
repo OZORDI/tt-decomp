@@ -429,7 +429,7 @@ void grcDevice_EndFrame(const grcResolveFlags* pClearFlags) {
     }
     D3DDevice_SynchronizeToPresentationInterval(pDevice);
     D3DDevice_Swap(pDevice, pFrontBuffer, nullptr);
-    hostWindow_PollAndSwap();
+    hostWindow_FinishFrame();
     g_frontBufferIndex = g_frontBufferIndex == 0 ? 1 : 0;
     if (PARAM_blockuntilidle.IsSet()) {
         D3DDevice_BlockUntilIdle(pDevice);

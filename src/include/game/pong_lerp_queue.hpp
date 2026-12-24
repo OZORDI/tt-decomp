@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "game/player/pong_player.hpp"
+#include "rage/net_callback.hpp"
 
 struct AnimClip;
 namespace rage { struct netBitBuffer; }
@@ -164,14 +165,6 @@ struct pongPredictedBounce {
     uint8_t _pad05[3];           // +0x05
 };
 
-/** Record that is called with the oldest sample when it leaves the queue, as netCallback in guest words. */
-struct pongSampleCallback {
-    uint32_t m_pObject;          // +0x00
-    uint32_t m_pFunction;        // +0x04
-    uint32_t m_pArgument;        // +0x08
-    uint32_t m_kind;             // +0x0C  0 for none
-};
-
 /** The path the ball is going to take. The name is from log strings. */
 struct gdBallPredictData {
     static constexpr int kMaxBounces = 10;
@@ -198,7 +191,7 @@ struct gdBallPredictData {
     int32_t       m_bounceCount; // +0x27E0
     uint8_t       m_hasBounces;  // +0x27E4  m_bounces has been filled
     uint8_t       _pad27E5[3];   // +0x27E5
-    pongSampleCallback m_onSampleExpired;  // +0x27E8
+    netCallback   m_onSampleExpired;  // +0x27E8  called with the oldest sample when it leaves the queue
     uint8_t       _pad27F8[8];   // +0x27F8
 
     gdBallPredictData* Construct();                                // @ 0x821D75B0
@@ -249,13 +242,15 @@ bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample);
 
 /** The swing's contact, kept for the replay. */
 struct pongReplayFudge {
-    float   m_time = 0.0f;       // +0x00
+    /** Expanded inline in the original. The matrix is the identity. */
+    pongReplayFudge();
+
+    float   m_time;              // +0x00
     uint8_t _pad04[0xC];         // +0x04
-    vec3    m_unk10 = {};        // +0x10
-    vec3    m_unk20 = {};        // +0x20
-    /** Place of the creature. */
-    vec3    m_matrix[4] = {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}};  // +0x30
-    vec3    m_ballPosition = {}; // +0x70
+    vec3    m_unk10;             // +0x10
+    vec3    m_unk20;             // +0x20
+    vec3    m_matrix[4];         // +0x30  place of the creature
+    vec3    m_ballPosition;      // +0x70
 };
 static_assert(sizeof(pongReplayFudge) == 0x80, "pongReplayFudge size");
 

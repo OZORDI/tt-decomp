@@ -91,18 +91,18 @@ const rage::phMaterial* pongImpactList::GetMaterial(int32_t impactIndex, bool fi
     const int side = first ? 0 : 1;
     const pongImpact* impact = reinterpret_cast<const pongImpact*>(
         reinterpret_cast<const uint8_t*>(m_impacts) + impactIndex * static_cast<int32_t>(sizeof(pongImpact)));
-    void* bound = GuestPtr<void>(
+    const phBound* bound = GuestPtr<phBound>(
         impactIndex == -1 ? m_pBound[side]
                           : GuestPtr<rage::phInst>(impact->m_pInstance[side])->Archetype()->m_pBound);
 
     const int32_t part = impact->m_part[side];
-    if (CallVirtual<bool>(bound, 17, part) && impact->m_materialSource == side + 1)
-        return CallVirtual<const rage::phMaterial*>(bound, 15, part);
+    if (bound->IsPolygonal(part) && impact->m_materialSource == side + 1)
+        return bound->GetComponentMaterial(part);
 
     int32_t element = impact->m_element[side];
     if (impact->m_materialSource == 0)
         element >>= 2;
-    return CallVirtual<const rage::phMaterial*>(bound, 14, element, part);
+    return bound->GetMaterialFromPartIndex(element, part);
 }
 
 /**

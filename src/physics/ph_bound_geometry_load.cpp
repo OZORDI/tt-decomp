@@ -13,7 +13,6 @@ void phVec4Zero(void* vectorPtr);                                     // @ 0x820
 float phVec3MagSquared(const float* vector);                          // @ 0x820C3AC0
 int  phPolygon_VertexCount(const void* polygon);                      // @ 0x8221FD58
 void phSetByteFlag15(void* polygon, uint8_t materialIndex);           // @ 0x8221FD70
-void phBound_SetCGOffset(void* thisPtr, const phVec4* offset);        // @ 0x8228D1B8
 
 namespace rage {
 void ph_SetBoundIndices4(void* polygon, uint16_t v0, uint16_t v1, uint16_t v2, uint16_t v3,
@@ -33,11 +32,11 @@ int32_t g_loadMaterialCount;     // @ 0x82606590
 int32_t g_loadPolygonCount;      // @ 0x82606594
 uint8_t g_loadHeaderWasRead;     // @ 0x82606598
 uint8_t g_loadHasCG;             // @ 0x8260656F
-phVec4  g_loadCentreOfGravity;   // @ 0x82606770
+phVec4  g_loadCenterOfGravity;   // @ 0x82606770
 
 // ── Parts of the file ───────────────────────────────────────────────────────
 
-static inline phPolygonLayout* PolygonAt(const phBoundGeometryLayout* bound, int index) {
+static inline phPolygonLayout* PolygonAt(const phBoundGeometry* bound, int index) {
     return phGuestPtr<phPolygonLayout>(bound->m_pPolygons) + index;
 }
 
@@ -47,13 +46,13 @@ static inline int ReadCount(void* tokenizer, const char* name) {
 }
 
 /** Clears the vertices that fill the array up to a multiple of four. */
-static inline void ClearSpareVertices(phBoundGeometryLayout* bound) {
+static inline void ClearSpareVertices(phBoundGeometry* bound) {
     for (int i = static_cast<int>(bound->m_vertexCount); i < static_cast<int>(phAlignUp4(bound->m_vertexCount)); i++) {
         phVec4Zero(phGuestPtr<phVec4>(bound->m_pVertices) + i);
     }
 }
 
-static inline void ReadVertices(phBoundGeometryLayout* bound, void* tokenizer) {
+static inline void ReadVertices(phBoundGeometry* bound, void* tokenizer) {
     for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
         fiAsciiTokenizer_ExpectToken(tokenizer, "v");
         phGuestPtr<phVec4>(bound->m_pVertices)[i].x = phTokenizer_GetFloat(tokenizer);
@@ -63,7 +62,7 @@ static inline void ReadVertices(phBoundGeometryLayout* bound, void* tokenizer) {
     ClearSpareVertices(bound);
 }
 
-static inline void ReadMaterials(phBoundGeometryLayout* bound, void* tokenizer, int count) {
+static inline void ReadMaterials(phBoundGeometry* bound, void* tokenizer, int count) {
     for (int i = 0; i < count; i++) {
         const uint32_t material = phBound_LoadMaterial(tokenizer);
         phGuestPtr<uint32_t>(bound->m_pMaterials)[i] = material;
@@ -84,7 +83,7 @@ static inline void SkipEdges(void* tokenizer, int count, bool withNormals) {
 }
 
 /** Vertex 0 may not come last, because a last index of 0 marks a triangle. */
-static inline void SetQuad(phBoundGeometryLayout* bound, int index, int v0, int v1, int v2, int v3) {
+static inline void SetQuad(phBoundGeometry* bound, int index, int v0, int v1, int v2, int v3) {
     void* vertices = phGuestPtr<void>(bound->m_pVertices);
     if (v3 != 0) {
         ph_SetBoundIndices4(PolygonAt(bound, index), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
@@ -96,7 +95,7 @@ static inline void SetQuad(phBoundGeometryLayout* bound, int index, int v0, int 
 }
 
 /** A "quad" or "tri" line: the vertices, the material and the edges. Returns false for any other word. */
-static inline bool ReadPolygon(phBoundGeometryLayout* bound, void* tokenizer, int index) {
+static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int index) {
     char type[256];
     phTokenizer_GetToken(tokenizer, type, static_cast<int>(sizeof type));
     const bool isQuad = strcmp(type, "quad") == 0;
@@ -126,7 +125,7 @@ static inline bool ReadPolygon(phBoundGeometryLayout* bound, void* tokenizer, in
 }
 
 /** Whether the polygon is flat enough for a normal; the original prints the corners of one that is not. */
-static inline bool HasUnitNormal(const phBoundGeometryLayout* bound, int index) {
+static inline bool HasUnitNormal(const phBoundGeometry* bound, int index) {
     if (!(phVec3MagSquared(PolygonAt(bound, index)->m_normal) < 0.9f)) {
         return true;
     }
@@ -145,8 +144,7 @@ static inline bool HasUnitNormal(const phBoundGeometryLayout* bound, int index) 
  * Removes the polygons whose squared normal length is below the limit, which
  * are those without an area. Only counts them unless removing is switched on.
  */
-static void RemoveBadPolygons(void* self, float minNormalSq) {
-    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+static void RemoveBadPolygons(phBoundGeometry* bound, float minNormalSq) {
     if (!ph_TestCollisionFlag(kRemoveBadPolygons) && ph_TestCollisionFlag(kTrustPolygons) &&
         !ph_TestCollisionFlag(kAlwaysCheckPolygons)) {
         return;
@@ -168,12 +166,9 @@ static void RemoveBadPolygons(void* self, float minNormalSq) {
 }
 
 /**
- * phBoundGeometry_LoadHeader @ 0x822914F8 | size: 0x240
- *
- * Reads the counts at the start of a version 1.10 mesh. phBoundGeometry_Load
- * does it itself if this was not called before.
+ * @ 0x822914F8 | size: 0x240
  */
-void phBoundGeometry_LoadHeader(void* tokenizer) {
+void phBoundGeometry::LoadHeader(void* tokenizer) {
     g_loadVertexCount = ReadCount(tokenizer, "verts:");
     if (g_loadVertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
@@ -190,7 +185,7 @@ void phBoundGeometry_LoadHeader(void* tokenizer) {
         }
         g_loadHasCG = 0;
         if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
-            phTokenizer_GetVector3(tokenizer, &g_loadCentreOfGravity.x);
+            phTokenizer_GetVector3(tokenizer, &g_loadCenterOfGravity.x);
             g_loadHasCG = 1;
         }
         g_loadMaterialCount = ReadCount(tokenizer, "materials:");
@@ -201,31 +196,30 @@ void phBoundGeometry_LoadHeader(void* tokenizer) {
 }
 
 /** Slot 36, Load_v110 @ 0x82291738 | size: 0x998 */
-bool phBoundGeometry_Load(void* self, void* tokenizer) {
-    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+bool phBoundGeometry::Load_v110(void* tokenizer) {
     if (g_loadHeaderWasRead == 0) {
-        phBoundGeometry_LoadHeader(tokenizer);
+        LoadHeader(tokenizer);
     }
     g_loadHeaderWasRead = 0;
     const bool hasCG = g_loadHasCG != 0;
-    bound->m_vertexCount = static_cast<uint32_t>(g_loadVertexCount);
-    bound->m_polygonCount = static_cast<uint32_t>(g_loadPolygonCount);
-    if (bound->m_vertexCount == 0) {
+    m_vertexCount = static_cast<uint32_t>(g_loadVertexCount);
+    m_polygonCount = static_cast<uint32_t>(g_loadPolygonCount);
+    if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            nop_8240E6D0("phBoundGeom:Load() - found zero vertices in bound file");
+            nop_8240E6D0("phBoundGeom:Load() - found zero vertices in this file");
         }
-        phGuestVCall<37>(self);
-        bound->m_pVertices = 0;
-        bound->m_polygonCount = 0;
-        bound->m_pPolygons = 0;
+        CalculateExtents();
+        m_pVertices = 0;
+        m_polygonCount = 0;
+        m_pPolygons = 0;
         return true;
     }
     if (g_loadHasCG != 0) {
-        phBound_SetCGOffset(self, &g_loadCentreOfGravity);
+        SetCGOffset(&g_loadCenterOfGravity);
     }
-    if (bound->m_polygonCount == 0) {
+    if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
-            nop_8240E6D0("phBoundGeom:Load() - found zero polygons in bound file");
+            nop_8240E6D0("phBoundGeom:Load() - found zero polygons in this file");
         }
         return false;
     }
@@ -233,23 +227,22 @@ bool phBoundGeometry_Load(void* self, void* tokenizer) {
     const bool edgesHaveNormals = fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "readedgenormals:", 1) &&
                                   phTokenizer_GetInt(tokenizer) == 1;
     if (g_loadMaterialCount == 0) {
-        phBoundGeometry_Allocate(self, bound->m_vertexCount, 1, bound->m_polygonCount);
+        Allocate(m_vertexCount, 1, m_polygonCount);
     } else {
-        phBoundGeometry_Allocate(self, bound->m_vertexCount, static_cast<uint8_t>(g_loadMaterialCount),
-                                 bound->m_polygonCount);
+        Allocate(m_vertexCount, static_cast<uint8_t>(g_loadMaterialCount), m_polygonCount);
     }
     if (g_loadMaterialCount == 0) {
-        *phGuestPtr<uint32_t>(bound->m_pMaterials) = 0;
+        *phGuestPtr<uint32_t>(m_pMaterials) = 0;
     }
-    ReadVertices(bound, tokenizer);
-    ReadMaterials(bound, tokenizer, g_loadMaterialCount);
+    ReadVertices(this, tokenizer);
+    ReadMaterials(this, tokenizer, g_loadMaterialCount);
     if (fiAsciiTokenizer_CheckToken(tokenizer, "vertexmaterial:", true) ||
         fiAsciiTokenizer_CheckToken(tokenizer, "vertedgematerial:", true)) {
-        bound->m_currentMaterial = static_cast<uint32_t>(phTokenizer_GetInt(tokenizer));
+        m_currentMaterial = static_cast<uint32_t>(phTokenizer_GetInt(tokenizer));
     }
     SkipEdges(tokenizer, g_loadEdgeCount, edgesHaveNormals);
-    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
-        if (!ReadPolygon(bound, tokenizer, i)) {
+    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+        if (!ReadPolygon(this, tokenizer, i)) {
             return false;
         }
     }
@@ -259,31 +252,29 @@ bool phBoundGeometry_Load(void* self, void* tokenizer) {
     const bool removed = ph_TestCollisionFlag(kRemoveBadPolygons);
     ph_SetCollisionBits(kTrustPolygons, false);
     ph_SetCollisionBits(kRemoveBadPolygons, false);
-    RemoveBadPolygons(self, 0.6f);
+    RemoveBadPolygons(this, 0.6f);
     ph_SetCollisionBits(kTrustPolygons, trusted);
     ph_SetCollisionBits(kRemoveBadPolygons, removed);
 
-    phBoundGeometry_FindNeighbours(self, phTokenizer_GetFileName(tokenizer));
-    phGuestVCall<37>(self);
-    if (!hasCG && bound->m_hasCentroidOffset) {
-        phBound_SetCGOffset(self, &bound->m_centroidOffset);
+    FindNeighbors(phTokenizer_GetFileName(tokenizer));
+    CalculateExtents();
+    if (!hasCG && m_hasCentroidOffset) {
+        SetCGOffset(&m_centroidOffset);
     }
     return true;
 }
 
 /**
- * phBoundGeometry_LoadVersion @ 0x82292EA8 | size: 0xD40
+ * @ 0x82292EA8 | size: 0xD40
  *
- * The same format read in one step. Only version 110 is known. Polygons
- * without an area are left out.
+ * The same format as Load_v110. Polygons without an area are left out.
  */
-bool phBoundGeometry_LoadVersion(void* self, void* tokenizer, int version) {
-    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     if (version != 110) {
         return false;
     }
-    bound->m_vertexCount = static_cast<uint32_t>(ReadCount(tokenizer, "verts:"));
-    if (bound->m_vertexCount == 0) {
+    m_vertexCount = static_cast<uint32_t>(ReadCount(tokenizer, "verts:"));
+    if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
             nop_8240E6D0("phBoundGeom:Load(token,version) found zero vertices in bound");
         }
@@ -298,16 +289,16 @@ bool phBoundGeometry_LoadVersion(void* self, void* tokenizer, int version) {
         }
     }
     if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
-        phVec4 centreOfGravity;
-        phTokenizer_GetVector3(tokenizer, &centreOfGravity.x);
-        phBound_SetCGOffset(self, &centreOfGravity);
-    } else if (bound->m_hasCentroidOffset) {
-        phBound_SetCGOffset(self, &bound->m_centroidOffset);
+        phVec4 centerOfGravity;
+        phTokenizer_GetVector3(tokenizer, &centerOfGravity.x);
+        SetCGOffset(&centerOfGravity);
+    } else if (m_hasCentroidOffset) {
+        SetCGOffset(&m_centroidOffset);
     }
     const int materialCount = ReadCount(tokenizer, "materials:");
     const int edgeCount = ReadCount(tokenizer, "edges:");
-    bound->m_polygonCount = static_cast<uint32_t>(ReadCount(tokenizer, "polys:"));
-    if (bound->m_polygonCount == 0) {
+    m_polygonCount = static_cast<uint32_t>(ReadCount(tokenizer, "polys:"));
+    if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
             nop_8240E6D0("phBoundGeom:Load() - found zero polygons in bound file");
         }
@@ -316,41 +307,40 @@ bool phBoundGeometry_LoadVersion(void* self, void* tokenizer, int version) {
 
     const bool edgesHaveNormals = fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "readedgenormals:", 1) &&
                                   phTokenizer_GetInt(tokenizer) == 1;
-    phBoundGeometry_Allocate(self, bound->m_vertexCount,
-                             static_cast<uint8_t>(materialCount == 0 ? 1 : materialCount), bound->m_polygonCount);
+    Allocate(m_vertexCount, static_cast<uint8_t>(materialCount == 0 ? 1 : materialCount),
+             m_polygonCount);
     if (materialCount == 0) {
-        *phGuestPtr<uint32_t>(bound->m_pMaterials) = 0;
-        bound->m_materialCount = 1;
+        *phGuestPtr<uint32_t>(m_pMaterials) = 0;
+        m_materialCount = 1;
     }
-    ReadVertices(bound, tokenizer);
-    ReadMaterials(bound, tokenizer, materialCount);
+    ReadVertices(this, tokenizer);
+    ReadMaterials(this, tokenizer, materialCount);
     SkipEdges(tokenizer, edgeCount, edgesHaveNormals);
-    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
-        if (!ReadPolygon(bound, tokenizer, i)) {
+    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+        if (!ReadPolygon(this, tokenizer, i)) {
             return false;
         }
-        if (!HasUnitNormal(bound, i)) {
-            bound->m_polygonCount--;
+        if (!HasUnitNormal(this, i)) {
+            m_polygonCount--;
             i--;
         }
     }
 
-    phBoundGeometry_FindNeighbours(self, phTokenizer_GetFileName(tokenizer));
-    phGuestVCall<37>(self);
-    if (bound->m_hasCentroidOffset) {
-        phBound_SetCGOffset(self, &bound->m_centroidOffset);
+    FindNeighbors(phTokenizer_GetFileName(tokenizer));
+    CalculateExtents();
+    if (m_hasCentroidOffset) {
+        SetCGOffset(&m_centroidOffset);
     }
     return true;
 }
 
 /**
- * phBoundGeometry_LoadAscii @ 0x82292110 | size: 0xD98
+ * @ 0x82292110 | size: 0xD98
  *
- * Reads NAME.bnd. Version 1.01 is handled here: its lines have no edge
+ * Version 1.01 is handled here: its lines have no edge
  * numbers, and the vertices are multiplied by `scale` unless that is null.
  */
-bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale) {
-    phBoundGeometryLayout* bound = phLayout<phBoundGeometryLayout>(self);
+bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     rage::fiAsciiTokenizer tokenizer;    // constructor @ 0x820C2DF0, inlined elsewhere
     fiStreamBuf* stream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "bnd", 0, 1));
     if (stream == nullptr) {
@@ -364,7 +354,7 @@ bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale)
         char type[32];
         phTokenizer_SkipToken(&tokenizer, "type:");
         phTokenizer_GetToken(&tokenizer, type, 30);
-        const bool loaded = _stricmp(type, "GEOMETRY") == 0 && phBoundGeometry_LoadVersion(self, &tokenizer, 110);
+        const bool loaded = _stricmp(type, "GEOMETRY") == 0 && LoadVersion(&tokenizer, 110);
         fiStreamBuf_Close(stream);
         return loaded;
     }
@@ -375,8 +365,8 @@ bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale)
     }
 
     phTokenizer_SkipToken(&tokenizer, "verts:");
-    bound->m_vertexCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
-    if (bound->m_vertexCount == 0) {
+    m_vertexCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
+    if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
             nop_8240E6D0("phBoundGeometry:LoadAscii - found zero vertices in %s.bnd.", name);
         }
@@ -384,12 +374,12 @@ bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale)
         return false;
     }
     phTokenizer_SkipToken(&tokenizer, "materials:");
-    bound->m_materialCount = static_cast<uint8_t>(phTokenizer_GetInt(&tokenizer));
+    m_materialCount = static_cast<uint8_t>(phTokenizer_GetInt(&tokenizer));
     phTokenizer_SkipToken(&tokenizer, "edges:");
     const int edgeCount = phTokenizer_GetInt(&tokenizer);
     phTokenizer_SkipToken(&tokenizer, "polys:");
-    bound->m_polygonCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
-    if (bound->m_polygonCount == 0) {
+    m_polygonCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
+    if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
             nop_8240E6D0("phBoundGeometry:LoadAscii - found zero polygons in %s.bnd.", name);
         }
@@ -397,10 +387,10 @@ bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale)
         return false;
     }
 
-    phBoundGeometry_Allocate(self, bound->m_vertexCount, bound->m_materialCount, bound->m_polygonCount);
-    for (int i = 0; i < static_cast<int>(bound->m_vertexCount); i++) {
+    Allocate(m_vertexCount, m_materialCount, m_polygonCount);
+    for (int i = 0; i < static_cast<int>(m_vertexCount); i++) {
         phTokenizer_SkipToken(&tokenizer, "v");
-        phVec4* vertex = phGuestPtr<phVec4>(bound->m_pVertices) + i;
+        phVec4* vertex = phGuestPtr<phVec4>(m_pVertices) + i;
         vertex->x = phTokenizer_GetFloat(&tokenizer);
         vertex->y = phTokenizer_GetFloat(&tokenizer);
         vertex->z = phTokenizer_GetFloat(&tokenizer);
@@ -410,14 +400,14 @@ bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale)
             vertex->z *= scale[2];
         }
     }
-    ClearSpareVertices(bound);
-    ReadMaterials(bound, &tokenizer, bound->m_materialCount);
+    ClearSpareVertices(this);
+    ReadMaterials(this, &tokenizer, m_materialCount);
     for (int i = 0; i < edgeCount; i++) {
         phTokenizer_SkipToken(&tokenizer, "edge");
         phTokenizer_GetInt(&tokenizer);
         phTokenizer_GetInt(&tokenizer);
     }
-    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
         char type[256];
         phTokenizer_GetToken(&tokenizer, type, static_cast<int>(sizeof type));
         const bool isQuad = strcmp(type, "quad") == 0;
@@ -432,28 +422,28 @@ bool phBoundGeometry_LoadAscii(void* self, const char* name, const float* scale)
         const int v3 = isQuad ? phTokenizer_GetInt(&tokenizer) : 0;
         const int material = phTokenizer_GetInt(&tokenizer);
         if (isQuad) {
-            SetQuad(bound, i, v0, v1, v2, v3);
+            SetQuad(this, i, v0, v1, v2, v3);
         } else {
-            ph_SetBoundIndices3(PolygonAt(bound, i), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
-                                static_cast<uint16_t>(v2), phGuestPtr<void>(bound->m_pVertices));
+            ph_SetBoundIndices3(PolygonAt(this, i), static_cast<uint16_t>(v0), static_cast<uint16_t>(v1),
+                                static_cast<uint16_t>(v2), phGuestPtr<void>(m_pVertices));
         }
-        phSetByteFlag15(PolygonAt(bound, i), static_cast<uint8_t>(material));
-        if (!HasUnitNormal(bound, i)) {
-            bound->m_polygonCount--;
+        phSetByteFlag15(PolygonAt(this, i), static_cast<uint8_t>(material));
+        if (!HasUnitNormal(this, i)) {
+            m_polygonCount--;
             i--;
         }
     }
     fiStreamBuf_Close(stream);
 
-    phBoundGeometry_FindNeighbours(self, name);
-    phGuestVCall<40>(self);
-    if (bound->m_hasCentroidOffset) {
-        phBound_SetCGOffset(self, &bound->m_centroidOffset);
+    FindNeighbors(name);
+    vfn_40();
+    if (m_hasCentroidOffset) {
+        SetCGOffset(&m_centroidOffset);
     }
     return true;
 }
 
-/** phBoundGeometry_LoadFile @ 0x822920D0 | size: 0x40 */
-bool phBoundGeometry_LoadFile(void* self, const char* name, const float* scale) {
-    return phBoundGeometry_LoadAscii(self, name, scale);
+/** @ 0x822920D0 | size: 0x40 */
+bool phBoundGeometry::LoadFile(const char* name, const float* scale) {
+    return LoadAscii(name, scale);
 }

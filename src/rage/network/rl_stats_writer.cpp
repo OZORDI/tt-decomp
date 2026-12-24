@@ -47,10 +47,9 @@ void rlStatsWriter::SetGameContexts(const rlSession& session) {
 
 /** rlStatsWriter::~rlStatsWriter @ 0x82423D98 | size: 0x70. Gives a write five seconds to end. */
 rlStatsWriter::~rlStatsWriter() {
-    constexpr uint32_t kTimeoutMs = 5000;
     if (IsPending()) {
         nop_8240E6D0("Destructor called while write is pending");
-        sysThread_WaitTimeout(m_hEvent, kTimeoutMs);
+        WaitForPendingCall(m_hEvent);
         sysIpcHandle_Close(m_hEvent);
     }
 }
@@ -62,18 +61,9 @@ void rlStatsWriter::SetStatus(Status status) {
     }
 }
 
-void rlStatsWriter::PrepareOverlapped() {
-    m_overlapped = {};
-    if (m_hEvent == nullptr) {
-        m_hEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
-    }
-    m_overlapped.hEvent = m_hEvent;
-}
-
-rlStatsWriter::Status rlStatsWriter::StartWrite(void* session, const netGamerId& gamer, int viewCount) {
-    const auto& liveSession = *static_cast<const rlSession*>(session);
-    SetGameContexts(liveSession);
-    const uint32_t result = XSessionWriteStats(liveSession.GetStatsHandle(), gamer.m_id,
+rlStatsWriter::Status rlStatsWriter::StartWrite(const rlSession& session, const netGamerId& gamer, int viewCount) {
+    SetGameContexts(session);
+    const uint32_t result = XSessionWriteStats(session.GetStatsHandle(), gamer.m_id,
                                                static_cast<uint32_t>(viewCount), m_views, &m_overlapped);
     if (result == kSuccess) {
         return kSucceeded;
@@ -86,15 +76,15 @@ rlStatsWriter::Status rlStatsWriter::StartWrite(void* session, const netGamerId&
 }
 
 /** rlStatsWriter::Write @ 0x82423E08 | size: 0x338 */
-bool rlStatsWriter::Write(void* session, const netGamerId& gamer, rlStatsRow* const* rows, int count) {
+bool rlStatsWriter::Write(const rlSession* session, const netGamerId& gamer, rlStatsRow* const* rows, int count) {
     constexpr int kPropertySize = 8;
     Status status = kIdle;
-    if (!static_cast<const rlSession*>(session)->IsInProgress()) {
+    if (!session->IsInProgress()) {
         nop_8240E6D0("Cannot write stats - session is not in progress");
     } else if (IsPending()) {
         nop_8240E6D0("Attempt to write stats while another write is pending");
     } else {
-        PrepareOverlapped();
+        PrepareOverlapped(m_overlapped, m_hEvent);
         Property* property = m_properties;
         for (int i = 0; i < count; ++i) {
             const rlSchema* values = static_cast<const rlSchema*>(rows[i]->m_pValues);
@@ -119,22 +109,22 @@ bool rlStatsWriter::Write(void* session, const netGamerId& gamer, rlStatsRow* co
                 ++property;
             }
         }
-        status = StartWrite(session, gamer, count);
+        status = StartWrite(*session, gamer, count);
     }
     SetStatus(status);
     return status != kIdle;
 }
 
 /** rlStatsWriter::WriteRelativeScore @ 0x82424140 | size: 0x1EC */
-bool rlStatsWriter::WriteRelativeScore(void* session, const netGamerId& gamer, int32_t score, int32_t team) {
+bool rlStatsWriter::WriteRelativeScore(const rlSession* session, const netGamerId& gamer, int32_t score, int32_t team) {
     nop_8240E6D0("Writing score - gamer:\"%s\", score:%d, teamId:%d...", &gamer, score, team);
     Status status = kIdle;
-    if (!static_cast<const rlSession*>(session)->IsInProgress()) {
+    if (!session->IsInProgress()) {
         nop_8240E6D0("Cannot write stats - session is not in progress");
     } else if (IsPending()) {
         nop_8240E6D0("Attempt to write stats while another write is pending");
     } else {
-        PrepareOverlapped();
+        PrepareOverlapped(m_overlapped, m_hEvent);
         const auto set = [](Property& property, uint32_t id, int32_t value) {
             property.m_id = id;
             property.m_type = rlSchema::kInt32;
@@ -143,7 +133,7 @@ bool rlStatsWriter::WriteRelativeScore(void* session, const netGamerId& gamer, i
         set(m_properties[0], kRelativeScore, score);
         set(m_properties[1], kSessionTeam, team);
         m_views[0] = {kSkillLeaderboard, 2, m_properties};
-        status = StartWrite(session, gamer, 1);
+        status = StartWrite(*session, gamer, 1);
     }
     SetStatus(status);
     return status != kIdle;
