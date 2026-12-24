@@ -32,19 +32,17 @@ inline phVec4 ToCapsuleFrame(const Capsule* capsule, const phVec4& point) {
 
 /** Unit normal at a point on the surface of the given part. */
 template <class Capsule>
-inline void phCapsule_NormalAt(phVec4* out, const Capsule* capsule, const phVec4* local, int part) {
+inline phVec4 phCapsule_NormalAt(const Capsule* capsule, const phVec4* local, int part) {
+    phVec4 away = *local;
     if (part == 2) {
-        out->x = local->x;
-        out->z = local->z;
-        out->y = 0.0f;
+        away.y = 0.0f;
+        away.w = 0.0f;  // not set in the original
     } else if (part == 1) {
-        *out = *local;
-        out->y -= capsule->m_length.x * 0.5f;
+        away.y -= capsule->m_length.x * 0.5f;
     } else {
-        *out = *local;
-        out->y += capsule->m_length.x * 0.5f;
+        away.y += capsule->m_length.x * 0.5f;
     }
-    *out = phNormalize3(*out);
+    return phNormalize3(away);
 }
 
 inline bool IsInRange01(float t) {
@@ -347,7 +345,7 @@ inline bool phCapsule_TestMovingSphere(Capsule* capsule, const phVec4* start, co
             return false;
         }
         const phVec4 contact = *travel * t + from;
-        capsule->GetNormalAt(&normal, &contact, crossedPart);
+        normal = capsule->GetNormalAt(&contact, crossedPart);
         if (!(phDot3(normal, *travel) <= 0.0f)) {
             return false;
         }

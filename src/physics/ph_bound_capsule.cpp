@@ -74,8 +74,8 @@ bool phBoundCapsule::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
 // ── Segment tests ───────────────────────────────────────────────────────────
 
 /** @ 0x822A4808 | size: 0xD0 */
-void phBoundCapsule::GetNormalAt(phVec4* out, const phVec4* point, int part) const {
-    phCapsule_NormalAt(out, this, point, part);
+phVec4 phBoundCapsule::GetNormalAt(const phVec4* point, int part) const {
+    return phCapsule_NormalAt(this, point, part);
 }
 
 /** @ 0x822A4338 | size: 0x4D0 */
@@ -106,8 +106,7 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
     if (hit != nullptr) {
         const phVec4 travelled = (segment->end - segment->start) * t;
         const phVec4 local = start + travelled;
-        phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-        GetNormalAt(&normal, &local, part);
+        const phVec4 normal = GetNormalAt(&local, part);
         hit->m_position = segment->start + travelled;
         hit->m_normal = normal;
         const float behind = phDot3(hit->m_position - segment->end, normal);
@@ -122,8 +121,7 @@ static void WriteCrossing(const phBoundCapsule* capsule, const phSegment* segmen
                           const phVec4& from, float t, int part, phSegmentHit* hit) {
     const phVec4 travelled = (segment->end - segment->start) * t;
     const phVec4 local = start + travelled;
-    phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-    capsule->GetNormalAt(&normal, &local, part);
+    const phVec4 normal = capsule->GetNormalAt(&local, part);
     phSegmentHit_SetCommon(hit, t, 0.0f, static_cast<uint16_t>(part), capsule->m_materialId,
                            capsule->ContainsPointInFrame(&from));
     hit->m_position = segment->start + travelled;
