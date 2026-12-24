@@ -86,7 +86,10 @@ struct mshArray {
     }
 
     /** A new element at the end. */
-    T& Append(int growth = kGrowth) {
+    T& Append() { return AppendGrowing(kGrowth); }
+
+    /** The same with another number of elements that are added to the capacity. Always expanded inline. */
+    T& AppendGrowing(int growth) {
         if (m_count == m_capacity) {
             Reallocate(m_capacity + growth);
         }

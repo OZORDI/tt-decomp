@@ -83,26 +83,30 @@ struct mshOldMaterial {
     void Serialize(mshSerializer& s);
 };
 
-} // namespace
-
-/** mshSerializer::Value for mshOldSkinnedPosition @ 0x8212C380 | size: 0x1D4 */
-template <>
-void mshSerializer::Value(mshOldSkinnedPosition& value) {
-    if (m_bWriting) {
-        m_tokenizer.WriteIndent();
+/** SerializeOldPosition @ 0x8212C380 | size: 0x1D4 */
+void SerializeOldPosition(mshSerializer& s, mshOldSkinnedPosition& value) {
+    if (s.m_bWriting) {
+        s.m_tokenizer.WriteIndent();
     }
-    Value(value.m_position[0]);
-    Value(value.m_position[1]);
-    Value(value.m_position[2]);
+    s.Value(value.m_position[0]);
+    s.Value(value.m_position[1]);
+    s.Value(value.m_position[2]);
     for (int32_t& index : value.m_binding.m_indices) {
         uint8_t byte = static_cast<uint8_t>(index);
-        Value(byte);
+        s.Value(byte);
         index = byte;
     }
     for (float& weight : value.m_binding.m_weights) {
-        Value(weight);
+        s.Value(weight);
     }
-    EndLine();
+    s.EndLine();
+}
+
+} // namespace
+
+template <>
+inline void mshSerializer::Value(mshOldSkinnedPosition& value) {
+    SerializeOldPosition(*this, value);
 }
 
 namespace {
