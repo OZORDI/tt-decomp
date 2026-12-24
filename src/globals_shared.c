@@ -29,7 +29,6 @@ void* g_pActiveCamera = NULL;  // @ 0x8271A32C  the active camera record
 int32_t g_currentInputSlot = 0;  // @ 0x82606578
 TT_ALIGN16 float g_gridCellOffset[4] = {0};  // @ 0x82606720
 float g_blendCurveOffset = 0.01f;  // @ 0x825C8078
-TT_SAME_OBJECT(lbl_825C8078, g_blendCurveOffset);
 float g_swingSlotGridDefault = 0.001f;  // @ 0x825CAF7C
 TT_ALIGN16 float g_gravity[4] = {0.0f, -9.8f, 0.0f, 0.0f};      // @ 0x825CBCE0  gravity, set by a static initialiser
 float g_inputScoreByPlayer[2] = {0};  // @ 0x825EAB40

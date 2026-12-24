@@ -13,8 +13,8 @@
 /** A callback object. Nothing calls the ones of the patterns. */
 struct gdPatternCallback {
     void (*m_pfnFunction)() = nullptr;                   // +0x00
-    uint32_t m_unk04;                                    // +0x04
-    uint32_t m_unk08 = 0;                                // +0x08
+    uint32_t m_functionRest;                             // +0x04
+    uint32_t m_pObject = 0;                              // +0x08
     void (*m_pfnInvoke)(gdPatternCallback* pCallback);   // +0x0C
 };
 

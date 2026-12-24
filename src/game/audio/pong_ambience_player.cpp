@@ -35,7 +35,7 @@ struct CrowdCueInfo {
     const char* pName;
     int32_t     numFullCrowdSounds;
     int32_t     numSmallCrowdSounds;
-    bool        unk;
+    bool        usesLowFrequency;
     int32_t     movements;
     float       movementWeights[3];
 };
@@ -209,7 +209,7 @@ pongAmbiencePlayer::pongAmbiencePlayer()
         pCue->m_fullCrowdOrder.Init(info.numFullCrowdSounds, true, false);
         pCue->m_smallCrowdOrder.Init(info.numSmallCrowdSounds, true, false);
         std::copy_n(info.movementWeights, 3, pCue->m_movementWeights);
-        pCue->m_unk48 = info.unk;
+        pCue->m_usesLowFrequency = info.usesLowFrequency;
         pCue->m_movements = info.movements;
     }
 
@@ -819,7 +819,7 @@ void pongAmbiencePlayer::Update() {
         if (m_pendingDelay <= 0.0f) {
             CrowdCue& cue = *m_apCues[m_pendingReaction];
             randomOrder& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
-            if (PlayCue(cue.m_name, order.Next(), cue.m_unk48, cue.m_movements, cue.m_movementWeights[0],
+            if (PlayCue(cue.m_name, order.Next(), cue.m_usesLowFrequency, cue.m_movements, cue.m_movementWeights[0],
                         cue.m_movementWeights[1], cue.m_movementWeights[2], m_pendingPriority)) {
                 m_reaction = m_pendingReaction;
             }
@@ -906,7 +906,7 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
     }
     CrowdCue& cue = *m_apCues[reaction];
     randomOrder& order = m_hasCrowd && IsCrowdFull() ? cue.m_fullCrowdOrder : cue.m_smallCrowdOrder;
-    if (PlayCue(cue.m_name, order.Next(), cue.m_unk48, cue.m_movements, cue.m_movementWeights[0],
+    if (PlayCue(cue.m_name, order.Next(), cue.m_usesLowFrequency, cue.m_movements, cue.m_movementWeights[0],
                 cue.m_movementWeights[1], cue.m_movementWeights[2], priority)) {
         m_reaction = reaction;
     }
@@ -919,7 +919,7 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
  * number is that of the sound, or 0 if there is only one. Returns whether the reaction was accepted, even if there were
  * no controls for it.
  */
-bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool unk, int32_t movements, float weight0,
+bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool usesLowFrequency, int32_t movements, float weight0,
                                  float weight1, float weight2, int32_t priority) {
     constexpr float kMillisecond = 0.001f;
 
@@ -951,7 +951,7 @@ bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool unk, in
     }
     const pongAudioTuning& tuning = *g_pAudioTuning;
     PrepareCue(pFront, pFrontEntry, 10, tuning.m_focusEffects[0]);
-    PrepareCue(pSurround, pSurroundEntry, unk ? 12 : 11, tuning.m_focusEffects[1]);
+    PrepareCue(pSurround, pSurroundEntry, usesLowFrequency ? 12 : 11, tuning.m_focusEffects[1]);
     pFront->Play();
     pSurround->Play();
     if (movements != 0) {

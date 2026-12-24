@@ -356,7 +356,10 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
 // ── SwingBallPath ───────────────────────────────────────────────────────────
 
 /** SwingBallPath::SwingBallPath @ 0x820E8830 | size: 0xC4 (was xam_8830_wrh), expanded in what creates g_swingBallPath */
-SwingBallPath::SwingBallPath() {}
+SwingBallPath::SwingBallPath() {
+    for (gdBallPredictSample& sample : m_unk7B0)
+        sample.Clear();
+}
 
 /**
  * SwingBallPath::Refresh @ 0x820E88F8 | size: 0x258 (was pongPlayer_88F8_wrh)

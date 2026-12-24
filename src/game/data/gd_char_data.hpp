@@ -81,7 +81,7 @@ struct gdPlyrLimits : public xmlDataNode {
     float m_tgtApproachRateMaxITZ = 20.0f;  // +0x54  "TgtApproachRateMaxITZ"
     float m_maxMoveSpeed = 0.0f;            // +0x58  "MaxMoveSpeed"
     float m_maxMoveAccel = 20.0f;           // +0x5C  "MaxMoveAccel"
-    float m_unk60 = 200.0f;                 // +0x60
+    float m_maxMoveAccelNoSpeedUp = 200.0f;  // +0x60
     float m_maxSrvMoveSpeed = 1.0f;         // +0x64  "MaxSrvMoveSpeed"
     float m_locoRallyMaxSpeed = 2.8f;       // +0x68  "LocoRallyMaxSpeed"
     float m_locoRallyMaxAccel = 10.0f;      // +0x6C  "LocoRallyMaxAccel"
