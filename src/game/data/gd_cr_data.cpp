@@ -206,7 +206,7 @@ gdCrData::gdCrData() {
         attachment = nullptr;
 }
 
-/** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0 (was rage_0410). Slot 0 is the deleting form at 0x821D03C0. The
+/** gdCrData::~gdCrData @ 0x821D0410 | size: 0xE0 (was rage_0410). Slot 0 is the deleting destructor @ 0x821D03C0. The
     trees of m_blendTargets are destroyed after this body. */
 gdCrData::~gdCrData() {
     rage_free(m_readyFaceLookAtPoses);

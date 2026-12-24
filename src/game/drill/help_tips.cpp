@@ -107,7 +107,7 @@ bool AreCountsReached(const tipCounts& counts, int eventCount, Matches matches) 
 // Setup
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongHelpTipMgr::~pongHelpTipMgr @ 0x82116420 (scalar deleting wrapper at 0x822C0240) */
+/** pongHelpTipMgr::~pongHelpTipMgr @ 0x82116420, deleting destructor @ 0x822C0240 */
 pongHelpTipMgr::~pongHelpTipMgr() {
     m_tips.Clear();     // before the document
 }

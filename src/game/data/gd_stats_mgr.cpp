@@ -77,7 +77,7 @@ void Restore(gdStatValue& value, const SavedGroup& saved, int& nextInt, int& nex
 /** gdStatsMgr::gdStatsMgr @ 0x821E15B0 | size: 0x200 */
 gdStatsMgr::gdStatsMgr() {}
 
-/** gdStatsMgr::~gdStatsMgr @ 0x821E1800 | size: 0x218 */
+/** gdStatsMgr::~gdStatsMgr @ 0x821E1800 | size: 0x218, deleting destructor @ 0x821E17B0 */
 gdStatsMgr::~gdStatsMgr() {
     delete m_pThresholds;
     m_pThresholds = nullptr;
