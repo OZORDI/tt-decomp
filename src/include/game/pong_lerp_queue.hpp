@@ -242,13 +242,15 @@ bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample);
 
 /** The swing's contact, kept for the replay. */
 struct pongReplayFudge {
-    float   m_time = 0.0f;       // +0x00
+    /** Expanded inline in the original. The matrix is the identity. */
+    pongReplayFudge();
+
+    float   m_time;              // +0x00
     uint8_t _pad04[0xC];         // +0x04
-    vec3    m_unk10 = {};        // +0x10
-    vec3    m_unk20 = {};        // +0x20
-    /** Place of the creature. */
-    vec3    m_matrix[4] = {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}};  // +0x30
-    vec3    m_ballPosition = {}; // +0x70
+    vec3    m_unk10;             // +0x10
+    vec3    m_unk20;             // +0x20
+    vec3    m_matrix[4];         // +0x30  place of the creature
+    vec3    m_ballPosition;      // +0x70
 };
 static_assert(sizeof(pongReplayFudge) == 0x80, "pongReplayFudge size");
 

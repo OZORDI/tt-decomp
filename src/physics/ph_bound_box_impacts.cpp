@@ -98,7 +98,10 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
     if (travelLength > 1e-6f) {
         const phVec4 start = localCenter - localTravel;
         if (TestMovingSphere(&start, &localTravel, otherRadius, travelLength, &hit, true)) {
-            positionB = localTravel * (hit.m_depth / travelLength) + hit.m_position;
+            const float pastContact = hit.m_depth / travelLength;
+            positionB = localTravel * pastContact + hit.m_position;
+            // From the way behind the contact to the depth along the normal.
+            hit.m_depth = -(phDot3(hit.m_normal, localTravel) * pastContact);
             found = true;
         }
     }

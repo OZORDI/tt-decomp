@@ -34,7 +34,7 @@ public:
 
     atArray<uint32_t> m_unk000;          // +0x000  empty; the type of the elements is not known
     atPoolBase        m_unk008;          // +0x008  128 elements of 80 bytes
-    alignas(16) spdShaftLayout m_view;   // +0x020  the view that instances are tested with
+    spdShaft          m_view;            // +0x020  the view that instances are tested with
     fragCache*        m_pCache;          // +0x2F0
     fragPageHeap*     m_pPageHeap;       // +0x2F4  memory of the entries of the cache
     int32_t           m_unk2F8;          // +0x2F8  2

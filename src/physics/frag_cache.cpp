@@ -44,7 +44,7 @@ uint32_t CurrentFrame() {
     return Cache()->m_frame;
 }
 
-bool IsVisible(const spdShaftLayout& view, const phVec4& centre, float radius) {
+bool IsVisible(const spdShaft& view, const phVec4& centre, float radius) {
     for (const phVec4& plane : view.m_planes) {
         if (phDot3(plane, centre) - plane.w > radius) {
             return false;
@@ -465,8 +465,8 @@ void fragCacheEntry::SetMass(float mass) {
         inertias[i] = phGuestPtr<const phVec4>(damaged ? type->m_pDamagedInertias : type->m_pPristineInertias)[i];
         masses[i] = damaged ? GetChild(type, i)->m_damagedMass : GetChild(type, i)->m_pristineMass;
     }
-    alignas(16) phVec4 inertia;
-    phGuestPtr<const phBoundComposite>(m_archetype.m_pBound)->SumInertia(&inertia, 0.0f, masses, inertias);
+    alignas(16) const phVec4 inertia =
+        phGuestPtr<const phBoundComposite>(m_archetype.m_pBound)->SumInertia(0.0f, masses, inertias);
     m_archetype.SetAngInertia(&inertia.x);
 }
 

@@ -6,11 +6,21 @@
 
 #include <cstdint>
 
+#include "rage/resource_pointer.hpp"
+
 namespace rage {
 
+/** The links are pointers that can be in a resource, but a new element is always in no list. */
 template <class Element> struct ListLinks {
-    Element* m_pPrevious = nullptr;   // +0x00
-    Element* m_pNext = nullptr;       // +0x04
+    ListLinks() { Clear(); }
+
+    void Clear() {
+        m_pNext = nullptr;
+        m_pPrevious = nullptr;
+    }
+
+    ResourcePointer<Element> m_pPrevious;   // +0x00
+    ResourcePointer<Element> m_pNext;       // +0x04
 };
 
 /** List of Elements, which are linked through their member `Link`. It does not own them. */
@@ -25,7 +35,7 @@ public:
         if (m_pFirst == nullptr) {
             m_pFirst = element;
             m_pLast = element;
-            links = {};
+            links.Clear();
         } else {
             Element* first = m_pFirst;
             links.m_pPrevious = (first->*Link).m_pPrevious;
@@ -45,7 +55,7 @@ public:
         if (m_pFirst == nullptr) {
             m_pFirst = element;
             m_pLast = element;
-            links = {};
+            links.Clear();
         } else {
             Element* last = m_pLast;
             links.m_pNext = (last->*Link).m_pNext;
@@ -74,7 +84,7 @@ public:
         } else {
             m_pLast = links.m_pPrevious;
         }
-        links = {};
+        links.Clear();
         --m_count;
         return next;
     }

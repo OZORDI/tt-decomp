@@ -264,9 +264,8 @@ float phBoundComposite::GetVolume() const {
  *
  * The rotation of the child matrices is ignored, as in the original.
  */
-void phBoundComposite::SumInertia(phVec4* outInertia, float density, const float* masses,
-                                  const phVec4* inertias) const {
-    *outInertia = phSplat(0.0f);
+phVec4 phBoundComposite::SumInertia(float density, const float* masses, const phVec4* inertias) const {
+    phVec4 sum = phSplat(0.0f);
     for (int i = 0; i < m_childCount; i++) {
         const phBound* child = GetChild(i);
         if (child == nullptr) {
@@ -279,8 +278,9 @@ void phBoundComposite::SumInertia(phVec4* outInertia, float density, const float
         inertia.x += (d.z * d.z + d.y * d.y) * mass;
         inertia.y += (d.x * d.x + d.z * d.z) * mass;
         inertia.z += (d.x * d.x + d.y * d.y) * mass;
-        *outInertia = *outInertia + inertia;
+        sum = sum + inertia;
     }
+    return sum;
 }
 
 /** Slot 9 @ 0x8228EE78 | size: 0x94. Spreads `mass` over the children by volume. */
@@ -289,9 +289,7 @@ phVec4 phBoundComposite::GetInertia(float mass) const {
     if (!(volume > 0.0f)) {
         return phSplat(0.0f);
     }
-    phVec4 inertia;
-    SumInertia(&inertia, mass / volume, nullptr, nullptr);
-    return inertia;
+    return SumInertia(mass / volume, nullptr, nullptr);
 }
 
 /** Slot 13 @ 0x82290830 | size: 0x68 */

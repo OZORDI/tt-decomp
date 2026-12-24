@@ -79,8 +79,6 @@ struct FlashMovieInfo {
     int32_t m_stringBytes;          // +0x18
     bool m_bWrapTextures;           // +0x1C  repeats the textures of the file at their edges
 
-    FlashMovieInfo(const char* name, int32_t poolCount, int32_t stringBytes);
-
     const char* GetName() const { return m_name.c_str(); }
 };
 
@@ -153,6 +151,20 @@ public:
     bool m_bNoBackground[2];                // +0x56  the movie is on black; cleared when the frame is drawn
     rage::swfFILE* m_pMovieFile;            // +0x58
     rage::swfCONTEXT* m_pFlashContext;      // +0x5C
+
+protected:
+    // Names the movie of this screen and the size of its pools. For the constructors of the screens; expanded inline.
+    void SetMovie(const char* name, int32_t instanceCount, int32_t eventCount, int32_t symbolCount,
+                  int32_t objectCount, int32_t stringBytes) {
+        m_pMovieInfo = new FlashMovieInfo;
+        m_pMovieInfo->m_name.Set(name);
+        m_pMovieInfo->m_instanceCount = instanceCount;
+        m_pMovieInfo->m_eventCount = eventCount;
+        m_pMovieInfo->m_symbolCount = symbolCount;
+        m_pMovieInfo->m_objectCount = objectCount;
+        m_pMovieInfo->m_stringBytes = stringBytes;
+        m_pMovieInfo->m_bWrapTextures = false;
+    }
 
 private:
     void DrawScene(uint32_t frame);
