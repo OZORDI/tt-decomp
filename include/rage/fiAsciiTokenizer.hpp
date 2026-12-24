@@ -10,7 +10,9 @@
  */
 #pragma once
 
-#include "rage/fiAsciiTokenizerState.hpp"
+#include <cstdint>
+
+#include "rage/fiStreamBuf.h"
 
 namespace rage {
 
@@ -74,6 +76,13 @@ public:
      * start of the line are left out.
      */
     int ReadLine(char* out, int outSize, int delimiter, bool skipsBlanks);    // @ 0x822E5A70
+    /** The next character, -1 at the end of the file. */
+    int ReadChar();                                                       // @ 0x822E53F8
+    void SkipComment();                                                   // @ 0x822E5460
+    /** Puts a token back. Callers restore m_currentChar, too. The buffer has room for 125 characters. */
+    void PushToken(const char* token, int length);                        // @ 0x822E5310
+    /** Goes back to the start of the stream. */
+    void Reset();                                                         // @ 0x822E52B0
     /** Starts at the present place of a stream. @ 0x822E5278, often expanded inline */
     void Start(const char* pFileName, fiStreamBuf* pStream) {
         m_pFileName = pFileName;
@@ -86,7 +95,6 @@ public:
         m_pAdditionalTokenDelimiters = nullptr;
     }
 
-    // Same fields, in the same order, as fiAsciiTokenizerState after its vtable word.
     enum LineState : std::int32_t {
         kMidLine = 0,    // text has been written on this line
         kIndented = 1,   // tabs have been written, no text yet
@@ -106,5 +114,8 @@ public:
 private:
     bool WriteText(const char* text, int length);
 };
+
+/** What the game reads its text files with. It changes nothing. [vtable @ 0x8205A594] */
+class fiTokenizer : public fiAsciiTokenizer {};
 
 } // namespace rage

@@ -218,6 +218,7 @@ audBankMgr::~audBankMgr() {
         delete pBank;
         return false;
     });
+    m_banks.Clear();
 }
 
 /**

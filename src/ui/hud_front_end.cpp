@@ -8,6 +8,7 @@
 #include "hud_front_end.hpp"
 
 #include <cstdio>
+#include <cstring>
 
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
@@ -76,19 +77,14 @@ float LimitToOne(float value) {
 
 /** hudFrontEnd::hudFrontEnd @ 0x82323238 | size: 0x190 */
 hudFrontEnd::hudFrontEnd() {
-    m_pMovieInfo = new FlashMovieInfo("pongUI_001", 0, 0);
-    m_pMovieInfo->m_instanceCount = 3000;
-    m_pMovieInfo->m_eventCount = 200;
-    m_pMovieInfo->m_symbolCount = 4500;
-    m_pMovieInfo->m_objectCount = 1500;
-    m_pMovieInfo->m_stringBytes = 0x2800;
-    m_pMovieInfo->m_bWrapTextures = false;
+    SetMovie("pongUI_001", 3000, 200, 4500, 1500, 0x2800);
     for (int player = 0; player < kPlayerCount; ++player) {
         m_loadDelays[player] = kLoaded;
         m_characterEntries[player] = -1;
         m_controllers[player] = player;
         m_positions[player][0] = m_positions[player][1] = m_positions[player][2] = m_positions[player][3] = 0.0f;
     }
+    memset(m_fades, 0, sizeof(m_fades));
 }
 
 /** hudFrontEnd::~hudFrontEnd @ 0x823233C8 | size: 0x7C. The movie info is not freed. */
