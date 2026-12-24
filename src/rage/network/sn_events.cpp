@@ -92,11 +92,44 @@
  */
 #include "rage/network/sn_events.hpp"
 
+#include <cstdlib>
+
 namespace rage {
 
-netMessageTypeRegistry& GetEventTypes() {
-    static netMessageTypeRegistry s_registry;   // @ 0x8271A848
+snEventTypeRegistry& GetEventTypes() {
+    static snEventTypeRegistry s_registry;   // @ 0x8271A848
     return s_registry;
+}
+
+/** snEventTypeRegistry::AssignIds @ 0x823EF9A0 | size: 0x140. Only the first call does something. */
+void snEventTypeRegistry::AssignIds() {
+    snEventTypeRegistry& registry = GetEventTypes();
+    if (registry.m_count != 0) {
+        return;
+    }
+    int count = 0;
+    for (const netMessageType* type = registry.m_pFirst; type != nullptr; type = type->m_next) {
+        ++count;
+    }
+    if (registry.m_capacity == 0) {
+        registry.m_capacity = static_cast<uint16_t>(count);
+        registry.m_ppSorted = count != 0 ? new netMessageType*[count] : nullptr;
+    }
+    registry.m_count = static_cast<uint16_t>(count);
+    if (count == 0) {
+        return;
+    }
+
+    netMessageType** entry = registry.m_ppSorted;
+    for (netMessageType* type = registry.m_pFirst; type != nullptr; type = type->m_next) {
+        *entry++ = type;
+    }
+    std::qsort(registry.m_ppSorted, registry.m_count, sizeof(netMessageType*), CompareMessageTypes);
+
+    for (int i = 0; i < registry.m_numberedCount; ++i) {
+        registry.m_ppSorted[i]->m_id = static_cast<int32_t>(registry.m_firstId) + i;
+    }
+    registry.m_lastId = registry.m_firstId + static_cast<uint32_t>(registry.m_numberedCount) - 1;
 }
 
 } // namespace rage

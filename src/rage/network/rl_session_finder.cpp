@@ -99,11 +99,7 @@ bool rlSessionFinder::Find(const rlGamer& gamer, int32_t userCount, const rlSche
     XSessionSearchEx(procedure, user, static_cast<uint32_t>(maxResults), 0, 0, 0, nullptr, nullptr, &size,
                      nullptr, nullptr);
 
-    m_overlapped = {};
-    if (m_pEvent == nullptr) {
-        m_pEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
-    }
-    m_overlapped.hEvent = m_pEvent;
+    PrepareOverlapped(m_overlapped, m_pEvent);
 
     int propertyCount = 0;
     int contextCount = 0;
@@ -221,7 +217,10 @@ bool rlSessionFinder::GetAttributes(int index, rlSchema* attributes) const {
     return true;
 }
 
-/** rlSessionFinder::FindProperty @ 0x824259B8 | size: 0xE0 */
+/**
+ * rlSessionFinder::FindProperty @ 0x824259B8 | size: 0xE0
+ * The original compares with the id of the host name in any case, the only one that is asked for.
+ */
 bool rlSessionFinder::FindProperty(int index, uint32_t id, XUSER_PROPERTY* property) const {
     if (!HasResult(index)) {
         return false;

@@ -287,7 +287,7 @@ struct phBoundCapsule : phBound {
     int ClipSegment(const phVec4* start, const phVec4* end, float* outNear, float* outFar, float* outAlongNear,
                     float* outAlongFar, int* outPartNear, int* outPartFar) const;
     /** Unit normal at a point on the surface of the given part. @ 0x822A4808 */
-    void GetNormalAt(phVec4* out, const phVec4* point, int part) const;
+    phVec4 GetNormalAt(const phVec4* point, int part) const;
 
     phVec4   m_radius;      // +0x70  in each component
     phVec4   m_length;      // +0x80  in each component; distance between the cap centers
@@ -347,7 +347,7 @@ struct phBoundTaperedCapsule : phBound {
     bool ContainsPointInFrame(const phVec4* point) const;                                           // @ 0x8233C0F8
     int ClipSegment(const phVec4* start, const phVec4* end, float* outNear, float* outFar, float* outAlongNear,
                     float* outAlongFar, int* outPartNear, int* outPartFar) const;                   // @ 0x8233C1C0
-    void GetNormalAt(phVec4* out, const phVec4* point, int part) const;                             // @ 0x8233C690
+    phVec4 GetNormalAt(const phVec4* point, int part) const;                                        // @ 0x8233C690
 
     float LargerRadius() const { return phSelect(m_radiusA.x - m_radiusB.x, m_radiusA.x, m_radiusB.x); }
 
@@ -866,7 +866,7 @@ struct phBoundComposite : phBound {
      * Adds up the inertias of the children about the center of gravity. `masses` and `inertias` replace the values
      * of the children; without them the mass of a child is its volume times `density`. @ 0x8228EF10
      */
-    void SumInertia(phVec4* outInertia, float density, const float* masses, const phVec4* inertias) const;
+    phVec4 SumInertia(float density, const float* masses, const phVec4* inertias) const;
     /** Replaces a child and takes a reference to the new one. @ 0x8228E7B8 */
     void SetChild(int index, phBound* child);
 
