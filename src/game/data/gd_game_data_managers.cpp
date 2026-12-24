@@ -30,6 +30,7 @@
 #include "gd_vibration_data.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "physics/ph_field_access.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/portraits.hpp"
 
@@ -66,17 +67,17 @@ void CreateTableDims() {
 
 /** @ 0x821C9ED8 | size: 0xE8 */
 void CreatePostPointMgr() {
-    g_pPostPointMgr = new postPointMgr;
+    g_pPostPointMgr = new atSingleton<postPointMgr>;
 }
 
 /** @ 0x821C9FC0 | size: 0xD0 */
 void CreateShotDataMgr() {
-    g_pShotDataMgr = new gdShotDataMgr;
+    g_pShotDataMgr = new atSingleton<gdShotDataMgr>;
 }
 
 /** @ 0x821CA090 | size: 0xF8 */
 void CreateAIDataMgr() {
-    g_pAIDataMgr = new gdaiDataMgr;
+    g_pAIDataMgr = new atSingleton<gdaiDataMgr>;
 }
 
 /** @ 0x821CA188 | size: 0x118 */
@@ -86,39 +87,39 @@ void CreateMatchClock() {
 
 /** @ 0x821CA2A0 | size: 0xF0 */
 void CreateTrainingSaveData() {
-    g_pTrainingSaveData = new gdTrainingSaveData;
+    g_pTrainingSaveData = new atSingleton<gdTrainingSaveData>;
 }
 
 /** gdGameData::CreateManagers @ 0x821C7948 | size: 0xC88 (was atSingleton_vfn_1) */
 void gdGameData::CreateManagers() {
-    g_pAssetRootMgr = new gdAssetRootMgr;
+    g_pAssetRootMgr = new atSingleton<gdAssetRootMgr>;
     g_pZoneSequences = new ControllerSequenceSet[ControllerSequenceSet::kSetCount];
-    g_pInputDataMgr = new ControllerRecords;
-    g_pVibMgr = new gdVibMgr;
-    g_ballTuning = new gdBallFudgeMgr;
+    g_pInputDataMgr = new atSingleton<ControllerRecords>;
+    g_pVibMgr = new atSingleton<gdVibMgr>;
+    g_ballTuning = new atSingleton<gdBallFudgeMgr>;
     Reset();
-    g_pMotionRangeMgr = new gdMotionRangeMgr;
+    g_pMotionRangeMgr = new atSingleton<gdMotionRangeMgr>;
     CreateTableDims();
     g_gameBallStatePtr = new pongBallInstance*(nullptr);
-    g_pBallPredictManager = new gdBallPredictManager;
-    g_pCharDataMgr = new gdCharDataMgr;
-    g_pLevelDataManager = new gdLevelDataManager;
-    g_pPropDataMgr = new gdPropDataMgr;
-    g_pNetDataMgr = new gdNetDataMgr;
+    g_pBallPredictManager = new atSingleton<gdBallPredictManager>;
+    g_pCharDataMgr = new atSingleton<gdCharDataMgr>;
+    g_pLevelDataManager = new atSingleton<gdLevelDataManager>;
+    g_pPropDataMgr = new atSingleton<gdPropDataMgr>;
+    g_pNetDataMgr = new atSingleton<gdNetDataMgr>;
     g_pActiveCamera = new ActiveCamera;
     CreatePostPointMgr();
-    g_pReplayMgr = new gdReplayMgr;
+    g_pReplayMgr = new atSingleton<gdReplayMgr>;
     CreateShotDataMgr();
-    g_pLogicalClipDataMgr = new gdLogicalClipDataMgr;
-    g_pOptionsData = new gdOptionsData;
-    g_pITZDataMgr = new gdITZDataMgr;
+    g_pLogicalClipDataMgr = new atSingleton<gdLogicalClipDataMgr>;
+    g_pOptionsData = new atSingleton<gdOptionsData>;
+    g_pITZDataMgr = new atSingleton<gdITZDataMgr>;
     CreateAIDataMgr();
-    g_pStatsMgr = new gdStatsMgr;
-    g_pUnlockMgr = new gdUnlockMgr;
+    g_pStatsMgr = new atSingleton<gdStatsMgr>;
+    g_pUnlockMgr = new atSingleton<gdUnlockMgr>;
     g_pCheatMgr = new gdCheatMgr;
     CreateMatchClock();
     g_pPortraits = new PortraitManager;
-    g_pTourneySaveData = new gdTourneySaveData;
+    g_pTourneySaveData = new atSingleton<gdTourneySaveData>;
     CreateTrainingSaveData();
 
     g_pAssetRootMgr->Init();

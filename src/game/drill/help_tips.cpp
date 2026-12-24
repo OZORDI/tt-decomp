@@ -15,6 +15,7 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "ui/localized_text.hpp"
@@ -113,7 +114,7 @@ pongHelpTipMgr::~pongHelpTipMgr() {
 
 /** pongHelpTipMgr::Create @ 0x822BFCC8 | size: 0xC8 */
 void pongHelpTipMgr::Create() {
-    g_pHelpTipsManager = new pongHelpTipMgr;
+    g_pHelpTipsManager = new atSingleton<pongHelpTipMgr>;
 }
 
 /** pongHelpTipMgr::Init @ 0x82116490 | size: 0x5E8 */
