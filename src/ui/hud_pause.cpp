@@ -95,9 +95,7 @@ hudPause::hudPause() {
     m_player = -1;
     m_helpTip = 0;
     m_bCoverWithTransition = false;
-    m_pMovieInfo = new FlashMovieInfo("pongPause_001", 2000, 0x1400);
-    m_pMovieInfo->m_eventCount = 400;
-    m_pMovieInfo->m_objectCount = 1000;
+    SetMovie("pongPause_001", 2000, 400, 2000, 1000, 0x1400);
     m_unk50 = 100.0f;
     m_page = PAGE_NONE;
     m_previousPage = PAGE_NONE;

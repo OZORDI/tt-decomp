@@ -14,7 +14,8 @@ public:
     uint16_t m_capacity = 0;    // +0x06
 
     atString() = default;
-    atString(const atString&) = delete;
+    atString(const char* text);                 // @ 0x82162C68  null makes an empty one
+    atString(const atString& other) { Append(other.m_pText, other.m_length); }
     atString& operator=(const atString&) = delete;
     ~atString() { delete[] m_pText; }
 

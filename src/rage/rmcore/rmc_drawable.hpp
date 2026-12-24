@@ -163,7 +163,7 @@ public:
     /** Vertex stream with the bone matrices. */
     static constexpr int kBoneStream = 3;
 
-    AnimSkeletonData*                           m_pSkeleton;      // +0x08
+    rage::ResourceOwner<AnimSkeletonData>       m_pSkeleton;      // +0x08
     rage::ResourceOwner<grmEdgeModel>           m_pEdges;         // +0x0C
     rmcLodGroup                                 m_lodGroup;       // +0x10
     atArray<rage::ResourceOwner<grbBlendShape>> m_blendShapes;    // +0x80

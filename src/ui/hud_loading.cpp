@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -23,6 +24,7 @@
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/screen_transition.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/gamma_control.hpp"
 #include "graphics/grc_device.hpp"
@@ -41,14 +43,8 @@ extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op i
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 
-/** Members of the render state object at 0x826063C8. */
-struct RenderStateView {
-    void* m_unk00[3];                   // +0x00
-    pongGammaControl* m_pGammaControl;  // +0x0C
-};
 extern void* g_phShadowState;                   // @ 0x826063C8
 
-/** The member of pongPostEffects with the picture that is drawn so far. */
 namespace {
 
 const int kMessageLocalPlayerReady = 0x817;
@@ -117,9 +113,7 @@ hudLoadingScreen::~hudLoadingScreen() {
 
 /** hudLoadingScreen::LoadMovie @ 0x8231B5B0 | size: 0x118 */
 void hudLoadingScreen::LoadMovie(const char* name) {
-    m_pMovieInfo = new FlashMovieInfo(name, 2000, 0x1400);
-    m_pMovieInfo->m_eventCount = 200;
-    m_pMovieInfo->m_objectCount = 800;
+    SetMovie(name, 2000, 200, 2000, 800, 0x1400);
     Load(g_loadingScreenVersion + 50);
 
     const uint32_t nameCount = g_pCharDataMgr->m_count + 1;
@@ -128,9 +122,7 @@ void hudLoadingScreen::LoadMovie(const char* name) {
 }
 
 void hudLoadingScreen::ResetPortraits() {
-    for (PortraitState& portrait : m_portraits) {
-        portrait = {};
-    }
+    memset(m_portraits, 0, sizeof(m_portraits));
 }
 
 void hudLoadingScreen::SetLoadingType(int type) {
@@ -432,7 +424,7 @@ void hudLoadingScreen::UpdateThread() {
 void hudLoadingScreen::DrawThread() {
     pongShell::NextFrame();
     grcDevice_BeginFrame();
-    static_cast<RenderStateView*>(g_phShadowState)->m_pGammaControl->Update();
+    static_cast<pongGraphicsManager*>(g_phShadowState)->m_pGammaControl->Update();
     grcClear(true, kBlack, true, 1.0f, 0);
     if (m_bDrawPortraits) {
         DrawPortraits();
@@ -549,9 +541,7 @@ void hudLoadingScreen::UpdatePanels() {
 
 /** hudTrainingLoadScreen::LoadMovie @ 0x8231ECA8 | size: 0xC8 */
 void hudTrainingLoadScreen::LoadMovie(const char* name) {
-    m_pMovieInfo = new FlashMovieInfo(name, 1000, 0x1400);
-    m_pMovieInfo->m_eventCount = 200;
-    m_pMovieInfo->m_objectCount = 200;
+    SetMovie(name, 1000, 200, 1000, 200, 0x1400);
     Load(g_loadingScreenVersion + 50);
 }
 

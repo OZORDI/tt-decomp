@@ -12,7 +12,7 @@
 
 /** hudController::hudController @ 0x8231ED70 | size: 0xF8 */
 hudController::hudController() {
-    m_pMovieInfo = new FlashMovieInfo("controller", 400, 0x1400);
+    SetMovie("controller", 400, 400, 400, 400, 0x1400);
     m_unk50 = 200.0f;
     m_sortKey = 6.0f;
 }
