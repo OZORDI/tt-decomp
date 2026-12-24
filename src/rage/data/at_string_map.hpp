@@ -25,15 +25,21 @@ public:
         ~Node() { m_pKey = nullptr; }
     };
 
-    int16_t m_maxKeyLength = 0;         // +0x00  of the pool
-    bool m_usesPool = false;            // +0x02
-    bool m_usesCurrentHeap = false;     // +0x03  otherwise the alternate one
-    Node* m_pPool = nullptr;            // +0x04
-    int32_t m_bucketCount = 0;          // +0x08
-    int32_t m_count = 0;                // +0x0C
-    Node** m_ppBuckets = nullptr;       // +0x10  allocated when first needed
+    int16_t m_maxKeyLength;             // +0x00  of the pool
+    bool m_usesPool;                    // +0x02
+    bool m_usesCurrentHeap;             // +0x03  otherwise the alternate one
+    Node* m_pPool;                      // +0x04
+    int32_t m_bucketCount;              // +0x08
+    int32_t m_count;                    // +0x0C
+    Node** m_ppBuckets;                 // +0x10  allocated when first needed
 
-    atStringMap() = default;
+    atStringMap() : m_maxKeyLength(0), m_usesPool(false), m_usesCurrentHeap(false), m_pPool(nullptr), m_bucketCount(0),
+                    m_count(0), m_ppBuckets(nullptr) {}
+    /** Does not set what only a map with a pool uses. Inlined in the original. */
+    atStringMap(int bucketCount, bool usesCurrentHeap)
+        : m_usesPool(false), m_usesCurrentHeap(usesCurrentHeap), m_ppBuckets(nullptr) {
+        Init(bucketCount);
+    }
     atStringMap(const atStringMap&) = delete;
     atStringMap& operator=(const atStringMap&) = delete;
 
@@ -58,6 +64,9 @@ private:
  */
 class atListedStringMap : public atStringMap {
 public:
+    atListedStringMap() = default;
+    atListedStringMap(int bucketCount, bool usesCurrentHeap) : atStringMap(bucketCount, usesCurrentHeap) {}
+
     /**
      * A new map on the heap. `poolSize` and `maxKeyLength` are not used: the
      * map allocates its nodes. The map itself comes from the heap that its
