@@ -11,6 +11,7 @@
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -19,7 +20,6 @@
 using namespace pongGuest;
 
 extern uint8_t g_isReplayInterpolationDisabled;        // @ 0x8260648C  zero in the image
-extern "C" const float g_identityMatrix[16];           // @ 0x825CB800
 
 namespace {
 
@@ -544,5 +544,5 @@ pongReplayFudge::pongReplayFudge() : m_time(0.0f) {
         vector->y = 0.0f;
         vector->z = 0.0f;
     }
-    std::memcpy(m_matrix, g_identityMatrix, sizeof(m_matrix));
+    std::memcpy(m_matrix, &g_identityMatrix, sizeof(m_matrix));
 }

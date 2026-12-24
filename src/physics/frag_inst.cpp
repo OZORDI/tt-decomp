@@ -18,10 +18,10 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <string.h>
 
-extern const float g_identityMatrix[16];     // @ 0x825CB800
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
 extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
@@ -101,7 +101,7 @@ fragInst::fragInst() {
     FixupResourcePointer(&m_pTypeStub);
     m_cacheKey = 0;
 
-    const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
+    const phMat44& identity = *reinterpret_cast<const phMat44*>(&g_identityMatrix);
     m_startPosition = identity.row[3];
     m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
     m_matrix = identity;
@@ -110,7 +110,7 @@ fragInst::fragInst() {
     m_pTypeStub = 0;
     m_pType = 0;
     alignas(16) float eulers[4];
-    Matrix_GetEulersZYX(g_identityMatrix, eulers);
+    Matrix_GetEulersZYX(&g_identityMatrix.m_aRows[0].x, eulers);
     m_packedEulers = fragPackEulers(eulers);
 }
 

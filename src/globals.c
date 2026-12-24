@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
-#include "globals.h"
+#include "graphics/draw_frames.h"
 
 // ============================================================================
 // Graphics System
@@ -52,18 +52,6 @@ void* g_pScreenCaptureMgr = NULL;       /* @ 0x8271A344, set at runtime */
 
 uint32_t g_phFrameCounter = 1;      /* @ 0x825C4898 */
 uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC */
-
-// ============================================================================
-// Matrices
-// ============================================================================
-
-// Identity as a rotation and a position, whose fourth components are 0 @ 0x825CB800
-const float g_identityMatrix[16] = {
-    1.0f, 0.0f, 0.0f, 0.0f,
-    0.0f, 1.0f, 0.0f, 0.0f,
-    0.0f, 0.0f, 1.0f, 0.0f,
-    0.0f, 0.0f, 0.0f, 0.0f
-};
 
 // ============================================================================
 // CRT/Exit System Globals

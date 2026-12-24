@@ -435,7 +435,6 @@ uint32_t g_pCurveManager = 0;  // @ 0x8260666C
 // ============================================================================
 
 void* g_pGrmOverrideShader = NULL;  // @ 0x82606350  grmShader* that draws everything instead of a model's own
-TT_SAME_OBJECT(g_phShadowAtlasSlot, g_pGrmOverrideShader);
 
 // ============================================================================
 // Events.

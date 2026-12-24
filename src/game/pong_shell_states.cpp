@@ -70,6 +70,7 @@
 #include "ui/portraits.hpp"
 #include "xam/input.h"
 #include "xam/xapi.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pPlayerMgr;                          // @ 0x82606430  a plrPlayerMgr
 extern void* g_pAudioManager;                       // @ 0x82606410  a pongAudioManager
@@ -85,7 +86,6 @@ extern pongCutSceneManager* g_pCutSceneManager;     // @ 0x8271A824
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
 extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
-extern const rage::cmMatrix34 g_identityMatrix;     // @ 0x825CB800
 extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0 (was nop_8240E6D0), prints in a debug build
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 

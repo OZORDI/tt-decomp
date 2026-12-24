@@ -161,3 +161,5 @@ cmVec4 cmNormalize(const cmVec4& v);
 float  cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned; 0 if either has no length
 
 }  // namespace rage
+
+extern "C" const rage::cmMatrix34 g_identityMatrix;  // @ 0x825CB800  w is 0 in all rows
