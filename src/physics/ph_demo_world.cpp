@@ -91,16 +91,16 @@ struct FrameClock {
     float    m_frameTime;        // +0x08
     float    m_frameRate;        // +0x0C
     float    m_unk10[2];
-    float    m_unk18;            // +0x18  a frame rate
-    float    m_unk1C;            // +0x1C  a frame time
+    float    m_fixedFrameRate;   // +0x18  a frame rate
+    float    m_fixedFrameTime;   // +0x1C  a frame time
     float    m_unk20[3];
     uint32_t m_isFixed;          // +0x2C  the frame time does not follow the real time
     uint8_t  m_unk30;
     uint8_t  m_unk31;            // +0x31
     uint8_t  m_unk32[2];
-    uint32_t m_unk34;            // +0x34  0 for real time
+    uint32_t m_fixedStepCount;   // +0x34  0 for real time
 };
-PH_CHECK_OFFSET(FrameClock, m_unk34, 0x34);
+PH_CHECK_OFFSET(FrameClock, m_fixedStepCount, 0x34);
 
 FrameClock& Clock() {
     return *reinterpret_cast<FrameClock*>(g_frameTimer);
@@ -109,11 +109,11 @@ FrameClock& Clock() {
 /** Every frame lasts equally long. */
 void SetFixedFrameRate(float framesPerSecond) {
     FrameClock& clock = Clock();
-    clock.m_unk18 = framesPerSecond;
+    clock.m_fixedFrameRate = framesPerSecond;
     clock.m_isFixed = 1;
-    clock.m_unk34 = 1;
+    clock.m_fixedStepCount = 1;
     const float frameTime = 1.0f / framesPerSecond;
-    clock.m_unk1C = frameTime;
+    clock.m_fixedFrameTime = frameTime;
     clock.m_frameTime = frameTime;
     clock.m_frameRate = 1.0f / frameTime;
 }
@@ -262,9 +262,9 @@ void phDemoWorld::MakeCurrent() {
 
     if (g_optionRealTime.IsSet()) {
         const float refreshRate = GetDisplayRefreshRate();
-        Clock().m_unk18 = 60.0f;
-        Clock().m_unk34 = 0;
-        Clock().m_unk1C = refreshRate != 0.0f ? 1.0f / refreshRate : 0.0f;
+        Clock().m_fixedFrameRate = 60.0f;
+        Clock().m_fixedStepCount = 0;
+        Clock().m_fixedFrameTime = refreshRate != 0.0f ? 1.0f / refreshRate : 0.0f;
         FieldAt<uint32_t>(g_pongMatchTiming, 0x38) = 0;
     } else {
         SetFixedFrameRate(m_frameRate);

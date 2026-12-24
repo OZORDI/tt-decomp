@@ -4,7 +4,7 @@
  *
  * A channel gives a value for any time, counted in key frames. The kinds
  * differ in how much memory the keys take. AnimTrack::SetVectors and its
- * neighbours look for the smallest one that is exact enough.
+ * neighbors look for the smallest one that is exact enough.
  */
 #pragma once
 

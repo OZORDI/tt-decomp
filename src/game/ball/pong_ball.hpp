@@ -74,8 +74,8 @@ struct gmBallNode : sgPhysicalObject, pongMessageSink {
     void Update() override;                      // [27] @ 0x82281630
     void Draw() override;                        // [29] @ 0x82281C10
     void* NewInstance() override;                // [37] @ 0x82282430
-    void Draw(int bucket) override;              // [0] of the renderable    @ 0x82281CF8
-    void OnMessage(const pongMessage* message) override;  // [1] of the message sink  @ 0x82281D10
+    void Render(int bucket) override;              // [0] of the renderable    @ 0x82281CF8
+    void Process(const pongMessage* message) override;  // [1] of the message sink  @ 0x82281D10
 
     void SetTrails(int32_t power);               // @ 0x82282010
     void PlaceFromReplay();                      // @ 0x82282110
@@ -373,7 +373,7 @@ struct pongBallInstance : rage::phInst, pongMessageSink {
                                        const rage::phImpact* impact,
                                        const rage::phContact* contacts) override;    // [30] @ 0x8227FA28
 
-    void OnMessage(const pongMessage* message) override;   // [1] of the vtable at +0x50 @ 0x822803F0
+    void Process(const pongMessage* message) override;   // [1] of the vtable at +0x50 @ 0x822803F0
 
     pongBallCollision ClassifyCollision(uint32_t otherTypeFlags, int32_t otherPart,
                                         const vec3* direction);  // @ 0x82280070

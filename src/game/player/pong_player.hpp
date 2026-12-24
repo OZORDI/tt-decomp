@@ -99,9 +99,9 @@ struct pcrServeBlenderLayout {
     float       m_previousPhase;  // +0xA8  before the last update
     float       m_phase; // +0xAC  0 to 1, 1 when the serve is over
     uint8_t     _padB0[24];      // +0xB0..+0xC7
-    int32_t     m_unkC8;         // +0xC8  -1 when reset
+    int32_t     m_fixedClip;     // +0xC8  -1 when reset
     uint32_t    m_unkCC;         // +0xCC
-    uint32_t    m_unkD0;         // +0xD0
+    uint32_t    m_fixedFrame;    // +0xD0
 };
 
 /** What pongPlayer_UpdateFootSounds knows of the two feet, left one first (pongPlayer +0x1918). */
@@ -198,8 +198,8 @@ struct pongPlayerShaderParams : rage::datBase {  // vtable @ 0x8203A8F8
     const void* m_unk0C;        // +0x0C
     uint8_t     m_isEnabled;    // +0x10
     uint8_t     _pad11[0x0F];   // +0x11
-    int32_t     m_scaledSweatVar;  // +0x20  a grmShaderGroupVar that gets m_unk34 times m_unk28; 0 = none
-    int32_t     m_sweatVar;     // +0x24  one that gets m_unk34
+    int32_t     m_scaledSweatVar;  // +0x20  a grmShaderGroupVar that gets m_sweat times m_sweatScale; 0 = none
+    int32_t     m_sweatVar;     // +0x24  one that gets m_sweat
     float       m_sweatScale;   // +0x28
     float       m_unk2C;        // +0x2C  from m_unk0C
     float       m_unk30;        // +0x30  from m_unk08
@@ -258,8 +258,8 @@ struct pongPlayer {
     void*               m_pSkeleton;         // +0x01C  (blender) AnimSkeleton
     uint32_t            m_animFrame;         // +0x020  (blender) an AnimFrame, the pose
     uint8_t             m_unk024;            // +0x024
-    uint8_t             m_unk025;            // +0x025
-    uint8_t             m_unk026;            // +0x026  cleared by every swing
+    uint8_t             m_logsHitZone;       // +0x025
+    uint8_t             m_hasHitBall;        // +0x026  cleared by every swing
     uint8_t             _pad027[5];          // +0x027
     uint8_t             m_bActivated;        // +0x02C  0: Update logs "player is not active"
     uint8_t             _pad02D[3];          // +0x02D
@@ -344,7 +344,7 @@ struct pongPlayer {
     uint32_t            m_trailSwingType;    // +0x18AC  cleared by EndTrails
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
-    uint8_t             m_unk18B8;           // +0x18B8
+    uint8_t             m_hasQueuedSwing;    // +0x18B8
     uint8_t             m_isSwingPending;    // +0x18B9
     uint8_t             m_isServeReminderDone;  // +0x18BA
     uint8_t             _pad18BB[1];         // +0x18BB
@@ -366,8 +366,8 @@ struct pongPlayer {
     float               m_maxSpinStick;      // +0x18E8
     uint8_t             m_hasReachedBall;    // +0x18EC  cleared by FinalizeServeSetup
     uint8_t             _pad18ED[3];         // +0x18ED
-    float               m_unk18F0;           // +0x18F0
-    float               m_unk18F4;           // +0x18F4
+    float               m_serveHitDelay;     // +0x18F0
+    float               m_serveTossTime;     // +0x18F4
     float               m_preServeStartTime;  // +0x18F8
     uint8_t             m_isServeMeterSideKnown;  // +0x18FC
     uint8_t             _pad18FD[3];         // +0x18FD
@@ -396,7 +396,7 @@ struct pongPlayer {
     pongDeferredCall    m_isServeStarted;    // +0x1978  synced: a gdGameData::NotifiedFlag
     float               m_serveSpinTime;     // +0x1984
     uint8_t             m_isAutoServing;     // +0x1988
-    uint8_t             m_isStickRemembered;  // +0x1989  set while a reset is pending (pongPlayer_SetOpponentUnk86)
+    uint8_t             m_isStickRemembered;  // +0x1989  set while a reset is pending (pongPlayer_ForgetStick)
     uint8_t             _pad198A[2];         // +0x198A
     int32_t             m_remembersStick;    // +0x198C
     uint8_t             _pad1990[20];        // +0x1990
@@ -515,7 +515,7 @@ struct pongBlender : pongPlayer {
 // ── Global constants and singletons ──────────────────────────────────────
 extern const float g_recoveryTimerThreshold; // @ 0x8202D108
 extern const float g_kZero;                  // @ 0x8202D110
-extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
+extern const float g_clipFrameTime;          // @ 0x82079BB8 = 1/30
 extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
 extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340

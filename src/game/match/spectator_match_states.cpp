@@ -560,7 +560,7 @@ void gmLogicSpectator::stateReplay::OnEnter(int previousState) {
         }
     }
     static_cast<pongInlineCinematics*>(g_pInlineCinematics)->Reset();
-    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSpectator::stateReplay::onEnterState");
+    gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSpectator::stateReplay::onEnterState");
     if (isShown) {
         StartReplay();
         m_isReplaying = true;

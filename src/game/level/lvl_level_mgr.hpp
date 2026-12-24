@@ -60,7 +60,7 @@ struct lvlLevelMgr : sgNode, pongMessageSink {
     void Initialize() override;                             // [23] @ 0x82240010
     void Terminate() override;                              // [24] @ 0x82240378
 
-    void OnMessage(const pongMessage* message) override;    // [1] of the second vtable  @ 0x8223FEB0
+    void Process(const pongMessage* message) override;    // [1] of the second vtable  @ 0x8223FEB0
 
     /** Loads a level with its table and waits for it. @ 0x82240800 */
     void LoadLevel(int32_t level);

@@ -103,7 +103,7 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
     }
 
     m_contactTime = plan->m_snapshot.m_time > 0.0f ? plan->m_snapshot.m_time : MatchTime() + 1.0f;
-    m_startTime = MatchTime() - plan->m_unk128 + plan->m_startDelay;
+    m_startTime = MatchTime() - plan->m_elapsedTime + plan->m_startDelay;
     m_contactPhase = FrameToPhase(clip, plan->m_contactFrame);
     m_anticipationPhase = FrameToPhase(clip, plan->m_anticipationFrame);
     m_previousPhase = 0.0f;

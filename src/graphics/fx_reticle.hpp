@@ -46,9 +46,9 @@ public:
     virtual void LoadTuning();                         // [2] @ 0x82384780
 
     // pongMessageSink, +0x04
-    void OnMessage(const pongMessage* message) override;  // [1] @ 0x823849B8
+    void Process(const pongMessage* message) override;  // [1] @ 0x823849B8
     // pongRenderable, +0x08
-    void Draw(int bucket) override;                    // [0] @ 0x82384B30
+    void Render(int bucket) override;                    // [0] @ 0x82384B30
 
     uint8_t m_isVisible;             // +0x18
     uint8_t m_unk19;                 // +0x19  set and cleared by messages

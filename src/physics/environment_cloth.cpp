@@ -72,7 +72,7 @@ void clothControllerPointer_Place(uint32_t* pointer) {
 }
 
 phClothVerletInst::phClothVerletInst(const rage::ResourceMap& /*map*/) {
-    snListNode_Init(&m_pUnk50);
+    FixupResourcePointer(&m_pUnk50);
 }
 
 /** @ 0x823D8358 | size: 0x140 (was ke_8358) */
@@ -100,7 +100,7 @@ void clothController_PlaceResource(void* self, const rage::ResourceMap* map) {
     clothControllerLayout* const controller = static_cast<clothControllerLayout*>(self);
     controller->m_pVtable = kControllerVtable;
     clothPointer_Place(&controller->m_pCloth);
-    snListNode_Init(&controller->m_pDrawable);
+    FixupResourcePointer(&controller->m_pDrawable);
     phResource_Fixup(&controller->m_pPointOfVertex, map);
     phResource_Fixup(&controller->m_pVertexOfPoint, map);
     phResource_Fixup(&controller->m_pPullOffsets, map);

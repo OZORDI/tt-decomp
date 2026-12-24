@@ -212,6 +212,6 @@ bool pongDrillMovement::IsTryOver() {
 }
 
 bool pongDrillMovement::HasTableTargets() { return true; }      // @ 0x8210CBD0
-bool pongDrillMovement::GetUnk20() { return false; }            // @ 0x8210CAF8
+bool pongDrillMovement::HasRobotShots() { return false; }       // @ 0x8210CAF8
 bool pongDrillMovement::IsReticleEnabled() { return false; }    // @ 0x8210CAF8
-bool pongDrillMovement::GetUnk32() { return false; }            // @ 0x8210CAF8
+bool pongDrillMovement::UsesBall() { return false; }            // @ 0x8210CAF8

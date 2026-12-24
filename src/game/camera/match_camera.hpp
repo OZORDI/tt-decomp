@@ -131,8 +131,8 @@ public:
     bool                m_isAspectRatioEnabled = true;    // +0xC3
     bool                m_isCameraReset = false;          // +0xC4  unless the shot begins with a change of the kind of camera
     bool                m_isOneshot = false;              // +0xC5  the shot runs once, as its graph says
-    bool                m_unkC6 = true;                   // +0xC6
-    bool                m_unkC7 = true;                   // +0xC7
+    bool                m_isInlineCameraAllowed = true;   // +0xC6
+    bool                m_isCutSceneCameraAllowed = true;  // +0xC7
     bool                m_unkC8 = false;                  // +0xC8
     rage::cmVec4        m_animBaseVector;                 // +0xD0  cleared for each new shot, except within a sequence
     float               m_startTime = 0.0f;               // +0xE0  how far into its movement the shot starts

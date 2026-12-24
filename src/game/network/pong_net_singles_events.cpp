@@ -37,8 +37,8 @@ namespace {
 
 /** Game events. The names say what the client does with them. */
 enum GameEvent : uint16_t {
-    kUnk0001 = 0x0001,
-    kUnk0002 = 0x0002,
+    msgBall_kBounceTableA = 0x0001,
+    msgBall_kBounceTableB = 0x0002,
     kBallHitByPlayer0 = 0x0003,
     kBallHitByPlayer1 = 0x0004,
     kBallHit = 0x0021,
@@ -451,8 +451,8 @@ bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
     case msgNet::kLockMatchTimer:
         LockMatchTime();
         break;
-    case kUnk0001:
-    case kUnk0002:
+    case msgBall_kBounceTableA:
+    case msgBall_kBounceTableB:
         break;
     default:
         if (!OnSpectatorEvent(event)) {

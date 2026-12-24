@@ -37,7 +37,7 @@ constexpr int32_t kNoEndTime = 0x7FFFFFFF;
 // In ScheduledEvent::m_flags. What sets the last two was not established.
 constexpr uint8_t kEventInWaveList = 0x08;  // it has an entry in Wave::m_eventLinks
 constexpr uint8_t kEventEndedEarly = 0x40;  // m_earlyEndTime is used instead of m_endTime
-constexpr uint8_t kEventCounted    = 0x80;  // it is counted in Wave::m_unk2D
+constexpr uint8_t kEventCounted    = 0x80;  // it is counted in Wave::m_countedEvents
 
 // In EventData::m_header: what the time is counted from. Without either, it is the end of the reference.
 constexpr uint32_t kEventFromWaveStart      = 0x20000000;
@@ -73,9 +73,9 @@ void RpcInstance::Construct() {
     m_pVariable = nullptr;
     m_pTrack = nullptr;
     m_pSound = nullptr;
-    m_unk24 = 0.0f;
-    m_unk28 = 0;
-    m_unk2C = 1;
+    m_lastValue = 0.0f;
+    m_hasLastValue = 0;
+    m_isAttackRunning = 1;
 }
 
 /** Part of AttachToSound and AttachToTrack: finds the variable and observes it. */
@@ -125,7 +125,7 @@ void RpcInstance::Evaluate() {
         CallSlot(this, kSlotRpcApply, m_pVariable->m_value);
         return;
     }
-    if (variable == kVariableAttackTime && m_unk2C == 0) {
+    if (variable == kVariableAttackTime && m_isAttackRunning == 0) {
         return;
     }
     const uint32_t slot = variable == kVariableAttackTime ? kPlayEventGetStartTick : kPlayEventGetReleaseTick;
@@ -268,7 +268,7 @@ void ScheduledEvent::ConstructBase(Engine* engine, Wave* wave, EventData* data, 
     m_pWave = wave;
     m_time = 0;
     m_earlyEndTime = 0;
-    m_unk20 = 0;
+    m_startTime = 0;
     m_endTime = 0;
     m_flags = isInWaveList ? kEventInWaveList : 0;
 }
@@ -278,12 +278,12 @@ PlayEvent* PlayEvent::Construct(Engine* engine, Wave* wave, EventData* data, Sch
                                 uint32_t unk38) {
     ConstructBase(engine, wave, data, reference, false);
     m_link.m_vtable = kVtablePlayEvent;
-    m_unk30 = 0;
-    m_unk34 = ReadUnaligned<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
+    m_notifyOnLoop = 0;
+    m_loopCount = ReadUnaligned<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
     m_unk38 = unk38;
-    m_unk3C[0] = 0;
-    m_unk3C[1] = 0;
-    m_unk3C[2] = 0;
+    m_pWaveInstance = nullptr;
+    m_startTick = 0;
+    m_releaseTick = 0;
     return this;
 }
 
@@ -296,7 +296,7 @@ void ScheduledEvent::Cancel() {
         return;
     }
     if ((m_flags & kEventCounted) != 0) {
-        m_pWave->m_unk2D--;
+        m_pWave->m_countedEvents--;
     }
     m_pWave->m_activeEvents--;
     m_pWave->StopWhenFinished();
@@ -311,7 +311,7 @@ void ScheduledEvent::Schedule() {
     if ((header & kEventFromWaveStart) != 0) {
         const auto start = (m_flags & kEventInWaveList) != 0 ? static_cast<int32_t>(GetTickCount())
                                                              : m_pWave->m_playTick;
-        m_time = GetTimeOffset() - m_unk20 + start;
+        m_time = GetTimeOffset() - m_startTime + start;
     } else {
         int32_t start = m_pReference->m_endTime;
         if ((header & kEventFromReferenceStart) != 0) {
@@ -319,9 +319,9 @@ void ScheduledEvent::Schedule() {
         } else if ((m_pReference->m_flags & kEventEndedEarly) != 0) {
             start = m_pReference->m_earlyEndTime;
         }
-        m_time = start - m_unk20 + GetTimeOffset();
+        m_time = start - m_startTime + GetTimeOffset();
     }
-    m_unk20 = 0;
+    m_startTime = 0;
     if (m_pData->m_randomDelay != 0) {
         m_time += static_cast<int32_t>(m_pEngine->RandomUnsigned(0, m_pData->m_randomDelay));
     }
@@ -341,7 +341,7 @@ Wave* Wave::Construct(Engine* engine, Track* track) {
     m_pPlayEvent = nullptr;
     m_state = kPlaybackCreated;
     m_activeEvents = 0;
-    m_unk2D = 0;
+    m_countedEvents = 0;
     m_flags = 0;
     InitListNode(m_eventLinks, kVtableListNode);
     m_isStoppingImmediately = 0;
@@ -407,7 +407,7 @@ void Wave::RemoveEventLink(const ScheduledEvent* event) {
 
 /** Wave::StopWhenFinished @ 0x82458CE8 | size: 0x40 */
 void Wave::StopWhenFinished() {
-    if (m_activeEvents == 0 && m_unk2D == 0 && m_eventLinks.m_pNext == &m_eventLinks &&
+    if (m_activeEvents == 0 && m_countedEvents == 0 && m_eventLinks.m_pNext == &m_eventLinks &&
         m_eventLinks.m_pPrev == &m_eventLinks) {
         m_state = kPlaybackStopped;
     }
@@ -428,7 +428,7 @@ Result Wave::Stop(int32_t immediate) {
         m_isStoppingImmediately = 1;
         cancelledCount = CancelEvents();
     }
-    if (m_pPlayEvent != nullptr && CallSlot<int32_t>(m_pPlayEvent, kPlayEventSlot18) != 0) {
+    if (m_pPlayEvent != nullptr && CallSlot<int32_t>(m_pPlayEvent, kPlayEventHasStarted) != 0) {
         CallSlot(m_pPlayEvent, kPlayEventStop, immediate);
     }
     if (immediate != 0 && cancelledCount == 0) {

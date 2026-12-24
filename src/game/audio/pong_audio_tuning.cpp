@@ -137,10 +137,12 @@ bool pongAudioTuning::Load() {
         reader.Read(m_focusReturnRate);
 
         reader.Read(m_unk1B4);
+        reader.Read(m_rallyHitStart);
+        reader.Read(m_rallyHitMinVolume);
         reader.Read(m_unk1C0);
         reader.Read(m_footSoundChances);
         reader.Read(m_minFootSoundInterval);
-        reader.Read(m_unk1D0);
+        reader.Read(m_playsFootSoundsAtRest);
         reader.Read(m_minRollContacts);
         for (int32_t option = 1; option >= 0; --option) {
             reader.Read(m_unk1EC[option]);

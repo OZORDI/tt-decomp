@@ -16,7 +16,7 @@ public:
     ~hudTrainingHUD() override;                         // [0] @ 0x822FA110; second base @ 0x822FB250
     void Update() override;                             // [2] @ 0x822FA340
     void OnEnter() override;                            // [5] @ 0x822FA1B0
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x822FA518
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x822FA518
 
     /** Loads the movie and sends it its texts. @ 0x822FA5F8 */
     void LoadMovie();

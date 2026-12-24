@@ -71,14 +71,14 @@ struct XMVVideoDescriptor {
 
 extern "C" {
 int32_t XMVPlayer_CreateFromFile(D3DDevice* device, const char* fileName, XMVPlayer** player)
-    __asm__("_pongXMVMovie_28B8_h");                                                        // @ 0x824828B8
-int32_t XMVPlayer_GetVideoDescriptor(XMVPlayer* player, XMVVideoDescriptor* descriptor) __asm__("_ph_1E38");    // @ 0x82481E38
-void XMVPlayer_Delete(XMVPlayer* player) __asm__("_pongXMVMovie_1D50_h");                   // @ 0x82481D50
-void XMVPlayer_SetRectangle(XMVPlayer* player, const int32_t (*rectangle)[4]) __asm__("_rage_1D60");   // @ 0x82481D60
+    __asm__("_XMVPlayer_CreateFromFile");                                                   // @ 0x824828B8
+int32_t XMVPlayer_GetVideoDescriptor(XMVPlayer* player, XMVVideoDescriptor* descriptor) __asm__("_XMVPlayer_GetVideoDescriptor");  // @ 0x82481E38
+void XMVPlayer_Delete(XMVPlayer* player) __asm__("_XMVPlayer_Delete");                      // @ 0x82481D50
+void XMVPlayer_SetRectangle(XMVPlayer* player, const int32_t (*rectangle)[4]) __asm__("_XMVPlayer_SetRectangle");  // @ 0x82481D60
 
 /** Between these two calls the player cannot listen to his own music. */
-uint32_t XamOverrideUserMusic() __asm__("_xam_6710_g");                                     // @ 0x82566710
-uint32_t XamRestoreUserMusic() __asm__("_xam_67E8_g");                                      // @ 0x825667E8
+uint32_t XamOverrideUserMusic() __asm__("_XamOverrideUserMusic");                           // @ 0x82566710
+uint32_t XamRestoreUserMusic() __asm__("_XamRestoreUserMusic");                             // @ 0x825667E8
 }
 
 /** There is one player for all movies. */
@@ -109,7 +109,7 @@ void AddToUiBucket(pongMovie* movie) {
     if (pongDrawBucketManager* const buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)) {
         pongDrawBucket_AddEntry(buckets, movie, buckets->m_uiBucketMask);
     } else {
-        movie->Draw(0);
+        movie->Render(0);
     }
 }
 
@@ -167,8 +167,8 @@ void pongMovie::SetFile(const char* name, bool hasWideScreen, bool hasPal, bool 
     }
 }
 
-/** pongMovie::Draw @ 0x82316E80 | size: 0x120 */
-void pongMovie::Draw(int pass) {
+/** pongMovie::Render @ 0x82316E80 | size: 0x120 */
+void pongMovie::Render(int pass) {
     (void)pass;
     const bool isLocked = IsRenderThreadRunning();
     if (isLocked) {
@@ -364,7 +364,7 @@ void pongXMVMovie::DrawFrame() {
         if (result == kEndOfMovie) {
             if (m_isLooping) {
                 Play();
-                Draw(0);
+                Render(0);
             } else {
                 Stop();
             }

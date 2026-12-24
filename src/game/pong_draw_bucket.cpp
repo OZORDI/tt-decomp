@@ -214,18 +214,18 @@ void pongDrawBucket::Draw(int bucket) {
                 const int group = pEntry->m_lightGroup;
                 if (pass == 1) {
                     if (group < 0) {
-                        pEntry->Draw(bucket);
+                        pEntry->Render(bucket);
                     }
                 } else if (group >= 0) {
                     if (pLevel != nullptr) {
                         grcState_SetLightingGroup(pLevel->GetLights(group));
                     }
-                    pEntry->Draw(bucket);
+                    pEntry->Render(bucket);
                     if (passCount == 1) {
                         grcState_SetLightingGroup(defaultLights);
                     }
                 } else if (passCount == 1) {
-                    pEntry->Draw(bucket);
+                    pEntry->Render(bucket);
                 }
             }
             pManager = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
@@ -505,7 +505,7 @@ void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, u
         return;
     }
     auto* const pEntry = static_cast<pongRenderable*>(renderable);
-    pEntry->OnAdded();
+    pEntry->SaveDrawData();
     const uint32_t list = g_phFrameIndex;
     for (int i = 0; i < manager->m_buckets.GetCount() && bucketMask != 0; ++i, bucketMask >>= 1) {
         if ((bucketMask & 1) == 0) {

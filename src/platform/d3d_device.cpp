@@ -25,7 +25,7 @@ struct D3DRECT;         // src/graphics/grc_tiling.cpp
 struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
 
 extern "C" {
-void* _crt_tls_fiber_setup(void);                         // @ 0x82566B78, the id of the thread
+void* GetCurrentThreadId(void);                           // @ 0x82566B78 (was _crt_tls_fiber_setup), the id of the thread
 }
 
 namespace {
@@ -121,7 +121,7 @@ D3DDevice** const g_ppVdGlobalXamDevice = &s_pGlobalDevice;
 /** @ 0x8235EB30 — like cal_movie_device.cpp, but for the layout of the host. */
 void grcDevice_AcquireThreadOwnership(void* device) {
     static_cast<D3DDevice*>(device)->m_ownerThreadId =
-        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+        static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
 }
 
 /** @ 0x8235EB70 */

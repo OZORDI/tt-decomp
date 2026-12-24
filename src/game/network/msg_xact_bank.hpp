@@ -16,16 +16,16 @@ namespace xact {
 // controls the WaveInstance, or whatever else produces the sound.
 enum PlayEventSlot : uint32_t {
     kPlayEventIsPrepared     = 0x14,
-    kPlayEventSlot18         = 0x18,
-    kPlayEventSlot24         = 0x24,
-    kPlayEventSlot28         = 0x28,
+    kPlayEventHasStarted     = 0x18,
+    kPlayEventSetNotifyOnLoop = 0x24,
+    kPlayEventGetTimeToLoopEnd = 0x28,
     kPlayEventIsBusy         = 0x2C,
     kPlayEventGetLoopCount   = 0x30,
     kPlayEventGetWaveBank    = 0x34,
     kPlayEventGetWaveEntry   = 0x38,
     kPlayEventStop           = 0x3C,
     kPlayEventSetVolume      = 0x40,
-    kPlayEventSlot44         = 0x44,
+    kPlayEventSetReverbSend  = 0x44,
     kPlayEventSetChannelMap  = 0x4C,
     kPlayEventSetChannelVolumes = 0x50,
     kPlayEventPause          = 0x54,
@@ -51,7 +51,7 @@ struct Wave {
     GuestPtr<ScheduledEvent>             m_pPlayEvent;      // +0x24
     int32_t                              m_state;        // +0x28  PlaybackState
     uint8_t                              m_activeEvents;  // +0x2C
-    uint8_t                              m_unk2D;        // +0x2D
+    uint8_t                              m_countedEvents;  // +0x2D
     ListNode                             m_eventLinks;   // +0x30  WaveEventLink
     int32_t                              m_isStoppingImmediately;  // +0x3C
 
@@ -66,7 +66,7 @@ struct Wave {
     Result Play();                                        // @ 0x82459048
     void   Update();                                      // @ 0x824598F8
     void   SetVolume(float volume);                       // @ 0x82458D80
-    void   ForwardPlayEventSlot44(float value);               // @ 0x82458DA0
+    void   SetReverbSend(float value);               // @ 0x82458DA0
     void   SetChannelMatrix(ChannelMatrix* matrix);       // @ 0x82458DE0
     void   UpdateChannelMatrix(ChannelMatrix* matrix);    // @ 0x82458E00
     void   SetChannelMap(ChannelVolumes* map);            // @ 0x82458E20
@@ -129,28 +129,28 @@ struct WaveBuffer {
     struct Loop {
         uint32_t m_start;   // +0x00  as in WaveEntry
         uint32_t m_length;  // +0x04  XMA: the end
-        uint8_t  m_unk08;   // +0x08  XMA only
-        uint8_t  m_unk09;   // +0x09  XMA only, 1 to 4
+        uint8_t  m_subframeEnd;  // +0x08  XMA only
+        uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
         uint8_t  m_unk0A[2];
     };
 
-    uint32_t        m_unk00;           // +0x00
+    uint32_t        m_pData;           // +0x00
     uint32_t        m_byteCount;       // +0x04
-    uint32_t        m_unk08;           // +0x08  the flag passed to Allocate
+    uint32_t        m_loopCount;       // +0x08  the flag passed to Allocate
     Loop            m_loops[6];        // +0x0C  one for PCM; XMA has more
-    uint32_t        m_pDataField;      // +0x54  address of m_unk80
+    uint32_t        m_pContext;        // +0x54  address of m_unk80
     uint8_t         m_unk58[8];
     uint32_t        m_fileOffset;      // +0x60
-    uint32_t        m_unk64;           // +0x64
-    uint32_t        m_unk68;           // +0x68
-    int32_t         m_isReading;       // +0x6C
+    uint32_t        m_fileOffsetHigh;  // +0x64
+    uint32_t        m_event;           // +0x68
+    int32_t         m_state;           // +0x6C
     uint32_t        m_capacity;        // +0x70
     uint32_t        m_bytesToRead;     // +0x74
     GuestPtr<void>  m_pMemory;         // +0x78
     uint32_t        m_alignmentOffset; // +0x7C  of the wave inside the first sector
     uint32_t        m_unk80;           // +0x80
-    GuestPtr<int32_t> m_pReading;      // +0x84  address of m_isReading
-    uint32_t        m_unk88;           // +0x88
+    GuestPtr<int32_t> m_pState;        // +0x84  address of m_isReading
+    uint32_t        m_isLast;          // +0x88
 
     WaveBuffer* Construct();                              // @ 0x8245BF40
     void        FreeMemory();                             // @ 0x8245BFA0
@@ -186,7 +186,7 @@ enum WaveBankSlot : uint32_t {
 struct WaveInstance {
     ListNode                 m_link;             // +0x00
     uint32_t                 m_observer;         // +0x0C  told when the wave bank is destroyed
-    int32_t                  m_unk10;            // +0x10
+    int32_t                  m_isStoppingImmediately;  // +0x10
     GuestPtr<Engine>         m_pEngine;          // +0x14
     uint8_t                  m_flags;            // +0x18
     GuestPtr<WaveBank>       m_pBank;            // +0x1C
@@ -197,17 +197,21 @@ struct WaveInstance {
     int32_t                  m_unk30;            // +0x30  set by interrupt code
     int32_t                  m_unk34;            // +0x34  set by interrupt code
     uint8_t                  m_loopCount;        // +0x38
-    GuestPtr<void>           m_pNextEvent;       // +0x3C
+    GuestPtr<void>           m_pNextWave;        // +0x3C
     int32_t                  m_unk40;            // +0x40
     GuestPtr<WaveBuffer>     m_pBuffers[2];      // +0x44
     GuestPtr<WaveBuffer>     m_pLoopBuffer;      // +0x4C
-    uint32_t                 m_unk50[5];         // +0x50
-    uint8_t                  m_unk64[0xC];
-    uint32_t                 m_unk70[22];        // +0x70
+    GuestPtr<WaveBuffer>     m_pLastBuffer;      // +0x50  handed to the voice last
+    uint32_t                 m_readOffset;       // +0x54
+    GuestPtr<WaveBuffer>     m_pReadBuffer;      // +0x58  the next one to fill
+    GuestPtr<WaveBuffer>     m_pPlayBuffer;      // +0x5C  the next one to play
+    int32_t                  m_loopPacketState;  // +0x60  0 free, 2 handed to the voice
+    uint32_t                 m_loopPacketContext[3];  // +0x64  the voice gives it back; [1] is the address of m_loopPacketState
+    uint32_t                 m_loopPacket[22];   // +0x70
     uint32_t                 m_endOffset;        // +0xC8
     uint32_t                 m_loopStart;        // +0xCC
     uint32_t                 m_readEnd;          // +0xD0
-    uint8_t                  m_unkD4;            // +0xD4  the low five bits are not initialised
+    uint8_t                  m_streamFlags;      // +0xD4  the low five bits are not initialised
 
     WaveInstance* ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
                                 ScheduledEvent* playEvent);        // @ 0x8244A970
@@ -226,9 +230,10 @@ struct WaveBank {
     ListNode         m_preparedWaves;   // +0xF0  WaveInstance; slot 0x18: Update
     int32_t          m_isPrepared;      // +0xFC
     uint32_t         m_fileHandle;      // +0x100
-    uint8_t          m_unk104[8];
+    uint32_t         m_fileOffset;      // +0x104  where the bank starts in the file
+    uint32_t         m_openFlags;       // +0x108
     uint16_t         m_packetSectors;   // +0x10C  size of one streaming buffer
-    uint8_t          m_unk10E[2];
+    uint8_t          m_pad10E[2];
     uint8_t          m_overlapped[0x14];  // +0x110
     ListNode         m_loopBuffers;     // +0x124
 

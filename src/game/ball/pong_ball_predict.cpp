@@ -81,10 +81,10 @@ bool GetColliderVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
  * those directly after it do not count. -1 if the ball falls below the floor
  * first, -3 if there is none.
  */
-int32_t NextBounce(pongRing<pongLerpEntry, 120>& ring, int32_t first) {
+int32_t NextBounce(pongRing<gdBallPredictSample, 120>& ring, int32_t first) {
     bool wasInAir = false;
     for (int32_t i = first; i < ring.m_count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (sample.m_position.y <= 0.0f)
             return -1;
         if (!sample.m_isTableBounce)
@@ -177,11 +177,11 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
             break;
 
         if (record) {
-            pongLerpPoint point;
+            replayBallSample point;
             point.m_time    = ring.At(1).m_time;
             point.m_simulationTime = ring.At(1).m_simulationTime;
-            point.m_blended = ring.At(1).m_position;
-            point.m_stepped = ring.At(0).m_angularVelocity;
+            point.m_position = ring.At(1).m_position;
+            point.m_angularVelocity = ring.At(0).m_angularVelocity;
             if (g_pReplayMgr->m_state == gdReplayMgr::kRecording)
                 g_pReplayMgr->RecordBallPoint(&point);
         }
@@ -217,14 +217,14 @@ int gdBallPredictData::TruncateAfter(int32_t index) {
 }
 
 /** gdBallPredictData::PushSample @ 0x821D7C10 | size: 0x74 (was gdBallPredictData_7C10). Nothing happens when full. */
-void gdBallPredictData::PushSample(const pongLerpEntry& sample) {
-    if (pongLerpEntry* slot = m_queue.m_ring.PushSlot())
+void gdBallPredictData::PushSample(const gdBallPredictSample& sample) {
+    if (gdBallPredictSample* slot = m_queue.m_ring.PushSlot())
         slot->CopyFrom(sample);
 }
 
 /** gdBallPredictData::AppendRest @ 0x821D7C88 | size: 0x104 (was gdBallPredictData_7C88). The last sample again, one second later. */
 void gdBallPredictData::AppendRest() {
-    pongLerpEntry rest;
+    gdBallPredictSample rest;
     rest.CopyFrom(m_queue.m_ring.At(m_queue.m_ring.m_count - 1));
     rest.m_time += 1.0f;
     rest.m_simulationTime += 1.0f;
@@ -237,8 +237,8 @@ void gdBallPredictData::AppendRest() {
 
 // ── Searching ───────────────────────────────────────────────────────────────
 
-/** pongLerpEntry_IsAtTableEdge @ 0x821D70F8 | size: 0x1C8 (was phBoundCapsule_70F8_2hr) */
-bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample) {
+/** gdBallPredictSample_IsAtTableEdge @ 0x821D70F8 | size: 0x1C8 (was phBoundCapsule_70F8_2hr) */
+bool gdBallPredictSample_IsAtTableEdge(const gdBallPredictSample* sample) {
     const pongTableDims& table = *TableDims();
     const float radius = BallRadius();
     if (!sample->m_isTableBounce && !(sample->m_position.y <= table.m_surfaceY + radius))
@@ -261,7 +261,7 @@ bool gdBallPredictData::HasHitSinceLastFrame() {
     auto& ring = m_queue.m_ring;
     const float now = MatchTime();
     for (int32_t i = 1; i < ring.m_count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (!(now >= sample.m_time))
             return false;
         if (GetMatchTiming()->m_lastTime < sample.m_time && sample.m_isNetHit)
@@ -271,13 +271,13 @@ bool gdBallPredictData::HasHitSinceLastFrame() {
 }
 
 /** gdBallPredictData::FindNearestToPlane @ 0x821D7FD8 | size: 0x18C (was phBoundCapsule_7FD8_wrh) */
-pongLerpEntry* gdBallPredictData::FindNearestToPlane(const vec3* point, const vec3* normal,
-                                                     bool onlyHittable, int32_t* outIndex) {
+gdBallPredictSample* gdBallPredictData::FindNearestToPlane(const vec3* point, const vec3* normal,
+                                                           bool onlyHittable, int32_t* outIndex) {
     auto& ring = m_queue.m_ring;
     float nearest = 0.0f;
     *outIndex = -1;
     for (int32_t i = 1; i < ring.m_count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (onlyHittable && !sample.IsHittable())
             continue;
         if (!(sample.m_time > 0.0f) || Dot(sample.m_velocity, *normal) >= 0.0f)
@@ -294,16 +294,16 @@ pongLerpEntry* gdBallPredictData::FindNearestToPlane(const vec3* point, const ve
 }
 
 /** gdBallPredictData::FindNearestHittableSample @ 0x821D8298 | size: 0x1A8. Null and -1 if no sample is hittable. */
-pongLerpEntry* gdBallPredictData::FindNearestHittableSample(const pongLerpEntry* sample,
-                                                            int32_t* outIndex) {
+gdBallPredictSample* gdBallPredictData::FindNearestHittableSample(const gdBallPredictSample* sample,
+                                                                  int32_t* outIndex) {
     auto& ring = m_queue.m_ring;
     *outIndex = -1;
-    const int32_t first = BallPath_FindFirstBounced(this);
+    const int32_t first = gdBallPredictData_FindFirstBounced(this);
     if (first < 0) {
         rage_DebugLog("gdBallPredictData::FindNearestHittableSample - Could not find a hittable samples!");
         return nullptr;
     }
-    int32_t last = BallPath_FindEndOfBounced(this, first) - 1;
+    int32_t last = gdBallPredictData_FindEndOfBounced(this, first) - 1;
     if (last < 0)
         last = ring.m_count - 1;
 
@@ -340,7 +340,7 @@ int32_t gdBallPredictData::FindBounceOnSide(bool negativeZ, int32_t first) {
 int32_t gdBallPredictData::FindFirstNetHit(int32_t first) {
     auto& ring = m_queue.m_ring;
     for (int32_t i = first; i < ring.m_count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (sample.m_position.y <= 0.0f)
             return -1;
         if (sample.m_isNetHit)
@@ -356,7 +356,7 @@ int32_t gdBallPredictData::FindSideChange(int32_t first) {
     if (start == 0.0f)
         return -1;
     for (int32_t i = first + 1; i < ring.m_count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (sample.m_position.y <= 0.0f)
             return -1;
         if ((sample.m_position.z > 0.0f) == (start < 0.0f))
@@ -370,10 +370,10 @@ int32_t gdBallPredictData::FindTableEdge(int32_t first, vec3* outPosition, vec3*
     auto& ring = m_queue.m_ring;
     const int32_t count = ring.m_count;
     for (int32_t i = first; i < count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (sample.m_position.y <= 0.0f)
             return -1;
-        if (pongLerpEntry_IsAtTableEdge(&sample)) {
+        if (gdBallPredictSample_IsAtTableEdge(&sample)) {
             *outPosition = sample.m_position;
             *outVelocity = sample.m_velocity;
             return i;
@@ -415,7 +415,7 @@ int32_t gdBallPredictData::FindBounceAtOrBefore(int32_t index) {
  */
 bool gdBallPredictData::MayStillReachSide(bool negativeZ) {
     const pongTableDims& table = *TableDims();
-    const pongLerpEntry& last = m_queue.m_ring.At(m_queue.m_ring.m_count - 1);
+    const gdBallPredictSample& last = m_queue.m_ring.At(m_queue.m_ring.m_count - 1);
     const vec3 position = last.m_position;
     const vec3 velocity = last.m_velocity;
     if (position.y < table.m_surfaceY - kTableMargin && velocity.y < 0.0f)
@@ -436,7 +436,7 @@ bool gdBallPredictData::MayStillReachSide(bool negativeZ) {
 /** gdBallPredictData::GetNextVelocity @ 0x821D8C70 | size: 0x118 (was game_8C70). From the second sample, else from the physics. */
 bool gdBallPredictData::GetNextVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
     if (m_queue.m_ring.m_count > 1) {
-        const pongLerpEntry& sample = m_queue.m_ring.At(1);
+        const gdBallPredictSample& sample = m_queue.m_ring.At(1);
         *outVelocity = sample.m_velocity;
         *outAngularVelocity = sample.m_angularVelocity;
         return true;
@@ -447,7 +447,7 @@ bool gdBallPredictData::GetNextVelocity(vec3* outVelocity, vec3* outAngularVeloc
 /** gdBallPredictData::GetCurrentVelocity @ 0x821D8D88 | size: 0x118 (was fxBallSplash2D_8D88). As above from the first sample. */
 bool gdBallPredictData::GetCurrentVelocity(vec3* outVelocity, vec3* outAngularVelocity) {
     if (m_queue.m_ring.m_count > 1) {
-        const pongLerpEntry& sample = m_queue.m_ring.At(0);
+        const gdBallPredictSample& sample = m_queue.m_ring.At(0);
         *outVelocity = sample.m_velocity;
         *outAngularVelocity = sample.m_angularVelocity;
         return true;
@@ -455,8 +455,8 @@ bool gdBallPredictData::GetCurrentVelocity(vec3* outVelocity, vec3* outAngularVe
     return GetColliderVelocity(outVelocity, outAngularVelocity);
 }
 
-/** BallPath_MeanVelocity @ 0x821D8EA0 | size: 0x214 (was pongCameraMgr_8EA0_wrh) */
-float* BallPath_MeanVelocity(float* out, const gdBallPredictData* path) {
+/** gdBallPredictData_GetMeanVelocity @ 0x821D8EA0 | size: 0x214 (was pongCameraMgr_8EA0_wrh) */
+float* gdBallPredictData_GetMeanVelocity(float* out, const gdBallPredictData* path) {
     auto& ring = const_cast<gdBallPredictData*>(path)->m_queue.m_ring;
     const int32_t count = ring.m_count / 2;
     float x = 0.0f;
@@ -484,7 +484,7 @@ int32_t gdBallPredictData::FindNextBounce(int32_t first) {
 
 /** The side is compared with +0x40 of the match data. Part of the two callers below. */
 void gdBallPredictData::AddBounce(int32_t index) {
-    const pongLerpEntry& sample = m_queue.m_ring.At(index);
+    const gdBallPredictSample& sample = m_queue.m_ring.At(index);
     pongPredictedBounce& bounce = m_bounces[m_bounceCount++];
     bounce.m_time = sample.m_time;
     bounce.m_isServerSide = g_pGameData->m_bFarSide[0] == (sample.m_position.z > 0.0f ? 1 : 0);
@@ -539,7 +539,7 @@ void gdBallPredictData::LogBounces() {
  * The velocities follow from the new positions. What comes after `index` is
  * dropped, and `contact` receives the changed sample.
  */
-void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32_t index,
+void BallFudge_MovePositions(gdBallPredictSample* contact, const vec3* position, int32_t index,
                              int32_t queue) {
     gdBallPredictData* path = Path(queue);
     auto& ring = path->m_queue.m_ring;
@@ -555,13 +555,13 @@ void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32
     const float endTime   = ring.At(index).m_time;
     const float startTime = ring.At(bounce).m_time;
     for (int32_t i = bounce + 1; i <= index; ++i) {
-        pongLerpEntry& sample = ring.At(i);
+        gdBallPredictSample& sample = ring.At(i);
         const float t = i == index ? 1.0f : (sample.m_time - startTime) / (endTime - startTime);
         sample.m_position.x += offset.x * t;
         sample.m_position.y += offset.y * t;
         sample.m_position.z += offset.z * t;
         if (i > 0) {
-            const pongLerpEntry& previous = ring.At(i - 1);
+            const gdBallPredictSample& previous = ring.At(i - 1);
             const float rate = 1.0f / (sample.m_time - previous.m_time);
             sample.m_velocity.x = (sample.m_position.x - previous.m_position.x) * rate;
             sample.m_velocity.y = (sample.m_position.y - previous.m_position.y) * rate;
@@ -584,7 +584,7 @@ void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32
  * With `wholeFrames` the contact is first moved to a whole number of frames
  * from now. The times between the last bounce and `index` are stretched.
  */
-void BallFudge_MoveTimes(pongLerpEntry* contact, int32_t index, bool wholeFrames, int32_t queue) {
+void BallFudge_MoveTimes(gdBallPredictSample* contact, int32_t index, bool wholeFrames, int32_t queue) {
     const float now = MatchTime();
     const float contactTime = contact->m_time;
     float remaining = contactTime - now;
@@ -628,7 +628,7 @@ void BallFudge_Copy(int32_t from, int32_t to) {
         return;
 
     // The last sample is the one AppendRest has added.
-    pongLerpEntry contact;
+    gdBallPredictSample contact;
     contact.CopyFrom(ring.At(ring.m_count - 2));
     int32_t index = -1;
     target->FindNearestHittableSample(&contact, &index);
@@ -682,9 +682,9 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
 
     const bool isLaunched = reinterpret_cast<pongShot*>(this)->Launch(hitTime, true, false, false);
     BallFudge_Copy(0, 1);
-    BallPath_Advance(1, true);
+    ballPredict_Advance(1, true);
     if (isBlended) {
-        pongLerpQueue_BlendToTarget(g_pBallPredictManager);
+        gdBallPredictManager_BlendToTarget(g_pBallPredictManager);
     }
     return isLaunched;
 }
@@ -692,7 +692,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
 /**
  * SwingPlan::FudgeBall @ 0x820D6B90 | size: 0x18C (was gdBallPredictData_6B90)
  *
- * Moves the ball so that it touches the racket of this plan: its centre comes
+ * Moves the ball so that it touches the racket of this plan: its center comes
  * to lie one radius off the face that is turned to the net.
  */
 void SwingPlan::FudgeBall() {
@@ -757,20 +757,20 @@ gdBallPredictManager::~gdBallPredictManager() {
     }
 }
 
-/** BallPath_GetNext @ 0x821D36F8 | size: 0x168 (was pongLerpQueue_36F8_g) */
-void BallPath_GetNext(gdBallPredictManager* state, pongLerpEntry* outSample) {
-    const bool isFading = pongLerpQueue_CheckTimeWindow(state);
-    const pongLerpEntry& corrected = state->GetCorrectedPath()->m_queue.m_ring.At(1);
+/** gdBallPredictManager_GetNext @ 0x821D36F8 | size: 0x168 (was pongLerpQueue_36F8_g) */
+void gdBallPredictManager_GetNext(gdBallPredictManager* state, gdBallPredictSample* outSample) {
+    const bool isFading = gdBallPredictManager_IsCorrecting(state);
+    const gdBallPredictSample& corrected = state->GetCorrectedPath()->m_queue.m_ring.At(1);
     if (!isFading) {
         outSample->CopyFrom(corrected);
         return;
     }
-    const pongLerpEntry& target = state->GetTargetPath()->m_queue.m_ring.At(1);
+    const gdBallPredictSample& target = state->GetTargetPath()->m_queue.m_ring.At(1);
     outSample->Blend((corrected.m_time - state->m_startTime) * state->m_rate, target, corrected);
 }
 
-/** BallPath_CopyForFrame @ 0x821D3E10 | size: 0x64 (was rage_3E10) */
-void BallPath_CopyForFrame(gdBallPredictManager* state) {
+/** gdBallPredictManager_CopyForFrame @ 0x821D3E10 | size: 0x64 (was rage_3E10) */
+void gdBallPredictManager_CopyForFrame(gdBallPredictManager* state) {
     state->m_pFrameCopies[gdBallPredictManager::kCorrectedPath][g_phFrameIndex]->CopyFrom(*state->GetCorrectedPath());
     state->m_pFrameCopies[gdBallPredictManager::kTargetPath][g_phFrameIndex]->CopyFrom(*state->GetTargetPath());
 }

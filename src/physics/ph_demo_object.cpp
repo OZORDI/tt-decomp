@@ -22,7 +22,7 @@
 struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
-extern void* g_locomotionAnimInstance;   // @ 0x8271A378  here: the current texture dictionary
+extern void* g_pCurrentTextureDictionary;  // @ 0x8271A378  here: the current texture dictionary
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
 extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
 
@@ -199,8 +199,8 @@ phDemoObject::phDemoObject(const rage::ResourceMap& map)
     : m_updateMode(m_updateMode), m_pInstance(m_pInstance), m_resetMatrix(m_resetMatrix), m_pDrawable(m_pDrawable),
       m_pTextureDictionary(m_pTextureDictionary), m_pMatrixOverride(m_pMatrixOverride), m_pCloth(m_pCloth),
       m_scale{m_scale[0], m_scale[1], m_scale[2], m_scale[3]}, m_pFrameMatrices(m_pFrameMatrices), m_isOwnedByWorld(m_isOwnedByWorld),
-      m_isVisible(m_isVisible), m_unk86(m_unk86) {
-    if (m_unk86 != 0) {
+      m_isVisible(m_isVisible), m_ownsInstance(m_ownsInstance) {
+    if (m_ownsInstance != 0) {
         RestorePlainInstance(map, m_pInstance);
     } else {
         rage::Relocate(m_pInstance, map);  // its owner restores it

@@ -80,8 +80,8 @@ fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map
     if (m_topology != nullptr) {
         rage::phClothTopology_Place(m_topology, &map);
     }
-    rage::Relocate(m_unk30[0], map);
-    rage::Relocate(m_unk30[1], map);
+    rage::Relocate(m_pTurnMatrices[0], map);
+    rage::Relocate(m_pTurnMatrices[1], map);
     SetIdentity(m_turnedRootMatrix);
     SetIdentity(m_turnedParentMatrix);
 }
@@ -129,8 +129,8 @@ void fxHair::Reset() {
 /** fxHair::Update @ 0x820FF260 | size: 0x4E4 (was phBoundCapsule_F260_g) */
 void fxHair::Update() {
     // Turns the head and the first bone about the x axis of the head.
-    const float z = (m_unk40[1].row[1].z - m_unk30[1]->row[1].z) + (m_unk40[0].row[1].z - m_unk30[0]->row[1].z);
-    const float x = (m_unk40[1].row[2].x - m_unk30[1]->row[2].x) + (m_unk40[0].row[2].x - m_unk30[0]->row[2].x);
+    const float z = (m_restTurnMatrices[1].row[1].z - m_pTurnMatrices[1]->row[1].z) + (m_restTurnMatrices[0].row[1].z - m_pTurnMatrices[0]->row[1].z);
+    const float x = (m_restTurnMatrices[1].row[2].x - m_pTurnMatrices[1]->row[2].x) + (m_restTurnMatrices[0].row[2].x - m_pTurnMatrices[0]->row[2].x);
     const float angle = m_turnAbsoluteScale * std::fabs(x) + m_turnScale * z + m_turnOffset;
     alignas(16) const phVec4 axis = m_parentMatrix->row[0];
     alignas(16) phMat44 turn = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};

@@ -56,22 +56,22 @@ static_assert(sizeof(replayPlayerTrack) == 0xA900, "replayPlayerTrack size");
 /** The recorded path of the ball. */
 struct replayBallTrack {
     /** Blends the points around a time. @ 0x821CE478 */
-    pongLerpPoint* Sample(float time);
+    replayBallSample* Sample(float time);
     /** As Sample, but the ball bounces between two points instead of cutting the corner. @ 0x821CE590 */
-    pongLerpPoint* SampleWithBounces(float time);
+    replayBallSample* SampleWithBounces(float time);
 
-    pongLerpPointRing m_ring;       // +0x0000
+    replayBallRing m_ring;          // +0x0000
     uint8_t           m_unkA8CC[4];
-    pongLerpPoint     m_sample;     // +0xA8D0
+    replayBallSample     m_sample;  // +0xA8D0
 };
 static_assert(sizeof(replayBallTrack) == 0xA900, "replayBallTrack size");
 
 /** The recorded motion of the net. */
 struct replayNetTrack {
-    pongLerpWords* Sample(float time);          // @ 0x821CEA30
+    replayNetSample* Sample(float time);        // @ 0x821CEA30
 
-    pongLerpWordRing m_ring;        // +0x0000
-    pongLerpWords    m_sample;      // +0x2A3C
+    replayNetRing m_ring;           // +0x0000
+    replayNetSample    m_sample;    // +0x2A3C
 };
 static_assert(sizeof(replayNetTrack) == 0x2A48, "replayNetTrack size");
 
@@ -151,9 +151,9 @@ public:
     /** Adds the animation of the judge at this moment. @ 0x821CD380 */
     void RecordJudgeSample(const void* pClip, float clipTime);
     /** Adds a point of the path of the ball; the oldest is dropped if there is no room. @ 0x821CD0F8 */
-    void RecordBallPoint(const pongLerpPoint* pPoint);
+    void RecordBallPoint(const replayBallSample* pPoint);
     /** Adds a motion of the net; the oldest is dropped if there is no room. @ 0x821CD248 */
-    void RecordNetSample(const pongLerpWords* pSample);
+    void RecordNetSample(const replayNetSample* pSample);
     /** Drops the samples of the ball after a time. @ 0x821CD168 */
     void PurgeReplaySampleBallAfterTime(float time);
     /** Finishes the last clip of a player. @ 0x821CD5F8 */

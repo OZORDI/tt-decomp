@@ -87,13 +87,13 @@ struct phInst : datBase {
     phBound* Bound() const { return phGuestPtr<phBound>(Archetype()->m_pBound); }
     void SetArchetype(phArchetype* archetype);                                                      // @ 0x822C9030
 
-    /** Of the centre of gravity; only for an active instance. @ 0x822C9238 */
-    void GetMotion(phVec4* outCentre, phVec4* outVelocity, phVec4* outAngVelocity) const;
+    /** Of the center of gravity; only for an active instance. @ 0x822C9238 */
+    void GetMotion(phVec4* outCenter, phVec4* outVelocity, phVec4* outAngVelocity) const;
     /**
      * Makes the instance, which must be active, turn with `angVelocity` while its
-     * point at `centre` moves with `velocity`. @ 0x822C9330
+     * point at `center` moves with `velocity`. @ 0x822C9330
      */
-    void SetMotion(const phVec4* centre, const phVec4* velocity, const phVec4* angVelocity);
+    void SetMotion(const phVec4* center, const phVec4* velocity, const phVec4* angVelocity);
 
     uint32_t m_pArchetype;  // +0x04  phArchetype, counted reference
     uint16_t m_levelIndex;  // +0x08  kNotInLevel outside a level

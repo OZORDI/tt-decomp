@@ -247,7 +247,7 @@ void sgPhysicalObject::SetVisible(bool isVisible) {
 }
 
 /**
- * sgPhysicalObject::Draw @ 0x823D9208 | size: 0x130
+ * sgPhysicalObject::Render @ 0x823D9208 | size: 0x130
  *
  * Queues the renderable for drawing if its drawable passes the visibility
  * test (slot 9). Slot 10 of the drawable gives the draw buckets.
@@ -267,7 +267,7 @@ void sgPhysicalObject::Draw() {
         const uint32_t bucketMask = phGuestPtr<rmcDrawable>(ObjectOf(*this)->m_pDrawable)->GetBucketMask(byteResult);
         pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this), bucketMask);
     } else if (!m_isFixed) {
-        OnAdded();
+        SaveDrawData();
     }
 }
 
@@ -276,13 +276,13 @@ void sgPhysicalObject::DrawShadow(bool useThirdLod, float scale) {
     ObjectOf(*this)->DrawShadow(useThirdLod, scale);
 }
 
-/** sgPhysicalObject::Draw @ 0x823D9338 | size: 0x2C */
-void sgPhysicalObject::Draw(int bucket) {
+/** sgPhysicalObject::Render @ 0x823D9338 | size: 0x2C */
+void sgPhysicalObject::Render(int bucket) {
     phDemoObject* const object = ObjectOf(*this);
     object->DrawMatrix(phGuestPtr<const phMat44>(object->m_pFrameMatrices) + g_phFrameCounter, bucket);
 }
 
-/** sgPhysicalObject::OnAdded @ 0x823D9498 | size: 0x14 */
-void sgPhysicalObject::OnAdded() {
-    ObjectOf(*this)->OnAdded();
+/** sgPhysicalObject::SaveDrawData @ 0x823D9498 | size: 0x14 */
+void sgPhysicalObject::SaveDrawData() {
+    ObjectOf(*this)->SaveDrawData();
 }

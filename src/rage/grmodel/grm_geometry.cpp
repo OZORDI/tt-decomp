@@ -420,9 +420,9 @@ void grmGeometry::ComputeNormals() {
         // Vertices at the same position get the same normal, but tangents of their own.
         if (pAdjacency != nullptr) {
             for (int corner = 0; corner < 3; ++corner) {
-                const atArray<int32_t>& neighbours = (*pAdjacency)[pTriangle[corner]];
-                for (int j = 0; j < neighbours.GetCount(); ++j) {
-                    Accumulate(normals[neighbours[j]], normal);
+                const atArray<int32_t>& neighbors = (*pAdjacency)[pTriangle[corner]];
+                for (int j = 0; j < neighbors.GetCount(); ++j) {
+                    Accumulate(normals[neighbors[j]], normal);
                 }
             }
         }

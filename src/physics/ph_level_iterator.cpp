@@ -44,9 +44,9 @@ bool phBox_TouchesSegment(const phVec4* start, const phVec4* end, const phVec4* 
 
 /** phLevelNode::Contains (phLevelNew_4E30) @ 0x822C4E30 | size: 0x84 — the point is passed in v1; NaN gives true */
 bool phLevelNode::Contains(const phVec4* point) const {
-    return !(m_centre.x - m_halfWidth >= point->x || m_centre.x + m_halfWidth < point->x ||
-             m_centre.y - m_halfWidth >= point->y || m_centre.y + m_halfWidth < point->y ||
-             m_centre.z - m_halfWidth >= point->z || m_centre.z + m_halfWidth < point->z);
+    return !(m_center.x - m_halfWidth >= point->x || m_center.x + m_halfWidth < point->x ||
+             m_center.y - m_halfWidth >= point->y || m_center.y + m_halfWidth < point->y ||
+             m_center.z - m_halfWidth >= point->z || m_center.z + m_halfWidth < point->z);
 }
 
 /**
@@ -59,16 +59,16 @@ bool phLevelNode::TouchesSegment(const phVec4* start, const phVec4* end) const {
     const float half = m_halfWidth + m_largestRadius;
     const float startOf[3] = {start->x, start->y, start->z};
     const float endOf[3] = {end->x, end->y, end->z};
-    const float centreOf[3] = {m_centre.x, m_centre.y, m_centre.z};
+    const float centerOf[3] = {m_center.x, m_center.y, m_center.z};
     for (int axis = 0; axis < 3; axis++) {
         const float difference = startOf[axis] - endOf[axis];
-        if (phSelect(difference, endOf[axis], startOf[axis]) >= centreOf[axis] + half ||
-            phSelect(difference, startOf[axis], endOf[axis]) <= centreOf[axis] - half) {
+        if (phSelect(difference, endOf[axis], startOf[axis]) >= centerOf[axis] + half ||
+            phSelect(difference, startOf[axis], endOf[axis]) <= centerOf[axis] - half) {
             return false;
         }
     }
     alignas(16) const phVec4 delta = *end - *start;
-    alignas(16) const phVec4 offset = *start - m_centre;
+    alignas(16) const phVec4 offset = *start - m_center;
     const phVec4 cross = phCross3(offset, delta);
     return !(fabsf(cross.x) > (fabsf(delta.y) + fabsf(delta.z)) * half ||
              fabsf(cross.y) > (fabsf(delta.x) + fabsf(delta.z)) * half ||
@@ -83,7 +83,7 @@ bool phLevelNode::TouchesSegment(const phVec4* start, const phVec4* end) const {
  */
 bool phLevelIterator_AcceptsNode(const phLevelNode* node, const phLevelIterator* iterator) {
     const float reach = node->m_halfWidth + node->m_largestRadius;
-    alignas(16) const phVec4 offset = iterator->m_start - node->m_centre;
+    alignas(16) const phVec4 offset = iterator->m_start - node->m_center;
     switch (iterator->m_shape) {
     case PH_LEVEL_SPHERE: {
         const float cornerDistance = reach * kSqrt3 + iterator->m_radius;
@@ -127,37 +127,37 @@ bool phLevelIterator::AcceptsInstance(const phInst* instance) const {
     }
     const phBound* bound = phLevel_GetBound(instance);
     const float boundRadius = bound->m_radiusAboutCentroid;
-    alignas(16) phVec4 centre;
-    bound->GetWorldCentroid(phLevel_GetMatrix(instance), &centre);
+    alignas(16) phVec4 center;
+    bound->GetWorldCentroid(phLevel_GetMatrix(instance), &center);
 
     switch (m_shape) {
     case PH_LEVEL_SPHERE: {
-        alignas(16) const phVec4 offset = m_start - centre;
+        alignas(16) const phVec4 offset = m_start - center;
         const float distance = m_radius + boundRadius;
         return phDot3(offset, offset) < distance * distance;
     }
     case PH_LEVEL_SEGMENT:
         // The original contains the code of this function.
-        return phSegment_TouchesSphere(&centre, boundRadius, reinterpret_cast<const phSegment*>(&m_start));
+        return phSegment_TouchesSphere(&center, boundRadius, reinterpret_cast<const phSegment*>(&m_start));
     case PH_LEVEL_CYLINDER: {
-        const float x = m_start.x - centre.x;
-        const float z = m_start.z - centre.z;
+        const float x = m_start.x - center.x;
+        const float z = m_start.z - center.z;
         const float distance = m_radius + boundRadius;
         return x * x + z * z < distance * distance;
     }
     case PH_LEVEL_CAPSULE: {
-        float along = phDot3(centre - m_start, m_direction);
+        float along = phDot3(center - m_start, m_direction);
         if (along <= 0.0f) {
             along = 0.0f;
         } else if (along >= m_length) {
             along = m_length;
         }
-        alignas(16) const phVec4 offset = m_start + m_direction * along - centre;
+        alignas(16) const phVec4 offset = m_start + m_direction * along - center;
         const float distance = m_capsuleRadius + boundRadius;
         return phDot3(offset, offset) < distance * distance;
     }
     default: {  // PH_LEVEL_POINT
-        alignas(16) const phVec4 offset = m_start - centre;
+        alignas(16) const phVec4 offset = m_start - center;
         return phDot3(offset, offset) < boundRadius * boundRadius;
     }
     }

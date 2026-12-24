@@ -41,8 +41,8 @@ inline int CheckedPolygon(int index, int polygonCount) {
 }
 
 /** An edge between two polygons belongs to the one with the lower number. */
-inline bool OwnsEdge(int polygon, int neighbour) {
-    return neighbour > polygon || neighbour == kNoClothIndex;
+inline bool OwnsEdge(int polygon, int neighbor) {
+    return neighbor > polygon || neighbor == kNoClothIndex;
 }
 
 inline void SwapIndex(int32_t* index, int a, int b) {
@@ -201,12 +201,12 @@ static int FindNearestPolygon(const phBoundGeometry* bound, const phVec4& point)
         }
     }
     const phPolygonLayout& polygon = polygons[nearest];  // the original does not check for a bound without polygons
-    const int neighbour = polygon.m_neighbor[nearestSide];
-    if (neighbour != kNoClothIndex) {
+    const int neighbor = polygon.m_neighbor[nearestSide];
+    if (neighbor != kNoClothIndex) {
         const phVec4 offset = point - corners[polygon.m_vertex[nearestSide]];
         const float height = Dot3(offset, polygon.m_normal);
-        if (height < Dot3(offset, polygons[neighbour].m_normal)) {
-            return neighbour;
+        if (height < Dot3(offset, polygons[neighbor].m_normal)) {
+            return neighbor;
         }
     }
     return nearest;
@@ -364,10 +364,10 @@ void phClothTopology_Build(phClothTopology* topology, const phPolygonLayout* pol
     for (int polygon = 0; polygon < polygonCount; polygon++) {
         const uint16_t* corners = polygons[polygon].m_vertex;
         for (int side = 0; side < 3; side++) {
-            const int neighbour = CheckedPolygon(polygons[polygon].m_neighbor[side], polygonCount);
-            if (OwnsEdge(polygon, neighbour)) {
+            const int neighbor = CheckedPolygon(polygons[polygon].m_neighbor[side], polygonCount);
+            if (OwnsEdge(polygon, neighbor)) {
                 int32_t* triangles = &Elements<int32_t>(topology->m_edgeTriangles)[edge * 2];
-                triangles[1] = neighbour;
+                triangles[1] = neighbor;
                 triangles[0] = polygon;
                 addEdge(corners[side], edge);
                 addEdge(corners[(side + 1) % 3], edge);

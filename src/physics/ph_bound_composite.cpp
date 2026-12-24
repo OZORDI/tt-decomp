@@ -11,15 +11,15 @@
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
-extern void snListNode_Init(void* node);                      // @ 0x82121B00, constructor of a pointer in a resource
+extern void FixupResourcePointer(void* node);                 // @ 0x82121B00 (was snListNode_Init), constructor of a pointer in a resource
 extern void Matrix_PostMultiply(void* matrix, void* parent);  // @ 0x820C3AD8, matrix = matrix * parent
 extern "C" void* rage_Alloc(uint32_t size);                   // @ 0x820DEC88
 
 /** @ 0x8228DE80 | size: 0x7C */
 phBoundComposite::phBoundComposite() {
     // Both words are overwritten just below.
-    snListNode_Init(&m_pChildMatrices);
-    snListNode_Init(&m_pLastChildMatrices);
+    FixupResourcePointer(&m_pChildMatrices);
+    FixupResourcePointer(&m_pLastChildMatrices);
     m_type = PH_BOUND_COMPOSITE;
     m_pChildren = 0;
     m_pOwnMatrices = 0;
@@ -33,8 +33,8 @@ phBoundComposite::phBoundComposite() {
 
 /** @ 0x82290E50 | size: 0xE0 */
 phBoundComposite::phBoundComposite(const rage::ResourceMap& map) : phBound(map) {
-    snListNode_Init(&m_pChildMatrices);
-    snListNode_Init(&m_pLastChildMatrices);
+    FixupResourcePointer(&m_pChildMatrices);
+    FixupResourcePointer(&m_pLastChildMatrices);
     rage::Relocate(m_pChildren, map);
     for (int i = 0; i < m_maxChildren; i++) {
         phBoundRef* child = phGuestPtr<phBoundRef>(m_pChildren) + i;

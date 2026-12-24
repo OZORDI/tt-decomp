@@ -171,8 +171,8 @@ void fxAmbient::AddToBuckets() {
     }
 }
 
-/** fxAmbient::OnAdded @ 0x82387E40 | size: 0x7C (was fxAmbient_rtti_B0BC_1) */
-void fxAmbient::OnAdded() {
+/** fxAmbient::SaveDrawData @ 0x82387E40 | size: 0x7C (was fxAmbient_rtti_B0BC_1) */
+void fxAmbient::SaveDrawData() {
     rage::cmMatrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
     if (pMatrices == nullptr) {
         return;
@@ -184,8 +184,8 @@ void fxAmbient::OnAdded() {
     }
 }
 
-/** fxAmbient::Draw @ 0x82387EC0 | size: 0xB0 (was fxAmbient_rtti_B0BC_0) */
-void fxAmbient::Draw(int bucket) {
+/** fxAmbient::Render @ 0x82387EC0 | size: 0xB0 (was fxAmbient_rtti_B0BC_0) */
+void fxAmbient::Render(int bucket) {
     if (!m_isShown) {
         return;
     }

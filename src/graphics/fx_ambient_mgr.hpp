@@ -51,7 +51,7 @@ public:
     void Update() override;                                 // [27] @ 0x8237E128
     void Draw() override;                                   // [29] @ 0x8237E3A0
 
-    void OnMessage(const pongMessage* pMessage) override;   // [1] of the second vtable  @ 0x8237E518
+    void Process(const pongMessage* pMessage) override;   // [1] of the second vtable  @ 0x8237E518
 
     /** Loads what belongs to the level of the match, unless it is there. @ 0x8237E630 */
     void LoadLevel();

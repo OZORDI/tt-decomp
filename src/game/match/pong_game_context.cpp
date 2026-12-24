@@ -123,15 +123,15 @@ void RecordBall(gdReplayMgr* replay) {
         collider = level->GetCollider(ball->m_levelIndex);
     }
 
-    alignas(16) pongLerpPoint point;
+    alignas(16) replayBallSample point;
     point.m_time = FieldAt<float>(g_pongMatchTiming, 0x30);
     point.m_simulationTime = 0.0f;
     if (collider != nullptr) {
-        std::memcpy(&point.m_blended, &collider->m_matrix.row[3], sizeof(point.m_blended));
-        std::memcpy(&point.m_stepped, &collider->m_angVelocity, sizeof(point.m_stepped));
+        std::memcpy(&point.m_position, &collider->m_matrix.row[3], sizeof(point.m_position));
+        std::memcpy(&point.m_angularVelocity, &collider->m_angVelocity, sizeof(point.m_angularVelocity));
     } else {
-        point.m_blended = ball->Position();
-        point.m_stepped = {};
+        point.m_position = ball->Position();
+        point.m_angularVelocity = {};
     }
     replay->RecordBallPoint(&point);
 }
@@ -415,8 +415,8 @@ void pongGameContext::TellSignInChange(const pongMessage* message) {
     }
 }
 
-/** pongGameContext::OnMessage @ 0x823D5B00 | size: 0xB4C (was Process) */
-void pongGameContext::OnMessage(const pongMessage* message) {
+/** pongGameContext::Process @ 0x823D5B00 | size: 0xB4C (was Process) */
+void pongGameContext::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kExitGameState:
         g_pAIDataMgr->ForgetLearned();

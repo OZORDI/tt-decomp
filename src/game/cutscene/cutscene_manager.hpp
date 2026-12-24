@@ -26,7 +26,7 @@ const gdLevelData* GetActiveLevel();
  */
 class cutScenePlayer : public pongMessageSink {
 public:
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x82346F48
+    void Process(const pongMessage* message) override;    // [1] @ 0x82346F48
     void Update();                                          // @ 0x82346E28
 
     pongCutScene* m_pScene = nullptr;       // +0x04
@@ -41,7 +41,7 @@ class pongCutSceneManager : public pongMessageSink {
 public:
     pongCutSceneManager();
     ~pongCutSceneManager() override;                        // [0] @ 0x823479A8, body 0x823479F8
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x82347E90
+    void Process(const pongMessage* message) override;    // [1] @ 0x82347E90
 
     void Load();                                            // @ 0x82347A70
     void Unload();                                          // @ 0x82348018

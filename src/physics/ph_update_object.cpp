@@ -45,16 +45,16 @@ phMat44* InstanceMatrix(const phDemoObject* object) {
 
 } // namespace
 
-/** phDemoObject::Draw @ 0x8227DA08 | size: 0x38 — draws with the matrix of the frame being drawn */
-void phDemoObject::Draw(int bucket) {
+/** phDemoObject::Render @ 0x8227DA08 | size: 0x38 — draws with the matrix of the frame being drawn */
+void phDemoObject::Render(int bucket) {
     if (m_pInstance == 0) {
         return;
     }
     DrawMatrix(FrameMatrix(this, g_phFrameCounter), bucket);
 }
 
-/** phDemoObject::OnAdded @ 0x8227D960 | size: 0xA8 — copies the scaled matrix for the frame being updated */
-void phDemoObject::OnAdded() {
+/** phDemoObject::SaveDrawData @ 0x8227D960 | size: 0xA8 — copies the scaled matrix for the frame being updated */
+void phDemoObject::SaveDrawData() {
     const phMat44* source = m_pMatrixOverride != 0 ? phGuestPtr<phMat44>(m_pMatrixOverride) : InstanceMatrix(this);
     phMat44* destination = FrameMatrix(this, g_phFrameIndex);
     *destination = *source;
@@ -128,7 +128,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     if (!skipVisibilityTest) {
         const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
         if (drawable->IsVisible(reinterpret_cast<const rage::cmMatrix34&>(*matrix), *viewport, lodLevel, &sortKey) == 0) {
-            OnAdded();
+            SaveDrawData();
             return;
         }
     }

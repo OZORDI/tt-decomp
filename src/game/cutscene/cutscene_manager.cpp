@@ -58,8 +58,8 @@ void cutScenePlayer::Update() {
     }
 }
 
-/** cutScenePlayer::OnMessage @ 0x82346F48 | size: 0xE8 */
-void cutScenePlayer::OnMessage(const pongMessage* message) {
+/** cutScenePlayer::Process @ 0x82346F48 | size: 0xE8 */
+void cutScenePlayer::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kEndCurCutScene) {
         m_isPlaying = false;
         int32_t isFadeWanted = 0;
@@ -156,12 +156,12 @@ void pongCutSceneManager::Unload() {
 }
 
 /**
- * pongCutSceneManager::OnMessage @ 0x82347E90 | size: 0x188
+ * pongCutSceneManager::Process @ 0x82347E90 | size: 0x188
  *
  * Starts the scene that a message triggers. The introduction of a match is
  * only shown in an arena; elsewhere the scene is reported as left out.
  */
-void pongCutSceneManager::OnMessage(const pongMessage* message) {
+void pongCutSceneManager::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kPlayCSMatchIntro) {
         const gdLevelData* const level = GetActiveLevel();
         if (level == nullptr || level->m_bIsUnlockable) {

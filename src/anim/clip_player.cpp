@@ -24,7 +24,7 @@ float ClipPlayer::SampleAndAdvance(AnimFrame* frame) {
 
 /** ClipPlayer::Advance @ 0x820C28B0 | size: 0xD0 */
 void ClipPlayer::Advance() {
-    const float scale = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdGameData_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
+    const float scale = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
     const float duration = m_clip->m_duration;
     const float step = duration > 0.0f ? g_frameTimer[2] / duration : 0.0f;
 
@@ -57,12 +57,12 @@ float replaySpeedEnvelope::Evaluate() const {
 }
 
 /**
- * gdGameData_GetPlaybackSpeed @ 0x821CCBD0 (was util_CBD0) | size: 0x1A4
+ * gdReplayMgr_GetPlaybackSpeed @ 0x821CCBD0 (was util_CBD0) | size: 0x1A4
  *
  * While the curve runs, values up to one half blend from normal speed to
  * m_speed, and larger ones from m_speed down to zero.
  */
-float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay) {
+float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay) {
     float speed = replay->m_speed;
     if (replay->HasSegments() && replay->m_segment >= 0) {
         const float value = replay->m_envelope.Evaluate();

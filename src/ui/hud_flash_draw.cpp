@@ -90,8 +90,8 @@ void hudFlashBase::DrawScene(uint32_t frame) {
     grcState_FlushIfNeeded();
 }
 
-/** hudFlashBase::Draw @ 0x822EB380 | size: 0x890 */
-void hudFlashBase::Draw(int) {
+/** hudFlashBase::Render @ 0x822EB380 | size: 0x890 */
+void hudFlashBase::Render(int) {
     const uint32_t frame = g_phFrameCounter;
     if (GetRenderThread() != nullptr && !g_bFlashDrawHasSemaphore) {
         sysThread_WaitTimeout(GetRenderThread()->m_hFlashSemaphore, kInfinite);

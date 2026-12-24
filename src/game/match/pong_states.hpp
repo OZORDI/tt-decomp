@@ -36,7 +36,7 @@ public:
     void OnDraw() override;                         // [18] @ 0x82309F38
     virtual void LoadMovie();                       // [23] @ 0x82309CA0
 
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82309FD0
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x82309FD0
 
     // Restarts the credits. Without the back prompt the current screen is
     // faded out first.
@@ -95,7 +95,7 @@ public:
     virtual void LoadMovie();                       // [23] @ 0x8230C808
 
     // Closes the current dialog when the event it reports makes it pointless.
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x8230C9A8
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x8230C9A8
 
     // the sink base is at +0x14
     hudDialog* m_pHud = nullptr;                    // +0x18

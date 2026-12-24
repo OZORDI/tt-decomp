@@ -482,8 +482,8 @@ int gdUnlockMgr::CountNewItems(int controller) const {
     return count;
 }
 
-/** gdUnlockMgr::OnMessage @ 0x821EF0D0 | size: 0x3D8 */
-void gdUnlockMgr::OnMessage(const pongMessage* message) {
+/** gdUnlockMgr::Process @ 0x821EF0D0 | size: 0x3D8 */
+void gdUnlockMgr::Process(const pongMessage* message) {
     switch (message->m_id) {
         case msgGame::kEnterFrontend:
             for (gdUnlockProfile& profile : m_profiles) {

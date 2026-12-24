@@ -25,7 +25,7 @@ extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern gameLoop* g_pShell;                                 // @ 0x825EAB30
 
 int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
-extern "C" void* _crt_tls_fiber_setup(void);                                                            // @ 0x82566B78  thread id
+extern "C" void* GetCurrentThreadId(void);                                                              // @ 0x82566B78 (was _crt_tls_fiber_setup)  thread id
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
@@ -503,7 +503,7 @@ void pongAmbiencePlayer::OnServeFault(int32_t loser) {
 void pongAmbiencePlayer::OnServiceAce(int32_t winner) {
     if (NextRandomFraction() > 0.5f) {
         Cheer();
-    } else if (IsFavourite(GetOther(winner))) {
+    } else if (IsFavorite(GetOther(winner))) {
         React(kCheerBeerDrunk, 2, kDefaultDelay);
     } else {
         React(GetIntensityMgr()->m_isGameOver ? kCheerSmall : kMildAweClap, 2, kDefaultDelay);
@@ -549,7 +549,7 @@ void pongAmbiencePlayer::OnLungeHit(int32_t player, bool isFar) {
 
 /** pongAmbiencePlayer::OnWinningShot @ 0x821BA360 | size: 0x1A8 — after a slam or a soft shot. */
 void pongAmbiencePlayer::OnWinningShot(int32_t loser) {
-    if (IsFavourite(loser) && NextRandomFraction() <= 0.5f) {
+    if (IsFavorite(loser) && NextRandomFraction() <= 0.5f) {
         React(kCheerBeerDrunk, 4, kDefaultDelay);
     } else if (NextRandomFraction() > 0.5f) {
         Cheer();
@@ -629,7 +629,7 @@ void pongAmbiencePlayer::OnSoftShot(int32_t player, bool isLanded) {
 void pongAmbiencePlayer::OnBallHitPlayer(int32_t loser) {
     if (NextRandomFraction() > 0.5f) {
         Cheer();
-    } else if (IsFavourite(loser)) {
+    } else if (IsFavorite(loser)) {
         React(kCheerBeerDrunk, 4, kDefaultDelay);
     } else if (NextRandomFraction() <= 0.5f) {
         React(kSympathy, 4, kDefaultDelay);
@@ -767,7 +767,7 @@ void pongAmbiencePlayer::Update() {
     constexpr float kFocusIdleFactor = 0.33f;  // @ 0x825C76F4
 
     const pongAudioManager* const pManager = GetManager();
-    const uint32_t threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+    const uint32_t threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
     if (pManager->m_isPaused || pManager->m_isInFrontend || pManager->m_isInCharacterView ||
         g_pShell->m_threadId != threadId) {
         return;
@@ -852,8 +852,8 @@ bool pongAmbiencePlayer::IsAgainstHomePlayer(int32_t player) const {
            GetSlotCharacter(player) != GetSlotCharacter(opponent);
 }
 
-/** pongAmbiencePlayer::IsFavourite @ 0x821BC160 | size: 0xC0 — whether the crowd prefers this character. */
-bool pongAmbiencePlayer::IsFavourite(int32_t player) const {
+/** pongAmbiencePlayer::IsFavorite @ 0x821BC160 | size: 0xC0 — whether the crowd prefers this character. */
+bool pongAmbiencePlayer::IsFavorite(int32_t player) const {
     const fxCrowdManager* const pCrowd = GetCrowd();
     if (!pCrowd || !pCrowd->m_isRowdy) {
         return false;

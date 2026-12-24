@@ -34,9 +34,9 @@ void ReadS8AsInt(netBitBuffer& buffer, int32_t& value) {
 
 /** netBallHitData::netBallHitData @ 0x821D5128 | size: 0xA0 */
 netBallHitData::netBallHitData() {
-    m_vec00[0] = 1.0f;
-    m_vec00[1] = 0.0f;
-    m_vec00[2] = 0.0f;
+    m_qualityAndForces[0] = 1.0f;
+    m_qualityAndForces[1] = 0.0f;
+    m_qualityAndForces[2] = 0.0f;
     for (float& component : m_spinAxis) {
         component = 0.0f;
     }
@@ -61,9 +61,9 @@ netBallHitData::netBallHitData() {
 
 /** netBallHitData::operator= @ 0x821E6470 | size: 0xFC (was util_6470) */
 netBallHitData& netBallHitData::operator=(const netBallHitData& other) {
-    m_vec00[0] = other.m_vec00[0];
-    m_vec00[1] = other.m_vec00[1];
-    m_vec00[2] = other.m_vec00[2];
+    m_qualityAndForces[0] = other.m_qualityAndForces[0];
+    m_qualityAndForces[1] = other.m_qualityAndForces[1];
+    m_qualityAndForces[2] = other.m_qualityAndForces[2];
     std::memcpy(m_worldTargetPos, other.m_worldTargetPos, sizeof(m_worldTargetPos));
     m_kickPitchOffset = other.m_kickPitchOffset;
     std::memcpy(m_spinAxis, other.m_spinAxis, sizeof(m_spinAxis));
@@ -105,9 +105,9 @@ void netBallHitData::Print() const {
     const char* swingType = m_swingType < 12 ? kSwingTypeNames[m_swingType] : kOutOfRange;
 
     rage_DebugLog("BallHitData:\n");
-    rage_DebugLog("\tQuality\t\t\t\t\t%f", m_vec00[0]);
-    rage_DebugLog("\tForce\t\t\t\t\t%f", m_vec00[1]);
-    rage_DebugLog("\tHitForce\t\t\t\t\t%f", m_vec00[2]);
+    rage_DebugLog("\tQuality\t\t\t\t\t%f", m_qualityAndForces[0]);
+    rage_DebugLog("\tForce\t\t\t\t\t%f", m_qualityAndForces[1]);
+    rage_DebugLog("\tHitForce\t\t\t\t\t%f", m_qualityAndForces[2]);
     rage_DebugLog("\tWorldTgtPos\t\t\t\t%f %f %f", m_worldTargetPos[0], m_worldTargetPos[1], m_worldTargetPos[2]);
     rage_DebugLog("\tKickPitchOffset\t\t\t\t%d", m_kickPitchOffset);
     rage_DebugLog("\tBallPos\t\t\t\t\t%f %f %f", m_ballPos[0], m_ballPos[1], m_ballPos[2]);
@@ -320,7 +320,7 @@ void netScoreEvent::Write(netBitBuffer& buffer) const {
 
 /** netCachedPlayer::Set @ 0x823B3F08 | size: 0xD0 */
 void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
-                          int32_t unk28, int32_t character, int32_t variation) {
+                          int32_t sessionPlayer, int32_t character, int32_t variation) {
     m_gamer = gamer;
     int length = 0;
     while (length < static_cast<int>(sizeof(m_name)) - 1 && name[length] != '\0') {
@@ -328,7 +328,7 @@ void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
         ++length;
     }
     m_name[length] = '\0';
-    m_sessionPlayer = unk28;
+    m_sessionPlayer = sessionPlayer;
     m_character = character;
     m_variation = variation;
 }
@@ -340,16 +340,16 @@ void netPlayerCache::Read(netBitBuffer& buffer) {
     for (; received != 0; --received) {
         netGamerId gamer;
         char name[16] = {};
-        int32_t unk28 = 0;
+        int32_t sessionPlayer = 0;
         int32_t character = 0;
         int32_t variation = 0;
         buffer.ReadBytes(&gamer, sizeof(gamer));
         buffer.ReadString(name);
-        buffer.ReadS32(&unk28, 8);
+        buffer.ReadS32(&sessionPlayer, 8);
         buffer.ReadS32(&character, 8);
         buffer.ReadS32(&variation, 8);
         if (m_playerCount < kMaxPlayers) {
-            m_players[m_playerCount++].Set(gamer, name, unk28, character, variation);
+            m_players[m_playerCount++].Set(gamer, name, sessionPlayer, character, variation);
         } else {
             rage_DebugLog("Gamer cache is full! Could not add '%s'.", name);
         }

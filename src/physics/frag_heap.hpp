@@ -28,8 +28,8 @@ template <class Entry> struct fragList {
 struct fragListLinks {
     /** Also for an entry in a resource, where they are placed first. */
     fragListLinks() {
-        snListNode_Init(&m_pNext);
-        snListNode_Init(&m_pPrevious);
+        FixupResourcePointer(&m_pNext);
+        FixupResourcePointer(&m_pPrevious);
         m_pPrevious = 0;
         m_pNext = 0;
     }

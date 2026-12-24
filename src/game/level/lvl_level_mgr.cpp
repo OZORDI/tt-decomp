@@ -233,8 +233,8 @@ void lvlLevelMgr::Terminate() {
 
 // ── Messages ────────────────────────────────────────────────────────────────
 
-/** lvlLevelMgr::OnMessage @ 0x8223FEB0 | size: 0x160 */
-void lvlLevelMgr::OnMessage(const pongMessage* message) {
+/** lvlLevelMgr::Process @ 0x8223FEB0 | size: 0x160 */
+void lvlLevelMgr::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kShotChange:
     case msgInline::kEnvelopeStart:

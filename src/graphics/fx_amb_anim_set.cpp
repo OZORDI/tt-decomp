@@ -186,7 +186,7 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, boo
         return;
     }
     const fxAmbAnimData& data = m_pCurrent->m_data;    // stays that of the old one if another one is started
-    const float timeScale = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdGameData_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
+    const float timeScale = g_pReplayMgr->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(g_pReplayMgr) : 1.0f;
 
     if (m_state == kPausing) {
         ApplyToSkeleton(pSkeleton);

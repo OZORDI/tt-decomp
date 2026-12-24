@@ -98,11 +98,13 @@ struct pongAudioTuning {
     int32_t m_maxAnticipationChants;     // +0x1A8  per game
     int32_t m_unk1AC;                    // +0x1AC
     float   m_matchPointChantPercent;    // +0x1B0  probability
-    float   m_unk1B4[3];                 // +0x1B4
+    float   m_unk1B4;                    // +0x1B4
+    float   m_rallyHitStart;             // +0x1B8  rally intensity above which BALL_PADDLE_RALLYHIT is played
+    float   m_rallyHitMinVolume;         // +0x1BC  its volume there, 1 at intensity 1
     int32_t m_unk1C0;                    // +0x1C0
     float   m_footSoundChances[2];       // +0x1C4  of a run and of a side step, the rest is a scuff
     float   m_minFootSoundInterval;      // +0x1CC  seconds
-    bool    m_unk1D0;                    // +0x1D0  also looks at the feet of a player who does not move
+    bool    m_playsFootSoundsAtRest;     // +0x1D0  also looks at the feet of a player who does not move
     int32_t m_minRollContacts[2];        // +0x1D4
     int32_t m_heckleLeads[4];            // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points
     // Pairs, one for each value of pongAudioOptionsView::m_masteringOption.

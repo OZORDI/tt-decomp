@@ -114,7 +114,7 @@ void pongPostEffects_EndCallback() {
     pEffects->SetOverlayStates();
     pongGammaControl* const pGammaControl = pongGetGraphicsManager()->m_pGammaControl;
     pGammaControl->Update();
-    if (pGammaControl->m_unk08) {
+    if (pGammaControl->m_drawsCurves) {
         pGammaControl->DrawCurves();
     }
 
@@ -131,12 +131,12 @@ void pongPostEffects_EndCallback() {
         g_pHudOverlay = &viewport;
         grcViewport_Apply();
         grcState_Reset();
-        g_pLightShaftMgr->Draw(0);
+        g_pLightShaftMgr->Render(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
             const pongPlayer* const pPlayer = plrPlayerMgr::GetSlotPlayer(i);
             if (pPlayer != nullptr && pPlayer->m_pTrails[0] != nullptr) {
-                pPlayer->m_pTrails[0]->Draw(0);
+                pPlayer->m_pTrails[0]->Render(0);
             }
         }
         pongCameraMgr_UseViewport(g_pCameraMgr);

@@ -100,7 +100,7 @@ struct aiShotMemory {
         uint8_t _pad24[32];         // +0x24
         int32_t m_spinDirection;    // +0x44  KIND_SHOT
         int32_t m_swingType;        // +0x48  KIND_SHOT
-        uint8_t m_unk4C;            // +0x4C
+        uint8_t m_isLocked;         // +0x4C
         uint8_t m_isEmpty;          // +0x4D  not looked at when set
         uint8_t _pad4E[2];          // +0x4E
     };
@@ -150,8 +150,8 @@ struct aiPlayer {
     uint8_t      _pad468[4];            // +0x468
     uint8_t      m_isWalkingToCatch;    // +0x46C
     uint8_t      _pad46D[7];            // +0x46D
-    float        m_unk474;              // +0x474
-    float        m_unk478;              // +0x478
+    float        m_serveTimer;          // +0x474
+    float        m_serveTimerStart;     // +0x478
     uint8_t      _pad47C[4];            // +0x47C
     vec3         m_walkTarget;          // +0x480  +4 is 1 when it is set
     uint8_t      m_mustRepeatWalk;      // +0x490  could not walk because of a swing
@@ -172,7 +172,7 @@ struct aiPlayer {
     float        m_reactionStart;       // +0x4E4  match time, 0 when there is nothing to react to
     float        m_reactionTime;        // +0x4E8
     float        m_unk4EC;              // +0x4EC
-    uint8_t      m_unk4F0;              // +0x4F0
+    uint8_t      m_hasServed;           // +0x4F0
     uint8_t      _pad4F1[3];            // +0x4F1
     float        m_softShotForce;       // +0x4F4
     uint8_t      m_hasSeenShot;         // +0x4F8  the shot of the opponent is in m_memory
@@ -214,7 +214,7 @@ struct aiPlayer {
     uint8_t      _pad748[4];            // +0x748
     float        m_combineSpinFactor;   // +0x74C
     int32_t      m_serveLetCount;       // +0x750
-    float        m_unk754;              // +0x754
+    float        m_catchWalkTime;       // +0x754
     uint8_t      m_isShortShotPlanned;  // +0x758
     uint8_t      _pad759[3];            // +0x759
     float        m_aimX;                // +0x75C
@@ -244,7 +244,7 @@ struct aiPlayer {
     bool IsBehindOrLevel() const;       // written out in the functions that use it
 
     // ai_player_move.cpp
-    bool WalkTo(vec3* target, float unk18, float radius);   // @ 0x821A5DF8
+    bool WalkTo(vec3* target, float timeLeft, float radius);  // @ 0x821A5DF8
     void UpdateWander();                // @ 0x821A3E20
     void UpdateReadyPosition();         // @ 0x821A41A0
     void ReconsiderReadyPosition();     // @ 0x821A06F0

@@ -151,15 +151,15 @@ std::vector<T> RestoreVector(const std::vector<T>& saved, const ResourceMap& map
  * Constructor of a pointer that can be a part of a resource (rage's name for
  * the class is not known). Such a pointer is relocated through the map of the
  * current thread; one that is not in the resource being loaded becomes null.
- * The name is wrong but used in many places. @ 0x82121B00
+ * @ 0x82121B00
  */
-void snListNode_Init(void* pointerField);
+void FixupResourcePointer(void* pointerField);
 
 namespace rage {
 
 template <typename T>
 void RelocateOrClear(T*& pointer) {
-    snListNode_Init(&pointer);
+    FixupResourcePointer(&pointer);
 }
 
 template <typename T>

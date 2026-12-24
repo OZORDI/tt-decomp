@@ -40,9 +40,9 @@ uint32_t CurrentFrame() {
     return Cache()->m_frame;
 }
 
-bool IsVisible(const spdShaft& view, const phVec4& centre, float radius) {
+bool IsVisible(const spdShaft& view, const phVec4& center, float radius) {
     for (const phVec4& plane : view.m_planes) {
-        if (phDot3(plane, centre) - plane.w > radius) {
+        if (phDot3(plane, center) - plane.w > radius) {
             return false;
         }
     }
@@ -209,7 +209,7 @@ int fragCache::CountAvailable() const {
  */
 static float fragInst_GetWeight(const fragInst* inst, float distanceScale, bool /*unused*/,
                                 const phMat44* const* camera, bool /*unused2*/) {
-    const phVec4 position = phTransformPoint(**camera, inst->m_viewCentre);
+    const phVec4 position = phTransformPoint(**camera, inst->m_viewCenter);
     const float distance = sqrtf(phDot3(position, position));
     float share = distance * distanceScale;
     if (share > 1.0f) {
@@ -246,7 +246,7 @@ fragCacheEntry* fragCache::Acquire() {
     for (uint32_t i = 0; taken == nullptr && i < m_usedCount; i++) {
         if (canTake(entry)) {
             const fragInst* inst = phGuestPtr<const fragInst>(entry->m_pInst);
-            if (!IsVisible(Manager()->m_view, inst->m_viewCentre, inst->m_viewRadius)) {
+            if (!IsVisible(Manager()->m_view, inst->m_viewCenter, inst->m_viewRadius)) {
                 taken = entry;
             }
         }

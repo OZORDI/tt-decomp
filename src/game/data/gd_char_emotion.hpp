@@ -13,7 +13,7 @@ class gdCharEmotionManager : public pongMessageSink {
 public:
     enum { PLAYER_COUNT = 2, MAX_EMOTION = 1000 };
 
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x8240A720
+    void Process(const pongMessage* message) override;    // [1] @ 0x8240A720
 
     /** Forgets everything. @ 0x8240A570 */
     void Reset();

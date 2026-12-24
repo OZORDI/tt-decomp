@@ -38,7 +38,7 @@ int _KeTlsAlloc_thunk(void (*destructor)(void*))
 }
 
 /** @ 0x8258621C */
-void* ke_KeTlsGetValue_621C(uint32_t tlsIndex)
+void* KeTlsGetValue_stub(uint32_t tlsIndex)
 {
     return KeTlsGetValue(tlsIndex);
 }

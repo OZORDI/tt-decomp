@@ -21,8 +21,8 @@ namespace {
 const float    kSmallestNode = 6.10351562e-05f;  // half width relative to the root
 
 uint32_t OctantOf(const phLevelNode* node, const phVec4& point) {
-    return (point.x > node->m_centre.x ? 1u : 0u) | (point.y > node->m_centre.y ? 2u : 0u) |
-           (point.z > node->m_centre.z ? 4u : 0u);
+    return (point.x > node->m_center.x ? 1u : 0u) | (point.y > node->m_center.y ? 2u : 0u) |
+           (point.z > node->m_center.z ? 4u : 0u);
 }
 /** One instance of an octant in phLevelNode::m_smallCounts. */
 uint32_t CountUnit(uint32_t octant) {
@@ -81,8 +81,8 @@ uint32_t Add(phLevelNew* level, phInst* instance, uint32_t state) {
     level->Entry(levelIndex)->m_pInstance = AddressOf(instance);
     SetState(level, levelIndex, state);
 
-    alignas(16) const phVec4 centre = phLevel_GetCentre(instance);
-    level->InsertIntoTree(levelIndex, phLevel_GetBound(instance)->m_radiusAboutCentroid, &centre);
+    alignas(16) const phVec4 center = phLevel_GetCenter(instance);
+    level->InsertIntoTree(levelIndex, phLevel_GetBound(instance)->m_radiusAboutCentroid, &center);
     return levelIndex;
 }
 
@@ -136,7 +136,7 @@ void phLevelNew::Init() {
             node.m_childCount = 0;
             node.m_instanceCount = 0;
             node.m_firstInstance = kNoLevelIndex;
-            node.m_centre = {0.0f, 0.0f, 0.0f, 0.0f};
+            node.m_center = {0.0f, 0.0f, 0.0f, 0.0f};
             node.m_smallCounts = 0;
             node.m_halfWidth = 0.0f;
         }
@@ -149,8 +149,8 @@ void phLevelNew::Init() {
     }
 
     phLevelNode* root = Node(freeNodes[m_nodeCount++]);
-    root->m_centre = (m_max + m_min) * 0.5f;
-    root->m_centre.w = 0.0f;
+    root->m_center = (m_max + m_min) * 0.5f;
+    root->m_center.w = 0.0f;
     root->m_halfWidth = m_halfWidth;
 }
 
@@ -302,9 +302,9 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
     phLevelEntry* entry = Entry(levelIndex);
     phInst* instance = phGuestPtr<phInst>(entry->m_pInstance);
     const float radius = phLevel_GetBound(instance)->m_radiusAboutCentroid;
-    alignas(16) const phVec4 centre = phLevel_GetCentre(instance);
+    alignas(16) const phVec4 center = phLevel_GetCenter(instance);
 
-    if (!Node(0)->Contains(&centre)) {
+    if (!Node(0)->Contains(&center)) {
         if (entry->Node() != kOutsideTree) {
             rage_DebugLog("Object %d is out of the bounds of the physics level!", levelIndex);
             RemoveFromTree(static_cast<uint16_t>(levelIndex), radius);
@@ -315,19 +315,19 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
     }
     uint32_t nodeIndex = entry->Node();
     if (nodeIndex == kOutsideTree) {
-        InsertIntoTree(static_cast<uint16_t>(levelIndex), radius, &centre);
+        InsertIntoTree(static_cast<uint16_t>(levelIndex), radius, &center);
         return;
     }
 
     phLevelNode* node = Node(nodeIndex);
     const uint32_t oldOctant = entry->Octant();
-    const bool staysBelow = node->Contains(&centre) && (radius <= node->m_halfWidth || nodeIndex == 0);
+    const bool staysBelow = node->Contains(&center) && (radius <= node->m_halfWidth || nodeIndex == 0);
     const bool isSmall = radius <= node->ChildHalfWidth();
     if (staysBelow) {
         if (!isSmall) {
             return;
         }
-        const uint32_t octant = OctantOf(node, centre);
+        const uint32_t octant = OctantOf(node, center);
         if (octant == oldOctant) {
             return;
         }
@@ -343,10 +343,10 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
             node->m_smallCounts -= CountUnit(oldOctant);
         }
         Unlink(nodeIndex, levelIndex);
-        nodeIndex = FindParentAround(nodeIndex, &centre, radius, 1u << State(levelIndex));
+        nodeIndex = FindParentAround(nodeIndex, &center, radius, 1u << State(levelIndex));
     }
     int32_t newOctant;
-    nodeIndex = FindSmallestChild(nodeIndex, &centre, radius, 1u << State(levelIndex), &newOctant);
+    nodeIndex = FindSmallestChild(nodeIndex, &center, radius, 1u << State(levelIndex), &newOctant);
     Link(this, nodeIndex, levelIndex, newOctant);
 }
 
@@ -389,9 +389,9 @@ void phLevelNew::UpdateRadius(uint32_t levelIndex, float previousRadius) {
                 node->m_smallCounts -= CountUnit(entry->Octant());
             }
         } else if (previousRadius > childHalfWidth && radius <= childHalfWidth) {
-            alignas(16) phVec4 centre;
-            phLevel_GetBound(instance)->GetWorldCentroid(phLevel_GetMatrix(instance), &centre);
-            const uint32_t octant = OctantOf(node, centre);
+            alignas(16) phVec4 center;
+            phLevel_GetBound(instance)->GetWorldCentroid(phLevel_GetMatrix(instance), &center);
+            const uint32_t octant = OctantOf(node, center);
             node->m_smallCounts += CountUnit(octant);
             entry->SetOctant(octant);
         }
@@ -483,14 +483,14 @@ void phLevelNew::RemoveFromActive(uint32_t levelIndex) {
 // Octree
 // =============================================================================
 
-/** phLevelNew::InsertIntoTree @ 0x822C6218 | size: 0xE0 — the centre is passed in v1 */
-void phLevelNew::InsertIntoTree(uint16_t levelIndex, float radius, const phVec4* centre) {
+/** phLevelNew::InsertIntoTree @ 0x822C6218 | size: 0xE0 — the center is passed in v1 */
+void phLevelNew::InsertIntoTree(uint16_t levelIndex, float radius, const phVec4* center) {
     const uint32_t stateFlag = 1u << State(levelIndex);
     phLevelNode* root = Node(0);
     root->m_stateFlags |= static_cast<uint8_t>(stateFlag);
     root->m_largestRadius = Largest(root->m_largestRadius, radius);
     int32_t octant;
-    const uint32_t node = FindSmallestChild(0, centre, radius, stateFlag, &octant);
+    const uint32_t node = FindSmallestChild(0, center, radius, stateFlag, &octant);
     Link(this, node, levelIndex, octant);
 }
 
@@ -515,7 +515,7 @@ void phLevelNew::RemoveFromTree(uint16_t levelIndex, float radius) {
  * Goes up from `node`, which an instance has left, to the first node that
  * contains its new place. The nodes on the way are brought up to date.
  */
-uint32_t phLevelNew::FindParentAround(uint32_t node, const phVec4* centre, float radius, uint32_t stateFlag) {
+uint32_t phLevelNew::FindParentAround(uint32_t node, const phVec4* center, float radius, uint32_t stateFlag) {
     node &= 0xFFFF;
     do {
         phLevelNode* left = Node(node);
@@ -529,7 +529,7 @@ uint32_t phLevelNew::FindParentAround(uint32_t node, const phVec4* centre, float
             UpdateStateFlag(node, stateFlag);
         }
         node = parent;
-    } while (!Node(node)->Contains(centre) || radius > Node(node)->m_halfWidth);
+    } while (!Node(node)->Contains(center) || radius > Node(node)->m_halfWidth);
     return node;
 }
 
@@ -540,11 +540,11 @@ uint32_t phLevelNew::FindParentAround(uint32_t node, const phVec4* centre, float
  * octant gets full. `octant` is set to the instance's octant if it is small
  * enough for a child of the result, else to -1.
  */
-uint32_t phLevelNew::FindSmallestChild(uint32_t node, const phVec4* centre, float radius, uint32_t stateFlag,
+uint32_t phLevelNew::FindSmallestChild(uint32_t node, const phVec4* center, float radius, uint32_t stateFlag,
                                        int32_t* octant) {
     while (radius <= Node(node)->ChildHalfWidth()) {
         phLevelNode* parent = Node(node);
-        const uint32_t childOctant = OctantOf(parent, *centre);
+        const uint32_t childOctant = OctantOf(parent, *center);
         node = parent->m_children[childOctant];
         if (node == kNoLevelIndex) {
             const uint32_t parentIndex = static_cast<uint32_t>(parent - Node(0));
@@ -656,10 +656,10 @@ uint32_t phLevelNew::Split(uint32_t node, uint32_t octant) {
     parent->m_children[octant] = childIndex;
     parent->m_childCount++;
     child->m_parent = static_cast<uint16_t>(node);
-    child->m_centre = parent->m_centre;
-    child->m_centre.x += parent->m_halfWidth * ((octant & 1) ? 0.5f : -0.5f);
-    child->m_centre.y += parent->m_halfWidth * ((octant & 2) ? 0.5f : -0.5f);
-    child->m_centre.z += parent->m_halfWidth * ((octant & 4) ? 0.5f : -0.5f);
+    child->m_center = parent->m_center;
+    child->m_center.x += parent->m_halfWidth * ((octant & 1) ? 0.5f : -0.5f);
+    child->m_center.y += parent->m_halfWidth * ((octant & 2) ? 0.5f : -0.5f);
+    child->m_center.z += parent->m_halfWidth * ((octant & 4) ? 0.5f : -0.5f);
     child->m_halfWidth = parent->m_halfWidth * 0.5f;
 
     float largest = 0.0f;
@@ -678,7 +678,7 @@ uint32_t phLevelNew::Split(uint32_t node, uint32_t octant) {
         parent->m_instanceCount--;
         PushFront(this, childIndex, levelIndex);
         if (radius <= child->ChildHalfWidth()) {
-            const uint32_t childOctant = OctantOf(child, phLevel_GetCentre(instance));
+            const uint32_t childOctant = OctantOf(child, phLevel_GetCenter(instance));
             child->m_smallCounts += CountUnit(childOctant);
             entry->SetOctant(childOctant);
         }
@@ -698,7 +698,7 @@ void phLevelNew::MergeIntoParent(uint32_t node) {
     phLevelNode* child = Node(node);
     const uint32_t parentIndex = child->m_parent;
     phLevelNode* parent = Node(parentIndex);
-    const uint32_t octant = OctantOf(parent, child->m_centre);
+    const uint32_t octant = OctantOf(parent, child->m_center);
     while (child->m_firstInstance != kNoLevelIndex) {
         const uint32_t levelIndex = child->m_firstInstance;
         phLevelEntry* entry = Entry(levelIndex);

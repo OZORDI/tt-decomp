@@ -258,8 +258,8 @@ int pongHelpTipMgr::FindReviewable(int index, int step, bool wrap) const {
 // Conditions
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongHelpTipMgr::OnMessage @ 0x82116EB0 | size: 0x1B8 */
-void pongHelpTipMgr::OnMessage(const pongMessage* message) {
+/** pongHelpTipMgr::Process @ 0x82116EB0 | size: 0x1B8 */
+void pongHelpTipMgr::Process(const pongMessage* message) {
     switch (message->m_id) {
         case msgUI::kStatsHitUpdated: {
             const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);

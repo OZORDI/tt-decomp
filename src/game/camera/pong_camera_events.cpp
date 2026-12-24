@@ -188,12 +188,12 @@ void pongCameraMgr::StartSideShift(const pongMessage* pMessage) {
     gdBallPredictData* const pPath = g_pBallPredictManager->GetCorrectedPath();
     float position[2] = {0.0f, 0.0f};
     if (pPath->m_queue.m_ring.m_count > 0) {
-        const pongLerpEntry& sample = pPath->m_queue.m_ring.At(0);
+        const gdBallPredictSample& sample = pPath->m_queue.m_ring.At(0);
         position[0] = sample.m_position.x;
         position[1] = sample.m_position.z;
     }
     float velocity[2];
-    BallPath_MeanVelocity(velocity, pPath);
+    gdBallPredictData_GetMeanVelocity(velocity, pPath);
     CMtoCSAdapter* const pCamera = GetMatchCamera();
     pCamera->m_sideShift.Start(position, velocity, pCamera->m_isCameraPosZ);
 }
@@ -224,8 +224,8 @@ void pongCameraMgr::SelectFirstShot() const {
     static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(shot);
 }
 
-/** pongCameraMgr::OnMessage @ 0x82166678 | size: 0x740 */
-void pongCameraMgr::OnMessage(const pongMessage* pMessage) {
+/** pongCameraMgr::Process @ 0x82166678 | size: 0x740 */
+void pongCameraMgr::Process(const pongMessage* pMessage) {
     constexpr int32_t kLeastKick = 5;                // a harder one moves the "swing camera"
     if (pMessage == nullptr) {
         return;

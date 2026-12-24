@@ -49,7 +49,7 @@ struct GamerSettings {
     bool Find(uint32_t id, const Value** value) const;
     Difficulty GetDifficulty() const;           // @ 0x82369E78
     bool IsVibrationWanted() const;             // @ 0x82369F18
-    /** Inlined in pongLiveManager::OnMessage. */
+    /** Inlined in pongLiveManager::Process. */
     void SetWantsVibration(bool isWanted);
 
     /** Settings that the game has changed and that are to be written: a bit for each index. */

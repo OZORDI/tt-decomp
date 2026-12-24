@@ -8,7 +8,7 @@
 #include "xam/xapi.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
-extern "C" void* _crt_tls_fiber_setup();   // GetCurrentThreadId @ 0x82566B78
+extern "C" void* GetCurrentThreadId();     // GetCurrentThreadId @ 0x82566B78 (was _crt_tls_fiber_setup)
 
 namespace rage {
 
@@ -46,7 +46,7 @@ uint64_t CreateNonce() {
 
     uint8_t bytes[8];
     const uint32_t time = GetTickCount();
-    const auto thread = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+    const auto thread = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
     const auto stack = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bytes));
     g_nonceSeed ^= SwapHalves(time) ^ SwapHalves(stack) ^ thread;
 

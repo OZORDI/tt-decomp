@@ -198,7 +198,7 @@ void fxCloth::RunThread(void* parameter) {
         cloth->PushOutward(cloth->m_outwardPoints[0]);
         cloth->PushOutward(cloth->m_outwardPoints[1]);
 
-        const bool movesFixedPointsInStep = cloth->m_unk64 == 0;
+        const bool movesFixedPointsInStep = cloth->m_movesFixedPointsFirst == 0;
         if (!movesFixedPointsInStep) {
             MoveFixedPoints(cloth);
         }
@@ -297,7 +297,7 @@ void fxCloth::Reset(const AnimSkeleton* skeleton) {
  * fxCloth::PushOutward @ 0x820FA628 | size: 0x550 (was pg_A628_g)
  *
  * For some characters only, and only in the near view of the character viewer. Points whose
- * surface faces a vertical axis near the centre of the instance are pushed
+ * surface faces a vertical axis near the center of the instance are pushed
  * away from that axis, the more directly it faces it the further.
  */
 void fxCloth::PushOutward(const atArray<int32_t>& points) {
@@ -307,7 +307,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
     if (GetFirstCharacter() == 7) {
         AsVector(m_simulation->m_slowFriction) = phSplat(0.0f);
     }
-    if (m_unk64 != 0) {
+    if (m_movesFixedPointsFirst != 0) {
         Reset(m_skeleton);
     }
 

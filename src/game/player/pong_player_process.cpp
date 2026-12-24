@@ -46,9 +46,9 @@ extern void*       g_pPongNet;               // @ 0x8271A328
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
-extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable);             // @ 0x821962C0
+extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);                  // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
 extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);          // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry of the hit
+extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);          // @ 0x820CE000 (was pongPlayer_E000_g)  gdBallPredictSample of the hit
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
 extern const uint8_t g_cameraShotUses[6][3];
@@ -378,20 +378,20 @@ float pongPlayer_GetSpinStickStrength(const pongPlayer* player) {
  *
  * The conditions for the selection of a swing animation.
  */
-void pongPlayer_SetSwingFlags(uint32_t* flags, bool isTracked, bool isSoft, uint8_t unk19C0, uint8_t unk19C1,
-                              uint8_t unk19C2, uint8_t unk19C3) {
+void pongPlayer_SetSwingFlags(uint32_t* flags, bool isTracked, bool isSoft, uint8_t isUpPressed, uint8_t isDownPressed,
+                              uint8_t isLeftPressed, uint8_t isRightPressed) {
     *flags = 0x01;
     if (isTracked)
         *flags |= 0x02;
     if (isSoft)
         *flags |= 0x04;
-    if (unk19C0)
+    if (isUpPressed)
         *flags |= 0x08;
-    if (unk19C1)
+    if (isDownPressed)
         *flags |= 0x10;
-    if (unk19C2)
+    if (isLeftPressed)
         *flags |= 0x20;
-    if (unk19C3)
+    if (isRightPressed)
         *flags |= 0x40;
 }
 
@@ -519,7 +519,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(slot);
 
     if (!(shot->m_flags & 0x4000)) {
-        const pongLerpEntry* const hit = static_cast<const pongLerpEntry*>(
+        const gdBallPredictSample* const hit = static_cast<const gdBallPredictSample*>(
             pongBlender_GetPlannedContact(player->m_creature->m_blender));
         if (hit) {
             const bool isValid = FieldAt<uint8_t>(hit, 0x0A) && !FieldAt<uint8_t>(hit, 0x08);
@@ -601,7 +601,7 @@ void pongPlayer_ReleaseStick(pongPlayer* player) {
     const float x = direction(STICK_X);
     const float y = direction(STICK_Y);
     if (player->m_rememberedStickX != x || player->m_rememberedStickY != y || standingTime > player->m_stickHoldTime)
-        pongPlayer_SetOpponentUnk86(player, 1);
+        pongPlayer_ForgetStick(player, 1);
 }
 
 // ── Every frame ──────────────────────────────────────────────────────────
@@ -676,7 +676,7 @@ bool HandleSwingButton(pongPlayer* player) {
     }
 
     default:
-        if (IsPerson(player) && !player->m_unk18B8 && !player->m_creature->m_isSwingQueued) {
+        if (IsPerson(player) && !player->m_hasQueuedSwing && !player->m_creature->m_isSwingQueued) {
             if (player->m_creature->StartJunkSwing(0.0f)) {
                 PostGameMessage(msgNet::kJunkSwingStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
                 rage_DebugLog("\nPlayer %d started a junk swing\n", player->m_inputSlotIdx);

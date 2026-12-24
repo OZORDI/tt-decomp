@@ -702,7 +702,7 @@ void pongCSActionCharAnim::Reset() {
  *
  * Picks an animation and a shot for it, and asks the creature for the
  * animation. Positions and shots are given for one side of the table; for a
- * player on the other side the position is turned around the centre.
+ * player on the other side the position is turned around the center.
  */
 void pongCSActionCharAnim::Play() {
     m_sequenceShot = 0;

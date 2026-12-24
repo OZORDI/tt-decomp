@@ -115,7 +115,7 @@ bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* s
     const auto isEqual = [](const float (&a)[4], const float (&b)[4]) {
         return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
     };
-    return isEqual(second->m_vec00, first->m_vec00) && isEqual(second->m_worldTargetPos, first->m_worldTargetPos)
+    return isEqual(second->m_qualityAndForces, first->m_qualityAndForces) && isEqual(second->m_worldTargetPos, first->m_worldTargetPos)
         && second->m_kickPitchOffset == first->m_kickPitchOffset
         && VectorPair_IsEqual(reinterpret_cast<const vec3*>(second->m_spinAxis),
                               reinterpret_cast<const vec3*>(first->m_spinAxis))

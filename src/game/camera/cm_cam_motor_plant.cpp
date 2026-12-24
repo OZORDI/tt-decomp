@@ -84,7 +84,7 @@ void cmSampleCamConfigurationState::ApplyVertigo() {
     float shift;
     if (m_vertigo > 0.0f) {
         shift = 1.0f / (1.0f - std::clamp(m_vertigo, 0.0f, kMaxVertigo)) - 1.0f;
-        m_unkD8 += shift;
+        m_vertigoShift += shift;
     } else {
         shift = -m_focusDistance * std::clamp(-m_vertigo, 0.0f, kMaxVertigo);
     }

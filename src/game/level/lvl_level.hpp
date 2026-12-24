@@ -93,8 +93,8 @@ struct lvlTableTop : sgPhysicalObject {
     void DrawShadow(bool, float) override {}                // [33]
     void CreateFixedObject() override;                      // [39] @ 0x82241E88
 
-    void Draw(int) override {}                              // [0] of the renderable
-    void OnAdded() override {}                              // [1]
+    void Render(int) override {}                              // [0] of the renderable
+    void SaveDrawData() override {}                              // [1]
 
     /** Gives the measures of the table to the game: its size, its height and that of the net. @ 0x82241EC8 */
     void PublishTableSize() const;

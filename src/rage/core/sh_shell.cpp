@@ -143,7 +143,7 @@ static void DrawDemoText(const char* text) {
 /** shShell::Start @ 0x82228F30 | size: 0x588 (was gameLoop_Init_8F30) */
 void shShell::Start(void* argument) {
     const shShellParams& params = *static_cast<const shShellParams*>(argument);
-    m_threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+    m_threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
     m_name = params.m_name;
     m_assetFolder = params.m_assetFolder;
     m_setup.Init(m_assetFolder, m_name);

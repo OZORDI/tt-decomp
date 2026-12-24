@@ -142,7 +142,7 @@ void Predict(const char* name, const vec3& position, const vec3& velocity, const
 
     const auto& ring = manager->GetCorrectedPath()->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
-        const pongLerpEntry& sample = ring.At(i);
+        const gdBallPredictSample& sample = ring.At(i);
         if (i % 5 != 0 && !sample.m_isTableBounce && !sample.m_isNetHit && i != ring.m_count - 1) {
             continue;
         }

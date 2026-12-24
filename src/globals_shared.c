@@ -23,7 +23,7 @@ int32_t g_gameLogicType = -1;  // @ 0x825C9A2C
 const float g_onFireTimes[3] = {5.0f, 1e+01f, 15.0f};   // @ 0x825C76DC
 void* g_pongMatchTiming = NULL;  // @ 0x8271A2E8
 void* g_gameBallStatePtr = NULL;  // @ 0x8271A2F4  points to a pointer to the ball
-void* g_pGlobalClock = NULL;  // @ 0x8271A304
+void* g_pTableDims = NULL;    // @ 0x8271A304
 void* g_pCamShotMgr = NULL;  // @ 0x8271A318  the camera shot manager
 void* g_pActiveCamera = NULL;  // @ 0x8271A32C  the active camera record
 int32_t g_currentInputSlot = 0;  // @ 0x82606578
@@ -189,8 +189,8 @@ void* g_pD3DDevice = NULL;       // @ 0x825EB988  the graphics device
 void* g_pGrcDeviceAlt = NULL;  // @ 0x825EBA9C
 uint32_t g_grcFormatId = 0u;  // @ 0x825E9070
 void* g_pStringTexture = NULL;  // @ 0x82606400  the only texture of the factory without a device
-void* g_locomotionAnimInstance = NULL;  // @ 0x8271A378  in fact the current texture dictionary
-TT_SAME_OBJECT(g_pTextureDictionary, g_locomotionAnimInstance);
+void* g_pCurrentTextureDictionary = NULL;  // @ 0x8271A378  in fact the current texture dictionary
+TT_SAME_OBJECT(g_pTextureDictionary, g_pCurrentTextureDictionary);
 int32_t g_screenWidth = 1;   // @ 0x825C9014
 int32_t g_screenHeight = 1;  // @ 0x825C9018
 const float g_grcRenderTargetDefaultLOD = 0.0f;  // @ 0x8202D110

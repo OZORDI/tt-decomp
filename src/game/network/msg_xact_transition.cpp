@@ -411,7 +411,7 @@ void TransitionCue::ComputeLeaveTime() {
             m_pLeaveMarker = marker;
             if (marker != nullptr) {
                 marker->m_isWaitedFor = 1;
-                const int32_t time = marker->m_unk38 != 0 ? marker->m_time : marker->m_endTime;
+                const int32_t time = marker->m_repeatsLeft != 0 ? marker->m_time : marker->m_endTime;
                 m_leaveTimeKnown = 0;
                 m_leaveTime = m_pEngine->m_updateInterval - m_playTick + time;
             }
@@ -435,8 +435,8 @@ void TransitionCue::ComputeLeaveTime() {
             if (!m_pSound->IsLooping() && !m_pSound->PlaysEventType3()) {
                 m_leaveTime = CallSlot<int32_t>(m_pSound, kSlotSoundGetEndTime) - m_playTick;
             } else {
-                m_leaveTime = m_pSound->GetLoopEndTime();
-                m_pSound->FirstPlayEventSlot24(1);
+                m_leaveTime = m_pSound->GetTimeToLoopEnd();
+                m_pSound->SetNotifyOnLoop(1);
             }
             break;
 
@@ -625,7 +625,7 @@ void TransitionCue::OnSoundDestroyed(Sound* sound) {
 
 /** TransitionCue::OnSoundLooped @ 0x82456920 | size: 0x48 */
 void TransitionCue::OnSoundLooped(Sound* sound) {
-    sound->FirstPlayEventSlot24(0);
+    sound->SetNotifyOnLoop(0);
     m_leaveTime = GetPlayTime();
     m_leaveTimeKnown = 1;
 }

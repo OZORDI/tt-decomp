@@ -70,8 +70,8 @@ void pongAttractContext::OnDraw() {
     }
 }
 
-/** pongAttractContext::OnMessage @ 0x82309FD0 | size: 0x2C, shared with the credits */
-void pongAttractContext::OnMessage(const pongMessage* message) {
+/** pongAttractContext::Process @ 0x82309FD0 | size: 0x2C, shared with the credits */
+void pongAttractContext::Process(const pongMessage* message) {
     if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_isButtonPressed = 1;
     }

@@ -23,7 +23,7 @@ public:
     void Initialize() override;                           // [23] @ 0x82422340
     void Terminate() override;                            // [24] @ 0x82422398
 
-    void OnMessage(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82422498
+    void Process(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82422498
 
     int32_t m_rallyCount = 0;                             // +0x14
     int32_t m_lastHitter = -1;                            // +0x18  who hit the ball last, by side of the table

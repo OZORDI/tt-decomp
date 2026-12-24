@@ -86,7 +86,7 @@ void HalReturnToFirmware(uint32_t routine);                /* @ 0x82585E4C */
 void RtlEnterCriticalSection(void* criticalSection);       /* @ 0x82585E0C */
 void RtlLeaveCriticalSection(void* criticalSection);       /* @ 0x82585DFC */
 int _KeTlsAlloc_thunk(void (*destructor)(void*));          /* @ 0x8242FB70 */
-void* ke_KeTlsGetValue_621C(uint32_t tlsIndex);            /* @ 0x8258621C */
+void* KeTlsGetValue_stub(uint32_t tlsIndex);               /* @ 0x8258621C (was ke_KeTlsGetValue_621C) */
 int KeTlsSetValue_stub(uint32_t tlsIndex, void* value); /* @ 0x8258622C */
 int KeTlsFree_stub(uint32_t tlsIndex);                  /* @ 0x8258624C */
 extern const char* __imp_ExLoadedCommandLine;              /* @ 0x820008D4 */
@@ -242,7 +242,7 @@ void _doexit_error(void)
 int _cinit_setup(void)
 {
     g_tls_dispatch.m_tlsAlloc = _KeTlsAlloc_thunk;
-    g_tls_dispatch.m_tlsGetValue = ke_KeTlsGetValue_621C;
+    g_tls_dispatch.m_tlsGetValue = KeTlsGetValue_stub;
     g_tls_dispatch.m_tlsSetValue = KeTlsSetValue_stub;
     g_tls_dispatch.m_tlsFree = KeTlsFree_stub;
 
@@ -270,7 +270,7 @@ int _cinit_setup(void)
 
     fiberContext->m_randSeed = 1;
     fiberContext->m_exceptionActions = kExceptionActionTable;
-    fiberContext->m_threadId = (uint32_t)(uintptr_t)_crt_tls_fiber_setup();
+    fiberContext->m_threadId = (uint32_t)(uintptr_t)GetCurrentThreadId();
     fiberContext->m_threadHandle = -1;
 
     g_cinit_list_node.m_callback = _crt_tls_callback;
@@ -390,7 +390,7 @@ void __mainCRTStartup(void)
     _initterm_e2(1);
 
     /* Nonzero: the title cannot run with the console's video settings. */
-    if (_check_xdk_version() != 0) {
+    if (_check_pal50_display() != 0) {
         _doexit_entry();
         XamLoaderTerminateTitle();
         return;

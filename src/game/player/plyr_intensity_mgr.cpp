@@ -292,8 +292,8 @@ float plyrIntensityMgr::GetMatchProgress() const {
 
 // ── From messages to events ──────────────────────────────────────────────
 
-/** plyrIntensityMgr::OnMessage [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
-void plyrIntensityMgr::OnMessage(const pongMessage* message) {
+/** plyrIntensityMgr::Process [1] @ 0x8219C528 | size: 0x88 (was atSingleton_rtti_92D4_1) */
+void plyrIntensityMgr::Process(const pongMessage* message) {
     if (MatchSlots()->m_trainingType > 0 || static_cast<const pongShell*>(g_pShell)->m_bClearColor)
         return;
     DetectEvents(message);

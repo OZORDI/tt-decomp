@@ -144,11 +144,11 @@ mshStrip** mshStripList::ChooseNext(const mshVertexCache& cache) {
 }
 
 // ---------------------------------------------------------------------------
-// mshTriangleNeighbours
+// mshTriangleNeighbors
 // ---------------------------------------------------------------------------
 
-/** mshTriangleNeighbours::mshTriangleNeighbours @ 0x82135648 | size: 0x170 (was cmOperatorCtor_5648_w) */
-mshTriangleNeighbours::mshTriangleNeighbours(int count, const uint16_t* pIndices)
+/** mshTriangleNeighbors::mshTriangleNeighbors @ 0x82135648 | size: 0x170 (was cmOperatorCtor_5648_w) */
+mshTriangleNeighbors::mshTriangleNeighbors(int count, const uint16_t* pIndices)
     : m_count(count), m_pIndices(pIndices) {
     m_pMarks = new int32_t[static_cast<uint32_t>(count)];
     m_pEntries = new Entry[static_cast<uint32_t>(count)];
@@ -157,25 +157,25 @@ mshTriangleNeighbours::mshTriangleNeighbours(int count, const uint16_t* pIndices
             triangle = -1;
         }
     }
-    // For now a bit for each edge whose neighbour is known.
+    // For now a bit for each edge whose neighbor is known.
     std::memset(m_pMarks, 0, m_count * sizeof(int32_t));
     for (int triangle = 0; triangle < count; ++triangle) {
         for (int edge = 0; edge < 3; ++edge) {
             if ((m_pMarks[triangle] & (1 << edge)) == 0) {
-                FindNeighbour(triangle, edge);
+                FindNeighbor(triangle, edge);
             }
         }
     }
     std::memset(m_pMarks, 0, m_count * sizeof(int32_t));
 }
 
-mshTriangleNeighbours::~mshTriangleNeighbours() {
+mshTriangleNeighbors::~mshTriangleNeighbors() {
     delete[] m_pMarks;
     delete[] m_pEntries;
 }
 
-/** mshTriangleNeighbours::FindNeighbour @ 0x821354D0 | size: 0x178 (was cmOperatorCtor_54D0_wrh) */
-void mshTriangleNeighbours::FindNeighbour(int triangle, int edge) {
+/** mshTriangleNeighbors::FindNeighbor @ 0x821354D0 | size: 0x178 (was cmOperatorCtor_54D0_wrh) */
+void mshTriangleNeighbors::FindNeighbor(int triangle, int edge) {
     constexpr int kAllEdges = 7;
     const int start = GetIndex(triangle, edge);
     const int end = GetIndex(triangle, edge + 1);
@@ -184,7 +184,7 @@ void mshTriangleNeighbours::FindNeighbour(int triangle, int edge) {
             continue;
         }
         for (int otherEdge = 0; otherEdge < 3; ++otherEdge) {
-            // The neighbour has the edge in the opposite direction.
+            // The neighbor has the edge in the opposite direction.
             if (GetIndex(other, otherEdge) == end && GetIndex(other, otherEdge + 1) == start) {
                 m_pEntries[triangle].m_triangle[edge] = other;
                 m_pEntries[triangle].m_edge[edge] = otherEdge;
@@ -198,18 +198,18 @@ void mshTriangleNeighbours::FindNeighbour(int triangle, int edge) {
     }
 }
 
-/** mshTriangleNeighbours::CountFree @ 0x82134490 | size: 0xA4 (was atSingleton_4490_2hr) */
-int mshTriangleNeighbours::CountFree(int triangle) const {
+/** mshTriangleNeighbors::CountFree @ 0x82134490 | size: 0xA4 (was atSingleton_4490_2hr) */
+int mshTriangleNeighbors::CountFree(int triangle) const {
     int count = 0;
-    for (const int32_t neighbour : m_pEntries[triangle].m_triangle) {
-        count += IsFree(neighbour);
+    for (const int32_t neighbor : m_pEntries[triangle].m_triangle) {
+        count += IsFree(neighbor);
     }
     return count;
 }
 
-/** mshTriangleNeighbours::Follow @ 0x82134538 | size: 0x39C (was atSingleton_4538_h) */
-int mshTriangleNeighbours::Follow(int triangle, int edge, int maxIndexCount, int* pTurnCount, bool turnsForFewerFree,
-                                  bool turnsAtEnd, int winding, int* pTriangles) {
+/** mshTriangleNeighbors::Follow @ 0x82134538 | size: 0x39C (was atSingleton_4538_h) */
+int mshTriangleNeighbors::Follow(int triangle, int edge, int maxIndexCount, int* pTurnCount, bool turnsForFewerFree,
+                                 bool turnsAtEnd, int winding, int* pTriangles) {
     *pTurnCount = 0;
     if (m_pMarks[triangle] != 0) {
         return 0;
@@ -271,9 +271,9 @@ int mshTriangleNeighbours::Follow(int triangle, int edge, int maxIndexCount, int
     return triangleCount;
 }
 
-/** mshTriangleNeighbours::WriteIndices @ 0x821348D8 | size: 0x334 (was atSingleton_48D8_2h_48D8_1) */
-int mshTriangleNeighbours::WriteIndices(int winding, int triangleCount, const int* pTriangles,
-                                        uint16_t* pStrip) const {
+/** mshTriangleNeighbors::WriteIndices @ 0x821348D8 | size: 0x334 (was atSingleton_48D8_2h_48D8_1) */
+int mshTriangleNeighbors::WriteIndices(int winding, int triangleCount, const int* pTriangles,
+                                       uint16_t* pStrip) const {
     int  indexCount = 0;
     int  from = -1;  // the edge that leads into the triangle
     bool isForward = winding != 0;
@@ -306,17 +306,17 @@ int mshTriangleNeighbours::WriteIndices(int winding, int triangleCount, const in
     return indexCount;
 }
 
-/** mshTriangleNeighbours::FindStrips @ 0x82135138 | size: 0x394 (was atSingleton_5138) */
-void mshTriangleNeighbours::FindStrips(mshStripList& strips, int maxIndexCount, bool turnsForFewerFree,
-                                       bool turnsAtEnd, bool alternatesWinding) {
+/** mshTriangleNeighbors::FindStrips @ 0x82135138 | size: 0x394 (was atSingleton_5138) */
+void mshTriangleNeighbors::FindStrips(mshStripList& strips, int maxIndexCount, bool turnsForFewerFree,
+                                      bool turnsAtEnd, bool alternatesWinding) {
     uint16_t* const indices = new uint16_t[kMaxStripIndexCount + 1];
     int* const triangles = new int[kMaxStripIndexCount + 1];
     std::memset(m_pMarks, 0, m_count * sizeof(int32_t));
 
     int winding = 1;
     for (;;) {
-        // Starts with the triangle that has the fewest free neighbours. Of several, the one with the fewest turns for
-        // the length of its strip is taken. Triangles without any free neighbour come last.
+        // Starts with the triangle that has the fewest free neighbors. Of several, the one with the fewest turns for
+        // the length of its strip is taken. Triangles without any free neighbor come last.
         int   leastFree = INT_MAX;
         float leastTurns = 2.0f;
         int   start = 0;
@@ -376,11 +376,11 @@ void mshTriangleNeighbours::FindStrips(mshStripList& strips, int maxIndexCount, 
 }
 
 /**
- * mshTriangleNeighbours::JoinStrips @ 0x82134E90 | size: 0x228 (was cmOperatorCtor_4E90_w)
+ * mshTriangleNeighbors::JoinStrips @ 0x82134E90 | size: 0x228 (was cmOperatorCtor_4E90_w)
  *
  * Triangles without area lead from one strip to the next.
  */
-uint32_t mshTriangleNeighbours::JoinStrips(mshStripList& strips, uint16_t** ppIndices) const {
+uint32_t mshTriangleNeighbors::JoinStrips(mshStripList& strips, uint16_t** ppIndices) const {
     uint32_t capacity = strips.m_count * 3 + 2;
     for (uint32_t i = 0; i < strips.m_count; ++i) {
         capacity += strips.m_pStrips[i]->m_indexCount;
@@ -426,10 +426,10 @@ uint32_t mshMakeStrip(int triangleCount, const uint16_t* pIndices, int /*unused1
         return 0;
     }
     *ppStrip = nullptr;
-    mshTriangleNeighbours neighbours(triangleCount, pIndices);
+    mshTriangleNeighbors neighbors(triangleCount, pIndices);
     mshStripList* const strips = new mshStripList(static_cast<uint32_t>(triangleCount));
-    neighbours.FindStrips(*strips, kMaxStripIndexCount, false, true, true);
-    const uint32_t indexCount = neighbours.JoinStrips(*strips, ppStrip);
+    neighbors.FindStrips(*strips, kMaxStripIndexCount, false, true, true);
+    const uint32_t indexCount = neighbors.JoinStrips(*strips, ppStrip);
     delete strips;
     return indexCount;
 }

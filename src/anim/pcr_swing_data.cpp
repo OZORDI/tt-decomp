@@ -546,7 +546,7 @@ void pcrSwingMissRangeHeading::Prepare(const vec3* creatureMatrix) {
  * The angle is measured on the ground from the direction -Z of the creature;
  * it is negative where the cross product points down. The score is not set.
  */
-bool pcrSwingMissRangeHeading::Contains(const pongLerpEntry* ball, float* /*outScore*/) const {
+bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* /*outScore*/) const {
     const vec3& origin = m_creatureMatrix[3];
     alignas(16) const vec3 toBall = { ball->m_position.x - origin.x, 0.0f,
                                       ball->m_position.z - origin.z, 0.0f };
@@ -570,7 +570,7 @@ bool pcrSwingMissRangeSphere::IsType(uint32_t typeId) const {
 
 /** pcrSwingMissRangeSphere::RegisterFields @ 0x820EC290 | size: 0x64 */
 void pcrSwingMissRangeSphere::RegisterFields() {
-    RegisterSerializedField(this, "Center", &m_centre, &g_vectorFieldType, 0);
+    RegisterSerializedField(this, "Center", &m_center, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "Radius", &m_radius, &g_floatFieldType, 0);
 }
 
@@ -581,15 +581,15 @@ const char* pcrSwingMissRangeSphere::GetTypeName() const {
 
 /** pcrSwingMissRangeSphere::Prepare @ 0x820EC158 | size: 0xA0 */
 void pcrSwingMissRangeSphere::Prepare(const vec3* creatureMatrix) {
-    m_worldCentre = m_centre;
-    TransformPointInPlace(&m_worldCentre, creatureMatrix);
+    m_worldCenter = m_center;
+    TransformPointInPlace(&m_worldCenter, creatureMatrix);
     m_radiusSquared = m_radius * m_radius;
 }
 
 /** pcrSwingMissRangeSphere::Contains @ 0x820EC1F8 | size: 0x50. The score is the distance squared. */
-bool pcrSwingMissRangeSphere::Contains(const pongLerpEntry* ball, float* outScore) const {
-    const vec3 d = { m_worldCentre.x - ball->m_position.x, m_worldCentre.y - ball->m_position.y,
-                     m_worldCentre.z - ball->m_position.z, 0.0f };
+bool pcrSwingMissRangeSphere::Contains(const gdBallPredictSample* ball, float* outScore) const {
+    const vec3 d = { m_worldCenter.x - ball->m_position.x, m_worldCenter.y - ball->m_position.y,
+                     m_worldCenter.z - ball->m_position.z, 0.0f };
     *outScore = d.x * d.x + d.y * d.y + d.z * d.z;
     return *outScore <= m_radiusSquared;
 }
@@ -648,7 +648,7 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
     auto& ring = g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
     int samples = 0;
     for (int32_t i = ring.m_count - 1; i > 0; --i) {
-        const pongLerpEntry& ball = ring.At(i);
+        const gdBallPredictSample& ball = ring.At(i);
         const float timeLeft = ball.m_time - MatchTime();
         if (timeLeft > latest)
             continue;
@@ -687,7 +687,7 @@ bool pcrSwingMissData::IsStartBlocked(const vec3* creatureMatrix) const {
 }
 
 /** pcrSwingMissData::FillPlan @ 0x820E80C0 | size: 0x198 */
-void pcrSwingMissData::FillPlan(SwingPlan* plan, const pongLerpEntry* ball, float score) const {
+void pcrSwingMissData::FillPlan(SwingPlan* plan, const gdBallPredictSample* ball, float score) const {
     plan->Clear();
     plan->m_snapshot.CopyFrom(*ball);
 
@@ -701,7 +701,7 @@ void pcrSwingMissData::FillPlan(SwingPlan* plan, const pongLerpEntry* ball, floa
     plan->m_timeUntilStart    = -__builtin_fmaf(static_cast<float>(contact), kFrameTime,
                                                 -(plan->m_snapshot.m_time - MatchTime()));
     plan->m_contactPosition = ball->m_position;
-    pongLerpQueue_UpdateFlags(plan, ball->m_time - MatchTime());
+    SwingPlan_UpdateInTime(plan, ball->m_time - MatchTime());
 
     plan->m_score   = score;
     plan->m_hitZone = static_cast<uint8_t>(m_hitZone);
@@ -800,7 +800,7 @@ bool pcrSwingAbortSet::FindZone(const vec3* creatureMatrix, int32_t* outZone, fl
         return false;
 
     *outTime = path->m_outcome.m_time;
-    const int32_t index = BallPath_FindNearestIndex(path, path->m_outcome.m_time);
+    const int32_t index = gdBallPredictData_FindNearestIndex(path, path->m_outcome.m_time);
     const vec3* ball = index > 0 ? &path->m_queue.m_ring.At(index).m_position
                                  : &(*g_gameBallStatePtr)->Position();
     *outZone = ClassifyBall(creatureMatrix, ball);
@@ -845,7 +845,7 @@ void pcrSwingAbortSet::FillPlan(SwingPlan* plan, const pcrSwingAbortData* data, 
     plan->m_snapshot.Clear();
     plan->m_snapshot.m_time = time;
     plan->m_contactPosition = {};
-    pongLerpQueue_UpdateFlags(plan, time - MatchTime());
+    SwingPlan_UpdateInTime(plan, time - MatchTime());
 
     const int32_t frames = FrameCount(data->m_clip);
     const int16_t frame  = static_cast<int16_t>(data->m_anticipationFrame);

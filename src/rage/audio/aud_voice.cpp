@@ -150,7 +150,7 @@ void audVoiceSfx::SetPitch(float pitch) {
     Send(kAudSfxSetPitch, audOctavesToCents(audRatioToOctaves(pitch)));
 }
 
-/** audVoiceSfx::SetPan @ 0x82163868 | size: 0xAC — sends an angle in degrees: 0 for the centre, 90 for full right. */
+/** audVoiceSfx::SetPan @ 0x82163868 | size: 0xAC — sends an angle in degrees: 0 for the center, 90 for full right. */
 void audVoiceSfx::SetPan(float pan) {
     const float clamped = audClampPan(pan);
     const float degrees = clamped >= 0.0f ? clamped * 90.0f : clamped * 90.0f + 360.0f;

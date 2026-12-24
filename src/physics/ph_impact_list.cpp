@@ -26,7 +26,7 @@ inline phVec4 Negate(const phVec4& v) {
 
 /** @ 0x82411168 | size: 0xB0. Friction, restitution and the solver fields start at zero. */
 void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32_t elementB, float depth,
-                  const phVec4* positionA, const phVec4* positionB, const phVec4* normal, uint8_t unk5C) {
+                  const phVec4* positionA, const phVec4* positionB, const phVec4* normal, uint8_t isContact) {
     const phVec4 zero = {0.0f, 0.0f, 0.0f, 0.0f};
     impact->m_kind = kind;
     impact->m_element[0] = elementA;
@@ -35,7 +35,7 @@ void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32
     impact->m_position[0] = *positionA;
     impact->m_position[1] = *positionB;
     impact->m_normal = *normal;
-    impact->m_isContact = unk5C;
+    impact->m_isContact = isContact;
     impact->m_friction = 0.0f;
     impact->m_restitution = 0.0f;
     impact->m_impulse = zero;
@@ -160,19 +160,19 @@ void phImpactList_Reverse(phImpactListLayout* list, int firstImpact) {
     }
 }
 
-/** @ 0x822946B8 | size: 0xD8. Returns true once the list is full. `unk60` may be null. */
+/** @ 0x822946B8 | size: 0xD8. Returns true once the list is full. `impulse` may be null. */
 bool phImpactList_Add(phImpactListLayout* list, const phVec4* positionA, const phVec4* positionB, const phVec4* normal,
-                      float depth, uint32_t kind, int32_t elementA, int32_t elementB, const phVec4* unk60,
-                      uint8_t unk5C) {
+                      float depth, uint32_t kind, int32_t elementA, int32_t elementB, const phVec4* impulse,
+                      uint8_t isContact) {
     if (list->m_count >= kMaxImpacts) {
         if (g_phCollisionFlags & 0x200) {
             rage_DebugLog("The maximum number of impacts in the impact list was exceeded.");
         }
         return true;
     }
-    phImpact_Set(&list->m_impacts[list->m_count], kind, elementA, elementB, depth, positionA, positionB, normal, unk5C);
-    if (unk60 != nullptr) {
-        list->m_impacts[list->m_count].m_impulse = *unk60;
+    phImpact_Set(&list->m_impacts[list->m_count], kind, elementA, elementB, depth, positionA, positionB, normal, isContact);
+    if (impulse != nullptr) {
+        list->m_impacts[list->m_count].m_impulse = *impulse;
     }
     list->m_count++;
     return list->m_count == kMaxImpacts;

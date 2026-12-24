@@ -356,7 +356,7 @@ void gdLevelData::RegisterFields() {
     RegisterSerializedField(this, "PostDofParamters", &m_postDofParamters, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "PostChooseTechnique", &m_postChooseTechnique, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "PostShowRenderTargets", &m_bPostShowRenderTargets, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "PostShowRenderTargets", &m_unk1705, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "PostShowRenderTargets", &m_bAdaptsLuminance, &g_boolFieldType, 0);
     RegisterSerializedField(this, "PostChoose10bit", &m_bPostChoose10bit, &g_boolFieldType, 0);
     RegisterSerializedField(this, "BallColor", &m_ballColor, &g_vector4FieldType, 0);
 }

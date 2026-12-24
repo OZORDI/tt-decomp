@@ -55,9 +55,9 @@ public:
     /** Reads the looks and the textures. @ 0x82389AC8 */
     static void LoadTuning();
 
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x82389C50
-    void Draw(int bucket) override;                         // [0] of the renderable, @ 0x8238A488
-    void OnAdded() override;                                // [1] of the renderable, @ 0x8238A328
+    void Process(const pongMessage* message) override;    // [1] @ 0x82389C50
+    void Render(int bucket) override;                         // [0] of the renderable, @ 0x8238A488
+    void SaveDrawData() override;                                // [1] of the renderable, @ 0x8238A328
 
     fxBallSplash2D* Reset();           // @ 0x82389BD8
     void Update();                     // @ 0x82389FD8
@@ -83,6 +83,6 @@ public:
     /** Reads the color, the scale and the texture, which nothing uses. @ 0x8238A968 */
     static void LoadTuning();
 
-    void Draw(int) override {}    // [0]
-    void OnAdded() override;      // [1] @ 0x8238AA68
+    void Render(int) override {}    // [0]
+    void SaveDrawData() override;      // [1] @ 0x8238AA68
 };

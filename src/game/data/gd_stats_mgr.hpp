@@ -44,7 +44,7 @@ public:
 
     gdStatsMgr();                                                           //     @ 0x821E15B0
     ~gdStatsMgr() override;                                                 // [0] @ 0x821E17B0 (body 0x821E1800; from mcFileSegment: 0x821CAD48); of atSingleton @ 0x821CAA28; second base @ 0x821E7548
-    void OnMessage(const pongMessage* message) override;                    // [1] @ 0x821E22E0
+    void Process(const pongMessage* message) override;                    // [1] @ 0x821E22E0
 
     void StoreProfile(int controller) override;                             // segment [1] @ 0x821E6A30
     void RestoreProfile(int controller) override;                           // segment [2] @ 0x821E6F38
@@ -105,7 +105,7 @@ private:
     void OnShotLanded();                            // @ 0x821E6868
 
     /** Finds the character with the most matches of a kind, for one of the values 30 to 32 of the general group. */
-    void UpdateFavourite(int value, int controller);    // @ 0x821E7458
+    void UpdateFavorite(int value, int controller);     // @ 0x821E7458
 
     /* Expanded inline in the original. */
     gdStatValue* GetValue(int controller, Group group, int value) const {

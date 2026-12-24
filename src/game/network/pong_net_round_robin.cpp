@@ -633,9 +633,9 @@ void PongNetRoundRobinCoordinator::WriteEightPlayerWin(Gamer* gamer) {
 /** PongNetRoundRobinCoordinator::WriteLoss @ 0x823A1288 | size: 0x320 */
 void PongNetRoundRobinCoordinator::WriteLoss(Gamer* gamer) {
     TournamentStatsFor<live::kTournamentYearLosses> year;
-    TournamentStatsFor<live::kTournamentYearUnk19> unusedYear;   // the original does not send these two
+    TournamentStatsFor<live::kTournamentYearWinPercent> unusedYear;  // the original does not send these two
     TournamentStatsFor<live::kTournamentWeekLosses> week;
-    TournamentStatsFor<live::kTournamentWeekUnk20> unusedWeek;
+    TournamentStatsFor<live::kTournamentWeekWinPercent> unusedWeek;
     LogTotals(*gamer);
     const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
     const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);
@@ -688,9 +688,9 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
         return;
     }
     TournamentStatsFor<live::kTournamentYearLosses> yearLosses;
-    TournamentStatsFor<live::kTournamentYearQuits> yearQuits;
+    TournamentStatsFor<live::kTournamentYearDnf> yearQuits;
     TournamentStatsFor<live::kTournamentWeekLosses> weekLosses;
-    TournamentStatsFor<live::kTournamentWeekQuits> weekQuits;
+    TournamentStatsFor<live::kTournamentWeekDnf> weekQuits;
     LogTotals(*gamer);
     const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
     const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);

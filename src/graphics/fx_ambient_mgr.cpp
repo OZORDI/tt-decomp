@@ -264,8 +264,8 @@ void fxAmbientMgr::Draw() {
 
 // ── Messages ────────────────────────────────────────────────────────────────
 
-/** fxAmbientMgr::OnMessage @ 0x8237E518 | size: 0x114 (was fxAmbientMgr_rtti_A980_1) */
-void fxAmbientMgr::OnMessage(const pongMessage* pMessage) {
+/** fxAmbientMgr::Process @ 0x8237E518 | size: 0x114 (was fxAmbientMgr_rtti_A980_1) */
+void fxAmbientMgr::Process(const pongMessage* pMessage) {
     if (pMessage->m_id == msgGame::kEnterPreGame) {
         for (int player = 0; player < 2; ++player) {
             SetSide(m_pCharacterAmbients[player], g_pGameData->m_bFarSide[player]);

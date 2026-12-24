@@ -233,7 +233,7 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
     }
 }
 
-/** hudPause::Draw @ 0x82314018 | size: 0x20 */
+/** hudPause::Render @ 0x82314018 | size: 0x20 */
 void hudPause::Draw() {
     if (m_bVisible) {
         m_sortKey = kSortKey;

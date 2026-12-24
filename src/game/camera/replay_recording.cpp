@@ -45,12 +45,12 @@ void PushSample(Ring* pRing, const Sample& sample) {
 }  // namespace
 
 /** Closes the gap that a point leaves. @ 0x821CE910 | size: 0x11C (was game_E910) */
-void pongLerpPoint_RemoveAt(pongLerpPointRing* pRing, int32_t index) {
+void replayBallRing_RemoveAt(replayBallRing* pRing, int32_t index) {
     for (int32_t i = index + 1; i < pRing->m_count; i++) {
         pRing->At(i - 1).CopyFrom(pRing->At(i));
     }
     pRing->m_count--;
-    pRing->m_writeIndex = pRing->m_writeIndex == 0 ? pongLerpPointRing::kCapacity - 1 : pRing->m_writeIndex - 1;
+    pRing->m_writeIndex = pRing->m_writeIndex == 0 ? replayBallRing::kCapacity - 1 : pRing->m_writeIndex - 1;
 }
 
 /** replayPlayerTrack::Push @ 0x821CEE38 | size: 0xA4 (was game_EE38) */
@@ -95,26 +95,26 @@ void gdReplayMgr::RecordJudgeSample(const void* pClip, float clipTime) {
 void gdReplayMgr::PurgeReplaySampleBallAfterTime(float time) {
     int dropCount = 0;
     while (m_ball.m_ring.m_count != 0 && m_ball.m_ring.At(m_ball.m_ring.m_count - 1).m_time > time) {
-        pongLerpPoint_RemoveAt(&m_ball.m_ring, m_ball.m_ring.m_count - 1);
+        replayBallRing_RemoveAt(&m_ball.m_ring, m_ball.m_ring.m_count - 1);
         dropCount++;
     }
     rage_DebugLog("gdReplayMgr::PurgeReplaySampleBallAfterTime(%f) - dropped %d samples", time, dropCount);
 }
 
 /** gdReplayMgr::RecordBallPoint @ 0x821CD0F8 | size: 0x6C (was util_D0F8) */
-void gdReplayMgr::RecordBallPoint(const pongLerpPoint* pPoint) {
-    if (m_ball.m_ring.m_count == pongLerpPointRing::kCapacity) {
+void gdReplayMgr::RecordBallPoint(const replayBallSample* pPoint) {
+    if (m_ball.m_ring.m_count == replayBallRing::kCapacity) {
         m_ball.m_ring.PopFront();
     }
-    pongLerpPoint_InsertByTime(&m_ball.m_ring, pPoint);
+    replayBallRing_InsertByTime(&m_ball.m_ring, pPoint);
 }
 
 /** gdReplayMgr::RecordNetSample @ 0x821CD248 | size: 0x64 (was game_D248) */
-void gdReplayMgr::RecordNetSample(const pongLerpWords* pSample) {
-    if (m_net.m_ring.m_count == pongLerpWordRing::kCapacity) {
+void gdReplayMgr::RecordNetSample(const replayNetSample* pSample) {
+    if (m_net.m_ring.m_count == replayNetRing::kCapacity) {
         m_net.m_ring.PopFront();
     }
-    pongLerpWords_InsertByTime(&m_net.m_ring, pSample);
+    replayNetRing_InsertByTime(&m_net.m_ring, pSample);
 }
 
 /** gdReplayMgr::RecordPlayer @ 0x821CD460 | size: 0x198 (was game_D460) */

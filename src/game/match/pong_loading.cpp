@@ -264,7 +264,7 @@ void pongLoadingContext::LoadLevel() {
     static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
     for (const PlayerView* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
         if (player != nullptr) {
-            const PlayerView::Unk1C4::Model* const model = player->m_creature->m_pModel;
+            const PlayerView::CreatureView::Model* const model = player->m_creature->m_pModel;
             BindTextures(model != nullptr ? model->m_pDrawable : nullptr);
             BindTextures(player->m_pPaddle->m_pDrawable);
         }

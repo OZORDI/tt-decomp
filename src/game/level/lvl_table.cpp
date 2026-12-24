@@ -56,7 +56,7 @@ bool IsReplayPlaying() {
 }
 
 const pongTableDims& Table() {
-    return *static_cast<const pongTableDims*>(g_pGlobalClock);
+    return *static_cast<const pongTableDims*>(g_pTableDims);
 }
 
 /** The ball that is in play, or null. */
@@ -81,7 +81,7 @@ FXLConstant ToConstant(const phVec4& v) {
 }
 
 /** The next sample of the predicted path, or null if there is no path. */
-const pongLerpEntry* GetPredictedSample() {
+const gdBallPredictSample* GetPredictedSample() {
     const auto& path = g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
     return path.m_count > 0 ? &path.At(1) : nullptr;
 }
@@ -89,16 +89,16 @@ const pongLerpEntry* GetPredictedSample() {
 /** Where the ball is in the replay or on its predicted path. */
 phVec4 GetBallPosition(const pongBallInstance& ball) {
     if (IsReplayPlaying()) {
-        return ToVector(Replay().m_ball.m_sample.m_blended);
+        return ToVector(Replay().m_ball.m_sample.m_position);
     }
-    const pongLerpEntry* const sample = GetPredictedSample();
+    const gdBallPredictSample* const sample = GetPredictedSample();
     return sample != nullptr ? ToVector(sample->m_position) : ::GetMatrix(ball).row[3];
 }
 
 /** In a replay the result has the opposite direction. */
 phVec4 GetBallVelocity() {
     if (!IsReplayPlaying()) {
-        const pongLerpEntry* const sample = GetPredictedSample();
+        const gdBallPredictSample* const sample = GetPredictedSample();
         return sample != nullptr ? ToVector(sample->m_velocity) : phVec4{};
     }
     constexpr float kSamplesPerSecond = 59.9880028f;    // @ 0x8207A388
@@ -108,7 +108,7 @@ phVec4 GetBallVelocity() {
     }
     const int32_t index = replay.FindBallSample();
     const auto& points = replay.m_ball.m_ring;
-    return (ToVector(points.At(index - 1).m_blended) - ToVector(points.At(index).m_blended)) * kSamplesPerSecond;
+    return (ToVector(points.At(index - 1).m_position) - ToVector(points.At(index).m_position)) * kSamplesPerSecond;
 }
 
 float Reciprocal(float value) {
@@ -261,13 +261,13 @@ void lvlTable::HitNet(float timeUntilHit, const vec3& position, const vec3& velo
     const float hitTime = GetMatchTiming()->m_lastTime + timeUntilHit;
     const float before  = -std::fma(timeUntilHit, g_blendCurveOffset, -hitTime);
     m_timeSinceHit = 0.0f;
-    const pongLerpWords firstSample = {before, m_strength, 0.0f};
+    const replayNetSample firstSample = {before, m_strength, 0.0f};
     if (Replay().m_state == gdReplayMgr::kRecording) {
         Replay().RecordNetSample(&firstSample);
     }
     m_strength = net.m_initialImpact;
     const float after = std::fma(timeUntilHit, 0.005f, before);     // @ 0x8202D17C
-    const pongLerpWords secondSample = {after, m_strength, m_timeSinceHit};
+    const replayNetSample secondSample = {after, m_strength, m_timeSinceHit};
     if (Replay().m_state == gdReplayMgr::kRecording) {
         Replay().RecordNetSample(&secondSample);
     }
@@ -280,7 +280,7 @@ void lvlTable::Update() {
     constexpr float kMaxBallSpeed = 8.0f;               // @ 0x8202C518
 
     const float timeStep =
-        IsReplayPlaying() ? gdGameData_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate : g_cm_frameTime;
+        IsReplayPlaying() ? gdReplayMgr_GetPlaybackSpeed(&Replay()) / Shell().m_fRefreshRate : g_cm_frameTime;
     m_timeSinceHit += timeStep;
     if (!Shell().m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive) {
         UpdateStrength(timeStep);
@@ -325,7 +325,7 @@ void lvlTable::UpdateStrength(float timeStep) {
         m_strength -= rate * rate * timeStep;
     }
     if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_initialImpact) {
-        pongLerpWords sample;
+        replayNetSample sample;
         sample.m_strength = m_strength;
         sample.m_timeSinceHit = m_timeSinceHit;
         sample.m_time     = GetMatchTiming()->m_lastTime;
@@ -508,8 +508,8 @@ void lvlTable::SlowBallBehindTable(const pongBallInstance& ball) {
 
 // ── Drawing ─────────────────────────────────────────────────────────────────
 
-/** lvlTable::Draw @ 0x822432A0 | size: 0x108. The net does not write to the depth buffer. */
-void lvlTable::Draw(int bucket) {
+/** lvlTable::Render @ 0x822432A0 | size: 0x108. The net does not write to the depth buffer. */
+void lvlTable::Render(int bucket) {
     if (m_pObject == 0) {
         return;
     }

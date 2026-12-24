@@ -52,7 +52,8 @@ const int kMaxImpacts = 96;
 struct phImpactListLayout {
     int32_t  m_count;               // +0x0000
     int32_t  m_firstOfPair;         // +0x0004  new impacts are compared with the ones from here on
-    uint8_t  m_unk08[8];            // +0x0008
+    uint8_t  m_withPaths;           // +0x0008  the bounds are tested along their way through the step
+    uint8_t  m_unk09[7];
     phImpactLayout m_impacts[kMaxImpacts];  // +0x0010
     uint32_t m_pMatrix[2];          // +0x4210  phMat44 of A and B
     uint32_t m_unk4218[2];          // +0x4218
@@ -68,7 +69,7 @@ static_assert(sizeof(phImpactListLayout) == 0x42B8, "phImpactListLayout");
 extern const phVec4 g_phZeroVector;  // @ 0x82606740
 
 void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32_t elementB, float depth,
-                  const phVec4* positionA, const phVec4* positionB, const phVec4* normal, uint8_t unk5C);  // @ 0x82411168
+                  const phVec4* positionA, const phVec4* positionB, const phVec4* normal, uint8_t isContact);  // @ 0x82411168
 void phImpact_Reverse(phImpactLayout* impact);                                            // @ 0x82411218
 void phImpact_ToWorld(phImpactLayout* impact, const phMat44* matrix);                    // @ 0x824112E0
 void phImpact_Copy(phImpactLayout* impact, const phImpactLayout* source);                 // @ 0x82294AB8
@@ -79,8 +80,8 @@ void phImpactList_SwapObjects(phImpactListLayout* list);                        
 bool phImpactList_SortByBoundType(phImpactListLayout* list);                              // @ 0x82294600
 void phImpactList_Reverse(phImpactListLayout* list, int firstImpact);                     // @ 0x82294650
 bool phImpactList_Add(phImpactListLayout* list, const phVec4* positionA, const phVec4* positionB, const phVec4* normal,
-                      float depth, uint32_t kind, int32_t elementA, int32_t elementB, const phVec4* unk60,
-                      uint8_t unk5C);                                                     // @ 0x822946B8
+                      float depth, uint32_t kind, int32_t elementA, int32_t elementB, const phVec4* impulse,
+                      uint8_t isContact);                                                 // @ 0x822946B8
 bool phImpactList_IsFull(const phImpactListLayout* list);                                 // @ 0x82294790
 bool phImpactList_AddCulled(phImpactListLayout* list, int partA, int cull, const phVec4* positionA,
                             const phVec4* positionB, const phVec4* normal, float depth, uint32_t kind, int32_t elementA,

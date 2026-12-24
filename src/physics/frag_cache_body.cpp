@@ -604,7 +604,7 @@ void fragCacheEntry::ConstrainRoot() {
         memory != nullptr ? new (memory) phConstrainedCollider : nullptr;
     m_state.m_pCollider = AddressOf(collider);
 
-    // It turns about its origin, not about its centre of gravity.
+    // It turns about its origin, not about its center of gravity.
     phBound* bound = phGuestPtr<phBound>(m_archetype.m_pBound);
     const phVec4 cgOffset = bound->m_cgOffset;
     bound->m_hasCGOffset = true;

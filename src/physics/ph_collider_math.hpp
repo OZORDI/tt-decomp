@@ -58,7 +58,7 @@ inline void phTransposeRotation(phMat44* out, const phMat44& m) {
 }
 
 /**
- * Velocity change that turning gives the point at `offsetA` from the centre for a
+ * Velocity change that turning gives the point at `offsetA` from the center for a
  * unit impulse at `offsetB`. Part of phCollider::GetInvMassMatrix and
  * phConstrainedCollider::GetTurnResponse. Row 3 is not written.
  */

@@ -292,7 +292,7 @@ template <class Bound> struct phBoundTreeCode {
         const phMat44* matrix = phGuestPtr<phMat44>(impacts->m_pMatrix[0]);
         const phMat44* otherMatrix = phGuestPtr<phMat44>(impacts->m_pMatrix[1]);
         const phMat44* otherLastMatrix = &impacts->m_lastMatrix[1];
-        const bool withPaths = impacts->m_unk08[0] != 0;
+        const bool withPaths = impacts->m_withPaths != 0;
         const phVec4 center =
             phTree_ToLocal(*matrix, phTransformPoint(*otherMatrix, other->m_centroidOffset));
         bound->ListNear(otherMatrix, otherLastMatrix, other, matrix, &center, true);

@@ -320,9 +320,9 @@ void gdStatsMgr::RestoreProfile(int controller) {
         }
     }
 
-    UpdateFavourite(gdStatsOfflineGeneral::VALUE_MOST_CHOSEN, controller);
-    UpdateFavourite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_WON, controller);
-    UpdateFavourite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_LOST, controller);
+    UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_CHOSEN, controller);
+    UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_WON, controller);
+    UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_LOST, controller);
     PostGameMessage(msgUI::kStatsChanged, kMessageTargetsStats, 1, &controller);
 }
 

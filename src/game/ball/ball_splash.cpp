@@ -189,12 +189,12 @@ __attribute__((always_inline)) inline void fxBallSplash2D::StartMark(int mark) {
 }
 
 /**
- * fxBallSplash2D::OnMessage @ 0x82389C50 | size: 0x384 (was fxBallSplash2D_rtti_7198_1)
+ * fxBallSplash2D::Process @ 0x82389C50 | size: 0x384 (was fxBallSplash2D_rtti_7198_1)
  *
  * The mark before the paddle gets the spin of the ball as it is now, the one on
  * the table the spin it has after the bounce.
  */
-void fxBallSplash2D::OnMessage(const pongMessage* message) {
+void fxBallSplash2D::Process(const pongMessage* message) {
     enum { kBounceTableA = 1, kBounceTableB, kBouncePaddleA, kBouncePaddleB };
     if (message->m_id == kBouncePaddleA || message->m_id == kBouncePaddleB) {
         Mark& mark = m_marks[kPaddleMark];
@@ -277,8 +277,8 @@ void fxBallSplash2D::Update() {
     }
 }
 
-/** fxBallSplash2D::OnAdded @ 0x8238A328 | size: 0x15C (was fxBallSplash2D_rtti_71A8_1) — copies the marks for the frame. */
-void fxBallSplash2D::OnAdded() {
+/** fxBallSplash2D::SaveDrawData @ 0x8238A328 | size: 0x15C (was fxBallSplash2D_rtti_71A8_1) — copies the marks for the frame. */
+void fxBallSplash2D::SaveDrawData() {
     const uint32_t frame = g_phFrameIndex;
     vec3& velocity = m_frameVelocities[frame];
     vec3& spin     = m_frameAngularVelocities[frame];
@@ -292,8 +292,8 @@ void fxBallSplash2D::OnAdded() {
         m_frameMarks[frame][i] = m_marks[i];
 }
 
-/** fxBallSplash2D::Draw @ 0x8238A488 | size: 0x440 (was fxBallSplash2D_rtti_71A8_0) */
-void fxBallSplash2D::Draw(int) {
+/** fxBallSplash2D::Render @ 0x8238A488 | size: 0x440 (was fxBallSplash2D_rtti_71A8_0) */
+void fxBallSplash2D::Render(int) {
     if (Ball() == nullptr)
         return;
     grcSetState(grcsBlendSet, grcbsAdd);
@@ -342,8 +342,8 @@ void fxBallSplash2D::Draw(int) {
 
 // ── Shadow ──────────────────────────────────────────────────────────────────
 
-/** fxBallShadow::OnAdded @ 0x8238AA68 | size: 0x6C (was fxBallShadow_rtti_7188_1) */
-void fxBallShadow::OnAdded() {
+/** fxBallShadow::SaveDrawData @ 0x8238AA68 | size: 0x6C (was fxBallShadow_rtti_7188_1) */
+void fxBallShadow::SaveDrawData() {
     const pongBallInstance* const ball = Ball();
     if (ball == nullptr)
         return;

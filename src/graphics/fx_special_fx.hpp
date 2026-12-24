@@ -72,7 +72,7 @@ struct fxSpecialFx : sgNode, pongRenderable {
     void Update() override;                              // [27] @ 0x82427A78
     /** Adds the effects to a bucket. */
     void Draw() override;                                // [29] @ 0x82427B08
-    void Draw(int bucket) override;                      // [0] of the renderable  @ 0x82427B28
+    void Render(int bucket) override;                      // [0] of the renderable  @ 0x82427B28
 
     /** Reads the effects of a level. @ 0x82427600 */
     void LoadLevel(const char* pName, int32_t level);

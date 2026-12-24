@@ -19,7 +19,7 @@ constexpr int kSearchSteps = 13;
 
 /**
  * Finds where a rising function reaches a value: 13 halvings of [0, 1], then
- * a straight line between the two neighbours.
+ * a straight line between the two neighbors.
  */
 template <class Function>
 float FindParameter(float value, Function&& function) {

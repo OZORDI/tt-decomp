@@ -31,7 +31,7 @@ extern void* g_pPlayerMgr;                // @ 0x82606430
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
 extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)
-void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
+void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
 
 using pongGuest::CallVirtual;
 using pongGuest::FieldAt;
@@ -374,7 +374,7 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
     rage::phCollider* collider = FindActiveBall(player);
     if (collider == nullptr) {
         if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
-            gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
+            gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
         }
         collider = ActivateBall(player);
     }
@@ -456,8 +456,8 @@ void pongPlayer_Serve(pongPlayer* player) {
     const int32_t frames = FieldAt<int32_t>(serve->m_pServe, 0x1C);
     const float hitTime = serve->m_startTime + static_cast<float>(frames) * kSecondsPerFrame;
     const float timeLeft = hitTime - GetMatchTiming()->m_time;
-    player->m_unk18F0 = timeLeft;
-    player->m_unk18F4 = GetMatchTiming()->m_time;
+    player->m_serveHitDelay = timeLeft;
+    player->m_serveTossTime = GetMatchTiming()->m_time;
     pongPlayer_SetPlayMode(player, PLAY_MODE_WAITING);
 
     // Depth of the target on the side of the other player.

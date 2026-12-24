@@ -249,7 +249,7 @@ uint32_t Engine::RandomUnsigned(uint32_t minimum, uint32_t maximum) {
 Result Engine::CheckNotCallback() {
     // The original compares with an interlocked instruction on a stack
     // variable, which has no effect beyond the comparison.
-    const auto currentThread = static_cast<int32_t>(ToGuest(_crt_tls_fiber_setup()));
+    const auto currentThread = static_cast<int32_t>(ToGuest(GetCurrentThreadId()));
     return currentThread == m_callbackThread ? kCalledFromNotification : kOk;
 }
 

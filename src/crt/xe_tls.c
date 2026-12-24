@@ -30,12 +30,12 @@ int32_t GetLastError(void)
 }
 
 /**
- * game_CrtFatalExit_thunk @ 0x8242BF10 | size: 0x4 (body at 0x8242C330)
+ * Crt_SetLastNtError @ 0x8242BF10 | size: 0x4 (was game_CrtFatalExit_thunk) (body at 0x8242C330)
  *
- * Records a kernel status as the thread's last error. The name is wrong: this
- * does not end the program, and callers go on to return an error themselves.
+ * Records a kernel status as the thread's last error. Callers go on to return
+ * an error themselves.
  */
-void game_CrtFatalExit_thunk(int32_t status)
+void Crt_SetLastNtError(int32_t status)
 {
     Crt_SetLastError((int32_t)RtlNtStatusToDosError(status));
 }
@@ -88,7 +88,7 @@ int32_t VirtualFree(void* address, uint32_t size, uint32_t type)
     const int32_t status = (type & kRelease) != 0 && size != 0 ? kInvalidParameter
                                                                : NtFreeVirtualMemory(&address, &size, type, 0);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return 0;
     }
     return 1;

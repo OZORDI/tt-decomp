@@ -157,8 +157,8 @@ Result WaveEntry::GetLoops(WaveBuffer* buffer) const {
         WaveBuffer::Loop& loop = buffer->m_loops[i];
         loop.m_start = source[0];
         loop.m_length = source[1] >> 4;
-        loop.m_unk08 = (source[1] >> 2) & 3;
-        loop.m_unk09 = (source[1] & 3) + 1;
+        loop.m_subframeEnd = (source[1] >> 2) & 3;
+        loop.m_subframeSkip = (source[1] & 3) + 1;
     }
     return kOk;
 }
@@ -265,7 +265,7 @@ WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16
     m_link.m_pNext = &m_link;
     m_link.m_pPrev = &m_link;
     m_observer = kVtableWaveInstanceObserver;
-    m_unk10 = 0;
+    m_isStoppingImmediately = 0;
     m_pEngine = engine;
     m_flags &= 0x20;
     m_pBank = bank;
@@ -276,7 +276,7 @@ WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16
     m_unk30 = 0;
     m_unk34 = 0;
     m_loopCount = 0;
-    m_pNextEvent = nullptr;
+    m_pNextWave = nullptr;
     m_unk40 = 0;
     CallSlot(&bank->m_observable, 0, static_cast<void*>(&m_observer));
     return this;
@@ -288,12 +288,16 @@ WaveInstance* WaveInstance::ConstructStreaming(Engine* engine, WaveBank* bank, u
     ConstructBase(engine, bank, waveIndex, playEvent);
     m_link.m_vtable = kVtableStreamingWaveInstance;
     m_observer = kVtableWaveInstanceObserver;
-    m_unkD4 &= 0x1F;
+    m_streamFlags &= 0x1F;
     m_pBuffers[0] = nullptr;
     m_pBuffers[1] = nullptr;
     m_pLoopBuffer = nullptr;
-    std::memset(m_unk50, 0, sizeof(m_unk50));
-    std::memset(m_unk70, 0, sizeof(m_unk70));
+    m_pLastBuffer = nullptr;
+    m_readOffset = 0;
+    m_pReadBuffer = nullptr;
+    m_pPlayBuffer = nullptr;
+    m_loopPacketState = 0;
+    std::memset(m_loopPacket, 0, sizeof(m_loopPacket));
     return this;
 }
 
@@ -441,13 +445,13 @@ Result WaveBank::GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result) {
     // Reads start on a sector boundary.
     const uint32_t alignmentOffset = loopStart % GetSectorSize(this);
     buffer->m_bytesToRead = bytesToRead;
-    buffer->m_isReading = 1;
+    buffer->m_state = 1;
     buffer->m_fileOffset = loopStart - alignmentOffset;
-    buffer->m_unk64 = 0;
+    buffer->m_fileOffsetHigh = 0;
     buffer->m_alignmentOffset = alignmentOffset;
     status = CallSlot<Result>(this, kSlotReadWaveData, index, buffer);
     if (status < 0) {
-        buffer->m_isReading = 0;
+        buffer->m_state = 0;
         CallSlot(loop, 0, 1u);
         return status;
     }
@@ -459,14 +463,14 @@ Result WaveBank::GetLoopBuffer(uint16_t index, GuestPtr<WaveBuffer>* result) {
 /** WaveBuffer::Construct @ 0x8245BF40 | size: 0x60 */
 WaveBuffer* WaveBuffer::Construct() {
     std::memset(this, 0, 0x6C);
-    m_isReading = 0;
+    m_state = 0;
     m_capacity = 0;
     m_bytesToRead = 0;
     m_pMemory = nullptr;
     m_alignmentOffset = 0;
     m_unk80 = 0;
-    m_unk88 = 0;
-    m_pReading = &m_isReading;
+    m_isLast = 0;
+    m_pState = &m_state;
     return this;
 }
 
@@ -483,10 +487,10 @@ Result WaveBuffer::Allocate(uint32_t size, bool unk08) {
     if (m_pMemory == nullptr) {
         return kOutOfMemory;
     }
-    m_unk00 = 0;
+    m_pData = 0;
     m_byteCount = size;
-    m_unk08 = unk08 ? 1 : 0;
-    m_pDataField = ToGuest(&m_unk80);
+    m_loopCount = unk08 ? 1 : 0;
+    m_pContext = ToGuest(&m_unk80);
     m_capacity = size;
     return kOk;
 }

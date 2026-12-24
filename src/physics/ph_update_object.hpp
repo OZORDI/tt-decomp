@@ -32,8 +32,8 @@ public:
     /** For an object that was loaded as a resource. @ 0x8227DB78 */
     explicit phDemoObject(const rage::ResourceMap& map);
 
-    void Draw(int bucket) override;                                          // [0] @ 0x8227DA08
-    void OnAdded() override;                                                 // [1] @ 0x8227D960
+    void Render(int bucket) override;                                          // [0] @ 0x8227DA08
+    void SaveDrawData() override;                                                 // [1] @ 0x8227D960
     virtual ~phDemoObject();                                                 // [2] @ 0x8227CF50 (body 0x8227CFA0)
     virtual void Reset(rage::phLevelNew* level, rage::phSimulator* simulator);  // [3] @ 0x8227D5B0
     virtual void AddToDrawBucket(bool skipVisibilityTest);                   // [4] @ 0x8227D768
@@ -60,7 +60,7 @@ public:
     uint32_t m_pFrameMatrices;    // +0x80  one matrix per buffered frame
     uint8_t  m_isOwnedByWorld = 1;  // +0x84
     uint8_t  m_isVisible = 1;     // +0x85  DrawMatrix does nothing when 0
-    uint8_t  m_unk86 = 1;         // +0x86
+    uint8_t  m_ownsInstance = 1;  // +0x86
     uint8_t  m_unk87[9];          // +0x87
 };
 PH_CHECK_OFFSET32(phDemoObject, m_updateMode, 0x10);

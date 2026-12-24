@@ -45,10 +45,10 @@ bool IsAtRest(const phCollider* collider) {
     return sleep != nullptr && (sleep->m_state == phSleep::HELD || sleep->m_state == phSleep::ASLEEP);
 }
 
-void GetBoundSphere(const phInst* instance, phVec4* centre, float* radius) {
+void GetBoundSphere(const phInst* instance, phVec4* center, float* radius) {
     const phBound* bound = instance->Bound();
-    *centre = phTransformPoint(instance->m_matrix, bound->m_centroidOffset);
-    centre->w = bound->m_centroidOffset.x;  // not used
+    *center = phTransformPoint(instance->m_matrix, bound->m_centroidOffset);
+    center->w = bound->m_centroidOffset.x;  // not used
     *radius = bound->m_radiusAboutCentroid;
 }
 
@@ -550,10 +550,10 @@ void phSimulator::PostUpdate(float timeStep) {
  * first argument is not used.
  */
 void phSimulator::GrowSphere(void* /*unused*/, const phInst* instance, const phCollider* collider, float* radius,
-                             phVec4* centre) {
+                             phVec4* center) {
     alignas(16) const phVec4 move = instance->m_matrix.row[3] - collider->m_lastMatrix.row[3];
     *radius += sqrtf(phDot3(move, move)) * 0.5f;
-    *centre = *centre - move * 0.5f;
+    *center = *center - move * 0.5f;
 }
 
 /**
@@ -577,12 +577,12 @@ void phSimulator::TestActive() {
         }
         phInst* instance = phGuestPtr<phInst>(collider->m_pInstance);
         const uint32_t instanceIndex = instance->m_levelIndex;
-        alignas(16) phVec4 centre;
+        alignas(16) phVec4 center;
         float radius;
-        GetBoundSphere(instance, &centre, &radius);
-        GrowSphere(this, instance, collider, &radius, &centre);
+        GetBoundSphere(instance, &center, &radius);
+        GrowSphere(this, instance, collider, &radius, &center);
 
-        query.m_start = centre;
+        query.m_start = center;
         query.m_shape = PH_LEVEL_SPHERE;
         query.m_radius = radius;
         for (uint32_t other = query.m_levelIndex = Level()->FirstNear(&query);
@@ -599,13 +599,13 @@ void phSimulator::TestActive() {
             if (!CanCollide(phInst_GetArchetype(otherInstance), static_cast<const phInst*>(instance)->Archetype())) {
                 continue;
             }
-            alignas(16) phVec4 otherCentre;
+            alignas(16) phVec4 otherCenter;
             float otherRadius;
-            GetBoundSphere(otherInstance, &otherCentre, &otherRadius);
+            GetBoundSphere(otherInstance, &otherCenter, &otherRadius);
             if (isActive) {
-                GrowSphere(this, otherInstance, otherCollider, &otherRadius, &otherCentre);
+                GrowSphere(this, otherInstance, otherCollider, &otherRadius, &otherCenter);
             }
-            alignas(16) const phVec4 difference = centre - otherCentre;
+            alignas(16) const phVec4 difference = center - otherCenter;
             const float distance = otherRadius + radius;
             if (phDot3(difference, difference) < distance * distance) {
                 DoCollision(instance, otherInstance);

@@ -63,7 +63,7 @@ bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
     vec3 velocity = {};
     BallObject()->GetVelocity(reinterpret_cast<phVec4*>(&velocity));
 
-    pongLerpEntry* snapshot = static_cast<pongLerpEntry*>(outSnapshot);
+    gdBallPredictSample* snapshot = static_cast<gdBallPredictSample*>(outSnapshot);
     snapshot->m_time            = GetMatchTiming()->m_time;
     snapshot->m_position        = BallObject()->Position();
     snapshot->m_velocity        = velocity;

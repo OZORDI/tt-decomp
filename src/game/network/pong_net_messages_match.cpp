@@ -171,13 +171,13 @@ void DataRequestMessage::Write(Buffer& buffer) {
 /** DataRequestFailedMessage::Read @ 0x823BABE0 | size: 0x5C */
 void DataRequestFailedMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadS16(&m_unk08);
+    buffer.ReadS16(&m_dataId);
 }
 
 /** DataRequestFailedMessage::Write @ 0x823BAE28 | size: 0x54 */
 void DataRequestFailedMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendSigned(m_unk08, 16);
+    buffer.AppendSigned(m_dataId, 16);
 }
 
 /** DataSendMessage::Read @ 0x823BED20 | size: 0x70 */
@@ -376,12 +376,12 @@ void NextMatchMessage::Write(Buffer& buffer) {
 
 /** NextMatchSpectatorMessage::Read @ 0x823BC898 | size: 0x14 */
 void NextMatchSpectatorMessage::Read(Buffer& buffer) {
-    buffer.ReadS8(&m_unk08);
+    buffer.ReadS8(&m_spectatorIndex);
 }
 
 /** NextMatchSpectatorMessage::Write @ 0x823BC8B0 | size: 0x18 */
 void NextMatchSpectatorMessage::Write(Buffer& buffer) {
-    buffer.AppendSigned(m_unk08, 8);
+    buffer.AppendSigned(m_spectatorIndex, 8);
 }
 
 /** TournamentCompleteMessage::Read @ 0x823BC898 | size: 0x14 */

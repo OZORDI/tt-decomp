@@ -564,7 +564,7 @@ void pongCineCamMgr::UpdateShot() {
         pGovernor = m_pGovernors[kReplayGovernor];
         gdReplayMgr* const pReplay = GetReplay();
         std::memcpy(g_cameraBallPosPrev, g_cameraBallPos, sizeof(g_cameraBallPos));
-        std::memcpy(g_cameraBallPos, &pReplay->m_ball.m_sample.m_blended, sizeof(g_cameraBallPos));
+        std::memcpy(g_cameraBallPos, &pReplay->m_ball.m_sample.m_position, sizeof(g_cameraBallPos));
         g_cameraBallSpeedScale = pGovernor->m_query.window;
         UpdatePaddleHitCount(&pGovernor->m_query);
         UpdateShotMasks(&pGovernor->m_query);

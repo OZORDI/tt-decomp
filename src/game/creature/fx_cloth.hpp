@@ -72,7 +72,7 @@ public:
      * Makes a cloth of the first part of a model. The mesh is the one the model was made of; its additional data say
      * which vertices are fixed and how the others behave. `name` is not read. @ 0x820F95B0
      */
-    fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int unk64);
+    fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int movesFixedPointsFirst);
     /** For an object that was loaded as a resource. @ 0x820F9DC0 */
     explicit fxCloth(const rage::ResourceMap& map);
     ~fxCloth() override;  // [0] @ 0x820F9D70 (body 0x820FA388)
@@ -141,7 +141,7 @@ public:
     float              m_timeStep;             // +0x5C
     uint8_t            m_isRunning;            // +0x60
     uint8_t            m_pad61[3];             // +0x61
-    int32_t            m_unk64;                // +0x64  0 = the fixed points are moved during the step
+    int32_t            m_movesFixedPointsFirst;  // +0x64  0 = the fixed points are moved during the step
     int32_t            m_fixedVertexCount;     // +0x68
     grcVertexBuffer*   m_restVertices;         // +0x6C  not skinned
     char**             m_boneNames;            // +0x70  from the *.type file, never read; not set without them

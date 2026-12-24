@@ -233,8 +233,8 @@ void fxReticle::LoadTuning() {
     --g_assetManager.m_folderDepth;
 }
 
-/** fxReticle::OnMessage @ 0x823849B8 | size: 0x178 (was fxReticle_rtti_AEAC_1) */
-void fxReticle::OnMessage(const pongMessage* message) {
+/** fxReticle::Process @ 0x823849B8 | size: 0x178 (was fxReticle_rtti_AEAC_1) */
+void fxReticle::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgPlyr::kSwingAnimStart:
         if (Message_GetPlayerID(const_cast<pongMessage*>(message), 1) != m_slot) {
@@ -257,8 +257,8 @@ void fxReticle::OnMessage(const pongMessage* message) {
     }
 }
 
-/** fxReticle::Draw @ 0x82384B30 | size: 0xD0 (was fxReticle_rtti_AEBC_0) */
-void fxReticle::Draw(int) {
+/** fxReticle::Render @ 0x82384B30 | size: 0xD0 (was fxReticle_rtti_AEBC_0) */
+void fxReticle::Render(int) {
     grcState_Reset();
     SetIdentityWorldMatrix();
     SetIdentityWorldMatrix();

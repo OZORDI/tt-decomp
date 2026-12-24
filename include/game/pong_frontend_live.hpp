@@ -36,7 +36,7 @@ class pongFrontendLive : public pongMessageSink {
 public:
     pongFrontendLive();                             //     @ 0x822FBA38
     ~pongFrontendLive() override;                   // [0] @ 0x822FBCA8
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x822FD3F0
+    void Process(const pongMessage* message) override;    // [1] @ 0x822FD3F0
 
     /** Once per frame, while the movie of the front end is locked. @ 0x822FBD50 */
     void Update(hudFrontEnd* hud);

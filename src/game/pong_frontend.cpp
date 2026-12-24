@@ -205,8 +205,8 @@ void pongLeaderboardContext::OnDraw() {
     }
 }
 
-/** pongLeaderboardContext::OnMessage @ 0x82323190 | size: 0xA0 */
-void pongLeaderboardContext::OnMessage(const pongMessage* message) {
+/** pongLeaderboardContext::Process @ 0x82323190 | size: 0xA0 */
+void pongLeaderboardContext::Process(const pongMessage* message) {
     if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_bCloseAtOnce = true;
     } else if (message->m_id == msgUI::kUserSignedOffline) {
@@ -792,8 +792,8 @@ void pongFrontendContext::SetUpOnlineMatch() {
 // Messages
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongFrontendContext::OnMessage @ 0x8230EE00 | size: 0x490 */
-void pongFrontendContext::OnMessage(const pongMessage* message) {
+/** pongFrontendContext::Process @ 0x8230EE00 | size: 0x490 */
+void pongFrontendContext::Process(const pongMessage* message) {
     int32_t argument;
     switch (message->m_id) {
     case msgUI::kChallengeComplete:

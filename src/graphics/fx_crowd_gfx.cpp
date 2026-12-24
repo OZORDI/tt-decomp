@@ -118,8 +118,8 @@ void fxCrowdGfx::AddToBuckets() {
                             static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(0));
 }
 
-/** fxCrowdGfx::OnAdded @ 0x82385A40 | size: 0x70 */
-void fxCrowdGfx::OnAdded() {
+/** fxCrowdGfx::SaveDrawData @ 0x82385A40 | size: 0x70 */
+void fxCrowdGfx::SaveDrawData() {
     rage::cmMatrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
     if ((*m_pDrawable->m_lodGroup.m_pLods[0])[0]->m_flags & grmModel::kMeshIsSkinned) {
         AnimSkeleton_GetSkinMatrices(m_pSkeleton, reinterpret_cast<float (*)[16]>(pMatrices));
@@ -128,8 +128,8 @@ void fxCrowdGfx::OnAdded() {
     }
 }
 
-/** fxCrowdGfx::Draw @ 0x82385AB0 | size: 0x1D8 */
-void fxCrowdGfx::Draw(int /*bucket*/) {
+/** fxCrowdGfx::Render @ 0x82385AB0 | size: 0x1D8 */
+void fxCrowdGfx::Render(int /*bucket*/) {
     cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
     viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     grcState_FlushIfNeeded();

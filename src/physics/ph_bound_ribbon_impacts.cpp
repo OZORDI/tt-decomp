@@ -554,6 +554,6 @@ bool phBoundRibbon::FindImpactsToGeometry(phImpactListLayout* list) {
     const phMat44* matrix = phGuestPtr<const phMat44>(list->m_pMatrix[1]);
     int32_t count;
     return TouchesMesh(mesh, matrix) &&
-           FindMeshCuts(mesh, matrix, &list->m_lastMatrix[1], 0.007f, g_phMeshCutsA, &count, list->m_unk08[0] != 0) &&
+           FindMeshCuts(mesh, matrix, &list->m_lastMatrix[1], 0.007f, g_phMeshCutsA, &count, list->m_withPaths != 0) &&
            AddImpactsFromCuts(g_phMeshCutsA, list, count);
 }

@@ -204,14 +204,16 @@ struct D3DResource {
 
     uint32_t     m_common;       // +0x00
     uint32_t     m_fence;        // +0x04  last use by the GPU
-    uint32_t     m_unk08[3];     // +0x08
+    uint32_t     m_unk08[2];     // +0x08
+    uint32_t     m_format0;      // +0x10  first word of the texture fetch constant, see TextureWords
     uint32_t     m_address;      // +0x14  bits 12-31: address of the data
-    uint32_t     m_unk18[2];     // +0x18
+    uint32_t     m_sizes;        // +0x18  third word
+    uint32_t     m_swizzle;      // +0x1C  fourth word
     uint32_t     m_levels;       // +0x20  bits 6-9: number of mip levels - 1; of a surface, bits 2-5: its level
     uint32_t     m_mipAddress;   // +0x24  bits 12-31: address of the smaller mip levels
     uint32_t     m_size;         // +0x28  surface: bytes in the fast memory
     D3DResource* m_pParent;      // +0x2C  texture of a surface
-    uint32_t     m_unk30;        // +0x30
+    uint32_t     m_surfaceInfo;  // +0x30
     uint32_t     m_base;         // +0x34  surface: bits 0-11: first tile in the fast memory
 
     uint32_t GetAddress() const { return m_address & 0xFFFFF000; }
@@ -232,7 +234,11 @@ struct D3DBuffer {
 /** What a surface or a texture level looks like. */
 struct D3DSURFACE_DESC {
     D3DFORMAT m_format;       // +0x00
-    uint32_t  m_unk04[5];     // +0x04
+    uint32_t  m_type;                // +0x04
+    uint32_t  m_usage;               // +0x08
+    uint32_t  m_pool;                // +0x0C
+    uint32_t  m_multiSampleType;     // +0x10
+    uint32_t  m_multiSampleQuality;  // +0x14
     uint32_t  m_width;        // +0x18
     uint32_t  m_height;       // +0x1C
 };
@@ -320,7 +326,7 @@ void     D3DVertexShader_Release(D3DVertexShader* pShader);                     
 void     D3DTexture_GetLevelDesc(D3DResource* pTexture, uint32_t level, D3DSURFACE_DESC* pDesc);  // @ 0x82358928
 // The two last results are not used by the game; the third is the size of a slice.
 void     D3DTexture_LockLevel(D3DResource* pTexture, uint32_t face, uint32_t level, uint32_t flags, void** ppBits,
-                              uint32_t* pRowPitch, uint32_t* pUnk7, uint32_t* pUnk8);      // @ 0x82358E20
+                              uint32_t* pRowPitch, uint32_t* pSlicePitch, uint32_t* pTotalSize);  // @ 0x82358E20
 D3DResource* D3DDevice_CreateTexture(uint32_t width, uint32_t height, uint32_t depth, uint32_t levels, uint32_t usage,
                                      D3DFORMAT format, uint32_t pool, uint32_t type);      // @ 0x823593C0
 D3DResource* D3DDevice_CreateSurface(uint32_t width, uint32_t height, D3DFORMAT format, uint32_t multiSample,

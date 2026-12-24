@@ -29,13 +29,13 @@ void  _crt_spinlock_acquire(int index);          /* _lock,    @ 0x82433F58 */
 void  _crt_spinlock_release(int index);          /* _unlock,  @ 0x82433DF8 */
 void* _calloc_crt(size_t count, size_t size);    /* @ 0x82433FB8 */
 void* _realloc_crt(void* block, size_t newSize); /* realloc,  @ 0x82433650 */
-void* _crt_tls_fiber_setup(void);                /* thread id, @ 0x82566B78 */
+void* GetCurrentThreadId(void);                  /* thread id, @ 0x82566B78 (was _crt_tls_fiber_setup) */
 void  _crt_tls_callback(int isStarting);         /* @ 0x82434090 */
 void  _crt_fiber_destroy(void* threadData);      /* @ 0x8242FCA8 */
 void  _tls_dtor_cleanup(void);                   /* @ 0x82433D88 */
 int   __cinit_impl(void);                        /* @ 0x82433D00 */
 int   _heap_init_impl(void);                     /* @ 0x8242C1E8 */
-int   _check_xdk_version(void);                  /* @ 0x8242BB70 */
+int   _check_pal50_display(void);                /* @ 0x8242BB70 (was _check_xdk_version) */
 void  _doexit(int exitCode, int quick, int returnToCaller); /* @ 0x8242F9D0 */
 int   __crt_main_entry(int argc, char** argv);   /* @ 0x820C0128 */
 

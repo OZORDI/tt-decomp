@@ -62,7 +62,7 @@ struct fragInst : phInstBreakable {
     fragListLinks m_links;    // +0x58  in the list of the type's holder
     float    m_damageHealth;  // +0x60  without a cache entry; not above 0 when damaged
     uint8_t  m_unk64[0x0C];   // +0x64
-    phVec4   m_viewCentre;    // +0x70  sphere that is compared with the view
+    phVec4   m_viewCenter;    // +0x70  sphere that is compared with the view
     float    m_viewRadius;    // +0x80
     uint8_t  m_unk84[0x0C];   // +0x84
     uint32_t m_pType;         // +0x90  fragType
@@ -139,7 +139,7 @@ struct fragInst : phInstBreakable {
 private:
     void PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst);
 };
-PH_CHECK_OFFSET32(fragInst, m_viewCentre, 0x70);
+PH_CHECK_OFFSET32(fragInst, m_viewCenter, 0x70);
 static_assert(sizeof(void*) != 4 || sizeof(fragInst) == 0xD0, "fragInst");
 
 /** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
@@ -235,10 +235,10 @@ struct fragCacheEntry {
     uint32_t        m_pInst;               // +0x1B4  the user, fragInst; can be m_ownInst
     uint32_t        m_pPose;               // +0x1B8  arguments of Create, kept if there is no type yet
     uint16_t        m_group;               // +0x1BC
-    uint8_t         m_unk1BE[2];           // +0x1BE
+    uint8_t         m_pad1BE[2];           // +0x1BE
     fragListLinks   m_links;               // +0x1C0  in the cache
     fragState       m_state;               // +0x1C8
-    uint8_t         m_unk204[0x0C];        // +0x204
+    uint8_t         m_pad204[0x0C];        // +0x204
 
     fragCacheEntry();  // @ 0x82126F60
 

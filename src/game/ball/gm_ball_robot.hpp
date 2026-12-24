@@ -19,7 +19,7 @@ public:
     gmBallRobot();                                          // @ 0x82111F50
     ~gmBallRobot() override;                                // [0] @ 0x821120A8, from the sink 0x821129C8
     /** Finds the model of the robot once the level is there. */
-    void OnMessage(const pongMessage* pMessage) override;   // pongMessageSink [1] @ 0x82112160
+    void Process(const pongMessage* pMessage) override;   // pongMessageSink [1] @ 0x82112160
 
     /** Sets the shot that the robot plays without further settings. */
     void Reset();                                           // @ 0x82112370

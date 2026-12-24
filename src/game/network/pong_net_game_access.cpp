@@ -179,7 +179,7 @@ static pongPlayer* PlayerOfSlot(int slot) {
     return reinterpret_cast<pongPlayer*>(GetPlayerManager()->m_pPlayers[slot]);
 }
 
-/** The two players have the numbers 0 and 1 in m_unk1D8; 0 is the home player. */
+/** The two players have the numbers 0 and 1 in m_networkIndex; 0 is the home player. */
 static pongPlayer* FindPlayerWithNumber(int number) {
     for (int slot = 0; slot < 2; ++slot) {
         pongPlayer* const player = PlayerOfSlot(slot);

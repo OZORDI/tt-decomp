@@ -112,7 +112,7 @@ public:
     float    m_shiftScale;       // +0xD4
     uint8_t  m_unkD8[4];         // +0xD8
     bool     m_hasAxis[3];       // +0xDC  x, y and z change the pose
-    uint8_t  m_unkDF;            // +0xDF
+    uint8_t  m_padDF;            // +0xDF
     void*    m_unkE0;            // +0xE0
 };
 PH_CHECK_OFFSET32(fxBoneSpringAnimSpring, m_pArchetype, 0x50);

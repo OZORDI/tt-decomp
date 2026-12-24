@@ -22,7 +22,7 @@ struct phInst;  // ph_inst.hpp
 const uint16_t kNoLevelIndex = 0xFFFF;    // also ends the lists of nodes and instances
 const uint32_t kOutsideTree = 0x1FFF;     // node number of an instance outside the level
 
-/** Cube of the octree. An instance lies in the smallest cube that contains its centre and is not smaller than it. */
+/** Cube of the octree. An instance lies in the smallest cube that contains its center and is not smaller than it. */
 struct phLevelNode {
     float    m_largestRadius;     // +0x00 — of the instances in this node and below it
     uint8_t  m_stateFlags;        // +0x04 — bit n: this node or one below has an instance of phLevelState n
@@ -33,7 +33,7 @@ struct phLevelNode {
     uint8_t  m_instanceCount;     // +0x19
     uint16_t m_firstInstance;     // +0x1A — level index
     uint8_t  _pad1C[4];
-    phVec4   m_centre;            // +0x20
+    phVec4   m_center;            // +0x20
     float    m_halfWidth;         // +0x30
     uint32_t m_smallCounts;       // +0x34 — 4 bits per octant: instances that would fit into a child
     uint8_t  _pad38[8];
@@ -45,7 +45,7 @@ struct phLevelNode {
     bool TouchesSegment(const phVec4* start, const phVec4* end) const;      // @ 0x822C4EB8
 };
 PH_CHECK_OFFSET(phLevelNode, m_parent, 0x16);
-PH_CHECK_OFFSET(phLevelNode, m_centre, 0x20);
+PH_CHECK_OFFSET(phLevelNode, m_center, 0x20);
 static_assert(sizeof(phLevelNode) == 0x40, "phLevelNode");
 
 struct phLevelEntry {
@@ -70,7 +70,7 @@ enum phLevelShape : int32_t {
 
 /** Visits the instances near a shape: slot 28 gives the first and slot 29 the next. */
 struct alignas(16) phLevelIterator {
-    phVec4   m_start;             // +0x00 — or the centre
+    phVec4   m_start;             // +0x00 — or the center
     union {
         phVec4 m_end;             // +0x10 — of a segment
         phVec4 m_direction;       // +0x10 — of a capsule, a unit vector
@@ -131,10 +131,10 @@ struct phLevelBase {
     virtual int TestSegmentBothWays(const phSegment* segment, phSegmentHit* enter, phSegmentHit* exit,
                                     const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                                     uint8_t stateFlags) = 0;              // [23]
-    virtual bool TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius,
+    virtual bool TestSegments(int count, const uint32_t* segments, const phVec4* center, float radius,
                               const phMat44* box, uint32_t* hits, const phInst* ignored, uint32_t typeFlags,
                               uint32_t includeFlags, uint8_t stateFlags) = 0;  // [24]
-    virtual bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored,
+    virtual bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit, const phInst* ignored,
                             uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) = 0;  // [25]
     virtual bool TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit,
                              const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
@@ -191,10 +191,10 @@ struct alignas(16) phLevelNew : phLevelBase {
     int TestSegmentBothWays(const phSegment* segment, phSegmentHit* enter, phSegmentHit* exit,
                             const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                             uint8_t stateFlags) override;                 // [23] @ 0x822C7A38
-    bool TestSegments(int count, const uint32_t* segments, const phVec4* centre, float radius,
+    bool TestSegments(int count, const uint32_t* segments, const phVec4* center, float radius,
                       const phMat44* box, uint32_t* hits, const phInst* ignored, uint32_t typeFlags,
                       uint32_t includeFlags, uint8_t stateFlags) override;  // [24] @ 0x822C7E78
-    bool TestSphere(const phVec4* centre, float radius, phSegmentHit* hit, const phInst* ignored,
+    bool TestSphere(const phVec4* center, float radius, phSegmentHit* hit, const phInst* ignored,
                     uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags) override;  // [25] @ 0x822C8880
     bool TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit,
                      const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags,
@@ -211,10 +211,10 @@ struct alignas(16) phLevelNew : phLevelBase {
     void UpdateRadius(uint32_t levelIndex, float previousRadius);         // @ 0x822C5D78
 
     // Octree
-    void     InsertIntoTree(uint16_t levelIndex, float radius, const phVec4* centre);       // @ 0x822C6218
+    void     InsertIntoTree(uint16_t levelIndex, float radius, const phVec4* center);       // @ 0x822C6218
     void     RemoveFromTree(uint16_t levelIndex, float radius);                             // @ 0x822C62F8
-    uint32_t FindParentAround(uint32_t node, const phVec4* centre, float radius, uint32_t stateFlag);  // @ 0x822C63A0
-    uint32_t FindSmallestChild(uint32_t node, const phVec4* centre, float radius, uint32_t stateFlag,
+    uint32_t FindParentAround(uint32_t node, const phVec4* center, float radius, uint32_t stateFlag);  // @ 0x822C63A0
+    uint32_t FindSmallestChild(uint32_t node, const phVec4* center, float radius, uint32_t stateFlag,
                                int32_t* octant);                          // @ 0x822C6508
     void     UpdateParents(uint32_t node, float radius, uint32_t stateFlag);                // @ 0x822C6690
     void     ChangeState(uint32_t node, uint32_t oldFlag, uint32_t newFlag);                // @ 0x822C67B8
@@ -277,11 +277,11 @@ inline const phMat44* phLevel_GetMatrix(const phInst* instance) {
     return &instance->m_matrix;
 }
 /** World position of the bound's centroid. */
-inline phVec4 phLevel_GetCentre(const phInst* instance) {
+inline phVec4 phLevel_GetCenter(const phInst* instance) {
     const phVec4& offset = phLevel_GetBound(instance)->m_centroidOffset;
-    phVec4 centre = phTransformPoint(*phLevel_GetMatrix(instance), offset);
-    centre.w = offset.x;  // not used
-    return centre;
+    phVec4 center = phTransformPoint(*phLevel_GetMatrix(instance), offset);
+    center.w = offset.x;  // not used
+    return center;
 }
 
 /** True if instances of `node` can be near the shape. */

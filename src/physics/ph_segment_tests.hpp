@@ -42,7 +42,7 @@ enum phPolygonFeature : int {
     PH_POLYGON_NONE = 3,
 };
 
-int phPolygon_TestSphere(const phVec4* centre, float radius, const phVec4* vertices, int vertexCount,
+int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* vertices, int vertexCount,
                          const phVec4* normal, phVec4* outOnSphere, phVec4* outOnPolygon, int* outIndex,
                          phVec4* outNormal, float* outDepth);                                // @ 0x8223BED0
 int phTriangle_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* end, const phVec4* normal,
@@ -87,7 +87,7 @@ bool phRectangle_ClipLine(const phVec4* point, const phVec4* delta, const phVec4
                           const phVec4* halfExtents, float* outFirst, float* outLast, int* outFirstEdge,
                           int* outLastEdge);                                                 // @ 0x8223D8A8
 bool phPolygon_TouchesBox(const phVec4* v0, const phVec4* v1, const phVec4* v2, const phVec4* v3,
-                          const phVec4* normal, const phVec4* boxCentre, const phMat44* boxAxes,
+                          const phVec4* normal, const phVec4* boxCenter, const phMat44* boxAxes,
                           const float* halfExtents);                                         // @ 0x8223E4A0
 bool phBox_ClipLine(const float* start, const float* delta, const float* halfExtents, float* outEnter,
                     float* outLeave);                                                        // @ 0x8223E778

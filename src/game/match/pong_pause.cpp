@@ -117,8 +117,8 @@ void pongPauseContext::OnDraw() {
     }
 }
 
-/** pongPauseContext::OnMessage @ 0x82308ED8 | size: 0x110 */
-void pongPauseContext::OnMessage(const pongMessage* message) {
+/** pongPauseContext::Process @ 0x82308ED8 | size: 0x110 */
+void pongPauseContext::Process(const pongMessage* message) {
     if (!IsVisible() || message->m_id != msgUI::kVibChangedInHUD) {
         return;
     }

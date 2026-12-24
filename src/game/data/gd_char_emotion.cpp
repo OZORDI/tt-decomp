@@ -135,8 +135,8 @@ void gdCharEmotionManager::OnPointScored(int winner) {
     }
 }
 
-/** gdCharEmotionManager::OnMessage @ 0x8240A720 | size: 0x748 */
-void gdCharEmotionManager::OnMessage(const pongMessage* message) {
+/** gdCharEmotionManager::Process @ 0x8240A720 | size: 0x748 */
+void gdCharEmotionManager::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kEnterFrontend:
         Reset();

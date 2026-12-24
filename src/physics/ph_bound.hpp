@@ -508,9 +508,9 @@ struct phBoundGeometry : phBoundPolyhedron {
     void CalculateExtents() override;                                                               // [37] @ 0x82293E98
 
     /** Calls CalculateExtents. */
-    virtual bool vfn_40();                                                                          // [40] @ 0x82291260
+    virtual bool RecalculateExtents();                                                                          // [40] @ 0x82291260
     /** Whether an octree loads its mesh to the base heap. False for all classes in the image. */
-    virtual bool vfn_41() const { return false; }                                                   // [41] shared
+    virtual bool LoadsToBaseHeap() const { return false; }                                                   // [41] shared
 
     /** Makes the arrays, those for world space included. @ 0x822910D0 */
     void Allocate(uint32_t vertexCount, uint8_t materialCount, uint32_t polygonCount);

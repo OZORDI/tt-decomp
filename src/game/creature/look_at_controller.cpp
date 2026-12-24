@@ -406,8 +406,8 @@ void pongLookAtController::Reset() {
     }
 }
 
-/** pongLookAtController::OnMessage @ 0x820D28E0 | size: 0x10 [vtable slot 1] */
-void pongLookAtController::OnMessage(const pongMessage* message) {
+/** pongLookAtController::Process @ 0x820D28E0 | size: 0x10 [vtable slot 1] */
+void pongLookAtController::Process(const pongMessage* message) {
     m_reactions.OnMessage(this, message);
 }
 

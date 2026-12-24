@@ -58,7 +58,7 @@ void pongCreature::UpdateCreature() {
  */
 void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselect,
                                         bool cancelFirst, const vec3* pTargetVec) {
-    pongLerpQueue_BlendToTarget(g_pBallPredictManager);
+    gdBallPredictManager_BlendToTarget(g_pBallPredictManager);
     if (cancelFirst)
         m_blender->CancelSwing();
 

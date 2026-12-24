@@ -11,7 +11,7 @@
 
 // Makes room for one more pointer in an array and returns its address. The
 // second argument is not used. @ 0x822665C0
-extern "C" void* atFreeList_Alloc(void* pArray, int growBy);
+extern "C" void* atPtrArray_Append(void* pArray, int growBy);
 
 // The broadcast list, see RegisterMessageSink.
 extern "C" {
@@ -60,9 +60,9 @@ msgEventHandler::~msgEventHandler() {
 }
 
 /**
- * msgEventHandler::OnMessage @ 0x8225EBD0 | size: 0x88
+ * msgEventHandler::Process @ 0x8225EBD0 | size: 0x88
  */
-void msgEventHandler::OnMessage(const pongMessage* message) {
+void msgEventHandler::Process(const pongMessage* message) {
     for (int i = 0; i < m_eventCount; ++i) {
         if (m_ppEvents[i]->m_messageId == message->m_id) {
             m_ppEvents[i]->Fire(message);
@@ -102,7 +102,7 @@ void msgEventHandler::PostLoadChildren() {
             continue;
         }
         auto* event = static_cast<msgEvent*>(child);
-        *static_cast<msgEvent**>(atFreeList_Alloc(&m_ppEvents, 16)) = event;
+        *static_cast<msgEvent**>(atPtrArray_Append(&m_ppEvents, 16)) = event;
         if (event->m_messageId != 0) {
             groups |= 1u << (event->m_messageId >> kMessageGroupShift);
         }

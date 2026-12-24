@@ -113,8 +113,8 @@ pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
         rage::Relocate(m_alternateServes[i], map);
 
     m_serve = nullptr;
-    m_unkD0 = 0;
-    m_unkC8 = -1;
+    m_fixedFrame = 0;
+    m_fixedClip = -1;
     m_tree.m_pRoot = m_root;
     for (int32_t i = 0; i < m_allServes.GetCount(); ++i)
         m_allServes[i]->AppendTo(m_root);

@@ -174,7 +174,7 @@ struct LookAtHead {
         STATE_UNK2      = 2,
         STATE_HOLD      = 3,
         STATE_FADED_OUT = 4,
-        STATE_UNK5      = 5,
+        STATE_REST      = 5,  // follows the animation
     };
 
     void Update(const LookAtTarget* target);  // @ 0x820D61C8
@@ -416,7 +416,7 @@ struct pongLookAtController : pongMessageSink {
     }
 
     ~pongLookAtController() override { UnregisterMessageSink(this); }   // [0] @ 0x820C52F0
-    void OnMessage(const pongMessage* message) override;                // [1] @ 0x820D28E0
+    void Process(const pongMessage* message) override;                // [1] @ 0x820D28E0
 
     /** Expanded inline in pongCreature::Reset. */
     void Reset();

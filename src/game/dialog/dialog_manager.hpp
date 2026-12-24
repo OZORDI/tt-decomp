@@ -80,7 +80,7 @@ public:
     void CloseOnlineDialogs(int controller);                    // @ 0x822ED458
     void Close(int type, int dialogId);                         // @ 0x822ED638
 
-    void OnMessage(const pongMessage* message) override;        // sink [1] @ 0x822ED0C8
+    void Process(const pongMessage* message) override;        // sink [1] @ 0x822ED0C8
 
     /** Waiting dialogs, in the order they were added. */
     struct PageList {

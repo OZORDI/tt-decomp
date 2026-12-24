@@ -76,13 +76,12 @@ void _tls_dtor_cleanup(void)
 /* ── Per-thread data ───────────────────────────────────────────────────── */
 
 /**
- * _crt_tls_fiber_setup @ 0x82566B78 | size: 0x0C
+ * GetCurrentThreadId @ 0x82566B78 | size: 0x0C (was _crt_tls_fiber_setup)
  *
- * GetCurrentThreadId. It sets nothing up; the name is wrong. The value is a
- * number, returned as a pointer because that is how callers declare it. It is
- * never 0 and fits in 32 bits.
+ * The value is a number, returned as a pointer because that is how callers
+ * declare it. It is never 0 and fits in 32 bits.
  */
-void* _crt_tls_fiber_setup(void)
+void* GetCurrentThreadId(void)
 {
     return (void*)(uintptr_t)KeGetCurrentThreadId();
 }

@@ -135,7 +135,7 @@ void audVoiceStream::SetPitch(float pitch) {
 /**
  * audVoiceStream::SetPan @ 0x82164328 | size: 0xA8
  *
- * Sends 0 for full left, 64 for the centre and 128 for full right. Pans above 1, which are behind the listener for a
+ * Sends 0 for full left, 64 for the center and 128 for full right. Pans above 1, which are behind the listener for a
  * sound effect, are mirrored to the front.
  */
 void audVoiceStream::SetPan(float pan) {

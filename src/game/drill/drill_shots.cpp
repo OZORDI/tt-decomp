@@ -149,7 +149,7 @@ void pongDrillServeBase::SetUpTableTargets() {
 }
 
 bool pongDrillServeBase::UsesRobot() { return false; }       // @ 0x8210CAF8
-bool pongDrillServeBase::GetUnk20() { return false; }       // @ 0x8210CAF8
+bool pongDrillServeBase::HasRobotShots() { return false; }  // @ 0x8210CAF8
 
 /** pongDrillServeBase::IsTryCounting @ 0x8210CC20 | size: 0x1C */
 bool pongDrillServeBase::IsTryCounting() {

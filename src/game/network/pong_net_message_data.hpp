@@ -29,7 +29,7 @@ struct alignas(16) netBallHitData : netBallHitState {
     // Leaves m_worldTargetPos, m_kickPitchOffset, m_spinNetworkingValue and m_serveMeterValue uninitialised.
     netBallHitData();                                // @ 0x821D5128
     netBallHitData(const netBallHitData&) = default;
-    /** Copies the fields without the padding, and three components of m_vec00. */
+    /** Copies the fields without the padding, and three components of m_qualityAndForces. */
     netBallHitData& operator=(const netBallHitData& other);     // @ 0x821E6470
 
     uint16_t RallyCount() const { return m_rallyCount; }
@@ -205,7 +205,7 @@ struct netCachedPlayer {
     netCachedPlayer() { m_name[0] = '\0'; }
 
     // Copies at most 15 characters of the name.  @ 0x823B3F08
-    void Set(const netGamerId& gamer, const char* name, int32_t unk28, int32_t character, int32_t variation);
+    void Set(const netGamerId& gamer, const char* name, int32_t sessionPlayer, int32_t character, int32_t variation);
 };
 static_assert(sizeof(netCachedPlayer) == 0x38, "wrong netCachedPlayer layout");
 

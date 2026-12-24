@@ -68,8 +68,8 @@ void gmLogicNode::DrawDebug() {
     g_pGameLogic->DrawDebug();
 }
 
-/** gmLogicNode::OnMessage @ 0x82101B48 | size: 0xD0 */
-void gmLogicNode::OnMessage(const pongMessage* message) {
+/** gmLogicNode::Process @ 0x82101B48 | size: 0xD0 */
+void gmLogicNode::Process(const pongMessage* message) {
     if (message->m_id == msgGame::kSetGameLogicType) {
         int32_t type = GAME_LOGIC_NONE;
         Message_ReadArguments(message, "i", &type);

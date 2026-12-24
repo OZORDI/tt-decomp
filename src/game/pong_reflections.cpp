@@ -81,7 +81,7 @@ static void EnableColorWrite() {
 static void DrawVisiblePiece(const lvlLevel& level, int piece, int bucket) {
     if (level.m_pieceCount > piece && level.m_pPieces[piece] != nullptr &&
         level.m_pPieces[piece]->IsVisible()) {
-        static_cast<pongRenderable*>(level.m_pPieces[piece])->Draw(bucket);
+        static_cast<pongRenderable*>(level.m_pPieces[piece])->Render(bucket);
     }
 }
 
@@ -214,7 +214,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
                 for (int bucket = 0; bucket < 4; ++bucket) {
                     pongDrawBucket_SetDefaultStates(bucket);
                     EnableColorWrite();
-                    static_cast<pongRenderable*>(pPiece)->Draw(bucket);
+                    static_cast<pongRenderable*>(pPiece)->Render(bucket);
                 }
             }
         }
@@ -282,11 +282,11 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             Mirror(playerLights);
             grcState_SetLightingGroup(playerLights);
             phUpdateObject& creature = *pCreature;
-            creature.Draw(0);
-            creature.Draw(4);
-            creature.Draw(5);
+            creature.Render(0);
+            creature.Render(4);
+            creature.Render(5);
             grcState_SetLightingGroup(lights);
-            static_cast<pongPaddle*>(GetPlayer(i)->m_pPaddle)->Draw(4);
+            static_cast<pongPaddle*>(GetPlayer(i)->m_pPaddle)->Render(4);
         }
     }
     grcState_SetLightingGroup(lights);
@@ -301,7 +301,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
         grcState_SetLightingGroup(lights);
         gmBallNode* const pBall = pongGetGraphicsManager()->m_pShadowMap->m_pBall;
         if (pBall != nullptr && pShadowMap->m_bCastsShadow[kPlayerCount][g_phFrameCounter]) {
-            pBall->Draw(0);
+            pBall->Render(0);
         }
     }
     g_grmForcedVariant = -1;

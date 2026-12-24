@@ -88,8 +88,8 @@ void pongCreditsContext::LoadMovie() {
     rage_DebugLog("Credits movie loaded.");
 }
 
-/** pongCreditsContext::OnMessage @ 0x82309FD0 | size: 0x2C */
-void pongCreditsContext::OnMessage(const pongMessage* message) {
+/** pongCreditsContext::Process @ 0x82309FD0 | size: 0x2C */
+void pongCreditsContext::Process(const pongMessage* message) {
     if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_bLeaveRequested = 1;
     }

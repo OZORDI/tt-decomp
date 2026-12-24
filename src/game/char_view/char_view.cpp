@@ -297,8 +297,8 @@ void pongCharViewContext::OnDraw() {
     }
 }
 
-/** pongCharViewContext::OnMessage @ 0x8230ABA8 | size: 0xE8 */
-void pongCharViewContext::OnMessage(const pongMessage* message) {
+/** pongCharViewContext::Process @ 0x8230ABA8 | size: 0xE8 */
+void pongCharViewContext::Process(const pongMessage* message) {
     if (!IsVisible()) {
         return;
     }

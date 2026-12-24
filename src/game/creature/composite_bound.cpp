@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * A creature's collision shape is a composite with one child bound per bone.
- * These functions refresh its box, centre and radii after the children or
+ * These functions refresh its box, center and radii after the children or
  * their matrices have moved. The rest of the class is in
  * src/physics/ph_bound_composite.cpp.
  */
@@ -82,12 +82,12 @@ void phBoundComposite::FitBox() {
 }
 
 /** @ 0x8228ECB0 | size: 0x150 */
-float phBoundComposite::CalculateRadius(const phMat44* matrices, const phVec4* centre) const {
+float phBoundComposite::CalculateRadius(const phMat44* matrices, const phVec4* center) const {
     float radius = 0.0f;
     for (int i = m_childCount - 1; i >= 0; i--) {
         const phBound* child = GetChild(i);
         if (child) {
-            const phVec4 offset = phTransformPoint(matrices[i], child->m_centroidOffset) - *centre;
+            const phVec4 offset = phTransformPoint(matrices[i], child->m_centroidOffset) - *center;
             const float reach = child->m_radiusAboutCentroid + sqrtf(phDot3(offset, offset));
             radius = phSelect(radius - reach, radius, reach);
         }
@@ -109,10 +109,10 @@ void phBoundComposite::MakeSymmetric() {
 }
 
 /** @ 0x8228E828 | size: 0x60 */
-void phBoundComposite::UpdateExtents(bool centred) {
+void phBoundComposite::UpdateExtents(bool centered) {
     FitBox();
     m_radiusAboutCentroid = CalculateRadius(phGuestPtr<const phMat44>(m_pChildMatrices), &m_centroidOffset);
-    if (centred) {
+    if (centered) {
         MakeSymmetric();
     }
 }

@@ -230,7 +230,7 @@ void hudTrainingPopUp::OnEnter() {
         const int rating = m_pLogic->m_pDrills[m_pLogic->m_drill]->GetRating();
         movie->SetInt("ranking", rating + 1);
         // Slot 15 of the drills returns 5, the best rating.
-        const bool isBest = rating == m_pLogic->m_pDrills[m_pLogic->m_drill]->GetUnk15();
+        const bool isBest = rating == m_pLogic->m_pDrills[m_pLogic->m_drill]->GetBestRating();
         CopyLocalizedText(isBest ? "stxt_t_complete_text_max" : "stxt_t_complete_text", m_completeText,
                           sizeof(m_completeText));
         movie->SetInt("SHOW_UNLOCK", m_isPictureUnlocked);

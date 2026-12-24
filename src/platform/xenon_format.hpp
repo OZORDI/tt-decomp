@@ -28,7 +28,7 @@ inline ResourceKind GetKind(const D3DResource& resource) {
     return static_cast<ResourceKind>(resource.m_common >> 16 & 7);
 }
 
-/** The words, in place of m_unk08[2], m_address, m_unk18, m_levels and m_mipAddress. */
+/** The words, in place of m_format0, m_address, m_sizes, m_swizzle, m_levels and m_mipAddress. */
 struct TextureWords {
     uint32_t& m_word0;    // 2-9 signs, 22-30 pitch in units of 32 blocks, 31 tiled
     uint32_t& m_word1;    // 0-5 data format, 6-7 byte order, 12-31 address
@@ -38,8 +38,8 @@ struct TextureWords {
     uint32_t& m_word5;    // 9-10 dimension, 12-31 address of the mip levels
 
     explicit TextureWords(D3DResource& resource)
-        : m_word0(resource.m_unk08[2]), m_word1(resource.m_address), m_word2(resource.m_unk18[0]),
-          m_word3(resource.m_unk18[1]), m_word4(resource.m_levels), m_word5(resource.m_mipAddress) {}
+        : m_word0(resource.m_format0), m_word1(resource.m_address), m_word2(resource.m_sizes),
+          m_word3(resource.m_swizzle), m_word4(resource.m_levels), m_word5(resource.m_mipAddress) {}
 };
 
 inline uint32_t Field(uint32_t word, int first, int count) {

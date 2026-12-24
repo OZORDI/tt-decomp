@@ -416,7 +416,7 @@ void pongShell::ShowIntroMovie() {
         grcDevice_BeginFrame();
         grcClear(true, 0xFF000000, true, 1.0f, 0);
         if (!PARAM_nomovies.IsSet() && g_pMovieMgr->m_isEnabled && g_pMovieMgr->m_pMovie != nullptr) {
-            g_pMovieMgr->m_pMovie->Draw(0);
+            g_pMovieMgr->m_pMovie->Render(0);
         }
         grcDevice_EndFrame(nullptr);
     }

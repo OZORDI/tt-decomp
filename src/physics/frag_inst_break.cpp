@@ -147,9 +147,9 @@ void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
     newEntry->Inst()->Activate(Simulator());
     outEntries[0] = AddressOf(newEntry);
     if (Level()->State(m_levelIndex) == PH_LEVEL_ACTIVE) {
-        alignas(16) phVec4 centre, velocity, angVelocity;
-        GetMotion(&centre, &velocity, &angVelocity);
-        newEntry->Inst()->SetMotion(&centre, &velocity, &angVelocity);
+        alignas(16) phVec4 center, velocity, angVelocity;
+        GetMotion(&center, &velocity, &angVelocity);
+        newEntry->Inst()->SetMotion(&center, &velocity, &angVelocity);
     }
     Level()->UpdateLocation(newEntry->Inst()->m_levelIndex);
 

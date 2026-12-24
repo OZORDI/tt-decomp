@@ -143,21 +143,21 @@ float CollectParts(fragTypeLayout* type) {
     return mass;
 }
 
-/** The centre of gravity of the bound: that of the first part, or the one of all parts. */
-void SetCentreOfGravity(fragTypeLayout* type) {
+/** The center of gravity of the bound: that of the first part, or the one of all parts. */
+void SetCenterOfGravity(fragTypeLayout* type) {
     phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     if ((type->m_flags & fragTypeLayout::kHasTurningChildren) == 0) {
         composite->CalculateCenterOfGravity();
         return;
     }
-    phVec4 centre = phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
+    phVec4 center = phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
     if (type->m_pChildMatrices != 0) {
-        centre = phTransformPoint(*phGuestPtr<const phMat44>(type->m_pChildMatrices), centre);
+        center = phTransformPoint(*phGuestPtr<const phMat44>(type->m_pChildMatrices), center);
     }
-    composite->m_cgOffset = centre;
+    composite->m_cgOffset = center;
     composite->m_hasCGOffset = true;
-    type->m_rootCGOffset = centre;
-    type->m_boundCGOffset = centre;
+    type->m_rootCGOffset = center;
+    type->m_boundCGOffset = center;
 }
 
 /** Everything about the object in one piece that follows from the children. */
@@ -170,7 +170,7 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
     const float mass = CollectParts(type);
     phResource_Fixup(&type->m_pPristineInertias, map);
     phResource_Fixup(&type->m_pDamagedInertias, map);
-    SetCentreOfGravity(type);
+    SetCenterOfGravity(type);
 
     phBoundComposite* const composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     composite->CalculateCentroid();

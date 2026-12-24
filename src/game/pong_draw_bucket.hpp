@@ -30,9 +30,9 @@ public:
     explicit pongRenderable(const rage::ResourceMap&)
         : m_sortKey(m_sortKey), m_lod(m_lod), m_lightGroup(m_lightGroup) {}
 
-    virtual void Draw(int bucket) = 0;    // [0]
+    virtual void Render(int bucket) = 0;    // [0]
     /** Called when the object is added to buckets. */
-    virtual void OnAdded() {}             // [1]
+    virtual void SaveDrawData() {}             // [1]
 
     float   m_sortKey = 0.0f;    // +0x04  distance from the camera
     uint32_t m_lod = 0;          // +0x08

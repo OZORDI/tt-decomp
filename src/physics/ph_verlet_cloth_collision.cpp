@@ -20,7 +20,7 @@ namespace {
 
 const phVec4   kZero = {0.0f, 0.0f, 0.0f, 0.0f};
 const phVec4   kOne3 = {1.0f, 1.0f, 1.0f, 0.0f};  // @ 0x825CB7C0
-const uint8_t  PH_BOUND_UNK0C = 0x0C;             // handled like PH_BOUND_GEOMETRY
+const uint8_t  PH_BOUND_MORPH_GEOMETRY = 0x0C;    // handled like PH_BOUND_GEOMETRY
 const uint8_t  PH_BOUND_TAPERED_CAPSULE = 0x0D;
 const uint16_t kNoPolygon = 0xFFFF;
 const int      kMaxPolygonSteps = 8;
@@ -532,7 +532,7 @@ void phVerletCloth::CollideWithParts(int hasFriction) {
     const phVec4 slack = phSplat(m_margin - m_thickness);
     phBound* bound = BoundOf(phGuestPtr(m_pInst));
     m_currentPart = -1;
-    if (bound->m_type == PH_BOUND_GEOMETRY || bound->m_type == PH_BOUND_UNK0C) {
+    if (bound->m_type == PH_BOUND_GEOMETRY || bound->m_type == PH_BOUND_MORPH_GEOMETRY) {
         CollideWithGeometry(static_cast<phBoundGeometry*>(bound), &slack, &margin, hasFriction);
         return;
     }
@@ -548,7 +548,7 @@ void phVerletCloth::CollideWithParts(int hasFriction) {
         }
         phBound* child = phGuestPtr<phBound>(children[part]);
         m_currentPart = part;
-        const bool isGeometry = child->m_type == PH_BOUND_GEOMETRY || child->m_type == PH_BOUND_UNK0C;
+        const bool isGeometry = child->m_type == PH_BOUND_GEOMETRY || child->m_type == PH_BOUND_MORPH_GEOMETRY;
         if (isGeometry && (m_pInst == 0 || m_part == part)) {
             CollideWithGeometry(static_cast<phBoundGeometry*>(child), &slack, &margin, hasFriction);
         } else {

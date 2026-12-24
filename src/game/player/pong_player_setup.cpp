@@ -132,11 +132,11 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ai->m_pPlayer = player;
     ai->m_memory.m_ai = ai;
     for (aiShotMemory::Entry& entry : ai->m_memory.m_shots) {
-        entry.m_unk4C = 0;
+        entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
     for (aiShotMemory::Entry& entry : ai->m_memory.m_positions) {
-        entry.m_unk4C = 0;
+        entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
     ai->m_serveLetCount = 0;
@@ -177,8 +177,8 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     pongPlayer_Reset(player, false);
     player->m_isSpinDefenseEnabled = 1;
     player->RegisterMessageSinks();
-    player->m_unk18F0 = 0.0f;
-    player->m_unk18F4 = 0.0f;
+    player->m_serveHitDelay = 0.0f;
+    player->m_serveTossTime = 0.0f;
     player->m_footSounds.Reset();
     player->m_serveSpinTime = 0.0f;
     player->m_ignoresItzButtons = 1;
@@ -361,8 +361,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
     static_cast<pongPaddle*>(player->m_pPaddle)->m_isVisible = 1;
 
-    if (player->m_unk18B8 || player->m_creature->m_isSwingQueued) {
-        player->m_unk18B8 = 0;
+    if (player->m_hasQueuedSwing || player->m_creature->m_isSwingQueued) {
+        player->m_hasQueuedSwing = 0;
         player->m_creature->SetSwingQueued(false);
     }
     if (player->m_playMode != PLAY_MODE_EMOTE) {
@@ -412,7 +412,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_swingStrengthX = 0.0f;
     player->m_isServeReminderDone = 0;
     player->m_swingStrengthY = 0.0f;
-    player->m_unk18B8        = 0;
+    player->m_hasQueuedSwing = 0;
     if (creature->m_isSwingQueued) {
         rage_DebugLog("Player %d is dequeueing a swing", creature->m_playerIndex);
         creature->m_isSwingQueued = 0;

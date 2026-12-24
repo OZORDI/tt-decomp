@@ -359,8 +359,8 @@ void pongLiveManager::Update() {
 
 // ── events of the game ──────────────────────────────────────────────────────
 
-/** pongLiveManager::OnMessage [vtable slot 1] @ 0x823B22B8 | size: 0x408 */
-void pongLiveManager::OnMessage(const pongMessage* message) {
+/** pongLiveManager::Process [vtable slot 1] @ 0x823B22B8 | size: 0x408 */
+void pongLiveManager::Process(const pongMessage* message) {
     using namespace pongnet;
     // Values of kGamerStep that this function uses.
     constexpr int kLoading = 5, kPlaying = 6, kMatchEnds = 7, kMatchOver = 8;

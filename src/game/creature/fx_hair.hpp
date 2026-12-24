@@ -58,9 +58,9 @@ public:
     AnimBone*          m_parentBone;          // +0x24  above the first one
     phMat44*           m_parentMatrix;        // +0x28  of that bone, in the pose of the skeleton
     AnimLocalBone*     m_parentLocalBone;     // +0x2C
-    const phMat44*     m_unk30[2];            // +0x30  the head is turned by how these differ from m_unk40
+    const phMat44*     m_pTurnMatrices[2];    // +0x30  the head is turned by how these differ from m_restTurnMatrices
     uint8_t            m_pad38[8];            // +0x38
-    phMat44            m_unk40[2];            // +0x40
+    phMat44            m_restTurnMatrices[2];  // +0x40
     phMat44            m_turnedRootMatrix;    // +0xC0  of the first bone, as Update leaves it
     phMat44            m_turnedParentMatrix;  // +0x100
     ClothSimulation*   m_simulation;          // +0x140

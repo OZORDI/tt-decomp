@@ -20,7 +20,7 @@ public:
     void DrawCurves() const;
 
     int32_t m_brightness = -1;            // +0x04  option that the ramp is for
-    bool    m_unk08 = false;              // +0x08
+    bool    m_drawsCurves = false;        // +0x08
     float   m_gammaDark = 0.9f;           // +0x0C  for option 0
     float   m_gammaBright = 1.6f;         // +0x10  for option 10
     float   m_gammaNormal = 1.0f;         // +0x14  for option 5

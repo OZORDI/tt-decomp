@@ -12,13 +12,13 @@
 #include "platform/host_log.h"
 
 /** XamOverrideUserMusic @ 0x82566710 - nobody can play music in the background, so there is nothing to stop. */
-uint32_t xam_6710_g(void) { return 0; }
+uint32_t XamOverrideUserMusic(void) { return 0; }
 
 /** XamRestoreUserMusic @ 0x825667E8 */
-uint32_t xam_67E8_g(void) { return 0; }
+uint32_t XamRestoreUserMusic(void) { return 0; }
 
 /** @ 0x82567100 - fails; the caller handles that. */
-uint32_t Refresh_7100_w(void* texture, uint32_t flags)
+uint32_t ActivateCustomBanner(void* texture, uint32_t flags)
 {
     (void)texture;
     (void)flags;

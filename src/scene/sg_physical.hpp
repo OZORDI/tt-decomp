@@ -42,8 +42,8 @@ public:
     virtual void CreateObject();                            // [40] @ 0x823D9940
 
     // pongRenderable, the vtable at +0x60
-    void Draw(int bucket) override;                         // [0]  @ 0x823D9338
-    void OnAdded() override;                                // [1]  @ 0x823D9498
+    void Render(int bucket) override;                         // [0]  @ 0x823D9338
+    void SaveDrawData() override;                                // [1]  @ 0x823D9498
 
     /** Puts the object into the physics level, and its archetype into the list of all of them. @ 0x823D95F8 */
     void AddToLevel();

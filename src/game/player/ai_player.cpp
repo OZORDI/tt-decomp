@@ -80,13 +80,13 @@ bool aiPlayer::Reset() {
     m_rightPositionCount = 0;
     m_isWalkingToCatch = 0;
     m_catchPosition = {};
-    m_unk474 = m_unk478;
+    m_serveTimer = m_serveTimerStart;
     m_walkTarget = {};
     m_wanderInterval = 10.0f;
     m_mustRepeatWalk = 0;
     m_unk4E3 = 0;
     m_walkHoldTime = 0.0f;
-    m_unk4F0 = 0;
+    m_hasServed = 0;
     m_reactionStart = 0.0f;
     m_isSwingPressed = 0;
     m_reactionTime = 0.0f;
@@ -122,7 +122,7 @@ bool aiPlayer::Reset() {
     m_aimsForEdge = 0;
     m_readyPosition = {};
     m_isShotPlanned = 0;
-    m_unk754 = 0.0f;
+    m_catchWalkTime = 0.0f;
     m_isShotChosen = 0;
     m_aimX = 0.0f;
     m_aimsShort = 0;
@@ -165,7 +165,7 @@ void aiPlayer::Update() {
     case 3: {
         // Holds the button until the serve is charged, and lets go at a good value of the meter.
         const float target = m_serveChargeTarget;
-        m_unk474 -= g_cm_frameTime;
+        m_serveTimer -= g_cm_frameTime;
         m_isSwingPressed = !(ShotEntry(m_pPlayer->m_inputSlotIdx)->m_serveSpinFraction >= target)
                         || m_pPlayer->m_pServeMeter->GetValue() <= m_serveMeterTarget;
         break;
@@ -174,17 +174,17 @@ void aiPlayer::Update() {
         m_hasStartedSwing = 0;
         m_isWalkingToCatch = 0;
         m_pServePlan->Update(m_pPlayer, this);
-        if ((m_pServePlan->m_timeLeft <= 0.0f && !m_unk4F0) || m_pPlayer->m_isAutoServing)
+        if ((m_pServePlan->m_timeLeft <= 0.0f && !m_hasServed) || m_pPlayer->m_isAutoServing)
             m_isSwingPressed = 1;
-        m_unk474 = m_unk478;
+        m_serveTimer = m_serveTimerStart;
         break;
     case 4:
-        m_unk4F0 = 1;
+        m_hasServed = 1;
         m_pServePlan->m_isWaiting = 1;
         m_pServePlan->Update(m_pPlayer, this);
         m_hasStartedSwing = 0;
         m_isWalkingToCatch = 0;
-        m_unk474 -= g_cm_frameTime;
+        m_serveTimer -= g_cm_frameTime;
         break;
     case 5:
         ReconsiderReadyPosition();
@@ -280,7 +280,7 @@ void aiPlayer::UpdateRally() {
         if (ShotEntry(g_currentInputSlot)->m_flags & pongBallHitData::kFlagServe) {
             WalkTo(&m_catchPosition, 10.0f, radius);
         } else {
-            m_unk754 = 0.001f;
+            m_catchWalkTime = 0.001f;
             WalkTo(&m_catchPosition, 0.001f, radius);
         }
         m_isWalkingToCatch = 1;
@@ -316,7 +316,7 @@ bool aiPlayer::IsAtCatchPosition() const {
         return true;
 
     // When there is no time left, any other place beside the path will do.
-    const pongLerpEntry* ball = BallPath_FindNearestDepth(BallPath(), m_catchPosition.z);
+    const gdBallPredictSample* ball = gdBallPredictData_FindNearestDepth(BallPath(), m_catchPosition.z);
     if (ball->m_time - MatchTime() < kLateTime) {
         for (int32_t i = 0; i < m_catchPositionCount; ++i) {
             if (FloorDistance(PlayerPosition(m_pPlayer->m_inputSlotIdx), m_catchPositions[i]) <= limit)
@@ -328,7 +328,7 @@ bool aiPlayer::IsAtCatchPosition() const {
 
 /** aiPlayer::IsTimeToSwing @ 0x821A4C68 | size: 0x128 (was pongPlayer_4C68_g) */
 bool aiPlayer::IsTimeToSwing() {
-    const pongLerpEntry* ball = BallPath_FindNearestDepth(BallPath(), m_catchPosition.z);
+    const gdBallPredictSample* ball = gdBallPredictData_FindNearestDepth(BallPath(), m_catchPosition.z);
     const gdaiDataMgr* data = AiData();
     const float timeLeft = ball->m_time - MatchTime();
     const float error = 1.0f - data->GetShotTiming();
@@ -351,7 +351,7 @@ bool aiPlayer::MustSwingNow() {
     gdBallPredictData* const path = BallPath();
     const vec3 position = PlayerPosition(m_pPlayer->m_inputSlotIdx);
     float depth = m_catchPosition.z;
-    const pongLerpEntry* ball = BallPath_FindNearestDepth(path, depth);
+    const gdBallPredictSample* ball = gdBallPredictData_FindNearestDepth(path, depth);
     const float minimumHeight = TableDims()->m_surfaceY * 0.1f;
     const float step = MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx] ? -0.2f : 0.2f;
     float reach = 0.75f;
@@ -364,14 +364,14 @@ bool aiPlayer::MustSwingNow() {
             bool isFound = false;
             for (int i = 0; i < 30 && !isFound; ++i) {
                 depth += step;
-                ball = BallPath_FindNearestDepth(path, depth);
+                ball = gdBallPredictData_FindNearestDepth(path, depth);
                 isFound = ball->m_position.y >= minimumHeight && ball->IsHittable()
                        && std::fabs(ball->m_position.z) < std::fabs(position.z) + 0.2f;
             }
         }
     }
 
-    ball = BallPath_FindNearestDepth(path, depth);
+    ball = gdBallPredictData_FindNearestDepth(path, depth);
     const float timeLeft = ball->m_time - MatchTime();
     const float wayX = ball->m_position.x - position.x;
     const float wayZ = ball->m_position.z - position.z;
@@ -477,12 +477,12 @@ void aiServePlan::ChooseTarget(const float* playerPosition, float* outXZ) const 
 void aiShotMemory::Reset() {
     for (Entry& entry : m_shots) {
         entry.m_unk04 = 0;
-        entry.m_unk4C = 0;
+        entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
     for (Entry& entry : m_positions) {
         entry.m_unk04 = 0;
-        entry.m_unk4C = 0;
+        entry.m_isLocked = 0;
         entry.m_isEmpty = 1;
     }
     m_shotCount = 0;
@@ -493,22 +493,22 @@ void aiShotMemory::Reset() {
 aiShotMemory::Entry* aiShotMemory::AddShot(int32_t spinDirection, int32_t swingType) {
     if (m_shotCount < kEntryCount) {
         Entry* entry = &m_shots[m_shotCount];
-        if (entry->m_unk4C)
+        if (entry->m_isLocked)
             return entry;
         entry->m_kind = KIND_SHOT;
         entry->m_spinDirection = spinDirection;
         entry->m_swingType = swingType;
-        entry->m_unk4C = 0;
+        entry->m_isLocked = 0;
         entry->m_isEmpty = 0;
         return entry;
     }
     for (Entry& entry : m_shots)
-        entry.m_unk4C = 0;
+        entry.m_isLocked = 0;
     m_shotCount = 0;
     m_shots[0].m_kind = KIND_SHOT;
     m_shots[0].m_spinDirection = spinDirection;
     m_shots[0].m_swingType = swingType;
-    m_shots[0].m_unk4C = 0;
+    m_shots[0].m_isLocked = 0;
     m_shots[0].m_isEmpty = 0;
     return &m_shots[0];
 }
@@ -517,22 +517,22 @@ aiShotMemory::Entry* aiShotMemory::AddShot(int32_t spinDirection, int32_t swingT
 aiShotMemory::Entry* aiShotMemory::AddPosition(int32_t playerIndex) {
     if (m_positionCount < kEntryCount) {
         Entry* entry = &m_positions[m_positionCount];
-        if (entry->m_unk4C)
+        if (entry->m_isLocked)
             return entry;
         entry->m_kind = KIND_POSITION;
         entry->m_position = PlayerPosition(playerIndex);
         entry->m_playerIndex = playerIndex;
-        entry->m_unk4C = 0;
+        entry->m_isLocked = 0;
         entry->m_isEmpty = 0;
         return entry;
     }
     for (Entry& entry : m_positions)
-        entry.m_unk4C = 0;
+        entry.m_isLocked = 0;
     m_positionCount = 0;
     m_positions[0].m_kind = KIND_POSITION;
     m_positions[0].m_position = PlayerPosition(playerIndex);
     m_positions[0].m_playerIndex = playerIndex;
-    m_positions[0].m_unk4C = 0;
+    m_positions[0].m_isLocked = 0;
     m_positions[0].m_isEmpty = 0;
     return &m_positions[0];
 }

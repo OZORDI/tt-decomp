@@ -210,8 +210,8 @@ static void DrawAreaCorner(float x, float /*height*/, float z) {
     ++state.m_vertexCount;
 }
 
-/** gmPracticeTarget::Draw @ 0x82113490 | size: 0x320 [slot 0 of pongRenderable] */
-void gmPracticeTarget::Draw(int /*bucket*/) {
+/** gmPracticeTarget::Render @ 0x82113490 | size: 0x320 [slot 0 of pongRenderable] */
+void gmPracticeTarget::Render(int /*bucket*/) {
     const rage::cmMatrix34 identity = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};
     cameraViewport* const pViewport = static_cast<cameraViewport*>(g_pHudOverlay);
     pViewport->SetWorldMatrix(identity, identity);

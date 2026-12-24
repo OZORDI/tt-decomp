@@ -78,7 +78,7 @@ struct cameraViewport {
     enum Visibility { kOutside = 0, kIntersects = 1, kInside = 2 };
     /** Whether a sphere in world space is at least partly in view: kInside or kOutside. */
     int   IsSphereVisible(float x, float y, float z, float radius, float* pDepth) const;      // @ 0x82153BF8
-    /** The same for a sphere (centre, radius) in the space of m_world. */
+    /** The same for a sphere (center, radius) in the space of m_world. */
     int   TestSphere(const float (&sphere)[4]) const;          // @ 0x82153D18
 
     /** Sets the four values and updates the projection. Inlined in the original. */

@@ -183,13 +183,13 @@ static bool SweepEdgeSide(const phVec4* start, const phVec4* travel, const phVec
     if (!(remaining > depth)) {
         return false;
     }
-    const phVec4 centre = *travel * t + *start;
-    const float along = -(phDot3(*edgeDelta, *edgeStart - centre) / edgeSq);
+    const phVec4 center = *travel * t + *start;
+    const float along = -(phDot3(*edgeDelta, *edgeStart - center) / edgeSq);
     if (!(along >= 0.0f && along <= 1.0f)) {
         return false;
     }
     *outPoint = *edgeDelta * along + *edgeStart;
-    *outNormal = phNormalize3(centre - *outPoint);
+    *outNormal = phNormalize3(center - *outPoint);
     *outDepth = remaining;
     return true;
 }

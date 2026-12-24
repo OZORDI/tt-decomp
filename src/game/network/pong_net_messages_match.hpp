@@ -171,7 +171,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BAE28
     void Use() override {}
 
-    int16_t m_unk08 = 0;                    // +0x08
+    int16_t m_dataId = 0;                   // +0x08
 };
 
 /** DataSendMessage — vtable @ 0x8206F808 */
@@ -317,7 +317,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BC8B0
     void Use() override {}
 
-    int8_t m_unk08 = -1;                    // +0x08
+    int8_t m_spectatorIndex = -1;           // +0x08
 };
 
 /**

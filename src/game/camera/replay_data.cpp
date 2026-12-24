@@ -83,48 +83,48 @@ replayPlayerSample* replayPlayerTrack::Sample(float time) {
     int32_t second = -1;
     float weight = 0.0f;
     // The function for the points of the ball only looks at the time, which both begin with.
-    if (pongLerpPoint_FindNeighborIndices(reinterpret_cast<pongLerpPointRing*>(&m_ring), time, &first, &second,
-                                          &weight)) {
+    if (replayBallRing_FindNeighborIndices(reinterpret_cast<replayBallRing*>(&m_ring), time, &first, &second,
+                                           &weight)) {
         BlendSamples(&m_sample, weight, m_ring.At(first), m_ring.At(second));
     }
     return &m_sample;
 }
 
 /** replayBallTrack::Sample @ 0x821CE478 | size: 0x118 (was pongLerpQueue_E478) */
-pongLerpPoint* replayBallTrack::Sample(float time) {
+replayBallSample* replayBallTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
     float weight = 0.0f;
-    if (pongLerpPoint_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
-        pongLerpQueue_InterpolateSmooth(&m_sample, weight, &m_ring.At(first), &m_ring.At(second));
+    if (replayBallRing_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
+        replayBallSample_Interpolate(&m_sample, weight, &m_ring.At(first), &m_ring.At(second));
     }
     return &m_sample;
 }
 
 /** replayBallTrack::SampleWithBounces @ 0x821CE590 | size: 0x1F0 (was pongLerpQueue_E590) */
-pongLerpPoint* replayBallTrack::SampleWithBounces(float time) {
+replayBallSample* replayBallTrack::SampleWithBounces(float time) {
     int32_t first = -1;
     int32_t second = -1;
     float weight = 0.0f;
-    if (pongLerpPoint_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
+    if (replayBallRing_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
         if (first > 0) {
-            pongLerpPoint_InterpolateWithBounce(&m_sample, weight, &m_ring.At(first - 1), &m_ring.At(first),
-                                                &m_ring.At(second));
+            replayBallSample_InterpolateWithBounce(&m_sample, weight, &m_ring.At(first - 1), &m_ring.At(first),
+                                                   &m_ring.At(second));
         } else {
-            pongLerpQueue_InterpolateSmooth(&m_sample, weight, &m_ring.At(first), &m_ring.At(second));
+            replayBallSample_Interpolate(&m_sample, weight, &m_ring.At(first), &m_ring.At(second));
         }
     }
     return &m_sample;
 }
 
 /** replayNetTrack::Sample @ 0x821CEA30 | size: 0x170 (was pongLerpQueue_EA30) */
-pongLerpWords* replayNetTrack::Sample(float time) {
+replayNetSample* replayNetTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
     float weight = 0.0f;
-    if (pongLerpWords_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
-        const pongLerpWords& from = m_ring.At(first);
-        const pongLerpWords& to = m_ring.At(second);
+    if (replayNetRing_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
+        const replayNetSample& from = m_ring.At(first);
+        const replayNetSample& to = m_ring.At(second);
         if (g_isReplayInterpolationDisabled) {
             m_sample = weight < 0.5f ? from : to;
         } else {
@@ -153,7 +153,7 @@ replayJudgeSample* replayJudgeTrack::Sample(float time) {
     int32_t second = -1;
     float weight = 0.0f;
     // The function for the net only looks at the time, which both begin with.
-    if (pongLerpWords_FindNeighborIndices(reinterpret_cast<pongLerpWordRing*>(&m_ring), time, &first, &second,
+    if (replayNetRing_FindNeighborIndices(reinterpret_cast<replayNetRing*>(&m_ring), time, &first, &second,
                                           &weight)) {
         const replayJudgeSample& from = m_ring.At(first);
         const replayJudgeSample& to = m_ring.At(second);
@@ -212,7 +212,7 @@ void gdReplayMgr::EnterState(State state) {
 /** gdReplayMgr::UpdateTime @ 0x821CC908 | size: 0x2C8 (was pongLerpQueue_C908_g) */
 void gdReplayMgr::UpdateTime() {
     m_previousTime = m_time;
-    m_time += gdGameData_GetPlaybackSpeed(this) / g_frameTimer[3];
+    m_time += gdReplayMgr_GetPlaybackSpeed(this) / g_frameTimer[3];
 
     if (HasSegments()) {
         const replaySegment& segment = (*m_pSegments)[m_segment];
@@ -293,14 +293,14 @@ bool gdReplayMgr::IsFinished(float ahead) const {
 
 /** gdReplayMgr::FindBallSample @ 0x821CD8F0 | size: 0xF8 (was pongLerpQueue_D8F0) */
 int32_t gdReplayMgr::FindBallSample() {
-    pongLerpPointRing& ring = m_ball.m_ring;
+    replayBallRing& ring = m_ball.m_ring;
     if (ring.At(ring.m_count - 1).m_time < m_time || ring.At(0).m_time > m_time) {
         return -1;
     }
     int32_t first = 0;
     int32_t second;
     float weight;
-    pongLerpPoint_FindNeighborIndices(&ring, m_time, &first, &second, &weight);
+    replayBallRing_FindNeighborIndices(&ring, m_time, &first, &second, &weight);
     return first;
 }
 

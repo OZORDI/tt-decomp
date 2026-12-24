@@ -309,7 +309,7 @@ void* sysMemSimpleAllocator_Allocate(sysMemSimpleAllocator* heap, uint32_t size,
  * FreeNode @ 0x821871C0 | size: 0x318
  *
  * Fills the memory with 0xDD, except its last 16 bytes, and merges the node
- * with free neighbours.
+ * with free neighbors.
  */
 static void FreeNode(sysMemSimpleAllocator* heap, void* memory) {
     Node* node = ToNode(ToAddress(memory) - Node::kHeaderSize);

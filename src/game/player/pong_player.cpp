@@ -42,7 +42,7 @@ extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 extern void pongPlayer_Destruct(pongPlayer* player);                        // @ 0x8218B410
 extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
 extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080 (was phBoundCapsule_A080_g)
-extern void pongLerpQueue_BlendToTarget(void* queue);                       // @ 0x821D3410 (was pongLerpQueue_3410_g)
+extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410 (was pongLerpQueue_3410_g)
 extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0 (was pongCreature_59C0_g)
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 extern void* g_pMatchData;                                                  // @ 0x825EAB2C
@@ -175,8 +175,8 @@ int32_t pongBlender_SelectSwing(pongPlayer* state, const uint32_t* swingFlags,
  * the creature and to the table at *0x8260641C.
  */
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
-    if (playMode != PLAY_MODE_RALLY && (player->m_unk18B8 || player->m_creature->m_isSwingQueued)) {
-        player->m_unk18B8 = 0;
+    if (playMode != PLAY_MODE_RALLY && (player->m_hasQueuedSwing || player->m_creature->m_isSwingQueued)) {
+        player->m_hasQueuedSwing = 0;
         player->m_creature->SetSwingQueued(false);
     }
 

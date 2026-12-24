@@ -27,11 +27,11 @@ constexpr uint32_t kDatBaseVtable = 0x820276C4;
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
 
-extern void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
+extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
 
 namespace {
 
-pongRing<pongLerpEntry, 120>& Prediction() {
+pongRing<gdBallPredictSample, 120>& Prediction() {
     return g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
 }
 
@@ -240,12 +240,12 @@ void pongBallInstance::HandleNetCollision() {
 }
 
 /**
- * pongBallInstance::OnMessage @ 0x822803F0 | size: 0x4A0 (was pongBallInstance_rtti_7094_1)
+ * pongBallInstance::Process @ 0x822803F0 | size: 0x4A0 (was pongBallInstance_rtti_7094_1)
  *
  * Slot 1 of the vtable at +0x50. Many messages only set what the ball can hit:
  * the bits are the values of pongBallCollision.
  */
-void pongBallInstance::OnMessage(const pongMessage* message) {
+void pongBallInstance::Process(const pongMessage* message) {
     uint32_t& hitFlags = Archetype()->m_includeFlags;
     const auto isInactive = [this] {
         return LevelState(m_levelIndex) == rage::PH_LEVEL_ACTIVE;
@@ -356,7 +356,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         impacts->ComputeMaterialsAndVelocities();
     }
 
-    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
+    gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
     PostGameMessage(msgBall::kBecomesPhysical, 0x40, 0, nullptr);
 }
 

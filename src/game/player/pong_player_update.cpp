@@ -424,7 +424,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     pongBlender* const blender = player->m_creature->m_blender;
     const bool isMoving = blender->m_pLocomotion && blender->m_pLocomotion->m_isEnabled;
     if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_IsPlayingAlternative(blender)))
-        && !g_pAudioTuning->m_unk1D0) {
+        && !g_pAudioTuning->m_playsFootSoundsAtRest) {
         return;
     }
 

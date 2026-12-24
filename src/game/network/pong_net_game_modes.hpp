@@ -81,7 +81,7 @@ public:
     /** All players are connected and ready in the lobby. */
     virtual bool AreAllPlayersReady() const;                   // [13] @ 0x8239E6B0
     /** All players are connected and have at least this value of kGamerStep. */
-    virtual bool AreAllPlayersAt(int unk41) const;             // [14] @ 0x8239E7D0
+    virtual bool AreAllPlayersAt(int step) const;              // [14] @ 0x8239E7D0
     virtual int  GetPlayerCount() const { return -1; }         // [15] @ 0x824FF7C8
     virtual void StartSession();                               // [16] @ 0x8239FEB0
     virtual void WriteStats() {}                               // [17]
@@ -142,7 +142,7 @@ public:
 
     bool IsReadyToStart() override { return false; }           // [12] @ 0x8210CAF8, like the next ones
     bool AreAllPlayersReady() const override { return false; }           // [13]
-    bool AreAllPlayersAt(int /*unk41*/) const override { return false; } // [14]
+    bool AreAllPlayersAt(int /*step*/) const override { return false; } // [14]
 };
 
 /**

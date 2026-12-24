@@ -302,7 +302,7 @@ void pongPlayer_HitBall(pongPlayer* player) {
     if (player->m_pMessageHandler->IsActive())
         player->m_pMessageHandler->m_isSwingStarted = false;
     player->m_unk1855 = 1;
-    player->m_unk026 = 1;
+    player->m_hasHitBall = 1;
     player->m_unk1858 = 0;
     ShotHeader(player->m_inputSlotIdx)->OnHit();
     pongPlayer_SendApex(player, hitTimeError);

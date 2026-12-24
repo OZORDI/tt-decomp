@@ -92,12 +92,12 @@ class fxBallSpin : public pongRenderable, public pongMessageSink {
 public:
     fxBallSpin() { Clear(); }
 
-    void OnAdded() override;                              // [1] @ 0x82388B70
+    void SaveDrawData() override;                              // [1] @ 0x82388B70
     virtual void Init();                                  // [2] @ 0x82388978
     virtual void Reset();                                 // [3] @ 0x82388A00
     virtual void SetData(const fxBallSpinData* data);     // [4] @ 0x82280898
     virtual void Update() = 0;                            // [5]
-    void OnMessage(const pongMessage* message) override;  // [1] of the message sink, @ 0x82388A88
+    void Process(const pongMessage* message) override;  // [1] of the message sink, @ 0x82388A88
     ~fxBallSpin() override {}                             // [0] of the message sink, @ 0x822824A0, body @ 0x82281308
 
     const fxBallSpinData* m_pData;         // +0x14
@@ -129,7 +129,7 @@ static_assert(sizeof(void*) != 4 || sizeof(fxBallSpin) == 0x110, "fxBallSpin lay
 /** Arcs made of small pictures. [vtables @ 0x820572A8, 0x820572CC (+0x10)] */
 class fxBallSpinTex : public fxBallSpin {
 public:
-    void Draw(int bucket) override;    // [0] @ 0x82389248
+    void Render(int bucket) override;    // [0] @ 0x82389248
     void Reset() override;             // [3] @ 0x82388C58
     void Update() override;            // [5] @ 0x82388D70
     /** An arc around `axis` with the middle in the direction of row 1 of `matrix`. Not called. [6] @ 0x82389740 */

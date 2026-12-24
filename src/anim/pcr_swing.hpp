@@ -203,7 +203,7 @@ struct pcrSwingMissRange : xmlDataNode {
 
     ~pcrSwingMissRange() override;                         // [0]  @ 0x820EC2F8, used by both subclasses
     virtual void Prepare(const vec3* creatureMatrix) = 0;  // [23]
-    virtual bool Contains(const pongLerpEntry* ball, float* outScore) const = 0;  // [24]
+    virtual bool Contains(const gdBallPredictSample* ball, float* outScore) const = 0;  // [24]
 };
 
 /** The ball lies in a direction and at a distance (vtable @ 0x8202F034). */
@@ -221,23 +221,23 @@ struct pcrSwingMissRangeHeading : pcrSwingMissRange {
     void RegisterFields() override;                        // [21] @ 0x820EC528
     const char* GetTypeName() const override;              // [22] @ 0x820E7CA8
     void Prepare(const vec3* creatureMatrix) override;     // [23] @ 0x820EC358
-    bool Contains(const pongLerpEntry* ball, float* outScore) const override;  // [24] @ 0x820EC3B0
+    bool Contains(const gdBallPredictSample* ball, float* outScore) const override;  // [24] @ 0x820EC3B0
 };
 
 /** The ball lies in a sphere (vtable @ 0x8202EFC4). */
 struct pcrSwingMissRangeSphere : pcrSwingMissRange {
     uint8_t m_pad14[0x0C];           // +0x14
-    vec3    m_centre;                // +0x20  XML Center
+    vec3    m_center;                // +0x20  XML Center
     float   m_radius;                // +0x30  XML Radius
     uint8_t m_pad34[0x0C];           // +0x34
-    vec3    m_worldCentre;           // +0x40  set by Prepare, as is the next one
+    vec3    m_worldCenter;           // +0x40  set by Prepare, as is the next one
     float   m_radiusSquared;         // +0x50
 
     bool IsType(uint32_t typeId) const override;           // [20] @ 0x820EC248
     void RegisterFields() override;                        // [21] @ 0x820EC290
     const char* GetTypeName() const override;              // [22] @ 0x820E7C98
     void Prepare(const vec3* creatureMatrix) override;     // [23] @ 0x820EC158
-    bool Contains(const pongLerpEntry* ball, float* outScore) const override;  // [24] @ 0x820EC1F8
+    bool Contains(const gdBallPredictSample* ball, float* outScore) const override;  // [24] @ 0x820EC1F8
 };
 
 /** A clip for a ball that is out of reach (vtable @ 0x8202E3FC). */
@@ -265,7 +265,7 @@ struct pcrSwingMissData : xmlDataNode {
     bool TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int32_t playerIndex);
     /** True from a place where the clip may not start. @ 0x820E7FE0 */
     bool IsStartBlocked(const vec3* creatureMatrix) const;
-    void FillPlan(SwingPlan* plan, const pongLerpEntry* ball, float score) const;  // @ 0x820E80C0
+    void FillPlan(SwingPlan* plan, const gdBallPredictSample* ball, float score) const;  // @ 0x820E80C0
 };
 
 /** All miss clips (vtable @ 0x8202E2CC). */
@@ -321,7 +321,7 @@ struct pcrSwingAbortSet : xmlDataNode {
 struct SwingPlan {
     enum Flags : uint8_t {
         kNear     = 1 << 0,   // the distance is below the limit of the zone
-        kInTime   = 1 << 1,  // set by pongLerpQueue_UpdateFlags
+        kInTime   = 1 << 1,  // set by SwingPlan_UpdateInTime
         kMiss     = 1 << 2,  // a pcrSwingMissData
         kAbort    = 1 << 3,  // a pcrSwingAbortData
         kSpecialty = 1 << 4,  // the set matches the specialty asked for
@@ -329,12 +329,12 @@ struct SwingPlan {
 
     pcrSwingBlend m_clips;           // +0x000
     uint8_t       m_pad070[0x10];    // +0x070
-    pongLerpEntry m_snapshot;        // +0x080  the ball at contact; time 0 when there is none
+    gdBallPredictSample m_snapshot;  // +0x080  the ball at contact; time 0 when there is none
     vec3          m_contactPosition;  // +0x0D0
     vec3          m_matrix[4];       // +0x0E0  place of the creature, written by pcrSwingSolver::Select
     float         m_timeUntilStart;  // +0x120
     float         m_score;           // +0x124  distance squared; less is better
-    float         m_unk128;          // +0x128
+    float         m_elapsedTime;     // +0x128
     float         m_startDelay;      // +0x12C
     int16_t       m_anticipationFrame;  // +0x130
     int16_t       m_contactFrame;    // +0x132
@@ -368,8 +368,8 @@ struct pcrSwingSolver : rage::datBase {
     atArray<pcrSwingSet*>        m_sets;       // +0x160
     atArray<pcrSwingMissSet*>    m_missSets;   // +0x168  tried when no set fits
     atArray<pcrSwingAbortSet*>   m_abortSets;  // +0x170  used instead while the ball flags 0 and 1 are set
-    uint8_t   m_acceptsAnySet;       // +0x178  accept every set whose activation category fits
-    uint8_t   m_unk179;              // +0x179
+    uint8_t   m_isItz;               // +0x178  accept every set whose activation category fits
+    uint8_t   m_isSoftShot;          // +0x179
     uint8_t   m_pad17A[6];           // +0x17A
     vec3      m_targetPosition;      // +0x180  the creature, written by pongBlender_SetSwingTarget
     int32_t   m_playerIndex;         // +0x190
@@ -394,12 +394,12 @@ struct pcrSwingSolver : rage::datBase {
     bool PlanWithSet(const pcrSwingSet* set, float strength, const vec3* toCreature,
                      const vec3* creature, SwingPlan* plan);                     // @ 0x820D83C8
     /** Gives a blend its times, the ball sample it is for and its rating. @ 0x820D8898 */
-    void FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const pongLerpEntry* sample, float strength,
+    void FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const gdBallPredictSample* sample, float strength,
                     float distanceSquared, float limit) const;
     /** The part of the court where the player may stand, seen from the creature. @ 0x820D8B90 */
     void GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3* outUpper) const;
     void FudgeBall();                                     // @ 0x820D95E0, pong_ball_predict.cpp
-    int  CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSamples,
+    int  CollectSamples(const pcrSwingSet* set, gdBallPredictSample* outSamples,
                         int capacity);                                     // @ 0x820D8D08
 };
 
@@ -445,11 +445,11 @@ bool IsStickForward(int32_t playerIndex);
 
 // ── The predicted path of the ball ──────────────────────────────────────────
 
-int32_t BallPath_FindFirstBounced(gdBallPredictData* ball);                // @ 0x821D8990
-int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30
+int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);       // @ 0x821D8990 (was BallPath_FindFirstBounced)
+int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30 (was BallPath_FindEndOfBounced)
 float   BallPath_TimeOfFirstBounced();                                      // @ 0x820D94F8
-int32_t BallPath_FindNearestIndex(gdBallPredictData* ball, float time);    // @ 0x821D8168
-pongLerpEntry* BallPath_FindNearestDepth(gdBallPredictData* ball, float depth);  // @ 0x821D7ED8
+int32_t gdBallPredictData_FindNearestIndex(gdBallPredictData* ball, float time);  // @ 0x821D8168 (was BallPath_FindNearestIndex)
+gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball, float depth);  // @ 0x821D7ED8 (was BallPath_FindNearestDepth)
 
 void  TableBox_Update(const vec3* position);                                // @ 0x820E8CD8
 int   Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8

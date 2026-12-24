@@ -93,7 +93,7 @@ public:
     void Update() override;                                 // [2] @ 0x822EE2F0
     void OnEnter() override;                                // [5] @ 0x822EF778
     void Draw() override;                                   // [6] @ 0x822F0030
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x822F0070
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x822F0070
 
     void LoadMovie();                                       // @ 0x822EE010
     void SetSpectatorMode(int mode);                        // @ 0x822F14A8

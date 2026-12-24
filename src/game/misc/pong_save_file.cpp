@@ -44,9 +44,9 @@ int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text,
 struct pongSaveFile::Question {
     int32_t m_userText;
     int32_t m_settingsText;
-    int32_t m_userUnk10;
-    int32_t m_settingsUnk10;
-    int32_t m_unk14;
+    int32_t m_userPrompt;
+    int32_t m_settingsPrompt;
+    int32_t m_buttonCount;
 };
 
 namespace {
@@ -109,11 +109,11 @@ pongSaveFile::pongSaveFile() {
 }
 
 /**
- * pongSaveFile::OnMessage @ 0x821C7680 | size: 0x9C
+ * pongSaveFile::Process @ 0x821C7680 | size: 0x9C
  *
  * Forgets the state of a user who signs in or out.
  */
-void pongSaveFile::OnMessage(const pongMessage* message) {
+void pongSaveFile::Process(const pongMessage* message) {
     if (message->m_id != msgUI::kUserSignedOut && message->m_id != msgUI::kUserSignedIn) {
         return;
     }
@@ -472,8 +472,8 @@ void pongSaveFile::Ask(const Question& question, void (*onAnswer)(pongSaveFile*)
     const bool isSettings = m_currentSlot == SLOT_SETTINGS;
     dialogRequest dialog;
     dialog.m_dialogId = isSettings ? question.m_settingsText : question.m_userText;
-    dialog.m_promptText = isSettings ? question.m_settingsUnk10 : question.m_userUnk10;
-    dialog.m_buttonCount = question.m_unk14;
+    dialog.m_promptText = isSettings ? question.m_settingsPrompt : question.m_userPrompt;
+    dialog.m_buttonCount = question.m_buttonCount;
     dialog.m_callback.m_object = this;
     dialog.m_callback.m_function = reinterpret_cast<void*>(onAnswer);
     dialog.m_callback.m_kind = netCallback::kPlain;

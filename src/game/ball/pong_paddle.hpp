@@ -22,9 +22,9 @@ public:
     /** For an object in a resource file. Inlined in the original. */
     explicit pongPaddle(const rage::ResourceMap& map);
 
-    void Draw(int bucket) override;    // [0] @ 0x823D4208
+    void Render(int bucket) override;    // [0] @ 0x823D4208
     /** Keeps the place for the frame that is being filled. */
-    void OnAdded() override;           // [1] @ 0x823D4488
+    void SaveDrawData() override;           // [1] @ 0x823D4488
     virtual ~pongPaddle();             // [2] @ 0x823D4140, body @ 0x823D4190
 
     /** Loads a paddle into the buffer; null if there is no such file. @ 0x823D4A88 */

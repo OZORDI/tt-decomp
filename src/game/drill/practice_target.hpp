@@ -56,7 +56,7 @@ public:
     virtual void Load();                        // [1] @ 0x82112DF8
     /** Adds the target to the draw buckets if it can be seen. */
     virtual void Show();                        // [2] @ 0x82113448
-    void Draw(int bucket) override;             // pongRenderable [0] @ 0x82113490
+    void Render(int bucket) override;             // pongRenderable [0] @ 0x82113490
 
     /** Chooses the next target of a set at random. Works on g_pTableTargets. The other arguments are not used. */
     void SelectSet(int32_t setId, int32_t unk1, int32_t unk2);      // @ 0x821137B0

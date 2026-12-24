@@ -46,7 +46,7 @@ public:
     ~gdTourneySaveData() override {}                    // [0] @ 0x821CACD8, of atSingleton @ 0x821CAC78; second base @ 0x821CAD60, shared code; of atSingleton @ 0x821CAC18; second base @ 0x821CAD50
 
     int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x821E8430
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x821E8358
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x821E8358
 
     /** Forgets the tournament of a controller. @ 0x821E84B0 */
     void Clear(int controller);
@@ -76,7 +76,7 @@ public:
     ~gdTrainingSaveData() override {}                   // [0] @ 0x821CACD8
 
     int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x82212FF0
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82213078
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x82213078
 
     gdTrainingSaveValues m_values[kProfileCount];       // +0x08
 };

@@ -37,7 +37,7 @@ float Lerp(float from, float to, float t) {
     return (to - from) * t + from;
 }
 
-/** Stick position from -1 to 1, with a dead zone around the centre. */
+/** Stick position from -1 to 1, with a dead zone around the center. */
 float ReadStick(uint8_t raw, float deadZone) {
     const float value = Clamp((static_cast<float>(raw) - 127.5f) * (1.0f / 127.0f), -1.0f, 1.0f);
     if (value > deadZone) {

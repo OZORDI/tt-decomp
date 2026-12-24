@@ -294,9 +294,9 @@ void ctxManager::Pop() {
 // Messages
 // ─────────────────────────────────────────────────────────────────────────────
 
-void RegisterMessageSink(pongMessageSink* sink, uint32_t unkSelector) {
+void RegisterMessageSink(pongMessageSink* sink, uint32_t group) {
     g_messageSinkTargets[g_messageSinkCount] = 0x80;
-    g_messageSinkGroups[g_messageSinkCount] = unkSelector;
+    g_messageSinkGroups[g_messageSinkCount] = group;
     g_messageSinks[g_messageSinkCount] = sink;
     ++g_messageSinkCount;
 }

@@ -28,7 +28,7 @@ extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
-void  snListNode_Init(void* reference);                                 // @ 0x82121B00  relocates one pointer
+void  FixupResourcePointer(void* reference);                            // @ 0x82121B00 (was snListNode_Init)  relocates one pointer
 void  rage_free(void* block);                                           // @ 0x820C00C0
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
@@ -93,12 +93,12 @@ void Matrix_FromEulersZYX(phMat44* matrix, const phVec4* eulers) {
 fragInst::fragInst() {
     m_flags = 0;
     m_pCacheEntry = 0;
-    m_viewCentre.x = 0.0f;
-    m_viewCentre.y = 0.0f;
-    m_viewCentre.z = 0.0f;
+    m_viewCenter.x = 0.0f;
+    m_viewCenter.y = 0.0f;
+    m_viewCenter.z = 0.0f;
     m_viewRadius = 0.0f;
-    snListNode_Init(&m_pType);
-    snListNode_Init(&m_pTypeStub);
+    FixupResourcePointer(&m_pType);
+    FixupResourcePointer(&m_pTypeStub);
     m_cacheKey = 0;
 
     const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
@@ -106,7 +106,7 @@ fragInst::fragInst() {
     m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
     m_matrix = identity;
     m_viewRadius = 0.0f;
-    m_viewCentre = identity.row[3];
+    m_viewCenter = identity.row[3];
     m_pTypeStub = 0;
     m_pType = 0;
     alignas(16) float eulers[4];
@@ -118,12 +118,12 @@ fragInst::fragInst() {
 fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_flags = 0;
     m_pCacheEntry = 0;
-    m_viewCentre.x = 0.0f;
-    m_viewCentre.y = 0.0f;
-    m_viewCentre.z = 0.0f;
+    m_viewCenter.x = 0.0f;
+    m_viewCenter.y = 0.0f;
+    m_viewCenter.z = 0.0f;
     m_viewRadius = 0.0f;
-    snListNode_Init(&m_pType);
-    snListNode_Init(&m_pTypeStub);
+    FixupResourcePointer(&m_pType);
+    FixupResourcePointer(&m_pTypeStub);
     m_packedEulers = 0;
     m_unkC0 = fragManager::Call<uint32_t>(Manager()->m_onConstruct, this);
 }
@@ -159,7 +159,7 @@ bool fragInst::Add(bool checkMap) {
 /** fragInst::AddToLevel @ 0x82121138 (was pongCreatureInst_vfn_48) | size: 0x174 | slot 48 */
 void fragInst::AddToLevel() {
     const fragTypeLayout* type = rage::GetType(this);
-    m_viewRadius = type->m_centre.w;
+    m_viewRadius = type->m_center.w;
     if (type->m_minMoveForce == 0.0f) {
         m_flags |= kMovesFreely;
     }
@@ -196,7 +196,7 @@ void fragInst::Remove() {
         alignas(16) phMat44 start;
         Matrix_FromEulersZYX(&start, &eulers);
         start.row[3] = m_startPosition;
-        m_viewCentre = phTransformPoint(start, rage::GetType(this)->m_centre);
+        m_viewCenter = phTransformPoint(start, rage::GetType(this)->m_center);
     }
     fragManager::Call(Manager()->m_onRemove, m_unkC0);
     if (m_levelIndex != kNotInLevel) {
@@ -286,7 +286,7 @@ void fragInst::HasMoved() {
     const phBound* bound =
         Bound();
     m_viewRadius = bound->m_radiusAboutCentroid;
-    m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
+    m_viewCenter = phTransformPoint(m_matrix, bound->m_centroidOffset);
     fragManager::Call(Manager()->m_onMove, m_unkC0);
     PlaceParts();
 }
@@ -388,7 +388,7 @@ void fragInst::PoseWasChanged() {
         const phBound* bound = Bound();
         if (bound != nullptr) {
             m_viewRadius = bound->m_radiusAboutCentroid;
-            m_viewCentre = phTransformPoint(m_matrix, bound->m_centroidOffset);
+            m_viewCenter = phTransformPoint(m_matrix, bound->m_centroidOffset);
         }
     }
     fragManager::Call(Manager()->m_onMove, m_unkC0);

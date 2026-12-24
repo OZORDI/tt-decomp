@@ -32,7 +32,7 @@ extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @
 extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0 (was _locale_register)
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
-extern "C" void* _crt_tls_fiber_setup();                                 // @ 0x82566B78  GetCurrentThreadId
+extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78 (was _crt_tls_fiber_setup)  GetCurrentThreadId
 extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88 (was xe_EC88)  operator new
 extern "C" void rage_free(void* memory);                      // @ 0x820C00C0, through the jump at 0x820C0120
 int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110 (was msgMsgSink_9110_w)  create the events
@@ -221,7 +221,7 @@ struct SoundData {
     uint8_t  m_volume;        // +0x03  index into the table at 0x82004AB0
     int16_t  m_pitch;         // +0x04
     uint8_t  m_priority;      // +0x06
-    uint16_t m_unk07;         // +0x07
+    uint16_t m_entryLength;   // +0x07
     uint8_t  m_trackCount;    // +0x09  simple sounds: low byte of the wave index
     uint8_t  m_waveBank;      // +0x0A
     // Tables follow. A simple sound stores {u16 wave, u8 bank} at +0x09.
@@ -252,13 +252,15 @@ struct CategoryData {
 
 // Start of the settings file. The offsets count from here.
 struct GlobalSettingsHeader {
-    uint8_t  m_unk00[8];
+    uint8_t  m_lastModified[8];        // +0x00
     uint8_t  m_flags;                  // +0x08  bit 1: has variable names
-    uint8_t  m_unk09[2];
+    uint16_t m_categoryCount;          // +0x09
     uint16_t m_variableCount;          // +0x0B
     uint16_t m_categoryHashSize;       // +0x0D
     uint16_t m_nameHashSize;           // +0x0F  for the names of the variables
-    uint8_t  m_unk11[6];
+    uint16_t m_rpcCount;               // +0x11
+    uint16_t m_dspPresetCount;         // +0x13
+    uint16_t m_dspParameterCount;      // +0x15
     uint32_t m_categoriesOffset;       // +0x17  CategoryData
     uint32_t m_variablesOffset;        // +0x1B  VariableData
     uint32_t m_categoryHashOffset;     // +0x1F  uint16_t, then the NameEntry of the categories
@@ -268,7 +270,7 @@ struct GlobalSettingsHeader {
 };
 
 struct SoundBankHeader {
-    uint8_t  m_unk00[8];
+    uint8_t  m_lastModified[8];    // +0x00
     uint8_t  m_flags;              // +0x08  bit 0: has cue names
     uint16_t m_simpleCueCount;     // +0x09
     uint16_t m_complexCueCount;    // +0x0B
@@ -287,7 +289,7 @@ struct NameEntry {
 struct EventData {
     uint32_t m_header;     // +0x00
     uint16_t m_randomDelay;  // +0x04  ms, at most this much is added to the time
-    uint8_t  m_unk06;      // +0x06
+    uint8_t  m_separator;  // +0x06
     uint32_t m_marker;     // +0x07
     uint16_t m_repeatCount;     // +0x0B
     uint16_t m_repeatInterval;  // +0x0D

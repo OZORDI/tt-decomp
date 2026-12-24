@@ -23,7 +23,7 @@ extern void* g_pPongNet;                    // @ 0x8271A328
  * For a player of the computer, or one that it has taken over. The mover does
  * not take a new target while its flag 2 is set.
  */
-void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed) {
+void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLeft, float topSpeed) {
     if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return;
     pongMover* mover = player->m_creature->m_mover;
@@ -33,7 +33,7 @@ void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float 
     if (mover->m_flags & 2)
         return;
     mover->m_posZ = z;
-    mover->m_timeLeft = unk18;
+    mover->m_timeLeft = timeLeft;
     mover->m_posX = x;
     mover->m_flags &= static_cast<uint8_t>(~8);
 }
@@ -50,7 +50,7 @@ static vec3 FindBallNear(gdBallPredictData* path, float playerZ, bool isFarSide)
     vec3 ball{};
     float offset = 0.0f;
     for (int i = 0; i < 10; ++i) {
-        ball = BallPath_FindNearestDepth(path, playerZ + offset)->m_position;
+        ball = gdBallPredictData_FindNearestDepth(path, playerZ + offset)->m_position;
         if (ball.y >= low && ball.y <= high)
             break;
         if (ball.y < low)

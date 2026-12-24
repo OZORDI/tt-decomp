@@ -2,9 +2,9 @@
  * exit.c - atexit table and program exit
  * Rockstar Presents Table Tennis (Xbox 360)
  *
- * The table is one heap block. g_atexit_table_end points to its FIRST entry
- * (the name is misleading) and g_atexit_table_cur to the next free one, so the
- * used entries are [g_atexit_table_end, g_atexit_table_cur).
+ * The table is one heap block. g_atexit_table_start points to its first entry
+ * and g_atexit_table_cur to the next free one, so the used entries are
+ * [g_atexit_table_start, g_atexit_table_cur).
  *
  * This atexit() replaces the host library's within the program. Its handlers
  * run from _doexit, so they do not run if the host simply returns from main().
@@ -15,7 +15,7 @@
 typedef void (*CrtExitFn)(void);
 
 extern void**   g_atexit_table_cur;   /* @ 0x82733048 */
-extern void**   g_atexit_table_end;   /* @ 0x8273304C - start of the table */
+extern void**   g_atexit_table_start;  /* @ 0x8273304C - start of the table */
 
 extern uint32_t g_doexit_flag;        /* @ 0x825E6E6C - third argument of _doexit */
 extern uint32_t g_doexit_type;        /* @ 0x825E6E70 - 1 once _doexit has begun  */
@@ -45,12 +45,12 @@ static size_t s_tableBytes = 0;
 /** Enlarges the table to newBytes, keeping its contents. */
 static int ExitTable_Resize(size_t newBytes)
 {
-    const size_t used = (size_t)(g_atexit_table_cur - g_atexit_table_end);
-    void** table = (void**)_realloc_crt(g_atexit_table_end, newBytes);
+    const size_t used = (size_t)(g_atexit_table_cur - g_atexit_table_start);
+    void** table = (void**)_realloc_crt(g_atexit_table_start, newBytes);
     if (table == NULL) {
         return 0;
     }
-    g_atexit_table_end = table;
+    g_atexit_table_start = table;
     g_atexit_table_cur = table + used;
     s_tableBytes = newBytes;
     return 1;
@@ -59,13 +59,13 @@ static int ExitTable_Resize(size_t newBytes)
 /** Makes sure that one more entry fits. */
 static int ExitTable_Reserve(void)
 {
-    if (g_atexit_table_end == NULL) {
+    if (g_atexit_table_start == NULL) {
         /* The original makes the first table in a start-up initializer. */
         return ExitTable_Resize(kFirstTableCount * sizeof(void*));
     }
 
     const size_t needed =
-        (size_t)(g_atexit_table_cur - g_atexit_table_end + 1) * sizeof(void*);
+        (size_t)(g_atexit_table_cur - g_atexit_table_start + 1) * sizeof(void*);
     if (s_tableBytes >= needed) {
         return 1;
     }
@@ -87,7 +87,7 @@ void* _onexit(void (*fn)(void))
     void* result = NULL;
 
     _crt_spinlock_acquire(kExitLock);
-    if (g_atexit_table_cur >= g_atexit_table_end && ExitTable_Reserve()) {
+    if (g_atexit_table_cur >= g_atexit_table_start && ExitTable_Reserve()) {
         *g_atexit_table_cur++ = (void*)(uintptr_t)fn;
         result = (void*)(uintptr_t)fn;
     }
@@ -141,10 +141,10 @@ void _doexit(int exitCode, int quick, int returnToCaller)
         g_doexit_flag = (uint8_t)returnToCaller;
 
         if (quick == 0) {
-            if (g_atexit_table_end != NULL) {
+            if (g_atexit_table_start != NULL) {
                 /* The globals are read again on each pass because a handler may
                  * register another one. */
-                while (--g_atexit_table_cur >= g_atexit_table_end) {
+                while (--g_atexit_table_cur >= g_atexit_table_start) {
                     if (*g_atexit_table_cur != NULL) {
                         ((CrtExitFn)(uintptr_t)*g_atexit_table_cur)();
                     }

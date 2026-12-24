@@ -16,7 +16,7 @@ public:
         m_lod = 0;
         m_lightGroup = -1;
     }
-    void Draw(int pass) override;           // [0] @ 0x822ED968
+    void Render(int pass) override;           // [0] @ 0x822ED968
 
     /** Starts, fades and ends the picture. @ 0x822ED7B8 */
     void Update();

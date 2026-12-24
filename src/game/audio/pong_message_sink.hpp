@@ -17,7 +17,7 @@
 class audMsgSink : public pongMessageSink {
 public:
     audMsgSink();                                          // @ 0x821BE828
-    void OnMessage(const pongMessage* pMessage) override;  // [1] @ 0x821BEA98
+    void Process(const pongMessage* pMessage) override;  // [1] @ 0x821BEA98
     void Update();                                         // @ 0x821C25E0
 
 private:

@@ -17,7 +17,7 @@ extern "C" {
 #define E_INVALIDARG             0x80070057
 
 /* The mixer's output: 48 kHz, 6 channels of 256 floats one after the other, in
- * the order front left, front right, centre, low frequency, back left, back
+ * the order front left, front right, center, low frequency, back left, back
  * right. */
 enum {
     XAUDIO_SAMPLE_RATE   = 48000,

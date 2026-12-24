@@ -57,7 +57,7 @@ extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] i
 extern "C" void rage_DebugLog(const char* format, ...);
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
-float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
+float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
 void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
 
@@ -741,7 +741,7 @@ void CMtoCSAdapter::Update() {
     setBool(CAM_PARAM_CINE_CAM_ONESHOT, m_isOneshot);
 
     const gdReplayMgr* const pReplay = GetReplay();
-    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_state == gdReplayMgr::kPlaying ? gdGameData_GetPlaybackSpeed(pReplay) : g_frameTimer[20]);
+    setFloat(CAM_PARAM_TIMEWARP, pReplay->m_state == gdReplayMgr::kPlaying ? gdReplayMgr_GetPlaybackSpeed(pReplay) : g_frameTimer[20]);
     setFloat(CAM_PARAM_REPLAY_BUFFER_TIME_REMAINING, GetReplayTimeRemaining(pReplay));
     setVector(CAM_PARAM_ANIM_BASE_VECTOR, m_animBaseVector);
     setFloat(CAM_PARAM_ANIM_TIME_OFFSET, m_startTime);
@@ -829,8 +829,8 @@ void CMtoCSAdapter::Update() {
 
     // Keep the camera inside the hall. In scenes during play that depends on what they show.
     const bool isClipped = !PARAM_noreplayclipper.IsSet() && isReplay();
-    const bool isCutScene = m_unkC7 && g_pCutScenePlayer->m_isPlaying;
-    const bool isInline = m_unkC6 && pInline->IsRunning();
+    const bool isCutScene = m_isCutSceneCameraAllowed && g_pCutScenePlayer->m_isPlaying;
+    const bool isInline = m_isInlineCameraAllowed && pInline->IsRunning();
     const bool isInlineX = isInline && scene.m_type != 11 && scene.m_type != 10;
     const bool isInlineTop = isInlineX && scene.m_type != 0;
     const bool isInlineBottom = isInlineTop && scene.m_type != 2;
@@ -855,7 +855,7 @@ void CMtoCSAdapter::Update() {
     m_fieldOfView = static_cast<float>(std::atan2(pState->m_focusEdge, pState->m_focusDistance * 2.0f)) *
                     kHalfAngleToDegrees;
     const rage::cmReporter* const pAspectRatio = pReporters->Find("AspectRatio");
-    m_unkB0 = pAspectRatio != nullptr ? pAspectRatio->m_value.m_float : 0.0f;
+    m_aspectRatio = pAspectRatio != nullptr ? pAspectRatio->m_value.m_float : 0.0f;
     UpdateViewport();
     m_isCameraReset = false;
 }

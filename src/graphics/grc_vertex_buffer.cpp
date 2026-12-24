@@ -15,7 +15,7 @@
 
 extern "C" void  sysMemAllocator_Free(void* memory);                      // @ 0x82186228
 extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
-extern "C" void* _crt_tls_fiber_setup(void);                              // @ 0x82566B78  returns the current thread id
+extern "C" void* GetCurrentThreadId(void);                                // @ 0x82566B78 (was _crt_tls_fiber_setup)  returns the current thread id
 namespace rage {
 extern bool g_bTextureEndianDirty;                                        // @ 0x82606562
 }
@@ -29,7 +29,7 @@ static inline uint8_t* PointerTo(uint32_t address) {
     return HostPointerTo<uint8_t>(address);
 }
 static inline uint32_t GetThreadId() {
-    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
 }
 static inline uint32_t BitsOf(float value) {
     uint32_t bits;
@@ -433,9 +433,9 @@ void grcVertexBuffer::CopyFrom(grcVertexBuffer& other) {
             const int count = source.GetCount();
             pCopy->Resize(static_cast<uint16_t>(count));
             for (int i = 0; i < count; ++i) {
-                const int neighbourCount = source[i].GetCount();
-                (*pCopy)[i].Resize(static_cast<uint16_t>(neighbourCount));
-                for (int j = 0; j < neighbourCount; ++j) {
+                const int neighborCount = source[i].GetCount();
+                (*pCopy)[i].Resize(static_cast<uint16_t>(neighborCount));
+                for (int j = 0; j < neighborCount; ++j) {
                     (*pCopy)[i][j] = source[i][j];
                 }
             }
@@ -810,18 +810,18 @@ void grcVertexAdjacency::Build(grcVertexBuffer& buffer, float tolerance) {
     Resize(static_cast<uint16_t>(count));
     for (int i = 0; i < count; ++i) {
         const grcVector3 position = buffer.GetPosition(i);
-        int neighbourCount = 0;
+        int neighborCount = 0;
         for (int j = 0; j < count; ++j) {
             if (j != i && IsNear(position, buffer.GetPosition(j), tolerance)) {
-                ++neighbourCount;
+                ++neighborCount;
             }
         }
-        atArray<int32_t>& neighbours = (*this)[i];
-        neighbours.Resize(static_cast<uint16_t>(neighbourCount));
-        neighbourCount = 0;
+        atArray<int32_t>& neighbors = (*this)[i];
+        neighbors.Resize(static_cast<uint16_t>(neighborCount));
+        neighborCount = 0;
         for (int j = 0; j < count; ++j) {
             if (j != i && IsNear(position, buffer.GetPosition(j), tolerance)) {
-                (*this)[i][neighbourCount++] = j;
+                (*this)[i][neighborCount++] = j;
             }
         }
     }
@@ -832,11 +832,11 @@ void grcVertexAdjacency::Swap(int a, int b) {
     (*this)[a].Swap((*this)[b]);
     for (int i = 0; i < GetCount(); ++i) {
         for (int j = 0; j < (*this)[i].GetCount(); ++j) {
-            int32_t& neighbour = (*this)[i][j];
-            if (neighbour == a) {
-                neighbour = b;
-            } else if (neighbour == b) {
-                neighbour = a;
+            int32_t& neighbor = (*this)[i][j];
+            if (neighbor == a) {
+                neighbor = b;
+            } else if (neighbor == b) {
+                neighbor = a;
             }
         }
     }

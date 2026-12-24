@@ -67,8 +67,8 @@ void postPointMgr::FinishDecisions() {
     PostGameMessage(msgGame::kPostPointSequenceDecided, 0x40, 0, nullptr);
 }
 
-/** postPointMgr::OnMessage @ 0x821D6AA8 | size: 0x1C8 */
-void postPointMgr::OnMessage(const pongMessage* pMessage) {
+/** postPointMgr::Process @ 0x821D6AA8 | size: 0x1C8 */
+void postPointMgr::Process(const pongMessage* pMessage) {
     switch (pMessage->m_id) {
         case msgGame::kEnterAnticipationCam: m_anticipation.Reset(); break;
         case msgGame::kEnterPrePreServe:

@@ -71,7 +71,7 @@ struct phVerletCloth {
     float        m_secondCompressWeight;  // +0x094 — of second edges without a weight of their own
     float        m_secondLengthScale;     // +0x098
     uint8_t      m_usesSecondEdges;    // +0x09C
-    uint8_t      m_unk09D[3];
+    uint8_t      m_pad09D[3];
     uint32_t     m_pEdges;             // +0x0A0 — phVerletEdge[]
     uint16_t     m_storedEdgeCount;    // +0x0A4
     uint16_t     m_edgeCapacity;       // +0x0A6
@@ -86,8 +86,8 @@ struct phVerletCloth {
     uint32_t     m_pEdgeRangeIndices;  // +0x118 — int32_t[]
     uint16_t     m_edgeRangeIndexCount;     // +0x11C
     uint16_t     m_edgeRangeIndexCapacity;  // +0x11E
-    phVec4       m_centre;             // +0x120
-    phVec4       m_radius;             // +0x130 — splat; of a sphere at the centre around the vertices
+    phVec4       m_center;             // +0x120
+    phVec4       m_radius;             // +0x130 — splat; of a sphere at the center around the vertices
     uint32_t     m_pPartMotions;       // +0x140 — phMat44[], from a place in this step to the same in the last
     uint16_t     m_partMotionCount;     // +0x144
     uint16_t     m_partMotionCapacity;  // +0x146
@@ -135,7 +135,7 @@ private:
 };
 PH_CHECK_OFFSET(phVerletCloth, m_pEdges, 0xA0);
 PH_CHECK_OFFSET(phVerletCloth, m_lastInstPosition, 0xF0);
-PH_CHECK_OFFSET(phVerletCloth, m_centre, 0x120);
+PH_CHECK_OFFSET(phVerletCloth, m_center, 0x120);
 PH_CHECK_OFFSET(phVerletCloth, m_instShift, 0x160);
 PH_CHECK_OFFSET(phVerletCloth, m_lastTimeStep, 0x170);
 

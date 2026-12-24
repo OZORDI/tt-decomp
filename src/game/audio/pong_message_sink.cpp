@@ -34,7 +34,7 @@ extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  option
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern int32_t g_lastPointWinner;                 // @ 0x825C76B8  the player who won the last point
 extern pongBallInstance** g_gameBallStatePtr;            // @ 0x8271A2F4  points to a pointer to the ball
-extern pongTableDims* g_pGlobalClock;                    // @ 0x8271A304  measures of the table, despite the name
+extern pongTableDims* g_pTableDims;                      // @ 0x8271A304  measures of the table, despite the name
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
 extern gameLoop* g_pShell;                               // @ 0x825EAB30
@@ -147,8 +147,8 @@ audMsgSink::audMsgSink() {
     m_superSpecialNoiseDelay = GetRandomInterval(tuning.m_superSpecialNoiseDelay, kSecondsPerMinute);
 }
 
-/** audMsgSink::OnMessage @ 0x821BEA98 | size: 0x3B44 */
-void audMsgSink::OnMessage(const pongMessage* pMessage) {
+/** audMsgSink::Process @ 0x821BEA98 | size: 0x3B44 */
+void audMsgSink::Process(const pongMessage* pMessage) {
     constexpr int kGroupShift = 11;
 
     switch (pMessage->m_id >> kGroupShift) {
@@ -185,7 +185,7 @@ void audMsgSink::OnMessage(const pongMessage* pMessage) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnBallMessage(const pongMessage& message) {
     static uint32_t s_lastNetFrame = 0;  // @ 0x8271A7B8
 
@@ -220,7 +220,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
 
             auto* const pInstance = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(GetBall()));
             const phVec4& position = pInstance->GetLastMatrix()->row[3];
-            const pongTableDims& table = *g_pGlobalClock;
+            const pongTableDims& table = *g_pTableDims;
             const pongBallInstance* const pBall = GetBall();
             const float radius = pBall ? pBall->Bound()->m_radiusAboutCentroid : 0.0f;
             if (std::fabs(position.z) - table.m_extentZ * 0.5f <= radius * kTolerance ||
@@ -245,7 +245,7 @@ static pongMusicType GetUnlockableMusic() {
     return progress <= (pMatch->m_bTimedPoints ? 0.66f : 0.67f) ? kPongMusicUnlockableMedium : kPongMusicUnlockableHigh;
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnGameMessage(const pongMessage& message) {
     pongAudioManager& manager = GetManager();
 
@@ -511,7 +511,7 @@ void audMsgSink::OnGameMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnPlayerMessage(const pongMessage& message) {
     pongAudioManager& manager = GetManager();
 
@@ -562,7 +562,7 @@ void audMsgSink::OnPlayerMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnAudioMessage(const pongMessage& message) {
     pongAudioManager& manager = GetManager();
 
@@ -684,7 +684,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnUiMessage(const pongMessage& message) {
     pongAudioManager& manager = GetManager();
 
@@ -711,7 +711,7 @@ void audMsgSink::OnUiMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnSceneMessage(const pongMessage& message) {
     pongAudioManager& manager = GetManager();
     const pongAudioTuning& tuning = *g_pAudioTuning;
@@ -767,7 +767,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. The events that decide a point are only recorded. */
+/** Part of audMsgSink::Process. The events that decide a point are only recorded. */
 void audMsgSink::OnIntensityMessage(const pongMessage& message) {
     static uint32_t s_lastLobFrame = 0;  // @ 0x8271A7BC
 
@@ -880,7 +880,7 @@ void audMsgSink::OnIntensityMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage: slow motion. */
+/** Part of audMsgSink::Process: slow motion. */
 void audMsgSink::OnInlineMessage(const pongMessage& message) {
     pongAudioManager& manager = GetManager();
 
@@ -943,7 +943,7 @@ void audMsgSink::OnInlineMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. */
+/** Part of audMsgSink::Process. */
 void audMsgSink::OnTrainingMessage(const pongMessage& message) {
     pongNarrator* const pNarrator = GetManager().m_pNarrator;
 
@@ -974,7 +974,7 @@ void audMsgSink::OnTrainingMessage(const pongMessage& message) {
     }
 }
 
-/** Part of audMsgSink::OnMessage. The speech belongs to the animations of the faces. */
+/** Part of audMsgSink::Process. The speech belongs to the animations of the faces. */
 void audMsgSink::OnFaceMessage(const pongMessage& message) {
     switch (message.m_id) {
         case msgFace::kSwingAnimStart: {

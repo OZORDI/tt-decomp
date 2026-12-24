@@ -183,11 +183,11 @@ bool PongNetGameModeCoordinator::AreAllPlayersReady() const {
 }
 
 /** PongNetGameModeCoordinator::AreAllPlayersAt @ 0x8239E7D0 | size: 0x110 */
-bool PongNetGameModeCoordinator::AreAllPlayersAt(int unk41) const {
+bool PongNetGameModeCoordinator::AreAllPlayersAt(int step) const {
     const int count = GetPlayerCount();
     for (int i = 0; i < count; ++i) {
         Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
-        if (!IsPresent(gamer, i) || GetGamerStep(gamer) < unk41) {
+        if (!IsPresent(gamer, i) || GetGamerStep(gamer) < step) {
             return false;
         }
     }

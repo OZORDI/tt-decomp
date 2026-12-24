@@ -54,7 +54,7 @@ public:
         m_lod = 0;
         m_lightGroup = -1;
     }
-    void Draw(int pass) override;           // [0]  @ 0x82316E80
+    void Render(int pass) override;           // [0]  @ 0x82316E80
     virtual ~pongMovie() {}                 // [2]  @ 0x82316FA0
     /** Selects the file for this console and fits the picture to the screen. */
     virtual void SetFile(const char* name, bool hasWideScreen, bool hasPal, bool allowCrop);    // [3] @ 0x82316CD8

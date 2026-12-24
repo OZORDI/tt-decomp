@@ -9,7 +9,7 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Part of the libraries of the console: locks the texture and passes its memory to the system. */
-extern "C" uint32_t Refresh_7100_w(D3DResource* texture, uint32_t flags);       // @ 0x82567100
+extern "C" uint32_t ActivateCustomBanner(D3DResource* texture, uint32_t flags);  // @ 0x82567100 (was Refresh_7100_w)
 
 /** ConsoleBanner::Clear @ 0x8230A318 | size: 0x84 (was atSingleton_A318_h) */
 void ConsoleBanner::Clear() {
@@ -40,7 +40,7 @@ void ConsoleBanner::Load() {
     if (index < 0 || index >= m_count) {
         return;
     }
-    const uint32_t error = Refresh_7100_w(m_pTextures[index]->GetTexturePtr(), 0);
+    const uint32_t error = ActivateCustomBanner(m_pTextures[index]->GetTexturePtr(), 0);
     if (error == 0) {
         m_active = index;
         return;

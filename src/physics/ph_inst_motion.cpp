@@ -14,7 +14,7 @@
 
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
-void snListNode_Init(void* reference);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
+void FixupResourcePointer(void* reference);  // @ 0x82121B00 (was snListNode_Init), relocates one pointer; leaves it alone outside a resource
 
 namespace rage {
 
@@ -32,14 +32,14 @@ const phVec4& Zero() {
 
 /** phInst::phInst (ke_8F70) @ 0x822C8F70 | size: 0x60 — the matrix is left as it is */
 phInst::phInst() {
-    snListNode_Init(&m_pArchetype);
+    FixupResourcePointer(&m_pArchetype);
     m_pArchetype = 0;
     m_levelIndex = kInvalidLevelIndex;
     m_unk0A = 0;
 }
 
 phInst::phInst(const ResourceMap& /*map*/) {
-    snListNode_Init(&m_pArchetype);
+    FixupResourcePointer(&m_pArchetype);
 }
 
 /** phInst::~phInst (pongCreatureInst_Cleanup) @ 0x822C8FD0 | size: 0x5C */
@@ -111,10 +111,10 @@ void phInst::GetInvMassMatrix(phMat44* out, const phVec4* /*point*/, const phVec
     }
 }
 
-/** phInst::GetMotion (pongCreatureInst_9238) @ 0x822C9238 | size: 0xA0 — of the centre of gravity; only for active instances */
-void phInst::GetMotion(phVec4* outCentre, phVec4* outVelocity, phVec4* outAngVelocity) const {
+/** phInst::GetMotion (pongCreatureInst_9238) @ 0x822C9238 | size: 0xA0 — of the center of gravity; only for active instances */
+void phInst::GetMotion(phVec4* outCenter, phVec4* outVelocity, phVec4* outAngVelocity) const {
     const phCollider* collider = ColliderOf(this);
-    phGuestPtr<const phInst>(collider->m_pInstance)->Bound()->GetWorldCG(&m_matrix, outCentre);
+    phGuestPtr<const phInst>(collider->m_pInstance)->Bound()->GetWorldCG(&m_matrix, outCenter);
     *outVelocity = collider->m_velocity;
     *outAngVelocity = collider->m_angVelocity;
 }
@@ -123,11 +123,11 @@ void phInst::GetMotion(phVec4* outCentre, phVec4* outVelocity, phVec4* outAngVel
  * phInst::SetMotion (pongCreatureInst_9330) @ 0x822C9330 | size: 0xEC
  *
  * Makes the instance, which must be active, turn with `angVelocity` while its
- * point at `centre` moves with `velocity`.
+ * point at `center` moves with `velocity`.
  */
-void phInst::SetMotion(const phVec4* centre, const phVec4* velocity, const phVec4* angVelocity) {
+void phInst::SetMotion(const phVec4* center, const phVec4* velocity, const phVec4* angVelocity) {
     phCollider* collider = ColliderOf(this);
-    alignas(16) const phVec4 ownVelocity = phCross3(*angVelocity, m_matrix.row[3] - *centre) + *velocity;
+    alignas(16) const phVec4 ownVelocity = phCross3(*angVelocity, m_matrix.row[3] - *center) + *velocity;
     collider->SetVelocity(&ownVelocity);
     collider->SetAngVelocity(angVelocity);
 }

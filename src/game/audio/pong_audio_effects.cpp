@@ -122,14 +122,14 @@ int32_t CPeakMeterEffect::Process(void* frameBuffer) {
 void CPeakMeterEffect::DownmixToStereo(const float* samples) {
     const float* left = samples;
     const float* right = samples + kEffectBlockSamples;
-    const float* centre = samples + 2 * kEffectBlockSamples;
+    const float* center = samples + 2 * kEffectBlockSamples;
     const float* leftRear = samples + 4 * kEffectBlockSamples;
     const float* rightRear = samples + 5 * kEffectBlockSamples;
 
     float peak[2] = {0.0f, 0.0f};
     float clipCount[2] = {0.0f, 0.0f};
     for (uint32_t i = 0; i < kEffectBlockSamples; i++) {
-        const float middle = centre[i] * 0.75f;
+        const float middle = center[i] * 0.75f;
         const float mix[2] = {
             (leftRear[i] * 0.5f + left[i]) + middle,
             (rightRear[i] * 0.5f + right[i]) + middle,

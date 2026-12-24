@@ -25,12 +25,12 @@ namespace {
 constexpr uint32_t kBlenderVtable = 0x82028254;
 constexpr uint32_t kBlenderVtable2 = 0x82028260;  // of the second base, the message sink
 
-/** What the object at +0x98 is has not been found out. */
-struct BlenderUnk98 {
-    void*   m_unk00;    // +0x00
-    void*   m_unk04;    // +0x04
-    uint8_t m_pad08[4];  // +0x08
-    void*   m_unk0C;    // +0x0C
+/** AnimBoneSlotWeightFilter for the parts of the body. */
+struct BodyPartFilter {
+    void*   m_pSkeletonData;  // +0x00
+    void*   m_pSlotOfBone;    // +0x04
+    uint8_t m_pad08[4];       // +0x08
+    void*   m_pSlotWeights;   // +0x0C
 };
 
 struct BlenderLayout {
@@ -38,7 +38,7 @@ struct BlenderLayout {
     uint32_t                   m_vtable2;            // +0x04
     uint8_t                    m_pad08[0x10];        // +0x08
     void*                      m_unk18;              // +0x18
-    void*                      m_unk1C;              // +0x1C
+    void*                      m_pSkeleton;          // +0x1C
     AnimFrame                  m_frames[4];          // +0x20
     pcrSwingSpaceMgr*          m_swingSpaces;        // +0x60
     pcrSwingSolver*            m_solvers[5];         // +0x64
@@ -50,17 +50,17 @@ struct BlenderLayout {
     pcrEmoteBlender*           m_emoteBlender;       // +0x8C
     pcrPostPointBlender*       m_postPointBlender;   // +0x90
     pongLocomotionController*  m_locomotion;         // +0x94
-    BlenderUnk98*              m_unk98;              // +0x98
-    AnimFrame*                 m_unk9C;              // +0x9C
+    BodyPartFilter*            m_bodyPartFilter;     // +0x98
+    AnimFrame*                 m_extraFrame;         // +0x9C
 };
 
 /** @ 0x820CEB78 | size: 0xDC */
-void RestoreUnk98(const rage::ResourceMap& map, BlenderUnk98*& object) {
+void RestoreBodyPartFilter(const rage::ResourceMap& map, BodyPartFilter*& object) {
     Relocate(object, map);
     if (object != nullptr) {
-        Relocate(object->m_unk04, map);
-        Relocate(object->m_unk0C, map);
-        Relocate(object->m_unk00, map);
+        Relocate(object->m_pSlotOfBone, map);
+        Relocate(object->m_pSlotWeights, map);
+        Relocate(object->m_pSkeletonData, map);
     }
 }
 
@@ -95,8 +95,8 @@ void pongBlender_Restore(void* blender, const rage::ResourceMap& map) {
     RelocateObject(self->m_emoteBlender, map);
     RelocateObject(self->m_postPointBlender, map);
     Relocate(self->m_unk18, map);
-    Relocate(self->m_unk1C, map);
+    Relocate(self->m_pSkeleton, map);
     RelocateObject(self->m_locomotion, map);
-    RestoreUnk98(map, self->m_unk98);
-    RelocateObject(self->m_unk9C, map);
+    RestoreBodyPartFilter(map, self->m_bodyPartFilter);
+    RelocateObject(self->m_extraFrame, map);
 }

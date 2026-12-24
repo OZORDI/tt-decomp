@@ -70,8 +70,8 @@ void pongTrainingUIContext::OnDraw() {
     }
 }
 
-/** pongTrainingUIContext::OnMessage @ 0x82307320 | size: 0x100 */
-void pongTrainingUIContext::OnMessage(const pongMessage* message) {
+/** pongTrainingUIContext::Process @ 0x82307320 | size: 0x100 */
+void pongTrainingUIContext::Process(const pongMessage* message) {
     int controller;
     switch (message->m_id) {
     case msgTraining::kHigherRank:

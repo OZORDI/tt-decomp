@@ -274,7 +274,7 @@ void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarge
     const uint32_t swingFlags = 0;
     m_pPlayer->m_creature->ProcessSwingDecision(&swingFlags, false, true, &swingTarget);
     SetMoverTarget(m_pPlayer, moveTarget);
-    m_pPlayer->m_unk18B8 = 0;
+    m_pPlayer->m_hasQueuedSwing = 0;
     m_pPlayer->m_creature->SetSwingQueued(false);
     if (record.m_isLockingEnabled) {
         record.m_isLocked = true;

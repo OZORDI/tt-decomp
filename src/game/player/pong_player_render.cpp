@@ -104,7 +104,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
     for (fxTrail* const trail : player->m_pTrails) {
         if (trail != nullptr) {
             trail->m_sortKey = 200.0f;
-            trail->OnAdded();
+            trail->SaveDrawData();
         }
     }
     if (player->m_pReticle != nullptr) {
@@ -176,12 +176,12 @@ void pongPlayer_Render(void* renderable, int bucket) {
     const grcLightGroup& lights = pongPlayer_GetLights(player);
     grcState_SetLightingGroup(lights);
     static_cast<pongGraphicsManager*>(g_phShadowState)->m_pShadowMap->SetShaderVars(player->m_inputSlotIdx + 1);
-    if (g_pLevelDataManager->GetLevel(pongGetCurrentLevelIndex())->m_unkDD0) {
+    if (g_pLevelDataManager->GetLevel(pongGetCurrentLevelIndex())->m_drawsLights) {
         pongPlayer_DrawLights(player, lights);
     }
     player->m_pShaderParams->Apply();
     phUpdateObject& creature = *player->m_creature;
-    creature.Draw(bucket);
+    creature.Render(bucket);
     player->m_isPoseNew[g_phFrameCounter] = 0;
 }
 
@@ -197,7 +197,7 @@ void pongPlayer_SaveDrawData(void* renderable) {
         return;
     }
     phUpdateObject& creature = *player->m_creature;
-    creature.OnAdded();
+    creature.SaveDrawData();
 }
 
 /** 0x82199100, slot 0 of the vtable of the message sink at +0x04. */

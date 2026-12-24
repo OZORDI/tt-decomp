@@ -4,7 +4,7 @@
  */
 #include "rage/spin_lock.h"
 
-extern void* _crt_tls_fiber_setup(void);    /* @ 0x82566B78  GetCurrentThreadId */
+extern void* GetCurrentThreadId(void);      /* @ 0x82566B78 (was _crt_tls_fiber_setup)  GetCurrentThreadId */
 
 /** sysSpinLock_Enter @ 0x82187D90 | size: 0xB8 */
 void sysSpinLock_Enter(uint32_t* lock)
@@ -23,7 +23,7 @@ void sysSpinLock_Enter(uint32_t* lock)
 /** sysRecursiveLock_Enter @ 0x82187E48 | size: 0x5C */
 void sysRecursiveLock_Enter(sysRecursiveLock* lock)
 {
-    const uint32_t threadId = (uint32_t)(uintptr_t)_crt_tls_fiber_setup();
+    const uint32_t threadId = (uint32_t)(uintptr_t)GetCurrentThreadId();
     if (threadId != lock->m_owner) {
         sysSpinLock_Enter(&lock->m_isTaken);
         lock->m_owner = threadId;
@@ -34,7 +34,7 @@ void sysRecursiveLock_Enter(sysRecursiveLock* lock)
 /** sysRecursiveLock_TryEnter @ 0x82187EA8 | size: 0xB8 */
 bool sysRecursiveLock_TryEnter(sysRecursiveLock* lock)
 {
-    const uint32_t threadId = (uint32_t)(uintptr_t)_crt_tls_fiber_setup();
+    const uint32_t threadId = (uint32_t)(uintptr_t)GetCurrentThreadId();
     if (lock->m_owner != threadId) {
         if (!__sync_bool_compare_and_swap(&lock->m_isTaken, 0u, 1u)) {
             return false;

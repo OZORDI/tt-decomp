@@ -109,7 +109,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     const int kind = SwingKind(swingType);
     const float endurance = attributes->m_momentum;
     const float chargeTime = (&limits->m_maxSpinChargeTime)[kind];
-    if (player->m_unk025 && player->m_unk026)
+    if (player->m_logsHitZone && player->m_hasHitBall)
         rage_DebugLog("Player#%d\tHitZone\t=FH", player->m_inputSlotIdx);
 
     const float sum = left + right + up + down;
@@ -196,7 +196,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         shot->m_hitForce = player->m_strength;
     }
 
-    player->m_unk026 = 0;
+    player->m_hasHitBall = 0;
     if ((isSmashZone || upShare >= 0.5f || MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         && shot->m_kickPitchOffset < 1 && !player->m_isOTTZone)
         shot->m_forceIncrease = ClampToRange(__builtin_fmaf(force * force, 0.003f, shot->m_forceIncrease), 0.0f, 1.0f);

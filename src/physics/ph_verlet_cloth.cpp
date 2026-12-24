@@ -262,7 +262,7 @@ void phVerletCloth::ResetToStart() {
 /**
  * phVerletCloth::UpdateSphere (phBoundTaperedCapsule_05A8_p45) @ 0x823405A8 | size: 0x13C
  *
- * The centre is the mean of the vertices, but the radius is half the diagonal
+ * The center is the mean of the vertices, but the radius is half the diagonal
  * of their box, so vertices can lie outside.
  */
 void phVerletCloth::UpdateSphere() {
@@ -280,7 +280,7 @@ void phVerletCloth::UpdateSphere() {
         largest.y = position.y > largest.y ? position.y : largest.y;
         largest.z = position.z > largest.z ? position.z : largest.z;
     }
-    m_centre = sum * (1.0f / static_cast<float>(m_vertexCount));
+    m_center = sum * (1.0f / static_cast<float>(m_vertexCount));
     const float radius = sqrtf(DistanceSq(largest, smallest)) * 0.5f;
     m_radius = {radius, radius, radius, 0.0f};
 }

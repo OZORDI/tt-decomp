@@ -62,7 +62,7 @@ public:
     void StoreProfile(int controller) override;             // [1] @ 0x821EF7B0
     void RestoreProfile(int controller) override;           // [2] @ 0x821EF958
     int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x821EF718
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x821EF0D0
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x821EF0D0
 
     /** Reads the rules and items and makes room for them in the profiles. @ 0x821EE388 */
     void Load();

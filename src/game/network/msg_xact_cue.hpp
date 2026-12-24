@@ -18,6 +18,7 @@ struct Sound;
 struct Track;
 struct Cue;
 struct Wave;
+struct WaveInstance;
 struct WaveBank;
 struct SoundBank;
 struct TransitionCue;
@@ -43,11 +44,11 @@ struct Track {
     uint8_t             m_flags;          // +0x20  bit 7: play m_pNextWave when it is ready
     GuestPtr<struct NextWaveEvent> m_pPendingEvent;  // +0x24
     float               m_volume;         // +0x28
-    float               m_unk2C;          // +0x2C
+    float               m_pitch;          // +0x2C
     uint8_t             m_index;          // +0x30
     GuestPtr<struct RpcInstance> m_pRpcInstances;  // +0x34
-    float               m_unk38;          // +0x38  volume factor
-    float               m_unk3C;          // +0x3C
+    float               m_rpcVolume;      // +0x38  volume factor
+    float               m_rpcPitch;       // +0x3C
 
     Track* Construct(Engine* engine, Sound* sound, TrackData* data, uint8_t index);  // @ 0x8245A4F8
     Result PrepareEvent(EventData* event, int32_t startTime);    // @ 0x8245A1F0
@@ -67,7 +68,7 @@ struct Track {
     void ReleasePendingEvent();                                  // @ 0x8245A650
     bool UsesWaveBank(const WaveBank* bank);                     // @ 0x82459B98
     int32_t IsBusy();                                       // @ 0x82459D58, not 0 while the wave is busy
-    void ForwardPlayEventSlot44(float value);                    // @ 0x82459C78
+    void SetReverbSend(float value);                    // @ 0x82459C78
     void SetChannelMatrix(ChannelMatrix* matrix);                // @ 0x82459CF8
     void UpdateChannelMatrix(ChannelMatrix* matrix);             // @ 0x82459D10
     void SetChannelMap(ChannelVolumes* map);                     // @ 0x82459D28
@@ -87,9 +88,9 @@ struct RpcInstance {
     GuestPtr<Variable> m_pVariable;   // +0x18
     GuestPtr<Track>    m_pTrack;      // +0x1C  null for a curve of the whole sound
     GuestPtr<Sound>    m_pSound;      // +0x20  null for a curve of a track
-    float              m_unk24;       // +0x24
-    int32_t            m_unk28;       // +0x28
-    int32_t            m_unk2C;       // +0x2C  at 0 the attack time is no longer followed
+    float              m_lastValue;   // +0x24
+    int32_t            m_hasLastValue;  // +0x28
+    int32_t            m_isAttackRunning;  // +0x2C  at 0 the attack time is no longer followed
 
     void Construct();                 // @ 0x82453098
     Result AttachToSound(Engine* engine, Sound* sound, uint16_t* data);  // @ 0x82453198
@@ -112,7 +113,7 @@ struct ScheduledEvent {
     int32_t                  m_time;         // +0x14
     int32_t                  m_earlyEndTime;  // +0x18  a time as well
     int32_t                  m_endTime;      // +0x1C
-    uint32_t                 m_unk20;        // +0x20
+    uint32_t                 m_startTime;    // +0x20
     GuestPtr<ScheduledEvent> m_pReference;   // +0x24
     uint8_t                  m_flags;        // +0x28
     GuestPtr<Wave>           m_pWave;        // +0x2C
@@ -130,10 +131,12 @@ constexpr uint8_t kEventScheduled = 0x20;  // in ScheduledEvent::m_flags
 
 // The event that plays the wave of a simple sound. The rest of its class is not decompiled.
 struct PlayEvent : ScheduledEvent {
-    uint32_t m_unk30;     // +0x30
-    uint8_t  m_unk34;     // +0x34  from the data
+    uint32_t m_notifyOnLoop;  // +0x30
+    uint8_t  m_loopCount;  // +0x34  from the data
     uint32_t m_unk38;     // +0x38
-    uint32_t m_unk3C[3];  // +0x3C
+    GuestPtr<WaveInstance> m_pWaveInstance;  // +0x3C  what plays
+    int32_t  m_startTick;    // +0x40
+    int32_t  m_releaseTick;  // +0x44
 
     PlayEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
                          uint32_t unk38);    // @ 0x8245D3E8
@@ -151,8 +154,9 @@ struct NextWaveEvent : ScheduledEvent {
 // Marker events are larger. A TransitionCue waits for them.
 struct ScheduledMarker : ScheduledEvent {
     uint16_t m_repeatIndex;   // +0x30
-    uint8_t  m_unk32[6];
-    uint16_t m_unk38;         // +0x38
+    uint8_t  m_unk32[2];
+    uint32_t m_pRepeatData;   // +0x34  uint16_t count, uint16_t interval
+    uint16_t m_repeatsLeft;   // +0x38
     uint8_t  m_unk3A[6];
     int32_t  m_isWaitedFor;   // +0x40  set while TransitionCue::m_pLeaveMarker points here
 };
@@ -185,9 +189,9 @@ struct Sound {
     int32_t             m_playTick;        // +0x64
     int32_t             m_startTime;       // +0x68
     int32_t             m_pauseTick;       // +0x6C
-    float               m_unk70;           // +0x70  volume factor
-    float               m_unk74;           // +0x74  starts with 1
-    float               m_unk78;           // +0x78
+    float               m_rpcVolume;       // +0x70  volume factor
+    float               m_rpcReverbSend;   // +0x74  starts with 1
+    float               m_rpcPitch;        // +0x78
     int32_t             m_stopImmediately;  // +0x7C
 
     Track* FirstTrack() const {
@@ -215,14 +219,14 @@ struct Sound {
 
     float GetVolume();                                   // @ 0x82454AC0
     void UpdateVolume();                                 // @ 0x82453DC8
-    void SetUnk74(float value);                          // @ 0x82454048
+    void SetReverbSend(float value);                          // @ 0x82454048
     void SetChannelMatrix(ChannelMatrix* matrix);        // @ 0x82453E68
     void UpdateChannelMatrix(ChannelMatrix* matrix);     // @ 0x82453EA8
     void SetChannelMap(ChannelVolumes* map);             // @ 0x82453EE8
     void SetChannelVolumes(ChannelVolumes* volumes);     // @ 0x82453F28
     bool UsesWaveBank(const WaveBank* bank);             // @ 0x82453D70
     bool IsAnyWaveBusy();                               // @ 0x82453F68
-    void FirstPlayEventSlot24(int32_t argument);             // @ 0x824542D0
+    void SetNotifyOnLoop(int32_t argument);                  // @ 0x824542D0 (was FirstPlayEventSlot24)
     int32_t GetEndTimeTracked();                         // @ 0x82454B78
     int32_t GetEndTimeSimple();                          // @ 0x82455A60
 
@@ -242,7 +246,7 @@ struct Sound {
     void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
-    int32_t  GetLoopEndTime();                           // @ 0x82454228
+    int32_t  GetTimeToLoopEnd();                         // @ 0x82454228 (was GetLoopEndTime)
     bool     PlaysEventType3();                  // @ 0x82454B38
     ScheduledMarker* FindUpcomingMarker(bool takeFirst, uint32_t minMarker,
                                         uint32_t maxMarker);  // @ 0x82454BE0
@@ -255,10 +259,10 @@ static_assert(sizeof(Sound) == 0x80, "Sound is overlaid on guest memory");
 struct SimpleEventData {
     uint32_t m_header;     // +0x00
     uint16_t m_time;       // +0x04
-    uint8_t  m_unk06;      // +0x06  always 0xFF
+    uint8_t  m_separator;  // +0x06  always 0xFF
     uint16_t m_waveIndex;  // +0x07
     uint8_t  m_waveBank;   // +0x09
-    uint8_t  m_unk0A;      // +0x0A  always 0
+    uint8_t  m_loopCount;  // +0x0A  always 0
 };
 #pragma pack(pop)
 

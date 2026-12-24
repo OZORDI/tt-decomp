@@ -132,8 +132,8 @@ void fxLightShaftMgr::CreateShafts() {
     m_pShafts = new fxLightShaft[maxCount];
 }
 
-/** fxLightShaftMgr::Draw @ 0x8237A4B8 | size: 0x58 (was fxLightShaftMgr_rtti_A624_0) */
-void fxLightShaftMgr::Draw(int bucket) {
+/** fxLightShaftMgr::Render @ 0x8237A4B8 | size: 0x58 (was fxLightShaftMgr_rtti_A624_0) */
+void fxLightShaftMgr::Render(int bucket) {
     if (m_bEnabled) {
         for (int i = 0; i < m_shaftCount; ++i) {
             m_pShafts[i].Draw();

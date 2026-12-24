@@ -113,9 +113,9 @@ void Sound::ConstructBase(Engine* engine, Cue* cue, SoundData* data) {
     }
     m_pCue = cue;
     m_flags = 0;
-    m_unk70 = 1.0f;
-    m_unk74 = 1.0f;
-    m_unk78 = 0.0f;
+    m_rpcVolume = 1.0f;
+    m_rpcReverbSend = 1.0f;
+    m_rpcPitch = 0.0f;
     m_countedInCategory = 0;
     m_pRpcInstances = nullptr;
     m_playTick = 0;
@@ -231,16 +231,16 @@ Result Sound::Play() {
 }
 
 /**
- * Sound::SetUnk74 @ 0x82454048 (was phBoundCapsule_4048_fw) | size: 0x74
+ * Sound::SetReverbSend @ 0x82454048 (was phBoundCapsule_4048_fw) | size: 0x74
  * Only sounds with bit 4 of the data set take the value. It is at least 0.
  */
-void Sound::SetUnk74(float value) {
+void Sound::SetReverbSend(float value) {
     if ((m_pData->m_flags & 0x10) == 0) {
         return;
     }
-    m_unk74 = value >= 0.0f ? value : 0.0f;
+    m_rpcReverbSend = value >= 0.0f ? value : 0.0f;
     for (ListNode* link = m_tracks.m_pNext; link != &m_tracks; link = link->m_pNext) {
-        TrackFromLink(link)->ForwardPlayEventSlot44(m_unk74);
+        TrackFromLink(link)->SetReverbSend(m_rpcReverbSend);
     }
 }
 
@@ -468,11 +468,11 @@ Result Sound::PrepareSimple(int32_t startTime) {
     SimpleEventData& event = static_cast<SimpleSound*>(this)->m_event;
     event.m_header = (event.m_header & 0xC0000000) | 0x20000000 | 1;
     event.m_time = 0;
-    event.m_unk06 = 0xFF;
+    event.m_separator = 0xFF;
     const auto* data = reinterpret_cast<const uint8_t*>(m_pData.Get());
     event.m_waveIndex = ReadU16(data + 9);
     event.m_waveBank = data[11];
-    event.m_unk0A = 0;
+    event.m_loopCount = 0;
 
     auto* track = static_cast<Track*>(XMemAlloc(sizeof(Track), kMemTagTrack));
     if (track == nullptr) {
@@ -532,7 +532,7 @@ void RpcInstance::Update() {
 /** Sound::GetVolume @ 0x82454AC0 | size: 0x74 */
 float Sound::GetVolume() {
     const float categoryVolume = m_pEngine->GetCategoryVolume(m_pData->m_category);
-    return m_pCue->m_fade.m_gain * m_volume * categoryVolume * m_unk70 * m_fade.m_gain;
+    return m_pCue->m_fade.m_gain * m_volume * categoryVolume * m_rpcVolume * m_fade.m_gain;
 }
 
 /** Sound::UpdateVolume @ 0x82453DC8 | size: 0x50 */
@@ -593,17 +593,17 @@ bool Sound::IsAnyWaveBusy() {
 }
 
 /**
- * Sound::FirstPlayEventSlot24 @ 0x824542D0 | size: 0x30
+ * Sound::SetNotifyOnLoop @ 0x824542D0 | size: 0x30 (was FirstPlayEventSlot24)
  * Used by transition cues around the end of a loop; what the event does with
  * the argument was not established.
  */
-void Sound::FirstPlayEventSlot24(int32_t argument) {
+void Sound::SetNotifyOnLoop(int32_t argument) {
     Track* track = FirstTrack();
     if (track == nullptr) {
         return;
     }
     if (ScheduledEvent* playEvent = track->m_pWave->m_pPlayEvent) {
-        CallSlot(playEvent, kPlayEventSlot24, argument);
+        CallSlot(playEvent, kPlayEventSetNotifyOnLoop, argument);
     }
 }
 
@@ -628,12 +628,12 @@ bool Sound::IsLooping() {
 }
 
 /**
- * Sound::GetLoopEndTime @ 0x82454228 | size: 0xA8
+ * Sound::GetTimeToLoopEnd @ 0x82454228 | size: 0xA8 (was GetLoopEndTime)
  * Value of slot 0x28 of the play event for a looping sound, 0 otherwise. The caller uses
  * it as the time to leave the sound.
  */
-int32_t Sound::GetLoopEndTime() {
-    return IsLooping() ? CallSlot<int32_t>(FirstTrack()->m_pWave->m_pPlayEvent, kPlayEventSlot28) : 0;
+int32_t Sound::GetTimeToLoopEnd() {
+    return IsLooping() ? CallSlot<int32_t>(FirstTrack()->m_pWave->m_pPlayEvent, kPlayEventGetTimeToLoopEnd) : 0;
 }
 
 /** Sound::PlaysEventType3 @ 0x82454B38 | size: 0x40 */
@@ -855,15 +855,15 @@ Sound* Sound::DeleteSimple(uint32_t flags) {
 
 /** Track::Construct @ 0x8245A4F8 | size: 0xA4 */
 Track* Track::Construct(Engine* engine, Sound* sound, TrackData* data, uint8_t index) {
-    m_unk2C = 0.0f;
+    m_pitch = 0.0f;
     m_link.m_pNext = &m_link;
     m_link.m_pPrev = &m_link;
-    m_unk3C = 0.0f;
+    m_rpcPitch = 0.0f;
     m_pEngine = engine;
     m_pData = data;
     m_pSound = sound;
     m_link.m_vtable = kVtableTrack;
-    m_unk38 = 1.0f;
+    m_rpcVolume = 1.0f;
     m_index = index;
     m_pWave = nullptr;
     m_pNextWave = nullptr;
@@ -931,7 +931,7 @@ Result Track::Stop(bool immediate) {
             if (HasReleaseVolumeRpc()) {
                 playEvent = m_pWave->m_pPlayEvent;
             }
-            immediate = playEvent == nullptr || CallSlot<int32_t>(playEvent, kPlayEventSlot18) == 0;
+            immediate = playEvent == nullptr || CallSlot<int32_t>(playEvent, kPlayEventHasStarted) == 0;
         }
         result = m_pWave->Stop(immediate);
     }
@@ -982,7 +982,7 @@ void Track::SetVolume(float volume) {
 /** Track::UpdateVolume @ 0x82459C10 | size: 0x64 */
 void Track::UpdateVolume() {
     if (m_pWave != nullptr) {
-        m_pWave->SetVolume(m_volume * m_pSound->GetVolume() * m_unk38);
+        m_pWave->SetVolume(m_volume * m_pSound->GetVolume() * m_rpcVolume);
     }
 }
 
@@ -1009,10 +1009,10 @@ int32_t Track::IsBusy() {
     return m_pWave != nullptr ? m_pWave->IsBusy() : 0;
 }
 
-/** Track::ForwardPlayEventSlot44 @ 0x82459C78 (was phBoundCapsule_9C78_2hr) | size: 0x14 */
-void Track::ForwardPlayEventSlot44(float value) {
+/** Track::SetReverbSend @ 0x82459C78 (was phBoundCapsule_9C78_2hr) | size: 0x14 */
+void Track::SetReverbSend(float value) {
     if (m_pWave != nullptr) {
-        m_pWave->ForwardPlayEventSlot44(value);
+        m_pWave->SetReverbSend(value);
     }
 }
 
@@ -1093,12 +1093,12 @@ void Wave::SetVolume(float volume) {
 }
 
 /**
- * Wave::ForwardPlayEventSlot44 @ 0x82458DA0 | size: 0x20
- * What the value means was not established; see Sound::SetUnk74.
+ * Wave::SetReverbSend @ 0x82458DA0 | size: 0x20
+ * See Sound::SetReverbSend.
  */
-void Wave::ForwardPlayEventSlot44(float value) {
+void Wave::SetReverbSend(float value) {
     if (m_pPlayEvent != nullptr) {
-        CallSlot(m_pPlayEvent, kPlayEventSlot44, value);
+        CallSlot(m_pPlayEvent, kPlayEventSetReverbSend, value);
     }
 }
 

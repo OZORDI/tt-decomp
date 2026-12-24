@@ -58,7 +58,7 @@ struct MatchPlayer {
     MatchPlayerPart** m_parts;            // +0x1814
     uint16_t          m_partCount;        // +0x1818
     uint8_t           m_pad181A[2];       // +0x181A
-    MatchPlayerPartB* m_unk181C;          // +0x181C
+    MatchPlayerPartB* m_pBoobs;           // +0x181C
     uint8_t           m_pad1820[0x68];    // +0x1820
     int32_t           m_focusLevel;       // +0x1888  1 or 2 while the creature hurries
 };

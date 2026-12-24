@@ -54,11 +54,11 @@ static void NamedVector(void* tokenizer, phVec4* out) {
 
 /** Slot 36 @ 0x822973D0 | size: 0x28C. A mesh and its tree. Slot 41 decides whether the mesh goes to the base heap. */
 bool phBoundOctree::Load_v110(void* tokenizer) {
-    if (vfn_41()) {
+    if (LoadsToBaseHeap()) {
         phHeap_Selection()->EnterBase();
     }
     const bool isLoaded = phBoundGeometry::Load_v110(tokenizer);
-    if (vfn_41()) {
+    if (LoadsToBaseHeap()) {
         phHeap_Selection()->LeaveBase();
     }
     const int cellCount = phBoundLoad_NamedInt(tokenizer);

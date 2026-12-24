@@ -29,7 +29,7 @@ extern void* g_pPongNet;        // @ 0x8271A328
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
 extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
 
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)  pongLerpEntry or null
+extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)  gdBallPredictSample or null
 extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
 extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
@@ -111,7 +111,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    const pongLerpEntry* hit = static_cast<pongLerpEntry*>(
+    const gdBallPredictSample* hit = static_cast<gdBallPredictSample*>(
         pongBlender_GetPlannedContact(reinterpret_cast<pongPlayer*>(player->m_creature->m_blender)));
     if (hit) {
         shot->m_flags |= kFlagHasHit;
@@ -141,8 +141,8 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     }
 
     pongCreature* const creature = player->m_creature;
-    if (player->m_unk18B8 && !creature->m_isSwingQueued) {
-        player->m_unk18B8 = 0;
+    if (player->m_hasQueuedSwing && !creature->m_isSwingQueued) {
+        player->m_hasQueuedSwing = 0;
         creature->SetSwingQueued(false);
     }
     player->m_isSwingPending = 0;
@@ -258,7 +258,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
         shot->m_flags = (shot->m_flags & 0xF000) | kFlagCounted;
 
     bool hasHit = false;
-    const pongLerpEntry* hit = static_cast<pongLerpEntry*>(
+    const gdBallPredictSample* hit = static_cast<gdBallPredictSample*>(
         pongBlender_GetPlannedContact(reinterpret_cast<pongPlayer*>(player->m_creature->m_blender)));
     if (hit) {
         shot->m_flags |= kFlagHasHit;
@@ -290,7 +290,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 /**
  * gdGameData_GetHitForce @ 0x821C9A10 | size: 0x15C (was game_9A10)
  *
- * Stores the force that a swing gets on top of m_unk130 of its shot, and
+ * Stores the force that a swing gets on top of m_forceIncrease of its shot, and
  * returns it. It depends on the level at +0x1888 of the player and on whether
  * the marks of the slot are set.
  */
@@ -543,7 +543,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
  * pongPlayer_RememberStick @ 0x82196180 | size: 0x140 (was pongPlayer_6180_g)
  *
  * Notes the direction of the left stick of a person when a swing starts, for
- * the change that pongPlayer_SetOpponentUnk86 watches for.
+ * the change that pongPlayer_ForgetStick watches for.
  */
 void pongPlayer_RememberStick(pongPlayer* player) {
     const int32_t slot = player->m_inputSlotIdx;

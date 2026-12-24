@@ -93,8 +93,8 @@ pongFrontendLive::~pongFrontendLive() {
     m_pHudJoin = nullptr;
 }
 
-/** pongFrontendLive::OnMessage @ 0x822FD3F0 | size: 0x190 */
-void pongFrontendLive::OnMessage(const pongMessage* message) {
+/** pongFrontendLive::Process @ 0x822FD3F0 | size: 0x190 */
+void pongFrontendLive::Process(const pongMessage* message) {
     // The front end is the only state that clears the picture.
     if (message->m_id == msgUI::kUserSignedOut) {
         int32_t controller;

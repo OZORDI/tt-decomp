@@ -1,9 +1,6 @@
 /**
  * version.c - start-up check for PAL-50 displays
  * Rockstar Presents Table Tennis (Xbox 360)
- *
- * The names of the functions here are misleading: nothing checks an XDK version
- * and nothing deals with C locales.
  */
 
 #include "crt/crt_internal.h"
@@ -70,7 +67,7 @@ static const WideChar* const kMessages[] = {
 };
 
 /**
- * _locale_lookup @ 0x8242BAC8 | size: 0xA8
+ * CopyMessage @ 0x8242BAC8 | size: 0xA8 (was _locale_lookup)
  *
  * Returns a copy of a message in newly allocated memory, or NULL.
  */
@@ -93,7 +90,7 @@ static WideChar* CopyMessage(uint32_t index)
 }
 
 /**
- * _locale_merge @ 0x8242B9F0 | size: 0xD8
+ * ShowMessage @ 0x8242B9F0 | size: 0xD8 (was _locale_merge)
  *
  * Shows a message box with one button. The original creates an event and waits
  * for the box to close; the host function is called without an overlapped
@@ -106,14 +103,14 @@ static void ShowMessage(const WideChar* text, const WideChar* button, uint32_t f
 }
 
 /**
- * _check_xdk_version @ 0x8242BB70 | size: 0x1A4
+ * _check_pal50_display @ 0x8242BB70 | size: 0x1A4 (was _check_xdk_version)
  *
  * A title may be marked as unable to run at 50 Hz. If this one is, and the
  * console is a PAL one set to 50 Hz, the player is told to change the setting.
  *
  * @return 1 if the title must not start, else 0.
  */
-int _check_xdk_version(void)
+int _check_pal50_display(void)
 {
     /* Indexed by XGetLanguage(). Entry 0 is not a language. */
     static const uint8_t kTextIndex[10]   = { 9, 9, 13, 11, 10, 16, 12, 14, 17, 15 };

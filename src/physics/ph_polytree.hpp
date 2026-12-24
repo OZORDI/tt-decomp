@@ -20,7 +20,7 @@
 extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 extern "C" void rage_free(void* block);      // @ 0x820C00C0
 void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-void snListNode_Init(void* node);            // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
+void FixupResourcePointer(void* node);       // @ 0x82121B00 (was snListNode_Init), relocates one pointer; leaves it alone outside a resource
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 
@@ -597,7 +597,7 @@ template <class Tree> struct phPolytreeCode {
     /** Constructor. The tree stays empty until Configure and ReadCell. */
     static void Construct(phPolytree* tree) {
         Tree::ConstructCellPointer(&tree->m_pRoot);
-        snListNode_Init(&tree->m_pBound);
+        FixupResourcePointer(&tree->m_pBound);
         tree->m_pBound = 0;
         tree->m_pIndices = 0;
         tree->m_stepSize = 0.0f;
@@ -709,7 +709,7 @@ template <class Tree> struct phPolytreeCode {
         }
         phPolytree* tree = phGuestPtr<phPolytree>(*pointer);
         Tree::ConstructCellPointer(&tree->m_pRoot);
-        snListNode_Init(&tree->m_pBound);
+        FixupResourcePointer(&tree->m_pBound);
         phResource_Fixup(&tree->m_pIndices, map);
         Work::indices = phGuestPtr<uint16_t>(tree->m_pIndices);
         Work::bound = 0;

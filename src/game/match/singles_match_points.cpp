@@ -473,7 +473,7 @@ void gmLogicSinglesMatch::stateReplay::OnEnter(int /*previousState*/) {
     m_isTrimRequested = false;
     m_isSkipRequested = false;
     g_pauseFlag = false;
-    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSinglesMatch::stateReplay::onEnterState");
+    gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSinglesMatch::stateReplay::onEnterState");
     if (!isChosen) {
         m_isReplaying = false;
         Leave();

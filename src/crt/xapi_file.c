@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void game_CrtFatalExit_thunk(int32_t status);   /* status -> last error @ 0x8242BF10 */
+void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 (was game_CrtFatalExit_thunk) */
 
 enum {
     kErrorPathNotFound     = 3,
@@ -42,7 +42,7 @@ enum {
 static int32_t ReportStatus(NTSTATUS status)
 {
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return 0;
     }
     return 1;
@@ -107,7 +107,7 @@ void* CreateFile(const char* name, uint32_t access, uint32_t share, void* securi
     case kOpenAlways:   kernelDisposition = FILE_OPEN_IF;      break;
     default:
         if (disposition != kTruncateExisting || (access & kGenericWrite) == 0) {
-            game_CrtFatalExit_thunk((NTSTATUS)STATUS_INVALID_PARAMETER);
+            Crt_SetLastNtError((NTSTATUS)STATUS_INVALID_PARAMETER);
             return INVALID_HANDLE_VALUE;
         }
         kernelDisposition = FILE_OVERWRITE;
@@ -128,7 +128,7 @@ void* CreateFile(const char* name, uint32_t access, uint32_t share, void* securi
         &file, access | kAccessSynchronize | kAccessReadAttributes, &attributes, &ioStatus, NULL,
         flags & kFileAttributes, share, kernelDisposition, GetCreateOptions(flags));
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         if (status == (NTSTATUS)STATUS_OBJECT_NAME_COLLISION) {
             Crt_SetLastError(kErrorFileExists);
         } else if (status == (NTSTATUS)STATUS_FILE_IS_A_DIRECTORY) {
@@ -187,7 +187,7 @@ int32_t WriteFile(void* file, const void* buffer, uint32_t size, uint32_t* bytes
             NtWriteFile(file, overlapped->hEvent, NULL, GetApcContext(overlapped),
                         (IO_STATUS_BLOCK*)overlapped, buffer, size, &offset);
         if (((uint32_t)status & 0xC0000000u) == 0xC0000000u || status == STATUS_PENDING) {
-            game_CrtFatalExit_thunk(status);
+            Crt_SetLastNtError(status);
             return 0;
         }
         if (bytesWritten != NULL) {
@@ -219,7 +219,7 @@ int32_t ReadFile(void* file, void* buffer, uint32_t size, uint32_t* bytesRead,
             NtReadFile(file, overlapped->hEvent, NULL, GetApcContext(overlapped),
                        (IO_STATUS_BLOCK*)overlapped, buffer, size, &offset);
         if (status < 0 || status == STATUS_PENDING) {
-            game_CrtFatalExit_thunk(status);
+            Crt_SetLastNtError(status);
             return 0;
         }
         if (bytesRead != NULL) {
@@ -283,7 +283,7 @@ uint32_t SetFilePointer(void* file, int32_t distance, int32_t* distanceHigh, uin
             status = QueryPosition(file, &start);
         }
         if (status < 0) {
-            game_CrtFatalExit_thunk(status);
+            Crt_SetLastNtError(status);
             return kFailed;
         }
         position += start;
@@ -301,7 +301,7 @@ uint32_t SetFilePointer(void* file, int32_t distance, int32_t* distanceHigh, uin
     const NTSTATUS status = NtSetInformationFile(file, &ioStatus, &position, sizeof(position),
                                                  kFilePositionInformation);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         if (distanceHigh != NULL) {
             *distanceHigh = -1;
         }
@@ -619,7 +619,7 @@ int32_t GetDiskFreeSpaceEx(const char* directory, uint64_t* freeForCaller, uint6
     NTSTATUS status = OpenByName(&file, directory, kAccessSynchronize | kAccessList, &ioStatus,
                                  kFileShareRead | kFileShareWrite, kOptionFreeSpaceQuery | 0x21);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         if (GetLastError() == kErrorFileNotFound) {
             Crt_SetLastError(kErrorPathNotFound);
         }

@@ -61,7 +61,7 @@ struct pongCreatureType {
     rage::atMap<const char*, pongAnimationInfo*> m_clipsByName;  // +0x0C
     pongDrawable*       m_drawable = nullptr;  // +0x14
     void*               m_fragType = nullptr;  // +0x18  the collision skeleton is only driven when this is set
-    void*               m_unk1C = nullptr;     // +0x1C
+    void*               m_pSkeletonData = nullptr;  // +0x1C
     uint8_t             m_pad20[0x40];         // +0x20
     grcTextureDictionary* m_textures = nullptr;  // +0x60
 };
@@ -93,8 +93,8 @@ struct pongCreature : rage::datBase, phUpdateObject {
     ~pongCreature() override;                     // [0] @ 0x820C5398 (body 0x820C53E8), through the second base 0x820C8618
 
     // The second base
-    void Draw(int bucket) override;               // [0] @ 0x820C6358
-    void OnAdded() override;                      // [1] @ 0x820C67C0
+    void Render(int bucket) override;               // [0] @ 0x820C6358
+    void SaveDrawData() override;                      // [1] @ 0x820C67C0
     void Reset(rage::phLevelNew* level, rage::phSimulator* simulator) override;  // [3] @ 0x820C6840
     void DrawShadow(bool useThirdLod, float scale) override;  // [5] @ 0x820C60C8
     void DrawMatrix(const phMat44* matrix, int bucket) override;  // [6] @ 0x820C6378
@@ -136,9 +136,9 @@ struct pongCreature : rage::datBase, phUpdateObject {
     uint8_t               m_pad104[0x0C];    // +0x104
     PendingTeleport       m_pendingTeleport;  // +0x110
     uint8_t               m_pad154[0x0C];    // +0x154
-    void**                m_unk160;          // +0x160  the first one is the ball
-    uint16_t              m_unk164;          // +0x164
-    uint16_t              m_unk166;          // +0x166  capacity of m_unk160
+    void**                m_pClothObjects;   // +0x160  the first one is the ball
+    uint16_t              m_clothObjectCount;  // +0x164
+    uint16_t              m_clothObjectCapacity;  // +0x166  capacity of m_pClothObjects
 
     void DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const;
     /** Index in m_skinMatrices. */
@@ -176,7 +176,7 @@ PH_CHECK_OFFSET32(pongCreature, m_blender, 0xBC);
 PH_CHECK_OFFSET32(pongCreature, m_playerIndex, 0xCC);
 PH_CHECK_OFFSET32(pongCreature, m_lookAtController, 0xF8);
 PH_CHECK_OFFSET32(pongCreature, m_pendingTeleport, 0x110);
-PH_CHECK_OFFSET32(pongCreature, m_unk166, 0x166);
+PH_CHECK_OFFSET32(pongCreature, m_clothObjectCapacity, 0x166);
 
 
 /** Moves an instance and its creature's pose at once. @ 0x820C8FA8 */

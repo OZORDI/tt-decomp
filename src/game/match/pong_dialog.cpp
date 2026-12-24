@@ -81,8 +81,8 @@ void pongDialogContext::OnDraw() {
     m_bSkipDraw = 0;
 }
 
-/** pongDialogContext::OnMessage @ 0x8230C9A8 | size: 0x274 */
-void pongDialogContext::OnMessage(const pongMessage* message) {
+/** pongDialogContext::Process @ 0x8230C9A8 | size: 0x274 */
+void pongDialogContext::Process(const pongMessage* message) {
     bool close = false;
     int32_t controller;
 

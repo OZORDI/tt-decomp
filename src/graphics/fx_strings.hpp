@@ -18,11 +18,11 @@ struct AnimSkeleton;
 struct fxStringPoint {
     AnimLocalBone* m_pLocalBone;  // +0x00  in the skeleton
     phMat44* m_pBoneMatrix;      // +0x04  in the skeleton
-    uint8_t  m_unk08[8];         // +0x08
+    uint8_t  m_pad08[8];         // +0x08
     phVec4   m_velocity;         // +0x10
     phVec4   m_position;         // +0x20
     bool     m_isSwayingUp;      // +0x30
-    uint8_t  m_unk31[3];         // +0x31
+    uint8_t  m_pad31[3];         // +0x31
     float    m_swayTime;         // +0x34
     uint8_t  m_unk38;            // +0x38
     char     m_boneName[0x23];   // +0x39

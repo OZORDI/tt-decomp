@@ -43,7 +43,7 @@ extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
-extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable);         // @ 0x821962C0
+extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);              // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
 extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // @ 0x820CC490
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
@@ -224,7 +224,7 @@ void HandleOpponentHit(pongPlayer* player) {
     }
     pongPlayer_SetPlayMode(player, PLAY_MODE_RALLY);
     if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN)
-        pongPlayer_SetOpponentUnk86(player, 0);
+        pongPlayer_ForgetStick(player, 0);
     player->m_isPointOver = 0;
 }
 

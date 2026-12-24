@@ -62,11 +62,11 @@ void phTriangle_Inertia(phVec4* corners, float* xx, float* yy, float* zz, float*
 /**
  * phMesh_MassAndInertia @ 0x82411C18 | size: 0x220
  *
- * `density` is relative to water. The inertia is about `centre`; only its
+ * `density` is relative to water. The inertia is about `center`; only its
  * diagonal is written.
  */
 void phMesh_MassAndInertia(float density, const phVec4* vertices, const phPolygonLayout* polygons, int polygonCount,
-                           const phVec4* centre, float* outMass, float* outInertia) {
+                           const phVec4* center, float* outMass, float* outInertia) {
     const float kWaterDensity = 1000.0f;
     float sumX = 0.0f;
     float sumY = 0.0f;
@@ -75,10 +75,10 @@ void phMesh_MassAndInertia(float density, const phVec4* vertices, const phPolygo
     for (int i = 0; i < polygonCount; i++) {
         const phPolygonLayout& polygon = polygons[i];
         const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], 0.0f};
-        const phVec4 first = vertices[polygon.m_vertex[0]] - *centre;
-        const phVec4 third = vertices[polygon.m_vertex[2]] - *centre;
+        const phVec4 first = vertices[polygon.m_vertex[0]] - *center;
+        const phVec4 third = vertices[polygon.m_vertex[2]] - *center;
         const float height = phDot3(normal, first);
-        phVec4 corners[3] = {first, vertices[polygon.m_vertex[1]] - *centre, third};
+        phVec4 corners[3] = {first, vertices[polygon.m_vertex[1]] - *center, third};
         float xx, yy, zz, xy, xz, yz;
         phTriangle_Inertia(corners, &xx, &yy, &zz, &xy, &xz, &yz);
         sumX += height * xx;
@@ -87,7 +87,7 @@ void phMesh_MassAndInertia(float density, const phVec4* vertices, const phPolygo
         if (polygon.m_vertex[3] != 0) {
             corners[0] = first;
             corners[1] = third;
-            corners[2] = vertices[polygon.m_vertex[3]] - *centre;
+            corners[2] = vertices[polygon.m_vertex[3]] - *center;
             phTriangle_Inertia(corners, &xx, &yy, &zz, &xy, &xz, &yz);
             sumX += height * xx;
             sumY += height * yy;

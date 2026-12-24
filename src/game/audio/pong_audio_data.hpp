@@ -24,13 +24,13 @@
 
 /** Where the sounds of a player come from. */
 struct pongAudioPlayerView {
-    struct Unk30 {
+    struct PaddleView {
         uint8_t         m_unk00[0x50];
         rage::audVector m_position;  // +0x50
     };
 
     uint8_t         m_unk00[0x30];
-    Unk30*          m_pPaddle;     // +0x30
+    PaddleView*          m_pPaddle;  // +0x30
     uint8_t         m_unk34[0x3C];
     rage::audVector m_mouth;       // +0x70  the source of speech
     uint8_t         m_unk80[0x30];

@@ -33,7 +33,7 @@ public:
     /** Selects the shafts of a level. @ 0x8237A1F8 */
     void SetLevel(int level);
 
-    void Draw(int bucket) override;    // [0] of the second vtable @ 0x8237A4B8
+    void Render(int bucket) override;    // [0] of the second vtable @ 0x8237A4B8
 
     grmShaderGroup*     m_pShaders;             // +0x14
     grmShader*          m_pShader;              // +0x18  "pong_lightshaft"

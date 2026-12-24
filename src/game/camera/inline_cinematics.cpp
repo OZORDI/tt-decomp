@@ -336,8 +336,8 @@ bool pongInlineCinematics::RequestMiniEmote(int player) {
     return true;
 }
 
-/** pongInlineCinematics::OnMessage @ 0x82169A98 | size: 0x368 */
-void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
+/** pongInlineCinematics::Process @ 0x82169A98 | size: 0x368 */
+void pongInlineCinematics::Process(const pongMessage* pMessage) {
     if (!pMessage) {
         return;
     }
@@ -494,7 +494,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     request.m_time = now;
     const int32_t netIndex = pPath->FindFirstNetHit(0);
     if (netIndex >= 0) {
-        const pongLerpEntry& sample = pPath->m_queue.m_ring.At(netIndex);
+        const gdBallPredictSample& sample = pPath->m_queue.m_ring.At(netIndex);
         const float netTime = sample.m_time;
         cmVec4 position = ToVector(sample.m_position);
         const auto isShotFromEnd = [] {
@@ -545,7 +545,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     if (outIndex < 0) {
         return false;
     }
-    const pongLerpEntry& sample = pPath->m_queue.m_ring.At(outIndex);
+    const gdBallPredictSample& sample = pPath->m_queue.m_ring.At(outIndex);
     const cmVec4 position = ToVector(sample.m_position);
 
     // How far the ball passes the edge of the table.
@@ -596,7 +596,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     cmVec4 position = matrix.m_aRows[3] + toTable * kReach;
 
     int32_t index = -1;
-    const pongLerpEntry* const pSample = GetBallPath()->FindNearestToPlane(
+    const gdBallPredictSample* const pSample = GetBallPath()->FindNearestToPlane(
         reinterpret_cast<const vec3*>(&position), reinterpret_cast<const vec3*>(&toTable), false, &index);
     if (!pSample || index == -1 || std::fabs(pSample->m_position.z - position.z) > kMaxDepthError) {
         return true;

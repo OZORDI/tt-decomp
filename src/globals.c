@@ -72,7 +72,7 @@ const float g_identityMatrix[16] = {
 uint8_t g_allocatorInitFlag = 0;
 
 void** g_atexit_table_cur = NULL;
-void** g_atexit_table_end = NULL;
+void** g_atexit_table_start = NULL;
 void** g_exit_end = NULL;
 void** g_exit_start = NULL;
 void** g_on_exit_end = NULL;
@@ -115,7 +115,7 @@ float g_recoveryTimerThreshold = 1.0f;  // @ 0x8202D108
 // ============================================================================
 
 float g_kOneMinusAlpha = 0.1f;  // @ 0x8202CFE8
-float g_kSwingScaleFactor = 1.0f / 30.0f;  // @ 0x82079BB8
+float g_clipFrameTime = 1.0f / 30.0f;      // @ 0x82079BB8
 float g_kTicksPerSec = 2.0050125385751016e-05f;  // @ 0x8202D9A4 (1 / 49875)
 float g_kZero = 0.0f;  // @ 0x8202D110
 

@@ -69,7 +69,7 @@ public:
     void OnUpdate() override;               // [16] @ 0x822F9C28
     void OnDraw() override;                 // [18] @ 0x822F9D88
     virtual void LoadMovie();               // [23] @ 0x822F99E0
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x822F9CD8
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x822F9CD8
 
     /** Starts the screen for the player with a controller. The caller pushes the context. @ 0x822F9AF8 */
     void Show(int controller);

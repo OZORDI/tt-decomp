@@ -19,7 +19,7 @@ class pongHUDLive;
 class pongGame : public pongMessageSink {
 public:
     explicit pongGame(phDemoWorld* world);              // expanded inline in the original
-    void OnMessage(const pongMessage*) override {}      // [1]
+    void Process(const pongMessage*) override {}      // [1]
 
     phDemoWorld* m_pWorld = nullptr;    // +0x04
     uint32_t m_unk08 = 0;               // +0x08
@@ -38,7 +38,7 @@ public:
     void OnPostUpdate() override;                           // [17] @ 0x823D5720 (was OnRender)
     void OnDraw() override;                                 // [18] @ 0x823D58F0 (was OnShutdown)
     void OnDrawDebug() override;                            // [22] @ 0x823D5A30 (was PostLoadChildren)
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x823D5B00 (was Process)
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x823D5B00 (was Process)
 
     /** Makes the world of the match and its displays. @ 0x823D6650 */
     void Load();

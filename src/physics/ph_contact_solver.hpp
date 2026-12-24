@@ -83,7 +83,7 @@ static_assert(sizeof(phContactRow) == 0x150, "phContactRow");
 
 /** Contact without friction, solved along the normal only. The original reads no m_size here. */
 struct phNormalRow : phSweepRow {
-    phVec4 m_arm[2];        // +0x30 — contact point relative to the centre of mass
+    phVec4 m_arm[2];        // +0x30 — contact point relative to the center of mass
     phVec4 m_normal;        // +0x50
     phVec4 m_invResponse;   // +0x60 — negative
 

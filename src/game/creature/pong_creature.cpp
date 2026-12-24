@@ -137,8 +137,8 @@ pongCreature::~pongCreature() {
     FreeAndClear(m_blendShapeController);
     DeleteAndClear(m_type);
 
-    if (m_unk166) {
-        rage_free(m_unk160);
+    if (m_clothObjectCapacity) {
+        rage_free(m_pClothObjects);
     }
 }
 
@@ -146,19 +146,19 @@ pongCreature::~pongCreature() {
 // phUpdateObject methods
 // ---------------------------------------------------------------------------
 
-/** pongCreature::Draw @ 0x820C6358 | size: 0x1C. With the identity matrix. */
-void pongCreature::Draw(int bucket) {
+/** pongCreature::Render @ 0x820C6358 | size: 0x1C. With the identity matrix. */
+void pongCreature::Render(int bucket) {
     phUpdateObject& object = *this;
     object.DrawMatrix(reinterpret_cast<const phMat44*>(g_identityMatrix), bucket);
 }
 
 /**
- * pongCreature::OnAdded @ 0x820C67C0 | size: 0x80
+ * pongCreature::SaveDrawData @ 0x820C67C0 | size: 0x80
  *
  * Stores the pose for the renderer, as skinning matrices when the model has
  * vertex weights and as plain bone matrices otherwise.
  */
-void pongCreature::OnAdded() {
+void pongCreature::SaveDrawData() {
     float (*matrices)[16] = m_skinMatrices[g_phFrameIndex];
     if (!matrices) {
         return;
@@ -378,8 +378,8 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
     for (int i = 0; i < player->m_partCount; i++) {
         player->m_parts[i]->m_wasTeleported = 1;
     }
-    if (player->m_unk181C) {
-        player->m_unk181C->m_wasTeleported = 1;
+    if (player->m_pBoobs) {
+        player->m_pBoobs->m_wasTeleported = 1;
     }
 
     g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
@@ -487,7 +487,7 @@ void pongCreature::AddBallToCloth(ClothSimulation*, int) {
         return;
     }
     void* const ball = *g_gameBallStatePtr;
-    m_unk160[0] = ball;
+    m_pClothObjects[0] = ball;
     if (ball == nullptr) {
         return;
     }

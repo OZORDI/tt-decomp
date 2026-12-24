@@ -78,7 +78,7 @@ struct fragTypeLayout {
     float    m_minMoveForce;       // +0x004  an instance moves only after a hit of this force; 0 = freely
     float    m_minAngInertia;      // +0x008  limits for the parts of an articulated body
     float    m_maxAngInertia;      // +0x00C
-    phVec4   m_centre;             // +0x010  sphere around the object, w is the radius
+    phVec4   m_center;             // +0x010  sphere around the object, w is the radius
     phVec4   m_rootCGOffset;       // +0x020
     phVec4   m_boundCGOffset;      // +0x030  subtracted from m_rootCGOffset
     phVec4   m_damping[6];         // +0x040  linear C, V, V2, angular C, V, V2; 0 = that of the archetype

@@ -30,7 +30,7 @@ extern uint8_t g_isPracticeTargetHit;                    // @ 0x8260637A  the ta
 
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 /** Forgets the path of the ball. `caller` is only for the message. */
-void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
+void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 namespace {
@@ -232,7 +232,7 @@ void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
     m_time = 0.0f;
     m_isAimed = false;
 
-    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
+    gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
     PostGameMessage(msgGame::kEnterSwPAim, kSendNow, 0, nullptr);
     if (g_isPracticeTargetHit) {
         RearmTarget(m_pLogic->m_pTarget);
@@ -255,7 +255,7 @@ void gmLogicSwingPractice::stateAim::OnUpdate() {
     gmBallRobot* const pRobot = m_pLogic->m_pRobot;
     pongTrainingDrill* const pDrill = m_pLogic->GetDrill();
 
-    if (pDrill != nullptr && !pDrill->GetUnk20()) {
+    if (pDrill != nullptr && !pDrill->HasRobotShots()) {
         // A drill without balls
         if (pDrill->IsTryOver()) {
             m_pMachine->SetNextState(kPostPoint);

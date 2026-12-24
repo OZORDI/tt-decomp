@@ -131,7 +131,7 @@ public:
     void SetElement(const rage::swfVALUE& array, int index, const rage::swfVALUE& value);
 
     // pongRenderable, +0x04. The sort key is 0; screens set 1, 4 or 8.
-    void Draw(int pass) override;           // renderable [0] @ 0x822EB380
+    void Render(int pass) override;           // renderable [0] @ 0x822EB380
 
     // One value for each of the two frames that are in flight. See DrawScene.
     bool m_bDrawsScene[2];                  // +0x14

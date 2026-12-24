@@ -108,9 +108,9 @@ plrSwingLogic* plrSwingLogic::Construct() {
  * g_onFireTimes seconds, and an empty meter ends it. For a
  * player of another machine only the message about the full meter is sent.
  *
- * isRunning and unk1960 are not read.
+ * isRunning and targetIntensity are not read.
  */
-void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, bool isDraining) {
+void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_t slot, bool isDraining) {
     if (!FieldAt<uint8_t>(g_pShell, 0x242))
         return;
 

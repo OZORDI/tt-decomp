@@ -520,9 +520,9 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
         const phBound* const bound = DrawableOf(child)->m_pBound;
         if (bound != nullptr) {
             const phMat44& unkMatrix = child->m_inverseBoneMatrix;
-            phVec4 centre = phUnrotate(unkMatrix, bound->m_cgOffset - unkMatrix.row[3]);
-            centre.w = centre.y;  // as the vector code leaves it
-            child->m_matrix.row[3] = centre;
+            phVec4 center = phUnrotate(unkMatrix, bound->m_cgOffset - unkMatrix.row[3]);
+            center.w = center.y;  // as the vector code leaves it
+            child->m_matrix.row[3] = center;
         }
     }
     if (fragBone_GetTurnAxes(boneData, &x, &y, &z)) {
@@ -583,16 +583,16 @@ float LargestInertia(const fragTypeLayout* type) {
 void FinishBound(fragTypeLayout* type, float mass) {
     phBoundComposite* composite = phGuestPtr<phBoundComposite>(type->m_pBound);
     if ((type->m_flags & fragTypeLayout::kHasTurningChildren) != 0) {
-        // An articulated body has the centre of its first part.
-        phVec4 centre =
+        // An articulated body has the center of its first part.
+        phVec4 center =
             phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(composite->m_pChildren)[0])->m_cgOffset;
         if (type->m_pChildMatrices != 0) {
-            centre = phTransformPoint(phGuestPtr<const phMat44>(type->m_pChildMatrices)[0], centre);
+            center = phTransformPoint(phGuestPtr<const phMat44>(type->m_pChildMatrices)[0], center);
         }
-        composite->m_cgOffset = centre;
+        composite->m_cgOffset = center;
         composite->m_hasCGOffset = true;
-        type->m_rootCGOffset = centre;
-        type->m_boundCGOffset = centre;
+        type->m_rootCGOffset = center;
+        type->m_boundCGOffset = center;
     } else {
         composite->CalculateCenterOfGravity();
     }
@@ -671,7 +671,7 @@ bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
 }
 
 /** The sphere is that of the model of the whole object, else of its first part. */
-void SetCentre(fragTypeLayout* type) {
+void SetCenter(fragTypeLayout* type) {
     const fragDrawable* drawable = CommonDrawable(type);
     if (!(drawable->m_lodGroup.m_radius > 0.0f)) {
         const fragTypeChildLayout* child = type->m_pWholeChild != 0
@@ -679,8 +679,8 @@ void SetCentre(fragTypeLayout* type) {
                                                : GetChild(type, GetGroup(type, 0)->m_firstChild);
         drawable = DrawableOf(child);
     }
-    const grcVector4& centre = drawable->m_lodGroup.m_center;
-    type->m_centre = {centre.x, centre.y, centre.z, drawable->m_lodGroup.m_radius};
+    const grcVector4& center = drawable->m_lodGroup.m_center;
+    type->m_center = {center.x, center.y, center.z, drawable->m_lodGroup.m_radius};
 }
 
 }  // namespace
@@ -712,7 +712,7 @@ bool fragType_Load(fragTypeLayout* type, void* tokenizer, const char* name, bool
     } else if (isMainFile && !BuildFromUnkChild(type, name)) {
         return false;
     }
-    SetCentre(type);
+    SetCenter(type);
 
     type->m_pGroupNames = phHeap_Allocate(type->m_groupCount * static_cast<uint32_t>(sizeof(uint32_t)));
     for (int i = 0; i < type->m_groupCount; i++) {

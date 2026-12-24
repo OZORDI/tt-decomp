@@ -253,8 +253,8 @@ void fxTrail::UpdateFade() {
         m_lengthScale = m_fadeStartScale / m_pData->m_fadeOutTime * m_fadeTime;
 }
 
-/** fxTrail::Draw @ 0x823817E8 | size: 0x7C */
-void fxTrail::Draw(int) {
+/** fxTrail::Render @ 0x823817E8 | size: 0x7C */
+void fxTrail::Render(int) {
     const float* const endColor = m_pData->GetEndColor(0);
     DrawSections(m_pData->GetStartColor(0), endColor, 0);
 }
@@ -362,8 +362,8 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     }
 }
 
-/** fxTrail::OnAdded @ 0x82382150 | size: 0xE0 — copies what is needed to draw the frame. */
-void fxTrail::OnAdded() {
+/** fxTrail::SaveDrawData @ 0x82382150 | size: 0xE0 — copies what is needed to draw the frame. */
+void fxTrail::SaveDrawData() {
     // Trails that refract are not shown in replays.
     if (m_pData->m_isRefracting && g_pReplayMgr->m_state == gdReplayMgr::kPlaying && m_count > 0)
         Reset();
@@ -379,17 +379,17 @@ void fxTrail::OnAdded() {
 /** fxBallTrail::fxBallTrail @ 0x822812A8 | size: 0x5C */
 fxBallTrail::fxBallTrail() {}
 
-/** fxBallTrail::Draw @ 0x82382450 | size: 0x60 */
-void fxBallTrail::Draw(int) {
+/** fxBallTrail::Render @ 0x82382450 | size: 0x60 */
+void fxBallTrail::Render(int) {
     const uint32_t frame = g_phFrameCounter;
     if (m_isShown[frame])
         DrawSections(m_frameStartColors[frame], m_frameEndColors[frame], 1);
     pongDrawBucket_SetDefaultSamplerStates();
 }
 
-/** fxBallTrail::OnAdded @ 0x82382230 | size: 0x220 — the color is that of the spin. */
-void fxBallTrail::OnAdded() {
-    fxTrail::OnAdded();
+/** fxBallTrail::SaveDrawData @ 0x82382230 | size: 0x220 — the color is that of the spin. */
+void fxBallTrail::SaveDrawData() {
+    fxTrail::SaveDrawData();
     const uint32_t frame = g_phFrameIndex;
     m_isShown[frame] = true;
     alignas(16) vec3 velocity = {};

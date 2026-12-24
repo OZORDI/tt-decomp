@@ -33,7 +33,7 @@ struct phCollider {
     float    m_maxSpeed;         // +0x090
     float    m_maxAngSpeed;      // +0x094
     uint8_t  _pad098[8];         // +0x098
-    phMat44  m_matrix;           // +0x0A0  row 3 is the centre of mass
+    phMat44  m_matrix;           // +0x0A0  row 3 is the center of mass
     phVec4   m_velocity;         // +0x0E0
     phVec4   m_angVelocity;      // +0x0F0
     phVec4   m_momentum;         // +0x100

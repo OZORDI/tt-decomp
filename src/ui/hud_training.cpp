@@ -145,8 +145,8 @@ void hudTrainingHUD::Update() {
     }
 }
 
-/** hudTrainingHUD::OnMessage @ 0x822FA518 | size: 0xE0 */
-void hudTrainingHUD::OnMessage(const pongMessage* message) {
+/** hudTrainingHUD::Process @ 0x822FA518 | size: 0xE0 */
+void hudTrainingHUD::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kStartServeMeter:
         if (fxReticle* const reticle = GetActivePlayer()->m_pReticle) {

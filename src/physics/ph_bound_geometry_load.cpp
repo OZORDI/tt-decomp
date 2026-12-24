@@ -436,7 +436,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     fiStreamBuf_Close(stream);
 
     FindNeighbors(name);
-    vfn_40();
+    RecalculateExtents();
     if (m_hasCentroidOffset) {
         SetCGOffset(&m_centroidOffset);
     }

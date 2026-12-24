@@ -69,12 +69,12 @@ public:
     virtual bool HasTableTargets();                         // [12] @ 0x8210D320
     virtual float GetAimDelay();                            // [13] @ 0x8210D340
     virtual float GetPostPointDelay();                      // [14] @ 0x8210D350
-    virtual int GetUnk15();                                 // [15] @ 0x8210CC70  returns 5 in every drill
+    virtual int GetBestRating();                            // [15] @ 0x8210CC70 (was GetUnk15)  returns 5 in every drill
     virtual const char* GetUnlockDrillName();               // [16] @ 0x8210D360
     virtual int GetType() = 0;                              // [17] a pongDrillType
     virtual const char* GetName() = 0;                      // [18]
     virtual bool UsesRobot();                               // [19] @ 0x8210CBD0  whether the robot holds the ball
-    virtual bool GetUnk20();                                // [20] @ 0x8210CBD0
+    virtual bool HasRobotShots();                           // [20] @ 0x8210CBD0 (was GetUnk20)
     virtual bool IsTryCounting();                           // [21] @ 0x8210CBD0  true from TRY_HIT on
     virtual bool IsTryOver();                               // [22] @ 0x8210CAF8
     virtual int GetRating();                                // [23] @ 0x8210CBD8
@@ -86,7 +86,7 @@ public:
     virtual void SetUpBallSpeed(pongBallHitData* pShot);      // [29] @ 0x8210D660
     virtual void SetUpBallSpin(pongBallHitData* pShot);       // [30] @ 0x8210D738
     virtual void ChooseRobotTarget(pongBallHitData* pShot);   // [31] @ 0x8210D8B0
-    virtual bool GetUnk32();                                // [32] @ 0x8210CBD0  picks the events of a new try
+    virtual bool UsesBall();                                // [32] @ 0x8210CBD0 (was GetUnk32)  picks the events of a new try
 
 protected:
     // The bodies of these are repeated in the original's functions.
@@ -122,11 +122,11 @@ public:
     bool HasTableTargets() override;                        // [12] always true
     int GetType() override;                                 // [17] @ 0x8210CAF8
     const char* GetName() override;                         // [18] @ 0x8210CBE0
-    bool GetUnk20() override;                               // [20] @ 0x8210CAF8
+    bool HasRobotShots() override;                          // [20] @ 0x8210CAF8
     bool IsTryOver() override;                              // [22] @ 0x8210CBF0
     bool IsReticleEnabled() override;                       // [24] always false
     void UpdateRating(bool save) override;                  // [27] @ 0x8210E208
-    bool GetUnk32() override;                               // [32] @ 0x8210CAF8
+    bool UsesBall() override;                               // [32] @ 0x8210CAF8
 
 private:
     // Side of the player on which the last target was put.
@@ -156,7 +156,7 @@ public:
     void Process(const uint16_t* pEvent) override;          // [8]  @ 0x8210E658
     void IncreaseNumTries(int count) override;              // [9]  @ 0x8210E918
     bool UsesRobot() override;                              // [19] @ 0x8210CAF8
-    bool GetUnk20() override;                               // [20] @ 0x8210CAF8
+    bool HasRobotShots() override;                          // [20] @ 0x8210CAF8
     bool IsTryCounting() override;                          // [21] @ 0x8210CC20
     bool IsTryOver() override;                              // [22] @ 0x8210CBF0
     void SetUpTableTargets() override;                      // [25] @ 0x8210E9C8

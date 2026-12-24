@@ -127,7 +127,7 @@ bool StickPoints(int32_t playerIndex, float axisX, float axisZ) {
     const float scale = 1.0f / std::sqrt(lengthSquared);
     return x * scale * axisX + z * scale * axisZ > 0.707f;  // @ 0x8207A008
 }
-bool IsStickCentred(int32_t playerIndex) {
+bool IsStickCentered(int32_t playerIndex) {
     const float x = g_swingStick[playerIndex][0];
     const float z = g_swingStick[playerIndex][1];
     return __builtin_fmaf(x, x, z * z) == 0.0f;
@@ -184,10 +184,10 @@ bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
     case 11:
         return IsStickForward(playerIndex) && !(stickX < 0.0f);
     case 12:
-        return !IsStickCentred(playerIndex) && !IsStickForward(playerIndex)
+        return !IsStickCentered(playerIndex) && !IsStickForward(playerIndex)
             && stickX < 0.0f && !IsInputScoreLow(playerIndex);
     case 13:
-        return !IsStickCentred(playerIndex) && !IsStickForward(playerIndex)
+        return !IsStickCentered(playerIndex) && !IsStickForward(playerIndex)
             && !(stickX < 0.0f) && !IsInputScoreLow(playerIndex);
     default:
         return false;
@@ -241,7 +241,7 @@ void SwingPlan::Clear() {
 
     m_timeUntilStart = -1.0f;  // @ 0x825C5938
     m_score  = 0.0f;
-    m_unk128 = 0.0f;
+    m_elapsedTime = 0.0f;
     m_startDelay = 0.0f;
     m_anticipationFrame = -1;
     m_contactFrame      = -1;
@@ -261,7 +261,7 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
         m_matrix[row] = source.m_matrix[row];
     m_timeUntilStart    = source.m_timeUntilStart;
     m_score             = source.m_score;
-    m_unk128            = source.m_unk128;
+    m_elapsedTime       = source.m_elapsedTime;
     m_startDelay        = source.m_startDelay;
     m_anticipationFrame = source.m_anticipationFrame;
     m_contactFrame      = source.m_contactFrame;
@@ -282,7 +282,7 @@ void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
     ReadVector3FromNetwork(buffer, &m_contactPosition);
     for (vec3& row : m_matrix)
         ReadVector3FromNetwork(buffer, &row);
-    for (float* value : {&m_timeUntilStart, &m_score, &m_unk128, &m_startDelay})
+    for (float* value : {&m_timeUntilStart, &m_score, &m_elapsedTime, &m_startDelay})
         buffer->ReadFloat(value);
     for (int16_t* frame : {&m_anticipationFrame, &m_contactFrame, &m_blendOutFrame, &m_blendEndFrame})
         buffer->ReadS16(frame);
@@ -299,7 +299,7 @@ void SwingPlan::WriteTo(rage::netBitBuffer* buffer) const {
         buffer->AppendFloat(vector->y);
         buffer->AppendFloat(vector->z);
     }
-    for (float value : {m_timeUntilStart, m_score, m_unk128, m_startDelay})
+    for (float value : {m_timeUntilStart, m_score, m_elapsedTime, m_startDelay})
         buffer->AppendFloat(value);
     for (int16_t frame : {m_anticipationFrame, m_contactFrame, m_blendOutFrame, m_blendEndFrame})
         buffer->AppendSigned(frame, 16);
@@ -374,11 +374,11 @@ void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
 
     gdBallPredictData* ball = BallPath();
     const int32_t sampleCount = ball->m_queue.m_ring.m_count;
-    m_first = BallPath_FindFirstBounced(ball);
+    m_first = gdBallPredictData_FindFirstBounced(ball);
     const int32_t first = m_first;
 
     if (sampleCount > 0 && first >= 0) {
-        int32_t end = BallPath_FindEndOfBounced(ball, first);
+        int32_t end = gdBallPredictData_FindEndOfBounced(ball, first);
         if (end < 0)
             end = sampleCount;
 
@@ -445,22 +445,22 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
     return *outLast - *outFirst + 1;
 }
 
-/** BallPath_FindFirstBounced @ 0x821D8990 | size: 0xA0 (was util_8990). -1 if there is none. */
-int32_t BallPath_FindFirstBounced(gdBallPredictData* ball) {
+/** gdBallPredictData_FindFirstBounced @ 0x821D8990 | size: 0xA0 (was util_8990). -1 if there is none. */
+int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
-        const pongLerpEntry& entry = ring.At(i);
+        const gdBallPredictSample& entry = ring.At(i);
         if (entry.m_isInReach && !entry.m_isTableBounce)
             return i;
     }
     return -1;
 }
 
-/** BallPath_FindEndOfBounced @ 0x821D8A30 | size: 0xA0 (was util_8A30). -1 if there is none. */
-int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first) {
+/** gdBallPredictData_FindEndOfBounced @ 0x821D8A30 | size: 0xA0 (was util_8A30). -1 if there is none. */
+int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = first; i < ring.m_count; ++i) {
-        const pongLerpEntry& entry = ring.At(i);
+        const gdBallPredictSample& entry = ring.At(i);
         if (!(entry.m_isInReach && !entry.m_isTableBounce))
             return i;
     }
@@ -470,12 +470,12 @@ int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first) {
 /** BallPath_TimeOfFirstBounced @ 0x820D94F8 | size: 0xE4. The match time if there is none. */
 float BallPath_TimeOfFirstBounced() {
     gdBallPredictData* ball = BallPath();
-    const int32_t first = BallPath_FindFirstBounced(ball);
+    const int32_t first = gdBallPredictData_FindFirstBounced(ball);
     return first < 0 ? MatchTime() : ball->m_queue.m_ring.At(first).m_time;
 }
 
-/** BallPath_FindNearestIndex @ 0x821D8168 | size: 0x12C. Index of the sample for a time, -1 when empty. */
-int32_t BallPath_FindNearestIndex(gdBallPredictData* ball, float time) {
+/** gdBallPredictData_FindNearestIndex @ 0x821D8168 | size: 0x12C (was BallPath_FindNearestIndex). Index of the sample for a time, -1 when empty. */
+int32_t gdBallPredictData_FindNearestIndex(gdBallPredictData* ball, float time) {
     auto& ring = ball->m_queue.m_ring;
     if (ring.m_count == 0)
         return -1;
@@ -490,8 +490,8 @@ int32_t BallPath_FindNearestIndex(gdBallPredictData* ball, float time) {
     return t > 0.5f ? second : first;
 }
 
-/** BallPath_FindNearestDepth @ 0x821D7ED8 | size: 0xFC. Sample whose Z is nearest; the search ends when it recedes. */
-pongLerpEntry* BallPath_FindNearestDepth(gdBallPredictData* ball, float depth) {
+/** gdBallPredictData_FindNearestDepth @ 0x821D7ED8 | size: 0xFC (was BallPath_FindNearestDepth). Sample whose Z is nearest; the search ends when it recedes. */
+gdBallPredictSample* gdBallPredictData_FindNearestDepth(gdBallPredictData* ball, float depth) {
     auto& ring = ball->m_queue.m_ring;
     float   nearestDistance = std::fabs(ring.At(0).m_position.z - depth);
     int32_t nearest = 0;
@@ -688,7 +688,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
     if ((*swingFlags & 0x1) && set->m_specialty != 0 && set->m_bDisableIfSpecialtyFails
         && !set->MatchesSpecialty(swingFlags))
         return false;
-    if (m_acceptsAnySet)
+    if (m_isItz)
         return true;
     if (fromITZ && !set->m_bAllowFallbackFromITZ)
         return false;
@@ -750,7 +750,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
  * first. If there are more, the box is taken without its margin and the
  * samples in it are extended on both sides. The capacity is not read.
  */
-int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSamples,
+int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, gdBallPredictSample* outSamples,
                                    int /*capacity*/) {
     const SwingBallPath& path = g_swingBallPath;
     if (path.m_count < 2)
@@ -812,8 +812,8 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
     if (set->LeavesArea(&areaLower, &areaUpper))
         return false;
 
-    alignas(16) pongLerpEntry samples[kMaxSamples];
-    for (pongLerpEntry& sample : samples)
+    alignas(16) gdBallPredictSample samples[kMaxSamples];
+    for (gdBallPredictSample& sample : samples)
         sample.Clear();
 
     alignas(16) SwingPlan candidate;
@@ -886,7 +886,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
  * swing that this takes are left over. A plan whose locomotion is not ready is
  * laid again so that the blend out starts ten frames before the end.
  */
-void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const pongLerpEntry* sample,
+void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const gdBallPredictSample* sample,
                                 float strength, float distanceSquared, float limit) const {
     const auto frameOf = [](float seconds) {
         return static_cast<int32_t>(__builtin_fmaf(seconds, kFrameRate, 1.0f));
@@ -894,7 +894,7 @@ void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const p
     const auto clipFrames = [&] { return frameOf(set->m_swings[0]->m_clip->m_duration); };
     const auto setTimes = [&](int32_t blendOutFrame) {
         const int16_t contactFrame = static_cast<int16_t>(set->m_contactFrame);
-        const int32_t start = contactFrame - pongLerpQueue_CalculateFrameOffset(set);
+        const int32_t start = contactFrame - pcrSwingSet_GetContactToleranceFrames(set);
         plan->m_anticipationFrame = static_cast<int16_t>(set->m_anticipationFrame);
         plan->m_contactFrame = contactFrame;
         plan->m_blendOutFrame = static_cast<int16_t>(blendOutFrame);
@@ -909,8 +909,8 @@ void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const p
     plan->m_contactPosition = sample->m_position;
     setTimes(static_cast<int32_t>(set->m_blendOutFrameDelta) + clipFrames() - 1);
 
-    pongLerpQueue_UpdateFlags(plan, IsInputScoreLow(m_playerIndex) ? set->m_maxStartToContactTime
-                                                                   : set->m_farMaxStartToContactTime);
+    SwingPlan_UpdateInTime(plan, IsInputScoreLow(m_playerIndex) ? set->m_maxStartToContactTime
+                                                                : set->m_farMaxStartToContactTime);
     plan->m_hitZone = static_cast<uint8_t>(set->m_hitZone);
     if (distanceSquared < limit)
         plan->m_flags |= SwingPlan::kNear;

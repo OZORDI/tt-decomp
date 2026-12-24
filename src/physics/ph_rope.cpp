@@ -353,30 +353,30 @@ void phRope::UpdateBound(int32_t vertexCount) {
     for (int32_t i = vertexCount >> 1; i > 0; i--) {
         middle = vertices[middle].m_next;
     }
-    const phVec4 centre = vertices[middle].m_position;
+    const phVec4 center = vertices[middle].m_position;
 
     // Not a true bound: the square of the distance is added to the radius of the capsule.
-    const phVec4 toStart = centre - vertices[0].m_position;
+    const phVec4 toStart = center - vertices[0].m_position;
     float reachSq = Capsule(m_pEdges[0].m_part)->m_radius.x + phDot3(toStart, toStart);
     float totalLength = 0.0f;
     int32_t index = 0;
     do {
         const phRopeEdge& edge = m_pEdges[index];
         totalLength = edge.m_length + totalLength;
-        const phVec4 toVertex = centre - vertices[edge.m_vertex[1]].m_position;
+        const phVec4 toVertex = center - vertices[edge.m_vertex[1]].m_position;
         const float edgeReachSq = Capsule(edge.m_part)->m_radius.x + phDot3(toVertex, toVertex);
         reachSq = phSelect(reachSq - edgeReachSq, reachSq, edgeReachSq);
         index = edge.m_next;
     } while (index != -1);
 
-    alignas(16) phVec4 localCentre = phUnrotate(instanceMatrix, centre - instanceMatrix.row[3]);
-    localCentre.w = localCentre.y;  // as the vector code leaves it
+    alignas(16) phVec4 localCenter = phUnrotate(instanceMatrix, center - instanceMatrix.row[3]);
+    localCenter.w = localCenter.y;  // as the vector code leaves it
     const float reach = sqrtf(reachSq);
     phBound* bound = InstanceBound(instance);
     const float previousRadius = bound->m_radiusAboutCentroid;
     const float radius = phSelect(reach - totalLength, totalLength, reach);
     bound->m_radiusAboutCentroid = radius;
-    bound->SetCentroidOffset(&localCentre);
+    bound->SetCentroidOffset(&localCenter);
 
     phLevelNew* level = static_cast<phLevelNew*>(g_pPhLevel);
     const uint32_t levelIndex = instance->m_levelIndex;

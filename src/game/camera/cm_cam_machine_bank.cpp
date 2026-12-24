@@ -20,7 +20,7 @@ namespace {
  * (cmCamParameter), where they stand for values of other types.
  */
 enum SampleParameter {
-    SAMPLE_PARAM_UNK04     = 4,     // position; its distance from the subject sets the height of the camera
+    SAMPLE_PARAM_HEIGHT_REFERENCE = 4,  // position; its distance from the subject sets the height of the camera
     SAMPLE_PARAM_MOVEMENT  = 6,     // x and y tell whether the subject is moving
     SAMPLE_PARAM_TURN      = 7,     // x turns the platform
     SAMPLE_PARAM_SUBJECT   = 15,    // position; what the camera looks at
@@ -114,7 +114,7 @@ cmBlock* cmSampleCamMachineBank::CreateMoveRoam(cmActionFactory& actions, cmOper
     // The height follows the distance between the subject and another position.
     cmOperator* const pTargetHeight = operators.Create("SmoothRemap2", nullptr);
     const cmNodePort subject(parameters.GetValue(SAMPLE_PARAM_SUBJECT));
-    const cmNodePort reference(parameters.GetValue(SAMPLE_PARAM_UNK04));
+    const cmNodePort reference(parameters.GetValue(SAMPLE_PARAM_HEIGHT_REFERENCE));
     cmOperator* const pDistance = operators.Create("FlatDist", nullptr);
     pDistance->SetPort(0, &reference);
     pDistance->SetPort(1, &subject);

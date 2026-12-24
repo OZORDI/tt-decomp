@@ -45,9 +45,9 @@ public:
     void ShowPose(const AnimClip* pClip, float time) override;                          // [6] @ 0x82387B30
     void AddToBuckets() override;                                                       // [7] @ 0x82387C08, for the whole list
 
-    void Draw(int bucket) override;                                                     // [0] @ 0x82387EC0
+    void Render(int bucket) override;                                                     // [0] @ 0x82387EC0
     /** Keeps the pose for the frame that is being filled. */
-    void OnAdded() override;                                                            // [1] @ 0x82387E40
+    void SaveDrawData() override;                                                            // [1] @ 0x82387E40
 
     char*                  m_pName;               // +0x14  owned
     pongDrawable*          m_pDrawable;           // +0x18  owned

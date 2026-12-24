@@ -48,7 +48,7 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
+extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
@@ -115,9 +115,9 @@ bool IsOfflineMatch() {
  */
 gmBallNode::~gmBallNode() = default;
 
-/** gmBallNode::Draw @ 0x82281CF8 | size: 0x14. The object draws itself, slot 0. */
-void gmBallNode::Draw(int bucket) {
-    GuestPtr<phDemoObject>(m_pObject)->Draw(bucket);
+/** gmBallNode::Render @ 0x82281CF8 | size: 0x14. The object draws itself, slot 0. */
+void gmBallNode::Render(int bucket) {
+    GuestPtr<phDemoObject>(m_pObject)->Render(bucket);
 }
 
 /** The same function as GetTypeName in the original. */
@@ -281,7 +281,7 @@ void gmBallNode::Reset() {
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != nullptr)
         instance->m_pAudio->m_contactFrame = 0;
-    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmBallNode::Reset");
+    gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "gmBallNode::Reset");
 
     m_fadeEnd      = 1.0f;
     m_fadeStart    = 1.0f;
@@ -306,7 +306,7 @@ void gmBallNode::Update() {
     static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
     if (IsReplayPlaying()) {
         PlaceFromReplay();
-        BallPath_CopyForFrame(g_pBallPredictManager);
+        gdBallPredictManager_CopyForFrame(g_pBallPredictManager);
         return;
     }
 
@@ -327,7 +327,7 @@ void gmBallNode::Update() {
     auto* const ball = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(BallInstance()));
     if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
         const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->Position();
-        BallPath_UpdateBall();
+        ballPredict_UpdateBall();
         const vec3 after = GuestPtr<pongBallInstance>(m_pInstance)->Position();
 
         // A matrix that looks along the way of this frame.
@@ -391,23 +391,23 @@ void gmBallNode::Update() {
             m_fadeValue = (m_fadeEnd - m_fadeStart) / m_fadeDuration * m_fadeTime + m_fadeStart;
         }
     }
-    BallPath_CopyForFrame(g_pBallPredictManager);
+    gdBallPredictManager_CopyForFrame(g_pBallPredictManager);
 }
 
-/** gmBallNode::Draw @ 0x82281C10 | size: 0xE8 */
+/** gmBallNode::Render @ 0x82281C10 | size: 0xE8 */
 void gmBallNode::Draw() {
     auto* const object = GuestPtr<phDemoObject>(m_pObject);
     if (object->m_pDrawable != 0)
-        object->OnAdded();
+        object->SaveDrawData();
     if (m_pTrails[0] != 0)
-        GuestPtr<fxTrail>(m_pTrails[0])->OnAdded();
+        GuestPtr<fxTrail>(m_pTrails[0])->SaveDrawData();
     if (m_pShadow != 0) {
         auto* const shadow = GuestPtr<fxBallShadow>(m_pShadow);
         shadow->m_sortKey = 100.0f;
         AddToDrawBucket(shadow);
     }
     if (m_pSpinEffect != 0)
-        GuestPtr<fxBallSpin>(m_pSpinEffect)->OnAdded();
+        GuestPtr<fxBallSpin>(m_pSpinEffect)->SaveDrawData();
     if (m_pSplash != 0) {
         pongRenderable* const splash = GuestPtr<fxBallSplash2D>(m_pSplash);
         splash->m_sortKey = 300.0f;
@@ -415,8 +415,8 @@ void gmBallNode::Draw() {
     }
 }
 
-/** gmBallNode::OnMessage @ 0x82281D10 | size: 0x300 */
-void gmBallNode::OnMessage(const pongMessage* message) {
+/** gmBallNode::Process @ 0x82281D10 | size: 0x300 */
+void gmBallNode::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgBall::kSetVisible:
     case msgCS::kSceneBypass:
@@ -500,8 +500,8 @@ void gmBallNode::PlaceFromReplay() {
     const vec3* const old = GuestPtr<pongBallInstance>(m_pInstance)->Rows();
     for (int row = 0; row < 3; ++row)
         matrix[row] = old[row];
-    matrix[3] = replay->m_ball.m_sample.m_blended;
-    SpinMatrix(replay->m_time - replay->m_previousTime, &replay->m_ball.m_sample.m_stepped, matrix);
+    matrix[3] = replay->m_ball.m_sample.m_position;
+    SpinMatrix(replay->m_time - replay->m_previousTime, &replay->m_ball.m_sample.m_angularVelocity, matrix);
 
     auto* const instance = GuestPtr<pongBallInstance>(m_pInstance);
     instance->SetLastMatrix(&instance->m_matrix);

@@ -159,7 +159,7 @@ bool Vector2_ApplyDeadZone(const float* in, float* out) {
 
 // ── Game objects of unknown class ─────────────────────────────────────────
 
-extern void* g_pGlobalClock;     // @ 0x8271A304
+extern void* g_pTableDims;       // @ 0x8271A304
 extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
 
 /** Byte +0xC0 of the object at +0x30 of the camera machine. Its meaning is not known. */
@@ -181,7 +181,7 @@ int Value_GetSide(const float* value) {
  * 0x8271A304. @ 0x8216BAF0 | size: 0x98 (was CheckScaledValueSign)
  */
 int Value_GetSideWithMargin(const float* value) {
-    const float limit = At<float>(g_pGlobalClock, 0x10) * 0.4f;  // @ 0x825C9A40
+    const float limit = At<float>(g_pTableDims, 0x10) * 0.4f;    // @ 0x825C9A40
     const bool flag = GetCameraFlagC0();
     if ((*value > limit && flag) || (*value < -limit && !flag)) {
         return 1;

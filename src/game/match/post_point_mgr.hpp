@@ -38,7 +38,7 @@ struct postPointDecision {
 /** postPointMgr — vtable @ 0x8203CEC4, at *0x8271A2FC. */
 class postPointMgr : public pongMessageSink {
 public:
-    void OnMessage(const pongMessage* pMessage) override;    // [1]  @ 0x821D6AA8
+    void Process(const pongMessage* pMessage) override;    // [1]  @ 0x821D6AA8
 
     /** Makes the decisions that are still open and tells the game. @ 0x821D6958 */
     static void FinishDecisions();

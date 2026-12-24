@@ -37,18 +37,18 @@ template <class Element, class Key> struct MapLink {
 
     Element* m_pLeft = nullptr;        // +0x00
     Element* m_pRight = nullptr;       // +0x04
-    uintptr_t m_parentAndColour = 0;   // +0x08  address of the parent, kBlack in bit 0
+    uintptr_t m_parentAndColor = 0;    // +0x08  address of the parent, kBlack in bit 0
     Key m_key;                         // +0x0C  set by Insert
 
-    Element* GetParent() const { return reinterpret_cast<Element*>(m_parentAndColour & ~kBlack); }
+    Element* GetParent() const { return reinterpret_cast<Element*>(m_parentAndColor & ~kBlack); }
     void SetParent(Element* parent) {
-        m_parentAndColour = (m_parentAndColour & kBlack) | reinterpret_cast<uintptr_t>(parent);
+        m_parentAndColor = (m_parentAndColor & kBlack) | reinterpret_cast<uintptr_t>(parent);
     }
-    bool IsBlack() const { return (m_parentAndColour & kBlack) != 0; }
-    void SetBlack() { m_parentAndColour |= kBlack; }
-    void SetRed() { m_parentAndColour &= ~kBlack; }
-    void CopyColour(const MapLink& other) {
-        m_parentAndColour = (m_parentAndColour & ~kBlack) | (other.m_parentAndColour & kBlack);
+    bool IsBlack() const { return (m_parentAndColor & kBlack) != 0; }
+    void SetBlack() { m_parentAndColor |= kBlack; }
+    void SetRed() { m_parentAndColor &= ~kBlack; }
+    void CopyColor(const MapLink& other) {
+        m_parentAndColor = (m_parentAndColor & ~kBlack) | (other.m_parentAndColor & kBlack);
     }
 };
 
@@ -208,7 +208,7 @@ void IntrusiveMap<Element, Key, Link, Less>::BalanceAfterInsert(Element* element
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
 void IntrusiveMap<Element, Key, Link, Less>::Remove(Element* element) {
     Links& links = LinksOf(element);
-    // An element with two children is replaced by a neighbour, which has one child at most.
+    // An element with two children is replaced by a neighbor, which has one child at most.
     Element* moved = element;
     if (links.m_pLeft != nullptr && links.m_pRight != nullptr) {
         moved = m_count % 2 != 0 ? Next(element) : Previous(element);
@@ -226,7 +226,7 @@ void IntrusiveMap<Element, Key, Link, Less>::Remove(Element* element) {
         movedLinks.SetParent(links.GetParent());
         movedLinks.m_pLeft = links.m_pLeft;
         movedLinks.m_pRight = links.m_pRight;
-        movedLinks.CopyColour(links);
+        movedLinks.CopyColor(links);
         if (links.m_pLeft != nullptr) {
             LinksOf(links.m_pLeft).SetParent(moved);
         }
@@ -280,7 +280,7 @@ void IntrusiveMap<Element, Key, Link, Less>::BalanceAfterRemove(Element* element
             parent = LinksOf(element).GetParent();
             sibling = LinksOf(parent).*far;
         }
-        LinksOf(sibling).CopyColour(LinksOf(parent));
+        LinksOf(sibling).CopyColor(LinksOf(parent));
         SetBlack(parent);
         SetBlack(LinksOf(sibling).*far);
         isLeft ? RotateLeft(parent) : RotateRight(parent);

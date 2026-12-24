@@ -82,10 +82,10 @@ void BinkClose(BINK* /*bink*/) {
 // ── XMedia; the names of the symbols are those in src/ui/movie_players.cpp ───────────────────────────────────────────
 
 int32_t XMVPlayer_CreateFromFile(D3DDevice* device, const char* fileName, XMVPlayer** player)
-    __asm__("_pongXMVMovie_28B8_h");
-int32_t XMVPlayer_GetVideoDescriptor(XMVPlayer* player, XMVVideoDescriptor* descriptor) __asm__("_ph_1E38");
-void XMVPlayer_Delete(XMVPlayer* player) __asm__("_pongXMVMovie_1D50_h");
-void XMVPlayer_SetRectangle(XMVPlayer* player, const int32_t (*rectangle)[4]) __asm__("_rage_1D60");
+    __asm__("_XMVPlayer_CreateFromFile");
+int32_t XMVPlayer_GetVideoDescriptor(XMVPlayer* player, XMVVideoDescriptor* descriptor) __asm__("_XMVPlayer_GetVideoDescriptor");
+void XMVPlayer_Delete(XMVPlayer* player) __asm__("_XMVPlayer_Delete");
+void XMVPlayer_SetRectangle(XMVPlayer* player, const int32_t (*rectangle)[4]) __asm__("_XMVPlayer_SetRectangle");
 
 /** @ 0x824828B8 */
 int32_t XMVPlayer_CreateFromFile(D3DDevice* /*device*/, const char* /*fileName*/, XMVPlayer** player) {

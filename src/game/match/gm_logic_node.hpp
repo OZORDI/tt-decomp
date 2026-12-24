@@ -31,7 +31,7 @@ public:
     void DrawDebug() override;                              // [30] @ 0x82101B30
     virtual void Abort();                                   // [31] @ 0x82101B00
 
-    void OnMessage(const pongMessage* message) override;    // [1] of the second vtable  @ 0x82101B48
+    void Process(const pongMessage* message) override;    // [1] of the second vtable  @ 0x82101B48
 
     gmLogic* m_pLogics[GAME_LOGIC_COUNT] = {};              // +0x14  by gameLogicType
 };

@@ -16,7 +16,7 @@
  * 16-byte header. Vectors are 16 bytes apart; the fourth component is not sent.
  */
 struct netBallHitState {
-    float    m_vec00[4];      // +0x00
+    float    m_qualityAndForces[4];  // +0x00
     float    m_worldTargetPos[4];  // +0x10
     int32_t  m_kickPitchOffset;  // +0x20  sent as signed 8 bits
     uint8_t  m_pad24[12];     // +0x24

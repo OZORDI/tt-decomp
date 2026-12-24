@@ -31,7 +31,7 @@ public:
     int32_t     m_bank = -1;        // +0x10  number in the driver, -1 when not resident
     int32_t     m_numEntries = 0;   // +0x14
     int32_t     m_packetSize = 0;   // +0x18  bytes that a stream reads at once
-    int32_t     m_unk1C = 0;        // +0x1C  number of lines that the description file has after m_packetSize
+    int32_t     m_lineCount = 0;    // +0x1C  number of lines that the description file has after m_packetSize
     audStringKey m_name;            // +0x20
     audStringMap<audBankEntry*> m_entries;  // +0x28
 };

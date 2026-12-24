@@ -22,7 +22,7 @@ public:
     void OnUpdate() override;                       // [16] @ 0x82323050
     void OnDraw() override;                         // [18] @ 0x82323138
     virtual void LoadMovie();                       // [23] @ 0x82322F30  called once after creation
-    void OnMessage(const pongMessage* message) override;    // sink [1]  @ 0x82323190
+    void Process(const pongMessage* message) override;    // sink [1]  @ 0x82323190
 
     hudLeaderboard* m_pHud = nullptr;               // +0x18
     bool m_bCloseAtOnce = false;                    // +0x1C  somebody wants to join a match
@@ -39,7 +39,7 @@ public:
     bool OnActivate() override;                     // [11] @ 0x82322598
     void OnUpdate() override;                       // [16] @ 0x82322C10
     void OnDraw() override;                         // [18] @ 0x82322E28
-    void OnMessage(const pongMessage* message) override;    // sink [1]  @ 0x82322D78
+    void Process(const pongMessage* message) override;    // sink [1]  @ 0x82322D78
 
     /** Starts with the statistics of the gamer at `controller`, who also controls the screen. @ 0x823226E8 */
     void Show(int controller);
@@ -78,7 +78,7 @@ public:
     void OnUpdate() override;                       // [16] @ 0x8230DB30
     void OnPostUpdate() override;                   // [17] @ 0x8230EAE8
     void OnDraw() override;                         // [18] @ 0x8230EC00
-    void OnMessage(const pongMessage* message) override;    // sink [1]  @ 0x8230EE00
+    void Process(const pongMessage* message) override;    // sink [1]  @ 0x8230EE00
 
     /** Creates the parts and reads the settings. @ 0x8230D278 */
     void Load();

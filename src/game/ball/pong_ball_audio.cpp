@@ -349,14 +349,14 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         rage_snprintf(name, sizeof(name), "HUD:KICKBALL_PADDLE");
         paddle->SetSound(name);
         reverbVolume = g_pAudioTuning->m_impactReverbVolumes[5];
-    } else if (rally > g_pAudioTuning->m_unk1B4[1]) {
+    } else if (rally > g_pAudioTuning->m_rallyHitStart) {
         const char* const cue = paddleType == 0   ? "BALL_PADDLE_RALLYHIT"
                                 : paddleType == 1 ? "BALL_PENPADDLE_RALLYHIT"
                                                   : "BALL_PROPADDLE_RALLYHIT";
         rage_snprintf(name, sizeof(name), "%s:%s", bank, cue);
         paddle->SetSound(name);
-        const float start  = g_pAudioTuning->m_unk1B4[1];
-        const float lowest = g_pAudioTuning->m_unk1B4[2];
+        const float start  = g_pAudioTuning->m_rallyHitStart;
+        const float lowest = g_pAudioTuning->m_rallyHitMinVolume;
         volume = 1.0f / (1.0f - start) * (rally - start) * (1.0f - lowest) + lowest;
         reverbVolume = volume;
     } else {

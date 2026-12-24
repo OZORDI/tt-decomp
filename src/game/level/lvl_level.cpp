@@ -28,7 +28,7 @@
 #include "rage/sys_param.hpp"
 
 extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
-extern void* g_pGlobalClock;                    // @ 0x8271A304  pongTableDims
+extern void* g_pTableDims;                      // @ 0x8271A304  pongTableDims
 extern float g_extraNetHeight;                  // @ 0x826064B8
 extern void* g_physicsSystem;                   // @ 0x82606568  the current phDemoWorld
 
@@ -193,7 +193,7 @@ void lvlLevel::Draw() {
         draw(i);
     }
     if (m_pieceCount > PIECE_11 && m_pPieces[PIECE_11] != nullptr) {
-        m_pPieces[PIECE_11]->OnAdded();
+        m_pPieces[PIECE_11]->SaveDrawData();
     }
 }
 
@@ -283,7 +283,7 @@ void lvlTableTop::PublishTableSize() const {
     const phVec4 size = board->m_boxMax - board->m_boxMin;
     const float netHeight = board != bound ? bound->m_boxMax.y - bound->m_boxMin.y - size.y : kNetHeight;
 
-    auto& table = *static_cast<pongTableDims*>(g_pGlobalClock);
+    auto& table = *static_cast<pongTableDims*>(g_pTableDims);
     table.m_friction = material->m_friction;
     g_extraNetHeight = netHeight;
     table.m_extentX  = size.x;

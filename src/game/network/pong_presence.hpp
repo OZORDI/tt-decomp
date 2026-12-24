@@ -21,7 +21,7 @@ class pongPresence final : public pongMessageSink {
 public:
     pongPresence() { RegisterMessageSink(this, 2); }        // inlined in the original
     ~pongPresence() override { UnregisterMessageSink(this); }   // [0] @ 0x823C82A8
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x823C9560
+    void Process(const pongMessage* message) override;    // [1] @ 0x823C9560
 
     /** Tells the console what it could not be told before. @ 0x823C9740 */
     void Update();

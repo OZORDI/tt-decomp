@@ -53,7 +53,7 @@ void pongShellContext::OnDraw() {
 
 /** pongShellContext::OnDrawOverlay @ 0x822FB3B8 | size: 0x20 */
 void pongShellContext::OnDrawOverlay() {
-    static_cast<pongRenderable*>(m_pHud)->Draw(0);
+    static_cast<pongRenderable*>(m_pHud)->Render(0);
 }
 
 /** pongShellContext::LoadMovie @ 0x822FB258 | size: 0x94 */
@@ -109,7 +109,7 @@ void pongControllerContext::OnDraw() {
 /** pongControllerContext::OnDrawOverlay @ 0x82309AF8 | size: 0x48 */
 void pongControllerContext::OnDrawOverlay() {
     if (m_pHud != nullptr && m_bDraw[g_phFrameCounter]) {
-        static_cast<pongRenderable*>(m_pHud)->Draw(0);
+        static_cast<pongRenderable*>(m_pHud)->Render(0);
     }
 }
 
@@ -229,8 +229,8 @@ void pongUnlockContext::OnUpdate() {
     }
 }
 
-/** pongUnlockContext::OnMessage @ 0x822F9CD8 | size: 0xB0 */
-void pongUnlockContext::OnMessage(const pongMessage* message) {
+/** pongUnlockContext::Process @ 0x822F9CD8 | size: 0xB0 */
+void pongUnlockContext::Process(const pongMessage* message) {
     if (!m_bActive) {
         return;
     }

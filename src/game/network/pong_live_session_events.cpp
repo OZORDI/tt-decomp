@@ -347,11 +347,11 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
     }
     gamer->m_isShared = wasShared;
 
-    const int32_t unk41 = GetGamerStep(gamer);
+    const int32_t state = GetGamerStep(gamer);
     const int32_t variation = GetGamerVariation(gamer);
     const int32_t character = GetGamerCharacter(gamer);
     rage_DebugLog("NOTIFY_GAMER_ADDED: %s peerIndex = %d connection = %d charId = %d,%d state = %d to %s session", gamer->GetName(),
-                  GetSessionNumber(gamer, index), FindGamerConnection(gamer), character, variation, unk41,
+                  GetSessionNumber(gamer, index), FindGamerConnection(gamer), character, variation, state,
                   kSessionNames[index]);
     PostGameMessagef(msgNet::kGamerAdded, kEvent80, "ii", index, number);
 }

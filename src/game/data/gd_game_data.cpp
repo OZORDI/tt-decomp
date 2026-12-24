@@ -42,7 +42,7 @@ bool g_unk8260648E = false;                              // @ 0x8260648E  cleare
 
 extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
 extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for the flags of m_onFire
-extern pongTableDims* g_pGlobalClock;                    // @ 0x8271A304
+extern pongTableDims* g_pTableDims;                      // @ 0x8271A304
 extern void* g_pActiveCamera;                            // @ 0x8271A32C
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern MatchScore* g_pMatchData;                         // @ 0x825EAB2C
@@ -104,7 +104,7 @@ void gdGameData::GetPlayerArea(int player, float* lower, float* upper) const {
     upper[1] = 0.0f;
     lower[0] = m_areaWidth * -0.5f;
     upper[0] = m_areaWidth * 0.5f;
-    const float tableEnd = g_pGlobalClock->m_extentZ * 0.5f;
+    const float tableEnd = g_pTableDims->m_extentZ * 0.5f;
     if (m_bFarSide[player]) {
         lower[2] = m_areaDistance + tableEnd;
         upper[2] = m_areaLength + lower[2];

@@ -65,7 +65,7 @@ public:
 
     /** `controller` 4 stands for the options of the console. */
     int AddProfileTo(rage::parRTStructure* list, int controller) override;     // [3] @ 0x82211F58
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82211DE0
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x82211DE0
 
     gdOptionsValues m_values;                           // +0x08
     gdProfileOptionsValues m_profiles[kProfileCount];   // +0x48

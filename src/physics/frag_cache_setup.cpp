@@ -360,7 +360,7 @@ void fragCacheEntry::SetUser(uint32_t typeStub, uint32_t type, const phMat44* ma
     } else {
         m_pInst = AddressOf(&m_ownInst);
         m_ownInst.m_matrix = *matrix;
-        m_ownInst.m_viewCentre = matrix->row[3];
+        m_ownInst.m_viewCenter = matrix->row[3];
         m_ownInst.m_pTypeStub = typeStub;
         m_ownInst.m_pType = type;
         float eulers[3];

@@ -304,7 +304,7 @@ float phConstrainedCollider::GetAngleAboutAxis(int axis) const {
 /**
  * phConstrainedCollider::CanTurn @ 0x822DABF8 | size: 0x49C
  *
- * Whether a push at `offset` from the centre may turn the object. Within the turn
+ * Whether a push at `offset` from the center may turn the object. Within the turn
  * limit the result is true. Beyond it the torque is compared with the axis of the
  * rotation from the rest position. With limits per axis the result is that of the
  * last axis beyond its limit.

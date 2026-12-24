@@ -61,8 +61,8 @@ struct lvlTable : sgPhysicalObject {
     ~lvlTable() override;                                   // [0]  @ 0x82242000 (body 0x82242050)
     void Update() override;                                 // [27] @ 0x822421A0
     virtual void DrawNet();                                 // [41] @ 0x822433A8
-    using sgPhysicalObject::Draw;
-    void Draw(int bucket) override;                         // [0] of the renderable  @ 0x822432A0
+    using sgPhysicalObject::Render;
+    void Render(int bucket) override;                         // [0] of the renderable  @ 0x822432A0
 
     /** The ball hits the net in this time, or has hit it if the time is negative. @ 0x822436E8 */
     void HitNet(float timeUntilHit, const vec3& position, const vec3& velocity);

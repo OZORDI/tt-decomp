@@ -110,7 +110,7 @@ void pongAudioManager::PlayMenuSound(const char* pCue) {
 }
 
 /** pongAudioManager::Play2dSound @ 0x821B5ED8 | size: 0xE4 */
-void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGroup, uint32_t unk38, float volume,
+void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGroup, uint32_t panTable, float volume,
                                    float reverbVolume) {
     rage::audControlPool* const pPool = GetManager()->m_pControlPool;
     rage::audControl* const pControl = pPool ? pPool->Get(false, true) : nullptr;
@@ -121,7 +121,7 @@ void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGr
         rage_DebugLog("Play2dSound: Unable to find sound %s", pName);
         return;
     }
-    pControl->m_panTable = unk38;
+    pControl->m_panTable = panTable;
     audControl_SetGroup(pControl, pGroup);
     audControl_SetVolume(pControl, volume);
     pControl->SetReverbVolume(reverbVolume);

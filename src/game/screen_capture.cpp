@@ -43,8 +43,8 @@ void RequestFrameCapture() {
     }
 }
 
-/** pongScreenCapture::Draw @ 0x822ED968 | size: 0xA0 */
-void pongScreenCapture::Draw(int) {
+/** pongScreenCapture::Render @ 0x822ED968 | size: 0xA0 */
+void pongScreenCapture::Render(int) {
     void* const oldViewport = g_pHudOverlay;
     SetViewport(g_pGrcDeviceAlt);
     GetPostEffects()->DrawBlurred(0, m_amount[g_phFrameCounter], 0.0f, nullptr, nullptr);

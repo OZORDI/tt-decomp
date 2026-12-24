@@ -37,7 +37,7 @@ void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie) {
     pongShell::NextFrame();
     grcDevice_BeginFrame();
     grcClear(true, 0xFF000000, true, 1.0f, 0);
-    static_cast<pongRenderable*>(screen)->Draw(0);
+    static_cast<pongRenderable*>(screen)->Render(0);
     grcDevice_EndFrame(nullptr);
 }
 

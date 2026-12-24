@@ -36,7 +36,7 @@ public:
     void OnUpdate() override;                       // [16] @ 0x82305600
     void OnDraw() override;                         // [18] @ 0x82305790
 
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82309FD0
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x82309FD0
 
     // the sink base is at +0x14
     pongStateBase* m_pOwner;                        // +0x18  the state that owns the context
@@ -175,7 +175,7 @@ public:
     void OnDraw() override;                         // [18] @ 0x8230C0A8
     virtual void Load();                            // [23] @ 0x8230A8F8
 
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x8230ABA8
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x8230ABA8
 
     /** Starts the viewer with the character of the front end. @ 0x8230A6B0 */
     void Enter();

@@ -50,7 +50,7 @@ public:
     atArray<rmPtxKey> m_keys;         // +0x04  its Append is 0x8242A098
 };
 
-/** One particle. The numbers of its neighbours in a list are those of the array of the pool. */
+/** One particle. The numbers of its neighbors in a list are those of the array of the pool. */
 struct rmPtxParticle {
     static constexpr uint16_t kNone = 0xFFFF;
 

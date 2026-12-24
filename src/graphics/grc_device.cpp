@@ -563,7 +563,7 @@ void grcBlit(int x1, int y1, int x2, int y2, float z, int /*u1*/, int /*v1*/, in
         inverseWidth = 1.0f / static_cast<float>(pTexture->GetWidth());
         inverseHeight = 1.0f / static_cast<float>(pTexture->GetHeight());
     }
-    // Half a pixel, because the device puts the centre of a pixel at whole numbers.
+    // Half a pixel, because the device puts the center of a pixel at whole numbers.
     grcDrawSingleQuadf(static_cast<float>(x1) - 0.5f, static_cast<float>(y1) - 0.5f, static_cast<float>(x2) - 0.5f,
                        static_cast<float>(y2) - 0.5f, z, inverseWidth * 0.0f, inverseHeight * 0.0f,
                        static_cast<float>(u2) * inverseWidth, static_cast<float>(v2) * inverseHeight, color);

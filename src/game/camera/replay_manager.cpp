@@ -102,7 +102,7 @@ void gdReplayMgr::Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* p
     }
 
     // The samples of the players once have some value, although they are not used before they are recorded.
-    for (int32_t i = 0; i < pongLerpPointRing::kCapacity; i++) {
+    for (int32_t i = 0; i < replayBallRing::kCapacity; i++) {
         m_players[0].Push(m_players[0].m_sample);
         m_players[1].Push(m_players[1].m_sample);
     }

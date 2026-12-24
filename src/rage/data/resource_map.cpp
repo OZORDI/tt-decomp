@@ -31,8 +31,8 @@ ResourceMap::~ResourceMap() {
 
 }  // namespace rage
 
-/** snListNode_Init @ 0x82121B00 | size: 0xF4 */
-void snListNode_Init(void* pointerField) {
+/** FixupResourcePointer @ 0x82121B00 | size: 0xF4 (was snListNode_Init) */
+void FixupResourcePointer(void* pointerField) {
     using rage::ResourceMap;
     uint32_t& address = *static_cast<uint32_t*>(pointerField);
     if (ResourceMap::GetCurrent() != nullptr && ResourceMap::GetCurrent()->Contains(pointerField)) {

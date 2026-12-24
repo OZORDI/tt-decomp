@@ -56,7 +56,7 @@ public:
     float            m_fieldOfView = 65.0f;          // +0xA4  degrees
     float            m_nearClip = 0.25f;             // +0xA8
     float            m_farClip = 150.0f;             // +0xAC
-    float            m_unkB0 = 0.0f;                 // +0xB0
+    float            m_aspectRatio = 0.0f;           // +0xB0
     bool             m_isTimeWarpIgnored = false;    // +0xB4  "IgnoreTimeWarp"
     uint8_t          m_padB5[0x0B];                  // +0xB5  derived classes start at +0xC0
 };
@@ -140,7 +140,7 @@ private:
  */
 class camShotMgr final : public pongMessageSink, public pongnet::StateMachine {
 public:
-    void OnMessage(const pongMessage* /*message*/) override {}
+    void Process(const pongMessage* /*message*/) override {}
     ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through StateMachine 0x82166E38
     void Update() override;                               // [4]  @ 0x82165458
     void CreateStates(void* argument) override;                         // [8]  @ 0x82165468
@@ -188,7 +188,7 @@ public:
     void Update() override;                               // [27] @ 0x82166118
 
     /** Follows the ball, the rally and the scenes. [1] of the second vtable, @ 0x82166678 */
-    void OnMessage(const pongMessage* pMessage) override;
+    void Process(const pongMessage* pMessage) override;
 
     /** Shows the picture of one of the cameras. @ 0x821665B8 */
     void SetCamera(Camera camera);

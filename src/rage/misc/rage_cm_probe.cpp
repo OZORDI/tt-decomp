@@ -104,7 +104,7 @@ void cmMaterialProbe::EvaluateBool(bool* pOut) {
     // Only the fields that are read here.
     struct HitArchetype {
         uint8_t     m_unk00[0x0C];
-        const void* m_pUnk0C;  // +0x0C
+        const void* m_pBound;  // +0x0C
     };
     struct HitInstance {
         const void*         m_pVtable;     // +0x00
@@ -114,7 +114,7 @@ void cmMaterialProbe::EvaluateBool(bool* pOut) {
     m_pProbe->Evaluate();
     *pOut = false;
     const HitInstance* const pInstance = static_cast<const HitInstance*>(m_pProbe->m_pHitInstance);
-    if (m_pProbe->m_hit && pInstance && pInstance->m_pArchetype->m_pUnk0C) {
+    if (m_pProbe->m_hit && pInstance && pInstance->m_pArchetype->m_pBound) {
         *pOut = std::strcmp(g_pMaterialMgr->GetMaterial(m_pProbe->m_materialId).m_pName, m_pMaterialName) == 0;
     }
 }

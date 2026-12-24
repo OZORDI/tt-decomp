@@ -122,8 +122,8 @@ const pongPlayer& GetPlayer(int player) {
     return *reinterpret_cast<const pongPlayer*>(manager->m_pPlayers[manager->m_slotPlayers[player]]);
 }
 
-/** True while one of three things of a player is set; what they are is not known. */
-bool HasUnknownFlag(int player) {
+/** True while one of the three gdGameData::m_onFire of the player is set. */
+bool IsPlayerOnFire(int player) {
     for (const gdGameData::NotifiedFlag& flag : g_pGameData->m_onFire[player]) {
         if (flag.m_isSet) {
             return true;
@@ -224,8 +224,8 @@ void gdStatsMgr::ResetPlayers() {
     }
 }
 
-/** gdStatsMgr::OnMessage @ 0x821E22E0 | size: 0xDB0 */
-void gdStatsMgr::OnMessage(const pongMessage* message) {
+/** gdStatsMgr::Process @ 0x821E22E0 | size: 0xDB0 */
+void gdStatsMgr::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kEnterPreMatch:
         if (!g_pGameData->m_bMatchRestarted) {
@@ -391,7 +391,7 @@ void gdStatsMgr::OnMessage(const pongMessage* message) {
                 GetCharacters(controller)
                     ->m_pCharacters[characters[player]][gdStatsOfflineCharacter::VALUE_CHOSEN]
                     .Increment();
-                UpdateFavourite(gdStatsOfflineGeneral::VALUE_MOST_CHOSEN, controller);
+                UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_CHOSEN, controller);
             }
         }
         break;
@@ -433,7 +433,7 @@ void gdStatsMgr::AddPlayTime(float seconds) {
         }
         GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_PLAY_TIME)
             ->ApplyFloat(seconds, gdStatValue::OP_ADD);
-        if (HasUnknownFlag(player)) {
+        if (IsPlayerOnFire(player)) {
             GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_PLAY_TIME_ON_FIRE)
                 ->ApplyFloat(seconds, gdStatValue::OP_ADD);
         }
@@ -671,7 +671,7 @@ void gdStatsMgr::OnPointWon(int player) {
             match->GetValue(gdStatsMatch::VALUE_STRETCHED_HIT_POINTS)->Increment();
             countGeneral(gdStatsOfflineGeneral::VALUE_STRETCHED_HIT_POINTS, NO_VALUE);
         }
-        if (HasUnknownFlag(player)) {
+        if (IsPlayerOnFire(player)) {
             countGeneral(gdStatsOfflineGeneral::VALUE_POINTS_ON_FIRE, NO_VALUE);
         }
         if (hit->m_spin >= 0 && hit->m_spin <= 3) {
@@ -804,9 +804,9 @@ void gdStatsMgr::OnMatchWon(int player) {
                 ->m_pCharacters[character][hasWon ? gdStatsOfflineCharacter::VALUE_MATCHES_WON
                                                   : gdStatsOfflineCharacter::VALUE_MATCHES_LOST]
                 .Increment();
-            UpdateFavourite(hasWon ? gdStatsOfflineGeneral::VALUE_MOST_MATCHES_WON
-                                   : gdStatsOfflineGeneral::VALUE_MOST_MATCHES_LOST,
-                            controller);
+            UpdateFavorite(hasWon ? gdStatsOfflineGeneral::VALUE_MOST_MATCHES_WON
+                                  : gdStatsOfflineGeneral::VALUE_MOST_MATCHES_LOST,
+                           controller);
             continue;
         }
 
@@ -870,8 +870,8 @@ void gdStatsMgr::OnTourneyWon(int) {
     PostGameMessage(msgUI::kStatsCircuitUpdated, kMessageTargetsUi, 0, nullptr);
 }
 
-/** gdStatsMgr::UpdateFavourite @ 0x821E7458 | size: 0xF0 */
-void gdStatsMgr::UpdateFavourite(int value, int controller) {
+/** gdStatsMgr::UpdateFavorite @ 0x821E7458 | size: 0xF0 */
+void gdStatsMgr::UpdateFavorite(int value, int controller) {
     int characterValue;
     switch (value) {
     case gdStatsOfflineGeneral::VALUE_MOST_CHOSEN:
@@ -889,14 +889,14 @@ void gdStatsMgr::UpdateFavourite(int value, int controller) {
     }
 
     const gdStatsOfflineCharacter* const characters = GetCharacters(controller);
-    int favourite = -1;
+    int favorite = -1;
     int most = 0;
     for (int i = 0; i < characters->m_characterCount; ++i) {
         const int count = characters->m_pCharacters[i][characterValue].m_int;
         if (count > most) {
             most = count;
-            favourite = i;
+            favorite = i;
         }
     }
-    GetValue(controller, GROUP_OFFLINE_GENERAL, value)->ApplyInt(favourite, gdStatValue::OP_SET);
+    GetValue(controller, GROUP_OFFLINE_GENERAL, value)->ApplyInt(favorite, gdStatValue::OP_SET);
 }

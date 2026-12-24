@@ -210,7 +210,7 @@ public:
 
     pongLiveManager();                          // @ 0x823AA128
     ~pongLiveManager() override;                // [0] @ 0x823AAE40, body @ 0x823AAF98
-    void OnMessage(const pongMessage* message) override;   // [1] @ 0x823B22B8
+    void Process(const pongMessage* message) override;   // [1] @ 0x823B22B8
     void Init();                                // @ 0x823AB5A0
     void Shutdown();                            // @ 0x823ABFC0
     void Update();                              // @ 0x823AC3E8

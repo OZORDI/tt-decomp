@@ -161,8 +161,8 @@ bool dialogManager::Contains(int type, int dialogId) const {
     return false;
 }
 
-/** dialogManager::OnMessage @ 0x822ED0C8 | size: 0x260 */
-void dialogManager::OnMessage(const pongMessage* message) {
+/** dialogManager::Process @ 0x822ED0C8 | size: 0x260 */
+void dialogManager::Process(const pongMessage* message) {
     int32_t controller;
     switch (message->m_id) {
     case msgUI::kUserSignedIn:

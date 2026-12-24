@@ -25,7 +25,7 @@ public:
     void Init();                                        // @ 0x82116490
     void Load();                                        // @ 0x82116A78
 
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82116EB0
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x82116EB0
 
     /** Opens the dialog of the tips. @ 0x82117208 */
     void EnterDialogState() __asm__("_dialogManager_ShowDialogs");

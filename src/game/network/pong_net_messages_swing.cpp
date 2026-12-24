@@ -179,7 +179,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
             m_swing.m_clipIndices[clip] = static_cast<int16_t>(index);
         }
     }
-    pongLerpEntry& ball = m_swing.m_plan.m_snapshot;
+    gdBallPredictSample& ball = m_swing.m_plan.m_snapshot;
     ball.m_time -= g_lastBallHitTime;
     ball.m_simulationTime -= g_lastBallHitTime;
 

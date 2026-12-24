@@ -112,8 +112,8 @@ bool pongCSReplayDirector::IsType(uint32_t typeId) const {
     return typeId == 0x825C2ABC || typeId == 0x825C93D0;
 }
 
-/** pongCSReplayDirector::OnMessage @ 0x82422498 | size: 0x18F4 */
-void pongCSReplayDirector::OnMessage(const pongMessage* pMessage) {
+/** pongCSReplayDirector::Process @ 0x82422498 | size: 0x18F4 */
+void pongCSReplayDirector::Process(const pongMessage* pMessage) {
     const uint16_t id = pMessage->m_id;
     if (id == msgGame::kEnterReplay && !GetReplay()->m_unk68CFB) {
         GetCineCamMgr()->SetRequest(pongCineCamMgr::kPlayReplay);
@@ -221,9 +221,9 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
         case msgGame::kReturnOutA:
         case msgGame::kReturnOutB:
             if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 1) {
-                pongLerpEntry sample;
+                gdBallPredictSample sample;
                 sample.Clear();
-                BallPath_GetNext(g_pBallPredictManager, &sample);
+                gdBallPredictManager_GetNext(g_pBallPredictManager, &sample);
                 AddEvent()->SetReturnOut(sample.m_position.z < 0.0f, sample.m_position.x < 0.0f);
             }
             break;

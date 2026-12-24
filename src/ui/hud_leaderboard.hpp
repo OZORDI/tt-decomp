@@ -155,25 +155,25 @@ private:
     Query<1> m_exhibitionSkill;         // +0x6F0
     Query<1> m_exhibitionYearWins;      // +0x71C
     Query<1> m_exhibitionYearLosses;    // +0x748
-    Query<1> m_exhibitionYearUnk9;      // +0x774  not used
+    Query<1> m_exhibitionYearWinPercent;  // +0x774  not used
     Query<1> m_exhibitionYearDnf;       // +0x7A0
     Query<5> m_exhibitionYear;          // +0x7CC
     Query<1> m_exhibitionWeekWins;      // +0x888
     Query<1> m_exhibitionWeekLosses;    // +0x8B4
-    Query<1> m_exhibitionWeekUnk10;     // +0x8E0  not used
+    Query<1> m_exhibitionWeekWinPercent;  // +0x8E0  not used
     Query<1> m_exhibitionWeekDnf;       // +0x90C
     Query<4, 5> m_exhibitionWeek;       // +0x938
     Query<1> m_tournamentSkill;         // +0x9D4
     Query<1> m_tournamentYearWins4;     // +0xA00
     Query<1> m_tournamentYearWins8;     // +0xA2C
     Query<1> m_tournamentYearLosses;    // +0xA58
-    Query<1> m_tournamentYearUnk19;     // +0xA84  not used
+    Query<1> m_tournamentYearWinPercent;  // +0xA84  not used
     Query<1> m_tournamentYearDnf;       // +0xAB0
     Query<6> m_tournamentYear;          // +0xADC
     Query<1> m_tournamentWeekWins4;     // +0xBBC
     Query<1> m_tournamentWeekWins8;     // +0xBE8
     Query<1> m_tournamentWeekLosses;    // +0xC14
-    Query<1> m_tournamentWeekUnk20;     // +0xC40  not used
+    Query<1> m_tournamentWeekWinPercent;  // +0xC40  not used
     Query<1> m_tournamentWeekDnf;       // +0xC6C
     Query<5, 6> m_tournamentWeek;       // +0xC98
 

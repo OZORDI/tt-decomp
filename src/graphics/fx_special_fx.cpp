@@ -202,15 +202,15 @@ void fxSpecialFx::Update() {
     }
 }
 
-/** fxSpecialFx::Draw @ 0x82427B08 | size: 0x20 */
+/** fxSpecialFx::Render @ 0x82427B08 | size: 0x20 */
 void fxSpecialFx::Draw() {
     m_sortKey = kSortKey;
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this),
                             kBucketMask);
 }
 
-/** fxSpecialFx::Draw @ 0x82427B28 | size: 0x118 (was fxSpecialFx_rtti_9840_0) */
-void fxSpecialFx::Draw(int) {
+/** fxSpecialFx::Render @ 0x82427B28 | size: 0x118 (was fxSpecialFx_rtti_9840_0) */
+void fxSpecialFx::Render(int) {
     grcSprite_SetCamera();
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     const atArray<rmPtxEmitter*>& emitters = m_levelEmitters[g_pGameData->m_level];

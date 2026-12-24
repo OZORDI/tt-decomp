@@ -169,8 +169,8 @@ int gdOptionsData::AddProfileTo(rage::parRTStructure* list, int controller) {
     return 0;
 }
 
-/** gdOptionsData::OnMessage @ 0x82211DE0 | size: 0x178 */
-void gdOptionsData::OnMessage(const pongMessage* message) {
+/** gdOptionsData::Process @ 0x82211DE0 | size: 0x178 */
+void gdOptionsData::Process(const pongMessage* message) {
     if (message->m_id != msgUI::kProfileLoaded) {
         return;
     }

@@ -39,7 +39,7 @@ struct pongBallInstance;
 extern ControllerSequenceSet* g_pZoneSequences;     // @ 0x8271A390
 extern gdBallFudgeMgr* g_ballTuning;                // @ 0x8271A300
 extern gdMotionRangeMgr* g_pMotionRangeMgr;         // @ 0x8271A30C
-extern pongTableDims* g_pGlobalClock;               // @ 0x8271A304
+extern pongTableDims* g_pTableDims;                 // @ 0x8271A304
 extern pongBallInstance** g_gameBallStatePtr;       // @ 0x8271A2F4  points to a pointer to the ball
 extern ActiveCamera* g_pActiveCamera;               // @ 0x8271A32C
 extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
@@ -61,7 +61,7 @@ void Delete(T*& object) {
 
 /** Makes the measures of the table. @ 0x821C9DC8 | size: 0x110 */
 void CreateTableDims() {
-    g_pGlobalClock = new pongTableDims;
+    g_pTableDims = new pongTableDims;
 }
 
 /** @ 0x821C9ED8 | size: 0xE8 */
@@ -208,7 +208,7 @@ void gdGameData::DeleteManagers() {
     Delete(g_pCharDataMgr);
     Delete(g_pBallPredictManager);
     Delete(g_gameBallStatePtr);
-    Delete(g_pGlobalClock);
+    Delete(g_pTableDims);
     Delete(g_pMotionRangeMgr);
     Delete(g_ballTuning);
     Delete(g_pVibMgr);

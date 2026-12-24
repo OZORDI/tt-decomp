@@ -109,8 +109,8 @@ gdTourneySaveData::gdTourneySaveData() {
     RegisterMessageSink(this, kSinkSelector);
 }
 
-/** gdTourneySaveData::OnMessage @ 0x821E8358 | size: 0xD4 */
-void gdTourneySaveData::OnMessage(const pongMessage* message) {
+/** gdTourneySaveData::Process @ 0x821E8358 | size: 0xD4 */
+void gdTourneySaveData::Process(const pongMessage* message) {
     switch (message->m_id) {
         case msgUI::kUserSignedOut:
         case msgUI::kUserSignedIn: {
@@ -219,8 +219,8 @@ int gdTrainingSaveData::AddProfileTo(rage::parRTStructure* list, int controller)
     return 0;
 }
 
-/** gdTrainingSaveData::OnMessage @ 0x82213078 | size: 0xA8 */
-void gdTrainingSaveData::OnMessage(const pongMessage* message) {
+/** gdTrainingSaveData::Process @ 0x82213078 | size: 0xA8 */
+void gdTrainingSaveData::Process(const pongMessage* message) {
     if (message->m_id != msgUI::kUserSignedOut && message->m_id != msgUI::kUserSignedIn) {
         return;
     }

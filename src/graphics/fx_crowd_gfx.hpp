@@ -24,9 +24,9 @@ public:
     fxCrowdGfx(const fxCrowdGfx&) = delete;
     fxCrowdGfx& operator=(const fxCrowdGfx&) = delete;
 
-    void Draw(int bucket) override;                       // [0] @ 0x82385AB0
+    void Render(int bucket) override;                       // [0] @ 0x82385AB0
     /** Keeps the pose for the frame that is being filled. */
-    void OnAdded() override;                              // [1] @ 0x82385A40
+    void SaveDrawData() override;                              // [1] @ 0x82385A40
     virtual ~fxCrowdGfx();                                // [2] @ 0x823856E0, body @ 0x82385908
     virtual void Reset();                                 // [3] @ 0x82385998
     virtual void AddToBuckets();                          // [4] @ 0x823859D0

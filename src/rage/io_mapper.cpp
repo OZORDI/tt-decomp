@@ -34,12 +34,12 @@ namespace rage {
 namespace {
 
 constexpr uint8_t kPressed = 0xFF;
-constexpr uint8_t kAxisCentre = 0x80;
+constexpr uint8_t kAxisCenter = 0x80;
 
 /** An axis made of two buttons: nothing for the first one, everything for the second one. */
 uint8_t MakeAxis(bool low, bool high) {
     if (low == high) {
-        return kAxisCentre;
+        return kAxisCenter;
     }
     return low ? 0 : kPressed;
 }
@@ -103,9 +103,9 @@ uint8_t ReadMouseAxis(uint32_t axis) {
 
 uint8_t ReadMouseMotion(uint32_t axis) {
     if (axis == 0) {
-        return static_cast<uint8_t>(g_mouseMotionX + kAxisCentre);
+        return static_cast<uint8_t>(g_mouseMotionX + kAxisCenter);
     }
-    return axis == 1 ? static_cast<uint8_t>(g_mouseMotionY + kAxisCentre) : 0;
+    return axis == 1 ? static_cast<uint8_t>(g_mouseMotionY + kAxisCenter) : 0;
 }
 
 /** The wheel as two buttons, 0 for up and 1 for down. */

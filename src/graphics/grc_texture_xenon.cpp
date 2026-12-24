@@ -16,7 +16,7 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
 extern "C" int   KeGetCurrentProcessType();                          // @ 0x82585E9C (was ke_KeGetCurrentProcessType_5E9C)
-extern "C" void* _crt_tls_fiber_setup(void);                         // @ 0x82566B78  returns the current thread id
+extern "C" void* GetCurrentThreadId(void);                           // @ 0x82566B78 (was _crt_tls_fiber_setup)  returns the current thread id
 extern "C" uint32_t MmQueryAllocationSize(void* pMemory);            // @ 0x82566B50
 extern void phNormalizePath(char* out, const char* path, int size);  // @ 0x820F0908
 
@@ -146,7 +146,7 @@ void grcDevice_ReleaseTexture(D3DResource** ppTexture) {
     D3DDevice* const pDevice =
         *(KeGetCurrentProcessType() == 2 ? g_ppVdGlobalXamDevice : g_ppVdGlobalDevice);
     uint32_t fence = pTexture->m_fence;
-    const uint32_t threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+    const uint32_t threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
     const bool isOwner = pDevice->m_ownerThreadId == threadId;
     const bool isInUse = (pTexture->m_common & D3DResource::kGpuBusyMask) != 0;
     if (isInUse && pDevice->m_currentFence != 0 && isOwner) {

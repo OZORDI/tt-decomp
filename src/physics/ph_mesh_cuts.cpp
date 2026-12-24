@@ -87,7 +87,7 @@ static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath*
         const phPolygonLayout& polygon = polygons[i];
         for (int side = phPolygonLayout_VertexCount(polygon) - 1; side >= 0; side--) {
             if (i > polygon.m_neighbor[side]) {
-                continue;  // the neighbour lists this edge
+                continue;  // the neighbor lists this edge
             }
             const int vertexA = polygon.m_vertex[side];
             const int vertexB = polygon.m_vertex[phMesh_NextSide(polygon, side)];
@@ -255,7 +255,7 @@ bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, co
     const float lastPositionB = phDot3(lastB->row[3], *separation);
     const phVec4 lastDirectionA = phUnrotate(*lastA, lastB->row[3] - lastA->row[3]);
     const phVec4 lastDirectionB = phUnrotate(*lastB, lastA->row[3] - lastB->row[3]);
-    const bool withPaths = impacts->m_unk08[0] != 0;
+    const bool withPaths = impacts->m_withPaths != 0;
 
     bound->FindCuts(other, matrixA, lastA, matrixB, lastB, g_phMeshCutsA, outCountA,
                     startB - (positionA - lastPositionA >= 0.0f ? positionA : lastPositionA), &directionA,
@@ -273,7 +273,7 @@ bool phMeshes_FindCuts(phBoundPolyhedron* bound, phImpactListLayout* impacts, co
  *
  * Looks at the edge that joins `vertex` in this polygon, other than the edge of
  * cut `index`. If a cut shows that its other end is inside too, the edge is
- * added behind the cuts, unless it is there already. The neighbour for the edge
+ * added behind the cuts, unless it is there already. The neighbor for the edge
  * normal is that of the side after the vertex, whichever edge it is.
  */
 static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, int count, int added, int index,
@@ -342,9 +342,9 @@ static bool AddInnerEdge(phBoundPolyhedron* bound, int vertex, phMeshCut* cuts, 
     cut->m_start = phMesh_Corners(bound)[otherVertex];
     cut->m_end = phMesh_Corners(bound)[vertex];
     cut->m_edgeNormal = phPolygonLayout_Normal(*polygon);
-    const int neighbour = polygon->m_neighbor[side];
-    if (neighbour != 0xFFFF) {
-        cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + phMesh_NormalAt(polygons, neighbour));
+    const int neighbor = polygon->m_neighbor[side];
+    if (neighbor != 0xFFFF) {
+        cut->m_edgeNormal = phNormalize3(cut->m_edgeNormal + phMesh_NormalAt(polygons, neighbor));
     }
     cut->m_matrix = *matrix;
     cut->m_pBound = phGuestAddress(bound);
@@ -376,9 +376,9 @@ int phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int coun
         if (AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, polygon, &polygons[polygon])) {
             added++;
         }
-        const int neighbour = polygons[polygon].m_neighbor[side];
-        if (count + added < kMaxMeshCuts && neighbour != 0xFFFF &&
-            AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, neighbour, &polygons[neighbour])) {
+        const int neighbor = polygons[polygon].m_neighbor[side];
+        if (count + added < kMaxMeshCuts && neighbor != 0xFFFF &&
+            AddInnerEdge(bound, vertex, cuts, count, added, i, matrix, neighbor, &polygons[neighbor])) {
             added++;
         }
     }

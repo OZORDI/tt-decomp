@@ -77,7 +77,7 @@ void phClothVerletBehavior::Update(float timeStep) {
     const float radius = m_pCloth->m_radius.x;
     // w of the axes is not set in the original.
     m_pInst->m_matrix = {
-        {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, m_pCloth->m_centre}};
+        {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, m_pCloth->m_center}};
 
     auto* const bound = static_cast<phBoundSphere*>(m_pInst->Bound());
     bound->m_radiusAboutCentroid = radius;

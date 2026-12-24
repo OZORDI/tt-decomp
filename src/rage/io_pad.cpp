@@ -58,7 +58,7 @@ constexpr struct {
 
 /** Position of a stick from 0 to 255. */
 uint8_t ToByte(int16_t position) {
-    return static_cast<uint8_t>((position >> 8) + ioPad::kStickCentre);
+    return static_cast<uint8_t>((position >> 8) + ioPad::kStickCenter);
 }
 
 }  // namespace
@@ -69,7 +69,7 @@ void ioPad::Update() {
 
     m_previousButtons = m_buttons;
     m_buttons = 0;
-    m_leftX = m_leftY = m_rightX = m_rightY = kStickCentre;
+    m_leftX = m_leftY = m_rightX = m_rightY = kStickCenter;
 
     XINPUT_STATE state;
     if (XInputGetState(index, &state) != ERROR_SUCCESS) {

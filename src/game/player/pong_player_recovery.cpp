@@ -88,9 +88,9 @@ void pcrServeBlender_Reset(void* recoveryState) {
     recovery->m_startPosition = {};
     recovery->m_pServe = nullptr;
     recovery->m_blend = -1;
-    recovery->m_unkC8 = -1;
+    recovery->m_fixedClip = -1;
     recovery->m_unkCC = 0;
-    recovery->m_unkD0 = 0;
+    recovery->m_fixedFrame = 0;
     recovery->m_isLockedCallback = *reinterpret_cast<const vec3*>(g_zeroVector);
 }
 
@@ -197,13 +197,13 @@ void pcrServeBlender_Update(pcrServeBlenderLayout* recovery, bool startClip, boo
         return;
 
     recovery->m_previousPhase = recovery->m_phase;
-    if (recovery->m_unkC8 >= 0) {
+    if (recovery->m_fixedClip >= 0) {
         // The original takes the clip from address 0x24 here, a null pointer it
         // must have found at compile time. m_unkC8 is not known to be ever set.
         const uint32_t animation = *GuestPtr<const volatile uint32_t>(0x24);
         const float length = FieldAt<float>(GuestPtr<void>(animation), 0x0C);
         recovery->m_phase = length > g_kFloatZero
-            ? static_cast<float>(static_cast<int32_t>(recovery->m_unkD0)) * g_kFloatOneThirtieth / length
+            ? static_cast<float>(static_cast<int32_t>(recovery->m_fixedFrame)) * g_kFloatOneThirtieth / length
             : g_kFloatZero;
     } else {
         const pcrServeDataLayout* const clip = CurrentClip(recovery);

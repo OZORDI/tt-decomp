@@ -130,7 +130,7 @@ phMat44* pongSkelLookAtDriver::GetWorldMatrix(int bone) const {
 void pongSkelLookAtDriver::Reset() {
     pongLookAtDriver::Reset();
     m_motion->m_eyes.m_state = LookAtEyes::STATE_REST;
-    m_motion->m_head.m_state = LookAtHead::STATE_UNK5;
+    m_motion->m_head.m_state = LookAtHead::STATE_REST;
     m_motion->m_state = LookAtMotion::STATE_STOPPED;
     m_isStartRequested = false;
     m_isStopRequested = false;
@@ -297,7 +297,7 @@ void LookAtHead::UpdateState() {
     } else if (motion == LookAtMotion::STATE_START) {
         m_state = STATE_START;
     } else if (m_state == STATE_START) {
-        m_state = motion == LookAtMotion::STATE_UNK2 ? STATE_UNK5 : STATE_FOLLOW;
+        m_state = motion == LookAtMotion::STATE_UNK2 ? STATE_REST : STATE_FOLLOW;
     } else if (m_state == STATE_HOLD && motion == LookAtMotion::STATE_FADING_OUT) {
         m_state = STATE_FADED_OUT;
     }

@@ -39,7 +39,7 @@ public:
 
     static void PlayMenuSound(const char* pCue);                        // @ 0x821B5D58
     // Neither of the next two uses this.
-    void Play2dSound(const char* pName, rage::audControlGroup* pGroup, uint32_t unk38, float volume,
+    void Play2dSound(const char* pName, rage::audControlGroup* pGroup, uint32_t panTable, float volume,
                      float reverbVolume);                               // @ 0x821B5ED8
     void Play3dSound(const char* pName, rage::audControlGroup* pGroup, const rage::audVector& position,
                      float unusedVolume, int32_t player);               // @ 0x821B5FC0

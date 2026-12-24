@@ -234,7 +234,7 @@ bool phLevelNew::TestSegments(int count, const uint32_t* segments, const phVec4*
                 continue;
             }
             phBound* bound = phLevel_GetBound(instance);
-            const phVec4 boundCenter = phLevel_GetCentre(instance);
+            const phVec4 boundCenter = phLevel_GetCenter(instance);
             alignas(16) const phVec4 offset = *center - boundCenter;
             const float distance = bound->m_radiusAboutCentroid + radius;
             if (!(phDot3(offset, offset) < distance * distance)) {
@@ -362,7 +362,7 @@ bool phLevelNew::TestInstance(phInst* instance, phSegmentHit* hit, const phInst*
         hit->m_depth = 0.0f;
     }
     phBound* bound = phLevel_GetBound(instance);
-    const phVec4 center = phLevel_GetCentre(instance);
+    const phVec4 center = phLevel_GetCenter(instance);
 
     alignas(16) phImpactList impacts;
     pongImpactList* const pongImpacts = reinterpret_cast<pongImpactList*>(&impacts);

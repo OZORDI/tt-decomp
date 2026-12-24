@@ -75,8 +75,8 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
         audSkipLabel(&tokenizer);
         m_packetSize = tokenizer.GetInt();
         audSkipLabel(&tokenizer);
-        m_unk1C = tokenizer.GetInt();
-        for (int32_t i = 0; i < m_unk1C; ++i) {
+        m_lineCount = tokenizer.GetInt();
+        for (int32_t i = 0; i < m_lineCount; ++i) {
             tokenizer.GetToken(aPath, sizeof(aPath));
         }
     }
@@ -95,9 +95,9 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
 
         const int32_t sound = tokenizer.GetInt();
         const bool restartWhenAudible = tokenizer.GetInt() != 0;
-        const int32_t unk10 = tokenizer.GetInt();
+        const int32_t length = tokenizer.GetInt();
         m_entries.Insert(aPath, new audBankEntry{0, m_bank, sound, static_cast<uint8_t>(m_type), restartWhenAudible,
-                                                 unk10});
+                                                 length});
     }
 
     const bool isLoaded = onlyDescription || LoadBank(true, 0, -1);

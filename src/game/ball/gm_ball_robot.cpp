@@ -80,8 +80,8 @@ gmBallRobot::~gmBallRobot() {
     delete m_pFrame;
 }
 
-/** gmBallRobot::OnMessage @ 0x82112160 | size: 0x20C [slot 1 of pongMessageSink] */
-void gmBallRobot::OnMessage(const pongMessage* pMessage) {
+/** gmBallRobot::Process @ 0x82112160 | size: 0x20C [slot 1 of pongMessageSink] */
+void gmBallRobot::Process(const pongMessage* pMessage) {
     if (pMessage->m_id == msgGame::kLoadingStateAlmostDone) {
         if (g_pAmbientMgr == nullptr || m_pCharacter != nullptr) {
             return;
@@ -146,7 +146,7 @@ void gmBallRobot::Update() {
     if (m_pCharacter != nullptr) {
         UpdateAnimation();
     }
-    // The path of the ball has no points yet, see BallPath_UpdateBall.
+    // The path of the ball has no points yet, see ballPredict_UpdateBall.
     if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count != 0) {
         return;
     }

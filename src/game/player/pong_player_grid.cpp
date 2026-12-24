@@ -67,8 +67,8 @@ void InterpolateGridPosition(const float* fractions, uint8_t side, vec3* outPosi
 void pongGridCell::Reset() {
     for (vec3& corner : m_corner)
         corner = {};
-    m_centre[0] = g_kFloatZero;
-    m_centre[1] = g_kFloatZero;
+    m_center[0] = g_kFloatZero;
+    m_center[1] = g_kFloatZero;
     m_target = {};
     g_gridCellOffset = {};
     m_zone = 0;
@@ -78,12 +78,12 @@ void pongGridCell::Reset() {
 /**
  * pongGridCell::UpdateTarget @ 0x8219E7B0 | size: 0x7C
  *
- * Computes the position of the cell's centre and returns it.
+ * Computes the position of the cell's center and returns it.
  */
 vec3* pongGridCell::UpdateTarget() {
     vec3 cornerA, cornerB;
     TableDims()->GetZoneCorners(m_mode, &cornerA, &cornerB, m_zone, 1);
-    InterpolateGridPosition(m_centre, m_mode, &m_target, &cornerA, &cornerB, &g_gridCellOffset);
+    InterpolateGridPosition(m_center, m_mode, &m_target, &cornerA, &cornerB, &g_gridCellOffset);
     return &m_target;
 }
 
@@ -136,7 +136,7 @@ void pongSwingGrid::Initialize(uint8_t mode, uint8_t zone) {
 /**
  * pongSwingGrid::InitializeCells @ 0x8219E008 | size: 0x2BC
  *
- * Sets the centre and the four corners of every cell, with and without the
+ * Sets the center and the four corners of every cell, with and without the
  * grid offset. The grid is always 3x3; the first two arguments are not read.
  */
 void pongSwingGrid::InitializeCells(int /*columns*/, int /*rows*/, uint8_t mode) {
@@ -150,21 +150,21 @@ void pongSwingGrid::InitializeCells(int /*columns*/, int /*rows*/, uint8_t mode)
         for (int j = 0; j < 3; ++j) {
             pongGridCell& cell     = m_cells[i * 3 + j];
             pongGridCell& cellFlat = m_cellsFlat[i * 3 + j];
-            const float centre[2] = {
+            const float center[2] = {
                 static_cast<float>(j + 1 + j) * kCellSize * 0.5f,
                 static_cast<float>(i + 1 + i) * kCellSize * 0.5f,
             };
             for (int axis = 0; axis < 2; ++axis) {
-                cell.m_centre[axis]     = centre[axis];
-                cellFlat.m_centre[axis] = centre[axis];
+                cell.m_center[axis]     = center[axis];
+                cellFlat.m_center[axis] = center[axis];
             }
 
             alignas(16) vec3 position = {};
             alignas(16) vec3 positionFlat = {};
             for (int corner = 0; corner < 4; ++corner) {
                 const float fractions[2] = {
-                    centre[0] + kCornerSign[corner][0] * kHalfCellSize,
-                    centre[1] + kCornerSign[corner][1] * kHalfCellSize,
+                    center[0] + kCornerSign[corner][0] * kHalfCellSize,
+                    center[1] + kCornerSign[corner][1] * kHalfCellSize,
                 };
                 InterpolateGridPosition(fractions, mode, &position, &cornerA, &cornerB, &m_offset);
                 InterpolateGridPosition(fractions, mode, &positionFlat, &cornerA, &cornerB,

@@ -34,4 +34,4 @@ AnimFrame* AnimFrame_SetToBlend(AnimFrame* target, float weight, const AnimFrame
 
 class gdReplayMgr;
 /** Speed at which the replay plays. @ 0x821CCBD0 */
-float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);
+float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);

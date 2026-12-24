@@ -434,7 +434,7 @@ void PostNotification(Engine* engine, Notification notification) {
     }
     if (isWanted) {
         // See CheckNotCallback. The original stores both values with interlocked instructions.
-        engine->m_callbackThread = static_cast<int32_t>(ToGuest(_crt_tls_fiber_setup()));
+        engine->m_callbackThread = static_cast<int32_t>(ToGuest(GetCurrentThreadId()));
         reinterpret_cast<void (*)(const Notification*)>(
             static_cast<uintptr_t>(engine->m_pNotificationCallback))(&notification);
         engine->m_callbackThread = kNoThread;

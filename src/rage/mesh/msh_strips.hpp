@@ -2,7 +2,7 @@
  * msh_strips.hpp — turns a list of triangles into one strip
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The strips are found one after the other, each from the triangle with the fewest neighbours. They are then joined in
+ * The strips are found one after the other, each from the triangle with the fewest neighbors. They are then joined in
  * the order that makes the best use of the vertex cache of the GPU.
  */
 #pragma once
@@ -66,7 +66,7 @@ struct mshStripList {
 };
 
 /** Which triangles have an edge in common. 16 bytes. */
-struct mshTriangleNeighbours {
+struct mshTriangleNeighbors {
     struct Entry {
         int32_t m_triangle[3];    // +0x00  across each edge, -1 = none
         int32_t m_edge[3];        // +0x0C  the number that the edge has there
@@ -77,16 +77,16 @@ struct mshTriangleNeighbours {
     Entry*          m_pEntries;     // +0x08
     int32_t*        m_pMarks;       // +0x0C  not 0 = the triangle is in a strip
 
-    mshTriangleNeighbours(int count, const uint16_t* pIndices);    // @ 0x82135648
-    ~mshTriangleNeighbours();
+    mshTriangleNeighbors(int count, const uint16_t* pIndices);     // @ 0x82135648
+    ~mshTriangleNeighbors();
 
     /** Finds the triangle at an edge among those that come later. @ 0x821354D0 */
-    void FindNeighbour(int triangle, int edge);
-    /** Number of neighbours that are not in a strip. @ 0x82134490 */
+    void FindNeighbor(int triangle, int edge);
+    /** Number of neighbors that are not in a strip. @ 0x82134490 */
     int CountFree(int triangle) const;
     /**
      * Follows a strip that starts at an edge. Where the next triangle is not the best, the strip may turn to the other
-     * side, which costs one more index: `turnsForFewerFree` allows that for a triangle with fewer free neighbours,
+     * side, which costs one more index: `turnsForFewerFree` allows that for a triangle with fewer free neighbors,
      * `turnsAtEnd` if the strip would end otherwise. No triangle stays marked. Returns their number. @ 0x82134538
      */
     int Follow(int triangle, int edge, int maxIndexCount, int* pTurnCount, bool turnsForFewerFree, bool turnsAtEnd,
@@ -107,5 +107,5 @@ private:
 #if defined(__powerpc__)
 static_assert(sizeof(mshStrip) == 24, "size of mshStrip");
 static_assert(sizeof(mshVertexCache) == 136, "size of mshVertexCache");
-static_assert(sizeof(mshTriangleNeighbours::Entry) == 24, "size of mshTriangleNeighbours::Entry");
+static_assert(sizeof(mshTriangleNeighbors::Entry) == 24, "size of mshTriangleNeighbors::Entry");
 #endif

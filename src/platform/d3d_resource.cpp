@@ -218,7 +218,7 @@ D3DResource* D3DDevice_CreateSurface(uint32_t width, uint32_t height, D3DFORMAT 
     pSurface->m_common = common;
     pSurface->m_unk08[0] = 0xFFFF0000;
     pSurface->m_size = tileCount * kTileBytes;
-    pSurface->m_unk30 = multiSample << 16;
+    pSurface->m_surfaceInfo = multiSample << 16;
     pSurface->m_base = firstTile & 0xFFF;
     return pSurface;
 }
@@ -228,21 +228,21 @@ void D3DTexture_GetLevelDesc(D3DResource* pTexture, uint32_t level, D3DSURFACE_D
     const LevelLayout layout = GetLevelLayout(*pTexture, level);
     *pDesc = {};
     pDesc->m_format = GetFormat(*pTexture);
-    pDesc->m_unk04[0] = GetType(*pTexture);
-    pDesc->m_unk04[3] = GetKind(*pTexture) == kSurface ? pTexture->m_unk30 >> 16 & 3 : 0;    // multisampling
+    pDesc->m_type = GetType(*pTexture);
+    pDesc->m_multiSampleType = GetKind(*pTexture) == kSurface ? pTexture->m_surfaceInfo >> 16 & 3 : 0;  // multisampling
     pDesc->m_width = layout.m_size.m_width;
     pDesc->m_height = layout.m_size.m_height;
 }
 
 /** @ 0x82358E20 */
 void D3DTexture_LockLevel(D3DResource* pTexture, uint32_t face, uint32_t level, uint32_t /*flags*/, void** ppBits,
-                          uint32_t* pRowPitch, uint32_t* pUnk7, uint32_t* pUnk8) {
+                          uint32_t* pRowPitch, uint32_t* pSlicePitch, uint32_t* pTotalSize) {
     const LevelLayout layout = GetLevelLayout(*pTexture, level);
     const uint32_t start = level == 0 ? pTexture->GetAddress() : pTexture->GetMipAddress();
     *ppBits = HostPointerTo<uint8_t>(start) + layout.m_offset + face * layout.m_slicePitch;
     *pRowPitch = layout.m_rowPitch;
-    *pUnk7 = layout.m_slicePitch;
-    *pUnk8 = layout.m_slicePitch * layout.m_size.m_depth;
+    *pSlicePitch = layout.m_slicePitch;
+    *pTotalSize = layout.m_slicePitch * layout.m_size.m_depth;
 }
 
 }  // extern "C"

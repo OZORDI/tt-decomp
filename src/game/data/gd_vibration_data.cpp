@@ -20,7 +20,7 @@ extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
 
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */
-extern "C" void* atFreeList_Alloc(void* array, int growBy);
+extern "C" void* atPtrArray_Append(void* array, int growBy);
 /** 0 for an unknown name. @ 0x8225EA68 */
 extern uint16_t GetMessageIdFromName(const char* messageName);
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
@@ -57,7 +57,7 @@ int CompareSamples(const void* a, const void* b) {
 
 template <typename Node>
 void AppendNode(xmlArray<Node*>& array, Node* node) {
-    *static_cast<Node**>(atFreeList_Alloc(&array, kArrayGrowth)) = node;
+    *static_cast<Node**>(atPtrArray_Append(&array, kArrayGrowth)) = node;
 }
 
 }  // namespace

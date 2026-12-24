@@ -46,7 +46,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     if (!IsInServeMode(m_pPlayer)) {
         gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
         ballX = path->m_queue.m_ring.m_count > 0
-              ? BallPath_FindNearestDepth(path, m_catchPosition.z)->m_position.x
+              ? gdBallPredictData_FindNearestDepth(path, m_catchPosition.z)->m_position.x
               : m_catchPosition.x;
     } else if (const pongPlayer* opponent = GetOpponent(m_pPlayer)) {
         if (GetPlayerCharData(opponent->m_inputSlotIdx).m_pAttributes->m_strength >= 0.9f) {

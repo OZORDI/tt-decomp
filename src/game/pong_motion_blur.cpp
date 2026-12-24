@@ -390,7 +390,7 @@ void pongMotionBlur::DrawBall(bool isDepthOnly) {
         grcState_SetLightingGroup(level.GetLights(kBallLights));
         pongLevel_SetAmbientCube(kBallLights);
     }
-    g_activeBallNodePtr->Draw(12);
+    g_activeBallNodePtr->Render(12);
     if (isDepthOnly) {
         grcSetState(grcsColorWrite, 15);
     }
@@ -401,10 +401,10 @@ void pongMotionBlur::DrawBallEffects() {
     const gmBallNode* const pBallNode = g_activeBallNodePtr;
     pongDrawBucket_SetDefaultStates(13);
     if (auto* const pTrail = phGuestPtr<fxBallTrail>(pBallNode->m_pTrails[0])) {
-        pTrail->Draw(0);
+        pTrail->Render(0);
     }
     if (auto* const pSpin = phGuestPtr<fxBallSpin>(pBallNode->m_pSpinEffect)) {
-        pSpin->Draw(0);
+        pSpin->Render(0);
     }
     pongDrawBucket_SetDefaultStates(11);
 }

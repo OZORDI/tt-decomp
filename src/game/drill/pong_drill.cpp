@@ -119,7 +119,7 @@ void pongTrainingDrill::IncreaseNumTries(int count) {
     SetUpTableTargets();
     g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries + 1);
 
-    if (GetUnk32()) {
+    if (UsesBall()) {
         SendDrillMessage(msgBall::kSetVisible);
     } else {
         SendDrillMessage(msgBall::kDisableCollideAll);
@@ -294,8 +294,8 @@ float pongTrainingDrill::GetPostPointDelay() {
     return m_pConfig->m_postPointDelay;
 }
 
-/** pongTrainingDrill::GetUnk15 @ 0x8210CC70 | size: 0x8 */
-int pongTrainingDrill::GetUnk15() {
+/** pongTrainingDrill::GetBestRating @ 0x8210CC70 | size: 0x8 (was GetUnk15) */
+int pongTrainingDrill::GetBestRating() {
     return 5;
 }
 
@@ -317,10 +317,10 @@ bool pongTrainingDrill::IsReticleEnabled() {
 // Shared with every other function that returns a constant: true is 0x8210CBD0,
 // false is 0x8210CAF8.
 bool pongTrainingDrill::UsesRobot() { return true; }
-bool pongTrainingDrill::GetUnk20() { return true; }
+bool pongTrainingDrill::HasRobotShots() { return true; }
 bool pongTrainingDrill::IsTryCounting() { return true; }
 bool pongTrainingDrill::IsTryOver() { return false; }
-bool pongTrainingDrill::GetUnk32() { return true; }
+bool pongTrainingDrill::UsesBall() { return true; }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Steps repeated in the original's functions

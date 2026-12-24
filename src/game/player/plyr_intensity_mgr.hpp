@@ -84,7 +84,7 @@ struct plyrIntensityMgr : public pongMessageSink {
     float GetMatchProgress() const;                 // @ 0x8219A448
     void DetectEvents(const pongMessage* message);  // @ 0x8219A508 (was SinglesNetworkClient_A508_h)
     void ApplyEvent(const pongMessage* event);      // @ 0x8219B848 (was atSingleton_B848)
-    void OnMessage(const pongMessage* message) override;    // [1] @ 0x8219C528 (was atSingleton_rtti_92D4_1)
+    void Process(const pongMessage* message) override;    // [1] @ 0x8219C528 (was atSingleton_rtti_92D4_1)
     void UpdateEmotion(int32_t winner);             // @ 0x8219C5B0
     void UpdateRallyEmotion(int32_t winner);        // @ 0x8219C6F8
     void LoadTuning();                              // @ 0x8219C810

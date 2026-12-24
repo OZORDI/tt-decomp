@@ -30,9 +30,9 @@ void ReadFloatField(netBitBuffer& buffer, float* field) {
 void ResetBallHitState(void* ballHitState) {
     auto* state = static_cast<netBallHitState*>(ballHitState);
 
-    state->m_vec00[0] = 1.0f;
-    state->m_vec00[1] = 0.0f;
-    state->m_vec00[2] = 0.0f;
+    state->m_qualityAndForces[0] = 1.0f;
+    state->m_qualityAndForces[1] = 0.0f;
+    state->m_qualityAndForces[2] = 0.0f;
     for (float* vec : {state->m_worldTargetPos, state->m_spinAxis, state->m_ballPos, state->m_paddleVelocity,
                        state->m_serveHitVelocity, state->m_serveHitAngularVelocity}) {
         std::fill_n(vec, 4, 0.0f);
@@ -79,7 +79,7 @@ void WriteBallHitDataToNetwork(void* ballHitData, void* client) {
     auto* state = static_cast<netBallHitState*>(ballHitData);
     auto* buffer = static_cast<netBitBuffer*>(client);
 
-    WriteVector3ToNetwork(client, state->m_vec00);
+    WriteVector3ToNetwork(client, state->m_qualityAndForces);
     WriteVector3ToNetwork(client, state->m_worldTargetPos);
     WriteVector3ToNetwork(client, state->m_spinAxis);
     WriteVector3ToNetwork(client, state->m_spinNetworkingValue);
@@ -114,7 +114,7 @@ void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     auto* state = static_cast<netBallHitState*>(ballHitData);
     auto* buffer = static_cast<netBitBuffer*>(client);
 
-    ReadVector3FromNetwork(client, state->m_vec00);
+    ReadVector3FromNetwork(client, state->m_qualityAndForces);
     ReadVector3FromNetwork(client, state->m_worldTargetPos);
     ReadVector3FromNetwork(client, state->m_spinAxis);
     ReadVector3FromNetwork(client, state->m_spinNetworkingValue);

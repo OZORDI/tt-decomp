@@ -338,7 +338,7 @@ void hudCredits::Update() {
     }
 }
 
-/** hudCredits::Draw @ 0x82320880 | size: 0x10 */
+/** hudCredits::Render @ 0x82320880 | size: 0x10 */
 void hudCredits::Draw() {
     m_sortKey = 1.0f;
     hudFlashBase::Draw();

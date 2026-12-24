@@ -12,7 +12,7 @@ namespace pongnet {
 
 void RefuseDataRequest(int connection) {
     const PooledMessage<DataRequestFailedMessage> message;
-    message->m_unk08 = 1;
+    message->m_dataId = 1;
     message->m_time = GetFrameTime();
     if (connection != kNoConnection) {
         SendMessage(connection, *message, kSendReliable | kSendNow);

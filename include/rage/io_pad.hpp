@@ -32,7 +32,7 @@ struct ioPad {
     };
     /** Places in m_analogButtons. The others are never written on this console. */
     enum AnalogButton { ANALOG_LEFT_TRIGGER = 10, ANALOG_RIGHT_TRIGGER = 11 };
-    static constexpr uint8_t kStickCentre = 0x80;
+    static constexpr uint8_t kStickCenter = 0x80;
 
     /** Reads the controller and sends new speeds to its motors. @ 0x8221FA50 */
     void Update();

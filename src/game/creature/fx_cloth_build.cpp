@@ -97,9 +97,9 @@ void SetAll(float (&vector)[4], float value) {
 // ---------------------------------------------------------------------------
 
 /** fxCloth::fxCloth @ 0x820F95B0 | size: 0x7C0 (was rage_95B0) */
-fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int unk64)
+fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int movesFixedPointsFirst)
     : m_simulation(nullptr), m_pointOfVertex(nullptr), m_vertexOfPoint(nullptr), m_drawable(drawable), m_lod(0),
-      m_model(model), m_geometry(0), m_timeStep(0.0f), m_isRunning(0), m_unk64(unk64), m_limitsDistance(1),
+      m_model(model), m_geometry(0), m_timeStep(0.0f), m_isRunning(0), m_movesFixedPointsFirst(movesFixedPointsFirst), m_limitsDistance(1),
       m_unkDD(1), m_unkDE(0), m_thread(-1) {
     (void)name;
 
@@ -207,7 +207,7 @@ phBoundGeometry* fxCloth::CreateBound() const {
     *phGuestPtr<uint32_t>(bound->m_pMaterials) = 0;
     {
         UsualAllocatorScope usesUsualMemory;
-        // The original leaves the neighbours undefined if g_physicsDisabled (0x826064E0) is set.
+        // The original leaves the neighbors undefined if g_physicsDisabled (0x826064E0) is set.
         phPolygonLayout polygon = {{0.0f, 0.0f, 0.0f}, 0.0f, {0, 0, 0, 0}, {0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF}};
         for (int i = 0; i < triangleCount; ++i) {
             for (int corner = 0; corner < 3; ++corner) {
@@ -219,10 +219,10 @@ phBoundGeometry* fxCloth::CreateBound() const {
         }
         indices.Unlock();
     }
-    bound->vfn_40();
-    alignas(16) phVec4 centre;
-    bound->CalculateCenter(&centre);
-    bound->m_cgOffset = centre;
+    bound->RecalculateExtents();
+    alignas(16) phVec4 center;
+    bound->CalculateCenter(&center);
+    bound->m_cgOffset = center;
     bound->m_hasCGOffset = true;
     return bound;
 }

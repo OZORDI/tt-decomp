@@ -112,7 +112,7 @@ struct plrSwingLogic {
     uint8_t       m_isOnFire;          // +0x4D
 
     plrSwingLogic* Construct();                     // @ 0x821991F8
-    void Update(bool isRunning, float unk1960, int32_t slot, bool isDraining);  // @ 0x82199390
+    void Update(bool isRunning, float targetIntensity, int32_t slot, bool isDraining);  // @ 0x82199390
     plrSwingLogic* CheckItzButtons(const ControllerRecord* record);  // @ 0x821998A0
     int32_t TakeSwingType(int32_t slot) const;      // @ 0x82199A70
     void ResetValues(float unused, uint32_t word);  // @ 0x82199310
@@ -138,7 +138,7 @@ struct pongGridCell {
     uint8_t m_mode;                // +0x00
     uint8_t m_zone;                // +0x01
     uint8_t _pad02[2];             // +0x02
-    float   m_centre[2];           // +0x04  X and Z as fractions of the court area
+    float   m_center[2];           // +0x04  X and Z as fractions of the court area
     uint8_t _pad0C[4];             // +0x0C
     vec3    m_target;              // +0x10  written by UpdateTarget
     vec3    m_corner[4];           // +0x20
@@ -205,7 +205,7 @@ struct pongHitTiming;  // pong_hit_timing.hpp
 struct pongSwingTracker : rage::datBase {
     float       m_aimMoveX;        // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
     float       m_aimMoveY;        // +0x0008  the same for the Y
-    float       m_unk000C;         // +0x000C  X that a player at the edge of its area adds to the aim
+    float       m_edgeAimX;        // +0x000C  X that a player at the edge of its area adds to the aim
     uint8_t     _pad0010[4];       // +0x0010
     float       m_limitX;          // +0x0014  of the aim
     float       m_limitZ;          // +0x0018
@@ -260,7 +260,7 @@ extern void*    g_pShell;                 // @ 0x825EAB30  state number at +0x0C
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
 extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void*    g_pGlobalClock;           // @ 0x8271A304  pongTableDims*
+extern void*    g_pTableDims;             // @ 0x8271A304  pongTableDims*
 extern void*    g_pCamShotMgr;            // @ 0x8271A318
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
 extern void*    g_pActiveCamera;          // @ 0x8271A32C
@@ -287,7 +287,7 @@ inline gdGameData* MatchSlots() {
     return g_pGameData;
 }
 inline pongTableDims* TableDims() {
-    return static_cast<pongTableDims*>(g_pGlobalClock);
+    return static_cast<pongTableDims*>(g_pTableDims);
 }
 inline pongBallHitData* ShotEntry(int32_t slot) {
     return &g_playerShots[slot].m_hit;
@@ -353,7 +353,7 @@ extern void PostGameMessage(int messageId, int flags, int count, void* data); //
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);            // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
-extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
+extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLeft, float topSpeed);  // @ 0x82195DF0
 
 // ── Functions defined in the pong_player*.cpp files ──────────────────────
 

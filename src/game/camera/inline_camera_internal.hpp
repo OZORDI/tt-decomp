@@ -78,7 +78,7 @@ inline const cmVec4& GetPaddlePosition(int slot) {
 }
 
 inline const pongTableDims& GetTable() {
-    return *static_cast<const pongTableDims*>(g_pGlobalClock);
+    return *static_cast<const pongTableDims*>(g_pTableDims);
 }
 
 /** Both have the last of the three stages of "on fire". */

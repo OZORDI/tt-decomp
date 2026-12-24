@@ -12,22 +12,22 @@ static phPolytreeArray<phQuadtree> s_unusedArray;    // @ 0x8262F260
 // ── Search ──────────────────────────────────────────────────────────────────
 
 /** @ 0x822AEFD0 | size: 0xDC */
-void phQuadtree::FindInSphere(const phPolytree* tree, const phVec4* centre, float radius, int32_t* outCount,
+void phQuadtree::FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
                               uint32_t* outPolygons) {
-    Code::FindInSphere(tree, centre, radius, outCount, outPolygons);
+    Code::FindInSphere(tree, center, radius, outCount, outPolygons);
 }
 
 /** @ 0x822AF0B0 | size: 0x12C */
-void phQuadtree::FindInBox(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                           const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons) {
-    Code::FindInBox(tree, centre, radius, box, boxCentre, outCount, outPolygons);
+void phQuadtree::FindInBox(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                           const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons) {
+    Code::FindInBox(tree, center, radius, box, boxCenter, outCount, outPolygons);
 }
 
 /** @ 0x822AF1E0 | size: 0x15C */
-void phQuadtree::FindWithVertices(const phPolytree* tree, const phVec4* centre, float radius, const phMat44* box,
-                                  const phVec4* boxCentre, int32_t* outCount, uint32_t* outPolygons,
+void phQuadtree::FindWithVertices(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
+                                  const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons,
                                   int32_t* outVertexCount, uint32_t* outVertices, uint8_t withBox) {
-    Code::FindWithVertices(tree, centre, radius, box, boxCentre, outCount, outPolygons, outVertexCount, outVertices,
+    Code::FindWithVertices(tree, center, radius, box, boxCenter, outCount, outPolygons, outVertexCount, outVertices,
                            withBox);
 }
 

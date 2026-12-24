@@ -13,7 +13,7 @@
 #include <stddef.h>
 #include <string.h>
 
-void game_CrtFatalExit_thunk(int32_t status);   /* status -> last error @ 0x8242BF10 */
+void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 (was game_CrtFatalExit_thunk) */
 void _initterm_e(int isStarting);               /* thread start and end hooks @ 0x8242C118 */
 
 extern void* __imp_ExThreadObjectType;          /* @ 0x82000900 */
@@ -22,7 +22,7 @@ extern void* __imp_ExThreadObjectType;          /* @ 0x82000900 */
 static int32_t ReportStatus(NTSTATUS status)
 {
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return 0;
     }
     return 1;
@@ -54,7 +54,7 @@ static void* ReportNewObject(NTSTATUS status, HANDLE handle)
     enum { kNameExists = 0x40000000, kErrorAlreadyExists = 0xB7 };
 
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return NULL;
     }
     Crt_SetLastError(status == kNameExists ? kErrorAlreadyExists : 0);
@@ -140,7 +140,7 @@ uint32_t WaitForSingleObjectEx(void* handle, uint32_t milliseconds, int32_t aler
     do {
         status = NtWaitForSingleObjectEx(handle, kUserMode, (uint8_t)alertable, timeout);
         if (status < 0) {
-            game_CrtFatalExit_thunk(status);
+            Crt_SetLastNtError(status);
             return (uint32_t)kWaitFailed;
         }
     } while (alertable != 0 && status == STATUS_ALERTED);
@@ -162,7 +162,7 @@ uint32_t WaitForMultipleObjectsEx(uint32_t count, void* const* handles, int32_t 
     LARGE_INTEGER storage;
 
     if (count > kMaximumWaitObjects) {
-        game_CrtFatalExit_thunk((int32_t)STATUS_INVALID_PARAMETER);
+        Crt_SetLastNtError((int32_t)STATUS_INVALID_PARAMETER);
         return (uint32_t)kWaitFailed;
     }
     memcpy(copies, handles, count * sizeof(HANDLE));
@@ -173,7 +173,7 @@ uint32_t WaitForMultipleObjectsEx(uint32_t count, void* const* handles, int32_t 
         status = NtWaitForMultipleObjectsEx((uint32_t)(int8_t)count, copies, waitAll == 0,
                                             kUserMode, (uint8_t)alertable, timeout);
         if (status < 0) {
-            game_CrtFatalExit_thunk(status);
+            Crt_SetLastNtError(status);
             return (uint32_t)kWaitFailed;
         }
     } while (alertable != 0 && status == STATUS_ALERTED);
@@ -220,7 +220,7 @@ void* CreateRemoteThread(void* attributes, uint32_t stackSize, void* start, void
     const NTSTATUS status = ExCreateThread(&handle, stackSize, threadId, (void*)XapiThreadStartup,
                                            start, parameter, creationFlags);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return NULL;
     }
     return handle;
@@ -254,7 +254,7 @@ void* OpenThread(uint32_t access, int32_t inherit, uint32_t threadId)
         ObDereferenceObject(thread);
     }
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return NULL;
     }
     return handle;
@@ -266,7 +266,7 @@ int32_t SuspendThread(void* thread)
     uint32_t previousCount;
     const NTSTATUS status = NtSuspendThread(thread, &previousCount);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return -1;
     }
     return (int32_t)previousCount;
@@ -278,7 +278,7 @@ int32_t ResumeThread(void* thread)
     uint32_t previousCount;
     const NTSTATUS status = NtResumeThread(thread, &previousCount);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return -1;
     }
     return (int32_t)previousCount;
@@ -294,7 +294,7 @@ int32_t SetThreadPriority(void* thread, int32_t priority)
     void* object;
     const NTSTATUS status = ObReferenceObjectByHandle(thread, __imp_ExThreadObjectType, &object);
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return 0;
     }
     if (priority == 15) {
@@ -323,7 +323,7 @@ int32_t XSetThreadProcessor(void* thread, uint32_t processor)
         }
     }
     if (status < 0) {
-        game_CrtFatalExit_thunk(status);
+        Crt_SetLastNtError(status);
         return -1;
     }
     /* Number of the highest processor in the old mask. */

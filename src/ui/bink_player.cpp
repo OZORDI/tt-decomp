@@ -168,7 +168,7 @@ void binkPlayer::Open(fiStreamBuf* file, uint32_t, int32_t) {
     if (m_pBink != nullptr) {
         m_trackCount = m_pBink->NumTracks;
         if (m_trackCount != 0) {
-            // Front left, front right, centre, bass, back left, back right.
+            // Front left, front right, center, bass, back left, back right.
             uint32_t speakers[] = {0, 1, 2, 3, 4, 5};
             if (m_trackCount == 1) {
                 BinkSetMixBins(m_pBink, 0, &speakers[0], 2);

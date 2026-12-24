@@ -68,8 +68,8 @@ pongPaddle* pongPaddle::Load(void* buffer, int32_t bufferSize, const char* name,
     return new (memory) pongPaddle(map);
 }
 
-/** pongPaddle::OnAdded @ 0x823D4488 | size: 0x54 */
-void pongPaddle::OnAdded() {
+/** pongPaddle::SaveDrawData @ 0x823D4488 | size: 0x54 */
+void pongPaddle::SaveDrawData() {
     m_frameMatrices[g_phFrameIndex] = m_matrix;
 }
 
@@ -78,7 +78,7 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
     float distance = 0.0f;
     uint8_t lod = 0;
     if (!isFrontEnd && !m_isVisible) {
-        OnAdded();
+        SaveDrawData();
         return;
     }
     const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
@@ -89,8 +89,8 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
                             m_pDrawable->GetBucketMask(0));
 }
 
-/** pongPaddle::Draw @ 0x823D4208 | size: 0x27C (was pongPaddle_vfn_0) */
-void pongPaddle::Draw(int bucket) {
+/** pongPaddle::Render @ 0x823D4208 | size: 0x27C (was pongPaddle_vfn_0) */
+void pongPaddle::Render(int bucket) {
     alignas(16) rage::cmMatrix34 matrix = m_frameMatrices[g_phFrameCounter];
     auto* const reflections = static_cast<pongReflections*>(g_animState);
     if (bucket == kOpaqueBucket && !reflections->m_bIsDrawing) {

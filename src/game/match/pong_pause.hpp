@@ -18,7 +18,7 @@ public:
     void OnDraw() override;                         // [18] @ 0x82308D20
     virtual void LoadMovie();                       // [23] @ 0x82308AD0
 
-    void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x82308ED8
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x82308ED8
 
     // the sink base is at +0x14
     hudPause* m_pHud = nullptr;                     // +0x18

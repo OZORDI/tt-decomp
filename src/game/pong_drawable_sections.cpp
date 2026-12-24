@@ -76,7 +76,7 @@ float GetChannelValue(const mshChannel& channel, int vertex) {
 }
 
 /** Both cloth sections are the same. */
-void LoadCloth(pongDrawable& drawable, rage::fiAsciiTokenizer& tokenizer, fxCloth*& pCloth, int unk64) {
+void LoadCloth(pongDrawable& drawable, rage::fiAsciiTokenizer& tokenizer, fxCloth*& pCloth, int movesFixedPointsFirst) {
     fiAsciiTokenizer_CheckToken(&tokenizer, "{", true);
     fiAsciiTokenizer_CheckToken(&tokenizer, "mesh", true);
     char name[kMaxNameSize];
@@ -85,7 +85,7 @@ void LoadCloth(pongDrawable& drawable, rage::fiAsciiTokenizer& tokenizer, fxClot
     const int model = tokenizer.GetInt();
 
     delete pCloth;
-    pCloth = new fxCloth(&drawable, name, *pMesh, model, unk64);
+    pCloth = new fxCloth(&drawable, name, *pMesh, model, movesFixedPointsFirst);
     {
         AlternateAllocatorScope usesTemporaryMemory;
         delete pMesh;

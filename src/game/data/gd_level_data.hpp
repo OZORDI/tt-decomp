@@ -111,7 +111,7 @@ struct gdLevelData : public xmlDataNode {
     float m_speechOuterRadius = 15.0f;                  // +0x70  "SpeechOuterRadius"
     int32_t m_noizSpecialSamples = 0;                   // +0x74  "NoizSpecialSamples"
     int32_t m_noizSuperSamples = 0;                     // +0x78  "NoizSuperSamples"
-    uint8_t m_unk7C[4];                                 // +0x7C  alignment
+    uint8_t m_pad7C[4];                                 // +0x7C  alignment
     vec3 m_fogColor = {1.0f, 1.0f, 1.0f};               // +0x80  "FogColor"
     float m_fogStartPos = 3.0f;                         // +0x90  "FogStartPos"
     float m_fogEndPos = 20.0f;                          // +0x94  "FogEndPos"
@@ -126,12 +126,12 @@ struct gdLevelData : public xmlDataNode {
     float m_crowdScaleFactor = 1.0f;                    // +0xB8  "CrowdScaleFactor"
     int32_t m_biasCount = 0;                            // +0xBC
     gdLevelRegionalBias** m_ppBiases = nullptr;         // +0xC0  not freed
-    uint8_t m_unkC4[0xC];                               // +0xC4  alignment
+    uint8_t m_padC4[0xC];                               // +0xC4  alignment
     grcLightGroup m_lights[kLightGroupCount];           // +0xD0  by LightGroup
     /** What the lights are made from. */
     LightSettings m_lightSettings[kLightGroupCount];    // +0x950
-    bool m_unkDD0 = false;                              // +0xDD0
-    uint8_t m_unkDD1[0xF];                              // +0xDD1  alignment
+    bool m_drawsLights = false;                         // +0xDD0
+    uint8_t m_padDD1[0xF];                              // +0xDD1  alignment
     /** The lights with the brightness of m_onFireAmounts, used where that is not 0. */
     grcLightGroup m_onFireLights[kLightGroupCount];     // +0xDE0
     float m_onFireAmounts[kLightGroupCount];            // +0x1660  0 to 1
@@ -146,24 +146,24 @@ struct gdLevelData : public xmlDataNode {
     float m_postMiddleGray = 0.26f;                     // +0x1690  "PostMiddleGray"
     float m_postAdapt = 150.0f;                         // +0x1694  "PostAdapt"
     float m_postBloomIntensity = 2.0f;                  // +0x1698  "PostBloomIntensity"
-    uint8_t m_unk169C[4];                               // +0x169C  alignment
+    uint8_t m_pad169C[4];                               // +0x169C  alignment
     FXLConstant m_postColorCorrect = {{0.5f, 0.5f, 0.5f, 1.0f}};// +0x16A0  "PostColorCorrect"
     FXLConstant m_postConstAdd = {{0.0f, 0.0f, 0.0f, 0.0f}};// +0x16B0  "PostConstAdd"
     float m_postdeSat = 1.0f;                           // +0x16C0  "PostdeSat"
-    uint8_t m_unk16C4[0xC];                             // +0x16C4  alignment
+    uint8_t m_pad16C4[0xC];                             // +0x16C4  alignment
     vec3 m_postScale = {1.0f, 0.0f, 0.0f};              // +0x16D0  "PostScale"
     float m_postRHO = 3.0f;                             // +0x16E0  "PostRHO"
     float m_postContrast = 1.0f;                        // +0x16E4  "PostContrast"
-    uint8_t m_unk16E8[8];                               // +0x16E8  alignment
+    uint8_t m_pad16E8[8];                               // +0x16E8  alignment
     FXLConstant m_postDofParamters = {{5.0f, 5.0f, 5.0f, 0.5f}};// +0x16F0  "PostDofParamters"
     int32_t m_postChooseTechnique = 1;                  // +0x1700  "PostChooseTechnique"
     bool m_bPostShowRenderTargets = false;              // +0x1704  "PostShowRenderTargets"
-    bool m_unk1705 = false;              // +0x1705  "PostShowRenderTargets" again: this one wins
+    bool m_bAdaptsLuminance = false;     // +0x1705  "PostShowRenderTargets" again: this one wins
     bool m_bPostChoose10bit = true;                     // +0x1706  "PostChoose10bit"
-    uint8_t m_unk1707[9];                               // +0x1707  alignment
+    uint8_t m_pad1707[9];                               // +0x1707  alignment
     FXLConstant m_ballColor = {{1.0f, 1.0f, 1.0f, 1.0f}};// +0x1710  "BallColor"
     int32_t m_version;                                  // +0x1720  of the resource files of the level
-    uint8_t m_unk1724[0xC];                             // +0x1724  alignment
+    uint8_t m_pad1724[0xC];                             // +0x1724  alignment
 
     gdLevelData();                                  //      @ 0x821DAA28
     ~gdLevelData() override;                        // [0]  @ 0x821DAD98

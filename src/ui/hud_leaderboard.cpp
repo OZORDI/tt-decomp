@@ -48,8 +48,8 @@ enum Leaderboard : int32_t {
     kExhibitionWeekWins = 5,
     kExhibitionYearWins = 7,
     kExhibitionYearLosses = 8,
-    kExhibitionYearUnk9 = 9,
-    kExhibitionWeekUnk10 = 10,
+    kExhibitionYearWinPercent = 9,
+    kExhibitionWeekWinPercent = 10,
     kExhibitionYearDnf = 11,
     kExhibitionWeekDnf = 12,
     kTournamentYearWins4 = 13,
@@ -58,8 +58,8 @@ enum Leaderboard : int32_t {
     kTournamentWeekWins8 = 16,
     kTournamentYearLosses = 17,
     kTournamentWeekLosses = 18,
-    kTournamentYearUnk19 = 19,
-    kTournamentWeekUnk20 = 20,
+    kTournamentYearWinPercent = 19,
+    kTournamentWeekWinPercent = 20,
     kTournamentYearDnf = 21,
     kTournamentWeekDnf = 22,
 };
@@ -222,25 +222,25 @@ hudLeaderboard::~hudLeaderboard() {
     freeBuffer(m_exhibitionSkill);
     freeBuffer(m_exhibitionYearWins);
     freeBuffer(m_exhibitionYearLosses);
-    freeBuffer(m_exhibitionYearUnk9);
+    freeBuffer(m_exhibitionYearWinPercent);
     freeBuffer(m_exhibitionYearDnf);
     freeBuffer(m_exhibitionYear);
     freeBuffer(m_exhibitionWeekWins);
     freeBuffer(m_exhibitionWeekLosses);
-    freeBuffer(m_exhibitionWeekUnk10);
+    freeBuffer(m_exhibitionWeekWinPercent);
     freeBuffer(m_exhibitionWeekDnf);
     freeBuffer(m_exhibitionWeek);
     freeBuffer(m_tournamentSkill);
     freeBuffer(m_tournamentYearWins4);
     freeBuffer(m_tournamentYearWins8);
     freeBuffer(m_tournamentYearLosses);
-    freeBuffer(m_tournamentYearUnk19);
+    freeBuffer(m_tournamentYearWinPercent);
     freeBuffer(m_tournamentYearDnf);
     freeBuffer(m_tournamentYear);
     freeBuffer(m_tournamentWeekWins4);
     freeBuffer(m_tournamentWeekWins8);
     freeBuffer(m_tournamentWeekLosses);
-    freeBuffer(m_tournamentWeekUnk20);
+    freeBuffer(m_tournamentWeekWinPercent);
     freeBuffer(m_tournamentWeekDnf);
     freeBuffer(m_tournamentWeek);
     delete m_pMovieInfo;
@@ -286,16 +286,16 @@ void hudLeaderboard::CreateQueries() {
     create(m_exhibitionSkill, kExhibitionSkill);
     create(m_exhibitionYearWins, kExhibitionYearWins);
     create(m_exhibitionYearLosses, kExhibitionYearLosses);
-    create(m_exhibitionYearUnk9, kExhibitionYearUnk9);
+    create(m_exhibitionYearWinPercent, kExhibitionYearWinPercent);
     create(m_exhibitionYearDnf, kExhibitionYearDnf);
     create(m_exhibitionWeekWins, kExhibitionWeekWins);
     create(m_exhibitionWeekLosses, kExhibitionWeekLosses);
-    create(m_exhibitionWeekUnk10, kExhibitionWeekUnk10);
+    create(m_exhibitionWeekWinPercent, kExhibitionWeekWinPercent);
     create(m_exhibitionWeekDnf, kExhibitionWeekDnf);
     const int32_t exhibitionYear[] = {kExhibitionSkill, kExhibitionYearWins, kExhibitionYearLosses,
-                                      kExhibitionYearUnk9, kExhibitionYearDnf};
+                                      kExhibitionYearWinPercent, kExhibitionYearDnf};
     createGroup(m_exhibitionYear, nullptr, exhibitionYear);
-    const int32_t exhibitionWeek[] = {kExhibitionWeekWins, kExhibitionWeekLosses, kExhibitionWeekUnk10,
+    const int32_t exhibitionWeek[] = {kExhibitionWeekWins, kExhibitionWeekLosses, kExhibitionWeekWinPercent,
                                       kExhibitionWeekDnf};
     createGroup(m_exhibitionWeek, &m_exhibitionYear.m_views[0], exhibitionWeek);
 
@@ -303,18 +303,18 @@ void hudLeaderboard::CreateQueries() {
     create(m_tournamentYearWins4, kTournamentYearWins4);
     create(m_tournamentYearWins8, kTournamentYearWins8);
     create(m_tournamentYearLosses, kTournamentYearLosses);
-    create(m_tournamentYearUnk19, kTournamentYearUnk19);
+    create(m_tournamentYearWinPercent, kTournamentYearWinPercent);
     create(m_tournamentYearDnf, kTournamentYearDnf);
     create(m_tournamentWeekWins4, kTournamentWeekWins4);
     create(m_tournamentWeekWins8, kTournamentWeekWins8);
     create(m_tournamentWeekLosses, kTournamentWeekLosses);
-    create(m_tournamentWeekUnk20, kTournamentWeekUnk20);
+    create(m_tournamentWeekWinPercent, kTournamentWeekWinPercent);
     create(m_tournamentWeekDnf, kTournamentWeekDnf);
     const int32_t tournamentYear[] = {kTournamentSkill, kTournamentYearWins4, kTournamentYearWins8,
-                                      kTournamentYearLosses, kTournamentYearUnk19, kTournamentYearDnf};
+                                      kTournamentYearLosses, kTournamentYearWinPercent, kTournamentYearDnf};
     createGroup(m_tournamentYear, nullptr, tournamentYear);
     const int32_t tournamentWeek[] = {kTournamentWeekWins4, kTournamentWeekWins8, kTournamentWeekLosses,
-                                      kTournamentWeekUnk20, kTournamentWeekDnf};
+                                      kTournamentWeekWinPercent, kTournamentWeekDnf};
     createGroup(m_tournamentWeek, &m_tournamentYear.m_views[0], tournamentWeek);
 
     ClearRows(false);

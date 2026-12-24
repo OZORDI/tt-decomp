@@ -405,7 +405,7 @@ void hudHUD::SetTexts() {
     CopyLocalizedText("stxt_round", m_roundText, sizeof(m_roundText));
 }
 
-/** hudHUD::Draw @ 0x822F0030 | size: 0x40 */
+/** hudHUD::Render @ 0x822F0030 | size: 0x40 */
 void hudHUD::Draw() {
     if (m_bIsShown && !PARAM_nohuddraw.IsSet()) {
         hudFlashBase::Draw();
@@ -416,7 +416,7 @@ void hudHUD::Draw() {
 void hudHUD::DrawMovie(hudHUD* hud, const int32_t* callbackNumber) {
     if (*callbackNumber == 0 && hud->m_mode == MODE_POST_TOURNEY && hud->m_bMovieStarted && !PARAM_nomovies.IsSet()
         && g_pMovieMgr->m_isEnabled && g_pMovieMgr->m_pMovie != nullptr) {
-        g_pMovieMgr->m_pMovie->Draw(0);
+        g_pMovieMgr->m_pMovie->Render(0);
     }
 }
 
@@ -537,8 +537,8 @@ void hudHUD::OnPointOver() {
     }
 }
 
-/** hudHUD::OnMessage @ 0x822F0070 | size: 0x1398 (was SinglesNetworkClient_0070_gen) */
-void hudHUD::OnMessage(const pongMessage* message) {
+/** hudHUD::Process @ 0x822F0070 | size: 0x1398 (was SinglesNetworkClient_0070_gen) */
+void hudHUD::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgInline::kEnvelopeCutIn:
         if (m_bMetersShown) {

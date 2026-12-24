@@ -31,7 +31,7 @@ struct PlayerView {
         uint8_t m_isSilhouette;     // +0x121  see plrPlayerMgr::StartReplay
     }* m_pPaddle;                   // +0x030
     uint8_t m_unk034[0x190];        // +0x034
-    struct Unk1C4 {
+    struct CreatureView {
         struct Model {
             uint8_t m_unk00[0x14];
             Drawable* m_pDrawable;  // +0x14
@@ -120,7 +120,7 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     virtual void UpdatePlayers(const bool* isEnabled, int count);   // [31] @ 0x82189600
     virtual void UpdateLoading();                           // [32] @ 0x82189738
 
-    void OnMessage(const pongMessage* message) override;    // [1] of the second vtable  @ 0x82189B48
+    void Process(const pongMessage* message) override;    // [1] of the second vtable  @ 0x82189B48
 
     /** Gives a player a variation the other one does not have, if both have the same. @ 0x82189DD8 */
     void AvoidSameVariation(int slot);

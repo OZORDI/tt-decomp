@@ -82,8 +82,8 @@ public:
     fxTrail() : m_pData(nullptr), m_pShader(nullptr) { fxTrail::Reset(); }
     /** For a trail in a file, which keeps m_pData and m_pShader. Inlined in 0x82198BA0. */
     explicit fxTrail(const rage::ResourceMap&) { fxTrail::Reset(); }
-    void Draw(int bucket) override;                          // [0] @ 0x823817E8
-    void OnAdded() override;                                 // [1] @ 0x82382150
+    void Render(int bucket) override;                          // [0] @ 0x823817E8
+    void SaveDrawData() override;                                 // [1] @ 0x82382150
     /** Removes all sections. */
     virtual void Reset();                                    // [2] @ 0x82381150
     virtual void SetLook(int kind, int32_t power, fxBallTrailShader* shader);          // [3] @ 0x82381208
@@ -129,8 +129,8 @@ static_assert(sizeof(void*) != 4 || sizeof(fxTrail) == 0xB480, "fxTrail layout")
 class fxBallTrail : public fxTrail {
 public:
     fxBallTrail();                      // @ 0x822812A8
-    void Draw(int bucket) override;     // [0] @ 0x82382450
-    void OnAdded() override;            // [1] @ 0x82382230
+    void Render(int bucket) override;     // [0] @ 0x82382450
+    void SaveDrawData() override;            // [1] @ 0x82382230
 
     alignas(16) float m_frameStartColors[2][4];  // +0xB480
     float m_frameEndColors[2][4];       // +0xB4A0

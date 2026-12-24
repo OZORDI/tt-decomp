@@ -404,8 +404,8 @@ void plrPlayerMgr::UpdateLoading() {
     }
 }
 
-/** plrPlayerMgr::OnMessage @ 0x82189B48 | size: 0x28C (was plrPlayerMgr_rtti_9AB0_1) */
-void plrPlayerMgr::OnMessage(const pongMessage* message) {
+/** plrPlayerMgr::Process @ 0x82189B48 | size: 0x28C (was plrPlayerMgr_rtti_9AB0_1) */
+void plrPlayerMgr::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kLoadPlayerReq: {
         int32_t character = 0;
@@ -505,7 +505,7 @@ void plrPlayerMgr::StartReplay() {
         return;
     }
     const auto getSkeleton = [this](int slot) {
-        return static_cast<const AnimSkeletonData*>(PlayerOf(m_pPlayers[m_slotPlayers[slot]])->m_creature->m_type->m_unk1C);
+        return static_cast<const AnimSkeletonData*>(PlayerOf(m_pPlayers[m_slotPlayers[slot]])->m_creature->m_type->m_pSkeletonData);
     };
     replay->Init(getSkeleton(0), getSkeleton(1));
 }

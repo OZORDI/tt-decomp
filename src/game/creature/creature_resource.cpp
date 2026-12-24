@@ -54,7 +54,7 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
           [](const rage::ResourceMap& map, pongAnimationInfo*& clip) { Relocate(clip, map); }),
       m_drawable(m_drawable),
       m_fragType(m_fragType),
-      m_unk1C(m_unk1C),
+      m_pSkeletonData(m_pSkeletonData),
       m_textures(m_textures) {
     Relocate(m_clips, map);
     for (int i = 0; i < m_clipCount; ++i) {
@@ -66,7 +66,7 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
     RelocateWith(m_fragType, map, [&map](void* type) {
         rage::fragType_ResourceConstruct(static_cast<rage::fragTypeLayout*>(type), &map);
     });
-    Relocate(m_unk1C, map);
+    Relocate(m_pSkeletonData, map);
 }
 
 // ── The creature ────────────────────────────────────────────────────────────
@@ -97,7 +97,7 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     m_pendingTeleport.m_skipInstance = 0;
     m_pendingTeleport.m_wait = 0;
 
-    Relocate(m_unk160, map);
+    Relocate(m_pClothObjects, map);
     RelocateWith(m_lookAtDriver, map, [](pongLookAtDriver* driver) { new (driver) pongLookAtDriver; });
     pongLookAtDriver::VirtualConstructFromPtr(map, m_lookAtDriver);
     RestoreLookAtController(map, m_lookAtController);

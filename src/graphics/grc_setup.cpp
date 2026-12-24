@@ -20,7 +20,7 @@
 #include "rage/rage_string.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
-extern "C" void*    _crt_tls_fiber_setup(void);               // @ 0x82566B78  in fact GetCurrentThreadId
+extern "C" void*    GetCurrentThreadId(void);                 // @ 0x82566B78 (was _crt_tls_fiber_setup)  in fact GetCurrentThreadId
 
 
 sysParam PARAM_frametime("frametime");          // @ 0x825CA8A4
@@ -204,9 +204,9 @@ void grcDirtyDisc::Begin() {
     }
     // The calling thread takes the device over from the one that uses it.
     if (g_pD3DDevice->m_ownerThreadId != 0) {
-        _crt_tls_fiber_setup();
+        GetCurrentThreadId();
     }
-    g_pD3DDevice->m_ownerThreadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
+    g_pD3DDevice->m_ownerThreadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
 }
 
 /** grcDirtyDisc::Draw @ 0x821511F8 | size: 0x54 */

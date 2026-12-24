@@ -42,7 +42,7 @@ public:
     void Reset() override;                                // [25] @ 0x821699A0
     void Update() override;                               // [27] @ 0x82169818
 
-    void OnMessage(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82169A98
+    void Process(const pongMessage* pMessage) override;    // [1] of the second vtable  @ 0x82169A98
 
     /** Whether the time is after the first and not after the fifth step. @ 0x8216EA00 */
     bool IsRunning() const;

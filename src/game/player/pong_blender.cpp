@@ -206,9 +206,9 @@ void pongBlender_StartSwing(pongBlender* blender) {
 
     if (pcrFaceAnimBlender* face = FaceBlender(blender)) {
         uint8_t flags = 0;
-        if (solver->m_acceptsAnySet)
+        if (solver->m_isItz)
             flags |= pcrFaceAnimBlender::kItz;
-        if (solver->m_unk179)
+        if (solver->m_isSoftShot)
             flags |= pcrFaceAnimBlender::kSoftshot;
         if (solver->m_plan.m_flags & SwingPlan::kAbort)
             flags |= pcrFaceAnimBlender::kAbort;

@@ -17,7 +17,7 @@ enum {
     kStatusPending         = 0x103
 };
 
-void game_CrtFatalExit_thunk(int32_t status);   /* status -> last error @ 0x8242BF10, body at 0x8242C330 */
+void Crt_SetLastNtError(int32_t status);        /* status -> last error @ 0x8242BF10 (was game_CrtFatalExit_thunk), body at 0x8242C330 */
 
 /* The console's system library. */
 uint32_t XamContentCreate(uint32_t user, const char* root, const XCONTENT_DATA* content, uint32_t flags,
@@ -71,7 +71,7 @@ int32_t GetOverlappedResult(void* file, OVERLAPPED* overlapped, uint32_t* bytes,
     }
     *bytes = overlapped->InternalHigh;
     if ((int32_t)overlapped->Internal < 0) {
-        game_CrtFatalExit_thunk((int32_t)overlapped->Internal);
+        Crt_SetLastNtError((int32_t)overlapped->Internal);
         return 0;
     }
     return 1;

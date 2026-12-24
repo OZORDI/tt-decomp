@@ -197,7 +197,7 @@ void phCollider::ClearAccumulators() {
  * phCollider::SyncWithInstance @ 0x822CB740 | size: 0x170 | slot 7
  *
  * Takes over the instance's matrix and, from its slot 2, the last matrix. The
- * position moves from the origin of the bound to its centre of gravity.
+ * position moves from the origin of the bound to its center of gravity.
  */
 void phCollider::SyncWithInstance() {
     phInst* instance = phGuestPtr<phInst>(m_pInstance);
@@ -341,7 +341,7 @@ void phCollider::MoveInstance() {
 /**
  * phCollider::CopyMatrixToInstance (util_B680) @ 0x822CB680 | size: 0xC0
  *
- * The instance's matrix is at the origin of its bound, this one at the centre of
+ * The instance's matrix is at the origin of its bound, this one at the center of
  * gravity.
  */
 void phCollider::CopyMatrixToInstance() const {

@@ -17,7 +17,7 @@ public:
     enum { MAX_GAMES = 8, PLAYER_COUNT = 2, NAME_SIZE = 0x20 };
 
     pongHUDLive() { RegisterMessageSink(this); }            // expanded inline in the original
-    void OnMessage(const pongMessage*) override {}          // [1]
+    void Process(const pongMessage*) override {}          // [1]
 
     /** To be called once per frame. The movie must not be drawn meanwhile. @ 0x82421330 */
     void Update(hudHUD* hud);

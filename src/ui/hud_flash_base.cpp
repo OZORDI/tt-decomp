@@ -197,14 +197,14 @@ void hudFlashBase::RestartMovie() {
     }
 }
 
-/** hudFlashBase::Draw @ 0x822EB148 | size: 0xA0 */
+/** hudFlashBase::Render @ 0x822EB148 | size: 0xA0 */
 void hudFlashBase::Draw() {
     pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
     if (buckets != nullptr && buckets->m_isHudImmediate == 0) {
         PrepareQueuedDraw();
         pongDrawBucket_AddEntry(buckets, static_cast<pongRenderable*>(this), buckets->m_uiBucketMask);
     } else {
-        static_cast<pongRenderable*>(this)->Draw(0);
+        static_cast<pongRenderable*>(this)->Render(0);
     }
 }
 

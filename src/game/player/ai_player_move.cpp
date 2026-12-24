@@ -58,7 +58,7 @@ bool IsReachableHeight(float y) {
  * stays where it is and Update tries again later; the result is false then.
  * `radius` goes to the mover.
  */
-bool aiPlayer::WalkTo(vec3* target, float unk18, float radius) {
+bool aiPlayer::WalkTo(vec3* target, float timeLeft, float radius) {
     vec3 lower;
     vec3 upper;
     g_pGameData->GetPlayerArea(m_pPlayer->m_inputSlotIdx, &lower.x, &upper.x);
@@ -68,19 +68,19 @@ bool aiPlayer::WalkTo(vec3* target, float unk18, float radius) {
     const pongBlender* state = m_pPlayer->m_creature->m_blender;
     const bool isSwinging = state->IsSwinging() || state->IsServing();
     const float speed = pongPlayer_GetTopSpeed(m_pPlayer);
-    m_walkHoldTime = unk18;
+    m_walkHoldTime = timeLeft;
     m_walkTarget = *target;
     m_walkTarget.y = 1.0f;
     if (isSwinging && !m_pPlayer->m_hasHitInSwing) {
         const vec3 position = PlayerPosition(m_pPlayer->m_inputSlotIdx);
-        pongPlayer_MoveTo(m_pPlayer, position.x, position.z, unk18, speed);
+        pongPlayer_MoveTo(m_pPlayer, position.x, position.z, timeLeft, speed);
         m_mustRepeatWalk = 1;
         return false;
     }
     pongMover* mover = m_pPlayer->m_creature->m_mover;
     mover->m_arrivalRadius = radius;
     mover->m_arrivalRadiusSquared = radius * radius;
-    pongPlayer_MoveTo(m_pPlayer, target->x, target->z, unk18, speed);
+    pongPlayer_MoveTo(m_pPlayer, target->x, target->z, timeLeft, speed);
     m_mustRepeatWalk = 0;
     return true;
 }
@@ -300,7 +300,7 @@ void aiPlayer::FindPositionsBesideBall() {
             const int32_t slot = m_pPlayer->m_inputSlotIdx;
             const float depth = MatchSlots()->m_bFarSide[slot] ? __builtin_fmaf(static_cast<float>(i), step, 0.5f)
                                                            : -(static_cast<float>(i) * step) - 0.5f;
-            const vec3 ball = BallPath_FindNearestDepth(path, depth)->m_position;
+            const vec3 ball = gdBallPredictData_FindNearestDepth(path, depth)->m_position;
             vec3 left = ball;
             left.x = -__builtin_fmaf(SkeletonScale(slot), kArmLength, -ball.x);
             vec3 right = ball;

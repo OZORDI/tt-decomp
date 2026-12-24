@@ -36,7 +36,7 @@ constexpr int32_t kBoundToPlace = 2;      // pongCreature::m_playMode
 constexpr float kInverseSideDistance = 1.44927537f;  // @ 0x8207A1BC  1 / 0.69
 constexpr float kInverseDistance = 0.724637687f;     // @ 0x8207A1B8  1 / 1.38
 
-/** Other ways to get to the target. `object` is m_unkE0. */
+/** Other ways to get to the target. `object` is m_steeringObject. */
 using SteeringFunction = vec3* (*)(vec3* outVelocity, void* object, float maxSpeed);
 
 template <typename T>
@@ -119,7 +119,7 @@ vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
  * pongMover_GetDirectTargetVelocity @ 0x820CA790 | size: 0x20C (was phBoundCapsule_A790_g)
  *
  * Velocity that reaches m_posX and m_posZ in the next step, unless that is too
- * fast. m_unkE4 can replace the calculation.
+ * fast. m_steeringCallback can replace the calculation.
  */
 vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
     out->x = out->y = out->z = 0.0f;

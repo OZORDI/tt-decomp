@@ -47,7 +47,7 @@ bool pongPlayer::IsServing() const {
     if (m_pServeBlender->m_isWaiting) {
         return true;
     }
-    return !(m_pServeBlender->m_phase >= g_recoveryTimerThreshold);           // NaN counts as serving
+    return !(m_pServeBlender->m_phase >= 1.0f);           // NaN counts as serving
 }
 
 /**
@@ -243,7 +243,7 @@ bool pongPlayer::IsPastBlendOut() const {
         const float speed = m_pSelectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
         float clipEnd = g_kZero;
         if (speed > g_kZero)
-            clipEnd = (float)m_pSelectedSolver->m_plan.m_blendOutFrame * g_kSwingScaleFactor / speed;
+            clipEnd = (float)m_pSelectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
         return m_pSwingBlender->m_phase > clipEnd;
     }
 
@@ -322,7 +322,7 @@ bool pongPlayer::IsInReturnPosition() const {
         const float speed = m_pSelectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
         float clipEnd = g_kZero;
         if (speed > g_kZero)
-            clipEnd = (float)m_pSelectedSolver->m_plan.m_blendOutFrame * g_kSwingScaleFactor / speed;
+            clipEnd = (float)m_pSelectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
         return m_pSwingBlender->m_phase >= clipEnd;
     }
 

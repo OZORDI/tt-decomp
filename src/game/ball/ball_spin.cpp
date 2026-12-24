@@ -235,8 +235,8 @@ void fxBallSpin::SetData(const fxBallSpinData* data) {
     m_pData = data;
 }
 
-/** fxBallSpin::OnMessage @ 0x82388A88 | size: 0xE8 — shows the spin during a serve and hides it after the point. */
-void fxBallSpin::OnMessage(const pongMessage* message) {
+/** fxBallSpin::Process @ 0x82388A88 | size: 0xE8 — shows the spin during a serve and hides it after the point. */
+void fxBallSpin::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kServeLet:
     case msgGame::kPointScoredA:
@@ -253,8 +253,8 @@ void fxBallSpin::OnMessage(const pongMessage* message) {
     }
 }
 
-/** fxBallSpin::OnAdded @ 0x82388B70 | size: 0xE8 — copies what is needed to draw the frame. */
-void fxBallSpin::OnAdded() {
+/** fxBallSpin::SaveDrawData @ 0x82388B70 | size: 0xE8 — copies what is needed to draw the frame. */
+void fxBallSpin::SaveDrawData() {
     const uint32_t frame = g_phFrameIndex;
     m_isShown[frame] = true;
     if (g_cheatStates[CHEAT_NO_BALL_SPIN].m_bEntered)
@@ -349,8 +349,8 @@ void fxBallSpinTex::Update() {
     m_fade = rage::cmSaturate(m_fade);
 }
 
-/** fxBallSpinTex::Draw @ 0x82389248 | size: 0x4F8 */
-void fxBallSpinTex::Draw(int bucket) {
+/** fxBallSpinTex::Render @ 0x82389248 | size: 0x4F8 */
+void fxBallSpinTex::Render(int bucket) {
     grcState_Reset();
     const uint32_t frame = g_phFrameCounter;
     if (!m_isShown[frame] || m_frameFade[frame] <= 0.01f || bucket == 3 || Ball() == nullptr)

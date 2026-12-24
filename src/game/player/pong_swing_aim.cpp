@@ -249,8 +249,8 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
 void pongSwingTracker::ApplyAim(const float* playerPosition) {
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(m_pOwner->m_inputSlotIdx, &lower.x, &upper.x);
-    const float centre = __builtin_fmaf(upper.x - lower.x, 0.5f, lower.x);
-    const float sideways = (playerPosition[0] - centre) / (std::fabs(lower.x - upper.x) * 0.5f);
+    const float center = __builtin_fmaf(upper.x - lower.x, 0.5f, lower.x);
+    const float sideways = (playerPosition[0] - center) / (std::fabs(lower.x - upper.x) * 0.5f);
 
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
@@ -259,7 +259,7 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
         m_hasAimStart = 1;
         if (shot->m_swingType == 3)
             UpdateTimingAdjustment();
-        m_offsetX = __builtin_fmaf(m_unk000C, sideways, ballX);
+        m_offsetX = __builtin_fmaf(m_edgeAimX, sideways, ballX);
         if (!setting) {
             m_offsetX = m_offsetX * -1.0f;
             m_offsetY = m_offsetY * -1.0f;
@@ -385,10 +385,10 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
  */
 void pongSwingGrid::LimitTargetOffset() {
     alignas(16) pongGridCell cell = m_cells[m_column * 3 + m_row];
-    const float centreX = cell.UpdateTarget()->x;
-    const float centreZ = cell.UpdateTarget()->z;
-    const float outsideX = DistanceOutside(m_targetOffset.x + centreX, cell.m_corner[0].x, cell.m_corner[1].x, m_mode != 0);
-    const float outsideZ = DistanceOutside(m_targetOffset.z + centreZ, cell.m_corner[0].z, cell.m_corner[3].z, m_mode != 0);
+    const float centerX = cell.UpdateTarget()->x;
+    const float centerZ = cell.UpdateTarget()->z;
+    const float outsideX = DistanceOutside(m_targetOffset.x + centerX, cell.m_corner[0].x, cell.m_corner[1].x, m_mode != 0);
+    const float outsideZ = DistanceOutside(m_targetOffset.z + centerZ, cell.m_corner[0].z, cell.m_corner[3].z, m_mode != 0);
     const float signX = m_targetOffset.x < 0.0f ? -1.0f : 1.0f;
     const float signZ = m_targetOffset.z < 0.0f ? -1.0f : 1.0f;
     m_targetOffset.x = (std::fabs(m_targetOffset.x) - std::fabs(outsideX)) * signX;

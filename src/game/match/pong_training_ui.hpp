@@ -21,7 +21,7 @@ public:
     void OnDraw() override;                         // [18] @ 0x823072E0
     virtual void LoadMovie();                       // [23] @ 0x82307420
 
-    void OnMessage(const pongMessage* message) override;    // @ 0x82307320, vtable of the sink
+    void Process(const pongMessage* message) override;    // @ 0x82307320, vtable of the sink
 
     pongTrainingUIState* m_pState;                  // +0x18
     hudTrainingPopUp* m_pHud = nullptr;             // +0x1C

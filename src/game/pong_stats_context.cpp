@@ -206,8 +206,8 @@ void pongStatsContext::OnUpdate() {
     }
 }
 
-/** pongStatsContext::OnMessage @ 0x82322D78 | size: 0xB0 */
-void pongStatsContext::OnMessage(const pongMessage* message) {
+/** pongStatsContext::Process @ 0x82322D78 | size: 0xB0 */
+void pongStatsContext::Process(const pongMessage* message) {
     if (!m_bActive) {
         return;
     }

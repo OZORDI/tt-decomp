@@ -375,7 +375,7 @@ void hudLoadingScreen::Update() {
     }
 }
 
-/** hudLoadingScreen::Draw @ 0x8231C9B8 | size: 0x68 */
+/** hudLoadingScreen::Render @ 0x8231C9B8 | size: 0x68 */
 void hudLoadingScreen::Draw() {
     if (interactiveState* const panel = GetActivePanel()) {
         panel->Draw();
@@ -383,11 +383,11 @@ void hudLoadingScreen::Draw() {
     hudFlashBase::Draw();
 }
 
-/** hudLoadingScreen::Draw @ 0x8231E9E0 | size: 0x40 */
-void hudLoadingScreen::Draw(int pass) {
+/** hudLoadingScreen::Render @ 0x8231E9E0 | size: 0x40 */
+void hudLoadingScreen::Render(int pass) {
     (void)pass;
     DrawPortraits();
-    hudFlashBase::Draw(0);
+    hudFlashBase::Render(0);
 }
 
 /** hudLoadingScreen::RunFrame @ 0x8231CA20 | size: 0x38 */
@@ -429,7 +429,7 @@ void hudLoadingScreen::DrawThread() {
     if (m_bDrawPortraits) {
         DrawPortraits();
     }
-    hudFlashBase::Draw(0);
+    hudFlashBase::Render(0);
     if (interactiveState* const panel = GetActivePanel()) {
         panel->Draw();
     }
@@ -587,7 +587,7 @@ void hudTrainingLoadScreen::RunFrame() {
     if (m_bDrawPortraits) {
         DrawPortraits();
     }
-    hudFlashBase::Draw(0);
+    hudFlashBase::Render(0);
     g_pScreenTransitions->Draw();
     grcDevice_EndFrame(nullptr);
 }

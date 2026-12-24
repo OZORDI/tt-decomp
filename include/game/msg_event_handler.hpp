@@ -32,7 +32,7 @@ public:
     void RegisterFields() override {}                   // [21] empty in the original
     const char* GetTypeName() const override;           // [22] @ 0x8225EC58 (was GetKey)
 
-    void OnMessage(const pongMessage* message) override;  // sink [1] @ 0x8225EBD0
+    void Process(const pongMessage* message) override;  // sink [1] @ 0x8225EBD0
 
     static msgEventHandler* Create();                   // @ 0x8225EC68
 

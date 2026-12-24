@@ -246,7 +246,7 @@ const rage::phMaterial* phBoundGeometry::GetComponentMaterial(int /*component*/)
 }
 
 /** Slot 40 @ 0x82291260 | size: 0x44 */
-bool phBoundGeometry::vfn_40() {
+bool phBoundGeometry::RecalculateExtents() {
     CalculateExtents();
     return true;
 }

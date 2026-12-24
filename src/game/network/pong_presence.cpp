@@ -248,8 +248,8 @@ static bool HasId(const pongMessage* message, uint16_t id) {
     return message->m_id == id;
 }
 
-/** pongPresence::OnMessage @ 0x823C9560 | size: 0x1E0 */
-void pongPresence::OnMessage(const pongMessage* message) {
+/** pongPresence::Process @ 0x823C9560 | size: 0x1E0 */
+void pongPresence::Process(const pongMessage* message) {
     for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
         pongLiveManager::Gamer* const user = g_pLiveManager->GetGamer(g_pInputDataMgr->m_playerControllers[i]);
         if (user == nullptr) {

@@ -30,7 +30,7 @@ public:
     cmMatrix34 m_finalCamera;                               // +0x90  with the vertigo effect
     float      m_focusDistance;                             // +0xD0
     float      m_focusEdge;                                 // +0xD4  size of the view at the focus
-    float      m_unkD8;                                     // +0xD8  not set by the constructor
+    float      m_vertigoShift;                              // +0xD8  not set by the constructor
     float      m_focusShift;                                // +0xDC  not set by the constructor
     uint32_t   m_unkE0;                                     // +0xE0  not set by the constructor
     float      m_vertigo;                                   // +0xE4  not set by the constructor

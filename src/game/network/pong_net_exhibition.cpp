@@ -77,10 +77,10 @@ void WriteResult(Gamer* gamer, bool hasWon) {
 
     ExhibitionStatsFor<live::kExhibitionYearWins> yearWins;
     ExhibitionStatsFor<live::kExhibitionYearLosses> yearLosses;
-    ExhibitionStatsFor<live::kExhibitionYearQuits> yearQuits;
+    ExhibitionStatsFor<live::kExhibitionYearDnf> yearQuits;
     ExhibitionStatsFor<live::kExhibitionWeekWins> weekWins;
     ExhibitionStatsFor<live::kExhibitionWeekLosses> weekLosses;
-    ExhibitionStatsFor<live::kExhibitionWeekQuits> weekQuits;
+    ExhibitionStatsFor<live::kExhibitionWeekDnf> weekQuits;
     yearWins.Set(hasWon, GetYearWinPercentage(*gamer, hasWon), hasQuit);
     yearLosses.Set(hasWon, GetYearWinPercentage(*gamer, hasWon), hasQuit);
     weekWins.Set(hasWon, GetWeekWinPercentage(*gamer, hasWon), hasQuit);

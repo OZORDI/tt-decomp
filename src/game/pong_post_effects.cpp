@@ -352,7 +352,7 @@ void pongPostEffects::UpdateSettings() {
         m_mode = pLevel->m_postChooseTechnique;
         m_gaussDeviation = pLevel->m_postRHO;
         g_bShowsTargets = pLevel->m_bPostShowRenderTargets;
-        m_bAdaptsLuminance = pLevel->m_unk1705;
+        m_bAdaptsLuminance = pLevel->m_bAdaptsLuminance;
         const float fogStart = pLevel->m_fogStartPos;
         SetVar(m_fogParamsVar,
                FXLConstant{{fogStart, 1.0f / (pLevel->m_fogEndPos - fogStart), 0.0f, pLevel->m_fogMaxDesatDensity}});
@@ -725,15 +725,15 @@ static float GetGaussWeight(float x, float /*y*/, float deviation) {
     return height * static_cast<float>(exp(-(x * x / (variance * 2.0f))));
 }
 
-static constexpr int kGaussTaps = 15;    // the centre and 7 on both sides
+static constexpr int kGaussTaps = 15;    // the center and 7 on both sides
 static constexpr int kGaussArraySize = 16;
 
 /** GetGaussTaps @ 0x82142740 | size: 0x218 */
 static void GetGaussTaps(int size, float* pOffsets, FXLConstant* pWeights, float deviation, float scale) {
     static constexpr int kSideTaps = kGaussTaps / 2;
     const float texelSize = 1.0f / static_cast<float>(size);
-    const float centre = GetGaussWeight(0.0f, 0.0f, deviation) * scale;
-    pWeights[0] = {{centre, centre, centre, 1.0f}};
+    const float center = GetGaussWeight(0.0f, 0.0f, deviation) * scale;
+    pWeights[0] = {{center, center, center, 1.0f}};
     pOffsets[0] = 0.0f;
     for (int i = 1; i <= kSideTaps; ++i) {
         const float weight = GetGaussWeight(static_cast<float>(i), 0.0f, deviation) * scale;

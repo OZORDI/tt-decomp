@@ -391,7 +391,7 @@ bool cmCompiledMachineBank::ReadPort(fiAsciiTokenizer& tokenizer, cmBlock* pBloc
 /** cmCompiledMachineBank::ReadSharedProbe @ 0x82181CF0 | size: 0x240 */
 bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t index) {
     const char shape = ReadLetter<0x10>(tokenizer);
-    const int32_t unk6C = tokenizer.GetInt();
+    const int32_t typeFlags = tokenizer.GetInt();
     cmNodePort start, end, radius;
     switch (shape) {
         case '-': {
@@ -400,7 +400,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
             }
             cmProbe& probe = (*m_pRunner->m_data.m_pProbes)[index];
             probe.m_shape = cmProbe::kSegment;
-            probe.m_typeFlags = unk6C;
+            probe.m_typeFlags = typeFlags;
             probe.m_end = end;
             probe.m_start = start;
             return true;
@@ -411,7 +411,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
             }
             cmProbe& probe = (*m_pRunner->m_data.m_pProbes)[index];
             probe.m_radius = radius;
-            probe.m_typeFlags = unk6C;
+            probe.m_typeFlags = typeFlags;
             probe.m_shape = cmProbe::kSphere;
             probe.m_start = start;
             return true;
@@ -424,7 +424,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
             cmProbe& probe = (*m_pRunner->m_data.m_pProbes)[index];
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSweptSphere;
-            probe.m_typeFlags = unk6C;
+            probe.m_typeFlags = typeFlags;
             probe.m_end = end;
             probe.m_start = start;
             return true;
@@ -437,7 +437,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
 /** cmCompiledMachineBank::ReadBlockProbe @ 0x82181AB0 | size: 0x240 */
 bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock* pBlock) {
     const char shape = ReadLetter<0x10>(tokenizer);
-    const int32_t unk6C = tokenizer.GetInt();
+    const int32_t typeFlags = tokenizer.GetInt();
     cmNodePort start, end, radius;
     switch (shape) {
         case '-': {
@@ -448,7 +448,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             probe.m_start = start;
             probe.m_end = end;
             probe.m_shape = cmProbe::kSegment;
-            probe.m_typeFlags = unk6C;
+            probe.m_typeFlags = typeFlags;
             return true;
         }
         case 'O': {
@@ -459,7 +459,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             probe.m_start = start;
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSphere;
-            probe.m_typeFlags = unk6C;
+            probe.m_typeFlags = typeFlags;
             return true;
         }
         case 'U': {
@@ -472,7 +472,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             probe.m_end = end;
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSweptSphere;
-            probe.m_typeFlags = unk6C;
+            probe.m_typeFlags = typeFlags;
             return true;
         }
         default:
