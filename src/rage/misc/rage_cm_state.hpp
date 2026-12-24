@@ -272,6 +272,10 @@ public:
         delete m_pOutput;
     }
 
+    // Empty in the original: an approach has no value of these types.
+    void EvaluatePointer(void** /*ppOut*/) override {}
+    void EvaluateBool(bool* /*pOut*/) override {}
+    void EvaluateInteger(int32_t* /*pOut*/) override {}
     void AllocateState() override;  // @ 0x82278A18
     void Update() override;         // @ 0x82278B90
     void RegisterPorts() override;  // @ 0x82262B20
