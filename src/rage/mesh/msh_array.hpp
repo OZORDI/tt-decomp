@@ -4,7 +4,7 @@
  *
  * The original has one copy of each function for every element type that needs it. The addresses of the copies:
  *
- *   element                 copy ctor   operator=   Init        Reallocate  Append      TakeOver
+ *   element                 CopyFrom    operator=   Init        Reallocate  Append      TakeOver
  *   int32_t                             0x8212DC18  0x82133EB8  0x821322B0  0x8212D078
  *   uint16_t                            0x8212FE60              0x8212F5C0
  *   mshPrimitive            0x8212D490              0x8212F3F0  0x8212D360              0x82131E18
@@ -26,7 +26,6 @@
 #pragma once
 
 #include <cstdint>
-#include <new>
 
 /** Array with 32-bit counts. Owns the elements unless the capacity is 0. */
 template <class T>
@@ -40,12 +39,7 @@ struct mshArray {
     mshArray() = default;
     explicit mshArray(int capacity) : m_pElements(new T[capacity]), m_capacity(capacity) {}
 
-    mshArray(const mshArray& other) : m_count(other.m_count), m_capacity(other.m_count) {
-        m_pElements = m_capacity != 0 ? new T[m_capacity] : nullptr;
-        for (int i = 0; i < m_count; ++i) {
-            m_pElements[i] = other.m_pElements[i];
-        }
-    }
+    mshArray(const mshArray& other) { CopyFrom(other); }
 
     ~mshArray() {
         if (m_capacity != 0) {
@@ -56,7 +50,7 @@ struct mshArray {
     mshArray& operator=(const mshArray& other) {
         if (this != &other) {
             this->~mshArray();
-            new (this) mshArray(other);
+            CopyFrom(other);
         }
         return *this;
     }
@@ -119,5 +113,15 @@ struct mshArray {
             m_pElements[i] = m_pElements[i + 1];
         }
         --m_count;
+    }
+
+private:
+    /** Takes copies of the elements, without spare capacity. What the array had before is not freed. */
+    void CopyFrom(const mshArray& other) {
+        m_count = m_capacity = other.m_count;
+        m_pElements = m_capacity != 0 ? new T[m_capacity] : nullptr;
+        for (int i = 0; i < m_count; ++i) {
+            m_pElements[i] = other.m_pElements[i];
+        }
     }
 };
