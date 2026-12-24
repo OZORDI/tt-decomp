@@ -12,7 +12,7 @@
 
 /** @ 0x82238D60 | size: 0x94 */
 netMessageTypeRegistry& netMessageTypeRegistry::Get() {
-    static netMessageTypeRegistry s_registry;
+    static netMessageTypeRegistry s_registry;   // @ 0x8271A860
     return s_registry;
 }
 
