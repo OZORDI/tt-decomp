@@ -17,6 +17,9 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "ai_player.hpp"
+#include "game/match/match_score.hpp"
+#include "player_char_data.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "anim/pcr_swing.hpp"
@@ -169,12 +172,12 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
     if (player->m_playMode != playMode
         && (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_CPU
             || pongPlayer_IsInAIBattle(player))) {
-        void* actionState = player->m_pActionState;
-        FieldAt<uint8_t>(actionState, 0x4E3) = 0;
-        FieldAt<float>(actionState, 0x4E4)   = g_kFloatZero;
-        FieldAt<uint8_t>(actionState, 0x3D)  = 0;
-        FieldAt<float>(actionState, 0x4E8)   = g_kFloatZero;
-        FieldAt<uint8_t>(actionState, 0x4E2) = 0;
+        aiPlayer* const ai = player->m_pActionState;
+        ai->m_unk4E3 = 0;
+        ai->m_reactionStart = 0.0f;
+        ai->m_hasReadyPosition = 0;
+        ai->m_reactionTime = 0.0f;
+        ai->m_isCatchPositionChosen = 0;
     }
 
     player->m_playMode = playMode;
@@ -244,8 +247,7 @@ void pongPlayer::UpdatePaddleMatrix() {
         return;
 
     const pongBlender* state = m_creature->m_blender;
-    void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->m_playerIndex));
-    const gdCrData* data = ReadGuestPtr<gdCrData>(record, 0x2C);
+    const gdCrData* const data = GetPlayerCharData(state->m_playerIndex).m_pCreature;
 
     vec3 matrix[4];
     data->m_attachments[gdCrData::ATTACHMENT_PADDLE]->GetPropMatrix(
@@ -267,7 +269,7 @@ bool pongPlayer_IsServing(const pongPlayer* player) {
     switch (g_gameLogicType) {
     case GAME_LOGIC_MATCH:
     case GAME_LOGIC_SPECTATOR:
-        return FieldAt<int32_t>(g_pMatchData, 0x128) == player->m_inputSlotIdx;
+        return static_cast<const MatchScore*>(g_pMatchData)->m_server == player->m_inputSlotIdx;
     case GAME_LOGIC_TRAINING: {
         const int32_t drill = static_cast<const gmLogicSwingPractice*>(g_pGameLogic)->m_drill;
         return player->m_inputSlotIdx == 0 && (drill == DRILL_SERVE_METER || drill == DRILL_SERVE_AIM);

@@ -8,6 +8,9 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/network/pong_net_tuning.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_message_ids.hpp"
@@ -20,7 +23,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pPongNet;               // @ 0x8271A328
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
 extern const float g_onFireTimes[];   // @ 0x825C76DC  {5, 10, 15}
@@ -109,7 +111,7 @@ plrSwingLogic::plrSwingLogic() {
  * isRunning and targetIntensity are not read.
  */
 void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_t slot, bool isDraining) {
-    if (!FieldAt<uint8_t>(g_pShell, 0x242))
+    if (!GameShell()->m_bClearStencil)
         return;
 
     const auto isFull = [this] { return m_focusMeter.m_value * kMeterScale == 1.0f && m_focusMeterGhost.m_value * kMeterScale == 1.0f; };
@@ -439,9 +441,8 @@ void pongPlayer_SendMovement(pongPlayer* player) {
                 player->m_movedMessageAmount = 0.0f;
                 PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
-                // +0x150 of the settings is a rate for each second.
-                const float rate = FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x04), 0x150);
-                player->m_movedMessageAmount = __builtin_fmaf(rate, FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x54),
+                const float rate = pongnet::PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
+                player->m_movedMessageAmount = __builtin_fmaf(rate, pongnet::PongNet::Get()->m_pMainClock->m_frameLength,
                                                               player->m_movedMessageAmount);
                 if (player->m_movedMessageAmount >= 1.0f) {
                     player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));

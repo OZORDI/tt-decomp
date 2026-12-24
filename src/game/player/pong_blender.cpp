@@ -7,6 +7,7 @@
  * anim/pong_blender_resource.cpp.
  */
 
+#include "game/match/post_point_mgr.hpp"
 #include "pong_blender.hpp"
 
 #include "anim/pcr_anim_blenders.hpp"
@@ -30,7 +31,6 @@ using namespace pongGuest;
 
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
-extern void*    g_pPostPointMgr;               // @ 0x8271A2FC
 sysParam g_optionNoDeferredSwings("nodeferredswings");  // @ 0x825C9FA8
 extern const QuatPose g_identityQuatPose;      // @ 0x825CB850
 extern uint32_t g_messageSinkCount;            // @ 0x825F3864
@@ -112,7 +112,7 @@ void pongBlender::Process(const pongMessage* message) {
         return;
     if (m_postPointBlender->IsStopped())
         return;
-    if (m_playerIndex != FieldAt<int32_t>(g_pPostPointMgr, 0x08))
+    if (m_playerIndex != g_pPostPointMgr->m_miniEmote.m_player)
         return;
     const int32_t index = m_postPointBlender->m_activeEmote;
     if (index >= 0)

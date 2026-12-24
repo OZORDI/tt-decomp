@@ -9,6 +9,7 @@
 
 #pragma once
 
+#include "game/pong_shell.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/table_dims.hpp"
@@ -197,7 +198,7 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongSwingTracker, m_position) == 0
 
 // ── Globals ──────────────────────────────────────────────────────────────
 class gdReplayMgr;
-extern void*    g_pShell;                 // @ 0x825EAB30  state number at +0x0C
+extern void*    g_pShell;                 // @ 0x825EAB30
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
 extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
@@ -226,6 +227,9 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player);                    // @ 
 
 inline gdGameData* MatchSlots() {
     return g_pGameData;
+}
+inline const pongShell* GameShell() {
+    return static_cast<const pongShell*>(g_pShell);
 }
 inline pongTableDims* TableDims() {
     return static_cast<pongTableDims*>(g_pTableDims);

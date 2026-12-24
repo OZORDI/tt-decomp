@@ -67,7 +67,7 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
  * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
 void pongPlayer::ProcessReplayInput() {
-    if (static_cast<const pongShell*>(g_pShell)->m_currentState == 10)
+    if (GameShell()->m_currentState == 10)
         return;
 
     const int32_t slot = m_inputSlotIdx;

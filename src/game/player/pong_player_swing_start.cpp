@@ -4,6 +4,9 @@
  */
 
 #include "ai_player.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "pong_blender.hpp"
 #include "plyr_intensity_mgr.hpp"
@@ -15,7 +18,6 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
-#include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
 
 #include <cmath>
@@ -25,7 +27,6 @@ extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by 
 using namespace pongGuest;
 
 extern void* g_pIntensityMgr;   // @ 0x8271A308
-extern void* g_pPongNet;        // @ 0x8271A328
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
 extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
 
@@ -37,7 +38,6 @@ namespace {
 
 constexpr float kStickHoldTime  = 0.65f;            // @ 0x825C8110
 constexpr float kMeterScale     = 0.001f;           // the meter goes up to 1000
-constexpr float kSecondsPerTick = 2.0050125e-08f;   // of the time base
 
 constexpr uint16_t kFlagHasHit      = 0x4000;       // the swing has a point of contact
 constexpr uint16_t kFlagFinal       = 0x8000;
@@ -103,9 +103,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         return;
     }
 
-    const int64_t ticks = static_cast<int64_t>(
-        __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    player->m_hitTiming.m_startSwingDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kSecondsPerTick);
+    player->m_hitTiming.m_startSwingDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     rage_DebugLog("pongPlayer::StartSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -117,9 +115,8 @@ void pongPlayer_StartSwing(pongPlayer* player) {
             shot->m_hitElapsedTime = hit->m_time;
             shot->m_ballPos = hit->m_position;
             shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
-            const void* swing = player->m_creature->m_blender->m_selectedSolver;
-            if (swing)
-                shot->m_isSpecialtySwing = (FieldAt<uint8_t>(swing, 0x158) & 0x10) != 0;
+            if (const pcrSwingSolver* const swing = player->m_creature->m_blender->m_selectedSolver)
+                shot->m_isSpecialtySwing = (swing->m_plan.m_flags & SwingPlan::kSpecialty) != 0;
         }
     }
     if (shot->m_isSpecialtySwing && shot->m_swingType < kFirstMeterSwing) {

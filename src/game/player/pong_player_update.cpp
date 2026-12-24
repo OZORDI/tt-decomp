@@ -6,6 +6,11 @@
  * names are from the debug strings.
  */
 
+#include "player_char_data.hpp"
+#include "game/screen_capture.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
+#include "game/match/match_timing.hpp"
 #include "anim/pcr_serve_blender.hpp"
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
@@ -27,7 +32,6 @@
 #include "graphics/fx_strings.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
-#include "rage/grc_setup_types.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/gd_char_emotion.hpp"
@@ -45,8 +49,6 @@ namespace rage { struct phCollider; }
 
 static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time limit for the serve
 
-extern void*    g_pPongNet;                // @ 0x8271A328
-extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
 extern void*    g_pAudioManager;           // @ 0x82606410
 extern uint8_t  g_isServeMeterRunning;     // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
@@ -60,7 +62,6 @@ extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* col
 
 namespace {
 
-constexpr float kTimeBasePeriod = 2.00501251e-08f;  // @ 0x8202D998  seconds of one tick
 constexpr float kSecondsPerClipFrame = 1.0f / 30.0f;  // @ 0x82079BB8
 constexpr int   kFootCount = 2;
 
@@ -74,7 +75,7 @@ const gdBallPredictData* BallPath() {
 }
 
 int32_t BallSampleCount() {
-    return FieldAt<int32_t>(BallPath(), 0x25A8);
+    return BallPath()->m_queue.m_ring.m_count;
 }
 
 /** 1 or 2 for the two players, counted on from the given id. */
@@ -101,9 +102,7 @@ void pongPlayer::Update1() {
         rage_DebugLog("pongPlayer::Update1() - player is not active");
         return;
     }
-    const int64_t ticks = static_cast<int64_t>(
-        __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    m_hitTiming.m_delay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
+    m_hitTiming.m_delay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     pongPlayer_UpdateServeAndHit(this);
 
     const int32_t controlMode = MatchSlots()->m_controlModes[m_inputSlotIdx];
@@ -122,7 +121,7 @@ void pongPlayer::Update1() {
     const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
                           && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
     const bool isRunning   = IsInPlay(this) && !m_isPointOver;
-    const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
+    const bool isUnseen    = isRunning && !GameShell()->m_bSkipRender && !g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (MatchSlots()->m_trainingType <= 0) {
         m_swingLogic.Update(isRunning, m_targetIntensity, m_inputSlotIdx, isUnseen);
     }
@@ -170,7 +169,7 @@ void pongPlayer::Update2() {
     const int32_t mode = m_playMode;
     const bool isAfterHit = mode == 1
                          && !(CanHitBall() && pongPlayer_GetSwingHitTime(this, &hitTime)
-                              && hitTime >= FieldAt<float>(g_pongMatchTiming, 0x30));
+                              && hitTime >= GetMatchTiming()->m_time);
     const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !m_creature->IsHoldingBall();
     const bool isFlagSet = isAfterHit || isBeforeServe;
     if (void* object = ReadGuestPtr<void>(GuestPtr<void>(m_creature->m_pInstance), 0x04)) {
@@ -191,15 +190,15 @@ void pongPlayer::Update2() {
  */
 void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
     const pongCreature* const creature = player->m_creature;
-    const void* const remote = player->m_pMessageHandler;
-    const bool isRemote = FieldAt<int32_t>(remote, 0x60) == 1;
-    const float now = FieldAt<float>(g_pongMatchTiming, 0x30);
+    const pongRemotePlayer* const remote = player->m_pMessageHandler;
+    const bool isRemote = remote->m_isActive == 1;
+    const float now = GetMatchTiming()->m_time;
 
     if (player->m_playMode == PLAY_MODE_RESTING) {
         if (isRemote) {
             const pongLocomotionController* const locomotion = creature->m_blender->m_locomotion;
             if (player->m_serveLockReason == 2 && locomotion->m_mode == 0
-                && locomotion->m_action == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
+                && locomotion->m_action == 3 && !remote->m_unk168) {
                 PostGameMessage(msgNet::kServeStartedResponse, MessageForPlayer(1, player) | 0x40, 0, nullptr);
             }
             return;
@@ -224,7 +223,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
         if (isRemote)
             return;
         if (const gdBallPredictSample* const contact = creature->m_blender->GetPlannedContact()) {
-            const float previous = FieldAt<float>(g_pongMatchTiming, 0x34);
+            const float previous = GetMatchTiming()->m_lastTime;
             if (contact->m_time > 0.0f && now >= contact->m_time && previous < contact->m_time) {
                 if (player->CanHitBall() && BallSampleCount() > 1) {
                     PostGameMessage(MessageForPlayer(3, player), 0xC0, 0, nullptr);
@@ -349,7 +348,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
         if (!player->m_creature)
             continue;
         const pongBlender* blender = player->m_creature->m_blender;
-        const gdCrData* data = ReadGuestPtr<gdCrData>(plrPlayerMgr_GetCharData(g_pGameData, blender->m_playerIndex), 0x2C);
+        const gdCrData* data = GetPlayerCharData(blender->m_playerIndex).m_pCreature;
         data->m_attachments[which]->GetPropMatrix(matrix, blender->m_skeleton);
     }
 
@@ -487,14 +486,14 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
     const int32_t level =
-        FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
+        GameShell()->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);
 }
 
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
-    if (!FieldAt<uint8_t>(g_pShell, 0x240))
+    if (!GameShell()->m_bClearColor)
         return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;
-    return !FieldAt<uint8_t>(g_pShell, 0x241)
+    return !GameShell()->m_bClearDepth
         && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
 }

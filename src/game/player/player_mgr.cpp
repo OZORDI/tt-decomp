@@ -89,7 +89,7 @@ bool IsReplay() {
 }
 
 bool HasPauseFlag() {
-    return FieldAt<uint8_t>(g_pShell, 0x240) != 0;
+    return GameShell()->m_bClearColor;
 }
 
 void PostLoaded(int slot, int32_t character) {
@@ -322,7 +322,7 @@ void plrPlayerMgr::UpdatePlayers(const bool* isEnabled, int count) {
             }
         }
     }
-    FieldAt<uint32_t>(g_pShell, 0x23C) = g_frameNumber;
+    static_cast<pongShell*>(g_pShell)->m_unk23C = g_frameNumber;
     for (int i = 0; i < count; ++i) {
         if (isEnabled[i] && m_pPlayers[i] != nullptr && !IsReplay()) {
             m_pPlayers[i]->Update2();

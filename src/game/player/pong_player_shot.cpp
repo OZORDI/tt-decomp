@@ -3,6 +3,9 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/network/pong_net_message_queue.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
 #include "rage/net_callback.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -17,7 +20,6 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_archetype.hpp"
-#include "rage/grc_setup_types.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/camera/pong_camera.hpp"
@@ -31,7 +33,6 @@ extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
 extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
-extern void*   g_pPongNet;            // @ 0x8271A328
 extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
@@ -264,13 +265,11 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
 
 /** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
 void pongPlayer_HitBall(pongPlayer* player) {
-    const float now = CallVirtual<float>(ReadGuestPtr<void>(g_pPongNet, 0x0C), 2);
+    const float now = pongnet::PongNet::Get()->m_pClocks[pongnet::kMatchClock]->GetTime();
     rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
                   pongnet::FormatTime(now));
 
-    const int64_t ticks = static_cast<int64_t>(
-        __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    player->m_hitTiming.m_hitDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
+    player->m_hitTiming.m_hitDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
 
     float hitTimeError = 0.0f;
     const int32_t slot = player->m_inputSlotIdx;

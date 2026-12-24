@@ -8,6 +8,7 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/match/match_timing.hpp"
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_serve_blender.hpp"
 #include "anim/pcr_swing_blender.hpp"
@@ -26,7 +27,7 @@ namespace {
 constexpr float kSecondsPerFrame = 1.0f / 30.0f;  // @ 0x82079BB8
 
 float MatchClock() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 vec3 AddVec(const vec3& a, const vec3& b) {

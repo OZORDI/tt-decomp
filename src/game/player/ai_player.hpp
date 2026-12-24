@@ -9,6 +9,7 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/match/match_score.hpp"
 #include "game/data/gd_ai_data_mgr.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
@@ -278,7 +279,7 @@ static_assert(sizeof(void*) != 4 || sizeof(aiPlayer) == 0xAB0, "aiPlayer layout"
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_catchPositions) == 0x530, "aiPlayer layout");
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_strengthX) == 0x4BC, "aiPlayer layout");
 
-extern void* g_pMatchData;              // @ 0x825EAB2C  points of the players at +4 and +8
+extern void* g_pMatchData;              // @ 0x825EAB2C  a MatchScore
 extern void* g_pPlayerMgr;              // @ 0x82606430  players at +0x74, the player of each slot at +0x84
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
@@ -323,8 +324,8 @@ inline pongPlayer* GetOpponent(const pongPlayer* player) {
 }
 
 inline int32_t aiPlayer::GetLead() const {
-    const int32_t first = pongGuest::FieldAt<int32_t>(g_pMatchData, 4);
-    const int32_t second = pongGuest::FieldAt<int32_t>(g_pMatchData, 8);
+    const int32_t first = static_cast<const MatchScore*>(g_pMatchData)->m_points[0];
+    const int32_t second = static_cast<const MatchScore*>(g_pMatchData)->m_points[1];
     return m_pPlayer->m_inputSlotIdx == 1 ? second - first : first - second;
 }
 

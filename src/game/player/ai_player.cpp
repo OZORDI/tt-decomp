@@ -7,6 +7,7 @@
 
 #include "ai_player.hpp"
 
+#include "game/match/match_timing.hpp"
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -32,7 +33,7 @@ gdBallPredictData* BallPath() {
 }
 
 float MatchTime() {
-    return FieldAt<float>(g_pongMatchTiming, 0x30);
+    return GetMatchTiming()->m_time;
 }
 
 }  // namespace
