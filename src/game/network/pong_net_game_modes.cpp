@@ -53,10 +53,7 @@ PongNetGameModeManager::~PongNetGameModeManager() {
 
 /** PongNetGameModeManager::SetState @ 0x8239DEF0 | size: 0x40 */
 bool PongNetGameModeManager::SetState(int state) {
-    if (!m_isActive) {
-        m_state = state;
-        m_isActive = true;
-    }
+    NetworkClient::SetState(state);
     return m_pCoordinator != nullptr && m_pCoordinator->SetState(state);
 }
 
@@ -74,10 +71,7 @@ bool PongNetGameModeManager::SendGamerUpdate(PongNetGameModeManager* manager, co
 
 /** PongNetGameModeManager::Reset @ 0x8239DF80 | size: 0x84 */
 void PongNetGameModeManager::Reset() {
-    if (m_isActive) {
-        m_state = NetworkClient::kNone;
-        m_isActive = false;
-    }
+    NetworkClient::Reset();
     m_mode = kNoMode;
     if (m_pCoordinator != nullptr) {
         m_pCoordinator->Reset();
