@@ -80,7 +80,14 @@ bool SpectatorNetworkClient::IsConnected(SpectatorNetworkClient* client, int con
  *   0x823CE4A8  InternalMessageRelay
  */
 void SpectatorNetworkClient::SendToSpectators(PongNetMessage& message, int flags) {
-    m_spectators.SendToReady(message, flags);
+    for (int i = 0; i < m_spectators.m_count; ++i) {
+        if (!m_spectators.IsReady(i))
+            continue;
+        // Unlike SinglesNetworkClient it looks up the connection a second time.
+        const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
+        if (connection != kNoConnection)
+            pongnet::SendMessage(connection, message, flags);
+    }
 }
 
 void SpectatorNetworkClient::ForgetMatchData() {

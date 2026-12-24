@@ -32,6 +32,8 @@ public:
     };
 
     int  Find(int connection) const;     // 4: @ 0x82397038, 2: @ 0x823CCF88
+    /** Whether a spectator is connected and has the match data. Inlined in the original. */
+    bool IsReady(int index) const;
     /** Connection to a spectator, kNoConnection unless it has the match data. Inlined in the original. */
     int  GetReadyConnection(int index) const;
     /** The last entry takes the place of the removed one. False if there is none. 4: @ 0x823970A8, 2: @ 0x823CCFF8 */
@@ -53,6 +55,11 @@ int NetSpectators<MaxSpectators>::Find(int connection) const {
         }
     }
     return kNotFound;
+}
+
+template <int MaxSpectators>
+bool NetSpectators<MaxSpectators>::IsReady(int index) const {
+    return GetReadyConnection(index) != kNoConnection;
 }
 
 template <int MaxSpectators>
