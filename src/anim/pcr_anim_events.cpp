@@ -38,7 +38,7 @@ int PlayerMask(const pcrAnimObserver* observer) {
 
 // ── pcrAnimEvent ────────────────────────────────────────────────────────────
 
-/** pcrAnimEvent::~pcrAnimEvent @ 0x820DE640 | size: 0x50 (body 0x820DE690, size 0x64) */
+/** pcrAnimEvent::~pcrAnimEvent @ 0x820DE690, deleting destructor @ 0x820DE640 | size: 0x64 */
 pcrAnimEvent::~pcrAnimEvent() {
     if (m_phaseCapacity != 0) {
         rage_free(m_phases);
@@ -79,7 +79,7 @@ bool pcrAnimEvent::FireIfPassed(pcrAnimObserver* observer, float previousPhase, 
 // ── Foot sounds ─────────────────────────────────────────────────────────────
 
 /** pcrAnimEventFootAud::~pcrAnimEventFootAud @ 0x820EBD48 | size: 0x5C */
-pcrAnimEventFootAud::~pcrAnimEventFootAud() = default;
+pcrAnimEventFootAud::~pcrAnimEventFootAud() {}
 
 /** pcrAnimEventFootAud::IsType @ 0x820EBBD8 | size: 0x58 */
 bool pcrAnimEventFootAud::IsType(uint32_t typeId) const {
@@ -304,11 +304,8 @@ void pcrAnimObserved::PostLoadChildren() {
 
 // ── pcrAnimObserver ─────────────────────────────────────────────────────────
 
-/** pcrAnimObserverHash::~pcrAnimObserverHash @ 0x820CF038 | size: 0x7C */
-pcrAnimObserverHash::~pcrAnimObserverHash() {
-    m_observedByClip.Clear();
-    rage_free(m_name);
-}
+/** pcrAnimObserverHash::~pcrAnimObserverHash @ 0x820CF038 | size: 0x7C. The tree goes first, it owns the events of the map. */
+pcrAnimObserverHash::~pcrAnimObserverHash() {}
 
 /** pcrAnimObserver::~pcrAnimObserver @ 0x820CF3A8 | size: 0x78 */
 pcrAnimObserver::~pcrAnimObserver() {
