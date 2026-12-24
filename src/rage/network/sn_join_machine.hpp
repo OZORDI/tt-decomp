@@ -94,7 +94,10 @@ private:
     class snSendingGamerData final : public State {
     public:
         const char* GetName() const override { return "SendingGamerData"; }   // [2] @ 0x823E01B8
-        hsmActiveLink* GetActiveLink() override { return &m_activeLink; }     // [8] @ 0x823E01D0
+        hsmActiveLink* GetActiveLink() override {                        // [8] @ 0x823E01D0
+            m_activeLink.m_pState = this;
+            return &m_activeLink;
+        }
         void Update(int time) override;                                  // [9] @ 0x823E01F8, called by 0x823E01C8
         void OnEnter() override;                                         // [14] @ 0x823E01E0
 

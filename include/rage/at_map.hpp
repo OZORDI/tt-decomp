@@ -158,7 +158,7 @@ public:
         return bucket;
     }
 
-    /** Does nothing to the value. False if there is no such key. */
+    /** Deletes the first entry with this key, but not what a pointer as the value refers to. False if there is none. */
     template <class Name> bool Remove(const Name& key) {
         if (m_bucketCount == 0) {
             return false;

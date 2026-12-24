@@ -186,18 +186,22 @@ void cmSampleCamMotorPlant::Apply(cmBlockUpdateData* /*pData*/) {
 
     cmMatrix34 head;
     head.Identity3x3();
-    head.m_aRows[3].x = getFloat(CAM_SLOT_CRANE_X);
-    head.m_aRows[3].y = getFloat(CAM_SLOT_CRANE_Y);
     head.m_aRows[3].z = getFloat(CAM_SLOT_CRANE_Z);
-    Rotate(&head, ph_BuildRotationMatrixZ, getFloat(CAM_SLOT_HEAD_ROLL));
-    Rotate(&head, ph_BuildRotationMatrixX, getFloat(CAM_SLOT_HEAD_TILT));
-    Rotate(&head, ph_BuildRotationMatrixY, getFloat(CAM_SLOT_CRANE_BEARING) + getFloat(CAM_SLOT_HEAD_BEARING));
+    head.m_aRows[3].y = getFloat(CAM_SLOT_CRANE_Y);
+    head.m_aRows[3].x = getFloat(CAM_SLOT_CRANE_X);
+    const float roll = getFloat(CAM_SLOT_HEAD_ROLL);
+    const float headBearing = getFloat(CAM_SLOT_HEAD_BEARING);
+    const float tilt = getFloat(CAM_SLOT_HEAD_TILT);
+    const float bearing = getFloat(CAM_SLOT_CRANE_BEARING) + headBearing;
+    Rotate(&head, ph_BuildRotationMatrixZ, roll);
+    Rotate(&head, ph_BuildRotationMatrixX, tilt);
+    Rotate(&head, ph_BuildRotationMatrixY, bearing);
 
     cmMatrix34 platform;
     platform.Identity3x3();
-    platform.m_aRows[3].x = getFloat(CAM_SLOT_PLATFORM_X);
-    platform.m_aRows[3].y = getFloat(CAM_SLOT_PLATFORM_Y);
     platform.m_aRows[3].z = getFloat(CAM_SLOT_PLATFORM_Z);
+    platform.m_aRows[3].y = getFloat(CAM_SLOT_PLATFORM_Y);
+    platform.m_aRows[3].x = getFloat(CAM_SLOT_PLATFORM_X);
     Rotate(&platform, ph_BuildRotationMatrixY, getFloat(CAM_SLOT_PLATFORM_BEARING));
 
     cmMatrix34 camera;
