@@ -170,4 +170,4 @@ void Quat_ClampEulers(float* quat, const float* lowEulers, const float* highEule
  * Limits x, y, z Euler angles. If one of them is within 5 degrees of a pole,
  * where the angles jump, the last ones are taken instead. @ 0x82137FD8
  */
-void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last, float tolerance);
+void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last);

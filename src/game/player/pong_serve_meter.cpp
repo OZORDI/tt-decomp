@@ -237,7 +237,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
 
         pongRecoveryState* const serve = player->m_creature->m_animBlock->m_pRecoveryState;
         const int32_t isLeft = ShotEntry(player->m_inputSlotIdx)->m_isServeMeterLeft != 0;
-        const int32_t contactCount = FindServeSet(serve, isLeft)->m_blends.m_count;
+        const int32_t contactCount = FindServeSet(serve, isLeft)->m_blends.GetCount();
         int32_t contact = 0;
         bool isFound = false;
         for (int32_t i = 0; i < contactCount && !isFound; ++i) {

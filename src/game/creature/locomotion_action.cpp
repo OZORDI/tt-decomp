@@ -208,13 +208,15 @@ float LocomotionController::GetTransitionPhase(int from, int to, float place) co
 struct LocomotionController::ActionUpdate {
     const LocomotionInput& input;
     LocomotionState*       state;     // the state that played when the update began
-    float                  maxTurn;   // largest changes in this step
-    float                  speedUp;
+    float                  timeStep;
+    float                  maxTurn;   // largest change of the heading in this step
+    float                  speedUp;   // largest changes of the magnitude in a second
     float                  slowDown;
 
     /** The magnitude of the state, moved towards a target. */
     float ApproachMagnitude(float target) const {
-        return Clamp(target, state->m_magnitude - slowDown, speedUp + state->m_magnitude);
+        return Clamp(target, __builtin_fmaf(-slowDown, timeStep, state->m_magnitude),
+                     __builtin_fmaf(speedUp, timeStep, state->m_magnitude));
     }
     bool HasTimeLeft(float time) const { return !(state->GetTimeRemaining() <= time); }
     /** True if a direction is more than a quarter turn away from the input. */
@@ -244,8 +246,7 @@ void LocomotionController::UpdateAction(float timeStep, const LocomotionInput* i
     const float turn = (own.m_turn >= 0.0f ? own.m_turn : any.m_turn) * kDegreesToRadians;
     const float speedUp = own.m_speedUp >= 0.0f ? own.m_speedUp : any.m_speedUp;
     const float slowDown = own.m_slowDown >= 0.0f ? own.m_slowDown : any.m_slowDown;
-    const ActionUpdate update = {*input, m_blender.m_state, turn * timeStep, speedUp * timeStep,
-                                 slowDown * timeStep};
+    const ActionUpdate update = {*input, m_blender.m_state, timeStep, turn * timeStep, speedUp, slowDown};
 
     // The original does not use the result of this call.
     float begin;

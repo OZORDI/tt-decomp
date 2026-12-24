@@ -15,6 +15,7 @@
 #include <cstdint>
 
 #include "anim_dof.hpp"
+#include "rage/at_array.hpp"
 #include "rage/data/resource_map.hpp"
 
 struct QuatPose;
@@ -44,8 +45,8 @@ struct AnimFrame {
     AnimFrame() = default;
     AnimFrame(const AnimFrame& other);                    // @ 0x8224AA68
     AnimFrame& operator=(const AnimFrame&) = delete;
-    /** For an object that was loaded as a resource. @ 0x8224AB00 */
-    explicit AnimFrame(const rage::ResourceMap& map);
+    /** For an object that was loaded as a resource. */
+    explicit AnimFrame(const rage::ResourceMap& map);     // @ 0x8224AB00
 
     virtual ~AnimFrame();                                 // [0] @ 0x822E1020 (body 0x8224ABD8)
     /** A new dof without a type and an id; nullptr for an unknown kind. */
@@ -350,11 +351,12 @@ struct AnimBoneWeightFilter {
 };
 
 /** A frame with the filter it is blended with; owns the filter. The original name is not known. */
-struct FilteredAnimFrame : AnimFrame {
+struct FilteredAnimFrame {
     FilteredAnimFrame() = default;
     explicit FilteredAnimFrame(const rage::ResourceMap& map);  // @ 0x820EB690
-    ~FilteredAnimFrame() override { delete m_filter; }  // body @ 0x820EB628
+    ~FilteredAnimFrame() { delete m_filter; }                  // @ 0x820EB628
 
+    AnimFrame             m_dofs;              // +0x00
     AnimBoneWeightFilter* m_filter = nullptr;  // +0x10
 };
 
@@ -397,38 +399,14 @@ void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int unuse
  */
 void AnimDof_CopyCallback(AnimDof* dof, AnimDof* other, float weight, int unused);
 
-/** Array with 16-bit sizes, as atArray stores it. */
-template <class T> struct AnimArray {
-    T*       m_data = nullptr;  // +0x00
-    uint16_t m_count = 0;       // +0x04
-    uint16_t m_capacity = 0;    // +0x06
-
-    AnimArray() = default;
-    AnimArray(T* data, uint16_t count, uint16_t capacity) : m_data(data), m_count(count), m_capacity(capacity) {}
-    /** Finds the entries again in a loaded resource; restoring them is left to the owner. */
-    explicit AnimArray(const rage::ResourceMap& map)
-        : m_data(m_data), m_count(m_count), m_capacity(m_capacity) {
-        rage::Relocate(m_data, map);
-    }
-
-    /** Sets the number of entries; an array that has none yet is allocated. @ 0x8240A250 */
-    void SetCount(uint32_t count) {
-        if (m_capacity == 0) {
-            m_capacity = static_cast<uint16_t>(count);
-            m_data = count != 0 ? new T[count] : nullptr;
-        }
-        m_count = static_cast<uint16_t>(count);
-    }
-};
-
 /**
  * Blends any number of frames into this one. When the weights are less than
  * 1 together, the frame's own pose gets the rest. The parameters without a
  * name are not read: the original was compiled for no filter and
  * AnimDof_BlendCallback. @ 0x8224BA28
  */
-void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
-                         const void*, const AnimArray<float>& weights, int, AnimDofBlendFn, int);
+void AnimFrame_BlendMany(AnimFrame* frame, const atArray<AnimFrame*>& others, AnimDofFilterFn,
+                         const void*, const atArray<float>& weights, int, AnimDofBlendFn, int);
 
 /** Function for AnimFrame_VisitDofs. */
 using AnimDofVisitFn = void (*)(AnimDof* dof, float weight, void* data);
