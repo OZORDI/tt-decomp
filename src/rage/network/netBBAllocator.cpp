@@ -12,7 +12,10 @@ namespace rage {
 
 /** netBBAllocator::~netBBAllocator @ 0x82239070 | size: 0x8C */
 netBBAllocator::~netBBAllocator() {
-    delete m_pHeap;
+    if (m_pHeap != nullptr) {
+        delete m_pHeap;
+        m_pHeap = nullptr;
+    }
 }
 
 /** netBBAllocator::CanAllocate @ 0x82238FF0 | size: 0x4C */

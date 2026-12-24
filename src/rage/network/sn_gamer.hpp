@@ -11,7 +11,10 @@ namespace rage {
 struct netBitBuffer;
 class snSessionManager;
 
-/** rage::snGamer, vtable @ 0x82073E64, size 0x1C0, destructor @ 0x823ED038. The game derives its own class from this one. */
+/**
+ * rage::snGamer, vtable @ 0x82073E64, size 0x1C0, destructor @ 0x823ED038.
+ * The game derives its own class from this one.
+ */
 class snGamer : public rlGamer {
 public:
     /** Data for the other consoles, sent when the gamer joins. */

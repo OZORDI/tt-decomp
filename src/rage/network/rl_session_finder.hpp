@@ -36,7 +36,7 @@ struct rlSessionDetail {
     int32_t m_filledPrivateSlots;   // +0x0C
     char m_name[kNameSize];         // +0x10  of the host; not initialised
     rlSessionInfo m_info;           // +0x20
-    rlSchema m_attributes = {};     // +0x80  the original only clears the first 12 bytes
+    rlSchema m_attributes;          // +0x80
 };
 
 /**
