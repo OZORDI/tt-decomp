@@ -232,7 +232,7 @@ fragDrawable::Unk124::~Unk124() {
 /** fragDrawable::fragDrawable @ 0x82124220 (was ph_4220) | size: 0xCC. The w of the first three rows is not set. */
 fragDrawable::fragDrawable()
     : m_pBound(nullptr), m_pExtraBoundMatrices(nullptr), m_extraBoundCount(0), m_bLoadsSkeleton(true),
-      m_pUnk124(nullptr) {
+      m_unk113(false), m_pUnk124(nullptr) {
     for (int row = 0; row < 3; ++row) {
         m_boundMatrix.row[row].x = row == 0 ? 1.0f : 0.0f;
         m_boundMatrix.row[row].y = row == 1 ? 1.0f : 0.0f;
