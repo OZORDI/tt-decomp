@@ -67,7 +67,7 @@ void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unu
     dof->BlendTo(other, weight);
 }
 
-/** AnimWeightSet(map), expanded inline in 0x822480B0 */
+/** AnimWeightSet(map), expanded inline in AnimBoneWeightFilter(map) */
 AnimWeightSet::AnimWeightSet(const rage::ResourceMap& map) {
     rage::Relocate(m_name, map);
     rage::Relocate(m_weights, map);
@@ -92,7 +92,7 @@ AnimBoneWeightFilter::AnimBoneWeightFilter(const rage::ResourceMap& map) {
 }
 
 /** FilteredAnimFrame(map) @ 0x820EB690 | size: 0x88 */
-FilteredAnimFrame::FilteredAnimFrame(const rage::ResourceMap& map) : AnimFrame(map), m_filter(m_filter) {
+FilteredAnimFrame::FilteredAnimFrame(const rage::ResourceMap& map) : m_dofs(map), m_filter(m_filter) {
     rage::Relocate(m_filter, map);
     if (m_filter != nullptr) {
         new (m_filter) AnimBoneWeightFilter(map);

@@ -227,9 +227,9 @@ void pcrSwingBlender::UpdatePose(const SwingPlan* plan) {
         return;
     }
 
-    plan->m_clips.Sample(m_previousPhase, m_phase, &m_frame, &m_blendFrame);
+    plan->m_clips.Sample(m_previousPhase, m_phase, &m_frame.m_dofs, &m_blendFrame.m_dofs);
     alignas(16) QuatPose pose = {};
-    AnimFrame_GetPose(&m_frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &pose);
+    AnimFrame_GetPose(&m_frame.m_dofs, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &pose);
     vec3 motion = { pose.m_translation[0], pose.m_translation[1], pose.m_translation[2], pose.m_translation[3] };
 
     if (m_phase > m_contactPhase && m_blendEndPhase < 1.0f) {
@@ -277,8 +277,7 @@ void pcrSwingBlender::PostEvents(const SwingPlan* plan) {
  *
  * The creature is at m_targetPosition when the clip starts, but may stand
  * elsewhere. The difference is made up for evenly until the contact. False
- * if there is nothing to correct. The original also works out the movement
- * up to the contact, without using it.
+ * if there is nothing to correct.
  */
 bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotion) const {
     if (!(m_contactPhase > 0.0f) || !(m_previousPhase < m_contactPhase) || !(m_phase > 0.0f)
@@ -289,6 +288,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
     // Clips are made for one side of the table.
     const bool isMirrored = MatchSlots()->m_unk40[m_playerIndex] == 0;
     vec3 motion = plan->m_clips.GetMotion(0.0f, m_previousPhase);
+    plan->m_clips.GetMotion(0.0f, m_contactPhase);  // the original does not use the result
     if (isMirrored) {
         motion = Negate(motion);
     }

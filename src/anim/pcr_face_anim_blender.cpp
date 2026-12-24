@@ -105,7 +105,7 @@ static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     }
 }
 
-/** Restores the key of a map; the map itself is restored by 0x820C2A58. */
+/** Restores the key of a map entry. */
 static void RestoreClipName(const rage::ResourceMap& map, const char*& name) {
     rage::Relocate(name, map);
 }

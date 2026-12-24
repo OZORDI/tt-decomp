@@ -416,7 +416,7 @@ void pcrJunkSwingBlender::Update() {
     }
 
     m_player.Update();
-    m_player.Sample(&m_frame);
+    m_player.Sample(&m_frame.m_dofs);
 
     const pcrJunkSwingData* const swing = m_swings[m_swingIndex];
     const float anticipation = swing->GetPhase(swing->m_anticipationFrame);

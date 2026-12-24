@@ -121,10 +121,10 @@ void UpdateJunkSwing(pongPlayerState* blender, ActionPhase* action) {
     if (blender->m_pLocomotion) {
         const float end = swing->GetBlendOutPhase();
         if (WasPassed(swing->GetPhase(), swing->GetPreviousPhase(), end))
-            StartMovementAfterClip(blender, &swing->m_frame);
+            StartMovementAfterClip(blender, &swing->m_frame.m_dofs);
     }
 
-    CopyFrame(FrameAt(blender, 0x20), &swing->m_frame);
+    CopyFrame(FrameAt(blender, 0x20), &swing->m_frame.m_dofs);
     action->m_isBlended    = !FieldAt<uint8_t>(blender, 0x13);
     action->m_phase        = swing->GetPhase();
     action->m_fadeOutStart = swing->GetBlendOutPhase();
@@ -158,7 +158,7 @@ bool UpdateSwing(pongPlayerState* blender, ActionPhase* action) {
         StartMovement(blender, &place, plan->m_entryPose);
     }
 
-    CopyFrame(FrameAt(blender, 0x20), &swing->m_frame);
+    CopyFrame(FrameAt(blender, 0x20), &swing->m_frame.m_dofs);
     action->m_isBlended = !FieldAt<uint8_t>(blender, 0x13) && !g_swingInFlightFlag;
     action->m_phase     = swing->m_phase;
     if (plan->m_snapshot.m_time > 0.0f) {

@@ -45,8 +45,8 @@ struct AnimFrame {
     AnimFrame() = default;
     AnimFrame(const AnimFrame& other);                    // @ 0x8224AA68
     AnimFrame& operator=(const AnimFrame&) = delete;
-    /** For an object that was loaded as a resource. @ 0x8224AB00 */
-    explicit AnimFrame(const rage::ResourceMap& map);
+    /** For an object that was loaded as a resource. */
+    explicit AnimFrame(const rage::ResourceMap& map);     // @ 0x8224AB00
 
     virtual ~AnimFrame();                                 // [0] @ 0x822E1020 (body 0x8224ABD8)
     /** A new dof without a type and an id; nullptr for an unknown kind. */
@@ -351,11 +351,12 @@ struct AnimBoneWeightFilter {
 };
 
 /** A frame with the filter it is blended with; owns the filter. The original name is not known. */
-struct FilteredAnimFrame : AnimFrame {
+struct FilteredAnimFrame {
     FilteredAnimFrame() = default;
     explicit FilteredAnimFrame(const rage::ResourceMap& map);  // @ 0x820EB690
-    ~FilteredAnimFrame() override { delete m_filter; }  // body @ 0x820EB628
+    ~FilteredAnimFrame() { delete m_filter; }                  // @ 0x820EB628
 
+    AnimFrame             m_dofs;              // +0x00
     AnimBoneWeightFilter* m_filter = nullptr;  // +0x10
 };
 
