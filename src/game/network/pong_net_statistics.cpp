@@ -9,7 +9,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_remote_player.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 namespace pongnet {
 
@@ -90,7 +90,7 @@ void WriteRows(Gamer* gamer, rage::rlStatsRow* const* rows, int count) {
 
 void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score, int32_t team) {
     writer.WriteRelativeScore(&GetSession(0)->GetOnlineSession(), gamer->GetId(), score, team);
-    nop_8240E6D0("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), team, score);
+    rage_DebugLog("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), team, score);
 }
 
 } // namespace pongnet

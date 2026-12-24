@@ -50,11 +50,11 @@ extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
 extern float g_cameraBallPos[4];             // @ 0x82619AE0
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
-extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
+extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [20] the speed of time
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
 float gdGameData_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
@@ -104,7 +104,7 @@ const cmVec4 kWorldUp = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
 /** The players are known by their side of the table; the first is the one that the game data tells. */
 int GetFirstPlayer() {
-    return g_pGameData->m_unk40[1];
+    return g_pGameData->m_bFarSide[1];
 }
 
 const pongPlayer* GetPlayer(int side) {
@@ -443,7 +443,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
             m_paddleOffsets[0] = GetPaddlePosition(first) - firstRoot;
             m_paddleOffsets[1] = GetPaddlePosition(second) - secondRoot;
         } else {
-            nop_8240E6D0("trying to setup a shot when players are invalid.  zeroing.  please see shot info");
+            rage_DebugLog("trying to setup a shot when players are invalid.  zeroing.  please see shot info just printed.\n");
             m_rootHeights[0] = 0.0f;
             m_rootHeights[1] = 0.0f;
             m_paddleOffsets[0] = {};
@@ -697,7 +697,7 @@ void CMtoCSAdapter::Update() {
     // The tunables.
     const int32_t inlineType = pInline->IsRunning() ? scene.m_type : -1;
     if (m_isMachineCamera) {
-        SelectTuning(ActiveCamera_GetShot(g_pMatchConfig), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
+        SelectTuning(ActiveCamera_GetShot(g_pActiveCamera), inlineType, scene.m_isNear, scene.m_isBack, scene.m_speed);
     } else {
         cmTuningDiff** const ppChosen = m_pCMCamera->m_pTuning->m_chosenDiffs.m_items;
         for (int i = 0; i < rage::cmDiffTuningSet::kMaxDiffs; i++) {

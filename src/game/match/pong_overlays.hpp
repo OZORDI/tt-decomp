@@ -21,7 +21,7 @@ public:
     bool OnDeactivate() override;           // [12] @ 0x82309958, shared code
     void OnUpdate() override;               // [16] @ 0x822FB2F0
     void OnDraw() override;                 // [18] @ 0x822FB3A0
-    void vfn_20() override;                 // [20] @ 0x822FB3B8  draws at once
+    void OnDrawOverlay() override;          // [20] @ 0x822FB3B8  draws at once
     virtual void LoadMovie();               // [23] @ 0x822FB258
 
     /** See hudShell::SetStatus. The overlay appears unless `animation` is -1. @ 0x822FB3D8 */
@@ -39,7 +39,7 @@ public:
     bool OnDeactivate() override;           // [12] @ 0x82309958, shared code
     void OnUpdate() override;               // [16] @ 0x82309970
     void OnDraw() override;                 // [18] @ 0x82309AB8
-    void vfn_20() override;                 // [20] @ 0x82309AF8  draws at once
+    void OnDrawOverlay() override;          // [20] @ 0x82309AF8  draws at once
     virtual void LoadMovie();               // [23] @ 0x823098C0
 
     /** See hudController::Show. Expanded inline in the original. */

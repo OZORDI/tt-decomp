@@ -139,7 +139,7 @@ struct grcLight {
     float       m_intensity;   // +0x30
     float       m_falloff;     // +0x34
     uint8_t     m_type;        // +0x38
-    bool        m_unk39;       // +0x39  makes the intensity negative for the shaders
+    bool        m_isNegative;  // +0x39  makes the intensity negative for the shaders
     bool        m_bIsNegative; // +0x3A  takes light away
     uint8_t     m_unk3B;       // +0x3B
 };

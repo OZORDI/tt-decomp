@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/drill/drill_internal.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 struct pongPlayer;
 extern bool pongPlayer_IsSpinTooEarly(const pongPlayer* player);  // @ 0x82194648
@@ -53,7 +54,7 @@ void pongDrillCharging::Update(float seconds) {
     m_timeLeft = previousTime - seconds;
     for (const float mark : kCountdown) {
         if (previousTime > mark && m_timeLeft <= mark) {
-            SendDrillMessage(msgAudio_kTimerBeep);
+            SendDrillMessage(msgAudio::kTimerBeep);
             break;
         }
     }
@@ -96,7 +97,7 @@ bool pongDrillCharging::IsFinished(uint8_t* pPassed) {
  * A miss also takes back what was charged for the shot.
  */
 void pongDrillCharging::Process(const uint16_t* pEvent) {
-    if (*pEvent == msgGame_kRobotShotBall) {
+    if (*pEvent == msgGame::kRobotShotBall) {
         return;
     }
     const bool wasMissReported = m_isMissReported;
@@ -140,9 +141,9 @@ void pongDrillCharging::IncreaseNumSuccesses(int count) {
 
     const bool reachedFullCharge = previousFullCharges < m_fullCharges;
     if (reachedFullCharge) {
-        PostGameMessagef(msgPlyr_kFocusMeterCharged, kSendNow | 1, "i", 0);
+        PostGameMessagef(msgPlyr::kFocusMeterCharged, kSendNow | 1, "i", 0);
     }
-    PostGameMessagef(msgTraining_kTrySuccessful, kSendNow, "i", reachedFullCharge ? 0 : 1);
+    PostGameMessagef(msgTraining::kTrySuccessful, kSendNow, "i", reachedFullCharge ? 0 : 1);
 }
 
 /** pongDrillCharging::UpdateRating @ 0x8210FED8 | size: 0x184 */

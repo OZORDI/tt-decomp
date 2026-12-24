@@ -97,7 +97,7 @@ public:
     void Use() override {}
     void Set(uint8_t playerIndex, float time) override;   // @ 0x823B6E50
 
-    alignas(4) uint16_t m_unk0C = 0;        // +0x0C
+    alignas(4) uint16_t m_pingMs = 0;       // +0x0C
 };
 
 /** SignalReadyToServeMessage — vtable @ 0x8206F6BC */
@@ -151,8 +151,8 @@ public:
     float   m_endPositionX = 0.0f;          // +0xD8  see pcrPlayback
     float   m_endPositionZ = 0.0f;          // +0xDC
     uint8_t m_playerIndex = 0xFF;           // +0xE0
-    uint8_t m_unkE1 = 0;                    // +0xE1
-    uint8_t m_transformIndex = 0xFF;        // +0xE2  see pongRecoveryState
+    uint8_t m_isInnerIdle = 0;              // +0xE1
+    uint8_t m_transformIndex = 0xFF;        // +0xE2  see pcrServeBlenderLayout
 };
 
 /** ServeFaultMessage — vtable @ 0x8206FB9C */
@@ -217,9 +217,9 @@ public:
     struct Vector { float x = 0.0f, y = 0.0f, z = 0.0f; };
 
     alignas(16) Vector m_position;          // +0x10
-    alignas(16) Vector m_unk20;             // +0x20
+    alignas(16) Vector m_input;             // +0x20
     alignas(16) uint8_t m_playerIndex = 0xFF;   // +0x30
-    bool m_unk31 = false;                   // +0x31
+    bool m_placesMarker = false;            // +0x31
 };
 
 /** PlayerStopMessage — vtable @ 0x8206F694 */
@@ -234,14 +234,14 @@ public:
 
     alignas(16) PlayerMovementMessage::Vector m_position;   // +0x10
     alignas(16) uint8_t m_playerIndex = 0xFF;   // +0x20
-    bool m_unk21 = false;                   // +0x21
+    bool m_placesMarker = false;            // +0x21
 };
 
 // ── swing ───────────────────────────────────────────────────────────────────
 
 /**
  * Swing plan of a player, copied from the selected swing slot (+0x20) of the
- * player state.
+ * blender.
  */
 struct alignas(16) netSwingPlan {
     static constexpr int kClipCount = 3;
@@ -282,8 +282,8 @@ public:
     int16_t  m_updateCount = -1;            // +0x174  of the hit data the plan is based on
     uint8_t  m_playerIndex = 0xFF;          // +0x176
     pongnet_misc::TimedBitSet m_predictionBits;           // +0x178
-    uint8_t  m_swingSlot = 0xFF;            // +0x184  of the player state, 0..4
-    uint8_t  m_unk185 = 0xFF;               // +0x185  +0xAC of the player state
+    uint8_t  m_swingSlot = 0xFF;            // +0x184  of the blender, 0..4
+    uint8_t  m_swingSelectResult = 0xFF;    // +0x185  +0xAC of the blender
     bool     m_hasPredictionBits = false;   // +0x186  set by SpectatorNetworkClient
 
 private:

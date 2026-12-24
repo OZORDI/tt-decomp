@@ -136,7 +136,7 @@ public:
     bool              m_hasCrowd = false;            // +0x05
     bool              m_unk06 = false;               // +0x06
     bool              m_isDeepRally = false;         // +0x07  the current rally has reached the threshold
-    float             m_unk08 = 0.0f;                // +0x08  pongAudioIntensityView::m_unk8C at the last point
+    float             m_lastDeepRally = 0.0f;        // +0x08  pongAudioIntensityView::m_unk8C at the last point
     bool              m_hasTouchedTableEdge = false;  // +0x0C  the last shot
     int32_t           m_numEmoteChants = 0;          // +0x10
     int32_t           m_unk14 = 0;                   // +0x14

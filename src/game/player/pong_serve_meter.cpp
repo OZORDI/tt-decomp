@@ -20,10 +20,10 @@ using namespace pongGuest;
 
 extern hudFlashBase* g_pMatchHud;      // @ 0x82606610
 extern void*         g_pTrainingHud;   // @ 0x82606614
-extern int32_t       g_unk8271A834;    // @ 0x8271A834
+extern int32_t       g_flashLockCount;  // @ 0x8271A834
 
 
-extern int32_t g_unk82606580;          // @ 0x82606580
+extern int32_t g_postHitVelocityCalls;  // @ 0x82606580
 
 namespace {
 
@@ -43,7 +43,7 @@ const void* CharacterStats(const pongPlayer* player) {
 }
 
 /** The first serve for the wanted side, null when there is none. */
-const pcrServeData* FindServeSet(const pongRecoveryState* serve, int32_t isLeft) {
+const pcrServeData* FindServeSet(const pcrServeBlenderLayout* serve, int32_t isLeft) {
     const uint32_t* const sets = GuestPtr<uint32_t>(FieldAt<uint32_t>(serve, 0x1C));
     const int32_t count = FieldAt<uint16_t>(serve, 0x20);
     for (int32_t i = 0; i < count; ++i) {
@@ -83,7 +83,7 @@ void pongServeMeter::Update(bool isFull) {
     if (m_isIdle)
         return;
     m_speed = GetSpeed(m_turnCount);
-    m_unk20 = 1;
+    m_isUpdated = 1;
     m_speed = static_cast<float>(Clamp(m_speed, 0.0, kMaxSpeed));
     m_riseTimeLeft -= m_speed * g_timeManager.m_realFrameTime;
 
@@ -140,7 +140,7 @@ void pongServeMeter::Stop() {
     if (isLocked)
         hud->UnlockFlash();
     if (!isTraining)
-        --g_unk8271A834;
+        --g_flashLockCount;
 }
 
 /**
@@ -172,14 +172,14 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
     const void* stats = CharacterStats(player);
     pongServeMeter* const meter = player->m_pServeMeter;
     if (!meter->m_isPrepared) {
-        if (player->m_unk19C0)
-            player->m_unk19A8 = 1.0f - FieldAt<float>(stats, 0x88);
-        else if (player->m_unk19C1)
-            player->m_unk19A8 = 1.0f - FieldAt<float>(stats, 0x8C);
-        else if (player->m_unk19C2)
-            player->m_unk19A8 = 1.0f - FieldAt<float>(stats, 0x90);
-        else if (player->m_unk19C3)
-            player->m_unk19A8 = 1.0f - FieldAt<float>(stats, 0x94);
+        if (player->m_isSpinUpPressed)
+            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x88);
+        else if (player->m_isSpinDownPressed)
+            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x8C);
+        else if (player->m_isSpinLeftPressed)
+            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x90);
+        else if (player->m_isSpinRightPressed)
+            player->m_serveSpinFactor = 1.0f - FieldAt<float>(stats, 0x94);
         meter->m_isPrepared = 1;
         meter->m_difficulty = static_cast<float>(Clamp(1.0f - FieldAt<float>(stats, 0x68), 0.0, 1.0));
     } else {
@@ -189,13 +189,13 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
             meter->m_fillTime = __builtin_fmaf(1.0f / speed, meter->m_riseTime, meter->m_fillTime);
         }
         const float step = g_cm_frameTime;
-        Float_Approach(&player->m_unk19C8, 100.0f, 100.0f / player->m_pServeMeter->m_fillTime, step);
-        Float_Approach(&player->m_unk19D0, 5.0f, 50.0f, step);
-        ShotEntry(player->m_inputSlotIdx)->m_unk13C = player->m_unk19C8 * 0.01f;  // @ 0x825C8078
+        Float_Approach(&player->m_serveSpin, 100.0f, 100.0f / player->m_pServeMeter->m_fillTime, step);
+        Float_Approach(&player->m_spinWheelSpeed, 5.0f, 50.0f, step);
+        ShotEntry(player->m_inputSlotIdx)->m_serveSpinFraction = player->m_serveSpin * 0.01f;  // @ 0x825C8078
     }
-    if (player->m_unk19C0 || player->m_unk19C1 || player->m_unk19C2 || player->m_unk19C3) {
-        if (player->m_unk1984 < 5.0f)
-            player->m_unk1984 += g_cm_frameTime;
+    if (player->m_isSpinUpPressed || player->m_isSpinDownPressed || player->m_isSpinLeftPressed || player->m_isSpinRightPressed) {
+        if (player->m_serveSpinTime < 5.0f)
+            player->m_serveSpinTime += g_cm_frameTime;
     }
 }
 
@@ -209,14 +209,14 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
 void pongPlayer_UpdateServe(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     const void* stats = CharacterStats(player);
-    if (player->m_unk19CC < kPrepareTime) {
-        player->m_unk19CC += g_cm_frameTime;
+    if (player->m_serveDelay < kPrepareTime) {
+        player->m_serveDelay += g_cm_frameTime;
     } else {
         pongShot* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
             const uint8_t isPending = 0;
-            pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_deferredCall), &isPending);
+            pongSync_SetByte(reinterpret_cast<gdGameData::NotifiedFlag*>(&player->m_isServeStarted), &isPending);
         }
     }
     vec3 angularVelocity;
@@ -235,13 +235,13 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         shot->m_serveMeterValue = meterValue;
         shot->m_hitForce = static_cast<float>(Clamp(meterValue, 0.2f, 1.0));
 
-        pongRecoveryState* const serve = player->m_creature->m_animBlock->m_pRecoveryState;
+        pcrServeBlenderLayout* const serve = player->m_creature->m_blender->m_pServeBlender;
         const int32_t isLeft = ShotEntry(player->m_inputSlotIdx)->m_isServeMeterLeft != 0;
         const int32_t contactCount = FindServeSet(serve, isLeft)->m_blends.GetCount();
         int32_t contact = 0;
         bool isFound = false;
         for (int32_t i = 0; i < contactCount && !isFound; ++i) {
-            nop_8240E6D0("Trying out serve contact pos %d");
+            rage_DebugLog("Trying out serve contact pos %d");
             const vec3 local = FindServeSet(serve, isLeft)->GetBallContactPosition(i);
             const float* place = MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx);
             vec3 position;
@@ -254,17 +254,17 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
             vec3 spin, velocity;
             pongBallHitData::GetAngularVelocity(&entry->m_spinAxis, &spin, entry, true);
-            g_unk82606580 = 0;
+            g_postHitVelocityCalls = 0;
             isFound = ShotHeader(player->m_inputSlotIdx)->FindServe(&entry->m_ballPos,
                                         &entry->m_worldTargetPos, &spin, &velocity,
-                                        entry->m_serveMeterValue, entry->m_unk13C);
+                                        entry->m_serveMeterValue, entry->m_serveSpinFraction);
             entry->m_serveHitVelocity = velocity;
             entry->m_serveHitAngularVelocity = spin;
             contact = i;
         }
         ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 1;
         ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
-        serve->m_transformIndex = contact;
+        serve->m_blend = contact;
         return;
     }
     if (ShotHeader(player->m_inputSlotIdx)->m_isServeReady) {
@@ -273,9 +273,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         return;
     }
 
-    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_unk1C0),
-                      FieldAt<float>(stats, 0x9C), player->m_playMode == 4,
-                      MatchSlots()->m_unk40[player->m_inputSlotIdx], shot->m_swingType == 3);
+    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
+                      FieldAt<float>(stats, 0x9C), player->m_playMode == PLAY_MODE_WAITING,
+                      MatchSlots()->m_bFarSide[player->m_inputSlotIdx], shot->m_swingType == 3);
     static_cast<pongSwingTracker*>(player->m_pSwingTracker)->ApplyAim(
         &FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 }

@@ -35,7 +35,7 @@ public:
 
     SpeedRequest m_requests[kSpeedRequestCount];    // +0x00
     bool  m_isTimeWarp;                 // +0x24
-    float m_unk28;                      // +0x28  seconds since Reset
+    float m_elapsedTime;                // +0x28  seconds since Reset
     float m_realTime;                   // +0x2C  the same, at normal speed
     float m_time;                       // +0x30  the time of the match
     float m_lastTime;                   // +0x34  m_time one frame ago

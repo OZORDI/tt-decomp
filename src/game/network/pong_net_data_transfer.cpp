@@ -38,7 +38,7 @@ void SendRequestedData(NetDataRequestQueue& requests) {
 void ReceiveDataFailure(NetDataQuery& query, rage::netBitBuffer& buffer) {
     const PooledMessage<DataRequestFailedMessage> message;
     message->Read(buffer);
-    if (query.m_unk214 != 0) {
+    if (query.m_requestState != 0) {
         query.m_result = NetDataQuery::kFailed;
     }
 }
@@ -46,7 +46,7 @@ void ReceiveDataFailure(NetDataQuery& query, rage::netBitBuffer& buffer) {
 void ReceiveData(NetDataQuery& query, rage::netBitBuffer& buffer) {
     constexpr int kWaitingForData = 2;
 
-    if (query.m_unk214 != kWaitingForData) {
+    if (query.m_requestState != kWaitingForData) {
         return;
     }
     const PooledMessage<DataSendMessage> message;

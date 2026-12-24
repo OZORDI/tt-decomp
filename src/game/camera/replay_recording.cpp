@@ -14,7 +14,7 @@
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second,
                                              //               [20] the pace of the game
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
 
@@ -98,7 +98,7 @@ void gdReplayMgr::PurgeReplaySampleBallAfterTime(float time) {
         pongLerpPoint_RemoveAt(&m_ball.m_ring, m_ball.m_ring.m_count - 1);
         dropCount++;
     }
-    nop_8240E6D0("gdReplayMgr::PurgeReplaySampleBallAfterTime(%f) - dropped %d samples", time, dropCount);
+    rage_DebugLog("gdReplayMgr::PurgeReplaySampleBallAfterTime(%f) - dropped %d samples", time, dropCount);
 }
 
 /** gdReplayMgr::RecordBallPoint @ 0x821CD0F8 | size: 0x6C (was util_D0F8) */

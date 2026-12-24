@@ -9,7 +9,7 @@
 
 #include "rage/fiAssetManager.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -54,7 +54,7 @@ void gdAssetRootMgr::AddRoot(const char* path) {
 /** gdAssetRootMgr::AddLoader @ 0x822123F0 | size: 0xBC */
 void gdAssetRootMgr::AddLoader(gdAssetLoader* loader) {
     if (FindLoader(loader) != -1) {
-        rage_debugLog("attempting to add a loader that is already in list");
+        rage_DebugLog("attempting to add a loader that is already in list");
         return;
     }
     bool isAdded = false;
@@ -77,7 +77,7 @@ void gdAssetRootMgr::LoadRoots() {
             continue;
         }
         const char* const path = m_roots[i]->m_path.m_pText;
-        rage_debugLog("gdAssetRootMgr: loading \"%s\"", path);
+        rage_DebugLog("gdAssetRootMgr: loading \"%s\"", path);
         for (int k = 0; k < m_loaders.GetCount(); ++k) {
             if (m_loaders[k] != nullptr) {
                 m_loaders[k]->LoadRoot(path);
@@ -166,18 +166,18 @@ gdAssetData* gdAssetDataMgr::GetAsset(AssetId id) const {
             return file->m_assets[position];
         }
     }
-    rage_debugLog("received invalid asset ID in %s", m_pClassName);
+    rage_DebugLog("received invalid asset ID in %s", m_pClassName);
     return nullptr;
 }
 
 /** gdAssetDataMgr::LoadRoot @ 0x82212A60 | size: 0x168 */
 void gdAssetDataMgr::LoadRoot(const char* root) {
     if (m_files.GetCount() >= kMaxFiles) {
-        rage_debugLog("did not load, hit maximum file count (%d) on root \"%s\"", kMaxFiles, root);
+        rage_DebugLog("did not load, hit maximum file count (%d) on root \"%s\"", kMaxFiles, root);
         return;
     }
     if (FindFile(root) != -1) {
-        rage_debugLog("%s: attempting to load %s\\%s.%s again from root %s", m_pClassName, m_folder.m_pText, m_name.m_pText,
+        rage_DebugLog("%s: attempting to load %s\\%s.%s again from root %s", m_pClassName, m_folder.m_pText, m_name.m_pText,
                       m_extension.m_pText, root);
         return;
     }
@@ -189,7 +189,7 @@ void gdAssetDataMgr::LoadRoot(const char* root) {
         g_assetManager.m_folderDepth -= 2;
     }
     if (!exists) {
-        rage_debugLog("%s: %s\\%s.%s not found in root %s", m_pClassName, m_folder.m_pText, m_name.m_pText, m_extension.m_pText, root);
+        rage_DebugLog("%s: %s\\%s.%s not found in root %s", m_pClassName, m_folder.m_pText, m_name.m_pText, m_extension.m_pText, root);
         return;
     }
     gdAssetDataFile* const file = CreateFile();
@@ -197,13 +197,13 @@ void gdAssetDataMgr::LoadRoot(const char* root) {
     // The root is not on the stack of folders any more.
     file->Load(root, m_folder.m_pText, &m_name, &m_extension);
     OnRootLoaded(root);
-    rage_debugLog("%s: loaded data file in root %s", m_pClassName, root);
+    rage_DebugLog("%s: loaded data file in root %s", m_pClassName, root);
 }
 
 /** gdAssetDataMgr::UnloadRoot @ 0x82212BC8 | size: 0xFC — the file stays in the list. */
 void gdAssetDataMgr::UnloadRoot(const char* root) {
     if (!m_bIsInitialized) {
-        rage_debugLog("attempting to unload root \"%s\" before initializing manager %s", root, m_pClassName);
+        rage_DebugLog("attempting to unload root \"%s\" before initializing manager %s", root, m_pClassName);
         return;
     }
     for (int i = 0; i < m_files.GetCount(); ++i) {
@@ -225,7 +225,7 @@ void gdAssetDataMgr::UnloadRoot(const char* root) {
 int gdAssetDataMgr::FindFile(const char* root, int first) const {
     const int count = m_files.GetCount();
     if (count != 0 && first >= count) {
-        rage_debugLog("attempting to use invalid starting index: %d (max %d)", first, count);
+        rage_DebugLog("attempting to use invalid starting index: %d (max %d)", first, count);
         return -1;
     }
     for (int i = first; i < count; ++i) {

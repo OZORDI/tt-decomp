@@ -4,7 +4,7 @@
  */
 #include "rage_cm_operator_list.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 
@@ -218,7 +218,7 @@ void cmCachedOperatorList::Evaluate() {
             case CM_DIM_VECTOR:  pOperator->EvaluateVector(&value.m_vector); break;
             case CM_DIM_POINTER: pOperator->EvaluatePointer(&value.m_pointer); break;
             default:
-                nop_8240E6D0("Invalid operator type for cached operator: %d", pOperator->m_outputType);
+                rage_DebugLog("Invalid operator type for cached operator: %d", pOperator->m_outputType);
                 break;
         }
     }

@@ -163,7 +163,7 @@ void gmPracticeTarget::Load() {
 /** gmPracticeTarget::gmPracticeTarget @ 0x82112B58 | size: 0x114 */
 gmPracticeTarget::gmPracticeTarget() {
     m_sortKey = 0.0f;
-    m_unk08 = 0;
+    m_lod = 0;
     m_lightGroup = -1;
     m_pOrder = new randomOrder;
     UpdateAreas();
@@ -187,7 +187,7 @@ gmPracticeTarget::~gmPracticeTarget() {
 void gmPracticeTarget::Show() {
     if (m_isVisible && m_isEnabled) {
         m_sortKey = 0.0f;
-        m_unk08 = 0;
+        m_lod = 0;
         pongDrawBucket_AddEntry(g_pDrawBucketManager, static_cast<pongRenderable*>(this), 4);
     }
 }

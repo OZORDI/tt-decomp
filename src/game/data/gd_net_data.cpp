@@ -11,7 +11,7 @@
 #include "xml_enum_types.hpp"
 
 extern pongTableDims* g_pGlobalClock;                   // @ 0x8271A304
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -109,7 +109,7 @@ void gdNetDataMgr::SelectNet() const {
         gdAssetData* const asset = g_pNetDataMgr->GetAsset(id);
         g_pGlobalClock->m_pNet = static_cast<const gdNetData*>(asset);      // a dynamic_cast in the original
     } else {
-        rage_debugLog("Net data for table: %s is missing! Update tune/tables/net.xml to include this!",
+        rage_DebugLog("Net data for table: %s is missing! Update tune/tables/net.xml to include this!",
                       g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pTableName);
     }
 }

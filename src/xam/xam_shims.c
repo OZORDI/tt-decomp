@@ -34,7 +34,7 @@ int32_t ExGetXConfigSetting(uint32_t category, uint32_t setting, void* value,
 }
 
 /** There is no XEX header, so no privilege bit is set. @ 0x82585DBC */
-int xe_XexCheckEcutablePrivilege_5DBC(uint32_t privilege)
+int XexCheckExecutablePrivilege(uint32_t privilege)
 {
     (void)privilege;
     return 0;
@@ -57,10 +57,10 @@ static void PrintWide(const uint16_t* text)
  * Prints the message and answers with the first button at once. An overlapped
  * call would need its completion reported, which is not implemented, so it fails.
  */
-uint32_t xam_XamShowMessageBoxUIEx_5CEC(uint32_t user, const uint16_t* title,
-                                        const uint16_t* text, uint32_t buttonCount,
-                                        const uint16_t* const* buttons, uint32_t focusedButton,
-                                        uint32_t flags, uint32_t* pressedButton, void* overlapped)
+uint32_t XamShowMessageBoxUIEx(uint32_t user, const uint16_t* title,
+                               const uint16_t* text, uint32_t buttonCount,
+                               const uint16_t* const* buttons, uint32_t focusedButton,
+                               uint32_t flags, uint32_t* pressedButton, void* overlapped)
 {
     (void)user;
     (void)buttonCount;

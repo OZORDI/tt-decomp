@@ -17,11 +17,11 @@
 #include "pong_camera.hpp"
 
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr
-extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
+extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
 extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
-extern "C" void nop_8240E6D0(const char* format, ...);    // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);    // debug text, compiled out
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
 
@@ -62,7 +62,7 @@ inline bool IsCameraPosZ() {
 
 /** The player at the end of the table with the camera, or the other one. */
 inline int GetPlayerByDistance(bool isNear) {
-    const int playerPosZ = g_pGameData->m_unk40[0] == 0;
+    const int playerPosZ = g_pGameData->m_bFarSide[0] == 0;
     return IsCameraPosZ() == isNear ? playerPosZ : playerPosZ == 0;
 }
 
@@ -74,7 +74,7 @@ inline const cmVec4& GetPlayerPosition(int slot) {
     return FieldAt<cmVec4>(GetPlayer(slot), 0x70);
 }
 inline const cmVec4& GetPaddlePosition(int slot) {
-    return static_cast<const pongPaddle*>(GetPlayer(slot)->m_pLocoState2)->m_matrix.m_aRows[3];
+    return static_cast<const pongPaddle*>(GetPlayer(slot)->m_pPaddle)->m_matrix.m_aRows[3];
 }
 
 inline const pongTableDims& GetTable() {
@@ -83,7 +83,7 @@ inline const pongTableDims& GetTable() {
 
 /** Both have the last of the three stages of "on fire". */
 inline bool AreBothPlayersOnFire() {
-    return g_pGameData->m_unkAC[0][2].m_isSet && g_pGameData->m_unkAC[1][2].m_isSet;
+    return g_pGameData->m_onFire[0][2].m_isSet && g_pGameData->m_onFire[1][2].m_isSet;
 }
 
 /** 0 up to but not including 1, from one of the generators of the game: value and carry. */

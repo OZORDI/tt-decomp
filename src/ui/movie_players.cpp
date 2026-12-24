@@ -30,7 +30,7 @@ extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
 extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);      // @ 0x822E3B38
 extern void grcViewport_Apply();                // @ 0x82152E30
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 // ── Libraries ────────────────────────────────────────────────────────────────
 
@@ -198,13 +198,13 @@ void pongXMVMovie::Load() {
     m_isPlaying = false;
     D3DDevice* const device = g_pD3DDevice;
     const bool wasRenderThreadRunning = PauseRenderThread();
-    rage_debugLog("Loading Movie: %s", m_fileName);
+    rage_DebugLog("Loading Movie: %s", m_fileName);
     const int32_t result = XMVPlayer_CreateFromFile(device, m_fileName, &m_pPlayer);
     if (wasRenderThreadRunning) {
         StartRenderThread();
     }
     if (result < 0) {
-        rage_debugLog("[%x] Could not create xmv player from file: %s", result, m_fileName);
+        rage_DebugLog("[%x] Could not create xmv player from file: %s", result, m_fileName);
         m_pPlayer = nullptr;
         return;
     }
@@ -243,7 +243,7 @@ void pongXMVMovie::Unload() {
     if (wasRenderThreadRunning) {
         StartRenderThread();
     }
-    rage_debugLog("Unloaded Movie: %s", m_fileName);
+    rage_DebugLog("Unloaded Movie: %s", m_fileName);
 }
 
 /** pongXMVMovie::Play @ 0x82317258 | size: 0x50 */
@@ -403,7 +403,7 @@ pongBinkMovie::~pongBinkMovie() {
 
 /** pongBinkMovie::Load @ 0x82317838 | size: 0x168 */
 void pongBinkMovie::Load() {
-    rage_debugLog("Loading BINK Movie: %s", m_fileName);
+    rage_DebugLog("Loading BINK Movie: %s", m_fileName);
     m_pFile = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, m_fileName, "bik", 0, 1));
     if (m_pFile == nullptr) {
         return;
@@ -431,7 +431,7 @@ void pongBinkMovie::Load() {
 
 /** pongBinkMovie::Unload @ 0x823179A0 | size: 0x70 */
 void pongBinkMovie::Unload() {
-    rage_debugLog("Unloading BINK Movie: %s", m_fileName);
+    rage_DebugLog("Unloading BINK Movie: %s", m_fileName);
     Stop();
     if (m_pFile != nullptr) {
         if (m_isOverridingUserMusic) {

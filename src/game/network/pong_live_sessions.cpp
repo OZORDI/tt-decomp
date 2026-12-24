@@ -2,6 +2,7 @@
  * pong_live_sessions.cpp — finding, opening, joining and leaving the sessions of the game
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_live_manager.hpp"
 
 #include "game/pong_controls.hpp"
@@ -19,7 +20,7 @@
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 sysParam g_forceSyslink("forcesyslink");                 // @ 0x825D0FDC
 
@@ -57,7 +58,7 @@ void pongLiveManager::FindSessions(int controller, const rage::rlSchema& query) 
     constexpr int kInterval = 500, kAttempts = 10;
 
     if (m_finder.IsSearching()) {
-        nop_8240E6D0("FindSessions: last find is still pending...");
+        rage_DebugLog("FindSessions: last find is still pending...");
         return;
     }
     Gamer* const gamer = GetGamer(controller);
@@ -107,14 +108,14 @@ void pongLiveManager::HostSession(int controller, const pongMatchProperties& pro
 
 /** pongLiveManager::JoinSession @ 0x823AD730 | size: 0x1DC */
 void pongLiveManager::JoinSession(const rage::rlSessionInfo& info, int controller, bool isPrivate, bool isRanked) {
-    nop_8240E6D0("Requesting to join game session...");
+    rage_DebugLog("Requesting to join game session...");
     Gamer* const gamer = GetGamer(controller);
     const SessionKind kind;
     GetNetSession(kMatchSession)->GuestCreate(gamer, kind.m_type, info, kind.m_flags, isRanked);
     const int32_t variation = pongnet::GetGamerValue(gamer, pongnet::kGamerVariation);
     const int32_t character = pongnet::GetGamerValue(gamer, pongnet::kGamerCharacter);
-    nop_8240E6D0("Local gamer %s (index = %d) joining %s game session with characterId = %d,%d", gamer->GetName(),
-                 controller, isRanked ? "RANKED" : "STANDARD", character, variation);
+    rage_DebugLog("Local gamer %s (index = %d) joining %s game session with characterId = %d,%d", gamer->GetName(),
+                  controller, isRanked ? "RANKED" : "STANDARD", character, variation);
     const rage::netBitBuffer* const data = gamer->GetData();
     GetNetSession(kMatchSession)
         ->Join(gamer, isPrivate ? rage::rlSession::kPrivateSlot : rage::rlSession::kPublicSlot, isPrivate,
@@ -124,19 +125,18 @@ void pongLiveManager::JoinSession(const rage::rlSessionInfo& info, int controlle
 
 /** pongLiveManager::JoinSpectatorSession @ 0x823AD910 | size: 0x1AC */
 void pongLiveManager::JoinSpectatorSession(const rage::rlSessionInfo& info, int controller, bool isPrivate) {
-    constexpr int kJoiningSpectators = 0x3838;   // event
     constexpr uint32_t kFlags = rage::rlSession::kNoPresence | rage::rlSession::kNoJoinInProgress;
 
     // This one does not look at "-forcesyslink".
-    nop_8240E6D0("Requesting to join spectator session...");
-    pongnet::PostEvent(kJoiningSpectators, pongnet::EventTargetUnlessState8());
+    rage_DebugLog("Requesting to join spectator session...");
+    pongnet::PostEvent(msgNet::kLocalGamerJoingingSpectatorSession, pongnet::EventTargetUnlessState8());
     Gamer* const gamer = GetGamer(controller);
     GetNetSession(kSpectatorSession)->GuestCreate(gamer, rage::rlSession::kOnline, info, kFlags, false);
     const int32_t variation = pongnet::GetGamerValue(gamer, pongnet::kGamerVariation);
     const int32_t character = pongnet::GetGamerValue(gamer, pongnet::kGamerCharacter);
     // The variation is passed, but has no place in the text.
-    nop_8240E6D0("Local gamer %s (index = %d) joining spectator session with characterId = %d", gamer->GetName(),
-                 controller, character, variation);
+    rage_DebugLog("Local gamer %s (index = %d) joining spectator session with characterId = %d", gamer->GetName(),
+                  controller, character, variation);
     const rage::netBitBuffer* const data = gamer->GetData();
     GetNetSession(kSpectatorSession)
         ->Join(gamer, isPrivate ? rage::rlSession::kPrivateSlot : rage::rlSession::kPublicSlot, isPrivate,
@@ -156,7 +156,7 @@ void pongLiveManager::LeaveSessions() {
 
     // The user keeps his character, but not what he was in the match.
     Gamer* const gamer = GetGamer(g_pInputDataMgr->m_activeIndex);
-    pongnet::SetGamerUnk41(gamer, 0);
+    pongnet::SetGamerStep(gamer, 0);
     const int32_t variation = pongnet::GetGamerVariation(gamer);
     const int32_t character = pongnet::GetGamerCharacter(gamer);
     g_pGameData->SetCharacter(0, character, variation);
@@ -174,13 +174,13 @@ void pongLiveManager::LeaveSessions() {
         }
     }
 
-    nop_8240E6D0("Terminating the old session...");
+    rage_DebugLog("Terminating the old session...");
     m_finder.StopAnswering();
     for (int i = 0; i < kSessionCount; ++i) {
         m_sessions[i].m_ownPlayer = -1;
         pongnet::SetSessionNumber(gamer, i, -1);
         if (GetNetSession(i)->Exists() || GetNetSession(i)->IsBusy()) {
-            nop_8240E6D0("Destroying %s session", kSessionNames[i]);
+            rage_DebugLog("Destroying %s session", kSessionNames[i]);
             m_sessions[i].m_isUsed = true;
             GetNetSession(i)->Destroy();
         }
@@ -195,11 +195,11 @@ void pongLiveManager::LeaveSessions() {
  * this console is its host.
  */
 void pongLiveManager::EndSession() {
-    nop_8240E6D0("pongLiveManager::EndSession() called..");
+    rage_DebugLog("pongLiveManager::EndSession() called..");
 
     // Without a user the original goes on with a null pointer.
     if (!GetGamer(g_pInputDataMgr->m_activeIndex)->IsOnline()) {
-        nop_8240E6D0("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
+        rage_DebugLog("pongLiveManager::EndSession() -- user is offline, can't end or write stats");
         return;
     }
 
@@ -235,7 +235,7 @@ void pongLiveManager::CacheGamers() {
         const int32_t character = pongnet::GetGamerValue(gamer, pongnet::kGamerCharacter);
         const int32_t number = pongnet::GetSessionNumber(gamer, session);
         if (m_gamerCache.m_playerCount >= netPlayerCache::kMaxPlayers) {
-            nop_8240E6D0("Gamer cache is full! Could not add '%s'.", gamer->GetName());
+            rage_DebugLog("Gamer cache is full! Could not add '%s'.", gamer->GetName());
             continue;
         }
         netCachedPlayer& player = m_gamerCache.m_players[m_gamerCache.m_playerCount];
@@ -321,7 +321,7 @@ int pongLiveManager::GetAvailablePeerIndex(int session) const {
             return number;
         }
     }
-    nop_8240E6D0("pongLiveManager::GetAvailablePeerIndex() Out of peer indexes!!!");
+    rage_DebugLog("pongLiveManager::GetAvailablePeerIndex() Out of peer indexes!!!");
     return -1;
 }
 
@@ -341,6 +341,6 @@ int pongLiveManager::GetAvailableSpectatorIndex(Gamer* gamer) const {
             return number;
         }
     }
-    nop_8240E6D0("pongLiveManager::GetAvailableSpectatorIndex() Out of peer indexes!!!");
+    rage_DebugLog("pongLiveManager::GetAvailableSpectatorIndex() Out of peer indexes!!!");
     return -1;
 }

@@ -20,7 +20,7 @@
 // Sound manager. Only the field passed back to it below is known here.
 extern void* g_pAudioManager;                       // @ 0x82606410  the sound manager
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -107,7 +107,7 @@ void hudCredits::LoadFonts() {
     if (m_pFontMap == nullptr) {
         m_pFontMap = atListedStringMap::Create(101, 0, 0x20, true);
     }
-    rage_debugLog("Loading credit fonts...");
+    rage_DebugLog("Loading credit fonts...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/credits");
     m_fontTree.Load("fonts.xml", 0, 1);
     --g_assetManager.m_folderDepth;
@@ -117,7 +117,7 @@ void hudCredits::LoadFonts() {
         if (node->IsType(TYPE_FONT)) {
             ++fontCount;
         } else {
-            rage_debugLog("unknown node type found in %s: %s", "fonts.xml", node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", "fonts.xml", node->GetName());
         }
     }
     m_fonts.Allocate(fontCount);
@@ -128,12 +128,12 @@ void hudCredits::LoadFonts() {
             m_pFontMap->Insert(font->m_pFontName, font);
         }
     }
-    rage_debugLog("credit fonts load done...");
+    rage_DebugLog("credit fonts load done...");
 }
 
 /** hudCredits::LoadCredits @ 0x8231FB58 | size: 0x318 */
 void hudCredits::LoadCredits() {
-    rage_debugLog("Loading credits...");
+    rage_DebugLog("Loading credits...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/credits");
     m_creditsTree.Load("credits.xml", 0, 1);
     --g_assetManager.m_folderDepth;
@@ -143,14 +143,14 @@ void hudCredits::LoadCredits() {
         if (node->IsType(TYPE_CREDITS)) {
             ++creditCount;
         } else if (!node->IsType(TYPE_SETTINGS)) {
-            rage_debugLog("unknown node type found in %s: %s", "credits.xml", node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", "credits.xml", node->GetName());
         }
     }
     m_credits.Allocate(creditCount);
     for (xmlNode* node = m_creditsTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_CREDITS)) {
             if (m_pSettings == nullptr) {
-                rage_debugLog("Please specify the credits setting before any credits!");
+                rage_DebugLog("Please specify the credits setting before any credits!");
             }
             creditsData* const credit = static_cast<creditsData*>(node);
             const int cellCount = credit->m_cells.m_count;
@@ -172,9 +172,9 @@ void hudCredits::LoadCredits() {
         }
     }
     if (m_pSettings == nullptr) {
-        rage_debugLog("No credits settings!");
+        rage_DebugLog("No credits settings!");
     }
-    rage_debugLog("credits load done...");
+    rage_DebugLog("credits load done...");
 }
 
 /** hudCredits::LayOut @ 0x8231FE70 | size: 0x2C8 */
@@ -313,7 +313,7 @@ void hudCredits::Update() {
             const fontData* const font = data->m_pFont;
             const int face = font->m_face;
             if (m_usedCells[face] >= m_cellCount - 1) {
-                rage_debugLog("Ran out of flash cells for this font! Only %d can be on screen at the same time!",
+                rage_DebugLog("Ran out of flash cells for this font! Only %d can be on screen at the same time!",
                               m_cellCount);
             }
             rage::swfVALUE fontCells;

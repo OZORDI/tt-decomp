@@ -69,7 +69,7 @@ public:
      * nothing while the machines are being synchronised. @ 0x823961F0
      */
     void SyncState(int state, float extraTime, const char* stateName);
-    bool IsSyncing() const { return m_stateSync.m_unk3C != 0; }
+    bool IsSyncing() const { return m_stateSync.m_syncMode != 0; }
     /** Shows what the message with the emote and the replay has told, see m_pPendingEmote. @ 0x82395F78 */
     void UsePendingEmote();
     /** Tells the clients when it is too late to watch a match that takes so many seconds. @ 0x82396420 */

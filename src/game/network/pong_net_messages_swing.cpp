@@ -19,16 +19,16 @@
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern float g_audRealFrameTime;              // @ 0x825CAF0C — not changed by slow motion
-extern float lbl_82606574;                    // @ 0x82606574 — base of the times in a swing plan
+extern float g_lastBallHitTime;               // @ 0x82606574 — base of the times in a swing plan
 
-void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0x820CE3F0 (was pongPlayer_E3F0_p45)
+void* pongBlender_GetSolver(pongPlayer* playerState, uint32_t slot);      // @ 0x820CE3F0 (was pongPlayer_E3F0_p45)
 }
 
 // The swing plan. Its own code is in the player and animation areas.
-bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
+bool SwingPlan_CanHitBall(void* plan);                                    // @ 0x820D6AA0 (was pongPlayer_IsLocoStateReady)
 
 void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from);    // @ 0x821D6D90
 
@@ -36,12 +36,12 @@ using pongnet::GetCreature;
 
 namespace {
 
-pongPlayerState* GetPlayerState(pongPlayer* player) {
-    return static_cast<pongPlayerState*>(GetCreature(player)->m_animBlock);
+pongBlender* GetPlayerState(pongPlayer* player) {
+    return static_cast<pongBlender*>(GetCreature(player)->m_blender);
 }
 
-pcrSwingSolver* GetSwing(pongPlayerState* state, int slot) {
-    return static_cast<pcrSwingSolver*>(pongPlayerState_GetSwing(state, static_cast<uint32_t>(slot)));
+pcrSwingSolver* GetSwing(pongBlender* state, int slot) {
+    return static_cast<pcrSwingSolver*>(pongBlender_GetSolver(state, static_cast<uint32_t>(slot)));
 }
 
 /** The flags of the predicted path of the ball and when they are decided. */
@@ -63,15 +63,15 @@ pongnet::netBallHitRecord* FindHitRecord(int16_t updateCount) {
 } // namespace
 
 /**
- * pongPlayerState_GetSelectedSlot @ 0x820CE380 | size: 0x6C
+ * pongBlender_GetSelectedSolverIndex @ 0x820CE380 | size: 0x6C (was pongPlayerState_GetSelectedSlot)
  *
- * Index of the selected swing of a player state, -1 if it is none of its slots. With several equal slots
+ * Index of the chosen solver of a blender, -1 if it is none of its five. With several equal ones
  * the first one counts.
  */
-static int pongPlayerState_GetSelectedSlot(const pongPlayerState* state) {
+static int pongBlender_GetSelectedSolverIndex(const pongBlender* state) {
     int slot = 0;
-    for (const pcrSwingSolver* swing : state->m_pSwingSlots) {
-        if (swing == state->m_pSwingSubState) {
+    for (const pcrSwingSolver* swing : state->m_pSwingSolvers) {
+        if (swing == state->m_pSelectedSolver) {
             return slot;
         }
         ++slot;
@@ -84,7 +84,7 @@ static int pongPlayerState_GetSelectedSlot(const pongPlayerState* state) {
 netSwingPlan::netSwingPlan() = default;
 
 bool netSwingPlan::IsReady() {
-    return pongPlayer_IsLocoStateReady(&m_plan);
+    return SwingPlan_CanHitBall(&m_plan);
 }
 
 void netSwingPlan::Read(PongNetMessage::Buffer& buffer) {
@@ -124,7 +124,7 @@ void SwingStartedMessage::Read(Buffer& buffer) {
     m_predictionBits.SetFromByte(bits);
     buffer.ReadFloat(&m_predictionBits.m_time);
     buffer.ReadU8(&m_swingSlot, 8);
-    buffer.ReadU8(&m_unk185, 8);
+    buffer.ReadU8(&m_swingSelectResult, 8);
 }
 
 /** SwingStartedMessage::Write @ 0x823BA018 | size: 0x100. m_hasPredictionBits is not sent. */
@@ -141,7 +141,7 @@ void SwingStartedMessage::Write(Buffer& buffer) {
     buffer.AppendUnsigned(m_predictionBits.ToByte(), 8);
     buffer.AppendFloat(m_predictionBits.m_time);
     buffer.AppendUnsigned(m_swingSlot, 8);
-    buffer.AppendUnsigned(m_unk185, 8);
+    buffer.AppendUnsigned(m_swingSelectResult, 8);
 }
 
 /** SwingStartedMessage::Set @ 0x823B9B60 | size: 0x344 */
@@ -159,8 +159,8 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_endPositionX = endPosition.x;
     m_endPositionZ = endPosition.z;
 
-    pongPlayerState* state = GetPlayerState(player);
-    const pcrSwingSolver* selected = GetSwing(state, pongPlayerState_GetSelectedSlot(state));
+    pongBlender* state = GetPlayerState(player);
+    const pcrSwingSolver* selected = GetSwing(state, pongBlender_GetSelectedSolverIndex(state));
     m_swing.m_isSwinging = selected != nullptr && state->m_swingSelectResult == 0;
     if (!m_swing.m_isSwinging) {
         m_hitTime = -FLT_MAX;
@@ -168,9 +168,9 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
         return;
     }
 
-    m_swingSlot = static_cast<uint8_t>(pongPlayerState_GetSelectedSlot(state));
-    m_unk185 = static_cast<uint8_t>(state->m_swingSelectResult);
-    m_swing.m_plan.CopyFrom(state->m_pSwingSubState->m_plan);
+    m_swingSlot = static_cast<uint8_t>(pongBlender_GetSelectedSolverIndex(state));
+    m_swingSelectResult = static_cast<uint8_t>(state->m_swingSelectResult);
+    m_swing.m_plan.CopyFrom(state->m_pSelectedSolver->m_plan);
     std::fill_n(m_swing.m_clipIndices, netSwingPlan::kClipCount, static_cast<int16_t>(-1));
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         if (const AnimClip* pointer = m_swing.m_plan.m_clips.m_clips[clip]) {
@@ -180,8 +180,8 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
         }
     }
     pongLerpEntry& ball = m_swing.m_plan.m_snapshot;
-    ball.m_time -= lbl_82606574;
-    ball.m_unk04 -= lbl_82606574;
+    ball.m_time -= g_lastBallHitTime;
+    ball.m_simulationTime -= g_lastBallHitTime;
 
     const netBallHitData& hit = pongnet::GetPredictedHit();
     if (!hit.IsFinalized() && !hit.IsServe() && m_swing.IsReady()) {
@@ -195,7 +195,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
         float estimate = 0.0f;
         pongPlayer_GetHitTime(player, &estimate);
         const pongHitTiming& timing = pongnet::HitTimingOf(player);
-        float extraTime = timing.m_unk3E4.m_average;
+        float extraTime = timing.m_hitDelay.m_average;
         if (extraTime == 0.0f) {
             extraTime = timing.m_delay.m_average;
         }
@@ -203,8 +203,8 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
         const float frameRatio = pongnet::GetMainClock()->m_pFrameTime->m_frameTimeRatio;
         m_hitTime = frameRatio * matchDelay + pongnet::GetClock()->GetTime() + extraTime;
 
-        nop_8240E6D0("SwingStartedMessage: local realTime hit estimate:\t\t%s",
-                     pongnet::FormatTime(m_hitTime));
+        rage_DebugLog("SwingStartedMessage: local realTime hit estimate:\t\t%s",
+                      pongnet::FormatTime(m_hitTime));
     }
 }
 
@@ -221,8 +221,8 @@ void SwingStartedMessage::MergePrediction(pongPlayer* player) {
     if (timeLeft < mergeTime) {
         mergeTime = timeLeft;
     }
-    nop_8240E6D0("re-merging to non-finalized data\nrealTime difference Estimate: %s\nmerge time: %f",
-                 pongnet::FormatTime(timeLeft), mergeTime);
+    rage_DebugLog("re-merging to non-finalized data\nrealTime difference Estimate: %s\nmerge time: %f",
+                  pongnet::FormatTime(timeLeft), mergeTime);
 
     // The original does not check whether the data was found; MergeHit then
     // gets the address 0x10.
@@ -263,7 +263,7 @@ void SwingStartedMessage::Use() {
         contactTime = hitTime;
         pongnet::PlayerHitRecord(player).m_hitElapsedTime = hitTime;
     } else {
-        contactTime += lbl_82606574;
+        contactTime += g_lastBallHitTime;
         if (contactTime <= 0.0f) {
             contactTime = pongnet::GetGameTime() + 1.0f;
         }
@@ -273,11 +273,11 @@ void SwingStartedMessage::Use() {
         TimedBitSet_Copy(PredictedFlags(), &m_predictionBits);
     }
 
-    pongPlayerState* state = GetPlayerState(player);
+    pongBlender* state = GetPlayerState(player);
     pcrSwingSolver* swing = GetSwing(state, m_swingSlot);
-    state->m_pSwingSubState = swing;
+    state->m_pSelectedSolver = swing;
     swing->m_plan.CopyFrom(m_swing.m_plan);
-    state->m_swingSelectResult = m_unk185;
+    state->m_swingSelectResult = m_swingSelectResult;
 
     // Both positions get the height of the player.
     const float height = pongnet::PlayerPosition(player)[1];

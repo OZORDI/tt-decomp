@@ -100,16 +100,16 @@ const char* pongLegalsState::GetName() const {
 /** pongLegalsState::Init @ 0x823111A8 | size: 0xD4 */
 void pongLegalsState::Init() {
     m_pContext = new pongLegalsContext;
-    rage_debugLog("Loading legals screen...");
+    rage_DebugLog("Loading legals screen...");
     m_pContext->m_pHud = new hudLegals;
     m_pContext->m_pHud->LoadMovie();
-    rage_debugLog("Legals screen loaded.");
+    rage_DebugLog("Legals screen loaded.");
 }
 
 /** pongLegalsState::onEnterState @ 0x82311280 | size: 0xE4 */
 void pongLegalsState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_LOGOS) {
-        rage_debugLog("entered legals state from invalid state %s (%d)",
+        rage_DebugLog("entered legals state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
@@ -128,7 +128,7 @@ void pongLegalsState::onEnterState(int previousState) {
 /** pongLegalsState::onExitState @ 0x82311368 | size: 0x74 */
 void pongLegalsState::onExitState(int nextState) {
     if (nextState != GAME_STATE_FRONTEND) {
-        rage_debugLog("exiting legals state to invalid state %s (%d)",
+        rage_DebugLog("exiting legals state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }

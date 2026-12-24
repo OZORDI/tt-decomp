@@ -327,7 +327,7 @@ void lvlTable::UpdateStrength(float timeStep) {
     if (replay.m_state == gdReplayMgr::kRecording && m_strength != net.m_initialImpact) {
         pongLerpWords sample;
         sample.m_strength = m_strength;
-        sample.m_unk08    = m_timeSinceHit;
+        sample.m_timeSinceHit = m_timeSinceHit;
         sample.m_time     = GetMatchTiming()->m_lastTime;
         if (replay.HasSamples()) {
             const float earliest = replay.GetEndTime() + kShortTime;
@@ -339,7 +339,7 @@ void lvlTable::UpdateStrength(float timeStep) {
         }
     }
     if (replay.m_state == gdReplayMgr::kPlaying) {
-        m_timeSinceHit = replay.m_net.m_sample.m_unk08;
+        m_timeSinceHit = replay.m_net.m_sample.m_timeSinceHit;
         m_strength     = replay.m_net.m_sample.m_strength;
         if (g_wasNetHit && m_strength > 0.0f) {
             m_timeSinceHit = 0.0f;

@@ -12,7 +12,7 @@
 
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
 extern "C" void rage_free(void*);                 // @ 0x820C00C0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
@@ -155,8 +155,8 @@ int phBoundGeometry::GetMaterialIndexFromPartIndex(int partIndex, int /*componen
     }
 
     if (g_phCollisionFlags & 0x200) {
-        nop_8240E6D0("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
-        nop_8240E6D0("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
+        rage_DebugLog("Bad part index in phBoundGeometry::GetMaterialIndexFromPartIndex().\n");
+        rage_DebugLog("m_NumPolygons = %i \t partIndex = %i \n", polygonCount, partIndex);
     }
     if (m_currentMaterial != kNoMaterial) {
         return static_cast<int>(m_currentMaterial);
@@ -372,7 +372,7 @@ void phBoundGeometry::FindNeighbors(const char* fileName) {
                     polygon.m_neighbor[j] = static_cast<uint16_t>(otherIndex);
                     other.m_neighbor[previous] = static_cast<uint16_t>(i);
                 } else if (rage::ph_TestCollisionBit9()) {
-                    nop_8240E6D0("More than two polygons are incident at the same edge in file '%s'.", fileName);
+                    rage_DebugLog("More than two polygons are incident at the same edge in file '%s'.", fileName);
                 }
             }
         }

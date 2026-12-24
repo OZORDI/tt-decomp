@@ -66,7 +66,7 @@ vec3* pongMover_CalcVelocityTo(vec3* out, const pongMover* mover, const vec3* fr
     const vec3 way = { to->x - from->x, to->y - from->y, to->z - from->z };
     const float sideDistance = std::fabs(to->x - from->x);
     const float distance = sqrtf(way.x * way.x + way.z * way.z);
-    const float timeLeft = mover->m_unk18[0];
+    const float timeLeft = mover->m_timeLeft;
     *out = NormalizeOrZero(way);
 
     float share;
@@ -100,7 +100,7 @@ vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
 
     const float wayX = mover->m_posX - position.x;
     const float wayZ = mover->m_posZ - position.z;
-    if (sqrtf(wayX * wayX + wayZ * wayZ) <= mover->m_unk48[2]) {
+    if (sqrtf(wayX * wayX + wayZ * wayZ) <= mover->m_arrivalRadius) {
         *out = {};
         mover->m_flags |= kFlagArrived;
         return out;
@@ -109,7 +109,7 @@ vec3* pongMover_GetTargetVelocity(vec3* out, pongMover* mover) {
     const vec3 target = { mover->m_posX, position.y, mover->m_posZ };
     vec3 velocity;
     pongMover_CalcVelocityTo(&velocity, mover, &position, &target);
-    const float limit = mover->m_unk48[0];
+    const float limit = mover->m_topSpeed;
     out->x = ClampTo(velocity.x, -limit, limit);
     out->z = ClampTo(velocity.z, -limit, limit);
     return out;
@@ -130,15 +130,15 @@ vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
     const vec3 way = { mover->m_posX - position.x, 0.0f, mover->m_posZ - position.z };
     const float distanceSquared = way.x * way.x + way.z * way.z;
     const bool isBound = mover->m_creature->m_playMode == kBoundToPlace && (mover->m_flags & pongMover::kHasTarget) != 0;
-    if (!(distanceSquared > (isBound ? mover->m_unk48[3] : kMinDistanceSquared))) {
+    if (!(distanceSquared > (isBound ? mover->m_arrivalRadiusSquared : kMinDistanceSquared))) {
         mover->m_flags |= kFlagArrived;
         return out;
     }
 
-    const float limit = mover->m_unk48[0];
-    if (mover->m_unkE4 != 0) {
+    const float limit = mover->m_topSpeed;
+    if (mover->m_steeringCallback != 0) {
         vec3 velocity;
-        *out = *FromGuest<SteeringFunction>(mover->m_unkE4)(&velocity, FromGuest<void*>(mover->m_unkE0), limit);
+        *out = *FromGuest<SteeringFunction>(mover->m_steeringCallback)(&velocity, FromGuest<void*>(mover->m_steeringObject), limit);
         return out;
     }
     float speed = sqrtf(distanceSquared) * g_cm_frameRate;
@@ -152,42 +152,42 @@ vec3* pongMover_GetDirectTargetVelocity(vec3* out, pongMover* mover) {
 /**
  * pongMover_UpdateSpeedUp @ 0x820CA390 | size: 0xF4 (was game_A390)
  *
- * m_unk74 is set once the stick was let go for a moment. It ends, and with it
- * the other acceleration that m_unk84 selects, when the player has moved for
+ * m_isSpeedingUp is set once the stick was let go for a moment. It ends, and
+ * with it the acceleration of m_usesSpeedUpAcceleration, when the player has moved for
  * g_moverSpeedUpTime or turns round.
  */
 void pongMover_UpdateSpeedUp(pongMover* mover) {
-    const float stickX = mover->m_unk18[2];
-    const float stickZ = mover->m_unk18[3];
-    float& previousX = mover->m_unk18[4];
-    float& previousZ = mover->m_unk18[5];
+    const float stickX = mover->m_stickX;
+    const float stickZ = mover->m_stickZ;
+    float& previousX = mover->m_lastStickX;
+    float& previousZ = mover->m_lastStickZ;
 
     if (std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f) {
-        if (mover->m_unk74) {
-            mover->m_unk84 = 0;
+        if (mover->m_isSpeedingUp) {
+            mover->m_usesSpeedUpAcceleration = 0;
             return;
         }
-        mover->m_unk7C += g_cm_frameTime;
-        if (mover->m_unk7C > kStandingTime) {
-            mover->m_unk78 = 0.0f;
+        mover->m_standingTime += g_cm_frameTime;
+        if (mover->m_standingTime > kStandingTime) {
+            mover->m_speedUpTime = 0.0f;
             previousX = 0.0f;
             previousZ = 0.0f;
-            mover->m_unk7C = 0.0f;
-            mover->m_unk74 = 1;
+            mover->m_standingTime = 0.0f;
+            mover->m_isSpeedingUp = 1;
         }
         return;
     }
 
     bool isOver = previousX * stickX < 0.0f || previousZ * stickZ < 0.0f;
-    if (!isOver && mover->m_unk74) {
-        mover->m_unk78 += g_cm_frameTime;
-        isOver = mover->m_unk78 >= g_moverSpeedUpTime;
+    if (!isOver && mover->m_isSpeedingUp) {
+        mover->m_speedUpTime += g_cm_frameTime;
+        isOver = mover->m_speedUpTime >= g_moverSpeedUpTime;
     }
     if (isOver) {
-        mover->m_unk84 = 0;
-        mover->m_unk74 = 0;
+        mover->m_usesSpeedUpAcceleration = 0;
+        mover->m_isSpeedingUp = 0;
     }
-    mover->m_unk7C = 0.0f;
+    mover->m_standingTime = 0.0f;
 }
 
 /**

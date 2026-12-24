@@ -284,17 +284,17 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
 
     const pongMover* mover = m_creature->m_mover;
     const gdGameData* slots = g_pGameData;
-    const float side = slots->m_unk40[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
+    const float side = slots->m_bFarSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
     const bool isMoving = side * mover->m_inputX > kMovingThreshold || side * mover->m_inputZ > kMovingThreshold;
 
     bool started = false;
-    if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_animBlock)) {
+    if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_blender)) {
         m_activeEmote = SelectEmote();
         if (m_activeEmote >= 0) {
             const AnimClip* clip = m_emotes[m_activeEmote]->m_clip;
             started = m_player.Play(clip, false);
             if (started) {
-                nop_8240E6D0("Player %d: starting post-point anim '%s'", m_playerIndex, clip->m_name);
+                rage_DebugLog("Player %d: starting post-point anim '%s'", m_playerIndex, clip->m_name);
                 PostGameMessage(msgPlyr::kStartingPostPoint, static_cast<uint8_t>(1u << m_playerIndex), 0, nullptr);
                 if (m_activeEmote >= 0) {
                     ++m_playCounts[m_activeEmote];
@@ -459,7 +459,7 @@ vec3 pcrJunkSwingBlender::GetMotion() const {
                                 (m_player.m_phase - m_player.m_previousPhase) * clip->m_duration, &motion);
     }
     std::memcpy(&result, motion.m_translation, sizeof(result));
-    if (!g_pGameData->m_unk40[m_playerIndex]) {
+    if (!g_pGameData->m_bFarSide[m_playerIndex]) {
         result = { g_hitVectorFlip.x - result.x, g_hitVectorFlip.y - result.y, g_hitVectorFlip.z - result.z,
                    g_hitVectorFlip._pad - result._pad };
     }

@@ -68,7 +68,7 @@ void hudDialog::SendRequestToMovie() {
     if (manager->Find(m_page, DIALOG_TYPE_ANY, DIALOG_CONTROLLER_ANY)) {
         GetFlashContext()->SetString("iText", m_page.m_text);
         GetFlashContext()->SetString("iTitle", m_page.m_title);
-        GetFlashContext()->SetString("iDesc", m_page.m_unk460);
+        GetFlashContext()->SetString("iDesc", m_page.m_description);
         GetFlashContext()->SetInt("iTextLines", manager->m_lineCounts[m_page.m_dialogId] + m_page.m_extraLines);
         GetFlashContext()->SetInt("iMESSAGE_TYPE", m_page.m_type);
         GetFlashContext()->SetInt("iIcon", m_page.m_icon);
@@ -77,7 +77,7 @@ void hudDialog::SendRequestToMovie() {
         GetFlashContext()->SetInt("ACTIVE_CONTROLLER", m_page.m_controller);
         SetPromptTexts();
         SetPrompts();
-        if (m_page.m_unk34) {
+        if (m_page.m_pausesGame) {
             ++g_pShell->m_nPendingUpdates;
         }
         m_bHasPage = true;
@@ -165,13 +165,13 @@ void hudDialog::Update() {
     if (!isReplaced) {
         g_pDialogManager->Remove(m_page.m_type, m_page.m_dialogId);
         GetFlashContext()->ReadInt("iResult", &value);
-        g_pDialogManager->m_unk0C = value;
-        g_pDialogManager->m_unk10 = m_page.m_controller;
+        g_pDialogManager->m_answer = value;
+        g_pDialogManager->m_controller = m_page.m_controller;
         if (m_page.m_callback.m_kind != netCallback::kNone) {
             m_page.m_callback.Invoke(m_page.m_pCallbackEvent);
         }
     }
-    if (m_page.m_unk34) {
+    if (m_page.m_pausesGame) {
         --g_pShell->m_nPendingUpdates;
     }
     SendRequestToMovie();

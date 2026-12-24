@@ -23,10 +23,14 @@ void* rage_Alloc(unsigned int size) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Debug output. All of these are the empty function 0x8240E6D0 in the shipped
-// game. The CMake option TT_DEBUG_LOG makes the first one print.
+// Debug output
 // ─────────────────────────────────────────────────────────────────────────────
 
+/**
+ * rage_DebugLog @ 0x8240E6D0 | size: 0x4 (was nop_8240E6D0)
+ *
+ * Empty in the shipped game. The CMake option TT_DEBUG_LOG makes it print.
+ */
 extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
 #ifdef TT_DEBUG_LOG
     if (reinterpret_cast<uintptr_t>(format) > 0xFFFF) {    // one caller passes a number
@@ -38,8 +42,6 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
     }
 #endif
 }
-
-extern "C" void nop_8240E6D0(const char* /*format*/, ...) {}
 
 /** rage_FatalError @ 0x823DA138 | size: 0x54 (was aud_A138) — stops the game, with the message only in a local buffer. */
 [[noreturn]] void rage_FatalError(const char* format, ...) {
@@ -53,10 +55,6 @@ extern "C" void nop_8240E6D0(const char* /*format*/, ...) {}
         __asm__ volatile("" : : "r"(message) : "memory");
     }
 }
-
-void rage_debugLog(const char* /*format*/, ...) {}
-
-void rage_debugLog(const void* /*format*/, ...) {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Entry point of the host build
@@ -74,6 +72,6 @@ int main(int argc, char** argv) {
 
 namespace rage {
 
-extern "C" void* g_phGlobalState = nullptr;     // @ 0x825E788C
+extern "C" void* g_pXAudioEngine = nullptr;     // @ 0x825E788C
 
 } // namespace rage

@@ -12,7 +12,7 @@
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -197,13 +197,13 @@ bool netChannel::Queue(netBitBuffer& message, uint32_t flags, uint16_t* sequence
     netQueuedMessage* element = m_pMessages->Allocate(message);
     if (element == nullptr) {
         // Give up an unreliable message for it.
-        nop_8240E6D0("Message pool is exhausted - attempting recovery...");
+        rage_DebugLog("Message pool is exhausted - attempting recovery...");
         element = m_unreliable.First();
         if (element == nullptr) {
-            nop_8240E6D0("Message pool is exhausted - cannot queue message. Try increasing scratch heap size.");
+            rage_DebugLog("Message pool is exhausted - cannot queue message. Try increasing scratch heap size.");
             return false;
         }
-        nop_8240E6D0("Recovering message from unreliable queue");
+        rage_DebugLog("Recovering message from unreliable queue");
         m_unreliable.Remove(element);
         *element = netQueuedMessage(message);
     }
@@ -215,11 +215,11 @@ bool netChannel::Queue(netBitBuffer& message, uint32_t flags, uint16_t* sequence
         number = !m_hasQueuedReliable && IsOpening() ? 0 : ++m_lastQueued;
         m_hasQueuedReliable = true;
         m_reliable.PushBack(element);
-        nop_8240E6D0("S%d: Queued \"%s\" (R), id:%d, seq:%d", m_id, GetNetMessageName(type), type, number);
+        rage_DebugLog("S%d: Queued \"%s\" (R), id:%d, seq:%d", m_id, GetNetMessageName(type), type, number);
     } else {
         number = ++m_lastQueuedUnreliable;
         m_unreliable.PushBack(element);
-        nop_8240E6D0("S%d: Queued \"%s\" (U), id:%d, seq:%d", m_id, GetNetMessageName(type), type, number);
+        rage_DebugLog("S%d: Queued \"%s\" (U), id:%d, seq:%d", m_id, GetNetMessageName(type), type, number);
     }
     element->m_sequence = number;
     element->m_address = m_address;
@@ -339,9 +339,9 @@ bool netChannel::SendPacket(netPacket& packet, netSocket& socket, const netAddre
     const auto acknowledged = static_cast<uint16_t>(m_nextReceived - 1);
     packet.m_acknowledged = acknowledged;
     if (!socket.SendTo(address, &packet, packet.GetSize())) {
-        nop_8240E6D0("Network error:\"%s\" sending to:%d.%d.%d.%d:%d", netSocket::GetErrorText(socket.GetError()),
-                     address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF, address.m_ip & 0xFF,
-                     address.m_port);
+        rage_DebugLog("Network error:\"%s\" sending to:%d.%d.%d.%d:%d", netSocket::GetErrorText(socket.GetError()),
+                      address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF, address.m_ip & 0xFF,
+                      address.m_port);
         return false;
     }
     m_lastReceived = acknowledged;
@@ -362,10 +362,10 @@ void netChannel::AddToPacket(netPacket& packet, netQueuedMessage& element, bool 
     const uint32_t size = message.GetHeaderByteLength();
     const uint16_t type = message.GetHeaderValue14();
     const char* const kind = message.IsHeaderReliable() ? "R" : "U";
-    nop_8240E6D0("S%d: %sSending \"%s\" (%s), id:%d, size:%d, seq:%d, retries:%d, to:%d.%d.%d.%d:%d", m_id,
-                 element.m_sendCount > 0 ? "Re-" : "", GetNetMessageName(type), kind, type, size, sequence,
-                 element.m_sendCount, address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF,
-                 address.m_ip & 0xFF, address.m_port);
+    rage_DebugLog("S%d: %sSending \"%s\" (%s), id:%d, size:%d, seq:%d, retries:%d, to:%d.%d.%d.%d:%d", m_id,
+                  element.m_sendCount > 0 ? "Re-" : "", GetNetMessageName(type), kind, type, size, sequence,
+                  element.m_sendCount, address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF,
+                  address.m_ip & 0xFF, address.m_port);
     packet.Add(message);
 }
 
@@ -374,8 +374,8 @@ void netChannel::AddToPacket(netPacket& packet, netQueuedMessage& element, bool 
 bool netChannel::ReceiveReliable(netBitBuffer& message) {
     const uint16_t sequence = message.GetHeaderSequence();
     const uint16_t type = message.GetHeaderValue14();
-    nop_8240E6D0("S%d: Processing \"%s\" (R), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
-                 message.GetHeaderByteLength(), sequence);
+    rage_DebugLog("S%d: Processing \"%s\" (R), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
+                  message.GetHeaderByteLength(), sequence);
     if (IsOpening()) {
         // This answers the message that has asked for the connection.
         m_state = kOpen;
@@ -383,8 +383,8 @@ bool netChannel::ReceiveReliable(netBitBuffer& message) {
         m_unacknowledged.Remove(request);
         m_pMessages->Free(request);
     } else if (m_nextReceived != sequence) {
-        nop_8240E6D0("S%d: Unexpected \"%s\" (R) - expected seq:%d, got seq:%d", m_id, GetNetMessageName(type),
-                     m_nextReceived, sequence);
+        rage_DebugLog("S%d: Unexpected \"%s\" (R) - expected seq:%d, got seq:%d", m_id, GetNetMessageName(type),
+                      m_nextReceived, sequence);
         return false;
     }
     RestartKeepAlive();
@@ -397,17 +397,17 @@ bool netChannel::ReceiveUnreliable(netBitBuffer& message) {
 
     const uint16_t sequence = message.GetHeaderSequence();
     const uint16_t type = message.GetHeaderValue14();
-    nop_8240E6D0("S%d: Processing \"%s\" (U), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
-                 message.GetHeaderByteLength(), sequence);
+    rage_DebugLog("S%d: Processing \"%s\" (U), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
+                  message.GetHeaderByteLength(), sequence);
     if (sequence != 0 || m_nextReceivedUnreliable != 1 || !IsOpening()) {
         if (IsOpening()) {
-            nop_8240E6D0("Received unreliable message before receiving first reliable message");
+            rage_DebugLog("Received unreliable message before receiving first reliable message");
             return false;
         }
         const int distance = GetDistance(m_nextReceivedUnreliable, sequence);
         if (distance < 0 || distance > kManyLost) {
-            nop_8240E6D0("S%d: Unexpected \"%s\" (U) - expected seq:%d, got seq:%d", m_id, GetNetMessageName(type),
-                         m_nextReceivedUnreliable, sequence);
+            rage_DebugLog("S%d: Unexpected \"%s\" (U) - expected seq:%d, got seq:%d", m_id, GetNetMessageName(type),
+                          m_nextReceivedUnreliable, sequence);
         }
         if (distance < 0) {
             return false;
@@ -431,9 +431,9 @@ bool netChannel::ReceiveAcknowledgement(const netPacket& packet) {
     if (acknowledged == m_lastAcknowledged) {
         return true;
     }
-    nop_8240E6D0("S%d: Received ACK for seq:%d", m_id, acknowledged);
+    rage_DebugLog("S%d: Received ACK for seq:%d", m_id, acknowledged);
     if (GetDistance(m_lastAcknowledged, acknowledged) < 0) {
-        nop_8240E6D0("S%d: Received duplicate ACK seq:%d?", m_id, acknowledged);
+        rage_DebugLog("S%d: Received duplicate ACK seq:%d?", m_id, acknowledged);
         return true;
     }
     bool isKnown = false;
@@ -451,7 +451,7 @@ bool netChannel::ReceiveAcknowledgement(const netPacket& packet) {
         message = next;
     }
     if (!isKnown) {
-        nop_8240E6D0("S%d: Received ACK of unknown seq:%d", m_id, acknowledged);
+        rage_DebugLog("S%d: Received ACK of unknown seq:%d", m_id, acknowledged);
     }
     return true;
 }

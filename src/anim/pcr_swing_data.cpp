@@ -22,7 +22,7 @@ using namespace pongGuest;
 
 extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
-extern "C" void nop_8240E6D0(const char* format, ...);       // @ 0x8240E6D0  debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0  debug output, empty in this build
 namespace rage {
 struct cmVec4;
 float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
@@ -118,7 +118,7 @@ pcrSwingBlend& pcrSwingBlend::operator=(const pcrSwingBlend& other) {
 }
 
 static void WarnNoMover(const AnimClip* clip) {
-    nop_8240E6D0("anim %s has no mover channels!", clip->m_name);
+    rage_DebugLog("anim %s has no mover channels!", clip->m_name);
 }
 
 /** pcrSwingBlend::Clear @ 0x820DB9F0 | size: 0x70 */
@@ -428,13 +428,13 @@ void pcrSwingSet::PostLoadChildren() {
 
     const float contactTime = static_cast<float>(m_contactFrame + 1) * kFrameTime;
     if (m_maxStartToContactTime < contactTime) {
-        nop_8240E6D0("pcrSwingSet '%s' MaxStartToContactTime is too low (%f).  Setting to %f",
-                     m_name.m_pText, m_maxStartToContactTime, contactTime);
+        rage_DebugLog("pcrSwingSet '%s' MaxStartToContactTime is too low (%f).  Setting to %f",
+                      m_name.m_pText, m_maxStartToContactTime, contactTime);
         m_maxStartToContactTime = contactTime;
     }
     if (m_farMaxStartToContactTime < contactTime) {
-        nop_8240E6D0("pcrSwingSet '%s' FarMaxStartToContactTime is too low (%f).  Setting to %f",
-                     m_name.m_pText, m_farMaxStartToContactTime, contactTime);
+        rage_DebugLog("pcrSwingSet '%s' FarMaxStartToContactTime is too low (%f).  Setting to %f",
+                      m_name.m_pText, m_farMaxStartToContactTime, contactTime);
         m_farMaxStartToContactTime = contactTime;
     }
 }
@@ -474,7 +474,7 @@ void pcrSwingSet::SetHitZoneFromName() {
             return;
         }
     }
-    nop_8240E6D0("Can't figure out hit zone for string '%s'", m_name.m_pText);
+    rage_DebugLog("Can't figure out hit zone for string '%s'", m_name.m_pText);
 }
 
 /** pcrSwingSet::IsType @ 0x820EA248 | size: 0x48 */
@@ -654,7 +654,7 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
             continue;
         if (timeLeft < earliest)
             return false;
-        if (!ball.m_unk0A || ball.m_unk08)
+        if (!ball.m_isInReach || ball.m_isTableBounce)
             continue;
 
         float score = 0.0f;
@@ -693,7 +693,7 @@ void pcrSwingMissData::FillPlan(SwingPlan* plan, const pongLerpEntry* ball, floa
 
     const int32_t frames   = FrameCount(m_clip);
     const int16_t contact  = static_cast<int16_t>(m_contactFrame);
-    plan->m_unk12C            = 0.0f;
+    plan->m_startDelay        = 0.0f;
     plan->m_anticipationFrame = 0;
     plan->m_contactFrame      = contact;
     plan->m_blendOutFrame     = static_cast<int16_t>(frames - 1);
@@ -705,7 +705,7 @@ void pcrSwingMissData::FillPlan(SwingPlan* plan, const pongLerpEntry* ball, floa
 
     plan->m_score   = score;
     plan->m_hitZone = static_cast<uint8_t>(m_hitZone);
-    plan->m_flags   = (plan->m_flags & ~SwingPlan::kUnk01) | SwingPlan::kMiss;
+    plan->m_flags   = (plan->m_flags & ~SwingPlan::kNear) | SwingPlan::kMiss;
     UseSingleClip(plan, m_clip);
 }
 
@@ -850,7 +850,7 @@ void pcrSwingAbortSet::FillPlan(SwingPlan* plan, const pcrSwingAbortData* data, 
     const int32_t frames = FrameCount(data->m_clip);
     const int16_t frame  = static_cast<int16_t>(data->m_anticipationFrame);
     plan->m_flags |= SwingPlan::kAbort;
-    plan->m_unk12C            = 0.0f;
+    plan->m_startDelay        = 0.0f;
     plan->m_anticipationFrame = frame;
     plan->m_contactFrame      = frame;
     plan->m_blendOutFrame     = static_cast<int16_t>(frames - 1);
@@ -861,6 +861,6 @@ void pcrSwingAbortSet::FillPlan(SwingPlan* plan, const pcrSwingAbortData* data, 
     plan->m_hitZone = data->m_approxHitZone >= 0 && data->m_approxHitZone < 2 ? HIT_ZONE_FOREHAND
                                                                               : HIT_ZONE_BACKHAND;
     plan->m_score  = 0.0f;
-    plan->m_flags &= ~SwingPlan::kUnk01;
+    plan->m_flags &= ~SwingPlan::kNear;
     UseSingleClip(plan, data->m_clip);
 }

@@ -18,7 +18,7 @@
 #include "rage/network/rl_gamer.hpp"
 #include "rage/network/rl_schema.hpp"
 
-extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
 extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern ControllerRecords* g_pInputDataMgr;                  // @ 0x8271A31C
@@ -107,14 +107,14 @@ inline void pongPresence::ShowScore(rage::rlGamer* gamer, int presence, const ch
     values.SetValue(firstPoints, &GetScore()->m_points[0], sizeof(int32_t));
     values.SetValue(secondPoints, &GetScore()->m_points[1], sizeof(int32_t));
     gamer->SetPresence(presence, values);
-    rage_debugLog(format, gamer->GetLocalIndex(), GetScore()->m_points[0], GetScore()->m_points[1]);
+    rage_DebugLog(format, gamer->GetLocalIndex(), GetScore()->m_points[0], GetScore()->m_points[1]);
 }
 
 /** pongPresence::SetDefault @ 0x823C8310 | size: 0xD8 */
 void pongPresence::SetDefault(rage::rlGamer* gamer) {
     if (Begin(gamer, DEFAULT)) {
         gamer->SetPresence(PRESENCE_DEFAULT, rage::rlSchema());
-        rage_debugLog("Gamer %d presence set to: Default", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Default", gamer->GetLocalIndex());
     }
 }
 
@@ -129,7 +129,7 @@ void pongPresence::SetOnlineExhibition(rage::rlGamer* gamer) {
 void pongPresence::SetSpectatingExhibition(rage::rlGamer* gamer) {
     if (Begin(gamer, SPECTATING_EXHIBITION)) {
         gamer->SetPresence(PRESENCE_SPECTATING_EXHIBITION, rage::rlSchema());
-        rage_debugLog("Gamer %d presence set to: Spectating Exhibition", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Spectating Exhibition", gamer->GetLocalIndex());
     }
 }
 
@@ -159,7 +159,7 @@ void pongPresence::SetOnlineTournament(rage::rlGamer* gamer) {
 void pongPresence::SetSpectatingTournament(rage::rlGamer* gamer) {
     if (Begin(gamer, SPECTATING_TOURNAMENT)) {
         gamer->SetPresence(PRESENCE_SPECTATING_TOURNAMENT, rage::rlSchema());
-        rage_debugLog("Gamer %d presence set to: Spectating Tournament", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Spectating Tournament", gamer->GetLocalIndex());
     }
 }
 
@@ -174,7 +174,7 @@ void pongPresence::SetTournament(rage::rlGamer* gamer) {
 void pongPresence::SetPreparingExhibition(rage::rlGamer* gamer) {
     if (Begin(gamer, PREPARING_EXHIBITION)) {
         gamer->SetPresence(PRESENCE_PREPARING_EXHIBITION, rage::rlSchema());
-        rage_debugLog("Gamer %d presence set to: Prep. Offline Exhibition", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Prep. Offline Exhibition", gamer->GetLocalIndex());
     }
 }
 
@@ -182,7 +182,7 @@ void pongPresence::SetPreparingExhibition(rage::rlGamer* gamer) {
 void pongPresence::SetPreparingTournament(rage::rlGamer* gamer) {
     if (Begin(gamer, PREPARING_TOURNAMENT)) {
         gamer->SetPresence(PRESENCE_PREPARING_TOURNAMENT, rage::rlSchema());
-        rage_debugLog("Gamer %d presence set to: Prep. Offline Tournament", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Prep. Offline Tournament", gamer->GetLocalIndex());
     }
 }
 
@@ -190,7 +190,7 @@ void pongPresence::SetPreparingTournament(rage::rlGamer* gamer) {
 void pongPresence::SetPreparingOnlineMatch(rage::rlGamer* gamer) {
     if (Begin(gamer, PREPARING_ONLINE_MATCH)) {
         gamer->SetPresence(PRESENCE_PREPARING_ONLINE_MATCH, rage::rlSchema());
-        rage_debugLog("Gamer %d presence set to: Prep. Online Match", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Prep. Online Match", gamer->GetLocalIndex());
     }
 }
 
@@ -202,7 +202,7 @@ void pongPresence::SetTraining(rage::rlGamer* gamer) {
         const int32_t number = GetCharacterContext(GetCharacterName(0));
         values.SetValue(character, &number, sizeof(number));
         gamer->SetPresence(PRESENCE_TRAINING, values);
-        rage_debugLog("Gamer %d presence set to: Training Mode", gamer->GetLocalIndex());
+        rage_DebugLog("Gamer %d presence set to: Training Mode", gamer->GetLocalIndex());
     }
 }
 
@@ -238,7 +238,7 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
         }
         break;
     default:
-        rage_debugLog("pongPresence::SetInGamePresence called in a non-in-game state??");
+        rage_DebugLog("pongPresence::SetInGamePresence called in a non-in-game state??");
         break;
     }
 }

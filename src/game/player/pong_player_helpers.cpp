@@ -68,9 +68,9 @@ bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
     snapshot->m_position        = BallObject()->Position();
     snapshot->m_velocity        = velocity;
     snapshot->m_angularVelocity = {};
-    snapshot->m_unk08 = 0;
-    snapshot->m_unk09 = 0;
-    snapshot->m_unk0A = 0;
+    snapshot->m_isTableBounce = 0;
+    snapshot->m_isNetHit = 0;
+    snapshot->m_isInReach = 0;
     return true;
 }
 

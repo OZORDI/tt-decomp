@@ -20,13 +20,13 @@ constexpr int kGamersPerOperation = 1;
 bool rlSession::Join(const rlGamer* const* gamers, const int32_t* slotTypes) {
     bool hasStarted = false;
     if (IsPending()) {
-        nop_8240E6D0("Attempt to join while another operation is pending");
+        rage_DebugLog("Attempt to join while another operation is pending");
     } else if (m_startCount != 0 && (m_isRanked || m_isArbitrated)) {
-        nop_8240E6D0("Attempt to join an arbitrated/ranked session that has already started");
+        rage_DebugLog("Attempt to join an arbitrated/ranked session that has already started");
     } else if (!InitJoinWorker(gamers, slotTypes)) {
-        nop_8240E6D0("Error initializing join worker");
+        rage_DebugLog("Error initializing join worker");
     } else if (!IsOwnerReady()) {
-        nop_8240E6D0("Cannot join gamer to session - owner:\"%s\" is not online", m_pOwner->GetName());
+        rage_DebugLog("Cannot join gamer to session - owner:\"%s\" is not online", m_pOwner->GetName());
     } else {
         AddMember(*gamers[0], slotTypes[0])->m_status = Member::kJoining;
         m_operation = kJoiningGamer;
@@ -49,18 +49,18 @@ bool rlSession::InitJoinWorker(const rlGamer* const* gamers, const int32_t* slot
 /** rlSession::Leave @ 0x8236EE00 | size: 0x1DC */
 bool rlSession::Leave(const rlGamer* const* gamers) {
     if (IsPending()) {
-        nop_8240E6D0("Attempt to leave while another operation is pending");
+        rage_DebugLog("Attempt to leave while another operation is pending");
         return false;
     }
     for (int i = 0; i < kGamersPerOperation; ++i) {
         const rlGamer& gamer = *gamers[i];
         Member* member = FindMember(gamer.GetId());
         if (member == nullptr) {
-            nop_8240E6D0("Leaver:\"%s\" is not a member of the session", gamer.GetName());
+            rage_DebugLog("Leaver:\"%s\" is not a member of the session", gamer.GetName());
             return false;
         }
         if (member->m_status != Member::kJoined) {
-            nop_8240E6D0("Leaver:\"%s\" is not fully joined", gamer.GetName());
+            rage_DebugLog("Leaver:\"%s\" is not fully joined", gamer.GetName());
             return false;
         }
         member->m_status = Member::kLeaving;
@@ -73,7 +73,7 @@ bool rlSession::Leave(const rlGamer* const* gamers) {
     m_leaveWorker.Reset();
     m_leaveWorker.m_pSession = this;
     if (!m_memberLists.InitLeave(*this, gamers, kGamersPerOperation)) {
-        nop_8240E6D0("Error initializing leave worker");
+        rage_DebugLog("Error initializing leave worker");
         return false;
     }
     g_rlThreadPool.AddWork(&m_leaveWorker);
@@ -86,9 +86,9 @@ void rlSession::FinishJoin(bool hasSucceeded) {
         for (Member& member : m_members) {
             if (member.m_status == Member::kJoining) {
                 member.m_status = Member::kJoined;
-                nop_8240E6D0("%s gamer:\"%s\" joined session:0x%I64x",
-                             GetLocationName(member.m_location == Member::kLocal), member.m_id.m_name,
-                             m_info.m_session.sessionID);
+                rage_DebugLog("%s gamer:\"%s\" joined session:0x%I64x",
+                              GetLocationName(member.m_location == Member::kLocal), member.m_id.m_name,
+                              m_info.m_session.sessionID);
             }
         }
         return;
@@ -97,9 +97,9 @@ void rlSession::FinishJoin(bool hasSucceeded) {
     for (int i = 0; i < count; ++i) {
         const Member* member = GetMember(i);
         if (member->m_status == Member::kJoining) {
-            nop_8240E6D0("%s gamer:\"%s\" failed to join session:0x%I64x",
-                         GetLocationName(member->m_location == Member::kLocal), member->m_id.m_name,
-                         m_info.m_session.sessionID);
+            rage_DebugLog("%s gamer:\"%s\" failed to join session:0x%I64x",
+                          GetLocationName(member->m_location == Member::kLocal), member->m_id.m_name,
+                          m_info.m_session.sessionID);
             RemoveMember(member->m_id);
             --i;
             --count;
@@ -248,30 +248,30 @@ bool rlSession::MemberLists::InitJoin(const rlSession& session, const rlGamer* c
         const rlGamer& gamer = *gamers[i];
         const int32_t slotType = slotTypes[i];
         const char* slotName = slotType == kPublicSlot ? "PUBLIC" : slotType == kPrivateSlot ? "PRIVATE" : "INVALID";
-        nop_8240E6D0("%s gamer:\"%s\" is joining session:0x%I64x in a %s slot...",
-                     GetLocationName(gamer.IsLocal()), gamer.GetName(), session.m_info.m_session.sessionID,
-                     slotName);
+        rage_DebugLog("%s gamer:\"%s\" is joining session:0x%I64x in a %s slot...",
+                      GetLocationName(gamer.IsLocal()), gamer.GetName(), session.m_info.m_session.sessionID,
+                      slotName);
         if (!gamer.IsSignedIn()) {
-            nop_8240E6D0("Gamer must be signed in to join a session");
+            rage_DebugLog("Gamer must be signed in to join a session");
             return false;
         }
         if (!gamer.IsOnline() && session.IsOnline()) {
-            nop_8240E6D0("Gamer:\"%s\" must be online to join an online session", gamer.GetName());
+            rage_DebugLog("Gamer:\"%s\" must be online to join an online session", gamer.GetName());
             return false;
         }
         if (session.IsMember(gamer.GetId())) {
-            nop_8240E6D0("Gamer:\"%s\" is already a member of the session", gamer.GetName());
+            rage_DebugLog("Gamer:\"%s\" is already a member of the session", gamer.GetName());
             return false;
         }
         if (slotType == kPublicSlot) {
             if (freePublicSlots <= 0) {
-                nop_8240E6D0("Gamer:\"%s\" - join failed - no more public slots", gamer.GetName());
+                rage_DebugLog("Gamer:\"%s\" - join failed - no more public slots", gamer.GetName());
                 return false;
             }
             --freePublicSlots;
         } else {
             if (freePrivateSlots <= 0) {
-                nop_8240E6D0("Gamer:\"%s\" - join failed - no more private slots", gamer.GetName());
+                rage_DebugLog("Gamer:\"%s\" - join failed - no more private slots", gamer.GetName());
                 return false;
             }
             --freePrivateSlots;
@@ -293,10 +293,10 @@ bool rlSession::MemberLists::InitLeave(const rlSession& session, const rlGamer* 
     m_localCount = 0;
     for (int i = 0; i < count; ++i) {
         const rlGamer& gamer = *gamers[i];
-        nop_8240E6D0("%s gamer:\"%s\" is leaving session:0x%I64x...", GetLocationName(gamer.IsLocal()),
-                     gamer.GetName(), session.m_info.m_session.sessionID);
+        rage_DebugLog("%s gamer:\"%s\" is leaving session:0x%I64x...", GetLocationName(gamer.IsLocal()),
+                      gamer.GetName(), session.m_info.m_session.sessionID);
         if (!session.IsMember(gamer.GetId())) {
-            nop_8240E6D0("Gamer:\"%s\" is not a member of the session", gamer.GetName());
+            rage_DebugLog("Gamer:\"%s\" is not a member of the session", gamer.GetName());
             return false;
         }
         if (gamer.IsLocal()) {
@@ -386,7 +386,7 @@ bool rlSession::DoMigrate(const rlSessionInfo* info, uint64_t arbitrationNonce) 
     constexpr uint32_t kGameTypeStandard = 1;
 
     if (!Exists()) {
-        nop_8240E6D0("Attempt to migrate a non-existent session");
+        rage_DebugLog("Attempt to migrate a non-existent session");
         return false;
     }
     if (info != nullptr) {
@@ -407,7 +407,7 @@ bool rlSession::DoMigrate(const rlSessionInfo* info, uint64_t arbitrationNonce) 
         members.InitAll(*this);
         if (!LeaveGamers(m_handle, members.m_localIndices, members.m_remoteIds, members.m_localCount,
                          members.m_remoteCount)) {
-            nop_8240E6D0("Error leaving gamers from old session");
+            rage_DebugLog("Error leaving gamers from old session");
             return false;
         }
     } else {
@@ -417,7 +417,7 @@ bool rlSession::DoMigrate(const rlSessionInfo* info, uint64_t arbitrationNonce) 
     }
     if (!Configure(m_pOwner, config.m_type, config.m_publicSlots, config.m_privateSlots, &config.m_attributes,
                    config.m_flags, arbitrationNonce)) {
-        nop_8240E6D0("Error configuring session");
+        rage_DebugLog("Error configuring session");
         return false;
     }
     m_isHost = info == nullptr;
@@ -446,7 +446,7 @@ bool rlSession::DoMigrate(const rlSessionInfo* info, uint64_t arbitrationNonce) 
     if (!isMatchArbitrated &&
         !JoinGamers(m_handle, members.m_localIndices, members.m_remoteIds, members.m_pIsLocalPrivate,
                     members.m_pIsRemotePrivate, members.m_localCount, members.m_remoteCount)) {
-        nop_8240E6D0("Error joining gamers to new session");
+        rage_DebugLog("Error joining gamers to new session");
         return false;
     }
     return !IsInProgress() || CheckSessionResult("XSessionStart()", XSessionStart(m_handle, 0, nullptr));

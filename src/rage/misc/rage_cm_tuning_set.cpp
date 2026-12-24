@@ -13,7 +13,7 @@
 #include "rage/par_manager.hpp"
 #include "rage/par_structure.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 
@@ -44,7 +44,7 @@ bool IsInZone(const cmTuningZone& zone, const cmVec4& position) {
 void cmMetafileTuningSet::Init(const char* pDescriptionFile, const char* pValueFile) {
     std::strcpy(m_valueFile, pValueFile);
     LoadDescriptions(pDescriptionFile);
-    LoadValues();
+    Load();
 }
 
 /** cmMetafileTuningSet::LoadDescriptions @ 0x82276860 | size: 0xF8 */
@@ -67,7 +67,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
         AddTuning(type, &m_descriptions.Append(16), tokenizer);
     } while (tokenCount < kMaxTokenCount);
     if (tokenCount >= kMaxTokenCount) {
-        nop_8240E6D0("Error: Load Tuning Descriptions sanity check (<10000 tuning descriptions) failed");
+        rage_DebugLog("Error: Load Tuning Descriptions sanity check (<10000 tuning descriptions) failed");
     }
     fiStreamBuf_Close(pStream);
 }
@@ -116,7 +116,7 @@ void cmMetafileTuningSet::AddTuning(cmTuningType type, cmTuningDescription* pDes
             AddFloat(index, nullptr)->m_float = kNoValue;
             break;
         default:
-            nop_8240E6D0("Unknown tuning type %d", type);
+            rage_DebugLog("Unknown tuning type %d", type);
             break;
     }
 }
@@ -138,7 +138,7 @@ void cmMetafileTuningSet::AddTuning(const char* pType, cmTuningDescription* pDes
             return;
         }
     }
-    nop_8240E6D0("Can't create tunable of type %s", pType);
+    rage_DebugLog("Can't create tunable of type %s", pType);
 }
 
 /** cmMetafileTuningSet::AddMember @ 0x82276958 | size: 0xF8 */
@@ -150,7 +150,7 @@ void cmMetafileTuningSet::AddMember(cmTuningType type, int32_t index, parRTStruc
         case CM_TUNING_INT:    memberType = PAR_MEMBER_INT; break;
         case CM_TUNING_BOOL:   memberType = PAR_MEMBER_BOOL; break;
         default:
-            nop_8240E6D0("Error: Unknown tuning type %d", type);
+            rage_DebugLog("Error: Unknown tuning type %d", type);
             return;
     }
     pStructure->AddMember(m_descriptions[index].m_pName, 0, m_values[index], memberType);
@@ -210,12 +210,12 @@ int32_t cmMetafileTuningSet::FindIndex(const char* pName) const {
     return -1;
 }
 
-/** cmMetafileTuningSet::LoadValues @ 0x82276C88 | size: 0xA8 */
-void cmMetafileTuningSet::LoadValues() {
+/** cmMetafileTuningSet::Load @ 0x82276C88 | size: 0xA8 */
+void cmMetafileTuningSet::Load() {
     parRTStructure structure(m_valueFile);
     BuildStructure(&structure);
     if (!g_parManager->LoadStructure(m_valueFile, "cmt", &structure)) {
-        nop_8240E6D0("cmMetafileTuningSet::Load() - can't load %s.cmt", m_valueFile);
+        rage_DebugLog("cmMetafileTuningSet::Load() - can't load %s.cmt", m_valueFile);
     }
 }
 
@@ -231,9 +231,9 @@ void cmDiffTuningSet::Init(const char* pDescriptionFile, const char* pValueFile)
     }
 }
 
-/** cmDiffTuningSet::LoadValues @ 0x821792B0, a jump to the function of the base class */
-void cmDiffTuningSet::LoadValues() {
-    cmMetafileTuningSet::LoadValues();
+/** cmDiffTuningSet::Load @ 0x821792B0, a jump to the function of the base class */
+void cmDiffTuningSet::Load() {
+    cmMetafileTuningSet::Load();
 }
 
 /** cmDiffTuningSet::AddChosenDiffs @ 0x82178A10 | size: 0xF0 */
@@ -351,7 +351,7 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
         const char* const pName = keepsValue ? token + 1 : token;
         const int32_t index = cmMetafileTuningSet::FindIndex(pName);    // expanded inline
         if (index < 0) {
-            nop_8240E6D0("CAMMACH: Tunable %s not found for camera room %s", pName, pFileName);
+            rage_DebugLog("CAMMACH: Tunable %s not found for camera room %s", pName, pFileName);
             continue;
         }
 
@@ -387,7 +387,7 @@ cmTuningDiff* cmDiffTuningSet::LoadDiff(const char* pFileName) {
         pDiff->m_indices.Append(16) = index;
     } while (tokenCount < kMaxTokenCount);
     if (tokenCount >= kMaxTokenCount) {
-        nop_8240E6D0("Error: Sanity check (number of diffs < 10000) failed");
+        rage_DebugLog("Error: Sanity check (number of diffs < 10000) failed");
     }
 
     m_diffs.Append(16) = pDiff;

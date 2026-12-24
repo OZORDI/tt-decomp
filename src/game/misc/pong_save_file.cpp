@@ -17,6 +17,7 @@
 #include "game/data/gd_stats_profile.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/dialog/dialog_manager.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_overlays.hpp"
 #include "game/misc/pong_config.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -34,7 +35,7 @@ extern gameLoop* g_pShell;                  // @ 0x825EAB30
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
 extern "C" {
-void rage_DebugLog(const char* format, ...);                                          // @ 0x8240E6D0, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);                                          // @ 0x8240E6D0, empty in this build
 int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
                             int outLength);                                           // @ 0x82566FA8
 }
@@ -49,14 +50,6 @@ struct pongSaveFile::Question {
 };
 
 namespace {
-
-enum : int {
-    MESSAGE_USER_SIGNED_IN = 0x200E,
-    MESSAGE_USER_SIGNED_OUT = 0x200F,
-    MESSAGE_PROFILE_LOADED = 0x2010,
-    MESSAGE_SETTINGS_LOADED = 0x2011,
-    MESSAGE_SETTINGS_SAVED = 0x2012,
-};
 
 enum DialogAnswer : int32_t {
     ANSWER_1 = 1,       // for the first button, "choose a device" in most dialogs here
@@ -121,7 +114,7 @@ pongSaveFile::pongSaveFile() {
  * Forgets the state of a user who signs in or out.
  */
 void pongSaveFile::OnMessage(const pongMessage* message) {
-    if (message->m_id != MESSAGE_USER_SIGNED_OUT && message->m_id != MESSAGE_USER_SIGNED_IN) {
+    if (message->m_id != msgUI::kUserSignedOut && message->m_id != msgUI::kUserSignedIn) {
         return;
     }
     int32_t user = 0;           // the original leaves this uninitialised
@@ -269,10 +262,10 @@ void pongSaveFile::UpdateLoad() {
     m_slots[m_currentSlot].m_isKnown = true;
     if (!m_isSilent) {
         if (m_currentSlot == SLOT_SETTINGS) {
-            PostGameMessage(MESSAGE_SETTINGS_LOADED, 0x40, 0, nullptr);
+            PostGameMessage(msgUI::kSettingsLoaded, 0x40, 0, nullptr);
         } else {
             int32_t user = m_currentSlot;
-            PostGameMessage(MESSAGE_PROFILE_LOADED, 0x80, 1, &user);
+            PostGameMessage(msgUI::kSaveGameLoaded, 0x80, 1, &user);
         }
     }
 }
@@ -284,7 +277,7 @@ void pongSaveFile::UpdateSave() {
         m_slots[m_currentSlot].m_isKnown = true;
         if (m_currentSlot == SLOT_SETTINGS) {
             HideStatus();
-            PostGameMessage(MESSAGE_SETTINGS_SAVED, 0x40, 0, nullptr);
+            PostGameMessage(msgUI::kSettingsSaved, 0x40, 0, nullptr);
         } else if (result == mcOperation::RESULT_ICON_SAVED) {
             TellSaved();
         } else {
@@ -469,7 +462,7 @@ void pongSaveFile::HideStatus() {
 void pongSaveFile::ShowDialog(dialogRequest& dialog, int slot) {
     dialog.m_type = slot == SLOT_SETTINGS ? 4 : 3;
     dialog.m_controller = slot;
-    dialog.m_unk34 = !(g_pShell->m_bClearStencil && g_pGameData->IsOnlineMatch());
+    dialog.m_pausesGame = !(g_pShell->m_bClearStencil && g_pGameData->IsOnlineMatch());
     g_pDialogManager->Add(dialog, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
@@ -558,9 +551,9 @@ void pongSaveFile::TellGuest(int slot) {
 
 /** pongSaveFile::OnNotFoundAnswer @ 0x821C6108 | size: 0x38 */
 void pongSaveFile::OnNotFoundAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_unk0C == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_3) {
         file->StartFind();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -569,7 +562,7 @@ void pongSaveFile::OnNotFoundAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnChooseToLoadAnswer @ 0x821C62F0 | size: 0x30 */
 void pongSaveFile::OnChooseToLoadAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         file->StartChooseToLoad();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -578,9 +571,9 @@ void pongSaveFile::OnChooseToLoadAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnLoadProblemAnswer @ 0x821C6BC0 | size: 0x38 */
 void pongSaveFile::OnLoadProblemAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_unk0C == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_3) {
         file->StartChooseToLoad();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -595,7 +588,7 @@ void pongSaveFile::OnSavedSeen(pongSaveFile* file) {
 
 /** pongSaveFile::OnChooseToSaveAnswer @ 0x821C70F8 | size: 0x30 */
 void pongSaveFile::OnChooseToSaveAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         file->StartChooseToSave();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -604,9 +597,9 @@ void pongSaveFile::OnChooseToSaveAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnDeviceLostAnswer @ 0x821C72E8 | size: 0x38 */
 void pongSaveFile::OnDeviceLostAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_unk0C == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_3) {
         file->StartSearch();
     } else {
         file->m_operation = OPERATION_NONE;
@@ -615,9 +608,9 @@ void pongSaveFile::OnDeviceLostAnswer(pongSaveFile* file) {
 
 /** pongSaveFile::OnOverwriteAnswer @ 0x821C74C8 | size: 0x68 */
 void pongSaveFile::OnOverwriteAnswer(pongSaveFile* file) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         file->StartChooseToSave();
-    } else if (g_pDialogManager->m_unk0C == ANSWER_3) {
+    } else if (g_pDialogManager->m_answer == ANSWER_3) {
         file->StartSave(g_saveGameUsers[file->m_currentSlot].GetDevice() != 0, true);
     } else {
         file->m_operation = OPERATION_NONE;

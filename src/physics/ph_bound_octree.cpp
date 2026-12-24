@@ -78,7 +78,7 @@ bool phBoundOctree::Load_v110(void* tokenizer) {
 
 /** Slot 19 @ 0x82298DB8 | size: 0x8 */
 bool phBoundOctree::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
-    return phOctree::TestSegment(Code::GetTree(this), segment, hit, maxT);
+    return phOctree::TestProbe(Code::GetTree(this), segment, hit, maxT);
 }
 
 /** Slot 21 @ 0x82298DC0 | size: 0x50 */
@@ -145,8 +145,8 @@ bool phBoundOctree::FindImpactsToGeometry(phImpactListLayout* impacts) {
         return false;
     }
     if ((g_phCollisionFlags & 0x200) != 0 && (ownCount == kMaxMeshCuts || otherCount == kMaxMeshCuts)) {
-        nop_8240E6D0("phBoundOctree::FindImpactsToPoly() : Completely filled up intersection table.  "
-                     "Likely missed intersections.");
+        rage_DebugLog("phBoundOctree::FindImpactsToPoly() : Completely filled up intersection table.  "
+                      "Likely missed intersections.");
     }
     return Code::FindImpactsFromCuts(this, impacts, &ownCount, &otherCount);
 }

@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 extern void ph_BuildRotationMatrixY(void* matrix, float angle);  // @ 0x820C3F98
 
 namespace rage {
@@ -40,7 +40,7 @@ float AverageDegrees(float a, float weightA, float b, float weightB) {
         return a;
     }
     if (distance > 180.0f) {
-        nop_8240E6D0("d: %f\n", distance);
+        rage_DebugLog("d: %f\n", distance);
     }
     return (a * weightA + b * weightB) / weight;
 }

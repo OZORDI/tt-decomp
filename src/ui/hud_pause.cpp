@@ -10,6 +10,7 @@
 
 #include "hud_internal.hpp"
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_match_properties.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -40,16 +41,12 @@ const float kSortKey = 4.0f;            // @ 0x825C90BC, a writable global in th
 const int kDefaultBrightness = 5;
 const float kBrightnessStep = 0.1f;
 
-enum Message {
-    MESSAGE_QUIT_MATCH = 0x860,
-    MESSAGE_QUIT_SPECTATOR = 0x861,
-};
 const int kMessageTargets = 0x40;
 
 /** The movie's "playerSelection". */
 enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 };
 
-/** How the dialog of a help tip was left, see dialogManager::m_unk0C. */
+/** How the dialog of a help tip was left, see dialogManager::m_answer. */
 enum DialogAnswer { ANSWER_NEXT = 1, ANSWER_PREVIOUS = 3 };
 
 bool IsWatching() {
@@ -204,7 +201,7 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
     if (selection == SELECTION_RESUME || selection == SELECTION_QUIT) {
         if (selection == SELECTION_QUIT) {
             g_pGameData->m_quitReason = g_pGameData->IsOnlineMatch() ? 4 : 1;
-            PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? MESSAGE_QUIT_SPECTATOR : MESSAGE_QUIT_MATCH,
+            PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
                             kMessageTargets, 0, nullptr);
             g_pGameData->m_bQuitRequested = true;
         }
@@ -230,7 +227,7 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
         if (TakeRequest(movie, "GLOBAL_RESTART_MATCH")) {
             CloseWithTransition();
             g_pGameData->m_bRestartMatch = true;
-            g_pGameData->m_unk1E = true;
+            g_pGameData->m_bMatchRestarted = true;
             m_bDone = true;
         }
     }
@@ -250,7 +247,7 @@ bool hudPause::CanResume() {
         return true;
     }
     if (static_cast<const MatchScore*>(g_pMatchData)->IsMatchOver() &&
-        (g_pGameData->m_unk14E || g_pGameData->m_unk154 != 0)) {
+        (g_pGameData->m_bXboxLive || g_pGameData->m_systemLinkRole != 0)) {
         return true;
     }
     return g_pGameData->m_bCanResume && g_timeUntilResume <= 0.0f;
@@ -415,9 +412,9 @@ void hudPause::ShowHelpTip() {
 
 /** hudPause::OnHelpTipClosed @ 0x82313F88 | size: 0x90 */
 void hudPause::OnHelpTipClosed() {
-    if (g_pDialogManager->m_unk0C == ANSWER_NEXT) {
+    if (g_pDialogManager->m_answer == ANSWER_NEXT) {
         m_helpTip = g_pHelpTipsManager->FindReviewable(m_helpTip, 1, false);
-    } else if (g_pDialogManager->m_unk0C == ANSWER_PREVIOUS) {
+    } else if (g_pDialogManager->m_answer == ANSWER_PREVIOUS) {
         m_helpTip = g_pHelpTipsManager->FindReviewable(m_helpTip, -1, false);
     } else {
         return;

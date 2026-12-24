@@ -84,9 +84,9 @@ gdUnlockRuleData::~gdUnlockRuleData() {
 /** gdUnlockRuleData::PostLoadProperties @ 0x8221B7A8 | size: 0xB0 */
 void gdUnlockRuleData::PostLoadProperties() {
     if (m_pName == nullptr) {
-        rage_debugLog("no rule name specified");
+        rage_DebugLog("no rule name specified");
     } else if (strlen(m_pName) >= kNameSize) {
-        rage_debugLog("rule name [%s] is too long by %d characters!", m_pName, strlen(m_pName) - (kNameSize - 1));
+        rage_DebugLog("rule name [%s] is too long by %d characters!", m_pName, strlen(m_pName) - (kNameSize - 1));
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -99,7 +99,7 @@ void gdUnlockRuleData::PostLoadChildren() {
             ++conditionCount;
         } else {
             const char* const childName = child->GetName();
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
 
@@ -142,11 +142,11 @@ gdUnlockItemRuleData::~gdUnlockItemRuleData() {
 /** gdUnlockItemRuleData::PostLoadProperties @ 0x8221C308 | size: 0x78 */
 void gdUnlockItemRuleData::PostLoadProperties() {
     if (m_pName == nullptr) {
-        rage_debugLog("no rule name specified");
+        rage_DebugLog("no rule name specified");
     } else {
         m_pRule = g_pUnlockMgr->m_data.FindRule(m_pName);
         if (m_pRule == nullptr) {
-            rage_debugLog("invalid rule name: %s", m_pName);
+            rage_DebugLog("invalid rule name: %s", m_pName);
         }
     }
     xmlDataNode::PostLoadProperties();
@@ -183,13 +183,13 @@ gdUnlockItemData::~gdUnlockItemData() {
 /** gdUnlockItemData::PostLoadProperties @ 0x8221C600 | size: 0xD0 */
 void gdUnlockItemData::PostLoadProperties() {
     if (m_pName == nullptr) {
-        rage_debugLog("no item name specified");
+        rage_DebugLog("no item name specified");
     } else if (strlen(m_pName) >= kNameSize) {
-        rage_debugLog("unlock item name [%s] is too long by %d characters!", m_pName,
+        rage_DebugLog("unlock item name [%s] is too long by %d characters!", m_pName,
                       strlen(m_pName) - (kNameSize - 1));
     }
     if (m_dialogId < 0 || m_dialogId >= kDialogIdLimit) {
-        rage_debugLog("Invalid unlock dialog message found: %d for item: %s", m_dialogId, m_pName);
+        rage_DebugLog("Invalid unlock dialog message found: %d for item: %s", m_dialogId, m_pName);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -202,7 +202,7 @@ void gdUnlockItemData::PostLoadChildren() {
             ++ruleCount;
         } else {
             const char* const childName = child->GetName();
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
 
@@ -294,7 +294,7 @@ void gdUnlockDataMgr::AddGroupNodeTypes() {
 
 /** gdUnlockDataMgr::LoadRules @ 0x82215830 | size: 0x1B8 */
 void gdUnlockDataMgr::LoadRules() {
-    rage_debugLog("Loading unlock rules...");
+    rage_DebugLog("Loading unlock rules...");
     m_ruleTree.Load(kRulesFile, 0, 1);
 
     uint16_t ruleCount = 0;
@@ -302,7 +302,7 @@ void gdUnlockDataMgr::LoadRules() {
         if (node->IsType(TYPE_UNLOCK_RULE)) {
             ++ruleCount;
         } else {
-            rage_debugLog("unknown node type found in %s: %s", kRulesFile, node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", kRulesFile, node->GetName());
         }
     }
 
@@ -319,7 +319,7 @@ void gdUnlockDataMgr::LoadRules() {
         m_rules.Append(rule);
         m_rulesByName.Insert(rule->m_pName, rule);
     }
-    rage_debugLog("Unlock rules load done...");
+    rage_DebugLog("Unlock rules load done...");
 }
 
 /**
@@ -328,26 +328,26 @@ void gdUnlockDataMgr::LoadRules() {
  * The original reports a group with a bad type and then uses it all the same.
  */
 void gdUnlockDataMgr::LoadGroups() {
-    rage_debugLog("Loading unlock groups...");
+    rage_DebugLog("Loading unlock groups...");
     m_groupTree.Load(kGroupsFile, 0, 1);
 
     for (xmlNode* node = m_groupTree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_UNLOCK_GROUP)) {
-            rage_debugLog("unknown node type found in %s: %s", kGroupsFile, node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", kGroupsFile, node->GetName());
             continue;
         }
         gdUnlockGroupData* const group = static_cast<gdUnlockGroupData*>(node);
         const int type = group->m_type;
         if (type < 0 || type >= UNLOCK_GROUP_COUNT) {
-            rage_debugLog("invalid unlock group id[ %d ]", type);
+            rage_DebugLog("invalid unlock group id[ %d ]", type);
         }
         if (m_groups[type] == nullptr) {
             m_groups[type] = group;
         } else {
-            rage_debugLog("Multiple group definitions for group[ %d ], ignored...", type);
+            rage_DebugLog("Multiple group definitions for group[ %d ], ignored...", type);
         }
     }
-    rage_debugLog("Unlock groups load done...");
+    rage_DebugLog("Unlock groups load done...");
 }
 
 /** gdUnlockDataMgr::FindRule @ 0x821EDBE8 | size: 0xBC */

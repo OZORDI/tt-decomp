@@ -126,7 +126,7 @@ public:
     int32_t m_tourneyWinner;                    // +0x00CC  a player
     bool m_bMovieStarted;                       // +0x00D0  the one for the winner of a tournament
     int32_t m_serveMeterScale;                  // +0x00D4  percent
-    int32_t m_focusColors[3];                   // +0x00D8  by pongPlayer::m_unk1888
+    int32_t m_focusColors[3];                   // +0x00D8  by pongPlayer::m_focusLevel
     int32_t m_specialFocusColor;                // +0x00E4
     int32_t m_winner;                           // +0x00E8  of the last game or match, -1 for none
     bool m_bTourneyFinished;                    // +0x00EC  of the online tournament
@@ -148,11 +148,11 @@ public:
     float m_unkD84;                             // +0x0D84  0
     float m_pulsePhases[kPlayerCount];          // +0x0D88
     float m_focusPulsePhases[kPlayerCount];     // +0x0D90
-    void* m_pUnkD98;                            // +0x0D98  one byte, owned
+    void* m_pReplayBar;                         // +0x0D98  one byte, owned
     int32_t m_mode;                             // +0x0D9C
     int32_t m_spectatorMode;                    // +0x0DA0
     float m_postMatchDelay;                     // +0x0DA4  seconds until the page after a match goes on by itself
-    bool m_unkDA8;                              // +0x0DA8
+    bool m_bMetersCutOut;                       // +0x0DA8
     bool m_bUnlocksShown;                       // +0x0DA9
     int32_t m_unlockController;                 // +0x0DAC  who has unlocked something, -1 for nobody
     int32_t m_round;                            // +0x0DB0  of an online tournament

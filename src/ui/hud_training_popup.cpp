@@ -202,7 +202,7 @@ void hudTrainingPopUp::LoadHelpTip(int drill) {
     if (drill >= DRILL_SERVE_METER && drill <= DRILL_SMASH) {
         CopyLocalizedText(kHelpTips[drill - DRILL_SERVE_METER], m_helpTip, sizeof(m_helpTip));
     } else {
-        rage_debugLog("unknown drill %d!", drill);
+        rage_DebugLog("unknown drill %d!", drill);
     }
 }
 
@@ -243,7 +243,7 @@ void hudTrainingPopUp::OnEnter() {
         SendContextMessage(msgTraining::kDrillFailed, kMessageTargetsUi, 0, 0);
         break;
     default:
-        rage_debugLog("need to handle drill state %d!", m_pLogic->GetDrillResult());
+        rage_DebugLog("need to handle drill state %d!", m_pLogic->GetDrillResult());
         break;
     }
     Restart();
@@ -324,7 +324,7 @@ void hudTrainingPopUp::Restart() {
     if (controller < 4) {
         g_pUnlockMgr->Unlock(controller, kUnlockGroupDrills, kDrillLines[0].m_unlockName, kFirstDrillDialog, false);
     } else {
-        rage_debugLog("hudTrainingPopUp::Restart() - invalid user index %d for player 0", controller);
+        rage_DebugLog("hudTrainingPopUp::Restart() - invalid user index %d for player 0", controller);
     }
 
     int32_t index = 1;

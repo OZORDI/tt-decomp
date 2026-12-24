@@ -65,15 +65,15 @@ bool pongAudioTuning::Load() {
         reader.Read(m_announcerReverbLevel);
         reader.Read(m_announcerLevel);
         reader.Read(m_voiceParameter5);
-        reader.Read(m_unk070);
+        reader.Read(m_timeWarpVoiceParameter5);
         reader.Read(m_voiceParameter2);
         reader.Read(m_voiceParameter6);
-        reader.Read(m_unk07C);
+        reader.Read(m_timeWarpVoiceParameter6);
         reader.Read(m_voiceParameter14);
         reader.Read(m_voiceParameter15);
         reader.Read(m_voiceReverbLevel);
         reader.Read(m_voiceLevel);
-        reader.Read(m_unk090);
+        reader.Read(m_impactReverbVolumes);
         reader.Read(m_narratorProbability);
         reader.Read(m_narratorDelay);
 
@@ -118,19 +118,19 @@ bool pongAudioTuning::Load() {
 
         reader.Read(m_slowMotionFadeRate);
         reader.Read(m_slowMotionReturnRate);
-        reader.Read(m_unk160);
-        reader.Read(m_unk164);
-        reader.Read(m_unk168);
-        reader.Read(m_unk16C);
-        reader.Read(m_unk170);
-        reader.Read(m_unk174);
-        reader.Read(m_unk178);
-        reader.Read(m_unk17C);
-        reader.Read(m_unk180);
-        reader.Read(m_unk184);
-        reader.Read(m_unk188);
-        reader.Read(m_unk18C);
-        reader.Read(m_unk190);
+        reader.Read(m_postPointVolume);
+        reader.Read(m_postPointFadeRate);
+        reader.Read(m_postPointReturnRate);
+        reader.Read(m_gameAmbienceVolume);
+        reader.Read(m_gameAmbienceFadeRate);
+        reader.Read(m_gameAmbienceReturnRate);
+        reader.Read(m_loadingUiVolume);
+        reader.Read(m_loadingUiFadeRate);
+        reader.Read(m_loadingUiReturnRate);
+        reader.Read(m_replayRallyVolume);
+        reader.Read(m_replayRallyFadeRate);
+        reader.Read(m_replayRallyReturnRate);
+        reader.Read(m_footworkVolume);
         reader.Read(m_focusResonanceThreshold);
         reader.Read(m_focusCutoff);
         reader.Read(m_focusFadeRate);
@@ -141,7 +141,7 @@ bool pongAudioTuning::Load() {
         reader.Read(m_footSoundChances);
         reader.Read(m_minFootSoundInterval);
         reader.Read(m_unk1D0);
-        reader.Read(m_unk1D4);
+        reader.Read(m_minRollContacts);
         for (int32_t option = 1; option >= 0; --option) {
             reader.Read(m_unk1EC[option]);
             reader.Read(m_unk1F0[option]);

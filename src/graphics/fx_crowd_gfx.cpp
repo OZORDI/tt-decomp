@@ -112,7 +112,7 @@ void fxCrowdGfx::Reset() {
 /** fxCrowdGfx::AddToBuckets @ 0x823859D0 | size: 0x6C */
 void fxCrowdGfx::AddToBuckets() {
     m_sortKey = 0.0f;
-    m_unk08 = 0;
+    m_lod = 0;
     m_lightGroup = kLightGroup;
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager),
                             static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(0));
@@ -158,9 +158,9 @@ void fxCrowdGfx::DrawPart(grmShaderFx* pShader, const grmGeometry* pGeometry) {
 
     const gdLevelData& level = GetLevel();
     float scale = level.m_crowdScaleFactor;
-    if (lbl_825C5EC8[CHEAT_BIG_CROWDS].m_bEntered) {
+    if (g_cheatStates[kCheatIdBigCrowds].m_bEntered) {
         scale = 1.2f;    // @ 0x825C5834
-    } else if (lbl_825C5EC8[CHEAT_SMALL_CROWDS].m_bEntered) {
+    } else if (g_cheatStates[kCheatIdSmallCrowds].m_bEntered) {
         scale = 0.75f;
     }
 
@@ -203,7 +203,7 @@ void fxCrowdGfx::SetLights() {
         for (int channel = 0; channel < 3; ++channel) {
             colors[i].f[channel] = light.m_color.f[channel] * brightness;
         }
-        colors[i].f[3] = light.m_unk39 ? -light.m_intensity : light.m_intensity;
+        colors[i].f[3] = light.m_isNegative ? -light.m_intensity : light.m_intensity;
         for (float& type : types[i].f) {
             type = isPoint ? 0.0f : 1.0f;
         }

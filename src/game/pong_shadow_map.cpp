@@ -229,7 +229,7 @@ void pongShadowMap::LoadLevel(int level) {
         if (fiAsciiTokenizer_CheckToken(&tokenizer, "Bounds:", true)) {
             settings.m_boundsCount = tokenizer.GetInt();
             if (settings.m_boundsCount > pongShadowLevel::kMaxBounds) {
-                nop_8240E6D0("Too many bounds specified (Max=%d)", pongShadowLevel::kMaxBounds);
+                rage_DebugLog("Too many bounds specified (Max=%d)", pongShadowLevel::kMaxBounds);
             }
             for (int i = 0; i < settings.m_boundsCount; ++i) {
                 if (i < pongShadowLevel::kMaxBounds) {
@@ -240,10 +240,10 @@ void pongShadowMap::LoadLevel(int level) {
             if (fiAsciiTokenizer_CheckToken(&tokenizer, "Shadows:", true)) {
                 settings.m_casterCount = tokenizer.GetInt();
                 if (settings.m_casterCount > pongShadowLevel::kMaxCasters) {
-                    nop_8240E6D0("Too many shadows specified (Max=%d)", pongShadowLevel::kMaxCasters);
+                    rage_DebugLog("Too many shadows specified (Max=%d)", pongShadowLevel::kMaxCasters);
                 }
             } else {
-                nop_8240E6D0("Number of casters not specified, assuming %d (OLD STYLE)", 3);
+                rage_DebugLog("Number of casters not specified, assuming %d (OLD STYLE)", 3);
                 settings.m_casterCount = 3;
             }
             for (int i = 0; i < settings.m_casterCount; ++i) {
@@ -405,7 +405,7 @@ void pongShadowMap::UpdateBones() {
             if (const void* const pBone = AnimSkeletonData_FindBone(pSkeleton->m_data, s_boneNames[i], 0, 0)) {
                 g_shadowBones[player][i] = static_cast<const AnimBone*>(pBone)->m_index;
             } else {
-                nop_8240E6D0("pongShadowMap::GenerateShadowMaps() - Missing bone data for %s", s_boneNames[i]);
+                rage_DebugLog("pongShadowMap::GenerateShadowMaps() - Missing bone data for %s", s_boneNames[i]);
             }
         }
     }
@@ -584,7 +584,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
         }
         phUpdateObject& creature = *GetPlayer(player)->m_creature;
         creature.DrawShadow(set == 0, 1.0f);
-        const pongPaddle* const pPaddle = static_cast<const pongPaddle*>(GetPlayer(player)->m_pLocoState2);
+        const pongPaddle* const pPaddle = static_cast<const pongPaddle*>(GetPlayer(player)->m_pPaddle);
         pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable, pPaddle->m_frameMatrices[g_phFrameCounter],
                                                          false);
     }
@@ -642,7 +642,7 @@ void pongShadowMap::DrawSelfShadows(int set, int pass, bool clears) {
                 g_pHudOverlay = &viewport;
                 const cmMatrix34 camera = caster.m_camera;
                 grcViewport_Apply();
-                viewport.m_unk360 = true;
+                viewport.m_isPerspective = true;
                 viewport.m_fieldOfView = caster.m_fieldOfView;
                 viewport.m_farClip = caster.m_farClip;
                 viewport.m_nearClip = caster.m_nearClip;

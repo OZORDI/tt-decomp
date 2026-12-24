@@ -34,16 +34,16 @@ struct phImpactLayout {
     float    m_depth;          // +0x50
     float    m_friction;       // +0x54
     float    m_restitution;    // +0x58
-    uint8_t  m_unk5C;          // +0x5C
+    uint8_t  m_isContact;      // +0x5C
     uint8_t  m_unk5D[3];       // +0x5D
-    phVec4   m_unk60;          // +0x60
-    phVec4   m_unk70[2];       // +0x70
-    phVec4   m_unk90;          // +0x90
+    phVec4   m_impulse;        // +0x60
+    phVec4   m_push[2];        // +0x70
+    phVec4   m_relativeVelocity;  // +0x90
     uint32_t m_pInstance[2];   // +0xA0
     uint32_t m_unkA8[2];       // +0xA8
 };
 PH_CHECK_OFFSET(phImpactLayout, m_position, 0x20);
-PH_CHECK_OFFSET(phImpactLayout, m_unk60, 0x60);
+PH_CHECK_OFFSET(phImpactLayout, m_impulse, 0x60);
 PH_CHECK_OFFSET(phImpactLayout, m_pInstance, 0xA0);
 static_assert(sizeof(phImpactLayout) == 0xB0, "phImpactLayout");
 

@@ -390,7 +390,7 @@ struct cmProbe {
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60
     Shape       m_shape = kNoShape;        // +0x68
-    uint32_t    m_unk6C = 0;               // +0x6C  passed on to the query
+    uint32_t    m_typeFlags = 0;           // +0x6C  types of instances that count, see rage::phLevel
     bool        m_hit = false;             // +0x70
     bool        m_evaluated = false;       // +0x71
 

@@ -37,7 +37,7 @@ struct pcrServeData : xmlDataNode {
 
 /**
  * Plays the serve animations (vtable @ 0x82028B0C). The code that runs a serve
- * sees the same object as a pongRecoveryState.
+ * sees the same object as a pcrServeBlenderLayout.
  */
 struct pcrServeBlender : rage::datBase {
     int32_t                  m_playerIndex;      // +0x04
@@ -49,8 +49,8 @@ struct pcrServeBlender : rage::datBase {
     int32_t                  m_blend;            // +0x28  index in the serve's m_blends
     uint8_t                  m_unk2C[0x14];      // +0x2C
     vec3                     m_position;         // +0x40  of the creature
-    vec3                     m_unk50;            // +0x50
-    vec3                     m_unk60;            // +0x60
+    vec3                     m_onRelease;        // +0x50
+    vec3                     m_isLockedCallback;  // +0x60
     uint8_t                  m_unk70[0x10];      // +0x70
     FilteredAnimFrame        m_frame;            // +0x80
     FilteredAnimFrame        m_blendFrame;       // +0x94

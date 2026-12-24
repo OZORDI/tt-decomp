@@ -53,7 +53,7 @@ public:
     uint8_t  m_unk68;              // +0x68  DrawStats draws nothing if set
     uint8_t  m_isCurrent;          // +0x69  this is g_physicsSystem
     uint8_t  m_unk6A;              // +0x6A  as m_unk68
-    uint8_t  m_unk6B;              // +0x6B  DrawStats does nothing if 0
+    uint8_t  m_showsStats;         // +0x6B  DrawStats does nothing if 0
     uint8_t  m_unk6C;              // +0x6C
     uint8_t  m_unk6D;              // +0x6D
     uint8_t  m_unk6E;              // +0x6E

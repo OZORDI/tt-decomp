@@ -13,7 +13,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/sys_param.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
@@ -137,7 +137,7 @@ gdLevelPieceData::~gdLevelPieceData() {
  */
 void gdLevelPieceData::PostLoadProperties() {
     if (m_visibleFromViews.m_count != kViewCount) {
-        rage_debugLog("wrong number of views in gdLevelPieceData \"%s\", got %d, expected %d", m_pEntityName,
+        rage_DebugLog("wrong number of views in gdLevelPieceData \"%s\", got %d, expected %d", m_pEntityName,
                       m_visibleFromViews.m_count, kViewCount);
         if (m_visibleFromViews.m_count < kViewCount) {
             m_visibleFromViews.Allocate(kViewCount);
@@ -228,7 +228,7 @@ void gdLevelData::PostLoadChildren() {
         } else if (child->IsType(TYPE_LEVEL_REGIONAL_BIAS)) {
             ++m_biasCount;
         } else {
-            rage_debugLog("unknown node type (%s) found in gdLevelData", child->GetName());
+            rage_DebugLog("unknown node type (%s) found in gdLevelData", child->GetName());
         }
     }
 
@@ -261,7 +261,7 @@ gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
             settings.m_intensities[light] = 1.0f;
             settings.m_falloffs[light] = 10.0f;
             settings.m_bIsPoint[light] = true;
-            settings.m_unkAB[light] = false;
+            settings.m_isNegative[light] = false;
         }
         settings.m_ambient = {{0.25f, 0.25f, 0.25f, 0.25f}};
         settings.m_ambientPosX = {{0.07f, 0.07f, 0.07f, 1.0f}};
@@ -393,7 +393,7 @@ void gdLevelData::SetUpLights() {
             const vec3& color = settings.m_colors[i];
             light.m_color = {{color.x, color.y, color.z, color._pad}};
             light.m_type = settings.m_bIsPoint[i] ? grcLight::kPoint : grcLight::kDirectional;
-            light.m_unk39 = settings.m_unkAB[i];
+            light.m_isNegative = settings.m_isNegative[i];
         }
         m_lights[group].m_ambient = settings.m_ambient;
     }
@@ -433,7 +433,7 @@ void gdLevelDataManager::Load() {
     m_selectableCount = 0;
     for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_LEVEL_DATA)) {
-            rage_debugLog("found non-leveldata node in level tree");
+            rage_DebugLog("found non-leveldata node in level tree");
             continue;
         }
         const gdLevelData* const level = static_cast<gdLevelData*>(node);

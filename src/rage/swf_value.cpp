@@ -244,7 +244,7 @@ void swfSYMTAB::Delete(const char* name) {
         }
         previousLink = link;
     }
-    rage_debugLog("SYMTAB::Delete(%s) failed", name);
+    rage_DebugLog("SYMTAB::Delete(%s) failed", name);
 }
 
 /** swfSYMTAB::GetByIndex @ 0x823FB4F0 | size: 0x80 */

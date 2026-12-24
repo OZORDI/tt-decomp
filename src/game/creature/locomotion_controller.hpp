@@ -188,11 +188,11 @@ struct LocomotionController {
     virtual float GetDistanceToEdge(float angle);    // [11] @ 0x820E6C48
     virtual bool  GetBounds(float* lower, float* upper);  // [12] @ 0x820DF618
     virtual rage::cmVec4 GetPosition() const;        // [13] @ 0x820E6C38
-    virtual bool  vfn_14() { return false; }         // [14] true when the angles are turned by half a circle
+    virtual bool  IsTurnedAround() { return false; }  // [14] true when the angles are turned by half a circle
     /** With isLimited the speeds are kept to what the animations can follow. */
     virtual void  GetMoverSpeeds(float* minSpeed, float* acceleration, float* maxSpeed, bool isLimited);  // [15] @ 0x820D3478
     virtual float vfn_16() const { return 1.0f; }    // [16] @ 0x822C94F0
-    virtual void  vfn_17() {}                        // [17]
+    virtual void  SetStopTarget() {}                 // [17]
 
     /** Deletes the states and all settings. @ 0x820E3D70 */
     void Unload();
@@ -302,9 +302,9 @@ struct pongLocomotionController : LocomotionController {
     float GetDistanceToEdge(float angle) override;           // [11] @ 0x820D3F18
     bool  GetBounds(float* lower, float* upper) override;    // [12] @ 0x820D3F68
     rage::cmVec4 GetPosition() const override;               // [13] @ 0x820D3FA8
-    bool  vfn_14() override;                                 // [14] @ 0x820D3EF0
+    bool  IsTurnedAround() override;                         // [14] @ 0x820D3EF0
     void  GetMoverSpeeds(float* minSpeed, float* acceleration, float* maxSpeed, bool isLimited) override;  // [15] @ 0x820D4050
-    void  vfn_17() override;                                 // [17] @ 0x820D4430
+    void  SetStopTarget() override;                          // [17] @ 0x820D4430
 
     /** Where the creature comes to rest if it stops now, and when, but not later than maxTime. @ 0x820D42E0 */
     void PredictStop(float maxTime, float* time, float* position);
@@ -319,7 +319,7 @@ struct pongLocomotionController : LocomotionController {
     pongCreature* m_creature;         // +0x150
     bool          m_isEnabled;        // +0x154
     bool          m_isMoverIgnored;   // +0x155
-    bool          m_hasStopTarget;    // +0x156  set by vfn_17
+    bool          m_hasStopTarget;    // +0x156  set by SetStopTarget
     float         m_stopTime;         // +0x158  time left until m_stopTarget
     rage::cmVec4  m_stopTarget;       // +0x160
     rage::cmVec4  m_animationRoot;    // +0x170  root of the animation without the error

@@ -12,6 +12,6 @@
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 const int kControllerCount = 4;

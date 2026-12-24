@@ -17,7 +17,7 @@
 #include "rage/resource_map.hpp"
 #include "rage/resource_memory.hpp"
 
-extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0, no-op in the shipped game
 
 PortraitManager* g_pPortraits = nullptr;    // @ 0x8271A7D8
 
@@ -104,7 +104,7 @@ void PortraitManager::Free() {
 
 /** PortraitManager::LoadAll @ 0x822FB470 | size: 0xF0 */
 void PortraitManager::LoadAll() {
-    rage_debugLog("----- Loading All Portraits ------");
+    rage_DebugLog("----- Loading All Portraits ------");
     const int characterCount = g_pCharDataMgr->m_count;
     for (int i = 0; i < characterCount; ++i) {
         for (int j = 0; j < g_pCharDataMgr->m_ppCharacters[i]->m_pCreature->m_variationCount; ++j) {
@@ -115,7 +115,7 @@ void PortraitManager::LoadAll() {
     for (int i = 0; i < levelCount; ++i) {
         Load(SLOT_LEVEL, i, 0);
     }
-    rage_debugLog("----- Portrait Load Complete -----");
+    rage_DebugLog("----- Portrait Load Complete -----");
 }
 
 /** PortraitManager::LoadForMatch @ 0x822FB560 | size: 0x80 */
@@ -143,12 +143,12 @@ void PortraitManager::Load(int slot, int id, int variation) {
 void PortraitManager::StartLoad(int slot, int id, int variation) {
     Slot& entry = m_slots[slot];
     if (id == entry.m_id && variation == entry.m_variation) {
-        rage_debugLog("already loaded portrait player[%d], character[%d], variation[%d]", slot, id, variation);
+        rage_DebugLog("already loaded portrait player[%d], character[%d], variation[%d]", slot, id, variation);
         return;
     }
     entry.m_id = id;
     entry.m_variation = variation;
-    rage_debugLog("loading portrait player[%d], character[%d], variation[%d]", slot, id, variation);
+    rage_DebugLog("loading portrait player[%d], character[%d], variation[%d]", slot, id, variation);
 
     char fileName[0x100];
     const char* const name = GetName(slot, id, variation);
@@ -168,7 +168,7 @@ void PortraitManager::FinishLoad(int slot) {
     if (isPlaced || FinishPortraitFile(entry.m_pResource, &entry.m_load)) {
         pgStreamer::Drain();
         entry.m_bLoaded = true;
-        rage_debugLog("finished portrait load for player[%d]", slot);
+        rage_DebugLog("finished portrait load for player[%d]", slot);
     }
 }
 

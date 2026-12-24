@@ -10,6 +10,7 @@
 
 #include "game/match/match_timing.hpp"
 #include "game/audio/pong_audio_manager.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
@@ -37,12 +38,6 @@ AnimClip* FindClip(const fxAmbAnim* pEntry, const char* pName) {
     }
     return nullptr;
 }
-
-enum : uint16_t {
-    kMessageStop = 0x25,
-    kMessageLevelLoaded = 0x817,
-    kMessageRobotLaunch = 0x869,
-};
 
 
 float s_turnDuration = 0.5f;            // @ 0x825C9A04
@@ -87,7 +82,7 @@ gmBallRobot::~gmBallRobot() {
 
 /** gmBallRobot::OnMessage @ 0x82112160 | size: 0x20C [slot 1 of pongMessageSink] */
 void gmBallRobot::OnMessage(const pongMessage* pMessage) {
-    if (pMessage->m_id == kMessageLevelLoaded) {
+    if (pMessage->m_id == msgGame::kLoadingStateAlmostDone) {
         if (g_pAmbientMgr == nullptr || m_pCharacter != nullptr) {
             return;
         }
@@ -104,7 +99,7 @@ void gmBallRobot::OnMessage(const pongMessage* pMessage) {
             static_cast<const AnimBone*>(AnimSkeletonData_FindBone(m_pSkeleton->m_data, "launcher00", 0, 0));
         m_pLauncherBone = &m_pSkeleton->m_localBones[pBone->m_index];
         m_pLauncherMatrix = reinterpret_cast<const phMat44*>(m_pSkeleton->m_boneMatrices[pBone->m_index]);
-    } else if (pMessage->m_id == kMessageStop) {
+    } else if (pMessage->m_id == msgBall::kBecomesPhysical) {
         m_isActive = false;
     }
 }
@@ -218,7 +213,7 @@ void gmBallRobot::Launch() {
     m_isReloading = true;
     const pongBallInstance* const pBall = *g_gameBallStatePtr;
     pBall->m_pAudio->PlayRobotLaunch(&shot.m_hit.m_ballPos);
-    PostGameMessage(kMessageRobotLaunch, 0x40, 0, nullptr);
+    PostGameMessage(msgGame::kRobotShotBall, 0x40, 0, nullptr);
 
     m_turnTime = 0.0f;
     s_turnDuration = 0.8f;                              // @ 0x8202C4E4

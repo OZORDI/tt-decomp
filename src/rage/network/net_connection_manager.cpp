@@ -7,7 +7,7 @@
 #include "rage/network/net_message.hpp"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 extern "C" void* _crt_tls_fiber_setup();   // GetCurrentThreadId @ 0x82566B78
 
 namespace rage {
@@ -23,16 +23,16 @@ uint32_t SwapHalves(uint32_t value) {
 
 /** Prints a text that ends with an address. */
 void Print(const char* format, const netAddress& address) {
-    nop_8240E6D0(format, address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF, address.m_ip & 0xFF,
-                 address.m_port);
+    rage_DebugLog(format, address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF, address.m_ip & 0xFF,
+                  address.m_port);
 }
 void Print(const char* format, int connection, const netAddress& address) {
-    nop_8240E6D0(format, connection, address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF,
-                 address.m_ip & 0xFF, address.m_port);
+    rage_DebugLog(format, connection, address.m_ip >> 24, address.m_ip >> 16 & 0xFF, address.m_ip >> 8 & 0xFF,
+                  address.m_ip & 0xFF, address.m_port);
 }
 
 void PrintInvalidConnection(int connection) {
-    nop_8240E6D0("Invalid connection:%d", connection);
+    rage_DebugLog("Invalid connection:%d", connection);
 }
 
 } // namespace
@@ -71,19 +71,19 @@ netConnectionManager::~netConnectionManager() {
 
 bool netConnectionManager::Init(uint16_t port, int maxConnections, int maxMessages, uint16_t protocolId) {
     if (!m_hardware.StartNetwork()) {
-        nop_8240E6D0("netHardware::StartNetwork() failed");
+        rage_DebugLog("netHardware::StartNetwork() failed");
         Shutdown();
         return false;
     }
     m_protocolId = protocolId;
     m_pSocket = m_hardware.CreateSocket();
     if (m_pSocket == nullptr) {
-        nop_8240E6D0("Error creating socket");
+        rage_DebugLog("Error creating socket");
         Shutdown();
         return false;
     }
     if (!m_pSocket->Bind(port)) {
-        nop_8240E6D0("Error binding socket to port:%d", port);
+        rage_DebugLog("Error binding socket to port:%d", port);
         Shutdown();
         return false;
     }
@@ -201,7 +201,7 @@ int netConnectionManager::RequestConnection(const netAddress& address, netBitBuf
     const int connection = AddConnection(address);
     netConnection* const element = GetConnection(connection);
     if (!Send(connection, *message, kReliable, nullptr)) {
-        nop_8240E6D0("Error sending initial message on connection:%d", connection);
+        rage_DebugLog("Error sending initial message on connection:%d", connection);
         if (connection >= 0) {
             CloseConnection(connection);
         }
@@ -244,7 +244,7 @@ bool netConnectionManager::CloseConnection(int connection) {
     }
     netChannel& channel = element->m_channel;
     if (channel.IsClosed() || channel.IsClosing()) {
-        nop_8240E6D0("Connection:%d is already closed", connection);
+        rage_DebugLog("Connection:%d is already closed", connection);
     }
     if (channel.IsOpen()) {
         Print("Closing connection:%d - %d.%d.%d.%d:%d...", connection, channel.GetAddress());
@@ -264,7 +264,7 @@ bool netConnectionManager::CloseConnection(int connection) {
 }
 
 void netConnectionManager::DropConnection(int connection, uint32_t reason) {
-    nop_8240E6D0("Dropping connection:%d", connection);
+    rage_DebugLog("Dropping connection:%d", connection);
     netConnection* const element = GetUsedConnection(connection);
     if (element == nullptr) {
         return;
@@ -297,7 +297,7 @@ bool netConnectionManager::KillConnection(int connection) {
         Dispatch(address, connection, message);
     }
     if (connection < m_connections.GetCount()) {
-        nop_8240E6D0("Removing connection:%d", channel.GetId());
+        rage_DebugLog("Removing connection:%d", channel.GetId());
         m_usedConnections.Remove(element);
         m_freeConnections.PushBack(element);
         m_connectionsByAddress.Remove(element);
@@ -318,7 +318,7 @@ bool netConnectionManager::CheckConnection(int connection) {
         if (!channel.IsOpening() || static_cast<int32_t>(GetTickCount() - element->m_timeLimit) < 0) {
             return true;
         }
-        nop_8240E6D0("Connection attempt for connection:%d failed due to timeout", connection);
+        rage_DebugLog("Connection attempt for connection:%d failed due to timeout", connection);
     }
     DropConnection(connection, kTimeout);
     return false;
@@ -337,7 +337,7 @@ bool netConnectionManager::Broadcast(netBitBuffer& message) {
         packet.m_flags |= netPacket::kUnconnected;
         isSent = m_pSocket->SendTo(m_pSocket->GetBroadcastAddress(), &packet, packet.GetSize());
         if (!isSent) {
-            nop_8240E6D0("Network error \"%s\"", netSocket::GetErrorText(m_pSocket->GetError()));
+            rage_DebugLog("Network error \"%s\"", netSocket::GetErrorText(m_pSocket->GetError()));
         }
     }
     copy.Clear();
@@ -359,11 +359,11 @@ bool netConnectionManager::Send(int connection, netBitBuffer& message, uint32_t 
     netChannel& channel = element->m_channel;
     const uint16_t type = message.GetHeaderValue14();
     if (!channel.CanSend()) {
-        nop_8240E6D0("Attempt to queue \"%s\":%d to a connection that cannot send", GetNetMessageName(type), type);
+        rage_DebugLog("Attempt to queue \"%s\":%d to a connection that cannot send", GetNetMessageName(type), type);
         return false;
     }
     if (!channel.Queue(message, flags, sequence)) {
-        nop_8240E6D0("Unable to queue \"%s\":%d to connection %d", GetNetMessageName(type), type, connection);
+        rage_DebugLog("Unable to queue \"%s\":%d to connection %d", GetNetMessageName(type), type, connection);
         if ((flags & kReliable) != 0) {
             DropConnection(connection, kNoRoomForMessage);
         }
@@ -395,7 +395,7 @@ void netConnectionManager::SendQueued(int connection, uint32_t kinds) {
         return;
     }
     if (!channel.Send(*m_pSocket, kinds)) {
-        nop_8240E6D0("Network error \"%s\"", netSocket::GetErrorText(m_pSocket->GetError()));
+        rage_DebugLog("Network error \"%s\"", netSocket::GetErrorText(m_pSocket->GetError()));
         DropConnection(connection, kNetworkError);
     }
     if (channel.IsClosing() && !channel.HasMessages()) {
@@ -429,9 +429,9 @@ void netConnectionManager::Dispatch(const netAddress& from, int connection, netB
         const char* const kind = message.IsHeaderBroadcast() ? "BROADCAST"
                                  : message.IsHeaderReliable() ? "RELIABLE"
                                                               : "UNRELIABLE";
-        nop_8240E6D0("Received unhandled %s message \"%s\":%d from %d.%d.%d.%d:%d", kind, GetNetMessageName(type),
-                     type, from.m_ip >> 24, from.m_ip >> 16 & 0xFF, from.m_ip >> 8 & 0xFF, from.m_ip & 0xFF,
-                     from.m_port);
+        rage_DebugLog("Received unhandled %s message \"%s\":%d from %d.%d.%d.%d:%d", kind, GetNetMessageName(type),
+                      type, from.m_ip >> 24, from.m_ip >> 16 & 0xFF, from.m_ip >> 8 & 0xFF, from.m_ip & 0xFF,
+                      from.m_port);
     }
 }
 
@@ -463,9 +463,9 @@ bool netConnectionManager::ReceiveMessages(const netAddress& from, netConnection
         const uint16_t type = message.GetHeaderValue14();
         if (!isAccepted) {
             ++droppedCount;
-            nop_8240E6D0("S%d: Dropping \"%s\" (%s), id:%d, size:%d, seq:%d", connection, GetNetMessageName(type),
-                         message.IsHeaderReliable() ? "R" : "U", type, message.GetHeaderByteLength(),
-                         message.GetHeaderSequence());
+            rage_DebugLog("S%d: Dropping \"%s\" (%s), id:%d, size:%d, seq:%d", connection, GetNetMessageName(type),
+                          message.IsHeaderReliable() ? "R" : "U", type, message.GetHeaderByteLength(),
+                          message.GetHeaderSequence());
         } else if (!IsMessage(type, g_netPingMessageType) && !IsMessage(type, g_netPongMessageType)) {
             Dispatch(from, connection, message);
         }
@@ -522,7 +522,7 @@ void netConnectionManager::Update() {
         ++packetCount;
     }
     if (size < 0) {
-        nop_8240E6D0("Network error \"%s\"", netSocket::GetErrorText(m_pSocket->GetError()));
+        rage_DebugLog("Network error \"%s\"", netSocket::GetErrorText(m_pSocket->GetError()));
         const int connection = FindConnection(from);
         if (GetUsedConnection(connection) != nullptr) {
             DropConnection(connection, kNetworkError);

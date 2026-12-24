@@ -10,7 +10,7 @@
 #include <cstring>
 
 
-extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 /** Of the hit zones, in the order of xmlNodeStructHitZone. */
 static const char* const kHitZoneNames[gdBallFudgeMgr::kHitZoneCount] = {    // @ 0x825C7620
@@ -38,7 +38,7 @@ void gdBallFudgeData::RegisterFields() {
 void gdBallFudgeMgr::Load() {
     const char* const kFolder = "$/anim";
     const char* const kFileName = "ballfudge.xml";
-    rage_debugLog("Loading %s/%s...", kFolder, kFileName);
+    rage_DebugLog("Loading %s/%s...", kFolder, kFileName);
     for (gdBallFudgeData*& data : m_pByHitZone) {
         data = nullptr;
     }
@@ -46,7 +46,7 @@ void gdBallFudgeMgr::Load() {
     const bool isLoaded = m_tree.Load(kFileName, 0, 1);
     --g_assetManager.m_folderDepth;
     if (!isLoaded) {
-        rage_debugLog("Could not load %s/%s!", kFolder, kFileName);
+        rage_DebugLog("Could not load %s/%s!", kFolder, kFileName);
     }
 
     int errorCount = 0;
@@ -61,10 +61,10 @@ void gdBallFudgeMgr::Load() {
                 ++index;
             }
             if (index == kHitZoneCount) {
-                rage_debugLog("Unknown hit zone '%s'", zone->GetName());
+                rage_DebugLog("Unknown hit zone '%s'", zone->GetName());
                 ++errorCount;
             } else if (m_pByHitZone[index] != nullptr) {
-                rage_debugLog("Hit zone '%s' already assigned", zone->GetName());
+                rage_DebugLog("Hit zone '%s' already assigned", zone->GetName());
                 ++errorCount;
             } else {
                 m_pByHitZone[index] = static_cast<gdBallFudgeData*>(node);
@@ -73,13 +73,13 @@ void gdBallFudgeMgr::Load() {
     }
     for (int i = 0; i < kHitZoneCount; ++i) {
         if (m_pByHitZone[i] == nullptr) {
-            rage_debugLog("No ball fudge defined for zone '%s'", kHitZoneNames[i]);
+            rage_DebugLog("No ball fudge defined for zone '%s'", kHitZoneNames[i]);
             ++errorCount;
         }
     }
-    rage_debugLog("Done loading %s/%s", kFolder, kFileName);
+    rage_DebugLog("Done loading %s/%s", kFolder, kFileName);
     if (errorCount != 0) {
-        rage_debugLog("Errors found loading %s/%s.  Please see the above output.", kFolder, kFileName);
+        rage_DebugLog("Errors found loading %s/%s.  Please see the above output.", kFolder, kFileName);
     }
 }
 
@@ -174,14 +174,14 @@ bool gdMotionRange::IsPointClear(float x, float z) const {
 void gdMotionRangeMgr::Load() {
     const char* const kFolder = "$/anim";
     const char* const kFileName = "motionrange.xml";
-    rage_debugLog("Loading %s/%s...", kFolder, kFileName);
+    rage_DebugLog("Loading %s/%s...", kFolder, kFileName);
     m_pFirst = nullptr;
     fiAssetManager_PushFolder(&g_assetManager, kFolder);
     const bool isLoaded = m_tree.Load(kFileName, 0, 1);
     --g_assetManager.m_folderDepth;
     if (!isLoaded) {
-        rage_debugLog("Could not load %s/%s!", kFolder, kFileName);
+        rage_DebugLog("Could not load %s/%s!", kFolder, kFileName);
     }
     m_pFirst = static_cast<gdMotionRange*>(m_tree.m_pRoot->m_pFirstChild);
-    rage_debugLog("Done loading %s/%s", kFolder, kFileName);
+    rage_DebugLog("Done loading %s/%s", kFolder, kFileName);
 }

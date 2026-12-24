@@ -15,6 +15,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_clip_data.hpp"
 #include "game/data/gd_shot_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_shell.hpp"
@@ -27,21 +28,21 @@ using pongnet::State;
 using pongnet::StateMachine;
 
 extern "C" {
-extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
 extern uint32_t g_phFrameCounter;            // @ 0x825C4898  the frame that is being drawn
 char* rage_strDuplicate(const char* pText);  // @ 0x820C29E0
 void rage_free(void* pMemory);               // @ 0x820C00C0
 }
 
-void game_2E80(void* pViewport);             // @ 0x82152E80  sends its matrices to the device
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 // These globals have names from other files. What they hold is given here.
 extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pCamShotMgr;                  // @ 0x8271A318  camShotMgr*
 extern void* gdShotMultiSet_Cast(void* shotSet);    // @ 0x82101700  null for a set of another type
-extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera*
+extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera*
 extern pongShell* g_pShell;                  // @ 0x825EAB30
 extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* that is being drawn
 extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
@@ -67,7 +68,7 @@ static const gdShotDataMgr* GetShotData() {
 }
 
 static ActiveCamera* GetActiveCamera() {
-    return static_cast<ActiveCamera*>(g_pMatchConfig);
+    return static_cast<ActiveCamera*>(g_pActiveCamera);
 }
 
 // ── Tuning values ───────────────────────────────────────────────────────────
@@ -149,8 +150,8 @@ void pongCameraMgr::Initialize() {
     m_pCinematics = pCinematics;
     const gdLogicalClipDataMgr* const pClips = static_cast<const gdLogicalClipDataMgr*>(g_pLogicalClipDataMgr);
     if (pClips->FindDef("ReplayTestRoot") == nullptr) {
-        nop_8240E6D0("replay system failed to load a description.  please check 'assets/tune/camera/clips.xml' "
-                     "for errors");
+        rage_DebugLog("replay system failed to load a description.  please check 'assets/tune/camera/clips.xml' "
+                      "for errors");
     }
     if (pClips->FindDef("InlineTestRoot") == nullptr) {
         pCinematics->m_isInlineMissing = true;
@@ -174,12 +175,12 @@ void pongCameraMgr::Initialize() {
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
     RegisterMessageSink(this, kMessageGroups);
 
-    nop_8240E6D0("loading shot tuning files...");
+    rage_DebugLog("loading shot tuning files...");
     camShotMgr* const pShots = new camShotMgr;
     g_pCamShotMgr = pShots;
     pShots->Start(nullptr);
     pShots->LoadTuning();
-    nop_8240E6D0("shot tuning files loaded");
+    rage_DebugLog("shot tuning files loaded");
 }
 
 /**
@@ -234,7 +235,7 @@ void pongCameraMgr::Update() {
     if (pShots->HasShotChanged()) {
         const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
-        PostGameMessage(0x81C, 0x40, 0, nullptr);
+        PostGameMessage(msgGame::kShotChange, 0x40, 0, nullptr);
     }
 
     camBaseCS* const pCamera = m_pView->m_pCamera;
@@ -262,7 +263,7 @@ void pongCameraMgr::UseFrameViewport() const {
     g_pHudOverlay = pFrame;
     if (pFrame != nullptr) {
         pFrame->UpdateScreenMatrix();
-        game_2E80(pFrame);
+        grcViewport_SetShaderConstants(pFrame);
         grcDevice_SetViewport(pFrame->m_window);
     }
 }
@@ -273,11 +274,11 @@ void pongCameraMgr::SetCamera(Camera camera) {
     m_pView->CutTo(m_pCameras[camera]);
     m_pCameras[m_currentCamera]->UpdateViewport();
     GetActiveCamera()->m_pMatrix = &m_pView->m_pCamera->m_matrix;
-    nop_8240E6D0("camera change: %s", kCameraNames[m_currentCamera]);
+    rage_DebugLog("camera change: %s", kCameraNames[m_currentCamera]);
 }
 
 /** Entry point for the callers that do not have the class. */
-extern "C" void pongCameraMgr_6280_g(void* pManager) {
+extern "C" void pongCameraMgr_CaptureFrameViewport(void* pManager) {
     static_cast<pongCameraMgr*>(pManager)->CaptureFrameViewport();
 }
 
@@ -286,8 +287,8 @@ static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;
     switch (target) {
         case DOF_TRACK_BALL:     return &(*g_gameBallStatePtr)->Position().x;
-        case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_unk40[1]) + 12;
-        case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_unk40[0]) + 12;
+        case DOF_TRACK_PLAYER_B: return pSlots->GetPlayerMatrix(pSlots->m_bFarSide[1]) + 12;
+        case DOF_TRACK_PLAYER_A: return pSlots->GetPlayerMatrix(pSlots->m_bFarSide[0]) + 12;
         default:                 return nullptr;
     }
 }
@@ -306,7 +307,7 @@ float pongCameraMgr::GetFocusDistance() const {
 /** pongCameraMgr::ApplyShot @ 0x82166470 | size: 0x148 */
 void pongCameraMgr::ApplyShot(const camShot* pShot) {
     m_pMatchCamera->SetShot(pShot);
-    GetActiveCamera()->m_unk05 = m_pMatchCamera->m_isCameraPosZ;
+    GetActiveCamera()->m_isCameraPosZ = m_pMatchCamera->m_isCameraPosZ;
 
     pongPostEffects* const pEffects = static_cast<pongPostEffects*>(g_renderContext);
     const bool isAllowed = !PARAM_nodof.IsSet();
@@ -337,7 +338,8 @@ void pongCameraMgr::ApplyShot(const camShot* pShot) {
  */
 void ActiveCamera::SelectShot(int32_t position) const {
     const gdGameData* const pMatch = g_pGameData;
-    const bool isTwoPlayer = pMatch->m_controlModes[0] == 1 && pMatch->m_controlModes[1] == 1;
+    const bool isTwoPlayer = pMatch->m_controlModes[0] == gdGameData::CONTROL_HUMAN
+        && pMatch->m_controlModes[1] == gdGameData::CONTROL_HUMAN;
     const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
     if (setIndex == -1) return;
 
@@ -356,7 +358,8 @@ void ActiveCamera::SelectShot(int32_t position) const {
 /** ActiveCamera::SwitchShotSet @ 0x821E7E50 | size: 0xF8 (was game_7E50) */
 void ActiveCamera::SwitchShotSet() const {
     const gdGameData* const pMatch = g_pGameData;
-    const bool isTwoPlayer = pMatch->m_controlModes[0] == 1 && pMatch->m_controlModes[1] == 1;
+    const bool isTwoPlayer = pMatch->m_controlModes[0] == gdGameData::CONTROL_HUMAN
+        && pMatch->m_controlModes[1] == gdGameData::CONTROL_HUMAN;
     const int32_t setIndex = isTwoPlayer ? m_twoPlayerShotSet : m_onePlayerShotSet;
     if (setIndex == -1) return;
 
@@ -587,7 +590,7 @@ void camShotMgr::OnTransition() {
     const camShot* const pShot = static_cast<const camShot*>(m_pStates[m_shotIndex + 1]);
     GetCameraManager()->ApplyShot(pShot);
     if (g_optionCamPrintDebug.IsSet()) {
-        nop_8240E6D0("shot change: %s", pShot->m_pDefinition->m_pName);
+        rage_DebugLog("shot change: %s", pShot->m_pDefinition->m_pName);
     }
 }
 
@@ -610,7 +613,7 @@ void camShotMgr::LoadTuning() {
 void camShotMgr::SetShot(const gdShotSet* pSet) {
     const int shot = pSet->GetCurrentShotIndex();
     if (shot == -1) {
-        nop_8240E6D0("shot not found in set: %s", pSet->GetCurrentShotName());
+        rage_DebugLog("shot not found in set: %s", pSet->GetCurrentShotName());
         return;
     }
     m_shotIndex = shot;

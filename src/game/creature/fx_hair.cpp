@@ -17,7 +17,7 @@
 
 struct netCallback;
 
-extern "C" void  nop_8240E6D0(const char* message, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
                                        unsigned int unused2);                         // @ 0x8214B8D8
@@ -102,7 +102,7 @@ void fxHair::Init(const pongCreature* creature) {
         const auto* const bone =
             static_cast<const AnimBone*>(AnimSkeletonData_FindBone(skeleton->m_data, segment->m_boneName, 0, 0));
         if (bone == nullptr) {
-            nop_8240E6D0("fxHair::Init() - cannot find bone '%s'!", segment->m_boneName);  // and then fails
+            rage_DebugLog("fxHair::Init() - cannot find bone '%s'!", segment->m_boneName);  // and then fails
         }
         if (i == 0) {
             m_parentBone = bone->m_parent;

@@ -7,7 +7,7 @@
 
 #include "gd_shot_data.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 extern int WrapInclusive(int value, int low, int high); // @ 0x820DC4E8
 
 extern void* g_pShotDataMgr;    // @ 0x8271A314  gdShotDataMgr
@@ -52,7 +52,7 @@ void gdShotSet::PostLoadChildren() {
         if (child->IsType(gdShotName::kTypeId)) {
             ++count;
         } else {
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), child->GetName());
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), child->GetName());
         }
     }
 
@@ -125,7 +125,7 @@ void gdShotSet::FindShots() {
     for (int32_t i = 0; i < count; ++i) {
         m_shotIndices.Append(GetShotData()->FindShot(m_shotNames[i]->m_pName));
         if (m_shotIndices[i] == -1) {
-            rage_debugLog("shot in shot set not found: %s", m_shotNames[i]->m_pName);
+            rage_DebugLog("shot in shot set not found: %s", m_shotNames[i]->m_pName);
         }
     }
 }
@@ -158,11 +158,11 @@ void gdShotMultiSet::PostLoadChildren() {
             ++count;
         } else {
             const char* const pChildName = child->GetName();
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), pChildName);
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), pChildName);
         }
     }
     if (count == 0) {
-        rage_debugLog("no subsets found in shot set %s", m_pName);
+        rage_DebugLog("no subsets found in shot set %s", m_pName);
     } else {
         m_currentSet = 0;
     }
@@ -176,7 +176,7 @@ void gdShotMultiSet::PostLoadChildren() {
         if (m_shotCount == -1 || pSet->GetShotCount() <= m_shotCount) {
             m_shotCount = pSet->GetShotCount();
             if (m_shotCount == 0) {
-                rage_debugLog("minimum number of shots in multi set %s is 0!", m_pName);
+                rage_DebugLog("minimum number of shots in multi set %s is 0!", m_pName);
             }
         }
         m_sets.Append(pSet);

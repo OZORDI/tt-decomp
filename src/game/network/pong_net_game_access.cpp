@@ -24,7 +24,7 @@
 #include <cstdio>
 
 extern "C" {
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchScore
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
@@ -110,7 +110,7 @@ void PongNet::SyncMatchTimer(ClockIndex index, bool force, const netClockTime& t
     if (force) {
         timer->SetTime(time);
         timer->m_smallestDifference = kNoDifference;
-        nop_8240E6D0("Forcing Match Time %s", FormatCurrentTime(index));
+        rage_DebugLog("Forcing Match Time %s", FormatCurrentTime(index));
         return;
     }
 
@@ -123,15 +123,15 @@ void PongNet::SyncMatchTimer(ClockIndex index, bool force, const netClockTime& t
     if (!(seconds < kTooBig)) {
         timer->SetTime(time);
         timer->m_smallestDifference = seconds;
-        nop_8240E6D0("Abs time difference (in seconds (which is way too big)) between match "
-                     "timers %f, new time %s", seconds, FormatCurrentTime(index));
+        rage_DebugLog("Abs time difference (in seconds (which is way too big)) between match "
+                      "timers %f, new time %s", seconds, FormatCurrentTime(index));
         return;
     }
     if (seconds < timer->m_smallestDifference) {
         timer->SetTime(time);
         timer->m_smallestDifference = seconds;
-        nop_8240E6D0("Abs time difference (in seconds) between match timers %f, new time %s",
-                     seconds, FormatCurrentTime(index));
+        rage_DebugLog("Abs time difference (in seconds) between match timers %f, new time %s",
+                      seconds, FormatCurrentTime(index));
         return;
     }
 
@@ -183,11 +183,11 @@ static pongPlayer* PlayerOfSlot(int slot) {
 static pongPlayer* FindPlayerWithNumber(int number) {
     for (int slot = 0; slot < 2; ++slot) {
         pongPlayer* const player = PlayerOfSlot(slot);
-        if (player->m_unk1D8 == number) {
+        if (player->m_networkIndex == number) {
             return player;
         }
     }
-    nop_8240E6D0("No home player set");
+    rage_DebugLog("No home player set");
     return nullptr;
 }
 
@@ -226,13 +226,13 @@ const float* PlayerPosition(const pongPlayer* player) {
 }
 
 void LockServe(pongPlayer* player, int reason) {
-    player->m_unk17E8 = FLT_MAX;
-    player->m_unk17EC = static_cast<uint32_t>(reason);
+    player->m_serveLockTime = FLT_MAX;
+    player->m_serveLockReason = static_cast<uint32_t>(reason);
 }
 
 void UnlockServe(pongPlayer* player) {
-    player->m_unk17E8 = 0.0f;
-    player->m_unk17EC = 0;
+    player->m_serveLockTime = 0.0f;
+    player->m_serveLockReason = 0;
 }
 
 // ── match ───────────────────────────────────────────────────────────────────
@@ -249,10 +249,10 @@ gdGameData* GetMatchSettings() {
 void ApplyMatchSetup(const netMatchSetup& setup) {
     gdGameData* const settings = GetMatchSettings();
     for (int player = 0; player < gdGameData::kMaxPlayers; ++player) {
-        settings->SetCharacter(player, setup.m_players[player].m_character, setup.m_players[player].m_unk01);
+        settings->SetCharacter(player, setup.m_players[player].m_character, setup.m_players[player].m_variation);
     }
     settings->m_level = setup.m_level;
-    settings->m_unk14D = setup.m_isHost;
+    settings->m_bHost = setup.m_isHost;
 }
 
 // ── session ─────────────────────────────────────────────────────────────────

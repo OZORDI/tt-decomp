@@ -18,7 +18,7 @@ static_assert(offsetof(cameraViewport, m_topBottomNormals) == 0x374, "cameraView
 extern void* g_pHudOverlay;
 
 // Sends the matrices of the viewport to the graphics device.
-void game_2E80(void* pViewport);  // @ 0x82152E80
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)
 
 static cameraMatrix44 Multiply(const cameraMatrix44& a, const cameraMatrix44& b) {
     cameraMatrix44 result;
@@ -79,7 +79,7 @@ void cameraViewport::UpdateMatrices() {
     m_worldToScreen = Multiply(m_worldViewProjection, m_screen);
 
     if (g_pHudOverlay == this) {
-        game_2E80(this);
+        grcViewport_SetShaderConstants(this);
     }
 }
 
@@ -127,7 +127,7 @@ void cameraViewport::UpdatePerspective() {
 
 void cameraViewport::SetPerspective(float fieldOfView, float aspectRatio, float nearClip, float farClip) {
     m_fieldOfView = fieldOfView;
-    m_unk360 = true;
+    m_isPerspective = true;
     m_aspectRatio = aspectRatio;
     m_nearClip = nearClip;
     m_farClip = farClip;

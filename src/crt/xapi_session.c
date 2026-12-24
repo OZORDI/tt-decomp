@@ -51,7 +51,7 @@ static uint32_t SendRequest(uint32_t message, XOVERLAPPED* overlapped, void* arg
     if (overlapped != NULL) {
         return kErrorIoPending;
     }
-    return thunk_fn_8242C368() != 0 ? kErrorFunctionFailed : kSuccess;
+    return GetLastError() != 0 ? kErrorFunctionFailed : kSuccess;
 }
 
 /** Inlined in the original. */
@@ -281,7 +281,7 @@ uint32_t XSessionSearchEx(uint32_t procedure, uint32_t user, uint32_t resultCoun
             if (overlapped != NULL) {
                 return kErrorIoPending;
             }
-            return thunk_fn_8242C368() != 0 ? kErrorFunctionFailed : kSuccess;
+            return GetLastError() != 0 ? kErrorFunctionFailed : kSuccess;
         }
         if (status != kResultsTooLarge) {
             return kErrorFunctionFailed;

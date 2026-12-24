@@ -9,7 +9,7 @@
 #include <cmath>
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
 extern float g_frameTimer[];  // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
 
 namespace {
@@ -98,7 +98,7 @@ crAnimPlayer::crAnimPlayer(const ResourceMap& map) {
         Relocate(m_group, map);
         break;
     default:
-        nop_8240E6D0("unknown play type set, resource is probably bad");
+        rage_DebugLog("unknown play type set, resource is probably bad");
         break;
     }
     Relocate(m_unk4C, map);

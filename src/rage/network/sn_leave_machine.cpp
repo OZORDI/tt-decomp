@@ -6,7 +6,7 @@
 
 #include "rage/network/sn_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -196,13 +196,13 @@ bool snLeaveMachine::SendLeaveRequest() {
     snConnectionManager& connections = m_pSession->GetConnections();
     const rlPeerAddress& host = m_pSession->GetHostAddress();
     if (!connections.IsConnected(host, m_pSession)) {
-        nop_8240E6D0("Cannot request leave - no connection to host");
+        rage_DebugLog("Cannot request leave - no connection to host");
         return false;
     }
     snMessage message(g_snNetMsgLeaveRequestType);
     info.Write(message);
     if (!connections.SendTo(host, message)) {
-        nop_8240E6D0("Error sending message");
+        rage_DebugLog("Error sending message");
         return false;
     }
     SetTimeout(kTimeoutMs);

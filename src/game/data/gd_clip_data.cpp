@@ -10,7 +10,7 @@
 #include "gd_shot_data.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);     // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
 
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;     // @ 0x8271A380  gdLogicalClipDataMgr
@@ -72,7 +72,7 @@ gdCameraDest::~gdCameraDest() {
 /** gdCameraDest::PostLoadProperties @ 0x8220BE70 | size: 0x54 */
 void gdCameraDest::PostLoadProperties() {
     if (IsEmpty(m_pInstanceName)) {
-        nop_8240E6D0("gdCameraDest::PostLoadProperties--no name specified");
+        rage_DebugLog("gdCameraDest::PostLoadProperties--no name specified");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -106,10 +106,10 @@ void gdCameraDest::Bind() {
     if (pGraph->IsType(gdCameraDef::kTypeId)) {
         m_pTarget = FindByName(static_cast<gdCameraDef*>(pGraph)->m_insts, m_pInstanceName);
         if (m_pTarget == nullptr) {
-            nop_8240E6D0("gdCameraDest - couldn't bind CameraInst %s\n", m_pInstanceName);
+            rage_DebugLog("gdCameraDest - couldn't bind CameraInst %s\n", m_pInstanceName);
         }
     } else {
-        nop_8240E6D0("bad parent to parent to (sic) gdCameraDest: '%s'", pGraph->GetName());
+        rage_DebugLog("bad parent to parent to (sic) gdCameraDest: '%s'", pGraph->GetName());
     }
 
     if (!IsEmpty(m_pCondition)) {
@@ -117,13 +117,13 @@ void gdCameraDest::Bind() {
     }
     xmlDataNode* const pParent = static_cast<xmlDataNode*>(m_pParent);
     if (!pParent->IsType(gdCameraInst::kTypeId)) {
-        nop_8240E6D0("bad parent to gdCameraDest: '%s'", pGraph->GetName());
+        rage_DebugLog("bad parent to gdCameraDest: '%s'", pGraph->GetName());
         return;
     }
     const gdCameraInst* const pSource = static_cast<gdCameraInst*>(pParent);
     if (!pSource->IsOneshot()) {
-        nop_8240E6D0("no condition for dest CamInst '%s' (of src CamInst '%s'), so src CamDef '%s' must be a Oneshot.",
-                     m_pInstanceName, pSource->m_pName, pSource->m_pDefinitionName);
+        rage_DebugLog("no condition for dest CamInst '%s' (of src CamInst '%s'), so src CamDef '%s' must be a Oneshot.",
+                      m_pInstanceName, pSource->m_pName, pSource->m_pDefinitionName);
     }
 }
 
@@ -140,10 +140,10 @@ gdCameraInst::~gdCameraInst() {
 /** gdCameraInst::PostLoadProperties @ 0x8220C2C0 | size: 0x78 */
 void gdCameraInst::PostLoadProperties() {
     if (IsEmpty(m_pName)) {
-        nop_8240E6D0("gdCameraInst::PostLoadProperties--no instance name specified");
+        rage_DebugLog("gdCameraInst::PostLoadProperties--no instance name specified");
     }
     if (IsEmpty(m_pDefinitionName)) {
-        nop_8240E6D0("gdCameraInst::PostLoadProperties--no definition name specified");
+        rage_DebugLog("gdCameraInst::PostLoadProperties--no definition name specified");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -155,7 +155,7 @@ void gdCameraInst::PostLoadChildren() {
         if (pChild->IsType(gdCameraDest::kTypeId)) {
             ++destCount;
         } else {
-            nop_8240E6D0(kUnknownNode, pChild->GetName());
+            rage_DebugLog(kUnknownNode, pChild->GetName());
         }
     }
     m_dests.Allocate(destCount);
@@ -190,7 +190,7 @@ bool gdCameraInst::IsOneshot() const {
     }
     const xmlDataNode* const pParent = static_cast<const xmlDataNode*>(m_pParent);
     if (!pParent->IsType(gdCameraDef::kTypeId)) {
-        nop_8240E6D0("bad parent to gdCameraDest: '%s'", pParent->GetName());
+        rage_DebugLog("bad parent to gdCameraDest: '%s'", pParent->GetName());
         return false;
     }
     return static_cast<const gdCameraDef*>(pParent)->m_isOneshot;
@@ -208,13 +208,13 @@ gdCameraDef::~gdCameraDef() {
 /** gdCameraDef::PostLoadProperties @ 0x8220C7A8 | size: 0x90 */
 void gdCameraDef::PostLoadProperties() {
     if (IsEmpty(m_pName)) {
-        nop_8240E6D0("gdCameraDef::PostLoadProperties--no name specified");
+        rage_DebugLog("gdCameraDef::PostLoadProperties--no name specified");
     }
     if (m_pickOneOf > kMaxPickOneOf) {
-        nop_8240E6D0("gdCameraDef::PostLoadProperties--'PickOneOf' must be less than or equal to %i\n", kMaxPickOneOf);
+        rage_DebugLog("gdCameraDef::PostLoadProperties--'PickOneOf' must be less than or equal to %i\n", kMaxPickOneOf);
     }
     if (m_playerSide < -1 || m_playerSide > 1) {
-        nop_8240E6D0("gdCameraDef::PostLoadProperties--'PlayerSide' attribute=%i is out of range\n", m_playerSide);
+        rage_DebugLog("gdCameraDef::PostLoadProperties--'PlayerSide' attribute=%i is out of range\n", m_playerSide);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -228,7 +228,7 @@ void gdCameraDef::PostLoadChildren() {
         } else if (pChild->IsType(gdCameraInst::kTypeId)) {
             ++instCount;
         } else {
-            nop_8240E6D0(kUnknownNode, pChild->GetName());
+            rage_DebugLog(kUnknownNode, pChild->GetName());
         }
     }
     m_insts.Allocate(instCount);
@@ -242,12 +242,12 @@ void gdCameraDef::PostLoadChildren() {
         pInst->m_index = index++;
         m_insts.Append(pInst);
         if (std::strcmp(pInst->m_pDefinitionName, m_pName) == 0) {
-            nop_8240E6D0("camera recursion is illegal: CameraInst '%s' is parented to self", m_pName);
+            rage_DebugLog("camera recursion is illegal: CameraInst '%s' is parented to self", m_pName);
         }
     }
     if (m_pickOneOf > 0 && m_insts.m_count < m_pickOneOf + 1) {
-        nop_8240E6D0("CameraDef '%s' with 'PickOneOf=%i' has %i child CameraInsts--not enough!\n", m_pName,
-                     m_pickOneOf, m_insts.m_count);
+        rage_DebugLog("CameraDef '%s' with 'PickOneOf=%i' has %i child CameraInsts--not enough!\n", m_pName,
+                      m_pickOneOf, m_insts.m_count);
     }
 }
 
@@ -295,7 +295,7 @@ gdCameraDef* gdLogicalClipDataMgr::FindDef(const char* pName) const {
 
 /** gdLogicalClipDataMgr::Load @ 0x8220CDF0 | size: 0x2EC */
 void gdLogicalClipDataMgr::Load() {
-    nop_8240E6D0("loading logical clip data...");
+    rage_DebugLog("loading logical clip data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/camera");
     m_tree.Load("clips.xml", 0, 1);
     --g_assetManager.m_folderDepth;
@@ -305,7 +305,7 @@ void gdLogicalClipDataMgr::Load() {
         if (pNode->IsType(gdCameraDef::kTypeId)) {
             ++defCount;
         } else if (!pNode->IsType(gdShotData::kTypeId)) {
-            nop_8240E6D0("unknown node type found in shots.xml: %s", pNode->GetName());
+            rage_DebugLog("unknown node type found in shots.xml: %s", pNode->GetName());
         }
     }
 
@@ -330,12 +330,12 @@ void gdLogicalClipDataMgr::Load() {
                 const int32_t shot = pShots->FindShot(pInst->m_pDefinitionName);
                 pInst->m_pShot = shot != -1 ? pShots->m_shots[shot] : nullptr;
                 if (pInst->m_pShot == nullptr) {
-                    nop_8240E6D0("gdCameraInst - could not bind to ShotDef %s\n", pInst->m_pDefinitionName);
+                    rage_DebugLog("gdCameraInst - could not bind to ShotDef %s\n", pInst->m_pDefinitionName);
                 }
             } else {
                 pInst->m_pDef = static_cast<gdLogicalClipDataMgr*>(g_pLogicalClipDataMgr)->FindDef(pInst->m_pDefinitionName);
                 if (pInst->m_pDef == nullptr) {
-                    nop_8240E6D0("gdCameraInst - could not bind to CameraDef %s\n", pInst->m_pDefinitionName);
+                    rage_DebugLog("gdCameraInst - could not bind to CameraDef %s\n", pInst->m_pDefinitionName);
                 }
             }
             for (int k = 0; k < pInst->m_dests.m_count; ++k) {
@@ -343,5 +343,5 @@ void gdLogicalClipDataMgr::Load() {
             }
         }
     }
-    nop_8240E6D0("logical clip data load done.");
+    rage_DebugLog("logical clip data load done.");
 }

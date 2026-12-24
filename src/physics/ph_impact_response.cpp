@@ -14,7 +14,7 @@
 #include <math.h>
 
 extern "C" uint32_t g_phCollisionFlags;            // @ 0x825C48E8
-extern "C" void nop_8240E6D0(const char* format, ...);  // the original's log function, empty @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);  // the original's log function, empty @ 0x8240E6D0
 extern rage::phImpactList g_pairBroadphaseScratch;  // @ 0x825CBCF0
 extern "C" float g_cm_frameTime;                   // @ 0x825CAEC0
 extern float g_phNearlyStillDistance;              // @ 0x825C48E0
@@ -117,7 +117,7 @@ bool phImpactList::TestPair(void* /*unused*/, bool /*unusedFlag*/) {
     if ((g_phCollisionFlags & kReportManyImpacts) && list.m_count > kManyImpacts) {
         const void* nameA = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[0]))->m_pName);
         const void* nameB = phGuestPtr(phInst_GetArchetype(phGuestPtr(list.m_pInst[1]))->m_pName);
-        nop_8240E6D0("There are %i impacts in a collision between %s and %s", list.m_count, nameA, nameB);
+        rage_DebugLog("There are %i impacts in a collision between %s and %s", list.m_count, nameA, nameB);
     }
     return true;
 }

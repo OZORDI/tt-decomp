@@ -35,7 +35,7 @@ constexpr int kMatchPage = 0;                   // given to the movie when the m
 constexpr int kSearchTime = 15000;              // see StartQuickMatch
 constexpr float kNoCountdown = -1.0f;
 
-// Values of m_unk8C and m_unk90 of a session
+// Values of m_startState and m_arbitrationState of a session
 constexpr int kAgreed = 2;
 constexpr int kNotAgreed = 3;
 
@@ -95,8 +95,8 @@ float pongFrontendLive::GetCountdown() {
 
 /** pongFrontendLive::EnterSync @ 0x82301E68 | size: 0xD0 */
 void pongFrontendLive::EnterSync() {
-    rage_debugLog("EnterLobbySync");
-    pongnet::SetGamerUnk41(GetMenuGamer(), STEP_SYNC);
+    rage_DebugLog("EnterLobbySync");
+    pongnet::SetGamerStep(GetMenuGamer(), STEP_SYNC);
     g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
     GoToPage(PAGE_CONNECTING);
@@ -106,7 +106,7 @@ void pongFrontendLive::EnterSync() {
 /** pongFrontendLive::UpdateSync @ 0x82301F38 | size: 0x168 */
 void pongFrontendLive::UpdateSync() {
     if (g_lobbySyncFail.IsSet()) {
-        rage_debugLog("-lobbysyncfail, forcing peer to drop from session");
+        rage_DebugLog("-lobbysyncfail, forcing peer to drop from session");
         Fail(FAILURE_STARTING);
         return;
     }
@@ -115,8 +115,8 @@ void pongFrontendLive::UpdateSync() {
         return;
     }
     if (AreAllPlayersAt(STEP_SYNC)) {
-        rage_debugLog("EnterLobbyArb");
-        pongnet::SetGamerUnk41(GetMenuGamer(), STEP_ARBITRATION);
+        rage_DebugLog("EnterLobbyArb");
+        pongnet::SetGamerStep(GetMenuGamer(), STEP_ARBITRATION);
         if (GetCoordinator() != nullptr) {
             GetCoordinator()->StartSession();
         }
@@ -126,29 +126,29 @@ void pongFrontendLive::UpdateSync() {
 /** pongFrontendLive::UpdateArbitration @ 0x823020A0 | size: 0x1D8 */
 void pongFrontendLive::UpdateArbitration() {
     if (g_lobbyArbFail.IsSet()) {
-        rage_debugLog("-lobbyarbfail, forcing peer to drop from session");
+        rage_DebugLog("-lobbyarbfail, forcing peer to drop from session");
         Fail(FAILURE_STARTING);
         return;
     }
     if (!AreAllPlayersAt(STEP_IN_LOBBY)) {
-        rage_debugLog("Someone dropped out during session start or arbitration phase! Booting player out of session.");
+        rage_DebugLog("Someone dropped out during session start or arbitration phase! Booting player out of session.");
         Fail(FAILURE_STARTING);
         return;
     }
 
     const pongLiveManager::Session& session = g_pLiveManager->m_sessions[kMatchSession];
-    if (session.m_unk90 == kAgreed && session.m_unk8C == kAgreed) {
+    if (session.m_arbitrationState == kAgreed && session.m_startState == kAgreed) {
         const auto* const opponent = static_cast<const pongLiveManager::Gamer*>(
             g_pLiveManager->GetSessionGamer(kMatchSession, g_pLiveManager->m_opponentPlayer));
         const bool hasOpponent = opponent != nullptr && opponent->m_sessions[kMatchSession].m_isMember;
         if (hasOpponent && AreAllPlayersAt(STEP_ARBITRATION)) {
-            rage_debugLog("EnterLobbyReady");
-            pongnet::SetGamerUnk41(GetMenuGamer(), STEP_READY);
+            rage_DebugLog("EnterLobbyReady");
+            pongnet::SetGamerStep(GetMenuGamer(), STEP_READY);
             return;
         }
     }
-    if (session.m_unk90 == kNotAgreed || session.m_unk8C == kNotAgreed) {
-        rage_debugLog("Session start or arbitration failed! Booting player out of session.");
+    if (session.m_arbitrationState == kNotAgreed || session.m_startState == kNotAgreed) {
+        rage_DebugLog("Session start or arbitration failed! Booting player out of session.");
         Fail(FAILURE_STARTING);
     }
 }
@@ -156,12 +156,12 @@ void pongFrontendLive::UpdateArbitration() {
 /** pongFrontendLive::UpdateReady @ 0x82302278 | size: 0x128 */
 void pongFrontendLive::UpdateReady() {
     if (g_lobbyReadyFail.IsSet()) {
-        rage_debugLog("-lobbyreadyfail, forcing peer to drop from session");
+        rage_DebugLog("-lobbyreadyfail, forcing peer to drop from session");
         Fail(FAILURE_STARTING);
         return;
     }
     if (!AreAllPlayersAt(STEP_IN_LOBBY)) {
-        rage_debugLog("Someone dropped out after session start/arbitration phase! Booting player out of session.");
+        rage_DebugLog("Someone dropped out after session start/arbitration phase! Booting player out of session.");
         Fail(FAILURE_STARTING);
         return;
     }
@@ -173,7 +173,7 @@ void pongFrontendLive::UpdateReady() {
 /** pongFrontendLive::UpdateLobbyState @ 0x823026E0 | size: 0x1C8 */
 void pongFrontendLive::UpdateLobbyState() {
     if (m_mustLeave) {
-        rage_debugLog("Kicking user from lobby/limbo to %d", m_previousPage);
+        rage_DebugLog("Kicking user from lobby/limbo to %d", m_previousPage);
         if (LeaveLimbo(m_previousPage, LOBBY_NONE)) {
             m_mustLeave = false;
         }
@@ -257,11 +257,11 @@ void pongFrontendLive::UpdateJoining() {
                 return;
             }
         } else {
-            rage_debugLog("Quick Match timed out after %d ms... giving up", now - m_deadline + kSearchTime);
+            rage_DebugLog("Quick Match timed out after %d ms... giving up", now - m_deadline + kSearchTime);
         }
     }
     if (m_hudJoinStep == HUDJOIN_JOINING) {
-        rage_debugLog("Join from Hud -- Failed");
+        rage_DebugLog("Join from Hud -- Failed");
         m_hudJoinStep = HUDJOIN_NONE;
     }
     if (isHost) {
@@ -273,7 +273,7 @@ void pongFrontendLive::UpdateJoining() {
 
 /** pongFrontendLive::UpdateStarting @ 0x82302D18 | size: 0x198 */
 void pongFrontendLive::UpdateStarting() {
-    const int step = pongnet::GetGamerValue(GetMenuGamer(), pongnet::kGamerUnk41);
+    const int step = pongnet::GetGamerValue(GetMenuGamer(), pongnet::kGamerStep);
     switch (step) {
     case STEP_SYNC:
         UpdateSync();
@@ -286,7 +286,7 @@ void pongFrontendLive::UpdateStarting() {
         break;
     default:
         if (!g_pLiveManager->IsLocalGamerWatching()) {
-            rage_debugLog("Invalid LOBBY_STATE_STARTING gamer state (%d)!", step);
+            rage_DebugLog("Invalid LOBBY_STATE_STARTING gamer state (%d)!", step);
         } else if (IsTournament() && g_pLiveManager->IsLocalGamerWatching()) {
             // The match that he has chosen may go on already.
             const bool canStart = AreAllPlayersReady();
@@ -335,13 +335,13 @@ void pongFrontendLive::UpdateFailure() {
         return;
     }
     if (m_failureAnswer == kAnswerYes) {
-        rage_debugLog("Search failed -- user chose to create new match");
+        rage_DebugLog("Search failed -- user chose to create new match");
         LeaveLimbo(PAGE_CREATE_MATCH, LOBBY_NONE);
     } else if (m_failureAnswer == kAnswerNo) {
-        rage_debugLog("Search failed -- user didn't want to create match");
+        rage_DebugLog("Search failed -- user didn't want to create match");
         LeaveLimbo(m_previousPage, LOBBY_NONE);
     } else if (m_failureAnswer == 0) {
-        rage_debugLog("CreateNewMatch Dialog aborted?");
+        rage_DebugLog("CreateNewMatch Dialog aborted?");
     }
     m_lobbyState = LOBBY_NONE;
 }
@@ -377,7 +377,7 @@ void pongFrontendLive::ShowFailure() {
     request.m_callback.m_object = this;
     request.m_callback.m_kind = netCallback::kWithEvent;
     request.m_controller = g_pInputDataMgr->m_activeIndex;
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
@@ -385,5 +385,5 @@ void pongFrontendLive::ShowFailure() {
 /** pongFrontendLive::OnFailureAnswered @ 0x82303328 | size: 0x20 */
 void pongFrontendLive::OnFailureAnswered(pongFrontendLive* live) {
     live->m_isFailureAnswered = true;
-    live->m_failureAnswer = g_pDialogManager->m_unk0C;
+    live->m_failureAnswer = g_pDialogManager->m_answer;
 }

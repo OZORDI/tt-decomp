@@ -257,7 +257,7 @@ void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
         m_pPackets[i] = pPackets[i];
     }
     if (m_packetCount > 1) {
-        nop_8240E6D0(
+        rage_DebugLog(
             "Edgemodel packet count > 1, can cause shadow volume artifacts!  May need to increase packet size");
     }
     // The original leaves the temporary memory selected here, and Create ends it.
@@ -285,7 +285,7 @@ grmEdgeModel* grmEdgeModel::Create(fiStreamBuf* pStream, const char* pName) {
         tokenizer.Start(pName, pStream);
         pModel->Load(tokenizer);
     } else {
-        nop_8240E6D0("grmEdgeModel::Create - '%s' is not an em file", pName);
+        rage_DebugLog("grmEdgeModel::Create - '%s' is not an em file", pName);
         return nullptr;
     }
     strcpy(pModel->m_name, pName);

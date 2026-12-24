@@ -39,7 +39,7 @@ extern uint32_t g_messageSinkGroups[256];          // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[64];          // @ 0x825F3A68
 
 extern void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);     // @ 0x820C3DA0
-extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxBallSpinDataMgr* g_ballSpinLooks     = nullptr;    // @ 0x8271A7F8
 grcTexture*        g_pBallTrailTexture = nullptr;    // @ 0x82606694
@@ -121,7 +121,7 @@ void fxBallSpinData::RegisterFields(rage::datParser* parser) {
 int fxBallSpinData::GetDirection(const vec3* angularVelocity, const vec3* velocity) const {
     const float travel  = velocity->z > 0.0f ? 1.0f : -1.0f;
     const float topspin = angularVelocity->x * travel;
-    const bool  isSeenFromBehind = static_cast<const ActiveCamera*>(static_cast<const void*>(g_pMatchConfig))->m_unk05
+    const bool  isSeenFromBehind = static_cast<const ActiveCamera*>(static_cast<const void*>(g_pActiveCamera))->m_isCameraPosZ
                                    != (travel < 0.0f);
     const float sidespin = isSeenFromBehind ? angularVelocity->y : -angularVelocity->y;
 
@@ -203,14 +203,14 @@ void fxBallSpinDataMgr::LoadTuning() {
         indicators->AddValue(5, "Number", &m_lookCount);
     // The first pass tells how many looks there are.
     if (!parser.Load("ballspin", "fx"))
-        nop_8240E6D0("Cannot load ball spin tuning file ballspin.fx!");
+        rage_DebugLog("Cannot load ball spin tuning file ballspin.fx!");
     for (int i = 0; i < m_lookCount; ++i) {
         fxBallSpinData* const parts[] = {m_looks[i].m_pLines, m_looks[i].m_pTexture, m_looks[i].m_pWisps};
         for (int part = 0; part < 3; ++part)
             parts[part]->RegisterFields(parser.AddParser(kLookNames[i][part]));
     }
     if (!parser.Load("ballspin", "fx"))
-        nop_8240E6D0("Cannot load ball spin tuning file ballspin.fx!");
+        rage_DebugLog("Cannot load ball spin tuning file ballspin.fx!");
 }
 
 // ── fxBallSpin ──────────────────────────────────────────────────────────────
@@ -257,14 +257,14 @@ void fxBallSpin::OnMessage(const pongMessage* message) {
 void fxBallSpin::OnAdded() {
     const uint32_t frame = g_phFrameIndex;
     m_isShown[frame] = true;
-    if (lbl_825C5EC8[CHEAT_NO_BALL_SPIN].m_bEntered)
+    if (g_cheatStates[CHEAT_NO_BALL_SPIN].m_bEntered)
         m_isShown[frame] = false;
     if (const pongBallInstance* const ball = Ball()) {
         for (int row = 0; row < 4; ++row)
             m_frameMatrices[frame][row] = ball->Rows()[row];
     }
     m_frameFade[frame]              = m_fade;
-    m_unkD0[frame]                  = BallPrediction()->m_initialAngularVelocity;
+    m_initialAngularVelocities[frame] = BallPrediction()->m_initialAngularVelocity;
     m_frameAngularVelocities[frame] = BallPrediction()->m_initialAngularVelocity;
     m_frameVelocities[frame]        = BallPrediction()->m_initialVelocity;
 }
@@ -298,7 +298,7 @@ void fxBallSpinTex::Update() {
 
     vec3 spin = BallPrediction()->m_initialAngularVelocity;
     if (!(Dot(spin, spin) < kTooLargeSq))
-        nop_8240E6D0("fxBallSpinLines::Update() - initialAngVel is bad");
+        rage_DebugLog("fxBallSpinLines::Update() - initialAngVel is bad");
     if (m_pData->m_minTopspin > 0.1f && !m_pData->m_axisSpin) {
         if (spin.y > 0.0f)
             spin.x = m_pData->m_minTopspin + spin.x;
@@ -322,9 +322,9 @@ void fxBallSpinTex::Update() {
         const vec3 position = {spin.x + ballPosition.x, spin.y + ballPosition.y, spin.z + ballPosition.z,
                                spin._pad + ballPosition._pad};
         if (!(Dot(ballPosition, ballPosition) < kTooLargeSq))
-            nop_8240E6D0("fxBallSpinLines::Update() - ballPos is bad");
+            rage_DebugLog("fxBallSpinLines::Update() - ballPos is bad");
         if (!(Dot(position, position) < kTooLargeSq))
-            nop_8240E6D0("fxBallSpinLines::Update() - pos is bad");
+            rage_DebugLog("fxBallSpinLines::Update() - pos is bad");
 
         vec3 (&orbit)[4] = m_orbitMatrices[g_phFrameIndex];
         orbit[3] = ballPosition;
@@ -332,7 +332,7 @@ void fxBallSpinTex::Update() {
                                             position._pad - orbit[3]._pad};
         Matrix_LookAlong(&orbit[0].x, &direction.x, kWorldUp);
         if (!(Dot(orbit[2], orbit[2]) < 1.5f))    // @ 0x825C9C8C
-            nop_8240E6D0("fxBallSpinLines::Update() - m_OrbitMtx.c is bad");
+            rage_DebugLog("fxBallSpinLines::Update() - m_OrbitMtx.c is bad");
 
         // Backwards if there is more sidespin than backspin.
         const bool isReversed = shotAxis.x < 0.0f && (shotAxis.y > -shotAxis.x || -shotAxis.y > -shotAxis.x);

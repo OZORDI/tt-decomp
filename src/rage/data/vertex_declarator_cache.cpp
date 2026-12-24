@@ -14,7 +14,7 @@
 #include <cstdio>
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);                // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0 — debug print, empty in retail
 extern "C" void XMemFree(void* ptr, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register) — frees a physical allocation
 
 /**
@@ -47,7 +47,7 @@ void grmReleaseDeclaration(D3DVertexDeclaration* declaration) {
             return;
         }
     }
-    nop_8240E6D0("Attempting to delete a declarator not in the cache?");
+    rage_DebugLog("Attempting to delete a declarator not in the cache?");
 }
 
 /** Adds a D3DVertexDeclaration element. */

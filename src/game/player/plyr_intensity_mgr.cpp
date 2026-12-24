@@ -23,6 +23,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/camera/replay_data.hpp"
 #include "../pong_shell.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -87,31 +88,9 @@ enum MatchMessage : int {
     MESSAGE_BALL_ON_BODY_B  = 0x009,
     MESSAGE_BALL_APEX       = 0x00B,
     MESSAGE_SWING_MISSED    = 0x00E,
-    MESSAGE_POINT_ABORTED_A = 0x80B,
-    MESSAGE_POINT_ABORTED_B = 0x80C,
-    MESSAGE_POINT_START     = 0x820,
-    MESSAGE_SERVE_LET       = 0x823,
-    MESSAGE_SERVE_FAULT     = 0x824,
-    MESSAGE_ACE             = 0x826,
-    MESSAGE_OUT_PLAYER_0    = 0x827,
-    MESSAGE_OUT_PLAYER_1    = 0x828,
-    MESSAGE_NET_PLAYER_0    = 0x829,
-    MESSAGE_NET_PLAYER_1    = 0x82A,
-    MESSAGE_POINT_PLAYER_0  = 0x82D,
-    MESSAGE_POINT_PLAYER_1  = 0x82E,
-    MESSAGE_GAME_OVER       = 0x831,
-    MESSAGE_DEUCE           = 0x832,
-    MESSAGE_GAME_POINT_PLAYER_0 = 0x833,
-    MESSAGE_GAME_POINT_PLAYER_1 = 0x834,
-    MESSAGE_GAME_PLAYER_0   = 0x835,
-    MESSAGE_GAME_PLAYER_1   = 0x836,
-    MESSAGE_MATCH_START     = 0x840,
-    MESSAGE_GAME_START      = 0x841,
-    MESSAGE_RALLY_COUNT     = 0x846,
-    MESSAGE_SWING_STARTED   = 0x1008,
 };
 
-void PostEvent(pongMatchEvent event, int targets) {
+void PostEvent(int event, int targets) {
     PostGameMessage(event, targets, 0, nullptr);
 }
 
@@ -183,7 +162,7 @@ void plyrIntensityMgr::Reset() {
         if (players)
             character = GetSlotCharacter(i);
         else
-            nop_8240E6D0("PLAYERMANAGER does not exist yet, there is no loaded character!");
+            rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
         m_pFactors[i] = g_pCharDataMgr->m_ppCharacters[character]->m_pIntensity;
         m_pointDecayTime[i] = Factors(this, i).m_pointIntDecTime;
         m_gameDecayTime[i] = Factors(this, i).m_gameIntDecTime;
@@ -210,7 +189,7 @@ void plyrIntensityMgr::Reset() {
     m_wasReplayShown = 0;
     m_wasCutsceneShown = 0;
     m_wasMiniEmoteShown = 0;
-    m_unk67 = 0;
+    m_isServeLet = 0;
     m_isShowForced = 0;
     m_rallyCount = 0;
     m_longestRally = 0;
@@ -255,7 +234,7 @@ void plyrIntensityMgr::Update() {
     if (!m_isDeepRallyFalling && m_rallyCount >= m_deepRallyCount) {
         m_deepRallyTime += g_audRealFrameTime;
         if (m_deepRallyTime > g_deepRallySeconds) {
-            PostEvent(EVENT_DEEP_RALLY_BEGIN_DESCENT, kToAll);
+            PostEvent(msgIntensity::kDeepRallyBeginDescent, kToAll);
             m_deepRallyTime = 0.0f;
             m_isDeepRallyFalling = 1;
             m_deepRallyCount += g_deepRallyIncrement;
@@ -264,14 +243,14 @@ void plyrIntensityMgr::Update() {
     if (m_isDeepRallyFalling) {
         Float_Approach(&m_deepRally, 1.0f, 1.0f / g_deepRallyDescentTime, g_audRealFrameTime);
         if (m_deepRally >= 1.0f && !m_hasDeepRallyFallen) {
-            PostEvent(EVENT_DEEP_RALLY_END_DESCENT, kToAll);
+            PostEvent(msgIntensity::kDeepRallyEndDescent, kToAll);
             m_hasDeepRallyFallen = 1;
         }
     }
 
     // Both players have reached the third step of their meters.
     gdGameData* const slots = MatchSlots();
-    if (slots->m_unkAC[0][2].m_isSet && slots->m_unkAC[1][2].m_isSet)
+    if (slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet)
         Float_Approach(&m_deepFocus, 1.0f, 1.0f / g_deepFocusDescentTime, g_audRealFrameTime);
     else
         Float_Approach(&m_deepFocus, 0.0f, 10.0f, g_audRealFrameTime);     // @ 0x825C8A50
@@ -342,7 +321,7 @@ void plyrIntensityMgr::HandlePointStart() {
     m_wasCutsceneShown = 0;
     m_wasMiniEmoteShown = 0;
     m_isShowForced = 0;
-    m_unk67 = 0;
+    m_isServeLet = 0;
     m_isPointRunning = 1;
 }
 
@@ -378,16 +357,16 @@ void plyrIntensityMgr::HandleRallyCount(int32_t count) {
     if (count > m_longestRally)
         m_longestRally = count;
     if (count == m_deepRallyCount)
-        PostEvent(EVENT_DEEP_RALLY_THRESHOLD_REACHED, kToAll);
+        PostEvent(msgIntensity::kDeepRallyThresholdReached, kToAll);
     if (count == g_rallyMusicStart)
-        PostEvent(EVENT_RALLY_MUSIC_THRESHOLD_REACHED, kNow);
+        PostEvent(msgIntensity::kRallyMusicThresholdReached, kNow);
 
     const gdCharIntensityFactors& factors = Factors(this, m_lastBounceSide < 0 ? 0 : m_lastBounceSide);
     const float hits = static_cast<float>(static_cast<int64_t>(count));
     if (hits == factors.m_rallyThreshCount)
-        PostEvent(EVENT_RALLY_THRESHOLD, kToAll);
+        PostEvent(msgIntensity::kRallyThreshold, kToAll);
     else if (hits > factors.m_rallyThreshCount && count % static_cast<int32_t>(factors.m_rallyOffsetCount) == 0)
-        PostEvent(EVENT_RALLY_OFFSET, kToAll);
+        PostEvent(msgIntensity::kRallyOffset, kToAll);
 }
 
 /** The ball bounced on one half of the table. */
@@ -397,12 +376,12 @@ void plyrIntensityMgr::HandleBounce(int32_t side) {
     const float toEnd  = TableDims()->m_extentZ * 0.5f - std::fabs(ball.z);
     const float toSide = TableDims()->m_extentX * 0.5f - std::fabs(ball.x);
     if (toEnd <= distance) {
-        PostEvent(EVENT_END_OF_TABLE, kToAll);
-        PostEvent(EVENT_END_OF_TABLE_GRAZE, kToAll);
+        PostEvent(msgIntensity::kEndOfTable, kToAll);
+        PostEvent(msgIntensity::kEndOfTableGraze, kToAll);
         m_hasHitEdge = 1;
     } else if (toSide <= distance) {
-        PostEvent(EVENT_SIDE_OF_TABLE, kToAll);
-        PostEvent(EVENT_SIDE_OF_TABLE_GRAZE, kToAll);
+        PostEvent(msgIntensity::kSideOfTable, kToAll);
+        PostEvent(msgIntensity::kSideOfTableGraze, kToAll);
         m_hasHitEdge = 1;
     }
 
@@ -410,15 +389,15 @@ void plyrIntensityMgr::HandleBounce(int32_t side) {
     if (m_lastBounceSide == side && m_canDoubleBounce) {
         const uint8_t target = SlotMask(static_cast<uint32_t>(other));
         m_canDoubleBounce = 0;
-        PostEvent(EVENT_DOUBLE_BOUNCE, target);
+        PostEvent(msgIntensity::kDoubleBounce, target);
         // As in the original the target is negated here, so no player gets these two.
         if (m_hasFocusShot) {
             m_hasFocusShot = 0;
-            PostEvent(EVENT_FOCUS_SHOT_MISSED, !target);
+            PostEvent(msgIntensity::kFocusShotMissed, !target);
         }
         if (m_hasSoftShot) {
             m_hasSoftShot = 0;
-            PostEvent(EVENT_SOFT_SHOT_MISSED, !target);
+            PostEvent(msgIntensity::kSoftShotMissed, !target);
         }
         return;
     }
@@ -428,15 +407,15 @@ void plyrIntensityMgr::HandleBounce(int32_t side) {
     const uint8_t target = SlotMask(static_cast<uint32_t>(other));
     if (m_hasFocusShot) {
         m_hasFocusShot = 0;
-        PostEvent(EVENT_FOCUS_SHOT_LANDED, target);
+        PostEvent(msgIntensity::kFocusShotLanded, target);
     }
     if (m_hasSoftShot) {
         m_hasSoftShot = 0;
-        PostEvent(EVENT_SOFT_SHOT_LANDED, target);
+        PostEvent(msgIntensity::kSoftShotLanded, target);
     }
     if (m_hasSlamShot) {
         m_hasSlamShot = 0;
-        PostEvent(EVENT_SLAM_SHOT_LANDED, target);
+        PostEvent(msgIntensity::kSlamShotLanded, target);
     }
 }
 
@@ -448,40 +427,40 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const pongBallHitData* const shot = ShotEntry(player);
     if (shot->m_swingType == 3) {
         m_hasSoftShot = 1;
-        PostEvent(EVENT_SOFT_SHOT, target);
+        PostEvent(msgIntensity::kSoftShot, target);
     } else if (shot->m_hitZone == 4 || shot->m_hitZone == 12) {
-        PostEvent(EVENT_SLAM_SHOT, target);
+        PostEvent(msgIntensity::kSlamShot, target);
     }
 
     if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= 8) {
         m_hasFocusShot = 1;
-        PostEvent(EVENT_FOCUS_SHOT, target);
+        PostEvent(msgIntensity::kFocusShot, target);
     }
     const int32_t hitZone = ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_hitZone;
     if (IsLunge(hitZone))
-        PostEvent(EVENT_LUNGE_SHOT_HIT, target);
+        PostEvent(msgIntensity::kLungeShotHit, target);
     else if (IsFarLunge(hitZone))
-        PostEvent(EVENT_FAR_LUNGE_SHOT_HIT, target);
+        PostEvent(msgIntensity::kFarLungeShotHit, target);
 
     pongBallInstance* const ball = GetBall();
     if (m_hasHitNet) {
         m_hasHitNet = 0;
-        PostEvent(EVENT_HIT_NET_RET, target);
+        PostEvent(msgIntensity::kHitNetRet, target);
     }
     if (m_hasHitEdge) {
         m_hasHitEdge = 0;
-        PostEvent(EVENT_EDGE_OF_TABLE_RET, target);
+        PostEvent(msgIntensity::kEdgeOfTableRet, target);
     }
     if (m_hasExtremeAngle) {
         m_hasExtremeAngle = 0;
-        PostEvent(EVENT_EXTREME_ANGLE_RET, target);
+        PostEvent(msgIntensity::kExtremeAngleRet, target);
     }
 
     const gdCharIntensityFactors& factors = Factors(this, player);
     const float farDistance = factors.m_farShotDist * factors.m_farShotDist;
     const vec3& position = reinterpret_cast<const vec3&>(ball->GetLastMatrix()->row[3]);
     if (farDistance <= position.x * position.x + position.y * position.y + position.z * position.z)
-        PostEvent(EVENT_FAR_SHOT, target);
+        PostEvent(msgIntensity::kFarShot, target);
 
     alignas(16) vec3 across;  // the fourth component is not set
     across.x = 1.0f;
@@ -490,7 +469,7 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     const float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(across),
                                            reinterpret_cast<const rage::cmVec4&>(ball->GetLastMatrix()->row[3]));
     if (angle * 57.2957764f <= Factors(this, player).m_extremeAngleDegrees) {
-        PostEvent(EVENT_EXTREME_ANGLE, target);
+        PostEvent(msgIntensity::kExtremeAngle, target);
         m_hasExtremeAngle = 1;
     }
 }
@@ -501,18 +480,18 @@ void plyrIntensityMgr::HandleMissedSwing(int32_t player) {
     if (!object || m_lastSwingPlayer != player)
         return;
     const int32_t hitZone = ShotEntry(object->m_inputSlotIdx)->m_hitZone;
-    pongMatchEvent event = EVENT_WHIFFER;
+    int event = msgIntensity::kWhiffer;
     if (IsLunge(hitZone))
-        event = EVENT_LUNGE_SHOT_MISS;
+        event = msgIntensity::kLungeShotMiss;
     else if (IsFarLunge(hitZone))
-        event = EVENT_FAR_LUNGE_SHOT_MISS;
+        event = msgIntensity::kFarLungeShotMiss;
     PostEvent(event, SlotMask(static_cast<uint32_t>(player)));
 }
 
 void plyrIntensityMgr::HandlePointScored(int32_t winner) {
     m_lastDeepRally = m_deepRally;
     if (m_deepRally > 0.001f)
-        PostEvent(EVENT_DEEP_RALLY_END, kToAll);
+        PostEvent(msgIntensity::kDeepRallyEnd, kToAll);
     m_totalRallyCount += m_rallyCount;
     ++m_pointCount;
     m_deepRally = 0.0f;
@@ -522,23 +501,23 @@ void plyrIntensityMgr::HandlePointScored(int32_t winner) {
     m_rallyCount = 0;
 
     const uint8_t target = SlotMask(static_cast<uint32_t>(winner));
-    PostEvent(EVENT_POINT_SCORED, target);
+    PostEvent(msgIntensity::kPointScored, target);
     if (m_hasHitNet) {
         m_hasHitNet = 0;
-        PostEvent(EVENT_HIT_NET_NO_RET, kToAll);
+        PostEvent(msgIntensity::kHitNetNoRet, kToAll);
     }
     // As in the original the target is negated here, so no player gets these two.
     if (m_hasExtremeAngle) {
         m_hasExtremeAngle = 0;
-        PostEvent(EVENT_EXTREME_ANGLE_MISS, !target);
+        PostEvent(msgIntensity::kExtremeAngleMiss, !target);
     }
     if (m_hasHitEdge) {
         m_hasHitEdge = 0;
-        PostEvent(EVENT_EDGE_OF_TABLE_MISS, !target);
+        PostEvent(msgIntensity::kEdgeOfTableMiss, !target);
     }
 
     m_isDecaying = 0;
-    m_unk67 = 0;
+    m_isServeLet = 0;
     m_pointDecayTime[0] = Factors(this, 0).m_pointIntDecTime;
     m_pointDecayTime[1] = Factors(this, 1).m_pointIntDecTime;
     m_isPointRunning = 0;
@@ -553,92 +532,92 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     void* const sender = const_cast<pongMessage*>(message);
     const int id = message->m_id;
     switch (id) {
-    case MESSAGE_SWING_STARTED:
+    case msgPlyr::kSwingAnimStart:
         m_lastSwingPlayer = Message_GetPlayerID(sender, 1);
         break;
-    case MESSAGE_POINT_START:
+    case msgGame::kServeToss:
         HandlePointStart();
         break;
-    case MESSAGE_POINT_ABORTED_A:
-    case MESSAGE_POINT_ABORTED_B:
+    case msgGame::kEnterGameState:
+    case msgGame::kExitGameState:
         m_isPointRunning = 0;
         m_deepFocus = 0.0f;
         m_deepRally = 0.0f;
         break;
-    case MESSAGE_MATCH_START:
+    case msgGame::kEnterPreMatch:
         Reset();
         break;
-    case MESSAGE_GAME_START:
+    case msgGame::kEnterPreGame:
         HandleGameStart();
         break;
-    case MESSAGE_GAME_OVER:
+    case msgGame::kMidGame:
         m_isGameOver = 1;
         break;
 
-    case MESSAGE_ACE:
-        PostEvent(EVENT_SERVICE_ACE, SlotMask(static_cast<uint32_t>(Message_GetPlayerID(sender, 1))));
+    case msgGame::kServeAce:
+        PostEvent(msgIntensity::kServiceAce, SlotMask(static_cast<uint32_t>(Message_GetPlayerID(sender, 1))));
         break;
-    case MESSAGE_NET_PLAYER_0:
-    case MESSAGE_NET_PLAYER_1:
-        PostEvent(EVENT_RETURN_NET, id == MESSAGE_NET_PLAYER_0 ? 1 : 2);
+    case msgGame::kReturnNetA:
+    case msgGame::kReturnNetB:
+        PostEvent(msgIntensity::kReturnNet, id == msgGame::kReturnNetA ? 1 : 2);
         break;
-    case MESSAGE_OUT_PLAYER_0:
-    case MESSAGE_OUT_PLAYER_1: {
-        const int target = id == MESSAGE_OUT_PLAYER_0 ? 1 : 2;
-        PostEvent(EVENT_RETURN_OUT, target);
+    case msgGame::kReturnOutA:
+    case msgGame::kReturnOutB: {
+        const int target = id == msgGame::kReturnOutA ? 1 : 2;
+        PostEvent(msgIntensity::kReturnOut, target);
         if (m_hasFocusShot) {
             m_hasFocusShot = 0;
-            PostEvent(EVENT_FOCUS_SHOT_MISSED, target);
+            PostEvent(msgIntensity::kFocusShotMissed, target);
         }
         if (m_hasSoftShot) {
             m_hasSoftShot = 0;
-            PostEvent(EVENT_SOFT_SHOT_MISSED, target);
+            PostEvent(msgIntensity::kSoftShotMissed, target);
         }
         if (m_hasSlamShot) {
             m_hasSlamShot = 0;
-            PostEvent(EVENT_SLAM_SHOT_MISSED, target);
+            PostEvent(msgIntensity::kSlamShotMissed, target);
         }
         break;
     }
-    case MESSAGE_POINT_PLAYER_0:
-    case MESSAGE_POINT_PLAYER_1:
-        HandlePointScored(id == MESSAGE_POINT_PLAYER_0 ? 0 : 1);
+    case msgGame::kPointScoredA:
+    case msgGame::kPointScoredB:
+        HandlePointScored(id == msgGame::kPointScoredA ? 0 : 1);
         break;
-    case MESSAGE_GAME_PLAYER_0:
-    case MESSAGE_GAME_PLAYER_1:
+    case msgGame::kGameWinnerA:
+    case msgGame::kGameWinnerB:
         m_isDecaying = 0;
-        m_unk67 = 0;
+        m_isServeLet = 0;
         m_gameDecayTime[0] = Factors(this, 0).m_gameIntDecTime;
         m_gameDecayTime[1] = Factors(this, 1).m_gameIntDecTime;
         m_isShowForced = 1;
         break;
-    case MESSAGE_GAME_POINT_PLAYER_0:
-    case MESSAGE_GAME_POINT_PLAYER_1: {
-        PostEvent(EVENT_GAME_POINT, id == MESSAGE_GAME_POINT_PLAYER_0 ? 1 : 2);
+    case msgGame::kGamePointA:
+    case msgGame::kGamePointB: {
+        PostEvent(msgIntensity::kGamePoint, id == msgGame::kGamePointA ? 1 : 2);
         const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
         const int32_t pointsToWin = MatchSlots()->m_pointsToWin;
         if (score->m_points[0] >= pointsToWin && score->m_points[1] >= pointsToWin)
             m_isShowForced = 1;
         break;
     }
-    case MESSAGE_DEUCE:
-        PostEvent(EVENT_DEUCE, kToAll);
+    case msgGame::kDeuce:
+        PostEvent(msgIntensity::kDeuce, kToAll);
         break;
-    case MESSAGE_SERVE_LET: {
+    case msgGame::kServeLet: {
         m_isDecaying = 0;
-        m_unk67 = 1;
+        m_isServeLet = 1;
         const int server = Message_GetPlayerID(sender, 1);
-        PostEvent(EVENT_SERVE_LET, server == 0 ? 2 : 1);
+        PostEvent(msgIntensity::kServeLet, server == 0 ? 2 : 1);
         m_isPointRunning = 0;
         break;
     }
-    case MESSAGE_SERVE_FAULT:
-        PostEvent(EVENT_SERVE_FAULT, kToAll);
+    case msgGame::kServeFault:
+        PostEvent(msgIntensity::kServeFault, kToAll);
         break;
 
     case MESSAGE_BALL_APEX:
         if (m_rallyCount > 0 && m_isPointRunning && GetBallMatrix()[3].y >= g_lobHeight)
-            PostEvent(EVENT_LOB_APEX, kToAll);
+            PostEvent(msgIntensity::kLobApex, kToAll);
         break;
     case MESSAGE_NET_TOUCHED:
         m_hasHitNet = 1;
@@ -654,7 +633,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
         if (m_isPointRunning)
             HandleBounce(1);
         break;
-    case MESSAGE_RALLY_COUNT: {
+    case msgGame::kRallyCount: {
         int32_t count = 0;
         Message_ReadArguments(message, "i", &count);
         HandleRallyCount(count);
@@ -668,7 +647,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
     case MESSAGE_BALL_ON_BODY_A:
     case MESSAGE_BALL_ON_BODY_B:
         if (HasPassed(g_lastBallHitPlayerFrame, 3.0f))  // @ 0x825C2EA0
-            PostEvent(EVENT_BALL_HIT_PLAYER, kToAll);
+            PostEvent(msgIntensity::kBallHitPlayer, kToAll);
         g_lastBallHitPlayerFrame = g_frameNumber;
         break;
     default:
@@ -682,7 +661,7 @@ void plyrIntensityMgr::DetectEvents(const pongMessage* message) {
 void plyrIntensityMgr::Raise(int32_t player, float gdCharIntensityFactors::*factor) {
     m_previousPointIntensity[player] = m_pointIntensity[player];
     m_pointIntensity[player] += Factors(this, player).*factor;
-    pongPlayer_UpdateTiredness(PlayerOfSlot(player), false);
+    pongPlayer_UpdateTargetIntensity(PlayerOfSlot(player), false);
 }
 
 void plyrIntensityMgr::RaiseBoth(float gdCharIntensityFactors::*factor) {
@@ -690,8 +669,8 @@ void plyrIntensityMgr::RaiseBoth(float gdCharIntensityFactors::*factor) {
     m_previousPointIntensity[1] = m_pointIntensity[1];
     m_pointIntensity[0] += Factors(this, 0).*factor;
     m_pointIntensity[1] += Factors(this, 1).*factor;
-    pongPlayer_UpdateTiredness(PlayerOfSlot(0), false);
-    pongPlayer_UpdateTiredness(PlayerOfSlot(1), false);
+    pongPlayer_UpdateTargetIntensity(PlayerOfSlot(0), false);
+    pongPlayer_UpdateTargetIntensity(PlayerOfSlot(1), false);
 }
 
 /** After a point: an exciting one raises the intensity of the game, a dull one lowers it. */
@@ -738,35 +717,35 @@ void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
     void* const sender = const_cast<pongMessage*>(event);
     const auto player = [sender] { return Message_GetPlayerID(sender, 1); };
     switch (event->m_id) {
-    case EVENT_SERVICE_ACE:       Raise(player(), &gdCharIntensityFactors::m_aceServe); break;
-    case EVENT_RETURN_NET:        Raise(player(), &gdCharIntensityFactors::m_hitNetNoPlay); break;
-    case EVENT_POINT_SCORED: {
+    case msgIntensity::kServiceAce:       Raise(player(), &gdCharIntensityFactors::m_aceServe); break;
+    case msgIntensity::kReturnNet:        Raise(player(), &gdCharIntensityFactors::m_hitNetNoPlay); break;
+    case msgIntensity::kPointScored: {
         const int32_t winner = player();
         m_previousPointIntensity[winner] = m_pointIntensity[winner];
         m_pointIntensity[winner] += Factors(this, winner).m_pointWin;
         UpdateGameIntensities();
         UpdateEmotion(winner);
         UpdateRallyEmotion(winner);
-        pongPlayer_UpdateTiredness(PlayerOfSlot(winner), false);
+        pongPlayer_UpdateTargetIntensity(PlayerOfSlot(winner), false);
         break;
     }
-    case EVENT_GAME_POINT:        Raise(player(), &gdCharIntensityFactors::m_gamePoint); break;
-    case EVENT_DEUCE:             RaiseBoth(&gdCharIntensityFactors::m_deuce); break;
-    case EVENT_SERVE_LET:         Raise(player(), &gdCharIntensityFactors::m_serviceNet); break;
-    case EVENT_FOCUS_SHOT:        Raise(player(), &gdCharIntensityFactors::m_focusShotSucc); break;
-    case EVENT_FAR_LUNGE_SHOT_HIT: Raise(player(), &gdCharIntensityFactors::m_lungeRet); break;
-    case EVENT_FAR_SHOT:          Raise(player(), &gdCharIntensityFactors::m_farShot); break;
-    case EVENT_EXTREME_ANGLE:     Raise(player(), &gdCharIntensityFactors::m_extremeAngleShot); break;
-    case EVENT_END_OF_TABLE:
-    case EVENT_SIDE_OF_TABLE:     RaiseBoth(&gdCharIntensityFactors::m_edgeOfTable); break;
-    case EVENT_DOUBLE_BOUNCE:     Raise(player(), &gdCharIntensityFactors::m_doubleBounce); break;
-    case EVENT_RALLY_THRESHOLD:   RaiseBoth(&gdCharIntensityFactors::m_rallyThresh); break;
-    case EVENT_RALLY_OFFSET:      RaiseBoth(&gdCharIntensityFactors::m_rallyOffset); break;
-    case EVENT_EDGE_OF_TABLE_RET: Raise(player(), &gdCharIntensityFactors::m_edgeOfTableRet); break;
-    case EVENT_EXTREME_ANGLE_RET: Raise(player(), &gdCharIntensityFactors::m_extremeAngleRet); break;
-    case EVENT_HIT_NET_RET:       RaiseBoth(&gdCharIntensityFactors::m_hitNetRet); break;
-    case EVENT_HIT_NET_NO_RET:    RaiseBoth(&gdCharIntensityFactors::m_hitNetNoRet); break;
-    case EVENT_SLAM_SHOT:         Raise(player(), &gdCharIntensityFactors::m_slamShot); break;
+    case msgIntensity::kGamePoint:        Raise(player(), &gdCharIntensityFactors::m_gamePoint); break;
+    case msgIntensity::kDeuce:             RaiseBoth(&gdCharIntensityFactors::m_deuce); break;
+    case msgIntensity::kServeLet:         Raise(player(), &gdCharIntensityFactors::m_serviceNet); break;
+    case msgIntensity::kFocusShot:        Raise(player(), &gdCharIntensityFactors::m_focusShotSucc); break;
+    case msgIntensity::kFarLungeShotHit: Raise(player(), &gdCharIntensityFactors::m_lungeRet); break;
+    case msgIntensity::kFarShot:          Raise(player(), &gdCharIntensityFactors::m_farShot); break;
+    case msgIntensity::kExtremeAngle:     Raise(player(), &gdCharIntensityFactors::m_extremeAngleShot); break;
+    case msgIntensity::kEndOfTable:
+    case msgIntensity::kSideOfTable:     RaiseBoth(&gdCharIntensityFactors::m_edgeOfTable); break;
+    case msgIntensity::kDoubleBounce:     Raise(player(), &gdCharIntensityFactors::m_doubleBounce); break;
+    case msgIntensity::kRallyThreshold:   RaiseBoth(&gdCharIntensityFactors::m_rallyThresh); break;
+    case msgIntensity::kRallyOffset:      RaiseBoth(&gdCharIntensityFactors::m_rallyOffset); break;
+    case msgIntensity::kEdgeOfTableRet: Raise(player(), &gdCharIntensityFactors::m_edgeOfTableRet); break;
+    case msgIntensity::kExtremeAngleRet: Raise(player(), &gdCharIntensityFactors::m_extremeAngleRet); break;
+    case msgIntensity::kHitNetRet:       RaiseBoth(&gdCharIntensityFactors::m_hitNetRet); break;
+    case msgIntensity::kHitNetNoRet:    RaiseBoth(&gdCharIntensityFactors::m_hitNetNoRet); break;
+    case msgIntensity::kSlamShot:         Raise(player(), &gdCharIntensityFactors::m_slamShot); break;
     default: break;
     }
 
@@ -774,7 +753,7 @@ void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
     const float first = scale * ClampToRange(m_pointIntensity[0], 0.0f, g_maxPointIntensity);
     const float second = scale * ClampToRange(m_pointIntensity[1], 0.0f, g_maxPointIntensity);
 
-    const auto request = [&](float threshold, uint8_t& wasShown, uint8_t& isDue, pongMatchEvent show) {
+    const auto request = [&](float threshold, uint8_t& wasShown, uint8_t& isDue, int show) {
         if (!(first >= threshold) && !(second >= threshold) && !m_isShowForced) {
             isDue = 0;
             return;
@@ -785,9 +764,9 @@ void plyrIntensityMgr::ApplyEvent(const pongMessage* event) {
         }
         wasShown = 1;
     };
-    request(g_replayThreshold, m_wasReplayShown, m_isReplayDue, EVENT_SHOW_REPLAY);
-    request(g_cutsceneThreshold, m_wasCutsceneShown, m_isCutsceneDue, EVENT_SHOW_CUTSCENE);
-    request(g_miniEmoteThreshold, m_wasMiniEmoteShown, m_isMiniEmoteDue, EVENT_SHOW_MINI_EMOTE);
+    request(g_replayThreshold, m_wasReplayShown, m_isReplayDue, msgIntensity::kShowReplay);
+    request(g_cutsceneThreshold, m_wasCutsceneShown, m_isCutsceneDue, msgIntensity::kShowCutscene);
+    request(g_miniEmoteThreshold, m_wasMiniEmoteShown, m_isMiniEmoteDue, msgIntensity::kShowMiniEmote);
 }
 
 namespace {
@@ -809,13 +788,13 @@ float WeighIntensities(const plyrIntensityMgr* manager, int32_t player, float po
  * plyrIntensityMgr::UpdateEmotion @ 0x8219C5B0 | size: 0x148 (was atSingleton_C5B0_wrh)
  *
  * Positive for the winner of the point and negative for the other player. A
- * winner whose third tracked column is set gets the most there is.
+ * winner who is on fire at the third level gets the most there is.
  */
 void plyrIntensityMgr::UpdateEmotion(int32_t winner) {
     m_emotion[0] = WeighIntensities(this, 0, m_emotePointFactor, m_emoteGameFactor, m_emoteMatchFactor);
     m_emotion[1] = WeighIntensities(this, 1, m_emotePointFactor, m_emoteGameFactor, m_emoteMatchFactor);
     m_emotion[winner == 0 ? 1 : 0] *= -1.0f;
-    if (MatchSlots()->m_unkAC[winner][2].m_isSet)
+    if (MatchSlots()->m_onFire[winner][2].m_isSet)
         m_emotion[winner] = 1.0f;
 }
 

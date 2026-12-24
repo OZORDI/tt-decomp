@@ -12,7 +12,7 @@
 #include "ph_heap.hpp"
 #include "ph_world.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
 
 namespace rage {
 
@@ -189,7 +189,7 @@ void phLevelNew::SetExtents(const phVec4* min, const phVec4* max) {
     const float largestXY = phSelect(size.x - size.y, size.x, size.y);
     m_halfWidth = phSelect(largestXY - size.z, largestXY, size.z) * 0.5f;
     if (size.x != size.y || size.x != size.z) {
-        nop_8240E6D0("phLevelNew::SetExtents : Level ");
+        rage_DebugLog("phLevelNew::SetExtents : Level ");
         const float growX = m_halfWidth - size.x * 0.5f;
         const float growZ = m_halfWidth - size.z * 0.5f;
         m_min.x -= growX;
@@ -306,7 +306,7 @@ void phLevelNew::UpdateLocation(uint32_t levelIndex) {
 
     if (!Node(0)->Contains(&centre)) {
         if (entry->Node() != kOutsideTree) {
-            nop_8240E6D0("Object %d is out of the bounds of the physics level!", levelIndex);
+            rage_DebugLog("Object %d is out of the bounds of the physics level!", levelIndex);
             RemoveFromTree(static_cast<uint16_t>(levelIndex), radius);
             entry->m_location |= kOutsideTree;
             instance->OnLeftLevel();
@@ -360,9 +360,9 @@ void phLevelNew::UpdateRadius(uint32_t levelIndex, float previousRadius) {
     const phInst* instance = phGuestPtr<const phInst>(entry->m_pInstance);
     const float radius = phLevel_GetBound(instance)->m_radiusAboutCentroid;
     if (radius > Node(0)->m_halfWidth) {
-        nop_8240E6D0("Object %d has gotten too big for the physics level!", levelIndex);
-        nop_8240E6D0("The physics level will still work properly, but performance may be very poor and this is "
-                     "probably an error!");
+        rage_DebugLog("Object %d has gotten too big for the physics level!", levelIndex);
+        rage_DebugLog("The physics level will still work properly, but performance may be very poor and this is "
+                      "probably an error!");
     }
     const uint32_t nodeIndex = entry->Node();
     if (nodeIndex != kOutsideTree) {

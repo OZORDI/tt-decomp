@@ -23,7 +23,7 @@ extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
 
-extern void game_2E80(void* viewport);          // @ 0x82152E80  sends the matrices to the shader registers
+extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80 (was game_2E80)  sends the matrices to the shader registers
 
 namespace {
 
@@ -35,7 +35,7 @@ void SetViewport(void* viewport) {
     if (viewport != nullptr) {
         cameraViewport* const camera = static_cast<cameraViewport*>(viewport);
         camera->UpdateScreenMatrix();
-        game_2E80(camera);
+        grcViewport_SetShaderConstants(camera);
         grcDevice_SetViewport(camera->m_window);
     }
 }

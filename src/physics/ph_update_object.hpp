@@ -58,7 +58,7 @@ public:
     uint32_t m_pCloth = 0;        // +0x6C  if set, supplies the matrices; what it is is not verified
     float    m_scale[4] = {1.0f, 1.0f, 1.0f, 1.0f};  // +0x70  scales the first three matrix rows
     uint32_t m_pFrameMatrices;    // +0x80  one matrix per buffered frame
-    uint8_t  m_unk84 = 1;         // +0x84
+    uint8_t  m_isOwnedByWorld = 1;  // +0x84
     uint8_t  m_isVisible = 1;     // +0x85  DrawMatrix does nothing when 0
     uint8_t  m_unk86 = 1;         // +0x86
     uint8_t  m_unk87[9];          // +0x87

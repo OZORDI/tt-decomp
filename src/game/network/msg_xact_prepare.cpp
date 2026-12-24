@@ -36,7 +36,7 @@ constexpr int32_t kNoEndTime = 0x7FFFFFFF;
 
 // In ScheduledEvent::m_flags. What sets the last two was not established.
 constexpr uint8_t kEventInWaveList = 0x08;  // it has an entry in Wave::m_eventLinks
-constexpr uint8_t kEventEndedEarly = 0x40;  // m_unk18 is used instead of m_endTime
+constexpr uint8_t kEventEndedEarly = 0x40;  // m_earlyEndTime is used instead of m_endTime
 constexpr uint8_t kEventCounted    = 0x80;  // it is counted in Wave::m_unk2D
 
 // In EventData::m_header: what the time is counted from. Without either, it is the end of the reference.
@@ -267,7 +267,7 @@ void ScheduledEvent::ConstructBase(Engine* engine, Wave* wave, EventData* data, 
     m_pReference = reference;
     m_pWave = wave;
     m_time = 0;
-    m_unk18 = 0;
+    m_earlyEndTime = 0;
     m_unk20 = 0;
     m_endTime = 0;
     m_flags = isInWaveList ? kEventInWaveList : 0;
@@ -317,7 +317,7 @@ void ScheduledEvent::Schedule() {
         if ((header & kEventFromReferenceStart) != 0) {
             start = m_pReference->m_time;
         } else if ((m_pReference->m_flags & kEventEndedEarly) != 0) {
-            start = m_pReference->m_unk18;
+            start = m_pReference->m_earlyEndTime;
         }
         m_time = start - m_unk20 + GetTimeOffset();
     }
@@ -469,7 +469,7 @@ Result Track::CreateWave(uint32_t eventOffset, GuestPtr<Wave>* result, int32_t s
         return kOutOfMemory;
     }
     wave->Construct(m_pEngine, this);
-    const Result status = msgMsgSink_9110_w(wave, eventOffset, startTime);
+    const Result status = XactWave_CreateEvents(wave, eventOffset, startTime);
     if (status < 0) {
         CallSlot(wave, 0, 1u);
         return status;

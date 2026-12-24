@@ -109,7 +109,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BD088
     void Use() override {}
 
-    bool m_unk08;                           // +0x08  not initialised
+    bool m_viaForfeit;                      // +0x08  not initialised
 };
 
 /** SpectatorQuitMessage — vtable @ 0x8206FC6C */
@@ -122,7 +122,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BB270
     void Use() override {}
 
-    int32_t m_unk08 = -1;                   // +0x08
+    int32_t m_spectatorIndex = -1;          // +0x08
 };
 
 /**

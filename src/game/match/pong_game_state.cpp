@@ -90,10 +90,10 @@ void pongGameState::Init() {
     m_pContext->Load();
 }
 
-/** pongGameState::vfn_10 @ 0x823D6C80 | size: 0x248 */
-void pongGameState::vfn_10() {
+/** pongGameState::onUpdate @ 0x823D6C80 | size: 0x248 */
+void pongGameState::onUpdate() {
     if (g_pGameData->m_bRestartMatch) {
-        g_pGameData->m_unk18[2] = 0;
+        g_pGameData->m_bPauseAllowed = 0;
         Restart();
         g_pGameData->m_bRestartMatch = false;
     }
@@ -124,7 +124,7 @@ void pongGameState::vfn_10() {
         m_bGoToCredits = false;
         fsmMachine_SetNextState(m_pMachine, GAME_STATE_CREDITS);
         CrossFade();
-        if (g_pGameData->m_unk14C) {
+        if (g_pGameData->m_bNetworkMatch) {
             pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
         }
     }
@@ -133,8 +133,8 @@ void pongGameState::vfn_10() {
 /** pongGameState::Restart @ 0x823D76A8 | size: 0xE0 (was game_76A8) — plays the match again from the start. */
 void pongGameState::Restart() {
     g_pGameLogic->Abort();
-    g_pGameData->m_unk40[0] = g_pGameData->m_unk42[0];
-    g_pGameData->m_unk40[1] = g_pGameData->m_unk42[1];
+    g_pGameData->m_bFarSide[0] = g_pGameData->m_bFarSideAtStart[0];
+    g_pGameData->m_bFarSide[1] = g_pGameData->m_bFarSideAtStart[1];
     m_pContext->OnReset();
     g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
     static_cast<pongAudioManager*>(g_pAudioManager)->Reset();
@@ -149,7 +149,7 @@ void pongGameState::GoToFrontEnd() {
     }
     fsmMachine_SetNextState(m_pMachine, GAME_STATE_FRONTEND);
     CrossFade();
-    if (g_pGameData->m_unk14C) {
+    if (g_pGameData->m_bNetworkMatch) {
         pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
     }
 }
@@ -203,7 +203,7 @@ void pongGameState::onEnterState(int previousState) {
 
     case GAME_STATE_LOADING:
         g_canSkipCutScenes = 1;
-        g_pGameData->m_unk1E = false;
+        g_pGameData->m_bMatchRestarted = false;
         m_pContext->m_bTournamentPageOpen = false;
         m_pContext->m_bFrozen = false;
         m_pContext->m_bOnlinePictureShown = false;
@@ -238,7 +238,7 @@ void pongGameState::onEnterState(int previousState) {
         break;
 
     default:
-        rage_debugLog("entered game state from invalid state %s (%d)",
+        rage_DebugLog("entered game state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -282,7 +282,7 @@ void pongGameState::onExitState(int nextState) {
     case GAME_STATE_TRAINING_UI:
         break;
     default:
-        rage_debugLog("exiting game state to invalid state %s (%d)", fsmMachine_GetStateName(m_pMachine, nextState),
+        rage_DebugLog("exiting game state to invalid state %s (%d)", fsmMachine_GetStateName(m_pMachine, nextState),
                       nextState);
         break;
     }

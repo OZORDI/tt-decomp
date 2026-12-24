@@ -6,7 +6,7 @@
 
 #include "game/network/pong_net_game_access.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AckHandling::PacketPool
@@ -108,7 +108,7 @@ void AckHandling::ProcessSequence(uint16_t sequence) {
             ++i;
             continue;
         }
-        nop_8240E6D0("AckHandling::ProcessSequence processing %d", packet->m_sequence);
+        rage_DebugLog("AckHandling::ProcessSequence processing %d", packet->m_sequence);
         packet->m_onAcknowledged.Invoke(nullptr);
         RemoveAt(i);
         --count;
@@ -125,8 +125,8 @@ void AckHandling::Update() {
             ++i;
             continue;
         }
-        nop_8240E6D0("Warning: failed to receive Ack for packet %d",
-                     packet->m_hasSequence ? packet->m_sequence : -1);
+        rage_DebugLog("Warning: failed to receive Ack for packet %d",
+                      packet->m_hasSequence ? packet->m_sequence : -1);
         RemoveAt(i);
     }
 }

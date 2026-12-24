@@ -67,7 +67,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BDAF0
     void Use() override {}
 
-    uint16_t m_unk08;                       // +0x08  not initialised
+    uint16_t m_loadingState;                // +0x08  not initialised
 };
 
 /** StateSyncRequestMessage — vtable @ 0x8206F790 */
@@ -116,8 +116,8 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BCC50
     void Use() override;                    // @ 0x823BCCC8
 
-    int32_t       m_unk08 = 1;              // +0x08
-    int32_t       m_unk0C = -1;             // +0x0C
+    int32_t       m_matchDataKind = 1;      // +0x08
+    int32_t       m_logicState = -1;        // +0x0C
     netMatchState m_matchState;             // +0x10
     netDataBlock  m_data;                   // +0x7C
 };
@@ -158,7 +158,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BAE28
     void Use() override {}
 
-    int16_t m_unk08 = 0;                    // +0x08
+    int16_t m_dataId = 0;                   // +0x08
 };
 
 /** DataRequestFailedMessage — vtable @ 0x8206FC1C */
@@ -231,7 +231,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BD270
     void Use() override;                    // @ 0x823BD2C0
 
-    uint16_t m_unk08 = 0xFFFF;              // +0x08  argument of event 0x381F
+    uint16_t m_pointMessage = 0xFFFF;       // +0x08  argument of event 0x381F
 };
 
 /** ScoreMessage — vtable @ 0x8206FE24 */
@@ -333,7 +333,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BC8B0
     void Use() override;                    // @ 0x823BC8C8
 
-    int8_t m_unk08 = -1;                    // +0x08  argument of event 0x3832
+    int8_t m_winner = -1;                   // +0x08  argument of event 0x3832
 };
 
 /** ForfeitMatchMessage — vtable @ 0x8206FA60 */
@@ -367,7 +367,7 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823BD088
     void Use() override;                    // @ 0x823BD0D8
 
-    bool m_unk08 = false;                   // +0x08  argument of event 0x3830
+    bool m_isSwipeWanted = false;           // +0x08  argument of event 0x3830
 };
 
 /** ExitPostGameMessage — vtable @ 0x8206FBF4 */

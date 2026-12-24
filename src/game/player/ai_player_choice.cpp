@@ -28,8 +28,8 @@ bool aiPlayer::HasOpponentSpinPositiveX() {
 /**
  * aiPlayer::ChooseShot @ 0x821A2968 | size: 0x1254 (was pongPlayer_2968_g)
  *
- * The aim is -1, 0 or 1 on both axes. m_unk765 says that the choice stands
- * until the next shot; m_unk518 and m_unk523 belong to CorrectAim.
+ * The aim is -1, 0 or 1 on both axes. m_isShotChosen says that the choice stands
+ * until the next shot; m_usesTouch and m_aimsForEdge belong to CorrectAim.
  */
 void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     constexpr float kHardStrength = 60.0f;          // @ 0x825C4948
@@ -51,11 +51,11 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     } else if (const pongPlayer* opponent = GetOpponent(m_pPlayer)) {
         if (GetPlayerCharData(opponent->m_inputSlotIdx).m_pAttributes->m_strength >= 0.9f) {
             if (Happens(m_shortFactor)) {
-                m_unk4F9 = 1;
+                m_wantsShortServe = 1;
             } else {
                 if (NextRandomFraction() < 0.333f)
-                    m_unk4F9 = 1;
-                m_unk768 = 1;
+                    m_wantsShortServe = 1;
+                m_attacksWide = 1;
             }
         }
     }
@@ -65,8 +65,8 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     const bool isKicked = shot->m_kickPitchOffset > 5;
 
     const auto keepAim = [this] {
-        m_unk523 = 1;
-        m_unk518 = 1;
+        m_aimsForEdge = 1;
+        m_usesTouch = 1;
     };
 
     if (isKicked && IsBehindOrLevel()) {
@@ -75,12 +75,12 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         m_strengthY = 0.0f;
         m_strengthX = kHardStrength;
         m_pSpin->m_usePositiveY = 1;
-        m_unk767 = 0;
+        m_aimsShort = 0;
         *aimX = otherSide;
         keepAim();
-        m_unk765 = 1;
+        m_isShotChosen = 1;
         if (std::fabs(opponentX) < 1.25f)
-            m_unk768 = 1;
+            m_attacksWide = 1;
         return;
     }
 
@@ -95,10 +95,10 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
             m_pSpin->m_usePositiveX = 1;
         else if (spin == pongBallHitData::SPIN_NEGATIVE_Y)
             m_pSpin->m_useNegativeX = 1;
-        m_unk767 = 0;
-        m_unk523 = 0;
-        m_unk518 = 0;
-        m_unk765 = 1;
+        m_aimsShort = 0;
+        m_aimsForEdge = 0;
+        m_usesTouch = 0;
+        m_isShotChosen = 1;
         return;
     }
 
@@ -108,11 +108,11 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         PlanKillShot(aimX);
-        m_unk765 = 1;
+        m_isShotChosen = 1;
         return;
     }
     if (shotSpeed > 10.0f && IsZoneOfGroup(ownShot->m_hitZone)) {
-        m_unk765 = 1;
+        m_isShotChosen = 1;
         *aimX = 0.0f;
         *aimY = 1.0f;
         return;
@@ -121,7 +121,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     if (IsZoneOfGroup(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
         *aimY = 0.0f;
         *aimX = 0.0f;
-        m_pPlayer->m_unk1862 = 0;
+        m_pPlayer->m_isSoftShot = 0;
         m_pSpin->Clear();
         keepAim();
         if ((isOpponentAside && shotSpeed >= 8.5f) || isOpponentFarAside) {
@@ -148,11 +148,11 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
             *aimX = otherSide;
             SetSideSpin(otherSide);
         }
-        m_unk765 = 1;
+        m_isShotChosen = 1;
         return;
     }
 
-    if (m_unk768 && (isBallAside || std::fabs(position.z) >= farDepth || IsInServeMode(m_pPlayer)) && !isKicked) {
+    if (m_attacksWide && (isBallAside || std::fabs(position.z) >= farDepth || IsInServeMode(m_pPlayer)) && !isKicked) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         m_pSpin->Clear();
@@ -161,7 +161,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         SetSideSpin(*aimX);
         if (position.x < farDepth && random <= m_shortFactor) {
             PlanShortShot(aimY);
-            m_unk765 = 1;
+            m_isShotChosen = 1;
             keepAim();
             return;
         }
@@ -171,9 +171,9 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         const bool isSafeZone = zone == 14 || zone == 6 || IsZoneOfGroup(zone);
         if ((!hasPositiveX && !isSafeZone) || IsInServeMode(m_pPlayer)) {
             *aimY = -1.0f;
-            m_unk767 = 1;
+            m_aimsShort = 1;
             if (IsBehindOrLevel()) {
-                if (Happens(0.1f) || HasTrackedColumn(m_pPlayer->m_inputSlotIdx)) {
+                if (Happens(0.1f) || IsOnFire(m_pPlayer->m_inputSlotIdx)) {
                     PlanKillShot(aimX);
                     if (Happens(0.75f)) {
                         PlanKillShot(aimX);
@@ -186,22 +186,22 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
                 SetMeterUse(true);
             }
         } else if (hasPositiveX) {
-            m_unk765 = 1;
+            m_isShotChosen = 1;
             const bool isBold = Happens(0.1f);
-            const bool isBoldWithColumn = Happens(0.2f);
-            if (isBold || (HasTrackedColumn(m_pPlayer->m_inputSlotIdx) && isBoldWithColumn)) {
+            const bool isBoldOnFire = Happens(0.2f);
+            if (isBold || (IsOnFire(m_pPlayer->m_inputSlotIdx) && isBoldOnFire)) {
                 *aimY = 1.0f;
-                m_unk767 = 0;
+                m_aimsShort = 0;
                 PlanKillShot(aimX);
             } else {
                 *aimY = 0.0f;
-                m_unk767 = 0;
+                m_aimsShort = 0;
                 m_pSpin->m_useNegativeY = 1;
             }
         } else {
             *aimY = 0.0f;
-            m_unk767 = 0;
-            m_unk765 = 1;
+            m_aimsShort = 0;
+            m_isShotChosen = 1;
         }
         keepAim();
         return;
@@ -224,14 +224,14 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
             GetSideAwayFromOpponent(aimX, 0.0f);
             PlanShortShot(aimY);
             m_pSpin->m_useNegativeY = 1;
-            m_unk765 = 1;
+            m_isShotChosen = 1;
             return;
         }
         m_pSpin->Clear();
         if (Happens(0.6667f)) {
             *aimX = otherSide;
             SetSideSpin(otherSide);
-            m_unk767 = 0;
+            m_aimsShort = 0;
             *aimY = 0.0f;
             keepAim();
             m_pSpin->m_useNegativeY = 1;
@@ -242,7 +242,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
             if (Happens(0.75f))
                 *aimX = otherSide;
         }
-        m_unk765 = 1;
+        m_isShotChosen = 1;
         return;
     }
 
@@ -253,7 +253,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         *aimX = 0.0f;
         PlanKillShot(aimX);
         *aimX = otherSide;
-        m_unk765 = 1;
+        m_isShotChosen = 1;
     }
 }
 
@@ -267,24 +267,24 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 void aiPlayer::PrepareShot() {
     m_pPlayer->m_pSwingTracker->ResetTrackingState();
     m_pSpin->Clear();
-    m_unk718 = 1.0f;
+    m_aimNearEdgeFactor = 1.0f;
     m_serveMeterTarget = 90.0f;
     m_serveChargeTarget = 0.6f;
     m_isAimFinal = 0;
-    m_unk758 = 0;
-    m_unk521 = 0;
+    m_isShortShotPlanned = 0;
+    m_isAimStopped = 0;
     m_isAimHeld = 0;
     m_isShotPlanned = 0;
-    m_unk765 = 0;
-    m_unk766 = 0;
-    m_unk767 = 0;
-    m_unk768 = 0;
+    m_isShotChosen = 0;
+    m_aimsNearEdge = 0;
+    m_aimsShort = 0;
+    m_attacksWide = 0;
 
     const int32_t slot = m_pPlayer->m_inputSlotIdx;
     const float positionX = PlayerPosition(slot).x;
     const float opponentX = PlayerPosition(slot == 0 ? 1 : 0).x;
     if (GetLead() <= 2)
-        m_unk718 = 0.1f;
+        m_aimNearEdgeFactor = 0.1f;
     float x = 0.0f;
     float y = 0.0f;
 
@@ -295,23 +295,23 @@ void aiPlayer::PrepareShot() {
     m_aimHoldTime = 0.0f;
     NextRandomFraction();
     m_aimHoldLimit = static_cast<float>(g_prngState[0] & 0x7FFFFF) * worstPrecision * imprecision * 1.1920929e-07f;
-    m_unk518 = Happens(data->GetUseTouch());
-    m_unk523 = Happens(data->GetAimForEdge());
-    m_unk766 = Happens(m_unk730 * m_unk718);
+    m_usesTouch = Happens(data->GetUseTouch());
+    m_aimsForEdge = Happens(data->GetAimForEdge());
+    m_aimsNearEdge = Happens(m_aimNearEdgeChance * m_aimNearEdgeFactor);
 
     // The focus meter and the strength.
     const float meter = m_pPlayer->m_focusMeter * 0.001f;
     const bool isAwareOfMeter = Happens(data->GetMeterLogicAwareness());
     if (!IsInServeMode(m_pPlayer))
-        m_unk750 = 0;
+        m_serveLetCount = 0;
     m_strengthY = 0.0f;
     m_strengthX = 0.083333336f;
     const bool isServe = (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe) != 0;
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isKicked = shot->m_kickPitchOffset > 5;
-    const bool hasColumn = MatchSlots()->m_unkAC[slot][2].m_isSet != 0;
-    const bool avoidsShortShot = Happens(m_unk4B8 * (hasColumn ? 1.25f : 1.0f));
-    const bool countersNegativeX = Happens(m_unk4B4 * (hasColumn ? 0.75f : 1.0f));
+    const bool isOnFire = MatchSlots()->m_onFire[slot][2].m_isSet != 0;
+    const bool avoidsShortShot = Happens(m_avoidShortShotChance * (isOnFire ? 1.25f : 1.0f));
+    const bool countersNegativeX = Happens(m_counterNegativeXChance * (isOnFire ? 0.75f : 1.0f));
     const bool wantsCharge = NextRandomFraction() < data->GetCharging();
     bool isCharging = wantsCharge;
     if (isAwareOfMeter && !isServe) {
@@ -323,9 +323,9 @@ void aiPlayer::PrepareShot() {
         }
         if (Happens(data->GetChargeMeter()))
             isCharging = true;
-        const float minimumMeter = __builtin_fmaf(m_unk4B8, 0.5f, 0.25f);
+        const float minimumMeter = __builtin_fmaf(m_avoidShortShotChance, 0.5f, 0.25f);
         const pongPlayer* opponent = GetOpponent(m_pPlayer);
-        const bool isOpponentAhead = opponent && opponent->m_unk1888 > m_pPlayer->m_unk1888;
+        const bool isOpponentAhead = opponent && opponent->m_focusLevel > m_pPlayer->m_focusLevel;
         const float secondX = PlayerPosition(1).x;      // of slot 1, whichever player this is
         const bool isSecondAside = secondX < -0.25f || secondX > 0.25f;
         if (isFocusShot && (meter < minimumMeter || isOpponentAhead || isKicked || !isSecondAside
@@ -336,8 +336,8 @@ void aiPlayer::PrepareShot() {
     }
 
     // The aim and the spin.
-    m_unk768 = Happens(m_wideFactor * data->GetAttackWide());
-    if (m_unk768) {
+    m_attacksWide = Happens(m_wideFactor * data->GetAttackWide());
+    if (m_attacksWide) {
         PlanSpinShot(&x);
     } else {
         const float openSide = m_openSideFactor * data->GetAttackOpenSide();
@@ -378,7 +378,7 @@ void aiPlayer::PrepareShot() {
             const float opponentZ = std::fabs(PlayerPosition(m_pPlayer->m_inputSlotIdx == 0 ? 1 : 0).z);
             if (isShort) {
                 if (IsInServeMode(m_pPlayer) && isSurelyShort)
-                    m_unk4F9 = 1;
+                    m_wantsShortServe = 1;
                 if (Happens(m_shortFactor)) {
                     // Only with the opponent far behind the table and the player close to it.
                     constexpr float kCloseZ = 2.5f;
@@ -408,7 +408,7 @@ void aiPlayer::PrepareShot() {
                 m_pSpin->Choose();
             }
         }
-        if (m_pSpin->m_usePositiveY && !m_unk758)
+        if (m_pSpin->m_usePositiveY && !m_isShortShotPlanned)
             y = ClampToRange(y, 0.0f, 1.0f);
     }
 
@@ -420,13 +420,13 @@ void aiPlayer::PrepareShot() {
     }
     x = ClampToRange(x, -1.0f, 1.0f);
     y = ClampToRange(y, -1.0f, 1.0f);
-    if (m_unk750 > 0) {
+    if (m_serveLetCount > 0) {
         m_pSpin->Clear();
         m_pSpin->Choose();
         GetRandomAim(&x, &y);
     }
     const float random = NextRandomFraction();
-    if (!m_unk758) {
+    if (!m_isShortShotPlanned) {
         if (random <= data->GetDefendSoftShot() && shot->m_swingType == 3)
             y = 1.0f;
         if (Happens(data->GetUseTargetCounter()) && HasOpponentSpinPositiveX())
@@ -444,17 +444,17 @@ void aiPlayer::PrepareShot() {
     SetAim(x, y);
 
     // How far from the net CorrectAim keeps the target.
-    if (m_unk758)
-        m_unk714 = Happens(m_unk72C) ? 0.125f : 0.2f;
+    if (m_isShortShotPlanned)
+        m_minNetDistance = Happens(m_aimNearNetChance) ? 0.125f : 0.2f;
     else
-        m_unk714 = m_unk767 ? 0.275f : 0.2f;
+        m_minNetDistance = m_aimsShort ? 0.275f : 0.2f;
 
     if (!IsInServeMode(m_pPlayer))
         return;
     m_serveMeterTarget = 90.0f;
-    if (m_unk750 > 0) {
+    if (m_serveLetCount > 0) {
         m_serveChargeTarget = 0.6f;
-    } else if (m_unk4F9) {
+    } else if (m_wantsShortServe) {
         m_serveChargeTarget = 0.0f;
         m_serveMeterTarget = 25.0f;
     } else {

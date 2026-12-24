@@ -14,6 +14,7 @@
 #include "pong_audio_manager.hpp"
 #include "graphics/draw_frames.h"
 #include "rage/sys_param.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
@@ -60,7 +61,7 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
         const rage::audVector& backwards = listener.m_aAxes[2];
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
             listener.m_position = AddScaled(cameraPosition, backwards, 1.0f);
-        } else if (static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
+        } else if (static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
             const rage::audVector& mouth = GetAudioPlayer(GetPlayerAtCamera())->m_mouth;
             const rage::audVector offset = AddScaled(mouth, cameraPosition, -1.0f);
             listener.m_position = AddScaled(cameraPosition, offset, m_listenerShift);
@@ -120,7 +121,7 @@ void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGr
         rage_DebugLog("Play2dSound: Unable to find sound %s", pName);
         return;
     }
-    pControl->m_unk38 = unk38;
+    pControl->m_panTable = unk38;
     audControl_SetGroup(pControl, pGroup);
     audControl_SetVolume(pControl, volume);
     pControl->SetReverbVolume(reverbVolume);
@@ -167,11 +168,6 @@ static float GetLength(const rage::audVector& vector) {
 /** pongAudioManager::PlayFootstep @ 0x821B61A8 | size: 0x25C — the volume only matters for walking. */
 void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::audVector& velocity,
                                     int32_t message) {
-    constexpr int32_t kMessageRun = 0x180E;
-    constexpr int32_t kMessageWalk = 0x180F;
-    constexpr int32_t kMessageStomp = 0x1810;
-    constexpr int32_t kMessageSidestep = 0x1812;
-    constexpr int32_t kMessageIdle = 0x1813;
     constexpr float kSlowestSpeed = 0.0001f;
 
     if (m_isInFrontend || m_isInCharacterView || m_isPostGameUi ||
@@ -181,22 +177,22 @@ void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::au
 
     const char* pFormat;
     switch (message) {
-        case kMessageRun:
+        case msgAudio::kFootContact:
             pFormat = "%s:RUN";
             break;
-        case kMessageWalk: {
+        case msgAudio::kFootStep: {
             const float speed = GetLength(velocity);
             volume = speed > kSlowestSpeed && speed <= 1.0f ? LimitToUnit(speed * volume) : 1.0f;
             pFormat = "%s:WALK";
             break;
         }
-        case kMessageSidestep:
+        case msgAudio::kFootSideStep:
             pFormat = "%s:SIDESTEP";
             break;
-        case kMessageStomp:
+        case msgAudio::kFootStomp:
             pFormat = "%s:STOMP";
             break;
-        case kMessageIdle:
+        case msgAudio::kIdle:
             pFormat = "%s:IDLE";
             break;
         default:
@@ -205,7 +201,7 @@ void pongAudioManager::PlayFootstep(int32_t player, float volume, const rage::au
     }
     char aSound[0x80];
     snprintf(aSound, sizeof(aSound), pFormat, GetFootstepBankName());
-    if (m_pSoundTracker->Play(aSound, m_pFootworkGroup, player, kPongSoundFeet, volume) && message == kMessageStomp) {
+    if (m_pSoundTracker->Play(aSound, m_pFootworkGroup, player, kPongSoundFeet, volume) && message == msgAudio::kFootStomp) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, m_pFootworkGroup, 3, 0.8f, 0.0f);
     }
 }

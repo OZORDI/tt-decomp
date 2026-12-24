@@ -12,24 +12,24 @@ using namespace pongGuest;
 
 /** aiPlayer::SetMeterUse @ 0x821A0CA8 | size: 0x268 (was pongPlayer_0CA8_g). Whether the next shot uses the focus meter. */
 void aiPlayer::SetMeterUse(bool isWanted) {
-    uint8_t& isFocusShot = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_unk150[2];
+    uint8_t& isFocusShot = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_isFocusShot;
     if (!isWanted) {
         isFocusShot = 0;
-        m_pPlayer->m_unk1860 = 0;
+        m_pPlayer->m_isItzActivated = 0;
         return;
     }
     const float meter = m_pPlayer->m_focusMeter * 0.001f;
     if (IsBehindOrLevel()) {
         const float random = NextRandomFraction();
         if (random <= AiData()->GetIntelligence() && meter <= 0.125f
-            && MatchSlots()->m_unkAC[m_pPlayer->m_inputSlotIdx][2].m_isSet == 0) {
+            && MatchSlots()->m_onFire[m_pPlayer->m_inputSlotIdx][2].m_isSet == 0) {
             isFocusShot = 0;
-            m_pPlayer->m_unk1860 = 0;
+            m_pPlayer->m_isItzActivated = 0;
             return;
         }
     }
     isFocusShot = !(IsBehindOrLevel() && ShotEntry(m_pPlayer->m_inputSlotIdx)->m_kickPitchOffset > 5);
-    m_pPlayer->m_unk1860 = 1;
+    m_pPlayer->m_isItzActivated = 1;
 }
 
 /**
@@ -52,10 +52,10 @@ void aiPlayer::GetSideAwayFromOpponent(float* outX, float deadZone) const {
  * end and with pongMatchConfig +5.
  */
 void aiPlayer::SetSideSpin(float aimX) {
-    const uint8_t side = MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx];
+    const uint8_t side = MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx];
     const bool isNegative = aimX < 0.0f;
     bool usePositiveX;
-    if (static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05 != side)
+    if (static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ != side)
         usePositiveX = side ? !isNegative : isNegative;
     else
         usePositiveX = side ? isNegative : !isNegative;
@@ -93,15 +93,15 @@ void aiPlayer::PlanShortShot(float* aimY) {
     if (!(std::fabs(distance) <= 0.5f && shot->m_postHitSpeed < 9.0f) && !(shot->m_kickPitchOffset > 5))
         return;
     SetMeterUse(false);
-    m_pPlayer->m_unk1862 = 1;
-    m_unk4F4 = 0.75f;
-    m_unk758 = 1;
+    m_pPlayer->m_isSoftShot = 1;
+    m_softShotForce = 0.75f;
+    m_isShortShotPlanned = 1;
     *aimY = -1.0f;
 }
 
 /** aiPlayer::PlanShot @ 0x821A1328 | size: 0x138 (was pongPlayer_1328_g) */
 void aiPlayer::PlanShot() {
-    if (m_unk765 && !IsBehindOrLevel())
+    if (m_isShotChosen && !IsBehindOrLevel())
         return;
     float aimX = m_aimX;
     float aimY = m_aimY;
@@ -117,14 +117,14 @@ void aiPlayer::PlanShot() {
 void aiPlayer::PlanKillShot(float* aimX) {
     const float random = NextRandomFraction();
     const bool isWide = random <= m_wideFactor * AiData()->GetAttackWide();
-    m_pPlayer->m_unk1862 = 0;
+    m_pPlayer->m_isSoftShot = 0;
     m_pSpin->Clear();
     GetSideAwayFromOpponent(aimX, 0.0f);
     m_strengthY = 0.0f;
     m_strengthX = 60.0f;
     SetMeterUse(true);
-    m_unk523 = 1;
-    m_unk518 = 1;
+    m_aimsForEdge = 1;
+    m_usesTouch = 1;
     if (isWide)
         SetSideSpin(*aimX);
     m_pSpin->m_usePositiveY = 1;
@@ -139,7 +139,7 @@ void aiPlayer::PlanKillShot(float* aimX) {
 void aiPlayer::SetAim(float x, float y) {
     m_aimX = x;
     m_aimY = y;
-    if (!MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx])
+    if (!MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx])
         x *= -1.0f;
     if (m_isAimFinal)
         return;
@@ -191,12 +191,12 @@ void aiPlayer::MixUpAim() {
     const float random = NextRandomFraction();
     const bool attacksOpenSide = random <= AiData()->GetAttackOpenSide();
     const int32_t zone = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_hitZone;
-    if ((!m_unk768 || zone == 4 || zone == 12) && attacksOpenSide) {
+    if ((!m_attacksWide || zone == 4 || zone == 12) && attacksOpenSide) {
         GetSideAwayFromOpponent(&x, 0.2f);
         if (x != 0.0f)
             SetAim(x, y);
     }
-    if (m_unk750 > 0) {
+    if (m_serveLetCount > 0) {
         GetRandomAim(&x, &y);
         SetAim(x, y);
     }
@@ -211,18 +211,18 @@ void aiPlayer::MixUpAim() {
 void aiPlayer::CorrectAim() {
     const int32_t slot = m_pPlayer->m_inputSlotIdx;
     const vec3 target = ShotEntry(slot)->m_worldTargetPos;
-    const float scale = m_isAimHeld ? 0.975f : m_unk766 ? 0.985f : 0.98f;
+    const float scale = m_isAimHeld ? 0.975f : m_aimsNearEdge ? 0.985f : 0.98f;
     const float beyondX = -__builtin_fmaf(TableDims()->m_extentX * 0.5f, scale, -std::fabs(target.x));
     const float beyondZ = -__builtin_fmaf(TableDims()->m_extentZ * 0.5f, scale, -std::fabs(target.z));
-    const float beyondNet = std::fabs(target.z) - m_unk714;
+    const float beyondNet = std::fabs(target.z) - m_minNetDistance;
     if (!m_isAimHeld) {
         const auto* tracker = m_pPlayer->m_pSwingTracker;
-        if (tracker && tracker->m_unk1589)
+        if (tracker && tracker->m_isTargetOutside)
             m_isAimHeld = 1;
     }
 
     if (!m_isAimFinal && !m_isAimHeld) {
-        if (!m_unk523) {
+        if (!m_aimsForEdge) {
             if (!(beyondX < 0.0f) || !(beyondZ < 0.0f))
                 return;
             if (std::fabs(beyondX) < 0.2f || std::fabs(beyondZ) < 0.2f || std::fabs(beyondNet) < 0.3f) {
@@ -231,25 +231,25 @@ void aiPlayer::CorrectAim() {
             }
             return;
         }
-        if (!m_unk518)
+        if (!m_usesTouch)
             return;
         if (!(beyondX >= 0.0f) && !(beyondZ >= 0.0f) && !(beyondNet <= 0.0f))
             return;
-        if (!m_pPlayer->m_unk19E1)
+        if (!m_pPlayer->m_isAimingSwing)
             return;
         m_aimHoldTime = g_timeManager.m_realFrameTime + m_aimHoldTime;
         if (!(m_aimHoldTime > m_aimHoldLimit))
             return;
-        if (m_unk758 || ShotEntry(slot)->m_unk150[0]) {
+        if (m_isShortShotPlanned || ShotEntry(slot)->m_isAimPushed) {
             m_isAimFinal = 1;
-            m_unk521 = 1;
+            m_isAimStopped = 1;
             m_aimDirection = 0;
         }
         m_aimHoldTime = 0.0f;
         return;
     }
 
-    if (m_isAimHeld && m_unk518 && !m_isAimFinal) {
+    if (m_isAimHeld && m_usesTouch && !m_isAimFinal) {
         float x = m_aimX;
         float y = m_aimY;
         if (beyondX > 0.0f)

@@ -50,8 +50,8 @@ void phQuadtree::ListVertices(const phPolytree* tree, int vertexCount) {
 // ── Segments ────────────────────────────────────────────────────────────────
 
 /** @ 0x822AF340 | size: 0x498 */
-bool phQuadtree::TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
-    return Code::TestSegment(tree, segment, hit, maxT);
+bool phQuadtree::TestProbe(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
+    return Code::TestProbe(tree, segment, hit, maxT);
 }
 
 /** @ 0x822AF7D8 | size: 0x280 */

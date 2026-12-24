@@ -92,7 +92,7 @@ void pongPostEffects_BeginCallback() {
     pEffects->Begin(true, false, false);
     pongCameraMgr_UseViewport(g_pCameraMgr);
     if (!hasReflections) {
-        bool& usesKeptFrame = g_pGameData->m_unk158;
+        bool& usesKeptFrame = g_pGameData->m_bUseKeptFrame;
         if (usesKeptFrame) {
             usesKeptFrame = false;
             DrawKeptFrame(*pEffects);
@@ -126,7 +126,7 @@ void pongPostEffects_EndCallback() {
         const float aspectRatio = viewport.GetAspectRatio();
         viewport.m_fieldOfView *= scale;
         viewport.m_aspectRatio = aspectRatio / scale;
-        viewport.m_unk360 = true;
+        viewport.m_isPerspective = true;
         viewport.UpdatePerspective();
         g_pHudOverlay = &viewport;
         grcViewport_Apply();

@@ -308,8 +308,8 @@ template <class Bound> struct phBoundTreeCode {
             bound->CutOtherEdges(other, &toLocal, &lastToLocal, withPaths, otherCuts, maxOtherCuts,
                                  outOtherCount);
         } else if ((g_phCollisionFlags & 0x200) != 0) {
-            nop_8240E6D0("Colliding bound has too many vertices (v %d, p %d)", other->m_vertexCount,
-                         other->m_polygonCount);
+            rage_DebugLog("Colliding bound has too many vertices (v %d, p %d)", other->m_vertexCount,
+                          other->m_polygonCount);
         }
         return *outOwnCount + *outOtherCount > 0;
     }

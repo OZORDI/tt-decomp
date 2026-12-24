@@ -129,7 +129,7 @@ audControl* audControlPool::Get(bool is3d, bool isAutoReleased) {
         pControl->m_changes |= kAudChangeDistances;
     }
     audControl_SetGroup(pControl, g_audDefaultGroup);
-    pControl->m_unk38 = 0;
+    pControl->m_panTable = 0;
     pControl->m_effect = -1;
     pControl->m_isEffectEnabled = false;
     pControl->m_changes |= kAudChangeEffect;

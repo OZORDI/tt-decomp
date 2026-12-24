@@ -31,7 +31,7 @@ constexpr int kDefaultPointTime = 180;                      // seconds, of the o
 /** The games must have the same version, or they do not find each other. */
 int32_t GetNetworkVersion() {
     constexpr int32_t kVersion = 0x0A000000;
-    return kVersion | netMessageTypeRegistry::Get().m_count << 16 | g_pGameData->m_unk148;
+    return kVersion | netMessageTypeRegistry::Get().m_count << 16 | g_pGameData->m_networkVersion;
 }
 
 /** Seconds of a match of a tournament, by the position in the options. */
@@ -59,7 +59,7 @@ bool pongFrontendLive::IsRanked() {
     if (mode == 2) {
         return true;
     }
-    rage_debugLog("Unknown onlineMode = %d", mode);
+    rage_DebugLog("Unknown onlineMode = %d", mode);
     return false;
 }
 
@@ -81,7 +81,7 @@ void pongFrontendLive::FillQuery(pongMatchQuery& query, bool isSpectator) {
         break;
     default:
         query.Set(query.m_gameMode, Query::FIELD_GAME_MODE, Query::GAME_MODE_EXHIBITION);
-        rage_debugLog("Unknown iCurrChooseModeSel = %d", choice);
+        rage_DebugLog("Unknown iCurrChooseModeSel = %d", choice);
         break;
     }
 
@@ -117,7 +117,7 @@ void pongFrontendLive::FillQuery(pongMatchQuery& query, bool isSpectator) {
         break;
     default:
         query.Clear(Query::FIELD_GAMES_PER_MATCH);
-        rage_debugLog("Unknown custom_GamesPerMatch = %d", choice);
+        rage_DebugLog("Unknown custom_GamesPerMatch = %d", choice);
         break;
     }
 
@@ -138,7 +138,7 @@ void pongFrontendLive::FillQuery(pongMatchQuery& query, bool isSpectator) {
             break;
         default:
             query.Clear(Query::FIELD_POINTS_PER_GAME);
-            rage_debugLog("Unknown custom_PointsPerGame = %d", choice);
+            rage_DebugLog("Unknown custom_PointsPerGame = %d", choice);
             break;
         }
     } else {
@@ -158,7 +158,7 @@ void pongFrontendLive::FillQuery(pongMatchQuery& query, bool isSpectator) {
         break;
     default:
         query.Set(query.m_pointsPerServe, Query::FIELD_POINTS_PER_SERVE, 2);
-        rage_debugLog("Unknown custom_PointsPerServe = %d", choice);
+        rage_DebugLog("Unknown custom_PointsPerServe = %d", choice);
         break;
     }
 
@@ -209,7 +209,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
         break;
     default:
         properties.Set(properties.m_gameMode, Properties::FIELD_GAME_MODE, Properties::GAME_MODE_EXHIBITION);
-        rage_debugLog("Unknown iCurrChooseModeSel = %d", choice);
+        rage_DebugLog("Unknown iCurrChooseModeSel = %d", choice);
         break;
     }
 
@@ -225,7 +225,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
         maxPlayers /= 2;
     }
     properties.Set(properties.m_maxPlayers, Properties::FIELD_MAX_PLAYERS, maxPlayers);
-    rage_debugLog("Max_Players = %d", maxPlayers);
+    rage_DebugLog("Max_Players = %d", maxPlayers);
 
     m_pMovie->ReadInt("create_PublicPrivate", &choice);
     int32_t privateSlots = choice == 1 ? maxPlayers : choice >= 2 ? choice - 1 : 0;
@@ -235,7 +235,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
         privateSlots = maxPlayers;
     }
     properties.Set(properties.m_privateSlots, Properties::FIELD_PRIVATE_SLOTS, privateSlots);
-    rage_debugLog("Private_Slots = %d", privateSlots);
+    rage_DebugLog("Private_Slots = %d", privateSlots);
 
     m_pMovie->ReadInt("create_GamesPerMatch", &choice);
     switch (choice) {
@@ -254,7 +254,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
         break;
     default:
         properties.Set(properties.m_gamesPerMatch, Properties::FIELD_GAMES_PER_MATCH, Properties::GAMES_2_OF_3);
-        rage_debugLog("Unknown create_GamesPerMatch = %d", choice);
+        rage_DebugLog("Unknown create_GamesPerMatch = %d", choice);
         break;
     }
 
@@ -274,7 +274,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
             break;
         default:
             properties.Set(properties.m_pointsPerGame, Properties::FIELD_POINTS_PER_GAME, 7);
-            rage_debugLog("Unknown create_PointsPerGame = %d", choice);
+            rage_DebugLog("Unknown create_PointsPerGame = %d", choice);
             break;
         }
     }
@@ -289,7 +289,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
         break;
     default:
         properties.Set(properties.m_pointsPerServe, Properties::FIELD_POINTS_PER_SERVE, 2);
-        rage_debugLog("Unknown create_PointsPerServe = %d", choice);
+        rage_DebugLog("Unknown create_PointsPerServe = %d", choice);
         break;
     }
 
@@ -311,7 +311,7 @@ void pongFrontendLive::FillProperties(pongMatchProperties& properties) {
     properties.Set(properties.m_hostId, Properties::FIELD_HOST_ID, static_cast<int64_t>(GetMenuGamer()->GetId().m_id));
 
     const bool hasSpectators = ReadInt("create_Spectators") == 1;
-    g_pGameData->m_unk150 = hasSpectators;
+    g_pGameData->m_bHasSpectators = hasSpectators;
     properties.Set(properties.m_spectators, Properties::FIELD_SPECTATORS, static_cast<int32_t>(hasSpectators));
 }
 
@@ -359,7 +359,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         }
         break;
     default:
-        rage_debugLog("Unsupported Game Mode = %d", properties.m_gameMode.m_value);
+        rage_DebugLog("Unsupported Game Mode = %d", properties.m_gameMode.m_value);
         break;
     }
 
@@ -376,7 +376,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
             settings->m_pointsSetting = setting;
             settings->m_pointsToWin = g_pointsToWin[setting];
         } else {
-            rage_debugLog("Tried to set an invalid points per game = %d", points);
+            rage_DebugLog("Tried to set an invalid points per game = %d", points);
         }
     }
 
@@ -396,7 +396,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         break;
     default:
         gamesSetting = 1;
-        rage_debugLog("Unsupported Games Per Match enum value = %d", gamesSetting);
+        rage_DebugLog("Unsupported Games Per Match enum value = %d", gamesSetting);
         break;
     }
     if (!g_gamesPerMatch.IsSet()) {
@@ -408,12 +408,12 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
     if (properties.m_pointsPerServe.m_value == 5) {
         serveSetting = 1;
     } else if (properties.m_pointsPerServe.m_value != 2) {
-        rage_debugLog("Unsupported points per serve enum value = %d", properties.m_pointsPerServe.m_value);
+        rage_DebugLog("Unsupported points per serve enum value = %d", properties.m_pointsPerServe.m_value);
     }
     settings->m_serveSetting = serveSetting;
     settings->m_pointsPerServe = g_pointsPerServe[serveSetting];
 
-    settings->m_unk144 = properties.m_gameMode.m_value == Properties::GAME_MODE_TOURNAMENT ? 1 : 2;
+    settings->m_winningMargin = properties.m_gameMode.m_value == Properties::GAME_MODE_TOURNAMENT ? 1 : 2;
     pongnet::PongNet::Get()->SetClient(-1);
     pongnet::PongNet::Get()->AttachGameLogic();
 }
@@ -426,12 +426,12 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
 void pongFrontendLive::StartQuickMatch() {
     using Query = pongMatchQuery;
 
-    rage_debugLog("Quick Match...");
+    rage_DebugLog("Quick Match...");
     m_result = 0;
     m_deadline = GetTickCount() + kQuickMatchTime;
     ClearLobby();
-    g_pGameData->m_unk154 = 0;
-    g_pGameData->m_unk14D = false;
+    g_pGameData->m_systemLinkRole = 0;
+    g_pGameData->m_bHost = false;
 
     pongMatchQuery query;
     query.Set(query.m_gameType, Query::FIELD_GAME_TYPE, IsRanked() ? Query::GAME_TYPE_RANKED : Query::GAME_TYPE_STANDARD);
@@ -445,10 +445,10 @@ void pongFrontendLive::StartQuickMatch() {
 
 /** pongFrontendLive::HostMatch @ 0x822FCC70 | size: 0xD8 */
 void pongFrontendLive::HostMatch() {
-    rage_debugLog("hosting...");
+    rage_DebugLog("hosting...");
     ClearLobby();
-    g_pGameData->m_unk154 = 0;
-    g_pGameData->m_unk14D = true;
+    g_pGameData->m_systemLinkRole = 0;
+    g_pGameData->m_bHost = true;
 
     pongMatchProperties properties;
     FillProperties(properties);
@@ -463,15 +463,15 @@ void pongFrontendLive::HostMatch() {
 
 /** pongFrontendLive::JoinResult @ 0x822FD200 | size: 0x110 */
 void pongFrontendLive::JoinResult(int number) {
-    g_pGameData->m_unk154 = 0;
-    g_pGameData->m_unk14D = false;
+    g_pGameData->m_systemLinkRole = 0;
+    g_pGameData->m_bHost = false;
     PublishCharacter();
     g_pGameData->m_level = kDefaultLevel;
 
     const int controller = g_pInputDataMgr->m_activeIndex;
     const int index = m_results[number].m_index;
     const pongLiveManager::FoundSession& found = g_pLiveManager->m_found[index];
-    rage_debugLog("Joining game sessionIndex = %d, host = %s", index, found.m_name);
+    rage_DebugLog("Joining game sessionIndex = %d, host = %s", index, found.m_name);
     const bool isRanked = IsRanked();
     g_pLiveManager->JoinSession(found.m_info, controller, false, isRanked);
     EnterLimbo(LOBBY_JOINING);
@@ -482,8 +482,8 @@ void pongFrontendLive::JoinResult(int number) {
 
 /** pongFrontendLive::WatchResult @ 0x822FD310 | size: 0xE0 */
 void pongFrontendLive::WatchResult(int number) {
-    g_pGameData->m_unk154 = 0;
-    g_pGameData->m_unk14D = false;
+    g_pGameData->m_systemLinkRole = 0;
+    g_pGameData->m_bHost = false;
     PublishCharacter();
     g_pGameData->m_level = kDefaultLevel;
 
@@ -655,7 +655,7 @@ void pongFrontendLive::ShowResult(int found, int line) {
         break;
     default:
         games = g_liveTexts.m_threeGames;
-        rage_debugLog("Invalid MatchQueryResult_MAIN_QUERY::GAMES_PER_MATCH = %d", values.m_gamesPerMatch.m_value);
+        rage_DebugLog("Invalid MatchQueryResult_MAIN_QUERY::GAMES_PER_MATCH = %d", values.m_gamesPerMatch.m_value);
         break;
     }
     SetLine("online_GPM", line, games);

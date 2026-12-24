@@ -15,7 +15,7 @@
 #include <cstdio>
 #include <cstring>
 
-extern void rage_debugLog(const void* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {
@@ -93,7 +93,7 @@ void gdBlendTargetName::PostLoadChildren() {
             ++boneCount;
             totalWeight += static_cast<const gdBTgtBoneName*>(child)->m_weight;
         } else {
-            rage_debugLog(kUnknownNodeType, child->GetName());
+            rage_DebugLog(kUnknownNodeType, child->GetName());
         }
     }
     m_boneCount = boneCount;
@@ -151,7 +151,7 @@ void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const
 
     for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_BTGT_BONE_NAME)) {
-            rage_debugLog(kUnknownNodeType, node->GetName());
+            rage_DebugLog(kUnknownNodeType, node->GetName());
             continue;
         }
         gdBTgtBoneName* const boneName = static_cast<gdBTgtBoneName*>(node);
@@ -176,7 +176,7 @@ void gdBlendTargets::PostLoadChildren() {
         if (child->IsType(TYPE_BLEND_TARGET_NAME)) {
             ++targetCount;
         } else {
-            rage_debugLog(kUnknownNodeType, child->GetName());
+            rage_DebugLog(kUnknownNodeType, child->GetName());
         }
     }
     m_targetCount = targetCount;

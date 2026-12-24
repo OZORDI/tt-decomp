@@ -51,7 +51,7 @@ struct fiAsciiTokenizer {
     virtual ~fiAsciiTokenizer();                                                    // [0]  @ 0x8210caf8
     virtual bool ReadToken(char* outBuffer, int maxLen);                            // [1]  @ 0x822e5550
     virtual void ReadInt();                                                         // [2]  @ 0x822e5e78
-    virtual void vfn_3();                                                           // [3]  — inherited/unknown
+    virtual void GetShort();                                                        // [3]  — inherited/unknown
     virtual void SkipToInt();                                                       // [4]  @ 0x822e5e88
     virtual float ReadFloat();                                                      // [5]  @ 0x822e5f08
     virtual void ReadVec4(float* outVec4);                                          // [6]  @ 0x822e6190
@@ -100,25 +100,25 @@ struct fiBinTokenizer {
     void**      vtable;           // +0x00
 
     // ── virtual methods ──
-    virtual void vfn_2();  // [2] @ 0x822e6d18
-    virtual void vfn_3();  // [3] @ 0x822e6d58
+    virtual void GetByte();  // [2] @ 0x822e6d18
+    virtual void GetShort();  // [3] @ 0x822e6d58
     virtual void GetInt();  // [4] @ 0x822e6d98 (was vfn_4)
     virtual void GetFloat();  // [5] @ 0x822e6dd8 (was vfn_5)
     virtual void GetVector4();  // [6] @ 0x822e6e48 (was vfn_6)
     virtual void GetVector3();  // [7] @ 0x822e6e38 (was vfn_7)
     virtual void GetVector2();  // [10] @ 0x822e6e28 (was vfn_10)
-    virtual void vfn_14();  // [14] @ 0x822e6eb8
-    virtual void vfn_15();  // [15] @ 0x822e6ea0
-    virtual void vfn_16();  // [16] @ 0x822e6e88
-    virtual void vfn_17();  // [17] @ 0x822e6e70
-    virtual void vfn_18();  // [18] @ 0x822e6e58
+    virtual void MatchVector4Field();  // [14] @ 0x822e6eb8
+    virtual void MatchVector3Field();  // [15] @ 0x822e6ea0
+    virtual void MatchVector4NoStageField();  // [16] @ 0x822e6e88
+    virtual void MatchVector3NoStageField();  // [17] @ 0x822e6e70
+    virtual void MatchVector2Field();  // [18] @ 0x822e6e58
     virtual void WriteVector4();  // [31] @ 0x822e70d0 (was vfn_31)
     virtual void WriteVector2();  // [33] @ 0x822e7090 (was vfn_33)
     virtual void WriteFloat();  // [34] @ 0x822e7048 (was vfn_34)
     virtual void WriteInt();  // [35] @ 0x822e7000 (was vfn_35)
     virtual void WriteStringPadded();  // [36] @ 0x822e6ed0 (was vfn_36)
-    virtual void vfn_38();  // [38] @ 0x822e6f70
-    virtual void vfn_39();  // [39] @ 0x822e6fb8
+    virtual void WriteByte();  // [38] @ 0x822e6f70
+    virtual void WriteShort();  // [39] @ 0x822e6fb8
 };
 
 };

@@ -11,7 +11,7 @@
 #include "rage/data/serialized_fields.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -61,7 +61,7 @@ const char* xmlDataNode::GetPropertyValue(int index) const {
     const SerializedField& field = g_serializedFields.m_pEntries[index - 1];
     field.m_pType->Save(s_valueText, field.m_pField);
     if (static_cast<int>(strlen(s_valueText)) > kValueTextSize) {
-        rage_debugLog("xmlNodeStruct::SavePropertyValue just trashed memory writing '%s' "
+        rage_DebugLog("xmlNodeStruct::SavePropertyValue just trashed memory writing '%s' "
                       "(buffer capacity=%d, strlen=%d)",
                       s_valueText, kValueTextSize, static_cast<int>(strlen(s_valueText)));
     }

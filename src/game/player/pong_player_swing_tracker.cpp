@@ -48,7 +48,7 @@ void pongSwingTracker::UpdateTimingAdjustment() {
  * Below a magnitude of 1 the spin is 0. Positive spin is capped at 3 and
  * negative spin grows with |Y|. With `flags` set, spin becomes 31 while +0x80
  * of the current input slot's entry is above 10, and is otherwise not positive
- * when +0x9C of the entry is 3. m_unk19E2 of the owner limits it to -4 and up.
+ * when +0x9C of the entry is 3. m_isOTTZone of the owner limits it to -4 and up.
  */
 void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float z, float /*unused1*/,
                                           float /*unused2*/) {
@@ -91,7 +91,7 @@ void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float
             spin = 0;
     }
 
-    if (m_pOwner->m_unk19E2 && spin < -4)
+    if (m_pOwner->m_isOTTZone && spin < -4)
         spin = -4;
     entry->m_kickPitchOffset = spin;
 }
@@ -100,18 +100,18 @@ void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float
  * pongSwingTracker::ResetTrackingState @ 0x8219FA40 | size: 0x74
  */
 void pongSwingTracker::ResetTrackingState() {
-    m_unk0008 = g_kFloatZero;
-    m_unk0004 = g_kFloatZero;
-    m_unk0054 = 0;
-    m_unk0040 = g_kFloatZero;
+    m_aimMoveY = g_kFloatZero;
+    m_aimMoveX = g_kFloatZero;
+    m_hasAimStart = 0;
+    m_softShotMoveY = g_kFloatZero;
     m_unk0056 = 0;
     m_offsetX = g_kFloatZero;
     m_unk0055 = 0;
-    m_unk004C = g_kFloatZero;
+    m_offsetY = g_kFloatZero;
     m_marginX = g_kFloatZero;
     m_gridA.Clear();
     m_gridB.Clear();
-    m_unk1589 = 0;
+    m_isTargetOutside = 0;
 }
 
 /**
@@ -123,11 +123,11 @@ void pongSwingTracker::FinalizeServeSetup() {
     if (m_pOwner->m_inputSlotIdx != -1)
         ShotEntry(m_pOwner->m_inputSlotIdx)->Reset();
 
-    ShotEntry(m_pOwner->m_inputSlotIdx)->m_bUseFixedTarget = m_unk1580;
-    m_pOwner->m_unk18EC = 0;
+    ShotEntry(m_pOwner->m_inputSlotIdx)->m_bUseFixedTarget = m_bUseFixedTarget;
+    m_pOwner->m_hasReachedBall = 0;
     ResetTrackingState();
     m_unk1588 = 0;
-    m_unk1580 = 1;
+    m_bUseFixedTarget = 1;
     StopVibration();
 }
 
@@ -138,7 +138,7 @@ void pongSwingTracker::FinalizeServeSetup() {
  */
 void pongSwingTracker::StopVibration() {
     const int32_t slot = m_pOwner->m_inputSlotIdx;
-    if (MatchSlots()->m_controlModes[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN)
         return;
 
     g_pVibMgr->m_pVibrators[PlayerRecordIndex(slot)]->Stop();

@@ -7,7 +7,7 @@
 #include "rage/fiAssetManager.hpp"
 
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -44,10 +44,10 @@ void gdITZData::RegisterFields() {
 }
 
 void gdITZDataMgr::Load() {
-    rage_debugLog("loading ITZ data");
+    rage_DebugLog("loading ITZ data");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/itz");
     m_tree.Load("itzdata.xml", 0, 1);
     --g_assetManager.m_folderDepth;
     m_pData = static_cast<gdITZData*>(m_tree.m_pRoot);
-    rage_debugLog("finished loading ITZ data");
+    rage_DebugLog("finished loading ITZ data");
 }

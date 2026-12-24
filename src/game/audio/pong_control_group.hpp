@@ -91,7 +91,7 @@ static_assert(sizeof(pongVolumeFade) == 0x18, "layout");
 // pongControlGroup::UpdateAll clears them.
 extern bool g_audIsEmoteActive;      // @ 0x82606471  with the next but two: the music and the crowd fade
 extern bool g_audIsSlowMotion;     // @ 0x82606472
-extern bool g_audUnk82606473;      // @ 0x82606473  the rally effects fade
-extern bool g_audUnk82606484;      // @ 0x82606484
-extern bool g_audUnk82606486;      // @ 0x82606486  the ambience fades, unless the level is unlockable
+extern bool g_audIsReplayMix;      // @ 0x82606473  the rally effects fade
+extern bool g_audIsPostPointMix;   // @ 0x82606484
+extern bool g_audIsGameMix;        // @ 0x82606486  the ambience fades, unless the level is unlockable
 extern bool g_audIsLevelUnlockable;  // @ 0x82606487

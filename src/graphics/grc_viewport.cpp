@@ -49,7 +49,7 @@ cameraViewport::cameraViewport() {
     m_scaleY = 1.0f;
     m_offsetX = 0.0f;
     m_offsetY = 0.0f;
-    m_unk360 = true;
+    m_isPerspective = true;
     // The original updates the screen matrix with a window that is not set yet.
     UpdateScreenMatrix();
     SetWindow(0, 0, m_width, m_height);
@@ -97,7 +97,7 @@ void cameraViewport::SetWindow(int /*x*/, int /*y*/, int width, int height) {
         m_offsetY = 0.0f;
     }
 
-    if (m_unk360) {
+    if (m_isPerspective) {
         UpdatePerspective();
     }
     if (this == g_pHudOverlay) {
@@ -150,7 +150,7 @@ void cameraViewport::SetOrtho(float left, float right, float bottom, float top, 
     m_projection.m[3][1] = (bottom + top) * (1.0f / (bottom - top));
     m_projection.m[3][2] = near / -far;
     m_projection.m[3][3] = 1.0f;
-    m_unk360 = false;
+    m_isPerspective = false;
     UpdateMatrices();
 }
 
@@ -222,7 +222,7 @@ int cameraViewport::TestSphere(const float (&sphere)[4]) const {
 }
 
 /** Sends world, m_unk0C0, world-view, world-view-projection and camera matrix to registers 0 to 19. @ 0x82152E80 */
-void game_2E80(void* pViewport) {
+void grcViewport_SetShaderConstants(void* pViewport) {
     const float* const pMatrices = &static_cast<cameraViewport*>(pViewport)->m_world.m[0][0];
     D3DDevice_SetVertexShaderConstantF(g_pD3DDevice, 0, pMatrices, 20);
     D3DDevice_SetPixelShaderConstantF(g_pD3DDevice, 0, pMatrices, 20);
@@ -232,7 +232,7 @@ void game_2E80(void* pViewport) {
 void grcViewport_Apply() {
     cameraViewport* const pViewport = static_cast<cameraViewport*>(g_pHudOverlay);
     pViewport->UpdateScreenMatrix();
-    game_2E80(pViewport);
+    grcViewport_SetShaderConstants(pViewport);
     grcDevice_SetViewport(pViewport->m_window);
 }
 

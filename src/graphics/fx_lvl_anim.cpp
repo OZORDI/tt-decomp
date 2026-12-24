@@ -16,7 +16,7 @@
 
 extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 // ── fxLvlAnimData ───────────────────────────────────────────────────────────
 
@@ -76,7 +76,7 @@ void fxLvlAnim::Update() {
         return;
     }
     if (m_pAnimation == nullptr) {
-        rage_debugLog("Attempting to play nonexistent animation: %s", m_data.m_pName);
+        rage_DebugLog("Attempting to play nonexistent animation: %s", m_data.m_pName);
         m_state = kStopped;
         return;
     }

@@ -75,7 +75,7 @@ grmShaderGroupVar grmShaderGroup::LookupVar(const char* pName) {
         }
     }
     if (foundCount == 0) {
-        nop_8240E6D0("Required grmShaderGroupVar '%s' not found.", pName);
+        rage_DebugLog("Required grmShaderGroupVar '%s' not found.", pName);
         return 0;
     }
 
@@ -140,7 +140,7 @@ static grcTextureDictionary* LoadTexturesOfFolder() {
         return nullptr;
     }
 
-    nop_8240E6D0("Auto-creating tex dict with %d files...", count);
+    rage_DebugLog("Auto-creating tex dict with %d files...", count);
     grcTextureDictionary* const pTextures = new grcTextureDictionary(count);
     search = pDevice->FindFileBegin(folder, &file);
     if (search != fiDevice::kInvalidHandle) {
@@ -181,7 +181,7 @@ static void ReadVarFile(char (&text)[0x400]) {
     }
     const int32_t size = pStream->m_pDevice->Size(pStream->m_handle);
     if (size > static_cast<int32_t>(sizeof(text)) - 1) {
-        nop_8240E6D0("Tuning data '%s' too long!", text);
+        rage_DebugLog("Tuning data '%s' too long!", text);
         fiStreamBuf_Close(pStream);
         return;
     }

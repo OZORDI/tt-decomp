@@ -15,7 +15,7 @@
 #include "xam/xapi.h"
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 }
 
 namespace rage {
@@ -68,7 +68,7 @@ void sysThreadPoolBase::Thread::Stop() {
 void sysThreadPoolBase::ThreadMain(void* parameter) {
     Thread& thread = *static_cast<Thread*>(parameter);
     sysThreadPoolBase* pool = thread.m_pPool;
-    nop_8240E6D0("Thread pool thread:%d starting...", thread.m_index);
+    rage_DebugLog("Thread pool thread:%d starting...", thread.m_index);
     while (!thread.m_isStopping) {
         pool->AddIdleThread(&thread);
         Wait(thread.m_wakeSemaphore);
@@ -81,14 +81,14 @@ void sysThreadPoolBase::ThreadMain(void* parameter) {
             thread.m_pWorker = nullptr;
         }
     }
-    nop_8240E6D0("Thread pool thread:%d stopping...", thread.m_index);
+    rage_DebugLog("Thread pool thread:%d stopping...", thread.m_index);
     Signal(thread.m_stoppedSemaphore);
 }
 
 /** sysThreadPoolBase::DispatcherMain @ 0x82375BD0 | size: 0x160 (taking an item from a list: 0x82375D30) */
 void sysThreadPoolBase::DispatcherMain(void* parameter) {
     sysThreadPoolBase* pool = static_cast<sysThreadPoolBase*>(parameter);
-    nop_8240E6D0("Thread pool dispatcher starting...");
+    rage_DebugLog("Thread pool dispatcher starting...");
     while (!pool->m_isStopping) {
         Thread* thread = pool->TakeIdleThread();
         if (thread == nullptr) {
@@ -118,7 +118,7 @@ void sysThreadPoolBase::DispatcherMain(void* parameter) {
     for (int i = 0; i < pool->m_threadCount; ++i) {
         pool->TakeIdleThread()->Stop();
     }
-    nop_8240E6D0("Thread pool dispatcher stopping...");
+    rage_DebugLog("Thread pool dispatcher stopping...");
     Signal(pool->m_dispatcherStoppedSemaphore);
 }
 

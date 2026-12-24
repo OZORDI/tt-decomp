@@ -16,7 +16,7 @@ using rage::cmMatrix34;
 using rage::cmVec4;
 
 void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
-extern "C" void nop_8240E6D0(const char* format, ...);        // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);        // debug text, compiled out
 
 namespace {
 
@@ -98,7 +98,7 @@ bool geomBoxes::TestSegmentToBox(const cmVec4& start, const cmVec4& delta, const
             return true;
         }
         if (last >= 0.0f) {
-            nop_8240E6D0("geomBoxes::TestSegmentToBox() - single hit returned in t2=%f", last);
+            rage_DebugLog("geomBoxes::TestSegmentToBox() - single hit returned in t2=%f", last);
             *pExit = start + delta * last;
             return true;
         }

@@ -184,7 +184,7 @@ void pongCSAction::Load() {
         if (child->IsType(gdCSActionData::kTypeId)) {
             ++count;
         } else {
-            rage_debugLog("unknown node type found: %s", child->GetName());
+            rage_DebugLog("unknown node type found: %s", child->GetName());
         }
     }
     m_children.SetCount(count);
@@ -279,7 +279,8 @@ bool pongCutScene::IsFinished() {
 void pongCutScene::OnMessage(const pongMessage* message) {
     if (!g_pScreenTransitions->IsRunning() && g_canSkipCutScenes != 0 && message->m_id == m_pData->m_skipMessageId) {
         const gdGameData* const match = g_pGameData;
-        const bool isPlayerChecked = match->m_controlModes[0] == 1 && match->m_controlModes[1] == 1 && m_pData->m_skippableBy != -1;
+        const bool isPlayerChecked = match->m_controlModes[0] == gdGameData::CONTROL_HUMAN
+            && match->m_controlModes[1] == gdGameData::CONTROL_HUMAN && m_pData->m_skippableBy != -1;
         if (isPlayerChecked) {
             int32_t playerId = 0;
             Message_ReadArguments(message, "i", &playerId);
@@ -623,7 +624,7 @@ void pongCSActionCamAnim::Play() {
     if (shot->IsType(gdCSCamAnimShotNameSeq::kTypeId)) {
         m_pSequence = static_cast<gdCSCamAnimShotNameSeq*>(shot);
         if (m_pSequence->m_shots.m_count == 0) {
-            rage_debugLog("pongCSActionCamAnim::Play() - empty camera shot sequence");
+            rage_DebugLog("pongCSActionCamAnim::Play() - empty camera shot sequence");
             return;
         }
         shot = m_pSequence->m_shots[0];
@@ -713,7 +714,7 @@ void pongCSActionCharAnim::Play() {
     }
 
     const int32_t playerId = m_pData->m_playerId;
-    const bool isOnPosZSide = g_pGameData->m_unk40[playerId];
+    const bool isOnPosZSide = g_pGameData->m_bFarSide[playerId];
     if (m_pData->m_isCameraUsed) {
         gdCSCharCamShotName* shot = anim->FindRandShot(m_pData->m_isNoRepeatCam);
         if (shot->IsType(gdCSCharCamShotNameSeq::kTypeId)) {
@@ -763,7 +764,7 @@ void pongCSActionCharAnim::Update(float) {
     ++m_sequenceShot;
     if (m_sequenceShot < m_pSequence->m_shots.m_count) {
         const gdCSCharCamShotName* const shot = m_pSequence->m_shots[m_sequenceShot];
-        const bool isOnPosZSide = g_pGameData->m_unk40[m_pData->m_playerId];
+        const bool isOnPosZSide = g_pGameData->m_bFarSide[m_pData->m_playerId];
         StartNextShot(isOnPosZSide ? shot->m_shotPosZ : shot->m_shotNegZ, 0.0f);
     }
 }
@@ -814,7 +815,7 @@ void pongCSActionPlayAudio::Play() {
             }
             break;
         default:
-            rage_debugLog("[pongCSActionPlayAudio::Play] Invalid audio event type (%s)!",
+            rage_DebugLog("[pongCSActionPlayAudio::Play] Invalid audio event type (%s)!",
                           m_pData->m_audioEventTypeName);
             break;
     }

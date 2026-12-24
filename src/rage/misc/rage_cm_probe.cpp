@@ -30,21 +30,21 @@ void cmProbe::Query() {
     switch (m_shape) {
     case kSegment: {
         const phSegment segment = MakeSegment(m_start.GetVector(), m_end.GetVector());
-        m_hit = level->TestSegment(&segment, hit, nullptr, m_unk6C, kAllFlags, kAllStates);
+        m_hit = level->TestSegment(&segment, hit, nullptr, m_typeFlags, kAllFlags, kAllStates);
         break;
     }
     case kSweptSphere: {
         const float radius = m_radius.GetFloat();
         const cmVec4 end = m_end.GetVector();
         const cmVec4 start = m_start.GetVector();
-        m_hit = level->TestCapsule(ToPhysics(start), ToPhysics(end), radius, hit, nullptr, m_unk6C, kAllFlags,
+        m_hit = level->TestCapsule(ToPhysics(start), ToPhysics(end), radius, hit, nullptr, m_typeFlags, kAllFlags,
                                    kAllStates, 0);
         break;
     }
     case kSphere: {
         const float radius = m_radius.GetFloat();
         const cmVec4 center = m_start.GetVector();
-        m_hit = level->TestSphere(&reinterpret_cast<const phVec4&>(center), radius, hit, nullptr, m_unk6C, kAllFlags,
+        m_hit = level->TestSphere(&reinterpret_cast<const phVec4&>(center), radius, hit, nullptr, m_typeFlags, kAllFlags,
                                   kAllStates);
         break;
     }

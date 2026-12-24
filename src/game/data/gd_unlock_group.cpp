@@ -6,7 +6,7 @@
 #include "gd_unlock_group.hpp"
 #include "xml_enum_types.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -35,7 +35,7 @@ gdUnlockGroupData::~gdUnlockGroupData() {
 /** gdUnlockGroupData::PostLoadProperties @ 0x8221C930 | size: 0x50 */
 void gdUnlockGroupData::PostLoadProperties() {
     if (m_type < 0 || m_type >= kUnlockGroupTypeCount) {
-        rage_debugLog("Invalid group type found: %d", m_type);
+        rage_DebugLog("Invalid group type found: %d", m_type);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -47,7 +47,7 @@ void gdUnlockGroupData::PostLoadChildren() {
         if (child->IsType(TYPE_UNLOCK_ITEM_DATA)) {
             ++itemCount;
         } else {
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), child->GetName());
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), child->GetName());
         }
     }
 

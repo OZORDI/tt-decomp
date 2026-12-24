@@ -53,7 +53,7 @@ void audListener::Reset() {
     m_previousPosition = {};
     m_matrix = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
     m_unk70 = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
-    m_unk00 = false;
+    m_isDopplerDisabled = false;
 }
 
 /**
@@ -74,13 +74,13 @@ void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
         std::memcpy(&aParams[1], &matrix.m_position, sizeof(audVector));
         std::memcpy(&aParams[4], &matrix.m_aAxes[2], sizeof(audVector));
         std::memcpy(&aParams[7], &matrix.m_aAxes[1], sizeof(audVector));
-        audDriver_Send(kAudCommandSystem, 0x1015, aParams, 10);
+        audDriver_Send(kAudCommandSystem, kAudSystemSetListener, aParams, 10);
     }
 
     audListener& listener = g_audListeners[index];
     listener.m_matrix = matrix;
     listener.m_position = pPosition ? *pPosition : matrix.m_position;
-    listener.m_unk00 = false;
+    listener.m_isDopplerDisabled = false;
     g_audHasListenerMoved = DoAllRowsDiffer(listener.m_matrix, matrix) ||
                             (pPosition && !IsEqual(listener.m_previousPosition, *pPosition));
     g_audNumListeners = index + 1;
@@ -242,7 +242,7 @@ void audControl3d::ComputeSpatial(const audListener& listener, const audVector& 
         }
     }
 
-    if (!g_audHandlesDoppler && m_dopplerScale > 0.0f && !listener.m_unk00) {
+    if (!g_audHandlesDoppler && m_dopplerScale > 0.0f && !listener.m_isDopplerDisabled) {
         const float previousDistance = GetDistance(listener.m_previousPosition, m_previousPosition);
         const float speed = (distance - previousDistance) * (m_dopplerScale * g_cm_frameRate);
         float pitch = kSpeedOfSound / (speed + kSpeedOfSound);

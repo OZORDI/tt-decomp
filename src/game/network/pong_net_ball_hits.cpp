@@ -6,13 +6,14 @@
 #include "game/network/pong_net_ball_hits.hpp"
 
 #include "game/data/gd_game_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_remote_player.hpp"
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);       // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0 — debug print, empty in retail
 }
 
 int GetPlayerID(void* message, uint32_t reportError);    // @ 0x8225E408
@@ -47,7 +48,7 @@ void PongBallHitDataStack::Insert(netBallHitRecord* record) {
             return;
         }
     }
-    nop_8240E6D0("PongBallHitDataStack::Insert failed");
+    rage_DebugLog("PongBallHitDataStack::Insert failed");
 }
 
 /** PongBallHitDataStack::Clear @ 0x823D0338 | size: 0xAC */
@@ -141,10 +142,6 @@ namespace {
 enum GameEvent : uint16_t {
     kBallHitByPlayer0 = 0x0003,
     kBallHitByPlayer1 = 0x0004,
-    kRallyReset = 0x0844,
-    kSwingChosen = 0x380B,
-    kHitFinalized = 0x380F,
-    kHitUpdated = 0x3810,
 };
 
 constexpr float kUnknownTime = -1.0f;             // @ 0x825C5938
@@ -157,13 +154,13 @@ struct ServeClip {
 };
 
 /**
- * Time of a frame of the animation in the recovery state of a player (0x80 of
- * the player state). False if it plays none. That the frame is the one of the
+ * Time of a frame of the serve that a player plays (0x80 of
+ * the blender). False if there is none. That the frame is the one of the
  * hit follows only from where the result is stored.
  */
 bool GetRecoveryHitTime(int playerIndex, float* time) {
-    const pongRecoveryState* recovery = GetPlayer(playerIndex)->m_creature->m_animBlock->m_pRecoveryState;
-    const auto* clip = static_cast<const ServeClip*>(recovery->m_pFollowAction);
+    const pcrServeBlenderLayout* recovery = GetPlayer(playerIndex)->m_creature->m_blender->m_pServeBlender;
+    const auto* clip = static_cast<const ServeClip*>(recovery->m_pServe);
     if (clip == nullptr) {
         return false;
     }
@@ -192,7 +189,7 @@ NetBallHitManager::~NetBallHitManager() {
 netBallHitRecord* NetBallHitManager::CreateRecord(int playerIndex) {
     netBallHitRecord* record = netBallHitRecord::s_pPool->Allocate();
     if (record == nullptr) {
-        nop_8240E6D0("NetBallHitManagerFreeList::Get() failed");   // the original goes on, too
+        rage_DebugLog("NetBallHitManagerFreeList::Get() failed");  // the original goes on, too
     }
     record->m_time = GetGameTime();
     record->m_playerIndex = playerIndex;
@@ -235,7 +232,7 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
     const auto getPlayer = [&event] { return GetPlayerID(const_cast<pongGameEvent*>(&event), 1); };
 
     switch (event.m_id) {
-    case kSwingChosen:
+    case msgNet::kServeStarted:
         ClearRecords();
         m_ownHits.Push(CreateRecord(getPlayer()));
         if (!GetRecoveryHitTime(getPlayer(), &m_hitTime)) {
@@ -244,9 +241,9 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
         AddSwing(getPlayer(), false);
         return true;
 
-    case kHitFinalized:
+    case msgNet::kSwingStarted:
         ClearRecords();
-        if (pongPlayer* player = GetPlayer(getPlayer()); player->IsLocomotionReady()) {
+        if (pongPlayer* player = GetPlayer(getPlayer()); player->CanHitBall()) {
             float hitTime = 0.0f;
             player = GetPlayer(getPlayer());
             pongPlayer_GetHitTime(player, &hitTime);
@@ -267,14 +264,14 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
         AddHit(1);
         return true;
 
-    case kHitUpdated:
+    case msgNet::kSwingCharged:
         if (!m_isSampleDue) {
             return false;
         }
         m_ownHits.Push(CreateRecord(getPlayer()));
         return true;
 
-    case kRallyReset:
+    case msgGame::kEnterPrePreServe:
         m_hits.Clear();
         m_swings.Clear();
         return true;
@@ -288,19 +285,19 @@ bool NetBallHitManager::OnEvent(const pongGameEvent& event) {
 bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
     if (messageType == HitDataMessage::s_type.m_id) {
         if (m_hitTime == kUnknownTime) {
-            m_hitTime = HitTimingOf(GetPlayer(playerIndex)).m_unk15E8;
+            m_hitTime = HitTimingOf(GetPlayer(playerIndex)).m_expectedHitTime;
         }
         m_receivedHits.Insert(CreateRecord(playerIndex));
         const bool hasSwing = m_swings.IsLastOf(playerIndex);
         if (m_hits.IsLastOf(playerIndex)) {
             if (hasSwing) {
-                PostEvent(0x381B, EventPlayer(playerIndex) | kEvent40);
+                PostEvent(msgNet::kMergeIncoming, EventPlayer(playerIndex) | kEvent40);
             }
         } else if (!hasSwing) {
             AddSwing(playerIndex, true);
-            PostEvent(0x384C, EventPlayer(playerIndex) | kEvent40);
+            PostEvent(msgNet::kSwingStartMessageLost, EventPlayer(playerIndex) | kEvent40);
         }
-        PostEvent(0x2A, kEvent40);
+        PostEvent(msgBall::kDisableActivation, kEvent40);
         return true;
     }
 
@@ -309,23 +306,23 @@ bool NetBallHitManager::OnMessage(int32_t messageType, int playerIndex) {
         m_receivedHits.Insert(CreateRecord(playerIndex));
         GetRecoveryHitTime(playerIndex, &m_hitTime);
         AddSwing(playerIndex, false);
-        PostEvent(0x2A, kEvent40);
+        PostEvent(msgBall::kDisableActivation, kEvent40);
         return true;
     }
 
     if (messageType == SwingStartedMessage::s_type.m_id) {
         ClearRecords();
-        if (GetPlayer(playerIndex)->IsLocomotionReady()) {
+        if (GetPlayer(playerIndex)->CanHitBall()) {
             if (m_hitTime != kUnknownTime) {
                 const float lastHitTime =
                     m_hits.m_pLast != nullptr ? m_hits.m_pLast->m_event.m_time : kUnknownTime;
                 m_hitTime = GetMatchSettings()->m_fastestBallTravelTime * 2.0f + lastHitTime;
             }
-            PostEvent(0x2A, kEvent40);
+            PostEvent(msgBall::kDisableActivation, kEvent40);
             AddSwing(playerIndex, false);
         } else {
             m_hitTime = kUnknownTime;
-            PostEvent(0x2B, kEvent40);
+            PostEvent(msgBall::kEnableActivation, kEvent40);
         }
         m_sampleTimer = 0.0f;
         return true;

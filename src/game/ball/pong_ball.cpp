@@ -13,6 +13,7 @@
 #include "game/camera/replay_data.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/level/lvl_table.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 
@@ -26,7 +27,7 @@ constexpr uint32_t kDatBaseVtable = 0x820276C4;
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
 
-extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
+extern void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
 
 namespace {
 
@@ -35,7 +36,7 @@ pongRing<pongLerpEntry, 120>& Prediction() {
 }
 
 bool IsOnSideOf(int slot, float z) {
-    return MatchSlots()->m_unk40[slot] == (z > 0.0f ? 1 : 0);
+    return MatchSlots()->m_bFarSide[slot] == (z > 0.0f ? 1 : 0);
 }
 
 }  // namespace
@@ -108,7 +109,7 @@ pongBallCollision pongBallInstance::ClassifyCollision(uint32_t otherTypeFlags, i
     }
 
     if (message && m_bLogCollisions)
-        nop_8240E6D0(message);
+        rage_DebugLog(message);
     return collision;
 }
 
@@ -196,11 +197,11 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
         if (material->m_type == pongSurface::PONG_MATERIAL) {
             soundIndex = static_cast<const pongSurface*>(material)->m_soundEffect;
             if (soundIndex < 0) {
-                nop_8240E6D0("[pongBallInstance] got a material with a bad sound index: %s", name);
+                rage_DebugLog("[pongBallInstance] got a material with a bad sound index: %s", name);
                 soundIndex = 0;
             }
         } else {
-            nop_8240E6D0("got a material that isn't a pongSurface::PONG_MATERIAL material: %s", name);
+            rage_DebugLog("got a material that isn't a pongSurface::PONG_MATERIAL material: %s", name);
         }
     }
     m_pAudio->PreImpact(impactSquared, collision, &Position(), soundIndex);
@@ -278,21 +279,21 @@ void pongBallInstance::OnMessage(const pongMessage* message) {
         hitFlags |= 1u;
         break;
     case 15:
-    case 0x849:
-    case 0x2801:
+    case msgGame::kEnterReplay:
+    case msgCS::kSceneStart:
         takeFromPhysics(0);
         break;
-    case 0x83B:
-    case 0x83C:
+    case msgGame::kEnterSwPInit:
+    case msgGame::kEnterSwPAim:
         takeFromPhysics(4);
         break;
-    case 0x838:
+    case msgGame::kEnterSTAim:
         takeFromPhysics(0xFFFFFFFF);
         break;
-    case 0x84B:
-    case 0x2802:
-    case 0x2803:
-    case 0x86B:
+    case msgGame::kExitReplay:
+    case msgCS::kSceneEnd:
+    case msgCS::kSceneBypass:
+    case msgGame::kEnterSpectatorMode:
         if (static_cast<const pongShell*>(g_pShell)->m_bClearStencil) {
             if (!isInactive())
                 rage::phSimulator_Current()->Activate(m_levelIndex, 0, 0, 0, 0);
@@ -306,10 +307,10 @@ void pongBallInstance::OnMessage(const pongMessage* message) {
         m_bAllowActivation = 0;
         break;
     case 43:
-    case 0x381F:
+    case msgNet::kPointDeclaredReceived:
         m_bAllowActivation = 1;
         break;
-    case 0x3849:
+    case msgNet::kTerminateRally:
         if (!m_bAllowActivation) {
             m_bAllowActivation = 1;
             ActivateBall(nullptr);
@@ -329,7 +330,7 @@ void pongBallInstance::OnMessage(const pongMessage* message) {
  */
 void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     if (!m_bAllowActivation)
-        nop_8240E6D0("Ball Activation Disabled");
+        rage_DebugLog("Ball Activation Disabled");
     if (Prediction().m_count <= 0)
         return;
 
@@ -355,8 +356,8 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         impacts->ComputeMaterialsAndVelocities();
     }
 
-    game_3860(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
-    PostGameMessage(0x25, 0x40, 0, nullptr);
+    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
+    PostGameMessage(msgBall::kBecomesPhysical, 0x40, 0, nullptr);
 }
 
 // ── pongBallHit ───────────────────────────────────────────

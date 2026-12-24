@@ -31,7 +31,7 @@ struct dialogRequest {
     void* m_pCallbackEvent = nullptr;   // +0x28  passed to m_callback
     int32_t m_controller = DIALOG_CONTROLLER_ANY;   // +0x2C
     int32_t m_extraLines = 0;       // +0x30  more lines than the text of the id has
-    bool m_unk34 = false;           // +0x34  counts in gameLoop::m_nPendingUpdates while the dialog is shown
+    bool m_pausesGame = false;      // +0x34  counts in gameLoop::m_nPendingUpdates while the dialog is shown
     int32_t m_icon = 0;             // +0x38
     int32_t m_inputMode = 0;        // +0x3C  which buttons it listens to, see hudDialog::UpdateButtons
 };
@@ -40,7 +40,7 @@ struct dialogRequest {
 struct dialogPage : dialogRequest {
     char m_text[0x400];             // +0x040
     char m_title[0x20];             // +0x440
-    char m_unk460[0x20];            // +0x460  empty
+    char m_description[0x20];       // +0x460  empty
 
     dialogPage() {}
     /** Without `text` the localized text of the dialog id is used. @ 0x822EC5C0 */
@@ -92,8 +92,8 @@ public:
 
     // the sink base is at +0x04
     bool m_bIsMoreImportant = false;    // +0x0008
-    int32_t m_unk0C = 0;                // +0x000C  how the last dialog was left: 1 = next, 3 = previous
-    int32_t m_unk10;                    // +0x0010
+    int32_t m_answer = 0;               // +0x000C  how the last dialog was left: 1 = next, 3 = previous
+    int32_t m_controller;               // +0x0010
     int32_t m_unk14 = 0;                // +0x0014
     int32_t m_lineCounts[kMaxDialogId]; // +0x0018  by dialog id, see LoadDialogData
     PageList m_list;                    // +0x0360

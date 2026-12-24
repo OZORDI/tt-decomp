@@ -24,7 +24,7 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 sysParam g_debugBoards("debugboards");                  // @ 0x825D0908
 
@@ -210,7 +210,7 @@ hudLeaderboard::hudLeaderboard() {
     ClearRows(false);
 
     g_debugBoards.Get(g_leaderboardDebugLevel);
-    rage_debugLog("hudLeaderboard: Debug Level %d", g_leaderboardDebugLevel);
+    rage_DebugLog("hudLeaderboard: Debug Level %d", g_leaderboardDebugLevel);
 }
 
 /** hudLeaderboard::~hudLeaderboard @ 0x8232A858 | size: 0x278 (scalar deleting wrapper at 0x8232A808) */
@@ -248,7 +248,7 @@ hudLeaderboard::~hudLeaderboard() {
 
 /** hudLeaderboard::CreateQueries @ 0x8232AAD0 | size: 0xFA8 */
 void hudLeaderboard::CreateQueries() {
-    m_columnCount = 6;      // SetColumnCount replaces it
+    m_columnCount = 6;      // SetNumColumns replaces it
     m_onStatsRead.Bind<hudLeaderboard, &hudLeaderboard::OnStatsRead>(this);    // @ 0x82336FF8
     m_onStatsRead.Register(m_reader.m_notifier);
 
@@ -335,7 +335,7 @@ void hudLeaderboard::OnEnter() {
 
         m_bFindUser = false;
         m_firstColumn = 0;
-        SetColumnCount();
+        SetNumColumns();
         SetTitle();
         SetHeadings();
         m_selection = 0;
@@ -559,7 +559,7 @@ void hudLeaderboard::ShowPreviousBoard(swfCONTEXT* movie) {
 void hudLeaderboard::RefreshBoard(swfCONTEXT* movie) {
     ClearRows(false);
     m_firstColumn = 0;
-    SetColumnCount();
+    SetNumColumns();
     SetTitle();
     SetHeadings();
     ShowColumnTitles(movie);
@@ -626,15 +626,15 @@ void hudLeaderboard::ShowColumnTitles(swfCONTEXT* movie) {
     }
 }
 
-/** hudLeaderboard::SetColumnCount @ 0x8232EE48 | size: 0x158 */
-void hudLeaderboard::SetColumnCount() {
+/** hudLeaderboard::SetNumColumns @ 0x8232EE48 | size: 0x158 */
+void hudLeaderboard::SetNumColumns() {
     swfCONTEXT* const movie = GetFlashContext();
     const Description* const board = FindBoard();
     int maxColumn = 0;      // with that of the gamertags
     if (board != nullptr) {
         maxColumn = board->GetColumnCount() + 1;
     } else {
-        rage_debugLog("hudLeaderboard::SetNumColumns() - unknown leaderboard");
+        rage_DebugLog("hudLeaderboard::SetNumColumns() - unknown leaderboard");
     }
     m_columnCount = board != nullptr && board->IsExhibition() ? kExhibitionColumns : kTournamentColumns;
     movie->SetInt("maxColumn", std::min(m_columnCount, maxColumn));
@@ -729,7 +729,7 @@ void hudLeaderboard::ReadOtherColumns(const Description& board) {
         m_selection = m_rowCount;
     }
     g_leaderboardHasData = m_rowCount > 0;
-    rage_debugLog("hudLeaderboard - 1st Read - %s - found: %d", board.m_logName, view.GetRowCount());
+    rage_DebugLog("hudLeaderboard - 1st Read - %s - found: %d", board.m_logName, view.GetRowCount());
     if (m_filter == FILTER_FRIENDS && g_hasNoFriends) {
         g_leaderboardHasData = view.IsRowSet(0);
     }
@@ -901,11 +901,11 @@ void hudLeaderboard::ShowRows() {
         return;
     }
     if (m_board == BOARD_EXHIBITION_SKILL_YEAR) {
-        rage_debugLog("hudLeaderboard - EXH YEAR TRUESKILL - row counts");
-        rage_debugLog("  TrueSkill=%d", m_exhibitionSkill.m_views[0].GetRowCount());
-        rage_debugLog("  Win      =%d", m_exhibitionYear.m_views[1].GetRowCount());
-        rage_debugLog("  Loss     =%d", m_exhibitionYear.m_views[2].GetRowCount());
-        rage_debugLog("  DNF      =%d", m_exhibitionYear.m_views[4].GetRowCount());
+        rage_DebugLog("hudLeaderboard - EXH YEAR TRUESKILL - row counts");
+        rage_DebugLog("  TrueSkill=%d", m_exhibitionSkill.m_views[0].GetRowCount());
+        rage_DebugLog("  Win      =%d", m_exhibitionYear.m_views[1].GetRowCount());
+        rage_DebugLog("  Loss     =%d", m_exhibitionYear.m_views[2].GetRowCount());
+        rage_DebugLog("  DNF      =%d", m_exhibitionYear.m_views[4].GetRowCount());
     }
     if (board->IsExhibition()) {
         ShowRowsOf<ExhibitionValues>(*board);

@@ -24,7 +24,7 @@ void Crt_SetLastError(int32_t error)
 }
 
 /** GetLastError. @ 0x8242C368, thunk at 0x8242C3B0 */
-int32_t thunk_fn_8242C368(void)
+int32_t GetLastError(void)
 {
     return s_lastError;
 }

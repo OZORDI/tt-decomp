@@ -59,7 +59,7 @@ void Gamer::Reset() {
     pongnet::SetGamerValue(this, pongnet::kJoinRole, pongnet::kJoinAsPlayer);
     pongnet::ClearSpectatorCount(this);
     pongnet::SetGamerRole(this, pongnet::kRolePlayer);
-    pongnet::SetGamerUnk41(this, 0);
+    pongnet::SetGamerStep(this, 0);
     pongnet::SetPlaying(this, false);
     pongnet::SetTournamentMatch(this, -1);
 

@@ -75,24 +75,25 @@ bool Float_Approach(float* value, float target, float rate, float timeStep) {
 }
 
 /**
- * pongMover_SetVelocity @ 0x820CB088 (was pongPlayer_B088_2hr) | size: 0xA4
+ * pongMover_SetStick @ 0x820CB088 | size: 0xA4 (was pongMover_SetVelocity)
  *
- * Sets the requested X/Z velocity of a player bound. The previous request,
- * where it is not zero, is kept at +0x28/+0x2C. The new one is only stored if
- * bit 0 of +0x40 is set. With a request that is not zero the creature follows
- * the mover again. Nothing happens while +0x85 is set.
+ * Position of the stick that pongMover_UpdateVelocity makes a velocity from.
+ * The last one, where it is not zero, is kept at +0x28/+0x2C. The new one is
+ * only stored while the mover is switched on (bit 0 of +0x40). One that is not
+ * zero also makes the locomotion controller follow the mover again. Nothing
+ * happens while +0x85 is set.
  */
-void pongMover_SetVelocity(void* physicsBound, float velocityX, float velocityZ) {
+void pongMover_SetStick(void* physicsBound, float velocityX, float velocityZ) {
     pongMover* const mover = static_cast<pongMover*>(physicsBound);
-    if (mover->m_unk85)
+    if (mover->m_isStickIgnored)
         return;
 
-    float& requestedX = mover->m_unk18[2];
-    float& requestedZ = mover->m_unk18[3];
+    float& requestedX = mover->m_stickX;
+    float& requestedZ = mover->m_stickZ;
     if (requestedX != 0.0f)
-        mover->m_unk18[4] = requestedX;
+        mover->m_lastStickX = requestedX;
     if (requestedZ != 0.0f)
-        mover->m_unk18[5] = requestedZ;
+        mover->m_lastStickZ = requestedZ;
     if (mover->m_flags & 1) {
         requestedX = velocityX;
         requestedZ = velocityZ;
@@ -170,7 +171,7 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
     g_pGameData->GetPlayerArea(playerIndex, &lower.x, &upper.x);
 
     const gdGameData* slots = MatchSlots();
-    const bool  mirrored = slots->m_unk40[playerIndex] != 0;
+    const bool  mirrored = slots->m_bFarSide[playerIndex] != 0;
     const vec3& nearEdge = mirrored ? lower : upper;
     const vec3& farEdge  = mirrored ? upper : lower;
 
@@ -238,18 +239,18 @@ extern "C" bool IsInsideCourtBox(const vec3* pos) {
 /**
  * pongPlayer_SetOpponentUnk86 @ 0x821962C0 | size: 0x88 (was pongPlayer_62C0_g)
  *
- * Finishes the reset that m_unk1989 marks as pending, then sets the byte at
- * +0x86 of the opponent's bound to `enable`. Enabling also clears the vector
- * at +0xD0 of that bound.
+ * Finishes the reset that m_isStickRemembered marks as pending, then sets the byte at
+ * +0x86 of the creature's mover to `enable`. Enabling also clears the vector
+ * at +0xD0 of that mover.
  */
 extern "C" void pongPlayer_SetOpponentUnk86(pongPlayer* self, uint8_t enable) {
-    if (self->m_unk1989) {
-        self->m_unk1989 = 0;
-        self->m_unk1970 = 0.0f;
-        self->m_unk1974 = 0.0f;
-        self->m_unk19AC = 0.0f;
+    if (self->m_isStickRemembered) {
+        self->m_isStickRemembered = 0;
+        self->m_rememberedStickX = 0.0f;
+        self->m_rememberedStickY = 0.0f;
+        self->m_stickHoldTime = 0.0f;
         self->m_creature->m_mover->m_flags |= 1;
-        self->m_unk19ED = 0;
+        self->m_isStickReleasable = 0;
     }
 
     if (!self->m_creature)

@@ -14,12 +14,11 @@
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 
-extern void rage_debugLog(const void* fmt, ...);                    // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);                    // @ 0x8240E6D0, no-op in the shipped game
 extern void fsmMachine_SetNextState(void* machine, int stateIndex); // @ 0x82222800 (was hsmContext_SetNextState)
 extern void SendContextMessage(int message, int targets, int argumentCount, int arguments);  // @ 0x8225E6E0
 
 constexpr int kMessageTargetsUi = 0x40;
-constexpr uint16_t msgUI_kJoinFromHudRequested = 0x2019;
 
 /** True while rendering is skipped or a screen capture asks the screens to stand still. */
 inline bool IsScreenBlocked() {

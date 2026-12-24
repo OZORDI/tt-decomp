@@ -51,9 +51,9 @@ public:
     int32_t  m_contactFrame = 0;           // +0x32C  last contact with the table or the level
     uint32_t m_netFrame = 0;               // +0x330  last contact with the net
     uint32_t m_playerFrame = 0;            // +0x334  last contact with a player
-    bool     m_unk338 = true;              // +0x338
+    bool     m_isRollSoundTracked = true;  // +0x338
 };
 static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_spinSound) == 0x240, "pongBallAudio layout");
 static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_playerImpact) == 0x310, "pongBallAudio layout");
-static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_unk338) == 0x338, "pongBallAudio layout");
+static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_isRollSoundTracked) == 0x338, "pongBallAudio layout");
 static_assert(sizeof(void*) != 4 || sizeof(pongBallAudio) == 0x340, "pongBallAudio size");

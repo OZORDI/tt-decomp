@@ -63,7 +63,7 @@ uint32_t PackColor(const FXLConstant& color) {
 /** pongPlayer_Draw @ 0x8218E1E0 | size: 0x258. In the menus he is drawn even if the camera does not see him. */
 void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
     if (!player->m_bActivated) {
-        nop_8240E6D0("pongPlayer::Draw() - player is not active");
+        rage_DebugLog("pongPlayer::Draw() - player is not active");
         return;
     }
     static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[player->m_inputSlotIdx][g_phFrameIndex] =
@@ -87,7 +87,7 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         }
         if (isVisible) {
             renderable->m_sortKey = distance;
-            renderable->m_unk08   = lod;
+            renderable->m_lod     = lod;
             pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable,
                                     GetDrawable(player->m_creature)->GetBucketMask(lod));
         } else {
@@ -95,8 +95,8 @@ void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd) {
         }
     }
 
-    if (!PARAM_nopaddledraw.IsSet() && player->m_pLocoState2 != nullptr) {
-        auto* const paddle = static_cast<pongPaddle*>(player->m_pLocoState2);
+    if (!PARAM_nopaddledraw.IsSet() && player->m_pPaddle != nullptr) {
+        auto* const paddle = static_cast<pongPaddle*>(player->m_pPaddle);
         paddle->m_hasJumped[g_phFrameIndex] = player->m_isPoseNew[g_phFrameIndex];
         paddle->m_sortKey = distance;
         paddle->AddToBuckets(isFrontEnd);
@@ -134,7 +134,7 @@ static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights
 /** pongPlayer_GetLights @ 0x8218E640 | size: 0xA8 (was game_E640). The two sides of the table have their own lights. */
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player) {
     const int side = pongPlayer_IsOnFarSide(player) ? 1 : 0;
-    static_cast<pongPaddle*>(player->m_pLocoState2)->m_lightGroup = side;
+    static_cast<pongPaddle*>(player->m_pPaddle)->m_lightGroup = side;
     const int32_t level = pongGetCurrentLevelIndex();
     return g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->GetLights(side);
 }
@@ -146,23 +146,23 @@ inline void pongPlayerShaderParams::Apply() const {
     }
     const pongCreature* const creature = m_player->m_creature;
     if (creature == nullptr) {
-        nop_8240E6D0("m_player->GetCreature()== NULL");
+        rage_DebugLog("m_player->GetCreature()== NULL");
         return;
     }
     const pongDrawable* const drawable = GetDrawable(creature);
     if (drawable == nullptr) {
-        nop_8240E6D0("m_player->GetCreature()->GetCreatureType()->GetModelRM() == NULL");
+        rage_DebugLog("m_player->GetCreature()->GetCreatureType()->GetModelRM() == NULL");
         return;
     }
     grmShaderGroup* const shaders = drawable->m_pShaders;
     if (shaders == nullptr) {
         return;
     }
-    if (m_unk20 != 0) {
-        shaders->SetVar(m_unk20, m_unk34 * m_unk28);
+    if (m_scaledSweatVar != 0) {
+        shaders->SetVar(m_scaledSweatVar, m_sweat * m_sweatScale);
     }
-    if (m_unk24 != 0) {
-        shaders->SetVar(m_unk24, m_unk34);
+    if (m_sweatVar != 0) {
+        shaders->SetVar(m_sweatVar, m_sweat);
     }
 }
 
@@ -170,7 +170,7 @@ inline void pongPlayerShaderParams::Apply() const {
 void pongPlayer_Render(void* renderable, int bucket) {
     pongPlayer* const player = PlayerOf(renderable);
     if (!player->m_bActivated) {
-        nop_8240E6D0("pongPlayer::Render() - player[%d] is not active", player->m_inputSlotIdx);
+        rage_DebugLog("pongPlayer::Render() - player[%d] is not active", player->m_inputSlotIdx);
         return;
     }
     const grcLightGroup& lights = pongPlayer_GetLights(player);
@@ -193,7 +193,7 @@ void pongPlayer_Render(void* renderable, int bucket) {
 void pongPlayer_SaveDrawData(void* renderable) {
     pongPlayer* const player = PlayerOf(renderable);
     if (!player->m_bActivated) {
-        nop_8240E6D0("pongPlayer::SaveDrawData() - player is not active");
+        rage_DebugLog("pongPlayer::SaveDrawData() - player is not active");
         return;
     }
     phUpdateObject& creature = *player->m_creature;

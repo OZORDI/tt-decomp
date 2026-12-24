@@ -10,7 +10,7 @@
 #include "rage/network/sn_session.hpp"
 #include "xam/network.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -109,15 +109,15 @@ snConnection* snConnectionManager::Open(OpenMode mode, const rlPeerAddress& addr
     } else {
         netAddress target;
         if (!Resolve(address, *session, target)) {
-            nop_8240E6D0("Error retrieving peer address");
+            rage_DebugLog("Error retrieving peer address");
             return nullptr;
         }
         if (target.IsLocalHost()) {
-            nop_8240E6D0("Attempted to connect to myself");
+            rage_DebugLog("Attempted to connect to myself");
             return nullptr;
         }
         if (!m_pPool->HasFree()) {
-            nop_8240E6D0("Cannot allocate a snConnection");
+            rage_DebugLog("Cannot allocate a snConnection");
             return nullptr;
         }
 
@@ -128,12 +128,12 @@ snConnection* snConnectionManager::Open(OpenMode mode, const rlPeerAddress& addr
             id = AcceptConnection(target);
         }
         if (id < 0) {
-            nop_8240E6D0("Error opening connection to peer");
+            rage_DebugLog("Error opening connection to peer");
             return nullptr;
         }
         connection = AddConnection(address, id);
         if (connection == nullptr) {
-            nop_8240E6D0("Error allocating connection");
+            rage_DebugLog("Error allocating connection");
             CloseConnection(id);
             return nullptr;
         }
@@ -144,8 +144,8 @@ snConnection* snConnectionManager::Open(OpenMode mode, const rlPeerAddress& addr
     }
 
     if (!IsConnected(address, session) && !AddOwner(address, session)) {
-        nop_8240E6D0("Error associating connection:%d with session:0x%I64x", connection->GetId(),
-                     session->GetNonce());
+        rage_DebugLog("Error associating connection:%d with session:0x%I64x", connection->GetId(),
+                      session->GetNonce());
         return nullptr;
     }
     return connection;
@@ -305,7 +305,7 @@ void snConnectionManager::OnConnectionKilled(int id) {
     if (connection == nullptr) {
         return;
     }
-    nop_8240E6D0("Destroying connection:%d", id);
+    rage_DebugLog("Destroying connection:%d", id);
     // As in Shutdown(), every second owner is skipped.
     for (int i = 0; i < connection->m_ownerCount; ++i) {
         Close(connection->GetAddress(), connection->m_owners[i]);
@@ -327,8 +327,8 @@ uint32_t snConnectionManager::DispatchMessage(const netAddress& from, int id, ne
         XNKID sessionId;
         if (XNetInAddrToXnAddr(from.m_ip, &xnAddress, &sessionId) != 0) {
             const uint16_t type = message.GetHeaderValue14();
-            nop_8240E6D0("Received non-broadcast message:%s(%d) from an invalid address",
-                         GetNetMessageName(message.GetHeaderValue14()), type);
+            rage_DebugLog("Received non-broadcast message:%s(%d) from an invalid address",
+                          GetNetMessageName(message.GetHeaderValue14()), type);
             return kMessageIgnored;
         }
         address.m_address = xnAddress;

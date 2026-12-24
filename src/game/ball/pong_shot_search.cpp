@@ -13,7 +13,7 @@
 
 using namespace pongGuest;
 
-extern int32_t g_unk82606580;              // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+extern int32_t g_postHitVelocityCalls;     // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
 extern float   g_extraNetHeight;           // @ 0x826064B8
 
 namespace {
@@ -69,7 +69,7 @@ void pongShot::SweepPitch(const vec3* ball, const vec3* target, float speed, con
         for (float pitch = sweep->m_from; pitch < sweep->m_to && count < kMaxCandidates; pitch += sweep->m_step) {
             pongShotCandidate* const candidate = &sweep->m_candidates[count++];
             candidate->m_pitch = pitch;
-            g_unk82606580 = 0;
+            g_postHitVelocityCalls = 0;
             ComputePostHitVelocity(ball, target, speed, spin, false, &candidate->m_velocity, false, false, pitch,
                                    candidate);
         }
@@ -77,7 +77,7 @@ void pongShot::SweepPitch(const vec3* ball, const vec3* target, float speed, con
         for (float pitch = sweep->m_to; pitch > sweep->m_from && count < kMaxCandidates; pitch -= sweep->m_step) {
             pongShotCandidate* const candidate = &sweep->m_candidates[count++];
             candidate->m_pitch = pitch;
-            g_unk82606580 = 0;
+            g_postHitVelocityCalls = 0;
             ComputePostHitVelocity(ball, target, speed, spin, false, &candidate->m_velocity, false, false, pitch,
                                    candidate);
             vec3& velocity = candidate->m_velocity;
@@ -109,7 +109,7 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
                              && m_hit.m_ballPos.z > m_hit.m_worldTargetPos.z;
     alignas(16) vec3 aim = *target;
     aim.y = BallRestHeight();
-    g_unk82606580 = 0;
+    g_postHitVelocityCalls = 0;
     ComputePostHitVelocity(ball, &aim, speed, spin, false, outVelocity, false, false,
                            isBehindTarget ? -0.09817477f : 1.5707964f, nullptr);
     if (m_hit.m_swingType == 6 || m_hit.m_swingType == 11)
@@ -123,7 +123,7 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
                                               + flat.z * flatScale * (outVelocity->z * scale)));
     alignas(16) pongPitchSweep up;
     up.m_from = pitch;
-    up.m_to   = m_hit.m_unk148;
+    up.m_to   = m_hit.m_maxPitch;
     up.m_step = (up.m_to - pitch) * kPerStep - 1e-6f;
     SweepPitch(ball, &aim, speed, spin, &up, true);
 
@@ -146,7 +146,7 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
     const pongShotCandidate* chosen;
     if (kick >= 0) {
         if (up.m_count <= 0) {
-            m_hit.m_unk14C = pitch;
+            m_hit.m_pitch = pitch;
             return true;
         }
         chosen = &up.m_candidates[steps];
@@ -157,12 +157,12 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
         }
     } else {
         if (down.m_count <= 0) {
-            m_hit.m_unk14C = pitch;
+            m_hit.m_pitch = pitch;
             return true;
         }
         chosen = &down.m_candidates[steps];
     }
-    m_hit.m_unk14C = chosen->m_pitch;
+    m_hit.m_pitch = chosen->m_pitch;
     outVelocity->x = chosen->m_velocity.x;
     outVelocity->y = chosen->m_velocity.y;
     outVelocity->z = chosen->m_velocity.z;
@@ -236,7 +236,7 @@ int32_t pongShot::SweepServes(const vec3* ball, const vec3* target, const vec3* 
     int32_t count = 0;
     for (float pitch = search->m_from; pitch < search->m_to && count < kMaxCandidates; pitch += search->m_step) {
         pongShotCandidate* const candidate = &search->m_candidates[0][count];
-        g_unk82606580 = 0;
+        g_postHitVelocityCalls = 0;
         ComputePostHitVelocity(ball, followsTarget ? &candidate->m_target : target, kServeSpeed, spin, true,
                                &candidate->m_velocity, false, false, pitch, candidate);
         if (isForFault) {
@@ -281,7 +281,7 @@ int32_t pongShot::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, 
     int32_t count = 0;
     for (float pitch = search->m_from; pitch < search->m_to && count < kMaxCandidates; pitch += search->m_step) {
         pongShotCandidate* const candidate = &search->m_candidates[1][count];
-        g_unk82606580 = 0;
+        g_postHitVelocityCalls = 0;
         ComputePostHitVelocity(ball, target, kServeSpeed, spin, true, &candidate->m_velocity, true, false, pitch,
                                candidate);
         candidate->m_pitch = pitch;
@@ -395,13 +395,13 @@ bool pongShot::FindServe(const vec3* ball, const vec3* target, const vec3* spin,
     }
 
     if (!isFound)
-        nop_8240E6D0("Could not find a successful serve for %d iterations\n", 2);
+        rage_DebugLog("Could not find a successful serve for %d iterations\n", 2);
     if (faultCount == 0)
-        nop_8240E6D0("Num valid bad serves was zero for %d iterations\n", 2);
+        rage_DebugLog("Num valid bad serves was zero for %d iterations\n", 2);
     if (!isNearMiss)
-        nop_8240E6D0("Could not find a bad serve for %d iterations\n", 2);
+        rage_DebugLog("Could not find a bad serve for %d iterations\n", 2);
 
-    m_hit.m_unk14C = chosen->m_pitch;
+    m_hit.m_pitch = chosen->m_pitch;
     outVelocity->x = chosen->m_velocity.x;
     outVelocity->y = chosen->m_velocity.y;
     outVelocity->z = chosen->m_velocity.z;

@@ -80,7 +80,7 @@ bool grmShaderPreset::Load(const char* pName) {
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, path, "sps", 0, true);
     if (pStream == nullptr) {
         if (pName != nullptr) {
-            nop_8240E6D0("Couldn't open preset %s", pName);
+            rage_DebugLog("Couldn't open preset %s", pName);
         }
         return false;
     }
@@ -162,7 +162,7 @@ void grmShaderPreset::LoadFolder(const char* pPath, int prefixLength) {
     fiDevice* const pDevice = fiDevice::GetDevice(pPath, true);
     const size_t pathLength = strlen(pPath);
     if (pDevice == nullptr) {
-        nop_8240E6D0("No device returned for %s", s_path);
+        rage_DebugLog("No device returned for %s", s_path);
         return;
     }
     int32_t search = pDevice->FindFileBegin(pPath, &s_findData);

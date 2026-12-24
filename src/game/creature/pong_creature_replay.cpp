@@ -32,14 +32,14 @@ constexpr float kRadiusForEmotes = 2.0f;     // @ 0x8202D184
 }  // namespace
 
 /**
- * game_56B0 @ 0x820C56B0 | size: 0xCC
+ * pongCreature_EnlargeBound @ 0x820C56B0 | size: 0xCC (was game_56B0)
  *
  * Makes the sphere around the bound large enough for every pose and tells the
  * physics level about it.
  */
-void game_56B0(void* creaturePtr) {
+void pongCreature_EnlargeBound(void* creaturePtr) {
     const pongCreature* const creature = static_cast<const pongCreature*>(creaturePtr);
-    if (!creature->m_type->m_unk18)
+    if (!creature->m_type->m_fragType)
         return;
     pongCreatureInst* const instance = creature->m_instance;
     instance->Add(true);

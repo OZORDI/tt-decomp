@@ -95,7 +95,7 @@ bool rmcTypeFileParser::Parse(rage::fiAsciiTokenizer& tokenizer, bool isInBraces
                 }
                 if (index == pSection->m_entityCount) {
                     if (m_bIsVerbose) {
-                        nop_8240E6D0("No entities to handle %s in '%s.type' file", token, pFile);
+                        rage_DebugLog("No entities to handle %s in '%s.type' file", token, pFile);
                     }
                     if (accepts("{")) {
                         while (!accepts("}")) {
@@ -112,7 +112,7 @@ bool rmcTypeFileParser::Parse(rage::fiAsciiTokenizer& tokenizer, bool isInBraces
         }
 
         if (!accepts("none") && m_bIsVerbose) {
-            nop_8240E6D0("No sections registered to handle %s in file %s", token, pFile);
+            rage_DebugLog("No sections registered to handle %s in file %s", token, pFile);
         }
         while (depth != 0) {
             if (accepts("{")) {

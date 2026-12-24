@@ -107,7 +107,7 @@ public:
     bool onIsStateChangeOK(int state) override;  // @ 0x823D1850 (was CanTransition)
 
     netDataBlock m_block;                     // +0x014  the tag is the id of the data wanted
-    int32_t      m_unk214 = 0;                // +0x214  2 while waiting for the data
+    int32_t      m_requestState = 0;          // +0x214  2 while waiting for the data
     int32_t      m_result = kNoResult;        // +0x218
     netCallback  m_onReceived;                // +0x21C  gets a pointer to the received bytes
     netCallback  m_onFailed;                  // +0x22C
@@ -146,10 +146,10 @@ public:
     netCallback m_getConnection;     // +0x24  writes the int32_t number of the connection
     int32_t     m_syncState = -1;    // +0x34
     float       m_waitTime = 0.0f;   // +0x38
-    int32_t     m_unk3C = 0;         // +0x3C
+    int32_t     m_syncMode = 0;      // +0x3C
     float       m_extraTime = 0.0f;  // +0x40  added when m_hasExtraTime is set
     bool        m_wasRequested = false;   // +0x44
     bool        m_wasAnswered = false;    // +0x45  set outside this class
     bool        m_hasExtraTime = false;   // +0x46
-    uint8_t     m_unk47 = 0;              // +0x47
+    uint8_t     m_wasSyncReceived = 0;    // +0x47
 };

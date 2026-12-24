@@ -80,7 +80,7 @@ public:
     virtual bool IsReadyToStart() = 0;                         // [12]
     /** All players are connected and ready in the lobby. */
     virtual bool AreAllPlayersReady() const;                   // [13] @ 0x8239E6B0
-    /** All players are connected and have at least this value of kGamerUnk41. */
+    /** All players are connected and have at least this value of kGamerStep. */
     virtual bool AreAllPlayersAt(int unk41) const;             // [14] @ 0x8239E7D0
     virtual int  GetPlayerCount() const { return -1; }         // [15] @ 0x824FF7C8
     virtual void StartSession();                               // [16] @ 0x8239FEB0

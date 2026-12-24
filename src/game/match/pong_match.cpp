@@ -7,12 +7,12 @@
 #include "physics/ph_bound_layout.hpp"
 
 /**
- * game_3860 @ 0x821D3860 | size: 0x84
+ * gdBallPredictData_ResetPrediction @ 0x821D3860 | size: 0x84 (was game_3860)
  *
  * Clears the corrected path of the ball. Its callback for samples that are due becomes the empty function, with this
  * object as the argument.
  */
-void game_3860(void* gameState, int, const char* caller) {
+void gdBallPredictData_ResetPrediction(void* gameState, int, const char* caller) {
     void (*const doNothing)(void*, void*) = [](void*, void*) {};  // @ 0x8240E6D0
 
     gdBallPredictData* const path = static_cast<gdBallPredictManager*>(gameState)->GetCorrectedPath();

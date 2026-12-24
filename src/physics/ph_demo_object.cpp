@@ -74,7 +74,7 @@ grcTextureDictionary* LoadTextureDictionary() {
     for (int i = 0; i < count; i++) {
         tokenizer.GetToken(name, kTokenSize);
         if (!dictionary->Add(name, g_pGrcTextureFactory->Create(name))) {
-            nop_8240E6D0("Texture '%s' already in this texdict!", name);
+            rage_DebugLog("Texture '%s' already in this texdict!", name);
         }
     }
     fiStreamBuf_Close(stream);
@@ -126,7 +126,7 @@ void phDemoObject::SetInstance(rage::phInst* instance, const phMat44* matrix) {
 void phDemoObject::Load(const char* assetFolder) {
     void* drawable = phGuestPtr(phHeap_Allocate(sizeof(pongDrawable)));
     m_pDrawable = drawable != nullptr ? AddressOf(new (drawable) pongDrawable) : 0;
-    nop_8240E6D0("\nloading phDemoObject: %s", assetFolder);
+    rage_DebugLog("\nloading phDemoObject: %s", assetFolder);
 
     g_loadedTristripCount = 0;
     g_loadedVertexCount = 0;
@@ -154,9 +154,9 @@ void phDemoObject::Load(const char* assetFolder) {
 
     if (g_loadedTristripCount != 0) {
         const float average = float(g_loadedVertexCount) / float(g_loadedTristripCount);
-        nop_8240E6D0("\t%d tristrips, %d verts, %5.2f avg", g_loadedTristripCount, g_loadedVertexCount, average);
+        rage_DebugLog("\t%d tristrips, %d verts, %5.2f avg", g_loadedTristripCount, g_loadedVertexCount, average);
     }
-    nop_8240E6D0("\tphDemoObject load complete");
+    rage_DebugLog("\tphDemoObject load complete");
 }
 
 /** phDemoWorld_AddObject (xe_F4C0) @ 0x8227F4C0 | size: 0xC0 — creates an object in the first free entry */
@@ -198,7 +198,7 @@ static void RestorePlainInstance(const rage::ResourceMap& map, uint32_t& instanc
 phDemoObject::phDemoObject(const rage::ResourceMap& map)
     : m_updateMode(m_updateMode), m_pInstance(m_pInstance), m_resetMatrix(m_resetMatrix), m_pDrawable(m_pDrawable),
       m_pTextureDictionary(m_pTextureDictionary), m_pMatrixOverride(m_pMatrixOverride), m_pCloth(m_pCloth),
-      m_scale{m_scale[0], m_scale[1], m_scale[2], m_scale[3]}, m_pFrameMatrices(m_pFrameMatrices), m_unk84(m_unk84),
+      m_scale{m_scale[0], m_scale[1], m_scale[2], m_scale[3]}, m_pFrameMatrices(m_pFrameMatrices), m_isOwnedByWorld(m_isOwnedByWorld),
       m_isVisible(m_isVisible), m_unk86(m_unk86) {
     if (m_unk86 != 0) {
         RestorePlainInstance(map, m_pInstance);

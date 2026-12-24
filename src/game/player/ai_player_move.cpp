@@ -17,11 +17,11 @@
 
 using namespace pongGuest;
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
 
-constexpr float kWalkUnk18 = 10.0f;     // @ 0x825C8A50, see aiPlayer::WalkTo
+constexpr float kWalkHoldTime = 10.0f;  // @ 0x825C8A50, see aiPlayer::WalkTo
 
 vec3 RestPosition(const pongPlayer* player) {
     alignas(16) float matrix[16];
@@ -41,7 +41,7 @@ float SkeletonScale(int32_t slot) {
     if (g_pPlayerMgr)
         character = GetSlotCharacter(slot);
     else
-        nop_8240E6D0("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
     return g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_skelScale;
 }
 
@@ -65,21 +65,21 @@ bool aiPlayer::WalkTo(vec3* target, float unk18, float radius) {
     target->x = ClampToRange(target->x, lower.x, upper.x);
     target->z = ClampToRange(target->z, lower.z, upper.z);
 
-    const pongPlayerState* state = m_pPlayer->m_creature->m_animBlock;
-    const bool isSwinging = state->IsSwingTimerActive() || state->IsRecovering();
+    const pongBlender* state = m_pPlayer->m_creature->m_blender;
+    const bool isSwinging = state->IsSwinging() || state->IsServing();
     const float speed = pongPlayer_GetTopSpeed(m_pPlayer);
-    m_walkUnk18 = unk18;
+    m_walkHoldTime = unk18;
     m_walkTarget = *target;
     m_walkTarget.y = 1.0f;
-    if (isSwinging && !m_pPlayer->m_unk19E0) {
+    if (isSwinging && !m_pPlayer->m_hasHitInSwing) {
         const vec3 position = PlayerPosition(m_pPlayer->m_inputSlotIdx);
         pongPlayer_MoveTo(m_pPlayer, position.x, position.z, unk18, speed);
         m_mustRepeatWalk = 1;
         return false;
     }
     pongMover* mover = m_pPlayer->m_creature->m_mover;
-    mover->m_unk48[2] = radius;
-    mover->m_unk48[3] = radius * radius;
+    mover->m_arrivalRadius = radius;
+    mover->m_arrivalRadiusSquared = radius * radius;
     pongPlayer_MoveTo(m_pPlayer, target->x, target->z, unk18, speed);
     m_mustRepeatWalk = 0;
     return true;
@@ -118,14 +118,14 @@ void aiPlayer::UpdateWander() {
     vec3 position = RestPosition(m_pPlayer);
     m_wanderTimeLeft -= g_cm_frameTime;
     const pongPlayer* opponent = GetOpponent(m_pPlayer);
-    if (opponent && opponent->m_playMode == 4) {
-        WalkTo(&position, kWalkUnk18, 0.25f);
+    if (opponent && opponent->m_playMode == PLAY_MODE_WAITING) {
+        WalkTo(&position, kWalkHoldTime, 0.25f);
         return;
     }
     if (!(m_wanderTimeLeft <= 0.0f))
         return;
 
-    const float z = MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx] ? m_extraDepth + position.z
+    const float z = MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx] ? m_extraDepth + position.z
                                                                     : position.z - m_extraDepth;
     m_wanderOffset = {};
     m_wanderOffset.x = NextRandomFrom(m_wanderOffset.x) + m_wanderDistance;
@@ -142,7 +142,7 @@ void aiPlayer::UpdateWander() {
     m_wanderTimeLeft = NextRandomFrom(m_wanderInterval);
     AddPositionError(&target);
     target.x = ClampToRange(target.x, -1.0f, 1.0f);
-    WalkTo(&target, kWalkUnk18, 0.5f);
+    WalkTo(&target, kWalkHoldTime, 0.5f);
 }
 
 /**
@@ -155,7 +155,7 @@ void aiPlayer::UpdateReadyPosition() {
     const vec3 rest = RestPosition(m_pPlayer);
     gdGameData* const slots = MatchSlots();
     const vec3 position = PlayerPosition(m_pPlayer->m_inputSlotIdx);
-    const bool isFarSide = slots->m_unk40[m_pPlayer->m_inputSlotIdx] != 0;
+    const bool isFarSide = slots->m_bFarSide[m_pPlayer->m_inputSlotIdx] != 0;
     if (m_hasReadyPosition)
         return;
     if (m_reactionStart == 0.0f)
@@ -174,7 +174,7 @@ void aiPlayer::UpdateReadyPosition() {
                         || std::fabs(position.z) > (stats ? stats->m_safeZoneZ : 0.0f);
     if (random <= awareness || isOutside) {
         m_readyPosition.x = 0.0f;
-        if (slots->m_unkAC[0][2].m_isSet || slots->m_unkAC[1][2].m_isSet) {
+        if (slots->m_onFire[0][2].m_isSet || slots->m_onFire[1][2].m_isSet) {
             m_extraDepth += 0.2f;
         } else if (NextRandomFraction() <= data->GetDefendSlam()) {
             const pongBallHitData* shot = ShotEntry(m_pPlayer->m_inputSlotIdx);
@@ -202,11 +202,11 @@ void aiPlayer::UpdateReadyPosition() {
     float distance = 0.0f;
     if (m_extraDepth > 0.0f || data->GetIntelligence() < 0.5f)
         distance = ClampToRange(std::fabs(target.z - position.z), 0.0f, 0.2f);
-    if (MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx])
+    if (MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx])
         target.z = distance + position.z;
     else
         target.z = position.z - distance;
-    WalkTo(&target, kWalkUnk18, 0.25f);
+    WalkTo(&target, kWalkHoldTime, 0.25f);
     m_reactionStart = 0.0f;
     m_reactionTime = 0.0f;
     m_hasReadyPosition = 1;
@@ -261,7 +261,7 @@ void aiPlayer::ReconsiderReadyPosition() {
  * Chooses once per shot where the ball is going to be hit.
  */
 void aiPlayer::UpdateCatchPosition() {
-    if (m_unk4E2)
+    if (m_isCatchPositionChosen)
         return;
     if (m_reactionStart == 0.0f)
         m_reactionStart = FieldAt<float>(g_pongMatchTiming, 0x30);
@@ -280,7 +280,7 @@ void aiPlayer::UpdateCatchPosition() {
     m_reactionTime = 0.0f;
     m_mustChooseCatchPosition = 0;
     m_unk4E3 = 0;
-    m_unk4E2 = 1;
+    m_isCatchPositionChosen = 1;
 }
 
 /**
@@ -298,7 +298,7 @@ void aiPlayer::FindPositionsBesideBall() {
     if (path->m_queue.m_ring.m_count > 0) {
         for (int32_t i = 0; i < kPositionCount; ++i) {
             const int32_t slot = m_pPlayer->m_inputSlotIdx;
-            const float depth = MatchSlots()->m_unk40[slot] ? __builtin_fmaf(static_cast<float>(i), step, 0.5f)
+            const float depth = MatchSlots()->m_bFarSide[slot] ? __builtin_fmaf(static_cast<float>(i), step, 0.5f)
                                                            : -(static_cast<float>(i) * step) - 0.5f;
             const vec3 ball = BallPath_FindNearestDepth(path, depth)->m_position;
             vec3 left = ball;

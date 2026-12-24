@@ -131,7 +131,7 @@ BodyBuilder::BodyBuilder(fragCacheEntry* entry, const fragTypeLayout* type, cons
     m_objectAxes = entry->Inst()->m_matrix;
     m_position = m_objectAxes.row[3];
     m_objectAxes.row[3] = kZero;
-    m_cgShift = type->m_rootCGOffset - type->m_unk030;
+    m_cgShift = type->m_rootCGOffset - type->m_boundCGOffset;
     m_rootMass = GetChild(type, 0)->m_pristineMass;
     m_rootInertia = phGuestPtr<const phVec4>(type->m_pPristineInertias)[0];
     if (entry->m_state.IsMissing(0)) {
@@ -373,7 +373,7 @@ void BodyBuilder::GetJointAxes(const fragTypeChildLayout* child, int bone, phMat
         const int parent = skeleton->Parents()[bone];
         AnimBone_GetJointRotation(reinterpret_cast<const AnimBone*>(Bone(parent)), &out->row[0].x);
     } else {
-        phTransposeRotation(out, child->m_unkMatrix);
+        phTransposeRotation(out, child->m_inverseBoneMatrix);
     }
 }
 

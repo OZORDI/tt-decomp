@@ -11,7 +11,7 @@
 #include "xam/xapi.h"
 
 extern int g_bootScreenVersion;                 // @ 0x82606528  "BootScreen" in versions.xml
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 sysParam g_noBootMovies("nobootmovie");        // @ 0x825CBCAC
 
@@ -22,11 +22,11 @@ void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie) {
         int32_t isDone = 0;
         movie.m_pContext->ReadInt("done", &isDone);
         if (isDone > 0) {
-            rage_debugLog(movie.m_stoppedLog);
+            rage_DebugLog(movie.m_stoppedLog);
             sysIpcSetEvent(movie.m_hStoppedEvent);
         }
     } else if (sysThread_WaitTimeout(movie.m_hStopEvent, 0) == 0) {
-        rage_debugLog(movie.m_stoppingLog);
+        rage_DebugLog(movie.m_stoppingLog);
         movie.m_pContext->SetInt("ready", 1);
         *movie.m_pIsStopping = true;
     }
@@ -86,7 +86,7 @@ void StartBootScreen(gameLoop* loop) {
         return;
     }
     if (loop->m_pBootScreen == nullptr) {
-        rage_debugLog("Loading boot screen...");
+        rage_DebugLog("Loading boot screen...");
         hudBoot* const screen = new hudBoot;
         loop->m_pBootScreen = screen;
         screen->Load(g_bootScreenVersion + 50);
@@ -95,7 +95,7 @@ void StartBootScreen(gameLoop* loop) {
             screen->m_pContextCopy = screen->GetFlashContext();
         }
         static_cast<hudBoot*>(loop->m_pBootScreen)->OnEnter();
-        rage_debugLog("Boot screen loaded");
+        rage_DebugLog("Boot screen loaded");
     }
     loop->m_bThreadStopped = false;
     if (IsRenderThreadRunning()) {

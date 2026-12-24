@@ -97,7 +97,7 @@ void hudFrontEnd::KeepBackground(void* screen, void* event) {
         return;
     }
     grcDevice_CopySurfaces(GetPostEffects()->m_pKeptFrame, nullptr);
-    g_pGameData->m_unk158 = true;
+    g_pGameData->m_bUseKeptFrame = true;
 }
 
 /** hudFrontEnd::SetPlayerCount @ 0x823234B0 | size: 0xEC */
@@ -122,7 +122,7 @@ void hudFrontEnd::SetPlayerCount(int count) {
 /** hudFrontEnd::ShowCharacterChoice @ 0x823235A0 | size: 0x400. A new character wears his first outfit. */
 void hudFrontEnd::ShowCharacterChoice(int player, bool isNew) {
     swfCONTEXT* const movie = GetFlashContext();
-    rage_debugLog("Frontend selected player[%d] char[%d]", player, m_characters[m_characterEntries[player]].m_index);
+    rage_DebugLog("Frontend selected player[%d] char[%d]", player, m_characters[m_characterEntries[player]].m_index);
     movie->SetArrayElement("GLOBAL_CHARACTER", player, swfVALUE(m_characters[m_characterEntries[player]].m_index));
     movie->SetArrayElement("GLOBAL_CHARACTER_LOCKED", player,
                            swfVALUE(m_characters[m_characterEntries[player]].m_bLocked ? 1 : 0));
@@ -133,7 +133,7 @@ void hudFrontEnd::ShowCharacterChoice(int player, bool isNew) {
         if (IsCharacterLoaded(GetPlayerManager(), player, m_characters[m_characterEntries[player]].m_index,
                              g_pGameData->m_players[player].m_variation, kLoadedStream)) {
             m_loadDelays[player] = kLoaded;
-            rage_debugLog("Player already loaded");
+            rage_DebugLog("Player already loaded");
             ShowCharacter(player, false);
         } else {
             m_loadDelays[player] = 0.0f;
@@ -187,7 +187,7 @@ void hudFrontEnd::ShowCharacterChoice(int player, bool isNew) {
  */
 void hudFrontEnd::ChangeVariation(int player, int choice) {
     while (m_characterEntries[player] >= 0 && m_characterEntries[player] < m_characters.GetCount() - 1) {
-        rage_debugLog("Frontend selected a new outfit for player[%d] char[%d]", player,
+        rage_DebugLog("Frontend selected a new outfit for player[%d] char[%d]", player,
                       m_characters[m_characterEntries[player]].m_index);
         int32_t taken = -1;
         if (player == 0 && m_playerCount == 2 && g_pGameData->m_controlModes[1] != gdGameData::CONTROL_HUMAN &&
@@ -304,7 +304,7 @@ int32_t hudFrontEnd::GetDefaultTournamentDifficulty() {
 void hudFrontEnd::UpdateFades(int player, float step) {
     Fade& fade = m_fades[player];
     fade.m_alpha = LimitToOne(fade.m_bShown ? fade.m_alpha + step : fade.m_alpha - step);
-    fade.m_unk0C = LimitToOne(fade.m_unk08 ? fade.m_unk0C + step : fade.m_unk0C - step);
+    fade.m_hiddenAmount = LimitToOne(fade.m_bHidden ? fade.m_hiddenAmount + step : fade.m_hiddenAmount - step);
 }
 
 /** hudFrontEnd::Update @ 0x823240A0 | size: 0x644 */
@@ -360,9 +360,9 @@ void hudFrontEnd::Update() {
     }
     if (m_bDrawsScene[frame]) {
         m_playerAlphaA[frame] = m_fades[0].m_alpha;
-        m_focus[frame] = m_fades[0].m_unk0C;
+        m_focus[frame] = m_fades[0].m_hiddenAmount;
         m_playerAlphaB[frame] = m_fades[1].m_alpha;
-        m_depthOfField[frame] = m_fades[1].m_unk0C;
+        m_depthOfField[frame] = m_fades[1].m_hiddenAmount;
     }
     movie->SetInt("renderTargetAlpha", m_bDrawsScene[frame] ? 100 : 0);
 

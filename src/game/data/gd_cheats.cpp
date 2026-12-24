@@ -15,7 +15,7 @@ extern void* g_pAudioManager;                   // @ 0x82606410
 
 gdCheatMgr* g_pCheatMgr = nullptr;              // @ 0x8271A368
 
-CheatState lbl_825C5EC8[CHEAT_COUNT] = {        // @ 0x825C5EC8
+CheatState g_cheatStates[kCheatCount] = {       // @ 0x825C5EC8
     { false, false, 8 },
     { false, true, 13 },
     { false, true, 9 },
@@ -35,12 +35,12 @@ void gdCheatMgr::CheckCheats(int controller) {
     constexpr int kTargetData = 0x80;
 
     const ControllerSequences* const sequences = g_pInputDataMgr->m_records[controller].m_pSequences;
-    for (int cheat = 0; cheat < CHEAT_COUNT; ++cheat) {
-        CheatState& state = lbl_825C5EC8[cheat];
+    for (int cheat = 0; cheat < kCheatCount; ++cheat) {
+        CheatState& state = g_cheatStates[cheat];
         if (sequences == nullptr || !(sequences->m_entries[state.m_sequence].m_flags & ControllerSequences::Entry::ENTERED)) {
             continue;
         }
-        rage_debugLog("Cheat[ %d ] %s by User[ %d ]!", cheat, state.m_bEntered ? "Deactivated" : "Activated", controller);
+        rage_DebugLog("Cheat[ %d ] %s by User[ %d ]!", cheat, state.m_bEntered ? "Deactivated" : "Activated", controller);
         state.m_bEntered = !state.m_bEntered;
 
         pongAudioManager* const sounds = static_cast<pongAudioManager*>(g_pAudioManager);

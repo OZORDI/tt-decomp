@@ -10,6 +10,7 @@
 
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
@@ -22,7 +23,7 @@ using namespace pongGuest;
 extern void* g_pPongNet;               // @ 0x8271A328
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
-extern const float g_columnSpeeds[];  // @ 0x825C76DC  {5, 10, 15}
+extern const float g_onFireTimes[];   // @ 0x825C76DC  {5, 10, 15}
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 
@@ -81,30 +82,30 @@ plrSwingLogic* plrSwingLogic::Construct() {
     m_unk05          = 0;
     m_isSoftShot     = 0;
     m_unk07          = 0;
-    m_valueA         = {g_kFloatZero, nullptr, nullptr};
-    m_valueB         = {g_kFloatZero, nullptr, nullptr};
-    m_limitA         = g_kFloatZero;
+    m_focusMeter     = {g_kFloatZero, nullptr, nullptr};
+    m_focusMeterGhost = {g_kFloatZero, nullptr, nullptr};
+    m_focusMeterTarget = g_kFloatZero;
     m_bLocked        = 0;
-    m_bCommitA       = 0;
-    m_bCommitB       = 0;
-    m_word           = {0, nullptr, nullptr};
+    m_isMeterRising  = 0;
+    m_isGhostFalling = 0;
+    m_focusLevel     = {0, nullptr, nullptr};
     m_unk38          = 0;
     m_unk3C          = g_kFloatZero;
-    m_accumulated    = g_kFloatZero;
-    m_unk44          = 0;
-    m_unk45          = 0;
+    m_ghostOverflow  = g_kFloatZero;
+    m_keepsAccumulated = 0;
+    m_isOnFireWanted = 0;
     m_unk48          = 0;
     m_wasFullSent    = 0;
-    m_hasTrackedColumn = 0;
+    m_isOnFire = 0;
     return this;
 }
 
 /**
  * plrSwingLogic::Update @ 0x82199390 | size: 0x510 (was pongPlayer_9390_g)
  *
- * One frame of the meter. When it is full the player can turn it into the
- * tracked column that m_word selects; while that column lasts the meter runs
- * down over g_columnSpeeds seconds, and an empty meter ends the column. For a
+ * One frame of the meter. When it is full the player can go on fire at the
+ * level of m_focusLevel; while that lasts the meter runs down over
+ * g_onFireTimes seconds, and an empty meter ends it. For a
  * player of another machine only the message about the full meter is sent.
  *
  * isRunning and unk1960 are not read.
@@ -113,16 +114,16 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
     if (!FieldAt<uint8_t>(g_pShell, 0x242))
         return;
 
-    const auto isFull = [this] { return m_valueA.m_value * kMeterScale == 1.0f && m_valueB.m_value * kMeterScale == 1.0f; };
-    const auto isEmpty = [this] { return m_valueA.m_value * kMeterScale <= 0.0f && m_valueB.m_value * kMeterScale <= 0.0f; };
+    const auto isFull = [this] { return m_focusMeter.m_value * kMeterScale == 1.0f && m_focusMeterGhost.m_value * kMeterScale == 1.0f; };
+    const auto isEmpty = [this] { return m_focusMeter.m_value * kMeterScale <= 0.0f && m_focusMeterGhost.m_value * kMeterScale <= 0.0f; };
     const auto sendFull = [this, slot] {
         if (m_wasFullSent)
             return;
-        PostGameMessagef(0x1020, SlotMask(static_cast<uint32_t>(slot)) | 0x40, "i", m_word.m_value);
+        PostGameMessagef(msgPlyr::kFocusMeterCharged, SlotMask(static_cast<uint32_t>(slot)) | 0x40, "i", m_focusLevel.m_value);
         m_wasFullSent = 1;
     };
 
-    if (MatchSlots()->m_controlModes[slot] == 2) {
+    if (MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_REMOTE) {
         if (isFull())
             sendFull();
         else if (isEmpty())
@@ -130,59 +131,59 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*unk1960*/, int32_t slot, 
         return;
     }
 
-    m_hasTrackedColumn = HasTrackedColumn(slot) ? 1 : 0;
-    if (m_bCommitting)
-        StepCommit();
+    m_isOnFire = IsOnFire(slot) ? 1 : 0;
+    if (m_isSettling)
+        StepSettling();
 
-    const uint32_t column = m_word.m_value;
+    const uint32_t column = m_focusLevel.m_value;
     if (isFull()) {
-        if (!m_bCommitting) {
+        if (!m_isSettling) {
             const int32_t record = PlayerRecordIndex(slot);
             const bool isAutomatic = record >= 0 && g_pOptionsData->m_profiles[record].m_bAutoFocus;
-            if ((m_unk45 || isAutomatic) && column < 3 && !MatchSlots()->m_unkAC[slot][column].m_isSet)
+            if ((m_isOnFireWanted || isAutomatic) && column < 3 && !MatchSlots()->m_onFire[slot][column].m_isSet)
                 g_pGameData->SetOnFire(slot, static_cast<int>(column));
             sendFull();
         }
     } else if (isEmpty()) {
-        // The next column is one further, up to the last.
-        if (column < 3 && MatchSlots()->m_unkAC[slot][column].m_isSet) {
+        // The next level is one higher, up to the last.
+        if (column < 3 && MatchSlots()->m_onFire[slot][column].m_isSet) {
             g_pGameData->ResetOnFire(slot);
             ResetValues(g_kFloatZero, column == 0 ? 1 : 2);
         }
-        MatchSlots()->m_unk120[slot] = 0;
+        MatchSlots()->m_bGotOnFire[slot] = 0;
         m_wasFullSent = 0;
     } else {
         m_wasFullSent = 0;
     }
 
-    if (m_accumulated > 0.0f) {
-        if (m_unk44)
-            m_unk44 = 0;
+    if (m_ghostOverflow > 0.0f) {
+        if (m_keepsAccumulated)
+            m_keepsAccumulated = 0;
         else
-            m_accumulated = 0.0f;
+            m_ghostOverflow = 0.0f;
     }
 
-    if (isDraining && !ShotEntry(g_currentInputSlot)->m_unk160
-        && MatchSlots()->m_unkAC[slot][m_word.m_value].m_isSet) {
+    if (isDraining && !ShotEntry(g_currentInputSlot)->m_isNetHit
+        && MatchSlots()->m_onFire[slot][m_focusLevel.m_value].m_isSet) {
         gdGameData* const slots = MatchSlots();
-        const float duration = g_columnSpeeds[m_word.m_value];
-        const float left = m_valueA.m_value * kMeterScale * duration;
-        if (slots->m_unkFC[slot] <= 0.0f)
-            slots->m_unkFC[slot] = g_gameTime;
-        // Four times slower while both players have the third column.
-        const float time = slots->m_unkAC[0][2].m_isSet && slots->m_unkAC[1][2].m_isSet
+        const float duration = g_onFireTimes[m_focusLevel.m_value];
+        const float left = m_focusMeter.m_value * kMeterScale * duration;
+        if (slots->m_onFireStartTime[slot] <= 0.0f)
+            slots->m_onFireStartTime[slot] = g_gameTime;
+        // Four times slower while both players are on fire at the third level.
+        const float time = slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet
                          ? __builtin_fmaf(-g_audRealFrameTime, 0.25f, left)  // @ 0x825C8080
                          : left - g_audRealFrameTime;
         const float share = ClampToRange(time / duration, 0.0f, 1.0f);
         float value = 0.0f;
         if (time > 0.0f) {
             value = share * kValueLimit;
-            slots->m_unkF4[slot] = time;
+            slots->m_onFireTimeLeft[slot] = time;
         }
-        pongSync_SetFloat(&m_valueA, &value);
-        pongSync_SetFloat(&m_valueB, &value);
+        pongSync_SetFloat(&m_focusMeter, &value);
+        pongSync_SetFloat(&m_focusMeterGhost, &value);
     }
-    m_unk45 = 0;
+    m_isOnFireWanted = 0;
 }
 
 /**
@@ -207,7 +208,7 @@ plrSwingLogic* plrSwingLogic::CheckItzButtons(const ControllerRecord* record) {
 int32_t plrSwingLogic::TakeSwingType(int32_t slot) const {
     int32_t type = 5;
     if (m_isItzActivated) {
-        PostGameMessage(0x101A, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 0, nullptr);
+        PostGameMessage(msgPlyr::kDoITZ, SlotMask(static_cast<uint32_t>(slot)) | 0x40, 0, nullptr);
         type = 9;
     }
     return m_isSoftShot ? 3 : type;
@@ -221,96 +222,96 @@ int32_t plrSwingLogic::TakeSwingType(int32_t slot) const {
  */
 void plrSwingLogic::ResetValues(float /*unused*/, uint32_t word) {
     const float zero = g_kFloatZero;
-    pongSync_SetFloat(&m_valueA, &zero);
-    pongSync_SetFloat(&m_valueB, &zero);
-    m_limitA  = g_kFloatZero;
+    pongSync_SetFloat(&m_focusMeter, &zero);
+    pongSync_SetFloat(&m_focusMeterGhost, &zero);
+    m_focusMeterTarget = g_kFloatZero;
     m_bLocked = 0;
-    pongSync_SetWord(&m_word, &word);
+    pongSync_SetWord(&m_focusLevel, &word);
 }
 
 /**
  * plrSwingLogic::Reset @ 0x821992A0 | size: 0x70
  *
- * Resets the record and the tracked columns of both match slots.
+ * Resets the record and puts out the fire of both match slots.
  */
 void plrSwingLogic::Reset() {
     ResetValues(g_kFloatZero, 0);
     g_pGameData->ResetOnFire(0);
     g_pGameData->ResetOnFire(1);
     m_unk48 = 0;
-    m_unk45 = 0;
+    m_isOnFireWanted = 0;
     m_wasFullSent = 0;
-    m_hasTrackedColumn = 0;
+    m_isOnFire = 0;
 }
 
 /**
- * plrSwingLogic::LowerValueA @ 0x82199C08 | size: 0x88
+ * plrSwingLogic::LowerFocusMeter @ 0x82199C08 | size: 0x88 (was LowerValueA)
  *
- * Lowers value A by |delta|, kept within [0, 1000]. A locked record is left
+ * Lowers the meter by |delta|, kept within [0, 1000]. A locked record is left
  * unchanged.
  */
-void plrSwingLogic::LowerValueA(float delta) {
+void plrSwingLogic::LowerFocusMeter(float delta) {
     if (m_bLocked)
         return;
-    const float lowered = ClampToRange(m_valueA.m_value - LimitedMagnitude(delta),
+    const float lowered = ClampToRange(m_focusMeter.m_value - LimitedMagnitude(delta),
                                        0.0f, kValueLimit);
-    pongSync_SetFloat(&m_valueA, &lowered);
+    pongSync_SetFloat(&m_focusMeter, &lowered);
 }
 
 /**
- * plrSwingLogic::RaiseValueB @ 0x82199AE0 | size: 0x124
+ * plrSwingLogic::RaiseFocusMeterGhost @ 0x82199AE0 | size: 0x124 (was RaiseValueB)
  *
- * Raises value B by |delta|, kept within [0, 1000]. While value B is already
+ * Raises the ghost by |delta|, kept within [0, 1000]. While the ghost is already
  * full it also adds delta to the running total at +0x40, and posts message
  * 0x1021 for `playerBit` when that total starts from zero. The lock only stops
- * the change of value B.
+ * the change of the ghost.
  */
-void plrSwingLogic::RaiseValueB(float delta, uint32_t playerBit) {
-    if (static_cast<float>(TruncateToInt(m_valueB.m_value)) >= kValueLimit) {
-        if (m_accumulated == g_kFloatZero)
-            PostGameMessagef(0x1021, SlotMask(playerBit) | 0x40, "i", m_word.m_value);
-        m_accumulated += delta;
+void plrSwingLogic::RaiseFocusMeterGhost(float delta, uint32_t playerBit) {
+    if (static_cast<float>(TruncateToInt(m_focusMeterGhost.m_value)) >= kValueLimit) {
+        if (m_ghostOverflow == g_kFloatZero)
+            PostGameMessagef(msgPlyr::kFocusMeterFilled, SlotMask(playerBit) | 0x40, "i", m_focusLevel.m_value);
+        m_ghostOverflow += delta;
     }
 
     if (m_bLocked)
         return;
-    const float raised = ClampToRange(m_valueB.m_value + LimitedMagnitude(delta),
+    const float raised = ClampToRange(m_focusMeterGhost.m_value + LimitedMagnitude(delta),
                                       0.0f, kValueLimit);
-    pongSync_SetFloat(&m_valueB, &raised);
+    pongSync_SetFloat(&m_focusMeterGhost, &raised);
 }
 
 /**
- * plrSwingLogic::StepCommit @ 0x82199C90 | size: 0x1B4
+ * plrSwingLogic::StepSettling @ 0x82199C90 | size: 0x1B4 (was StepCommit)
  *
  * Advances the pending commit by one step of 30, in whole numbers:
- *   +0x28 set  value A rises to the limit at +0x20
- *   +0x29 set  value B falls to value A
+ *   +0x28 set  the meter rises to the target at +0x20
+ *   +0x29 set  the ghost falls to the meter
  *   +0x38 set  clears +0x38 and +0x3C
  * All commit flags are cleared once a step reaches its goal. The exception is
- * value B reaching A with +0x3C above zero: that goes on to the +0x38 step.
+ * the ghost reaching the meter with +0x3C above zero: that goes on to the +0x38 step.
  */
-void plrSwingLogic::StepCommit() {
-    m_bCommitting = 1;
+void plrSwingLogic::StepSettling() {
+    m_isSettling = 1;
 
     bool finished = true;
-    if (m_bCommitA) {
+    if (m_isMeterRising) {
         const int32_t stepped = static_cast<int32_t>(
-            static_cast<uint32_t>(TruncateToInt(m_valueA.m_value)) + kCommitStep);
-        const int32_t limit = TruncateToInt(m_limitA);
+            static_cast<uint32_t>(TruncateToInt(m_focusMeter.m_value)) + kCommitStep);
+        const int32_t limit = TruncateToInt(m_focusMeterTarget);
         finished = stepped >= limit;
         const float value = static_cast<float>(finished ? limit : stepped);
-        pongSync_SetFloat(&m_valueA, &value);
-    } else if (m_bCommitB) {
-        const int32_t goal = TruncateToInt(m_valueA.m_value);
-        m_accumulated = g_kFloatZero;
+        pongSync_SetFloat(&m_focusMeter, &value);
+    } else if (m_isGhostFalling) {
+        const int32_t goal = TruncateToInt(m_focusMeter.m_value);
+        m_ghostOverflow = g_kFloatZero;
         const int32_t stepped = static_cast<int32_t>(
-            static_cast<uint32_t>(TruncateToInt(m_valueB.m_value)) - kCommitStep);
+            static_cast<uint32_t>(TruncateToInt(m_focusMeterGhost.m_value)) - kCommitStep);
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
-        pongSync_SetFloat(&m_valueB, &value);
+        pongSync_SetFloat(&m_focusMeterGhost, &value);
         if (finished && m_unk3C > g_kFloatZero) {
             m_unk38    = 1;
-            m_bCommitB = 0;
+            m_isGhostFalling = 0;
             finished   = false;
         }
     } else if (m_unk38) {
@@ -320,68 +321,68 @@ void plrSwingLogic::StepCommit() {
     }
 
     if (finished) {
-        m_bCommitA    = 0;
-        m_bCommitB    = 0;
-        m_bCommitting = 0;
+        m_isMeterRising = 0;
+        m_isGhostFalling = 0;
+        m_isSettling = 0;
     }
 }
 
 /**
- * plrSwingLogic::RequestCommit @ 0x82199E48 | size: 0x5C
+ * plrSwingLogic::SettleGhost @ 0x82199E48 | size: 0x5C (was RequestCommit)
  *
- * Asks for the value B commit step. Without `restart` a commit that is
+ * Asks for the step in which the ghost falls to the meter. Without `restart` one that is
  * already pending is left alone.
  */
-void plrSwingLogic::RequestCommit(bool restart) {
+void plrSwingLogic::SettleGhost(bool restart) {
     if (restart) {
-        m_bCommitA    = 0;
-        m_bCommitting = 0;
-        m_bCommitB    = 1;
-    } else if (!m_bCommitA && !m_bCommitB) {
-        m_bCommitB = 1;
+        m_isMeterRising = 0;
+        m_isSettling = 0;
+        m_isGhostFalling = 1;
+    } else if (!m_isMeterRising && !m_isGhostFalling) {
+        m_isGhostFalling = 1;
     }
 }
 
 // ── Network dirty flags ─────────────────────────────────────────────────
 // Each sets one bit of m_netDirtyFlags while dirty tracking is enabled.
 
-void pongPlayer::MarkNetDirtyPosition() {  // @ 0x82198AC0
+void pongPlayer::MarkFocusMeterChanged() {  // @ 0x82198AC0 (was MarkNetDirtyPosition)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x1;
 }
-void pongPlayer::MarkNetDirtyRotation() {  // @ 0x82198AE0
+void pongPlayer::MarkFocusMeterGhostChanged() {  // @ 0x82198AE0 (was MarkNetDirtyRotation)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x2;
 }
-void pongPlayer::MarkNetDirtyVelocity() {  // @ 0x82198B00
+void pongPlayer::MarkFocusLevelChanged() {  // @ 0x82198B00 (was MarkNetDirtyVelocity)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x4;
 }
-void pongPlayer::MarkNetDirtyAnimation() {  // @ 0x82198B20
+void pongPlayer::MarkOnFire0Changed() {     // @ 0x82198B20 (was MarkNetDirtyAnimation)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x8;
 }
-void pongPlayer::MarkNetDirtyShotState() {  // @ 0x82198B40
+void pongPlayer::MarkOnFire1Changed() {     // @ 0x82198B40 (was MarkNetDirtyShotState)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x10;
 }
-void pongPlayer::MarkNetDirtyStamina() {  // @ 0x82198B60
+void pongPlayer::MarkOnFire2Changed() {   // @ 0x82198B60 (was MarkNetDirtyStamina)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x20;
 }
-void pongPlayer::MarkNetDirtyScore() {  // @ 0x82198B80
+void pongPlayer::MarkServeStartedChanged() {  // @ 0x82198B80 (was MarkNetDirtyScore)
     if (m_bNetDirtyEnabled)
         m_netDirtyFlags |= 0x40;
 }
 
 // Thunks to the functions above.
-void pongPlayer::VtMarkNetDirtyPosition() { MarkNetDirtyPosition(); }  // @ 0x82199188
-void pongPlayer::VtMarkNetDirtyRotation() { MarkNetDirtyRotation(); }  // @ 0x82199198
-void pongPlayer::VtMarkNetDirtyVelocity() { MarkNetDirtyVelocity(); }  // @ 0x821991A8
-void pongPlayer::VtMarkNetDirtyAnimation() { MarkNetDirtyAnimation(); }  // @ 0x821991B8
-void pongPlayer::VtMarkNetDirtyShotState() { MarkNetDirtyShotState(); }  // @ 0x821991C8
-void pongPlayer::VtMarkNetDirtyStamina() { MarkNetDirtyStamina(); }  // @ 0x821991D8
-void pongPlayer::VtMarkNetDirtyScore() { MarkNetDirtyScore(); }  // @ 0x821991E8
+void pongPlayer::VtMarkFocusMeterChanged() { MarkFocusMeterChanged(); }  // @ 0x82199188 (was VtMarkNetDirtyPosition)
+void pongPlayer::VtMarkFocusMeterGhostChanged() { MarkFocusMeterGhostChanged(); }  // @ 0x82199198 (was VtMarkNetDirtyRotation)
+void pongPlayer::VtMarkFocusLevelChanged() { MarkFocusLevelChanged(); }  // @ 0x821991A8 (was VtMarkNetDirtyVelocity)
+void pongPlayer::VtMarkOnFire0Changed() { MarkOnFire0Changed(); }        // @ 0x821991B8 (was VtMarkNetDirtyAnimation)
+void pongPlayer::VtMarkOnFire1Changed() { MarkOnFire1Changed(); }        // @ 0x821991C8 (was VtMarkNetDirtyShotState)
+void pongPlayer::VtMarkOnFire2Changed() { MarkOnFire2Changed(); }    // @ 0x821991D8 (was VtMarkNetDirtyStamina)
+void pongPlayer::VtMarkServeStartedChanged() { MarkServeStartedChanged(); }  // @ 0x821991E8 (was VtMarkNetDirtyScore)
 
 // ── State that is sent ──────────────────────────────────────────────────────
 
@@ -397,18 +398,18 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
     block->m_tag = static_cast<int16_t>(changed);
     block->m_byteCount = 0;
     if (changed & 0x01)
-        block->Append(logic->m_valueA.m_value);
+        block->Append(logic->m_focusMeter.m_value);
     if (changed & 0x02)
-        block->Append(logic->m_valueB.m_value);
+        block->Append(logic->m_focusMeterGhost.m_value);
     if (changed & 0x04)
-        block->Append(static_cast<int8_t>(player->m_unk1888));
-    const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_unkAC[player->m_inputSlotIdx];
+        block->Append(static_cast<int8_t>(player->m_focusLevel));
+    const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
     for (int column = 0; column < 3; ++column) {
         if (changed & (0x08u << column))
             block->Append(columns[column].m_isSet);
     }
     if (changed & 0x40)
-        block->Append(reinterpret_cast<const gdGameData::NotifiedFlag*>(&player->m_deferredCall)->m_isSet);
+        block->Append(reinterpret_cast<const gdGameData::NotifiedFlag*>(&player->m_isServeStarted)->m_isSet);
 }
 
 /**
@@ -419,41 +420,42 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
  * when it stands, and 0x3813 when a synced value has changed.
  */
 void pongPlayer_SendMovement(pongPlayer* player) {
-    if (player->m_unk1D4 != 0 || !g_pGameData->IsOnlineMatch())
+    if (player->m_isRemote != 0 || !g_pGameData->IsOnlineMatch())
         return;
-    const pongPlayerState* const blender = player->m_creature->m_animBlock;
-    const bool isBusy = blender->IsRecovering() || blender->IsSwingTimerActive() || blender->IsSwingPhaseBlocked()
-                     || blender->IsCreatureStateReady() || player->m_playMode == 3 || player->m_playMode == 4;
+    const pongBlender* const blender = player->m_creature->m_blender;
+    const bool isBusy = blender->IsServing() || blender->IsSwinging() || blender->IsJunkSwinging()
+                     || blender->IsEmoting() || player->m_playMode == PLAY_MODE_RESTING
+                     || player->m_playMode == PLAY_MODE_WAITING;
     if (g_gameLogicType != GAME_LOGIC_MATCH || isBusy)
         return;
 
     const int32_t slot = player->m_inputSlotIdx;
-    if (player->m_unk19F2) {
+    if (player->m_isRemotePosUpdateEnabled) {
         const pongMover* const mover = player->m_creature->m_mover;
         const float* const position = mover->m_creature->m_instance->Position();
-        const float x = mover->m_unk60[0] - position[0];
-        const float z = mover->m_unk60[2] - position[2];
+        const float x = mover->m_previousPosition[0] - position[0];
+        const float z = mover->m_previousPosition[2] - position[2];
         if (z * z + x * x > 1e-06f) {
-            if (player->m_unk19F8 != -1) {
-                player->m_unk19F8 = -1;
-                player->m_unk19FC = 0.0f;
-                PostGameMessage(0x384A, LocalPlayerMessageFlags(slot), 0, nullptr);
+            if (player->m_standingFrames != -1) {
+                player->m_standingFrames = -1;
+                player->m_movedMessageAmount = 0.0f;
+                PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
                 // +0x150 of the settings is a rate for each second.
                 const float rate = FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x04), 0x150);
-                player->m_unk19FC = __builtin_fmaf(rate, FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x54),
-                                                   player->m_unk19FC);
-                if (player->m_unk19FC >= 1.0f) {
-                    player->m_unk19FC -= static_cast<float>(std::floor(static_cast<double>(player->m_unk19FC)));
-                    PostGameMessage(0x384A, LocalPlayerMessageFlags(slot), 0, nullptr);
+                player->m_movedMessageAmount = __builtin_fmaf(rate, FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x54),
+                                                              player->m_movedMessageAmount);
+                if (player->m_movedMessageAmount >= 1.0f) {
+                    player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));
+                    PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
                 }
             }
-        } else if (++player->m_unk19F8 == 1) {
-            PostGameMessage(0x384B, LocalPlayerMessageFlags(slot), 0, nullptr);
+        } else if (++player->m_standingFrames == 1) {
+            PostGameMessage(msgNet::kLocalPlayerStopped, LocalPlayerMessageFlags(slot), 0, nullptr);
         }
     }
     if (player->m_netDirtyFlags) {
-        PostGameMessage(0x3813, PlayerMessageFlags(slot), 0, nullptr);
+        PostGameMessage(msgNet::kSendPlayerData, PlayerMessageFlags(slot), 0, nullptr);
         player->m_netDirtyFlags = 0;
     }
 }

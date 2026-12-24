@@ -20,7 +20,7 @@ extern float g_phNearlyStillDistance;    // @ 0x825C48E0
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8
 extern "C" float g_cm_frameTime;         // @ 0x825CAEC0
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0
 
 /** The corners of each face, in order around it. @ 0x8202CF10 */
 static const uint16_t kFaceCorners[6][4] = {
@@ -708,7 +708,7 @@ static bool SameSign(float a, float b) {
 bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
     if (kMaxImpacts - impacts->m_count < 8) {
         if (g_phCollisionFlags & 0x200) {
-            nop_8240E6D0("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
+            rage_DebugLog("phBoundBox::FindImpactsToBox() exceeded MAX_NUM_IMPACTS\n");
         }
         return false;
     }

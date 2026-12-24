@@ -24,7 +24,7 @@ extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @
 
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);       // @ 0x822E5908
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
-extern "C" void nop_8240E6D0(const char* format, ...);                 // empty in the retail build
+extern "C" void rage_DebugLog(const char* format, ...);                 // empty in the retail build
 
 using rage::fiAsciiTokenizer;
 
@@ -200,7 +200,7 @@ bool LoadBoneV100(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
         tokenizer->GetToken(token, sizeof(token));
     }
     if (std::strcmp(token, "}") != 0) {
-        nop_8240E6D0("crBoneData:Load_v100() - error in file");
+        rage_DebugLog("crBoneData:Load_v100() - error in file");
         return false;
     }
     return true;
@@ -245,7 +245,7 @@ bool LoadBoneV101(AnimBone* bone, fiAsciiTokenizer* tokenizer, AnimBone** nextBo
             ReadVisibility(*tokenizer, *bone);
         }
         if (!isChild && bone->m_scaleAxisCount + bone->m_rotationAxisCount + bone->m_translationAxisCount == 0) {
-            nop_8240E6D0("crBoneData:Load_v101(): Name is %s, buffer is %s - error in file", bone->m_name, token);
+            rage_DebugLog("crBoneData:Load_v101(): Name is %s, buffer is %s - error in file", bone->m_name, token);
         }
     }
     SetTurnsFreely(*bone);
@@ -434,7 +434,7 @@ void FinishLoading(AnimSkeletonData* data) {
     if (data->m_boneCount < kMaxMirroredBones) {
         FindMirrorBones(data);
     } else {
-        nop_8240E6D0("Really big skeleton, mirroring won't work");
+        rage_DebugLog("Really big skeleton, mirroring won't work");
     }
 
     CountAxes(data);
@@ -582,7 +582,7 @@ AnimSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStreamBuf
     if (isLoaded) {
         return data;
     }
-    nop_8240E6D0("crSkeketonData::AllocateAndLoad - failed to load skeleton '%s'", name);
+    rage_DebugLog("crSkeketonData::AllocateAndLoad - failed to load skeleton '%s'", name);
     if (data != nullptr) {
         AnimSkeletonData_Delete(data);
     }

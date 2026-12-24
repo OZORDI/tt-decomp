@@ -162,7 +162,7 @@ phBound* phBound::LoadFile(const char* name) {
             fiStreamBuf_Close(stream);
         } else {
             if (HasDebugOutput(0x200)) {
-                nop_8240E6D0("phBound:Load - unknown version");
+                rage_DebugLog("phBound:Load - unknown version");
             }
             if (inFolder) {
                 PopFolder();
@@ -172,7 +172,7 @@ phBound* phBound::LoadFile(const char* name) {
     } else if (fiStreamBuf_OpenAll(&g_assetManager, fileName, "bbnd", 1, 1) == nullptr) {
         // A binary bound is looked for but not read.
         if (HasDebugOutput(0x40)) {
-            nop_8240E6D0("phBound:Load - couldn't open filename '%s'", fileName);
+            rage_DebugLog("phBound:Load - couldn't open filename '%s'", fileName);
         }
     }
     if (inFolder) {
@@ -194,13 +194,13 @@ phBound* phBound::LoadFromTokenizer(void* tokenizer) {
     phTokenizer_GetToken(tokenizer, token, 30);
     if (_stricmp(token, "1.01") == 0) {
         if (HasDebugOutput(0x200)) {
-            nop_8240E6D0("phBound:Load - unknown file version");
+            rage_DebugLog("phBound:Load - unknown file version");
         }
         return nullptr;
     }
     if (_stricmp(token, "1.1") != 0 && _stricmp(token, "1.10") != 0) {
         if (HasDebugOutput(0x200)) {
-            nop_8240E6D0("phBound:Load - unknown version");
+            rage_DebugLog("phBound:Load - unknown version");
         }
         return nullptr;
     }
@@ -233,8 +233,8 @@ uint32_t phBound_LoadMaterial(void* tokenizer) {
     }
     if (materialId == rage::phMaterialMgr::kInvalidId) {
         if (HasDebugOutput(0x200)) {
-            nop_8240E6D0("Bound %s uses material %s that was not in the materials list",
-                         phTokenizer_GetFileName(tokenizer), name);
+            rage_DebugLog("Bound %s uses material %s that was not in the materials list",
+                          phTokenizer_GetFileName(tokenizer), name);
         }
         return 0;
     }
@@ -244,8 +244,8 @@ uint32_t phBound_LoadMaterial(void* tokenizer) {
 /** phBound slot 36 @ 0x8228DB60 | size: 0x5C. Every shape that can be loaded overrides this. */
 bool phBound::Load_v110(void* /*tokenizer*/) {
     if (HasDebugOutput(0x200)) {
-        nop_8240E6D0("phBound::Load_v110 - not defined for this bound type (%d)",
-                     static_cast<unsigned>(m_type));
+        rage_DebugLog("phBound::Load_v110 - not defined for this bound type (%d)",
+                      static_cast<unsigned>(m_type));
     }
     return false;
 }
@@ -269,7 +269,7 @@ void phBound::Place(const rage::ResourceMap& map, phBound* bound) {
             const uintptr_t invoker = g_phBoundPlaceUnknownType.m_pInvoke;
             if (!IsSet(g_phBoundPlaceUnknownType) ||
                 !reinterpret_cast<Invoker>(invoker)(&g_phBoundPlaceUnknownType, bound, &map)) {
-                nop_8240E6D0("Unknown bound type %d\n", static_cast<unsigned>(bound->m_type));
+                rage_DebugLog("Unknown bound type %d\n", static_cast<unsigned>(bound->m_type));
             }
             break;
         }

@@ -43,7 +43,7 @@ void grmLoadTemplate(int32_t slot, const char* pName) {
     if (g_grmTemplates[slot]->m_effect.Init(pName)) {
         g_grmTemplates[slot]->InitVarDescs();
     } else {
-        nop_8240E6D0("Unable to load shader template '%s'", pName);
+        rage_DebugLog("Unable to load shader template '%s'", pName);
     }
 }
 
@@ -158,7 +158,7 @@ bool grmShaderFx::Load(const char* pTemplateName, int argumentCount, char** ppAr
     const int32_t templateIndex = grmFindOrLoadTemplate(pTemplateName);
     if (templateIndex == -1) {
         // The original goes on with this index.
-        nop_8240E6D0("Need to preload template '%s'!", pTemplateName);
+        rage_DebugLog("Need to preload template '%s'!", pTemplateName);
     }
     if (pPreset != nullptr) {
         m_flags |= kHasPreset;

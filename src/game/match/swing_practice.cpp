@@ -30,7 +30,7 @@ extern uint8_t g_isPracticeTargetHit;                    // @ 0x8260637A  the ta
 
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 /** Forgets the path of the ball. `caller` is only for the message. */
-void game_3860(void* gameState, int unused, const char* caller);                // @ 0x821D3860
+void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 namespace {
@@ -232,7 +232,7 @@ void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
     m_time = 0.0f;
     m_isAimed = false;
 
-    game_3860(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
+    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSwingPractice::stateAim::onEnterState");
     PostGameMessage(msgGame::kEnterSwPAim, kSendNow, 0, nullptr);
     if (g_isPracticeTargetHit) {
         RearmTarget(m_pLogic->m_pTarget);
@@ -468,7 +468,7 @@ void gmLogicSwingPractice::CreateStates(void* /*argument*/) {
 
 /** gmLogicSwingPractice::LoadDrills @ 0x82102F58 | size: 0x6CC */
 void gmLogicSwingPractice::LoadDrills() {
-    nop_8240E6D0("Loading training mode tuning...");
+    rage_DebugLog("Loading training mode tuning...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/training");
 
     m_tuning.AddNodeType<gdTrainingDrills>("gdTrainingDrills");                 // created at 0x821DE258
@@ -501,11 +501,11 @@ void gmLogicSwingPractice::LoadDrills() {
         if (pType != kTypes + kDrillCount) {
             m_pDrills[pType - kTypes]->SetConfig(static_cast<gdTrainingDrillData*>(pNode));
         } else {
-            nop_8240E6D0("unknown node type: %s", pNode->GetName());
+            rage_DebugLog("unknown node type: %s", pNode->GetName());
         }
     }
     --g_assetManager.m_folderDepth;
-    nop_8240E6D0("Training mode tuning load done.");
+    rage_DebugLog("Training mode tuning load done.");
 }
 
 /** gmLogicSwingPractice::onReset @ 0x82102A58 | size: 0x34 */
@@ -550,17 +550,15 @@ void gmLogicSwingPractice::Draw() {
 
 /** gmLogicSwingPractice::OnMessage @ 0x82102BF0 | size: 0x168 */
 void gmLogicSwingPractice::OnMessage(const pongMessage* message) {
-    constexpr uint16_t kMessageRepeatDrill = 0x500C;
-    constexpr uint16_t kMessageLeaveDrill = 0x500D;
 
     gmLogicState* const pState = GetState();
     pongTrainingDrill* const pDrill = GetDrill();
-    if (message->m_id == kMessageRepeatDrill) {
+    if (message->m_id == msgTraining::kRestartDrill) {
         if (pDrill != nullptr) {
             m_keepsDrill = true;
             Reset();
         }
-    } else if (message->m_id == kMessageLeaveDrill) {
+    } else if (message->m_id == msgTraining::kClearRestartDrill) {
         m_keepsDrill = false;
     } else {
         if (pState != nullptr && m_requestedState == kNoState) {

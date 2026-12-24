@@ -96,7 +96,7 @@ void pongTrainingUIContext::OnMessage(const pongMessage* message) {
 
 /** pongTrainingUIContext::LoadMovie @ 0x82307420 | size: 0x100 */
 void pongTrainingUIContext::LoadMovie() {
-    rage_debugLog("Loading Traing Mode UI...");
+    rage_DebugLog("Loading Traing Mode UI...");
     m_pHud = new hudTrainingPopUp;
     m_pHud->Load(g_trainingPopUpVersion + 50);
     m_pHud->Advance(g_timeManager.m_realFrameTime);
@@ -106,7 +106,7 @@ void pongTrainingUIContext::LoadMovie() {
         m_pHud->LoadTexts();
     }
     m_pHud->m_sortKey = 4.0f;
-    rage_debugLog("Training Mode UI loaded.");
+    rage_DebugLog("Training Mode UI loaded.");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -138,7 +138,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("entered training mode UI state from invalid state '%s' (%d)",
+        rage_DebugLog("entered training mode UI state from invalid state '%s' (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -156,7 +156,7 @@ void pongTrainingUIState::onExitState(int nextState) {
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("exiting training mode UI state to invalid state '%s' (%d)",
+        rage_DebugLog("exiting training mode UI state to invalid state '%s' (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }

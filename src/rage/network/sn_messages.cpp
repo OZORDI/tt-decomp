@@ -44,7 +44,7 @@ bool snJoinRequest::Read(netBitBuffer& message) {
         return false;
     }
     const bool isRead = message.ReadU32(&unk, 1);
-    m_unkB0 = unk != 0;
+    m_includesPrivate = unk != 0;
     return isRead;
 }
 
@@ -145,7 +145,7 @@ snNetMsgAddGamer::snNetMsgAddGamer(const snJoinInfo& info) : snMessage(g_snNetMs
 snNetMsgJoinRequest::snNetMsgJoinRequest(const snJoinRequest& request)
     : snMessage(g_snNetMsgJoinRequestType) {
     if (request.m_info.Write(*this) && AppendGamerData(*this, request.m_info.m_data)) {
-        AppendBool(request.m_unkB0);
+        AppendBool(request.m_includesPrivate);
     }
 }
 

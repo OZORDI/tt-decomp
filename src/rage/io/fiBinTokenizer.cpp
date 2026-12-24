@@ -9,7 +9,7 @@
 
 #include "rage/fiStreamBuf.h"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);     // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
 /** Read little-endian values and return how many. @ 0x822E3C68 and 0x822E3CD8 */
 extern "C" std::int32_t fiStreamBuf_ReadShorts(fiStreamBuf* pStream, std::uint16_t* pValues, std::int32_t count);
 extern "C" std::int32_t fiStreamBuf_ReadInts(fiStreamBuf* pStream, std::uint32_t* pValues, std::int32_t count);
@@ -153,7 +153,7 @@ fiAsciiTokenizer* fiTokenizerPair::Start(const char* pFileName, fiStreamBuf* pSt
     char header[0x50];
     constexpr int kHeaderLength = sizeof(kTextHeader) - 1;
     if (fiStreamBuf_Read(pStream, header, kHeaderLength) < 0) {
-        nop_8240E6D0("couldn't get header string");
+        rage_DebugLog("couldn't get header string");
     }
     header[kHeaderLength] = '\0';
 

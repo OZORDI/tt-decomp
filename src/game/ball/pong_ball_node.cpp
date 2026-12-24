@@ -12,6 +12,7 @@
 
 #include "game/data/xml_data_node.hpp"
 #include "game/match/pong_context.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/misc/cm_factory_support.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -39,7 +40,7 @@ extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
-extern uint8_t  lbl_825C5EC8[];                // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
+extern uint8_t  g_cheatStates[];               // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
@@ -47,7 +48,7 @@ extern "C" void rage_free(void* memory);           // @ 0x820C00C0
 extern "C" void* xmlNodeStruct_GetChild(void* registry, uint32_t key);              // @ 0x821DC2A0  data of the level
 struct fiAssetManager;
 extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
-extern void game_3860(void* gameState, int unused, const char* caller);              // @ 0x821D3860  clears the ball prediction
+extern void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)  clears the ball prediction
 struct pongDrawBucketManager;
 extern void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, uint32_t bucketMask);  // @ 0x822278D8
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
@@ -280,7 +281,7 @@ void gmBallNode::Reset() {
     instance->m_bAllowActivation = 1;
     if (instance->m_pAudio != nullptr)
         instance->m_pAudio->m_contactFrame = 0;
-    game_3860(g_pBallPredictManager, 1, "gmBallNode::Reset");
+    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmBallNode::Reset");
 
     m_fadeEnd      = 1.0f;
     m_fadeStart    = 1.0f;
@@ -291,7 +292,7 @@ void gmBallNode::Reset() {
     const gdLevelData* const level = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
     grcEffect::SetGlobalVar(m_ballColorVar, level->m_ballColor);
 
-    const bool isBigBall = IsOfflineMatch() && lbl_825C5EC8[0x30];
+    const bool isBigBall = IsOfflineMatch() && g_cheatStates[0x30];
     g_activeBallNodePtr->SetScale(isBigBall ? 5.0f : 1.0f);  // @ 0x8202C504
 }
 
@@ -370,7 +371,7 @@ void gmBallNode::Update() {
 
     const pongBallInstance* const sounding = BallInstance();
     if (pongBallAudio* const audio = sounding->m_pAudio) {
-        if (audio->m_unk338)
+        if (audio->m_isRollSoundTracked)
             SetSoundPosition(audio->m_rollSound, sounding->Position());
         if (g_ballSoundOffsetEnabled) {
             alignas(16) vec3 position = sounding->Position();
@@ -417,24 +418,24 @@ void gmBallNode::Draw() {
 /** gmBallNode::OnMessage @ 0x82281D10 | size: 0x300 */
 void gmBallNode::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
-    case 0x23:
-    case 0x2803:
-    case 0x2802:
-    case 0x86B:
+    case msgBall::kSetVisible:
+    case msgCS::kSceneBypass:
+    case msgCS::kSceneEnd:
+    case msgGame::kEnterSpectatorMode:
         SetVisible(true);
         break;
-    case 0x24:
-    case 0x2801:
+    case msgBall::kSetInvisible:
+    case msgCS::kSceneStart:
         SetVisible(false);
         break;
-    case 0x81E:
-    case 0x81F:
+    case msgGame::kReadyServeA:
+    case msgGame::kReadyServeB:
         m_resetWhenActive = 1;
         break;
-    case 0x821:
+    case msgGame::kServeHit:
         m_resetWhenActive = 0;
         break;
-    case 0x29: {  // fade to a value in a time
+    case msgBall::kFade: {  // fade to a value in a time
         float value, duration;
         Message_ReadArguments(message, "ff", &value, &duration);
         m_fadeStart = m_fadeValue;
@@ -448,7 +449,7 @@ void gmBallNode::OnMessage(const pongMessage* message) {
         }
         break;
     }
-    case 0x810:
+    case msgGame::kExitLevel:
         Reset();
         break;
     case 1:
@@ -483,7 +484,7 @@ void* gmBallNode::NewInstance() {
 
 /** gmBallNode::SetTrails @ 0x82282010 | size: 0x100 */
 void gmBallNode::SetTrails(int32_t power) {
-    const int32_t look = IsOfflineMatch() && lbl_825C5EC8[0x48] ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
+    const int32_t look = IsOfflineMatch() && g_cheatStates[0x48] ? fxTrailDataMgr::kBallComet : fxTrailDataMgr::kBallNormal;
     for (const uint32_t& trail : m_pTrails) {
         if (trail == 0)
             continue;

@@ -23,12 +23,12 @@ struct NetBallOwner {
         kServeReceived = 2,      // ServeStartedMessage
         kServeAcknowledged = 3,
         kSwingStarted = 4,       // game event 0x380F
-        kUnk5 = 5,               // 0x381A
+        kRemoteSwingStarted = 5,  // 0x381A
         kHitUpdated = 6,         // 0x3810
-        kUnk7 = 7,               // 0x3819
-        kUnk8 = 8,               // 0x3811
+        kRemoteSwingCharging = 7,  // 0x3819
+        kSwingFinalizedSent = 8,  // 0x3811
         kHitAcknowledged = 9,    // the last HitDataMessage of a hit
-        kUnk10 = 10,             // 0x3812
+        kSwingFinalizedReceived = 10,  // 0x3812
         kEventCount = 11,
     };
 

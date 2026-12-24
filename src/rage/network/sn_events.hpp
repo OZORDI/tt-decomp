@@ -309,14 +309,14 @@ struct EvtCreateSucceeded final : snEventType<EvtCreateSucceeded> {
 struct EvtJoin final : snEventType<EvtJoin> {
     static constexpr const char* kName = "EvtJoin";
     EvtJoin(snGamer* gamer, int32_t slotType, bool unk, const netBitBuffer* data)
-        : m_pGamer(gamer), m_slotType(slotType), m_unk7C(unk) {
+        : m_pGamer(gamer), m_slotType(slotType), m_includesPrivate(unk) {
         m_data.Set(data);
     }
 
     snGamer*    m_pGamer;       // +0x0C
     int32_t     m_slotType;     // +0x10  rlSession::SlotType
     snGamerData m_data;         // +0x14
-    uint8_t     m_unk7C : 1;    // +0x7C  bit 7
+    uint8_t     m_includesPrivate : 1;  // +0x7C  bit 7
 };
 
 /** A gamer of another console joins. The host sends this to the guests. */

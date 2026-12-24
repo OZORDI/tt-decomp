@@ -15,7 +15,7 @@
 
 extern "C" void XMemFreeDefault(void* memory, unsigned int flags);   // @ 0x82566C20
 
-extern void rage_debugLog(const void* fmt, ...);                      // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);                      // @ 0x8240E6D0, no-op in the shipped game
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
@@ -97,15 +97,15 @@ void plrPropMgr::LoadPaddle(int slot, int character) {
     GetPaddleName(character, &name);
     char path[0x100];
     snprintf(path, sizeof(path), "%s/%s", "$/resource/props", name);
-    rage_debugLog("\nloading paddle resource '%s' for character '%s'...", name,
+    rage_DebugLog("\nloading paddle resource '%s' for character '%s'...", name,
                   g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][0]);
 
     if (m_paddleCharacters[slot] >= 0) {
         if (m_paddleCharacters[slot] == character) {
-            rage_debugLog("[plrPropMgr] Player=%d: Correct paddle already loaded (charID=%d)", slot, character);
+            rage_DebugLog("[plrPropMgr] Player=%d: Correct paddle already loaded (charID=%d)", slot, character);
             return;
         }
-        rage_debugLog("[plrPropMgr] Player=%d: Unload paddle for charID=%d and load paddle for charID=%d", slot,
+        rage_DebugLog("[plrPropMgr] Player=%d: Unload paddle for charID=%d and load paddle for charID=%d", slot,
                       m_paddleCharacters[slot], character);
         if (m_pPaddles[slot] != nullptr) {
             m_pPaddles[slot]->~pongPaddle();
@@ -118,5 +118,5 @@ void plrPropMgr::LoadPaddle(int slot, int character) {
                                             g_paddleVersion + kPaddleVersion);
     }
     m_paddleCharacters[slot] = character;
-    rage_debugLog("paddle resource load complete");
+    rage_DebugLog("paddle resource load complete");
 }

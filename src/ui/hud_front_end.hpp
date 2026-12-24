@@ -66,7 +66,7 @@ public:
     /** Lets a character disappear. Expanded inline in the original. */
     void HideCharacter(int player) {
         m_fades[player].m_bShown = false;
-        m_fades[player].m_unk08 = true;
+        m_fades[player].m_bHidden = true;
     }
 
     bool HasPageChanged() const { return m_page != m_previousPage; }
@@ -80,8 +80,8 @@ public:
     struct Fade {
         bool m_bShown;                  // +0x00  the first value rises
         float m_alpha;                  // +0x04
-        bool m_unk08;                   // +0x08  the second value rises
-        float m_unk0C;                  // +0x0C
+        bool m_bHidden;                 // +0x08  the second value rises
+        float m_hiddenAmount;           // +0x0C
     };
 
     enum { kGameOptionCount = 11, kAudioOptionCount = 6 };

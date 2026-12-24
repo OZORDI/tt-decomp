@@ -44,11 +44,11 @@ void SetMoverTarget(pongPlayer* player, const vec3& position) {
 }
 
 bool IsIdleInput(pongPlayer* player) {
-    return player->m_creature->m_playMode == 2;
+    return player->m_creature->m_playMode == PLAY_MODE_SERVE;
 }
 
 pongLocomotionController* GetLocomotion(pongPlayer* player) {
-    return player->m_creature->m_animBlock->m_pLocomotion;
+    return player->m_creature->m_blender->m_pLocomotion;
 }
 
 bool HasSameSign(float a, float b) {
@@ -216,7 +216,7 @@ void pongRemotePlayer::SetPlayer(pongPlayer* player) {
 }
 
 bool pongRemotePlayer::IsPreparingServe() const {
-    return m_pPlayer->m_playMode == 2 &&
+    return m_pPlayer->m_playMode == PLAY_MODE_SERVE &&
            (GetMover(m_pPlayer).m_flags & pongMover::kHasTarget) != 0;
 }
 
@@ -225,13 +225,13 @@ void pongRemotePlayer::Update() {
     if (!IsActive()) {
         return;
     }
-    if (m_serve.m_pMessage != nullptr && m_pPlayer->m_playMode == 3) {
+    if (m_serve.m_pMessage != nullptr && m_pPlayer->m_playMode == PLAY_MODE_RESTING) {
         m_serve.m_pMessage->Use();
         m_serve.m_pMessage->ReturnToPool();
         m_serve.m_pMessage = nullptr;
     }
     const int32_t playMode = m_pPlayer->m_playMode;
-    if (playMode != 7 && playMode != 3 && m_move.m_hasTarget) {
+    if (playMode != PLAY_MODE_EMOTE && playMode != PLAY_MODE_RESTING && m_move.m_hasTarget) {
         const vec3& position = InstancePosition(m_pPlayer);
         const bool isReached = m_move.Update(position, !IsPreparingServe());
         if (isReached && GetLocomotion(m_pPlayer)->m_action == 0) {
@@ -250,7 +250,7 @@ void pongRemotePlayer::Reset() {
     m_serve.Reset();
     m_unk168 = false;
     m_unk169 = false;
-    m_unk16A = false;
+    m_isSwingStarted = false;
 }
 
 /** pongRemotePlayer::ServeCallback @ 0x8239CCA8 | size: 0x8 */
@@ -261,25 +261,25 @@ void pongRemotePlayer::ServeCallback(pongRemotePlayer* remotePlayer) {
 /** pongRemotePlayer::StartSwing @ 0x8239CCB0 | size: 0x108 */
 void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarget) {
     netPlayerHitRecord& record = pongnet::PlayerHitRecord(m_pPlayer);
-    m_unk16A = true;
-    m_pPlayer->m_creature->m_unkC4 = 1;
+    m_isSwingStarted = true;
+    m_pPlayer->m_creature->m_isInRally = 1;
     if (record.m_isLockingEnabled) {
         record.m_isLocked = false;
     } else {
-        nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+        rage_DebugLog("Cannot Lock when Unlock is not enabled");
     }
     record.m_hit.m_flags &= static_cast<uint16_t>(~netBallHitData::kUpdateCountMask);
-    m_pPlayer->UpdateOpponentSwingTiming(0.0f, 0.0f);
+    m_pPlayer->SetMoveInput(0.0f, 0.0f);
 
     const uint32_t swingFlags = 0;
     m_pPlayer->m_creature->ProcessSwingDecision(&swingFlags, false, true, &swingTarget);
     SetMoverTarget(m_pPlayer, moveTarget);
     m_pPlayer->m_unk18B8 = 0;
-    m_pPlayer->m_creature->SetSwingActiveState(false);
+    m_pPlayer->m_creature->SetSwingQueued(false);
     if (record.m_isLockingEnabled) {
         record.m_isLocked = true;
     } else {
-        nop_8240E6D0("Cannot Lock when Lock is not enabled");
+        rage_DebugLog("Cannot Lock when Lock is not enabled");
     }
 }
 
@@ -289,13 +289,13 @@ void pongRemotePlayer::SetActive(bool active) {
     if (active) {
         g_pGameData->m_controlModes[m_pPlayer->m_inputSlotIdx] = gdGameData::CONTROL_REMOTE;
         mover.m_flags |= pongMover::kUseRemoteRestMatrix;
-        mover.m_unkE0 = ToGuest(this);
-        mover.m_unkE4 = ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::GetMoveCallback));
+        mover.m_steeringObject = ToGuest(this);
+        mover.m_steeringCallback = ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::GetMoveCallback));
         m_isActive = 1;
     } else {
         mover.m_flags &= static_cast<uint8_t>(~pongMover::kUseRemoteRestMatrix);
-        mover.m_unkE0 = 0;
-        mover.m_unkE4 = 0;
+        mover.m_steeringObject = 0;
+        mover.m_steeringCallback = 0;
         m_isActive = 0;
         RemoveMarker();
     }
@@ -404,7 +404,7 @@ void pongRemotePlayer::PrepareServe(const vec3& position) {
 /** pongRemotePlayer::AbortServe @ 0x8239D588 | size: 0x140 */
 void pongRemotePlayer::AbortServe(const vec3& position) {
     GetMover(m_pPlayer).m_flags &= static_cast<uint8_t>(~pongMover::kHasTarget);
-    pongPlayer_SetPlayMode(m_pPlayer, 2);
+    pongPlayer_SetPlayMode(m_pPlayer, PLAY_MODE_SERVE);
     m_move.Reset();
     m_serve.Reset();
     alignas(16) const vec3 noDirection = {};
@@ -415,7 +415,7 @@ void pongRemotePlayer::AbortServe(const vec3& position) {
 void pongRemotePlayer::EndMove() {
     m_move.Reset();
     if (m_serve.m_isPreparing) {
-        pongPlayer_SetPlayMode(m_pPlayer, 3);
+        pongPlayer_SetPlayMode(m_pPlayer, PLAY_MODE_RESTING);
         GetMover(m_pPlayer).m_flags &= static_cast<uint8_t>(~pongMover::kHasTarget);
         m_serve.m_isPreparing = false;
     }

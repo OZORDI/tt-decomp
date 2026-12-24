@@ -57,7 +57,7 @@ void swfCMD_PlaceObject2::Execute(swfINSTANCE* instance) {
         ? instance->PlaceChild(m_depth, m_clipDepth, g_pSwfFile->m_ppObjects[m_objectId])
         : instance->FindChild(m_depth);
     if (child == nullptr) {
-        rage_debugLog("PlaceObject2 - Inst [%s] missing obj at depth %d?", instance->m_name, m_depth);
+        rage_DebugLog("PlaceObject2 - Inst [%s] missing obj at depth %d?", instance->m_name, m_depth);
         return;
     }
 
@@ -128,14 +128,14 @@ void swfCMD_PlaceObject2ClipEvent::Execute(swfINSTANCE* instance) {
         instance->SetMember(swfVALUE(static_cast<const char*>(m_name)), swfVALUE(child));
         child->m_name = m_name;
     }
-    child->SetEventHandlers(m_unk20, m_pHandlers, m_handlerCount);
+    child->SetEventHandlers(m_eventFlags, m_pHandlers, m_handlerCount);
     child->FireEvent(swfINSTANCE::kEventLoad);
 }
 
 /** swfCMD_PlaceObject2ClipEvent::ExecuteStopped @ 0x824084B0 | size: 0x88 */
 void swfCMD_PlaceObject2ClipEvent::ExecuteStopped(swfINSTANCE* instance) {
     if (swfINSTANCE* const child = instance->FindChild(m_depth)) {
-        child->SetEventHandlers(m_unk20, m_pHandlers, m_handlerCount);
+        child->SetEventHandlers(m_eventFlags, m_pHandlers, m_handlerCount);
         child->FireEvent(swfINSTANCE::kEventEnterFrame);
     }
 }

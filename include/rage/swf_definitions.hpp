@@ -131,7 +131,7 @@ public:
     void ExecuteStopped(swfINSTANCE* instance) override;            // [3] @ 0x824084B0
     const char* GetInstanceName() override { return m_name; }       // [4]
 
-    uint32_t m_unk20;                           // +0x20
+    uint32_t m_eventFlags;                      // +0x20
     int32_t m_handlerCount;                     // +0x24
     swfEVENTHANDLER* m_pHandlers;               // +0x28
     char* m_name;                               // +0x2C

@@ -26,7 +26,7 @@
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
 
-extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
 extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814
@@ -56,7 +56,7 @@ hudFlashBase::hudFlashBase()
       m_pMovieFile(nullptr),
       m_pFlashContext(nullptr) {
     m_sortKey = 0.0f;
-    pongRenderable::m_unk08 = 0;
+    pongRenderable::m_lod = 0;
     m_lightGroup = -1;
 }
 
@@ -153,7 +153,7 @@ void hudFlashBase::Load(int resourceVersion) {
     }
 
     if (m_pFlashContext == nullptr) {
-        rage_debugLog("[hudFlashBase] Could not create a context for flash file %s",
+        rage_DebugLog("[hudFlashBase] Could not create a context for flash file %s",
                       m_pMovieInfo->GetName());
     }
 
@@ -200,7 +200,7 @@ void hudFlashBase::RestartMovie() {
 /** hudFlashBase::Draw @ 0x822EB148 | size: 0xA0 */
 void hudFlashBase::Draw() {
     pongDrawBucketManager* buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
-    if (buckets != nullptr && buckets->m_unk68 == 0) {
+    if (buckets != nullptr && buckets->m_isHudImmediate == 0) {
         PrepareQueuedDraw();
         pongDrawBucket_AddEntry(buckets, static_cast<pongRenderable*>(this), buckets->m_uiBucketMask);
     } else {
@@ -211,7 +211,7 @@ void hudFlashBase::Draw() {
 /** hudFlashBase::GetFlashContext @ 0x822EB1E8 | size: 0x60 */
 rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
     if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
-        rage_debugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
+        rage_DebugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
     }
     return m_pFlashContext;
 }
@@ -219,7 +219,7 @@ rage::swfCONTEXT* hudFlashBase::GetFlashContext() {
 /** hudFlashBase::GetMovieFile @ 0x822EB248 | size: 0x60 */
 rage::swfFILE* hudFlashBase::GetMovieFile() {
     if (GetRenderThread() != nullptr && !g_bNetworkDebugFlag) {
-        rage_debugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
+        rage_DebugLog("[*** FLASHBASE ERROR ***] Updating without grabbing flash sema!");
     }
     return m_pMovieFile;
 }

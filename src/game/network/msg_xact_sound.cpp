@@ -394,7 +394,7 @@ void Sound::Update() {
         if ((event->m_pData->m_header & 0x40000000) != 0) {
             startTime = reference->m_time;
         } else if ((reference->m_flags & 0x40) != 0) {
-            startTime = reference->m_unk18;
+            startTime = reference->m_earlyEndTime;
         }
         if (m_pEngine->m_time - startTime >= event->GetTimeOffset()) {
             event->m_link.Unlink();

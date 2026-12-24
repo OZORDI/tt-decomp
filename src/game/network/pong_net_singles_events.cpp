@@ -5,6 +5,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
 #include "game/network/pong_net_events.hpp"
@@ -15,7 +16,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
 extern float   g_pointEndTimeLeft;     // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
 extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last replay request
@@ -42,49 +43,6 @@ enum GameEvent : uint16_t {
     kBallHitByPlayer1 = 0x0004,
     kBallHit = 0x0021,
     kEndRally = 0x0025,
-    kReadyToServe0 = 0x081E,
-    kReadyToServe1 = 0x081F,
-    kServeLet = 0x0823,
-    kServeFault = 0x0824,
-    kRallyReset = 0x0844,
-    kPostPointExit = 0x0848,
-    kSkipReplay = 0x084D,
-    kEnteringReplay = 0x0850,
-    kUseReadyToServe = 0x0851,
-    kResetClient = 0x0852,
-    kTwoMinuteWarning = 0x0867,
-    kServeHitDone = 0x1015,
-    kServeReady = 0x101B,
-    kExitPostGame = 0x2008,
-    kMatchStats = 0x2022,
-    kRequestData = 0x3808,
-    kServeAbort = 0x380A,
-    kServeStarted = 0x380B,
-    kRemoteServeReady = 0x380C,
-    kJunkSwing = 0x380E,
-    kSwingStarted = 0x380F,
-    kHitUpdated = 0x3810,
-    kUnk3811 = 0x3811,
-    kUnk3812 = 0x3812,
-    kPlayerState = 0x3813,
-    kGetScoreData = 0x3815,      // an id of requested data, see NetDataRequestQueue
-    kGetReplayData = 0x3816,     // the same
-    kGetLogicState = 0x3817,     // the same
-    kUnk3819 = 0x3819,
-    kUnk381A = 0x381A,
-    kUseReceivedHit = 0x381B,
-    kPointDeclared = 0x381E,
-    kPeerLost = 0x3820,
-    kSignalReadyToServe = 0x3823,
-    kResetMatchTime = 0x3824,
-    kLockMatchTime = 0x3825,
-    kUnlockMatchTime = 0x3826,
-    kDataIsReady = 0x382A,
-    kRelayEvent = 0x383D,
-    kRequestReplay = 0x3840,
-    kReplayEmote = 0x3845,
-    kPlayerMoved = 0x384A,
-    kPlayerStopped = 0x384B,
 };
 
 /** Player that the event is about. */
@@ -130,9 +88,9 @@ void SinglesNetworkClient::SendFinalHit(int playerIndex) {
         return;
     }
     m_sentHit.Set(NetworkIndex(playerIndex));
-    nop_8240E6D0("Sending Finalized Ball Hit Data This Frame %d %d %d %s", m_sentHit.m_hit.GameCount(),
-                 m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(),
-                 pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("Sending Finalized Ball Hit Data This Frame %d %d %d %s", m_sentHit.m_hit.GameCount(),
+                  m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(),
+                  pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     SendWithAcknowledgement(m_sentHit, reinterpret_cast<void*>(&OnHitAcknowledged));
 }
 
@@ -144,10 +102,10 @@ void SinglesNetworkClient::SendHitUpdate(int playerIndex) {
     }
     m_sentHit.Set(NetworkIndex(playerIndex));
     const bool isFirst = m_sentHit.m_hit.UpdateCount() == 0;
-    nop_8240E6D0(isFirst ? "Sending Initial Ball Hit Data This Frame %d %d %d %s"
-                         : "Sending Ball Hit Data This Frame %d %d %d %s",
-                 m_sentHit.m_hit.GameCount(), m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(),
-                 pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog(isFirst ? "Sending Initial Ball Hit Data This Frame %d %d %d %s"
+                          : "Sending Ball Hit Data This Frame %d %d %d %s",
+                  m_sentHit.m_hit.GameCount(), m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(),
+                  pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     SendToPeer(m_sentHit, isFirst ? kSendReliable : 0);
 }
 
@@ -174,7 +132,7 @@ void SinglesNetworkClient::SendPlayerStop(int playerIndex) {
     const pongCreature* creature = pongnet::GetCreature(pongnet::FindPlayer(message->m_playerIndex));
     const float* position = creature->m_instance->Position();
     message->m_position = {position[0], position[1], position[2]};
-    message->m_unk21 = pongnet::GetMatchLogicState() == kPostPoint;
+    message->m_placesMarker = pongnet::GetMatchLogicState() == kPostPoint;
     SendToAll(*message, 0);
 }
 
@@ -193,7 +151,7 @@ void SinglesNetworkClient::SendRemoteServeReady(int playerIndex) {
     const PooledMessage<RemoteServeReadyMessage> message;
     const uint16_t ping = GetPing(m_connection);
     message->Set(NetworkIndex(playerIndex), pongnet::GetFrameTime());
-    message->m_unk0C = ping;
+    message->m_pingMs = ping;
     SendToPeer(*message, kSendReliable);
 }
 
@@ -232,58 +190,58 @@ void SinglesNetworkClient::ForgetPeer() {
 /** Events of a player. True if it is one of them. Part of OnEvent. */
 bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
     switch (event.m_id) {
-    case kServeHitDone:
+    case msgPlyr::kBallHitDataDone:
         SendFinalHit(PlayerOf(event));
         return true;
 
-    case kServeReady: {
+    case msgPlyr::kEnterServeReady: {
         const PooledMessage<ServeReadyMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)));
         SendToAll(*message, kSendReliable);
         return true;
     }
-    case kServeAbort: {
+    case msgNet::kServeAbort: {
         const PooledMessage<ServeAbortMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)));
         SendToPeer(*message, kSendReliable | kSendNow);
         SendToSpectators(*message, kSendReliable);
         return true;
     }
-    case kHitUpdated:
+    case msgNet::kSwingCharged:
         SendHitUpdate(PlayerOf(event));
         return true;
 
-    case kPlayerState:
+    case msgNet::kSendPlayerData:
         SendPlayerState(PlayerOf(event));
         return true;
 
-    case kPlayerMoved: {
+    case msgNet::kLocalPlayerMoved: {
         const PooledMessage<PlayerMovementMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)));
         SendToAll(*message, 0);
         return true;
     }
-    case kPlayerStopped:
+    case msgNet::kLocalPlayerStopped:
         SendPlayerStop(PlayerOf(event));
         return true;
 
-    case kServeStarted: {
+    case msgNet::kServeStarted: {
         const PooledMessage<ServeStartedMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)));
         SendWithAcknowledgement(*message, reinterpret_cast<void*>(&OnServeAcknowledged));
         SendToSpectators(*message, kSendReliable);
         return true;
     }
-    case kSwingStarted: {
+    case msgNet::kSwingStarted: {
         m_ballOwner.OnEvent(NetBallOwner::kSwingStarted);
-        nop_8240E6D0("SwingStartedMessage being sent %s",
-                     pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+        rage_DebugLog("SwingStartedMessage being sent %s",
+                      pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
         const PooledMessage<SwingStartedMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)));
         SendToAll(*message, 0);
         return true;
     }
-    case kJunkSwing: {
+    case msgNet::kJunkSwingStarted: {
         const PooledMessage<JunkSwingStartedMessage> message;
         message->m_playerIndex = NetworkIndex(PlayerOf(event));
         message->m_unk09 = 0;
@@ -291,35 +249,35 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
         SendToAll(*message, 0);
         return true;
     }
-    case kReadyToServe0:
+    case msgGame::kReadyServeA:
         SendReadyToServe(0);
         return true;
 
-    case kReadyToServe1:
+    case msgGame::kReadyServeB:
         SendReadyToServe(1);
         return true;
 
-    case kRemoteServeReady:
+    case msgNet::kServeStartedResponse:
         SendRemoteServeReady(PlayerOf(event));
         return true;
 
-    case kUnk3811:
-        m_ballOwner.OnEvent(NetBallOwner::kUnk8);
+    case msgNet::kSentSwingFinalized:
+        m_ballOwner.OnEvent(NetBallOwner::kSwingFinalizedSent);
         return true;
 
-    case kUnk3812:
-        m_ballOwner.OnEvent(NetBallOwner::kUnk10);
+    case msgNet::kReceivedSwingFinalized:
+        m_ballOwner.OnEvent(NetBallOwner::kSwingFinalizedReceived);
         return true;
 
-    case kUnk3819:
-        m_ballOwner.OnEvent(NetBallOwner::kUnk7);
+    case msgNet::kRemoteSwingCharging:
+        m_ballOwner.OnEvent(NetBallOwner::kRemoteSwingCharging);
         return true;
 
-    case kUnk381A:
-        m_ballOwner.OnEvent(NetBallOwner::kUnk5);
+    case msgNet::kRemoteStartSwing:
+        m_ballOwner.OnEvent(NetBallOwner::kRemoteSwingStarted);
         return true;
 
-    case kUseReceivedHit:
+    case msgNet::kMergeIncoming:
         UseReceivedHit(PlayerOf(event));
         return true;
 
@@ -331,20 +289,20 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
 /** Events of the match. True if it is one of them. Part of OnEvent. */
 bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
     switch (event.m_id) {
-    case kRequestData: {
+    case msgNet::kRequestData: {
         const PooledMessage<DataRequestMessage> message;
         message->m_time = pongnet::GetFrameTime();
-        message->m_unk08 = static_cast<int16_t>(event.GetArgument());
+        message->m_dataId = static_cast<int16_t>(event.GetArgument());
         SendToPeer(*message, kSendReliable | kSendNow);
         return true;
     }
-    case kSkipReplay: {
+    case msgGame::kRequestReplayBypass: {
         // The original does not set the time of the message.
         const PooledMessage<SkipReplayMessage> message;
         SendToAll(*message, kSendReliable);
         return true;
     }
-    case kRallyReset:
+    case msgGame::kEnterPrePreServe:
         PongNet::Get()->RemovePendingTerminateRally();
         ResetHits();
         return true;
@@ -354,37 +312,37 @@ bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
         PongNet::Get()->RemovePendingTerminateRally();
         return true;
 
-    case kPointDeclared: {
+    case msgNet::kPointDeclared: {
         PongNet::Get()->RemovePendingTerminateRally();
         const PooledMessage<PointDeclaredMessage> message;
-        message->m_unk08 = static_cast<uint16_t>(event.GetArgument());
+        message->m_pointMessage = static_cast<uint16_t>(event.GetArgument());
         SendToPeer(*message, kSendReliable);
         return true;
     }
-    case kSignalReadyToServe: {
+    case msgNet::kPostSignalReadyToServeMessage: {
         pongnet::RemovePendingReadyToServe(pongnet::GetClock(), false);
         SignalReadyToServeMessage* message = SignalReadyToServeMessage::Allocate();
         message->Set(static_cast<uint8_t>(event.GetArgument()));
-        message->m_time = FLT_MAX;   // waits for kUseReadyToServe
+        message->m_time = FLT_MAX;   // waits for msgGame::kExitReplayState
         pongnet::GetClock()->Add(message);
         return true;
     }
-    case kUseReadyToServe:
+    case msgGame::kExitReplayState:
         pongnet::RemovePendingReadyToServe(pongnet::GetClock(), true);
         return true;
 
-    case kRelayEvent:
+    case msgNet::kNetRebroadcast_ii:
         RelayGameEvent(event);
         return true;
 
-    case kRequestReplay: {
+    case msgNet::kUserReplayEnabled: {
         g_replayRequestTime = pongnet::GetFrameTime();
         // The original does not set the time of the message.
         const PooledMessage<UserRequestReplayMessage> message;
         SendToAll(*message, kSendReliable);
         return true;
     }
-    case kPeerLost:
+    case msgNet::kOpponentForfeit:
         ForgetPeer();
         return true;
 
@@ -470,16 +428,16 @@ bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
     case kBallHit:
         SendBallHit(event);
         break;
-    case kReplayEmote:
+    case msgNet::kNotifyEmoteReplayBehavior:
         SendReplayEmote(event);
         break;
     case kEndRally:
         EndRallyLater();
         break;
-    case kResetClient:
+    case msgGame::kEnterPostMatch:
         Reset();
         break;
-    case kResetMatchTime:
+    case msgNet::kResetMatchTimer:
         ResetMatchTime();
         if (event.GetArgument() != 0) {
             LockMatchTime();
@@ -487,10 +445,10 @@ bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
             UnlockMatchTime();
         }
         break;
-    case kUnlockMatchTime:
+    case msgNet::kUnlockMatchTimer:
         UnlockMatchTime();
         break;
-    case kLockMatchTime:
+    case msgNet::kLockMatchTimer:
         LockMatchTime();
         break;
     case kUnk0001:
@@ -510,11 +468,11 @@ bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
 bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
     const bool hasSpectators = m_spectators.m_count != 0;
     switch (event.m_id) {
-    case kRallyReset:
+    case msgGame::kEnterPrePreServe:
         pongnet::GetBallHitManager()->Reset();
         return true;
 
-    case kServeFault:
+    case msgGame::kServeFault:
         if (hasSpectators) {
             const PooledMessage<ServeFaultMessage> message;
             message->Set(static_cast<uint8_t>(event.GetArgument()));
@@ -522,7 +480,7 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
         }
         return true;
 
-    case kServeLet:
+    case msgGame::kServeLet:
         if (hasSpectators) {
             const PooledMessage<ServeLetMessage> message;
             message->Set(static_cast<int8_t>(PlayerOf(event)));
@@ -530,7 +488,7 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
         }
         return true;
 
-    case kExitPostGame:
+    case msgUI::kPostGameUIEnd:
         if (hasSpectators) {
             const PooledMessage<ExitPostGameMessage> message;
             message->m_time = pongnet::GetFrameTime();
@@ -538,16 +496,16 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
         }
         return true;
 
-    case kPostPointExit:
+    case msgGame::kExitPostPoint:
         if (hasSpectators) {
             const PooledMessage<PostPointExitMessage> message;
-            message->m_unk08 = event.GetArgument() != 0;
+            message->m_isSwipeWanted = event.GetArgument() != 0;
             message->m_time = pongnet::GetFrameTime();
             SendToSpectators(*message, 0);
         }
         return true;
 
-    case kTwoMinuteWarning:
+    case msgGame::kTwoMinuteWarning:
         if (hasSpectators) {
             const PooledMessage<TwoMinuteWarningMessage> message;
             message->m_time = pongnet::GetFrameTime();
@@ -555,7 +513,7 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
         }
         return true;
 
-    case kEnteringReplay:
+    case msgGame::kEnterReplayState:
         if (hasSpectators) {
             const PooledMessage<EnteringReplayMessage> message;
             message->m_time = pongnet::GetFrameTime();
@@ -563,7 +521,7 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
         }
         return true;
 
-    case kMatchStats:
+    case msgUI::kStatsMatchUpdated:
         if (hasSpectators) {
             const PooledMessage<MatchStatsMessage> message;
             message->SetFromLocalStats();
@@ -583,13 +541,13 @@ template <class Block>
 void SinglesNetworkClient::AnswerDataRequest(const Block& block) {
     m_dataRequests.m_block.Clear();
     m_dataRequests.m_block.Append(block);
-    pongnet::PostEvent(kDataIsReady, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kSendQueryResponse, pongnet::kEvent40);
 }
 
 /** SinglesNetworkClient::OnDataEvent @ 0x82393B58 | size: 0x2F0 */
 bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
     switch (event.m_id) {
-    case kGetScoreData: {
+    case msgNet::kScoreDataQuery: {
         // The players are the other way round on the other machine.
         ScoreData info;
         const int32_t value = pongnet::GetMatch()->m_pointWinner;
@@ -601,11 +559,11 @@ bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
         AnswerDataRequest(info);
         return true;
     }
-    case kGetLogicState:
+    case msgNet::kSinglesStateDataQuery:
         AnswerDataRequest(m_pGameLogic->m_currentState);
         return true;
 
-    case kGetReplayData: {
+    case msgNet::kReplayStateQuery: {
         ReplayData info;
         info.m_requestTime = g_replayRequestTime;
         info.m_hasRequest = g_replayRequestTime != FLT_MAX;
@@ -613,7 +571,7 @@ bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
         AnswerDataRequest(info);
         return true;
     }
-    case kDataIsReady:
+    case msgNet::kSendQueryResponse:
         pongnet::SendRequestedData(m_dataRequests);
         return true;
 

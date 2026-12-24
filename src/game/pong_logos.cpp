@@ -50,15 +50,15 @@ const char* pongLogosState::GetName() const {
 /** pongLogosState::Init @ 0x82306DB8 | size: 0xEC */
 void pongLogosState::Init() {
     m_pContext = new pongLogosContext(this);
-    rage_debugLog("Loading logos screen...");
+    rage_DebugLog("Loading logos screen...");
     m_pContext->m_pHud = new hudLogosScreen;
-    rage_debugLog("Logos screen loaded");
+    rage_DebugLog("Logos screen loaded");
 }
 
 /** pongLogosState::onEnterState @ 0x82306F18 | size: 0xC0 */
 void pongLogosState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_BOOT) {
-        rage_debugLog("entered logos state from invalid state %s (%d)",
+        rage_DebugLog("entered logos state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
@@ -73,7 +73,7 @@ void pongLogosState::onEnterState(int previousState) {
 /** pongLogosState::onExitState @ 0x82306FD8 | size: 0x94 */
 void pongLogosState::onExitState(int nextState) {
     if (nextState != GAME_STATE_LEGALS) {
-        rage_debugLog("exiting logos state to invalid state %s (%d)",
+        rage_DebugLog("exiting logos state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }

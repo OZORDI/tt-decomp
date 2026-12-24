@@ -11,7 +11,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);              // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);              // @ 0x8240E6D0
 extern "C" int _stricmp(const char* left, const char* right);       // @ 0x82433A40
 void phNormalizePath(char* out, const char* path, int size);        // @ 0x820F0908
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                   // @ 0x822E5CC8
@@ -250,7 +250,7 @@ void phMaterialMgrImpl::Load(int extraCount) {
                 LoadFile(pStream, name);
                 fiStreamBuf_Close(pStream);
             } else {
-                nop_8240E6D0("Material file %s.mtl in materials.list but not found in the directory.", name);
+                rage_DebugLog("Material file %s.mtl in materials.list but not found in the directory.", name);
             }
         }
         fiStreamBuf_Close(pList);

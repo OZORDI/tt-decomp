@@ -41,8 +41,8 @@ extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is re
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
-void game_3860(void* gameState, int unused, const char* caller);                // @ 0x821D3860
-extern "C" void nop_8240E6D0(const char* format, ...);      // debug text, compiled out
+void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
+extern "C" void rage_DebugLog(const char* format, ...);      // debug text, compiled out
 
 namespace matchLogic {
 
@@ -73,9 +73,9 @@ inline const pongBallInstance* GetBall() {
     return *g_gameBallStatePtr;
 }
 /** Marks the sounds of the ball for the time from the serve to the end of statePostPoint. */
-inline void SetBallAudioUnk338(bool value) {
+inline void TrackRollSound(bool value) {
     if (pongBallAudio* const audio = GetBall()->m_pAudio) {
-        audio->m_unk338 = value;
+        audio->m_isRollSoundTracked = value;
     }
 }
 /** The effects that are switched off outside a match. */
@@ -99,8 +99,8 @@ inline bool IsOwnPaddle(uint16_t message, int32_t hitter) {
 /** Forgets that the replay was asked for. */
 inline void CancelReplayRequests() {
     gdReplayMgr* const pReplay = GetReplay();
-    pReplay->m_unk68CFD = false;
-    pReplay->m_unk68CFC = false;
+    pReplay->m_isReplayRequested = false;
+    pReplay->m_isReplayDue = false;
     pReplay->m_unk68CFB = false;
     pReplay->UpdateReplayDecision();
 }
@@ -114,8 +114,8 @@ inline void StartReplay() {
         replaySegment* const pLast = &(*pReplay->m_pSegments)[0] + (count - 1);
         static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pCinematics->FindReplayStart(&pLast->m_start);
     }
-    if (pReplay->m_unk68CFC) {
-        pReplay->m_unk68D00 = g_pStatsMgr->m_pointWinner;
+    if (pReplay->m_isReplayDue) {
+        pReplay->m_replayPlayer = g_pStatsMgr->m_pointWinner;
     }
     pReplay->UpdateReplayDecision();
     if (GetReplay()->m_isInitialized) {

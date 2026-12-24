@@ -9,6 +9,7 @@
 #include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "pong_hit_timing.hpp"
 #include "pong_player_internal.hpp"
@@ -78,7 +79,7 @@ void SetVisible(pongPlayer* player, bool isVisible) {
     creature->m_isVisible = isVisible;
     if (g_optionNoPlayerDraw.IsSet())
         creature->m_isVisible = 0;
-    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = isVisible;
+    static_cast<pongPaddle*>(player->m_pPaddle)->m_isVisible = isVisible;
 }
 
 /** Puts the body to where its physics instance is. */
@@ -96,9 +97,9 @@ void HandleNewPoint(pongPlayer* player, int32_t server) {
     if (player->m_inputSlotIdx == server)
         pongPlayer_EnterServeMode(player);
     else
-        player->InitMovementAndContact();
+        player->WalkToRestPosition();
     if (IsRemote(player)) {
-        player->m_pMessageHandler->m_unk16B = true;
+        player->m_pMessageHandler->m_isMoveEnabled = true;
         player->m_pMessageHandler->RemoveMarker();
     }
     PlaceAtInstance(player);
@@ -111,12 +112,12 @@ void HandleMeterReset(pongPlayer* player) {
     SwingLogic(player)->Reset();
     player->m_bNetDirtyEnabled = wasTracking;
 
-    player->m_unk1954 = 0.0f;
-    player->m_unk1964 = 0.0f;
-    player->m_unk195C = 0;
-    player->m_unk195D = 0;
-    player->m_unk1958 = 0.33f;  // @ 0x825C76F4
-    player->m_unk1960 = 0.33f;
+    player->m_intensity = 0.0f;
+    player->m_settledIntensity = 0.0f;
+    player->m_isIntensityRising = 0;
+    player->m_isIntensityFalling = 0;
+    player->m_intensityGhost = 0.33f;  // @ 0x825C76F4
+    player->m_targetIntensity = 0.33f;
     g_pGameData->ResetOnFire(player->m_inputSlotIdx);
     g_useDebugRestMatrix = 0;
 }
@@ -124,15 +125,15 @@ void HandleMeterReset(pongPlayer* player) {
 void HandleMatchStart(pongPlayer* player) {
     pongPlayer_Reset(player, false);
     if (IsRemote(player))
-        player->m_pMessageHandler->m_unk16B = false;
+        player->m_pMessageHandler->m_isMoveEnabled = false;
 
     gdGameData* const slots = MatchSlots();
     if (!g_pGameData->IsOnlineMatch() && slots->m_trainingType <= 0
-        && slots->m_gameType == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
-        if (slots->m_controlModes[player->m_inputSlotIdx] == 1)
-            slots->m_unk159 = 1;
+        && slots->m_gameType == 1 && g_cheatStates[CHEAT_AI_BATTLE].m_bEntered) {
+        if (slots->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN)
+            slots->m_bAIBattle = 1;
     } else {
-        slots->m_unk159 = 0;
+        slots->m_bAIBattle = 0;
     }
 }
 
@@ -151,20 +152,20 @@ void HandleTimingReset(pongPlayer* player) {
 
 /** Only the first player is shown at first. */
 void HandleEntrance(pongPlayer* player) {
-    player->m_unk196C = 0;
+    player->m_isPointOver = 0;
     if (player->m_inputSlotIdx == 0) {
         pongPlayer_Reset(player, false);
-        player->InitMovementAndContact();
+        player->WalkToRestPosition();
         SetVisible(player, true);
         PlaceAtInstance(player);
-        if (!MatchSlots()->m_unk40[player->m_inputSlotIdx])
+        if (!MatchSlots()->m_bFarSide[player->m_inputSlotIdx])
             player->ResetServePosition();
     } else {
         SetVisible(player, false);
-        if (MatchSlots()->m_unk40[player->m_inputSlotIdx])
+        if (MatchSlots()->m_bFarSide[player->m_inputSlotIdx])
             player->ResetServePosition();
     }
-    player->m_unk1DE = 1;
+    player->m_isInSwPInit = 1;
 }
 
 /** The replay goes to the time of its last entry. */
@@ -188,20 +189,20 @@ void HandleReplayStart(pongPlayer* player) {
 
 void HandleOwnHit(pongPlayer* player) {
     pongPlayer_HitBall(player);
-    pongPlayer_SetPlayMode(player, 5);
+    pongPlayer_SetPlayMode(player, PLAY_MODE_AFTER_HIT);
     player->m_pSwingTracker->StopVibration();
-    player->m_unk196C = 0;
-    player->m_unk19D8 = 0;
-    player->m_unk19D7 = 0;
-    nop_8240E6D0("Unlocked swing Input for player %d because he hit the ball", player->m_inputSlotIdx);
-    player->m_unk19E0 = 1;
+    player->m_isPointOver = 0;
+    player->m_isSwingInputLocked = 0;
+    player->m_isChoosingSwingType = 0;
+    rage_DebugLog("Unlocked swing Input for player %d because he hit the ball", player->m_inputSlotIdx);
+    player->m_hasHitInSwing = 1;
 
     const int32_t slot = g_currentInputSlot;
     if (!IsServe(slot))
         return;
-    if (g_pBallPredictManager->GetCorrectedPath()->FindFirstUnk09(0) >= 0)
-        ShotEntry(slot)->m_unk160 = 1;
-    player->m_unk1988 = 0;
+    if (g_pBallPredictManager->GetCorrectedPath()->FindFirstNetHit(0) >= 0)
+        ShotEntry(slot)->m_isNetHit = 1;
+    player->m_isAutoServing = 0;
 }
 
 float Above(float value) { return value > 0.0f ? value : 0.0f; }
@@ -212,7 +213,7 @@ void HandleOpponentHit(pongPlayer* player) {
     if (IsComputerControlled(player)) {
         aiPlayer* const ai = player->m_pActionState;
         if (!IsServe(player->m_inputSlotIdx))
-            ai->m_unk4E0 = 1;
+            ai->m_hasOpponentHit = 1;
         const pongPlayer* const opponent = reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0));
         const vec3& spin = ShotEntry(opponent->m_inputSlotIdx)->m_spinAxis;
         const float right = Above(spin.x), left = Below(spin.x);
@@ -221,16 +222,16 @@ void HandleOpponentHit(pongPlayer* player) {
         ai->m_incomingSpin[1] = std::fabs(up) > std::fabs(down) ? up : down * -1.0f;
         ai->m_incomingSpin[2] = 0.0f;
     }
-    pongPlayer_SetPlayMode(player, 1);
-    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 1)
+    pongPlayer_SetPlayMode(player, PLAY_MODE_RALLY);
+    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN)
         pongPlayer_SetOpponentUnk86(player, 0);
-    player->m_unk196C = 0;
+    player->m_isPointOver = 0;
 }
 
 /** Bright trails behind the racket for the strong swings. */
 void HandleSwingStart(pongPlayer* player) {
     const int32_t type = ShotEntry(player->m_inputSlotIdx)->m_swingType;
-    player->m_unk18AC = static_cast<uint32_t>(type);
+    player->m_trailSwingType = static_cast<uint32_t>(type);
     float lengthScale = 1.0f;
     float alpha = 1.0f;
     if (type == 8) {
@@ -250,29 +251,29 @@ void HandleSwingStart(pongPlayer* player) {
 
 /** The clip of the serve started: tells when it meets the ball. */
 void HandleServeClip(pongPlayer* player) {
-    const pongPlayerState* const blender = player->m_creature->m_animBlock;
-    const pongRecoveryState* const serve = blender->m_pRecoveryState;
-    const void* const action = serve->m_pFollowAction;
+    const pongBlender* const blender = player->m_creature->m_blender;
+    const pcrServeBlenderLayout* const serve = blender->m_pServeBlender;
+    const void* const action = serve->m_pServe;
     const float contactTime = static_cast<float>(static_cast<double>(FieldAt<int32_t>(action, 0x1C))) * 0.033333335f;
     ShotEntry(player->m_inputSlotIdx)->m_hitElapsedTime = serve->m_startTime + contactTime;
 
-    if (blender->m_unk084) {
+    if (blender->m_faceBlender) {
         const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
-        const AnimClip* const clip = GuestPtr<pcrSwingBlend>(stacks[serve->m_transformIndex])->GetHeaviestClip();
-        GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)->StartServe(ReadGuestPtr<char>(clip, 0x20));
+        const AnimClip* const clip = GuestPtr<pcrSwingBlend>(stacks[serve->m_blend])->GetHeaviestClip();
+        GuestPtr<pcrFaceAnimBlender>(blender->m_faceBlender)->StartServe(ReadGuestPtr<char>(clip, 0x20));
     }
 }
 
 void HandleSwingAnimDone(pongPlayer* player) {
-    ShotEntry(player->m_inputSlotIdx)->m_unk0D0 = 0;
+    ShotEntry(player->m_inputSlotIdx)->m_swingState = 0;
     player->m_pSwingTracker->StopVibration();
-    player->UpdateCreatureSlotAnims(1);
-    if (!player->m_unk19E0) {
-        player->m_unk19D8 = 0;
-        player->m_unk19D7 = 0;
-        nop_8240E6D0("Unlocked swing Input for player %d because of message kSwingAnimDone", player->m_inputSlotIdx);
+    player->EndTrails(1);
+    if (!player->m_hasHitInSwing) {
+        player->m_isSwingInputLocked = 0;
+        player->m_isChoosingSwingType = 0;
+        rage_DebugLog("Unlocked swing Input for player %d because of message kSwingAnimDone", player->m_inputSlotIdx);
     }
-    player->m_unk19E0 = 0;
+    player->m_hasHitInSwing = 0;
 }
 
 // ── End of a point ──────────────────────────────────────────────────────────
@@ -283,14 +284,14 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
         g_useDebugRestMatrix = 1;
     if (IsComputerControlled(player)) {
         aiPlayer* const ai = player->m_pActionState;
-        ai->m_unk750 = isMessage823 ? ai->m_unk750 + 1 : 0;
+        ai->m_serveLetCount = isMessage823 ? ai->m_serveLetCount + 1 : 0;
     }
 
-    pcrFaceAnimBlender_StartPostPoint(player->m_creature->m_animBlock);
-    player->m_creature->m_unkE7 = 1;
-    player->UpdateCreatureSlotAnims(1);
+    pcrFaceAnimBlender_StartPostPoint(player->m_creature->m_blender);
+    player->m_creature->m_isPointOver = 1;
+    player->EndTrails(1);
     player->m_pSwingTracker->StopVibration();
-    pongPlayer_SetPlayMode(player, 0);
+    pongPlayer_SetPlayMode(player, PLAY_MODE_NONE);
     pongPlayer_ShowAccessories(player, 0);
 
     plrSwingLogic* const logic = SwingLogic(player);
@@ -298,24 +299,24 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
         if (IsComputerControlled(player) && static_cast<const MatchScore*>(g_pMatchData)->m_rallyCount > 1) {
             aiShotMemory& memory = player->m_pActionState->m_memory;
             const aiShotMemory::Entry* const entry = memory.AddPosition(player->m_inputSlotIdx);
-            if (!entry->m_unk4D) {
+            if (!entry->m_isEmpty) {
                 if (entry->m_kind == aiShotMemory::KIND_POSITION)
                     memory.LearnFromPosition(entry);
                 else if (entry->m_kind == aiShotMemory::KIND_SHOT)
                     memory.LearnFromShot(entry);
             }
         }
-        const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_unkAC[player->m_inputSlotIdx];
+        const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
         if (columns[0].m_isSet || columns[1].m_isSet || columns[2].m_isSet) {
-            logic->LowerValueA(kPriceOfLostPoint);
-            logic->RequestCommit(true);
+            logic->LowerFocusMeter(kPriceOfLostPoint);
+            logic->SettleGhost(true);
         }
-        player->m_unk1960 = player->m_unk1964;
+        player->m_targetIntensity = player->m_settledIntensity;
     }
-    logic->RequestCommit(true);
-    if (player->m_unk1D4 == 0)
-        logic->StepCommit();
-    player->m_unk196C = 1;
+    logic->SettleGhost(true);
+    if (player->m_isRemote == 0)
+        logic->StepSettling();
+    player->m_isPointOver = 1;
 }
 
 // ── Others ──────────────────────────────────────────────────────────────────
@@ -337,17 +338,18 @@ void HandlePlace(pongPlayer* player, const pongMessage* message) {
 void HandleServeMeterSide(pongPlayer* player, const pongMessage* message) {
     const int32_t slot = player->m_inputSlotIdx;
     ShotEntry(slot)->m_isServeMeterLeft = IntArgument(message) == 1;
-    player->m_unk18FC = 1;
-    if ((MatchSlots()->m_controlModes[slot] == 1 || g_optionServeMeter.IsSet()) && IsAbout(message, player)
+    player->m_isServeMeterSideKnown = 1;
+    if ((MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_HUMAN || g_optionServeMeter.IsSet())
+            && IsAbout(message, player)
         && !IsRemote(player))
-        PostGameMessage(0x862, 0x40, 0, nullptr);
+        PostGameMessage(msgGame::kStartServeMeter, 0x40, 0, nullptr);
 }
 
 /** The player of another machine has left: a person here takes over. */
 void HandlePlayerLeft(pongPlayer* player, const pongMessage* message) {
     if (IsAbout(message, player)) {
-        MatchSlots()->m_controlModes[player->m_inputSlotIdx] = 1;
-        player->m_unk1D4 = 0;
+        MatchSlots()->m_controlModes[player->m_inputSlotIdx] = gdGameData::CONTROL_HUMAN;
+        player->m_isRemote = 0;
         player->m_pMessageHandler->SetActive(false);
     }
     SetVisible(player, false);
@@ -365,54 +367,54 @@ void HandlePlayerLeft(pongPlayer* player, const pongMessage* message) {
 void pongPlayer_Process(void* sink, const pongMessage* message) {
     pongPlayer* const player = reinterpret_cast<pongPlayer*>(static_cast<uint8_t*>(sink) - 4);
     if (!player->m_bActivated) {
-        nop_8240E6D0("pongPlayer::Process() - player is not active");
+        rage_DebugLog("pongPlayer::Process() - player is not active");
         return;
     }
     const int32_t slot = player->m_inputSlotIdx;
     pongCreature* const creature = player->m_creature;
-    const bool isHere = player->m_unk1D4 == 0;
+    const bool isHere = player->m_isRemote == 0;
 
     switch (message->m_id) {
     // Points and games.
-    case 0x81E: HandleNewPoint(player, 0); break;
-    case 0x81F: HandleNewPoint(player, 1); break;
-    case 0x841: HandleMeterReset(player); break;
-    case 0x840:
-    case 0x80C:
+    case msgGame::kReadyServeA: HandleNewPoint(player, 0); break;
+    case msgGame::kReadyServeB: HandleNewPoint(player, 1); break;
+    case msgGame::kEnterPreGame: HandleMeterReset(player); break;
+    case msgGame::kEnterPreMatch:
+    case msgGame::kExitGameState:
         SwingLogic(player)->Reset();
-        player->m_unk19F2 = 0;
+        player->m_isRemotePosUpdateEnabled = 0;
         break;
-    case 0x83F: HandleMatchStart(player); break;
-    case 0x844: HandleTimingReset(player); break;
-    case 0x845: player->m_unk18F8 = g_gameTime; break;
-    case 0x837:
+    case msgGame::kEnterInit: HandleMatchStart(player); break;
+    case msgGame::kEnterPrePreServe: HandleTimingReset(player); break;
+    case msgGame::kEnterPreServe: player->m_preServeStartTime = g_gameTime; break;
+    case msgGame::kEnterSTInit:
         pongPlayer_Reset(player, false);
         SetVisible(player, false);
         player->m_unk018 = 1;
         break;
-    case 0x839:
-    case 0x818:
+    case msgGame::kEnterCSTInit:
+    case msgGame::kLoadingStateDone:
         pongPlayer_Reset(player, false);
         break;
-    case 0x83B: HandleEntrance(player); break;
-    case 0x83C: player->m_unk1DE = 0; break;
-    case 0x83D:
+    case msgGame::kEnterSwPInit: HandleEntrance(player); break;
+    case msgGame::kEnterSwPAim: player->m_isInSwPInit = 0; break;
+    case msgGame::kEnterSwPShoot:
         if (slot == 0)
-            pongPlayer_SetPlayMode(player, 1);
+            pongPlayer_SetPlayMode(player, PLAY_MODE_RALLY);
         break;
-    case 0x83E:
+    case msgGame::kEnterSwPPostPoint:
         if (slot == 0)
-            player->InitMovementAndContact();
+            player->WalkToRestPosition();
         break;
-    case 0x83A:
+    case msgGame::kEnterNRInit:
         pongPlayer_Reset(player, false);
         player->m_pMessageHandler->SetActive(true);
         break;
 
     // Replays.
-    case 0x849: creature->ReplayStarting(false); break;
-    case 0x84A: HandleReplayStart(player); break;
-    case 0x84B: {
+    case msgGame::kEnterReplay: creature->ReplayStarting(false); break;
+    case msgGame::kRestartReplay: HandleReplayStart(player); break;
+    case msgGame::kExitReplay: {
         gdCharEmotionManager::Player& emotion = g_pCharEmotionManager->m_players[slot];
         emotion.m_sweat = emotion.m_sweatBeforeReplay;
         break;
@@ -426,116 +428,116 @@ void pongPlayer_Process(void* sink, const pongMessage* message) {
         else if (slot == 4 - message->m_id)
             HandleOpponentHit(player);
         break;
-    case 0x81C:
-    case 0x81D:
+    case msgGame::kShotChange:
+    case msgGame::kCamSwitchSides:
         player->UpdateAlpha();
         break;
-    case 0x824:
+    case msgGame::kServeFault:
         if (IntArgument(message) == 1 && g_currentInputSlot == slot) {
-            SwingLogic(player)->LowerValueA(kPriceOf824);
-            SwingLogic(player)->RequestCommit(true);
+            SwingLogic(player)->LowerFocusMeter(kPriceOf824);
+            SwingLogic(player)->SettleGhost(true);
         }
         if (isHere)
-            SwingLogic(player)->StepCommit();
+            SwingLogic(player)->StepSettling();
         break;
-    case 0x823: HandlePointEnd(player, true, false); break;
-    case 0x82D: HandlePointEnd(player, false, slot == 1); break;
-    case 0x82E: HandlePointEnd(player, false, slot == 0); break;
+    case msgGame::kServeLet: HandlePointEnd(player, true, false); break;
+    case msgGame::kPointScoredA: HandlePointEnd(player, false, slot == 1); break;
+    case msgGame::kPointScoredB: HandlePointEnd(player, false, slot == 0); break;
     case 1:
     case 2:
         if (g_currentInputSlot == 2 - message->m_id && slot == g_currentInputSlot && isHere)
-            SwingLogic(player)->StepCommit();
+            SwingLogic(player)->StepSettling();
         break;
 
     // Swings and serves.
-    case 0x1008:
+    case msgPlyr::kSwingAnimStart:
         if (IsAbout(message, player))
             HandleSwingStart(player);
         break;
-    case 0x1009:
-    case 0x100C:
-        if (IsAbout(message, player) && !IsRemote(player) && !player->m_unk196C) {
+    case msgPlyr::kSwingAnimSwing:
+    case msgPlyr::kSwingMiss:
+        if (IsAbout(message, player) && !IsRemote(player) && !player->m_isPointOver) {
             pongPlayer_FinalizeSwing(player);
-            if (message->m_id == 0x100C)
+            if (message->m_id == msgPlyr::kSwingMiss)
                 pongPlayer_ShowAccessories(player, 0);
         }
         break;
-    case 0x1004:
+    case msgPlyr::kServeAnimStart:
         if (IsAbout(message, player))
             HandleServeClip(player);
         break;
-    case 0x820: {
+    case msgGame::kServeToss: {
         const uint8_t isServer = IsAbout(message, player);
-        player->m_unk18CA = isServer;
+        player->m_isServeTossed = isServer;
         static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isTossing[slot] = isServer;
         break;
     }
-    case 0x821:  // the ball of a serve was hit
-        player->m_unk18CA = 0;
-        MatchSlots()->m_unk120[slot] = 0;
+    case msgGame::kServeHit:  // the ball of a serve was hit
+        player->m_isServeTossed = 0;
+        MatchSlots()->m_bGotOnFire[slot] = 0;
         break;
-    case 0x100B:
+    case msgPlyr::kSwingAnimDone:
         if (IsAbout(message, player))
             HandleSwingAnimDone(player);
         break;
-    case 0x1014:
+    case msgPlyr::kJunkSwingAnimDone:
         player->m_creature->m_mover->m_flags |= 1;
         break;
-    case 0x100A:
+    case msgPlyr::kSwingAnimContact:
         if (IsAbout(message, player))
-            player->UpdateCreatureSlotAnims(0);
+            player->EndTrails(0);
         break;
-    case 0x3844:  // see pongPlayer_StartSwing
-        ShotEntry(slot)->m_unk0D0 = IsAbout(message, player) ? 1 : 0;
+    case msgNet::kStartCharging:  // see pongPlayer_StartSwing
+        ShotEntry(slot)->m_swingState = IsAbout(message, player) ? 1 : 0;
         break;
-    case 0x101B: HandleServeMeterSide(player, message); break;
-    case 0x101F:
-        if (player->m_playMode == 3 && !player->m_unk196D) {
-            player->m_unk196D = 1;
+    case msgPlyr::kEnterServeReady: HandleServeMeterSide(player, message); break;
+    case msgPlyr::kServeReallyReady:
+        if (player->m_playMode == PLAY_MODE_RESTING && !player->m_isServeReady) {
+            player->m_isServeReady = 1;
             if (isHere || !g_pGameData->IsOnlineMatch())
                 ShotEntry(slot)->m_flags |= 0x2000;
         }
         break;
 
     // Emotions between the points: play mode 7.
-    case 0x2801: pongPlayer_SetPlayMode(player, 7); break;
-    case 0x2805:
-        if (player->m_playMode == 7 && IsAbout(message, player))
+    case msgCS::kSceneStart: pongPlayer_SetPlayMode(player, PLAY_MODE_EMOTE); break;
+    case msgCS::kPlyrStartAnim:
+        if (player->m_playMode == PLAY_MODE_EMOTE && IsAbout(message, player))
             creature->StartEmote(IntArgument(message) != 0);
         break;
-    case 0x2806:
-        if (player->m_playMode == 7 && IsAbout(message, player))
+    case msgCS::kPlyrSetVisible:
+        if (player->m_playMode == PLAY_MODE_EMOTE && IsAbout(message, player))
             SetVisible(player, IntArgument(message) != 0);
         break;
-    case 0x1017:
+    case msgPlyr::kTeleport:
         if (IsAbout(message, player))
             HandlePlace(player, message);
         break;
-    case 0x101D:
-    case 0x101E:
+    case msgPlyr::kActivateReticle:
+    case msgPlyr::kDeactivateReticle:
         if (IsAbout(message, player) && player->m_pReticle)
-            player->m_pReticle->m_isVisible = message->m_id == 0x101D;
+            player->m_pReticle->m_isVisible = message->m_id == msgPlyr::kActivateReticle;
         break;
 
     // Network.
-    case 0x382F: HandlePlayerLeft(player, message); break;
-    case 0x5003:
+    case msgNet::kExitingSpectatorMode: HandlePlayerLeft(player, message); break;
+    case msgTraining::kStartDrill:
         SwingLogic(player)->Reset();
-        player->m_unk1954 = 0.0f;
-        player->m_unk1958 = 0.0f;
-        player->m_unk195C = 0;
-        player->m_unk195D = 0;
-        player->m_unk1960 = 0.0f;
-        player->m_unk1964 = 0.0f;
+        player->m_intensity = 0.0f;
+        player->m_intensityGhost = 0.0f;
+        player->m_isIntensityRising = 0;
+        player->m_isIntensityFalling = 0;
+        player->m_targetIntensity = 0.0f;
+        player->m_settledIntensity = 0.0f;
         break;
-    case 0x84E:
+    case msgGame::kEnterPostPtCS:
         if (IsRemote(player))
-            player->m_pMessageHandler->m_unk16B = false;
+            player->m_pMessageHandler->m_isMoveEnabled = false;
         break;
-    case 0x383E:
-    case 0x383F:
+    case msgNet::kEnableRemotePlyrPosUpdate:
+    case msgNet::kDisableRemotePlyrPosUpdate:
         if (isHere && g_pGameData->IsOnlineMatch())
-            player->m_unk19F2 = message->m_id == 0x383E;
+            player->m_isRemotePosUpdateEnabled = message->m_id == msgNet::kEnableRemotePlyrPosUpdate;
         break;
 
     default:

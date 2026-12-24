@@ -24,12 +24,12 @@
 using namespace pongGuest;
 
 extern gmBallNode* g_activeBallNodePtr;    // @ 0x82606570
-extern float    lbl_82606574;              // @ 0x82606574  time of the hit
+extern float    g_lastBallHitTime;         // @ 0x82606574  time of the hit
 extern float    g_ballHitTime;             // @ 0x8260657C
 extern float    g_gravity[];               // @ 0x825CBCE0  gravity
-extern uint8_t  lbl_825C5EC8[];            // @ 0x825C5EC8  options; [0x30] big ball
+extern uint8_t  g_cheatStates[];           // @ 0x825C5EC8  options; [0x30] big ball
 
-extern "C" int32_t g_unk82606580;         // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
+extern "C" int32_t g_postHitVelocityCalls;  // @ 0x82606580  calls of ComputePostHitVelocity since this was cleared
 float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPower for the last hit
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
@@ -80,7 +80,7 @@ float WrapAngle(float angle) {
 
 /** Y of the net's top edge. The big ball gets another net. */
 float NetTop() {
-    const bool isBigBall = lbl_825C5EC8[0x30] && IsOfflineMatch();
+    const bool isBigBall = g_cheatStates[0x30] && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
     return table->m_surfaceY + (isBigBall ? table->m_pNet->m_unk84 : table->m_pNet->m_unk80)
          + g_extraNetHeight;
@@ -334,8 +334,8 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
 bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, float speed, const vec3* spin,
                                       bool isServe, vec3* outVelocity, bool isDirect, bool checksTarget, float pitch,
                                       pongShotCandidate* candidate) const {
-    if (++g_unk82606580 > kMaxCalls) {
-        nop_8240E6D0("ComputePostHitVel called itself too many times.");
+    if (++g_postHitVelocityCalls > kMaxCalls) {
+        rage_DebugLog("ComputePostHitVel called itself too many times.");
         outVelocity->z = ball->z > target->z ? -speed : speed;
         outVelocity->x = 0.0f;
         outVelocity->y = 0.0f;
@@ -350,7 +350,7 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
     const float distance = sqrtf(wayZ * wayZ + wayX * wayX);
     float heading = distance > kTinyNumber ? static_cast<float>(asin((target->x - ball->x) / distance)) : 0.0f;
 
-    const float maxPitch = m_hit.m_unk148;
+    const float maxPitch = m_hit.m_maxPitch;
     if (!isServe && candidate == nullptr) {
         const float aimY = isDirect ? target->y : target->y + 1.0f;
         const vec3  way  = { ball->x - target->x, ball->y - aimY, ball->z - target->z, 0.0f };
@@ -558,12 +558,12 @@ bool pongShot::ComputePostHitVelocity(const vec3* ball, const vec3* target, floa
 /** pongShot::OnHit @ 0x82282758 | size: 0x90 (was pg_2758_w) */
 void pongShot::OnHit() {
     g_currentInputSlot = m_slot;
-    lbl_82606574 = GetMatchTiming()->m_time;
+    g_lastBallHitTime = GetMatchTiming()->m_time;
     float time = -1.0f;  // @ 0x825C5938
     if (g_ballHitTime < 0.0f) {
-        time = g_ballHitTime + lbl_82606574;
+        time = g_ballHitTime + g_lastBallHitTime;
         g_ballHitTime = 0.0f;
-        lbl_82606574  = time;
+        g_lastBallHitTime = time;
     }
     Launch(time, true, true, true);
     PostSpinMessage();
@@ -595,8 +595,8 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
         spin     = m_hit.m_serveHitAngularVelocity;
     } else {
         Ball()->Archetype()->SetGravityFactor(m_hit.m_gravity / g_gravity[1]);
-        g_unk82606580 = 0;
-        if (g_pGameData->m_controlModes[m_slot] == 2)
+        g_postHitVelocityCalls = 0;
+        if (g_pGameData->m_controlModes[m_slot] == gdGameData::CONTROL_REMOTE)
             spin = m_hit.m_spinVelocity;
         else
             pongBallHitData::GetAngularVelocity(&m_hit.m_spinAxis, &spin, &m_hit, true);

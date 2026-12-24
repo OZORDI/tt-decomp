@@ -60,7 +60,7 @@ public:
 
     rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x04
     int32_t m_state = kNone;       // +0x1C
-    bool    m_unk20 = false;       // +0x20  m_messageHandler is registered
+    bool    m_isHandlerRegistered = false;  // +0x20  m_messageHandler is registered
     bool    m_isActive = false;    // +0x21  a state was set
 };
 

@@ -24,7 +24,7 @@ using rage::cmVec4;
 
 extern "C" const float g_identityMatrix[16];            // @ 0x825CB800
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 
 #if defined(__powerpc__)
@@ -172,13 +172,13 @@ void pongLightGlowMgr::LoadGlows() {
 
 /** pongLightGlowMgr::LoadLevel @ 0x8237D3C0 | size: 0x90 (was atSingleton_D3C0_g) */
 void pongLightGlowMgr::LoadLevel(XmlTree* pTree, const char* pLevelName) {
-    rage_debugLog("Loading light glows");
+    rage_DebugLog("Loading light glows");
     fiAssetManager_PushFolder(&g_assetManager, "tune/level");
     char name[0x40];
     snprintf(name, sizeof(name), "%s_light_glows.xml", pLevelName);
     pTree->Load(name, 0, 1);
     --g_assetManager.m_folderDepth;
-    rage_debugLog("light glow tuning load done...");
+    rage_DebugLog("light glow tuning load done...");
 }
 
 /** pongLightGlowMgr::SetLevel @ 0x8237D450 | size: 0xD8 (was fxAmbientMgr_D450_p46) */

@@ -35,7 +35,7 @@ uint32_t XGetOverlappedResult(XOVERLAPPED* overlapped, uint32_t* result, int32_t
             return kErrorIoIncomplete;
         }
         if (waitResult != 0) {
-            return (uint32_t)thunk_fn_8242C368();
+            return (uint32_t)GetLastError();
         }
     }
     if (result != NULL) {
@@ -48,7 +48,7 @@ uint32_t XGetOverlappedResult(XOVERLAPPED* overlapped, uint32_t* result, int32_t
 uint32_t XGetOverlappedExtendedError(const XOVERLAPPED* overlapped)
 {
     if (overlapped == NULL) {
-        return (uint32_t)thunk_fn_8242C368();
+        return (uint32_t)GetLastError();
     }
     return overlapped->InternalLow == kErrorIoPending ? kErrorIoIncomplete : overlapped->dwExtendedError;
 }

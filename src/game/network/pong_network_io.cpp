@@ -25,7 +25,7 @@ void ReadFloatField(netBitBuffer& buffer, float* field) {
 /**
  * ResetBallHitState @ 0x821D51C8 | size: 0xC8
  *
- * m_vec40, m_unk78 and m_unk80 are not touched.
+ * m_spinNetworkingValue, m_serveMeterValue and m_extraCornerBounceAngle are not touched.
  */
 void ResetBallHitState(void* ballHitState) {
     auto* state = static_cast<netBallHitState*>(ballHitState);
@@ -33,20 +33,20 @@ void ResetBallHitState(void* ballHitState) {
     state->m_vec00[0] = 1.0f;
     state->m_vec00[1] = 0.0f;
     state->m_vec00[2] = 0.0f;
-    for (float* vec : {state->m_vec10, state->m_vec30, state->m_vec50, state->m_vec60,
-                       state->m_vec90, state->m_vecA0}) {
+    for (float* vec : {state->m_worldTargetPos, state->m_spinAxis, state->m_ballPos, state->m_paddleVelocity,
+                       state->m_serveHitVelocity, state->m_serveHitAngularVelocity}) {
         std::fill_n(vec, 4, 0.0f);
     }
-    state->m_unk20 = 0;
-    state->m_unk70 = 0.0f;
-    state->m_unk74 = 0.0f;
-    state->m_unk7C = 1.0f;
-    state->m_unk84 = g_floatConstant4;
-    state->m_unk88 = 1;
-    state->m_unk8C = 0;
-    state->m_unkB0 = 0;
-    state->m_unkB2 = -1;
-    state->m_unkB4 = 0;
+    state->m_kickPitchOffset = 0;
+    state->m_postHitSpeed = 0.0f;
+    state->m_gamePace = 0.0f;
+    state->m_elasticity = 1.0f;
+    state->m_gravity = g_floatConstant4;
+    state->m_hitZone = 1;
+    state->m_swingType = 0;
+    state->m_rallyCount = 0;
+    state->m_servesThisGame = -1;
+    state->m_gameCount = 0;
     state->m_flags = 0;
 }
 
@@ -80,28 +80,28 @@ void WriteBallHitDataToNetwork(void* ballHitData, void* client) {
     auto* buffer = static_cast<netBitBuffer*>(client);
 
     WriteVector3ToNetwork(client, state->m_vec00);
-    WriteVector3ToNetwork(client, state->m_vec10);
-    WriteVector3ToNetwork(client, state->m_vec30);
-    WriteVector3ToNetwork(client, state->m_vec40);
-    WriteVector3ToNetwork(client, state->m_vec50);
-    WriteVector3ToNetwork(client, state->m_vec60);
-    buffer->AppendFloat(state->m_unk74);
-    buffer->AppendFloat(state->m_unk70);
-    buffer->AppendSigned(static_cast<int8_t>(state->m_unk20), 8);
-    buffer->AppendFloat(state->m_unk7C);
-    buffer->AppendFloat(state->m_unk80);
-    buffer->AppendFloat(state->m_unk84);
-    buffer->AppendUnsigned(static_cast<uint8_t>(state->m_unk88), 8);
-    buffer->AppendUnsigned(static_cast<uint8_t>(state->m_unk8C), 8);
-    buffer->AppendUnsigned(state->m_unkB0, 16);
-    buffer->AppendSigned(state->m_unkB2, 16);
-    buffer->AppendUnsigned(state->m_unkB4, 8);
+    WriteVector3ToNetwork(client, state->m_worldTargetPos);
+    WriteVector3ToNetwork(client, state->m_spinAxis);
+    WriteVector3ToNetwork(client, state->m_spinNetworkingValue);
+    WriteVector3ToNetwork(client, state->m_ballPos);
+    WriteVector3ToNetwork(client, state->m_paddleVelocity);
+    buffer->AppendFloat(state->m_gamePace);
+    buffer->AppendFloat(state->m_postHitSpeed);
+    buffer->AppendSigned(static_cast<int8_t>(state->m_kickPitchOffset), 8);
+    buffer->AppendFloat(state->m_elasticity);
+    buffer->AppendFloat(state->m_extraCornerBounceAngle);
+    buffer->AppendFloat(state->m_gravity);
+    buffer->AppendUnsigned(static_cast<uint8_t>(state->m_hitZone), 8);
+    buffer->AppendUnsigned(static_cast<uint8_t>(state->m_swingType), 8);
+    buffer->AppendUnsigned(state->m_rallyCount, 16);
+    buffer->AppendSigned(state->m_servesThisGame, 16);
+    buffer->AppendUnsigned(state->m_gameCount, 8);
     buffer->AppendUnsigned(state->m_flags, 16);
 
     if ((state->m_flags & netBallHitState::kHasExtraVectors) != 0) {
-        buffer->AppendFloat(state->m_unk78);
-        WriteVector3ToNetwork(client, state->m_vec90);
-        WriteVector3ToNetwork(client, state->m_vecA0);
+        buffer->AppendFloat(state->m_serveMeterValue);
+        WriteVector3ToNetwork(client, state->m_serveHitVelocity);
+        WriteVector3ToNetwork(client, state->m_serveHitAngularVelocity);
     }
 }
 
@@ -115,34 +115,34 @@ void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     auto* buffer = static_cast<netBitBuffer*>(client);
 
     ReadVector3FromNetwork(client, state->m_vec00);
-    ReadVector3FromNetwork(client, state->m_vec10);
-    ReadVector3FromNetwork(client, state->m_vec30);
-    ReadVector3FromNetwork(client, state->m_vec40);
-    ReadVector3FromNetwork(client, state->m_vec50);
-    ReadVector3FromNetwork(client, state->m_vec60);
-    ReadFloatField(*buffer, &state->m_unk74);
-    ReadFloatField(*buffer, &state->m_unk70);
+    ReadVector3FromNetwork(client, state->m_worldTargetPos);
+    ReadVector3FromNetwork(client, state->m_spinAxis);
+    ReadVector3FromNetwork(client, state->m_spinNetworkingValue);
+    ReadVector3FromNetwork(client, state->m_ballPos);
+    ReadVector3FromNetwork(client, state->m_paddleVelocity);
+    ReadFloatField(*buffer, &state->m_gamePace);
+    ReadFloatField(*buffer, &state->m_postHitSpeed);
     int8_t signedByte = 0;
     buffer->ReadS8(&signedByte);
-    ReadFloatField(*buffer, &state->m_unk7C);
-    ReadFloatField(*buffer, &state->m_unk80);
-    ReadFloatField(*buffer, &state->m_unk84);
+    ReadFloatField(*buffer, &state->m_elasticity);
+    ReadFloatField(*buffer, &state->m_extraCornerBounceAngle);
+    ReadFloatField(*buffer, &state->m_gravity);
     uint8_t byte88 = 0;
     uint8_t byte8C = 0;
     buffer->ReadU8(&byte88, 8);
     buffer->ReadU8(&byte8C, 8);
-    buffer->ReadU16(&state->m_unkB0, 16);
-    buffer->ReadS16(&state->m_unkB2);
-    buffer->ReadU8(&state->m_unkB4, 8);
+    buffer->ReadU16(&state->m_rallyCount, 16);
+    buffer->ReadS16(&state->m_servesThisGame);
+    buffer->ReadU8(&state->m_gameCount, 8);
     buffer->ReadU16(&state->m_flags, 16);
 
     if ((state->m_flags & netBallHitState::kHasExtraVectors) != 0) {
-        ReadFloatField(*buffer, &state->m_unk78);
-        ReadVector3FromNetwork(client, state->m_vec90);
-        ReadVector3FromNetwork(client, state->m_vecA0);
+        ReadFloatField(*buffer, &state->m_serveMeterValue);
+        ReadVector3FromNetwork(client, state->m_serveHitVelocity);
+        ReadVector3FromNetwork(client, state->m_serveHitAngularVelocity);
     }
 
-    state->m_unk88 = byte88;
-    state->m_unk8C = byte8C;
-    state->m_unk20 = signedByte;
+    state->m_hitZone = byte88;
+    state->m_swingType = byte8C;
+    state->m_kickPitchOffset = signedByte;
 }

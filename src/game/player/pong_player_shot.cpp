@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
@@ -31,14 +32,14 @@ extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
 extern void*   g_pPongNet;            // @ 0x8271A328
 extern void*   g_pPlayerMgr;          // @ 0x82606430
-extern uint8_t g_unk8260642E;         // @ 0x8260642E  log the times of a swing
+extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
 extern void PostGameMessagef(int messageId, int flags, const char* format, ...);              // @ 0x8225E480
 extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
 extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
-extern void  pongMover_SetVelocity(void* physicsBound, float velocityX,
-                                   float velocityZ);                           // @ 0x820CB088
+extern void  pongMover_SetStick(void* physicsBound, float velocityX,
+                                float velocityZ);                           // @ 0x820CB088
 
 /**
  * pongBallHitData::GetTargetPosition @ 0x821D6470 | size: 0x13C
@@ -105,30 +106,30 @@ void pongBallHitData::UpdateGravity(float inputPower) {
 }
 
 /**
- * pongPlayer::UpdateSwingTrajectory @ 0x82192CD0 | size: 0xB4
+ * pongPlayer::UpdateSwingTracker @ 0x82192CD0 | size: 0xB4 (was UpdateSwingTrajectory)
  *
  * Passes the swing strength and the player's position to the swing tracker.
  */
-void pongPlayer::UpdateSwingTrajectory() {
+void pongPlayer::UpdateSwingTracker() {
     const gdGameData* slots = MatchSlots();
     const int32_t slot = m_inputSlotIdx;
 
-    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_unk1C0),
-                               GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == 4,
-                               slots->m_unk40[slot], ShotEntry(slot)->m_swingType == 3);
+    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
+                               GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == PLAY_MODE_WAITING,
+                               slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == 3);
     m_pSwingTracker->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
 /**
- * pongPlayer::InitMovementAndContact @ 0x82195D50 | size: 0x9C
+ * pongPlayer::WalkToRestPosition @ 0x82195D50 | size: 0x9C (was InitMovementAndContact)
  *
- * Returns to play mode 0. For a player in control mode 0, or one that
- * pongPlayer_5B60_gen accepts, the action state is also given the opponent's
- * rest position.
+ * Returns to play mode 0. A player in control mode 0, or one that
+ * pongPlayer_IsInAIBattle accepts, also walks to the rest position of his
+ * creature.
  */
-void pongPlayer::InitMovementAndContact() {
-    pongPlayer_SetPlayMode(this, 0);
-    if (MatchSlots()->m_controlModes[m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(this))
+void pongPlayer::WalkToRestPosition() {
+    pongPlayer_SetPlayMode(this, PLAY_MODE_NONE);
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(this))
         return;
 
     float restMatrix[16];
@@ -149,9 +150,9 @@ void pongPlayer::UpdateAlpha() {
     const int32_t current = shots->m_shotIndex;
 
     float alpha = g_kFloatOne;
-    if (current >= 0 && current < shots->m_stateCount - 1 && static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides) {
+    if (current >= 0 && current < shots->m_stateCount - 1 && static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
         const gdViewData& view = *static_cast<const camShot*>(shots->m_pStates[current + 1])->m_pDefinition->m_pView;
-        const int32_t firstPlayer = MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
+        const int32_t firstPlayer = MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
         alpha = firstPlayer == m_inputSlotIdx ? view.m_nearAlpha : view.m_farAlpha;
     }
     m_creature->m_alpha = alpha;
@@ -164,48 +165,47 @@ void pongPlayer::UpdateAlpha() {
  * to its rest position.
  */
 void pongPlayer::ResetServePosition() {
-    pongPlayer_SetSide(this, MatchSlots()->m_unk40[m_inputSlotIdx] == 0);
+    pongPlayer_SetSide(this, MatchSlots()->m_bFarSide[m_inputSlotIdx] == 0);
     m_creature->m_mover->Reset(pongPlayer_IsServing(this));
 }
 
 /**
- * pongPlayer::UpdateOpponentSwingTiming @ 0x82193738 | size: 0xA8
+ * pongPlayer::SetMoveInput @ 0x82193738 | size: 0xA8 (was UpdateOpponentSwingTiming)
  *
- * For a player in control mode 1: stores a value and its square at +0x48 and
- * +0x4C of the opponent's bound and requests a movement from it.
+ * For a player in control mode 1: gives the mover of the creature its top speed
+ * (and the square of it) and the position of the stick.
  */
-void pongPlayer::UpdateOpponentSwingTiming(float swingDirection, float swingPower) {
-    if (MatchSlots()->m_controlModes[m_inputSlotIdx] != 1)
+void pongPlayer::SetMoveInput(float swingDirection, float swingPower) {
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] != gdGameData::CONTROL_HUMAN)
         return;
 
     const float value = pongPlayer_GetTopSpeed(this);
     pongMover* const mover = m_creature->m_mover;
-    mover->m_unk48[0] = value;
-    mover->m_unk48[1] = value * value;
-    pongMover_SetVelocity(mover, swingDirection, swingPower);
+    mover->m_topSpeed = value;
+    mover->m_topSpeedSquared = value * value;
+    pongMover_SetStick(mover, swingDirection, swingPower);
 }
 
 /**
- * pongPlayer::SendServeOrMovementMessage @ 0x82195598 | size: 0xF4
+ * pongPlayer::HandlePlayerStop @ 0x82195598 | size: 0xF4 (was SendServeOrMovementMessage)
  *
- * Handles a PlayerStopMessage. With the byte at +0x16B of the remote player set,
- * the player walks to the target and stops there, unless the second creature
- * state is active. Otherwise only the marker is placed if hasDirectMovement is
- * set.
+ * Handles a PlayerStopMessage. While the remote player may be moved, the
+ * creature walks to the target and stops there, unless it reacts to the point.
+ * Otherwise only the marker is placed if hasDirectMovement is set.
  */
-void pongPlayer::SendServeOrMovementMessage(vec3* targetVec, uint8_t hasDirectMovement) {
+void pongPlayer::HandlePlayerStop(vec3* targetVec, uint8_t hasDirectMovement) {
     auto* remotePlayer = m_pMessageHandler;
-    if (!remotePlayer->m_unk16B) {
+    if (!remotePlayer->m_isMoveEnabled) {
         if (hasDirectMovement)
             remotePlayer->PlaceMarker(targetVec->x, targetVec->z);
         return;
     }
-    if (m_creature->m_animBlock->IsCreatureState2Active())
+    if (m_creature->m_blender->IsReactingToPoint())
         return;
 
     pongMover* const mover = m_creature->m_mover;
-    mover->m_unk18[2] = 0.0f;
-    mover->m_unk18[3] = 0.0f;
+    mover->m_stickX = 0.0f;
+    mover->m_stickZ = 0.0f;
     mover->m_flags |= pongMover::kUseRemoteRestMatrix;
     remotePlayer->StopAt(*targetVec, false);
 }
@@ -236,18 +236,18 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 
 /** pongPlayer_StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
 void pongPlayer_StartServe(pongPlayer* player) {
-    nop_8240E6D0("pongPlayer::StartServe() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::StartServe() %s", pongnet::FormatCurrentTime());
     if (g_pGameData->IsOnlineMatch()) {
-        player->m_unk17E8 = FLT_MAX;
-        player->m_unk17EC = 2;
+        player->m_serveLockTime = FLT_MAX;
+        player->m_serveLockReason = 2;
     }
     alignas(16) const serveCallback onServe  = MakeCallback(player, &pongPlayer_Serve, 1);
     alignas(16) const serveCallback isLocked = MakeCallback(player, &pongPlayer_IsServeLocked, 4);
-    player->m_creature->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
-                                            reinterpret_cast<const vec3*>(&isLocked));
+    player->m_creature->StartServe(reinterpret_cast<const vec3*>(&onServe),
+                                    reinterpret_cast<const vec3*>(&isLocked));
 
     player->m_unk18C8 = 1;
-    PostGameMessage(0x380B, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
+    PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
     ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
     ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
 }
@@ -272,35 +272,35 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
     while (apex < path.m_count && path.At(apex).m_velocity.y > 0.0f)
         ++apex;
     const vec3& position = path.At(apex).m_position;
-    PostGameMessagef(0x26, 0xC0, "fff", static_cast<double>(position.x), static_cast<double>(position.y),
+    PostGameMessagef(msgBall::kHitApex, 0xC0, "fff", static_cast<double>(position.x), static_cast<double>(position.y),
                      static_cast<double>(position.z));
 }
 
 /** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
 void pongPlayer_HitBall(pongPlayer* player) {
     const float now = CallVirtual<float>(ReadGuestPtr<void>(g_pPongNet, 0x0C), 2);
-    nop_8240E6D0("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
-                 pongnet::FormatTime(now));
+    rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
+                  pongnet::FormatTime(now));
 
     const int64_t ticks = static_cast<int64_t>(
         __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    HitTiming(player)->m_unk3E4.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
+    HitTiming(player)->m_hitDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
 
     float hitTimeError = 0.0f;
     const int32_t slot = player->m_inputSlotIdx;
     if (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe) {
-        PostGameMessage(0x821, LocalPlayerMessageFlags(slot), 0, nullptr);
+        PostGameMessage(msgGame::kServeHit, LocalPlayerMessageFlags(slot), 0, nullptr);
     } else {
-        uint32_t isLocal = player->m_unk1D4 == 0;
-        PostGameMessage(0x21, PlayerMessageFlags(slot), 1, &isLocal);
-        ShotEntry(player->m_inputSlotIdx)->m_unk0D0 = 3;
+        uint32_t isLocal = player->m_isRemote == 0;
+        PostGameMessage(msgBall::kHitBall, PlayerMessageFlags(slot), 1, &isLocal);
+        ShotEntry(player->m_inputSlotIdx)->m_swingState = 3;
         const float expected = HitTiming(player)->m_estimates.m_average.m_average;
         HitTiming(player)->OnHit(now);
         hitTimeError = now - expected;
     }
 
     if (player->m_pMessageHandler->IsActive())
-        player->m_pMessageHandler->m_unk16A = false;
+        player->m_pMessageHandler->m_isSwingStarted = false;
     player->m_unk1855 = 1;
     player->m_unk026 = 1;
     player->m_unk1858 = 0;
@@ -309,14 +309,14 @@ void pongPlayer_HitBall(pongPlayer* player) {
     if (IsComputerControlled(player))
         player->m_pActionState->m_pSpin->Clear();
 
-    if (!g_unk8260642E)
+    if (!g_isSwingTimingLogged)
         return;
     player->m_hitLogTime = GetMatchTiming()->m_time;
-    nop_8240E6D0("Player ID %d just hit the ball at time %f sec", player->m_inputSlotIdx,
-                 static_cast<double>(player->m_hitLogTime));
-    nop_8240E6D0("The elapsed time between anticipation and hit for player%d is %f ms", player->m_inputSlotIdx,
-                 static_cast<double>(std::fabs(player->m_anticipationTime - player->m_hitLogTime) * 1000.0f));
-    nop_8240E6D0("The ellapsed time between player0 and player1 anticipations is %f ms",
-                 static_cast<double>(std::fabs(PlayerOfSlot(0)->m_anticipationTime - PlayerOfSlot(1)->m_anticipationTime)
-                                     * 1000.0f));
+    rage_DebugLog("Player ID %d just hit the ball at time %f sec", player->m_inputSlotIdx,
+                  static_cast<double>(player->m_hitLogTime));
+    rage_DebugLog("The elapsed time between anticipation and hit for player%d is %f ms", player->m_inputSlotIdx,
+                  static_cast<double>(std::fabs(player->m_anticipationTime - player->m_hitLogTime) * 1000.0f));
+    rage_DebugLog("The ellapsed time between player0 and player1 anticipations is %f ms",
+                  static_cast<double>(std::fabs(PlayerOfSlot(0)->m_anticipationTime - PlayerOfSlot(1)->m_anticipationTime)
+                                       * 1000.0f));
 }

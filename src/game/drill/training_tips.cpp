@@ -5,7 +5,7 @@
 #include "game/drill/training_tips.hpp"
 #include "game/data/xml_enum_types.hpp"
 
-extern void rage_debugLog(const char* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 
 namespace {
@@ -43,10 +43,10 @@ int32_t hitTipData::GetDialogId() const {
 /** hitTipData::PostLoadProperties @ 0x821F2298 | size: 0x88 */
 void hitTipData::PostLoadProperties() {
     if (m_type < 0 || m_type >= HIT_TIP_TYPE_COUNT) {
-        rage_debugLog("Invalid hit tip found: %d", m_type);
+        rage_DebugLog("Invalid hit tip found: %d", m_type);
     }
     if (SetDefaultCount(m_counts)) {
-        rage_debugLog("Invalid hit tip, setting InARow to default");
+        rage_DebugLog("Invalid hit tip, setting InARow to default");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -81,10 +81,10 @@ int32_t serveTipData::GetDialogId() const {
 /** serveTipData::PostLoadProperties @ 0x821F2410 | size: 0x88 */
 void serveTipData::PostLoadProperties() {
     if (m_type < 0 || m_type >= SERVE_TIP_TYPE_COUNT) {
-        rage_debugLog("Invalid serve tip found: %d", m_type);
+        rage_DebugLog("Invalid serve tip found: %d", m_type);
     }
     if (SetDefaultCount(m_counts)) {
-        rage_debugLog("Invalid serve tip, setting InARow to default");
+        rage_DebugLog("Invalid serve tip, setting InARow to default");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -113,11 +113,11 @@ void serveTipData::RegisterFields() {
 /** focusMeterTipData::PostLoadProperties @ 0x821F2550 | size: 0x70 */
 void focusMeterTipData::PostLoadProperties() {
     if (m_focusMeterFills < 0) {
-        rage_debugLog("Incorrect FocusMeterFills[%d], using default", m_focusMeterFills);
+        rage_DebugLog("Incorrect FocusMeterFills[%d], using default", m_focusMeterFills);
         m_focusMeterFills = 3;
     }
     if (m_focusShotsUsed < 0) {
-        rage_debugLog("Incorrect FocusShotsUsed[%d], using default", m_focusShotsUsed);
+        rage_DebugLog("Incorrect FocusShotsUsed[%d], using default", m_focusShotsUsed);
         m_focusShotsUsed = 0;
     }
     xmlDataNode::PostLoadProperties();
@@ -146,7 +146,7 @@ void focusMeterTipData::RegisterFields() {
 /** forcedFromTableCenterTipData::PostLoadProperties @ 0x821F2628 | size: 0x50 */
 void forcedFromTableCenterTipData::PostLoadProperties() {
     if (m_atLeastPointLost < 1) {
-        rage_debugLog("Incorrect AtLeastPointsLost[%d], using default", m_atLeastPointLost);
+        rage_DebugLog("Incorrect AtLeastPointsLost[%d], using default", m_atLeastPointLost);
         m_atLeastPointLost = 4;
     }
     xmlDataNode::PostLoadProperties();
@@ -174,11 +174,11 @@ void forcedFromTableCenterTipData::RegisterFields() {
 /** noSoftShotsTipData::PostLoadProperties @ 0x821F2730 | size: 0x70 */
 void noSoftShotsTipData::PostLoadProperties() {
     if (m_atLeastGame < 1) {
-        rage_debugLog("Incorrect AtLeastGame[%d], using default", m_atLeastGame);
+        rage_DebugLog("Incorrect AtLeastGame[%d], using default", m_atLeastGame);
         m_atLeastGame = 2;
     }
     if (m_softShotsUsed < 0) {
-        rage_debugLog("Incorrect SoftShotsUsed[%d], using default", m_softShotsUsed);
+        rage_DebugLog("Incorrect SoftShotsUsed[%d], using default", m_softShotsUsed);
         m_softShotsUsed = 0;
     }
     xmlDataNode::PostLoadProperties();
@@ -207,7 +207,7 @@ void noSoftShotsTipData::RegisterFields() {
 /** tooFarFromTableTipData::PostLoadProperties @ 0x821F2808 | size: 0x50 */
 void tooFarFromTableTipData::PostLoadProperties() {
     if (m_timesPerGame < 1) {
-        rage_debugLog("Incorrect TimesPerGame[%d], using default", m_timesPerGame);
+        rage_DebugLog("Incorrect TimesPerGame[%d], using default", m_timesPerGame);
         m_timesPerGame = 2;
     }
     xmlDataNode::PostLoadProperties();
@@ -235,7 +235,7 @@ void tooFarFromTableTipData::RegisterFields() {
 /** badSoftShotTipData::PostLoadProperties @ 0x821F28C0 | size: 0x50 */
 void badSoftShotTipData::PostLoadProperties() {
     if (m_timesPerMatch < 1) {
-        rage_debugLog("Incorrect TimesPerMatch[%d], using default", m_timesPerMatch);
+        rage_DebugLog("Incorrect TimesPerMatch[%d], using default", m_timesPerMatch);
         m_timesPerMatch = 2;
     }
     xmlDataNode::PostLoadProperties();
@@ -287,7 +287,7 @@ const char* firstServeTipData::GetTypeName() const {
 /** reviewOnlyTipData::PostLoadProperties @ 0x821F2A68 | size: 0x50 */
 void reviewOnlyTipData::PostLoadProperties() {
     if (m_dialogId <= 0 || m_dialogId >= kDialogCount) {
-        rage_debugLog("Invalid Dialog ID %d, for review only tip!", m_dialogId);
+        rage_DebugLog("Invalid Dialog ID %d, for review only tip!", m_dialogId);
     }
     xmlDataNode::PostLoadProperties();
 }

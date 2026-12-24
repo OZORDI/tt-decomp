@@ -15,7 +15,7 @@
 
 #include <math.h>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
 
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // 3x3 only @ 0x820C3BC8
@@ -101,7 +101,7 @@ private:
 /** crIKSolverLimb::Init @ 0x8213A4D8 | size: 0x98 */
 bool crIKSolverLimb::Init(const AnimSkeleton* skeleton, const crIKPart* part) {
     if (part->GetType() != crIKPart::kArm && part->GetType() != crIKPart::kLeg) {
-        nop_8240E6D0("Gleicher limb solver only works with arms and legs\n");
+        rage_DebugLog("Gleicher limb solver only works with arms and legs\n");
         return false;
     }
     CheckSkeleton(skeleton);

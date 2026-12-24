@@ -300,7 +300,7 @@ bool LocomotionStateAnim::ClipChoice::Load(const LocomotionState* state, rage::f
     ReadName(tokenizer, name);
     AnimClip* clip = state->m_owner->m_controller->FindClip(name);
     if (!clip) {
-        nop_8240E6D0("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", RootFolder(), name);
+        rage_DebugLog("LocomotionStateAnim::Load - failed to load alternative anim file '%s%s", RootFolder(), name);
         return false;
     }
     m_clip = clip;
@@ -320,7 +320,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
             m_baseClips.Resize(1);
             AnimClip* clip = m_owner->m_controller->FindClip(name);
             if (!clip) {
-                nop_8240E6D0("LocomotionStateAnim::Load - failed to load anim file '%s%s", RootFolder(), name);
+                rage_DebugLog("LocomotionStateAnim::Load - failed to load anim file '%s%s", RootFolder(), name);
                 return false;
             }
             m_baseClips.m_choices[0].m_clip = clip;
@@ -329,7 +329,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
             for (int i = 0; i < m_baseClips.m_count; i++) {
                 std::snprintf(name, sizeof(name), "anim%d", i);
                 if (!MatchToken(tokenizer, name)) {
-                    nop_8240E6D0("LocomotionStateAnim::Load - missing base animation '%d'", i);
+                    rage_DebugLog("LocomotionStateAnim::Load - missing base animation '%d'", i);
                     return false;
                 }
                 if (!m_baseClips.m_choices[i].Load(this, tokenizer)) {
@@ -341,7 +341,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
             for (int i = 0; i < m_alternativeClips.m_count; i++) {
                 std::snprintf(name, sizeof(name), "alternative%d", i);
                 if (!MatchToken(tokenizer, name)) {
-                    nop_8240E6D0("LocomotionStateAnim::Load - missing alt animation '%d'", i);
+                    rage_DebugLog("LocomotionStateAnim::Load - missing alt animation '%d'", i);
                     return false;
                 }
                 if (!m_alternativeClips.m_choices[i].Load(this, tokenizer)) {
@@ -357,7 +357,7 @@ bool LocomotionStateAnim::Load(rage::fiAsciiTokenizer* tokenizer) {
     }
 
     if (m_baseClips.m_count == 0) {
-        nop_8240E6D0("LocomotionStateAnim::Load - failed to find anim");
+        rage_DebugLog("LocomotionStateAnim::Load - failed to find anim");
         return false;
     }
     return true;
@@ -398,8 +398,8 @@ void LocomotionStateAnim::Update(float timeStep) {
             if (m_alternativeDelay <= m_clip->m_duration && m_time <= step) {
                 AnimClip* next = SelectClip(&m_alternativeClips, source->GetSpeedIndex(), -1);
                 if (next) {
-                    nop_8240E6D0("LocomotionStateAnim::Update - selecting new alternative idle animation '%s'\n",
-                                 next->m_name);
+                    rage_DebugLog("LocomotionStateAnim::Update - selecting new alternative idle animation '%s'\n",
+                                  next->m_name);
                     GetRootMatrix(root);
                     m_clip = next;
                     m_time = 0.0f;

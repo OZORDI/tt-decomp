@@ -6,7 +6,7 @@
 
 #include "rage/network/sn_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -136,7 +136,7 @@ void snCreateMachine::snHsmRequestingConfig::OnEnter() {
     constexpr int kRetryMs = 500;
     Listen<snHsmRequestingConfig, &snHsmRequestingConfig::OnMessage>(this);
     if (!m_pMachine->HasGivenUp() && m_pMachine->SendConfigRequest()) {
-        nop_8240E6D0("Attempt:%d to request session config from host", m_pMachine->m_attempts);
+        rage_DebugLog("Attempt:%d to request session config from host", m_pMachine->m_attempts);
         ++m_pMachine->m_attempts;
         SetTimeout(kRetryMs);
     } else {
@@ -166,7 +166,7 @@ bool snCreateMachine::SendConfigRequest() {
 
     netAddress target;
     if (!m_pSession->GetConnections().Resolve(m_hostAddress, *m_pSession, target)) {
-        nop_8240E6D0("Error retrieving host network address");
+        rage_DebugLog("Error retrieving host network address");
         return false;
     }
     snMessage message(g_snNetMsgConfigRequestType);
@@ -174,7 +174,7 @@ bool snCreateMachine::SendConfigRequest() {
         message.AppendBytes(&info, sizeof(info));
     }
     if (!m_pSession->GetConnections().SendUnconnected(target, message)) {
-        nop_8240E6D0("Error sending config request message");
+        rage_DebugLog("Error sending config request message");
         return false;
     }
     return true;

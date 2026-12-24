@@ -33,12 +33,12 @@ constexpr uint32_t kPlayerVtables[3]    = {0x8203A43C, 0x8203A46C, 0x8203A47C};
 struct RenderableView {
     uint32_t m_pVtable;     // +0x00
     float    m_sortKey;     // +0x04
-    uint32_t m_unk08;       // +0x08
+    uint32_t m_lod;         // +0x08
     int32_t  m_lightGroup;  // +0x0C
 
     void Clear() {
         m_sortKey    = 0.0f;
-        m_unk08      = 0;
+        m_lod        = 0;
         m_lightGroup = -1;
     }
 };
@@ -84,16 +84,16 @@ void FreeMember(T*& member) {
 /** pongPlayer_PlaceResource @ 0x82198BA0 | size: 0x4A8 (was game_8BA0). Constructor of a player in a resource. */
 pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* loaded) {
     const rage::ResourceMap& map = *loaded;
-    static_cast<RenderableView*>(static_cast<void*>(&player->m_pCreature))->Clear();
+    static_cast<RenderableView*>(static_cast<void*>(&player->m_unk008))->Clear();
     SetVtables(player);
     new (&player->_pad1F8) pongHitTiming;
-    player->m_unk17E8 = 0.0f;
-    player->m_unk17EC = 0;
+    player->m_serveLockTime = 0.0f;
+    player->m_serveLockReason = 0;
     rage::Relocate(player->m_pAccessories, map);
     reinterpret_cast<plrSwingLogic*>(&player->_pad185C)->Construct();
-    player->m_deferredCall.m_isPending = 0;
-    player->m_deferredCall.m_argument  = nullptr;
-    player->m_deferredCall.m_function  = nullptr;
+    player->m_isServeStarted.m_isPending = 0;
+    player->m_isServeStarted.m_argument = nullptr;
+    player->m_isServeStarted.m_function = nullptr;
 
     PlaceMember(player->m_creature, map, [&](pongCreature* creature) {
         new (creature) pongCreature(map);

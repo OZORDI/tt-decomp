@@ -12,6 +12,7 @@
 #include "look_at_driver.hpp"
 #include "pong_creature.hpp"
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
@@ -19,8 +20,8 @@
 #include <cmath>
 #include <new>
 
-struct pongPlayerState;
-int pongBlender_IsPlayingAlternative(pongPlayerState* blender);  // @ 0x820CD738  whether the creature walks
+struct pongBlender;
+int pongBlender_IsPlayingAlternative(pongBlender* blender);      // @ 0x820CD738  whether the creature walks
 
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -37,20 +38,6 @@ phVec4  g_lookAtPoint = {0.0f, 0.0f, 0.0f, 0.0f};  // @ 0x82606950  for LookAtWa
 int32_t g_lookAtPointPlayer = 0;                   // @ 0x82606338  the player who would look at a point given now
 
 namespace {
-
-enum LookAtMessage {
-    MESSAGE_SERVE_HIT          = 0x820,
-    MESSAGE_UNK821             = 0x821,
-    MESSAGE_UNK823             = 0x823,
-    MESSAGE_POINT_LEFT         = 0x82D,  // the judge points to a side
-    MESSAGE_POINT_RIGHT        = 0x82E,
-    MESSAGE_UNK845             = 0x845,  // the players take their places for a serve
-    MESSAGE_SWING_ANTICIPATION = 0x1009,
-    MESSAGE_SWING_ENDED        = 0x100B,
-    MESSAGE_SERVE_STANCE       = 0x101B,  // the server crouches
-    MESSAGE_SERVE_STANCE_ENDED = 0x101C,
-    MESSAGE_CALLOUT            = 0x180D,  // "fff": where it comes from
-};
 
 /** How long a wanderer stays in each mode: shortest and longest time in seconds. @ 0x825C9D08 */
 constexpr float kDurations[LookAtWanderer::MODE_COUNT][2] = {
@@ -242,7 +229,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
     const MatchPlayer* const player = GetPlayer(m_playerIndex);
     const bool isWalking =
         player != nullptr && player->m_creature != nullptr &&
-        (pongBlender_IsPlayingAlternative(static_cast<pongPlayerState*>(player->m_creature->m_animBlock)) & 0xFF) != 0;
+        (pongBlender_IsPlayingAlternative(static_cast<pongBlender*>(player->m_creature->m_blender)) & 0xFF) != 0;
 
     switch (m_mode) {
     case MODE_OPPONENT:
@@ -288,10 +275,10 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
     LookAtWanderer* const wanderer = controller->m_wanderer;
 
     switch (message->m_id) {
-    case MESSAGE_UNK821:
+    case msgGame::kServeHit:
         break;
 
-    case MESSAGE_SERVE_HIT:
+    case msgGame::kServeToss:
         driver->UseCrouchedPoses();
         if (wanderer != nullptr) {
             g_lookAtSpeedScale = 1.0f;
@@ -302,9 +289,9 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
         controller->m_target.m_isNew = true;
         break;
 
-    case MESSAGE_UNK845:
+    case msgGame::kEnterPreServe:
         m_isServing =
-            reinterpret_cast<const uint8_t*>(GetPlayer(m_playerIndex)->m_creature->m_animBlock)[0x13] != 0;  // see pongBlender_PrepareServe
+            reinterpret_cast<const uint8_t*>(GetPlayer(m_playerIndex)->m_creature->m_blender)[0x13] != 0;    // see pongBlender_PrepareServe
         if (!driver->IsActive()) {
             driver->Start(true);
             m_mode = MODE_OPPONENT;
@@ -326,7 +313,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
         }
         break;
 
-    case MESSAGE_SERVE_STANCE:
+    case msgPlyr::kEnterServeReady:
         if (IsForPlayer(message, m_playerIndex)) {
             m_isCrouched = true;
             driver->UseCrouchedPoses();
@@ -337,7 +324,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
         }
         break;
 
-    case MESSAGE_SERVE_STANCE_ENDED:
+    case msgPlyr::kExitServeReady:
         if (IsForPlayer(message, m_playerIndex)) {
             m_isCrouched = false;
             driver->UseUprightPoses();
@@ -348,9 +335,9 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
         }
         break;
 
-    case MESSAGE_UNK823:
-    case MESSAGE_POINT_LEFT:
-    case MESSAGE_POINT_RIGHT:
+    case msgGame::kServeLet:
+    case msgGame::kPointScoredA:
+    case msgGame::kPointScoredB:
         m_mode = MODE_OFF;
         m_isServing = false;
         driver->Stop();
@@ -361,10 +348,10 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
         }
         break;
 
-    case MESSAGE_SWING_ANTICIPATION:
+    case msgPlyr::kSwingAnimSwing:
         if (IsForPlayer(message, m_playerIndex)) {
             const int hitter = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
-            switch (reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[hitter].m_hit.m_unk88) {
+            switch (reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[hitter].m_hit.m_hitZone) {
             case 2:   // forehand lunge
             case 3:   // forehand far lunge
             case 4:   // forehand slam
@@ -378,16 +365,16 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
         }
         break;
 
-    case MESSAGE_SWING_ENDED:
+    case msgPlyr::kSwingAnimDone:
         if (IsForPlayer(message, m_playerIndex) && driver->IsInterrupted()) {
             driver->ClearInterrupt();
             driver->FadeIn();
         }
         break;
 
-    case MESSAGE_CALLOUT:
+    case msgAudio::kIKFanCallout:
         if (g_lookAtPointPlayer == m_playerIndex && m_mode == MODE_OPPONENT &&
-            !g_pGameData->m_unkAC[m_playerIndex][2].m_isSet) {
+            !g_pGameData->m_onFire[m_playerIndex][2].m_isSet) {
             Message_ReadArguments(message, "fff", &g_lookAtPoint.x, &g_lookAtPoint.y, &g_lookAtPoint.z);
             g_lookAtPoint.y = 2.0f;
             if (wanderer != nullptr) {
@@ -398,7 +385,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
     }
 
     // The original does not check that there is a wanderer.
-    if (g_pGameData->m_unkAC[m_playerIndex][2].m_isSet) {
+    if (g_pGameData->m_onFire[m_playerIndex][2].m_isSet) {
         controller->m_wanderer->m_isAllowed = false;
     }
 }

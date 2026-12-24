@@ -5,6 +5,7 @@
  * The events are in pong_net_singles_events.cpp and the messages in
  * pong_net_singles_messages.cpp.
  */
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_singles_client.hpp"
 
 #include <initializer_list>
@@ -20,7 +21,7 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 using pongnet::PongNet;
 using pongnet::PooledMessage;
@@ -29,7 +30,6 @@ namespace {
 
 
 /** Event for the code that shows who may serve; a conclusion from where it is posted. */
-constexpr int kEmoteAcknowledged = 0x3846;
 
 } // namespace
 
@@ -40,10 +40,10 @@ void SinglesNetworkClient::SyncState(int state, float extraTime, const char* sta
     if (IsSyncing()) {
         return;
     }
-    nop_8240E6D0("StartFromSyncState %s", stateName);
+    rage_DebugLog("StartFromSyncState %s", stateName);
     m_stateSync.Reset();
     m_stateSync.m_syncState = state;
-    m_stateSync.m_unk3C = 1;
+    m_stateSync.m_syncMode = 1;
     m_stateSync.m_getCurrentState = {this, reinterpret_cast<void*>(&GetLogicState), nullptr, netCallback::kWithEvent};
     m_stateSync.m_getConnection = {this, reinterpret_cast<void*>(&GetConnection), nullptr, netCallback::kWithEvent};
     m_stateSync.SetNextState(NetStateSync::kEnterState);
@@ -61,8 +61,7 @@ void SinglesNetworkClient::SetSpectatorCutoff(float matchSeconds) {
 
 /** SinglesNetworkClient::OnSpectatorCutoff @ 0x82396518 | size: 0x18 */
 void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
-    constexpr int kSpectatorCutOff = 0x383B;
-    pongnet::PostEvent(kSpectatorCutOff, 0x40);
+    pongnet::PostEvent(msgNet::kSpectatorCutOff, 0x40);
 }
 
 /** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */
@@ -97,7 +96,7 @@ void RemovePendingReadyToServe(NetTimedMessageSortedQueue* clock, bool use) {
 }
 
 uint8_t NetworkIndex(int playerIndex) {
-    return static_cast<uint8_t>(GetPlayer(playerIndex)->m_unk1D8);
+    return static_cast<uint8_t>(GetPlayer(playerIndex)->m_networkIndex);
 }
 
 } // namespace pongnet
@@ -130,13 +129,13 @@ void SinglesNetworkClient::Update() {
 
     const NetTuningData* tuning = pongnet::GetNetworkTuning();
     if (m_state == kClient && m_connection != kNoConnection &&
-        pongnet::GetClock()->m_unk50 > tuning->m_timeSyncLimit) {
+        pongnet::GetClock()->m_timeSinceSync > tuning->m_timeSyncLimit) {
         RequestMatchTimeSync(m_connection);
     }
-    if (m_stateSync.m_unk3C != 0) {
+    if (m_stateSync.m_syncMode != 0) {
         m_stateSync.Update();
     }
-    if (m_dataQuery.m_unk214 != 0) {
+    if (m_dataQuery.m_requestState != 0) {
         m_dataQuery.Update();
     }
     if (m_dataRequests.m_count != 0) {
@@ -198,15 +197,15 @@ void SinglesNetworkClient::Connect(int connection, bool isHost) {
     m_connection = connection;
     ForgetStreams();
     static_cast<gmLogicSinglesMatch*>(m_pGameLogic)->AttachClient();
-    pongnet::GetMatchSettings()->m_unk14D = isHost;
+    pongnet::GetMatchSettings()->m_bHost = isHost;
     m_state = isHost ? kHost : kClient;
     m_hasMatchTime = isHost;
 }
 
 /** SinglesNetworkClient::AddSpectatorConnection @ 0x82393F10 | size: 0x14C */
 void SinglesNetworkClient::AddSpectatorConnection(Gamer* gamer) {
-    nop_8240E6D0("%s adding %d", "SinglesNetworkClient::AddSpectatorConnection",
-                 pongnet::FindGamerConnection(gamer));
+    rage_DebugLog("%s adding %d", "SinglesNetworkClient::AddSpectatorConnection",
+                  pongnet::FindGamerConnection(gamer));
     m_spectators.Add(gamer);
     Gamer* localGamer = pongnet::GetLocalGamer();
     SetGamerValue(localGamer, pongnet::kSpectatorCount, pongnet::GetSpectatorCount(localGamer) + 1);
@@ -214,8 +213,8 @@ void SinglesNetworkClient::AddSpectatorConnection(Gamer* gamer) {
 
 /** SinglesNetworkClient::ResetPeerConnection @ 0x82394060 | size: 0x170 */
 void SinglesNetworkClient::ResetPeerConnection(bool sendDisconnect, bool resetOwner, bool viaForfeit) {
-    nop_8240E6D0("MRB- ResetPeerConnection(sendDisconnect=%d, resetOwner=%d, viaForfeit=%d)",
-                 sendDisconnect, resetOwner, viaForfeit);
+    rage_DebugLog("MRB- ResetPeerConnection(sendDisconnect=%d, resetOwner=%d, viaForfeit=%d)",
+                  sendDisconnect, resetOwner, viaForfeit);
     if (m_connection != kNoConnection) {
         if (sendDisconnect) {
             // The original does not set the time of the message.
@@ -235,12 +234,12 @@ void SinglesNetworkClient::ResetPeerConnection(bool sendDisconnect, bool resetOw
 
 /** SinglesNetworkClient::ResetSpectatorConnections @ 0x82396308 | size: 0x114 */
 void SinglesNetworkClient::ResetSpectatorConnections(bool viaForfeit) {
-    nop_8240E6D0("MRB- ResetSpectatorConnections( viaForfeit=%d )", viaForfeit);
+    rage_DebugLog("MRB- ResetSpectatorConnections( viaForfeit=%d )", viaForfeit);
     if (m_spectators.m_count == 0) {
         return;
     }
     const PooledMessage<DropSpectatorConnection> message;
-    message->m_unk08 = viaForfeit;
+    message->m_viaForfeit = viaForfeit;
     message->m_time = pongnet::GetFrameTime();
     for (int i = 0; i < m_spectators.m_count; ++i) {
         const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
@@ -319,8 +318,8 @@ void SinglesNetworkClient::SendMatchData() {
     StorePlayerPositions();
 
     const PooledMessage<MatchDataSyncResponseMessage> message;
-    message->m_unk08 = 2;
-    message->m_unk0C = m_pGameLogic->m_currentState;
+    message->m_matchDataKind = 2;
+    message->m_logicState = m_pGameLogic->m_currentState;
     message->m_time = pongnet::GetFrameTime();
     message->m_matchState = pongnet::MatchStateOf(pongnet::GetMatch());
     message->m_data.Clear();
@@ -357,7 +356,7 @@ void SinglesNetworkClient::OnHitAcknowledged(SinglesNetworkClient* client) {
 
 /** SinglesNetworkClient::OnEmoteAcknowledged @ 0x823966D8 | size: 0x18 */
 void SinglesNetworkClient::OnEmoteAcknowledged(SinglesNetworkClient* /*client*/) {
-    pongnet::PostEvent(kEmoteAcknowledged, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, pongnet::kEvent40);
 }
 
 /** SinglesNetworkClient::GetLogicState @ 0x82396690 | size: 0x10 */

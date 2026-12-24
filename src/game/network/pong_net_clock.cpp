@@ -16,7 +16,7 @@
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60
@@ -84,7 +84,7 @@ void NetTimerBase::Reset() {
 NetTimer::NetTimer()
     : m_frameStart(ReadTicks()),
       m_pFrameTime(new FrameTimeEstimate),
-      m_pUnkFrameTime(new FrameTimeEstimate) {
+      m_pUnsleptFrameTime(new FrameTimeEstimate) {
     m_peer.m_hEvent = xam_CreateEvent(nullptr, 1, 1, nullptr);
     m_frameStart = ReadTicks();
     ReadFrameRate();
@@ -93,7 +93,7 @@ NetTimer::NetTimer()
 /** NetTimer::~NetTimer @ 0x8239C128 | size: 0xAC */
 NetTimer::~NetTimer() {
     delete m_pFrameTime;
-    delete m_pUnkFrameTime;
+    delete m_pUnsleptFrameTime;
     sysIpcHandle_Close(m_peer.m_hEvent);
 }
 
@@ -115,9 +115,9 @@ void NetTimer::StartFrame() {
 
     m_unsleptFrameLength = m_frameLength - m_peer.m_sleptTime;
     m_unsleptFrameRate = 1.0f / m_unsleptFrameLength;
-    m_pUnkFrameTime->Update(m_unsleptFrameLength);
+    m_pUnsleptFrameTime->Update(m_unsleptFrameLength);
 
-    m_peer.m_frameRate = m_pUnkFrameTime->m_frameRate;
+    m_peer.m_frameRate = m_pUnsleptFrameTime->m_frameRate;
     m_peer.Update(m_frameLength);
 }
 
@@ -133,7 +133,7 @@ void NetTimer::Release() {
         --m_referenceCount;
         return;
     }
-    nop_8240E6D0("NetTimer::Release() called with bad ref count %d", m_referenceCount);
+    rage_DebugLog("NetTimer::Release() called with bad ref count %d", m_referenceCount);
     m_referenceCount = 0;
 }
 
@@ -259,13 +259,13 @@ void NetMatchTimer::StartFrame() {
         return;
     }
     Advance(m_pSource->m_frameLength);
-    m_unk50 += m_pSource->m_frameLength;
+    m_timeSinceSync += m_pSource->m_frameLength;
 }
 
 /** NetMatchTimer::Reset @ 0x8239C3D0 | size: 0xA4 */
 void NetMatchTimer::Reset() {
     NetTimerBase::Reset();
-    m_unk50 = 0.0f;
+    m_timeSinceSync = 0.0f;
     m_setTime = m_pSource->GetClockTime();
     m_isLocked = true;
     m_smallestDifference = 1000.0f;

@@ -13,7 +13,7 @@
 #include "game/random_order.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Loading
@@ -57,7 +57,7 @@ void pongLadder::Unload() {
 
 /** pongLadder::Load @ 0x82114510 | size: 0xB18 */
 void pongLadder::Load() {
-    rage_debugLog("Loading offline tournament ladder...");
+    rage_DebugLog("Loading offline tournament ladder...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/tourney");
 
     m_commonTree.AddNodeType<gdLadderCommonData>("gdLadderCommonData"); // creator @ 0x821F1088
@@ -103,7 +103,7 @@ void pongLadder::Load() {
     m_characterTrees[characterCount] = defaultTree;
 
     --g_assetManager.m_folderDepth;
-    rage_debugLog("Offline tournament ladder load done.");
+    rage_DebugLog("Offline tournament ladder load done.");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -201,7 +201,7 @@ void pongLadder::ComputeLadder(int32_t character) {
             int32_t opponent;
             do {
                 if (m_nextOfTier[tier] >= m_shuffledTiers[tier].m_count) {
-                    rage_debugLog("pongLadder::ComputeLadder() - out of characters to choose from tier '%s'",
+                    rage_DebugLog("pongLadder::ComputeLadder() - out of characters to choose from tier '%s'",
                                   m_pCommonData->m_tiers[tier]->m_pName);
                 }
                 opponent = m_shuffledTiers[tier][m_nextOfTier[tier]++];
@@ -213,7 +213,7 @@ void pongLadder::ComputeLadder(int32_t character) {
             m_matches[i].m_opponent = match->m_opponent;
             break;
         default:
-            rage_debugLog("pongLadder::ComputeLadder() - unknown opponent type '%d' for match '%d'",
+            rage_DebugLog("pongLadder::ComputeLadder() - unknown opponent type '%d' for match '%d'",
                           match->m_opponentType, i + 1);
             break;
         }
@@ -236,7 +236,7 @@ void pongLadder::ComputeLadder(int32_t character) {
             m_matches[i].m_level = characters[m_matches[match->m_arena].m_opponent]->m_tournamentLevel;
             break;
         default:
-            rage_debugLog("pongLadder::ComputeLadder() - unknown arena type '%d' for match '%d'",
+            rage_DebugLog("pongLadder::ComputeLadder() - unknown arena type '%d' for match '%d'",
                           match->m_arenaType, i + 1);
             break;
         }

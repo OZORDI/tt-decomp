@@ -37,8 +37,8 @@ struct aiServePlan {
     float    m_secondBase;      // +0x3C
     float    m_secondRange;     // +0x40
     float    m_secondValue;     // +0x44
-    float    m_unk48;           // +0x48  time since m_unk4C was set
-    uint8_t  m_unk4C;           // +0x4C
+    float    m_waitTime;        // +0x48  time since m_isWaiting was set
+    uint8_t  m_isWaiting;       // +0x4C
     uint8_t  m_unk4D;           // +0x4D
 
     void Restart();                                         // @ 0x821A6A98
@@ -101,7 +101,7 @@ struct aiShotMemory {
         int32_t m_spinDirection;    // +0x44  KIND_SHOT
         int32_t m_swingType;        // +0x48  KIND_SHOT
         uint8_t m_unk4C;            // +0x4C
-        uint8_t m_unk4D;            // +0x4D  not looked at when set
+        uint8_t m_isEmpty;          // +0x4D  not looked at when set
         uint8_t _pad4E[2];          // +0x4E
     };
 
@@ -156,56 +156,56 @@ struct aiPlayer {
     vec3         m_walkTarget;          // +0x480  +4 is 1 when it is set
     uint8_t      m_mustRepeatWalk;      // +0x490  could not walk because of a swing
     uint8_t      _pad491[3];            // +0x491
-    float        m_walkUnk18;           // +0x494  second argument of WalkTo
+    float        m_walkHoldTime;        // +0x494  second argument of WalkTo
     uint8_t      _pad498[28];           // +0x498
-    float        m_unk4B4;              // +0x4B4  0 to 1, rises with 0.1
-    float        m_unk4B8;              // +0x4B8  0 to 1, rises with 0.1
+    float        m_counterNegativeXChance;  // +0x4B4  0 to 1, rises with 0.1
+    float        m_avoidShortShotChance;  // +0x4B8  0 to 1, rises with 0.1
     float        m_strengthX;           // +0x4BC
     float        m_strengthY;           // +0x4C0
     uint8_t      _pad4C4[12];           // +0x4C4
     float        m_incomingSpin[3];     // +0x4D0  X and Y of the spin of the opponent's shot, 0
     uint8_t      _pad4DC[4];            // +0x4DC
-    uint8_t      m_unk4E0;              // +0x4E0  set when the opponent hits the ball in a rally
+    uint8_t      m_hasOpponentHit;      // +0x4E0  set when the opponent hits the ball in a rally
     uint8_t      m_isSwingPressed;      // +0x4E1
-    uint8_t      m_unk4E2;              // +0x4E2  set once m_catchPosition has been chosen
+    uint8_t      m_isCatchPositionChosen;  // +0x4E2  set once m_catchPosition has been chosen
     uint8_t      m_unk4E3;              // +0x4E3
     float        m_reactionStart;       // +0x4E4  match time, 0 when there is nothing to react to
     float        m_reactionTime;        // +0x4E8
     float        m_unk4EC;              // +0x4EC
     uint8_t      m_unk4F0;              // +0x4F0
     uint8_t      _pad4F1[3];            // +0x4F1
-    float        m_unk4F4;              // +0x4F4
+    float        m_softShotForce;       // +0x4F4
     uint8_t      m_hasSeenShot;         // +0x4F8  the shot of the opponent is in m_memory
-    uint8_t      m_unk4F9;              // +0x4F9
+    uint8_t      m_wantsShortServe;     // +0x4F9
     uint8_t      _pad4FA[2];            // +0x4FA
     float        m_extraDepth;          // +0x4FC  0 to 1.25, how much further back than usual to wait
     float        m_sideOffset;          // +0x500  added to the X of m_readyPosition
     int32_t      m_aimDirection;        // +0x504  see SetAim
-    float        m_unk508;              // +0x508
+    float        m_aimStrength;         // +0x508
     float        m_readyTimeLeft;       // +0x50C
     float        m_aimHoldTime;         // +0x510
     float        m_aimHoldLimit;        // +0x514
-    uint8_t      m_unk518;              // +0x518
+    uint8_t      m_usesTouch;           // +0x518
     uint8_t      _pad519[3];            // +0x519
     int32_t      m_catchPositionCount;  // +0x51C
     uint8_t      m_isAimFinal;          // +0x520
-    uint8_t      m_unk521;              // +0x521
+    uint8_t      m_isAimStopped;        // +0x521
     uint8_t      m_isAimHeld;           // +0x522
-    uint8_t      m_unk523;              // +0x523
+    uint8_t      m_aimsForEdge;         // +0x523
     uint8_t      _pad524[12];           // +0x524
     vec3         m_catchPositions[kPositionCount];  // +0x530  on the side of m_catchPosition
-    uint8_t      m_unk710;              // +0x710  the meter has been full
+    uint8_t      m_wantsOnFire;         // +0x710  the meter has been full
     uint8_t      _pad711[3];            // +0x711
-    float        m_unk714;              // +0x714
-    float        m_unk718;              // +0x718  0.1 unless the lead is above 2
+    float        m_minNetDistance;      // +0x714
+    float        m_aimNearEdgeFactor;   // +0x718  0.1 unless the lead is above 2
 
     // Factors of the chances of gdaiDataMgr, by the function that they are for.
     float        m_targetCounterFactor; // +0x71C
     float        m_openSideFactor;      // +0x720
     float        m_mixUpFactor;         // +0x724
     float        m_weakSideFactor;      // +0x728
-    float        m_unk72C;              // +0x72C  chance to aim closer to the net
-    float        m_unk730;              // +0x730  chance to aim closer to the edge
+    float        m_aimNearNetChance;    // +0x72C  chance to aim closer to the net
+    float        m_aimNearEdgeChance;   // +0x730  chance to aim closer to the edge
     float        m_wideFactor;          // +0x734
     float        m_spinCounterFactor;   // +0x738
     float        m_unk73C;              // +0x73C
@@ -213,17 +213,17 @@ struct aiPlayer {
     float        m_longFactor;          // +0x744
     uint8_t      _pad748[4];            // +0x748
     float        m_combineSpinFactor;   // +0x74C
-    int32_t      m_unk750;              // +0x750
+    int32_t      m_serveLetCount;       // +0x750
     float        m_unk754;              // +0x754
-    uint8_t      m_unk758;              // +0x758
+    uint8_t      m_isShortShotPlanned;  // +0x758
     uint8_t      _pad759[3];            // +0x759
     float        m_aimX;                // +0x75C
     float        m_aimY;                // +0x760
     uint8_t      m_isShotPlanned;       // +0x764
-    uint8_t      m_unk765;              // +0x765
-    uint8_t      m_unk766;              // +0x766
-    uint8_t      m_unk767;              // +0x767
-    uint8_t      m_unk768;              // +0x768
+    uint8_t      m_isShotChosen;        // +0x765
+    uint8_t      m_aimsNearEdge;        // +0x766
+    uint8_t      m_aimsShort;           // +0x767
+    uint8_t      m_attacksWide;         // +0x768
     uint8_t      _pad769[3];            // +0x769
     float        m_serveMeterTarget;    // +0x76C  0 to 100
     float        m_serveChargeTarget;   // +0x770  pongBallHitData +0x13C at which the serve is started

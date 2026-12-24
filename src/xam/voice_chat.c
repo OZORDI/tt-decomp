@@ -284,14 +284,14 @@ void xam_AB18_2hr(void* descriptor, uint32_t unk00, uint32_t unk04, uint32_t unk
 /* TODO 0x8256ADB0: as VoiceEndpoint_Send, but gives the packets to an XAudio
  * voice. It needs 0x8256D098, 0x8256CF88, 0x8256CA18 and 0x82460C08. Not
  * translated yet. */
-int xam_ADB0_g(void* object);
+int VoiceStream_ProcessOutput(void* object);
 int VoiceEndpoint_Send(void* endpoint);
 
-/** xam_AFA0_sp @ 0x8256AFA0 | size: 0x14 */
-int xam_AFA0_sp(void* object)
+/** VoiceStream_Process @ 0x8256AFA0 | size: 0x14 (was xam_AFA0_sp) */
+int VoiceStream_Process(void* object)
 {
     const int32_t mode = *(const int32_t*)((const uint8_t*)object + 0x24);
-    return mode == 1 ? xam_ADB0_g(object) : VoiceEndpoint_Send(object);
+    return mode == 1 ? VoiceStream_ProcessOutput(object) : VoiceEndpoint_Send(object);
 }
 
 /* ── Small getters of three unknown classes ──────────────────────────────── */
@@ -304,8 +304,8 @@ int xam_F948_2hr(const void* object, uint8_t* pValue)
     return 0;
 }
 
-/** xam_D760_sp @ 0x8256D760 | size: 0x18 */
-int xam_D760_sp(const void* object, uint32_t* pSize)
+/** VoiceChatEffect_GetObjectSize @ 0x8256D760 | size: 0x18 (was xam_D760_sp) */
+int VoiceChatEffect_GetObjectSize(const void* object, uint32_t* pSize)
 {
     (void)object;
     if (pSize != NULL) {

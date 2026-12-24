@@ -19,7 +19,7 @@
 
 extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
 extern void* crAnimation_Construct(const char* name, int openFlag, int unknown);             // @ 0x82248F98
 
@@ -144,7 +144,7 @@ void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiAsciiTokenizer& token
         }
     }
     if (pClip == nullptr) {
-        rage_debugLog("fxAmbAnimSet::AddAnimation() - animation '%s' not found!", pName);
+        rage_DebugLog("fxAmbAnimSet::AddAnimation() - animation '%s' not found!", pName);
         return;
     }
 
@@ -163,7 +163,7 @@ bool fxAmbAnimSet::Play(const char* pName, rage::cmMatrix34& matrix, bool isImme
         m_queue.Clear();
     }
     if (m_queue.IsFull()) {
-        rage_debugLog("fxAmbAnimSet - anim queue is too full for %s");    // without the name
+        rage_DebugLog("fxAmbAnimSet - anim queue is too full for %s");    // without the name
         return false;
     }
     fxAmbAnim* pAnim = m_pFirst;

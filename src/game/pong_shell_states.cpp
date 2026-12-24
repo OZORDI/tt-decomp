@@ -86,8 +86,8 @@ extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
 extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
 extern const rage::cmMatrix34 g_identityMatrix;     // @ 0x825CB800
-extern void nop_8240E6D0(const void* format, ...) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, prints in a debug build
-void game_2E80(void* pViewport);                    // @ 0x82152E80  sends its matrices to the device
+extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0 (was nop_8240E6D0), prints in a debug build
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 
 static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84
 
@@ -117,8 +117,8 @@ const char* pongBootState::GetName() const {
 /** pongBootState::onEnterState @ 0x822C1220 | size: 0x64 */
 void pongBootState::onEnterState(int previousState) {
     if (previousState != GAME_STATE_INIT) {
-        nop_8240E6D0("entered boot state from invalid state %s (%d)",
-                     static_cast<pongnet::StateMachine*>(m_pMachine)->GetStateName(previousState), previousState);
+        rage_DebugLog("entered boot state from invalid state %s (%d)",
+                      static_cast<pongnet::StateMachine*>(m_pMachine)->GetStateName(previousState), previousState);
         return;
     }
     LoadForTest();
@@ -129,24 +129,24 @@ void pongBootState::LoadForTest() {
     const auto isAskedFor = [](uint32_t option) { return (g_pGameData->m_loadOptions & option) != 0; };
 
     if (isAskedFor(gdGameData::LOAD_ALL_LEVELS)) {
-        nop_8240E6D0("----- Loading All Levels ------");
+        rage_DebugLog("----- Loading All Levels ------");
         lvlLevelMgr* const levels = g_pLevelMgr;
         const int32_t count = g_pLevelDataManager->m_levelCount;
         for (int32_t i = 0; i < count; ++i) {
             if (i != 0) {
-                nop_8240E6D0("");
+                rage_DebugLog("");
             }
             levels->LoadLevel(i);
         }
-        nop_8240E6D0("----- Level Load Complete -----");
+        rage_DebugLog("----- Level Load Complete -----");
     }
 
     plrPlayerMgr* const players = static_cast<plrPlayerMgr*>(g_pPlayerMgr);
     if (isAskedFor(gdGameData::LOAD_ALL_CHARACTERS)) {
-        nop_8240E6D0("\n----- Loading All Characters -----");
+        rage_DebugLog("\n----- Loading All Characters -----");
         players->LoadAllCharacters();
         players->LoadAllLowResCharacters();
-        nop_8240E6D0("----- Character Load Complete -----\n");
+        rage_DebugLog("----- Character Load Complete -----\n");
     } else {
         if (isAskedFor(gdGameData::LOAD_ALL_CHARACTERS_HIGH_RES)) {
             players->LoadAllCharacters();
@@ -191,7 +191,7 @@ void pongShell::CreateGraphics() {
     if (!s_noThreadedDrawOption.IsSet()) {
         m_pRenderThread = new pongRenderThread(0x50000);
     }
-    nop_8240E6D0("using asset path: \"%s\"", g_assetManager.m_roots[0]);
+    rage_DebugLog("using asset path: \"%s\"", g_assetManager.m_roots[0]);
     LoadAssetVersions();
 
     m_pViewport = new cameraViewport;
@@ -199,7 +199,7 @@ void pongShell::CreateGraphics() {
     m_pViewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_pHudOverlay = m_pViewport;
     m_pViewport->UpdateScreenMatrix();
-    game_2E80(m_pViewport);
+    grcViewport_SetShaderConstants(m_pViewport);
     grcDevice_SetViewport(m_pViewport->m_window);
 
     g_pGameData->LoadLevels();
@@ -294,7 +294,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
 
 /** Part of CreateManagers. */
 static void LoadEffects(bool isNarrow) {
-    nop_8240E6D0("start fx load");
+    rage_DebugLog("start fx load");
     {
         AssetFolder folder("$/fx");
         g_pTrailDataMgr->LoadTuning();
@@ -309,7 +309,7 @@ static void LoadEffects(bool isNarrow) {
         fxBallSplash2D::LoadTuning();
     }
     g_ballSpinLooks->m_currentLook = isNarrow ? 0 : 1;
-    nop_8240E6D0("finish fx load");
+    rage_DebugLog("finish fx load");
 }
 
 /** Part of CreateManagers. The game does not use entities, so the functions for them do nothing. */
@@ -386,7 +386,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
 
     g_pSceneGraph = new gmSceneGraph;
     if (!g_pSceneGraph->Load()) {
-        nop_8240E6D0("Could not initialize scene graph");
+        rage_DebugLog("Could not initialize scene graph");
         return;
     }
     g_pSceneGraph->Visit(*g_pSceneGraph->m_pReset);
@@ -394,11 +394,11 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
 
 /** Written out for both screens in the original. The event was made by the screen. */
 void pongShell::StopScreenMovie(void* stopEvent, void* stoppedEvent, const char* name) {
-    nop_8240E6D0("[%s] Setting StopMovieEvent...", name);
+    rage_DebugLog("[%s] Setting StopMovieEvent...", name);
     sysIpcSetEvent(stopEvent);
-    nop_8240E6D0("[%s] Waiting for StoppedMovieEvent...", name);
+    rage_DebugLog("[%s] Waiting for StoppedMovieEvent...", name);
     sysThread_WaitTimeout(stoppedEvent, static_cast<uint32_t>(-1));
-    nop_8240E6D0("[%s] StoppedMovieEvent received, deleting events...", name);
+    rage_DebugLog("[%s] StoppedMovieEvent received, deleting events...", name);
     sysIpcHandle_Close(stopEvent);
     sysIpcHandle_Close(stoppedEvent);
     m_pRenderThread->Stop();

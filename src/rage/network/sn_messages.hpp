@@ -57,7 +57,7 @@ struct snJoinRequest {
     bool Read(netBitBuffer& message);   // inlined in the original
 
     snJoinInfo m_info;                  // +0x00
-    bool m_unkB0 = false;               // +0xB0
+    bool m_includesPrivate = false;     // +0xB0
 };
 
 /** A gamer that leaves, size 0x20 */

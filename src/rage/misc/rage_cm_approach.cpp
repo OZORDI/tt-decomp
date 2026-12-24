@@ -8,7 +8,7 @@
 
 #include <cmath>
 
-void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 
 float ph_ClampAndSin(float t);  // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 
@@ -306,7 +306,7 @@ float cmApproach2::GetEasedTime() const {
     case kEaseInOut:
         return cmEaseInOut(m_time);
     default:
-        rage_debugLog("Error: Invalid ease type");
+        rage_DebugLog("Error: Invalid ease type");
         return m_time;
     }
 }

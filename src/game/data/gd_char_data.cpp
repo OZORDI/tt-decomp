@@ -14,7 +14,7 @@
 #include "game/misc/asset_versions.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern void rage_debugLog(const void* format, ...);                         // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);                         // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -483,13 +483,13 @@ void gdCharData::FindLevels() {
 
     const char* const name = m_pCreature->m_modelNames[0][0];
     if (m_tournamentLevel == -1) {
-        rage_debugLog("tournament level not found for character %s: \"%s\"", name, m_pTournamentLevelName);
+        rage_DebugLog("tournament level not found for character %s: \"%s\"", name, m_pTournamentLevelName);
     }
     if (m_arenaLevel == -1 && m_pArenaLevelName != nullptr && m_pArenaLevelName[0] != '\0') {
-        rage_debugLog("arena level not found for character %s: \"%s\"", name, m_pArenaLevelName);
+        rage_DebugLog("arena level not found for character %s: \"%s\"", name, m_pArenaLevelName);
     }
     if (m_homeLevel == -1) {
-        rage_debugLog("Home level not found for character %s: \"%s\"", name, m_pHomeLevelName);
+        rage_DebugLog("Home level not found for character %s: \"%s\"", name, m_pHomeLevelName);
     }
 }
 

@@ -208,7 +208,7 @@ static bool IsValidIndex(swfBASE* array, int index) {
 bool swfCONTEXT::GetArrayElement(const char* name, int index, swfVALUE& value) {
     const swfVALUE* const variable = FindVariable(name);
     if (variable == nullptr) {
-        rage_debugLog("global array [%s] does not exist", name != nullptr ? name : "NULL");
+        rage_DebugLog("global array [%s] does not exist", name != nullptr ? name : "NULL");
     }
     swfBASE* const array = variable->m_object;
     return IsValidIndex(array, index) ? array->GetMember(swfVALUE(index), value) : false;
@@ -218,7 +218,7 @@ bool swfCONTEXT::GetArrayElement(const char* name, int index, swfVALUE& value) {
 bool swfCONTEXT::SetArrayElement(const char* name, int index, const swfVALUE& value) {
     const swfVALUE* const variable = FindVariable(name);
     if (variable == nullptr) {
-        rage_debugLog("global array [%s] does not exist", name != nullptr ? name : "NULL");
+        rage_DebugLog("global array [%s] does not exist", name != nullptr ? name : "NULL");
     }
     Bind(true);
     swfBASE* const array = variable->m_object;

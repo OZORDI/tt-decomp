@@ -145,7 +145,7 @@ public:
     float            m_pitch = 1.0f;                    // +0x2C  frequency ratio
     float            m_reverbVolume = 0.0f;             // +0x30  added to the volume of the group
     float            m_effectVolume = 0.0f;             // +0x34  added to the volume of the group
-    uint32_t         m_unk38 = 0;                       // +0x38  passed to the driver when the sound starts
+    uint32_t         m_panTable = 0;                    // +0x38  selects one of the pan tables of the driver; not used for 3D sounds
     int32_t          m_effect = -1;                     // +0x3C
     audControl*      m_pPrevious = nullptr;             // +0x40
     audControl*      m_pNext = nullptr;                 // +0x44
@@ -170,7 +170,7 @@ struct audMatrix {
 struct audListener {
     static constexpr int32_t kMaxListeners = 4;
 
-    bool      m_unk00;                    // +0x00  disables the Doppler effect
+    bool      m_isDopplerDisabled;        // +0x00  disables the Doppler effect
     audVector m_position;                 // +0x10
     audVector m_previousPosition;         // +0x20
     audMatrix m_matrix;                   // +0x30
@@ -224,7 +224,7 @@ extern bool g_audHandlesAttenuation;  // @ 0x825EB9EE
 extern bool g_audHandlesDoppler;      // @ 0x825EBCA0
 extern bool g_audHandlesGroups;       // @ 0x82606418
 
-extern float            g_audUnk825EBCA4;          // @ 0x825EBCA4  see pongAudioManager::Init
+extern float            g_audReverbVolume;         // @ 0x825EBCA4  see pongAudioManager::Init
 extern audControl*      g_audControls;             // @ 0x825EBCA8  linked controls
 extern audControlGroup* g_audDefaultGroup;         // @ 0x825EBCAC
 extern audControlGroup* g_audControlGroups;        // @ 0x82606414

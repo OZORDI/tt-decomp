@@ -141,7 +141,7 @@ int32_t GetDiskFreeSpaceEx(const char* directory, uint64_t* freeForCaller, uint6
                            uint64_t* totalFree);
 
 /** The calling thread's last error. */
-int32_t thunk_fn_8242C368(void);            /* GetLastError @ 0x8242C368, thunk at 0x8242C3B0 */
+int32_t GetLastError(void);                 /* GetLastError @ 0x8242C368, thunk at 0x8242C3B0 (was thunk_fn_8242C368) */
 
 #ifdef __cplusplus
 }

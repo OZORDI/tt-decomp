@@ -43,7 +43,7 @@ public:
 
     gmLogicState* GetState() const { return static_cast<gmLogicState*>(GetCurrentState()); }
 
-    bool m_unk14 = false;                       // +0x14  true for a gmLogicSinglesMatch
+    bool m_isSinglesMatch = false;              // +0x14  true for a gmLogicSinglesMatch
 
 protected:
     /**

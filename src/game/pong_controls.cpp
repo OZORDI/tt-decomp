@@ -7,7 +7,7 @@
 
 #include "rage/time_manager.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -139,8 +139,8 @@ void ControllerSequences::SetSequences(ControllerSequenceSet* set) {
             sequence->m_lastButton < ControllerRecord::kButtonCount) {
             entry.m_flags |= Entry::USABLE;
         } else {
-            nop_8240E6D0("desired range for sequence %s is invalid - min: %d max: %d, got: %d", sequence->m_pName,
-                         sequence->m_firstButton, sequence->m_lastButton, ControllerRecord::kButtonCount);
+            rage_DebugLog("desired range for sequence %s is invalid - min: %d max: %d, got: %d", sequence->m_pName,
+                          sequence->m_firstButton, sequence->m_lastButton, ControllerRecord::kButtonCount);
         }
     }
 }

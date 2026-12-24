@@ -59,7 +59,7 @@ void ShowError(int32_t dialogId, int controller) {
     request.m_dialogId = dialogId;
     request.m_promptText = kPromptContinue;
     request.m_controller = controller;
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
@@ -146,7 +146,7 @@ void pongFrontendLive::Update(hudFrontEnd* hud) {
 
     pongLiveManager* const live = g_pLiveManager;
     if (live->m_hasJoinRequest) {
-        rage_debugLog("Join from Hud -- Begin handling request");
+        rage_DebugLog("Join from Hud -- Begin handling request");
         m_hudJoinStep = HUDJOIN_LEAVING;
         m_hudJoinDelay = kHudJoinDelay;
         *m_pHudJoin = live->m_joinRequest;
@@ -187,9 +187,9 @@ void pongFrontendLive::Update(hudFrontEnd* hud) {
 void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     const int32_t page = hud->m_page;
     const int32_t previousPage = hud->m_previousPage;
-    rage_debugLog("FlashState Changed (%d ---> %d)", previousPage, page);
+    rage_DebugLog("FlashState Changed (%d ---> %d)", previousPage, page);
     if (m_hudJoinStep != HUDJOIN_NONE) {
-        rage_debugLog("Ignoring flash state change -- Join from Hud in progress");
+        rage_DebugLog("Ignoring flash state change -- Join from Hud in progress");
         return;
     }
 
@@ -222,20 +222,20 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     case PAGE_EXHIBITION:
         checkOnline();
         g_pLiveManager->m_presence.SetPreparingExhibition(GetMenuGamer());
-        g_pGameData->m_unk14E = false;
+        g_pGameData->m_bXboxLive = false;
         g_pGameData->m_bTimedPoints = false;
         break;
 
     case PAGE_TOURNAMENT:
         checkOnline();
         g_pLiveManager->m_presence.SetPreparingTournament(GetMenuGamer());
-        g_pGameData->m_unk14E = false;
+        g_pGameData->m_bXboxLive = false;
         g_pGameData->m_bTimedPoints = false;
         break;
 
     case PAGE_ONLINE_MENU:
         g_pLiveManager->m_presence.SetPreparingOnlineMatch(GetMenuGamer());
-        g_pGameData->m_unk14E = true;
+        g_pGameData->m_bXboxLive = true;
         PublishCharacter();
         break;
 
@@ -246,9 +246,9 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
         } else {
             const bool isSpectator = previousPage == PAGE_SPECTATE_CONFIRMED;
             SetPreviousPage(isSpectator ? PAGE_SPECTATE : PAGE_CUSTOM_MATCH);
-            rage_debugLog(isSpectator ? "Spectator Settings Confirmed..." : "Custom Match Settings Confirmed...");
-            g_pGameData->m_unk154 = 0;
-            g_pGameData->m_unk14D = false;
+            rage_DebugLog(isSpectator ? "Spectator Settings Confirmed..." : "Custom Match Settings Confirmed...");
+            g_pGameData->m_systemLinkRole = 0;
+            g_pGameData->m_bHost = false;
             pongMatchQuery query;
             FillQuery(query, isSpectator);
             pongnet::SetGamerRole(GetMenuGamer(), isSpectator ? pongnet::kRoleSpectatorOnly : pongnet::kRolePlayer);
@@ -257,7 +257,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
         break;
 
     case PAGE_42:
-        rage_debugLog("Custom Match...");
+        rage_DebugLog("Custom Match...");
         ClearLobby();
         break;
 
@@ -277,9 +277,9 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     case PAGE_HOST_SYSTEM_LINK:
     case PAGE_JOIN_SYSTEM_LINK: {
         const bool isHost = page == PAGE_HOST_SYSTEM_LINK;
-        rage_debugLog(isHost ? "hosting system link..." : "joining system link...");
-        g_pGameData->m_unk154 = isHost ? 1 : 2;
-        g_pGameData->m_unk14D = isHost;
+        rage_DebugLog(isHost ? "hosting system link..." : "joining system link...");
+        g_pGameData->m_systemLinkRole = isHost ? 1 : 2;
+        g_pGameData->m_bHost = isHost;
         if (!g_pGameData->m_bCharactersForced) {
             PublishCharacter();
         }
@@ -290,7 +290,7 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
     }
 
     case PAGE_LOBBY:
-        pongnet::SetGamerUnk41(GetMenuGamer(), STEP_IN_LOBBY);
+        pongnet::SetGamerStep(GetMenuGamer(), STEP_IN_LOBBY);
         StopCountdown();
         m_lobbyState = LOBBY_IN_LOBBY;
         break;
@@ -322,9 +322,9 @@ void pongFrontendLive::OnPageChanged(hudFrontEnd* hud) {
 
 /** pongFrontendLive::OnMainMenu @ 0x822FC970 | size: 0x110 */
 void pongFrontendLive::OnMainMenu() {
-    g_pGameData->m_unk14E = false;
+    g_pGameData->m_bXboxLive = false;
     g_pGameData->m_bTimedPoints = false;
-    g_pGameData->m_unk150 = false;
+    g_pGameData->m_bHasSpectators = false;
     pongnet::SetGamerRole(GetMenuGamer(), pongnet::kRolePlayer);
     CheckOnly(g_pInputDataMgr->m_activeIndex);
     m_pMovie->SetInt("onlineAuthorized", 0);
@@ -342,14 +342,14 @@ void pongFrontendLive::UpdateSignIn() {
         pongLiveManager::OnlineCheck* const check = CheckOnly(controller);
         check->m_needsLive = true;
         if (!pongLiveManager_CheckOnline(check, &error)) {
-            rage_debugLog("online NOT authorized, requesting signin ui (errorCode = %d)", error);
+            rage_DebugLog("online NOT authorized, requesting signin ui (errorCode = %d)", error);
             s_signInState = SIGNIN_REQUESTED;
             g_pLiveManager->ShowSignIn();
             return;
         }
     } else if (s_signInState == SIGNIN_REQUESTED) {
         if (g_pShell->m_bSystemUIOpen) {
-            rage_debugLog("signin ui is showing");
+            rage_DebugLog("signin ui is showing");
             s_signInState = SIGNIN_SHOWN;
         }
         return;
@@ -357,7 +357,7 @@ void pongFrontendLive::UpdateSignIn() {
         if (s_signInState != SIGNIN_SHOWN || g_pShell->m_bSystemUIOpen) {
             return;
         }
-        rage_debugLog("signin ui is hidden");
+        rage_DebugLog("signin ui is hidden");
         s_signInState = SIGNIN_NONE;
         s_signInDeadline = GetTickCount() + kSignInDelay;
         while (GetTickCount() < s_signInDeadline) {
@@ -365,13 +365,13 @@ void pongFrontendLive::UpdateSignIn() {
             Sleep(kSignInSleep);
         }
         if (!pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
-            rage_debugLog("online STILL NOT authorized, showing error dialog! (errorCode = %d)", error);
+            rage_DebugLog("online STILL NOT authorized, showing error dialog! (errorCode = %d)", error);
             m_pMovie->SetInt("requestOnline", 0);
             ShowError(error == ERROR_IS_GUEST ? DIALOG_GUEST : DIALOG_NOT_AUTHORIZED, controller);
             return;
         }
     }
-    rage_debugLog("online authorized!");
+    rage_DebugLog("online authorized!");
     m_pMovie->SetInt("onlineAuthorized", 1);
 }
 
@@ -392,7 +392,7 @@ void pongFrontendLive::AskToSignIn() {
     request.m_callback.m_argument = this;
     request.m_callback.m_kind = netCallback::kWithArgument;
     request.m_controller = controller;
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
@@ -400,7 +400,7 @@ void pongFrontendLive::AskToSignIn() {
 /** pongFrontendLive::OnSignInAnswered @ 0x822FE1E0 | size: 0x60 */
 void pongFrontendLive::OnSignInAnswered() {
     int32_t error;
-    if (g_pDialogManager->m_unk0C == kAnswerYes && !pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
+    if (g_pDialogManager->m_answer == kAnswerYes && !pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
         g_pLiveManager->ShowSignIn();
     }
 }
@@ -411,12 +411,12 @@ void pongFrontendLive::UpdateHudJoin() {
     case HUDJOIN_LEAVING: {
         pongnet::PongNetGameModeManager* const modes = GetModes();
         if (modes->m_mode != pongnet::kNoMode && modes->m_pCoordinator != nullptr) {
-            rage_debugLog("Join from Hud -- Exiting old lobby");
+            rage_DebugLog("Join from Hud -- Exiting old lobby");
             modes->Stop();
             g_pLiveManager->LeaveSessions();
             StopCountdown();
         }
-        rage_debugLog("Join From Hud -- Delay = %d", m_hudJoinDelay - 1);
+        rage_DebugLog("Join From Hud -- Delay = %d", m_hudJoinDelay - 1);
         --m_hudJoinDelay;
         if (m_hudJoinDelay <= 0 && !g_pSaveFile->HasWork()) {
             m_hudJoinStep = HUDJOIN_READY;
@@ -425,14 +425,14 @@ void pongFrontendLive::UpdateHudJoin() {
     }
     case HUDJOIN_READY:
         if (!g_pLiveManager->HasOldSession()) {
-            rage_debugLog("Join from Hud -- Joining new session");
-            JoinFromHud(m_pHudJoin->m_session, m_pHudJoin->m_controller, m_pHudJoin->m_unk64);
+            rage_DebugLog("Join from Hud -- Joining new session");
+            JoinFromHud(m_pHudJoin->m_session, m_pHudJoin->m_controller, m_pHudJoin->m_isInvite);
             m_hudJoinStep = HUDJOIN_JOINING;
         }
         break;
     case HUDJOIN_JOINING:
         if (m_lobbyState == LOBBY_IN_LOBBY) {
-            rage_debugLog("Join from Hud -- Completed");
+            rage_DebugLog("Join from Hud -- Completed");
             m_hudJoinStep = HUDJOIN_NONE;
             m_pHudJoin->Clear();
         }
@@ -444,9 +444,9 @@ void pongFrontendLive::UpdateHudJoin() {
 
 /** pongFrontendLive::JoinFromHud @ 0x82300C28 | size: 0x23C */
 void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int controller, bool unk) {
-    g_pGameData->m_unk154 = 0;
-    g_pGameData->m_unk14D = false;
-    g_pGameData->m_unk14E = true;
+    g_pGameData->m_systemLinkRole = 0;
+    g_pGameData->m_bHost = false;
+    g_pGameData->m_bXboxLive = true;
     EnterLimbo(LOBBY_JOINING);
     GoToPage(PAGE_CONNECTING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
@@ -485,10 +485,10 @@ bool pongFrontendLive::IsPageComplete() {
 /** pongFrontendLive::LeaveLimbo @ 0x82302508 | size: 0x164 — false: try again later */
 bool pongFrontendLive::LeaveLimbo(int32_t page, int32_t lobbyState) {
     if (!IsPageComplete()) {
-        rage_debugLog("Waiting for complete transition before exiting limbo...");
+        rage_DebugLog("Waiting for complete transition before exiting limbo...");
         return false;
     }
-    rage_debugLog("Exiting limbo to flashState %d, lobbyState %d", page, lobbyState);
+    rage_DebugLog("Exiting limbo to flashState %d, lobbyState %d", page, lobbyState);
     m_lobbyState = lobbyState;
     GoToPage(page);
     if (m_isInLimbo) {
@@ -501,7 +501,7 @@ bool pongFrontendLive::LeaveLimbo(int32_t page, int32_t lobbyState) {
 /** pongFrontendLive::GoToPage @ 0x82302670 | size: 0x70 */
 void pongFrontendLive::GoToPage(int32_t page) {
     if (m_page != page) {
-        rage_debugLog("JumpToFlashState = %d", page);
+        rage_DebugLog("JumpToFlashState = %d", page);
         m_pMovie->SetInt("GLOBAL_GOTO_STATE", page);
     }
 }

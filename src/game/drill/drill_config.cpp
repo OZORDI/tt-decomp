@@ -11,7 +11,7 @@
 
 #include <cstdio>
 
-extern void rage_debugLog(const char* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 extern int32_t g_tableTargetSetCount;   // @ 0x826063AC
 
@@ -26,9 +26,9 @@ bool IsDrillType(uint32_t typeId, uint32_t ownTypeId) {
 // Reports a value outside 0..1, naming the class and the attribute.
 void CheckFraction(float value, const char* className, const char* attribute) {
     if (value < 0.0f) {
-        rage_debugLog("%s::PostLoadProperties() - '%s' cannot be negative", className, attribute);
+        rage_DebugLog("%s::PostLoadProperties() - '%s' cannot be negative", className, attribute);
     } else if (value > 1.0f) {
-        rage_debugLog("%s::PostLoadProperties() - '%s' cannot be greater than 1.0", className, attribute);
+        rage_DebugLog("%s::PostLoadProperties() - '%s' cannot be greater than 1.0", className, attribute);
     }
 }
 
@@ -58,51 +58,51 @@ void gdTrainingDrillData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
 
     if (m_totalNumTries <= 0) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'TotalNumTries' must be positive");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'TotalNumTries' must be positive");
     }
     if (m_minNumSuccesses < 0) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MinNumSuccesses' cannot be negative");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MinNumSuccesses' cannot be negative");
     } else if (m_minNumSuccesses > m_totalNumTries) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MinNumSuccesses' cannot be greater than 'TotalNumTries'");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MinNumSuccesses' cannot be greater than 'TotalNumTries'");
     }
 
     if (m_minBallSpeed < 0.0f || m_minBallSpeed > kMaxBallSpeed) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpeed' must be in [0, %f]", kMaxBallSpeed);
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpeed' must be in [0, %f]", kMaxBallSpeed);
     } else if (m_minBallSpeed > m_maxBallSpeed) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpeed' cannot be greater than 'MaxBallSpeed'");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpeed' cannot be greater than 'MaxBallSpeed'");
     }
     if (m_maxBallSpeed < 0.0f || m_maxBallSpeed > kMaxBallSpeed) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MaxBallSpeed' must be in [0, %f]", kMaxBallSpeed);
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MaxBallSpeed' must be in [0, %f]", kMaxBallSpeed);
     }
 
     if (m_minBallSpin < 0.0f || m_minBallSpin > 1.0f) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpin' must be in [0, 1]");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpin' must be in [0, 1]");
     } else if (m_minBallSpin > m_maxBallSpin) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpin' cannot be greater than 'MaxBallSpin'");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MinBallSpin' cannot be greater than 'MaxBallSpin'");
     }
     if (m_maxBallSpin < 0.0f || m_maxBallSpin > 1.0f) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'MaxBallSpin' must be in [0, 1]");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'MaxBallSpin' must be in [0, 1]");
     }
 
     if (m_kickPitchOffset < 0) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'KickPitchOffset' cannot be negative");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'KickPitchOffset' cannot be negative");
     } else if (m_kickPitchOffset > 31) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'KickPitchOffset' cannot be greater than %d", 31);
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'KickPitchOffset' cannot be greater than %d", 31);
     }
     if (m_tableTargetSetId >= g_tableTargetSetCount) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'TableTargetSetID' is %d, "
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'TableTargetSetID' is %d, "
                       "but it should not be greater than %d", m_tableTargetSetId, g_tableTargetSetCount - 1);
     }
     if (m_aimDelay < 0.0f) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'AimDelay' cannot be negative");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'AimDelay' cannot be negative");
     }
     if (m_postPointDelay < 0.0f) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'PostPointDelay' cannot be negative");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'PostPointDelay' cannot be negative");
     }
     if (m_numEasyShots < 0) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'NumEasyShots' cannot be negative");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'NumEasyShots' cannot be negative");
     } else if (m_numEasyShots > m_totalNumTries) {
-        rage_debugLog("gdTrainingDrillData::PostLoadProperties() - 'NumEasyShots' cannot be greater than 'TotalNumTries'");
+        rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - 'NumEasyShots' cannot be greater than 'TotalNumTries'");
     }
     CheckFraction(m_probSameShot, "gdTrainingDrillData", "ProbSameShot");
 
@@ -111,7 +111,7 @@ void gdTrainingDrillData::PostLoadProperties() {
         char name[32];
         std::snprintf(name, sizeof(name), "RobotTarget%d", i);
         if (target.x < -1.0f || target.x > 1.0f || target.y < -1.0f || target.y > 1.0f) {
-            rage_debugLog("gdTrainingDrillData::PostLoadProperties() - '%s', (%f, %f), "
+            rage_DebugLog("gdTrainingDrillData::PostLoadProperties() - '%s', (%f, %f), "
                           "is outside the allowed [-1.0f, 1.0f] range", name, target.x, target.y);
         }
     }
@@ -159,30 +159,30 @@ void gdDrillMovementData::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
 
     if (m_targetRadius <= 0.0f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'TargetRadius' must be positive");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'TargetRadius' must be positive");
     } else if (m_targetRadius > 0.8f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'TargetRadius' cannot be greater than 0.8");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'TargetRadius' cannot be greater than 0.8");
     }
     if (m_detectRadius <= 0.0f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'DetectRadius' must be positive");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'DetectRadius' must be positive");
     } else if (m_detectRadius > m_targetRadius) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'DetectRadius' cannot be greater than 'TargetRadius'");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'DetectRadius' cannot be greater than 'TargetRadius'");
     }
     if (m_drillTime < 0.0f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'DrillTime' cannot be negative");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'DrillTime' cannot be negative");
     }
     if (m_highestRankTime < 0.0f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'HighestRankTime' cannot be negative");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'HighestRankTime' cannot be negative");
     } else if (m_highestRankTime > m_drillTime) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'HighestRankTime' cannot be greater than 'DrillTime'");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'HighestRankTime' cannot be greater than 'DrillTime'");
     }
     if (m_urgentTime < 0.0f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'UrgentTime' cannot be negative");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'UrgentTime' cannot be negative");
     } else if (m_urgentTime > m_drillTime) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'UrgentTime' cannot be greater than 'DrillTime'");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'UrgentTime' cannot be greater than 'DrillTime'");
     }
     if (m_targetHitTime < 0.0f) {
-        rage_debugLog("gdDrillMovementData::PostLoadProperties() - 'TargetHitTime' cannot be negative");
+        rage_DebugLog("gdDrillMovementData::PostLoadProperties() - 'TargetHitTime' cannot be negative");
     }
 }
 
@@ -216,7 +216,7 @@ void gdDrillMovementData::RegisterFields() {
 void gdDrillServeDataBase::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
     if (m_tryTime <= 0.0f) {
-        rage_debugLog("gdDrillServingData::PostLoadProperties() - 'TryTime' must be positive");
+        rage_DebugLog("gdDrillServingData::PostLoadProperties() - 'TryTime' must be positive");
     }
 }
 
@@ -289,14 +289,14 @@ void gdDrillSoftShotData::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
 
     if (m_numSpinShots < 0) {
-        rage_debugLog("gdDrillSoftShotData::PostLoadProperties() - 'NumSpinShots' cannot be negative");
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'NumSpinShots' cannot be negative");
     } else if (m_numSpinShots > m_totalNumTries) {
-        rage_debugLog("gdDrillSoftShotData::PostLoadProperties() - 'NumSpinShots' cannot be greater than 'TotalNumTries'");
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'NumSpinShots' cannot be greater than 'TotalNumTries'");
     }
     if (m_maxSameShotInARow < 0) {
-        rage_debugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be negative");
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be negative");
     } else if (m_maxSameShotInARow > m_totalNumTries) {
-        rage_debugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be greater than 'TotalNumTries'");
+        rage_DebugLog("gdDrillSoftShotData::PostLoadProperties() - 'MaxSameShotInARoll' cannot be greater than 'TotalNumTries'");
     }
     CheckFraction(m_minPrimarySpin, "gdDrillSoftShotData", "MinPrimarySpin");
     CheckFraction(m_maxSecondaryTopBackSpin, "gdDrillSoftShotData", "MaxSecondaryTopBackSpin");
@@ -332,23 +332,23 @@ void gdDrillChargingData::PostLoadProperties() {
     gdTrainingDrillData::PostLoadProperties();
 
     if (m_drillTime < 0.0f) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'DrillTime' cannot be negative");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'DrillTime' cannot be negative");
     }
     if (m_chargePerFrame <= 0.0f) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'ChargePerFrame' must be positive");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'ChargePerFrame' must be positive");
     }
     if (m_minNumFullCharges < 0) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'MinNumFullCharges' cannot be negative");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'MinNumFullCharges' cannot be negative");
     }
     if (m_hiRankNumFullCharges < 0) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'HiRankNumFullCharges' cannot be negative");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'HiRankNumFullCharges' cannot be negative");
     } else if (m_hiRankNumFullCharges < m_minNumFullCharges) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'HiRankNumFullCharges' cannot be less than 'MinNumFullCharges'");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'HiRankNumFullCharges' cannot be less than 'MinNumFullCharges'");
     }
     if (m_urgentTime < 0.0f) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'UrgentTime' cannot be negative");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'UrgentTime' cannot be negative");
     } else if (m_urgentTime > m_drillTime) {
-        rage_debugLog("gdDrillChargingData::PostLoadProperties() - 'UrgentTime' cannot be greater than 'DrillTime'");
+        rage_DebugLog("gdDrillChargingData::PostLoadProperties() - 'UrgentTime' cannot be greater than 'DrillTime'");
     }
 }
 

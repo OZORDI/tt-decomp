@@ -99,14 +99,14 @@ void EndSideShift() {
 
 /** Whether the player stands for a stroke on the right. */
 bool IsOnRightSide(int player) {
-    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_animBlock->m_pLocomotion;
+    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_blender->m_pLocomotion;
     return pLocomotion && pLocomotion->m_side == kLocomotionRight;
 }
 
 /** Whether the swing of the player will reach the ball. */
 bool IsSwingHitting(int player) {
-    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_animBlock->m_pSwingSubState;
-    return pSwing && pongPlayer_IsLocoStateReady(&pSwing->m_plan);
+    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_blender->m_pSelectedSolver;
+    return pSwing && SwingPlan_CanHitBall(&pSwing->m_plan);
 }
 
 const pongBallHitData& GetLastHit(int player) {
@@ -139,7 +139,7 @@ cmVec4 ToVector(const vec3& v) {
 // ── inlineMiniEmote ─────────────────────────────────────────────────────────
 
 void inlineMiniEmote::Reset() {
-    nop_8240E6D0("[inlineMiniEmote] Reset()");
+    rage_DebugLog("[inlineMiniEmote] Reset()");
     m_pointEndTime = 0.0f;
     m_beginTimes[1] = 0.0f;
     m_beginTimes[0] = 0.0f;
@@ -157,7 +157,7 @@ void inlineMiniEmote::Update() {
         return;
     }
     if (m_pointEndTime == 0.0f) {
-        nop_8240E6D0("[inlineMiniEmote] no end-of-point timestamp despite active mini-emote?");
+        rage_DebugLog("[inlineMiniEmote] no end-of-point timestamp despite active mini-emote?");
         return;
     }
 
@@ -168,7 +168,7 @@ void inlineMiniEmote::Update() {
     }
     if (elapsed > m_maxDelay) {
         decision.m_isTooLate = true;
-        nop_8240E6D0("[inlineMiniEmote] player %d is too late to activate their mini-emote", decision.m_player);
+        rage_DebugLog("[inlineMiniEmote] player %d is too late to activate their mini-emote", decision.m_player);
         return;
     }
     const int32_t player = decision.m_player;
@@ -185,13 +185,13 @@ void inlineMiniEmote::Update() {
 
 /** inlineMiniEmote::RecordPointEnd @ 0x82174F70 | size: 0x98 */
 void inlineMiniEmote::RecordPointEnd() {
-    nop_8240E6D0("[inlineMiniEmote] Recording end-of-point");
+    rage_DebugLog("[inlineMiniEmote] Recording end-of-point");
     const float now = GetInlineCinematics()->m_time;
     if (m_pointEndTime != 0.0f) {
-        nop_8240E6D0("[inlineMiniEmote] More than one end-of-point?");
+        rage_DebugLog("[inlineMiniEmote] More than one end-of-point?");
     }
     if (m_beginTimes[0] != 0.0f || m_beginTimes[1] != 0.0f) {
-        nop_8240E6D0("[inlineMiniEmote] Post-point animation happened before end of point?");
+        rage_DebugLog("[inlineMiniEmote] Post-point animation happened before end of point?");
     }
     m_pointEndTime = now;
 }
@@ -200,7 +200,7 @@ void inlineMiniEmote::RecordPointEnd() {
 void inlineMiniEmote::Decide() {
     const plyrIntensityMgr& intensity = GetIntensity();
     const bool isWanted = PARAM_alwaysminiemote.IsSet() ||
-                          (intensity.m_isMiniEmoteDue && !intensity.m_unk67 && !AreBothPlayersOnFire());
+                          (intensity.m_isMiniEmoteDue && !intensity.m_isServeLet && !AreBothPlayersOnFire());
     const pongInlineCinematics* const pCinematics = GetInlineCinematics();
     const bool isAfterScene =
         pCinematics->m_camera.m_clock.m_isFinished && pCinematics->m_camera.m_isAfterPoint;
@@ -367,11 +367,11 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
             const int player = GetPlayerOf(pMessage);
             const float now = pCinematics->m_time;
             if (m_miniEmote.m_pointEndTime == 0.0f) {
-                nop_8240E6D0("[inlineMiniEmote] post-point animation before end-of-point?");
+                rage_DebugLog("[inlineMiniEmote] post-point animation before end-of-point?");
                 m_miniEmote.RecordPointEnd();
             }
             if (m_miniEmote.m_beginTimes[player] != 0.0f) {
-                nop_8240E6D0("[inlineMiniEmote] Player %d started more than one post-point animation?", player);
+                rage_DebugLog("[inlineMiniEmote] Player %d started more than one post-point animation?", player);
             }
             m_miniEmote.m_beginTimes[player] = now;
             break;
@@ -397,7 +397,7 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
 
 /** pongInlineCinematics::HandleServe @ 0x82169E00 | size: 0x508 */
 bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
-    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
     const bool hasServeScenes = shot == 0 || shot == 1 || shot == 2;
     if (!hasServeScenes || IsSpectator() || IsReplay()) {
         return true;
@@ -476,7 +476,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     const gdGameData* const pSlots = g_pGameData;
     const bool isEnabledByPlayer = g_pOptionsData->m_values.m_bInlineCamera;
     const bool isWaiting = GetInlineCinematics()->IsWaiting();
-    if (g_gameLogicType == GAME_LOGIC_TRAINING || pSlots->m_unk14E || pSlots->m_unk154 != 0 || !isEnabledByPlayer ||
+    if (g_gameLogicType == GAME_LOGIC_TRAINING || pSlots->m_bXboxLive || pSlots->m_systemLinkRole != 0 || !isEnabledByPlayer ||
         PARAM_noinline.IsSet() || isWaiting) {
         return true;
     }
@@ -492,13 +492,13 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
 
     inlineCinematicRequest request;
     request.m_time = now;
-    const int32_t netIndex = pPath->FindFirstUnk09(0);
+    const int32_t netIndex = pPath->FindFirstNetHit(0);
     if (netIndex >= 0) {
         const pongLerpEntry& sample = pPath->m_queue.m_ring.At(netIndex);
         const float netTime = sample.m_time;
         cmVec4 position = ToVector(sample.m_position);
         const auto isShotFromEnd = [] {
-            const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
+            const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
             return shot == 2 || shot == 5;
         };
 
@@ -662,12 +662,12 @@ bool pongInlineCinematics::RequestTableEdge(float time) {
         if (isPosZ != (velocity.z > 0.0f)) {
             continue;
         }
-        const int slot = isPosZ ? pSlots->m_unk40[1] : pSlots->m_unk40[1] == 0;
+        const int slot = isPosZ ? pSlots->m_bFarSide[1] : pSlots->m_bFarSide[1] == 0;
         const pongPlayer* const pPlayer = GetPlayer(slot);
         if (!pPlayer) {
             continue;
         }
-        const bool isUnattended = pSlots->m_controlModes[pPlayer->m_inputSlotIdx] == 0;
+        const bool isUnattended = pSlots->m_controlModes[pPlayer->m_inputSlotIdx] == gdGameData::CONTROL_CPU;
         if (!isUnattended && !PARAM_frequentinline.IsSet()) {
             continue;
         }
@@ -723,8 +723,8 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
         const bool isNear = IsNearPlayer(player);
         m_isPlayerNear[player] = isNear;
         m_lastPlayer = player;
-        nop_8240E6D0("Hit zone is '%s', swing type is '%s', playerID is %d", kHitZoneNames[hitZone],
-                     kSwingTypeNames[swingType], player);
+        rage_DebugLog("Hit zone is '%s', swing type is '%s', playerID is %d", kHitZoneNames[hitZone],
+                      kSwingTypeNames[swingType], player);
         if (IsAwkwardHitZone(hitZone)) {
             return true;
         }
@@ -747,7 +747,7 @@ bool pongInlineCinematics::HandleSwing(const pongMessage* pMessage) {
             return RequestMiss(now, player, isNear, isBack);
         }
         if (swingType >= kFirstFocusSwing && swingType <= kLastFocusSwing) {
-            if (!hit.m_unk150[2] && !PARAM_frequentinline.IsSet()) {
+            if (!hit.m_isFocusShot && !PARAM_frequentinline.IsSet()) {
                 return true;
             }
             // The slower the scene, the earlier it has to begin.

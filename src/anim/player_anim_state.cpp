@@ -1,5 +1,5 @@
 /**
- * player_anim_state.cpp - animation queries made by the player state
+ * player_anim_state.cpp - animation queries made by pongBlender
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
@@ -12,7 +12,7 @@
 
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);          // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);          // @ 0x8240E6D0
 
 extern sysParam g_optionNoFace;  // @ 0x825C9EB0
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324
@@ -25,7 +25,7 @@ extern uint8_t g_faceAnimDirty;  // @ 0x82606324
  */
 bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     pongPlayer* playerState = static_cast<pongPlayer*>(playerStatePtr);
-    pcrPostPointBlender* const bodyBlender = playerState->m_pCreatureState2;
+    pcrPostPointBlender* const bodyBlender = playerState->m_pPostPointBlender;
 
     float motion[4];
     const bool started = bodyBlender->Start(nullptr, motion, 0.0f);
@@ -34,7 +34,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     }
 
     pcrFaceAnimBlender* faceBlender =
-        static_cast<pcrFaceAnimBlender*>(HostPointer(playerState->m_unk084));
+        static_cast<pcrFaceAnimBlender*>(HostPointer(playerState->m_faceBlender));
     if (faceBlender == nullptr) {
         return started;
     }
@@ -53,8 +53,8 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
             g_faceAnimDirty = 0;
         }
         faceBlender->m_active = *entry;
-        nop_8240E6D0("pcrFaceAnimBlender::StartPostPoint - body=(%s) face=(%s)", bodyClipName,
-                     faceBlender->m_active->m_name);
+        rage_DebugLog("pcrFaceAnimBlender::StartPostPoint - body=(%s) face=(%s)", bodyClipName,
+                      faceBlender->m_active->m_name);
     }
     return started;
 }

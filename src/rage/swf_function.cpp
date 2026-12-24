@@ -158,7 +158,7 @@ swfACTIONFUNC& swfFUNCTIONLIST::Append() {
 void swfACTIONS::CallFunction(const char* name, int argumentCount, swfVALUE* arguments, swfVALUE& result,
                               swfBASE* scope) {
     if (strcmp(name, "clearInterval") == 0) {
-        rage_debugLog("clearInterval not implemented\n");
+        rage_DebugLog("clearInterval not implemented\n");
         return;
     }
 
@@ -183,7 +183,7 @@ void swfACTIONS::CallFunction(const char* name, int argumentCount, swfVALUE* arg
             return;
         }
     }
-    rage_debugLog("Function %s not found\n", name);
+    rage_DebugLog("Function %s not found\n", name);
 }
 
 }  // namespace rage

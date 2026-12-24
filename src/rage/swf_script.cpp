@@ -79,7 +79,7 @@ void swfSCRIPTOBJECT::DeleteMember(const char* name, swfVALUE& oldValue) {
 void swfSCRIPTOBJECT::CallMethod(const char* name, int argumentCount, swfVALUE* arguments, swfVALUE& result) {
     swfVALUE method;
     if (!GetMember(swfVALUE(name), method)) {
-        rage_debugLog("Unsupported script method: %s", name);
+        rage_DebugLog("Unsupported script method: %s", name);
         result = swfVALUE(0);
         return;
     }
@@ -247,12 +247,12 @@ static void SoundConstruct(swfBASE* self, int, swfVALUE*, swfVALUE*) {
 
 /** PlaySoundDefault @ 0x823F8CC0 | size: 0x38 */
 static void PlaySoundDefault(const char* name, bool loop) {
-    rage_debugLog("PlaySound(%s,%s)", name, loop ? "looped" : "oneshot");
+    rage_DebugLog("PlaySound(%s,%s)", name, loop ? "looped" : "oneshot");
 }
 
 /** StopSoundDefault @ 0x823F8CF8 | size: 0x10 */
 static void StopSoundDefault(const char* name) {
-    rage_debugLog("StopSound(%s)", name);
+    rage_DebugLog("StopSound(%s)", name);
 }
 
 // ─── Color ───────────────────────────────────────────────────────────────────

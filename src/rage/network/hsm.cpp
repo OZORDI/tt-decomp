@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -64,7 +64,7 @@ void hsmStateBase::SetTimeout(int milliseconds) {
 }
 
 void hsmContext::SetTimeout(int milliseconds) {
-    nop_8240E6D0("Setting timeout:%d ms at:%d", milliseconds, m_time);
+    rage_DebugLog("Setting timeout:%d ms at:%d", milliseconds, m_time);
     m_timeoutTime = m_time + milliseconds;
     m_isTimeoutSet = 1;
 }
@@ -131,7 +131,7 @@ void hsmContext::Update(int time) {
 
     m_time = time;
     if (m_isTimeoutSet && time - m_timeoutTime >= 0) {
-        nop_8240E6D0("Timing out at:%d", time);
+        rage_DebugLog("Timing out at:%d", time);
         m_isTimeoutSet = 0;
         const hsmEventTimeout event;
         if (!IsInTransition()) {
@@ -148,7 +148,7 @@ void hsmContext::Update(int time) {
 void hsmContext::Dispatch(const hsmEvent* event) {
     const int type = event != nullptr ? event->GetType() : -1;
     const char* name = event != nullptr ? event->GetName() : "NIL";
-    nop_8240E6D0("[%s:%d]", name, type);
+    rage_DebugLog("[%s:%d]", name, type);
 
     bool isHandled = false;
     hsmStateBase* state = m_pCurrent;
@@ -195,7 +195,7 @@ void hsmContext::Leave(hsmStateBase* source, hsmStateBase* target) {
     if (source != nullptr && !isInitialEntry) {
         const hsmStateBase* parent = FindCommonParent(source, target);
         while (m_pCurrent != parent) {
-            nop_8240E6D0("Leaving: %s", m_pCurrent->GetName());
+            rage_DebugLog("Leaving: %s", m_pCurrent->GetName());
             m_pCurrent->OnExit();
             RemoveActiveLink(m_pCurrent->GetActiveLink());
             m_pCurrent->m_pParent->m_pChild = m_pCurrent;
@@ -209,7 +209,7 @@ void hsmContext::Leave(hsmStateBase* source, hsmStateBase* target) {
 /** Enters the active child of the current state. Inlined in the original. */
 void hsmContext::EnterChild() {
     m_pCurrent = m_pCurrent->m_pChild;
-    nop_8240E6D0("Entering: %s", m_pCurrent->GetName());
+    rage_DebugLog("Entering: %s", m_pCurrent->GetName());
     m_pCurrent->OnEnter();
     AddActiveLink(m_pCurrent->GetActiveLink());
 }

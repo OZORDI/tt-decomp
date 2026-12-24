@@ -12,7 +12,7 @@
 #include "xam/winsock.h"
 
 extern "C" {
-void rage_DebugLog(const char* format, ...);                // empty in this build @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                // empty in this build @ 0x8240E6D0
 }
 
 fiDeviceTcpIp g_deviceTcpIp;        // @ 0x825D06C4

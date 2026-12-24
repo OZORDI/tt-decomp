@@ -70,9 +70,9 @@ void gmLogicSinglesMatch::statePostGame::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     m_isFinished = false;
     m_isUnlockShown = false;
-    g_pGameData->m_unk18[2] = false;
-    nop_8240E6D0("Elapsed Match Rally Time: %f", g_pGameData->m_matchTime);
-    nop_8240E6D0("Elapsed Circuit Rally Time: %f", g_pGameData->m_tournamentTime);
+    g_pGameData->m_bPauseAllowed = false;
+    rage_DebugLog("Elapsed Match Rally Time: %f", g_pGameData->m_matchTime);
+    rage_DebugLog("Elapsed Circuit Rally Time: %f", g_pGameData->m_tournamentTime);
     if (GetScore()->IsMatchOver()) {
         if (GetScore()->m_matchWinner == MatchScore::kNoWinner) {
             GetScore()->EndGame();
@@ -108,7 +108,7 @@ void gmLogicSinglesMatch::statePostGame::OnMessage(const pongMessage* message) {
     int32_t controller;
     Message_ReadArguments(message, "i", &controller);
     if (controller >= 0 && controller < 4) {
-        nop_8240E6D0("Pushing Unlock Context for user %d", controller);
+        rage_DebugLog("Pushing Unlock Context for user %d", controller);
         g_pUnlockContext->Show(controller);
         GetContextManager()->Push(g_pUnlockContext);
         m_isUnlockShown = true;
@@ -161,7 +161,7 @@ void gmLogicSinglesMatch::statePostPostGame::OnUpdate() {
 /** gmLogicSinglesMatch::statePostTourneyMovie::OnEnter @ 0x8210C048 | size: 0x58 */
 void gmLogicSinglesMatch::statePostTourneyMovie::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
-    g_pGameData->m_unk18[2] = false;
+    g_pGameData->m_bPauseAllowed = false;
     SetNextState(kUnlockDialog);
 }
 
@@ -190,7 +190,7 @@ void gmLogicSinglesMatch::stateUnlockDialog::OnUpdate() {
     switch (m_step) {
     case kWaitForGame:
         if (g_pShell->m_currentState == kLoopStateGame) {
-            g_pUnlockContext->Show(g_pDialogManager->m_unk10);
+            g_pUnlockContext->Show(g_pDialogManager->m_controller);
             GetContextManager()->RequestPush(g_pUnlockContext);
             m_step = kShown;
         }
@@ -230,10 +230,10 @@ void gmLogicSinglesMatch::statePostMatch::OnEnter(int /*previousState*/) {
     m_isLeaving = false;
     const bool isOnline = g_pGameData->m_gameType == kGameType4 || g_pGameData->m_gameType == kGameType5;
     Send(msgGame::kEnterPostMatch, kSendNow);
-    g_pGameData->m_unk18[1] = !isOnline && !IsTournamentMatchWon();
-    g_pGameData->m_unk18[0] = false;
+    g_pGameData->m_bShowRematchMenu = !isOnline && !IsTournamentMatchWon();
+    g_pGameData->m_bRematchChosen = false;
     g_pGameData->m_quitReason = isOnline ? kQuitOnline : kQuitOffline;
-    g_pGameData->m_unk18[2] = false;
+    g_pGameData->m_bPauseAllowed = false;
     Send(msgUI::kPostMatchUIBegin, kSendNow);
     if (!g_pCutScenePlayer->m_isPlaying) {
         Send(msgCS::kPlayCSPostMatchUI, kSendNow);
@@ -276,7 +276,7 @@ void gmLogicSinglesMatch::statePostMatch::StartLeaving() {
 void gmLogicSinglesMatch::statePostMatch::Leave() {
     const int32_t winner = GetScore()->m_matchWinner;
     g_pGameData->m_bCanResume = false;
-    g_pGameData->m_unk1E = false;
+    g_pGameData->m_bMatchRestarted = false;
     if (g_pGameData->m_gameType == kGameType5) {
         Send(msgGame::kMatchComplete, kSendNow, winner);
         return;
@@ -291,10 +291,10 @@ void gmLogicSinglesMatch::statePostMatch::Leave() {
         return;
     }
     Send(msgGame::kMatchComplete, kSendNow, winner);
-    if (g_pGameData->m_unk18[0]) {
+    if (g_pGameData->m_bRematchChosen) {
         // The players change sides for another match.
-        g_pGameData->m_unk42[0] = !g_pGameData->m_unk42[0];
-        g_pGameData->m_unk42[1] = !g_pGameData->m_unk42[1];
+        g_pGameData->m_bFarSideAtStart[0] = !g_pGameData->m_bFarSideAtStart[0];
+        g_pGameData->m_bFarSideAtStart[1] = !g_pGameData->m_bFarSideAtStart[1];
         g_pGameData->m_bRestartMatch = true;
     }
 }

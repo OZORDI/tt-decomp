@@ -14,7 +14,7 @@ namespace rage {
 
 char*       g_audBankPath = nullptr;  // @ 0x825EBCB4
 const char* g_audPathArgument = nullptr;  // @ 0x825CA90C  value of the command line option "audiopath"
-float       g_audUnk825EBCA4 = 0.0f;
+float       g_audReverbVolume = 0.0f;
 
 bool g_audHandles3d = false;
 bool g_audHandlesAttenuation = false;
@@ -69,7 +69,7 @@ void audControlMgr::Init(int32_t packetSize, const char* pSettingsName, audHeap*
     g_pAudBankMgr = new audBankMgr;
     g_audBankPath = rage_strDuplicate(path.c_str());
 
-    g_audUnk825EBCA4 = 0.0f;
+    g_audReverbVolume = 0.0f;
     g_audControls = nullptr;
     g_audDefaultGroup = nullptr;
     audVoiceSfx::CreateVoices(g_audNumSfx);

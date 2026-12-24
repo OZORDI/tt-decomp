@@ -666,7 +666,7 @@ void swfINSTANCE::CallGlobalMethod(const char* name, int argumentCount, swfVALUE
         result = swfVALUE(static_cast<swfBASE*>(nullptr));
         member.m_object->Call(argumentCount, arguments, this, nullptr);
     } else {
-        rage_debugLog("GlobalMethod %s does not exist!\n", name);
+        rage_DebugLog("GlobalMethod %s does not exist!\n", name);
     }
 }
 
@@ -688,7 +688,7 @@ swfINSTANCE* swfINSTANCE::AttachMovie(const char* exportName, const char* instan
                                       swfBASE* members) {
     swfOBJECT* const object = g_pSwfFile->m_ppObjects[g_pSwfFile->m_exports.Find(exportName)];
     if (object == nullptr) {
-        rage_debugLog("Unable to find dictionary object: %s", exportName);
+        rage_DebugLog("Unable to find dictionary object: %s", exportName);
         return nullptr;
     }
 

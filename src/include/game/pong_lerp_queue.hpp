@@ -22,10 +22,10 @@ namespace rage { struct netBitBuffer; }
 /** Snapshot of a moving object at one time. */
 struct pongLerpEntry {
     float   m_time;            // +0x00
-    float   m_unk04;           // +0x04  blended like the time
-    uint8_t m_unk08;           // +0x08  the ball bounces on the table
-    uint8_t m_unk09;           // +0x09
-    uint8_t m_unk0A;           // +0x0A
+    float   m_simulationTime;  // +0x04  blended like the time
+    uint8_t m_isTableBounce;   // +0x08  the ball bounces on the table
+    uint8_t m_isNetHit;        // +0x09
+    uint8_t m_isInReach;       // +0x0A
     uint8_t _pad0B[5];         // +0x0B
     vec3    m_position;        // +0x10
     vec3    m_velocity;        // +0x20  pongBallInstance slot 4 returns it to the collider
@@ -34,20 +34,20 @@ struct pongLerpEntry {
 
     /** Everything but the padding; the rotation becomes the identity. */
     void Clear() {
-        m_time = m_unk04 = 0.0f;
-        m_unk08 = m_unk09 = m_unk0A = 0;
+        m_time = m_simulationTime = 0.0f;
+        m_isTableBounce = m_isNetHit = m_isInReach = 0;
         m_position = m_velocity = m_angularVelocity = {};
         m_rotation[0] = m_rotation[1] = m_rotation[2] = 0.0f;
         m_rotation[3] = 1.0f;
     }
 
     /** Named by the log string 'sample is not hittable'. */
-    bool IsHittable() const { return m_unk0A != 0 && m_unk08 == 0; }
+    bool IsHittable() const { return m_isInReach != 0 && m_isTableBounce == 0; }
 
     /** Copies everything except padding. @ 0x820D6E58 */
     void CopyFrom(const pongLerpEntry& source);
 
-    /** Neither m_unk08 nor padding is sent; reading clears m_unk08. @ 0x821D6F40 */
+    /** Neither m_timeSinceHit nor padding is sent; reading clears m_timeSinceHit. @ 0x821D6F40 */
     void ReadFrom(rage::netBitBuffer* buffer);
     void WriteTo(rage::netBitBuffer* buffer) const;    // @ 0x821D7010
 
@@ -62,7 +62,7 @@ static_assert(sizeof(pongLerpEntry) == 0x50, "pongLerpEntry size");
 /** Smaller snapshot with two vectors, see pongLerpQueue_InterpolateSmooth. */
 struct pongLerpPoint {
     float   m_time = 0.0f;     // +0x00
-    float   m_unk04 = 0.0f;    // +0x04
+    float   m_simulationTime = 0.0f;  // +0x04
     uint8_t _pad08[8];         // +0x08
     vec3    m_blended = {};    // +0x10
     vec3    m_stepped = {};    // +0x20  taken from one end, never blended
@@ -70,7 +70,7 @@ struct pongLerpPoint {
     /** Copies everything except padding. */
     void CopyFrom(const pongLerpPoint& source) {
         m_time    = source.m_time;
-        m_unk04   = source.m_unk04;
+        m_simulationTime = source.m_simulationTime;
         m_blended = source.m_blended;
         m_stepped = source.m_stepped;
     }
@@ -81,7 +81,7 @@ static_assert(sizeof(pongLerpPoint) == 0x30, "pongLerpPoint size");
 struct pongLerpWords {
     float m_time = 0.0f;       // +0x00
     float m_strength = 0.0f;   // +0x04
-    float m_unk08 = 0.0f;      // +0x08
+    float m_timeSinceHit = 0.0f;  // +0x08
 };
 
 /** What a spectator does: one clip that fades into another. */
@@ -180,7 +180,7 @@ struct gdBallPredictData {
     vec3          m_initialAngularVelocity;  // +0x0000  after the hit; named by a log string
     vec3          m_initialVelocity;         // +0x0010
     pongLerpQueue m_queue;       // +0x0020
-    uint8_t       m_unk2600;     // +0x2600  the last sample repeats the one before it, see AppendRest
+    uint8_t       m_hasRest;     // +0x2600  the last sample repeats the one before it, see AppendRest
     uint8_t       _pad2601[3];   // +0x2601
     float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
     /** The kOutcome flags of the shot and when they are decided, see BallPath_FindOutcome. */
@@ -218,7 +218,7 @@ struct gdBallPredictData {
     /** @ 0x821D8298 (was gdBallPredictData_FindNearestHittableSample) */
     pongLerpEntry* FindNearestHittableSample(const pongLerpEntry* sample, int32_t* outIndex);
     int32_t FindBounceOnSide(bool negativeZ, int32_t first);       // @ 0x821D8440
-    int32_t FindFirstUnk09(int32_t first);                         // @ 0x821D8538
+    int32_t FindFirstNetHit(int32_t first);                        // @ 0x821D8538 (was FindFirstUnk09)
     int32_t FindSideChange(int32_t first);                         // @ 0x821D85D8
     int32_t FindTableEdge(int32_t first, vec3* outPosition, vec3* outVelocity);  // @ 0x821D86F8
     int32_t FindLeavingTable(int32_t first);                       // @ 0x821D87E8

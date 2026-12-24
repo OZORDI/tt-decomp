@@ -138,8 +138,8 @@ public:
     pongnet::netRemoteServe    m_serve;               // +0x160
     bool                       m_unk168;              // +0x168
     bool                       m_unk169;              // +0x169  cleared when the clock passes +0x1724 of the player
-    bool                       m_unk16A;              // +0x16A  a serve or swing was started
-    bool                       m_unk16B;              // +0x16B
+    bool                       m_isSwingStarted;      // +0x16A  a serve or swing was started
+    bool                       m_isMoveEnabled;       // +0x16B
 
     /** Takes over the controls of the player or gives them back. @ 0x8239CDB8 */
     void SetActive(bool active);

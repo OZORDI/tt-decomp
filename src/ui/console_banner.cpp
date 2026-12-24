@@ -7,7 +7,7 @@
 
 #include "graphics/grc_texture_xenon.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Part of the libraries of the console: locks the texture and passes its memory to the system. */
 extern "C" uint32_t Refresh_7100_w(D3DResource* texture, uint32_t flags);       // @ 0x82567100
 
@@ -33,7 +33,7 @@ void ConsoleBanner::Load() {
     }
     const int height = texture->GetHeight();
     const int width = texture->GetWidth();
-    rage_debugLog("Loaded custom xenon banner image %s, width = %d, height = %d", texture->GetName(), width, height);
+    rage_DebugLog("Loaded custom xenon banner image %s, width = %d, height = %d", texture->GetName(), width, height);
     m_pTextures[m_count++] = texture;
 
     const int index = m_count - 1;
@@ -45,6 +45,6 @@ void ConsoleBanner::Load() {
         m_active = index;
         return;
     }
-    rage_debugLog("Failed to activate custom xenon banner from %s.dds, error = %d. Check the size and format.",
+    rage_DebugLog("Failed to activate custom xenon banner from %s.dds, error = %d. Check the size and format.",
                   m_pTextures[index]->GetName(), error);
 }

@@ -58,7 +58,7 @@ struct cameraViewport {
     float            m_scaleY;                   // +0x354
     float            m_offsetX;                  // +0x358
     float            m_offsetY;                  // +0x35C
-    bool             m_unk360;                   // +0x360  set by everything that sets a perspective
+    bool             m_isPerspective;            // +0x360  set by everything that sets a perspective
     float            m_sideNormals[2][2];        // +0x364  (±cos, -sin) of half the horizontal angle
     float            m_topBottomNormals[2][2];   // +0x374  the same for the vertical angle
 

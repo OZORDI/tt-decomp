@@ -65,7 +65,7 @@ pongAnnouncer::pongAnnouncer() : m_pControl(new rage::audControl) {
     constexpr int32_t kNumBoredomCues = 10;
 
     audControl_SetGroup(m_pControl, static_cast<pongAudioManager*>(g_pAudioManager)->m_pAnnouncerGroup);
-    m_pControl->m_unk38 = 2;
+    m_pControl->m_panTable = 2;
     m_pControl->m_effect = g_pAudioTuning->m_announcerEffect;
     m_pControl->m_changes |= rage::kAudChangeEffect;
     m_pControl->m_isEffectEnabled = false;
@@ -139,7 +139,7 @@ void pongAnnouncer::SayTournamentResult() {
         const netPlayerCache& players = g_pLiveManager->m_gamerCache;
         const netCachedPlayer* pWinner = nullptr;
         for (int32_t i = 0; i < players.m_playerCount; ++i) {
-            if (players.m_players[i].m_unk28 == winner) {
+            if (players.m_players[i].m_sessionPlayer == winner) {
                 pWinner = &players.m_players[i];
                 break;
             }
@@ -293,7 +293,7 @@ bool pongAnnouncer::Play(const char* pCue) {
 bool pongAnnouncer::PlayEntry(rage::audBankEntry* pEntry) {
     if (!m_pControl->IsActive() && !(m_delay > 0.0f)) {
         const gdGameData* const pMatch = GetAudioMatch();
-        if (m_pControl->SetEntry(pEntry) && !(pMatch->m_unkAC[0][2].m_isSet && pMatch->m_unkAC[1][2].m_isSet)) {
+        if (m_pControl->SetEntry(pEntry) && !(pMatch->m_onFire[0][2].m_isSet && pMatch->m_onFire[1][2].m_isSet)) {
             m_pControl->Play();
         }
         return true;

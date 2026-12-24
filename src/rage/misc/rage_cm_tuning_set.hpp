@@ -51,7 +51,7 @@ public:
 
     /** Loads both files. @ 0x82276090 */
     virtual void Init(const char* pDescriptionFile, const char* pValueFile);            // [1]
-    virtual void LoadValues();                                                          // [2] @ 0x82276C88
+    virtual void Load();                                                                // [2] @ 0x82276C88 (was LoadValues)
     virtual void LoadDescriptions(const char* pFileName);                               // [3] @ 0x82276860
     /** Reads the rest of a line and adds the value, which is zero until the values are loaded. */
     virtual void AddTuning(const char* pType, cmTuningDescription* pDescription,
@@ -107,7 +107,7 @@ public:
     ~cmDiffTuningSet() override = default;              // [0] @ 0x821788E8; through cmTuningSet 0x821792D0
 
     void Init(const char* pDescriptionFile, const char* pValueFile) override;           // [1] @ 0x82178990
-    void LoadValues() override;                                                         // [2] @ 0x821792B0
+    void Load() override;                                                               // [2] @ 0x821792B0 (was LoadValues)
     cmValue* GetValue(int32_t index) override { return m_currentValues[index]; }        // @ 0x821792B8
     const cmValue* GetValue(int32_t index) const override { return m_currentValues[index]; }
 

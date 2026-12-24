@@ -30,7 +30,7 @@ void rlGamerProfileReader::SetStatus(Status status) {
 /** rlGamerProfileReader::Reset @ 0x82425C78 | size: 0x9C */
 void rlGamerProfileReader::Reset() {
     if (IsPending()) {
-        nop_8240E6D0("Reset() called while read is pending");
+        rage_DebugLog("Reset() called while read is pending");
         WaitForPendingCall(m_hEvent);
     }
     m_pGamer = nullptr;
@@ -57,7 +57,7 @@ bool rlGamerProfileReader::Read(const rlGamer* requestor, const rlGamer* gamer, 
     };
 
     if (IsPending()) {
-        nop_8240E6D0("Attempt to read profile while another read is pending");
+        rage_DebugLog("Attempt to read profile while another read is pending");
     } else {
         Reset();
         std::memset(&settings->m_result, 0, sizeof(settings->m_result));
@@ -65,16 +65,16 @@ bool rlGamerProfileReader::Read(const rlGamer* requestor, const rlGamer* gamer, 
 
         const int index = gamer->GetLocalIndex();
         if (static_cast<uint32_t>(requestor->GetLocalIndex()) >= rlGamer::kMaxLocalGamers) {
-            nop_8240E6D0("Invalid user index:%d for requestor", requestor->GetLocalIndex());
+            rage_DebugLog("Invalid user index:%d for requestor", requestor->GetLocalIndex());
         } else if (gamer->IsLocal() && (index < 0 || index >= rlGamer::kMaxLocalGamers)) {
-            nop_8240E6D0("Invalid user index:%d for gamer", index);
+            rage_DebugLog("Invalid user index:%d for gamer", index);
         } else {
             PrepareOverlapped(m_overlapped, m_hEvent);
             uint32_t size = 0;
             uint32_t result = read(&size, nullptr, nullptr);
             if (size != kResultSize) {
-                nop_8240E6D0("Error:%d computing profile buffer size - expected:%d, got:%d\n", result, kResultSize,
-                             size);
+                rage_DebugLog("Error:%d computing profile buffer size - expected:%d, got:%d\n", result, kResultSize,
+                              size);
             } else {
                 result = read(&size, &settings->m_result, &m_overlapped);
                 if (result == 0 || IsPendingResult(result)) {
@@ -129,7 +129,7 @@ void rlGamerProfileWriter::SetStatus(Status status) {
 /** rlGamerProfileWriter::Reset @ 0x82424600 | size: 0x98 */
 void rlGamerProfileWriter::Reset() {
     if (IsPending()) {
-        nop_8240E6D0("Reset() called while write is pending");
+        rage_DebugLog("Reset() called while write is pending");
         WaitForPendingCall(m_hEvent);
     }
     m_pGamer = nullptr;
@@ -141,12 +141,12 @@ bool rlGamerProfileWriter::Write(const rlGamer* gamer, const GamerSettings* sett
     constexpr auto kSourceTitle = static_cast<GamerSettings::Value::Source>(2);   // XSOURCE_TITLE
 
     if (IsPending()) {
-        nop_8240E6D0("Attempt to write profile while another write is pending");
+        rage_DebugLog("Attempt to write profile while another write is pending");
     } else {
         Reset();
         const uint32_t user = static_cast<uint32_t>(gamer->GetLocalIndex());
         if (user >= rlGamer::kMaxLocalGamers) {
-            nop_8240E6D0("Invalid user index:%d for gamer", user);
+            rage_DebugLog("Invalid user index:%d for gamer", user);
         } else {
             PrepareOverlapped(m_overlapped, m_hEvent);
             int count = 0;
@@ -163,11 +163,11 @@ bool rlGamerProfileWriter::Write(const rlGamer* gamer, const GamerSettings* sett
                 if (value != nullptr) {   // the original reads address 0x18 if the console did not give the value
                     target.SetData(*value);
                 }
-                nop_8240E6D0("Writing profile setting:0x%08x for gamer:\"%s\"...", id, gamer->GetName());
+                rage_DebugLog("Writing profile setting:0x%08x for gamer:\"%s\"...", id, gamer->GetName());
             }
 
             if (count <= 0) {
-                nop_8240E6D0("Profile contains no changed settings");
+                rage_DebugLog("Profile contains no changed settings");
             } else {
                 const uint32_t result =
                     XUserWriteProfileSettings(user, static_cast<uint32_t>(count), m_values, &m_overlapped);

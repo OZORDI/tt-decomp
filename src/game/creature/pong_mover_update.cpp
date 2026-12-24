@@ -25,33 +25,33 @@ namespace {
 constexpr uint8_t kFlagHoldsTarget   = 1 << 1;
 constexpr uint8_t kFlagUsesCallback  = 1 << 4;
 constexpr float   kLowSpeedSquared   = 25.0f;  // @ 0x825C9D64
-constexpr float   kUnk85Time         = 25.0f;  // @ 0x825C9D64  seconds
+constexpr float   kStandingResetTime         = 25.0f;  // @ 0x825C9D64  seconds
 
 }  // namespace
 
 /**
- * phBoundCapsule_A080_g @ 0x820CA080 | size: 0x30C
+ * pongMover_UpdateVelocity @ 0x820CA080 | size: 0x30C (was phBoundCapsule_A080_g)
  *
  * Mixes the velocity that the stick asks for (+0x20, +0x24) with the one that
  * leads to the target, and keeps the result at +0x30 and +0x34. The same
  * velocity as the player sees it, from his side of the table, goes to +0x38.
  */
-void phBoundCapsule_A080_g(void* moverPtr) {
+void pongMover_UpdateVelocity(void* moverPtr) {
     pongMover* const mover = static_cast<pongMover*>(moverPtr);
     const vec3 position = reinterpret_cast<const vec3&>(mover->m_creature->m_instance->m_matrix.row[3]);
     FieldAt<vec3>(mover, 0x60) = position;
 
     if (mover->m_flags & kFlagHoldsTarget) {
-        float& timeLeft = mover->m_unk18[0];
+        float& timeLeft = mover->m_timeLeft;
         timeLeft -= g_cm_frameTime;
         if (timeLeft <= 0.0f)
             mover->m_flags &= ~kFlagHoldsTarget;
     }
 
-    const float stickX = mover->m_unk18[2];
-    const float stickZ = mover->m_unk18[3];
+    const float stickX = mover->m_stickX;
+    const float stickZ = mover->m_stickZ;
     const float stickShare = 1.0f - ph_GetCapsuleRadius(mover);
-    const float limit = mover->m_unk48[0];
+    const float limit = mover->m_topSpeed;
     const float speed = ClampToRange(pongMover_GetMaxSpeed(mover), -limit, limit);
     float x = stickX * speed * stickShare + 0.0f;
     float z = stickZ * speed * stickShare + 0.0f;
@@ -70,20 +70,20 @@ void phBoundCapsule_A080_g(void* moverPtr) {
     if (g_moverStopsAtAreaEdge)
         pongMover_LimitAtAreaEdge(mover, &mover->m_inputX, &mover->m_inputZ);
 
-    if (mover->m_unk74 && mover->m_inputX * mover->m_inputX + mover->m_inputZ * mover->m_inputZ <= kLowSpeedSquared)
-        mover->m_unk84 = !(std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f);
+    if (mover->m_isSpeedingUp && mover->m_inputX * mover->m_inputX + mover->m_inputZ * mover->m_inputZ <= kLowSpeedSquared)
+        mover->m_usesSpeedUpAcceleration = !(std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f);
 
-    const bool isMirrored = !MatchSlots()->m_unk40[mover->m_creature->m_playerIndex];
+    const bool isMirrored = !MatchSlots()->m_bFarSide[mover->m_creature->m_playerIndex];
     mover->m_velocityX = isMirrored ? -mover->m_inputX : mover->m_inputX;
     mover->m_velocityZ = isMirrored ? -mover->m_inputZ : mover->m_inputZ;
 
-    if (mover->m_unk85 && mover->m_inputX == 0.0f && mover->m_inputZ == 0.0f && mover->m_velocityX == 0.0f
+    if (mover->m_isStickIgnored && mover->m_inputX == 0.0f && mover->m_inputZ == 0.0f && mover->m_velocityX == 0.0f
         && mover->m_velocityZ == 0.0f) {
         float& standingTime = FieldAt<float>(mover, 0x80);
         standingTime += g_cm_frameTime;
-        if (standingTime > kUnk85Time) {
+        if (standingTime > kStandingResetTime) {
             standingTime = 0.0f;
-            mover->m_unk85 = 0;
+            mover->m_isStickIgnored = 0;
         }
     }
 }

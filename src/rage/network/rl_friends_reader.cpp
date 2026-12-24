@@ -28,7 +28,7 @@ void rlFriendsReader::SetStatus(Status status) {
 /** rlFriendsReader::Reset @ 0x82426708 | size: 0xB8 (was pg_6708_g) */
 void rlFriendsReader::Reset() {
     if (IsPending()) {
-        nop_8240E6D0("Reset() called while read is pending");
+        rage_DebugLog("Reset() called while read is pending");
         WaitForPendingCall(m_hEvent);
     }
     if (m_hEnumerator != nullptr) {
@@ -45,7 +45,7 @@ void rlFriendsReader::Reset() {
 /** rlFriendsReader::Read @ 0x824267C0 | size: 0x198. In the original the only value of `first` is built in: 0. */
 bool rlFriendsReader::Read(const rlGamer* gamer, int first, XONLINE_FRIEND* friends, int maxCount) {
     if (IsPending()) {
-        nop_8240E6D0("Attempt to read friends list while another read is pending");
+        rage_DebugLog("Attempt to read friends list while another read is pending");
     } else {
         Reset();
         const uint32_t friendsSize = static_cast<uint32_t>(maxCount) * sizeof(XONLINE_FRIEND);
@@ -59,10 +59,10 @@ bool rlFriendsReader::Read(const rlGamer* gamer, int first, XONLINE_FRIEND* frie
                                                          &bufferSize, &m_hEnumerator);
         if (result != 0) {
             m_hEnumerator = nullptr;
-            nop_8240E6D0("Couldn't create friend enumerator - error:%d.", result);
+            rage_DebugLog("Couldn't create friend enumerator - error:%d.", result);
         } else if (bufferSize == 0 || bufferSize > friendsSize) {
-            nop_8240E6D0("Error:%d computing friends buffer size - expected:%d, got:%d", result, friendsSize,
-                         bufferSize);
+            rage_DebugLog("Error:%d computing friends buffer size - expected:%d, got:%d", result, friendsSize,
+                          bufferSize);
         } else {
             PrepareOverlapped(m_overlapped, m_hEvent);
             XEnumerate(m_hEnumerator, friends, bufferSize, nullptr, &m_overlapped);
@@ -89,7 +89,7 @@ void rlFriendsReader::Update() {
         return;
     }
     if (result == 0 && count != 0) {
-        nop_8240E6D0("Gamer:\"%s\" - read %d friends", m_pGamer->GetName(), count);
+        rage_DebugLog("Gamer:\"%s\" - read %d friends", m_pGamer->GetName(), count);
         m_count = static_cast<int32_t>(count);
         SetStatus(kSucceeded);
     } else {

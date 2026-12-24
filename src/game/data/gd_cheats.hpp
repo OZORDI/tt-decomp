@@ -6,7 +6,7 @@
 
 #include "gd_unlock_mgr.hpp"
 
-/** Object at *0x8271A368. It has no members: the states are in lbl_825C5EC8. */
+/** Object at *0x8271A368. It has no members: the states are in g_cheatStates. */
 class gdCheatMgr {
 public:
     /** Turns those cheats on or off whose buttons have been pressed on a controller. @ 0x821F2C10 */

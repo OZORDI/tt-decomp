@@ -7,7 +7,7 @@
 
 #include "rage_cm_block.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 
 namespace rage {
 
@@ -25,7 +25,7 @@ void cmOperatorSet::FinishRegistration() {
 cmOperator* cmOperatorSet::Create(const char* pName, cmBlock* pBlock) {
     const cmOperatorCtorBase* const* const ppCtor = m_ctors.Find(pName);
     if (ppCtor == nullptr || *ppCtor == nullptr) {
-        nop_8240E6D0("Couldn't create operator named %s", pName);
+        rage_DebugLog("Couldn't create operator named %s", pName);
         return nullptr;
     }
 

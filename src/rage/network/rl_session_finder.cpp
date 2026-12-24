@@ -63,7 +63,7 @@ void rlSessionFinder::SetState(State state) {
     }
     m_state = state;
     if (state == kDone) {
-        nop_8240E6D0("Found:%d matching sessions", GetResultCount());
+        rage_DebugLog("Found:%d matching sessions", GetResultCount());
     }
     m_notifier.Notify(this, 0, nullptr);   // @ 0x82373368
 }
@@ -71,7 +71,7 @@ void rlSessionFinder::SetState(State state) {
 /** rlSessionFinder::Reset @ 0x82425020 | size: 0xC0 */
 void rlSessionFinder::Reset() {
     if (IsPending()) {
-        nop_8240E6D0("Reset() called while find is pending");
+        rage_DebugLog("Reset() called while find is pending");
         Cancel();
     }
     std::memset(m_properties, 0, sizeof(m_properties));
@@ -85,9 +85,9 @@ void rlSessionFinder::Reset() {
 /** rlSessionFinder::Find @ 0x824250E0 | size: 0x300 */
 bool rlSessionFinder::Find(const rlGamer& gamer, int32_t userCount, const rlSchema& schema, uint32_t procedure,
                            int32_t maxResults) {
-    nop_8240E6D0("Finding sessions...");
+    rage_DebugLog("Finding sessions...");
     if (IsPending()) {
-        nop_8240E6D0("Attempt to find sessions while another find is pending");
+        rage_DebugLog("Attempt to find sessions while another find is pending");
         SetState(kFailed);
         return false;
     }
@@ -127,7 +127,7 @@ bool rlSessionFinder::Find(const rlGamer& gamer, int32_t userCount, const rlSche
                                              static_cast<uint16_t>(contextCount), m_properties, m_contexts, &size,
                                              m_pResults, &m_overlapped);
     if (result != 0 && result != kErrorIoPending && result != kErrorIoIncomplete) {
-        nop_8240E6D0("Error:%d calling XSessionSearch()", result);
+        rage_DebugLog("Error:%d calling XSessionSearch()", result);
         SetState(kFailed);
         return false;
     }

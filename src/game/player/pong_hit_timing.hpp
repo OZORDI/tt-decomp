@@ -27,14 +27,14 @@ struct pongHitTiming {
     };
 
     FloatAverager<120> m_delay;             // +0x0000  time since the last packet, added in every update
-    FloatAverager<120> m_unk3E4;            // +0x03E4  used in place of m_delay when it has an average
+    FloatAverager<120> m_hitDelay;          // +0x03E4  used in place of m_delay when it has an average
     FloatAverager<120> m_startSwingDelay;   // +0x07C8  like m_delay, added when a swing starts
     Estimates m_estimates;                  // +0x0BAC
     Estimates m_correctedEstimates;         // +0x0C78  with the average of m_errors added
     Errors m_errors;                        // +0x0D44
     Errors m_correctedErrors;               // +0x1130
     Estimates m_receivedEstimates;          // +0x151C
-    float m_unk15E8;                        // +0x15E8
+    float m_expectedHitTime;                // +0x15E8
 
     pongHitTiming();                        // @ 0x821A6D70
     void ResetReceived();                   // @ 0x821A7038

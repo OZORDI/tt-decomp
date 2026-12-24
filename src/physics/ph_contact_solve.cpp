@@ -11,7 +11,7 @@
 #include "ph_heap.hpp"
 
 
-extern "C" void nop_8240E6D0(const char* message, ...);                // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0
 bool phSimulator_ActivateFor(void* context, rage::phInst* instance);  // @ 0x822D5400
 
 extern void*    g_phContactGroupsPtr;            // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
@@ -20,7 +20,7 @@ extern "C" int32_t  g_savedHeapCount;    // @ 0x825EBCE0
 
 uint8_t g_phUseContactSweeps = 0;        // @ 0x8260659B
 float   g_phLimitSlack = 0.03f;          // @ 0x825C48E4
-uint32_t g_unk825CFFF4 = 0;              // @ 0x825CFFF4  no writer found; not 0 makes Solve repeat without end
+uint32_t g_isContactSolveRepeated = 0;   // @ 0x825CFFF4  no writer found; not 0 makes Solve repeat without end
 
 namespace rage {
 
@@ -280,7 +280,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
         }
     }
 
-    if ((!didBreak || g_unk825CFFF4 != 0) && problem->m_limitCount > 0) {
+    if ((!didBreak || g_isContactSolveRepeated != 0) && problem->m_limitCount > 0) {
         int32_t row = count * 3;
         for (int32_t i = 0; i < problem->m_colliderCount; i++) {
             phArticulatedCollider* collider = problem->Collider(i);
@@ -290,7 +290,7 @@ bool phContactGroups::ApplySolution(int32_t group, phContactProblem* problem) {
             }
         }
     }
-    return didBreak || g_unk825CFFF4 != 0;
+    return didBreak || g_isContactSolveRepeated != 0;
 }
 
 /** Tells each instance of one side its contacts, which follow each other in `sorted`. Part of ApplySolution. */
@@ -370,7 +370,7 @@ bool phContactGroups::BreakInstances(phContact* first, phVec4* impulses) {
         }
         instance->BreakPart(bestInfo);
         if (++breakCount > MAX_BREAKS) {
-            nop_8240E6D0("Too many recurses breaking objects in phSimulator::DoCollision()");
+            rage_DebugLog("Too many recurses breaking objects in phSimulator::DoCollision()");
             return didBreak;
         }
         didBreak = true;

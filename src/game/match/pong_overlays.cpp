@@ -9,6 +9,7 @@
 #include "../data/gd_char_data.hpp"
 #include "../data/gd_game_data.hpp"
 #include "pong_states_internal.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 extern int g_shellHudVersion;                   // @ 0x8260654C  "ShellHUD" in versions.xml
 extern int g_controllerHudVersion;              // @ 0x82606550  "ControllerHUD"
@@ -19,11 +20,6 @@ pongControllerContext* g_pControllerContext = nullptr;  // @ 0x8271A82C
 pongUnlockContext* g_pUnlockContext = nullptr;          // @ 0x8271A354
 
 namespace {
-
-enum UnlockMessage : uint16_t {
-    MESSAGE_JOIN_FROM_HUD_REQUESTED = 0x2019,
-    MESSAGE_UNLOCKS_CHANGED = 0x2028,   // carries a controller
-};
 
 // gameLoop +0x1ED, set while a dialog is open.
 bool IsDialogOpen() {
@@ -55,17 +51,17 @@ void pongShellContext::OnDraw() {
     m_pHud->Draw();
 }
 
-/** pongShellContext::vfn_20 @ 0x822FB3B8 | size: 0x20 */
-void pongShellContext::vfn_20() {
+/** pongShellContext::OnDrawOverlay @ 0x822FB3B8 | size: 0x20 */
+void pongShellContext::OnDrawOverlay() {
     static_cast<pongRenderable*>(m_pHud)->Draw(0);
 }
 
 /** pongShellContext::LoadMovie @ 0x822FB258 | size: 0x94 */
 void pongShellContext::LoadMovie() {
-    rage_debugLog("Loading shell hud...");
+    rage_DebugLog("Loading shell hud...");
     m_pHud = new hudShell;
     m_pHud->Load(g_shellHudVersion + 50);
-    rage_debugLog("Shell hud loaded.");
+    rage_DebugLog("Shell hud loaded.");
 }
 
 /** pongShellContext::ShowStatus @ 0x822FB3D8 | size: 0x98 */
@@ -110,8 +106,8 @@ void pongControllerContext::OnDraw() {
     }
 }
 
-/** pongControllerContext::vfn_20 @ 0x82309AF8 | size: 0x48 */
-void pongControllerContext::vfn_20() {
+/** pongControllerContext::OnDrawOverlay @ 0x82309AF8 | size: 0x48 */
+void pongControllerContext::OnDrawOverlay() {
     if (m_pHud != nullptr && m_bDraw[g_phFrameCounter]) {
         static_cast<pongRenderable*>(m_pHud)->Draw(0);
     }
@@ -119,10 +115,10 @@ void pongControllerContext::vfn_20() {
 
 /** pongControllerContext::LoadMovie @ 0x823098C0 | size: 0x94 */
 void pongControllerContext::LoadMovie() {
-    rage_debugLog("Loading controller screen...");
+    rage_DebugLog("Loading controller screen...");
     m_pHud = new hudController;
     m_pHud->Load(g_controllerHudVersion + 50);
-    rage_debugLog("Controller screen loaded.");
+    rage_DebugLog("Controller screen loaded.");
 }
 
 void pongControllerContext::Show(int page, int x, int y, int scale) {
@@ -177,11 +173,11 @@ bool pongUnlockContext::OnDeactivate() {
 
 /** pongUnlockContext::LoadMovie @ 0x822F99E0 | size: 0x114 */
 void pongUnlockContext::LoadMovie() {
-    rage_debugLog("Loading unlock screen...");
+    rage_DebugLog("Loading unlock screen...");
     m_pHud = new hudUnlocks;
     m_pHud->Load(g_unlocksHudVersion + 50);
     m_pHud->AllocateNames(g_pCharDataMgr->m_count);
-    rage_debugLog("Unlock screen loaded.");
+    rage_DebugLog("Unlock screen loaded.");
 }
 
 /** pongUnlockContext::Show @ 0x822F9AF8 | size: 0x90 */
@@ -238,9 +234,9 @@ void pongUnlockContext::OnMessage(const pongMessage* message) {
     if (!m_bActive) {
         return;
     }
-    if (message->m_id == MESSAGE_JOIN_FROM_HUD_REQUESTED) {
+    if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_pHud->m_bCloseRequested = true;
-    } else if (message->m_id == MESSAGE_UNLOCKS_CHANGED) {
+    } else if (message->m_id == msgUI::kUnlocksChanged) {
         int32_t controller;
         Message_ReadArguments(message, "i", &controller);
         if (controller == m_controller) {

@@ -41,7 +41,7 @@ swfFRAME::swfFRAME(const datResourceMap& map) {
             new (image) swfCMD_DoInitAction(map);
             break;
         default:
-            rage_debugLog("swfCMD::Fixup - unknown type %d", image->m_type);
+            rage_DebugLog("swfCMD::Fixup - unknown type %d", image->m_type);
             break;
         }
     }
@@ -132,7 +132,7 @@ void swfOBJECT::Construct(const datResourceMap& map, swfOBJECT* image) {
         new (image) swfEDITTEXT(map);
         break;
     default:
-        rage_debugLog("swfOBJECT::Fixup - unknown type %d", image->m_type);
+        rage_DebugLog("swfOBJECT::Fixup - unknown type %d", image->m_type);
         break;
     }
 }
@@ -223,7 +223,7 @@ float swfFILE::MeasureText(const char* fontName, float size, const char* text) {
             return width * (1.0f / 1024.0f) * size;
         }
     }
-    rage_debugLog("Couldn't find font with which we are trying to measure a string.");
+    rage_DebugLog("Couldn't find font with which we are trying to measure a string.");
     return 0.0f;
 }
 

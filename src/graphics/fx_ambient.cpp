@@ -161,7 +161,7 @@ void fxAmbient::AddToBuckets() {
         const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
         if (m_pDrawable->IsVisible(matrix, *camera->m_pViewport, lod, &distance) != 0) {
             m_sortKey = distance;
-            m_unk08   = lod;
+            m_lod     = lod;
             pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager),
                                     static_cast<pongRenderable*>(this), m_pDrawable->GetBucketMask(lod));
         }
@@ -193,5 +193,5 @@ void fxAmbient::Draw(int bucket) {
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     pongLevel_SetAmbientCube(kLightGroup);
     m_pDrawable->Draw(m_pSkeleton != nullptr ? *m_pFrameMatrices[g_phFrameCounter] : g_identityMatrix, bucket,
-                      m_unk08, nullptr);
+                      m_lod, nullptr);
 }

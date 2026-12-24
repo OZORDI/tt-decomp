@@ -4,7 +4,7 @@
  *
  * The rest of the class lives beside this file:
  *   pong_player_state.cpp          state queries and the animation update
- *   pong_player_recovery.cpp       recovery clips after a serve or a swing
+ *   pong_player_recovery.cpp       the serve blender
  *   pong_player_swing.cpp          swing input, swing strength, court bounds
  *   pong_player_grid.cpp           3x3 grid of swing targets on the table
  *   pong_player_swing_tracker.cpp  object at +0x1EC that owns two such grids
@@ -41,9 +41,9 @@ extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
 extern void pongPlayer_Destruct(pongPlayer* player);                        // @ 0x8218B410
 extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
-extern void phBoundCapsule_A080_g(void* physicsBound);                      // @ 0x820CA080
+extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080 (was phBoundCapsule_A080_g)
 extern void pongLerpQueue_BlendToTarget(void* queue);                       // @ 0x821D3410 (was pongLerpQueue_3410_g)
-extern void pongCreature_59C0_g(void* creature);                            // @ 0x820C59C0
+extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0 (was pongCreature_59C0_g)
 extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 extern void* g_pMatchData;                                                  // @ 0x825EAB2C
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
@@ -67,7 +67,7 @@ void pongPlayer::ScalarDtor(int flags) {
  * record is assigned to its slot.
  */
 bool pongPlayer::IsMatchSlotValid() const {
-    return MatchSlots()->m_controlModes[m_inputSlotIdx] == 1
+    return MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_HUMAN
         && PlayerRecordIndex(m_inputSlotIdx) != -1;
 }
 
@@ -78,7 +78,7 @@ bool pongPlayer::IsMatchSlotValid() const {
  */
 void pongPlayer::Update() {
     if (!m_bActivated) {
-        nop_8240E6D0("pongPlayer::Update() - player is not active");
+        rage_DebugLog("pongPlayer::Update() - player is not active");
         return;
     }
     CallVirtual(this, 4);
@@ -91,63 +91,63 @@ void pongPlayer::Update() {
  */
 void pongPlayer::UpdateReplay() {
     if (!m_bActivated) {
-        nop_8240E6D0("pongPlayer::UpdateReplay() - player is not active");
+        rage_DebugLog("pongPlayer::UpdateReplay() - player is not active");
         return;
     }
-    pongCreature_59C0_g(m_creature);
-    UpdateOpponentBoundTransform();
+    pongCreature_UpdateReplay(m_creature);
+    UpdatePaddleMatrix();
 }
 
 /**
- * pongPlayerState_StartSwing @ 0x820CBF18 (was pongPlayer_BF18_g) | size: 0x3A4
+ * pongBlender_SelectSwing @ 0x820CBF18 (was pongPlayer_BF18_g) | size: 0x3A4
  *
- * Picks the swing to play and stores the outcome at player state +0xAC, which
+ * Picks the swing to play and stores the outcome at blender +0xAC, which
  * is also the return value:
  *   0  a swing was selected
  *   1  set on entry when `reselect` is true; seen by the caller only if set
  *   2  selected, but held back by a flag of the swing or by 0x820CC2C0
- *   3  refused: a swing or a recovery is in progress
- *   4  refused: the swing phase is blocked
+ *   3  refused: a swing or a serve is in progress
+ *   4  refused: a junk swing is in progress
  *   5  no swing could be selected
  *
  * Bit 0x10 of the flags chooses the side, bits 0x2 and 0x4 the kind. When the
  * swing of that kind is not ready, the kind-0 swing of the same side is tried.
  */
-int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags,
-                                   float strength, bool reselect) {
+int32_t pongBlender_SelectSwing(pongPlayer* state, const uint32_t* swingFlags,
+                                float strength, bool reselect) {
     if (reselect)
         state->m_swingSelectResult = 1;
 
-    if (state->IsSwingTimerActive() || state->IsRecovering()) {
-        nop_8240E6D0("Can't start swing because we're already swinging or serving");
+    if (state->IsSwinging() || state->IsServing()) {
+        rage_DebugLog("Can't start swing because we're already swinging or serving");
         return state->m_swingSelectResult = 3;
     }
-    if (state->IsSwingPhaseBlocked()) {
-        nop_8240E6D0("Can't start swing because we're junk swinging");
+    if (state->IsJunkSwinging()) {
+        rage_DebugLog("Can't start swing because we're junk swinging");
         return state->m_swingSelectResult = 4;
     }
 
     if (reselect) {
         pcrSwingSolver* const byKindAndSide[6] = {
-            state->m_pSwingSlots[1], state->m_pSwingSlots[0],
-            state->m_pSwingSlots[3], state->m_pSwingSlots[2],
-            state->m_pSwingSlots[4], state->m_pSwingSlots[4],
+            state->m_pSwingSolvers[1], state->m_pSwingSolvers[0],
+            state->m_pSwingSolvers[3], state->m_pSwingSolvers[2],
+            state->m_pSwingSolvers[4], state->m_pSwingSolvers[4],
         };
         const uint32_t flags = swingFlags[0];
         const int side = (flags & 0x10) ? 0 : 1;
         const int kind = (flags & 0x2) ? 1 : (flags & 0x4) ? 2 : 0;
 
-        state->m_pSwingSubState = byKindAndSide[kind * 2 + side];
-        if (state->m_pSwingSubState->Select(swingFlags, strength, false, false))
+        state->m_pSelectedSolver = byKindAndSide[kind * 2 + side];
+        if (state->m_pSelectedSolver->Select(swingFlags, strength, false, false))
             state->m_swingSelectResult = 0;
 
-        SwingPlan* const selectedPlan = &state->m_pSwingSubState->m_plan;
-        if (kind != 0 && !pongPlayer_IsLocoStateReady(selectedPlan)) {
+        SwingPlan* const selectedPlan = &state->m_pSelectedSolver->m_plan;
+        if (kind != 0 && !SwingPlan_CanHitBall(selectedPlan)) {
             pcrSwingSolver* const fallback = byKindAndSide[side];
             if (fallback->Select(swingFlags, strength, kind == 1, kind == 2)) {
                 if (state->m_swingSelectResult == 1
                     || fallback->m_plan.IsBetterThan(selectedPlan))
-                    state->m_pSwingSubState = fallback;
+                    state->m_pSelectedSolver = fallback;
                 state->m_swingSelectResult = 0;
             }
         }
@@ -156,33 +156,33 @@ int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags
     if (state->m_swingSelectResult != 0)
         return state->m_swingSelectResult = 5;
 
-    const int32_t player = static_cast<const pongPlayerState*>(state)->PlayerIndex();
-    if ((MatchSlots()->m_controlModes[player] == 1
-         && (state->m_pSwingSubState->m_plan.m_flags & SwingPlan::kInTime))
-        || pongBlender_MustQueueSwing(static_cast<pongPlayerState*>(state), &state->m_pSwingSubState->m_plan))
+    const int32_t player = static_cast<const pongBlender*>(state)->PlayerIndex();
+    if ((MatchSlots()->m_controlModes[player] == gdGameData::CONTROL_HUMAN
+         && (state->m_pSelectedSolver->m_plan.m_flags & SwingPlan::kInTime))
+        || pongBlender_MustQueueSwing(static_cast<pongBlender*>(state), &state->m_pSelectedSolver->m_plan))
         return state->m_swingSelectResult = 2;
 
-    pongBlender_StartSwing(static_cast<pongPlayerState*>(state));
+    pongBlender_StartSwing(static_cast<pongBlender*>(state));
     return state->m_swingSelectResult = 0;
 }
 
 /**
  * pongPlayer_SetPlayMode @ 0x82195C00 (was pongPlayer_5C00_g) | size: 0x14C
  *
- * Changes the play mode. Every mode but 1 first drops the opponent's queued
+ * Changes the play mode. Every mode but 1 first drops the creature's queued
  * swing. A real change clears the action state of a player that is not driven
- * by a record (or that pongPlayer_5B60_gen accepts). The mode then goes to
- * the opponent and to the table at *0x8260641C.
+ * by a record (or that pongPlayer_IsInAIBattle accepts). The mode then goes to
+ * the creature and to the table at *0x8260641C.
  */
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
-    if (playMode != 1 && (player->m_unk18B8 || player->m_creature->m_isSwingQueued)) {
+    if (playMode != PLAY_MODE_RALLY && (player->m_unk18B8 || player->m_creature->m_isSwingQueued)) {
         player->m_unk18B8 = 0;
-        player->m_creature->SetSwingActiveState(false);
+        player->m_creature->SetSwingQueued(false);
     }
 
     if (player->m_playMode != playMode
-        && (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0
-            || pongPlayer_5B60_gen(player))) {
+        && (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_CPU
+            || pongPlayer_IsInAIBattle(player))) {
         void* actionState = player->m_pActionState;
         FieldAt<uint8_t>(actionState, 0x4E3) = 0;
         FieldAt<float>(actionState, 0x4E4)   = g_kFloatZero;
@@ -196,20 +196,19 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
 
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
 
-    const bool disable = playMode == 0 || playMode == 2 || playMode == 3
-                      || playMode == 4 || playMode == 7;
+    const bool disable = playMode == PLAY_MODE_NONE || playMode == PLAY_MODE_SERVE || playMode == PLAY_MODE_RESTING
+                      || playMode == PLAY_MODE_WAITING || playMode == PLAY_MODE_EMOTE;
     pongPlayer_ShowAccessories(player, disable ? 0 : 1);
 }
 
 /**
- * pongPlayer::UpdateCreatureSlotAnims @ 0x821987B0 | size: 0x90
+ * pongPlayer::EndTrails @ 0x821987B0 | size: 0x90 (was UpdateCreatureSlotAnims)
  *
- * Goes over the creature slots whose count at +0x14 is positive. With
- * resetFlag set it calls their virtual function 2, otherwise it reloads the
- * two floats at +0x3C20 and +0x3C24.
+ * Goes over the trails that have points. With resetFlag set they are cleared at
+ * once, otherwise they start to fade out.
  */
-void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
-    m_unk18AC = 0;
+void pongPlayer::EndTrails(uint8_t resetFlag) {
+    m_trailSwingType = 0;
 
     for (fxTrail* trail : m_pTrails) {
         if (!trail || trail->m_count <= 0)
@@ -225,13 +224,13 @@ void pongPlayer::UpdateCreatureSlotAnims(uint8_t resetFlag) {
 }
 
 /**
- * pongPlayer::RegisterDebugDrawEntries @ 0x8218BB38 | size: 0xA4
+ * pongPlayer::RegisterMessageSinks @ 0x8218BB38 | size: 0xA4 (was RegisterDebugDrawEntries)
  *
- * Appends up to three objects to the debug draw table: the one at +0x1840,
- * the opponent's debug object if it has one, and this player. Objects are
- * registered by their second base, 4 bytes into them.
+ * Appends up to three objects to the list of message sinks: the reticle at
+ * +0x1840, the look-at controller of the creature if it has one, and this
+ * player. Objects are registered by their second base, 4 bytes into them.
  */
-void pongPlayer::RegisterDebugDrawEntries() {
+void pongPlayer::RegisterMessageSinks() {
     uint32_t count = g_messageSinkCount;
     const auto append = [&count](void* object, uint32_t type) {
         g_messageSinks[count]     = object;
@@ -249,24 +248,24 @@ void pongPlayer::RegisterDebugDrawEntries() {
 }
 
 /**
- * pongPlayer::UpdateOpponentBoundTransform @ 0x82194C08 | size: 0xA8
+ * pongPlayer::UpdatePaddleMatrix @ 0x82194C08 | size: 0xA8 (was UpdateOpponentBoundTransform)
  *
- * Computes a 4x4 matrix from the opponent's geometry record and stores it at
- * +0x20 of the object at +0x30.
+ * Puts the paddle where the attachment of the character holds it, in its matrix
+ * at +0x20.
  */
-void pongPlayer::UpdateOpponentBoundTransform() {
+void pongPlayer::UpdatePaddleMatrix() {
     if (!m_creature)
         return;
 
-    const pongPlayerState* state = m_creature->m_animBlock;
+    const pongBlender* state = m_creature->m_blender;
     void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->PlayerIndex()));
     const gdCrData* data = ReadGuestPtr<gdCrData>(record, 0x2C);
 
     vec3 matrix[4];
     data->m_attachments[gdCrData::ATTACHMENT_PADDLE]->GetPropMatrix(
-        reinterpret_cast<phMat44*>(matrix), static_cast<AnimSkeleton*>(state->m_pParent));
+        reinterpret_cast<phMat44*>(matrix), static_cast<AnimSkeleton*>(state->m_pSkeleton));
 
-    vec3* destination = reinterpret_cast<vec3*>(static_cast<uint8_t*>(m_pLocoState2) + 0x20);
+    vec3* destination = reinterpret_cast<vec3*>(static_cast<uint8_t*>(m_pPaddle) + 0x20);
     for (int row = 0; row < 4; ++row)
         destination[row] = matrix[row];
 }

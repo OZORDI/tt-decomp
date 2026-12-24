@@ -81,8 +81,8 @@ struct pongSyncWord {
  * plrSwingLogic  [vtable @ 0x8203A48C, 0x50 bytes, player +0x185C]
  *
  * The meter of a player and what its three steps do. The game's own messages
- * call a swing with a full meter "ITZ" (in the zone). Value A is what the
- * player has; value B is what will be left, both 0 to 1000.
+ * call a swing with a full meter "ITZ" (in the zone). The meter is what the
+ * player has; its ghost is what will be left, both 0 to 1000.
  */
 struct plrSwingLogic {
     uint32_t      m_vtable;        // +0x00  guest address
@@ -90,26 +90,26 @@ struct plrSwingLogic {
     uint8_t       m_unk05;         // +0x05
     uint8_t       m_isSoftShot;    // +0x06  the swing becomes swing type 3
     uint8_t       m_unk07;         // +0x07
-    pongSyncFloat m_valueA;        // +0x08
-    pongSyncFloat m_valueB;        // +0x14
-    float         m_limitA;        // +0x20  the commit step raises valueA towards this
+    pongSyncFloat m_focusMeter;    // +0x08
+    pongSyncFloat m_focusMeterGhost;  // +0x14
+    float         m_focusMeterTarget;  // +0x20  the commit step raises valueA towards this
     uint8_t       m_bLocked;       // +0x24  non-zero blocks both change functions
     uint8_t       _pad25[3];       // +0x25
-    uint8_t       m_bCommitA;      // +0x28
-    uint8_t       m_bCommitB;      // +0x29
-    uint8_t       m_bCommitting;   // +0x2A
+    uint8_t       m_isMeterRising;  // +0x28
+    uint8_t       m_isGhostFalling;  // +0x29
+    uint8_t       m_isSettling;    // +0x2A
     uint8_t       _pad2B;          // +0x2B
-    pongSyncWord  m_word;          // +0x2C
+    pongSyncWord  m_focusLevel;    // +0x2C
     uint8_t       m_unk38;         // +0x38
     uint8_t       _pad39[3];       // +0x39
     float         m_unk3C;         // +0x3C
-    float         m_accumulated;   // +0x40
-    uint8_t       m_unk44;         // +0x44  keeps m_accumulated for one more frame
-    uint8_t       m_unk45;         // +0x45  marks the tracked column at once
+    float         m_ghostOverflow;  // +0x40
+    uint8_t       m_keepsAccumulated;  // +0x44  keeps m_accumulated for one more frame
+    uint8_t       m_isOnFireWanted;  // +0x45  sets the player on fire at once
     uint8_t       _pad46[2];       // +0x46
     uint32_t      m_unk48;         // +0x48
     uint8_t       m_wasFullSent;   // +0x4C  message 0x1020 was sent for this full meter
-    uint8_t       m_hasTrackedColumn;  // +0x4D
+    uint8_t       m_isOnFire;          // +0x4D
 
     plrSwingLogic* Construct();                     // @ 0x821991F8
     void Update(bool isRunning, float unk1960, int32_t slot, bool isDraining);  // @ 0x82199390
@@ -117,10 +117,10 @@ struct plrSwingLogic {
     int32_t TakeSwingType(int32_t slot) const;      // @ 0x82199A70
     void ResetValues(float unused, uint32_t word);  // @ 0x82199310
     void Reset();                                   // @ 0x821992A0
-    void LowerValueA(float delta);                  // @ 0x82199C08
-    void RaiseValueB(float delta, uint32_t playerBit);  // @ 0x82199AE0
-    void StepCommit();                              // @ 0x82199C90
-    void RequestCommit(bool restart);               // @ 0x82199E48
+    void LowerFocusMeter(float delta);              // @ 0x82199C08 (was LowerValueA)
+    void RaiseFocusMeterGhost(float delta, uint32_t playerBit);  // @ 0x82199AE0 (was RaiseValueB)
+    void StepSettling();                            // @ 0x82199C90 (was StepCommit)
+    void SettleGhost(bool restart);                 // @ 0x82199E48 (was RequestCommit)
 };
 
 // ── Swing target grid and tracker ────────────────────────────────────────
@@ -159,24 +159,24 @@ struct pongSwingGrid {
     uint8_t _pad358[8];            // +0x358
     vec3    m_offset;              // +0x360
     vec3    m_targetOffset;        // +0x370
-    vec3    m_unk380;              // +0x380  X and Z limits used by ClampMovementToCourtBounds
-    vec3    m_unk390;              // +0x390
-    vec3    m_unk3A0;              // +0x3A0
+    vec3    m_movementLimit;       // +0x380  X and Z limits used by ClampMovementToCourtBounds
+    vec3    m_stickOffset;         // +0x390
+    vec3    m_lastStickOffset;     // +0x3A0
     uint8_t m_zone;                // +0x3B0  selects m_zoneA or m_zoneB of pongTableDims
     uint8_t m_mode;                // +0x3B1
     uint8_t _pad3B2[2];            // +0x3B2
     int32_t m_column;              // +0x3B4
     int32_t m_row;                 // +0x3B8
-    uint8_t m_unk3BC;              // +0x3BC
+    uint8_t m_isServe;             // +0x3BC
     uint8_t _pad3BD[3];            // +0x3BD
-    float   m_unk3C0;              // +0x3C0
-    uint8_t m_unk3C4;              // +0x3C4
-    uint8_t m_unk3C5;              // +0x3C5
-    uint8_t m_unk3C6;              // +0x3C6
-    uint8_t m_unk3C7;              // +0x3C7
-    uint8_t m_unk3C8;              // +0x3C8
+    float   m_stickStep;           // +0x3C0
+    uint8_t m_isMovingLeft;        // +0x3C4
+    uint8_t m_isMovingRight;       // +0x3C5
+    uint8_t m_isMovingUp;          // +0x3C6
+    uint8_t m_isMovingDown;        // +0x3C7
+    uint8_t m_isNearEdge;          // +0x3C8
     uint8_t _pad3C9[3];            // +0x3C9
-    int32_t m_unk3CC;              // +0x3CC  -15 to 0, becomes m_kickPitchOffset of the shot when it is below 0
+    int32_t m_kickPitchOffset;     // +0x3CC  -15 to 0, becomes m_kickPitchOffset of the shot when it is below 0
     pongGridCell m_cells[9];       // +0x3D0
     pongGridCell m_cellsFlat[9];   // +0x730
 
@@ -203,8 +203,8 @@ struct pongHitTiming;  // pong_hit_timing.hpp
 
 /** shotTarget of the original  [vtable @ 0x8203A824] */
 struct pongSwingTracker : rage::datBase {
-    float       m_unk0004;         // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
-    float       m_unk0008;         // +0x0008  the same for the Y
+    float       m_aimMoveX;        // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
+    float       m_aimMoveY;        // +0x0008  the same for the Y
     float       m_unk000C;         // +0x000C  X that a player at the edge of its area adds to the aim
     uint8_t     _pad0010[4];       // +0x0010
     float       m_limitX;          // +0x0014  of the aim
@@ -214,22 +214,22 @@ struct pongSwingTracker : rage::datBase {
     float       m_scaleZ;          // +0x0028  applied to the Z input
     pongPlayer* m_pOwner;          // +0x002C
     vec3        m_position;        // +0x0030
-    float       m_unk0040;         // +0x0040
+    float       m_softShotMoveY;   // +0x0040
     float       m_angleDegrees;    // +0x0044
     float       m_offsetX;         // +0x0048
-    float       m_unk004C;         // +0x004C
+    float       m_offsetY;         // +0x004C
     float       m_marginX;         // +0x0050  clamped to [0, 0.5]
-    uint8_t     m_unk0054;         // +0x0054
+    uint8_t     m_hasAimStart;     // +0x0054
     uint8_t     m_unk0055;         // +0x0055
     uint8_t     m_unk0056;         // +0x0056
     uint8_t     _pad0057[9];       // +0x0057
     pongSwingGrid m_gridA;         // +0x0060
     pongSwingGrid m_gridB;         // +0x0AF0
-    uint8_t     m_unk1580;         // +0x1580  copied to pongBallHitData +0xD8
+    uint8_t     m_bUseFixedTarget;  // +0x1580  copied to pongBallHitData +0xD8
     uint8_t     _pad1581[3];       // +0x1581
     int32_t     m_stompEffect;     // +0x1584  "FootStompVibe" of g_pVibMgr, a guest address
     uint8_t     m_unk1588;         // +0x1588
-    uint8_t     m_unk1589;         // +0x1589
+    uint8_t     m_isTargetOutside;  // +0x1589
 
     void UpdateTimingAdjustment();                                // @ 0x8219FAB8
     void UpdateGridAim(uint8_t isShotType3);                      // @ 0x8219E830
@@ -263,7 +263,7 @@ extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a point
 extern void*    g_pGlobalClock;           // @ 0x8271A304  pongTableDims*
 extern void*    g_pCamShotMgr;            // @ 0x8271A318
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
-extern void*    g_pMatchConfig;           // @ 0x8271A32C
+extern void*    g_pActiveCamera;          // @ 0x8271A32C
 extern int32_t  g_currentInputSlot;       // @ 0x82606578
 extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
 extern const uint8_t g_zeroVector[16];           // @ 0x8261A0C0  used here as the zero vector
@@ -281,7 +281,7 @@ inline vec3 NormalizeOrZero(const vec3& v) {
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 
-bool pongPlayer_5B60_gen(const pongPlayer* player);                        // @ 0x82195B60
+bool pongPlayer_IsInAIBattle(const pongPlayer* player);                    // @ 0x82195B60 (was pongPlayer_5B60_gen)
 
 inline gdGameData* MatchSlots() {
     return g_pGameData;
@@ -308,15 +308,17 @@ inline ControllerRecord* PlayerRecord(int32_t recordIndex) {
 
 /** Whether the computer plays for the player: always, or for the moment. */
 inline bool IsComputerControlled(const pongPlayer* player) {
-    return MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player);
+    return MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_CPU
+        || pongPlayer_IsInAIBattle(player);
 }
 /** The play modes that belong to a serve. */
 inline bool IsInServeMode(const pongPlayer* player) {
-    return player->m_playMode == 4 || player->m_playMode == 2 || player->m_playMode == 3;
+    return player->m_playMode == PLAY_MODE_WAITING || player->m_playMode == PLAY_MODE_SERVE
+        || player->m_playMode == PLAY_MODE_RESTING;
 }
-/** Whether any of the three marks of a slot is set. */
-inline bool HasTrackedColumn(int32_t slot) {
-    const gdGameData::NotifiedFlag* columns = MatchSlots()->m_unkAC[slot];
+/** Whether the player of a slot is on fire at any of the three levels. */
+inline bool IsOnFire(int32_t slot) {
+    const gdGameData::NotifiedFlag* columns = MatchSlots()->m_onFire[slot];
     for (int i = 0; i < 3; ++i) {
         if (columns[i].m_isSet)
             return true;
@@ -342,15 +344,14 @@ inline plrSwingLogic* SwingLogic(pongPlayer* player) {
 /** Controller of the creature that a mover belongs to, or null. */
 inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
     const pongCreature* const creature = static_cast<const pongMover*>(mover)->m_creature;
-    return creature->m_animBlock->m_pLocomotion;
+    return creature->m_blender->m_pLocomotion;
 }
 
 // ── Functions of other modules ───────────────────────────────────────────
-extern "C" void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
-extern void rage_debugLog(const char* format, ...);                       // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
 extern void PostGameMessage(int messageId, int flags, int count, void* data); // @ 0x8225E6E0 (was pg_E6E0_msg)
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00 (was pg_9C00_g)
-extern int32_t pongPlayer_7CC0_g(void* matchConfig);                      // @ 0x821E7CC0
+extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);            // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed);  // @ 0x82195DF0
 
@@ -395,8 +396,8 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0
 int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
-int32_t pongPlayerState_StartSwing(pongPlayer* state, const uint32_t* swingFlags,
-                                   float strength, bool reselect);                 // @ 0x820CBF18
+int32_t pongBlender_SelectSwing(pongPlayer* state, const uint32_t* swingFlags,
+                                float strength, bool reselect);                 // @ 0x820CBF18
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00 (was pongPlayer_5C00_g)
 
 // pong_player_helpers.cpp
@@ -421,7 +422,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player);                    // @ 0
 void pongPlayer_UpdateFootSounds(pongPlayer* player);                     // @ 0x8218DBD8
 void pongPlayer_UpdateOnFire(pongPlayer* player);                                 // @ 0x8218E038
 bool pongPlayer_IsOnFarSide(const pongPlayer* player);                    // @ 0x8218E5C8
-void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive);         // @ 0x82192818
+void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive);       // @ 0x82192818 (was pongPlayer_UpdateUnk1954)
 bool pongPlayer_CheckServeTimeout(pongPlayer* player);                    // @ 0x82193008
 
 // pong_serve_meter.cpp
@@ -430,26 +431,26 @@ void pongPlayer_UpdateServe(pongPlayer* player);                          // @ 0
 
 // pong_player_state.cpp
 bool pongPlayer_IsInReturnPosition(void* playerState);                    // @ 0x820CDE98 (was pongPlayer_DE98_g)
-void pongPlayerState_SetSwingTarget(void* playerState, vec3* targetPosition);  // @ 0x820CD468 (was game_D468)
-void pongPlayer_UpdateLocomotionState(pongPlayer* playerState);           // @ 0x820CC678
+void pongBlender_SetSwingTarget(void* playerState, vec3* targetPosition);      // @ 0x820CD468 (was game_D468)
+void pongBlender_UpdateFrame(pongPlayer* playerState);                    // @ 0x820CC678 (was pongPlayer_UpdateLocomotionState)
 
 // pong_player_recovery.cpp
-void  pongRecoveryState_Reset(void* recoveryState);                       // @ 0x820DCD20 (was game_CD20)
-void  pongRecoveryState_Start(void* recoveryState, const vec3* position,
-                              bool startClip, bool useAlternate);                       // @ 0x820DD060
+void  pcrServeBlender_Reset(void* recoveryState);                         // @ 0x820DCD20 (was game_CD20)
+void  pcrServeBlender_Start(void* recoveryState, const vec3* position,
+                            bool startClip, bool useAlternate);                       // @ 0x820DD060
 bool  pongRecoveryState_InvokeCallback(const void* recoveryState);                               // @ 0x820DD388
-void  pongRecoveryState_RecordForReplay(const void* recoveryState);       // @ 0x820DD3E8 (was game_D3E8)
-/** One step of the clip of a serve. The arguments are for pongRecoveryState_Start, when a serve is waiting. @ 0x820DCDB8 */
-void  pongRecoveryState_Update(pongRecoveryState* recovery, bool startClip, bool useAlternate);
-float pongRecoveryState_GetEndFraction(void* recoveryState);              // @ 0x820DD238 (was pongPlayer_D238_g)
-bool  pongPlayer_IsWithinTimingWindow(void* recoveryState);               // @ 0x820DD298
+void  pcrServeBlender_FillPlayback(const void* recoveryState);            // @ 0x820DD3E8 (was game_D3E8)
+/** One step of the clip of a serve. The arguments are for pcrServeBlender_Start, when a serve is waiting. @ 0x820DCDB8 */
+void  pcrServeBlender_Update(pcrServeBlenderLayout* recovery, bool startClip, bool useAlternate);
+float pcrServeBlender_GetBlendOutPhase(void* recoveryState);              // @ 0x820DD238 (was pongPlayer_D238_g)
+bool  pcrServeBlender_IsAnticipating(void* recoveryState);                // @ 0x820DD298 (was pongPlayer_IsWithinTimingWindow)
 
 // pong_player_swing_start.cpp
 void pongPlayer_StartSwing(pongPlayer* player);                           // @ 0x82190ED8
 void pongPlayer_FinalizeServe(pongPlayer* player);                        // @ 0x82191240
 void pongPlayer_FinalizeSwing(pongPlayer* player);                        // @ 0x82191608
 void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe);        // @ 0x82191B10
-void pongPlayer_UpdateTiredness(pongPlayer* player, bool hasSwung);       // @ 0x82192AE0
+void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung);  // @ 0x82192AE0 (was pongPlayer_UpdateTiredness)
 void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0x821937E0
 void pongPlayer_RememberStick(pongPlayer* player);                        // @ 0x82196180
 float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float unused1, float unused2,
@@ -463,7 +464,7 @@ float pongPlayer_GetAimStrength(pongPlayer* player);                      // @ 0
 // pong_player_input.cpp
 int  pongPlayer_GetSpinStickDirection(pongPlayer* player);                // @ 0x821921D0
 float ControllerRecord_GetStickValue(const ControllerRecord* record, int button);  // @ 0x821E0508 (was pongPlayer_0508_g)
-bool  pongPlayer_5B60_gen(const pongPlayer* player);                      // @ 0x82195B60
+bool  pongPlayer_IsInAIBattle(const pongPlayer* player);                  // @ 0x82195B60
 void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628 (was pongPlayer_3628_g)
 void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0 (was pongPlayer_06A0_g)
 

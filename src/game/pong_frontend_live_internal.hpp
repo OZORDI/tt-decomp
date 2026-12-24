@@ -43,7 +43,7 @@ constexpr int kTargetGame = 0x40;
 constexpr const char* kNothing = "-";               // @ 0x8205BF80
 constexpr int kStatusAnimation = 3;                 // of the ring of lights, see hudShell::SetStatus
 
-/** How far a gamer is on the way from the lobby to the match, see pongnet::kGamerUnk41. */
+/** How far a gamer is on the way from the lobby to the match, see pongnet::kGamerStep. */
 enum LobbyStep : int32_t { STEP_NONE = 0, STEP_IN_LOBBY = 1, STEP_SYNC = 2, STEP_ARBITRATION = 3, STEP_READY = 4 };
 
 /** Icons for the connection, by its delay in milliseconds. */
@@ -165,7 +165,7 @@ inline void pongFrontendLive::StopCountdown() {
 }
 
 inline void pongFrontendLive::SetPreviousPage(int32_t page) {
-    rage_debugLog("PreEnterLobbyState = %d", page);
+    rage_DebugLog("PreEnterLobbyState = %d", page);
     m_previousPage = page;
 }
 
@@ -176,7 +176,7 @@ inline void pongFrontendLive::HideStatus() {
 
 /** Shows only the ring of lights until something has happened. */
 inline void pongFrontendLive::EnterLimbo(int32_t lobbyState) {
-    rage_debugLog("Entering limbo, state = %s", lobbyState == LOBBY_JOINING ? "LOBBY_STATE_JOINING" : "LOBBY_STATE_STARTING");
+    rage_DebugLog("Entering limbo, state = %s", lobbyState == LOBBY_JOINING ? "LOBBY_STATE_JOINING" : "LOBBY_STATE_STARTING");
     m_isInLimbo = true;
     m_lobbyState = lobbyState;
 }

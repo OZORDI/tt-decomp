@@ -13,7 +13,7 @@ class pongScreenCapture : public pongRenderable {
 public:
     pongScreenCapture() {                   // inlined in the original
         m_sortKey = 2.0f;
-        m_unk08 = 0;
+        m_lod = 0;
         m_lightGroup = -1;
     }
     void Draw(int pass) override;           // [0] @ 0x822ED968

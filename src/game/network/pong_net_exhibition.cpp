@@ -2,6 +2,7 @@
  * pong_net_exhibition.cpp — PongNetExhibitionCoordinator
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_exhibition.hpp"
 
 #include "game/data/gd_game_data.hpp"
@@ -21,7 +22,7 @@
 #include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 
 using rage::netBitBuffer;
@@ -37,15 +38,9 @@ constexpr int kSpectatorSession = 1;
 constexpr int kFirstPlayer = 0, kSecondPlayer = 1;   // numbers in the first session, the host is the first one
 
 // Events. The names are conclusions from the use here.
-constexpr int kLocalPlayerWon = 0x856;
-constexpr int kOpponentWon = 0x857;
-constexpr int kMatchScoreChanged = 0x864;
-constexpr int kLookForMatch = 0x3834;
-constexpr int kOpponentForfeited = 0x3820;
-constexpr int kWatchedPlayerLeft = 0x3821;
 
 bool IsMatchHost() {
-    return GetMatchSettings()->m_unk14D;
+    return GetMatchSettings()->m_bHost;
 }
 
 bool IsMatchOver() {
@@ -77,7 +72,7 @@ int OtherPlayerIndex() {
 void WriteResult(Gamer* gamer, bool hasWon) {
     const bool hasQuit = gamer->m_sessions[kMatchSession].m_hasQuit;
     if (!hasWon && hasQuit) {
-        nop_8240E6D0("WriteStats - %s is also a quitter!", gamer->GetName());
+        rage_DebugLog("WriteStats - %s is also a quitter!", gamer->GetName());
     }
 
     ExhibitionStatsFor<live::kExhibitionYearWins> yearWins;
@@ -197,19 +192,19 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
         return true;
     }
     switch (event.m_id) {
-    case kLocalPlayerWon:
+    case msgGame::kMatchWinnerA:
         FinalizeMatch(LocalPlayerIndex());
         return true;
-    case kOpponentWon:
+    case msgGame::kMatchWinnerB:
         FinalizeMatch(OtherPlayerIndex());
         return true;
-    case kLookForMatch:
+    case msgNet::kSignalExternalSpectatorSessionJoin:
         if (m_pSpectateRequest == nullptr) {
             m_pSpectateRequest = SpectateRequest::Begin(-1);
             UpdateSpectateRequest(GetTickCount());
         }
         return true;
-    case kMatchScoreChanged:
+    case msgGame::kScoreUpdated:
         SendScore(event.GetArgument() != 0);
         m_isFinished = IsMatchOver();
         return true;
@@ -244,7 +239,7 @@ int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerAddress* from, int
     } else if (type == SpectatorQuitMessage::s_type.m_id) {
         const PooledMessage<SpectatorQuitMessage> message;
         message->Read(buffer);
-        if (Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, message->m_unk08)) {
+        if (Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, message->m_spectatorIndex)) {
             gamer->m_sessions[kSpectatorSession].m_hasQuit = true;
         }
     } else if (type == RequestDataMessage::s_type.m_id) {
@@ -295,9 +290,9 @@ void PongNetExhibitionCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
     const int32_t quitter = message.m_matchIndex;
     if (quitter == GetOpponentIndex() && isMessage) {
         if (IsMatchOver()) {
-            nop_8240E6D0("opponent quit -- but not signalling forfeit because match already ended");
+            rage_DebugLog("opponent quit -- but not signalling forfeit because match already ended");
         } else {
-            PostEvent(kOpponentForfeited, kEvent80);
+            PostEvent(msgNet::kOpponentForfeit, kEvent80);
         }
     }
     FinalizeMatch(quitter == kFirstPlayer ? kSecondPlayer : kFirstPlayer);
@@ -307,7 +302,7 @@ void PongNetExhibitionCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
 void PongNetExhibitionCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     PongNetGameModeCoordinator::OnSpectatorForfeit(gamer);
     if (!IsMatchOver()) {
-        PostEvent(kWatchedPlayerLeft, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
+        PostEvent(msgNet::kOpponentForfeitSpectatorMode, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
     }
 }
 
@@ -344,7 +339,7 @@ void PongNetExhibitionCoordinator::SendScore(bool /*unused*/) {
         const int end = first + slots.m_publicSlots;
         for (int i = first; i < end; ++i) {
             Gamer* gamer = g_pLiveManager->GetSessionGamer(kSpectatorSession, i);
-            // The original also asks for kGamerUnk41 >= 1 || kGamerUnk41 <= 5, which is always true.
+            // The original also asks for kGamerStep >= 1 || kGamerStep <= 5, which is always true.
             if (gamer == nullptr) {
                 continue;
             }
@@ -359,9 +354,9 @@ void PongNetExhibitionCoordinator::SendScore(bool /*unused*/) {
 
 /** PongNetExhibitionCoordinator::FinalizeMatch @ 0x823A60B8 | size: 0xEC */
 void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
-    nop_8240E6D0("FinalizeMatch() -- begin, winnerPeerIndex=%d", winner);
+    rage_DebugLog("FinalizeMatch() -- begin, winnerPeerIndex=%d", winner);
     if (m_isFinalized) {
-        nop_8240E6D0("FinalizeMatch() -- done, match was already finalized");
+        rage_DebugLog("FinalizeMatch() -- done, match was already finalized");
         return;
     }
     m_winner = winner;
@@ -375,22 +370,22 @@ void PongNetExhibitionCoordinator::FinalizeMatch(int winner) {
     }
     m_isFinished = true;
     m_isFinalized = true;
-    nop_8240E6D0("FinalizeMatch() -- done");
+    rage_DebugLog("FinalizeMatch() -- done");
 }
 
 /** PongNetExhibitionCoordinator::WriteStats @ 0x823A46C8 | size: 0xCE8 */
 void PongNetExhibitionCoordinator::WriteStats() {
-    nop_8240E6D0("WriteStats - begin leaderboard stats update");
+    rage_DebugLog("WriteStats - begin leaderboard stats update");
     if (m_hasWrittenStats) {
-        nop_8240E6D0("WriteStats - done, stats not written because they were already written");
+        rage_DebugLog("WriteStats - done, stats not written because they were already written");
         return;
     }
     if (!g_pLiveManager->IsRankedMatch()) {
-        nop_8240E6D0("WriteStats - done, stats not written because it's not a Ranked Match");
+        rage_DebugLog("WriteStats - done, stats not written because it's not a Ranked Match");
         return;
     }
     if (!static_cast<const rage::rlGamer*>(GetLocalGamer())->IsOnline()) {
-        nop_8240E6D0("WriteStats -- done, user is offline, can't end or write stats");
+        rage_DebugLog("WriteStats -- done, user is offline, can't end or write stats");
         return;
     }
     const auto write = [](int player, bool hasWon) {
@@ -398,14 +393,14 @@ void PongNetExhibitionCoordinator::WriteStats() {
                                  ? g_pLiveManager->GetSessionGamer(kMatchSession, player)
                                  : nullptr;
         if (gamer != nullptr) {
-            nop_8240E6D0("WriteStats - writing %s stats for (%s)", hasWon ? "winner" : "loser", gamer->GetName());
+            rage_DebugLog("WriteStats - writing %s stats for (%s)", hasWon ? "winner" : "loser", gamer->GetName());
             WriteResult(gamer, hasWon);
         }
     };
     write(m_loser, false);
     write(m_winner, true);
     m_hasWrittenStats = true;
-    nop_8240E6D0("WriteStats - done!");
+    rage_DebugLog("WriteStats - done!");
 }
 
 /** PongNetExhibitionCoordinator::WriteRelativeScores @ 0x823A6308 | size: 0x21C */
@@ -419,12 +414,12 @@ void PongNetExhibitionCoordinator::WriteRelativeScores() {
     write(writers[0], m_winner, 1);
     write(writers[1], m_loser, 0);
 
-    nop_8240E6D0("Begin writing relative scores...");
+    rage_DebugLog("Begin writing relative scores...");
     do {
         writers[0].Update();
         writers[1].Update();
     } while (writers[0].IsPending() || writers[1].IsPending());
-    nop_8240E6D0("Finished writing relative scores...");
+    rage_DebugLog("Finished writing relative scores...");
 }
 
 } // namespace pongnet

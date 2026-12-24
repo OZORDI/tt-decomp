@@ -16,7 +16,7 @@ extern "C" {
 char* rage_strDuplicate(const char* text);              // @ 0x820C29E0
 void rage_free(void* memory);                           // @ 0x820C00C0
 }
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -95,7 +95,7 @@ void SkipTag(fiStreamBuf* stream) {
 }
 
 void ReportExpected(const char* format) {
-    rage_debugLog(format, s_fileName, s_line);
+    rage_DebugLog(format, s_fileName, s_line);
 }
 
 /**

@@ -16,7 +16,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace rage {
 
@@ -138,7 +138,7 @@ bool txtFontTex::Load(const char* name) {
 
     fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, "fonttex", 0, true);
     if (stream == nullptr) {
-        rage_debugLog("Failed to load font %s", name);
+        rage_DebugLog("Failed to load font %s", name);
         return false;
     }
     const auto readInt = [stream](int32_t& value) {
@@ -148,7 +148,7 @@ bool txtFontTex::Load(const char* name) {
     float version = 0.0f;
     fiStreamBuf_ReadInts(stream, reinterpret_cast<uint32_t*>(&version), 1);
     if (version != kVersion1 && version != kVersion101 && version != kVersion102) {
-        rage_debugLog("Version number on file '%s' is %0.2f; expected %0.2f", name, version, kVersion102);
+        rage_DebugLog("Version number on file '%s' is %0.2f; expected %0.2f", name, version, kVersion102);
     }
     readInt(m_unk28);
     readInt(m_unk2C);
@@ -277,7 +277,7 @@ void txtFreeFontTex(txtFontTex* font) {
                 return;
             }
         }
-        rage_debugLog("txtFreeFontTex() - font not found in font list");
+        rage_DebugLog("txtFreeFontTex() - font not found in font list");
     }
     --font->m_refCount;
 }

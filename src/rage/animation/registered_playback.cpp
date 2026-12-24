@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <cmath>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1,
                                        unsigned int unused2);  // @ 0x8214B8D8
 
@@ -121,8 +121,8 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
     if (!s_printsPlayback) {
         return;
     }
-    nop_8240E6D0("time: %f ", g_frameTimer[5]);
-    nop_8240E6D0("u %f ", m_u);
+    rage_DebugLog("time: %f ", g_frameTimer[5]);
+    rage_DebugLog("u %f ", m_u);
 
     AnimSkeletonData* bones = (*m_clips)[0]->m_hierarchy->m_skeleton->m_data;
     const AnimBone* hips = static_cast<const AnimBone*>(AnimSkeletonData_FindBone(bones, "Hips", 0, 0));
@@ -135,15 +135,15 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
     const float position[3] = {matrix[12], matrix[13], matrix[14]};
     AnimSkeleton_Destroy(&skeleton);
 
-    nop_8240E6D0(" %20s ", m_label.m_text.c_str());
-    nop_8240E6D0(" g %6.4f %6.4f %6.4f", position[0], position[1], position[2]);
-    nop_8240E6D0("   w");
+    rage_DebugLog(" %20s ", m_label.m_text.c_str());
+    rage_DebugLog(" g %6.4f %6.4f %6.4f", position[0], position[1], position[2]);
+    rage_DebugLog("   w");
     for (size_t i = 0; i < weights.size(); ++i) {
-        nop_8240E6D0(" %6.4f", weights[i]);
+        rage_DebugLog(" %6.4f", weights[i]);
     }
-    nop_8240E6D0("   f");
+    rage_DebugLog("   f");
     for (size_t i = 0; i < m_clips->size(); ++i) {
-        nop_8240E6D0(" %6.4f", frames[i]);
+        rage_DebugLog(" %6.4f", frames[i]);
     }
 
     if (m_curve->m_masterClock != nullptr && m_curve->m_masterClockFrames > 0) {
@@ -151,13 +151,13 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
         const float clock = m_curve->m_masterClock->Find(masterFrame).m_y;
         const int round = (int)(clock / ((float)m_curve->m_masterClockFrames - 1.0f));
         if (round >= 0) {
-            nop_8240E6D0(" MCM %1d %6.4f ", round,
-                         (float)std::fmod((double)clock, (double)m_curve->m_masterClockFrames));
+            rage_DebugLog(" MCM %1d %6.4f ", round,
+                          (float)std::fmod((double)clock, (double)m_curve->m_masterClockFrames));
         }
     }
     // The original also looks up the frames for two texts, "no_masterclock"
     // and "no_interrupt", without printing anything.
-    nop_8240E6D0("\n");
+    rage_DebugLog("\n");
 }
 
 /** mfRegisteredPlayback::SampleClips @ 0x8222BEC8 | size: 0xC8 */
@@ -266,7 +266,7 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
 /** mfRegisteredPlayback::GetTimeLeft @ 0x8222C818 | size: 0x88 */
 float mfRegisteredPlayback::GetTimeLeft(const std::vector<float>& weights) const {
     if (m_u > 1.0f) {
-        nop_8240E6D0("uAtEnd %f >= mCurrentU %f", 1.0, m_u);
+        rage_DebugLog("uAtEnd %f >= mCurrentU %f", 1.0, m_u);
     }
     return m_registeredRoot->GetTime(m_u, 1.0f - m_u, weights);
 }
@@ -274,7 +274,7 @@ float mfRegisteredPlayback::GetTimeLeft(const std::vector<float>& weights) const
 /** mfRegisteredPlayback::Restart @ 0x8222C8A0 | size: 0x148 */
 void mfRegisteredPlayback::Restart(const std::vector<float>& weights) {
     if (!m_curve->m_isLooping) {
-        nop_8240E6D0("looping disabled for this mfRegisteredPlayback");
+        rage_DebugLog("looping disabled for this mfRegisteredPlayback");
         m_nextU = 1.0f;
         return;
     }
@@ -303,7 +303,7 @@ void mfRegisteredPlayback::CheckEnd(float timeStep, const std::vector<float>& we
     if (m_u < 1.0f) {
         const float timeToEnd = GetTimeLeft(weights);
         if (timeToEnd <= 0.0f) {
-            nop_8240E6D0("elapsedT is invalid: %f", timeToEnd);
+            rage_DebugLog("elapsedT is invalid: %f", timeToEnd);
         }
         leftTime = timeStep - timeToEnd;
     }

@@ -28,9 +28,9 @@ int32_t grmFindOrLoadTemplate(const char* pName) {
     for (int32_t slot = 0; slot < kGrmTemplateCount; ++slot) {
         if (g_grmTemplates[slot] == nullptr) {
             grmLoadTemplate(slot, pName);
-            nop_8240E6D0(g_grmTemplates[slot] != nullptr ? "Demand-loaded template '%s' into slot %d"
-                                                         : "Unable to demand-load template '%s'",
-                         pName, slot);
+            rage_DebugLog(g_grmTemplates[slot] != nullptr ? "Demand-loaded template '%s' into slot %d"
+                                                          : "Unable to demand-load template '%s'",
+                          pName, slot);
             return slot;
         }
     }
@@ -119,7 +119,7 @@ void grmShaderFactoryStandard::PlaceShaders(const grcResourceMap& map, grmShader
         } else if (type == grmShader::kEffect) {
             new (ppShaders[i]) grmShaderFx(map);
         } else {
-            nop_8240E6D0("Invalid type %d in grmShaderFactoryStandard::PlaceShaders", type);
+            rage_DebugLog("Invalid type %d in grmShaderFactoryStandard::PlaceShaders", type);
         }
     }
 }
@@ -138,7 +138,7 @@ static int32_t s_nextSlot = 0;    // @ 0x8271B5D0  for the next template of a pr
 void grmShaderFactoryStandard::PreloadShaders(const char* pFolder, bool startsAtSecondSlot) {
     fiAssetManager_PushFolder(&g_assetManager, pFolder);
     if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, "preload", "list", 0, true)) {
-        nop_8240E6D0("Preloading shaders from '%s'...", pFolder);
+        rage_DebugLog("Preloading shaders from '%s'...", pFolder);
         if (startsAtSecondSlot) {
             s_nextSlot = 1;
         }
@@ -151,7 +151,7 @@ void grmShaderFactoryStandard::PreloadShaders(const char* pFolder, bool startsAt
                 continue;
             }
             if (_stricmp(pExtension, ".shadert") == 0) {
-                nop_8240E6D0(".shadert isn't supported any longer");
+                rage_DebugLog(".shadert isn't supported any longer");
             }
             if (_stricmp(pExtension, ".fx") == 0 || _stricmp(pExtension, ".fx2") == 0) {
                 *pExtension = '\0';
@@ -160,7 +160,7 @@ void grmShaderFactoryStandard::PreloadShaders(const char* pFolder, bool startsAt
         }
         fiStreamBuf_Close(pStream);
     } else {
-        nop_8240E6D0("preload.list file missing in '%s'", pFolder);
+        rage_DebugLog("preload.list file missing in '%s'", pFolder);
     }
     --g_assetManager.m_folderDepth;
 }

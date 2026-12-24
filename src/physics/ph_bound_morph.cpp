@@ -54,7 +54,7 @@ bool phOptionalBound_ResourceConstruct(void* object, const rage::ResourceMap* ma
     }
     if (bound->m_type == PH_BOUND_TAPERED_CAPSULE) {
         new (bound) phBoundTaperedCapsule(*map);
-        nop_8240E6D0(
+        rage_DebugLog(
             "tapered capsules don't have a full implementation, use only if you know what you are doing");
         return true;
     }

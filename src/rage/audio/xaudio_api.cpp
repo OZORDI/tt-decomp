@@ -16,11 +16,11 @@
 extern "C" {
 void  RtlEnterCriticalSection(void* criticalSection);
 void  RtlLeaveCriticalSection(void* criticalSection);
-extern void* g_phGlobalState;                           // @ 0x825E788C  the XAudio engine
+extern void* g_pXAudioEngine;                           // @ 0x825E788C  the XAudio engine
 }
 extern uint8_t g_audioCriticalSection[];                // @ 0x825B2320  vtable, then the critical section
 
-extern "C" int xam_D760_sp(const void* format, uint32_t* size);                   // @ 0x8256D760  0x181C bytes
+extern "C" int VoiceChatEffect_GetObjectSize(const void* format, uint32_t* size);  // @ 0x8256D760 (was xam_D760_sp)  0x181C bytes
 
 namespace rage {
 
@@ -114,7 +114,7 @@ int32_t xaudSetVoiceVolume(xaudVoice* voice, float volume) {
 /** xaudGetMasteringVoice @ 0x82461068 | size: 0x7C — does not add a reference. */
 int32_t xaudGetMasteringVoice(xaudVoice** voice) {
     LibraryLock lock;
-    void* const masteringVoice = g_phGlobalState != nullptr ? PointerAt(g_phGlobalState, 0x18) : nullptr;
+    void* const masteringVoice = g_pXAudioEngine != nullptr ? PointerAt(g_pXAudioEngine, 0x18) : nullptr;
     if (masteringVoice == nullptr) {
         return kErrorNotInitialized;
     }
@@ -155,7 +155,7 @@ static int32_t RegisterEffects(void* registryInterface, xaudEffectRegistrations*
 /** xaudRegisterEffects @ 0x824611E8 | size: 0x88 */
 int32_t xaudRegisterEffects(xaudEffectRegistrations* effects) {
     LibraryLock lock;
-    void* const registry = g_phGlobalState != nullptr ? PointerAt(g_phGlobalState, 0x14) : nullptr;
+    void* const registry = g_pXAudioEngine != nullptr ? PointerAt(g_pXAudioEngine, 0x14) : nullptr;
     if (registry == nullptr) {
         return kErrorNotInitialized;
     }
@@ -178,7 +178,7 @@ static int32_t VoiceChatEffect_Create(const audEffectFormat* format, audEffectAl
 }
 
 static int32_t VoiceChatEffect_GetSize(const audEffectFormat* format, uint32_t* size) {
-    return xam_D760_sp(format, size);
+    return VoiceChatEffect_GetObjectSize(format, size);
 }
 
 static xaudEffectRegistration s_aChatEffects[] = {  // @ 0x825C25D8
@@ -295,8 +295,8 @@ static int32_t StartVoiceChat(const void* step, const void* last, const xaudInit
 /** xaudInitializeEx @ 0x82460F10 | size: 0xD8 — the second call only adds a reference to the engine. */
 int32_t xaudInitializeEx(const xaudInitParams* params, void* allocator) {
     LibraryLock lock;
-    if (g_phGlobalState != nullptr) {
-        CallVoice(g_phGlobalState, 1);
+    if (g_pXAudioEngine != nullptr) {
+        CallVoice(g_pXAudioEngine, 1);
         return 0;
     }
     const xaudInitParams defaults = {};

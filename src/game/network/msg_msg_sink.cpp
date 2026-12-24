@@ -22,12 +22,12 @@ T& FieldAt(void* object, uint32_t offset) {
 }  // namespace
 
 /**
- * msgMsgSink_32A0_h @ 0x824332A0 | size: 0x20
+ * crt_set_abort_behavior @ 0x824332A0 | size: 0x20 (was msgMsgSink_32A0_h)
  * Replaces the bits in `mask` and returns the old value. This looks like
  * _set_abort_behavior of the C runtime: its only caller is the pure virtual
  * call handler (0x82430180), with (0, 1), just before it aborts.
  */
-uint32_t msgMsgSink_32A0_h(uint32_t value, uint32_t mask) {
+uint32_t crt_set_abort_behavior(uint32_t value, uint32_t mask) {
     const uint32_t previous = g_msgSinkBitfield;
     g_msgSinkBitfield = (previous & ~mask) | (value & mask);
     return previous;

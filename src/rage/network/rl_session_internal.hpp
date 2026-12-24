@@ -10,7 +10,7 @@
 #include "xam/xapi.h"
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 const char* XOnlineGetErrorName(int error);   // @ 0x82373810
 }
 
@@ -19,7 +19,7 @@ namespace rage {
 /** Writes the error of a call to the debug output. Inlined in the original. */
 inline void LogSessionError(const char* function, uint32_t result, const XOVERLAPPED* overlapped) {
     const char* name = XOnlineGetErrorName(static_cast<int>(XGetOverlappedExtendedError(overlapped)));
-    nop_8240E6D0("%s:%d/0x%x:%s", function, result, XGetOverlappedExtendedError(overlapped), name);
+    rage_DebugLog("%s:%d/0x%x:%s", function, result, XGetOverlappedExtendedError(overlapped), name);
 }
 
 /** Checks a call that was not given an XOVERLAPPED. Inlined in the original. */

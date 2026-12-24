@@ -43,14 +43,14 @@ void MarkFrameAsCut() {
 struct MatchTimingView {
     uint8_t m_unk00[0xC];
     float   m_speed;                         // +0x0C  how fast the match goes
-    int32_t m_unk10;                         // +0x10
+    int32_t m_priority;                      // +0x10
     uint8_t m_flags;                         // +0x14
 };
 
 void SetMatchSpeed(float speed) {
     MatchTimingView* const pTiming = static_cast<MatchTimingView*>(g_pongMatchTiming);
     pTiming->m_speed = speed;
-    pTiming->m_unk10 = 0;
+    pTiming->m_priority = 0;
     pTiming->m_flags |= 0x40;
 }
 
@@ -183,7 +183,7 @@ bool inlineCinematicClock::Advance(float timeStep, bool isHeld) {
 
 /** inlineCinematicClock::Load @ 0x82172F00 | size: 0x52C (was pongCameraMgr_2F00) */
 bool inlineCinematicClock::Load(const inlineCinematicRequest* pRequest) {
-    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
     GetMatchCamera()->SelectTuning(
         shot, pRequest->m_type, pRequest->m_isNear, pRequest->m_isBack, pRequest->m_speed);
 
@@ -438,7 +438,7 @@ void inlineCameraMgr::SendLookAtPosition(const cmVec4& position) {
     if (from >= 0 && to >= 0 && fraction >= 0.0f) {
         pMatchCamera->m_inlineLookAt = targets[from] + (targets[to] - targets[from]) * fraction;
     } else {
-        nop_8240E6D0("[INLINECAMERAMGR] Problem with SendLookAtPosition() a=%d,b=%d,frac=%f", from, to, fraction);
+        rage_DebugLog("[INLINECAMERAMGR] Problem with SendLookAtPosition() a=%d,b=%d,frac=%f", from, to, fraction);
     }
 }
 
@@ -578,7 +578,7 @@ void inlineCameraMgr::SendStartMessage() {
     if (HasScene()) {
         Post(kStartMessages[m_request.m_type]);
     } else {
-        nop_8240E6D0("[inlineEvent] Couldn't send an inline event start message %d", m_request.m_type);
+        rage_DebugLog("[inlineEvent] Couldn't send an inline event start message %d", m_request.m_type);
     }
     m_isStartSent = true;
 }
@@ -588,7 +588,7 @@ void inlineCameraMgr::SendStopMessage() {
     if (HasScene()) {
         Post(kStartMessages[m_request.m_type] + 1);
     } else {
-        nop_8240E6D0("[inlineEvent] Couldn't send an inline event stop message %d", m_request.m_type);
+        rage_DebugLog("[inlineEvent] Couldn't send an inline event stop message %d", m_request.m_type);
     }
     m_isStartSent = false;
 }

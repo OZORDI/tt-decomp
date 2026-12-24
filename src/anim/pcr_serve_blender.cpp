@@ -95,7 +95,7 @@ vec3 pcrServeBlender::GetBallContactPosition() const {
 
 /** pcrServeBlender::pcrServeBlender @ 0x820DD568 | size: 0x388 */
 pcrServeBlender::pcrServeBlender(const rage::ResourceMap& map)
-    : m_serves(map), m_alternateServes(map), m_allServes(map), m_unk50{}, m_unk60{}, m_frame(map), m_blendFrame(map),
+    : m_serves(map), m_alternateServes(map), m_allServes(map), m_onRelease{}, m_isLockedCallback{}, m_frame(map), m_blendFrame(map),
       m_unkB0(map) {
     rage::Relocate(m_creature, map);
     xmlRoot::Restore(map, m_root);

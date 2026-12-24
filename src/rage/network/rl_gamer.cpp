@@ -9,7 +9,7 @@
 #include "xam/xam_utils.h"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 namespace {
@@ -38,32 +38,32 @@ bool rlPeerAddress::InitLocal() {
     constexpr uint32_t kEthernet = 0x02, kStatic = 0x04, kDhcp = 0x08, kPppoe = 0x10, kGateway = 0x20;
     constexpr uint32_t kDns = 0x40, kOnline = 0x80, kTroubleshoot = 0x8000;
 
-    nop_8240E6D0("Retrieving local peer descriptor...");
+    rage_DebugLog("Retrieving local peer descriptor...");
     const uint32_t flags = XNetGetTitleXnAddr(&m_address);
     if ((flags & kTroubleshoot) != 0) {
-        nop_8240E6D0("Failed to retrieve local peer descriptor");
+        rage_DebugLog("Failed to retrieve local peer descriptor");
         return false;
     }
-    nop_8240E6D0("Retrieved local peer descriptor");
+    rage_DebugLog("Retrieved local peer descriptor");
     if ((flags & kDhcp) != 0) {
-        nop_8240E6D0("  XNADDR: Local host has a dynamic IP address via DHCP");
+        rage_DebugLog("  XNADDR: Local host has a dynamic IP address via DHCP");
     } else if ((flags & kPppoe) != 0) {
-        nop_8240E6D0("  XNADDR: Local host has a PPPoE-assigned IP address");
+        rage_DebugLog("  XNADDR: Local host has a PPPoE-assigned IP address");
     } else if ((flags & kStatic) != 0) {
-        nop_8240E6D0("  XNADDR: Local host has a static IP address");
+        rage_DebugLog("  XNADDR: Local host has a static IP address");
     }
-    nop_8240E6D0((flags & kDns) != 0 ? "  XNADDR: Local host has one or more DNS servers configured"
-                                     : "  XNADDR: *** Local host no DNS servers configured");
-    nop_8240E6D0((flags & kEthernet) != 0 ? "  XNADDR: Local host has an Ethernet address"
-                                          : "  XNADDR: *** Local host has no Ethernet address");
-    nop_8240E6D0((flags & kGateway) != 0
-                     ? "  XNADDR: Local host has one or more Internet gateways configured"
-                     : "  XNADDR: *** Local host has no Internet gateways configured");
+    rage_DebugLog((flags & kDns) != 0 ? "  XNADDR: Local host has one or more DNS servers configured"
+                                      : "  XNADDR: *** Local host no DNS servers configured");
+    rage_DebugLog((flags & kEthernet) != 0 ? "  XNADDR: Local host has an Ethernet address"
+                                           : "  XNADDR: *** Local host has no Ethernet address");
+    rage_DebugLog((flags & kGateway) != 0
+                      ? "  XNADDR: Local host has one or more Internet gateways configured"
+                      : "  XNADDR: *** Local host has no Internet gateways configured");
     if ((flags & XNET_GET_XNADDR_NONE) != 0) {
-        nop_8240E6D0("  XNADDR: Either the network stack is not initialized or no debugger was found");
+        rage_DebugLog("  XNADDR: Either the network stack is not initialized or no debugger was found");
     }
-    nop_8240E6D0((flags & kOnline) != 0 ? "  XNADDR: Local host is currently connected to Xbox Live"
-                                        : "  XNADDR: *** Local host is NOT connected to Xbox Live");
+    rage_DebugLog((flags & kOnline) != 0 ? "  XNADDR: Local host is currently connected to Xbox Live"
+                                         : "  XNADDR: *** Local host is NOT connected to Xbox Live");
     return true;
 }
 
@@ -109,9 +109,9 @@ bool rlGamer::InitLocal(int localIndex) {
             UpdateSigninState();
             return true;
         }
-        nop_8240E6D0("Failed to create notification listener.");
+        rage_DebugLog("Failed to create notification listener.");
     } else {
-        nop_8240E6D0("Invald gamer index:%d", localIndex);
+        rage_DebugLog("Invald gamer index:%d", localIndex);
     }
     Shutdown();
     return false;
@@ -161,7 +161,7 @@ void rlGamer::Update() {
         UpdateSigninState();
         if (m_hasFriendPresenceChanged) {
             m_hasFriendPresenceChanged = 0;
-            nop_8240E6D0("Gamer:\"%s\"[%d] - friend presence changed", m_name, m_localIndex);
+            rage_DebugLog("Gamer:\"%s\"[%d] - friend presence changed", m_name, m_localIndex);
             Notify(kFriendPresenceChanged);
         }
         if (m_hasAcceptedInvite) {
@@ -170,7 +170,7 @@ void rlGamer::Update() {
         }
         if (m_hasProfileChanged) {
             m_hasProfileChanged = 0;
-            nop_8240E6D0("Gamer:\"%s\"[%d] - profile changed", m_name, m_localIndex);
+            rage_DebugLog("Gamer:\"%s\"[%d] - profile changed", m_name, m_localIndex);
             Notify(kProfileChanged);
         }
     }
@@ -186,7 +186,7 @@ void rlGamer::Update() {
             if (m_isSigninChanging) {
                 m_hasFriendPresenceChanged = 1;
             } else {
-                nop_8240E6D0("Gamer:\"%s\"[%d] - friend presence changed", m_name, m_localIndex);
+                rage_DebugLog("Gamer:\"%s\"[%d] - friend presence changed", m_name, m_localIndex);
                 Notify(kFriendPresenceChanged);
             }
             break;
@@ -211,7 +211,7 @@ void rlGamer::Update() {
             if (m_isSigninChanging) {
                 m_hasProfileChanged = 1;
             } else {
-                nop_8240E6D0("Gamer:\"%s\"[%d] - profile setting changed", m_name, m_localIndex);
+                rage_DebugLog("Gamer:\"%s\"[%d] - profile setting changed", m_name, m_localIndex);
                 Notify(kProfileChanged);
             }
             break;
@@ -229,8 +229,8 @@ void rlGamer::UpdatePresenceWorker() {
     }
     const bool hasSucceeded = m_presenceWorker.m_result.HasSucceeded();
     m_presenceWorker.Reset();
-    nop_8240E6D0("Gamer:\"%s\"[%d] - setting presence %s", m_name, m_localIndex,
-                 hasSucceeded ? "succeeded" : "failed");
+    rage_DebugLog("Gamer:\"%s\"[%d] - setting presence %s", m_name, m_localIndex,
+                  hasSucceeded ? "succeeded" : "failed");
     Notify(hasSucceeded ? kPresenceSet : kPresenceFailed);
 }
 
@@ -239,7 +239,7 @@ bool rlGamer::SetPresence(int presence, const rlSchema& values) {
     if (!IsLocal() || !IsSignedIn() || m_presenceWorker.IsQueued()) {
         return false;
     }
-    nop_8240E6D0("Gamer:\"%s\"[%d] - setting presence:%d...", m_name, m_localIndex, presence);
+    rage_DebugLog("Gamer:\"%s\"[%d] - setting presence:%d...", m_name, m_localIndex, presence);
     m_presenceWorker.Reset();
     m_presenceWorker.m_localIndex = m_localIndex;
     m_presenceWorker.m_presence = presence;
@@ -255,7 +255,7 @@ bool rlGamer::HasPrivilege(uint32_t privilege) const {
     }
     int32_t isGranted;
     if (XUserCheckPrivilege(m_localIndex, privilege, &isGranted) != kSuccess) {
-        nop_8240E6D0("Error retrieving privilege:%d", privilege);
+        rage_DebugLog("Error retrieving privilege:%d", privilege);
         return false;
     }
     return isGranted != 0;
@@ -287,12 +287,12 @@ void rlGamer::UpdateSigninState() {
     const bool hasOnlineChanged = isOnline ? !IsOnline() || isOtherGamer : IsOnline();
 
     if ((hasOnlineChanged && !isOnline) || (IsOnline() && isOtherGamer)) {
-        nop_8240E6D0("Gamer:\"%s\"[%d] signed off line", m_name, m_localIndex);
+        rage_DebugLog("Gamer:\"%s\"[%d] signed off line", m_name, m_localIndex);
         m_isOnline = 0;
         Notify(kSignedOffline);
     }
     if ((hasSigninChanged && !isSignedIn) || (IsSignedIn() && isOtherGamer)) {
-        nop_8240E6D0("Gamer:\"%s\"[%d] signed out", m_name, m_localIndex);
+        rage_DebugLog("Gamer:\"%s\"[%d] signed out", m_name, m_localIndex);
         m_isSignedIn = 0;
         Notify(kSignedOut);
     }
@@ -307,12 +307,12 @@ void rlGamer::UpdateSigninState() {
     }
     m_isSignedIn = isSignedIn;
     if (hasSigninChanged && isSignedIn) {
-        nop_8240E6D0("Gamer:\"%s\"[%d] signed in", m_name, m_localIndex);
+        rage_DebugLog("Gamer:\"%s\"[%d] signed in", m_name, m_localIndex);
         Notify(kSignedIn);
     }
     m_isOnline = isOnline;
     if (hasOnlineChanged && isOnline) {
-        nop_8240E6D0("Gamer:\"%s\"[%d] signed online", m_name, m_localIndex);
+        rage_DebugLog("Gamer:\"%s\"[%d] signed online", m_name, m_localIndex);
         Notify(kSignedOnline);
     }
 }

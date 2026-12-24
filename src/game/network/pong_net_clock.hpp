@@ -59,7 +59,7 @@ struct NetPeerTiming {
     int32_t m_lastDroppedFrame = -1;      // +0x08
     int32_t m_nextDroppedFrame = -1;      // +0x0C
     float   m_frameRate = 60.0f;          // +0x10  of this machine
-    float   m_otherFrameRate = 60.0f;     // +0x14  see MatchTimeSyncMessage::m_unk18
+    float   m_otherFrameRate = 60.0f;     // +0x14  see MatchTimeSyncMessage::m_frameRate
     float   m_sleptTime = 0.0f;           // +0x18  seconds, subtracted from the length of the frame
     int32_t m_sleepMs = 0;                // +0x1C
     float   m_sleepMsFraction = 0.0f;     // +0x20
@@ -91,7 +91,7 @@ struct NetTimer : NetTimerBase {
     FrameTimeEstimate* m_pFrameTime;           // +0x50
     float              m_frameLength;          // +0x54  seconds
     float              m_frameRate;            // +0x58  the inverse
-    FrameTimeEstimate* m_pUnkFrameTime;        // +0x5C  the same without the sleep of m_peer
+    FrameTimeEstimate* m_pUnsleptFrameTime;    // +0x5C  the same without the sleep of m_peer
     NetPeerTiming      m_peer;                 // +0x60
     float              m_unsleptFrameLength;   // +0x9C  without the sleep of m_peer
     float              m_unsleptFrameRate;     // +0xA0  the inverse
@@ -122,7 +122,7 @@ struct NetMatchTimer : NetTimerBase {
 
     NetTimer*    m_pSource = nullptr;             // +0x44  may be null: the time stands still
     netClockTime m_setTime;                       // +0x48  time of m_pSource when this one was set
-    float        m_unk50 = 0.0f;                  // +0x50  grows with the time, cleared when a sync is sent
+    float        m_timeSinceSync = 0.0f;          // +0x50  grows with the time, cleared when a sync is sent
     float        m_smallestDifference = 1000.0f;  // +0x54  see SyncMatchTimer
     bool         m_isLocked = true;               // +0x58  SetTime does nothing
 };

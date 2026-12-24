@@ -101,7 +101,7 @@ void pcrAnimEventFootAud::RegisterFields() {
 void pcrAnimEventFootAud::Fire(pcrAnimObserver* observer) {
     const pongMover* mover = observer->m_creature->m_mover;
     const gdGameData* slots = g_pGameData;
-    const float side = slots->m_unk40[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
+    const float side = slots->m_bFarSide[mover->m_creature->m_playerIndex] ? 1.0f : -1.0f;
 
     PostGameMessagef(GetMessageId(), PlayerMask(observer), "ffff", side * mover->m_inputZ, 0.0f,
                      side * mover->m_inputX, m_volume);
@@ -159,7 +159,7 @@ void pcrAnimEventMsg::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     m_messageId = GetMessageIdFromName(m_messageName);
     if (m_messageId == 0) {
-        nop_8240E6D0("Could not find message %s", m_messageName);
+        rage_DebugLog("Could not find message %s", m_messageName);
     }
 }
 
@@ -257,7 +257,7 @@ const char* pcrAnimObserved::GetTypeName() const {
 void pcrAnimObserved::PostLoadChildren() {
     AnimClip* clip = g_pAnimLibrary->Find(m_animName, true);
     if (clip == nullptr) {
-        nop_8240E6D0("pcrAnimObserved - Can't find anim '%s'.", m_animName);
+        rage_DebugLog("pcrAnimObserved - Can't find anim '%s'.", m_animName);
     }
 
     int eventCount = 0;
@@ -265,7 +265,7 @@ void pcrAnimObserved::PostLoadChildren() {
         if (child->IsType(kTypeAnimEvent)) {
             ++eventCount;
         } else {
-            nop_8240E6D0("Non-pcrAnimEvent child! (%s)", child->GetName());
+            rage_DebugLog("Non-pcrAnimEvent child! (%s)", child->GetName());
         }
     }
 

@@ -14,7 +14,7 @@ hudShell::hudShell() {
     m_unk50 = 200.0f;
     m_sortKey = 7.0f;
     m_bAnimating = false;
-    m_unk61 = true;
+    m_bEnabled = true;
 }
 
 /** hudShell::~hudShell @ 0x823168D0 (scalar deleting wrapper at 0x82316880) */
@@ -24,7 +24,7 @@ hudShell::~hudShell() {
 
 /** hudShell::OnEnter @ 0x82316940 | size: 0xDC */
 void hudShell::OnEnter() {
-    if (!m_unk61) {
+    if (!m_bEnabled) {
         return;
     }
     AdvanceOneFrame();

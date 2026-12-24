@@ -4,6 +4,7 @@
  */
 #include "game/drill/drill_internal.hpp"
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/data/gd_game_data.hpp"
 
@@ -63,7 +64,7 @@ void pongDrillMovement::Update(float seconds) {
     m_timeLeft = previousTime - seconds;
     for (const float mark : kCountdown) {
         if (previousTime > mark && m_timeLeft <= mark) {
-            SendDrillMessage(msgAudio_kTimerBeep);
+            SendDrillMessage(msgAudio::kTimerBeep);
             break;
         }
     }
@@ -82,7 +83,7 @@ void pongDrillMovement::Update(float seconds) {
         }
     } else if (g_pTableTargets->Contains(m_pMovementConfig->m_detectRadius, PlayerPosition())) {
         m_numSuccesses++;
-        PostGameMessagef(msgTraining_kTrySuccessful, kSendNow, "i", 1);
+        PostGameMessagef(msgTraining::kTrySuccessful, kSendNow, "i", 1);
         m_targetHitTimer = m_pMovementConfig->m_targetHitTime;
         if (m_targetHitTimer <= 0.0f) {
             IncreaseNumTries(1);

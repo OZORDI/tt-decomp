@@ -70,7 +70,7 @@ struct gdLevelData : public xmlDataNode {
         float m_intensities[kLightCount];       // +0x90  "L0Intensity"
         float m_falloffs[kLightCount];          // +0x9C  "L0Falloff"
         bool m_bIsPoint[kLightCount];           // +0xA8  not in the file: always true
-        bool m_unkAB[kLightCount];              // +0xAB  not in the file: grcLight::m_unk39
+        bool m_isNegative[kLightCount];         // +0xAB  not in the file: grcLight::m_isNegative
         uint8_t m_unkAE[2];                     // +0xAE  alignment
         FXLConstant m_ambient;                  // +0xB0  "Ambient"
         FXLConstant m_ambientPosX;              // +0xC0  "AmbPosX"

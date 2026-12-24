@@ -17,26 +17,26 @@
  */
 struct netBallHitState {
     float    m_vec00[4];      // +0x00
-    float    m_vec10[4];      // +0x10
-    int32_t  m_unk20;         // +0x20  sent as signed 8 bits
+    float    m_worldTargetPos[4];  // +0x10
+    int32_t  m_kickPitchOffset;  // +0x20  sent as signed 8 bits
     uint8_t  m_pad24[12];     // +0x24
-    float    m_vec30[4];      // +0x30
-    float    m_vec40[4];      // +0x40
-    float    m_vec50[4];      // +0x50
-    float    m_vec60[4];      // +0x60
-    float    m_unk70;         // +0x70
-    float    m_unk74;         // +0x74
-    float    m_unk78;         // +0x78  sent only with kHasExtraVectors
-    float    m_unk7C;         // +0x7C
-    float    m_unk80;         // +0x80
-    float    m_unk84;         // +0x84
-    uint32_t m_unk88;         // +0x88  sent as 8 bits
-    uint32_t m_unk8C;         // +0x8C  sent as 8 bits
-    float    m_vec90[4];      // +0x90  sent only with kHasExtraVectors
-    float    m_vecA0[4];      // +0xA0  sent only with kHasExtraVectors
-    uint16_t m_unkB0;         // +0xB0
-    int16_t  m_unkB2;         // +0xB2
-    uint8_t  m_unkB4;         // +0xB4
+    float    m_spinAxis[4];   // +0x30
+    float    m_spinNetworkingValue[4];  // +0x40
+    float    m_ballPos[4];    // +0x50
+    float    m_paddleVelocity[4];  // +0x60
+    float    m_postHitSpeed;  // +0x70
+    float    m_gamePace;      // +0x74
+    float    m_serveMeterValue;  // +0x78  sent only with kHasExtraVectors
+    float    m_elasticity;    // +0x7C
+    float    m_extraCornerBounceAngle;  // +0x80
+    float    m_gravity;       // +0x84
+    uint32_t m_hitZone;       // +0x88  sent as 8 bits
+    uint32_t m_swingType;     // +0x8C  sent as 8 bits
+    float    m_serveHitVelocity[4];  // +0x90  sent only with kHasExtraVectors
+    float    m_serveHitAngularVelocity[4];  // +0xA0  sent only with kHasExtraVectors
+    uint16_t m_rallyCount;    // +0xB0
+    int16_t  m_servesThisGame;  // +0xB2
+    uint8_t  m_gameCount;     // +0xB4
     uint8_t  m_padB5;         // +0xB5
     uint16_t m_flags;         // +0xB6
 

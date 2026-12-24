@@ -99,13 +99,13 @@ bool IsPictureKept() {
 
 /** The animations of a player. The front end uses only one blender of them. */
 const pongPlayer* GetAnimations(const pongPlayer* player) {
-    return static_cast<const pongPlayer*>(player->m_creature->m_animBlock);
+    return static_cast<const pongPlayer*>(player->m_creature->m_blender);
 }
 
 const gdCrData* GetSlotCreature(int slot) {
     int character = 0;
     if (g_pPlayerMgr == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
     } else {
         character = GetSlotCharacter(slot);
     }
@@ -134,7 +134,7 @@ void DrawBackground() {
 
 void SetPlayerDrawn(pongPlayer* player, bool drawn) {
     player->m_creature->m_isVisible = drawn && !g_optionNoPlayerDraw.IsSet() ? 1 : 0;
-    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = drawn ? 1 : 0;
+    static_cast<pongPaddle*>(player->m_pPaddle)->m_isVisible = drawn ? 1 : 0;
 }
 
 }  // namespace
@@ -150,7 +150,7 @@ pongLeaderboardContext::~pongLeaderboardContext() {
 
 /** pongLeaderboardContext::LoadMovie @ 0x82322F30 | size: 0xF0 */
 void pongLeaderboardContext::LoadMovie() {
-    rage_debugLog("Loading leaderboard...");
+    rage_DebugLog("Loading leaderboard...");
     m_pHud = new hudLeaderboard;
     m_pHud->hudFlashBase::Load(g_leaderboardVersion + 50);
     m_pHud->Advance(g_timeManager.m_realFrameTime);
@@ -160,7 +160,7 @@ void pongLeaderboardContext::LoadMovie() {
         m_pHud->ReadCommands(movie);
         m_pHud->LoadTexts(movie);
     }
-    rage_debugLog("Leaderboard loaded.");
+    rage_DebugLog("Leaderboard loaded.");
 }
 
 /** pongLeaderboardContext::OnActivate @ 0x82323020 | size: 0x30 */
@@ -234,7 +234,7 @@ pongFrontendContext::~pongFrontendContext() = default;
 
 /** pongFrontendContext::Load @ 0x8230D278 | size: 0x4F8. Two arrays get their memory in 0x82329D68. */
 void pongFrontendContext::Load() {
-    rage_debugLog("Loading front end...");
+    rage_DebugLog("Loading front end...");
     m_pHud = new hudFrontEnd;
     m_pLeaderboards = new pongLeaderboardContext;
     m_pLeaderboards->LoadMovie();
@@ -258,7 +258,7 @@ void pongFrontendContext::Load() {
         callback.m_kind = netCallback::kWithEvent;
         m_pHud->GetFlashContext()->m_drawCallback = callback;
     }
-    rage_debugLog("Front end loaded");
+    rage_DebugLog("Front end loaded");
 
     LoadSettings();
     m_pLive = new pongFrontendLive;
@@ -268,7 +268,7 @@ void pongFrontendContext::LoadSettings() {
     static const char kFileName[] = "settings.xml";
 
     m_settingsTree.AddNodeType("Settings", CreateSettings);
-    rage_debugLog("Loading frontend settings...");
+    rage_DebugLog("Loading frontend settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/frontend");
     m_settingsTree.Load(kFileName, 0, 1);
     --g_assetManager.m_folderDepth;
@@ -278,10 +278,10 @@ void pongFrontendContext::LoadSettings() {
         if (node->IsType(TYPE_FRONTEND)) {
             m_pSettings = static_cast<frontendData*>(node);
         } else {
-            rage_debugLog("unknown node type found in %s: %s", kFileName, node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", kFileName, node->GetName());
         }
     }
-    rage_debugLog("Frontend settings load done...");
+    rage_DebugLog("Frontend settings load done...");
 }
 
 /** pongFrontendContext::Restart @ 0x8230D770 | size: 0x1E8 */
@@ -413,7 +413,7 @@ void pongFrontendContext::OnDraw() {
 /** pongFrontendContext::OnUpdate @ 0x8230DB30 | size: 0xFB8 */
 void pongFrontendContext::OnUpdate() {
     if (m_bStartRequested) {
-        if (g_pShell->m_bUnknown488 && g_pShell->m_currentState == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
+        if (g_pShell->m_bRunning && g_pShell->m_currentState == GAME_STATE_FRONTEND && !g_pSaveFile->HasWork()) {
             m_pHud->m_bDrawsScene[g_phFrameIndex] = false;
             fsmMachine_SetNextState(g_pShell, GAME_STATE_LOADING);
         }
@@ -504,7 +504,7 @@ void pongFrontendContext::UpdatePlayers() {
 
 /** Changes the clip when the character gets confirmed or not, once it cannot be seen. */
 void pongFrontendContext::UpdateClip(int slot) {
-    if (!GetAnimations(plrPlayerMgr::GetSlotPlayer(slot))->IsCreatureStateReady()) {
+    if (!GetAnimations(plrPlayerMgr::GetSlotPlayer(slot))->IsEmoting()) {
         m_framesStalled[slot] = 0;
         PlayCharacterClip(slot, false);
         return;
@@ -700,7 +700,7 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
         m_pHud->ResolveRandomCharacter(0);
         character = g_pGameData->m_players[0].m_character;
         g_pOptionsData->m_values.m_difficulty = m_pHud->GetDifficulty(true);
-        rage_debugLog("Difficulty is %d", g_pOptionsData->m_values.m_difficulty);
+        rage_DebugLog("Difficulty is %d", g_pOptionsData->m_values.m_difficulty);
         if (isTraining) {
             g_pGameData->m_level = g_pLevelDataManager->m_trainingLevel;
         } else {
@@ -716,7 +716,7 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
     }
 
     const gdOptionsValues& options = g_pOptionsData->m_values;
-    g_pGameData->m_unk18[0] = 0;
+    g_pGameData->m_bRematchChosen = 0;
     if (!g_winningScore.IsSet()) {
         g_pGameData->m_pointsSetting = options.m_pointsPerGame;
         g_pGameData->m_pointsToWin = g_pointsToWin[options.m_pointsPerGame];
@@ -727,7 +727,7 @@ void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponen
     }
     g_pGameData->m_serveSetting = options.m_pointsPerServe;
     g_pGameData->m_pointsPerServe = g_pointsPerServe[options.m_pointsPerServe];
-    g_pGameData->m_unk144 = 2;
+    g_pGameData->m_winningMargin = 2;
 }
 
 void pongFrontendContext::SetUpTournament(bool isContinued) {
@@ -758,17 +758,17 @@ void pongFrontendContext::SetUpTournament(bool isContinued) {
             }
         }
     }
-    rage_debugLog("Difficulty is %d", g_pOptionsData->m_values.m_difficulty);
+    rage_DebugLog("Difficulty is %d", g_pOptionsData->m_values.m_difficulty);
 
     const int32_t opponent = ladder->m_matches[ladder->m_currentMatch].m_opponent;
-    rage_debugLog("setting first tourney opponent: %s (%d)",
+    rage_DebugLog("setting first tourney opponent: %s (%d)",
                   g_pCharDataMgr->m_ppCharacters[opponent]->m_pCreature->m_modelNames[0][0], opponent);
     g_pGameData->CalculateVariation(1, opponent, 1, gdGameData::VARIATION_RANDOM);
     g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT, g_pOptionsData->m_values.m_difficulty,
                                 ladder->m_currentMatch);
 
     const int32_t level = ladder->m_matches[ladder->m_currentMatch].m_level;
-    rage_debugLog("picking level for first tourney match: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName,
+    rage_DebugLog("picking level for first tourney match: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName,
                   level);
     g_pGameData->m_level = level;
 }
@@ -863,7 +863,7 @@ void pongFrontendContext::OnMessage(const pongMessage* message) {
 
 /** Makes the match one for two players, the second one at this controller. */
 void pongFrontendContext::SetJoiningPlayer(int32_t controller) {
-    rage_debugLog("Challenger, player[%d], controller[%d]", 1, controller);
+    rage_DebugLog("Challenger, player[%d], controller[%d]", 1, controller);
     FlashLock lock(m_pHud);
     const rage::swfVALUE value(controller);
     m_pHud->GetFlashContext()->SetArrayElement("GLOBAL_CONTROLLER", 1, value);
@@ -898,8 +898,8 @@ float pongFrontendContext::GetClipStartTime(int slot) {
     // Both play the same clip: this one is half of it ahead of the other.
     const pongPlayer* const animations = GetAnimations(plrPlayerMgr::GetSlotPlayer(other));
     float time, duration;
-    if (!animations->IsCreatureStateReady() ||
-        !reinterpret_cast<const pcrEmoteBlender*>(animations->m_pCreatureState)->GetTime(&time, &duration)) {
+    if (!animations->IsEmoting() ||
+        !reinterpret_cast<const pcrEmoteBlender*>(animations->m_pEmoteBlender)->GetTime(&time, &duration)) {
         return 0.0f;
     }
     return WrapValueInRange(duration * 0.5f + time, 0.0f, duration);
@@ -920,7 +920,7 @@ void pongFrontendContext::PlayCharacterClip(int slot, bool isRepeat) {
     if (m_clips[slot] == CLIP_READY) {
         clip = creature->m_feReadyAnim;
     } else if (m_clips[slot] != CLIP_IDLE) {
-        rage_debugLog("unhandled player confirm state: %d", m_clips[slot]);
+        rage_DebugLog("unhandled player confirm state: %d", m_clips[slot]);
     }
     char* const name = m_clipNames[slot];
     size_t length = 0;
@@ -948,7 +948,7 @@ void pongFrontendContext::PlayCharacterClip(int slot, bool isRepeat) {
     if (player->m_creature != nullptr) {
         player->m_creature->m_drawsSilhouette = isLocked;
     }
-    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pLocoState2)) {
+    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pPaddle)) {
         paddle->m_isSilhouette = isLocked;
     }
 }

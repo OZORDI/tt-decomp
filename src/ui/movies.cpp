@@ -18,7 +18,7 @@
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern void* g_movieTypeFieldType;              // @ 0x825D1C38
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 pongMovieMgr* g_pMovieMgr = nullptr;            // @ 0x8271A81C
 float g_movieBlur = 0.0f;                   // @ 0x82606620  for the frame that is being drawn
@@ -47,13 +47,13 @@ gdMovieData::~gdMovieData() {
 /** gdMovieData::PostLoadProperties @ 0x8240B168 | size: 0xD0 */
 void gdMovieData::PostLoadProperties() {
     if (m_type < 0 || m_type >= MOVIE_COUNT) {
-        rage_debugLog("Invalid Movie: %d", m_type);
+        rage_DebugLog("Invalid Movie: %d", m_type);
     }
     if (m_volume > 1.0f || m_volume < 0.0f) {
-        rage_debugLog("Invalid movie volume: %f", m_volume);
+        rage_DebugLog("Invalid movie volume: %f", m_volume);
     }
     if (m_pFile == nullptr || std::strlen(m_pFile) < 1) {
-        rage_debugLog("Invalid Filename for Movie: %d", m_type);
+        rage_DebugLog("Invalid Filename for Movie: %d", m_type);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -97,7 +97,7 @@ void pongMovieMgr::Load() {
     if (PARAM_nomovies.IsSet() || !m_isEnabled) {
         return;
     }
-    rage_debugLog("Loading movie data...");
+    rage_DebugLog("Loading movie data...");
     XmlTree tree;
     tree.AddNodeType<gdMovieData>("Movie");  // creator @ 0x82305A88
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/movies");
@@ -108,10 +108,10 @@ void pongMovieMgr::Load() {
         if (node->IsType(TYPE_MOVIE_DATA)) {
             AddMovie(static_cast<gdMovieData*>(node));
         } else {
-            rage_debugLog("unknown node type found in %s: %s", kMovieFile, node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", kMovieFile, node->GetName());
         }
     }
-    rage_debugLog("Movie data load done...");
+    rage_DebugLog("Movie data load done...");
 }
 
 /** pongMovieMgr::AddMovie @ 0x82306358 | size: 0x1C0 */
@@ -124,7 +124,7 @@ void pongMovieMgr::AddMovie(const gdMovieData* data) {
         if (m_names.FindValue(data->m_pName) == nullptr) {
             m_names.Insert(data->m_pName, type);
         } else {
-            rage_debugLog("duplicate filename[%s] found in %s", data->m_pName, kMovieFile);
+            rage_DebugLog("duplicate filename[%s] found in %s", data->m_pName, kMovieFile);
         }
     }
 

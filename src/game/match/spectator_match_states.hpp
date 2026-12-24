@@ -95,7 +95,7 @@ private:
     void Request();
 
     bool m_isStatusShown = false;       // +0x0C
-    bool m_savedUnk18 = false;          // +0x0D  gdGameData::m_unk18[2] from before the state
+    bool m_wasPauseAllowed = false;     // +0x0D  gdGameData::m_bPauseAllowed from before the state
 };
 
 /** Vtable @ 0x8206BABC */

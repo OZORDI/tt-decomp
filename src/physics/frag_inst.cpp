@@ -24,7 +24,7 @@
 extern const float g_identityMatrix[16];     // @ 0x825CB800
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
-extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
+extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
@@ -332,12 +332,12 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
         phTransposeRotation(&link, linkMatrix);
         link.row[3] = linkMatrix.row[3] + collider->m_matrix.row[3];
         phMatrix34TransposeMultiply(&link.row[0].x, &inst->m_matrix.row[0].x);
-        alignas(16) phMat44 childInLink = child->m_unkMatrix;
+        alignas(16) phMat44 childInLink = child->m_inverseBoneMatrix;
         Matrix_InvertOrthonormalInPlace(&childInLink.row[0].x);
         phMatrix34TransposeMultiply(&childInLink.row[0].x, &child->m_matrix.row[0].x);
         Matrix_Multiply(&matrices[i].row[0].x, &childInLink.row[0].x, &link.row[0].x);
         if (linkIndex == 0) {
-            matrices[i].row[3] = matrices[i].row[3] - (type->m_rootCGOffset - type->m_unk030);
+            matrices[i].row[3] = matrices[i].row[3] - (type->m_rootCGOffset - type->m_boundCGOffset);
         }
 
         alignas(16) phMat44 matrix;
@@ -449,11 +449,11 @@ void fragInst::SetLinksFromPose() {
         const fragTypeChildLayout* child = GetChild(type, i);
         alignas(16) phMat44 linkInChild = child->m_matrix;
         alignas(16) phMat44 world;
-        Matrix_PostMultiply(&linkInChild, const_cast<phMat44*>(&child->m_unkMatrix));
+        Matrix_PostMultiply(&linkInChild, const_cast<phMat44*>(&child->m_inverseBoneMatrix));
         Matrix_Multiply(&world.row[0].x, &linkInChild.row[0].x, &matrix.row[0].x);
         Matrix_PostMultiply(&world, &m_matrix);
         if (index == 0) {
-            world.row[3] = world.row[3] + phToWorld(world, type->m_rootCGOffset - type->m_unk030);
+            world.row[3] = world.row[3] + phToWorld(world, type->m_rootCGOffset - type->m_boundCGOffset);
         }
         const phArticulatedCollider* collider = phGuestPtr<const phArticulatedCollider>(state.m_pCollider);
         phArticulatedLink* link = phGuestPtr<phArticulatedBody>(state.m_pBody)->Link(index);
@@ -561,8 +561,8 @@ void fragInst::NoCacheEntryWasFree() const {
     const char* path = phGuestPtr<const char>(rage::GetType(this)->m_pName);
     const char* slash = strrchr(path, '/');
     const phVec4& position = m_matrix.row[3];
-    nop_8240E6D0("Fragment cache entry could not be allocated for instance of type '%s' at <%f %f %f>",
-                 slash != nullptr ? slash + 1 : path, position.x, position.y, position.z);
+    rage_DebugLog("Fragment cache entry could not be allocated for instance of type '%s' at <%f %f %f>",
+                  slash != nullptr ? slash + 1 : path, position.x, position.y, position.z);
 }
 
 }  // namespace rage

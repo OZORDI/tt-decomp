@@ -58,7 +58,7 @@ pongBallInstance* GetBall() {
 }
 
 uint8_t GetCourtSide(int32_t playerId) {
-    return g_pGameData->m_unk40[playerId];
+    return g_pGameData->m_bFarSide[playerId];
 }
 
 /** The events know a player by the side of the table; 1 is positive Z. */
@@ -140,7 +140,7 @@ void pongCSReplayDirector::MarkSegment() {
     gdReplayMgr* const pReplay = GetReplay();
     const bool isDue = IsReplayWanted() && pReplay->HasSamples();
     if (PARAM_alwaysreplay.IsSet() || isDue) {
-        pReplay->m_unk68CFC = true;
+        pReplay->m_isReplayDue = true;
         pReplay->UpdateReplayDecision();
     }
     if (!pReplay->HasSamples()) {
@@ -150,7 +150,7 @@ void pongCSReplayDirector::MarkSegment() {
         pReplay->m_pSegments->Clear();
         pReplay->UpdateReplayDecision();
     }
-    float end = pReplay->m_unk68D40 + GetTime();
+    float end = pReplay->m_replayEndDelay + GetTime();
     if (PARAM_replaybuffermax.IsSet()) {
         end += kSecondsPerMinute;
     }
@@ -295,8 +295,8 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 void pongCSReplayDirector::RecordSwing(int32_t playerId) {
     const int32_t player = GetSideOfPlayer(playerId);
     const pongBallHitData& hit = g_playerShots[playerId].m_hit;
-    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_animBlock->m_pSwingSubState;
-    if (!pSwing || !pongPlayer_IsLocoStateReady(&pSwing->m_plan)) {
+    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_blender->m_pSelectedSolver;
+    if (!pSwing || !SwingPlan_CanHitBall(&pSwing->m_plan)) {
         AddEvent()->SetMiss(player);
     }
     if (hit.m_swingType == kPartialFocusSwing || hit.m_swingType == kSoftSwing) {

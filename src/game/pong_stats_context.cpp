@@ -5,6 +5,7 @@
  * The statistics manager writes the lines; hudList shows them.
  */
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/pong_frontend.hpp"
 
 #include <algorithm>
@@ -22,11 +23,6 @@
 extern void* g_pAudioManager;                   // @ 0x82606410
 
 namespace {
-
-enum Message : uint16_t {
-    MESSAGE_JOIN_FROM_HUD_REQUESTED = 0x2019,
-    MESSAGE_STATS_CHANGED = 0x2029,             // carries a gamer
-};
 
 enum Button {
     BUTTON_ACCEPT = 2,
@@ -215,9 +211,9 @@ void pongStatsContext::OnMessage(const pongMessage* message) {
     if (!m_bActive) {
         return;
     }
-    if (message->m_id == MESSAGE_JOIN_FROM_HUD_REQUESTED) {
+    if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_bCloseAtOnce = true;
-    } else if (message->m_id == MESSAGE_STATS_CHANGED) {
+    } else if (message->m_id == msgUI::kStatsChanged) {
         int gamer;
         Message_ReadArguments(message, "i", &gamer);
         if (gamer == m_gamer) {

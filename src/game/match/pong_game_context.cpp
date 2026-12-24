@@ -43,7 +43,7 @@
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
 
-extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
+extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
 extern void* g_pongMatchTiming;             // @ 0x8271A2E8  the time is at +0x30
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
@@ -52,7 +52,7 @@ extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 
-extern void rage_debugLog(const void* format, ...);         // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0
 extern "C" void rage_free(void* memory);                    // @ 0x820C00C0
 
 
@@ -100,7 +100,7 @@ T& FieldAt(void* object, int offset) {
 }
 
 ActiveCamera* GetActiveCamera() {
-    return static_cast<ActiveCamera*>(g_pMatchConfig);
+    return static_cast<ActiveCamera*>(g_pActiveCamera);
 }
 
 gdReplayMgr* GetReplay() {
@@ -125,7 +125,7 @@ void RecordBall(gdReplayMgr* replay) {
 
     alignas(16) pongLerpPoint point;
     point.m_time = FieldAt<float>(g_pongMatchTiming, 0x30);
-    point.m_unk04 = 0.0f;
+    point.m_simulationTime = 0.0f;
     if (collider != nullptr) {
         std::memcpy(&point.m_blended, &collider->m_matrix.row[3], sizeof(point.m_blended));
         std::memcpy(&point.m_stepped, &collider->m_angVelocity, sizeof(point.m_stepped));
@@ -153,7 +153,7 @@ dialogRequest MakeRequest(pongGameContext* context, void (*onAnswer)(pongGameCon
     request.m_callback.m_function = reinterpret_cast<void*>(onAnswer);
     request.m_callback.m_kind = netCallback::kPlain;
     request.m_controller = controller;
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     return request;
 }
 
@@ -173,24 +173,24 @@ pongGame::pongGame(phDemoWorld* world) {
 
 /** pongGameContext::Load @ 0x823D6650 | size: 0x320 */
 void pongGameContext::Load() {
-    rage_debugLog("Loading HUD...");
+    rage_DebugLog("Loading HUD...");
     m_pHud = new hudHUD;
     m_pHud->LoadMovie();
-    rage_debugLog("HUD loaded.");
+    rage_DebugLog("HUD loaded.");
 
-    rage_debugLog("Loading networking HUDs...");
+    rage_DebugLog("Loading networking HUDs...");
     m_pLiveHud = new pongHUDLive;
 
-    rage_debugLog("Loading Training Mode HUD...");
+    rage_DebugLog("Loading Training Mode HUD...");
     m_pTrainingHud = new hudTrainingHUD;
     m_pTrainingHud->LoadMovie();
-    rage_debugLog("Training Mode HUD loaded.");
+    rage_DebugLog("Training Mode HUD loaded.");
 
     phDemoWorld::InitPhysics();
     m_pWorld = new phDemoWorld;
     const float frameTime = g_pShell->m_fTargetFPS;
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
-    rage_debugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
+    rage_DebugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
     m_pWorld->m_waitsForFrameTime = 0;
     m_pWorld->m_unk6C = 0;
     m_pWorld->m_unk6D = 0;
@@ -204,7 +204,7 @@ void pongGameContext::Load() {
     if (m_pGame->m_pWorld != nullptr) {
         m_pGame->m_pWorld->m_usesCamera = 0;
         if (!g_showPhysicsStats.IsSet()) {
-            m_pGame->m_pWorld->m_unk6B = 0;
+            m_pGame->m_pWorld->m_showsStats = 0;
         }
     }
 }
@@ -302,12 +302,12 @@ void pongGameContext::OnDraw() {
     m_bOnlinePictureShown = g_pScreenCaptureMgr->m_captures[1].m_bActive;
 }
 
-/** pongGameContext::vfn_22 @ 0x823D5A30 | size: 0xC0 — draws what is of use to the developers. */
-void pongGameContext::vfn_22() {
+/** pongGameContext::OnDrawDebug @ 0x823D5A30 | size: 0xC0 — draws what is of use to the developers. */
+void pongGameContext::OnDrawDebug() {
     g_pSceneGraph->Visit(*g_pSceneGraph->m_pDrawDebug);
     m_pGame->m_pWorld->EndFrame();
-    if (GetReplay()->m_state == gdReplayMgr::kPlaying && GetReplay()->m_unk68CFA) {
-        DrawReplayBar(m_pHud->m_pUnkD98);
+    if (GetReplay()->m_state == gdReplayMgr::kPlaying && GetReplay()->m_showsReplayBar) {
+        DrawReplayBar(m_pHud->m_pReplayBar);
     }
 }
 
@@ -325,7 +325,7 @@ void pongGameContext::Quit(int reason) {
 
 /** pongGameContext::OnJoinAnswer @ 0x823D69E0 | size: 0x15C (was pg_69E0) */
 void pongGameContext::OnJoinAnswer(pongGameContext* context) {
-    if (g_pDialogManager->m_unk0C == 1) {
+    if (g_pDialogManager->m_answer == 1) {
         if (g_pGameData->IsInOnlineSession()) {
             context->Quit(context->m_bJoinRequested ? QUIT_TO_JOIN : QUIT_ONLINE_MATCH);
         } else {
@@ -339,7 +339,7 @@ void pongGameContext::OnJoinAnswer(pongGameContext* context) {
 
 /** pongGameContext::OnSignInChangeAnswer @ 0x823D6BD0 | size: 0x20 (was pongGameContext_6BD0_p46) */
 void pongGameContext::OnSignInChangeAnswer(pongGameContext* context) {
-    if (g_pDialogManager->m_unk0C == 1) {
+    if (g_pDialogManager->m_answer == 1) {
         context->Quit(QUIT_MATCH);
     }
 }
@@ -357,12 +357,12 @@ void pongGameContext::StartNextTournamentMatch() {
     const int32_t match = g_pTournamentData->m_currentMatch;
     const int32_t opponent = g_pTournamentData->m_matches[match].m_opponent;
     g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT, g_pOptionsData->m_values.m_difficulty, match);
-    rage_debugLog("setting next tourney opponent: %s (%d)",
+    rage_DebugLog("setting next tourney opponent: %s (%d)",
                   g_pCharDataMgr->m_ppCharacters[opponent]->m_pCreature->m_modelNames[0][0], opponent);
     g_pGameData->CalculateVariation(1, opponent, 0, gdGameData::VARIATION_RANDOM);
 
     const int32_t level = g_pTournamentData->m_matches[g_pTournamentData->m_currentMatch].m_level;
-    rage_debugLog("setting next tourney level: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName, level);
+    rage_DebugLog("setting next tourney level: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName, level);
     g_pGameData->m_level = level;
 }
 
@@ -375,13 +375,13 @@ void pongGameContext::AskToJoin() {
         || g_pDialogManager->Contains(DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_SPECTATING)) {
         return;
     }
-    rage_debugLog("pongGameContext::Process -- Got kJoinFromHudRequested message");
+    rage_DebugLog("pongGameContext::Process -- Got kJoinFromHudRequested message");
     m_bJoinRequested = true;
 
     dialogRequest request = MakeRequest(this, OnJoinAnswer, DIALOG_TYPE_JOIN, DIALOG_JOIN_LEAVES_ONLINE_MATCH, 1, 2,
                                         g_pInputDataMgr->m_activeIndex);
     if (g_pGameData->IsInOnlineSession()) {
-        request.m_unk34 = false;
+        request.m_pausesGame = false;
         pongnet::PongNetGameModeCoordinator* const coordinator =
             pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
         if (g_pLiveManager->IsLocalGamerWatching()) {
@@ -436,22 +436,22 @@ void pongGameContext::OnMessage(const pongMessage* message) {
             Message_ReadArguments(message, kIntArgument, &isTournamentOver);
             if (isTournamentOver == 0) {
                 m_pState->m_bLoadNextMatch = true;
-            } else if (g_pGameData->m_unk18[0] == 0) {
+            } else if (g_pGameData->m_bRematchChosen == 0) {
                 m_pState->m_bGoToFrontEnd = true;
             }
-        } else if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT && g_pGameData->m_unk18[0] == 0
+        } else if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT && g_pGameData->m_bRematchChosen == 0
                    && (g_gameLogicType != GAME_LOGIC_SPECTATOR || g_pLiveManager->IsLocalGamerWatching())) {
             m_pState->m_bGoToFrontEnd = true;
         }
         break;
 
     case msgNet::kTourneyNextMatchReady:
-        rage_debugLog("pongGameContext::Process()  msgNet::kTourneyNextMatchReady messsage -- Loading into next match");
+        rage_DebugLog("pongGameContext::Process()  msgNet::kTourneyNextMatchReady messsage -- Loading into next match");
         m_pState->m_bLoadNextMatch = true;
         break;
 
     case msgUI::kPostNetTourneyUIEnd:
-        rage_debugLog("pongGameContext::Process()  msgUI::kPostNetTourneyUIEnd messsage -- Tourney finished (back to "
+        rage_DebugLog("pongGameContext::Process()  msgUI::kPostNetTourneyUIEnd messsage -- Tourney finished (back to "
                       "frontend)");
         m_pState->m_bGoToFrontEnd = true;
         break;

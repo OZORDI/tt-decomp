@@ -9,6 +9,7 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_blender.hpp"
 #include "game/player/pong_player_internal.hpp"
@@ -29,21 +30,13 @@ extern float g_debugRestMatrix[16];              // @ 0x82606910
 sysParam g_optionNoPlayerDraw("noplayerdraw");  // @ 0x825C9F28
 
 sysParam g_optionNoHeadIk("noheadik");  // @ 0x825C9F3C
-uint8_t g_unk82606325 = 0;                       // @ 0x82606325  if set, creatures look at nothing; only read
+uint8_t g_isLookAtDisabled = 0;                  // @ 0x82606325  if set, creatures look at nothing; only read
 
 extern void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                          bool resetSimulated, bool immediate, bool skipInstance);  // @ 0x820C7CE8  teleports
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690
 
 namespace {
-
-enum PlayMode {
-    PLAY_MODE_RALLY    = 1,
-    PLAY_MODE_SERVE    = 2,
-    PLAY_MODE_RESTING  = 3,
-    PLAY_MODE_WAITING  = 4,
-    PLAY_MODE_EMOTE    = 7,
-};
 
 /** The limits shared by all characters. */
 const gdPlyrLimits& Limits() {
@@ -57,7 +50,7 @@ const gdPlyrAttr& Attributes(uint32_t playerIndex) {
 
 /** The character's attributes do not count for this player. */
 bool IgnoresStats(uint32_t playerIndex) {
-    return g_pGameData->m_unkAC[playerIndex][2].m_isSet != 0;
+    return g_pGameData->m_onFire[playerIndex][2].m_isSet != 0;
 }
 
 float Clamp(float value, float lower, float upper) {
@@ -85,12 +78,12 @@ float pongMover_GetMaxSpeed(const pongMover* mover) {
 /**
  * pongMover_GetMaxAcceleration @ 0x820CB368 | size: 0x164 (was game_B368)
  *
- * While m_unk84 is set the original blends by m_unk78, but both ends are the
- * same setting.
+ * While m_usesSpeedUpAcceleration is set the original blends by m_speedUpTime,
+ * but both ends are the same setting.
  */
 float pongMover_GetMaxAcceleration(const pongMover* mover) {
     const uint32_t player = mover->m_playerIndex;
-    const float limit = mover->m_unk84 ? Limits().m_maxMoveAccel : Limits().m_unk60;
+    const float limit = mover->m_usesSpeedUpAcceleration ? Limits().m_maxMoveAccel : Limits().m_unk60;
     if (IgnoresStats(player))
         return limit;
     return Attributes(player).m_footwork * limit;
@@ -121,7 +114,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
 
 /** pongCreature_SetPlayMode @ 0x820C6CF8 | size: 0x340 (was pg_6CF8). See pongPlayer_SetPlayMode. */
 void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
-    pongPlayerState* const blender = creature->m_animBlock;
+    pongBlender* const blender = creature->m_blender;
     int32_t& currentMode = creature->m_playMode;
     uint8_t& isEmoteStarted = FieldAt<uint8_t>(blender, 0x14);
     pongMover* const mover = creature->m_mover;
@@ -129,7 +122,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
     if (currentMode == playMode) {
         if (!isEmoteStarted && playMode == PLAY_MODE_EMOTE) {
             isEmoteStarted = 1;
-            CallVirtual<void>(blender->m_pCreatureState, 3);
+            CallVirtual<void>(blender->m_pEmoteBlender, 3);
         }
         return;
     }
@@ -141,14 +134,14 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
     } else if (currentMode == PLAY_MODE_EMOTE) {
         creature->m_isVisible = !g_optionNoPlayerDraw.IsSet();
         isEmoteStarted = 0;
-        CallVirtual<void>(blender->m_pCreatureState, 3);
+        CallVirtual<void>(blender->m_pEmoteBlender, 3);
         const PlayerManagerView* players = GetPlayerManager();
         mover->Reset(pongPlayer_IsServing(
             reinterpret_cast<const pongPlayer*>(players->m_pPlayers[players->m_slotPlayers[creature->m_playerIndex]])));
     }
 
     if (currentMode == PLAY_MODE_RALLY)
-        creature->m_unkC4 = 0;
+        creature->m_isInRally = 0;
     if (currentMode != PLAY_MODE_RESTING && playMode == PLAY_MODE_SERVE) {
         pongBlender_PrepareServe(blender);
         mover->m_flags |= 4;
@@ -159,28 +152,28 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
     } else if (playMode == PLAY_MODE_EMOTE) {
         pongBlender_Reset(blender);
         isEmoteStarted = 1;
-        CallVirtual<void>(blender->m_pCreatureState, 3);
+        CallVirtual<void>(blender->m_pEmoteBlender, 3);
     } else if (playMode == PLAY_MODE_RESTING) {
         const float* place = MatchSlots()->GetPlayerMatrix(mover->m_playerIndex);
         for (int i = 0; i < 16; ++i)
             g_debugRestMatrix[i] = place[i];
         const int32_t player = creature->m_playerIndex;
         if (g_pGameData->IsOnlineMatch()
-            && MatchSlots()->m_controlModes[player] == 1) {
-            PostGameMessage(0x3809, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
+            && MatchSlots()->m_controlModes[player] == gdGameData::CONTROL_HUMAN) {
+            PostGameMessage(msgNet::kServeReady, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
         }
     } else if (playMode == PLAY_MODE_RALLY) {
-        creature->m_unkC4 = 1;
+        creature->m_isInRally = 1;
     }
 
     if (currentMode == PLAY_MODE_RESTING)
-        PostGameMessagef(0x101C, SlotMask(static_cast<uint32_t>(creature->m_playerIndex)) | 0x80, "i",
+        PostGameMessagef(msgPlyr::kExitServeReady, SlotMask(static_cast<uint32_t>(creature->m_playerIndex)) | 0x80, "i",
                          playMode == PLAY_MODE_SERVE ? 1 : 0);
-    if (playMode != PLAY_MODE_EMOTE && playMode != 0) {
-        creature->m_unkE6 = 0;
-        creature->m_unkE7 = 0;
+    if (playMode != PLAY_MODE_EMOTE && playMode != PLAY_MODE_NONE) {
+        creature->m_isEmoteStarted = 0;
+        creature->m_isPointOver = 0;
     }
-    creature->SetSwingActiveState(false);
+    creature->SetSwingQueued(false);
     currentMode = playMode;
 }
 
@@ -191,12 +184,12 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
  * result into bone matrices. Then the head and the eyes are turned.
  */
 void pongCreature::UpdatePose() {
-    pongPlayer* const blender = m_animBlock;
+    pongPlayer* const blender = m_blender;
     if (blender != nullptr) {
         blender->UpdateAnimationState();
-        if (m_mover != nullptr && m_playerIndex >= 0 && !blender->IsCreatureStateReady() &&
-            (blender->IsSwingTimerActive() || blender->IsRecovering() || blender->IsSwingPhaseBlocked())) {
-            const bool clampToCourt = blender->IsSwingPhaseBlocked();
+        if (m_mover != nullptr && m_playerIndex >= 0 && !blender->IsEmoting() &&
+            (blender->IsSwinging() || blender->IsServing() || blender->IsJunkSwinging())) {
+            const bool clampToCourt = blender->IsJunkSwinging();
             const vec3 movement = blender->GetSwingTargetVector();
             pongMover_Move(m_mover, &movement, clampToCourt);
         }
@@ -205,8 +198,8 @@ void pongCreature::UpdatePose() {
     // The original asks here whether a replay is playing, but does the same in both cases.
     AnimSkeleton_CalcBoneMatrices(m_skeleton);
 
-    if (m_hasLookAt && !g_optionNoHeadIk.IsSet() && !g_unk82606325) {
-        AnimFrame* const frame = reinterpret_cast<AnimFrame*>(&blender->m_unk020);
+    if (m_hasLookAt && !g_optionNoHeadIk.IsSet() && !g_isLookAtDisabled) {
+        AnimFrame* const frame = reinterpret_cast<AnimFrame*>(&blender->m_animFrame);
         m_lookAtController->UpdateBody();
         m_lookAtController->ApplyToFrame(frame, false);
         m_lookAtController->UpdateFace();
@@ -218,13 +211,13 @@ void pongCreature::UpdatePose() {
 void pongCreature::StartEmote(bool resetSimulated) {
     const CreatureAnimationRequest& request = g_creatureAnimationRequests[m_playerIndex];
     if (request.m_clipName == nullptr) {
-        nop_8240E6D0("pongCreature::StartEmote() - specify an animation before starting to play");
+        rage_DebugLog("pongCreature::StartEmote() - specify an animation before starting to play");
         return;
     }
     const pongAnimationInfo* const info = pongCreatureType_FindAnimation(m_type, request.m_clipName);
     const AnimClip* const clip = info != nullptr ? info->m_clip : nullptr;
     if (clip == nullptr) {
-        nop_8240E6D0("pongCreature::StartEmote() - trying to play nonexistent anim '%s'", request.m_clipName);
+        rage_DebugLog("pongCreature::StartEmote() - trying to play nonexistent anim '%s'", request.m_clipName);
         return;
     }
 
@@ -237,23 +230,23 @@ void pongCreature::StartEmote(bool resetSimulated) {
         AnimClip_SampleDof(clip, 0.0f, &translation);
         Quat_ToMatrix(matrix[0], rotation.m_value);
         std::memcpy(matrix[3], translation.m_value, sizeof(matrix[3]));
-        if (MatchSlots()->m_unk40[m_playerIndex] == 0) {
+        if (MatchSlots()->m_bFarSide[m_playerIndex] == 0) {
             Matrix_RotateYHalfTurn(matrix[0]);
         }
     }
     const gdCrData* const data =
         static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, m_playerIndex))->m_pCreature;
-    nop_8240E6D0("pongCreature::StartEmote() - '%s' playing '%s' anim at (%.2f, %.2f, %.2f)",
-                 data->m_modelNames[0][0], request.m_clipName, matrix[3][0], matrix[3][1], matrix[3][2]);
+    rage_DebugLog("pongCreature::StartEmote() - '%s' playing '%s' anim at (%.2f, %.2f, %.2f)",
+                  data->m_modelNames[0][0], request.m_clipName, matrix[3][0], matrix[3][1], matrix[3][2]);
 
-    pongPlayerState* const blender = m_animBlock;
+    pongBlender* const blender = m_blender;
     float motion[4] = {0.0f, 0.0f, 0.0f};  // up to the start time; the fourth lane is not set in the original
-    if (CallVirtual<bool>(blender->m_pCreatureState, 5, clip, motion, request.m_startTime)) {
-        if (auto* const face = GuestPtr<pcrFaceAnimBlender>(blender->m_unk084)) {
+    if (CallVirtual<bool>(blender->m_pEmoteBlender, 5, clip, motion, request.m_startTime)) {
+        if (auto* const face = GuestPtr<pcrFaceAnimBlender>(blender->m_faceBlender)) {
             face->StartEmote(clip->m_name, request.m_startTime);
         }
     }
-    m_unkE6 = 1;
+    m_isEmoteStarted = 1;
 
     if (request.m_startTime > 0.0f) {
         for (int axis = 0; axis < 3; ++axis) {

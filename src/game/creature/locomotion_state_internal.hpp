@@ -8,7 +8,7 @@
 
 #include "rage/fiAsciiTokenizer.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 /** Consumes the next token and returns true if it equals name, else leaves it unread. */
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8 (was ph_59C8)
 

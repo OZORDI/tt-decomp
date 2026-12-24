@@ -62,7 +62,7 @@ public:
     virtual void End(pongBallHitData* pShot);                 // [5]  @ 0x8210CFF0
     virtual void Update(float seconds);                     // [6]  @ 0x8210D098
     virtual bool IsFinished(uint8_t* pPassed);              // [7]  @ 0x8210D0E8  sets *pPassed when true
-    virtual void Process(const uint16_t* pEvent) = 0;       // [8]  events of the game, see pongDrillEvent
+    virtual void Process(const uint16_t* pEvent) = 0;       // [8]  messages of the game
     virtual void IncreaseNumTries(int count);               // [9]  @ 0x8210D128  starts the next try
     virtual void SetUpBallHitData(pongBallHitData* pShot);    // [10] @ 0x8210D290 (was SetUpShot)
     virtual void StartShortTimer();                         // [11] @ 0x8210D310

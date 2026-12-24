@@ -11,6 +11,7 @@
 #include "game/drill/pong_drill.hpp"
 #include "game/drill/practice_target.hpp"
 #include "ui/hud_training.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/screen_transition.hpp"
@@ -18,43 +19,13 @@
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
 
-extern void rage_debugLog(const char* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
-/**
- * Events the drills react to. What an event means is inferred from what the
- * drills do with it; the names are not from the original.
- */
-enum pongDrillEvent : uint16_t {
-    msgBall_kBounceTableA       = 0x0001,
-    msgBall_kBounceTableB        = 0x0002,  // counts when the drill has no table targets
-    msgBall_kBouncePaddleA         = 0x0003,
-    msgBall_kCollideNet        = 0x0007,
-    msgBall_kBecomesPhysical        = 0x0025,
-    msgBall_kHitTarget   = 0x0027,      // these two count when it has
-    msgBall_kMissedTarget  = 0x0028,
-    msgGame_kStartServeMeter   = 0x0862,
-    msgGame_kRobotShotBall         = 0x0869,
-    msgPlyr_kServeChargeStart  = 0x1003,
-};
+// The drills react to messages of msgBall, msgGame and msgPlyr, and send those of msgTraining. A drill without table
+// targets counts msgBall::kBounceTableB, one with them kHitTarget and kMissedTarget. The argument of
+// msgTraining::kTrySuccessful is 0 when a full charge was also reached.
 
-/** Events the drills send. */
-enum pongDrillMessage : int {
-    msgBall_kDisableCollideAll            = 0x000F,
-    msgBall_kEnableCollideAll = 0x0010,
-    msgBall_kSetVisible            = 0x0023,
-    msgBall_kSetInvisible            = 0x0024,
-    msgGame_kReadyServeA           = 0x081E,
-    msgPlyr_kFocusMeterCharged   = 0x1020,
-    msgAudio_kTimerBeep     = 0x1806,   // at 5, 4, 3, 2 and 1 seconds
-    msgTraining_kStartDrill   = 0x5003,
-    msgTraining_kEndDrill     = 0x5004,
-    msgTraining_kStartTry      = 0x5005,
-    msgTraining_kTrySuccessful       = 0x5008,  // argument 0 when a full charge was also reached
-    msgTraining_kTryFailed          = 0x5009,
-    msgTraining_kHigherRank   = 0x500B,
-};
-
-// Seconds left at which the drills with a clock send msgAudio_kTimerBeep.
+// Seconds left at which the drills with a clock send msgAudio::kTimerBeep.
 constexpr float kCountdown[] = {5.0f, 4.0f, 3.0f, 2.0f, 1.0f};
 
 // All drill messages are handled at once.
@@ -78,7 +49,7 @@ inline const netPlayerHitRecord& LastHit(int playerIndex) {
 }
 /** Kind of the last shot of the player in training. */
 inline uint32_t LastShotKind() {
-    return LastHit(0).m_hit.m_unk8C;
+    return LastHit(0).m_hit.m_swingType;
 }
 /** Byte at +0x182 of a hit record. The focus shot drill needs it set. */
 inline bool IsFocusHit(const netPlayerHitRecord& record) {

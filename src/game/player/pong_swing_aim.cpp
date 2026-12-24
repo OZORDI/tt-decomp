@@ -73,7 +73,7 @@ float DistanceOutside(float value, float low, float high, bool isMirrored) {
 void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
                                  uint8_t side, uint8_t isShotType3) {
     const pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
-    if (m_unk1580) {
+    if (m_bUseFixedTarget) {
         UpdateGridAim(isShotType3);
         return;
     }
@@ -89,7 +89,7 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
     rate *= speed;
 
     const float timeStep = g_cm_frameTime;
-    const bool setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig)) != 0;
+    const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
     const pongBallHitData* const entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float aimX = entry->m_tableTargetPos[0];
     const float aimY = entry->m_tableTargetPos[1];
@@ -129,8 +129,8 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
         slowdown = 0.0f;
     }
 
-    Float_Approach(&m_unk0004, goalX, slowdown * slowdown * rate, timeStep);
-    Float_Approach(&m_unk0008, goalY, rate, timeStep);
+    Float_Approach(&m_aimMoveX, goalX, slowdown * slowdown * rate, timeStep);
+    Float_Approach(&m_aimMoveY, goalY, rate, timeStep);
 
     if (inPlayMode4) {
         const uint16_t levelIndex = static_cast<const rage::phInst*>(ball)->m_levelIndex;
@@ -141,7 +141,7 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
         }
     }
 
-    if (m_unk1580)
+    if (m_bUseFixedTarget)
         ShotEntry(m_pOwner->m_inputSlotIdx)->UpdateWorldTargetWithoutKick();
     else
         ShotEntry(m_pOwner->m_inputSlotIdx)->UpdateWorldTarget(0);
@@ -170,7 +170,7 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
     case 7: column = 1; row = 2; break;
     case 8: column = 2; row = 2; break;
     }
-    if (IsZoneOfGroup(shot->m_hitZone) && m_pOwner->m_unk19D6) {
+    if (IsZoneOfGroup(shot->m_hitZone) && m_pOwner->m_isSpinBlocked) {
         hasDirection = true;
         column = 0;
     }
@@ -187,11 +187,11 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
     const int32_t swingType = shot->m_swingType;
     const gdPlyrAttr* const attributes =
         static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pAttributes;
-    const float resistance = owner->m_unk1848
+    const float resistance = owner->m_accuracy
         * (swingType == 10 ? attributes->m_accuracyMaxITZ
            : swingType == 9 || swingType == 8 ? attributes->m_accuracyITZ : attributes->m_accuracy);
 
-    if (!owner->m_unk196C || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
+    if (!owner->m_isPointOver || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
         const vec3 target = ShotEntry(slot)->m_worldTargetPos;
         const float extentX = TableDims()->m_extentX;
         const float extentZ = TableDims()->m_extentZ;
@@ -200,40 +200,40 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
         const float overZ = __builtin_fmaf(-(extentZ * 0.5f), isServe ? 0.975f : 0.9f, std::fabs(target.z));
         if (__builtin_fmaf(-extentX, 0.4975f, std::fabs(target.x)) > 0.0f
             || __builtin_fmaf(-extentZ, 0.4955f, std::fabs(target.z)) > 0.0f)
-            m_unk1589 = 1;
+            m_isTargetOutside = 1;
 
         const float edgeX = ClampToRange(overX, 0.0f, 1.0f);
         const float edgeZ = ClampToRange(overZ, 0.0f, 1.0f);
         const bool isInside = edgeX <= 0.0f && edgeZ <= 0.0f;
         if (!isInside)
-            (isShotType3 ? m_gridA : m_gridB).m_unk3C8 = 1;
+            (isShotType3 ? m_gridA : m_gridB).m_isNearEdge = 1;
 
         float vibration = 0.0f;
-        if (!isInside && MatchSlots()->m_controlModes[m_pOwner->m_inputSlotIdx] == 1) {
+        if (!isInside && MatchSlots()->m_controlModes[m_pOwner->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN) {
             float extra = 0.0f;
             if (edgeX > edgeZ)
                 extra = edgeX / extentX * 0.5f * 0.5f;
             else if (edgeZ > edgeX)
                 extra = edgeZ / (extentZ * 0.5f) * 0.5f * 0.5f;
-            vibration = ClampToRange(extra + (m_unk1589 ? 0.8f : 0.2f), 0.0f, 1.0f);
+            vibration = ClampToRange(extra + (m_isTargetOutside ? 0.8f : 0.2f), 0.0f, 1.0f);
         }
-        if (!pongPlayer_5B60_gen(m_pOwner))
+        if (!pongPlayer_IsInAIBattle(m_pOwner))
             g_pVibMgr->PulseForPlayer(slot, 1, vibration);
     }
 
     pongSwingGrid& grid = isShotType3 ? m_gridA : m_gridB;
     if (isShotType3)
-        grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_unk1589, 0, 0);
+        grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_isTargetOutside, 0, 0);
     else
-        grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_unk1589, shot->m_unk150[0],
+        grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_isTargetOutside, shot->m_isAimPushed,
                          IsInServeMode(m_pOwner));
-    if (hasDirection && !m_unk1589) {
+    if (hasDirection && !m_isTargetOutside) {
         grid.m_column = column;
         grid.m_row = row;
     }
     // The original looks at the second grid even when the first one is used.
-    if (m_gridB.m_unk3CC < 0)
-        ShotEntry(m_pOwner->m_inputSlotIdx)->m_kickPitchOffset = m_gridB.m_unk3CC;
+    if (m_gridB.m_kickPitchOffset < 0)
+        ShotEntry(m_pOwner->m_inputSlotIdx)->m_kickPitchOffset = m_gridB.m_kickPitchOffset;
     const vec3* const target = grid.UpdateTargetPosition();
     ShotEntry(m_pOwner->m_inputSlotIdx)->m_fixedTarget = *target;
     ShotEntry(m_pOwner->m_inputSlotIdx)->UpdateWorldTargetWithoutKick();
@@ -253,16 +253,16 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
     const float sideways = (playerPosition[0] - centre) / (std::fabs(lower.x - upper.x) * 0.5f);
 
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
-    const bool setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig)) != 0;
+    const bool setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)) != 0;
     const float ballX = shot->m_ballPos.x;
-    if (!m_unk0054) {
-        m_unk0054 = 1;
+    if (!m_hasAimStart) {
+        m_hasAimStart = 1;
         if (shot->m_swingType == 3)
             UpdateTimingAdjustment();
         m_offsetX = __builtin_fmaf(m_unk000C, sideways, ballX);
         if (!setting) {
             m_offsetX = m_offsetX * -1.0f;
-            m_unk004C = m_unk004C * -1.0f;
+            m_offsetY = m_offsetY * -1.0f;
         }
     }
 
@@ -270,28 +270,28 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
     const float wayX = entry->m_ballPos.x - entry->m_worldTargetPos.x;
     const float wayZ = entry->m_ballPos.z - entry->m_worldTargetPos.z;
     const float squared = __builtin_fmaf(wayZ, wayZ, wayX * wayX);
-    if (m_unk0040 <= 0.0f)
-        m_unk0040 = squared > 8.0f ? 1.0f - ClampToRange((squared - 8.0f) * 0.33333334f, 0.0f, 1.0f) : 1.0f;
-    m_unk0040 = ClampToRange(m_unk0040, 0.0f, 0.75f);
+    if (m_softShotMoveY <= 0.0f)
+        m_softShotMoveY = squared > 8.0f ? 1.0f - ClampToRange((squared - 8.0f) * 0.33333334f, 0.0f, 1.0f) : 1.0f;
+    m_softShotMoveY = ClampToRange(m_softShotMoveY, 0.0f, 0.75f);
 
-    const float moveX = m_unk0004 * 2.0f;
+    const float moveX = m_aimMoveX * 2.0f;
     float moveY = 0.0f;
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     if (ShotEntry(slot)->m_swingType == 3 && !(ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
-        moveY = setting ? -m_unk0040 : m_unk0040;
-        m_unk004C = 0.0f;
+        moveY = setting ? -m_softShotMoveY : m_softShotMoveY;
+        m_offsetY = 0.0f;
     }
 
-    const uint8_t side = MatchSlots()->m_unk40[slot];
+    const uint8_t side = MatchSlots()->m_bFarSide[slot];
     float target[2];
     if (!side) {
         const float x = ClampToRange(m_offsetX + moveX, -m_limitX, m_limitX);
-        const float y = ClampToRange(m_unk004C + moveY, -m_limitZ, m_limitZ);
+        const float y = ClampToRange(m_offsetY + moveY, -m_limitZ, m_limitZ);
         target[0] = ClampToRange(setting ? x : -x, -1.0f, 1.0f);
         target[1] = ClampToRange(setting ? y : -y, -1.0f, 1.0f);
     } else {
         const float x = ClampToRange(m_offsetX - moveX, -m_limitX, m_limitX);
-        const float y = ClampToRange(m_unk004C - moveY, -m_limitZ, m_limitZ);
+        const float y = ClampToRange(m_offsetY - moveY, -m_limitZ, m_limitZ);
         target[0] = ClampToRange(setting ? -x : x, -1.0f, 1.0f);
         target[1] = ClampToRange(setting ? -y : y, -1.0f, 1.0f);
     }
@@ -304,7 +304,7 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
             target[0] = ClampToRange(target[0], sign * -0.5f, sign * -1.0f);
     }
 
-    if (m_unk1580) {
+    if (m_bUseFixedTarget) {
         ShotEntry(slot)->UpdateWorldTargetWithoutKick();
         return;
     }
@@ -333,7 +333,7 @@ void pongSwingTracker::AddAimError() {
         error.z = NextRandomFraction() <= 0.5f ? distance : distance * -1.0f;
     }
     shot->m_tableTargetError = error;
-    if (m_unk1580)
+    if (m_bUseFixedTarget)
         shot->UpdateWorldTargetWithoutKick();
     else
         shot->UpdateWorldTarget(0);
@@ -355,17 +355,17 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
                                      uint8_t isServing) {
     constexpr float kStep = 0.0015f;
     const float stepZ = (isServing ? 0.75f : 1.0f) * kStep;
-    m_unk3C4 = left > 0.0f;
-    m_unk3C5 = right > 0.0f;
-    m_unk3C6 = up > 0.0f;
-    m_unk3C7 = down > 0.0f;
+    m_isMovingLeft = left > 0.0f;
+    m_isMovingRight = right > 0.0f;
+    m_isMovingUp = up > 0.0f;
+    m_isMovingDown = down > 0.0f;
     if (left > 0.0f || right > 0.0f || up > 0.0f || down > 0.0f) {
-        m_unk380.x += 0.0075f;
-        m_unk380.z += 0.0075f;
+        m_movementLimit.x += 0.0075f;
+        m_movementLimit.z += 0.0075f;
     }
 
     // Which way is left depends on the camera, for a person.
-    const bool isTurned = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05 != 0;
+    const bool isTurned = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
         m_targetOffset.x = __builtin_fmaf(left, kStep, __builtin_fmaf(-right, kStep, m_targetOffset.x));
@@ -403,36 +403,36 @@ void pongSwingGrid::LimitTargetOffset() {
  */
 void pongSwingGrid::MoveByStick(const vec3* kick, int32_t direction, const vec3* ball, float* movement, float strength,
                                 float resistance, uint8_t isOutside, uint8_t, uint8_t isServing) {
-    m_unk3A0 = m_unk390;
+    m_lastStickOffset = m_stickOffset;
     ClampMovementToCourtBounds(movement);
     if (isServing)
-        m_unk3BC = 1;
+        m_isServe = 1;
 
-    if (!m_unk3BC || isOutside || m_unk3C8) {
+    if (!m_isServe || isOutside || m_isNearEdge) {
         const float force = ClampToRange(strength, 0.25f, 1.0f);
         const float slowed = 1.015f - resistance;
-        if (m_unk3C8 && (!isOutside || IsDirectionOutward(direction)))
+        if (m_isNearEdge && (!isOutside || IsDirectionOutward(direction)))
             g_swingSlotGridDefault = slowed * force * 0.01f;
         else
             Float_Approach(&g_swingSlotGridDefault, force * 0.01f, 0.25f, g_cm_frameTime);
         const float step = g_swingSlotGridDefault * force;
-        m_unk3C0 = m_mode ? -step : step;
+        m_stickStep = m_mode ? -step : step;
         if (direction >= 1 && direction <= 8) {
             const vec3& way = s_directions[direction];
-            m_unk390.x = m_unk3A0.x + way.x * m_unk3C0;
-            m_unk390.y = m_unk3A0.y + way.y * m_unk3C0;
-            m_unk390.z = m_unk3A0.z + way.z * m_unk3C0;
-            m_unk390._pad = m_unk3A0._pad + way._pad * m_unk3C0;
+            m_stickOffset.x = m_lastStickOffset.x + way.x * m_stickStep;
+            m_stickOffset.y = m_lastStickOffset.y + way.y * m_stickStep;
+            m_stickOffset.z = m_lastStickOffset.z + way.z * m_stickStep;
+            m_stickOffset._pad = m_lastStickOffset._pad + way._pad * m_stickStep;
         }
     }
 
     InitializeEdges(3, 3, m_mode, 0);
     InitializeCells(3, 3, m_mode);
-    m_offset = { kick->x + m_unk390.x, kick->y + m_unk390.y, kick->z + m_unk390.z, kick->_pad + m_unk390._pad };
+    m_offset = { kick->x + m_stickOffset.x, kick->y + m_stickOffset.y, kick->z + m_stickOffset.z, kick->_pad + m_stickOffset._pad };
     // abs() is taken of the comparison in the original, so only the positive side is checked.
     if (m_offset.x > 1.0f || m_offset.z > 1.25f)
-        m_unk390 = m_unk3A0;
-    UpdatePitchOffset(kick, &m_unk390, ball->z >= 0.0f);
+        m_stickOffset = m_lastStickOffset;
+    UpdatePitchOffset(kick, &m_stickOffset, ball->z >= 0.0f);
 
     m_offset.x = ClampToRange(m_offset.x, -0.75f, 0.75f);
     m_offset.z = ball->z > 0.0f ? ClampToRange(m_offset.z, -1.25f, 0.5f) : ClampToRange(m_offset.z, -0.5f, 1.25f);
@@ -462,7 +462,7 @@ bool pongSwingGrid::IsDirectionOutward(int32_t direction) {
  * added to it.
  */
 void pongSwingGrid::UpdatePitchOffset(const vec3* kick, const vec3* offset, uint8_t isFarSide) {
-    m_unk3CC = 0;
+    m_kickPitchOffset = 0;
     float depth;
     if (isFarSide) {
         if (!(kick->z > 0.0f))
@@ -478,7 +478,7 @@ void pongSwingGrid::UpdatePitchOffset(const vec3* kick, const vec3* offset, uint
             return;
         depth = std::fabs(depth);
     }
-    m_unk3CC = static_cast<int32_t>(ClampToRange(depth * 2.0f, 0.0f, 1.0f) * -15.0f);
+    m_kickPitchOffset = static_cast<int32_t>(ClampToRange(depth * 2.0f, 0.0f, 1.0f) * -15.0f);
 }
 
 /**
@@ -490,12 +490,12 @@ void pongSwingGrid::UpdatePitchOffset(const vec3* kick, const vec3* offset, uint
  */
 int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
     const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
-    if (controlMode == 1 && !pongPlayer_5B60_gen(player)) {
+    if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);
         const float lengthSquared = __builtin_fmaf(stick[1], stick[1], stick[0] * stick[0]);
         if (!(std::sqrt(lengthSquared) >= kStickThreshold)) {
-            player->m_unk17F8 = 1;
+            player->m_isSpinStickCentered = 1;
             return 0;
         }
         const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / __builtin_sqrtf(lengthSquared);
@@ -508,7 +508,7 @@ int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
             return down > 0.22268f ? 6 : down < -0.22268f ? 8 : 7;
         return down < 0.0f ? 1 : 5;
     }
-    if (controlMode != 0 && !pongPlayer_5B60_gen(player))
+    if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return 0;
     return static_cast<const aiPlayer*>(player->m_pActionState)->m_aimDirection;
 }
@@ -516,12 +516,12 @@ int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
 /** pongPlayer_GetAimStrength @ 0x821920F8 | size: 0xD4 (was phBoundCapsule_20F8_g). How far the stick is pressed. */
 float pongPlayer_GetAimStrength(pongPlayer* player) {
     const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
-    if (controlMode == 1 && !pongPlayer_5B60_gen(player)) {
+    if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);
         return std::sqrt(__builtin_fmaf(stick[0], stick[0], stick[1] * stick[1]));
     }
-    if (controlMode != 0 && !pongPlayer_5B60_gen(player))
+    if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return 0.0f;    // TODO: the original leaves the float register as it is
-    return static_cast<const aiPlayer*>(player->m_pActionState)->m_unk508;
+    return static_cast<const aiPlayer*>(player->m_pActionState)->m_aimStrength;
 }

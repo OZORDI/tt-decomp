@@ -8,6 +8,7 @@
  * than usual is ignored, otherwise half of the ping is added to the match time.
  */
 #include "game/match/gm_logic.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_client.hpp"
 
 #include "game/network/pong_net_connections.hpp"
@@ -34,7 +35,7 @@ float OneWaySeconds(uint32_t ownPing, uint32_t otherPing) {
 
 /** Own frame rate divided by that of the game, limited to 0..1. */
 float GetFrameRatio() {
-    const float ratio = pongnet::GetMainClock()->m_pUnkFrameTime->m_frameRate / g_timeManager.m_frameRate;
+    const float ratio = pongnet::GetMainClock()->m_pUnsleptFrameTime->m_frameRate / g_timeManager.m_frameRate;
     if (!(ratio >= 0.0f)) {
         return 0.0f;
     }
@@ -121,9 +122,7 @@ void LogicNetworkClient::ResetBase() {
 /** LogicNetworkClient::OnEventBase @ 0x8239A718 | size: 0x14C */
 bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
     // Posted by NetStateSync, with the same three arguments.
-    constexpr int msgNet_kRequestSyncState = 0x3804;
-    constexpr int msgNet_kSyncState = 0x3807;
-    if (event.m_id != msgNet_kRequestSyncState && event.m_id != msgNet_kSyncState) {
+    if (event.m_id != msgNet::kRequestSyncState && event.m_id != msgNet::kSyncState) {
         return false;
     }
 
@@ -136,7 +135,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
         return true;
     }
 
-    if (event.m_id == msgNet_kRequestSyncState) {
+    if (event.m_id == msgNet::kRequestSyncState) {
         StateSyncRequestMessage* message = StateSyncRequestMessage::Allocate();
         message->m_pingMs = GetPing(connection);
         message->m_waitTime = waitTime;
@@ -185,12 +184,12 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
     if (m_state == kClient) {
         MatchTimeSyncRequestMessageEx* message = MatchTimeSyncRequestMessageEx::Allocate();
         message->m_pingMs = GetPing(connection);
-        message->m_unk10 = GetFrameRatio();
+        message->m_frameRate = GetFrameRatio();
         message->m_requestTime = GetRequestTime();
         if (connection != kNoConnection) {
             SendMessage(connection, *message, kTimeMessageFlags);
         }
-        pongnet::GetClock()->m_unk50 = 0.0f;
+        pongnet::GetClock()->m_timeSinceSync = 0.0f;
         message->ReturnToPool();
     } else if (m_state == kState3) {
         MatchTimeSyncRequestMessage* message = MatchTimeSyncRequestMessage::Allocate();
@@ -198,7 +197,7 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
         if (connection != kNoConnection) {
             SendMessage(connection, *message, kTimeMessageFlags);
         }
-        pongnet::GetClock()->m_unk50 = 0.0f;
+        pongnet::GetClock()->m_timeSinceSync = 0.0f;
         message->ReturnToPool();
     }
 }
@@ -207,7 +206,7 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
 static void SendMatchTime(int connection, const netClockTime& requestTime, uint16_t ping) {
     MatchTimeSyncMessage* answer = MatchTimeSyncMessage::Allocate();
     answer->m_requestTime = requestTime;
-    answer->m_unk18 = GetFrameRatio();
+    answer->m_frameRate = GetFrameRatio();
     answer->m_senderTime = pongnet::GetClock()->GetClockTime();
     answer->m_pingMs = ping;
     SendMessage(connection, *answer, kTimeMessageFlags);
@@ -233,7 +232,7 @@ void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int conn
     MatchTimeSyncRequestMessageEx* request = MatchTimeSyncRequestMessageEx::Allocate();
     request->Read(buffer);
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
-    mainClock->m_peer.m_otherFrameRate = request->m_unk10;
+    mainClock->m_peer.m_otherFrameRate = request->m_frameRate;
     mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), request->m_pingMs);
     SendMatchTime(connection, request->m_requestTime, GetPing(connection));
     request->ReturnToPool();
@@ -250,7 +249,7 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
 
     pongnet::NetTimer* mainClock = pongnet::GetMainClock();
     const netClockTime now = mainClock->GetClockTime();
-    mainClock->m_peer.m_otherFrameRate = message->m_unk18;
+    mainClock->m_peer.m_otherFrameRate = message->m_frameRate;
     mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), message->m_pingMs);
 
     netClockTime difference{now.m_seconds - message->m_requestTime.m_seconds, 0.0f};

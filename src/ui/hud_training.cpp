@@ -21,7 +21,7 @@
 #include "hud_internal.hpp"
 #include "rage/time_manager.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 extern uint8_t g_bServeMeterLeft;               // @ 0x8261A4D7  moves the serve meter from x 800 to 700
 extern int g_trainingHudVersion;                // @ 0x8260653C
@@ -106,7 +106,7 @@ void hudTrainingHUD::OnEnter() {
 
     int character = 0;
     if (g_pPlayerMgr == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
     } else {
         character = GetSlotCharacter(0);
     }
@@ -140,8 +140,8 @@ void hudTrainingHUD::Update() {
                 movie->SetInt("toggleServeMeter", 0);
             }
         }
-        movie->SetInt("playerServeTimer", static_cast<int>(GetActivePlayer()->m_unk19C8));
-        movie->SetInt("SpinWheelSpeed", static_cast<int>(GetActivePlayer()->m_unk19D0));
+        movie->SetInt("playerServeTimer", static_cast<int>(GetActivePlayer()->m_serveSpin));
+        movie->SetInt("SpinWheelSpeed", static_cast<int>(GetActivePlayer()->m_spinWheelSpeed));
     }
 }
 
@@ -256,8 +256,8 @@ void hudTrainingHUD::ShowServeMeter(bool show, float hideDelay) {
 
         const pongPlayer* const player = GetActivePlayer();
         movie->SetInt("ServeMeterscale", 90);
-        movie->SetInt("playersSpin", static_cast<int>(player->m_unk19C8));
-        movie->SetInt("SpinWheelSpeed", static_cast<int>(player->m_unk19D0));
+        movie->SetInt("playersSpin", static_cast<int>(player->m_serveSpin));
+        movie->SetInt("SpinWheelSpeed", static_cast<int>(player->m_spinWheelSpeed));
     } else if (hideDelay > 0.0f) {
         m_serveMeterTimer = hideDelay;
     } else {

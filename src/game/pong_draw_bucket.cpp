@@ -34,10 +34,10 @@ static const int s_drawOrder[] = {17, 18, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 
 static const char* const s_sortNames[] = {"None", "BackToFront", "FrontToBack", "DrawOrder", "State"};
 
 static constexpr float kMipmapBias = -1.0f;    // @ 0x825C5938
-bool g_unk_826064E2 = false;                   // @ 0x826064E2  adds kMipmapBias; nothing sets it
+bool g_isMipmapBiasEnabled = false;            // @ 0x826064E2  adds kMipmapBias; nothing sets it
 
 static float GetDefaultMipmapBias() {
-    return g_unk_826064E2 ? kMipmapBias : 0.0f;
+    return g_isMipmapBiasEnabled ? kMipmapBias : 0.0f;
 }
 
 static uint32_t GetFloatBits(float value) {
@@ -125,7 +125,7 @@ void pongDrawBucket::Load(rage::fiAsciiTokenizer* pTokenizer) {
         if (sort < 5) {
             m_sort = sort;
         } else {
-            nop_8240E6D0("pongDrawBucket::Load() - unknown sort type '%s' for bucket '%s'", text, m_name);
+            rage_DebugLog("pongDrawBucket::Load() - unknown sort type '%s' for bucket '%s'", text, m_name);
         }
     }
 
@@ -137,7 +137,7 @@ void pongDrawBucket::Load(rage::fiAsciiTokenizer* pTokenizer) {
         if (callback < 9) {
             m_preDrawCallback = callback;
         } else {
-            nop_8240E6D0("pongDrawBucket::Load() - unknown pre-draw callback '%s' for bucket '%s'", text, m_name);
+            rage_DebugLog("pongDrawBucket::Load() - unknown pre-draw callback '%s' for bucket '%s'", text, m_name);
         }
     }
     if (fiAsciiTokenizer_CheckTokenNoCase(pTokenizer, "PostDrawCallback:", 1)) {
@@ -146,7 +146,7 @@ void pongDrawBucket::Load(rage::fiAsciiTokenizer* pTokenizer) {
         if (callback < 9) {
             m_postDrawCallback = callback;
         } else {
-            nop_8240E6D0("pongDrawBucket::Load() - unknown post-draw callback '%s' for bucket '%s'", text, m_name);
+            rage_DebugLog("pongDrawBucket::Load() - unknown post-draw callback '%s' for bucket '%s'", text, m_name);
         }
     }
 }
@@ -350,7 +350,7 @@ static void DoNothing() {}
 /** pongDrawBucket::InitStatics @ 0x822260B8 | size: 0x268 */
 void pongDrawBucket::InitStatics() {
     if (s_callbacks[1].m_pCallback != nullptr) {
-        nop_8240E6D0("pongDrawBucket::InitStatics() - this function should only be called once!");
+        rage_DebugLog("pongDrawBucket::InitStatics() - this function should only be called once!");
         return;
     }
     SetCallback(1, "FogEnableCB", reinterpret_cast<void*>(DoNothing));
@@ -369,7 +369,7 @@ void pongDrawBucket::InitStatics() {
 static void SetPointLight(grcLight& light, const FXLConstant& source, const FXLConstant& color, float intensity,
                                 float falloff) {
     light.m_type = grcLight::kPoint;
-    light.m_unk39 = false;
+    light.m_isNegative = false;
     light.m_bIsNegative = false;
     light.m_direction = {{0.0f, -1.0f, 0.0f}};
     light.m_position = source;
@@ -381,7 +381,7 @@ static void SetPointLight(grcLight& light, const FXLConstant& source, const FXLC
 }
 
 /** pongDrawBucketManager::pongDrawBucketManager @ 0x82226F78 | size: 0x338 */
-pongDrawBucketManager::pongDrawBucketManager() : m_uiBucketMask(0), m_effectsBucketMask(0), m_unk68(false) {
+pongDrawBucketManager::pongDrawBucketManager() : m_uiBucketMask(0), m_effectsBucketMask(0), m_isHudImmediate(false) {
     m_configExt[0] = '\0';
     m_configBasename[0] = '\0';
 
@@ -425,13 +425,13 @@ void pongDrawBucketManager::Load() {
     strncpy(m_configExt, "cfg", sizeof(m_configExt));
     pongDrawBucket::InitStatics();
 
-    nop_8240E6D0("loading draw bucket config file...");
+    rage_DebugLog("loading draw bucket config file...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/settings");
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, m_configBasename, m_configExt, 0, true);
     --g_assetManager.m_folderDepth;
     if (pStream == nullptr) {
-        nop_8240E6D0("pongDrawBucketManager::Load() - cannot load draw bucket config file '%s.%s'", m_configBasename,
-                     m_configExt);
+        rage_DebugLog("pongDrawBucketManager::Load() - cannot load draw bucket config file '%s.%s'", m_configBasename,
+                      m_configExt);
     }
     rage::fiAsciiTokenizer tokenizer;
     grmStartTokenizer(tokenizer, "unavailable", pStream);
@@ -439,16 +439,16 @@ void pongDrawBucketManager::Load() {
     tokenizer.ExpectToken("BucketCount:");
     const int bucketCount = tokenizer.GetInt();
     if (bucketCount < 1) {
-        nop_8240E6D0("pongDrawBucketManager::Load() - cannot have %d draw buckets!", bucketCount);
+        rage_DebugLog("pongDrawBucketManager::Load() - cannot have %d draw buckets!", bucketCount);
     } else if (bucketCount > kMaxBuckets) {
-        nop_8240E6D0("pongDrawBucketManager::Load() - cannot have more than %d draw buckets!", kMaxBuckets);
+        rage_DebugLog("pongDrawBucketManager::Load() - cannot have more than %d draw buckets!", kMaxBuckets);
     }
     tokenizer.ExpectToken("DefaultBucket:");
     const uint32_t defaultBucket = tokenizer.GetInt();
     if (defaultBucket <= kMaxBuckets) {
         grmShader::s_defaultBucket = defaultBucket;
     } else {
-        nop_8240E6D0("pongDrawBucketManager::Load() - invalid default bucket: %d", defaultBucket);
+        rage_DebugLog("pongDrawBucketManager::Load() - invalid default bucket: %d", defaultBucket);
     }
 
     m_buckets.Resize(static_cast<uint16_t>(bucketCount));
@@ -466,10 +466,10 @@ void pongDrawBucketManager::Load() {
         SkipLabel(tokenizer);    // "BucketSize:"
         const int size = tokenizer.GetInt();
         if (size < 1) {
-            nop_8240E6D0("pongDrawBucketManager::Load() - cannot have %d entries in draw bucket '%s'!", size, name);
+            rage_DebugLog("pongDrawBucketManager::Load() - cannot have %d entries in draw bucket '%s'!", size, name);
         } else if (size > pongDrawBucket::kMaxEntries) {
-            nop_8240E6D0("pongDrawBucketManager::Load() - cannot have more than %d entries in bucket '%s'!",
-                         pongDrawBucket::kMaxEntries, name);
+            rage_DebugLog("pongDrawBucketManager::Load() - cannot have more than %d entries in bucket '%s'!",
+                          pongDrawBucket::kMaxEntries, name);
         }
         m_buckets[i] = new pongDrawBucket(size);
         strncpy(m_buckets[i]->m_name, name, sizeof(m_buckets[i]->m_name));
@@ -483,7 +483,7 @@ void pongDrawBucketManager::Load() {
     if (m_buckets.GetCount() > 16) {
         m_buckets[16]->m_bEnabled = false;
     }
-    nop_8240E6D0("draw bucket config load done");
+    rage_DebugLog("draw bucket config load done");
     if (pStream != nullptr) {
         fiStreamBuf_Close(pStream);
     }
@@ -514,8 +514,8 @@ void pongDrawBucket_AddEntry(pongDrawBucketManager* manager, void* renderable, u
         pongDrawBucket* const pBucket = manager->m_buckets[i];
         atArray<pongRenderable*>& entries = pBucket->m_entries[list];
         if (++pBucket->m_entryCounts[list] > entries.GetCount()) {
-            nop_8240E6D0("pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'", entries.GetCount(),
-                         pBucket->m_name);
+            rage_DebugLog("pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'", entries.GetCount(),
+                          pBucket->m_name);
         }
         entries[pBucket->m_entryCounts[list] - 1] = pEntry;
     }

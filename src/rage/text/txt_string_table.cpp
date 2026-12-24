@@ -10,7 +10,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/font_tex.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 rage::txtStringTable g_stringTable;                     // @ 0x82715FA0
 
@@ -206,7 +206,7 @@ bool txtStringTable::Load(const char* name, int language) {
     uint32_t unused;
     fiStreamBuf_ReadInts(stream, &unused, 1);
     if (start == 0) {
-        rage_debugLog("No data for language %d", language);
+        rage_DebugLog("No data for language %d", language);
         fiStreamBuf_Close(stream);
         return false;
     }
@@ -228,7 +228,7 @@ bool txtStringTable::Load(const char* name, int language) {
     fiStreamBuf_Close(stream);
 
     if (textCount == 0) {
-        rage_debugLog("No translations available for %s", g_languageCodes[language]);
+        rage_DebugLog("No translations available for %s", g_languageCodes[language]);
         return false;
     }
     return true;
@@ -237,13 +237,13 @@ bool txtStringTable::Load(const char* name, int language) {
 /** txtStringTable::Get @ 0x82408F08 | size: 0x1C8 */
 txtStringData* txtStringTable::Get(const char* stringId) {
     if (g_stringTable.m_table == nullptr) {
-        rage_debugLog("Must call STRINGTABLE.Init() or STRINGTABLE.Load() before txtStringTable::Get()");
+        rage_DebugLog("Must call STRINGTABLE.Init() or STRINGTABLE.Load() before txtStringTable::Get()");
         return nullptr;
     }
     if (txtStringData* const data = g_stringTable.m_table->Find(Hash(stringId))) {
         return data;
     }
-    rage_debugLog("String '%s' not in stringtable (creating temporary entry).", stringId);
+    rage_DebugLog("String '%s' not in stringtable (creating temporary entry).", stringId);
 
     uint16_t* text = nullptr;
     if (stringId != nullptr) {

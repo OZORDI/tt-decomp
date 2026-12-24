@@ -23,7 +23,7 @@
 #endif
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);                        // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                        // @ 0x8240E6D0
 char* rage_snprintf(char* text, size_t size, const char* format, ...);  // @ 0x820C0B40
 void XGetVideoMode(void* mode);                                    // @ 0x82585F0C
 void* rage_Alloc(uint32_t size);                                   // @ 0x820DEC88
@@ -175,7 +175,7 @@ phDemoWorld::phDemoWorld() {
     m_unkE4[1] = 0;
     m_unkD4 = 1.54f;
     m_unkE4[2] = 0;
-    m_unk6B = 1;
+    m_showsStats = 1;
     m_unk6C = 1;
     m_unk6D = 1;
     m_unkD8 = 1.15f;
@@ -287,7 +287,7 @@ static void DeleteObjects(int32_t count, uint32_t objects) {
     }
     for (int i = 0; i < count; i++) {
         auto* const object = phGuestPtr<phDemoObject>(phGuestPtr<uint32_t>(objects)[i]);
-        if (object != nullptr && object->m_unk84) {
+        if (object != nullptr && object->m_isOwnedByWorld) {
             delete object;
         }
     }
@@ -420,11 +420,11 @@ void phDemoWorld::Simulate() {
     }
 
     if (m_collideTimeCount == kCollideTimeSamples) {
-        nop_8240E6D0("Average Collide Time (from phDemoWorld): %f", static_cast<double>(m_collideTime * 0.0025f));
+        rage_DebugLog("Average Collide Time (from phDemoWorld): %f", static_cast<double>(m_collideTime * 0.0025f));
         const int32_t tests = Level()->m_sphereTests;
         const int32_t hits = Level()->m_sphereHits;
-        nop_8240E6D0("Sphere Tests : %d / %d (%f)", hits, tests,
-                     static_cast<double>(static_cast<float>(hits) / static_cast<float>(tests)));
+        rage_DebugLog("Sphere Tests : %d / %d (%f)", hits, tests,
+                      static_cast<double>(static_cast<float>(hits) / static_cast<float>(tests)));
         m_collideTime = 0.0f;
         m_collideTimeCount = 0;
     }
@@ -449,7 +449,7 @@ void phDemoWorld::EndFrame() {
 
 /** phDemoWorld::DrawStats (phDemoWorld_vfn_7) @ 0x8227EF30 | size: 0x444 | slot 7 */
 void phDemoWorld::DrawStats() {
-    if (!m_unk6B) {
+    if (!m_showsStats) {
         return;
     }
     if (!m_unk6A && !m_unk68) {

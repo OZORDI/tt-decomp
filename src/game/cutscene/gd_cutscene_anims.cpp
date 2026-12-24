@@ -94,7 +94,7 @@ Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepe
     }
     if (areAllUsed) {
         if (recycleMessage != nullptr) {
-            rage_debugLog(recycleMessage);
+            rage_DebugLog(recycleMessage);
         }
         for (int i = 0; i < isUsed.m_count; ++i) {
             isUsed[i] = false;
@@ -139,13 +139,13 @@ gdCSCharCamShotName::~gdCSCharCamShotName() {
 void gdCSCharCamShotName::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
-        rage_debugLog("gdCSCharCamShotName::PostLoadProperties() - cannot have negative weight");
+        rage_DebugLog("gdCSCharCamShotName::PostLoadProperties() - cannot have negative weight");
     }
     if (IsEmpty(m_shotNamePosZ)) {
-        rage_debugLog("gdCSCharCamShotName::PostLoadProperties() - missing property 'ShotNamePosZ'");
+        rage_DebugLog("gdCSCharCamShotName::PostLoadProperties() - missing property 'ShotNamePosZ'");
     }
     if (IsEmpty(m_shotNameNegZ)) {
-        rage_debugLog("gdCSCharCamShotName::PostLoadProperties() - missing property 'ShotNameNegZ'");
+        rage_DebugLog("gdCSCharCamShotName::PostLoadProperties() - missing property 'ShotNameNegZ'");
     }
 
     static const char kShotNotFound[] =
@@ -153,11 +153,11 @@ void gdCSCharCamShotName::PostLoadProperties() {
     const gdShotSet* const set = GetCutSceneShotSet();
     m_shotPosZ = set->FindPosition(m_shotNamePosZ);
     if (m_shotPosZ == -1) {
-        rage_debugLog(kShotNotFound, m_shotNamePosZ, "CutScene");
+        rage_DebugLog(kShotNotFound, m_shotNamePosZ, "CutScene");
     }
     m_shotNegZ = set->FindPosition(m_shotNameNegZ);
     if (m_shotNegZ == -1) {
-        rage_debugLog(kShotNotFound, m_shotNameNegZ, "CutScene");
+        rage_DebugLog(kShotNotFound, m_shotNameNegZ, "CutScene");
     }
 }
 
@@ -183,7 +183,7 @@ const char* gdCSCharCamShotName::GetTypeName() const {
 void gdCSCharCamShotNameSeq::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
-        rage_debugLog("gdCSCharCamShotNameSeq::PostLoadProperties() - cannot have negative weight");
+        rage_DebugLog("gdCSCharCamShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
 }
 
@@ -215,17 +215,17 @@ gdCSCamAnimShotName::~gdCSCamAnimShotName() {
 void gdCSCamAnimShotName::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
-        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - cannot have negative weight");
+        rage_DebugLog("gdCSCamAnimShotName::PostLoadProperties() - cannot have negative weight");
     }
     if (IsEmpty(m_shotName)) {
-        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - missing property 'ShotName'");
+        rage_DebugLog("gdCSCamAnimShotName::PostLoadProperties() - missing property 'ShotName'");
     }
     if (m_timeOffset < 0.0f) {
-        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - 'TimeOffset' cannot be negative");
+        rage_DebugLog("gdCSCamAnimShotName::PostLoadProperties() - 'TimeOffset' cannot be negative");
     }
     m_shot = GetCutSceneShotSet()->FindPosition(m_shotName);
     if (m_shot == -1) {
-        rage_debugLog("gdCSCamAnimShotName::PostLoadProperties() - shot name '%s' does not exist in set '%s'",
+        rage_DebugLog("gdCSCamAnimShotName::PostLoadProperties() - shot name '%s' does not exist in set '%s'",
                       m_shotName, "CutScene");
     }
 }
@@ -252,7 +252,7 @@ const char* gdCSCamAnimShotName::GetTypeName() const {
 void gdCSCamAnimShotNameSeq::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_weight < 0) {
-        rage_debugLog("gdCSCamAnimShotNameSeq::PostLoadProperties() - cannot have negative weight");
+        rage_DebugLog("gdCSCamAnimShotNameSeq::PostLoadProperties() - cannot have negative weight");
     }
 }
 
@@ -316,16 +316,16 @@ gdCSCharAnimData::~gdCSCharAnimData() {
 void gdCSCharAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
-        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - missing property 'FileName'");
+        rage_DebugLog("gdCSCharAnimData::PostLoadProperties() - missing property 'FileName'");
     }
     if (m_timeOffset < 0.0f) {
-        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - 'TimeOffset' cannot be negative");
+        rage_DebugLog("gdCSCharAnimData::PostLoadProperties() - 'TimeOffset' cannot be negative");
     }
     if (m_weight < 0) {
-        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - cannot have negative weight");
+        rage_DebugLog("gdCSCharAnimData::PostLoadProperties() - cannot have negative weight");
     }
     if (m_emoteMin < -1.0f || m_emoteMax > 1.0f || m_emoteMin > m_emoteMax) {
-        rage_debugLog("gdCSCharAnimData::PostLoadProperties() - invalid emote range");
+        rage_DebugLog("gdCSCharAnimData::PostLoadProperties() - invalid emote range");
     }
 }
 
@@ -337,7 +337,7 @@ void gdCSCharAnimData::PostLoadChildren() {
             ++count;
         } else {
             const char* const childName = child->GetName();
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
     m_shots.Allocate(count);
@@ -410,7 +410,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
     if (IsCutSceneDebugEnabled()) {
         const gdCharData* const character =
             static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, playerId));
-        rage_debugLog("\nchoose a CS char anim for player[%d] (%s) with intensity %f", playerId,
+        rage_DebugLog("\nchoose a CS char anim for player[%d] (%s) with intensity %f", playerId,
                       character->m_pCreature->m_modelNames[0][0], static_cast<double>(emotion));
     }
 
@@ -426,7 +426,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         for (int i = 0; i < m_anims.m_count; ++i) {
             if (strcasecmp(g_lastCharacterAnimation, m_anims[i]->m_fileName) == 0) {
                 if (isReported) {
-                    rage_debugLog("other character selected '%s', remove it from possible choices",
+                    rage_DebugLog("other character selected '%s', remove it from possible choices",
                                   g_lastCharacterAnimation);
                 }
                 m_isAnimUsed[i] = true;
@@ -449,7 +449,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
     bool isLastMarked = false;
     if (areAllUsed) {
         if (IsCutSceneDebugEnabled()) {
-            rage_debugLog("all qualified animations used once, NEED TO RECYCLE!!!");
+            rage_DebugLog("all qualified animations used once, NEED TO RECYCLE!!!");
         }
         int recycledCount = 0;
         for (int i = 0; i < m_isAnimUsed.m_count; ++i) {
@@ -462,7 +462,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         }
         if (noRepeat && m_lastAnim >= 0 && m_isInEmotionRange[m_lastAnim] && recycledCount > 1) {
             if (IsCutSceneDebugEnabled()) {
-                rage_debugLog("temporarily mark the last used animation '%s' before recycle as used again",
+                rage_DebugLog("temporarily mark the last used animation '%s' before recycle as used again",
                               m_anims[m_lastAnim]->m_fileName);
             }
             isLastMarked = true;
@@ -484,10 +484,10 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
     }
 
     if (IsCutSceneDebugEnabled()) {
-        rage_debugLog("animations with qualified emote ranges:");
+        rage_DebugLog("animations with qualified emote ranges:");
         for (int i = 0; i < m_isInEmotionRange.m_count; ++i) {
             if (m_isInEmotionRange[i]) {
-                rage_debugLog("%24s\t%8s\t%8s", m_anims[i]->m_fileName, m_isAnimUsed[i] ? "Used" : "Not Used",
+                rage_DebugLog("%24s\t%8s\t%8s", m_anims[i]->m_fileName, m_isAnimUsed[i] ? "Used" : "Not Used",
                               m_anims[i]->m_isEnabled ? "Enabled" : "Disabled");
             }
         }
@@ -505,7 +505,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
     if (totalWeight == 0) {
         if (m_anims.m_count == 0) {
             // The original goes on and divides by zero.
-            rage_debugLog("gdCSCharAnimNames::FindRandAnimData() - no animation data at all");
+            rage_DebugLog("gdCSCharAnimNames::FindRandAnimData() - no animation data at all");
             return nullptr;
         }
         std::strncpy(g_lastCharacterAnimation, m_anims[0]->m_fileName, sizeof(g_lastCharacterAnimation));
@@ -520,7 +520,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         remaining -= m_anims[i]->m_weight;
         if (remaining < 0) {
             if (IsCutSceneDebugEnabled()) {
-                rage_debugLog("selected animation: %s\n", m_anims[i]->m_fileName);
+                rage_DebugLog("selected animation: %s\n", m_anims[i]->m_fileName);
             }
             if (isLastMarked) {
                 m_isAnimUsed[m_lastAnim] = false;

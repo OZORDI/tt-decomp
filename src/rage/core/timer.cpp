@@ -7,7 +7,7 @@
 
 #include "rage/time_manager.hpp"
 
-extern "C" void rage_DebugLog(const char* fmt, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 
 namespace {

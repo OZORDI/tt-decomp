@@ -26,10 +26,10 @@
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
-extern void* g_pMatchConfig;                    // @ 0x8271A32C
+extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
 /** The setting that ControllerRecord::ApplyLayout gets. */
-int32_t pongPlayer_7CC0_g(void* matchConfig);                               // @ 0x821E7CC0
+int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 
 using namespace matchLogic;
 
@@ -51,7 +51,7 @@ gmLogicSinglesMatch::gmLogicSinglesMatch() {
     g_isEmoteForced = s_alwaysEmoteOption.IsSet();
     g_isEmoteDisabled = !g_isEmoteForced && s_noEmoteOption.IsSet();
     g_isReplayDisabled = s_noReplayOption.IsSet();
-    m_unk14 = true;
+    m_isSinglesMatch = true;
 }
 
 /** gmLogicSinglesMatch::CreateStates @ 0x82104778 | size: 0xC68 */
@@ -114,7 +114,7 @@ void gmLogicSinglesMatch::AttachClient() {
         return;
     }
     m_pClient = static_cast<SinglesNetworkClient*>(pNet->SetClient(pongnet::PongNet::kSingles));
-    m_pClient->Start(this, g_pGameData->m_unk14D ? NetworkClient::kHost : NetworkClient::kClient);
+    m_pClient->Start(this, g_pGameData->m_bHost ? NetworkClient::kHost : NetworkClient::kClient);
 }
 
 /** gmLogicSinglesMatch::SendMatchDataIfPossible @ 0x82105D38 | size: 0xB8 */
@@ -165,7 +165,7 @@ void gmLogicSinglesMatch::InitTimer() {
             seconds = 180.0f;                   // a writable global @ 0x825C8130
         }
         g_pGameData->m_timeLimit = seconds;
-        nop_8240E6D0("forcing timed match %f seconds long", seconds);
+        rage_DebugLog("forcing timed match %f seconds long", seconds);
     }
     GetScore()->m_isTimeExpired = false;
     if (g_pGameData->m_bTimedPoints) {
@@ -215,7 +215,7 @@ void gmLogicSinglesMatch::OnBeforeUpdate() {
             }
             if (isStarted) {
                 timer.m_isEnabled = true;
-                nop_8240E6D0("Starting the match timer -- time left = %f", timer.m_remaining);
+                rage_DebugLog("Starting the match timer -- time left = %f", timer.m_remaining);
             }
         }
         timer.Update();
@@ -248,7 +248,7 @@ void gmLogicSinglesMatch::onReset() {
     ResetPoints();
     ResetMatch();
     InitTimer();
-    m_unk2C = false;
+    m_isPostPointSkipped = false;
     m_unk36 = false;
     m_anticipationScene = 0;
 }
@@ -406,7 +406,7 @@ void gmLogicSinglesMatch::AskAboutPeer(int nextState) {
     request.m_promptText = kPromptText;
     request.m_callback = {this, reinterpret_cast<void*>(&OnPeerDialogClosed), nullptr, netCallback::kPlain};
     request.m_controller = g_pInputDataMgr->m_playerControllers[0];
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
@@ -457,14 +457,14 @@ gmLogicSinglesMatch::AnticipationPlayer gmLogicSinglesMatch::ChooseAnticipationP
     if (pScore->IsGameOver()) {
         return kNobody;
     }
-    if (g_pGameData->m_unk120[0]) {
+    if (g_pGameData->m_bGotOnFire[0]) {
         m_anticipationScene = 0;
-        if (g_pGameData->m_unk120[1] && pScore->m_points[1] > pScore->m_points[0]) {
+        if (g_pGameData->m_bGotOnFire[1] && pScore->m_points[1] > pScore->m_points[0]) {
             return pScore->m_server == 1 ? kFirstPlayer : kSecondPlayer;
         }
         return pScore->m_server == 0 ? kFirstPlayer : kSecondPlayer;
     }
-    if (g_pGameData->m_unk120[1]) {
+    if (g_pGameData->m_bGotOnFire[1]) {
         m_anticipationScene = 0;
         return pScore->m_server == 1 ? kFirstPlayer : kSecondPlayer;
     }
@@ -490,10 +490,10 @@ void gmLogicSinglesMatch::PrepareServe() {
         layouts[player] = pRecord != nullptr ? static_cast<int32_t>(pRecord->m_layout) : -1;
     }
     for (int player = 0; player < 2; ++player) {
-        const int32_t setting = pongPlayer_7CC0_g(g_pMatchConfig);
+        const int32_t setting = ActiveCamera_IsFirstShotSet(g_pActiveCamera);
         if (ControllerRecord* const pRecord = getRecord(player)) {
             pRecord->m_layout = static_cast<uint32_t>(layouts[player]);
-            pRecord->ApplyLayout(g_pGameData->m_unk40[player], static_cast<uint8_t>(setting));
+            pRecord->ApplyLayout(g_pGameData->m_bFarSide[player], static_cast<uint8_t>(setting));
         }
     }
 }
@@ -505,7 +505,7 @@ void gmLogicSinglesMatch::CountHit() {
     if (!GetScore()->m_bNoMessages) {
         PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", count);
     }
-    nop_8240E6D0("Rally Count %d, time %s", GetScore()->m_rallyCount, pongnet::FormatCurrentTime());
+    rage_DebugLog("Rally Count %d, time %s", GetScore()->m_rallyCount, pongnet::FormatCurrentTime());
 }
 
 /** Lets the computer play better or worse after the point. */
@@ -596,7 +596,7 @@ void gmLogicSinglesMatch::stateBase::OnEnter(int /*previousState*/) {
     if (GetClient() != nullptr) {
         m_enterTime = pongnet::GetFrameTime();
         const char* const pTime = pongnet::FormatCurrentTime();
-        nop_8240E6D0("Entering state %s, time %s", GetName(), pTime);
+        rage_DebugLog("Entering state %s, time %s", GetName(), pTime);
     }
 }
 
@@ -605,7 +605,7 @@ void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
     m_enterTime = -1.0f;
     if (GetClient() != nullptr) {
         const char* const pTime = pongnet::FormatCurrentTime();
-        nop_8240E6D0("Exiting Singles state %s, time %s", GetName(), pTime);
+        rage_DebugLog("Exiting Singles state %s, time %s", GetName(), pTime);
     }
 }
 
@@ -613,14 +613,14 @@ void gmLogicSinglesMatch::stateBase::OnExit(int /*nextState*/) {
 void gmLogicSinglesMatch::stateBase::SetNextState(int state) {
     const int32_t requested = m_pMachine->m_requestedState;
     if (requested == pongnet::StateMachine::kNoState) {
-        nop_8240E6D0("Setting next state %s", m_pMachine->GetStateName(state));
+        rage_DebugLog("Setting next state %s", m_pMachine->GetStateName(state));
     } else if (state != kPointScoringSync) {
         const char* const pName = m_pMachine->GetStateName(state);
         if (requested == kPointScoringSync && GetClient() != nullptr) {
-            nop_8240E6D0("Retaining next state as kPointScoringSync, disregarding %s", pName);
+            rage_DebugLog("Retaining next state as kPointScoringSync, disregarding %s", pName);
             return;
         }
-        nop_8240E6D0("gmLogicSinglesMatch's next state was %s, is %s", m_pMachine->GetStateName(requested), pName);
+        rage_DebugLog("gmLogicSinglesMatch's next state was %s, is %s", m_pMachine->GetStateName(requested), pName);
     }
     m_pMachine->SetNextState(state);
 }
@@ -675,7 +675,7 @@ void gmLogicSinglesMatch::stateBase::SetPostPointDelay(uint16_t message) {
         g_postPointDelay = kDelay;
     } else {
         const char* const pMessageName = GetMessageName(message);
-        nop_8240E6D0("SetPostPointDelay - Invalid state/msg combination (%s/%s)", GetName(), pMessageName);
+        rage_DebugLog("SetPostPointDelay - Invalid state/msg combination (%s/%s)", GetName(), pMessageName);
         g_postPointDelay = kUnexpectedDelay;
     }
 }

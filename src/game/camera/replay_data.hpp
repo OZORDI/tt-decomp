@@ -213,12 +213,12 @@ public:
     int32_t             m_requestedState = kStopped;    // +0x68CF4
     bool                m_isTrimRequested = false;  // +0x68CF8  the rest is not worth showing
     bool                m_isInitialized = false;    // +0x68CF9
-    bool                m_unk68CFA = false; // +0x68CFA
+    bool                m_showsReplayBar = false; // +0x68CFA
     bool                m_unk68CFB = false; // +0x68CFB
-    bool                m_unk68CFC = false; // +0x68CFC
-    bool                m_unk68CFD = false; // +0x68CFD
+    bool                m_isReplayDue = false; // +0x68CFC
+    bool                m_isReplayRequested = false; // +0x68CFD
     bool                m_isSpeedCurveSkipped = false;  // +0x68CFE  the segments are not used
-    int32_t             m_unk68D00 = -1;    // +0x68D00  postPointDecision::m_player of the replay
+    int32_t             m_replayPlayer = -1;  // +0x68D00  postPointDecision::m_player of the replay
     float               m_speedFactor = -1.0f;  // +0x68D04  not used if negative
     float               m_targetSpeed = 1.0f;   // +0x68D08  where m_currentSpeed goes to
     float               m_currentSpeed = 1.0f;  // +0x68D0C  another factor
@@ -228,7 +228,7 @@ public:
     gdAttributeBuffer*  m_pAttributes = nullptr;    // +0x68D1C
     gdPatternBank*      m_pPatterns = nullptr;  // +0x68D20
     replaySpeedEnvelope m_envelope;         // +0x68D24
-    float               m_unk68D40 = 1.5f;  // +0x68D40  a length in seconds, see pongCSReplayDirector
+    float               m_replayEndDelay = 1.5f;  // +0x68D40  a length in seconds, see pongCSReplayDirector
     int32_t             m_heapSize = 0;     // +0x68D44  free memory before Init
     // The events of the thread.
     void*               m_pQuitEvent;       // +0x68D48

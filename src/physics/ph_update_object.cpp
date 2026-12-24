@@ -134,7 +134,7 @@ void phDemoObject::AddToDrawBucket(bool skipVisibilityTest) {
     }
 
     m_sortKey = sortKey;
-    m_unk08 = lodLevel;
+    m_lod = lodLevel;
     const uint32_t bucketMask = drawable->GetBucketMask(lodLevel);
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this, bucketMask);
 }
@@ -172,7 +172,7 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
         const void* matrices = PointerAt(PointerAt(cloth, 0x18), FieldAt<uint16_t>(cloth, 0x22) * 8u);
         void* copy = __builtin_alloca_with_align(size, 128);
         memcpy(copy, matrices, size);
-        drawable->Draw(*static_cast<const rage::cmMatrix34*>(copy), bucket, m_unk08, nullptr);
+        drawable->Draw(*static_cast<const rage::cmMatrix34*>(copy), bucket, m_lod, nullptr);
         return;
     }
 
@@ -180,5 +180,5 @@ void phDemoObject::DrawMatrix(const phMat44* matrix, int bucket) {
     if (FieldAt<uint8_t>(g_animState, 0x18) != 0) {
         Matrix_PostMultiply(&drawMatrix, SubObject(g_animState, 0x20));
     }
-    drawable->Draw(reinterpret_cast<const rage::cmMatrix34&>(drawMatrix), bucket, m_unk08, nullptr);
+    drawable->Draw(reinterpret_cast<const rage::cmMatrix34&>(drawMatrix), bucket, m_lod, nullptr);
 }

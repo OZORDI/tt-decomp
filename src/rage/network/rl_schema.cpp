@@ -7,7 +7,7 @@
 
 #include "rage/network/rl_schema.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 
@@ -84,13 +84,13 @@ int rlSchema::GetSize() const {
 bool rlSchema::Commit(uint32_t user) const {
     constexpr uint32_t kMaxUsers = 4;
     if (user >= kMaxUsers) {
-        nop_8240E6D0("Invalid gamer index:%d", user);
+        rage_DebugLog("Invalid gamer index:%d", user);
         return false;
     }
     const Field* field = reinterpret_cast<const Field*>(m_fields);
     for (int i = 0; i < m_count && field != nullptr; ++i) {
         if (IsNil(i)) {
-            nop_8240E6D0("Field:%d is nil", i);
+            rage_DebugLog("Field:%d is nil", i);
             return false;
         }
         if (field->m_type == kContext) {
@@ -137,7 +137,7 @@ int rlSchema::GetTypeSize(uint8_t type) {
     case kDateTime:
         return 8;
     default:
-        nop_8240E6D0("Invalid field type:%u", type);
+        rage_DebugLog("Invalid field type:%u", type);
         return kInvalidIndex;
     }
 }

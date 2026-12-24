@@ -158,7 +158,7 @@ void PlaceInCrowd(rage::audControl3d* pControl, const rage::audVector& position)
 void PrepareCue(rage::audControl* pControl, rage::audBankEntry* pEntry, uint32_t driverValue, int32_t effect) {
     pControl->SetEntry(pEntry);
     audControl_SetGroup(pControl, GetManager()->m_pCrowdGroup);
-    pControl->m_unk38 = driverValue;
+    pControl->m_panTable = driverValue;
     pControl->SetEffect(effect);
 }
 
@@ -192,13 +192,13 @@ pongAmbiencePlayer::pongAmbiencePlayer()
     const pongAudioTuning& tuning = *g_pAudioTuning;
 
     audControl_SetGroup(&m_front, GetManager()->m_pAmbienceGroup);
-    m_front.m_unk38 = 10;
+    m_front.m_panTable = 10;
     m_front.SetEffect(tuning.m_focusEffects[2]);
     audControl_SetGroup(&m_surround, GetManager()->m_pAmbienceGroup);
-    m_surround.m_unk38 = 11;
+    m_surround.m_panTable = 11;
     m_surround.SetEffect(tuning.m_focusEffects[3]);
     audControl_SetGroup(&m_roomTone, GetManager()->m_pRoomToneGroup);
-    m_roomTone.m_unk38 = 7;
+    m_roomTone.m_panTable = 7;
     m_roomTone.SetEffect(tuning.m_focusEffects[4]);
 
     for (int32_t i = 0; i < kNumCrowdReactions; ++i) {
@@ -487,7 +487,7 @@ void pongAmbiencePlayer::OnPointScored() {
     if (timeSinceBigCheer >= 0.0f && timeSinceBigCheer <= kLongestTime) {
         m_isPointAfterBigCheer = true;
     }
-    m_unk08 = GetIntensityMgr()->m_lastDeepRally;
+    m_lastDeepRally = GetIntensityMgr()->m_lastDeepRally;
 }
 
 /** pongAmbiencePlayer::OnServeFault @ 0x821B9D00 | size: 0x110 */
@@ -890,8 +890,8 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
     if (!m_hasCrowd) {
         return;
     }
-    if (m_unk08 > 0.5f) {
-        m_unk08 = 0.0f;
+    if (m_lastDeepRally > 0.5f) {
+        m_lastDeepRally = 0.0f;
         reaction = kDeepRallyCheer;
     } else if (reaction > kCheerMedium && reaction != kDeepRallyCheer && m_isPointAfterBigCheer) {
         m_isPointAfterBigCheer = false;

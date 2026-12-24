@@ -39,7 +39,7 @@ inline int32_t GetNextOpponent() {
 inline const netCachedPlayer* FindGamer(int player) {
     const netPlayerCache& gamers = g_pLiveManager->m_gamerCache;
     for (int i = 0; i < gamers.m_playerCount; ++i) {
-        if (gamers.m_players[i].m_unk28 == player) {
+        if (gamers.m_players[i].m_sessionPlayer == player) {
             return &gamers.m_players[i];
         }
     }

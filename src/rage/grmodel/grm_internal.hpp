@@ -15,7 +15,7 @@
 #include "rage/rage_string.h"
 
 extern "C" {
-void  nop_8240E6D0(const char* format, ...);                                   // @ 0x8240E6D0  debug log, empty here
+extern "C" void rage_DebugLog(const char* format, ...);                                   // @ 0x8240E6D0  debug log, empty here
 }
 /** Lower case, and '/' instead of '\\'. */
 void phNormalizePath(char* out, const char* path, int size);                                // @ 0x820F0908

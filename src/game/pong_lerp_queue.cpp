@@ -18,7 +18,7 @@
 
 using namespace pongGuest;
 
-extern uint8_t g_unk8260648C;                          // @ 0x8260648C  zero in the image
+extern uint8_t g_isReplayInterpolationDisabled;        // @ 0x8260648C  zero in the image
 extern "C" const float g_identityMatrix[16];           // @ 0x825CB800
 
 namespace {
@@ -43,10 +43,10 @@ void BlendRotation(float* out, float t, const float* a, const float* b) {
 /** pongLerpEntry::CopyFrom @ 0x820D6E58 | size: 0x84 */
 void pongLerpEntry::CopyFrom(const pongLerpEntry& source) {
     m_time     = source.m_time;
-    m_unk04    = source.m_unk04;
-    m_unk08    = source.m_unk08;
-    m_unk09    = source.m_unk09;
-    m_unk0A    = source.m_unk0A;
+    m_simulationTime = source.m_simulationTime;
+    m_isTableBounce = source.m_isTableBounce;
+    m_isNetHit = source.m_isNetHit;
+    m_isInReach = source.m_isInReach;
     m_position = source.m_position;
     m_velocity = source.m_velocity;
     m_angularVelocity = source.m_angularVelocity;
@@ -57,7 +57,7 @@ void pongLerpEntry::CopyFrom(const pongLerpEntry& source) {
 namespace {
 
 // The two flags of a snapshot as they are sent.
-enum SnapshotBits : uint8_t { kSnapshotUnk09 = 1 << 0, kSnapshotUnk0A = 1 << 1 };
+enum SnapshotBits : uint8_t { kSnapshotIsNetHit = 1 << 0, kSnapshotIsInReach = 1 << 1 };
 
 void AppendVector(rage::netBitBuffer* buffer, const vec3& vector) {
     buffer->AppendFloat(vector.x);
@@ -70,29 +70,29 @@ void AppendVector(rage::netBitBuffer* buffer, const vec3& vector) {
 /** pongLerpEntry::ReadFrom @ 0x821D6F40 | size: 0xD0 (was SinglesNetworkClient_6F40) */
 void pongLerpEntry::ReadFrom(rage::netBitBuffer* buffer) {
     buffer->ReadFloat(&m_time);
-    buffer->ReadFloat(&m_unk04);
+    buffer->ReadFloat(&m_simulationTime);
     uint8_t bits = 0;
     buffer->ReadU8(&bits, 8);
     ReadVector3FromNetwork(buffer, &m_position);
     ReadVector3FromNetwork(buffer, &m_velocity);
     ReadVector3FromNetwork(buffer, &m_angularVelocity);
     buffer->ReadBytes(m_rotation, sizeof(m_rotation));
-    m_unk08 = 0;
-    m_unk09 = (bits & kSnapshotUnk09) != 0;
-    m_unk0A = (bits & kSnapshotUnk0A) != 0;
+    m_isTableBounce = 0;
+    m_isNetHit = (bits & kSnapshotIsNetHit) != 0;
+    m_isInReach = (bits & kSnapshotIsInReach) != 0;
 }
 
 /** pongLerpEntry::WriteTo @ 0x821D7010 | size: 0xE8 (was SinglesNetworkClient_7010_g) */
 void pongLerpEntry::WriteTo(rage::netBitBuffer* buffer) const {
     uint8_t bits = 0;
-    if (m_unk09 != 0) {
-        bits |= kSnapshotUnk09;
+    if (m_isNetHit != 0) {
+        bits |= kSnapshotIsNetHit;
     }
-    if (m_unk0A != 0) {
-        bits |= kSnapshotUnk0A;
+    if (m_isInReach != 0) {
+        bits |= kSnapshotIsInReach;
     }
     buffer->AppendFloat(m_time);
-    buffer->AppendFloat(m_unk04);
+    buffer->AppendFloat(m_simulationTime);
     buffer->AppendUnsigned(bits, 8);
     AppendVector(buffer, m_position);
     AppendVector(buffer, m_velocity);
@@ -109,16 +109,16 @@ void pongLerpEntry::WriteTo(rage::netBitBuffer* buffer) const {
  */
 void pongLerpEntry::Blend(float t, const pongLerpEntry& first, const pongLerpEntry& second) {
     m_time          = Mix(first.m_time, second.m_time, t);
-    m_unk04         = Mix(first.m_unk04, second.m_unk04, t);
+    m_simulationTime = Mix(first.m_simulationTime, second.m_simulationTime, t);
     m_position.x    = Mix(first.m_position.x, second.m_position.x, t);
     m_position.y    = Mix(first.m_position.y, second.m_position.y, t);
     m_position.z    = Mix(first.m_position.z, second.m_position.z, t);
     m_position._pad = Mix(first.m_position._pad, second.m_position._pad, t);
     m_velocity = first.m_velocity;
     m_angularVelocity = first.m_angularVelocity;
-    m_unk08 = first.m_unk08;
-    m_unk09 = first.m_unk09;
-    m_unk0A = first.m_unk0A && !first.m_unk08 && second.m_unk0A && !second.m_unk08;
+    m_isTableBounce = first.m_isTableBounce;
+    m_isNetHit = first.m_isNetHit;
+    m_isInReach = first.m_isInReach && !first.m_isTableBounce && second.m_isInReach && !second.m_isTableBounce;
     BlendRotation(m_rotation, t, first.m_rotation, second.m_rotation);
 }
 
@@ -130,15 +130,15 @@ void pongLerpEntry::Blend(float t, const pongLerpEntry& first, const pongLerpEnt
 void pongLerpEntry::BlendKeepHeight(float t, const pongLerpEntry& first,
                                     const pongLerpEntry& second) {
     m_time       = Mix(first.m_time, second.m_time, t);
-    m_unk04      = Mix(first.m_unk04, second.m_unk04, t);
+    m_simulationTime = Mix(first.m_simulationTime, second.m_simulationTime, t);
     m_position.x = Mix(first.m_position.x, second.m_position.x, t);
     m_position.y = first.m_position.y;
     m_position.z = Mix(first.m_position.z, second.m_position.z, t);
     m_velocity = first.m_velocity;
     m_angularVelocity = first.m_angularVelocity;
-    m_unk08 = first.m_unk08;
-    m_unk09 = first.m_unk09;
-    m_unk0A = first.m_unk0A && !first.m_unk08;
+    m_isTableBounce = first.m_isTableBounce;
+    m_isNetHit = first.m_isNetHit;
+    m_isInReach = first.m_isInReach && !first.m_isTableBounce;
     BlendRotation(m_rotation, t, first.m_rotation, second.m_rotation);
 }
 
@@ -153,25 +153,25 @@ template <typename Ring>
 bool FindNeighbors(Ring& ring, float time, int32_t* outFirst, int32_t* outSecond, float* outT) {
     const int32_t count = ring.m_count;
     if (count == 0) {
-        nop_8240E6D0("pongLerpQueue::FindNeighborIndices - queue is empty!");
+        rage_DebugLog("pongLerpQueue::FindNeighborIndices - queue is empty!");
         return false;
     }
     if (count < 2) {
-        nop_8240E6D0("Lerp Queue GetCount<2");
+        rage_DebugLog("Lerp Queue GetCount<2");
         *outFirst  = 0;
         *outSecond = 0;
         *outT      = 0.0f;
         return true;
     }
     if (time < ring.At(0).m_time) {
-        nop_8240E6D0("Lerp Queue t<GetMinT()");
+        rage_DebugLog("Lerp Queue t<GetMinT()");
         *outFirst  = 0;
         *outSecond = 1;
         *outT      = 0.0f;
         return true;
     }
     if (time > ring.At(count - 1).m_time) {
-        nop_8240E6D0("Lerp Queue t>GetMaxT()");
+        rage_DebugLog("Lerp Queue t>GetMaxT()");
         *outFirst  = count - 2;
         *outSecond = count - 1;
         *outT      = 1.0f;
@@ -344,7 +344,7 @@ void pongLerpQueue_InterpolateLinear(pongLerpPoint* result, float t, const pongL
  */
 void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongLerpPoint* start,
                                      const pongLerpPoint* end) {
-    if (g_unk8260648C) {
+    if (g_isReplayInterpolationDisabled) {
         pongLerpQueue_InterpolateLinear(result, t, start, end);
         return;
     }
@@ -359,10 +359,10 @@ void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongL
     };
     result->m_stepped = end->m_stepped;
 
-    if (start->m_unk04 > 0.0f && end->m_unk04 > 0.0f)
-        result->m_unk04 = Mix(start->m_unk04, end->m_unk04, t);
+    if (start->m_simulationTime > 0.0f && end->m_simulationTime > 0.0f)
+        result->m_simulationTime = Mix(start->m_simulationTime, end->m_simulationTime, t);
     else
-        result->m_unk04 = 0.0f;
+        result->m_simulationTime = 0.0f;
 }
 
 /**
@@ -373,21 +373,21 @@ void pongLerpQueue_InterpolateSmooth(pongLerpPoint* result, float t, const pongL
  */
 void pongLerpPoint_InterpolateWithBounce(pongLerpPoint* result, float t, const pongLerpPoint* previous,
                                          const pongLerpPoint* start, const pongLerpPoint* end) {
-    if (g_unk8260648C) {
+    if (g_isReplayInterpolationDisabled) {
         pongLerpQueue_InterpolateLinear(result, t, start, end);
         return;
     }
 
     // The value at +0x04 seems to be a better time, but not every point has it.
     const auto getSeconds = [](const pongLerpPoint* from, const pongLerpPoint* to) {
-        return from->m_unk04 > 0.0f && to->m_unk04 > 0.0f ? to->m_unk04 - from->m_unk04 : to->m_time - from->m_time;
+        return from->m_simulationTime > 0.0f && to->m_simulationTime > 0.0f ? to->m_simulationTime - from->m_simulationTime : to->m_time - from->m_time;
     };
     const auto combine = [](const vec3& a, const vec3& b, auto operation) {
         return vec3{operation(a.x, b.x), operation(a.y, b.y), operation(a.z, b.z), operation(a._pad, b._pad)};
     };
 
     result->m_time = Mix(start->m_time, end->m_time, t);
-    result->m_unk04 = start->m_unk04 > 0.0f && end->m_unk04 > 0.0f ? Mix(start->m_unk04, end->m_unk04, t) : 0.0f;
+    result->m_simulationTime = start->m_simulationTime > 0.0f && end->m_simulationTime > 0.0f ? Mix(start->m_simulationTime, end->m_simulationTime, t) : 0.0f;
     const float secondsBefore = getSeconds(previous, start);
     const float secondsAfter = getSeconds(start, end);
     if (!(secondsBefore > 0.0f) || !(secondsAfter > 0.0f)) {

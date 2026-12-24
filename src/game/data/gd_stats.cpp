@@ -344,7 +344,7 @@ void gdStatsOfflineCircuit::GetText(char* text, int textSize, int index) {
 gdStatsOfflineGeneral::gdStatsOfflineGeneral() {
     m_values[VALUE_PLAY_TIME] = gdStatValue(0.0f);
     m_values[VALUE_FASTEST_HIT] = gdStatValue(0.0f);
-    m_values[VALUE_PLAY_TIME_UNKNOWN] = gdStatValue(0.0f);
+    m_values[VALUE_PLAY_TIME_ON_FIRE] = gdStatValue(0.0f);
     Reset();
 }
 

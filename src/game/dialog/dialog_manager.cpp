@@ -8,19 +8,11 @@
 #include <cstdio>
 #include <cstring>
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/pong_states_internal.hpp"
 #include "ui/localized_text.hpp"
 
 namespace {
-
-enum DialogMessage : uint16_t {
-    MESSAGE_USER_SIGNED_IN = 0x200E,
-    MESSAGE_USER_SIGNED_OUT = 0x200F,
-    MESSAGE_JOIN_FROM_HUD_REQUESTED = 0x2019,
-    MESSAGE_USER_SIGNED_OFFLINE = 0x201B,
-    MESSAGE_TERMINATE_ALL_DIALOGS = 0x201C,
-    MESSAGE_TERMINATE_DIALOG = 0x201D,
-};
 
 // These stay when the user loses the connection.
 enum { DIALOG_ID_A0 = 0xA0, DIALOG_ID_B9 = 0xB9 };
@@ -52,7 +44,7 @@ dialogPage::dialogPage(const dialogRequest& request, const char* text) : dialogR
     }
     snprintf(key, sizeof(key), "dialog_title_%d", m_type);
     CopyLocalizedText(key, m_title, sizeof(m_title));
-    m_unk460[0] = '\0';
+    m_description[0] = '\0';
 }
 
 /** dialogManager::dialogManager @ 0x822EC7F8 | size: 0x104 */
@@ -63,7 +55,7 @@ dialogManager::dialogManager() {
 /** dialogManager::EnterDialogState @ 0x822ECB90 | size: 0x4C */
 void dialogManager::EnterDialogState() {
     if (m_typeCount < 1) {
-        rage_debugLog("Tried to enter dialog state, but there are no dialogs types to show!");
+        rage_DebugLog("Tried to enter dialog state, but there are no dialogs types to show!");
         return;
     }
     if (g_pShell->m_currentState != GAME_STATE_DIALOG && g_pShell->m_requestedState != GAME_STATE_DIALOG) {
@@ -84,7 +76,7 @@ void dialogManager::Add(const dialogRequest& request, bool compare, const char* 
         return;
     }
     if (m_list.m_count >= kMaxPages - 1) {
-        rage_debugLog("Cannot add anymore pages to pages stack!");
+        rage_DebugLog("Cannot add anymore pages to pages stack!");
         return;
     }
     m_list.m_pages[m_list.m_count++] = dialogPage(request, text);
@@ -173,8 +165,8 @@ bool dialogManager::Contains(int type, int dialogId) const {
 void dialogManager::OnMessage(const pongMessage* message) {
     int32_t controller;
     switch (message->m_id) {
-    case MESSAGE_USER_SIGNED_IN:
-    case MESSAGE_USER_SIGNED_OUT:
+    case msgUI::kUserSignedIn:
+    case msgUI::kUserSignedOut:
         Message_ReadArguments(message, "i", &controller);
         for (int i = 0; i < m_list.m_count; ++i) {
             dialogPage& page = m_list.m_pages[i];
@@ -184,22 +176,22 @@ void dialogManager::OnMessage(const pongMessage* message) {
         }
         break;
 
-    case MESSAGE_JOIN_FROM_HUD_REQUESTED:
+    case msgUI::kJoinFromHudRequested:
         CloseForJoin();
         break;
 
-    case MESSAGE_USER_SIGNED_OFFLINE:
+    case msgUI::kUserSignedOffline:
         Message_ReadArguments(message, "i", &controller);
         CloseOnlineDialogs(controller);
         break;
 
-    case MESSAGE_TERMINATE_ALL_DIALOGS:
+    case msgUI::kTerminateAllDialogs:
         for (int i = 0; i < m_list.m_count; ++i) {
             m_list.m_pages[i].m_timeLeft = 0.0f;
         }
         break;
 
-    case MESSAGE_TERMINATE_DIALOG: {
+    case msgUI::kTerminateDialog: {
         int32_t type;
         int32_t dialogId;
         Message_ReadArguments(message, "ii", &type, &dialogId);

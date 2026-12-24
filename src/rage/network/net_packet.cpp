@@ -8,7 +8,7 @@
 
 #include "rage/network/net_compression.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -83,11 +83,11 @@ bool netPacket::Contains(netBitBuffer& message) const {
 
 bool netPacket::Validate(uint16_t protocolId, int receivedSize) const {
     if (IsCompressed()) {
-        nop_8240E6D0("Packet is still compressed, Validate will fail, call UnPack before we validate.");
+        rage_DebugLog("Packet is still compressed, Validate will fail, call UnPack before we validate.");
         return false;
     }
     if (static_cast<uint32_t>(receivedSize - kHeaderSize) > kMaxDataSize) {
-        nop_8240E6D0("Packet with invalid size:%d dropped", receivedSize);
+        rage_DebugLog("Packet with invalid size:%d dropped", receivedSize);
         return false;
     }
     if (m_protocolId != protocolId) {
@@ -95,7 +95,7 @@ bool netPacket::Validate(uint16_t protocolId, int receivedSize) const {
     }
     // Compression has changed the size.
     if ((m_flags & kCompressible) == 0 && GetSize() != receivedSize) {
-        nop_8240E6D0("Invalid packet with reported size:%d (actually:%d) dropped", GetSize(), receivedSize);
+        rage_DebugLog("Invalid packet with reported size:%d (actually:%d) dropped", GetSize(), receivedSize);
         return false;
     }
 
@@ -107,7 +107,7 @@ bool netPacket::Validate(uint16_t protocolId, int receivedSize) const {
     for (bool isMessage = GetFirst(message); isMessage; isMessage = GetNext(message)) {
         const int length = static_cast<int>(message.GetHeaderByteLength());
         if (length < kMinMessageSize) {
-            nop_8240E6D0("Invalid message with bogus size %d dropped", length);
+            rage_DebugLog("Invalid message with bogus size %d dropped", length);
             isValid = false;
             break;
         }
@@ -115,12 +115,12 @@ bool netPacket::Validate(uint16_t protocolId, int receivedSize) const {
         ++count;
     }
     if (isValid && count != m_messageCount) {
-        nop_8240E6D0("Total message count (%d) doesn't agree with packet message count (%d) - dropped", count,
-                     m_messageCount);
+        rage_DebugLog("Total message count (%d) doesn't agree with packet message count (%d) - dropped", count,
+                      m_messageCount);
         isValid = false;
     } else if (isValid && totalSize != m_dataSize) {
-        nop_8240E6D0("Total message size (%d) doesn't agree with packet size (%d) - dropped", totalSize,
-                     static_cast<int>(m_dataSize));
+        rage_DebugLog("Total message size (%d) doesn't agree with packet size (%d) - dropped", totalSize,
+                      static_cast<int>(m_dataSize));
         isValid = false;
     }
     message.Clear();
@@ -132,7 +132,7 @@ void netPacket::Compress() {
         return;
     }
     if (IsCompressed()) {
-        nop_8240E6D0("Tried to compress packet 2x");
+        rage_DebugLog("Tried to compress packet 2x");
         return;
     }
     const uint32_t size = m_dataSize;
@@ -142,10 +142,10 @@ void netPacket::Compress() {
     uint8_t compressed[kCompressionBufferSize];
     const uint32_t compressedSize = netCompress(compressed, m_data, size);
     if (compressedSize >= size) {
-        nop_8240E6D0("Compression failed for packet of size %u", size);
+        rage_DebugLog("Compression failed for packet of size %u", size);
         return;
     }
-    nop_8240E6D0("Compressed packet %u down to %u", size, compressedSize);
+    rage_DebugLog("Compressed packet %u down to %u", size, compressedSize);
     m_flags |= kCompressed;
     std::memcpy(m_data, compressed, compressedSize);
     m_dataSize = static_cast<uint16_t>(compressedSize);
@@ -160,11 +160,11 @@ bool netPacket::Decompress() {
     const uint32_t size = netDecompress(data, m_data);
     m_flags &= static_cast<uint8_t>(~kCompressed);
     if (size >= static_cast<uint32_t>(kMaxDataSize)) {
-        nop_8240E6D0("Packet decompressed to (%u) larger than our internal buffers size (%u)", size, kMaxDataSize);
+        rage_DebugLog("Packet decompressed to (%u) larger than our internal buffers size (%u)", size, kMaxDataSize);
         m_dataSize = 0;
         return false;
     }
-    nop_8240E6D0("Successfully decompress packet from %u to %u", static_cast<uint32_t>(m_dataSize), size);
+    rage_DebugLog("Successfully decompress packet from %u to %u", static_cast<uint32_t>(m_dataSize), size);
     std::memcpy(m_data, data, size);
     m_dataSize = static_cast<uint16_t>(size);
     return true;

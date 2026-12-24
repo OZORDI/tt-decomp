@@ -4,7 +4,7 @@
  */
 #include "rage/network/rl_qos_query.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // debug print, empty in retail
 
 namespace rage {
 
@@ -32,10 +32,10 @@ void rlQosQuery::Update() {
     if ((info.bFlags & XNET_XNQOSINFO_COMPLETE) != 0 && info.cProbesRecv != 0) {
         const Report report = {info.wRttMinInMsecs, info.wRttMedInMsecs, info.dwUpBitsPerSec,
                                info.dwDnBitsPerSec};
-        nop_8240E6D0("QOS query succeeded");
+        rage_DebugLog("QOS query succeeded");
         m_notifier.Notify(this, kSucceeded, &report);
     } else {
-        nop_8240E6D0("QOS query failed");
+        rage_DebugLog("QOS query failed");
         m_notifier.Notify(this, kFailed, nullptr);
     }
     XNetQosRelease(m_pResults);

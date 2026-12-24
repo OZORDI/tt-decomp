@@ -2,6 +2,7 @@
  * pong_net_game_modes.cpp — PongNetGameModeManager
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_game_modes.hpp"
 
 #include "game/network/pong_live_manager.hpp"
@@ -77,28 +78,27 @@ void PongNetGameModeManager::Reset() {
         m_pCoordinator->Reset();
         m_pCoordinator = nullptr;
     }
-    if (m_unk20) {
+    if (m_isHandlerRegistered) {
         GetConnections()->RemoveHandler(&m_messageHandler);
-        m_unk20 = false;
+        m_isHandlerRegistered = false;
     }
 }
 
 /** PongNetGameModeManager::Start @ 0x8239E010 | size: 0x10C */
 void PongNetGameModeManager::Start(GameMode mode, int state) {
-    constexpr int kModeStarted = 0x813;   // event
 
     PongNet::Get()->ApplyInitialPolicies();
     Reset();
     m_mode = mode;
-    PostEvent(kModeStarted, kEvent40, static_cast<int32_t>(state == kState3 ? 2 : 0));
+    PostEvent(msgGame::kSetGameLogicType, kEvent40, static_cast<int32_t>(state == kState3 ? 2 : 0));
     g_pLiveManager->m_opponentPlayer = kNoNumber;
     SetTournamentMatch(GetLocalGamer(), kNoNumber);
 
     m_pCoordinator = m_pModes[mode];
     SetState(state);
-    if (!m_unk20) {
+    if (!m_isHandlerRegistered) {
         GetConnections()->AddHandler(&m_messageHandler);
-        m_unk20 = true;
+        m_isHandlerRegistered = true;
     }
 }
 

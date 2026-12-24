@@ -21,7 +21,7 @@
 
 namespace {
 
-/** Buttons of a dialog, see dialogManager::m_unk0C. */
+/** Buttons of a dialog, see dialogManager::m_answer. */
 enum DialogAnswer : int32_t {
     ANSWER_1 = 1,
     ANSWER_2 = 2,
@@ -56,7 +56,7 @@ dialogRequest MakeRequest(pongFrontendContext* context, void (*onAnswer)(pongFro
     request.m_callback.m_function = reinterpret_cast<void*>(onAnswer);
     request.m_callback.m_kind = netCallback::kPlain;
     request.m_controller = controller;
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     return request;
 }
 
@@ -82,15 +82,15 @@ void GetCharacterName(char* text, int size, int32_t character) {
 void TakeDefaultDifficulty(int controller) {
     switch (g_pLiveManager->m_gamers[controller].m_settings.GetDifficulty()) {
     case GamerSettings::DIFFICULTY_NORMAL:
-        rage_debugLog("Setting Default Difficulty: MEDIUM");
+        rage_DebugLog("Setting Default Difficulty: MEDIUM");
         g_pOptionsData->m_values.m_difficulty = 1;
         break;
     case GamerSettings::DIFFICULTY_EASY:
-        rage_debugLog("Setting Default Difficulty: EASY");
+        rage_DebugLog("Setting Default Difficulty: EASY");
         g_pOptionsData->m_values.m_difficulty = 0;
         break;
     case GamerSettings::DIFFICULTY_HARD:
-        rage_debugLog("Setting Default Difficulty: HARD");
+        rage_DebugLog("Setting Default Difficulty: HARD");
         g_pOptionsData->m_values.m_difficulty = 2;
         break;
     default:
@@ -123,7 +123,7 @@ void pongFrontendContext::UpdateGamers() {
         }
         Gamer& gamer = m_gamers[controller];
         if (!gamer.m_bActive) {
-            rage_debugLog("User %d just became an active user, requesting saved game load...", controller);
+            rage_DebugLog("User %d just became an active user, requesting saved game load...", controller);
             g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_LOAD);
             gamer.m_bActive = true;
             gamer.m_bMustLoad = false;
@@ -201,7 +201,7 @@ void pongFrontendContext::SaveOrLoad(bool isSaving) {
 
 /** pongFrontendContext::OnSignInAnswer @ 0x8230FAD8 | size: 0x28 */
 void pongFrontendContext::OnSignInAnswer(pongFrontendContext*) {
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         XamShowSigninUI(1, 0);
     }
 }
@@ -237,8 +237,8 @@ void pongFrontendContext::AskToContinueTournament(int controller) {
 
 /** pongFrontendContext::OnContinueAnswer @ 0x82310160 | size: 0xB0 */
 void pongFrontendContext::OnContinueAnswer(pongFrontendContext* context) {
-    const int controller = g_pDialogManager->m_unk10;
-    switch (g_pDialogManager->m_unk0C) {
+    const int controller = g_pDialogManager->m_controller;
+    switch (g_pDialogManager->m_answer) {
     case ANSWER_1:
         context->m_continuedController = controller;
         break;
@@ -263,11 +263,11 @@ void pongFrontendContext::AskToDeleteTournament(int controller) {
 
 /** pongFrontendContext::OnDeleteAnswer @ 0x82310358 | size: 0x78 */
 void pongFrontendContext::OnDeleteAnswer(pongFrontendContext* context) {
-    const int controller = g_pDialogManager->m_unk10;
-    if (g_pDialogManager->m_unk0C == ANSWER_1) {
+    const int controller = g_pDialogManager->m_controller;
+    if (g_pDialogManager->m_answer == ANSWER_1) {
         g_pTourneySaveData->Clear(controller);
         g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_SAVE_IF_LOADED);
-    } else if (g_pDialogManager->m_unk0C == ANSWER_2) {
+    } else if (g_pDialogManager->m_answer == ANSWER_2) {
         context->AskToContinueTournament(controller);
     }
 }

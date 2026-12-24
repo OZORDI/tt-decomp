@@ -73,15 +73,15 @@ void pongAudioEffectManager::InitSounds() {
 
     m_heartbeat.SetSound("HUD:HEARTBEAT_LP");
     audControl_SetGroup(&m_heartbeat, static_cast<pongAudioManager*>(g_pAudioManager)->m_pHudGroup);
-    m_heartbeat.m_unk38 = kDriverValue;
+    m_heartbeat.m_panTable = kDriverValue;
     audControl_SetVolume(&m_heartbeat, 1.0f);
     for (rage::audControl& tone : m_deepRallyTones) {
         tone.SetSound("HUD:DEEPRALLY_TONE_LP");
         audControl_SetGroup(&tone, static_cast<pongAudioManager*>(g_pAudioManager)->m_pRallyEffectsGroup);
-        tone.m_unk38 = kDriverValue;
+        tone.m_panTable = kDriverValue;
         audControl_SetVolume(&tone, 1.0f);
     }
-    m_masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_unk1C;
+    m_masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_masteringOption;
     SetMasteringEffect();
 }
 
@@ -178,7 +178,7 @@ void pongAudioEffectManager::StopDeepRally(int32_t player, int32_t reason) {
     if (reason != 2) {
         return;
     }
-    if (GetAudioMatch()->m_unkAC[player == 0 ? 1 : 0][2].m_isSet) {
+    if (GetAudioMatch()->m_onFire[player == 0 ? 1 : 0][2].m_isSet) {
         pongAudioManager* const pManager = static_cast<pongAudioManager*>(g_pAudioManager);
         pManager->Play2dSound("HUD:DEEPRALLY_EXIT", pManager->m_pRallyEffectsGroup, 4, 1.0f, 0.0f);
         m_deepRallyTones[player == 0 ? 0 : 1].Stop();

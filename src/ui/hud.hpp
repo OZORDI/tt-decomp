@@ -355,7 +355,7 @@ public:
     void SetStatus(int player, int animation, const char* stringId);
 
     bool m_bAnimating;              // +0x60  the movie's ANIM_CURRENT is not -1
-    bool m_unk61;                   // +0x61  true; without it OnEnter does nothing
+    bool m_bEnabled;                // +0x61  true; without it OnEnter does nothing
     char m_statusText[kStatusSize]; // +0x62
 };
 

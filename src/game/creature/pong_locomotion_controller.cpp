@@ -18,6 +18,7 @@
 #include "anim/pcr_anim_events.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
@@ -99,14 +100,14 @@ void pongLocomotionController::ChooseIdleSide() {
     if (std::fabs(x) < border) {
         return;
     }
-    const bool isRight = Slots().m_unk40[m_creature->m_playerIndex] == 0 ? x < -border : x > border;
+    const bool isRight = Slots().m_bFarSide[m_creature->m_playerIndex] == 0 ? x < -border : x > border;
     m_idleSide = isRight ? kLocomotionRight : kLocomotionLeft;
 }
 
 /** Gives the mover a velocity in the world. Expanded inline in Update. */
 void pongLocomotionController::SetMoverVelocity(float x, float z) {
     pongMover* const mover = m_creature->m_mover;
-    if (Slots().m_unk40[mover->m_creature->m_playerIndex] != 0) {
+    if (Slots().m_bFarSide[mover->m_creature->m_playerIndex] != 0) {
         mover->m_velocityX = x;
         mover->m_velocityZ = z;
     } else {
@@ -138,9 +139,9 @@ void pongLocomotionController::SteerToStopTarget(float timeStep) {
 void pongLocomotionController::SendIdleMessages(int previousAction) {
     const int targets = MessageTargets(m_creature->m_playerIndex);
     if (previousAction != kLocomotionIdleEnter && m_action == kLocomotionIdleEnter) {
-        PostGameMessagef(0x101B, targets, "i", m_side == kLocomotionRight ? 1 : 0);
+        PostGameMessagef(msgPlyr::kEnterServeReady, targets, "i", m_side == kLocomotionRight ? 1 : 0);
     } else if (previousAction != kLocomotionIdleInner && m_action == kLocomotionIdleInner) {
-        PostGameMessage(0x101F, targets, 0, nullptr);
+        PostGameMessage(msgPlyr::kServeReallyReady, targets, 0, nullptr);
     }
 }
 
@@ -211,7 +212,7 @@ bool pongLocomotionController::ReadInput(LocomotionInput* input) {
     float z = 0.0f;
     if (!m_hasJustStarted) {
         const pongMover* const mover = m_creature->m_mover;
-        const bool isTurned = Slots().m_unk40[mover->m_creature->m_playerIndex] == 0;
+        const bool isTurned = Slots().m_bFarSide[mover->m_creature->m_playerIndex] == 0;
         x = isTurned ? -mover->m_inputX : mover->m_inputX;
         z = isTurned ? -mover->m_inputZ : mover->m_inputZ;
     }
@@ -259,7 +260,7 @@ bool pongLocomotionController::IsMoverFree() const {
         const float* const position = PositionOf(mover->m_creature);
         const float x = mover->m_posX - position[0];
         const float z = mover->m_posZ - position[2];
-        return !(z * z + x * x <= mover->m_unk48[3]);
+        return !(z * z + x * x <= mover->m_arrivalRadiusSquared);
     }
     return m_creature->m_playMode == kWaitsToServe;
 }
@@ -296,8 +297,8 @@ void pongLocomotionController::PredictStop(float maxTime, float* time, float* po
     }
 }
 
-/** pongLocomotionController::vfn_17 @ 0x820D4430 | size: 0x60 */
-void pongLocomotionController::vfn_17() {
+/** pongLocomotionController::SetStopTarget @ 0x820D4430 | size: 0x60 */
+void pongLocomotionController::SetStopTarget() {
     constexpr float kMaxStopTime = 1.5f;  // @ 0x825C9C8C
     float time;
     rage::cmVec4 position;
@@ -315,7 +316,7 @@ void pongLocomotionController::vfn_17() {
 AnimClip* pongLocomotionController::FindClip(const char* name) {
     AnimClip* const clip = g_pAnimLibrary->Find(name, false);
     if (clip != nullptr && (clip->m_flags & AnimClip::kHasMover)) {
-        nop_8240E6D0("locomotion anim '%s' has mover", clip->m_name);
+        rage_DebugLog("locomotion anim '%s' has mover", clip->m_name);
     }
     return clip;
 }
@@ -336,7 +337,7 @@ void pongLocomotionController::GetMoverSpeeds(float* minSpeed, float* accelerati
                     ->m_pAttributes;
     };
     if (m_mode == kLocomotionRally) {
-        *acceleration = m_creature->m_mover->m_unk84 != 0
+        *acceleration = m_creature->m_mover->m_usesSpeedUpAcceleration != 0
                             ? attributes().m_locoRallyAccel * limits.m_locoRallyMaxAccel
                             : attributes().m_locoRallyCIDAccel * limits.m_locoRallyMaxCIDAccel;
         *maxSpeed = attributes().m_locoRallySpeed * limits.m_locoRallyMaxSpeed;
@@ -358,7 +359,7 @@ void pongLocomotionController::GetMoverSpeeds(float* minSpeed, float* accelerati
 /** pongLocomotionController::GetSpeedIndex @ 0x820D41F8 | size: 0xE4 */
 int pongLocomotionController::GetSpeedIndex() {
     const int playerIndex = m_creature->m_playerIndex;
-    if (Slots().m_unkAC[playerIndex][2].m_isSet) {
+    if (Slots().m_onFire[playerIndex][2].m_isSet) {
         return 3;
     }
     const MatchPlayer* const player = GetMatchPlayer(playerIndex);
@@ -366,11 +367,11 @@ int pongLocomotionController::GetSpeedIndex() {
         return 0;
     }
     const netBallHitData& hit = ((const netPlayerHitRecord*)g_ballHitData)[player->m_index].m_hit;
-    const bool isSpecialShot = hit.m_unk8C >= 6 && hit.m_unk8C <= 11;
+    const bool isSpecialShot = hit.m_swingType >= 6 && hit.m_swingType <= 11;
     if (hit.IsFinalized() && isSpecialShot) {
         return 2;
     }
-    return player->m_unk1888 == 1 || player->m_unk1888 == 2 ? player->m_unk1888 : 0;
+    return player->m_focusLevel == 1 || player->m_focusLevel == 2 ? player->m_focusLevel : 0;
 }
 
 /** pongLocomotionController::OnClipAdvanced @ 0x820D4490 | size: 0x10 */
@@ -389,7 +390,7 @@ bool pongLocomotionController::AreAlternativesBlocked() {
  * A creature on side 0 faces the other way, so its angle is turned round.
  */
 float pongLocomotionController::GetDistanceToEdge(float angle) {
-    if (Slots().m_unk40[m_creature->m_playerIndex] == 0) {
+    if (Slots().m_bFarSide[m_creature->m_playerIndex] == 0) {
         angle += angle > 0.0f ? -kPi : kPi;
     }
     return LocomotionController::GetDistanceToEdge(angle);
@@ -407,8 +408,8 @@ rage::cmVec4 pongLocomotionController::GetPosition() const {
     return {translation[0], translation[1], translation[2], translation[3]};
 }
 
-/** pongLocomotionController::vfn_14 @ 0x820D3EF0 | size: 0x28 */
-bool pongLocomotionController::vfn_14() {
-    return Slots().m_unk40[m_creature->m_playerIndex] == 0;
+/** pongLocomotionController::IsTurnedAround @ 0x820D3EF0 | size: 0x28 */
+bool pongLocomotionController::IsTurnedAround() {
+    return Slots().m_bFarSide[m_creature->m_playerIndex] == 0;
 }
 

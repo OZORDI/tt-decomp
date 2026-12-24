@@ -13,7 +13,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/string_table.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);            // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);            // @ 0x8240E6D0, no-op in the shipped game
 extern void CopyLocalizedText(const char* key, char* out, uint32_t outSize);    // @ 0x82228990
 
 namespace {
@@ -37,7 +37,7 @@ xmlNode* CreateDialogData(xmlNode*, XmlTree*, const char*) {
  * and reports every dialog that has no lines.
  */
 void LoadDialogData(dialogManager* dialogs) {
-    rage_debugLog("Loading dialog data...");
+    rage_DebugLog("Loading dialog data...");
 
     XmlTree tree;
     tree.AddNodeType("Dialog", CreateDialogData);
@@ -52,7 +52,7 @@ void LoadDialogData(dialogManager* dialogs) {
     // As in the original, a file that could not be read is not handled.
     for (xmlNode* node = tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(kDialogDataTypeId)) {
-            rage_debugLog("unknown node type found in %s: %s", fileName, node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", fileName, node->GetName());
             continue;
         }
         const dialogData* const dialog = static_cast<dialogData*>(node);
@@ -67,9 +67,9 @@ void LoadDialogData(dialogManager* dialogs) {
             char text[1024];
             snprintf(key, sizeof(key), "dialog_%d", id);
             CopyLocalizedText(key, text, sizeof(text));
-            rage_debugLog("Invalid line count %d, for dialog %d [%s]", dialogs->m_lineCounts[id], id, text);
+            rage_DebugLog("Invalid line count %d, for dialog %d [%s]", dialogs->m_lineCounts[id], id, text);
         }
     }
 
-    rage_debugLog("Dialog data load done...");
+    rage_DebugLog("Dialog data load done...");
 }

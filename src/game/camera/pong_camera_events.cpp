@@ -75,8 +75,8 @@ void CMtoCSAdapter::Tilt::Start() {
  * Without a shot, -1, the original also reads the word before each table.
  */
 void CMtoCSAdapter::Tilt::LoadValues() {
-    m_rest = s_restTilt[ActiveCamera_GetShot(g_pMatchConfig)];
-    m_peak = s_peakTilt[ActiveCamera_GetShot(g_pMatchConfig)];
+    m_rest = s_restTilt[ActiveCamera_GetShot(g_pActiveCamera)];
+    m_peak = s_peakTilt[ActiveCamera_GetShot(g_pActiveCamera)];
 }
 
 // ── CMtoCSAdapter::SideShift ────────────────────────────────────────────────
@@ -87,7 +87,7 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     constexpr float kLeastDistance = 0.3f;           // @ 0x825C4890
 
     const gdGameData* const pSlots = g_pGameData;
-    const int side = isCameraPosZ ? pSlots->m_unk40[1] : pSlots->m_unk40[1] == 0;
+    const int side = isCameraPosZ ? pSlots->m_bFarSide[1] : pSlots->m_bFarSide[1] == 0;
 
     const cmVec4 position = {pPosition[0], 0.0f, pPosition[1], 0.0f};
     const cmVec4 velocity = {pVelocity[0], 0.0f, pVelocity[1], 0.0f};
@@ -206,12 +206,13 @@ void pongCameraMgr::SelectFirstShot() const {
 
     const gdGameData* const pSlots = g_pGameData;
     const gdOptionsValues& options = g_pOptionsData->m_values;
-    const int playerCount = (pSlots->m_controlModes[0] == 1) + (pSlots->m_controlModes[1] == 1);
+    const int playerCount = (pSlots->m_controlModes[0] == gdGameData::CONTROL_HUMAN)
+        + (pSlots->m_controlModes[1] == gdGameData::CONTROL_HUMAN);
 
     int32_t shot = kUsualShot;
     if (g_gameLogicType == 2 || g_forceSpectator.IsSet()) {
         shot = kSpectatorShot;
-    } else if (pSlots->m_unk14E || pSlots->m_unk154 != 0) {
+    } else if (pSlots->m_bXboxLive || pSlots->m_systemLinkRole != 0) {
         shot = kOtherShot;
     } else if (g_gameLogicType == 1) {
         shot = kUsualShot;
@@ -220,7 +221,7 @@ void pongCameraMgr::SelectFirstShot() const {
     } else if (playerCount == 2) {
         shot = options.m_multiPlayerCamera == 1 ? kOtherShot : kUsualShot;
     }
-    static_cast<const ActiveCamera*>(g_pMatchConfig)->SelectShot(shot);
+    static_cast<const ActiveCamera*>(g_pActiveCamera)->SelectShot(shot);
 }
 
 /** pongCameraMgr::OnMessage @ 0x82166678 | size: 0x740 */
@@ -249,7 +250,7 @@ void pongCameraMgr::OnMessage(const pongMessage* pMessage) {
             const int player = pMessage->m_id != msgBall::kBouncePaddleA;
             const gdGameData* const pSlots = g_pGameData;
             if (GetLastHit(player).m_kickPitchOffset > kLeastKick &&
-                (player == GetPlayerByDistance(true) || pSlots->m_controlModes[player] == 1)) {
+                (player == GetPlayerByDistance(true) || pSlots->m_controlModes[player] == gdGameData::CONTROL_HUMAN)) {
                 GetMatchCamera()->m_swingTilt.Start();
             }
             break;

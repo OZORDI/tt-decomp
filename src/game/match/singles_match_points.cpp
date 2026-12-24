@@ -88,7 +88,7 @@ void gmLogicSinglesMatch::statePointScoringNet::OnUpdate() {
         return;
     }
     const NetDataQuery& query = GetClient()->m_dataQuery;
-    if (query.m_unk214 != 0) {
+    if (query.m_requestState != 0) {
         return;
     }
     if (query.m_result == NetDataQuery::kReceived) {
@@ -112,7 +112,7 @@ void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
     const float timeLeft = g_pointEndTimeLeft;
     MatchScore* const pScore = GetScore();
     if (!g_isLet && !m_peer.m_isLet) {
-        nop_8240E6D0("our scoring player %d peer scoringPlayer %d", pScore->m_pointWinner, m_peer.m_pointWinner);
+        rage_DebugLog("our scoring player %d peer scoringPlayer %d", pScore->m_pointWinner, m_peer.m_pointWinner);
         if (pScore->m_pointWinner != m_peer.m_pointWinner && GetClient() != nullptr && m_peer.m_isOwner != 0) {
             // The machine that got the ball last is right.
             const pongnet::NetBallOwner& own = GetClient()->GetBallOwner();
@@ -131,8 +131,8 @@ void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
 
     if (g_pGameData->m_bTimedPoints && (timeLeft <= kTimeForAPoint || m_peer.m_timeLeft <= kTimeForAPoint) &&
         !pScore->m_isTimeExpired) {
-        nop_8240E6D0("Possibly not enough time for another point, forcing timer to expire! "
-                     "(My timer=%f, Opponent timer=%f)", timeLeft, m_peer.m_timeLeft);
+        rage_DebugLog("Possibly not enough time for another point, forcing timer to expire! "
+                      "(My timer=%f, Opponent timer=%f)", timeLeft, m_peer.m_timeLeft);
         m_pLogic->ExpireTimer();
     }
 }
@@ -160,7 +160,7 @@ void gmLogicSinglesMatch::statePointScoring::OnEnter(int previousState) {
         }
         const float timeLeft = g_pointEndTimeLeft;
         if (timeLeft <= kTimeForAPoint && !GetScore()->m_isTimeExpired) {
-            nop_8240E6D0("Possibly not enough time for another point, forcing timer to expire! (My timer=%f)", timeLeft);
+            rage_DebugLog("Possibly not enough time for another point, forcing timer to expire! (My timer=%f)", timeLeft);
             m_pLogic->ExpireTimer();
         }
     }
@@ -236,7 +236,7 @@ void gmLogicSinglesMatch::statePostPoint::OnUpdate() {
     }
     if (m_isLeaving) {
         Send(msgGame::kExitPostPoint, kSendBoth, m_endReason == kSkippedOrTimeUp);
-        SetBallAudioUnk338(false);
+        TrackRollSound(false);
         GetReplay()->m_requestedState = gdReplayMgr::kStopped;
         SetNextState(kPostPointCS);
     } else if (m_isDecided && m_isOver) {
@@ -258,7 +258,7 @@ void gmLogicSinglesMatch::statePostPoint::FinishOrShowTips() {
     if (m_isLeaving) {
         return;
     }
-    m_pLogic->m_unk2C = m_endReason == kSkippedOrTimeUp;
+    m_pLogic->m_isPostPointSkipped = m_endReason == kSkippedOrTimeUp;
     if (!m_areTipsShown && AreTipsWaiting()) {
         Send(msgGame::kShowHelpTips, kSendNow);
         ++g_pShell->m_nPendingUpdates;
@@ -400,7 +400,7 @@ void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnUpdate() {
     if (GetClient() == nullptr || GetScore()->m_isForfeited) {
         SetNextState(kReplay);
     } else if (!GetClient()->IsSyncing()) {
-        SetNextState(GetReplay()->m_unk68CFC ? kReplay : kReplayNegotiation);
+        SetNextState(GetReplay()->m_isReplayDue ? kReplay : kReplayNegotiation);
     }
 }
 
@@ -435,7 +435,7 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate() {
         return;
     }
     const NetDataQuery& query = GetClient()->m_dataQuery;
-    if (query.m_unk214 != 0) {
+    if (query.m_requestState != 0) {
         return;
     }
     if (query.m_result == NetDataQuery::kReceived) {
@@ -443,8 +443,8 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate() {
             m_peer.m_requestTime < g_replayRequestTime ||
             (m_peer.m_requestTime == g_replayRequestTime && GetClient()->m_state != SinglesNetworkClient::kHost);
         if (m_peer.m_hasRequest && isPeerFirst) {
-            GetReplay()->m_unk68D00 = 1;
-            GetReplay()->m_unk68CFD = true;
+            GetReplay()->m_replayPlayer = 1;
+            GetReplay()->m_isReplayRequested = true;
             GetReplay()->UpdateReplayDecision();
         }
         SetNextState(kReplay);
@@ -473,7 +473,7 @@ void gmLogicSinglesMatch::stateReplay::OnEnter(int /*previousState*/) {
     m_isTrimRequested = false;
     m_isSkipRequested = false;
     g_pauseFlag = false;
-    game_3860(g_pBallPredictManager, 1, "gmLogicSinglesMatch::stateReplay::onEnterState");
+    gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "gmLogicSinglesMatch::stateReplay::onEnterState");
     if (!isChosen) {
         m_isReplaying = false;
         Leave();

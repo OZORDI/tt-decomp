@@ -25,7 +25,7 @@ public:
 
     netClockTime m_requestTime;             // +0x08  copied from the request
     netClockTime m_senderTime;              // +0x10
-    float    m_unk18 = 0.0f;                // +0x18  in frames; sent divided by the frame rate
+    float    m_frameRate = 0.0f;            // +0x18  in frames; sent divided by the frame rate
     uint16_t m_pingMs = 0;                  // +0x1C  see MatchTimeSyncRequestMessageEx
 };
 
@@ -58,7 +58,7 @@ public:
     void Use() override {}
 
     netClockTime m_requestTime;             // +0x08
-    float    m_unk10 = 0.0f;                // +0x10  same value as MatchTimeSyncMessage::m_unk18
+    float    m_frameRate = 0.0f;            // +0x10  same value as MatchTimeSyncMessage::m_frameRate
     uint16_t m_pingMs = 0;                  // +0x14
 };
 

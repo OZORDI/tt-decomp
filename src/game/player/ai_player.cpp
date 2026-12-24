@@ -85,26 +85,26 @@ bool aiPlayer::Reset() {
     m_wanderInterval = 10.0f;
     m_mustRepeatWalk = 0;
     m_unk4E3 = 0;
-    m_walkUnk18 = 0.0f;
+    m_walkHoldTime = 0.0f;
     m_unk4F0 = 0;
     m_reactionStart = 0.0f;
     m_isSwingPressed = 0;
     m_reactionTime = 0.0f;
     m_unk4EC = 0.0f;
-    m_unk4F4 = 0.0f;
+    m_softShotForce = 0.0f;
     m_wanderDistance = 0.05f;
     if (m_pPlayer) {
-        m_pPlayer->m_unk1860 = 0;
-        m_pPlayer->m_unk1862 = 0;
+        m_pPlayer->m_isItzActivated = 0;
+        m_pPlayer->m_isSoftShot = 0;
     }
     m_sideOffset = 0.0f;
     m_hasSeenShot = 0;
-    m_unk508 = 1.0f;
-    m_unk4F9 = 0;
+    m_aimStrength = 1.0f;
+    m_wantsShortServe = 0;
     m_readyTimeLeft = 1.0f;
     m_aimDirection = 0;
     m_aimHoldLimit = 0.0f;
-    m_unk518 = 0;
+    m_usesTouch = 0;
     m_aimHoldTime = 0.0f;
     m_catchPositionCount = 0;
     m_serveMeterTarget = 90.0f;
@@ -117,19 +117,19 @@ bool aiPlayer::Reset() {
         position = {};
 
     m_isAimFinal = 0;
-    m_unk521 = 0;
+    m_isAimStopped = 0;
     m_isAimHeld = 0;
-    m_unk523 = 0;
+    m_aimsForEdge = 0;
     m_readyPosition = {};
     m_isShotPlanned = 0;
     m_unk754 = 0.0f;
-    m_unk765 = 0;
+    m_isShotChosen = 0;
     m_aimX = 0.0f;
-    m_unk767 = 0;
+    m_aimsShort = 0;
     m_aimY = 0.0f;
-    m_unk768 = 0;
-    m_unk714 = 0.13f;
-    m_unk718 = 1.0f;
+    m_attacksWide = 0;
+    m_minNetDistance = 0.13f;
+    m_aimNearEdgeFactor = 1.0f;
     return true;
 }
 
@@ -146,11 +146,11 @@ void aiPlayer::Update() {
 
     switch (m_pPlayer->m_playMode) {
     case 1: {
-        const pongPlayerState* state = m_pPlayer->m_creature->m_animBlock;
-        const bool isSwinging = state->IsSwingTimerActive() || state->IsRecovering();
+        const pongBlender* state = m_pPlayer->m_creature->m_blender;
+        const bool isSwinging = state->IsSwinging() || state->IsServing();
         m_pServePlan->Restart();
         if (m_pPlayer->m_focusMeter * 0.001f > 0.9999f)
-            m_unk710 = 1;
+            m_wantsOnFire = 1;
         UpdateRally();
         if (isSwinging && !m_isShotPlanned)
             PlanShot();
@@ -166,7 +166,7 @@ void aiPlayer::Update() {
         // Holds the button until the serve is charged, and lets go at a good value of the meter.
         const float target = m_serveChargeTarget;
         m_unk474 -= g_cm_frameTime;
-        m_isSwingPressed = !(ShotEntry(m_pPlayer->m_inputSlotIdx)->m_unk13C >= target)
+        m_isSwingPressed = !(ShotEntry(m_pPlayer->m_inputSlotIdx)->m_serveSpinFraction >= target)
                         || m_pPlayer->m_pServeMeter->GetValue() <= m_serveMeterTarget;
         break;
     }
@@ -174,13 +174,13 @@ void aiPlayer::Update() {
         m_hasStartedSwing = 0;
         m_isWalkingToCatch = 0;
         m_pServePlan->Update(m_pPlayer, this);
-        if ((m_pServePlan->m_timeLeft <= 0.0f && !m_unk4F0) || m_pPlayer->m_unk1988)
+        if ((m_pServePlan->m_timeLeft <= 0.0f && !m_unk4F0) || m_pPlayer->m_isAutoServing)
             m_isSwingPressed = 1;
         m_unk474 = m_unk478;
         break;
     case 4:
         m_unk4F0 = 1;
-        m_pServePlan->m_unk4C = 1;
+        m_pServePlan->m_isWaiting = 1;
         m_pServePlan->Update(m_pPlayer, this);
         m_hasStartedSwing = 0;
         m_isWalkingToCatch = 0;
@@ -200,18 +200,19 @@ void aiPlayer::Update() {
         break;
     }
 
-    if (m_pPlayer->CheckOpponentSwingApex()) {
+    if (m_pPlayer->CanWalk()) {
         const pongPlayer* player = m_pPlayer;
-        if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(player)) {
+        if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_CPU
+                || pongPlayer_IsInAIBattle(player)) {
             if (m_mustRepeatWalk)
-                WalkTo(&m_walkTarget, m_walkUnk18, 0.25f);
+                WalkTo(&m_walkTarget, m_walkHoldTime, 0.25f);
         }
     }
     if (m_pPlayer->m_creature) {
         const float speed = pongPlayer_GetTopSpeed(m_pPlayer);
         pongMover* mover = m_pPlayer->m_creature->m_mover;
-        mover->m_unk48[0] = speed;
-        mover->m_unk48[1] = speed * speed;
+        mover->m_topSpeed = speed;
+        mover->m_topSpeedSquared = speed * speed;
     }
 }
 
@@ -234,9 +235,9 @@ static int32_t FirstSpinDirection(const vec3& axis) {
  */
 void aiPlayer::UpdateRally() {
     UpdateCatchPosition();
-    if (m_pPlayer->m_creature->m_animBlock->IsSwingTimerActive()) {
+    if (m_pPlayer->m_creature->m_blender->IsSwinging()) {
         CorrectAim();
-        if (m_unk521) {
+        if (m_isAimStopped) {
             m_strengthX = 0.0f;
             m_strengthY = 0.0f;
         }
@@ -249,7 +250,7 @@ void aiPlayer::UpdateRally() {
         const pongBallHitData* shot = ShotEntry(g_currentInputSlot);
         const int32_t spinDirection = FirstSpinDirection(shot->m_spinAxis);
         aiShotMemory::Entry* entry = m_memory.AddShot(spinDirection, shot->m_swingType);
-        if (!entry->m_unk4D) {
+        if (!entry->m_isEmpty) {
             if (entry->m_kind == aiShotMemory::KIND_POSITION)
                 m_memory.LearnFromPosition(entry);
             else if (entry->m_kind == aiShotMemory::KIND_SHOT)
@@ -352,7 +353,7 @@ bool aiPlayer::MustSwingNow() {
     float depth = m_catchPosition.z;
     const pongLerpEntry* ball = BallPath_FindNearestDepth(path, depth);
     const float minimumHeight = TableDims()->m_surfaceY * 0.1f;
-    const float step = MatchSlots()->m_unk40[m_pPlayer->m_inputSlotIdx] ? -0.2f : 0.2f;
+    const float step = MatchSlots()->m_bFarSide[m_pPlayer->m_inputSlotIdx] ? -0.2f : 0.2f;
     float reach = 0.75f;
 
     const gdaiDataMgr* data = AiData();
@@ -383,7 +384,7 @@ bool aiPlayer::MustSwingNow() {
     const float limit = ClampToRange(__builtin_fmaf(farness, slope, 0.275f) - worstError, 0.15f, 1.5f);
     if (!(timeLeft < limit))
         return false;
-    m_pPlayer->m_unk1862 = 0;
+    m_pPlayer->m_isSoftShot = 0;
     return true;
 }
 
@@ -405,8 +406,8 @@ void aiServePlan::Restart() {
     m_targetZ = 0.0f;
     m_targetX = 0.0f;
 
-    m_unk48 = 0.0f;
-    m_unk4C = 0;
+    m_waitTime = 0.0f;
+    m_isWaiting = 0;
     m_unk4D = 1;
     m_secondValue = random(m_secondBase, m_secondRange);
 }
@@ -416,8 +417,8 @@ bool aiServePlan::Update(pongPlayer* player, aiPlayer* ai) {
     const bool isReady = UpdateWalk(player, ai);
     if (isReady)
         m_timeLeft -= g_cm_frameTime;
-    if (m_unk4C)
-        m_unk48 += g_cm_frameTime;
+    if (m_isWaiting)
+        m_waitTime += g_cm_frameTime;
     return isReady;
 }
 
@@ -477,12 +478,12 @@ void aiShotMemory::Reset() {
     for (Entry& entry : m_shots) {
         entry.m_unk04 = 0;
         entry.m_unk4C = 0;
-        entry.m_unk4D = 1;
+        entry.m_isEmpty = 1;
     }
     for (Entry& entry : m_positions) {
         entry.m_unk04 = 0;
         entry.m_unk4C = 0;
-        entry.m_unk4D = 1;
+        entry.m_isEmpty = 1;
     }
     m_shotCount = 0;
     m_positionCount = 0;
@@ -498,7 +499,7 @@ aiShotMemory::Entry* aiShotMemory::AddShot(int32_t spinDirection, int32_t swingT
         entry->m_spinDirection = spinDirection;
         entry->m_swingType = swingType;
         entry->m_unk4C = 0;
-        entry->m_unk4D = 0;
+        entry->m_isEmpty = 0;
         return entry;
     }
     for (Entry& entry : m_shots)
@@ -508,7 +509,7 @@ aiShotMemory::Entry* aiShotMemory::AddShot(int32_t spinDirection, int32_t swingT
     m_shots[0].m_spinDirection = spinDirection;
     m_shots[0].m_swingType = swingType;
     m_shots[0].m_unk4C = 0;
-    m_shots[0].m_unk4D = 0;
+    m_shots[0].m_isEmpty = 0;
     return &m_shots[0];
 }
 
@@ -522,7 +523,7 @@ aiShotMemory::Entry* aiShotMemory::AddPosition(int32_t playerIndex) {
         entry->m_position = PlayerPosition(playerIndex);
         entry->m_playerIndex = playerIndex;
         entry->m_unk4C = 0;
-        entry->m_unk4D = 0;
+        entry->m_isEmpty = 0;
         return entry;
     }
     for (Entry& entry : m_positions)
@@ -532,13 +533,13 @@ aiShotMemory::Entry* aiShotMemory::AddPosition(int32_t playerIndex) {
     m_positions[0].m_position = PlayerPosition(playerIndex);
     m_positions[0].m_playerIndex = playerIndex;
     m_positions[0].m_unk4C = 0;
-    m_positions[0].m_unk4D = 0;
+    m_positions[0].m_isEmpty = 0;
     return &m_positions[0];
 }
 
 /** aiShotMemory::LearnFromPosition @ 0x821A6110 | size: 0x180 (was pongPlayer_6110_g) */
 void aiShotMemory::LearnFromPosition(const Entry* entry) {
-    if (!entry->m_unk4D) {
+    if (!entry->m_isEmpty) {
         const float random = NextRandomFraction();
         if (std::fabs(entry->m_position.x) > 0.5f) {
             if (random >= 0.5f) {
@@ -546,10 +547,10 @@ void aiShotMemory::LearnFromPosition(const Entry* entry) {
                 data->m_defPosLearned += data->GetDefPosLearningModifier();
                 data->m_shotSelectionLearned += data->GetShotSelectionLearningModifier();
                 data->m_meterLogicLearned += data->GetMeterLogicLearningModifier();
-                m_ai->m_unk4B8 = ClampToRange(m_ai->m_unk4B8 + 0.1f, 0.0f, 1.0f);
+                m_ai->m_avoidShortShotChance = ClampToRange(m_ai->m_avoidShortShotChance + 0.1f, 0.0f, 1.0f);
             }
         } else if (random >= 0.5f) {
-            m_ai->m_unk4B4 = ClampToRange(m_ai->m_unk4B4 + 0.1f, 0.0f, 1.0f);
+            m_ai->m_counterNegativeXChance = ClampToRange(m_ai->m_counterNegativeXChance + 0.1f, 0.0f, 1.0f);
         }
     }
     ++m_positionCount;
@@ -577,7 +578,7 @@ void aiShotMemory::LearnFromShot(const Entry* entry) {
     } else {
         // Entry 4 of the shots, unless it is the end of the list before it.
         const Entry* previous = &m_shots[kEntryCount - 1];
-        isRepeated = !previous->m_unk4D && entry->m_spinDirection == previous->m_spinDirection
+        isRepeated = !previous->m_isEmpty && entry->m_spinDirection == previous->m_spinDirection
                   && entry->m_swingType == previous->m_swingType;
     }
 

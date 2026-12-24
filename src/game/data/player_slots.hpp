@@ -27,9 +27,9 @@ struct PlayerView {
         uint8_t m_unk000[0x10];
         Drawable* m_pDrawable;      // +0x010
         uint8_t m_unk014[0x10C];
-        uint8_t m_unk120;           // +0x120  set while the front end draws the player
-        uint8_t m_unk121;           // +0x121  see plrPlayerMgr::StartReplay
-    }* m_pUnk30;                    // +0x030
+        uint8_t m_isVisible;        // +0x120  set while the front end draws the player
+        uint8_t m_isSilhouette;     // +0x121  see plrPlayerMgr::StartReplay
+    }* m_pPaddle;                   // +0x030
     uint8_t m_unk034[0x190];        // +0x034
     struct Unk1C4 {
         struct Model {
@@ -40,9 +40,9 @@ struct PlayerView {
         uint8_t m_unk000[0xA0];
         Model* m_pModel;            // +0x0A0
         uint8_t m_unk0A4[0x30];
-        uint8_t m_unkD4;            // +0x0D4  same
-        uint8_t m_unkD5;            // +0x0D5
-    }* m_pUnk1C4;                   // +0x1C4
+        uint8_t m_isVisible;        // +0x0D4  same
+        uint8_t m_drawsSilhouette;  // +0x0D5
+    }* m_creature;                  // +0x1C4
 };
 
 struct pgFileLoad;
@@ -155,7 +155,7 @@ using PlayerManagerView = plrPlayerMgr;
 
 extern void* g_pPlayerMgr;                  // @ 0x82606430
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
@@ -183,7 +183,7 @@ int GetSlotCharacter(int slot);                                                 
 // loading.
 inline void RequestPlayerDeactivation(PlayerManagerView* manager, int slot) {
     manager->m_bDeactivateRequested[manager->m_slotPlayers[slot]] = 1;
-    rage_debugLog("[PLAYERMGR] deactivate player[%d] REQUESTED", slot);
+    rage_DebugLog("[PLAYERMGR] deactivate player[%d] REQUESTED", slot);
 }
 
 // Removes the player of a slot when that was requested and nothing is loading.

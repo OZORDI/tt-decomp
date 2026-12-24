@@ -301,7 +301,7 @@ void pongBlendLookAtDriver::UpdateBody(LookAtTarget* target) {
         SampleNinePoses(&m_bodyAim, m_bodyFrame, m_bodyScratch, clip);
         break;
     default:
-        nop_8240E6D0("pongBlendLookAtDriver::UpdateBody--%i poses not supported.\n", PoseCount(clip));
+        rage_DebugLog("pongBlendLookAtDriver::UpdateBody--%i poses not supported.\n", PoseCount(clip));
         break;
     }
 }
@@ -326,7 +326,7 @@ void pongBlendLookAtDriver::UpdateFace(const LookAtTarget* target) {
         SampleNinePoses(&m_eyeAimA, m_eyeFrameA, m_eyeScratchA, clip);
         SampleNinePoses(&m_eyeAimB, m_eyeFrameB, m_eyeScratchB, clip);
     } else {
-        nop_8240E6D0("pongBlendLookAtDriver::UpdateFace--%i poses not supported.\n", PoseCount(clip));
+        rage_DebugLog("pongBlendLookAtDriver::UpdateFace--%i poses not supported.\n", PoseCount(clip));
     }
 }
 

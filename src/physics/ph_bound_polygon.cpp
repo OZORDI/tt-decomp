@@ -6,7 +6,7 @@
 #include "ph_bound_layout.hpp"
 #include "ph_segment_tests.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 /**
  * phPolygon_ComputeNormalAndArea @ 0x8221FE48 | size: 0x278
@@ -34,9 +34,9 @@ void phPolygon_ComputeNormalAndArea(phPolygonLayout* polygon, const phVec4* vert
 
     const float normalSq = phDot3(normal, normal);
     if (normalSq < 0.998001f || normalSq > 1.002001f) {  // @ 0x82079FA8, 0x82079FA4
-        nop_8240E6D0("Normal calculation failed!  Polygon AreaSq: %f, Normal: <%f, %f, %f>",
-                     static_cast<double>(crossSq), static_cast<double>(normal.x), static_cast<double>(normal.y),
-                     static_cast<double>(normal.z));
+        rage_DebugLog("Normal calculation failed!  Polygon AreaSq: %f, Normal: <%f, %f, %f>",
+                      static_cast<double>(crossSq), static_cast<double>(normal.x), static_cast<double>(normal.y),
+                      static_cast<double>(normal.z));
     }
 
     float area = 0.5f * sqrtf(crossSq);

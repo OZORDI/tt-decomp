@@ -8,7 +8,7 @@
 
 #include "rage/network/sn_session_manager.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -56,7 +56,7 @@ snSession::~snSession() { Shutdown(); }
 /** snSession::Init @ 0x823E6800 | size: 0x168 */
 void snSession::Init(rageAllocator* allocator, snSessionManager* manager) {
     constexpr int kMaxMembers = 32, kMaxPeers = 32;
-    nop_8240E6D0("Initializing session");
+    rage_DebugLog("Initializing session");
     m_root.InitRoot(this, &m_root);
     hsmContext::Start(allocator, &m_root);
     m_commands.Init(allocator);
@@ -77,7 +77,7 @@ void snSession::Shutdown() {
     if (!m_isInitialized) {
         return;
     }
-    nop_8240E6D0("Shutting down session");
+    rage_DebugLog("Shutting down session");
     m_pConnections->RemoveHandler(&m_messageHandler);
     RemoveAllMembers();
     m_commands.Clear();
@@ -218,7 +218,7 @@ snGamer* snSession::AddRemoteGamer(const netGamerId& id, const char* name, const
     if (gamer == nullptr) {
         gamer = m_pManager->CreateRemoteGamer(id, name, address, data);
         if (gamer == nullptr) {
-            nop_8240E6D0("Error allocating gamer:%s", name);
+            rage_DebugLog("Error allocating gamer:%s", name);
             return nullptr;
         }
     }
@@ -229,14 +229,14 @@ snGamer* snSession::AddRemoteGamer(const netGamerId& id, const char* name, const
         peer = AddPeer(address);
     }
     if (peer == nullptr) {
-        nop_8240E6D0("Error creating peer");
+        rage_DebugLog("Error creating peer");
     } else {
         if (!peer->AddGamer(gamer)) {
-            nop_8240E6D0("Error adding gamer to peer");
+            rage_DebugLog("Error adding gamer to peer");
         } else if (InsertMember(gamer)) {
             return gamer;
         } else {
-            nop_8240E6D0("Error inserting gamer into map");
+            rage_DebugLog("Error inserting gamer into map");
             peer->RemoveGamer(gamer);
         }
         if (peer->m_gamerCount == 0) {
@@ -299,13 +299,13 @@ void snSession::RemoveAllMembers() {
 /** snSession::AddPeer @ 0x823E82E8 | size: 0x128 */
 snPeer* snSession::AddPeer(const rlPeerAddress& address) {
     if (!m_pPeerPool->HasFree()) {
-        nop_8240E6D0("Attempt to allocate too many peers");
+        rage_DebugLog("Attempt to allocate too many peers");
         return nullptr;
     }
     snPeer* peer = new (m_pPeerPool->Allocate()) snPeer;
     m_peers.Insert(address, peer);
     if (m_pConnections->Open(snConnectionManager::kAccept, address, this, nullptr) == nullptr) {
-        nop_8240E6D0("Error opening connection to peer");
+        rage_DebugLog("Error opening connection to peer");
         RemovePeer(address);
         return nullptr;
     }

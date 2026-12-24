@@ -8,7 +8,7 @@
 const phVec4 g_phZeroVector = {0.0f, 0.0f, 0.0f, 0.0f};
 
 extern "C" uint32_t g_phCollisionFlags;        // @ 0x825C48E8
-extern "C" void nop_8240E6D0(const char* fmt, ...);       // @ 0x8240E6D0, prints nothing
+extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0, prints nothing
 
 namespace {
 
@@ -35,13 +35,13 @@ void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32
     impact->m_position[0] = *positionA;
     impact->m_position[1] = *positionB;
     impact->m_normal = *normal;
-    impact->m_unk5C = unk5C;
+    impact->m_isContact = unk5C;
     impact->m_friction = 0.0f;
     impact->m_restitution = 0.0f;
-    impact->m_unk60 = zero;
-    impact->m_unk70[0] = zero;
-    impact->m_unk70[1] = zero;
-    impact->m_unk90 = zero;
+    impact->m_impulse = zero;
+    impact->m_push[0] = zero;
+    impact->m_push[1] = zero;
+    impact->m_relativeVelocity = zero;
     impact->m_pInstance[0] = 0;
     impact->m_pInstance[1] = 0;
     impact->m_part[0] = 0;
@@ -56,9 +56,9 @@ void phImpact_Reverse(phImpactLayout* impact) {
     Swap(impact->m_part[0], impact->m_part[1]);
     Swap(impact->m_position[0], impact->m_position[1]);
     impact->m_normal = Negate(impact->m_normal);
-    impact->m_unk60 = Negate(impact->m_unk60);
-    Swap(impact->m_unk70[0], impact->m_unk70[1]);
-    impact->m_unk90 = Negate(impact->m_unk90);
+    impact->m_impulse = Negate(impact->m_impulse);
+    Swap(impact->m_push[0], impact->m_push[1]);
+    impact->m_relativeVelocity = Negate(impact->m_relativeVelocity);
     Swap(impact->m_pInstance[0], impact->m_pInstance[1]);
 }
 
@@ -82,11 +82,11 @@ void phImpact_Copy(phImpactLayout* impact, const phImpactLayout* source) {
     impact->m_depth = source->m_depth;
     impact->m_friction = source->m_friction;
     impact->m_restitution = source->m_restitution;
-    impact->m_unk5C = source->m_unk5C;
-    impact->m_unk60 = source->m_unk60;
-    impact->m_unk70[0] = source->m_unk70[0];
-    impact->m_unk70[1] = source->m_unk70[1];
-    impact->m_unk90 = source->m_unk90;
+    impact->m_isContact = source->m_isContact;
+    impact->m_impulse = source->m_impulse;
+    impact->m_push[0] = source->m_push[0];
+    impact->m_push[1] = source->m_push[1];
+    impact->m_relativeVelocity = source->m_relativeVelocity;
     impact->m_pInstance[0] = source->m_pInstance[0];
     impact->m_pInstance[1] = source->m_pInstance[1];
 }
@@ -104,11 +104,11 @@ void phImpactList_Constructor(phImpactListLayout* list) {
         impact.m_depth = 0.0f;
         impact.m_friction = 0.0f;
         impact.m_restitution = 0.0f;
-        impact.m_unk5C = 0;
-        impact.m_unk60 = zero;
-        impact.m_unk70[0] = zero;
-        impact.m_unk70[1] = zero;
-        impact.m_unk90 = zero;
+        impact.m_isContact = 0;
+        impact.m_impulse = zero;
+        impact.m_push[0] = zero;
+        impact.m_push[1] = zero;
+        impact.m_relativeVelocity = zero;
         impact.m_pInstance[0] = 0;
         impact.m_pInstance[1] = 0;
         impact.m_part[0] = 0;
@@ -166,13 +166,13 @@ bool phImpactList_Add(phImpactListLayout* list, const phVec4* positionA, const p
                       uint8_t unk5C) {
     if (list->m_count >= kMaxImpacts) {
         if (g_phCollisionFlags & 0x200) {
-            nop_8240E6D0("The maximum number of impacts in the impact list was exceeded.");
+            rage_DebugLog("The maximum number of impacts in the impact list was exceeded.");
         }
         return true;
     }
     phImpact_Set(&list->m_impacts[list->m_count], kind, elementA, elementB, depth, positionA, positionB, normal, unk5C);
     if (unk60 != nullptr) {
-        list->m_impacts[list->m_count].m_unk60 = *unk60;
+        list->m_impacts[list->m_count].m_impulse = *unk60;
     }
     list->m_count++;
     return list->m_count == kMaxImpacts;
@@ -303,7 +303,7 @@ bool phImpactList_AddCulled(phImpactListLayout* list, int partA, int cull, const
                             int32_t elementB, uint8_t toWorld, const phVec4* planePoint, const phVec4* planeNormal) {
     if (list->m_count >= kMaxImpacts) {
         if (g_phCollisionFlags & 0x200) {
-            nop_8240E6D0("The maximum number of impacts in the impact list was exceeded.");
+            rage_DebugLog("The maximum number of impacts in the impact list was exceeded.");
         }
         return false;
     }

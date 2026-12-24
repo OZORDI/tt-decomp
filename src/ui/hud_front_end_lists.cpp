@@ -58,7 +58,7 @@ int32_t GetPreferredDifficulty(int controller) {
             case GamerSettings::DIFFICULTY_HARD:
                 return DIFFICULTY_HARD;
             default:
-                rage_debugLog("Gamer Profile Difficulty: Unknown(%d)", DIFFICULTY_MEDIUM);
+                rage_DebugLog("Gamer Profile Difficulty: Unknown(%d)", DIFFICULTY_MEDIUM);
                 break;
             }
         }
@@ -304,9 +304,9 @@ void hudFrontEnd::ShowCharacter(int player, bool isImmediate) {
         return;
     }
     m_fades[player].m_bShown = true;
-    m_fades[player].m_unk08 = false;
+    m_fades[player].m_bHidden = false;
     if (isImmediate) {
         m_fades[player].m_alpha = 0.0f;
-        m_fades[player].m_unk0C = 1.0f;
+        m_fades[player].m_hiddenAmount = 1.0f;
     }
 }

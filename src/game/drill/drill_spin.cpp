@@ -6,6 +6,7 @@
 
 #include <cstring>
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 
 namespace {
@@ -25,10 +26,10 @@ int NextSpinGoal(int spinGoal, int numTries, float probSameSpin) {
 
 /** Focus meters of a player. */
 struct drillFocusView {
-    pongSyncFloat m_unk00;      // +0x00  both are filled up for every try of the focus shot drill
-    pongSyncFloat m_unk0C;      // +0x0C
-    float         m_unk18;      // +0x18
-    uint8_t       m_unk1C;      // +0x1C
+    pongSyncFloat m_focusMeter;  // +0x00  both are filled up for every try of the focus shot drill
+    pongSyncFloat m_focusMeterGhost;  // +0x0C
+    float         m_focusMeterTarget;  // +0x18
+    uint8_t       m_bLocked;    // +0x1C
 };
 const uint32_t kFocusViewOffset = 0x1864;       // in the player
 const float kFullFocus = 1000.0f;               // @ 0x8202D16C
@@ -37,14 +38,14 @@ const float kFullFocus = 1000.0f;               // @ 0x8202D16C
 
 // Expanded inline in the original.
 bool HasRequestedSpin(int spinGoal, float minSpin, const char* unknownGoalMessage) {
-    const float* const spin = LastHit(0).m_hit.m_vec30;
+    const float* const spin = LastHit(0).m_hit.m_spinAxis;
     switch (spinGoal) {
     case SPIN_X_NEGATIVE: return spin[0] < -minSpin;
     case SPIN_X_POSITIVE: return spin[0] > minSpin;
     case SPIN_Y_POSITIVE: return spin[1] > minSpin;
     case SPIN_Y_NEGATIVE: return spin[1] < -minSpin;
     default:
-        rage_debugLog(unknownGoalMessage, spinGoal);
+        rage_DebugLog(unknownGoalMessage, spinGoal);
         return false;
     }
 }
@@ -70,7 +71,7 @@ void pongDrillSpin::Reset() {
 
 /** pongDrillSpin::Process @ 0x82110218 | size: 0x318 */
 void pongDrillSpin::Process(const uint16_t* pEvent) {
-    const bool hitCounts = *pEvent == msgBall_kBouncePaddleA && m_tryState == TRY_WAITING &&
+    const bool hitCounts = *pEvent == msgBall::kBouncePaddleA && m_tryState == TRY_WAITING &&
                            HasRequestedSpin(m_spinGoal, m_pSpinConfig->m_minSpin,
                                             "pongDrillSpin::Process() - unknown goal spin type [%d]");
     ProcessShotEvent(pEvent, m_tryState, hitCounts, true);
@@ -134,10 +135,10 @@ void pongDrillFocusShot::IncreaseNumTries(int count) {
     pongTrainingDrill::IncreaseNumTries(count);
 
     auto& focus = pongGuest::FieldAt<drillFocusView>(ActivePlayer(), kFocusViewOffset);
-    pongSync_SetFloat(&focus.m_unk00, &kFullFocus);
-    pongSync_SetFloat(&focus.m_unk0C, &kFullFocus);
-    focus.m_unk18 = 0.0f;
-    focus.m_unk1C = 0;
+    pongSync_SetFloat(&focus.m_focusMeter, &kFullFocus);
+    pongSync_SetFloat(&focus.m_focusMeterGhost, &kFullFocus);
+    focus.m_focusMeterTarget = 0.0f;
+    focus.m_bLocked = 0;
 
     m_spinGoal = NextSpinGoal(m_spinGoal, m_numTries, m_pFocusShotConfig->m_probSameSpin);
 
@@ -192,7 +193,7 @@ void pongDrillCounterSpin::End(pongBallHitData* pShot) {
 
 /** pongDrillCounterSpin::Process @ 0x82110D68 | size: 0x318 */
 void pongDrillCounterSpin::Process(const uint16_t* pEvent) {
-    const bool hitCounts = *pEvent == msgBall_kBouncePaddleA && m_tryState == TRY_WAITING &&
+    const bool hitCounts = *pEvent == msgBall::kBouncePaddleA && m_tryState == TRY_WAITING &&
                            HasRequestedSpin(m_spinGoal, m_pCounterSpinConfig->m_minSpin,
                                             "pongDrillCounterSpin::Process() - unknown spin type [%d]");
     ProcessShotEvent(pEvent, m_tryState, hitCounts, true);
@@ -216,7 +217,7 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
         if (m_numTries >= 1) {
             m_spinGoal = kFirstGoals[m_numTries - 1];
         } else {
-            rage_debugLog("pongDrillCounterSpin::IncreaseNumTries() - not sure which spin to use on try [%d]", m_numTries);
+            rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - not sure which spin to use on try [%d]", m_numTries);
         }
     } else if (RandomFraction() > config.m_probSameSpin) {
         m_spinGoal = RandomIndexExcept(SPIN_GOAL_COUNT, m_spinGoal);
@@ -240,7 +241,7 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
     case SPIN_Y_POSITIVE: m_robotSpin[1] = primary; break;
     case SPIN_Y_NEGATIVE: m_robotSpin[1] = -primary; break;
     default:
-        rage_debugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_spinGoal);
+        rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_spinGoal);
         break;
     }
 
@@ -250,7 +251,7 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
     case SPIN_Y_POSITIVE: m_robotSpin[1] = RandomFraction() * config.m_maxSecondaryLeftRightSpin; break;
     case SPIN_Y_NEGATIVE: m_robotSpin[1] = -(RandomFraction() * config.m_maxSecondaryLeftRightSpin); break;
     default:
-        rage_debugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_secondarySpin);
+        rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_secondarySpin);
         break;
     }
     m_tryState = TRY_WAITING;

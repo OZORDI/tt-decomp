@@ -24,16 +24,16 @@ extern void* g_pPongNet;                    // @ 0x8271A328
  * not take a new target while its flag 2 is set.
  */
 void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float unk18, float topSpeed) {
-    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != 0 && !pongPlayer_5B60_gen(player))
+    if (MatchSlots()->m_controlModes[player->m_inputSlotIdx] != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return;
     pongMover* mover = player->m_creature->m_mover;
-    mover->m_unk18[1] = 1.0f;
-    mover->m_unk48[0] = topSpeed;
-    mover->m_unk48[1] = topSpeed * topSpeed;
+    mover->m_unk1C = 1.0f;
+    mover->m_topSpeed = topSpeed;
+    mover->m_topSpeedSquared = topSpeed * topSpeed;
     if (mover->m_flags & 2)
         return;
     mover->m_posZ = z;
-    mover->m_unk18[0] = unk18;
+    mover->m_timeLeft = unk18;
     mover->m_posX = x;
     mover->m_flags &= static_cast<uint8_t>(~8);
 }
@@ -65,7 +65,7 @@ static vec3 FindBallNear(gdBallPredictData* path, float playerZ, bool isFarSide)
  * pongPlayer_GetTopSpeed @ 0x8218C7A8 | size: 0x5A0 (was pongPlayer_C7A8_g)
  *
  * A person is slowed down while running away from the ball that comes, and has
- * its own speeds while m_unk1989 is set. The computer runs as fast as its
+ * its own speeds while m_isStickRemembered is set. The computer runs as fast as its
  * settings say.
  */
 float pongPlayer_GetTopSpeed(pongPlayer* player) {
@@ -74,28 +74,29 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
     gdGameData* const slots = MatchSlots();
     const int32_t controlMode = slots->m_controlModes[slot];
 
-    if (controlMode == 2) {
-        if (!player->CheckOpponentSwingApex())
+    if (controlMode == gdGameData::CONTROL_REMOTE) {
+        if (!player->CanWalk())
             return 0.0f;
         return FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 4), 0x154);
     }
 
-    if (controlMode != 0 && !pongPlayer_5B60_gen(player)) {
+    if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player)) {
         const vec3 position = PlayerPosition(slot);
         const pongCreature* creature = player->m_creature;
-        const float phase = creature->m_animBlock->m_movementWeight;
+        const float phase = creature->m_blender->m_movementWeight;
         const bool isBusy = phase > 0.0f && phase < 1.0f;
         float factor = 1.0f;
 
         gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
-        if (controlMode == 1 && path->m_queue.m_ring.m_count > 0 && player->m_playMode == 1) {
-            const bool isFarSide = slots->m_unk40[slot] != 0;
+        if (controlMode == gdGameData::CONTROL_HUMAN && path->m_queue.m_ring.m_count > 0
+                && player->m_playMode == PLAY_MODE_RALLY) {
+            const bool isFarSide = slots->m_bFarSide[slot] != 0;
             const vec3 ball = FindBallNear(path, position.z, isFarSide);
             if (ball.z * position.z > 0.0f) {
                 const vec3 way = { ball.x - position.x, 0.0f, ball.z - position.z, 0.0f };
                 const float distanceSquared = __builtin_fmaf(way.z, way.z, way.x * way.x);
                 const pongMover* mover = static_cast<const pongMover*>(creature->m_mover);
-                const bool isMoverFar = slots->m_unk40[mover->m_creature->m_playerIndex] != 0;
+                const bool isMoverFar = slots->m_bFarSide[mover->m_creature->m_playerIndex] != 0;
                 vec3 stick;
                 stick.x = isMoverFar ? mover->m_inputX : -mover->m_inputX;
                 stick.y = 0.0f;
@@ -106,25 +107,25 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
                 }
                 const vec3 a = NormalizeOrZero(stick);
                 const vec3 b = NormalizeOrZero(way);
-                if (!player->m_unk18EC && distanceSquared < 0.05f)
-                    player->m_unk18EC = 1;
+                if (!player->m_hasReachedBall && distanceSquared < 0.05f)
+                    player->m_hasReachedBall = 1;
                 if (a.x * b.x + a.y * b.y + a.z * b.z < 0.0f)
                     factor = 0.2f;
             }
         }
 
-        if (!player->CheckOpponentSwingApex() || player->m_playMode == 3)
+        if (!player->CanWalk() || player->m_playMode == PLAY_MODE_RESTING)
             return 0.0f;
-        if (player->CheckOpponentSwingApex() && isBusy && player->m_unk1989)
+        if (player->CanWalk() && isBusy && player->m_isStickRemembered)
             return 0.0f;
-        if (player->m_unk1989) {
+        if (player->m_isStickRemembered) {
             const bool isServe = (ShotEntry(player->m_inputSlotIdx)->m_flags & pongBallHitData::kFlagServe) != 0;
-            return isServe ? player->m_unk19E8 : player->m_unk19E4;
+            return isServe ? player->m_rememberedServeSpeed : player->m_rememberedRallySpeed;
         }
         return factor * topSpeed;
     }
 
-    if (!player->CheckOpponentSwingApex())
+    if (!player->CanWalk())
         return 0.0f;
     const gdaiDataMgr* data = AiData();
     const gdaiSkillStats* stats = AiSkillStats(data);

@@ -54,9 +54,9 @@ extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 
 
-extern void pongBlender_Reset(pongPlayerState* blender);          // @ 0x820CBBC8
+extern void pongBlender_Reset(pongBlender* blender);              // @ 0x820CBBC8
 
-extern AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame);  // @ 0x820CC5A8  returns the blended frame
+extern AnimFrame* pongBlender_BlendFrame(pongBlender* blender, const AnimFrame* frame);      // @ 0x820CC5A8  returns the blended frame
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 namespace {
@@ -111,8 +111,8 @@ pongCreature::~pongCreature() {
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
     DeleteAndClear(m_hairData);
-    DeleteObject(m_animBlock);  // has no virtual functions here yet
-    m_animBlock = nullptr;
+    DeleteObject(m_blender);    // has no virtual functions here yet
+    m_blender = nullptr;
 
     DeleteAndClear(m_ikSolvers);
 
@@ -134,7 +134,7 @@ pongCreature::~pongCreature() {
     FreeAndClear(m_unkFC);
     DeleteAndClear(m_lookAtController);
     DeleteAndClear(m_lookAtDriver);
-    FreeAndClear(m_unk100);
+    FreeAndClear(m_blendShapeController);
     DeleteAndClear(m_type);
 
     if (m_unk166) {
@@ -212,7 +212,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
         g_pMotionBlur->AddCharacter(drawable, matrices, reinterpret_cast<const rage::cmMatrix34*>(last),
                                     m_skeleton->m_boneCount);
         isPoseNew = 0;
-        m_unkE8 = 1;
+        m_isDrawn = 1;
     }
 
     pongLevel_SetAmbientCube(pongPlayer_IsOnFarSide(player));
@@ -260,7 +260,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
 /** Inlined in DrawMatrix. What is not hair, sorted by effect in one of the buckets. */
 void pongCreature::DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const {
     const bool isReflection = static_cast<const pongReflections*>(g_animState)->m_bIsDrawing;
-    int lod = static_cast<int>(m_unk08);
+    int lod = static_cast<int>(m_lod);
     if (isReflection) {
         if (!drawable.m_lodGroup.m_pLods[kReflectionLod]) {
             return;
@@ -303,16 +303,16 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
 
     m_skeleton->m_rootTransform = m_instance->Matrix();
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
-    pongBlender_Reset(m_animBlock);
+    pongBlender_Reset(m_blender);
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
-    m_unkC4 = 0;
+    m_isInRally = 0;
     m_isSwingQueued = 0;
-    m_unkE6 = 0;
-    m_unkE7 = 0;
+    m_isEmoteStarted = 0;
+    m_isPointOver = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -322,8 +322,8 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
 /** pongCreature_RequestTeleport @ 0x820C7CE8 (was pongCreature_7CE8_g) | size: 0xCC */
 void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                   bool resetSimulated, bool immediate, bool skipInstance) {
-    nop_8240E6D0("Function calling Teleport is %s (player %d)%s", caller, creature->m_playerIndex,
-                 immediate ? " (IMMEDIATELY)" : "(deferred)");
+    rage_DebugLog("Function calling Teleport is %s (player %d)%s", caller, creature->m_playerIndex,
+                  immediate ? " (IMMEDIATELY)" : "(deferred)");
 
     if (immediate) {
         pongCreature_Teleport(creature, matrix, resetSimulated, true, false);
@@ -346,8 +346,8 @@ void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, co
  */
 void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool resetSimulated,
                            bool notify, bool skipInstance) {
-    nop_8240E6D0("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", creature->m_playerIndex,
-                 (double)matrix[12], (double)matrix[13], (double)matrix[14]);
+    rage_DebugLog("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", creature->m_playerIndex,
+                  (double)matrix[12], (double)matrix[13], (double)matrix[14]);
 
     fxCloth* clothA = creature->m_type->m_drawable->m_pShirt;
     fxCloth* clothB = creature->m_type->m_drawable->m_pShorts;
@@ -520,13 +520,13 @@ static void StartCloths(pongCreature* creature) {
 }
 
 /**
- * pongCreature_59C0_g @ 0x820C59C0 | size: 0x358
+ * pongCreature_UpdateReplay @ 0x820C59C0 | size: 0x358 (was pongCreature_59C0_g)
  *
- * While the blend timer of the player state is between 0 and 1 the recorded
+ * While the blend weight of the blender is between 0 and 1 the recorded
  * pose is blended with the previous one. A waiting teleport is carried out
  * after the pose is set.
  */
-void pongCreature_59C0_g(void* creaturePtr) {
+void pongCreature_UpdateReplay(void* creaturePtr) {
     pongCreature* creature = static_cast<pongCreature*>(creaturePtr);
     const replayPlayerSample* recorded = &g_pReplayMgr->m_players[creature->m_playerIndex == 0 ? 0 : 1].m_sample;
 
@@ -536,9 +536,9 @@ void pongCreature_59C0_g(void* creaturePtr) {
     rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 
     const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
-    const float blendTimer = creature->m_animBlock->m_animTimer;
+    const float blendTimer = creature->m_blender->m_blendWeight;
     if (blendTimer >= 0.0f && blendTimer <= 1.0f) {
-        frame = pongBlender_BlendFrame(creature->m_animBlock, frame);
+        frame = pongBlender_BlendFrame(creature->m_blender, frame);
     }
     ApplyRecordedFrame(creature->m_skeleton, frame);
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);
@@ -562,7 +562,7 @@ void pongCreature_59C0_g(void* creaturePtr) {
 
 /** pongCreature::FinishUpdate @ 0x820C5D18 | size: 0x150 */
 void pongCreature::FinishUpdate() {
-    if (!m_instance->m_unk120) {
+    if (!m_instance->m_isVisible) {
         return;
     }
     UpdatePose();
@@ -605,7 +605,7 @@ void pongCreature::ReplayStarting(bool skipInstance) {
  * refreshes the bound from it.
  */
 void pongCreature_UpdateCollisionPose(pongCreature* creature) {
-    if (!creature->m_type || !creature->m_type->m_unk18) {
+    if (!creature->m_type || !creature->m_type->m_fragType) {
         return;
     }
 

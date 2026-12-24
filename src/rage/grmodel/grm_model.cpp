@@ -18,7 +18,7 @@
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/sys_param.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty here
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty here
 extern void* g_pHudOverlay;                               // @ 0x825EBAA0  the current cameraViewport
 
 bool grmModel::s_createsSpheres = false;
@@ -244,12 +244,12 @@ grmModel* grmModelGeom::Load(const char* pName, uint8_t bone, mshBounds* pBounds
         pMesh = new mshMesh;
         isLoaded = mshLoadMesh(pName, *pMesh);
         if (!PARAM_nomergemtl.IsSet() && pMesh->m_materials.m_count > 1) {
-            nop_8240E6D0("Attempting to merge %d materials in %s", pMesh->m_materials.m_count, pName);
+            rage_DebugLog("Attempting to merge %d materials in %s", pMesh->m_materials.m_count, pName);
             const int count = pMesh->m_materials.m_count;
             pMesh->MergeSameMaterials();
             if (count != pMesh->m_materials.m_count) {
-                nop_8240E6D0("[MergeSameMaterials on '%s' reduced count from %d to %d]", pName, count,
-                             pMesh->m_materials.m_count);
+                rage_DebugLog("[MergeSameMaterials on '%s' reduced count from %d to %d]", pName, count,
+                              pMesh->m_materials.m_count);
             }
         }
     }
@@ -276,7 +276,7 @@ grmModelFactory::~grmModelFactory() {
     if (s_pInstance == this) {
         s_pInstance = nullptr;
         if (grmHasDeclarations()) {
-            nop_8240E6D0("grmModelFactory::sm_DeclMap not properly cleaned out?");
+            rage_DebugLog("grmModelFactory::sm_DeclMap not properly cleaned out?");
         }
         grmClearDeclarations();
     }

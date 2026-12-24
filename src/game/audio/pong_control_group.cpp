@@ -22,9 +22,9 @@ static sysParam g_optionNoDynMix("nodynmix");  // @ 0x825CB08C
 
 bool g_audIsEmoteActive = false;
 bool g_audIsSlowMotion = false;
-bool g_audUnk82606473 = false;
-bool g_audUnk82606484 = false;
-bool g_audUnk82606486 = false;
+bool g_audIsReplayMix = false;
+bool g_audIsPostPointMix = false;
+bool g_audIsGameMix = false;
 bool g_audIsLevelUnlockable = false;
 
 namespace {
@@ -211,20 +211,20 @@ void pongControlGroup::UpdateFades(bool onlyContinue) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
         RequestFocusFades();
         if (m_id == kPongGroupUi && static_cast<const pongAudioManager*>(g_pAudioManager)->m_isLoading) {
-            m_masterFade.Request(tuning.m_unk178, tuning.m_unk17C, tuning.m_unk180);
+            m_masterFade.Request(tuning.m_loadingUiVolume, tuning.m_loadingUiFadeRate, tuning.m_loadingUiReturnRate);
         }
         RequestSlowMotionFades();
-        if ((m_id == kPongGroupMusic || m_id == kPongGroupCrowd) && g_audUnk82606484 && g_audIsEmoteActive) {
-            m_masterFade.Request(tuning.m_unk160, tuning.m_unk164, tuning.m_unk168);
+        if ((m_id == kPongGroupMusic || m_id == kPongGroupCrowd) && g_audIsPostPointMix && g_audIsEmoteActive) {
+            m_masterFade.Request(tuning.m_postPointVolume, tuning.m_postPointFadeRate, tuning.m_postPointReturnRate);
         }
-        if (m_id == kPongGroupRallyEffects && g_audUnk82606473) {
-            m_masterFade.Request(tuning.m_unk184, tuning.m_unk188, tuning.m_unk18C);
+        if (m_id == kPongGroupRallyEffects && g_audIsReplayMix) {
+            m_masterFade.Request(tuning.m_replayRallyVolume, tuning.m_replayRallyFadeRate, tuning.m_replayRallyReturnRate);
         }
-        if (m_id == kPongGroupAmbience && g_audUnk82606486 && !g_audIsLevelUnlockable) {
-            m_masterFade.Request(tuning.m_unk16C, tuning.m_unk170, tuning.m_unk174);
+        if (m_id == kPongGroupAmbience && g_audIsGameMix && !g_audIsLevelUnlockable) {
+            m_masterFade.Request(tuning.m_gameAmbienceVolume, tuning.m_gameAmbienceFadeRate, tuning.m_gameAmbienceReturnRate);
         }
         if (m_id == kPongGroupFootwork && !GetIntensityMgr()->m_isPointRunning) {
-            m_masterFade.Request(tuning.m_unk190, tuning.m_unk188, 4.0f);
+            m_masterFade.Request(tuning.m_footworkVolume, tuning.m_replayRallyFadeRate, 4.0f);
         }
         m_masterFade.Return();
         m_directFade.Return();
@@ -262,7 +262,7 @@ void pongControlGroup::UpdateAll(bool onlyContinue) {
     s_isFocusActive = false;
     g_audIsEmoteActive = false;
     g_audIsSlowMotion = false;
-    g_audUnk82606473 = false;
-    g_audUnk82606484 = false;
-    g_audUnk82606486 = false;
+    g_audIsReplayMix = false;
+    g_audIsPostPointMix = false;
+    g_audIsGameMix = false;
 }

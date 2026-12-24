@@ -11,11 +11,11 @@
 
 typedef uint16_t WideChar;   /* UTF-16, two bytes on every host */
 
-int      xe_XexCheckEcutablePrivilege_5DBC(uint32_t privilege);  /* @ 0x82585DBC */
+int      XexCheckExecutablePrivilege(uint32_t privilege);        /* @ 0x82585DBC (was xe_XexCheckEcutablePrivilege_5DBC) */
 int32_t  ExGetXConfigSetting(uint32_t category, uint32_t setting, void* value,
                              uint32_t valueSize, uint32_t* requiredSize); /* @ 0x82585DAC */
 uint32_t XGetLanguage(void);                                     /* @ 0x82585CFC */
-uint32_t xam_XamShowMessageBoxUIEx_5CEC(uint32_t user, const WideChar* title, const WideChar* text,
+uint32_t XamShowMessageBoxUIEx(uint32_t user, const WideChar* title, const WideChar* text,
                              uint32_t buttonCount, const WideChar* const* buttons,
                              uint32_t focusedButton, uint32_t flags,
                              uint32_t* pressedButton, void* overlapped); /* @ 0x82585CEC */
@@ -102,7 +102,7 @@ static WideChar* CopyMessage(uint32_t index)
 static void ShowMessage(const WideChar* text, const WideChar* button, uint32_t flags)
 {
     uint32_t pressedButton = 0;
-    xam_XamShowMessageBoxUIEx_5CEC(0xFF, NULL, text, 1, &button, 0, flags, &pressedButton, NULL);
+    XamShowMessageBoxUIEx(0xFF, NULL, text, 1, &button, 0, flags, &pressedButton, NULL);
 }
 
 /**
@@ -124,7 +124,7 @@ int _check_xdk_version(void)
     uint32_t videoStandard = 0;
     uint32_t videoFlags = 0;
 
-    if (xe_XexCheckEcutablePrivilege_5DBC(kPal50Incompatible) == 0) {
+    if (XexCheckExecutablePrivilege(kPal50Incompatible) == 0) {
         return 0;
     }
     if (ExGetXConfigSetting(2, 2, &videoStandard, sizeof(videoStandard), &requiredSize) != 0

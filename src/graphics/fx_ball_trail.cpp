@@ -31,12 +31,12 @@ using namespace pongGuest;
 extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern "C" const float g_identityMatrix[16];       // @ 0x825CB800
-extern uint8_t  lbl_825C5EC8[];                    // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
+extern uint8_t  g_cheatStates[];                   // @ 0x825C5EC8  the cheats; [0x10] no effects of the ball
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
 extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
-extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
 
@@ -166,7 +166,7 @@ void fxTrailDataMgr::LoadTuning() {
         m_pData[i]->RegisterFields(parser.AddParser(kKindNames[i]));
     fiAssetManager_PushFolder(&g_assetManager, "$/fx");
     if (!parser.Load("trail", "fx"))
-        nop_8240E6D0("Cannot load trail tuning file trail.fx!");
+        rage_DebugLog("Cannot load trail tuning file trail.fx!");
     --g_assetManager.m_folderDepth;
 }
 
@@ -394,7 +394,7 @@ void fxBallTrail::OnAdded() {
     m_isShown[frame] = true;
     alignas(16) vec3 velocity = {};
     alignas(16) vec3 angularVelocity;
-    if (*g_gameBallStatePtr == nullptr || lbl_825C5EC8[0x10]) {
+    if (*g_gameBallStatePtr == nullptr || g_cheatStates[0x10]) {
         m_isShown[frame] = false;
         return;
     }

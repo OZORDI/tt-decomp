@@ -18,7 +18,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
 
 using namespace pongGuest;
 
@@ -98,12 +98,12 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
     m_blendEndPhase = plan->m_blendEndFrame + 1 == CountFrames(clip)
         ? 1.0f : FrameToPhase(clip, plan->m_blendEndFrame);
     if (m_blendEndPhase > 1.0f) {
-        nop_8240E6D0("Invalid blend end phase! (phase==%f, frame==%d)", m_blendEndPhase, plan->m_blendEndFrame);
+        rage_DebugLog("Invalid blend end phase! (phase==%f, frame==%d)", m_blendEndPhase, plan->m_blendEndFrame);
         m_blendEndPhase = 1.0f;
     }
 
     m_contactTime = plan->m_snapshot.m_time > 0.0f ? plan->m_snapshot.m_time : MatchTime() + 1.0f;
-    m_startTime = MatchTime() - plan->m_unk128 + plan->m_unk12C;
+    m_startTime = MatchTime() - plan->m_unk128 + plan->m_startDelay;
     m_contactPhase = FrameToPhase(clip, plan->m_contactFrame);
     m_anticipationPhase = FrameToPhase(clip, plan->m_anticipationFrame);
     m_previousPhase = 0.0f;
@@ -165,8 +165,8 @@ void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
 
     if ((plan->m_flags & (SwingPlan::kMiss | SwingPlan::kAbort)) && m_phase == 1.0f) {
         if (m_phase > m_previousPhase) {
-            nop_8240E6D0("pcrSwingBlender::UpdatePhase--anim %s is kAnimFrozenAtEnd\n",
-                         plan->m_clips.GetHeaviestClip()->m_name);
+            rage_DebugLog("pcrSwingBlender::UpdatePhase--anim %s is kAnimFrozenAtEnd\n",
+                          plan->m_clips.GetHeaviestClip()->m_name);
             PostGameMessage(msgPlyr::kAnimFrozenAtEnd, 0x40, 0, nullptr);
         }
         m_phase -= 0.0001f;
@@ -286,7 +286,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
     }
 
     // Clips are made for one side of the table.
-    const bool isMirrored = MatchSlots()->m_unk40[m_playerIndex] == 0;
+    const bool isMirrored = MatchSlots()->m_bFarSide[m_playerIndex] == 0;
     vec3 motion = plan->m_clips.GetMotion(0.0f, m_previousPhase);
     plan->m_clips.GetMotion(0.0f, m_contactPhase);  // the original does not use the result
     if (isMirrored) {

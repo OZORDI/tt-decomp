@@ -27,7 +27,7 @@ struct fragTypeChildLayout {
     float    m_minDamageForce;             // +0x004
     float    m_damageHealth;               // +0x008
     float    m_latchBreak;                 // +0x00C
-    phMat44  m_unkMatrix;                  // +0x010  its transpose turns the axes of the bone's joint into those of the object
+    phMat44  m_inverseBoneMatrix;          // +0x010  its transpose turns the axes of the bone's joint into those of the object
     phMat44  m_matrix;                     // +0x050  in the object
     float    m_pristineMass;               // +0x090  below 0 = from the volume of the bound
     float    m_damagedMass;                // +0x094
@@ -80,11 +80,11 @@ struct fragTypeLayout {
     float    m_maxAngInertia;      // +0x00C
     phVec4   m_centre;             // +0x010  sphere around the object, w is the radius
     phVec4   m_rootCGOffset;       // +0x020
-    phVec4   m_unk030;             // +0x030  subtracted from m_rootCGOffset
+    phVec4   m_boundCGOffset;      // +0x030  subtracted from m_rootCGOffset
     phVec4   m_damping[6];         // +0x040  linear C, V, V2, angular C, V, V2; 0 = that of the archetype
     uint32_t m_pName;              // +0x0A0
     uint32_t m_pCommonDrawable;    // +0x0A4  fragDrawable
-    uint32_t m_pUnkChild;          // +0x0A8  fragTypeChild that is in no group
+    uint32_t m_pWholeChild;        // +0x0A8  fragTypeChild for the whole object, in no group
     uint32_t m_pGroupNames;        // +0x0AC  const char* per group
     uint32_t m_pGroups;            // +0x0B0  fragTypeGroup**
     uint32_t m_pChildren;          // +0x0B4  fragTypeChild**

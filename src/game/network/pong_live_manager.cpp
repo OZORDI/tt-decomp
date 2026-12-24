@@ -19,7 +19,7 @@
 #include "rage/network/sn_events.hpp"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace {
 
@@ -70,7 +70,7 @@ void PostUserEvent(int event, int controller) {
 /** Inlined in pongLiveManager::Update. */
 void pongLiveManager::PictureWriter::Write(int controller, int32_t pictureId) {
     if (IsPending()) {
-        nop_8240E6D0("Tried to write a gamer picture, while another write is in progress!");
+        rage_DebugLog("Tried to write a gamer picture, while another write is in progress!");
         return;
     }
     m_state = kIdle;
@@ -79,10 +79,10 @@ void pongLiveManager::PictureWriter::Write(int controller, int32_t pictureId) {
                                                    static_cast<uint32_t>(pictureId), 0, &m_overlapped);
     if (result == kErrorIoPending) {
         m_state = kPending;
-        nop_8240E6D0("Started writing the gamer picture[ %d ] for user[ %d ]", pictureId, controller);
+        rage_DebugLog("Started writing the gamer picture[ %d ] for user[ %d ]", pictureId, controller);
     } else {
-        nop_8240E6D0("Could not start writing the gamer picture[ %d ] for user[ %d ], ERROR[ %x ]", pictureId,
-                     controller, result);
+        rage_DebugLog("Could not start writing the gamer picture[ %d ] for user[ %d ], ERROR[ %x ]", pictureId,
+                      controller, result);
     }
 }
 
@@ -96,9 +96,9 @@ void pongLiveManager::PictureWriter::Update() {
         return;
     }
     if (result == 0) {
-        nop_8240E6D0("Finished writing the gamer picture!");
+        rage_DebugLog("Finished writing the gamer picture!");
     } else {
-        nop_8240E6D0("Could not write the gamer picture, ERROR[ %x ]", result);
+        rage_DebugLog("Could not write the gamer picture, ERROR[ %x ]", result);
     }
     m_state = kIdle;
 }
@@ -146,7 +146,7 @@ void pongLiveManager::Init() {
 
     StartOnlineLibrary();
     StartSessionLibrary();
-    m_sessionManager.Init(static_cast<uint16_t>(g_pGameData->m_unk148));
+    m_sessionManager.Init(static_cast<uint16_t>(g_pGameData->m_networkVersion));
     m_pOnlineCheck = new OnlineCheck;
     m_sessionManager.SetCallbacks({this, &OnNewGamer}, {this, &OnDeleteGamer});
     m_finder.Init(&m_sessionManager.GetConnections());
@@ -323,7 +323,7 @@ void pongLiveManager::RemoveUnusedGamers() {
         hasRemoved = true;
     }
     if (!hasSession && hasRemoved) {
-        nop_8240E6D0("Gamer caches cleared!");
+        rage_DebugLog("Gamer caches cleared!");
         m_gamerCache.m_playerCount = 0;
         m_spectatorCache.m_count = 0;
     }
@@ -362,19 +362,19 @@ void pongLiveManager::Update() {
 /** pongLiveManager::OnMessage [vtable slot 1] @ 0x823B22B8 | size: 0x408 */
 void pongLiveManager::OnMessage(const pongMessage* message) {
     using namespace pongnet;
-    // Values of kGamerUnk41 that this function uses.
+    // Values of kGamerStep that this function uses.
     constexpr int kLoading = 5, kPlaying = 6, kMatchEnds = 7, kMatchOver = 8;
 
     Gamer* const gamer = GetGamer(g_pInputDataMgr->m_activeIndex);
     switch (message->m_id) {
     case msgGame::kEnterGameState:
         if (gamer != nullptr) {
-            SetGamerUnk41(gamer, kPlaying);
+            SetGamerStep(gamer, kPlaying);
         }
         break;
     case msgGame::kEnterLoadingState:
         if (gamer != nullptr) {
-            SetGamerUnk41(gamer, kLoading);
+            SetGamerStep(gamer, kLoading);
         }
         break;
     case msgUI::kJoinFromHudCanceled:
@@ -382,17 +382,17 @@ void pongLiveManager::OnMessage(const pongMessage* message) {
         break;
     case msgGame::kMatchComplete:
         if (PongNet::Get()->m_pGameModes != nullptr && PongNet::Get()->m_pGameModes->m_mode == 0 && gamer != nullptr) {
-            SetGamerUnk41(gamer, kMatchEnds);
+            SetGamerStep(gamer, kMatchEnds);
         }
         break;
     case msgGame::kTourneyComplete:
         if (gamer != nullptr) {
-            SetGamerUnk41(gamer, kMatchEnds);
+            SetGamerStep(gamer, kMatchEnds);
         }
         break;
     case msgGame::kEnterFrontend:
-        if (gamer != nullptr && GetGamerUnk41(gamer) >= kLoading) {
-            SetGamerUnk41(gamer, kMatchOver);
+        if (gamer != nullptr && GetGamerStep(gamer) >= kLoading) {
+            SetGamerStep(gamer, kMatchOver);
             SetTournamentMatch(gamer, -1);
             if (GetGamerRole(gamer) == kRoleSpectator) {
                 SetGamerRole(gamer, kRolePlayer);
@@ -429,28 +429,28 @@ void pongLiveManager::OnFinderEvent(rage::snSessionFinder*, rage::snFinderNotify
 
     switch (code) {
     case rage::kSnFinderSyslinkRequest:
-        nop_8240E6D0("A system link request occurred!");
+        rage_DebugLog("A system link request occurred!");
         if (GetNetSession(kMatchSession)->GetOnlineSession().GetConfig().m_type == rage::rlSession::kSystemLink) {
-            nop_8240E6D0("A system link request occurred - accepting it?");
+            rage_DebugLog("A system link request occurred - accepting it?");
             static_cast<rage::snNotifySyslinkRequest*>(notification)->m_isAccepted = true;
         }
         break;
     case rage::kSnFinderFoundSyslink:
         m_searchState = kFound;
-        nop_8240E6D0("A system link session was found!!!");
+        rage_DebugLog("A system link session was found!!!");
         if (m_foundCount < kMaxFound) {
             m_found[m_foundCount++] = static_cast<rage::snNotifyFoundSyslink*>(notification)->m_detail;
         }
         break;
     case rage::kSnFinderFoundOnline:
         m_searchState = kFound;
-        nop_8240E6D0("An online session was found!");
+        rage_DebugLog("An online session was found!");
         if (m_foundCount < kMaxFound) {
             m_found[m_foundCount++] = static_cast<rage::snNotifyFoundOnline*>(notification)->m_detail;
         }
         break;
     case rage::kSnFinderFoundNothing:
-        nop_8240E6D0("No search results were found!");
+        rage_DebugLog("No search results were found!");
         m_searchState = kFoundNothing;
         break;
     }
@@ -465,7 +465,7 @@ void pongLiveManager::OnPing(rage::rlQosQuery* query, rage::rlQosQuery::NotifyCo
     case rage::rlQosQuery::kSucceeded:
         result.m_hasSucceeded = true;
         result.m_report = *report;
-        nop_8240E6D0("latency for session %d = %d ms", index, report->m_medianRoundTripMs / 2);
+        rage_DebugLog("latency for session %d = %d ms", index, report->m_medianRoundTripMs / 2);
         break;
     case -1:   // rlQosQuery does not send these two
     case 0:

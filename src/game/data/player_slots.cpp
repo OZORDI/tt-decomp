@@ -11,7 +11,7 @@
 
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
-extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 struct pongPlayer;
 extern void pongPlayer_Draw(pongPlayer* player, bool isFrontEnd);   // @ 0x8218E1E0
 extern void pongPlayer_Deactivate(pongPlayer* player);  // @ 0x8218BDC0
@@ -65,29 +65,29 @@ void DeactivatePlayerIfRequested(PlayerManagerView* manager, int slot) {
     }
 
     if (manager->m_pPlayers[player] != nullptr) {
-        rage_debugLog("[PLAYERMGR] Deactivating Player[%d]", slot);
+        rage_DebugLog("[PLAYERMGR] Deactivating Player[%d]", slot);
         pongPlayer_Deactivate(reinterpret_cast<pongPlayer*>(manager->m_pPlayers[player]));
         manager->m_pPlayers[player] = nullptr;
     } else {
-        rage_debugLog("[PLAYERMGR] no need to deactivate player[%d]", slot);
+        rage_DebugLog("[PLAYERMGR] no need to deactivate player[%d]", slot);
     }
     manager->m_bDeactivateRequested[player] = 0;
 }
 
 /** StopCharacterLoad @ 0x8218A340 | size: 0xA4 */
 void StopCharacterLoad(PlayerManagerView* manager, int slot) {
-    rage_debugLog("[PLAYERMGR] StopCharacterLoad() called for player[%d]", slot);
+    rage_DebugLog("[PLAYERMGR] StopCharacterLoad() called for player[%d]", slot);
     const int player = manager->m_slotPlayers[slot];
     const bool alreadyStopping = sysThread_WaitTimeout(manager->m_hStopLoadEvents[player], 0) == 0;
     if (!alreadyStopping && sysThread_WaitTimeout(manager->m_hLoadingEvents[player], 0) == 0) {
-        rage_debugLog("[PLAYERMGR] SET STOP CHARACTER LOAD EVENT player[%d]", slot);
+        rage_DebugLog("[PLAYERMGR] SET STOP CHARACTER LOAD EVENT player[%d]", slot);
         sysIpcSetEvent(manager->m_hStopLoadEvents[player]);
     }
 }
 
 /** StopAllCharacterLoad @ 0x8218A2E8 | size: 0x58 */
 void StopAllCharacterLoad(PlayerManagerView* manager) {
-    rage_debugLog("[PLAYERMGR] StopAllCharacterLoad() called");
+    rage_DebugLog("[PLAYERMGR] StopAllCharacterLoad() called");
     for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
         StopCharacterLoad(manager, slot);
     }
@@ -106,7 +106,7 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
 void* plrPlayerMgr_GetCharData(void* /*slots*/, uint32_t playerIndex) {
     int character = 0;
     if (g_pPlayerMgr == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
     } else {
         character = GetSlotCharacter(static_cast<int>(playerIndex));
     }

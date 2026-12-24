@@ -95,15 +95,15 @@ public:
     float GetGamePaceBias() const;
     /** What the buttons of the player's controller do. @ 0x821C9C60 */
     void SetControllerLayout(int player, uint32_t layout);
-    /** Sets one flag of m_unkAC and the value that belongs to it. @ 0x821C9870 */
+    /** Sets one flag of m_onFire and the value that belongs to it. @ 0x821C9870 */
     void SetOnFire(int player, int index);
-    /** Clears the flags of the player in m_unkAC. @ 0x821C9918 */
+    /** Clears the flags of the player in m_onFire. @ 0x821C9918 */
     void ResetOnFire(int player);
     /** The rectangle in which the player may stand, as two corners of three floats with a height of 0. @ 0x821C9CD0 */
     void GetPlayerArea(int player, float* lower, float* upper) const;
 
     /** Takes part in an online session, with or without IsOnlineMatch. */
-    bool IsInOnlineSession() const { return m_unk14E || m_unk154 != 0; }
+    bool IsInOnlineSession() const { return m_bXboxLive || m_systemLinkRole != 0; }
     /** Takes a character and an outfit as they are. */
     void SetCharacter(int player, int32_t character, int32_t variation) {
         m_players[player].m_character = m_wishes[player].m_character = character;
@@ -119,11 +119,13 @@ public:
     bool m_bCanResume;              // +0x0D  a match is running
     float m_timeLimit;              // +0x10  seconds, of a match with m_bTimedPoints
     int32_t m_trainingType;         // +0x14  0 = no training
-    uint8_t m_unk18[3];             // +0x18
+    uint8_t m_bRematchChosen;       // +0x18  or to go on with the tournament
+    uint8_t m_bShowRematchMenu;     // +0x19  after the match
+    uint8_t m_bPauseAllowed;        // +0x1A
     bool m_bQuitRequested;          // +0x1B
     bool m_bRestartMatch;           // +0x1C
     bool m_bRestartDrill;           // +0x1D
-    bool m_unk1E;                   // +0x1E
+    bool m_bMatchRestarted;         // +0x1E
     bool m_bShowTrainingMenu;       // +0x1F
     uint8_t m_playerCount;          // +0x20
     int32_t m_unk24;                // +0x24
@@ -132,8 +134,8 @@ public:
     int32_t m_quitReason;           // +0x30  4 = online match left, 1 = other matches
     int8_t m_unk34;                 // +0x34
     int32_t m_controlModes[kMaxPlayers];        // +0x38
-    bool m_unk40[2];                // +0x40  for each player: he stands on the side of positive z; given to his ControllerRecords
-    bool m_unk42[2];                // +0x42  copied to m_unk40 before a match
+    bool m_bFarSide[2];             // +0x40  for each player: he stands on the side of positive z; given to his ControllerRecords
+    bool m_bFarSideAtStart[2];      // +0x42  copied to m_bFarSide before a match
     const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     PlayerSetup m_wishes[kMaxPlayers];          // +0x64  before the locks and the other player were looked at
@@ -146,10 +148,10 @@ public:
     float m_matchTime;              // +0x94  of the rallies only, as the next one
     float m_tournamentTime;         // +0x98
     float m_gamePace[kMaxPlayers];  // +0x9C  0 after each point
-    float m_unkA4[kMaxPlayers];     // +0xA4
-    NotifiedFlag m_unkAC[kMaxPlayers][3];       // +0xAC  one set: time and points are also counted separately
-    float m_unkF4[kMaxPlayers];     // +0xF4
-    float m_unkFC[kMaxPlayers];     // +0xFC
+    float m_gamePaceDelta[kMaxPlayers];  // +0xA4
+    NotifiedFlag m_onFire[kMaxPlayers][3];      // +0xAC  one set: time and points are also counted separately
+    float m_onFireTimeLeft[kMaxPlayers];  // +0xF4
+    float m_onFireStartTime[kMaxPlayers];  // +0xFC
     float m_gamePaceFactor;         // +0x104  speed of a shot with full force
     float m_gamePaceNormalBias;     // +0x108
     float m_gamePaceNetworkBias;    // +0x10C
@@ -157,7 +159,7 @@ public:
     float m_minGamePaceDelta;       // +0x114
     float m_maxGamePaceDelta;       // +0x118
     float m_fastestBallTravelTime;  // +0x11C  in a network match
-    bool m_unk120[kMaxPlayers];     // +0x120  set when message 0x1022 was sent for m_unkAC; they also choose who
+    bool m_bGotOnFire[kMaxPlayers];  // +0x120  set when message 0x1022 was sent for m_onFire; they also choose who
                                     //         is shown before the serve
     int32_t m_rallyThreshold;       // +0x124  "RALLY_COUNT_THRESHOLD" of the HUD movie
     int32_t m_unk128;               // +0x128
@@ -167,16 +169,16 @@ public:
     int32_t m_pointsToWin;          // +0x138  a game
     int32_t m_gamesToWin;           // +0x13C  a match
     int32_t m_pointsPerServe;       // +0x140
-    int32_t m_unk144;               // +0x144  2
-    int32_t m_unk148 = 1000;        // +0x148  part of the version of the network code
-    bool m_unk14C = false;          // +0x14C  the three members that IsOnlineMatch reads
-    bool m_unk14D = false;          // +0x14D  this console has made the session
-    bool m_unk14E = false;          // +0x14E  Xbox Live has been chosen
-    bool m_unk14F = false;          // +0x14F
-    bool m_unk150 = false;          // +0x150  others may watch
-    int32_t m_unk154 = 0;           // +0x154  system link: 1 for the host, 2 for the other, 0 without
-    bool m_unk158;                  // +0x158  set when the front end has kept the picture behind the menu
-    bool m_unk159;                  // +0x159
+    int32_t m_winningMargin;        // +0x144  2
+    int32_t m_networkVersion = 1000;  // +0x148  part of the version of the network code
+    bool m_bNetworkMatch = false;   // +0x14C  the three members that IsOnlineMatch reads
+    bool m_bHost = false;           // +0x14D  this console has made the session
+    bool m_bXboxLive = false;       // +0x14E  Xbox Live has been chosen
+    bool m_bSyncRunning = false;    // +0x14F
+    bool m_bHasSpectators = false;  // +0x150  others may watch
+    int32_t m_systemLinkRole = 0;   // +0x154  system link: 1 for the host, 2 for the other, 0 without
+    bool m_bUseKeptFrame;           // +0x158  set when the front end has kept the picture behind the menu
+    bool m_bAIBattle;               // +0x159
 };
 
 /** What the numbers of the settings stand for. */

@@ -20,7 +20,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 using pongnet::kSendReliable;
 using pongnet::PooledMessage;
@@ -95,9 +95,9 @@ void SpectatorNetworkClient::RelayAndKeep(netBitBuffer& buffer) {
 }
 
 void SpectatorNetworkClient::LogReceived(const char* format) const {
-    nop_8240E6D0(format, m_pGameLogic != nullptr
-                             ? m_pGameLogic->GetStateName(m_pGameLogic->m_currentState)
-                             : "owner not initialized");
+    rage_DebugLog(format, m_pGameLogic != nullptr
+                              ? m_pGameLogic->GetStateName(m_pGameLogic->m_currentState)
+                              : "owner not initialized");
 }
 
 // ── Players and ball ────────────────────────────────────────────────────────
@@ -276,7 +276,7 @@ void SpectatorNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer)
     }
     if (connection != kNoConnection) {
         const auto isReady = reinterpret_cast<pongnet::netDataRequest::IsReadyFunction>(&IsConnected);
-        m_dataRequests.Add(message->m_unk08, receiver, {this, isReady});
+        m_dataRequests.Add(message->m_dataId, receiver, {this, isReady});
     }
 }
 
@@ -287,8 +287,8 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
     const PooledMessage<MatchDataSyncResponseMessage> message;
     message->Read(buffer);
     message->Use();
-    m_matchDataKind = message->m_unk08;
-    m_matchState = message->m_unk0C;
+    m_matchDataKind = message->m_matchDataKind;
+    m_matchState = message->m_logicState;
     m_matchData.m_byteCount = 0;
     m_matchData.AppendBytes(message->m_data.m_data, message->m_data.m_byteCount);
     if (m_matchDataKind == kWithPlaces) {
@@ -305,7 +305,7 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
         }
     }
     m_matchDataSync.Reset(netMatchDataSync::kReceived);
-    m_unk11B1 = false;
+    m_isMatchDataMissing = false;
 }
 
 /** Messages about the data of the match. True if it is one of them. */
@@ -364,7 +364,7 @@ void SpectatorNetworkClient::OnSpectatorQuit(int connection, netBitBuffer& buffe
         return;
     }
     pongnet::GetMainClock()->m_peer.Reset();
-    m_unk3E4 = false;
+    m_isSpectating = false;
     m_connection = kNoConnection;
     SendToSpectators(*message, kSendReliable);
     m_spectators.m_count = 0;
@@ -379,7 +379,7 @@ void SpectatorNetworkClient::OnConnectionClosed(int connection) {
         return;
     }
     ResetPeerConnection(true, true);
-    nop_8240E6D0("MRB- #2 msgNet::kOpponentDropSpectatorMode, winner=%d forfeit=%d", 1, 1);
+    rage_DebugLog("MRB- #2 msgNet::kOpponentDropSpectatorMode, winner=%d forfeit=%d", 1, 1);
     PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::EventTargetUnlessState8(), "ii", 1, 1);
 }
 
@@ -390,9 +390,9 @@ bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, n
     } else if (type == DropSpectatorConnection::s_type.m_id) {
         const PooledMessage<DropSpectatorConnection> message;
         message->Read(buffer);
-        ResetPeerConnection(true, message->m_unk08);
-        const int viaForfeit = message->m_unk08 ? 1 : 0;
-        nop_8240E6D0("MRB- msgNet::kOpponentDropSpectatorMode winner=%d forfeit=%d", 0, viaForfeit);
+        ResetPeerConnection(true, message->m_viaForfeit);
+        const int viaForfeit = message->m_viaForfeit ? 1 : 0;
+        rage_DebugLog("MRB- msgNet::kOpponentDropSpectatorMode winner=%d forfeit=%d", 0, viaForfeit);
         PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::EventTargetUnlessState8(), "ii", 0, viaForfeit);
     } else {
         return false;
@@ -440,7 +440,7 @@ void SpectatorNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connectio
     const uint32_t senderPing = message->m_pingMs;
     const float oneWay = static_cast<float>(GetPing(connection) + senderPing) * kHalfMillisecond;
     peer.m_latency = 0.0f;
-    peer.m_otherFrameRate = message->m_unk18;
+    peer.m_otherFrameRate = message->m_frameRate;
     SetDelayedMatchTime(false, message->m_senderTime, oneWay);
     m_hasMatchTime = true;
 
@@ -459,7 +459,7 @@ void SpectatorNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connectio
     if (!(delay > shortest)) {
         delay = shortest;
     }
-    nop_8240E6D0("setting delay %f, retrans time = %d", static_cast<double>(delay), retransmissionTime);
+    rage_DebugLog("setting delay %f, retrans time = %d", static_cast<double>(delay), retransmissionTime);
     m_delays.AddSample(delay);
     if (std::fabs(m_delay - m_delays.m_average) > m_delays.m_average * kTolerance) {
         m_delay = m_delays.m_average;

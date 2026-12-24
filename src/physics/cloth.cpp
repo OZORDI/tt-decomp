@@ -11,7 +11,7 @@
 #include "ph_world.hpp"
 
 extern "C" void rage_free(void* memory);                     // @ 0x820C00C0
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 extern "C" float g_hitVectorFlip[4];                         // @ 0x82606750  zero
 
 using rage::phClothArray;
@@ -111,7 +111,7 @@ bool phClothVerletBehavior::AcceptsImpacts(phImpactList* impacts, phInstBehavior
         colliderAddress = impacts->m_pCollider[1];
     }
     if (m_instances.m_count >= kMaxInstances) {
-        nop_8240E6D0("max collision objects exceeded for cloth");
+        rage_DebugLog("max collision objects exceeded for cloth");
         return false;
     }
 

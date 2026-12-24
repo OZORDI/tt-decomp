@@ -14,7 +14,7 @@
 
 using rage::Relocate;
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 
 namespace {
 
@@ -74,7 +74,7 @@ pcrSwingMissData::pcrSwingMissData(const rage::ResourceMap& map) : m_ranges(map)
             new (range) pcrSwingMissRangeHeading;
             break;
         default:
-            nop_8240E6D0("Unknown SwingMissRange type (%d)", range->m_type);
+            rage_DebugLog("Unknown SwingMissRange type (%d)", range->m_type);
             break;
         }
         range->AppendTo(this);

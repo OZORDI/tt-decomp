@@ -5,6 +5,7 @@
 
 #include "replay_data.hpp"
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/post_point_mgr.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "gd_pattern_set.hpp"
@@ -12,7 +13,7 @@
 #include "replay_heap.hpp"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
 
@@ -55,7 +56,7 @@ void gdReplayMgr::StopThread() {
     sysIpcHandle_Close(m_pCompressEvent);
     sysIpcHandle_Close(m_pDoneEvent);
     m_thread = kNoThread;
-    nop_8240E6D0("[REPLAYMGR] Compression thread stopped");
+    rage_DebugLog("[REPLAYMGR] Compression thread stopped");
 }
 
 /** gdReplayMgr::CompressionThreadFunc @ 0x821CADC0 | size: 0x110 (was pg_ADC0_g) */
@@ -123,8 +124,8 @@ void gdReplayMgr::Init(const AnimSkeletonData* pFirst, const AnimSkeletonData* p
     AddViewPatterns(m_pPatterns);
 
     const uint32_t available = useReplayHeap.GetMemoryAvailable();
-    nop_8240E6D0("[REPLAYMGR] Init() spent %d bytes = %.3fK", m_heapSize, ToKilobytes(m_heapSize - available));
-    nop_8240E6D0("[REPLAYMGR] Heap available = %d bytes = %.3fK", available, ToKilobytes(available));
+    rage_DebugLog("[REPLAYMGR] Init() spent %d bytes = %.3fK", m_heapSize, ToKilobytes(m_heapSize - available));
+    rage_DebugLog("[REPLAYMGR] Heap available = %d bytes = %.3fK", available, ToKilobytes(available));
     Reset();
 }
 
@@ -158,17 +159,17 @@ void gdReplayMgr::Shutdown() {
     m_pPatterns = nullptr;
 
     const uint32_t reclaimed = useReplayHeap.GetMemoryAvailable() - before;
-    nop_8240E6D0("[REPLAYMGR] Shutdown() reclaimed %d bytes = %.3fK", reclaimed, ToKilobytes(reclaimed));
+    rage_DebugLog("[REPLAYMGR] Shutdown() reclaimed %d bytes = %.3fK", reclaimed, ToKilobytes(reclaimed));
     if (m_heapSize > 0) {
         const int32_t leaked = m_heapSize - static_cast<int32_t>(useReplayHeap.GetMemoryAvailable());
         if (leaked != 0) {
-            nop_8240E6D0("[REPLAYMGR] Leaked %d bytes = %.3fK", leaked, static_cast<float>(leaked) * (1.0f / 1024.0f));
+            rage_DebugLog("[REPLAYMGR] Leaked %d bytes = %.3fK", leaked, static_cast<float>(leaked) * (1.0f / 1024.0f));
         }
         m_heapSize = 0;
     }
     const uint32_t available = useReplayHeap.GetMemoryAvailable();
-    nop_8240E6D0("[REPLAYMGR] Heap size after shutdown = %d bytes = %.3fK", useReplayHeap.GetMemoryAvailable(),
-                 ToKilobytes(available));
+    rage_DebugLog("[REPLAYMGR] Heap size after shutdown = %d bytes = %.3fK", useReplayHeap.GetMemoryAvailable(),
+                  ToKilobytes(available));
 }
 
 /** gdReplayMgr::Reset @ 0x821CC450 | size: 0x3E8 (was game_C450) */
@@ -193,9 +194,9 @@ void gdReplayMgr::Reset() {
     for (replayCrowdTrack& track : m_crowd) {
         track.m_ring.Clear();
     }
-    m_unk68CFC = false;
-    m_unk68CFD = false;
-    m_unk68D00 = -1;
+    m_isReplayDue = false;
+    m_isReplayRequested = false;
+    m_replayPlayer = -1;
     m_targetSpeed = 1.0f;
     m_speedFactor = -1.0f;
     m_currentSpeed = 1.0f;
@@ -214,8 +215,8 @@ void gdReplayMgr::Reset() {
     static uint32_t leastAvailable = useReplayHeap.GetMemoryAvailable();    // @ 0x8271B234
     if (useReplayHeap.GetMemoryAvailable() < leastAvailable) {
         leastAvailable = useReplayHeap.GetMemoryAvailable();
-        nop_8240E6D0("[REPLAYMGR] Least memory available now %d bytes = %.3fK", leastAvailable,
-                     ToKilobytes(leastAvailable));
+        rage_DebugLog("[REPLAYMGR] Least memory available now %d bytes = %.3fK", leastAvailable,
+                      ToKilobytes(leastAvailable));
     }
 
     for (int32_t i = 0; i < kClipCount; i++) {
@@ -225,25 +226,24 @@ void gdReplayMgr::Reset() {
         m_pClips[1][i] = nullptr;
     }
     const uint32_t available = useReplayHeap.GetMemoryAvailable();
-    nop_8240E6D0("[REPLAYMGR] Heap size after Reset() = %d bytes = %.3fK", useReplayHeap.GetMemoryAvailable(),
-                 ToKilobytes(available));
+    rage_DebugLog("[REPLAYMGR] Heap size after Reset() = %d bytes = %.3fK", useReplayHeap.GetMemoryAvailable(),
+                  ToKilobytes(available));
 }
 
 /** gdReplayMgr::RequestReplay @ 0x821CCD78 | size: 0x88 */
 void gdReplayMgr::RequestReplay(int32_t player) {
-    constexpr uint32_t kReplayRequested = 0x84C;
     constexpr uint32_t kTargets = 0xC0;
-    if (m_unk68CFC || m_unk68CFD) {
+    if (m_isReplayDue || m_isReplayRequested) {
         return;
     }
-    m_unk68CFD = true;
-    m_unk68D00 = player;
+    m_isReplayRequested = true;
+    m_replayPlayer = player;
     UpdateReplayDecision();
-    PostGameMessage(kReplayRequested, kTargets, 0, nullptr);
+    PostGameMessage(msgGame::kRequestReplay, kTargets, 0, nullptr);
 }
 
 /** gdReplayMgr::UpdateReplayDecision @ 0x821CCE00 | size: 0xE8 */
 void gdReplayMgr::UpdateReplayDecision() const {
-    const bool isWanted = m_unk68CFC || m_unk68CFD || m_unk68CFB;
-    g_pPostPointMgr->m_replay.Set(isWanted && HasSegments(), m_unk68D00);
+    const bool isWanted = m_isReplayDue || m_isReplayRequested || m_unk68CFB;
+    g_pPostPointMgr->m_replay.Set(isWanted && HasSegments(), m_replayPlayer);
 }

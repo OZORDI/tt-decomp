@@ -49,7 +49,7 @@ struct snNotifyBase {
 struct snNotifyJoinRequest final : snNotifyBase {
     snGamer* m_pGamer = nullptr;                      // +0x04
     int32_t m_slotType = rlSession::kInvalidSlot;     // +0x08
-    bool m_unk0C = false;                             // +0x0C  from the request
+    bool m_includesPrivate = false;                   // +0x0C  from the request
     snGamerData m_requestData;                        // +0x10
     snGamerData m_replyData;                          // +0x78  set by the game
     bool m_isAccepted = false;                        // +0xE0  set by the game

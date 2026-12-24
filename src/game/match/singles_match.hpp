@@ -81,7 +81,7 @@ public:
     bool    m_isInRally;                    // +0x20  not set before ResetMatch
     float   m_rallyTime = 0.0f;             // +0x24  seconds of all rallies
     float   m_tournamentTime = 0.0f;        // +0x28  the same with the matches before
-    bool    m_unk2C = false;                // +0x2C  statePostPoint ended by itself or by a player
+    bool    m_isPostPointSkipped = false;   // +0x2C  statePostPoint ended by itself or by a player
     SinglesNetworkClient* m_pClient = nullptr;  // +0x30  null without a network
     bool    m_isPeerGone = false;           // +0x34  the match ends, see AskAboutPeer
     bool    m_isConnectionLost = false;     // +0x35  why he is gone; otherwise he has forfeited

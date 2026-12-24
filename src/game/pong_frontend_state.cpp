@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/pong_frontend.hpp"
 
 #include "data/player_slots.hpp"
@@ -24,10 +25,6 @@ extern sysParam PARAM_nodof;  // @ 0x825CA360
 
 namespace {
 
-enum {
-    msgGame_kEnterFrontend = 0x801,
-    msgGame_kExitFrontend = 0x802,
-};
 const int kPollMilliseconds = 15;
 
 template <typename T>
@@ -116,7 +113,7 @@ void pongFrontendState::onEnterState(int previousState) {
             GetContextManager()->Push(m_pContext);
         }
         StopRenderThreadForMenus();
-        SendFrontendMessage(msgGame_kEnterFrontend);
+        SendFrontendMessage(msgGame::kEnterFrontend);
         ResetMatchEffects();
         RequestDeactivationOfBothPlayers();
         m_pContext->Restart(!isStartup);
@@ -130,15 +127,15 @@ void pongFrontendState::onEnterState(int previousState) {
             RequestDeactivationOfBothPlayers();
             m_pContext->Restart(true);
         }
-        SendFrontendMessage(msgGame_kEnterFrontend);
+        SendFrontendMessage(msgGame::kEnterFrontend);
         break;
 
     case GAME_STATE_ATTRACT:
-        SendFrontendMessage(msgGame_kEnterFrontend);
+        SendFrontendMessage(msgGame::kEnterFrontend);
         break;
 
     case GAME_STATE_CHAR_VIEW:
-        SendFrontendMessage(msgGame_kEnterFrontend);
+        SendFrontendMessage(msgGame::kEnterFrontend);
         RequestDeactivationOfBothPlayers();
         g_pMovieMgr->SetEnabled(true);
         break;
@@ -147,7 +144,7 @@ void pongFrontendState::onEnterState(int previousState) {
         break;
 
     default:
-        rage_debugLog("entered frontend state from invalid state %s (%d)",
+        rage_DebugLog("entered frontend state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -160,23 +157,23 @@ void pongFrontendState::onExitState(int nextState) {
     switch (nextState) {
     case GAME_STATE_END:
         g_pShell->m_bClearColor = 0;
-        SendFrontendMessage(msgGame_kExitFrontend);
+        SendFrontendMessage(msgGame::kExitFrontend);
         GetContextManager()->RequestPop();
         break;
 
     case GAME_STATE_ATTRACT:
     case GAME_STATE_CREDITS:
-        SendFrontendMessage(msgGame_kExitFrontend);
+        SendFrontendMessage(msgGame::kExitFrontend);
         break;
 
     case GAME_STATE_CHAR_VIEW:
-        SendFrontendMessage(msgGame_kExitFrontend);
+        SendFrontendMessage(msgGame::kExitFrontend);
         g_pMovieMgr->SetEnabled(false);
         break;
 
     case GAME_STATE_LOADING:
         g_pShell->m_bClearColor = 0;
-        SendFrontendMessage(msgGame_kExitFrontend);
+        SendFrontendMessage(msgGame::kExitFrontend);
         StopAllCharacterLoad(GetPlayerManager());
         RequestDeactivationOfBothPlayers();
         WaitForCharLoadToEnd();
@@ -187,7 +184,7 @@ void pongFrontendState::onExitState(int nextState) {
         break;
 
     default:
-        rage_debugLog("exiting frontend state to invalid state %s (%d)",
+        rage_DebugLog("exiting frontend state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }
@@ -202,7 +199,7 @@ void pongFrontendState::WaitForCharLoadToEnd() {
             if (IsCharacterLoading(GetPlayerManager(), slot)) {
                 loading = true;
                 StopCharacterLoad(GetPlayerManager(), slot);
-                rage_debugLog("pongFrontendState::WaitForCharLoadToEnd() - waiting for player[%d] load to finish",
+                rage_DebugLog("pongFrontendState::WaitForCharLoadToEnd() - waiting for player[%d] load to finish",
                               slot);
             }
         }
@@ -227,7 +224,7 @@ void pongFrontendState::WaitForCharLoadToEnd() {
         for (int slot = 0; slot < PlayerManagerView::SLOT_COUNT; ++slot) {
             if (manager->m_pPlayers[manager->m_slotPlayers[slot]] != nullptr) {
                 playersLeft = true;
-                rage_debugLog("pongFrontendState::WaitForCharLoadToEnd() - need to deactivate player[%d]", slot);
+                rage_DebugLog("pongFrontendState::WaitForCharLoadToEnd() - need to deactivate player[%d]", slot);
                 RequestPlayerDeactivation(manager, slot);
             }
         }

@@ -10,6 +10,7 @@
 #include "game/data/gd_shot_data.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 #include <cmath>
 
@@ -42,16 +43,16 @@ float ControllerRecord_GetStickValue(const ControllerRecord* record, int button)
 }
 
 /**
- * pongPlayer_5B60_gen @ 0x82195B60 | size: 0x9C
+ * pongPlayer_IsInAIBattle @ 0x82195B60 | size: 0x9C (was pongPlayer_5B60_gen)
  *
  * True for a player in control mode 1 while the match byte at +0x159 is set,
  * the input poll returns zero and the match counter at +0x14 is not positive.
  */
-bool pongPlayer_5B60_gen(const pongPlayer* player) {
+bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
     const gdGameData* slots = MatchSlots();
     if (g_pGameData->IsOnlineMatch() || slots->m_trainingType > 0)
         return false;
-    return slots->m_controlModes[player->m_inputSlotIdx] == 1 && slots->m_unk159 != 0;
+    return slots->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN && slots->m_bAIBattle != 0;
 }
 
 /**
@@ -62,7 +63,7 @@ bool pongPlayer_5B60_gen(const pongPlayer* player) {
  *
  * A fresh press of button 2 posts message 0x84D for this slot, provided that
  * the other slot is not player controlled or the replay is that of this slot.
- * Otherwise, for slot 0 with m_unk68CFA of the replay set, stick direction
+ * Otherwise, for slot 0 with m_showsReplayBar of the replay set, stick direction
  * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
 void pongPlayer::CheckButtonInput() {
@@ -70,7 +71,7 @@ void pongPlayer::CheckButtonInput() {
         return;
 
     const int32_t slot = m_inputSlotIdx;
-    if (MatchSlots()->m_controlModes[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN)
         return;
 
     ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
@@ -79,13 +80,13 @@ void pongPlayer::CheckButtonInput() {
     const gdGameData* slots = MatchSlots();
     gdReplayMgr* const replay = g_pReplayMgr;
     if (hasRecord && CheckButtonPressed(record->m_pButtons + 2)
-        && (slots->m_controlModes[1 - slot] == 0
-            || replay->m_unk68D00 == slot)) {
-        PostGameMessage(0x84D, SlotMask(static_cast<uint32_t>(slot)), 0, nullptr);
+        && (slots->m_controlModes[1 - slot] == gdGameData::CONTROL_CPU
+            || replay->m_replayPlayer == slot)) {
+        PostGameMessage(msgGame::kRequestReplayBypass, SlotMask(static_cast<uint32_t>(slot)), 0, nullptr);
         return;
     }
 
-    if (!replay->m_unk68CFA || slot != 0 || slots->m_controlModes[0] != 1)
+    if (!replay->m_showsReplayBar || slot != 0 || slots->m_controlModes[0] != gdGameData::CONTROL_HUMAN)
         return;
 
     const float value = ControllerRecord_GetStickValue(record, 30);
@@ -98,10 +99,10 @@ void pongPlayer::CheckButtonInput() {
  * pongPlayer::OnButtonReleased @ 0x821935B8 | size: 0x6C
  *
  * Vtable slot 9. Lets the computer choose a shot, for a player in control mode
- * 0 or one that pongPlayer_5B60_gen accepts.
+ * 0 or one that pongPlayer_IsInAIBattle accepts.
  */
 void pongPlayer::OnButtonReleased() {
-    if (MatchSlots()->m_controlModes[m_inputSlotIdx] == 0 || pongPlayer_5B60_gen(this))
+    if (MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_CPU || pongPlayer_IsInAIBattle(this))
         m_pActionState->PrepareShot();
 }
 
@@ -119,7 +120,7 @@ extern "C" bool pongPlayer_CanSwing(pongPlayer* self) {
 
     const int32_t mode = self->m_playMode;
     return mode == 4 || mode == 2 || mode == 3
-        || self->m_creature->m_animBlock->IsBeforeSwingPeak();
+        || self->m_creature->m_blender->IsAnticipating();
 }
 
 /** gdShotMultiSet_Cast @ 0x82101700 | size: 0x58 (was game_1700). Null for a shot set of another type. */
@@ -130,7 +131,8 @@ void* gdShotMultiSet_Cast(void* shotSet) {
 /** The shot set in use, one for a single player and one for two. Null when there is none of the right type. */
 static const gdShotMultiSet* CurrentShotMultiSet(const ActiveCamera* camera) {
     const gdGameData* slots = MatchSlots();
-    const bool hasTwoPlayers = slots->m_controlModes[0] == 1 && slots->m_controlModes[1] == 1;
+    const bool hasTwoPlayers = slots->m_controlModes[0] == gdGameData::CONTROL_HUMAN
+        && slots->m_controlModes[1] == gdGameData::CONTROL_HUMAN;
     const int32_t index = hasTwoPlayers ? camera->m_twoPlayerShotSet : camera->m_onePlayerShotSet;
     if (index == -1)
         return nullptr;
@@ -138,8 +140,8 @@ static const gdShotMultiSet* CurrentShotMultiSet(const ActiveCamera* camera) {
     return shotSet ? static_cast<const gdShotMultiSet*>(gdShotMultiSet_Cast(shotSet)) : nullptr;
 }
 
-/** pongPlayer_7CC0_g @ 0x821E7CC0 | size: 0xCC. Whether the first set is current; true without a shot set. */
-int32_t pongPlayer_7CC0_g(void* activeCamera) {
+/** ActiveCamera_IsFirstShotSet @ 0x821E7CC0 | size: 0xCC (was pongPlayer_7CC0_g). Whether the first set is current; true without a shot set. */
+int32_t ActiveCamera_IsFirstShotSet(void* activeCamera) {
     const gdShotMultiSet* const shotSet = CurrentShotMultiSet(static_cast<const ActiveCamera*>(activeCamera));
     return !shotSet || shotSet->m_currentSet == 0;
 }
@@ -160,12 +162,12 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
     gdGameData* slots = MatchSlots();
     const int32_t slot = player->m_inputSlotIdx;
 
-    slots->m_unk40[slot]     = flip;
+    slots->m_bFarSide[slot]  = flip;
     ShotEntry(slot)->m_side = flip;
 
-    if (slots->m_controlModes[slot] == 1) {
+    if (slots->m_controlModes[slot] == gdGameData::CONTROL_HUMAN) {
         ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
-        record->ApplyLayout(flip, pongPlayer_7CC0_g(g_pMatchConfig));
+        record->ApplyLayout(flip, ActiveCamera_IsFirstShotSet(g_pActiveCamera));
     }
 }
 
@@ -181,8 +183,8 @@ void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
     outVec[1] = -ControllerRecord_GetStickValue(record, 31);
     outVec[0] = -ControllerRecord_GetStickValue(record, 30);
 
-    const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
-    if (MatchSlots()->m_unk40[player->m_inputSlotIdx] == setting) {
+    const uint8_t setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera));
+    if (MatchSlots()->m_bFarSide[player->m_inputSlotIdx] == setting) {
         outVec[0] = -outVec[0];
         outVec[1] = -outVec[1];
     }
@@ -192,16 +194,16 @@ void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
  * pongPlayer_GetSpinStickDirection @ 0x821921D0 | size: 0x2BC (was phBoundCapsule_21D0_g)
  *
  * Which of eight directions the right stick of a person points at: 1 up, then
- * clockwise to 8; 0 inside the dead zone, which m_unk17F8 remembers. With the
+ * clockwise to 8; 0 inside the dead zone, which m_isSpinStickCentered remembers. With the
  * shots 3 to 5 of the camera the axes are swapped.
  */
 int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     constexpr float kSlope = 0.38268f;      // sine of 22.5 degrees
     const int32_t slot = player->m_inputSlotIdx;
-    if (MatchSlots()->m_controlModes[slot] != 1)
+    if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN)
         return 0;
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
-    const int32_t shot = ActiveCamera_GetShot(g_pMatchConfig);
+    const int32_t shot = ActiveCamera_GetShot(g_pActiveCamera);
     const bool isSwapped = shot == 3 || shot == 4 || shot == 5;
     const ButtonState* buttons = record->m_pButtons;
     const float first = buttons[isSwapped ? 32 : 33].GetAxis();
@@ -210,13 +212,13 @@ int pongPlayer_GetSpinStickDirection(pongPlayer* player) {
     float stick[2];
     Vector2_ApplyDeadZone(raw, stick);
 
-    const bool keepsY = static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides
-                     && (MatchSlots()->m_unk40[0] ^ static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05) == slot;
+    const bool keepsY = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides
+                     && (MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ) == slot;
     const float y = keepsY ? stick[1] : stick[1] * -1.0f;
     const float x = stick[0];
     const float lengthSquared = __builtin_fmaf(x, x, y * y);
     if (!(std::sqrt(lengthSquared) > 0.0f)) {
-        player->m_unk17F8 = 1;
+        player->m_isSpinStickCentered = 1;
         return 0;
     }
     const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / __builtin_sqrtf(lengthSquared);

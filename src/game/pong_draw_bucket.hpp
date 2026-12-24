@@ -28,14 +28,14 @@ public:
     pongRenderable() = default;
     /** For an object in a resource file. */
     explicit pongRenderable(const rage::ResourceMap&)
-        : m_sortKey(m_sortKey), m_unk08(m_unk08), m_lightGroup(m_lightGroup) {}
+        : m_sortKey(m_sortKey), m_lod(m_lod), m_lightGroup(m_lightGroup) {}
 
     virtual void Draw(int bucket) = 0;    // [0]
     /** Called when the object is added to buckets. */
     virtual void OnAdded() {}             // [1]
 
     float   m_sortKey = 0.0f;    // +0x04  distance from the camera
-    uint32_t m_unk08 = 0;        // +0x08
+    uint32_t m_lod = 0;          // +0x08
     int32_t m_lightGroup = -1;   // +0x0C  the lights of the level it is drawn with; negative = the default lights
 };
 
@@ -94,7 +94,7 @@ struct pongDrawBucketManager {
     uint32_t                 m_uiBucketMask;           // +0x58  the bit of the bucket "UI"
     uint32_t                 m_effectsBucketMask;      // +0x5C  the bit of the bucket "Effects"
     uint32_t                 m_postEffects[2];         // +0x60  for each frame, see PostEffect
-    bool                     m_unk68;                  // +0x68  the HUD draws at once instead of using a bucket
+    bool                     m_isHudImmediate;         // +0x68  the HUD draws at once instead of using a bucket
 
     /** Bits of m_postEffects. */
     enum PostEffect : uint32_t {

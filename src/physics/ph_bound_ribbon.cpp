@@ -197,7 +197,7 @@ void cvCurve_Load(cvCurve<Vector3>* curve, void* tokenizer) {
     if (_stricmp(shape, "closed") == 0) {
         isClosed = true;
     } else if (_stricmp(shape, "open") != 0) {
-        nop_8240E6D0("Unrecognized token '%s'", shape);
+        rage_DebugLog("Unrecognized token '%s'", shape);
     }
 
     phTokenizer_SkipToken(tokenizer, "{");
@@ -369,8 +369,8 @@ void phBoundRibbon::CalculateExtents() {
     }
     if (m_levelCount > kMaxLevels) {
         if ((g_phCollisionFlags & kReportSizes) != 0) {
-            nop_8240E6D0("Road has %d vertices, resulting in a tree of depth %d.  This is too many (clamping to 6)",
-                         m_pointsPerCurve, m_levelCount);
+            rage_DebugLog("Road has %d vertices, resulting in a tree of depth %d.  This is too many (clamping to 6).",
+                          m_pointsPerCurve, m_levelCount);
         }
         m_levelCount = kMaxLevels;
     }
@@ -484,8 +484,8 @@ void phBoundRibbon::BuildSegments() {
     m_segmentCount = m_pointsPerCurve * 8 - 8;
     if (m_segmentCount > kMaxSegments) {
         if ((g_phCollisionFlags & kReportSizes) != 0) {
-            nop_8240E6D0("Road has %d vertices, resulting in %d segments.  This is too many (clamping to 64)",
-                         m_pointsPerCurve, m_segmentCount);
+            rage_DebugLog("Road has %d vertices, resulting in %d segments.  This is too many (clamping to 64).",
+                          m_pointsPerCurve, m_segmentCount);
         }
         m_segmentCount = kMaxSegments;
     }

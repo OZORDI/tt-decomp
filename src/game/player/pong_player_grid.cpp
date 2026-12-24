@@ -93,14 +93,14 @@ void pongSwingGrid::Clear() {
     m_unk354 = g_kFloatZero;
     m_unk350 = g_kFloatZero;
     m_offset = {};
-    m_unk390 = {};
-    m_unk3A0 = {};
+    m_stickOffset = {};
+    m_lastStickOffset = {};
     m_targetOffset = {};
-    m_unk380 = {};
-    m_unk3BC = 0;
+    m_movementLimit = {};
+    m_isServe = 0;
     g_swingSlotGridDefault = 0.001f;  // @ 0x8202D168
-    m_unk3CC = 0;
-    m_unk3C8 = 0;
+    m_kickPitchOffset = 0;
+    m_isNearEdge = 0;
 }
 
 /**
@@ -110,7 +110,7 @@ void pongSwingGrid::Clear() {
  * cell.
  */
 void pongSwingGrid::Initialize(uint8_t mode, uint8_t zone) {
-    m_unk3C0 = g_kFloatZero;
+    m_stickStep = g_kFloatZero;
     m_zone = zone;
     m_mode = mode;
     Clear();
@@ -122,15 +122,15 @@ void pongSwingGrid::Initialize(uint8_t mode, uint8_t zone) {
     InitializeEdges(3, 3, mode, 1);
     InitializeCells(3, 3, mode);
 
-    m_unk3BC = 0;
-    m_unk3CC = 0;
-    m_unk3C8 = 0;
-    m_unk3C4 = 0;
+    m_isServe = 0;
+    m_kickPitchOffset = 0;
+    m_isNearEdge = 0;
+    m_isMovingLeft = 0;
     m_column = 1;
     m_row = 1;
-    m_unk3C5 = 0;
-    m_unk3C6 = 0;
-    m_unk3C7 = 0;
+    m_isMovingRight = 0;
+    m_isMovingUp = 0;
+    m_isMovingDown = 0;
 }
 
 /**
@@ -259,8 +259,8 @@ void pongSwingGrid::ClampMovementToCourtBounds(float* delta) const {
         if (value < 0.0f)
             value = ClampToRange(limit + value, -kMaxStep, 0.0f);
     };
-    shorten(delta[0], m_unk380.x);
-    shorten(delta[2], m_unk380.z);
+    shorten(delta[0], m_movementLimit.x);
+    shorten(delta[2], m_movementLimit.z);
 }
 
 /** pongSwingGrid::Construct @ 0x8219CF90 | size: 0x160 (was game_CF90) */
@@ -282,7 +282,7 @@ pongSwingGrid* pongSwingGrid::Construct() {
         value = {};
     m_mode = 0;
     m_zone = 0;
-    m_unk3C8 = 0;
+    m_isNearEdge = 0;
     Initialize(0, 0);
     return this;
 }

@@ -5,6 +5,7 @@
 
 #include "pong_loading.hpp"
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/audio/pong_audio_manager.hpp"
@@ -41,11 +42,6 @@ static sysParam s_noLoadingAudio("noloadingaudio");     // @ 0x825D07E0
 
 namespace {
 
-enum {
-    MESSAGE_LOADING_ENTERED = 0x809,
-    MESSAGE_LOADING_LEFT = 0x80A,
-    MESSAGE_LOADING_DONE = 0x818,
-};
 const int kWaitForever = -1;
 const uint32_t kNoShadowBone = ~0u;
 
@@ -106,9 +102,9 @@ bool pongLoadingContext::OnDeactivate() {
 
 /** pongLoadingContext::LoadMovie @ 0x823078E0 | size: 0xA0 */
 void pongLoadingContext::LoadMovie(const char* name) {
-    rage_debugLog("Loading loading screen...");
+    rage_DebugLog("Loading loading screen...");
     m_pHud = CreateScreen<hudLoadingScreen>(name);
-    rage_debugLog("Loading screen loaded");
+    rage_DebugLog("Loading screen loaded");
 }
 
 /** pongLoadingContext::StartScreen @ 0x82307980 | size: 0x48 */
@@ -172,10 +168,10 @@ void pongLoadingContext::StopRenderThreadForLoading() {
 /** pongLoadingContext::BeginLoading @ 0x82307B28 | size: 0x208 */
 void pongLoadingContext::BeginLoading() {
     gdGameData* const gameData = g_pGameData;
-    gameData->m_unk42[0] = true;
-    gameData->m_unk42[1] = false;
+    gameData->m_bFarSideAtStart[0] = true;
+    gameData->m_bFarSideAtStart[1] = false;
     for (int i = 0; i < gdGameData::kMaxPlayers; ++i) {
-        gameData->m_unk40[i] = gameData->m_unk42[i];
+        gameData->m_bFarSide[i] = gameData->m_bFarSideAtStart[i];
     }
     StopRenderThreadForLoading();
     g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);
@@ -235,7 +231,7 @@ void pongLoadingContext::EndLoading() {
         }
         pongnet::PongNet::Get()->WaitForLoading();
     }
-    SendContextMessage(MESSAGE_LOADING_DONE, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kLoadingStateDone, kMessageTargetsUi, 0, 0);
 
     if (IsRenderThreadRunning()) {
         StopRenderThread();
@@ -256,7 +252,7 @@ void pongLoadingContext::LoadPlayers() {
         const int variation = g_pGameData->m_players[i].m_variation;
         const int character = g_pGameData->m_players[i].m_character;
         if (!IsCharacterLoaded(static_cast<PlayerManagerView*>(g_pPlayerMgr), i, character, variation, 0)) {
-            rage_debugLog("loading Player[%d] from game data: Character[%d], Variation[%d]", i, character, variation);
+            rage_DebugLog("loading Player[%d] from game data: Character[%d], Variation[%d]", i, character, variation);
             GetPlayerManager()->RequestPlayerLoad(i, character, variation, 0, true);
         }
     }
@@ -268,9 +264,9 @@ void pongLoadingContext::LoadLevel() {
     static_cast<lvlLevelMgr*>(g_pLevelMgr)->LoadLevel(g_pGameData->m_level);
     for (const PlayerView* const player : static_cast<PlayerManagerView*>(g_pPlayerMgr)->m_pPlayers) {
         if (player != nullptr) {
-            const PlayerView::Unk1C4::Model* const model = player->m_pUnk1C4->m_pModel;
+            const PlayerView::Unk1C4::Model* const model = player->m_creature->m_pModel;
             BindTextures(model != nullptr ? model->m_pDrawable : nullptr);
-            BindTextures(player->m_pUnk30->m_pDrawable);
+            BindTextures(player->m_pPaddle->m_pDrawable);
         }
     }
     BindTextures(reinterpret_cast<BallView*>(g_activeBallNodePtr)->m_pModel->m_pDrawable);
@@ -282,9 +278,9 @@ void pongLoadingContext::LoadLevel() {
 
 /** pongTrainingLoadingContext::LoadMovie @ 0x82308350 | size: 0xA8 */
 void pongTrainingLoadingContext::LoadMovie(const char* name) {
-    rage_debugLog("Loading training mode loading screen...");
+    rage_DebugLog("Loading training mode loading screen...");
     m_pHud = CreateScreen<hudTrainingLoadScreen>(name);
-    rage_debugLog("Loaded trainging mode loading screen");
+    rage_DebugLog("Loaded trainging mode loading screen");
 }
 
 /** pongTrainingLoadingContext::BeginLoading @ 0x823080D0 | size: 0x118 */
@@ -310,7 +306,7 @@ void pongTrainingLoadingContext::BeginLoading() {
 void pongTrainingLoadingContext::EndLoading() {
     PrepareLevel();
     m_pHud->PostReady(true);
-    SendContextMessage(MESSAGE_LOADING_DONE, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kLoadingStateDone, kMessageTargetsUi, 0, 0);
     if (IsRenderThreadRunning()) {
         StopRenderThread();
     }
@@ -350,19 +346,19 @@ void pongLoadingState::onEnterState(int previousState) {
     case GAME_STATE_INIT:
     case GAME_STATE_ATTRACT:
     case GAME_STATE_FRONTEND:
-        SendContextMessage(MESSAGE_LOADING_ENTERED, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kEnterLoadingState, kMessageTargetsUi, 0, 0);
         context->StartScreen();
         GetContextManager()->RequestPush(context);
         break;
     case GAME_STATE_GAME:
-        SendContextMessage(MESSAGE_LOADING_ENTERED, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kEnterLoadingState, kMessageTargetsUi, 0, 0);
         context->StartScreen();
         GetContextManager()->Push(context);
         break;
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("entered loading state from invalid state %s (%d)",
+        rage_DebugLog("entered loading state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -380,14 +376,14 @@ void pongLoadingState::onExitState(int nextState) {
             g_pControllerContext->Hide();
         }
         context->OnScreenLeft();
-        SendContextMessage(MESSAGE_LOADING_LEFT, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kExitLoadingState, kMessageTargetsUi, 0, 0);
         GetContextManager()->Pop();
         break;
     case GAME_STATE_DIALOG:
         context->OnDialogOpened();
         break;
     default:
-        rage_debugLog("exiting loading state to invalid state %s (%d)",
+        rage_DebugLog("exiting loading state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }

@@ -9,7 +9,7 @@
 #include "xam/winsock.h"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -155,10 +155,10 @@ bool netSocket::SendTo(const netAddress& address, const void* data, int size) {
     m_error = kNoError;
     if (!IsOpen()) {
         // The result is true in the original as well.
-        nop_8240E6D0("Attempt to send on an invalid socket");
+        rage_DebugLog("Attempt to send on an invalid socket");
     } else {
         if (address == m_address) {
-            nop_8240E6D0("Why am I sending a message to myself???");
+            rage_DebugLog("Why am I sending a message to myself???");
         }
         const SOCKADDR_IN to = ToSocketAddress(address);
         if (xsendto(m_handle, data, size, 0, &to, sizeof(to)) < 0) {
@@ -171,7 +171,7 @@ bool netSocket::SendTo(const netAddress& address, const void* data, int size) {
 int netSocket::ReceiveFrom(netAddress& from, void* buffer) {
     m_error = kNoError;
     if (!IsOpen()) {
-        nop_8240E6D0("Attempt to receive on an invalid socket");
+        rage_DebugLog("Attempt to receive on an invalid socket");
         return 0;
     }
     SOCKADDR_IN sender = {};
@@ -211,12 +211,12 @@ bool netHardware::StartNetwork() {
     }
     WSADATA data;
     if (xWSAStartup(kWinsockMinor << 8 | kWinsockMajor, &data) != 0) {
-        nop_8240E6D0("Couldn't find a usable WinSock DLL");
+        rage_DebugLog("Couldn't find a usable WinSock DLL");
         return false;
     }
     if ((data.wVersion & 0xFF) != kWinsockMajor || data.wVersion >> 8 != kWinsockMinor) {
         xWSACleanup();
-        nop_8240E6D0("Couldn't find a usable WinSock DLL (version=%x)", data.wVersion);
+        rage_DebugLog("Couldn't find a usable WinSock DLL (version=%x)", data.wVersion);
         return false;
     }
     m_state = kStarted;

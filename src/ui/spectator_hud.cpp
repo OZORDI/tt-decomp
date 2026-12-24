@@ -11,7 +11,7 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 /** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 
@@ -104,7 +104,7 @@ bool SpectatorHudItem::Parse(const char* token, int tokenSize, rage::fiAsciiToke
         return true;
     }
     if (isQuiet == 0) {
-        rage_debugLog("Unknown SpectatorHudItem token %s", token);
+        rage_DebugLog("Unknown SpectatorHudItem token %s", token);
     }
     return false;
 }
@@ -188,7 +188,7 @@ void SpectatorHudItemPage::Load(rage::fiAsciiTokenizer* tokenizer) {
         const int type = FindName(kItemTypeNames, token);
         if (type == -1) {
             if (strcmp(token, "}") != 0) {
-                rage_debugLog("undefined SpectatorHudItem %s", token);
+                rage_DebugLog("undefined SpectatorHudItem %s", token);
                 SkipBlock(tokenizer, token);
             }
             return;
@@ -242,7 +242,7 @@ void SpectatorHudItemPageMgr::Load() {
         tokenizer.GetToken(token, kTokenSize);
         const int page = FindName(kPageNames, token);
         if (page == -1) {
-            rage_debugLog("undefined SpectatorHudItemPage %s", token);
+            rage_DebugLog("undefined SpectatorHudItemPage %s", token);
             SkipBlock(&tokenizer, token);
             continue;
         }
@@ -276,12 +276,12 @@ void SpectatorHudItemPageMgr::Push(int page) {
 void SpectatorHudItemPageMgr::Apply() {
     if (m_depth != 0) {
         const SpectatorHudItemPage* const page = m_pStack[m_depth - 1];
-        rage_debugLog("Setting Current Spectator Hud Page %s",
+        rage_DebugLog("Setting Current Spectator Hud Page %s",
                       static_cast<uint32_t>(page->m_id) < SPECTATOR_PAGE_COUNT ? kPageNames[page->m_id]
                                                                            : "UndefinedPage");
         page->Apply();
     } else {
-        rage_debugLog("Empty Stack, Setting default settings");
+        rage_DebugLog("Empty Stack, Setting default settings");
         SpectatorHudItemPage().Apply();
     }
 }

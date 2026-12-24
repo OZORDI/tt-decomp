@@ -15,7 +15,7 @@
 #include "rage/network/rl_gamer.hpp"
 #include "rage/network/sn_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace {
 
@@ -62,7 +62,7 @@ void StoreRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live:
     }
     const auto value = isSet ? static_cast<int32_t>(row->m_values[valueIndex].m_value) : 0;
     if (setText != nullptr) {
-        nop_8240E6D0(isSet ? setText : notSetText, value);
+        rage_DebugLog(isSet ? setText : notSetText, value);
     }
     manager->m_gamers[gamerIndex].SetTotal(total, value);
 }
@@ -78,7 +78,7 @@ void AddRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live::L
     }
     const auto value = static_cast<int32_t>(row->m_values[valueIndex].m_value);
     totals[gamerIndex] += value;
-    nop_8240E6D0(text, manager->m_gamers[gamerIndex].GetName(), gamerIndex, value);
+    rage_DebugLog(text, manager->m_gamers[gamerIndex].GetName(), gamerIndex, value);
 }
 
 /**
@@ -86,7 +86,7 @@ void AddRowValue(pongLiveManager* manager, StatsRead read, int rowIndex, live::L
  * but it is only looked at while there is a gamer of the same number.
  */
 void StoreExhibitionStats(pongLiveManager* manager) {
-    nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler -- EXHIBITION STATS!");
+    rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler -- EXHIBITION STATS!");
 
     live::SkillRow skillA, skillB;
     live::ExhibitionRow yearlyWins, weeklyWins, yearlyLosses, weeklyLosses;
@@ -103,8 +103,8 @@ void StoreExhibitionStats(pongLiveManager* manager) {
         if (gamers[i].GetId().m_id == 0) {
             continue;
         }
-        nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on gamer: %s row: %d",
-                     gamers[i].GetName(), i);
+        rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler - Working on gamer: %s row: %d",
+                      gamers[i].GetName(), i);
         StoreRowValue(manager, pongLiveManager::kReadWeeklyLosses, i, &weeklyLosses, 1, &Gamer::Totals::m_weeklyLosses,
                       "pongLiveManager::StatsReaderNotifyHandler - valid row - weekly losses=%d",
                       "pongLiveManager::StatsReaderNotifyHandler - invalid row - weekly losses=0");
@@ -139,7 +139,7 @@ void StoreTournamentStats(pongLiveManager* manager) {
     live::InitRatingRow5(&weeklyWins4);
     live::InitSecondRatingRow4(&yearlyLosses);
     live::InitSecondRatingRow4(&weeklyLosses);
-    nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler -- TOURNAMENT STATS!");
+    rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler -- TOURNAMENT STATS!");
 
     int32_t weeklyWinTotals[pongLiveManager::kMaxGamers] = {};
     int32_t yearlyWinTotals[pongLiveManager::kMaxGamers] = {};
@@ -156,7 +156,7 @@ void StoreTournamentStats(pongLiveManager* manager) {
         if (gamers[i].GetId().m_id == 0) {
             continue;
         }
-        nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Working on Gamer: %s", gamers[i].GetName());
+        rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler - Working on Gamer: %s", gamers[i].GetName());
         AddRowValue(manager, pongLiveManager::kReadWeeklyWins8, i, &weeklyWins8, 1, weeklyWinTotals,
                     "pongLiveManager::StatsReaderNotifyHandler - (%s) - gameid=%d 8pWeekWins=%d");
         AddRowValue(manager, pongLiveManager::kReadYearlyWins8, i, &yearlyWins8, 1, yearlyWinTotals,
@@ -179,10 +179,10 @@ void StoreTournamentStats(pongLiveManager* manager) {
         gamers[i].SetTotal(&Gamer::Totals::m_weeklyWins, weeklyWinTotals[i]);
         gamers[i].SetTotal(&Gamer::Totals::m_yearlyWins, yearlyWinTotals[i]);
         // The original passes the name only.
-        nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Saving Totals for Gamer:%s wk_win=%d "
-                     "yr_win=%d wk_loss=%d yr_loss=%d",
-                     gamers[i].GetName(), weeklyWinTotals[i], yearlyWinTotals[i], weeklyLossTotals[i],
-                     yearlyLossTotals[i]);
+        rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler - Saving Totals for Gamer:%s wk_win=%d "
+                      "yr_win=%d wk_loss=%d yr_loss=%d",
+                      gamers[i].GetName(), weeklyWinTotals[i], yearlyWinTotals[i], weeklyLossTotals[i],
+                      yearlyLossTotals[i]);
     }
 }
 
@@ -245,5 +245,5 @@ void pongLiveManager::OnStatsRead(rage::rlStatsReader* reader, rage::rlStatsRead
         StoreTournamentStats(this);
     }
     PostGameMessage(msgUI::kStatsLoaded, pongnet::kEvent80, 0, nullptr);
-    nop_8240E6D0("pongLiveManager::StatsReaderNotifyHandler - Stats read complete");
+    rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler - Stats read complete");
 }

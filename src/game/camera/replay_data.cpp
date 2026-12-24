@@ -14,7 +14,7 @@
 #include "game/match/pong_message_ids.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
-extern uint8_t g_unk8260648C;                // @ 0x8260648C  samples are not blended
+extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
 extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
@@ -51,7 +51,7 @@ void BlendSamples(replayPlayerSample* pResult, float weight, const replayPlayerS
                   const replayPlayerSample& second) {
     const int32_t side = first.m_side;
     AnimFrame* const pPoses = g_pReplayMgr->m_poses[side];
-    if (g_unk8260648C) {
+    if (g_isReplayInterpolationDisabled) {
         const replayPlayerSample& nearest = weight < 0.5f ? first : second;
         SampleClip(side, nearest.m_frame, nearest.m_clip, &pPoses[0]);
         pResult->m_position = nearest.m_position;
@@ -125,11 +125,11 @@ pongLerpWords* replayNetTrack::Sample(float time) {
     if (pongLerpWords_FindNeighborIndices(&m_ring, time, &first, &second, &weight)) {
         const pongLerpWords& from = m_ring.At(first);
         const pongLerpWords& to = m_ring.At(second);
-        if (g_unk8260648C) {
+        if (g_isReplayInterpolationDisabled) {
             m_sample = weight < 0.5f ? from : to;
         } else {
             m_sample.m_strength = Mix(from.m_strength, to.m_strength, weight);
-            m_sample.m_unk08 = Mix(from.m_unk08, to.m_unk08, weight);
+            m_sample.m_timeSinceHit = Mix(from.m_timeSinceHit, to.m_timeSinceHit, weight);
             m_sample.m_time = Mix(from.m_time, to.m_time, weight);
         }
     }
@@ -157,7 +157,7 @@ replayJudgeSample* replayJudgeTrack::Sample(float time) {
                                           &weight)) {
         const replayJudgeSample& from = m_ring.At(first);
         const replayJudgeSample& to = m_ring.At(second);
-        if (!g_unk8260648C && from.m_pClip == to.m_pClip) {
+        if (!g_isReplayInterpolationDisabled && from.m_pClip == to.m_pClip) {
             m_sample.m_pClip = from.m_pClip;
             m_sample.m_clipTime = Mix(from.m_clipTime, to.m_clipTime, weight);
             m_sample.m_time = Mix(from.m_time, to.m_time, weight);

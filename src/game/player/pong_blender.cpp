@@ -13,6 +13,7 @@
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/player/player_char_data.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_bound_layout.hpp"
@@ -38,22 +39,21 @@ extern uint32_t g_messageSinkGroups[];         // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
 
 extern "C" void rage_free(void* memory);                          // @ 0x820C00C0
-extern void pongRecoveryState_Reset(void* recoveryState);         // @ 0x820DCD20 (was game_CD20)  stops a serve
+extern void pcrServeBlender_Reset(void* recoveryState);           // @ 0x820DCD20 (was game_CD20)  stops a serve
 extern void Vector_RotateY(float* vec, float angle);              // @ 0x8223AB70
 
 namespace {
 
 constexpr int      kSwingCategories = 14;
-constexpr uint16_t kMessagePointOver = 0x4805;  // counts one more play of the clip after a point
 constexpr float    kFrameTime = 1.0f / 30.0f;   // @ 0x82079BB8
 constexpr float    kPi = 3.14159274f;           // @ 0x82079B30
 
-AnimFrame* FrameAt(pongPlayerState* blender, uint32_t offset) {
+AnimFrame* FrameAt(pongBlender* blender, uint32_t offset) {
     return reinterpret_cast<AnimFrame*>(reinterpret_cast<uint8_t*>(blender) + offset);
 }
 
-pcrFaceAnimBlender* FaceBlender(const pongPlayerState* blender) {
-    return GuestPtr<pcrFaceAnimBlender>(blender->m_unk084);
+pcrFaceAnimBlender* FaceBlender(const pongBlender* blender) {
+    return GuestPtr<pcrFaceAnimBlender>(blender->m_faceBlender);
 }
 
 void ClearUsedCategories(int32_t playerIndex) {
@@ -68,7 +68,7 @@ float BallRadius() {
     return rage::phInst_GetBound(ball)->m_radiusAboutCentroid;
 }
 
-const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
+const gdCrAttachmentData* BallAttachment(const pongBlender* blender) {
     return GetPlayerCharData(blender->PlayerIndex()).m_pCreature->m_attachments[gdCrData::ATTACHMENT_BALL];
 }
 
@@ -77,13 +77,13 @@ const gdCrAttachmentData* BallAttachment(const pongPlayerState* blender) {
 // ── Set-up ──────────────────────────────────────────────────────────────────
 
 /** pongBlender::~pongBlender @ 0x820CB960 | size: 0xE0. Only the four frames of animation have to be destroyed. */
-static void DestroyFrames(pongPlayerState* blender) {
+static void DestroyFrames(pongBlender* blender) {
     for (uint32_t offset = 0x50; offset >= 0x20; offset -= 0x10)
         FrameAt(blender, offset)->AnimFrame::~AnimFrame();
 }
 
 /** pongBlender_Destroy @ 0x820CB910 | size: 0x50 [vtable slot 0]. The entry of the base at +0x04 is 0x820CEB70. */
-pongPlayerState* pongBlender_Destroy(pongPlayerState* blender, int flags) {
+pongBlender* pongBlender_Destroy(pongBlender* blender, int flags) {
     DestroyFrames(blender);
     if (flags & 1)
         rage_free(blender);
@@ -91,23 +91,23 @@ pongPlayerState* pongBlender_Destroy(pongPlayerState* blender, int flags) {
 }
 
 /** pongBlender_SetPlayerIndex @ 0x820CBA40 | size: 0x188 (was game_BA40). Also starts listening to messages. */
-void pongBlender_SetPlayerIndex(pongPlayerState* blender, int32_t playerIndex) {
+void pongBlender_SetPlayerIndex(pongBlender* blender, int32_t playerIndex) {
     FieldAt<int32_t>(blender, 0x08) = playerIndex;
-    if (blender->m_pRecoveryState)
-        blender->m_pRecoveryState->m_playerIndex = playerIndex;
+    if (blender->m_pServeBlender)
+        blender->m_pServeBlender->m_playerIndex = playerIndex;
     if (pcrFaceAnimBlender* face = FaceBlender(blender))
         face->m_playerIndex = playerIndex;
     if (blender->m_pSwingBlender)
         blender->m_pSwingBlender->m_playerIndex = playerIndex;
-    for (pcrSwingSolver* solver : blender->m_pSwingSlots) {
+    for (pcrSwingSolver* solver : blender->m_pSwingSolvers) {
         if (solver)
             solver->m_playerIndex = playerIndex;
     }
-    if (blender->m_pAnimState)
-        blender->m_pAnimState->m_playerIndex = playerIndex;
+    if (blender->m_pJunkSwingBlender)
+        blender->m_pJunkSwingBlender->m_playerIndex = playerIndex;
 
-    if (blender->m_pCreatureState2) {
-        blender->m_pCreatureState2->SetPlayerIndex(playerIndex);
+    if (blender->m_pPostPointBlender) {
+        blender->m_pPostPointBlender->SetPlayerIndex(playerIndex);
 
         void* const sink = reinterpret_cast<uint8_t*>(blender) + 4;  // the second base
         bool isRegistered = false;
@@ -124,28 +124,28 @@ void pongBlender_SetPlayerIndex(pongPlayerState* blender, int32_t playerIndex) {
             ++g_messageSinkCount;
         }
     }
-    blender->m_pCreatureState->SetPlayerIndex(playerIndex);
+    blender->m_pEmoteBlender->SetPlayerIndex(playerIndex);
 }
 
 /** pongBlender_OnMessage @ 0x820CD3B8 | size: 0xB0 */
 void pongBlender_OnMessage(void* sink, const uint16_t* message) {
-    pongPlayerState* blender = reinterpret_cast<pongPlayerState*>(static_cast<uint8_t*>(sink) - 4);
-    if (!blender->m_pCreatureState2 || *message != kMessagePointOver)
+    pongBlender* blender = reinterpret_cast<pongBlender*>(static_cast<uint8_t*>(sink) - 4);
+    if (!blender->m_pPostPointBlender || *message != msgInline::kEnterMiniEmote)
         return;
-    if (blender->m_pCreatureState2->IsStopped())
+    if (blender->m_pPostPointBlender->IsStopped())
         return;
     if (blender->PlayerIndex() != FieldAt<int32_t>(g_pPostPointMgr, 0x08))
         return;
-    const int32_t index = blender->m_pCreatureState2->m_activeEmote;
+    const int32_t index = blender->m_pPostPointBlender->m_activeEmote;
     if (index >= 0)
-        ++blender->m_pCreatureState2->m_playCounts[index];
+        ++blender->m_pPostPointBlender->m_playCounts[index];
 }
 
 /** pongBlender_Reset @ 0x820CBBC8 | size: 0x350 (was LocomotionStateAnim_BBC8_g) */
-void pongBlender_Reset(pongPlayerState* blender) {
-    blender->m_pSwingSubState = nullptr;
+void pongBlender_Reset(pongBlender* blender) {
+    blender->m_pSelectedSolver = nullptr;
     FieldAt<uint8_t>(blender, 0x14) = 0;
-    for (pcrSwingSolver* solver : blender->m_pSwingSlots) {
+    for (pcrSwingSolver* solver : blender->m_pSwingSolvers) {
         if (solver) {
             solver->m_plan.Clear();
             solver->m_targetPosition = {};
@@ -153,21 +153,21 @@ void pongBlender_Reset(pongPlayerState* blender) {
     }
     if (blender->m_pSwingBlender)
         blender->m_pSwingBlender->Stop();
-    if (blender->m_pRecoveryState)
-        pongRecoveryState_Reset(blender->m_pRecoveryState);
-    if (blender->m_pAnimState)
-        blender->m_pAnimState->Reset();
-    if (blender->m_pCreatureState2)
-        blender->m_pCreatureState2->Reset();
+    if (blender->m_pServeBlender)
+        pcrServeBlender_Reset(blender->m_pServeBlender);
+    if (blender->m_pJunkSwingBlender)
+        blender->m_pJunkSwingBlender->Reset();
+    if (blender->m_pPostPointBlender)
+        blender->m_pPostPointBlender->Reset();
     if (pcrFaceAnimBlender* face = FaceBlender(blender))
         face->Reset();
-    blender->m_pCreatureState->Reset();
+    blender->m_pEmoteBlender->Reset();
     if (blender->m_pLocomotion)
         blender->m_pLocomotion->Start(1, MatchSlots()->GetPlayerMatrix(blender->PlayerIndex()), 0);
 
-    AnimSkeleton* const skeleton = static_cast<AnimSkeleton*>(blender->m_pParent);
+    AnimSkeleton* const skeleton = static_cast<AnimSkeleton*>(blender->m_pSkeleton);
     AnimFrame* const frame = FrameAt(blender, 0x40);
-    blender->m_animTimer = -1.0f;
+    blender->m_blendWeight = -1.0f;
     FieldAt<uint8_t>(blender, 0x13) = 0;
     AnimSkeleton_ApplyFrame(skeleton, frame);
     AnimFrame_SetPose(frame, kAnimDofMoverTranslation, kAnimDofMoverRotation, 0, &g_identityQuatPose);
@@ -176,36 +176,37 @@ void pongBlender_Reset(pongPlayerState* blender) {
 }
 
 /** pongBlender_PrepareServe @ 0x820CE2B8 | size: 0xC8 (was game_E2B8) */
-void pongBlender_PrepareServe(pongPlayerState* blender) {
+void pongBlender_PrepareServe(pongBlender* blender) {
     FieldAt<uint8_t>(blender, 0x13) = 1;
     blender->m_pLocomotion->Start(0, nullptr, 0);
-    blender->m_pAnimState->Reset();
+    blender->m_pJunkSwingBlender->Reset();
     blender->m_pSwingBlender->Stop();
 }
 
 // ── Swings ──────────────────────────────────────────────────────────────────
 
 /** pongBlender_MustQueueSwing @ 0x820CC2C0 | size: 0x108 (was game_C2C0). Only for players at a controller. */
-bool pongBlender_MustQueueSwing(const pongPlayerState* blender, const SwingPlan* plan) {
+bool pongBlender_MustQueueSwing(const pongBlender* blender, const SwingPlan* plan) {
     if (g_optionNoDeferredSwings.IsSet())
         return false;
-    if (MatchSlots()->m_controlModes[blender->PlayerIndex()] != 1 || (plan->m_flags & SwingPlan::kAbort))
+    if (MatchSlots()->m_controlModes[blender->PlayerIndex()] != gdGameData::CONTROL_HUMAN
+            || (plan->m_flags & SwingPlan::kAbort))
         return false;
     if (!plan->HasSnapshot())
         return true;
-    return !(plan->m_flags & (SwingPlan::kMiss | SwingPlan::kUnk01)) && plan->m_timeUntilStart > 0.0f;
+    return !(plan->m_flags & (SwingPlan::kMiss | SwingPlan::kNear)) && plan->m_timeUntilStart > 0.0f;
 }
 
 /** pongBlender_StartSwing @ 0x820CE170 | size: 0x148 (was game_E170). Starts the swing of the chosen solver. */
-void pongBlender_StartSwing(pongPlayerState* blender) {
-    pcrSwingSolver* const solver = blender->m_pSwingSubState;
+void pongBlender_StartSwing(pongBlender* blender) {
+    pcrSwingSolver* const solver = blender->m_pSelectedSolver;
     solver->FudgeBall();
     ShotEntry(blender->PlayerIndex())->m_hitZone = solver->m_plan.m_hitZone;
     blender->m_pSwingBlender->Start(&solver->m_plan, &solver->m_targetPosition);
 
     if (pcrFaceAnimBlender* face = FaceBlender(blender)) {
         uint8_t flags = 0;
-        if (solver->m_unk178)
+        if (solver->m_acceptsAnySet)
             flags |= pcrFaceAnimBlender::kItz;
         if (solver->m_unk179)
             flags |= pcrFaceAnimBlender::kSoftshot;
@@ -225,15 +226,15 @@ void pongBlender_StartSwing(pongPlayerState* blender) {
  * contact comes earlier than in the clips. For a serve that of its clip. Turned
  * round for the player on the far side.
  */
-vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
+vec3* pongBlender_GetPaddleVelocity(vec3* out, pongBlender* blender) {
     out->x = out->y = out->z = 0.0f;
     const pcrSwingBlender* swing = blender->m_pSwingBlender;
     const bool isSwinging = swing && swing->IsRunning();
-    if (!isSwinging && !blender->IsRecovering())
+    if (!isSwinging && !blender->IsServing())
         return out;
 
     if (isSwinging) {
-        const SwingPlan& plan = blender->m_pSwingSubState->m_plan;
+        const SwingPlan& plan = blender->m_pSelectedSolver->m_plan;
         vec3 velocity = plan.m_clips.m_postHitPaddleVelocity;
         if (plan.m_timeUntilStart >= 0.0f && !swing->m_hasAnticipation) {
             const float speed = static_cast<float>(plan.m_contactFrame) * kFrameTime
@@ -244,10 +245,10 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
             velocity._pad *= speed;
         }
         *out = velocity;
-    } else if (blender->IsRecovering()) {
-        const pongRecoveryState* serve = blender->m_pRecoveryState;
+    } else if (blender->IsServing()) {
+        const pcrServeBlenderLayout* serve = blender->m_pServeBlender;
         const void* clip = GuestPtr<void>(
-            ReadGuestPtr<uint32_t>(serve->m_pFollowAction, 0x2C)[serve->m_transformIndex]);
+            ReadGuestPtr<uint32_t>(serve->m_pServe, 0x2C)[serve->m_blend]);
         if (clip) {
             *out = FieldAt<vec3>(clip, 0x50);
         } else {
@@ -256,7 +257,7 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
             *out = none;
         }
     }
-    if (!MatchSlots()->m_unk40[blender->PlayerIndex()])
+    if (!MatchSlots()->m_bFarSide[blender->PlayerIndex()])
         Vector_RotateY(&out->x, kPi);
     return out;
 }
@@ -264,21 +265,21 @@ vec3* pongBlender_GetPaddleVelocity(vec3* out, pongPlayerState* blender) {
 // ── Frames ──────────────────────────────────────────────────────────────────
 
 /** pongBlender_BlendFrame @ 0x820CC5A8 | size: 0xD0 (was game_C5A8). The timer goes from 0 to 1 and then to -1. */
-AnimFrame* pongBlender_BlendFrame(pongPlayerState* blender, const AnimFrame* frame) {
+AnimFrame* pongBlender_BlendFrame(pongBlender* blender, const AnimFrame* frame) {
     AnimFrame* const result = FrameAt(blender, 0x50);
     AnimFrame_Blend(result, FrameAt(blender, 0x40), nullptr, nullptr, nullptr, 0.0f, AnimDof_CopyCallback, 0);
-    float weight = blender->m_animTimer >= 0.0f ? blender->m_animTimer : 0.0f;
+    float weight = blender->m_blendWeight >= 0.0f ? blender->m_blendWeight : 0.0f;
     weight = weight - 1.0f >= 0.0f ? 1.0f : weight;
     AnimFrame_Blend(result, frame, nullptr, nullptr, nullptr, weight, AnimDof_BlendCallback, 0);
 
-    blender->m_animTimer += g_cm_frameTime;
-    if (blender->m_animTimer > 1.0f)
-        blender->m_animTimer = -1.0f;
+    blender->m_blendWeight += g_cm_frameTime;
+    if (blender->m_blendWeight > 1.0f)
+        blender->m_blendWeight = -1.0f;
     return result;
 }
 
 /** pongBlender_IsPlayingAlternative @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
-int pongBlender_IsPlayingAlternative(pongPlayerState* blender) {
+int pongBlender_IsPlayingAlternative(pongBlender* blender) {
     if (blender->m_movementWeight > 0.0f || blender->m_movementWeight != blender->m_movementWeight) {
         const pongLocomotionController* const locomotion = blender->m_pLocomotion;
         if (locomotion->m_isEnabled) {
@@ -295,8 +296,8 @@ int pongBlender_IsPlayingAlternative(pongPlayerState* blender) {
  * The attachment is made for a ball of the normal size; a larger one is moved
  * along the first axis of the hand by what its radius has grown.
  */
-void pongBlender_GetHeldBallMatrix(pongPlayerState* blender, phMat44* outMatrix) {
-    const AnimSkeleton* skeleton = static_cast<const AnimSkeleton*>(blender->m_pParent);
+void pongBlender_GetHeldBallMatrix(pongBlender* blender, phMat44* outMatrix) {
+    const AnimSkeleton* skeleton = static_cast<const AnimSkeleton*>(blender->m_pSkeleton);
     phMat44 hand;
     BallAttachment(blender)->GetBoneMatrix(&hand, skeleton);
     BallAttachment(blender)->GetPropMatrix(outMatrix, skeleton);

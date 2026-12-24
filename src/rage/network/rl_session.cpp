@@ -42,7 +42,7 @@ rlSession::~rlSession() { Shutdown(); }
 /** rlSession::Shutdown @ 0x8236D6F0 | size: 0x68 */
 void rlSession::Shutdown() {
     if (IsPending()) {
-        nop_8240E6D0("Shutdown() called while operation is pending");
+        rage_DebugLog("Shutdown() called while operation is pending");
     }
     Reset();
 }
@@ -59,17 +59,17 @@ XOVERLAPPED* rlSession::PrepareOverlapped() {
 /** rlSession::HostOnline @ 0x8236D758 | size: 0x1A8 */
 bool rlSession::HostOnline(const rlGamer* owner, int32_t type, int32_t publicSlots, int32_t privateSlots,
                            const rlSchema* attributes, uint32_t flags) {
-    nop_8240E6D0("Gamer:\"%s\" - creating session as host...", owner->GetName());
+    rage_DebugLog("Gamer:\"%s\" - creating session as host...", owner->GetName());
     if (IsPending()) {
-        nop_8240E6D0("Attempt to create a session while another operation is pending");
+        rage_DebugLog("Attempt to create a session while another operation is pending");
         return false;
     }
     if (!owner->IsOnline() && type != kSystemLink) {
-        nop_8240E6D0("Cannot create session - owner:\"%s\" is not online", owner->GetName());
+        rage_DebugLog("Cannot create session - owner:\"%s\" is not online", owner->GetName());
         return false;
     }
     if (!Configure(owner, type, publicSlots, privateSlots, attributes, flags, 0)) {
-        nop_8240E6D0("Error configuring session");
+        rage_DebugLog("Error configuring session");
         return false;
     }
     m_pOwner = owner;
@@ -86,13 +86,13 @@ bool rlSession::HostOnline(const rlGamer* owner, int32_t type, int32_t publicSlo
 /** rlSession::GuestOnline @ 0x8236D900 | size: 0x1B4 */
 bool rlSession::GuestOnline(const rlGamer* owner, int32_t type, const rlSessionInfo* info, uint32_t flags,
                             bool isRanked) {
-    nop_8240E6D0("Gamer:\"%s\" - creating of session as guest...", owner->GetName());
+    rage_DebugLog("Gamer:\"%s\" - creating of session as guest...", owner->GetName());
     if (IsPending()) {
-        nop_8240E6D0("Attempt to create a session while another operation is pending");
+        rage_DebugLog("Attempt to create a session while another operation is pending");
         return false;
     }
     if (!owner->IsOnline() && type != kSystemLink) {
-        nop_8240E6D0("Cannot create session - owner:\"%s\" is not online", owner->GetName());
+        rage_DebugLog("Cannot create session - owner:\"%s\" is not online", owner->GetName());
         return false;
     }
     m_info = *info;
@@ -111,26 +111,26 @@ bool rlSession::GuestOnline(const rlGamer* owner, int32_t type, const rlSessionI
 
 /** rlSession::Resolve @ 0x8236DAB8 | size: 0x2AC */
 bool rlSession::Resolve(const Config* config) {
-    nop_8240E6D0("Resolving session:0x%I64x as guest...", m_info.m_session.sessionID);
+    rage_DebugLog("Resolving session:0x%I64x as guest...", m_info.m_session.sessionID);
     if (!IsIdle()) {
-        nop_8240E6D0("Attempt to resolve a non-idle session");
+        rage_DebugLog("Attempt to resolve a non-idle session");
         return false;
     }
     if (GetMemberCount() != 0) {
-        nop_8240E6D0("Cannot resolve a session that already has members");
+        rage_DebugLog("Cannot resolve a session that already has members");
         return false;
     }
     if (!IsOwnerReady()) {
-        nop_8240E6D0("Cannot resolve session - owner:\"%s\" is not online", m_pOwner->GetName());
+        rage_DebugLog("Cannot resolve session - owner:\"%s\" is not online", m_pOwner->GetName());
         return false;
     }
     if (config->m_attributes.HasNilFields()) {
-        nop_8240E6D0("Cannot resolve a session with a schema that contains nil fields");
+        rage_DebugLog("Cannot resolve a session with a schema that contains nil fields");
         return false;
     }
     if (!Configure(m_pOwner, config->m_type, config->m_publicSlots, config->m_privateSlots,
                    &config->m_attributes, config->m_flags, config->m_arbitrationNonce)) {
-        nop_8240E6D0("Error re-configuring session");
+        rage_DebugLog("Error re-configuring session");
         return false;
     }
     XOVERLAPPED* overlapped = PrepareOverlapped();
@@ -148,17 +148,17 @@ bool rlSession::Resolve(const Config* config) {
 
 /** rlSession::HostOffline @ 0x8236DD68 | size: 0x194 */
 bool rlSession::HostOffline(const rlGamer* owner, const rlSchema* attributes, uint32_t flags) {
-    nop_8240E6D0("Gamer:\"%s\" - creating offline session...", owner->GetName());
+    rage_DebugLog("Gamer:\"%s\" - creating offline session...", owner->GetName());
     if (IsPending()) {
-        nop_8240E6D0("Attempt to create a session while another operation is pending");
+        rage_DebugLog("Attempt to create a session while another operation is pending");
         return false;
     }
     if (!owner->IsSignedIn()) {
-        nop_8240E6D0("Cannot create session - gamer:\"%s\" is not signed in", owner->GetName());
+        rage_DebugLog("Cannot create session - gamer:\"%s\" is not signed in", owner->GetName());
         return false;
     }
     if (!Configure(owner, kOffline, 1, 0, attributes, flags, 0)) {
-        nop_8240E6D0("Error configuring session");
+        rage_DebugLog("Error configuring session");
         return false;
     }
     m_pOwner = owner;
@@ -203,7 +203,7 @@ bool rlSession::RecreateWithFlags(uint32_t flags, const rlSessionInfo* info, uin
     members.InitAll(*this);
     if (!LeaveGamers(m_handle, members.m_localIndices, members.m_remoteIds, members.m_localCount,
                      members.m_remoteCount)) {
-        nop_8240E6D0("Error leaving gamers from session");
+        rage_DebugLog("Error leaving gamers from session");
         return false;
     }
     CheckSessionResult("XSessionModify()", XSessionModify(m_handle, m_createFlags, 0, 0, nullptr));
@@ -211,7 +211,7 @@ bool rlSession::RecreateWithFlags(uint32_t flags, const rlSessionInfo* info, uin
     if (!Configure(m_pOwner, m_config.m_type, m_config.m_publicSlots, m_config.m_privateSlots,
                    &m_config.m_attributes, (m_config.m_flags & ~kChangeableFlags) | flags,
                    arbitrationNonce)) {
-        nop_8240E6D0("Error configuring session");
+        rage_DebugLog("Error configuring session");
         return false;
     }
     const uint32_t createFlags = GetCreateFlags();
@@ -225,7 +225,7 @@ bool rlSession::RecreateWithFlags(uint32_t flags, const rlSessionInfo* info, uin
     }
     if (!JoinGamers(m_handle, members.m_localIndices, members.m_remoteIds, members.m_pIsLocalPrivate,
                     members.m_pIsRemotePrivate, members.m_localCount, members.m_remoteCount)) {
-        nop_8240E6D0("Error joining gamers to session");
+        rage_DebugLog("Error joining gamers to session");
         return false;
     }
     m_createFlags = createFlags;
@@ -236,28 +236,28 @@ bool rlSession::RecreateWithFlags(uint32_t flags, const rlSessionInfo* info, uin
 bool rlSession::CanChangeFlags(uint32_t flags, const rlSessionInfo* info) const {
     const bool isModifiable = (flags & kModifiableFlags) == flags;
     if (!Exists()) {
-        nop_8240E6D0("Attempt to change presence on a non-existent session");
+        rage_DebugLog("Attempt to change presence on a non-existent session");
         return false;
     }
     if (IsPending()) {
-        nop_8240E6D0("Attempt to change presence on a session while another operation is pending");
+        rage_DebugLog("Attempt to change presence on a session while another operation is pending");
         return false;
     }
     if (!IsIdle() && !isModifiable) {
-        nop_8240E6D0("Certain flags cannot be changed when the session is in progress");
+        rage_DebugLog("Certain flags cannot be changed when the session is in progress");
         return false;
     }
     if (!m_isHost && info == nullptr) {
-        nop_8240E6D0("Attempt to change presence on a guest session with an invalid session descriptor");
+        rage_DebugLog("Attempt to change presence on a guest session with an invalid session descriptor");
         return false;
     }
     if (!IsOwnerReady()) {
-        nop_8240E6D0("Cannot change flags - owner:\"%s\" is not online", m_pOwner->GetName());
+        rage_DebugLog("Cannot change flags - owner:\"%s\" is not online", m_pOwner->GetName());
         return false;
     }
     // The original has another message for the second case, but a mistake keeps it from being used.
     if (!isModifiable && (!IsIdle() || (m_isArbitrated && m_startCount != 0))) {
-        nop_8240E6D0("These flags:0x%08x can only be changed on an idle session", flags);
+        rage_DebugLog("These flags:0x%08x can only be changed on an idle session", flags);
         return false;
     }
     return true;
@@ -265,7 +265,7 @@ bool rlSession::CanChangeFlags(uint32_t flags, const rlSessionInfo* info) const 
 
 /** rlSession::ChangeFlags @ 0x8236DF00 | size: 0x530 */
 bool rlSession::ChangeFlags(uint32_t flags, const rlSessionInfo* info, uint64_t arbitrationNonce) {
-    nop_8240E6D0("Changing flags for session:0x%I64x...", m_info.m_session.sessionID);
+    rage_DebugLog("Changing flags for session:0x%I64x...", m_info.m_session.sessionID);
     flags &= kChangeableFlags;
     if (CanChangeFlags(flags, info)) {
         const bool hasSucceeded = (flags & kModifiableFlags) == flags
@@ -289,22 +289,22 @@ bool rlSession::ChangeFlags(uint32_t flags, const rlSessionInfo* info, uint64_t 
 /** rlSession::Migrate @ 0x8236E430 | size: 0x188 */
 bool rlSession::Migrate(const rlSessionInfo* info, uint64_t arbitrationNonce) {
     if (!Exists()) {
-        nop_8240E6D0("Attempt to migrate a non-existent session");
+        rage_DebugLog("Attempt to migrate a non-existent session");
         return false;
     }
     if (IsPending()) {
-        nop_8240E6D0("Attempt to migrate while another operation is pending");
+        rage_DebugLog("Attempt to migrate while another operation is pending");
         return false;
     }
     if (!IsOwnerReady()) {
-        nop_8240E6D0("Cannot migrate session - owner:\"%s\" is not online", m_pOwner->GetName());
+        rage_DebugLog("Cannot migrate session - owner:\"%s\" is not online", m_pOwner->GetName());
         return false;
     }
     if (info != nullptr) {
-        nop_8240E6D0("Migrating session from:0x%I64x to:0x%I64x...", m_info.m_session.sessionID,
-                     info->m_session.sessionID);
+        rage_DebugLog("Migrating session from:0x%I64x to:0x%I64x...", m_info.m_session.sessionID,
+                      info->m_session.sessionID);
     } else {
-        nop_8240E6D0("Acquiring host for session:0x%I64x...", m_info.m_session.sessionID);
+        rage_DebugLog("Acquiring host for session:0x%I64x...", m_info.m_session.sessionID);
     }
     m_migrateWorker.Reset();
     m_migrateWorker.m_pSession = this;
@@ -328,30 +328,30 @@ bool rlSession::CanStart() const {
 
 /** rlSession::Start @ 0x8236E6C0 | size: 0x25C */
 bool rlSession::Start() {
-    nop_8240E6D0("Starting session:0x%I64x...", m_info.m_session.sessionID);
+    rage_DebugLog("Starting session:0x%I64x...", m_info.m_session.sessionID);
     if (!IsIdle()) {
-        nop_8240E6D0("Attempt to start a non-idle session");
+        rage_DebugLog("Attempt to start a non-idle session");
         return false;
     }
     if (!IsOwnerReady()) {
-        nop_8240E6D0("Cannot start session - owner:\"%s\" is not online", m_pOwner->GetName());
+        rage_DebugLog("Cannot start session - owner:\"%s\" is not online", m_pOwner->GetName());
         return false;
     }
     if (m_isRanked) {
         if (!m_isRegistered) {
-            nop_8240E6D0("Attempt to start a ranked session before registering for arbitration");
+            rage_DebugLog("Attempt to start a ranked session before registering for arbitration");
             return false;
         }
         if (m_startCount != 0) {
-            nop_8240E6D0("Attempt to re-start a ranked session");
+            rage_DebugLog("Attempt to re-start a ranked session");
             return false;
         }
     } else if (m_isArbitrated && !m_isRegistered) {
-        nop_8240E6D0("Attempt to start an arbitrated session before registering for arbitration");
+        rage_DebugLog("Attempt to start an arbitrated session before registering for arbitration");
         return false;
     }
     if (!CanStart()) {
-        nop_8240E6D0("Cannot start session");
+        rage_DebugLog("Cannot start session");
         return false;
     }
     XOVERLAPPED* overlapped = PrepareOverlapped();
@@ -364,13 +364,13 @@ bool rlSession::Start() {
 
 /** rlSession::End @ 0x8236E920 | size: 0x198 */
 bool rlSession::End() {
-    nop_8240E6D0("Ending session:0x%I64x...", m_info.m_session.sessionID);
+    rage_DebugLog("Ending session:0x%I64x...", m_info.m_session.sessionID);
     if (IsPending()) {
-        nop_8240E6D0("Attempt to end a session while another operation is pending");
+        rage_DebugLog("Attempt to end a session while another operation is pending");
         return false;
     }
     if (!IsInProgress()) {
-        nop_8240E6D0("Cannot end session - not in progress");
+        rage_DebugLog("Cannot end session - not in progress");
         return false;
     }
     if (m_arbitratedHandle != 0 && m_arbitratedHandle != m_handle) {
@@ -386,7 +386,7 @@ bool rlSession::End() {
 
 /** rlSession::Destroy @ 0x8236EAB8 | size: 0x1DC */
 bool rlSession::Destroy() {
-    nop_8240E6D0("Destroying session:0x%I64x...", m_info.m_session.sessionID);
+    rage_DebugLog("Destroying session:0x%I64x...", m_info.m_session.sessionID);
     while (GetMemberCount() > 0) {
         RemoveMember(GetMember(0)->m_id);
     }
@@ -422,26 +422,26 @@ void rlSession::Cancel() {
 
 /** rlSession::RegisterForArbitration @ 0x8236EFE0 | size: 0x254 */
 bool rlSession::RegisterForArbitration() {
-    nop_8240E6D0("Registering session:0x%I64x for arbitration with key:0x%I64x...", m_info.m_session.sessionID,
-                 m_config.m_arbitrationNonce);
+    rage_DebugLog("Registering session:0x%I64x for arbitration with key:0x%I64x...", m_info.m_session.sessionID,
+                  m_config.m_arbitrationNonce);
     if (IsPending()) {
-        nop_8240E6D0("Attempt to register for arbitration while another operation is pending");
+        rage_DebugLog("Attempt to register for arbitration while another operation is pending");
         return false;
     }
     if (!IsIdle()) {
-        nop_8240E6D0("Cannot register for arbitration - session must be idle.");
+        rage_DebugLog("Cannot register for arbitration - session must be idle.");
         return false;
     }
     if (!IsOwnerReady()) {
-        nop_8240E6D0("Cannot register for arbitration - owner:\"%s\" is not online", m_pOwner->GetName());
+        rage_DebugLog("Cannot register for arbitration - owner:\"%s\" is not online", m_pOwner->GetName());
         return false;
     }
     if (!m_isArbitrated) {
-        nop_8240E6D0("Cannot register for arbitration - session is not arbitrated.");
+        rage_DebugLog("Cannot register for arbitration - session is not arbitrated.");
         return false;
     }
     if (m_startCount != 0) {
-        nop_8240E6D0("Cannot register for arbitration - session has already started.");
+        rage_DebugLog("Cannot register for arbitration - session has already started.");
         return false;
     }
     m_isRegistered = 0;
@@ -545,9 +545,9 @@ void rlSession::FinishLeave() {
     for (int i = 0; i < count; ++i) {
         const Member* member = GetMember(i);
         if (member->m_status == Member::kLeaving) {
-            nop_8240E6D0("%s gamer:\"%s\" left session:0x%I64x",
-                         GetLocationName(member->m_location == Member::kLocal), member->m_id.m_name,
-                         m_info.m_session.sessionID);
+            rage_DebugLog("%s gamer:\"%s\" left session:0x%I64x",
+                          GetLocationName(member->m_location == Member::kLocal), member->m_id.m_name,
+                          m_info.m_session.sessionID);
             RemoveMember(member->m_id);
             --i;
             --count;
@@ -567,17 +567,17 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
 
     switch (m_operation) {
     case kCreatingHost:
-        nop_8240E6D0("Host create session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Host create session:0x%08I64x %s", id, resultName);
         FinishCreate(hasSucceeded);
         code = choose(kHostCreated, kHostCreateFailed);
         break;
     case kCreatingGuest:
-        nop_8240E6D0("Guest create session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Guest create session:0x%08I64x %s", id, resultName);
         FinishCreate(hasSucceeded);
         code = choose(kGuestCreated, kGuestCreateFailed);
         break;
     case kResolving:
-        nop_8240E6D0("Resolve of session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Resolve of session:0x%08I64x %s", id, resultName);
         m_operation = m_state;
         if (m_isArbitrated && m_arbitratedHandle == 0) {
             m_arbitratedHandle = m_handle;
@@ -585,7 +585,7 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
         code = choose(kResolved, kResolveFailed);
         break;
     case kCreatingOffline:
-        nop_8240E6D0("Offline create session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Offline create session:0x%08I64x %s", id, resultName);
         SetState(hasSucceeded ? kIdle : kNone);
         if (!hasSucceeded && m_handle != 0) {
             XSessionDelete(m_handle, nullptr);
@@ -595,7 +595,7 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
         code = choose(kOfflineCreated, kOfflineCreateFailed);
         break;
     case kChangingFlags:
-        nop_8240E6D0("Change flags for session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Change flags for session:0x%08I64x %s", id, resultName);
         m_operation = m_state;
         if (hasSucceeded) {
             AnswerProbes();
@@ -604,7 +604,7 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
         break;
     case kDestroying:
         if (!hasSucceeded) {
-            nop_8240E6D0("Destroy session:0x%08I64x failed", id);
+            rage_DebugLog("Destroy session:0x%08I64x failed", id);
         }
         CloseSessionHandle(m_handle);
         m_handle = 0;
@@ -625,25 +625,25 @@ void rlSession::OnOperationDone(bool hasSucceeded) {
         code = choose(kGamerLeft, kLeaveFailed);
         break;
     case kStarting:
-        nop_8240E6D0("Start session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Start session:0x%08I64x %s", id, resultName);
         SetState(hasSucceeded ? kInProgress : kIdle);
         m_startCount += hasSucceeded ? 1 : 0;
         code = choose(kStarted, kStartFailed);
         break;
     case kEnding:
-        nop_8240E6D0("End session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("End session:0x%08I64x %s", id, resultName);
         SetState(hasSucceeded ? kIdle : kInProgress);
         code = choose(kEnded, kEndFailed);
         break;
     case kRegisteringArbitration:
-        nop_8240E6D0("Arbitration registration for session:0x%08I64x %s", id, resultName);
+        rage_DebugLog("Arbitration registration for session:0x%08I64x %s", id, resultName);
         m_isRegistered = hasSucceeded;
         m_operation = m_state;
         argument = ReadArbitrationResults();
         code = choose(kArbitrationRegistered, kArbitrationRegisterFailed);
         break;
     case kMigrating:
-        nop_8240E6D0("Migrate session %s", resultName);
+        rage_DebugLog("Migrate session %s", resultName);
         m_hasMigrated = m_hasMigrated || hasSucceeded;
         m_operation = m_state;
         if (hasSucceeded) {
@@ -674,27 +674,27 @@ void rlSession::OnGamerNotify(rlGamer* gamer, rlGamer::NotifyCode code, void*) {
 bool rlSession::Configure(const rlGamer* owner, int32_t type, int32_t publicSlots, int32_t privateSlots,
                           const rlSchema* attributes, uint32_t flags, uint64_t arbitrationNonce) {
     if (m_config.m_publicSlots != -1 && m_config.m_publicSlots != publicSlots) {
-        nop_8240E6D0("Cannot re-configure a session with a different number of public slots");
+        rage_DebugLog("Cannot re-configure a session with a different number of public slots");
         return false;
     }
     if (m_config.m_privateSlots != -1 && m_config.m_privateSlots != privateSlots) {
-        nop_8240E6D0("Cannot re-configure a session with a different number of private slots");
+        rage_DebugLog("Cannot re-configure a session with a different number of private slots");
         return false;
     }
     if (m_config.m_type != kInvalidType && m_config.m_type != type) {
-        nop_8240E6D0("Cannot re-configure a session with a different session type");
+        rage_DebugLog("Cannot re-configure a session with a different session type");
         return false;
     }
     if (attributes->HasNilFields()) {
-        nop_8240E6D0("Cannot re-configure a session with a schema that contains nil fields");
+        rage_DebugLog("Cannot re-configure a session with a schema that contains nil fields");
         return false;
     }
     if (static_cast<uint32_t>(owner->GetLocalIndex()) >= rlGamer::kMaxLocalGamers) {
-        nop_8240E6D0("Invalid gamer index for owner");
+        rage_DebugLog("Invalid gamer index for owner");
         return false;
     }
     if (!attributes->Commit(owner->GetLocalIndex())) {
-        nop_8240E6D0("Error committing schema");
+        rage_DebugLog("Error committing schema");
         return false;
     }
     m_config.m_type = type;
@@ -804,11 +804,11 @@ uint32_t rlSession::GetCreateFlags() const {
 
 /** rlSession::CreateSession @ 0x8236FCD0 | size: 0x174 */
 uint32_t rlSession::CreateSession(uint32_t createFlags, XOVERLAPPED* overlapped) {
-    nop_8240E6D0("Gamer:\"%s\" creating session %s%s%s, slots(pub:%d, priv:%d) as %s:...", m_pOwner->GetName(),
-                 IsOnline() ? "online" : m_config.m_type == kSystemLink ? "system link" : "offline",
-                 m_isGameTypeRanked ? "/ranked" : "/standard",
-                 (createFlags & XSESSION_CREATE_USES_STATS) != 0 ? "/stats" : "", m_config.m_publicSlots,
-                 m_config.m_privateSlots, m_isHost ? "Host" : "Guest");
+    rage_DebugLog("Gamer:\"%s\" creating session %s%s%s, slots(pub:%d, priv:%d) as %s:...", m_pOwner->GetName(),
+                  IsOnline() ? "online" : m_config.m_type == kSystemLink ? "system link" : "offline",
+                  m_isGameTypeRanked ? "/ranked" : "/standard",
+                  (createFlags & XSESSION_CREATE_USES_STATS) != 0 ? "/stats" : "", m_config.m_publicSlots,
+                  m_config.m_privateSlots, m_isHost ? "Host" : "Guest");
     if (overlapped != nullptr) {
         *overlapped = {};
         if (m_event == nullptr) {

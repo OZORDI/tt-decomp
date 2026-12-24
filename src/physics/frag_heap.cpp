@@ -12,7 +12,7 @@
 #include <new>
 
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8
 extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {0x82033324};  // @ 0x825CA2B4
@@ -88,7 +88,7 @@ uint32_t fragHeapAllocator::Allocate(uint32_t size, uint32_t alignment) {
 
 /** fragHeapAllocator::Free @ 0x8212B078 | size: 0x0C */
 void fragHeapAllocator::Free(uint32_t /*block*/) {
-    nop_8240E6D0("Cannot free from fragment heap!");
+    rage_DebugLog("Cannot free from fragment heap!");
 }
 
 /** fragHeapAllocator::Owns @ 0x8212B240 | size: 0x60 */

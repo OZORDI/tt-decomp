@@ -6,7 +6,7 @@
 
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 
@@ -26,9 +26,9 @@ void cmAction::Begin() {
     }
     if (m_pFallback != nullptr) {
         m_useFallback = true;
-        nop_8240E6D0("Warning: Can't run action '%s'. Using '%s' as a fallback", m_pName, m_pFallback->m_pName);
+        rage_DebugLog("Warning: Can't run action '%s'. Using '%s' as a fallback", m_pName, m_pFallback->m_pName);
     } else {
-        nop_8240E6D0("Warning: Can't run action '%s'", m_pName);
+        rage_DebugLog("Warning: Can't run action '%s'", m_pName);
     }
 }
 
@@ -116,7 +116,7 @@ cmBlock* cmActionFactory::GetAction(const char* pName) {
 cmBlock* cmActionFactory::CreateAction(const char* pName) {
     const cmActionCtorBase* const* const ppCtor = m_ctors.Find(pName);
     if (ppCtor == nullptr || *ppCtor == nullptr) {
-        nop_8240E6D0("Couldn't create action named %s", pName);
+        rage_DebugLog("Couldn't create action named %s", pName);
         return nullptr;
     }
     cmBlock* const pAction = (*ppCtor)->Create(pName);

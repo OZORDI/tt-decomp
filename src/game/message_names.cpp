@@ -12,7 +12,7 @@
 
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace {
 
@@ -556,7 +556,7 @@ bool CheckIn(const MessageInfo (&messages)[kCount], int group, uint16_t id, cons
     }
     const MessageInfo& message = messages[id - firstId];
     if (std::strcmp(format, message.m_format) != 0) {
-        nop_8240E6D0(complaint, message.m_name, format, message.m_format);
+        rage_DebugLog(complaint, message.m_name, format, message.m_format);
     }
     return true;
 }

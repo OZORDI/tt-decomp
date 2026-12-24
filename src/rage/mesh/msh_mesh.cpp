@@ -8,7 +8,7 @@
 
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty here
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty here
 
 // ── Vertex ───────────────────────────────────────────────────────────────────────────────────────
 
@@ -153,21 +153,21 @@ bool mshMaterial::Merge(const mshMaterial& other) {
     constexpr int kMaxCount = 0xFFFF;
 
     if (m_channels.m_count != other.m_channels.m_count) {
-        nop_8240E6D0("Different number of channels in materials, cannot merge");
+        rage_DebugLog("Different number of channels in materials, cannot merge");
         return false;
     }
     for (int i = 0; i < m_channels.m_count; ++i) {
         if (m_channels[i].m_id != other.m_channels[i].m_id) {
-            nop_8240E6D0("Channel names don't match");
+            rage_DebugLog("Channel names don't match");
             return false;
         }
         if (m_channels[i].m_fieldCount != other.m_channels[i].m_fieldCount) {
-            nop_8240E6D0("Channel field counts don't match");
+            rage_DebugLog("Channel field counts don't match");
             return false;
         }
     }
     if (m_vertices.m_count + other.m_vertices.m_count >= kMaxCount) {
-        nop_8240E6D0("Cannot merge material, too many resulting vertices");
+        rage_DebugLog("Cannot merge material, too many resulting vertices");
         return false;
     }
 
@@ -192,7 +192,7 @@ bool mshMaterial::Merge(const mshMaterial& other) {
         indexCount += other.m_primitives[i].m_indices.m_count + 2;
     }
     if (indexCount >= kMaxCount) {
-        nop_8240E6D0("Cannot merge material, too many resulting indices");
+        rage_DebugLog("Cannot merge material, too many resulting indices");
         return false;
     }
 

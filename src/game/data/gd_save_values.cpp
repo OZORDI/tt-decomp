@@ -14,20 +14,16 @@
 #include "player_slots.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/par_register.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 extern gameLoop* g_pShell;                          // @ 0x825EAB30
-extern void rage_debugLog(const void* format, ...); // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...); // @ 0x8240E6D0, no-op in the shipped game
 
 rage::parStructure* g_pTourneySaveValuesStructure = nullptr;    // @ 0x826064A8
 rage::parStructure* g_pTrainingSaveValuesStructure = nullptr;   // @ 0x826064DC
 
 namespace {
 
-enum Message : uint16_t {
-    MESSAGE_ENTER_FRONTEND = 0x801,
-    MESSAGE_USER_SIGNED_IN = 0x200E,    // i
-    MESSAGE_USER_SIGNED_OUT = 0x200F,   // i
-};
 const uint32_t kSinkSelector = 0x12;
 
 constexpr rage::parMemberSimpleData IntMember(const char* name) {
@@ -116,14 +112,14 @@ gdTourneySaveData::gdTourneySaveData() {
 /** gdTourneySaveData::OnMessage @ 0x821E8358 | size: 0xD4 */
 void gdTourneySaveData::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
-        case MESSAGE_USER_SIGNED_OUT:
-        case MESSAGE_USER_SIGNED_IN: {
+        case msgUI::kUserSignedOut:
+        case msgUI::kUserSignedIn: {
             int controller;
             Message_ReadArguments(message, "i", &controller);
             Clear(controller);
             break;
         }
-        case MESSAGE_ENTER_FRONTEND:
+        case msgGame::kEnterFrontend:
             for (gdTourneySaveValues& values : m_values) {
                 values.m_bCanStore = true;
             }
@@ -164,7 +160,7 @@ void gdTourneySaveData::Store(int controller) {
     if (GetPlayerManager() != nullptr) {
         character = GetSlotCharacter(0);
     } else {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
     }
     values.m_character = character;
     values.m_variation = g_pGameData->m_players[0].m_variation;
@@ -225,7 +221,7 @@ int gdTrainingSaveData::AddProfileTo(rage::parRTStructure* list, int controller)
 
 /** gdTrainingSaveData::OnMessage @ 0x82213078 | size: 0xA8 */
 void gdTrainingSaveData::OnMessage(const pongMessage* message) {
-    if (message->m_id != MESSAGE_USER_SIGNED_OUT && message->m_id != MESSAGE_USER_SIGNED_IN) {
+    if (message->m_id != msgUI::kUserSignedOut && message->m_id != msgUI::kUserSignedIn) {
         return;
     }
     int controller;

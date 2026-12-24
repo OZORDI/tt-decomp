@@ -239,16 +239,16 @@ void LocomotionController::UpdateMagnitudeRange() {
         const float scale = 1.0f / (m_maxMoveAmount[mode] - m_minMoveAmount[mode]);
         m_minMagnitude[mode] = (minSpeeds[mode] - m_minMoveAmount[mode]) * scale;
         m_maxMagnitude[mode] = (maxSpeeds[mode] - m_minMoveAmount[mode]) * scale;
-        nop_8240E6D0("Motion Families: calculated %s magnitude limits min %.3f max %.3f\n", kModeNames[mode],
-                     (double)m_minMagnitude[mode], (double)m_maxMagnitude[mode]);
+        rage_DebugLog("Motion Families: calculated %s magnitude limits min %.3f max %.3f\n", kModeNames[mode],
+                      (double)m_minMagnitude[mode], (double)m_maxMagnitude[mode]);
         if (m_minMagnitude[mode] < kLowest) {
-            nop_8240E6D0("Motion Families: min mover vel <= anim vel - to prevent poor mover tracking will clamp "
-                         "at runtime");
+            rage_DebugLog("Motion Families: min mover vel <= anim vel - to prevent poor mover tracking will clamp "
+                          "at runtime");
             m_minMagnitude[mode] = kLowest;
         }
         if (m_maxMagnitude[mode] > kHighest) {
-            nop_8240E6D0("Motion Families: max mover vel >= anim vel - to prevent poor mover tracking will clamp "
-                         "at runtime");
+            rage_DebugLog("Motion Families: max mover vel >= anim vel - to prevent poor mover tracking will clamp "
+                          "at runtime");
             m_maxMagnitude[mode] = kHighest;
         }
     }
@@ -323,7 +323,7 @@ float LocomotionController::SteerAlongEdge(float angle) {
         const float toLower = std::fabs(x - lower[0]);
         const float toUpper = std::fabs(x - upper[0]);
         const bool nearerLower = toLower < toUpper;
-        const bool headsLower = vfn_14() ? size < kHalfPi : size > kHalfPi;
+        const bool headsLower = IsTurnedAround() ? size < kHalfPi : size > kHalfPi;
         if (headsLower != nearerLower) {
             return angle;
         }
@@ -341,7 +341,7 @@ float LocomotionController::SteerAlongEdge(float angle) {
     const float toLower = std::fabs(z - lower[2]);
     const float toUpper = std::fabs(z - upper[2]);
     const bool nearerLower = toLower < toUpper;
-    const bool headsLower = vfn_14() ? angle > 0.0f : angle < 0.0f;
+    const bool headsLower = IsTurnedAround() ? angle > 0.0f : angle < 0.0f;
     if (headsLower != nearerLower) {
         return angle;
     }

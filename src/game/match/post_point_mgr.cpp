@@ -25,7 +25,7 @@ void postPointMgr::ResetAll() {
 }
 
 bool postPointMgr::IsEmoteWanted() {
-    return GetIntensity().m_isCutsceneDue && !GetIntensity().m_unk67 && !AreBothPlayersOnFire();
+    return GetIntensity().m_isCutsceneDue && !GetIntensity().m_isServeLet && !AreBothPlayersOnFire();
 }
 
 bool postPointMgr::IsWinnerShown() {
@@ -47,7 +47,7 @@ void postPointMgr::FinishDecisions() {
         if (pManager->m_emote.m_isMade) {
             isEmoteChosen = pManager->m_emote.m_isChosen;
         } else {
-            nop_8240E6D0("[POSTPOINTMGR] Forcing an emote decision");
+            rage_DebugLog("[POSTPOINTMGR] Forcing an emote decision");
             pManager->m_emote.Set(false, 0);
             isEmoteChosen = false;
         }
@@ -62,8 +62,8 @@ void postPointMgr::FinishDecisions() {
     if (!pManager->m_anticipation.m_isMade) {
         pManager->m_anticipation.Set(false, 0);
     }
-    nop_8240E6D0("[POSTPOINTMGR] mini-emote=%d, emote=%d, replay=%d, anticipation subject was=%d", isMiniEmoteChosen,
-                 isEmoteChosen, isReplayChosen, pManager->m_anticipation.m_player);
+    rage_DebugLog("[POSTPOINTMGR] mini-emote=%d, emote=%d, replay=%d, anticipation subject was=%d", isMiniEmoteChosen,
+                  isEmoteChosen, isReplayChosen, pManager->m_anticipation.m_player);
     PostGameMessage(msgGame::kPostPointSequenceDecided, 0x40, 0, nullptr);
 }
 

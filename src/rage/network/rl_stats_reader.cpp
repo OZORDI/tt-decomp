@@ -129,7 +129,7 @@ void rlStatsReader::CloseEnumerator() {
 /** rlStatsReader::Reset @ 0x82372AA0 | size: 0xD8 */
 void rlStatsReader::Reset() {
     if (IsPending()) {
-        nop_8240E6D0("Reset() called while read is pending");
+        rage_DebugLog("Reset() called while read is pending");
         WaitForPendingCall(m_hEvent);
     }
     CloseEnumerator();
@@ -148,7 +148,7 @@ void rlStatsReader::Configure(rlStatsView* const* views, int viewCount) {
     for (int i = 0; i < viewCount; ++i) {
         rlStatsView* const view = views[i];
         const int32_t columnCount = view->m_columnCount;
-        nop_8240E6D0("Configuring leaderboard:0x%08x, columns:%d...", view->m_leaderboard, columnCount);
+        rage_DebugLog("Configuring leaderboard:0x%08x, columns:%d...", view->m_leaderboard, columnCount);
         m_pViews[i] = view;
         m_specs[i].dwViewId = static_cast<uint32_t>(view->m_leaderboard);
         m_specs[i].dwNumColumnIds = static_cast<uint32_t>(columnCount);
@@ -163,7 +163,7 @@ void rlStatsReader::Configure(rlStatsView* const* views, int viewCount) {
 bool rlStatsReader::ReadGamers(const netGamerId* gamers, int gamerCount, rlStatsView* const* views, int viewCount,
                                void* buffer, uint32_t bufferSize) {
     if (IsPending()) {
-        nop_8240E6D0("Attempt to read leaderboard while another read is pending");
+        rage_DebugLog("Attempt to read leaderboard while another read is pending");
         Reset();
         SetStatus(kFailed);
         return false;
@@ -183,12 +183,12 @@ bool rlStatsReader::ReadGamers(const netGamerId* gamers, int gamerCount, rlStats
     uint32_t result = XUserReadStats(kThisTitle, static_cast<uint32_t>(gamerCount), m_gamers,
                                      static_cast<uint32_t>(m_viewCount), m_specs, &sizeNeeded, nullptr, nullptr);
     if (sizeNeeded > m_bufferSize) {
-        nop_8240E6D0("Error:%d computing stats buffer size - expected:%d, got:%d\n", result, m_bufferSize, sizeNeeded);
+        rage_DebugLog("Error:%d computing stats buffer size - expected:%d, got:%d\n", result, m_bufferSize, sizeNeeded);
         Reset();
         SetStatus(kFailed);
         return false;
     }
-    nop_8240E6D0("Buffer size - expected:%d, got:%d", m_bufferSize, sizeNeeded);
+    rage_DebugLog("Buffer size - expected:%d, got:%d", m_bufferSize, sizeNeeded);
 
     m_pResults = static_cast<const XUSER_STATS_READ_RESULTS*>(m_pBuffer);
     result = XUserReadStats(kThisTitle, static_cast<uint32_t>(gamerCount), m_gamers,
@@ -206,14 +206,14 @@ bool rlStatsReader::ReadGamers(const netGamerId* gamers, int gamerCount, rlStats
 rlStatsReader::Status rlStatsReader::StartEnumeration(uint32_t result, uint32_t sizeNeeded, void* buffer) {
     const auto bufferSize = static_cast<int32_t>(m_bufferSize);
     if (static_cast<int32_t>(sizeNeeded) > bufferSize) {
-        nop_8240E6D0("Error:%d computing stats buffer size - expected:%d, got:%d\n", result, bufferSize, sizeNeeded);
+        rage_DebugLog("Error:%d computing stats buffer size - expected:%d, got:%d\n", result, bufferSize, sizeNeeded);
         Reset();
         return kFailed;
     }
-    nop_8240E6D0("Buffer size - expected:%d, got:%d", m_bufferSize, sizeNeeded);
+    rage_DebugLog("Buffer size - expected:%d, got:%d", m_bufferSize, sizeNeeded);
     if (result != kSuccess) {
         m_hEnumerator = nullptr;
-        nop_8240E6D0("Couldn't create stats enumerator - error:%d.", result);
+        rage_DebugLog("Couldn't create stats enumerator - error:%d.", result);
         Reset();
         return kFailed;
     }
@@ -229,7 +229,7 @@ bool rlStatsReader::ReadAroundGamer(const netGamerId& gamer, rlStatsView* const*
                                     void* buffer, int32_t bufferSize) {
     Status status = kFailed;
     if (IsPending()) {
-        nop_8240E6D0("Attempt to read leaderboard while another read is pending");
+        rage_DebugLog("Attempt to read leaderboard while another read is pending");
         Reset();
     } else {
         Reset();
@@ -250,7 +250,7 @@ bool rlStatsReader::ReadFromRank(int rankOffset, rlStatsView* const* views, int 
                                  int32_t bufferSize) {
     Status status = kFailed;
     if (IsPending()) {
-        nop_8240E6D0("Attempt to read leaderboard while another read is pending");
+        rage_DebugLog("Attempt to read leaderboard while another read is pending");
         Reset();
     } else {
         Reset();
@@ -280,8 +280,8 @@ void rlStatsReader::Update() {
     if (result == kSuccess) {
         for (int i = 0; i < m_viewCount; ++i) {
             m_pViews[i]->m_pResults = &m_pResults->pViews[i];
-            nop_8240E6D0("Retrieved %d rows of stats for leaderboard:0x%08x", m_pViews[i]->m_pResults->dwNumRows,
-                         m_pViews[i]->m_leaderboard);
+            rage_DebugLog("Retrieved %d rows of stats for leaderboard:0x%08x", m_pViews[i]->m_pResults->dwNumRows,
+                          m_pViews[i]->m_leaderboard);
         }
     } else {
         LogSessionError("XGetOverlappedResult()", result, &m_overlapped);

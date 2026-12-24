@@ -28,7 +28,7 @@ extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and hits at a bad distance or time
 
 namespace {
@@ -111,7 +111,7 @@ bool IsRankedMatch() {
 
 int GetPlayedCharacter(int player) {
     if (g_pPlayerMgr == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
         return 0;
     }
     return GetSlotCharacter(player);
@@ -124,7 +124,7 @@ const pongPlayer& GetPlayer(int player) {
 
 /** True while one of three things of a player is set; what they are is not known. */
 bool HasUnknownFlag(int player) {
-    for (const gdGameData::NotifiedFlag& flag : g_pGameData->m_unkAC[player]) {
+    for (const gdGameData::NotifiedFlag& flag : g_pGameData->m_onFire[player]) {
         if (flag.m_isSet) {
             return true;
         }
@@ -202,7 +202,7 @@ gdStatsGame::Hit& AddEmptyHit(gdStatsGame& game) {
 }
 
 float GetFocus(const pongPlayer& player) {
-    return player.m_focusMeter * 0.001f - player.m_unk1870 * 0.001f;
+    return player.m_focusMeter * 0.001f - player.m_focusMeterGhost * 0.001f;
 }
 
 /** To the user interface; one bit says for which player. */
@@ -228,7 +228,7 @@ void gdStatsMgr::ResetPlayers() {
 void gdStatsMgr::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kEnterPreMatch:
-        if (!g_pGameData->m_unk1E) {
+        if (!g_pGameData->m_bMatchRestarted) {
             m_bCircuitCounted = false;
         }
         ResetPlayers();
@@ -434,7 +434,7 @@ void gdStatsMgr::AddPlayTime(float seconds) {
         GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_PLAY_TIME)
             ->ApplyFloat(seconds, gdStatValue::OP_ADD);
         if (HasUnknownFlag(player)) {
-            GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_PLAY_TIME_UNKNOWN)
+            GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_PLAY_TIME_ON_FIRE)
                 ->ApplyFloat(seconds, gdStatValue::OP_ADD);
         }
     }
@@ -477,7 +477,7 @@ void gdStatsMgr::OnHit(int player) {
     if (controller != NO_CONTROLLER) {
         gdStatsGroup* const general = m_groups[controller][GROUP_OFFLINE_GENERAL];
         general->GetValue(gdStatsOfflineGeneral::VALUE_HITS)->Increment();
-        general->GetValue(gdStatsOfflineGeneral::VALUE_FASTEST_HIT)->ApplyFloat(shot.m_unk158, gdStatValue::OP_MAX);
+        general->GetValue(gdStatsOfflineGeneral::VALUE_FASTEST_HIT)->ApplyFloat(shot.m_finalSpeed, gdStatValue::OP_MAX);
         if (spin >= 0) {
             general->GetValue(kHitsBySpin[spin])->Increment();
         }
@@ -513,9 +513,9 @@ void gdStatsMgr::OnHit(int player) {
     }
 
     hit.m_type = hitZone;
-    hit.m_speed = shot.m_unk158;
+    hit.m_speed = shot.m_finalSpeed;
     hit.m_spin = spin;
-    hit.m_aimDistance = shot.m_unk140;
+    hit.m_aimDistance = shot.m_aimDistance;
     hit.m_swing = swing;
 
     const gdStatsGame& opponentGame = *m_players[1 - player].m_pGame;
@@ -533,7 +533,7 @@ void gdStatsMgr::OnHit(int player) {
     }
 
     hit.m_focus = GetFocus(hitter);
-    if (hitter.m_unk1E0) {
+    if (hitter.m_isSoftShotReleased) {
         match->GetValue(gdStatsMatch::VALUE_BAD_SOFT_SHOTS)->Increment();
     }
     for (PlayerStats& stats : m_players) {
@@ -565,7 +565,7 @@ void gdStatsMgr::OnMissedBall(int player) {
     }
 
     hit.m_focus = GetFocus(misser);
-    if (misser.m_unk1E0) {
+    if (misser.m_isSoftShotReleased) {
         m_players[player].m_pMatch->GetValue(gdStatsMatch::VALUE_BAD_SOFT_SHOTS)->Increment();
     }
     PostUpdate(msgUI::kStatsHitUpdated, player);
@@ -672,7 +672,7 @@ void gdStatsMgr::OnPointWon(int player) {
             countGeneral(gdStatsOfflineGeneral::VALUE_STRETCHED_HIT_POINTS, NO_VALUE);
         }
         if (HasUnknownFlag(player)) {
-            countGeneral(gdStatsOfflineGeneral::VALUE_POINTS_UNKNOWN, NO_VALUE);
+            countGeneral(gdStatsOfflineGeneral::VALUE_POINTS_ON_FIRE, NO_VALUE);
         }
         if (hit->m_spin >= 0 && hit->m_spin <= 3) {
             match->GetValue(gdStatsMatch::VALUE_POINTS_BY_SPIN + hit->m_spin)->Increment();
@@ -692,7 +692,7 @@ void gdStatsMgr::OnPointWon(int player) {
 
     for (int i = 0; i < kPlayerCount; ++i) {
         // The original counts this for the winner, whichever player it was.
-        if (GetPlayer(i).m_unk1DF) {
+        if (GetPlayer(i).m_isSoftShotPressed) {
             match->GetValue(gdStatsMatch::VALUE_BAD_SOFT_SHOTS)->Increment();
         }
 
@@ -846,7 +846,7 @@ void gdStatsMgr::OnTourneyWon(int) {
         if (!g_pGameData->IsOnlineMatch()) {
             if (g_pMatchData->m_games[0] > g_pMatchData->m_games[1] && !m_bCircuitCounted) {
                 const float time = g_pGameData->m_tournamentTime;
-                rage_debugLog("Circuit completed in %f seconds", time);
+                rage_DebugLog("Circuit completed in %f seconds", time);
 
                 const int circuit = g_pOptionsData->m_values.m_difficulty;
                 gdStatValue* const circuitValues =
@@ -884,7 +884,7 @@ void gdStatsMgr::UpdateFavourite(int value, int controller) {
         characterValue = gdStatsOfflineCharacter::VALUE_MATCHES_LOST;
         break;
     default:
-        rage_debugLog("Unhandled Character Stat!");
+        rage_DebugLog("Unhandled Character Stat!");
         return;
     }
 

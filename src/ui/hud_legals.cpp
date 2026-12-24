@@ -9,7 +9,7 @@
 #include "hud_internal.hpp"
 #include "rage/sys_param.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern sysParam g_noBootMovies;             // @ 0x825CBCAC
 extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in versions.xml
 
@@ -69,12 +69,12 @@ void StartLegalsScreen(gameLoop* loop) {
         return;
     }
     if (loop->m_pLegalsScreen == nullptr) {
-        rage_debugLog("Loading Rockstar Presents screen...");
+        rage_DebugLog("Loading Rockstar Presents screen...");
         hudLegals* const screen = new hudLegals;
         loop->m_pLegalsScreen = screen;
         screen->LoadMovie();
         screen->OnEnter();
-        rage_debugLog("Rockstar Presents screen loaded");
+        rage_DebugLog("Rockstar Presents screen loaded");
     }
     if (HasRenderThread()) {
         StartRenderThread(hudLegals::RunFrame, loop->m_pLegalsScreen);

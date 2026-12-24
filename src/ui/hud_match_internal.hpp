@@ -27,7 +27,7 @@
 
 extern void* g_pMatchData;                  // @ 0x825EAB2C  the MatchScore
 extern bool CheckButtonPressed(void* record);       // @ 0x821DFFF8  only on the frame a button goes down
-extern int32_t g_unk8271A834;               // @ 0x8271A834
+extern int32_t g_flashLockCount;            // @ 0x8271A834
 
 namespace hudMatch {
 
@@ -41,12 +41,12 @@ constexpr int kTargetMenus = 0x80;
  */
 class MatchFlashLock {
 public:
-    explicit MatchFlashLock(hudHUD* hud) : m_pHud(hud), m_bLocked(hud->LockFlash()) { ++g_unk8271A834; }
+    explicit MatchFlashLock(hudHUD* hud) : m_pHud(hud), m_bLocked(hud->LockFlash()) { ++g_flashLockCount; }
     ~MatchFlashLock() {
         if (m_bLocked) {
             m_pHud->UnlockFlash();
         }
-        --g_unk8271A834;
+        --g_flashLockCount;
     }
     MatchFlashLock(const MatchFlashLock&) = delete;
     MatchFlashLock& operator=(const MatchFlashLock&) = delete;
@@ -74,7 +74,7 @@ inline float ClampPercent(float value) {
 /** GetSlotCharacter for the screens, which may be there before the players are. */
 inline int GetCharacter(int player) {
     if (g_pPlayerMgr == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
         return 0;
     }
     return GetSlotCharacter(player);

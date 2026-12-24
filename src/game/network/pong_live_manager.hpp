@@ -117,16 +117,16 @@ public:
         int32_t m_ownPlayer;            // +0x04
         Gamer* m_pGamers[32];           // +0x08  by number
         bool m_isUsed;                  // +0x88
-        int32_t m_unk8C;                // +0x8C  2: agreed on, 3: failed; the same for the next one
-        int32_t m_unk90;                // +0x90
+        int32_t m_startState;           // +0x8C  1: waiting, 2: started, 3: failed; the same for the next one
+        int32_t m_arbitrationState;     // +0x90
 
         Session() { Reset(); }
         void Reset() {
             m_index = -1;
             m_ownPlayer = -1;
             m_isUsed = false;
-            m_unk8C = 0;
-            m_unk90 = 0;
+            m_startState = 0;
+            m_arbitrationState = 0;
             for (Gamer*& gamer : m_pGamers) {
                 gamer = nullptr;
             }
@@ -183,7 +183,7 @@ public:
     struct JoinRequest {
         rage::rlSessionInfo m_session;  // +0x00
         int32_t m_controller;           // +0x60
-        bool m_unk64;                   // +0x64
+        bool m_isInvite;                // +0x64
 
         JoinRequest() { Clear(); }      // @ 0x823AA098
         ~JoinRequest() { Clear(); }
@@ -192,7 +192,7 @@ public:
         void Clear() {
             m_session = rage::rlSessionInfo();
             m_controller = -1;
-            m_unk64 = false;
+            m_isInvite = false;
         }
     };
     static constexpr int kMaxGamers = 4;        // of this console

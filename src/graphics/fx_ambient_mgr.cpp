@@ -28,7 +28,7 @@ extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 
 extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 extern "C" int _stricmp(const char* first, const char* second);     // @ 0x82433A40
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
@@ -184,7 +184,7 @@ void fxAmbientMgr::Reset() {
     for (int player = 0; player < 2; ++player) {
         if (m_pCharacterAmbients[player] != nullptr) {
             m_pCharacterAmbients[player]->Reset();
-            SetSide(m_pCharacterAmbients[player], g_pGameData->m_unk40[player]);
+            SetSide(m_pCharacterAmbients[player], g_pGameData->m_bFarSide[player]);
         }
     }
     if (g_noAmbientsOption.IsSet()) {
@@ -268,7 +268,7 @@ void fxAmbientMgr::Draw() {
 void fxAmbientMgr::OnMessage(const pongMessage* pMessage) {
     if (pMessage->m_id == msgGame::kEnterPreGame) {
         for (int player = 0; player < 2; ++player) {
-            SetSide(m_pCharacterAmbients[player], g_pGameData->m_unk40[player]);
+            SetSide(m_pCharacterAmbients[player], g_pGameData->m_bFarSide[player]);
         }
     } else if (pMessage->m_id == msgGame::kEnterReplay) {
         PlayAnimation(g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pJudgeName, kJudgeSits, true);
@@ -297,7 +297,7 @@ void fxAmbientMgr::ShowPoint(const pongMessage* pMessage) {
     } else {
         return;
     }
-    const bool isLeft = g_pGameData->m_unk40[player] == isOnPosXSide;
+    const bool isLeft = g_pGameData->m_bFarSide[player] == isOnPosXSide;
     PlayAnimation(pJudge, isLeft ? "jdg_pnt_lft" : "jdg_pnt_rgt", true);
     PlayAnimation(pJudge, kJudgeSits, false);
 }
@@ -352,9 +352,9 @@ void fxAmbientMgr::LoadAmbients(const gdLevelData& level) {
     }
     char name[0x100];
     snprintf(name, sizeof(name), "%s/%s", "$/resource/ambients", level.m_pName);
-    rage_debugLog("loading ambient resource for level '%s'...", level.m_pName);
+    rage_DebugLog("loading ambient resource for level '%s'...", level.m_pName);
     m_pAmbients = LoadIntoBuffer<fxAmbient>(m_pAmbientBuffer, m_ambientBufferSize, name, version);
-    rage_debugLog("ambient resource load complete");
+    rage_DebugLog("ambient resource load complete");
     m_ambientVersion = version;
 }
 
@@ -370,7 +370,7 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
     }
     char name[0x100];
     snprintf(name, sizeof(name), "%s/%s_%s", "$/resource/crowd", level.m_pName, "std");
-    rage_debugLog("loading crowd resource for level: %s", level.m_pName);
+    rage_DebugLog("loading crowd resource for level: %s", level.m_pName);
     m_pCrowd = LoadIntoBuffer<fxCrowdManager>(m_pCrowdBuffer, m_crowdBufferSize, name, version);
 
     // Everybody begins with any of the animations for the first mood.
@@ -378,7 +378,7 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
         const fxCrowdAnimSet& anims = *m_pCrowd->m_pAnims[pArchetype->m_series - 1][kCrowdIdle];
         pArchetype->m_pPlayer->Queue(anims.GetRandom());
     }
-    rage_debugLog("crowd resource load complete");
+    rage_DebugLog("crowd resource load complete");
     m_crowdVersion = version;
 }
 

@@ -106,7 +106,7 @@ public:
     float   m_fade;                        // +0x24  0 to 1
     alignas(16) vec3 m_frameMatrices[2][4];  // +0x30  of the ball
     vec3    m_frameVelocities[2];          // +0xB0
-    vec3    m_unkD0[2];                    // +0xD0  the same as m_frameAngularVelocities
+    vec3    m_initialAngularVelocities[2];  // +0xD0  the same as m_frameAngularVelocities
     vec3    m_frameAngularVelocities[2];   // +0xF0
 
 private:
@@ -119,7 +119,7 @@ private:
         m_frameFade[1] = 1.0f;
         for (int i = 0; i < 2; ++i) {
             m_frameVelocities[i]        = {};
-            m_unkD0[i]                  = {};
+            m_initialAngularVelocities[i] = {};
             m_frameAngularVelocities[i] = {};
         }
     }

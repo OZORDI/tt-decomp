@@ -177,12 +177,12 @@ void sgPhysicalObject::AddToLevel() {
         if (index >= world->m_objectCount)
             world->m_objectCount = index + 1;
         objects[index]  = AddressOf(object);
-        object->m_unk84 = 0;
+        object->m_isOwnedByWorld = 0;
         world->Simulator()->Level()->AddFixed(phGuestPtr<rage::phInst>(object->m_pInstance));
         object->m_updateMode = PH_UPDATE_ACTIVE;
     } else {
         objects[world->m_objectCount++] = AddressOf(object);
-        object->m_unk84 = 0;
+        object->m_isOwnedByWorld = 0;
         world->AddToSimulation(object, 0);
     }
     g_phArchetypeMgr->AddWithUniqueName(phGuestPtr<rage::phArchetype>(m_pArchetype), m_pName);
@@ -263,7 +263,7 @@ void sgPhysicalObject::Draw() {
     const auto& matrix = *phGuestPtr<const rage::cmMatrix34>(GetDrawMatrix(object));
     if (phGuestPtr<rmcDrawable>(object->m_pDrawable)->IsVisible(matrix, *viewport, byteResult, &floatResult) != 0) {
         m_sortKey = floatResult;
-        m_unk08   = byteResult;
+        m_lod     = byteResult;
         const uint32_t bucketMask = phGuestPtr<rmcDrawable>(ObjectOf(*this)->m_pDrawable)->GetBucketMask(byteResult);
         pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this), bucketMask);
     } else if (!m_isFixed) {

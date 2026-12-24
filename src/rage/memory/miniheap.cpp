@@ -21,7 +21,7 @@ static const rageAllocatorVtable s_functions = {nullptr, Allocate, Free};
 rageAllocator g_miniheapAllocator[1] = {{&s_functions}};
 #endif
 
-void rage_debugLog(const char* fmt, ...);  // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 
 namespace rage {
 
@@ -40,7 +40,7 @@ void* miniheapAllocator::Allocate(uint32_t size, uint32_t alignment) {
     const uint32_t block = (g_miniheap.current + alignMask) & ~alignMask;
     g_miniheap.current = block + size;
     if (g_miniheap.current > g_miniheap.end) {
-        rage_debugLog("Miniheap overflow");
+        rage_DebugLog("Miniheap overflow");
     }
     return HostPointer(block);
 }

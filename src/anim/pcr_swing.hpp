@@ -95,7 +95,7 @@ inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float 
 struct pcrSwingData : xmlDataNode {
     AnimClip* m_clip;               // +0x10  XML AnimName
     uint8_t   m_pad14[0x0C];        // +0x14
-    float     m_unk20;              // +0x20  X that the clip reaches, see pcrSwingSolver::IsSetUsable
+    float     m_reachX;             // +0x20  X that the clip reaches, see pcrSwingSolver::IsSetUsable
 
     pcrSwingData() = default;
     explicit pcrSwingData(const rage::ResourceMap& map) { rage::Relocate(m_clip, map); }
@@ -320,7 +320,7 @@ struct pcrSwingAbortSet : xmlDataNode {
 /** The clips chosen for a swing, the ball they are to meet and the frames. */
 struct SwingPlan {
     enum Flags : uint8_t {
-        kUnk01    = 1 << 0,  // the distance is below the limit of the zone
+        kNear     = 1 << 0,   // the distance is below the limit of the zone
         kInTime   = 1 << 1,  // set by pongLerpQueue_UpdateFlags
         kMiss     = 1 << 2,  // a pcrSwingMissData
         kAbort    = 1 << 3,  // a pcrSwingAbortData
@@ -335,7 +335,7 @@ struct SwingPlan {
     float         m_timeUntilStart;  // +0x120
     float         m_score;           // +0x124  distance squared; less is better
     float         m_unk128;          // +0x128
-    float         m_unk12C;          // +0x12C
+    float         m_startDelay;      // +0x12C
     int16_t       m_anticipationFrame;  // +0x130
     int16_t       m_contactFrame;    // +0x132
     int16_t       m_blendOutFrame;   // +0x134
@@ -368,10 +368,10 @@ struct pcrSwingSolver : rage::datBase {
     atArray<pcrSwingSet*>        m_sets;       // +0x160
     atArray<pcrSwingMissSet*>    m_missSets;   // +0x168  tried when no set fits
     atArray<pcrSwingAbortSet*>   m_abortSets;  // +0x170  used instead while the ball flags 0 and 1 are set
-    uint8_t   m_unk178;              // +0x178  accept every set whose activation category fits
+    uint8_t   m_acceptsAnySet;       // +0x178  accept every set whose activation category fits
     uint8_t   m_unk179;              // +0x179
     uint8_t   m_pad17A[6];           // +0x17A
-    vec3      m_targetPosition;      // +0x180  the creature, written by pongPlayerState_SetSwingTarget
+    vec3      m_targetPosition;      // +0x180  the creature, written by pongBlender_SetSwingTarget
     int32_t   m_playerIndex;         // +0x190
     uint8_t   m_unk194;              // +0x194
     uint8_t   m_pad195[15];          // +0x195

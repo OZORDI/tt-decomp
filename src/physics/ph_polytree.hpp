@@ -446,7 +446,7 @@ template <class Tree> struct phPolytreeCode {
      * lies in the leaf that is being looked at, because another leaf may have an
      * earlier one. Without `hit` any polygon will do.
      */
-    static bool TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
+    static bool TestProbe(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
         phBoundPolyhedron* bound = phGuestPtr<phBoundPolyhedron>(tree->m_pBound);
         const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
         const phVec4* vertices = phGuestPtr<const phVec4>(bound->m_pVertices);
@@ -475,7 +475,7 @@ template <class Tree> struct phPolytreeCode {
         while (cell != nullptr) {
             Work::cellCount++;
             if (cell == beforePrevious) {
-                nop_8240E6D0("phPolytree::TestProbe() precision error");
+                rage_DebugLog("phPolytree::TestProbe() precision error");
                 return false;
             }
             for (int i = 0; i < cell->PolygonCount(); i++) {
@@ -737,7 +737,7 @@ struct phOctree {
     static void FindWithVertices(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
                                  const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons,
                                  int32_t* outVertexCount, uint32_t* outVertices, uint8_t withBox);  // @ 0x82299348
-    static bool TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT);  // @ 0x822994A8
+    static bool TestProbe(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT);    // @ 0x822994A8
     static bool TestSegments(const phPolytree* tree, phBoundSegmentQuery* query);            // @ 0x82299940
     static void ConstructTreePointer(uint32_t* pointer);                                     // @ 0x82299BC0
     static phPolytreeCell* FirstLeaf(const phVec4* start, const phVec4* travel, phPolytreeCell* root);  // @ 0x82299D68
@@ -773,7 +773,7 @@ struct phQuadtree {
     static void FindWithVertices(const phPolytree* tree, const phVec4* center, float radius, const phMat44* box,
                                  const phVec4* boxCenter, int32_t* outCount, uint32_t* outPolygons,
                                  int32_t* outVertexCount, uint32_t* outVertices, uint8_t withBox);  // @ 0x822AF1E0
-    static bool TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT);  // @ 0x822AF340
+    static bool TestProbe(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT);    // @ 0x822AF340
     static bool TestSegments(const phPolytree* tree, phBoundSegmentQuery* query);            // @ 0x822AF7D8
     static void ConstructTreePointer(uint32_t* pointer);                                     // @ 0x822AFA58
     static phPolytreeCell* FirstLeaf(const phVec4* start, const phVec4* travel, phPolytreeCell* root);  // @ 0x822AFC00

@@ -14,10 +14,10 @@ extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty 
 static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSoundPoint point) {
     switch (point) {
         case kPongSoundPaddle:
-            *pPosition = GetAudioPlayer(player)->m_pUnk30->m_unk50;
+            *pPosition = GetAudioPlayer(player)->m_pPaddle->m_position;
             break;
         case kPongSoundUpperBody:
-            *pPosition = GetAudioPlayer(player)->m_unkB0;
+            *pPosition = GetAudioPlayer(player)->m_upperBodyPosition;
             break;
         case kPongSoundCreature:
             *pPosition = GetCreaturePosition(player);

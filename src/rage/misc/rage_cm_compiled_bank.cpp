@@ -13,7 +13,7 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage_cm_runner.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 /** Whether the next token is this one. Another one stays in the stream. @ 0x822E5908 */
 bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);
 
@@ -26,7 +26,7 @@ void cmPrintMessage(const char* pFormat, ...) {
     va_start(arguments, pFormat);
     std::vsprintf(text, pFormat, arguments);
     va_end(arguments);
-    nop_8240E6D0(text);
+    rage_DebugLog(text);
 }
 
 namespace {
@@ -295,7 +295,7 @@ cmOperator* cmCompiledMachineBank::ReadSpecialOperator(const char* pName, cmBloc
 
     if (std::strcmp(pName, "active") == 0) {
         if (owner != 'B') {
-            nop_8240E6D0("Active operator isn't taking a block argument");
+            rage_DebugLog("Active operator isn't taking a block argument");
             return nullptr;
         }
         cmBlock* const pSource = m_ppBlocks[index];
@@ -309,7 +309,7 @@ cmOperator* cmCompiledMachineBank::ReadSpecialOperator(const char* pName, cmBloc
     }
     if (std::strcmp(pName, "startframe") == 0) {
         if (owner != 'B') {
-            nop_8240E6D0("StartFrame operator isn't taking a block argument");
+            rage_DebugLog("StartFrame operator isn't taking a block argument");
             return nullptr;
         }
         const cmValue* const pIsNew = m_ppBlocks[index]->m_pIsNew;
@@ -400,7 +400,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
             }
             cmProbe& probe = (*m_pRunner->m_data.m_pProbes)[index];
             probe.m_shape = cmProbe::kSegment;
-            probe.m_unk6C = unk6C;
+            probe.m_typeFlags = unk6C;
             probe.m_end = end;
             probe.m_start = start;
             return true;
@@ -411,7 +411,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
             }
             cmProbe& probe = (*m_pRunner->m_data.m_pProbes)[index];
             probe.m_radius = radius;
-            probe.m_unk6C = unk6C;
+            probe.m_typeFlags = unk6C;
             probe.m_shape = cmProbe::kSphere;
             probe.m_start = start;
             return true;
@@ -424,7 +424,7 @@ bool cmCompiledMachineBank::ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t
             cmProbe& probe = (*m_pRunner->m_data.m_pProbes)[index];
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSweptSphere;
-            probe.m_unk6C = unk6C;
+            probe.m_typeFlags = unk6C;
             probe.m_end = end;
             probe.m_start = start;
             return true;
@@ -448,7 +448,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             probe.m_start = start;
             probe.m_end = end;
             probe.m_shape = cmProbe::kSegment;
-            probe.m_unk6C = unk6C;
+            probe.m_typeFlags = unk6C;
             return true;
         }
         case 'O': {
@@ -459,7 +459,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             probe.m_start = start;
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSphere;
-            probe.m_unk6C = unk6C;
+            probe.m_typeFlags = unk6C;
             return true;
         }
         case 'U': {
@@ -472,7 +472,7 @@ bool cmCompiledMachineBank::ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock*
             probe.m_end = end;
             probe.m_radius = radius;
             probe.m_shape = cmProbe::kSweptSphere;
-            probe.m_unk6C = unk6C;
+            probe.m_typeFlags = unk6C;
             return true;
         }
         default:
@@ -606,7 +606,7 @@ bool cmCompiledMachineBank::ReadBlock(fiAsciiTokenizer& tokenizer, int32_t cache
                 for (int32_t j = 0; j < operatorCount; j++) {
                     SkipOperator(tokenizer);
                 }
-                nop_8240E6D0("Ignoring unused report '%s' in %s block\n", name, pBlock->m_pName);
+                rage_DebugLog("Ignoring unused report '%s' in %s block\n", name, pBlock->m_pName);
                 break;
             }
             case 'S':

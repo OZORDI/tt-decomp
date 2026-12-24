@@ -11,7 +11,7 @@
 
 using rage::netBitBuffer;
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
 
 namespace {
@@ -37,25 +37,25 @@ netBallHitData::netBallHitData() {
     m_vec00[0] = 1.0f;
     m_vec00[1] = 0.0f;
     m_vec00[2] = 0.0f;
-    for (float& component : m_vec30) {
+    for (float& component : m_spinAxis) {
         component = 0.0f;
     }
     // Only three components of these vectors are set.
-    for (float* vector : {m_vec50, m_vec60, m_vec90, m_vecA0}) {
+    for (float* vector : {m_ballPos, m_paddleVelocity, m_serveHitVelocity, m_serveHitAngularVelocity}) {
         vector[0] = 0.0f;
         vector[1] = 0.0f;
         vector[2] = 0.0f;
     }
-    m_unk70 = 0.0f;
-    m_unk74 = 0.0f;
-    m_unk7C = 1.0f;
-    m_unk80 = 0.0f;
-    m_unk84 = g_floatConstant4;
-    m_unk88 = 1;
-    m_unk8C = 0;
-    m_unkB0 = 0;
-    m_unkB2 = -1;
-    m_unkB4 = 0;
+    m_postHitSpeed = 0.0f;
+    m_gamePace = 0.0f;
+    m_elasticity = 1.0f;
+    m_extraCornerBounceAngle = 0.0f;
+    m_gravity = g_floatConstant4;
+    m_hitZone = 1;
+    m_swingType = 0;
+    m_rallyCount = 0;
+    m_servesThisGame = -1;
+    m_gameCount = 0;
     m_flags = 0;
 }
 
@@ -64,25 +64,25 @@ netBallHitData& netBallHitData::operator=(const netBallHitData& other) {
     m_vec00[0] = other.m_vec00[0];
     m_vec00[1] = other.m_vec00[1];
     m_vec00[2] = other.m_vec00[2];
-    std::memcpy(m_vec10, other.m_vec10, sizeof(m_vec10));
-    m_unk20 = other.m_unk20;
-    std::memcpy(m_vec30, other.m_vec30, sizeof(m_vec30));
-    std::memcpy(m_vec40, other.m_vec40, sizeof(m_vec40));
-    std::memcpy(m_vec50, other.m_vec50, sizeof(m_vec50));
-    std::memcpy(m_vec60, other.m_vec60, sizeof(m_vec60));
-    m_unk70 = other.m_unk70;
-    m_unk74 = other.m_unk74;
-    m_unk78 = other.m_unk78;
-    m_unk7C = other.m_unk7C;
-    m_unk80 = other.m_unk80;
-    m_unk84 = other.m_unk84;
-    m_unk88 = other.m_unk88;
-    m_unk8C = other.m_unk8C;
-    std::memcpy(m_vec90, other.m_vec90, sizeof(m_vec90));
-    std::memcpy(m_vecA0, other.m_vecA0, sizeof(m_vecA0));
-    m_unkB0 = other.m_unkB0;
-    m_unkB2 = other.m_unkB2;
-    m_unkB4 = other.m_unkB4;
+    std::memcpy(m_worldTargetPos, other.m_worldTargetPos, sizeof(m_worldTargetPos));
+    m_kickPitchOffset = other.m_kickPitchOffset;
+    std::memcpy(m_spinAxis, other.m_spinAxis, sizeof(m_spinAxis));
+    std::memcpy(m_spinNetworkingValue, other.m_spinNetworkingValue, sizeof(m_spinNetworkingValue));
+    std::memcpy(m_ballPos, other.m_ballPos, sizeof(m_ballPos));
+    std::memcpy(m_paddleVelocity, other.m_paddleVelocity, sizeof(m_paddleVelocity));
+    m_postHitSpeed = other.m_postHitSpeed;
+    m_gamePace = other.m_gamePace;
+    m_serveMeterValue = other.m_serveMeterValue;
+    m_elasticity = other.m_elasticity;
+    m_extraCornerBounceAngle = other.m_extraCornerBounceAngle;
+    m_gravity = other.m_gravity;
+    m_hitZone = other.m_hitZone;
+    m_swingType = other.m_swingType;
+    std::memcpy(m_serveHitVelocity, other.m_serveHitVelocity, sizeof(m_serveHitVelocity));
+    std::memcpy(m_serveHitAngularVelocity, other.m_serveHitAngularVelocity, sizeof(m_serveHitAngularVelocity));
+    m_rallyCount = other.m_rallyCount;
+    m_servesThisGame = other.m_servesThisGame;
+    m_gameCount = other.m_gameCount;
     m_flags = other.m_flags;
     return *this;
 }
@@ -101,38 +101,38 @@ const char* const kSwingTypeNames[12] = {                // @ 0x825C766C
 void netBallHitData::Print() const {
     static const char* const kOutOfRange = "ERROR: OUT OF RANGE";
     // The original also lets swing type 12 through and reads past its table.
-    const char* hitZone = m_unk88 < 19 ? kHitZoneNames[m_unk88] : kOutOfRange;
-    const char* swingType = m_unk8C < 12 ? kSwingTypeNames[m_unk8C] : kOutOfRange;
+    const char* hitZone = m_hitZone < 19 ? kHitZoneNames[m_hitZone] : kOutOfRange;
+    const char* swingType = m_swingType < 12 ? kSwingTypeNames[m_swingType] : kOutOfRange;
 
-    nop_8240E6D0("BallHitData:\n");
-    nop_8240E6D0("\tQuality\t\t\t\t\t%f", m_vec00[0]);
-    nop_8240E6D0("\tForce\t\t\t\t\t%f", m_vec00[1]);
-    nop_8240E6D0("\tHitForce\t\t\t\t\t%f", m_vec00[2]);
-    nop_8240E6D0("\tWorldTgtPos\t\t\t\t%f %f %f", m_vec10[0], m_vec10[1], m_vec10[2]);
-    nop_8240E6D0("\tKickPitchOffset\t\t\t\t%d", m_unk20);
-    nop_8240E6D0("\tBallPos\t\t\t\t\t%f %f %f", m_vec50[0], m_vec50[1], m_vec50[2]);
-    nop_8240E6D0("\tPaddleVel\t\t\t\t%f %f %f", m_vec60[0], m_vec60[1], m_vec60[2]);
-    nop_8240E6D0("\tPostHitSpeed\t\t\t\t%f", m_unk70);
-    nop_8240E6D0("\tGamePace\t\t\t\t%f", m_unk74);
-    nop_8240E6D0("\tElasticity\t\t\t\t\t%f", m_unk7C);
-    nop_8240E6D0("\tExtraCornerBounceAngle\t\t\t%f", m_unk80);
-    nop_8240E6D0("\tGravity\t\t\t\t\t%f", m_unk84);
-    nop_8240E6D0("\tHitZone\t\t\t\t\t%s", hitZone);
-    nop_8240E6D0("\tSwingType\t\t\t\t%s", swingType);
-    nop_8240E6D0("\tRallyCount\t\t\t\t%d", RallyCount());
-    nop_8240E6D0("\tServesThisGame\t\t\t%d", ServesThisGame());
-    nop_8240E6D0("\tgameCount\t\t\t\t%d", GameCount());
+    rage_DebugLog("BallHitData:\n");
+    rage_DebugLog("\tQuality\t\t\t\t\t%f", m_vec00[0]);
+    rage_DebugLog("\tForce\t\t\t\t\t%f", m_vec00[1]);
+    rage_DebugLog("\tHitForce\t\t\t\t\t%f", m_vec00[2]);
+    rage_DebugLog("\tWorldTgtPos\t\t\t\t%f %f %f", m_worldTargetPos[0], m_worldTargetPos[1], m_worldTargetPos[2]);
+    rage_DebugLog("\tKickPitchOffset\t\t\t\t%d", m_kickPitchOffset);
+    rage_DebugLog("\tBallPos\t\t\t\t\t%f %f %f", m_ballPos[0], m_ballPos[1], m_ballPos[2]);
+    rage_DebugLog("\tPaddleVel\t\t\t\t%f %f %f", m_paddleVelocity[0], m_paddleVelocity[1], m_paddleVelocity[2]);
+    rage_DebugLog("\tPostHitSpeed\t\t\t\t%f", m_postHitSpeed);
+    rage_DebugLog("\tGamePace\t\t\t\t%f", m_gamePace);
+    rage_DebugLog("\tElasticity\t\t\t\t\t%f", m_elasticity);
+    rage_DebugLog("\tExtraCornerBounceAngle\t\t\t%f", m_extraCornerBounceAngle);
+    rage_DebugLog("\tGravity\t\t\t\t\t%f", m_gravity);
+    rage_DebugLog("\tHitZone\t\t\t\t\t%s", hitZone);
+    rage_DebugLog("\tSwingType\t\t\t\t%s", swingType);
+    rage_DebugLog("\tRallyCount\t\t\t\t%d", RallyCount());
+    rage_DebugLog("\tServesThisGame\t\t\t%d", ServesThisGame());
+    rage_DebugLog("\tgameCount\t\t\t\t%d", GameCount());
     if (IsServe()) {
-        nop_8240E6D0("\tServeMeterVal\t\t\t\t%f", m_unk78);
-        nop_8240E6D0("\tServeHitVel\t\t\t%f %f %f", m_vec90[0], m_vec90[1], m_vec90[2]);
-        nop_8240E6D0("\tServeHitAngVel\t\t%f %f %f", m_vecA0[0], m_vecA0[1], m_vecA0[2]);
+        rage_DebugLog("\tServeMeterVal\t\t\t\t%f", m_serveMeterValue);
+        rage_DebugLog("\tServeHitVel\t\t\t%f %f %f", m_serveHitVelocity[0], m_serveHitVelocity[1], m_serveHitVelocity[2]);
+        rage_DebugLog("\tServeHitAngVel\t\t%f %f %f", m_serveHitAngularVelocity[0], m_serveHitAngularVelocity[1], m_serveHitAngularVelocity[2]);
     }
-    nop_8240E6D0("\t%s", IsServe() ? "Is Serve" : "Not a Serve");
-    nop_8240E6D0("\t%s", IsFinalized() ? "Is Finalized" : "Not Finalized");
-    nop_8240E6D0("\tupdate Count\t\t\t\t%d", UpdateCount());
-    nop_8240E6D0("\tpongBallSpinData.Axis\t\t%f %f %f", m_vec30[0], m_vec30[1], m_vec30[2]);
-    nop_8240E6D0("\tpongBallSpinData.CalcNetworkingValue\t\t%f %f %f",
-                 m_vec40[0], m_vec40[1], m_vec40[2]);
+    rage_DebugLog("\t%s", IsServe() ? "Is Serve" : "Not a Serve");
+    rage_DebugLog("\t%s", IsFinalized() ? "Is Finalized" : "Not Finalized");
+    rage_DebugLog("\tupdate Count\t\t\t\t%d", UpdateCount());
+    rage_DebugLog("\tpongBallSpinData.Axis\t\t%f %f %f", m_spinAxis[0], m_spinAxis[1], m_spinAxis[2]);
+    rage_DebugLog("\tpongBallSpinData.CalcNetworkingValue\t\t%f %f %f",
+                  m_spinNetworkingValue[0], m_spinNetworkingValue[1], m_spinNetworkingValue[2]);
 }
 
 // ── netPlayerHitRecord ──────────────────────────────────────────────────────
@@ -144,13 +144,13 @@ void netPlayerHitRecord::SetHit(const netBallHitData& hit) {
     if (m_isLockingEnabled) {
         m_isLocked = false;
     } else {
-        nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+        rage_DebugLog("Cannot Lock when Unlock is not enabled");
     }
     m_hit = hit;
     if (m_isLockingEnabled) {
         m_isLocked = true;
     } else {
-        nop_8240E6D0("Cannot Lock when Lock is not enabled");
+        rage_DebugLog("Cannot Lock when Lock is not enabled");
     }
 }
 
@@ -216,10 +216,10 @@ void netDataBlock::Write(netBitBuffer& buffer) const {
 void netMatchSetup::Read(netBitBuffer& buffer) {
     for (Player& player : m_players) {
         buffer.ReadS8(&player.m_character);
-        buffer.ReadS8(&player.m_unk01);
+        buffer.ReadS8(&player.m_variation);
     }
     buffer.ReadS8(&m_level);
-    buffer.ReadS8(&m_unk05);
+    buffer.ReadS8(&m_loadingState);
     ReadBool(buffer, m_isHost);
 }
 
@@ -227,10 +227,10 @@ void netMatchSetup::Read(netBitBuffer& buffer) {
 void netMatchSetup::Write(netBitBuffer& buffer) const {
     for (const Player& player : m_players) {
         buffer.AppendSigned(player.m_character, 8);
-        buffer.AppendSigned(player.m_unk01, 8);
+        buffer.AppendSigned(player.m_variation, 8);
     }
     buffer.AppendSigned(m_level, 8);
-    buffer.AppendSigned(m_unk05, 8);
+    buffer.AppendSigned(m_loadingState, 8);
     buffer.AppendBool(m_isHost);
 }
 
@@ -240,25 +240,25 @@ void netMatchSetup::Write(netBitBuffer& buffer) const {
 void netMatchState::Read(netBitBuffer& buffer) {
     ReadS8AsInt(buffer, m_points[0]);
     ReadS8AsInt(buffer, m_points[1]);
-    ReadS8AsInt(buffer, m_unk08);
-    ReadS8AsInt(buffer, m_unk0C);
+    ReadS8AsInt(buffer, m_totalPointsA);
+    ReadS8AsInt(buffer, m_totalPointsB);
     int16_t servesThisGame = 0;
     buffer.ReadS16(&servesThisGame);
     m_servesThisGame = servesThisGame;
-    ReadS8AsInt(buffer, m_unk14);
+    ReadS8AsInt(buffer, m_rallyCount);
     ReadS8AsInt(buffer, m_games[0]);
     ReadS8AsInt(buffer, m_games[1]);
-    for (int32_t& value : m_unk20) {
+    for (int32_t& value : m_gamePointsA) {
         ReadS8AsInt(buffer, value);
     }
-    for (int32_t& value : m_unk40) {
+    for (int32_t& value : m_gamePointsB) {
         ReadS8AsInt(buffer, value);
     }
-    ReadBool(buffer, m_unk60);
-    ReadBool(buffer, m_unk61);
-    ReadBool(buffer, m_unk62);
-    ReadS8AsInt(buffer, m_unk64);
-    ReadBool(buffer, m_unk68);
+    ReadBool(buffer, m_isForfeited);
+    ReadBool(buffer, m_isConnectionLost);
+    ReadBool(buffer, m_isTimeExpired);
+    ReadS8AsInt(buffer, m_matchWinner);
+    ReadBool(buffer, m_isPointOver);
 }
 
 /** netMatchState::Write @ 0x82100860 | size: 0x318 */
@@ -268,23 +268,23 @@ void netMatchState::Write(netBitBuffer& buffer) const {
     };
     writeS8(m_points[0]);
     writeS8(m_points[1]);
-    writeS8(m_unk08);
-    writeS8(m_unk0C);
+    writeS8(m_totalPointsA);
+    writeS8(m_totalPointsB);
     buffer.AppendSigned(static_cast<int16_t>(m_servesThisGame), 16);
-    writeS8(m_unk14);
+    writeS8(m_rallyCount);
     writeS8(m_games[0]);
     writeS8(m_games[1]);
-    for (int32_t value : m_unk20) {
+    for (int32_t value : m_gamePointsA) {
         writeS8(value);
     }
-    for (int32_t value : m_unk40) {
+    for (int32_t value : m_gamePointsB) {
         writeS8(value);
     }
-    buffer.AppendBool(m_unk60);
-    buffer.AppendBool(m_unk61);
-    buffer.AppendBool(m_unk62);
-    writeS8(m_unk64);
-    buffer.AppendBool(m_unk68);
+    buffer.AppendBool(m_isForfeited);
+    buffer.AppendBool(m_isConnectionLost);
+    buffer.AppendBool(m_isTimeExpired);
+    writeS8(m_matchWinner);
+    buffer.AppendBool(m_isPointOver);
 }
 
 // ── netScoreEvent ───────────────────────────────────────────────────────────
@@ -328,7 +328,7 @@ void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
         ++length;
     }
     m_name[length] = '\0';
-    m_unk28 = unk28;
+    m_sessionPlayer = unk28;
     m_character = character;
     m_variation = variation;
 }
@@ -351,7 +351,7 @@ void netPlayerCache::Read(netBitBuffer& buffer) {
         if (m_playerCount < kMaxPlayers) {
             m_players[m_playerCount++].Set(gamer, name, unk28, character, variation);
         } else {
-            nop_8240E6D0("Gamer cache is full! Could not add '%s'.", name);
+            rage_DebugLog("Gamer cache is full! Could not add '%s'.", name);
         }
     }
 }
@@ -362,7 +362,7 @@ void netPlayerCache::Write(netBitBuffer& buffer) const {
         const netCachedPlayer& player = m_players[index];
         buffer.AppendBytes(&player.m_gamer, sizeof(player.m_gamer));
         buffer.AppendString(player.m_name);
-        buffer.AppendSigned(player.m_unk28, 8);
+        buffer.AppendSigned(player.m_sessionPlayer, 8);
         buffer.AppendSigned(player.m_character, 8);
         buffer.AppendSigned(player.m_variation, 8);
     }
@@ -375,7 +375,7 @@ void netPlayerCache::CopyFrom(const netPlayerCache& other) {
         if (m_playerCount < kMaxPlayers) {
             m_players[m_playerCount++] = other.m_players[i];
         } else {
-            nop_8240E6D0("Gamer cache is full! Could not add '%s'.", other.m_players[i].m_name);
+            rage_DebugLog("Gamer cache is full! Could not add '%s'.", other.m_players[i].m_name);
         }
     }
 }

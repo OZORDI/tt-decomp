@@ -26,7 +26,7 @@ class Gamer final : public rage::snGamer {
 public:
     /** What he does in one of the two sessions. */
     struct SessionFlags {
-        bool m_unk00 = false;           // +0x00
+        bool m_isPrivate = false;       // +0x00
         bool m_isMember = false;        // +0x01
         bool m_hasQuit = false;         // +0x02
     };

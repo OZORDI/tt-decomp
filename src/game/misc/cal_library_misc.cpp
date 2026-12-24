@@ -156,7 +156,7 @@ int32_t CalDecoder_GetUnkD0(const CCalDecoder* decoder, uint32_t* out) {
 
 // ── Others ──────────────────────────────────────────────────────────────────
 
-void rage_debugLog(int32_t level, int32_t a, int32_t b) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, empty in this build
+void rage_DebugLog(int32_t level, int32_t a, int32_t b) __asm__("_rage_DebugLog");  // @ 0x8240E6D0 (was rage_debugLog), empty in this build
 void CalState_Shutdown(void* state);                     // @ 0x82498188
 void CalState_Free(void* state);                         // @ 0x824ADC40
 
@@ -165,7 +165,7 @@ void CalState_Destroy(void* state) {
     if (state == nullptr) {
         return;
     }
-    rage_debugLog(2, 0, 0);
+    rage_DebugLog(2, 0, 0);
     CalState_Shutdown(state);
     CalState_Free(state);
 }

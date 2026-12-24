@@ -34,7 +34,7 @@ void pongMatchTiming::Reset() {
     for (SpeedRequest& request : m_requests) {
         request.Clear();
     }
-    m_unk28 = 0.0f;
+    m_elapsedTime = 0.0f;
     m_realTime = 0.0f;
     m_isTimeWarp = false;
     m_time = 0.0f;
@@ -60,7 +60,7 @@ void pongMatchTiming::Update() {
     }
 
     g_timeManager.Update();
-    m_unk28 += g_timeManager.m_frameTime;
+    m_elapsedTime += g_timeManager.m_frameTime;
     m_realTime += g_timeManager.m_realFrameTime;
     m_lastTime = m_time;
     m_time += g_timeManager.m_frameTime;

@@ -24,7 +24,7 @@ using pongnet::Field;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
+extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
@@ -90,7 +90,7 @@ void hudHUD::SetSpectatorMode(int mode) {
 
 /** hudHUD::SetUpSpectator @ 0x822F8750 | size: 0x4F0 (was SinglesNetworkClient_8750_g) */
 void hudHUD::SetUpSpectator() {
-    constexpr int kNotInAMatch = 3;         // value of gdGameData::m_unk154
+    constexpr int kNotInAMatch = 3;         // value of gdGameData::m_systemLinkRole
 
     GetFlashContext()->SetInt("aspect", GetMovieAspect());
     ShowDisplay();
@@ -99,7 +99,7 @@ void hudHUD::SetUpSpectator() {
     GetFlashContext()->SetInt("reset", 1);
 
     if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSpectator
-        && g_pGameData->m_unk154 != kNotInAMatch) {
+        && g_pGameData->m_systemLinkRole != kNotInAMatch) {
         const netGamerId* const gamers = GetSpectatorClient()->m_gamers;
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
         for (int i = 0; i < kPlayerCount; ++i) {
@@ -316,7 +316,7 @@ void hudHUD::UpdateSpectator() {
 
 /** hudHUD::ShowGamerCard @ 0x822F8248 | size: 0x218 (was SinglesNetworkClient_8248_g). Of the chosen player. */
 bool hudHUD::ShowGamerCard() {
-    constexpr int kNotInAMatch = 3;         // value of gdGameData::m_unk154
+    constexpr int kNotInAMatch = 3;         // value of gdGameData::m_systemLinkRole
 
     MatchFlashLock lock(this);
     const int selection = ReadVariable("curPlayerSelection");
@@ -328,7 +328,7 @@ bool hudHUD::ShowGamerCard() {
         const SpectatorNetworkClient* const client = GetSpectatorClient();
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
         if (pongnet::PongNet::Get()->m_clientIndex != pongnet::PongNet::kSpectator
-            || g_pGameData->m_unk154 == kNotInAMatch) {
+            || g_pGameData->m_systemLinkRole == kNotInAMatch) {
             return false;
         }
         Gamer* const gamer = g_pLiveManager->FindGamer(session, client->m_gamers[selection == 0 ? 0 : 1]);
@@ -339,7 +339,7 @@ bool hudHUD::ShowGamerCard() {
 
 /** hudHUD::ChangeCamera @ 0x822F8460 | size: 0xD0 (was pg_8460_g). Each shot is used from both sets. */
 void hudHUD::ChangeCamera() {
-    ActiveCamera* const camera = static_cast<ActiveCamera*>(g_pMatchConfig);
+    ActiveCamera* const camera = static_cast<ActiveCamera*>(g_pActiveCamera);
     const int32_t shot = ActiveCamera_GetShot(camera);
     if (!g_hasSwitchedShotSet && (shot == 0 || shot == 2 || shot == 3)) {
         g_hasSwitchedShotSet = true;
@@ -468,7 +468,7 @@ void hudHUD::ShowWaitingForPlayer(bool isShown) {
 
     char genericName[kLongTextSize];
     const char* name = nullptr;
-    if (g_pGameData->IsInOnlineSession() && g_pGameData->m_unk154 == 0
+    if (g_pGameData->IsInOnlineSession() && g_pGameData->m_systemLinkRole == 0
         && pongnet::GetGamerRole(pongnet::GetLocalGamer()) == 0) {
         const int32_t opponent = g_pLiveManager->m_opponentPlayer;
         if (Gamer* const gamer = g_pLiveManager->GetSessionGamer(0, opponent)) {

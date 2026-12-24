@@ -20,7 +20,7 @@ extern int32_t g_screenHeight;                  // @ 0x825C9018
 extern float g_blendCurveOffset;                // @ 0x825C8078  0.01
 extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
-extern void game_2E80(void* viewport);          // @ 0x82152E80  sends the matrices to the shader registers
+extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80 (was game_2E80)  sends the matrices to the shader registers
 
 namespace {
 
@@ -38,7 +38,7 @@ void SetViewport(void* viewport) {
     if (viewport != nullptr) {
         cameraViewport* const camera = static_cast<cameraViewport*>(viewport);
         camera->UpdateScreenMatrix();
-        game_2E80(camera);
+        grcViewport_SetShaderConstants(camera);
         grcDevice_SetViewport(camera->m_window);
     }
 }

@@ -30,7 +30,7 @@
 #include "xam/xapi.h"
 
 extern "C" {
-void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0, empty in the shipped game
 int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 
@@ -201,7 +201,7 @@ static int GameMain() {
         UnloadMainArchive(archiveMemory);
     }
 
-    g_pShell->m_bUnknown488 = true;
+    g_pShell->m_bRunning = true;
     do {
         g_pShell->BeginUpdate();
         g_pShell->Update();
@@ -213,7 +213,7 @@ static int GameMain() {
             DrawFrame();
         }
         g_pShell->EndFrame();
-    } while (g_pShell->m_bUnknown488);
+    } while (g_pShell->m_bRunning);
 
     if (pongRenderThread* const thread = GetRunningRenderThread()) {
         thread->Stop();

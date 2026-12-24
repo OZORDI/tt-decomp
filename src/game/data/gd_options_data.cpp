@@ -16,6 +16,7 @@
 #include "gd_unlock_internal.hpp"
 #include "gd_vibration_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 sysParam PARAM_musicvol("musicvol");            // @ 0x825CB5C0
 sysParam PARAM_sfxvol("sfxvol");                // @ 0x825CB5D4
@@ -33,10 +34,6 @@ extern "C" uint32_t XGetLanguage();                                             
 
 namespace {
 
-enum Message {
-    MESSAGE_PROFILE_LOADED = 0x2013,        // carries a controller
-    MESSAGE_VIBRATION_CHANGED = 0x2014,     // the same
-};
 const int kMessageTargets = 0x80;
 
 /** What XGetLanguage returns. */
@@ -174,7 +171,7 @@ int gdOptionsData::AddProfileTo(rage::parRTStructure* list, int controller) {
 
 /** gdOptionsData::OnMessage @ 0x82211DE0 | size: 0x178 */
 void gdOptionsData::OnMessage(const pongMessage* message) {
-    if (message->m_id != MESSAGE_PROFILE_LOADED) {
+    if (message->m_id != msgUI::kProfileLoaded) {
         return;
     }
     int controller = 0;
@@ -194,5 +191,5 @@ void gdOptionsData::OnMessage(const pongMessage* message) {
         g_pVibMgr->m_pVibrators[controller]->Stop();
     }
     g_pOptionsData->m_profiles[controller].m_bVibration = vibration;
-    PostGameMessage(MESSAGE_VIBRATION_CHANGED, kMessageTargets, 1, &controller);
+    PostGameMessage(msgUI::kVibChangedInHUD, kMessageTargets, 1, &controller);
 }

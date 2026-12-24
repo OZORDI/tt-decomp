@@ -7,7 +7,7 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" void  nop_8240E6D0(const char* format, ...);     // @ 0x8240E6D0, prints a debug message
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints a debug message
 
 // ── sgSceneGraph ────────────────────────────────────────────────────────────
 
@@ -119,7 +119,7 @@ void sgIterator::SkipOtherNodes() {
     }
     const auto* const node = static_cast<const xmlDataNode*>(m_pCurrent);
     if (!node->IsType(TYPE_SG_NODE)) {
-        nop_8240E6D0("sgIter - Skipping non-sgNode '%s'", node->GetName());
+        rage_DebugLog("sgIter - Skipping non-sgNode '%s'", node->GetName());
         Next();
     }
 }

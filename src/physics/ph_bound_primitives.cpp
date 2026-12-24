@@ -8,7 +8,7 @@
 #include "ph_bound.hpp"
 #include "ph_impact_list.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released when this is set
 
@@ -250,7 +250,7 @@ phBound* phBound::Clone() const {
 
 /** Slot 37 @ 0x8228D438 | size: 0x18. Every shape that has an extent overrides this. */
 void phBound::CalculateExtents() {
-    nop_8240E6D0("phBound:CalculateExtents - not defined for this bound type, %d", static_cast<unsigned>(m_type));
+    rage_DebugLog("phBound:CalculateExtents - not defined for this bound type, %d", static_cast<unsigned>(m_type));
 }
 
 /** @ 0x8228C1F0 | size: 0x1CC */

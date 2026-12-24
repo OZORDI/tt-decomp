@@ -20,7 +20,7 @@
 #include <cmath>
 #include <new>
 
-extern "C" void nop_8240E6D0(const char* message, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 extern "C" char* rage_strDuplicate(const char* text);    // @ 0x820C29E0
 
 extern uint32_t g_grmWriteFrame;  // @ 0x82606348
@@ -440,7 +440,7 @@ void fxCloth::FixPoints(const mshMesh& mesh) {
         if (point >= 0) {
             m_pointOfVertex[i] = point;
         } else {
-            nop_8240E6D0("Failed to match vertex %d", i);
+            rage_DebugLog("Failed to match vertex %d", i);
         }
     }
     InvertPointOfVertex();

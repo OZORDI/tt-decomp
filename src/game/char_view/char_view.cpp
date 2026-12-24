@@ -23,6 +23,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player.hpp"
 #include "hud_char_view.hpp"
 #include "physics/ph_archetype_internal.hpp"
@@ -51,13 +52,6 @@ extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       
 
 namespace {
 
-constexpr int msgGame_kEnterCharViewState = 0x811;
-constexpr int msgGame_kExitCharViewState = 0x812;
-constexpr int msgGame_kLoadPlayerReq = 0x814;
-constexpr uint16_t msgPlyr_kEmoteAnimDone = 0x1010;
-constexpr uint16_t msgUI_kUnlocksChanged = 0x2028;
-constexpr int msgCS_kPlyrStartAnim = 0x2805;
-constexpr int msgCS_kPlyrSetVisible = 0x2806;
 
 // Buttons, as indices into ControllerRecord::m_pButtons.
 constexpr int kButtonAccept = 2;
@@ -84,12 +78,12 @@ void PlayMusic(const char* name) {
     rage::audControlPool* const pool = GetSoundManager()->m_pControlPool;
     rage::audControl* const control = pool != nullptr ? pool->Get(false, true) : nullptr;
     if (control == nullptr) {
-        rage_debugLog("[pongMusicPlayer] Cannot get control from pool!");
+        rage_DebugLog("[pongMusicPlayer] Cannot get control from pool!");
         return;
     }
 
     audControl_SetGroup(control, GetSoundManager()->m_pMusicGroup);
-    control->m_unk38 = 5;
+    control->m_panTable = 5;
     control->SetEffect(g_pAudioTuning->m_focusEffects[5]);
 
     if (control->SetSound(soundName)) {
@@ -98,7 +92,7 @@ void PlayMusic(const char* name) {
         player->m_type = kPongMusicCharacterView;
         return;
     }
-    rage_debugLog("[pongMusicPlayer] Can't find music: %s", soundName);
+    rage_DebugLog("[pongMusicPlayer] Can't find music: %s", soundName);
     if (player->m_pControl != nullptr) {
         player->m_pControl->Stop();
     }
@@ -131,7 +125,7 @@ void SetPlayerShown(pongPlayer* player, bool isShown) {
     if (g_optionNoPlayerDraw.IsSet()) {
         player->m_creature->m_isVisible = 0;
     }
-    static_cast<pongPaddle*>(player->m_pLocoState2)->m_isVisible = isShown;
+    static_cast<pongPaddle*>(player->m_pPaddle)->m_isVisible = isShown;
 }
 
 /** The player is drawn with its textures, not as a silhouette. */
@@ -139,7 +133,7 @@ void ClearSilhouette(pongPlayer* player) {
     if (player->m_creature != nullptr) {
         player->m_creature->m_drawsSilhouette = false;
     }
-    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pLocoState2)) {
+    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pPaddle)) {
         paddle->m_isSilhouette = 0;
     }
 }
@@ -184,15 +178,15 @@ bool pongCharViewContext::OnDeactivate() {
  * used and the rest is ignored.
  */
 void pongCharViewContext::Load() {
-    rage_debugLog("Loading character viewer menu...");
+    rage_DebugLog("Loading character viewer menu...");
     m_pHud = new hudCharViewScreen;
     m_pHud->hudFlashBase::Load(g_charViewScreenVersion + 50);
-    rage_debugLog("Character viewer menu loaded.");
+    rage_DebugLog("Character viewer menu loaded.");
 
     m_settingsTree.AddNodeType("Settings", CreateSettings);
     m_settingsTree.AddNodeType("CharSettings", CreateCharSettings);
 
-    rage_debugLog("Loading character viewer settings...");
+    rage_DebugLog("Loading character viewer settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/charviewer");
     m_settingsTree.Load("settings.xml", 0, 1);
     --g_assetManager.m_folderDepth;
@@ -203,10 +197,10 @@ void pongCharViewContext::Load() {
         if (node->IsType(charViewData::kTypeId)) {
             m_pSettings = static_cast<charViewData*>(node);
         } else {
-            rage_debugLog("unknown node type found in %s: %s", "settings.xml", node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", "settings.xml", node->GetName());
         }
     }
-    rage_debugLog("Character viewer settings load done...");
+    rage_DebugLog("Character viewer settings load done...");
 }
 
 /** pongCharViewContext::OnUpdate @ 0x8230AC90 | size: 0x2BC */
@@ -308,14 +302,14 @@ void pongCharViewContext::OnMessage(const pongMessage* message) {
     if (!IsVisible()) {
         return;
     }
-    if (message->m_id == msgPlyr_kEmoteAnimDone) {
+    if (message->m_id == msgPlyr::kEmoteAnimDone) {
         const int slot = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
         if (m_slotStates[slot] == SLOT_READY) {
             StartIdleAnimation(slot, false);
         }
-    } else if (message->m_id == msgUI_kUnlocksChanged) {
+    } else if (message->m_id == msgUI::kUnlocksChanged) {
         m_isUnlockChanged = 1;
-    } else if (message->m_id == msgUI_kJoinFromHudRequested) {
+    } else if (message->m_id == msgUI::kJoinFromHudRequested) {
         Leave();
     }
 }
@@ -547,7 +541,7 @@ void pongCharViewContext::UpdateLoadTimers() {
     }
     m_pHud->SetPartShown("CMD_SHOW_LOADING", true);
     g_pGameData->CalculateVariation(slot, m_character, stream, m_costume);
-    PostGameMessagef(msgGame_kLoadPlayerReq, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
+    PostGameMessagef(msgGame::kLoadPlayerReq, static_cast<uint8_t>(1u << slot) | kMessageTargetsUi, "iii",
                      m_character, m_costume, stream);
 }
 
@@ -597,7 +591,7 @@ void pongCharViewContext::OnSlotLoaded(int slot) {
     m_stallFrames = 0;
     ClearSilhouette(plrPlayerMgr::GetSlotPlayer(slot));
 
-    g_pCharEmotionManager->m_players[slot].m_sweat = lbl_825C5EC8[CHEAT_HOT_N_SWEATY].m_bEntered ? 1.0f : 0.0f;
+    g_pCharEmotionManager->m_players[slot].m_sweat = g_cheatStates[CHEAT_HOT_N_SWEATY].m_bEntered ? 1.0f : 0.0f;
 
     if (slot == 1 && m_view == VIEW_FAR) {
         m_pHud->SetPartShown("CMD_SHOW_CONFIRM", true);
@@ -641,9 +635,9 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
 
     const int targets = static_cast<uint8_t>(1u << slot) | kMessageTargetsUi;
     int argument = isFirst ? 1 : 0;
-    PostGameMessage(msgCS_kPlyrStartAnim, targets, 1, &argument);
+    PostGameMessage(msgCS::kPlyrStartAnim, targets, 1, &argument);
     argument = 1;
-    PostGameMessage(msgCS_kPlyrSetVisible, targets, 1, &argument);
+    PostGameMessage(msgCS::kPlyrSetVisible, targets, 1, &argument);
 
     m_drawnRotations[slot] = GetCamera()->m_values[CHAR_VIEW_ROTATION];
 }
@@ -684,12 +678,12 @@ void pongCharViewState::onEnterState(int previousState) {
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 1;
-        SendContextMessage(msgGame_kEnterCharViewState, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kEnterCharViewState, kMessageTargetsUi, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("Entering character viewer state from invalid state %s (%d)",
+        rage_DebugLog("Entering character viewer state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -705,12 +699,12 @@ void pongCharViewState::onExitState(int nextState) {
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;
-        SendContextMessage(msgGame_kExitCharViewState, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kExitCharViewState, kMessageTargetsUi, 0, 0);
         break;
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("Exiting character viewer state to invalid state %s (%d)",
+        rage_DebugLog("Exiting character viewer state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }

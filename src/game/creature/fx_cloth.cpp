@@ -52,7 +52,7 @@ bool IsCharacterViewedClosely() {
 /** The character of the first player, or 0 if there are no players yet. */
 int GetFirstCharacter() {
     if (g_pPlayerMgr == nullptr) {
-        nop_8240E6D0("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
         return 0;
     }
     return GetSlotCharacter(0);
@@ -111,12 +111,12 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
 
     m_simulation->m_instance = nullptr;
     if (PARAM_fastcloth.IsSet()) {
-        nop_8240E6D0("fxCloth::CreateClothSim() originally:  m_nIterations = %d, m_nIterationsPerCollision = %d",
-                     m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
+        rage_DebugLog("fxCloth::CreateClothSim() originally:  m_nIterations = %d, m_nIterationsPerCollision = %d",
+                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
         m_simulation->m_iterations = 12;
         m_simulation->m_iterationsPerCollision = 3;
-        nop_8240E6D0("fxCloth::CreateClothSim() changed to: m_nIterations = %d, m_nIterationsPerCollision = %d",
-                     m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
+        rage_DebugLog("fxCloth::CreateClothSim() changed to: m_nIterations = %d, m_nIterationsPerCollision = %d",
+                      m_simulation->m_iterations, m_simulation->m_iterationsPerCollision);
     }
 }
 
@@ -157,7 +157,7 @@ void fxCloth::Start(rage::phInst* instance, const AnimSkeleton* skeleton, int pl
 void fxCloth::StartThread(int player, bool isSecond) {
     const uint32_t processor = g_clothProcessors[isSecond][player];
     m_isRunning = 0;
-    nop_8240E6D0("Cloth Simulation thread for player %d starting on CPU %d", player, processor);
+    rage_DebugLog("Cloth Simulation thread for player %d starting on CPU %d", player, processor);
     m_stopEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_stoppedEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
     m_startEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);

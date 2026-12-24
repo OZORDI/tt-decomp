@@ -30,7 +30,7 @@ public:
     float            m_opening = 0.0f;               // +0x08  of the filters
     float            m_unk0C = 1.0f;                 // +0x0C
     float            m_unk10 = 0.05f;                // +0x10
-    int32_t          m_masteringOption = -1;         // +0x14  pongAudioOptionsView::m_unk1C
+    int32_t          m_masteringOption = -1;         // +0x14  pongAudioOptionsView::m_masteringOption
     rage::audControl m_heartbeat;                    // +0x18
     rage::audControl m_deepRallyTones[2];            // +0x60  one per player
     int32_t          m_focusEffects[kNumFocusEffects];  // +0xF0

@@ -19,7 +19,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_remote_player.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 
@@ -81,8 +81,8 @@ int SinglesNetworkClient::OnHitData(netBitBuffer& buffer) {
     }
     m_receivedHit.Read(buffer);
     const netBallHitData& hit = m_receivedHit.m_hit;
-    nop_8240E6D0("received HitDataMessage %d %d %d %s", hit.GameCount(), hit.RallyCount(),
-                 hit.UpdateCount(), PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("received HitDataMessage %d %d %d %s", hit.GameCount(), hit.RallyCount(),
+                  hit.UpdateCount(), PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     if (!m_receivedHit.CanUse()) {
         return kNoPlayer;
     }
@@ -113,8 +113,8 @@ void SinglesNetworkClient::AddHitMessage(bool isHomePlayer, float hitTime) {
     if (PongNet::Get()->FindPendingHitMessage() != nullptr) {
         PongNet::Get()->RemovePendingHitMessage();
     } else {
-        nop_8240E6D0("adding hit message for %s %s", isHomePlayer ? "kHomePlayer" : "kAwayPlayer",
-                     PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+        rage_DebugLog("adding hit message for %s %s", isHomePlayer ? "kHomePlayer" : "kAwayPlayer",
+                      PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     }
 
     HitMessage* message = HitMessage::Allocate();
@@ -123,8 +123,8 @@ void SinglesNetworkClient::AddHitMessage(bool isHomePlayer, float hitTime) {
         const float soonest =
             pongnet::GetMatchSettings()->m_fastestBallTravelTime + lastHit->m_event.m_time;
         if (hitTime < soonest) {
-            nop_8240E6D0("ValidateHitTimeEstimate returnring soonest hit time %f, estimated %f",
-                         static_cast<double>(soonest), static_cast<double>(hitTime));
+            rage_DebugLog("ValidateHitTimeEstimate returnring soonest hit time %f, estimated %f",
+                          static_cast<double>(soonest), static_cast<double>(hitTime));
             hitTime = soonest;
         }
     }
@@ -139,10 +139,10 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
     if (!message->CanUse() || WasLastHitBy(PlayerIndexOf(message->m_playerIndex))) {
         return;
     }
-    nop_8240E6D0("%s %s", "SinglesNetworkClient::HandleBallHitMessage",
-                 PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("%s %s", "SinglesNetworkClient::HandleBallHitMessage",
+                  PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 
-    pongnet::HitTimingOf(pongnet::FindPlayer(message->m_playerIndex)).m_unk15E8 = message->m_time;
+    pongnet::HitTimingOf(pongnet::FindPlayer(message->m_playerIndex)).m_expectedHitTime = message->m_time;
     if (PongNet::Get()->FindPendingHitMessage() != nullptr) {
         PongNet::Get()->RemovePendingHitMessage();
     } else {
@@ -162,7 +162,7 @@ void SinglesNetworkClient::HandleBallHitMessage(netBitBuffer& buffer) {
  * UsePendingSwing. A swing that waits already is lost with its message.
  */
 int SinglesNetworkClient::OnSwingStarted(netBitBuffer& buffer) {
-    nop_8240E6D0("HandleSwingStartMessage %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("HandleSwingStartMessage %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     SwingStartedMessage* message = SwingStartedMessage::Allocate();
     message->Read(buffer);
     SendToSpectators(*message, 0);
@@ -231,11 +231,11 @@ void SinglesNetworkClient::OnServeStarted(netBitBuffer& buffer) {
 void SinglesNetworkClient::OnRemoteServeReady(netBitBuffer& buffer) {
     const PooledMessage<RemoteServeReadyMessage> ready;
     ready->Read(buffer);
-    const int roundTrip = GetPing(m_connection) + ready->m_unk0C;
+    const int roundTrip = GetPing(m_connection) + ready->m_pingMs;
     const float unlockTime = static_cast<float>(roundTrip) * kHalfMillisecond +
                              pongnet::GetNetworkTuning()->m_serveTimeDelay + pongnet::GetFrameTime();
-    nop_8240E6D0("Received RemoteServeReadyMessage at %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
-    nop_8240E6D0("Unlocking Serve at %s", pongnet::FormatTime(unlockTime));
+    rage_DebugLog("Received RemoteServeReadyMessage at %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("Unlocking Serve at %s", pongnet::FormatTime(unlockTime));
 
     ServeUnlockMessage* unlock = ServeUnlockMessage::Allocate();
     unlock->Set(ready->m_playerIndex, unlockTime);
@@ -254,8 +254,8 @@ void SinglesNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
     ServeUnlockMessage* message = ServeUnlockMessage::Allocate();
     message->Read(buffer);
     pongnet::LockServe(pongnet::FindPlayer(message->m_playerIndex));
-    nop_8240E6D0("Received ServeUnlockMessage at %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
-    nop_8240E6D0("Unlocking Serve at %s", pongnet::FormatTime(message->m_time));
+    rage_DebugLog("Received ServeUnlockMessage at %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("Unlocking Serve at %s", pongnet::FormatTime(message->m_time));
     clock->Add(message);
     SendToSpectators(*message, kSendReliable);
 }
@@ -298,7 +298,7 @@ bool SinglesNetworkClient::OnPlayerMessage(int32_t type, netBitBuffer& buffer, i
     } else if (type == ServeUnlockMessage::s_type.m_id) {
         OnServeUnlock(buffer);
     } else if (type == SwingStartedMessage::s_type.m_id) {
-        nop_8240E6D0("SwingStartedMessage received %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+        rage_DebugLog("SwingStartedMessage received %s", PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
         if (m_hasMatchTime) {
             *hitPlayer = OnSwingStarted(buffer);
         }
@@ -319,7 +319,7 @@ bool SinglesNetworkClient::OnStateSyncRequest(int connection, netBitBuffer& buff
     const PooledMessage<StateSyncRequestMessage> message;
     message->Read(buffer);
     const float delay = static_cast<float>(message->m_pingMs + GetPing(connection)) * kHalfMillisecond;
-    if (m_stateSync.m_unk3C != 0) {
+    if (m_stateSync.m_syncMode != 0) {
         m_stateSync.m_extraTime = delay;
         m_stateSync.m_wasAnswered = true;
         return true;
@@ -346,7 +346,7 @@ void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
     message->Read(buffer);
     if (IsConnected(this, connection)) {
         const auto isReady = reinterpret_cast<pongnet::netDataRequest::IsReadyFunction>(&IsConnected);
-        m_dataRequests.Add(message->m_unk08, connection, {this, isReady});
+        m_dataRequests.Add(message->m_dataId, connection, {this, isReady});
     }
 }
 
@@ -354,7 +354,7 @@ void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
 void SinglesNetworkClient::OnLoadingStateRequest(int connection) {
     // The original does not set the time of the message.
     const PooledMessage<LoadingStateResponseMessage> message;
-    message->m_unk08 = static_cast<uint16_t>(PongNet::Get()->m_loadingState);
+    message->m_loadingState = static_cast<uint16_t>(PongNet::Get()->m_loadingState);
     pongnet::SendMessage(connection, *message, kSendReliable);
 }
 
@@ -362,7 +362,7 @@ void SinglesNetworkClient::OnLoadingStateRequest(int connection) {
 void SinglesNetworkClient::OnLoadingStateResponse(netBitBuffer& buffer) {
     const PooledMessage<LoadingStateResponseMessage> message;
     message->Read(buffer);
-    if (message->m_unk08 == PongNet::kLoadingWaiting || message->m_unk08 == PongNet::kLoadingDone) {
+    if (message->m_loadingState == PongNet::kLoadingWaiting || message->m_loadingState == PongNet::kLoadingDone) {
         m_isLoadingQueried = false;
         PongNet::Get()->m_loadingState = PongNet::kLoadingDone;
     }
@@ -380,12 +380,12 @@ void SinglesNetworkClient::OnLoadDataQuery() {
     const PooledMessage<LoadDataQueryResponse> message;
     netMatchSetup& setup = message->m_setup;
     setup.m_players[0].m_character = static_cast<int8_t>(GetSlotCharacter(0));
-    setup.m_players[0].m_unk01 = static_cast<int8_t>(settings->m_players[0].m_variation);
+    setup.m_players[0].m_variation = static_cast<int8_t>(settings->m_players[0].m_variation);
     setup.m_players[1].m_character = static_cast<int8_t>(GetSlotCharacter(1));
-    setup.m_players[1].m_unk01 = static_cast<int8_t>(settings->m_players[1].m_variation);
+    setup.m_players[1].m_variation = static_cast<int8_t>(settings->m_players[1].m_variation);
     setup.m_level = static_cast<int8_t>(settings->m_level);
-    setup.m_unk05 = static_cast<int8_t>(PongNet::Get()->m_loadingState);
-    setup.m_isHost = settings->m_unk14D;
+    setup.m_loadingState = static_cast<int8_t>(PongNet::Get()->m_loadingState);
+    setup.m_isHost = settings->m_bHost;
     for (int i = 0; i < m_spectators.m_count; ++i) {
         const int connection = pongnet::GetGamerConnection(m_spectators.m_entries[i].m_pGamer);
         if (connection != kNoConnection) {
@@ -403,7 +403,7 @@ bool SinglesNetworkClient::OnSyncMessage(int32_t type, int connection, netBitBuf
     } else if (type == StateSyncMessage::s_type.m_id) {
         const PooledMessage<StateSyncMessage> message;
         message->Read(buffer);
-        m_stateSync.m_unk47 = 1;
+        m_stateSync.m_wasSyncReceived = 1;
         m_stateSync.SetNextState(NetStateSync::kWaitTime);
         m_stateSync.Update();
     } else if (type == DataRequestMessage::s_type.m_id) {

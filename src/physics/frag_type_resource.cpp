@@ -11,7 +11,7 @@
 
 #include <new>
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 
@@ -64,8 +64,8 @@ fragTypeChildLayout* ChildAt(const fragTypeLayout* type, int index) {
  * all children use it, with the events of that child.
  */
 void PlaceDrawables(fragTypeLayout* type, const grcResourceMap* map) {
-    phResource_Fixup(&type->m_pUnkChild, map);
-    fragTypeChildLayout* const commonChild = phGuestPtr<fragTypeChildLayout>(type->m_pUnkChild);
+    phResource_Fixup(&type->m_pWholeChild, map);
+    fragTypeChildLayout* const commonChild = phGuestPtr<fragTypeChildLayout>(type->m_pWholeChild);
     const bool isShared = commonChild != nullptr && commonChild->m_pDrawable == type->m_pCommonDrawable;
     if (isShared) {
         commonChild->m_pDrawable = 0;
@@ -131,7 +131,7 @@ float CollectParts(fragTypeLayout* type) {
         if (bound != nullptr) {
             if (!isWarned && bound->m_type == PH_BOUND_COMPOSITE) {
                 isWarned = true;
-                nop_8240E6D0(
+                rage_DebugLog(
                     "Fragment type '%s' has nested composite bounds!  Objects of this type will not behave properly "
                     "when breaking!",
                     phGuestPtr<const char>(type->m_pName));
@@ -157,7 +157,7 @@ void SetCentreOfGravity(fragTypeLayout* type) {
     composite->m_cgOffset = centre;
     composite->m_hasCGOffset = true;
     type->m_rootCGOffset = centre;
-    type->m_unk030 = centre;
+    type->m_boundCGOffset = centre;
 }
 
 /** Everything about the object in one piece that follows from the children. */

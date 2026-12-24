@@ -83,13 +83,13 @@ public:
     bool                 m_isPaused = false;          // +0x4C
     bool                 m_isInFrontend = false;      // +0x4D  no sounds of the players
     bool                 m_isInCharacterView = false;  // +0x4E  the same
-    bool                 m_isInReplay = false;        // +0x4F  see g_audUnk82606473
+    bool                 m_isInReplay = false;        // +0x4F  see g_audIsReplayMix
     bool                 m_onlyVisiblePlayers = false;  // +0x50  after a point: only they make sounds; see also
-                                                      //        g_audUnk82606484
+                                                      //        g_audIsPostPointMix
     bool                 m_isAnticipationCamera = false;  // +0x51
     bool                 m_isInCredits = false;       // +0x52
     bool                 m_isLoading = false;         // +0x53
-    bool                 m_isInGame = false;          // +0x54  see g_audUnk82606486
+    bool                 m_isInGame = false;          // +0x54  see g_audIsGameMix
     bool                 m_isPostGameUi = false;      // +0x55  no sounds of the players
     bool                 m_isBeforeGame = false;      // +0x56
     bool                 m_isPostMatchUi = false;     // +0x57

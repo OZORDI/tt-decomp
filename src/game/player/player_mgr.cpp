@@ -16,6 +16,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_network_props.hpp"
 #include "game/misc/asset_versions.hpp"
 #include "game/network/pong_remote_player.hpp"
@@ -43,7 +44,7 @@ extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
 extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchScore
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
-extern uint8_t lbl_825C5EC8[];                           // @ 0x825C5EC8  options
+extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
 
 sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
@@ -68,15 +69,6 @@ constexpr uint32_t kForever = 0xFFFFFFFF;
 constexpr uint32_t kPhysicalMemory = 0xE0010000;
 constexpr float    kMegabyte = 1048576.0f;
 constexpr int      kResourceHeaderSize = 0x20;
-
-enum MessageId : uint16_t {
-    kMsgLoadPlayer      = 0x814,
-    kMsgPlayerLoading   = 0x815,
-    kMsgPlayerLoaded    = 0x816,
-    kMsgResetServe      = 0x81B,
-    kMsgMakeRemote      = 0x3837,
-    kMsgSwapSides       = 0x383A,
-};
 
 const char* const kCharacterFolders[] = { "$/resource/characters", "$/resource/charlowres" };  // @ 0x8202D98C
 
@@ -104,7 +96,7 @@ bool HasPauseFlag() {
 }
 
 void PostLoaded(int slot, int32_t character) {
-    PostGameMessage(kMsgPlayerLoaded, SlotMask(slot), 1, &character);
+    PostGameMessage(msgGame::kLoadPlayerDone, SlotMask(slot), 1, &character);
 }
 
 /** Lets other threads wait while a value is used. */
@@ -118,14 +110,14 @@ private:
 };
 
 void Place(pongPlayer* player, int32_t side, bool isRemote) {
-    player->m_unk1D4 = isRemote ? 1 : 0;
-    player->m_unk1D8 = side == 0 ? 1 : 0;
+    player->m_isRemote = isRemote ? 1 : 0;
+    player->m_networkIndex = side == 0 ? 1 : 0;
     pongPlayer_SetSide(player, static_cast<uint8_t>(side));
 }
 
 /** What Place does if there is no player of the second slot. */
 void PlaceMissing(int32_t side) {
-    MatchSlots()->m_unk40[1] = static_cast<uint8_t>(side);
+    MatchSlots()->m_bFarSide[1] = static_cast<uint8_t>(side);
     ShotEntry(1)->m_side = static_cast<uint8_t>(side);
 }
 
@@ -261,11 +253,11 @@ void plrPlayerMgr::Initialize() {
 void plrPlayerMgr::OnSequenceEntered(const plrPlayerMgr* manager, int controller, const gdInputSeq* sequence) {
     for (int i = 0; i < manager->m_sequenceCount; ++i) {
         if (manager->m_ppSequences[i] == sequence) {
-            nop_8240E6D0("controller %d: sequence %s entered", controller, sequence->m_pName);
+            rage_DebugLog("controller %d: sequence %s entered", controller, sequence->m_pName);
             return;
         }
     }
-    nop_8240E6D0("controller %d: got callback for unknown sequence %s", controller, sequence->m_pName);
+    rage_DebugLog("controller %d: got callback for unknown sequence %s", controller, sequence->m_pName);
 }
 
 /** plrPlayerMgr::Terminate @ 0x821893D8 | size: 0xEC (was plrPlayerMgr_vfn_24) */
@@ -382,14 +374,14 @@ void plrPlayerMgr::UpdateLoading() {
                 loaded = m_loaded[row];
             }
             pongPlayer* const player = PlayerOf(Stream(slot, loaded.m_lod).m_pPlayer);
-            nop_8240E6D0("[PLAYERMGR] character load complete, AddCreatureToLevel() player[%d] char[%d] var[%d] lod[%d]",
-                         slot, loaded.m_character, loaded.m_variation, loaded.m_lod);
+            rage_DebugLog("[PLAYERMGR] character load complete, AddCreatureToLevel() player[%d] char[%d] var[%d] lod[%d]",
+                          slot, loaded.m_character, loaded.m_variation, loaded.m_lod);
             pongPlayer_AddToLevel(player);
-            nop_8240E6D0("[PLAYERMGR] InitCloth() player[%d] char[%d] var[%d] lod[%d]", slot, loaded.m_character,
-                         loaded.m_variation, loaded.m_lod);
+            rage_DebugLog("[PLAYERMGR] InitCloth() player[%d] char[%d] var[%d] lod[%d]", slot, loaded.m_character,
+                          loaded.m_variation, loaded.m_lod);
             pongPlayer_StartCloth(player);
-            nop_8240E6D0("[PLAYERMGR] FinishLoad() player[%d] char[%d] var[%d] lod[%d]", slot, loaded.m_character,
-                         loaded.m_variation, loaded.m_lod);
+            rage_DebugLog("[PLAYERMGR] FinishLoad() player[%d] char[%d] var[%d] lod[%d]", slot, loaded.m_character,
+                          loaded.m_variation, loaded.m_lod);
             FinishLoad(slot, loaded.m_lod);
             EndLoad(slot);
         }
@@ -400,13 +392,13 @@ void plrPlayerMgr::UpdateLoading() {
             continue;
         }
         if (IsCharacterLoading(this, slot)) {
-            nop_8240E6D0("[PLAYERMGR] need to wait for player[%d] load to end", slot);
+            rage_DebugLog("[PLAYERMGR] need to wait for player[%d] load to end", slot);
             continue;
         }
         m_bDeactivateRequested[m_slotPlayers[slot]] = 1;
         DeactivatePlayerIfRequested(this, slot);
-        nop_8240E6D0("[PLAYERMGR] calling RequestPlayerLoad() player[%d] char[%d] var[%d] lod[%d]", slot,
-                     request.m_character, request.m_variation, request.m_lod);
+        rage_DebugLog("[PLAYERMGR] calling RequestPlayerLoad() player[%d] char[%d] var[%d] lod[%d]", slot,
+                      request.m_character, request.m_variation, request.m_lod);
         RequestPlayerLoad(slot, request.m_character, request.m_variation, request.m_lod, false);
         request = { -1, -1, 0 };
     }
@@ -415,7 +407,7 @@ void plrPlayerMgr::UpdateLoading() {
 /** plrPlayerMgr::OnMessage @ 0x82189B48 | size: 0x28C (was plrPlayerMgr_rtti_9AB0_1) */
 void plrPlayerMgr::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
-    case kMsgLoadPlayer: {
+    case msgGame::kLoadPlayerReq: {
         int32_t character = 0;
         int32_t variation = 0;
         int32_t lod = 0;
@@ -424,37 +416,37 @@ void plrPlayerMgr::OnMessage(const pongMessage* message) {
         const int row = m_slotPlayers[slot];
         StopCharacterLoad(this, slot);
         m_requests[row] = { character, variation, lod };
-        nop_8240E6D0("[PLAYERMGR] load player[%d] char[%d] var[%d] lod[%d] REQUESTED", slot, character, variation, lod);
+        rage_DebugLog("[PLAYERMGR] load player[%d] char[%d] var[%d] lod[%d] REQUESTED", slot, character, variation, lod);
         break;
     }
-    case kMsgResetServe:
+    case msgGame::kSwitchSides:
         for (PlayerView* player : m_pPlayers) {
             if (player != nullptr) {
                 PlayerOf(player)->ResetServePosition();
             }
         }
         break;
-    case kMsgSwapSides: {
+    case msgNet::kSetSpectatorPlayerSides: {
         const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
         pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
         pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
-        const bool side = MatchSlots()->m_unk14D != 0 ? isEvenGame : !isEvenGame;
+        const bool side = MatchSlots()->m_bHost != 0 ? isEvenGame : !isEvenGame;
         pongPlayer_SetSide(first, side ? 1 : 0);
         pongPlayer_SetSide(second, side ? 0 : 1);
         break;
     }
-    case kMsgMakeRemote: {
+    case msgNet::kExternalSpectatorJoinSucceeded: {
         PlayerView* const views[] = { m_pPlayers[m_slotPlayers[0]], m_pPlayers[m_slotPlayers[1]] };
         for (PlayerView* view : views) {
             if (view != nullptr) {
                 pongPlayer* const player = PlayerOf(view);
-                player->m_unk1D4 = 1;
+                player->m_isRemote = 1;
                 static_cast<pongRemotePlayer*>(player->m_pMessageHandler)->SetActive(true);
             }
         }
-        MatchSlots()->m_controlModes[0] = 2;
-        MatchSlots()->m_controlModes[1] = 2;
+        MatchSlots()->m_controlModes[0] = gdGameData::CONTROL_REMOTE;
+        MatchSlots()->m_controlModes[1] = gdGameData::CONTROL_REMOTE;
         break;
     }
     default:
@@ -475,9 +467,9 @@ void plrPlayerMgr::AvoidSameVariation(int slot) {
         return;
     }
     // The player that gives way is on this machine or on the other one.
-    const bool isSecond = MatchSlots()->m_unk14D == 0;
+    const bool isSecond = MatchSlots()->m_bHost == 0;
     if ((slot == 0 && isSecond) || (slot == 1 && !isSecond)) {
-        nop_8240E6D0("Character and variation is the same for both players! Using alternate variation for the away player.");
+        rage_DebugLog("Character and variation is the same for both players! Using alternate variation for the away player.");
         g_pGameData->SetCharacter(slot, own.m_character, own.m_variation == 0 ? 1 : 0);
     }
 }
@@ -486,18 +478,18 @@ void plrPlayerMgr::AvoidSameVariation(int slot) {
 void plrPlayerMgr::StartReplay() {
     for (int i = 0; i < SLOT_COUNT; ++i) {
         if (PlayerView* const player = m_pPlayers[i]) {
-            const uint8_t isBallTrail = lbl_825C5EC8[0x28];
-            if (player->m_pUnk1C4 != nullptr) {
-                player->m_pUnk1C4->m_unkD5 = isBallTrail;
+            const uint8_t isBallTrail = g_cheatStates[0x28];
+            if (player->m_creature != nullptr) {
+                player->m_creature->m_drawsSilhouette = isBallTrail;
             }
-            if (player->m_pUnk30 != nullptr) {
-                player->m_pUnk30->m_unk121 = isBallTrail;
+            if (player->m_pPaddle != nullptr) {
+                player->m_pPaddle->m_isSilhouette = isBallTrail;
             }
         }
-        if (MatchSlots()->m_controlModes[i] == 1) {
+        if (MatchSlots()->m_controlModes[i] == gdGameData::CONTROL_HUMAN) {
             const uint32_t options = g_pOptionsData->m_profiles[PlayerRecordIndex(i)].m_controllerConfig;
-            const uint8_t side = MatchSlots()->m_unk40[i];
-            const uint8_t setting = static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig));
+            const uint8_t side = MatchSlots()->m_bFarSide[i];
+            const uint8_t setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera));
             const int32_t index = PlayerRecordIndex(i);
             if (index > -1 && index < 4) {
                 PlayerRecord(index)->m_layout = options;
@@ -523,15 +515,16 @@ void plrPlayerMgr::SetUpPlayers() {
     gdGameData* const match = MatchSlots();
     pongPlayer* const first  = PlayerOf(m_pPlayers[m_slotPlayers[0]]);
     pongPlayer* const second = PlayerOf(m_pPlayers[m_slotPlayers[1]]);
-    const int humanCount = (match->m_controlModes[0] == 1 ? 1 : 0) + (match->m_controlModes[1] == 1 ? 1 : 0);
+    const int humanCount = (match->m_controlModes[0] == gdGameData::CONTROL_HUMAN ? 1 : 0)
+        + (match->m_controlModes[1] == gdGameData::CONTROL_HUMAN ? 1 : 0);
     const bool isNetworkMatch = g_pGameData->IsOnlineMatch();
 
     if (humanCount == 0) {
-        const bool isSpectator = match->m_unk154 == 3 || g_gameLogicType == GAME_LOGIC_SPECTATOR;
+        const bool isSpectator = match->m_systemLinkRole == 3 || g_gameLogicType == GAME_LOGIC_SPECTATOR;
         if (isNetworkMatch && !isSpectator) {
             return;
         }
-        const int32_t side = match->m_unk14D;
+        const int32_t side = match->m_bHost;
         Place(first, side, isNetworkMatch);
         if (second != nullptr) {
             Place(second, side == 0 ? 1 : 0, isNetworkMatch);
@@ -540,7 +533,7 @@ void plrPlayerMgr::SetUpPlayers() {
     }
 
     if (humanCount == 1 && isNetworkMatch) {
-        const int32_t side = match->m_unk14D != 0 ? 1 : 0;
+        const int32_t side = match->m_bHost != 0 ? 1 : 0;
         Place(first, side, false);
         pongPlayer_SetNetDirtyTracking(first, true);
         if (second == nullptr) {
@@ -582,16 +575,16 @@ static void LoadAll(plrPlayerMgr* manager, int lod) {
 
 /** plrPlayerMgr::LoadAllCharacters @ 0x8218A060 | size: 0xA4 (was game_A060) */
 void plrPlayerMgr::LoadAllCharacters() {
-    nop_8240E6D0("\n----- Loading All Hi-Res Characters -----");
+    rage_DebugLog("\n----- Loading All Hi-Res Characters -----");
     LoadAll(this, 0);
-    nop_8240E6D0("----- Hi-Res Character Load Complete -----\n");
+    rage_DebugLog("----- Hi-Res Character Load Complete -----\n");
 }
 
 /** plrPlayerMgr::LoadAllLowResCharacters @ 0x8218A108 | size: 0xA4 (was game_A108) */
 void plrPlayerMgr::LoadAllLowResCharacters() {
-    nop_8240E6D0("\n----- Loading All Low-Res Characters -----");
+    rage_DebugLog("\n----- Loading All Low-Res Characters -----");
     LoadAll(this, 1);
-    nop_8240E6D0("----- Low-Res Character Load Complete -----\n");
+    rage_DebugLog("----- Low-Res Character Load Complete -----\n");
 }
 
 /** plrPlayerMgr::UnloadCharacter @ 0x8218AE10 | size: 0xBC (was pongPlayer_AE10_g). Destroys the player of a stream, which must have one. */
@@ -600,12 +593,12 @@ void plrPlayerMgr::UnloadCharacter(int slot, int lod) {
     CharacterStream& stream = m_streams[row][lod];
     pongPlayer* const player = PlayerOf(stream.m_pPlayer);
 
-    nop_8240E6D0("unloading player[%d] lod[%d]", slot, lod);
+    rage_DebugLog("unloading player[%d] lod[%d]", slot, lod);
     if (player->m_bActivated) {
         pongPlayer_Deactivate(player);
     }
     CallVirtual(player, 0, 0);  // the destructor, without freeing: the buffer stays
-    nop_8240E6D0("unload complete");
+    rage_DebugLog("unload complete");
 
     if (m_pPlayers[row] == stream.m_pPlayer) {
         m_pPlayers[row] = nullptr;
@@ -622,7 +615,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
     const int row = m_slotPlayers[slot];
     CharacterStream& stream = m_streams[row][lod];
     if (m_pPlayers[row] != nullptr && m_pPlayers[row] != stream.m_pPlayer) {
-        nop_8240E6D0("are you requesting loading player of the correct LOD?");
+        rage_DebugLog("are you requesting loading player of the correct LOD?");
         pongPlayer_Deactivate(PlayerOf(m_pPlayers[row]));
         m_pPlayers[row] = nullptr;
     }
@@ -633,7 +626,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
             return;
         }
         if (m_pPlayers[row] != nullptr) {
-            nop_8240E6D0("Player[%d] still active but switching to LOD[%d]", slot, lod);
+            rage_DebugLog("Player[%d] still active but switching to LOD[%d]", slot, lod);
             pongPlayer_Deactivate(PlayerOf(m_pPlayers[row]));
         }
         m_pPlayers[row] = stream.m_pPlayer;
@@ -642,7 +635,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         if (HasPauseFlag()) {
             PostLoaded(slot, character);
         }
-        PostGameMessagef(kMsgPlayerLoading, SlotMask(slot), "i", variation);
+        PostGameMessagef(msgGame::kPlayerVarChanged, SlotMask(slot), "i", variation);
         return;
     }
 
@@ -667,7 +660,7 @@ void plrPlayerMgr::RequestPlayerLoad(int slot, int character, int variation, int
         m_toLoad[current] = { character, variation, lod };
     }
     SetLoading(slot, true);
-    nop_8240E6D0("[PLAYERMGR] SET LOAD CHAR EVENT player[%d] char[%d] var[%d] lod[%d]", slot, character, variation, lod);
+    rage_DebugLog("[PLAYERMGR] SET LOAD CHAR EVENT player[%d] char[%d] var[%d] lod[%d]", slot, character, variation, lod);
     sysIpcSetEvent(m_hRequestEvents[row]);
 }
 
@@ -690,22 +683,22 @@ void plrPlayerMgr::StartLoad(int slot, int character, int variation, int lod) {
     fiAssetManager_PushFolder(&g_assetManager, "$/characters");
     const uint32_t version = assetVersions_GetCharacterVersion(data->m_pCreature->m_modelNames[0][0], lod);
     if (stream.m_character == character && stream.m_variation == variation) {
-        nop_8240E6D0("already loaded character for player %d: %s", slot, fileName);
+        rage_DebugLog("already loaded character for player %d: %s", slot, fileName);
         PostLoaded(slot, stream.m_character);
         --g_assetManager.m_folderDepth;
         return;
     }
 
-    nop_8240E6D0("loading character for player %d: %s (%d)", slot, fileName, character);
+    rage_DebugLog("loading character for player %d: %s (%d)", slot, fileName, character);
     stream.m_character = character;
     stream.m_variation = variation;
-    PostGameMessagef(kMsgPlayerLoading, SlotMask(slot), "i", variation);
+    PostGameMessagef(msgGame::kPlayerVarChanged, SlotMask(slot), "i", variation);
     char path[256];
     std::snprintf(path, sizeof(path), "%s/%s", kCharacterFolders[lod], fileName);
     stream.m_pPlayer = nullptr;
     pgFileLoad_Start(path, stream.m_pLoad, stream.m_pBuffer);
     stream.m_bLoading = 1;
-    nop_8240E6D0("started streaming player[%d] char[%d] var[%d] lod[%d]", slot, character, variation, lod);
+    rage_DebugLog("started streaming player[%d] char[%d] var[%d] lod[%d]", slot, character, variation, lod);
     data->m_modelVersions[lod] = version;
     --g_assetManager.m_folderDepth;
 }
@@ -731,14 +724,14 @@ bool plrPlayerMgr::UpdateLoad(int slot, int lod, bool isWaiting) {
 
     stream.m_bLoading = 0;
     pongPlayer* const player = PlayerOf(stream.m_pPlayer);
-    player->m_pLocoState2 = g_pPlrPropMgr->m_pPaddles[slot];
+    player->m_pPaddle = g_pPlrPropMgr->m_pPaddles[slot];
     pongPlayer_SetSlot(player, static_cast<uint32_t>(slot));
     if (isWaiting) {
         pongPlayer_AddToLevel(player);
         pongPlayer_StartCloth(player);
         FinishLoad(slot, lod);
     }
-    nop_8240E6D0("finished streaming character for player[%d] lod[%d]", slot, lod);
+    rage_DebugLog("finished streaming character for player[%d] lod[%d]", slot, lod);
     return true;
 }
 
@@ -748,7 +741,7 @@ void plrPlayerMgr::CancelLoad(int slot, int lod) {
     if (!stream.m_bLoading) {
         return;
     }
-    nop_8240E6D0("canceling character load stream for Player[%d] LOD[%d]", slot, lod);
+    rage_DebugLog("canceling character load stream for Player[%d] LOD[%d]", slot, lod);
     pgFileLoad_Cancel(stream.m_pLoad);
     stream.m_bReady    = 0;
     stream.m_bLoading  = 0;
@@ -823,7 +816,7 @@ void plrPlayerMgr::RunLoader(void* parameter) {
             }
             CharacterRequest& request = requests[slot];
             const auto log = [slot, &request](const char* text) {
-                nop_8240E6D0(text, slot, request.m_character, request.m_variation, request.m_lod);
+                rage_DebugLog(text, slot, request.m_character, request.m_variation, request.m_lod);
             };
             const auto cancel = [manager, slot, &log](const char* text) {
                 sysIpcResetEvent(manager->m_hLoadingEvents[manager->m_slotPlayers[slot]]);

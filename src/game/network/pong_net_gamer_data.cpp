@@ -70,9 +70,9 @@ int32_t GetGamerRole(Gamer* gamer) {
     return GetGamerValue(gamer, kGamerRole);
 }
 
-/** GetGamerUnk41 @ 0x823B4D28 | size: 0x54 */
-int32_t GetGamerUnk41(Gamer* gamer) {
-    return GetGamerValue(gamer, kGamerUnk41);
+/** GetGamerStep @ 0x823B4D28 | size: 0x54 (was GetGamerUnk41) */
+int32_t GetGamerStep(Gamer* gamer) {
+    return GetGamerValue(gamer, kGamerStep);
 }
 
 /** IsPlaying @ 0x823B4E18 | size: 0x64 */
@@ -139,10 +139,10 @@ void SetGamerCharacter(Gamer* gamer, int32_t character, int32_t variation) {
     }
 }
 
-/** SetGamerUnk41 @ 0x823B4C88 | size: 0xA0 */
-void SetGamerUnk41(Gamer* gamer, int32_t value) {
-    if (GetGamerValue(gamer, kGamerUnk41) != value) {
-        SetGamerValue(gamer, kGamerUnk41, value, kGamerUnk41Changed);
+/** SetGamerStep @ 0x823B4C88 | size: 0xA0 (was SetGamerUnk41) */
+void SetGamerStep(Gamer* gamer, int32_t value) {
+    if (GetGamerValue(gamer, kGamerStep) != value) {
+        SetGamerValue(gamer, kGamerStep, value, kGamerStepChanged);
     }
 }
 
@@ -182,7 +182,7 @@ void WriteGamerChanges(Gamer* gamer, netDataBlock& block) {
     // In the order of their bits. All but the last are sent as single bytes.
     static constexpr netGamerValue kValues[] = {
         kSpectatorCount, kGamerRole,  kMatchIndex, kSpectatorIndex,  kGamerCharacter,
-        kGamerVariation, kGamerUnk41, kIsPlaying,  kTournamentMatch,
+        kGamerVariation, kGamerStep, kIsPlaying,  kTournamentMatch,
     };
     const uint32_t changes = gamer->m_changes;
     block.m_tag = static_cast<int16_t>(changes);
@@ -227,8 +227,8 @@ void ReadGamerChanges(Gamer* gamer, const netDataBlock& block) {
         const int32_t variation = takeSigned();
         SetGamerCharacter(gamer, GetGamerCharacter(gamer), variation);
     }
-    if ((changes & kGamerUnk41Changed) != 0) {
-        SetGamerUnk41(gamer, *bytes++);
+    if ((changes & kGamerStepChanged) != 0) {
+        SetGamerStep(gamer, *bytes++);
     }
     if ((changes & kIsPlayingChanged) != 0) {
         SetPlaying(gamer, *bytes++ != 0);

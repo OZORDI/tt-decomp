@@ -26,15 +26,15 @@ struct alignas(16) netBallHitData : netBallHitState {
     static constexpr uint16_t kIsServe = kHasExtraVectors;   // 0x1000
     static constexpr uint16_t kIsFinalized = 0x8000;
 
-    // Leaves m_vec10, m_unk20, m_vec40 and m_unk78 uninitialised.
+    // Leaves m_worldTargetPos, m_kickPitchOffset, m_spinNetworkingValue and m_serveMeterValue uninitialised.
     netBallHitData();                                // @ 0x821D5128
     netBallHitData(const netBallHitData&) = default;
     /** Copies the fields without the padding, and three components of m_vec00. */
     netBallHitData& operator=(const netBallHitData& other);     // @ 0x821E6470
 
-    uint16_t RallyCount() const { return m_unkB0; }
-    int16_t  ServesThisGame() const { return m_unkB2; }
-    uint8_t  GameCount() const { return m_unkB4; }
+    uint16_t RallyCount() const { return m_rallyCount; }
+    int16_t  ServesThisGame() const { return m_servesThisGame; }
+    uint8_t  GameCount() const { return m_gameCount; }
     uint16_t UpdateCount() const { return m_flags & kUpdateCountMask; }
     bool     IsServe() const { return (m_flags & kIsServe) != 0; }
     bool     IsFinalized() const { return (m_flags & kIsFinalized) != 0; }
@@ -58,7 +58,7 @@ extern const char* const kSwingTypeNames[12];    // @ 0x825C766C  by swing type
 struct alignas(16) netPlayerHitRecord {
     uint8_t m_unk000[0x40];          // +0x000
     netBallHitData m_hit;            // +0x040
-    int32_t m_unk100;                // +0x100  set to 2 when a remote hit is final
+    int32_t m_swingState;            // +0x100  set to 2 when a remote hit is final
     bool    m_isLocked;              // +0x104
     bool    m_isLockingEnabled;      // +0x105
     uint8_t m_unk106[0x5E];          // +0x106
@@ -141,12 +141,12 @@ struct netMatchSetup {
     // The debug output prints both values of a player as "characters <%d,%d>".
     struct Player {
         int8_t m_character = -1;   // +0x00
-        int8_t m_unk01;            // +0x01  not initialised
+        int8_t m_variation;        // +0x01  not initialised
     };
 
     Player m_players[2];        // +0x00
     int8_t m_level = -1;        // +0x04
-    int8_t m_unk05 = -1;        // +0x05
+    int8_t m_loadingState = -1;  // +0x05
     bool   m_isHost = false;    // +0x06  "host" or "peer" in the debug output
 
     void Read(rage::netBitBuffer& buffer);          // @ 0x82390748
@@ -159,18 +159,18 @@ struct netMatchSetup {
  */
 struct netMatchState {
     int32_t m_points[2] = {};    // +0x00  of each player in this game
-    int32_t m_unk08 = 0;         // +0x08
-    int32_t m_unk0C = 0;         // +0x0C
+    int32_t m_totalPointsA = 0;  // +0x08
+    int32_t m_totalPointsB = 0;  // +0x0C
     int32_t m_servesThisGame = -1;   // +0x10  sent as 16 bits; see ServeFaultMessage
-    int32_t m_unk14 = 0;         // +0x14
+    int32_t m_rallyCount = 0;    // +0x14
     int32_t m_games[2] = {};     // +0x18  won by each player
-    int32_t m_unk20[8] = {};     // +0x20
-    int32_t m_unk40[8] = {};     // +0x40
-    bool    m_unk60 = false;     // +0x60
-    bool    m_unk61 = false;     // +0x61
-    bool    m_unk62 = false;     // +0x62
-    int32_t m_unk64 = -1;        // +0x64
-    bool    m_unk68 = false;     // +0x68
+    int32_t m_gamePointsA[8] = {};  // +0x20
+    int32_t m_gamePointsB[8] = {};  // +0x40
+    bool    m_isForfeited = false;  // +0x60
+    bool    m_isConnectionLost = false;  // +0x61
+    bool    m_isTimeExpired = false;  // +0x62
+    int32_t m_matchWinner = -1;  // +0x64
+    bool    m_isPointOver = false;  // +0x68
 
     void Read(rage::netBitBuffer& buffer);          // @ 0x82100640
     void Write(rage::netBitBuffer& buffer) const;   // @ 0x82100860
@@ -198,7 +198,7 @@ static_assert(sizeof(netScoreEvent) == 0x10, "wrong netScoreEvent layout");
 struct netCachedPlayer {
     netGamerId m_gamer;          // +0x00
     char       m_name[16];       // +0x18  only the first byte is cleared
-    int32_t    m_unk28 = -1;     // +0x28  number in a session, compared in 0x823B2810
+    int32_t    m_sessionPlayer = -1;  // +0x28  number in a session, compared in 0x823B2810
     int32_t    m_character = -1; // +0x2C
     int32_t    m_variation = -1; // +0x30  outfit of the character
 

@@ -15,7 +15,7 @@
 
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern AnimClip* crAnimation_Construct(const char* name, int unknown1, int unknown2);  // @ 0x82248F98  loads a clip
 
 AnimLibrary* g_pAnimLibrary = nullptr;                      // @ 0x82606328
@@ -84,7 +84,7 @@ AnimClip* AnimLibrary::Find(const char* name, bool loadedOnly) {
         clip = LoadFrom("default", fileName, name);
     }
     if (clip == nullptr) {
-        rage_debugLog("Could not load %s/%s or %s/%s", m_pFolder, name, "default", name);
+        rage_DebugLog("Could not load %s/%s or %s/%s", m_pFolder, name, "default", name);
         return nullptr;
     }
     m_pClips->Insert(name, clip);
@@ -103,7 +103,7 @@ bool xmlNodeStructAnimHashEntry::Load(void* field, const char* text) const {
     AnimClip* const clip = g_pAnimLibrary->Find(text, true);
     *static_cast<AnimClip**>(field) = clip;
     if (text != nullptr && text[0] != '\0' && clip == nullptr) {
-        rage_debugLog("Could not find animation '%s' in hashtable.  Please check %s.ans for errors.",
+        rage_DebugLog("Could not find animation '%s' in hashtable.  Please check %s.ans for errors.",
                       text, g_pAnimLibrary->m_pFolder);
         return false;
     }
@@ -144,7 +144,7 @@ bool xmlNodeStructAnimHashEntryArray::Load(void* field, const char* text) const 
         xmlReadWord(name, &text);
         array->m_ppClips[array->m_count++] = g_pAnimLibrary->Find(name, true);
         if (name[0] != '\0' && array->m_ppClips[i] == nullptr) {
-            rage_debugLog("Could not find animation '%s' in hashtable.  Please check %s.ans for errors.",
+            rage_DebugLog("Could not find animation '%s' in hashtable.  Please check %s.ans for errors.",
                           name, g_pAnimLibrary->m_pFolder);
             isComplete = false;
         }
@@ -169,11 +169,11 @@ void xmlNodeStructAnimHashEntryArray::Save(char* text, const void* field) const 
             rage_snprintf(text, size, "%s%s", i != 0 ? " " : "", name);
             text += size - 1;
         } else {
-            rage_debugLog("xmlNodeStructAnimHashEntryArray::Save - Skipping string %s", name);
+            rage_DebugLog("xmlNodeStructAnimHashEntryArray::Save - Skipping string %s", name);
         }
     }
     if (length > kFieldTextSize) {
-        rage_debugLog("xmlNodeStructAnimHashEntryArray::Save - exceeded buffer length (%d) with string\n'%s...'",
+        rage_DebugLog("xmlNodeStructAnimHashEntryArray::Save - exceeded buffer length (%d) with string\n'%s...'",
                       kFieldTextSize, start);
     }
 }

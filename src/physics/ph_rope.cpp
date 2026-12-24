@@ -12,7 +12,7 @@
 #include "ph_level.hpp"
 #include "ph_world.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
 
@@ -312,7 +312,7 @@ void phRope::UpdateMatrices() {
             length = sqrtf(lengthSq);
             up = phScale3(up, 1.0f / -length);
         } else {
-            nop_8240E6D0("A rope edge has nearly zero length.");
+            rage_DebugLog("A rope edge has nearly zero length.");
             length = kMinEdgeLength;
             up = kUp;
         }

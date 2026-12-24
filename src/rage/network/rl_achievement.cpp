@@ -28,7 +28,7 @@ void rlAchievementReader::SetStatus(Status status) {
 /** rlAchievementReader::Reset @ 0x82426218 | size: 0xBC */
 void rlAchievementReader::Reset() {
     if (IsPending()) {
-        nop_8240E6D0("Reset() called while read is pending");
+        rage_DebugLog("Reset() called while read is pending");
         WaitForPendingCall(m_hEvent);
     }
     if (m_hEnumerator != nullptr) {
@@ -48,9 +48,9 @@ bool rlAchievementReader::Read(const rlGamer* requestor, const rlGamer* gamer, X
                                int maxCount) {
     constexpr uint32_t kAllDetails = 0xFFFFFFFF;   // XACHIEVEMENT_DETAILS_ALL
 
-    nop_8240E6D0("Reading achievements...");
+    rage_DebugLog("Reading achievements...");
     if (IsPending()) {
-        nop_8240E6D0("Attempt to read achievements while another read is pending");
+        rage_DebugLog("Attempt to read achievements while another read is pending");
         Reset();
         SetStatus(kFailed);
         return false;
@@ -70,7 +70,7 @@ bool rlAchievementReader::Read(const rlGamer* requestor, const rlGamer* gamer, X
                                                              &m_hEnumerator);
     if (result != 0) {
         m_hEnumerator = nullptr;
-        nop_8240E6D0("Couldn't create achievement enumerator - error:%d.\n", result);
+        rage_DebugLog("Couldn't create achievement enumerator - error:%d.\n", result);
         Reset();
         SetStatus(kFailed);
         return false;
@@ -97,7 +97,7 @@ void rlAchievementReader::Update() {
         return;
     }
     if (result == 0) {
-        nop_8240E6D0("Requestor:\"%s\" - read %d achievements", m_pRequestor->GetName(), count);
+        rage_DebugLog("Requestor:\"%s\" - read %d achievements", m_pRequestor->GetName(), count);
         m_count = static_cast<int32_t>(count);
         SetStatus(kSucceeded);
     } else {
@@ -116,7 +116,7 @@ void rlAchievementReader::Update() {
 /** An event that is not in use stays open. */
 rlAchievementWriter::~rlAchievementWriter() {
     if (IsPending()) {
-        nop_8240E6D0("Destructor called while write is pending");
+        rage_DebugLog("Destructor called while write is pending");
         WaitForPendingCall(m_hEvent);
         sysIpcHandle_Close(m_hEvent);
     }
@@ -133,7 +133,7 @@ void rlAchievementWriter::SetStatus(Status status) {
 bool rlAchievementWriter::Write(const rlGamer* gamer, uint32_t achievementId) {
     Status status = kIdle;
     if (IsPending()) {
-        nop_8240E6D0("Attempt to write achievement while another write is pending");
+        rage_DebugLog("Attempt to write achievement while another write is pending");
     } else {
         m_achievement = {static_cast<uint32_t>(gamer->GetLocalIndex()), achievementId};
         PrepareOverlapped(m_overlapped, m_hEvent);

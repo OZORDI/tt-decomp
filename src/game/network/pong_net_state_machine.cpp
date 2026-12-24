@@ -2,12 +2,13 @@
  * pong_net_state_machine.cpp — the two state machines of the network game
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_state_machine.hpp"
 
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 namespace pongnet {
 
@@ -120,14 +121,14 @@ const char* StateMachine::GetStateName(int state) const {
 /** StateMachine::SetNextState @ 0x82222800 | size: 0xB8 */
 void StateMachine::SetNextState(int state) {
     if (m_requestedState != kNoState) {
-        nop_8240E6D0("Attempting to set next machine state to %s (%d) when it is already %s (%d)",
-                     GetStateName(state), state, GetStateName(m_requestedState), m_requestedState);
+        rage_DebugLog("Attempting to set next machine state to %s (%d) when it is already %s (%d)",
+                      GetStateName(state), state, GetStateName(m_requestedState), m_requestedState);
     }
     if (CanEnter(state)) {
         m_requestedState = state;
     } else {
-        nop_8240E6D0("Invalid state transition (%s -> %s)", GetStateName(m_currentState),
-                     GetStateName(state));
+        rage_DebugLog("Invalid state transition (%s -> %s)", GetStateName(m_currentState),
+                      GetStateName(state));
     }
 }
 
@@ -176,7 +177,7 @@ class QueryStateReceiveData final : public QueryState {
 public:
     using QueryState::QueryState;
     void OnUpdate() override;                                 // @ 0x823D19E8
-    void OnEnter(int /*previousState*/) override { m_pOwner->m_unk214 = 2; }   // @ 0x823D19D8
+    void OnEnter(int /*previousState*/) override { m_pOwner->m_requestState = 2; }  // @ 0x823D19D8
     const char* GetName() const override { return "ReceiveData"; }   // @ 0x823D1A10
     bool CanTransitionTo(int nextState) const override {      // @ 0x82103808
         return nextState == NetDataQuery::kFinish;
@@ -194,8 +195,7 @@ public:
 
 /** @ 0x823D1968 | size: 0x60 */
 void QueryStateRequestData::OnEnter(int /*previousState*/) {
-    constexpr int msgNet_kRequestData = 0x3808;
-    pongnet::PostEvent(msgNet_kRequestData, pongnet::kEvent40,
+    pongnet::PostEvent(msgNet::kRequestData, pongnet::kEvent40,
                        static_cast<int32_t>(m_pOwner->m_block.m_tag));
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetDataQuery::kReceiveData);
@@ -211,7 +211,7 @@ void QueryStateReceiveData::OnUpdate() {
 
 /** @ 0x823D1A20 | size: 0x40 */
 void QueryStateFinish::OnEnter(int /*previousState*/) {
-    m_pOwner->m_unk214 = 0;
+    m_pOwner->m_requestState = 0;
     if (m_pOwner->m_result == NetDataQuery::kReceived) {
         m_pOwner->m_onReceived.Invoke(m_pOwner->m_block.m_data);
     } else if (m_pOwner->m_onFailed.m_kind != netCallback::kNone) {
@@ -241,7 +241,7 @@ void NetDataQuery::Request(uint16_t tag, const netCallback& onReceived) {
     m_block.m_byteCount = 0;
     m_onReceived = onReceived;
     m_onFailed = netCallback{};
-    m_unk214 = 1;
+    m_requestState = 1;
     m_result = kWaiting;
     SetNextState(kRequestData);
 }
@@ -254,7 +254,7 @@ void NetDataQuery::onReset() {
     m_onReceived = netCallback{};
     m_onFailed = netCallback{};
     m_wasRequested = false;
-    m_unk214 = 0;
+    m_requestState = 0;
     m_result = kNoResult;
 }
 
@@ -277,21 +277,14 @@ namespace {
 
 using SyncState = OwnedState<NetStateSync>;
 
-enum SyncEvent : int {
-    msgNet_kRequestSyncState = 0x3804,  // read by LogicNetworkClient::OnEventBase
-    msgNet_kWaitForSyncState = 0x3805,
-    msgNet_kStateSynced = 0x3806,
-    msgNet_kSyncState = 0x3807,    // read by LogicNetworkClient::OnEventBase
-};
-
 /** Byte +0x14F of the match settings: a synchronization is running. */
 bool& IsSyncRunning() {
-    return pongnet::GetMatchSettings()->m_unk14F;
+    return pongnet::GetMatchSettings()->m_bSyncRunning;
 }
 
 /** Byte +0x14D of the match settings, set on the machine that hosts the match. */
 bool IsHost() {
-    return pongnet::GetMatchSettings()->m_unk14D != 0;
+    return pongnet::GetMatchSettings()->m_bHost != 0;
 }
 
 /** NetStateSync::stateInit — vtable @ 0x82071404 */
@@ -387,7 +380,7 @@ void SendWhenStateReached(NetStateSync* sync) {
 
 /** @ 0x823D1F90 | size: 0x78 */
 void SyncStateWaitForSyncState::OnEnter(int /*previousState*/) {
-    pongnet::PostEvent(msgNet_kWaitForSyncState, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kWaitForSyncState, pongnet::kEvent40);
     IsSyncRunning() = true;
     SendWhenStateReached(m_pOwner);
 }
@@ -398,7 +391,7 @@ void SyncStateWaitForSyncState::OnUpdate() {
 }
 
 /** Posts one of the two events that LogicNetworkClient turns into messages. */
-void SendSync(NetStateSync* sync, SyncEvent event) {
+void SendSync(NetStateSync* sync, int event) {
     struct Arguments {
         int32_t m_connection = 0;   // not set in the original if there is no callback
         int32_t m_syncState;
@@ -412,7 +405,7 @@ void SendSync(NetStateSync* sync, SyncEvent event) {
 
 /** @ 0x823D2090 | size: 0xA4 */
 void SyncStateRequestSyncronization::OnEnter(int /*previousState*/) {
-    SendSync(m_pOwner, msgNet_kRequestSyncState);
+    SendSync(m_pOwner, msgNet::kRequestSyncState);
     IsSyncRunning() = true;
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetStateSync::kReceiveSyncronization);
@@ -420,7 +413,7 @@ void SyncStateRequestSyncronization::OnEnter(int /*previousState*/) {
 
 /** @ 0x823D2148 | size: 0x98 */
 void SyncStateSendSyncronization::OnEnter(int /*previousState*/) {
-    SendSync(m_pOwner, msgNet_kSyncState);
+    SendSync(m_pOwner, msgNet::kSyncState);
     m_pOwner->m_hasExtraTime = true;
     m_pOwner->SetNextState(NetStateSync::kWaitTime);
 }
@@ -444,7 +437,7 @@ void SyncStateWaitTime::OnUpdate() {
     const float elapsed = pongnet::GetClock()->GetTime() - m_startTime;
     if (elapsed >= m_pOwner->GetWaitTime()) {
         m_pOwner->Reset();
-        pongnet::PostEvent(msgNet_kStateSynced, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEvent80);
         IsSyncRunning() = false;
     }
 }
@@ -469,34 +462,33 @@ void NetStateSync::onReset() {
     m_getCurrentState = netCallback{};
     m_waitTime = 0.0f;
     m_syncState = -1;
-    m_unk3C = 0;
+    m_syncMode = 0;
     m_wasRequested = false;
     m_wasAnswered = false;
     m_hasExtraTime = false;
-    m_unk47 = 0;
+    m_wasSyncReceived = 0;
 }
 
 /** NetStateSync::StartSync @ 0x823D1E38 | size: 0x138 */
 bool NetStateSync::StartSync(const netCallback& getCurrentState, const netCallback& getConnection,
                              int state, float extraTime, const char* stateName) {
-    constexpr int kWaitEnded = 0x3806;      // game event
 
     if (m_currentState == kWaitTime) {
-        nop_8240E6D0("StartBeforeSyncState %s, killing wait time", stateName);
+        rage_DebugLog("StartBeforeSyncState %s, killing wait time", stateName);
         Reset();
-        pongnet::PostEvent(kWaitEnded, pongnet::kEvent80);
-        pongnet::GetMatchSettings()->m_unk14F = false;
-    } else if (m_unk3C == 0) {
-        nop_8240E6D0("StartBeforeSyncState %s", stateName);
+        pongnet::PostEvent(msgNet::kStateSynced, pongnet::kEvent80);
+        pongnet::GetMatchSettings()->m_bSyncRunning = false;
+    } else if (m_syncMode == 0) {
+        rage_DebugLog("StartBeforeSyncState %s", stateName);
         Reset();
     } else {
-        nop_8240E6D0("Cannot StartBeforeSyncState %s, still syncing", stateName);
+        rage_DebugLog("Cannot StartBeforeSyncState %s, still syncing", stateName);
         return false;
     }
     m_getCurrentState = getCurrentState;
     m_getConnection = getConnection;
     m_extraTime = extraTime;
-    m_unk3C = 2;
+    m_syncMode = 2;
     m_syncState = state;
     SetNextState(kWaitForSyncState);
     return true;

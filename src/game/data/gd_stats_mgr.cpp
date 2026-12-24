@@ -19,7 +19,7 @@
 #include "../match/pong_message_ids.hpp"
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -124,17 +124,17 @@ void gdStatsMgr::Load() {
 void gdStatsMgr::LoadThresholds() {
     m_thresholdTree.AddNodeType<statsThresholdData>("Thresholds");  // creator @ 0x821E1080
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
-    rage_debugLog("Loading stats data...");
+    rage_DebugLog("Loading stats data...");
     m_thresholdTree.Load("stats.xml", 0, 1);
     for (xmlNode* node = m_thresholdTree.m_pRoot->m_pFirstChild; node != nullptr && m_pThresholds == nullptr;
          node = node->m_pNextSibling) {
         if (node->IsType(TYPE_STATS_THRESHOLDS)) {
             m_pThresholds = static_cast<statsThresholdData*>(node);
         } else {
-            rage_debugLog("unknown node type found in %s: %s", "stats.xml", node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", "stats.xml", node->GetName());
         }
     }
-    rage_debugLog("Stats data load done...");
+    rage_DebugLog("Stats data load done...");
     --g_assetManager.m_folderDepth;
 }
 
@@ -143,17 +143,17 @@ void gdStatsMgr::LoadList() {
     m_listTree.AddNodeType<listItemData>("Item");                   // creator @ 0x821E0F10
     m_listTree.AddNodeType<listData>("List");                       // creator @ 0x821E0FD0
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/stats");
-    rage_debugLog("Loading stats list data...");
+    rage_DebugLog("Loading stats list data...");
     m_listTree.Load("list.xml", 0, 1);
     for (xmlNode* node = m_listTree.m_pRoot->m_pFirstChild; node != nullptr && m_pList == nullptr;
          node = node->m_pNextSibling) {
         if (node->IsType(TYPE_LIST)) {
             m_pList = static_cast<listData*>(node);
         } else {
-            rage_debugLog("unknown node type found in %s: %s", "list.xml", node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", "list.xml", node->GetName());
         }
     }
-    rage_debugLog("Stats list data load done...");
+    rage_DebugLog("Stats list data load done...");
     --g_assetManager.m_folderDepth;
 }
 
@@ -167,7 +167,7 @@ void gdStatsMgr::CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]) {
     groups[GROUP_ONLINE_GENERAL] = new gdStatsOnlineGeneral;
     for (int i = 0; i < GROUP_COUNT; ++i) {
         if (groups[i] == nullptr) {
-            rage_debugLog("Invalid Stats Group %d", i);
+            rage_DebugLog("Invalid Stats Group %d", i);
         }
     }
     for (gdStatsGroup* const pGroup : groups) {
@@ -179,7 +179,7 @@ void gdStatsMgr::CreateGroups(gdStatsGroup* (&groups)[GROUP_COUNT]) {
 void gdStatsMgr::CreateSession(gdStatsOfflineSession*& session) {
     session = new gdStatsOfflineSession;
     if (session == nullptr) {
-        rage_debugLog("Invalid Stats Group %d", 0);
+        rage_DebugLog("Invalid Stats Group %d", 0);
     }
     session->Reset();
 }
@@ -189,10 +189,10 @@ void gdStatsMgr::CreateMatchGroups(PlayerStats& stats) {
     stats.m_pMatch = new gdStatsMatch;
     stats.m_pGame = new gdStatsGame;
     if (stats.m_pMatch == nullptr) {
-        rage_debugLog("Invalid Stats Group %d", 0);
+        rage_DebugLog("Invalid Stats Group %d", 0);
     }
     if (stats.m_pGame == nullptr) {
-        rage_debugLog("Invalid Stats Group %d", 1);
+        rage_DebugLog("Invalid Stats Group %d", 1);
     }
     stats.m_pMatch->Reset();
     stats.m_pGame->Reset();

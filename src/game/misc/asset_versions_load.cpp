@@ -10,7 +10,7 @@
 #include "game/data/xml_tree.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 extern "C" int snprintf(char* text, size_t size, const char* format, ...);
 
 int32_t g_ambientCharVersion = 0;       // @ 0x82606500  "CharAmbient"
@@ -62,10 +62,10 @@ void UseCharacterVersions(const assetVersionsChar& versions) {
         g_characterVersions[g_characterVersionCount][1] = character->m_lowResVersion;
         ++g_characterVersionCount;
     }
-    nop_8240E6D0("got character asset version numbers:");
-    nop_8240E6D0("%16s: %d", "Base", g_sharedCharacterVersion);
+    rage_DebugLog("got character asset version numbers:");
+    rage_DebugLog("%16s: %d", "Base", g_sharedCharacterVersion);
     for (int i = 0; i < g_characterVersionCount; ++i) {
-        nop_8240E6D0("%16s: %d(hi) %d(lo)", g_characterVersionNames[i], g_characterVersions[i][0], g_characterVersions[i][1]);
+        rage_DebugLog("%16s: %d(hi) %d(lo)", g_characterVersionNames[i], g_characterVersions[i][0], g_characterVersions[i][1]);
     }
 }
 

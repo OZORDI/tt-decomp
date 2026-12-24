@@ -19,7 +19,7 @@
 #include "rage/game_loop_types.h"
 
 extern "C" {
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern gdReplayMgr* g_pReplayMgr;             // @ 0x8271A2EC  gdReplayMgr
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
@@ -60,12 +60,12 @@ void LoadDataQueryResponse::Use() {
 
 /** LoadingStateResponseMessage::Read @ 0x823BDAD8 | size: 0x14 */
 void LoadingStateResponseMessage::Read(Buffer& buffer) {
-    buffer.ReadU16(&m_unk08, 16);
+    buffer.ReadU16(&m_loadingState, 16);
 }
 
 /** LoadingStateResponseMessage::Write @ 0x823BDAF0 | size: 0x14 */
 void LoadingStateResponseMessage::Write(Buffer& buffer) {
-    buffer.AppendUnsigned(m_unk08, 16);
+    buffer.AppendUnsigned(m_loadingState, 16);
 }
 
 /** StateSyncRequestMessage::Read @ 0x823BA800 | size: 0x84 */
@@ -101,8 +101,8 @@ void StateSyncMessage::Write(Buffer& buffer) {
 /** MatchDataSyncResponseMessage::Read @ 0x823BCBB0 | size: 0x9C */
 void MatchDataSyncResponseMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadS32(&m_unk08, 32);
-    buffer.ReadS32(&m_unk0C, 32);
+    buffer.ReadS32(&m_matchDataKind, 32);
+    buffer.ReadS32(&m_logicState, 32);
     m_matchState.Read(buffer);
     m_data.Read(buffer);
 }
@@ -110,8 +110,8 @@ void MatchDataSyncResponseMessage::Read(Buffer& buffer) {
 /** MatchDataSyncResponseMessage::Write @ 0x823BCC50 | size: 0x78 */
 void MatchDataSyncResponseMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendSigned(m_unk08, 32);
-    buffer.AppendSigned(m_unk0C, 32);
+    buffer.AppendSigned(m_matchDataKind, 32);
+    buffer.AppendSigned(m_logicState, 32);
     m_matchState.Write(buffer);
     m_data.Write(buffer);
 }
@@ -159,13 +159,13 @@ void RequestDataMessage::Write(Buffer& buffer) {
 /** DataRequestMessage::Read @ 0x823BABE0 | size: 0x5C */
 void DataRequestMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadS16(&m_unk08);
+    buffer.ReadS16(&m_dataId);
 }
 
 /** DataRequestMessage::Write @ 0x823BAE28 | size: 0x54 */
 void DataRequestMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendSigned(m_unk08, 16);
+    buffer.AppendSigned(m_dataId, 16);
 }
 
 /** DataRequestFailedMessage::Read @ 0x823BABE0 | size: 0x5C */
@@ -298,18 +298,18 @@ void InternalMessageRelay::Use() {
 /** PointDeclaredMessage::Read @ 0x823BD210 | size: 0x5C */
 void PointDeclaredMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadU16(&m_unk08, 16);
+    buffer.ReadU16(&m_pointMessage, 16);
 }
 
 /** PointDeclaredMessage::Write @ 0x823BD270 | size: 0x50 */
 void PointDeclaredMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendUnsigned(m_unk08, 16);
+    buffer.AppendUnsigned(m_pointMessage, 16);
 }
 
 /** PointDeclaredMessage::Use @ 0x823BD2C0 | size: 0x34 */
 void PointDeclaredMessage::Use() {
-    PostGameMessagef(msgNet::kPointDeclaredReceived, kEvent40, "i", m_unk08);
+    PostGameMessagef(msgNet::kPointDeclaredReceived, kEvent40, "i", m_pointMessage);
 }
 
 /** ScoreMessage::Read @ 0x823BD7C8 | size: 0x58 */
@@ -386,21 +386,21 @@ void NextMatchSpectatorMessage::Write(Buffer& buffer) {
 
 /** TournamentCompleteMessage::Read @ 0x823BC898 | size: 0x14 */
 void TournamentCompleteMessage::Read(Buffer& buffer) {
-    buffer.ReadS8(&m_unk08);
+    buffer.ReadS8(&m_winner);
 }
 
 /** TournamentCompleteMessage::Write @ 0x823BC8B0 | size: 0x18 */
 void TournamentCompleteMessage::Write(Buffer& buffer) {
-    buffer.AppendSigned(m_unk08, 8);
+    buffer.AppendSigned(m_winner, 8);
 }
 
 /** TournamentCompleteMessage::Use @ 0x823BC8C8 | size: 0x98 */
 void TournamentCompleteMessage::Use() {
-    nop_8240E6D0("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
+    rage_DebugLog("**** REACHED THE END OF THE ROUND ROBIN TOURNAMENT ****");
     if (g_pShell->m_bClearStencil || pongnet::IsLoopInState8(false)) {
         pongnet::GetMatchSettings()->m_quitReason = 4;
     }
-    PostEvent(msgNet::kTourneyFinished, kEvent80, static_cast<int32_t>(m_unk08));
+    PostEvent(msgNet::kTourneyFinished, kEvent80, static_cast<int32_t>(m_winner));
 }
 
 /** ForfeitMatchMessage::Read @ 0x823BDC30 | size: 0x6C */
@@ -432,18 +432,18 @@ void TerminateRallyMessage::Use() {
 /** PostPointExitMessage::Read @ 0x823BD010 | size: 0x74 */
 void PostPointExitMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    m_unk08 = ReadBool(buffer);
+    m_isSwipeWanted = ReadBool(buffer);
 }
 
 /** PostPointExitMessage::Write @ 0x823BD088 | size: 0x4C */
 void PostPointExitMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBool(m_unk08);
+    buffer.AppendBool(m_isSwipeWanted);
 }
 
 /** PostPointExitMessage::Use @ 0x823BD0D8 | size: 0x50 */
 void PostPointExitMessage::Use() {
-    PostEvent(msgNet::kExitingPostPoint, kEvent40, static_cast<int32_t>(m_unk08));
+    PostEvent(msgNet::kExitingPostPoint, kEvent40, static_cast<int32_t>(m_isSwipeWanted));
 }
 
 /** ExitPostGameMessage::Use @ 0x823B98D0 | size: 0x14 */
@@ -524,10 +524,10 @@ void ReplayEmoteMessage::Use() {
 
     auto* replays = g_pReplayMgr;
     if (m_isReplayChosen) {
-        replays->m_unk68CFC = true;
+        replays->m_isReplayDue = true;
     } else {
-        replays->m_unk68CFD = false;
-        replays->m_unk68CFC = false;
+        replays->m_isReplayRequested = false;
+        replays->m_isReplayDue = false;
         replays->m_unk68CFB = false;
     }
     replays->UpdateReplayDecision();

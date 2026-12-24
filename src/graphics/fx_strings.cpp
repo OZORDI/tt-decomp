@@ -12,7 +12,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);                              // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                              // @ 0x8240E6D0
 extern void* AnimSkeletonData_FindBone(void* data, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {
@@ -47,7 +47,7 @@ void fxString::Init(const AnimSkeleton* skeleton) {
     for (fxStringPoint* point : m_points) {
         const void* const bone = AnimSkeletonData_FindBone(skeleton->m_data, point->m_boneName, 0, 0);
         if (bone == nullptr) {
-            nop_8240E6D0("fxString::Init() - cannot find bone '%s'!", point->m_boneName);
+            rage_DebugLog("fxString::Init() - cannot find bone '%s'!", point->m_boneName);
         }
         const uint16_t index = static_cast<const AnimBone*>(bone)->m_index;
         point->m_pBoneMatrix = reinterpret_cast<phMat44*>(&skeleton->m_boneMatrices[index]);

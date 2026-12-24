@@ -31,10 +31,10 @@ const char kDrive[] = "cache:\\";
 /** DiskCache::Suspend @ 0x822E8058 | size: 0xF0 */
 void DiskCache::Suspend() {
     sysThread_WaitTimeout(m_lock, kForever);
-    if (!m_unk01 && !m_unk03) {
+    if (!m_isSuspendDisabled && !m_unk03) {
         sysThread_WaitTimeout(m_discSemaphore, kForever);
         m_isDiscInUse = true;
-        if (m_isRunning && !m_unk01 && m_threadId != kNoThread) {
+        if (m_isRunning && !m_isSuspendDisabled && m_threadId != kNoThread) {
             sysThread_WaitTimeout(m_threadSemaphore, kForever);
             void* const thread = OpenThread(kAllThreadAccess, 0, m_threadId);
             if (thread != nullptr) {
@@ -51,14 +51,14 @@ void DiskCache::Suspend() {
 /** DiskCache::Resume @ 0x822E8148 | size: 0xF8 */
 void DiskCache::Resume(bool isAfterRead) {
     sysThread_WaitTimeout(m_lock, kForever);
-    if (!m_unk01 && !m_unk03) {
+    if (!m_isSuspendDisabled && !m_unk03) {
         if (isAfterRead) {
             m_isDiscInUse = false;
             sysIpcReleaseSema(m_discSemaphore, 1, nullptr);
         } else {
             m_isPaused = false;
         }
-        if (!m_isPaused && !m_isRunning && !m_unk01 && m_threadId != kNoThread) {
+        if (!m_isPaused && !m_isRunning && !m_isSuspendDisabled && m_threadId != kNoThread) {
             void* const thread = OpenThread(kAllThreadAccess, 0, m_threadId);
             if (thread != nullptr) {
                 ResumeThread(thread);

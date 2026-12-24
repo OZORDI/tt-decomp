@@ -540,7 +540,7 @@ bool phBoundRibbon::AddImpactsFromCuts(phMeshCut* /* cuts */, phImpactListLayout
         }
     }
     if (room <= 0 && (g_phCollisionFlags & kReportFullList) != 0) {
-        nop_8240E6D0("FindImpacts: Completely filled impact list");
+        rage_DebugLog("FindImpacts: Completely filled impact list");
     }
     if (count > 0) {
         impacts->m_count += count;

@@ -24,7 +24,7 @@ extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 
 extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtParameterListLayout
 
-extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
+extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 struct AnimSkeleton;
 struct AnimSkeletonData;
 void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
@@ -217,8 +217,8 @@ void fragCacheEntry::CreateRope() {
     for (int i = 0; i < type->m_childCount; i++) {
         if (!m_state.IsMissing(i) &&
             phGuestPtr<const phBound>(phGuestPtr<const uint32_t>(bound->m_pChildren)[i])->m_type != kCapsule) {
-            nop_8240E6D0("Fragment type %s requests rope in its tuning, but has non-capsules bounds.",
-                         phGuestPtr<const char>(type->m_pName));
+            rage_DebugLog("Fragment type %s requests rope in its tuning, but has non-capsules bounds.",
+                          phGuestPtr<const char>(type->m_pName));
             return;
         }
     }
@@ -299,7 +299,7 @@ static void SetPartsCanCollide(phArticulatedCollider* collider, int partA, int p
         const int a = collider->m_selfCollisionA[count];
         const int b = collider->m_selfCollisionB[count];
         if ((a == partA && b == partB) || (a == partB && b == partA)) {
-            nop_8240E6D0("Redundant collision requested in phArticulatedCollider::SetPartsCanCollide");
+            rage_DebugLog("Redundant collision requested in phArticulatedCollider::SetPartsCanCollide");
             return;
         }
         count++;

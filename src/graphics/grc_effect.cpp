@@ -16,7 +16,7 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" void  nop_8240E6D0(const char* format, ...);                         // @ 0x8240E6D0  debug log, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);                         // @ 0x8240E6D0  debug log, empty in this build
 
 
 FXLEffectPool* grcEffect::s_pPool = nullptr;
@@ -121,7 +121,7 @@ bool grcEffect::Clone(const grcEffect& source) {
 FXLHANDLE grcEffect::LookupGlobalVar(const char* pName, bool isRequired) {
     const FXLHANDLE var = FXLEffectPool_GetParameterHandle(s_pPool, pName);
     if (isRequired && var == 0) {
-        nop_8240E6D0("LookupGlobalVar(%s) failed on required variable.", pName);
+        rage_DebugLog("LookupGlobalVar(%s) failed on required variable.", pName);
     }
     return var;
 }
@@ -130,7 +130,7 @@ FXLHANDLE grcEffect::LookupGlobalVar(const char* pName, bool isRequired) {
 FXLHANDLE grcEffect::LookupVar(const char* pName, bool isRequired) const {
     const FXLHANDLE var = FXLEffect_GetParameterHandle(m_pEffect, pName);
     if (isRequired && var == 0) {
-        nop_8240E6D0("LookupVar(%s) failed on required variable.", pName);
+        rage_DebugLog("LookupVar(%s) failed on required variable.", pName);
     }
     return var;
 }
@@ -143,7 +143,7 @@ FXLHANDLE grcEffect::LookupTechnique(const char* pName, bool isRequired) const {
         }
     }
     if (isRequired) {
-        nop_8240E6D0("LookupTechnique(%s) failed on required technique.", pName);
+        rage_DebugLog("LookupTechnique(%s) failed on required technique.", pName);
     }
     return 0;
 }

@@ -18,7 +18,7 @@ extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @
 extern void ph_BuildRotationMatrixY(void* matrix, float angle);             // @ 0x820C3F98
 
 extern "C" char* rage_strDuplicate(const char* text);                  // @ 0x820C29E0
-extern "C" void nop_8240E6D0(const char* format, ...);                 // @ 0x8240E6D0, empty in the retail build
+extern "C" void rage_DebugLog(const char* format, ...);                 // @ 0x8240E6D0, empty in the retail build
 
 namespace {
 
@@ -185,7 +185,7 @@ void* crAnimation_Construct(const char* name, int openFlag, int /*unknown*/) {
         return clip;
     }
     delete clip;
-    nop_8240E6D0("COULDN'T LOAD '%s'", name);
+    rage_DebugLog("COULDN'T LOAD '%s'", name);
     return nullptr;
 }
 
@@ -269,25 +269,25 @@ bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
     rage::fiStreamBuf_ReadInts(stream, &magic, 1);
     switch (magic) {
     case kMagicCmp:
-        nop_8240E6D0(
+        rage_DebugLog(
             "Anim '%s' is a \"cmp\" file format - this is no longer supported.  Please re-export using up-to-date "
             "version of exporter...",
             name);
         break;
     case kMagicAni:
-        nop_8240E6D0(
+        rage_DebugLog(
             "Anim '%s' is a \"ani\" file format - this is no longer supported.  Please re-export using up-to-date "
             "version of exporter...",
             name);
         break;
     case kMagicAni5:
-        nop_8240E6D0(
+        rage_DebugLog(
             "Anim '%s' is a \"ANI5\" file format - this is no longer supported.  Please re-export using up-to-date "
             "version of exporter...",
             name);
         break;
     case kMagicAni1: {
-        nop_8240E6D0(
+        rage_DebugLog(
             "Anim '%s' is a \"ANI1\" file format - converting to new data structures.\nConversion is slow, not "
             "perfect and works only if target is a simple skeleton.\nTo avoid re-export using up-to-date version of "
             "exporter...",
@@ -309,8 +309,8 @@ bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
         break;
     }
     default:
-        nop_8240E6D0("Anim '%s' has unsupported format identifier (%x)!  Corrupt, or not an animation file?", name,
-                     magic);
+        rage_DebugLog("Anim '%s' has unsupported format identifier (%x)!  Corrupt, or not an animation file?", name,
+                      magic);
         break;
     }
     fiStreamBuf_Close(stream);

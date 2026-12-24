@@ -50,10 +50,10 @@ bool SpectatorNetworkClient::Start(gmLogic* logic, int state) {
 void SpectatorNetworkClient::Update() {
     m_acks.Update();
     if (m_connection != kNoConnection &&
-        pongnet::GetClock()->m_unk50 > pongnet::GetNetworkTuning()->m_timeSyncLimit) {
+        pongnet::GetClock()->m_timeSinceSync > pongnet::GetNetworkTuning()->m_timeSyncLimit) {
         RequestMatchTimeSync(m_connection);
     }
-    if (m_dataQuery.m_unk214 != 0) {
+    if (m_dataQuery.m_requestState != 0) {
         m_dataQuery.Update();
     }
     if (m_dataRequests.m_count != 0) {
@@ -94,7 +94,7 @@ void SpectatorNetworkClient::ForgetMatchData() {
 void SpectatorNetworkClient::Connect(int connection) {
 
     m_matchDataSync.m_state = netMatchDataSync::kResetting;
-    m_unk11B1 = false;
+    m_isMatchDataMissing = false;
     m_hasDelay = false;
     m_delay = 0.0f;
     m_delays.Reset();
@@ -109,12 +109,12 @@ void SpectatorNetworkClient::Connect(int connection) {
         gamer.m_name[0] = '\0';
         gamer.m_id = 0;
     }
-    m_unk11B1 = false;
+    m_isMatchDataMissing = false;
     pongnet::GetMainClock()->m_peer.Reset();
-    m_unk3E4 = false;
+    m_isSpectating = false;
     m_spectators.m_count = 0;
     m_connection = connection;
-    pongnet::GetMatchSettings()->m_unk14D = false;
+    pongnet::GetMatchSettings()->m_bHost = false;
     m_state = kState3;
     m_hasMatchTime = false;
 }
@@ -122,9 +122,9 @@ void SpectatorNetworkClient::Connect(int connection) {
 /** SpectatorNetworkClient::ResetPeerConnection @ 0x823CCCD8 | size: 0x21C */
 void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaForfeit) {
     m_matchDataSync.m_state = netMatchDataSync::kResetting;
-    m_unk11B1 = false;
+    m_isMatchDataMissing = false;
     pongnet::GetMainClock()->m_peer.Reset();
-    m_unk3E4 = false;
+    m_isSpectating = false;
     m_hasDelay = false;
     m_delay = 0.0f;
     m_connection = kNoConnection;
@@ -135,13 +135,13 @@ void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaFo
     ForgetMatchData();
     m_dataRequests.Clear();
     m_queue.Clear();
-    m_unk11B1 = false;
+    m_isMatchDataMissing = false;
 
     if (m_spectators.m_count == 0 || !dropSpectators) {
         return;
     }
     const PooledMessage<DropSpectatorConnection> message;
-    message->m_unk08 = viaForfeit;
+    message->m_viaForfeit = viaForfeit;
     message->m_time = pongnet::GetFrameTime();
     SendToSpectators(*message, kSendReliable);
     m_spectators.m_count = 0;
@@ -150,7 +150,7 @@ void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaFo
 
 /** SpectatorNetworkClient::RequestMatchData @ 0x823CC620 | size: 0xEC */
 void SpectatorNetworkClient::RequestMatchData() {
-    m_unk11B1 = true;
+    m_isMatchDataMissing = true;
     const PooledMessage<MatchDataSyncMessage> message;
     message->m_time = pongnet::GetFrameTime();
     uint16_t sequence;   // not set without a connection
@@ -187,9 +187,9 @@ void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
     pongMover& mover = *pongnet::GetCreature(player)->m_mover;
     mover.m_posX = place.m_x;
     mover.m_posZ = place.m_z;
-    mover.m_unk18[0] = g_cm_frameTime * kFrames;
-    mover.m_unk18[2] = 0.0f;
-    mover.m_unk18[3] = 0.0f;
+    mover.m_timeLeft = g_cm_frameTime * kFrames;
+    mover.m_stickX = 0.0f;
+    mover.m_stickZ = 0.0f;
     mover.m_flags |= kPlacedFlags;
 
     alignas(16) const vec3 position{place.m_x, pongnet::PlayerPosition(player)[1], place.m_z, 0.0f};
@@ -245,7 +245,7 @@ void SpectatorNetworkClient::UsePendingExitPostGame() {
 
 void SpectatorNetworkClient::SendDataRequest(int32_t dataId) {
     const PooledMessage<DataRequestMessage> message;
-    message->m_unk08 = static_cast<int16_t>(dataId);
+    message->m_dataId = static_cast<int16_t>(dataId);
     message->m_time = pongnet::GetFrameTime();
     if (m_connection != kNoConnection) {
         pongnet::SendMessage(m_connection, *message, kSendReliable | kSendNow);
@@ -260,7 +260,7 @@ void SpectatorNetworkClient::Leave() {
     const PooledMessage<RemoveSpectatorMessage> message;
     pongnet::SendMessage(m_connection, *message, kSendReliable);
     pongnet::GetMainClock()->m_peer.Reset();
-    m_unk3E4 = false;
+    m_isSpectating = false;
     m_connection = kNoConnection;
 }
 

@@ -53,7 +53,7 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
           map, [](const rage::ResourceMap& map, const char*& name) { Relocate(name, map); },
           [](const rage::ResourceMap& map, pongAnimationInfo*& clip) { Relocate(clip, map); }),
       m_drawable(m_drawable),
-      m_unk18(m_unk18),
+      m_fragType(m_fragType),
       m_unk1C(m_unk1C),
       m_textures(m_textures) {
     Relocate(m_clips, map);
@@ -63,7 +63,7 @@ pongCreatureType::pongCreatureType(const rage::ResourceMap& map)
     RelocateObject(m_textures, map);
     RelocateObject(m_drawable, map);
     m_drawable->CreateBoneBuffers();
-    RelocateWith(m_unk18, map, [&map](void* type) {
+    RelocateWith(m_fragType, map, [&map](void* type) {
         rage::fragType_ResourceConstruct(static_cast<rage::fragTypeLayout*>(type), &map);
     });
     Relocate(m_unk1C, map);
@@ -108,9 +108,9 @@ pongCreature::pongCreature(const rage::ResourceMap& map) : phUpdateObject(map) {
     RelocateObject(m_skeleton, map);
     RelocateObject(m_ikBody, map);
     RestoreIkSolvers(map, m_ikSolvers);
-    RelocateWith(m_animBlock, map, [&map](void* blender) { pongBlender_Restore(blender, map); });
+    RelocateWith(m_blender, map, [&map](void* blender) { pongBlender_Restore(blender, map); });
     RelocateObject(m_animObserver, map);
-    Relocate(m_unk100, map);
+    Relocate(m_blendShapeController, map);
     RelocateObject(m_hairData, map);
     for (float (*&matrices)[16] : m_skinMatrices) {
         Relocate(matrices, map);

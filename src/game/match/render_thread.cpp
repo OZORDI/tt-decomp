@@ -12,7 +12,7 @@
 #include "ui/movies.hpp"
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 }
 void grcDevice_AcquireThreadOwnership(void* device);    // @ 0x8235EB30
@@ -79,7 +79,7 @@ pongRenderThread::~pongRenderThread() {
 /** pongRenderThread::Start @ 0x822C0708 | size: 0xD8 */
 void pongRenderThread::Start(const renderThreadJob& job, bool isFree) {
     if (m_bRunning) {
-        nop_8240E6D0("attempting to start thread when it is already running");
+        rage_DebugLog("attempting to start thread when it is already running");
         return;
     }
     ClearDrawBuckets();
@@ -100,7 +100,7 @@ void pongRenderThread::Start(const renderThreadJob& job, bool isFree) {
 /** pongRenderThread::Stop @ 0x822C07E0 | size: 0xF8 */
 void pongRenderThread::Stop() {
     if (!m_bRunning) {
-        nop_8240E6D0("attempting to stop thread when it is already stopped");
+        rage_DebugLog("attempting to stop thread when it is already stopped");
         return;
     }
     sysIpcSetEvent(m_hReleaseDevice);
@@ -124,7 +124,7 @@ void pongRenderThread::Stop() {
  */
 void pongRenderThread::Sync() {
     if (!m_bRunning) {
-        nop_8240E6D0("attempting to sync thread when it is not running");
+        rage_DebugLog("attempting to sync thread when it is not running");
         return;
     }
     if (m_bFree) {
@@ -149,7 +149,7 @@ void pongRenderThread::Run() {
         if (IsSet(m_hReleaseDevice)) {
             grcDevice_ReleaseThreadOwnership(g_pD3DDevice);
             sysIpcSetEvent(m_hReleasedDevice);
-            nop_8240E6D0("pongRenderThread releasing Device");
+            rage_DebugLog("pongRenderThread releasing Device");
             ownsDevice = false;
             continue;
         }
@@ -157,7 +157,7 @@ void pongRenderThread::Run() {
             grcDevice_AcquireThreadOwnership(g_pD3DDevice);
             isFree = m_bFree;
             sysIpcSetEvent(m_hAcquiredDevice);
-            nop_8240E6D0("pongRenderThread Aquiring Device");
+            rage_DebugLog("pongRenderThread Aquiring Device");
             ownsDevice = true;
             continue;
         }
@@ -175,7 +175,7 @@ void pongRenderThread::Run() {
         m_job.Invoke(nullptr);
         sysIpcSetEvent(isFree ? m_hDraw : m_hFinished);
     }
-    nop_8240E6D0("pongRenderThread Exiting");
+    rage_DebugLog("pongRenderThread Exiting");
     if (ownsDevice) {
         grcDevice_ReleaseThreadOwnership(g_pD3DDevice);
     }

@@ -12,7 +12,7 @@
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rm_ptx_keys.hpp"
 
-extern void rage_debugLog(const void* format, ...);    // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, empty in the shipped game
 
 // ── Keys ─────────────────────────────────────────────────────────────────────────────────────────
 
@@ -86,7 +86,7 @@ rmPtxBirth::~rmPtxBirth() {
 /** rmPtxBirth::Create @ 0x824297C0 | size: 0x11C (was rmPtxBirth_ctor_97C0) */
 rmPtxBirth* rmPtxBirth::Create(const char* pName, grmShaderGroup* pShaderGroup) {
     if (pShaderGroup == nullptr) {
-        rage_debugLog("[rmPtxBirth] NULL shader group passed, birth cannot be loaded");
+        rage_DebugLog("[rmPtxBirth] NULL shader group passed, birth cannot be loaded");
         return nullptr;
     }
     auto* pBirth = new rmPtxBirth;
@@ -94,7 +94,7 @@ rmPtxBirth* rmPtxBirth::Create(const char* pName, grmShaderGroup* pShaderGroup) 
     bool isLoaded = false;
     if (pBirth->Read(pName)) {
         if (pBirth->m_pShaderGroup == nullptr) {
-            rage_debugLog("[rmPtxBirth] m_ShaderGroup is NULL, birth cannot be loaded from file");
+            rage_DebugLog("[rmPtxBirth] m_ShaderGroup is NULL, birth cannot be loaded from file");
         } else {
             pBirth->LoadShader(pName);
             isLoaded = true;
@@ -157,7 +157,7 @@ void rmPtxBirth::AddValues(rage::datParser& parser) {
 bool rmPtxBirth::Read(const char* pName) {
     fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "rmptx", 0, true);
     if (pStream == nullptr) {
-        rage_debugLog("[rmPtxBirth] Could not open %s", pName);
+        rage_DebugLog("[rmPtxBirth] Could not open %s", pName);
         return false;
     }
     std::strncpy(m_name, pName, sizeof(m_name) - 1);
@@ -192,7 +192,7 @@ bool rmPtxBirth::Read(const char* pName) {
     CreateFrames();
     const int lastFrame = m_rowCount * m_columnCount - 1;
     if (lastFrame > 255) {
-        rage_debugLog("[rmPtx] Too many frames for one texture");
+        rage_DebugLog("[rmPtx] Too many frames for one texture");
     }
     if (m_startFrame > lastFrame) {
         m_startFrame = lastFrame;

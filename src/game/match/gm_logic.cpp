@@ -37,9 +37,9 @@ void gmLogic::SelectCameras(int server) {
 
     int nameIndex;
     if (humanCount == 2) {
-        nameIndex = (server == 0) == g_pGameData->m_unk40[0] ? 2 : 3;
+        nameIndex = (server == 0) == g_pGameData->m_bFarSide[0] ? 2 : 3;
     } else {
-        nameIndex = g_pGameData->m_unk40[0] ? 0 : 1;
+        nameIndex = g_pGameData->m_bFarSide[0] ? 0 : 1;
     }
 
     int32_t found = -1;

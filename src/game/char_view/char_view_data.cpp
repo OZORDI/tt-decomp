@@ -11,7 +11,7 @@
 #include <algorithm>
 
 
-extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 
 namespace {
@@ -94,7 +94,7 @@ void charViewData::PostLoadChildren() {
 
     for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(charViewCharData::kTypeId)) {
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), node->GetName());
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), node->GetName());
             continue;
         }
         const charViewCharData* const settings = static_cast<const charViewCharData*>(node);

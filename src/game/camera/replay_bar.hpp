@@ -5,7 +5,7 @@
 #pragma once
 
 /**
- * The parts that are shown are green, a mark stands at the present time. The first argument is hudHUD::m_pUnkD98,
+ * The parts that are shown are green, a mark stands at the present time. The first argument is hudHUD::m_pReplayBar,
  * an object without members. @ 0x82312700
  */
 void DrawReplayBar(void* unk);

@@ -119,7 +119,7 @@ void phArchetype::LoadData(void* tokenizer, phBound* bound) {
                 bound = phBound::LoadFromTokenizer(tokenizer);
                 phTokenizer_SkipToken(tokenizer, "}");
             } else {
-                nop_8240E6D0("phArchetype:Load - boundsource unknown, '%s'", token);
+                rage_DebugLog("phArchetype:Load - boundsource unknown, '%s'", token);
             }
         } else {
             bound = phBound::LoadFile(phTokenizer_GetFileName(tokenizer));
@@ -218,7 +218,7 @@ phArchetype* phArchetype::CreateOfType(void* tokenizer) {
     phTokenizer_SkipToken(tokenizer, "version:");
     const int version = phTokenizer_GetInt(tokenizer);
     if (version != kArchetypeFileVersion) {
-        nop_8240E6D0("phArchetype:CreateOfType - unknown version number, %d", version);
+        rage_DebugLog("phArchetype:CreateOfType - unknown version number, %d", version);
         return nullptr;
     }
 
@@ -257,7 +257,7 @@ phArchetype* phArchetype::Load(const char* name, phBound* bound) {
     }
 
     if ((g_phCollisionFlags & 0x80) == 0) {
-        nop_8240E6D0("phArchetype::Load() -- .phys file %s does not exist", name);
+        rage_DebugLog("phArchetype::Load() -- .phys file %s does not exist", name);
     }
     return nullptr;
 }

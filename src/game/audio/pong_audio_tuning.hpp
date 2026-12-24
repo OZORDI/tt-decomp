@@ -32,15 +32,15 @@ struct pongAudioTuning {
     float   m_announcerParameter14;      // +0x064
     float   m_announcerParameter15;      // +0x068
     float   m_voiceParameter5;           // +0x06C  parameters of m_voiceEffect
-    float   m_unk070;                    // +0x070
+    float   m_timeWarpVoiceParameter5;   // +0x070
     float   m_voiceParameter2;           // +0x074
     float   m_voiceParameter6;           // +0x078
-    float   m_unk07C;                    // +0x07C
+    float   m_timeWarpVoiceParameter6;   // +0x07C
     float   m_voiceReverbLevel;          // +0x080
     float   m_voiceLevel;                // +0x084
     float   m_voiceParameter14;          // +0x088
     float   m_voiceParameter15;          // +0x08C
-    float   m_unk090[6];                 // +0x090
+    float   m_impactReverbVolumes[6];    // +0x090
     float   m_narratorProbability;       // +0x0A8  that he comments on the same progress again
     float   m_narratorDelay;             // +0x0AC  seconds between two cues, at random up to 20 % more or less
     float   m_focusReverbLevel01;        // +0x0B0  of the first two focus effects
@@ -77,19 +77,19 @@ struct pongAudioTuning {
     float   m_reactionDelay;             // +0x154  seconds
     float   m_slowMotionFadeRate;        // +0x158  all rates are volume per second
     float   m_slowMotionReturnRate;      // +0x15C
-    float   m_unk160;                    // +0x160  music and crowd, see pongControlGroup::UpdateFades
-    float   m_unk164;                    // +0x164  rate
-    float   m_unk168;                    // +0x168  return rate
-    float   m_unk16C;                    // +0x16C  ambience
-    float   m_unk170;                    // +0x170  rate
-    float   m_unk174;                    // +0x174  return rate
-    float   m_unk178;                    // +0x178  user interface
-    float   m_unk17C;                    // +0x17C  rate
-    float   m_unk180;                    // +0x180  return rate
-    float   m_unk184;                    // +0x184  rally effects
-    float   m_unk188;                    // +0x188  rate, also for the footwork
-    float   m_unk18C;                    // +0x18C  return rate
-    float   m_unk190;                    // +0x190  footwork
+    float   m_postPointVolume;           // +0x160  music and crowd, see pongControlGroup::UpdateFades
+    float   m_postPointFadeRate;         // +0x164  rate
+    float   m_postPointReturnRate;       // +0x168  return rate
+    float   m_gameAmbienceVolume;        // +0x16C  ambience
+    float   m_gameAmbienceFadeRate;      // +0x170  rate
+    float   m_gameAmbienceReturnRate;    // +0x174  return rate
+    float   m_loadingUiVolume;           // +0x178  user interface
+    float   m_loadingUiFadeRate;         // +0x17C  rate
+    float   m_loadingUiReturnRate;       // +0x180  return rate
+    float   m_replayRallyVolume;         // +0x184  rally effects
+    float   m_replayRallyFadeRate;       // +0x188  rate, also for the footwork
+    float   m_replayRallyReturnRate;     // +0x18C  return rate
+    float   m_footworkVolume;            // +0x190  footwork
     float   m_focusResonanceThreshold;   // +0x194  the resonance falls below this amount
     float   m_focusCutoff;               // +0x198  Hz with full focus
     float   m_focusFadeRate;             // +0x19C
@@ -103,9 +103,9 @@ struct pongAudioTuning {
     float   m_footSoundChances[2];       // +0x1C4  of a run and of a side step, the rest is a scuff
     float   m_minFootSoundInterval;      // +0x1CC  seconds
     bool    m_unk1D0;                    // +0x1D0  also looks at the feet of a player who does not move
-    int32_t m_unk1D4[2];                 // +0x1D4
+    int32_t m_minRollContacts[2];        // +0x1D4
     int32_t m_heckleLeads[4];            // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points
-    // Pairs, one for each value of pongAudioOptionsView::m_unk1C.
+    // Pairs, one for each value of pongAudioOptionsView::m_masteringOption.
     bool    m_unk1EC[2];                 // +0x1EC
     float   m_unk1F0[2];                 // +0x1F0
     float   m_unk1F8[2];                 // +0x1F8

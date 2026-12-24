@@ -15,7 +15,7 @@
 #include "xam/content.h"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 
 void (*g_onUnauthorizedDemo)(const char* message) = [](const char*) {};     // @ 0x82410820
 
@@ -48,7 +48,7 @@ bool HasScrambledText(void* file, const char* path, const char* text) {
     std::vector<char> expected(size);
     uint32_t bytesRead = 0;
     if (ReadFile(file, content.data(), size, &bytesRead, nullptr) == 0 || bytesRead != size) {
-        nop_8240E6D0("Could not read the file[%s]", path);
+        rage_DebugLog("Could not read the file[%s]", path);
         return false;
     }
     std::snprintf(expected.data(), size, text);
@@ -59,9 +59,9 @@ bool HasScrambledText(void* file, const char* path, const char* text) {
 bool IsAuthorized(const XCONTENT_DATA& package, const char* text) {
     const uint32_t error = XContentCreate(kAnyUser, kRoot, &package, 3, nullptr, nullptr, nullptr);
     if (error != kSuccess) {
-        nop_8240E6D0(error == kAccessDenied  ? "User must be signed in."
-                     : error == kInvalidName ? "Invalid root save name."
-                                             : "Could not create the content package.");
+        rage_DebugLog(error == kAccessDenied  ? "User must be signed in."
+                      : error == kInvalidName ? "Invalid root save name."
+                                              : "Could not create the content package.");
         return false;
     }
     char path[0x2A];
@@ -70,11 +70,11 @@ bool IsAuthorized(const XCONTENT_DATA& package, const char* text) {
     void* const file = CreateFile(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting, kFileAttributeNormal,
                                   nullptr);
     if (file == INVALID_HANDLE_VALUE) {
-        nop_8240E6D0("Could not create the file[%s]", path);
+        rage_DebugLog("Could not create the file[%s]", path);
     } else {
         isAuthorized = HasScrambledText(file, path, text);
         if (isAuthorized) {
-            nop_8240E6D0("Authorization code OK");
+            rage_DebugLog("Authorization code OK");
         }
         sysIpcHandle_Close(file);
     }

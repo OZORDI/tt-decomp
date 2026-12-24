@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);         // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 
@@ -358,7 +358,7 @@ void cmReporterFactory::RegisterAll() {
 cmReporter* cmReporterFactory::Create(const char* pName) const {
     const cmReporterCtorBase* const* const ppCtor = m_ctors.Find(pName);
     if (ppCtor == nullptr) {
-        nop_8240E6D0("Couldn't create reporter named %s", pName);
+        rage_DebugLog("Couldn't create reporter named %s", pName);
         return nullptr;
     }
     return (*ppCtor)->Create();

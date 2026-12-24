@@ -14,7 +14,7 @@
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
 
-extern void rage_debugLog(const char* format, ...);             // @ 0x8240E6D0  empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0  empty in the shipped game
 
 namespace rage {
 
@@ -268,7 +268,7 @@ inline void swfINSTANCE::SetObject(swfOBJECT* object) {
     if (object != nullptr && object->IsTimeline()) {
         const int frameCount = static_cast<swfSPRITE*>(object)->m_frameCount;
         if (frameCount != 0 && m_frame >= frameCount) {
-            rage_debugLog("Resetting current frame to 0: frame [%d/%d] is invalid for new object.",
+            rage_DebugLog("Resetting current frame to 0: frame [%d/%d] is invalid for new object.",
                           m_frame, frameCount);
             m_frame = 0;
         }

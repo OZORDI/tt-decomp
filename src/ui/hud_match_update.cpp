@@ -147,7 +147,7 @@ void hudHUD::Update() {
             }
         }
     }
-    if (pausingPlayer > -1 && g_pGameData->m_unk18[2] != 0 && AllowsPause() && g_pShell->m_currentState == GAME_STATE_GAME
+    if (pausingPlayer > -1 && g_pGameData->m_bPauseAllowed != 0 && AllowsPause() && g_pShell->m_currentState == GAME_STATE_GAME
         && !g_pGameData->m_bCanResume && !hudPause::CanResume()) {
         PauseMatch(pausingPlayer);
     } else if (replayingPlayer > -1 && m_replayButtonTimer >= kReplayButtonDelay) {
@@ -245,14 +245,14 @@ void hudHUD::UpdatePostMatch(bool isSkipping) {
     }
     m_bPostMatchDone = true;
 
-    if (g_pGameData->m_unk18[1] != 0) {
+    if (g_pGameData->m_bShowRematchMenu != 0) {
         m_mode = MODE_REMATCH_MENU;
         if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT) {
             GetFlashContext()->SetInt("iShowTournamentMenu", 0);
-            rage_debugLog("Starting post match tournament rematch menu");
+            rage_DebugLog("Starting post match tournament rematch menu");
         } else {
             GetFlashContext()->SetInt("iShowRematchMenu", 0);
-            rage_debugLog("Starting post match rematch menu");
+            rage_DebugLog("Starting post match rematch menu");
         }
     } else if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
         m_mode = MODE_POST_NET_TOURNEY;
@@ -265,7 +265,7 @@ void hudHUD::UpdatePostMatch(bool isSkipping) {
             SetResults(m_savedResults);
             m_savedResults = RESULTS_NOT_SAVED;
         }
-        rage_debugLog("Sending internal message: final score is ready");
+        rage_DebugLog("Sending internal message: final score is ready");
         PostGameMessagef(msgGame::kScoreUpdated, kTargetGame | kTargetMenus, "i", 1);
     } else {
         Leave(msgUI::kPostMatchUIEnd);
@@ -285,14 +285,14 @@ void hudHUD::UpdateRematchMenu() {
         if (isTournament) {
             GetFlashContext()->ReadInt("iTournamentSelection", &choice);
             if (choice == TOURNAMENT_CHOICE_CONTINUE) {
-                g_pGameData->m_unk18[0] = true;
+                g_pGameData->m_bRematchChosen = true;
             } else if (choice == TOURNAMENT_CHOICE_QUIT) {
                 g_pGameData->m_quitReason = QUIT_MATCH;
             }
         } else {
             GetFlashContext()->ReadInt("iRematchSelection", &choice);
             if (choice == CHOICE_REMATCH) {
-                g_pGameData->m_unk18[0] = true;
+                g_pGameData->m_bRematchChosen = true;
             } else if (choice == CHOICE_CHARACTERS) {
                 g_pGameData->m_quitReason = QUIT_TO_CHARACTERS;
             } else if (choice == CHOICE_QUIT) {
@@ -302,7 +302,7 @@ void hudHUD::UpdateRematchMenu() {
         GetFlashContext()->SetInt(doneVariable, 0);
         Leave(msgUI::kPostMatchUIEnd);
     }
-    if (g_pGameData->m_unk18[0] != 0 && !g_pScreenTransitions->IsRunning()) {
+    if (g_pGameData->m_bRematchChosen != 0 && !g_pScreenTransitions->IsRunning()) {
         g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }
 }
@@ -359,7 +359,7 @@ void hudHUD::UpdateReplayControls() {
         return;
     }
     // Against the computer there is only one who can use the controls.
-    const int player = std::min(std::max(GetReplay()->m_unk68D00, 0), 1);
+    const int player = std::min(std::max(GetReplay()->m_replayPlayer, 0), 1);
     int controller = g_pGameData->m_controlModes[1] == gdGameData::CONTROL_CPU
                          ? g_pInputDataMgr->m_activeIndex
                          : g_pInputDataMgr->m_playerControllers[player];

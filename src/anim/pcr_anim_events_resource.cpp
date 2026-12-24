@@ -17,7 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);                           // debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);                           // debug output, empty in this build
 extern "C" void rage_free(void* ptr);                                            // @ 0x820C00C0
 
 using rage::Relocate;
@@ -71,7 +71,7 @@ void pcrAnimEvent::Restore(const rage::ResourceMap& map, pcrAnimEvent* event) {
             new (event) pcrAnimEventMsg_s(map);
             break;
         default:
-            nop_8240E6D0("Unknown AnimEvent type (%d)", event->m_kind);
+            rage_DebugLog("Unknown AnimEvent type (%d)", event->m_kind);
             break;
     }
 }

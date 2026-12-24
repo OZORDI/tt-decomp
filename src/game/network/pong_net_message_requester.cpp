@@ -12,7 +12,7 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 using pongnet::PooledMessage;
 using rage::netBitBuffer;
@@ -30,11 +30,11 @@ class SessionMessageRequester::stateBase : public pongnet::State {
 public:
     /** 0x823C9E98 for Idle, inlined in the others */
     void OnEnter(int /*previousState*/) override {
-        nop_8240E6D0("SessionMessageRequester: Entering state %s", GetName());
+        rage_DebugLog("SessionMessageRequester: Entering state %s", GetName());
     }
     /** @ 0x823C9ED8 */
     void OnExit(int /*nextState*/) override {
-        nop_8240E6D0("SessionMessageRequester: Exiting state %s", GetName());
+        rage_DebugLog("SessionMessageRequester: Exiting state %s", GetName());
     }
 };
 
@@ -90,7 +90,7 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
         if (gamer == nullptr || !gamer->m_sessions[m_session].m_isMember) {
             continue;
         }
-        nop_8240E6D0("SessionMessageRequester: Sending request to %d", i);
+        rage_DebugLog("SessionMessageRequester: Sending request to %d", i);
         const PooledMessage<RequestDataMessage> message;
         message->m_messageType = m_messageType;
         if (pongnet::SendReliableMessage(pongnet::FindGamerConnection(gamer), *message)) {
@@ -105,8 +105,8 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
 void SessionMessageRequester::stateRequestingMessage::OnEnter(int previousState) {
     stateBase::OnEnter(previousState);
     if (!AskNextMember()) {
-        nop_8240E6D0("SessionMessageRequester::stateRequestingMessage: "
-                     "No peers left to query at present");
+        rage_DebugLog("SessionMessageRequester::stateRequestingMessage: "
+                      "No peers left to query at present?");
     }
     m_pMachine->SetNextState(SessionMessageRequester::kAwaitingMessage);
 }
@@ -115,7 +115,7 @@ void SessionMessageRequester::stateRequestingMessage::OnEnter(int previousState)
 void SessionMessageRequester::stateAwaitingMessage::OnEnter(int previousState) {
     constexpr uint32_t kAskAgainMs = 250;
     stateBase::OnEnter(previousState);
-    nop_8240E6D0("SessionMessageRequester: Waiting for response");
+    rage_DebugLog("SessionMessageRequester: Waiting for response");
     m_askAgainTime = GetTickCount() + kAskAgainMs;
 }
 
@@ -172,7 +172,7 @@ void SessionMessageRequester::StartRequest(int32_t messageType, int /*session*/,
     constexpr uint32_t kTimeoutMs = 5000;
     constexpr int kSpectatorSession = 1;
 
-    nop_8240E6D0("SessionMessageRequester: StartRequest called for msgId = %d", messageType);
+    rage_DebugLog("SessionMessageRequester: StartRequest called for msgId = %d", messageType);
     m_messageType = messageType;
     m_callback = callback;
     m_status = kWaiting;
@@ -187,7 +187,7 @@ void SessionMessageRequester::StartRequest(int32_t messageType, int /*session*/,
 
 /** SessionMessageRequester::Finish @ 0x823C9AA8 | size: 0x70 */
 void SessionMessageRequester::Finish() {
-    nop_8240E6D0("SessionMessageRequester: Finish()");
+    rage_DebugLog("SessionMessageRequester: Finish()");
     pongnet::GetConnections()->RemoveHandler(&m_messageHandler);
     Reset();
 }

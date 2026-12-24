@@ -10,7 +10,7 @@
 
 #include "game/network/pong_net_state_machine.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 
 // Broadcast list. globals.c names the arrays by content.
 extern "C" {
@@ -125,16 +125,16 @@ void pongContextBase::Draw() {
     OnDraw();
 }
 
-/** pongContextBase::CallHooks19To21 @ 0x82412D30 | size: 0x60 */
-void pongContextBase::CallHooks19To21() {
-    vfn_19();
-    vfn_20();
-    vfn_21();
+/** pongContextBase::DrawOverlay @ 0x82412D30 | size: 0x60 (was CallHooks19To21) */
+void pongContextBase::DrawOverlay() {
+    OnPreDrawOverlay();
+    OnDrawOverlay();
+    OnPostDrawOverlay();
 }
 
-/** pongContextBase::CallHook22 @ 0x82412D90 | size: 0x10 */
-void pongContextBase::CallHook22() {
-    vfn_22();
+/** pongContextBase::DrawDebug @ 0x82412D90 | size: 0x10 (was CallHook22) */
+void pongContextBase::DrawDebug() {
+    OnDrawDebug();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -181,7 +181,7 @@ void ctxManager::Update() {
             }
             break;
         default:
-            nop_8240E6D0("invalid operation set: %d", m_pendingOperation);
+            rage_DebugLog("invalid operation set: %d", m_pendingOperation);
             break;
         }
         if (m_pPendingContext != nullptr) {
@@ -250,7 +250,7 @@ void ctxManager::DrawContexts() {
 void ctxManager::DrawOverlays() {
     for (int i = 0; i < m_overlayCount; ++i) {
         if (m_overlays[i].m_bVisible) {
-            m_overlays[i].m_pContext->CallHooks19To21();
+            m_overlays[i].m_pContext->DrawOverlay();
         }
     }
 }

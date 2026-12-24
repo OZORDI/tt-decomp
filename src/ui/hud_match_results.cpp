@@ -218,7 +218,7 @@ void hudHUD::ShowWinnerText(swfCONTEXT* movie) {
         highlights[0] = 1;
         highlights[1] = 1;
     }
-    rage_debugLog("Highlight[0] = %d, Highlight[1] = %d\n", highlights[0], highlights[1]);
+    rage_DebugLog("Highlight[0] = %d, Highlight[1] = %d\n", highlights[0], highlights[1]);
     movie->SetInt("player1Highlight", highlights[0]);
     movie->SetInt("player2Highlight", highlights[1]);
 }
@@ -243,7 +243,7 @@ void hudHUD::ShowPostGame() {
     const bool isMatchOver = GetScore()->IsMatchOver();
     const bool isTourneyWon = isMatchOver && g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT
                               && GetScore()->m_matchWinner == 0 && g_pTournamentData->IsTourneyFinal();
-    rage_debugLog("numGamesPlayed = %d, numVisibleGameScores = %d, matchOver = %s", playedCount, shownCount,
+    rage_DebugLog("numGamesPlayed = %d, numVisibleGameScores = %d, matchOver = %s", playedCount, shownCount,
                   isMatchOver ? "true" : "false");
 
     movie->SetInt("showMedal", isTourneyWon ? 1 : 0);
@@ -270,7 +270,7 @@ void hudHUD::ShowPostGame() {
         SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores"), i, playedCount, shownCount);
     }
     movie->SetInt("finalGame", isMatchOver ? 1 : 0);
-    rage_debugLog(isMatchOver ? "final\n" : "prelim\n");
+    rage_DebugLog(isMatchOver ? "final\n" : "prelim\n");
     movie->SetInt("unlockedItems", m_unlockController >= 0 ? 1 : 0);
     movie->SetInt("iPostGameMsg", 0);
     if (m_spectatorMode == SPECTATOR_WATCHING) {

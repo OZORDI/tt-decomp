@@ -27,7 +27,7 @@
 
 #include <cstdint>
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -150,7 +150,7 @@ bool IntrusiveMap<Element, Key, Link, Less>::Insert(const Key& key, Element* ele
             } else if (Less()(links.m_key, key) || m_allowsDuplicates) {
                 child = &links.m_pRight;
             } else {
-                nop_8240E6D0("Item with key exists");
+                rage_DebugLog("Item with key exists");
                 return false;
             }
             if (*child == nullptr) {

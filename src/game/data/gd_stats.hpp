@@ -172,7 +172,7 @@ public:
         VALUE_POINT_LEAD_LOST = 18,     // most points behind
         VALUE_POINT_DEFICIT_WON = 19,   // most points behind in a game that he won
         VALUE_FOCUS_METER_FILLS = 20,
-        VALUE_BAD_SOFT_SHOTS = 21,      // pongPlayer::m_unk1E0 was set for a hit
+        VALUE_BAD_SOFT_SHOTS = 21,      // pongPlayer::m_isSoftShotReleased was set for a hit
         VALUE_FAULTS = 22,
         VALUE_LETS = 23,
         VALUE_POINTS_BY_SPIN = 24,      // four, for the last hit; see gdStatsGame::Hit::m_spin
@@ -262,8 +262,8 @@ public:
         VALUE_SLAM_POINTS_LOST = 20,
         VALUE_STRETCHED_HITS = 21,
         VALUE_STRETCHED_HIT_POINTS = 22,
-        VALUE_PLAY_TIME_UNKNOWN = 23,   // with one of gdGameData::m_unkAC set
-        VALUE_POINTS_UNKNOWN = 24,      // same
+        VALUE_PLAY_TIME_ON_FIRE = 23,   // with one of gdGameData::m_onFire set
+        VALUE_POINTS_ON_FIRE = 24,      // same
         VALUE_LETS = 25,
         VALUE_FAULTS = 26,
         VALUE_RETURNS_OUT = 27,

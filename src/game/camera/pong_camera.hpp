@@ -224,7 +224,7 @@ private:
 struct ActiveCamera {
     const rage::cmMatrix34* m_pMatrix = nullptr;          // +0x00
     bool                    m_isValid = true;             // +0x04
-    bool                    m_unk05 = true;               // +0x05
+    bool                    m_isCameraPosZ = true;        // +0x05
     bool                    m_cameraHasSides = true;      // +0x06
     int32_t                 m_onePlayerShotSet = -1;      // +0x08  the sets of shots used in play
     int32_t                 m_twoPlayerShotSet = -1;      // +0x0C

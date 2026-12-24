@@ -161,7 +161,7 @@ inline void Push(const swfVALUE& value) {
 /** The value stays valid until the next push. */
 inline swfVALUE& Pop() {
     if (g_swfStackDepth == 0) {
-        rage_debugLog("Warning: Attempting to pop object from the stack but nothing is on the stack");
+        rage_DebugLog("Warning: Attempting to pop object from the stack but nothing is on the stack");
         g_swfStack[0] = swfVALUE(0);
         g_swfStackDepth = 1;
     }
@@ -257,9 +257,9 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
         case kActionGetUrl: {
             const char* const url = reinterpret_cast<const char*>(data);
             if (strncmp(kCommandPrefix, url, kCommandPrefixLength) != 0) {
-                rage_debugLog("GetURL(%s)", url);
+                rage_DebugLog("GetURL(%s)", url);
             } else if (g_flashCommandHandler == nullptr) {
-                rage_debugLog("FSCommand detected but no handler was specified: %s", url);
+                rage_DebugLog("FSCommand detected but no handler was specified: %s", url);
             } else {
                 swfVALUE target(SkipString(url));
                 g_flashCommandHandler(url, &target);
@@ -271,9 +271,9 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE urlValue = Pop();
             const char* const url = urlValue.ToString(buffer, sizeof(buffer));
             if (strncmp(kCommandPrefix, url, kCommandPrefixLength) != 0) {
-                rage_debugLog("URLs are not supported: %s", url);
+                rage_DebugLog("URLs are not supported: %s", url);
             } else if (g_flashCommandHandler == nullptr) {
-                rage_debugLog("FSCommand detected but no handler was specified: %s", url);
+                rage_DebugLog("FSCommand detected but no handler was specified: %s", url);
             } else {
                 g_flashCommandHandler(url, &target);
             }
@@ -528,7 +528,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             } else if (right.m_type == SWF_VALUE_INT || left.m_type == SWF_VALUE_INT) {
                 Push(swfVALUE(right.ToInt() == left.ToInt()));
             } else {
-                rage_debugLog("Unsupported comparison types %d and %d", right.m_type, left.m_type);
+                rage_DebugLog("Unsupported comparison types %d and %d", right.m_type, left.m_type);
                 Push(swfVALUE(true));
             }
             break;
@@ -665,7 +665,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
                 break;
             }
             if (object.m_type != SWF_VALUE_OBJECT) {
-                rage_debugLog("ActionGetMember: object being referenced is not an object!");
+                rage_DebugLog("ActionGetMember: object being referenced is not an object!");
                 Push(swfVALUE(0));
                 break;
             }
@@ -686,7 +686,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE name = Pop();
             const swfVALUE object = Pop();
             if (object.m_type != SWF_VALUE_OBJECT) {
-                rage_debugLog("ActionDelete: can't delete property %s from non-object", name.m_string);
+                rage_DebugLog("ActionDelete: can't delete property %s from non-object", name.m_string);
                 break;
             }
             swfVALUE oldValue;
@@ -737,7 +737,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             const swfVALUE& object = Pop();
             if (object.m_type != SWF_VALUE_OBJECT) {
                 // Leaves the arguments on the stack.
-                rage_debugLog("ActionCallMethod: object being referenced is not an object!");
+                rage_DebugLog("ActionCallMethod: object being referenced is not an object!");
                 Push(swfVALUE(0));
                 break;
             }
@@ -825,7 +825,7 @@ const uint8_t* swfExecute(const uint8_t* code, swfBASE* scope, swfACTIONS* actio
             break;
 
         default:
-            rage_debugLog("Unhandled action code 0x%x in actionlist", action);
+            rage_DebugLog("Unhandled action code 0x%x in actionlist", action);
             break;
         }
         code = data + dataLength;

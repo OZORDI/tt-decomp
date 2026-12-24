@@ -28,7 +28,7 @@ struct pcrAnimObserver;
 struct pongLookAtController;
 struct pongLookAtDriver;
 struct ClothSimulation;
-struct pongPlayerState;
+struct pongBlender;
 
 namespace rage {
 struct cmMatrix34;
@@ -60,7 +60,7 @@ struct pongCreatureType {
     pongAnimationInfo*  m_clips = nullptr;     // +0x08
     rage::atMap<const char*, pongAnimationInfo*> m_clipsByName;  // +0x0C
     pongDrawable*       m_drawable = nullptr;  // +0x14
-    void*               m_unk18 = nullptr;     // +0x18  the collision skeleton is only driven when this is set
+    void*               m_fragType = nullptr;  // +0x18  the collision skeleton is only driven when this is set
     void*               m_unk1C = nullptr;     // +0x1C
     uint8_t             m_pad20[0x40];         // +0x20
     grcTextureDictionary* m_textures = nullptr;  // +0x60
@@ -107,9 +107,9 @@ struct pongCreature : rage::datBase, phUpdateObject {
     AnimBone*             m_headBone;        // +0x0B0  a copy; where others look at
     rage::crIKBodyHumanoid* m_ikBody;        // +0x0B4
     rage::crIKSolverSet*  m_ikSolvers;       // +0x0B8
-    pongPlayerState*      m_animBlock;       // +0x0BC  the pongBlender
+    pongBlender*      m_blender;             // +0x0BC  the pongBlender
     pcrAnimObserver*      m_animObserver;    // +0x0C0
-    uint8_t               m_unkC4;           // +0x0C4
+    uint8_t               m_isInRally;       // +0x0C4
     uint8_t               m_isSwingQueued;   // +0x0C5  "Player %d is queueing a swing"
     uint8_t               m_padC6[2];        // +0x0C6
     int32_t               m_playMode;        // +0x0C8  see pongCreature_SetPlayMode
@@ -122,9 +122,9 @@ struct pongCreature : rage::datBase, phUpdateObject {
     float               (*m_skinMatrices[3])[16];  // +0x0D8
     uint8_t               m_unkE4;           // +0x0E4
     uint8_t               m_hasPendingTeleport;  // +0x0E5
-    uint8_t               m_unkE6;           // +0x0E6
-    uint8_t               m_unkE7;           // +0x0E7
-    uint8_t               m_unkE8;           // +0x0E8  set when it is drawn
+    uint8_t               m_isEmoteStarted;  // +0x0E6
+    uint8_t               m_isPointOver;     // +0x0E7
+    uint8_t               m_isDrawn;         // +0x0E8  set when it is drawn
     uint8_t               m_padE9[3];        // +0x0E9
     pongHairData*         m_hairData;        // +0x0EC
     uint8_t               m_hasLookAt;       // +0x0F0
@@ -132,7 +132,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     pongLookAtDriver*     m_lookAtDriver;    // +0x0F4
     pongLookAtController* m_lookAtController;  // +0x0F8
     void*                 m_unkFC;           // +0x0FC
-    void*                 m_unk100;          // +0x100
+    void*                 m_blendShapeController;  // +0x100
     uint8_t               m_pad104[0x0C];    // +0x104
     PendingTeleport       m_pendingTeleport;  // +0x110
     uint8_t               m_pad154[0x0C];    // +0x154
@@ -157,22 +157,22 @@ struct pongCreature : rage::datBase, phUpdateObject {
     void StartEmote(bool resetSimulated);
 
     // pong_creature_swing.cpp
-    void UpdatePhysicsAndSwingInput();            // @ 0x820C5FB8
+    void UpdateCreature();                        // @ 0x820C5FB8 (was UpdatePhysicsAndSwingInput)
     /** Finds the target of the next swing, selects one and starts it if it can. @ 0x820C7038 */
     void ProcessSwingDecision(const uint32_t* swingFlags, bool reselect, bool cancelFirst, const vec3* pTargetVec);
-    void SetSwingActiveState(bool active);        // @ 0x820C7C78
+    void SetSwingQueued(bool active);             // @ 0x820C7C78 (was SetSwingActiveState)
     /** Starts a swing that does not aim at the ball. @ 0x820C73E8 */
-    bool ProcessSwingInput(float startTime);
+    bool StartJunkSwing(float startTime);
     // pong_player_recovery.cpp
-    void SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB);    // @ 0x820C7248
-    bool IsActionComplete() const;                // @ 0x820C7890
+    void StartServe(const vec3* pSlotA, const vec3* pSlotB);            // @ 0x820C7248 (was SetupRecoverySlots)
+    bool IsHoldingBall() const;                   // @ 0x820C7890 (was IsActionComplete)
 
     void LookupHashValue(AnimClip** outClip, const int32_t* index) const;    // @ 0x820C79F0
     void FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const;      // @ 0x820C7990
 };
 PH_CHECK_OFFSET32(pongCreature, m_updateMode, 0x20);   // +0x10 in phDemoObject, which is at +0x10
 PH_CHECK_OFFSET32(pongCreature, m_type, 0xA0);
-PH_CHECK_OFFSET32(pongCreature, m_animBlock, 0xBC);
+PH_CHECK_OFFSET32(pongCreature, m_blender, 0xBC);
 PH_CHECK_OFFSET32(pongCreature, m_playerIndex, 0xCC);
 PH_CHECK_OFFSET32(pongCreature, m_lookAtController, 0xF8);
 PH_CHECK_OFFSET32(pongCreature, m_pendingTeleport, 0x110);
@@ -199,7 +199,7 @@ struct CreatureAnimationRequest {
 extern CreatureAnimationRequest g_creatureAnimationRequests[2];     // @ 0x82619A30, one per player
 
 /** Poses a creature from the recorded frame of a replay. @ 0x820C59C0 */
-void pongCreature_59C0_g(void* creature);
+void pongCreature_UpdateReplay(void* creature);
 
 /** Brings the collision shape in line with the pose. @ 0x820C6B68 */
 void pongCreature_UpdateCollisionPose(pongCreature* creature);

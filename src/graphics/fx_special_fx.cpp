@@ -18,7 +18,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/spin_lock.h"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
@@ -118,7 +118,7 @@ void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
         rage::cmVec4 position;
         tokenizer.MatchVector3NoStageField("", &position.x);
         if (m_isLocked) {
-            rage_debugLog("Not Allowed to Load PTX Effects at this point");
+            rage_DebugLog("Not Allowed to Load PTX Effects at this point");
             continue;
         }
         if (AddEmitter(name) == nullptr) {

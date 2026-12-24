@@ -26,7 +26,12 @@ struct pongMover {
     uint8_t       m_pad04[0x0C];          // +0x04
     float         m_posX;                 // +0x10
     float         m_posZ;                 // +0x14
-    float         m_unk18[6];             // +0x18  zeroed by Reset
+    float         m_timeLeft;             // +0x18  seconds to reach m_posX and m_posZ
+    float         m_unk1C;                // +0x1C  1 while there is such a time
+    float         m_stickX;               // +0x20
+    float         m_stickZ;               // +0x24
+    float         m_lastStickX;           // +0x28  the last ones that were not 0
+    float         m_lastStickZ;           // +0x2C
     float         m_inputX;               // +0x30  wanted movement, seen by the player
     float         m_inputZ;               // +0x34
     float         m_velocityX;            // +0x38  the same for the movement of the creature
@@ -34,24 +39,26 @@ struct pongMover {
     uint8_t       m_flags;                // +0x40
     uint8_t       m_pad41[3];             // +0x41
     uint32_t      m_playerIndex;          // +0x44
-    float         m_unk48[4];             // +0x48  zeroed by Reset; [3] is the squared distance from m_posX and
-                                          //        m_posZ at which the creature has arrived
+    float         m_topSpeed;             // +0x48  on the way to m_posX and m_posZ
+    float         m_topSpeedSquared;      // +0x4C
+    float         m_arrivalRadius;        // +0x50  distance from m_posX and m_posZ at which the creature has arrived
+    float         m_arrivalRadiusSquared; // +0x54
     uint8_t       m_pad58[8];             // +0x58
-    float         m_unk60[4];             // +0x60  zeroed by Reset
+    float         m_previousPosition[4];  // +0x60  zeroed by Reset
     pongCreature* m_creature;             // +0x70
-    uint8_t       m_unk74;                // +0x74  set by Reset
+    uint8_t       m_isSpeedingUp;         // +0x74  set by Reset
     uint8_t       m_pad75[3];             // +0x75
-    float         m_unk78;                // +0x78  zeroed by Reset
-    float         m_unk7C;                // +0x7C  zeroed by Reset
+    float         m_speedUpTime;          // +0x78  zeroed by Reset
+    float         m_standingTime;         // +0x7C  zeroed by Reset
     uint8_t       m_pad80[4];             // +0x80
-    uint8_t       m_unk84;                // +0x84  zeroed by Reset
-    uint8_t       m_unk85;                // +0x85  zeroed by Reset
+    uint8_t       m_usesSpeedUpAcceleration;  // +0x84  zeroed by Reset
+    uint8_t       m_isStickIgnored;       // +0x85  zeroed by Reset
     uint8_t       m_unk86;                // +0x86  zeroed by Reset
     uint8_t       m_pad87[9];             // +0x87
     float         m_remoteRestMatrix[16];  // +0x90
     float         m_unkD0[4];             // +0xD0  zeroed by Reset
-    uint32_t      m_unkE0;                // +0xE0
-    uint32_t      m_unkE4;                // +0xE4
+    uint32_t      m_steeringObject;       // +0xE0
+    uint32_t      m_steeringCallback;     // +0xE4
 
     /** Returns the creature to its rest position and clears the motion state. @ 0x820C9F40 */
     void Reset(bool isLocalPlayer);
@@ -60,7 +67,7 @@ struct pongMover {
     static void CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer);
 };
 
-static_assert(sizeof(void*) != 4 || (offsetof(pongMover, m_posX) == 0x10 && offsetof(pongMover, m_unkE4) == 0xE4),
+static_assert(sizeof(void*) != 4 || (offsetof(pongMover, m_posX) == 0x10 && offsetof(pongMover, m_steeringCallback) == 0xE4),
               "pongMover layout");
 
 /** The velocity that leads to the target, see pong_mover_steering.cpp. @ 0x820CA640 */

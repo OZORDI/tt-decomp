@@ -27,7 +27,7 @@
 #include "rage/time_base.h"
 
 extern "C" {
-void nop_8240E6D0(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
 extern uint8_t g_bInitComplete;                 // @ 0x825EE296
 extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport
@@ -98,7 +98,7 @@ shShell::~shShell() = default;
 /** Inlined in Start. */
 void shShell::SetFramelock(float framelock) {
     if (framelock < 0.0f || framelock > 255.0f) {
-        nop_8240E6D0("Attempting to set invalid framelock value (%f), defaulting to 1.", framelock);
+        rage_DebugLog("Attempting to set invalid framelock value (%f), defaulting to 1.", framelock);
         framelock = 1.0f;
     }
     m_fTargetFPS = framelock;
@@ -123,7 +123,7 @@ static void SetUpDisplay(grmSetup& setup) {
 /** 0x82228C68 | size: 0x198 — what is on the screen of a demo without its memory card. */
 static void DrawDemoText(const char* text) {
     const uint32_t black = 0xFF000000;
-    nop_8240E6D0(text);
+    rage_DebugLog(text);
     for (int i = 0; i < 2; ++i) {
         grcDevice_BeginFrame();
         grcClear(true, black, true, 1.0f, 0);
@@ -164,7 +164,7 @@ void shShell::Start(void* argument) {
     if (fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, "scenegraph", "xml", 1, true)) {
         fiStreamBuf_Close(stream);
     } else {
-        nop_8240E6D0("is SysTrayRfs running?  (can't find scenegraph.xml)");
+        rage_DebugLog("is SysTrayRfs running?  (can't find scenegraph.xml)");
     }
 
     m_aspectMode = FindAspectMode(IsWideScreen() ? 16.0f / 9.0f : 4.0f / 3.0f);
@@ -180,7 +180,7 @@ void shShell::Start(void* argument) {
 
     StateMachine::Start(argument);
     if (IsValidState(params.m_firstState)) {
-        m_nUnknown504 = params.m_firstState;
+        m_firstState = params.m_firstState;
     }
 }
 
@@ -236,7 +236,7 @@ void shShell::ApplyTransition() {
         m_currentState = m_requestedState;
         m_requestedState = kNoState;
         m_pStates[m_currentState]->Enter(previousState);
-        nop_8240E6D0("__shShell__ entered state: %s", GetStateName(m_currentState));
+        rage_DebugLog("__shShell__ entered state: %s", GetStateName(m_currentState));
     }
 }
 
@@ -245,19 +245,19 @@ void shInit::onCreate(void* params) {
     shShell* const shell = static_cast<shShell*>(m_pMachine);
     const int firstState = static_cast<const shShellParams*>(params)->m_firstState;
     if (shell->IsValidState(firstState)) {
-        shell->m_nUnknown504 = firstState;
+        shell->m_firstState = firstState;
     }
 }
 
 /** shInit::onEnterState @ 0x82228E60 | size: 0x10 */
 void shInit::onEnterState(int /*previousState*/) {
     shShell* const shell = static_cast<shShell*>(m_pMachine);
-    shell->SetNextState(shell->m_nUnknown504);
+    shell->SetNextState(shell->m_firstState);
 }
 
 /** shEnd::onEnterState @ 0x82228E80 | size: 0x10 */
 void shEnd::onEnterState(int /*previousState*/) {
-    static_cast<shShell*>(m_pMachine)->m_bUnknown488 = false;
+    static_cast<shShell*>(m_pMachine)->m_bRunning = false;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

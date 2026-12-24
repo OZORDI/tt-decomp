@@ -25,7 +25,7 @@ extern "C" void* atFreeList_Alloc(void* array, int growBy);
 extern uint16_t GetMessageIdFromName(const char* messageName);
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -192,7 +192,7 @@ void gdVibEvent::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     m_messageId = GetMessageIdFromName(m_pMessageName);
     if (m_messageId == 0) {
-        rage_debugLog("Could not find message %s", m_pMessageName);
+        rage_DebugLog("Could not find message %s", m_pMessageName);
     }
 
     const xmlArray<gdVibEffect*>& effects = g_pVibMgr->m_effects;
@@ -204,7 +204,7 @@ void gdVibEvent::PostLoadProperties() {
     m_effectIndex = index;
     m_pEffect = index < count ? effects[index] : nullptr;
     if (m_pEffect == nullptr) {
-        rage_debugLog("gdVibEvent::PostLoadProperties - Could not find effect '%s'", m_pEffectName);
+        rage_DebugLog("gdVibEvent::PostLoadProperties - Could not find effect '%s'", m_pEffectName);
     }
 }
 
@@ -277,7 +277,7 @@ void gdVibrator::Update() {
         return;
     }
     if (g_ioPads[m_controller].m_bMotorsChanged) {
-        rage_debugLog("Could not set pad actuator this frame -- another vibration is pending!");
+        rage_DebugLog("Could not set pad actuator this frame -- another vibration is pending!");
         return;
     }
 
@@ -300,7 +300,7 @@ void gdVibrator::Update() {
 
 /** gdVibMgr::PulseForPlayer @ 0x8220F3A0 | size: 0xDC (was game_F3A0, VibrateController) */
 void gdVibMgr::PulseForPlayer(int player, int, float strength) {
-    if (g_pGameData->m_controlModes[player] != 1) {
+    if (g_pGameData->m_controlModes[player] != gdGameData::CONTROL_HUMAN) {
         return;
     }
     gdVibrator* const vibrator = m_pVibrators[g_pInputDataMgr->m_playerControllers[player]];

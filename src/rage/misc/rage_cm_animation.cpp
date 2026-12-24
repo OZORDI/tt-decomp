@@ -10,7 +10,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 
 namespace rage {
 
@@ -71,7 +71,7 @@ void cmAnimCamPosition::EvaluateVector(cmVec4* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimCamPosition: NULL animation");
+        rage_DebugLog("cmAnimCamPosition: NULL animation");
         return;
     }
     SampleTranslation(pAnimation, 0, m_aPorts[1].GetFloat(), pOut);
@@ -87,7 +87,7 @@ void cmAnimCamOrientation::EvaluateVector(cmVec4* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimCamOrientation: NULL animation");
+        rage_DebugLog("cmAnimCamOrientation: NULL animation");
         return;
     }
     SampleRotation(pAnimation, 0, m_aPorts[1].GetFloat(), pOut);
@@ -102,7 +102,7 @@ void cmAnimCamFov::EvaluateFloat(float* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = 1.0f;
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimCamFov: NULL animation");
+        rage_DebugLog("cmAnimCamFov: NULL animation");
         return;
     }
     AnimDofFloat dof(kFocalLengthTrack, 0);
@@ -121,7 +121,7 @@ void cmAnimCamFStop::EvaluateFloat(float* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = kDefaultFStop;
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimCamFStop: NULL animation");
+        rage_DebugLog("cmAnimCamFStop: NULL animation");
         return;
     }
     AnimDofFloat dof(kFStopTrack, 0);
@@ -138,7 +138,7 @@ void cmAnimCamFStop::RegisterPorts() {
 void cmAnimDuration::EvaluateFloat(float* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimDuration: NULL animation");
+        rage_DebugLog("cmAnimDuration: NULL animation");
         *pOut = 1.0f;
         return;
     }
@@ -157,7 +157,7 @@ void cmAnimBonePosition::EvaluateVector(cmVec4* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimBonePosition: NULL animation");
+        rage_DebugLog("cmAnimBonePosition: NULL animation");
         return;
     }
     const uint16_t boneId = static_cast<uint16_t>(m_aPorts[1].GetInt());
@@ -174,7 +174,7 @@ void cmAnimBoneOrientation::EvaluateVector(cmVec4* pOut) {
     const AnimClip* const pAnimation = GetAnimation(m_aPorts[0]);
     *pOut = {};
     if (pAnimation == nullptr) {
-        nop_8240E6D0("cmAnimBoneOrientation: NULL animation");
+        rage_DebugLog("cmAnimBoneOrientation: NULL animation");
         return;
     }
     const uint16_t boneId = static_cast<uint16_t>(m_aPorts[1].GetInt());

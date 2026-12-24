@@ -13,7 +13,7 @@
 #include "gd_level_data.hpp"
 #include "game/match/pong_ladder.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 
@@ -67,14 +67,14 @@ gdRivalryData::~gdRivalryData() {
 void gdRivalryData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_pCharacterName)) {
-        rage_debugLog("gdRivalryData::PostLoadProperties() - 'CharacterName' not specified");
+        rage_DebugLog("gdRivalryData::PostLoadProperties() - 'CharacterName' not specified");
     }
     if (IsEmpty(m_pRivalName)) {
-        rage_debugLog("gdRivalryData::PostLoadProperties() - 'RivalName' not specified");
+        rage_DebugLog("gdRivalryData::PostLoadProperties() - 'RivalName' not specified");
     }
     m_rival = g_pCharDataMgr->FindCharacter(m_pRivalName);
     if (m_rival < 0) {
-        rage_debugLog("gdRivalryData::PostLoadProperties() - unknown rival character '%s'", m_pRivalName);
+        rage_DebugLog("gdRivalryData::PostLoadProperties() - unknown rival character '%s'", m_pRivalName);
     }
 }
 
@@ -111,16 +111,16 @@ void gdRivalry::PostLoadChildren() {
 
     for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_RIVALRY_DATA)) {
-            rage_debugLog("gdRivalry::PostLoadChildren() - unknown node type '%s'", node->GetName());
+            rage_DebugLog("gdRivalry::PostLoadChildren() - unknown node type '%s'", node->GetName());
             continue;
         }
         gdRivalryData* const rivalry = static_cast<gdRivalryData*>(node);
         const int32_t character = g_pCharDataMgr->FindCharacter(rivalry->m_pCharacterName);
         if (character < 0) {
-            rage_debugLog("gdRivalry::PostLoadChildren() - unknown character '%s'", rivalry->m_pCharacterName);
+            rage_DebugLog("gdRivalry::PostLoadChildren() - unknown character '%s'", rivalry->m_pCharacterName);
         }
         if (m_rivals[character] != nullptr) {
-            rage_debugLog("gdRivalry::PostLoadChildren() - duplicate entries for character '%s'",
+            rage_DebugLog("gdRivalry::PostLoadChildren() - duplicate entries for character '%s'",
                           rivalry->m_pCharacterName);
         } else {
             m_rivals[character] = rivalry;
@@ -129,7 +129,7 @@ void gdRivalry::PostLoadChildren() {
 
     for (int i = 0; i < m_rivals.m_count; ++i) {
         if (m_rivals[i] == nullptr) {
-            rage_debugLog("gdRivalry::PostLoadChildren() - '%s' does not have a rival",
+            rage_DebugLog("gdRivalry::PostLoadChildren() - '%s' does not have a rival",
                           g_pCharDataMgr->m_ppCharacters[i]->m_pCreature->m_modelNames[0][0]);
         }
     }
@@ -157,11 +157,11 @@ gdTierMember::~gdTierMember() {
 void gdTierMember::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_pCharacterName)) {
-        rage_debugLog("gdTierMember::PostLoadProperties() - 'CharacterName' not specified");
+        rage_DebugLog("gdTierMember::PostLoadProperties() - 'CharacterName' not specified");
     }
     m_character = g_pCharDataMgr->FindCharacter(m_pCharacterName);
     if (m_character < 0) {
-        rage_debugLog("gdTierMember::PostLoadProperties() - unknown character '%s'", m_pCharacterName);
+        rage_DebugLog("gdTierMember::PostLoadProperties() - unknown character '%s'", m_pCharacterName);
     }
 }
 
@@ -194,7 +194,7 @@ gdTier::~gdTier() {
 void gdTier::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_pName)) {
-        rage_debugLog("gdTier::PostLoadProperties() - 'TierName' not specified");
+        rage_DebugLog("gdTier::PostLoadProperties() - 'TierName' not specified");
     }
 }
 
@@ -205,7 +205,7 @@ void gdTier::PostLoadChildren() {
         if (node->IsType(TYPE_TIER_MEMBER)) {
             ++count;
         } else {
-            rage_debugLog("gdTier::PostLoadChildren() - unknown node type '%s'", node->GetName());
+            rage_DebugLog("gdTier::PostLoadChildren() - unknown node type '%s'", node->GetName());
         }
     }
     CollectChildren(this, TYPE_TIER_MEMBER, count, m_members);
@@ -236,7 +236,7 @@ void gdLadderCommonData::PostLoadChildren() {
     for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_RIVALRY)) {
             if (m_pRivalry != nullptr) {
-                rage_debugLog("gdLadderCommonData::PostLoadChildren() - cannot have more than one '%s'",
+                rage_DebugLog("gdLadderCommonData::PostLoadChildren() - cannot have more than one '%s'",
                               m_pRivalry->GetTypeName());
             } else {
                 m_pRivalry = static_cast<gdRivalry*>(node);
@@ -244,7 +244,7 @@ void gdLadderCommonData::PostLoadChildren() {
         } else if (node->IsType(TYPE_TIER)) {
             ++tierCount;
         } else {
-            rage_debugLog("gdLadderCommonData::PostLoadChildren() - unknown node type '%s'", node->GetName());
+            rage_DebugLog("gdLadderCommonData::PostLoadChildren() - unknown node type '%s'", node->GetName());
         }
     }
     if (m_pRivalry == nullptr) {
@@ -295,7 +295,7 @@ void gdLadderMatch::FindOpponent() {
         m_opponentType = OPPONENT_CHARACTER;
         m_opponent = character;
     } else {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - unknown opponent '%s'", m_pOpponentName);
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - unknown opponent '%s'", m_pOpponentName);
     }
 }
 
@@ -320,7 +320,7 @@ void gdLadderMatch::FindArena() {
         m_arenaType = ARENA_OPPONENT;
         m_arena = match;
     } else {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - unknown arena '%s'", m_pArenaName);
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - unknown arena '%s'", m_pArenaName);
     }
 }
 
@@ -328,16 +328,16 @@ void gdLadderMatch::FindArena() {
 void gdLadderMatch::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_pOpponentName)) {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - 'Opponent' not specified");
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - 'Opponent' not specified");
     }
     if (IsEmpty(m_pArenaName)) {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - 'Arena' not specified");
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - 'Arena' not specified");
     }
     if (IsEmpty(m_pTourneyLevelName)) {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - 'TourneyLevel' not specified");
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - 'TourneyLevel' not specified");
     }
     if (IsEmpty(m_pTourneyTypeName)) {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - 'TourneyType' not specified");
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - 'TourneyType' not specified");
     }
 
     FindOpponent();
@@ -350,7 +350,7 @@ void gdLadderMatch::PostLoadProperties() {
     } else if (IsSame(m_pTourneyLevelName, "World")) {
         m_tourneyLevel = TOURNEY_WORLD;
     } else {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - unknown tourney level '%s'", m_pTourneyLevelName);
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - unknown tourney level '%s'", m_pTourneyLevelName);
     }
 
     if (IsSame(m_pTourneyTypeName, "Playoffs")) {
@@ -362,7 +362,7 @@ void gdLadderMatch::PostLoadProperties() {
     } else if (IsSame(m_pTourneyTypeName, "Championships")) {
         m_tourneyType = TOURNEY_CHAMPIONSHIPS;
     } else {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - unknown tourney type '%s'", m_pTourneyTypeName);
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - unknown tourney type '%s'", m_pTourneyTypeName);
     }
 
     if (_stricmp(m_pCrowdSizeName, "Small") == 0) {
@@ -370,7 +370,7 @@ void gdLadderMatch::PostLoadProperties() {
     } else if (_stricmp(m_pCrowdSizeName, "Large") == 0) {
         m_crowdSize = 1;
     } else {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - unknown crowd size '%s'", m_pCrowdSizeName);
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - unknown crowd size '%s'", m_pCrowdSizeName);
     }
 
     if (_stricmp(m_pCrowdRowdinessName, "Normal") == 0) {
@@ -378,7 +378,7 @@ void gdLadderMatch::PostLoadProperties() {
     } else if (_stricmp(m_pCrowdRowdinessName, "Rowdy") == 0) {
         m_crowdRowdiness = 1;
     } else {
-        rage_debugLog("gdLadderMatch::PostLoadProperties() - unknown crowd rowdiness '%s'", m_pCrowdRowdinessName);
+        rage_DebugLog("gdLadderMatch::PostLoadProperties() - unknown crowd rowdiness '%s'", m_pCrowdRowdinessName);
     }
 }
 
@@ -411,7 +411,7 @@ const char* gdLadderMatch::GetTypeName() const {
 void gdDifficultyLadder::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_level < 0 || m_level >= gdLadder::DIFFICULTY_COUNT) {
-        rage_debugLog("gdDifficultyLadder::PostLoadProperties() - invalid level value '%d'", m_level);
+        rage_DebugLog("gdDifficultyLadder::PostLoadProperties() - invalid level value '%d'", m_level);
     }
 }
 
@@ -422,7 +422,7 @@ void gdDifficultyLadder::PostLoadChildren() {
         if (node->IsType(TYPE_LADDER_MATCH)) {
             ++count;
         } else {
-            rage_debugLog("gdDifficultyLadder::PostLoadChildren() - unknown node type '%s'", node->GetName());
+            rage_DebugLog("gdDifficultyLadder::PostLoadChildren() - unknown node type '%s'", node->GetName());
         }
     }
     CollectChildren(this, TYPE_LADDER_MATCH, count, m_matches);
@@ -459,12 +459,12 @@ void gdLadder::PostLoadChildren() {
 
     for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (!node->IsType(TYPE_DIFFICULTY_LADDER)) {
-            rage_debugLog("gdLadder::PostLoadChildren() - unknown node type '%s'", node->GetName());
+            rage_DebugLog("gdLadder::PostLoadChildren() - unknown node type '%s'", node->GetName());
             continue;
         }
         gdDifficultyLadder* const ladder = static_cast<gdDifficultyLadder*>(node);
         if (m_ladders[ladder->m_level] != nullptr) {
-            rage_debugLog("gdLadder::PostLoadChildren() - duplicate entries for level '%d'", ladder->m_level);
+            rage_DebugLog("gdLadder::PostLoadChildren() - duplicate entries for level '%d'", ladder->m_level);
         } else {
             m_ladders[ladder->m_level] = ladder;
         }
@@ -472,7 +472,7 @@ void gdLadder::PostLoadChildren() {
 
     for (int i = 0; i < m_ladders.m_count; ++i) {
         if (m_ladders[i] == nullptr) {
-            rage_debugLog("gdLadder::PostLoadChildren() - level '%d' does not have a ladder", i);
+            rage_DebugLog("gdLadder::PostLoadChildren() - level '%d' does not have a ladder", i);
         }
     }
 }

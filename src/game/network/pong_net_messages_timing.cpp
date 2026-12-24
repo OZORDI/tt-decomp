@@ -7,7 +7,7 @@
 #include "game/network/pong_net_game_access.hpp"
 
 extern "C" {
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern float g_frameTimer[];                  // @ 0x825CAEB8 — [2] = 1/60, [3] = 60
 }
 
@@ -25,16 +25,16 @@ float FrameRate() {
 void MatchTimeSyncMessage::Read(Buffer& buffer) {
     m_requestTime.Read(buffer);
     m_senderTime.Read(buffer);
-    buffer.ReadFloat(&m_unk18);
+    buffer.ReadFloat(&m_frameRate);
     buffer.ReadU16(&m_pingMs, 16);
-    m_unk18 *= FrameRate();
+    m_frameRate *= FrameRate();
 }
 
 /** MatchTimeSyncMessage::Write @ 0x823B7130 | size: 0x100 */
 void MatchTimeSyncMessage::Write(Buffer& buffer) {
     m_requestTime.Write(buffer);
     m_senderTime.Write(buffer);
-    buffer.AppendFloat(m_unk18);
+    buffer.AppendFloat(m_frameRate);
     buffer.AppendUnsigned(m_pingMs, 16);
 }
 
@@ -54,15 +54,15 @@ void MatchTimeSyncRequestMessage::Write(Buffer& buffer) {
 
 /** MatchTimeSyncRequestMessageEx::Read @ 0x823B73F0 | size: 0x80 */
 void MatchTimeSyncRequestMessageEx::Read(Buffer& buffer) {
-    buffer.ReadFloat(&m_unk10);
+    buffer.ReadFloat(&m_frameRate);
     buffer.ReadU16(&m_pingMs, 16);
     m_requestTime.Read(buffer);
-    m_unk10 *= FrameRate();
+    m_frameRate *= FrameRate();
 }
 
 /** MatchTimeSyncRequestMessageEx::Write @ 0x823B7470 | size: 0xE8 */
 void MatchTimeSyncRequestMessageEx::Write(Buffer& buffer) {
-    buffer.AppendFloat(m_unk10);
+    buffer.AppendFloat(m_frameRate);
     buffer.AppendUnsigned(m_pingMs, 16);
     m_requestTime.Write(buffer);
 }
@@ -83,7 +83,7 @@ void ForceMatchTimeSyncMessage::Write(Buffer& buffer) {
 
 /** ForceMatchTimeSyncMessage::Print @ 0x823B7608 | size: 0x34 */
 void ForceMatchTimeSyncMessage::Print() {
-    nop_8240E6D0("ForceMatchTimeSyncMessage %s", pongnet::FormatClockTime(m_senderTime));
+    rage_DebugLog("ForceMatchTimeSyncMessage %s", pongnet::FormatClockTime(m_senderTime));
 }
 
 // ── SessionTimeSyncMessage ──────────────────────────────────────────────────
@@ -126,7 +126,7 @@ void ForceSessionTimeSyncMessage::Write(Buffer& buffer) {
 
 /** ForceSessionTimeSyncMessage::Print @ 0x823B7B50 | size: 0x34 */
 void ForceSessionTimeSyncMessage::Print() {
-    nop_8240E6D0("ForceSessionTimeSyncMessage %s", pongnet::FormatClockTime(m_senderTime));
+    rage_DebugLog("ForceSessionTimeSyncMessage %s", pongnet::FormatClockTime(m_senderTime));
 }
 
 // ── TimedGameUpdateTimerMessage ─────────────────────────────────────────────

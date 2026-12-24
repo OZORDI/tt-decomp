@@ -188,10 +188,10 @@ hudHUD::hudHUD()
       m_unkFC(false),
       m_unk100(0.0f),
       m_unkD84(0.0f),
-      m_pUnkD98(nullptr),
+      m_pReplayBar(nullptr),
       m_mode(MODE_NONE),
       m_spectatorMode(SPECTATOR_NONE),
-      m_unkDA8(false),
+      m_bMetersCutOut(false),
       m_bUnlocksShown(false),
       m_unlockController(-1),
       m_round(0),
@@ -215,7 +215,7 @@ hudHUD::hudHUD()
     }
 
     SetMovie("Pong_HUD_001", 2000, 100, 2000, 1000, 0x2000);
-    m_pUnkD98 = ::operator new(1);
+    m_pReplayBar = ::operator new(1);
 
     for (int i = 0; i < kPlayerCount; ++i) {
         m_playerNames[i][0] = '\0';
@@ -233,7 +233,7 @@ hudHUD::hudHUD()
 hudHUD::~hudHUD() {
     g_pMatchHud = nullptr;
     delete m_pMovieInfo;
-    ::operator delete(m_pUnkD98);
+    ::operator delete(m_pReplayBar);
     for (SpectatorHudElement& element : g_spectatorHudElements) {
         element.m_pShowObject = nullptr;
         element.m_pShow = nullptr;
@@ -329,7 +329,7 @@ void hudHUD::OnEnter() {
     m_bGamePoint = false;
     m_bMatchPoint = false;
     m_bDeuce = false;
-    m_unkDA8 = false;
+    m_bMetersCutOut = false;
     m_winner = -1;
     m_bTourneyFinished = false;
     if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
@@ -428,14 +428,14 @@ void hudHUD::DrawMovie(hudHUD* hud, const int32_t* callbackNumber) {
 void hudHUD::AskChallenger(int controller) {
     dialogRequest request =
         MakeRequest(this, OnChallengeAnswer, DIALOG_TYPE_CHALLENGE, DIALOG_NEW_CHALLENGER, PROMPT_CHALLENGE, controller);
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);
     g_pDialogManager->EnterDialogState();
 }
 
 /** hudHUD::OnChallengeAnswer @ 0x822F4C98 | size: 0x70 (was SinglesNetworkClient_4C98_g) */
 void hudHUD::OnChallengeAnswer(hudHUD* hud) {
-    if (g_pDialogManager->m_unk0C == ANSWER_YES) {
+    if (g_pDialogManager->m_answer == ANSWER_YES) {
         hud->GetFlashContext()->SetInt("newChallenger", 1);
     } else {
         hud->m_challenger = -1;
@@ -464,7 +464,7 @@ void hudHUD::OnQuitAnswer(hudHUD* hud) {
     constexpr int32_t kQuitOnlineMatch = 4;
 
     MatchFlashLock lock(hud);
-    if (g_pDialogManager->m_unk0C == ANSWER_YES) {
+    if (g_pDialogManager->m_answer == ANSWER_YES) {
         hud->m_mode = MODE_NONE;
         PostGameMessage(msgUI::kPostMatchUIEnd, kTargetMenus, 0, nullptr);
         g_pGameData->m_quitReason = kQuitOnlineMatch;
@@ -513,11 +513,11 @@ void hudHUD::OnReplay() {
     bool isOtherChoosing = false;
     if (g_pGameData->IsOnlineMatch()) {
         const gdReplayMgr* const replay = g_pReplayMgr;
-        if (replay->m_unk68CFC) {
+        if (replay->m_isReplayDue) {
             const int winner = g_pStatsMgr->m_pointWinner;
             isOtherChoosing = winner >= 0 && g_pGameData->m_controlModes[winner] == gdGameData::CONTROL_REMOTE;
         } else {
-            isOtherChoosing = replay->m_unk68D00 == 1;
+            isOtherChoosing = replay->m_replayPlayer == 1;
         }
     }
     GetFlashContext()->SetInt("hideReplayPrompt", isOtherChoosing ? 1 : 0);
@@ -531,7 +531,7 @@ void hudHUD::OnPointOver() {
     const bool isWatching = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT
                             || g_gameLogicType == GAME_LOGIC_SPECTATOR;
     const gdReplayMgr* const replay = g_pReplayMgr;
-    const bool isReplayWanted = replay->m_unk68CFC || replay->m_unk68CFD;
+    const bool isReplayWanted = replay->m_isReplayDue || replay->m_isReplayRequested;
     if (!isReplayWanted && !isWatching && !GetScore()->m_isForfeited && !m_bLet) {
         m_replayButtonTimer = 0.0f;
     }
@@ -543,16 +543,16 @@ void hudHUD::OnMessage(const pongMessage* message) {
     case msgInline::kEnvelopeCutIn:
         if (m_bMetersShown) {
             ShowMeters(false, true);
-            m_unkDA8 = true;
+            m_bMetersCutOut = true;
         }
         break;
     case msgInline::kEnvelopeCutOut:
-        if (m_unkDA8) {
+        if (m_bMetersCutOut) {
             ShowMeters(true, true);
         }
         break;
     case msgInline::kEnvelopeTransitionOutStart:
-        if (m_unkDA8) {
+        if (m_bMetersCutOut) {
             ShowMeters(true, false);
         }
         break;
@@ -741,7 +741,7 @@ void hudHUD::OnMessage(const pongMessage* message) {
         SetGamertagNames(true);
         break;
     case msgUI::kJumpToPostNetTourney:
-        rage_debugLog("MRB- got msgUI::kJumpToPostNetTourney -- setting hudMode = kPostNetTourney");
+        rage_DebugLog("MRB- got msgUI::kJumpToPostNetTourney -- setting hudMode = kPostNetTourney");
         m_mode = MODE_POST_NET_TOURNEY;
         break;
     default:

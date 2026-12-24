@@ -11,7 +11,7 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern void* g_threadpool_head;    // @ 0x825EBCBC  an atListedStringMap, the first in the list
 
@@ -95,7 +95,7 @@ atStringMap::Node* atStringMap::TakePoolNode(const char* key, void* value, Node*
             return node;
         }
     }
-    rage_debugLog("Couldn't find an empty hash table slot");
+    rage_DebugLog("Couldn't find an empty hash table slot");
     return m_pPool;
 }
 

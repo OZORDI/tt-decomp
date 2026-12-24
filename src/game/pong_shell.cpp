@@ -58,8 +58,8 @@ extern "C" {
 }
 extern uint32_t g_grmWriteFrame;                    // @ 0x82606348
 extern uint32_t g_grmMemExportFrame;                // @ 0x8260634C
-extern void nop_8240E6D0(const void* format, ...) __asm__("_nop_8240E6D0");  // @ 0x8240E6D0, prints in a debug build
-void game_2E80(void* pViewport);                    // @ 0x82152E80  sends its matrices to the device
+extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0 (was nop_8240E6D0), prints in a debug build
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 
 static pongDrawBucketManager* GetDrawBuckets() {
     return static_cast<pongDrawBucketManager*>(g_pDrawBucketManager);
@@ -97,7 +97,7 @@ void pongShell::UpdateNotifications() {
     uint32_t notification;
     uint32_t argument;
     while (XNotifyGetNext(m_hNotifications, 0, &notification, &argument) != 0) {
-        nop_8240E6D0("Received system notification: %d %d", notification, argument);
+        rage_DebugLog("Received system notification: %d %d", notification, argument);
         if (notification == kSystemUi) {
             m_bSystemUIOpen = argument != 0;
             if (m_bSystemUIOpen) {
@@ -139,7 +139,7 @@ void pongShell::OnBeforeUpdate() {
         rage::audListener& listener = rage::g_audListeners[i];
         listener.m_previousPosition = listener.m_position;
         listener.m_unk70 = listener.m_matrix;
-        listener.m_unk00 = false;
+        listener.m_isDopplerDisabled = false;
     }
     rage::g_audNumListeners = 0;
 
@@ -173,7 +173,7 @@ void pongShell::CheckControllers() {
         request.m_promptText = 3;
         request.m_buttonCount = 1;
         request.m_controller = static_cast<int32_t>(controller);
-        request.m_unk34 = true;
+        request.m_pausesGame = true;
         g_pDialogManager->Add(request, true, nullptr);
         g_pDialogManager->EnterDialogState();
         return;
@@ -231,8 +231,8 @@ bool pongShell::onIsStateChangeOK(int state) {
     case GAME_STATE_DIALOG:
         return (state >= GAME_STATE_ATTRACT && state <= GAME_STATE_CREDITS) || state == GAME_STATE_TRAINING_UI;
     default:
-        nop_8240E6D0("pongShell::onIsStateChangeOK() - unhandled current state '%s' (%d)",
-                     GetStateName(m_currentState), m_currentState);
+        rage_DebugLog("pongShell::onIsStateChangeOK() - unhandled current state '%s' (%d)",
+                      GetStateName(m_currentState), m_currentState);
         return false;
     }
 }
@@ -306,7 +306,7 @@ void pongShell::onAfterDraw() {
     g_pHudOverlay = m_pViewport;
     if (m_pViewport != nullptr) {
         m_pViewport->UpdateScreenMatrix();
-        game_2E80(m_pViewport);
+        grcViewport_SetShaderConstants(m_pViewport);
         grcDevice_SetViewport(m_pViewport->m_window);
     }
 }

@@ -14,8 +14,8 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" void  nop_8240E6D0(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
-extern "C" int   ke_KeGetCurrentProcessType_5E9C();                  // @ 0x82585E9C
+extern "C" void rage_DebugLog(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
+extern "C" int   KeGetCurrentProcessType();                          // @ 0x82585E9C (was ke_KeGetCurrentProcessType_5E9C)
 extern "C" void* _crt_tls_fiber_setup(void);                         // @ 0x82566B78  returns the current thread id
 extern "C" uint32_t MmQueryAllocationSize(void* pMemory);            // @ 0x82566B50
 extern void phNormalizePath(char* out, const char* path, int size);  // @ 0x820F0908
@@ -144,7 +144,7 @@ void grcDevice_ReleaseTexture(D3DResource** ppTexture) {
 
     // Wait until the GPU has passed the last use of the texture.
     D3DDevice* const pDevice =
-        *(ke_KeGetCurrentProcessType_5E9C() == 2 ? g_ppVdGlobalXamDevice : g_ppVdGlobalDevice);
+        *(KeGetCurrentProcessType() == 2 ? g_ppVdGlobalXamDevice : g_ppVdGlobalDevice);
     uint32_t fence = pTexture->m_fence;
     const uint32_t threadId = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(_crt_tls_fiber_setup()));
     const bool isOwner = pDevice->m_ownerThreadId == threadId;
@@ -189,8 +189,8 @@ grcTextureXenon::grcTextureXenon(const char* pName) : grcTexture(kStandard) {
         }
     }
     if (pImage != nullptr && ((pImage->m_width & 3) != 0 || (pImage->m_height & 3) != 0)) {
-        nop_8240E6D0("grcTextureXenon - Texture '%s' - invalid resolution %d by %d", pName, pImage->m_width,
-                     pImage->m_height);
+        rage_DebugLog("grcTextureXenon - Texture '%s' - invalid resolution %d by %d", pName, pImage->m_width,
+                      pImage->m_height);
         AlternateAllocatorScope scope;
         pImage->Release();
         pImage = nullptr;
@@ -485,7 +485,7 @@ grcRenderTargetXenon::grcRenderTargetXenon(const char* pName, uint32_t type, int
         if (hasTexture) {
             m_pTexture = D3DDevice_CreateTexture(width, height, 1, 1, 1, g_depthBufferFormat, 0, 3);
             if (m_pTexture == nullptr) {
-                nop_8240E6D0("Unable to create backup texture for depth render target");
+                rage_DebugLog("Unable to create backup texture for depth render target");
             }
         }
         break;
@@ -502,11 +502,11 @@ grcRenderTargetXenon::grcRenderTargetXenon(const char* pName, uint32_t type, int
         if (hasTexture && grcDevice_CreateTexture(width, height, 1, 1, 1, s_textureFormats[format], 0,
                                                   type == kCubeMap ? grcImage::kCube : grcImage::kStandard,
                                                   &m_pTexture) < 0) {
-            nop_8240E6D0("Unable to create backup texture for rendertarget");
+            rage_DebugLog("Unable to create backup texture for rendertarget");
         }
         break;
     default:
-        nop_8240E6D0("unsupported render target type %d", type);
+        rage_DebugLog("unsupported render target type %d", type);
         break;
     }
 }
@@ -546,7 +546,7 @@ void grcRenderTargetXenon::InitFromDepthBuffer() {
     m_filter = 1;
     m_pTexture = nullptr;
     if (grcDevice_CreateTexture(desc.m_width, desc.m_height, 1, 1, 1, g_depthBufferFormat, 0, 0, &m_pTexture) < 0) {
-        nop_8240E6D0("Unable to create backup texture for depth render target");
+        rage_DebugLog("Unable to create backup texture for depth render target");
     }
 }
 
@@ -567,7 +567,7 @@ void grcRenderTargetXenon::InitFromBackBuffer() {
     const D3DFORMAT format =
         desc.m_format == D3DFMT_A2B10G10R10F_EDRAM ? D3DFMT_A16B16G16R16F_EXPAND : desc.m_format;
     if (grcDevice_CreateTexture(desc.m_width, desc.m_height, 1, 1, 1, format, 0, 0, &m_pTexture) < 0) {
-        nop_8240E6D0("Unable to create backup texture for rendertarget");
+        rage_DebugLog("Unable to create backup texture for rendertarget");
     }
 }
 
@@ -842,7 +842,7 @@ void grcTextureFactoryXenon::PlaceTexture(const grcResourceMap& map, grcTexture*
             new (pTexture) grcTextureReference(map);
             break;
         default:
-            nop_8240E6D0("Bad resource type %d in grcTextureFactoryXenon::PlaceTexture", pTexture->m_resourceType);
+            rage_DebugLog("Bad resource type %d in grcTextureFactoryXenon::PlaceTexture", pTexture->m_resourceType);
             break;
         }
     }

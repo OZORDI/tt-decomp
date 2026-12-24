@@ -15,7 +15,7 @@
 #include <strings.h>
 
 
-extern void rage_debugLog(const void* fmt, ...);                   // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);                   // @ 0x8240E6D0, no-op in the shipped game
 extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
                                        unsigned int unused1, unsigned int unused2);  // @ 0x8214B8D8
 extern void Matrix_FromEulersXYZ(void* matrix, void* eulers);      // @ 0x82118278
@@ -110,7 +110,7 @@ void gdCrAttachmentData::PostLoadCreature(const AnimSkeleton* skeleton) {
     if (bone)
         m_boneId = bone->m_id;
     else
-        rage_debugLog("gdCrAttachmentData::PostLoadCreature() - bone '%s' does not exist", m_boneName);
+        rage_DebugLog("gdCrAttachmentData::PostLoadCreature() - bone '%s' does not exist", m_boneName);
 }
 
 /** gdCrAttachmentData::GetBoneMatrix @ 0x821D0A30 | size: 0xB0 (was game_0A30). The matrix is left alone if there is no such bone. */
@@ -119,7 +119,7 @@ void gdCrAttachmentData::GetBoneMatrix(phMat44* outMatrix, const AnimSkeleton* s
     if (AnimSkeletonData_FindBoneIndex(skeleton->m_data, m_boneId, &index))
         *outMatrix = reinterpret_cast<const phMat44*>(skeleton->m_boneMatrices)[index];
     else
-        rage_debugLog("Could not convert BoneID to Index");
+        rage_DebugLog("Could not convert BoneID to Index");
 }
 
 /**
@@ -294,7 +294,7 @@ void gdCrData::PostLoadChildren() {
     for (int lod = 0; lod < kLodCount; ++lod) {
         for (int i = 0; i < kRequiredVariations; ++i) {
             if (!m_modelNames[lod][i])
-                rage_debugLog("gdCrData::PostLoadChildren() - character '%s' missing required model LOD '%d' variation '%d'",
+                rage_DebugLog("gdCrData::PostLoadChildren() - character '%s' missing required model LOD '%d' variation '%d'",
                               m_modelNames[0][0], lod, i + 1);
         }
     }
@@ -305,18 +305,18 @@ void gdCrData::PostLoadChildren() {
     for (int lod = 0; lod < kLodCount; ++lod) {
         for (int i = kRequiredVariations; i < m_variationCount; ++i) {
             if (!m_modelNames[lod][i])
-                rage_debugLog("gdCrData::PostLoadChildren() - character '%s' missing model LOD '%d' variation '%d'",
+                rage_DebugLog("gdCrData::PostLoadChildren() - character '%s' missing model LOD '%d' variation '%d'",
                               m_modelNames[0][0], lod, i + 1);
         }
     }
     for (int i = 0; i < m_variationCount; ++i) {
         if (m_modelColors[i].x == -1.0f)
-            rage_debugLog("gdCrData::PostLoadChildren() - character '%s' variation '%d' missing model color",
+            rage_DebugLog("gdCrData::PostLoadChildren() - character '%s' variation '%d' missing model color",
                           m_modelNames[0][0], i + 1);
     }
     for (int i = 0; i < m_variationCount; ++i) {
         if (!m_blendShapes[i])
-            rage_debugLog("gdCrData::PostLoadChildren() - character '%s' variation '%d' missing blend shape tuning file name",
+            rage_DebugLog("gdCrData::PostLoadChildren() - character '%s' variation '%d' missing blend shape tuning file name",
                           m_modelNames[0][0], i + 1);
     }
 }
@@ -348,7 +348,7 @@ void gdCrData::ConnectToModel(const BlendShapeDrawable* drawable, const AnimSkel
             if (node->IsType(TYPE_BLEND_TARGET_NAME))
                 static_cast<gdBlendTargetName*>(node)->ConnectToModel(drawable, skeleton);
             else
-                rage_debugLog("unknown node type found: %s", node->GetName());
+                rage_DebugLog("unknown node type found: %s", node->GetName());
         }
     }
     PostLoadAttachments(skeleton);

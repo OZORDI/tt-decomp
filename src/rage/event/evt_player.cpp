@@ -9,7 +9,7 @@
 #include "rage/par_tree.hpp"
 
 extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 
 extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 
@@ -69,7 +69,7 @@ evtTypeLayout* evtType_FindByHash(uint32_t nameHash) {
 /** Makes an event of no type for an element of a file. @ 0x82220B48 | size: 0xB4 */
 evtInstanceLayout* evtInstance_Create(const void* element) {
     const parAttribute* type = static_cast<const parElement*>(element)->FindAttribute("type");
-    nop_8240E6D0("Couldn't find registered type %s", type->GetString());
+    rage_DebugLog("Couldn't find registered type %s", type->GetString());
     // The original asks for 0x20 bytes.
     evtInstanceLayout* event = phGuestPtr<evtInstanceLayout>(phHeap_Allocate(0x20));
     if (event == nullptr) {

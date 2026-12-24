@@ -33,7 +33,7 @@ extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern void* g_animState;                               // @ 0x826063C4  pongReflections
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
@@ -80,7 +80,7 @@ void FreeBuffer(void*& buffer) {
 template <typename T>
 void DeleteInBuffer(T*& object, const char* message) {
     if (object != nullptr) {
-        rage_debugLog(message);
+        rage_DebugLog(message);
         object->Unlink();
         object->~T();
         object = nullptr;
@@ -314,7 +314,7 @@ void lvlLevelMgr::CollectEdgeModels() {
 /** lvlLevelMgr::LoadFrontEndLevel @ 0x82240620 | size: 0x1E0 (was ke_0620) */
 void lvlLevelMgr::LoadFrontEndLevel() {
     gdLevelData* const data = g_pLevelDataManager->GetLevel(g_pLevelDataManager->m_levelCount - 1);
-    rage_debugLog("loading level: %s", data->m_pFriendlyName);
+    rage_DebugLog("loading level: %s", data->m_pFriendlyName);
     fiAssetManager_PushFolder(&g_assetManager, "$/level");
     const char* const name = data->m_pName;
     DeleteInBuffer(m_pFrontEndLevel, "Deleting old front end level");
@@ -337,7 +337,7 @@ void lvlLevelMgr::LoadFrontEndLevel() {
     SetReverb(*data);
     data->m_version = version;
     --g_assetManager.m_folderDepth;
-    rage_debugLog("finished loading level.");
+    rage_DebugLog("finished loading level.");
 }
 
 // ── The level of a match ────────────────────────────────────────────────────
@@ -365,7 +365,7 @@ const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
             m_pTable->AppendTo(this);
             SetTextures(*m_pLevel);
         }
-        rage_debugLog("already loaded level: %s", data->m_pFriendlyName);
+        rage_DebugLog("already loaded level: %s", data->m_pFriendlyName);
         return nullptr;
     }
     ClearTextures();
@@ -378,7 +378,7 @@ const gdLevelData* lvlLevelMgr::BeginLoad(int32_t level) {
     m_currentLevel     = level;
     m_isLevelRequested = false;
     m_isTableRequested = false;
-    rage_debugLog("loading level: %s", data->m_pFriendlyName);
+    rage_DebugLog("loading level: %s", data->m_pFriendlyName);
     return data;
 }
 
@@ -393,7 +393,7 @@ bool lvlLevelMgr::UpdateRequests(const gdLevelData& level) {
         char path[256];
         rage_snprintf(path, sizeof(path), "%s/%s", "$/resource/level", name);
         m_isLevelLoaded = false;
-        rage_debugLog("Begun streaming of the level");
+        rage_DebugLog("Begun streaming of the level");
         pgFileLoad_Start(path, m_pLevelLoad, m_pLevelBuffer);
     } else if (!m_isTableRequested) {
         RequestTable(level);
@@ -409,14 +409,14 @@ void lvlLevelMgr::RequestTable(const gdLevelData& level) {
     m_isTableRequested = true;
     const char* const name = level.m_pTableName;
     if (name == nullptr || name[0] == '\0') {
-        rage_debugLog("invalid table name for level '%s', skipping table loading", level.m_pName);
+        rage_DebugLog("invalid table name for level '%s', skipping table loading", level.m_pName);
         return;
     }
     DeleteInBuffer(m_pTable, "Deleting old table");
     char path[256];
     rage_snprintf(path, sizeof(path), "%s/%s", "$/resource/table", name);
     m_isTableLoaded = false;
-    rage_debugLog("Begun streaming of the table");
+    rage_DebugLog("Begun streaming of the table");
     pgFileLoad_Start(path, m_pTableLoad, m_pTableBuffer);
 }
 
@@ -439,7 +439,7 @@ bool lvlLevelMgr::UpdateStreaming() {
         gdLevelData* const data = g_pLevelDataManager->GetLevel(m_currentLevel);
         SetReverb(*data);
         data->m_version = version;
-        rage_debugLog("finished loading level.");
+        rage_DebugLog("finished loading level.");
     }
     return isDone;
 }
@@ -450,7 +450,7 @@ void lvlLevelMgr::FinishLevel() {
         return;
     }
     pgStreamer::Drain();
-    rage_debugLog("Finished streaming the level");
+    rage_DebugLog("Finished streaming the level");
     m_pLevel->AddPiecesToLevel();
     AddLevel();
     m_isLevelLoaded = true;
@@ -461,7 +461,7 @@ void lvlLevelMgr::FinishTable() {
     if (!FinishLoad(m_pTable, m_isTableLoaded, m_pTableLoad)) {
         return;
     }
-    rage_debugLog("Finished streaming the table");
+    rage_DebugLog("Finished streaming the table");
     m_pTable->AddToLevel();
     AddTable();
     m_isTableLoaded = true;

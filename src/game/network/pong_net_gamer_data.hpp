@@ -23,7 +23,7 @@ enum netGamerChange : uint32_t {
     kSpectatorIndexChanged = 0x008,
     kGamerCharacterChanged = 0x010,
     kGamerVariationChanged = 0x020,
-    kGamerUnk41Changed = 0x040,
+    kGamerStepChanged = 0x040,
     kIsPlayingChanged = 0x080,
     kTournamentMatchChanged = 0x100,
     kGamerStatisticsChanged = 0x2000,
@@ -43,7 +43,7 @@ enum netGamerValue : uint32_t {
     kJoinRole = PackGamerValue(28, 3),         // see netGamerJoinRole; no change is noted for it
     kSpectatorCount = PackGamerValue(31, 7),
     kGamerRole = PackGamerValue(38, 3),        // see netGamerRole
-    kGamerUnk41 = PackGamerValue(41, 5),       // grows on the way from the lobby to the match
+    kGamerStep = PackGamerValue(41, 5),        // grows on the way from the lobby to the match
     kIsPlaying = PackGamerValue(46, 2),
     kTournamentMatch = PackGamerValue(48, 6),  // number of the present match, -1 without one
 };
@@ -63,7 +63,7 @@ int32_t GetGamerCharacter(Gamer* gamer);         // @ 0x823B47B8
 int32_t GetGamerVariation(Gamer* gamer);     // @ 0x823B4810
 int32_t GetJoinRole(Gamer* gamer);           // @ 0x823B4868, a netGamerJoinRole
 int32_t GetGamerRole(Gamer* gamer);          // @ 0x823B4B48
-int32_t GetGamerUnk41(Gamer* gamer);         // @ 0x823B4D28
+int32_t GetGamerStep(Gamer* gamer);          // @ 0x823B4D28 (was GetGamerUnk41)
 bool    IsPlaying(Gamer* gamer);           // @ 0x823B4E18
 /** The number of a gamer in the first or the second session, -1 without one. Inlined in the original. */
 int32_t GetSessionNumber(Gamer* gamer, int session);
@@ -72,7 +72,7 @@ int  GetSpectatorCount(Gamer* gamer);        // @ 0x823B4C30
 /** Also chooses the connection settings that fit the role. @ 0x823B4A18 */
 void SetGamerRole(Gamer* gamer, int32_t role);
 void SetGamerCharacter(Gamer* gamer, int32_t character, int32_t variation);   // @ 0x823B4690
-void SetGamerUnk41(Gamer* gamer, int32_t value);   // @ 0x823B4C88
+void SetGamerStep(Gamer* gamer, int32_t value);    // @ 0x823B4C88 (was SetGamerUnk41)
 void SetPlaying(Gamer* gamer, bool isPlaying);   // @ 0x823B4D80
 void SetTournamentMatch(Gamer* gamer, int32_t match);   // @ 0x823B4E80
 int32_t GetTournamentMatch(Gamer* gamer);    // @ 0x823B4F20

@@ -37,7 +37,7 @@ public:
     void OnUpdate() override;                               // [16] @ 0x823D54E8
     void OnPostUpdate() override;                           // [17] @ 0x823D5720 (was OnRender)
     void OnDraw() override;                                 // [18] @ 0x823D58F0 (was OnShutdown)
-    void vfn_22() override;                                 // [22] @ 0x823D5A30 (was PostLoadChildren)
+    void OnDrawDebug() override;                            // [22] @ 0x823D5A30 (was PostLoadChildren)
     void OnMessage(const pongMessage* message) override;    // sink [1] @ 0x823D5B00 (was Process)
 
     /** Makes the world of the match and its displays. @ 0x823D6650 */
@@ -78,7 +78,7 @@ public:
     ~pongGameState() override;                              // [0]  @ 0x823D6BF8
     void onCreate(void*) override { ActivateContext(m_pContext); }    // [7]  @ 0x823057E8
     void onDestroy() override { DestroyContext(m_pContext); }       // [8]  @ 0x82306EA8
-    void vfn_10() override;                                 // [10] @ 0x823D6C80  once per frame
+    void onUpdate() override;                               // [10] @ 0x823D6C80  once per frame
     void onEnterState(int previousState) override;          // [11] @ 0x823D6EC8 (was OnEnter)
     void onExitState(int nextState) override;               // [12] @ 0x823D72D8 (was OnExit)
     const char* GetName() const override;                   // [13] @ 0x823D5318

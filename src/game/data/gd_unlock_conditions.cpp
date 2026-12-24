@@ -59,7 +59,7 @@ bool HasWonMatch(int player) {
 
 int GetCharacter(int player) {
     if (g_pPlayerMgr == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
         return 0;
     }
     return GetSlotCharacter(player);
@@ -142,7 +142,7 @@ bool gdUnlockConditionSettingsData::IsFulfilled(int, int) {
 /** gdUnlockConditionCPUMatchWinsData::PostLoadProperties @ 0x822198E0 | size: 0x48 */
 void gdUnlockConditionCPUMatchWinsData::PostLoadProperties() {
     if (m_count < 0) {
-        rage_debugLog("incorrect number of matches specified");
+        rage_DebugLog("incorrect number of matches specified");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -175,7 +175,7 @@ bool gdUnlockConditionCPUMatchWinsData::IsFulfilled(int, int player) {
 /** gdUnlockConditionCharMatchCountData::PostLoadProperties @ 0x82219A48 | size: 0x48 */
 void gdUnlockConditionCharMatchCountData::PostLoadProperties() {
     if (m_count < 0) {
-        rage_debugLog("incorrect number of char matches specified");
+        rage_DebugLog("incorrect number of char matches specified");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -253,7 +253,7 @@ gdUnlockConditionLevel::~gdUnlockConditionLevel() {
 /** gdUnlockConditionLevel::PostLoadProperties @ 0x8221A650 | size: 0x48 */
 void gdUnlockConditionLevel::PostLoadProperties() {
     if (m_pName == nullptr) {
-        rage_debugLog("no level name specified");
+        rage_DebugLog("no level name specified");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -291,9 +291,9 @@ gdUnlockConditionChar::~gdUnlockConditionChar() {
 /** gdUnlockConditionChar::PostLoadProperties @ 0x8221A760 | size: 0x70 */
 void gdUnlockConditionChar::PostLoadProperties() {
     if (m_pName == nullptr) {
-        rage_debugLog("no character name specified");
+        rage_DebugLog("no character name specified");
     } else if (g_pCharDataMgr->FindCharacter(m_pName) < 0) {
-        rage_debugLog("character[%s] not found!", m_pName);
+        rage_DebugLog("character[%s] not found!", m_pName);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -326,7 +326,7 @@ gdUnlockConditionVersus::~gdUnlockConditionVersus() {
 /** gdUnlockConditionVersus::PostLoadProperties @ 0x8221A950 | size: 0x60 */
 void gdUnlockConditionVersus::PostLoadProperties() {
     if (m_pName != nullptr && g_pCharDataMgr->FindCharacter(m_pName) < 0) {
-        rage_debugLog("character[%s] not found!", m_pName);
+        rage_DebugLog("character[%s] not found!", m_pName);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -366,7 +366,7 @@ bool gdUnlockConditionVersus::IsFulfilled(int, int player) {
 /** gdUnlockConditionFinalHitData::PostLoadProperties @ 0x82219F88 | size: 0x80 */
 void gdUnlockConditionFinalHitData::PostLoadProperties() {
     if (m_spinType < 0 && m_hitType < 0 && m_swingType < 0 && m_speedOver < 0.0f && m_speedUnder < 0.0f) {
-        rage_debugLog("invalid final hit condition");
+        rage_DebugLog("invalid final hit condition");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -505,7 +505,7 @@ bool gdUnlockConditionSkunk::IsFulfilled(int, int player) {
 /** gdUnlockConditionGameDeficit::PostLoadProperties @ 0x8221A3E8 | size: 0x50 */
 void gdUnlockConditionGameDeficit::PostLoadProperties() {
     if (m_games < 0) {
-        rage_debugLog("incorrect number of games specified");
+        rage_DebugLog("incorrect number of games specified");
         m_games = 0;
     }
     xmlDataNode::PostLoadProperties();
@@ -534,7 +534,7 @@ bool gdUnlockConditionGameDeficit::IsFulfilled(int, int player) {
 /** gdUnlockConditionPointDeficit::PostLoadProperties @ 0x8221A508 | size: 0x50 */
 void gdUnlockConditionPointDeficit::PostLoadProperties() {
     if (m_points < 0) {
-        rage_debugLog("incorrect number of points specified");
+        rage_DebugLog("incorrect number of points specified");
         m_points = 0;
     }
     xmlDataNode::PostLoadProperties();

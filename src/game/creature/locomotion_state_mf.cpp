@@ -79,7 +79,7 @@ float GetClipSpeed(const AnimClip* animation) {
 void LocomotionClips::Add(int count) {
     const int newCount = (int)m_clips.size() + count;
     if (!m_isUnlimited && newCount > kMaxClips) {
-        nop_8240E6D0("currently not more than %d motions can be registered", kMaxClips);
+        rage_DebugLog("currently not more than %d motions can be registered", kMaxClips);
         return;
     }
     m_clips.resize((size_t)newCount, nullptr);
@@ -121,7 +121,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
         clipCount = tokenizer->GetInt();
     }
     if (clipCount <= 0) {
-        nop_8240E6D0("LocomotionStateMf::Load - invalid number of clips '%d'", clipCount);
+        rage_DebugLog("LocomotionStateMf::Load - invalid number of clips '%d'", clipCount);
         return false;
     }
     m_clips = new LocomotionClips;
@@ -135,13 +135,13 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
         char token[256];
         std::snprintf(token, sizeof(token), "clip%d", i);
         if (!MatchToken(tokenizer, token)) {
-            nop_8240E6D0("LocomotionStateMf::Load - failed to find clip '%d'", i);
+            rage_DebugLog("LocomotionStateMf::Load - failed to find clip '%d'", i);
             return false;
         }
         ReadName(tokenizer, name);
         AnimClip* animation = m_owner->m_controller->FindClip(name);
         if (animation == nullptr) {
-            nop_8240E6D0("LocomotionStateMf::Load - failed to load anim for clip '%d' file '%s", i, name);
+            rage_DebugLog("LocomotionStateMf::Load - failed to load anim for clip '%d' file '%s", i, name);
             return false;
         }
 
@@ -149,7 +149,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
         rage::mfMotionClipRAGE* clip = new rage::mfMotionClipRAGE(factory->m_nextClipId++);
         if (!clip->Init(animation, static_cast<rage::mfHierarchyRAGE*>(factory->m_hierarchy), factory->m_frameRate,
                         0)) {
-            nop_8240E6D0("LocomotionStateMf::Load - failed to create clip '%d' file '%s", i, name);
+            rage_DebugLog("LocomotionStateMf::Load - failed to create clip '%d' file '%s", i, name);
             return false;
         }
         m_clips->m_clips[i] = clip;
@@ -159,7 +159,7 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
     }
 
     if (!MatchToken(tokenizer, "registrationcurve")) {
-        nop_8240E6D0("LocomotionStateMf::Load - missing registration curve");
+        rage_DebugLog("LocomotionStateMf::Load - missing registration curve");
         return false;
     }
     ReadName(tokenizer, name);
@@ -194,50 +194,50 @@ bool LocomotionStateMf::Load(rage::fiAsciiTokenizer* tokenizer) {
             } else if (MatchToken(tokenizer, "headingapproachmagnitude")) {
                 m_pattern = kHeadingApproachMagnitude;
             } else {
-                nop_8240E6D0("LocomotionStateMf::Load - unknown pattern type");
+                rage_DebugLog("LocomotionStateMf::Load - unknown pattern type");
                 return false;
             }
         } else if (MatchToken(tokenizer, "direction")) {
             if (!ReadDirection(tokenizer, &m_direction)) {
-                nop_8240E6D0("LocomotionStateMf::Load - unknown direction type");
+                rage_DebugLog("LocomotionStateMf::Load - unknown direction type");
                 return false;
             }
         } else if (MatchToken(tokenizer, "approachdirection")) {
             if (!ReadDirection(tokenizer, &m_approachDirection)) {
-                nop_8240E6D0("LocomotionStateMf::Load - unknown/unexpected approach direction type");
+                rage_DebugLog("LocomotionStateMf::Load - unknown/unexpected approach direction type");
                 return false;
             }
         } else if (MatchToken(tokenizer, "numlimits")) {
             const int limitCount = tokenizer->GetInt();
             if (limitCount < 2) {
-                nop_8240E6D0("LocomotionStateMf::Load - bad number of limits %d", limitCount);
+                rage_DebugLog("LocomotionStateMf::Load - bad number of limits %d", limitCount);
                 return false;
             }
             m_limits.Resize(limitCount);
             for (int i = 0; i < limitCount; i++) {
                 std::snprintf(name, sizeof(name), "limit%d", i);
                 if (!MatchToken(tokenizer, name)) {
-                    nop_8240E6D0("LocomotionStateMf::Load - missing limit [%d]", i);
+                    rage_DebugLog("LocomotionStateMf::Load - missing limit [%d]", i);
                     return false;
                 }
                 Limit& limit = m_limits[i];
                 limit.m_heading = tokenizer->GetFloat() * kRadiansPerDegree;
                 limit.m_magnitude = tokenizer->GetFloat();
                 if (limit.m_magnitude > 1.0f) {
-                    nop_8240E6D0("LocomotionStateMf::Load - bad limit magnitude [%d] %f", i, limit.m_magnitude);
+                    rage_DebugLog("LocomotionStateMf::Load - bad limit magnitude [%d] %f", i, limit.m_magnitude);
                     return false;
                 }
                 if (std::fabs(limit.m_heading) > kFullCircle ||
                     (i > 0 && limit.m_heading <= m_limits[i - 1].m_heading)) {
-                    nop_8240E6D0("LocomotionStateMf::Load - bad / non sequential limit heading [%d] %f", i,
-                                 limit.m_heading * kDegreesPerRadian);
+                    rage_DebugLog("LocomotionStateMf::Load - bad / non sequential limit heading [%d] %f", i,
+                                  limit.m_heading * kDegreesPerRadian);
                     return false;
                 }
             }
         } else if (MatchToken(tokenizer, "realignment")) {
             m_realignment = tokenizer->GetFloat();
             if (m_realignment < 0.0f || m_realignment > 1.0f) {
-                nop_8240E6D0("LocomotionStateMf::Load - bad realignment value %f", m_realignment);
+                rage_DebugLog("LocomotionStateMf::Load - bad realignment value %f", m_realignment);
                 return false;
             }
         } else {

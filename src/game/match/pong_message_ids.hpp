@@ -106,7 +106,7 @@ enum : uint16_t {
     kReturnNetB = 0x82A,
     kReturnNetGrazeA = 0x82B,
     kReturnNetGrazeB = 0x82C,
-    kPointScoredA = 0x82D,
+    kPointScoredA = 0x82D,                  // the judge points to a side
     kPointScoredB = 0x82E,
     kSetScores = 0x82F,                     // ii
     kSetGames = 0x830,                      // ii
@@ -130,7 +130,7 @@ enum : uint16_t {
     kEnterAnticipationCam = 0x842,
     kExitAnticipationCam = 0x843,
     kEnterPrePreServe = 0x844,
-    kEnterPreServe = 0x845,
+    kEnterPreServe = 0x845,                 // the players take their places for a serve
     kRallyCount = 0x846,                    // i
     kEnterPostPoint = 0x847,
     kExitPostPoint = 0x848,                 // i
@@ -184,11 +184,11 @@ enum : uint16_t {
     kSetReceiving = 0x1005,
     kPreGameReady = 0x1006,
     kSwingStarting = 0x1007,                // ffffs
-    kSwingAnimStart = 0x1008,               // f
+    kSwingAnimStart = 0x1008,               // f  speed up to the contact, 1 is that of the clip
     kSwingAnimSwing = 0x1009,
     kSwingAnimContact = 0x100A,
     kSwingAnimDone = 0x100B,
-    kSwingMiss = 0x100C,                    // i
+    kSwingMiss = 0x100C,                    // i  1 for a backhand
     kSwingAbort = 0x100D,
     kSwingDebugModeExit = 0x100E,
     kStartingPostPoint = 0x100F,
@@ -203,7 +203,7 @@ enum : uint16_t {
     kForceAlwaysITZ = 0x1018,
     kUnForceAlwaysITZ = 0x1019,
     kDoITZ = 0x101A,
-    kEnterServeReady = 0x101B,              // i
+    kEnterServeReady = 0x101B,              // i  the server crouches
     kExitServeReady = 0x101C,               // i
     kActivateReticle = 0x101D,
     kDeactivateReticle = 0x101E,
@@ -230,7 +230,7 @@ enum : uint16_t {
     kNetBoredomCallout = 0x180A,            // ii
     kHeckleCallout = 0x180B,
     kNetHeckleCallout = 0x180C,             // ii
-    kIKFanCallout = 0x180D,                 // fff
+    kIKFanCallout = 0x180D,                 // fff  where it comes from
     kFootContact = 0x180E,                  // ffff
     kFootStep = 0x180F,                     // ffff
     kFootStomp = 0x1810,                    // ffff
@@ -260,22 +260,22 @@ enum : uint16_t {
     kLobbyToGameSignalled = 0x200B,
     kMediaCamOn = 0x200C,
     kMediaCamOff = 0x200D,
-    kUserSignedIn = 0x200E,                 // i
-    kUserSignedOut = 0x200F,                // i
+    kUserSignedIn = 0x200E,                 // i  the controller
+    kUserSignedOut = 0x200F,                // i  the controller
     kSaveGameLoaded = 0x2010,               // i
     kSettingsLoaded = 0x2011,
     kSettingsSaved = 0x2012,
     kProfileLoaded = 0x2013,                // i
-    kVibChangedInHUD = 0x2014,              // i
-    kVibChangedInGame = 0x2015,             // i
+    kVibChangedInHUD = 0x2014,              // i  the controller
+    kVibChangedInGame = 0x2015,             // i  the controller
     kAchievementsLoaded = 0x2016,           // i
     kFriendsLoaded = 0x2017,                // i
     kStatsLoaded = 0x2018,
-    kJoinFromHudRequested = 0x2019,
+    kJoinFromHudRequested = 0x2019,         // also closes most dialogs
     kJoinFromHudCanceled = 0x201A,
-    kUserSignedOffline = 0x201B,            // i
+    kUserSignedOffline = 0x201B,            // i  the controller
     kTerminateAllDialogs = 0x201C,
-    kTerminateDialog = 0x201D,              // ii
+    kTerminateDialog = 0x201D,              // ii  type and dialog id
     kCheatEntered = 0x201E,                 // i
     kStatsHitUpdated = 0x201F,
     kStatsPointUpdated = 0x2020,
@@ -286,8 +286,8 @@ enum : uint16_t {
     kEnterMainMenu = 0x2025,
     kPostNetTourneyUIBegin = 0x2026,
     kPostNetTourneyUIEnd = 0x2027,
-    kUnlocksChanged = 0x2028,               // i
-    kStatsChanged = 0x2029,                 // i
+    kUnlocksChanged = 0x2028,               // i  the controller
+    kStatsChanged = 0x2029,                 // i  the gamer
     kHelpTipDismissed = 0x202A,
     kJumpToPostNetTourney = 0x202B,
 };
@@ -341,7 +341,7 @@ enum : uint16_t {
     kWaitForSyncState = 0x3805,
     kStateSynced = 0x3806,
     kSyncState = 0x3807,                    // iif
-    kRequestData = 0x3808,                  // i
+    kRequestData = 0x3808,                  // i  the message that fills the data on the other machine
     kServeReady = 0x3809,
     kServeAbort = 0x380A,
     kServeStarted = 0x380B,
@@ -354,9 +354,9 @@ enum : uint16_t {
     kReceivedSwingFinalized = 0x3812,
     kSendPlayerData = 0x3813,
     kLobbyToGame = 0x3814,
-    kScoreDataQuery = 0x3815,
-    kReplayStateQuery = 0x3816,
-    kSinglesStateDataQuery = 0x3817,
+    kScoreDataQuery = 0x3815,               // an id of requested data, see NetDataRequestQueue
+    kReplayStateQuery = 0x3816,             // as kScoreDataQuery
+    kSinglesStateDataQuery = 0x3817,        // as kScoreDataQuery
     kBallOwnershipQuery = 0x3818,
     kRemoteSwingCharging = 0x3819,
     kRemoteStartSwing = 0x381A,
@@ -367,9 +367,9 @@ enum : uint16_t {
     kPointDeclaredReceived = 0x381F,        // i
     kOpponentForfeit = 0x3820,
     kOpponentForfeitSpectatorMode = 0x3821, // i
-    kOpponentDropSpectatorMode = 0x3822,    // ii
+    kOpponentDropSpectatorMode = 0x3822,    // ii  the connection was lost; by forfeit
     kPostSignalReadyToServeMessage = 0x3823, // i
-    kResetMatchTimer = 0x3824,              // i
+    kResetMatchTimer = 0x3824,              // i  not 0: locks the match time, 0: unlocks it
     kLockMatchTimer = 0x3825,
     kUnlockMatchTimer = 0x3826,
     kHostQuit = 0x3827,
@@ -473,7 +473,7 @@ enum : uint16_t {
     kExitFocusShot = 0x4802,
     kEnterLunge = 0x4803,
     kExitLunge = 0x4804,
-    kEnterMiniEmote = 0x4805,
+    kEnterMiniEmote = 0x4805,               // counts one more play of the clip after a point
     kExitMiniEmote = 0x4806,
     kEnterMiss = 0x4807,
     kExitMiss = 0x4808,
@@ -542,9 +542,9 @@ enum : uint16_t {
     kMiss = 0x580D,
     kFaceDone = 0x580E,
     kFaceAlmostDone = 0x580F,
-    kSwingAnimStart = 0x5810,               // s
-    kEmoteAnimStart = 0x5811,               // is
-    kServeAnimStart = 0x5812,               // s
+    kSwingAnimStart = 0x5810,               // s  name of the clip
+    kEmoteAnimStart = 0x5811,               // is  m_unk00 of the emote and the name of the clip
+    kServeAnimStart = 0x5812,               // s  name of the clip
     kEndOfPointStart = 0x5813,              // is
 };
 }  // namespace msgFace

@@ -35,7 +35,7 @@ float ClampToOne(float value) {
 const gdCharData* GetPlayerCharacterData(int player) {
     int character = 0;
     if (GetPlayerManager() == nullptr) {
-        rage_debugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
+        rage_DebugLog("PLAYERMANAGER does not exist yet, there is no loaded character!");
     } else {
         character = GetSlotCharacter(player);
     }

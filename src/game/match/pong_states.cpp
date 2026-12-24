@@ -10,6 +10,7 @@
 
 #include "../../ui/hud.hpp"
 #include "ui/movies.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 
 extern int g_creditsScreenVersion;                  // @ 0x82606520  "CreditsScreen" in versions.xml
@@ -23,7 +24,6 @@ bool IsScreenBlocked() {
     return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
-const uint16_t msgUI_kJoinFromHudRequested = 0x2019;  // also closes most dialogs
 
 }  // namespace
 
@@ -82,15 +82,15 @@ void pongCreditsContext::OnDraw() {
 
 /** pongCreditsContext::LoadMovie @ 0x82309CA0 | size: 0x94 */
 void pongCreditsContext::LoadMovie() {
-    rage_debugLog("Loading credits movie...");
+    rage_DebugLog("Loading credits movie...");
     m_pHud = new hudCredits;
     m_pHud->Load(g_creditsScreenVersion + 50);
-    rage_debugLog("Credits movie loaded.");
+    rage_DebugLog("Credits movie loaded.");
 }
 
 /** pongCreditsContext::OnMessage @ 0x82309FD0 | size: 0x2C */
 void pongCreditsContext::OnMessage(const pongMessage* message) {
-    if (message->m_id == msgUI_kJoinFromHudRequested) {
+    if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_bLeaveRequested = 1;
     }
 }
@@ -138,7 +138,7 @@ void pongCreditsState::Init() {
 
 /** pongCreditsState::onEnterState @ 0x8230A150 | size: 0x114 */
 void pongCreditsState::onEnterState(int previousState) {
-    SendContextMessage(msgGame_kEnterCredits, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kEnterCredits, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -158,7 +158,7 @@ void pongCreditsState::onEnterState(int previousState) {
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("Entering credits state from invalid state %s (%d)",
+        rage_DebugLog("Entering credits state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -166,7 +166,7 @@ void pongCreditsState::onEnterState(int previousState) {
 
 /** pongCreditsState::onExitState @ 0x8230A268 | size: 0xA4 */
 void pongCreditsState::onExitState(int nextState) {
-    SendContextMessage(msgGame_kExitCredits, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kExitCredits, kMessageTargetsUi, 0, 0);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 0;
     }
@@ -178,7 +178,7 @@ void pongCreditsState::onExitState(int nextState) {
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("Exiting credits state to invalid state %s (%d)",
+        rage_DebugLog("Exiting credits state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }

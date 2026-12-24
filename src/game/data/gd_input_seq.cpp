@@ -5,7 +5,7 @@
 
 #include "gd_input_seq.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);      // @ 0x8240E6D0, prints a debug message
+extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints a debug message
 
 namespace {
 
@@ -130,7 +130,7 @@ void gdInputSeq::Set(const gdInputSeqDef& def) {
         const gdInputSeqStep& step = def.m_pSteps[i];
         if (step.m_maxSeconds < 0.0f || step.m_maxSeconds > 1.0f || step.m_minSeconds < 0.0f ||
             step.m_minSeconds > 1.0f) {
-            nop_8240E6D0("invalid timeouts found in sequence %s, forcing disabled state", def.m_pName);
+            rage_DebugLog("invalid timeouts found in sequence %s, forcing disabled state", def.m_pName);
             isValid = false;
         }
     }

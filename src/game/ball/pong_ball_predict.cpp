@@ -27,10 +27,10 @@
 using namespace pongGuest;
 
 extern void* g_pPongNet;                                      // @ 0x8271A328
-extern float lbl_82606574;                                    // @ 0x82606574  time of the hit
+extern float g_lastBallHitTime;                               // @ 0x82606574  time of the hit
 extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
 extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
-extern bool pongPlayer_IsLocoStateReady(void* plan);          // @ 0x820D6AA0
+extern bool SwingPlan_CanHitBall(void* plan);                 // @ 0x820D6AA0 (was pongPlayer_IsLocoStateReady)
 
 namespace rage { void ReleaseSingleton(void* object); }                         // @ 0x821A9420  rage::xmlNode destructor body
 extern "C" void rage_free(void* memory);                      // @ 0x820C00C0
@@ -87,7 +87,7 @@ int32_t NextBounce(pongRing<pongLerpEntry, 120>& ring, int32_t first) {
         const pongLerpEntry& sample = ring.At(i);
         if (sample.m_position.y <= 0.0f)
             return -1;
-        if (!sample.m_unk08)
+        if (!sample.m_isTableBounce)
             wasInAir = true;
         else if (wasInAir)
             return i;
@@ -115,7 +115,7 @@ gdBallPredictData* gdBallPredictData::CopyFrom(const gdBallPredictData& other) {
     m_initialVelocity        = other.m_initialVelocity;
     m_queue.CopySamples(other.m_queue);
     m_queue.m_sample.CopyFrom(other.m_queue.m_sample);
-    m_unk2600   = other.m_unk2600;
+    m_hasRest   = other.m_hasRest;
     m_fudgeTime = other.m_fudgeTime;
     m_outcome   = other.m_outcome;
     reinterpret_cast<pongBallHitData*>(m_hit)->CopyFrom(*reinterpret_cast<const pongBallHitData*>(other.m_hit));
@@ -132,7 +132,7 @@ gdBallPredictData::gdBallPredictData() {
     m_initialAngularVelocity.x = m_initialAngularVelocity.y = m_initialAngularVelocity.z = 0.0f;
     m_initialVelocity.x = m_initialVelocity.y = m_initialVelocity.z = 0.0f;
     m_fudgeTime = -1.0f;
-    m_unk2600 = 0;
+    m_hasRest = 0;
     reinterpret_cast<pongBallHitData*>(m_hit)->Construct();
     m_bounceCount = 0;
     m_hasBounces = 0;
@@ -145,12 +145,12 @@ gdBallPredictData::~gdBallPredictData() {
 
 /** gdBallPredictData::Reset @ 0x821D7750 | size: 0xF0 (was game_7750). `caller` is only logged. */
 void gdBallPredictData::Reset(const char* caller) {
-    nop_8240E6D0("%s called BallPredictData::Reset() %s", caller, pongNet_GetTimeText(g_pPongNet));
+    rage_DebugLog("%s called BallPredictData::Reset() %s", caller, pongNet_GetTimeText(g_pPongNet));
     m_queue.m_ring.m_count = 0;
     m_queue.m_ring.m_readIndex = 0;
     m_queue.m_ring.m_writeIndex = 0;
     m_outcome.Reset();
-    m_unk2600 = 0;
+    m_hasRest = 0;
     m_fudgeTime = -1.0f;
     m_initialAngularVelocity = {};
     m_onSampleExpired = netCallback();
@@ -179,7 +179,7 @@ int gdBallPredictData::RemoveExpiredSamples(bool record) {
         if (record) {
             pongLerpPoint point;
             point.m_time    = ring.At(1).m_time;
-            point.m_unk04   = ring.At(1).m_unk04;
+            point.m_simulationTime = ring.At(1).m_simulationTime;
             point.m_blended = ring.At(1).m_position;
             point.m_stepped = ring.At(0).m_angularVelocity;
             if (g_pReplayMgr->m_state == gdReplayMgr::kRecording)
@@ -199,7 +199,7 @@ int gdBallPredictData::TruncateAfter(int32_t index) {
     int removed = 0;
     while (ring.m_count > index + 1) {
         const int32_t last = ring.m_count - 1;
-        if (ring.At(last).m_unk08) {
+        if (ring.At(last).m_isTableBounce) {
             const float time = ring.At(last).m_time;
             for (int32_t i = 0; i < m_bounceCount; ++i) {
                 if (m_bounces[i].m_time == time) {
@@ -227,12 +227,12 @@ void gdBallPredictData::AppendRest() {
     pongLerpEntry rest;
     rest.CopyFrom(m_queue.m_ring.At(m_queue.m_ring.m_count - 1));
     rest.m_time += 1.0f;
-    rest.m_unk04 += 1.0f;
-    rest.m_unk08 = 0;
-    rest.m_unk0A = 0;
-    m_unk2600 = 0;
+    rest.m_simulationTime += 1.0f;
+    rest.m_isTableBounce = 0;
+    rest.m_isInReach = 0;
+    m_hasRest = 0;
     PushSample(rest);
-    m_unk2600 = 1;
+    m_hasRest = 1;
 }
 
 // ── Searching ───────────────────────────────────────────────────────────────
@@ -241,7 +241,7 @@ void gdBallPredictData::AppendRest() {
 bool pongLerpEntry_IsAtTableEdge(const pongLerpEntry* sample) {
     const pongTableDims& table = *TableDims();
     const float radius = BallRadius();
-    if (!sample->m_unk08 && !(sample->m_position.y <= table.m_surfaceY + radius))
+    if (!sample->m_isTableBounce && !(sample->m_position.y <= table.m_surfaceY + radius))
         return false;
 
     const float halfX = table.m_extentX * 0.5f;
@@ -264,7 +264,7 @@ bool gdBallPredictData::HasHitSinceLastFrame() {
         const pongLerpEntry& sample = ring.At(i);
         if (!(now >= sample.m_time))
             return false;
-        if (GetMatchTiming()->m_lastTime < sample.m_time && sample.m_unk09)
+        if (GetMatchTiming()->m_lastTime < sample.m_time && sample.m_isNetHit)
             return true;
     }
     return false;
@@ -300,7 +300,7 @@ pongLerpEntry* gdBallPredictData::FindNearestHittableSample(const pongLerpEntry*
     *outIndex = -1;
     const int32_t first = BallPath_FindFirstBounced(this);
     if (first < 0) {
-        nop_8240E6D0("gdBallPredictData::FindNearestHittableSample - Could not find a hittable samples!");
+        rage_DebugLog("gdBallPredictData::FindNearestHittableSample - Could not find a hittable samples!");
         return nullptr;
     }
     int32_t last = BallPath_FindEndOfBounced(this, first) - 1;
@@ -336,14 +336,14 @@ int32_t gdBallPredictData::FindBounceOnSide(bool negativeZ, int32_t first) {
     return (m_queue.m_ring.At(index).m_position.z < 0.0f) == negativeZ ? index : -2;
 }
 
-/** gdBallPredictData::FindFirstUnk09 @ 0x821D8538 | size: 0xA0 (was game_8538) */
-int32_t gdBallPredictData::FindFirstUnk09(int32_t first) {
+/** gdBallPredictData::FindFirstNetHit @ 0x821D8538 | size: 0xA0 (was game_8538) */
+int32_t gdBallPredictData::FindFirstNetHit(int32_t first) {
     auto& ring = m_queue.m_ring;
     for (int32_t i = first; i < ring.m_count; ++i) {
         const pongLerpEntry& sample = ring.At(i);
         if (sample.m_position.y <= 0.0f)
             return -1;
-        if (sample.m_unk09)
+        if (sample.m_isNetHit)
             return i;
     }
     return -1;
@@ -402,7 +402,7 @@ int32_t gdBallPredictData::FindLeavingTable(int32_t first) {
 
 /** gdBallPredictData::FindBounceAtOrBefore @ 0x821D8920 | size: 0x70 (was gdBallPredictData_8920). 0 if there is none. */
 int32_t gdBallPredictData::FindBounceAtOrBefore(int32_t index) {
-    while (index > 0 && !m_queue.m_ring.At(index).m_unk08)
+    while (index > 0 && !m_queue.m_ring.At(index).m_isTableBounce)
         --index;
     return index;
 }
@@ -487,7 +487,7 @@ void gdBallPredictData::AddBounce(int32_t index) {
     const pongLerpEntry& sample = m_queue.m_ring.At(index);
     pongPredictedBounce& bounce = m_bounces[m_bounceCount++];
     bounce.m_time = sample.m_time;
-    bounce.m_isServerSide = g_pGameData->m_unk40[0] == (sample.m_position.z > 0.0f ? 1 : 0);
+    bounce.m_isServerSide = g_pGameData->m_bFarSide[0] == (sample.m_position.z > 0.0f ? 1 : 0);
 }
 
 /** gdBallPredictData::CollectBounces @ 0x821D90B8 | size: 0x108 (was ballPredict_90B8_fw) */
@@ -525,9 +525,9 @@ void gdBallPredictData::LogBounces() {
     int32_t otherSide = 0;
     for (int32_t i = 0; i < m_bounceCount; ++i)
         ++(m_bounces[i].m_isServerSide ? serverSide : otherSide);
-    nop_8240E6D0("num table bounces accumulated <%d,%d>", serverSide, otherSide);
+    rage_DebugLog("num table bounces accumulated <%d,%d>", serverSide, otherSide);
     CountExpiredBounces(&serverSide, &otherSide);
-    nop_8240E6D0("num table bounces expired <%d,%d>", serverSide, otherSide);
+    rage_DebugLog("num table bounces expired <%d,%d>", serverSide, otherSide);
 }
 
 // ── Fudging ─────────────────────────────────────────────────────────────────
@@ -544,8 +544,8 @@ void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32
     gdBallPredictData* path = Path(queue);
     auto& ring = path->m_queue.m_ring;
     if (index < 1 || !ring.At(index).IsHittable()) {
-        nop_8240E6D0("Not fudging ball position because %s (idx==%d)",
-                     index < 1 ? "lastIdx<1" : "sample is not hittable", index);
+        rage_DebugLog("Not fudging ball position because %s (idx==%d)",
+                      index < 1 ? "lastIdx<1" : "sample is not hittable", index);
         return;
     }
 
@@ -568,8 +568,8 @@ void BallFudge_MovePositions(pongLerpEntry* contact, const vec3* position, int32
             sample.m_velocity.z = (sample.m_position.z - previous.m_position.z) * rate;
         }
         if (i == index) {
-            contact->m_unk08           = sample.m_unk08;
-            contact->m_unk09           = sample.m_unk09;
+            contact->m_isTableBounce   = sample.m_isTableBounce;
+            contact->m_isNetHit        = sample.m_isNetHit;
             contact->m_position        = sample.m_position;
             contact->m_velocity        = sample.m_velocity;
             contact->m_angularVelocity = sample.m_angularVelocity;
@@ -599,12 +599,12 @@ void BallFudge_MoveTimes(pongLerpEntry* contact, int32_t index, bool wholeFrames
     gdBallPredictData* path = Path(queue);
     auto& ring = path->m_queue.m_ring;
     if (index < 1 || !ring.At(index).IsHittable()) {
-        nop_8240E6D0("Not fudging ball timestamps because %s (idx==%d)",
-                     index < 1 ? "lastIdx<1" : "sample is not hittable", index);
+        rage_DebugLog("Not fudging ball timestamps because %s (idx==%d)",
+                      index < 1 ? "lastIdx<1" : "sample is not hittable", index);
         return;
     }
     if (std::fabs(ring.At(index).m_time - contactTime) > 1e-6f)
-        nop_8240E6D0("Samples don't quite match!");
+        rage_DebugLog("Samples don't quite match!");
 
     const int32_t bounce = path->FindBounceAtOrBefore(index);
     const float startTime = ring.At(bounce).m_time;
@@ -653,18 +653,18 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
     if (m_isLockingEnabled) {
         m_isLocked = false;
     } else {
-        nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+        rage_DebugLog("Cannot Lock when Unlock is not enabled");
     }
     m_hit = hit;
     if (wasLocked) {
         if (m_isLockingEnabled) {
             m_isLocked = true;
         } else {
-            nop_8240E6D0("Cannot Lock when Lock is not enabled");
+            rage_DebugLog("Cannot Lock when Lock is not enabled");
         }
     }
 
-    const float hitTime = lbl_82606574;
+    const float hitTime = g_lastBallHitTime;
     g_pReplayMgr->PurgeReplaySampleBallAfterTime(hitTime);
 
     // The path that was shown so far is what the new one is faded in from.
@@ -696,8 +696,8 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
  * to lie one radius off the face that is turned to the net.
  */
 void SwingPlan::FudgeBall() {
-    if (!pongPlayer_IsLocoStateReady(this)) {
-        nop_8240E6D0("DoBallFudge - skipping");
+    if (!SwingPlan_CanHitBall(this)) {
+        rage_DebugLog("DoBallFudge - skipping");
         return;
     }
     vec3 normal = m_matrix[2];
@@ -710,7 +710,7 @@ void SwingPlan::FudgeBall() {
 
     int32_t index = -1;
     if (!Path(1)->FindNearestHittableSample(&m_snapshot, &index)) {
-        nop_8240E6D0("Not fudging position/time because we could not find a suitable index");
+        rage_DebugLog("Not fudging position/time because we could not find a suitable index");
         return;
     }
     BallFudge_MovePositions(&m_snapshot, &position, index, 1);
@@ -724,7 +724,7 @@ void SwingPlan::FudgeBall() {
 /** pcrSwingSolver::FudgeBall @ 0x820D95E0 | size: 0x150 (was gdBallPredictData_95E0). Keeps the contact for the replay too. */
 void pcrSwingSolver::FudgeBall() {
     m_plan.FudgeBall();
-    if (!pongPlayer_IsLocoStateReady(&m_plan))
+    if (!SwingPlan_CanHitBall(&m_plan))
         return;
     gdReplayMgr* const replay = g_pReplayMgr;
     if (replay->m_state != gdReplayMgr::kRecording || replay->m_fudgeCount >= gdReplayMgr::kFudgeCount)

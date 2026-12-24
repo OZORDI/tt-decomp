@@ -12,6 +12,7 @@
 #include "gd_game_data.hpp"
 #include "gd_unlock_conditions.hpp"
 #include "gd_unlock_internal.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
@@ -51,28 +52,11 @@ rage::parMemberArrayData s_items =                                              
     rage::parArrayMember<gdUnlockProfileItem*>("Items", &s_item, rage::PAR_MEMBER_IS_POINTER);
 rage::parMemberData* const s_profileMembers[] = {&s_rules, &s_items, nullptr};      // @ 0x825C5FF4
 
-enum Message {
-    MESSAGE_ENTER_FRONTEND = 0x801,
-    MESSAGE_ENTER_PRE_MATCH = 0x840,
-    MESSAGE_ITEM_UNLOCKED = 0x2003,
-    MESSAGE_GAMER_PICTURE_UNLOCKED = 0x2004,
-    MESSAGE_USER_SIGNED_IN = 0x200E,
-    MESSAGE_USER_SIGNED_OUT = 0x200F,
-    MESSAGE_ACHIEVEMENTS_LOADED = 0x2016,
-    MESSAGE_STATS_LOADED = 0x2018,
-    MESSAGE_CHEAT_ENTERED = 0x201E,
-    MESSAGE_STATS_POINT_UPDATED = 0x2020,
-    MESSAGE_STATS_GAME_UPDATED = 0x2021,
-    MESSAGE_STATS_MATCH_UPDATED = 0x2022,
-    MESSAGE_STATS_CIRCUIT_UPDATED = 0x2023,
-    MESSAGE_UNLOCKS_CHANGED = 0x2028,
-};
-
 const int kMessageTargets = 0x80;
 const int kAchievementDialogId = 164;
 
 void PostUnlocksChanged(int controller) {
-    PostGameMessage(MESSAGE_UNLOCKS_CHANGED, kMessageTargets, 1, &controller);
+    PostGameMessage(msgUI::kUnlocksChanged, kMessageTargets, 1, &controller);
 }
 
 /** The rest of the destination stays as it is. */
@@ -272,7 +256,7 @@ void gdUnlockMgr::ResetProfile(int controller) {
 
 /** gdUnlockMgr::IsLockedForAll @ 0x821EE630 | size: 0x88 */
 bool gdUnlockMgr::IsLockedForAll(int group, const char* name) const {
-    if (lbl_825C5EC8[CHEAT_EVERYTHING_UNLOCKED].m_bEntered) {
+    if (g_cheatStates[kCheatIdUnlockAllItems].m_bEntered) {
         return false;
     }
     for (int controller = 0; controller < kControllerCount; ++controller) {
@@ -286,7 +270,7 @@ bool gdUnlockMgr::IsLockedForAll(int group, const char* name) const {
 
 /** gdUnlockMgr::IsLocked @ 0x821EE7D0 | size: 0x78 */
 bool gdUnlockMgr::IsLocked(int controller, int group, const char* name) const {
-    if (lbl_825C5EC8[CHEAT_EVERYTHING_UNLOCKED].m_bEntered) {
+    if (g_cheatStates[kCheatIdUnlockAllItems].m_bEntered) {
         return false;
     }
     const gdUnlockItemData* const item = m_data.m_groups[group]->FindItem(name);
@@ -376,7 +360,7 @@ void gdUnlockMgr::UpdateGroup(int event, int controller, int player, gdUnlockGro
             continue;
         }
         if (group->m_bNotifyUser) {
-            PostGameMessage(MESSAGE_ITEM_UNLOCKED, kMessageTargets, 0, nullptr);
+            PostGameMessage(msgUI::kItemUnlocked, kMessageTargets, 0, nullptr);
         }
         pongLiveManager* const live = g_pLiveManager;
         if (item->m_achievementId >= 0) {
@@ -388,7 +372,7 @@ void gdUnlockMgr::UpdateGroup(int event, int controller, int player, gdUnlockGro
                 pictures.m_ids[pictures.m_count++] = item->m_gamerPictureId;
             }
             int argument = controller;
-            PostGameMessage(MESSAGE_GAMER_PICTURE_UNLOCKED, kMessageTargets, 1, &argument);
+            PostGameMessage(msgUI::kGamerPictureUnlocked, kMessageTargets, 1, &argument);
         }
         ++group->m_updateCounts[controller];
     }
@@ -429,7 +413,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
         if (item->m_rules[i]->m_required != 0) {
             ++rule->m_useCounts[controller].m_total;
             ++rule->m_useCounts[controller].m_thisUpdate;
-            rage_debugLog("\tUsing Required Rule: %s", rule->m_pName);
+            rage_DebugLog("\tUsing Required Rule: %s", rule->m_pName);
             dialogId = rule->m_dialogId;
             ++usedCount;
         }
@@ -439,7 +423,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
         if (item->m_rules[i]->m_required == 0 && IsRuleFulfilled(event, rule, controller, player)) {
             ++rule->m_useCounts[controller].m_total;
             ++rule->m_useCounts[controller].m_thisUpdate;
-            rage_debugLog("\tUsing Non-Required Rule: %s", rule->m_pName);
+            rage_DebugLog("\tUsing Non-Required Rule: %s", rule->m_pName);
             dialogId = rule->m_dialogId;
             ++usedCount;
         }
@@ -501,20 +485,20 @@ int gdUnlockMgr::CountNewItems(int controller) const {
 /** gdUnlockMgr::OnMessage @ 0x821EF0D0 | size: 0x3D8 */
 void gdUnlockMgr::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
-        case MESSAGE_ENTER_FRONTEND:
+        case msgGame::kEnterFrontend:
             for (gdUnlockProfile& profile : m_profiles) {
                 profile.m_bCanUnlock = true;
             }
             break;
 
-        case MESSAGE_ENTER_PRE_MATCH:
-            if (!g_pGameData->m_unk1E) {
+        case msgGame::kEnterPreMatch:
+            if (!g_pGameData->m_bMatchRestarted) {
                 ClearNew();
             }
             break;
 
-        case MESSAGE_USER_SIGNED_OUT:
-        case MESSAGE_USER_SIGNED_IN: {
+        case msgUI::kUserSignedOut:
+        case msgUI::kUserSignedIn: {
             uint32_t controller;
             Message_ReadArguments(message, "i", &controller);
             if (controller < kControllerCount) {
@@ -523,14 +507,14 @@ void gdUnlockMgr::OnMessage(const pongMessage* message) {
             break;
         }
 
-        case MESSAGE_ACHIEVEMENTS_LOADED: {
+        case msgUI::kAchievementsLoaded: {
             int controller;
             Message_ReadArguments(message, "i", &controller);
             OnAchievementsLoaded(controller);
             break;
         }
 
-        case MESSAGE_STATS_LOADED: {
+        case msgUI::kStatsLoaded: {
             gdUnlockItemData* const item = m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS]->FindItem("goat");
             if (item == nullptr) {
                 break;
@@ -547,15 +531,15 @@ void gdUnlockMgr::OnMessage(const pongMessage* message) {
             break;
         }
 
-        case MESSAGE_STATS_POINT_UPDATED:
+        case msgUI::kStatsPointUpdated:
             Update(UNLOCK_EVENT_POINT);
             break;
 
-        case MESSAGE_STATS_GAME_UPDATED:
+        case msgUI::kStatsGameUpdated:
             Update(UNLOCK_EVENT_GAME);
             break;
 
-        case MESSAGE_STATS_MATCH_UPDATED: {
+        case msgUI::kStatsMatchUpdated: {
             gdUnlockItemData* const item = m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS]->FindItem("spectator");
             if (item != nullptr) {
                 const uint32_t controller = g_pInputDataMgr->m_activeIndex;
@@ -568,20 +552,20 @@ void gdUnlockMgr::OnMessage(const pongMessage* message) {
             break;
         }
 
-        case MESSAGE_STATS_CIRCUIT_UPDATED:
+        case msgUI::kStatsCircuitUpdated:
             Update(UNLOCK_EVENT_TOURNAMENT);
             break;
 
-        case MESSAGE_CHEAT_ENTERED: {
+        case msgUI::kCheatEntered: {
             int cheat;
             Message_ReadArguments(message, "i", &cheat);
-            if (cheat == CHEAT_EVERYTHING_UNLOCKED) {
+            if (cheat == kCheatIdUnlockAllItems) {
                 for (int controller = 0; controller < kControllerCount; ++controller) {
                     PostUnlocksChanged(controller);
                 }
             }
             m_bCheating = false;
-            for (const CheatState& state : lbl_825C5EC8) {
+            for (const CheatState& state : g_cheatStates) {
                 if (state.m_bEntered && !state.m_bAllowsUnlocks) {
                     m_bCheating = true;
                     break;

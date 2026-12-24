@@ -59,7 +59,7 @@ void pongFrontendLive::UpdateAfterMatch() {
             SetBool("SHOW_PLAYER_REVIEW", false);
             XShowPlayerReviewUI(static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex), selected->m_gamer.m_id);
         } else {
-            rage_debugLog("Can't review yourself!!!");
+            rage_DebugLog("Can't review yourself!!!");
         }
     }
     SetBool("SHOW_GAMER_TAG", false);
@@ -71,7 +71,7 @@ void pongFrontendLive::UpdateAfterMatch() {
             continue;
         }
         auto* const gamer =
-            static_cast<pongLiveManager::Gamer*>(g_pLiveManager->GetSessionGamer(kMatchSession, player->m_unk28));
+            static_cast<pongLiveManager::Gamer*>(g_pLiveManager->GetSessionGamer(kMatchSession, player->m_sessionPlayer));
         if (player->m_character >= 0) {
             SetCharacterName(i, player->m_character);
         } else {
@@ -134,27 +134,27 @@ void pongFrontendLive::PrepareScreens() {
 
 /** pongFrontendLive::ShowScreen @ 0x82303480 | size: 0x1E0 */
 void pongFrontendLive::ShowScreen(int screen) {
-    rage_debugLog("PopulatePostLobbyScreen %d", screen);
+    rage_DebugLog("PopulatePostLobbyScreen %d", screen);
     const ResultScreen& shown = m_screens[screen];
     switch (shown.m_type) {
     case ResultScreen::EXHIBITION_RESULT:
-        rage_debugLog("PopulatePostLobbyScreen exhibition stats");
+        rage_DebugLog("PopulatePostLobbyScreen exhibition stats");
         ShowExhibitionResult(m_rows);
         break;
     case ResultScreen::TOURNAMENT_RESULT:
-        rage_debugLog("PopulatePostLobbyScreen tournament stats");
+        rage_DebugLog("PopulatePostLobbyScreen tournament stats");
         ShowTournamentResult(m_rows);
         break;
     case ResultScreen::EXHIBITION_SCORE:
-        rage_debugLog("PopulatePostLobbyScreen exhibition scoreboard");
+        rage_DebugLog("PopulatePostLobbyScreen exhibition scoreboard");
         ShowExhibitionScore(m_rows);
         break;
     case ResultScreen::TOURNAMENT_SCORE:
-        rage_debugLog("PopulatePostLobbyScreen tournament scoreboard round %d", shown.m_round);
+        rage_DebugLog("PopulatePostLobbyScreen tournament scoreboard round %d", shown.m_round);
         ShowTournamentScore(shown.m_round, m_rows);
         break;
     default:
-        rage_debugLog("PopulatePostLobbyScreen() screen %d is invalid type %d.", screen, shown.m_type);
+        rage_DebugLog("PopulatePostLobbyScreen() screen %d is invalid type %d.", screen, shown.m_type);
         break;
     }
 
@@ -166,7 +166,7 @@ void pongFrontendLive::ShowScreen(int screen) {
             break;
         }
     }
-    rage_debugLog("PopulatePostLobbyScreen() -- GLOBAL_PLAYERS_ROW == %d", ownLine);
+    rage_DebugLog("PopulatePostLobbyScreen() -- GLOBAL_PLAYERS_ROW == %d", ownLine);
     m_pMovie->SetInt("GLOBAL_PLAYERS_ROW", ownLine);
 }
 
@@ -287,7 +287,7 @@ void pongFrontendLive::ShowExhibitionScore(RowList& rows) {
 
     int32_t points[kSideCount][kLineWidth];
     int32_t gamesWon[kSideCount];
-    const bool isHost = g_pGameData->m_unk14D;
+    const bool isHost = g_pGameData->m_bHost;
     for (int i = 0; i < kSideCount; ++i) {
         const int line = isHost ? i : 1 - i;
         for (int game = 0; game < kLineWidth; ++game) {

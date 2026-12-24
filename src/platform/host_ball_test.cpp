@@ -143,14 +143,14 @@ void Predict(const char* name, const vec3& position, const vec3& velocity, const
     const auto& ring = manager->GetCorrectedPath()->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
         const pongLerpEntry& sample = ring.At(i);
-        if (i % 5 != 0 && !sample.m_unk08 && !sample.m_unk09 && i != ring.m_count - 1) {
+        if (i % 5 != 0 && !sample.m_isTableBounce && !sample.m_isNetHit && i != ring.m_count - 1) {
             continue;
         }
         std::fprintf(stderr, "[path] %3d: %.3f s, %.4f %.4f %.4f, %.3f %.3f %.3f m/s, spin %.0f %.0f %.0f%s%s\n", i,
                      sample.m_time, sample.m_position.x, sample.m_position.y, sample.m_position.z, sample.m_velocity.x,
                      sample.m_velocity.y, sample.m_velocity.z, sample.m_angularVelocity.x, sample.m_angularVelocity.y,
-                     sample.m_angularVelocity.z, sample.m_unk08 ? ", touches the board" : "",
-                     sample.m_unk09 ? ", touches the net" : "");
+                     sample.m_angularVelocity.z, sample.m_isTableBounce ? ", touches the board" : "",
+                     sample.m_isNetHit ? ", touches the net" : "");
     }
 }
 

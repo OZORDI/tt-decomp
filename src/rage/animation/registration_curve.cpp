@@ -9,7 +9,7 @@
 
 #include <new>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace rage {
 
@@ -245,7 +245,7 @@ float mfRegistrationCurveData::FindU(float frame, int clip) const {
 float mfRegistrationCurveData::GetStep(float u, float timeStep, const std::vector<float>& weights,
                                        const std::vector<mfMotionClipRAGE*>& clips) const {
     if (u < 0.0f || u > 1.0f) {
-        nop_8240E6D0("[RSV] currentU (%f) out of expected range.", u);
+        rage_DebugLog("[RSV] currentU (%f) out of expected range.", u);
     }
     std::vector<float> clipWeights = weights;
     NormalizeWeights(clipWeights);
@@ -259,7 +259,7 @@ float mfRegistrationCurveData::GetStep(float u, float timeStep, const std::vecto
         }
         const float step = FindU((float)clips[i]->m_frameRate * timeStep + frames[i], i) - u;
         if (step <= 0.0f) {
-            nop_8240E6D0("[RSV] u must strictly increase");
+            rage_DebugLog("[RSV] u must strictly increase");
         }
         steps[i] = step * clipWeights[i];
     }

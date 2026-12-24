@@ -12,7 +12,7 @@
 #include <cmath>
 #include <cstring>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug output, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
 
 namespace rage {
 
@@ -124,7 +124,7 @@ bool mfMotionClipRAGE::Init(AnimClip* animation, mfHierarchyRAGE* hierarchy, int
     m_frameRate = frameRate;
     m_animation = animation;
     if ((animation->m_flags & AnimClip::kLoops) != 0) {
-        nop_8240E6D0("MF doesnt like looping .anim files - reexport %s\n", animation->m_name);
+        rage_DebugLog("MF doesnt like looping .anim files - reexport %s\n", animation->m_name);
         return false;
     }
 
@@ -142,7 +142,7 @@ bool mfMotionClipRAGE::Init(AnimClip* animation, mfHierarchyRAGE* hierarchy, int
 /** mfMotionClipRAGE::SetTime @ 0x822E0458 | size: 0x178 */
 void mfMotionClipRAGE::SetTime(float time) {
     if (time < 0.0f || time > GetLength() + kTimeTolerance) {
-        nop_8240E6D0("time out of range:%f not in [0, %f]\n", time, GetLength());
+        rage_DebugLog("time out of range:%f not in [0, %f]\n", time, GetLength());
     }
     AnimClip_Sample(m_animation, GetFirstTime() + time, &m_frame, !m_interpolates, true);
     m_time = time;

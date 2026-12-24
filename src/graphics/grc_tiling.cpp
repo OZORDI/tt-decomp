@@ -10,7 +10,7 @@
 #include "graphics/grc_state.hpp"
 #include "rage/sys_param.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern sysParam PARAM_hdr;                                // @ 0x825CA554
 
 struct D3DRECT {
@@ -115,8 +115,8 @@ void grcDevice_BeginTiledRendering(grcRenderTarget* pColor, grcRenderTarget* pDe
     int kind = 0;
     for (; kind < kSurfaceKinds; ++kind) {
         if (g_pTiledColorSurfaces[kind] == nullptr) {
-            nop_8240E6D0("TileCount = %d (%d x %d -> %d x %d)", s_tileCount, width, height, surfaceWidth,
-                         surfaceHeight);
+            rage_DebugLog("TileCount = %d (%d x %d -> %d x %d)", s_tileCount, width, height, surfaceWidth,
+                          surfaceHeight);
             g_pTiledDepthSurfaces[kind] = CreateTileSurface(true, surfaceWidth, surfaceHeight, multiSample, nullptr);
             g_pTiledColorSurfaces[kind] = CreateTileSurface(false, surfaceWidth, surfaceHeight, multiSample,
                                                             g_pTiledDepthSurfaces[kind]);
@@ -130,8 +130,8 @@ void grcDevice_BeginTiledRendering(grcRenderTarget* pColor, grcRenderTarget* pDe
     }
     if (kind >= kSurfaceKinds) {
         // The original goes on and reads behind the arrays.
-        nop_8240E6D0("Error: grcDevice::BeginTiledRendering() - More than %d different tiled rendering "
-                     "sizes have been used!", kSurfaceKinds);
+        rage_DebugLog("Error: grcDevice::BeginTiledRendering() - More than %d different tiled rendering "
+                      "sizes have been used!", kSurfaceKinds);
     }
 
     s_pTiledColor = pColor;

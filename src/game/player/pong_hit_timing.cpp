@@ -25,13 +25,13 @@ pongHitTiming::pongHitTiming() {
     m_correctedErrors.m_maximum = 0.0f;
     m_receivedEstimates.m_maximum = -FLT_MAX;
     m_receivedEstimates.m_minimum = FLT_MAX;
-    m_unk15E8 = -1.0f;
+    m_expectedHitTime = -1.0f;
 }
 
 /** pongHitTiming::ResetReceived @ 0x821A7038 | size: 0x54 (was pongPlayer_7038) */
 void pongHitTiming::ResetReceived() {
     m_receivedEstimates.Reset();
-    m_unk15E8 = -1.0f;
+    m_expectedHitTime = -1.0f;
 }
 
 /**

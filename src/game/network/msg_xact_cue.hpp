@@ -110,7 +110,7 @@ struct ScheduledEvent {
     GuestPtr<Engine>         m_pEngine;      // +0x0C
     GuestPtr<EventData>      m_pData;        // +0x10
     int32_t                  m_time;         // +0x14
-    int32_t                  m_unk18;        // +0x18  a time as well
+    int32_t                  m_earlyEndTime;  // +0x18  a time as well
     int32_t                  m_endTime;      // +0x1C
     uint32_t                 m_unk20;        // +0x20
     GuestPtr<ScheduledEvent> m_pReference;   // +0x24

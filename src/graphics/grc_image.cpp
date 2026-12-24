@@ -11,7 +11,7 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0  debug log, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0  debug log, empty in this build
 
 
 uint8_t g_bConvertHalfFloatImages;                       // @ 0x8260640D  store half float images as RGBE
@@ -92,7 +92,7 @@ grcImage* grcImage::Create(uint32_t width, uint32_t height, uint32_t depth, uint
         stride = width * 16;
         break;
     default:
-        nop_8240E6D0("Unknown format %x", format);
+        rage_DebugLog("Unknown format %x", format);
         return nullptr;
     }
 
@@ -331,7 +331,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
     DDSHeader header;
     const int headerWords = sizeof(header) / sizeof(uint32_t);
     if (fiStreamBuf_ReadInts(pStream, &header.m_size, headerWords) != headerWords) {
-        nop_8240E6D0("Short read on header for '%s'", pName);
+        rage_DebugLog("Short read on header for '%s'", pName);
         fiStreamBuf_Close(pStream);
         fiStreamBuf_Close(pStream);  // the original closes twice on this path
         return nullptr;
@@ -375,8 +375,8 @@ grcImage* grcImage::LoadDDS(const char* pName) {
         case kFourCC_G16R16F: format = kG16R16F; break;
         case kFourCC_G16R16: format = kG16R16; break;
         default:
-            nop_8240E6D0("%s - Unrecognized FOURCC code %c%c%c%c", pName, fourCC & 0xFF, (fourCC >> 8) & 0xFF,
-                         (fourCC >> 16) & 0xFF, fourCC >> 24);
+            rage_DebugLog("%s - Unrecognized FOURCC code %c%c%c%c", pName, fourCC & 0xFF, (fourCC >> 8) & 0xFF,
+                          (fourCC >> 16) & 0xFF, fourCC >> 24);
             fiStreamBuf_Close(pStream);
             return nullptr;
         }
@@ -385,7 +385,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
     } else if ((header.m_pixelFlags & DDSHeader::kRGB) != 0) {
         if (header.m_redMask != 0xFF0000 || header.m_greenMask != 0xFF00 || header.m_blueMask != 0xFF ||
             header.m_bitCount != 32) {
-            nop_8240E6D0("%s - Unrecognized RGB format (%d bits total)", pName, header.m_bitCount);
+            rage_DebugLog("%s - Unrecognized RGB format (%d bits total)", pName, header.m_bitCount);
             fiStreamBuf_Close(pStream);
             return nullptr;
         }
@@ -393,7 +393,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
         isComplete = ReadIntBody(pStream, pImage);
     } else if ((header.m_pixelFlags & DDSHeader::kAlpha) != 0) {
         if (header.m_bitCount != 8 || header.m_alphaMask != 0xFF) {
-            nop_8240E6D0("%s - Unrecognized alpha format (%d bits total)", pName, header.m_bitCount);
+            rage_DebugLog("%s - Unrecognized alpha format (%d bits total)", pName, header.m_bitCount);
             fiStreamBuf_Close(pStream);
             return nullptr;
         }
@@ -401,21 +401,21 @@ grcImage* grcImage::LoadDDS(const char* pName) {
         isComplete = ReadByteBody(pStream, pImage);
     } else if ((header.m_pixelFlags & DDSHeader::kLuminance) != 0) {
         if (header.m_bitCount != 8 || header.m_redMask != 0xFF) {
-            nop_8240E6D0("%s - Unrecognized luminance format (%d bits total)", pName, header.m_bitCount);
+            rage_DebugLog("%s - Unrecognized luminance format (%d bits total)", pName, header.m_bitCount);
             fiStreamBuf_Close(pStream);
             return nullptr;
         }
         pImage = Create(header.m_width, header.m_height, depth, kL8, type, mipCount - 1, layerCount - 1);
         isComplete = ReadByteBody(pStream, pImage);
     } else {
-        nop_8240E6D0("%s - Neither FOURCC or RGB bits set in pixel format", pName);
+        rage_DebugLog("%s - Neither FOURCC or RGB bits set in pixel format", pName);
         fiStreamBuf_Close(pStream);
         return nullptr;
     }
 
     if (!isComplete) {
         delete pImage;
-        nop_8240E6D0("Short read on body for '%s'", pName);
+        rage_DebugLog("Short read on body for '%s'", pName);
         pImage = nullptr;
     }
     fiStreamBuf_Close(pStream);
@@ -438,7 +438,7 @@ grcImage* grcImage::MakeChecker(int size, uint32_t colorA, uint32_t colorB) {
 grcImage* grcImage::Load(const char* pName) {
     grcImage* pImage = LoadDDS(pName);
     if (pImage == nullptr) {
-        nop_8240E6D0("[gr-001] Unable to load image '%s'", pName);
+        rage_DebugLog("[gr-001] Unable to load image '%s'", pName);
         pImage = MakeChecker(32, 0xFFFFFF00, 0xFFFF00FF);
     }
     return pImage;

@@ -6,7 +6,7 @@
 
 #include "rage/network/sn_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -83,10 +83,10 @@ void snArbMachine::OnReply(const rlPeerAddress& from, bool isRegistered) {
             peer.m_isRegistered = isRegistered;
             ++m_replyCount;
             if (isRegistered) {
-                nop_8240E6D0("Peer registered for arbitration");
+                rage_DebugLog("Peer registered for arbitration");
                 ++m_registeredCount;
             } else {
-                nop_8240E6D0("Peer failed to register for arbitration");
+                rage_DebugLog("Peer failed to register for arbitration");
             }
             break;
         }
@@ -110,7 +110,7 @@ uint32_t snArbMachine::OnMessage(const rlPeerAddress& from, int /*connection*/, 
         OnReply(from, isRegistered != 0);
         if (m_replyCount == m_peerCount) {
             if (m_registeredCount != m_peerCount) {
-                nop_8240E6D0("Some peers failed to register for arbitration");
+                rage_DebugLog("Some peers failed to register for arbitration");
                 Post(EvtArbRegisterFailed());
             } else if (!m_pSession->GetOnlineSession().RegisterForArbitration()) {
                 Post(EvtArbRegisterFailed());
@@ -132,7 +132,7 @@ bool snArbMachine::AreLocalGamersIn(const rlArbitrationResults& results) const {
             isFound = gamer.GetId().m_id == results.m_gamerIds[i];
         }
         if (!isFound) {
-            nop_8240E6D0("Local gamer:\"%s\" failed to registered for arbitration", gamer.GetName());
+            rage_DebugLog("Local gamer:\"%s\" failed to registered for arbitration", gamer.GetName());
             return false;
         }
     }
@@ -154,8 +154,8 @@ void snArbMachine::OnNotify(rlSession* session, rlSession::NotifyCode code, void
         if (memberCount == results.m_gamerCount) {
             Post(EvtArbRegisterSucceeded());
         } else {
-            nop_8240E6D0("Session was only able to register %d out of %d gamers for arbitration",
-                         results.m_gamerCount, memberCount);
+            rage_DebugLog("Session was only able to register %d out of %d gamers for arbitration",
+                          results.m_gamerCount, memberCount);
             Post(EvtArbRegisterFailed());
         }
     } else if (AreLocalGamersIn(results)) {

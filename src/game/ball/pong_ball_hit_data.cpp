@@ -21,11 +21,11 @@
 
 extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe while an element is read
 
-extern void* g_pMatchConfig;         // @ 0x8271A32C
+extern void* g_pActiveCamera;        // @ 0x8271A32C
 extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
 
 extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
-extern int32_t pongPlayer_7CC0_g(void* matchConfig);       // @ 0x821E7CC0
+extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
 
 
@@ -41,7 +41,7 @@ pongBallHitData* pongBallHitData::Construct() {
     std::memset(_pad004, 0, sizeof(_pad004));
     new (&m_quality) netBallHitData();  // +0x10 to +0xC8 are what is sent over the network
 
-    m_unk0D0 = 0;
+    m_swingState = 0;
     m_isLocked = 0;
     m_isLockingEnabled = 0;
     m_bUseFixedTarget = 1;
@@ -52,16 +52,16 @@ pongBallHitData* pongBallHitData::Construct() {
     m_unk110[0] = m_unk110[1] = m_unk110[3] = 0.0f;
     m_unk110[2] = 0.5f;
     m_fixedTarget = {};
-    m_unk130 = 0.0f;
+    m_forceIncrease = 0.0f;
     m_hitElapsedTime = -1.0f;
     m_unk138 = 0;
     m_targetMaxError = 1.0f;
-    m_unk148 = 1.134464f;  // @ 0x82079FC0
-    m_unk14C = 0.0f;
-    m_unk150[0] = m_unk150[1] = m_unk150[2] = 0;
-    m_unk158 = 0.0f;
-    m_unk15C = 0.0f;
-    m_unk160 = 0;
+    m_maxPitch = 1.134464f;  // @ 0x82079FC0
+    m_pitch = 0.0f;
+    m_isAimPushed = m_isSpecialtySwing = m_isFocusShot = 0;
+    m_finalSpeed = 0.0f;
+    m_pacedSpeed = 0.0f;
+    m_isNetHit = 0;
     return this;
 }
 
@@ -69,7 +69,7 @@ pongBallHitData* pongBallHitData::Construct() {
 pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     std::memcpy(_pad004, other._pad004, sizeof(_pad004));
     SentData() = other.SentData();
-    m_unk0D0           = other.m_unk0D0;
+    m_swingState       = other.m_swingState;
     m_isLocked         = other.m_isLocked;
     m_isLockingEnabled = other.m_isLockingEnabled;
     m_side             = other.m_side;
@@ -82,20 +82,21 @@ pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     for (int i = 0; i < 4; ++i)
         m_unk110[i] = other.m_unk110[i];
     m_fixedTarget    = other.m_fixedTarget;
-    m_unk130         = other.m_unk130;
+    m_forceIncrease  = other.m_forceIncrease;
     m_hitElapsedTime = other.m_hitElapsedTime;
     m_unk138         = other.m_unk138;
-    m_unk13C         = other.m_unk13C;
-    m_unk140         = other.m_unk140;
+    m_serveSpinFraction = other.m_serveSpinFraction;
+    m_aimDistance    = other.m_aimDistance;
     m_targetMaxError = other.m_targetMaxError;
-    m_unk148         = other.m_unk148;
-    m_unk14C         = other.m_unk14C;
-    for (int i = 0; i < 3; ++i)
-        m_unk150[i] = other.m_unk150[i];
-    m_unk154 = other.m_unk154;
-    m_unk158 = other.m_unk158;
-    m_unk15C = other.m_unk15C;
-    m_unk160 = other.m_unk160;
+    m_maxPitch       = other.m_maxPitch;
+    m_pitch          = other.m_pitch;
+    m_isAimPushed = other.m_isAimPushed;
+    m_isSpecialtySwing = other.m_isSpecialtySwing;
+    m_isFocusShot = other.m_isFocusShot;
+    m_distanceFactor = other.m_distanceFactor;
+    m_finalSpeed = other.m_finalSpeed;
+    m_pacedSpeed = other.m_pacedSpeed;
+    m_isNetHit = other.m_isNetHit;
     return this;
 }
 
@@ -114,18 +115,18 @@ bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* s
     const auto isEqual = [](const float (&a)[4], const float (&b)[4]) {
         return a[0] == b[0] && a[1] == b[1] && a[2] == b[2];
     };
-    return isEqual(second->m_vec00, first->m_vec00) && isEqual(second->m_vec10, first->m_vec10)
-        && second->m_unk20 == first->m_unk20
-        && VectorPair_IsEqual(reinterpret_cast<const vec3*>(second->m_vec30),
-                              reinterpret_cast<const vec3*>(first->m_vec30))
-        && isEqual(second->m_vec50, first->m_vec50) && isEqual(second->m_vec60, first->m_vec60)
-        && second->m_unk70 == first->m_unk70 && second->m_unk74 == first->m_unk74
-        && second->m_unk78 == first->m_unk78 && second->m_unk7C == first->m_unk7C
-        && second->m_unk80 == first->m_unk80 && second->m_unk84 == first->m_unk84
-        && second->m_unk88 == first->m_unk88 && second->m_unk8C == first->m_unk8C
-        && isEqual(second->m_vec90, first->m_vec90) && isEqual(second->m_vecA0, first->m_vecA0)
-        && second->m_unkB0 == first->m_unkB0 && second->m_unkB2 == first->m_unkB2
-        && second->m_unkB4 == first->m_unkB4 && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
+    return isEqual(second->m_vec00, first->m_vec00) && isEqual(second->m_worldTargetPos, first->m_worldTargetPos)
+        && second->m_kickPitchOffset == first->m_kickPitchOffset
+        && VectorPair_IsEqual(reinterpret_cast<const vec3*>(second->m_spinAxis),
+                              reinterpret_cast<const vec3*>(first->m_spinAxis))
+        && isEqual(second->m_ballPos, first->m_ballPos) && isEqual(second->m_paddleVelocity, first->m_paddleVelocity)
+        && second->m_postHitSpeed == first->m_postHitSpeed && second->m_gamePace == first->m_gamePace
+        && second->m_serveMeterValue == first->m_serveMeterValue && second->m_elasticity == first->m_elasticity
+        && second->m_extraCornerBounceAngle == first->m_extraCornerBounceAngle && second->m_gravity == first->m_gravity
+        && second->m_hitZone == first->m_hitZone && second->m_swingType == first->m_swingType
+        && isEqual(second->m_serveHitVelocity, first->m_serveHitVelocity) && isEqual(second->m_serveHitAngularVelocity, first->m_serveHitAngularVelocity)
+        && second->m_rallyCount == first->m_rallyCount && second->m_servesThisGame == first->m_servesThisGame
+        && second->m_gameCount == first->m_gameCount && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
 }
 
 /** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 (was atSingleton_6318_w) */
@@ -136,7 +137,7 @@ pongBallHitData::pongBallHitData(const pongBallHitData& other) {
 /** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 (was pongPlayer_5F70_g) */
 void pongBallHitData::Reset() {
     m_targetMaxError = 1.0f;
-    m_unk0D0 = 0;
+    m_swingState = 0;
     m_isServeMeterLeft = 0;
     m_tableTargetError = {};
     m_tableTargetKick = {};
@@ -145,17 +146,17 @@ void pongBallHitData::Reset() {
     m_unk110[0] = m_unk110[1] = m_unk110[3] = 0.0f;
     m_unk110[2] = 0.5f;
     m_fixedTarget = {};
-    m_unk130 = 0.0f;
+    m_forceIncrease = 0.0f;
     m_hitElapsedTime = -1.0f;
-    m_unk14C = 0.0f;
+    m_pitch = 0.0f;
     ResetBallHitState(&m_quality);
-    m_unk13C = 0.0f;
-    m_unk154 = 0.0f;
-    m_unk150[0] = 0;
-    m_unk158 = 0.0f;
-    m_unk150[2] = 0;
-    m_unk15C = 0.0f;
-    m_unk160 = 0;
+    m_serveSpinFraction = 0.0f;
+    m_distanceFactor = 0.0f;
+    m_isAimPushed = 0;
+    m_finalSpeed = 0.0f;
+    m_isFocusShot = 0;
+    m_pacedSpeed = 0.0f;
+    m_isNetHit = 0;
     m_bUseFixedTarget = 1;
 }
 
@@ -228,7 +229,7 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
         outVelocity->y = -outVelocity->y;
         outVelocity->z = -outVelocity->z;
     }
-    if (!static_cast<uint8_t>(pongPlayer_7CC0_g(g_pMatchConfig)))
+    if (!static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera)))
         outVelocity->y = -outVelocity->y;
     if (alongShot)
         shot->TurnAlongShot(outVelocity);

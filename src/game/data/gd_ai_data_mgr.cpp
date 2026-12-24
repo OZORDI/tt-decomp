@@ -7,7 +7,7 @@
 #include "gd_unlock_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -44,7 +44,7 @@ void gdaiDataMgr::RegisterNodeTypes() {
 
 /** gdaiDataMgr::Load @ 0x821EAED0 | size: 0x310 (was atSingleton_AED0_g) */
 void gdaiDataMgr::Load() {
-    rage_debugLog("Loading AI data...");
+    rage_DebugLog("Loading AI data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/ai");
     const bool isLoaded = m_tree.Load("aidata.xml", 0, 1);
     --g_assetManager.m_folderDepth;
@@ -61,7 +61,7 @@ void gdaiDataMgr::Load() {
             } else if (node->IsType(gdaiComeBackLogic::kTypeId)) {
                 ++comeBackCount;
             } else {
-                rage_debugLog("unknown node type found in shots.xml: %s", node->GetName());
+                rage_DebugLog("unknown node type found in shots.xml: %s", node->GetName());
             }
         }
         m_difficulties.Allocate(difficultyCount);
@@ -86,7 +86,7 @@ void gdaiDataMgr::Load() {
         }
     }
     CreateMissingNodes();
-    rage_debugLog("AI data load done...");
+    rage_DebugLog("AI data load done...");
 }
 
 /**
@@ -109,23 +109,23 @@ void gdaiDataMgr::CreateMissingNodes() {
         }
         gdaiDifficulty* const level = levels[i];
         if (level->m_pDefPos == nullptr) {
-            rage_debugLog("Missing Defensive Positioning Difficulty");
+            rage_DebugLog("Missing Defensive Positioning Difficulty");
             level->m_pDefPos = new gdaiDefPos;
         }
         if (level->m_pOffPos == nullptr) {
-            rage_debugLog("Missing Offensive Positioning Difficulty");
+            rage_DebugLog("Missing Offensive Positioning Difficulty");
             level->m_pOffPos = new gdaiOffPos;
         }
         if (level->m_pMeterLogic == nullptr) {
-            rage_debugLog("Missing ITZ Awareness Difficulty");
+            rage_DebugLog("Missing ITZ Awareness Difficulty");
             level->m_pMeterLogic = new gdaiMeterLogic;
         }
         if (level->m_pShotSelection == nullptr) {
-            rage_debugLog("Missing AI Shots Difficulty");
+            rage_DebugLog("Missing AI Shots Difficulty");
             level->CreateShotSelection();
         }
         if (level->m_pSkillSet == nullptr) {
-            rage_debugLog("Missing AI Skill Set");
+            rage_DebugLog("Missing AI Skill Set");
             level->m_pSkillSet = new gdaiSkillSet;
         }
     }
@@ -157,7 +157,7 @@ void gdaiDataMgr::CreateMissingNodes() {
 
 /** gdaiDataMgr::SetDifficulty @ 0x821EADE8 | size: 0xE4 (was pongPlayer_ADE8_p42) */
 void gdaiDataMgr::SetDifficulty(int gameMode, int setting, int /*unused*/) {
-    if (gameMode == 1 && lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
+    if (gameMode == 1 && g_cheatStates[CHEAT_AI_BATTLE].m_bEntered) {
         m_baseDifficulty = static_cast<float>(m_pData->m_exhibitionAllStar);
         m_difficulty = m_baseDifficulty;
         return;

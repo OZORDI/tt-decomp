@@ -21,7 +21,7 @@ extern sysParam PARAM_cpuskin;    // @ 0x825C9F64
 
 /** pongCreature::UpdateMesh @ 0x820C5E68 | size: 0x14C (was game_5E68) */
 void pongCreature::UpdateMesh() {
-    if (!m_instance->m_unk120) {
+    if (!m_instance->m_isVisible) {
         return;
     }
     pongDrawable* const drawable = m_type->m_drawable;
@@ -47,8 +47,8 @@ void pongCreature::UpdateMesh() {
             }
         }
     }
-    if (m_unk100 != nullptr && m_skeleton != nullptr) {
-        static_cast<const pongBlendShapeController*>(m_unk100)->UpdateBlendShape(
+    if (m_blendShapeController != nullptr && m_skeleton != nullptr) {
+        static_cast<const pongBlendShapeController*>(m_blendShapeController)->UpdateBlendShape(
             m_playerIndex, m_skeleton, reinterpret_cast<const BlendShapeDrawable*>(drawable));
     }
 }

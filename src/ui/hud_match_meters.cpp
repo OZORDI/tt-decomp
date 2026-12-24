@@ -20,7 +20,7 @@ using rage::swfCONTEXT;
 using rage::swfVALUE;
 
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern void* g_pMatchConfig;                // @ 0x8271A32C  ActiveCamera
+extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
 extern int WrapInclusive(int value, int low, int high);             // @ 0x820DC4E8
 extern int RoundToInt(float value);         // @ 0x8210CB88
 /** 2 when the point is in front of the camera and inside of the picture. @ 0x821528D8 */
@@ -76,21 +76,21 @@ void hudHUD::UpdateMeters() {
         rage_snprintf(name, sizeof(name), "ITZ_p%d", number);
         movie->SetInt(name, static_cast<int32_t>(player->m_focusMeter * 0.1f));
         rage_snprintf(name, sizeof(name), "ghostITZ_p%d", number);
-        movie->SetInt(name, static_cast<int32_t>(player->m_unk1870 * 0.1f));
+        movie->SetInt(name, static_cast<int32_t>(player->m_focusMeterGhost * 0.1f));
 
         rage_snprintf(name, sizeof(name), "intensity_p%d", number);
-        player->m_unk1954 = std::min(std::max(player->m_unk1954, 0.0f), 1.0f);
-        movie->SetInt(name, static_cast<int32_t>(player->m_unk1954 * 100.0f));
+        player->m_intensity = std::min(std::max(player->m_intensity, 0.0f), 1.0f);
+        movie->SetInt(name, static_cast<int32_t>(player->m_intensity * 100.0f));
         rage_snprintf(name, sizeof(name), "intensity_ghost_p%d", number);
-        player->m_unk1958 = std::min(std::max(player->m_unk1958, 0.0f), 1.0f);
-        movie->SetInt(name, static_cast<int32_t>(player->m_unk1958 * 100.0f));
+        player->m_intensityGhost = std::min(std::max(player->m_intensityGhost, 0.0f), 1.0f);
+        movie->SetInt(name, static_cast<int32_t>(player->m_intensityGhost * 100.0f));
 
         int32_t color;
-        if (g_pGameData->m_unkAC[i][2].m_isSet) {
+        if (g_pGameData->m_onFire[i][2].m_isSet) {
             color = m_specialFocusColor;
-        } else if (player->m_unk1888 == 0) {
+        } else if (player->m_focusLevel == 0) {
             color = m_focusColors[0];
-        } else if (player->m_unk1888 == 1) {
+        } else if (player->m_focusLevel == 1) {
             color = m_focusColors[1];
         } else {
             color = m_focusColors[2];
@@ -98,12 +98,12 @@ void hudHUD::UpdateMeters() {
         rage_snprintf(name, sizeof(name), "focusColor_p%d", number);
         movie->SetInt(name, color);
 
-        const bool isFlashing = player->m_unk195C || player->m_unk195D || player->m_unk1960 >= 1.0f;
+        const bool isFlashing = player->m_isIntensityRising || player->m_isIntensityFalling || player->m_targetIntensity >= 1.0f;
         rage_snprintf(name, sizeof(name), "flashingIntensity_p%d", number);
         movie->SetInt(name, isFlashing ? 1 : 0);
 
         const int side = player->m_inputSlotIdx;
-        const gdGameData::NotifiedFlag (&states)[3] = g_pGameData->m_unkAC[side];
+        const gdGameData::NotifiedFlag (&states)[3] = g_pGameData->m_onFire[side];
         if (states[0].m_isSet || states[1].m_isSet || states[2].m_isSet) {
             rage_snprintf(name, sizeof(name), "focus_alpha_p%d", side + 1);
             GetFlashContext()->SetInt(name, kFullAlpha);
@@ -163,14 +163,14 @@ void hudHUD::PulseFocusAlpha(int player, float /*unused*/) {
 
 /** hudHUD::AreMetersOff @ 0x822F9478 | size: 0x58 (was io_9478). By a cheat, which does not work in a network match. */
 bool hudHUD::AreMetersOff() {
-    return !g_pGameData->IsOnlineMatch() && lbl_825C5EC8[CHEAT_NO_HUD].m_bEntered;
+    return !g_pGameData->IsOnlineMatch() && g_cheatStates[CHEAT_NO_HUD].m_bEntered;
 }
 
 /** hudHUD::ShowMeters @ 0x822F61D0 | size: 0xB8 (was io_61D0) */
 void hudHUD::ShowMeters(bool isShown, bool isImmediate) {
     m_bMetersShown = isShown;
     if (!isShown) {
-        m_unkDA8 = false;
+        m_bMetersCutOut = false;
     }
     if (isImmediate) {
         const bool isVisible = isShown && m_spectatorMode != SPECTATOR_WATCHING
@@ -197,7 +197,7 @@ void hudHUD::PlaceServeMeter() {
     GetFlashContext()->SetInt("ServeMeterX", x);
     const int y = RoundToInt(m_serveMeterY);
     GetFlashContext()->SetInt("ServeMeterY", y);
-    const int32_t timer = static_cast<int32_t>(plrPlayerMgr::GetSlotPlayer(m_server)->m_unk19C8);
+    const int32_t timer = static_cast<int32_t>(plrPlayerMgr::GetSlotPlayer(m_server)->m_serveSpin);
     GetFlashContext()->SetInt("playerServeTimer", timer);
     GetFlashContext()->SetInt("ServeMeterscale", m_serveMeterScale);
 }
@@ -206,10 +206,10 @@ void hudHUD::PlaceServeMeter() {
 void hudHUD::StartServeMeter() {
     m_serveMeterX = 0.0f;
     m_serveMeterY = 0.0f;
-    m_unkFC = g_pGameData->m_unk40[m_server] == static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05;
+    m_unkFC = g_pGameData->m_bFarSide[m_server] == static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
 
     const pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(m_server);
-    const int32_t spin = static_cast<int32_t>(player->m_unk19C8);
+    const int32_t spin = static_cast<int32_t>(player->m_serveSpin);
     if (g_playerShots[player->m_inputSlotIdx].m_hit.m_isServeMeterLeft) {
         m_serveMeterX = 790.0f;
         m_serveMeterY = 510.0f;
@@ -283,7 +283,7 @@ void hudHUD::SetRallyCount(int count) {
 
 /** hudHUD::ShowGamertags @ 0x822F6558 | size: 0x78 (was io_6558) */
 void hudHUD::ShowGamertags(bool isShown) {
-    m_bGamertagsShown = (g_pGameData->IsOnlineMatch() || lbl_825C5EC8[CHEAT_KNOW_YOUR_ENEMY].m_bEntered) && isShown;
+    m_bGamertagsShown = (g_pGameData->IsOnlineMatch() || g_cheatStates[CHEAT_KNOW_YOUR_ENEMY].m_bEntered) && isShown;
 }
 
 /** Null when nobody is there. Expanded inline in the original. */
@@ -397,7 +397,7 @@ void hudHUD::UpdateGamertags() {
                 && (gamertag.HasCornerInside(gamertag, first) || gamertag.HasCornerInside(first, gamertag))) {
                 const float firstX = first.m_isPlaced ? first.m_x : 0.0f;
                 const float firstY = first.m_isPlaced ? first.m_y : 0.0f;
-                rage_debugLog("Gamer Tags Intersect: (%d,%d,%f) --> (%d,%d,%f)", static_cast<int>(firstX),
+                rage_DebugLog("Gamer Tags Intersect: (%d,%d,%f) --> (%d,%d,%f)", static_cast<int>(firstX),
                               static_cast<int>(firstY), first.m_halfWidth, static_cast<int>(x), static_cast<int>(y),
                               gamertag.m_halfWidth);
                 y = firstY - first.m_halfHeight * 2.0f;

@@ -15,23 +15,24 @@ using namespace pongGuest;
 
 extern const float g_kOneMinusAlpha;                  // @ 0x8202CFE8  0.1
 
-extern void phBoundCapsule_A080_g(void* mover);       // @ 0x820CA080
+extern void pongMover_UpdateVelocity(void* mover);    // @ 0x820CA080 (was phBoundCapsule_A080_g)
 
 /**
- * pongCreature::UpdatePhysicsAndSwingInput @ 0x820C5FB8 | size: 0x10C
+ * pongCreature::UpdateCreature @ 0x820C5FB8 | size: 0x10C (was UpdatePhysicsAndSwingInput)
  *
- * Steps the instance, the mover and the locomotion, moves the mover by its
- * velocity for one frame, and publishes its z position in g_inputScoreByPlayer.
- * Play mode 7 lifts the court limits.
+ * Steps the instance, the mover and the locomotion controller, moves the
+ * creature by the velocity of the mover (+0x38, +0x3C) for one frame, and
+ * publishes its place at +0x48 for the player. Play mode 7 (emote) lifts the
+ * limits of the court.
  */
-void pongCreature::UpdatePhysicsAndSwingInput() {
+void pongCreature::UpdateCreature() {
     m_instance->SetLastMatrix(&m_instance->m_matrix);
-    phBoundCapsule_A080_g(m_mover);
+    pongMover_UpdateVelocity(m_mover);
 
-    if (pongLocomotionController* const locomotion = m_animBlock->m_pLocomotion)
+    if (pongLocomotionController* const locomotion = m_blender->m_pLocomotion)
         locomotion->Update(g_cm_frameTime);
 
-    const bool clampToCourt = m_playMode != 7;
+    const bool clampToCourt = m_playMode != PLAY_MODE_EMOTE;
     const vec3 movement = {
         m_mover->m_velocityX * g_cm_frameTime,
         g_kFloatZero * g_cm_frameTime,
@@ -48,8 +49,8 @@ void pongCreature::UpdatePhysicsAndSwingInput() {
  *
  * Finds the swing target, selects a swing and acts on the result.
  *
- * @param swingFlags   passed to pongPlayerState_StartSwing
- * @param reselect     passed to pongPlayerState_StartSwing
+ * @param swingFlags   passed to pongBlender_SelectSwing
+ * @param reselect     passed to pongBlender_SelectSwing
  * @param cancelFirst  cancel the current swing before anything else
  * @param pTargetVec   explicit target; when null it is the place where the
  *                     creature will stop, or the racket position while the input
@@ -59,24 +60,24 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
                                         bool cancelFirst, const vec3* pTargetVec) {
     pongLerpQueue_BlendToTarget(g_pBallPredictManager);
     if (cancelFirst)
-        m_animBlock->CancelSwing();
+        m_blender->CancelSwing();
 
     float strength = g_kFloatZero;
     vec3  target   = {};
     if (pTargetVec) {
         target = *pTargetVec;
     } else if (!g_pGameData->IsOnlineMatch()) {
-        m_animBlock->m_pLocomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
+        m_blender->m_pLocomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
     } else {
-        pongPlayer_GetRacketPosition(&target, m_mover);
+        pongMover_GetStopPosition(&target, m_mover);
     }
 
-    pongPlayerState_SetSwingTarget(m_animBlock, &target);
+    pongBlender_SetSwingTarget(m_blender, &target);
 
-    switch (pongPlayerState_StartSwing(m_animBlock, swingFlags, strength, reselect)) {
+    switch (pongBlender_SelectSwing(m_blender, swingFlags, strength, reselect)) {
     case 0:
         if (!g_pGameData->IsOnlineMatch()) {
-            pongLocomotionController* const locomotion = m_animBlock->m_pLocomotion;
+            pongLocomotionController* const locomotion = m_blender->m_pLocomotion;
             locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
             locomotion->m_stopTime = strength;
             locomotion->m_hasStopTarget = true;
@@ -84,23 +85,23 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
         } else if (pongLocomotionController* const boundLocomotion = pongMover_GetLocomotion(m_mover)) {
             boundLocomotion->m_isMoverIgnored = true;
         }
-        m_unkC4 = 0;
-        SetSwingActiveState(false);
+        m_isInRally = 0;
+        SetSwingQueued(false);
         break;
 
     case 3:
     case 4:
-        nop_8240E6D0("Player %d can't swing because a swing or junk swing is already in progress",
-                     m_playerIndex);
-        SetSwingActiveState(true);
+        rage_DebugLog("Player %d can't swing because a swing or junk swing is already in progress",
+                      m_playerIndex);
+        SetSwingQueued(true);
         break;
 
     case 5:
-        ProcessSwingInput(g_kFloatZero);
+        StartJunkSwing(g_kFloatZero);
         break;
 
     case 2:
-        SetSwingActiveState(true);
+        SetSwingQueued(true);
         break;
 
     default:
@@ -109,32 +110,32 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
 }
 
 /**
- * pongCreature::SetSwingActiveState @ 0x820C7C78 | size: 0x6C
+ * pongCreature::SetSwingQueued @ 0x820C7C78 | size: 0x6C (was SetSwingActiveState)
  *
  * Sets the "swing queued" flag and logs the change.
  */
-void pongCreature::SetSwingActiveState(bool active) {
+void pongCreature::SetSwingQueued(bool active) {
     if (m_isSwingQueued == static_cast<uint8_t>(active))
         return;
 
-    nop_8240E6D0(active ? "Player %d is queueing a swing" : "Player %d is dequeueing a swing",
-                 m_playerIndex);
+    rage_DebugLog(active ? "Player %d is queueing a swing" : "Player %d is dequeueing a swing",
+                  m_playerIndex);
     m_isSwingQueued = active;
 }
 
 /**
- * pongCreature::ProcessSwingInput @ 0x820C73E8 | size: 0x144
+ * pongCreature::StartJunkSwing @ 0x820C73E8 | size: 0x144 (was ProcessSwingInput)
  *
- * Begins a committed swing if the player state can accept one. When the input
- * poll returns 0 the place where the creature will stop is stored in its
- * controller; otherwise the mover is ignored. A time above zero is
- * stored as the swing phase, and any other starts the animation clip.
+ * Starts a swing without a ball if nothing else plays. In an online match the
+ * locomotion controller only stops to follow the mover; otherwise it is told to
+ * stop, and a creature that still needs time for that waits as long with the
+ * swing.
  *
- * @return true if the swing was recorded or its clip started
+ * @return true if the swing waits or its clip started
  */
-bool pongCreature::ProcessSwingInput(float startTime) {
-    pongPlayerState* const playerState = m_animBlock;
-    if (!playerState->CanAcceptSwingInput()) {
+bool pongCreature::StartJunkSwing(float startTime) {
+    pongBlender* const playerState = m_blender;
+    if (!playerState->CanStartJunkSwing()) {
         return false;
     }
 
@@ -155,11 +156,11 @@ bool pongCreature::ProcessSwingInput(float startTime) {
     }
 
     // Checked again because the calls above may change the state
-    if (!playerState->CanAcceptSwingInput()) {
+    if (!playerState->CanStartJunkSwing()) {
         return false;
     }
 
-    pcrJunkSwingBlender* const swing = playerState->m_pAnimState;
+    pcrJunkSwingBlender* const swing = playerState->m_pJunkSwingBlender;
     if (strength > g_kFloatZero) {
         swing->m_waitTime = strength;
         return true;
@@ -168,31 +169,36 @@ bool pongCreature::ProcessSwingInput(float startTime) {
 }
 
 /**
- * pongCreature::SetupRecoverySlots @ 0x820C7248 | size: 0x19C
+ * pongCreature::StartServe @ 0x820C7248 | size: 0x19C (was SetupRecoverySlots)
  *
- * Gives the recovery state its two target positions and starts its clip. Does
- * nothing during a swing, which is only cancelled in control mode 2.
+ * Starts the serve blender where the creature comes to rest. A remote player's
+ * swing is cancelled first; any other swing keeps the serve from starting. Two
+ * values of the locomotion tell whether the creature stands (mode 0, action 3)
+ * and on which side.
+ *
+ * @param pSlotA  callback for the moment when the ball leaves the hand
+ * @param pSlotB  callback that tells whether the serve is locked
  */
-void pongCreature::SetupRecoverySlots(const vec3* pSlotA, const vec3* pSlotB) {
-    pongPlayerState* ps = m_animBlock;
+void pongCreature::StartServe(const vec3* pSlotA, const vec3* pSlotB) {
+    pongBlender* ps = m_blender;
 
-    if (ps->IsSwingTimerActive()
-        && MatchSlots()->m_controlModes[m_playerIndex] == 2) {
+    if (ps->IsSwinging()
+        && MatchSlots()->m_controlModes[m_playerIndex] == gdGameData::CONTROL_REMOTE) {
         ps->CancelSwing();
     }
 
-    if (ps->IsSwingTimerActive())
+    if (ps->IsSwinging())
         return;
 
     vec3 racketPos = {};
-    pongPlayer_GetRacketPosition(&racketPos, m_mover);
+    pongMover_GetStopPosition(&racketPos, m_mover);
 
     const pongLocomotionController* const locomotion = ps->m_pLocomotion;
     const bool startClip    = locomotion->m_mode == 0 && locomotion->m_action == 3;
     const bool useAlternate = locomotion->m_side == 1;
 
-    pongRecoveryState* recovery = ps->m_pRecoveryState;
-    recovery->m_vec0 = *pSlotA;   // +0x50
-    recovery->m_vec1 = *pSlotB;   // +0x60
-    pongRecoveryState_Start(recovery, &racketPos, startClip, useAlternate);
+    pcrServeBlenderLayout* recovery = ps->m_pServeBlender;
+    recovery->m_onRelease = *pSlotA;  // +0x50
+    recovery->m_isLockedCallback = *pSlotB;  // +0x60
+    pcrServeBlender_Start(recovery, &racketPos, startClip, useAlternate);
 }

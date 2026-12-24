@@ -9,12 +9,11 @@
 
 #include "char_view_internal.hpp"
 #include "ui/movies.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 
 namespace {
 
-constexpr int msgGame_kEnterAttractState = 0x807;
-constexpr int msgGame_kExitAttractState = 0x808;
 
 // Buttons that end the attract screen, as indices into ControllerRecord::m_pButtons.
 constexpr int kButtonAccept = 2;
@@ -73,7 +72,7 @@ void pongAttractContext::OnDraw() {
 
 /** pongAttractContext::OnMessage @ 0x82309FD0 | size: 0x2C, shared with the credits */
 void pongAttractContext::OnMessage(const pongMessage* message) {
-    if (message->m_id == msgUI_kJoinFromHudRequested) {
+    if (message->m_id == msgUI::kJoinFromHudRequested) {
         m_isButtonPressed = 1;
     }
 }
@@ -105,7 +104,7 @@ void pongAttractState::Init() {
 
 /** pongAttractState::onEnterState @ 0x823058E0 | size: 0xC8 */
 void pongAttractState::onEnterState(int previousState) {
-    SendContextMessage(msgGame_kEnterAttractState, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kEnterAttractState, kMessageTargetsUi, 0, 0);
 
     switch (previousState) {
     case GAME_STATE_FRONTEND:
@@ -117,7 +116,7 @@ void pongAttractState::onEnterState(int previousState) {
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("entered attract state from invalid state %s (%d)",
+        rage_DebugLog("entered attract state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         break;
     }
@@ -125,7 +124,7 @@ void pongAttractState::onEnterState(int previousState) {
 
 /** pongAttractState::onExitState @ 0x823059A8 | size: 0xB4 */
 void pongAttractState::onExitState(int nextState) {
-    SendContextMessage(msgGame_kExitAttractState, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kExitAttractState, kMessageTargetsUi, 0, 0);
 
     switch (nextState) {
     case GAME_STATE_FRONTEND:
@@ -136,7 +135,7 @@ void pongAttractState::onExitState(int nextState) {
     case GAME_STATE_DIALOG:
         break;
     default:
-        rage_debugLog("exiting attract state to invalid state %s (%d)",
+        rage_DebugLog("exiting attract state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         break;
     }

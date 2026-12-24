@@ -11,10 +11,10 @@
 #include "xml_enum_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);     // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
 extern void* crAnimation_Construct(const char* name, int unk1, int unk2);   // @ 0x82248F98
 
-extern void* g_pMatchConfig;    // @ 0x8271A32C  ActiveCamera
+extern void* g_pActiveCamera;   // @ 0x8271A32C  ActiveCamera
 
 namespace {
 
@@ -35,7 +35,7 @@ int32_t FindByName(const xmlArray<Node*>& entries, const char* pName) {
 /** Puts a value that is out of range back to 0. */
 void CheckRange(int32_t& value, int32_t count, const char* pMessage) {
     if (value < 0 || value >= count) {
-        nop_8240E6D0(pMessage, value);
+        rage_DebugLog(pMessage, value);
         value = 0;
     }
 }
@@ -54,7 +54,7 @@ gdCamData::~gdCamData() {
 /** gdCamData::PostLoadProperties @ 0x82217BA0 | size: 0x1BC */
 void gdCamData::PostLoadProperties() {
     if (IsEmpty(m_pName)) {
-        nop_8240E6D0("no name specified for cam");
+        rage_DebugLog("no name specified for cam");
     }
     CheckRange(m_camType, CAM_TYPE_COUNT, "gdCamData: invalid camera type found (defaulting to swing cam): %d");
     CheckRange(m_animType, kAnimTypeCount, "gdCamData: invalid anim type: %i (defaulting to ANIM_STRAIGHT)");
@@ -69,7 +69,7 @@ void gdCamData::PostLoadProperties() {
         m_pAnimation = static_cast<crAnimation*>(crAnimation_Construct(m_pAnimName, 0, 0));
         --g_assetManager.m_folderDepth;
         if (m_pAnimation == nullptr) {
-            nop_8240E6D0("missing anim '%s' for CAM_ANIMATED*", m_pAnimName);
+            rage_DebugLog("missing anim '%s' for CAM_ANIMATED*", m_pAnimName);
         }
     }
     xmlDataNode::PostLoadProperties();
@@ -112,7 +112,7 @@ gdViewData::~gdViewData() {
 /** gdViewData::PostLoadProperties @ 0x82217F68 | size: 0x54 */
 void gdViewData::PostLoadProperties() {
     if (IsEmpty(m_pName)) {
-        nop_8240E6D0("no name specified for view");
+        rage_DebugLog("no name specified for view");
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -147,7 +147,7 @@ gdShotData::~gdShotData() {
 /** gdShotData::PostLoadProperties @ 0x821DCCB0 | size: 0x70 */
 void gdShotData::PostLoadProperties() {
     if (IsEmpty(m_pCamName) || IsEmpty(m_pViewName)) {
-        nop_8240E6D0("empty name specified for either cam or view in shot %s", m_pName);
+        rage_DebugLog("empty name specified for either cam or view in shot %s", m_pName);
     }
     xmlDataNode::PostLoadProperties();
 }
@@ -211,7 +211,7 @@ int32_t gdShotDataMgr::FindShotSet(const char* pName) const {
 
 /** gdShotDataMgr::Load @ 0x821DDD90 | size: 0x470 */
 void gdShotDataMgr::Load() {
-    nop_8240E6D0("Loading camera shot data...");
+    rage_DebugLog("Loading camera shot data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/camera");
     m_tree.Load("shots.xml", 0, 1);
     --g_assetManager.m_folderDepth;
@@ -230,7 +230,7 @@ void gdShotDataMgr::Load() {
         } else if (pNode->IsType(gdShotSet::kTypeId)) {
             ++shotSetCount;
         } else {
-            nop_8240E6D0("unknown node type found in shots.xml: %s", pNode->GetName());
+            rage_DebugLog("unknown node type found in shots.xml: %s", pNode->GetName());
         }
     }
 
@@ -253,11 +253,11 @@ void gdShotDataMgr::Load() {
     for (int i = 0; i < shotCount; ++i) {
         const int32_t camIndex = FindCam(m_shots[i]->m_pCamName);
         if (camIndex < 0) {
-            nop_8240E6D0("shot %s has bad cam name: %s", m_shots[i]->m_pName, m_shots[i]->m_pCamName);
+            rage_DebugLog("shot %s has bad cam name: %s", m_shots[i]->m_pName, m_shots[i]->m_pCamName);
         }
         const int32_t viewIndex = FindView(m_shots[i]->m_pViewName);
         if (viewIndex < 0) {
-            nop_8240E6D0("shot %s has bad view name: %s", m_shots[i]->m_pName, m_shots[i]->m_pViewName);
+            rage_DebugLog("shot %s has bad view name: %s", m_shots[i]->m_pName, m_shots[i]->m_pViewName);
         }
         // The original also reads in front of the lists if a name is bad.
         gdShotData* const pShot = m_shots[i];
@@ -269,9 +269,9 @@ void gdShotDataMgr::Load() {
     for (int i = 0; i < shotSetCount; ++i) {
         m_shotSets[i]->FindShots();
     }
-    nop_8240E6D0("Camera shot data load done...");
+    rage_DebugLog("Camera shot data load done...");
 
-    ActiveCamera* const pActive = static_cast<ActiveCamera*>(g_pMatchConfig);
+    ActiveCamera* const pActive = static_cast<ActiveCamera*>(g_pActiveCamera);
     const int32_t twoPlayerSet = FindShotSet("TwoPlayer");
     pActive->m_onePlayerShotSet = FindShotSet("OnePlayer");
     pActive->m_twoPlayerShotSet = twoPlayerSet;

@@ -620,7 +620,7 @@ int32_t GetDiskFreeSpaceEx(const char* directory, uint64_t* freeForCaller, uint6
                                  kFileShareRead | kFileShareWrite, kOptionFreeSpaceQuery | 0x21);
     if (status < 0) {
         game_CrtFatalExit_thunk(status);
-        if (thunk_fn_8242C368() == kErrorFileNotFound) {
+        if (GetLastError() == kErrorFileNotFound) {
             Crt_SetLastError(kErrorPathNotFound);
         }
         return 0;

@@ -194,7 +194,7 @@ void grcLightGroup::Reset(int /*unused*/) {
         light.m_color = {{0.0f, 0.0f, 0.0f, 0.0f}};
         light.m_intensity = 1.0f;
         light.m_falloff = 100.0f;
-        light.m_unk39 = true;
+        light.m_isNegative = true;
         light.m_bIsNegative = false;
     }
     m_ambient = {{0.25f, 0.25f, 0.25f, 1.0f}};
@@ -244,7 +244,7 @@ void grcState_SetLightingGroup(const grcLightGroup& group) {
             colors[i].f[1] *= -1.0f;
             colors[i].f[2] *= -1.0f;
         }
-        if (light.m_unk39) {
+        if (light.m_isNegative) {
             colors[i].f[3] *= -1.0f;
         }
     }

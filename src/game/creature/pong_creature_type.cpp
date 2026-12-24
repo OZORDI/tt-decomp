@@ -16,9 +16,9 @@ pongCreatureType::~pongCreatureType() {
     delete[] m_clips;
     m_clips = nullptr;
 
-    if (m_unk18) {
-        DeleteObject(m_unk18);
-        m_unk18 = nullptr;
+    if (m_fragType) {
+        DeleteObject(m_fragType);
+        m_fragType = nullptr;
     }
     if (m_drawable) {
         delete m_drawable;

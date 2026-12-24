@@ -162,7 +162,7 @@ void audControl::PlayEntry(float volume, float reverbVolume, float effectVolume,
         return;
     }
     m_pVoice->SetEffect(m_effect, m_isEffectEnabled);
-    m_pVoice->PlayByEntry(m_pEntry, volume, reverbVolume, effectVolume, pitch, Is3d(), m_unk38,
+    m_pVoice->PlayByEntry(m_pEntry, volume, reverbVolume, effectVolume, pitch, Is3d(), m_panTable,
                           m_pGroup->m_useGlobalEffects);
     m_changes &= ~(kAudChangeVolume | kAudChangePan | kAudChangePitch | kAudChangeReverbVolume |
                    kAudChangeEffectVolume | kAudChangePause);

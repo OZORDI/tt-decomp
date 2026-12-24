@@ -10,7 +10,7 @@
 
 #include <math.h>
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);  // debug print, empty in this build @ 0x8240E6D0
 
 namespace rage {
 
@@ -49,27 +49,27 @@ crIKSpine::~crIKSpine() {
 bool crIKSpine::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
     m_rootBone = finder->FindBone(skeleton, 0, 0, 0);
     if (m_rootBone == nullptr) {
-        nop_8240E6D0("crIKSpine::Init - failed to find root bone");
+        rage_DebugLog("crIKSpine::Init - failed to find root bone");
         return false;
     }
 
     const int count = finder->GetBoneCount(skeleton, 1, 0);
     if (count < 1) {
-        nop_8240E6D0("crIKSpine::Init - spine bone count < 1");
+        rage_DebugLog("crIKSpine::Init - spine bone count < 1");
         return false;
     }
     m_spineBones.Reset(static_cast<uint16_t>(count));
     for (int i = 0; i < count; i++) {
         m_spineBones.Add(finder->FindBone(skeleton, 1, i, 0));
         if (m_spineBones.m_bones[i] == nullptr) {
-            nop_8240E6D0("crIKSpine::Init - failed to find spine bone %d", i);
+            rage_DebugLog("crIKSpine::Init - failed to find spine bone %d", i);
             return false;
         }
     }
 
     m_pelvisBone = finder->FindBone(skeleton, 2, 0, 0);
     if (m_pelvisBone == nullptr) {
-        nop_8240E6D0("crIKSpine::Init - failed to find pelvis bone");
+        rage_DebugLog("crIKSpine::Init - failed to find pelvis bone");
         return false;
     }
     return true;
@@ -110,27 +110,27 @@ crIKHead::~crIKHead() {
 bool crIKHead::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
     m_spineBone = finder->FindBone(skeleton, 0, 0, 0);
     if (m_spineBone == nullptr) {
-        nop_8240E6D0("crIKHead::Init - failed to find spine bone");
+        rage_DebugLog("crIKHead::Init - failed to find spine bone");
         return false;
     }
 
     const int count = finder->GetBoneCount(skeleton, 1, 0);
     if (count < 1) {
-        nop_8240E6D0("crIKHead::Init - neck bone count < 1");
+        rage_DebugLog("crIKHead::Init - neck bone count < 1");
         return false;
     }
     m_neckBones.Reset(static_cast<uint16_t>(count));
     for (int i = 0; i < count; i++) {
         m_neckBones.Add(finder->FindBone(skeleton, 1, i, 0));
         if (m_neckBones.m_bones[i] == nullptr) {
-            nop_8240E6D0("crIKHead::Init - failed to find neck bone %d", i);
+            rage_DebugLog("crIKHead::Init - failed to find neck bone %d", i);
             return false;
         }
     }
 
     m_headBone = finder->FindBone(skeleton, 2, 0, 0);
     if (m_headBone == nullptr) {
-        nop_8240E6D0("crIKHead::Init - failed to find head bone");
+        rage_DebugLog("crIKHead::Init - failed to find head bone");
         return false;
     }
     return true;
@@ -161,29 +161,29 @@ bool crIKLimb::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder
     // The messages print whether it is an arm, and the side.
     m_bones[kSpineBone] = finder->FindBone(skeleton, kSpineBone, 0, m_side);
     if (m_bones[kSpineBone] == nullptr) {
-        nop_8240E6D0("crIKLimb::Init - failed to find spine bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
+        rage_DebugLog("crIKLimb::Init - failed to find spine bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
         return false;
     }
     m_bones[kJoint] = finder->FindBone(skeleton, kJoint, 0, m_side);
     if (m_bones[kJoint] == nullptr) {
-        nop_8240E6D0("crIKLimb::Init - failed to find joint bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
+        rage_DebugLog("crIKLimb::Init - failed to find joint bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
         return false;
     }
     m_bones[kUpper] = finder->FindBone(skeleton, kUpper, 0, m_side);
     if (m_bones[kUpper] == nullptr) {
-        nop_8240E6D0("crIKLimb::Init - failed to find upper limb bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
+        rage_DebugLog("crIKLimb::Init - failed to find upper limb bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
         return false;
     }
     m_bones[kUpperRoll] = finder->FindBone(skeleton, kUpperRoll, 0, m_side);
     m_bones[kLower] = finder->FindBone(skeleton, kLower, 0, m_side);
     if (m_bones[kLower] == nullptr) {
-        nop_8240E6D0("crIKLimb::Init - failed to find lower limb bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
+        rage_DebugLog("crIKLimb::Init - failed to find lower limb bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
         return false;
     }
     m_bones[kLowerRoll] = finder->FindBone(skeleton, kLowerRoll, 0, m_side);
     m_bones[kAppendage] = finder->FindBone(skeleton, kAppendage, 0, m_side);
     if (m_bones[kAppendage] == nullptr) {
-        nop_8240E6D0("crIKLimb::Init - failed to find appendage bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
+        rage_DebugLog("crIKLimb::Init - failed to find appendage bone (isArm %d, isLeftRight %c)", IsArm(), m_side);
         return false;
     }
     m_bones[kTip] = finder->FindBone(skeleton, kTip, 0, m_side);
@@ -216,7 +216,7 @@ void crIKLimb::FindRollAxis() {
             }
         }
     }
-    nop_8240E6D0("Unable to determine roll axis, using defaults\n");
+    rage_DebugLog("Unable to determine roll axis, using defaults\n");
 }
 
 /** Part of Init, inline in the original. */
@@ -233,7 +233,7 @@ void crIKLimb::FindBendAxis() {
             return;
         }
     }
-    nop_8240E6D0("Unable to determine bend axis (missing joint limits), using defaults\n");
+    rage_DebugLog("Unable to determine bend axis (missing joint limits), using defaults\n");
 }
 
 /** crIKLimb::GetBone @ 0x82137178 | size: 0x88 */
@@ -252,8 +252,8 @@ bool crIKBodyBase::Init(const AnimSkeletonData* skeleton, const crIKFinderList& 
     m_skeleton = skeleton;
     const int partCount = GetPartCount();
     if (finders.m_count != partCount) {
-        nop_8240E6D0("crIKBodyBase::Init - mismatch between number of bone finders %d and body parts %d", finders.m_count,
-                     partCount);
+        rage_DebugLog("crIKBodyBase::Init - mismatch between number of bone finders %d and body parts %d", finders.m_count,
+                      partCount);
         return true;
     }
 
@@ -262,7 +262,7 @@ bool crIKBodyBase::Init(const AnimSkeletonData* skeleton, const crIKFinderList& 
         crIKBodyBoneFinder* finder = finders.m_finders[i];
         complete = complete && finder != nullptr && GetPart(i)->Init(skeleton, finder);
         if (finder == nullptr) {
-            nop_8240E6D0("crIKBodyBase::Init - missing bone finder for body part %d", i);
+            rage_DebugLog("crIKBodyBase::Init - missing bone finder for body part %d", i);
         }
     }
     return complete;

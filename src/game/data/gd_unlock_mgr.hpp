@@ -109,11 +109,11 @@ struct CheatState {
 };
 /** Places in the table, after the names of the sequences that turn them on. */
 enum Cheat : int32_t {
-    CHEAT_EVERYTHING_UNLOCKED = 0,
+    kCheatIdUnlockAllItems = 0,
     CHEAT_VINTAGE_AUDIO = 1,
     CHEAT_NO_BALL_SPIN = 2,
-    CHEAT_BIG_CROWDS = 3,
-    CHEAT_SMALL_CROWDS = 4,
+    kCheatIdBigCrowds = 3,
+    kCheatIdSmallCrowds = 4,
     CHEAT_SILHOUETTE_MODE = 5,
     CHEAT_BIG_BALL = 6,
     CHEAT_KNOW_YOUR_ENEMY = 7,          // the gamertags are also shown without a network match
@@ -121,6 +121,6 @@ enum Cheat : int32_t {
     CHEAT_COMET = 9,
     CHEAT_NO_HUD = 10,
     CHEAT_AI_BATTLE = 11,               // the computer always plays at the level AllStar
-    CHEAT_COUNT = 12,
+    kCheatCount = 12,
 };
-extern CheatState lbl_825C5EC8[CHEAT_COUNT];                // @ 0x825C5EC8
+extern CheatState g_cheatStates[kCheatCount];               // @ 0x825C5EC8

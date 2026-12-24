@@ -20,17 +20,17 @@ extern void* g_pFragTuning;       // @ 0x8271A36C
 
 /** pongCreatureInst::pongCreatureInst @ 0x820C9090 | size: 0xD8 (the resource constructor) */
 pongCreatureInst::pongCreatureInst(const rage::ResourceMap& map) : rage::fragInst(map) {
-    rage::Relocate(m_unk124, map);
-    for (int i = 0; i < m_unk128; ++i) {
-        phBound::Place(map, &m_unk124[i]);
+    rage::Relocate(m_bounds, map);
+    for (int i = 0; i < m_boundCount; ++i) {
+        phBound::Place(map, &m_bounds[i]);
     }
     rage::Relocate(m_creature, map);
 }
 
 /** pongCreatureInst::~pongCreatureInst @ 0x820C8EE0 | size: 0x9C [vtable slot 0] */
 pongCreatureInst::~pongCreatureInst() {
-    if (m_unk12A) {
-        delete[] m_unk124;
+    if (m_boundCapacity) {
+        delete[] m_bounds;
     }
 }
 

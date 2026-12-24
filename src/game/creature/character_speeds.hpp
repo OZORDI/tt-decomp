@@ -16,7 +16,7 @@ struct MoverSpeeds {
     uint8_t m_pad5C[8];            // +0x5C
     float   m_unk64;               // +0x64  used in place of m_inputSpeed for pongMover flag 1 << 2
     float   m_rallySpeed;          // +0x68
-    float   m_rallyAcceleration;   // +0x6C  while pongMover::m_unk84 is set
+    float   m_rallyAcceleration;   // +0x6C  while pongMover::m_usesSpeedUpAcceleration is set
     float   m_rallyAccelerationB;  // +0x70  otherwise
     float   m_serveSpeed;          // +0x74
     float   m_serveAcceleration;   // +0x78

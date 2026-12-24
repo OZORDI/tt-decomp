@@ -8,7 +8,7 @@
 
 #include "rage/network/sn_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -25,7 +25,7 @@ snSessionFinder::snSessionFinder() {
 snSessionFinder::~snSessionFinder() { sysMemSimpleAllocator_Destroy(&m_allocator); }
 
 void snSessionFinder::Init(netConnectionManager* connections) {
-    nop_8240E6D0("Initializing session finder");
+    rage_DebugLog("Initializing session finder");
     m_pConnections = connections;
     m_root.InitRoot(this, &m_root);
     Start(reinterpret_cast<rageAllocator*>(&m_allocator), &m_root);
@@ -44,7 +44,7 @@ void snSessionFinder::Update(int time) {
 /** snSessionFinder::FindSyslink @ 0x823EF010 | size: 0xF0. The arguments are constants in the original. */
 bool snSessionFinder::FindSyslink(int interval, int attempts, const netBitBuffer* data) {
     if (m_isSearching) {
-        nop_8240E6D0("Attempt to start a syslink query while another query is pending");
+        rage_DebugLog("Attempt to start a syslink query while another query is pending");
         return false;
     }
     DispatchNow(EvtFindSessionSyslink(interval, attempts, data));
@@ -55,7 +55,7 @@ bool snSessionFinder::FindSyslink(int interval, int attempts, const netBitBuffer
 bool snSessionFinder::FindOnline(const rlGamer* gamer, int userCount, int maxResults, const rlSchema& schema,
                                  uint32_t procedure) {
     if (m_isSearching) {
-        nop_8240E6D0("Attempt to start a syslink query while another query is pending");   // as in the original
+        rage_DebugLog("Attempt to start a syslink query while another query is pending");  // as in the original
         return false;
     }
     DispatchNow(EvtFindSessionOnline(gamer, userCount, maxResults, schema, procedure));

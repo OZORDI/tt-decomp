@@ -23,6 +23,7 @@
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/match/pong_context.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/screen_transition.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
@@ -39,7 +40,7 @@ extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that 
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern int g_loadingScreenVersion;              // @ 0x8260651C  "LoadingScreen" in versions.xml
 extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 
@@ -47,7 +48,6 @@ extern void* g_phShadowState;                   // @ 0x826063C8
 
 namespace {
 
-const int kMessageLocalPlayerReady = 0x817;
 const uint32_t kBlack = 0xFF000000;
 const float kPercent = 0.01f;           // @ 0x825C8078, a writable global in the original
 const float kMostPasses = 3.0f;         // @ 0x825C2EA0, a writable global in the original
@@ -356,7 +356,7 @@ void hudLoadingScreen::Update() {
     }
 
     if (g_pGameData->m_bQuitRequested) {
-        rage_debugLog("enableContinuePrompt = false");
+        rage_DebugLog("enableContinuePrompt = false");
         movie->SetInt("enableContinuePrompt", 0);
     } else if (!m_bReadyToContinue) {
         int32_t isReady;
@@ -475,7 +475,7 @@ void hudLoadingScreen::PostReady(bool wait) {
     if (m_bReadyPosted) {
         return;
     }
-    PostGameMessage(kMessageLocalPlayerReady, 0x40, 0, nullptr);
+    PostGameMessage(msgGame::kLoadingStateAlmostDone, 0x40, 0, nullptr);
     if (wait) {
         Sleep(g_pAudioTuning->m_loadFinishedDelay);
     }
@@ -519,7 +519,7 @@ void hudLoadingScreen::UpdatePanels() {
         const int controller = value;
         if (controller >= 0 && controller < kControllerCount) {
             m_pPanels[m_activePanel]->Enter(controller);
-            rage_debugLog("User[ %d ] is entering interactive loading screen state[ %d ]", controller, m_activePanel);
+            rage_DebugLog("User[ %d ] is entering interactive loading screen state[ %d ]", controller, m_activePanel);
         }
         return;
     }

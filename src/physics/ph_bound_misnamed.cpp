@@ -202,7 +202,7 @@ void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     // Identity @ 0x825CB800
     *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
     const uint32_t playerIndex = At<uint32_t>(object, 0x190);
-    if (!g_pGameData->m_unk40[playerIndex]) {
+    if (!g_pGameData->m_bFarSide[playerIndex]) {
         ph_BuildRotationMatrixY(matrix, kPi);
     }
     matrix->row[3] = At<phVec4>(object, 0x180);

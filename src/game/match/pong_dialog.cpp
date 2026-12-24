@@ -9,20 +9,12 @@
 #include "pong_states_internal.hpp"
 
 #include "../../ui/hud.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 extern int g_dialogMenuVersion;             // @ 0x82606514  "DialogMenu" in versions.xml
 extern hudDialog* g_pHudDialog;             // @ 0x82606628
 
 namespace {
-
-enum DialogMessage : uint16_t {
-    MESSAGE_USER_SIGNED_IN = 0x200E,  // these two carry a controller
-    MESSAGE_USER_SIGNED_OUT = 0x200F,
-    MESSAGE_JOIN_FROM_HUD_REQUESTED = 0x2019,
-    MESSAGE_USER_SIGNED_OFFLINE = 0x201B,  // carries a controller
-    MESSAGE_TERMINATE_ALL_DIALOGS = 0x201C,
-    MESSAGE_TERMINATE_DIALOG = 0x201D,  // carries type and dialog id
-};
 
 // Dialogs that message 0x201B leaves open.
 enum {
@@ -64,11 +56,11 @@ bool pongDialogContext::OnDeactivate() {
 
 /** pongDialogContext::LoadMovie @ 0x8230C808 | size: 0xA0 */
 void pongDialogContext::LoadMovie() {
-    rage_debugLog("Loading dialog box...");
+    rage_DebugLog("Loading dialog box...");
     m_pHud = new hudDialog;
     m_pHud->Load(g_dialogMenuVersion + 50);
     g_pHudDialog = m_pHud;
-    rage_debugLog("Dialog box loaded.");
+    rage_DebugLog("Dialog box loaded.");
 }
 
 /** pongDialogContext::OnUpdate @ 0x8230C8A8 | size: 0x6C */
@@ -95,8 +87,8 @@ void pongDialogContext::OnMessage(const pongMessage* message) {
     int32_t controller;
 
     switch (message->m_id) {
-    case MESSAGE_USER_SIGNED_IN:
-    case MESSAGE_USER_SIGNED_OUT:
+    case msgUI::kUserSignedIn:
+    case msgUI::kUserSignedOut:
         Message_ReadArguments(message, "i", &controller);
         if (m_pHud != nullptr && m_pHud->m_page.m_controller == controller) {
             const int type = m_pHud->m_page.m_type;
@@ -104,11 +96,11 @@ void pongDialogContext::OnMessage(const pongMessage* message) {
         }
         break;
 
-    case MESSAGE_JOIN_FROM_HUD_REQUESTED:
+    case msgUI::kJoinFromHudRequested:
         close = m_pHud != nullptr && m_pHud->m_page.m_type != DIALOG_TYPE_JOIN;
         break;
 
-    case MESSAGE_USER_SIGNED_OFFLINE:
+    case msgUI::kUserSignedOffline:
         Message_ReadArguments(message, "i", &controller);
         if (m_pHud != nullptr && m_pHud->m_page.m_controller == controller) {
             const int dialogId = m_pHud->m_page.m_dialogId;
@@ -117,11 +109,11 @@ void pongDialogContext::OnMessage(const pongMessage* message) {
         }
         break;
 
-    case MESSAGE_TERMINATE_ALL_DIALOGS:
+    case msgUI::kTerminateAllDialogs:
         close = m_pHud != nullptr;
         break;
 
-    case MESSAGE_TERMINATE_DIALOG:
+    case msgUI::kTerminateDialog:
         if (m_pHud != nullptr) {
             int32_t type;
             int32_t dialogId;
@@ -168,7 +160,7 @@ void pongDialogState::Init() {
 
 /** pongDialogState::onEnterState @ 0x8230CDD0 | size: 0xFC */
 void pongDialogState::onEnterState(int previousState) {
-    SendContextMessage(msgGame_kEnterDialog, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kEnterDialog, kMessageTargetsUi, 0, 0);
 
     m_bWasDialogOpen = IsDialogOpen();
     if (!m_bWasDialogOpen) {
@@ -179,7 +171,7 @@ void pongDialogState::onEnterState(int previousState) {
     }
 
     if (!CanDialogCover(previousState)) {
-        rage_debugLog("Entering dialog state from invalid state %s (%d)",
+        rage_DebugLog("Entering dialog state from invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, previousState), previousState);
         return;
     }
@@ -195,14 +187,14 @@ void pongDialogState::onEnterState(int previousState) {
 
 /** pongDialogState::onExitState @ 0x8230CED0 | size: 0xB4 */
 void pongDialogState::onExitState(int nextState) {
-    SendContextMessage(msgGame_kExitDialog, kMessageTargetsUi, 0, 0);
+    SendContextMessage(msgGame::kExitDialog, kMessageTargetsUi, 0, 0);
 
     if (!m_bWasDialogOpen) {
         IsDialogOpen() = 0;
     }
 
     if (!CanDialogCover(nextState)) {
-        rage_debugLog("Exiting dialog state to invalid state %s (%d)",
+        rage_DebugLog("Exiting dialog state to invalid state %s (%d)",
                       fsmMachine_GetStateName(m_pMachine, nextState), nextState);
         return;
     }

@@ -149,8 +149,8 @@ void fragInst::OnImpulses(phImpulseReport* report) {
  * the height, 3 behind them, and 5 above.
  */
 int fragType_GetDamageRegion(const fragTypeLayout* type, const phVec4* point) {
-    const fragTypeChildLayout* child = type->m_pUnkChild != 0
-                                           ? phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild)
+    const fragTypeChildLayout* child = type->m_pWholeChild != 0
+                                           ? phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild)
                                            : GetChild(type, GetGroup(type, 0)->m_firstChild);
     const phBound* bound = phGuestPtr<const fragDrawable>(child->m_pDrawable)->m_pBound;
     const phVec4 offset = *point - bound->m_boxMin;
@@ -273,8 +273,8 @@ void fragInst::OnCollision(const fragCollision* collision) {
     float oldHealth = 1.0f;
     float health = 1.0f;
     if (entry == nullptr) {
-        const fragTypeChildLayout* child = type->m_pUnkChild != 0
-                                               ? phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild)
+        const fragTypeChildLayout* child = type->m_pWholeChild != 0
+                                               ? phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild)
                                                : GetChild(type, 0);
         if (child != nullptr) {
             oldHealth = health = m_damageHealth;

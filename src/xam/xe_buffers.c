@@ -96,8 +96,8 @@ void Allocate64ByteElementBuffer(XeBuffer* buffer, uint32_t newCapacity)
     SetCount(buffer, newCapacity, 64);
 }
 
-/** xe_5A70 @ 0x82115A70 | size: 0xCC - 8-byte elements that start as zero. */
-void xe_5A70(XeBuffer* buffer, uint32_t newCapacity)
+/** atArray_SetCountUint64 @ 0x82115A70 | size: 0xCC (was xe_5A70) - 8-byte elements that start as zero. */
+void atArray_SetCountUint64(XeBuffer* buffer, uint32_t newCapacity)
 {
     if (buffer->capacity == 0) {
         void* const elements =

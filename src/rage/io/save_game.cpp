@@ -236,7 +236,7 @@ bool saveGameUser::CheckSave(bool& isSaved, bool& didExist) {
     uint32_t error;
     if (m_phase == PHASE_TRANSFERRING) {
         GetOverlappedResult(m_file, &m_fileOverlapped, &result, 0);
-        if (thunk_fn_8242C368() == kErrorIoIncomplete) {
+        if (GetLastError() == kErrorIoIncomplete) {
             return false;
         }
         error = 0;
@@ -262,23 +262,23 @@ bool saveGameUser::CheckSave(bool& isSaved, bool& didExist) {
                             nullptr);
         hasFailed = true;
         if (m_file == INVALID_HANDLE_VALUE) {
-            if (thunk_fn_8242C368() == ERROR_FILE_ALREADY_THERE) {
+            if (GetLastError() == ERROR_FILE_ALREADY_THERE) {
                 rage_DebugLog("File already exists, cannot overwrite it.");
                 m_didExist = true;
             } else {
-                rage_DebugLog("Unexpected error (%x) in CreateFile during save", thunk_fn_8242C368());
+                rage_DebugLog("Unexpected error (%x) in CreateFile during save", GetLastError());
             }
             break;
         }
-        m_didExist = thunk_fn_8242C368() == ERROR_ALREADY_EXISTS;
+        m_didExist = GetLastError() == ERROR_ALREADY_EXISTS;
         m_phase = PHASE_TRANSFERRING;
         ClearOverlapped();
         if (WriteFile(m_file, m_saveData, m_saveSize, nullptr, &m_fileOverlapped) != 0 ||
-            thunk_fn_8242C368() == kErrorIoPending) {
+            GetLastError() == kErrorIoPending) {
             return false;
         }
         CloseFile();
-        rage_DebugLog("Unexpected error (%x) in WriteFile during save", thunk_fn_8242C368());
+        rage_DebugLog("Unexpected error (%x) in WriteFile during save", GetLastError());
         break;
 
     case PHASE_TRANSFERRING:
@@ -286,7 +286,7 @@ bool saveGameUser::CheckSave(bool& isSaved, bool& didExist) {
         if (!m_isSuccessful) {
             m_didExist = false;
             rage_DebugLog("WriteFile error [%d], bytes written [%d] does not match save data bytes [%d]!",
-                          thunk_fn_8242C368(), result, m_saveSize);
+                          GetLastError(), result, m_saveSize);
         }
         CloseFile();
         ReadFileTime();
@@ -311,7 +311,7 @@ bool saveGameUser::CheckSave(bool& isSaved, bool& didExist) {
 
     ClearOverlapped();
     if (XContentClose(GetDrive(), &m_overlapped) != kErrorIoPending) {
-        rage_DebugLog("Unexpected error (%x) in XContentClose during save", thunk_fn_8242C368());
+        rage_DebugLog("Unexpected error (%x) in XContentClose during save", GetLastError());
         m_state = STATE_FAILED;
         isSaved = false;
         didExist = false;
@@ -365,7 +365,7 @@ bool saveGameUser::CheckLoad(uint32_t& size) {
     uint32_t error;
     if (m_phase == PHASE_TRANSFERRING) {
         GetOverlappedResult(m_file, &m_fileOverlapped, &result, 0);
-        if (thunk_fn_8242C368() == kErrorIoIncomplete) {
+        if (GetLastError() == kErrorIoIncomplete) {
             return false;
         }
         error = 0;
@@ -389,17 +389,17 @@ bool saveGameUser::CheckLoad(uint32_t& size) {
                             kOpenExisting, kFileFlagOverlapped | kFileAttributeNormal, nullptr);
         hasFailed = true;
         if (m_file == INVALID_HANDLE_VALUE) {
-            rage_DebugLog("Unexpected error (%x) in CreateFile during load", thunk_fn_8242C368());
+            rage_DebugLog("Unexpected error (%x) in CreateFile during load", GetLastError());
             break;
         }
         m_phase = PHASE_TRANSFERRING;
         ClearOverlapped();
         if (ReadFile(m_file, m_loadData, m_loadSize, nullptr, &m_fileOverlapped) != 0 ||
-            thunk_fn_8242C368() == kErrorIoPending) {
+            GetLastError() == kErrorIoPending) {
             return false;
         }
         CloseFile();
-        rage_DebugLog("Unexpected error (%x) in ReadFile during load", thunk_fn_8242C368());
+        rage_DebugLog("Unexpected error (%x) in ReadFile during load", GetLastError());
         break;
 
     case PHASE_TRANSFERRING:
@@ -424,7 +424,7 @@ bool saveGameUser::CheckLoad(uint32_t& size) {
 
     ClearOverlapped();
     if (XContentClose(GetDrive(), &m_overlapped) != kErrorIoPending) {
-        rage_DebugLog("Unexpected error (%x) in XContentClose during load", thunk_fn_8242C368());
+        rage_DebugLog("Unexpected error (%x) in XContentClose during load", GetLastError());
         m_state = STATE_FAILED;
         size = 0;
         return true;
@@ -522,12 +522,12 @@ bool saveGameUser::CheckVerify(bool& isSame) {
             }
             sysIpcHandle_Close(file);
         } else {
-            rage_DebugLog("Unexpected error (%x) in CreateFile during content verify", thunk_fn_8242C368());
+            rage_DebugLog("Unexpected error (%x) in CreateFile during content verify", GetLastError());
         }
 
         ClearOverlapped();
         if (XContentClose(GetDrive(), &m_overlapped) != kErrorIoPending) {
-            rage_DebugLog("Unexpected error (%x) in XContentClose during content verify", thunk_fn_8242C368());
+            rage_DebugLog("Unexpected error (%x) in XContentClose during content verify", GetLastError());
             m_state = STATE_FAILED;
             return true;
         }

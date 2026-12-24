@@ -13,7 +13,7 @@
 
 #include "game/message_names.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -59,12 +59,12 @@ gdCSNameData::~gdCSNameData() {
 void gdCSNameData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
-        rage_debugLog("gdCSNameData::PostLoadProperties() - missing property 'FileName'");
+        rage_DebugLog("gdCSNameData::PostLoadProperties() - missing property 'FileName'");
     }
     if (m_triggerMessage != nullptr) {
         m_triggerMessageId = FindMsgCS(m_triggerMessage);
         if (m_triggerMessageId == 0) {
-            rage_debugLog("gdCSNameData::PostLoadProperties() - unknown trigger message '%s'", m_triggerMessage);
+            rage_DebugLog("gdCSNameData::PostLoadProperties() - unknown trigger message '%s'", m_triggerMessage);
         }
     }
 }
@@ -114,7 +114,7 @@ void gdCutSceneData::PostLoadProperties() {
     if (m_skipMessage != nullptr) {
         m_skipMessageId = FindMsgCS(m_skipMessage);
         if (m_skipMessageId == 0) {
-            rage_debugLog("gdCutSceneData::PostLoadProperties() - unknown skip message '%s'", m_skipMessage);
+            rage_DebugLog("gdCutSceneData::PostLoadProperties() - unknown skip message '%s'", m_skipMessage);
         }
     }
 }
@@ -212,7 +212,7 @@ void gdCSActionIfData::PostLoadProperties() {
     if (condition < kConditionCount) {
         m_condition = condition;
     } else {
-        rage_debugLog("gdCSActionIfData::PostLoadProperties() - unknown if-statement condition '%s'", m_conditionName);
+        rage_DebugLog("gdCSActionIfData::PostLoadProperties() - unknown if-statement condition '%s'", m_conditionName);
     }
 
     switch (m_condition) {
@@ -221,44 +221,44 @@ void gdCSActionIfData::PostLoadProperties() {
         case kWinPoint:
         case kLosePoint:
             if (m_playerId == -1) {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'PlayerID'",
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'PlayerID'",
                               m_conditionName);
             }
             break;
 
         case kRandom:
             if (m_percent == -1) {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'Percent'",
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'Percent'",
                               m_conditionName);
             } else if (m_percent > 100) {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - property 'Percent' cannot exceed %d", 100);
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - property 'Percent' cannot exceed %d", 100);
             }
             break;
 
         case kGameType:
             if (IsEmpty(m_gameTypeName)) {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'GameType'",
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'GameType'",
                               m_conditionName);
             } else if (std::strcmp(m_gameTypeName, "Tournament") == 0) {
                 m_gameType = kTournament;
             } else if (std::strcmp(m_gameTypeName, "Exhibition") == 0) {
                 m_gameType = kExhibition;
             } else {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - property 'GameType' has invalid value '%s'",
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - property 'GameType' has invalid value '%s'",
                               m_gameTypeName);
             }
             break;
 
         case kArenaType:
             if (IsEmpty(m_arenaTypeName)) {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'ArenaType'",
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - condition '%s' requires property 'ArenaType'",
                               m_conditionName);
             } else if (std::strcmp(m_arenaTypeName, "Arena") == 0) {
                 m_arenaType = kArena;
             } else if (std::strcmp(m_arenaTypeName, "NonArena") == 0) {
                 m_arenaType = kNonArena;
             } else {
-                rage_debugLog("gdCSActionIfData::PostLoadProperties() - property 'ArenaType' has invalid value '%s'",
+                rage_DebugLog("gdCSActionIfData::PostLoadProperties() - property 'ArenaType' has invalid value '%s'",
                               m_arenaTypeName);
             }
             break;
@@ -321,7 +321,7 @@ gdCSActionCamAnimData::~gdCSActionCamAnimData() {
 void gdCSActionCamAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_fileName)) {
-        rage_debugLog("gdCSActionCamAnimData::PostLoadProperties() - missing property 'FileName'");
+        rage_DebugLog("gdCSActionCamAnimData::PostLoadProperties() - missing property 'FileName'");
     }
 }
 
@@ -355,10 +355,10 @@ gdCSActionCharAnimData::~gdCSActionCharAnimData() {
 void gdCSActionCharAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_playerId == -1) {
-        rage_debugLog("gdCSActionCharAnimData::PostLoadProperties() - missing property 'PlayerID'");
+        rage_DebugLog("gdCSActionCharAnimData::PostLoadProperties() - missing property 'PlayerID'");
     }
     if (IsEmpty(m_fileName)) {
-        rage_debugLog("gdCSActionCharAnimData::PostLoadProperties() - missing property 'FileName'");
+        rage_DebugLog("gdCSActionCharAnimData::PostLoadProperties() - missing property 'FileName'");
     }
 }
 
@@ -390,7 +390,7 @@ const char* gdCSActionCharAnimData::GetTypeName() const {
 void gdCSActionCharVisibleData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_playerId == -1) {
-        rage_debugLog("gdCSActionCharVisibleData::PostLoadProperties() - missing property 'PlayerID'");
+        rage_DebugLog("gdCSActionCharVisibleData::PostLoadProperties() - missing property 'PlayerID'");
     }
 }
 
@@ -425,10 +425,10 @@ gdCSActionPlayAudioData::~gdCSActionPlayAudioData() {
 void gdCSActionPlayAudioData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_audioEventTypeName)) {
-        rage_debugLog("gdCSActionPlayAudioData::PostLoadProperties() - missing property 'AudioEventType'");
+        rage_DebugLog("gdCSActionPlayAudioData::PostLoadProperties() - missing property 'AudioEventType'");
     }
     if (m_audioEventName == nullptr) {
-        rage_debugLog("gdCSActionPlayAudioData::PostLoadProperties() - missing property 'AudioEvent'");
+        rage_DebugLog("gdCSActionPlayAudioData::PostLoadProperties() - missing property 'AudioEvent'");
     }
 
     if (strcasecmp("kMusic", m_audioEventTypeName) == 0) {
@@ -436,14 +436,14 @@ void gdCSActionPlayAudioData::PostLoadProperties() {
     } else if (strcasecmp("kIntroAnnouncement", m_audioEventTypeName) == 0) {
         m_audioEventType = kIntroAnnouncement;
     } else {
-        rage_debugLog("gdCSActionPlayAudioData::PostLoadProperties() - unknown audio event type: '%s'",
+        rage_DebugLog("gdCSActionPlayAudioData::PostLoadProperties() - unknown audio event type: '%s'",
                       m_audioEventTypeName);
     }
 
     if (strcasecmp("LevelIntro", m_audioEventName) == 0) {
         m_musicCue = kLevelIntroMusic;
     } else if (m_audioEventType == kMusic) {
-        rage_debugLog("gdCSActionPlayAudioData::PostLoadProperties() - unknown audio event ID: '%s'", m_audioEventName);
+        rage_DebugLog("gdCSActionPlayAudioData::PostLoadProperties() - unknown audio event ID: '%s'", m_audioEventName);
     }
 }
 
@@ -477,7 +477,7 @@ gdCSActionLvlAnimData::~gdCSActionLvlAnimData() {
 void gdCSActionLvlAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_animName)) {
-        rage_debugLog("gdCSActionLvlAnimData::PostLoadProperties() - missing property 'AnimName'");
+        rage_DebugLog("gdCSActionLvlAnimData::PostLoadProperties() - missing property 'AnimName'");
     }
 }
 
@@ -507,10 +507,10 @@ gdCSActionLvlAmbAnimData::~gdCSActionLvlAmbAnimData() {
 void gdCSActionLvlAmbAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (IsEmpty(m_ambName)) {
-        rage_debugLog("gdCSActionLvlAmbAnimData::PostLoadProperties() - missing property 'AmbName'");
+        rage_DebugLog("gdCSActionLvlAmbAnimData::PostLoadProperties() - missing property 'AmbName'");
     }
     if (IsEmpty(m_animName)) {
-        rage_debugLog("gdCSActionLvlAmbAnimData::PostLoadProperties() - missing property 'AnimName'");
+        rage_DebugLog("gdCSActionLvlAmbAnimData::PostLoadProperties() - missing property 'AnimName'");
     }
 }
 
@@ -542,13 +542,13 @@ gdCSActionCharAmbAnimData::~gdCSActionCharAmbAnimData() {
 void gdCSActionCharAmbAnimData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
     if (m_playerId == -1) {
-        rage_debugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'PlayerID'");
+        rage_DebugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'PlayerID'");
     }
     if (IsEmpty(m_ambName)) {
-        rage_debugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'AmbName'");
+        rage_DebugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'AmbName'");
     }
     if (IsEmpty(m_animName)) {
-        rage_debugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'AnimName'");
+        rage_DebugLog("gdCSActionCharAmbAnimData::PostLoadProperties() - missing property 'AnimName'");
     }
 }
 

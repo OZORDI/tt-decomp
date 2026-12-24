@@ -16,7 +16,7 @@ struct pgStreamerRequest;
  */
 struct DiskCache {
     bool m_isRunning;           // +0x00
-    bool m_unk01;               // +0x01  true: Suspend and Resume do nothing
+    bool m_isSuspendDisabled;   // +0x01  true: Suspend and Resume do nothing
     bool m_unk02;               // +0x02
     bool m_unk03;               // +0x03  the same
     bool m_isPaused;            // +0x04  until Resume is called without a disc read

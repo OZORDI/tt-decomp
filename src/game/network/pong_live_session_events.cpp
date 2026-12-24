@@ -26,7 +26,7 @@
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_notify.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
@@ -55,14 +55,14 @@ void CopyProperties(pongMatchProperties& properties, const rage::snSession& sess
 }
 
 /**
- * Whether two gamers are at the same place and hear each other. The values are those of kGamerUnk41,
+ * Whether two gamers are at the same place and hear each other. The values are those of kGamerStep,
  * what they stand for follows from the use here and in the coordinators.
  */
 bool CanHear(Gamer& listener, Gamer& talker) {
     constexpr int kInLobby = 1, kLeavingLobby = 4, kInMatch = 5, kMatchEnds = 7, kMatchOver = 8;
 
-    const int32_t own = GetGamerUnk41(&listener);
-    const int32_t other = GetGamerUnk41(&talker);
+    const int32_t own = GetGamerStep(&listener);
+    const int32_t other = GetGamerStep(&talker);
     if (&talker == &listener) {
         return own > 0;
     }
@@ -127,13 +127,13 @@ void pongLiveManager::SessionManager::DeleteGamer(rage::snGamer* gamer) {
 
 /** pongLiveManager::OnNewGamer @ 0x823AFC68 | size: 0x10 */
 void pongLiveManager::OnNewGamer(pongLiveManager* /*manager*/, Gamer* gamer) {
-    nop_8240E6D0("Alloc'ed a remote gamer: %s", gamer->GetName());
+    rage_DebugLog("Alloc'ed a remote gamer: %s", gamer->GetName());
 }
 
 /** pongLiveManager::OnDeleteGamer @ 0x823AFC78 | size: 0x188 */
 void pongLiveManager::OnDeleteGamer(pongLiveManager* manager, Gamer* gamer) {
-    nop_8240E6D0("Freed a remote gamer: (%d,%d) %s", GetSessionNumber(gamer, kMatchSession),
-                 GetSessionNumber(gamer, kSpectatorSession), gamer->GetName());
+    rage_DebugLog("Freed a remote gamer: (%d,%d) %s", GetSessionNumber(gamer, kMatchSession),
+                  GetSessionNumber(gamer, kSpectatorSession), gamer->GetName());
     for (int i = 0; i < rage::snSessionManager::kSessionCount; ++i) {
         const int number = GetSessionNumber(gamer, i);
         if (number >= 0 && number < kMaxNumbers) {
@@ -148,18 +148,18 @@ void pongLiveManager::SetGamerNumber(int session, int number, Gamer* gamer) {
         m_sessions[session].m_pGamers[number] = gamer;
     }
     SetSessionNumber(gamer, session, number);
-    nop_8240E6D0("SetPeer: %d = %s", number, gamer->GetName());
+    rage_DebugLog("SetPeer: %d = %s", number, gamer->GetName());
 }
 
 // ── joining ─────────────────────────────────────────────────────────────────
 
 /** pongLiveManager::HasPlayerSlot @ 0x823ADB48 | size: 0x108 */
 bool pongLiveManager::HasPlayerSlot(bool includesPrivate) {
-    constexpr int kWaitingInLobby = 1;   // of kGamerUnk41, see CanHear
+    constexpr int kWaitingInLobby = 1;   // of kGamerStep, see CanHear
 
     const rage::snSession* const match = GetNetSession(kMatchSession);
     Gamer* const user = GetLocalGamer();
-    if (user == nullptr || GetGamerUnk41(user) != kWaitingInLobby || match == nullptr) {
+    if (user == nullptr || GetGamerStep(user) != kWaitingInLobby || match == nullptr) {
         return false;
     }
     const rage::rlSession& session = match->GetOnlineSession();
@@ -190,16 +190,16 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
     if (IsSystemLink(*session)) {
         SinglesNetworkClient* const client = dynamic_cast<SinglesNetworkClient*>(PongNet::Get()->GetClient());
         if (GetJoinRole(gamer) == kJoinAsPlayer) {
-            nop_8240E6D0("Got singles join request");
+            rage_DebugLog("Got singles join request");
             const int connection = FindGamerConnection(gamer);
             const bool isAccepted = client->m_connection == kNoConnection;
             if (isAccepted) {
-                nop_8240E6D0("Accepting peer singles connection");
+                rage_DebugLog("Accepting peer singles connection");
                 client->Connect(connection, true);
             }
             request->m_isAccepted = isAccepted;
         } else if (GetJoinRole(gamer) == kJoinAsSpectator) {
-            nop_8240E6D0("Got spectator join request");
+            rage_DebugLog("Got spectator join request");
             Gamer* const spectator = g_pLiveManager->FindGamer(kSpectatorSession, FindGamerConnection(gamer));
             const bool isAccepted =
                 spectator != nullptr && client->m_spectators.m_count != client->m_spectators.kMaxSpectators;
@@ -211,14 +211,14 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
             request->m_isAccepted = false;
         }
     } else if (index == kMatchSession) {
-        request->m_isAccepted = HasPlayerSlot(request->m_unk0C);
+        request->m_isAccepted = HasPlayerSlot(request->m_includesPrivate);
     } else {
         request->m_isAccepted = HasSpectatorSlot(gamer);
     }
 
     if (!request->m_isAccepted) {
-        nop_8240E6D0("NOTIFY_JOIN_REQUEST: REJECTED! %s connection = %d charId = %d", gamer->GetName(),
-                     FindGamerConnection(gamer), GetGamerCharacter(gamer));
+        rage_DebugLog("NOTIFY_JOIN_REQUEST: REJECTED! %s connection = %d charId = %d", gamer->GetName(),
+                      FindGamerConnection(gamer), GetGamerCharacter(gamer));
         return;
     }
     const int number =
@@ -231,9 +231,9 @@ void pongLiveManager::OnJoinRequest(rage::snSession* session, rage::snNotifyJoin
     if (const rage::netBitBuffer* const data = gamer->GetData()) {
         request->m_replyData = static_cast<const rage::snGamerData&>(*data);
     }
-    nop_8240E6D0("NOTIFY_JOIN_REQUEST: %s peerIndex = %d connection = %d charId = %d,%d", gamer->GetName(),
-                 GetSessionNumber(gamer, index), FindGamerConnection(gamer), GetGamerCharacter(gamer),
-                 GetGamerVariation(gamer));
+    rage_DebugLog("NOTIFY_JOIN_REQUEST: %s peerIndex = %d connection = %d charId = %d,%d", gamer->GetName(),
+                  GetSessionNumber(gamer, index), FindGamerConnection(gamer), GetGamerCharacter(gamer),
+                  GetGamerVariation(gamer));
 }
 
 /** pongLiveManager::OnJoined @ 0x823AF580 | size: 0x198 */
@@ -253,10 +253,10 @@ void pongLiveManager::OnJoined(rage::snSession* session, const rage::snNotifyJoi
     const rage::snConnection* const host = m_sessionManager.GetConnections().Find(session->GetHostAddress());
     const int connection = host != nullptr ? host->GetId() : kNoConnection;
     if (GetJoinRole(gamer) == kJoinAsPlayer) {
-        nop_8240E6D0("NOTIFY_JOIN_SUCCESS: Successfully joined system link as singles player");
+        rage_DebugLog("NOTIFY_JOIN_SUCCESS: Successfully joined system link as singles player");
         dynamic_cast<SinglesNetworkClient*>(PongNet::Get()->GetClient())->Connect(connection, false);
     } else if (GetJoinRole(gamer) == kJoinAsSpectator) {
-        nop_8240E6D0("NOTIFY_JOIN_SUCCESS: Successfully joined system link as singles spectator");
+        rage_DebugLog("NOTIFY_JOIN_SUCCESS: Successfully joined system link as singles spectator");
         dynamic_cast<SpectatorNetworkClient*>(PongNet::Get()->GetClient())->Connect(connection);
     }
 }
@@ -313,7 +313,7 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
 
     Gamer::SessionFlags& flags = gamer->m_sessions[index];
     flags.m_isMember = true;
-    flags.m_unk00 = session->GetOnlineSession().IsPrivateMember(gamer->GetId());
+    flags.m_isPrivate = session->GetOnlineSession().IsPrivateMember(gamer->GetId());
     flags.m_hasQuit = false;
     gamer->m_isReady = false;
 
@@ -347,12 +347,12 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
     }
     gamer->m_isShared = wasShared;
 
-    const int32_t unk41 = GetGamerUnk41(gamer);
+    const int32_t unk41 = GetGamerStep(gamer);
     const int32_t variation = GetGamerVariation(gamer);
     const int32_t character = GetGamerCharacter(gamer);
-    nop_8240E6D0("NOTIFY_GAMER_ADDED: %s peerIndex = %d connection = %d charId = %d,%d state = %d ", gamer->GetName(),
-                 GetSessionNumber(gamer, index), FindGamerConnection(gamer), character, variation, unk41,
-                 kSessionNames[index]);
+    rage_DebugLog("NOTIFY_GAMER_ADDED: %s peerIndex = %d connection = %d charId = %d,%d state = %d to %s session", gamer->GetName(),
+                  GetSessionNumber(gamer, index), FindGamerConnection(gamer), character, variation, unk41,
+                  kSessionNames[index]);
     PostGameMessagef(msgNet::kGamerAdded, kEvent80, "ii", index, number);
 }
 
@@ -365,7 +365,7 @@ void pongLiveManager::AddSpectator(Gamer* gamer) {
     }
     const int number = GetSessionNumber(gamer, kSpectatorSession);
     if (m_spectatorCache.m_count >= kMaxSpectators) {
-        nop_8240E6D0("Gamer cache is full! Could not add '%s'.", gamer->GetName());
+        rage_DebugLog("Gamer cache is full! Could not add '%s'.", gamer->GetName());
         return;
     }
     m_spectatorCache.m_players[m_spectatorCache.m_count++].Set(gamer->GetId(), gamer->GetName(), number, -1, -1);
@@ -378,8 +378,8 @@ void pongLiveManager::OnGamerRemoved(rage::snSession* session, const rage::snNot
     if (gamer == nullptr) {
         return;
     }
-    nop_8240E6D0("NOTIFY_GAMER_REMOVED: %s peerIndex = %d %s session", gamer->GetName(),
-                 GetSessionNumber(gamer, index), kSessionNames[index]);
+    rage_DebugLog("NOTIFY_GAMER_REMOVED: %s peerIndex = %d %s session", gamer->GetName(),
+                  GetSessionNumber(gamer, index), kSessionNames[index]);
     PongNetGameModeCoordinator* const coordinator = PongNet::Get()->m_pGameModes->m_pCoordinator;
     if (session != nullptr && coordinator != nullptr) {
         coordinator->OnGamerLeft(session, gamer);
@@ -405,7 +405,7 @@ void pongLiveManager::OnGamerRemoved(rage::snSession* session, const rage::snNot
     if (session->IsHost() || !gamer->GetAddress().IsSameConsole(host) || session->GetGamerCount(host) != 0) {
         return;
     }
-    nop_8240E6D0("Host quit -- starting a 'clean' host migration");
+    rage_DebugLog("Host quit -- starting a 'clean' host migration");
     ElectNewHost(session);
     if (IsGameRunning()) {
         PostEvent(msgNet::kHostQuit, kEvent80);
@@ -425,8 +425,8 @@ void pongLiveManager::ElectNewHost(rage::snSession* session) {
     const int consoleCount = session->GetPeers().GetCount();
     if (consoleCount == 0) {
         newHost = session->GetFirstGamer()->GetAddress();
-        nop_8240E6D0("Migration -- Electing self %s (%d) as new host!", user->GetName(),
-                     GetSessionNumber(GetLocalGamer(), index));
+        rage_DebugLog("Migration -- Electing self %s (%d) as new host!", user->GetName(),
+                      GetSessionNumber(GetLocalGamer(), index));
     } else if (consoleCount > 0) {
         // All consoles come to the same result: the member with the lowest number.
         for (int i = 0; i < kMaxNumbers; ++i) {
@@ -435,13 +435,13 @@ void pongLiveManager::ElectNewHost(rage::snSession* session) {
             }
             Gamer* const gamer = GetSessionGamer(index, i);
             if (gamer == user || m_sessionManager.GetConnections().IsConnected(gamer->GetAddress(), session)) {
-                nop_8240E6D0("Migration -- Electing %s (%d) as new host!", gamer->GetName(),
-                             GetSessionNumber(gamer, index));
+                rage_DebugLog("Migration -- Electing %s (%d) as new host!", gamer->GetName(),
+                              GetSessionNumber(gamer, index));
                 newHost = gamer->GetAddress();
                 break;
             }
-            nop_8240E6D0("Migration -- Not electing %s (%d) -- not associated!", gamer->GetName(),
-                         GetSessionNumber(gamer, index));
+            rage_DebugLog("Migration -- Not electing %s (%d) -- not associated!", gamer->GetName(),
+                          GetSessionNumber(gamer, index));
         }
     }
     session->Migrate(newHost);
@@ -450,11 +450,11 @@ void pongLiveManager::ElectNewHost(rage::snSession* session) {
 /** Expanded inline in the original. */
 void pongLiveManager::OnPeerDropped(rage::snSession* session, const rage::snNotifyPeerDropped* notification) {
     if (!session->HasMember(GetGamer(g_pInputDataMgr->m_activeIndex)->GetId())) {
-        nop_8240E6D0("Host dropped out before we successfully joined! NOT migrating host.");
+        rage_DebugLog("Host dropped out before we successfully joined! NOT migrating host.");
         return;
     }
     if (session->GetHostAddress().IsSameConsole(notification->m_address)) {
-        nop_8240E6D0("Lost host connection -- starting a 'dirty' host migration");
+        rage_DebugLog("Lost host connection -- starting a 'dirty' host migration");
         ElectNewHost(session);
     }
 }
@@ -465,17 +465,17 @@ void pongLiveManager::OnHostMigrated() {
     if (!IsGameRunning() || !manager->GetNetSession(kMatchSession)->IsHost()) {
         return;
     }
-    nop_8240E6D0("Host Migration Success: We are the new session host");
+    rage_DebugLog("Host Migration Success: We are the new session host");
     PongNetGameModeManager* const modes = PongNet::Get()->m_pGameModes;
     modes->m_state = NetworkClient::kHost;
     modes->m_pCoordinator->m_state = NetworkClient::kHost;
 
     pongMatchProperties properties;
     if (manager->GetNetSession(kSpectatorSession)->Exists()) {
-        nop_8240E6D0("HM - got schema from spec session");
+        rage_DebugLog("HM - got schema from spec session");
         CopyProperties(properties, *GetNetSession(kSpectatorSession));
     } else {
-        nop_8240E6D0("HM - got schema from game session");
+        rage_DebugLog("HM - got schema from game session");
         CopyProperties(properties, *GetNetSession(kMatchSession));
     }
     const int controller = g_pInputDataMgr->m_activeIndex;
@@ -512,7 +512,7 @@ void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snNotifyCod
         break;
     case rage::kSnJoinFailed:
         if (!g_pLiveManager->IsLocalGamerWatching() && index == kSpectatorSession) {
-            nop_8240E6D0("*** Player:\"%s\" failed to join the spectator session!! ***", GetLocalGamer()->GetName());
+            rage_DebugLog("*** Player:\"%s\" failed to join the spectator session!! ***", GetLocalGamer()->GetName());
         }
         break;
     case rage::kSnGamerAdded:
@@ -530,7 +530,7 @@ void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snNotifyCod
         }
         break;
     case rage::kSnMigrateFailed:
-        nop_8240E6D0("Host Migration Failed: Trying again...");
+        rage_DebugLog("Host Migration Failed: Trying again...");
         ElectNewHost(session);
         break;
     case rage::kSnStarted:
@@ -542,22 +542,22 @@ void pongLiveManager::OnSessionEvent(rage::snSession* session, rage::snNotifyCod
                 HostSpectatorSession();
             }
         }
-        m_sessions[index].m_unk8C = kDone;
+        m_sessions[index].m_startState = kDone;
         break;
     case rage::kSnStartFailed:
-        m_sessions[index].m_unk8C = kFailed;
+        m_sessions[index].m_startState = kFailed;
         break;
     case rage::kSnArbitrationRegistered:
-        m_sessions[index].m_unk90 = kDone;
+        m_sessions[index].m_arbitrationState = kDone;
         break;
     case rage::kSnArbitrationFailed:
-        m_sessions[index].m_unk90 = kFailed;
+        m_sessions[index].m_arbitrationState = kFailed;
         break;
     case rage::kSnDestroyed:
-        nop_8240E6D0("NOTIFY_DESTROY_SUCCEEDED for %s", kSessionNames[index]);
+        rage_DebugLog("NOTIFY_DESTROY_SUCCEEDED for %s", kSessionNames[index]);
         break;
     case rage::kSnDestroyFailed:
-        nop_8240E6D0("NOTIFY_DESTROY_FAILED for %s", kSessionNames[index]);
+        rage_DebugLog("NOTIFY_DESTROY_FAILED for %s", kSessionNames[index]);
         break;
     default:
         break;
@@ -587,7 +587,7 @@ void pongLiveManager::OnGamerEvent(rage::rlGamer* gamer, rage::rlGamer::NotifyCo
         PostEvent(msgUI::kUserSignedOffline, kEvent80, controller);
         if (gamer == GetLocalGamer()) {
             g_pVoice->RemoveAllTalkers();
-            SetGamerUnk41(GetLocalGamer(), 0);
+            SetGamerStep(GetLocalGamer(), 0);
             if (IsGameRunning()) {
                 PongNet::Get()->m_pGameModes->Stop();
                 LeaveSessions();
@@ -596,11 +596,11 @@ void pongLiveManager::OnGamerEvent(rage::rlGamer* gamer, rage::rlGamer::NotifyCo
         break;
     case rage::rlGamer::kInvitedToGame:
     case rage::rlGamer::kJoinedFriend:
-        nop_8240E6D0("Join From Hud -- Got invite or join via presenece notification");
+        rage_DebugLog("Join From Hud -- Got invite or join via presenece notification");
         m_hasJoinRequest = true;
         m_joinRequest.m_session = *static_cast<const rage::rlSessionInfo*>(argument);
         m_joinRequest.m_controller = controller;
-        m_joinRequest.m_unk64 = code == rage::rlGamer::kInvitedToGame;
+        m_joinRequest.m_isInvite = code == rage::rlGamer::kInvitedToGame;
         PostEvent(msgUI::kJoinFromHudRequested, kEvent80);
         break;
     default:
@@ -650,7 +650,7 @@ void pongLiveManager::UpdateSessionClock() {
         return;   // the others have the time from here
     }
     const PongNet* const net = PongNet::Get();
-    if (net->m_pClocks[kSessionClock]->m_unk50 > net->m_pTuning->m_timeSyncLimit &&
+    if (net->m_pClocks[kSessionClock]->m_timeSinceSync > net->m_pTuning->m_timeSyncLimit &&
         net->m_pGameModes->m_pCoordinator != nullptr) {
         net->m_pGameModes->m_pCoordinator->RequestSessionTimeSync();
     }

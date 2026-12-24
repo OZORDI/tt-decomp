@@ -22,7 +22,7 @@
 #include "rage/network/netBBAllocator.hpp"
 #include "xam/xapi.h"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
 extern int32_t g_screenWidth;         // 1 in the image, meaning unknown
@@ -39,7 +39,7 @@ namespace {
 constexpr int kWaitForever = -1;
 
 bool& IsNetworkReady() {
-    return GetMatchSettings()->m_unk14C;
+    return GetMatchSettings()->m_bNetworkMatch;
 }
 
 bool s_hasMessageIds;      // @ 0x82606561
@@ -88,7 +88,7 @@ bool NetLoadingThread::IsActive() const {
 
 void NetLoadingThread::Start() {
     if (m_isActive) {
-        rage_debugLog("attempting to start thread when it is already running");
+        rage_DebugLog("attempting to start thread when it is already running");
         return;
     }
     WriteFlag(m_isActive);
@@ -97,7 +97,7 @@ void NetLoadingThread::Start() {
 
 void NetLoadingThread::Stop() {
     if (!m_isActive) {
-        rage_debugLog("attempting to stop thread when it is already stopped");
+        rage_DebugLog("attempting to stop thread when it is already stopped");
         return;
     }
     sysThread_WaitTimeout(m_hStart, kWaitForever);
@@ -293,10 +293,10 @@ void PongNet::Update() {
 
 void PongNet::RegisterClient() {
     LogicNetworkClient* client = m_pClients[m_clientIndex];
-    if (!client->m_unk20) {
+    if (!client->m_isHandlerRegistered) {
         // The original does not check for a session manager either.
         GetConnections()->AddHandler(&client->m_messageHandler);
-        client->m_unk20 = true;
+        client->m_isHandlerRegistered = true;
     }
 }
 
@@ -344,9 +344,9 @@ void PongNet::OnClientReset(PongNet* net, LogicNetworkClient* client) {
     if (net->GetClient() != client) {
         return;
     }
-    if (client->m_unk20) {
+    if (client->m_isHandlerRegistered) {
         GetConnections()->RemoveHandler(&client->m_messageHandler);
-        client->m_unk20 = false;
+        client->m_isHandlerRegistered = false;
     }
     net->m_clientIndex = kNoClient;
 }

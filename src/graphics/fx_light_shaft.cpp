@@ -14,7 +14,7 @@
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 #if defined(__powerpc__)
 static_assert(offsetof(fxLightShaftMgr, m_pShaders) == 0x14, "wrong fxLightShaftMgr layout");
@@ -82,13 +82,13 @@ void fxLightShaftMgr::LoadTunes() {
 
 /** fxLightShaftMgr::LoadTune @ 0x8237A168 | size: 0x90 (was atSingleton_A168_g) */
 void fxLightShaftMgr::LoadTune(XmlTree* pTree, const char* pLevelName) {
-    rage_debugLog("Loading light shaft tuning...");
+    rage_DebugLog("Loading light shaft tuning...");
     fiAssetManager_PushFolder(&g_assetManager, "tune/level");
     char name[0x40];
     snprintf(name, sizeof(name), "%s_light_shafts.xml", pLevelName);
     pTree->Load(name, 0, 1);
     --g_assetManager.m_folderDepth;
-    rage_debugLog("light shaft tuning load done...");
+    rage_DebugLog("light shaft tuning load done...");
 }
 
 /** fxLightShaftMgr::SetLevel @ 0x8237A1F8 | size: 0x98 (was phBoundCapsule_A1F8_p46) */
@@ -120,7 +120,7 @@ void fxLightShaftMgr::CreateShafts() {
             if (pNode->IsType(kLightShaftTuneType)) {
                 ++count;
             } else {
-                rage_debugLog("unknown node type found in light shaft tune file: %s", pNode->GetName());
+                rage_DebugLog("unknown node type found in light shaft tune file: %s", pNode->GetName());
             }
         }
         if (count > maxCount) {

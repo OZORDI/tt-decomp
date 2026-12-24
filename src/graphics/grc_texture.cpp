@@ -13,7 +13,7 @@
 
 extern "C" char* rage_strDuplicate(const char* text);          // @ 0x820C29E0
 extern "C" void  rage_free(void* memory);                      // @ 0x820C00C0
-extern "C" void  nop_8240E6D0(const char* format, ...);        // @ 0x8240E6D0  debug log, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0  debug log, empty in this build
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
 namespace rage {
 uint32_t ComputeHash(const char* text);                        // @ 0x8223A818
@@ -34,7 +34,7 @@ void grcTexture::GetLodBias(float& bias, int& unk) const {
 
 static void DeclareField(grcStructDeclaration& declaration, uint32_t offset, uint32_t size) {
     if (declaration.m_size != offset) {
-        nop_8240E6D0("Unexpected padding before a field in %s?", declaration.m_pName);
+        rage_DebugLog("Unexpected padding before a field in %s?", declaration.m_pName);
     }
     declaration.m_size += size;
 }
@@ -59,7 +59,7 @@ void grcTexture::DeclareStruct(grcStructDeclaration& declaration) {
         m_lastUsedFrame = v << 24 | (v & 0xFF00) << 8 | (v >> 8 & 0xFF00) | v >> 24;
     }
     if (declaration.m_size != 12) {
-        nop_8240E6D0("Unexpected padding at end of structure %s?", declaration.m_pName);
+        rage_DebugLog("Unexpected padding at end of structure %s?", declaration.m_pName);
     }
 }
 
@@ -455,7 +455,7 @@ bool grcTextureFactory::LoadTune(const char* pFileName) {
                 } else if (_stricmp(token, "ps2_inclination") == 0) {
                     tune.m_ps2Inclination = tokenizer.GetInt();
                 } else {
-                    nop_8240E6D0("ParseParameters(%s,%d) - Unknown token '%s'", pFileName, tokenizer.m_lineNumber, token);
+                    rage_DebugLog("ParseParameters(%s,%d) - Unknown token '%s'", pFileName, tokenizer.m_lineNumber, token);
                     tokenizer.SkipLine();
                 }
             }

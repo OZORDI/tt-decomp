@@ -16,7 +16,7 @@
 
 #include "../data/xml_enum_types.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);    // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -45,18 +45,18 @@ fontData::~fontData() {
 /** fontData::PostLoadProperties @ 0x8240BDF0 | size: 0xC8 */
 void fontData::PostLoadProperties() {
     if (m_pFontName == nullptr) {
-        rage_debugLog("You must specify a name for each font");
+        rage_DebugLog("You must specify a name for each font");
     }
     if (m_defaultAlignment < 0 || m_defaultAlignment >= xmlNodeStructAlignmentType::kCount) {
-        rage_debugLog("Invalid alignment found: %d, using default: %d", m_defaultAlignment, 0);
+        rage_DebugLog("Invalid alignment found: %d, using default: %d", m_defaultAlignment, 0);
         m_defaultAlignment = 0;
     }
     if (m_face < 0 || m_face >= xmlNodeStructFaceType::kCount) {
-        rage_debugLog("Invalid face type found: %d, using default: %d", m_face, 0);
+        rage_DebugLog("Invalid face type found: %d, using default: %d", m_face, 0);
         m_face = 0;
     }
     if (m_scale <= 0) {
-        rage_debugLog("Invalid scale found: %d, using default", m_scale, 100);
+        rage_DebugLog("Invalid scale found: %d, using default", m_scale, 100);
         m_scale = 100;
     }
     xmlDataNode::PostLoadProperties();
@@ -144,7 +144,7 @@ void creditsData::PostLoadChildren() {
             ++cellCount;
         } else {
             const char* const childName = child->GetName();
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
 
@@ -225,10 +225,10 @@ const char* frontendData::GetTypeName() const {
 /** dialogData::PostLoadProperties @ 0x8240AF20 | size: 0x6C */
 void dialogData::PostLoadProperties() {
     if (m_id <= 0 || m_id >= kDialogIdLimit) {
-        rage_debugLog("Invalid dialog ID[%d]", m_id);
+        rage_DebugLog("Invalid dialog ID[%d]", m_id);
     }
     if (m_lineCount < 1) {
-        rage_debugLog("Invalid Lines[%d] for dialog[%d]", m_lineCount, m_id);
+        rage_DebugLog("Invalid Lines[%d] for dialog[%d]", m_lineCount, m_id);
     }
     xmlDataNode::PostLoadProperties();
 }

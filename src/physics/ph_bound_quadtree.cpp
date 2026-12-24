@@ -86,7 +86,7 @@ bool phBoundQuadtree::Load_v110(void* tokenizer) {
 
 /** Slot 19 @ 0x822AED40 | size: 0x38 */
 bool phBoundQuadtree::TestSegment(const phSegment* segment, phSegmentHit* hit, float maxT) {
-    return phQuadtree::TestSegment(Code::GetTree(this), segment, hit, maxT);
+    return phQuadtree::TestProbe(Code::GetTree(this), segment, hit, maxT);
 }
 
 /** Slot 21 @ 0x822AEDB0 | size: 0x50 */

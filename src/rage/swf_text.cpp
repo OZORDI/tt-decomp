@@ -63,7 +63,7 @@ inline uint16_t ReadCharacter(const char*& text) {
         text += 3;
         return static_cast<uint16_t>(first << 12 | (bytes[1] & 0x3F) << 6 | (bytes[2] & 0x3F));
     }
-    rage_debugLog("out of range utf-8");
+    rage_DebugLog("out of range utf-8");
     text += 1;
     return 0;
 }

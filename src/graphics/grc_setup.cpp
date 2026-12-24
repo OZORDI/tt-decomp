@@ -19,7 +19,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
 
-extern "C" void     nop_8240E6D0(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
+extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void*    _crt_tls_fiber_setup(void);               // @ 0x82566B78  in fact GetCurrentThreadId
 
 
@@ -120,7 +120,7 @@ void grcSetup::DestroyDefaultFactories() {
     g_pGrcBuiltInFont = nullptr;
 
     if (g_pNoneTexture->Release() != 0) {
-        nop_8240E6D0("Probable leak: %d outstanding references to None texture.", g_pNoneTexture->m_refCount);
+        rage_DebugLog("Probable leak: %d outstanding references to None texture.", g_pNoneTexture->m_refCount);
     }
     g_pNoneTexture = nullptr;
     g_pNonresidentTexture->Release();

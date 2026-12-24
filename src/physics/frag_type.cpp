@@ -19,12 +19,12 @@
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
+extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phNormalizePath(char* out, const char* path, int size);           // @ 0x820F0908  a bounded copy
 
 extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
-extern uint8_t lbl_825D43D0[];      // @ 0x825D43D0  type descriptor of rage::pgAssetBase
-extern uint8_t lbl_825D43F0[];      // @ 0x825D43F0  rage::fragTypeStub
+extern uint8_t g_pgAssetBaseTypeDescriptor[];  // @ 0x825D43D0  type descriptor of rage::pgAssetBase
+extern uint8_t g_fragTypeStubTypeDescriptor[];  // @ 0x825D43F0  rage::fragTypeStub
 
 namespace rage {
 
@@ -80,7 +80,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     type->m_maxAngInertia = 0.0f;
     type->m_pName = 0;
     type->m_pCommonDrawable = 0;
-    type->m_pUnkChild = 0;
+    type->m_pWholeChild = 0;
     type->m_pGroupNames = 0;
     type->m_pGroups = 0;
     type->m_pChildren = 0;
@@ -113,7 +113,7 @@ fragTypeLayout* fragType_Constructor(fragTypeLayout* type) {
     }
 
     type->m_rootCGOffset = phSplat(0.0f);
-    type->m_unk030 = phSplat(0.0f);
+    type->m_boundCGOffset = phSplat(0.0f);
     SetDamping(&type->m_damping[0], 0.02f);
     SetDamping(&type->m_damping[1], 0.02f);
     SetDamping(&type->m_damping[2], 0.01f);
@@ -131,10 +131,10 @@ void fragType_Destructor(fragTypeLayout* type) {
     type->m_pVtable = kVtableFragType;
     rage_free(phGuestPtr(type->m_pSelfCollisionB));
     rage_free(phGuestPtr(type->m_pSelfCollisionA));
-    if (type->m_pChildren != 0 && phGuestPtr<const uint32_t>(type->m_pChildren)[0] == type->m_pUnkChild) {
+    if (type->m_pChildren != 0 && phGuestPtr<const uint32_t>(type->m_pChildren)[0] == type->m_pWholeChild) {
         // It is deleted with the children, and its drawable is that of the whole object.
-        phGuestPtr<fragTypeChildLayout>(type->m_pUnkChild)->m_pDrawable = 0;
-        type->m_pUnkChild = 0;
+        phGuestPtr<fragTypeChildLayout>(type->m_pWholeChild)->m_pDrawable = 0;
+        type->m_pWholeChild = 0;
     }
     for (const uint32_t skeleton : type->m_pSkeletons) {
         if (skeleton != 0) {
@@ -161,7 +161,7 @@ void fragType_Destructor(fragTypeLayout* type) {
         FreeBlock(phGuestPtr<const uint32_t>(type->m_pGroups)[i]);
     }
     FreeBlock(type->m_pGroups);
-    DeleteObject(type->m_pUnkChild);
+    DeleteObject(type->m_pWholeChild);
     DeleteObject(type->m_pCommonDrawable);
     evtPlayer_Destroy(&type->m_collisionPlayer);
     type->m_pVtable = kVtableDatBase;
@@ -214,7 +214,7 @@ bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z)
 /** @ 0x8211C508 (was fragType_vfn_1) | size: 0x94 */
 void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
     const fragTypeStubLayout* typeStub =
-        static_cast<const fragTypeStubLayout*>(rage_DynamicCast(holder, 0, lbl_825D43D0, lbl_825D43F0, 0));
+        static_cast<const fragTypeStubLayout*>(rage_DynamicCast(holder, 0, g_pgAssetBaseTypeDescriptor, g_fragTypeStubTypeDescriptor, 0));
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
     archetype->m_typeFlags = Manager()->m_typeFlags;
     archetype->m_includeFlags = Manager()->m_includeFlags;
@@ -308,7 +308,7 @@ static const fragTypeGroupLayout* FindGroup(const fragTypeLayout* type, const ch
 void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
     const char* name = phGuestPtr<const char>(type->m_pName);
     if (tuning->m_childCount != type->m_childCount || tuning->m_groupCount != type->m_groupCount) {
-        nop_8240E6D0("Tuning data for fragment type %s might be wrong, the hierarchy has changed.", name);
+        rage_DebugLog("Tuning data for fragment type %s might be wrong, the hierarchy has changed.", name);
     }
 
     float mass = 0.0f;
@@ -317,14 +317,14 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
         fragTypeGroupLayout* group = const_cast<fragTypeGroupLayout*>(GetGroup(type, i));
         const fragTypeGroupLayout* tuned = FindGroup(tuning, group->m_name, i - missingCount);
         if (tuned == nullptr) {
-            nop_8240E6D0("Couldn't find the group %s in the fragment tune file for %s", group->m_name, name);
+            rage_DebugLog("Couldn't find the group %s in the fragment tune file for %s", group->m_name, name);
             missingCount++;
             continue;
         }
         if (group->m_childCount != tuned->m_childCount) {
             // The original does not pass the two numbers.
-            nop_8240E6D0("Child count changed in group %s in fragment type %s, from %d to %d, could result in a mismatch",
-                         group->m_name, name);
+            rage_DebugLog("Child count changed in group %s in fragment type %s, from %d to %d, could result in a mismatch",
+                          group->m_name, name);
         }
         group->m_strength = tuned->m_strength;
         group->m_forceTransmissionScaleUp = tuned->m_forceTransmissionScaleUp;
@@ -357,9 +357,9 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
         archetype->m_invMass = 1.0f / mass;
     }
     memcpy(type->m_damping, tuning->m_damping, sizeof(type->m_damping));
-    if (type->m_pUnkChild != 0 && tuning->m_pUnkChild != 0) {
-        fragTypeChild_CopyTuning(phGuestPtr<fragTypeChildLayout>(type->m_pUnkChild),
-                                 phGuestPtr<const fragTypeChildLayout>(tuning->m_pUnkChild));
+    if (type->m_pWholeChild != 0 && tuning->m_pWholeChild != 0) {
+        fragTypeChild_CopyTuning(phGuestPtr<fragTypeChildLayout>(type->m_pWholeChild),
+                                 phGuestPtr<const fragTypeChildLayout>(tuning->m_pWholeChild));
     }
     type->m_minMoveForce = tuning->m_minMoveForce;
     type->m_becomeRope = tuning->m_becomeRope;
@@ -390,7 +390,7 @@ fragTypeLayout* fragType_LoadFiles(void* tokenizer, void* tuneTokenizer, const c
     strcpy(phGuestPtr<char>(ownName), name);
     type->m_pName = ownName;
     if (!fragType_Load(type, tokenizer, name, true)) {
-        nop_8240E6D0("Ascii load failed for fragment type %s.  Moving on to the next one", name);
+        rage_DebugLog("Ascii load failed for fragment type %s.  Moving on to the next one", name);
     }
     if (tuning != nullptr) {
         fragType_ApplyTuning(type, tuning);
@@ -425,12 +425,12 @@ fragTypeLayout* fragType_LoadByName(const char* name) {
                               tuneFolder != 0 ? phGuestPtr<const char>(tuneFolder) : "$/tune/types/fragments");
     fiStreamBuf* tuneStream = fiStreamBuf_OpenAll(&g_assetManager, tuneName, "tune", 1, true);
     g_assetManager.m_folderDepth--;
-    nop_8240E6D0("\x1b[34mRegenerating fragment type %s", folder);
+    rage_DebugLog("\x1b[34mRegenerating fragment type %s", folder);
     rage::fiAsciiTokenizer tokenizer;
     rage::fiAsciiTokenizer tuneTokenizer;
     tokenizer.Start("fragment.type", stream);
     if (tuneStream != nullptr) {
-        nop_8240E6D0("\x1b[34m...found tuning data %s", tuneName);
+        rage_DebugLog("\x1b[34m...found tuning data %s", tuneName);
         tuneTokenizer.Start(folder, tuneStream);
     }
 

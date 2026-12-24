@@ -106,7 +106,7 @@ bool LeavesRectangle(const vec3& move, const vec3* lower, const vec3* upper) {
 /** Position of the solver's target along X, as seen from the +Z side. */
 float MirroredX(const pcrSwingSolver* solver) {
     const float x = solver->m_targetPosition.x;
-    return MatchSlots()->m_unk40[solver->m_playerIndex] == 0 ? -x : x;
+    return MatchSlots()->m_bFarSide[solver->m_playerIndex] == 0 ? -x : x;
 }
 
 /** Row vector times matrix. */
@@ -153,7 +153,7 @@ bool IsStickForward(int32_t playerIndex) {
  * not. A sticky category passes once it was used for the current ball.
  */
 bool pcrActivationCategory_IsActive(int32_t playerIndex, int32_t category) {
-    if (MatchSlots()->m_controlModes[playerIndex] != 1)
+    if (MatchSlots()->m_controlModes[playerIndex] != gdGameData::CONTROL_HUMAN)
         return true;
     if (!g_ignoreActivationHistory && g_isCategorySticky[category]
         && g_categoryUsed[playerIndex][category])
@@ -242,7 +242,7 @@ void SwingPlan::Clear() {
     m_timeUntilStart = -1.0f;  // @ 0x825C5938
     m_score  = 0.0f;
     m_unk128 = 0.0f;
-    m_unk12C = 0.0f;
+    m_startDelay = 0.0f;
     m_anticipationFrame = -1;
     m_contactFrame      = -1;
     m_blendOutFrame     = -1;
@@ -262,7 +262,7 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
     m_timeUntilStart    = source.m_timeUntilStart;
     m_score             = source.m_score;
     m_unk128            = source.m_unk128;
-    m_unk12C            = source.m_unk12C;
+    m_startDelay        = source.m_startDelay;
     m_anticipationFrame = source.m_anticipationFrame;
     m_contactFrame      = source.m_contactFrame;
     m_blendOutFrame     = source.m_blendOutFrame;
@@ -282,7 +282,7 @@ void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
     ReadVector3FromNetwork(buffer, &m_contactPosition);
     for (vec3& row : m_matrix)
         ReadVector3FromNetwork(buffer, &row);
-    for (float* value : {&m_timeUntilStart, &m_score, &m_unk128, &m_unk12C})
+    for (float* value : {&m_timeUntilStart, &m_score, &m_unk128, &m_startDelay})
         buffer->ReadFloat(value);
     for (int16_t* frame : {&m_anticipationFrame, &m_contactFrame, &m_blendOutFrame, &m_blendEndFrame})
         buffer->ReadS16(frame);
@@ -299,7 +299,7 @@ void SwingPlan::WriteTo(rage::netBitBuffer* buffer) const {
         buffer->AppendFloat(vector->y);
         buffer->AppendFloat(vector->z);
     }
-    for (float value : {m_timeUntilStart, m_score, m_unk128, m_unk12C})
+    for (float value : {m_timeUntilStart, m_score, m_unk128, m_startDelay})
         buffer->AppendFloat(value);
     for (int16_t frame : {m_anticipationFrame, m_contactFrame, m_blendOutFrame, m_blendEndFrame})
         buffer->AppendSigned(frame, 16);
@@ -326,21 +326,21 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
 
     if (HasSnapshot() && !other->HasSnapshot())
         return true;
-    if (pongPlayer_IsLocoStateReady(self) && !pongPlayer_IsLocoStateReady(rival))
+    if (SwingPlan_CanHitBall(self) && !SwingPlan_CanHitBall(rival))
         return true;
-    if (pongPlayer_IsLocoStateReady(self) || pongPlayer_IsLocoStateReady(rival))
+    if (SwingPlan_CanHitBall(self) || SwingPlan_CanHitBall(rival))
         return false;
 
     const bool isAbort = m_flags & kAbort, otherIsAbort = other->m_flags & kAbort;
     if (isAbort != otherIsAbort)
         return isAbort;
 
-    const bool bounced      = m_snapshot.m_unk0A && !m_snapshot.m_unk08;
-    const bool otherBounced = other->m_snapshot.m_unk0A && !other->m_snapshot.m_unk08;
+    const bool bounced      = m_snapshot.m_isInReach && !m_snapshot.m_isTableBounce;
+    const bool otherBounced = other->m_snapshot.m_isInReach && !other->m_snapshot.m_isTableBounce;
     if (bounced != otherBounced)
         return bounced;
 
-    const bool isNear = m_flags & kUnk01, otherIsNear = other->m_flags & kUnk01;
+    const bool isNear = m_flags & kNear, otherIsNear = other->m_flags & kNear;
     if (isNear != otherIsNear)
         return isNear;
     if (!isNear)
@@ -450,7 +450,7 @@ int32_t BallPath_FindFirstBounced(gdBallPredictData* ball) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
         const pongLerpEntry& entry = ring.At(i);
-        if (entry.m_unk0A && !entry.m_unk08)
+        if (entry.m_isInReach && !entry.m_isTableBounce)
             return i;
     }
     return -1;
@@ -461,7 +461,7 @@ int32_t BallPath_FindEndOfBounced(gdBallPredictData* ball, int32_t first) {
     auto& ring = ball->m_queue.m_ring;
     for (int32_t i = first; i < ring.m_count; ++i) {
         const pongLerpEntry& entry = ring.At(i);
-        if (!(entry.m_unk0A && !entry.m_unk08))
+        if (!(entry.m_isInReach && !entry.m_isTableBounce))
             return i;
     }
     return -1;
@@ -688,7 +688,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
     if ((*swingFlags & 0x1) && set->m_specialty != 0 && set->m_bDisableIfSpecialtyFails
         && !set->MatchesSpecialty(swingFlags))
         return false;
-    if (m_unk178)
+    if (m_acceptsAnySet)
         return true;
     if (fromITZ && !set->m_bAllowFallbackFromITZ)
         return false;
@@ -700,7 +700,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
     if (set->m_bShortAndLow) {
         if (HasBallFlags1And4())
             return false;
-        const bool  isNearSide = MatchSlots()->m_unk40[m_playerIndex] == 0;
+        const bool  isNearSide = MatchSlots()->m_bFarSide[m_playerIndex] == 0;
         const float depth = isNearSide ? -m_targetPosition.z : m_targetPosition.z;
         const float x     = isNearSide ? -m_targetPosition.x : m_targetPosition.x;
         const bool  isBackhandLunge = set->m_hitZone == HIT_ZONE_BACKHAND_LUNGE;
@@ -716,23 +716,23 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         const atArray<pcrSwingData*>& swings = set->m_swings;
         if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND) {
             const float x = MirroredX(this);
-            float least = swings[0]->m_unk20;
+            float least = swings[0]->m_reachX;
             for (int i = 1; i < swings.GetCount(); ++i) {
-                if (swings[i]->m_unk20 < least)
-                    least = swings[i]->m_unk20;
+                if (swings[i]->m_reachX < least)
+                    least = swings[i]->m_reachX;
             }
             return least + x > TableDims()->m_extentX * 0.5f;
         }
         if (zone == HIT_ZONE_SIDE_OF_TABLE_BACKHAND) {
             const float x = MirroredX(this);
-            float greatest = swings[0]->m_unk20;
+            float greatest = swings[0]->m_reachX;
             for (int i = 1; i < swings.GetCount(); ++i) {
-                if (swings[i]->m_unk20 > greatest)
-                    greatest = swings[i]->m_unk20;
+                if (swings[i]->m_reachX > greatest)
+                    greatest = swings[i]->m_reachX;
             }
             return greatest + x < -(TableDims()->m_extentX * 0.5f);
         }
-        nop_8240E6D0("Unknown SOT swing set!  (Power Zone %d)", zone);
+        rage_DebugLog("Unknown SOT swing set!  (Power Zone %d)", zone);
     }
 
     if (!HasBallFlags1And4()) {
@@ -831,7 +831,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
     };
     const auto isAcceptable = [&] {
         return (!set->m_bShortAndLow && !set->m_bForwardLunge)
-            || pongPlayer_IsLocoStateReady(&candidate);
+            || SwingPlan_CanHitBall(&candidate);
     };
 
     bool found = false;
@@ -899,7 +899,7 @@ void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const p
         plan->m_contactFrame = contactFrame;
         plan->m_blendOutFrame = static_cast<int16_t>(blendOutFrame);
         plan->m_blendEndFrame = static_cast<int16_t>(clipFrames() + set->m_blendEndFrameDelta - 1);
-        plan->m_unk12C = strength;
+        plan->m_startDelay = strength;
 
         const float timeLeft = plan->m_snapshot.m_time - MatchTime();
         plan->m_timeUntilStart = -__builtin_fmaf(static_cast<float>(start), kFrameTime, -timeLeft) - strength;
@@ -913,12 +913,12 @@ void pcrSwingSolver::FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const p
                                                                    : set->m_farMaxStartToContactTime);
     plan->m_hitZone = static_cast<uint8_t>(set->m_hitZone);
     if (distanceSquared < limit)
-        plan->m_flags |= SwingPlan::kUnk01;
+        plan->m_flags |= SwingPlan::kNear;
     else
-        plan->m_flags &= ~SwingPlan::kUnk01;
+        plan->m_flags &= ~SwingPlan::kNear;
     plan->m_score = distanceSquared;
 
-    if (pongPlayer_IsLocoStateReady(plan) || set->m_entryPose == 1) {
+    if (SwingPlan_CanHitBall(plan) || set->m_entryPose == 1) {
         plan->m_entryPose = static_cast<uint8_t>(set->m_entryPose);
         return;
     }
@@ -987,7 +987,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
                 candidate.m_flags &= ~SwingPlan::kSpecialty;
 
             if (planned) {
-                if (pongPlayer_IsLocoStateReady(&candidate))
+                if (SwingPlan_CanHitBall(&candidate))
                     g_categoryUsed[m_playerIndex][set->m_activationCategory] = 1;
                 if (candidate.IsBetterThan(&m_plan)) {
                     m_plan.CopyFrom(candidate);
@@ -997,7 +997,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
         }
 
         const bool canReach = found
-            && ((m_plan.m_flags & SwingPlan::kUnk01) || m_plan.m_timeUntilStart >= 0.0f);
+            && ((m_plan.m_flags & SwingPlan::kNear) || m_plan.m_timeUntilStart >= 0.0f);
         if (!canReach) {
             for (int i = 0; i < m_missSets.GetCount(); ++i) {
                 const pcrSwingMissSet* misses = m_missSets[i];
@@ -1021,7 +1021,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
             ? static_cast<float>(m_plan.m_contactFrame) * kFrameTime / duration : 0.0f;
     }
 
-    if (pongPlayer_IsLocoStateReady(&m_plan)) {
+    if (SwingPlan_CanHitBall(&m_plan)) {
         alignas(16) vec3 contact[4];
         SwingPlan_GetContactMatrix(contact, &m_plan);
         if (m_targetPosition.z < 0.0f) {

@@ -19,7 +19,7 @@
 #include "game/network/pong_remote_player.hpp"
 
 extern "C" {
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern float g_ballHitTime;                   // @ 0x8260657C
 }
@@ -34,14 +34,12 @@ using pongnet::kEvent80;
 namespace {
 
 // Game events, named after the debug output or by what the messages do.
-constexpr int msgBall_kBouncePaddleA = 3;
-constexpr int msgBall_kBouncePaddleB = 4;
 
 // A hit that is off by more than this many tolerances is a bad prediction.
 constexpr float kToleranceFactor = 1.05f;   // @ 0x82079B74
 
 void PostBouncePaddle(int playerIndex) {
-    PostEvent(playerIndex == 0 ? msgBall_kBouncePaddleA : msgBall_kBouncePaddleB, kEvent40 | kEvent80);
+    PostEvent(playerIndex == 0 ? msgBall::kBouncePaddleA : msgBall::kBouncePaddleB, kEvent40 | kEvent80);
 }
 
 const char* PaddleName(int playerIndex) {
@@ -72,8 +70,8 @@ vec3& AsVec3(PlayerMovementMessage::Vector& vector) {
     return reinterpret_cast<vec3&>(vector);
 }
 
-pongPlayerState* GetPlayerState(pongPlayer* player) {
-    return static_cast<pongPlayerState*>(pongnet::GetCreature(player)->m_animBlock);
+pongBlender* GetPlayerState(pongPlayer* player) {
+    return static_cast<pongBlender*>(pongnet::GetCreature(player)->m_blender);
 }
 
 bool IsCreatureState3Active(pongPlayer* player) {
@@ -106,7 +104,7 @@ void HitDataMessage::Write(Buffer& buffer) {
 
 /** HitDataMessage::Print @ 0x823B5C40 | size: 0x60 */
 void HitDataMessage::Print() {
-    nop_8240E6D0("Estimated Hit Time = %s", pongnet::FormatTime(m_estimatedHitTime));
+    rage_DebugLog("Estimated Hit Time = %s", pongnet::FormatTime(m_estimatedHitTime));
     m_hit.Print();
 }
 
@@ -133,38 +131,38 @@ void HitDataMessage::Set(uint8_t playerIndex) {
 bool HitDataMessage::CanUse() const {
     const int gameCount = pongnet::MatchGameCount();
     if (gameCount != m_hit.GameCount()) {
-        nop_8240E6D0("rejecting hit data message:\ngame number <message(%d), game(%d)>",
-                     m_hit.GameCount(), gameCount);
+        rage_DebugLog("rejecting hit data message:\ngame number <message(%d), game(%d)>",
+                      m_hit.GameCount(), gameCount);
         return false;
     }
     const int servesThisGame = pongnet::MatchServesThisGame();
     if (servesThisGame != m_hit.ServesThisGame()) {
-        nop_8240E6D0("rejecting BallHitMessage:\n"
-                     "total serves this game <message(%d), game(%d)>",
-                     m_hit.ServesThisGame(), servesThisGame);
+        rage_DebugLog("rejecting BallHitMessage:\n"
+                      "total serves this game <message(%d), game(%d)>",
+                      m_hit.ServesThisGame(), servesThisGame);
         return false;
     }
 
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const netBallHitData& known = pongnet::PlayerHitRecord(player).m_hit;
     if (known.RallyCount() > m_hit.RallyCount()) {
-        nop_8240E6D0("rejecting hit data message:\nrally count <message(%d), game(%d)>",
-                     m_hit.RallyCount(), known.RallyCount());
+        rage_DebugLog("rejecting hit data message:\nrally count <message(%d), game(%d)>",
+                      m_hit.RallyCount(), known.RallyCount());
         return false;
     }
     if (known.RallyCount() == m_hit.RallyCount()) {
         if (known.UpdateCount() >= m_hit.UpdateCount()) {
-            nop_8240E6D0("rejecting hit data message:\n"
-                         "update count out of order <message(%d), game(%d)>",
-                         m_hit.UpdateCount(), known.UpdateCount());
+            rage_DebugLog("rejecting hit data message:\n"
+                          "update count out of order <message(%d), game(%d)>",
+                          m_hit.UpdateCount(), known.UpdateCount());
             return false;
         }
     } else if (m_hit.RallyCount() - known.RallyCount() == 1) {
-        nop_8240E6D0("rally counts only differ by 1:\n<message(%d), game(%d)>",
-                     m_hit.UpdateCount(), known.UpdateCount());
+        rage_DebugLog("rally counts only differ by 1:\n<message(%d), game(%d)>",
+                      m_hit.UpdateCount(), known.UpdateCount());
     }
-    nop_8240E6D0("Can Use Rally Message games %d, rally count %d update %d",
-                 m_hit.GameCount(), m_hit.RallyCount(), m_hit.UpdateCount());
+    rage_DebugLog("Can Use Rally Message games %d, rally count %d update %d",
+                  m_hit.GameCount(), m_hit.RallyCount(), m_hit.UpdateCount());
     return true;
 }
 
@@ -179,7 +177,7 @@ void HitDataMessage::Use() {
         if (!m_hit.IsServe()) {
             PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEvent40);
         }
-        record.m_unk100 = 2;
+        record.m_swingState = 2;
     } else if (m_hit.UpdateCount() > 0 && !m_hit.IsServe()) {
         PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEvent40);
     }
@@ -209,16 +207,16 @@ void HitMessage::Use() {
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const int playerIndex = pongnet::PlayerIndex(player);
     if (pongnet::HasPendingHit(playerIndex)) {
-        nop_8240E6D0("PONGNET.GetNetBallHitManager().BallAlreadyHit() %s %d", ".\\message.cpp", 683);
+        rage_DebugLog("PONGNET.GetNetBallHitManager().BallAlreadyHit() %s %d", ".\\message.cpp", 683);
         return;
     }
 
     pongnet::NetTimerBase* clock = pongnet::GetClock();
-    const float expectedTime = pongnet::HitTimingOf(player).m_unk15E8;   // -1 if not set
+    const float expectedTime = pongnet::HitTimingOf(player).m_expectedHitTime;  // -1 if not set
     if (expectedTime != -1.0f) {
         const float late = expectedTime - clock->GetTime();
-        nop_8240E6D0("received BallHitMessage (which means we are late), "
-                     "using message now, %f(s) late", late);
+        rage_DebugLog("received BallHitMessage (which means we are late), "
+                      "using message now, %f(s) late", late);
         g_ballHitTime = late;
     } else {
         const float now = clock->GetTime();
@@ -232,8 +230,8 @@ void HitMessage::Use() {
             char nowText[64];
             pongnet::FormatTime(hitTimeText, hitTime);
             pongnet::FormatTime(nowText, now);
-            nop_8240E6D0("Avg Time (%s) not elapsed yet (%s), reinserting HitMessage",
-                         hitTimeText, nowText);
+            rage_DebugLog("Avg Time (%s) not elapsed yet (%s), reinserting HitMessage",
+                          hitTimeText, nowText);
             HitMessage* copy = Allocate();
             copy->Set(m_playerIndex, pongnet::GetHitTimeTolerance() * 2.0f + now);
             pongnet::GetClock()->Add(copy);
@@ -245,12 +243,12 @@ void HitMessage::Use() {
             g_ballHitTime = 0.0f;
         } else {
             if (std::fabs(difference) >= 1.0f) {
-                nop_8240E6D0("Really bad prediction %f(s)", difference);
+                rage_DebugLog("Really bad prediction %f(s)", difference);
             }
             g_ballHitTime = difference;
         }
     }
-    nop_8240E6D0("sending msgBall::kBouncePaddle%s from %s", PaddleName(playerIndex), "HitMessage::Use");
+    rage_DebugLog("sending msgBall::kBouncePaddle%s from %s", PaddleName(playerIndex), "HitMessage::Use");
     PostBouncePaddle(playerIndex);
 }
 
@@ -286,22 +284,22 @@ void BallHitMessage::Set(uint8_t playerIndex, float time) {
 bool BallHitMessage::CanUse() const {
     const int gameCount = pongnet::MatchGameCount();
     if (gameCount != m_gameCount) {
-        nop_8240E6D0("rejecting BallHitMessage:\ngame number <message(%d), game(%d)>",
-                     m_gameCount, gameCount);
+        rage_DebugLog("rejecting BallHitMessage:\ngame number <message(%d), game(%d)>",
+                      m_gameCount, gameCount);
         return false;
     }
     const int servesThisGame = pongnet::MatchServesThisGame();
     if (servesThisGame != m_servesThisGame) {
-        nop_8240E6D0("rejecting BallHitMessage:\n"
-                     "total serves this game <message(%d), game(%d)>",
-                     m_servesThisGame, servesThisGame);
+        rage_DebugLog("rejecting BallHitMessage:\n"
+                      "total serves this game <message(%d), game(%d)>",
+                      m_servesThisGame, servesThisGame);
         return false;
     }
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     const uint16_t knownRallyCount = pongnet::PlayerHitRecord(player).m_hit.RallyCount();
     if (knownRallyCount > m_rallyCount) {
-        nop_8240E6D0("rejecting BallHitMessage:\nrally count <message(%d), game(%d)>",
-                     m_rallyCount, knownRallyCount);
+        rage_DebugLog("rejecting BallHitMessage:\nrally count <message(%d), game(%d)>",
+                      m_rallyCount, knownRallyCount);
         return false;
     }
     return true;
@@ -311,7 +309,7 @@ bool BallHitMessage::CanUse() const {
 void BallHitMessage::Use() {
     const int playerIndex = pongnet::PlayerIndex(pongnet::FindPlayer(m_playerIndex));
     g_ballHitTime = 0.0f;
-    nop_8240E6D0("sending msgBall::kBouncePaddle from %s", "BallHitMessage::Use");
+    rage_DebugLog("sending msgBall::kBouncePaddle from %s", "BallHitMessage::Use");
     PostBouncePaddle(playerIndex);
 }
 
@@ -345,7 +343,7 @@ void SpectatorBallHitMessage::Use() {
     if (!m_hit.IsServe()) {
         PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEvent40);
         PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEvent40);
-        record.m_unk100 = 2;
+        record.m_swingState = 2;
     }
 
     const float late = pongnet::GetClock()->GetTime() - m_time;
@@ -353,12 +351,12 @@ void SpectatorBallHitMessage::Use() {
         g_ballHitTime = 0.0f;
     } else {
         if (std::fabs(late) >= 1.0f) {
-            nop_8240E6D0("message arrived late %f(s)", late);
+            rage_DebugLog("message arrived late %f(s)", late);
         }
         g_ballHitTime = late;
     }
-    nop_8240E6D0("sending msgBall::kBouncePaddle%s from %s", PaddleName(playerIndex),
-                 "SpectatorBallHitMessage::Use");
+    rage_DebugLog("sending msgBall::kBouncePaddle%s from %s", PaddleName(playerIndex),
+                  "SpectatorBallHitMessage::Use");
     PostBouncePaddle(playerIndex);
 }
 
@@ -366,7 +364,7 @@ void SpectatorBallHitMessage::Use() {
 
 /** ServeUnlockMessage::Print @ 0x823B6C90 | size: 0x3C */
 void ServeUnlockMessage::Print() {
-    nop_8240E6D0("unlocking serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("unlocking serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 }
 
 /** ServeUnlockMessage::Use @ 0x823B6CD0 | size: 0x54 */
@@ -380,18 +378,18 @@ void ServeUnlockMessage::Use() {
 /** RemoteServeReadyMessage::Read @ 0x823B6ED8 | size: 0x48 */
 void RemoteServeReadyMessage::Read(Buffer& buffer) {
     PlayerTimedMessage::Read(buffer);
-    buffer.ReadU16(&m_unk0C, 16);
+    buffer.ReadU16(&m_pingMs, 16);
 }
 
 /** RemoteServeReadyMessage::Write @ 0x823B6F20 | size: 0x60 */
 void RemoteServeReadyMessage::Write(Buffer& buffer) {
     PlayerTimedMessage::Write(buffer);
-    buffer.AppendUnsigned(m_unk0C, 16);
+    buffer.AppendUnsigned(m_pingMs, 16);
 }
 
 /** RemoteServeReadyMessage::Print @ 0x823B6E98 | size: 0x3C */
 void RemoteServeReadyMessage::Print() {
-    nop_8240E6D0("Remote Player Is Ready To Serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
+    rage_DebugLog("Remote Player Is Ready To Serve %s", pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
 }
 
 /** RemoteServeReadyMessage::Set @ 0x823B6E50 | size: 0x48 */
@@ -483,7 +481,7 @@ void ServeStartedMessage::Read(Buffer& buffer) {
     buffer.ReadFloat(&m_endPositionX);
     buffer.ReadFloat(&m_endPositionZ);
     buffer.ReadU8(&m_playerIndex, 8);
-    buffer.ReadU8(&m_unkE1, 8);
+    buffer.ReadU8(&m_isInnerIdle, 8);
     buffer.ReadU8(&m_transformIndex, 8);
 }
 
@@ -496,7 +494,7 @@ void ServeStartedMessage::Write(Buffer& buffer) {
     buffer.AppendFloat(m_endPositionX);
     buffer.AppendFloat(m_endPositionZ);
     buffer.AppendUnsigned(m_playerIndex, 8);
-    buffer.AppendUnsigned(m_unkE1, 8);
+    buffer.AppendUnsigned(m_isInnerIdle, 8);
     buffer.AppendUnsigned(m_transformIndex, 8);
 }
 
@@ -505,7 +503,7 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
     pongPlayer* player = pongnet::FindPlayer(playerIndex);
     if (pongnet::PlayerRemoteFlag(player) == 1) {
-        nop_8240E6D0("RemotePlayer cannot send ServeStartedMessage");
+        rage_DebugLog("RemotePlayer cannot send ServeStartedMessage");
     }
     m_hit = pongnet::PlayerHitRecord(player).m_hit;
     m_time = pongnet::GetFrameTime();
@@ -517,29 +515,29 @@ void ServeStartedMessage::Set(uint8_t playerIndex) {
     m_endPositionX = endPosition.x;
     m_endPositionZ = endPosition.z;
 
-    m_unkE1 = IsCreatureState3Active(player) ? 1 : 0;
-    m_transformIndex = static_cast<uint8_t>(GetPlayerState(player)->m_pRecoveryState->m_transformIndex);
+    m_isInnerIdle = IsCreatureState3Active(player) ? 1 : 0;
+    m_transformIndex = static_cast<uint8_t>(GetPlayerState(player)->m_pServeBlender->m_blend);
 }
 
 /** ServeStartedMessage::Use @ 0x823B9100 | size: 0x190 */
 void ServeStartedMessage::Use() {
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (pongnet::PlayerRemoteFlag(player) == 0) {
-        nop_8240E6D0("RemotePlayer cannot send ServeStartedMessage");
+        rage_DebugLog("RemotePlayer cannot send ServeStartedMessage");
     }
     pongnet::PlayerHitRecord(player).SetHit(m_hit);
 
-    GetPlayerState(player)->m_pRecoveryState->m_transformIndex = m_transformIndex;
+    GetPlayerState(player)->m_pServeBlender->m_blend = m_transformIndex;
 
     // Both positions get the height of the player.
     const float height = pongnet::PlayerPosition(player)[1];
     alignas(16) const vec3 position = {m_positionX, height, m_positionZ, 0.0f};
     alignas(16) const vec3 secondPosition = {m_endPositionX, height, m_endPositionZ, 0.0f};
     pongPlayer_StartRemoteServe(player, m_time, position, secondPosition);
-    GetRemotePlayer(player)->m_unk168 = m_unkE1 == 0;
+    GetRemotePlayer(player)->m_unk168 = m_isInnerIdle == 0;
 
     const int target = EventPlayer(pongnet::PlayerIndex(player)) | kEvent40;
-    if (IsCreatureState3Active(player) && m_unkE1 != 0) {
+    if (IsCreatureState3Active(player) && m_isInnerIdle != 0) {
         PostEvent(msgNet::kServeStartedResponse, target);
     }
     PostEvent(msgNet::kServeStartReceived, target);
@@ -572,8 +570,8 @@ void ServeFaultMessage::Set(uint8_t eventArgument) {
 void ServeFaultMessage::Use() {
     const int servesThisGame = pongnet::MatchServesThisGame();
     if (m_servesThisGame != servesThisGame) {
-        nop_8240E6D0("ignoring ServeFaultMessage game(%d) message(%d)",
-                     servesThisGame, m_servesThisGame);
+        rage_DebugLog("ignoring ServeFaultMessage game(%d) message(%d)",
+                      servesThisGame, m_servesThisGame);
         return;
     }
     PostEvent(msgGame::kServeFault, pongnet::EventTargetUnlessState8(), static_cast<int32_t>(m_eventArgument));
@@ -606,8 +604,8 @@ void ServeLetMessage::Set(int8_t playerIndex) {
 void ServeLetMessage::Use() {
     const int servesThisGame = pongnet::MatchServesThisGame();
     if (m_servesThisGame != servesThisGame) {
-        nop_8240E6D0("ignoring ServeLetMessage game(%d) message(%d)",
-                     servesThisGame, m_servesThisGame);
+        rage_DebugLog("ignoring ServeLetMessage game(%d) message(%d)",
+                      servesThisGame, m_servesThisGame);
         return;
     }
     PostEvent(msgGame::kServeLet, EventPlayer(m_playerIndex));
@@ -647,16 +645,16 @@ void PlayerMovementMessage::Read(Buffer& buffer) {
     m_position.x = ReadFloatIf(buffer, (present & 1) != 0);
     m_position.y = 0.0f;
     m_position.z = ReadFloatIf(buffer, (present & 2) != 0);
-    m_unk20.x = ReadFloatIf(buffer, (present & 4) != 0);
-    m_unk20.y = 0.0f;
-    m_unk20.z = ReadFloatIf(buffer, (present & 8) != 0);
-    m_unk31 = ReadBit(buffer);
+    m_input.x = ReadFloatIf(buffer, (present & 4) != 0);
+    m_input.y = 0.0f;
+    m_input.z = ReadFloatIf(buffer, (present & 8) != 0);
+    m_placesMarker = ReadBit(buffer);
 }
 
 /** PlayerMovementMessage::Write @ 0x823B8240 | size: 0x118 */
 void PlayerMovementMessage::Write(Buffer& buffer) {
     const uint32_t present = (m_position.x != 0.0f ? 1 : 0) | (m_position.z != 0.0f ? 2 : 0) |
-                             (m_unk20.x != 0.0f ? 4 : 0) | (m_unk20.z != 0.0f ? 8 : 0);
+                             (m_input.x != 0.0f ? 4 : 0) | (m_input.z != 0.0f ? 8 : 0);
     buffer.AppendUnsigned(present, 4);
     buffer.AppendUnsigned(m_playerIndex, 1);
     if (present & 1) {
@@ -666,12 +664,12 @@ void PlayerMovementMessage::Write(Buffer& buffer) {
         buffer.AppendFloat(m_position.z);
     }
     if (present & 4) {
-        buffer.AppendFloat(m_unk20.x);
+        buffer.AppendFloat(m_input.x);
     }
     if (present & 8) {
-        buffer.AppendFloat(m_unk20.z);
+        buffer.AppendFloat(m_input.z);
     }
-    buffer.AppendBool(m_unk31);
+    buffer.AppendBool(m_placesMarker);
 }
 
 /** PlayerMovementMessage::Set @ 0x823B8020 | size: 0xF0 */
@@ -680,19 +678,19 @@ void PlayerMovementMessage::Set(uint8_t playerIndex) {
     const pongCreature* creature = pongnet::GetCreature(pongnet::FindPlayer(playerIndex));
     const float* position = creature->m_instance->Position();
     m_position = {position[0], position[1], position[2]};
-    m_unk20 = {creature->m_mover->m_inputX, 0.0f, creature->m_mover->m_inputZ};
-    m_unk31 = pongnet::GetMatchLogicState() == 5;
+    m_input = {creature->m_mover->m_inputX, 0.0f, creature->m_mover->m_inputZ};
+    m_placesMarker = pongnet::GetMatchLogicState() == 5;
 }
 
 /** PlayerMovementMessage::Use @ 0x823B8358 | size: 0x90 */
 void PlayerMovementMessage::Use() {
     if (IsFlagIgnored()) {
-        m_unk31 = false;
+        m_placesMarker = false;
     }
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (player != nullptr) {
         m_position.y = pongnet::PlayerPosition(player)[1];
-        pongPlayer_MoveRemotePlayer(player, AsVec3(m_position), AsVec3(m_unk20), m_unk31);
+        pongPlayer_MoveRemotePlayer(player, AsVec3(m_position), AsVec3(m_input), m_placesMarker);
     }
 }
 
@@ -706,7 +704,7 @@ void PlayerStopMessage::Read(Buffer& buffer) {
     m_position.x = ReadFloatIf(buffer, (present & 1) != 0);
     m_position.y = 0.0f;
     m_position.z = ReadFloatIf(buffer, (present & 2) != 0);
-    m_unk21 = ReadBit(buffer);
+    m_placesMarker = ReadBit(buffer);
 }
 
 /** PlayerStopMessage::Write @ 0x823B85A8 | size: 0xB0 */
@@ -721,18 +719,18 @@ void PlayerStopMessage::Write(Buffer& buffer) {
     if (hasZ) {
         buffer.AppendFloat(m_position.z);
     }
-    buffer.AppendBool(m_unk21);
+    buffer.AppendBool(m_placesMarker);
 }
 
 /** PlayerStopMessage::Use @ 0x823B8658 | size: 0x8C */
 void PlayerStopMessage::Use() {
     if (IsFlagIgnored()) {
-        m_unk21 = false;
+        m_placesMarker = false;
     }
     pongPlayer* player = pongnet::FindPlayer(m_playerIndex);
     if (player != nullptr) {
         m_position.y = pongnet::PlayerPosition(player)[1];
-        player->SendServeOrMovementMessage(&AsVec3(m_position), m_unk21);
+        player->HandlePlayerStop(&AsVec3(m_position), m_placesMarker);
     }
 }
 

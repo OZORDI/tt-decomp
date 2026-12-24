@@ -23,7 +23,7 @@ static uint32_t AllocateShorts(uint32_t count) {
 void phPolytree_Configure(phPolytree* tree, int indexCount, int maxHeight, int maxPerCell, float maxDuplication) {
     tree->m_indexCount = indexCount;
     if (indexCount < 0) {
-        nop_8240E6D0("phPolytree:Configure - default max polygons only allowed in tools (__TOOL)");
+        rage_DebugLog("phPolytree:Configure - default max polygons only allowed in tools (__TOOL)");
     } else {
         tree->m_pIndices = AllocateShorts(static_cast<uint32_t>(indexCount));
     }
@@ -75,8 +75,8 @@ void phOctree::ListVertices(const phPolytree* tree, int vertexCount) {
 // ── Segments ────────────────────────────────────────────────────────────────
 
 /** @ 0x822994A8 | size: 0x498 */
-bool phOctree::TestSegment(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
-    return Code::TestSegment(tree, segment, hit, maxT);
+bool phOctree::TestProbe(const phPolytree* tree, const phSegment* segment, phSegmentHit* hit, float maxT) {
+    return Code::TestProbe(tree, segment, hit, maxT);
 }
 
 /** @ 0x82299940 | size: 0x280 */

@@ -9,7 +9,7 @@
 #include <initializer_list>
 #include <new>
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 // ── Match ───────────────────────────────────────────────────────────────────
 
@@ -240,19 +240,19 @@ void netRoundRobinData::SetResult(int match, int player, const int32_t* points, 
 
 /** netRoundRobinData::SetWinner @ 0x822106A8 | size: 0xB8 */
 void netRoundRobinData::SetWinner(int match, int player, const int32_t* points, int /*pointCount*/, int32_t gamesWon) {
-    nop_8240E6D0("match %s winner = %d", m_matches[match].m_label, player);
+    rage_DebugLog("match %s winner = %d", m_matches[match].m_label, player);
     SetResult(match, player, points, gamesWon, kWon);
 }
 
 /** netRoundRobinData::SetLoser @ 0x82210760 | size: 0xB8 */
 void netRoundRobinData::SetLoser(int match, int player, const int32_t* points, int /*pointCount*/, int32_t gamesWon) {
-    nop_8240E6D0("match %s loser = %d", m_matches[match].m_label, player);
+    rage_DebugLog("match %s loser = %d", m_matches[match].m_label, player);
     SetResult(match, player, points, gamesWon, kLost);
 }
 
 /** netRoundRobinData::SetTied @ 0x82210818 | size: 0xB8 */
 void netRoundRobinData::SetTied(int match, int player, const int32_t* points, int /*pointCount*/, int32_t gamesWon) {
-    nop_8240E6D0("match %s tied = %d", m_matches[match].m_label, player);
+    rage_DebugLog("match %s tied = %d", m_matches[match].m_label, player);
     SetResult(match, player, points, gamesWon, kTied);
 }
 
@@ -297,7 +297,7 @@ bool netRoundRobinData::IsRoundFinished() const {
 /** netRoundRobinData::AdvanceRound @ 0x82210AF0 | size: 0x108 */
 bool netRoundRobinData::AdvanceRound() {
     if (!IsRoundFinished()) {
-        nop_8240E6D0("Tried to advance to next round before round %d was complete!", m_round);
+        rage_DebugLog("Tried to advance to next round before round %d was complete!", m_round);
         return false;
     }
     if (!m_isRoundCounted) {

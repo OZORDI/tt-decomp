@@ -22,16 +22,16 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
 static constexpr float kZero               = 0.0f;   // @ 0x8202D110
 
 /**
- * pongPlayer_IsLocoStateReady @ 0x820D6AA0 | size: 0xEC
+ * SwingPlan_CanHitBall @ 0x820D6AA0 | size: 0xEC (was pongPlayer_IsLocoStateReady)
  *
- * True when all of these hold:
- *   - the float at +0x80 is above zero
- *   - bit 0 of the flags at +0x138 is set, and bits 2 and 3 are both clear
- *   - the float at +0x120 is not negative
- *   - the byte at +0x8A is non-zero and the byte at +0x88 is zero
+ * True when the plan hits the ball:
+ *   - it has a ball at contact, whose time (+0x80) is above zero
+ *   - it is near enough (kNear) and neither a miss nor an abort
+ *   - the swing need not have started yet (m_timeUntilStart, +0x120)
+ *   - of that ball the byte +0x8A is non-zero and the byte +0x88 is zero
  * NaN in either float gives false.
  */
-bool pongPlayer_IsLocoStateReady(void* locoState) {
+bool SwingPlan_CanHitBall(void* locoState) {
     const auto* bytes = static_cast<const uint8_t*>(locoState);
     const uint8_t flags = bytes[0x138];
 
@@ -49,13 +49,13 @@ static const vec3& PositionOf(const pongCreature* creature) {
 }
 
 /**
- * pongPlayer_GetRacketPosition @ 0x820CAB48 | size: 0x130
+ * pongMover_GetStopPosition @ 0x820CAB48 | size: 0x130 (was pongPlayer_GetRacketPosition)
  *
- * Position of the creature that a mover belongs to, clamped to the player's
- * side of the court. Without a locomotion controller, adds the way that the
- * mover needs to stop.
+ * Position of the creature of the mover, clamped to the player's side of the
+ * court. Without a locomotion controller, adds the way it needs to stop, from
+ * the velocity of the mover at +0x30/+0x34.
  */
-void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound) {
+void pongMover_GetStopPosition(vec3* out, void* physicsBound) {
     const pongMover* const mover = static_cast<const pongMover*>(physicsBound);
     const pongLocomotionController* const locomotion = pongMover_GetLocomotion(mover);
 

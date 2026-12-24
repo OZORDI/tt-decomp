@@ -12,7 +12,7 @@
 
 #include "hud_internal.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -56,7 +56,7 @@ void hudList::OnEnter() {
     m_bClosing = false;
     m_bClosed = false;
     if (m_visibleLines > kMaxLines) {
-        rage_debugLog("%d lines in the flash file, but code only supports up to %d", m_visibleLines, kMaxLines);
+        rage_DebugLog("%d lines in the flash file, but code only supports up to %d", m_visibleLines, kMaxLines);
     }
 
     if (m_bLoadTexts) {

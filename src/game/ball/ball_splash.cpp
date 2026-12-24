@@ -32,7 +32,7 @@ extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its fo
 extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
 extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
-extern "C" void nop_8240E6D0(const char* format, ...);                                  // @ 0x8240E6D0
+extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxBallSplashLook g_ballSplashLooks[fxBallSplash2D::kMarkCount];    // @ 0x82630730
 
@@ -127,7 +127,7 @@ void fxBallSplash2D::LoadTuning() {
     for (int i = 0; i < kMarkCount; ++i)
         g_ballSplashLooks[i].RegisterFields(parser.AddParser(kLookNames[i]));
     if (!parser.Load("ballsplash", "fx"))
-        nop_8240E6D0("Cannot load ball splash tuning file ballsplash.fx!");
+        rage_DebugLog("Cannot load ball splash tuning file ballsplash.fx!");
 
     PushTextureFolder();
     for (int i = 0; i < kMarkCount; ++i) {
@@ -143,7 +143,7 @@ void fxBallShadow::LoadTuning() {
     parser.AddValue(9, "Color", s_shadowColor);
     parser.AddValue(6, "Scale", &s_shadowScale);
     if (!parser.Load("ballshadow", "fx"))
-        nop_8240E6D0("Cannot load ball shadow tuning file ballshadow.fx!");
+        rage_DebugLog("Cannot load ball shadow tuning file ballshadow.fx!");
     if (s_pShadowTexture == nullptr) {
         PushTextureFolder();
         s_pShadowTexture = LoadTexture("ballshadow");

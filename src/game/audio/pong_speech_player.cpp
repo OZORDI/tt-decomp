@@ -12,6 +12,7 @@
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/pong_message_ids.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
@@ -67,7 +68,7 @@ pongSpeechPlayer::pongSpeechPlayer()
     for (rage::audControl*& pControl : m_apEmoteControls) {
         pControl = new rage::audControl;
         audControl_SetGroup(pControl, GetManager()->m_pEmoteGroup);
-        pControl->m_unk38 = 1;
+        pControl->m_panTable = 1;
     }
     PlaceFans();
 }
@@ -199,19 +200,16 @@ void pongSpeechPlayer::CalloutBoredom(int32_t position, int32_t cue) {
  * Sends a message, which later leads to Heckle. In network games only one side chooses the cue.
  */
 bool pongSpeechPlayer::RequestHeckle(int32_t player) {
-    constexpr int kMessageHeckle = 0x180B;
-    constexpr int kMessageNetHeckle = 0x180C;
-    constexpr int kMessageSendToPeers = 0x383D;
 
     if (!CanHeckle(player)) {
         return false;
     }
     if (!g_pGameData->IsOnlineMatch()) {
-        PostGameMessage(kMessageHeckle, 0x80, 0, nullptr);
-    } else if (GetAudioMatch()->m_unk14D) {
+        PostGameMessage(msgAudio::kHeckleCallout, 0x80, 0, nullptr);
+    } else if (GetAudioMatch()->m_bHost) {
         const int32_t position = m_hecklePositions.Next();
         const int32_t cue = m_heckleCues.Next();
-        PostGameMessagef(kMessageSendToPeers, 0xC0, "iii", kMessageNetHeckle, position, cue);
+        PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetHeckleCallout, position, cue);
     }
     return true;
 }
@@ -236,7 +234,8 @@ bool pongSpeechPlayer::CanHeckle(int32_t player) const {
 
     const int32_t setting = pMatch->m_pointsSetting;
     const bool isLeadLarge = lead >= tuning.m_heckleLeads[setting >= 0 && setting <= 2 ? setting : 3];
-    return pMatch->m_controlModes[0] == 1 && pMatch->m_controlModes[1] == 1 && isLeadLarge && isBehind && isChosen;
+    return pMatch->m_controlModes[0] == gdGameData::CONTROL_HUMAN
+        && pMatch->m_controlModes[1] == gdGameData::CONTROL_HUMAN && isLeadLarge && isBehind && isChosen;
 }
 
 /** pongSpeechPlayer::Heckle @ 0x821C41B8 | size: 0xA4 — -1 stands for a random number. */
@@ -332,7 +331,6 @@ void pongSpeechPlayer::DoEmoteSpeech(int32_t player, const char* pCue, uint32_t 
 
 /** pongSpeechPlayer::Update @ 0x821C46E8 | size: 0x28C */
 void pongSpeechPlayer::Update() {
-    constexpr int kMessageCallout = 0x180D;
 
     for (int32_t i = 0; i < 2; ++i) {
         if (m_apSwingControls[i]->IsActive()) {
@@ -361,7 +359,7 @@ void pongSpeechPlayer::Update() {
     if (m_calloutMessageDelay > 0.0f) {
         m_calloutMessageDelay -= g_audRealFrameTime;
         if (m_calloutMessageDelay <= 0.0f) {
-            PostGameMessagef(kMessageCallout, 0x80, "fff", m_calloutPosition.x, m_calloutPosition.y,
+            PostGameMessagef(msgAudio::kIKFanCallout, 0x80, "fff", m_calloutPosition.x, m_calloutPosition.y,
                              m_calloutPosition.z);
         }
     }

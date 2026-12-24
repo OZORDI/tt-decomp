@@ -6,7 +6,7 @@
 
 #include "rage/network/sn_session.hpp"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 
@@ -203,14 +203,14 @@ bool snJoinMachine::SendJoinRequest() {
     m_pGamer = event.m_pGamer;
     m_gamerId = event.m_pGamer->GetId();
     if (!m_pSession->AddLocalGamer(m_pGamer)) {
-        nop_8240E6D0("Error adding gamer:%s to session", m_pGamer->GetName());
+        rage_DebugLog("Error adding gamer:%s to session", m_pGamer->GetName());
         return false;
     }
 
     snJoinRequest request;
     request.m_info.Set(m_pGamer->GetId(), m_pSession->GetNonce(), event.m_pGamer->GetAddress(), event.m_slotType,
                        &event.m_data);
-    request.m_unkB0 = event.m_unk7C;
+    request.m_includesPrivate = event.m_includesPrivate;
 
     snConnectionManager& connections = m_pSession->GetConnections();
     const rlPeerAddress& host = m_pSession->GetHostAddress();
@@ -224,7 +224,7 @@ bool snJoinMachine::SendJoinRequest() {
         m_hasOpenedConnection = 1;
         return true;
     }
-    nop_8240E6D0("Error sending join request message");
+    rage_DebugLog("Error sending join request message");
     return false;
 }
 
@@ -351,7 +351,7 @@ bool snJoinMachine::AcceptGamer(const snJoinRequest& request) {
     snNotifyJoinRequest argument;
     argument.m_pGamer = m_pGamer;
     argument.m_slotType = m_slotType;
-    argument.m_unk0C = request.m_unkB0;
+    argument.m_includesPrivate = request.m_includesPrivate;
     argument.m_requestData.Set(&request.m_info.m_data);
     argument.m_replyData.Set(nullptr);
     m_pSession->Notify(kSnJoinRequested, &argument);
@@ -370,15 +370,15 @@ bool snJoinMachine::PrepareAccept() {
     m_address = info.m_address;
     m_slotType = ChooseSlotType(info.m_slotType);
     if (m_slotType == rlSession::kInvalidSlot) {
-        nop_8240E6D0("Join denied - no empty slots");
+        rage_DebugLog("Join denied - no empty slots");
     } else {
         m_pGamer = m_pSession->AddRemoteGamer(info.m_gamerId, info.m_gamerId.m_name, info.m_address, nullptr);
         if (m_pGamer == nullptr) {
-            nop_8240E6D0("Error adding gamer:%s to session", info.m_gamerId.m_name);
+            rage_DebugLog("Error adding gamer:%s to session", info.m_gamerId.m_name);
         } else if (AcceptGamer(request)) {
             return true;
         } else {
-            nop_8240E6D0("Join denied by application");
+            rage_DebugLog("Join denied by application");
         }
     }
     if (m_pGamer != nullptr) {
@@ -439,8 +439,8 @@ void snJoinMachine::SendDenial() {
     } else {
         netAddress target;
         if (connections.Resolve(m_address, *m_pSession, target)) {
-            nop_8240E6D0("Denying connection from %d.%d.%d.%d:%d...", target.m_ip >> 24, (target.m_ip >> 16) & 0xFF,
-                         (target.m_ip >> 8) & 0xFF, target.m_ip & 0xFF, target.m_port);
+            rage_DebugLog("Denying connection from %d.%d.%d.%d:%d...", target.m_ip >> 24, (target.m_ip >> 16) & 0xFF,
+                          (target.m_ip >> 8) & 0xFF, target.m_ip & 0xFF, target.m_port);
             connections.SendUnconnected(target, message);
         }
     }

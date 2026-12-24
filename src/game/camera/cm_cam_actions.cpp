@@ -13,7 +13,7 @@
 using rage::cmMatrix34;
 using rage::cmVec4;
 
-extern "C" void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 
 static constexpr float kPi     = 3.1415927f;
 static constexpr float kHalfPi = 1.5707964f;
@@ -378,7 +378,7 @@ void H_LookAt(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
 static LookAtAngles GetAnglesFromCamera(const cmBlockUpdateData* pSample, const cmAction* pAction, cmVec4 target) {
     const cmVec4 position = GetCameraPosition(pSample);
     if (target.x == position.x && target.y == position.y && target.z == position.z) {
-        nop_8240E6D0("Warning: target == camera in h_smoothlookat");
+        rage_DebugLog("Warning: target == camera in h_smoothlookat");
         target.z += 0.2f;
     }
     LookAtAngles angles;

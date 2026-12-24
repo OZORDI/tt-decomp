@@ -11,7 +11,7 @@
 #include "xam/winsock.h"
 #include "xam/xapi.h"
 
-extern "C" void nop_8240E6D0(const char* format, ...);   // debug output, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 rage::rlVoice* g_pVoice = nullptr;
 
@@ -160,17 +160,17 @@ void rlVoice::Packet::AddVoice(const void* data, int size) {
 
 /** rlVoice::Init @ 0x8236A4D0 | size: 0x250. The original has the numbers of its only caller built in. */
 bool rlVoice::Init(int maxTalkers, int port, bool isEnabled) {
-    nop_8240E6D0("Initializing rlVoice...");
+    rage_DebugLog("Initializing rlVoice...");
     m_isEnabled = isEnabled;
     if (m_pPool != nullptr) {
         return true;
     }
 
     m_port = port;
-    nop_8240E6D0("Creating voice socket on port:%d...", port);
+    rage_DebugLog("Creating voice socket on port:%d...", port);
     m_socket = xsocket(kAddressFamily, kDatagrams, kVdpProtocol);
     if (m_socket == kInvalidSocket) {
-        nop_8240E6D0("socket() failed");
+        rage_DebugLog("socket() failed");
         Shutdown();
         return false;
     }
@@ -178,18 +178,18 @@ bool rlVoice::Init(int maxTalkers, int port, bool isEnabled) {
     name.sin_family = kAddressFamily;
     name.sin_port = xhtons(static_cast<uint16_t>(port));
     if (xbind(m_socket, &name, sizeof(name)) != 0) {
-        nop_8240E6D0("Failed to bind on port %d", port);
+        rage_DebugLog("Failed to bind on port %d", port);
         Shutdown();
         return false;
     }
     uint32_t isNonBlocking = 1;
     if (xioctlsocket(m_socket, static_cast<int32_t>(kSetNonBlocking), &isNonBlocking) != 0) {
-        nop_8240E6D0("Failed to set socket to non-blocking");
+        rage_DebugLog("Failed to set socket to non-blocking");
         Shutdown();
         return false;
     }
 
-    nop_8240E6D0("Initializing XHV engine...");
+    rage_DebugLog("Initializing XHV engine...");
     if (m_isEnabled) {
         const XHV_PROCESSING_MODE mode = XHV_VOICECHAT_MODE;
         XHV_INIT_PARAMS params = {};
@@ -201,7 +201,7 @@ bool rlVoice::Init(int maxTalkers, int port, bool isEnabled) {
         params.dwNumRemoteTalkerEnabledModes = 1;
         const int32_t result = XHVCreateEngine(&params, &m_pEngineThread, &m_pEngine);
         if (result < 0) {
-            nop_8240E6D0("Error:0x%08x calling XHVCreateEngine()", result);
+            rage_DebugLog("Error:0x%08x calling XHVCreateEngine()", result);
             Shutdown();
             return false;
         }
@@ -209,7 +209,7 @@ bool rlVoice::Init(int maxTalkers, int port, bool isEnabled) {
 
     m_pPool = new (std::nothrow) atHeapPool<Talker>(maxTalkers);
     if (m_pPool == nullptr) {
-        nop_8240E6D0("Error allocating talker pool");
+        rage_DebugLog("Error allocating talker pool");
         Shutdown();
         return false;
     }
@@ -221,7 +221,7 @@ bool rlVoice::Init(int maxTalkers, int port, bool isEnabled) {
 
 /** rlVoice::Shutdown @ 0x8236A720 | size: 0xB8 */
 void rlVoice::Shutdown() {
-    nop_8240E6D0("Shutting down rlVoice...");
+    rage_DebugLog("Shutting down rlVoice...");
     if (m_pPool != nullptr) {
         RemoveAllTalkers();
         delete m_pPool;
@@ -253,19 +253,19 @@ rlVoice::Talker* rlVoice::FindTalker(const netGamerId& id) const {
 
 /** rlVoice::AddTalker @ 0x8236AD30 | size: 0x548 */
 bool rlVoice::AddTalker(const rlGamer* gamer, uint32_t ip) {
-    nop_8240E6D0("Adding %s talker:%\"%s\"...", gamer->IsLocal() ? "LOCAL" : "REMOTE", gamer->GetName());
+    rage_DebugLog("Adding %s talker:%\"%s\"...", gamer->IsLocal() ? "LOCAL" : "REMOTE", gamer->GetName());
     if (!gamer->IsOnline()) {
-        nop_8240E6D0("Gamer:\"%s\" is not online", gamer->GetName());
+        rage_DebugLog("Gamer:\"%s\" is not online", gamer->GetName());
         return false;
     }
     if (m_pPool->IsEmpty()) {
-        nop_8240E6D0("Talker pool is exhausted");
+        rage_DebugLog("Talker pool is exhausted");
         return false;
     }
     if (m_pNotificationListener == nullptr) {
         m_pNotificationListener = XNotifyCreateListener(kSystemNotifications);
         if (m_pNotificationListener == nullptr || m_pNotificationListener == reinterpret_cast<void*>(-1)) {
-            nop_8240E6D0("Failed to create notification listener.");
+            rage_DebugLog("Failed to create notification listener.");
             return false;
         }
     }
@@ -273,20 +273,20 @@ bool rlVoice::AddTalker(const rlGamer* gamer, uint32_t ip) {
     const netGamerId& id = gamer->GetId();
     if (gamer->IsLocal()) {
         if (m_localTalkers.Find(id) != nullptr) {
-            nop_8240E6D0("Attempt to redundantly add local talker:\"%s\"", gamer->GetName());
+            rage_DebugLog("Attempt to redundantly add local talker:\"%s\"", gamer->GetName());
             return false;
         }
         if (m_isEnabled) {
             if (!gamer->HasPrivilege(kPrivilegeCommunication) &&
                 !gamer->HasPrivilege(kPrivilegeCommunicationFriends)) {
-                nop_8240E6D0("Gamer:\"%s\" does not have communication privileges", gamer->GetName());
+                rage_DebugLog("Gamer:\"%s\" does not have communication privileges", gamer->GetName());
                 return false;
             }
             const auto user = static_cast<uint32_t>(gamer->GetLocalIndex());
             const int32_t result = m_pEngine->RegisterLocalTalker(user);
             if (result < 0) {
-                nop_8240E6D0("Error:0x%08x calling RegisterLocalTalker() for gamer:\"%s\"", result,
-                             gamer->GetName());
+                rage_DebugLog("Error:0x%08x calling RegisterLocalTalker() for gamer:\"%s\"", result,
+                              gamer->GetName());
                 return false;
             }
             const XHV_PROCESSING_MODE mode = XHV_VOICECHAT_MODE;
@@ -294,14 +294,14 @@ bool rlVoice::AddTalker(const rlGamer* gamer, uint32_t ip) {
         }
     } else {
         if (m_remoteTalkers.Find(id.m_id) != nullptr) {
-            nop_8240E6D0("Attempt to redundantly add remote talker:\"%s\"", gamer->GetName());
+            rage_DebugLog("Attempt to redundantly add remote talker:\"%s\"", gamer->GetName());
             return false;
         }
         if (m_isEnabled) {
             const int32_t result = m_pEngine->RegisterRemoteTalker(id.m_id, nullptr, nullptr, nullptr);
             if (result < 0) {
-                nop_8240E6D0("Error:0x%08x calling RegisterRemoteTalker() for gamer:\"%s\"", result,
-                             gamer->GetName());
+                rage_DebugLog("Error:0x%08x calling RegisterRemoteTalker() for gamer:\"%s\"", result,
+                              gamer->GetName());
                 return false;
             }
             const XHV_PROCESSING_MODE mode = XHV_VOICECHAT_MODE;
@@ -333,15 +333,15 @@ bool rlVoice::AddTalker(const rlGamer* gamer, uint32_t ip) {
 
 /** rlVoice::RemoveTalker @ 0x8236B278 | size: 0x2D8 */
 bool rlVoice::RemoveTalker(const netGamerId& id) {
-    nop_8240E6D0("Removing %s talker:%\"%s\"...", m_localTalkers.Find(id) != nullptr ? "LOCAL" : "REMOTE",
-                 id.m_name);
+    rage_DebugLog("Removing %s talker:%\"%s\"...", m_localTalkers.Find(id) != nullptr ? "LOCAL" : "REMOTE",
+                  id.m_name);
     Talker* talker = m_localTalkers.Find(id);
     if (talker != nullptr) {
         if (m_isEnabled) {
             const int32_t result =
                 m_pEngine->UnregisterLocalTalker(static_cast<uint32_t>(talker->m_pGamer->GetLocalIndex()));
             if (result < 0) {
-                nop_8240E6D0("Error:0x%08x calling UnregisterLocalTalker() for gamer:\"%s\"", result, id.m_name);
+                rage_DebugLog("Error:0x%08x calling UnregisterLocalTalker() for gamer:\"%s\"", result, id.m_name);
                 return false;
             }
         }
@@ -354,13 +354,13 @@ bool rlVoice::RemoveTalker(const netGamerId& id) {
     } else {
         talker = m_remoteTalkers.Find(id.m_id);
         if (talker == nullptr) {
-            nop_8240E6D0("Remote talker:\"%s\" is not registered", id.m_name);
+            rage_DebugLog("Remote talker:\"%s\" is not registered", id.m_name);
             return false;
         }
         if (m_isEnabled) {
             const int32_t result = m_pEngine->UnregisterRemoteTalker(id.m_id);
             if (result < 0) {
-                nop_8240E6D0("Error:0x%08x calling UnregisterRemoteTalker() for gamer:\"%s\"", result, id.m_name);
+                rage_DebugLog("Error:0x%08x calling UnregisterRemoteTalker() for gamer:\"%s\"", result, id.m_name);
                 return false;
             }
         }
@@ -433,7 +433,7 @@ bool rlVoice::SetMuted(Talker* listener, Talker* talker, bool isMuted) {
     const rlGamer* const gamer = listener->m_pGamer;
     const netGamerId& id = gamer->GetId();
     if (!gamer->IsLocal()) {
-        nop_8240E6D0("Muter:\"%s\" is not local - cannot mute", gamer->GetName());
+        rage_DebugLog("Muter:\"%s\" is not local - cannot mute", gamer->GetName());
         return false;
     }
     if (isMuted == talker->IsMutedBy(id)) {
@@ -441,11 +441,11 @@ bool rlVoice::SetMuted(Talker* listener, Talker* talker, bool isMuted) {
     }
 
     if (isMuted) {
-        nop_8240E6D0("Gamer:\"%s\" is muting gamer:\"%s\"...", gamer->GetName(), talker->m_pGamer->GetName());
+        rage_DebugLog("Gamer:\"%s\" is muting gamer:\"%s\"...", gamer->GetName(), talker->m_pGamer->GetName());
         talker->m_muters[talker->m_muterCount] = id;
         ++talker->m_muterCount;
     } else {
-        nop_8240E6D0("Gamer:\"%s\" is un-muting gamer:\"%s\"...", gamer->GetName(), talker->m_pGamer->GetName());
+        rage_DebugLog("Gamer:\"%s\" is un-muting gamer:\"%s\"...", gamer->GetName(), talker->m_pGamer->GetName());
         talker->RemoveMuter(id);
     }
     if (m_isEnabled && !talker->m_pGamer->IsLocal()) {
@@ -517,9 +517,9 @@ void rlVoice::SendLocalVoices(Packet& packet, TalkerList& heard) {
                 packet.AddVoice(s_voiceData, static_cast<int>(size));
                 AddHeard(heard, talker);
             } else if (result == kErrorOutOfMemory) {
-                nop_8240E6D0("Not enough buffer space to retrieve voice packets");
+                rage_DebugLog("Not enough buffer space to retrieve voice packets");
             } else if (result != kErrorPending) {
-                nop_8240E6D0("Error:0x%08x calling GetLocalChatData() for local gamer:\"%s\"", result, id.m_name);
+                rage_DebugLog("Error:0x%08x calling GetLocalChatData() for local gamer:\"%s\"", result, id.m_name);
             }
         } while (size != 0);
         if (packet.GetVoiceSize() != 0) {
@@ -537,7 +537,7 @@ void rlVoice::ReceiveVoices(Packet& packet, TalkerList& heard) {
         const uint8_t* const voice = packet.GetVoice();
         const int32_t result = m_pEngine->SubmitIncomingChatData(packet.GetSender(), voice, &size);
         if (result < 0) {
-            nop_8240E6D0("Error:0x%08x calling SubmitIncomingChatData()", result);
+            rage_DebugLog("Error:0x%08x calling SubmitIncomingChatData()", result);
         }
         Talker* const talker = m_remoteTalkers.Find(packet.GetSender());
         if (talker != nullptr) {
@@ -560,8 +560,8 @@ void rlVoice::Send(const netGamerId& sender, Packet& packet) {
         address.sin_port = xhtons(static_cast<uint16_t>(m_port));
         address.sin_addr = talker->m_ip;
         if (xsendto(m_socket, packet.GetData(), packet.GetSize(), 0, &address, sizeof(address)) < 0) {
-            nop_8240E6D0("Error sending to address:0x%08x, sendto():\"%s\"", talker->m_ip,
-                         GetSocketErrorText(xWSAGetLastError()));
+            rage_DebugLog("Error sending to address:0x%08x, sendto():\"%s\"", talker->m_ip,
+                          GetSocketErrorText(xWSAGetLastError()));
         }
     }
 }
@@ -574,31 +574,31 @@ bool rlVoice::Receive(Packet& packet) {
     const int received = xrecvfrom(m_socket, packet.GetData(), Packet::kMaxSize, 0, &sender, &senderSize);
     if (received < 0) {
         if (xWSAGetLastError() != WSAEWOULDBLOCK) {
-            nop_8240E6D0("Error calling recvfrom() : \"%s\"", GetSocketErrorText(xWSAGetLastError()));
+            rage_DebugLog("Error calling recvfrom() : \"%s\"", GetSocketErrorText(xWSAGetLastError()));
         }
         return false;
     }
     if (received < Packet::kHeaderSize + 1) {
-        nop_8240E6D0("Packet is too small - dropping");
+        rage_DebugLog("Packet is too small - dropping");
         return false;
     }
     if (received > Packet::kMaxSize) {
-        nop_8240E6D0("Packet is too big - dropping");
+        rage_DebugLog("Packet is too big - dropping");
         return false;
     }
     packet.SetNumBits(8 * received);
     const int size = packet.GetSize();
     const int voiceSize = packet.GetVoiceSize();
     if (size != received) {
-        nop_8240E6D0("Packet size doesn't match recvfrom size - dropping");
+        rage_DebugLog("Packet size doesn't match recvfrom size - dropping");
         return false;
     }
     if (voiceSize == 0) {
-        nop_8240E6D0("Packet has no payload - dropping");
+        rage_DebugLog("Packet has no payload - dropping");
         return false;
     }
     if (voiceSize > kMaxVoiceSize) {
-        nop_8240E6D0("Packet payload is too big - dropping");
+        rage_DebugLog("Packet payload is too big - dropping");
         return false;
     }
     return true;

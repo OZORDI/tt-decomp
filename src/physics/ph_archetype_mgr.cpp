@@ -155,7 +155,7 @@ phArchetype* phArchetypeMgr::Get(const char* name) {
         return LoadOrCreate(bound, name, g_phDefaultDensity, type);
     }
     if ((g_phCollisionFlags & 0x40) == 0) {
-        nop_8240E6D0("phArchetypeMgr:GetArchetype - unable to load bound file '%s'", name);
+        rage_DebugLog("phArchetypeMgr:GetArchetype - unable to load bound file '%s'", name);
     }
     Add(&m_default, name);
     return nullptr;

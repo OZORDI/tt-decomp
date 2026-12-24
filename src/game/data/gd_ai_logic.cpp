@@ -6,7 +6,7 @@
 #include "gd_ai_data.hpp"
 #include "gd_ai_data_mgr.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);        // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -80,7 +80,7 @@ void gdaiComeBackLogic::PostLoadChildren() {
         } else if (child->IsType(gdaiLead::kTypeId)) {
             ++leadCount;
         } else {
-            rage_debugLog("unknown node type found in shots.xml: %s", child->GetName());
+            rage_DebugLog("unknown node type found in shots.xml: %s", child->GetName());
         }
     }
 

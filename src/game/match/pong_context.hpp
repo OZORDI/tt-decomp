@@ -50,8 +50,8 @@ public:
     virtual void ResetToReady();                // [6]  @ 0x82412F98
     virtual void Update();                      // [7]  @ 0x82412FC0
     virtual void Draw();                        // [8]  @ 0x82412D20
-    virtual void CallHooks19To21();             // [9]  @ 0x82412D30
-    virtual void CallHook22();                  // [10] @ 0x82412D90
+    virtual void DrawOverlay();                 // [9]  @ 0x82412D30 (was CallHooks19To21)
+    virtual void DrawDebug();                   // [10] @ 0x82412D90 (was CallHook22)
 
     // Hooks for the derived contexts. Defaults do nothing (0x8240E6D0) or
     // return true (0x8210CBD0).
@@ -63,10 +63,10 @@ public:
     virtual void OnUpdate() {}                      // [16]
     virtual void OnPostUpdate() {}                  // [17]
     virtual void OnDraw() {}                        // [18]
-    virtual void vfn_19() {}                        // [19]
-    virtual void vfn_20() {}                        // [20]
-    virtual void vfn_21() {}                        // [21]
-    virtual void vfn_22() {}                        // [22]
+    virtual void OnPreDrawOverlay() {}              // [19]
+    virtual void OnDrawOverlay() {}                 // [20]
+    virtual void OnPostDrawOverlay() {}             // [21]
+    virtual void OnDrawDebug() {}                   // [22]
 
     int32_t m_state = INACTIVE;                         // +0x04
     int32_t m_requestedState = INACTIVE;                // +0x08
@@ -197,14 +197,14 @@ public:
     virtual ~pongStateBase() {}                     // [0]
     virtual void Create(void* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
     virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
-    virtual void vfn_3() { vfn_9(); }               // [3]  @ 0x82222D78
-    virtual void vfn_4() { vfn_10(); }              // [4]  @ 0x82222D88
+    virtual void Reset() { onReset(); }             // [3]  @ 0x82222D78
+    virtual void Update() { onUpdate(); }           // [4]  @ 0x82222D88
     virtual void Enter(int previousState) { onEnterState(previousState); }  // [5]  @ 0x82228BD8
     virtual void Exit(int nextState) { onExitState(nextState); }        // [6]  @ 0x82494130
     virtual void onCreate(void* argument) = 0;        // [7] (was OnCreate)
     virtual void onDestroy() = 0;                   // [8] (was OnDestroy)
-    virtual void vfn_9() {}                         // [9]
-    virtual void vfn_10() {}                        // [10]
+    virtual void onReset() {}                       // [9]
+    virtual void onUpdate() {}                      // [10]
     virtual void onEnterState(int previousState) = 0;  // [11] (was OnEnter)
     virtual void onExitState(int nextState) = 0;    // [12] (was OnExit)
     virtual const char* GetName() const = 0;        // [13]

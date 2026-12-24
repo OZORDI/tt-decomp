@@ -15,7 +15,7 @@
 #include "rage/network/sn_session.hpp"
 
 extern "C" {
-extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 }
 
@@ -82,13 +82,13 @@ void AcceptSpectatorMessage::Write(Buffer& buffer) {
 void AcceptSpectatorMessage::Print() {
     const char* name0 = m_gamers[0].m_name[0] != '\0' ? m_gamers[0].m_name : "NULL";
     const char* name1 = m_gamers[1].m_name[0] != '\0' ? m_gamers[1].m_name : "NULL";
-    nop_8240E6D0("AcceptSpectatorMessage:\n\tcharacters <%d,%d> <%d,%d>\n\tlevel %d\n"
-                 "from %s machine\ngamers <%s,%d> <%s,%d>",
-                 m_setup.m_players[0].m_character, m_setup.m_players[0].m_unk01,
-                 m_setup.m_players[1].m_character, m_setup.m_players[1].m_unk01,
-                 m_setup.m_level, m_setup.m_isHost ? "host" : "peer",
-                 name0, static_cast<int>(m_gamers[0].m_id),
-                 name1, static_cast<int>(m_gamers[1].m_id));
+    rage_DebugLog("AcceptSpectatorMessage:\n\tcharacters <%d,%d> <%d,%d>\n\tlevel %d\n"
+                  "from %s machine\ngamers <%s,%d> <%s,%d>",
+                  m_setup.m_players[0].m_character, m_setup.m_players[0].m_variation,
+                  m_setup.m_players[1].m_character, m_setup.m_players[1].m_variation,
+                  m_setup.m_level, m_setup.m_isHost ? "host" : "peer",
+                  name0, static_cast<int>(m_gamers[0].m_id),
+                  name1, static_cast<int>(m_gamers[1].m_id));
 }
 
 /**
@@ -123,12 +123,12 @@ void AcceptSpectatorMessage::SetFromMatch() {
 
     gdGameData* const settings = pongnet::GetMatchSettings();
     m_setup.m_players[0].m_character = static_cast<int8_t>(settings->m_players[0].m_character);
-    m_setup.m_players[0].m_unk01 = static_cast<int8_t>(settings->m_players[0].m_variation);
+    m_setup.m_players[0].m_variation = static_cast<int8_t>(settings->m_players[0].m_variation);
     m_setup.m_players[1].m_character = static_cast<int8_t>(settings->m_players[1].m_character);
-    m_setup.m_players[1].m_unk01 = static_cast<int8_t>(settings->m_players[1].m_variation);
+    m_setup.m_players[1].m_variation = static_cast<int8_t>(settings->m_players[1].m_variation);
     m_setup.m_level = static_cast<int8_t>(settings->m_level);
-    m_setup.m_unk05 = static_cast<int8_t>(PongNet::Get()->m_loadingState);
-    m_setup.m_isHost = settings->m_unk14D;
+    m_setup.m_loadingState = static_cast<int8_t>(PongNet::Get()->m_loadingState);
+    m_setup.m_isHost = settings->m_bHost;
     Gamer* localGamer = pongnet::GetLocalGamer();
     m_tournamentMatch = pongnet::GetGamerValue(localGamer, pongnet::kTournamentMatch);
 
@@ -156,13 +156,13 @@ void DropSpectatorConnection::Read(Buffer& buffer) {
     ReadTime(buffer);
     uint32_t bit = 0;
     buffer.ReadU32(&bit, 1);
-    m_unk08 = bit != 0;
+    m_viaForfeit = bit != 0;
 }
 
 /** Write @ 0x823BD088, shared with PostPointExitMessage */
 void DropSpectatorConnection::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendBool(m_unk08);
+    buffer.AppendBool(m_viaForfeit);
 }
 
 // ── SpectatorQuitMessage ────────────────────────────────────────────────────
@@ -170,13 +170,13 @@ void DropSpectatorConnection::Write(Buffer& buffer) {
 /** SpectatorQuitMessage::Read @ 0x823BB210 | size: 0x5C */
 void SpectatorQuitMessage::Read(Buffer& buffer) {
     ReadTime(buffer);
-    buffer.ReadS32(&m_unk08, 32);
+    buffer.ReadS32(&m_spectatorIndex, 32);
 }
 
 /** SpectatorQuitMessage::Write @ 0x823BB270 | size: 0x50 */
 void SpectatorQuitMessage::Write(Buffer& buffer) {
     WriteTime(buffer);
-    buffer.AppendSigned(m_unk08, 32);
+    buffer.AppendSigned(m_spectatorIndex, 32);
 }
 
 // ── JoinSpectatorSessionMessage ─────────────────────────────────────────────
@@ -232,7 +232,7 @@ void GamerReadyMessage::Write(Buffer& buffer) {
 void GamerReadyMessage::Print() {
     Gamer* gamer = g_pLiveManager->FindGamer(0, m_gamer);
     const char* name = gamer != nullptr ? gamer->GetName() : "<Unknown>";
-    nop_8240E6D0("GamerReadyMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
+    rage_DebugLog("GamerReadyMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
 }
 
 /** GamerReadyMessage::Use @ 0x823BE6E0 | size: 0x88 */
@@ -263,7 +263,7 @@ void GamerUpdateMessage::Write(Buffer& buffer) {
 void GamerUpdateMessage::Print() {
     Gamer* gamer = FindGamerInAnySession(m_gamer);
     const char* name = gamer != nullptr ? gamer->GetName() : "<Unknown>";
-    nop_8240E6D0("GamerUpdateMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
+    rage_DebugLog("GamerUpdateMessage: Gamer = '%s' %I64u", name, m_gamer.m_id);
 }
 
 /** GamerUpdateMessage::Use @ 0x823BEA08 | size: 0x5C */

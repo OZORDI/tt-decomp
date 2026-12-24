@@ -22,7 +22,7 @@
 #include "game/random_order.hpp"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -210,7 +210,7 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
             m_unlockedText[0] = '\0';
         }
         addsViewerReminder = selection == SELECTION_CHARACTER;
-    } else if (item->m_states[m_controller].m_bLocked && !lbl_825C5EC8[CHEAT_EVERYTHING_UNLOCKED].m_bEntered) {
+    } else if (item->m_states[m_controller].m_bLocked && !g_cheatStates[kCheatIdUnlockAllItems].m_bEntered) {
         // Give the hint of any rule that can still unlock it.
         bool hasHint = false;
         for (int i = 0; i < item->m_rules.m_count && !hasHint; ++i) {
@@ -227,7 +227,7 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
             }
             CopyLocalizedText(hint, m_methodText, sizeof(m_methodText));
         } else {
-            rage_debugLog("No rule hints available to unlock [%s], group [%d]", item->m_pName, group);
+            rage_DebugLog("No rule hints available to unlock [%s], group [%d]", item->m_pName, group);
             m_methodText[0] = '\0';
         }
     } else {
@@ -399,7 +399,7 @@ hudUnlocks::ItemState hudUnlocks::GetItemState(int group, const char* name) cons
         return ITEM_UNLOCKED;
     }
     const gdUnlockItemData::State& state = item->m_states[m_controller];
-    if (state.m_bLocked && !lbl_825C5EC8[CHEAT_EVERYTHING_UNLOCKED].m_bEntered) {
+    if (state.m_bLocked && !g_cheatStates[kCheatIdUnlockAllItems].m_bEntered) {
         return ITEM_LOCKED;
     }
     return state.m_bNew ? ITEM_NEW : ITEM_UNLOCKED;

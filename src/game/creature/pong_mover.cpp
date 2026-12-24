@@ -34,16 +34,16 @@ void TurnRound(float* matrix) {
 pongMover::pongMover(const rage::ResourceMap& map) {
     m_posX = 0.0f;
     m_posZ = 0.0f;
-    for (float& value : m_unk18) {
-        value = 0.0f;
+    for (float* value : {&m_timeLeft, &m_unk1C, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
+        *value = 0.0f;
     }
     m_inputX = 0.0f;
     m_inputZ = 0.0f;
     m_velocityX = 0.0f;
     m_velocityZ = 0.0f;
     m_flags = 1;
-    m_unkE0 = 0;
-    m_unkE4 = 0;
+    m_steeringObject = 0;
+    m_steeringCallback = 0;
 
     rage::Relocate(m_creature, map);
 }
@@ -57,26 +57,30 @@ void pongMover::Reset(bool isLocalPlayer) {
     CalcInitMatrix(rest, this, isLocalPlayer);
 
     if (!m_creature) {
-        nop_8240E6D0("WTF");
+        rage_DebugLog("WTF");
     } else if (GetMatchPlayer(m_playerIndex)) {
         pongCreature_RequestTeleport(m_creature, "pongMover::Reset", rest, false, true, false);
     }
 
     m_posX = rest[12];
     m_posZ = rest[14];
-    std::memset(m_unk18, 0, sizeof(m_unk18));
+    for (float* value : {&m_timeLeft, &m_unk1C, &m_stickX, &m_stickZ, &m_lastStickX, &m_lastStickZ}) {
+        *value = 0.0f;
+    }
     m_inputX = 0.0f;
     m_inputZ = 0.0f;
     m_velocityX = 0.0f;
     m_velocityZ = 0.0f;
     m_flags &= 0xF9;
-    std::memset(m_unk48, 0, sizeof(m_unk48));
-    std::memset(m_unk60, 0, sizeof(m_unk60));
-    m_unk74 = 1;
-    m_unk78 = 0.0f;
-    m_unk7C = 0.0f;
-    m_unk84 = 0;
-    m_unk85 = 0;
+    for (float* value : {&m_topSpeed, &m_topSpeedSquared, &m_arrivalRadius, &m_arrivalRadiusSquared}) {
+        *value = 0.0f;
+    }
+    std::memset(m_previousPosition, 0, sizeof(m_previousPosition));
+    m_isSpeedingUp = 1;
+    m_speedUpTime = 0.0f;
+    m_standingTime = 0.0f;
+    m_usesSpeedUpAcceleration = 0;
+    m_isStickIgnored = 0;
     m_unk86 = 0;
     std::memset(m_unkD0, 0, sizeof(m_unkD0));
 }
@@ -96,10 +100,10 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
 
     if ((mover->m_flags & kUseRemoteRestMatrix) && !Matrix_IsIdentity(mover->m_remoteRestMatrix)) {
         const float* remote = mover->m_remoteRestMatrix;
-        nop_8240E6D0("pongMover::CalcInitMatrix() - setting rest mtx to remote rest mtx [%f,%f,%f]",
-                     (double)remote[12], (double)remote[13], (double)remote[14]);
+        rage_DebugLog("pongMover::CalcInitMatrix() - setting rest mtx to remote rest mtx [%f,%f,%f]",
+                      (double)remote[12], (double)remote[13], (double)remote[14]);
         std::memcpy(matrix, remote, 16 * sizeof(float));
-        if (GetPlayerCharData(player).m_pCreature->m_bFacingDownNegZ != slots->m_unk40[player]) {
+        if (GetPlayerCharData(player).m_pCreature->m_bFacingDownNegZ != slots->m_bFarSide[player]) {
             TurnRound(matrix);
         }
         return;
@@ -115,7 +119,7 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
     g_pGameData->GetPlayerArea((int)player, lower, upper);
 
     matrix[13] = GetPlayerCharData(player).m_pCreature->m_rootPosY;
-    const uint8_t courtSide = slots->m_unk40[player];
+    const uint8_t courtSide = slots->m_bFarSide[player];
     matrix[14] = courtSide ? lower[2] : upper[2];
     if (isLocalPlayer) {
         matrix[12] = courtSide ? -kServeOffset : kServeOffset;

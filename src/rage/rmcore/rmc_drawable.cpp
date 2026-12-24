@@ -307,8 +307,8 @@ bool rmcDrawable::Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pPa
     tokenizer.GetToken(label, sizeof(label));
     const int version = tokenizer.GetInt();
     if (version != kVersion) {
-        nop_8240E6D0("Shader (%s) has unsupported version (%i)",
-                     tokenizer.m_pFileName, version);
+        rage_DebugLog("Shader (%s) has unsupported version (%i)",
+                      tokenizer.m_pFileName, version);
         return false;
     }
     return LoadSections(tokenizer, pParser, registersLoaders);

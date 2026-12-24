@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The rest of pongBlender is in game/player/pong_blender.cpp, where the object
- * is called pongPlayerState. This file only needs the objects that it owns.
+ * is called pongBlender. This file only needs the objects that it owns.
  */
 
 #include "pong_blender_resource.hpp"

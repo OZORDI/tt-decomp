@@ -16,7 +16,7 @@ namespace {
 /** Whether a list of players has one with this number. */
 bool IsListed(const netCachedPlayer* players, int playerCount, int index) {
     for (int i = 0; i < playerCount; ++i) {
-        if (players[i].m_unk28 == index) {
+        if (players[i].m_sessionPlayer == index) {
             return true;
         }
     }
@@ -26,7 +26,7 @@ bool IsListed(const netCachedPlayer* players, int playerCount, int index) {
 /** The player with a number in the list of PlayerCacheMessage. */
 const netCachedPlayer* FindCachedPlayer(const netPlayerCache& cache, int index) {
     for (int i = 0; i < cache.m_playerCount; ++i) {
-        if (cache.m_players[i].m_unk28 == index) {
+        if (cache.m_players[i].m_sessionPlayer == index) {
             return &cache.m_players[i];
         }
     }

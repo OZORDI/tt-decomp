@@ -9,7 +9,7 @@
 
 #include "xml_enum_types.hpp"
 
-extern void rage_debugLog(const void* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 
@@ -28,23 +28,23 @@ enum : uint32_t {
 /** statsThresholdData::PostLoadProperties @ 0x82218828 | size: 0x110 */
 void statsThresholdData::PostLoadProperties() {
     if (m_ballSpin < 0.0f) {
-        rage_debugLog("Incorrect BallSpin[%.2f], setting to default", m_ballSpin);
+        rage_DebugLog("Incorrect BallSpin[%.2f], setting to default", m_ballSpin);
         m_ballSpin = 0.25f;
     }
     if (m_comebackWin < 0) {
-        rage_debugLog("Incorrect ComebackWin[%d]", m_comebackWin);
+        rage_DebugLog("Incorrect ComebackWin[%d]", m_comebackWin);
         m_comebackWin = 7;
     }
     if (m_forcedFromTableCenterDist < 0.0f) {
-        rage_debugLog("Incorrect ForcedFromTableCenterDist[%.2f]", m_forcedFromTableCenterDist);
+        rage_DebugLog("Incorrect ForcedFromTableCenterDist[%.2f]", m_forcedFromTableCenterDist);
         m_forcedFromTableCenterDist = 0.25f;
     }
     if (m_missedBallDist < 0.0f) {
-        rage_debugLog("Incorrect MissedBallDist[%.2f]", m_missedBallDist);
+        rage_DebugLog("Incorrect MissedBallDist[%.2f]", m_missedBallDist);
         m_missedBallDist = 0.0f;
     }
     if (m_focusMeterFull < 0.0f) {
-        rage_debugLog("Incorrect FocusMeterFull[%.2f]", m_focusMeterFull);
+        rage_DebugLog("Incorrect FocusMeterFull[%.2f]", m_focusMeterFull);
         m_focusMeterFull = 0.5f;
     }
     xmlDataNode::PostLoadProperties();
@@ -84,7 +84,7 @@ listItemData::~listItemData() {
 void listItemData::PostLoadProperties() {
     for (Column& column : m_columns) {
         if (column.m_type < 0 || column.m_type >= COLUMN_TYPE_COUNT) {
-            rage_debugLog("Invalid column type found[ %d ], using default[ %d ]", column.m_type, COLUMN_NORMAL);
+            rage_DebugLog("Invalid column type found[ %d ], using default[ %d ]", column.m_type, COLUMN_NORMAL);
             column.m_type = COLUMN_NORMAL;
         }
     }
@@ -127,7 +127,7 @@ void listData::PostLoadChildren() {
             ++itemCount;
         } else {
             const char* const childName = child->GetName();
-            rage_debugLog("unknown node type found in %s node: %s", GetName(), childName);
+            rage_DebugLog("unknown node type found in %s node: %s", GetName(), childName);
         }
     }
 

@@ -27,7 +27,7 @@ uint32_t Refresh_7100_w(void* texture, uint32_t flags)
 }
 
 /** KeGetCurrentProcessType @ 0x82585E9C - 1 is a game, 2 the system. */
-int ke_KeGetCurrentProcessType_5E9C(void) { return 1; }
+int KeGetCurrentProcessType(void) { return 1; }
 
 /** DbgBreakPoint @ 0x82566B70 - without a debugger this ends the program on the console, too. */
 void thunk_DbgBreakPoint(void)

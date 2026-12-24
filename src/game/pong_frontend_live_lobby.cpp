@@ -117,7 +117,7 @@ void pongFrontendLive::UpdateLobby() {
 
 /** Fills in the names of a player, or a text for a free place. Expanded inline in the original. */
 inline void pongFrontendLive::ShowLobbyLine(int line, pongLiveManager::Gamer* gamer) {
-    if (gamer != nullptr && pongnet::GetGamerUnk41(gamer) >= STEP_IN_LOBBY) {
+    if (gamer != nullptr && pongnet::GetGamerStep(gamer) >= STEP_IN_LOBBY) {
         rage_snprintf(m_gamerTags[line], kTextSize, "%s", gamer->GetName());
         const int character = pongnet::GetGamerCharacter(gamer);
         if (character >= 0) {
@@ -223,7 +223,7 @@ void pongFrontendLive::UpdateSpectatorLobby() {
     if (m_page == PAGE_LOBBY && IsPageComplete()) {
         const pongnet::PongNetGameModeCoordinator* const coordinator = GetCoordinator();
         if (coordinator == nullptr || !coordinator->CanContinue()) {
-            rage_debugLog("MatchOver -- Booting spectator from lobby!");
+            rage_DebugLog("MatchOver -- Booting spectator from lobby!");
             Fail(FAILURE_MATCH_OVER);
             return;
         }
@@ -289,7 +289,7 @@ void pongFrontendLive::ShowWatchedTournament() {
         if (player == nullptr) {
             continue;
         }
-        pongLiveManager::Gamer* const gamer = GetWatchedGamer(player->m_unk28);
+        pongLiveManager::Gamer* const gamer = GetWatchedGamer(player->m_sessionPlayer);
         if (player->m_character >= 0) {
             SetCharacterName(i, player->m_character);
         } else {
@@ -309,8 +309,8 @@ void pongFrontendLive::ShowWatchedTournament() {
     } else if (WantsFriends()) {
         ShowFriends();
     } else if (WantsToWatch() && isValid) {
-        int32_t player = m_rows.m_rows[selection].m_pPlayer->m_unk28;
-        rage_debugLog("Spectator selected to follow %d", player);
+        int32_t player = m_rows.m_rows[selection].m_pPlayer->m_sessionPlayer;
+        rage_DebugLog("Spectator selected to follow %d", player);
         PostGameMessage(msgNet::kSetSpectatorToFollow, kTargetGame, 1, &player);
         EnterLimbo(LOBBY_STARTING);
         GoToPage(PAGE_CONNECTING);
@@ -421,19 +421,19 @@ void pongFrontendLive::UpdateVariation() {
         return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, name);
     };
     if (ReadInt("lobbyNextVariant") > 0) {
-        rage_debugLog("Next outfit requested (current outfit = %d)...", variation);
+        rage_DebugLog("Next outfit requested (current outfit = %d)...", variation);
         do {
             variation = WrapInclusive(variation + 1, 0, count - 1);
         } while (isLocked(variation));
     } else if (ReadInt("lobbyNextVariant") < 0) {
-        rage_debugLog("Previous outfit requested (current outfit = %d)...", variation);
+        rage_DebugLog("Previous outfit requested (current outfit = %d)...", variation);
         do {
             variation = WrapInclusive(variation - 1, 0, count - 1);
         } while (isLocked(variation));
     }
     m_pMovie->SetInt("lobbyNextVariant", 0);
     if (variation != GetVariation()) {
-        rage_debugLog("New outfit = %d", variation);
+        rage_DebugLog("New outfit = %d", variation);
         SetOwnCharacter(character, variation);
     }
 }

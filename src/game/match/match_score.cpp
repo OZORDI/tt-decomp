@@ -7,7 +7,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 
-extern void rage_debugLog(const void* fmt, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
@@ -121,7 +121,7 @@ bool MatchScore::IsGameOver() const {
     const gdGameData* const settings = GetSettings();
     for (int player = 0; player < 2; ++player) {
         const int32_t points = m_points[player];
-        if (points >= settings->m_pointsToWin && points >= m_points[1 - player] + settings->m_unk144) {
+        if (points >= settings->m_pointsToWin && points >= m_points[1 - player] + settings->m_winningMargin) {
             return true;
         }
     }
@@ -149,7 +149,7 @@ bool MatchScore::IsMatchOver() const {
 /** MatchScore::IsDeuce @ 0x82101140 | size: 0x58 */
 bool MatchScore::IsDeuce() const {
     const gdGameData* const settings = GetSettings();
-    return m_points[0] == m_points[1] && settings->m_unk144 > 1 && m_points[0] >= settings->m_pointsToWin - 1;
+    return m_points[0] == m_points[1] && settings->m_winningMargin > 1 && m_points[0] >= settings->m_pointsToWin - 1;
 }
 
 /** MatchScore::IsGamePoint @ 0x82101198 | size: 0x68 */
@@ -158,7 +158,7 @@ bool MatchScore::IsGamePoint() const {
     for (int player = 0; player < 2; ++player) {
         const int32_t points = m_points[player];
         if (points >= settings->m_pointsToWin - 1 &&
-            points >= m_points[1 - player] + settings->m_unk144 - 1) {
+            points >= m_points[1 - player] + settings->m_winningMargin - 1) {
             return true;
         }
     }
@@ -254,7 +254,7 @@ bool IsMidGame(void*, int player) {
     if (setting >= 0 && setting < 4) {
         middle = kMiddlePoints[setting];
     } else {
-        rage_debugLog("gmLogicSinglesMatch::MidGame(): Unknown PointsPerGame enum value = %d", setting);
+        rage_DebugLog("gmLogicSinglesMatch::MidGame(): Unknown PointsPerGame enum value = %d", setting);
     }
 
     if (player != 0 && player != 1) {

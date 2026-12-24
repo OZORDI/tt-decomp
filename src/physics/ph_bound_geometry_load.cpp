@@ -100,7 +100,7 @@ static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int inde
     phTokenizer_GetToken(tokenizer, type, static_cast<int>(sizeof type));
     const bool isQuad = strcmp(type, "quad") == 0;
     if (!isQuad && strcmp(type, "tri") != 0) {
-        nop_8240E6D0("phBoundGeom:Load() - Expecting 'tri' or 'quad'; found '%s'", type);
+        rage_DebugLog("phBoundGeom:Load() - Expecting 'tri' or 'quad'; found '%s'", type);
         return false;
     }
     const int v0 = phTokenizer_GetInt(tokenizer);
@@ -130,7 +130,7 @@ static inline bool HasUnitNormal(const phBoundGeometry* bound, int index) {
         return true;
     }
     if (ph_TestCollisionBit9()) {
-        nop_8240E6D0("phBoundGeom:Load(ASCII token) - Polygon %i has a non-unit normal", index);
+        rage_DebugLog("phBoundGeom:Load(ASCII token) - Polygon %i has a non-unit normal", index);
         phPolygon_VertexCount(PolygonAt(bound, index));
     }
     return false;
@@ -172,15 +172,15 @@ void phBoundGeometry::LoadHeader(void* tokenizer) {
     g_loadVertexCount = ReadCount(tokenizer, "verts:");
     if (g_loadVertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            nop_8240E6D0("phBoundGeom:Load(token,version) found zero vertices in bound");
+            rage_DebugLog("phBoundGeom:Load(token,version) found zero vertices in bound");
         }
     } else {
         if (fiAsciiTokenizer_CheckToken(tokenizer, "centroid:", true)) {
             phVec4 centroid;
             phTokenizer_GetVector3(tokenizer, &centroid.x);
             if (ph_TestCollisionBit9()) {
-                nop_8240E6D0("phBoundGeometry::Load_v110(%s) -- 'centroid:' not supported",
-                             phTokenizer_GetFileName(tokenizer));
+                rage_DebugLog("phBoundGeometry::Load_v110(%s) -- 'centroid:' not supported",
+                              phTokenizer_GetFileName(tokenizer));
             }
         }
         g_loadHasCG = 0;
@@ -206,7 +206,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     m_polygonCount = static_cast<uint32_t>(g_loadPolygonCount);
     if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            nop_8240E6D0("phBoundGeom:Load() - found zero vertices in this file");
+            rage_DebugLog("phBoundGeom:Load() - found zero vertices in this file");
         }
         CalculateExtents();
         m_pVertices = 0;
@@ -219,7 +219,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     }
     if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
-            nop_8240E6D0("phBoundGeom:Load() - found zero polygons in this file");
+            rage_DebugLog("phBoundGeom:Load() - found zero polygons in this file");
         }
         return false;
     }
@@ -276,7 +276,7 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     m_vertexCount = static_cast<uint32_t>(ReadCount(tokenizer, "verts:"));
     if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            nop_8240E6D0("phBoundGeom:Load(token,version) found zero vertices in bound");
+            rage_DebugLog("phBoundGeom:Load(token,version) found zero vertices in bound");
         }
         return false;
     }
@@ -284,8 +284,8 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
         phVec4 centroid;
         phTokenizer_GetVector3(tokenizer, &centroid.x);
         if (ph_TestCollisionBit9()) {
-            nop_8240E6D0("phBoundGeometry::Load_v110(%s) -- 'centroid:' not supported",
-                         phTokenizer_GetFileName(tokenizer));
+            rage_DebugLog("phBoundGeometry::Load_v110(%s) -- 'centroid:' not supported",
+                          phTokenizer_GetFileName(tokenizer));
         }
     }
     if (fiAsciiTokenizer_CheckToken(tokenizer, "cg:", true)) {
@@ -300,7 +300,7 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     m_polygonCount = static_cast<uint32_t>(ReadCount(tokenizer, "polys:"));
     if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
-            nop_8240E6D0("phBoundGeom:Load() - found zero polygons in bound file");
+            rage_DebugLog("phBoundGeom:Load() - found zero polygons in bound file");
         }
         return false;
     }
@@ -359,7 +359,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         return loaded;
     }
     if (strcmp(version, "1.01") != 0) {
-        nop_8240E6D0("phBoundGeometry:LoadAscii - Bad file version number: %s", version);
+        rage_DebugLog("phBoundGeometry:LoadAscii - Bad file version number: %s", version);
         fiStreamBuf_Close(stream);
         return false;
     }
@@ -368,7 +368,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     m_vertexCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
     if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            nop_8240E6D0("phBoundGeometry:LoadAscii - found zero vertices in %s.bnd.", name);
+            rage_DebugLog("phBoundGeometry:LoadAscii - found zero vertices in %s.bnd.", name);
         }
         fiStreamBuf_Close(stream);
         return false;
@@ -381,7 +381,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     m_polygonCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
     if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
-            nop_8240E6D0("phBoundGeometry:LoadAscii - found zero polygons in %s.bnd.", name);
+            rage_DebugLog("phBoundGeometry:LoadAscii - found zero polygons in %s.bnd.", name);
         }
         fiStreamBuf_Close(stream);
         return false;
@@ -413,7 +413,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         const bool isQuad = strcmp(type, "quad") == 0;
         if (!isQuad && strcmp(type, "tri") != 0) {
             fiStreamBuf_Close(stream);
-            nop_8240E6D0("phBoundGeom:Load()- Expecting 'tri' or 'quad'; found '%s'", type);
+            rage_DebugLog("phBoundGeom:Load()- Expecting 'tri' or 'quad'; found '%s'", type);
             return false;
         }
         const int v0 = phTokenizer_GetInt(&tokenizer);

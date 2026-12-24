@@ -15,7 +15,7 @@
 
 extern void  rage_free(void* ptr);       // @ 0x820C00C0
 extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern "C" void nop_8240E6D0(const char* format, ...);
+extern "C" void rage_DebugLog(const char* format, ...);
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,  // @ 0x8214B8D8
                                 unsigned int unused3);
 
@@ -254,7 +254,7 @@ float fragTypeChild_GetBoundMass(const void* /*unused*/, const fragDrawable* dra
     if (drawable->m_pBound != nullptr) {
         volume = drawable->m_pBound->GetVolume();
         if (volume < 0.0f) {
-            nop_8240E6D0("Bound part has volume %f!", volume);
+            rage_DebugLog("Bound part has volume %f!", volume);
             volume = -volume;
         }
     }
@@ -486,9 +486,9 @@ void fragTypeGroup_Load(void* tokenizer, void* skeletonData, void* shaders, uint
 /** @ 0x82118DB8 | size: 0x44 */
 void fragType_LoadChild(fragTypeLayout* type, const fragLoaderArguments* arguments) {
     const fragDrawable* common = phGuestPtr<fragDrawable>(type->m_pCommonDrawable);
-    type->m_pUnkChild = phGuestAddress(fragTypeChild_Load(phGuestPtr<void>(arguments->m_pTokenizer),
-                                                          common->m_pShaders,
-                                                          fragTypeGroupLayout::kNone, 0));
+    type->m_pWholeChild = phGuestAddress(fragTypeChild_Load(phGuestPtr<void>(arguments->m_pTokenizer),
+                                                            common->m_pShaders,
+                                                            fragTypeGroupLayout::kNone, 0));
 }
 
 /** @ 0x82118E00 | size: 0x6C */

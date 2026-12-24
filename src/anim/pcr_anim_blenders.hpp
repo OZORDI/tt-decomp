@@ -133,5 +133,5 @@ struct pcrJunkSwingBlender {
     float GetPreviousPhase() const { return HasWaited() ? m_player.m_previousPhase : 0.0f; }
 };
 
-/** Starts the post-point animation of a player state and the matching face. @ 0x820CC490 */
+/** Starts the face that goes with the post-point animation of a blender. @ 0x820CC490 */
 bool pcrFaceAnimBlender_StartPostPoint(void* playerState);

@@ -80,7 +80,7 @@ public:
     static bool IsConnected(SpectatorNetworkClient* client, int connection);
 
     alignas(16) int32_t m_connection = kNoConnection;   // +0x03E0  to the machine that sends the match
-    bool        m_unk3E4 = false;                 // +0x03E4
+    bool        m_isSpectating = false;           // +0x03E4
     pongnet::NetSpectators<2> m_spectators;       // +0x03E8
     uint8_t     m_unk3FC[0x168] = {};             // +0x03FC
     int32_t     m_unk564 = 0;                     // +0x0564
@@ -97,7 +97,7 @@ public:
     alignas(8) netGamerId m_gamers[2];            // +0x1170  the players of the match
     netCallback  m_onLoadData;                    // +0x11A0  gets the netMatchSetup of the answer
     bool         m_isLoadDataQueried = false;     // +0x11B0
-    bool         m_unk11B1 = false;               // +0x11B1  true while the match data is missing
+    bool         m_isMatchDataMissing = false;    // +0x11B1  true while the match data is missing
     netMatchDataSync m_matchDataSync;             // +0x11B4
 
 private:

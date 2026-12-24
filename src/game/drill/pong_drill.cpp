@@ -12,6 +12,7 @@
 #include "game/ball/gm_ball_robot.hpp"
 #include "game/data/gd_unlock_conditions.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/pong_controls.hpp"
 #include "ui/hud.hpp"
 
@@ -79,12 +80,12 @@ void pongTrainingDrill::Begin() {
     if (!g_pScreenTransitions->IsRunning()) {
         g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }
-    SendDrillMessage(msgTraining_kStartDrill);
+    SendDrillMessage(msgTraining::kStartDrill);
 }
 
 /** pongTrainingDrill::End @ 0x8210CFF0 | size: 0xA4 */
 void pongTrainingDrill::End(pongBallHitData* /*pShot*/) {
-    SendDrillMessage(msgTraining_kEndDrill);
+    SendDrillMessage(msgTraining::kEndDrill);
     HideReticle();
     UpdateRating(true);
     UnlockReward();
@@ -119,12 +120,12 @@ void pongTrainingDrill::IncreaseNumTries(int count) {
     g_pTrainingHud->SetTriesLeft(m_pConfig->m_totalNumTries - m_numTries + 1);
 
     if (GetUnk32()) {
-        SendDrillMessage(msgBall_kSetVisible);
+        SendDrillMessage(msgBall::kSetVisible);
     } else {
-        SendDrillMessage(msgBall_kDisableCollideAll);
-        SendDrillMessage(msgBall_kSetInvisible);
+        SendDrillMessage(msgBall::kDisableCollideAll);
+        SendDrillMessage(msgBall::kSetInvisible);
     }
-    SendDrillMessage(msgTraining_kStartTry);
+    SendDrillMessage(msgTraining::kStartTry);
 }
 
 /** pongTrainingDrill::StartShortTimer @ 0x8210D310 | size: 0x10 */
@@ -144,12 +145,12 @@ void pongTrainingDrill::IncreaseNumSuccesses(int count) {
     m_numSuccesses += count;
     const int maximum = m_pConfig->m_totalNumTries;
     if (m_numSuccesses > maximum) {
-        rage_debugLog("pongTrainingDrill::IncreaseNumSuccesses() - winning more than total possible, "
+        rage_DebugLog("pongTrainingDrill::IncreaseNumSuccesses() - winning more than total possible, "
                       "something is wrong");
         m_numSuccesses = maximum;
     }
     g_pTrainingHud->SetSuccesses(m_numSuccesses);
-    PostGameMessagef(msgTraining_kTrySuccessful, kSendNow, "i", 1);
+    PostGameMessagef(msgTraining::kTrySuccessful, kSendNow, "i", 1);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -182,7 +183,7 @@ void pongTrainingDrill::SaveRatingIfBetter() {
     int32_t (&ranks)[gdTrainingSaveValues::kDrillCount] = g_pTrainingSaveData->m_values[controller].m_highestRanks;
     if (ranks[GetType()] < m_rating) {
         ranks[GetType()] = m_rating;
-        SendDrillMessage(msgTraining_kHigherRank);
+        SendDrillMessage(msgTraining::kHigherRank);
     }
 }
 
@@ -236,7 +237,7 @@ void pongTrainingDrill::SetUpBallSpin(pongBallHitData* pShot) {
     case SPIN_Y_POSITIVE: spin[1] = amount; break;
     case SPIN_Y_NEGATIVE: spin[1] = -amount; break;
     default:
-        rage_debugLog("pongTrainingDrill::SetUpBallSpin() - unknown spin type [%d]", spinType);
+        rage_DebugLog("pongTrainingDrill::SetUpBallSpin() - unknown spin type [%d]", spinType);
         break;
     }
     std::memcpy(&pShot->m_spinAxis, spin, sizeof(spin));
@@ -260,7 +261,7 @@ void pongTrainingDrill::ChooseRobotTarget(pongBallHitData* pShot) {
                 return;
             }
         }
-        rage_debugLog("pongTrainingDrill::ChooseRobotTarget() - unable to find centered target, pick first one");
+        rage_DebugLog("pongTrainingDrill::ChooseRobotTarget() - unable to find centered target, pick first one");
         UseRobotTarget(pShot, 0);
         return;
     }
@@ -327,7 +328,7 @@ bool pongTrainingDrill::GetUnk32() { return true; }
 
 void pongTrainingDrill::ReportMiss() {
     if (!m_isMissReported) {
-        SendDrillMessage(msgTraining_kTryFailed);
+        SendDrillMessage(msgTraining::kTryFailed);
         m_isMissReported = true;
     }
 }
@@ -339,7 +340,7 @@ void pongTrainingDrill::SendTimerEventWhenDue(float seconds) {
     m_timer -= seconds;
     if (m_timer <= 0.0f) {
         m_timer = -1.0f;
-        SendDrillMessage(msgBall_kEnableCollideAll);
+        SendDrillMessage(msgBall::kEnableCollideAll);
     }
 }
 
@@ -357,34 +358,34 @@ void pongTrainingDrill::HideReticle() {
  * The part of Process that most drills have in common.
  *
  * @param hitCounts         Whether the shot just made is one the drill asks for;
- *                          only used for msgBall_kBouncePaddleA.
+ *                          only used for msgBall::kBouncePaddleA.
  * @param reportOtherShots  Report a miss when any other shot lands. The return
  *                          and placement drills do not.
  */
 void pongTrainingDrill::ProcessShotEvent(const uint16_t* pEvent, int32_t& tryState, bool hitCounts,
                                          bool reportOtherShots) {
     switch (*pEvent) {
-    case msgGame_kRobotShotBall:
+    case msgGame::kRobotShotBall:
         ShowTriesLeft();
         break;
 
-    case msgBall_kBecomesPhysical:
+    case msgBall::kBecomesPhysical:
         if (tryState != TRY_SUCCEEDED) {
             ReportMiss();
             tryState = TRY_WAITING;
         }
         break;
 
-    case msgBall_kBouncePaddleA:
+    case msgBall::kBouncePaddleA:
         if (tryState == TRY_WAITING && hitCounts) {
             tryState = TRY_HIT;
         }
         break;
 
-    case msgBall_kBounceTableB:
-    case msgBall_kHitTarget:
+    case msgBall::kBounceTableB:
+    case msgBall::kHitTarget:
         // With targets on the table only a target hit counts, else any landing.
-        if (HasTableTargets() != (*pEvent == msgBall_kHitTarget)) {
+        if (HasTableTargets() != (*pEvent == msgBall::kHitTarget)) {
             break;
         }
         if (tryState == TRY_HIT) {
@@ -395,7 +396,7 @@ void pongTrainingDrill::ProcessShotEvent(const uint16_t* pEvent, int32_t& trySta
         }
         break;
 
-    case msgBall_kMissedTarget:
+    case msgBall::kMissedTarget:
         if (HasTableTargets()) {
             ReportMiss();
         }

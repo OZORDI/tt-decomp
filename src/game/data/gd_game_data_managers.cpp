@@ -41,7 +41,7 @@ extern gdBallFudgeMgr* g_ballTuning;                // @ 0x8271A300
 extern gdMotionRangeMgr* g_pMotionRangeMgr;         // @ 0x8271A30C
 extern pongTableDims* g_pGlobalClock;               // @ 0x8271A304
 extern pongBallInstance** g_gameBallStatePtr;       // @ 0x8271A2F4  points to a pointer to the ball
-extern ActiveCamera* g_pMatchConfig;                // @ 0x8271A32C
+extern ActiveCamera* g_pActiveCamera;               // @ 0x8271A32C
 extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
 extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
 extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr; // @ 0x8271A380
@@ -105,7 +105,7 @@ void gdGameData::CreateManagers() {
     g_pLevelDataManager = new gdLevelDataManager;
     g_pPropDataMgr = new gdPropDataMgr;
     g_pNetDataMgr = new gdNetDataMgr;
-    g_pMatchConfig = new ActiveCamera;
+    g_pActiveCamera = new ActiveCamera;
     CreatePostPointMgr();
     g_pReplayMgr = new gdReplayMgr;
     CreateShotDataMgr();
@@ -201,7 +201,7 @@ void gdGameData::DeleteManagers() {
     Delete(g_pLogicalClipDataMgr);
     Delete(g_pShotDataMgr);
     Delete(g_pReplayMgr);
-    Delete(g_pMatchConfig);
+    Delete(g_pActiveCamera);
     Delete(g_pNetDataMgr);
     Delete(g_pPropDataMgr);
     Delete(g_pLevelDataManager);

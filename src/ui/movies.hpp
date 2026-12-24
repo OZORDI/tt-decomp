@@ -51,7 +51,7 @@ class pongMovie : public pongRenderable {
 public:
     pongMovie() {                           //      inlined in the original
         m_sortKey = 0.0f;
-        m_unk08 = 0;
+        m_lod = 0;
         m_lightGroup = -1;
     }
     void Draw(int pass) override;           // [0]  @ 0x82316E80

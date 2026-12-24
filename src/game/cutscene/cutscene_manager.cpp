@@ -89,7 +89,7 @@ pongCutSceneManager::~pongCutSceneManager() {
 
 /** pongCutSceneManager::Load @ 0x82347A70 | size: 0x420 */
 void pongCutSceneManager::Load() {
-    rage_debugLog("Loading cut scene scripts...");
+    rage_DebugLog("Loading cut scene scripts...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/cutscene");
 
     m_names.AddNodeType<gdCutSceneNames>("gdCutSceneNames");    // creates at 0x8240E650
@@ -104,7 +104,7 @@ void pongCutSceneManager::Load() {
         if (node->IsType(gdCSNameData::kTypeId)) {
             ++count;
         } else {
-            rage_debugLog("unknown node type: %s", node->GetName());
+            rage_DebugLog("unknown node type: %s", node->GetName());
         }
     }
     m_scenes.SetCount(count);
@@ -122,10 +122,10 @@ void pongCutSceneManager::Load() {
 
         XmlTree* const script = new XmlTree;
         m_scripts[index] = script;
-        rage_debugLog("\tfile: %s", name->m_fileName);
+        rage_DebugLog("\tfile: %s", name->m_fileName);
         AddActionTypes(*script);
         if (!script->Load(name->m_fileName, 0, 1)) {
-            rage_debugLog("pongCutSceneManager::Load() - cannot load cut scene '%s'", name->m_fileName);
+            rage_DebugLog("pongCutSceneManager::Load() - cannot load cut scene '%s'", name->m_fileName);
         }
         // As in the original, a script that could not be read is not handled.
         if (script->m_pRoot->IsType(gdCutSceneData::kTypeId)) {
@@ -139,7 +139,7 @@ void pongCutSceneManager::Load() {
         m_scenes[i]->Load();
     }
     --g_assetManager.m_folderDepth;
-    rage_debugLog("... Cut scene script load done.");
+    rage_DebugLog("... Cut scene script load done.");
 }
 
 /** pongCutSceneManager::Unload @ 0x82348018 | size: 0x14C */

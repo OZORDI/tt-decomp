@@ -16,7 +16,7 @@ void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);    
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
 void  phMatrix33_Multiply(float* out, const float* a, const float* b);             // @ 0x820D4F88
 bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0 (was pongPlayer_99B0_g)  moves a value towards a target
-extern "C" void nop_8240E6D0(const char* format, ...);                             // @ 0x8240E6D0, empty in the retail build
+extern "C" void rage_DebugLog(const char* format, ...);                             // @ 0x8240E6D0, empty in the retail build
 
 extern "C" float g_cm_frameTime;   // @ 0x825CAEC0
 extern uint32_t g_prngState[2];    // @ 0x825CA2C8  value, carry
@@ -85,7 +85,7 @@ void pongLookAtDriver::VirtualConstructFromPtr(const rage::ResourceMap& map, pon
         new (driver) pongBlendLookAtDriver(map);
         break;
     default:
-        nop_8240E6D0("pongLookAtDriver::VirtualConstructFromPtr--resource fried for unimplemented pongLookAtDriver subclass rsc c-tor");
+        rage_DebugLog("pongLookAtDriver::VirtualConstructFromPtr--resource fried for unimplemented pongLookAtDriver subclass rsc c-tor");
         break;
     }
 }
@@ -165,7 +165,7 @@ bool pongSkelLookAtDriver::IsStopping() {
 /** pongSkelLookAtDriver::UpdateBody @ 0x820D5A78 | size: 0x158 [vtable slot 2] */
 void pongSkelLookAtDriver::UpdateBody(LookAtTarget* target) {
     if (m_isActive && !HasAllBones()) {
-        nop_8240E6D0("pongSkelLookAtDriver::UpdateBody--bones are missing.");
+        rage_DebugLog("pongSkelLookAtDriver::UpdateBody--bones are missing.");
     }
 
     // After FadeOut a third of the effect stays, unless the driver is stopping.

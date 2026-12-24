@@ -28,7 +28,7 @@ void  phMatrix34TransposeMultiply(float* matrix, const float* parent);          
 
 extern const float g_identityMatrix[16];                // @ 0x825CB800
 extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 extern "C" int _stricmp(const char* a, const char* b);  // @ 0x82433A40
 extern void* rage_Alloc(uint32_t size);                 // @ 0x820DEC88
 
@@ -147,7 +147,7 @@ void fragType_SetSelfCollisionPair(fragTypeLayout* type, int index, const char* 
         }
     }
     if (groupA == -1 || groupB == -1) {
-        nop_8240E6D0("Can't find self collision pair %s, %s", nameA, nameB);
+        rage_DebugLog("Can't find self collision pair %s, %s", nameA, nameB);
         return;
     }
     phGuestPtr<uint8_t>(type->m_pSelfCollisionA)[index] = static_cast<uint8_t>(groupA);
@@ -270,7 +270,7 @@ void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) 
     Rewind(tokenizer);
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 
-    type->m_pUnkChild = 0;
+    type->m_pWholeChild = 0;
     fragTypeChildLayout* child = static_cast<fragTypeChildLayout*>(rage_Alloc(sizeof(fragTypeChildLayout)));
     if (child != nullptr) {
         child = fragTypeChild_Constructor(child, nullptr, nullptr, 100.0f, 1000.0f, 0.8f, -1.0f, -1.0f,
@@ -351,8 +351,8 @@ void StoreParts(fragTypeLayout* type, const uint32_t* groups, const uint32_t* ch
     for (int i = 0; i < type->m_groupCount; i++) {
         for (int j = 0; j < type->m_groupCount; j++) {
             if (i != j && _stricmp(GetGroup(type, i)->m_name, GetGroup(type, j)->m_name) == 0) {
-                nop_8240E6D0("Group %d and group %d have the same name %s, tuning could be problematic!", i, j,
-                             GetGroup(type, i)->m_name);
+                rage_DebugLog("Group %d and group %d have the same name %s, tuning could be problematic!", i, j,
+                              GetGroup(type, i)->m_name);
             }
         }
     }
@@ -494,13 +494,13 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
             Matrix_PostMultiply(childMatrix, &matrix);
             matrix = *childMatrix;
         }
-        Matrix_Invert(&child->m_unkMatrix.row[0].x, &matrix.row[0].x);
+        Matrix_Invert(&child->m_inverseBoneMatrix.row[0].x, &matrix.row[0].x);
         type->m_placedChildCount++;
     } else {
-        SetIdentityAxes(&child->m_unkMatrix);
-        child->m_unkMatrix.row[3] = phSplat(0.0f);
+        SetIdentityAxes(&child->m_inverseBoneMatrix);
+        child->m_inverseBoneMatrix.row[3] = phSplat(0.0f);
     }
-    child->m_matrix = child->m_unkMatrix;
+    child->m_matrix = child->m_inverseBoneMatrix;
     if (data == nullptr) {
         return;
     }
@@ -515,11 +515,11 @@ void PlaceChild(fragTypeLayout* type, int index, const SkeletonDataLayout* data,
         child->m_matrix = GetChild(type, entries->m_childOfEntry[entries->m_entryOfBone[bone]])->m_matrix;
     } else {
         entries->Add(bone, index);
-        phMatrix34TransposeMultiply(&child->m_matrix.row[0].x, &child->m_unkMatrix.row[0].x);
+        phMatrix34TransposeMultiply(&child->m_matrix.row[0].x, &child->m_inverseBoneMatrix.row[0].x);
         SetIdentityAxes(&child->m_matrix);
         const phBound* const bound = DrawableOf(child)->m_pBound;
         if (bound != nullptr) {
-            const phMat44& unkMatrix = child->m_unkMatrix;
+            const phMat44& unkMatrix = child->m_inverseBoneMatrix;
             phVec4 centre = phUnrotate(unkMatrix, bound->m_cgOffset - unkMatrix.row[3]);
             centre.w = centre.y;  // as the vector code leaves it
             child->m_matrix.row[3] = centre;
@@ -539,14 +539,14 @@ float AddChildBound(fragTypeLayout* type, int index, bool* hasNestedBounds) {
     if (child->m_pDrawable != 0) {
         bound = phGuestPtr<const uint32_t>(composite->m_pChildren)[index];
         if (bound != 0) {
-            withDamagedBound = phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild);
+            withDamagedBound = phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild);
         } else {
             bound = AddressOf(DrawableOf(child)->m_pBound);
             if (bound != 0) {
                 if (!*hasNestedBounds && phGuestPtr<const phBound>(bound)->m_type == kComposite) {
                     *hasNestedBounds = true;
-                    nop_8240E6D0("Fragment type '%s' has nested composite bounds!  Objects of this type will not "
-                                 "behave properly when breaking!", phGuestPtr<const char>(type->m_pName));
+                    rage_DebugLog("Fragment type '%s' has nested composite bounds!  Objects of this type will not "
+                                  "behave properly when breaking!", phGuestPtr<const char>(type->m_pName));
                 }
                 SetChildBound(composite, index, bound);
                 withDamagedBound = child;
@@ -592,7 +592,7 @@ void FinishBound(fragTypeLayout* type, float mass) {
         composite->m_cgOffset = centre;
         composite->m_hasCGOffset = true;
         type->m_rootCGOffset = centre;
-        type->m_unk030 = centre;
+        type->m_boundCGOffset = centre;
     } else {
         composite->CalculateCenterOfGravity();
     }
@@ -655,9 +655,9 @@ uint32_t CreateSimpleArchetype(const fragDrawable* drawable) {
 
 /** For an object with a child, but no groups. */
 bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
-    const fragTypeChildLayout* child = phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild);
+    const fragTypeChildLayout* child = phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild);
     if (DrawableOf(child)->m_pBound == nullptr) {
-        nop_8240E6D0("Entity.type for banger archetype %s is simple but has no bounds! - aborting", name);
+        rage_DebugLog("Entity.type for banger archetype %s is simple but has no bounds! - aborting", name);
         return false;
     }
     type->m_pArchetype = CreateSimpleArchetype(DrawableOf(child));
@@ -674,8 +674,8 @@ bool BuildFromUnkChild(fragTypeLayout* type, const char* name) {
 void SetCentre(fragTypeLayout* type) {
     const fragDrawable* drawable = CommonDrawable(type);
     if (!(drawable->m_lodGroup.m_radius > 0.0f)) {
-        const fragTypeChildLayout* child = type->m_pUnkChild != 0
-                                               ? phGuestPtr<const fragTypeChildLayout>(type->m_pUnkChild)
+        const fragTypeChildLayout* child = type->m_pWholeChild != 0
+                                               ? phGuestPtr<const fragTypeChildLayout>(type->m_pWholeChild)
                                                : GetChild(type, GetGroup(type, 0)->m_firstChild);
         drawable = DrawableOf(child);
     }

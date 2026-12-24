@@ -82,7 +82,7 @@ int32_t fiDeviceLocal::Read(int32_t handle, void* buffer, int32_t size) {
     uint32_t bytesRead;
     while (!ReadFile(ToSystemHandle(handle), buffer, static_cast<uint32_t>(size), &bytesRead,
                      nullptr)) {
-        rage_DebugLog("ReadFile returned %d, retrying", thunk_fn_8242C368());
+        rage_DebugLog("ReadFile returned %d, retrying", GetLastError());
         ShowDirtyDiscError();
     }
     return static_cast<int32_t>(bytesRead);

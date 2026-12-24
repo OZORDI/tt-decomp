@@ -26,15 +26,15 @@
 struct pongAudioPlayerView {
     struct Unk30 {
         uint8_t         m_unk00[0x50];
-        rage::audVector m_unk50;   // +0x50
+        rage::audVector m_position;  // +0x50
     };
 
     uint8_t         m_unk00[0x30];
-    Unk30*          m_pUnk30;      // +0x30
+    Unk30*          m_pPaddle;     // +0x30
     uint8_t         m_unk34[0x3C];
     rage::audVector m_mouth;       // +0x70  the source of speech
     uint8_t         m_unk80[0x30];
-    rage::audVector m_unkB0;       // +0xB0
+    rage::audVector m_upperBodyPosition;  // +0xB0
     uint8_t         m_unkC0[0x30];
     rage::audVector m_unkF0;       // +0xF0  position of the matrix at +0xC0
     uint8_t         m_unk100[0x30];
@@ -44,12 +44,12 @@ struct pongAudioPlayerView {
 /** Object at g_pOptionsData. */
 struct pongAudioOptionsView {
     uint8_t m_unk00[0x1C];
-    int32_t m_unk1C;               // +0x1C
+    int32_t m_masteringOption;     // +0x1C
     int32_t m_aVolumes[5];         // +0x20  0 to 10, see pongVolumeOption
     uint8_t m_unk34[0x1C];
     struct Pad {
         uint8_t m_unk00;
-        bool    m_unk01;           // +0x51  turns HUD:METER_FULL off, but not during some matches
+        bool    m_bAutoFocus;      // +0x51  turns HUD:METER_FULL off, but not during some matches
         uint8_t m_unk02[0x0A];
     }       m_pads[4];             // +0x50
 };
@@ -58,7 +58,7 @@ extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
 extern void* g_pOptionsData;       // @ 0x8271A364
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;      // @ 0x8271A308
-extern void* g_pMatchConfig;       // @ 0x8271A32C  the ActiveCamera
+extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
 extern void* g_pPlayerMgr;         // @ 0x82606430
 
 extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
@@ -100,12 +100,12 @@ inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
 
 /** The player that the camera is behind, if the camera has sides. */
 inline int32_t GetPlayerAtCamera() {
-    return GetAudioMatch()->m_unk40[0] ^ static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pMatchConfig)->m_unk05);
+    return GetAudioMatch()->m_bFarSide[0] ^ static_cast<int32_t>(static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ);
 }
 
 /** Whether the camera is behind the other player. Sounds of this player are quieter then. */
 inline bool IsFarFromCamera(int32_t player) {
-    return static_cast<const ActiveCamera*>(g_pMatchConfig)->m_cameraHasSides && GetPlayerAtCamera() != player;
+    return static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides && GetPlayerAtCamera() != player;
 }
 
 /** 0 <= result < 1. Expanded inline in the original. */

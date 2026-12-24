@@ -96,7 +96,7 @@ struct pongBallHit {
     pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
 };
 
-extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  logging, empty in release
+extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  logging, empty in release
 
 /**
  * pongBallHitData  [vtable @ 0x8203E59C]
@@ -130,13 +130,13 @@ struct pongBallHitData {
     int32_t  m_swingType;          // +0x09C  XML SwingType
     vec3     m_serveHitVelocity;   // +0x0A0  XML ServeHitVel
     vec3     m_serveHitAngularVelocity;  // +0x0B0  XML ServeHitAngVel
-    uint16_t m_unk0C0;             // +0x0C0  +0x18 of the match score when the swing began
+    uint16_t m_rallyCount;         // +0x0C0  +0x18 of the match score when the swing began
     uint16_t m_serveNumber;        // +0x0C2  serves in this game by then
     uint8_t  m_gameNumber;         // +0x0C4  finished games by then
     uint8_t  _pad0C5;              // +0x0C5
     uint16_t m_flags;              // +0x0C6  see the constants below
     uint8_t  _pad0C8[8];           // +0x0C8
-    uint32_t m_unk0D0;             // +0x0D0
+    uint32_t m_swingState;         // +0x0D0
     uint8_t  m_isLocked;           // +0x0D4  nothing may be changed
     uint8_t  m_isLockingEnabled;   // +0x0D5
     uint8_t  m_side;               // +0x0D6  court side
@@ -149,20 +149,22 @@ struct pongBallHitData {
     uint8_t  _pad108[8];           // +0x108
     float    m_unk110[4];          // +0x110  the third is 0.5 at first
     vec3     m_fixedTarget;        // +0x120
-    float    m_unk130;             // +0x130
+    float    m_forceIncrease;      // +0x130
     float    m_hitElapsedTime;     // +0x134  XML HitElapsedTime
     uint32_t m_unk138;             // +0x138
-    float    m_unk13C;             // +0x13C
-    float    m_unk140;             // +0x140  distance between the aim and +0x1E4 of the player
+    float    m_serveSpinFraction;  // +0x13C
+    float    m_aimDistance;        // +0x140  distance between the aim and +0x1E4 of the player
     float    m_targetMaxError;     // +0x144  XML TgtMaxError
-    float    m_unk148;             // +0x148  1.134464 (65 degrees) at first
-    float    m_unk14C;             // +0x14C
-    uint8_t  m_unk150[3];          // +0x150
+    float    m_maxPitch;           // +0x148  1.134464 (65 degrees) at first
+    float    m_pitch;              // +0x14C
+    uint8_t  m_isAimPushed;        // +0x150  the spin of the incoming ball moves the aim
+    uint8_t  m_isSpecialtySwing;   // +0x151
+    uint8_t  m_isFocusShot;        // +0x152
     uint8_t  _pad153;              // +0x153
-    float    m_unk154;             // +0x154
-    float    m_unk158;             // +0x158
-    float    m_unk15C;             // +0x15C
-    uint8_t  m_unk160;             // +0x160
+    float    m_distanceFactor;     // +0x154
+    float    m_finalSpeed;         // +0x158
+    float    m_pacedSpeed;         // +0x15C
+    uint8_t  m_isNetHit;           // +0x160
     uint8_t  _pad161[15];          // +0x161
 
     pongBallHitData() = default;
@@ -178,13 +180,13 @@ struct pongBallHitData {
         if (m_isLockingEnabled)
             m_isLocked = 1;
         else
-            nop_8240E6D0("Cannot Lock when Lock is not enabled");
+            rage_DebugLog("Cannot Lock when Lock is not enabled");
     }
     void Unlock() {
         if (m_isLockingEnabled)
             m_isLocked = 0;
         else
-            nop_8240E6D0("Cannot Lock when Unlock is not enabled");
+            rage_DebugLog("Cannot Lock when Unlock is not enabled");
     }
 
     static constexpr uint16_t kFlagServe  = 0x1000;  // XML IsServe

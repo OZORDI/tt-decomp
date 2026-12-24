@@ -14,6 +14,7 @@
 #include "game/creature/fx_cloth.hpp"
 #include "game/creature/fx_hair.hpp"
 #include "game/creature/pong_creature_inst.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/player/pong_blender.hpp"
@@ -29,8 +30,8 @@ extern float g_gravity[];                 // @ 0x825CBCE0 — element 1 is the g
 extern void* g_pPlayerMgr;                // @ 0x82606430
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
-extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
-void game_3860(void* gameState, int unused, const char* caller);          // @ 0x821D3860
+extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)
+void gdBallPredictData_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
 
 using pongGuest::CallVirtual;
 using pongGuest::FieldAt;
@@ -44,7 +45,7 @@ pongRemotePlayer* GetRemotePlayer(pongPlayer* player) {
     return player->m_pMessageHandler;
 }
 
-/** Function with its argument, as the recovery state keeps it. */
+/** Function with its argument, as the serve blender keeps it. */
 struct alignas(16) serveCallback {
     uint32_t m_argument;     // +0x00
     uint32_t m_function;     // +0x04
@@ -61,13 +62,13 @@ void pongRemotePlayer_StartJunkSwing(pongPlayer* player, float delay) {
         return;
     }
     const int32_t playMode = remotePlayer->m_pPlayer->m_playMode;
-    if (playMode == 2 || playMode == 3) {
-        nop_8240E6D0("Cannot Junk Swing in this move mode %d", playMode);
+    if (playMode == PLAY_MODE_SERVE || playMode == PLAY_MODE_RESTING) {
+        rage_DebugLog("Cannot Junk Swing in this move mode %d", playMode);
         return;
     }
-    nop_8240E6D0("\nPlayer %d %s", remotePlayer->m_pPlayer->m_inputSlotIdx,
-                 "pongRemotePlayer::StartJunkSwing");
-    remotePlayer->m_pPlayer->m_creature->ProcessSwingInput(delay);
+    rage_DebugLog("\nPlayer %d %s", remotePlayer->m_pPlayer->m_inputSlotIdx,
+                  "pongRemotePlayer::StartJunkSwing");
+    remotePlayer->m_pPlayer->m_creature->StartJunkSwing(delay);
 }
 
 /** pongPlayer_IsServeLocked @ 0x82198A48 | size: 0x78 */
@@ -87,15 +88,15 @@ void pongPlayer_StartRemoteServe(pongPlayer* player, float time, const vec3& pos
     }
     pongnet::LockServe(player, 2);
     pongRemotePlayer* remotePlayer = GetRemotePlayer(player);
-    remotePlayer->m_unk16A = true;
+    remotePlayer->m_isSwingStarted = true;
     remotePlayer->StopAt(position, true);
 
     serveCallback onServe = {ToGuest(remotePlayer),
                              ToGuest(reinterpret_cast<void*>(&pongRemotePlayer::ServeCallback)), 0, 1};
     pongPlayer* owner = remotePlayer->m_pPlayer;
     serveCallback isLocked = {ToGuest(owner), ToGuest(reinterpret_cast<void*>(&pongPlayer_IsServeLocked)), 0, 4};
-    owner->m_creature->SetupRecoverySlots(reinterpret_cast<const vec3*>(&onServe),
-                                           reinterpret_cast<const vec3*>(&isLocked));
+    owner->m_creature->StartServe(reinterpret_cast<const vec3*>(&onServe),
+                                   reinterpret_cast<const vec3*>(&isLocked));
     pongMover* const mover = owner->m_creature->m_mover;
     mover->m_posX = target.x;
     mover->m_posZ = target.z;
@@ -107,23 +108,23 @@ void pongPlayer_StartRemoteServe(pongPlayer* player, float time, const vec3& pos
  * pongPlayer_MoveRemotePlayer @ 0x821954B0 | size: 0xE4
  *
  * Moves a remote player. Its counterpart for PlayerStopMessage is 0x82195598,
- * pongPlayer::SendServeOrMovementMessage.
+ * pongPlayer::HandlePlayerStop.
  */
 void pongPlayer_MoveRemotePlayer(pongPlayer* player, const vec3& position, const vec3& velocity,
                                  bool placeMarker) {
     pongRemotePlayer* remotePlayer = GetRemotePlayer(player);
-    if (!remotePlayer->m_unk16B) {
+    if (!remotePlayer->m_isMoveEnabled) {
         if (placeMarker) {
             remotePlayer->PlaceMarker(position.x, position.z);
         }
         return;
     }
     pongCreature* creature = player->m_creature;
-    if (creature->m_animBlock->IsCreatureState2Active()) {
+    if (creature->m_blender->IsReactingToPoint()) {
         return;
     }
-    creature->m_mover->m_unk18[2] = 0.0f;
-    creature->m_mover->m_unk18[3] = 0.0f;
+    creature->m_mover->m_stickX = 0.0f;
+    creature->m_mover->m_stickZ = 0.0f;
     creature->m_mover->m_flags |= pongMover::kUseRemoteRestMatrix;
     GetRemotePlayer(player)->MoveTo(position, velocity);
 }
@@ -189,7 +190,7 @@ void SetCallback(Synced& value, pongPlayer* player, bool isEnabled) {
 }
 
 gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
-    return reinterpret_cast<gdGameData::NotifiedFlag&>(player->m_deferredCall);
+    return reinterpret_cast<gdGameData::NotifiedFlag&>(player->m_isServeStarted);
 }
 
 }  // namespace
@@ -201,15 +202,15 @@ gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
  * in m_netDirtyFlags. Clears the bits.
  */
 void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
-    gdGameData::NotifiedFlag* columns = MatchSlots()->m_unkAC[player->m_inputSlotIdx];
+    gdGameData::NotifiedFlag* columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
     player->m_bNetDirtyEnabled = isEnabled;
-    SetCallback<&pongPlayer::MarkNetDirtyPosition>(SwingLogic(player)->m_valueA, player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyRotation>(SwingLogic(player)->m_valueB, player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyVelocity>(SwingLogic(player)->m_word, player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyAnimation>(columns[0], player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyShotState>(columns[1], player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyStamina>(columns[2], player, isEnabled);
-    SetCallback<&pongPlayer::MarkNetDirtyScore>(GetSyncByte(player), player, isEnabled);
+    SetCallback<&pongPlayer::MarkFocusMeterChanged>(SwingLogic(player)->m_focusMeter, player, isEnabled);
+    SetCallback<&pongPlayer::MarkFocusMeterGhostChanged>(SwingLogic(player)->m_focusMeterGhost, player, isEnabled);
+    SetCallback<&pongPlayer::MarkFocusLevelChanged>(SwingLogic(player)->m_focusLevel, player, isEnabled);
+    SetCallback<&pongPlayer::MarkOnFire0Changed>(columns[0], player, isEnabled);
+    SetCallback<&pongPlayer::MarkOnFire1Changed>(columns[1], player, isEnabled);
+    SetCallback<&pongPlayer::MarkOnFire2Changed>(columns[2], player, isEnabled);
+    SetCallback<&pongPlayer::MarkServeStartedChanged>(GetSyncByte(player), player, isEnabled);
     player->m_netDirtyFlags = 0;
 }
 
@@ -228,15 +229,15 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
 
     if (present & 0x01) {
         const float value = block.Take<float>();
-        pongSync_SetFloat(&record.m_valueA, &value);
+        pongSync_SetFloat(&record.m_focusMeter, &value);
     }
     if (present & 0x02) {
         const float value = block.Take<float>();
-        pongSync_SetFloat(&record.m_valueB, &value);
+        pongSync_SetFloat(&record.m_focusMeterGhost, &value);
     }
     if (present & 0x04) {
         const auto value = static_cast<uint32_t>(static_cast<int32_t>(block.Take<int8_t>()));
-        pongSync_SetWord(&record.m_word, &value);
+        pongSync_SetWord(&record.m_focusLevel, &value);
     }
     for (int column = 0; column < 3; ++column) {
         if (present & (0x08 << column)) {
@@ -260,7 +261,7 @@ void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
 
 /** pongPlayer_GetSwingHitTime @ 0x82194CB0 | size: 0x80. Match time, -FLT_MAX without a swing. */
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time) {
-    const auto* hitTime = static_cast<const float*>(pongPlayerState_GetActiveSwing(player->m_creature->m_animBlock));
+    const auto* hitTime = static_cast<const float*>(pongBlender_GetPlannedContact(player->m_creature->m_blender));
     if (hitTime != nullptr && *hitTime > 0.0f) {
         *time = *hitTime;
         return true;
@@ -334,7 +335,7 @@ float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t /*unus
 namespace {
 
 pongBallInstance* GetBall(pongPlayer* player) {
-    return pongGuest::GuestPtr<pongBallInstance>(player->m_unk1C0);
+    return pongGuest::GuestPtr<pongBallInstance>(player->m_pBall);
 }
 
 rage::phCollider* FindActiveBall(pongPlayer* player) {
@@ -356,7 +357,7 @@ rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player) {
 /** pongPlayer_PlaceBallInHand @ 0x8218EAA8 | size: 0xF8 */
 void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider) {
     phMat44 matrix;
-    pongBlender_GetHeldBallMatrix(player->m_creature->m_animBlock, &matrix);
+    pongBlender_GetHeldBallMatrix(player->m_creature->m_blender, &matrix);
     pongBallInstance* const ball = GetBall(player);
     ball->SetLastMatrix(&ball->m_matrix);
     ball->m_matrix = matrix;
@@ -373,23 +374,24 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
     rage::phCollider* collider = FindActiveBall(player);
     if (collider == nullptr) {
         if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
-            game_3860(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
+            gdBallPredictData_ResetPrediction(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
         }
         collider = ActivateBall(player);
     }
     const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
-    if ((controlMode == 1 && !pongPlayer_5B60_gen(player)) || controlMode == 2) {
+    if ((controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player))
+            || controlMode == gdGameData::CONTROL_REMOTE) {
         pongPlayer_PlaceBallInHand(player, collider);
-        pongPlayer_SetPlayMode(player, 2);
+        pongPlayer_SetPlayMode(player, PLAY_MODE_SERVE);
         return;
     }
-    if (controlMode != 0 && !pongPlayer_5B60_gen(player)) {
+    if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player)) {
         return;
     }
-    if (player->m_pActionState->m_pServePlan->m_timeLeft <= 0.0f && (player->m_playMode == 2 || player->m_playMode == 4)) {
+    if (player->m_pActionState->m_pServePlan->m_timeLeft <= 0.0f && (player->m_playMode == PLAY_MODE_SERVE || player->m_playMode == PLAY_MODE_WAITING)) {
         return;
     }
-    pongPlayer_SetPlayMode(player, 2);
+    pongPlayer_SetPlayMode(player, PLAY_MODE_SERVE);
 }
 
 /**
@@ -400,7 +402,7 @@ void pongPlayer_EnterServeMode(pongPlayer* player) {
  */
 void pongPlayer_ThrowBall(pongPlayer* player, rage::phCollider* collider, float time) {
     const float halfGravity = g_gravity[1] * 0.5f;
-    const auto* serves = reinterpret_cast<const pcrServeBlender*>(player->m_creature->m_animBlock->m_pRecoveryState);
+    const auto* serves = reinterpret_cast<const pcrServeBlender*>(player->m_creature->m_blender->m_pServeBlender);
     alignas(16) const vec3 target = serves->GetBallContactPosition();
     const vec3& position = AsVec3(collider->m_matrix.row[3]);
     const float mass = collider->m_mass;
@@ -432,7 +434,7 @@ void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phColl
     if (!(std::fabs(shot->m_worldTargetPos.z) < targetZ)) {
         return;
     }
-    if (MatchSlots()->m_unk40[slot] != 0) {
+    if (MatchSlots()->m_bFarSide[slot] != 0) {
         targetZ = -targetZ;
     }
     const float* zone = TableDims()->m_defaultZone;
@@ -445,22 +447,22 @@ void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phColl
 /** pongPlayer_Serve @ 0x82193298 | size: 0x208 */
 void pongPlayer_Serve(pongPlayer* player) {
     constexpr float kSecondsPerFrame = 1.0f / 30.0f;
-    nop_8240E6D0("pongPlayer::Serve() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::Serve() %s", pongnet::FormatCurrentTime());
     rage::phCollider* ball = pongPlayer_GetBallCollider(player);
     pongPlayer_PlaceBallInHand(player, ball);
 
     // Time until the racket hits the ball.
-    const pongRecoveryState* const serve = player->m_creature->m_animBlock->m_pRecoveryState;
-    const int32_t frames = FieldAt<int32_t>(serve->m_pFollowAction, 0x1C);
+    const pcrServeBlenderLayout* const serve = player->m_creature->m_blender->m_pServeBlender;
+    const int32_t frames = FieldAt<int32_t>(serve->m_pServe, 0x1C);
     const float hitTime = serve->m_startTime + static_cast<float>(frames) * kSecondsPerFrame;
     const float timeLeft = hitTime - GetMatchTiming()->m_time;
     player->m_unk18F0 = timeLeft;
     player->m_unk18F4 = GetMatchTiming()->m_time;
-    pongPlayer_SetPlayMode(player, 4);
+    pongPlayer_SetPlayMode(player, PLAY_MODE_WAITING);
 
     // Depth of the target on the side of the other player.
     const int32_t slot = player->m_inputSlotIdx;
-    const float side = MatchSlots()->m_unk40[slot] != 0 ? 0.5f : -0.5f;
+    const float side = MatchSlots()->m_bFarSide[slot] != 0 ? 0.5f : -0.5f;
     const float halfLength = TableDims()->m_extentZ * 0.5f;
     const float quarterLength = halfLength * 0.5f;
     const float ballZ = std::fabs(AsVec3(ball->m_matrix.row[3]).z);
@@ -474,7 +476,7 @@ void pongPlayer_Serve(pongPlayer* player) {
 
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
-    pongnet::PostEvent(0x820, pongnet::EventPlayer(player->m_inputSlotIdx));
+    pongnet::PostEvent(msgGame::kServeToss, pongnet::EventPlayer(player->m_inputSlotIdx));
     pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
-    player->m_unk18BA = 0;
+    player->m_isServeReminderDone = 0;
 }

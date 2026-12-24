@@ -81,11 +81,11 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
         g_audUnk825EDD30 = 1;
         rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1005, &zero, 1);
         rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetReverbPreset, &zero, 1);
-        if (rage::g_audUnk825EBCA4 != 0.0f) {
+        if (rage::g_audReverbVolume != 0.0f) {
             if (static_cast<const pongAudioManager*>(g_pAudioManager)->m_isEnabled) {
                 rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetReverbVolume, &kReverbVolume, 1);
             }
-            rage::g_audUnk825EBCA4 = 0.0f;
+            rage::g_audReverbVolume = 0.0f;
         }
         for (uint32_t i = 0; i < pongAudioTuning::kNumStreamBuffers; ++i) {
             const uint32_t params[2] = {i, static_cast<uint32_t>(g_pAudioTuning->m_streamBufferSizes[i])};
@@ -330,13 +330,13 @@ void pongAudioManager::Update() {
         }
     }
     if (m_isInReplay) {
-        g_audUnk82606473 = true;
+        g_audIsReplayMix = true;
     }
     if (m_onlyVisiblePlayers) {
-        g_audUnk82606484 = true;
+        g_audIsPostPointMix = true;
     }
     if (m_isInGame && !m_isInReplay) {
-        g_audUnk82606486 = true;
+        g_audIsGameMix = true;
     }
     pongControlGroup::UpdateAll(false);
 
@@ -344,7 +344,7 @@ void pongAudioManager::Update() {
     if (!g_optionNoDynFx.IsSet()) {
         pEffectManager->Update();
     }
-    const int32_t masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_unk1C;
+    const int32_t masteringOption = static_cast<const pongAudioOptionsView*>(g_pOptionsData)->m_masteringOption;
     if (masteringOption != pEffectManager->m_masteringOption) {
         pEffectManager->m_masteringOption = masteringOption;
         pEffectManager->SetMasteringEffect();

@@ -6,11 +6,12 @@
 
 #include <cstring>
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 
 namespace {
 
-/** Values of netBallHitState::m_unk8C the drills look for. */
+/** Values of netBallHitState::m_swingType the drills look for. */
 enum ShotKind : uint32_t {
     SHOT_SOFT    = 3,
     SHOT_SMASH_A = 6,       // both count as smashes
@@ -75,23 +76,23 @@ void pongDrillServeBase::Update(float seconds) {
 /** pongDrillServeBase::Process @ 0x8210E658 | size: 0x2C0 */
 void pongDrillServeBase::Process(const uint16_t* pEvent) {
     switch (*pEvent) {
-    case msgPlyr_kServeChargeStart:
+    case msgPlyr::kServeChargeStart:
         pongGuest::FieldAt<float>(g_pongMatchTiming, 0x30) = 0.0f;
         pongGuest::FieldAt<float>(g_pongMatchTiming, 0x34) = 0.0f;
         break;
 
-    case msgBall_kBecomesPhysical:
+    case msgBall::kBecomesPhysical:
         if (m_serveState == SERVE_SUCCEEDED) {
             break;
         }
         [[fallthrough]];
-    case msgBall_kCollideNet:
+    case msgBall::kCollideNet:
         ReportMiss();
         m_isTryOver = true;
         m_serveState = SERVE_WAITING;
         break;
 
-    case msgBall_kBouncePaddleA:
+    case msgBall::kBouncePaddleA:
         ShowTriesLeft();
         m_tryTimer = m_pServeConfig->m_tryTime;
         if (m_serveState == SERVE_WAITING) {
@@ -99,13 +100,13 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
         }
         break;
 
-    case msgBall_kBounceTableA:
+    case msgBall::kBounceTableA:
         if (m_serveState == SERVE_HIT) {
             m_serveState = SERVE_BOUNCED;
         }
         break;
 
-    case msgBall_kBounceTableB:
+    case msgBall::kBounceTableB:
         if (m_serveState == SERVE_BOUNCED &&
             (!HasTableTargets() || g_pTableTargets->Contains(g_pTableTargets->m_radius, BallPosition()))) {
             m_serveState = SERVE_SUCCEEDED;
@@ -113,7 +114,7 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
         }
         break;
 
-    case msgGame_kStartServeMeter: {
+    case msgGame::kStartServeMeter: {
         const bool isEnabled = IsReticleEnabled();
         if (fxReticle* reticle = ActivePlayer()->m_pReticle) {
             reticle->m_isVisible = isEnabled;
@@ -126,8 +127,8 @@ void pongDrillServeBase::Process(const uint16_t* pEvent) {
 /** pongDrillServeBase::IncreaseNumTries @ 0x8210E918 | size: 0xAC */
 void pongDrillServeBase::IncreaseNumTries(int count) {
     pongTrainingDrill::IncreaseNumTries(count);
-    SendDrillMessage(msgBall_kEnableCollideAll);
-    SendDrillMessage(msgGame_kReadyServeA);
+    SendDrillMessage(msgBall::kEnableCollideAll);
+    SendDrillMessage(msgGame::kReadyServeA);
     HideReticle();
     g_pTableTargets->m_wasHit = false;
     g_pTableTargets->m_isOnTable = true;
@@ -493,7 +494,7 @@ void pongDrillSmash::ChooseRobotTarget(pongBallHitData* pShot) {
     } else if (usableCount > 0) {
         UseRobotTarget(pShot, usable[RandomIndex(usableCount)]);
     } else {
-        rage_debugLog("pongDrillSmash::ChooseRobotTarget() - no robot target on the same side as table target, pick first one");
+        rage_DebugLog("pongDrillSmash::ChooseRobotTarget() - no robot target on the same side as table target, pick first one");
         UseRobotTarget(pShot, 0);
     }
 }

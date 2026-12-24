@@ -256,7 +256,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     m_bIsDrawing = true;
     uint8_t lod = 0;
     pongShadowMap* const pShadowMap = static_cast<pongShadowMap*>(g_pShadowMap);
-    if (!lbl_825C5EC8[kCheatSilhouettes].m_bEntered) {
+    if (!g_cheatStates[kCheatSilhouettes].m_bEntered) {
         for (int i = 0; i < kPlayerCount; ++i) {
             const pongPlayer* const pPlayer = GetPlayer(i);
             if (pPlayer == nullptr || !pShadowMap->m_bCastsShadow[i][g_phFrameCounter]) {
@@ -286,7 +286,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             creature.Draw(4);
             creature.Draw(5);
             grcState_SetLightingGroup(lights);
-            static_cast<pongPaddle*>(GetPlayer(i)->m_pLocoState2)->Draw(4);
+            static_cast<pongPaddle*>(GetPlayer(i)->m_pPaddle)->Draw(4);
         }
     }
     grcState_SetLightingGroup(lights);

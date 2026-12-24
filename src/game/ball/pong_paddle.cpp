@@ -37,7 +37,7 @@ const FXLConstant kSilhouetteAmbients[2] = {{{1.0f, 1.0f, 1.0f, 1.0f}}, {{0.1f, 
 int FindHolder(const pongPaddle* paddle) {
     const auto* const players = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
     const void* const second  = players->m_pPlayers[players->m_slotPlayers[1]];
-    return second != nullptr && static_cast<const pongPlayer*>(second)->m_pLocoState2 == paddle ? 1 : 0;
+    return second != nullptr && static_cast<const pongPlayer*>(second)->m_pPaddle == paddle ? 1 : 0;
 }
 
 }  // namespace
@@ -83,7 +83,7 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
     }
     const camBaseCS* const camera = static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera;
     m_pDrawable->IsVisible(m_matrix, *camera->m_pViewport, lod, &distance);
-    m_unk08   = 0;
+    m_lod     = 0;
     m_sortKey = distance;
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), this,
                             m_pDrawable->GetBucketMask(0));
@@ -100,7 +100,7 @@ void pongPaddle::Draw(int bucket) {
             hasJumped = 0;
         }
     }
-    const uint32_t lod = m_unk08;
+    const uint32_t lod = m_lod;
     if (reflections->m_bIsDrawing) {
         Matrix_PostMultiply(&matrix, &reflections->m_mirror);
     }

@@ -206,8 +206,8 @@ float pcrFaceAnimBlender::GetWeight(const ClipPlayer* clip) const {
 
 /** Not a function of its own in the original. */
 void pcrFaceAnimBlender::Reset() {
-    m_unk0C = 0.0f;
-    m_unk10 = 0.0f;
+    m_contactPhase = 0.0f;
+    m_swingPhase = 0.0f;
     m_eventTime = 0.0f;
     if (m_active)
         m_active->m_phase = 0.0f;

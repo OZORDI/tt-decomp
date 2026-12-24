@@ -74,7 +74,7 @@ void gmLogicSinglesMatch::statePreMatch::OnEnter(int /*previousState*/) {
         g_pHelpTipsManager->m_tips.m_pData[i]->m_timesShown = 0;
     }
 
-    g_pGameData->m_unk18[2] = true;
+    g_pGameData->m_bPauseAllowed = true;
     g_canSkipCutScenes = true;
     Send(msgGame::kEnterPreMatch, kSendNow);
     Send(msgCS::kPlayCSMatchIntro, kSendNow);
@@ -91,13 +91,13 @@ void gmLogicSinglesMatch::statePreMatch::OnMessage(const pongMessage* message) {
 void gmLogicSinglesMatch::statePreGame::OnEnter(int /*previousState*/) {
     GetMatchTiming()->Reset();
     stateBase::OnEnter(0);
-    g_pGameData->m_unk18[2] = true;
+    g_pGameData->m_bPauseAllowed = true;
     if (GetClient() != nullptr) {
         Send(msgNet::kResetMatchTimer, kSendNow, 0);
     }
     Send(msgGame::kEnterPreGame, kSendNow, 1);
     m_pLogic->ResetPoints();
-    GetScore()->m_server = GetScore()->m_hitter = g_pGameData->m_unk40[0] ? 0 : 1;
+    GetScore()->m_server = GetScore()->m_hitter = g_pGameData->m_bFarSide[0] ? 0 : 1;
     SetNextState(kAnticipationCam);
     PostGameMessagef(msgGame::kSetGames, kSendLater, "ii", GetScore()->m_games[0], GetScore()->m_games[1]);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
@@ -289,7 +289,7 @@ void gmLogicSinglesMatch::stateServeToss::OnMessage(const pongMessage* message) 
 void gmLogicSinglesMatch::stateServeHit::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
     m_pLogic->CountHit();
-    SetBallAudioUnk338(true);
+    TrackRollSound(true);
 }
 
 /** gmLogicSinglesMatch::stateServeHit::OnMessage @ 0x821080A0 | size: 0x258 */
@@ -325,7 +325,7 @@ void gmLogicSinglesMatch::stateServeBounce::OnMessage(const pongMessage* message
         const bool isMiss = (outcome & gdBallPredictData::kOutcomeKnown) != 0 &&
                             (outcome & gdBallPredictData::kOutcomeFault) != 0;
         if ((id == msgBall::kBeyondTableEnd || id == msgBall::kBelowTable) && !isMiss) {
-            nop_8240E6D0("Encountered fault condition, but the ball is not a miss -- ignoring");
+            rage_DebugLog("Encountered fault condition, but the ball is not a miss -- ignoring");
             return;
         }
         Send(msgGame::kServeFault, kSendNow, 1);
@@ -451,11 +451,11 @@ void gmLogicSinglesMatch::stateRallyBase::TryDeclarePoint(const pongMessage* mes
         pHits->m_receivedHits.m_count > 0 ? pHits->m_hits.IsLastOf(1) : GetClient()->GetBallOwner().m_isOwner;
     if (!isOwner) {
         const char* const pName = GetMessageName(message->m_id);
-        nop_8240E6D0("Ignoring Scoring message %s %s Pending Hit", pName, pongnet::FormatCurrentTime());
+        rage_DebugLog("Ignoring Scoring message %s %s Pending Hit", pName, pongnet::FormatCurrentTime());
         return;
     }
     const char* const pName = GetMessageName(message->m_id);
-    nop_8240E6D0("Going to Scoring because %s %s", pName, pongnet::FormatCurrentTime());
+    rage_DebugLog("Going to Scoring because %s %s", pName, pongnet::FormatCurrentTime());
 
     const bool isFirstPlayer = GetScore()->m_hitter == 0;
     if (!EndsRally(message, isFirstPlayer)) {

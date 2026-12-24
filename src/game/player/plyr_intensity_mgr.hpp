@@ -11,57 +11,6 @@
 
 struct gdCharIntensityFactors;
 
-/** Names of the match events from the table at 0x825C4B78. */
-enum pongMatchEvent : int {
-    EVENT_SERVICE_ACE                  = 0x4001,
-    EVENT_RETURN_NET                   = 0x4002,
-    EVENT_RETURN_OUT                   = 0x4003,
-    EVENT_HIT_NET_RET                  = 0x4004,
-    EVENT_HIT_NET_NO_RET               = 0x4005,
-    EVENT_POINT_SCORED                 = 0x4006,
-    EVENT_GAME_POINT                   = 0x4007,
-    EVENT_DEUCE                        = 0x4008,
-    EVENT_SERVE_LET                    = 0x4009,
-    EVENT_SERVE_FAULT                  = 0x400A,
-    EVENT_FAR_SHOT                     = 0x400B,
-    EVENT_EXTREME_ANGLE                = 0x400C,
-    EVENT_EXTREME_ANGLE_MISS           = 0x400D,
-    EVENT_EXTREME_ANGLE_RET            = 0x400E,
-    EVENT_END_OF_TABLE                 = 0x400F,
-    EVENT_SIDE_OF_TABLE                = 0x4010,
-    EVENT_END_OF_TABLE_GRAZE           = 0x4011,
-    EVENT_SIDE_OF_TABLE_GRAZE          = 0x4012,
-    EVENT_EDGE_OF_TABLE_MISS           = 0x4013,
-    EVENT_EDGE_OF_TABLE_RET            = 0x4014,
-    EVENT_RALLY_THRESHOLD              = 0x4015,
-    EVENT_RALLY_OFFSET                 = 0x4016,
-    EVENT_DOUBLE_BOUNCE                = 0x4017,
-    EVENT_FOCUS_SHOT                   = 0x4018,
-    EVENT_FOCUS_SHOT_LANDED            = 0x4019,
-    EVENT_FOCUS_SHOT_MISSED            = 0x401A,
-    EVENT_LUNGE_SHOT_MISS              = 0x401B,
-    EVENT_LUNGE_SHOT_HIT               = 0x401C,
-    EVENT_FAR_LUNGE_SHOT_MISS          = 0x401D,
-    EVENT_FAR_LUNGE_SHOT_HIT           = 0x401E,
-    EVENT_WHIFFER                      = 0x401F,
-    EVENT_LOB_APEX                     = 0x4020,
-    EVENT_BALL_HIT_PLAYER              = 0x4021,
-    EVENT_SLAM_SHOT                    = 0x4022,
-    EVENT_SLAM_SHOT_LANDED             = 0x4023,
-    EVENT_SLAM_SHOT_MISSED             = 0x4024,
-    EVENT_SOFT_SHOT                    = 0x4025,
-    EVENT_SOFT_SHOT_LANDED             = 0x4026,
-    EVENT_SOFT_SHOT_MISSED             = 0x4027,
-    EVENT_SHOW_REPLAY                  = 0x4028,
-    EVENT_SHOW_CUTSCENE                = 0x4029,
-    EVENT_SHOW_MINI_EMOTE              = 0x402A,
-    EVENT_DEEP_RALLY_THRESHOLD_REACHED = 0x402B,
-    EVENT_DEEP_RALLY_BEGIN_DESCENT     = 0x402C,
-    EVENT_DEEP_RALLY_END_DESCENT       = 0x402D,
-    EVENT_DEEP_RALLY_END               = 0x402E,
-    EVENT_RALLY_MUSIC_THRESHOLD_REACHED = 0x402F,
-};
-
 /**
  * plyrIntensityMgr  [vtable @ 0x820592D4, object at *0x8271A308]
  *
@@ -97,7 +46,7 @@ struct plyrIntensityMgr : public pongMessageSink {
     uint8_t  m_wasReplayShown;     // +0x64
     uint8_t  m_wasCutsceneShown;   // +0x65
     uint8_t  m_wasMiniEmoteShown;  // +0x66
-    uint8_t  m_unk67;              // +0x67  set by a serve let
+    uint8_t  m_isServeLet;         // +0x67  set by a serve let
     uint8_t  m_isShowForced;       // +0x68  replay, cut scene and emote are due whatever the intensity
     uint8_t  m_isReplayDue;        // +0x69
     uint8_t  m_isCutsceneDue;      // +0x6A

@@ -13,6 +13,7 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/dialog/dialog_manager.hpp"
 #include "game/match/match_score.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/pong_controls.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -25,7 +26,7 @@ pongHelpTipMgr* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 
 extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchScore
 
-extern void rage_debugLog(const void* format, ...); // @ 0x8240E6D0, empty in the shipped game
+extern "C" void rage_DebugLog(const char* format, ...); // @ 0x8240E6D0, empty in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);
@@ -33,14 +34,6 @@ extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);
 extern int WrapInclusive(int value, int low, int high);
 
 namespace {
-
-enum Message : uint16_t {
-    MESSAGE_SERVE_LET = 0x823,
-    MESSAGE_SERVE_FAULT = 0x824,
-    MESSAGE_STATS_HIT_UPDATED = 0x201F,     // carries a player
-    MESSAGE_STATS_POINT_UPDATED = 0x2020,   // the same
-    MESSAGE_HELP_TIP_DISMISSED = 0x202A,
-};
 
 const char* const kTipsFile = "helptips.xml";
 const uint32_t kMessageSelector = 0x12;
@@ -140,7 +133,7 @@ void pongHelpTipMgr::Init() {
 
 /** pongHelpTipMgr::Load @ 0x82116A78 | size: 0x438 */
 void pongHelpTipMgr::Load() {
-    rage_debugLog("Loading help tip data...");
+    rage_DebugLog("Loading help tip data...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/helptips");
     m_tree.Load(kTipsFile, 0, 1);
     --g_assetManager.m_folderDepth;
@@ -150,7 +143,7 @@ void pongHelpTipMgr::Load() {
         if (IsTip(*node)) {
             ++count;
         } else {
-            rage_debugLog("unknown node type found in %s: %s", kTipsFile, node->GetName());
+            rage_DebugLog("unknown node type found in %s: %s", kTipsFile, node->GetName());
         }
     }
     m_tips.Allocate(count);
@@ -159,7 +152,7 @@ void pongHelpTipMgr::Load() {
             m_tips.Append(GetTip(node));
         }
     }
-    rage_debugLog("Help tip data load done...");
+    rage_DebugLog("Help tip data load done...");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -169,7 +162,7 @@ void pongHelpTipMgr::Load() {
 /** pongHelpTipMgr::CanShow @ 0x82117FA8 | size: 0x120 */
 bool pongHelpTipMgr::CanShow() {
     if (PARAM_nohelptips.IsSet() || !g_pOptionsData->m_values.m_bHelpTips || g_pGameData->IsTraining() ||
-        g_pGameData->m_unk14E || g_pGameData->m_unk154 != 0) {
+        g_pGameData->m_bXboxLive || g_pGameData->m_systemLinkRole != 0) {
         return false;
     }
     const int humanCount = IsHuman(0) + IsHuman(1);
@@ -189,7 +182,7 @@ bool pongHelpTipMgr::IsAnyWaiting() {
 
 /** pongHelpTipMgr::Show @ 0x82117068 | size: 0x1A0 */
 bool pongHelpTipMgr::Show(int player, int dialogId) {
-    if (!IsHuman(player) || IsAnyWaiting() || lbl_825C5EC8[CHEAT_AI_BATTLE].m_bEntered) {
+    if (!IsHuman(player) || IsAnyWaiting() || g_cheatStates[CHEAT_AI_BATTLE].m_bEntered) {
         return false;
     }
     void (pongHelpTipMgr::*const onClosed)() = &pongHelpTipMgr::OnClosed;
@@ -202,17 +195,17 @@ bool pongHelpTipMgr::Show(int player, int dialogId) {
     request.m_callback.m_function = reinterpret_cast<void* const&>(onClosed);
     request.m_callback.m_kind = netCallback::kPlain;
     request.m_controller = g_pInputDataMgr->m_playerControllers[player];
-    request.m_unk34 = true;
+    request.m_pausesGame = true;
     g_pDialogManager->Add(request, false, nullptr);
     return true;
 }
 
 /** pongHelpTipMgr::OnClosed @ 0x82117420 | size: 0x70 */
 void pongHelpTipMgr::OnClosed() {
-    PostGameMessage(MESSAGE_HELP_TIP_DISMISSED, 0x80, 0, nullptr);
-    if (g_pDialogManager->m_unk0C == 2) {
+    PostGameMessage(msgUI::kHelpTipDismissed, 0x80, 0, nullptr);
+    if (g_pDialogManager->m_answer == 2) {
         // The gamer wants no more of them.
-        Retract(g_pDialogManager->m_unk10);
+        Retract(g_pDialogManager->m_controller);
         g_pOptionsData->m_values.m_bHelpTips = false;
     }
 }
@@ -242,7 +235,7 @@ void pongHelpTipMgr::Retract(int controller) {
         CopyLocalizedText(stringId, text, sizeof(text));
         snprintf(stringId, sizeof(stringId), "dialog_title_%d", DIALOG_TYPE_POINT_TIP);
         CopyLocalizedText(stringId, title, sizeof(title));
-        rage_debugLog("%s[%d] %s, %s", "Player won the point, retracting help tip", page.m_dialogId, title, text);
+        rage_DebugLog("%s[%d] %s, %s", "Player won the point, retracting help tip", page.m_dialogId, title, text);
         g_pDialogManager->Remove(DIALOG_TYPE_POINT_TIP, page.m_dialogId);
     }
 }
@@ -268,7 +261,7 @@ int pongHelpTipMgr::FindReviewable(int index, int step, bool wrap) const {
 /** pongHelpTipMgr::OnMessage @ 0x82116EB0 | size: 0x1B8 */
 void pongHelpTipMgr::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
-        case MESSAGE_STATS_HIT_UPDATED: {
+        case msgUI::kStatsHitUpdated: {
             const int player = Message_GetPlayerID(const_cast<pongMessage*>(message), 1);
             if (!CanShow()) {
                 return;
@@ -290,11 +283,11 @@ void pongHelpTipMgr::OnMessage(const pongMessage* message) {
             }
             break;
         }
-        case MESSAGE_STATS_POINT_UPDATED:
+        case msgUI::kStatsPointUpdated:
             OnPointEnded(Message_GetPlayerID(const_cast<pongMessage*>(message), 1));
             break;
-        case MESSAGE_SERVE_LET:
-        case MESSAGE_SERVE_FAULT: {
+        case msgGame::kServeLet:
+        case msgGame::kServeFault: {
             const int player = g_pStatsMgr->m_server;
             if (!CanShow()) {
                 return;

@@ -22,7 +22,7 @@
 #include "rage/sys_param.hpp"
 
 extern "C" {
-void nop_8240E6D0(const char* pFormat, ...);  // debug text, compiled out
+extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 extern int32_t g_cameraState;            // @ 0x825C5EB8  the picked node of the state that is looked at
 extern uint8_t g_cameraResetFlag;        // @ 0x8260641A  the envelope of the graph uses default values
 extern int32_t g_cameraOnceTimerState;   // @ 0x826064C0
@@ -78,7 +78,7 @@ void ResetTransitionGlobals() {
 gdPatternSet* FindPattern(const char* pName) {
     gdPatternSet* const pPattern = GetReplay()->m_pPatterns->Find(pName);
     if (pPattern == nullptr) {
-        nop_8240E6D0("replay patternset '%s' does not exist.\n", pName);
+        rage_DebugLog("replay patternset '%s' does not exist.\n", pName);
     }
     return pPattern;
 }
@@ -198,7 +198,7 @@ const gdCamData* GetReplayCamera(const gdCameraInst* pNode) {
     const int32_t position = pSet->FindPosition(pNode->m_pDefinitionName);
     if (position < 0) {
         // The name is not passed in the original; that is so for several of these messages.
-        nop_8240E6D0("clips.xml refers to shot '%s' missing in shots.xml\n", pNode->m_pDefinitionName);
+        rage_DebugLog("clips.xml refers to shot '%s' missing in shots.xml\n", pNode->m_pDefinitionName);
         return nullptr;
     }
     return pSet->GetShot(position)->m_pCam;

@@ -8,12 +8,14 @@
 
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/random_order.hpp"
 #include "pong_blender.hpp"
 #include "pong_hit_timing.hpp"
 
+#include "game/audio/pong_audio_tuning.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/fx_hair.hpp"
 #include "game/data/gd_cr_data.hpp"
@@ -45,7 +47,7 @@ static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time li
 extern void*    g_pPongNet;                // @ 0x8271A328
 extern void*    g_pScreenCaptureMgr;       // @ 0x8271A344
 extern void*    g_pAudioManager;           // @ 0x82606410
-extern uint8_t  g_unk8260642F;             // @ 0x8260642F
+extern uint8_t  g_isServeMeterRunning;     // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
 extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
@@ -54,7 +56,7 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
 
-extern "C" void* pongPlayerState_GetActiveSwing(pongPlayer* playerState);  // @ 0x820CE000 (was pongPlayer_E000_g)
+extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)
 
 namespace {
 
@@ -63,7 +65,8 @@ constexpr float kSecondsPerClipFrame = 1.0f / 30.0f;  // @ 0x82079BB8
 constexpr int   kFootCount = 2;
 
 bool IsInPlay(const pongPlayer* player) {
-    return player->m_playMode == 6 || player->m_playMode == 5 || player->m_playMode == 1;
+    return player->m_playMode == 6 || player->m_playMode == PLAY_MODE_AFTER_HIT
+        || player->m_playMode == PLAY_MODE_RALLY;
 }
 
 const gdBallPredictData* BallPath() {
@@ -95,7 +98,7 @@ float Distance(const float* a, const float* b) {
 /** pongPlayer_Update1 @ 0x8218CF30 | size: 0x2D0 */
 void pongPlayer_Update1(pongPlayer* player) {
     if (!player->m_bActivated) {
-        nop_8240E6D0("pongPlayer::Update1() - player is not active");
+        rage_DebugLog("pongPlayer::Update1() - player is not active");
         return;
     }
     const int64_t ticks = static_cast<int64_t>(
@@ -104,28 +107,28 @@ void pongPlayer_Update1(pongPlayer* player) {
     pongPlayer_UpdateServeAndHit(player);
 
     const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
-    if (controlMode == 0 || player->m_unk1988 || pongPlayer_5B60_gen(player)) {
+    if (controlMode == gdGameData::CONTROL_CPU || player->m_isAutoServing || pongPlayer_IsInAIBattle(player)) {
         static_cast<aiPlayer*>(player->m_pActionState)->Update();
-        player->m_creature->UpdatePhysicsAndSwingInput();
-    } else if (controlMode == 2) {
+        player->m_creature->UpdateCreature();
+    } else if (controlMode == gdGameData::CONTROL_REMOTE) {
         CallVirtual(player->m_pMessageHandler, 2);
-        player->m_creature->UpdatePhysicsAndSwingInput();
+        player->m_creature->UpdateCreature();
     } else {
-        player->m_creature->UpdatePhysicsAndSwingInput();
-        if (player->m_unk198C > 0)
+        player->m_creature->UpdateCreature();
+        if (player->m_remembersStick > 0)
             pongPlayer_ReleaseStick(player);
     }
 
     const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
                           && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
-    const bool isRunning   = IsInPlay(player) && !player->m_unk196C;
+    const bool isRunning   = IsInPlay(player) && !player->m_isPointOver;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_trainingType <= 0) {
-        SwingLogic(player)->Update(isRunning, player->m_unk1960, player->m_inputSlotIdx, isUnseen);
+        SwingLogic(player)->Update(isRunning, player->m_targetIntensity, player->m_inputSlotIdx, isUnseen);
     }
-    pongPlayer_UpdateUnk1954(player, isPreMatch || !isRunning);
+    pongPlayer_UpdateIntensity(player, isPreMatch || !isRunning);
     if (pongPlayer_CheckServeTimeout(player))
-        player->m_unk1988 = 1;
+        player->m_isAutoServing = 1;
     phUpdateObject& creature = *player->m_creature;
     creature.FinishUpdate();
 }
@@ -143,18 +146,18 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
         m_unk30 = FieldAt<float>(m_unk08, 0x28);
     m_unk3C = ClampToRange((m_unk30 - m_unk2C) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
     if (m_player)
-        m_unk34 = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;
+        m_sweat = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;
     else
-        nop_8240E6D0("pongPlayerShaderParams::UpdateParams() called before m_player is set!");
+        rage_DebugLog("pongPlayerShaderParams::UpdateParams() called before m_player is set!");
 }
 
 /** pongPlayer_Update2 @ 0x8218D200 | size: 0x250 (was pongPlayerShaderParams_UpdateParams) */
 void pongPlayer_Update2(pongPlayer* player) {
     if (!player->m_bActivated) {
-        nop_8240E6D0("pongPlayer::Update2() - player is not active");
+        rage_DebugLog("pongPlayer::Update2() - player is not active");
         return;
     }
-    if (player->m_unk18B9)
+    if (player->m_isSwingPending)
         pongPlayer_StartSwing(player);
     player->m_creature->UpdateMesh();
     pongPlayer_SendMovement(player);
@@ -166,9 +169,9 @@ void pongPlayer_Update2(pongPlayer* player) {
     float hitTime = 0.0f;
     const int32_t mode = player->m_playMode;
     const bool isAfterHit = mode == 1
-                         && !(player->IsLocomotionReady() && pongPlayer_GetSwingHitTime(player, &hitTime)
+                         && !(player->CanHitBall() && pongPlayer_GetSwingHitTime(player, &hitTime)
                               && hitTime >= FieldAt<float>(g_pongMatchTiming, 0x30));
-    const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !player->m_creature->IsActionComplete();
+    const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !player->m_creature->IsHoldingBall();
     const bool isFlagSet = isAfterHit || isBeforeServe;
     if (void* object = ReadGuestPtr<void>(GuestPtr<void>(player->m_creature->m_pInstance), 0x04)) {
         uint32_t& flags = FieldAt<uint32_t>(object, 0x14);
@@ -192,20 +195,20 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
     const bool isRemote = FieldAt<int32_t>(remote, 0x60) == 1;
     const float now = FieldAt<float>(g_pongMatchTiming, 0x30);
 
-    if (player->m_playMode == 3) {
+    if (player->m_playMode == PLAY_MODE_RESTING) {
         if (isRemote) {
-            const pongLocomotionController* const locomotion = creature->m_animBlock->m_pLocomotion;
-            if (player->m_unk17EC == 2 && locomotion->m_mode == 0
+            const pongLocomotionController* const locomotion = creature->m_blender->m_pLocomotion;
+            if (player->m_serveLockReason == 2 && locomotion->m_mode == 0
                 && locomotion->m_action == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
-                PostGameMessage(0x380C, MessageForPlayer(1, player) | 0x40, 0, nullptr);
+                PostGameMessage(msgNet::kServeStartedResponse, MessageForPlayer(1, player) | 0x40, 0, nullptr);
             }
             return;
         }
         if ((ShotEntry(player->m_inputSlotIdx)->m_flags & 0x8000) == 0) {
-            if (player->m_deferredCall.m_isPending)
+            if (player->m_isServeStarted.m_isPending)
                 pongPlayer_UpdateServeMeter(player);
             if (player->m_pServeMeter->m_isStopped) {
-                g_unk8260642F = 0;
+                g_isServeMeterRunning = 0;
                 pongPlayer_UpdateServe(player);
             }
         } else if (player->m_pServeMeter->m_isStopRequested) {
@@ -213,35 +216,35 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
             player->m_pServeMeter->m_isStopRequested = 0;
         }
         if (!player->m_pServeMeter->m_isIdle)
-            player->m_pServeMeter->Update(static_cast<int32_t>(player->m_unk19C8) == 100);
+            player->m_pServeMeter->Update(static_cast<int32_t>(player->m_serveSpin) == 100);
         return;
     }
 
-    if (player->m_playMode == 1) {
+    if (player->m_playMode == PLAY_MODE_RALLY) {
         if (isRemote)
             return;
-        if (const float* hitTime = static_cast<const float*>(pongPlayerState_GetActiveSwing(creature->m_animBlock))) {
+        if (const float* hitTime = static_cast<const float*>(pongBlender_GetPlannedContact(creature->m_blender))) {
             const float previous = FieldAt<float>(g_pongMatchTiming, 0x34);
             if (*hitTime > 0.0f && now >= *hitTime && previous < *hitTime) {
-                if (player->IsLocomotionReady() && BallSampleCount() > 1) {
+                if (player->CanHitBall() && BallSampleCount() > 1) {
                     PostGameMessage(MessageForPlayer(3, player), 0xC0, 0, nullptr);
-                    nop_8240E6D0("=== Player %d hit the ball ===", player->m_inputSlotIdx);
+                    rage_DebugLog("=== Player %d hit the ball ===", player->m_inputSlotIdx);
                 } else {
                     PostGameMessage(MessageForPlayer(5, player), 0xC0, 0, nullptr);
-                    nop_8240E6D0("Player %d can't hit ball because:", player->m_inputSlotIdx);
+                    rage_DebugLog("Player %d can't hit ball because:", player->m_inputSlotIdx);
                     if (BallSampleCount() <= 1)
-                        nop_8240E6D0("\tNot enough ball predict samples");
+                        rage_DebugLog("\tNot enough ball predict samples");
                 }
             }
         }
-        if (player->m_unk19D7)
+        if (player->m_isChoosingSwingType)
             pongPlayer_ChooseSwingType(player);
         return;
     }
 
-    if (player->m_playMode == 4) {
-        const pongRecoveryState* serve = creature->m_animBlock->m_pRecoveryState;
-        const int32_t contactFrame = FieldAt<int32_t>(serve->m_pFollowAction, 0x1C);
+    if (player->m_playMode == PLAY_MODE_WAITING) {
+        const pcrServeBlenderLayout* serve = creature->m_blender->m_pServeBlender;
+        const int32_t contactFrame = FieldAt<int32_t>(serve->m_pServe, 0x1C);
         const float hitTime = __builtin_fmaf(static_cast<float>(contactFrame), kSecondsPerClipFrame, serve->m_startTime);
         if (hitTime <= now)
             PostGameMessage(MessageForPlayer(3, player), 0xC0, 0, nullptr);
@@ -259,76 +262,77 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
         return false;
     if (!g_pGameData->IsOnlineMatch())
         return false;
-    if (player->m_playMode != 2 && player->m_playMode != 3)
+    if (player->m_playMode != PLAY_MODE_SERVE && player->m_playMode != PLAY_MODE_RESTING)
         return false;
-    if (player->m_deferredCall.m_isPending)
-        player->m_unk18BA = 1;
+    if (player->m_isServeStarted.m_isPending)
+        player->m_isServeReminderDone = 1;
 
-    const float elapsed = g_gameTime - player->m_unk18F8;
-    if (!player->m_unk18BA && player->m_unk18F8 >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
-        if (g_pGameData->m_unk14D && g_gameLogicType == GAME_LOGIC_MATCH) {
+    const float elapsed = g_gameTime - player->m_preServeStartTime;
+    if (!player->m_isServeReminderDone && player->m_preServeStartTime >= 0.0f && static_cast<double>(elapsed) > 6.6000000000000005) {
+        if (g_pGameData->m_bHost && g_gameLogicType == GAME_LOGIC_MATCH) {
             const int32_t voice = ReadGuestPtr<randomOrder>(g_pAudioManager, 0x90)->Next();
-            PostGameMessagef(0x383D, 0xC0, "iii", 0x180A, -1, voice);
+            PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetBoredomCallout, -1, voice);
         }
-        player->m_unk18BA = 1;
+        player->m_isServeReminderDone = 1;
     }
-    if (player->m_unk1D4 == 0 && player->m_unk18F8 >= 0.0f && elapsed > 10.0f) {
-        player->m_unk18F8 = -1.0f;
+    if (player->m_isRemote == 0 && player->m_preServeStartTime >= 0.0f && elapsed > 10.0f) {
+        player->m_preServeStartTime = -1.0f;
         return true;
     }
     return false;
 }
 
 /**
- * pongPlayer_UpdateUnk1954 @ 0x82192818 | size: 0x138 (was game_2818)
+ * pongPlayer_UpdateIntensity @ 0x82192818 | size: 0x138 (was game_2818)
  *
- * Moves +0x1954 and +0x1958 towards +0x1960, faster from far away. The first
- * goes ahead alone while the target rises and the second while it falls, except
- * after +0x195C or +0x195D was set: then both move together.
+ * Moves m_intensity and m_intensityGhost towards m_targetIntensity, faster from
+ * far away. The first goes ahead alone while the target rises and the second
+ * while it falls, except after m_isIntensityRising or m_isIntensityFalling was
+ * set: then both move together.
  */
-void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive) {
+void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
     if (!isActive)
         return;
-    const float target = player->m_unk1960;
-    const float rate = (std::fabs(player->m_unk1954 - target) + 1.0f) * 5.0f;
+    const float target = player->m_targetIntensity;
+    const float rate = (std::fabs(player->m_intensity - target) + 1.0f) * 5.0f;
     constexpr float kStep = 0.005f;
 
-    if (player->m_unk195C) {
-        if (player->m_unk1954 < target) {
-            player->m_unk1954 = __builtin_fmaf(rate, kStep, player->m_unk1954);
-            player->m_unk1958 = player->m_unk1954;
+    if (player->m_isIntensityRising) {
+        if (player->m_intensity < target) {
+            player->m_intensity = __builtin_fmaf(rate, kStep, player->m_intensity);
+            player->m_intensityGhost = player->m_intensity;
         } else {
-            player->m_unk1954 = target;
-            player->m_unk1958 = target;
-            player->m_unk1964 = target;
-            player->m_unk195C = 0;
+            player->m_intensity = target;
+            player->m_intensityGhost = target;
+            player->m_settledIntensity = target;
+            player->m_isIntensityRising = 0;
         }
         return;
     }
-    if (player->m_unk195D) {
-        if (player->m_unk1954 > target) {
-            player->m_unk1954 = -__builtin_fmaf(rate, kStep, -player->m_unk1954);
-            player->m_unk1958 = player->m_unk1954;
+    if (player->m_isIntensityFalling) {
+        if (player->m_intensity > target) {
+            player->m_intensity = -__builtin_fmaf(rate, kStep, -player->m_intensity);
+            player->m_intensityGhost = player->m_intensity;
         } else {
-            player->m_unk1954 = target;
-            player->m_unk1958 = target;
-            player->m_unk1964 = target;
-            player->m_unk195D = 0;
+            player->m_intensity = target;
+            player->m_intensityGhost = target;
+            player->m_settledIntensity = target;
+            player->m_isIntensityFalling = 0;
         }
         return;
     }
-    if (target > player->m_unk1964) {
-        if (player->m_unk1954 < player->m_unk1958) {
-            player->m_unk1954 = __builtin_fmaf(rate, kStep, player->m_unk1954);
+    if (target > player->m_settledIntensity) {
+        if (player->m_intensity < player->m_intensityGhost) {
+            player->m_intensity = __builtin_fmaf(rate, kStep, player->m_intensity);
         } else {
-            player->m_unk1954 = player->m_unk1958;
-            player->m_unk1964 = player->m_unk1958;
+            player->m_intensity = player->m_intensityGhost;
+            player->m_settledIntensity = player->m_intensityGhost;
         }
-    } else if (player->m_unk1958 > player->m_unk1954) {
-        player->m_unk1958 = -__builtin_fmaf(rate, kStep, -player->m_unk1958);
+    } else if (player->m_intensityGhost > player->m_intensity) {
+        player->m_intensityGhost = -__builtin_fmaf(rate, kStep, -player->m_intensityGhost);
     } else {
-        player->m_unk1958 = player->m_unk1954;
-        player->m_unk1964 = player->m_unk1954;
+        player->m_intensityGhost = player->m_intensity;
+        player->m_settledIntensity = player->m_intensity;
     }
 }
 
@@ -336,8 +340,8 @@ void pongPlayer_UpdateUnk1954(pongPlayer* player, bool isActive) {
 
 /** pongPlayer_UpdateAttachments @ 0x8218D818 | size: 0x3C0 (was pongPlayer_D818_g) */
 void pongPlayer_UpdateAttachments(pongPlayer* player) {
-    player->UpdateOpponentBoundTransform();
-    if (player->m_creature->IsActionComplete() && BallSampleCount() == 0)
+    player->UpdatePaddleMatrix();
+    if (player->m_creature->IsHoldingBall() && BallSampleCount() == 0)
         pongPlayer_PlaceBallInHand(player, pongPlayer_GetBallCollider(player));
 
     // Head, neck, ankles and toes, from +0x40 on.
@@ -345,9 +349,9 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     for (int which = gdCrData::ATTACHMENT_HEAD; which < gdCrData::ATTACHMENT_COUNT; ++which, ++matrix) {
         if (!player->m_creature)
             continue;
-        const pongPlayerState* blender = player->m_creature->m_animBlock;
+        const pongBlender* blender = player->m_creature->m_blender;
         const gdCrData* data = ReadGuestPtr<gdCrData>(plrPlayerMgr_GetCharData(g_pGameData, blender->PlayerIndex()), 0x2C);
-        data->m_attachments[which]->GetPropMatrix(matrix, static_cast<const AnimSkeleton*>(blender->m_pParent));
+        data->m_attachments[which]->GetPropMatrix(matrix, static_cast<const AnimSkeleton*>(blender->m_pSkeleton));
     }
 
     if (player->m_pStrings)
@@ -366,7 +370,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (hasAccessories && !hasHair) {
         // Reads the pose back from the skeleton.
         AnimSkeleton* const skeleton = player->m_creature->m_skeleton;
-        const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_creature->m_animBlock->m_unk020);
+        const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_creature->m_blender->m_animFrame);
         for (int i = 0; i < frame->m_dofs.m_count; ++i)
             AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }
@@ -375,7 +379,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (!trail)
         return;
     trail->UpdateFade();
-    if (player->m_unk18AC >= 8 || trail->m_fadeTime >= 0.0f) {
+    if (player->m_trailSwingType >= 8 || trail->m_fadeTime >= 0.0f) {
         // From the right elbow to the right wrist, in the last frame and in this one.
         const pongCreature* const creature = player->m_creature;
         const AnimLocalBone& root = creature->m_skeleton->m_localBones[0];
@@ -404,7 +408,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     // The positions of the toe attachments.
     const float* positions[kFootCount] = {&FieldAt<float>(player, 0x170), &FieldAt<float>(player, 0x1B0)};
 
-    const bool isSettled = player->m_creature->m_animBlock->m_movementWeight == 1.0f;
+    const bool isSettled = player->m_creature->m_blender->m_movementWeight == 1.0f;
     if (isSettled && !feet.m_wasSettled) {
         for (int foot = 0; foot < kFootCount; ++foot) {
             for (int i = 0; i < 4; ++i)
@@ -417,14 +421,14 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
 
     if (!player->m_creature)
         return;
-    pongPlayerState* const blender = player->m_creature->m_animBlock;
+    pongBlender* const blender = player->m_creature->m_blender;
     const bool isMoving = blender->m_pLocomotion && blender->m_pLocomotion->m_isEnabled;
     if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_IsPlayingAlternative(blender)))
         && !g_pAudioTuning->m_unk1D0) {
         return;
     }
 
-    const bool isServing = player->m_playMode == 2;
+    const bool isServing = player->m_playMode == PLAY_MODE_SERVE;
     const float liftDistance = isServing ? 0.02f : 0.035f;    // @ 0x825C8138, 0x825C8140
     const float restDistance = isServing ? 0.005f : 0.025f;   // @ 0x82079AE8, 0x825C8144
     constexpr float kGroundHeight = 0.15f;                    // @ 0x825C89EC
@@ -444,14 +448,14 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
 
     if (hasLanded) {
         const pongAudioTuning& tuning = *g_pAudioTuning;
-        int sound = 0x1812;
+        int sound = msgAudio::kFootSideStep;
         if (!isServing) {
             const float random = NextRandomFraction();
             const float chanceA = tuning.m_footSoundChances[0];
             if (random < chanceA)
-                sound = 0x180E;
+                sound = msgAudio::kFootContact;
             else if (!(random < tuning.m_footSoundChances[1] + chanceA))
-                sound = 0x1811;
+                sound = msgAudio::kFootScuff;
         }
         if (g_gameTime - feet.m_lastSoundTime > tuning.m_minFootSoundInterval) {
             PostGameMessagef(sound, SlotMask(player->m_inputSlotIdx), "ffff", 1.0f, 1.0f, 1.0f, 1.0f);
@@ -467,8 +471,8 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
 
 /** pongPlayer_UpdateOnFire @ 0x8218E038 | size: 0x140 (was game_E038). Fades the fire of the player in or out and tells the level. */
 void pongPlayer_UpdateOnFire(pongPlayer* player) {
-    const float target = g_pGameData->m_unkAC[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
-    float value = player->m_unk1968;
+    const float target = g_pGameData->m_onFire[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
+    float value = player->m_onFireAmount;
     if (value < target) {
         value = __builtin_fmaf(g_timeManager.m_realFrameTime, 10.0f, value);
         if (value > target)
@@ -478,19 +482,19 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
         if (value < target)
             value = target;
     }
-    player->m_unk1968 = ClampToRange(value, 0.0f, 1.0f);
+    player->m_onFireAmount = ClampToRange(value, 0.0f, 1.0f);
 
     const int lightGroup =
         pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
     const int32_t level =
         FieldAt<uint8_t>(g_pShell, 0x240) ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
-    g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_unk1968);
+    g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);
 }
 
 /** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
     if (!FieldAt<uint8_t>(g_pShell, 0x240))
-        return MatchSlots()->m_unk40[player->m_inputSlotIdx] != 0;
+        return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;
     return !FieldAt<uint8_t>(g_pShell, 0x241)
         && FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30) < 0.0f;
 }

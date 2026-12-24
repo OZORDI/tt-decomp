@@ -23,12 +23,12 @@ constexpr OwnerRule kRules[NetBallOwner::kEventCount] = {
     {true, false},    // kServeReceived
     {false, false},   // kServeAcknowledged
     {true, false},    // kSwingStarted
-    {false, true},    // kUnk5
+    {false, true},    // kRemoteSwingStarted
     {false, false},   // kHitUpdated
-    {false, true},    // kUnk7
-    {false, false},   // kUnk8
+    {false, true},    // kRemoteSwingCharging
+    {false, false},   // kSwingFinalizedSent
     {false, true},    // kHitAcknowledged
-    {true, true},     // kUnk10
+    {true, true},     // kSwingFinalizedReceived
 };
 
 } // namespace
