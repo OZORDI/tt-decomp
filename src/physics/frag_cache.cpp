@@ -44,7 +44,7 @@ uint32_t CurrentFrame() {
     return Cache()->m_frame;
 }
 
-bool IsVisible(const spdShaftLayout& view, const phVec4& centre, float radius) {
+bool IsVisible(const spdShaft& view, const phVec4& centre, float radius) {
     for (const phVec4& plane : view.m_planes) {
         if (phDot3(plane, centre) - plane.w > radius) {
             return false;

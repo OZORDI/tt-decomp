@@ -67,7 +67,7 @@ hudUnlocks::hudUnlocks() {
     m_pNames = nullptr;
     m_nameCount = 0;
     m_nameCapacity = 0;
-    m_pMovieInfo = new FlashMovieInfo("unlockable", 2000, 0x1400);
+    SetMovie("unlockable", 2000, 2000, 2000, 2000, 0x1400);
     m_unk50 = 200.0f;
     m_sortKey = 3.0f;
 }

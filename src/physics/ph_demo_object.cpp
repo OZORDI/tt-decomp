@@ -13,7 +13,7 @@
 #include "game/pong_drawable.hpp"
 #include "graphics/grc_texture.hpp"
 #include "rage/data/resource_map.hpp"
-#include "rage/fiAsciiTokenizerState.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
 
 #include <new>
 #include <string.h>
@@ -56,53 +56,28 @@ grcTextureDictionary* SwapCurrentDictionary(grcTextureDictionary* dictionary) {
     return previous;
 }
 
-/** The ASCII tokenizer in the original layout, on the stack. */
-struct TextureListReader {
-    alignas(8) uint8_t m_tokenizer[0xA4];
-
-    TextureListReader() {
-        FieldAt<uint32_t>(m_tokenizer, 0x00) = 0x8205A594;
-        FieldAt<int32_t>(m_tokenizer, 0xA0) = 0;
-    }
-
-    void Begin(void* stream) {
-        FieldAt<uint32_t>(m_tokenizer, 0x04) = AddressOf("entityTextureList.txt");
-        FieldAt<int32_t>(m_tokenizer, 0x08) = 1;
-        FieldAt<uint32_t>(m_tokenizer, 0x0C) = AddressOf(stream);
-        FieldAt<int32_t>(m_tokenizer, 0x10) = ' ';
-        FieldAt<int32_t>(m_tokenizer, 0x14) = 2;
-        FieldAt<int32_t>(m_tokenizer, 0x18) = 0;
-        FieldAt<uint8_t>(m_tokenizer, 0x1C) = 0;
-        FieldAt<uint32_t>(m_tokenizer, 0x9C) = 0;
-    }
-
-    int Next(char (&token)[kTokenSize]) {
-        return reinterpret_cast<rage::fiAsciiTokenizerState*>(m_tokenizer)->ReadToken(token, kTokenSize);
-    }
-};
-
 /** Loads the textures named in entityTextureList.txt into a new dictionary. */
 grcTextureDictionary* LoadTextureDictionary() {
     fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, "entityTextureList", "txt", 0, true);
-    TextureListReader reader;
+    rage::fiTokenizer tokenizer;
     char name[kTokenSize];
 
     int count = 0;
-    reader.Begin(stream);
-    while (reader.Next(name) != 0) {
+    tokenizer.Start("entityTextureList.txt", stream);
+    while (tokenizer.GetToken(name, kTokenSize) != 0) {
         count++;
     }
     fiStreamBuf_Reset(stream, 0);
-    reader.Begin(stream);
+    tokenizer.Start("entityTextureList.txt", stream);
 
     auto* const dictionary = new grcTextureDictionary(count);
     for (int i = 0; i < count; i++) {
-        reader.Next(name);
+        tokenizer.GetToken(name, kTokenSize);
         if (!dictionary->Add(name, g_pGrcTextureFactory->Create(name))) {
             nop_8240E6D0("Texture '%s' already in this texdict!", name);
         }
     }
-    fiStreamBuf_Close(static_cast<fiStreamBuf*>(stream));
+    fiStreamBuf_Close(stream);
     return dictionary;
 }
 
