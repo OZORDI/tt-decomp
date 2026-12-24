@@ -10,7 +10,5 @@ struct fiStreamBuf;
 
 /** Whether the file is a stand-in for a missing Flash movie. */
 bool hostResource_IsStandIn(const pgResourceHeader& header);
-/** Says once that the files of the console cannot be used. */
-void hostResource_Refuse();
 /** The image of a movie that shows nothing, as rage_LoadResource returns it. The header has been read. */
 void* hostResource_CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size);

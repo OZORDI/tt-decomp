@@ -18,6 +18,8 @@
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_net_data.hpp"
+#include "game/table_dims.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
 
@@ -211,12 +213,12 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                     const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f
-                                                    : material->m_friction * FieldAt<float>(TableDims(), 0x04);
+                                                    : material->m_friction * TableDims()->m_friction;
                 } else if (hit.m_compositePart == 1) {  // the net
                     isNet = true;
-                    const void* const set = ReadGuestPtr<void>(TableDims(), 0);
-                    friction    = FieldAt<float>(set, 0x78);
-                    restitution = FieldAt<float>(set, 0x7C);
+                    const gdNetData* const net = TableDims()->m_pNet;
+                    friction    = net->m_ballFriction;
+                    restitution = net->m_ballElasticity;
                     LogNetContact(sample->m_position, start, way, radius, length);
                 }
                 if (isTable || isNet) {
@@ -679,9 +681,9 @@ void BallPath_UpdateBall() {
     bool isHighest = false, fallsBelowTable = false, leavesTableEnd = false, hitsFloor = false, passesPlayer = false;
     int32_t slot = -1;
     if (ring.m_count > 1 && ring.At(0).m_time < GetMatchTiming()->m_lastTime) {
-        const vec3  extents = FieldAt<vec3>(TableDims(), 0x10);
-        const float tableEnd    = extents.z * 0.5f + BallRadius();
-        const float tableHeight = extents.y - BallRadius();
+        const pongTableDims* const table = TableDims();
+        const float tableEnd    = table->m_extentZ * 0.5f + BallRadius();
+        const float tableHeight = table->m_surfaceY - BallRadius();
         alignas(16) pongLerpEntry before, now;
         before.Clear();
         path->m_queue.SampleTo(GetMatchTiming()->m_lastTime, &before);

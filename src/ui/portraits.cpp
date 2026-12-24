@@ -13,6 +13,7 @@
 #include "game/data/gd_level_data.hpp"
 #include "hud_internal.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/endian.hpp"
 #include "rage/resource_map.hpp"
 #include "rage/resource_memory.hpp"
 
@@ -47,7 +48,8 @@ bool FinishPortraitFile(PortraitResource*& resource, pgFileLoad* load) {
     ResourceHeader* const header = static_cast<ResourceHeader*>(load->m_buffer);
     resource = reinterpret_cast<PortraitResource*>(header + 1);
 
-    const rage::datResourceMap map(resource, header->m_fileBase + sizeof(ResourceHeader), header->m_unk0C);
+    const rage::datResourceMap map(resource, SwapBigEndian(header->m_fileBase) + sizeof(ResourceHeader),
+                                   SwapBigEndian(header->m_unk0C));
     if (resource != nullptr) {
         map.Fix(resource->m_pPortraits[0]);
         if (resource->m_pPortraits[0] != nullptr) {
