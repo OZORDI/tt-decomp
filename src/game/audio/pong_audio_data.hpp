@@ -21,6 +21,7 @@
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/data/gd_options_data.hpp"
 
 /** Where the sounds of a player come from. */
 struct pongAudioPlayerView {
@@ -41,21 +42,7 @@ struct pongAudioPlayerView {
     rage::audVector m_unk130;      // +0x130  position of the matrix at +0x100
 };
 
-/** Object at g_pOptionsData. */
-struct pongAudioOptionsView {
-    uint8_t m_unk00[0x1C];
-    int32_t m_masteringOption;     // +0x1C
-    int32_t m_aVolumes[5];         // +0x20  0 to 10, see pongVolumeOption
-    uint8_t m_unk34[0x1C];
-    struct Pad {
-        uint8_t m_unk00;
-        bool    m_bAutoFocus;      // +0x51  turns HUD:METER_FULL off, but not during some matches
-        uint8_t m_unk02[0x0A];
-    }       m_pads[4];             // +0x50
-};
-
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchScore
-extern void* g_pOptionsData;       // @ 0x8271A364
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
 extern void* g_pIntensityMgr;      // @ 0x8271A308
 extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
