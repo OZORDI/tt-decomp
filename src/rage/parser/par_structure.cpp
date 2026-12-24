@@ -133,7 +133,7 @@ void parStructure::ResetMembers(void* instance) {
     }
 }
 
-/** Inlined by the original, in 0x821C5090. */
+/** Inlined by the original, also in the constructor of pongSaveFile. */
 parRTStructure::parRTStructure() {
     m_members.Create(MAX_MEMBERS);
 }

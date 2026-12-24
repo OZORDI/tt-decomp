@@ -125,7 +125,8 @@ void* parMemberStruct::CreateInstance(const parTreeNode* node, void* instance) {
         return nullptr;
     }
 
-    parStructure* const structure = g_parManager->FindStructure(type->GetString());
+    parStructure* structure = GetStructure();       // only the search is left of what the original did with it
+    structure = g_parManager->FindStructure(type->GetString());
     void* object;
     if (structure == nullptr && HasFlag(PAR_MEMBER_CAN_CREATE) && GetData().m_createFromNode != nullptr) {
         object = GetData().m_createFromNode(node);
