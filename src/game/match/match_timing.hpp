@@ -32,6 +32,17 @@ public:
     };
 
     pongMatchTiming() : m_unk38(0) { Clear(); }     // expanded inline in 0x821CA188
+    /** Takes back all requests and sets all times to 0. Expanded inline in the original. */
+    void Clear() {
+        for (SpeedRequest& request : m_requests) {
+            request.Clear();
+        }
+        m_elapsedTime = 0.0f;
+        m_realTime = 0.0f;
+        m_isTimeWarp = false;
+        m_time = 0.0f;
+        m_lastTime = 0.0f;
+    }
     /** Also resets the clock of the frames. */
     void Reset();                       // @ 0x821DFF48
     /** Sets the speed of the game, and advances all clocks. */
@@ -44,18 +55,6 @@ public:
     float m_time;                       // +0x30  the time of the match
     float m_lastTime;                   // +0x34  m_time one frame ago
     int32_t m_unk38;                    // +0x38  not 0: pongPlayer_GetHitTime rounds up to whole frames
-
-private:
-    void Clear() {
-        for (SpeedRequest& request : m_requests) {
-            request.Clear();
-        }
-        m_elapsedTime = 0.0f;
-        m_realTime = 0.0f;
-        m_isTimeWarp = false;
-        m_time = 0.0f;
-        m_lastTime = 0.0f;
-    }
 };
 
 extern pongMatchTiming* g_pongMatchTiming;      // @ 0x8271A2E8
