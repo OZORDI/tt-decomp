@@ -314,8 +314,8 @@ int VoiceChatEffect_GetObjectSize(const void* object, uint32_t* pSize)
     return 0;
 }
 
-/** xam_D818_sp @ 0x8256D818 | size: 0x18 */
-int xam_D818_sp(const void* object, uint32_t* pValue)
+/** VoiceChatEffect_GetContext @ 0x8256D818 | size: 0x18 (was xam_D818_sp) — slot 5, as in IXAudioEffect */
+int VoiceChatEffect_GetContext(const void* object, uint32_t* pValue)
 {
     if (pValue != NULL) {
         *pValue = *(const uint32_t*)((const uint8_t*)object + 8);

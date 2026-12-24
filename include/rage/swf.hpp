@@ -317,7 +317,7 @@ public:
     /** Depth plus the depths of all parents. */
     uint16_t GetTotalDepth() const;                             // inlined
 
-    void SetEventHandlers(uint32_t unk1, swfEVENTHANDLER* handlers, int count);       // @ 0x823FD320
+    void SetEventHandlers(uint32_t eventFlags, swfEVENTHANDLER* handlers, int count);       // @ 0x823FD320
     /** Runs the handlers for any of the events. */
     void FireEvent(uint32_t events);                            // @ 0x823FD3E8
 
@@ -355,7 +355,7 @@ public:
     swfINSTANCE* m_pNextSibling = nullptr;      // +0xB8
     const char* m_name = nullptr;               // +0xBC
     uint8_t m_unkC0 = 0;                        // +0xC0  only cleared
-    uint32_t m_unkC4 = 0;                       // +0xC4  from the PlaceObject tag, not read
+    uint32_t m_eventFlags = 0;                  // +0xC4  of all handlers, from the PlaceObject tag; not read
     struct EventNode;
     EventNode* m_pEvents = nullptr;             // +0xC8
     swfBASE* m_pOnEnterFrame = nullptr;         // +0xCC
