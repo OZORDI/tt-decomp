@@ -47,45 +47,38 @@ enum ConsoleLanguage {
     XC_LANGUAGE_ITALIAN = 6,
 };
 
-rage::parMemberSimpleData IntOption(const char* name, uintptr_t offset) {
-    return rage::parSimpleMember(name, offset, rage::PAR_MEMBER_INT);
+constexpr rage::parMemberSimpleData IntOption(const char* name) {
+    return rage::parSimpleMember(name, rage::PAR_MEMBER_INT);
 }
 
-rage::parMemberSimpleData VolumeOption(const char* name, int volume) {
-    return IntOption(name, offsetof(gdOptionsValues, m_volumes) + volume * sizeof(int32_t));
+constexpr rage::parMemberSimpleData BoolOption(const char* name) {
+    return rage::parSimpleMember(name, rage::PAR_MEMBER_BOOL);
 }
 
-rage::parMemberSimpleData s_difficulty = IntOption("Difficulty", offsetof(gdOptionsValues, m_difficulty));
-rage::parMemberSimpleData s_pointsPerGame = IntOption("PointsPerGame", offsetof(gdOptionsValues, m_pointsPerGame));
-rage::parMemberSimpleData s_gamesPerMatch = IntOption("GamesPerMatch", offsetof(gdOptionsValues, m_gamesPerMatch));
-rage::parMemberSimpleData s_pointsPerServe =
-    IntOption("PointsPerServe", offsetof(gdOptionsValues, m_pointsPerServe));
-rage::parMemberSimpleData s_speakers = IntOption("Speakers", offsetof(gdOptionsValues, m_speakers));
-rage::parMemberSimpleData s_musicVolume = VolumeOption("MusicVol", gdOptionsValues::VOLUME_MUSIC);
-rage::parMemberSimpleData s_sfxVolume = VolumeOption("SfxVol", gdOptionsValues::VOLUME_SFX);
-rage::parMemberSimpleData s_speechVolume = VolumeOption("SpeechVol", gdOptionsValues::VOLUME_SPEECH);
-rage::parMemberSimpleData s_announcerVolume = VolumeOption("AnnouncerVol", gdOptionsValues::VOLUME_ANNOUNCER);
-rage::parMemberSimpleData s_crowdVolume = VolumeOption("CrowdVol", gdOptionsValues::VOLUME_CROWD);
-rage::parMemberSimpleData s_brightness = IntOption("Brightness", offsetof(gdOptionsValues, m_brightness));
-rage::parMemberSimpleData s_helpTips =
-    rage::parSimpleMember("ShowTips", offsetof(gdOptionsValues, m_bHelpTips), rage::PAR_MEMBER_BOOL);
-rage::parMemberSimpleData s_inlineCamera =
-    rage::parSimpleMember("EnableInlineCamera", offsetof(gdOptionsValues, m_bInlineCamera), rage::PAR_MEMBER_BOOL);
-rage::parMemberSimpleData s_singlePlayerCamera =
-    IntOption("SinglePlayerCamera", offsetof(gdOptionsValues, m_singlePlayerCamera));
-rage::parMemberSimpleData s_multiPlayerCamera =
-    IntOption("MultiPlayerCamera", offsetof(gdOptionsValues, m_multiPlayerCamera));
-rage::parMemberData* const s_optionsMembers[] = {
+rage::parMemberSimpleData s_difficulty = IntOption("Difficulty");                  // @ 0x825C5C80
+rage::parMemberSimpleData s_pointsPerGame = IntOption("PointsPerGame");            // @ 0x825C5C90
+rage::parMemberSimpleData s_gamesPerMatch = IntOption("GamesPerMatch");            // @ 0x825C5CA0
+rage::parMemberSimpleData s_pointsPerServe = IntOption("PointsPerServe");          // @ 0x825C5CB0
+rage::parMemberSimpleData s_speakers = IntOption("Speakers");                      // @ 0x825C5CC0
+rage::parMemberSimpleData s_musicVolume = IntOption("MusicVol");                   // @ 0x825C5CD0
+rage::parMemberSimpleData s_sfxVolume = IntOption("SfxVol");                       // @ 0x825C5CE0
+rage::parMemberSimpleData s_speechVolume = IntOption("SpeechVol");                 // @ 0x825C5CF0
+rage::parMemberSimpleData s_announcerVolume = IntOption("AnnouncerVol");           // @ 0x825C5D00
+rage::parMemberSimpleData s_crowdVolume = IntOption("CrowdVol");                   // @ 0x825C5D10
+rage::parMemberSimpleData s_brightness = IntOption("Brightness");                  // @ 0x825C5D20
+rage::parMemberSimpleData s_helpTips = BoolOption("ShowTips");                     // @ 0x825C5D30
+rage::parMemberSimpleData s_inlineCamera = BoolOption("EnableInlineCamera");       // @ 0x825C5D40
+rage::parMemberSimpleData s_singlePlayerCamera = IntOption("SinglePlayerCamera");  // @ 0x825C5D50
+rage::parMemberSimpleData s_multiPlayerCamera = IntOption("MultiPlayerCamera");    // @ 0x825C5D60
+rage::parMemberData* const s_optionsMembers[] = {        // @ 0x825C5D70
     &s_difficulty, &s_pointsPerGame, &s_gamesPerMatch, &s_pointsPerServe, &s_speakers, &s_musicVolume,
     &s_sfxVolume, &s_speechVolume, &s_announcerVolume, &s_crowdVolume, &s_brightness, &s_helpTips,
     &s_inlineCamera, &s_singlePlayerCamera, &s_multiPlayerCamera, nullptr,
 };
 
-rage::parMemberSimpleData s_controllerConfig =
-    IntOption("ControllerConfig", offsetof(gdProfileOptionsValues, m_controllerConfig));
-rage::parMemberSimpleData s_autoFocus =
-    rage::parSimpleMember("AutoFocus", offsetof(gdProfileOptionsValues, m_bAutoFocus), rage::PAR_MEMBER_BOOL);
-rage::parMemberData* const s_profileOptionsMembers[] = {&s_controllerConfig, &s_autoFocus, nullptr};
+rage::parMemberSimpleData s_controllerConfig = IntOption("ControllerConfig");                         // @ 0x825C5DB0
+rage::parMemberSimpleData s_autoFocus = BoolOption("AutoFocus");                                      // @ 0x825C5DC0
+rage::parMemberData* const s_profileOptionsMembers[] = {&s_controllerConfig, &s_autoFocus, nullptr};  // @ 0x825C5DD0
 
 /** 10 without the parameter. */
 int32_t GetVolume(const sysParam& parameter) {
@@ -136,13 +129,26 @@ rage::parStructure* gdProfileOptionsValues::GetStructure() const {
 
 /** gdOptionsValues::RegisterStructure @ 0x82211780 | size: 0x1F8. The parser makes objects with 0x82212018. */
 void gdOptionsValues::RegisterStructure() {
-    rage::parRegisterStructure<gdOptionsValues>(g_pOptionsValuesStructure, "gdOptionsValues", s_optionsMembers);
+    rage::parRegisterStructure<gdOptionsValues>(
+        g_pOptionsValuesStructure, "gdOptionsValues", s_optionsMembers,
+        {offsetof(gdOptionsValues, m_difficulty), offsetof(gdOptionsValues, m_pointsPerGame),
+         offsetof(gdOptionsValues, m_gamesPerMatch), offsetof(gdOptionsValues, m_pointsPerServe),
+         offsetof(gdOptionsValues, m_speakers),
+         offsetof(gdOptionsValues, m_volumes[gdOptionsValues::VOLUME_MUSIC]),
+         offsetof(gdOptionsValues, m_volumes[gdOptionsValues::VOLUME_SFX]),
+         offsetof(gdOptionsValues, m_volumes[gdOptionsValues::VOLUME_SPEECH]),
+         offsetof(gdOptionsValues, m_volumes[gdOptionsValues::VOLUME_ANNOUNCER]),
+         offsetof(gdOptionsValues, m_volumes[gdOptionsValues::VOLUME_CROWD]),
+         offsetof(gdOptionsValues, m_brightness), offsetof(gdOptionsValues, m_bHelpTips),
+         offsetof(gdOptionsValues, m_bInlineCamera), offsetof(gdOptionsValues, m_singlePlayerCamera),
+         offsetof(gdOptionsValues, m_multiPlayerCamera)});
 }
 
 /** gdProfileOptionsValues::RegisterStructure @ 0x82211978 | size: 0x178. The parser makes objects with 0x822120D8. */
 void gdProfileOptionsValues::RegisterStructure() {
-    rage::parRegisterStructure<gdProfileOptionsValues>(g_pProfileOptionsValuesStructure, "gdProfileOptionsValues",
-                                                       s_profileOptionsMembers);
+    rage::parRegisterStructure<gdProfileOptionsValues>(
+        g_pProfileOptionsValuesStructure, "gdProfileOptionsValues", s_profileOptionsMembers,
+        {offsetof(gdProfileOptionsValues, m_controllerConfig), offsetof(gdProfileOptionsValues, m_bAutoFocus)});
 }
 
 /** gdOptionsData::gdOptionsData @ 0x82211AF0 | size: 0x2F0 */

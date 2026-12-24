@@ -242,6 +242,6 @@ void dialogManager::PageList::RemoveAt(int index) {
         for (int i = index; i < m_count; ++i) {
             m_pages[i] = m_pages[i + 1];
         }
-        --m_count;
     }
+    --m_count;
 }

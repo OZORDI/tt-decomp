@@ -30,36 +30,35 @@ enum Message : uint16_t {
 };
 const uint32_t kSinkSelector = 0x12;
 
-rage::parMemberSimpleData IntMember(const char* name, uintptr_t offset) {
-    return rage::parSimpleMember(name, offset, rage::PAR_MEMBER_INT);
+constexpr rage::parMemberSimpleData IntMember(const char* name) {
+    return rage::parSimpleMember(name, rage::PAR_MEMBER_INT);
 }
 
 // gdTourneySaveValues
-rage::parMemberSimpleData s_difficulty = IntMember("Difficulty", offsetof(gdTourneySaveValues, m_difficulty));
-rage::parMemberSimpleData s_pointsPerGame = IntMember("PointsPerGame", offsetof(gdTourneySaveValues, m_pointsPerGame));
-rage::parMemberSimpleData s_gamesPerMatch = IntMember("GamesPerMatch", offsetof(gdTourneySaveValues, m_gamesPerMatch));
-rage::parMemberSimpleData s_pointsPerServe =
-    IntMember("PointsPerServe", offsetof(gdTourneySaveValues, m_pointsPerServe));
-rage::parMemberSimpleData s_character = IntMember("CharacterID", offsetof(gdTourneySaveValues, m_character));
-rage::parMemberSimpleData s_variation = IntMember("VariationID", offsetof(gdTourneySaveValues, m_variation));
-rage::parMemberSimpleData s_nextMatch = IntMember("LadderNum", offsetof(gdTourneySaveValues, m_nextMatch));
-rage::parMemberSimpleData s_opponent = IntMember("Item", 0);
-rage::parMemberArrayData s_opponents = rage::parFixedArrayMember<int32_t>(
-    "Ladder", offsetof(gdTourneySaveValues, m_opponents), pongLadder::MAX_MATCHES, &s_opponent);
-rage::parMemberSimpleData s_level = IntMember("Item", 0);
-rage::parMemberArrayData s_levels = rage::parFixedArrayMember<int32_t>(
-    "LevelIDs", offsetof(gdTourneySaveValues, m_levels), pongLadder::MAX_MATCHES, &s_level);
-rage::parMemberSimpleData s_matchCount = IntMember("NumMatches", offsetof(gdTourneySaveValues, m_matchCount));
-rage::parMemberSimpleData s_elapsedTime =
-    rage::parSimpleMember("ElapsedRallyTime", offsetof(gdTourneySaveValues, m_elapsedTime), rage::PAR_MEMBER_FLOAT);
+rage::parMemberSimpleData s_difficulty = IntMember("Difficulty");          // @ 0x825C60D4
+rage::parMemberSimpleData s_pointsPerGame = IntMember("PointsPerGame");    // @ 0x825C60E4
+rage::parMemberSimpleData s_gamesPerMatch = IntMember("GamesPerMatch");    // @ 0x825C60F4
+rage::parMemberSimpleData s_pointsPerServe = IntMember("PointsPerServe");  // @ 0x825C6104
+rage::parMemberSimpleData s_character = IntMember("CharacterID");          // @ 0x825C6114
+rage::parMemberSimpleData s_variation = IntMember("VariationID");          // @ 0x825C6124
+rage::parMemberSimpleData s_nextMatch = IntMember("LadderNum");            // @ 0x825C6134
+rage::parMemberSimpleData s_opponent = IntMember("Item");                  // @ 0x825C6144
+rage::parMemberArrayData s_opponents =      // @ 0x825CB4D8
+    rage::parFixedArrayMember<int32_t>("Ladder", pongLadder::MAX_MATCHES, &s_opponent);
+rage::parMemberSimpleData s_level = IntMember("Item");                      // @ 0x825C6154
+rage::parMemberArrayData s_levels =         // @ 0x825CB500
+    rage::parFixedArrayMember<int32_t>("LevelIDs", pongLadder::MAX_MATCHES, &s_level);
+rage::parMemberSimpleData s_matchCount = IntMember("NumMatches");           // @ 0x825C6164
+rage::parMemberSimpleData s_elapsedTime =   // @ 0x825C6174
+    rage::parSimpleMember("ElapsedRallyTime", rage::PAR_MEMBER_FLOAT);
 rage::parMemberData* const s_tourneyMembers[] = {        // @ 0x825C6184
     &s_difficulty, &s_pointsPerGame, &s_gamesPerMatch, &s_pointsPerServe, &s_character,   &s_variation,
     &s_nextMatch,  &s_opponents,     &s_levels,        &s_matchCount,     &s_elapsedTime, nullptr};
 
 // gdTrainingSaveValues
-rage::parMemberSimpleData s_rank = IntMember("Item", 0);
-rage::parMemberArrayData s_ranks = rage::parFixedArrayMember<int32_t>(
-    "HighestRanks", offsetof(gdTrainingSaveValues, m_highestRanks), gdTrainingSaveValues::kDrillCount, &s_rank);
+rage::parMemberSimpleData s_rank = IntMember("Item");                       // @ 0x825C5C64
+rage::parMemberArrayData s_ranks =          // @ 0x825CB638
+    rage::parFixedArrayMember<int32_t>("HighestRanks", gdTrainingSaveValues::kDrillCount, &s_rank);
 rage::parMemberData* const s_trainingMembers[] = {&s_ranks, nullptr};       // @ 0x825C5C74
 
 template <typename Values>
@@ -81,8 +80,14 @@ rage::parStructure* gdTourneySaveValues::GetStructure() const {
 
 /** gdTourneySaveValues::RegisterStructure @ 0x821E8008 | size: 0x1C8. The parser makes objects with 0x821E8888. */
 void gdTourneySaveValues::RegisterStructure() {
-    rage::parRegisterStructure<gdTourneySaveValues>(g_pTourneySaveValuesStructure, "gdTourneySaveValues",
-                                                    s_tourneyMembers);
+    rage::parRegisterStructure<gdTourneySaveValues>(
+        g_pTourneySaveValuesStructure, "gdTourneySaveValues", s_tourneyMembers,
+        {offsetof(gdTourneySaveValues, m_difficulty), offsetof(gdTourneySaveValues, m_pointsPerGame),
+         offsetof(gdTourneySaveValues, m_gamesPerMatch), offsetof(gdTourneySaveValues, m_pointsPerServe),
+         offsetof(gdTourneySaveValues, m_character), offsetof(gdTourneySaveValues, m_variation),
+         offsetof(gdTourneySaveValues, m_nextMatch), offsetof(gdTourneySaveValues, m_opponents),
+         offsetof(gdTourneySaveValues, m_levels), offsetof(gdTourneySaveValues, m_matchCount),
+         offsetof(gdTourneySaveValues, m_elapsedTime)});
 }
 
 inline void gdTourneySaveValues::Clear() {
@@ -205,8 +210,9 @@ rage::parStructure* gdTrainingSaveValues::GetStructure() const {
 
 /** gdTrainingSaveValues::RegisterStructure @ 0x82212E88 | size: 0x168. The parser makes objects with 0x82213120. */
 void gdTrainingSaveValues::RegisterStructure() {
-    rage::parRegisterStructure<gdTrainingSaveValues>(g_pTrainingSaveValuesStructure, "gdTrainingSaveValues",
-                                                     s_trainingMembers);
+    rage::parRegisterStructure<gdTrainingSaveValues>(
+        g_pTrainingSaveValuesStructure, "gdTrainingSaveValues", s_trainingMembers,
+        {offsetof(gdTrainingSaveValues, m_highestRanks)});
 }
 
 /** gdTrainingSaveData::AddProfileTo @ 0x82212FF0 | size: 0x84 */
