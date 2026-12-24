@@ -199,7 +199,7 @@ void HandleOwnHit(pongPlayer* player) {
     const int32_t slot = g_currentInputSlot;
     if (!IsServe(slot))
         return;
-    if (ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->FindFirstUnk09(0) >= 0)
+    if (g_pBallPredictManager->GetCorrectedPath()->FindFirstUnk09(0) >= 0)
         ShotEntry(slot)->m_unk160 = 1;
     player->m_unk1988 = 0;
 }

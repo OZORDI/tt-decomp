@@ -9,6 +9,7 @@
  */
 
 #include "physics/ph_world.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "pong_ball_internal.hpp"
 #include "game/pong_shell.hpp"
 #include "game/match/match_timing.hpp"
@@ -56,8 +57,9 @@ const pongBallInstance* Ball() {
 float Dot(const vec3& a, const vec3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
+/** With the unused fourth component of the vector unit, which is not always 0. */
 vec3 Cross(const vec3& a, const vec3& b) {
-    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f };
+    return { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a._pad * b._pad - a._pad * b._pad };
 }
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
     return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a._pad + b._pad * scale };
@@ -250,7 +252,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
     bool isBesideTable = flight != nullptr && ball->y < restHeight && !isTargetBehind
                       && (std::fabs(ball->z) > halfZ || std::fabs(ball->x) > halfX);
     while ((position.y > restHeight || moving.y > 0.0f) && time < kMaxFlightTime
-           && !(isTargetBehind && position.y >= restHeight)) {
+           && (!isTargetBehind || position.y < restHeight)) {
         before = position;
         acceleration = Step(this, &position, &moving, &turning, stepTime);
         time += stepTime;
@@ -272,7 +274,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
                 continue;
             }
         }
-        if (position.y > restHeight) {
+        if (position.y >= restHeight) {
             flight->m_isUnderTable = 0;
             isBesideTable = false;
         }
@@ -606,11 +608,11 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
     if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE)
         rage::phSimulator_Current()->Deactivate(levelIndex);
     if (isHit) {
-        FieldAt<float>(g_pBallPredictManager, 0x04) = 0.0f;
-        FieldAt<float>(g_pBallPredictManager, 0x08) = 0.0f;
-        FieldAt<float>(g_pBallPredictManager, 0x0C) = 0.0f;
-        FieldAt<int32_t>(g_pBallPredictManager, 0x30) = 0;
-        FieldAt<int32_t>(g_pBallPredictManager, 0x2C) = 0;
+        g_pBallPredictManager->m_duration  = 0.0f;
+        g_pBallPredictManager->m_rate      = 0.0f;
+        g_pBallPredictManager->m_startTime = 0.0f;
+        g_pBallPredictManager->m_otherSideBounces  = 0;
+        g_pBallPredictManager->m_serverSideBounces = 0;
     }
     ballPredict_ProcessHit(&m_hit, &velocity, &spin, time, true, keepsQueue);
     Ball()->Archetype()->SetGravityFactor(1.0f);

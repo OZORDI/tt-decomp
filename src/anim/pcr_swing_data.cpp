@@ -12,6 +12,7 @@
 #include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "rage/animation/anim_math.hpp"
 
 #include <cmath>
@@ -644,7 +645,7 @@ bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int3
     for (int i = 0; i < m_ranges.GetCount(); ++i)
         m_ranges[i]->Prepare(creatureMatrix);
 
-    auto& ring = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring;
+    auto& ring = g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
     int samples = 0;
     for (int32_t i = ring.m_count - 1; i > 0; --i) {
         const pongLerpEntry& ball = ring.At(i);
@@ -793,13 +794,13 @@ bool pcrSwingAbortSet::TryPlan(const vec3* creatureMatrix, SwingPlan* plan) cons
 
 /** pcrSwingAbortSet::FindZone @ 0x820E90C8 | size: 0x118 (was pongLerpQueue_90C8) */
 bool pcrSwingAbortSet::FindZone(const vec3* creatureMatrix, int32_t* outZone, float* outTime) const {
-    gdBallPredictData* path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
-    const uint32_t flags = *GuestPtr<uint32_t>(path->m_pFlags);
-    if (!(flags & 0x1) || !(flags & 0x2))
+    gdBallPredictData* path = g_pBallPredictManager->GetCorrectedPath();
+    const uint32_t flags = path->Outcome();
+    if (!(flags & gdBallPredictData::kOutcomeKnown) || !(flags & gdBallPredictData::kOutcomeFault))
         return false;
 
-    *outTime = path->m_outcomeTime;
-    const int32_t index = BallPath_FindNearestIndex(path, path->m_outcomeTime);
+    *outTime = path->m_outcome.m_time;
+    const int32_t index = BallPath_FindNearestIndex(path, path->m_outcome.m_time);
     const vec3* ball = index > 0 ? &path->m_queue.m_ring.At(index).m_position
                                  : &(*g_gameBallStatePtr)->Position();
     *outZone = ClassifyBall(creatureMatrix, ball);

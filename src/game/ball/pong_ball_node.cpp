@@ -305,7 +305,7 @@ void gmBallNode::Update() {
     static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
     if (IsReplayPlaying()) {
         PlaceFromReplay();
-        BallPath_CopyForFrame(static_cast<pongLerpCorrection*>(g_pBallPredictManager));
+        BallPath_CopyForFrame(g_pBallPredictManager);
         return;
     }
 
@@ -324,7 +324,7 @@ void gmBallNode::Update() {
         ResetEffects();
 
     auto* const ball = dynamic_cast<pongBallInstance*>(static_cast<rage::phInst*>(BallInstance()));
-    if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) > 0) {
+    if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
         const vec3 before = GuestPtr<pongBallInstance>(m_pInstance)->Position();
         BallPath_UpdateBall();
         const vec3 after = GuestPtr<pongBallInstance>(m_pInstance)->Position();
@@ -390,7 +390,7 @@ void gmBallNode::Update() {
             m_fadeValue = (m_fadeEnd - m_fadeStart) / m_fadeDuration * m_fadeTime + m_fadeStart;
         }
     }
-    BallPath_CopyForFrame(static_cast<pongLerpCorrection*>(g_pBallPredictManager));
+    BallPath_CopyForFrame(g_pBallPredictManager);
 }
 
 /** gmBallNode::Draw @ 0x82281C10 | size: 0xE8 */
@@ -452,10 +452,10 @@ void gmBallNode::OnMessage(const pongMessage* message) {
         Reset();
         break;
     case 1:
-        ++FieldAt<int32_t>(g_pBallPredictManager, 0x2C);
+        ++g_pBallPredictManager->m_serverSideBounces;
         break;
     case 2:
-        ++FieldAt<int32_t>(g_pBallPredictManager, 0x30);
+        ++g_pBallPredictManager->m_otherSideBounces;
         break;
     default:
         break;

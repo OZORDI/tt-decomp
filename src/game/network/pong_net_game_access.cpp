@@ -28,7 +28,6 @@ extern "C" void nop_8240E6D0(const char* format, ...);   // @ 0x8240E6D0 — deb
 
 extern void* g_pMatchData;                    // @ 0x825EAB2C  MatchScore
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
-extern void* g_pBallPredictManager;           // @ 0x8271A2F8  pongLerpCorrection
 extern void* g_pongMatchTiming;               // @ 0x8271A2E8  pongMatchClock
 
 extern int32_t g_gameLogicType;               // @ 0x825C9A2C
@@ -74,8 +73,7 @@ NetTuningData* GetNetworkTuning() {
 }
 
 gdBallPredictData* GetBallPrediction() {
-    return static_cast<gdBallPredictData*>(
-        FromGuest(static_cast<const pongLerpCorrection*>(g_pBallPredictManager)->m_pCorrected));
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 
 netBallHitData& GetPredictedHit() {

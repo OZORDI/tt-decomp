@@ -30,7 +30,7 @@ void* pongPlayerState_GetSwing(pongPlayer* playerState, uint32_t slot);   // @ 0
 // The swing plan. Its own code is in the player and animation areas.
 bool pongPlayer_IsLocoStateReady(void* plan);                             // @ 0x820D6AA0
 
-void TimedBitSet_Copy(void* bits, const void* sourceBits);             // @ 0x821D6D90
+void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from);    // @ 0x821D6D90
 
 using pongnet::GetCreature;
 
@@ -45,8 +45,8 @@ pcrSwingSolver* GetSwing(pongPlayerState* state, int slot) {
 }
 
 /** The flags of the predicted path of the ball and when they are decided. */
-void* PredictedFlags() {
-    return &pongnet::GetBallPrediction()->m_pFlags;
+pongnet_misc::TimedBitSet* PredictedFlags() {
+    return &pongnet::GetBallPrediction()->m_outcome;
 }
 
 /** Copy of an own hit with this update count, null if there is none. */
@@ -122,7 +122,7 @@ void SwingStartedMessage::Read(Buffer& buffer) {
     uint8_t bits = 0;
     buffer.ReadU8(&bits, 8);
     m_predictionBits.SetFromByte(bits);
-    buffer.ReadFloat(&m_predictionBits.m_unk08);
+    buffer.ReadFloat(&m_predictionBits.m_time);
     buffer.ReadU8(&m_swingSlot, 8);
     buffer.ReadU8(&m_unk185, 8);
 }
@@ -139,7 +139,7 @@ void SwingStartedMessage::Write(Buffer& buffer) {
     buffer.AppendSigned(m_updateCount, 16);
     buffer.AppendUnsigned(m_playerIndex, 8);
     buffer.AppendUnsigned(m_predictionBits.ToByte(), 8);
-    buffer.AppendFloat(m_predictionBits.m_unk08);
+    buffer.AppendFloat(m_predictionBits.m_time);
     buffer.AppendUnsigned(m_swingSlot, 8);
     buffer.AppendUnsigned(m_unk185, 8);
 }

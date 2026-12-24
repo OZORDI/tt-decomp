@@ -44,7 +44,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 
     float ballX = 0.0f;
     if (!IsInServeMode(m_pPlayer)) {
-        gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+        gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
         ballX = path->m_queue.m_ring.m_count > 0
               ? BallPath_FindNearestDepth(path, m_catchPosition.z)->m_position.x
               : m_catchPosition.x;

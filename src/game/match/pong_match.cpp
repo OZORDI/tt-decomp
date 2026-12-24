@@ -15,7 +15,7 @@
 void game_3860(void* gameState, int, const char* caller) {
     void (*const doNothing)(void*, void*) = [](void*, void*) {};  // @ 0x8240E6D0
 
-    gdBallPredictData* const path = phGuestPtr<gdBallPredictData>(static_cast<pongLerpCorrection*>(gameState)->m_pCorrected);
+    gdBallPredictData* const path = static_cast<gdBallPredictManager*>(gameState)->GetCorrectedPath();
     path->Reset(caller);
 
     netCallback onSampleExpired;
