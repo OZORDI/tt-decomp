@@ -12,7 +12,7 @@ class gmLogicState : public pongnet::State {
 public:
     /** Ends the scene, replay or dialog that the state shows, because the match is left. */
     virtual void Abort() {}                                         // [14]
-    bool CanTransitionTo(int nextState) const override = 0;         // [15]
+    virtual bool CanTransitionTo(int nextState) const = 0;          // [15]
     virtual void OnMessage(const pongMessage* /*message*/) {}       // [16]
 };
 
