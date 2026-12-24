@@ -163,7 +163,7 @@ bool fxAmbAnimSet::Play(const char* pName, rage::cmMatrix34& matrix, bool isImme
         m_queue.Clear();
     }
     if (m_queue.IsFull()) {
-        rage_DebugLog("fxAmbAnimSet - anim queue is too full for %s");    // without the name
+        rage_DebugLog("fxAmbAnimSet - anim queue is too full for %s", pName);
         return false;
     }
     fxAmbAnim* pAnim = m_pFirst;
