@@ -152,7 +152,7 @@ public:
     float   m_endPositionZ = 0.0f;          // +0xDC
     uint8_t m_playerIndex = 0xFF;           // +0xE0
     uint8_t m_isInnerIdle = 0;              // +0xE1
-    uint8_t m_transformIndex = 0xFF;        // +0xE2  see pcrServeBlenderLayout
+    uint8_t m_transformIndex = 0xFF;        // +0xE2  pcrServeBlender::m_blend
 };
 
 /** ServeFaultMessage — vtable @ 0x8206FB9C */

@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "anim/pcr_serve_blender.hpp"
 #include "ai_player.hpp"
 #include "anim/clip_player.hpp"
 #include "anim/pcr_swing.hpp"
@@ -44,7 +45,6 @@ static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
 extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);              // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
-extern bool  pcrFaceAnimBlender_StartPostPoint(void* playerState);           // @ 0x820CC490
 extern void  pongPlayer_EnterServeMode(pongPlayer* player);                  // @ 0x82192668
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
@@ -252,15 +252,13 @@ void HandleSwingStart(pongPlayer* player) {
 /** The clip of the serve started: tells when it meets the ball. */
 void HandleServeClip(pongPlayer* player) {
     const pongBlender* const blender = player->m_creature->m_blender;
-    const pcrServeBlenderLayout* const serve = blender->m_pServeBlender;
-    const void* const action = serve->m_pServe;
-    const float contactTime = static_cast<float>(static_cast<double>(FieldAt<int32_t>(action, 0x1C))) * 0.033333335f;
+    const pcrServeBlender* const serve = blender->m_serveBlender;
+    const float contactTime = static_cast<float>(serve->m_serve->m_contactFrame) * 0.033333335f;
     ShotEntry(player->m_inputSlotIdx)->m_hitElapsedTime = serve->m_startTime + contactTime;
 
     if (blender->m_faceBlender) {
-        const uint32_t* const stacks = ReadGuestPtr<uint32_t>(action, 0x2C);
-        const AnimClip* const clip = GuestPtr<pcrSwingBlend>(stacks[serve->m_blend])->GetHeaviestClip();
-        GuestPtr<pcrFaceAnimBlender>(blender->m_faceBlender)->StartServe(ReadGuestPtr<char>(clip, 0x20));
+        const AnimClip* const clip = serve->m_serve->m_blends[serve->m_blend]->GetHeaviestClip();
+        blender->m_faceBlender->StartServe(clip->m_name);
     }
 }
 
@@ -287,7 +285,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
         ai->m_serveLetCount = isMessage823 ? ai->m_serveLetCount + 1 : 0;
     }
 
-    pcrFaceAnimBlender_StartPostPoint(player->m_creature->m_blender);
+    player->m_creature->m_blender->StartPostPoint();
     player->m_creature->m_isPointOver = 1;
     player->EndTrails(1);
     player->m_pSwingTracker->StopVibration();

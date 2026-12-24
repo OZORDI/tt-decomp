@@ -5,6 +5,7 @@
 
 #include "pong_player_internal.hpp"
 #include "anim/pcr_anim_events.hpp"
+#include "anim/pcr_swing_blender.hpp"
 #include "game/pong_shell.hpp"
 #include "game/ball/pong_paddle.hpp"
 #include "game/creature/pong_creature.hpp"
@@ -113,7 +114,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
 
     pongCreature* const creature = player->m_creature;
     creature->m_playerIndex = player->m_inputSlotIdx;
-    pongBlender_SetPlayerIndex(creature->m_blender, player->m_inputSlotIdx);
+    creature->m_blender->SetPlayerIndex(player->m_inputSlotIdx);
     const int32_t index = creature->m_playerIndex;
     creature->m_mover->m_creature = creature;
     creature->m_mover->m_playerIndex = index;
@@ -280,12 +281,12 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     UnregisterMessageSink(SinkOf(player, 4));
     pongCreature* const creature = player->m_creature;
     pongBlender* const blender = creature->m_blender;
-    if (blender->m_pSwingBlender) {
-        UnregisterMessageSink(SinkOf(blender->m_pSwingBlender, 4));
-        UnregisterMessageSink(SinkOf(blender, 4));
+    if (blender->m_swingBlender) {
+        UnregisterMessageSink(blender->m_swingBlender);
+        UnregisterMessageSink(blender);
     }
     if (creature->m_lookAtController)
-        UnregisterMessageSink(SinkOf(creature->m_lookAtController, 0));
+        UnregisterMessageSink(creature->m_lookAtController);
     UnregisterMessageSink(player->m_pReticle);
 
     if (const pongCreature* owner = player->m_creature) {
@@ -498,7 +499,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     }
     const pongCreature* const creature = player->m_creature;
     if (updateHair && player->m_pHair && !g_optionNoPonytail.IsSet()) {
-        player->m_pHair->UpdatePose(reinterpret_cast<AnimFrame*>(&creature->m_blender->m_animFrame),
+        player->m_pHair->UpdatePose(&creature->m_blender->m_frame,
                                     creature->m_skeleton);
     }
     if (isReplay)
@@ -508,7 +509,7 @@ void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair) {
     if (replayMgr->IsPlayerDue(slot)) {
         replayMgr->RecordPlayer(slot,
                                 reinterpret_cast<const rage::cmVec4*>(&creature->m_instance->m_matrix.row[3]),
-                                reinterpret_cast<const AnimFrame*>(&creature->m_blender->m_animFrame),
+                                &creature->m_blender->m_frame,
                                 g_pCharEmotionManager->m_players[slot].m_sweat);
     }
 }

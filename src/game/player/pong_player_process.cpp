@@ -48,7 +48,6 @@ extern bool Vector2_ApplyDeadZone(const float* in, float* out);                 
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);                  // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
 extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);          // @ 0x820CE000 (was pongPlayer_E000_g)  gdBallPredictSample of the hit
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
 extern const uint8_t g_cameraShotUses[6][3];
@@ -519,8 +518,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(slot);
 
     if (!(shot->m_flags & 0x4000)) {
-        const gdBallPredictSample* const hit = static_cast<const gdBallPredictSample*>(
-            pongBlender_GetPlannedContact(player->m_creature->m_blender));
+        const gdBallPredictSample* const hit = player->m_creature->m_blender->GetPlannedContact();
         if (hit) {
             const bool isValid = FieldAt<uint8_t>(hit, 0x0A) && !FieldAt<uint8_t>(hit, 0x08);
             if (isValid && player->CanHitBall()) {

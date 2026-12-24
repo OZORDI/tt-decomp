@@ -6,6 +6,7 @@
  * opponent, or, with a LookAtWanderer, at changing points around it.
  */
 
+#include "game/player/pong_blender.hpp"
 #include "creature_internal.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -20,8 +21,6 @@
 #include <cmath>
 #include <new>
 
-struct pongBlender;
-int pongBlender_IsPlayingAlternative(pongBlender* blender);      // @ 0x820CD738  whether the creature walks
 
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern "C" float g_cm_frameTime;                 // @ 0x825CAEC0
@@ -229,7 +228,7 @@ void LookAtReactions::Update(pongLookAtController* controller) {
     const MatchPlayer* const player = GetPlayer(m_playerIndex);
     const bool isWalking =
         player != nullptr && player->m_creature != nullptr &&
-        (pongBlender_IsPlayingAlternative(static_cast<pongBlender*>(player->m_creature->m_blender)) & 0xFF) != 0;
+        player->m_creature->m_blender->IsPlayingAlternative();
 
     switch (m_mode) {
     case MODE_OPPONENT:
@@ -291,7 +290,7 @@ void LookAtReactions::OnMessage(pongLookAtController* controller, const pongMess
 
     case msgGame::kEnterPreServe:
         m_isServing =
-            reinterpret_cast<const uint8_t*>(GetPlayer(m_playerIndex)->m_creature->m_blender)[0x13] != 0;    // see pongBlender_PrepareServe
+            GetPlayer(m_playerIndex)->m_creature->m_blender->m_isInServeMode != 0;
         if (!driver->IsActive()) {
             driver->Start(true);
             m_mode = MODE_OPPONENT;

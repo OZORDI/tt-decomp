@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/net_callback.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "ai_player.hpp"
@@ -214,20 +215,6 @@ void pongPlayer::HandlePlayerStop(vec3* targetVec, uint8_t hasDirectMovement) {
 
 namespace {
 
-/** Function to call later, in guest words. */
-struct serveCallback {
-    uint32_t m_pObject;    // +0x00
-    uint32_t m_pFunction;  // +0x04
-    uint32_t m_argument;   // +0x08
-    uint32_t m_kind;       // +0x0C  1: function(object), 4: function(object, &result)
-};
-
-template <class Function>
-serveCallback MakeCallback(pongPlayer* player, Function* function, uint32_t kind) {
-    return {static_cast<uint32_t>(reinterpret_cast<uintptr_t>(player)),
-            static_cast<uint32_t>(reinterpret_cast<uintptr_t>(function)), 0, kind};
-}
-
 pongPlayer* PlayerOfSlot(int32_t slot) {
     return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
 }
@@ -241,10 +228,9 @@ void pongPlayer_StartServe(pongPlayer* player) {
         player->m_serveLockTime = FLT_MAX;
         player->m_serveLockReason = 2;
     }
-    alignas(16) const serveCallback onServe  = MakeCallback(player, &pongPlayer_Serve, 1);
-    alignas(16) const serveCallback isLocked = MakeCallback(player, &pongPlayer_IsServeLocked, 4);
-    player->m_creature->StartServe(reinterpret_cast<const vec3*>(&onServe),
-                                    reinterpret_cast<const vec3*>(&isLocked));
+    const netCallback onServe{player, reinterpret_cast<void*>(&pongPlayer_Serve), nullptr, netCallback::kPlain};
+    const netCallback isLocked{player, reinterpret_cast<void*>(&pongPlayer_IsServeLocked), nullptr, netCallback::kWithEvent};
+    player->m_creature->StartServe(&onServe, &isLocked);
 
     player->m_unk18C8 = 1;
     PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);

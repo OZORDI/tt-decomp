@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "game/player/pong_blender.hpp"
 #include "inline_cinematics.hpp"
 
 #include <algorithm>
@@ -99,13 +100,13 @@ void EndSideShift() {
 
 /** Whether the player stands for a stroke on the right. */
 bool IsOnRightSide(int player) {
-    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_blender->m_pLocomotion;
+    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_blender->m_locomotion;
     return pLocomotion && pLocomotion->m_side == kLocomotionRight;
 }
 
 /** Whether the swing of the player will reach the ball. */
 bool IsSwingHitting(int player) {
-    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_blender->m_pSelectedSolver;
+    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_blender->m_selectedSolver;
     return pSwing && SwingPlan_CanHitBall(&pSwing->m_plan);
 }
 

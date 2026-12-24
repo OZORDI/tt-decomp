@@ -29,7 +29,6 @@ extern void* g_pPongNet;        // @ 0x8271A328
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
 extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
 
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)  gdBallPredictSample or null
 extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
 extern "C" float g_audRealFrameTime;                               // @ 0x825CAF0C  not changed by slow motion
 
@@ -111,16 +110,14 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    const gdBallPredictSample* hit = static_cast<gdBallPredictSample*>(
-        pongBlender_GetPlannedContact(reinterpret_cast<pongPlayer*>(player->m_creature->m_blender)));
+    const gdBallPredictSample* hit = player->m_creature->m_blender->GetPlannedContact();
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->CanHitBall()) {
             shot->m_hitElapsedTime = hit->m_time;
             shot->m_ballPos = hit->m_position;
-            vec3 velocity;
-            shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&velocity, player->m_creature->m_blender);
-            const void* swing = player->m_creature->m_blender->m_pSelectedSolver;
+            shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
+            const void* swing = player->m_creature->m_blender->m_selectedSolver;
             if (swing)
                 shot->m_isSpecialtySwing = (FieldAt<uint8_t>(swing, 0x158) & 0x10) != 0;
         }
@@ -194,8 +191,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     const float speed = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
     entry->m_finalSpeed = SpeedFactor(pace) * speed;
 
-    alignas(16) vec3 paddleVelocity;
-    shot->m_paddleVelocity = *pongBlender_GetPaddleVelocity(&paddleVelocity, player->m_creature->m_blender);
+    shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
     shot->m_flags = (shot->m_flags & 0x7000) | kFlagFinal | kFlagCounted;
     shot->Lock();
     PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -258,8 +254,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
         shot->m_flags = (shot->m_flags & 0xF000) | kFlagCounted;
 
     bool hasHit = false;
-    const gdBallPredictSample* hit = static_cast<gdBallPredictSample*>(
-        pongBlender_GetPlannedContact(reinterpret_cast<pongPlayer*>(player->m_creature->m_blender)));
+    const gdBallPredictSample* hit = player->m_creature->m_blender->GetPlannedContact();
     if (hit) {
         shot->m_flags |= kFlagHasHit;
         if (hit->IsHittable() && player->CanHitBall()) {

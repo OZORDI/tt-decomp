@@ -2,6 +2,7 @@
  * pong_remote_player.cpp — moves the player that the other machine controls
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "game/player/pong_blender.hpp"
 #include "game/network/pong_remote_player.hpp"
 
 #include <algorithm>
@@ -48,7 +49,7 @@ bool IsIdleInput(pongPlayer* player) {
 }
 
 pongLocomotionController* GetLocomotion(pongPlayer* player) {
-    return player->m_creature->m_blender->m_pLocomotion;
+    return player->m_creature->m_blender->m_locomotion;
 }
 
 bool HasSameSign(float a, float b) {

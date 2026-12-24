@@ -6,6 +6,7 @@
  * The saved games and the dialogs are in pong_frontend_dialogs.cpp.
  */
 
+#include "game/player/pong_blender.hpp"
 #include "game/pong_frontend.hpp"
 #include "game/pong_frontend_live.hpp"
 #include "game/level/lvl_level.hpp"
@@ -95,11 +96,6 @@ int GetPlayer(const pongMessage* message) {
 /** Nothing is drawn, or the last picture is shown again. */
 bool IsPictureKept() {
     return g_pShell->m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
-}
-
-/** The animations of a player. The front end uses only one blender of them. */
-const pongPlayer* GetAnimations(const pongPlayer* player) {
-    return static_cast<const pongPlayer*>(player->m_creature->m_blender);
 }
 
 const gdCrData* GetSlotCreature(int slot) {
@@ -504,7 +500,7 @@ void pongFrontendContext::UpdatePlayers() {
 
 /** Changes the clip when the character gets confirmed or not, once it cannot be seen. */
 void pongFrontendContext::UpdateClip(int slot) {
-    if (!GetAnimations(plrPlayerMgr::GetSlotPlayer(slot))->IsEmoting()) {
+    if (!plrPlayerMgr::GetSlotPlayer(slot)->m_creature->m_blender->IsEmoting()) {
         m_framesStalled[slot] = 0;
         PlayCharacterClip(slot, false);
         return;
@@ -896,10 +892,10 @@ float pongFrontendContext::GetClipStartTime(int slot) {
         return 0.0f;
     }
     // Both play the same clip: this one is half of it ahead of the other.
-    const pongPlayer* const animations = GetAnimations(plrPlayerMgr::GetSlotPlayer(other));
+    const pongBlender* const animations = plrPlayerMgr::GetSlotPlayer(other)->m_creature->m_blender;
     float time, duration;
     if (!animations->IsEmoting() ||
-        !reinterpret_cast<const pcrEmoteBlender*>(animations->m_pEmoteBlender)->GetTime(&time, &duration)) {
+        !animations->m_emoteBlender->GetTime(&time, &duration)) {
         return 0.0f;
     }
     return WrapValueInRange(duration * 0.5f + time, 0.0f, duration);

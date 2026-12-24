@@ -14,6 +14,7 @@
 #include "game/table_dims.hpp"
 #include "physics/ph_field_access.hpp"
 #include "platform/host_address.h"
+#include "pong_blender.hpp"
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/creature/locomotion_controller.hpp"
@@ -344,7 +345,7 @@ inline plrSwingLogic* SwingLogic(pongPlayer* player) {
 /** Controller of the creature that a mover belongs to, or null. */
 inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
     const pongCreature* const creature = static_cast<const pongMover*>(mover)->m_creature;
-    return creature->m_blender->m_pLocomotion;
+    return creature->m_blender->m_locomotion;
 }
 
 // ── Functions of other modules ───────────────────────────────────────────
@@ -396,8 +397,6 @@ void pongShot_UpdateElasticity(void* header, float meter, int32_t level); // @ 0
 int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);   // @ 0x821D61A8
 
 // pong_player.cpp
-int32_t pongBlender_SelectSwing(pongPlayer* state, const uint32_t* swingFlags,
-                                float strength, bool reselect);                 // @ 0x820CBF18
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0x82195C00 (was pongPlayer_5C00_g)
 
 // pong_player_helpers.cpp
@@ -429,21 +428,6 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player);                    // @ 0
 void pongPlayer_UpdateServeMeter(pongPlayer* player);                     // @ 0x8218F6D0
 void pongPlayer_UpdateServe(pongPlayer* player);                          // @ 0x8218F260
 
-// pong_player_state.cpp
-bool pongPlayer_IsInReturnPosition(void* playerState);                    // @ 0x820CDE98 (was pongPlayer_DE98_g)
-void pongBlender_SetSwingTarget(void* playerState, vec3* targetPosition);      // @ 0x820CD468 (was game_D468)
-void pongBlender_UpdateFrame(pongPlayer* playerState);                    // @ 0x820CC678 (was pongPlayer_UpdateLocomotionState)
-
-// pong_player_recovery.cpp
-void  pcrServeBlender_Reset(void* recoveryState);                         // @ 0x820DCD20 (was game_CD20)
-void  pcrServeBlender_Start(void* recoveryState, const vec3* position,
-                            bool startClip, bool useAlternate);                       // @ 0x820DD060
-bool  pongRecoveryState_InvokeCallback(const void* recoveryState);                               // @ 0x820DD388
-void  pcrServeBlender_FillPlayback(const void* recoveryState);            // @ 0x820DD3E8 (was game_D3E8)
-/** One step of the clip of a serve. The arguments are for pcrServeBlender_Start, when a serve is waiting. @ 0x820DCDB8 */
-void  pcrServeBlender_Update(pcrServeBlenderLayout* recovery, bool startClip, bool useAlternate);
-float pcrServeBlender_GetBlendOutPhase(void* recoveryState);              // @ 0x820DD238 (was pongPlayer_D238_g)
-bool  pcrServeBlender_IsAnticipating(void* recoveryState);                // @ 0x820DD298 (was pongPlayer_IsWithinTimingWindow)
 
 // pong_player_swing_start.cpp
 void pongPlayer_StartSwing(pongPlayer* player);                           // @ 0x82190ED8

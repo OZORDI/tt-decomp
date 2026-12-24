@@ -8,6 +8,7 @@
  * src/rage/animation for frames, skeletons and matrices.
  */
 
+#include "game/player/pong_blender.hpp"
 #include "pong_creature.hpp"
 
 #include "anim/pcr_anim_events.hpp"
@@ -54,9 +55,7 @@ extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 
 
-extern void pongBlender_Reset(pongBlender* blender);              // @ 0x820CBBC8
 
-extern AnimFrame* pongBlender_BlendFrame(pongBlender* blender, const AnimFrame* frame);      // @ 0x820CC5A8  returns the blended frame
 void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 namespace {
@@ -111,7 +110,7 @@ pongCreature::~pongCreature() {
     DeleteAndClear(m_mover);
     DeleteAndClear(m_animObserver);
     DeleteAndClear(m_hairData);
-    DeleteObject(m_blender);    // has no virtual functions here yet
+    delete m_blender;
     m_blender = nullptr;
 
     DeleteAndClear(m_ikSolvers);
@@ -303,7 +302,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
 
     m_skeleton->m_rootTransform = m_instance->Matrix();
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
-    pongBlender_Reset(m_blender);
+    m_blender->Reset();
 
     m_mover->Reset(m_playerIndex == ((const RenderObject*)g_pMatchData)->m_playerIndex);
 
@@ -538,7 +537,7 @@ void pongCreature_UpdateReplay(void* creaturePtr) {
     const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
     const float blendTimer = creature->m_blender->m_blendWeight;
     if (blendTimer >= 0.0f && blendTimer <= 1.0f) {
-        frame = pongBlender_BlendFrame(creature->m_blender, frame);
+        frame = creature->m_blender->BlendFrame(frame);
     }
     ApplyRecordedFrame(creature->m_skeleton, frame);
     AnimSkeleton_CalcBoneMatrices(creature->m_skeleton);

@@ -43,13 +43,10 @@ const void* CharacterStats(const pongPlayer* player) {
 }
 
 /** The first serve for the wanted side, null when there is none. */
-const pcrServeData* FindServeSet(const pcrServeBlenderLayout* serve, int32_t isLeft) {
-    const uint32_t* const sets = GuestPtr<uint32_t>(FieldAt<uint32_t>(serve, 0x1C));
-    const int32_t count = FieldAt<uint16_t>(serve, 0x20);
-    for (int32_t i = 0; i < count; ++i) {
-        const pcrServeData* set = GuestPtr<pcrServeData>(sets[i]);
-        if (set->m_serveType == isLeft)
-            return set;
+const pcrServeData* FindServeSet(const pcrServeBlender* serve, int32_t isLeft) {
+    for (int32_t i = 0; i < serve->m_allServes.GetCount(); ++i) {
+        if (serve->m_allServes[i]->m_serveType == isLeft)
+            return serve->m_allServes[i];
     }
     return nullptr;
 }
@@ -235,7 +232,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         shot->m_serveMeterValue = meterValue;
         shot->m_hitForce = static_cast<float>(Clamp(meterValue, 0.2f, 1.0));
 
-        pcrServeBlenderLayout* const serve = player->m_creature->m_blender->m_pServeBlender;
+        pcrServeBlender* const serve = player->m_creature->m_blender->m_serveBlender;
         const int32_t isLeft = ShotEntry(player->m_inputSlotIdx)->m_isServeMeterLeft != 0;
         const int32_t contactCount = FindServeSet(serve, isLeft)->m_blends.GetCount();
         int32_t contact = 0;

@@ -6,6 +6,7 @@
  * names are from the debug strings.
  */
 
+#include "anim/pcr_serve_blender.hpp"
 #include "pong_player_internal.hpp"
 #include "ai_player.hpp"
 #include "game/match/pong_message_ids.hpp"
@@ -56,7 +57,6 @@ extern void PostGameMessagef(int messageId, int flags, const char* format, ...);
 extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
 
-extern "C" void* pongBlender_GetPlannedContact(pongPlayer* playerState);   // @ 0x820CE000 (was pongPlayer_E000_g)
 
 namespace {
 
@@ -197,7 +197,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
 
     if (player->m_playMode == PLAY_MODE_RESTING) {
         if (isRemote) {
-            const pongLocomotionController* const locomotion = creature->m_blender->m_pLocomotion;
+            const pongLocomotionController* const locomotion = creature->m_blender->m_locomotion;
             if (player->m_serveLockReason == 2 && locomotion->m_mode == 0
                 && locomotion->m_action == 3 && !FieldAt<uint8_t>(remote, 0x168)) {
                 PostGameMessage(msgNet::kServeStartedResponse, MessageForPlayer(1, player) | 0x40, 0, nullptr);
@@ -223,9 +223,9 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
     if (player->m_playMode == PLAY_MODE_RALLY) {
         if (isRemote)
             return;
-        if (const float* hitTime = static_cast<const float*>(pongBlender_GetPlannedContact(creature->m_blender))) {
+        if (const gdBallPredictSample* const contact = creature->m_blender->GetPlannedContact()) {
             const float previous = FieldAt<float>(g_pongMatchTiming, 0x34);
-            if (*hitTime > 0.0f && now >= *hitTime && previous < *hitTime) {
+            if (contact->m_time > 0.0f && now >= contact->m_time && previous < contact->m_time) {
                 if (player->CanHitBall() && BallSampleCount() > 1) {
                     PostGameMessage(MessageForPlayer(3, player), 0xC0, 0, nullptr);
                     rage_DebugLog("=== Player %d hit the ball ===", player->m_inputSlotIdx);
@@ -243,8 +243,8 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
     }
 
     if (player->m_playMode == PLAY_MODE_WAITING) {
-        const pcrServeBlenderLayout* serve = creature->m_blender->m_pServeBlender;
-        const int32_t contactFrame = FieldAt<int32_t>(serve->m_pServe, 0x1C);
+        const pcrServeBlender* const serve = creature->m_blender->m_serveBlender;
+        const int32_t contactFrame = serve->m_serve->m_contactFrame;
         const float hitTime = __builtin_fmaf(static_cast<float>(contactFrame), kSecondsPerClipFrame, serve->m_startTime);
         if (hitTime <= now)
             PostGameMessage(MessageForPlayer(3, player), 0xC0, 0, nullptr);
@@ -344,14 +344,13 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (player->m_creature->IsHoldingBall() && BallSampleCount() == 0)
         pongPlayer_PlaceBallInHand(player, pongPlayer_GetBallCollider(player));
 
-    // Head, neck, ankles and toes, from +0x40 on.
-    phMat44* matrix = &FieldAt<phMat44>(player, 0x40);
+    phMat44* matrix = player->m_attachmentMatrices;
     for (int which = gdCrData::ATTACHMENT_HEAD; which < gdCrData::ATTACHMENT_COUNT; ++which, ++matrix) {
         if (!player->m_creature)
             continue;
         const pongBlender* blender = player->m_creature->m_blender;
-        const gdCrData* data = ReadGuestPtr<gdCrData>(plrPlayerMgr_GetCharData(g_pGameData, blender->PlayerIndex()), 0x2C);
-        data->m_attachments[which]->GetPropMatrix(matrix, static_cast<const AnimSkeleton*>(blender->m_pSkeleton));
+        const gdCrData* data = ReadGuestPtr<gdCrData>(plrPlayerMgr_GetCharData(g_pGameData, blender->m_playerIndex), 0x2C);
+        data->m_attachments[which]->GetPropMatrix(matrix, blender->m_skeleton);
     }
 
     if (player->m_pStrings)
@@ -370,7 +369,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (hasAccessories && !hasHair) {
         // Reads the pose back from the skeleton.
         AnimSkeleton* const skeleton = player->m_creature->m_skeleton;
-        const AnimFrame* frame = reinterpret_cast<const AnimFrame*>(&player->m_creature->m_blender->m_animFrame);
+        const AnimFrame* frame = &player->m_creature->m_blender->m_frame;
         for (int i = 0; i < frame->m_dofs.m_count; ++i)
             AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }
@@ -405,8 +404,9 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
  */
 void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     pongFootSounds& feet = player->m_footSounds;
-    // The positions of the toe attachments.
-    const float* positions[kFootCount] = {&FieldAt<float>(player, 0x170), &FieldAt<float>(player, 0x1B0)};
+    // Of the two toe attachments.
+    const float* positions[kFootCount] = {&player->m_attachmentMatrices[4].row[3].x,
+                                          &player->m_attachmentMatrices[5].row[3].x};
 
     const bool isSettled = player->m_creature->m_blender->m_movementWeight == 1.0f;
     if (isSettled && !feet.m_wasSettled) {
@@ -422,8 +422,8 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     if (!player->m_creature)
         return;
     pongBlender* const blender = player->m_creature->m_blender;
-    const bool isMoving = blender->m_pLocomotion && blender->m_pLocomotion->m_isEnabled;
-    if (!(isMoving && isSettled && !static_cast<uint8_t>(pongBlender_IsPlayingAlternative(blender)))
+    const bool isMoving = blender->m_locomotion && blender->m_locomotion->m_isEnabled;
+    if (!(isMoving && isSettled && !blender->IsPlayingAlternative())
         && !g_pAudioTuning->m_playsFootSoundsAtRest) {
         return;
     }

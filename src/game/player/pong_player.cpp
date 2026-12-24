@@ -99,13 +99,13 @@ void pongPlayer::UpdateReplay() {
 }
 
 /**
- * pongBlender_SelectSwing @ 0x820CBF18 (was pongPlayer_BF18_g) | size: 0x3A4
+ * pongBlender::SelectSwing @ 0x820CBF18 (was pongPlayer_BF18_g) | size: 0x3A4
  *
- * Picks the swing to play and stores the outcome at blender +0xAC, which
+ * Picks the swing to play and stores the outcome in m_swingSelectResult, which
  * is also the return value:
  *   0  a swing was selected
  *   1  set on entry when `reselect` is true; seen by the caller only if set
- *   2  selected, but held back by a flag of the swing or by 0x820CC2C0
+ *   2  selected, but held back by a flag of the swing or by MustQueueSwing
  *   3  refused: a swing or a serve is in progress
  *   4  refused: a junk swing is in progress
  *   5  no swing could be selected
@@ -113,57 +113,56 @@ void pongPlayer::UpdateReplay() {
  * Bit 0x10 of the flags chooses the side, bits 0x2 and 0x4 the kind. When the
  * swing of that kind is not ready, the kind-0 swing of the same side is tried.
  */
-int32_t pongBlender_SelectSwing(pongPlayer* state, const uint32_t* swingFlags,
-                                float strength, bool reselect) {
+int32_t pongBlender::SelectSwing(const uint32_t* swingFlags, float strength, bool reselect) {
     if (reselect)
-        state->m_swingSelectResult = 1;
+        m_swingSelectResult = 1;
 
-    if (state->IsSwinging() || state->IsServing()) {
+    if (IsSwinging() || IsServing()) {
         rage_DebugLog("Can't start swing because we're already swinging or serving");
-        return state->m_swingSelectResult = 3;
+        return m_swingSelectResult = 3;
     }
-    if (state->IsJunkSwinging()) {
+    if (IsJunkSwinging()) {
         rage_DebugLog("Can't start swing because we're junk swinging");
-        return state->m_swingSelectResult = 4;
+        return m_swingSelectResult = 4;
     }
 
     if (reselect) {
         pcrSwingSolver* const byKindAndSide[6] = {
-            state->m_pSwingSolvers[1], state->m_pSwingSolvers[0],
-            state->m_pSwingSolvers[3], state->m_pSwingSolvers[2],
-            state->m_pSwingSolvers[4], state->m_pSwingSolvers[4],
+            m_swingSolvers[1], m_swingSolvers[0],
+            m_swingSolvers[3], m_swingSolvers[2],
+            m_swingSolvers[4], m_swingSolvers[4],
         };
         const uint32_t flags = swingFlags[0];
         const int side = (flags & 0x10) ? 0 : 1;
         const int kind = (flags & 0x2) ? 1 : (flags & 0x4) ? 2 : 0;
 
-        state->m_pSelectedSolver = byKindAndSide[kind * 2 + side];
-        if (state->m_pSelectedSolver->Select(swingFlags, strength, false, false))
-            state->m_swingSelectResult = 0;
+        m_selectedSolver = byKindAndSide[kind * 2 + side];
+        if (m_selectedSolver->Select(swingFlags, strength, false, false))
+            m_swingSelectResult = 0;
 
-        SwingPlan* const selectedPlan = &state->m_pSelectedSolver->m_plan;
+        SwingPlan* const selectedPlan = &m_selectedSolver->m_plan;
         if (kind != 0 && !SwingPlan_CanHitBall(selectedPlan)) {
             pcrSwingSolver* const fallback = byKindAndSide[side];
             if (fallback->Select(swingFlags, strength, kind == 1, kind == 2)) {
-                if (state->m_swingSelectResult == 1
+                if (m_swingSelectResult == 1
                     || fallback->m_plan.IsBetterThan(selectedPlan))
-                    state->m_pSelectedSolver = fallback;
-                state->m_swingSelectResult = 0;
+                    m_selectedSolver = fallback;
+                m_swingSelectResult = 0;
             }
         }
     }
 
-    if (state->m_swingSelectResult != 0)
-        return state->m_swingSelectResult = 5;
+    if (m_swingSelectResult != 0)
+        return m_swingSelectResult = 5;
 
-    const int32_t player = static_cast<const pongBlender*>(state)->PlayerIndex();
+    const int32_t player = m_playerIndex;
     if ((MatchSlots()->m_controlModes[player] == gdGameData::CONTROL_HUMAN
-         && (state->m_pSelectedSolver->m_plan.m_flags & SwingPlan::kInTime))
-        || pongBlender_MustQueueSwing(static_cast<pongBlender*>(state), &state->m_pSelectedSolver->m_plan))
-        return state->m_swingSelectResult = 2;
+         && (m_selectedSolver->m_plan.m_flags & SwingPlan::kInTime))
+        || MustQueueSwing(&m_selectedSolver->m_plan))
+        return m_swingSelectResult = 2;
 
-    pongBlender_StartSwing(static_cast<pongBlender*>(state));
-    return state->m_swingSelectResult = 0;
+    StartSwing();
+    return m_swingSelectResult = 0;
 }
 
 /**
@@ -242,7 +241,7 @@ void pongPlayer::RegisterMessageSinks() {
     append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
     if (m_creature->m_lookAtController)
         append(m_creature->m_lookAtController, 15);
-    append(&m_flags, 0x6A7);
+    append(&m_sinkVtable, 0x6A7);
 
     g_messageSinkCount = count;
 }
@@ -258,12 +257,12 @@ void pongPlayer::UpdatePaddleMatrix() {
         return;
 
     const pongBlender* state = m_creature->m_blender;
-    void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->PlayerIndex()));
+    void* record = plrPlayerMgr_GetCharData(g_pGameData, static_cast<uint32_t>(state->m_playerIndex));
     const gdCrData* data = ReadGuestPtr<gdCrData>(record, 0x2C);
 
     vec3 matrix[4];
     data->m_attachments[gdCrData::ATTACHMENT_PADDLE]->GetPropMatrix(
-        reinterpret_cast<phMat44*>(matrix), static_cast<AnimSkeleton*>(state->m_pSkeleton));
+        reinterpret_cast<phMat44*>(matrix), state->m_skeleton);
 
     vec3* destination = reinterpret_cast<vec3*>(static_cast<uint8_t*>(m_pPaddle) + 0x20);
     for (int row = 0; row < 4; ++row)

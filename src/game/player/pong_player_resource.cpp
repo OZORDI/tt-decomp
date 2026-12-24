@@ -84,7 +84,7 @@ void FreeMember(T*& member) {
 /** pongPlayer_PlaceResource @ 0x82198BA0 | size: 0x4A8 (was game_8BA0). Constructor of a player in a resource. */
 pongPlayer* pongPlayer_PlaceResource(pongPlayer* player, const rage::ResourceMap* loaded) {
     const rage::ResourceMap& map = *loaded;
-    static_cast<RenderableView*>(static_cast<void*>(&player->m_unk008))->Clear();
+    static_cast<RenderableView*>(static_cast<void*>(&player->m_renderableVtable))->Clear();
     SetVtables(player);
     new (&player->_pad1F8) pongHitTiming;
     player->m_serveLockTime = 0.0f;
