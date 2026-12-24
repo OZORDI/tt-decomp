@@ -15,6 +15,7 @@
 #include "game/data/gd_shot_data.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/pong_motion_blur.hpp"
+#include "game/pong_shell.hpp"
 #include "gd_pattern_set.hpp"
 #include "pong_camera.hpp"
 #include "replay_data.hpp"
@@ -42,7 +43,7 @@ extern void* g_pCameraMgr;               // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;              // @ 0x8271A318  camShotMgr
 extern void* g_pShotDataMgr;             // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;      // @ 0x8271A380  gdLogicalClipDataMgr
-extern void* g_pShell;                   // @ 0x825EAB30  its displaySettings part
+extern pongShell* g_pShell;              // @ 0x825EAB30
 extern float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [2] is the step, [5] the time
 sysParam g_optionNoReplayTimeWarp("noreplaytimewarp");  // @ 0x825CA9B4
 extern uint8_t g_isFinishedShotLeft;             // @ 0x82606419  set once the shot that is over has been left
@@ -166,7 +167,7 @@ void CheckView(const gdPatternSet* pPattern, const gdCameraDest& dest, const pon
             pMatchCamera->CheckViewOfAnimation(pCamera);
         }
     } else if (pPattern->m_viewEvent == gdPatternSet::kExitingView) {
-        const float aspectRatio = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
+        const float aspectRatio = g_pShell->GetDisplayAspectRatio();
         pMatchCamera->CheckView(pMatchCamera->m_fieldOfView * kDegreesToRadians, aspectRatio, pMatchCamera->m_matrix);
     }
 }

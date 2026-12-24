@@ -191,7 +191,7 @@ struct inlineCameraMgr {
     bool                   m_isAfterPoint = false;        // +0x0128  the scene waits until the ball is out of play
     bool                   m_isAnytime = false;           // +0x0129  but this one does not
     positionAverager       m_playerPositions;             // +0x0130
-    positionAverager       m_creaturePositions;           // +0x08D0
+    positionAverager       m_paddlePositions;             // +0x08D0
     positionAverager       m_ballPositions;               // +0x1070
     bool                   m_isStartSent = false;         // +0x1810
 };

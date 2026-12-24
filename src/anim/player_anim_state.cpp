@@ -25,8 +25,7 @@ extern uint8_t g_faceAnimDirty;  // @ 0x82606324
  */
 bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     pongPlayer* playerState = static_cast<pongPlayer*>(playerStatePtr);
-    // pong_player.hpp declares this member with a different, partial type.
-    pcrPostPointBlender* bodyBlender = reinterpret_cast<pcrPostPointBlender*>(playerState->m_pCreatureState2);
+    pcrPostPointBlender* const bodyBlender = playerState->m_pCreatureState2;
 
     float motion[4];
     const bool started = bodyBlender->Start(nullptr, motion, 0.0f);
@@ -41,7 +40,7 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
     }
     const char* bodyClipName = nullptr;
     if (bodyBlender->m_activeEmote >= 0) {
-        bodyClipName = bodyBlender->m_emotes.m_data[bodyBlender->m_activeEmote]->m_clip->m_name;
+        bodyClipName = bodyBlender->m_emotes[bodyBlender->m_activeEmote]->m_clip->m_name;
     }
     if (!faceBlender->m_isEnabled || g_optionNoFace.IsSet()) {
         return started;
@@ -58,36 +57,4 @@ bool pcrFaceAnimBlender_StartPostPoint(void* playerStatePtr) {
                      faceBlender->m_active->m_name);
     }
     return started;
-}
-
-/**
- * pcrAnimState_ComputePosition @ 0x820DC938 | size: 0x104
- *
- * How far the running clip of an animation state moved the creature in the
- * last update, zero once m_swingPhase is above zero. The result is mirrored
- * for a player on side 0.
- */
-void pcrAnimState_ComputePosition(vec3* outMotion, pongAnimState* animState) {
-    outMotion->x = outMotion->y = outMotion->z = 0.0f;  // the fourth lane is left alone
-    if (!(animState->m_swingPhase <= 0.0f)) {
-        return;
-    }
-
-    // pong_player.hpp declares the player at +0x10 only by its first word.
-    const AnimPlayer& player = *reinterpret_cast<const AnimPlayer*>(&animState->m_pAnimSubState);
-    QuatPose motion = {};
-    if (player.HasClip()) {
-        const AnimClip* clip = player.GetClip();
-        AnimClip_GetMoverMotion(clip, clip->m_duration * player.m_phase,
-                                (player.m_phase - player.m_previousPhase) * clip->m_duration, &motion);
-    }
-
-    int32_t playerIndex;
-    std::memcpy(&playerIndex, animState->_pad198, sizeof(playerIndex));
-    float* out = reinterpret_cast<float*>(outMotion);
-    const float* flip = reinterpret_cast<const float*>(&g_hitVectorFlip);
-    const bool mirror = g_pGameData->m_unk40[playerIndex] == 0;
-    for (int i = 0; i < 4; ++i) {
-        out[i] = mirror ? flip[i] - motion.m_translation[i] : motion.m_translation[i];
-    }
 }

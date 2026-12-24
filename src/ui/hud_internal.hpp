@@ -46,7 +46,7 @@ void SetLocalizedText(rage::swfCONTEXT* movie, const char* variable, const char*
 
 // The movies' "aspect" variable: 0 when the display mode index is 1, else 1.
 inline int GetMovieAspect() {
-    return g_pShell->m_nDisplayModeIdx != 1 ? 1 : 0;
+    return g_pShell->m_aspectMode != 1 ? 1 : 0;
 }
 
 /** Goes to the pause menu. Expanded inline in the original. */

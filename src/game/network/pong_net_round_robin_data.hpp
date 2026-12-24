@@ -123,6 +123,6 @@ private:
     void AssignMatches(int round);          // @ 0x82210BF8
     void AwardForfeitedMatches(int round);  // @ 0x822105B8
     /** Common part of SetWinner, SetLoser and SetTied. */
-    void SetResult(int match, int player, const int32_t* points, int pointCount, int32_t gamesWon, Result result);
+    void SetResult(int match, int player, const int32_t* points, int32_t gamesWon, Result result);
 };
 static_assert(sizeof(netRoundRobinData) == 0x3B0, "wrong netRoundRobinData layout");

@@ -182,36 +182,6 @@ void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* out
 }
 
 /**
- * pongPlayer_8B90_fw @ 0x820D8B90 | size: 0x174
- *
- * Transforms the two corners of a player's court area by a 4x4 matrix and
- * swaps them if the first ends up beyond the second in X or Z. The player
- * index is the word at +0x190 of `self`.
- */
-extern "C" void pongPlayer_8B90_fw(pongPlayer* self, void* srcTransform,
-                                   vec3* outLower, vec3* outUpper) {
-    *outLower = {};
-    *outUpper = {};
-    g_pGameData->GetPlayerArea(FieldAt<int32_t>(self, 0x190), &outLower->x, &outUpper->x);
-
-    const vec3* rows = static_cast<const vec3*>(srcTransform);
-    const auto transform = [rows](vec3* point) {
-        const float x = point->x, y = point->y, z = point->z;
-        point->x = FusedAdd(rows[0].x, x, FusedAdd(z, rows[2].x, y * rows[1].x)) + rows[3].x;
-        point->y = FusedAdd(rows[2].y, z, FusedAdd(rows[0].y, x, rows[1].y * y)) + rows[3].y;
-        point->z = FusedAdd(z, rows[2].z, FusedAdd(x, rows[0].z, y * rows[1].z)) + rows[3].z;
-    };
-    transform(outLower);
-    transform(outUpper);
-
-    if (outLower->x > outUpper->x || outLower->z > outUpper->z) {
-        const vec3 previousLower = *outLower;
-        *outLower = *outUpper;
-        *outUpper = previousLower;
-    }
-}
-
-/**
  * SwingPlan_GetContactMatrix @ 0x820DC070 | size: 0x128 (was pongPlayer_C070_wrh)
  *
  * Builds a 4x4 matrix from a position (+0x30) and a direction (+0x40) of the

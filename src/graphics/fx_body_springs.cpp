@@ -296,8 +296,7 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     }
     const float rest = 1.0f - sum >= 0.0f ? 1.0f - sum : 0.0f;
     spring->m_weights[spring->m_poses[spring->REST]] = rest * GetAmount();
-    AnimFrame_BlendMany(&spring->m_pose, reinterpret_cast<const AnimArray<AnimFrame*>&>(spring->m_frames), nullptr, nullptr,
-                        reinterpret_cast<const AnimArray<float>&>(spring->m_weights), 1, AnimDof_BlendCallback, 0);
+    AnimFrame_BlendMany(&spring->m_pose, spring->m_frames, nullptr, nullptr, spring->m_weights, 1, AnimDof_BlendCallback, 0);
 
     const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(m_pSkeleton);
     // The number of dofs is read once, the array for every dof.
