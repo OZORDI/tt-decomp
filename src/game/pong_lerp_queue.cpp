@@ -266,7 +266,7 @@ gdBallPredictSample* pongLerpQueue::Sample(float time) {
  * match clock and more than one frame is left until the start; else clears it.
  */
 void SwingPlan_UpdateInTime(SwingPlan* state, float minimumTime) {
-    const float timeLeft = state->m_snapshot.m_time - static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
+    const float timeLeft = state->m_snapshot.m_time - g_pongMatchTiming->m_time;
     if (timeLeft > minimumTime && state->m_timeUntilStart > g_cm_frameTime)
         state->m_flags |= 0x02;
     else
