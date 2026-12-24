@@ -146,6 +146,8 @@ class OwnedState : public pongnet::State {
 public:
     explicit OwnedState(Machine* owner) : m_pOwner(owner) {}
 
+    virtual bool CanTransitionTo(int nextState) const = 0;    // [14]
+
     Machine* m_pOwner;   // +0x08
 };
 
@@ -263,7 +265,7 @@ bool NetDataQuery::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }
-    if (const pongnet::State* current = GetCurrentState()) {
+    if (const auto* current = static_cast<const QueryState*>(GetCurrentState())) {
         return current->CanTransitionTo(state);
     }
     return state == kRequestData;
@@ -499,7 +501,7 @@ bool NetStateSync::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }
-    if (const pongnet::State* current = GetCurrentState()) {
+    if (const auto* current = static_cast<const SyncState*>(GetCurrentState())) {
         return current->CanTransitionTo(state);
     }
     return state == kWaitForSyncState || state == kEnterState;
