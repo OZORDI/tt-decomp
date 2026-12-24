@@ -31,10 +31,9 @@ static void FlushDriver() {
 
 /** audBank::~audBank @ 0x821645F8 | size: 0x50 and 0x82164648 | size: 0x120 */
 audBank::~audBank() {
-    m_entries.ForEach([](audBankEntry* pEntry) {
-        delete pEntry;
-        return false;
-    });
+    for (atMap<atString, audBankEntry*>::Iterator it(m_entries); !it.IsAtEnd(); it.Next()) {
+        delete it->m_value;
+    }
     m_entries.Clear();
     if (m_numUsers != 0) {
         RemoveUser(false);
@@ -107,10 +106,9 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
 
 /** Gives every entry a bank number, or -1. Inlined in the original. */
 void audBank::SetEntryBank(int32_t bank) {
-    m_entries.ForEach([bank](audBankEntry* pEntry) {
-        pEntry->m_bank = bank;
-        return false;
-    });
+    for (atMap<atString, audBankEntry*>::Iterator it(m_entries); !it.IsAtEnd(); it.Next()) {
+        it->m_value->m_bank = bank;
+    }
 }
 
 /**
@@ -134,7 +132,7 @@ bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuff
     char aPath[256];
     std::strcpy(aPath, g_audBankPath);
     char* pChar = aPath + std::strlen(aPath);
-    std::strcpy(pChar, m_name.GetText());
+    std::strcpy(pChar, m_name.c_str());
     for (; *pChar != '\0'; ++pChar) {
         if (*pChar >= 'a' && *pChar <= 'z') {
             *pChar += 'A' - 'a';
@@ -214,27 +212,37 @@ bool audBank::IsLoading() const {
 
 /** audBankMgr::~audBankMgr @ 0x82162CF8 | size: 0x50 and 0x82162D48 | size: 0xA8 */
 audBankMgr::~audBankMgr() {
-    m_banks.ForEach([](audBank* pBank) {
-        delete pBank;
-        return false;
-    });
+    for (atMap<atString, audBank*>::Iterator it(m_banks); !it.IsAtEnd(); it.Next()) {
+        delete it->m_value;
+    }
     m_banks.Clear();
 }
 
 /**
+ * audBankMgr::CreateBank @ 0x82162DF0 | size: 0xB4
+ *
+ * Makes a bank for sound effects with its first owner. The original gets a 1 that it ignores.
+ */
+audBank* audBankMgr::CreateBank(const char* pName) {
+    audBank* const pBank = new audBank(pName);
+    pBank->m_type = 1;
+    ++pBank->m_numOwners;
+    return pBank;
+}
+
+/**
  * audBankMgr::AddBank @ 0x82162EA8 | size: 0xD8
- * The function at 0x82162DF0 (0xB4 bytes) creates the bank and adds its first owner; it is part of this one here.
  *
  * Returns the bank that is registered under the key, or reads a new one. Null when that fails.
  */
 audBank* audBankMgr::AddBank(const char* pKey, const char* pName, bool onlyDescription) {
-    if (audBank* const pBank = m_banks.Find(pKey)) {
-        ++pBank->m_numOwners;
-        return pBank;
+    audBank** const ppBank = m_banks.Find(pKey);
+    if (ppBank && *ppBank) {
+        ++(*ppBank)->m_numOwners;
+        return *ppBank;
     }
 
-    audBank* const pBank = new audBank(pName);
-    ++pBank->m_numOwners;
+    audBank* const pBank = CreateBank(pName);
     if (!pBank->LoadDescription(pKey, pName, onlyDescription)) {
         --pBank->m_numOwners;
         delete pBank;
@@ -246,7 +254,8 @@ audBank* audBankMgr::AddBank(const char* pKey, const char* pName, bool onlyDescr
 
 /** audBankMgr::RemoveBank @ 0x82162F80 | size: 0x78 — deletes the bank when it has no owner left. */
 void audBankMgr::RemoveBank(const char* pKey) {
-    audBank* const pBank = m_banks.Find(pKey);
+    audBank** const ppBank = m_banks.Find(pKey);
+    audBank* const pBank = ppBank ? *ppBank : nullptr;
     if (pBank && --pBank->m_numOwners == 0) {
         m_banks.Remove(pKey);
         delete pBank;
@@ -255,14 +264,13 @@ void audBankMgr::RemoveBank(const char* pKey) {
 
 /** audBankMgr::FindEntry @ 0x82162FF8 | size: 0x84 — searches all banks. */
 audBankEntry* audBankMgr::FindEntry(const char* pName) const {
-    audBankEntry* pFound = nullptr;
-    if (pName) {
-        m_banks.ForEach([&](const audBank* pBank) {
-            pFound = pBank->m_entries.Find(pName);
-            return pFound != nullptr;
-        });
+    for (atMap<atString, audBank*>::Iterator it(m_banks); !it.IsAtEnd(); it.Next()) {
+        audBankEntry** const ppEntry = pName ? it->m_value->m_entries.Find(pName) : nullptr;
+        if (ppEntry && *ppEntry) {
+            return *ppEntry;
+        }
     }
-    return pFound;
+    return nullptr;
 }
 
 }  // namespace rage

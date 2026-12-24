@@ -121,7 +121,7 @@ void pongMovieMgr::AddMovie(const gdMovieData* data) {
         return;
     }
     if (data->m_pName != nullptr) {
-        if (m_names.FindValue(data->m_pName) == nullptr) {
+        if (m_names.Find(data->m_pName) == nullptr) {
             m_names.Insert(data->m_pName, type);
         } else {
             rage_DebugLog("duplicate filename[%s] found in %s", data->m_pName, kMovieFile);
@@ -251,7 +251,7 @@ void pongMovieMgr::Play(int movie, bool isLooping, bool isSkippable, float blur)
 
 /** pongMovieMgr::Play @ 0x823062F0 | size: 0x68 */
 void pongMovieMgr::Play(const char* name, bool isLooping, float blur) {
-    const int32_t* const movie = m_names.FindValue(name);
+    const int32_t* const movie = m_names.Find(name);
     Play(movie != nullptr ? *movie : MOVIE_NONE, isLooping, false, blur);
 }
 

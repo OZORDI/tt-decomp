@@ -47,12 +47,22 @@ static bool DoAllRowsDiffer(const audMatrix& a, const audMatrix& b) {
 
 // ── audListener ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
+// Does not set the unused components of the axes. Inlined in the original.
+void audMatrix::SetIdentity() {
+    for (int32_t i = 0; i < 3; ++i) {
+        m_aAxes[i].x = i == 0 ? 1.0f : 0.0f;
+        m_aAxes[i].y = i == 1 ? 1.0f : 0.0f;
+        m_aAxes[i].z = i == 2 ? 1.0f : 0.0f;
+    }
+    m_position = {};
+}
+
 /** audListener::Reset @ 0x821613C8 | size: 0xBC */
 void audListener::Reset() {
     m_position = {};
     m_previousPosition = {};
-    m_matrix = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
-    m_unk70 = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}}, {}};
+    m_matrix.SetIdentity();
+    m_unk70.SetIdentity();
     m_isDopplerDisabled = false;
 }
 
@@ -71,9 +81,10 @@ void audListener::Add(const audMatrix& matrix, const audVector* pPosition) {
 
     if (g_audHandles3d) {
         uint32_t aParams[10] = {static_cast<uint32_t>(index)};
-        std::memcpy(&aParams[1], &matrix.m_position, sizeof(audVector));
-        std::memcpy(&aParams[4], &matrix.m_aAxes[2], sizeof(audVector));
-        std::memcpy(&aParams[7], &matrix.m_aAxes[1], sizeof(audVector));
+        static constexpr size_t kVectorSize = 3 * sizeof(float);
+        std::memcpy(&aParams[1], &matrix.m_position, kVectorSize);
+        std::memcpy(&aParams[4], &matrix.m_aAxes[2], kVectorSize);
+        std::memcpy(&aParams[7], &matrix.m_aAxes[1], kVectorSize);
         audDriver_Send(kAudCommandSystem, kAudSystemSetListener, aParams, 10);
     }
 

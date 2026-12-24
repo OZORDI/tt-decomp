@@ -164,6 +164,8 @@ struct alignas(16) audVector {
 struct audMatrix {
     audVector m_aAxes[3];
     audVector m_position;
+
+    void SetIdentity();
 };
 
 /** Listener for sounds with a position. There are four at 0x82618290, 0xB0 bytes each. */
