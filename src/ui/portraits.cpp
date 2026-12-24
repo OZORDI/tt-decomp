@@ -13,6 +13,7 @@
 #include "game/data/gd_level_data.hpp"
 #include "hud_internal.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/endian.hpp"
 #include "rage/resource_map.hpp"
 #include "rage/resource_memory.hpp"
 
@@ -45,7 +46,8 @@ bool FinishPortraitFile(PortraitResource*& resource, pgFileLoad* load) {
     ResourceHeader* const header = static_cast<ResourceHeader*>(load->m_buffer);
     resource = reinterpret_cast<PortraitResource*>(header + 1);
 
-    const rage::datResourceMap map(resource, header->m_fileBase + sizeof(ResourceHeader), header->m_unk0C);
+    const rage::datResourceMap map(resource, SwapBigEndian(header->m_fileBase) + sizeof(ResourceHeader),
+                                   SwapBigEndian(header->m_unk0C));
     if (resource != nullptr) {
         map.Fix(resource->m_pPortraits[0]);
         if (resource->m_pPortraits[0] != nullptr) {
@@ -177,7 +179,7 @@ grcTexture* PortraitManager::GetTexture(int slot, int index) const {
         return nullptr;
     }
     const PortraitTextures* const portrait = entry.m_pResource->m_pPortraits[index];
-    return portrait->m_pTextures[g_pShell->m_nDisplayModeIdx != 1 ? PortraitTextures::WIDE : PortraitTextures::NORMAL];
+    return portrait->m_pTextures[g_pShell->m_aspectMode != 1 ? PortraitTextures::WIDE : PortraitTextures::NORMAL];
 }
 
 /** PortraitManager::GetName @ 0x822FB8D8 | size: 0x70 */

@@ -186,11 +186,6 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
         fiStreamBuf_Close(stream);
         return movie;
     }
-    if (header.m_magic == kResourceMagic) {
-        hostResource_Refuse();
-        fiStreamBuf_Close(stream);
-        return nullptr;
-    }
 #endif
     if (header.m_magic != kResourceMagic) {
         rage_DebugLog("LoadBuild(%s): Old format", name);

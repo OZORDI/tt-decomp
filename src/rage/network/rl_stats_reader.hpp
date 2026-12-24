@@ -18,7 +18,7 @@ class rlSchema;
 /** Makes the id of a friend. @ 0x82372958 */
 void GetFriendId(const XONLINE_FRIEND& person, netGamerId* gamer);
 
-/** A leaderboard to read: which columns, and after the read what was found. */
+/** A leaderboard to read: which columns, and after the read what was found. vtable @ 0x82064F50 */
 class rlStatsView {
 public:
     static constexpr int kInvalidLeaderboard = -1;
@@ -128,7 +128,6 @@ public:
 private:
     /** Tells the system about the columns of the views. @ 0x823732B0 */
     void Configure(rlStatsView* const* views, int viewCount);
-    void PrepareOverlapped();                           // inlined in the original
     void CloseEnumerator();                             // inlined in the original
     void SetStatus(Status status);                      // inlined in the original
     /** Starts the read of the rows that the enumerator was made for. Inlined in the original. */

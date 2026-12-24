@@ -7,6 +7,7 @@
 
 #include "xam/kernel_file.h"
 #include "kernel_object.h"
+#include "platform/stand_in_objects.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -229,6 +230,12 @@ static NTSTATUS OpenPath(HostFile* file, uint32_t access, uint32_t disposition, 
     if (file->m_descriptor < 0) {
         return StatusFromErrno();
     }
+    if (flags == O_RDONLY) {
+        file->m_descriptor = hostStandIn_Open(file->m_descriptor);
+        if (file->m_descriptor < 0) {
+            return (NTSTATUS)STATUS_OBJECT_PATH_NOT_FOUND;
+        }
+    }
     *information = !exists ? FILE_CREATED
                  : !isEmptied ? FILE_OPENED
                  : disposition == FILE_SUPERSEDE ? FILE_SUPERSEDED : FILE_OVERWRITTEN;
@@ -383,7 +390,9 @@ NTSTATUS NtQueryInformationFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStatusBloc
     struct stat attributes;
     switch (FileInformationClass) {
     case kFileNetworkOpenInformation:
-        if (stat(file->m_path, &attributes) == 0) {
+        /* The size of a stand-in object is not that of the file with the name. */
+        if ((file->m_descriptor >= 0 ? fstat(file->m_descriptor, &attributes)
+                                     : stat(file->m_path, &attributes)) == 0) {
             FillInformation(&attributes, (FILE_NETWORK_OPEN_INFORMATION*)FileInformation);
         } else {
             status = StatusFromErrno();

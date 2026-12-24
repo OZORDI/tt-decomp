@@ -3,14 +3,16 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. A resource file is a piece of the memory of the console: big-endian, with pointers of
- * 4 bytes. NONE OF THEM CAN BE USED YET, so there is no level, character, paddle or Flash movie. For a movie there may be
- * a stand-in that tools/host/make_placeholder_files.py has written: a movie with one frame that shows nothing. The
+ * 4 bytes. NONE OF THEM CAN BE USED YET, so there is no level, character, paddle or Flash movie; stand_in_objects.cpp has
+ * stand-ins for levels. For a movie there may be a stand-in that tools/host/make_placeholder_files.py has written: a movie with one frame that shows nothing. The
  * screens then run, but nothing answers what they ask their movie. Behind the header the file has names, one in each
- * line: of these variables the frame makes empty arrays, because the game fills them without a check.
+ * line: of these variables the frame makes empty arrays, because the game fills them without a check. A line `name=number` sets a
+ * variable in a second frame: the game clears its commands before.
  */
 
 #include "platform/resource_files.hpp"
 
+#include <cstdlib>
 #include <cstring>
 
 #include "platform/host_address.h"
@@ -22,6 +24,7 @@ namespace {
 
 constexpr int kMaxNames = 0x1000;       // bytes
 constexpr int kMaxActions = 0x20000;
+constexpr int kMaxLateActions = 0x400;
 constexpr int kArrayLength = 0x58;      // as many as a script can give at once
 constexpr int kOuterLength = 24;
 constexpr int kInnerLength = 40;
@@ -32,9 +35,10 @@ struct EmptyMovie {
     alignas(16) uint8_t m_file[sizeof(rage::swfFILE)];
     rage::swfOBJECT* m_pObjects[1];
     rage::swfEXPORTMAP::Entry* m_pBuckets[1];
-    alignas(8) uint8_t m_frame[sizeof(rage::swfFRAME)];
-    alignas(8) uint8_t m_command[sizeof(rage::swfCMD_DoAction)];
-    uint8_t m_actions[kMaxActions];
+    alignas(8) uint8_t m_frames[2][sizeof(rage::swfFRAME)];
+    alignas(8) uint8_t m_commands[2][sizeof(rage::swfCMD_DoAction)];
+    alignas(8) uint8_t m_actions[kMaxActions];
+    alignas(8) uint8_t m_lateActions[kMaxLateActions];
 };
 
 uint8_t* WritePush(uint8_t* out, const char* text, size_t length) {
@@ -75,16 +79,18 @@ uint8_t* WriteZeros(uint8_t* out, int count) {
 }
 
 /**
- * Writes the actions `_global.name = new Array(0, 0, ...);` for each line, and `stop();`, as a Flash file has them. A
+ * Writes the actions `_global.name = new Array(0, 0, ...);` for each line, and `stop();` if wanted, as a Flash file has
+ * them. The lines with a number are for WriteLateActions. A
  * name with [] behind it gets an array of arrays. How long the arrays of the real movies are is not known: the game
  * reads and writes elements without a check, so these are long enough for all that it uses.
  */
-void WriteActions(uint8_t* out, const char* names) {
+void WriteActions(uint8_t* out, const char* names, bool stops) {
     enum : uint8_t { kStop = 0x07, kGetVariable = 0x1C, kSetMember = 0x4F };
     while (*names != '\0') {
         const char* const pEnd = std::strchr(names, '\n');
         const size_t length = pEnd != nullptr ? pEnd - names : std::strlen(names);
-        if (length != 0) {
+        const bool isNumber = std::memchr(names, '=', length) != nullptr;
+        if (length != 0 && !isNumber) {
             const bool isNested = length > 2 && names[length - 1] == ']';
             out = WritePush(out, "_global", 7);
             *out++ = kGetVariable;
@@ -101,8 +107,32 @@ void WriteActions(uint8_t* out, const char* names) {
         }
         names += length + (pEnd != nullptr ? 1 : 0);
     }
+    if (stops) {
+        *out++ = kStop;
+    }
+    *out = 0;
+}
+
+/** Writes `_global.name = number;` for each line `name=number`, and `stop();`. False if there is no such line. */
+bool WriteLateActions(uint8_t* out, const char* names) {
+    enum : uint8_t { kStop = 0x07, kGetVariable = 0x1C, kSetMember = 0x4F };
+    bool isUsed = false;
+    for (const char* pLine = names; *pLine != '\0';) {
+        const size_t length = std::strcspn(pLine, "\n");
+        const char* const pValue = static_cast<const char*>(std::memchr(pLine, '=', length));
+        if (pValue != nullptr) {
+            out = WritePush(out, "_global", 7);
+            *out++ = kGetVariable;
+            out = WritePush(out, pLine, pValue - pLine);
+            out = WriteInteger(out, std::atoi(pValue + 1));
+            *out++ = kSetMember;
+            isUsed = true;
+        }
+        pLine += length + (pLine[length] != '\0' ? 1 : 0);
+    }
     *out++ = kStop;
     *out = 0;
+    return isUsed;
 }
 
 }  // namespace
@@ -113,10 +143,6 @@ bool hostResource_IsStandIn(const pgResourceHeader& header) {
     return header.m_magic == kText && header.m_version == kText2;
 }
 
-void hostResource_Refuse() {
-    HOST_NOT_IMPLEMENTED("resource files, they have the memory layout of the console");
-}
-
 void* hostResource_CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {
     HOST_NOT_IMPLEMENTED("Flash movies from resource files; empty ones are used");
     static_assert(offsetof(EmptyMovie, m_file) == sizeof(pgResourceHeader), "rage_FreeResourceMemory needs this");
@@ -125,17 +151,21 @@ void* hostResource_CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_
     std::memset(static_cast<void*>(pMovie), 0, sizeof(*pMovie));
     auto* const pFile = reinterpret_cast<rage::swfFILE*>(pMovie->m_file);
     pFile->m_type = rage::swfOBJECT::kFile;
-    pFile->m_frameCount = 1;
-    pFile->m_pFrames = reinterpret_cast<rage::swfFRAME*>(pMovie->m_frame);
-    auto* const pCommand = reinterpret_cast<rage::swfCMD_DoAction*>(pMovie->m_command);
-    pCommand->m_type = rage::swfCMD::kDoAction;
-    pCommand->m_pActions = reinterpret_cast<rage::swfACTIONS*>(pMovie->m_actions);
-    pFile->m_pFrames->m_pCommands = pCommand;
+    pFile->m_pFrames = reinterpret_cast<rage::swfFRAME*>(pMovie->m_frames);
+    uint8_t* const actions[] = {pMovie->m_actions, pMovie->m_lateActions};
+    for (int i = 0; i < 2; ++i) {
+        auto* const pCommand = reinterpret_cast<rage::swfCMD_DoAction*>(pMovie->m_commands[i]);
+        pCommand->m_type = rage::swfCMD::kDoAction;
+        pCommand->m_pActions = reinterpret_cast<rage::swfACTIONS*>(actions[i]);
+        pCommand->m_pActions->m_referenceCount = 1;
+        pFile->m_pFrames[i].m_pCommands = pCommand;
+    }
     static char names[kMaxNames];
     const int length = fiStreamBuf_Read(stream, names, sizeof(names) - 1);
     names[length > 0 ? length : 0] = '\0';
-    pCommand->m_pActions->m_referenceCount = 1;
-    WriteActions(pCommand->m_pActions->m_code, names);
+    const bool hasLateActions = WriteLateActions(reinterpret_cast<rage::swfACTIONS*>(actions[1])->m_code, names);
+    WriteActions(reinterpret_cast<rage::swfACTIONS*>(actions[0])->m_code, names, !hasLateActions);
+    pFile->m_frameCount = hasLateActions ? 2 : 1;
     pFile->m_ppObjects = pMovie->m_pObjects;
     pFile->m_objectCount = 1;
     pFile->m_width = 1280.0f;

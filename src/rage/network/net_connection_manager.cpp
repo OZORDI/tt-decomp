@@ -106,19 +106,14 @@ void netConnectionManager::Shutdown() {
     m_freeConnections.Clear();
     m_usedConnections.Clear();
     m_connectionsByAddress.Clear();
-    delete[] m_pConnections;
-    m_pConnections = nullptr;
-    m_connectionCount = 0;
-    m_connectionCapacity = 0;
+    m_connections.Reset();
     m_messages.Destroy();
 }
 
 void netConnectionManager::CreateConnections(int count) {
-    m_pConnections = new netConnection[count];
-    m_connectionCapacity = static_cast<uint16_t>(count);
+    m_connections.Create(static_cast<uint16_t>(count));
     for (int i = 0; i < count; ++i) {
-        netConnection& element = m_pConnections[m_connectionCount];
-        ++m_connectionCount;
+        netConnection& element = m_connections.Append();
         element.m_channel.Reset();
         element.m_channel.Init(i, m_protocolId, &m_messages);
         m_freeConnections.PushBack(&element);
@@ -181,7 +176,7 @@ int netConnectionManager::AcceptConnection(const netAddress& address) {
         Print("Connection to %d.%d.%d.%d:%d already exists", address);
         return kNoConnection;
     }
-    if (m_usedConnections.GetCount() >= m_connectionCount) {
+    if (m_usedConnections.GetCount() >= m_connections.GetCount()) {
         Print("Cannot add connection for %d.%d.%d.%d:%d - no connections left in pool.", address);
         return kNoConnection;
     }
@@ -199,7 +194,7 @@ int netConnectionManager::RequestConnection(const netAddress& address, netBitBuf
         Print("Connection to %d.%d.%d.%d:%d already exists", address);
         return kNoConnection;
     }
-    if (m_usedConnections.GetCount() >= m_connectionCount) {
+    if (m_usedConnections.GetCount() >= m_connections.GetCount()) {
         Print("Cannot add connection for %d.%d.%d.%d:%d - no connections left in pool.", address);
         return kNoConnection;
     }
@@ -301,7 +296,7 @@ bool netConnectionManager::KillConnection(int connection) {
         netMessage message(g_netNotifyKillMessageType);
         Dispatch(address, connection, message);
     }
-    if (connection < m_connectionCount) {
+    if (connection < m_connections.GetCount()) {
         nop_8240E6D0("Removing connection:%d", channel.GetId());
         m_usedConnections.Remove(element);
         m_freeConnections.PushBack(element);

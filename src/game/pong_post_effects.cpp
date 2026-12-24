@@ -56,7 +56,7 @@ static constexpr int kPixelRegisters = 96;
 static constexpr int kOverdrawBorder = 8;    // lines
 
 static float& AspectScale() {
-    return static_cast<displaySettings*>(g_pShell)->m_aspectScale;
+    return static_cast<pongShell*>(g_pShell)->m_aspectScale;
 }
 
 static int GetOverdraw() {

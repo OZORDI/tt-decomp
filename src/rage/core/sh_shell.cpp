@@ -5,6 +5,7 @@
 
 #include "sh_shell.hpp"
 
+#include <cmath>
 #include <cstring>
 
 #include "crt/crt_internal.h"
@@ -41,6 +42,39 @@ bool g_quitRequested = false;                   // @ 0x825EB9ED
 
 static uint64_t s_renderStart = 0;              // @ 0x82619BB0
 static float s_renderTime = 0.0f;               // @ 0x8260655C  milliseconds that BeginRender took
+
+struct AspectMode {
+    int32_t     m_mode;
+    const char* m_pName;
+    float       m_ratio;
+};
+static const AspectMode s_modes[] = {  // @ 0x825CB75C
+    {0, "1:1", 1.0f},
+    {1, "4:3", 1.3333334f},
+    {2, "8:7", 1.1428572f},
+    {3, "16:9", 1.7777778f},
+};
+
+/** The aspect mode for an aspect ratio, or -1. Inlined in shShell::Start. */
+static int FindAspectMode(float aspectRatio) {
+    for (const AspectMode& mode : s_modes) {
+        if (std::fabs(aspectRatio - mode.m_ratio) < 0.001f) {
+            return mode.m_mode;
+        }
+    }
+    return -1;
+}
+
+/** shShell::GetDisplayAspectRatio @ 0x82228EA0 | size: 0x90 */
+float shShell::GetDisplayAspectRatio() const {
+    for (const AspectMode& mode : s_modes) {
+        if (mode.m_mode == m_aspectMode) {
+            return m_aspectScale * mode.m_ratio;
+        }
+    }
+    // The original divides the int at 0x825C9014 (1 in the image) by itself here.
+    return m_aspectScale;
+}
 
 static bool IsWideScreen() {
     XVideoMode mode;
@@ -133,7 +167,7 @@ void shShell::Start(void* argument) {
         nop_8240E6D0("is SysTrayRfs running?  (can't find scenegraph.xml)");
     }
 
-    m_nDisplayModeIdx = FindAspectMode(IsWideScreen() ? 16.0f / 9.0f : 4.0f / 3.0f);
+    m_aspectMode = FindAspectMode(IsWideScreen() ? 16.0f / 9.0f : 4.0f / 3.0f);
     DrawBlackFrame();
     g_bInitComplete = 1;
     rage::phMaterialMgrImpl::Create();

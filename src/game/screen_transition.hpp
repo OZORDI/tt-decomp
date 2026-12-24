@@ -24,7 +24,7 @@ public:
     float m_duration = 0.33f;       // +0x04  the default is a writable global @ 0x825C76F4
     float m_time = 0.0f;            // +0x08
     bool m_bFinished = false;       // +0x0C
-    bool m_bCaptureFrame;           // +0x0D  set when the picture stops being needed; nothing reads it
+    bool m_bCaptureFrame;           // +0x0D  set when the picture stops being needed; the camera starts anew then
     netCallback m_onBegin;          // +0x10
     netCallback m_onEnd;            // +0x20
 
