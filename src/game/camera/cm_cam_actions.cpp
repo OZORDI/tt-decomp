@@ -222,7 +222,8 @@ cmVec4 GetPlatformPosition(const cmBlockUpdateData* pSample) {
 /** GetCameraPosition @ 0x82183220 | size: 0x154 — world position of the camera in the input state. */
 static cmVec4 GetCameraPosition(const cmBlockUpdateData* pSample) {
     const cmVec4 offset = ReadPosition(pSample->m_pInput, CAM_SLOT_CRANE_X);
-    cmMatrix34 platform = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};
+    cmMatrix34 platform;
+    platform.Identity();
     cmMatrix34 turn;
     ph_BuildRotationMatrixY(&turn, GetFloatSlot(pSample->m_pInput, CAM_SLOT_PLATFORM_BEARING));
     Matrix_MultiplyColumns(AsPhysicsMatrix(platform), AsPhysicsMatrix(turn));

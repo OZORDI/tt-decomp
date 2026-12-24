@@ -300,7 +300,8 @@ cmOperator* cmCompiledMachineBank::ReadSpecialOperator(const char* pName, cmBloc
         }
         cmBlock* const pSource = m_ppBlocks[index];
         if (pSource->m_pIsRunning == nullptr) {
-            pSource->m_pIsRunning = new cmValue(CM_DIM_BOOL);
+            pSource->m_pIsRunning = cmNewValue(CM_DIM_BOOL);
+            pSource->m_pIsRunning->m_bool = false;
         }
         cmPassThrough* const pOperator = pOperators->CreatePassThrough();
         cmConnectOperator(pOperator, cmNodePort(pSource->m_pIsRunning));

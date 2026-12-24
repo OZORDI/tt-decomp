@@ -53,7 +53,7 @@ void cmBufferedOperator<N>::CommitState() {
 /** Replaces a value by a new one of the given type. Expanded inline in the original. */
 static void RenewValue(cmValue** ppValue, int32_t type) {
     delete *ppValue;
-    *ppValue = new cmValue(static_cast<cmDimType>(type));
+    *ppValue = cmNewValue(type);
 }
 
 template <int N>
@@ -230,7 +230,7 @@ void cmPreviousValueOperator::Start() {
 
 /** cmPreviousValueOperator::AllocateState @ 0x82278168 | size: 0xB8 */
 void cmPreviousValueOperator::AllocateState() {
-    m_pPrevious = new cmValue(static_cast<cmDimType>(m_aPorts[0].GetDim()));  // does not free the last one
+    m_pPrevious = cmNewValue(m_aPorts[0].GetDim());  // does not free the last one
     cmBufferedOperator<1>::AllocateState();
 }
 
