@@ -238,7 +238,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         int32_t contact = 0;
         bool isFound = false;
         for (int32_t i = 0; i < contactCount && !isFound; ++i) {
-            rage_DebugLog("Trying out serve contact pos %d");
+            rage_DebugLog("Trying out serve contact pos %d", contact);    // the one before, as in the original
             const vec3 local = FindServeSet(serve, isLeft)->GetBallContactPosition(i);
             const float* place = MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx);
             vec3 position;
