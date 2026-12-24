@@ -31,7 +31,7 @@ struct ControllerRecord;
 /** Context of the attract screen, 0x20 bytes.  [vtables @ 0x8205E0F4, sink 0x8205E158] */
 class pongAttractContext : public pongContextBase, public pongMessageSink {
 public:
-    explicit pongAttractContext(pongStateBase* state) : m_pOwner(state) {}
+    explicit pongAttractContext(pongStateBase* state) : m_pOwner(state) { RegisterMessageSink(this); }
     ~pongAttractContext() override = default;       // [0]  @ 0x823055A0, from the second base @ 0x82305A70
     void OnUpdate() override;                       // [16] @ 0x82305600
     void OnDraw() override;                         // [18] @ 0x82305790
