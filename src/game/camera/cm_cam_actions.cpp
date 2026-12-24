@@ -205,12 +205,13 @@ static void WritePlatformHeightFirst(cmBlockUpdateData* pSample, const cmVec4& p
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
 }
 
-/** A point in three slots that follow each other. The last one is read first. */
+/** A point in three slots that follow each other. The last one is read first, and w is not set. */
 static cmVec4 ReadPosition(const cmDofState* pState, int firstSlot) {
-    const float z = GetFloatSlot(pState, firstSlot + 2);
-    const float y = GetFloatSlot(pState, firstSlot + 1);
-    const float x = GetFloatSlot(pState, firstSlot);
-    return {x, y, z, 0.0f};
+    cmVec4 position;
+    position.z = GetFloatSlot(pState, firstSlot + 2);
+    position.y = GetFloatSlot(pState, firstSlot + 1);
+    position.x = GetFloatSlot(pState, firstSlot);
+    return position;
 }
 
 /** GetPlatformPosition @ 0x82183378 | size: 0xB4 — from the input state. */
@@ -354,7 +355,7 @@ void H_LookAt(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
         rollSource = (*pAction->m_pPorts)[2].GetDim();
     }
 
-    cmVec4 up;
+    cmVec4 up = kWorldUp;
     if (rollSource == CM_DIM_VECTOR) {
         up = (*pAction->m_pPorts)[2].GetVector();
     }

@@ -386,6 +386,7 @@ bool inlineCameraMgr::Stop() {
 /** inlineCameraMgr::GetPosition @ 0x821738F8 | size: 0xB0 */
 cmVec4 inlineCameraMgr::GetPosition() const {
     cmVec4 position;
+    position.x = position.y = position.z = 0.0f;
     if (m_isAtPlayer) {
         const pongCreature* const pCreature = GetPlayer(m_player)->m_creature;
         position = reinterpret_cast<const cmVec4&>(pCreature->m_instance->m_matrix.row[3]);
