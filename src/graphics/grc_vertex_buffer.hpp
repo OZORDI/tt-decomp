@@ -9,8 +9,8 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_vertex_format.hpp"
 #include "rage/at_array.hpp"
+#include "rage/resource_pointer.hpp"
 
-namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
 
 struct grcVector2 {
@@ -76,10 +76,10 @@ struct grcVertexAdjacency : atArray<atArray<int32_t>> {
 struct grcVertexBuffer {
     int32_t             m_count;          // +0x00
     uint32_t            m_usage;          // +0x04  D3DUSAGE flags
-    grcFvf*             m_pFormat;        // +0x08
-    void*               m_pMemory;        // +0x0C  only while a resource file is built
+    rage::ResourceOwner<grcFvf> m_pFormat;    // +0x08
+    rage::ResourcePointer<void> m_pMemory;    // +0x0C  only while a resource file is built
     D3DBuffer*          m_pBuffer;        // +0x10
-    grcVertexAdjacency* m_pAdjacency;     // +0x14
+    rage::ResourceOwner<grcVertexAdjacency> m_pAdjacency;    // +0x14
     uint8_t*            m_pCursor;        // +0x18  the vertex that GetCursorNormal and SetCursorTangent work on
     uint8_t*            m_pLocked;        // +0x1C  the vertices while the buffer is locked
     uint8_t             m_offsets[30];    // +0x20  of each channel in a vertex

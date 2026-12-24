@@ -114,7 +114,7 @@ void Fly(const char* name, const vec3& position, const vec3& velocity, int steps
 /** The path that the game computes after a hit. It does not use the simulator, only the shape of the table. */
 void Predict(const char* name, const vec3& position, const vec3& velocity, const vec3& spin) {
     pongTableDims* const table = TableDims();
-    auto* const manager = static_cast<pongLerpCorrection*>(g_pBallPredictManager);
+    gdBallPredictManager* const manager = g_pBallPredictManager;
     if (table == nullptr || manager == nullptr) {
         std::fprintf(stderr, "[path] %s: the table's data or the manager of the path is missing\n", name);
         return;
@@ -140,7 +140,7 @@ void Predict(const char* name, const vec3& position, const vec3& velocity, const
     hit.m_paddleVelocity = {};
     ballPredict_ProcessHit(&hit, &velocity, &spin, 0.0f, false, false);
 
-    const auto& ring = phGuestPtr<gdBallPredictData>(manager->m_pCorrected)->m_queue.m_ring;
+    const auto& ring = manager->GetCorrectedPath()->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {
         const pongLerpEntry& sample = ring.At(i);
         if (i % 5 != 0 && !sample.m_unk08 && !sample.m_unk09 && i != ring.m_count - 1) {

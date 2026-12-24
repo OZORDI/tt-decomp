@@ -10,6 +10,7 @@
 #include "ph_contact_solver.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+#include "ph_inst_behavior.hpp"
 #include "ph_level.hpp"
 #include "ph_physics.hpp"
 
@@ -97,9 +98,9 @@ bool AcceptsTest(const phSimulator* simulator, phInst* instance, phImpactList* i
     return (Invoke(simulator->m_acceptCollision, instance, impacts) & 0xFF) != 0;
 }
 
-/** Slot 6 of an entry of m_pEntries; without one the test is accepted. */
-bool EntryAcceptsTest(void* entry, phImpactList* impacts, void* otherEntry) {
-    return entry == nullptr || (phGuestVCall<6, uint32_t>(entry, impacts, otherEntry) & 0xFF) != 0;
+/** An instance without a behavior accepts all impacts. */
+bool EntryAcceptsTest(phInstBehavior* entry, phImpactList* impacts, phInstBehavior* otherEntry) {
+    return entry == nullptr || entry->AcceptsImpacts(impacts, otherEntry);
 }
 
 /** Whether slot 2, the matrix of the last step, is another one than the current. */
@@ -304,27 +305,23 @@ void phSimulator::RemoveInstance(uint32_t levelIndex) {
     Level()->RemoveAt(levelIndex);
 }
 
-/**
- * phSimulator::FindEntry @ 0x822C1C60 | size: 0x50
- *
- * Entry of m_pEntries whose instance (at its +0x04) has the level index.
- */
-void* phSimulator::FindEntry(uint32_t levelIndex) const {
+/** phSimulator::FindEntry @ 0x822C1C60 | size: 0x50 */
+phInstBehavior* phSimulator::FindEntry(uint32_t levelIndex) const {
     const uint32_t* entries = phGuestPtr<const uint32_t>(m_pEntries);
     const uint16_t count = m_entryCount;
     for (uint16_t i = 0; i < count; ++i) {
-        void* entry = phGuestPtr(entries[i]);
-        if (static_cast<const phInst*>(PointerAt(entry, 0x04))->m_levelIndex == levelIndex) {
+        phInstBehavior* const entry = phGuestPtr<phInstBehavior>(entries[i]);
+        if (entry->m_pInst->m_levelIndex == levelIndex) {
             return entry;
         }
     }
     return nullptr;
 }
 
-/** Whether the entry of an instance refuses that it is hit. */
+/** Whether the behavior of an instance refuses that it gets a collider. */
 bool phSimulator::IsRefused(uint32_t levelIndex) const {
-    void* entry = FindEntry(levelIndex);
-    return entry != nullptr && !phGuestVCall<7, bool>(entry);
+    const phInstBehavior* const entry = FindEntry(levelIndex);
+    return entry != nullptr && !entry->CanActivate();
 }
 
 /**
@@ -408,7 +405,7 @@ bool phSimulator::TestInactive(uint16_t levelIndex) {
 }
 
 /** phSimulator::RemoveEntry (1C00) @ 0x822C1C00 | size: 0x60 */
-void phSimulator::RemoveEntry(const void* entry) {
+void phSimulator::RemoveEntry(const phInstBehavior* entry) {
     uint32_t* entries = phGuestPtr<uint32_t>(m_pEntries);
     for (int i = 0; i < m_entryCount; i++) {
         if (entries[i] == AddressOf(entry)) {
@@ -465,10 +462,10 @@ bool phSimulator::PreUpdate(float timeStep) {
     return false;
 }
 
-/** phSimulator_UpdateInstances @ 0x822C1CB0 (was phSimulator_1CB0_p45) | size: 0x68 — calls slot 5 of every entry */
+/** phSimulator_UpdateInstances @ 0x822C1CB0 (was phSimulator_1CB0_p45) | size: 0x68 — of the instances that have a behavior */
 void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep) {
     for (int i = 0; i < simulator->m_entryCount; i++) {
-        phGuestVCall<5>(phGuestPtr(phGuestPtr<uint32_t>(simulator->m_pEntries)[i]), timeStep);
+        phGuestPtr<phInstBehavior>(phGuestPtr<uint32_t>(simulator->m_pEntries)[i])->Update(timeStep);
     }
 }
 
@@ -682,8 +679,8 @@ void phSimulator::TestInactiveTests(phImpactList* /*impacts*/) {
  */
 void phSimulator::DoCollision(phInst* a, phInst* b) {
     const phLevelNew* level = Level();
-    void* entryA = FindEntry(a->m_levelIndex);
-    void* entryB = FindEntry(b->m_levelIndex);
+    phInstBehavior* entryA = FindEntry(a->m_levelIndex);
+    phInstBehavior* entryB = FindEntry(b->m_levelIndex);
 
     // The first is the one that is more active. The entries are not exchanged.
     uint32_t stateA = phLevel_GetState(level, a->m_levelIndex);

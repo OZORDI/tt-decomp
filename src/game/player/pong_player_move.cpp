@@ -87,7 +87,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
         const bool isBusy = phase > 0.0f && phase < 1.0f;
         float factor = 1.0f;
 
-        gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+        gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
         if (controlMode == 1 && path->m_queue.m_ring.m_count > 0 && player->m_playMode == 1) {
             const bool isFarSide = slots->m_unk40[slot] != 0;
             const vec3 ball = FindBallNear(path, position.z, isFarSide);

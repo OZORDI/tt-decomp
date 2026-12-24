@@ -16,6 +16,20 @@ void BitSet::Resize(int bitCount) {
     m_pWords = new uint32_t[m_wordCount]();
 }
 
+/** BitSet::operator= @ 0x82126A30 | size: 0x5C */
+BitSet& BitSet::operator=(const BitSet& other) {
+    if (this != &other) {
+        delete[] m_pWords;
+        m_wordCount = other.m_wordCount;
+        m_pWords = new uint32_t[other.m_wordCount];
+        m_bitCount = other.m_bitCount;
+        for (int i = 0; i < m_wordCount; ++i) {
+            m_pWords[i] = other.m_pWords[i];
+        }
+    }
+    return *this;
+}
+
 /** BitSet_Copy @ 0x82126998 (was grmDataBlock_CopyConstruct) | size: 0x94 */
 void BitSet_Copy(BitSetLayout* set, const BitSetLayout* from) {
     set->m_wordCount = from->m_wordCount;
@@ -26,7 +40,7 @@ void BitSet_Copy(BitSetLayout* set, const BitSetLayout* from) {
     }
 }
 
-/** BitSet_Assign @ 0x82126A30 (was grmDataBlock_CopyAssign) | size: 0x5C */
+/** BitSet_Assign @ 0x82126A30 (was grmDataBlock_CopyAssign) | size: 0x5C. BitSet::operator= for the other layout. */
 BitSetLayout* BitSet_Assign(BitSetLayout* set, const BitSetLayout* from) {
     if (set != from) {
         rage_free(phGuestPtr(set->m_pWords));

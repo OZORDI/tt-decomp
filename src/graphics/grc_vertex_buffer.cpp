@@ -253,29 +253,8 @@ void grcVertexBuffer::ComputeOffsets() {
     }
 }
 
-/** Constructor of a pointer that a resource file filled in. Outside of such a resource it becomes null. */
-template <class T>
-static inline bool PlacePointer(T*& pointer) {
-    if (!grcResourceMap::IsLoading(pointer)) {
-        pointer = nullptr;
-        return false;
-    }
-    grcResourceMap::GetCurrent()->Fixup(pointer);
-    return true;
-}
-
-/** grcVertexBuffer::grcVertexBuffer @ 0x821574A0 | size: 0xD4 */
+/** grcVertexBuffer::grcVertexBuffer @ 0x821574A0 | size: 0xD4. The pointers of the class relocate themselves. */
 grcVertexBuffer::grcVertexBuffer(const grcResourceMap& map) {
-    if (PlacePointer(m_pFormat)) {    // the constructor of the pointer is at 0x82157DF0
-        grcResourceMap::GetCurrent();    // for the constructor of the format, which does nothing
-    }
-    grcResourceMap::PlacePointer(m_pMemory);
-    if (PlacePointer(m_pAdjacency)) {    // the constructor of the pointer is at 0x82157F08
-        const grcResourceMap& currentMap = *grcResourceMap::GetCurrent();
-        if (m_pAdjacency != nullptr) {
-            new (m_pAdjacency) grcVertexAdjacency(currentMap);
-        }
-    }
     m_bLocked = false;
     m_pCursor = nullptr;
     m_lockThreadId = 0;
@@ -867,7 +846,8 @@ void grcVertexAdjacency::Swap(int a, int b) {
 
 /** grcIndexBuffer::grcIndexBuffer @ 0x821589B8 | size: 0x118 */
 grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
-    : m_count(count), m_indexSize(indexSize), m_pMemory(nullptr), m_bLocked(false), m_unk15{} {
+    : m_count(count), m_indexSize(indexSize), m_bLocked(false), m_unk15{} {
+    grcResourceMap::PlacePointer(m_pMemory);    // null, unless the object is a part of the resource being loaded
     if (IsBuildingResource()) {
         D3DBuffer* const pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
         const uint32_t size = m_count * m_indexSize;

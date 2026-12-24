@@ -191,7 +191,7 @@ void pongDrawBucket::Draw(int bucket) {
         pongDrawBucket_SetDefaultStates(bucket);
 
         grcLightGroup defaultLights;
-        EntryBlock_Reset(&defaultLights, -1);
+        defaultLights.Reset(-1);
         for (float& component : defaultLights.m_ambient.f) {
             component = 1.0f;
         }

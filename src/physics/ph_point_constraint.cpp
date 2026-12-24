@@ -10,6 +10,7 @@
 #include "../rage/animation/anim_math.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_contact_solver.hpp"
+#include "ph_inst_behavior.hpp"
 #include "ph_spatial_math.hpp"
 
 struct phImpactLayout;
@@ -34,7 +35,7 @@ phCollider* ActiveColliderOf(uint32_t instance) {
     return phSimulator_Current()->GetCollider(phGuestPtr<phInst>(instance)->m_levelIndex);
 }
 
-void* EntryOf(uint32_t instance) {
+phInstBehavior* EntryOf(uint32_t instance) {
     return instance != 0 ? phSimulator_Current()->FindEntry(phGuestPtr<phInst>(instance)->m_levelIndex) : nullptr;
 }
 
@@ -42,15 +43,15 @@ phCollider* Activate(uint32_t instance, phImpact* impact) {
     return phSimulator_Current()->Activate(phGuestPtr<phInst>(instance)->m_levelIndex, 0, 0, AddressOf(impact), 0);
 }
 
-/** Slot 3 of the entry tells whether an object without an awake collider is at rest. */
-bool IsAwake(const phCollider* collider, void* entry) {
+/** The behavior tells whether an object without an awake collider is at rest. */
+bool IsAwake(const phCollider* collider, const phInstBehavior* entry) {
     if (collider != nullptr) {
         const phSleep* sleep = phGuestPtr<const phSleep>(collider->m_pSleep);
         if (sleep == nullptr || sleep->m_state == phSleep::MOVING) {
             return true;
         }
     }
-    return entry != nullptr && !phGuestVCall<3, bool>(entry);
+    return entry != nullptr && !entry->IsAtRest();
 }
 
 bool IsSamePoint(const phVec4& a, const phVec4& b) {
@@ -166,7 +167,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
         return 0;
     }
 
-    void* entries[2] = {EntryOf(m_pInst[0]), EntryOf(m_pInst[1])};
+    phInstBehavior* const entries[2] = {EntryOf(m_pInst[0]), EntryOf(m_pInst[1])};
     phCollider* colliderA = ActiveColliderOf(m_pInst[0]);
     phCollider* colliderB = nullptr;
     bool isAwake = IsAwake(colliderA, entries[0]);
@@ -192,8 +193,8 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     impact->m_pInst[0] = m_pInst[0];
     impact->m_pInst[1] = m_pInst[1];
     bool isRefused = false;
-    for (void* entry : entries) {
-        if (entry != nullptr && !phGuestVCall<8, bool>(entry, this, invTimeStep, impact)) {
+    for (phInstBehavior* entry : entries) {
+        if (entry != nullptr && !entry->AcceptsConstraint(this, invTimeStep, impact)) {
             isRefused = true;
         }
     }

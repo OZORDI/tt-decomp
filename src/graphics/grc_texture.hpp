@@ -205,7 +205,7 @@ struct grcTextureDictionary {
     uint16_t              m_textureCapacity;  // +0x1A
 
     void AddRef() { ++m_refCount; }
-    /** @ 0x820C36A8, shared with other classes */
+    /** Returns the references that are left. @ 0x820C36A8 */
     int Release() {
         if (--m_refCount == 0) {
             delete this;
@@ -216,8 +216,8 @@ struct grcTextureDictionary {
     int  Find(uint32_t hash) const;      // -1 = not there
     /** Returns false if there is a texture with this name, or the same hash. There must be room. @ 0x820C3540 */
     bool Add(const char* pName, grcTexture* pTexture);
-    /** Changes g_pTextureDictionary. @ 0x820C34E8, shared with other classes */
-    static void SetCurrent(grcTextureDictionary* pDictionary);
+    /** Changes g_pTextureDictionary. Returns the previous one, which may be deleted by then. @ 0x820C34E8 */
+    static grcTextureDictionary* SetCurrent(grcTextureDictionary* pDictionary);
 };
 
 /** Also keeps the dictionary that the texture came from. [vtable @ 0x8203517C] */
@@ -366,15 +366,4 @@ extern grcNameMap<grcTextureTune> g_textureTunes;     // @ 0x82617E80
 extern int32_t            g_grcFrameCounter;    // @ 0x825C9010
 extern int32_t            g_screenWidth;        // @ 0x825C9014
 extern int32_t            g_screenHeight;       // @ 0x825C9018
-}
-
-inline void grcTextureDictionary::SetCurrent(grcTextureDictionary* pDictionary) {
-    grcTextureDictionary* const pPrevious = g_pTextureDictionary;
-    g_pTextureDictionary = pDictionary;
-    if (pDictionary != nullptr) {
-        pDictionary->AddRef();
-    }
-    if (pPrevious != nullptr) {
-        pPrevious->Release();
-    }
 }

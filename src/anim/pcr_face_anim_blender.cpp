@@ -12,8 +12,10 @@
 
 #include "anim/pcr_swing_blender.hpp"
 #include "game/match/match_timing.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_shell.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
@@ -22,7 +24,7 @@
 
 extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
-extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  MESSAGE_FACE_ENDING was sent for the active clip
+extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  kFaceAlmostDone was sent for the active clip
 
 // Command line options: name, value. The value is null unless it was given.
 sysParam g_optionNoFace("noface");  // @ 0x825C9EB0
@@ -39,14 +41,6 @@ constexpr float kFrameRate = 30.0f;           // @ 0x82079BBC
 constexpr float kEndingFrames = 3.0f;         // @ 0x825C2EA0
 constexpr float kMinBlinkDelay = 3.0f;        // @ 0x825C2EA0
 constexpr float kBlinkDelayScale = 7.0f / 8388607.0f;  // @ 0x8207A084  adds up to 7 s
-
-enum FaceMessage {
-    MESSAGE_FACE_ENDED   = 0x580E,
-    MESSAGE_FACE_ENDING  = 0x580F,
-    MESSAGE_FACE_STARTED = 0x5810,  // with the name of the clip
-    MESSAGE_FACE_EMOTE   = 0x5811,  // with m_unk00 and the name
-    MESSAGE_FACE_SERVE   = 0x5812,  // with the name
-};
 
 float MatchTime() {
     return GetMatchTiming()->m_time;
@@ -111,7 +105,7 @@ static void RestoreClip(const rage::ResourceMap& map, ClipPlayer*& clip) {
     }
 }
 
-/** Restores the key of a map; the map itself is restored by 0x820C2A58. */
+/** Restores the key of a map entry. */
 static void RestoreClipName(const rage::ResourceMap& map, const char*& name) {
     rage::Relocate(name, map);
 }
@@ -131,7 +125,7 @@ static void RestoreEntries(FaceUnkTable* table, const rage::ResourceMap& map) {
     }
 }
 
-/** pcrFaceAnimBlender(map) @ 0x820C0CA0 | size: 0x4E8 */
+/** pcrFaceAnimBlender::pcrFaceAnimBlender @ 0x820C0CA0 | size: 0x4E8 */
 pcrFaceAnimBlender::pcrFaceAnimBlender(const rage::ResourceMap& map)
     : m_serveClips(map, RestoreClipName, RestoreClip),
       m_emoteClips(map, RestoreClipName, RestoreClip),
@@ -253,14 +247,14 @@ void pcrFaceAnimBlender::UpdateActive() {
     const float duration = m_active->m_clip->m_duration;
     const bool isEnding = m_active->m_phase * duration * kFrameRate >= duration * kFrameRate - kEndingFrames;
     if (isEnding && !g_faceAnimDirty) {
-        PostGameMessage(MESSAGE_FACE_ENDING, PlayerTargets(m_playerIndex), 0, nullptr);
+        PostGameMessage(msgFace::kFaceAlmostDone, PlayerTargets(m_playerIndex), 0, nullptr);
         g_faceAnimDirty = 1;
     }
 
     BlendFrame(m_frame, m_clipFrame, GetWeight(m_active));
     if (m_active->m_phase == 0.0f) {
         m_active = nullptr;
-        PostGameMessage(MESSAGE_FACE_ENDED, PlayerTargets(m_playerIndex), 0, nullptr);
+        PostGameMessage(msgFace::kFaceDone, PlayerTargets(m_playerIndex), 0, nullptr);
         g_faceAnimDirty = 0;
     }
 }
@@ -314,7 +308,7 @@ void pcrFaceAnimBlender::Update(AnimFrame* bodyFrame) {
 void pcrFaceAnimBlender::AnnounceActive() {
     const int target = m_playerIndex != 0 ? 2 : 1;
     const int words = ((std::strlen(m_active->m_name) + 4) >> 2) & 0xFF;
-    PostGameMessage(MESSAGE_FACE_STARTED, target, words, m_active->m_name);
+    PostGameMessage(msgFace::kSwingAnimStart, target, words, m_active->m_name);
     m_eventTime = 0.0f;
 }
 
@@ -344,7 +338,7 @@ void pcrFaceAnimBlender::ScheduleActive() {
  * The first clip of the list is not chosen again.
  */
 void pcrFaceAnimBlender::ChooseIdle() {
-    const FaceClipList* list = m_lists[FieldAt<uint8_t>(g_pShell, 0x240) ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
+    const FaceClipList* list = m_lists[static_cast<const pongShell*>(g_pShell)->m_bClearColor ? FACE_LIST_IDLE_ALTERNATE : FACE_LIST_IDLE];
     if (m_idle) {
         m_idle->m_phase = 0.0f;
     }
@@ -389,7 +383,7 @@ void pcrFaceAnimBlender::StartServe(const char* bodyClipName) {
     }
     const int target = m_playerIndex != 0 ? 2 : 1;
     const int words = ((std::strlen(m_active->m_name) + 4) >> 2) & 0xFF;
-    PostGameMessage(MESSAGE_FACE_SERVE, target, words, m_active->m_name);
+    PostGameMessage(msgFace::kServeAnimStart, target, words, m_active->m_name);
 }
 
 /** pcrFaceAnimBlender::StartEmote @ 0x820C2678 | size: 0xF4 (was game_2678) */
@@ -399,7 +393,7 @@ void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
     }
     const float duration = m_active->m_clip->m_duration;
     m_active->m_phase = duration > 0.0f ? startTime / duration : 0.0f;
-    PostGameMessagef(MESSAGE_FACE_EMOTE, m_playerIndex != 0 ? 2 : 1, "is", m_active->m_unk00, m_active->m_name);
+    PostGameMessagef(msgFace::kEmoteAnimStart, m_playerIndex != 0 ? 2 : 1, "is", m_active->m_unk00, m_active->m_name);
 }
 
 /** pcrFaceAnimBlender::StartSwing @ 0x820C2358 | size: 0x31C */
@@ -420,38 +414,38 @@ void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
         uint8_t  m_list;
         uint16_t m_message;
     };
-    static constexpr Choice kOther = { FACE_LIST_OTHER, 0x580B };
+    static constexpr Choice kPlainHit = { FACE_LIST_HIT, msgFace::kHit };
     static constexpr Choice kHitZones[] = {
-        { FACE_LIST_NORMAL, 0x5803 },        // HIT_ZONE_PUSH
-        kOther,                              // HIT_ZONE_FOREHAND
-        { FACE_LIST_LUNGE, 0x5806 },
-        { FACE_LIST_LUNGE_FAR, 0x5807 },
-        { FACE_LIST_SLAM, 0x5808 },
-        { FACE_LIST_LOW, 0x5809 },
-        { FACE_LIST_OVER_TABLE, 0x5805 },
-        { FACE_LIST_SIDE_OF_TABLE, 0x580A },
-        { FACE_LIST_JUST_IN_TIME, 0x5804 },
-        kOther,                              // HIT_ZONE_BACKHAND
-        { FACE_LIST_LUNGE, 0x5806 },
-        { FACE_LIST_LUNGE_FAR, 0x5807 },
-        { FACE_LIST_SLAM, 0x5808 },
-        { FACE_LIST_LOW, 0x5809 },
-        { FACE_LIST_OVER_TABLE, 0x5805 },
-        { FACE_LIST_SIDE_OF_TABLE, 0x580A },
-        { FACE_LIST_JUST_IN_TIME, 0x5804 },
-        { FACE_LIST_FLAG1, 0x5801 },         // 17
-        { FACE_LIST_FLAG1, 0x5801 },         // 18
+        { FACE_LIST_PUSH, msgFace::kPush },  // HIT_ZONE_PUSH
+        kPlainHit,                           // HIT_ZONE_FOREHAND
+        { FACE_LIST_LUNGE, msgFace::kLunge },
+        { FACE_LIST_LUNGE_FAR, msgFace::kLungeFar },
+        { FACE_LIST_SLAM, msgFace::kSlam },
+        { FACE_LIST_SCOOP, msgFace::kScoop },
+        { FACE_LIST_OVER_TABLE, msgFace::kOtt },
+        { FACE_LIST_SIDE_OF_TABLE, msgFace::kSot },
+        { FACE_LIST_JUST_IN_TIME, msgFace::kJit },
+        kPlainHit,                           // HIT_ZONE_BACKHAND
+        { FACE_LIST_LUNGE, msgFace::kLunge },
+        { FACE_LIST_LUNGE_FAR, msgFace::kLungeFar },
+        { FACE_LIST_SLAM, msgFace::kSlam },
+        { FACE_LIST_SCOOP, msgFace::kScoop },
+        { FACE_LIST_OVER_TABLE, msgFace::kOtt },
+        { FACE_LIST_SIDE_OF_TABLE, msgFace::kSot },
+        { FACE_LIST_JUST_IN_TIME, msgFace::kJit },
+        { FACE_LIST_SOFTSHOT, msgFace::kSoftshot },  // 17
+        { FACE_LIST_SOFTSHOT, msgFace::kSoftshot },  // 18
     };
 
-    Choice choice = kOther;
-    if (swingFlags & kFlag1) {
-        choice = { FACE_LIST_FLAG1, 0x5801 };
-    } else if (swingFlags & kFlag0) {
-        choice = { FACE_LIST_FLAG0, 0x5802 };
+    Choice choice = kPlainHit;
+    if (swingFlags & kSoftshot) {
+        choice = { FACE_LIST_SOFTSHOT, msgFace::kSoftshot };
+    } else if (swingFlags & kItz) {
+        choice = { FACE_LIST_ITZ, msgFace::kItz };
     } else if (swingFlags & kAbort) {
-        choice = { FACE_LIST_ABORT, 0x580C };
+        choice = { FACE_LIST_ABORT, msgFace::kAbort };
     } else if (swingFlags & kMiss) {
-        choice = { FACE_LIST_MISS, 0x580D };
+        choice = { FACE_LIST_MISS, msgFace::kMiss };
     } else if (hitZone < 19) {
         choice = kHitZones[hitZone];
     }

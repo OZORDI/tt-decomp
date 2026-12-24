@@ -17,11 +17,7 @@
 
 #include <float.h>
 
-extern uint8_t lbl_825D4520[];     // @ 0x825D4520  type descriptor of rage::phInstBehavior
-extern uint8_t lbl_825D4544[];     // @ 0x825D4544  rage::phRope
 
-void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                       int isReference);                                        // @ 0x82430978  __RTDynamicCast
 
 namespace rage {
 
@@ -175,10 +171,9 @@ void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
         constraint->m_ropeVertex = -1;
         newEntry->m_state.m_pConstraints[1] = entry->m_state.m_pConstraints[1];
         entry->m_state.m_pConstraints[1] = 0;
-        phRopeLayout* rope = static_cast<phRopeLayout*>(
-            rage_DynamicCast(phGuestPtr(newEntry->m_state.m_pRope), 0, lbl_825D4520, lbl_825D4544, 0));
+        phRope* const rope = dynamic_cast<phRope*>(phGuestPtr<phInstBehavior>(newEntry->m_state.m_pRope));
         if (rope != nullptr) {
-            rope->m_pIgnored[rope->m_ignoredCount] = newEntry->m_pInst;
+            rope->m_pIgnored[rope->m_ignoredCount] = newEntry->Inst();
             rope->m_ignoredCount++;
         }
     }

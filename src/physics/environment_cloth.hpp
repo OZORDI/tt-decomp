@@ -8,22 +8,10 @@
 #pragma once
 
 #include "ph_inst.hpp"
+#include "ph_soft_body.hpp"
 #include "ph_verlet_cloth.hpp"
 
 namespace rage { struct ResourceMap; }
-
-/** Lets a cloth take part in the physics of a level. [vtable @ 0x82079010] */
-struct clothBehaviorLayout {
-    uint32_t   m_pVtable;    // +0x00
-    uint32_t   m_pInstance;  // +0x04  the instance that carries the cloth
-    uint32_t   m_pCloth;     // +0x08  phVerletCloth
-    uint8_t    m_collides;   // +0x0C  0: contacts are ignored
-    uint8_t    m_unk0D[3];
-    rage::phClothArray m_instances;  // +0x10  instances touching the cloth this frame
-    rage::phClothArray m_colliders;  // +0x18  the matching second pointer of the contact, or null
-};
-PH_CHECK_OFFSET(clothBehaviorLayout, m_instances, 0x10);
-static_assert(sizeof(clothBehaviorLayout) == 0x20, "clothBehaviorLayout");
 
 /** Connects the points of a cloth with the vertices of a drawable. [vtable @ 0x82071C40] See also fxCloth. */
 struct clothControllerLayout {
@@ -60,14 +48,14 @@ static_assert(sizeof(void*) != 4 || sizeof(phClothVerletInst) == 0x54, "phClothV
 struct environmentClothLayout {
     uint32_t m_pVtable;      // +0x00
     uint32_t m_pDrawable;    // +0x04  rmcDrawable
-    uint32_t m_pBehavior;    // +0x08  clothBehaviorLayout
+    uint32_t m_pBehavior;    // +0x08  phClothVerletBehavior
     uint32_t m_pBound;       // +0x0C
     uint32_t m_pController;  // +0x10  clothControllerLayout
     uint32_t m_pInstance;    // +0x14  phClothVerletInst
     uint32_t m_pArchetype;   // +0x18
 
     rage::phVerletCloth* Cloth() const {
-        return phGuestPtr<rage::phVerletCloth>(phGuestPtr<const clothBehaviorLayout>(m_pBehavior)->m_pCloth);
+        return phGuestPtr<const rage::phClothVerletBehavior>(m_pBehavior)->m_pCloth;
     }
 };
 static_assert(sizeof(environmentClothLayout) == 0x1C, "environmentClothLayout");

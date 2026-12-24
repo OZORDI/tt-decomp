@@ -116,19 +116,20 @@ void fxCrowdArchetype::ShowReplayPose(const replayCrowdSample::ClipTime& clip,
 void fxCrowdArchetype::GetReplaySample(replayCrowdSample::ClipTime& clip, replayCrowdSample::ClipTime& nextClip,
                                        float& weight) const {
     const fxCrowdPlayer& player = *m_pPlayer;
+    const int32_t part = GetPart();
     if (player.m_pCurrent != nullptr) {
-        clip = {player.m_pCurrent->m_pClips[player.m_part], player.m_phase};
+        clip = {player.m_pCurrent->m_pClips[part], player.m_phase};
     } else {
         // The one that Update will start. An empty queue still gives an old one.
         const fxCrowdAnim* const pAnim = player.m_queue.Front();
         clip = {pAnim != nullptr ? pAnim->m_pClips[pAnim->GetFirstPart()] : nullptr, 0.0f};
     }
     if (player.m_pNext != nullptr && player.m_delay == 0.0f) {
-        nextClip = {player.m_pNext->m_pClips[player.m_part], player.m_nextPhase};
+        nextClip = {player.m_pNext->m_pClips[part], player.m_nextPhase};
     } else {
         nextClip = {nullptr, 0.0f};
     }
-    weight = player.m_weight;
+    weight = GetWeight();
 }
 
 int32_t fxCrowdArchetype::GetSeries() const {

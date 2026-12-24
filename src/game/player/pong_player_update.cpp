@@ -67,7 +67,7 @@ bool IsInPlay(const pongPlayer* player) {
 }
 
 const gdBallPredictData* BallPath() {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 
 int32_t BallSampleCount() {

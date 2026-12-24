@@ -1,40 +1,37 @@
 /**
- * ph_soft_body.hpp — cloth, morph and spring declarations.
+ * ph_soft_body.hpp — lets a cloth take part in the physics of a level
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
- *
- * Include "ph_physics.hpp" for every physics class.
  */
 #pragma once
 
-#include <stddef.h>
-#include <stdint.h>
+#include "ph_inst_behavior.hpp"
+#include "ph_verlet_cloth.hpp"
 
 namespace rage {
 
-// ── rage::clothController  [vtable @ 0x82071C40] ─────────────────────────────
-struct clothController {
-    void**      vtable;           // +0x00
+/**
+ * rage::phClothVerletBehavior [vtable @ 0x82079010]. Collects the instances that touch the cloth and moves the cloth
+ * once in a step. Its own instance is a sphere around the cloth.
+ */
+class phClothVerletBehavior : public phInstBehavior {
+public:
+    /** For an object in a resource file. The instance is set later. It is a part of 0x823D7FC8 in the image. */
+    explicit phClothVerletBehavior(const ResourceMap& map);
+    ~phClothVerletBehavior() override;                                             // [0] @ 0x82421F20, body @ 0x82421F70
 
-    virtual ~clothController();   // [0] @ 0x823D86C0
+    /** Forgets the instances that touch the cloth. */
+    void Reset() override;                                                         // [1] @ 0x823D7C50
+    bool vfn_2() override { return true; }                                         // [2] shared
+    void Update(float timeStep) override;                                          // [5] @ 0x82421FD8
+    bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) override;    // [6] @ 0x82422160
+    bool CanActivate() const override { return false; }                            // [7] shared
+
+    phVerletCloth* m_pCloth;    // +0x08
+    bool           m_collides;  // +0x0C  false: nothing touches the cloth
+    phClothArray   m_instances; // +0x10  that touch the cloth in this step
+    phClothArray   m_colliders; // +0x18  of the same instances, or null
 };
-
-// ── rage::environmentCloth  [vtable @ 0x82071C34] ────────────────────────────
-struct environmentCloth {
-    void**      vtable;           // +0x00
-
-    virtual ~environmentCloth();  // [0] @ 0x823D7CE0
-};
-
-// ── rage::phClothVerletBehavior  [vtable @ 0x82079010] ───────────────────────
-struct phClothVerletBehavior {
-    void**      vtable;           // +0x00
-
-    virtual ~phClothVerletBehavior();             // [0] @ 0x82421F20
-    virtual void ScalarDtor(int flags);           // [1] @ 0x823D7C50
-    virtual void UpdateSimulation();              // [5] @ 0x82421FD8 (was vfn_5)
-    virtual void vfn_6();                         // [6] @ 0x82422160
-};
-
-
+PH_CHECK_OFFSET32(phClothVerletBehavior, m_instances, 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(phClothVerletBehavior) == 0x20, "phClothVerletBehavior");
 
 } // namespace rage

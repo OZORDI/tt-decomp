@@ -142,12 +142,6 @@ rmcDrawable* LoadModel(const char* pFolder) {
     return pModel;
 }
 
-void Release(grcTexture* pTexture) {
-    if (pTexture != nullptr) {
-        pTexture->Release();
-    }
-}
-
 }  // namespace
 
 // ── Projection ──────────────────────────────────────────────────────────────
@@ -239,10 +233,10 @@ fxLightShaft::fxLightShaft() {
 
 /** fxLightShaft::~fxLightShaft @ 0x8237ACD0 | size: 0x94 (was rage_ACD0) */
 fxLightShaft::~fxLightShaft() {
-    Release(m_pDustSpeck);
-    Release(m_pNoise);
-    Release(m_pCookies[0]);
-    Release(m_pCookies[1]);
+    m_pDustSpeck->Release();
+    m_pNoise->Release();
+    m_pCookies[0]->Release();
+    m_pCookies[1]->Release();
     delete m_pSinglePlane;
     delete m_pPlanes;
 }

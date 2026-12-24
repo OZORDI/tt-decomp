@@ -85,7 +85,7 @@ void phArticulatedBody::ClearVelocities() {
         link->m_savedMotion = zero;
     }
     for (int i = 0, count = JointCount(); i < count; i++) {
-        phGuestVCall<17>(Joint(i));
+        Joint(i)->ClearMotions();
     }
 }
 
@@ -99,7 +99,7 @@ void phArticulatedBody::ClearForces() {
         link->m_expectedChange = phZeroMotion();
     }
     for (int i = 0, count = JointCount(); i < count; i++) {
-        phGuestVCall<16>(Joint(i));
+        Joint(i)->ClearForces();
     }
 }
 
@@ -173,7 +173,7 @@ void phArticulatedBody::UpdateMotionChange() {
     for (int i = m_linkCount - 2; i >= 0; i--) {
         phJoint* joint = Joint(i);
         phArticulatedLink* parent = Link(m_parentLink[i]);
-        phGuestVCall<27>(joint, &Link(i + 1)->m_motionChange, &joint->m_motionToParent);
+        joint->PassMotionToParent(&Link(i + 1)->m_motionChange, &joint->m_motionToParent);
         parent->m_motionChange = parent->m_motionChange + joint->m_motionToParent;
     }
 
@@ -181,7 +181,7 @@ void phArticulatedBody::UpdateMotionChange() {
         phJoint* joint = Joint(i);
         phArticulatedLink* child = Link(i + 1);
         alignas(16) const phSpatialVector fromOthers = Link(m_parentLink[i])->m_motionChange - joint->m_motionToParent;
-        phGuestVCall<28>(joint, &fromOthers, &joint->m_motionToChild);
+        joint->PassMotionToChild(&fromOthers, &joint->m_motionToChild);
         child->m_motionChange = child->m_motionChange + joint->m_motionToChild;
     }
 }
@@ -206,7 +206,7 @@ void phArticulatedBody::UpdateExpectedChange(float timeStep, bool withImpulses) 
     alignas(16) phSpatialVector toParent[32];
     for (int i = m_linkCount - 2; i >= 0; i--) {
         phArticulatedLink* parent = Link(m_parentLink[i]);
-        phGuestVCall<27>(Joint(i), &Link(i + 1)->m_expectedChange, &toParent[i]);
+        Joint(i)->PassMotionToParent(&Link(i + 1)->m_expectedChange, &toParent[i]);
         parent->m_expectedChange = parent->m_expectedChange + toParent[i];
     }
 
@@ -214,7 +214,7 @@ void phArticulatedBody::UpdateExpectedChange(float timeStep, bool withImpulses) 
         phArticulatedLink* child = Link(i + 1);
         alignas(16) const phSpatialVector fromOthers = Link(m_parentLink[i])->m_expectedChange - toParent[i];
         alignas(16) phSpatialVector toChild;
-        phGuestVCall<28>(Joint(i), &fromOthers, &toChild);
+        Joint(i)->PassMotionToChild(&fromOthers, &toChild);
         child->m_expectedChange = child->m_expectedChange + toChild;
     }
 }
@@ -269,7 +269,7 @@ void phArticulatedBody::UpdateVelocityForces() {
         alignas(16) phLinkForce force;
         joint->m_childInertia.Transform(joint->m_velocityProduct, &force);
         force = force + child->m_velocityForce;
-        phGuestVCall<24>(joint, &force, &joint->m_forceToParent);
+        joint->PassForceToParent(&force, &joint->m_forceToParent);
         parent->m_velocityForce = parent->m_velocityForce + joint->m_forceToParent;
     }
 
@@ -281,7 +281,7 @@ void phArticulatedBody::UpdateVelocityForces() {
         joint->m_parentInertia.Transform(joint->m_velocityProduct, &force);
         force = phZeroForce() - force + parent->m_velocityForce - joint->m_forceToParent;
         alignas(16) phLinkForce total = child->m_velocityForce;
-        phGuestVCall<26>(joint, &force, &total);
+        joint->AddForceToChild(&force, &total);
         child->m_velocityForce = total;
     }
 }
@@ -359,7 +359,7 @@ void phArticulatedBody::RestoreVelocities() {
 /** phArticulatedBody::ApplyJointLimits (6D30) @ 0x82256D30 | size: 0x68 — joint slot 11 */
 void phArticulatedBody::ApplyJointLimits(float timeStep) {
     for (int i = 0, count = JointCount(); i < count; i++) {
-        m_jointState[i] = phGuestVCall<11, uint8_t>(Joint(i), timeStep);
+        m_jointState[i] = Joint(i)->ApplyLimits(timeStep);
     }
 }
 
@@ -371,7 +371,7 @@ void phArticulatedBody::ApplyJointLimits(float timeStep) {
 void phArticulatedBody::PlaceLinks() {
     for (int i = 0, count = JointCount(); i < count; i++) {
         phArticulatedLink* child = Link(i + 1);
-        phGuestVCall<0>(Joint(i));
+        Joint(i)->PlaceChild();
         ComputeMotion(child);
     }
 }
@@ -409,13 +409,13 @@ int phArticulatedBody::GetJointLimits(int32_t* joints, int32_t* dofs, float* ran
     int total = 0;
     const int jointCount = JointCount();
     for (int i = 0; i < jointCount; i++) {
-        void* joint = Joint(i);
-        const int dofCount = phGuestVCall<3, int>(joint);
+        phJoint* joint = Joint(i);
+        const int dofCount = joint->CountActiveLimits();
         for (int dof = 0; dof < dofCount; dof++, total++) {
             joints[total] = i;
             int32_t index;
             float first, value, second, third;
-            phGuestVCall<4>(joint, dof, &index, &first, &value, &second, &third);
+            joint->GetLimitState(dof, &index, &first, &value, &second, &third);
             const float range = first - second;
             dofs[total] = index;
             values[total] = value;

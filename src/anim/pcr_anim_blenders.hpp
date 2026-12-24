@@ -10,23 +10,26 @@
 #include "game/data/xml_data_node.hpp"
 #include "game/data/xml_tree.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/at_array.hpp"
+#include "rage/const_string.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
 
 struct pcrJunkSwingData;
 struct pongCreature;
 struct gdMotionRange;
+struct vec3;
 
 /** Plays one clip on a creature (vtable @ 0x82028220). */
-struct pcrEmoteBlender {
-    pongCreature* m_creature = nullptr;  // +0x04
-    AnimPlayer    m_player = {};         // +0x10
-    int32_t       m_playerIndex = 0;     // +0x180
-    uint8_t       m_pad184[0x0C];        // +0x184  alignment; members of subclasses start after it
+struct pcrEmoteBlender : rage::datBase {
+    pongCreature*      m_creature;     // +0x04
+    rage::crAnimPlayer m_player;       // +0x10
+    int32_t            m_playerIndex;  // +0x180
+    uint8_t            m_pad184[0x0C];  // +0x184  alignment; members of subclasses start after it
 
-    pcrEmoteBlender() = default;
     explicit pcrEmoteBlender(const rage::ResourceMap& map);   // @ 0x820DB7E0
-    virtual ~pcrEmoteBlender();                               // [0]  @ 0x820CB878
+    ~pcrEmoteBlender() override;                              // [0]  @ 0x820CB878
     virtual void Attach(pongCreature* creature, const void* source);  // [1]  @ 0x820DB508
     virtual void SetPlayerIndex(int32_t playerIndex);         // [2]  @ 0x820CB8D0
     virtual void Reset();                                     // [3]  @ 0x820DB518
@@ -69,16 +72,15 @@ struct EmotePath {
 
 /** Picks and plays a reaction after a point (vtable @ 0x82028C64). */
 struct pcrPostPointBlender : pcrEmoteBlender {
-    AnimArray<pcrEmoteData*> m_emotes;       // +0x190
-    AnimArray<EmotePath*>    m_paths;        // +0x198  one per emote
-    AnimArray<int32_t>       m_playCounts;   // +0x1A0  one per emote
-    bool                     m_startFailed = false;  // +0x1A8  the last Start did not start a clip
-    int32_t                  m_activeEmote = -1;     // +0x1AC
-    void*                    m_unk1B0 = nullptr;     // +0x1B0
+    atArray<pcrEmoteData*>   m_emotes;       // +0x190
+    atArray<EmotePath*>      m_paths;        // +0x198  one per emote
+    atArray<int32_t>         m_playCounts;   // +0x1A0  one per emote
+    bool                     m_startFailed;  // +0x1A8  the last Start did not start a clip
+    int32_t                  m_activeEmote;  // +0x1AC
+    ConstString              m_unk1B0;       // +0x1B0
     XmlTree                  m_tree;         // +0x1B4
-    xmlNode*                 m_root = nullptr;  // +0x1C4  parent of the emotes
+    xmlNode*                 m_root;         // +0x1C4  parent of the emotes
 
-    pcrPostPointBlender() = default;
     explicit pcrPostPointBlender(const rage::ResourceMap& map);  // @ 0x820DE1E0
     ~pcrPostPointBlender() override;                          // [0]  @ 0x820DDCB8
     void Attach(pongCreature* creature, const void* source) override;  // [1]  @ 0x820DDD78
@@ -93,14 +95,14 @@ struct pcrPostPointBlender : pcrEmoteBlender {
 };
 
 /**
- * Plays one of the swings without a ball. The class has no name in the original;
- * the player code sees the same object as a pongAnimState.
+ * Plays the swings that a player makes while he waits. A debug text of the
+ * original calls it "Junk Swing Blender"; its class name is not known.
  */
 struct pcrJunkSwingBlender {
     pongCreature*      m_creature;    // +0x000
     pcrJunkSwingData** m_swings;      // +0x004
     int32_t            m_swingCount;  // +0x008
-    AnimPlayer         m_player;      // +0x010
+    rage::crAnimPlayer m_player;      // +0x010
     FilteredAnimFrame  m_frame;       // +0x180
     int32_t            m_swingIndex;  // +0x194  the next one
     int32_t            m_playerIndex; // +0x198
@@ -110,6 +112,25 @@ struct pcrJunkSwingBlender {
     xmlNode*           m_root;        // +0x1B4  parent of the swings
 
     explicit pcrJunkSwingBlender(const rage::ResourceMap& map);  // @ 0x820DCA40
+
+    /** Runs the wait time down, then plays the clip and sends its messages. @ 0x820DC540 */
+    void Update();
+    /** Starts the next clip, some seconds in. False while one waits or runs. @ 0x820DC7A0 */
+    bool Start(float startTime);
+    /** Phase at which the movement takes over again. @ 0x820DC8E0 */
+    float GetBlendOutPhase() const;
+    /** How far the clip moved the creature in the last update. @ 0x820DC938 */
+    vec3 GetMotion() const;
+
+    /** Stops the clip or the waiting for it. */
+    void Reset() {
+        m_player.Init();
+        m_waitTime = 0.0f;
+    }
+    bool HasWaited() const { return m_waitTime <= 0.0f; }
+    bool IsStopped() const { return HasWaited() && !m_player.IsPlaying(); }
+    float GetPhase() const { return HasWaited() ? m_player.m_phase : 0.0f; }
+    float GetPreviousPhase() const { return HasWaited() ? m_player.m_previousPhase : 0.0f; }
 };
 
 /** Starts the post-point animation of a player state and the matching face. @ 0x820CC490 */

@@ -13,6 +13,7 @@
 #include "game/data/xml_tree.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "pcr_anim_blenders.hpp"
+#include "rage/at_array.hpp"
 #include "rage/const_string.hpp"
 #include "rage/data/dat_base.hpp"
 
@@ -111,6 +112,12 @@ struct pcrJunkSwingData : pcrSwingData {
     int32_t m_contactFrame;         // +0x34  XML ContactFrame
     int32_t m_blendOutFrame;        // +0x38  XML BlendOutFrame
 
+    /** Phase of the clip at a frame, 0 for a clip without length. */
+    float GetPhase(int32_t frame) const {
+        const float duration = m_clip->m_duration;
+        return duration > 0.0f ? static_cast<float>(frame) * (1.0f / 30.0f) / duration : 0.0f;
+    }
+
     pcrJunkSwingData() = default;
     explicit pcrJunkSwingData(const rage::ResourceMap& map);  // @ 0x820EB888
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB788
@@ -120,9 +127,9 @@ struct pcrJunkSwingData : pcrSwingData {
 
 /** All blends that the clips of a swing set allow (vtable @ 0x8202E514). */
 struct pcrSwingSpace : xmlDataNode {
-    AnimArray<void*>*         m_unk10;       // +0x10
-    AnimArray<AnimClip*>      m_clips;       // +0x14  XML AnimList
-    AnimArray<pcrSwingBlend*> m_blends;      // +0x1C
+    atArray<void*>*           m_unk10;       // +0x10
+    atArray<AnimClip*>        m_clips;       // +0x14  XML AnimList
+    atArray<pcrSwingBlend*>   m_blends;      // +0x1C
     int32_t  m_mixedCount;                   // +0x24  blends of fewer than three clips
     float    m_maxDistanceBehind;            // +0x28  XML MaxDistBehind
     float    m_maxDistanceInFront;           // +0x2C  XML MaxDistInFront
@@ -148,7 +155,7 @@ struct pcrSwingSpace : xmlDataNode {
 
 /** Swings of one kind and when they may be used (vtable @ 0x8202E914). */
 struct pcrSwingSet : xmlDataNode {
-    char*    m_name;                   // +0x10  XML Name
+    ConstString m_name;                // +0x10  XML Name
     uint8_t  m_pad14[4];               // +0x14
     int32_t  m_anticipationFrame;      // +0x18  XML AnticipationFrame
     int32_t  m_contactFrame;           // +0x1C  XML ContactFrame
@@ -168,7 +175,7 @@ struct pcrSwingSet : xmlDataNode {
     uint8_t  m_bAllowFallbackFromITZ;  // +0x59  XML AllowFallbackFromITZ
     uint8_t  m_bAllowFallbackFromSoft;  // +0x5A  XML AllowFallbackFromSoft
     uint8_t  m_pad5B;                  // +0x5B
-    AnimArray<pcrSwingData*> m_swings;  // +0x5C
+    atArray<pcrSwingData*> m_swings;  // +0x5C
     int32_t  m_hitZone;                // +0x64  XML HitZone
     int32_t  m_activationCategory;     // +0x68  XML ActivationCategory
     int32_t  m_entryPose;              // +0x6C  XML EntryPose
@@ -245,7 +252,7 @@ struct pcrSwingMissData : xmlDataNode {
     int32_t    m_maxSamplesFromEnd;  // +0x2C  XML MaxSamplesFromEnd
     int32_t    m_hitZone;            // +0x30  XML HitZone
     int32_t    m_activationCategory;  // +0x34  XML ActivationCategory
-    AnimArray<pcrSwingMissRange*> m_ranges;  // +0x38
+    atArray<pcrSwingMissRange*> m_ranges;  // +0x38
 
     explicit pcrSwingMissData(const rage::ResourceMap& map);  // @ 0x820E8490
     ~pcrSwingMissData() override;                 // [0]  @ 0x820E7CB8
@@ -263,7 +270,7 @@ struct pcrSwingMissData : xmlDataNode {
 
 /** All miss clips (vtable @ 0x8202E2CC). */
 struct pcrSwingMissSet : xmlDataNode {
-    AnimArray<pcrSwingMissData*> m_misses;  // +0x10
+    atArray<pcrSwingMissData*> m_misses;  // +0x10
 
     explicit pcrSwingMissSet(const rage::ResourceMap& map);  // @ 0x820E7B10
     ~pcrSwingMissSet() override;                  // [0]  @ 0x820E79A8
@@ -289,7 +296,7 @@ struct pcrSwingAbortData : xmlDataNode {
 
 /** All clips for swings that are broken off (vtable @ 0x8202E484). */
 struct pcrSwingAbortSet : xmlDataNode {
-    AnimArray<pcrSwingAbortData*> m_aborts;  // +0x10
+    atArray<pcrSwingAbortData*> m_aborts;  // +0x10
     float m_autoMoveWidth;           // +0x18  XML AutoMoveWidth
     float m_midRangeWidth;           // +0x1C  XML MidRangeWidth
 
@@ -358,9 +365,9 @@ struct pcrSwingSolver : rage::datBase {
     XmlTree   m_tree;                // +0x00C  empty after loading from a resource
     xmlNode*  m_root;                // +0x01C  the parent of all sets
     SwingPlan m_plan;                // +0x020
-    AnimArray<pcrSwingSet*>      m_sets;       // +0x160
-    AnimArray<pcrSwingMissSet*>  m_missSets;   // +0x168  tried when no set fits
-    AnimArray<pcrSwingAbortSet*> m_abortSets;  // +0x170  used instead while the ball flags 0 and 1 are set
+    atArray<pcrSwingSet*>        m_sets;       // +0x160
+    atArray<pcrSwingMissSet*>    m_missSets;   // +0x168  tried when no set fits
+    atArray<pcrSwingAbortSet*>   m_abortSets;  // +0x170  used instead while the ball flags 0 and 1 are set
     uint8_t   m_unk178;              // +0x178  accept every set whose activation category fits
     uint8_t   m_unk179;              // +0x179
     uint8_t   m_pad17A[6];           // +0x17A
@@ -386,6 +393,11 @@ struct pcrSwingSolver : rage::datBase {
     /** The place of the creature is passed too but not read. */
     bool PlanWithSet(const pcrSwingSet* set, float strength, const vec3* toCreature,
                      const vec3* creature, SwingPlan* plan);                     // @ 0x820D83C8
+    /** Gives a blend its times, the ball sample it is for and its rating. @ 0x820D8898 */
+    void FinishPlan(SwingPlan* plan, const pcrSwingSet* set, const pongLerpEntry* sample, float strength,
+                    float distanceSquared, float limit) const;
+    /** The part of the court where the player may stand, seen from the creature. @ 0x820D8B90 */
+    void GetPlayerArea(const vec3* toCreature, vec3* outLower, vec3* outUpper) const;
     void FudgeBall();                                     // @ 0x820D95E0, pong_ball_predict.cpp
     int  CollectSamples(const pcrSwingSet* set, pongLerpEntry* outSamples,
                         int capacity);                                     // @ 0x820D8D08

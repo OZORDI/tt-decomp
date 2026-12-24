@@ -201,7 +201,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
 
     // The level is not lit again: it only has ambient light.
     grcLightGroup levelLights;
-    EntryBlock_Reset(&levelLights, -1);
+    levelLights.Reset(-1);
     levelLights.m_ambient = {{1.0f, 1.0f, 1.0f, 1.0f}};
     grcState_SetLightingGroup(levelLights);
     g_grmForcedVariant = m_variant;

@@ -46,10 +46,10 @@ template <class Row> inline void PassWithoutAxis(const Row* in, const phVec4* ax
 
 } // namespace
 
-// ── Constructor and set-up ──────────────────────────────────────────────────
+// ── Set-up ──────────────────────────────────────────────────
 
-/** phJoint1Dof::SetFrames @ 0x82259428 | size: 0x298 | slot 13 — `point` and the hinge axis in world space */
-void phJoint1Dof::SetFrames(const phVec4* point, const phVec4* axis, phArticulatedLink* parent,
+/** phJoint1Dof::SetAxis @ 0x82259428 | size: 0x298 | slot 13 — `point` and the hinge axis in world space */
+void phJoint1Dof::SetAxis(const phVec4* point, const phVec4* axis, phArticulatedLink* parent,
                             phArticulatedLink* child) {
     m_pParent = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(parent));
     m_pChild = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(child));
@@ -173,9 +173,9 @@ int phJoint1Dof::CountActiveLimits() {
 }
 
 /** phJoint1Dof::GetLimitState @ 0x82259958 | size: 0x6C | slot 4 — signs such that the limit is an upper one */
-void phJoint1Dof::GetLimitState(int dof, int32_t* outIndex, float* outAngle, float* outSpeed, float* outLimit,
-                                float* outSoftLimit) const {
-    (void)dof;
+void phJoint1Dof::GetLimitState(int axis, int32_t* outIndex, float* outAngle, float* outSpeed, float* outLimit,
+                                float* outSoftLimit) {
+    (void)axis;
     *outIndex = 0;
     if (m_limitSide == -1) {
         *outAngle = -m_angle;
@@ -191,17 +191,19 @@ void phJoint1Dof::GetLimitState(int dof, int32_t* outIndex, float* outAngle, flo
 }
 
 /** phJoint1Dof::UpdateLimitResponse @ 0x822599C8 | size: 0x74 | slot 5 */
-void phJoint1Dof::UpdateLimitResponse(phArticulatedBody* body, int joint) const {
+void phJoint1Dof::UpdateLimitResponse(phArticulatedBody* body, int joint, int axis) const {
+    (void)axis;
     if (m_limitSide == 1) {
         body->UpdateJointResponse(joint, &m_axis.m_angular);
     } else {
-        alignas(16) const phVec4 axis = Negated(m_axis.m_angular);
-        body->UpdateJointResponse(joint, &axis);
+        alignas(16) const phVec4 lowerAxis = Negated(m_axis.m_angular);
+        body->UpdateJointResponse(joint, &lowerAxis);
     }
 }
 
 /** phJoint1Dof::GetLimitResponse @ 0x82259A40 | size: 0x6C | slot 6 — change of speed, after a response update */
-float phJoint1Dof::GetLimitResponse(const phArticulatedBody* body, int joint) const {
+float phJoint1Dof::GetLimitResponse(const phArticulatedBody* body, int joint, int axis) const {
+    (void)axis;
     const phJoint* other = body->Joint(joint);
     const phArticulatedLink* parent = other->Parent();
     const phArticulatedLink* child = other->Child();
@@ -217,31 +219,31 @@ static void AddAngularImpulse(const phJoint& joint, const phVec4& impulse) {
 }
 
 /** phJoint1Dof::ApplyLimitImpulse @ 0x82259B78 | size: 0x6C | slot 7 */
-void phJoint1Dof::ApplyLimitImpulse(int dof, float impulse) const {
-    (void)dof;
+void phJoint1Dof::ApplyLimitImpulse(int axis, float impulse) const {
+    (void)axis;
     AddAngularImpulse(*this, m_axis.m_angular * (m_limitSide == 1 ? impulse : -impulse));
 }
 
 /** phJoint1Dof::GetLimitSpeed @ 0x82259BE8 | size: 0x64 | slot 8 — towards the limit; updates m_speed */
-void phJoint1Dof::GetLimitSpeed(int dof, float* outSpeed) {
-    (void)dof;
+void phJoint1Dof::GetLimitSpeed(int axis, float* outSpeed) {
+    (void)axis;
     m_speed = ComputeSpeed(*this);
     *outSpeed = m_limitSide == -1 ? -m_speed : m_speed;
 }
 
 /** phJoint1Dof::GetLimitAxis @ 0x82259AB8 | size: 0x78 | slot 9 */
-void phJoint1Dof::GetLimitAxis(int dof, phVec4* outAxis, phVec4* outPosition) const {
-    (void)dof;
+void phJoint1Dof::GetLimitAxis(int axis, phVec4* outAxis, phVec4* outPosition) const {
+    (void)axis;
     *outAxis = m_axis.m_angular;
-    phGuestVCall<2>(const_cast<phJoint1Dof*>(this), outPosition);
+    GetWorldAnchor(outPosition);
     if (m_limitSide == -1) {
         *outAxis = Negated(*outAxis);
     }
 }
 
 /** phJoint1Dof::GetLimitForce @ 0x82259B30 | size: 0x44 | slot 10 — unit moment about the limit's axis */
-void phJoint1Dof::GetLimitForce(int dof, phLinkForce* out) const {
-    (void)dof;
+void phJoint1Dof::GetLimitForce(int axis, phLinkForce* out) const {
+    (void)axis;
     out->m_linear = phSplat(0.0f);
     out->m_angular = m_axis.m_angular;
     if (m_limitSide == -1) {
@@ -285,8 +287,8 @@ bool phJoint1Dof::ApplyLimits(float timeStep) {
 }
 
 /** phJoint1Dof::GetLimitResponses @ 0x82259DF8 | size: 0x60 | slot 12 — for the three response axes */
-void phJoint1Dof::GetLimitResponses(const phArticulatedBody* body, int joint, int dof, phVec4* out) const {
-    (void)dof;
+void phJoint1Dof::GetLimitResponses(const phArticulatedBody* body, int joint, int axis, phVec4* out) const {
+    (void)axis;
     body->GetJointResponses(joint, &m_axis.m_angular, out);
     if (m_limitSide == -1) {
         *out = Negated(*out);
@@ -323,7 +325,8 @@ void phJoint1Dof::ApplyDrive() {
 // ── Responses ───────────────────────────────────────────────────────────────
 
 /** phJoint1Dof::GetResponse @ 0x82259AB0 | size: 0x8 | slot 1 */
-float phJoint1Dof::GetResponse() {
+float phJoint1Dof::GetResponse(int axis) {
+    (void)axis;
     return GetAxisResponse(&m_axis.m_angular);
 }
 

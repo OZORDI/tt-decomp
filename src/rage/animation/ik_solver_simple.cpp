@@ -22,7 +22,6 @@ namespace {
 
 const float kMinWeight = 0.001f;
 const float kFullWeight = 0.999f;
-const float kSteadyAngle = 0.174532935f;  // 10 degrees
 
 /** The inverse of a rotation and translation. */
 phMat44 Inverse(const phMat44& m) {
@@ -123,7 +122,7 @@ float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const AnimBone* bone, c
         alignas(16) phVec4 lastEulers;
         Matrix_GetEulersXYZ(Floats(local), &eulers.x);
         Matrix_GetEulersXYZ(Floats(last), &lastEulers.x);
-        Eulers_Clamp(&eulers.x, bone->m_lowEulers, bone->m_highEulers, &lastEulers.x, kSteadyAngle);
+        Eulers_Clamp(&eulers.x, bone->m_lowEulers, bone->m_highEulers, &lastEulers.x);
         Matrix_FromEulersXYZ(&local, &eulers);
     }
     SetLocal(skeleton, bone, local);

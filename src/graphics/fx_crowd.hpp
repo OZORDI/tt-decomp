@@ -33,6 +33,8 @@ struct fxCrowdArchetype : xmlDataNode {
     void GetReplaySample(replayCrowdSample::ClipTime& clip, replayCrowdSample::ClipTime& nextClip, float& weight) const;
     /** The series of the animation that was started last, or his own. From 0. Expanded inline in the original. */
     int32_t GetSeries() const;
+    int32_t GetPart() const { return m_pPlayer != nullptr ? m_pPlayer->m_part : fxCrowdAnim::kIn; }
+    float GetWeight() const { return m_pPlayer != nullptr ? m_pPlayer->m_weight : 0.0f; }
 
     char*          m_pName = nullptr;       // +0x10  "Name"
     int32_t        m_series = 0;            // +0x14  "Series"  from 1; of the idle animations he may use

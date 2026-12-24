@@ -23,7 +23,6 @@ using namespace pongGuest;
 
 constexpr uint32_t kDatBaseVtable = 0x820276C4;
 
-extern void* g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection; its corrected queue predicts the ball
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
 
@@ -32,8 +31,7 @@ extern void game_3860(void* gameState, int unused, const char* caller);  // @ 0x
 namespace {
 
 pongRing<pongLerpEntry, 120>& Prediction() {
-    const pongLerpCorrection* state = static_cast<const pongLerpCorrection*>(g_pBallPredictManager);
-    return GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.m_ring;
+    return g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring;
 }
 
 bool IsOnSideOf(int slot, float z) {

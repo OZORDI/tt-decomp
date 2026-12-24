@@ -321,9 +321,7 @@ void gmLogicSinglesMatch::stateServeBounce::OnMessage(const pongMessage* message
     } else if (IsOwnBounce(id, hitter) || id == msgBall::kCollideUnknown ||
                id == msgBall::kFallingThroughFloorOfWorld || id == msgBall::kBeyondTableEnd ||
                id == msgBall::kBelowTable) {
-        const gdBallPredictData* const pPrediction =
-            static_cast<const gdBallPredictData*>(pongnet::GetBallPrediction());
-        const uint32_t outcome = *static_cast<const uint32_t*>(pongnet::FromGuest(pPrediction->m_pFlags));
+        const uint32_t outcome = pongnet::GetBallPrediction()->Outcome();
         const bool isMiss = (outcome & gdBallPredictData::kOutcomeKnown) != 0 &&
                             (outcome & gdBallPredictData::kOutcomeFault) != 0;
         if ((id == msgBall::kBeyondTableEnd || id == msgBall::kBelowTable) && !isMiss) {

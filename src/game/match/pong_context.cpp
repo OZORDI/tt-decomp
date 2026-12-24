@@ -147,7 +147,8 @@ ctxManager::ctxManager(int32_t capacity)
 /** ctxManager::~ctxManager @ 0x82229FC0 | size: 0x7C — forgets the overlays; the list of contexts is not freed. */
 ctxManager::~ctxManager() {
     for (Overlay& overlay : m_overlays) {
-        overlay = Overlay();
+        overlay.m_pContext = nullptr;
+        overlay.m_bVisible = false;
     }
 }
 

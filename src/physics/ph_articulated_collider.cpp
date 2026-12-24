@@ -271,7 +271,7 @@ void phArticulatedCollider::ApplyImpulses() {
     for (int i = 0, count = body->JointCount(); i < count; i++) {
         phJoint* joint = body->Joint(i);
         if (joint->m_drive != PH_JOINT_DRIVE_NONE) {
-            phGuestVCall<18>(joint);
+            joint->ApplyDrive();
         }
     }
 }
@@ -618,34 +618,34 @@ int phArticulatedCollider::UpdateDofs() {
 
 /** phArticulatedCollider::GetDofResponse @ 0x822505B0 | size: 0x34 | slot 17 */
 float phArticulatedCollider::GetDofResponse(int index) {
-    return phGuestVCall<1, float>(DofJoint(index), m_dofIndex[index]);
+    return DofJoint(index)->GetResponse(m_dofIndex[index]);
 }
 
 /** phArticulatedCollider::UpdateLimitResponse @ 0x822505E8 | size: 0x34 | slot 51 */
 void phArticulatedCollider::UpdateLimitResponse(int index) {
-    phGuestVCall<5>(DofJoint(index), Body(), m_dofJoint[index], m_dofIndex[index]);
+    DofJoint(index)->UpdateLimitResponse(Body(), m_dofJoint[index], m_dofIndex[index]);
 }
 
 /** phArticulatedCollider::GetLimitResponse @ 0x82250578 | size: 0x34 | slot 50 */
 float phArticulatedCollider::GetLimitResponse(int index) {
-    return phGuestVCall<6, float>(DofJoint(index), Body(), m_dofJoint[index], m_dofIndex[index]);
+    return DofJoint(index)->GetLimitResponse(Body(), m_dofJoint[index], m_dofIndex[index]);
 }
 
 /** phArticulatedCollider::ApplyLimitImpulse @ 0x82250910 | size: 0x34 | slot 58 */
 void phArticulatedCollider::ApplyLimitImpulse(int index, float impulse) {
-    phGuestVCall<7>(DofJoint(index), m_dofIndex[index], impulse);
+    DofJoint(index)->ApplyLimitImpulse(m_dofIndex[index], impulse);
 }
 
 /** phArticulatedCollider::GetLimitSpeed @ 0x8224E280 | size: 0x58 | slot 62 */
 float phArticulatedCollider::GetLimitSpeed(int index) const {
     float value;
-    phGuestVCall<8>(DofJoint(index), m_dofIndex[index], &value);
+    DofJoint(index)->GetLimitSpeed(m_dofIndex[index], &value);
     return value;
 }
 
 /** phArticulatedCollider::GetLimitResponses @ 0x822508A8 | size: 0x38 | slot 55 */
 void phArticulatedCollider::GetLimitResponses(int index, phVec4* out) {
-    phGuestVCall<12>(DofJoint(index), Body(), m_dofJoint[index], m_dofIndex[index], out);
+    DofJoint(index)->GetLimitResponses(Body(), m_dofJoint[index], m_dofIndex[index], out);
 }
 
 /** phArticulatedCollider::ApplyJointLimits @ 0x8224F218 | size: 0x8 | slot 59 */

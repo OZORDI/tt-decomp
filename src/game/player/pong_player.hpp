@@ -57,17 +57,18 @@ struct pongSwingTracker;  // pong_player_internal.hpp
 struct pongCreature;
 struct pcrCreature;
 struct pcrSwingBlender;
+struct pcrJunkSwingBlender;  // anim/pcr_anim_blenders.hpp
+struct pcrEmoteBlender;
+struct pcrPostPointBlender;
 struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
-struct fxBoobs;         // graphics/fx_body_springs.hpp
+class fxBoobs;          // graphics/fx_body_springs.hpp
 class fxReticle;        // graphics/fx_reticle.hpp
-struct fxStringGroup;   // graphics/fx_strings.hpp
+class fxStringGroup;    // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
 struct pongRecoveryState;
-struct pongAnimState;
-struct pongCreatureState;
 struct pongPlayerState;
 
 struct pongLocomotionController;
@@ -102,42 +103,6 @@ struct pongRecoveryState {
     uint32_t    m_unkCC;         // +0xCC
     uint32_t    m_unkD0;         // +0xD0
 };
-
-// ── Sub-struct: pongAnimState ────────────────────────────────────────────
-// The swings that a player makes while he waits. A debug text calls it "Junk Swing Blender".
-struct pongAnimState {
-    void*       m_pCreature;     // +0x00
-    void*       m_pFrameArray;   // +0x04  frame-data array pointer
-    int32_t     m_clipCount;     // +0x08  entries in m_pFrameArray
-    uint8_t     _pad0C[4];       // +0x0C
-    void*       m_pAnimSubState; // +0x10 (16)  start of an AnimPlayer, which ends at +0x180
-    uint8_t     _pad14[70];      // +0x14..+0x59
-    uint16_t    m_phaseFlags;    // +0x5A (90)  bit 0 = IsSwingPhaseBlocked secondary
-    uint8_t     _pad5C[4];       // +0x5C..+0x5F
-    float       m_animProgress;  // +0x60 (96)  phase of the clip
-    float       m_previousProgress;  // +0x64  phase before the last update
-    uint8_t     _pad68[32];      // +0x68..+0x87
-    uint8_t     _pad88[268];     // +0x88..+0x193
-    int32_t     m_frameIndex;    // +0x194 (404) frame index for apex fraction computation
-    uint8_t     _pad198[4];      // +0x198..+0x19B
-    float       m_swingPhase;    // +0x19C (412) — confirmed from D908, 73E8
-    uint32_t    m_flags;         // +0x1A0 (416)
-    float       m_animPhase;     // +0x1A4 (420)
-
-    // The clip starts when m_swingPhase, a delay in seconds, has run out.
-    float GetPhase() const { return m_swingPhase <= 0.0f ? m_animProgress : 0.0f; }
-    float GetPreviousPhase() const { return m_swingPhase <= 0.0f ? m_previousProgress : 0.0f; }
-};
-
-// ── Sub-struct: pongCreatureState ────────────────────────────────────────
-struct pongCreatureState {
-    void**      vtable;              // +0x00
-    uint8_t     _pad04[420];         // +0x04..+0x1A7
-    uint8_t     m_postPointFlag;     // +0x1A8 (424)  post-point face animation trigger
-    bool IsActive() const { return ((bool(*)(const pongCreatureState*))vtable[6])(this); }
-    bool IsReady()  const { return ((bool(*)(const pongCreatureState*))vtable[7])(this); }
-};
-
 
 /** What pongPlayer_UpdateFootSounds knows of the two feet, left one first (pongPlayer +0x1918). */
 struct pongFootSounds {
@@ -296,9 +261,9 @@ struct pongPlayer {
     pcrSwingBlender*    m_pSwingBlender;     // +0x07C
     pongRecoveryState*  m_pRecoveryState;    // +0x080
     uint32_t            m_unk084;            // +0x084
-    pongAnimState*      m_pAnimState;        // +0x088
-    pongCreatureState*  m_pCreatureState;    // +0x08C  (IsCreatureStateReady, D660)
-    pongCreatureState*  m_pCreatureState2;   // +0x090  (IsCreatureState2Active, D6B8)
+    pcrJunkSwingBlender* m_pAnimState;       // +0x088  the swings that a player makes while he waits
+    pcrEmoteBlender*    m_pCreatureState;    // +0x08C  (IsCreatureStateReady, D660)
+    pcrPostPointBlender* m_pCreatureState2;  // +0x090  (IsCreatureState2Active, D6B8)
     pongLocomotionController* m_pLocomotion;  // +0x094  moves the creature when no clip does
     uint32_t            m_bodyPartFilter;    // +0x098  (player state) AnimBoneSlotWeightFilter
     uint32_t            m_extraFrame;        // +0x09C  (player state) frame that is laid over everything, or null
@@ -538,7 +503,6 @@ struct pongPlayerState : pongPlayer {
 
 // ── Global constants and singletons ──────────────────────────────────────
 extern const float g_recoveryTimerThreshold; // @ 0x8202D108
-extern const float g_swingPhaseThreshold;    // @ 0x8202D110
 extern const float g_kZero;                  // @ 0x8202D110
 extern const float g_kSwingScaleFactor;      // @ 0x82079BB8 = 1/30
 extern const vec3  g_hitVectorFlip;         // @ 0x82606750  zero in the image
@@ -548,7 +512,3 @@ extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
 bool pongPlayer_IsLocoStateReady(void* locoState);                    // @ 0x820D6AA0
 void pongPlayer_GetRacketPosition(vec3* out, void* physicsBound);     // @ 0x820CAB48
-bool pongAnimState_StartClip(void* animState, float startTime);       // @ 0x820DC7A0
-void pongAnimState_Update(pongAnimState* state);                      // @ 0x820DC540
-/** Where the movement comes back, as a fraction of the clip. @ 0x820DC8E0 */
-float pongAnimState_GetEndPhase(const pongAnimState* state);

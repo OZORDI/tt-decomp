@@ -8,6 +8,7 @@
 #include <cstring>
 #include <new>
 
+#include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "graphics/grc_tiling.hpp"
@@ -483,19 +484,16 @@ void grcDevice_SetClipPlane(int index, const FXLConstant& plane) {
     s_clipPlanes[index] = plane;
 
     const cameraMatrix44& matrix = static_cast<cameraViewport*>(g_pHudOverlay)->m_worldViewProjection;
-    alignas(16) float transposed[4][4];
+    cameraMatrix44 transposed;
     for (int row = 0; row < 4; ++row) {
         for (int column = 0; column < 4; ++column) {
-            transposed[row][column] = matrix.m[column][row];
+            transposed.m[row][column] = matrix.m[column][row];
         }
     }
-    alignas(16) float inverse[4][4];
-    phMat44_Inverse(reinterpret_cast<phMat44*>(inverse), reinterpret_cast<const phMat44*>(transposed));
+    cameraMatrix44 inverse;
+    phMat44_Inverse(reinterpret_cast<phMat44*>(&inverse), reinterpret_cast<const phMat44*>(&transposed));
     FXLConstant devicePlane;
-    for (int column = 0; column < 4; ++column) {
-        devicePlane.f[column] = plane.f[0] * inverse[0][column] + plane.f[1] * inverse[1][column] +
-                                plane.f[2] * inverse[2][column] + plane.f[3] * inverse[3][column];
-    }
+    grcTransform(inverse, plane.f, devicePlane.f);
     D3DDevice_SetClipPlane(g_pD3DDevice, static_cast<uint32_t>(index), devicePlane.f);
 }
 

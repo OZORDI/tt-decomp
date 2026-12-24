@@ -7,6 +7,8 @@
 
 typedef phPolytreeCode<phQuadtree> Code;
 
+static phPolytreeArray<phQuadtree> s_unusedArray;    // @ 0x8262F260
+
 // ── Search ──────────────────────────────────────────────────────────────────
 
 /** @ 0x822AEFD0 | size: 0xDC */

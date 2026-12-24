@@ -12,7 +12,6 @@
 #include <new>
 
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
-void snListNode_Init(void* pointer);  // @ 0x82121B00  relocates a pointer of a resource, else sets it to null
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8
@@ -60,10 +59,7 @@ fragPage* fragPageHeap::AllocatePage(uint32_t minSize) {
         pool->m_pFirstFree = page->m_pFree;
 
         FillNewMemory(reinterpret_cast<uint8_t*>(page), pool->m_pageSize);
-        snListNode_Init(&page->m_links.m_pNext);
-        snListNode_Init(&page->m_links.m_pPrevious);
-        page->m_links.m_pPrevious = 0;
-        page->m_links.m_pNext = 0;
+        new (&page->m_links) fragListLinks;
         page->m_pFree = AddressOf(page + 1);
         page->m_pPool = AddressOf(pool);
         page->m_pEnd = AddressOf(page) + pool->m_pageSize;

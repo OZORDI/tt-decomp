@@ -17,6 +17,8 @@
 
 #include <string.h>
 
+#include <new>
+
 extern "C" uint32_t g_savedHeaps[8];   // @ 0x825EBCC0  heaps of the thread that others replace for a while
 extern "C" int32_t  g_savedHeapCount;  // @ 0x825EBCE0
 
@@ -229,10 +231,11 @@ void fragCacheEntry::CreateRope() {
         }
     }
 
-    void* memory = phGuestPtr(phHeap_Allocate(sizeof(phRopeLayout)));
-    phRopeLayout* rope = memory != nullptr ? phRopeLayout::Construct(memory) : nullptr;
+    void* const memory = phGuestPtr(phHeap_Allocate(sizeof(phRope)));
+    phRope* const rope = memory != nullptr ? new (memory) phRope : nullptr;
     m_state.m_pRope = AddressOf(rope);
-    rope->Init(phGuestPtr<phInst>(m_pInst), m_state.m_pMatrices, m_state.m_pLastMatrices, 0.4f);
+    rope->Init(phGuestPtr<phInst>(m_pInst), phGuestPtr<phMat44>(m_state.m_pMatrices),
+               phGuestPtr<phMat44>(m_state.m_pLastMatrices), 0.4f);
 }
 
 // ── Events ──────────────────────────────────────────────────────────────────
@@ -416,9 +419,7 @@ void fragCacheEntry::Create(uint16_t group, const fragSkeletonLayout* pose, cons
 
     StartContinuousEvents();
     if (m_state.m_pRope != 0) {
-        phSimulator* simulator = static_cast<phSimulator*>(g_phSimulatorPtr);
-        phGuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = m_state.m_pRope;
-        simulator->m_entryCount++;
+        static_cast<phSimulator*>(g_phSimulatorPtr)->AddEntry(phGuestPtr<phInstBehavior>(m_state.m_pRope));
     }
 
     fragCacheMap* map = phGuestPtr<fragCacheMap>(Cache()->m_pMap);

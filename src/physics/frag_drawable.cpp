@@ -22,8 +22,20 @@ namespace rage {
 // Locators
 // =============================================================================
 
+namespace {
+
+/** Makes a string of a text that belongs to somebody else. */
+struct BorrowedString : ConstString {
+    explicit BorrowedString(const char* pText) { m_pText = const_cast<char*>(pText); }
+    ~BorrowedString() { m_pText = nullptr; }
+};
+
+}  // namespace
+
 /** Whether a name comes before another one. The characters are signed. @ 0x821241B8 | size: 0x68 */
-static bool IsBefore(const char* a, const char* b) {
+static bool IsBefore(const ConstString& left, const ConstString& right) {
+    const char* a = left.m_pText;
+    const char* b = right.m_pText;
     while (*a != '\0' && *a == *b) {
         ++a;
         ++b;
@@ -32,7 +44,7 @@ static bool IsBefore(const char* a, const char* b) {
 }
 
 /** fragLocatorMap::Node::Node @ 0x821257F0 (was fragDrawable_CopyData48) | size: 0x88 */
-fragLocatorMap::Node::Node(const char* name, const fragLocator& locator)
+fragLocatorMap::Node::Node(const ConstString& name, const fragLocator& locator)
     : m_locator(locator), m_pParent(nullptr), m_pLeft(nullptr), m_pRight(nullptr) {
     m_name = name;
 }
@@ -55,14 +67,14 @@ fragLocatorMap::~fragLocatorMap() {
 }
 
 /** fragLocatorMap::Find @ 0x821259A8 | size: 0x8C */
-fragLocatorMap::Node* fragLocatorMap::Find(const char* name, Node** pParent) const {
+fragLocatorMap::Node* fragLocatorMap::Find(const ConstString& name, Node** pParent) const {
     Node* pLast = nullptr;
     Node* pNode = m_pRoot;
     while (pNode != nullptr) {
-        if (IsBefore(name, pNode->m_name.m_pText)) {
+        if (IsBefore(name, pNode->m_name)) {
             pLast = pNode;
             pNode = pNode->m_pLeft;
-        } else if (IsBefore(pNode->m_name.m_pText, name)) {
+        } else if (IsBefore(pNode->m_name, name)) {
             pLast = pNode;
             pNode = pNode->m_pRight;
         } else {
@@ -79,7 +91,7 @@ fragLocatorMap::Node* fragLocatorMap::Find(const char* name, Node** pParent) con
  * fragLocatorMap::Insert @ 0x82125688 | size: 0x100
  * Without a parent the original searches again, which finds nothing: the tree is empty then.
  */
-bool fragLocatorMap::Insert(const char* name, const fragLocator& locator) {
+bool fragLocatorMap::Insert(const ConstString& name, const fragLocator& locator) {
     Node* pParent = nullptr;
     if (Find(name, &pParent) != nullptr) {
         return false;
@@ -96,7 +108,7 @@ bool fragLocatorMap::Insert(const char* name, const fragLocator& locator) {
 
 /** fragLocatorMap::Attach @ 0x82125788 | size: 0x68 */
 void fragLocatorMap::Attach(Node* pNode, Node* pParent) {
-    if (IsBefore(pNode->m_name.m_pText, pParent->m_name.m_pText)) {
+    if (IsBefore(pNode->m_name, pParent->m_name)) {
         pParent->m_pLeft = pNode;
     } else {
         pParent->m_pRight = pNode;
@@ -234,18 +246,22 @@ fragDrawable* fragDrawable::Create() {
     return pMemory != nullptr ? new (pMemory) fragDrawable : nullptr;
 }
 
-/** The constructor of the array is at 0x82125600 (size: 0x84), with this loop in it. */
-void fragDrawable::PlaceExtraBounds() {
-    for (int i = 0; i < m_extraBounds.GetCount(); ++i) {
-        new (&m_extraBounds[i]) phBoundRef;
+}  // namespace rage
+
+/** atArray<rage::phBound*>::atArray @ 0x82125600 | size: 0x84 */
+template <> template <> atArray<rage::phBound*>::atArray(const grcResourceMap& map) {
+    map.Fixup(m_data);
+    for (int i = 0; i < m_count; ++i) {
+        new (&m_data[i]) phBoundRef;
     }
 }
+
+namespace rage {
 
 /** fragDrawable::fragDrawable @ 0x82125358 (was ke_5358) | size: 0x138 */
 fragDrawable::fragDrawable(const grcResourceMap& map)
     : rmcDrawable(map), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
     new (&m_pBound) phBoundRef;
-    PlaceExtraBounds();
     grcResourceMap::PlaceObject(m_pUnk124);
     for (int i = 0; i < m_animations.GetCount(); ++i) {
         grcResourceMap::PlaceObject(m_animations[i]);
@@ -257,7 +273,6 @@ fragDrawable::fragDrawable(const grcResourceMap& map)
 fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
     : rmcDrawable(map, pShaders), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
     new (&m_pBound) phBoundRef;
-    PlaceExtraBounds();
     grcResourceMap::PlaceObject(m_pUnk124);
     map.Fixup(m_pExtraBoundMatrices);
 }
@@ -435,7 +450,7 @@ void fragDrawable::AddAnimation(const char* name, int count, const int32_t* pNum
 void fragDrawable::LoadBoneTag(const rmcTypeFileParser::Arguments& arguments) {
     fragLocator locator = {};
     locator.m_bone = arguments.m_pTokenizer->GetInt();
-    m_locators.Insert(arguments.m_pEntity, locator);
+    m_locators.Insert(BorrowedString(arguments.m_pEntity), locator);
 }
 
 /**
@@ -464,7 +479,7 @@ void fragDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
         }
         fiAsciiTokenizer_CheckToken(&tokenizer, "]", true);
     }
-    m_locators.Insert(arguments.m_pEntity, locator);
+    m_locators.Insert(BorrowedString(arguments.m_pEntity), locator);
 }
 
 /** fragDrawable::LoadSkeletonType @ 0x82124EF0 | size: 0x80 */
@@ -478,7 +493,7 @@ void fragDrawable::LoadSkeletonType(const rmcTypeFileParser::Arguments& argument
 
 /** fragDrawable::FindLocator @ 0x82124540 | size: 0xA0 */
 const fragLocator* fragDrawable::FindLocator(const char* name) const {
-    const fragLocatorMap::Node* const pNode = m_locators.Find(name, nullptr);
+    const fragLocatorMap::Node* const pNode = m_locators.Find(BorrowedString(name), nullptr);
     return pNode != nullptr ? &pNode->m_locator : nullptr;
 }
 

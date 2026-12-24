@@ -77,18 +77,13 @@ bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
 /**
  * TimedBitSet_Copy @ 0x821D6D90 | size: 0x88 (was pongPlayer_6D90_p46)
  *
- * Copies the bits of one bit set to another (words at +0x00, bit count of the
- * destination at +0x06) and the float at +0x08.
+ * Copies as many bits as `to` has, and the time.
  */
-void TimedBitSet_Copy(void* destination, const void* source) {
-    const int bitCount = FieldAt<uint16_t>(destination, 0x06);
-    uint32_t*       to   = ReadGuestPtr<uint32_t>(destination, 0x00);
-    const uint32_t* from = ReadGuestPtr<uint32_t>(source, 0x00);
-
-    for (int bit = 0; bit < bitCount; ++bit) {
+void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from) {
+    for (int bit = 0; bit < to->m_bitCount; ++bit) {
         const uint32_t mask = 1u << (bit & 31);
         const int      word = bit >> 5;
-        to[word] = (to[word] & ~mask) | (from[word] & mask);
+        to->m_pWords[word] = (to->m_pWords[word] & ~mask) | (from->m_pWords[word] & mask);
     }
-    FieldAt<float>(destination, 0x08) = FieldAt<float>(source, 0x08);
+    to->m_time = from->m_time;
 }

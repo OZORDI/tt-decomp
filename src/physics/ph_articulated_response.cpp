@@ -39,8 +39,8 @@ void phArticulatedBody::UpdateChainInertia() {
         phJoint* joint = Joint(i);
         phArticulatedLink* parent = Link(m_parentLink[i]);
         joint->m_childInertia.Copy(Link(i + 1)->m_chainInertia);
-        phGuestVCall<20>(joint);
-        phGuestVCall<21>(joint, &joint->m_parentInertia);
+        joint->UpdateChildFactor();
+        joint->GetInertiaForParent(&joint->m_parentInertia);
         parent->m_chainInertia.Add(joint->m_parentInertia);
     }
 
@@ -48,9 +48,9 @@ void phArticulatedBody::UpdateChainInertia() {
         phJoint* joint = Joint(i);
         phArticulatedLink* child = Link(i + 1);
         joint->m_parentInertia.SubtractFrom(Link(m_parentLink[i])->m_chainInertia);
-        phGuestVCall<19>(joint);
+        joint->UpdateParentFactor();
         alignas(16) phSpatialMatrix fromParent;
-        phGuestVCall<22>(joint, &fromParent);
+        joint->GetInertiaForChild(&fromParent);
         child->m_chainInertia.Add(fromParent);
     }
 
@@ -66,7 +66,7 @@ void phArticulatedBody::UpdateChainInertia() {
 static void PassResponseToRoot(phArticulatedBody* body, int link) {
     while (link > 0) {
         const int parent = body->m_parentLink[link - 1];
-        phGuestVCall<27>(body->Joint(link - 1), body->Link(link)->Response(), body->Link(parent)->Response());
+        body->Joint(link - 1)->PassMotionToParent(body->Link(link)->Response(), body->Link(parent)->Response());
         body->m_responseFlags[link] = 1;
         link = parent;
     }
@@ -77,7 +77,7 @@ static void PassResponseToOthers(phArticulatedBody* body) {
     for (int i = 1; i < body->m_linkCount; i++) {
         if (body->m_responseFlags[i] == 0) {
             const phArticulatedLink* parent = body->Link(body->m_parentLink[i - 1]);
-            phGuestVCall<28>(body->Joint(i - 1), parent->Response(), body->Link(i)->Response());
+            body->Joint(i - 1)->PassMotionToChild(parent->Response(), body->Link(i)->Response());
         }
     }
 }
@@ -129,8 +129,8 @@ void phArticulatedBody::UpdateJointResponse(int joint, const phVec4* impulse) {
     *parentResponse = phZeroMotion() - *parentResponse;
 
     alignas(16) phSpatialVector fromChild;
-    phGuestVCall<27>(target, childResponse, &fromChild);
-    phGuestVCall<29>(target, parentResponse, childResponse);
+    target->PassMotionToParent(childResponse, &fromChild);
+    target->AddMotionToChild(parentResponse, childResponse);
     *parentResponse = *parentResponse + fromChild;
 
     ClearResponseFlags(this);
@@ -141,7 +141,7 @@ void phArticulatedBody::UpdateJointResponse(int joint, const phVec4* impulse) {
     while (link > 0) {
         const int next = m_parentLink[link - 1];
         phSpatialVector* nextResponse = Link(next)->Response();
-        phGuestVCall<27>(Joint(link - 1), response, nextResponse);
+        Joint(link - 1)->PassMotionToParent(response, nextResponse);
         m_responseFlags[link] = 1;
         link = next;
         response = nextResponse;
@@ -251,7 +251,7 @@ void phArticulatedBody::ClearTestImpulses() {
 void phArticulatedBody::AddTestLimitImpulse(int joint, int dof, float impulse) {
     const int parent = m_parentLink[joint];
     alignas(16) phLinkForce force;
-    phGuestVCall<10>(Joint(joint), dof, &force);
+    Joint(joint)->GetLimitForce(dof, &force);
     force = force * -impulse;
     AddTestImpulse(parent, &force);
     force = phZeroForce() - force;
@@ -291,7 +291,7 @@ float phArticulatedBody::GetTestLimitSpeed(int joint, int dof) {
     const phSpatialVector& childChange = target->Child()->m_axisResponse[0];
     const phSpatialVector& parentChange = target->Parent()->m_axisResponse[0];
     alignas(16) phLinkForce force;
-    phGuestVCall<10>(target, dof, &force);
+    target->GetLimitForce(dof, &force);
     return phSpatialDot(childChange, force) - phSpatialDot(parentChange, force);
 }
 
@@ -327,7 +327,7 @@ void phArticulatedBody::PassTestImpulseUp(int link, int parent) {
     phSpatialVector* pending = &Link(link)->m_axisResponse[1];
     phArticulatedLink* target = Link(parent);
     alignas(16) phSpatialVector change;
-    phGuestVCall<27>(joint, pending, &change);
+    joint->PassMotionToParent(pending, &change);
     joint->m_motionToChild = joint->m_motionToChild + change;
     target->m_axisResponse[0] = target->m_axisResponse[0] + change;
     target->m_axisResponse[1] = target->m_axisResponse[1] + change;
@@ -350,7 +350,7 @@ void phArticulatedBody::PassTestImpulseDown(int link, int parent) {
     phArticulatedLink* target = Link(link);
     const phSpatialVector& total = Link(parent)->m_axisResponse[0];
     alignas(16) const phSpatialVector change = total - joint->m_motionToChild;
-    phGuestVCall<28>(joint, &change, &joint->m_motionToChild);
+    joint->PassMotionToChild(&change, &joint->m_motionToChild);
     target->m_axisResponse[0] = target->m_axisResponse[0] + joint->m_motionToChild;
     joint->m_motionToChild = total;
     m_responseFlags[link] |= PH_RESPONSE_VALID;
@@ -426,7 +426,7 @@ void phArticulatedBody::GetCrossAxisResponse(int link, const phVec4* offset, con
             otherLink = m_parentLink[otherLink - 1];
         } else {
             alignas(16) phSpatialVector passed;
-            phGuestVCall<27>(Joint(link - 1), &change, &passed);
+            Joint(link - 1)->PassMotionToParent(&change, &passed);
             change = passed;
             link = m_parentLink[link - 1];
         }
@@ -434,7 +434,7 @@ void phArticulatedBody::GetCrossAxisResponse(int link, const phVec4* offset, con
     while (m_pathLength > 0) {
         const int child = m_path[--m_pathLength];
         alignas(16) phSpatialVector passed;
-        phGuestVCall<28>(Joint(child - 1), &change, &passed);
+        Joint(child - 1)->PassMotionToChild(&change, &passed);
         change = passed;
     }
     *outChange = phCross3(change.m_angular, *otherOffset) + change.m_linear;

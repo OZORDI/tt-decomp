@@ -21,14 +21,10 @@
 
 #include <string.h>
 
-extern uint8_t lbl_825D4520[];               // @ 0x825D4520  type descriptor of rage::phInstBehavior
-extern uint8_t lbl_825D4544[];               // @ 0x825D4544  rage::phRope
 extern const float g_identityMatrix[16];     // @ 0x825CB800
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
 extern "C" void nop_8240E6D0(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
-void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
-                       int isReference);                                    // @ 0x82430978  __RTDynamicCast
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
@@ -97,12 +93,12 @@ void Matrix_FromEulersZYX(phMat44* matrix, const phVec4* eulers) {
 fragInst::fragInst() {
     m_flags = 0;
     m_pCacheEntry = 0;
-    m_links.m_pPrevious = 0;
-    m_links.m_pNext = 0;
     m_viewCentre.x = 0.0f;
     m_viewCentre.y = 0.0f;
     m_viewCentre.z = 0.0f;
     m_viewRadius = 0.0f;
+    snListNode_Init(&m_pType);
+    snListNode_Init(&m_pTypeStub);
     m_cacheKey = 0;
 
     const phMat44& identity = *reinterpret_cast<const phMat44*>(g_identityMatrix);
@@ -122,10 +118,6 @@ fragInst::fragInst() {
 fragInst::fragInst(const ResourceMap& map) : phInstBreakable(map) {
     m_flags = 0;
     m_pCacheEntry = 0;
-    snListNode_Init(&m_links.m_pPrevious);
-    snListNode_Init(&m_links.m_pNext);
-    m_links.m_pNext = 0;
-    m_links.m_pPrevious = 0;
     m_viewCentre.x = 0.0f;
     m_viewCentre.y = 0.0f;
     m_viewCentre.z = 0.0f;
@@ -278,10 +270,10 @@ bool fragInst::CanBreak(bool /*isHit*/) const {
 void fragInst::ApplyForce(const phVec4* force, const phVec4* position, int32_t part) {
     OnForce(force, position, part);
     if (m_pCacheEntry != 0) {
-        void* rope = phGuestPtr(phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state.m_pRope);
-        rope = rage_DynamicCast(rope, 0, lbl_825D4520, lbl_825D4544, 0);
-        if (rope != nullptr) {
-            static_cast<phRopeLayout*>(rope)->AddForce(force, position, part);
+        phInstBehavior* const behavior =
+            phGuestPtr<phInstBehavior>(phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state.m_pRope);
+        if (phRope* const rope = dynamic_cast<phRope*>(behavior)) {
+            rope->AddForce(force, position, part);
         }
     }
 }

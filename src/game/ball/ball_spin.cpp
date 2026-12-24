@@ -65,7 +65,7 @@ pongBallInstance* Ball() {
 }
 
 const gdBallPredictData* BallPrediction() {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 
 /** Angular speed of a ball with the full spin of the last shot. */

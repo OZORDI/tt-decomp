@@ -128,6 +128,11 @@ void phJoint3Dof::PlaceChild() {
                         phCross3(child->m_angVelocity, childArm);
 }
 
+/** phJoint3Dof::GetWorldAnchor @ 0x82126EA0 | slot 2, the same code as that of phJoint1Dof */
+void phJoint3Dof::GetWorldAnchor(phVec4* out) const {
+    *out = phToLocal(Child()->m_matrix, m_frames.m_childAnchor) + Child()->m_matrix.row[3];
+}
+
 /**
  * phJoint3Dof::UpdateAxes @ 0x82251618 | size: 0x2A4 (was phJoint_PreSyncState)
  * Recomputes the world frame, the swing angle and the three axes. Returns the angle.
@@ -264,7 +269,7 @@ bool phJoint3Dof::GetLimits(uint8_t* outSwingActive, float* outPastSwing, float*
                             phVec4* outSwingAxis, float* outSwingSpeed, uint8_t* outTwistActive,
                             int32_t* outTwistSide, float* outPastTwist, float* outPastSoftTwist,
                             phVec4* outTwistAxis, float* outTwistSpeed) {
-    const int count = phGuestVCall<3, int>(this);
+    const int count = CountActiveLimits();
     *outSwingAxis = m_swingAxis;
     *outSwingActive = m_swingLimitActive;
     *outTwistAxis = m_twistAxis;
@@ -440,7 +445,7 @@ void phJoint3Dof::ApplyLimitImpulse(int axis, float impulse) const {
 }
 
 /** phJoint3Dof::GetLimitSpeed @ 0x82252928 | size: 0x17C | slot 8 */
-void phJoint3Dof::GetLimitSpeed(int axis, float* outSpeed) const {
+void phJoint3Dof::GetLimitSpeed(int axis, float* outSpeed) {
     switch (axis) {
         case PH_JOINT_SWING:
             *outSpeed = RelativeSpeed(*this, m_swingAxis);
@@ -459,7 +464,7 @@ void phJoint3Dof::GetLimitSpeed(int axis, float* outSpeed) const {
 
 /** phJoint3Dof::GetLimitAxis @ 0x82252AA8 | size: 0xC0 | slot 9 */
 void phJoint3Dof::GetLimitAxis(int axis, phVec4* outAxis, phVec4* outPosition) const {
-    phGuestVCall<2>(const_cast<phJoint3Dof*>(this), outPosition);
+    GetWorldAnchor(outPosition);
     switch (axis) {
         case PH_JOINT_SWING:
             *outAxis = m_swingAxis;

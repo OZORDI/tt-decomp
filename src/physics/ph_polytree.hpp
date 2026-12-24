@@ -77,6 +77,29 @@ inline phVec4 phTree_ToLocal(const phMat44& matrix, const phVec4& point) {
 
 // ── Work space ──────────────────────────────────────────────────────────────
 
+/** An array that owns its memory. Each kind of tree has one that nothing uses. */
+template <class Tree> struct phPolytreeArray {
+    int32_t m_capacity;   // +0x00  0: the items are not owned
+    int32_t m_count;      // +0x04
+    void*   m_pItems;     // +0x08
+    int32_t m_unk0C;      // +0x0C
+    int32_t m_unk10;      // +0x10
+
+    phPolytreeArray() { Reset(); }
+    ~phPolytreeArray() { Reset(); }
+
+    /** The pointer stays. @ 0x8229A088, 0x822BB3B0 */
+    void Reset() {
+        if (m_capacity > 0) {
+            rage_free(m_pItems);
+        }
+        m_count = 0;
+        m_capacity = 0;
+        m_unk0C = 0;
+        m_unk10 = 0;
+    }
+};
+
 /** One set for each kind of tree. The addresses are those of the octree and of the quadtree. */
 template <class Tree> struct phPolytreeWork {
     // Tree that is loaded or searched.
@@ -112,9 +135,6 @@ template <class Tree> struct phPolytreeWork {
     inline static phVec4 walkMax[2] = {};                     // @ 0x8261A780, 0x8262F240
     inline static phVec4 walkStart = {};                      // @ 0x8261A730, 0x8262F280
     inline static phVec4 walkEnd = {};                        // @ 0x8261A7A0, 0x8262EF60
-
-    // Each kind also has an array that is cleared at the start and freed at the end of the program, by
-    // 0x8229A088 and 0x822BB3B0. Nothing else uses them, so they are left out. @ 0x8261A750, 0x8262F260
 
     // Statistics.
     inline static int32_t probeCount = 0;                     // @ 0x8271A7FC, 0x8271A80C

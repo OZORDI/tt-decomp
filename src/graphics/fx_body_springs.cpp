@@ -6,13 +6,12 @@
 #include "fx_body_springs.hpp"
 
 #include <cmath>
-#include <new>
 
+#include "physics/ph_bound_morph.hpp"
 #include "physics/ph_collider_math.hpp"
 #include "physics/ph_physics.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
-#include "physics/ph_bound_morph.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "game/camera/replay_data.hpp"
@@ -20,8 +19,7 @@
 extern gdReplayMgr* g_pReplayMgr;                                   // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                                    // @ 0x825CAEC0
 
-extern "C" void rage_free(void* memory);                            // @ 0x820C00C0
-extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x821A99B0
+extern bool Float_Approach(float* value, float target, float rate, float timeStep);     // @ 0x820C99B0
 
 namespace {
 
@@ -35,50 +33,17 @@ float Clamp(float value, float lower, float upper) {
     return phSelect(atLeast - upper, upper, atLeast);
 }
 
-/** Constructor of a pointer to a damped archetype in a resource. @ 0x82382B78 | size: 0x88 */
-void PlaceArchetype(const rage::ResourceMap& map, uint32_t* pointer) {
-    rage::Relocate(*pointer, map);
-    if (*pointer == 0) {
-        return;
-    }
-    new (phGuestPtr<void>(*pointer)) rage::phArchetypeDamp(map);
-}
-
-void PlaceCollider(const rage::ResourceMap& map, uint32_t* pointer) {
-    rage::Relocate(*pointer, map);
-    if (*pointer != 0) {
-        new (phGuestPtr<void>(*pointer)) rage::phCollider(map);
-    }
-}
-
 /** From where the attached instance is to where the spring wants it. */
 phVec4 WayToTarget(const rage::phSpringAninmatedAttachment& spring) {
-    return spring.m_target - phTransformPoint(spring.Inst()->m_matrix, spring.m_attachPoint);
+    return spring.m_target - phTransformPoint(spring.m_pInst->m_matrix, spring.m_attachPoint);
 }
 
 } // namespace
 
 // ── rage::phSpringAninmatedAttachment ───────────────────────────────────────
 
-/** phSpringAninmatedAttachment::PlaceResource @ 0x823824B0 | size: 0x98 (was ke_24B0) */
-rage::phSpringAninmatedAttachment* rage::phSpringAninmatedAttachment::PlaceResource(const ResourceMap& map) {
-    m_pVtable = 0x82065080;
-    rage::Relocate(m_pInst, map);
-    if (m_pInst != 0) {
-        new (Inst()) phInst(map);
-    }
-    m_pVtable = 0x8206AD20;
-    return this;
-}
-
-/** phSpringAninmatedAttachment::DeletingDestructor @ 0x82382560 | size: 0x48 (was phInstBehavior_vfn_0) */
-rage::phSpringAninmatedAttachment* rage::phSpringAninmatedAttachment::DeletingDestructor(uint32_t flags) {
-    m_pVtable = 0x82065080;
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
-}
+/** phSpringAninmatedAttachment::phSpringAninmatedAttachment @ 0x823824B0 | size: 0x98 (was ke_24B0) */
+rage::phSpringAninmatedAttachment::phSpringAninmatedAttachment(const ResourceMap& map) : phInstBehavior(map) {}
 
 /** phSpringAninmatedAttachment::Reset @ 0x82382548 | size: 0x14 */
 void rage::phSpringAninmatedAttachment::Reset() {
@@ -93,7 +58,7 @@ void rage::phSpringAninmatedAttachment::Reset() {
  */
 void rage::phSpringAninmatedAttachment::Update(float timeStep) {
     constexpr float kMinDistance = 1e-6f;
-    const phVec4 attachPoint = phTransformPoint(Inst()->m_matrix, m_attachPoint);
+    const phVec4 attachPoint = phTransformPoint(m_pInst->m_matrix, m_attachPoint);
     const phVec4 way = attachPoint - m_target;
     const float distance = sqrtf(phDot3(way, way));
     const phVec4 targetVelocity = phScale3(m_target - m_lastTarget, 1.0f / timeStep);
@@ -102,20 +67,20 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
         return;
     }
 
-    const uint16_t levelIndex = Inst()->m_levelIndex;
+    const uint16_t levelIndex = m_pInst->m_levelIndex;
     if (phLevel_GetState(phLevel_Current(), levelIndex) != PH_LEVEL_ACTIVE) {
         Simulator()->Activate(levelIndex, 0, 0, 0, 0);
     }
     const phVec4 direction = way * (1.0f / distance);
-    const float speed = phDot3(Simulator()->GetCollider(Inst()->m_levelIndex)->m_velocity - targetVelocity, direction);
+    const float speed = phDot3(Simulator()->GetCollider(m_pInst->m_levelIndex)->m_velocity - targetVelocity, direction);
 
     const float stretch = distance - m_restLength;
-    const float mass = Simulator()->GetCollider(Inst()->m_levelIndex)->m_mass;
+    const float mass = Simulator()->GetCollider(m_pInst->m_levelIndex)->m_mass;
     const float acceleration = m_stiffness / mass;
     const float newSpeed = -(acceleration * stretch * timeStep - speed)
         / ((acceleration * timeStep + m_damping / (mass * 2.0f)) * timeStep + 1.0f);
     const phVec4 impulse = direction * ((newSpeed - speed) * mass);
-    Simulator()->GetCollider(Inst()->m_levelIndex)->ApplyImpulse(&impulse, &attachPoint, 0, nullptr, nullptr);
+    Simulator()->GetCollider(m_pInst->m_levelIndex)->ApplyImpulse(&impulse, &attachPoint, 0, nullptr, nullptr);
 }
 
 // ── fxBoobSpring ────────────────────────────────────────────────────────────
@@ -124,52 +89,37 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
 void fxBoobSpring::Reset() {
     phVec4 position = m_target;
     position.y -= m_restLength;
-    Inst()->m_matrix.row[3] = position;
-    if (Inst()->m_levelIndex != rage::phInst::kNotInLevel) {
-        rage::phLevel_Current()->UpdateLocation(Inst()->m_levelIndex);
+    m_pInst->m_matrix.row[3] = position;
+    if (m_pInst->m_levelIndex != rage::phInst::kNotInLevel) {
+        rage::phLevel_Current()->UpdateLocation(m_pInst->m_levelIndex);
     }
     m_lastTarget = m_target;
-    if (Inst()->m_levelIndex != rage::phInst::kNotInLevel) {
+    if (m_pInst->m_levelIndex != rage::phInst::kNotInLevel) {
         // The original does not test for an instance without a collider either.
-        Simulator()->GetCollider(Inst()->m_levelIndex)->Reset();
+        Simulator()->GetCollider(m_pInst->m_levelIndex)->Reset();
     }
 }
 
 // ── fxBoobs ─────────────────────────────────────────────────────────────────
 
-/** fxBoobs::PlaceResource @ 0x82382630 | size: 0x1A4 (was game_2630) */
-fxBoobs* fxBoobs::PlaceResource(const rage::ResourceMap& map) {
-    m_pVtable = 0x8206AD80;
-    rage::Relocate(m_pSpring, map);
-    if (m_pSpring != 0) {
-        fxBoobSpring* const spring = phGuestPtr<fxBoobSpring>(m_pSpring);
-        spring->PlaceResource(map);
-        spring->m_pVtable = 0x8206AD50;
-    }
-    PlaceCollider(map, &m_pCollider);
-    PlaceArchetype(map, &m_pArchetype);
+/** fxBoobs::fxBoobs @ 0x82382630 | size: 0x1A4 (was game_2630) */
+fxBoobs::fxBoobs(const rage::ResourceMap& map) {
+    rage::RelocateObject(m_pSpring, map);
+    rage::RelocateObject(m_pCollider, map);
+    rage::RelocateObject(m_pArchetype, map);    // a function of its own, 0x82382B78, in the original
     rage::Relocate(m_pMesh, map);
     rage::Relocate(m_unk3C, map);
     rage::Relocate(m_unk48, map);
     rage::Relocate(m_pBoneMatrix, map);
-    return this;
 }
 
-/** fxBoobs::DeletingDestructor @ 0x823825A8 | size: 0x84 (was fxBoobs_vfn_0) */
-fxBoobs* fxBoobs::DeletingDestructor(uint32_t flags) {
-    m_pVtable = 0x8206AD80;
-    if (m_pSpring != 0) {
-        phGuestVCall<0>(phGuestPtr<void>(m_pSpring), 1);
-    }
-    m_pVtable = 0x820276C4;
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
+/** fxBoobs::~fxBoobs @ 0x823825A8 | size: 0x84 */
+fxBoobs::~fxBoobs() {
+    delete m_pSpring;
 }
 
 float* fxBoobs::Weights() const {
-    return phGuestPtr<float>(phGuestPtr<const phMorphGeometry>(m_pMesh)->m_pWeights);
+    return phGuestPtr<float>(m_pMesh->m_pWeights);
 }
 
 /** fxBoobs::Reset @ 0x82382AE8 | size: 0x90 (was game_2AE8) */
@@ -178,14 +128,14 @@ void fxBoobs::Reset() {
         Weights()[i] = 0.25f;
     }
     Weights()[4] = 0.0f;
-    phGuestVCall<1>(phGuestPtr<void>(m_pSpring));
-    m_isReset = 0;
+    m_pSpring->Reset();
+    m_isReset = false;
 }
 
 /** fxBoobs::Update @ 0x823827D8 | size: 0x30C (was game_27D8) */
 void fxBoobs::Update() {
-    const phMat44& bone = *phGuestPtr<phMat44>(m_pBoneMatrix);
-    fxBoobSpring* const spring = phGuestPtr<fxBoobSpring>(m_pSpring);
+    const phMat44& bone = *m_pBoneMatrix;
+    fxBoobSpring* const spring = m_pSpring;
     spring->m_target = bone.row[3] + phRotate(bone, m_offset);
     if (m_isReset) {
         Reset();
@@ -206,82 +156,41 @@ void fxBoobs::Update() {
     Weights()[2] = (0.25f - m_shift.y * 0.25f) * rest;
     Weights()[3] = (0.25f - m_shift.x * 0.25f) * rest;
     Weights()[4] = backWeight;
-    phGuestPtr<phMorphGeometry>(m_pMesh)->Update();
+    m_pMesh->Update();
 }
 
 // ── fxBoneSpringAnimSpring ──────────────────────────────────────────────────
 
-/** fxBoneSpringAnimSpring::PlaceResource @ 0x82383428 | size: 0x29C (was crAnimDofFloat_3428_w) */
-fxBoneSpringAnimSpring* fxBoneSpringAnimSpring::PlaceResource(const rage::ResourceMap& map) {
-    phSpringAninmatedAttachment::PlaceResource(map);
-    m_pVtable = 0x8206ADD4;
-    rage::Relocate(m_ownFrames.m_pData, map);
-    rage::Relocate(m_frames.m_pData, map);
-    rage::Relocate(m_weights.m_pData, map);
-    rage::Relocate(m_poses.m_pData, map);
-    new (&m_pose) AnimFrame(map);
-    PlaceCollider(map, &m_pCollider);
-    PlaceArchetype(map, &m_pArchetype);
+/** fxBoneSpringAnimSpring::fxBoneSpringAnimSpring @ 0x82383428 | size: 0x29C (was crAnimDofFloat_3428_w) */
+fxBoneSpringAnimSpring::fxBoneSpringAnimSpring(const rage::ResourceMap& map)
+    : fxBoobSpring(map), m_ownFrames(map), m_frames(map), m_weights(map), m_poses(map), m_pose(map) {
+    rage::RelocateObject(m_pCollider, map);
+    rage::RelocateObject(m_pArchetype, map);
     rage::Relocate(m_unk58, map);
     rage::Relocate(m_unk5C, map);
     rage::Relocate(m_pBoneMatrix, map);
     rage::Relocate(m_unkE0, map);
-    for (int i = 0; i < m_ownFrames.m_count; ++i) {
-        uint32_t& frame = m_frames[i];
-        rage::Relocate(frame, map);
-        if (frame != 0) {
-            new (phGuestPtr<void>(frame)) AnimFrame(map);
-        }
+    for (int i = 0; i < m_ownFrames.GetCount(); ++i) {
+        rage::RelocateObject(m_frames[i], map);
     }
-    return this;
 }
 
-/** fxBoneSpringAnimSpring::Destruct @ 0x82383738 | size: 0x178 (was atSingleton_3738_h) */
-void fxBoneSpringAnimSpring::Destruct() {
-    m_pVtable = 0x8206ADD4;
-    if (m_ownFrames.m_pData != 0) {
-        // delete[]: the number of frames is in front of them.
-        uint32_t* const frames = phGuestPtr<uint32_t>(m_ownFrames.m_pData);
-        if (frames[-1] != 0) {
-            phGuestVCall<0>(frames, 3);
-        } else {
-            rage_free(frames - 1);
-        }
-    }
-    m_ownFrames = {};
-    rage_free(phGuestPtr<void>(m_frames.m_pData));
-    m_frames = {};
-    rage_free(phGuestPtr<void>(m_weights.m_pData));
-    m_weights = {};
-    rage_free(phGuestPtr<void>(m_poses.m_pData));
-    m_poses = {};
-
-    m_pose.m_pVtable = 0x8204FCBC;
-    AnimFrame_Clear(reinterpret_cast<AnimFrame*>(&m_pose));
-    if (m_pose.m_dofs.m_capacity != 0) {
-        rage_free(phGuestPtr<void>(m_pose.m_dofs.m_pData));
-    }
-    m_pVtable = 0x82065080;
-}
-
-/** fxBoneSpringAnimSpring::DeletingDestructor @ 0x823836C8 | size: 0x50 (was fxBoneSpringAnimSpring_vfn_0) */
-fxBoneSpringAnimSpring* fxBoneSpringAnimSpring::DeletingDestructor(uint32_t flags) {
-    Destruct();
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
+/** fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring @ 0x82383738 | size: 0x178 (was atSingleton_3738_h) */
+fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring() {
+    m_ownFrames.Reset();
+    m_frames.Reset();
+    m_weights.Reset();
+    m_poses.Reset();
 }
 
 /** fxBoneSpringAnimSpring::Update @ 0x82383BF8 | size: 0x5C (was fxBoneSpringAnimSpring_vfn_5) */
 void fxBoneSpringAnimSpring::Update(float timeStep) {
     constexpr int kLinearV = 1;     // damping in proportion to the speed
-    rage::phArchetypeDamp* const archetype = phGuestPtr<rage::phArchetypeDamp>(m_pArchetype);
-    float* const damping = archetype->m_damping[kLinearV];
-    if (damping[0] != m_unkD0) {
-        archetype->m_dampingEnabled[kLinearV] = 1;
+    float* const damping = m_pArchetype->m_damping[kLinearV];
+    if (damping[0] != m_dampingLinearV) {
+        m_pArchetype->m_dampingEnabled[kLinearV] = 1;
         for (int i = 0; i < 3; ++i) {
-            damping[i] = m_unkD0;
+            damping[i] = m_dampingLinearV;
         }
     }
     phSpringAninmatedAttachment::Update(timeStep);
@@ -289,42 +198,26 @@ void fxBoneSpringAnimSpring::Update(float timeStep) {
 
 // ── fxBoneSpringAnim ────────────────────────────────────────────────────────
 
-/** fxBoneSpringAnim::PlaceResource @ 0x82383A70 | size: 0x104 (was crAnimDofFloat_3A70_w) */
-fxBoneSpringAnim* fxBoneSpringAnim::PlaceResource(const rage::ResourceMap& map) {
-    m_pVtable = 0x8206ADC8;
-    rage::Relocate(m_pSprings, map);
+/** fxBoneSpringAnim::fxBoneSpringAnim @ 0x82383A70 | size: 0x104 (was crAnimDofFloat_3A70_w) */
+fxBoneSpringAnim::fxBoneSpringAnim(const rage::ResourceMap& map) : m_springs(map) {
     rage::Relocate(m_pSkeleton, map);
-    for (int i = 0; i < m_springCount; ++i) {
-        uint32_t& spring = phGuestPtr<uint32_t>(m_pSprings)[i];
-        rage::Relocate(spring, map);
-        if (spring != 0) {
-            phGuestPtr<fxBoneSpringAnimSpring>(spring)->PlaceResource(map);
-        }
+    for (fxBoneSpringAnimSpring*& spring : m_springs) {
+        rage::RelocateObject(spring, map);
     }
-    return this;
 }
 
-/** fxBoneSpringAnim::DeletingDestructor @ 0x823839E0 | size: 0x90 (was fxBoneSpringAnim_vfn_0). The springs stay. */
-fxBoneSpringAnim* fxBoneSpringAnim::DeletingDestructor(uint32_t flags) {
-    m_pVtable = 0x8206ADC8;
-    rage_free(phGuestPtr<void>(m_pSprings));
-    m_pSprings       = 0;
-    m_springCount    = 0;
-    m_springCapacity = 0;
-    m_pVtable = 0x820276C4;
-    if (flags & 1) {
-        rage_free(this);
-    }
-    return this;
+/** fxBoneSpringAnim::~fxBoneSpringAnim @ 0x823839E0 | size: 0x90. The springs stay. */
+fxBoneSpringAnim::~fxBoneSpringAnim() {
+    m_springs.Reset();
 }
 
 /** fxBoneSpringAnim::AddToSimulator @ 0x82383B78 | size: 0x7C (was game_3B78) */
 void fxBoneSpringAnim::AddToSimulator() {
-    for (int i = 0; i < m_springCount; ++i) {
+    for (fxBoneSpringAnimSpring* spring : m_springs) {
         rage::phSimulator* const simulator = Simulator();
-        phGuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = phGuestAddress(Spring(i));
+        phGuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = phGuestAddress(spring);
         ++simulator->m_entryCount;
-        simulator->AddCollider(phGuestPtr<rage::phCollider>(Spring(i)->m_pCollider));
+        simulator->AddCollider(spring->m_pCollider);
     }
 }
 
@@ -336,10 +229,10 @@ void fxBoneSpringAnim::Reset() {
     m_amount   = 0.0f;
     m_reached  = 0;
     m_section  = 0;
-    for (int i = 0; i < m_springCount; ++i) {
-        phGuestVCall<1>(Spring(i));
+    for (fxBoneSpringAnimSpring* spring : m_springs) {
+        spring->Reset();
     }
-    m_isReset = 0;
+    m_isReset = false;
 }
 
 /**
@@ -375,10 +268,10 @@ float fxBoneSpringAnim::SetAxisWeights(fxBoneSpringAnimSpring* spring, float shi
 
 /** Mixes the poses of a spring into the pose of the skeleton. */
 void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
-    const phMat44& bone = *phGuestPtr<phMat44>(spring->m_pBoneMatrix);
+    const phMat44& bone = *spring->m_pBoneMatrix;
     spring->m_target = bone.row[3] + phRotate(bone, spring->m_offset);
     if (m_isReset) {
-        phGuestVCall<1>(spring);
+        spring->Reset();
     }
 
     phVec4 way = WayToTarget(*spring);
@@ -403,18 +296,15 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     }
     const float rest = 1.0f - sum >= 0.0f ? 1.0f - sum : 0.0f;
     spring->m_weights[spring->m_poses[spring->REST]] = rest * GetAmount();
-    AnimFrame_BlendMany(reinterpret_cast<AnimFrame*>(&spring->m_pose),
-                        reinterpret_cast<const AnimArray<AnimFrame*>&>(spring->m_frames), nullptr, nullptr,
-                        reinterpret_cast<const AnimArray<float>&>(spring->m_weights), 1, AnimDof_BlendCallback, 0);
+    AnimFrame_BlendMany(&spring->m_pose, spring->m_frames, nullptr, nullptr, spring->m_weights, 1, AnimDof_BlendCallback, 0);
 
-    AnimSkeleton* const skeleton = phGuestPtr<AnimSkeleton>(m_pSkeleton);
-    const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(skeleton);
+    const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(m_pSkeleton);
     // The number of dofs is read once, the array for every dof.
     const int dofCount = spring->m_pose.m_dofs.m_count;
     for (int i = 0; i < dofCount; ++i) {
-        apply(phGuestPtr<AnimDof>(spring->m_pose.m_dofs[i]), 0.0f, skeleton);
+        apply(spring->m_pose.m_dofs[i], 0.0f, m_pSkeleton);
     }
-    AnimSkeleton_CalcBoneMatrices(skeleton);
+    AnimSkeleton_CalcBoneMatrices(m_pSkeleton);
 }
 
 /** fxBoneSpringAnim::Update @ 0x82383C58 | size: 0x7DC (was LocomotionStateAnim_3C58_g). Does nothing in a replay. */
@@ -427,16 +317,15 @@ void fxBoneSpringAnim::Update() {
         return;
     }
 
-    AnimSkeleton* const skeleton = phGuestPtr<AnimSkeleton>(m_pSkeleton);
-    for (int i = 0; i < m_springCount; ++i) {
-        const auto& dofs = Spring(i)->m_pose.m_dofs;
+    for (const fxBoneSpringAnimSpring* spring : m_springs) {
+        const auto& dofs = spring->m_pose.m_dofs;
         const int dofCount = dofs.m_count;
-        for (int j = 0; j < dofCount; ++j) {
-            AnimSkeleton_ReadDof(phGuestPtr<AnimDof>(dofs[j]), 0.0f, skeleton);
+        for (int i = 0; i < dofCount; ++i) {
+            AnimSkeleton_ReadDof(dofs[i], 0.0f, m_pSkeleton);
         }
     }
-    for (int i = 0; i < m_springCount; ++i) {
-        UpdateSpring(Spring(i));
+    for (fxBoneSpringAnimSpring* spring : m_springs) {
+        UpdateSpring(spring);
     }
-    m_isReset = 0;
+    m_isReset = false;
 }

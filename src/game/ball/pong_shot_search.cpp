@@ -211,7 +211,7 @@ bool pongShot::RateFault(pongShotCandidate* candidate) const {
             candidate->m_score = net + 2.0f;
         }
     }
-    return peak <= 2.5f;
+    return !(peak > 2.5f);
 }
 
 /** pongShot::InsertServe @ 0x82285E98 | size: 0x11C */
