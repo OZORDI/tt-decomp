@@ -861,7 +861,8 @@ float Angle_ClampToRangeSteady(float angle, float low, float high, float last, f
 }
 
 /** Eulers_Clamp @ 0x82137FD8 (was LocomotionStateAnim_7FD8_w) | size: 0x138 */
-void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last, float tolerance) {
+void Eulers_Clamp(float* eulers, const float* low, const float* high, const float* last) {
+    const float kSteadyAngle = 0.174532935f;  // 10 degrees; Angle_ClampToRangeSteady does not use it
     const float kPoleMargin = 0.0872664675f;  // 5 degrees
 
     for (int axis = 0; axis < 3; axis++) {
@@ -872,7 +873,7 @@ void Eulers_Clamp(float* eulers, const float* low, const float* high, const floa
         }
     }
     for (int axis = 0; axis < 3; axis++) {
-        eulers[axis] = Angle_ClampToRangeSteady(eulers[axis], low[axis], high[axis], last[axis], tolerance);
+        eulers[axis] = Angle_ClampToRangeSteady(eulers[axis], low[axis], high[axis], last[axis], kSteadyAngle);
     }
 }
 
