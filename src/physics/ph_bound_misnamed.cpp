@@ -160,9 +160,8 @@ extern pongTableDims* g_pTableDims;     // @ 0x8271A304
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 
 /**
- * 1 or -1: the sign of `value` if the camera is on the side of positive z, else the
- * opposite sign.
- * Zero gives -1. @ 0x8216BB88 | size: 0x5C (was CheckValueSign)
+ * 1 or -1: the sign of `value` if the camera is on the side of positive z, else
+ * the opposite sign. Zero gives -1. @ 0x8216BB88 | size: 0x5C (was CheckValueSign)
  */
 int Value_GetSide(const float* value) {
     const bool isCameraPosZ = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
