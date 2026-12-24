@@ -20,7 +20,7 @@
  * rage::atSingleton<gdStatsMgr>, object at *0x8271A324, 0x148 bytes
  * [vtable @ 0x82041660, segment @ 0x82041670, list @ 0x82041688]
  */
-class gdStatsMgr final : public pongMessageSink, public mcFileSegment, public hudListSource {
+class gdStatsMgr : public pongMessageSink, public mcFileSegment, public hudListSource {
 public:
     enum { kControllerCount = 4, kPlayerCount = 2 };
 
