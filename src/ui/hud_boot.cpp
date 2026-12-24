@@ -43,7 +43,7 @@ void RunBootMovieFrame(hudFlashBase* screen, const BootMovie& movie) {
 
 /** hudBoot::hudBoot @ 0x82306898 | size: 0xEC */
 hudBoot::hudBoot() : m_pContextCopy(nullptr) {
-    m_pMovieInfo = new FlashMovieInfo("legals", 200, 0x1400);
+    SetMovie("legals", 200, 200, 200, 200, 0x1400);
     m_sortKey = 1.0f;
 }
 

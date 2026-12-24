@@ -29,8 +29,7 @@ hudList::hudList() {
     m_bLoadTexts = true;
     m_bCanScrollUp = false;
     m_bCanScrollDown = false;
-    m_pMovieInfo = new FlashMovieInfo("list", 400, 0x1400);
-    m_pMovieInfo->m_objectCount = 1000;
+    SetMovie("list", 400, 400, 400, 1000, 0x1400);
     m_unk50 = 200.0f;
     m_sortKey = 1.0f;
 }

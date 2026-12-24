@@ -38,9 +38,23 @@ public:
 
     // The movie keeps pointers to these texts.
     char m_name[0x20];                      // +0x68
-    char m_labels[12][0x20];                // +0x88
+    char m_confirmLabel[0x20];              // +0x88
+    char m_backLabel[0x20];                 // +0xA8
+    char m_clothesLabel[0x20];              // +0xC8
+    char m_controlsLabel[0x20];             // +0xE8
+    char m_rotateLabel[0x20];               // +0x108
+    char m_panLabel[0x20];                  // +0x128
+    char m_zoomInLabel[0x20];               // +0x148
+    char m_zoomOutLabel[0x20];              // +0x168
+    char m_spinLabel[0x20];                 // +0x188
+    char m_speedLabel[0x20];                // +0x1A8
+    char m_powerLabel[0x20];                // +0x1C8
+    char m_accuracyLabel[0x20];             // +0x1E8
     char m_loadingText[0x100];              // +0x208
-    char m_factLabels[4][0x20];             // +0x308
+    char m_bornLabel[0x20];                 // +0x308
+    char m_ageLabel[0x20];                  // +0x328
+    char m_heightLabel[0x20];               // +0x348
+    char m_weightLabel[0x20];               // +0x368
     char m_strengths[0x100];                // +0x388
     char m_born[0x20];                      // +0x488
     char m_age[0x20];                       // +0x4A8
@@ -49,4 +63,10 @@ public:
 
 private:
     void LoadLabels();                      // @ 0x82321190
+
+    /** Gives a text of the string table to a variable of the movie. */
+    template <size_t Size> void LoadLabel(const char* stringId, const char* variable, char (&text)[Size]) {
+        CopyLocalizedText(stringId, text, Size);
+        GetFlashContext()->SetString(variable, text);
+    }
 };

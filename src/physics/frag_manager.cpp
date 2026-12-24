@@ -22,7 +22,6 @@ fragManager::fragManager(phFunctor onNewInst, phFunctor onAdd, phFunctor onRemov
       m_bNothingBreaks(false), m_unk309(false), m_onNewInst(onNewInst), m_onAdd(onAdd), m_onRemove(onRemove),
       m_onMove(onMove), m_onConstruct(onConstruct), m_onDestruct(onDestruct), m_unk37C(unk37C),
       m_findClass(findClass) {
-    spdShaft_Constructor(&m_view);
     m_onBreak = phMakeFunctor(&OnBreak);
     g_creatureManager = this;
 

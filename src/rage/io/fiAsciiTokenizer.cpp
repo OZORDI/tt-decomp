@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Reads and writes the engine's text formats (tuning files, archetypes, skeletons)
- * through a fiStreamBuf. The character-level scanner is fiAsciiTokenizerState::ReadToken;
- * this file holds the typed readers and the writer. All 38 vtable slots are here.
+ * through a fiStreamBuf. Here are the typed readers and the writer; GetToken is in
+ * fiAsciiTokenizerState.cpp.
  */
 
 #include "rage/fiAsciiTokenizer.hpp"
@@ -41,20 +41,11 @@ bool IsBlank(int character) {
 // Token access
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** GetToken @ 0x822E5550 — the scanner itself is in fiAsciiTokenizerState. */
-int fiAsciiTokenizer::GetToken(char* out, int outSize) {
-    return reinterpret_cast<fiAsciiTokenizerState*>(this)->ReadToken(out, outSize);
-}
-
 /** fiAsciiTokenizer::SkipLine @ 0x822E5C00 | size: 0xC8 */
 void fiAsciiTokenizer::SkipLine() {
     int character;
     do {
-        character = m_pushbackCount != 0 ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
-                                         : fiStreamBuf_ReadByte(m_pStream);
-        if (character == '\n') {
-            ++m_lineNumber;
-        }
+        character = ReadChar();
     } while (character != '\n' && character != -1);
 }
 
@@ -78,11 +69,8 @@ int fiAsciiTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool s
     int length = 0;
     bool isAtStart = true;
     while (length < outSize - 1) {
-        const int character = m_pushbackCount != 0
-            ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
-            : fiStreamBuf_ReadByte(m_pStream);
+        const int character = ReadChar();
         if (character == '\n') {
-            ++m_lineNumber;
             break;
         }
         if (character == -1) {
@@ -92,7 +80,7 @@ int fiAsciiTokenizer::ReadLine(char* out, int outSize, int /*delimiter*/, bool s
             break;
         }
         if (character == ';') {
-            reinterpret_cast<fiAsciiTokenizerState*>(this)->SkipComment();
+            SkipComment();
         }
         if (skipsBlanks && isAtStart && IsBlank(character)) {
             continue;

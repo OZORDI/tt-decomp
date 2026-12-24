@@ -162,7 +162,6 @@ set(SOURCES
     src/rage/memory/holder.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
-    src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
     src/rage/io/fiBinTokenizer.cpp
     src/rage/io/parFileIO.cpp

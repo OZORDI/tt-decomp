@@ -183,9 +183,8 @@ void FinishBound(fragTypeLayout* type, const grcResourceMap* map) {
     if (mass != 0.0f) {
         archetype->m_invMass = 1.0f / mass;
     }
-    alignas(16) phVec4 inertia;
-    phGuestPtr<const phBoundComposite>(archetype->m_pBound)->SumInertia(
-        &inertia, 0.0f, nullptr, phGuestPtr<const phVec4>(type->m_pPristineInertias));
+    alignas(16) const phVec4 inertia = phGuestPtr<const phBoundComposite>(archetype->m_pBound)->SumInertia(
+        0.0f, nullptr, phGuestPtr<const phVec4>(type->m_pPristineInertias));
     archetype->SetAngInertia(&inertia.x);
 }
 
