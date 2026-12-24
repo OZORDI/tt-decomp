@@ -33,22 +33,6 @@ extern rage::swfCONTEXT* g_pSwfContext;                                         
 extern rage::swfFILE* g_pSwfFile;                                               // @ 0x82602838
 
 // ─────────────────────────────────────────────────────────────────────────────
-// FlashMovieInfo
-// ─────────────────────────────────────────────────────────────────────────────
-
-// Every screen's constructor expands this inline; the four pool counts are
-// always equal.
-FlashMovieInfo::FlashMovieInfo(const char* name, int32_t poolCount, int32_t stringBytes)
-    : m_instanceCount(poolCount),
-      m_eventCount(poolCount),
-      m_symbolCount(poolCount),
-      m_objectCount(poolCount),
-      m_stringBytes(stringBytes),
-      m_bWrapTextures(false) {
-    m_name.Set(name);
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 // hudFlashBase
 // ─────────────────────────────────────────────────────────────────────────────
 

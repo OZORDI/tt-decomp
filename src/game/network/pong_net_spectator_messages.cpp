@@ -7,6 +7,7 @@
  */
 #include <cmath>
 
+#include "game/match/pong_message_ids.hpp"
 #include "game/match/spectator_match.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_data_transfer.hpp"
@@ -26,10 +27,6 @@ using pongnet::PooledMessage;
 using rage::netBitBuffer;
 
 namespace {
-
-// Game events
-constexpr int kPeerLost = 0x3822;         // first argument: the connection was lost, second: by forfeit
-constexpr int kMatchDataReceived = 0x383A;
 
 constexpr float kMillisecond = 0.001f;        // @ 0x8202D168
 constexpr float kHalfMillisecond = 0.0005f;   // @ 0x8202D064, one way of a round trip in milliseconds
@@ -302,7 +299,7 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
     auto* const logic = static_cast<gmLogicSpectator*>(m_pGameLogic);
     if (logic->m_pClient != nullptr) {
         const int32_t kind = logic->m_pClient->m_matchDataKind;
-        pongnet::PostEvent(kMatchDataReceived, pongnet::kEvent40);
+        pongnet::PostEvent(msgNet::kSetSpectatorPlayerSides, pongnet::kEvent40);
         if (kind == kWithPlaces) {
             logic->ChooseServer();
         }
@@ -383,7 +380,7 @@ void SpectatorNetworkClient::OnConnectionClosed(int connection) {
     }
     ResetPeerConnection(true, true);
     nop_8240E6D0("MRB- #2 msgNet::kOpponentDropSpectatorMode, winner=%d forfeit=%d", 1, 1);
-    PostGameMessagef(kPeerLost, pongnet::EventTargetUnlessState8(), "ii", 1, 1);
+    PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::EventTargetUnlessState8(), "ii", 1, 1);
 }
 
 /** Messages about connections. True if it is one of them. */
@@ -396,7 +393,7 @@ bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, n
         ResetPeerConnection(true, message->m_unk08);
         const int viaForfeit = message->m_unk08 ? 1 : 0;
         nop_8240E6D0("MRB- msgNet::kOpponentDropSpectatorMode winner=%d forfeit=%d", 0, viaForfeit);
-        PostGameMessagef(kPeerLost, pongnet::EventTargetUnlessState8(), "ii", 0, viaForfeit);
+        PostGameMessagef(msgNet::kOpponentDropSpectatorMode, pongnet::EventTargetUnlessState8(), "ii", 0, viaForfeit);
     } else {
         return false;
     }

@@ -149,7 +149,7 @@ template class PooledNetMessage<ServeLetMessage, PongNetMessage, 2>;
 // 0x825D1224, 0x823C1080, 0x823C3878, 0x823B9820
 template class PooledNetMessage<ExitPostGameMessage, PongNetMessage, 2>;
 // 0x823B98E8, 0x823B99C8, 0x823B99D8
-// 0x8207025C, 0x823C51C0, inlined, 0x823B99E8
+// 0x8207025C, 0x823C51C0, inlined, inlined
 // 0x825D123C, 0x823C1160, 0x823C1230, 0x823B9950
 template class PooledNetMessage<SwingStartedMessage, PongNetMessage, 20>;
 // 0x823BA508, 0x823BA5D0, 0x823BA5E0
@@ -253,7 +253,7 @@ template class PooledNetMessage<MatchDataSyncMessage, PongNetMessage, 2>;
 // 0x825D1494, 0x823C2CC8, 0x823C2D20, 0x823BCB00
 template class PooledNetMessage<MatchDataSyncResponseMessage, PongNetMessage, 2>;
 // 0x823BCD78, 0x823BCE58, 0x823BCE68
-// 0x82070464, 0x823C5D50, inlined, 0x823C7F80
+// 0x82070464, 0x823C5D50, inlined, inlined
 // 0x825D14AC, 0x823C2D88, 0x823C2E58, 0x823BCDE0
 template class PooledNetMessage<MatchScoreMessage, PongNetMessage, 5>;
 // 0x823BCF28, 0x823BCFF0, 0x823BD000
@@ -341,6 +341,6 @@ template class PooledNetMessage<StartLobbyCountdownMessage, PongNetMessage, 1>;
 // 0x825D16A4, 0x823C43F8, 0x823C4330, 0x823BF710
 template class PooledNetMessage<CancelLobbyCountdownMessage, PongNetMessage, 1>;
 // 0x823BF7D8, 0x823BF8B8, 0x823BF8C8
-// 0x8207061C, 0x823C6728, 0x823C44D0, 0x823B35E0
+// 0x8207061C, 0x823C6728, 0x823C44D0, inlined
 // 0x825D16BC, 0x823C4548, 0x823C4630, 0x823BF840
 template class PooledNetMessage<PlayerCacheMessage, PongNetMessage, 1>;

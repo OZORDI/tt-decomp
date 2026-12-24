@@ -7,6 +7,13 @@
 
 #include <cstring>
 
+/** atString::atString @ 0x82162C68 | size: 0x70 */
+atString::atString(const char* text) {
+    if (text != nullptr) {
+        Append(text, static_cast<int>(strlen(text)));
+    }
+}
+
 /** atString::Set @ 0x8224D370 | size: 0x68 */
 void atString::Set(const char* text) {
     m_length = 0;

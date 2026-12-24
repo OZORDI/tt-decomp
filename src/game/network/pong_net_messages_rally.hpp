@@ -259,13 +259,14 @@ static_assert(sizeof(void*) != 4 || sizeof(netSwingPlan) == 0x150, "wrong netSwi
 
 /**
  * SwingStartedMessage — vtable @ 0x8206F4D8. Start of a swing of the sending player.
- * Constructor @ 0x823B99E8, destructor @ 0x823B9AB8, body @ 0x823B9B08.
+ * Destructor @ 0x823B9AB8, body @ 0x823B9B08.
  */
 class SwingStartedMessage final
     : public PooledNetMessage<SwingStartedMessage, PongNetMessage, 20> {
 public:
     static constexpr const char* kTypeName = "SwingStartedMessage";
 
+    SwingStartedMessage();                  // @ 0x823B99E8
     void Read(Buffer& buffer) override;     // @ 0x823B9EA8
     void Write(Buffer& buffer) override;    // @ 0x823BA018
     void Use() override;                    // @ 0x823BA118

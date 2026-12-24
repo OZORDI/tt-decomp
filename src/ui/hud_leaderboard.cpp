@@ -191,9 +191,7 @@ hudLeaderboard::hudLeaderboard() {
     m_columnCount = 0;
     m_filter = FILTER_WORLD;
 
-    m_pMovieInfo = new FlashMovieInfo("leaderboard", 2000, 0x1400);
-    m_pMovieInfo->m_eventCount = 1000;
-    m_pMovieInfo->m_objectCount = 1000;
+    SetMovie("leaderboard", 2000, 1000, 2000, 1000, 0x1400);
     m_sortKey = 1.0f;
 
     m_screenTitle[0] = '\0';
