@@ -52,6 +52,8 @@ set(SOURCES
     src/platform/fxl.cpp
     src/platform/movies.cpp
     src/platform/resource_files.cpp
+    src/platform/stand_in_objects.cpp
+    src/platform/host_ball_test.cpp
     src/platform/audio.cpp
     src/platform/system.c
 
@@ -160,7 +162,6 @@ set(SOURCES
     src/rage/memory/holder.cpp
     src/rage/memory/operator_new.cpp
     src/rage/memory/string_duplicate.cpp
-    src/rage/io/rage_stream_manager.cpp
     src/rage/io/fiAsciiTokenizer.cpp
     src/rage/io/fiBinTokenizer.cpp
     src/rage/io/parFileIO.cpp

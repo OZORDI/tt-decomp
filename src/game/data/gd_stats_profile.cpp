@@ -17,37 +17,29 @@ rage::parStructure* g_pStatsProfileNamedGroupStructure = nullptr;   // @ 0x82606
 
 namespace {
 
-const char kNamedGroupName[] = "gdStatsProfileNamedGroup";
-const char kGroupName[] = "gdStatsProfileGroup";
-
 // gdStatsProfileNamedGroup
-rage::parMemberStringData s_nameMember =
-    rage::parStringMember("Name", offsetof(gdStatsProfileNamedGroup, m_name), 0x20);
-rage::parMemberSimpleData s_namedInt = rage::parSimpleMember("Item", 0, rage::PAR_MEMBER_INT);
-rage::parMemberArrayData s_namedInts =
-    rage::parArrayMember<int32_t>("Ints", offsetof(gdStatsProfileNamedGroup, m_ints), &s_namedInt);
-rage::parMemberSimpleData s_namedFloat = rage::parSimpleMember("Item", 0, rage::PAR_MEMBER_FLOAT);
-rage::parMemberArrayData s_namedFloats =
-    rage::parArrayMember<float>("Floats", offsetof(gdStatsProfileNamedGroup, m_floats), &s_namedFloat);
-rage::parMemberData* const s_namedGroupMembers[] = {&s_nameMember, &s_namedInts, &s_namedFloats, nullptr};
+rage::parMemberStringData s_nameMember = rage::parStringMember("Name", 0x20);                       // @ 0x825C6254
+rage::parMemberSimpleData s_namedInt = rage::parSimpleMember("Item", rage::PAR_MEMBER_INT);         // @ 0x825C6264
+rage::parMemberArrayData s_namedInts = rage::parArrayMember<int32_t>("Ints", &s_namedInt);          // @ 0x825CB488
+rage::parMemberSimpleData s_namedFloat = rage::parSimpleMember("Item", rage::PAR_MEMBER_FLOAT);     // @ 0x825C6274
+rage::parMemberArrayData s_namedFloats = rage::parArrayMember<float>("Floats", &s_namedFloat);      // @ 0x825CB4B0
+rage::parMemberData* const s_namedGroupMembers[] = {        // @ 0x825C6284
+    &s_nameMember, &s_namedInts, &s_namedFloats, nullptr};
 
 // gdStatsProfileGroup
-rage::parMemberSimpleData s_int = rage::parSimpleMember("Item", 0, rage::PAR_MEMBER_INT);
-rage::parMemberArrayData s_ints =
-    rage::parArrayMember<int32_t>("Ints", offsetof(gdStatsProfileGroup, m_ints), &s_int);
-rage::parMemberSimpleData s_float = rage::parSimpleMember("Item", 0, rage::PAR_MEMBER_FLOAT);
-rage::parMemberArrayData s_floats =
-    rage::parArrayMember<float>("Floats", offsetof(gdStatsProfileGroup, m_floats), &s_float);
-rage::parMemberData* const s_groupMembers[] = {&s_ints, &s_floats, nullptr};
+rage::parMemberSimpleData s_int = rage::parSimpleMember("Item", rage::PAR_MEMBER_INT);          // @ 0x825C6228
+rage::parMemberArrayData s_ints = rage::parArrayMember<int32_t>("Ints", &s_int);                // @ 0x825CB438
+rage::parMemberSimpleData s_float = rage::parSimpleMember("Item", rage::PAR_MEMBER_FLOAT);      // @ 0x825C6238
+rage::parMemberArrayData s_floats = rage::parArrayMember<float>("Floats", &s_float);            // @ 0x825CB460
+rage::parMemberData* const s_groupMembers[] = {&s_ints, &s_floats, nullptr};                    // @ 0x825C6248
 
 // gdStatsProfile
-rage::parMemberStructData s_values =
-    rage::parStructMember("NonCharacterStats", offsetof(gdStatsProfile, m_values), kGroupName);
-rage::parMemberStructData s_character = rage::parStructMember("Item", 0, kNamedGroupName);
+rage::parMemberStructData s_values = rage::parStructMember("NonCharacterStats");    // @ 0x825C61B4
+rage::parMemberStructData s_character = rage::parStructMember("Item");              // @ 0x825C61E8
 /** The parser sets the number of elements with 0x821E7908, which goes to 0x821E7AD0. */
-rage::parMemberArrayData s_characters = rage::parArrayMember<gdStatsProfileNamedGroup>(
-    "CharacterStats", offsetof(gdStatsProfile, m_characters), &s_character);
-rage::parMemberData* const s_profileMembers[] = {&s_values, &s_characters, nullptr};
+rage::parMemberArrayData s_characters =                                             // @ 0x825CB410
+    rage::parArrayMember<gdStatsProfileNamedGroup>("CharacterStats", &s_character);
+rage::parMemberData* const s_profileMembers[] = {&s_values, &s_characters, nullptr};    // @ 0x825C621C
 
 }  // namespace
 
@@ -58,8 +50,10 @@ rage::parStructure* gdStatsProfileNamedGroup::GetStructure() const {
 
 /** gdStatsProfileNamedGroup::RegisterStructure @ 0x821E1448 | size: 0x168. The parser makes objects with 0x821E7A40. */
 void gdStatsProfileNamedGroup::RegisterStructure() {
-    rage::parRegisterStructure<gdStatsProfileNamedGroup>(g_pStatsProfileNamedGroupStructure, kNamedGroupName,
-                                                         s_namedGroupMembers);
+    rage::parRegisterStructure<gdStatsProfileNamedGroup>(
+        g_pStatsProfileNamedGroupStructure, "gdStatsProfileNamedGroup", s_namedGroupMembers,
+        {offsetof(gdStatsProfileNamedGroup, m_name), offsetof(gdStatsProfileNamedGroup, m_ints),
+         offsetof(gdStatsProfileNamedGroup, m_floats)});
 }
 
 /** gdStatsProfileGroup::GetStructure @ 0x821E0DB8 | size: 0xC */
@@ -69,7 +63,9 @@ rage::parStructure* gdStatsProfileGroup::GetStructure() const {
 
 /** gdStatsProfileGroup::RegisterStructure @ 0x821E12D0 | size: 0x178. The parser makes objects with 0x821E79B8. */
 void gdStatsProfileGroup::RegisterStructure() {
-    rage::parRegisterStructure<gdStatsProfileGroup>(g_pStatsProfileGroupStructure, kGroupName, s_groupMembers);
+    rage::parRegisterStructure<gdStatsProfileGroup>(
+        g_pStatsProfileGroupStructure, "gdStatsProfileGroup", s_groupMembers,
+        {offsetof(gdStatsProfileGroup, m_ints), offsetof(gdStatsProfileGroup, m_floats)});
 }
 
 /** gdStatsProfile::GetStructure @ 0x821E0EA0 | size: 0xC */
@@ -79,5 +75,9 @@ rage::parStructure* gdStatsProfile::GetStructure() const {
 
 /** gdStatsProfile::RegisterStructure @ 0x821E1130 | size: 0x1A0. The parser makes objects with 0x821E7910. */
 void gdStatsProfile::RegisterStructure() {
-    rage::parRegisterStructure<gdStatsProfile>(g_pStatsProfileStructure, "gdStatsProfile", s_profileMembers);
+    s_values.m_structureName = g_pStatsProfileGroupStructure->m_name;
+    s_character.m_structureName = g_pStatsProfileNamedGroupStructure->m_name;
+    rage::parRegisterStructure<gdStatsProfile>(
+        g_pStatsProfileStructure, "gdStatsProfile", s_profileMembers,
+        {offsetof(gdStatsProfile, m_values), offsetof(gdStatsProfile, m_characters)});
 }

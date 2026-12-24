@@ -10,6 +10,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "graphics/grc_draw.hpp"
 #include "graphics/grc_immediate.hpp"
@@ -235,22 +236,22 @@ void fxReticle::LoadTuning() {
 /** fxReticle::OnMessage @ 0x823849B8 | size: 0x178 (was fxReticle_rtti_AEAC_1) */
 void fxReticle::OnMessage(const pongMessage* message) {
     switch (message->m_id) {
-    case 0x1008:
+    case msgPlyr::kSwingAnimStart:
         if (Message_GetPlayerID(const_cast<pongMessage*>(message), 1) != m_slot) {
             break;
         }
         [[fallthrough]];
-    case 0x5001:
-    case 0x862:
-    case 0x820:
+    case msgTraining::kEnterTrainingMode:
+    case msgGame::kStartServeMeter:
+    case msgGame::kServeToss:
         m_unk19 = 1;
         break;
-    case 0x5002:
-    case 0x863:
-    case 0x82D:
-    case 0x82E:
-    case 0x5008:
-    case 0x5009:
+    case msgTraining::kExitTrainingMode:
+    case msgGame::kStopServeMeter:
+    case msgGame::kPointScoredA:
+    case msgGame::kPointScoredB:
+    case msgTraining::kTrySuccessful:
+    case msgTraining::kTryFailed:
         m_unk19 = 0;
         break;
     }

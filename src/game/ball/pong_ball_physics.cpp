@@ -139,12 +139,12 @@ void pongImpactList::ComputeRelativeVelocity(pongImpact* impact) {
 /** pongImpactList::ComputeMaterialsAndVelocities @ 0x822CDA60 | size: 0xD0 */
 void pongImpactList::ComputeMaterialsAndVelocities() {
     for (int32_t i = 0; i < m_count; ++i) {
-        const void* first  = GetMaterial(i, true);
-        const void* second = GetMaterial(i, false);
+        const rage::phMaterial* first  = GetMaterial(i, true);
+        const rage::phMaterial* second = GetMaterial(i, false);
         pongImpact& impact = m_impacts[i];
 
-        const float friction    = FieldAt<float>(second, 0x0C) * FieldAt<float>(first, 0x0C);
-        const float restitution = FieldAt<float>(second, 0x10) * FieldAt<float>(first, 0x10);
+        const float friction    = second->m_friction * first->m_friction;
+        const float restitution = second->m_elasticity * first->m_elasticity;
         impact.m_friction    = friction >= 0.0f ? friction : 0.0f;
         impact.m_restitution = restitution - 1.0f >= 0.0f ? 1.0f : restitution;
         ComputeRelativeVelocity(&impact);

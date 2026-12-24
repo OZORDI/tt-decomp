@@ -607,9 +607,8 @@ void FinishBound(fragTypeLayout* type, float mass) {
     if (mass != 0.0f) {
         archetype->m_invMass = 1.0f / mass;
     }
-    alignas(16) phVec4 inertia;
-    phGuestPtr<const phBoundComposite>(archetype->m_pBound)->SumInertia(
-        &inertia, 0.0f, nullptr, phGuestPtr<const phVec4>(type->m_pPristineInertias));
+    alignas(16) const phVec4 inertia = phGuestPtr<const phBoundComposite>(archetype->m_pBound)->SumInertia(
+        0.0f, nullptr, phGuestPtr<const phVec4>(type->m_pPristineInertias));
     archetype->SetAngInertia(&inertia.x);
 }
 
@@ -623,7 +622,7 @@ void BuildFromParts(fragTypeLayout* type, void* tokenizer, const uint32_t* group
     type->m_pDamagedInertias = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phVec4)));
     type->m_pPristineInertias = phHeap_Allocate(phHeap_ArraySize(type->m_childCount, sizeof(phVec4)));
 
-    SkeletonDataLayout* skeletonData = reinterpret_cast<SkeletonDataLayout*>(CommonDrawable(type)->m_pSkeleton);
+    SkeletonDataLayout* skeletonData = reinterpret_cast<SkeletonDataLayout*>(static_cast<AnimSkeletonData*>(CommonDrawable(type)->m_pSkeleton));
     phMat44* boneMatrices = nullptr;
     if (skeletonData != nullptr) {
         boneMatrices = static_cast<phMat44*>(__builtin_alloca(skeletonData->m_boneCount * sizeof(phMat44)));

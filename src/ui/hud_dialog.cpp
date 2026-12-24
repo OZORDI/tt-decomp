@@ -28,7 +28,7 @@ const int kButtons[][hudDialog::kMaxButtons] = {{2, 4, 3}, {21, 4, 20}};
 
 /** hudDialog::hudDialog @ 0x82321620 | size: 0x174 */
 hudDialog::hudDialog() {
-    m_pMovieInfo = new FlashMovieInfo("Pong_Popups_001", 400, 0x1400);
+    SetMovie("Pong_Popups_001", 400, 400, 400, 400, 0x1400);
     m_unk50 = 200.0f;
     m_sortKey = 8.0f;
     m_bHasPage = false;

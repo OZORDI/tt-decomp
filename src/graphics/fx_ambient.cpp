@@ -11,6 +11,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_level_view.hpp"
+#include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -35,17 +36,6 @@ void RestoreClipName(const rage::ResourceMap& map, const char*& pName) {
 /** 0x82387570 (was crAnimDofFloat_7570_g) */
 void RestoreClip(const rage::ResourceMap& map, AnimClip*& pClip) {
     rage::RelocateObject(pClip, map);
-}
-
-/** The fourth components of the axes are not set. */
-void SetIdentity(rage::cmMatrix34& matrix) {
-    for (int row = 0; row < 3; ++row) {
-        rage::cmVec4& axis = matrix.m_aRows[row];
-        axis.x = row == 0 ? 1.0f : 0.0f;
-        axis.y = row == 1 ? 1.0f : 0.0f;
-        axis.z = row == 2 ? 1.0f : 0.0f;
-    }
-    matrix.m_aRows[3] = {};
 }
 
 /** A bit for each piece of the level, from piece 1 on. */
@@ -108,7 +98,7 @@ void fxAmbient::Reset() {
     if (m_pSkeleton != nullptr) {
         AnimSkeleton_ResetLocalMatrices(m_pSkeleton);
     }
-    SetIdentity(m_matrix);
+    m_matrix.Identity();
     m_isShown = true;
     m_animations.Reset(m_matrix);
     if (m_pNext != nullptr) {
@@ -164,7 +154,7 @@ void fxAmbient::AddToBuckets() {
             matrix.m_aRows[3] = matrix.m_aRows[3] + offset;
         }
     } else {
-        SetIdentity(matrix);
+        matrix.Identity();
     }
 
     if (isPieceVisible) {

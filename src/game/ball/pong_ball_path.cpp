@@ -18,6 +18,8 @@
 #include "physics/ph_update_object.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_net_data.hpp"
+#include "game/table_dims.hpp"
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
 
@@ -43,18 +45,15 @@ constexpr float kShortWidth    = 1.36f;   // @ 0x825C7554
 constexpr float kShortLength   = 1.71f;   // @ 0x825C7558
 constexpr int   kMaxSamples    = 120;
 
-pongLerpCorrection* State() {
-    return static_cast<pongLerpCorrection*>(g_pBallPredictManager);
+gdBallPredictManager* State() {
+    return g_pBallPredictManager;
 }
 /** The path that the ball follows. */
 gdBallPredictData* CorrectedPath() {
-    return GuestPtr<gdBallPredictData>(State()->m_pCorrected);
+    return State()->GetCorrectedPath();
 }
 gdBallPredictData* Path(int32_t queue) {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, (queue + 4) * 4);
-}
-uint32_t& Outcome(gdBallPredictData* path) {
-    return *GuestPtr<uint32_t>(path->m_pFlags);
+    return State()->m_pPaths[queue];
 }
 
 float MatchTime() {
@@ -128,9 +127,9 @@ bool FindMissingBounce(gdBallPredictData* path, bool needsNegativeZ, int32_t fir
     if (index < 0)
         return false;
     const float time = path->m_queue.m_ring.At(index).m_time;
-    Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-    Outcome(path) |= gdBallPredictData::kOutcomeFault;
-    path->m_outcomeTime = time;
+    path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+    path->Outcome() |= gdBallPredictData::kOutcomeFault;
+    path->m_outcome.m_time = time;
     return true;
 }
 
@@ -211,12 +210,12 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
                     const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f
-                                                    : material->m_friction * FieldAt<float>(TableDims(), 0x04);
+                                                    : material->m_friction * TableDims()->m_friction;
                 } else if (hit.m_compositePart == 1) {  // the net
                     isNet = true;
-                    const void* const set = ReadGuestPtr<void>(TableDims(), 0);
-                    friction    = FieldAt<float>(set, 0x78);
-                    restitution = FieldAt<float>(set, 0x7C);
+                    const gdNetData* const net = TableDims()->m_pNet;
+                    friction    = net->m_ballFriction;
+                    restitution = net->m_ballElasticity;
                     LogNetContact(sample->m_position, start, way, radius, length);
                 }
                 if (isTable || isNet) {
@@ -256,9 +255,9 @@ void BallPath_Step(pongLerpEntry* sample, int32_t queue) {
 // ── The path after a hit ────────────────────────────────────────────────────
 
 /** BallPath_MarkHittable @ 0x821D38E8 | size: 0x374 (was atSingleton_38E8_2h) */
-void BallPath_MarkHittable(pongLerpCorrection* state, int32_t /*unused*/, int32_t first, int32_t end,
+void BallPath_MarkHittable(gdBallPredictManager* state, int32_t /*unused*/, int32_t first, int32_t end,
                            int32_t /*unused2*/) {
-    auto& ring = GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.m_ring;
+    auto& ring = state->GetCorrectedPath()->m_queue.m_ring;
     int32_t i = first;
     while (ring.At(i).m_unk08)
         ++i;
@@ -434,17 +433,15 @@ void ballPredict_ProcessHit(pongBallHitData* hit, const vec3* velocity, const ve
 /** BallPath_FindOutcome @ 0x82289A08 | size: 0x104 (was atSingleton_9A08_h) */
 void BallPath_FindOutcome(int32_t /*unused*/) {
     gdBallPredictData* const path = CorrectedPath();
-    for (int32_t i = 0; i < path->m_flagWordCount; ++i)
-        GuestPtr<uint32_t>(path->m_pFlags)[i] = 0;
-    path->m_outcomeTime = -1.0f;
+    path->m_outcome.Reset();
     BallPath_FindFault(1);
-    if (!(Outcome(path) & gdBallPredictData::kOutcomeKnown))
+    if (!(path->Outcome() & gdBallPredictData::kOutcomeKnown))
         BallPath_FindSecondBounce(1);
-    if (!(Outcome(path) & gdBallPredictData::kOutcomeKnown)) {
+    if (!(path->Outcome() & gdBallPredictData::kOutcomeKnown)) {
         nop_8240E6D0("Ball prediction outcome unknown!");
-        Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-        Outcome(path) |= gdBallPredictData::kOutcomeFault;
-        path->m_outcomeTime = MatchTime();
+        path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+        path->Outcome() |= gdBallPredictData::kOutcomeFault;
+        path->m_outcome.m_time = MatchTime();
     }
 }
 
@@ -463,11 +460,11 @@ void BallPath_FindFault(int32_t /*unused*/) {
     if (CurrentShot()->m_hit.m_flags & pongBallHitData::kFlagServe) {
         const int32_t net = path->FindFirstUnk09(0);
         if (net >= 0) {
-            Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-            Outcome(path) |= gdBallPredictData::kOutcomeFault;
-            path->m_outcomeTime = ring.At(net).m_time;
+            path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+            path->Outcome() |= gdBallPredictData::kOutcomeFault;
+            path->m_outcome.m_time = ring.At(net).m_time;
             if (path->FindSideChange(net) < 0)
-                Outcome(path) |= gdBallPredictData::kOutcomeNet;
+                path->Outcome() |= gdBallPredictData::kOutcomeNet;
             return;
         }
         FindMissingBounce(path, !isFromPositiveZ, 0, &bounce);
@@ -478,7 +475,7 @@ void BallPath_FindFault(int32_t /*unused*/) {
     if (FindMissingBounce(path, isFromPositiveZ, next, &bounce)) {
         const int32_t net = path->FindFirstUnk09(next);
         if (net > 0 && path->FindSideChange(net) < 0)
-            Outcome(path) |= gdBallPredictData::kOutcomeNet;
+            path->Outcome() |= gdBallPredictData::kOutcomeNet;
     } else if (bounce >= 0) {
         BallPath_MarkHittable(State(), 1, bounce + 1, count, 1);
     }
@@ -497,21 +494,21 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
     if (first > 0) {
         const int32_t second = BallPath_FindEndOfBounced(path, first + 1);
         if (second > 0) {
-            Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-            Outcome(path) &= ~gdBallPredictData::kOutcomeFault;
+            path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+            path->Outcome() &= ~gdBallPredictData::kOutcomeFault;
             if (ring.At(second).m_unk08) {
-                Outcome(path) |= gdBallPredictData::kOutcomeTwoBounces;
-                path->m_outcomeTime = ring.At(second).m_time;
+                path->Outcome() |= gdBallPredictData::kOutcomeTwoBounces;
+                path->m_outcome.m_time = ring.At(second).m_time;
             } else {
-                path->m_outcomeTime = MatchTime();
-                BallPath_FindShortBall(1, &path->m_pFlags, first);
+                path->m_outcome.m_time = MatchTime();
+                BallPath_FindShortBall(1, &path->m_outcome, first);
             }
             return;
         }
         if (!path->MayStillReachSide(ring.At(first).m_position.z < 0.0f)) {
-            Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-            path->m_outcomeTime = MatchTime();
-            BallPath_FindShortBall(1, &path->m_pFlags, first);
+            path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+            path->m_outcome.m_time = MatchTime();
+            BallPath_FindShortBall(1, &path->m_outcome, first);
             return;
         }
         nop_8240E6D0("This used to be an \"outcome unknown)\" situation.");
@@ -519,20 +516,20 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
         alignas(16) pongLerpEntry sample;
         sample.CopyFrom(ring.At(ring.m_count - 1));
         BallPath_Extrapolate(&sample, &event);
-        Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-        Outcome(path) &= ~gdBallPredictData::kOutcomeFault;
-        path->m_outcomeTime = ring.At(first).m_time;
+        path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+        path->Outcome() &= ~gdBallPredictData::kOutcomeFault;
+        path->m_outcome.m_time = ring.At(first).m_time;
         switch (event) {
         case 0:
             nop_8240E6D0("This shot may end up being a double-table bounce or dinker, but we're not marking it as such.");
             break;
         case 1:
         case 2:
-            Outcome(path) |= gdBallPredictData::kOutcomeTwoBounces;
+            path->Outcome() |= gdBallPredictData::kOutcomeTwoBounces;
             break;
         case 3:
             if (std::fabs(sample.m_position.x) < kShortWidth && std::fabs(sample.m_position.z) < kShortLength)
-                Outcome(path) |= gdBallPredictData::kOutcomeShort;
+                path->Outcome() |= gdBallPredictData::kOutcomeShort;
             break;
         }
         return;
@@ -540,9 +537,9 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
 
     const bool isOtherSideNegative = !g_pGameData->m_unk40[g_currentInputSlot == 0 ? 1 : 0];
     if (!path->MayStillReachSide(isOtherSideNegative)) {
-        Outcome(path) |= gdBallPredictData::kOutcomeKnown;
-        Outcome(path) |= gdBallPredictData::kOutcomeFault;
-        path->m_outcomeTime = ring.At(ring.m_count - 1).m_time;
+        path->Outcome() |= gdBallPredictData::kOutcomeKnown;
+        path->Outcome() |= gdBallPredictData::kOutcomeFault;
+        path->m_outcome.m_time = ring.At(ring.m_count - 1).m_time;
         return;
     }
     nop_8240E6D0("This used to be an \"outcome unknown)\" situation.  Extrapolating an outcome...");
@@ -555,12 +552,12 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
         return;
     // Side 1 is the positive half of the table, side 2 the negative one.
     const bool isFault = event == 3 || (event == 1 && isOtherSideNegative) || (event == 2 && !isOtherSideNegative);
-    Outcome(path) |= gdBallPredictData::kOutcomeKnown;
+    path->Outcome() |= gdBallPredictData::kOutcomeKnown;
     if (isFault)
-        Outcome(path) |= gdBallPredictData::kOutcomeFault;
+        path->Outcome() |= gdBallPredictData::kOutcomeFault;
     else
-        Outcome(path) &= ~gdBallPredictData::kOutcomeFault;
-    path->m_outcomeTime = sample.m_time;
+        path->Outcome() &= ~gdBallPredictData::kOutcomeFault;
+    path->m_outcome.m_time = sample.m_time;
 }
 
 /**
@@ -569,7 +566,7 @@ void BallPath_FindSecondBounce(int32_t /*unused*/) {
  * Marks a ball that comes down to the table's height close to the table and
  * can still be hit there.
  */
-void BallPath_FindShortBall(int32_t /*unused*/, uint32_t* outcome, int32_t first) {
+void BallPath_FindShortBall(int32_t /*unused*/, pongnet_misc::TimedBitSet* outcome, int32_t first) {
     const auto& ring   = CorrectedPath()->m_queue.m_ring;
     const float height = TableDims()->m_surfaceY + BallRadius();
     int32_t i = first;
@@ -580,7 +577,7 @@ void BallPath_FindShortBall(int32_t /*unused*/, uint32_t* outcome, int32_t first
     const pongLerpEntry& sample = ring.At(i);
     if (sample.IsHittable() && std::fabs(sample.m_position.x) < kShortWidth
         && std::fabs(sample.m_position.z) < kShortLength)
-        *GuestPtr<uint32_t>(*outcome) |= gdBallPredictData::kOutcomeShort;
+        outcome->m_pWords[0] |= gdBallPredictData::kOutcomeShort;
 }
 
 /** BallPath_Extrapolate @ 0x8228A688 | size: 0x14C (was atSingleton_A688_h) */
@@ -613,14 +610,14 @@ void BallPath_Extrapolate(pongLerpEntry* sample, int32_t* outEvent) {
 // ── Every frame ─────────────────────────────────────────────────────────────
 
 /** BallPath_Sample @ 0x821D3C60 | size: 0x1B0 (was pongLerpQueue_3C60_g) */
-void BallPath_Sample(pongLerpCorrection* state, float time, pongLerpEntry* outSample) {
+void BallPath_Sample(gdBallPredictManager* state, float time, pongLerpEntry* outSample) {
     if (!pongLerpQueue_CheckTimeWindow(state)) {
-        GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.SampleTo(time, outSample);
+        state->GetCorrectedPath()->m_queue.SampleTo(time, outSample);
         return;
     }
     alignas(16) pongLerpEntry corrected, target;
-    corrected.CopyFrom(*GuestPtr<gdBallPredictData>(state->m_pCorrected)->m_queue.Sample(time));
-    target.CopyFrom(*GuestPtr<gdBallPredictData>(state->m_pTarget)->m_queue.Sample(time));
+    corrected.CopyFrom(*state->GetCorrectedPath()->m_queue.Sample(time));
+    target.CopyFrom(*state->GetTargetPath()->m_queue.Sample(time));
     outSample->BlendKeepHeight(ClampToRange((time - state->m_startTime) * state->m_rate, 0.0f, 1.0f),
                                corrected, target);
 }
@@ -667,7 +664,7 @@ void BallPath_Advance(int32_t queue, bool record) {
  * the net, the highest point, the edges of the table, the players, the floor.
  */
 void BallPath_UpdateBall() {
-    pongLerpCorrection* const state = State();
+    gdBallPredictManager* const state = State();
     gdBallPredictData* const path = CorrectedPath();
     auto& ring = path->m_queue.m_ring;
     int32_t serverSide, otherSide;
@@ -679,9 +676,9 @@ void BallPath_UpdateBall() {
     bool isHighest = false, fallsBelowTable = false, leavesTableEnd = false, hitsFloor = false, passesPlayer = false;
     int32_t slot = -1;
     if (ring.m_count > 1 && ring.At(0).m_time < GetMatchTiming()->m_lastTime) {
-        const vec3  extents = FieldAt<vec3>(TableDims(), 0x10);
-        const float tableEnd    = extents.z * 0.5f + BallRadius();
-        const float tableHeight = extents.y - BallRadius();
+        const pongTableDims* const table = TableDims();
+        const float tableEnd    = table->m_extentZ * 0.5f + BallRadius();
+        const float tableHeight = table->m_surfaceY - BallRadius();
         alignas(16) pongLerpEntry before, now;
         before.Clear();
         path->m_queue.SampleTo(GetMatchTiming()->m_lastTime, &before);

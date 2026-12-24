@@ -13,6 +13,7 @@
 #include "game/drill/pong_drill.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_controls.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "game/screen_transition.hpp"
 #include "match_score.hpp"
 #include "match_timing.hpp"
@@ -21,7 +22,6 @@
 #include "rage/time_manager.hpp"
 #include "platform/host_address.h"
 
-extern void* g_pBallPredictManager;             // @ 0x8271A2F8
 extern pongBallInstance** g_gameBallStatePtr;   // @ 0x8271A2F4  points to a pointer to the ball
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
 extern gmBallNode* g_activeBallNodePtr;         // @ 0x82606570

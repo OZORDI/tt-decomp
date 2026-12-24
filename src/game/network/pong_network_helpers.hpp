@@ -24,7 +24,7 @@ namespace pongnet_misc {
 struct TimedBitSet : rage::BitSet {
     static constexpr int kBitCount = 5;
 
-    float     m_unk08 = -1.0f;      // +0x08
+    float     m_time;               // +0x08
 
     TimedBitSet();                  // @ 0x821D6D08
 
@@ -33,7 +33,7 @@ struct TimedBitSet : rage::BitSet {
         for (int word = 0; word < m_wordCount; ++word) {
             m_pWords[word] = 0;
         }
-        m_unk08 = -1.0f;
+        m_time = -1.0f;
     }
 
     uint8_t ToByte() const;         // @ 0x821D6E18  bit 0 first; more than 8 bits are lost

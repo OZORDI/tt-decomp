@@ -49,7 +49,7 @@ pongMover::pongMover(const rage::ResourceMap& map) {
 }
 
 /** pongMover::~pongMover @ 0x820C9EF8 | size: 0x48 [vtable slot 0] */
-pongMover::~pongMover() = default;
+pongMover::~pongMover() {}
 
 /** pongMover::Reset @ 0x820C9F40 | size: 0x13C */
 void pongMover::Reset(bool isLocalPlayer) {

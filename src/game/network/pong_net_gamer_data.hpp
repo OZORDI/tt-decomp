@@ -32,23 +32,21 @@ enum netGamerChange : uint32_t {
 /** What a gamer wants in a match over system link. The shipped game never sets the second. */
 enum netGamerJoinRole : int32_t { kJoinAsPlayer = 0, kJoinAsSpectator = 1 };
 
-/** Position and size of a value in the data, and its bit in the changes. */
-struct netGamerValue {
-    int m_bit;
-    int m_bitCount;
-    uint32_t m_change = 0;
-};
+constexpr uint32_t PackGamerValue(uint32_t bit, uint32_t bitCount) { return bit << 16 | bitCount; }
 
-constexpr netGamerValue kMatchIndex{0, 7, kMatchIndexChanged};           // number in the first session, -1 without one
-constexpr netGamerValue kSpectatorIndex{7, 7, kSpectatorIndexChanged};   // number in the second session
-constexpr netGamerValue kGamerCharacter{14, 7, kGamerCharacterChanged};          // goes to +0x4C and +0x64 of the match settings
-constexpr netGamerValue kGamerVariation{21, 7, kGamerVariationChanged};      // outfit of the character
-constexpr netGamerValue kJoinRole{28, 3};   // see netGamerJoinRole; no change is noted for it
-constexpr netGamerValue kSpectatorCount{31, 7, kSpectatorCountChanged};
-constexpr netGamerValue kGamerRole{38, 3, kGamerRoleChanged};            // see netGamerRole
-constexpr netGamerValue kGamerUnk41{41, 5, kGamerUnk41Changed};          // grows on the way from the lobby to the match
-constexpr netGamerValue kIsPlaying{46, 2, kIsPlayingChanged};
-constexpr netGamerValue kTournamentMatch{48, 6, kTournamentMatchChanged};   // number of the present match, -1 without one
+/** The values in the data: position in the upper 16 bits, size in the lower ones. */
+enum netGamerValue : uint32_t {
+    kMatchIndex = PackGamerValue(0, 7),        // number in the first session, -1 without one
+    kSpectatorIndex = PackGamerValue(7, 7),    // number in the second session
+    kGamerCharacter = PackGamerValue(14, 7),   // goes to +0x4C and +0x64 of the match settings
+    kGamerVariation = PackGamerValue(21, 7),   // outfit of the character
+    kJoinRole = PackGamerValue(28, 3),         // see netGamerJoinRole; no change is noted for it
+    kSpectatorCount = PackGamerValue(31, 7),
+    kGamerRole = PackGamerValue(38, 3),        // see netGamerRole
+    kGamerUnk41 = PackGamerValue(41, 5),       // grows on the way from the lobby to the match
+    kIsPlaying = PackGamerValue(46, 2),
+    kTournamentMatch = PackGamerValue(48, 6),  // number of the present match, -1 without one
+};
 
 /** The names follow from SetMatchPolicies and from the texts of the coordinators. */
 enum netGamerRole : int32_t {
@@ -57,10 +55,9 @@ enum netGamerRole : int32_t {
     kRoleSpectatorOnly = 2,   // connected to one player only, see IsLocalGamerWatching
 };
 
-
-int32_t GetGamerValue(Gamer* gamer, const netGamerValue& value);   // @ 0x823B4508
-/** Also marks the data as changed. Inlined in the original. */
-void SetGamerValue(Gamer* gamer, const netGamerValue& value, int32_t newValue);
+int32_t GetGamerValue(Gamer* gamer, netGamerValue value);   // @ 0x823B4508
+/** Also notes the change, see netGamerChange. Inlined in the original. */
+void SetGamerValue(Gamer* gamer, netGamerValue value, int32_t newValue, uint32_t change = 0);
 
 int32_t GetGamerCharacter(Gamer* gamer);         // @ 0x823B47B8
 int32_t GetGamerVariation(Gamer* gamer);     // @ 0x823B4810

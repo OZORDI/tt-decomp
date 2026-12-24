@@ -126,20 +126,11 @@ void rlStatsReader::CloseEnumerator() {
     }
 }
 
-void rlStatsReader::PrepareOverlapped() {
-    m_overlapped = {};
-    if (m_hEvent == nullptr) {
-        m_hEvent = xam_CreateEvent(nullptr, 0, 0, nullptr);
-    }
-    m_overlapped.hEvent = m_hEvent;
-}
-
 /** rlStatsReader::Reset @ 0x82372AA0 | size: 0xD8 */
 void rlStatsReader::Reset() {
-    constexpr uint32_t kTimeoutMs = 5000;
     if (IsPending()) {
         nop_8240E6D0("Reset() called while read is pending");
-        sysThread_WaitTimeout(m_hEvent, kTimeoutMs);
+        WaitForPendingCall(m_hEvent);
     }
     CloseEnumerator();
     m_pResults = nullptr;
@@ -182,7 +173,7 @@ bool rlStatsReader::ReadGamers(const netGamerId* gamers, int gamerCount, rlStats
     Configure(views, viewCount);
     m_pBuffer = buffer;
     m_bufferSize = bufferSize;
-    PrepareOverlapped();
+    PrepareOverlapped(m_overlapped, m_hEvent);
     for (int i = 0; i < gamerCount; ++i) {
         m_gamers[i] = gamers[i].m_id;
     }
@@ -227,7 +218,7 @@ rlStatsReader::Status rlStatsReader::StartEnumeration(uint32_t result, uint32_t 
         return kFailed;
     }
 
-    PrepareOverlapped();
+    PrepareOverlapped(m_overlapped, m_hEvent);
     m_pResults = static_cast<const XUSER_STATS_READ_RESULTS*>(m_pBuffer);
     XEnumerate(m_hEnumerator, buffer, sizeNeeded, nullptr, &m_overlapped);
     return kPending;

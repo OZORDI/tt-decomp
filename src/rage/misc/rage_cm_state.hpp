@@ -272,9 +272,16 @@ public:
         delete m_pOutput;
     }
 
+    // Empty in the original: an approach has no value of these types.
+    void EvaluatePointer(void** /*ppOut*/) override {}
+    void EvaluateBool(bool* /*pOut*/) override {}
+    void EvaluateInteger(int32_t* /*pOut*/) override {}
     void AllocateState() override;  // @ 0x82278A18
     void Update() override;         // @ 0x82278B90
     void RegisterPorts() override;  // @ 0x82262B20
+
+    /** The value being moved. No caller is known, so the name is ours. cmApproach2 has it too. */
+    virtual cmValue* GetState() const { return m_pState; }  // [19] @ 0x82135B18, shared code
 };
 
 /** cmPowerApproach — moves at c * distance^0.75 per second. vtable @ 0x820549E4 */
@@ -352,6 +359,7 @@ public:
     void Update() override;                                   // @ 0x82279428
     void RegisterPorts() override;                            // @ 0x82262B20
     void AllocateState() override;                            // @ 0x82279348
+    virtual cmValue* GetState() const { return m_pStartValue; }  // [19] @ 0x82135B18, as in cmApproachOperator
 
 private:
     float GetEasedTime() const;  // @ 0x822794A8

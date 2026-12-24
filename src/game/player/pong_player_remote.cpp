@@ -20,6 +20,7 @@
 #include "game/player/ai_player.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "physics/ph_collider.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
@@ -371,7 +372,7 @@ void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider) 
 void pongPlayer_EnterServeMode(pongPlayer* player) {
     rage::phCollider* collider = FindActiveBall(player);
     if (collider == nullptr) {
-        if (FieldAt<int32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x25A8) > 0) {
+        if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 0) {
             game_3860(g_pBallPredictManager, 1, "pongPlayer::EnterServeMode");
         }
         collider = ActivateBall(player);

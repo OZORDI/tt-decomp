@@ -15,7 +15,7 @@ extern int g_legalScreenVersion;            // @ 0x8260652C  "LegalScreen" in ve
 
 /** hudLegals::hudLegals @ 0x82309358 */
 hudLegals::hudLegals() : m_pContextCopy(nullptr) {
-    m_pMovieInfo = new FlashMovieInfo("boot", 200, 0x1400);
+    SetMovie("boot", 200, 200, 200, 200, 0x1400);
     m_sortKey = 1.0f;
 }
 

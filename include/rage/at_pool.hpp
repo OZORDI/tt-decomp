@@ -58,8 +58,33 @@ private:
 /** The same with 32-bit sizes. Its name is made up. */
 class atLargePool {
 public:
+    /** An empty pool, Init gives it its memory. */
+    explicit atLargePool(uint32_t elementSize) : m_elementSize(elementSize) {}
+
+    /** Allocates the memory and puts every element on the free list. @ 0x82237B40 for the talkers of rlVoice */
+    atLargePool(uint32_t elementSize, uint32_t capacity) : m_elementSize(elementSize) {
+        m_pMemory = ::operator new(capacity * elementSize);
+        m_bOwnsMemory = 1;
+        m_capacity = capacity;
+        FreeAll();
+    }
+
+    atLargePool(const atLargePool&) = delete;
+    atLargePool& operator=(const atLargePool&) = delete;
+    ~atLargePool() { Shutdown(); }
+
+    /** Uses memory that belongs to somebody else. */
+    void Init(void* memory, uint32_t size) {
+        Shutdown();
+        m_pMemory = memory;
+        m_capacity = size / m_elementSize;
+        FreeAll();
+    }
+
     /** Frees the memory if the pool owns it. @ 0x82125D60 */
-    ~atLargePool();
+    void Shutdown();
+
+    bool IsEmpty() const { return m_pFirstFree == nullptr; }
 
     /** Takes an element. The pool must not be empty. */
     void* Allocate() {
@@ -81,73 +106,12 @@ private:
         FreeElement* m_pNext;
     };
 
-    void* m_pMemory;                // +0x00
-    int32_t m_capacity;             // +0x04
-    int32_t m_freeCount;            // +0x08
-    int32_t m_elementSize;          // +0x0C
-    FreeElement* m_pFirstFree;      // +0x10
-    uint8_t m_bOwnsMemory : 1;      // +0x14
-    uint8_t m_unk14 : 7;
-};
-
-/** Pool of N elements whose memory is a part of it. The original uses atLargePool for these, too. */
-template <class T, int N> class atInlinePool {
-public:
-    atInlinePool() {
-        for (int i = 0; i < N; ++i) {
-            FreeElement* const element = GetElement(i);
-            element->m_pNext = i + 1 < N ? GetElement(i + 1) : nullptr;
-        }
-        m_pFirstFree = GetElement(0);
-    }
-    atInlinePool(const atInlinePool&) = delete;
-    atInlinePool& operator=(const atInlinePool&) = delete;
-
-    /** Memory for an element, null when none is left. */
-    void* Allocate() {
-        if (m_freeCount == 0) {
-            return nullptr;
-        }
-        FreeElement* const element = m_pFirstFree;
-        --m_freeCount;
-        m_pFirstFree = element->m_pNext;
-        return element;
-    }
-
-    void Free(void* memory) {
-        FreeElement* const element = static_cast<FreeElement*>(memory);
-        element->m_pNext = m_pFirstFree;
+    /** Puts every element on the free list. */
+    void FreeAll() {
+        FreeElement* element = static_cast<FreeElement*>(m_pMemory);
         m_pFirstFree = element;
-        ++m_freeCount;
-    }
-
-private:
-    struct FreeElement {
-        FreeElement* m_pNext;
-    };
-
-    FreeElement* GetElement(int index) { return reinterpret_cast<FreeElement*>(m_storage + index * sizeof(T)); }
-
-    alignas(T) std::byte m_storage[N * sizeof(T)];   // +0x00, the offsets below follow it
-    void* m_pMemory = m_storage;             // +0x00
-    int32_t m_capacity = N;                  // +0x04
-    int32_t m_freeCount = N;                 // +0x08
-    int32_t m_elementSize = sizeof(T);       // +0x0C
-    FreeElement* m_pFirstFree;               // +0x10
-    uint8_t m_ownsMemory : 1 = 0;            // +0x14
-};
-
-/**
- * Pool of elements whose memory is allocated. The members are those of atInlinePool; the original does not
- * look whether there is a free element.
- */
-template <class T> class atHeapPool {
-public:
-    explicit atHeapPool(int capacity)   // @ 0x82237B40 for 32 talkers of rlVoice
-        : m_pMemory(::operator new(capacity * sizeof(T))), m_capacity(capacity), m_freeCount(capacity),
-          m_pFirstFree(static_cast<FreeElement*>(m_pMemory)), m_ownsMemory(1) {
-        FreeElement* element = m_pFirstFree;
-        for (int i = capacity - 1; i != 0; --i) {
+        m_freeCount = m_capacity;
+        for (uint32_t i = m_capacity - 1; i != 0; --i) {
             FreeElement* const next =
                 reinterpret_cast<FreeElement*>(reinterpret_cast<uint8_t*>(element) + m_elementSize);
             element->m_pNext = next;
@@ -155,47 +119,34 @@ public:
         }
         element->m_pNext = nullptr;
     }
-    ~atHeapPool() {                     // @ 0x82125D60
-        if (m_ownsMemory) {
-            ::operator delete(m_pMemory);
-        }
-        m_pMemory = nullptr;
-        m_capacity = 0;
-        m_freeCount = 0;
-        m_pFirstFree = nullptr;
-        m_ownsMemory = 0;
-    }
-    atHeapPool(const atHeapPool&) = delete;
-    atHeapPool& operator=(const atHeapPool&) = delete;
 
-    bool IsEmpty() const { return m_pFirstFree == nullptr; }
+    void* m_pMemory = nullptr;              // +0x00
+    uint32_t m_capacity = 0;                // +0x04
+    uint32_t m_freeCount = 0;               // +0x08
+    uint32_t m_elementSize;                 // +0x0C
+    FreeElement* m_pFirstFree = nullptr;    // +0x10
+    uint8_t m_bOwnsMemory : 1 = 0;          // +0x14
+    uint8_t m_unk14 : 7;
+};
 
-    /** Memory for an element. */
-    void* Allocate() {
-        FreeElement* const element = m_pFirstFree;
-        --m_freeCount;
-        m_pFirstFree = element->m_pNext;
-        return element;
-    }
+/** Pool of N elements whose memory is a part of it. */
+template <class T, int N> class atInlinePool {
+public:
+    atInlinePool() : m_pool(sizeof(T)) { m_pool.Init(m_storage, sizeof(m_storage)); }
 
-    void Free(void* memory) {
-        FreeElement* const element = static_cast<FreeElement*>(memory);
-        element->m_pNext = m_pFirstFree;
-        m_pFirstFree = element;
-        ++m_freeCount;
-    }
+    /** Memory for an element, null when none is left. */
+    void* Allocate() { return m_pool.IsEmpty() ? nullptr : m_pool.Allocate(); }
+    void Free(void* memory) { m_pool.Free(memory); }
 
 private:
-    struct FreeElement {
-        FreeElement* m_pNext;
-    };
+    alignas(T) std::byte m_storage[N * sizeof(T)];   // +0x00
+    atLargePool m_pool;                              // behind the elements
+};
 
-    void* m_pMemory;                         // +0x00
-    int32_t m_capacity;                      // +0x04
-    int32_t m_freeCount;                     // +0x08
-    int32_t m_elementSize = sizeof(T);       // +0x0C
-    FreeElement* m_pFirstFree;               // +0x10
-    uint8_t m_ownsMemory : 1;                // +0x14
+/** Pool of elements whose memory is allocated. */
+template <class T> class atHeapPool : public atLargePool {
+public:
+    explicit atHeapPool(uint32_t capacity) : atLargePool(sizeof(T), capacity) {}
 };
 
 }  // namespace rage

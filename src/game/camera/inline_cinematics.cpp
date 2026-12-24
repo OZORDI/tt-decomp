@@ -8,6 +8,7 @@
 #include <algorithm>
 
 #include "../../anim/pcr_swing_blender.hpp"
+#include "../creature/locomotion_controller.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../creature/pong_creature_inst.hpp"
 #include "../data/gd_options_data.hpp"
@@ -16,18 +17,17 @@
 #include "../match/post_point_mgr.hpp"
 #include "../network/pong_net_message_data.hpp"
 #include "../screen_capture.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
 
-extern void* g_pBallPredictManager;          // @ 0x8271A2F8  +0x14 is a gdBallPredictData
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
 int  GetPlayerID(void* pMessage, uint32_t reportError);      // @ 0x8225E408
-bool pongPlayer_IsLocoStateReady(void* pLocoState);          // @ 0x820D6AA0  here: whether the swing will hit the ball
 int  Value_GetSide(const float* pX);                         // @ 0x8216BB88  1: right in the picture, else -1
 int  Value_GetSideWithMargin(const float* pX);               // @ 0x8216BAF0  0: near the middle
 
@@ -97,21 +97,16 @@ void EndSideShift() {
     pMatchCamera->m_sideShift.m_isServe = false;
 }
 
-/** The animation state of the player's character. */
-const void* GetAnimState(int player) {
-    return ReadGuestPtr<void>(GetPlayer(player)->m_pUnk1C4, 0xBC);
-}
-
-/** Whether the serve that the player prepares is a backhand. */
-bool IsBackhandServe(int player) {
-    const void* const pServe = ReadGuestPtr<void>(GetAnimState(player), 0x94);
-    return pServe && FieldAt<int32_t>(pServe, 0x20) == 1;
+/** Whether the player stands for a stroke on the right. */
+bool IsOnRightSide(int player) {
+    const pongLocomotionController* const pLocomotion = GetPlayer(player)->m_creature->m_animBlock->m_pLocomotion;
+    return pLocomotion && pLocomotion->m_side == kLocomotionRight;
 }
 
 /** Whether the swing of the player will reach the ball. */
 bool IsSwingHitting(int player) {
-    void* const pSwing = ReadGuestPtr<void>(GetAnimState(player), 0x78);
-    return pSwing && pongPlayer_IsLocoStateReady(static_cast<uint8_t*>(pSwing) + 0x20);
+    pcrSwingSolver* const pSwing = GetPlayer(player)->m_creature->m_animBlock->m_pSwingSubState;
+    return pSwing && pongPlayer_IsLocoStateReady(&pSwing->m_plan);
 }
 
 const pongBallHitData& GetLastHit(int player) {
@@ -132,7 +127,7 @@ bool IsBackhand(int32_t hitZone) {
 }
 
 gdBallPredictData* GetBallPath() {
-    return ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    return g_pBallPredictManager->GetCorrectedPath();
 }
 
 cmVec4 ToVector(const vec3& v) {
@@ -274,7 +269,7 @@ void pongInlineCinematics::Reset() {
 
 /** pongInlineCinematics::Update @ 0x82169818 | size: 0xB8 */
 void pongInlineCinematics::Update() {
-    const bool isPaused = FieldAt<bool>(g_pShell, 0x1EF) || g_pScreenCaptureMgr->m_captures[0].m_bActive;
+    const bool isPaused = GetShell().m_bSkipRender || g_pScreenCaptureMgr->m_captures[0].m_bActive;
     if (!isPaused) {
         m_time += g_cm_frameTime;
     }
@@ -330,7 +325,7 @@ bool pongInlineCinematics::RequestMiniEmote(int player) {
     request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
     request.m_isBack = NextRandomFraction(s_random) < 0.5f;
 
-    const int32_t index = FieldAt<int32_t>(GetPlayer(player), 0x1D0);
+    const int32_t index = GetPlayer(player)->m_inputSlotIdx;
     const float* const pMatrix = g_pGameData->GetPlayerMatrix(index);
     cmVec4 position = *reinterpret_cast<const cmVec4*>(pMatrix + 12);
     position.y = 0.0f;
@@ -350,7 +345,7 @@ void pongInlineCinematics::OnMessage(const pongMessage* pMessage) {
         Reset();
         return;
     }
-    if (!FieldAt<bool>(g_pShell, 0x242)) {
+    if (!GetShell().m_bClearStencil) {
         return;
     }
 
@@ -416,7 +411,7 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
             CMtoCSAdapter* const pMatchCamera = GetMatchCamera();
             const int player = GetPlayerOf(pMessage);
             const bool isNear = IsNearPlayer(player);
-            const bool isBack = IsBackhandServe(player);
+            const bool isBack = IsOnRightSide(player);
             pMatchCamera->m_sideShift.m_isEnabled = isNear;
             pMatchCamera->m_sideShift.m_isServe = true;
             pMatchCamera->m_sideShift.m_state = isBack;
@@ -457,7 +452,7 @@ bool pongInlineCinematics::HandleServe(const pongMessage* pMessage) {
             request.m_time = request.m_eventTime = now;
             request.m_type = kServe;
             request.m_isNear = IsNearPlayer(player);
-            request.m_isBack = IsBackhandServe(player);
+            request.m_isBack = IsOnRightSide(player);
             request.m_isImmediate = true;
             if (m_nextCamera.Request(&request)) {
                 m_nextCamera.ShowPlayer(player, 0.0f);
@@ -490,7 +485,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         return false;
     }
     gdBallPredictData* const pPath = GetBallPath();
-    const uint32_t flags = *ReadGuestPtr<uint32_t>(pPath, 0x2608);
+    const uint32_t flags = pPath->Outcome();
     if (!(flags & kIsComplete)) {
         return false;
     }
@@ -592,7 +587,7 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
     if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isPointRunning) {
         return true;
     }
-    const auto* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(player)->m_pUnk1C4);
+    const pongCreature* const pCreature = GetPlayer(player)->m_creature;
     const auto& matrix = reinterpret_cast<const rage::cmMatrix34&>(pCreature->m_instance->m_matrix);
     cmVec4 toTable = matrix.m_aRows[2];
     toTable.x = 0.0f;
@@ -638,7 +633,6 @@ bool pongInlineCinematics::RequestMiss(float time, int player, bool isNear, bool
 bool pongInlineCinematics::RequestTableEdge(float time) {
     constexpr float kMinNetDistance = 0.45f;                 // @ 0x82079CD8
     const gdGameData* const pSlots = g_pGameData;
-    const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
     gdBallPredictData* const pPath = GetBallPath();
     cmVec4 position, velocity;
     int32_t index = 0;
@@ -669,11 +663,11 @@ bool pongInlineCinematics::RequestTableEdge(float time) {
             continue;
         }
         const int slot = isPosZ ? pSlots->m_unk40[1] : pSlots->m_unk40[1] == 0;
-        const PlayerView* const pPlayer = pPlayers->m_pPlayers[pPlayers->m_slotPlayers[slot]];
+        const pongPlayer* const pPlayer = GetPlayer(slot);
         if (!pPlayer) {
             continue;
         }
-        const bool isUnattended = pSlots->m_controlModes[FieldAt<int32_t>(pPlayer, 0x1D0)] == 0;
+        const bool isUnattended = pSlots->m_controlModes[pPlayer->m_inputSlotIdx] == 0;
         if (!isUnattended && !PARAM_frequentinline.IsSet()) {
             continue;
         }

@@ -14,24 +14,6 @@
 
 extern void* g_pHudOverlay;              // @ 0x825EBAA0  the current cameraViewport
 
-static void SetIdentity(cameraMatrix44& matrix) {
-    for (int row = 0; row < 4; ++row) {
-        for (int column = 0; column < 4; ++column) {
-            matrix.m[row][column] = row == column ? 1.0f : 0.0f;
-        }
-    }
-}
-
-/** Leaves w of the axes alone, as the original does. */
-static void SetIdentity(rage::cmMatrix34& matrix) {
-    for (int row = 0; row < 3; ++row) {
-        matrix.m_aRows[row].x = row == 0 ? 1.0f : 0.0f;
-        matrix.m_aRows[row].y = row == 1 ? 1.0f : 0.0f;
-        matrix.m_aRows[row].z = row == 2 ? 1.0f : 0.0f;
-    }
-    matrix.m_aRows[3] = {0.0f, 0.0f, 0.0f, 0.0f};
-}
-
 /** Matrix that maps -1..1 to the pixels of a window. y points up before and down after it. */
 static void SetScreenMatrix(cameraMatrix44& matrix, int x, int y, int width, int height, float minZ) {
     matrix.m[0][0] = static_cast<float>(width >> 1);
@@ -51,12 +33,12 @@ static void SetScreenMatrix(cameraMatrix44& matrix, int x, int y, int width, int
 /** cameraViewport::cameraViewport @ 0x82152BC0 | size: 0x270 */
 cameraViewport::cameraViewport() {
     m_world34.Identity();
-    SetIdentity(m_world);
-    SetIdentity(m_unk0C0);
+    grcSetIdentity(m_world);
+    grcSetIdentity(m_unk0C0);
     m_camera.Identity();
-    SetIdentity(m_cameraToWorld);
-    SetIdentity(m_view);
-    SetIdentity(m_screen);
+    grcSetIdentity(m_cameraToWorld);
+    grcSetIdentity(m_view);
+    grcSetIdentity(m_screen);
     m_width = 0;
     m_height = 0;
     m_fieldOfView = 60.0f;    // @ 0x825C4948

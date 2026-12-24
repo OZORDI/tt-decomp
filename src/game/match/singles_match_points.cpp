@@ -9,6 +9,7 @@
 #include "game/camera/pong_camera_graph.hpp"
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/drill/help_tips.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "game/screen_capture.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"

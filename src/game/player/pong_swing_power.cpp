@@ -283,7 +283,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
  * adds up in +0x19B0 and +0x19B4.
  */
 void pongPlayer_AimAgainstSpin(pongPlayer* player) {
-    gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
     pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
     if (path->m_queue.m_ring.m_count <= 1) {
         tracker->GetPressure(0.0f, 0.0f);

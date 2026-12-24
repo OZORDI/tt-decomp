@@ -24,7 +24,7 @@ struct phMorphGeometry;
 class phSpringAninmatedAttachment : public phInstBehavior {
 public:
     /** For an object in a resource file. @ 0x823824B0 */
-    explicit phSpringAninmatedAttachment(const ResourceMap& map) : phInstBehavior(map) {}
+    explicit phSpringAninmatedAttachment(const ResourceMap& map);
 
     void Reset() override;                            // [1] @ 0x82382548
     bool vfn_2() override { return true; }            // [2] shared
@@ -39,7 +39,7 @@ public:
     float    m_stiffness;        // +0x40
     float    m_restLength;       // +0x44
     float    m_damping;          // +0x48
-    uint8_t  m_unk4C[4];         // +0x4C
+    uint8_t  m_unk4C[4];         // +0x4C  as a member, or a derived class could begin here
 };
 static_assert(sizeof(void*) != 4 || sizeof(phSpringAninmatedAttachment) == 0x50, "phSpringAninmatedAttachment");
 
@@ -108,7 +108,7 @@ public:
     uint8_t  m_unk94[0x1C];      // +0x94
     phVec4   m_shift;            // +0xB0  -1 to 1
     phVec4   m_offset;           // +0xC0  in the bone
-    float    m_unkD0;            // +0xD0  goes to the damping of the archetype
+    float    m_dampingLinearV;   // +0xD0  damping by the speed, for the archetype
     float    m_shiftScale;       // +0xD4
     uint8_t  m_unkD8[4];         // +0xD8
     bool     m_hasAxis[3];       // +0xDC  x, y and z change the pose

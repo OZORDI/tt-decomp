@@ -253,11 +253,8 @@ void grcVertexBuffer::ComputeOffsets() {
     }
 }
 
-/** grcVertexBuffer::grcVertexBuffer @ 0x821574A0 | size: 0xD4 */
+/** grcVertexBuffer::grcVertexBuffer @ 0x821574A0 | size: 0xD4. The pointers of the class relocate themselves. */
 grcVertexBuffer::grcVertexBuffer(const grcResourceMap& map) {
-    grcResourceMap::PlaceObject(m_pFormat);       // @ 0x82157DF0
-    grcResourceMap::PlacePointer(m_pMemory);
-    grcResourceMap::PlaceObject(m_pAdjacency);    // @ 0x82157F08
     m_bLocked = false;
     m_pCursor = nullptr;
     m_lockThreadId = 0;
@@ -849,7 +846,8 @@ void grcVertexAdjacency::Swap(int a, int b) {
 
 /** grcIndexBuffer::grcIndexBuffer @ 0x821589B8 | size: 0x118 */
 grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
-    : m_count(count), m_indexSize(indexSize), m_pMemory(nullptr), m_bLocked(false), m_unk15{} {
+    : m_count(count), m_indexSize(indexSize), m_bLocked(false), m_unk15{} {
+    grcResourceMap::PlacePointer(m_pMemory);    // null, unless the object is a part of the resource being loaded
     if (IsBuildingResource()) {
         D3DBuffer* const pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));
         const uint32_t size = m_count * m_indexSize;

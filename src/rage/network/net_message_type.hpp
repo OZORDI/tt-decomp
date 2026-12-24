@@ -24,6 +24,9 @@ struct netMessageType {
     netMessageType* m_next;         // +0x08
 };
 
+/** For qsort: types without a number come first, by name. The messages and the events use it. @ 0x82238F28 */
+int CompareMessageTypes(const void* a, const void* b);
+
 // Messages of the connection manager.
 extern netMessageType g_netKeepAliveMessageType;    // @ 0x825D1C80
 extern netMessageType g_netPingMessageType;         // @ 0x825D1C8C

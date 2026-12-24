@@ -260,7 +260,6 @@ extern void*    g_pShell;                 // @ 0x825EAB30  state number at +0x0C
 extern float    g_inputScoreByPlayer[];   // @ 0x825EAB40
 extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void*    g_pBallPredictManager;    // @ 0x8271A2F8
 extern void*    g_pGlobalClock;           // @ 0x8271A304  pongTableDims*
 extern void*    g_pCamShotMgr;            // @ 0x8271A318
 extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C

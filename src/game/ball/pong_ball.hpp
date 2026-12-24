@@ -19,7 +19,7 @@
 class pongBallAudio;
 struct pongImpactList;
 
-// gdBallPredictManager  [vtable @ 0x8203DF30] is pongLerpCorrection in game/pong_lerp_queue.hpp.
+// gdBallPredictManager  [vtable @ 0x8203DF30] is in game/pong_lerp_queue.hpp.
 
 struct pongBallInstance;
 

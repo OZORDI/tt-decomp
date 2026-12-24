@@ -13,11 +13,13 @@
 #include "rage/animation/anim_math.hpp"
 
 #include <cmath>
+#include <cstring>
+#include <initializer_list>
 
 using namespace pongGuest;
 
 extern uint8_t g_unk8260648C;                          // @ 0x8260648C  zero in the image
-
+extern "C" const float g_identityMatrix[16];           // @ 0x825CB800
 
 namespace {
 
@@ -216,15 +218,14 @@ bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t*
     return FindNeighbors(*ring, time, outFirst, outSecond, outT);
 }
 
-/** pongLerpQueue::Construct @ 0x821D7668 | size: 0xE8 (was pongNetMessageHolder_7668_2hr) */
-pongLerpQueue* pongLerpQueue::Construct() {
+/** pongLerpQueue::pongLerpQueue @ 0x821D7668 | size: 0xE8 (was pongNetMessageHolder_7668_2hr) */
+pongLerpQueue::pongLerpQueue() {
     for (pongLerpEntry& entry : m_ring.m_entries)
         entry.Clear();
     m_ring.m_count = 0;
     m_ring.m_readIndex = 0;
     m_ring.m_writeIndex = 0;
     m_sample.Clear();
-    return this;
 }
 
 /** pongLerpQueue::SampleTo @ 0x821D95A8 | size: 0xF8 (was pongLerpQueue_95A8) */
@@ -277,8 +278,8 @@ void pongLerpQueue_UpdateFlags(SwingPlan* state, float minimumTime) {
  *
  * Whether the second oldest snapshot to correct is still within the duration.
  */
-bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
-    auto& ring = GuestPtr<gdBallPredictData>(correction->m_pCorrected)->m_queue.m_ring;
+bool pongLerpQueue_CheckTimeWindow(const gdBallPredictManager* correction) {
+    auto& ring = correction->GetCorrectedPath()->m_queue.m_ring;
     if (ring.m_count <= 1)
         return false;
     return ring.At(1).m_time - correction->m_startTime < correction->m_duration;
@@ -293,13 +294,12 @@ bool pongLerpQueue_CheckTimeWindow(const pongLerpCorrection* correction) {
  * time matches; otherwise the target queue is sampled. Afterwards the
  * correction is cleared.
  */
-void pongLerpQueue_BlendToTarget(void* object) {
-    pongLerpCorrection* correction = static_cast<pongLerpCorrection*>(object);
+void pongLerpQueue_BlendToTarget(gdBallPredictManager* correction) {
     if (!pongLerpQueue_CheckTimeWindow(correction))
         return;
 
-    auto& corrected = GuestPtr<gdBallPredictData>(correction->m_pCorrected)->m_queue;
-    auto& target    = GuestPtr<gdBallPredictData>(correction->m_pTarget)->m_queue;
+    auto& corrected = correction->GetCorrectedPath()->m_queue;
+    auto& target    = correction->GetTargetPath()->m_queue;
 
     const int32_t count = corrected.m_ring.m_count;
     for (int32_t i = 1; i < count; ++i) {
@@ -537,61 +537,12 @@ void pongLerpWords_InsertByTime(pongLerpWordRing* ring, const pongLerpWords* ent
     InsertByTime(ring, entry);
 }
 
-/**
- * pongLerpQueue_ProcessLargeUpdate @ 0x820D8898 | size: 0x2F8
- *
- * Stores a snapshot in the state, lays the clip's frame window so that it
- * meets the snapshot's time after `delay` seconds, and updates the flags. If
- * the state is then not ready and +0x6C of the clip is not 1, the window is
- * laid again from the time of the state's own object at +0x10.
- */
-void pongLerpQueue_ProcessLargeUpdate(const pcrSwingSolver* owner, SwingPlan* state,
-                                      const pcrSwingSet* clip,
-                                      const pongLerpEntry* snapshot, float delay,
-                                      float compareLeft, float compareRight) {
-    static constexpr float kFrameRate      = 30.0f;        // @ 0x82079BBC
-    static constexpr float kFrameTime      = 1.0f / 30.0f; // @ 0x82079BB8
-    static constexpr float kScoreThreshold = 2.7f;         // @ 0x825C9CBC
-
-    const auto frameOf = [](float seconds) {
-        return static_cast<int32_t>(__builtin_fmaf(seconds, kFrameRate, 1.0f));
-    };
-    const auto clipFrame = [&] {
-        return frameOf(clip->m_swings.m_data[0]->m_clip->m_duration);
-    };
-    const auto layWindow = [&](int32_t unk134) {
-        const int16_t frames = static_cast<int16_t>(clip->m_contactFrame);
-        const int32_t start  = frames - pongLerpQueue_CalculateFrameOffset(clip);
-        state->m_anticipationFrame = static_cast<int16_t>(clip->m_anticipationFrame);
-        state->m_contactFrame = frames;
-        state->m_blendOutFrame = static_cast<int16_t>(unk134);
-        state->m_blendEndFrame = static_cast<int16_t>(clipFrame() + clip->m_blendEndFrameDelta - 1);
-        state->m_unk12C = delay;
-
-        const float timeLeft = state->m_snapshot.m_time - static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
-        state->m_timeUntilStart =
-            -__builtin_fmaf(static_cast<float>(start), kFrameTime, -timeLeft) - delay;
-    };
-
-    state->m_snapshot.CopyFrom(*snapshot);
-    state->m_contactPosition = snapshot->m_position;
-    layWindow(static_cast<int32_t>(clip->m_blendOutFrameDelta) + clipFrame() - 1);
-
-    const float score = g_inputScoreByPlayer[owner->m_playerIndex];
-    pongLerpQueue_UpdateFlags(state, std::fabs(score) < kScoreThreshold ? clip->m_maxStartToContactTime
-                                                                        : clip->m_farMaxStartToContactTime);
-    state->m_hitZone = static_cast<uint8_t>(clip->m_hitZone);
-    if (compareLeft < compareRight)
-        state->m_flags |= 0x01;
-    else
-        state->m_flags &= 0xFE;
-    state->m_score = compareLeft;
-
-    if (pongPlayer_IsLocoStateReady(state) || clip->m_entryPose == 1) {
-        state->m_entryPose = static_cast<uint8_t>(clip->m_entryPose);
-        return;
+// The fourth component of the vectors is not set.
+pongReplayFudge::pongReplayFudge() : m_time(0.0f) {
+    for (vec3* vector : {&m_unk10, &m_unk20, &m_ballPosition}) {
+        vector->x = 0.0f;
+        vector->y = 0.0f;
+        vector->z = 0.0f;
     }
-
-    layWindow(frameOf(state->m_clips.m_clips[0]->m_duration) - 10);
-    state->m_entryPose = 1;
+    std::memcpy(m_matrix, g_identityMatrix, sizeof(m_matrix));
 }

@@ -223,7 +223,7 @@ void mfRegisteredPlayback::SetPosition(const float* mover, const std::vector<flo
     DebugPrint(weights, m_registeredRoot->UpdateFrames(m_u));
 }
 
-/** mfRegisteredPlayback::BlendPoses @ 0x8222C3F0 | size: 0x428. Gets memory for pointers in 0x821CF178. */
+/** mfRegisteredPlayback::BlendPoses @ 0x8222C3F0 | size: 0x428 (memory of blendFrames: 0x821CF178) */
 void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
     std::vector<AnimFrame*> frames(m_clips->size(), nullptr);
     for (size_t i = 0; i < m_clips->size(); ++i) {
@@ -234,12 +234,17 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
     AnimFrame_GetMatrix(frames[m_curve->m_masterClip], kAnimDofTranslation, kAnimDofRotation, 0, matrix);
     m_masterRoot = matrix;
 
-    // The original copies both lists into arrays of its own.
-    const uint16_t weightCount = (uint16_t)weights.size();
-    const uint16_t frameCount = (uint16_t)frames.size();
-    const AnimArray<float> weightArray = {const_cast<float*>(weights.data()), weightCount, weightCount};
-    const AnimArray<AnimFrame*> frameArray = {frames.data(), frameCount, frameCount};
-    AnimFrame_BlendMany(m_frame, frameArray, nullptr, nullptr, weightArray, 1, AnimDof_BlendCallback, 0);
+    atArray<float> blendWeights;
+    blendWeights.Resize((uint16_t)weights.size());
+    for (int i = 0; i < blendWeights.GetCount(); ++i) {
+        blendWeights[i] = weights[i];
+    }
+    atArray<AnimFrame*> blendFrames((uint16_t)m_clips->size());
+    blendFrames.Resize((uint16_t)m_clips->size());
+    for (size_t i = 0; i < m_clips->size(); ++i) {
+        blendFrames[i] = &(*m_clips)[i]->m_frame;
+    }
+    AnimFrame_BlendMany(m_frame, blendFrames, nullptr, nullptr, blendWeights, 1, AnimDof_BlendCallback, 0);
 
     if (s_onlyMovesRoot) {
         QuatPose root;

@@ -67,7 +67,7 @@ void AnimDof_BlendCallback(AnimDof* dof, AnimDof* other, float weight, int /*unu
     dof->BlendTo(other, weight);
 }
 
-/** AnimWeightSet(map), expanded inline in 0x822480B0 */
+/** AnimWeightSet(map), expanded inline in AnimBoneWeightFilter(map) */
 AnimWeightSet::AnimWeightSet(const rage::ResourceMap& map) {
     rage::Relocate(m_name, map);
     rage::Relocate(m_weights, map);
@@ -92,7 +92,7 @@ AnimBoneWeightFilter::AnimBoneWeightFilter(const rage::ResourceMap& map) {
 }
 
 /** FilteredAnimFrame(map) @ 0x820EB690 | size: 0x88 */
-FilteredAnimFrame::FilteredAnimFrame(const rage::ResourceMap& map) : AnimFrame(map), m_filter(m_filter) {
+FilteredAnimFrame::FilteredAnimFrame(const rage::ResourceMap& map) : m_dofs(map), m_filter(m_filter) {
     rage::Relocate(m_filter, map);
     if (m_filter != nullptr) {
         new (m_filter) AnimBoneWeightFilter(map);
@@ -191,22 +191,22 @@ void AnimFrame_VisitDofs(const AnimFrame* frame, AnimDofFilterFn filter, const v
 /**
  * AnimFrame_BlendMany @ 0x8224BA28 | size: 0x170
  */
-void AnimFrame_BlendMany(AnimFrame* frame, const AnimArray<AnimFrame*>& others, AnimDofFilterFn,
-                         const void*, const AnimArray<float>& weights, int, AnimDofBlendFn, int) {
-    const int count = weights.m_count;
+void AnimFrame_BlendMany(AnimFrame* frame, const atArray<AnimFrame*>& others, AnimDofFilterFn,
+                         const void*, const atArray<float>& weights, int, AnimDofBlendFn, int) {
+    const int count = weights.GetCount();
     float sum = 0.0f;
     for (int i = 0; i < count; i++) {
-        sum += weights.m_data[i];
+        sum += weights[i];
     }
     sum = sum - 1.0f >= 0.0f ? 1.0f : sum;
 
     // The weight of what the frame holds so far.
     float blended = sum > 0.999f ? 0.0f : 1.0f - sum;
     for (int i = 0; i < count; i++) {
-        const float weight = weights.m_data[i];
+        const float weight = weights[i];
         if (weight >= 0.001f) {
             void* filterObject = (void*)(intptr_t)i;
-            AnimFrame_Blend(frame, others.m_data[i], filterObject, nullptr, nullptr,
+            AnimFrame_Blend(frame, others[i], filterObject, nullptr, nullptr,
                             weight / (weight + blended), AnimDof_BlendCallback, 0);
             blended += weight;
         }

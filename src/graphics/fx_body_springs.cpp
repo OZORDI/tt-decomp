@@ -7,10 +7,11 @@
 
 #include <cmath>
 
+#include "physics/ph_bound_morph.hpp"
 #include "physics/ph_collider_math.hpp"
 #include "physics/ph_physics.hpp"
 #include "physics/ph_world.hpp"
-#include "physics/ph_bound_morph.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "game/camera/replay_data.hpp"
@@ -40,6 +41,9 @@ phVec4 WayToTarget(const rage::phSpringAninmatedAttachment& spring) {
 } // namespace
 
 // ── rage::phSpringAninmatedAttachment ───────────────────────────────────────
+
+/** phSpringAninmatedAttachment::phSpringAninmatedAttachment @ 0x823824B0 | size: 0x98 (was ke_24B0) */
+rage::phSpringAninmatedAttachment::phSpringAninmatedAttachment(const ResourceMap& map) : phInstBehavior(map) {}
 
 /** phSpringAninmatedAttachment::Reset @ 0x82382548 | size: 0x14 */
 void rage::phSpringAninmatedAttachment::Reset() {
@@ -183,10 +187,10 @@ fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring() {
 void fxBoneSpringAnimSpring::Update(float timeStep) {
     constexpr int kLinearV = 1;     // damping in proportion to the speed
     float* const damping = m_pArchetype->m_damping[kLinearV];
-    if (damping[0] != m_unkD0) {
+    if (damping[0] != m_dampingLinearV) {
         m_pArchetype->m_dampingEnabled[kLinearV] = 1;
         for (int i = 0; i < 3; ++i) {
-            damping[i] = m_unkD0;
+            damping[i] = m_dampingLinearV;
         }
     }
     phSpringAninmatedAttachment::Update(timeStep);
@@ -292,8 +296,7 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     }
     const float rest = 1.0f - sum >= 0.0f ? 1.0f - sum : 0.0f;
     spring->m_weights[spring->m_poses[spring->REST]] = rest * GetAmount();
-    AnimFrame_BlendMany(&spring->m_pose, reinterpret_cast<const AnimArray<AnimFrame*>&>(spring->m_frames), nullptr, nullptr,
-                        reinterpret_cast<const AnimArray<float>&>(spring->m_weights), 1, AnimDof_BlendCallback, 0);
+    AnimFrame_BlendMany(&spring->m_pose, spring->m_frames, nullptr, nullptr, spring->m_weights, 1, AnimDof_BlendCallback, 0);
 
     const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(m_pSkeleton);
     // The number of dofs is read once, the array for every dof.

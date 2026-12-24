@@ -328,7 +328,7 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
             const int connection = FindGamerConnection(gamer);
             if (net->m_pGameModes->m_pCoordinator != nullptr && connection != kNoConnection) {
                 const PooledMessage<ForceSessionTimeSyncMessage> message;
-                const uint16_t ping = LogicNetworkClient::GetPing(connection);
+                const auto ping = static_cast<uint16_t>(GetConnections()->GetPing(connection));
                 const NetTimerBase& clock = *net->m_pClocks[kSessionClock];
                 message->m_senderTime = {clock.m_seconds, clock.m_fraction};
                 message->m_pingMs = ping;

@@ -5,9 +5,11 @@
 
 #include "game/player/pong_player_internal.hpp"
 
+#include "anim/pcr_anim_blenders.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/pong_lerp_queue.hpp"
 
 using namespace pongGuest;
 
@@ -158,12 +160,12 @@ bool pongCreature::ProcessSwingInput(float startTime) {
         return false;
     }
 
-    pongAnimState* const animState = playerState->m_pAnimState;
+    pcrJunkSwingBlender* const swing = playerState->m_pAnimState;
     if (strength > g_kFloatZero) {
-        animState->m_swingPhase = strength;
+        swing->m_waitTime = strength;
         return true;
     }
-    return pongAnimState_StartClip(animState, startTime);
+    return swing->Start(startTime);
 }
 
 /**

@@ -72,7 +72,7 @@ NetTimedMessageSortedQueue* GetClock(ClockIndex index = kMatchClock);   // PONGN
 NetTimer* GetMainClock();                 // PONGNET +0x14
 NetBallHitManager* GetBallHitManager();   // PONGNET +0x18
 NetTuningData* GetNetworkTuning();        // PONGNET +0x04
-/** The path that the ball takes, see pongLerpCorrection. */
+/** The path that the ball takes, see gdBallPredictManager. */
 gdBallPredictData* GetBallPrediction();
 /** Its hit; PongBallHitData there starts 0x10 bytes earlier. */
 netBallHitData& GetPredictedHit();

@@ -14,6 +14,7 @@
 #include "../match/match_timing.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
+#include "game/pong_lerp_queue.hpp"
 #include "inline_camera_internal.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/sys_param.hpp"
@@ -22,7 +23,6 @@
 
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  the gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern void*    g_pBallPredictManager;       // @ 0x8271A2F8  pongLerpCorrection
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern uint8_t  g_swapNearFar;               // @ 0x826064CC
 
@@ -220,10 +220,10 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgGame::kReturnOutA:
         case msgGame::kReturnOutB:
-            if (ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14)->m_queue.m_ring.m_count > 1) {
+            if (g_pBallPredictManager->GetCorrectedPath()->m_queue.m_ring.m_count > 1) {
                 pongLerpEntry sample;
                 sample.Clear();
-                BallPath_GetNext(static_cast<pongLerpCorrection*>(g_pBallPredictManager), &sample);
+                BallPath_GetNext(g_pBallPredictManager, &sample);
                 AddEvent()->SetReturnOut(sample.m_position.z < 0.0f, sample.m_position.x < 0.0f);
             }
             break;
@@ -256,7 +256,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgBall::kCollideNet: {
             // The original looks at a copy of all flags.
-            const uint32_t outcome = *ReadGuestPtr<uint32_t>(ReadGuestPtr<void>(g_pBallPredictManager, 0x14), 0x2608);
+            const uint32_t outcome = g_pBallPredictManager->GetCorrectedPath()->Outcome();
             const bool isOver =
                 (outcome & gdBallPredictData::kOutcomeKnown) && !(outcome & gdBallPredictData::kOutcomeNet);
             AddEvent()->SetNetCollide(m_lastHitter, isOver);
@@ -295,8 +295,8 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 void pongCSReplayDirector::RecordSwing(int32_t playerId) {
     const int32_t player = GetSideOfPlayer(playerId);
     const pongBallHitData& hit = g_playerShots[playerId].m_hit;
-    void* const pSwing = ReadGuestPtr<void>(ReadGuestPtr<void>(GetPlayer(playerId)->m_pUnk1C4, 0xBC), 0x78);
-    if (!pSwing || !pongPlayer_IsLocoStateReady(static_cast<uint8_t*>(pSwing) + 0x20)) {
+    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_animBlock->m_pSwingSubState;
+    if (!pSwing || !pongPlayer_IsLocoStateReady(&pSwing->m_plan)) {
         AddEvent()->SetMiss(player);
     }
     if (hit.m_swingType == kPartialFocusSwing || hit.m_swingType == kSoftSwing) {
@@ -330,9 +330,9 @@ void pongCSReplayDirector::RecordBeyondTable() {
     const cmVec4 ball = reinterpret_cast<const cmVec4&>(GetBall()->Position());
     const pongTableDims& table = GetTable();
     const int32_t side = ball.z > 0.0f ? 0 : 1;
-    const PlayerView* const pPlayer = GetPlayer(ball.z > 0.0f ? GetSideOfPlayer(0) : !GetSideOfPlayer(0));
+    const pongPlayer* const pPlayer = GetPlayer(ball.z > 0.0f ? GetSideOfPlayer(0) : !GetSideOfPlayer(0));
     if (pPlayer) {
-        const pongCreature* const pCreature = reinterpret_cast<const pongCreature*>(pPlayer->m_pUnk1C4);
+        const pongCreature* const pCreature = pPlayer->m_creature;
         const float headX = pCreature->m_skeleton->m_boneMatrices[pCreature->m_headBone->m_index][12];
         if (std::fabs(headX - ball.x) > table.m_extentX * 0.5f) {
             AddEvent()->SetAlmostFarApart(side);

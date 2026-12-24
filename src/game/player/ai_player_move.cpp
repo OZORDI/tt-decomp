@@ -292,7 +292,7 @@ void aiPlayer::UpdateCatchPosition() {
 void aiPlayer::FindPositionsBesideBall() {
     constexpr float kArmLength = 0.425f;
     const float step = m_positionRange * 0.033333335f;
-    gdBallPredictData* const path = ReadGuestPtr<gdBallPredictData>(g_pBallPredictManager, 0x14);
+    gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
     int32_t leftCount = 0;
     int32_t rightCount = 0;
     if (path->m_queue.m_ring.m_count > 0) {

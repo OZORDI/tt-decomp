@@ -144,7 +144,7 @@ snNetMsgAddGamer::snNetMsgAddGamer(const snJoinInfo& info) : snMessage(g_snNetMs
 /** snNetMsgJoinRequest::snNetMsgJoinRequest @ 0x823F1398 | size: 0xCC */
 snNetMsgJoinRequest::snNetMsgJoinRequest(const snJoinRequest& request)
     : snMessage(g_snNetMsgJoinRequestType) {
-        if (request.m_info.Write(*this) && AppendGamerData(*this, request.m_info.m_data)) {
+    if (request.m_info.Write(*this) && AppendGamerData(*this, request.m_info.m_data)) {
         AppendBool(request.m_unkB0);
     }
 }
@@ -172,7 +172,7 @@ snNetMsgMigrateSession::snNetMsgMigrateSession(const snMigration& migration)
 /** snNetMsgChangePresence::snNetMsgChangePresence @ 0x823EAFC8 | size: 0xF4 */
 snNetMsgChangePresence::snNetMsgChangePresence(const snPresenceChange& change)
     : snMessage(g_snNetMsgChangePresenceType) {
-        if (AppendU64(change.m_nonce) && AppendUnsigned(change.m_flags, 32) &&
+    if (AppendU64(change.m_nonce) && AppendUnsigned(change.m_flags, 32) &&
         AppendU64(change.m_arbitrationNonce)) {
         AppendBytes(&change.m_info, sizeof(change.m_info));
     }
@@ -181,7 +181,7 @@ snNetMsgChangePresence::snNetMsgChangePresence(const snPresenceChange& change)
 /** snNetMsgChangePresenceReply::snNetMsgChangePresenceReply @ 0x823EAF10 | size: 0xB8 */
 snNetMsgChangePresenceReply::snNetMsgChangePresenceReply(const snPresenceReply& reply)
     : snMessage(g_snNetMsgChangePresenceReplyType) {
-        if (AppendU64(reply.m_nonce)) {
+    if (AppendU64(reply.m_nonce)) {
         AppendBool(reply.m_hasSucceeded);
     }
 }

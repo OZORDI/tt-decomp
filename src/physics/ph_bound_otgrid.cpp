@@ -132,13 +132,13 @@ bool phBoundOTGrid::Load_v110(void* tokenizer) {
 /** Slot 14 @ 0x8229D4B8 | size: 0x4C. The material of a polygon of one cell. */
 const rage::phMaterial* phBoundOTGrid::GetMaterialFromPartIndex(int polygonIndex, int cellIndex) const {
     phBoundOctree* cell = GetCell(cellIndex);
-    return cell != nullptr ? cell->GetMaterialFromPartIndex(polygonIndex) : phBound_GetDefaultMaterial();
+    return cell != nullptr ? cell->GetMaterialFromPartIndex(polygonIndex, cellIndex) : phBound_GetDefaultMaterial();
 }
 
 /** Slot 16 @ 0x8229D508 | size: 0x3C */
 int phBoundOTGrid::GetMaterialIndexFromPartIndex(int polygonIndex, int cellIndex) const {
     phBoundOctree* cell = GetCell(cellIndex);
-    return cell != nullptr ? cell->GetMaterialIndexFromPartIndex(polygonIndex) : 0;
+    return cell != nullptr ? cell->GetMaterialIndexFromPartIndex(polygonIndex, cellIndex) : 0;
 }
 
 /**

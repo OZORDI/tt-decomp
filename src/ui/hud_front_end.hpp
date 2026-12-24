@@ -78,10 +78,10 @@ public:
     };
     /** Appearance of a character. The values go to the post effects, see hudFlashBase. */
     struct Fade {
-        bool m_bShown = false;          // +0x00  the first value rises
-        float m_alpha = 0.0f;           // +0x04
-        bool m_unk08 = false;           // +0x08  the second value rises
-        float m_unk0C = 0.0f;           // +0x0C
+        bool m_bShown;                  // +0x00  the first value rises
+        float m_alpha;                  // +0x04
+        bool m_unk08;                   // +0x08  the second value rises
+        float m_unk0C;                  // +0x0C
     };
 
     enum { kGameOptionCount = 11, kAudioOptionCount = 6 };

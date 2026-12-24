@@ -57,12 +57,12 @@ uint32_t g_phFrameIndex = 0;        /* @ 0x826065DC — rollback frame cursor */
 // Matrix Comparison System
 // ============================================================================
 
-// Reference identity matrix @ 0x825CB800
+// Identity as a rotation and a position, whose fourth components are 0 @ 0x825CB800
 const float g_identityMatrix[16] = {
     1.0f, 0.0f, 0.0f, 0.0f,
     0.0f, 1.0f, 0.0f, 0.0f,
     0.0f, 0.0f, 1.0f, 0.0f,
-    0.0f, 0.0f, 0.0f, 1.0f
+    0.0f, 0.0f, 0.0f, 0.0f
 };
 
 // ============================================================================

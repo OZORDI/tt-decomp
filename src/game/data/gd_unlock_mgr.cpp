@@ -24,40 +24,32 @@ rage::parStructure* g_pUnlockProfileItemStructure;          // @ 0x826064B4
 
 namespace {
 
-const char kRuleName[] = "gdUnlockProfileRule";
-const char kItemName[] = "gdUnlockProfileItem";
-
 // gdUnlockProfileRule
-rage::parMemberStringData s_ruleNameMember = rage::parStringMember("Name", offsetof(gdUnlockProfileRule, m_name), 0x20);
-rage::parMemberSimpleData s_ruleCount =
-    rage::parSimpleMember("Count", offsetof(gdUnlockProfileRule, m_useCount), rage::PAR_MEMBER_INT);
-rage::parMemberData* const s_ruleMembers[] = {&s_ruleNameMember, &s_ruleCount, nullptr};
+rage::parMemberStringData s_ruleNameMember = rage::parStringMember("Name", 0x20);              // @ 0x825C6000
+rage::parMemberSimpleData s_ruleCount = rage::parSimpleMember("Count", rage::PAR_MEMBER_INT);  // @ 0x825C6010
+rage::parMemberData* const s_ruleMembers[] = {&s_ruleNameMember, &s_ruleCount, nullptr};       // @ 0x825C6020
 
 // gdUnlockProfileItem
-rage::parMemberStringData s_itemNameMember = rage::parStringMember("Name", offsetof(gdUnlockProfileItem, m_name), 0x20);
-rage::parMemberSimpleData s_itemGroup =
-    rage::parSimpleMember("Group", offsetof(gdUnlockProfileItem, m_group), rage::PAR_MEMBER_INT);
-rage::parMemberSimpleData s_itemLocked =
-    rage::parSimpleMember("Locked", offsetof(gdUnlockProfileItem, m_bLocked), rage::PAR_MEMBER_BOOL);
-rage::parMemberSimpleData s_itemReminder =
-    rage::parSimpleMember("FrontendReminder", offsetof(gdUnlockProfileItem, m_bByRule), rage::PAR_MEMBER_BOOL);
-rage::parMemberSimpleData s_itemTourney =
-    rage::parSimpleMember("Tourney", offsetof(gdUnlockProfileItem, m_bInTournament), rage::PAR_MEMBER_BOOL);
-rage::parMemberSimpleData s_itemDialogId =
-    rage::parSimpleMember("DialogID", offsetof(gdUnlockProfileItem, m_dialogId), rage::PAR_MEMBER_INT);
-rage::parMemberData* const s_itemMembers[] = {
+rage::parMemberStringData s_itemNameMember = rage::parStringMember("Name", 0x20);                     // @ 0x825C602C
+rage::parMemberSimpleData s_itemGroup = rage::parSimpleMember("Group", rage::PAR_MEMBER_INT);         // @ 0x825C603C
+rage::parMemberSimpleData s_itemLocked = rage::parSimpleMember("Locked", rage::PAR_MEMBER_BOOL);      // @ 0x825C604C
+rage::parMemberSimpleData s_itemReminder =            // @ 0x825C605C
+    rage::parSimpleMember("FrontendReminder", rage::PAR_MEMBER_BOOL);
+rage::parMemberSimpleData s_itemTourney = rage::parSimpleMember("Tourney", rage::PAR_MEMBER_BOOL);    // @ 0x825C606C
+rage::parMemberSimpleData s_itemDialogId = rage::parSimpleMember("DialogID", rage::PAR_MEMBER_INT);   // @ 0x825C607C
+rage::parMemberData* const s_itemMembers[] = {        // @ 0x825C608C
     &s_itemNameMember, &s_itemGroup, &s_itemLocked, &s_itemReminder, &s_itemTourney, &s_itemDialogId, nullptr,
 };
 
 // gdUnlockProfile
 const int kElementFlags = rage::PAR_MEMBER_IS_POINTER | rage::PAR_MEMBER_CAN_CREATE;
-rage::parMemberStructData s_rule = rage::parStructMember("Item", 0, kRuleName, kElementFlags);
-rage::parMemberArrayData s_rules = rage::parArrayMember<gdUnlockProfileRule*>(
-    "Rules", offsetof(gdUnlockProfile, m_rules), &s_rule, rage::PAR_MEMBER_IS_POINTER);
-rage::parMemberStructData s_item = rage::parStructMember("Item", 0, kItemName, kElementFlags);
-rage::parMemberArrayData s_items = rage::parArrayMember<gdUnlockProfileItem*>(
-    "Items", offsetof(gdUnlockProfile, m_items), &s_item, rage::PAR_MEMBER_IS_POINTER);
-rage::parMemberData* const s_profileMembers[] = {&s_rules, &s_items, nullptr};
+rage::parMemberStructData s_rule = rage::parStructMember("Item", kElementFlags);    // @ 0x825C5F8C
+rage::parMemberArrayData s_rules =                                                  // @ 0x825CB564
+    rage::parArrayMember<gdUnlockProfileRule*>("Rules", &s_rule, rage::PAR_MEMBER_IS_POINTER);
+rage::parMemberStructData s_item = rage::parStructMember("Item", kElementFlags);    // @ 0x825C5FC0
+rage::parMemberArrayData s_items =                                                  // @ 0x825CB58C
+    rage::parArrayMember<gdUnlockProfileItem*>("Items", &s_item, rage::PAR_MEMBER_IS_POINTER);
+rage::parMemberData* const s_profileMembers[] = {&s_rules, &s_items, nullptr};      // @ 0x825C5FF4
 
 enum Message {
     MESSAGE_ENTER_FRONTEND = 0x801,
@@ -119,17 +111,27 @@ rage::parStructure* gdUnlockProfile::GetStructure() const {
 
 /** gdUnlockProfileRule::RegisterStructure @ 0x821EDE70 | size: 0x178. The parser makes objects with 0x821EFC10. */
 void gdUnlockProfileRule::RegisterStructure() {
-    rage::parRegisterStructure<gdUnlockProfileRule>(g_pUnlockProfileRuleStructure, kRuleName, s_ruleMembers);
+    rage::parRegisterStructure<gdUnlockProfileRule>(
+        g_pUnlockProfileRuleStructure, "gdUnlockProfileRule", s_ruleMembers,
+        {offsetof(gdUnlockProfileRule, m_name), offsetof(gdUnlockProfileRule, m_useCount)});
 }
 
 /** gdUnlockProfileItem::RegisterStructure @ 0x821EDFE8 | size: 0x190. The parser makes objects with 0x821EFC88. */
 void gdUnlockProfileItem::RegisterStructure() {
-    rage::parRegisterStructure<gdUnlockProfileItem>(g_pUnlockProfileItemStructure, kItemName, s_itemMembers);
+    rage::parRegisterStructure<gdUnlockProfileItem>(
+        g_pUnlockProfileItemStructure, "gdUnlockProfileItem", s_itemMembers,
+        {offsetof(gdUnlockProfileItem, m_name), offsetof(gdUnlockProfileItem, m_group),
+         offsetof(gdUnlockProfileItem, m_bLocked), offsetof(gdUnlockProfileItem, m_bByRule),
+         offsetof(gdUnlockProfileItem, m_bInTournament), offsetof(gdUnlockProfileItem, m_dialogId)});
 }
 
 /** gdUnlockProfile::RegisterStructure @ 0x821EDCC8 | size: 0x1A8. The parser makes objects with 0x821EFB70. */
 void gdUnlockProfile::RegisterStructure() {
-    rage::parRegisterStructure<gdUnlockProfile>(g_pUnlockProfileStructure, "gdUnlockProfile", s_profileMembers);
+    s_rule.m_structureName = g_pUnlockProfileRuleStructure->m_name;
+    s_item.m_structureName = g_pUnlockProfileItemStructure->m_name;
+    rage::parRegisterStructure<gdUnlockProfile>(
+        g_pUnlockProfileStructure, "gdUnlockProfile", s_profileMembers,
+        {offsetof(gdUnlockProfile, m_rules), offsetof(gdUnlockProfile, m_items)});
 }
 
 /** gdUnlockMgr::AddProfileTo @ 0x821EF718 | size: 0x98 */
