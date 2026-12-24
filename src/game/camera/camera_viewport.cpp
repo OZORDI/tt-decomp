@@ -148,35 +148,3 @@ void cameraViewport::SetCameraMatrix(const rage::cmMatrix34* pMatrix) {
     }
     UpdateMatrices();
 }
-
-struct AspectMode {
-    int32_t     m_mode;
-    const char* m_pName;
-    float       m_ratio;
-};
-static const AspectMode s_modes[] = {  // @ 0x825CB75C
-    {0, "1:1", 1.0f},
-    {1, "4:3", 1.3333334f},
-    {2, "8:7", 1.1428572f},
-    {3, "16:9", 1.7777778f},
-};
-
-int FindAspectMode(float aspectRatio) {
-    for (const AspectMode& mode : s_modes) {
-        if (std::fabs(aspectRatio - mode.m_ratio) < 0.001f) {
-            return mode.m_mode;
-        }
-    }
-    return -1;
-}
-
-/** GetDisplayAspectRatio @ 0x82228EA0 | size: 0x90 */
-float GetDisplayAspectRatio(const displaySettings* pSettings) {
-    for (const AspectMode& mode : s_modes) {
-        if (mode.m_mode == pSettings->m_aspectMode) {
-            return pSettings->m_aspectScale * mode.m_ratio;
-        }
-    }
-    // The original divides the int at 0x825C9014 (1 in the image) by itself here.
-    return pSettings->m_aspectScale;
-}

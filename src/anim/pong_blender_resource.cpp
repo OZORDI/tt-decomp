@@ -19,7 +19,6 @@
 using rage::Relocate;
 using rage::RelocateObject;
 
-extern "C" void rage_free(void* memory);  // @ 0x820C00C0
 
 namespace {
 
@@ -69,17 +68,13 @@ void RestoreUnk98(const rage::ResourceMap& map, BlenderUnk98*& object) {
 
 /** pcrSwingSpaceMgr::pcrSwingSpaceMgr @ 0x820DE578 | size: 0xC8 */
 pcrSwingSpaceMgr::pcrSwingSpaceMgr(const rage::ResourceMap& map) : m_spaces(map) {
-    for (int i = 0; i < m_spaces.m_count; ++i) {
-        RelocateObject(m_spaces.m_data[i], map);
+    for (int i = 0; i < m_spaces.GetCount(); ++i) {
+        RelocateObject(m_spaces[i], map);
     }
 }
 
 /** pcrSwingSpaceMgr::~pcrSwingSpaceMgr @ 0x820DE500 | size: 0x78 */
-pcrSwingSpaceMgr::~pcrSwingSpaceMgr() {
-    if (m_spaces.m_capacity != 0) {
-        rage_free(m_spaces.m_data);
-    }
-}
+pcrSwingSpaceMgr::~pcrSwingSpaceMgr() {}
 
 /** pongBlender_Restore @ 0x820CE658 | size: 0x518 (the resource constructor) */
 void pongBlender_Restore(void* blender, const rage::ResourceMap& map) {

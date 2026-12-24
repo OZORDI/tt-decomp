@@ -18,29 +18,29 @@
 struct assetVersions : xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C5864;  // address of the static that identifies the class
 
-    uint32_t m_level;                // +0x10  "Level"
-    uint32_t m_levelAmbient;         // +0x14  "LvlAmbient"
-    uint32_t m_charAmbient;          // +0x18  "CharAmbient"
-    uint32_t m_frontEnd;             // +0x1C  "FrontEnd"
-    uint32_t m_pauseMenu;            // +0x20  "PauseMenu"
-    uint32_t m_dialogMenu;           // +0x24  "DialogMenu"
-    uint32_t m_hud;                  // +0x28  "HUD"
-    uint32_t m_loadingScreen;        // +0x2C  "LoadingScreen"
-    uint32_t m_creditsScreen;        // +0x30  "CreditsScreen"
-    uint32_t m_leaderboard;          // +0x34  "Leaderboard"
-    uint32_t m_bootScreen;           // +0x38  "BootScreen"
-    uint32_t m_legalScreen;          // +0x3C  "LegalScreen"
-    uint32_t m_propPaddle;           // +0x40  "PropPaddle"
-    uint32_t m_crowdAmbient;         // +0x44  "CrowdAmbient"
-    uint32_t m_instCrowdAmbient;     // +0x48  "InstCrowdAmbient"
-    uint32_t m_charViewMenu;         // +0x4C  "CharViewMenu"
-    uint32_t m_trainingPopUp;        // +0x50  "TrainingPopUp"
-    uint32_t m_trainingHud;          // +0x54  "TrainingHUD"
-    uint32_t m_subTitleHud;          // +0x58  "SubTitleHUD"
-    uint32_t m_listHud;              // +0x5C  "ListHUD"
-    uint32_t m_shellHud;             // +0x60  "ShellHUD"
-    uint32_t m_controllerHud;        // +0x64  "ControllerHUD"
-    uint32_t m_unlocksHud;           // +0x68  "UnlocksHUD"
+    uint32_t m_level = 0;                // +0x10  "Level"
+    uint32_t m_levelAmbient = 0;         // +0x14  "LvlAmbient"
+    uint32_t m_charAmbient = 0;          // +0x18  "CharAmbient"
+    uint32_t m_frontEnd = 0;             // +0x1C  "FrontEnd"
+    uint32_t m_pauseMenu = 0;            // +0x20  "PauseMenu"
+    uint32_t m_dialogMenu = 0;           // +0x24  "DialogMenu"
+    uint32_t m_hud = 0;                  // +0x28  "HUD"
+    uint32_t m_loadingScreen = 0;        // +0x2C  "LoadingScreen"
+    uint32_t m_creditsScreen = 0;        // +0x30  "CreditsScreen"
+    uint32_t m_leaderboard = 0;          // +0x34  "Leaderboard"
+    uint32_t m_bootScreen = 0;           // +0x38  "BootScreen"
+    uint32_t m_legalScreen = 0;          // +0x3C  "LegalScreen"
+    uint32_t m_propPaddle = 0;           // +0x40  "PropPaddle"
+    uint32_t m_crowdAmbient = 0;         // +0x44  "CrowdAmbient"
+    uint32_t m_instCrowdAmbient = 0;     // +0x48  "InstCrowdAmbient"
+    uint32_t m_charViewMenu = 0;         // +0x4C  "CharViewMenu"
+    uint32_t m_trainingPopUp = 0;        // +0x50  "TrainingPopUp"
+    uint32_t m_trainingHud = 0;          // +0x54  "TrainingHUD"
+    uint32_t m_subTitleHud = 0;          // +0x58  "SubTitleHUD"
+    uint32_t m_listHud = 0;              // +0x5C  "ListHUD"
+    uint32_t m_shellHud = 0;             // +0x60  "ShellHUD"
+    uint32_t m_controllerHud = 0;        // +0x64  "ControllerHUD"
+    uint32_t m_unlocksHud = 0;           // +0x68  "UnlocksHUD"
 
     ~assetVersions() override;  // [0]  @ 0x82227FE8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x82228048
@@ -82,7 +82,7 @@ extern int32_t g_unlocksHudVersion;         // @ 0x82606554
 struct assetVersionsChar : xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C5868;  // address of the static that identifies the class
 
-    uint32_t m_character;            // +0x10  "Character"
+    uint32_t m_character = 0;            // +0x10  "Character"
 
     ~assetVersionsChar() override;  // [0]  @ 0x82228198
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x822281F8
@@ -94,9 +94,9 @@ struct assetVersionsChar : xmlDataNode {
 struct assetVersionsCharSpecific : xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C586C;  // address of the static that identifies the class
 
-    char* m_pName;                   // +0x10  "Name"; owned
-    uint32_t m_version;              // +0x14  "Version"
-    uint32_t m_lowResVersion;        // +0x18  "LowResVer"
+    char* m_pName = nullptr;          // +0x10  "Name"; owned
+    uint32_t m_version = 0;              // +0x14  "Version"
+    uint32_t m_lowResVersion = 0;        // +0x18  "LowResVer"
 
     ~assetVersionsCharSpecific() override;  // [0]  @ 0x82228360
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x822283C8

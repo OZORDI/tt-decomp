@@ -7,6 +7,7 @@
  */
 
 #include "pong_player_internal.hpp"
+#include "anim/pcr_anim_blenders.hpp"
 #include "anim/pcr_swing_blender.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "game/player/player_char_data.hpp"
@@ -17,8 +18,6 @@
 
 using namespace pongGuest;
 
-extern void crAnimBlenderState_Init(void* animSubState);                       // @ 0x8224C810
-extern void pcrAnimState_ComputePosition(vec3* out, pongAnimState* animState);   // @ 0x820DC938
 extern bool pcrFaceAnimBlender_StartPostPoint(void* playerState);              // @ 0x820CC490
 struct AnimDof;
 extern void AnimSkeleton_ApplyDof(AnimDof* dof, float unused, void* skeleton);          // @ 0x8224C128
@@ -60,13 +59,7 @@ bool pongPlayer::IsRecovering() const {
  * bit 0 of the anim state's halfword at +0x5A is set.
  */
 bool pongPlayer::IsSwingPhaseBlocked() const {
-    if (!m_pAnimState) {
-        return false;
-    }
-    if (!(m_pAnimState->m_swingPhase <= g_swingPhaseThreshold)) {
-        return true;
-    }
-    return (m_pAnimState->m_phaseFlags & 0x1) != 0;
+    return m_pAnimState && !m_pAnimState->IsStopped();
 }
 
 /**
@@ -79,7 +72,7 @@ bool pongPlayer::IsCreatureStateReady() const {
     if (!m_bActive) {
         return false;
     }
-    return m_pCreatureState->IsReady();   // vtable slot 7
+    return m_pCreatureState->HasClip();
 }
 
 /**
@@ -92,10 +85,10 @@ bool pongPlayer::IsCreatureState2Active() const {
     if (!m_pCreatureState2) {
         return false;
     }
-    if (m_pCreatureState2->IsActive()) {  // vtable slot 6
+    if (m_pCreatureState2->IsStopped()) {
         return false;
     }
-    return m_pCreatureState2->IsReady();   // vtable slot 7
+    return m_pCreatureState2->HasClip();
 }
 
 /**
@@ -107,7 +100,7 @@ bool pongPlayer::IsCreatureState2Active() const {
  * +0x50 while the animation timer lies in [0, 1], else the one at +0x20.
  */
 void pongPlayer::UpdateAnimationState() {
-    if (m_pCreatureState2 && m_pCreatureState2->m_postPointFlag)
+    if (m_pCreatureState2 && m_pCreatureState2->m_startFailed)
         pcrFaceAnimBlender_StartPostPoint(this);
 
     pongPlayer_UpdateLocomotionState(this);
@@ -163,9 +156,7 @@ vec3 pongPlayer::GetSwingTargetVector() const {
     }
 
     if (IsSwingPhaseBlocked()) {
-        vec3 position;
-        pcrAnimState_ComputePosition(&position, m_pAnimState);
-        return position;
+        return m_pAnimState->GetMotion();
     }
     if (IsRecovering())
         return m_pRecoveryState->m_recoveryVec;
@@ -204,8 +195,6 @@ bool pongPlayer::CanAcceptSwingInput() const {
  * each if it is under way.
  */
 void pongPlayer::CancelSwing() {
-    const float kZero = g_kZero;
-
     if (m_pSwingBlender)
     {
         if (m_pSwingBlender->IsRunning()) {
@@ -224,9 +213,7 @@ void pongPlayer::CancelSwing() {
 
     if (IsSwingPhaseBlocked())
     {
-        pongAnimState* anim = m_pAnimState;
-        crAnimBlenderState_Init(&anim->m_pAnimSubState);
-        anim->m_swingPhase = kZero;
+        m_pAnimState->Reset();
         nop_8240E6D0("Interrupting Player %d Junk Swing Blender",
                          static_cast<const pongPlayerState*>(this)->PlayerIndex());
     }
@@ -255,17 +242,7 @@ bool pongPlayer::IsSwingApexReached() const {
     }
 
     if (IsSwingPhaseBlocked()) {
-        if (!(m_pAnimState->m_swingPhase <= g_kZero))
-            return false;
-
-        // Frame entry: +16 = clip record (float at +12 = speed), +56 = int32 frame count.
-        void** frameArray = static_cast<void**>(m_pAnimState->m_pFrameArray);
-        const uint32_t* frame = static_cast<const uint32_t*>(frameArray[m_pAnimState->m_frameIndex]);
-        const float speed = static_cast<const float*>(HostPointer(frame[4]))[3];
-        float clipEnd = g_kZero;
-        if (speed > g_kZero)
-            clipEnd = (float)static_cast<int32_t>(frame[14]) * g_kSwingScaleFactor / speed;
-        return m_pAnimState->m_animProgress >= clipEnd;
+        return m_pAnimState->HasWaited() && m_pAnimState->GetPhase() >= m_pAnimState->GetBlendOutPhase();
     }
 
     if (!IsRecovering())

@@ -8,6 +8,8 @@
 
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "rage/at_array.hpp"
+#include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <cstdint>
@@ -21,7 +23,7 @@ struct pcrServeData : xmlDataNode {
     int32_t   m_blendOutFrame;           // +0x20  XML BlendOutFrame
     AnimClip* m_lowClip;                 // +0x24  XML LowAnimName or AnimName
     AnimClip* m_highClip;                // +0x28  XML HighAnimName
-    AnimArray<pcrSwingBlend*> m_blends;  // +0x2C  mixtures of the two clips
+    atArray<pcrSwingBlend*> m_blends;  // +0x2C  mixtures of the two clips
 
     explicit pcrServeData(const rage::ResourceMap& map);  // @ 0x820DDB78
     ~pcrServeData() override;                     // [0]  @ 0x820DD900
@@ -33,18 +35,6 @@ struct pcrServeData : xmlDataNode {
     vec3 GetBallContactPosition(int32_t blend) const;
 };
 
-/** A list that frees its entries' memory, but not the objects they point at. */
-template <class T> struct ServeList : AnimArray<T> {
-    using AnimArray<T>::AnimArray;
-    ~ServeList();
-};
-
-/** Memory that is freed with its owner. */
-struct ServeMemory {
-    void* m_data;
-    ~ServeMemory();
-};
-
 /**
  * Plays the serve animations (vtable @ 0x82028B0C). The code that runs a serve
  * sees the same object as a pongRecoveryState.
@@ -52,9 +42,9 @@ struct ServeMemory {
 struct pcrServeBlender : rage::datBase {
     int32_t                  m_playerIndex;      // +0x04
     pongCreature*            m_creature;         // +0x08
-    ServeList<pcrServeData*> m_serves;           // +0x0C  the last one is used
-    ServeList<pcrServeData*> m_alternateServes;  // +0x14  the last one is used
-    ServeList<pcrServeData*> m_allServes;        // +0x1C  the entries of both lists
+    atArray<pcrServeData*>   m_serves;           // +0x0C  the last one is used
+    atArray<pcrServeData*>   m_alternateServes;  // +0x14  the last one is used
+    atArray<pcrServeData*>   m_allServes;        // +0x1C  the entries of both lists
     pcrServeData*            m_serve;            // +0x24  the running one
     int32_t                  m_blend;            // +0x28  index in the serve's m_blends
     uint8_t                  m_unk2C[0x14];      // +0x2C
@@ -65,7 +55,7 @@ struct pcrServeBlender : rage::datBase {
     FilteredAnimFrame        m_frame;            // +0x80
     FilteredAnimFrame        m_blendFrame;       // +0x94
     uint8_t                  m_unkA8[8];         // +0xA8
-    ServeMemory              m_unkB0;            // +0xB0
+    ConstString              m_unkB0;            // +0xB0
     XmlTree                  m_tree;             // +0xB4
     xmlNode*                 m_root;             // +0xC4  parent of all serves
     int32_t                  m_unkC8;            // +0xC8

@@ -74,8 +74,7 @@ void ReadVariable(rage::swfCONTEXT* movie, const char* name, int32_t& value) {
 /** hudTrainingHUD::hudTrainingHUD @ 0x822F9EA8 | size: 0x264 */
 hudTrainingHUD::hudTrainingHUD() {
     g_pTrainingHud = this;
-    m_pMovieInfo = new FlashMovieInfo("TrainingHUD", 500, 0x1400);
-    m_pMovieInfo->m_eventCount = 100;
+    SetMovie("TrainingHUD", 500, 100, 500, 500, 0x1400);
     for (int32_t& state : m_drillStates) {
         state = -1;
     }

@@ -5,7 +5,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 
 #include <cstring>
-#include <initializer_list>
+#include <iterator>
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_live_manager.hpp"
@@ -18,6 +18,9 @@ namespace pongnet {
 
 namespace {
 
+constexpr int32_t BitOf(netGamerValue value) { return static_cast<int32_t>(value >> 16); }
+constexpr int BitCountOf(netGamerValue value) { return static_cast<int>(value & 0xFFFF); }
+
 /** Marks the data as changed if the gamer takes part in a session. */
 void MarkChanged(Gamer* gamer, uint32_t change) {
     if (gamer->IsLocal() && gamer->m_isShared) {
@@ -28,23 +31,23 @@ void MarkChanged(Gamer* gamer, uint32_t change) {
 } // namespace
 
 /** GetGamerValue @ 0x823B4508 | size: 0x54, inlined in most of the functions below */
-int32_t GetGamerValue(Gamer* gamer, const netGamerValue& value) {
+int32_t GetGamerValue(Gamer* gamer, netGamerValue value) {
     rage::netBitBuffer& data = gamer->m_netData;
     const int32_t readBit = data.m_readBit;
-    data.m_readBit = value.m_bit;
+    data.m_readBit = BitOf(value);
     int32_t result = 0;
-    data.ReadS32(&result, value.m_bitCount);
+    data.ReadS32(&result, BitCountOf(value));
     data.m_readBit = readBit;
     return result;
 }
 
-void SetGamerValue(Gamer* gamer, const netGamerValue& value, int32_t newValue) {
+void SetGamerValue(Gamer* gamer, netGamerValue value, int32_t newValue, uint32_t change) {
     rage::netBitBuffer& data = gamer->m_netData;
     const int32_t writeBit = data.m_writeBit;
-    data.m_writeBit = value.m_bit;
-    data.WriteSigned(newValue, value.m_bitCount);
+    data.m_writeBit = BitOf(value);
+    data.WriteSigned(newValue, BitCountOf(value));
     data.m_writeBit = writeBit;
-    MarkChanged(gamer, value.m_change);
+    MarkChanged(gamer, change);
 }
 
 /** GetGamerCharacter @ 0x823B47B8 | size: 0x54 */
@@ -93,7 +96,7 @@ void SetGamerRole(Gamer* gamer, int32_t role) {
     if (GetGamerValue(gamer, kGamerRole) == role) {
         return;
     }
-    SetGamerValue(gamer, kGamerRole, role);
+    SetGamerValue(gamer, kGamerRole, role, kGamerRoleChanged);
     if (gamer == GetLocalGamer()) {
         if (g_pLiveManager != nullptr) {
             g_pLiveManager->SetMemberPolicies();
@@ -120,40 +123,40 @@ void SetSessionNumber(Gamer* gamer, int session, int32_t number) {
         return;
     }
     if (session == 0) {
-        SetGamerValue(gamer, kMatchIndex, number);
+        SetGamerValue(gamer, kMatchIndex, number, kMatchIndexChanged);
     } else if (session == 1) {
-        SetGamerValue(gamer, kSpectatorIndex, number);
+        SetGamerValue(gamer, kSpectatorIndex, number, kSpectatorIndexChanged);
     }
 }
 
 /** SetGamerCharacter @ 0x823B4690 | size: 0x128 */
 void SetGamerCharacter(Gamer* gamer, int32_t character, int32_t variation) {
     if (GetGamerValue(gamer, kGamerCharacter) != character) {
-        SetGamerValue(gamer, kGamerCharacter, character);
+        SetGamerValue(gamer, kGamerCharacter, character, kGamerCharacterChanged);
     }
     if (GetGamerValue(gamer, kGamerVariation) != variation) {
-        SetGamerValue(gamer, kGamerVariation, variation);
+        SetGamerValue(gamer, kGamerVariation, variation, kGamerVariationChanged);
     }
 }
 
 /** SetGamerUnk41 @ 0x823B4C88 | size: 0xA0 */
 void SetGamerUnk41(Gamer* gamer, int32_t value) {
     if (GetGamerValue(gamer, kGamerUnk41) != value) {
-        SetGamerValue(gamer, kGamerUnk41, value);
+        SetGamerValue(gamer, kGamerUnk41, value, kGamerUnk41Changed);
     }
 }
 
 /** SetPlaying @ 0x823B4D80 | size: 0x98 */
 void SetPlaying(Gamer* gamer, bool isPlaying) {
     if (IsPlaying(gamer) != isPlaying) {
-        SetGamerValue(gamer, kIsPlaying, isPlaying ? 1 : 0);
+        SetGamerValue(gamer, kIsPlaying, isPlaying ? 1 : 0, kIsPlayingChanged);
     }
 }
 
 /** SetTournamentMatch @ 0x823B4E80 | size: 0xA0 */
 void SetTournamentMatch(Gamer* gamer, int32_t value) {
     if (GetGamerValue(gamer, kTournamentMatch) != value) {
-        SetGamerValue(gamer, kTournamentMatch, value);
+        SetGamerValue(gamer, kTournamentMatch, value, kTournamentMatchChanged);
     }
 }
 
@@ -178,18 +181,18 @@ bool IsGamerConnected(Gamer* gamer) {
 void WriteGamerChanges(Gamer* gamer, netDataBlock& block) {
     // In the order of their bits. All but the last are sent as single bytes.
     static constexpr netGamerValue kValues[] = {
-        kSpectatorCount, kGamerRole,    kMatchIndex, kSpectatorIndex, kGamerCharacter,
-        kGamerVariation, kGamerUnk41,   kIsPlaying, kTournamentMatch,
+        kSpectatorCount, kGamerRole,  kMatchIndex, kSpectatorIndex,  kGamerCharacter,
+        kGamerVariation, kGamerUnk41, kIsPlaying,  kTournamentMatch,
     };
     const uint32_t changes = gamer->m_changes;
     block.m_tag = static_cast<int16_t>(changes);
     block.m_byteCount = 0;
-    for (const netGamerValue& value : kValues) {
-        if ((changes & value.m_change) == 0) {
+    for (int bit = 0; bit < static_cast<int>(std::size(kValues)); ++bit) {
+        if ((changes & (1u << bit)) == 0) {
             continue;
         }
-        const int32_t number = GetGamerValue(gamer, value);
-        block.Append(static_cast<int8_t>(value.m_change == kIsPlayingChanged ? number != 0 : number));
+        const int32_t number = GetGamerValue(gamer, kValues[bit]);
+        block.Append(static_cast<int8_t>(kValues[bit] == kIsPlaying ? number != 0 : number));
     }
     if ((changes & kGamerStatisticsChanged) != 0) {
         block.AppendBytes(&gamer->m_totals, sizeof(gamer->m_totals));
@@ -205,18 +208,16 @@ void ReadGamerChanges(Gamer* gamer, const netDataBlock& block) {
     const uint8_t* bytes = block.m_data;
     const auto takeSigned = [&bytes] { return static_cast<int32_t>(static_cast<int8_t>(*bytes++)); };
     if ((changes & kSpectatorCountChanged) != 0) {
-        SetGamerValue(gamer, kSpectatorCount, *bytes++);
+        SetGamerValue(gamer, kSpectatorCount, *bytes++, kSpectatorCountChanged);
     }
     if ((changes & kGamerRoleChanged) != 0) {
         SetGamerRole(gamer, *bytes++);
     }
-    for (const netGamerValue& value : {kMatchIndex, kSpectatorIndex}) {
-        if ((changes & value.m_change) != 0) {
-            const int32_t index = takeSigned();
-            if (GetGamerValue(gamer, value) != index) {
-                SetGamerValue(gamer, value, index);
-            }
-        }
+    if ((changes & kMatchIndexChanged) != 0) {
+        SetSessionNumber(gamer, 0, takeSigned());
+    }
+    if ((changes & kSpectatorIndexChanged) != 0) {
+        SetSessionNumber(gamer, 1, takeSigned());
     }
     if ((changes & kGamerCharacterChanged) != 0) {
         const int32_t character = takeSigned();
@@ -251,9 +252,9 @@ int GetSpectatorCount(Gamer* gamer) {
 void ClearSpectatorCount(Gamer* gamer) {
     rage::netBitBuffer& data = gamer->m_netData;
     const int32_t writeBit = data.m_writeBit;
-    data.m_writeBit = kSpectatorCount.m_bit;
+    data.m_writeBit = BitOf(kSpectatorCount);
     if (data.WriteUnsigned(0, 1)) {   // the sign
-        data.WriteUnsigned(0, kSpectatorCount.m_bitCount - 1);
+        data.WriteUnsigned(0, BitCountOf(kSpectatorCount) - 1);
     }
     data.m_writeBit = writeBit;
     MarkChanged(gamer, kSpectatorCountChanged);
@@ -262,7 +263,7 @@ void ClearSpectatorCount(Gamer* gamer) {
 /** RemoveOneSpectator @ 0x8239B358 | size: 0xC4 */
 void RemoveOneSpectator() {
     Gamer* gamer = GetLocalGamer();
-    SetGamerValue(gamer, kSpectatorCount, GetSpectatorCount(gamer) - 1);
+    SetGamerValue(gamer, kSpectatorCount, GetSpectatorCount(gamer) - 1, kSpectatorCountChanged);
 }
 
 // ── Gamers of the sessions ──────────────────────────────────────────────────

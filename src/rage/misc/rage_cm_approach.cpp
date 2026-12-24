@@ -79,9 +79,8 @@ static bool StepPower(cmVec4* pCurrent, const cmVec4& target, float rate, float 
 
 /** cmApproachOperator::AllocateState @ 0x82278A18 | size: 0xC4 — does not free the values it had. */
 void cmApproachOperator::AllocateState() {
-    const cmDimType type = static_cast<cmDimType>(m_outputType);
-    m_pState = new cmValue(type);
-    m_pOutput = new cmValue(type);
+    m_pState = cmNewValue(m_outputType);
+    m_pOutput = cmNewValue(m_outputType);
 }
 
 /** cmApproachOperator::Update @ 0x82278B90 | size: 0x104 */
@@ -292,7 +291,7 @@ void cmApproach2::RegisterPorts() {
 
 /** cmApproach2::AllocateState @ 0x82279348 | size: 0x7C */
 void cmApproach2::AllocateState() {
-    m_pStartValue = new cmValue(static_cast<cmDimType>(m_outputType));  // does not free the last one
+    m_pStartValue = cmNewValue(m_outputType);  // does not free the last one
 }
 
 /** cmApproach2::GetEasedTime @ 0x822794A8 | size: 0xC0 — unknown ease types act as kLinear. */

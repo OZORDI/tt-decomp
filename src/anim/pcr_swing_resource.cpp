@@ -14,21 +14,20 @@
 
 using rage::Relocate;
 
-extern "C" void rage_free(void* memory);                 // @ 0x820C00C0
 extern "C" void nop_8240E6D0(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 
 namespace {
 
 /** Finds the entries again and constructs them. */
-template <class T> void RestoreEntries(AnimArray<T*>& entries, const rage::ResourceMap& map) {
-    for (int i = 0; i < entries.m_count; ++i) {
-        rage::RelocateObject(entries.m_data[i], map);
+template <class T> void RestoreEntries(atArray<T*>& entries, const rage::ResourceMap& map) {
+    for (int i = 0; i < entries.GetCount(); ++i) {
+        rage::RelocateObject(entries[i], map);
     }
 }
 
-template <class T> void AppendEntries(const AnimArray<T*>& entries, xmlNode* parent) {
-    for (int i = 0; i < entries.m_count; ++i) {
-        entries.m_data[i]->AppendTo(parent);
+template <class T> void AppendEntries(const atArray<T*>& entries, xmlNode* parent) {
+    for (int i = 0; i < entries.GetCount(); ++i) {
+        entries[i]->AppendTo(parent);
     }
 }
 
@@ -44,18 +43,17 @@ pcrSwingBlend::pcrSwingBlend(const rage::ResourceMap& map) {
 /** pcrSwingSpace::pcrSwingSpace @ 0x820E9F98 | size: 0x21C (was pcrSwingBlend_9F98_fw) */
 pcrSwingSpace::pcrSwingSpace(const rage::ResourceMap& map) : m_clips(map), m_blends(map) {
     Relocate(m_unk10, map);
-    for (int i = 0; i < m_clips.m_count; ++i) {
-        Relocate(m_clips.m_data[i], map);
+    for (int i = 0; i < m_clips.GetCount(); ++i) {
+        Relocate(m_clips[i], map);
     }
-    for (int i = 0; i < m_blends.m_count; ++i) {
-        rage::RelocateObject(m_blends.m_data[i], map);
-        m_blends.m_data[i]->AppendTo(this);
+    for (int i = 0; i < m_blends.GetCount(); ++i) {
+        rage::RelocateObject(m_blends[i], map);
+        m_blends[i]->AppendTo(this);
     }
 }
 
 /** pcrSwingSet::pcrSwingSet @ 0x820EB210 | size: 0x224 (was ph_ctor_B210) */
-pcrSwingSet::pcrSwingSet(const rage::ResourceMap& map) : m_swings(map) {
-    Relocate(m_name, map);
+pcrSwingSet::pcrSwingSet(const rage::ResourceMap& map) : m_name(map), m_swings(map) {
     RestoreEntries(m_swings, map);
     Relocate(m_space, map);    // the pcrSwingSpaceMgr constructs it
     AppendEntries(m_swings, this);
@@ -65,8 +63,8 @@ pcrSwingSet::pcrSwingSet(const rage::ResourceMap& map) : m_swings(map) {
 pcrSwingMissData::pcrSwingMissData(const rage::ResourceMap& map) : m_ranges(map) {
     Relocate(m_clip, map);
     rage::RelocateObject(m_path, map);
-    for (int i = 0; i < m_ranges.m_count; ++i) {
-        pcrSwingMissRange*& range = m_ranges.m_data[i];
+    for (int i = 0; i < m_ranges.GetCount(); ++i) {
+        pcrSwingMissRange*& range = m_ranges[i];
         Relocate(range, map);
         switch (range->m_type) {
         case pcrSwingMissRange::kSphere:
@@ -109,13 +107,7 @@ pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
 }
 
 /** pcrSwingSolver::~pcrSwingSolver @ 0x820D7E68 | size: 0xD8 */
-pcrSwingSolver::~pcrSwingSolver() {
-    for (void* const array : {static_cast<void*>(m_abortSets.m_capacity != 0 ? m_abortSets.m_data : nullptr),
-                              static_cast<void*>(m_missSets.m_capacity != 0 ? m_missSets.m_data : nullptr),
-                              static_cast<void*>(m_sets.m_capacity != 0 ? m_sets.m_data : nullptr)}) {
-        rage_free(array);
-    }
-}
+pcrSwingSolver::~pcrSwingSolver() {}
 
 /** pcrSwingSolver::LinkSets @ 0x820D9C70 | size: 0x1FC (was LocomotionStateAnim_9C70_p46) */
 void pcrSwingSolver::LinkSets() {

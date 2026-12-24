@@ -13,6 +13,8 @@
 #include "game/pong_shell.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_net_data.hpp"
+#include "game/table_dims.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -78,7 +80,7 @@ float WrapAngle(float angle) {
 float NetTop() {
     const bool isBigBall = lbl_825C5EC8[0x30] && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
-    return table->m_surfaceY + FieldAt<float>(ReadGuestPtr<void>(table, 0), isBigBall ? 0x84 : 0x80)
+    return table->m_surfaceY + (isBigBall ? table->m_pNet->m_unk84 : table->m_pNet->m_unk80)
          + g_extraNetHeight;
 }
 
@@ -299,7 +301,7 @@ void pongShot::Simulate(const vec3* ball, const vec3* velocity, const vec3* spin
     const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
     alignas(16) static const vec3 kUp = { 0.0f, 1.0f, 0.0f, 0.0f };  // @ 0x825CB7A0
     Bounce(&kUp, &position, &moving, &turning, radius,
-           material->m_friction * FieldAt<float>(TableDims(), 0x04), m_hit.m_elasticity);
+           material->m_friction * TableDims()->m_friction, m_hit.m_elasticity);
     Step(this, &position, &moving, &turning, late);
     pongShot_CheckNet(flight, &position, &before, netTop);
 

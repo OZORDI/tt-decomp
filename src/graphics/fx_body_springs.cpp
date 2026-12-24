@@ -404,8 +404,8 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     const float rest = 1.0f - sum >= 0.0f ? 1.0f - sum : 0.0f;
     spring->m_weights[spring->m_poses[spring->REST]] = rest * GetAmount();
     AnimFrame_BlendMany(reinterpret_cast<AnimFrame*>(&spring->m_pose),
-                        reinterpret_cast<const AnimArray<AnimFrame*>&>(spring->m_frames), nullptr, nullptr,
-                        reinterpret_cast<const AnimArray<float>&>(spring->m_weights), 1, AnimDof_BlendCallback, 0);
+                        reinterpret_cast<const atArray<AnimFrame*>&>(spring->m_frames), nullptr, nullptr,
+                        reinterpret_cast<const atArray<float>&>(spring->m_weights), 1, AnimDof_BlendCallback, 0);
 
     AnimSkeleton* const skeleton = phGuestPtr<AnimSkeleton>(m_pSkeleton);
     const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(skeleton);

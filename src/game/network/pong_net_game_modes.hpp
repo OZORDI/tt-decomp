@@ -119,6 +119,9 @@ public:
     SessionEntry             m_sessions[kSessionCount];        // +0x44
 
 private:
+    /** What the constructor and the destructor have in common. Inlined in the original. */
+    void Clear();
+
     /** Called by the sessions. @ 0x823A8410, body @ 0x823A0120 */
     void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
 
