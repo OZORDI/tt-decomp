@@ -45,8 +45,8 @@ atPoolBase::~atPoolBase() {
     m_bOwnsMemory = 0;
 }
 
-/** atLargePool::~atLargePool @ 0x82125D60 (was rage_5D60) | size: 0x60 */
-atLargePool::~atLargePool() {
+/** atLargePool::Shutdown @ 0x82125D60 (was rage_5D60) | size: 0x60 */
+void atLargePool::Shutdown() {
     if (m_bOwnsMemory) {
         ::operator delete(m_pMemory);
     }

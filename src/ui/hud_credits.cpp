@@ -83,7 +83,7 @@ hudCredits::hudCredits()
       m_speed(0.0f),
       m_height(0.0f),
       m_usedCells() {
-    m_pMovieInfo = new FlashMovieInfo("credits", 2000, 0x1400);
+    SetMovie("credits", 2000, 2000, 2000, 2000, 0x1400);
 }
 
 /** hudCredits::~hudCredits @ 0x8231F680 (scalar deleting wrapper at 0x8231F630) */

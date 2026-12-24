@@ -6,7 +6,6 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "ph_field_access.hpp"
 #include "ph_tokenizer.hpp"
-#include "rage/fiAsciiTokenizerState.hpp"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -35,7 +34,7 @@ bool MatchToken(void* tokenizer, const char* name, bool consume, Compare equal) 
     const int length = phTokenizer_GetToken(tokenizer, token, kTokenSize);
     const bool matched = length != 0 && equal(name, token);
     if (!matched || !consume) {
-        static_cast<rage::fiAsciiTokenizerState*>(tokenizer)->PushToken(token, length);
+        phTokenizer(tokenizer).PushToken(token, length);
         currentChar = savedChar;
     }
     return matched;
