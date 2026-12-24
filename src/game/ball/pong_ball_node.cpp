@@ -23,6 +23,8 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/gd_level_data.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
 
@@ -35,7 +37,6 @@ extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
 extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern uint32_t g_phFrameIndex;                // @ 0x826065DC  the frame that is being filled
-extern void*    g_pLevelDataManager;           // @ 0x8271A310
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
 extern uint8_t  lbl_825C5EC8[];                // @ 0x825C5EC8  options; [0x30] big ball, [0x48] other look of the trails
@@ -86,7 +87,7 @@ void SetSoundPosition(rage::audControl3d& control, const vec3& position) {
 
 void AddToDrawBucket(pongRenderable* renderable) {
     pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), renderable,
-                            FieldAt<uint32_t>(g_pDrawBucketManager, 0x5C));
+                            static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_effectsBucketMask);
 }
 
 /** The last component of the rotation rows stays as it is. */
@@ -287,8 +288,8 @@ void gmBallNode::Reset() {
     m_fadeDuration = 0.0f;
     m_fadeTime     = -1.0f;  // @ 0x825C5938
 
-    void* const level = xmlNodeStruct_GetChild(g_pLevelDataManager, g_pGameData->m_level);
-    grcEffect::SetGlobalVar(m_ballColorVar, FieldAt<FXLConstant>(level, 0x1710));
+    const gdLevelData* const level = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
+    grcEffect::SetGlobalVar(m_ballColorVar, level->m_ballColor);
 
     const bool isBigBall = IsOfflineMatch() && lbl_825C5EC8[0x30];
     g_activeBallNodePtr->SetScale(isBigBall ? 5.0f : 1.0f);  // @ 0x8202C504
@@ -301,7 +302,7 @@ void gmBallNode::Reset() {
  * velocity, feeds the trails and moves the sounds, the effects and the fade.
  */
 void gmBallNode::Update() {
-    FieldAt<uint8_t>(g_pShadowMap, g_phFrameIndex + 0x440) = IsVisible();
+    static_cast<pongShadowMap*>(g_pShadowMap)->m_bCastsShadow[pongShadowMap::kPlayerCount][g_phFrameIndex] = IsVisible();
     if (IsReplayPlaying()) {
         PlaceFromReplay();
         BallPath_CopyForFrame(g_pBallPredictManager);

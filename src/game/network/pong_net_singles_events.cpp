@@ -131,7 +131,8 @@ void SinglesNetworkClient::SendFinalHit(int playerIndex) {
     }
     m_sentHit.Set(NetworkIndex(playerIndex));
     nop_8240E6D0("Sending Finalized Ball Hit Data This Frame %d %d %d %s", m_sentHit.m_hit.GameCount(),
-                 m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(), pongnet::FormatCurrentTime());
+                 m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(),
+                 pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     SendWithAcknowledgement(m_sentHit, reinterpret_cast<void*>(&OnHitAcknowledged));
 }
 
@@ -146,7 +147,7 @@ void SinglesNetworkClient::SendHitUpdate(int playerIndex) {
     nop_8240E6D0(isFirst ? "Sending Initial Ball Hit Data This Frame %d %d %d %s"
                          : "Sending Ball Hit Data This Frame %d %d %d %s",
                  m_sentHit.m_hit.GameCount(), m_sentHit.m_hit.RallyCount(), m_sentHit.m_hit.UpdateCount(),
-                 pongnet::FormatCurrentTime());
+                 pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
     SendToPeer(m_sentHit, isFirst ? kSendReliable : 0);
 }
 
@@ -275,7 +276,8 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
     }
     case kSwingStarted: {
         m_ballOwner.OnEvent(NetBallOwner::kSwingStarted);
-        nop_8240E6D0("SwingStartedMessage being sent %s", pongnet::FormatCurrentTime());
+        nop_8240E6D0("SwingStartedMessage being sent %s",
+                     pongnet::PongNet::Get()->FormatCurrentTime(pongnet::kMatchClock));
         const PooledMessage<SwingStartedMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)));
         SendToAll(*message, 0);

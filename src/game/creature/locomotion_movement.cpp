@@ -39,14 +39,14 @@ float Length(const rage::cmVec4& v) {
     return std::sqrt(rage::cmDot3(v, v));
 }
 
-/** Moves a value towards a target by at most `step`. */
-float Approach(float value, float target, float step) {
+/** Moves a value towards a target by at most `rate` * `timeStep`. */
+float Approach(float value, float target, float rate, float timeStep) {
     if (value < target) {
-        value += step;
+        value = __builtin_fmaf(rate, timeStep, value);
         return value > target ? target : value;
     }
     if (value > target) {
-        value -= step;
+        value = __builtin_fmaf(-rate, timeStep, value);
         return value < target ? target : value;
     }
     return value;
@@ -97,10 +97,10 @@ void LocomotionController::UpdateVelocity(float timeStep, const LocomotionInput*
     float acceleration;
     float maxSpeed;
     GetMoverSpeeds(&minSpeed, &acceleration, &maxSpeed, true);
-    const float targetX = ((maxSpeed - minSpeed) * std::fabs(moveX) + minSpeed) * Sign(moveX);
-    const float targetZ = ((maxSpeed - minSpeed) * std::fabs(moveZ) + minSpeed) * Sign(moveZ);
-    m_velocity.x = Approach(m_velocity.x, targetX, acceleration * timeStep);
-    m_velocity.z = Approach(m_velocity.z, targetZ, acceleration * timeStep);
+    const float targetX = __builtin_fmaf(maxSpeed - minSpeed, std::fabs(moveX), minSpeed) * Sign(moveX);
+    const float targetZ = __builtin_fmaf(maxSpeed - minSpeed, std::fabs(moveZ), minSpeed) * Sign(moveZ);
+    m_velocity.x = Approach(m_velocity.x, targetX, acceleration, timeStep);
+    m_velocity.z = Approach(m_velocity.z, targetZ, acceleration, timeStep);
     m_position = m_position + m_velocity * timeStep;
 }
 
@@ -149,7 +149,7 @@ void LocomotionController::CatchUp(float* magnitudeChange) {
             turn = -turn;
         }
         constexpr float kTwoOverPi = 0.6366197466850281f;  // @ 0x82079F10
-        m_catchUpHeading = -turn * std::fabs(std::fabs(angle) - kHalfPi) * kTwoOverPi + turn;
+        m_catchUpHeading = __builtin_fmaf(-turn * std::fabs(std::fabs(angle) - kHalfPi), kTwoOverPi, turn);
     }
 }
 
@@ -197,7 +197,7 @@ void LocomotionController::UpdateMovement(float timeStep, const LocomotionInput*
         const float low = m_minMagnitude[m_mode];
         const float high = m_maxMagnitude[m_mode];
         speedDifference = (speed - slowest) / (fastest - slowest) -
-                          ((high - low) * m_blender.m_state->m_magnitude + low);
+                          __builtin_fmaf(high - low, m_blender.m_state->m_magnitude, low);
     }
 
     float catchUp = 0.0f;
@@ -213,7 +213,7 @@ void LocomotionController::UpdateMovement(float timeStep, const LocomotionInput*
         const float length = Length(m_error);
         float kept = length * errorKept;
         if (lastLength > length) {
-            const float missing = (1.0f - errorKept) * length - (lastLength - length);
+            const float missing = __builtin_fmaf(1.0f - errorKept, length, -(lastLength - length));
             kept = length - (missing >= 0.0f ? missing : 0.0f);
         }
         m_error = m_error * (kept / length);
@@ -233,6 +233,7 @@ void LocomotionController::UpdateMovement(float timeStep, const LocomotionInput*
     float maximum;
     Settings().GetOffsetLimits(m_action, &minimum, &fall, &rise, &maximum);
     const float offset =
-        Clamp(catchUp + speedDifference, fall * timeStep + m_magnitudeOffset, rise * timeStep + m_magnitudeOffset);
+        Clamp(catchUp + speedDifference, __builtin_fmaf(fall, timeStep, m_magnitudeOffset),
+              __builtin_fmaf(rise, timeStep, m_magnitudeOffset));
     m_magnitudeOffset = Clamp(offset, minimum, maximum);
 }

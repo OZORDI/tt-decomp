@@ -40,29 +40,29 @@ struct FaceUnkTable {
 struct pcrFaceAnimBlender : rage::datBase {
     /** Index into m_lists. The first 14 belong to swings. */
     enum ListIndex {
-        FACE_LIST_NORMAL          = 0,
+        FACE_LIST_PUSH            = 0,
         FACE_LIST_JUST_IN_TIME    = 1,
         FACE_LIST_OVER_TABLE      = 2,
-        FACE_LIST_FLAG0           = 3,
+        FACE_LIST_ITZ             = 3,
         FACE_LIST_LUNGE           = 4,
         FACE_LIST_LUNGE_FAR       = 5,
         FACE_LIST_SLAM            = 6,
-        FACE_LIST_LOW             = 7,
-        FACE_LIST_FLAG1           = 9,
+        FACE_LIST_SCOOP           = 7,
+        FACE_LIST_SOFTSHOT        = 9,
         FACE_LIST_SIDE_OF_TABLE   = 10,
         FACE_LIST_ABORT           = 11,
         FACE_LIST_MISS            = 12,
-        FACE_LIST_OTHER           = 13,
+        FACE_LIST_HIT             = 13,
         FACE_LIST_BLINK           = 14,
         FACE_LIST_IDLE            = 15,
-        FACE_LIST_IDLE_ALTERNATE  = 16,  // while the shell's byte +0x240 is set
+        FACE_LIST_IDLE_ALTERNATE  = 16,  // while pongShell::m_bClearColor is set
         FACE_LIST_COUNT           = 17,
     };
 
     /** Bits of the first argument of StartSwing. */
     enum SwingFlags {
-        kFlag0 = 1 << 0,
-        kFlag1 = 1 << 1,
+        kItz = 1 << 0,
+        kSoftshot = 1 << 1,
         kAbort = 1 << 2,
         kMiss  = 1 << 3,
     };

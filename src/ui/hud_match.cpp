@@ -214,9 +214,7 @@ hudHUD::hudHUD()
         gamertag.Reset(false);
     }
 
-    m_pMovieInfo = new FlashMovieInfo("Pong_HUD_001", 2000, 0x2000);
-    m_pMovieInfo->m_eventCount = 100;
-    m_pMovieInfo->m_objectCount = 1000;
+    SetMovie("Pong_HUD_001", 2000, 100, 2000, 1000, 0x2000);
     m_pUnkD98 = ::operator new(1);
 
     for (int i = 0; i < kPlayerCount; ++i) {

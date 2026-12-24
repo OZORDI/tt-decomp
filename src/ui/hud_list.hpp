@@ -11,8 +11,10 @@ struct hudListLine {
     enum { kColumns = 3 };
 
     struct Column {
-        char m_text[0x40] = {};     // +0x00
-        int32_t m_type = 0;         // +0x40  for the movie; how it draws the text
+        Column() : m_type(0) { m_text[0] = '\0'; }     // @ 0x82304E48
+
+        char m_text[0x40];          // +0x00
+        int32_t m_type;             // +0x40  for the movie; how it draws the text
     };
     Column m_columns[kColumns];     // +0x00
 };

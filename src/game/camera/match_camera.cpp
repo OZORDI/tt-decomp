@@ -14,6 +14,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_timing.hpp"
 #include "game/player/plyr_intensity_mgr.hpp"
+#include "game/pong_shell.hpp"
 #include "game/screen_transition.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../data/gd_shot_data.hpp"
@@ -47,7 +48,6 @@ extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a point
 extern uint8_t g_poiInFrustumPPBB;           // @ 0x825EDD3E
 extern uint8_t g_poiInFrustumPPB;            // @ 0x825EDD3F
 extern uint8_t g_poiInFrustumPPBA;           // @ 0x825EE294
-extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
 extern float g_cameraBallPos[4];             // @ 0x82619AE0
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera
@@ -92,6 +92,10 @@ constexpr float kServiceChangePositions[kHallCount][2] = {
     {2.4f, 1.0f}, {-2.0f, 2.0f}, {1.0f, 0.8f}, {1.75f, 1.5f}, {-1.8f, 1.5f}, {2.75f, 1.0f},
 };
 
+const pongShell& GetShell() {
+    return *static_cast<const pongShell*>(g_pShell);
+}
+
 gdReplayMgr* GetReplay() {
     return g_pReplayMgr;
 }
@@ -103,9 +107,8 @@ int GetFirstPlayer() {
     return g_pGameData->m_unk40[1];
 }
 
-const PlayerView* GetPlayer(int side) {
-    const PlayerManagerView* const pPlayers = static_cast<const PlayerManagerView*>(g_pPlayerMgr);
-    return pPlayers->m_pPlayers[pPlayers->m_slotPlayers[side]];
+const pongPlayer* GetPlayer(int side) {
+    return reinterpret_cast<const pongPlayer*>(plrPlayerMgr::GetPlayer(side));
 }
 
 cmVec4 LoadVector(const float* pVector) {
@@ -115,7 +118,7 @@ cmVec4 LoadVector(const float* pVector) {
 }
 
 cmVec4 GetHeadPosition(int side) {
-    const pongCreature* const pCreature = reinterpret_cast<const pongCreature*>(GetPlayer(side)->m_pUnk1C4);
+    const pongCreature* const pCreature = GetPlayer(side)->m_creature;
     const int bone = pCreature->m_headBone->m_index;
     return LoadVector(&pCreature->m_skeleton->m_boneMatrices[bone][12]);
 }
@@ -149,7 +152,7 @@ float GetHeight(int side) {
 
 /** Where the player of a side aims, or zero without a player. */
 cmVec4 GetSwingTarget(int side) {
-    const pongPlayer* const pPlayer = reinterpret_cast<const pongPlayer*>(GetPlayer(side));
+    const pongPlayer* const pPlayer = GetPlayer(side);
     if (pPlayer == nullptr || pPlayer->m_pSwingTracker == nullptr) {
         return cmVec4();
     }
@@ -343,7 +346,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
         ppChosen[i] = nullptr;
     }
 
-    const bool isNarrow = static_cast<const displaySettings*>(g_pShell)->m_aspectMode == 1;
+    const bool isNarrow = GetShell().m_aspectMode == 1;
     const int32_t* const pControllers = g_pGameData->m_controlModes;
     const bool isTwoPlayers = pControllers[0] == 1 && pControllers[1] == 1;
 
@@ -565,7 +568,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     if (pClip == nullptr) {
         return;
     }
-    const float aspectRatio = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
+    const float aspectRatio = GetShell().GetDisplayAspectRatio();
     const float inverseRatio = 1.0f / aspectRatio;
     rage::cmMatrix34 matrix = {};
     matrix.m_aRows[0].x = matrix.m_aRows[1].y = matrix.m_aRows[2].z = 1.0f;
@@ -834,7 +837,9 @@ void CMtoCSAdapter::Update() {
     const boxSides minSides = {isCutScene || isInlineX || isClipped, isInlineBottom, isCutScene || isClipped};
     const boxSides maxSides = {isCutScene || isInlineX || isClipped, isCutScene || isInlineTop || isClipped,
                                isCutScene || isClipped};
-    pState->m_camera = KeepCameraInHall(pState->m_camera, minSides, maxSides);
+    rage::cmMatrix34 camera = pState->m_camera;
+    camera = KeepCameraInHall(camera, minSides, maxSides);
+    pState->m_camera = camera;
     setVector(CAM_PARAM_CAMERA_RIGHT, pState->m_camera.m_aRows[0]);
     setVector(CAM_PARAM_CAMERA_UP, pState->m_camera.m_aRows[1]);
     setVector(CAM_PARAM_CAMERA_FORWARD, pState->m_camera.m_aRows[2]);

@@ -100,8 +100,8 @@ int phBoundTaperedCapsule::ClipSegment(const phVec4* start, const phVec4* end, f
 }
 
 /** @ 0x8233C690 | size: 0xD0 */
-void phBoundTaperedCapsule::GetNormalAt(phVec4* out, const phVec4* point, int part) const {
-    phCapsule_NormalAt(out, this, point, part);
+phVec4 phBoundTaperedCapsule::GetNormalAt(const phVec4* point, int part) const {
+    return phCapsule_NormalAt(this, point, part);
 }
 
 /** Slot 18 @ 0x8233B020 | size: 0x1D8. Tests a local-space point; `hit` gets how to push it out. */
@@ -221,8 +221,7 @@ static void WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment*
                           const phVec4& position, const phVec4& travelled, float t, int part, uint8_t startsOutside,
                           phSegmentHit* hit) {
     const phVec4 local = from + travelled;
-    phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
-    capsule->GetNormalAt(&normal, &local, part);
+    const phVec4 normal = capsule->GetNormalAt(&local, part);
     phSegmentHit_SetCommon(hit, t, fabsf(phDot3(position - segment->end, normal)), static_cast<uint16_t>(part), 0,
                            startsOutside);
     hit->m_position = position;

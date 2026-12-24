@@ -88,6 +88,13 @@ struct cmValue {
     void SetFromPort(const cmNodePort& port);
 };
 
+/** A value whose type is only known at run time. It is set to zero before it gets the type, so as an integer. */
+inline cmValue* cmNewValue(int32_t type) {
+    cmValue* const pValue = new cmValue;
+    pValue->m_dim = static_cast<uint8_t>(type);
+    return pValue;
+}
+
 // ── Ports ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 enum cmPortType : int32_t {

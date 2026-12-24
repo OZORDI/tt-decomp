@@ -279,6 +279,10 @@ NTSTATUS NtWaitForSingleObjectEx(HANDLE Handle, uint32_t WaitMode, uint32_t Aler
 {
     KernelObject* const object = ReferenceHandle(Handle);
     if (object == NULL) {
+        /* The thread that loads characters asks again and again for the end of a load that never began when there is no
+           file. On the console it does so between its other work; here it would keep a whole core busy. */
+        const struct timespec delay = { 0, 1000000 };
+        nanosleep(&delay, NULL);
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
     const NTSTATUS status = KeWaitForSingleObject(object, 0, WaitMode, Alertable, Timeout);

@@ -22,6 +22,7 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/pgStreamer.hpp"
@@ -95,7 +96,7 @@ template <typename T>
 void PlaceLoaded(T*& object, const pgFileLoad& load) {
     auto* const header = static_cast<pgResourceHeader*>(load.m_buffer);
     object = reinterpret_cast<T*>(header + 1);
-    const rage::ResourceMap map(object, header->m_base + sizeof(*header), header->m_size);
+    const rage::ResourceMap map(object, SwapBigEndian(header->m_base) + sizeof(*header), SwapBigEndian(header->m_size));
     if (object != nullptr) {
         new (object) T(map);
     }

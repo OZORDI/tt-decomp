@@ -228,10 +228,9 @@ void netRoundRobinData::AwardForfeitedMatches(int round) {
     }
 }
 
-void netRoundRobinData::SetResult(int match, int player, const int32_t* points, int pointCount, int32_t gamesWon,
-                                  Result result) {
+void netRoundRobinData::SetResult(int match, int player, const int32_t* points, int32_t gamesWon, Result result) {
     Match& entry = m_matches[match];
-    entry.SetPoints(player, points, pointCount, gamesWon);
+    entry.SetPoints(player, points, kMaxGames, gamesWon);
     const int side = entry.FindSide(player);
     if (side >= 0) {   // not checked in the original
         entry.m_results[side] = result;
@@ -240,21 +239,21 @@ void netRoundRobinData::SetResult(int match, int player, const int32_t* points, 
 }
 
 /** netRoundRobinData::SetWinner @ 0x822106A8 | size: 0xB8 */
-void netRoundRobinData::SetWinner(int match, int player, const int32_t* points, int pointCount, int32_t gamesWon) {
+void netRoundRobinData::SetWinner(int match, int player, const int32_t* points, int /*pointCount*/, int32_t gamesWon) {
     nop_8240E6D0("match %s winner = %d", m_matches[match].m_label, player);
-    SetResult(match, player, points, pointCount, gamesWon, kWon);
+    SetResult(match, player, points, gamesWon, kWon);
 }
 
 /** netRoundRobinData::SetLoser @ 0x82210760 | size: 0xB8 */
-void netRoundRobinData::SetLoser(int match, int player, const int32_t* points, int pointCount, int32_t gamesWon) {
+void netRoundRobinData::SetLoser(int match, int player, const int32_t* points, int /*pointCount*/, int32_t gamesWon) {
     nop_8240E6D0("match %s loser = %d", m_matches[match].m_label, player);
-    SetResult(match, player, points, pointCount, gamesWon, kLost);
+    SetResult(match, player, points, gamesWon, kLost);
 }
 
 /** netRoundRobinData::SetTied @ 0x82210818 | size: 0xB8 */
-void netRoundRobinData::SetTied(int match, int player, const int32_t* points, int pointCount, int32_t gamesWon) {
+void netRoundRobinData::SetTied(int match, int player, const int32_t* points, int /*pointCount*/, int32_t gamesWon) {
     nop_8240E6D0("match %s tied = %d", m_matches[match].m_label, player);
-    SetResult(match, player, points, pointCount, gamesWon, kTied);
+    SetResult(match, player, points, gamesWon, kTied);
 }
 
 /** netRoundRobinData::SetForfeited @ 0x822108D0 | size: 0x1B4 */

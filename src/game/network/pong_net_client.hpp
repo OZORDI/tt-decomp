@@ -40,6 +40,7 @@ public:
     enum MessageResult : int { kNotHandled = 0, kHandled = 2 };
 
     virtual ~NetworkClient();                                  // [0] @ 0x8239A650, 0x8239A6A0
+    /** A state that is set stays until Reset. The body is shared by the derived classes. */
     virtual bool SetState(int state) = 0;                      // [1]
     virtual void Update() = 0;                                 // [2]
     virtual void Reset() = 0;                                  // [3]
@@ -54,12 +55,30 @@ public:
                                     rage::netBitBuffer* buffer);
 
     bool IsHost() const { return m_state == kHost; }           // @ 0x8239A8B8
+    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
+    uint16_t GetPing(int connection) const;
 
     rage::snConnectionManager::MessageHandler m_messageHandler;   // +0x04
     int32_t m_state = kNone;       // +0x1C
     bool    m_unk20 = false;       // +0x20  m_messageHandler is registered
     bool    m_isActive = false;    // +0x21  a state was set
 };
+
+// These two are inlined wherever the original uses them.
+inline bool NetworkClient::SetState(int state) {
+    if (!m_isActive) {
+        m_state = state;
+        m_isActive = true;
+    }
+    return m_isActive;
+}
+
+inline void NetworkClient::Reset() {
+    if (m_isActive) {
+        m_state = kNone;
+        m_isActive = false;
+    }
+}
 
 /**
  * LogicNetworkClient — vtable @ 0x8206C394
@@ -103,9 +122,6 @@ public:
 
     pongnet::NetBallOwner& GetBallOwner() { return m_ballOwner; }
     bool HasGameLogic() const { return m_pGameLogic != nullptr; }
-
-    /** Round trip time of a connection in milliseconds, 0xFFFF if it is not open. @ 0x8239A868 */
-    static uint16_t GetPing(int connection);
 
 protected:
     // The derived classes call these from the functions of the same slot.

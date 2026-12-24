@@ -17,6 +17,7 @@
 #include "game/data/gd_shot_data.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_post_effects.hpp"
+#include "game/pong_shell.hpp"
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
 #include "rage/fiAssetManager.hpp"
@@ -41,7 +42,7 @@ extern void* g_pCameraMgr;                   // @ 0x8260641C  pongCameraMgr*
 extern void* g_pCamShotMgr;                  // @ 0x8271A318  camShotMgr*
 extern void* gdShotMultiSet_Cast(void* shotSet);    // @ 0x82101700  null for a set of another type
 extern void* g_pMatchConfig;                 // @ 0x8271A32C  ActiveCamera*
-extern void* g_pShell;                       // @ 0x825EAB30  its displaySettings part
+extern pongShell* g_pShell;                  // @ 0x825EAB30
 extern void* g_pHudOverlay;                  // @ 0x825EBAA0  cameraViewport* that is being drawn
 extern void* g_pShotDataMgr;                 // @ 0x8271A314  gdShotDataMgr*
 extern void* g_pLogicalClipDataMgr;          // @ 0x8271A380  gdLogicalClipDataMgr*
@@ -399,8 +400,7 @@ void camBaseCS::PostLoad() {
 /** camBaseCS::UpdateViewport @ 0x8216DB10 | size: 0x74 */
 void camBaseCS::UpdateViewport() {
     if (m_pViewport != nullptr) {
-        m_pViewport->SetPerspective(m_fieldOfView, GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell)),
-                                    m_nearClip, m_farClip);
+        m_pViewport->SetPerspective(m_fieldOfView, g_pShell->GetDisplayAspectRatio(), m_nearClip, m_farClip);
     }
 }
 
@@ -466,7 +466,7 @@ void camViewCS::Update() {
 void camViewCS::ApplyToViewport() {
     static_cast<cameraViewport*>(g_pHudOverlay)->SetCameraMatrix(&m_pCamera->m_matrix);
 
-    const float aspectRatio = GetDisplayAspectRatio(static_cast<const displaySettings*>(g_pShell));
+    const float aspectRatio = g_pShell->GetDisplayAspectRatio();
     m_pViewport->SetPerspective(m_pCamera->m_fieldOfView, aspectRatio,
                                 m_useGlobalClip ? m_nearClip : m_pCamera->m_nearClip,
                                 m_useGlobalClip ? m_farClip : m_pCamera->m_farClip);

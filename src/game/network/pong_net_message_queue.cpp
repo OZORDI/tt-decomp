@@ -6,7 +6,7 @@
 
 #include <new>
 
-#include "game/network/pong_net_client.hpp"
+#include "game/network/pong_net_connections.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_message.hpp"
 #include "rage/game_loop_types.h"
@@ -370,7 +370,8 @@ void NetSpectatorSyncList::Start(int index) {
         return;
     }
     sync->m_startTime = GetFrameTime();
-    sync->m_roundTripTime = static_cast<float>(LogicNetworkClient::GetPing(sync->m_connection)) * 0.001f;
+    const auto ping = static_cast<uint16_t>(GetConnections()->GetPing(sync->m_connection));
+    sync->m_roundTripTime = static_cast<float>(ping) * 0.001f;
 }
 
 } // namespace pongnet
