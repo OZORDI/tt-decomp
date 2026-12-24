@@ -148,7 +148,7 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
     if (drawable->m_pShorts != nullptr) {
         moveCloth(drawable->m_pShorts->m_simulation);
     }
-    const auto* const player = reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(static_cast<int>(slot)));
+    const auto* const player = plrPlayerMgr::GetPlayer(static_cast<int>(slot));
     if (player->m_pHair != nullptr) {
         moveCloth(player->m_pHair->m_hairs[0]->m_simulation);
     }
@@ -195,9 +195,9 @@ gdGameData::NotifiedFlag& GetSyncByte(pongPlayer* player) {
 void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
     gdGameData::NotifiedFlag* columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
     player->m_bNetDirtyEnabled = isEnabled;
-    SetCallback<&pongPlayer::MarkFocusMeterChanged>(SwingLogic(player)->m_focusMeter, player, isEnabled);
-    SetCallback<&pongPlayer::MarkFocusMeterGhostChanged>(SwingLogic(player)->m_focusMeterGhost, player, isEnabled);
-    SetCallback<&pongPlayer::MarkFocusLevelChanged>(SwingLogic(player)->m_focusLevel, player, isEnabled);
+    SetCallback<&pongPlayer::MarkFocusMeterChanged>(player->m_swingLogic.m_focusMeter, player, isEnabled);
+    SetCallback<&pongPlayer::MarkFocusMeterGhostChanged>(player->m_swingLogic.m_focusMeterGhost, player, isEnabled);
+    SetCallback<&pongPlayer::MarkFocusLevelChanged>(player->m_swingLogic.m_focusLevel, player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire0Changed>(columns[0], player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire1Changed>(columns[1], player, isEnabled);
     SetCallback<&pongPlayer::MarkOnFire2Changed>(columns[2], player, isEnabled);
@@ -214,7 +214,7 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled) {
 void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block) {
     const int present = block.m_tag;
     const bool wasTracking = player->m_bNetDirtyEnabled != 0;
-    plrSwingLogic& record = *SwingLogic(player);
+    plrSwingLogic& record = player->m_swingLogic;
     block.m_readPosition = 0;
     pongPlayer_SetNetDirtyTracking(player, false);
 

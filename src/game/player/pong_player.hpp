@@ -43,6 +43,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "game/player/plr_swing_logic.hpp"
+#include "game/player/pong_hit_timing.hpp"
+#include "game/match/pong_context.hpp"
+#include "game/pong_draw_bucket.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "rage/data/dat_base.hpp"
 
@@ -63,7 +67,9 @@ struct vec3 {
     float x, y, z;
     float _pad;  // 16-byte aligned on PPC AltiVec
 };
-class fxBoobs;          // graphics/fx_body_springs.hpp
+class fxBoneSpringAnim;  // graphics/fx_body_springs.hpp
+class fxBoobs;
+class pongPaddle;       // game/ball/pong_paddle.hpp
 class fxReticle;        // graphics/fx_reticle.hpp
 class fxStringGroup;    // graphics/fx_strings.hpp
 struct pcrSwingSolver;  // anim/pcr_swing.hpp
@@ -212,13 +218,25 @@ enum PlayMode {
 // ── Outer class: pongPlayer ───────────────────────────────────────────────
 // The vtable (0x8203A43C) is modelled as a plain pointer, so no method here is
 // declared virtual; the slot of each virtual function is given in its comment.
-struct pongPlayer {
-    void**              vtable;              // +0x000
-    void**              m_sinkVtable;        // +0x004  of pongMessageSink
-    void**              m_renderableVtable;  // +0x008  of pongRenderable, whose members follow
-    float               m_sortKey;           // +0x00C
-    uint32_t            m_lod;               // +0x010
-    int32_t             m_lightGroup;        // +0x014
+struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRenderable {
+    /** For a player in a resource file. */
+    explicit pongPlayer(const rage::ResourceMap& map);    //     @ 0x82198BA0
+    virtual ~pongPlayer();                                // [0] @ 0x8218B3C0 (deleting), 0x8218B410
+    virtual bool HasController() const;                   // [1] @ 0x8218EDB0 (was IsMatchSlotValid)
+    virtual void ProcessInput();                          // [2] @ 0x8218F958
+    virtual void Update();                                // [3] @ 0x8218CF08
+    virtual void Update1();                               // [4] @ 0x8218CF30
+    virtual void Update2();                               // [5] @ 0x8218D200
+    virtual void PostUpdate(bool isReplay, bool updateHair);  // [6] @ 0x8218CE00
+    virtual void ProcessReplayInput();                    // [7] @ 0x8218EE10 (was CheckButtonInput)
+    virtual void UpdateReplay();                          // [8] @ 0x8218E178
+    virtual void PrepareAIShot();                         // [9] @ 0x821935B8 (was OnButtonReleased)
+    // pongMessageSink. Its destructor is the thunk at 0x82199100.
+    void Process(const pongMessage* message) override;    // @ 0x82196348
+    // pongRenderable
+    void Render(int bucket) override;                     // @ 0x8218E6E8
+    void SaveDrawData() override;                         // @ 0x8218E860
+
     uint8_t             m_unk018;            // +0x018  set when the player is hidden by message 0x837
     uint8_t             _pad019[0x0C];       // +0x019
     uint8_t             m_logsHitZone;       // +0x025
@@ -226,7 +244,7 @@ struct pongPlayer {
     uint8_t             _pad027[5];          // +0x027
     uint8_t             m_bActivated;        // +0x02C  0: Update logs "player is not active"
     uint8_t             _pad02D[3];          // +0x02D
-    void*               m_pPaddle;           // +0x030  pongPaddle, matrix at +0x20
+    pongPaddle*         m_pPaddle;           // +0x030
     uint8_t             _pad034[12];         // +0x034
     phMat44             m_attachmentMatrices[6];  // +0x040  head, neck, ankles and toes, see gdCrData::ATTACHMENT_HEAD
     uint32_t            m_pBall;             // +0x1C0  guest address of the ball object
@@ -248,7 +266,8 @@ struct pongPlayer {
     pongSwingTracker*   m_pSwingTracker;     // +0x1EC
     aiPlayer*           m_pActionState;      // +0x1F0
     pongRemotePlayer*   m_pMessageHandler;   // +0x1F4
-    uint8_t             _pad1F8[5616];       // +0x1F8  pongHitTiming
+    pongHitTiming       m_hitTiming;         // +0x1F8
+    uint8_t             _pad17E4[4];         // +0x17E4
     float               m_serveLockTime;     // +0x17E8
     uint32_t            m_serveLockReason;   // +0x17EC
     pongServeMeter*     m_pServeMeter;       // +0x17F0
@@ -258,9 +277,9 @@ struct pongPlayer {
     fxStringGroup*      m_pStrings;          // +0x17FC
     fxHairGroup*        m_pHair;             // +0x1800
     fxTrail*            m_pTrails[4];        // +0x1804  behind the arm; only the first one is used
-    uint32_t*           m_pAccessories;      // +0x1814  array of fxBoneSpringAnim pointers
+    fxBoneSpringAnim**  m_pAccessories;      // +0x1814
     uint16_t            m_accessoryCount;    // +0x1818
-    uint8_t             _pad181A[2];         // +0x181A
+    uint16_t            m_accessoryCapacity;  // +0x181A
     fxBoobs*            m_pBoobs;            // +0x181C
     int32_t             m_limbBones[8];      // +0x1820  bone indices of elbow_r, wrist_r, elbow_l, wrist_l, knee_r, ankle_r, knee_l, ankle_l
     fxReticle*          m_pReticle;          // +0x1840
@@ -272,19 +291,7 @@ struct pongPlayer {
     uint8_t             m_unk1855;           // +0x1855  set by every hit
     uint8_t             _pad1856[2];         // +0x1856
     uint32_t            m_unk1858;           // +0x1858  cleared by every hit
-    uint8_t             _pad185C[4];         // +0x185C  plrSwingLogic starts here
-    uint8_t             m_isItzActivated;    // +0x1860
-    uint8_t             _pad1861[1];         // +0x1861
-    uint8_t             m_isSoftShot;        // +0x1862
-    uint8_t             _pad1863[1];         // +0x1863
-    float               m_focusMeter;        // +0x1864  0 to 1000; the computer uses it by gdaiMeterLogic
-    uint8_t             _pad1868[8];         // +0x1868
-    float               m_focusMeterGhost;   // +0x1870  the statistics take it from m_focusMeter
-    uint8_t             _pad1874[20];        // +0x1874
-    int32_t             m_focusLevel;        // +0x1888
-    uint8_t             _pad188C[12];        // +0x188C
-    float               m_missingFocus;      // +0x1898  how much more was spent than the meter had
-    uint8_t             _pad189C[16];        // +0x189C
+    plrSwingLogic       m_swingLogic;        // +0x185C
     uint32_t            m_trailSwingType;    // +0x18AC  cleared by EndTrails
     float               m_swingStrengthX;    // +0x18B0  passed to 0x8219EF38
     float               m_swingStrengthY;    // +0x18B4  passed to 0x8219EF38
@@ -382,13 +389,6 @@ struct pongPlayer {
     int32_t             m_standingFrames;    // +0x19F8
     float               m_movedMessageAmount;  // +0x19FC
 
-    void ScalarDtor(int flags);              // slot 0 — @ 0x8218B3C0
-    bool IsMatchSlotValid() const;           // slot 1 — @ 0x8218EDB0
-    void Update();                           // slot 3 — @ 0x8218CF08
-    void CheckButtonInput();                 // slot 7 — @ 0x8218EE10
-    void UpdateReplay();                     // slot 8 — @ 0x8218E178
-    void OnButtonReleased();                 // slot 9 — @ 0x821935B8
-
     // ── State queries (pong_player_state.cpp) ──────────────────────────
     bool CanHitBall() const;                              // @ 0x82192578 (was IsLocomotionReady)
     bool CanWalk() const;                                 // @ 0x82195890 (was CheckOpponentSwingApex)
@@ -428,6 +428,7 @@ struct pongPlayer {
 static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) == 0x40
                                      && offsetof(pongPlayer, m_inputSlotIdx) == 0x1D0
                                      && offsetof(pongPlayer, m_serveLockTime) == 0x17E8
+                                     && offsetof(pongPlayer, m_swingLogic) == 0x185C
                                      && offsetof(pongPlayer, m_footSounds) == 0x1918
                                      && offsetof(pongPlayer, m_movedMessageAmount) == 0x19FC),
               "pongPlayer layout");

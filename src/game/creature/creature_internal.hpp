@@ -34,38 +34,9 @@ inline void CallSlot(void* object, int slot) {
     ((void (*)(void*))vtable[slot])(object);
 }
 
-/** An object registered with a player in the match; only the flag set by a teleport is known. */
-struct MatchPlayerPart {
-    uint8_t m_pad00[0x3E];   // +0x00
-    uint8_t m_wasTeleported;  // +0x3E
-};
-
-struct MatchPlayerPartB {
-    uint8_t m_pad00[0xA4];   // +0x00
-    uint8_t m_wasTeleported;  // +0xA4
-};
-
-class fxHairGroup;
-
-struct MatchPlayer {
-    uint8_t           m_pad0000[0x1C4];   // +0x0000
-    pongCreature*     m_creature;         // +0x01C4
-    uint8_t           m_pad01C8[8];       // +0x01C8
-    int32_t           m_index;            // +0x01D0
-    uint8_t           m_pad01D4[0x162C];  // +0x01D4
-    fxHairGroup*      m_hair;             // +0x1800
-    uint8_t           m_pad1804[0x10];    // +0x1804
-    MatchPlayerPart** m_parts;            // +0x1814
-    uint16_t          m_partCount;        // +0x1818
-    uint8_t           m_pad181A[2];       // +0x181A
-    MatchPlayerPartB* m_pBoobs;           // +0x181C
-    uint8_t           m_pad1820[0x68];    // +0x1820
-    int32_t           m_focusLevel;       // +0x1888  1 or 2 while the creature hurries
-};
-
 /** A player of the running match, null when there is none. */
-inline MatchPlayer* GetMatchPlayer(uint32_t playerIndex) {
-    return reinterpret_cast<MatchPlayer*>(plrPlayerMgr::GetPlayer(static_cast<int>(playerIndex)));
+inline pongPlayer* GetMatchPlayer(uint32_t playerIndex) {
+    return plrPlayerMgr::GetPlayer(static_cast<int>(playerIndex));
 }
 
 /** Puts a creature somewhere, now or at its next update. @ 0x820C7CE8 */

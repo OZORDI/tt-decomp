@@ -95,47 +95,47 @@ float Distance(const float* a, const float* b) {
 
 // ── The two updates ─────────────────────────────────────────────────────────
 
-/** pongPlayer_Update1 @ 0x8218CF30 | size: 0x2D0 */
-void pongPlayer_Update1(pongPlayer* player) {
-    if (!player->m_bActivated) {
+/** pongPlayer::Update1 [4] @ 0x8218CF30 | size: 0x2D0 */
+void pongPlayer::Update1() {
+    if (!m_bActivated) {
         rage_DebugLog("pongPlayer::Update1() - player is not active");
         return;
     }
     const int64_t ticks = static_cast<int64_t>(
         __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    HitTiming(player)->m_delay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
-    pongPlayer_UpdateServeAndHit(player);
+    m_hitTiming.m_delay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kTimeBasePeriod);
+    pongPlayer_UpdateServeAndHit(this);
 
-    const int32_t controlMode = MatchSlots()->m_controlModes[player->m_inputSlotIdx];
-    if (controlMode == gdGameData::CONTROL_CPU || player->m_isAutoServing || pongPlayer_IsInAIBattle(player)) {
-        static_cast<aiPlayer*>(player->m_pActionState)->Update();
-        player->m_creature->UpdateCreature();
+    const int32_t controlMode = MatchSlots()->m_controlModes[m_inputSlotIdx];
+    if (controlMode == gdGameData::CONTROL_CPU || m_isAutoServing || pongPlayer_IsInAIBattle(this)) {
+        m_pActionState->Update();
+        m_creature->UpdateCreature();
     } else if (controlMode == gdGameData::CONTROL_REMOTE) {
-        CallVirtual(player->m_pMessageHandler, 2);
-        player->m_creature->UpdateCreature();
+        m_pMessageHandler->Update();
+        m_creature->UpdateCreature();
     } else {
-        player->m_creature->UpdateCreature();
-        if (player->m_remembersStick > 0)
-            pongPlayer_ReleaseStick(player);
+        m_creature->UpdateCreature();
+        if (m_remembersStick > 0)
+            pongPlayer_ReleaseStick(this);
     }
 
     const bool isPreMatch  = g_gameLogicType == GAME_LOGIC_MATCH
                           && g_pGameLogic->m_currentState == gmLogicSinglesMatch::kPreMatch;
-    const bool isRunning   = IsInPlay(player) && !player->m_isPointOver;
+    const bool isRunning   = IsInPlay(this) && !m_isPointOver;
     const bool isUnseen    = isRunning && !FieldAt<uint8_t>(g_pShell, 0x1EF) && !FieldAt<uint8_t>(g_pScreenCaptureMgr, 0x18);
     if (MatchSlots()->m_trainingType <= 0) {
-        SwingLogic(player)->Update(isRunning, player->m_targetIntensity, player->m_inputSlotIdx, isUnseen);
+        m_swingLogic.Update(isRunning, m_targetIntensity, m_inputSlotIdx, isUnseen);
     }
-    pongPlayer_UpdateIntensity(player, isPreMatch || !isRunning);
-    if (pongPlayer_CheckServeTimeout(player))
-        player->m_isAutoServing = 1;
-    phUpdateObject& creature = *player->m_creature;
+    pongPlayer_UpdateIntensity(this, isPreMatch || !isRunning);
+    if (pongPlayer_CheckServeTimeout(this))
+        m_isAutoServing = 1;
+    phUpdateObject& creature = *m_creature;
     creature.FinishUpdate();
 }
 
 // The name is from its debug string.
 __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams() {
-    // Written out in pongPlayer_Update2 (0x8218D200) in the original.
+    // Written out in pongPlayer::Update2 (0x8218D200) in the original.
     if (!m_isEnabled)
         return;
     m_unk2C = 0.0f;
@@ -151,34 +151,34 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
         rage_DebugLog("pongPlayerShaderParams::UpdateParams() called before m_player is set!");
 }
 
-/** pongPlayer_Update2 @ 0x8218D200 | size: 0x250 (was pongPlayerShaderParams_UpdateParams) */
-void pongPlayer_Update2(pongPlayer* player) {
-    if (!player->m_bActivated) {
+/** pongPlayer::Update2 [5] @ 0x8218D200 | size: 0x250 (was pongPlayerShaderParams_UpdateParams) */
+void pongPlayer::Update2() {
+    if (!m_bActivated) {
         rage_DebugLog("pongPlayer::Update2() - player is not active");
         return;
     }
-    if (player->m_isSwingPending)
-        pongPlayer_StartSwing(player);
-    player->m_creature->UpdateMesh();
-    pongPlayer_SendMovement(player);
-    pongPlayer_UpdateAttachments(player);
-    pongPlayer_UpdateFootSounds(player);
-    pongPlayer_UpdateOnFire(player);
+    if (m_isSwingPending)
+        pongPlayer_StartSwing(this);
+    m_creature->UpdateMesh();
+    pongPlayer_SendMovement(this);
+    pongPlayer_UpdateAttachments(this);
+    pongPlayer_UpdateFootSounds(this);
+    pongPlayer_UpdateOnFire(this);
 
     // The hand holds the ball after the hit and before a serve.
     float hitTime = 0.0f;
-    const int32_t mode = player->m_playMode;
+    const int32_t mode = m_playMode;
     const bool isAfterHit = mode == 1
-                         && !(player->CanHitBall() && pongPlayer_GetSwingHitTime(player, &hitTime)
+                         && !(CanHitBall() && pongPlayer_GetSwingHitTime(this, &hitTime)
                               && hitTime >= FieldAt<float>(g_pongMatchTiming, 0x30));
-    const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !player->m_creature->IsHoldingBall();
+    const bool isBeforeServe = BallSampleCount() == 0 && mode != 4 && !m_creature->IsHoldingBall();
     const bool isFlagSet = isAfterHit || isBeforeServe;
-    if (void* object = ReadGuestPtr<void>(GuestPtr<void>(player->m_creature->m_pInstance), 0x04)) {
+    if (void* object = ReadGuestPtr<void>(GuestPtr<void>(m_creature->m_pInstance), 0x04)) {
         uint32_t& flags = FieldAt<uint32_t>(object, 0x14);
         if (((flags & 2) != 0) != isFlagSet)
             flags = isFlagSet ? flags | 2 : flags & ~2u;
     }
-    player->m_pShaderParams->UpdateParams();
+    m_pShaderParams->UpdateParams();
 }
 
 // ── Serve and hit ───────────────────────────────────────────────────────────
@@ -362,7 +362,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
             hair->Update();
     }
     for (int32_t i = 0; i < player->m_accessoryCount; ++i)
-        GuestPtr<fxBoneSpringAnim>(player->m_pAccessories[i])->Update();
+        player->m_pAccessories[i]->Update();
     if (player->m_pBoobs)
         player->m_pBoobs->Update();
 

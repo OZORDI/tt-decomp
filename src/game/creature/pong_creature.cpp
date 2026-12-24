@@ -8,6 +8,7 @@
  * src/rage/animation for frames, skeletons and matrices.
  */
 
+#include "graphics/fx_body_springs.hpp"
 #include "game/player/pong_blender.hpp"
 #include "pong_creature.hpp"
 
@@ -203,8 +204,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
     }
     drawable->SetBoneMatrices(matrices, -1);
 
-    auto* const player = reinterpret_cast<pongPlayer*>(
-        GetMatchPlayer(m_playerIndex));
+    auto* const player = GetMatchPlayer(m_playerIndex);
     if (isFirst) {
         uint8_t& isPoseNew = player->m_isPoseNew[g_phFrameCounter];
         const float (*last)[16] = m_skinMatrices[isPoseNew ? g_phFrameCounter : kLastDrawnMatrices];
@@ -373,12 +373,12 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         }
     }
 
-    MatchPlayer* player = GetMatchPlayer(creature->m_playerIndex);
-    for (int i = 0; i < player->m_partCount; i++) {
-        player->m_parts[i]->m_wasTeleported = 1;
+    pongPlayer* player = GetMatchPlayer(creature->m_playerIndex);
+    for (int i = 0; i < player->m_accessoryCount; i++) {
+        player->m_pAccessories[i]->m_isReset = true;
     }
     if (player->m_pBoobs) {
-        player->m_pBoobs->m_wasTeleported = 1;
+        player->m_pBoobs->m_isReset = true;
     }
 
     g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
@@ -444,10 +444,10 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
         }
     }
 
-    const MatchPlayer* const player =
+    const pongPlayer* const player =
         GetMatchPlayer(creature->m_playerIndex);
-    if (player->m_hair) {
-        RotatePoints(player->m_hair->m_hairs[0]->m_simulation->m_points, turn);
+    if (player->m_pHair) {
+        RotatePoints(player->m_pHair->m_hairs[0]->m_simulation->m_points, turn);
     }
 }
 

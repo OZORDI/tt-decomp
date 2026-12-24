@@ -10,6 +10,7 @@
 #include "pong_player_internal.hpp"
 
 #include "game/data/gd_ai_data_mgr.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/player_slots.hpp"
@@ -59,8 +60,7 @@ struct aiChance {
  *
  * The directions are those of the four buttons, see pongBallHitData::SetSpin.
  */
-struct aiSpin {
-    uint32_t m_pVtable;         // +0x00
+struct aiSpin : rage::datBase {
     float    m_presses[4];      // +0x04  +Y, -Y, -X, +X; input of pongBallHitData::SetSpin
     uint8_t  _pad14[8];         // +0x14
     float    m_chancePositiveY; // +0x1C
@@ -120,10 +120,13 @@ struct aiShotMemory {
 static_assert(offsetof(aiShotMemory, m_positions) == 0x190, "aiShotMemory layout");
 
 /** aiPlayer  [vtable @ 0x8203A83C], at +0x1F0 of a player */
-struct aiPlayer {
+struct aiPlayer : rage::datBase {
     static constexpr int kPositionCount = 30;
 
-    uint32_t     m_pVtable;             // +0x000
+    /** For an object in a resource file. */
+    explicit aiPlayer(const rage::ResourceMap& map);        // @ 0x821A5FC8
+    ~aiPlayer() override;                                   // [0] @ 0x821A02F0
+
     float        m_wanderTimeLeft;      // +0x004
     float        m_wanderInterval;      // +0x008
     uint8_t      _pad00C[4];            // +0x00C
@@ -231,8 +234,6 @@ struct aiPlayer {
     aiShotMemory m_memory;              // +0x780
 
     // ai_player.cpp
-    aiPlayer* PlaceResource(const rage::ResourceMap& map);  // @ 0x821A5FC8
-    void Destroy(uint32_t flags);       // vtable slot 0 @ 0x821A02F0
     bool Reset();                       // @ 0x821A0A10
     void Update();                      // @ 0x821A0388
     void UpdateRally();                 // @ 0x821A5328
@@ -318,7 +319,7 @@ inline const vec3& PlayerPosition(int32_t slot) {
 
 /** The player on the other side, null when there is none. */
 inline pongPlayer* GetOpponent(const pongPlayer* player) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0));
+    return plrPlayerMgr::GetPlayer(player->m_inputSlotIdx == 0 ? 1 : 0);
 }
 
 inline int32_t aiPlayer::GetLead() const {

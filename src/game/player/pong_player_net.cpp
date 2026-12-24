@@ -75,9 +75,8 @@ void pongSync_SetWord(pongSyncWord* target, const uint32_t* value) {
 
 // ── plrSwingLogic ────────────────────────────────────────────────────────
 
-/** plrSwingLogic::Construct @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
-plrSwingLogic* plrSwingLogic::Construct() {
-    m_vtable         = 0x8203A48C;
+/** plrSwingLogic::plrSwingLogic @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
+plrSwingLogic::plrSwingLogic() {
     m_isItzActivated = 0;
     m_unk05          = 0;
     m_isSoftShot     = 0;
@@ -90,14 +89,13 @@ plrSwingLogic* plrSwingLogic::Construct() {
     m_isGhostFalling = 0;
     m_focusLevel     = {0, nullptr, nullptr};
     m_unk38          = 0;
-    m_unk3C          = g_kFloatZero;
+    m_missingFocus          = g_kFloatZero;
     m_ghostOverflow  = g_kFloatZero;
     m_keepsAccumulated = 0;
     m_isOnFireWanted = 0;
     m_unk48          = 0;
     m_wasFullSent    = 0;
     m_isOnFire = 0;
-    return this;
 }
 
 /**
@@ -309,13 +307,13 @@ void plrSwingLogic::StepSettling() {
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_focusMeterGhost, &value);
-        if (finished && m_unk3C > g_kFloatZero) {
+        if (finished && m_missingFocus > g_kFloatZero) {
             m_unk38    = 1;
             m_isGhostFalling = 0;
             finished   = false;
         }
     } else if (m_unk38) {
-        m_unk3C  = g_kFloatZero;
+        m_missingFocus  = g_kFloatZero;
         m_unk38  = 0;
         finished = false;
     }
@@ -393,7 +391,7 @@ void pongPlayer::VtMarkServeStartedChanged() { MarkServeStartedChanged(); }  // 
  * value that follows; 0x821952C0 reads them.
  */
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block) {
-    const plrSwingLogic* const logic = SwingLogic(const_cast<pongPlayer*>(player));
+    const plrSwingLogic* const logic = &player->m_swingLogic;
     const uint32_t changed = player->m_netDirtyFlags;
     block->m_tag = static_cast<int16_t>(changed);
     block->m_byteCount = 0;
@@ -402,7 +400,7 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
     if (changed & 0x02)
         block->Append(logic->m_focusMeterGhost.m_value);
     if (changed & 0x04)
-        block->Append(static_cast<int8_t>(player->m_focusLevel));
+        block->Append(static_cast<int8_t>(player->m_swingLogic.m_focusLevel.m_value));
     const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
     for (int column = 0; column < 3; ++column) {
         if (changed & (0x08u << column))

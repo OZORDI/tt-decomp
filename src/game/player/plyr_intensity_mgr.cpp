@@ -99,7 +99,7 @@ const gdCharIntensityFactors& Factors(const plyrIntensityMgr* manager, int32_t p
 }
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
+    return plrPlayerMgr::GetPlayer(slot);
 }
 
 pongBallInstance* GetBall() {

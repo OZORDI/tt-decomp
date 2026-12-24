@@ -216,7 +216,7 @@ void pongPlayer::HandlePlayerStop(vec3* targetVec, uint8_t hasDirectMovement) {
 namespace {
 
 pongPlayer* PlayerOfSlot(int32_t slot) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(slot));
+    return plrPlayerMgr::GetPlayer(slot);
 }
 
 }  // namespace
@@ -247,7 +247,7 @@ void pongPlayer_StartServe(pongPlayer* player) {
 void pongPlayer_SendApex(pongPlayer* player, float) {
     const bool isServe = (ShotEntry(player->m_inputSlotIdx)->m_flags & pongBallHitData::kFlagServe) != 0;
     if (player->m_pMessageHandler->IsActive())
-        HitTiming(player)->ResetReceived();
+        player->m_hitTiming.ResetReceived();
     if (isServe)
         return;
 
@@ -270,7 +270,7 @@ void pongPlayer_HitBall(pongPlayer* player) {
 
     const int64_t ticks = static_cast<int64_t>(
         __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    HitTiming(player)->m_hitDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
+    player->m_hitTiming.m_hitDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * 2.0050125e-08f);
 
     float hitTimeError = 0.0f;
     const int32_t slot = player->m_inputSlotIdx;
@@ -280,8 +280,8 @@ void pongPlayer_HitBall(pongPlayer* player) {
         uint32_t isLocal = player->m_isRemote == 0;
         PostGameMessage(msgBall::kHitBall, PlayerMessageFlags(slot), 1, &isLocal);
         ShotEntry(player->m_inputSlotIdx)->m_swingState = 3;
-        const float expected = HitTiming(player)->m_estimates.m_average.m_average;
-        HitTiming(player)->OnHit(now);
+        const float expected = player->m_hitTiming.m_estimates.m_average.m_average;
+        player->m_hitTiming.OnHit(now);
         hitTimeError = now - expected;
     }
 

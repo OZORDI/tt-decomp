@@ -6,6 +6,7 @@
 #include "pong_ball_audio.hpp"
 #include "pong_ball_internal.hpp"
 
+#include "game/player/pong_player.hpp"
 #include "game/audio/pong_audio_manager.hpp"
 #include "game/audio/pong_audio_tuning.hpp"
 #include "game/camera/inline_cinematics.hpp"
@@ -383,8 +384,8 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
             SendVoiceParameter(effect, 6, isTimeWarp ? tuning.m_timeWarpVoiceParameter6 : tuning.m_voiceParameter6);
         }
         float focusMeter = 0.0f;
-        if (void* const object = plrPlayerMgr::GetPlayer(slot))
-            focusMeter = FieldAt<float>(object, 0x1864) * 0.001f;
+        if (const pongPlayer* const player = plrPlayerMgr::GetPlayer(slot))
+            focusMeter = player->m_swingLogic.m_focusMeter.m_value * 0.001f;
         focus->m_effectVolume = focusMeter;
         focus->m_changes |= rage::kAudChangeEffectVolume;
         focus->SetReverbVolume(1.0f);

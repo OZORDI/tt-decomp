@@ -413,7 +413,7 @@ void gmLogicSinglesMatch::AskAboutPeer(int nextState) {
 
 /** The player does not look around any more. */
 static void StopLookingAround(int slot) {
-    pongPlayer* const pPlayer = plrPlayerMgr::GetSlotPlayer(slot);
+    pongPlayer* const pPlayer = plrPlayerMgr::GetPlayer(slot);
     if (pPlayer == nullptr || pPlayer->m_creature == nullptr) {
         return;
     }

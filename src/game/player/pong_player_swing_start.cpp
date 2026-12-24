@@ -105,7 +105,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
 
     const int64_t ticks = static_cast<int64_t>(
         __mftb() - FieldAt<uint64_t>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x48));
-    HitTiming(player)->m_startSwingDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kSecondsPerTick);
+    player->m_hitTiming.m_startSwingDelay.AddSample(static_cast<float>(static_cast<double>(ticks)) * kSecondsPerTick);
     rage_DebugLog("pongPlayer::StartSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -132,8 +132,8 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         pongPlayer* aiOwner = ai->m_pPlayer;
         ai->m_isSwingPressed = 0;
         if (aiOwner) {
-            aiOwner->m_isItzActivated = 0;
-            aiOwner->m_isSoftShot = 0;
+            aiOwner->m_swingLogic.m_isItzActivated = 0;
+            aiOwner->m_swingLogic.m_isSoftShot = 0;
         }
     }
 
@@ -197,8 +197,8 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
     player->m_unk18C9 = 0;
-    player->m_isItzActivated = 0;
-    player->m_isSoftShot = 0;
+    player->m_swingLogic.m_isItzActivated = 0;
+    player->m_swingLogic.m_isSoftShot = 0;
     ClearButtonStrengths(player);
     LogAnticipation(player);
     player->m_isAutoServing = 0;
@@ -238,7 +238,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
 
     gdGameData* const slots = MatchSlots();
     float force = ClampToRange(gdGameData_GetHitForce(slots, player->m_inputSlotIdx, 0.0f, player->m_intensityGhost,
-                                                      player->m_focusLevel) + shot->m_forceIncrease, 0.0f, 1.0f);
+                                                      player->m_swingLogic.m_focusLevel.m_value) + shot->m_forceIncrease, 0.0f, 1.0f);
     float speed = shot->m_postHitSpeed;
     if (slots->m_bXboxLive || slots->m_systemLinkRole)
         pongShot_LimitSpeed(&g_playerShots[player->m_inputSlotIdx], &speed, &force);
@@ -271,9 +271,9 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     if (hasHit)
         PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    plrSwingLogic* const record = SwingLogic(player);
-    player->m_isItzActivated = 0;
-    player->m_isSoftShot = 0;
+    plrSwingLogic* const record = &player->m_swingLogic;
+    player->m_swingLogic.m_isItzActivated = 0;
+    player->m_swingLogic.m_isSoftShot = 0;
     player->m_spinCost = 0.0f;
     ClearButtonStrengths(player);
     record->m_focusMeterTarget = WholePart(record->m_focusMeterGhost.m_value);
@@ -503,17 +503,17 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
 
     const int32_t slot = player->m_inputSlotIdx;
     if (!IsZoneOfGroup(hitZone) || IsOnFire(slot)) {
-        if (ShotEntry(slot)->m_swingType == 3 && player->m_focusMeter * kMeterScale <= 0.0f && player->m_focusLevel < 1)
+        if (ShotEntry(slot)->m_swingType == 3 && player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && player->m_swingLogic.m_focusLevel.m_value < 1)
             player->m_isSpinBlocked = 1;
         return;
     }
-    if (player->m_focusMeter * kMeterScale > 0.9999f) {
+    if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale > 0.9999f) {
         player->m_isSpinBlocked = 1;
         return;
     }
 
     const pongPlayer* opponent = GetOpponent(player);
-    const int32_t difference = opponent ? player->m_focusLevel - opponent->m_focusLevel : 0;
+    const int32_t difference = opponent ? player->m_swingLogic.m_focusLevel.m_value - opponent->m_swingLogic.m_focusLevel.m_value : 0;
     float price = 180.0f;                   // @ 0x825C8130
     if (difference == -1)
         price = 170.0f;                     // @ 0x825C8134
@@ -524,13 +524,13 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
     else if (difference == 2)
         price = 220.0f;                     // @ 0x825C8118
 
-    const float left = WholePart(player->m_focusMeter) - price;
+    const float left = WholePart(player->m_swingLogic.m_focusMeter.m_value) - price;
     if (left < 0.0f) {
-        player->m_missingFocus = std::fabs(left);
+        player->m_swingLogic.m_missingFocus = std::fabs(left);
         price = std::fabs(price - std::fabs(left));
     }
-    SwingLogic(player)->LowerFocusMeter(price);
-    SwingLogic(player)->SettleGhost(true);
+    player->m_swingLogic.LowerFocusMeter(price);
+    player->m_swingLogic.SettleGhost(true);
     player->m_isSpinBlocked = 1;
 }
 

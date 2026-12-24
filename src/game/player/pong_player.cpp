@@ -20,6 +20,7 @@
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "anim/pcr_swing.hpp"
+#include "game/ball/pong_paddle.hpp"
 #include "game/data/gd_cr_data.hpp"
 #include "pong_blender.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -39,8 +40,6 @@ extern void*    g_messageSinks[256];    // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];  // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];  // @ 0x825F3A68
 
-extern void pongPlayer_Destruct(pongPlayer* player);                        // @ 0x8218B410
-extern "C" void rage_free(void* memory);                                        // @ 0x820C00C0
 extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080 (was phBoundCapsule_A080_g)
 extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410 (was pongLerpQueue_3410_g)
 extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0 (was pongCreature_59C0_g)
@@ -49,24 +48,12 @@ extern void* g_pMatchData;                                                  // @
 extern void* g_pCameraMgr;                                                  // @ 0x8260641C
 
 /**
- * pongPlayer::ScalarDtor @ 0x8218B3C0 | size: 0x50
- *
- * Deleting destructor (vtable slot 0): runs the destructor body and frees the
- * object when bit 0 of `flags` is set.
- */
-void pongPlayer::ScalarDtor(int flags) {
-    pongPlayer_Destruct(this);
-    if (flags & 1)
-        rage_free(this);
-}
-
-/**
- * pongPlayer::IsMatchSlotValid @ 0x8218EDB0 | size: 0x5C
+ * pongPlayer::HasController @ 0x8218EDB0 | size: 0x5C
  *
  * Vtable slot 1. True when this player's control mode is 1 and a player
  * record is assigned to its slot.
  */
-bool pongPlayer::IsMatchSlotValid() const {
+bool pongPlayer::HasController() const {
     return MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_HUMAN
         && PlayerRecordIndex(m_inputSlotIdx) != -1;
 }
@@ -81,7 +68,7 @@ void pongPlayer::Update() {
         rage_DebugLog("pongPlayer::Update() - player is not active");
         return;
     }
-    CallVirtual(this, 4);
+    Update1();
 }
 
 /**
@@ -241,7 +228,7 @@ void pongPlayer::RegisterMessageSinks() {
     append(static_cast<pongMessageSink*>(m_pReticle), 0x407);
     if (m_creature->m_lookAtController)
         append(m_creature->m_lookAtController, 15);
-    append(&m_sinkVtable, 0x6A7);
+    append(static_cast<pongMessageSink*>(this), 0x6A7);
 
     g_messageSinkCount = count;
 }
@@ -264,7 +251,7 @@ void pongPlayer::UpdatePaddleMatrix() {
     data->m_attachments[gdCrData::ATTACHMENT_PADDLE]->GetPropMatrix(
         reinterpret_cast<phMat44*>(matrix), state->m_skeleton);
 
-    vec3* destination = reinterpret_cast<vec3*>(static_cast<uint8_t*>(m_pPaddle) + 0x20);
+    vec3* destination = reinterpret_cast<vec3*>(&m_pPaddle->m_matrix);
     for (int row = 0; row < 4; ++row)
         destination[row] = matrix[row];
 }

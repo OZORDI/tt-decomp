@@ -125,7 +125,7 @@ void SetPlayerShown(pongPlayer* player, bool isShown) {
     if (g_optionNoPlayerDraw.IsSet()) {
         player->m_creature->m_isVisible = 0;
     }
-    static_cast<pongPaddle*>(player->m_pPaddle)->m_isVisible = isShown;
+    player->m_pPaddle->m_isVisible = isShown;
 }
 
 /** The player is drawn with its textures, not as a silhouette. */
@@ -133,7 +133,7 @@ void ClearSilhouette(pongPlayer* player) {
     if (player->m_creature != nullptr) {
         player->m_creature->m_drawsSilhouette = false;
     }
-    if (pongPaddle* const paddle = static_cast<pongPaddle*>(player->m_pPaddle)) {
+    if (pongPaddle* const paddle = player->m_pPaddle) {
         paddle->m_isSilhouette = 0;
     }
 }
@@ -260,9 +260,7 @@ void pongCharViewContext::OnPostUpdate() {
     }
     for (int i = 0; i < SLOT_COUNT; ++i) {
         if (m_isSlotVisible[i]) {
-            pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(i);
-            using PostUpdate = void (*)(pongPlayer*, int, int);
-            reinterpret_cast<PostUpdate>(player->vtable[6])(player, 1, 1);
+            plrPlayerMgr::GetPlayer(i)->PostUpdate(true, true);
         }
     }
 }
@@ -286,7 +284,7 @@ void pongCharViewContext::OnDraw() {
 
     bool isDrawn = false;
     for (int i = 0; i < SLOT_COUNT; ++i) {
-        pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(i);
+        pongPlayer* const player = plrPlayerMgr::GetPlayer(i);
         if (!isDrawn && m_isSlotVisible[i] && IsSlotInView(i) && m_slotStates[i] == SLOT_READY) {
             SetPlayerShown(player, true);
             plrPlayerMgr_DrawPlayerConditional(reinterpret_cast<plrPlayerMgr*>(GetPlayerManager()), i);
@@ -565,7 +563,7 @@ void pongCharViewContext::UpdateSlotState(int slot) {
 
 /** pongCharViewContext::UpdateSlotPlayer @ 0x8230B7D8 | size: 0x188. Turns the player and shows or hides it. */
 void pongCharViewContext::UpdateSlotPlayer(int slot) {
-    pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(slot);
+    pongPlayer* const player = plrPlayerMgr::GetPlayer(slot);
     if (player == nullptr) {
         return;
     }
@@ -589,7 +587,7 @@ void pongCharViewContext::UpdateSlotPlayer(int slot) {
 void pongCharViewContext::OnSlotLoaded(int slot) {
     m_slotStates[slot] = SLOT_LOADED;
     m_stallFrames = 0;
-    ClearSilhouette(plrPlayerMgr::GetSlotPlayer(slot));
+    ClearSilhouette(plrPlayerMgr::GetPlayer(slot));
 
     g_pCharEmotionManager->m_players[slot].m_sweat = g_cheatStates[CHEAT_HOT_N_SWEATY].m_bEntered ? 1.0f : 0.0f;
 
@@ -631,7 +629,7 @@ void pongCharViewContext::StartIdleAnimation(int slot, bool isFirst) {
     request.m_clipName = slot == 0 ? creature->m_feIdleAnim : creature->m_cvIdleAnim;
     request.m_startTime = 0.0f;
 
-    ClearSilhouette(plrPlayerMgr::GetSlotPlayer(slot));
+    ClearSilhouette(plrPlayerMgr::GetPlayer(slot));
 
     const int targets = static_cast<uint8_t>(1u << slot) | kMessageTargetsUi;
     int argument = isFirst ? 1 : 0;

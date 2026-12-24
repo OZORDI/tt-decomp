@@ -55,7 +55,7 @@ static constexpr int kCheatSilhouettes = 5;             // the players are only 
 static constexpr int kPlayerCount = 2;
 
 static pongPlayer* GetPlayer(int player) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player));
+    return plrPlayerMgr::GetPlayer(player);
 }
 
 static bool IsBehind(const FXLConstant& plane, const rage::cmVec4& point) {
@@ -286,7 +286,7 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
             creature.Render(4);
             creature.Render(5);
             grcState_SetLightingGroup(lights);
-            static_cast<pongPaddle*>(GetPlayer(i)->m_pPaddle)->Render(4);
+            GetPlayer(i)->m_pPaddle->Render(4);
         }
     }
     grcState_SetLightingGroup(lights);

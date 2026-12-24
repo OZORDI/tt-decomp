@@ -138,7 +138,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         blender->m_emoteBlender->Reset();
         const PlayerManagerView* players = GetPlayerManager();
         mover->Reset(pongPlayer_IsServing(
-            reinterpret_cast<const pongPlayer*>(players->m_pPlayers[players->m_slotPlayers[creature->m_playerIndex]])));
+            players->m_pPlayers[players->m_slotPlayers[creature->m_playerIndex]]));
     }
 
     if (currentMode == PLAY_MODE_RALLY)

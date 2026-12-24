@@ -56,7 +56,7 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer::CheckButtonInput @ 0x8218EE10 | size: 0x1BC
+ * pongPlayer::ProcessReplayInput @ 0x8218EE10 | size: 0x1BC
  *
  * Vtable slot 7. Handles one frame of button input for a player in control
  * mode 1; skipped while the game loop is in state 10.
@@ -66,7 +66,7 @@ bool pongPlayer_IsInAIBattle(const pongPlayer* player) {
  * Otherwise, for slot 0 with m_showsReplayBar of the replay set, stick direction
  * 30 sets the speed of the replay: 1 + v, or 1 + 3v when v is negative.
  */
-void pongPlayer::CheckButtonInput() {
+void pongPlayer::ProcessReplayInput() {
     if (static_cast<const pongShell*>(g_pShell)->m_currentState == 10)
         return;
 
@@ -75,7 +75,7 @@ void pongPlayer::CheckButtonInput() {
         return;
 
     ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
-    const bool hasRecord = CallVirtual<bool>(this, 1);
+    const bool hasRecord = HasController();
 
     const gdGameData* slots = MatchSlots();
     gdReplayMgr* const replay = g_pReplayMgr;
@@ -96,12 +96,12 @@ void pongPlayer::CheckButtonInput() {
 }
 
 /**
- * pongPlayer::OnButtonReleased @ 0x821935B8 | size: 0x6C
+ * pongPlayer::PrepareAIShot @ 0x821935B8 | size: 0x6C
  *
  * Vtable slot 9. Lets the computer choose a shot, for a player in control mode
  * 0 or one that pongPlayer_IsInAIBattle accepts.
  */
-void pongPlayer::OnButtonReleased() {
+void pongPlayer::PrepareAIShot() {
     if (MatchSlots()->m_controlModes[m_inputSlotIdx] == gdGameData::CONTROL_CPU || pongPlayer_IsInAIBattle(this))
         m_pActionState->PrepareShot();
 }

@@ -65,65 +65,6 @@ struct netDataBlock;
 
 // ── Tables reached through globals ───────────────────────────────────────
 
-// ── Net-synced values ────────────────────────────────────────────────────
-// A value with a callback that runs before the value changes.
-struct pongSyncFloat {
-    float   m_value;               // +0x00
-    void*   m_pCallbackArg;        // +0x04
-    void*   m_pOnChange;           // +0x08
-};
-struct pongSyncWord {
-    uint32_t m_value;              // +0x00
-    void*    m_pCallbackArg;       // +0x04
-    void*    m_pOnChange;          // +0x08
-};
-
-/**
- * plrSwingLogic  [vtable @ 0x8203A48C, 0x50 bytes, player +0x185C]
- *
- * The meter of a player and what its three steps do. The game's own messages
- * call a swing with a full meter "ITZ" (in the zone). The meter is what the
- * player has; its ghost is what will be left, both 0 to 1000.
- */
-struct plrSwingLogic {
-    uint32_t      m_vtable;        // +0x00  guest address
-    uint8_t       m_isItzActivated; // +0x04  a button for the full meter was down when the swing began
-    uint8_t       m_unk05;         // +0x05
-    uint8_t       m_isSoftShot;    // +0x06  the swing becomes swing type 3
-    uint8_t       m_unk07;         // +0x07
-    pongSyncFloat m_focusMeter;    // +0x08
-    pongSyncFloat m_focusMeterGhost;  // +0x14
-    float         m_focusMeterTarget;  // +0x20  the commit step raises valueA towards this
-    uint8_t       m_bLocked;       // +0x24  non-zero blocks both change functions
-    uint8_t       _pad25[3];       // +0x25
-    uint8_t       m_isMeterRising;  // +0x28
-    uint8_t       m_isGhostFalling;  // +0x29
-    uint8_t       m_isSettling;    // +0x2A
-    uint8_t       _pad2B;          // +0x2B
-    pongSyncWord  m_focusLevel;    // +0x2C
-    uint8_t       m_unk38;         // +0x38
-    uint8_t       _pad39[3];       // +0x39
-    float         m_unk3C;         // +0x3C
-    float         m_ghostOverflow;  // +0x40
-    uint8_t       m_keepsAccumulated;  // +0x44  keeps m_accumulated for one more frame
-    uint8_t       m_isOnFireWanted;  // +0x45  sets the player on fire at once
-    uint8_t       _pad46[2];       // +0x46
-    uint32_t      m_unk48;         // +0x48
-    uint8_t       m_wasFullSent;   // +0x4C  message 0x1020 was sent for this full meter
-    uint8_t       m_isOnFire;          // +0x4D
-
-    plrSwingLogic* Construct();                     // @ 0x821991F8
-    void Update(bool isRunning, float targetIntensity, int32_t slot, bool isDraining);  // @ 0x82199390
-    plrSwingLogic* CheckItzButtons(const ControllerRecord* record);  // @ 0x821998A0
-    int32_t TakeSwingType(int32_t slot) const;      // @ 0x82199A70
-    void ResetValues(float unused, uint32_t word);  // @ 0x82199310
-    void Reset();                                   // @ 0x821992A0
-    void LowerFocusMeter(float delta);              // @ 0x82199C08 (was LowerValueA)
-    void RaiseFocusMeterGhost(float delta, uint32_t playerBit);  // @ 0x82199AE0 (was RaiseValueB)
-    void StepSettling();                            // @ 0x82199C90 (was StepCommit)
-    void SettleGhost(bool restart);                 // @ 0x82199E48 (was RequestCommit)
-};
-
 // ── Swing target grid and tracker ────────────────────────────────────────
 
 // Line segment of the grid: two end points and a "computed" flag.
@@ -200,7 +141,6 @@ struct pongSwingGrid {
 };
 
 // Object at pongPlayer +0x1EC.
-struct pongHitTiming;  // pong_hit_timing.hpp
 
 /** shotTarget of the original  [vtable @ 0x8203A824] */
 struct pongSwingTracker : rage::datBase {
@@ -296,9 +236,6 @@ inline pongBallHitData* ShotEntry(int32_t slot) {
 inline pongShot* ShotHeader(int32_t slot) {
     return &g_playerShots[slot];
 }
-inline pongHitTiming* HitTiming(pongPlayer* player) {
-    return reinterpret_cast<pongHitTiming*>(player->_pad1F8);
-}
 // The controller of a player, -1 when there is none.
 inline int32_t PlayerRecordIndex(int32_t slot) {
     return g_pInputDataMgr->m_playerControllers[slot];
@@ -338,9 +275,6 @@ inline int PlayerMessageFlags(int32_t slot) {
 inline int LocalPlayerMessageFlags(int32_t slot) {
     return slot ? 2 : 1;
 }
-inline plrSwingLogic* SwingLogic(pongPlayer* player) {
-    return reinterpret_cast<plrSwingLogic*>(reinterpret_cast<uint8_t*>(player) + 0x185C);
-}
 
 /** Controller of the creature that a mover belongs to, or null. */
 inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
@@ -359,7 +293,6 @@ extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLe
 // ── Functions defined in the pong_player*.cpp files ──────────────────────
 
 // pong_player_process.cpp
-void pongPlayer_ProcessInput(pongPlayer* player);                         // @ 0x8218F958 (was pongPlayer_vfn_2)
 bool pongPlayer_IsSwingPressed(pongPlayer* player);                       // @ 0x8218EBA8
 bool pongPlayer_IsSwingButtonPressed(pongPlayer* player);                 // @ 0x8218ECA0
 void pongPlayer_AimSwing(pongPlayer* player);                             // @ 0x8218EFD0
@@ -411,11 +344,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset);              // @ 0
 void pongPlayer_AddToLevel(pongPlayer* player);                           // @ 0x8218E890
 void pongPlayer_RemoveFromLevel(pongPlayer* player);                      // @ 0x8218E920
 
-void pongPlayer_PostUpdate(pongPlayer* player, bool isReplay, bool updateHair);  // @ 0x8218CE00
 
 // pong_player_update.cpp
-void pongPlayer_Update1(pongPlayer* player);                              // @ 0x8218CF30
-void pongPlayer_Update2(pongPlayer* player);                              // @ 0x8218D200
 void pongPlayer_UpdateServeAndHit(pongPlayer* player);                    // @ 0x8218D450
 void pongPlayer_UpdateAttachments(pongPlayer* player);                    // @ 0x8218D818
 void pongPlayer_UpdateFootSounds(pongPlayer* player);                     // @ 0x8218DBD8
