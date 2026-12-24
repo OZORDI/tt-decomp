@@ -33,7 +33,7 @@ hudCharViewScreen::hudCharViewScreen() {
     m_sortKey = 1.0f;
 }
 
-/** hudCharViewScreen::~hudCharViewScreen @ 0x82320B70 | size: 0x6C */
+/** hudCharViewScreen::~hudCharViewScreen @ 0x82320B70, deleting destructor @ 0x82320B20 | size: 0x6C */
 hudCharViewScreen::~hudCharViewScreen() {
     delete m_pMovieInfo;
 }

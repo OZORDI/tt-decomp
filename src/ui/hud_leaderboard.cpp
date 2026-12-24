@@ -213,7 +213,7 @@ hudLeaderboard::hudLeaderboard() {
     rage_DebugLog("hudLeaderboard: Debug Level %d", g_leaderboardDebugLevel);
 }
 
-/** hudLeaderboard::~hudLeaderboard @ 0x8232A858 | size: 0x278 (scalar deleting wrapper at 0x8232A808) */
+/** hudLeaderboard::~hudLeaderboard @ 0x8232A858, deleting destructor @ 0x8232A808 | size: 0x278 */
 hudLeaderboard::~hudLeaderboard() {
     const auto freeBuffer = [](auto& query) {
         delete[] query.m_pBuffer;

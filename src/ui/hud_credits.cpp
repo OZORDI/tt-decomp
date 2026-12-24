@@ -86,7 +86,7 @@ hudCredits::hudCredits()
     SetMovie("credits", 2000, 2000, 2000, 2000, 0x1400);
 }
 
-/** hudCredits::~hudCredits @ 0x8231F680 (scalar deleting wrapper at 0x8231F630) */
+/** hudCredits::~hudCredits @ 0x8231F680, deleting destructor @ 0x8231F630 */
 hudCredits::~hudCredits() {
     delete m_pMovieInfo;
 }
