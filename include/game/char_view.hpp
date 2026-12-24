@@ -181,16 +181,19 @@ public:
     void Enter();
 
     // the sink base is at +0x14
-    int32_t m_view = VIEW_FAR;                      // +0x18  View; the original constructor leaves it unset
+    // The constructor leaves m_view, m_loadTimers, m_controller and m_stallFrames unset, as in the original. Enter sets
+    // the first three, the timers through ChangeSelection, before the context runs; OnSlotLoaded sets m_stallFrames
+    // before the slot becomes SLOT_LOADED, the only state in which it is read.
+    int32_t m_view;                                 // +0x18  View
     int32_t m_slotStates[SLOT_COUNT] = {};          // +0x1C  SlotState
     float m_drawnRotations[SLOT_COUNT] = {};        // +0x24  rotation each player was last given
     hudCharViewScreen* m_pHud = nullptr;            // +0x2C
-    float m_loadTimers[SLOT_COUNT] = {};            // +0x30  -1 when not running; unset by the constructor
+    float m_loadTimers[SLOT_COUNT];                 // +0x30  -1 when not running
     int32_t m_musicCharacter = -1;                  // +0x38  character whose music was started last
     int32_t m_character = -1;                       // +0x3C
     int32_t m_costume = -1;                         // +0x40
-    int32_t m_controller = 0;                       // +0x44  unset by the original constructor
-    int32_t m_stallFrames = 0;                      // +0x48  the same
+    int32_t m_controller;                           // +0x44
+    int32_t m_stallFrames;                          // +0x48
     uint8_t m_isUnlockChanged = 0;                  // +0x4C  message 0x2028 arrived
     uint8_t m_isSlotVisible[SLOT_COUNT] = {};       // +0x4D
     XmlTree m_settingsTree;                         // +0x50
