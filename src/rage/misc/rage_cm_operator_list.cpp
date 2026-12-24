@@ -67,8 +67,9 @@ void cmFinishOperator(cmOperator* pOperator) {
 /** cmCachedOperator::cmCachedOperator @ 0x82271690 | size: 0xE8 */
 cmCachedOperator::cmCachedOperator(int32_t dim) {
     m_outputType = dim;
-    m_pLastValue = new cmValue(static_cast<cmDimType>(dim));
-    m_pValue = new cmValue(static_cast<cmDimType>(dim));
+    m_pLastValue = cmNewValue(dim);
+    m_pValue = cmNewValue(dim);
+    m_pValue->Reset();
 }
 
 /** cmCachedOperator::~cmCachedOperator @ 0x82271778 | size: 0x74 */

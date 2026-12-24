@@ -179,7 +179,7 @@ grcTexture* PortraitManager::GetTexture(int slot, int index) const {
         return nullptr;
     }
     const PortraitTextures* const portrait = entry.m_pResource->m_pPortraits[index];
-    return portrait->m_pTextures[g_pShell->m_nDisplayModeIdx != 1 ? PortraitTextures::WIDE : PortraitTextures::NORMAL];
+    return portrait->m_pTextures[g_pShell->m_aspectMode != 1 ? PortraitTextures::WIDE : PortraitTextures::NORMAL];
 }
 
 /** PortraitManager::GetName @ 0x822FB8D8 | size: 0x70 */

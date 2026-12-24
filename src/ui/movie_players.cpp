@@ -146,7 +146,7 @@ static bool IsSkipRequested(const rage::ioPad& pad) {
 void pongMovie::SetFile(const char* name, bool hasWideScreen, bool hasPal, bool allowCrop) {
     const char* const extension = PARAM_xmv.IsSet() ? ".wmv" : ".bik";
     const bool isPal = g_pShell->m_fRefreshRate <= kMostPalFrames;
-    const bool isWideScreen = g_pShell->m_nDisplayModeIdx != 1;
+    const bool isWideScreen = g_pShell->m_aspectMode != 1;
 
     if (isPal && hasPal) {
         snprintf(m_fileName, sizeof(m_fileName), "game:\\movies\\%s_p%s", name, extension);

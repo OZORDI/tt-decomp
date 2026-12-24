@@ -196,8 +196,7 @@ void pongShell::CreateGraphics() {
     LoadAssetVersions();
 
     m_pViewport = new cameraViewport;
-    m_pViewport->SetPerspective(45.0f, GetDisplayAspectRatio(reinterpret_cast<const displaySettings*>(this)), 0.5f,
-                                50.0f);
+    m_pViewport->SetPerspective(45.0f, GetDisplayAspectRatio(), 0.5f, 50.0f);
     m_pViewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_pHudOverlay = m_pViewport;
     m_pViewport->UpdateScreenMatrix();
@@ -374,7 +373,7 @@ void pongShell::CreateManagers(const shShellParams& /*params*/) {
     GetContextManager()->AddOverlay(g_pControllerContext);
     GetContextManager()->AddOverlay(g_pShellContext);
 
-    LoadEffects(m_nDisplayModeIdx == 1);
+    LoadEffects(m_aspectMode == 1);
 
     g_pTournamentData = new pongLadder;             // 0x822BF7A0 | size: 0x148
     g_pTournamentData->Unload();
