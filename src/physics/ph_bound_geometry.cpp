@@ -296,7 +296,7 @@ void phBoundPolyhedron::CalculateCenter(phVec4* outCenter) const {
             middle = middle * 0.75f;
             weight = phProduct(weight, phDot3(phPolygonLayout_Normal(polygon), vertices[polygon.m_vertex[0]]));
         }
-        *outCenter = *outCenter + middle * weight;
+        *outCenter = *outCenter + phRoundedScale(middle, weight);
         total += weight;
     }
     *outCenter = phDivide3(*outCenter, total);

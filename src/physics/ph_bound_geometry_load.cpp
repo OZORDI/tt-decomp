@@ -95,7 +95,7 @@ static inline void SetQuad(phBoundGeometry* bound, int index, int v0, int v1, in
 }
 
 /** A "quad" or "tri" line: the vertices, the material and the edges. Returns false for any other word. */
-static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int index) {
+static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int index, int (&corners)[4]) {
     char type[256];
     phTokenizer_GetToken(tokenizer, type, static_cast<int>(sizeof type));
     const bool isQuad = strcmp(type, "quad") == 0;
@@ -107,6 +107,10 @@ static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int inde
     const int v1 = phTokenizer_GetInt(tokenizer);
     const int v2 = phTokenizer_GetInt(tokenizer);
     const int v3 = isQuad ? phTokenizer_GetInt(tokenizer) : 0;
+    corners[0] = v0;
+    corners[1] = v1;
+    corners[2] = v2;
+    corners[3] = v3;
     const int material = phTokenizer_GetInt(tokenizer);
     phTokenizer_GetInt(tokenizer);
     phTokenizer_GetInt(tokenizer);
@@ -124,14 +128,33 @@ static inline bool ReadPolygon(phBoundGeometry* bound, void* tokenizer, int inde
     return true;
 }
 
-/** Whether the polygon is flat enough for a normal; the original prints the corners of one that is not. */
-static inline bool HasUnitNormal(const phBoundGeometry* bound, int index) {
+/** The vertices of a polygon by number and by position. */
+static inline void LogCorners(const phBoundGeometry* bound, int index, const int (&corners)[4]) {
+    const phVec4* const vertices = phGuestPtr<phVec4>(bound->m_pVertices);
+    const phVec4& p0 = vertices[corners[0]];
+    const phVec4& p1 = vertices[corners[1]];
+    const phVec4& p2 = vertices[corners[2]];
+    if (phPolygon_VertexCount(PolygonAt(bound, index)) == 4) {
+        const phVec4& p3 = vertices[corners[3]];
+        rage_DebugLog(" verts (%d,%d,%d,%d)", corners[0], corners[1], corners[2], corners[3]);
+        rage_DebugLog(" 0(%.1f,%.1f,%.1f) 1(%.1f,%.1f,%.1f) 2(%.1f,%.1f,%.1f) 3(%.1f,%.1f,%.1f)", p0.x, p0.y, p0.z,
+                      p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z);
+    } else {
+        rage_DebugLog(" verts (%d,%d,%d)", corners[0], corners[1], corners[2]);
+        rage_DebugLog(" 0(%.1f,%.1f,%.1f) 1(%.1f,%.1f,%.1f) 2(%.1f,%.1f,%.1f)", p0.x, p0.y, p0.z, p1.x, p1.y, p1.z,
+                      p2.x, p2.y, p2.z);
+    }
+}
+
+/** Whether the polygon is flat enough for a normal. `message` is for one that is not. */
+static inline bool HasUnitNormal(const phBoundGeometry* bound, int index, const int (&corners)[4],
+                                 const char* message) {
     if (!(phVec3MagSquared(PolygonAt(bound, index)->m_normal) < 0.9f)) {
         return true;
     }
     if (ph_WarnsAboutBounds()) {
-        rage_DebugLog("phBoundGeom:Load(ASCII token) - Polygon %i has a non-unit normal", index);
-        phPolygon_VertexCount(PolygonAt(bound, index));
+        rage_DebugLog(message, index);
+        LogCorners(bound, index, corners);
     }
     return false;
 }
@@ -242,7 +265,8 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     }
     SkipEdges(tokenizer, g_loadEdgeCount, edgesHaveNormals);
     for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
-        if (!ReadPolygon(this, tokenizer, i)) {
+        int corners[4];     // only LoadVersion looks at them
+        if (!ReadPolygon(this, tokenizer, i, corners)) {
             return false;
         }
     }
@@ -317,10 +341,11 @@ bool phBoundGeometry::LoadVersion(void* tokenizer, int version) {
     ReadMaterials(this, tokenizer, materialCount);
     SkipEdges(tokenizer, edgeCount, edgesHaveNormals);
     for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
-        if (!ReadPolygon(this, tokenizer, i)) {
+        int corners[4];
+        if (!ReadPolygon(this, tokenizer, i, corners)) {
             return false;
         }
-        if (!HasUnitNormal(this, i)) {
+        if (!HasUnitNormal(this, i, corners, "phBoundGeom:Load(ASCII token) - Polygon %i has a non-unit normal")) {
             m_polygonCount--;
             i--;
         }
@@ -428,7 +453,8 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
                                 static_cast<uint16_t>(v2), phGuestPtr<void>(m_pVertices));
         }
         phPolygon_StoreMaterialIndex(PolygonAt(this, i), static_cast<uint8_t>(material));
-        if (!HasUnitNormal(this, i)) {
+        const int corners[] = {v0, v1, v2, v3};
+        if (!HasUnitNormal(this, i, corners, "phBoundGeom:LoadAscii - Polygon %i has a non-unit normal")) {
             m_polygonCount--;
             i--;
         }

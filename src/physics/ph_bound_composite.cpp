@@ -275,7 +275,7 @@ phVec4 phBoundComposite::SumInertia(float density, const float* masses, const ph
         phVec4 inertia = inertias != nullptr ? inertias[i] : child->GetInertia(mass);
         const phVec4 d = phGuestPtr<const phMat44>(m_pChildMatrices)[i].row[3] +
                          child->m_cgOffset - m_cgOffset;
-        const phVec4 square = phScale(d, d);
+        const phVec4 square = phRoundedScale(d, d);
         inertia.x += (square.z + square.y) * mass;
         inertia.y += (square.x + square.z) * mass;
         inertia.z += (square.x + square.y) * mass;

@@ -22,7 +22,7 @@ int phIntersectSegmentSphere(const phVec4* start, const phVec4* delta, float rad
     const float startSq = phDot3(*start, *start);
     const float along = phDot3(*start, *delta);
     const float lengthSq = phDot3(*delta, *delta);
-    const float discriminant = (radiusSq - startSq) * lengthSq + along * along;
+    const float discriminant = fmaf(radiusSq - startSq, lengthSq, along * along);
     if (discriminant < 0.0f) {
         return 0;
     }
@@ -157,7 +157,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
         return false;
     }
     if (hit != nullptr) {
-        const phVec4 travelled = delta * t;
+        const phVec4 travelled = phRoundedScale(delta, t);
         hit->m_t = t;
         hit->m_part = 0;
         hit->m_feature = 2;
@@ -176,7 +176,7 @@ bool phBoundSphere::TestSegment(const phSegment* segment, phSegmentHit* hit, flo
 /** One crossing of a segment with the sphere. `start` is relative to the center. */
 static void WriteCrossing(const phBoundSphere* sphere, const phSegment* segment, const phVec4& start,
                           const phVec4& delta, float t, uint8_t startsOutside, phSegmentHit* hit) {
-    const phVec4 travelled = delta * t;
+    const phVec4 travelled = phRoundedScale(delta, t);
     phSegmentHit_SetCommon(hit, t, 0.0f, 0, sphere->m_materialId, startsOutside);
     hit->m_position = segment->start + travelled;
     hit->m_normal = phNormalize3(start + travelled);

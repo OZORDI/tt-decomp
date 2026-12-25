@@ -125,10 +125,10 @@ inline void FindMovingCapsuleImpacts(Capsule* capsuleA, phBoundCapsule* capsuleB
         if (phDot3(normal, travelB) < 0.0f) {
             normal = -normal;
         }
-        const phVec4 startA = a.low - normal * radiusA;
-        const phVec4 endA = a.high - normal * radiusA;
-        const phVec4 startB = b.low + normal * radiusB;
-        const phVec4 endB = b.high + normal * radiusB;
+        const phVec4 startA = a.low - phRoundedScale(normal, radiusA);
+        const phVec4 endA = a.high - phRoundedScale(normal, radiusA);
+        const phVec4 startB = b.low + phRoundedScale(normal, radiusB);
+        const phVec4 endB = b.high + phRoundedScale(normal, radiusB);
         phVec4 positionA;
         phVec4 positionB;
         if (phEdges_TestMoving(&startA, &endA, &a.delta, &startB, &endB, &b.delta, &travelB, &positionA, &positionB)) {

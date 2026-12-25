@@ -33,7 +33,7 @@ void phBoundCapsule::CalculateExtents() {
         m_boxMax = m_boxMax + offset;
         m_boxMin = m_boxMin + offset;
         const float y = halfLength + fabsf(offset.y);
-        m_radiusAboutOrigin = sqrtf(y * y + offset.z * offset.z + offset.x * offset.x) + radius;
+        m_radiusAboutOrigin = sqrtf(fmaf(offset.z, offset.z, y * y) + offset.x * offset.x) + radius;
     }
 }
 
@@ -105,9 +105,9 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
         return false;
     }
     if (hit != nullptr) {
-        const phVec4 travelled = (segment->end - segment->start) * t;
+        const phVec4 travelled = phRoundedScale(segment->end - segment->start, t);
         const phVec4 local = start + travelled;
-        const phVec4 normal = GetNormalAt(&local, part);
+        const phVec4 normal = phCapsule_NormalAt(this, &local, part, end.w);
         hit->m_position = segment->start + travelled;
         hit->m_normal = normal;
         const float behind = phDot3(hit->m_position - segment->end, normal);
@@ -117,16 +117,20 @@ bool phBoundCapsule::TestSegment(const phSegment* segment, phSegmentHit* hit, fl
     return true;
 }
 
-/** One crossing of a segment, for slot 20. `from` is the end of the segment that m_startsOutside is about. */
-static void WriteCrossing(const phBoundCapsule* capsule, const phSegment* segment, const phVec4& start,
-                          const phVec4& from, float t, int part, phSegmentHit* hit) {
-    const phVec4 travelled = (segment->end - segment->start) * t;
+/**
+ * One crossing of a segment, for slot 20. `from` is the end of the segment that m_startsOutside is about. Returns the
+ * crossing in the capsule's frame.
+ */
+static phVec4 WriteCrossing(const phBoundCapsule* capsule, const phSegment* segment, const phVec4& start,
+                          const phVec4& from, float t, int part, float sideW, phSegmentHit* hit) {
+    const phVec4 travelled = phRoundedScale(segment->end - segment->start, t);
     const phVec4 local = start + travelled;
-    const phVec4 normal = capsule->GetNormalAt(&local, part);
+    const phVec4 normal = phCapsule_NormalAt(capsule, &local, part, sideW);
     phSegmentHit_SetCommon(hit, t, 0.0f, static_cast<uint16_t>(part), capsule->m_materialId,
                            capsule->ContainsPointInFrame(&from));
     hit->m_position = segment->start + travelled;
     hit->m_normal = normal;
+    return local;
 }
 
 /**
@@ -150,21 +154,22 @@ int phBoundCapsule::TestSegmentBothWays(const phSegment* segment, phSegmentHit* 
     }
 
     int hits = 0;
+    float sideW = 0.0f;  // the normal of the second crossing gets the w of the first one
     if (tNear < maxT) {
         hits = 1;
         if (first != nullptr) {
-            WriteCrossing(this, segment, start, start, tNear, partNear, first);
+            sideW = WriteCrossing(this, segment, start, start, tNear, partNear, sideW, first).w;
         }
     }
     if (crossings == 2) {
         if (tFar > minT) {
             hits++;
             if (last != nullptr) {
-                WriteCrossing(this, segment, start, end, tFar, partFar, last);
+                WriteCrossing(this, segment, start, end, tFar, partFar, sideW, last);
             }
         }
     } else if (crossings == 1 && tNear > minT && last != nullptr) {
-        WriteCrossing(this, segment, start, start, tNear, partNear, last);
+        WriteCrossing(this, segment, start, start, tNear, partNear, sideW, last);
     }
     return hits;
 }

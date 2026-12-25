@@ -307,7 +307,7 @@ void phBoundRibbon::CalculateSphere(phVec4* outCenter, float* outRadius, float s
             const float distanceSq = phDot3(away, away);
             if (distanceSq > radiusSq) {
                 const float ratio = sqrtf(radiusSq / distanceSq);
-                *outCenter = away * ((1.0f - ratio) * 0.5f) + *outCenter;
+                *outCenter = phAddScaled(*outCenter, away, (1.0f - ratio) * 0.5f);
                 const phVec4 newRadius = *outCenter - point;
                 radiusSq = phDot3(newRadius, newRadius);
             }

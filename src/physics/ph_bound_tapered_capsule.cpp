@@ -194,7 +194,7 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
     }
 
     if (hit != nullptr) {
-        const phVec4 travelled = (segment->end - segment->start) * t;
+        const phVec4 travelled = phRoundedScale(segment->end - segment->start, t);
         const phVec4 position = segment->start + travelled;
         phVec4 normal = position;
         if (part == 2) {
@@ -217,16 +217,20 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
     return true;
 }
 
-/** One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame. */
-static void WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment* segment, const phVec4& from,
+/**
+ * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame. Returns how
+ * far the end of the segment is behind the crossing, along the normal and negative.
+ */
+static float WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment* segment, const phVec4& from,
                           const phVec4& position, const phVec4& travelled, float t, int part, uint8_t startsOutside,
-                          phSegmentHit* hit) {
+                          float sideW, phSegmentHit* hit) {
     const phVec4 local = from + travelled;
-    const phVec4 normal = capsule->GetNormalAt(&local, part);
-    phSegmentHit_SetCommon(hit, t, fabsf(phDot3(position - segment->end, normal)), static_cast<uint16_t>(part), 0,
-                           startsOutside);
+    const phVec4 normal = phCapsule_NormalAt(capsule, &local, part, sideW);
+    const float depth = phDot3(position - segment->end, normal);
+    phSegmentHit_SetCommon(hit, t, fabsf(depth), static_cast<uint16_t>(part), 0, startsOutside);
     hit->m_position = position;
     hit->m_normal = normal;
+    return depth;
 }
 
 /**
@@ -255,13 +259,15 @@ int phBoundTaperedCapsule::TestSegmentBothWays(const phSegment* segment, phSegme
     if (first == nullptr) {
         return 1;
     }
-    const phVec4 travelled = (segment->end - segment->start) * tNear;
-    WriteCrossing(this, segment, start, segment->start + travelled, travelled, tNear, partNear, 1, first);
+    const phVec4 travelled = phRoundedScale(segment->end - segment->start, tNear);
+    // The normal of the second crossing gets what this returns as its w, before it is scaled.
+    const float sideW =
+        WriteCrossing(this, segment, start, segment->start + travelled, travelled, tNear, partNear, 1, 0.0f, first);
     if (crossings == 1 || last == nullptr) {
         return 1;
     }
-    const phVec4 back = (segment->start - segment->end) * (1.0f - tFar);
-    WriteCrossing(this, segment, end, back + segment->end, back, tFar, partFar, 0, last);
+    const phVec4 back = phRoundedScale(segment->start - segment->end, 1.0f - tFar);
+    WriteCrossing(this, segment, end, back + segment->end, back, tFar, partFar, 0, sideW, last);
     return 2;
 }
 
@@ -444,6 +450,6 @@ void phBoundTaperedCapsule::CalculateExtents() {
         m_boxMax = m_boxMax + offset;
         m_boxMin = m_boxMin + offset;
         const float y = halfLength + fabsf(offset.y);
-        m_radiusAboutOrigin = sqrtf(y * y + offset.z * offset.z + offset.x * offset.x) + radius;
+        m_radiusAboutOrigin = sqrtf(fmaf(offset.z, offset.z, y * y) + offset.x * offset.x) + radius;
     }
 }
