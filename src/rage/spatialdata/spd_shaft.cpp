@@ -86,17 +86,17 @@ void spdApical::SetBottom(float bottom) {
 /** @ 0x82122798 | size: 0x120 */
 spdShaft::spdShaft()
     : m_distance(0.0f),
-      m_unk134(0.0f),
+      m_reservedAfterDistance(0.0f),
       m_tanHalfHorizontal(0.0f),
       m_tanHalfVertical(0.0f),
-      m_unk140(0.0f),
-      m_unk144(0.0f),
+      m_reservedAfterTangents(0.0f),
+      m_reservedBeforeWidth(0.0f),
       m_width(0.0f),
       m_height(0.0f),
-      m_unk2B0(0.0f),
-      m_unk2C0(false),
-      m_unk2C1(false) {
-    for (phVec4& vector : m_unk290) {
+      m_reservedAfterVectors(0.0f),
+      m_isCacheValid(false),
+      m_reservedFlag(false) {
+    for (phVec4& vector : m_reservedVectors) {
         vector.x = 0.0f;
         vector.y = 0.0f;
         vector.z = 0.0f;
@@ -105,7 +105,7 @@ spdShaft::spdShaft()
         m_localPlanes[i] = {};
         m_planes[i] = {};
     }
-    for (phVec4& vector : m_unk210) {
+    for (phVec4& vector : m_reservedAfterPlanes) {
         vector = {};
     }
 }
@@ -117,7 +117,7 @@ void spdShaft::SetCamera(const cameraViewport& viewport, const phMat44& camera) 
         m_planes[i] = m_localPlanes[i];
         spdPlane_Transform(&m_planes[i], &m_camera);
     }
-    m_unk2C0 = false;
+    m_isCacheValid = false;
 }
 
 /**
@@ -131,7 +131,7 @@ inline void spdShaft::SetPlane(Plane index, const phVec4& point, const phVec4& p
     *plane = {normal.x, normal.y, normal.z, phDot3(normal, point)};
     m_planes[index] = *plane;
     spdPlane_Transform(&m_planes[index], &m_camera);
-    m_unk2C0 = false;
+    m_isCacheValid = false;
 }
 
 /** @ 0x823D4B68 | size: 0x180 */

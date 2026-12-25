@@ -29,7 +29,7 @@ void Wait(void* pEvent) { sysThread_WaitTimeout(pEvent, kForever); }
 /** gdReplayMgr::gdReplayMgr @ 0x821CB418 | size: 0x510 (was atSingleton_B418) */
 gdReplayMgr::gdReplayMgr() = default;
 
-/** gdReplayMgr::~gdReplayMgr @ 0x821CA720 | size: 0x118 */
+/** gdReplayMgr::~gdReplayMgr @ 0x821CA720, deleting destructor @ 0x821CB928 | size: 0x118 */
 gdReplayMgr::~gdReplayMgr() = default;
 
 /**
@@ -244,6 +244,6 @@ void gdReplayMgr::RequestReplay(int32_t player) {
 
 /** gdReplayMgr::UpdateReplayDecision @ 0x821CCE00 | size: 0xE8 */
 void gdReplayMgr::UpdateReplayDecision() const {
-    const bool isWanted = m_isReplayDue || m_isReplayRequested || m_unk68CFB;
+    const bool isWanted = m_isReplayDue || m_isReplayRequested || m_isWholeReplayRequested;
     g_pPostPointMgr->m_replay.Set(isWanted && HasSegments(), m_replayPlayer);
 }

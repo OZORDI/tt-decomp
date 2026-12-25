@@ -392,7 +392,7 @@ void SinglesNetworkClient::SendReplayScore(int8_t emotePlayer, bool isEmoteChose
     const MatchScore* match = pongnet::GetMatch();
     const PooledMessage<ScoreMessage> message;
     netScoreEvent& score = message->m_event;
-    score.m_unk00 = -1;
+    score.m_reservedAtStart = -1;
     score.m_pointWinner = static_cast<uint8_t>(match->m_pointWinner);
     score.m_points[0] = static_cast<uint8_t>(match->m_points[0]);
     score.m_points[1] = static_cast<uint8_t>(match->m_points[1]);
@@ -569,7 +569,7 @@ template <class Block>
 void SinglesNetworkClient::AnswerDataRequest(const Block& block) {
     m_dataRequests.m_block.Clear();
     m_dataRequests.m_block.Append(block);
-    pongnet::PostEvent(msgNet::kSendQueryResponse, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kSendQueryResponse, pongnet::kEventSendNow);
 }
 
 /** SinglesNetworkClient::OnDataEvent @ 0x82393B58 | size: 0x2F0 */

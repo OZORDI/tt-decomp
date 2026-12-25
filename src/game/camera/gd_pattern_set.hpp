@@ -21,7 +21,7 @@ struct gdPatternCallback {
 /** One condition of a pattern. */
 struct gdPatternCondition {
     CameraConditionFn* m_pCondition = nullptr;  // +0x00
-    void (*m_pUnk04)() = nullptr;               // +0x04  a function that does nothing (0x8240E6D0)
+    void (*m_pReservedFunction)() = nullptr;    // +0x04  never called, purpose unknown; a function that does nothing (0x8240E6D0)
     gdPatternCallback  m_callback;              // +0x08  by default it calls the same function
 };
 

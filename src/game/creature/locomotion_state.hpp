@@ -55,10 +55,10 @@ struct LocomotionBlender {
     float                             m_phase;       // +0x08  progress of m_state before the last step
     float                             m_scaledStep;  // +0x0C
     atArray<LocomotionState*> m_states;      // +0x10
-    uint8_t                           m_pad18[8];    // +0x18
+    uint8_t                           m_paddingAfterStates[8];  // +0x18
     alignas(16) float                 m_matrix[16];  // +0x20
     LocomotionController*             m_controller;  // +0x60
-    uint8_t                           m_pad64[0x0C]; // +0x64
+    uint8_t                           m_paddingAtEnd[0x0C];  // +0x64
 };
 
 /** Base class of the states (vtable @ 0x8202E154). */
@@ -97,7 +97,7 @@ struct LocomotionState {
     /** Overwrites the bones below m_firstOverlayBone with the overlay clip's first frame. */
     void ApplyOverlay(AnimFrame* frame);        // @ 0x820DFC78
 
-    uint8_t          m_pad04[0x0C];       // +0x04
+    uint8_t          m_paddingAtStart[0x0C];  // +0x04
     uint32_t         m_kind;              // +0x10  Kind, used when a resource is loaded
     int32_t          m_index;             // +0x14  its place in LocomotionBlender::m_states
     LocomotionBlender* m_owner;           // +0x18
@@ -117,7 +117,7 @@ struct LocomotionState {
     float            m_heading;           // +0x48  direction of the movement
     float            m_fromHeading;       // +0x4C  direction before a change
     float            m_magnitude;         // +0x50  0 to 1, how fast the movement is
-    uint8_t          m_pad54[0x0C];       // +0x54
+    uint8_t          m_paddingAfterMagnitude[0x0C];  // +0x54
     alignas(16) float m_blendFromMatrix[16];  // +0x60  root of m_blendFrom when the blend began
 };
 

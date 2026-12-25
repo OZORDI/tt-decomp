@@ -185,7 +185,7 @@ void binkPlayer::Open(fiStreamBuf* file, uint32_t, int32_t) {
             }
         }
 
-        m_unk114 = false;
+        m_reservedFlag = false;
         BinkGetFrameBuffersInfo(m_pBink, &m_frameBuffers);
         if (previous.TotalFrames == m_frameBuffers.TotalFrames &&
             previous.YABufferWidth == m_frameBuffers.YABufferWidth &&

@@ -191,7 +191,7 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
         }
         pongnet::GetClock()->m_timeSinceSync = 0.0f;
         message->ReturnToPool();
-    } else if (m_state == kState3) {
+    } else if (m_state == kSpectator) {
         MatchTimeSyncRequestMessage* message = MatchTimeSyncRequestMessage::Allocate();
         message->m_requestTime = GetRequestTime();
         if (connection != kNoConnection) {
@@ -307,7 +307,7 @@ void LogicNetworkClient::SetDelayedMatchTime(bool force, const netClockTime& tim
 
 /** LogicNetworkClient::SetMatchTime @ 0x8239B000 | size: 0x30 */
 void LogicNetworkClient::SetMatchTime(bool force, const netClockTime& time) {
-    if (m_state == kClient || m_state == kState3) {
+    if (m_state == kClient || m_state == kSpectator) {
         pongnet::PongNet::Get()->SyncMatchTimer(pongnet::kMatchClock, force, time);
     }
 }

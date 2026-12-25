@@ -24,19 +24,19 @@ struct GamerSettings {
         enum Source : int32_t { SOURCE_NO_VALUE = 0, SOURCE_PERMISSION_DENIED = 3 };
 
         Source m_source;            // +0x00
-        uint32_t m_pad04;           // +0x04
+        uint32_t m_paddingAfterSource;  // +0x04
         uint32_t m_user[2];         // +0x08
         uint32_t m_id;              // +0x10
-        uint32_t m_pad14;           // +0x14
+        uint32_t m_paddingAfterId;  // +0x14
         uint32_t m_type;            // +0x18
-        uint32_t m_pad1C;           // +0x1C
+        uint32_t m_reservedAfterType;  // +0x1C
         int32_t m_int;              // +0x20
         uint32_t m_secondWord;      // +0x24  of a value with 8 bytes
 
         /** Takes over the type and the value. Inlined in the original. */
         void SetData(const Value& other) {
             m_type = other.m_type;
-            m_pad1C = other.m_pad1C;
+            m_reservedAfterType = other.m_reservedAfterType;
             m_int = other.m_int;
             m_secondWord = other.m_secondWord;
         }

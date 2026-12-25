@@ -336,7 +336,7 @@ void pongSaveFile::CheckRequest(int index) {
             if (slot.m_isKnown) {
                 StartSave(true, true);
             } else {
-                AskSaveUnknown();
+                AskWhereToSave();
             }
             break;
         case REQUEST_SAVE_IF_LOADED:
@@ -528,9 +528,9 @@ void pongSaveFile::TellSaved() {
     Ask({162, 162, 3, 3, 1}, OnSavedSeen, TELL_SAVED);
 }
 
-/** pongSaveFile::AskSaveUnknown @ 0x821C6F50 | size: 0x1A8 */
-void pongSaveFile::AskSaveUnknown() {
-    Ask({161, 61, 1, 1, 2}, OnChooseToSaveAnswer, ASK_SAVE_UNKNOWN);
+/** pongSaveFile::AskWhereToSave @ 0x821C6F50 | size: 0x1A8 */
+void pongSaveFile::AskWhereToSave() {
+    Ask({161, 61, 1, 1, 2}, OnChooseToSaveAnswer, ASK_WHERE_TO_SAVE);
 }
 
 /** pongSaveFile::AskDeviceLost @ 0x821C7128 | size: 0x1C0 */

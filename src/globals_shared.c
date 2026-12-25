@@ -420,7 +420,7 @@ int32_t g_mouseY = 0;                                       // @ 0x825F3138
 // phContactGroups* of the simulator that is current; null without one.
 void* g_phContactGroupsPtr = NULL;  // @ 0x825F5BD4
 
-uint8_t g_unk8260656C = 0;                                     // @ 0x8260656C  set by phDemoWorld::InitPhysics
+uint8_t g_isPhysicsInitialized = 0;                            // @ 0x8260656C  set by phDemoWorld::InitPhysics; no reader found
 
 // Slot in thread-local storage of the resource being loaded; 0 = not allocated yet.
 uint32_t g_currentResourceMapSlot = 0;  // @ 0x825F5AA8

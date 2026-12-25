@@ -60,7 +60,7 @@ void StopSessionLibrary() {
 /** Tells the game that something about a user has been read. */
 void PostUserEvent(int event, int controller) {
     int32_t argument = controller;
-    PostGameMessage(event, pongnet::kEvent80, 1, &argument);
+    PostGameMessage(event, pongnet::kEventToEveryone, 1, &argument);
 }
 
 }  // namespace

@@ -168,6 +168,6 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled);  // @ 0
 void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block);   // @ 0x821952C0
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time);         // @ 0x82194CB0
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time);              // @ 0x82194D30
-float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t unused);   // @ 0x821A6E40
+float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t unused);   // @ 0x821A6E40
 void pongPlayer_EnterServeMode(pongPlayer* player);                       // @ 0x82192668
 void pongPlayer_Serve(pongPlayer* player);                                // @ 0x82193298

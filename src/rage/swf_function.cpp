@@ -16,6 +16,24 @@ namespace rage {
 // A function object is the scope of its own code: it adds the parameters to
 // the object that it is called on and passes everything else to it.
 
+/** swfACTIONFUNC::operator= @ 0x82402FC0 | size: 0xD0 */
+swfACTIONFUNC& swfACTIONFUNC::operator=(const swfACTIONFUNC& other) {
+    memcpy(m_name, other.m_name, sizeof(m_name));
+    m_parameterCount = other.m_parameterCount;
+    memcpy(m_parameterNames, other.m_parameterNames, sizeof(m_parameterNames));
+    m_registerCount = other.m_registerCount;
+    m_registerParameterCount = other.m_registerParameterCount;
+    memcpy(m_parameterRegisters, other.m_parameterRegisters, sizeof(m_parameterRegisters));
+    m_codeLength = other.m_codeLength;
+    m_code = other.m_code;
+    m_bUsesRegisters = other.m_bUsesRegisters;
+    memcpy(m_constants, other.m_constants, sizeof(m_constants));
+    m_constantCount = other.m_constantCount;
+    m_pArguments = other.m_pArguments;
+    m_pSelf = other.m_pSelf;
+    return *this;
+}
+
 /** swfACTIONFUNC::GotoFrame @ 0x823FF4E8 | size: 0x18 */
 void swfACTIONFUNC::GotoFrame(uint16_t frame, bool execute) {
     m_pSelf->GotoFrame(frame, execute);
