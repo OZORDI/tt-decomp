@@ -15,6 +15,7 @@
 #include "ph_resource.hpp"
 #include "ph_segment_tests.hpp"
 
+#include <cmath>
 #include <cstring>
 
 extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
@@ -104,47 +105,45 @@ template <class Tree> struct phPolytreeArray {
     }
 };
 
-/** One set for each kind of tree. The addresses are those of the octree and of the quadtree. */
+/** One set for each kind of tree, in ph_octree.cpp and ph_quadtree.cpp. */
 template <class Tree> struct phPolytreeWork {
     // Tree that is loaded or searched.
-    inline static uint32_t bound = 0;                         // @ 0x8260659C, 0x826065BC
-    inline static uint16_t* indices = nullptr;                // @ 0x826065B4, 0x826065D4
-    inline static int32_t indexCount = 0;                     // @ 0x826065B8, 0x826065D8
-    inline static int32_t loadPosition = -1;                  // @ 0x825C48DC, 0x825C48B8
+    static uint32_t bound;
+    static uint16_t* indices;
+    static int32_t indexCount;
+    static int32_t loadPosition;
 
     // Result of a search: polygons, their corners, and a bit for each one that is listed.
-    inline static uint16_t* polygons = nullptr;               // @ 0x826065A4, 0x826065C4
-    inline static int32_t maxPolygons = -1;                   // @ 0x825C48CC, constant -1 in the quadtree
-    inline static int32_t polygonCount = -1;                  // @ 0x825C48D0, 0x825C48B0
-    inline static uint8_t* polygonIsListed = nullptr;         // @ 0x826065A8, 0x826065C8
-    inline static uint16_t* vertices = nullptr;               // @ 0x826065AC, 0x826065CC
-    inline static int32_t maxVertices = -1;                   // @ 0x825C48D8, none; not used
-    inline static int32_t vertexCount = -1;                   // @ 0x825C48D4, 0x825C48B4
-    inline static uint8_t* vertexIsListed = nullptr;          // @ 0x826065B0, 0x826065D0
+    static uint16_t* polygons;
+    static int32_t polygonCount;
+    static uint8_t* polygonIsListed;
+    static uint16_t* vertices;
+    static int32_t vertexCount;
+    static uint8_t* vertexIsListed;
 
     // Search with a sphere and a box around the same place.
-    inline static int32_t depth = -1;                         // @ 0x825C48C8, 0x825C48A8
-    inline static float radiusSq = 0.0f;                      // @ 0x825F5AB0, 0x825F5BC8
-    inline static phVec4 center = {};                         // @ 0x8261A740, 0x8262F290
-    inline static phVec4 boxCenter = {};                      // @ 0x8261A770, 0x8262EFB0
-    inline static phMat44 box = {};                           // @ 0x8261A910, 0x8262EF70  half size in row 3
-    inline static phVec4 cellMax[20] = {};                    // @ 0x8261A7D0, 0x8262EFC0  by depth
-    inline static phVec4 cellMin[20] = {};                    // @ 0x8261A950, 0x8262F100
+    static int32_t depth;
+    static float radiusSq;
+    static phVec4 center;
+    static phVec4 boxCenter;
+    static phMat44 box;                         // half size in row 3
+    static phVec4 cellMax[20];                  // by depth
+    static phVec4 cellMin[20];
 
     // Walk along a segment.
-    inline static phPolytreeCell* walkCell = nullptr;         // @ 0x825F5AAC, 0x825F5BCC
-    inline static float walkT = 0.0f;                         // @ 0x825F5AB4, 0x825F5BC4
-    inline static int32_t walkBox = 0;                        // @ 0x826065A0, 0x826065C0  index in the next two
-    inline static phVec4 walkMin[2] = {};                     // @ 0x8261A7B0, 0x8262EF40
-    inline static phVec4 walkMax[2] = {};                     // @ 0x8261A780, 0x8262F240
-    inline static phVec4 walkStart = {};                      // @ 0x8261A730, 0x8262F280
-    inline static phVec4 walkEnd = {};                        // @ 0x8261A7A0, 0x8262EF60
+    static phPolytreeCell* walkCell;
+    static float walkT;
+    static int32_t walkBox;                     // index in the next two
+    static phVec4 walkMin[2];
+    static phVec4 walkMax[2];
+    static phVec4 walkStart;
+    static phVec4 walkEnd;
 
     // Statistics.
-    inline static int32_t probeCount = 0;                     // @ 0x8271A7FC, 0x8271A80C
-    inline static int32_t cellCount = 0;                      // @ 0x8271A800, 0x8271A810
-    inline static int32_t testCount = 0;                      // @ 0x8271A804, 0x8271A814
-    inline static int32_t hitCount = 0;                       // @ 0x8271A808, 0x8271A818
+    static int32_t probeCount;
+    static int32_t cellCount;
+    static int32_t testCount;
+    static int32_t hitCount;
 };
 
 /** Sets the bit of `index` and returns its old value. */
@@ -164,6 +163,8 @@ inline bool phBitSet_TestAndSet(uint8_t* bits, int index) {
  *   kAxisBit[]           for these axes: the bit of a child's index that is set in the upper half
  *   kSearchOrder[]       in which order the children are searched, as the bits in which they differ from
  *                        the child that has the center; the one that differs in all bits is not listed
+ *   kStopsBehindStart    whether a walk ends when the cell lies behind the start of the segment
+ *   kChecksChildren      whether a divided cell may lack children, because there was no memory for them
  * and the functions of the instance, which call each other through it.
  */
 template <class Tree> struct phPolytreeCode {
@@ -209,7 +210,7 @@ template <class Tree> struct phPolytreeCode {
         Work::depth++;
         if (cell->IsLeaf()) {
             int count = Work::polygonCount;
-            for (int i = 0; count < Work::maxPolygons && i < cell->PolygonCount(); i++) {
+            for (int i = 0; count < Tree::MaxPolygons() && i < cell->PolygonCount(); i++) {
                 const int polygon = Work::indices[cell->m_first + i];
                 if (phBitSet_TestAndSet(Work::polygonIsListed, polygon) || (withBox && !TouchesBox(polygon))) {
                     continue;
@@ -223,7 +224,7 @@ template <class Tree> struct phPolytreeCode {
 
         // Squares of the distances to the half of the cell that has the center, and to the other half.
         const float* center = &Work::center.x;
-        const phVec4 middle = (Work::cellMax[Work::depth] + Work::cellMin[Work::depth]) * 0.5f;
+        const phVec4 middle = phScale3(Work::cellMax[Work::depth] + Work::cellMin[Work::depth], 0.5f);
         float toNear[3];
         float toFar[3];
         int nearChild = 0;
@@ -253,7 +254,7 @@ template <class Tree> struct phPolytreeCode {
         for (int i = 0; i < childCount; i++) {
             const int index = children[i];
             const phPolytreeCell* child = cell->Child(index);
-            if (child == nullptr) {
+            if (Tree::kChecksChildren && child == nullptr) {
                 continue;
             }
             const int depth = Work::depth;
@@ -309,7 +310,7 @@ template <class Tree> struct phPolytreeCode {
         Work::boxCenter = *boxCenter;
         StartSearch(tree, center, radius);
         Tree::ListPolygons(phGuestPtr<phPolytreeCell>(tree->m_pRoot), withBox);
-        Tree::ListVertices(tree, tree->m_vertexCount);
+        Tree::ListVertices(phGuestPtr<phPolytreeCell>(tree->m_pRoot), tree->m_vertexCount);
         *outCount = Work::polygonCount;
         *outPolygons = phGuestAddress(Work::polygons);
         *outVertexCount = Work::vertexCount;
@@ -318,7 +319,7 @@ template <class Tree> struct phPolytreeCode {
     }
 
     /** Lists the corners of the listed polygons, each once. */
-    static void ListVertices(const phPolytree* /*tree*/, int vertexCount) {
+    static void ListVertices(const phPolytreeCell* /*root*/, int vertexCount) {
         memset(Work::vertexIsListed, 0, (vertexCount + 7) >> 3);
         Work::vertexCount = 0;
         if (Work::polygonCount <= 0) {
@@ -341,20 +342,22 @@ template <class Tree> struct phPolytreeCode {
 
     // ── Walk along a segment ────────────────────────────────────────────────
 
-    /** The leaf at a point inside `cell`, whose box is the current one. */
-    static phPolytreeCell* FindLeaf(phPolytreeCell* cell, const phVec4* point) {
+    /** The leaf at a point inside `root`, whose box is the current one. */
+    static phPolytreeCell* FindLeaf(phPolytreeCell* root, const phVec4* point) {
+        phPolytreeCell* cell = root;
         while (!cell->IsLeaf()) {
             const phVec4& boxMin = Work::walkMin[Work::walkBox];
             const phVec4& boxMax = Work::walkMax[Work::walkBox];
-            const phVec4 middle = (boxMax + boxMin) * 0.5f;
+            float middle[4];
             int index = 0;
             for (int i = 0; i < Tree::kAxisCount; i++) {
                 const int axis = Tree::kAxis[i];
-                index |= (&middle.x)[axis] < (&point->x)[axis] ? Tree::kAxisBit[i] : 0;
+                middle[axis] = ((&boxMax.x)[axis] + (&boxMin.x)[axis]) * 0.5f;
+                index |= std::signbit(middle[axis] - (&point->x)[axis]) ? Tree::kAxisBit[i] : 0;
             }
             const int next = 1 - Work::walkBox;
-            Tree::ChildBox(cell, index, &Work::walkMin[next].x, &Work::walkMax[next].x, &boxMin.x, &boxMax.x,
-                           &middle.x);
+            Tree::WalkToChildBox(root, index, &Work::walkMin[next].x, &Work::walkMax[next].x, &boxMin.x, &boxMax.x,
+                                 middle);
             Work::walkBox = next;
             cell = cell->Child(index);
         }
@@ -626,7 +629,7 @@ template <class Tree> struct phPolytreeCode {
             cellsLeft--;
             for (int i = 0; i < Tree::kChildCount; i++) {
                 phPolytreeCell* child = cell->Child(i);
-                if (child != nullptr) {
+                if (!Tree::kChecksChildren || child != nullptr) {
                     cellsLeft = Tree::ReadCell(child, tokenizer, cellsLeft);
                 } else {  // out of memory: read and forget
                     phPolytreeCell skipped;
@@ -732,6 +735,7 @@ struct phOctree {
     static constexpr int kAxisBit[] = {1, 4, 2};
     static constexpr int kSearchOrder[] = {5, 3, 6, 1, 4, 2, 0};
     static const bool kStopsBehindStart = true;
+    static const bool kChecksChildren = true;
 
     static void Construct(phPolytree* tree);                                                 // @ 0x82298FA8
     static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
@@ -756,8 +760,16 @@ struct phOctree {
     static void ChildBox(const phPolytreeCell* cell, int index, float* outMin, float* outMax, const float* boxMin,
                          const float* boxMax, const float* middle);                          // @ 0x82299FF0
     static void ListPolygons(const phPolytreeCell* cell, uint8_t withBox);                   // @ 0x8229AA70
-    static void ListVertices(const phPolytree* tree, int vertexCount);                       // @ 0x8229B208
+    static void ListVertices(const phPolytreeCell* root, int vertexCount);                      // @ 0x8229B208
     static void PlaceCell(phPolytreeCell* cell, const grcResourceMap* map);                  // @ 0x8229B330
+
+    static int32_t s_maxPolygons;  // set with the lists
+    static int32_t MaxPolygons() { return s_maxPolygons; }
+    /** ChildBox for FindLeaf. */
+    static void WalkToChildBox(const phPolytreeCell* root, int index, float* outMin, float* outMax, const float* boxMin,
+                               const float* boxMax, const float* middle) {
+        ChildBox(root, index, outMin, outMax, boxMin, boxMax, middle);
+    }
 };
 
 /** Nothing makes the lists for quadtrees in this game, and maxPolygons stays -1: every search comes back empty. */
@@ -768,6 +780,7 @@ struct phQuadtree {
     static constexpr int kAxisBit[] = {1, 2};
     static constexpr int kSearchOrder[] = {1, 2, 0};
     static const bool kStopsBehindStart = false;
+    static const bool kChecksChildren = false;
 
     static void Construct(phPolytree* tree);                                                 // @ 0x822AEF08
     static void FindInSphere(const phPolytree* tree, const phVec4* center, float radius, int32_t* outCount,
@@ -792,6 +805,13 @@ struct phQuadtree {
     static void ChildBox(const phPolytreeCell* cell, int index, float* outMin, float* outMax, const float* boxMin,
                          const float* boxMax, const float* middle);                          // @ 0x822BB338
     static void ListPolygons(const phPolytreeCell* cell, uint8_t withBox);                   // @ 0x822BBB30
-    static void ListVertices(const phPolytree* tree, int vertexCount);                       // @ 0x822BBFC8
+    static void ListVertices(const phPolytreeCell* root, int vertexCount);                      // @ 0x822BBFC8
     static void PlaceCell(phPolytreeCell* cell, const grcResourceMap* map);                  // @ 0x822BC0F0
+
+    static int32_t MaxPolygons() { return -1; }  // so a search of the quadtree lists nothing
+    /** ChildBox for FindLeaf, as part of it. */
+    static void WalkToChildBox(const phPolytreeCell* /*root*/, int index, float* outMin, float* outMax,
+                               const float* boxMin, const float* boxMax, const float* middle) {
+        phPolytreeCode<phQuadtree>::ChildBox(index, outMin, outMax, boxMin, boxMax, middle);
+    }
 };
