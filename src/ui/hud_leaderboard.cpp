@@ -250,7 +250,7 @@ hudLeaderboard::~hudLeaderboard() {
 void hudLeaderboard::CreateQueries() {
     m_columnCount = 6;      // SetNumColumns replaces it
     m_onStatsRead.Bind<hudLeaderboard, &hudLeaderboard::OnStatsRead>(this);    // @ 0x82336FF8
-    m_onStatsRead.Register(m_reader.m_notifier);
+    m_reader.m_notifier.Add(&m_onStatsRead);
 
     const auto setView = [](rlStatsView& view, int32_t leaderboard) {
         const bool isSkill = leaderboard == kExhibitionSkill || leaderboard == kTournamentSkill;
@@ -807,10 +807,20 @@ namespace {
 
 /** Memory for what a player has in the leaderboards of the exhibition matches. */
 struct ExhibitionValues {
-    ExhibitionValues() {
+    /** The original starts with the column of the board if that is the wins or the losses. */
+    explicit ExhibitionValues(int sortedColumn) {
+        if (sortedColumn == 1) {
+            live::InitRatingRow4(&m_columns[0]);
+        } else if (sortedColumn == 2) {
+            live::InitSecondRatingRow4(&m_columns[1]);
+        }
         live::InitSkillRow(&m_skill);
-        live::InitRatingRow4(&m_columns[0]);
-        live::InitSecondRatingRow4(&m_columns[1]);
+        if (sortedColumn != 1) {
+            live::InitRatingRow4(&m_columns[0]);
+        }
+        if (sortedColumn != 2) {
+            live::InitSecondRatingRow4(&m_columns[1]);
+        }
         live::InitFourthRatingRow4(&m_columns[2]);
     }
 
@@ -820,7 +830,7 @@ struct ExhibitionValues {
 
 /** The same for the tournaments. */
 struct TournamentValues {
-    TournamentValues() {
+    explicit TournamentValues(int /*sortedColumn*/) {
         live::InitSkillRow(&m_skill);
         live::InitRatingRow5(&m_columns[0]);
         live::InitSecondRatingRow5(&m_columns[1]);
@@ -854,7 +864,7 @@ template <class Values> void hudLeaderboard::ShowRowsOf(const Description& board
         views[view] = i == board.m_column ? &sortedView : group.m_ppViews[view];
     }
 
-    Values values;
+    Values values(board.m_column);
     RankedRow order[kPageRows];
     if (m_filter == FILTER_FRIENDS) {
         SortRows(order, sortedView);
