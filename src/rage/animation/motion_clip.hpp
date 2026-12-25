@@ -25,7 +25,7 @@ struct ResourceMap;
 /** A std::string, which takes 0x18 bytes in the original. */
 struct mfName {
     std::string m_text;
-    uint8_t     m_pad[0x0C];
+    uint8_t     m_paddingAfterText[0x0C];
 };
 
 /** A clip and some measures of it. Vtable @ 0x82059FE0. */
@@ -45,23 +45,23 @@ public:
         return static_cast<float>(m_lastFrame) / static_cast<float>(m_frameRate) - GetFirstTime();
     }
 
-    uint8_t                   m_pad04[0x0C];      // +0x04
-    float                     m_travel = 0.0f;    // +0x10  how far the root bone gets over the ground
-    float                     m_stepTravel = 0.0f;  // +0x14  a tenth of that
-    float                     m_turn = 0.0f;      // +0x18  a tenth of the angles by which its path bends
-    int32_t                   m_cycleCount = 1;   // +0x1C  how often the pose goes away from the first one and comes back
-    int32_t                   m_id;               // +0x20
-    int32_t                   m_frameRate = 0;    // +0x24
-    int32_t                   m_firstFrame = 0;   // +0x28
-    int32_t                   m_lastFrame = 0;    // +0x2C
-    bool                      m_unk30 = false;    // +0x30
-    std::vector<mfPointCloud> m_clouds;           // +0x34
-    mfBox                     m_box40;            // +0x40
-    mfBox                     m_box60;            // +0x60
-    std::vector<uint32_t>     m_unk80;            // +0x80  only freed here; the type of the elements is not known
-    mfName                    m_name;             // +0x8C  of the animation
-    mfName                    m_unkA4;            // +0xA4
-    uint8_t                   m_padBC[4];         // +0xBC
+    uint8_t                   m_paddingAtStart[0x0C];         // +0x04
+    float                     m_travel = 0.0f;                // +0x10  how far the root bone gets over the ground
+    float                     m_stepTravel = 0.0f;            // +0x14  a tenth of that
+    float                     m_turn = 0.0f;                  // +0x18  a tenth of the angles by which its path bends
+    int32_t                   m_cycleCount = 1;               // +0x1C  number of rounds of the pose
+    int32_t                   m_id;                           // +0x20
+    int32_t                   m_frameRate = 0;                // +0x24
+    int32_t                   m_firstFrame = 0;               // +0x28
+    int32_t                   m_lastFrame = 0;                // +0x2C
+    bool                      m_reservedFlag = false;         // +0x30  purpose unknown
+    std::vector<mfPointCloud> m_clouds;                       // +0x34
+    mfBox                     m_reservedBoxAfterClouds;       // +0x40  purpose unknown
+    mfBox                     m_reservedBoxBeforeValues;      // +0x60  purpose unknown
+    std::vector<uint32_t>     m_reservedValues;               // +0x80  only freed here; type of the elements unknown
+    mfName                    m_name;                         // +0x8C  of the animation
+    mfName                    m_reservedName;                 // +0xA4  purpose unknown
+    uint8_t                   m_paddingAfterReservedName[4];  // +0xBC
 };
 
 /** A clip that is a RAGE animation. Vtable @ 0x8205A074. */
@@ -78,7 +78,7 @@ public:
           m_interpolates(m_interpolates),
           m_isBorrowed(m_isBorrowed),
           m_isLowerBody(m_isLowerBody),
-          m_unk120(RestoreVector(m_unk120, map)) {
+          m_reservedRootValues(RestoreVector(m_reservedRootValues, map)) {
         Relocate(m_hierarchy, map);
         Relocate(m_animation, map);
     }
@@ -98,17 +98,17 @@ public:
     /** The same for the root. @ 0x822E06B0 */
     mfMatrix GetRootMatrix(float frame) const;
 
-    mfHierarchyRAGE*     m_hierarchy = nullptr;  // +0xC0
-    AnimClip*            m_animation = nullptr;  // +0xC4  counted reference
-    AnimFrame            m_frame;                // +0xC8  the pose at m_time
-    float                m_time = 0.0f;          // +0xD8
-    bool                 m_interpolates = true;  // +0xDC  otherwise SetTime rounds to a whole frame
-    bool                 m_isBorrowed = false;   // +0xDD  m_animation is not released
-    bool                 m_isLowerBody = false;  // +0xDE  GetPoints only takes hips and legs
-    float                m_displacement[16];     // +0xE0  root of the first frame relative to the last
-    std::vector<uint32_t> m_unk120;              // +0x120  only freed here
-    uint32_t             m_pad12C;               // +0x12C
-    float                m_unk130[4][4];         // +0x130
+    mfHierarchyRAGE*     m_hierarchy = nullptr;     // +0xC0
+    AnimClip*            m_animation = nullptr;     // +0xC4  counted reference
+    AnimFrame            m_frame;                   // +0xC8  the pose at m_time
+    float                m_time = 0.0f;             // +0xD8
+    bool                 m_interpolates = true;     // +0xDC  otherwise SetTime rounds to a whole frame
+    bool                 m_isBorrowed = false;      // +0xDD  m_animation is not released
+    bool                 m_isLowerBody = false;     // +0xDE  GetPoints only takes hips and legs
+    float                m_displacement[16];        // +0xE0  root of the first frame relative to the last
+    std::vector<uint32_t> m_reservedRootValues;     // +0x120  only freed here, purpose unknown
+    uint32_t             m_paddingAfterRootValues;  // +0x12C
+    float                m_reservedMatrix[4][4];    // +0x130  only cleared, purpose unknown
 
 private:
     void Measure();             // @ 0x822DFD20

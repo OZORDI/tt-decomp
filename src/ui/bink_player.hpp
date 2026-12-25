@@ -25,7 +25,7 @@ struct BINK {
     uint32_t FrameNum;                  // +0x0C  counts from 1
     uint32_t LastFrameNum;              // +0x10
     uint32_t FrameRate;                 // +0x14
-    uint8_t m_unk18[0xB8];
+    uint8_t m_reserved[0xB8];  // purpose unknown
     int32_t NumTracks;                  // +0xD0
 };
 
@@ -63,7 +63,7 @@ public:
     /** The coordinates of the picture, in vectors of 16 bytes. */
     struct alignas(16) Corner {
         float m_x, m_y, m_z;
-        float m_unk0C;
+        float m_w;
     };
     enum { CORNER_COUNT = 4 };
 
@@ -85,7 +85,7 @@ public:
     Corner m_corners[CORNER_COUNT];         // +0x090  on the screen
     Corner m_textureCorners[CORNER_COUNT];  // +0x0D0
     grmShader* m_pShader;                   // +0x110
-    bool m_unk114;                          // +0x114  false, not read
+    bool m_reservedFlag;                    // +0x114  false, not read; purpose unknown
     bool m_isPlaying;                       // +0x115
     bool m_isLooping;                       // +0x116
     int32_t m_trackCount;                   // +0x118

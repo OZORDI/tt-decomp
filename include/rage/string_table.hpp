@@ -19,8 +19,8 @@ struct txtStringData {
     uint16_t* m_text = nullptr;     // +0x08  UTF-16, owned
     float m_scaleX = 1.0f;          // +0x0C
     float m_scaleY = 1.0f;          // +0x10
-    int8_t m_unk14 = 0;             // +0x14
-    int8_t m_unk15 = 0;             // +0x15
+    int8_t m_reservedAfterScale = 0;    // +0x14  from the file, purpose unknown
+    int8_t m_reservedBeforeFlags = 0;   // +0x15  the same
     uint16_t m_flags = 1;           // +0x16  0: the text is not used
 
     /** Frees the text and gives the font back. Expanded inline in the original. */

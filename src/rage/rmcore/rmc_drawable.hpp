@@ -73,7 +73,7 @@ public:
     float                       m_distances[kLodCount];      // +0x40  up to where a level is used
     uint32_t                    m_bucketMasks[kLodCount];    // +0x50  bit n = has a shader in bucket n; all = unknown
     float                       m_radius;                    // +0x60
-    float                       m_pad64[3];                  // +0x64  0
+    float                       m_reserved[3];               // +0x64  0; purpose unknown
 
 private:
     /** @ 0x8225D318 */
@@ -176,5 +176,5 @@ public:
     int32_t                 m_previousBoneFrame;               // +0xB4  the same for the previous matrices
     const rage::cmMatrix34* m_pPreviousBoneMatrices;           // +0xB8
     bool                    m_bMemExport;                      // +0xBC
-    bool                    m_unkBD[3];                        // +0xBD
+    bool                    m_reservedFlags[3];                // +0xBD  purpose unknown
 };

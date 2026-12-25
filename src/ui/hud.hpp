@@ -141,12 +141,12 @@ public:
     float m_focus[2];                       // +0x28  names of pongPostEffects::DrawOnTarget
     float m_depthOfField[2];                // +0x30
     grcRenderTarget* m_pSceneTarget;        // +0x38  reference released by the destructor
-    grcTexture* m_pUnk3C;                   // +0x3C  reference released by the destructor
+    grcTexture* m_pReservedTexture;         // +0x3C  reference released by the destructor
     FlashMovieInfo* m_pMovieInfo;           // +0x40  owned by the derived screen
     bool m_bAntialiased;                    // +0x44  set: also while a match runs
     float m_backgroundBrightness;           // +0x48  of the picture of the game behind the movie, 0 to 1
-    float m_unk4C;                          // +0x4C  1.4
-    float m_unk50;                          // +0x50  0.0; hudDialog sets 200.0
+    float m_reservedAfterBrightness;        // +0x4C  1.4; purpose unknown
+    float m_reservedBeforeControllers;      // +0x50  0.0; hudDialog sets 200.0; purpose unknown
     uint8_t m_bUpdateControllers;           // +0x54
     uint8_t m_bReportButtons;               // +0x55  1; without it UpdateControllers sends "up" for all
     bool m_bNoBackground[2];                // +0x56  the movie is on black; cleared when the frame is drawn
@@ -262,7 +262,7 @@ public:
     uint8_t m_bHasCheered;          // +0x99  for the one name in the credits that gets a cheer
     uint8_t m_bFirstEnter;          // +0x9A  set up the fixed variables once
     uint8_t m_bShowBackPrompt;      // +0x9B
-    uint8_t m_unk9C;                // +0x9C
+    uint8_t m_reservedFlag;         // +0x9C  purpose unknown
     int32_t m_cellCount;            // +0xA0  the movie's NUM_CELLS, for each font
     float m_offset;                 // +0xA4  starts at creditsSettings::m_initialOffset
     float m_speed;                  // +0xA8  pixels per second, starts at creditsSettings::m_initialSpeed
@@ -291,7 +291,7 @@ public:
     uint8_t m_bActive;              // +0x61  cleared by OnEnter; PollFinished asks the movie only when set
     dialogPage m_page;              // +0x64  what to show, filled in from the dialog manager
     char m_prompts[kMaxButtons][0x40];  // +0x4E4  yes, no, cancel; the movie keeps them
-    uint8_t m_unk5A4[0x40];         // +0x5A4  not used by the functions of the class; 0x5E4 bytes in all
+    uint8_t m_reservedPrompt[0x40];  // +0x5A4  not used by the class, which ends here
 
 private:
     void SendRequestToMovie();      //     @ 0x82321A20
