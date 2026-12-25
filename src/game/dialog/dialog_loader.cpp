@@ -24,10 +24,7 @@ const uint32_t kDialogDataTypeId = 0x825C2BCC;
 
 /** @ 0x822EC770 | size: 0x88 — creates the object for a "Dialog" element. */
 xmlNode* CreateDialogData(xmlNode*, XmlTree*, const char*) {
-    dialogData* const dialog = new dialogData;
-    dialog->m_id = -1;
-    dialog->m_lineCount = 0;
-    return dialog;
+    return new dialogData;
 }
 
 /**

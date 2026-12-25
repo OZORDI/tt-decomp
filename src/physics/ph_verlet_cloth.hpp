@@ -96,6 +96,7 @@ struct phVerletCloth {
     uint8_t      m_paddingAfterCurrentPart[12];
     phVec4       m_instShift;          // +0x160 — movement that the vertices made with the instance
     float        m_lastTimeStep;       // +0x170
+    uint8_t      m_paddingAfterLastTimeStep[12];
 
     void UpdateAttached(float timeStep, const netCallback* callback);                       // @ 0x82341600
     void Update(float timeStep, const phClothArray* instances, const phClothArray* colliders);  // @ 0x82341A50
@@ -136,6 +137,7 @@ PH_CHECK_OFFSET(phVerletCloth, m_lastInstPosition, 0xF0);
 PH_CHECK_OFFSET(phVerletCloth, m_center, 0x120);
 PH_CHECK_OFFSET(phVerletCloth, m_instShift, 0x160);
 PH_CHECK_OFFSET(phVerletCloth, m_lastTimeStep, 0x170);
+static_assert(sizeof(phVerletCloth) == 0x180, "phVerletCloth");
 
 /** Polygon of the geometry bound that each vertex was over last, and at the start. */
 struct phClothPolygonMap {

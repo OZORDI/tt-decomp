@@ -4,6 +4,7 @@
  */
 
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/rage_string.h"
 
 #include <cstring>
 
@@ -15,9 +16,9 @@ bool IsBlank(int character) {
     return character == ' ' || character == '\t' || character == '\n' || character == '\r' || character == 0;
 }
 
-/** The end of the file, -1, is never a delimiter: the original compares it with characters from 0 to 255. */
+/** The end of the file, -1, is never a delimiter: rage_strchr only finds characters from 0 to 255. */
 bool IsDelimiter(const char* delimiters, int character) {
-    return delimiters != nullptr && character >= 0 && std::strchr(delimiters, character) != nullptr;
+    return delimiters != nullptr && rage_strchr(delimiters, character) != nullptr;
 }
 
 }  // namespace

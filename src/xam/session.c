@@ -128,29 +128,3 @@ uint32_t XamUserCreateAchievementEnumerator(uint32_t title, uint32_t user, uint6
     return kErrorNotSupported;
 }
 
-uint32_t XamUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t xuidCount, const uint64_t* xuids,
-                                    uint32_t idCount, const uint32_t* ids, uint32_t* resultSize, void* results,
-                                    XOVERLAPPED* overlapped)
-{
-    (void)title;
-    (void)user;
-    (void)xuidCount;
-    (void)xuids;
-    (void)idCount;
-    (void)ids;
-    (void)resultSize;
-    (void)results;
-    (void)overlapped;
-    return kErrorNotSupported;
-}
-
-uint32_t XamUserWriteProfileSettings(uint32_t title, uint32_t user, uint32_t count, const void* settings,
-                                     XOVERLAPPED* overlapped)
-{
-    (void)title;
-    (void)user;
-    (void)count;
-    (void)settings;
-    (void)overlapped;
-    return kErrorNotSupported;
-}

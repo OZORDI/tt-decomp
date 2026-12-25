@@ -6,6 +6,7 @@
  */
 
 #include "xam/kernel_file.h"
+#include "content_drives.h"
 #include "kernel_object.h"
 #include "platform/host_assets.h"
 #include "platform/host_files.h"
@@ -110,6 +111,26 @@ static int StatAsset(const hostAsset* asset, struct stat* status)
     return result;
 }
 
+/** Adds the rest of a console path to the folder of its drive. Changes `rest`. */
+static NTSTATUS AppendParts(char (*path)[kMaxPath], char* rest)
+{
+    size_t length = strlen(*path);
+    char* state;
+    for (char* part = strtok_r(rest, "/\\", &state); part != NULL; part = strtok_r(NULL, "/\\", &state)) {
+        /* A name must not lead out of the drive. */
+        if (length + strlen(part) + 2 > sizeof(*path) || strcmp(part, "..") == 0) {
+            return (NTSTATUS)STATUS_OBJECT_PATH_NOT_FOUND;
+        }
+        if (strcmp(part, ".") == 0) {
+            continue;
+        }
+        char* const end = *path + length;
+        length += (size_t)snprintf(end, sizeof(*path) - length, "/%s", part);
+        FixCase(*path, end + 1);
+    }
+    return STATUS_SUCCESS;
+}
+
 /** Turns a console path into a host path. The files of the game are read-only, as on the disc: the folder can be the user's
  *  only copy. */
 static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath], bool* isReadOnly)
@@ -126,8 +147,13 @@ static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath], boo
 
     char text[kMaxPath];
     snprintf(text, sizeof(text), "%.*s", (int)name->Length, name->Buffer);
+    size_t prefixLength = 0;
+    if (Content_GetFolderOfDrive(text, *path, sizeof(*path), &prefixLength)) {
+        *isReadOnly = false;
+        return AppendParts(path, text + prefixLength);
+    }
     for (size_t i = 0; i < sizeof(kDrives) / sizeof(kDrives[0]); ++i) {
-        const size_t prefixLength = strlen(kDrives[i].m_prefix);
+        prefixLength = strlen(kDrives[i].m_prefix);
         if (strncasecmp(text, kDrives[i].m_prefix, prefixLength) != 0) {
             continue;
         }
@@ -136,22 +162,8 @@ static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath], boo
         if (strcmp(kDrives[i].m_prefix, "cache:") == 0) {
             mkdir(root, 0777);      /* on the console this partition always exists */
         }
-        size_t length = (size_t)snprintf(*path, sizeof(*path), "%s", root);
-        char* state;
-        for (char* part = strtok_r(text + prefixLength, "/\\", &state); part != NULL;
-             part = strtok_r(NULL, "/\\", &state)) {
-            /* A name must not lead out of the drive. */
-            if (length + strlen(part) + 2 > sizeof(*path) || strcmp(part, "..") == 0) {
-                return (NTSTATUS)STATUS_OBJECT_PATH_NOT_FOUND;
-            }
-            if (strcmp(part, ".") == 0) {
-                continue;
-            }
-            char* const end = *path + length;
-            length += (size_t)snprintf(end, sizeof(*path) - length, "/%s", part);
-            FixCase(*path, end + 1);
-        }
-        return STATUS_SUCCESS;
+        snprintf(*path, sizeof(*path), "%s", root);
+        return AppendParts(path, text + prefixLength);
     }
     return (NTSTATUS)STATUS_OBJECT_PATH_NOT_FOUND;
 }
@@ -319,7 +331,7 @@ NTSTATUS NtCreateFile(HANDLE* FileHandle, uint32_t DesiredAccess,
                 ObjectAttributes->ObjectName->Buffer, result >= 0 ? "yes" : "no");
     }
     if (result >= 0) {
-        result = KernelObject_OpenFile(file, DestroyFile, FileHandle);
+        result = KernelObject_Open(KERNEL_OBJECT_FILE, file, DestroyFile, FileHandle);
     } else {
         DestroyFile(file);
     }
@@ -385,7 +397,7 @@ static NTSTATUS TransferFile(HANDLE handle, HANDLE event, IO_STATUS_BLOCK* ioSta
                              const void* writeFrom, uint32_t length, const LARGE_INTEGER* offset)
 {
     void* object;
-    HostFile* const file = (HostFile*)KernelObject_GetFile(handle, &object);
+    HostFile* const file = (HostFile*)KernelObject_GetData(handle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
@@ -429,7 +441,7 @@ NTSTATUS NtWriteFile(HANDLE FileHandle, HANDLE Event, void* ApcRoutine, void* Ap
 bool hostFiles_GetPathOfHandle(uint32_t handle, char* path, uint32_t size)
 {
     void* object;
-    const HostFile* const file = (const HostFile*)KernelObject_GetFile((HANDLE)(uintptr_t)handle, &object);
+    const HostFile* const file = (const HostFile*)KernelObject_GetData((HANDLE)(uintptr_t)handle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return false;
     }
@@ -441,7 +453,7 @@ bool hostFiles_GetPathOfHandle(uint32_t handle, char* path, uint32_t size)
 NTSTATUS NtFlushBuffersFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStatusBlock)
 {
     void* object;
-    const HostFile* const file = (const HostFile*)KernelObject_GetFile(FileHandle, &object);
+    const HostFile* const file = (const HostFile*)KernelObject_GetData(FileHandle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
@@ -456,7 +468,7 @@ NTSTATUS NtQueryInformationFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStatusBloc
                                 uint32_t FileInformationClass)
 {
     void* object;
-    const HostFile* const file = (const HostFile*)KernelObject_GetFile(FileHandle, &object);
+    const HostFile* const file = (const HostFile*)KernelObject_GetData(FileHandle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
@@ -567,7 +579,7 @@ NTSTATUS NtSetInformationFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStatusBlock,
     (void)Length;
 
     void* object;
-    HostFile* const file = (HostFile*)KernelObject_GetFile(FileHandle, &object);
+    HostFile* const file = (HostFile*)KernelObject_GetData(FileHandle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
@@ -659,7 +671,7 @@ NTSTATUS NtQueryDirectoryFile(HANDLE FileHandle, HANDLE Event, void* ApcRoutine,
 
     enum { kNameOffset = 0x40 };
     void* object;
-    HostFile* const file = (HostFile*)KernelObject_GetFile(FileHandle, &object);
+    HostFile* const file = (HostFile*)KernelObject_GetData(FileHandle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
@@ -714,7 +726,7 @@ NTSTATUS NtQueryVolumeInformationFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStat
 {
     enum { kSizeInformation = 3, kSectorSize = 512 };
     void* object;
-    const HostFile* const file = (const HostFile*)KernelObject_GetFile(FileHandle, &object);
+    const HostFile* const file = (const HostFile*)KernelObject_GetData(FileHandle, KERNEL_OBJECT_FILE, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
     }
