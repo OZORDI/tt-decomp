@@ -21,6 +21,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "graphics/draw_frames.h"
 
@@ -704,8 +705,7 @@ void SwingPlan::FudgeBall() {
     if (std::signbit(origin.z) == std::signbit(normal.z))
         normal = { -normal.x, -normal.y, -normal.z };
     const float distance = BallRadius() + kRacketThickness;
-    const vec3 position = { origin.x + normal.x * distance, origin.y + normal.y * distance,
-                            origin.z + normal.z * distance };
+    const vec3 position = rage::AddScaled(origin, normal, distance);
 
     int32_t index = -1;
     if (!Path(1)->FindNearestHittableSample(&m_snapshot, &index)) {

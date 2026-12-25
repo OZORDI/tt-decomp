@@ -8,6 +8,7 @@
 
 #include "cm_cam_actions.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include "rage/debug_log.h"
 
@@ -565,7 +566,7 @@ void P_Drive(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 oldPosition = ReadFlatPlatform(pSample, pAction);
     cmVec4 forward = {0.0f, 0.0f, 1.0f, 0.0f};
     Vector_RotateY(&forward.x, bearing);
-    const cmVec4 position = oldPosition + forward * (rage::cmGetTimeStep() * speed * kMoveScale);
+    const cmVec4 position = rage::AddScaled(oldPosition, forward, rage::cmGetTimeStep() * speed * kMoveScale);
 
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
