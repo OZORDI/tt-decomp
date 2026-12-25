@@ -146,8 +146,10 @@ template <typename T>
 std::vector<T> RestoreVector(std::vector<T>& saved, const ResourceMap& map) {
     static_assert(sizeof(std::vector<T>) == sizeof(SavedVector), "std::vector");
     reinterpret_cast<SavedVector&>(saved).Relocate(map);
+    SavedVector pointers;  // the result can be at the place of `saved`
+    std::memcpy(static_cast<void*>(&pointers), static_cast<const void*>(&saved), sizeof(pointers));
     std::vector<T> result;
-    std::memcpy(static_cast<void*>(&result), static_cast<const void*>(&saved), sizeof(saved));
+    std::memcpy(static_cast<void*>(&result), static_cast<const void*>(&pointers), sizeof(pointers));
     return result;
 }
 
