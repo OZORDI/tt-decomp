@@ -238,7 +238,7 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
     AnimSkeleton_CalcMatricesBelow(upperBone, skeleton->m_boneMatrices[joint->m_index], skeleton->m_localBones);
 }
 
-/** crIKSolverLimbBase::SolveMatrices @ 0x8213B870 (was LocomotionStateAnim_B870_g) | size: 0x72C */
+/** crIKSolverLimbBase::SolveMatrices @ 0x8213B870 | size: 0x72C */
 uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget* target, phMat44* upper,
                                       phMat44* upperRoll, phMat44* lower, phMat44* lowerRoll, phMat44* appendage,
                                       phMat44* /*tip*/) {

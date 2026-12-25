@@ -47,7 +47,7 @@ fxAmbAnimData::fxAmbAnimData(const rage::ResourceMap& map) :
     fxLvlAnimData(map), m_rotation(m_rotation), m_isMoving(m_isMoving), m_isFacingEnd(m_isFacingEnd),
     m_position(m_position), m_end(m_end), m_moveTime(m_moveTime), m_levelPiece(m_levelPiece) {}
 
-/** fxAmbAnimData::Load @ 0x8237F0E0 | size: 0x1CC (was fxAmbAnimData_rtti_AA74_1) */
+/** fxAmbAnimData::Load @ 0x8237F0E0 | size: 0x1CC */
 void fxAmbAnimData::Load(rage::fiBaseTokenizer& tokenizer) {
     fxLvlAnimData::Load(tokenizer);
     SkipWord(tokenizer);
@@ -69,18 +69,18 @@ void fxAmbAnimData::Load(rage::fiBaseTokenizer& tokenizer) {
 
 // ── fxAmbAnim ────────────────────────────────────────────────────────────────────────────────────
 
-/** fxAmbAnim::fxAmbAnim @ 0x8237F5D8 | size: 0x110 (was crAnimFrame_ctor_F5D8) */
+/** fxAmbAnim::fxAmbAnim @ 0x8237F5D8 | size: 0x110 */
 fxAmbAnim::fxAmbAnim(crAnimation* pClip) : m_pClip(pClip) {
     m_pFrame = new crAnimFrame;
     AnimFrame_InitFromClip(m_pFrame, m_pClip);
 }
 
-/** fxAmbAnim::fxAmbAnim @ 0x8237F6E8 | size: 0x110 (was game_F6E8) */
+/** fxAmbAnim::fxAmbAnim @ 0x8237F6E8 | size: 0x110 */
 fxAmbAnim::fxAmbAnim(const rage::ResourceMap& map) :
     m_pClip(m_pClip), m_pFrame(m_pFrame), m_data(map), m_pNext(m_pNext) {
     rage::Relocate(m_pClip, map);
     rage::RelocateObject(m_pFrame, map);
-    rage::RelocateObject(m_pNext, map);    // a function of its own, 0x823807F0 (was game_07F0_h), in the original
+    rage::RelocateObject(m_pNext, map);    // a function of its own, 0x823807F0, in the original
 }
 
 fxAmbAnim::~fxAmbAnim() {
@@ -90,7 +90,7 @@ fxAmbAnim::~fxAmbAnim() {
 
 // ── fxAmbAnimSet ─────────────────────────────────────────────────────────────────────────────────
 
-/** fxAmbAnimSet::fxAmbAnimSet @ 0x8237F878 | size: 0xC0 (was game_F878) */
+/** fxAmbAnimSet::fxAmbAnimSet @ 0x8237F878 | size: 0xC0 */
 fxAmbAnimSet::fxAmbAnimSet(const rage::ResourceMap& map) :
     m_playsLastRequest(m_playsLastRequest), m_playsRequestsInTurn(m_playsRequestsInTurn),
     m_state(m_state), m_time(m_time), m_timer(m_timer), m_speed(m_speed),
@@ -101,7 +101,7 @@ fxAmbAnimSet::fxAmbAnimSet(const rage::ResourceMap& map) :
     rage::Relocate(m_pCurrent, map);
 }
 
-/** fxAmbAnimSet::Load @ 0x8237F938 | size: 0x174 (was fxAmbAnimSet_F938_h) */
+/** fxAmbAnimSet::Load @ 0x8237F938 | size: 0x174 */
 void fxAmbAnimSet::Load(rage::fiBaseTokenizer& tokenizer, ClipMap* const& pClips) {
     m_maxLoopCount = tokenizer.MatchIntField("NumLoops:");
     char label[32];
@@ -157,7 +157,7 @@ void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiBaseTokenizer& tokeni
     m_pCurrent->m_data.Load(tokenizer);
 }
 
-/** fxAmbAnimSet::Play @ 0x8237FAB0 | size: 0x144 (was LocomotionStateAnim_FAB0_w) */
+/** fxAmbAnimSet::Play @ 0x8237FAB0 | size: 0x144 */
 bool fxAmbAnimSet::Play(const char* pName, rage::cmMatrix34& matrix, bool isImmediate) {
     if (isImmediate || (m_playsLastRequest && !m_playsRequestsInTurn)) {
         m_queue.Clear();
@@ -180,7 +180,7 @@ bool fxAmbAnimSet::Play(const char* pName, rage::cmMatrix34& matrix, bool isImme
     return true;
 }
 
-/** fxAmbAnimSet::Update @ 0x8237FBF8 | size: 0x394 (was LocomotionStateAnim_FBF8_g) */
+/** fxAmbAnimSet::Update @ 0x8237FBF8 | size: 0x394 */
 void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, bool isTurnedAround) {
     if (m_pCurrent == nullptr) {
         return;
@@ -250,7 +250,7 @@ void fxAmbAnimSet::Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, boo
     }
 }
 
-/** fxAmbAnimSet::Start @ 0x82380268 | size: 0x258 (was LocomotionStateAnim_0268_g) */
+/** fxAmbAnimSet::Start @ 0x82380268 | size: 0x258 */
 void fxAmbAnimSet::Start(rage::cmMatrix34& matrix) {
     if (m_pCurrent == nullptr) {
         if (!m_playsLastRequest && !m_playsRequestsInTurn) {
@@ -295,7 +295,7 @@ void fxAmbAnimSet::Start(rage::cmMatrix34& matrix) {
     m_runCount = 0;
 }
 
-/** fxAmbAnimSet::StartQueued @ 0x823804C0 | size: 0x80 (was LocomotionStateAnim_04C0_fw) */
+/** fxAmbAnimSet::StartQueued @ 0x823804C0 | size: 0x80 */
 void fxAmbAnimSet::StartQueued(rage::cmMatrix34& matrix) {
     m_pCurrent = m_queue.Pop();
     Start(matrix);
@@ -304,7 +304,7 @@ void fxAmbAnimSet::StartQueued(rage::cmMatrix34& matrix) {
     }
 }
 
-/** fxAmbAnimSet::ApplyToSkeleton @ 0x82380540 | size: 0xD0 (was LocomotionStateAnim_0540_g) */
+/** fxAmbAnimSet::ApplyToSkeleton @ 0x82380540 | size: 0xD0 */
 void fxAmbAnimSet::ApplyToSkeleton(AnimSkeleton* pSkeleton) const {
     if (pSkeleton == nullptr) {
         return;
