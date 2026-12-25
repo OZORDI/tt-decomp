@@ -96,7 +96,7 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
         return false;
     }
     const float scale = rage::RefinedInverseRoot(velocity.x * velocity.x + velocity.z * velocity.z);
-    const cmVec4 direction = {velocity.x * scale, velocity.y * scale, velocity.z * scale, 0.0f};
+    const cmVec4 direction = velocity * scale;
 
     // The plane through the player, across the table and facing the net.
     const float* const pPlayer = pSlots->GetPlayerMatrix(side) + 12;

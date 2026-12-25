@@ -639,15 +639,17 @@ void P_VelocityFollow::OnSample(cmBlockUpdateData* pSample) {
 
     // Near either limit, move along with the target, more so the closer the limit.
     const float softZone = (maxDistance - minDistance) * kSoftZone;
+    float push = 0.0f;
     if (distance < softZone + minDistance) {
         if (motion > 0.0f) {
-            distance += motion * (1.0f - rage::cmSaturate((distance - minDistance) / softZone));
+            push = motion * (1.0f - rage::cmSaturate((distance - minDistance) / softZone));
         }
     } else if (distance > maxDistance - softZone) {
         if (motion < 0.0f) {
-            distance += motion * (1.0f - rage::cmSaturate((maxDistance - distance) / softZone));
+            push = motion * (1.0f - rage::cmSaturate((maxDistance - distance) / softZone));
         }
     }
+    distance += push;
     if (distance < minDistance) {
         Approach(&distance, minDistance, rate, time);
     } else if (distance > maxDistance) {
