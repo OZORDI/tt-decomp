@@ -279,29 +279,29 @@ XmlNodeType::~XmlNodeType() {
 // XmlTree
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** XmlTree::~XmlTree @ 0x821A8070 | size: 0xA8 (deleting destructor: 0x821A8020) */
+/** xmlTree::~xmlTree @ 0x821A8070 | size: 0xA8 (deleting destructor: 0x821A8020) */
 rage::xmlTree::~xmlTree() {
     delete m_pRoot;
     m_nodeTypes.Reset();
 }
 
-/** XmlTree::Load @ 0x821A8180 | size: 0x78 — replaces the document; false when there is no such file. */
-bool XmlTree::Load(const char* name, int unused, bool isReadOnly) {
+/** xmlTree::Load @ 0x821A8180 | size: 0x78 — replaces the document; false when there is no such file. */
+bool rage::xmlTree::Load(const char* name, int unused, bool isReadOnly) {
     delete m_pRoot;
     m_pRoot = LoadFile(name, CreateNodeOfTree, this, unused, isReadOnly);
     return m_pRoot != nullptr;
 }
 
-/** XmlTree::AddNodeType @ 0x821A8218 | size: 0x50 */
-void XmlTree::AddNodeType(const char* name, XmlNodeType::CreateFn create) {
+/** xmlTree::AddNodeType @ 0x821A8218 | size: 0x50 */
+void rage::xmlTree::AddNodeType(const char* name, XmlNodeType::CreateFn create) {
     XmlNodeType& type = m_nodeTypes.Append(16);
     type.m_name = name;
     type.m_pCreate = create;
     type.m_pItems = nullptr;
 }
 
-/** XmlTree::FindNodeType @ 0x821A8268 | size: 0x80 — ignores case. */
-XmlNodeType* XmlTree::FindNodeType(const char* name) {
+/** xmlTree::FindNodeType @ 0x821A8268 | size: 0x80 — ignores case. */
+XmlNodeType* rage::xmlTree::FindNodeType(const char* name) {
     for (XmlNodeType& type : m_nodeTypes) {
         if (strcasecmp(name, type.m_name.m_pText) == 0) {
             return &type;
@@ -310,14 +310,14 @@ XmlNodeType* XmlTree::FindNodeType(const char* name) {
     return nullptr;
 }
 
-/** XmlTree::CreateStringNode @ 0x821A82E8 | size: 0x74 */
-xmlNode* XmlTree::CreateStringNode(xmlNode* parent, const char* name) {
+/** xmlTree::CreateStringNode @ 0x821A82E8 | size: 0x74 */
+xmlNode* rage::xmlTree::CreateStringNode(xmlNode* parent, const char* name) {
     (void)parent;
     return new xmlNodeString(name);
 }
 
-/** XmlTree::CreateNode @ 0x821A8360 | size: 0x78 */
-xmlNode* XmlTree::CreateNode(xmlNode* parent, const char* name) {
+/** xmlTree::CreateNode @ 0x821A8360 | size: 0x78 */
+xmlNode* rage::xmlTree::CreateNode(xmlNode* parent, const char* name) {
     if (const XmlNodeType* const type = FindNodeType(name)) {
         if (xmlNode* const node = type->m_pCreate(parent, this, name)) {
             return node;
@@ -326,13 +326,13 @@ xmlNode* XmlTree::CreateNode(xmlNode* parent, const char* name) {
     return CreateStringNode(parent, name);
 }
 
-/** XmlTree::Remove @ 0x821A83D8 | size: 0x8 */
-void XmlTree::Remove(xmlNode* node) {
+/** xmlTree::Remove @ 0x821A83D8 | size: 0x8 */
+void rage::xmlTree::Remove(xmlNode* node) {
     node->Unlink();
 }
 
-/** XmlTree::InsertAfter @ 0x821A83E0 | size: 0x6C */
-void XmlTree::InsertAfter(xmlNode* sibling, xmlNode* node) {
+/** xmlTree::InsertAfter @ 0x821A83E0 | size: 0x6C */
+void rage::xmlTree::InsertAfter(xmlNode* sibling, xmlNode* node) {
     Remove(node);
     if (sibling != node) {
         node->Unlink();
@@ -342,21 +342,21 @@ void XmlTree::InsertAfter(xmlNode* sibling, xmlNode* node) {
     }
 }
 
-/** XmlTree::InsertLast @ 0x821A8450 | size: 0x54 */
-void XmlTree::InsertLast(xmlNode* parent, xmlNode* node) {
+/** xmlTree::InsertLast @ 0x821A8450 | size: 0x54 */
+void rage::xmlTree::InsertLast(xmlNode* parent, xmlNode* node) {
     Remove(node);
     node->AppendTo(parent);
 }
 
-/** XmlTree::LoadInto @ 0x821A84A8 | size: 0x5C — adds the contents of a file as the first child. */
-xmlNode* XmlTree::LoadInto(xmlNode* parent, const char* name) {
+/** xmlTree::LoadInto @ 0x821A84A8 | size: 0x5C — adds the contents of a file as the first child. */
+xmlNode* rage::xmlTree::LoadInto(xmlNode* parent, const char* name) {
     xmlNode* const node = LoadFile(name, CreateNodeOfTree, this, 0, true);
     InsertFirst(parent, node);
     return node;
 }
 
-/** XmlTree::InsertFirst @ 0x821A8508 | size: 0x68 */
-void XmlTree::InsertFirst(xmlNode* parent, xmlNode* node) {
+/** xmlTree::InsertFirst @ 0x821A8508 | size: 0x68 */
+void rage::xmlTree::InsertFirst(xmlNode* parent, xmlNode* node) {
     Remove(node);
     if (parent != node) {
         node->Unlink();
@@ -366,7 +366,7 @@ void XmlTree::InsertFirst(xmlNode* parent, xmlNode* node) {
     }
 }
 
-/** XmlTree::GetNodeName @ 0x821A8570 | size: 0x18 */
-const char* XmlTree::GetNodeName(xmlNode* node) {
+/** xmlTree::GetNodeName @ 0x821A8570 | size: 0x18 */
+const char* rage::xmlTree::GetNodeName(xmlNode* node) {
     return node->GetName();
 }

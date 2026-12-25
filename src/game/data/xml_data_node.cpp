@@ -22,39 +22,39 @@ char s_valueText[kValueTextSize + 0x100];
 
 }  // namespace
 
-/** xmlDataNode::PreLoadProperties @ 0x821A88D0 | size: 0x10 */
-void xmlDataNode::PreLoadProperties() {
+/** xmlNodeStruct::PreLoadProperties @ 0x821A88D0 | size: 0x10 */
+void rage::xmlNodeStruct::PreLoadProperties() {
     RegisterFields();
 }
 
-/** xmlDataNode::PostLoadProperties @ 0x821A8988 | size: 0xB0 */
-void xmlDataNode::PostLoadProperties() {
+/** xmlNodeStruct::PostLoadProperties @ 0x821A8988 | size: 0xB0 */
+void rage::xmlNodeStruct::PostLoadProperties() {
     ClearSerializedFields();
 }
 
-/** xmlDataNode::PreSave @ 0x821A88E0 | size: 0xA4 */
-void xmlDataNode::PreSave() {
+/** xmlNodeStruct::PreSave @ 0x821A88E0 | size: 0xA4 */
+void rage::xmlNodeStruct::PreSave() {
     AlternateAllocatorScope alternateAllocator;
     RegisterFields();
 }
 
-/** xmlDataNode::PostSave @ 0x821A8988, the same code as PostLoadProperties */
-void xmlDataNode::PostSave() {
+/** xmlNodeStruct::PostSave @ 0x821A8988, the same code as PostLoadProperties */
+void rage::xmlNodeStruct::PostSave() {
     ClearSerializedFields();
 }
 
-/** xmlDataNode::GetNumProperties @ 0x821A9020 | size: 0x14 */
-int xmlDataNode::GetNumProperties() const {
+/** xmlNodeStruct::GetNumProperties @ 0x821A9020 | size: 0x14 */
+int rage::xmlNodeStruct::GetNumProperties() const {
     return g_serializedFields.m_count + 1;
 }
 
-/** xmlDataNode::GetPropertyName @ 0x821A9038 | size: 0x30 */
-const char* xmlDataNode::GetPropertyName(int index) const {
+/** xmlNodeStruct::GetPropertyName @ 0x821A9038 | size: 0x30 */
+const char* rage::xmlNodeStruct::GetPropertyName(int index) const {
     return index == 0 ? GetTypeName() : g_serializedFields.m_pEntries[index - 1].m_pName;
 }
 
-/** xmlDataNode::GetPropertyValue @ 0x821A9068 | size: 0xDC — valid until the next call. */
-const char* xmlDataNode::GetPropertyValue(int index) const {
+/** xmlNodeStruct::GetPropertyValue @ 0x821A9068 | size: 0xDC — valid until the next call. */
+const char* rage::xmlNodeStruct::GetPropertyValue(int index) const {
     if (index == 0) {
         return nullptr;
     }
@@ -68,8 +68,8 @@ const char* xmlDataNode::GetPropertyValue(int index) const {
     return s_valueText;
 }
 
-/** xmlDataNode::SetPropertyValue @ 0x821A9148 | size: 0x94 — unknown names are ignored. */
-void xmlDataNode::SetPropertyValue(const char* name, const char* value) {
+/** xmlNodeStruct::SetPropertyValue @ 0x821A9148 | size: 0x94 — unknown names are ignored. */
+void rage::xmlNodeStruct::SetPropertyValue(const char* name, const char* value) {
     for (int i = 0; i < g_serializedFields.m_count; ++i) {
         const SerializedField& field = g_serializedFields.m_pEntries[i];
         if (strcasecmp(field.m_pName, name) == 0) {
@@ -79,7 +79,7 @@ void xmlDataNode::SetPropertyValue(const char* name, const char* value) {
     }
 }
 
-/** xmlDataNode::IsType @ 0x821A8898 | size: 0x38 */
-bool xmlDataNode::IsType(uint32_t typeId) const {
+/** xmlNodeStruct::IsType @ 0x821A8898 | size: 0x38 */
+bool rage::xmlNodeStruct::IsType(uint32_t typeId) const {
     return typeId == TYPE_XML_NODE_BASE_A || typeId == TYPE_XML_NODE_BASE_B;
 }
