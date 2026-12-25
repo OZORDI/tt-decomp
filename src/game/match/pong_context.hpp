@@ -11,8 +11,8 @@
  *   rage::datBase > ctxContextSwitchable > ctxTransitionContext > ctxContext >
  *     pongContextBase
  *   rage::datBase > fsmState > shStateBase > pongStateBase
- * The intermediate classes of the contexts add nothing that could be told apart,
- * so that chain is one class here.
+ * ctxContext has the members of its two bases here: which of the three classes
+ * adds what cannot be told, since the binary has no table of any of them.
  */
 #pragma once
 
@@ -33,7 +33,8 @@ public:
     virtual void Update() = 0;      // [3]
 };
 
-class pongContextBase {
+/** What is updated and drawn while a screen is up. */
+class ctxContext {
 public:
     enum State {
         INACTIVE = 0,
@@ -43,7 +44,7 @@ public:
         LEAVING = 4,    // m_pLeaveTransition is running
     };
 
-    virtual ~pongContextBase() {}               // [0]
+    virtual ~ctxContext() {}                    // [0]
     virtual bool IsVisible() const;             // [1]  @ 0x82412DA0
     virtual void RequestState(int state);       // [2]  @ 0x82412DD0
     virtual bool ApplyRequestedState();         // [3]  @ 0x82412E50
@@ -76,6 +77,9 @@ public:
     contextTransition* m_pLeaveTransition = nullptr;    // +0x10
 };
 
+/** A context of this game. It adds no function to the table and no member. */
+class pongContextBase : public ctxContext {};
+
 /**
  * rage::atSingleton<ctxManager>, object at *0x8271A358  [vtable @ 0x8204EADC]
  *
@@ -97,17 +101,17 @@ public:
 
     struct Overlay {
         bool m_bVisible = false;            // +0x00
-        pongContextBase* m_pContext = nullptr;  // +0x04
+        ctxContext* m_pContext = nullptr;   // +0x04
     };
 
     Overlay m_overlays[kMaxOverlays];       // +0x04
     int32_t m_overlayCount = 0;             // +0x24
     int32_t m_capacity;                     // +0x28  of m_ppContexts
-    pongContextBase** m_ppContexts;         // +0x2C
+    ctxContext** m_ppContexts;              // +0x2C
     int32_t m_top = -1;                     // +0x30  index of the top context, -1 when empty
     int32_t m_pendingOperation = OPERATION_NONE;    // +0x34  carried out by the next update
-    pongContextBase* m_pPendingContext = nullptr;   // +0x38
-    pongContextBase* m_pLeavingContext = nullptr;   // +0x3C  its leave transition is running
+    ctxContext* m_pPendingContext = nullptr;    // +0x38
+    ctxContext* m_pLeavingContext = nullptr;    // +0x3C  its leave transition is running
 
     /** Carries out the pending operation and changes the states of the contexts. @ 0x8222AB48 */
     void Update();
@@ -121,7 +125,7 @@ public:
     void ShowContext(int index);            // @ 0x8222AD40
     void HideContext(int index);            // @ 0x8222ADB0
 
-    void Push(pongContextBase* context) {
+    void Push(ctxContext* context) {
         ++m_top;
         m_ppContexts[m_top] = context;
         ShowContext(m_top);
@@ -129,16 +133,16 @@ public:
     void Pop();                             // @ 0x8222AAF8
 
     // What the states do instead of Push and Pop.
-    void RequestPush(pongContextBase* context) {
+    void RequestPush(ctxContext* context) {
         m_pendingOperation = OPERATION_PUSH;
         m_pPendingContext = context;
     }
     void RequestPop() { m_pendingOperation = OPERATION_POP; }
 
-    void AddOverlay(pongContextBase* context);      // @ 0x8222AEE0  hidden at first
+    void AddOverlay(ctxContext* context);      // @ 0x8222AEE0  hidden at first
 
     // Expanded inline. Unknown overlays are ignored.
-    int FindOverlay(const pongContextBase* context) const {
+    int FindOverlay(const ctxContext* context) const {
         for (int i = 0; i < m_overlayCount; ++i) {
             if (m_overlays[i].m_pContext == context) {
                 return i;
@@ -146,11 +150,11 @@ public:
         }
         return -1;
     }
-    bool IsOverlayVisible(const pongContextBase* context) const {
+    bool IsOverlayVisible(const ctxContext* context) const {
         const int index = FindOverlay(context);
         return index >= 0 && m_overlays[index].m_bVisible;
     }
-    void SetOverlayVisible(const pongContextBase* context, bool visible) {
+    void SetOverlayVisible(const ctxContext* context, bool visible) {
         const int index = FindOverlay(context);
         if (index >= 0) {
             m_overlays[index].m_bVisible = visible;

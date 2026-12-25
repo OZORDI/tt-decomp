@@ -20,21 +20,21 @@ extern uint8_t g_messageSinkTargets[64];    // @ 0x825F3A68  message groups the 
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// pongContextBase
+// ctxContext
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongContextBase::IsVisible @ 0x82412DA0 */
-bool pongContextBase::IsVisible() const {
+/** ctxContext::IsVisible @ 0x82412DA0 */
+bool ctxContext::IsVisible() const {
     return m_state == ENTERING || m_state == SHOWN || m_state == LEAVING;
 }
 
 /**
- * pongContextBase::RequestState @ 0x82412DD0 | size: 0x80
+ * ctxContext::RequestState @ 0x82412DD0 | size: 0x80
  *
  * Showing or hiding a context that has a transition goes through ENTERING or
  * LEAVING first.
  */
-void pongContextBase::RequestState(int state) {
+void ctxContext::RequestState(int state) {
     if (state == m_state) {
         return;
     }
@@ -48,12 +48,12 @@ void pongContextBase::RequestState(int state) {
 }
 
 /**
- * pongContextBase::ApplyRequestedState @ 0x82412E50 | size: 0x148
+ * ctxContext::ApplyRequestedState @ 0x82412E50 | size: 0x148
  *
  * Moves on when a transition has finished, then switches to the requested
  * state. Returns false only when CanChangeState refuses.
  */
-bool pongContextBase::ApplyRequestedState() {
+bool ctxContext::ApplyRequestedState() {
     if (m_state == ENTERING && m_pEnterTransition != nullptr && m_pEnterTransition->IsFinished()) {
         m_requestedState = SHOWN;
     } else if (m_state == LEAVING && m_pLeaveTransition != nullptr && m_pLeaveTransition->IsFinished()) {
@@ -75,8 +75,8 @@ bool pongContextBase::ApplyRequestedState() {
     return true;
 }
 
-/** pongContextBase::Activate @ 0x82412C18 | size: 0x84 */
-bool pongContextBase::Activate(void* /*argument*/) {
+/** ctxContext::Activate @ 0x82412C18 | size: 0x84 */
+bool ctxContext::Activate(void* /*argument*/) {
     if (m_state != INACTIVE || !OnActivate()) {
         return false;
     }
@@ -84,8 +84,8 @@ bool pongContextBase::Activate(void* /*argument*/) {
     return true;
 }
 
-/** pongContextBase::Deactivate @ 0x82412CA0 | size: 0x7C */
-bool pongContextBase::Deactivate() {
+/** ctxContext::Deactivate @ 0x82412CA0 | size: 0x7C */
+bool ctxContext::Deactivate() {
     if (m_state != READY || !OnDeactivate()) {
         return false;
     }
@@ -94,8 +94,8 @@ bool pongContextBase::Deactivate() {
     return true;
 }
 
-/** pongContextBase::ResetToReady @ 0x82412F98 | size: 0x28 */
-void pongContextBase::ResetToReady() {
+/** ctxContext::ResetToReady @ 0x82412F98 | size: 0x28 */
+void ctxContext::ResetToReady() {
     m_requestedState = READY;
     m_state = READY;
     m_pEnterTransition = nullptr;
@@ -103,8 +103,8 @@ void pongContextBase::ResetToReady() {
     OnReset();
 }
 
-/** pongContextBase::Update @ 0x82412FC0 | size: 0xB4 */
-void pongContextBase::Update() {
+/** ctxContext::Update @ 0x82412FC0 | size: 0xB4 */
+void ctxContext::Update() {
     OnPreUpdate();
     if (m_state == ENTERING) {
         if (m_pEnterTransition != nullptr) {
@@ -119,20 +119,20 @@ void pongContextBase::Update() {
     OnPostUpdate();
 }
 
-/** pongContextBase::Draw @ 0x82412D20 | size: 0x10 */
-void pongContextBase::Draw() {
+/** ctxContext::Draw @ 0x82412D20 | size: 0x10 */
+void ctxContext::Draw() {
     OnDraw();
 }
 
-/** pongContextBase::DrawOverlay @ 0x82412D30 | size: 0x60 */
-void pongContextBase::DrawOverlay() {
+/** ctxContext::DrawOverlay @ 0x82412D30 | size: 0x60 */
+void ctxContext::DrawOverlay() {
     OnPreDrawOverlay();
     OnDrawOverlay();
     OnPostDrawOverlay();
 }
 
-/** pongContextBase::DrawDebug @ 0x82412D90 | size: 0x10 */
-void pongContextBase::DrawDebug() {
+/** ctxContext::DrawDebug @ 0x82412D90 | size: 0x10 */
+void ctxContext::DrawDebug() {
     OnDrawDebug();
 }
 
@@ -141,7 +141,7 @@ void pongContextBase::DrawDebug() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 ctxManager::ctxManager(int32_t capacity)
-    : m_capacity(capacity), m_ppContexts(new pongContextBase*[static_cast<size_t>(capacity)]) {}
+    : m_capacity(capacity), m_ppContexts(new ctxContext*[static_cast<size_t>(capacity)]) {}
 
 /** ctxManager::~ctxManager @ 0x82229FC0 | size: 0x7C — forgets the overlays; the list of contexts is not freed. */
 ctxManager::~ctxManager() {
@@ -153,12 +153,12 @@ ctxManager::~ctxManager() {
 
 /** ctxManager::Update @ 0x8222AB48 | size: 0x1F8 */
 void ctxManager::Update() {
-    if (m_pLeavingContext != nullptr && m_pLeavingContext->m_state == pongContextBase::READY) {
+    if (m_pLeavingContext != nullptr && m_pLeavingContext->m_state == ctxContext::READY) {
         m_pLeavingContext = nullptr;
     }
 
     if (m_pendingOperation != OPERATION_NONE) {
-        pongContextBase* oldContext = nullptr;
+        ctxContext* oldContext = nullptr;
         switch (m_pendingOperation) {
         case OPERATION_REPLACE:
             oldContext = m_ppContexts[m_top];
@@ -176,7 +176,7 @@ void ctxManager::Update() {
             m_ppContexts[m_top] = nullptr;
             --m_top;
             if (m_top > -1) {
-                m_ppContexts[m_top]->RequestState(pongContextBase::SHOWN);
+                m_ppContexts[m_top]->RequestState(ctxContext::SHOWN);
             }
             break;
         default:
@@ -184,11 +184,11 @@ void ctxManager::Update() {
             break;
         }
         if (m_pPendingContext != nullptr) {
-            m_pPendingContext->RequestState(pongContextBase::SHOWN);
+            m_pPendingContext->RequestState(ctxContext::SHOWN);
         }
         if (oldContext != nullptr) {
-            oldContext->RequestState(pongContextBase::READY);
-            if (oldContext->m_requestedState != pongContextBase::LEAVING) {
+            oldContext->RequestState(ctxContext::READY);
+            if (oldContext->m_requestedState != ctxContext::LEAVING) {
                 oldContext->ApplyRequestedState();
             } else if (m_pLeavingContext == nullptr) {
                 m_pLeavingContext = oldContext;
@@ -202,7 +202,7 @@ void ctxManager::Update() {
         m_ppContexts[i]->ApplyRequestedState();
     }
     if (m_pLeavingContext != nullptr) {
-        if (m_pLeavingContext->m_state == pongContextBase::READY) {
+        if (m_pLeavingContext->m_state == ctxContext::READY) {
             m_pLeavingContext = nullptr;
         } else {
             m_pLeavingContext->ApplyRequestedState();
@@ -255,7 +255,7 @@ void ctxManager::DrawOverlays() {
 }
 
 /** ctxManager::AddOverlay @ 0x8222AEE0 | size: 0x68 */
-void ctxManager::AddOverlay(pongContextBase* context) {
+void ctxManager::AddOverlay(ctxContext* context) {
     if (FindOverlay(context) >= 0) {
         return;
     }
@@ -268,7 +268,7 @@ void ctxManager::AddOverlay(pongContextBase* context) {
 void ctxManager::ShowContext(int index) {
     contextTransition* const transition = m_ppContexts[index]->m_pEnterTransition;
     m_ppContexts[index]->m_pEnterTransition = nullptr;
-    m_ppContexts[index]->RequestState(pongContextBase::SHOWN);
+    m_ppContexts[index]->RequestState(ctxContext::SHOWN);
     m_ppContexts[index]->ApplyRequestedState();
     m_ppContexts[index]->m_pEnterTransition = transition;
 }
@@ -277,7 +277,7 @@ void ctxManager::ShowContext(int index) {
 void ctxManager::HideContext(int index) {
     contextTransition* const transition = m_ppContexts[index]->m_pLeaveTransition;
     m_ppContexts[index]->m_pLeaveTransition = nullptr;
-    m_ppContexts[index]->RequestState(pongContextBase::READY);
+    m_ppContexts[index]->RequestState(ctxContext::READY);
     m_ppContexts[index]->ApplyRequestedState();
     m_ppContexts[index]->m_pLeaveTransition = transition;
 }
