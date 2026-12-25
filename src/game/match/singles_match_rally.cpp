@@ -355,12 +355,17 @@ void gmLogicSinglesMatch::stateHitNetServe::OnMessage(const pongMessage* message
     }
 }
 
+/** The event target of the player who receives the serve. Asks for player 1, where OtherPlayer asks for player 0. */
+static int TargetOfReceiver() {
+    return 1 << (GetScore()->m_hitter == 1 ? 0 : 1);
+}
+
 /** gmLogicSinglesMatch::stateLet::onEnterState @ 0x82108928 | size: 0xD8 */
 void gmLogicSinglesMatch::stateLet::onEnterState(int /*previousState*/) {
     constexpr float kDelay = 3.0f;              // a writable global @ 0x825C2EA0
     stateBase::onEnterState(0);
     g_isLet = true;
-    Send(msgGame::kServeLet, 1 << OtherPlayer(GetScore()->m_hitter));
+    Send(msgGame::kServeLet, TargetOfReceiver());
     g_postPointDelay = kDelay;
     SetNextState(GetClient() != nullptr ? kPointScoringSync : kPostPoint);
 }
@@ -520,7 +525,7 @@ void gmLogicSinglesMatch::stateAwaitServeReturnHit::OnMessage(const pongMessage*
 
 /** gmLogicSinglesMatch::stateAwaitServeReturnHit::AnnouncePoint @ 0x821092C8 | size: 0x40 */
 void gmLogicSinglesMatch::stateAwaitServeReturnHit::AnnouncePoint() {
-    Send(msgGame::kServeAce, (1 << OtherPlayer(GetScore()->m_hitter)) | kEventSendNow);
+    Send(msgGame::kServeAce, TargetOfReceiver() | kEventSendNow);
 }
 
 /** The same code in the original as for stateAwaitServeReturnHit. */

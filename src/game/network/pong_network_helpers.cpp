@@ -1,17 +1,8 @@
 /**
- * pong_network_helpers.cpp — small functions of other classes
+ * pong_network_helpers.cpp — the set of bits with a time
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "game/network/pong_network_helpers.hpp"
-
-#include <algorithm>
-#include <cstring>
-
-namespace pongnet_misc {
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Bit set, byte arrays, surfaces
-// ─────────────────────────────────────────────────────────────────────────────
 
 /** @ 0x821D6D08 | size: 0x84 — called by 0x821D75B0 and the SwingStartedMessage constructor */
 TimedBitSet::TimedBitSet() {
@@ -41,27 +32,3 @@ void TimedBitSet::SetFromByte(uint8_t bits) {
         m_pWords[bit >> 5] = (m_pWords[bit >> 5] & ~mask) | (isSet ? mask : 0u);
     }
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Menu and Flash code
-// ─────────────────────────────────────────────────────────────────────────────
-
-/** NamedEntryTable::Find @ 0x822F97B8 | size: 0x80 — called by 0x822F65D0 and 0x822F8750 */
-NamedEntryTable::Entry* NamedEntryTable::Find(const char* name) {
-    for (int i = 0; i < m_count; ++i) {
-        if (std::strcmp(name, m_entries[i].m_name) == 0) {
-            return &m_entries[i];
-        }
-    }
-    return nullptr;
-}
-
-/** @ 0x82329E68 | size: 0x28 — no direct call; where it is used is not known */
-int CompareNumbers(const NumberedEntry* a, const NumberedEntry* b) {
-    if (a->m_number == b->m_number) {
-        return 0;
-    }
-    return a->m_number < b->m_number ? -1 : 1;
-}
-
-} // namespace pongnet_misc

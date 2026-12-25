@@ -129,14 +129,14 @@ void swfCMD_PlaceObject2ClipEvent::Execute(swfINSTANCE* instance) {
         child->m_name = m_name;
     }
     child->SetEventHandlers(m_eventFlags, m_pHandlers, m_handlerCount);
-    child->FireEvent(swfINSTANCE::kEventLoad);
+    child->FireEvent(swfINSTANCE::kEventLoad, "CLIP_LOAD");
 }
 
 /** swfCMD_PlaceObject2ClipEvent::ExecuteStopped @ 0x824084B0 | size: 0x88 */
 void swfCMD_PlaceObject2ClipEvent::ExecuteStopped(swfINSTANCE* instance) {
     if (swfINSTANCE* const child = instance->FindChild(m_depth)) {
         child->SetEventHandlers(m_eventFlags, m_pHandlers, m_handlerCount);
-        child->FireEvent(swfINSTANCE::kEventEnterFrame);
+        child->FireEvent(swfINSTANCE::kEventEnterFrame, "CLIP_FRAME");
     }
 }
 

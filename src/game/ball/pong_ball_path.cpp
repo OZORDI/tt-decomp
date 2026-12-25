@@ -568,7 +568,7 @@ void ballPredict_FindSecondBounce(int32_t /*unused*/) {
  * Marks a ball that comes down to the table's height close to the table and
  * can still be hit there.
  */
-void ballPredict_FindShortBall(int32_t /*unused*/, pongnet_misc::TimedBitSet* outcome, int32_t first) {
+void ballPredict_FindShortBall(int32_t /*unused*/, TimedBitSet* outcome, int32_t first) {
     const auto& ring   = CorrectedPath()->m_queue.m_ring;
     const float height = TableDims()->m_surfaceY + BallRadius();
     int32_t i = first;

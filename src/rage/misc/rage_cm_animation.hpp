@@ -11,35 +11,35 @@
 namespace rage {
 
 /** cmAnimCamPosition — position of the camera; ports: animation, time. vtable @ 0x8203816C */
-class cmAnimCamPosition : public cmNaryOperator<2> {
+class cmAnimCamPosition : public cmBinaryOperator {
 public:
     void EvaluateVector(cmVec4* pOut) override;             // [2]  @ 0x82184FB0
     void RegisterPorts() override;                          // [16] @ 0x82184C50
 };
 
 /** cmAnimCamOrientation — angles of the camera; ports: animation, time. vtable @ 0x820381C4 */
-class cmAnimCamOrientation : public cmNaryOperator<2> {
+class cmAnimCamOrientation : public cmBinaryOperator {
 public:
     void EvaluateVector(cmVec4* pOut) override;             // [2]  @ 0x82185058
     void RegisterPorts() override;                          // [16] @ 0x82184C50
 };
 
 /** cmAnimCamFov — vertical field of view in radians; ports: animation, time. vtable @ 0x8203821C */
-class cmAnimCamFov : public cmNaryOperator<2> {
+class cmAnimCamFov : public cmBinaryOperator {
 public:
     void EvaluateFloat(float* pOut) override;               // [4]  @ 0x82185140
     void RegisterPorts() override;                          // [16] @ 0x82184C98
 };
 
 /** cmAnimCamFStop — aperture of the camera; ports: animation, time. vtable @ 0x82038274 */
-class cmAnimCamFStop : public cmNaryOperator<2> {
+class cmAnimCamFStop : public cmBinaryOperator {
 public:
     void EvaluateFloat(float* pOut) override;               // [4]  @ 0x82185218
     void RegisterPorts() override;                          // [16] @ 0x82184C98
 };
 
 /** cmAnimDuration — length of the animation in seconds. vtable @ 0x820382CC */
-class cmAnimDuration : public cmNaryOperator<1> {
+class cmAnimDuration : public cmUnaryOperator {
 public:
     void EvaluateFloat(float* pOut) override;               // [4]  @ 0x821852C8
     void RegisterPorts() override;                          // [16] @ 0x82184CD8

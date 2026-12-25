@@ -16,6 +16,15 @@ void BitSet::Resize(int bitCount) {
     m_pWords = new uint32_t[m_wordCount]();
 }
 
+/** BitSet::BitSet @ 0x82126998 | size: 0x94 */
+BitSet::BitSet(const BitSet& other) : m_wordCount(other.m_wordCount) {
+    m_pWords = new uint32_t[other.m_wordCount];
+    m_bitCount = other.m_bitCount;
+    for (int i = 0; i < m_wordCount; ++i) {
+        m_pWords[i] = other.m_pWords[i];
+    }
+}
+
 /** BitSet::operator= @ 0x82126A30 | size: 0x5C */
 BitSet& BitSet::operator=(const BitSet& other) {
     if (this != &other) {
@@ -30,7 +39,7 @@ BitSet& BitSet::operator=(const BitSet& other) {
     return *this;
 }
 
-/** BitSet_Copy @ 0x82126998 | size: 0x94 */
+/** BitSet_Copy @ 0x82126998 | size: 0x94. The copy constructor of BitSet for the other layout. */
 void BitSet_Copy(BitSetLayout* set, const BitSetLayout* from) {
     set->m_wordCount = from->m_wordCount;
     set->m_pWords = phHeap_Allocate(from->m_wordCount * sizeof(uint32_t));
