@@ -47,6 +47,7 @@ class Resource:
             raise ValueError(f"the header says {self.size} bytes, the file has {len(self.data)}")
         self.links = {}
         self.regions, self.problems, self.outside, self.blobs = {}, Counter(), Counter(), []
+        self.examples = {}                              # {problem: address of the first one}
         self._queue = []
         self._flat = {}
         self.add(self.base + 0x20, ["class", root], 1, "file")
@@ -67,7 +68,11 @@ class Resource:
             if kind != "texture":
                 mark(address, size)
                 continue
-            t = Texture(texture_words(o))
+            try:
+                t = Texture(texture_words(o))
+            except ValueError as e:
+                self.problems[f"texture at 0x{o['at']:08X}: {e}"] += 1
+                continue
             for level, face, at, w, h, x, y in t.console():
                 if level <= t.packed_level:
                     mark(at, (w * h * t.block + 4095) // 4096 * 4096)
@@ -168,8 +173,11 @@ class Resource:
             to = kind[1]
             self.links[address] = target
             if to is None:
-                if target:
+                if target and rules.POINTERS.get(user.rpartition(".")[0], {}).get(user.rpartition(".")[2], "").startswith("none"):
+                    self.links[address] = 0
+                elif target:
                     self.problems[f"{user} is a pointer to nothing known"] += 1
+                    self.examples.setdefault(f"{user} is a pointer to nothing known", address)
             elif to[0] == "function":
                 pass
             elif to[0] == "base" and to[2] == 1 and to[1] in ("int", "uint"):
@@ -179,6 +187,9 @@ class Resource:
             elif target:
                 self.problems[f"{user}: no rule for {describe(kind)}"] += 1
                 self.add(target, to if to[0] == "base" else self._lowest(to), 1, user)
+        elif kind[0] == "address":
+            self.links[address] = target = self.value(address, BASES["u32"])
+            self.add(target, kind[1], 1, user)
         elif kind[0] == "array":
             size = self.layouts.size(kind[1])
             if kind[1][0] != "base":
@@ -211,7 +222,8 @@ class Resource:
             elif rule is None:
                 if kind[0] == "base" and re.match(r"m_p[A-Z]", field) and kind[2] == 4 and self.value(address + offset, kind):
                     self.problems[f"{user}: an address without a rule"] += 1
-                if field.startswith("(unnamed") or (kind[0] == "class" and self.layouts.classes.get(kind[1], {}).get("union")):
+                if field.startswith("(unnamed") or (kind[0] == "class" and self.layouts.classes.get(kind[1], {}).get("union")
+                                                        and not self.plain(kind)):
                     self.problems[f"{user}: a union without a rule"] += 1
                 else:
                     self.inside(address + offset, kind, user)
@@ -234,6 +246,12 @@ class Resource:
                 self.follow(self.value(address + offset, kind), rule, numbers, user)
             elif kind[0] == "base" or kind == ["class", "rage::phClothArray"]:
                 self.links[address + offset] = 0
+
+    def plain(self, kind):
+        """True without pointers in it: such a union needs no rule, its members are numbers of the same size."""
+        if kind[0] == "class":
+            return all(self.plain(m["type"]) for m in self.layouts.classes[kind[1]]["members"])
+        return kind[0] == "base" and kind[2] == 4 or kind[0] == "array" and self.plain(kind[1])
 
     def vertices(self, drawable, lod, model, geometry):
         """Number of vertices of a part of a drawable."""
@@ -259,9 +277,13 @@ def texture_words(o):
 def parse(rule, numbers):
     if rule == "text":
         return TEXT, 1
-    m = re.fullmatch(r"([\w:<> *]+?)(\*?)(?:\[(.*)\])?", rule)
-    name, star, count = m.groups()
-    kind = BASES.get(name) or ["class", name]
+    m = re.fullmatch(r"(@?)([\w:<> *]+?)(\*?)(?:\[(.*)\])?", rule)
+    address, name, star, count = m.groups()
+    kind = BASES.get(name) or (TEXT if name == "text" else ["class", name])
+    if name == "none":
+        kind = ["pointer", None, 4]
+    if address:
+        kind = ["address", kind]
     if star:
         kind = ["pointer", kind, 4]
     return kind, int(eval(count, {}, numbers)) if count else 1
@@ -338,7 +360,10 @@ def main():
         for kind, address, size, o in r.blobs:
             blobs[kind] += 1
             if kind == "texture":
-                t = Texture(texture_words(o))
+                try:
+                    t = Texture(texture_words(o))
+                except ValueError:
+                    continue                                    # unknown() reports it
                 shapes[f"{NAMES.get(t.format, t.format)} {t.width}x{t.height}{' cube' if t.faces == 6 else ''}"] += 1
         unknown = r.unknown()
         print(f"{name}: version 0x{r.version:X}, {r.size} bytes; {dict(blobs)}; {sum(n for _, n in unknown)} bytes in "
@@ -349,7 +374,8 @@ def main():
             before = [g for g in r.sorted if g.address < address][-1:]
             print(f"  UNKNOWN 0x{address:08X} {size:8} {r.data[address - r.base:address - r.base + 24].hex()} after {before}")
         for text, n in r.problems.most_common(40):
-            print(f"  PROBLEM {n:6} {text}")
+            at = r.examples.get(text)
+            print(f"  PROBLEM {n:6} {text}" + (f", 0x{r.value(at, BASES['u32']):08X}" if at else ""))
         for text, n in r.outside.most_common(20):
             print(f"  OUTSIDE {n:6} {text}")
         break

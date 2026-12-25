@@ -205,6 +205,8 @@ class Layouts:
             return self.size(kind[1]) * kind[2]
         if kind[0] == "class":
             return self.classes[kind[1]]["size"]
+        if kind[0] == "address":                        # a pointer in an integer
+            return 4
         raise ValueError(kind)
 
     def reach(self, name, done=None):
@@ -265,6 +267,10 @@ def describe(kind):
         return kind[1] + str(kind[2] * 8)
     if kind[0] == "pointer":
         return describe(kind[1]) + "*"
+    if kind[0] == "address":
+        return "@" + describe(kind[1])
+    if kind[0] == "text":
+        return "text"
     if kind[0] == "array":
         return "%s[%d]" % (describe(kind[1]), kind[2])
     return kind[1] if kind[0] == "class" else "function"

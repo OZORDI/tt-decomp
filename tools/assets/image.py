@@ -112,6 +112,8 @@ class Image:
             plain.append((a, b, kind[2], 1))
         elif kind[0] in ("pointer", "function"):
             pointers.append((a, b, 8))
+        elif kind[0] == "address":
+            pointers.append((a, b, 4))
         elif kind[0] == "array":
             if kind[1][0] == "base":
                 plain.append((a, b, kind[1][2], kind[2]))
