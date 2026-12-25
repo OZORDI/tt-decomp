@@ -120,7 +120,7 @@ pongSkelLookAtDriver::pongSkelLookAtDriver(const rage::ResourceMap& map) {
 }
 
 bool pongSkelLookAtDriver::HasAllBones() const {
-    return m_bones[BONE_1] != nullptr && m_bones[BONE_NECK] != nullptr && m_bones[BONE_HEAD] != nullptr &&
+    return m_bones[BONE_BELOW_NECK] != nullptr && m_bones[BONE_NECK] != nullptr && m_bones[BONE_HEAD] != nullptr &&
            m_bones[BONE_EYE_A] != nullptr && m_bones[BONE_EYE_B] != nullptr;
 }
 
@@ -262,7 +262,7 @@ void LookAtMotion::UpdateState(LookAtTarget* target) {
         case STATE_FOLLOW:
             m_state = STATE_HOLD;
             break;
-        case STATE_UNK2:
+        case STATE_REST_ONCE:
             if (target->m_isNew) {
                 target->m_isNew = false;
             }
@@ -299,7 +299,7 @@ void LookAtHead::UpdateState() {
     } else if (motion == LookAtMotion::STATE_START) {
         m_state = STATE_START;
     } else if (m_state == STATE_START) {
-        m_state = motion == LookAtMotion::STATE_UNK2 ? STATE_REST : STATE_FOLLOW;
+        m_state = motion == LookAtMotion::STATE_REST_ONCE ? STATE_REST : STATE_FOLLOW;
     } else if (m_state == STATE_HOLD && motion == LookAtMotion::STATE_FADING_OUT) {
         m_state = STATE_FADED_OUT;
     }
@@ -400,9 +400,9 @@ void LookAtHead::Update(const LookAtTarget* target) {
     spine.m_target.m_flags |= rage::crIKTarget::kHasPosition;
 
     rage::crIKBodyHumanoid* const body = m_driver->m_ikBody;
-    body->m_head.m_unk14 = m_driver->m_headUnk14;
+    body->m_head.m_unk14 = m_driver->m_headReserved;
     body->m_head.m_maxSpeed = m_driver->m_headMaxSpeed;
-    body->m_spine.m_unk14 = m_driver->m_spineUnk14;
+    body->m_spine.m_unk14 = m_driver->m_spineReserved;
     body->m_spine.m_maxSpeed = m_driver->m_spineMaxSpeed;
 
     head.m_solver->m_hasLimits = true;

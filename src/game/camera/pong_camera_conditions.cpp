@@ -21,8 +21,8 @@ extern int32_t  g_cameraOnceTimerState;   // @ 0x826064C0 — 2 disables the onc
 extern int32_t  g_cameraHitCount;         // @ 0x826064C4 — paddle hits since the last transition
 extern float    g_cameraBallSpeedScale;   // @ 0x826064C8 — divisor for the ball's z travel
 extern uint8_t  g_swapNearFar;            // @ 0x826064CC — swaps the near/far sides
-extern uint8_t  g_cameraSideFlag0;        // @ 0x826064CD
-extern uint8_t  g_cameraSideFlag1;        // @ 0x826064CE
+extern uint8_t  g_isPreviousCameraRequested;        // @ 0x826064CD
+extern uint8_t  g_isNextCameraRequested;        // @ 0x826064CE
 extern uint32_t g_cameraShotMasks;        // @ 0x826064D0
 extern float    g_cameraBallPosPrev[4];   // @ 0x82619AD0
 extern float    g_cameraBallPos[4];       // @ 0x82619AE0
@@ -949,12 +949,12 @@ bool MatchWindowPopFlyB(EventQuery* query, gdTimeline* timeline, float, float) {
 
 // @ 0x821F3700 — Registered without a name.
 bool MatchSideFlagA(EventQuery*, gdTimeline*, float, float) {
-    return (g_swapNearFar != 0 ? g_cameraSideFlag1 : g_cameraSideFlag0) != 0;
+    return (g_swapNearFar != 0 ? g_isNextCameraRequested : g_isPreviousCameraRequested) != 0;
 }
 
 // @ 0x821F3740 — Registered without a name.
 bool MatchSideFlagB(EventQuery*, gdTimeline*, float, float) {
-    return (g_swapNearFar != 0 ? g_cameraSideFlag0 : g_cameraSideFlag1) != 0;
+    return (g_swapNearFar != 0 ? g_isPreviousCameraRequested : g_isNextCameraRequested) != 0;
 }
 
 // @ 0x821F6BE8

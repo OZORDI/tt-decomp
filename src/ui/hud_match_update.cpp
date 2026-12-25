@@ -22,8 +22,8 @@ using rage::swfCONTEXT;
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
-extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
-extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
+extern uint8_t g_isPreviousCameraRequested;           // @ 0x826064CD
+extern uint8_t g_isNextCameraRequested;           // @ 0x826064CE
 
 namespace {
 
@@ -388,9 +388,9 @@ void hudHUD::UpdateReplayControls() {
     const float pressure = static_cast<float>(static_cast<uint8_t>(speed.m_flip ^ speed.m_current)) * (1.0f / 255.0f);
     GetReplay()->m_targetSpeed = 1.0f - std::min(std::max(pressure, 0.0f), 1.0f) * kSlowdown;
     if (IsPressed(controller, BUTTON_REPLAY_NEXT_CAMERA)) {
-        g_cameraSideFlag1 = 1;
+        g_isNextCameraRequested = 1;
     } else if (IsPressed(controller, BUTTON_REPLAY_PREVIOUS_CAMERA)) {
-        g_cameraSideFlag0 = 1;
+        g_isPreviousCameraRequested = 1;
     }
 }
 

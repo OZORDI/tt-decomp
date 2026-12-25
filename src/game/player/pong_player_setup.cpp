@@ -42,7 +42,7 @@ using namespace pongGuest;
 struct pongCreature;
 
 extern void*    g_pCameraMgr;              // @ 0x8260641C
-extern float    g_unk825C8104;             // @ 0x825C8104
+extern float    g_reservedMaximum;             // @ 0x825C8104
 extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern void*    g_messageSinks[256];       // @ 0x825F3868
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
@@ -336,7 +336,7 @@ void pongPlayer_RemoveFromLevel(pongPlayer* player) {
 
 /** pongPlayer_Reset @ 0x8218BEE0 | size: 0x7AC (was pongPlayer_BEE0_g). Back to how a player is before a point. */
 void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
-    g_unk825C8104 = -3.40282347e+38f;
+    g_reservedMaximum = -3.40282347e+38f;
     if (isFullReset) {
         player->m_isRemote = -1;
         player->m_networkIndex = -1;

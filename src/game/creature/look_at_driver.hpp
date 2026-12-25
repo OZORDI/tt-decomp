@@ -103,7 +103,7 @@ struct LookAtEyes {
     enum State : int32_t {
         STATE_START     = 0,
         STATE_FOLLOW    = 1,
-        STATE_UNK2      = 2,
+        STATE_RESERVED  = 2,  // never set
         STATE_HOLD      = 3,  // keeps the last rotation
         STATE_FADED_OUT = 4,
         STATE_REST      = 5,  // follows the animation
@@ -123,7 +123,7 @@ struct LookAtHead {
     enum State : int32_t {
         STATE_START     = 0,
         STATE_FOLLOW    = 1,
-        STATE_UNK2      = 2,
+        STATE_RESERVED  = 2,  // never set
         STATE_HOLD      = 3,
         STATE_FADED_OUT = 4,
         STATE_REST      = 5,  // follows the animation
@@ -140,7 +140,7 @@ struct LookAtMotion {
     enum State : int32_t {
         STATE_START      = 0,
         STATE_FOLLOW     = 1,
-        STATE_UNK2       = 2,
+        STATE_REST_ONCE  = 2,  // the head rests, the next frame follows; nothing sets it
         STATE_HOLD       = 3,
         STATE_STOP       = 4,
         STATE_FADING_OUT = 5,
@@ -158,7 +158,7 @@ struct LookAtMotion {
 
 /** Vtable @ 0x820287FC. */
 struct pongSkelLookAtDriver : pongLookAtDriver {
-    enum Bone { BONE_1 = 1, BONE_NECK = 2, BONE_HEAD = 3, BONE_EYE_A = 8, BONE_EYE_B = 9, BONE_COUNT = 10 };
+    enum Bone { BONE_BELOW_NECK = 1, BONE_NECK = 2, BONE_HEAD = 3, BONE_EYE_A = 8, BONE_EYE_B = 9, BONE_COUNT = 10 };
 
     /** For a driver that was loaded as a resource; part of 0x820C9D98. */
     explicit pongSkelLookAtDriver(const rage::ResourceMap& map);
@@ -183,22 +183,22 @@ struct pongSkelLookAtDriver : pongLookAtDriver {
 
     rage::crIKSolverSet*    m_ikSolvers;  // +0x18  those of the creature
     rage::crIKBodyHumanoid* m_ikBody;     // +0x1C  the same
-    uint32_t        m_unk20;           // +0x20
+    uint32_t        m_reservedAfterBody;  // +0x20  not used, purpose unknown
     float           m_maxHeadAngle;    // +0x24
     float           m_maxEyeAngle;     // +0x28
     float           m_fadeSpeed;       // +0x2C
-    float           m_headUnk14;       // +0x30  written to the head and the spine of the body, like the speeds
+    float           m_headReserved;    // +0x30  written to the head of the body like the speed, but nothing reads it there
     float           m_headMaxSpeed;    // +0x34
     float           m_headWeight;      // +0x38  how far the solver of the head is used
-    float           m_spineUnk14;      // +0x3C
+    float           m_spineReserved;   // +0x3C  the same for the spine
     float           m_spineMaxSpeed;   // +0x40
-    uint32_t        m_unk44;           // +0x44
+    uint32_t        m_reservedAfterSpeeds;  // +0x44  not used, purpose unknown
     bool            m_isStartRequested;  // +0x48
     bool            m_isStopRequested;   // +0x49
     LookAtMotion*   m_motion;          // +0x4C
     AnimSkeleton*   m_skeleton;        // +0x50
     AnimBone*       m_bones[BONE_COUNT];  // +0x54  Bone
-    uint32_t        m_unk7C;           // +0x7C
+    uint32_t        m_padding;         // +0x7C
     phMat44         m_localMatrices[BONE_COUNT];  // +0x80
     phMat44         m_worldMatrices[BONE_COUNT];  // +0x300
 };
@@ -280,11 +280,11 @@ struct pongBlendLookAtDriver : pongLookAtDriver {
     LookAtAim             m_bodyAim;          // +0x80
     LookAtAim             m_eyeAimA;          // +0x88
     LookAtAim             m_eyeAimB;          // +0x90
-    uint8_t               m_pad98[0x10];      // +0x98
-    bool                  m_unkA8;            // +0xA8  only ever cleared
-    uint8_t               m_padA9[0x1F];      // +0xA9
-    bool                  m_unkC8;            // +0xC8  only ever cleared
-    uint8_t               m_padC9[0x17];      // +0xC9
+    uint8_t               m_reservedAfterAims[0x10];  // +0x98  not used, purpose unknown
+    bool                  m_reservedFlagA;    // +0xA8  only cleared, purpose unknown
+    uint8_t               m_reservedAfterFlagA[0x1F];  // +0xA9
+    bool                  m_reservedFlagB;    // +0xC8  only cleared, purpose unknown
+    uint8_t               m_reservedAfterFlagB[0x17];  // +0xC9
     float                 m_upright;        // +0xE0  1: poses for upright, 0: for crouched; exchanged at 0.5
     float                 m_uprightTarget;  // +0xE4
     bool                  m_isStopping;       // +0xE8
@@ -296,7 +296,7 @@ struct pongBlendLookAtDriver : pongLookAtDriver {
     float                 m_faceSpeed;        // +0x130
     float                 m_faceScale;        // +0x134
     float                 m_restPitch;        // +0x138
-    uint32_t              m_unk13C;           // +0x13C
+    uint32_t              m_reservedAfterPitch;  // +0x13C  not used, purpose unknown
     float                 m_bendY;            // +0x140
     float                 m_bendZ;            // +0x144
 };
