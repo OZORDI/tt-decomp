@@ -83,7 +83,7 @@ static constexpr float kFloorX = 1.75f;            // @ 0x825CA4A0  of the textu
 static constexpr float kFloorZ = 2.0f;             // @ 0x825CA4A4
 
 static pongPlayer* GetPlayer(int player) {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(player));
+    return plrPlayerMgr::GetPlayer(player);
 }
 
 static const FXLConstant* AsConstants(const void* pVectors) {
@@ -580,7 +580,7 @@ void pongShadowMap::DrawCasters(int set, bool drawsFirst, bool drawsSecond, bool
         }
         phUpdateObject& creature = *GetPlayer(player)->m_creature;
         creature.DrawShadow(set == 0, 1.0f);
-        const pongPaddle* const pPaddle = static_cast<const pongPaddle*>(GetPlayer(player)->m_pPaddle);
+        const pongPaddle* const pPaddle = GetPlayer(player)->m_pPaddle;
         pongGetGraphicsManager()->DrawWithOverrideShader(*pPaddle->m_pDrawable, pPaddle->m_frameMatrices[g_phFrameCounter],
                                                          false);
     }
