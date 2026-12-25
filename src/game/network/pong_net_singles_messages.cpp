@@ -337,7 +337,7 @@ bool SinglesNetworkClient::OnStateSyncRequest(int connection, netBitBuffer& buff
 
 /** Part of OnMessage */
 void SinglesNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
-    if (pongnet::IsLoopInState8(false)) {
+    if (pongnet::IsGameLoading(false)) {
         pongnet::RefuseDataRequest(*this, connection);
         return;
     }
@@ -445,7 +445,7 @@ void SinglesNetworkClient::UsePendingEmote() {
     if (m_spectators.m_count != 0) {
         SendReplayScore(*m_pPendingEmote);
     }
-    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEventSendNow);
     m_pPendingEmote->ReturnToPool();
     m_pPendingEmote = nullptr;
 }
@@ -505,7 +505,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
             pongnet::RemoveOneSpectator();
         }
     } else if (m_pGameLogic != nullptr) {
-        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, pongnet::kEvent80);
+        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, pongnet::kEventToEveryone);
         ResetPeerConnection(false, true, true);
     }
 }

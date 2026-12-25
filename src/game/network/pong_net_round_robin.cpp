@@ -170,9 +170,9 @@ void PongNetRoundRobinCoordinator::AnnounceWinner() {
     rage_DebugLog("**** Round Robin Winner = %d %s ****", winner,
                   g_pLiveManager->IsKnownPlayer(kMatchSession, winner) ? g_pLiveManager->GetSessionGamer(kMatchSession, winner)->GetName()
                                                        : "Nobody (tie)!!!");
-    PostEvent(msgNet::kTourneyFinished, kEvent80, winner);
+    PostEvent(msgNet::kTourneyFinished, kEventToEveryone, winner);
     if (winner == GetOwnIndex()) {
-        PostEvent(msgGame::kTourneyWinner, kEvent80);
+        PostEvent(msgGame::kTourneyWinner, kEventToEveryone);
     }
 }
 
@@ -318,7 +318,7 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
 
         StartNextMatch(!m_isNextSenderHost);
         rage_DebugLog("Sending kTourneyNextMatchReady");
-        PostEvent(msgNet::kTourneyNextMatchReady, kEvent80);
+        PostEvent(msgNet::kTourneyNextMatchReady, kEventToEveryone);
     }
     m_nextOpponent = -1;
     m_isNextSenderHost = false;
@@ -486,7 +486,7 @@ void PongNetRoundRobinCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
     if (IsMatchOver()) {
         rage_DebugLog("opponent quit -- but not signalling forfeit because match already ended");
     } else {
-        PostEvent(msgNet::kOpponentForfeit, kEvent80);
+        PostEvent(msgNet::kOpponentForfeit, kEventToEveryone);
     }
 }
 
@@ -496,7 +496,7 @@ void PongNetRoundRobinCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     if (GetTournamentMatch(gamer) != GetTournamentMatch(GetLocalGamer())) {
         rage_DebugLog("player:\"%s\" quit -- but not from match we're spectating", gamer->GetName());
     } else if (!IsMatchOver()) {
-        PostEvent(msgNet::kOpponentForfeitSpectatorMode, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
+        PostEvent(msgNet::kOpponentForfeitSpectatorMode, SendNowUnlessLoading(), static_cast<int32_t>(FindGamerConnection(gamer)));
     }
     m_pData->SetForfeited(GetGamerValue(gamer, kSpectatorIndex));
     m_pData->UpdateRanks();
@@ -600,6 +600,29 @@ bool PongNetRoundRobinCoordinator::CanWriteStats() const {
     return true;
 }
 
+/** The same checks as CanWriteStats, with messages of their own. */
+bool PongNetRoundRobinCoordinator::CanWriteQuitterStats() const {
+    Gamer* local = GetLocalGamer();
+    if (local == nullptr) {
+        rage_DebugLog("WriteStatsQuitter - done, stats not written because local user doesn't exist!!!");
+        return false;
+    }
+    if (!g_pLiveManager->IsRankedMatch()) {
+        rage_DebugLog("WriteStatsQuitter - done, stats not written because it's not a Ranked Match, or local player "
+                      "already quit (loozer)!");
+        return false;
+    }
+    if (!GetSession(kMatchSession)->HasMember(local->GetId())) {
+        rage_DebugLog("WriteStatsQuitter - done, stats not written because you're not part of this session!");
+        return false;
+    }
+    if (!static_cast<const rage::rlGamer*>(local)->IsOnline()) {
+        rage_DebugLog("WriteStatsQuitter -- done, local user is offline, can't end or write stats");
+        return false;
+    }
+    return true;
+}
+
 /** PongNetRoundRobinCoordinator::WriteFourPlayerWin @ 0x823A0C68 | size: 0x310 */
 void PongNetRoundRobinCoordinator::WriteFourPlayerWin(Gamer* gamer) {
     TournamentStatsFor<live::kTournamentYearWins4> year;
@@ -679,7 +702,7 @@ void PongNetRoundRobinCoordinator::WriteStats() {
 /** PongNetRoundRobinCoordinator::WriteQuitterStats @ 0x823A1868 | size: 0x630 */
 void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
     rage_DebugLog("WriteStatsQuitter - someone quit, write their stats");
-    if (!CanWriteStats()) {
+    if (!CanWriteQuitterStats()) {
         return;
     }
     Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, player);

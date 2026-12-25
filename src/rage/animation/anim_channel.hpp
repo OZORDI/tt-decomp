@@ -55,7 +55,7 @@ struct AnimChannel {
     explicit AnimChannel(Type type) : m_type(type) {}
     AnimChannel(const AnimChannel&) = default;
     /** For the subclasses: the fields keep the values that were loaded. */
-    explicit AnimChannel(const rage::ResourceMap&) : m_unk04(m_unk04), m_type(m_type), m_unk06(m_unk06) {}
+    explicit AnimChannel(const rage::ResourceMap&) : m_reservedBeforeType(m_reservedBeforeType), m_type(m_type), m_reservedAfterType(m_reservedAfterType) {}
     AnimChannel& operator=(const AnimChannel&) = delete;
 
     virtual ~AnimChannel() = default;                            // [0]  @ 0x82244040
@@ -85,9 +85,9 @@ struct AnimChannel {
     virtual int GetSize() const { return 0; }                    // [13]
     virtual void Serialize(AnimArchive& /*archive*/) {}          // [14]
 
-    uint8_t  m_unk04;  // +0x04  neither these nor the type are part of a file
+    uint8_t  m_reservedBeforeType;  // +0x04  neither these nor the type are part of a file
     uint8_t  m_type;   // +0x05  Type; 0 in resources
-    uint16_t m_unk06;  // +0x06
+    uint16_t m_reservedAfterType;  // +0x06
 };
 
 /** One value per key frame: the common part of the raw channels. */
@@ -96,7 +96,7 @@ struct AnimChannelRaw : AnimChannel {
     explicit AnimChannelRaw(Type type) : AnimChannel(type) {}
     AnimChannelRaw(const AnimChannelRaw&) = default;
     explicit AnimChannelRaw(const rage::ResourceMap& map) : AnimChannel(map), m_values(map) {
-        m_unk04 = 0;
+        m_reservedBeforeType = 0;
         m_type = 0;
     }
 
@@ -227,7 +227,7 @@ struct AnimCurveSegment {
 
     uint16_t m_lastFrame = 0;           // +0x00
     uint8_t  m_degree = 0;              // +0x02
-    uint8_t  m_unk03 = 0;               // +0x03
+    uint8_t  m_reservedAfterDegree = 0;  // +0x03  copied, but not in files; purpose unknown
     float*   m_coefficients = nullptr;  // +0x04  m_degree + 1, the highest power first
 };
 
@@ -266,7 +266,7 @@ struct AnimChannelQuantizeFloat : AnimChannel {
     AnimChannelQuantizeFloat(const AnimChannelQuantizeFloat&) = default;
     explicit AnimChannelQuantizeFloat(const rage::ResourceMap& map)
         : AnimChannel(map), m_values(map), m_scale(m_scale), m_offset(m_offset) {
-        m_unk04 = 0;
+        m_reservedBeforeType = 0;
         m_type = 0;
     }
 

@@ -263,7 +263,7 @@ void SwingStartedMessage::Use() {
             contactTime = pongnet::GetGameTime() + 1.0f;
         }
     }
-    pongnet::PostEvent(msgNet::kStartCharging, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kStartCharging, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEventSendNow);
     if (m_hasPredictionBits) {
         TimedBitSet_Copy(PredictedFlags(), &m_predictionBits);
     }
@@ -282,5 +282,5 @@ void SwingStartedMessage::Use() {
     if (remotePlayer->IsActive()) {
         remotePlayer->StartSwing(position, secondPosition);
     }
-    pongnet::PostEvent(msgNet::kRemoteStartSwing, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kRemoteStartSwing, pongnet::kEventSendNow);
 }

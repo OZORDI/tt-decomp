@@ -101,7 +101,7 @@ void PongNetGameModeCoordinator::Clear() {
 bool PongNetGameModeCoordinator::SetState(int state) {
     m_sessionEvents.Bind<PongNetGameModeCoordinator, &PongNetGameModeCoordinator::OnSessionEvent>(this);
 
-    const int index = state == kState3 ? kSpectatorSession : kMatchSession;
+    const int index = state == kSpectator ? kSpectatorSession : kMatchSession;
     m_sessions[index].m_state = SessionEntry::kStateSet;
     m_sessions[index].m_isListening = true;
     GetSession(index)->AddHandler(&m_sessionEvents);
@@ -290,14 +290,14 @@ void PongNetGameModeCoordinator::OnSessionEvent(rage::snSession* session, rage::
     int32_t& state = m_sessions[index].m_state;
     switch (code) {
     case rage::kSnJoined:
-        state = SessionEntry::kNotified6;
+        state = SessionEntry::kJoined;
         break;
     case rage::kSnLeft:
         state = SessionEntry::kNone;
         break;
     case rage::kSnCreateFailed:
     case rage::kSnJoinFailed:
-        state = SessionEntry::kNotified1Or7;
+        state = SessionEntry::kFailed;
         break;
     default:
         break;
@@ -332,8 +332,8 @@ void PongNetGameModeCoordinator::StartNextMatch(bool isHost) {
         gdGameData* const settings = GetMatchSettings();
         settings->SetCharacter(0, character, variation);
         SetGamerRole(gamer, kRolePlayer);
-        PostEvent(msgNet::kExitingSpectatorMode, kEvent40 | kEventPlayer0);
-        PostEvent(msgGame::kSetGameLogicType, kEvent40, 0);
+        PostEvent(msgNet::kExitingSpectatorMode, kEventSendNow | kEventPlayer0);
+        PostEvent(msgGame::kSetGameLogicType, kEventSendNow, 0);
         client = net->SetClient(PongNet::kSingles);
     } else if (net->m_clientIndex == PongNet::kNoClient) {
         client = net->SetClient(PongNet::kSingles);
