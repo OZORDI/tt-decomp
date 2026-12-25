@@ -386,10 +386,10 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
 void fxAmbientMgr::PrepareMatch() {
     if (m_pCrowd != nullptr) {
         m_pCrowd->ChooseSpectators();
-        m_pCrowd->m_pOrder30->Shuffle();
-        m_pCrowd->m_pOrder34->Shuffle();
+        m_pCrowd->m_pArchetypeOrder->Shuffle();
+        m_pCrowd->m_pUnusedOrder->Shuffle();
         for (int i = 0; i < m_pCrowd->m_archetypeCount; ++i) {
-            m_pCrowd->m_pArchetypes[i]->m_pGfx->m_slotList = m_pCrowd->m_pOrder30->Next();
+            m_pCrowd->m_pArchetypes[i]->m_pGfx->m_slotList = m_pCrowd->m_pArchetypeOrder->Next();
         }
     }
     if (m_pAmbients != nullptr) {
