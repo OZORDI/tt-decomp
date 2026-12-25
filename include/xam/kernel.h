@@ -184,9 +184,9 @@ void KeUnlockL2(void);                    /* @ 0x8258651C */
 
 /** 100 ns units since 1601. @ 0x825866BC */
 void KeQuerySystemTime(LARGE_INTEGER* CurrentTime);
-/** Ticks per second of the host's steady clock. @ 0x825865EC */
+/** 49,875,000 ticks per second, as on the console. @ 0x825865EC */
 uint64_t KeQueryPerformanceFrequency(void);
-/** The same clock. The console reads the CPU's time base register instead. */
+/** hostClock_ReadTimeBase. The console reads the register of the processor. */
 uint64_t KeQueryPerformanceCounter(void);
 
 /* ── Memory ──────────────────────────────────────────────────────────────── */

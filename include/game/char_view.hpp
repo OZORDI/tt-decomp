@@ -62,7 +62,7 @@ public:
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Camera height for one character, element CharSettings.  [vtable @ 0x820762F4] */
-struct charViewCharData : public xmlDataNode {
+struct charViewCharData : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2BC0;
 
     ~charViewCharData() override;                   // [0]  @ 0x821D05D8 (shared)
@@ -111,7 +111,7 @@ enum CharViewAxisIndex {
 };
 
 /** Element Settings.  [vtable @ 0x8207635C] */
-struct charViewData : public xmlDataNode {
+struct charViewData : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C2BC4;
 
     /** Heights of one character. */

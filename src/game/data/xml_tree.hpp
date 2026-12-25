@@ -1,5 +1,5 @@
 /**
- * xml_tree.hpp — the XML reader that fills xmlDataNode objects
+ * xml_tree.hpp — the XML reader that fills xmlNodeStruct objects
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #pragma once

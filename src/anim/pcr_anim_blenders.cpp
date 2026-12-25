@@ -22,6 +22,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 #include <cmath>
 #include <cstring>

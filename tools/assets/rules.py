@@ -28,7 +28,7 @@ POINTERS = {
     "lvlLevelPiece": {"m_pReservedAfterSkeleton": "none"},
     # sgPhysicalObject and what it has: 0x8227DB78 (phDemoObject), 0x82243DA0 (archetype)
     "sgPhysicalObject": {"m_pInstance": "rage::phInst", "m_pArchetype": "rage::phArchetype", "m_pObject": "phDemoObject"},
-    "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "grcTextureDictionary",
+    "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "rage::pgDictionary<rage::grcTexture>",
                      "m_pMatrixOverride": "none", "m_pCloth": "none", "m_pFrameMatrices": "phMat44[2]"},
     "rage::phInst": {"m_pArchetype": "rage::phArchetype"},
     "rage::phArchetype": {"m_pName": "text", "m_pBound": "rage::phBound"},
@@ -37,8 +37,8 @@ POINTERS = {
     "cvCurve<>": {"m_points": "=[m_pointCount]"},
     "cvCurveNurbs<>": {"m_knotSpans": "=[m_knotCount]", "m_knots": "=[m_knotCount]", "m_factors": "f32[m_knotCount - 7]"},   # 0x82230D38
     "rage::phBoundPolyhedron": {"m_pVertices": "phVec4[m_vertexCount]", "m_pWorldVertices": "phVec4[m_vertexCount]",
-                                "m_pPolygons": "phPolygonLayout[m_polygonCount]",
-                                "m_pWorldPolygons": "phPolygonLayout[m_polygonCount]",
+                                "m_pPolygons": "phPolygonLayout[m_NumPolygons]",
+                                "m_pWorldPolygons": "phPolygonLayout[m_NumPolygons]",
                                 "m_pListedPolygons": "none", "m_pListedVertices": "none"},
     "rage::phBoundGeometry": {"m_pMaterials": "u32[m_materialCount]"},
     "rage::phBoundGeomCullable": {"m_pTree": "phPolytree"},
@@ -48,16 +48,16 @@ POINTERS = {
     "phBoundRef": {"m_address": "rage::phBound"},
     "phPolytree": {"m_pRoot": "phPolytreeCell", "m_pBound": "rage::phBound", "m_pIndices": "u16[m_indexCount]"},
     # lvlTable 0x82243A68, with the net: 0x823D7E30, 0x823D87B8, 0x8233EDD0, 0x82339BC0, 0x8233A6D8
-    "lvlTable": {"m_instances": "u32[2]", "m_pCloths": "environmentClothLayout", "m_pSphereCollider": "rage::phCollider",
+    "lvlTable": {"m_instances": "u32[2]", "m_pCloths": "rage::environmentCloth", "m_pSphereCollider": "rage::phCollider",
                  "m_pSphereInstance": "rage::phInst", "m_pSphereBound": "rage::phBound", "m_pSphereArchetype": "rage::phArchetype"},
     "rage::phCollider": {"m_pInstance": "rage::phInst", "m_pSleep": "none", "m_pMaxPushInstance": "none",
                          "m_pLastMaxPushInstance": "none"},
-    "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rage::rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
-                               "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
+    "rage::environmentCloth": {"m_pVtable": "none", "m_pDrawable": "rage::rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
+                               "m_pBound": "rage::phBound", "m_pController": "rage::clothController",
                                "m_pInstance": "rage::phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
     "rage::phClothVerletInst": {"m_pReserved": "none"},
     "rage::phClothVerletBehavior": {"m_instances": "none", "m_colliders": "none"},      # 0x823D7FC8 clears both
-    "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rage::rmcDrawable",
+    "rage::clothController": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rage::rmcDrawable",
                               "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
                               "m_pVertexOfPoint": "i32[of(m_pCloth, 'rage::phVerletCloth')['m_startPositionCount']]",
                               "m_pPullOffsets": "phVec4[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
@@ -92,7 +92,7 @@ POINTERS = {
     # Shaders: 0x820F05F8, 0x820F6210, 0x820F3010
     "grcEffect": {"m_pEffect": "none", "m_pName": "none"},
     "rage::grmShader": {"m_pNext": "none"},
-    "grcTextureDictionary": {"m_pHashes": "u32[m_count]", "m_ppTextures": "rage::grcTexture*[m_textureCount]"},
+    "rage::pgDictionary<rage::grcTexture>": {"m_pHashes": "u32[m_count]", "m_ppEntries": "rage::grcTexture*[m_entryCount]"},
     "D3DResource": {"m_pParent": "none"},
     # Skeletons: 0x82248... AnimSkeleton(map), AnimSkeletonData(map)
     "AnimSkeleton": {"m_rootTransform": "f32[16]", "m_localBones": "AnimLocalBone[m_boneCount]",
@@ -109,7 +109,7 @@ POINTERS = {
                                "m_pReservedAtEnd": "text"},
     "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
     # The creature 0x820C8138 and its type 0x820C30F8
-    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragTypeLayout",
+    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragType",
                          "m_pSkeletonData": "crSkeletonData"},
     "pongCreature": {"m_skinMatrices": "f32[16 * of(m_skeleton, 'AnimSkeleton')['m_boneCount']]", "m_pReservedMemory": "LookAtWanderer",
                      "m_blendShapeController": "u8[4]", "m_pClothObjects": "none[m_clothObjectCapacity]"},
@@ -124,8 +124,8 @@ POINTERS = {
                 "m_maxDistances": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_pullFactors": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]"},
     # The breakable type 0x8211BD60, its children 0x82122EC8. The constructor empties the players of events.
-    "rage::fragInst": {"m_pType": "rage::fragTypeLayout", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
-    "rage::fragTypeLayout": {
+    "rage::fragInst": {"m_pType": "rage::fragType", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
+    "rage::fragType": {
         "m_pVtable": "none", "m_pName": "text", "m_pCommonDrawable": "rage::fragDrawable", "m_pWholeChild": "rage::fragTypeChild",
         "m_pGroupNames": "@text[m_groupCount]", "m_pGroups": "@rage::fragTypeGroupLayout[m_groupCount]",
         "m_pChildren": "@rage::fragTypeChild[m_childCount]", "m_pArchetype": "rage::phArchetype",

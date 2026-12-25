@@ -7,6 +7,7 @@
 
 #include "game/camera/inline_cinematics.hpp"
 #include "game/level/lvl_level_mgr.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/fiAssetManager.hpp"
@@ -114,7 +115,7 @@ bool gdLevelRegionalBias::IsType(uint32_t typeId) const {
 /** gdLevelRegionalBias::AddValues @ 0x821DA6B8 | size: 0x68 */
 void gdLevelRegionalBias::AddValues() {
     RegisterSerializedField(this, "CharacterName", &m_pCharacterName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "BiasRating", &m_biasRating, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "BiasRating", &m_biasRating, &g_intFieldType, 0);
 }
 
 /** gdLevelRegionalBias::GetTypeName @ 0x821DA620 | size: 0xC */
@@ -150,7 +151,7 @@ void gdLevelPieceData::PostLoadProperties() {
             }
         }
     }
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdLevelPieceData::IsType @ 0x821DA7A0 | size: 0x48 */
@@ -299,14 +300,14 @@ void gdLevelData::AddValues() {
     RegisterSerializedField(this, "CrowdBankName", &m_pCrowdBankName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "IntroMusic", &m_pIntroMusic, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ReverbLevel", &m_reverbLevel, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "Room", &m_room, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "RoomHF", &m_roomHF, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Room", &m_room, &g_intFieldType, 0);
+    RegisterSerializedField(this, "RoomHF", &m_roomHF, &g_intFieldType, 0);
     RegisterSerializedField(this, "RoomRolloffFactor", &m_roomRolloffFactor, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DecayTime", &m_decayTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DecayHFRatio", &m_decayHFRatio, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "Reflections", &m_reflections, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Reflections", &m_reflections, &g_intFieldType, 0);
     RegisterSerializedField(this, "ReflectionsDelay", &m_reflectionsDelay, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "Reverb", &m_reverb, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Reverb", &m_reverb, &g_intFieldType, 0);
     RegisterSerializedField(this, "ReverbDelay", &m_reverbDelay, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Diffusion", &m_diffusion, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Density", &m_density, &g_floatFieldType, 0);
@@ -314,17 +315,17 @@ void gdLevelData::AddValues() {
     RegisterSerializedField(this, "CalloutProbability", &m_calloutProbability, &g_floatFieldType, 0);
     RegisterSerializedField(this, "SpeechInnerRadius", &m_speechInnerRadius, &g_floatFieldType, 0);
     RegisterSerializedField(this, "SpeechOuterRadius", &m_speechOuterRadius, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "NoizSpecialSamples", &m_noizSpecialSamples, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "NoizSuperSamples", &m_noizSuperSamples, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "NoizSpecialSamples", &m_noizSpecialSamples, &g_intFieldType, 0);
+    RegisterSerializedField(this, "NoizSuperSamples", &m_noizSuperSamples, &g_intFieldType, 0);
     RegisterSerializedField(this, "FogColor", &m_fogColor, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "FogStartPos", &m_fogStartPos, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FogEndPos", &m_fogEndPos, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FogMaxColorDensity", &m_fogMaxColorDensity, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FogMaxDesatDensity", &m_fogMaxDesatDensity, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "FloorBlur", &m_floorBlur, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "FloorBlur", &m_floorBlur, &g_intFieldType, 0);
     RegisterSerializedField(this, "FloorFadeDist", &m_floorFadeDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FloorReflectionBrightness", &m_floorReflectionBrightness, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "TableBlur", &m_tableBlur, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "TableBlur", &m_tableBlur, &g_intFieldType, 0);
     RegisterSerializedField(this, "TableFadeDist", &m_tableFadeDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "TableReflectionBrightness", &m_tableReflectionBrightness, &g_floatFieldType, 0);
     RegisterSerializedField(this, "CrowdScaleFactor", &m_crowdScaleFactor, &g_floatFieldType, 0);
@@ -364,7 +365,7 @@ void gdLevelData::AddValues() {
     RegisterSerializedField(this, "PostRHO", &m_postRHO, &g_floatFieldType, 0);
     RegisterSerializedField(this, "PostContrast", &m_postContrast, &g_floatFieldType, 0);
     RegisterSerializedField(this, "PostDofParamters", &m_postDofParamters, &g_vector4FieldType, 0);
-    RegisterSerializedField(this, "PostChooseTechnique", &m_postChooseTechnique, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "PostChooseTechnique", &m_postChooseTechnique, &g_intFieldType, 0);
     RegisterSerializedField(this, "PostShowRenderTargets", &m_bPostShowRenderTargets, &g_boolFieldType, 0);
     RegisterSerializedField(this, "PostShowRenderTargets", &m_bAdaptsLuminance, &g_boolFieldType, 0);
     RegisterSerializedField(this, "PostChoose10bit", &m_bPostChoose10bit, &g_boolFieldType, 0);
@@ -376,7 +377,7 @@ void gdLevelData::PostLoadProperties() {
     SetUpLights();
     SetOnFireAmount(LIGHTS_NEAR_CHAR, 0.0f);
     SetOnFireAmount(LIGHTS_FAR_CHAR, 0.0f);
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdLevelData::SetOnFireAmount @ 0x821DBC38 | size: 0x88 */

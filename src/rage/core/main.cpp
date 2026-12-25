@@ -19,6 +19,7 @@
 #include "graphics/grc_setup.hpp"
 #include "platform/host_heap.h"
 #include "rage/archives.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/dirty_disc.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
@@ -42,7 +43,7 @@ extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
 extern uint32_t g_ringBufferSegmentCount;                   // @ 0x825EB9E4
 extern bool g_usesDoubleBuffer;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
-extern "C" int32_t g_dynamicBufferCount;                    // @ 0x825C9A6C
+extern "C" int32_t g_grmMemExportFrameCount;                // @ 0x825C9A6C
 extern "C" uint32_t g_prngState[2];                         // @ 0x825CA2C8  value, carry
 
 // Only main writes these four: nothing in the game reads them.
@@ -155,7 +156,7 @@ static int GameMain() {
     g_ringBufferSecondarySize = static_cast<uint32_t>(ringBufferMegabytes) << 20;
     g_ringBufferSegmentCount = static_cast<uint32_t>(ringBufferSegments);
     g_usesDoubleBuffer = !s_noDoubleBufferOption.IsSet();
-    g_dynamicBufferCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
+    g_grmMemExportFrameCount = s_singleBufferVertsOption.IsSet() ? 1 : 4;
 
     // A second heap for the shell. The host's heap has no limits, so there it is not made.
     sysMemSimpleAllocator heap;
@@ -186,8 +187,8 @@ static int GameMain() {
     }
     MountArchives(mainArchive);
 
-    g_pGameData = new gdGameData;
-    g_pMatchData = new MatchData;
+    g_pGameData = new atSingleton<gdGameData>;
+    g_pMatchData = new atSingleton<MatchData>;
     g_pGameData->CreateManagers();
 
     shShellParams params = {};
@@ -203,7 +204,7 @@ static int GameMain() {
     params.m_heap = HOST_HEAP_IS_UNLIMITED ? nullptr : &heap;
     params.m_reservedAfterHeap = 0x40;
     params.m_reservedAtEnd = 4;
-    g_pShell = new pongShell;
+    g_pShell = new atSingleton<pongShell>;
     g_pShell->Start(&params);
     g_isStarting = false;
     g_pShell->m_bUpdateEnabled = true;
