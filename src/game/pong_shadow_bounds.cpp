@@ -17,6 +17,9 @@
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_inst.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/math/cross_product.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -67,20 +70,20 @@ private:
     }
 };
 
+/** The unused fourth lane keeps the estimate, because the constants of the refinement are 0 there. */
 static cmVec4 Normalize(const cmVec4& v) {
-    const float length = std::sqrt(cmDot3(v, v));
-    return length != 0.0f ? v * (1.0f / length) : cmVec4();
+    const float squared = rage::DotProduct3(v, v);
+    const float scale = rage::RefinedInverseRoot(squared);
+    return {v.x * scale, v.y * scale, v.z * scale, v.w * rage::EstimatedInverseRoot(squared)};
 }
 
-static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
-}
-
+/** Takes the w of the point for 1. */
 static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
     const cmVec4* const rows = matrix.m_aRows;
-    return {point.x * rows[0].x + point.y * rows[1].x + point.z * rows[2].x + rows[3].x,
-            point.x * rows[0].y + point.y * rows[1].y + point.z * rows[2].y + rows[3].y,
-            point.x * rows[0].z + point.y * rows[1].z + point.z * rows[2].z + rows[3].z, 1.0f};
+    const cmVec4 place = {point.x, point.y, point.z, 1.0f};
+    return {rage::DotProduct4(place, cmVec4{rows[0].x, rows[1].x, rows[2].x, rows[3].x}),
+            rage::DotProduct4(place, cmVec4{rows[0].y, rows[1].y, rows[2].y, rows[3].y}),
+            rage::DotProduct4(place, cmVec4{rows[0].z, rows[1].z, rows[2].z, rows[3].z}), 1.0f};
 }
 
 static bool HasPlayer(const pongShadowMap& map, int player) {
@@ -347,8 +350,8 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
 
     cmVec4* const rows = caster.m_camera.m_aRows;
     rows[2] = Normalize(cmVec4() - direction);
-    rows[1] = Normalize(Cross(rows[2], up));
-    rows[0] = Cross(rows[2], rows[1]);
+    rows[1] = Normalize(rage::CrossProduct(rows[2], up));
+    rows[0] = rage::CrossProduct(rows[2], rows[1]);
     cmMatrix34 view;
     grcInvert(view, caster.m_camera);
 
