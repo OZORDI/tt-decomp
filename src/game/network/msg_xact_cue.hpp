@@ -479,6 +479,7 @@ struct Cue {
     Result PrepareVariation();                                  // @ 0x82456378
     Result PrepareVariables();                                  // @ 0x8244ED38
     void OnSoundDestroyed();                                    // @ 0x8244E138
+    void UpdateVolume();                                        // @ 0x8244E610
     bool UsesWaveBank(const WaveBank* bank);                    // @ 0x8244E148
     InstanceLimit* GetInstanceLimitData();                      // @ 0x8244F7B8
     void OnStopped();                                           // @ 0x8244E628

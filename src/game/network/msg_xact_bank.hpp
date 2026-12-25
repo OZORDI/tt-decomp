@@ -126,6 +126,7 @@ struct WaveEntry {
     uint32_t GetLoopEndSample() const;                    // @ 0x82451ED8
     uint32_t GetLoopSampleCount() const;           // @ 0x824520F0
     Result   GetLoops(struct WaveBuffer* buffer) const;   // @ 0x82451C40
+    void     GetStreamLoops(struct WaveLoop* loops, int32_t count) const;  // @ 0x82455C70
 };
 static_assert(sizeof(WaveEntry) == 0x28, "WaveEntry is read from wave bank files");
 
@@ -139,21 +140,21 @@ static_assert(sizeof(WaveReference) == 0x30, "WaveReference is overlaid on guest
 
 // ── WaveBank ────────────────────────────────────────────────────────────────
 
+struct WaveLoop {
+    uint32_t m_start;   // +0x00  as in WaveEntry
+    uint32_t m_length;  // +0x04  XMA: the end
+    uint8_t  m_subframeEnd;  // +0x08  XMA only
+    uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
+    uint8_t  m_padding[2];
+};
+
 // Memory for one wave, or one piece of a streamed wave. 0x8C bytes. The first
 // 0x58 bytes are handed to the audio renderer.
 struct WaveBuffer {
-    struct Loop {
-        uint32_t m_start;   // +0x00  as in WaveEntry
-        uint32_t m_length;  // +0x04  XMA: the end
-        uint8_t  m_subframeEnd;  // +0x08  XMA only
-        uint8_t  m_subframeSkip;  // +0x09  XMA only, 1 to 4
-        uint8_t  m_padding[2];
-    };
-
     uint32_t        m_pData;           // +0x00
     uint32_t        m_byteCount;       // +0x04
     uint32_t        m_loopCount;       // +0x08  the flag passed to Allocate
-    Loop            m_loops[6];        // +0x0C  one for PCM; XMA has more
+    WaveLoop        m_loops[6];        // +0x0C  one for PCM; XMA has more
     uint32_t        m_pContext;        // +0x54  address of m_pWaveInstance, the voice gives it back
     uint32_t        m_overlapped[2];   // +0x58  start of the OVERLAPPED of the read, which goes on to m_event
     uint32_t        m_fileOffset;      // +0x60
@@ -264,6 +265,8 @@ struct WaveInstanceBase {
     void PostNotification(NotificationType type);                  // @ 0x8244A6C8
     void SetVoice(struct Voice* voice);                            // @ 0x8244A4F8
     void CountLoop();                                              // @ 0x8244A380
+    void OnStreamEnded();                                          // @ 0x8244A3A0
+    void OnLooped();                                               // @ 0x8244A3C8
     Result FindStartSample(const WaveEntry* entry, int32_t startTime, uint32_t* startSample);  // @ 0x8244A7F8
     void SetVolume(float volume);                                  // @ 0x8244A3F0
     void SetReverbSend(float volume);                              // @ 0x8244A410
@@ -333,6 +336,14 @@ struct PacketContext {
     GuestPtr<int32_t>          m_pState;         // +0x04  set to 0 at the end of the packet; can be null
     int32_t                    m_isLast;         // +0x08
 };
+
+// What a voice reports about a packet, given by XAudio.
+struct PacketReport {
+    uint32_t                m_pVoice;    // +0x00
+    GuestPtr<PacketContext> m_pContext;  // +0x04
+};
+void OnPacketPlayed(const PacketReport* report);  // @ 0x82448A78
+void OnPacketLooped(const PacketReport* report);  // @ 0x824484A0
 
 // One wave that lies in memory as a whole.
 struct MemoryWaveInstance : WaveInstanceBase {
