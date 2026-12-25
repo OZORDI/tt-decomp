@@ -21,6 +21,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -69,13 +70,6 @@ float RandomSigned() {
 cmVec4 NormalizedCross(const cmVec4& a, const cmVec4& b) {
     const phVec4 normal = phNormalize3(phCross3({a.x, a.y, a.z, a.w}, {b.x, b.y, b.z, b.w}));
     return {normal.x, normal.y, normal.z, normal.w};
-}
-
-/** start + direction * distance, rounded once. */
-cmVec4 PointAlong(const cmVec4& start, const cmVec4& direction, float distance) {
-    const phVec4 point = phAddScaled({start.x, start.y, start.z, start.w},
-                                     {direction.x, direction.y, direction.z, direction.w}, distance);
-    return {point.x, point.y, point.z, point.w};
 }
 
 cameraMatrix44 MakeIdentity44() {
@@ -230,7 +224,7 @@ fxLightShaft::fxLightShaft() {
     // The original reads m_ortho of the settings here, but m_pTune is not set yet. Draw does this again.
     m_pTune = nullptr;
     const cmVec4& position = m_world.m_aRows[3];
-    m_projection.Set(position, PointAlong(position, m_world.m_aRows[2], 3.0f), cmVec4{}, 1.0f, 1.0f, kNearClip, kFarClip, false);
+    m_projection.Set(position, position + m_world.m_aRows[2] * 3.0f, cmVec4{}, 1.0f, 1.0f, kNearClip, kFarClip, false);
 
     m_pCookies[0] = g_pGrcTextureFactory->Create("fx/tex/fx_dot");
     m_pCookies[1] = g_pGrcTextureFactory->Create("fx/tex/fx_square");
@@ -353,7 +347,7 @@ void fxLightShaft::UpdateBounds() {
 /** fxLightShaft::SetMatrices @ 0x8237B7E0 | size: 0x698 */
 void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
     const cmVec4& position = m_world.m_aRows[3];
-    m_projection.Set(position, PointAlong(position, m_world.m_aRows[2], 3.0f), cmVec4{}, m_pTune->m_spotlightWidth,
+    m_projection.Set(position, position + m_world.m_aRows[2] * 3.0f, cmVec4{}, m_pTune->m_spotlightWidth,
                      m_pTune->m_spotlightHeight, kNearClip, kFarClip, m_pTune->m_ortho);
 
     // From -1 ... 1 to the coordinates of a texture.
@@ -423,7 +417,7 @@ void fxLightShaft::Draw() {
     m_world.m_aRows[2] = m_world.m_aRows[2] * -1.0f;
     m_world.m_aRows[0] = m_world.m_aRows[0] * -1.0f;
     const cmVec4& position = m_world.m_aRows[3];
-    m_projection.Set(position, PointAlong(position, m_world.m_aRows[2], 3.0f), cmVec4{}, m_pTune->m_spotlightWidth,
+    m_projection.Set(position, rage::AddScaled(position, m_world.m_aRows[2], 3.0f), cmVec4{}, m_pTune->m_spotlightWidth,
                      m_pTune->m_spotlightHeight, kNearClip, kFarClip, m_pTune->m_ortho);
     UpdateCorners();
     UpdateBounds();
