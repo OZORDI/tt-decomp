@@ -52,7 +52,7 @@ public:
     /** Function to call when a connection policy changes. It is called at once, too. @ 0x823D0EA8 */
     void SetOnPoliciesChanged(const netCallback& callback);
 
-    int32_t            m_unk08 = 0;                  // +0x008
+    int32_t            m_reservedAtStart = 0;  // +0x008  only cleared, purpose unknown
     netPoliciesDerived m_initialPolicies{"initial"};                    // +0x00C
     netPoliciesDerived m_loadingPolicies{"loading"};                    // +0x040
     netPoliciesDerived m_inGamePolicies{"inGame"};                      // +0x074

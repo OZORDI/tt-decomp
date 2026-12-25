@@ -98,7 +98,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
         }
     }
 
-    m_pMenuSongs = new randomOrder(g_pAudioTuning->m_numFeMusicBanks, true);
+    m_pMenuSongs = new aRandomizer(g_pAudioTuning->m_numFeMusicBanks, true);
     m_pMenuSongs->Shuffle();
     AddBanks();
     g_pAudioEffectManager->InitSounds();

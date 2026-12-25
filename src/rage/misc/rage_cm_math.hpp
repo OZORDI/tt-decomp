@@ -512,7 +512,7 @@ public:
 class cmDevArg : public cmBoolSource {
 public:
     const char* m_pName = nullptr;                          // +0x0C
-    uint32_t    m_unk10 = 0;                                // +0x10
+    uint32_t    m_reservedAfterName = 0;                    // +0x10  never read, purpose unknown
 
     void EvaluateBool(bool* pOut) override;                 // @ 0x8227ACE8 (was GetBool)
 };

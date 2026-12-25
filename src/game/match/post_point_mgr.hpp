@@ -36,7 +36,7 @@ struct postPointDecision {
 };
 
 /** postPointMgr — vtable @ 0x8203CEC4, at *0x8271A2FC. */
-class postPointMgr : public pongMessageSink {
+class postPointMgr : public msgMsgSink {
 public:
     void Process(const pongMessage* pMessage) override;    // [1]  @ 0x821D6AA8
 

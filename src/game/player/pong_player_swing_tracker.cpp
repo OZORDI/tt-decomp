@@ -15,13 +15,13 @@ using namespace pongGuest;
 extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
 
 /**
- * pongSwingTracker::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
+ * shotTarget::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
  *
  * Works out how far a shot at the current angle and side offset passes from
  * 45% of the table width, and keeps that distance, at most 0.5, as the margin.
  * An angle of zero leaves the margin alone.
  */
-void pongSwingTracker::UpdateTimingAdjustment() {
+void shotTarget::UpdateTimingAdjustment() {
     alignas(16) const vec3 target = ShotEntry(m_pOwner->m_inputSlotIdx)->GetTargetPosition(0);
 
     const float depth = TableDims()->m_extentZ * 0.9f;                      // @ 0x825C4930
@@ -39,7 +39,7 @@ void pongSwingTracker::UpdateTimingAdjustment() {
 }
 
 /**
- * pongSwingTracker::ProcessInputVector @ 0x821A0050 | size: 0x2A0
+ * shotTarget::ProcessInputVector @ 0x821A0050 | size: 0x2A0
  *
  * Stores the scaled input as offset B of the owner's shot entry, updates the
  * tracker position from it and converts X to the spin value of the entry,
@@ -50,7 +50,7 @@ void pongSwingTracker::UpdateTimingAdjustment() {
  * of the current input slot's entry is above 10, and is otherwise not positive
  * when +0x9C of the entry is 3. m_isOTTZone of the owner limits it to -4 and up.
  */
-void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float z, float /*unused1*/,
+void shotTarget::ProcessInputVector(uint8_t flags, float x, float y, float z, float /*unused1*/,
                                           float /*unused2*/) {
     pongBallHitData* entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float currentSlotValue = ShotEntry(g_currentInputSlot)->m_postHitSpeed;
@@ -97,16 +97,16 @@ void pongSwingTracker::ProcessInputVector(uint8_t flags, float x, float y, float
 }
 
 /**
- * pongSwingTracker::ResetTrackingState @ 0x8219FA40 | size: 0x74
+ * shotTarget::ResetTrackingState @ 0x8219FA40 | size: 0x74
  */
-void pongSwingTracker::ResetTrackingState() {
+void shotTarget::ResetTrackingState() {
     m_aimMoveY = g_kFloatZero;
     m_aimMoveX = g_kFloatZero;
     m_hasAimStart = 0;
     m_softShotMoveY = g_kFloatZero;
-    m_unk0056 = 0;
+    m_reservedBeforeGrids = 0;
     m_offsetX = g_kFloatZero;
-    m_unk0055 = 0;
+    m_reservedAfterAimStart = 0;
     m_offsetY = g_kFloatZero;
     m_marginX = g_kFloatZero;
     m_gridA.Clear();
@@ -115,28 +115,28 @@ void pongSwingTracker::ResetTrackingState() {
 }
 
 /**
- * pongSwingTracker::FinalizeServeSetup @ 0x8219F9C0 | size: 0x80
+ * shotTarget::FinalizeServeSetup @ 0x8219F9C0 | size: 0x80
  *
  * Passes the byte at +0x1580 to the owner's shot entry and resets the tracker.
  */
-void pongSwingTracker::FinalizeServeSetup() {
+void shotTarget::FinalizeServeSetup() {
     if (m_pOwner->m_inputSlotIdx != -1)
         ShotEntry(m_pOwner->m_inputSlotIdx)->Reset();
 
     ShotEntry(m_pOwner->m_inputSlotIdx)->m_bUseFixedTarget = m_bUseFixedTarget;
     m_pOwner->m_hasReachedBall = 0;
     ResetTrackingState();
-    m_unk1588 = 0;
+    m_reservedAfterStompEffect = 0;
     m_bUseFixedTarget = 1;
     StopVibration();
 }
 
 /**
- * pongSwingTracker::StopVibration @ 0x8219FCD8 | size: 0xF4
+ * shotTarget::StopVibration @ 0x8219FCD8 | size: 0xF4
  *
  * Ends the vibration of the controller of a person.
  */
-void pongSwingTracker::StopVibration() {
+void shotTarget::StopVibration() {
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN)
         return;

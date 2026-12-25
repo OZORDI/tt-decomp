@@ -28,6 +28,7 @@
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "game/match/event_targets.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
@@ -229,7 +230,7 @@ void pongCameraMgr::Update() {
     if (pShots->HasShotChanged()) {
         const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
-        PostGameMessage(msgGame::kShotChange, 0x40, 0, nullptr);
+        PostGameMessage(msgGame::kShotChange, kEventSendNow, 0, nullptr);
     }
 
     camBaseCS* const pCamera = m_pView->m_pCamera;

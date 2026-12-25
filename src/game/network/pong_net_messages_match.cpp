@@ -18,6 +18,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" {
 
@@ -25,8 +26,6 @@ extern gameLoop* g_pShell;                    // @ 0x825EAB30
 }
 
 using pongnet::PostEvent;
-using pongnet::kEventSendNow;
-using pongnet::kEventToEveryone;
 
 namespace {
 

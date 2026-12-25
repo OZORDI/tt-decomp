@@ -204,7 +204,7 @@ void SessionMessageRequester::Complete(Status status, int connection, netBitBuff
 uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerAddress* /*from*/,
                                                   int connection, netBitBuffer* buffer) {
     auto* requester = static_cast<SessionMessageRequester*>(object);
-    if (buffer->GetHeaderValue14() != static_cast<uint32_t>(requester->m_messageType)) {
+    if (buffer->GetMessageType() != static_cast<uint32_t>(requester->m_messageType)) {
         return rage::kMessageIgnored;
     }
     requester->Complete(kReceived, connection, buffer);

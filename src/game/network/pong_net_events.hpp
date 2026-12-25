@@ -16,7 +16,7 @@ struct pongGameEvent {
     static constexpr int kMaxArguments = 255;
 
     uint16_t m_id;                       // +0x00  bits 11..15 are the group
-    uint8_t  m_targets;                  // +0x02  see pongnet::EventTarget
+    uint8_t  m_targets;                  // +0x02  see EventTarget
     uint8_t  m_argumentCount;            // +0x03  in words
     uint32_t m_arguments[kMaxArguments]; // +0x04  only m_argumentCount of them exist
 
