@@ -198,7 +198,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
         if (isRemote) {
             const pongLocomotionController* const locomotion = creature->m_blender->m_locomotion;
             if (player->m_serveLockReason == 2 && locomotion->m_mode == 0
-                && locomotion->m_action == 3 && !remote->m_unk168) {
+                && locomotion->m_action == 3 && !remote->m_isServeResponseSuppressed) {
                 PostGameMessage(msgNet::kServeStartedResponse, MessageForPlayer(1, player) | 0x40, 0, nullptr);
             }
             return;
