@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. Voices as XAudio has them: source voices play packets, submix voices add what is sent to them,
- * the mastering voice is the output. A thread of the mixer decodes and mixes ahead of the output, which only copies.
+ * the mastering voice is the output. A thread decodes and mixes ahead of the output, which only copies.
  * All functions can be called in any thread. The game's own engine, XACT, runs above this.
  */
 #pragma once
@@ -39,7 +39,7 @@ constexpr uint32_t kMixerMaxOutputs = 4;
 
 /** Starts the output and the thread; does nothing if they run. */
 void mixer_Start();
-/** `update` is called about 190 times in a second by the thread of the mixer, outside of its lock. */
+/** `update` is called about 190 times in a second by a thread of its own, because it may wait for the game. */
 void mixer_SetUpdate(void (*update)(void* context), void* context);
 /** Returns when the function is not running and will not be called again. Not from a function that `update` may wait for. */
 void mixer_ClearUpdate();

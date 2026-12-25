@@ -282,12 +282,6 @@ void MixBlock() {
     }
 }
 
-void Update() {
-    Lock lock(s_mixer.m_updateMutex);
-    if (s_mixer.m_update != nullptr) {
-        s_mixer.m_update(s_mixer.m_updateContext);
-    }
-}
 
 /** In the thread of the output. */
 void FillOutput(void*, float* samples, uint32_t frameCount) {
@@ -315,11 +309,31 @@ void Pause(uint32_t microseconds) {
     nanosleep(&time, nullptr);
 }
 
-void* RunMixer(void*) {
+void SetThreadName([[maybe_unused]] const char* name) {
 #if defined(__APPLE__)
-    pthread_setname_np("sound mixer");
+    pthread_setname_np(name);
     pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
 #endif
+}
+
+/** The update waits for locks of the game, for example while a bank is loaded. The mixer must not wait for them. */
+void* RunUpdates(void*) {
+    constexpr uint32_t kUpdateMicroseconds = 5000;
+    SetThreadName("sound update");
+    for (;;) {
+        {
+            Lock lock(s_mixer.m_updateMutex);
+            if (s_mixer.m_update != nullptr) {
+                s_mixer.m_update(s_mixer.m_updateContext);
+            }
+        }
+        Pause(kUpdateMicroseconds);
+    }
+    return nullptr;
+}
+
+void* RunMixer(void*) {
+    SetThreadName("sound mixer");
     constexpr uint32_t kBlockMicroseconds = kBlockFrames * 1000000ull / kMixerSampleRate;
     timespec next;
     clock_gettime(CLOCK_MONOTONIC, &next);
@@ -342,7 +356,6 @@ void* RunMixer(void*) {
                 Pause(static_cast<uint32_t>(left));
             }
         }
-        Update();
         MixBlock();
         s_mixer.m_recorder.Write(s_masteringVoice.m_bus, kBlockFrames);
         if (s_mixer.m_hasOutput) {
@@ -406,9 +419,11 @@ void mixer_Start() {
     }
     s_mixer.m_recorder.Open();
     s_mixer.m_hasOutput = hostAudio_Open(HOST_AUDIO_GAME, kMixerSampleRate, kMixerChannels, FillOutput, nullptr);
-    pthread_t thread;
-    if (pthread_create(&thread, nullptr, RunMixer, nullptr) == 0) {
-        pthread_detach(thread);
+    for (void* (*const run)(void*) : {RunMixer, RunUpdates}) {
+        pthread_t thread;
+        if (pthread_create(&thread, nullptr, run, nullptr) == 0) {
+            pthread_detach(thread);
+        }
     }
 }
 
