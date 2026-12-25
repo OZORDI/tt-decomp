@@ -7,7 +7,7 @@
 
 #include "game/camera/pong_camera.hpp"
 #include "game/camera/replay_data.hpp"
-#include "game/match/match_clock.hpp"
+#include "game/match/match_timing.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/post_point_mgr.hpp"
 #include "game/pong_controls.hpp"
@@ -46,7 +46,6 @@ extern ActiveCamera* g_pActiveCamera;               // @ 0x8271A32C
 extern gdReplayMgr* g_pReplayMgr;                   // @ 0x8271A2EC
 extern gdShotDataMgr* g_pShotDataMgr;               // @ 0x8271A314
 extern gdLogicalClipDataMgr* g_pLogicalClipDataMgr; // @ 0x8271A380
-extern pongMatchClock* g_pongMatchTiming;           // @ 0x8271A2E8
 
 namespace {
 
@@ -82,7 +81,7 @@ void CreateAIDataMgr() {
 
 /** @ 0x821CA188 | size: 0x118 */
 void CreateMatchClock() {
-    g_pongMatchTiming = new pongMatchClock;
+    g_pongMatchTiming = new pongMatchTiming;
 }
 
 /** @ 0x821CA2A0 | size: 0xF0 */
@@ -145,7 +144,7 @@ void gdGameData::CreateManagers() {
     g_pUnlockMgr->m_data.AddRuleNodeTypes();
     g_pUnlockMgr->m_data.AddGroupNodeTypes();
     g_pPortraits->CreateBuffers();
-    g_pongMatchTiming->Reset();
+    g_pongMatchTiming->Clear();
     RegisterMessageSink(g_pTrainingSaveData);
     g_pReplayMgr->CreateThread();
 }
