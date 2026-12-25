@@ -41,7 +41,7 @@ bool audVoiceStream::ReclaimStopped() {
     audVoice* pVoice = pHead->m_pPrevious;
     while (pVoice != pHead) {
         audVoice* const pPrevious = pVoice->m_pPrevious;
-        if (pVoice->IsPlaying()) {
+        if (static_cast<audVoiceStream*>(pVoice)->audVoiceStream::IsPlaying()) {
             isAnyPlaying = true;
         } else {
             pVoice->Unlink();

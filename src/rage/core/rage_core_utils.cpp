@@ -13,17 +13,13 @@
 #include <string>
 #endif
 
+#include "platform/host_files.h"
 #include "platform/host_heap.h"
 #include "rage/debug_log.h"
 
 /** Zeroed memory from the host's heap. Not an original function. */
 extern "C" void* rage_malloc(size_t size) {
     return size != 0 ? hostHeap_AllocateZeroed(size, 0) : nullptr;
-}
-
-/** rage_Alloc @ 0x820DEC88, for the files that declare it with C++ linkage. Unlike the original it clears the memory. */
-void* rage_Alloc(unsigned int size) {
-    return rage_malloc(size);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -45,9 +41,9 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
         }
         va_list arguments;
         va_start(arguments, format);
-        std::vprintf(hostFormat.c_str(), arguments);
+        std::vfprintf(stderr, hostFormat.c_str(), arguments);
         va_end(arguments);
-        std::printf("\n");
+        std::fputc(0x0A, stderr);
     }
 #endif
 }
@@ -72,6 +68,7 @@ extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
 extern "C" int __crt_main_entry(int argc, char** argv);     // @ 0x820C0128, src/crt/entry.c
 
 int main(int argc, char** argv) {
+    argv[0] = const_cast<char*>(hostFiles_GetProgramName(argv[0]));
     return __crt_main_entry(argc, argv);
 }
 

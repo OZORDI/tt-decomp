@@ -26,6 +26,19 @@ enum {
 void* XMemAlloc(uint32_t size, uint32_t attributes);                    /* @ 0x820C01B8 */
 void XMemFree(void* memory, uint32_t attributes);                       /* @ 0x820C02D0 */
 
+/** What GlobalMemoryStatus tells. The console has no page file and gives no load: these fields are 0. */
+typedef struct MEMORYSTATUS {
+    uint32_t dwLength;           /* +0x00 */
+    uint32_t dwMemoryLoad;       /* +0x04 */
+    uint32_t dwTotalPhys;        /* +0x08 */
+    uint32_t dwAvailPhys;        /* +0x0C */
+    uint32_t dwTotalPageFile;    /* +0x10 */
+    uint32_t dwAvailPageFile;    /* +0x14 */
+    uint32_t dwTotalVirtual;     /* +0x18 */
+    uint32_t dwAvailVirtual;     /* +0x1C */
+} MEMORYSTATUS;
+void GlobalMemoryStatus(MEMORYSTATUS* status);                          /* @ 0x82566A48 */
+
 /* ── Events and semaphores. BOOL functions return 1, or 0 with the last error set. */
 /** CreateEvent and CreateSemaphore. Both return null on failure. The name may be null. */
 void* xam_CreateEvent(void* attributes, int manualReset, int initialState, const char* name); /* @ 0x82566C88 */

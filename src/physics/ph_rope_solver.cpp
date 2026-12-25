@@ -71,7 +71,7 @@ void Constrain(const phRopeVertex& vertex, phVec4* change, const phVec4& holdCha
         *change = phRotate(vertex.m_constraint, *change) + holdChange;
     } else if (vertex.m_isInContact) {
         const float outward = phDot3(vertex.m_normal, *change);
-        *change = phRotate(vertex.m_constraint, *change) + vertex.m_normal * Larger(contactChange, outward);
+        *change = phAddScaled(phRotate(vertex.m_constraint, *change), vertex.m_normal, Larger(contactChange, outward));
     }
 }
 
@@ -89,11 +89,11 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     const float invLength = 1.0f / length;
     const float ratio = invLength * edge.m_length;
     const float invLengthSq = invLength * invLength;
-    const phVec4 direction = phScale3(difference, 1.0f / distance);
+    const phVec4 direction = phDivide3(difference, distance);
     const phVec4 velocity = b.m_velocity - a.m_velocity;
     const float dampingForce = phDot3(velocity, direction) * rope.m_damping;
 
-    const phVec4 force = direction * dampingForce + direction * ((length - edge.m_length) * rope.m_stiffness);
+    const phVec4 force = phAddScaled(direction * ((length - edge.m_length) * rope.m_stiffness), direction, dampingForce);
     a.m_totalForce = a.m_totalForce + force;
     b.m_totalForce = b.m_totalForce - force;
 
@@ -109,8 +109,8 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     for (int i = 0; i < 3; i++) {
         phVec4 row = bend * -d[i];
         (&row.x)[i] -= stretchStiffness;
-        row = row - direction * (v[i] * dampingPerLength);
-        row = row + direction * (n[i] * (forcePerLength * 2.0f));
+        row = phSubtractScaled(row, direction, v[i] * dampingPerLength);
+        row = phAddScaled(row, direction, n[i] * (forcePerLength * 2.0f));
         (&row.x)[i] -= forcePerLength;
         springs.m_byMove[spring].row[i] = row;
         springs.m_byVelocity[spring].row[i] = direction * -(rope.m_damping * n[i]);
@@ -166,7 +166,7 @@ void ApplySprings(const phRope& rope, const phRopeSprings& springs) {
 void LimitSpeed(phVec4* velocity) {
     const float speedSq = phDot3(*velocity, *velocity);
     if (speedSq > 1.0f) {
-        *velocity = *velocity * (1.0f / sqrtf(speedSq));
+        *velocity = *velocity * (1.0f / phLengthFromSquare(speedSq));
     }
 }
 
@@ -230,8 +230,8 @@ bool phRopeVertex::AddContact(const phVec4* normal, float depth, const phVec4* v
 
 /** phRopeVertex::BeginIterations (phRope_2238_wrh) @ 0x82342238 | size: 0x108 — returns the next vertex */
 int32_t phRopeVertex::BeginIterations(const phVec4* gravity, float drag, float /* unused */) {
-    m_totalForce = *gravity * m_mass + m_outsideForce;
-    m_totalForce = m_totalForce - m_velocity * drag;
+    m_totalForce = phAddScaled(m_outsideForce, *gravity, m_mass);
+    m_totalForce = phSubtractScaled(m_totalForce, m_velocity, drag);
     m_force = kZero;
     if (m_isHeld) {
         m_holdVelocityPerIteration = m_holdVelocity * kPerIteration;
@@ -272,7 +272,7 @@ int32_t phRopeVertex::Advance(float timeStep, float drag) {
 
     const float distanceSq = phDot3(m_move, m_move);
     if (distanceSq > 0.0025000002f) {  // @ 0x82079F70, the square of kMaxMove
-        m_move = m_move * (kMaxMove / sqrtf(distanceSq));
+        m_move = m_move * (kMaxMove / phLengthFromSquare(distanceSq));
     }
     m_position = m_position + m_move;
     m_force = m_velocityChange * -drag;
@@ -290,7 +290,7 @@ void phRope::ShortenEdges() {
         phRopeVertex& b = m_pVertices[edge.m_vertex[1]];
         const phVec4 difference = b.m_position - a.m_position;
         const float distance = sqrtf(phDot3(difference, difference));
-        const phVec4 direction = phScale3(difference, 1.0f / distance);
+        const phVec4 direction = phDivide3(difference, distance);
         const float stretch = distance - edge.m_length;
         if (stretch > kMaxStretch) {
             float shareA = 0.5f;
@@ -302,8 +302,8 @@ void phRope::ShortenEdges() {
                 shareA = 1.0f;
                 shareB = 0.0f;
             }
-            a.m_position = direction * (shareA * stretch) + a.m_position;
-            b.m_position = direction * -(shareB * stretch) + b.m_position;
+            a.m_position = phAddScaled(a.m_position, direction, shareA * stretch);
+            b.m_position = phAddScaled(b.m_position, direction, -(shareB * stretch));
             LimitSpeed(&a.m_velocity);
             LimitSpeed(&b.m_velocity);
             StopChanges(&a);
@@ -335,7 +335,7 @@ bool phRope::FinishStep(int32_t* vertexCount) {
         vertex.m_isHeld = 0;
         if (vertex.m_isInContact) {
             const float outwardSpeed = phDot3(vertex.m_velocity, vertex.m_normal);
-            vertex.m_velocity = vertex.m_normal * (vertex.m_surfaceSpeed - outwardSpeed) + vertex.m_velocity;
+            vertex.m_velocity = phAddScaled(vertex.m_velocity, vertex.m_normal, vertex.m_surfaceSpeed - outwardSpeed);
             vertex.m_isInContact = 0;
         }
         index = vertex.m_next;

@@ -74,7 +74,7 @@ bool snArbMachine::SendRegisterRequest() {
     return true;
 }
 
-void snArbMachine::OnReply(const rlPeerAddress& from, bool isRegistered) {
+void snArbMachine::OnReply(const rlPeerDescriptor& from, bool isRegistered) {
     for (int i = 0; i < m_peerCount; ++i) {
         Peer& peer = m_peers[i];
         if (from.IsSameConsole(peer.m_address) && !peer.m_hasReplied) {
@@ -93,7 +93,7 @@ void snArbMachine::OnReply(const rlPeerAddress& from, bool isRegistered) {
 }
 
 /** snArbMachine::OnMessage @ 0x823F36D0 | size: 0x248, called by 0x823F3C80 */
-uint32_t snArbMachine::OnMessage(const rlPeerAddress& from, int /*connection*/, netBitBuffer& message) {
+uint32_t snArbMachine::OnMessage(const rlPeerDescriptor& from, int /*connection*/, netBitBuffer& message) {
     if (!IsMessage(message, g_snNetMsgArbRegisterReplyType) || !m_pSession->IsHost()) {
         return kMessageIgnored;
     }

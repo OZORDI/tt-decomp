@@ -822,8 +822,7 @@ void phContactGroups_BuildSweeps(phContactGroups* contacts, phContact* first, in
             row->m_target = Splat(-velocity);
             const float response = collider->GetDofResponse(limit);
             row->m_response = {response, response, response, 0.0f};  // the original leaves w undefined, here as below
-            const float inverse = -(1.0f / response);
-            row->m_invResponse = {inverse, inverse, inverse, 0.0f};
+            row->m_invResponse = kZero - phDivide3({1.0f, 1.0f, 1.0f, 0.0f}, response);
             row->m_dof = limit;
             row->m_pObject[0] = AddressOf(collider);
         }

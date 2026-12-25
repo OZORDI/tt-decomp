@@ -5,13 +5,22 @@ after loading; its address in the game is given. Members without an entry are po
 
     "T"            one object            "T[n]"     an array; n may use the members of the object
     "T*[n]"        an array of pointers  "text"     characters up to a zero
+    "=[n]"         an array of the member's own type
     "none"         set when the game runs; becomes null
+    "none[n]"      an array of pointers that are set when the game runs
+    "actions"      code of a Flash movie: a number of 16 bits and bytes, up to the end marker
+    "@T[n]"        an array of addresses as uint32_t, also with text for T
 
 The rule of a member that is itself an array header of the cloth code (phClothArray) says what the elements are, and that of
-an array of addresses what each of them leads to. of(address, class) gives the members of another object.
+an array of addresses what each of them leads to. of(address, class) gives the members of another object. For lists that end with
+a marker there are shape_words(address), shape_lines(address) and text_words(address).
+
+Templates have one entry with the name of the template and "<>".
 
 T is a class, or u8, u16, u32, i32, f32. Members that hold an address as uint32_t need an entry too.
 """
+
+import re
 
 POINTERS = {
     # lvlLevel 0x82241C00, lvlLevelPiece 0x82241B30
@@ -24,6 +33,9 @@ POINTERS = {
     "rage::phInst": {"m_pArchetype": "rage::phArchetype"},
     "rage::phArchetype": {"m_pName": "text", "m_pBound": "rage::phBound"},
     # Bounds: 0x822AFFD8, 0x82291310, 0x82290E50, 0x8229D5D0, 0x822A2668
+    "rage::atMap<>": {"m_buckets": "=[m_bucketCount]"},
+    "cvCurve<>": {"m_points": "=[m_pointCount]"},
+    "cvCurveNurbs<>": {"m_knotSpans": "=[m_knotCount]", "m_knots": "=[m_knotCount]", "m_factors": "f32[m_knotCount - 7]"},   # 0x82230D38
     "rage::phBoundPolyhedron": {"m_pVertices": "phVec4[m_vertexCount]", "m_pWorldVertices": "phVec4[m_vertexCount]",
                                 "m_pPolygons": "phPolygonLayout[m_polygonCount]",
                                 "m_pWorldPolygons": "phPolygonLayout[m_polygonCount]",
@@ -60,10 +72,10 @@ POINTERS = {
                             "m_pMotionOfPart": "i32[m_motionOfPartCount]", "m_collisionParts": "i32[m_count]",
                             "m_verticesOfPart": "rage::phClothArray[m_count]", "m_edgeRanges": "i32[m_count]"},
     "rage::phClothArray": {"m_pElements": "i32[m_count]"},              # in m_verticesOfPart
-    "rage::phClothPolygonMap": {"m_pCurrent": "u16[m_currentCount]", "m_pStart": "u32[m_startCount]", "m_unk10": "u32[m_unk14]"},
+    "rage::phClothPolygonMap": {"m_pCurrent": "u16[m_currentCount]", "m_pStart": "u32[m_startCount]", "m_pReservedArray": "u32[m_reservedCount]"},
     # rmcDrawable 0x8225CAC0, pongDrawable 0x82224AD8
     "rage::rmcDrawable": {"m_pBoneBuffers": "none", "m_pBoneMemory": "none", "m_pBoneMatrices": "none", "m_pPreviousBoneMatrices": "none"},
-    "pongDrawable": {"m_pBound": "rage::phBound"},
+    "pongDrawable": {"m_pBound": "rage::phBound", "m_pHairComb": "f32[4 * m_hairVertexCount]"},
     # 0x82228AF0
     "pongDrawable::Animation": {"m_pBones": "i32[m_boneCount]"},
     # grmModelGeom 0x820F1ED8. With more than one part there is a sphere for all and one for each.
@@ -87,15 +99,106 @@ POINTERS = {
                      "m_boneMatrices": "f32[16 * m_boneCount]", "m_poseSlots": "AnimSkeleton::PoseSlot[m_poseCount]"},
     "crSkeletonData": {"m_bones": "crBoneData[m_boneCount]", "m_parentIndices": "i32[m_boneCount]",
                          "m_jointFrames": "f32[16 * m_boneCount]", "m_boneIds": "AnimBoneId[m_boneIdCount]"},
+    "AnimSkeleton::PoseSlot": {"m_matrices": "f32[16 * m_count]"},
+    # The player 0x82198BA0 and what only he has
+    "pongPlayer": {"m_pAccessories": "fxBoneSpringAnim*[m_accessoryCount]"},
+    "aiShotMemory": {"m_ai": "none"},
+    "fxReticleTexture": {"m_pColor": "f32[4]"},                                                       # 0x823851A8
+    "fxReticleGrid": {"m_pFrameColor": "u32", "m_pSelectedTileColor": "u32", "m_pDefaultTileColor": "u32"},     # 0x82385340
+    "fxBoneSpringAnimSpring": {"m_pReservedAfterCollider": "rage::phInst", "m_pReservedBeforeFrames": "rage::phBound",
+                               "m_pReservedAtEnd": "text"},
+    "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
+    # The creature 0x820C8138 and its type 0x820C30F8
+    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragTypeLayout",
+                         "m_pSkeletonData": "crSkeletonData"},
+    "pongCreature": {"m_skinMatrices": "f32[16 * of(m_skeleton, 'AnimSkeleton')['m_boneCount']]", "m_pReservedMemory": "LookAtWanderer",
+                     "m_blendShapeController": "u8[4]", "m_pClothObjects": "none[m_clothObjectCapacity]"},
+    "pongHairData": {"m_pReservedAfterVertices": "grcFvf"},
+    # 0x820F9DC0. The simulation has its own view of a phVerletCloth.
+    "fxCloth": {"m_simulation": "rage::phVerletCloth", "m_skeleton": "none", "m_topology": "none", "m_reservedVertexValues": "none",
+                "m_secondCompressWeights": "none", "m_secondLengthScales": "none", "m_compressWeights": "none",
+                "m_boneNames": "none", "m_stopEvent": "none", "m_stoppedEvent": "none", "m_startEvent": "none", "m_doneEvent": "none",
+                "m_pointOfVertex": "i32[vertices(m_drawable, m_lod, m_model, m_geometry)]",
+                "m_vertexOfPoint": "i32[of(m_simulation, 'rage::phVerletCloth')['m_startPositionCount']]",
+                "m_pullOffsets": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
+                "m_maxDistances": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
+                "m_pullFactors": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]"},
+    # The breakable type 0x8211BD60, its children 0x82122EC8. The constructor empties the players of events.
+    "rage::fragInst": {"m_pType": "rage::fragTypeLayout", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
+    "rage::fragTypeLayout": {
+        "m_pVtable": "none", "m_pName": "text", "m_pCommonDrawable": "rage::fragDrawable", "m_pWholeChild": "rage::fragTypeChild",
+        "m_pGroupNames": "@text[m_groupCount]", "m_pGroups": "@rage::fragTypeGroupLayout[m_groupCount]",
+        "m_pChildren": "@rage::fragTypeChild[m_childCount]", "m_pArchetype": "rage::phArchetype",
+        "m_pDamagedArchetype": "rage::phArchetype", "m_pBound": "rage::phBound", "m_pPristineInertias": "phVec4[m_childCount]",
+        "m_pDamagedInertias": "phVec4[m_childCount]", "m_pChildMatrices": "phMat44[m_childCount]",
+        "m_pSelfCollisionA": "u8[m_selfCollisionCapacity]", "m_pSelfCollisionB": "u8[m_selfCollisionCapacity]",
+        "m_pCollisionEvents": "rage::evtSet", "m_pSkeletons": "AnimSkeleton"},
+    "rage::fragTypeChild": {"m_pVtable": "none", "m_pDrawable": "rage::fragDrawable", "m_pDamagedDrawable": "rage::fragDrawable",
+                                  "m_pContinuousEvents": "rage::evtSet", "m_pCollisionEvents": "rage::evtSet",
+                                  "m_pBreakEvents": "rage::evtSet"},
+    "rage::fragDrawable": {"m_pExtraBoundMatrices": "phMat44[m_extraBoundCount]"},
+    "rage::evtSet": {"m_pVtable": "none", "m_pEvents": "@rage::evtInstance[m_count]"},
+    "rage::evtInstance": {"m_pVtable": "none", "m_pType": "none"},
+    "rage::evtPlayerLayout": {"m_pParameterSource": "none", "m_pTimeline": "none", "m_pSet": "none"},
+    "rage::evtPlayerLayout::Active": {"m_pEvent": "none"},
+    "rage::phAnyArrayLayout": {"m_pItems": "none"},
+    # The blender 0x820CE658 with its clips
+    "AnimDofList": {"m_elements": "=[m_count]"},
+    "pcrAnimEvent": {"m_frames": "=[m_frameCount]", "m_phases": "=[m_phaseCount]"},                   # 0x820DE8A8
+    "pcrAnimObserved": {"m_events": "=[m_eventCount]"},                                               # 0x820CF598
+    "FaceClipList": {"m_clips": "=[m_count]"},
+    "EmotePath": {"m_x": "f32[m_pointCount]", "m_z": "f32[m_pointCount]"},                            # 0x820EBB50
+    "pcrFaceAnimBlender": {"m_reservedAfterIdleFrame": "crBoneData", "m_reservedAfterPostPointClips": "pongCreature"},                         # 0x820C0CA0
+    "FaceBlockTable::Entry": {"m_data": "text", "m_reservedAfterData": "ClipPlayer"},                               # 0x820C2CF0
+    "pcrJunkSwingBlender": {"m_reservedAfterWaitTime": "text"},
+    "pongBlender": {"m_pReservedBeforeSkeleton": "pongCreature"},
+    "rage::crAnimPlayer": {"m_reservedAfterFlags": "crSkeletonData"},
+    "rage::crAnimWeightSet": {"m_weights": "f32[m_reservedBeforeWeights]"},
+    "AnimBoneSlotWeightFilter": {"m_slotOfBone": "i32[of(m_skeleton, 'crSkeletonData')['m_boneCount']]",      # 0x820CEB78
+                                 "m_slotWeights": "f32[3]"},
+    # Paddles 0x823D4A88 and portraits 0x82316C70 need no entry: their members lead to one object each
+    # Bystanders: fxAmbient 0x823875C0, fxAmbAnimSet 0x8237F878, which empties the queue
+    "fxAmbient": {"m_pFrameMatrices": "f32[16 * (of(m_pSkeleton, 'AnimSkeleton')['m_boneCount'] if m_pSkeleton else 1)]"},
+    "atQueue<>": {"m_values": "none"},
+    # Spectators: fxCrowdManager 0x8238AB28, fxCrowdArchetype 0x823864D0, fxCrowdGfx 0x82385730, fxCrowdPlayer 0x82386918
+    "rage::xmlNode": {"m_pParent": "none", "m_pNextSibling": "none", "m_pFirstChild": "none"},
+    "fxCrowdManager": {"m_pReservedAfterOrders": "none"},
+    "aRandomizer": {"m_pItems": "i32[m_capacity]"},
+    "fxCrowdGfx": {"m_pFrameMatrices": "f32[16 * m_boneCount]", "m_pShaders": "none", "m_pGeometries": "none", "m_pVisibleSlots": "none"},
+    "fxCrowdPlayer": {"m_pCurrent": "none", "m_pNext": "none"},
+    # Flash movies: swfFILE 0x823F9EA0, swfOBJECT::Fixup 0x824037F8, swfFRAME 0x82405E90
+    "rage::swfFILE": {"m_ppObjects": "rage::swfOBJECT*[m_objectCount]"},
+    "rage::swfEXPORTMAP": {"m_ppBuckets": "rage::swfEXPORTMAP::Entry*[m_bucketCount]"},                # 0x823FA0B0
+    "rage::swfSPRITE": {"m_pFrames": "rage::swfFRAME[m_frameCount]", "m_pInstance": "none"},          # 0x82403758
+    "rage::swfCMD_DoAction": {"m_pActions": "actions"},
+    "rage::swfCMD_DoInitAction": {"m_pActions": "actions"},
+    "rage::swfCMD_PlaceObject2": {"m_pMatrix": "i16[2 + 2 * (m_flags & 1) + (m_flags & 2)]"},         # 0x824086E0
+    "rage::swfCMD_PlaceObject2ClipEvent": {"m_pHandlers": "rage::swfEVENTHANDLER[m_handlerCount]"},   # 0x82408758
+    "rage::swfEVENTHANDLER": {"m_pActions": "actions"},
+    "rage::swfFONT": {"m_pGlyphs": "none", "m_pCharacters": "u16[m_glyphCount]", "m_pAdvances": "f32[m_glyphCount]"},     # 0x82405D28
+    "rage::swfFONTSHEET": {"m_ppTextures": "rage::grcTexture*[m_textureCount]", "m_pTextureIndices": "u8"},  # 0x82405C28
+    "rage::swfTEXT": {"m_pRecords": "i16[text_words(m_pRecords)]"},                                   # 0x82404340
+    "rage::swfGRADIENT": {"m_pRatios": "u8[m_count]", "m_pColors": "u32[m_count]"},
+    "rage::swfSHAPE": {"m_pFills": "rage::swfFILLSTYLE[m_fillCount]", "m_pCommands": "u32[shape_words(m_pCommands)]",
+                       "m_pLines": "rage::swfLINESTYLE[shape_lines(m_pCommands)]"},                    # 0x82407378, 0x82406C58
+    "rage::swfBUTTON": {"m_pRecords": "rage::swfBUTTON::Record[m_recordCount]",                       # 0x82407AA0
+                        "m_pActions": "rage::swfBUTTON::Action[m_actionCount]"},
+    "rage::swfBUTTON::Action": {"m_pActions": "actions"},
 }
 
 # Objects that are shorter in a file than their class: a texture is a D3DResource without what only surfaces have. Textures
 # in the files are 0x30 bytes apart, and the library code 0x82357E68 reads up to +0x27.
 SIZES = {"D3DResource": 0x28}
 
+# Classes that end with a text of any length: the object goes on behind the end of the class.
+TAILS = {"rage::swfFONT": "m_name"}
+
+# Classes whose memory is taken with the size in the file, which may become larger: rage_LoadBuild. Others have a fixed buffer.
+GROWING = ("rage::swfFILE",)
+
 # The class that an object really has: a number in it, and the class for each number.
 _BOUNDS = {0: "Sphere", 1: "Capsule", 2: "Box", 3: "Geometry", 4: "Octree", 5: "Quadtree", 6: "OTGrid", 7: "Ribbon", 8: "Surface",
-           9: "Composite"}
+           9: "Composite", 13: "TaperedCapsule"}
 _CHANNELS = {1: "RawFloat", 2: "RawVector3", 3: "RawQuaternion", 4: "StaticFloat", 5: "CurveFloat", 6: "QuantizeFloat", 7: "RawInt",
              8: "RawBool", 9: "StaticQuaternion"}
 CLASSES = {
@@ -104,5 +207,36 @@ CLASSES = {
     "rage::grcTexture": ("m_resourceType", {0: "rage::grcTextureXenon", 2: "rage::grcTextureReference"}),               # 0x8215FCB0
     "rage::grmModel": ("0", {0: "rage::grmModelGeom"}),                                                           # 0x820F4CF0
     "rage::grmShader": ("m_flags >> 10", {0: "rage::grmShaderBasic", 2: "rage::grmShaderFx"}),                          # 0x820F7190
+    "pcrAnimEvent": ("m_kind", {0: "pcrAnimEventFootContact", 1: "pcrAnimEventFootScuff", 2: "pcrAnimEventFootStep",
+                                3: "pcrAnimEventFootStomp", 4: "pcrAnimEventMsg", 5: "pcrAnimEventMsg_s"}),        # 0x820DEB38
+    "pcrSwingMissRange": ("m_type", {0: "pcrSwingMissRangeSphere", 1: "pcrSwingMissRangeHeading"}),
+    "pongLookAtDriver": ("m_type", {0: "pongSkelLookAtDriver", 1: "pongBlendLookAtDriver"}),          # 0x820C9D98
+    "LocomotionState": ("m_kind", {0: "LocomotionStateAnim", 1: "LocomotionStateMf"}),                # 0x820E33A0
+    "rage::crIKSolverBase": ("m_kind", {0: "rage::crIKSolverSimpleSpine", 1: "rage::crIKSolverSimpleHead",
+                                        2: "rage::crIKSolverGleicherLimb", 3: "rage::crIKSolverIterativeLimb"}),   # 0x82136330
+    "rage::mfHierarchy": ("0", {0: "rage::mfHierarchyRAGE"}),
+    "rage::crAnimDof": ("m_kind", {0: "rage::crAnimDofVector3", 1: "rage::crAnimDofQuaternion", 2: "rage::crAnimDofFloat"}),
     "rage::crAnimChannel": ("m_type", {k: "rage::crAnimChannel" + v for k, v in _CHANNELS.items()}),                  # 0x82245278
+    "rage::swfOBJECT": ("m_type", {0: "rage::swfFILE", 1: "rage::swfSHAPE", 2: "rage::swfSPRITE", 3: "rage::swfBUTTON", 4: "rage::swfBITMAP",
+                                   5: "rage::swfFONT", 6: "rage::swfTEXT", 7: "rage::swfEDITTEXT"}),   # 0x824037F8
+    "rage::swfCMD": ("m_type", {0: "rage::swfCMD_PlaceObject2", 1: "rage::swfCMD_PlaceObject2ClipEvent", 2: "rage::swfCMD_RemoveObject2",
+                                3: "rage::swfCMD_DoAction", 4: "rage::swfCMD_DoInitAction"}),         # 0x82405E90
 }
+
+
+def without_member(classes):
+    """The rules whose class or member is not there (any more), for example after a member got another name."""
+    members = {}
+    for name, c in classes.items():
+        found = members.setdefault(name, set())
+        found |= {m["name"] for m in c["members"]}
+        members.setdefault(name.partition("<")[0] + "<>", set()).update(found)
+    wanted = [(owner, member) for owner, rule in POINTERS.items() for member in rule] + list(TAILS.items())
+    wanted += [(owner, None) for owner in [*SIZES, *GROWING]]
+    for owner, (field, names) in CLASSES.items():
+        wanted += [(owner, None if field.isdigit() else field.split()[0]), *((name, None) for name in names.values())]
+    everything = set().union(*members.values())
+    wanted_words = {word for rule in POINTERS.values() for text in rule.values() for word in re.findall(r"\bm_\w+", text)}
+    return sorted(wanted_words - everything) + [
+            f"{owner}.{member}" if member else owner for owner, member in wanted
+            if owner not in members or member and member not in members[owner]]

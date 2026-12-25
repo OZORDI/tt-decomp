@@ -13,22 +13,23 @@
 namespace rage {
 
 /**
- * One measurement, 0x68 bytes. The class has no RTTI; its name is not known. The destructor of its list of handlers
- * is 0x82426DC8 with the body 0x82426D68, that of the base class of the list 0x82426E28.
+ * One measurement, 0x68 bytes. The class has no RTTI; its name and QosResult are from the RTTI of its notifier. The
+ * destructor of its list of handlers is 0x82426DC8 with the body 0x82426D68, that of the base class of the list
+ * 0x82426E28.
  */
-class rlQosQuery {
+class rlQos {
 public:
     enum NotifyCode : int32_t {
-        kSucceeded = 1,   // the argument is a Report
+        kSucceeded = 1,   // the argument is a QosResult
         kFailed = 2,
     };
-    struct Report {
+    struct QosResult {
         uint32_t m_minRoundTripMs;      // +0x00
         uint32_t m_medianRoundTripMs;   // +0x04
         uint32_t m_upBitsPerSecond;     // +0x08
         uint32_t m_downBitsPerSecond;   // +0x0C
     };
-    using Notifier = rlNotifier<rlQosQuery, NotifyCode, const Report>;
+    using Notifier = rlNotifier<rlQos, NotifyCode, const QosResult>;
 
     bool IsPending() const { return m_pResults != nullptr; }
     Notifier& GetNotifier() { return m_notifier; }

@@ -381,7 +381,7 @@ template <class Tree> struct phPolytreeCode {
         float leave;
         if (phBox_ClipLine(&fromMiddle.x, &travel->x, &halfSize.x, &enter, &leave) && !(enter > 1.0f) &&
             !(leave < 0.0f)) {
-            const phVec4 point = *travel * enter + *start;
+            const phVec4 point = phAddScaled(*start, *travel, enter);
             return Tree::FindLeaf(root, &point);
         }
         Work::walkCell = nullptr;
@@ -431,7 +431,7 @@ template <class Tree> struct phPolytreeCode {
         if (t <= Work::walkT) {
             t += 1e-4f;
         }
-        phVec4 point = *travel * t + *start;
+        phVec4 point = phAddScaled(*start, *travel, t);
         const int axis = Tree::kAxis[first];
         if ((&travel->x)[axis] >= 0.0f) {
             (&point.x)[axis] = stepSize * 0.5f + (&point.x)[axis];

@@ -7,10 +7,12 @@
  * Supports both:
  *   1. Real compiled Xbox 360 FXLite binaries (big-endian magic 0xA3D70101): parses parameters,
  *      shared pool parameters, byte-swapped default constants, techniques, passes, and embedded
- *      Xenos shader containers (0x102A0E00 / 0x102A0E01). The containers are kept but not used yet.
+ *      Xenos shader containers (0x102A0E00 / 0x102A0E01). The renderer gets the containers and looks for its own version
+ *      of each shader, see platform/host_renderer.hpp.
  *   2. Text placeholder effects ("TT-HOST-PLACEHOLDER-EFFECT") used by build/host_game.
  */
 
+#include <algorithm>
 #include <cstring>
 #include <cstdio>
 #include <memory>
@@ -20,6 +22,9 @@
 
 #include "graphics/fxl_effect.hpp"
 #include "platform/host_log.h"
+#include "platform/host_renderer.hpp"
+
+extern "C" uint32_t g_isPoolStateShared;    // @ 0x825B1F70  see FXLEffect_BeginPass
 
 namespace {
 
@@ -66,13 +71,35 @@ public:
         UpdateRoot();
     }
 
-    bool Has(const std::string& name) const {
-        for (const std::string& other : m_names) {
-            if (other == name) {
-                return true;
+    static constexpr uint32_t kNone = 0xFFFFFFFF;
+
+    /** Index in m_names, or kNone. */
+    uint32_t Find(const std::string& name) const {
+        for (size_t i = 0; i < m_names.size(); ++i) {
+            if (m_names[i] == name) {
+                return static_cast<uint32_t>(i);
             }
         }
-        return false;
+        return kNone;
+    }
+
+    bool Has(const std::string& name) const { return Find(name) != kNone; }
+
+    /** Entry `offset` of a top-level parameter, or kNone if it has fewer of them. */
+    uint32_t GetEntry(uint32_t parameter, uint32_t offset) const {
+        const uint32_t end = parameter + 1 < m_places.size() ? m_places[parameter + 1].m_entry
+                                                             : static_cast<uint32_t>(m_entries.size());
+        const uint32_t entry = m_places[parameter].m_entry + offset;
+        return entry < end ? entry : kNone;
+    }
+
+    /** Number of an entry among the ones that are no containers: its bit in the lists of changed parameters. */
+    uint32_t GetNumericIndex(uint32_t parameter, uint32_t entry) const {
+        uint32_t index = m_places[parameter].m_numeric;
+        for (uint32_t i = m_places[parameter].m_entry; i < entry; ++i) {
+            index += m_entries[i].IsContainer() ? 0 : 1;
+        }
+        return index;
     }
 
     /** False if the type is not known or there is no more room. */
@@ -101,6 +128,7 @@ public:
             m_ownedNames.push_back(std::make_unique<std::string>(name));
             const char* const pName = m_ownedNames.back()->c_str();
             m_names.push_back(name);
+            m_places.push_back({static_cast<uint32_t>(m_entries.size()), m_numericCount});
             m_nameList.append(name).push_back('\0');
             if (elementCount != 0) {
                 m_entries.push_back({kArray | elementCount << 2, 0, static_cast<uint16_t>(elementCount + 1)});
@@ -158,6 +186,7 @@ public:
         m_ownedNames.push_back(std::make_unique<std::string>(name));
         const char* const pName = m_ownedNames.back()->c_str();
         m_names.push_back(name);
+        m_places.push_back({static_cast<uint32_t>(m_entries.size()), m_numericCount});
         m_nameList.append(name).push_back('\0');
 
         for (uint32_t s = 0; s < span; ++s) {
@@ -207,6 +236,11 @@ public:
     uint32_t                  m_numericCount = 0;
 
 private:
+    struct Place {
+        uint32_t m_entry;      // first entry of the parameter
+        uint32_t m_numeric;    // first bit in the lists of changed parameters
+    };
+
     /** Entry 0 stands for a structure of everything. */
     void UpdateRoot() {
         m_entries[0] = {kStructure | static_cast<uint32_t>(m_names.size()) << 2, 0,
@@ -214,15 +248,23 @@ private:
     }
 
     std::vector<std::unique_ptr<std::string>> m_ownedNames;
+    std::vector<Place> m_places;    // for each of m_names
 };
 
 struct HostEffectPool : FXLEffectPool {
     ParameterTable m_table;
     const char**   m_ppEntryNames;
     uint32_t       m_refCount;
+    uint32_t       m_publishedCount;    // numeric parameters that are in the pool already
 
-    /** After the table has grown. */
+    /**
+     * After the table has grown. The new parameters count as changed, because the shaders do not have their first values yet;
+     * the ambient light, for example, is never set before the first level. See 0x82440D50 of the original.
+     */
     void Publish() {
+        for (; m_publishedCount < m_table.m_numericCount; ++m_publishedCount) {
+            FXLEffect::SetDirty(m_dirtyBits, m_publishedCount);
+        }
         m_pParameters = m_table.m_entries.data();
         m_pConstants = m_table.m_constants.data();
         m_parameterCount = static_cast<uint32_t>(m_table.m_names.size());
@@ -240,11 +282,26 @@ struct HostShaderRecord {
     uint32_t        m_physicalSize = 0;
 };
 
+/** A parameter that a shader of a pass uses, and where the shader expects it. */
+struct Upload {
+    enum Kind : uint8_t { kVector, kBool, kTexture };
+    Kind     m_kind;
+    bool     m_isPooled;
+    bool     m_isPixel;
+    uint8_t  m_count;       // registers, or components of a bool
+    uint16_t m_register;    // of a texture: the sampler
+    uint16_t m_numeric;     // bit in the list of changed parameters
+    uint32_t m_entry;       // in the parameter table
+};
+
 struct HostPass {
     FXLPass           m_pass{};
     FXLPassShaders    m_shaders{};
     D3DVertexShader*  m_pVertexShader = nullptr;
     D3DPixelShader*   m_pPixelShader = nullptr;
+    std::vector<Upload>        m_uploads;
+    std::vector<unsigned char> m_renderStates;     // FXLRenderStates and FXLSamplerStates with all their entries
+    std::vector<unsigned char> m_samplerStates;
 };
 
 struct HostTechnique {
@@ -309,6 +366,12 @@ bool ReadText(HostEffect* pEffect, std::istream& text) {
     return false;
 }
 
+/** Without what may follow it in the slot: the name of the host's version depends on the bytes. */
+uint32_t GetShaderSize(const HostShaderRecord& record) {
+    const uint32_t size = record.m_virtualSize + record.m_physicalSize;
+    return size <= record.m_containerSize ? size : record.m_containerSize;
+}
+
 D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, size_t bodySize,
                                      uint32_t slotOffset) {
     if (slotOffset == 0 || !InRange(slotOffset, 8, bodySize)) {
@@ -328,7 +391,7 @@ D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, s
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
     rec->m_pContainer = body + blobOff;
     rec->m_containerSize = blobSize;
-    rec->m_vs.m_reservedAtStart = 0x102A0E01u;
+    rec->m_vs.m_hostShader = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
     rec->m_vs.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DVertexShader_Release
     D3DVertexShader* pOut = &rec->m_vs;
     pEffect->m_shaderRecords.push_back(std::move(rec));
@@ -354,11 +417,125 @@ D3DPixelShader* ExtractPixelShader(HostEffect* pEffect, const uint8_t* body, siz
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
     rec->m_pContainer = body + blobOff;
     rec->m_containerSize = blobSize;
-    rec->m_ps.m_reservedAtStart = 0x102A0E00u;
+    rec->m_ps.m_hostShader = hostRenderer_AddShader(rec->m_pContainer, GetShaderSize(*rec));
     rec->m_ps.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DPixelShader_Release
     D3DPixelShader* pOut = &rec->m_ps;
     pEffect->m_shaderRecords.push_back(std::move(rec));
     return pOut;
+}
+
+/** For every entry of a table in the file: its number in our table, and its bit in the lists of changed parameters. */
+struct EntryMap {
+    std::vector<uint32_t> m_entries{0};
+    std::vector<uint32_t> m_numerics;    // by the bit in the file
+
+    void Append(const ParameterTable& table, const char* name, const uint8_t* pRaw, uint32_t first, uint32_t next) {
+        const uint32_t parameter = table.Find(name);
+        for (uint32_t i = first; i < next; ++i) {
+            const uint32_t entry = parameter != ParameterTable::kNone ? table.GetEntry(parameter, i - first)
+                                                                      : ParameterTable::kNone;
+            m_entries.push_back(entry);
+            if ((ReadBE32(pRaw + i * 8u) & 3u) == 0) {
+                m_numerics.push_back(entry != ParameterTable::kNone ? table.GetNumericIndex(parameter, entry)
+                                                                    : ParameterTable::kNone);
+            }
+        }
+    }
+};
+
+/**
+ * What FXLEffect_FlushConstants sends (0x82446370). The shaders of a pass begin with 16 lists of bits, one bit for each
+ * parameter: the effect's own ones for vertex and pixel shader as float, int, bool and texture, then those in the pool.
+ * Behind them are the addresses of two tables with 16 bytes for each parameter: its handle, its place in the vertex
+ * shader and in the pixel shader, and the first registers of ints and bools.
+ */
+void ReadUploads(const uint8_t* body, size_t bodySize, uint32_t shadersOffset, const EntryMap& own, const EntryMap& pool,
+                 std::vector<Upload>* pUploads) {
+    for (uint32_t list = 0; list < 16; ++list) {
+        const bool isPooled = list >= 8;
+        const bool isPixel = (list & 1) != 0;
+        const uint32_t kind = list / 2 % 4;    // 0 float, 1 int, 2 bool, 3 texture
+        const EntryMap& map = isPooled ? pool : own;
+        const uint32_t bits = ReadBE32(body + shadersOffset + list * 4u);
+        const uint32_t table = ReadBE32(body + shadersOffset + (isPooled ? 0x44u : 0x40u));
+        for (uint32_t i = 0; i < map.m_numerics.size(); ++i) {
+            if (!InRange(bits + i / 8u, 1, bodySize) || (body[bits + i / 8u] >> (7 - i % 8u) & 1) == 0) {
+                continue;
+            }
+            if (!InRange(table + i * 16u, 16, bodySize)) {
+                return;
+            }
+            const uint8_t* const pPlace = body + table + i * 16u;
+            const uint32_t entry = ReadBE32(pPlace) >> 18;
+            if (entry >= map.m_entries.size() || map.m_entries[entry] == ParameterTable::kNone ||
+                map.m_numerics[i] == ParameterTable::kNone) {
+                continue;
+            }
+            const uint32_t place = ReadBE32(pPlace + (isPixel ? 8 : 4));
+            Upload upload{};
+            upload.m_isPooled = isPooled;
+            upload.m_isPixel = isPixel;
+            upload.m_numeric = static_cast<uint16_t>(map.m_numerics[i]);
+            upload.m_entry = map.m_entries[entry];
+            switch (kind) {
+            case 0:
+                upload.m_kind = Upload::kVector;
+                upload.m_register = static_cast<uint16_t>(place & 0x3FF);
+                upload.m_count = static_cast<uint8_t>((place >> 10 & 3) + 1);
+                break;
+            case 2:
+                upload.m_kind = Upload::kBool;
+                upload.m_register = pPlace[isPixel ? 14 : 15];
+                upload.m_count = static_cast<uint8_t>((place >> 30) + 1);
+                break;
+            case 3:
+                upload.m_kind = Upload::kTexture;
+                upload.m_register = static_cast<uint16_t>(place >> 22 & 0xFF);
+                upload.m_count = 1;
+                break;
+            default:
+                HOST_NOT_IMPLEMENTED("effect parameters for the counters of loops");    // no effect of the game has them
+                continue;
+            }
+            pUploads->push_back(upload);
+        }
+    }
+}
+
+/** Copies a list of render states (2 masks, count, pairs) or sampler states (16 masks) in the host's byte order. */
+bool ReadStates(const uint8_t* body, size_t bodySize, uint32_t offset, uint32_t maskCount, bool isSampler,
+                std::vector<unsigned char>* pStates) {
+    const uint32_t countOffset = maskCount * 8u;
+    if (offset == 0 || !InRange(offset, countOffset + 4u, bodySize)) {
+        return false;
+    }
+    const uint32_t count = ReadBE32(body + offset + countOffset);
+    const uint32_t size = countOffset + 4u + count * 8u;
+    if (count > 0x400 || !InRange(offset, size, bodySize)) {
+        return false;
+    }
+    pStates->assign(size, 0);
+    unsigned char* const pOut = pStates->data();
+    for (uint32_t i = 0; i < maskCount; ++i) {
+        const uint64_t mask = static_cast<uint64_t>(ReadBE32(body + offset + i * 8u)) << 32 |
+                              ReadBE32(body + offset + i * 8u + 4u);
+        std::memcpy(pOut + i * 8u, &mask, sizeof(mask));
+    }
+    std::memcpy(pOut + countOffset, &count, sizeof(count));
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint8_t* const pIn = body + offset + countOffset + 4u + i * 8u;
+        unsigned char* const pState = pOut + countOffset + 4u + i * 8u;
+        const uint32_t value = ReadBE32(pIn + 4);
+        if (isSampler) {
+            const uint16_t place[2] = {ReadBE16(pIn), ReadBE16(pIn + 2)};
+            std::memcpy(pState, place, sizeof(place));
+        } else {
+            const uint32_t state = ReadBE32(pIn);
+            std::memcpy(pState, &state, sizeof(state));
+        }
+        std::memcpy(pState + 4, &value, sizeof(value));
+    }
+    return true;
 }
 
 /** Parses a real big-endian Xbox 360 FXLite binary (magic 0xA3D70101). */
@@ -372,6 +549,9 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
         return false;
     }
     const uint8_t* const body = data + kFxlHeaderBytes;
+
+    EntryMap ownMap;
+    EntryMap poolMap;
 
     // 1. Own parameters (FXLEffect offsets +0x108, +0x110, +0x128, +0x288)
     const uint32_t paramTableOff = ReadBE32(body + 0x108);
@@ -390,6 +570,7 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
                                                     entryIdx, name, &nextIdx)) {
                 return false;
             }
+            ownMap.Append(pEffect->m_table, name, body + paramTableOff, entryIdx, nextIdx);
             entryIdx = nextIdx;
         }
     }
@@ -413,6 +594,7 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
                                                                  entryIdx, name, &nextIdx)) {
                     break;
                 }
+                poolMap.Append(pEffect->m_pPool->m_table, name, body + poolParamOff, entryIdx, nextIdx);
                 entryIdx = nextIdx;
             }
         }
@@ -448,7 +630,10 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
                     const uint32_t psSlot = ReadBE32(body + shadersOff + 0x4Cu);
                     pPass->m_pVertexShader = ExtractVertexShader(pEffect, body, bodySize, vsSlot);
                     pPass->m_pPixelShader = ExtractPixelShader(pEffect, body, bodySize, psSlot);
+                    ReadUploads(body, bodySize, shadersOff, ownMap, poolMap, &pPass->m_uploads);
                 }
+                ReadStates(body, bodySize, ReadBE32(body + passOff + 0xCu), 2, false, &pPass->m_renderStates);
+                ReadStates(body, bodySize, ReadBE32(body + passOff + 0x10u), 16, true, &pPass->m_samplerStates);
             }
             pTech->m_passes.push_back(std::move(pPass));
         }
@@ -500,8 +685,10 @@ void Publish(HostEffect* pEffect) {
             pPass->m_shaders.m_ppPixelShader = pPass->m_pPixelShader ? &pPass->m_pPixelShader : &pEffect->m_pNoPixelShader;
             pPass->m_pass = {};
             pPass->m_pass.m_pShaders = &pPass->m_shaders;
-            pPass->m_pass.m_pRenderStates = &pEffect->m_noRenderStates;
-            pPass->m_pass.m_pSamplerStates = &pEffect->m_noSamplerStates;
+            pPass->m_pass.m_pRenderStates = pPass->m_renderStates.empty()
+                ? &pEffect->m_noRenderStates : reinterpret_cast<FXLRenderStates*>(pPass->m_renderStates.data());
+            pPass->m_pass.m_pSamplerStates = pPass->m_samplerStates.empty()
+                ? &pEffect->m_noSamplerStates : reinterpret_cast<FXLSamplerStates*>(pPass->m_samplerStates.data());
             pTech->m_passPtrs.push_back(&pPass->m_pass);
             pEffect->m_passes.push_back(pPass->m_pass);
         }
@@ -552,6 +739,31 @@ int32_t CreateFromText(void* pDevice, const std::string& source, HostEffectPool*
     return kSuccess;
 }
 
+/**
+ * Notes which registers belong to the pool and which to the effects' own parameters (0x82441D08). If one is used for both,
+ * the values of the pool do not stay in their registers from shader to shader, and FXLEffect_BeginPass has to send
+ * them again with each new one. This is never taken back.
+ */
+void FindSharedRegisters(const HostEffect& effect) {
+    constexpr uint32_t kKinds = 3, kStages = 2, kRegisters = 256;
+    enum : uint8_t { kOwn = 1, kPooled = 2 };
+    static uint8_t s_users[kKinds][kStages][kRegisters];
+    for (const auto& pTechnique : effect.m_techniques) {
+        for (const auto& pPass : pTechnique->m_passes) {
+            for (const Upload& upload : pPass->m_uploads) {
+                uint8_t* const pUsers = s_users[upload.m_kind][upload.m_isPixel ? 1 : 0];
+                const uint32_t end = std::min<uint32_t>(upload.m_register + std::max<uint32_t>(upload.m_count, 1), kRegisters);
+                for (uint32_t i = upload.m_register; i < end; ++i) {
+                    pUsers[i] |= upload.m_isPooled ? kPooled : kOwn;
+                    if (pUsers[i] == (kOwn | kPooled)) {
+                        g_isPoolStateShared = 0;
+                    }
+                }
+            }
+        }
+    }
+}
+
 int32_t CreateFromBinary(void* pDevice, const uint8_t* pData, size_t totalBytes, HostEffectPool* pPool,
                          FXLEffect** ppEffect) {
     std::unique_ptr<HostEffect> pEffect(new HostEffect());
@@ -567,6 +779,7 @@ int32_t CreateFromBinary(void* pDevice, const uint8_t* pData, size_t totalBytes,
         return kInvalidData;
     }
     Publish(pEffect.get());
+    FindSharedRegisters(*pEffect);
     ++pPool->m_refCount;
     *ppEffect = pEffect.release();
     return kSuccess;
@@ -582,6 +795,10 @@ int32_t FXLCreateEffectPool(FXLEffectPool** ppPool) {
     std::memset(pPool->m_usedBits, 0xFF, sizeof(pPool->m_usedBits));
     pPool->m_refCount = 1;
     pPool->Publish();
+    static uint32_t s_poolCount = 0;    // @ 0x825E7848
+    if (++s_poolCount > 1) {
+        g_isPoolStateShared = 0;
+    }
     *ppPool = pPool;
     return kSuccess;
 }
@@ -649,6 +866,46 @@ int32_t FXLEffect_Release(FXLEffect* pEffect) {
 
 /** Sends the changed parameters to the shaders. @ 0x82446370 */
 void FXLEffect_FlushConstants(FXLEffect* pEffect) {
+    // The active pass is the first member of a HostPass.
+    if (const auto* const pPass = reinterpret_cast<const HostPass*>(pEffect->m_pPass)) {
+        for (const Upload& upload : pPass->m_uploads) {
+            const uint8_t* const pDirtyBits = upload.m_isPooled ? pEffect->m_pPoolDirtyBits : pEffect->m_dirtyBits;
+            if ((pDirtyBits[upload.m_numeric >> 3] >> (7 - (upload.m_numeric & 7)) & 1) == 0) {
+                continue;
+            }
+            const FXLParameter* const pParameters = upload.m_isPooled ? *pEffect->m_ppPoolParameters
+                                                                      : pEffect->m_pParameters;
+            const FXLConstant* const pConstants = (upload.m_isPooled ? *pEffect->m_ppPoolConstants
+                                                                     : pEffect->m_pConstants) +
+                                                  pParameters[upload.m_entry].m_register;
+            switch (upload.m_kind) {
+            case Upload::kVector:
+                if (upload.m_isPixel) {
+                    D3DDevice_SetPixelShaderConstantF(pEffect->m_pDevice, upload.m_register, pConstants->f, upload.m_count);
+                } else {
+                    D3DDevice_SetVertexShaderConstantF(pEffect->m_pDevice, upload.m_register, pConstants->f,
+                                                       upload.m_count);
+                }
+                break;
+            case Upload::kBool: {
+                uint32_t values[4];
+                for (uint32_t i = 0; i < upload.m_count; ++i) {
+                    values[i] = static_cast<uint32_t>(pConstants->f[i]);
+                }
+                if (upload.m_isPixel) {
+                    D3DDevice_SetPixelShaderConstantB(pEffect->m_pDevice, upload.m_register, values, upload.m_count);
+                } else {
+                    D3DDevice_SetVertexShaderConstantB(pEffect->m_pDevice, upload.m_register, values, upload.m_count);
+                }
+                break;
+            }
+            case Upload::kTexture:
+                D3DDevice_SetTexture(pEffect->m_pDevice, upload.m_register,
+                                     static_cast<D3DResource*>(const_cast<void*>(pConstants->texture)));
+                break;
+            }
+        }
+    }
     std::memset(pEffect->m_dirtyBits, 0, sizeof(pEffect->m_dirtyBits));
     std::memset(pEffect->m_pPoolDirtyBits, 0, 0x80);
 }
