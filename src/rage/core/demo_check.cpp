@@ -7,17 +7,22 @@
 
 #include "demo_check.hpp"
 
+#include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
-#include <vector>
 
+#include "rage/rage_string.h"
 #include "xam/content.h"
 #include "xam/xapi.h"
 
 extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 
-void (*g_onUnauthorizedDemo)(const char* message) = [](const char*) {};     // @ 0x82410820
+/** PrintUnauthorizedDemo @ 0x82410820 | size: 0x4 — the function until the shell sets its own. */
+static void PrintUnauthorizedDemo(const char* message) {
+    rage_DebugLog(message);
+}
+
+void (*g_onUnauthorizedDemo)(const char* message) = PrintUnauthorizedDemo;      // @ 0x825C2AD8
 
 namespace {
 
@@ -28,7 +33,7 @@ constexpr uint32_t kInvalidName = 0x7B;
 constexpr uint32_t kMaxPackages = 16;
 const char kRoot[] = "save";
 
-/** @ 0x82410828 | size: 0xD8 — every byte depends on its place and on the two next to it. */
+/** Scramble @ 0x82410828 | size: 0xD8 — every byte depends on its place and on the two next to it. */
 void Scramble(int8_t* data, int length) {
     for (int i = 0; i < length; ++i) {
         int value = i / 5 - i * 77 % 13 + data[i] + 61;
@@ -42,18 +47,36 @@ void Scramble(int8_t* data, int length) {
     }
 }
 
+/** Copies as much of the text as fits. */
+template <size_t Size> void CopyText(char (&destination)[Size], const char* text) {
+    size_t length = 0;
+    for (; length < Size - 1 && text[length] != '\0'; ++length) {
+        destination[length] = text[length];
+    }
+    destination[length] = '\0';
+}
+
+/** Appends as much of the text as fits. */
+template <size_t Size> void AppendText(char (&destination)[Size], const char* text) {
+    size_t length = std::strlen(destination);
+    for (; length < Size - 1 && *text != '\0'; ++length) {
+        destination[length] = *text++;
+    }
+    destination[length] = '\0';
+}
+
 bool HasScrambledText(void* file, const char* path, const char* text) {
     const uint32_t size = static_cast<uint32_t>(std::strlen(text) + 1);
-    std::vector<char> content(size);        // both are on the stack in the original
-    std::vector<char> expected(size);
+    char* const content = static_cast<char*>(__builtin_alloca(size));
+    char* const expected = static_cast<char*>(__builtin_alloca(size));
     uint32_t bytesRead = 0;
-    if (ReadFile(file, content.data(), size, &bytesRead, nullptr) == 0 || bytesRead != size) {
+    if (ReadFile(file, content, size, &bytesRead, nullptr) == 0 || bytesRead != size) {
         rage_DebugLog("Could not read the file[%s]", path);
         return false;
     }
-    std::snprintf(expected.data(), size, text);
-    Scramble(reinterpret_cast<int8_t*>(expected.data()), static_cast<int>(size));
-    return std::memcmp(content.data(), expected.data(), size) == 0;
+    rage_snprintf(expected, size, text);
+    Scramble(reinterpret_cast<int8_t*>(expected), static_cast<int>(size));
+    return std::memcmp(content, expected, size) == 0;
 }
 
 bool IsAuthorized(const XCONTENT_DATA& package, const char* text) {
@@ -65,7 +88,9 @@ bool IsAuthorized(const XCONTENT_DATA& package, const char* text) {
         return false;
     }
     char path[0x2A];
-    std::snprintf(path, sizeof(path), "%s:\\%s", kRoot, package.szFileName);
+    CopyText(path, kRoot);
+    AppendText(path, ":\\");
+    AppendText(path, package.szFileName);
     bool isAuthorized = false;
     void* const file = CreateFile(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting, kFileAttributeNormal,
                                   nullptr);

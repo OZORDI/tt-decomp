@@ -107,14 +107,19 @@ void shShell::SetFramelock(float framelock) {
     rage_SetRenderMode(static_cast<int32_t>(framelock), true);
 }
 
-/** Inlined in Start. */
-static void SetUpDisplay(grmSetup& setup) {
+/** Inlined in Start. Returns the refresh rate of the display. */
+static float ChooseDisplaySize() {
     int width = 1280;
     int height = 720;
     s_widthOption.Get(width);
     s_heightOption.Get(height);
     g_screenWidth = width;
     g_screenHeight = height;
+    return static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
+}
+
+/** Inlined in Start. */
+static void SetUpDisplay(grmSetup& setup) {
     setup.BeginGfx(true);
     setup.CreateDefaultFactories();
     if (!IsWideScreen()) {
@@ -122,7 +127,7 @@ static void SetUpDisplay(grmSetup& setup) {
     }
 }
 
-/** 0x82228C68 | size: 0x198 — what is on the screen of a demo without its memory card. */
+/** DrawDemoText @ 0x82228C68 | size: 0x198 — what is on the screen of a demo without its memory card. */
 static void DrawDemoText(const char* text) {
     const uint32_t black = 0xFF000000;
     rage_DebugLog(text);
@@ -154,7 +159,7 @@ void shShell::Start(void* argument) {
     g_parManager = new rage::parManager;
     g_parManager->RegisterFileTypes();
 
-    m_fRefreshRate = static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
+    m_fRefreshRate = ChooseDisplaySize();
     SetUpDisplay(m_setup);
     s_unk825EB188 = 0;
     grmShaderPreset::Allocate(static_cast<uint32_t>(params.m_maxShaderPresets));
