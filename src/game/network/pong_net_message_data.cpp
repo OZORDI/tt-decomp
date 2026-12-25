@@ -6,6 +6,8 @@
 
 #include "rage/debug_log.h"
 #include "game/ball/pong_ball.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 
 #include <cstdio>
 #include <cstring>
@@ -51,9 +53,9 @@ netBallHitData::netBallHitData() {
     m_gamePace = 0.0f;
     m_elasticity = 1.0f;
     m_extraCornerBounceAngle = 0.0f;
-    m_gravity = g_floatConstant4;
-    m_hitZone = 1;
-    m_swingType = 0;
+    m_gravity = g_shotGravity;
+    m_hitZone = HIT_ZONE_FH;
+    m_swingType = pongBallHitData::SWING_NONE;
     m_rallyCount = 0;
     m_servesThisGame = -1;
     m_gameCount = 0;

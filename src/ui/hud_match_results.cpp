@@ -59,7 +59,7 @@ const MatchStat kMatchStats[] = {
     {"points_from_sidespin_lft", gdStatsMatch::VALUE_POINTS_BY_SPIN + 2, false},
     {"points_from_backspin", gdStatsMatch::VALUE_POINTS_BY_SPIN + 1, false},
     {"smash_points", gdStatsMatch::VALUE_SLAM_POINTS, false},
-    {"smash_shots", gdStatsMatch::VALUE_SPECIAL_SHOTS, false},
+    {"smash_shots", gdStatsMatch::VALUE_SLAM_SHOTS, false},
     {"number_of_saves", gdStatsMatch::VALUE_STRETCHED_HITS, false},
     {"points_from_saves", gdStatsMatch::VALUE_STRETCHED_HIT_POINTS, false},
     {"largest_point_lead", gdStatsMatch::VALUE_POINT_LEAD_LOST, true},

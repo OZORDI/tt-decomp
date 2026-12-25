@@ -40,9 +40,6 @@ constexpr uint16_t kFlagFinal       = 0x8000;
 constexpr uint16_t kFlagCounted     = 0x0800;       // the bits below it are a count of the changes
 constexpr uint16_t kFlagCountMask   = 0x07FF;
 
-/** Swing types from 8 on are the ones that need the meter. */
-constexpr int32_t kFirstMeterSwing = 8;
-
 const gdPlyrAttr& CharacterStats(const pongPlayer* player) {
     return *GetPlayerCharData(player->m_inputSlotIdx).m_pAttributes;
 }
@@ -115,9 +112,9 @@ void pongPlayer::StartSwing() {
                 shot->m_isSpecialtySwing = (swing->m_plan.m_flags & SwingPlan::kSpecialty) != 0;
         }
     }
-    if (shot->m_isSpecialtySwing && shot->m_swingType < kFirstMeterSwing) {
+    if (shot->m_isSpecialtySwing && shot->m_swingType < pongBallHitData::SWING_ITZ_PARTIAL) {
         rage_DebugLog("Attempting Specialty Swing for player: %d", m_inputSlotIdx);
-        shot->m_swingType = pongBallHitData::SWING_SLAM;
+        shot->m_swingType = pongBallHitData::SWING_SPECIAL;
     }
 
     if (IsComputerControlled(this)) {
@@ -495,7 +492,7 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
         return;
 
     const int32_t slot = player->m_inputSlotIdx;
-    if (!IsZoneOfGroup(hitZone) || IsOnFire(slot)) {
+    if (!IsLungeOrJustInTime(hitZone) || IsOnFire(slot)) {
         if (ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT
             && player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f
             && player->m_swingLogic.m_focusLevel.m_value < 1)

@@ -568,8 +568,8 @@ void aiShotMemory::LearnFromShot(const Entry* entry) {
             last = kEntryCount;
         const Entry* previous = &m_shots[last];
         isRepeated = entry->m_spinDirection == previous->m_spinDirection && entry->m_swingType == previous->m_swingType
-                  && entry->m_swingType != pongBallHitData::SWING_SPECIAL
-                  && entry->m_swingType != pongBallHitData::SWING_ITZ_MAX;
+                  && entry->m_swingType != pongBallHitData::SWING_SLAM
+                  && entry->m_swingType != pongBallHitData::SWING_ITZ_SLAM;
     } else {
         // Entry 4 of the shots, unless it is the end of the list before it.
         const Entry* previous = &m_shots[kEntryCount - 1];

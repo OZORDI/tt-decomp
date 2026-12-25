@@ -203,14 +203,14 @@ pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
     return SPIN_TOP;
 }
 
-/** pongBallHitData::Get5938 @ 0x821D5938 | size: 0x5C */
-float pongBallHitData::Get5938() const {
+/** pongBallHitData::GetFastestSpeed @ 0x821D5938 | size: 0x5C */
+float pongBallHitData::GetFastestSpeed() const {
     switch (m_swingType) {
-    case 7:
-    case 8:
-    case 9:
+    case SWING_SPECIAL:
+    case SWING_ITZ_PARTIAL:
+    case SWING_ITZ_FULL:
         return 10.0f;  // @ 0x825C8A50
-    case 10:
+    case SWING_ITZ_MAX:
         return 7.5f;   // @ 0x825C75E8
     default:
         return 9.5f;   // @ 0x825C75DC

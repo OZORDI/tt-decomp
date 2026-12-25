@@ -28,6 +28,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -110,10 +111,10 @@ const vec3* GetBallMatrix() {
 }
 
 bool IsLunge(int32_t hitZone) {
-    return hitZone == 2 || hitZone == 10;
+    return hitZone == HIT_ZONE_FH_LUNGE || hitZone == HIT_ZONE_BH_LUNGE;
 }
 bool IsFarLunge(int32_t hitZone) {
-    return hitZone == 3 || hitZone == 11;
+    return hitZone == HIT_ZONE_FH_LUNGE_FAR || hitZone == HIT_ZONE_BH_LUNGE_FAR;
 }
 
 /** Whether more than `seconds` have passed since a frame. */
@@ -426,11 +427,11 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         m_hasSoftShot = 1;
         PostEvent(msgIntensity::kSoftShot, target);
-    } else if (shot->m_hitZone == 4 || shot->m_hitZone == 12) {
+    } else if (shot->m_hitZone == HIT_ZONE_FH_SLAM || shot->m_hitZone == HIT_ZONE_BH_SLAM) {
         PostEvent(msgIntensity::kSlamShot, target);
     }
 
-    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
+    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_PARTIAL) {
         m_hasFocusShot = 1;
         PostEvent(msgIntensity::kFocusShot, target);
     }

@@ -409,13 +409,13 @@ void pongPlayer_SetupSwing(pongPlayer* player) {
     const bool isTracked = MatchSlots()->m_onFire[player->m_inputSlotIdx][player->m_swingLogic.m_focusLevel.m_value].m_isSet
                         && shot->m_swingType != pongBallHitData::SWING_SOFT;
     if (isTracked) {
-        shot->m_swingType = pongBallHitData::SWING_ITZ_PARTIAL;
+        shot->m_swingType = pongBallHitData::SWING_ITZ_FULL;
         logic->m_isItzActivated = 1;
-    } else if (shot->m_swingType >= pongBallHitData::SWING_ITZ_SLAM
+    } else if (shot->m_swingType >= pongBallHitData::SWING_ITZ_PARTIAL
                && player->m_swingLogic.m_focusMeter.m_value * 0.001f <= 0.0f) {
         logic->m_isItzActivated = 0;
-        shot->m_swingType = shot->m_swingType == pongBallHitData::SWING_ITZ_MAX
-                                ? pongBallHitData::SWING_SPECIAL : pongBallHitData::SWING_NORMAL;
+        shot->m_swingType = shot->m_swingType == pongBallHitData::SWING_ITZ_SLAM
+                                ? pongBallHitData::SWING_SLAM : pongBallHitData::SWING_NORMAL;
     }
     pongPlayer_SetSwingFlags(&player->m_swingFlags, isTracked, shot->m_swingType == pongBallHitData::SWING_SOFT,
                              player->m_isSpinUpPressed, player->m_isSpinDownPressed, player->m_isSpinLeftPressed, player->m_isSpinRightPressed);
@@ -456,7 +456,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
                 shot->m_swingType = pongBallHitData::SWING_SOFT;
             } else if (controller->IsButtonDown(BUTTON_PARTIAL_ITZ)) {
                 player->m_swingTypeStartTime = now;
-                shot->m_swingType = pongBallHitData::SWING_ITZ_PARTIAL;
+                shot->m_swingType = pongBallHitData::SWING_ITZ_FULL;
                 shot->m_isFocusShot = 1;
                 player->m_swingLogic.m_isItzActivated = 1;
                 pongPlayer_SetupSwing(player);

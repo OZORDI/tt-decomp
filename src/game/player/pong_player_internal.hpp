@@ -26,6 +26,7 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_controls.hpp"
 #include "rage/debug_log.h"
+#include "anim/pcr_swing.hpp"
 
 // ── Guest memory helpers ─────────────────────────────────────────────────
 // For raw memory that has no typed overlay: pointers there are 32-bit guest
@@ -259,9 +260,10 @@ inline bool IsOnFire(int32_t slot) {
     }
     return false;
 }
-/** Hit zones that are treated alike; what they have in common is not established. */
-inline bool IsZoneOfGroup(int32_t zone) {
-    return zone == 8 || zone == 16 || zone == 2 || zone == 10 || zone == 3 || zone == 11;
+/** Hits that leave no time for a full swing. */
+inline bool IsLungeOrJustInTime(int32_t zone) {
+    return zone == HIT_ZONE_FH_JIT || zone == HIT_ZONE_BH_JIT || zone == HIT_ZONE_FH_LUNGE || zone == HIT_ZONE_BH_LUNGE ||
+           zone == HIT_ZONE_FH_LUNGE_FAR || zone == HIT_ZONE_BH_LUNGE_FAR;
 }
 /** Receivers of a message about one player. */
 inline int PlayerMessageFlags(int32_t slot) {

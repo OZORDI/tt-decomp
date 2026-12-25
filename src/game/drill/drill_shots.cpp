@@ -10,17 +10,11 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 #include "game/drill/practice_target.hpp"
 #include "game/screen_transition.hpp"
 
 namespace {
-
-/** Values of netBallHitState::m_swingType the drills look for. */
-enum ShotKind : uint32_t {
-    SHOT_SOFT    = 3,
-    SHOT_SMASH_A = 6,       // both count as smashes
-    SHOT_SMASH_B = 11,
-};
 
 /** Position of the ball. */
 const float* BallPosition() {
@@ -329,7 +323,7 @@ void pongDrillSoftShot::Begin() {
  * any other shot.
  */
 void pongDrillSoftShot::Process(const uint16_t* pEvent) {
-    const bool isSoftShot = LastShotKind() == SHOT_SOFT;
+    const bool isSoftShot = LastShotKind() == pongBallHitData::SWING_SOFT;
     const bool isPlainBall = m_spinGoal == SPIN_NONE;
     ProcessShotEvent(pEvent, m_tryState, isSoftShot == isPlainBall, true);
 }
@@ -439,7 +433,7 @@ void pongDrillSmash::Reset() {
 /** pongDrillSmash::Process @ 0x82111800 | size: 0x260 */
 void pongDrillSmash::Process(const uint16_t* pEvent) {
     const uint32_t kind = LastShotKind();
-    ProcessShotEvent(pEvent, m_tryState, kind == SHOT_SMASH_A || kind == SHOT_SMASH_B, true);
+    ProcessShotEvent(pEvent, m_tryState, kind == pongBallHitData::SWING_SLAM || kind == pongBallHitData::SWING_ITZ_SLAM, true);
 }
 
 /** pongDrillSmash::IncreaseNumTries @ 0x82111A60 | size: 0x34 */

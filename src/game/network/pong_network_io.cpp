@@ -8,6 +8,8 @@
 
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 
 using rage::datBitBuffer;
 
@@ -42,9 +44,9 @@ void ResetBallHitState(void* ballHitState) {
     state->m_postHitSpeed = 0.0f;
     state->m_gamePace = 0.0f;
     state->m_elasticity = 1.0f;
-    state->m_gravity = g_floatConstant4;
-    state->m_hitZone = 1;
-    state->m_swingType = 0;
+    state->m_gravity = g_shotGravity;
+    state->m_hitZone = HIT_ZONE_FH;
+    state->m_swingType = pongBallHitData::SWING_NONE;
     state->m_rallyCount = 0;
     state->m_servesThisGame = -1;
     state->m_gameCount = 0;

@@ -369,7 +369,7 @@ int pongLocomotionController::GetSpeedIndex() {
         return 0;
     }
     const pongBallHitData& hit = g_playerShots[player->m_inputSlotIdx].m_hit;
-    const bool isSpecialShot = hit.m_swingType >= 6 && hit.m_swingType <= 11;
+    const bool isSpecialShot = hit.m_swingType >= pongBallHitData::SWING_SLAM && hit.m_swingType <= pongBallHitData::SWING_ITZ_SLAM;
     if (hit.SentData().IsFinalized() && isSpecialShot) {
         return 2;
     }

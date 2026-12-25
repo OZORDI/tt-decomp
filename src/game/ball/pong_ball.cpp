@@ -27,7 +27,7 @@
 
 using namespace pongGuest;
 
-const float g_floatConstant4 = -11.85f;  // @ 0x825C7600
+const float g_shotGravity = -11.85f;  // @ 0x825C7600
 pongBallInstance** g_gameBallStatePtr = nullptr;  // @ 0x8271A2F4
 
 constexpr uint32_t kDatBaseVtable = 0x820276C4;

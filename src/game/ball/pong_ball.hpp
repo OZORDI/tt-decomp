@@ -280,7 +280,7 @@ PH_CHECK_OFFSET32(pongBallInstance, m_lastMatrix, 0x60);
 PH_CHECK_OFFSET32(pongBallInstance, m_tableHitFrame, 0xC0);
 static_assert(sizeof(void*) != 4 || sizeof(pongBallInstance) == 0xD0, "pongBallInstance size");
 
-extern const float g_floatConstant4;  // @ 0x825C7600  = -11.85f
+extern const float g_shotGravity;  // @ 0x825C7600  = -11.85f
 extern pongBallInstance** g_gameBallStatePtr;  // @ 0x8271A2F4  points to a pointer to the ball
 extern int32_t g_currentInputSlot;  // @ 0x82606578  slot of the player who hit the ball last
 extern gmBallNode* g_activeBallNodePtr;  // @ 0x82606570  a gmBallNode

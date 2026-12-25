@@ -7,6 +7,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include <cmath>
 
@@ -193,7 +194,7 @@ void aiPlayer::MixUpAim() {
     const float random = NextRandomFraction();
     const bool attacksOpenSide = random <= AiData()->GetAttackOpenSide();
     const int32_t zone = ShotEntry(m_pPlayer->m_inputSlotIdx)->m_hitZone;
-    if ((!m_attacksWide || zone == 4 || zone == 12) && attacksOpenSide) {
+    if ((!m_attacksWide || zone == HIT_ZONE_FH_SLAM || zone == HIT_ZONE_BH_SLAM) && attacksOpenSide) {
         GetSideAwayFromOpponent(&x, 0.2f);
         if (x != 0.0f)
             SetAim(x, y);

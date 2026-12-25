@@ -27,35 +27,14 @@
 #include "game/match/pong_message.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "rage/debug_log.h"
+#include "anim/pcr_swing.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 
 
 namespace {
 
 
-// xmlNodeStructHitZone
-enum HitZone {
-    HIT_ZONE_NONE = -1,         // the ball was missed
-    HIT_ZONE_FH = 1,
-    HIT_ZONE_FH_LUNGE = 2,
-    HIT_ZONE_FH_LUNGE_FAR = 3,
-    HIT_ZONE_FH_SLAM = 4,
-    HIT_ZONE_FH_OTT = 6,
-    HIT_ZONE_FH_JIT = 8,
-    HIT_ZONE_BH = 9,
-    HIT_ZONE_BH_LUNGE = 10,
-    HIT_ZONE_BH_LUNGE_FAR = 11,
-    HIT_ZONE_BH_SLAM = 12,
-    HIT_ZONE_BH_OTT = 14,
-    HIT_ZONE_BH_JIT = 16,
-};
-
-// xmlNodeStructSwingType
-enum SwingType {
-    SWING_SOFT = 3,
-    SWING_SPECIAL = 6,
-    SWING_ITZ_SLAM = 8,         // the first of those that use the focus meter
-    SWING_ITZ_MAX = 11,
-};
+constexpr int32_t kBallMissed = -1;     // in place of a hit zone
 
 // Values of gdStatsOfflineGeneral for each spin.
 const gdStatsOfflineGeneral::Value kHitsBySpin[] = {
@@ -132,12 +111,12 @@ bool IsSlam(int hitZone) {
     return hitZone == HIT_ZONE_FH_SLAM || hitZone == HIT_ZONE_BH_SLAM;
 }
 
-bool IsSpecialSwing(int swing) {
-    return swing == SWING_SPECIAL || swing == SWING_ITZ_MAX;
+bool IsSlamSwing(int swing) {
+    return swing == pongBallHitData::SWING_SLAM || swing == pongBallHitData::SWING_ITZ_SLAM;
 }
 
 bool IsFocusSwing(int swing) {
-    return swing >= SWING_ITZ_SLAM;
+    return swing >= pongBallHitData::SWING_ITZ_PARTIAL;
 }
 
 /** 0: in the middle of the table, 1 or 2: on one side of it as seen by the player. */
@@ -188,8 +167,8 @@ gdStatsGame::Hit& AddEmptyHit(gdStatsGame& game) {
     gdStatsGame::Hit& hit = game.AddHit();
     hit.m_speed = 0.0f;
     hit.m_spin = 0;
-    hit.m_type = HIT_ZONE_NONE;
-    hit.m_swing = 0;
+    hit.m_type = kBallMissed;
+    hit.m_swing = pongBallHitData::SWING_NONE;
     hit.m_opponentSwing = -1;
     hit.m_bNet = false;
     hit.m_bounces = 0;
@@ -483,11 +462,11 @@ void gdStatsMgr::OnHit(int player) {
         if (IsFocusSwing(swing)) {
             general->GetValue(gdStatsOfflineGeneral::VALUE_FOCUS_SHOTS)->Increment();
         }
-        if (swing == SWING_SOFT) {
+        if (swing == pongBallHitData::SWING_SOFT) {
             general->GetValue(gdStatsOfflineGeneral::VALUE_SOFT_SHOTS)->Increment();
         }
-        if (IsSpecialSwing(swing)) {
-            general->GetValue(gdStatsOfflineGeneral::VALUE_SPECIAL_SHOTS)->Increment();
+        if (IsSlamSwing(swing)) {
+            general->GetValue(gdStatsOfflineGeneral::VALUE_SLAM_SHOTS)->Increment();
         }
     }
 
@@ -497,8 +476,8 @@ void gdStatsMgr::OnHit(int player) {
     if (IsFocusSwing(swing)) {
         match->GetValue(gdStatsMatch::VALUE_FOCUS_SHOTS)->Increment();
     }
-    if (IsSpecialSwing(swing)) {
-        match->GetValue(gdStatsMatch::VALUE_SPECIAL_SHOTS)->Increment();
+    if (IsSlamSwing(swing)) {
+        match->GetValue(gdStatsMatch::VALUE_SLAM_SHOTS)->Increment();
     }
     if (IsStretchedHit(hitZone)) {
         match->GetValue(gdStatsMatch::VALUE_STRETCHED_HITS)->Increment();
@@ -507,7 +486,7 @@ void gdStatsMgr::OnHit(int player) {
             GetValue(controller, GROUP_OFFLINE_GENERAL, gdStatsOfflineGeneral::VALUE_STRETCHED_HITS)->Increment();
         }
     }
-    if (swing == SWING_SOFT) {
+    if (swing == pongBallHitData::SWING_SOFT) {
         match->GetValue(gdStatsMatch::VALUE_SOFT_SHOTS)->Increment();
     }
 
@@ -583,7 +562,7 @@ void gdStatsMgr::OnShotLanded() {
     // The original looks at the swing of the hit before, not at the one of the hitter.
     if (IsFocusSwing(hit.m_opponentSwing)) {
         hitter.m_pMatch->GetValue(gdStatsMatch::VALUE_FOCUS_SHOTS_IN)->Increment();
-    } else if (hit.m_opponentSwing == SWING_SOFT) {
+    } else if (hit.m_opponentSwing == pongBallHitData::SWING_SOFT) {
         hitter.m_pMatch->GetValue(gdStatsMatch::VALUE_SOFT_SHOTS_IN)->Increment();
     }
 }
@@ -652,7 +631,7 @@ void gdStatsMgr::OnPointWon(int player) {
             match->GetValue(gdStatsMatch::VALUE_FOCUS_SHOT_POINTS)->Increment();
             countGeneral(gdStatsOfflineGeneral::VALUE_FOCUS_SHOT_POINTS, NO_VALUE);
         }
-        if (hit->m_swing == SWING_SOFT) {
+        if (hit->m_swing == pongBallHitData::SWING_SOFT) {
             match->GetValue(gdStatsMatch::VALUE_SOFT_SHOT_POINTS)->Increment();
             countGeneral(gdStatsOfflineGeneral::VALUE_SOFT_SHOT_POINTS,
                          gdStatsOfflineGeneral::VALUE_SOFT_SHOT_POINTS_LOST);
@@ -684,7 +663,7 @@ void gdStatsMgr::OnPointWon(int player) {
     } else if (player == m_server) {
         match->GetValue(gdStatsMatch::VALUE_SERVE_WINNERS)->Increment();
     }
-    if (loserHit != nullptr && (loserHit->m_type == HIT_ZONE_NONE || m_lastHitter != player) &&
+    if (loserHit != nullptr && (loserHit->m_type == kBallMissed || m_lastHitter != player) &&
         loserHit->m_bForcedWide) {
         loserGame->GetValue(gdStatsGame::VALUE_FORCED_WIDE)->Increment();
     }

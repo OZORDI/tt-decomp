@@ -159,7 +159,7 @@ vec3 pongShot::GetAcceleration(const vec3* velocity, const vec3* spin) const {
     const float speedSquared = rage::DotProduct3(*velocity, *velocity);
     if (speedSquared > kTinyNumber) {
         const float drag =  // @ 0x825C75FC, 0x825C8078
-            m_hit.m_swingType == pongBallHitData::SWING_ITZ_FULL ? 0.011f : 0.01f;
+            m_hit.m_swingType == pongBallHitData::SWING_ITZ_MAX ? 0.011f : 0.01f;
         result = rage::SubtractScaled(result, *velocity, sqrtf(speedSquared) * drag);
     }
     const float gravityFactor = archetype->GetGravityFactor();
@@ -560,11 +560,11 @@ void pongShot::OnHit() {
 bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) {
     int32_t color = 0;
     switch (m_hit.m_swingType) {
-    case 6:
-    case 8:  color = 1; break;
-    case 9:
-    case 11: color = 2; break;
-    case 10: color = 3; break;
+    case pongBallHitData::SWING_SLAM:
+    case pongBallHitData::SWING_ITZ_PARTIAL: color = 1; break;
+    case pongBallHitData::SWING_ITZ_FULL:
+    case pongBallHitData::SWING_ITZ_SLAM: color = 2; break;
+    case pongBallHitData::SWING_ITZ_MAX: color = 3; break;
     default: break;
     }
     g_activeBallNodePtr->SetTrails(color);
@@ -615,9 +615,9 @@ void pongShot::PostSpinMessage() const {
     const float negativeX = x >= 0.0f ? 0.0f : -x;
     int message;
     switch (m_hit.m_swingType) {
-    case pongBallHitData::SWING_ITZ_SLAM:    message = positiveX > negativeX ? 28 : 27; break;
-    case pongBallHitData::SWING_ITZ_PARTIAL: message = positiveX > negativeX ? 30 : 29; break;
-    case pongBallHitData::SWING_ITZ_FULL:    message = positiveX > negativeX ? 32 : 31; break;
+    case pongBallHitData::SWING_ITZ_PARTIAL: message = positiveX > negativeX ? 28 : 27; break;
+    case pongBallHitData::SWING_ITZ_FULL:    message = positiveX > negativeX ? 30 : 29; break;
+    case pongBallHitData::SWING_ITZ_MAX:     message = positiveX > negativeX ? 32 : 31; break;
     default: {
         if (m_hit.m_swingType == pongBallHitData::SWING_SOFT)
             PostGameMessage(21, flags, 0, nullptr);

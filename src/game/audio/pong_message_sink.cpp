@@ -191,7 +191,7 @@ void audMsgSink::OnBallMessage(const pongMessage& message) {
         case msgBall::kBouncePaddleB: {
             const int32_t player = message.m_id == msgBall::kBouncePaddleA ? 0 : 1;
             const pongBallHitData& hit = g_playerShots[player].m_hit;
-            if (hit.m_swingType >= 9 && hit.m_swingType <= 11) {
+            if (hit.m_swingType >= pongBallHitData::SWING_ITZ_FULL && hit.m_swingType <= pongBallHitData::SWING_ITZ_SLAM) {
                 const auto& position = reinterpret_cast<const rage::audVector&>(hit.m_ballPos);
                 GetManager().Play3dSound("HUD:ITZ_CONTACT", GetManager().m_pHudGroup, position, 1.0f, player);
             }

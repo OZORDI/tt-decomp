@@ -24,6 +24,7 @@
 #include "gd_unlock_internal.hpp"
 #include "gd_unlock_mgr.hpp"
 #include "player_slots.hpp"
+#include "game/ball/pong_ball_hit_data.hpp"
 
 
 // Enumerations of the attributes.
@@ -426,9 +427,9 @@ bool gdUnlockConditionFinalHitData::MatchesHitType(int hit) const {
 bool gdUnlockConditionFinalHitData::MatchesSwingType(int swing) const {
     switch (m_swingType) {
         case SWING_SOFT:
-            return swing == 3;
+            return swing == pongBallHitData::SWING_SOFT;
         case SWING_ITZ:
-            return swing >= 8;
+            return swing >= pongBallHitData::SWING_ITZ_PARTIAL;
         default:
             return false;
     }

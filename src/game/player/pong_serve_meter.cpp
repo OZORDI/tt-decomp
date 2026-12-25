@@ -221,9 +221,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (ShotHeader(player->m_inputSlotIdx)->m_isServeWanted) {
         float force;
         switch (shot->m_swingType) {
-        case pongBallHitData::SWING_ITZ_FULL: force = stats.m_strengthMaxITZ; break;
-        case pongBallHitData::SWING_ITZ_PARTIAL:
-        case pongBallHitData::SWING_ITZ_SLAM: force = stats.m_strengthITZ; break;
+        case pongBallHitData::SWING_ITZ_MAX:     force = stats.m_strengthMaxITZ; break;
+        case pongBallHitData::SWING_ITZ_FULL:
+        case pongBallHitData::SWING_ITZ_PARTIAL: force = stats.m_strengthITZ; break;
         default: force = stats.m_strength; break;
         }
         shot->m_force = force;

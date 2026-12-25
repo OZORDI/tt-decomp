@@ -19,6 +19,7 @@
 #include "game/data/gd_itz_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 using namespace pongGuest;
 
@@ -38,12 +39,12 @@ struct SwingStats {
     float m_reservedAfterAccuracy[2];  // +0x14  not used here, purpose unknown
 };
 
-/** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */
+/** The three kinds that swings are sorted into: 2 for a full meter at its limit, 1 for a partial or full meter, 0 for the others. */
 int SwingKind(int32_t swingType) {
     switch (swingType) {
-    case pongBallHitData::SWING_ITZ_FULL:    return 2;
-    case pongBallHitData::SWING_ITZ_PARTIAL:
-    case pongBallHitData::SWING_ITZ_SLAM:    return 1;
+    case pongBallHitData::SWING_ITZ_MAX:     return 2;
+    case pongBallHitData::SWING_ITZ_FULL:
+    case pongBallHitData::SWING_ITZ_PARTIAL: return 1;
     default:                               return 0;
     }
 }
@@ -90,7 +91,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     const int32_t slot = player->m_inputSlotIdx;
     pongBallHitData* const shot = ShotEntry(slot);
     const int32_t zone = shot->m_hitZone;
-    player->m_isOTTZone = zone == 14 || zone == 6;
+    player->m_isOTTZone = zone == HIT_ZONE_BH_OTT || zone == HIT_ZONE_FH_OTT;
 
     const gdGameData* const slots = MatchSlots();
     const gdPlyrAttr* const attributes = CharacterOf(slot).m_pAttributes;
@@ -104,14 +105,14 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         down = 0.0f;
     }
 
-    const bool isSmashZone = shot->m_hitZone == 4 || shot->m_hitZone == 12;
+    const bool isSmashZone = shot->m_hitZone == HIT_ZONE_FH_SLAM || shot->m_hitZone == HIT_ZONE_BH_SLAM;
     if (isSmashZone) {
         if (swingType == pongBallHitData::SWING_NORMAL)
-            shot->m_swingType = pongBallHitData::SWING_SPECIAL;
-        else if (swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_FULL)
-            shot->m_swingType = pongBallHitData::SWING_ITZ_MAX;
+            shot->m_swingType = pongBallHitData::SWING_SLAM;
+        else if (swingType == pongBallHitData::SWING_ITZ_FULL || swingType == pongBallHitData::SWING_ITZ_MAX)
+            shot->m_swingType = pongBallHitData::SWING_ITZ_SLAM;
     }
-    const float scale = swingType == pongBallHitData::SWING_ITZ_SLAM ? g_pITZDataMgr->m_pData->m_partialITZMultiplier : 1.0f;
+    const float scale = swingType == pongBallHitData::SWING_ITZ_PARTIAL ? g_pITZDataMgr->m_pData->m_partialITZMultiplier : 1.0f;
     const int kind = SwingKind(swingType);
     const float endurance = attributes->m_momentum;
     const float chargeTime = (&limits->m_maxSpinChargeTime)[kind];
@@ -216,7 +217,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         float weakness = 1.0f;
         if (!pongPlayer_IsSpinTooEarly(player) || isSmashZone || player->m_isOTTZone || currentType == 3)
             CapStrengths(player, 0.1f);
-        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
+        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= pongBallHitData::SWING_ITZ_PARTIAL) {
             weakness = 0.1f;
             CapStrengths(player, 0.1f);
         }
@@ -270,14 +271,14 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
  * pongPlayer_IsSpinTooEarly @ 0x82194648 | size: 0xD4
  *
  * Whether a spin button is held while the swing is still running and the ball
- * is in none of the zones of IsZoneOfGroup.
+ * is neither a lunge nor just in time.
  */
 bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
     const int32_t zone = ShotEntry(player->m_inputSlotIdx)->m_hitZone;
     if (!IsAnySpinButtonDown(player))
         return false;
     const pcrSwingBlender* const swing = player->m_creature->m_blender->m_swingBlender;
-    return swing && swing->IsRunning() && !IsZoneOfGroup(zone);
+    return swing && swing->IsRunning() && !IsLungeOrJustInTime(zone);
 }
 
 /**
@@ -379,7 +380,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand
- * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
+ * in. At most 5, or 0.005 for lunges and hits just in time.
  */
 float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
@@ -408,7 +409,7 @@ float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
         pressure = amount * 5.0f * depth;
     pressure = std::fabs(pressure);
 
-    if (!m_pOwner->m_isSpinBlocked && !IsZoneOfGroup(shot->m_hitZone))
+    if (!m_pOwner->m_isSpinBlocked && !IsLungeOrJustInTime(shot->m_hitZone))
         return ClampToRange(pressure, 0.0f, 5.0f);
     return ClampToRange(pressure, 0.0f, 0.005f);
 }

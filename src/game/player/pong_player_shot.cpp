@@ -100,7 +100,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
 void pongBallHitData::UpdateGravity(float inputPower) {
     const float clamped = ClampToRange(inputPower, -0.9f, -0.9f);  // @ 0x82079D50, 0x82079D48
     const float first   = g_gravity[1];
-    m_gravity = (g_floatConstant4 - first) * std::fabs(clamped) + first;
+    m_gravity = (g_shotGravity - first) * std::fabs(clamped) + first;
 }
 
 /**

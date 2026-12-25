@@ -25,6 +25,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 using namespace pongGuest;
 
@@ -114,8 +115,8 @@ void gmBallRobot::Reset() {
     m_shot.m_spinAxis = {};
     m_shot.m_ballPos = {0.0f, 1.0f, -1.475f, 0.0f};     // @ 0x8207A060
     m_shot.m_postHitSpeed = 4.8597698f;                 // @ 0x8207A05C
-    m_shot.m_hitZone = 9;
-    m_shot.m_swingType = 0;
+    m_shot.m_hitZone = HIT_ZONE_BH;
+    m_shot.m_swingType = pongBallHitData::SWING_NONE;
     m_shot.m_side = 0;
     m_shot.m_tableTargetError = {};
     m_shot.m_tableTargetKick = {};

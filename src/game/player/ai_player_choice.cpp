@@ -113,14 +113,14 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         m_isShotChosen = 1;
         return;
     }
-    if (shotSpeed > 10.0f && IsZoneOfGroup(ownShot->m_hitZone)) {
+    if (shotSpeed > 10.0f && IsLungeOrJustInTime(ownShot->m_hitZone)) {
         m_isShotChosen = 1;
         *aimX = 0.0f;
         *aimY = 1.0f;
         return;
     }
 
-    if (IsZoneOfGroup(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
+    if (IsLungeOrJustInTime(ownShot->m_hitZone) && std::fabs(ballX) >= 0.25f) {
         *aimY = 0.0f;
         *aimX = 0.0f;
         m_pPlayer->m_swingLogic.m_isSoftShot = 0;
@@ -170,7 +170,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 
         const bool hasPositiveX = HasOpponentSpinPositiveX();
         const int32_t zone = ownShot->m_hitZone;
-        const bool isSafeZone = zone == 14 || zone == 6 || IsZoneOfGroup(zone);
+        const bool isSafeZone = zone == HIT_ZONE_BH_OTT || zone == HIT_ZONE_FH_OTT || IsLungeOrJustInTime(zone);
         if ((!hasPositiveX && !isSafeZone) || IsInServeMode(m_pPlayer)) {
             *aimY = -1.0f;
             m_aimsShort = 1;

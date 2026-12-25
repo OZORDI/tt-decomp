@@ -78,9 +78,9 @@ void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, f
     const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     float rate;
     switch (shot->m_swingType) {
-    case pongBallHitData::SWING_ITZ_FULL: rate = limits->m_tgtApproachRateMaxITZ; break;
-    case pongBallHitData::SWING_ITZ_PARTIAL:
-    case pongBallHitData::SWING_ITZ_SLAM: rate = limits->m_tgtApproachRateITZ; break;
+    case pongBallHitData::SWING_ITZ_MAX:     rate = limits->m_tgtApproachRateMaxITZ; break;
+    case pongBallHitData::SWING_ITZ_FULL:
+    case pongBallHitData::SWING_ITZ_PARTIAL: rate = limits->m_tgtApproachRateITZ; break;
     default: rate = limits->m_tgtApproachRate; break;
     }
     rate *= speed;
@@ -167,7 +167,7 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     case 7: column = 1; row = 2; break;
     case 8: column = 2; row = 2; break;
     }
-    if (IsZoneOfGroup(shot->m_hitZone) && m_pOwner->m_isSpinBlocked) {
+    if (IsLungeOrJustInTime(shot->m_hitZone) && m_pOwner->m_isSpinBlocked) {
         hasDirection = true;
         column = 0;
     }
@@ -185,8 +185,8 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     const gdPlyrAttr* const attributes =
         static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pAttributes;
     const float resistance = owner->m_accuracy
-        * (swingType == pongBallHitData::SWING_ITZ_FULL ? attributes->m_accuracyMaxITZ
-           : swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_SLAM
+        * (swingType == pongBallHitData::SWING_ITZ_MAX ? attributes->m_accuracyMaxITZ
+           : swingType == pongBallHitData::SWING_ITZ_FULL || swingType == pongBallHitData::SWING_ITZ_PARTIAL
                ? attributes->m_accuracyITZ : attributes->m_accuracy);
 
     if (!owner->m_isPointOver || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
