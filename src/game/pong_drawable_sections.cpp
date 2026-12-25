@@ -10,11 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#if defined(_MSC_VER)
-#include <malloc.h>
-#else
 #define alloca __builtin_alloca
-#endif
 
 #include "game/creature/fx_cloth.hpp"
 #include "game/random_order.hpp"
