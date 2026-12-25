@@ -137,7 +137,6 @@ cmVec4 GetBallPosition() {
     return LoadVector(&(*g_gameBallStatePtr)->Position().x);
 }
 
-/** a * scale + b, computed as the original does. */
 /** The middle of the player's paddle, or zero without a player or paddle. */
 cmVec4 GetPaddlePositionIfAny(int side) {
     return GetPlayer(side) != nullptr && g_pPlrPropMgr->m_pPaddles[side] != nullptr ? GetPaddlePosition(side) : cmVec4();
