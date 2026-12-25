@@ -128,7 +128,8 @@ void PongNetExhibitionCoordinator::Update() {
         }
         return;
     }
-    for (Gamer* gamer : SessionGamers(GetSession(kMatchSession))) {
+    for (int i = 0; i < g_pLiveManager->GetMemberCount(kMatchSession); ++i) {
+        Gamer* const gamer = g_pLiveManager->GetMember(kMatchSession, i);
         if (gamer != nullptr && gamer != GetLocalGamer()) {
             opponent = GetGamerValue(gamer, kMatchIndex);
             return;
