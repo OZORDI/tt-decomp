@@ -209,7 +209,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
     if (player->m_serveDelay < kPrepareTime) {
         player->m_serveDelay += g_cm_frameTime;
     } else {
-        pongShot* const header = ShotHeader(player->m_inputSlotIdx);
+        pongBallHit* const header = ShotHeader(player->m_inputSlotIdx);
         if (!header->m_isServeWanted && !header->m_isServeReady) {
             header->m_isServeWanted = 1;
             player->m_isServeStarted.Set(false);
