@@ -37,15 +37,18 @@ void SetToIdentity(AnimFrame* frame) {
 
 /** mfRegisteredPlayback::mfRegisteredPlayback @ 0x8222B1E8 | size: 0x3D8 */
 mfRegisteredPlayback::mfRegisteredPlayback(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips)
-    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips), m_mover(kIdentity), m_root(kIdentity),
-      m_masterRoot(kIdentity) {
+    : m_curve(curve), m_frame(&m_ownFrame), m_clips(clips) {
+    m_mover.SetIdentity();
+    m_root.SetIdentity();
+    m_masterRoot.SetIdentity();
     AnimFrame_InitFromClip(m_frame, (*m_clips)[0]->m_animation);
     SetToIdentity(m_frame);
 
-    m_clipMatrices.resize(m_clips->size(), kIdentity);
+    m_clipMatrices.resize(m_clips->size());
     m_controllers.resize(m_clips->size(), nullptr);
     for (size_t i = 0; i < m_clips->size(); ++i) {
         m_controllers[i] = new mfNativeAnimationController((*m_clips)[i]);
+        m_clipMatrices[i].SetIdentity();
     }
     m_registeredRoot = new mfRegisteredRoot(curve, m_clips);
 }
