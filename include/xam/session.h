@@ -231,6 +231,37 @@ uint32_t XUserWriteAchievements(uint32_t count, const XUSER_ACHIEVEMENT* achieve
 /** XEnumerate then reads `count` achievements. An xuid of 0 stands for the user. @ 0x8257B3F8 */
 uint32_t XUserCreateAchievementEnumerator(uint32_t title, uint32_t user, uint64_t xuid, uint32_t detailFlags,
                                           uint32_t first, uint32_t count, uint32_t* bufferSize, void** enumerator);
+/** Settings of a gamer. The top digit is the type of the value, 1 for a number. */
+enum {
+    XPROFILE_OPTION_CONTROLLER_VIBRATION = 0x10040003,
+    XPROFILE_OPTION_VOICE_MUTED          = 0x1004000C,
+    XPROFILE_OPTION_VOICE_THRU_SPEAKERS  = 0x1004000D,
+    XPROFILE_OPTION_VOICE_VOLUME         = 0x1004000E,
+    XPROFILE_GAMER_DIFFICULTY            = 0x10040015
+};
+enum { XSOURCE_NO_VALUE, XSOURCE_DEFAULT, XSOURCE_TITLE, XSOURCE_PERMISSION_DENIED };
+enum { XUSER_DATA_TYPE_INT32 = 1 };
+
+/** The game has it as GamerSettings::Value (0x28 bytes). */
+typedef struct XUSER_PROFILE_SETTING {
+    uint32_t source;             /* +0x00 */
+    uint32_t paddingAfterSource; /* +0x04 */
+    uint32_t dwUserIndex;        /* +0x08  or an xuid */
+    uint32_t xuidLow;            /* +0x0C */
+    uint32_t dwSettingId;        /* +0x10 */
+    uint32_t paddingAfterId;     /* +0x14 */
+    uint32_t type;               /* +0x18 */
+    uint32_t paddingAfterType;   /* +0x1C */
+    int32_t nData;               /* +0x20 */
+    uint32_t secondWord;         /* +0x24  of values with 8 bytes */
+} XUSER_PROFILE_SETTING;
+
+/** The values are behind it. */
+typedef struct XUSER_READ_PROFILE_SETTING_RESULT {
+    uint32_t dwSettingsLen;
+    XUSER_PROFILE_SETTING* pSettings;
+} XUSER_READ_PROFILE_SETTING_RESULT;
+
 /** Gives the size of the results if they are null. @ 0x8257B7A0 */
 uint32_t XUserReadProfileSettings(uint32_t title, uint32_t user, uint32_t idCount, const uint32_t* ids,
                                   uint32_t* resultSize, void* results, XOVERLAPPED* overlapped);

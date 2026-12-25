@@ -229,7 +229,7 @@ bool crAnimation::ReadFrames(fiStream* stream) {
     }
 
     atArray<crAnimFrame*> frames;
-    frames.Resize(static_cast<uint16_t>(frameCount));
+    frames.Resize(frameCount);
     valueCount += (fileFlags & kFileHasMover) != 0 ? 6 : 0;
     for (int i = 0; i < frameCount; ++i) {
         frames[i] = new crAnimFrame;
@@ -327,7 +327,7 @@ bool crAnimation::Load(const char* name, int openFlag, bool /*ignoredFlag*/) {
 bool crAnimation::SetFrames(const atArray<crAnimFrame*>& frames, float tolerance) {
     bool isComplete = true;
     const int dofCount = frames[0]->m_dofs.m_count;
-    m_tracks.Create(static_cast<uint16_t>(m_tracks.GetCount() + dofCount));
+    m_tracks.Create(m_tracks.GetCount() + dofCount);
     for (int i = 0; i < dofCount; ++i) {
         const crAnimDof* first = frames[0]->m_dofs[i];
         AnimTrack* track = CreateTrack(first, m_frameCount, frames.GetCount(), tolerance,
@@ -348,7 +348,7 @@ bool crAnimation::SetFrames(const atArray<crAnimFrame*>& frames, float tolerance
 bool crAnimation::SetEqualFrames(const atArray<crAnimFrame*>& frames, float tolerance) {
     bool isComplete = true;
     const int dofCount = frames[0]->m_dofs.m_count;
-    m_tracks.Create(static_cast<uint16_t>(m_tracks.GetCount() + dofCount));
+    m_tracks.Create(m_tracks.GetCount() + dofCount);
     for (int i = 0; i < dofCount; ++i) {
         const crAnimDof* first = frames[0]->m_dofs[i];
         AnimTrack* track = CreateTrack(first, m_frameCount, frames.GetCount(), tolerance,

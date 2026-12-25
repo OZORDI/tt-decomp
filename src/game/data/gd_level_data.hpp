@@ -10,6 +10,7 @@
 
 #include "game/player/pong_player.hpp"
 #include "graphics/grc_state.hpp"
+#include "rage/data/dat_base.hpp"
 #include "xml_node_types.hpp"
 
 /** The root element.  [vtable @ 0x8203F18C, 0x10 bytes] */
@@ -71,7 +72,7 @@ struct gdLevelData : public xmlDataNode {
         float m_intensities[kLightCount];       // +0x90  "L0Intensity"
         float m_falloffs[kLightCount];          // +0x9C  "L0Falloff"
         bool m_bIsPoint[kLightCount];           // +0xA8  not in the file: always true
-        bool m_isNegative[kLightCount];         // +0xAB  not in the file: grcLight::m_isNegative
+        uint8_t m_isNegative[kLightCount];      // +0xAB  not in the file: grcLight::m_isNegative
         FXLConstant m_ambient;                  // +0xB0  "Ambient"
         FXLConstant m_ambientPosX;              // +0xC0  "AmbPosX"
         FXLConstant m_ambientNegX;              // +0xD0  "AmbNegX"
@@ -127,6 +128,7 @@ struct gdLevelData : public xmlDataNode {
     int32_t m_biasCount = 0;                            // +0xBC
     gdLevelRegionalBias** m_ppBiases = nullptr;         // +0xC0  not freed
     uint8_t m_paddingAfterBiases[0xC];                  // +0xC4
+    // Four light groups are constructed by a function of the compiler, 0x821DC4F8.
     grcLightGroup m_lights[kLightGroupCount];           // +0xD0  by LightGroup
     /** What the lights are made from. */
     LightSettings m_lightSettings[kLightGroupCount];    // +0x950
@@ -184,9 +186,9 @@ private:
 };
 
 /** rage::atSingleton<gdLevelDataManager>, object at *0x8271A310  [vtable @ 0x8203F1F0] */
-class gdLevelDataManager {
+class gdLevelDataManager : public rage::datBase {
 public:
-    virtual ~gdLevelDataManager() {}                // [0]; of atSingleton @ 0x821CA590
+    ~gdLevelDataManager() override {}               // [0]; of atSingleton @ 0x821CA590
 
     void AddNodeTypes();                            // @ 0x821DBFB8
     void Load();                                    // @ 0x821DC0D8

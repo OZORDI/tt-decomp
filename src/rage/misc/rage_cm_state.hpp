@@ -126,7 +126,7 @@ public:
     void EvaluateFloat(float* pOut) override;                  // @ 0x82271250, 0x82271550, 0x82278CD0
     void EvaluateInteger(int32_t* pOut) override;              // @ 0x82271340, 0x82271640
     void Start() override;                                     // @ 0x82271188, 0x82271468, 0x82278AE0
-    void TransformState(const cmMatrix34* pMatrix) override;   // @ 0x822711C8, 0x822714C8, 0x82278B40
+    void TransformState(const Matrix34* pMatrix) override;   // @ 0x822711C8, 0x822714C8, 0x82278B40
     void CommitState() override;                               // @ 0x82271218, 0x82271518, 0x82278C98
     void AllocateState() override;                             // @ 0x822710B0, 0x82271390
 };
@@ -244,7 +244,7 @@ public:
 class cmDifferentiate : public cmPreviousValueOperator {
 public:
     void Start() override;                                    // @ 0x82278220
-    void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x82278270
+    void TransformState(const Matrix34* pMatrix) override;  // @ 0x82278270
     void Update() override;                                   // @ 0x822782D0
     void RegisterPorts() override;                            // @ 0x822628E0
 };
@@ -260,7 +260,7 @@ public:
     void EvaluateFloat(float* pOut) override;                 // @ 0x822788D8
     void EvaluateInteger(int32_t* pOut) override;             // @ 0x822789C8
     void Start() override;                                    // @ 0x82278880
-    void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x822788C8
+    void TransformState(const Matrix34* pMatrix) override;  // @ 0x822788C8
     void RegisterPorts() override;                            // @ 0x822779C8
     void AllocateState() override;                            // @ 0x822787F8
 };
@@ -364,7 +364,7 @@ public:
     void EvaluateVector(cmVec4* pOut) override;               // @ 0x82279568
     void EvaluateFloat(float* pOut) override;                 // @ 0x82279608
     void Start() override;                                    // @ 0x822793C8
-    void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x82279418
+    void TransformState(const Matrix34* pMatrix) override;  // @ 0x82279418
     void Update() override;                                   // @ 0x82279428
     void RegisterPorts() override;                            // @ 0x82262B20
     void AllocateState() override;                            // @ 0x82279348

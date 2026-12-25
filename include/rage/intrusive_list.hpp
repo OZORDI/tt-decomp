@@ -24,7 +24,7 @@ template <class Element> struct ListLinks {
 };
 
 /** List of Elements, which are linked through their member `Link`. It does not own them. */
-template <class Element, ListLinks<Element> Element::*Link> class IntrusiveList {
+template <class Element, ListLinks<Element> Element::*Link> class DLListSimple {
 public:
     Element* First() const { return m_pFirst; }
     static Element* Next(const Element* element) { return (element->*Link).m_pNext; }

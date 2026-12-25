@@ -378,7 +378,7 @@ struct phBoundPolyhedron : phBound {
     phBoundPolyhedron()
         : m_pVertices(0), m_pWorldVertices(0), m_pPolygons(0), m_pWorldPolygons(0), m_isCulled(false),
           m_listedPolygonCount(kNoList), m_pListedPolygons(0), m_listedVertexCount(kNoList), m_pListedVertices(0),
-          m_vertexCount(0), m_polygonCount(0) {}
+          m_vertexCount(0), m_NumPolygons(0) {}
     explicit phBoundPolyhedron(const ResourceMap& map);                                             // @ 0x822AFFD8
     /** The copy shares the arrays. @ 0x82294100 */
     phBoundPolyhedron& operator=(const phBoundPolyhedron& source);
@@ -435,7 +435,7 @@ struct phBoundPolyhedron : phBound {
     uint32_t m_listedVertexCount;   // +0x8C  corners of the listed polygons
     uint32_t m_pListedVertices;     // +0x90  uint16_t[]
     uint32_t m_vertexCount;         // +0x94
-    uint32_t m_polygonCount;        // +0x98
+    uint32_t m_NumPolygons;         // +0x98
     uint8_t  m_paddingAfterPolygonCount[4];  // +0x9C  not written by the constructors
 };
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_listedPolygonCount, 0x84);
@@ -546,7 +546,7 @@ struct phBoundGeomCullable : phBoundGeometry {
     phBoundGeomCullable() = default;
     explicit phBoundGeomCullable(const ResourceMap& map) : phBoundGeometry(map) {}
 
-    // [0] @ 0x822BB2D8, made by the compiler.
+    ~phBoundGeomCullable() override;                                                               // [0]
     bool CanBecomeActive() const override { return false; }                                         // [26] shared
 
     uint32_t m_pTree;     // +0xB0  phPolytree

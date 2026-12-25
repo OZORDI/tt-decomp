@@ -24,7 +24,7 @@
  */
 class PongNetMessage {
 public:
-    using Buffer = rage::netBitBuffer;
+    using Buffer = rage::datBitBuffer;
 
     virtual ~PongNetMessage() = default;        // [0] @ 0x823BC0A8
     virtual void Read(Buffer& buffer) = 0;      // [1]

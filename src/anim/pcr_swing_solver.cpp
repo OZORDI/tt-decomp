@@ -21,6 +21,8 @@
 #include "graphics/grc_font.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <initializer_list>
@@ -88,7 +90,7 @@ float MatchTime() {
 
 float DistanceSquared(const vec3& a, const vec3& b) {
     const vec3 d = { a.x - b.x, a.y - b.y, a.z - b.z, 0.0f };
-    return d.x * d.x + d.y * d.y + d.z * d.z;
+    return rage::DotProduct3(d, d);
 }
 
 /** How far around the ball's path a zone may look. */
@@ -273,7 +275,7 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
 }
 
 /** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 */
-void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
+void SwingPlan::ReadFrom(rage::datBitBuffer* buffer) {
     buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
     for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVel,
                          &m_clips.m_totalMoverTrans})
@@ -291,7 +293,7 @@ void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
 }
 
 /** SwingPlan::WriteTo @ 0x820D7688 | size: 0x1A8 */
-void SwingPlan::WriteTo(rage::netBitBuffer* buffer) const {
+void SwingPlan::WriteTo(rage::datBitBuffer* buffer) const {
     m_clips.WriteTo(buffer);
     m_snapshot.WriteTo(buffer);
     for (const vec3* vector : {&m_contactPosition, &m_matrix[0], &m_matrix[1], &m_matrix[2], &m_matrix[3]}) {
@@ -434,7 +436,7 @@ int SwingBallPath::FindInBox(const vec3* lower, const vec3* upper,
         }
         if (nearestDistance == 0.0f)
             break;
-        const float distance = outside.x * outside.x + outside.y * outside.y + outside.z * outside.z;
+        const float distance = rage::DotProduct3(outside, outside);
         if (nearestDistance < 0.0f || distance < nearestDistance) {
             nearestDistance = distance;
             nearest = i;
@@ -623,12 +625,12 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
  */
 int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint) {
     constexpr float kEpsilon = 1e-12f;  // @ 0x82079C58
-    const float along = -(path->x * start->x + path->y * start->y + path->z * start->z);
+    const float along = -rage::DotProduct3(*path, *start);
     if (along <= kEpsilon) {
         *outPoint = *start;
         return 1;
     }
-    const float rest = path->x * path->x + path->y * path->y + path->z * path->z - along;
+    const float rest = rage::DotProduct3(*path, *path) - along;
     if (rest <= kEpsilon) {
         *outPoint = { path->x + start->x, path->y + start->y, path->z + start->z,
                       path->w + start->w };
@@ -762,7 +764,7 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, gdBallPredictSample* 
     auto& ring = BallPath()->m_queue.m_ring;
     const vec3& first  = ring.At(path.m_first).m_position;
     const vec3& second = ring.At(path.m_first + 1).m_position;
-    const float halfStep = std::sqrt(DistanceSquared(first, second)) * 0.5f;
+    const float halfStep = rage::RefinedLength(DistanceSquared(first, second)) * 0.5f;
     const float margin   = RangeOfZone(set->m_hitZone).m_maxFudgeDist + halfStep;
 
     alignas(16) vec3 lower = set->m_space->m_lower;

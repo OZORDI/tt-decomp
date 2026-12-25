@@ -152,7 +152,7 @@ Result WaveEntry::GetLoops(WaveBuffer* buffer) const {
     if (count > sizeof(buffer->m_loops) / sizeof(buffer->m_loops[0])) {
         return kInvalidArg;
     }
-    const uint32_t* source = &m_loopStart;
+    const auto* source = &m_loopStart;
     for (uint32_t i = 0; i < count; ++i, source += 2) {
         WaveBuffer::Loop& loop = buffer->m_loops[i];
         loop.m_start = source[0];
@@ -191,7 +191,7 @@ Result WaveBank::GetWaveDuration(uint16_t index, int32_t* totalMs, int32_t* loop
 /** WaveBank::GetWaveFormat @ 0x82455C10 | size: 0x5C */
 void WaveBank::GetWaveFormat(uint16_t index, uint32_t* format) {
     const auto* entry = CallSlot<const WaveEntry*>(this, kSlotGetWaveEntry, index);
-    std::memcpy(format, &entry->m_format, sizeof(*format));
+    *format = entry->m_format;
 }
 
 /** WaveBank::PostNotification @ 0x82455CD0 | size: 0x7C */
@@ -227,8 +227,7 @@ void WaveBank::UpdateStreaming() {
         return;
     }
     using GetOverlappedResultFn = int32_t (*)(uint32_t, void*, uint32_t*, int32_t);
-    const auto getOverlappedResult = reinterpret_cast<GetOverlappedResultFn>(
-        static_cast<uintptr_t>(m_pEngine->m_pGetOverlappedResult));
+    const auto getOverlappedResult = FunctionFromGuest<GetOverlappedResultFn>(m_pEngine->m_pGetOverlappedResult);
     uint32_t bytesRead = 0;
     if (getOverlappedResult(m_fileHandle, m_overlapped, &bytesRead, 0) != 0) {
         CallSlot(this, kSlotOnFileRead);
@@ -258,9 +257,9 @@ Result WaveBank::PrepareWave(uint16_t index, ScheduledEvent* playEvent,
 
 // ── wave instances ──────────────────────────────────────────────────────────
 
-/** WaveInstance::ConstructBase @ 0x8244A970 | size: 0xBC */
-WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
-                                          ScheduledEvent* playEvent) {
+/** WaveInstanceBase::ConstructBase @ 0x8244A970 | size: 0xBC */
+WaveInstance* WaveInstanceBase::ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
+                                              ScheduledEvent* playEvent) {
     m_link.m_vtable = kVtableWaveInstance;
     m_link.m_pNext = &m_link;
     m_link.m_pPrev = &m_link;
@@ -277,9 +276,9 @@ WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16
     m_hasLooped = 0;
     m_loopCount = 0;
     m_pNextWave = nullptr;
-    m_hasStartedReading = 0;
+    m_hasData = 0;
     CallSlot(&bank->m_observable, 0, static_cast<void*>(&m_observer));
-    return this;
+    return static_cast<WaveInstance*>(this);
 }
 
 /** WaveInstance::ConstructStreaming @ 0x8245C078 | size: 0x90 */
@@ -302,11 +301,11 @@ WaveInstance* WaveInstance::ConstructStreaming(Engine* engine, WaveBank* bank, u
 }
 
 /**
- * WaveInstance::ReleasePlayEvent @ 0x8244A670 | size: 0x58
+ * WaveInstanceBase::ReleasePlayEvent @ 0x8244A670 | size: 0x58
  * Called once the wave has ended.
  */
-void WaveInstance::ReleasePlayEvent() {
-    m_flags |= 0x10;
+void WaveInstanceBase::ReleasePlayEvent() {
+    m_flags |= kWaveReleased;
     if (m_pPlayEvent != nullptr) {
         CallSlot(m_pPlayEvent, kSlotPlayEventRelease);
         m_pPlayEvent = nullptr;

@@ -46,9 +46,9 @@ public:
     void SetView(camViewCS* pView);
 
     uint32_t         m_reservedAtStart = 0;          // +0x08  only cleared, purpose unknown
-    rage::cmMatrix34 m_matrix;                       // +0x10
-    rage::cmMatrix34 m_reservedMatrix;               // +0x50  moved together with m_matrix, nothing reads it
-    const rage::cmMatrix34* m_pTarget = nullptr;     // +0x90  charViewCS adds its translation to the position
+    rage::Matrix34 m_matrix;                       // +0x10
+    rage::Matrix34 m_reservedMatrix;               // +0x50  moved together with m_matrix, nothing reads it
+    const rage::Matrix34* m_pTarget = nullptr;     // +0x90  charViewCS adds its translation to the position
     camViewCS*       m_pView = nullptr;              // +0x94
     cameraViewport*  m_pViewport = nullptr;          // +0x98
     float            m_blendTime = 1.2f;             // +0x9C
@@ -221,7 +221,7 @@ private:
 
 /** What the rest of the game knows about the camera. The object is at *0x8271A32C. */
 struct ActiveCamera {
-    const rage::cmMatrix34* m_pMatrix = nullptr;          // +0x00
+    const rage::Matrix34* m_pMatrix = nullptr;          // +0x00
     bool                    m_isValid = true;             // +0x04
     bool                    m_isCameraPosZ = true;        // +0x05
     bool                    m_cameraHasSides = true;      // +0x06

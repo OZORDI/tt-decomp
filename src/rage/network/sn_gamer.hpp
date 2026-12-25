@@ -8,7 +8,7 @@
 
 namespace rage {
 
-struct netBitBuffer;
+struct datBitBuffer;
 class snSessionManager;
 
 /**
@@ -18,7 +18,7 @@ class snSessionManager;
 class snGamer : public rlGamer {
 public:
     /** Data for the other consoles, sent when the gamer joins. */
-    virtual const netBitBuffer* GetData() const { return nullptr; }   // [5] @ 0x8210CAF8
+    virtual const datBitBuffer* GetData() const { return nullptr; }   // [5] @ 0x8210CAF8
 
     void Retain() { ++m_refCount; }
     /** Called for each session that the gamer leaves. Deletes a remote gamer after the last one. @ 0x823ED098 */

@@ -585,9 +585,9 @@ bool pongInlineCinematics::RequestMiss(const pongMessage* pMessage, float time, 
     if (m_nextCamera.m_isAfterPoint || !GetIntensity().m_isPointRunning) {
         return true;
     }
-    const auto matrixOfPlayer = [pMessage]() -> const rage::cmMatrix34& {
+    const auto matrixOfPlayer = [pMessage]() -> const rage::Matrix34& {
         const pongCreature* const pCreature = GetPlayer(GetPlayerOf(pMessage))->m_creature;
-        return reinterpret_cast<const rage::cmMatrix34&>(pCreature->m_instance->m_matrix);
+        return reinterpret_cast<const rage::Matrix34&>(pCreature->m_instance->m_matrix);
     };
     const cmVec4 standing = matrixOfPlayer().m_aRows[3];
     cmVec4 toTable = matrixOfPlayer().m_aRows[2];

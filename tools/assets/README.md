@@ -28,7 +28,7 @@ Each result holds the version of its converter, and the archives also hold a dig
 | Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies |
 | Effects (`.fxc`) | 119 | Metal libraries; the lists of parameters stay as they are | done |
 | Movies (`.bik`) | 69 | HEVC with lossless sound in QuickTime files | done |
-| Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | | missing |
+| Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | read as they are, by the game's own code, and decoded while they play | nothing to convert; the playing is in work |
 | Loose textures (`.dds`, `.png`) | 17 | | missing |
 | Models, skeletons, bounds, animations and text | about 1,500 | read as they are, by the game's own code | nothing to do |
 
@@ -46,6 +46,7 @@ Missing among the resource files: 55 characters and 55 of low detail, 76 portrai
 | `texture.py` | takes textures out of their tiles |
 | `store.py` | the converted archives: pieces that are equal are stored once |
 | `check.py`, `check_damage.py` | compare a result with the original through the game's own headers; the second one proves that the first finds damage |
+| `check_rules.py` | do the classes and members that `rules.py` names still exist? |
 | `check_tiles.py` | compares the order of the tiles with the original's own function |
 | `shader_library.py`, `shaders/` | the shaders |
 | `movies.py` | the movies |

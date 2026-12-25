@@ -216,7 +216,7 @@ template <class Bound> struct phBoundTreeCode {
         const uint32_t roundedCount = (other->m_vertexCount + 3) & ~3u;
         phVec4* points = static_cast<phVec4*>(__builtin_alloca(roundedCount * sizeof(phVec4)));
         float* heights = static_cast<float*>(__builtin_alloca(roundedCount * sizeof(float)));
-        const int edgeCount = static_cast<int>(other->m_polygonCount) * 4;
+        const int edgeCount = static_cast<int>(other->m_NumPolygons) * 4;
         phMeshEdgeCuts* edges = static_cast<phMeshEdgeCuts*>(__builtin_alloca(edgeCount * sizeof(phMeshEdgeCuts)));
         const int pathCount = withPaths ? vertexCount : 0;
         phMeshPath* paths = static_cast<phMeshPath*>(__builtin_alloca(pathCount * sizeof(phMeshPath)));
@@ -309,7 +309,7 @@ template <class Bound> struct phBoundTreeCode {
                                  outOtherCount);
         } else if ((g_phCollisionFlags & 0x200) != 0) {
             rage_DebugLog("Colliding bound has too many vertices (v %d, p %d)", other->m_vertexCount,
-                          other->m_polygonCount);
+                          other->m_NumPolygons);
         }
         return *outOwnCount + *outOtherCount > 0;
     }

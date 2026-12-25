@@ -79,8 +79,8 @@ private:
     /** Waits for a thread without work. @ 0x82375AC0 */
     Thread* TakeIdleThread();
 
-    IntrusiveList<sysThreadWorker, &sysThreadWorker::m_queueLinks> m_queue;   // +0x04
-    IntrusiveList<Thread, &Thread::m_idleLinks> m_idleThreads;                // +0x10
+    DLListSimple<sysThreadWorker, &sysThreadWorker::m_queueLinks> m_queue;   // +0x04
+    DLListSimple<Thread, &Thread::m_idleLinks> m_idleThreads;                // +0x10
     // These are semaphores. The first two are used as locks.
     void* m_queueMutex = nullptr;                // +0x1C
     void* m_idleThreadsMutex = nullptr;          // +0x20

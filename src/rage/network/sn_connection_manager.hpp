@@ -70,7 +70,7 @@ public:
     }
 
     /** Connects a session with another console. Null on failure. @ 0x823DB2D8 */
-    snConnection* Open(OpenMode mode, const rlPeerDescriptor& address, snSession* session, netBitBuffer* message);
+    snConnection* Open(OpenMode mode, const rlPeerDescriptor& address, snSession* session, datBitBuffer* message);
     /** The session no longer needs its connection. @ 0x823DA9B8 */
     void Close(const rlPeerDescriptor& address, snSession* session);
     bool IsConnected(const rlPeerDescriptor& address, const snSession* session) const;   // @ 0x823DAAF0
@@ -86,14 +86,14 @@ public:
     void UpdateAddresses(uint32_t queues);           // @ 0x823DAB78
 
     /** Sends to all consoles but some. The flags are SendFlags. @ 0x823DAD10 */
-    void Broadcast(netBitBuffer& message, const rlPeerDescriptor* exceptions, int exceptionCount, uint32_t flags);
+    void Broadcast(datBitBuffer& message, const rlPeerDescriptor* exceptions, int exceptionCount, uint32_t flags);
     /** Sends a reliable message. @ 0x823DAE48 */
-    bool SendTo(const rlPeerDescriptor& address, netBitBuffer& message);
+    bool SendTo(const rlPeerDescriptor& address, datBitBuffer& message);
     /** False if the connection does not exist or is closing. @ 0x823DAEA0 */
-    bool SendTo(int connection, netBitBuffer& message, uint32_t flags, uint16_t* sequence);
+    bool SendTo(int connection, datBitBuffer& message, uint32_t flags, uint16_t* sequence);
 
     /** Handles the messages of the base class. @ 0x823DB580, called by 0x823DCE40 */
-    uint32_t DispatchMessage(const netAddress& from, int connection, netBitBuffer& message);
+    uint32_t DispatchMessage(const netAddress& from, int connection, datBitBuffer& message);
 
     /** In front of everything: called by snSessionManager::Init. Inlined in the original. */
     void Init(void* owner, uint16_t port);
@@ -106,12 +106,12 @@ private:
     void OnConnectionKilled(int connection);                              // inlined in the original
 
     netConnectionManager::MessageHandler m_messageHandler;   // +0x264
-    IntrusiveMap<snConnection, rlPeerDescriptor, &snConnection::m_addressLink, rlPeerDescriptorLess> m_byAddress;   // +0x27C
-    IntrusiveMap<snConnection, int32_t, &snConnection::m_idLink> m_byId;   // +0x288
+    atInBinTree<snConnection, rlPeerDescriptor, &snConnection::m_addressLink, rlPeerDescriptorLess> m_byAddress;   // +0x27C
+    atInBinTree<snConnection, int32_t, &snConnection::m_idLink> m_byId;   // +0x288
     atPoolBase* m_pPool = nullptr;                   // +0x294
     uint32_t m_nextSerial = 1;                       // +0x298  never 0
     void* m_pOwner = nullptr;                        // +0x29C  the session manager
-    SafeList<MessageHandler> m_sessionHandlers;      // +0x2A0
+    atSafeDLListSimple<MessageHandler> m_sessionHandlers;      // +0x2A0
     uint8_t m_isInitialized : 1 = 0;                 // +0x2BC  bit 7
 };
 

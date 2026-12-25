@@ -28,14 +28,14 @@ constexpr float kMaxVertigo = 0.9999f;
 typedef void RotationBuilder(void* outMatrix, float angle);
 
 /** Adds a rotation behind those of a matrix. The translation stays. */
-void Rotate(cmMatrix34* pMatrix, RotationBuilder* pBuild, float angle) {
-    cmMatrix34 rotation;
+void Rotate(Matrix34* pMatrix, RotationBuilder* pBuild, float angle) {
+    Matrix34 rotation;
     pBuild(&rotation, angle);
     Matrix_MultiplyColumns(reinterpret_cast<phMat44*>(pMatrix), reinterpret_cast<const phMat44*>(&rotation));
 }
 
 /** A vector times a matrix, with the translation. Expanded inline in the original. */
-cmVec4 TransformPoint(const cmVec4& v, const cmMatrix34& m) {
+cmVec4 TransformPoint(const cmVec4& v, const Matrix34& m) {
     return m.m_aRows[0] * v.x + m.m_aRows[1] * v.y + m.m_aRows[2] * v.z + m.m_aRows[3];
 }
 
@@ -184,7 +184,7 @@ void cmSampleCamMotorPlant::Apply(cmBlockUpdateData* /*pData*/) {
     pState->m_focusEdge = getFloat(CAM_SLOT_FOCUS_EDGE);
     pState->m_vertigo = getFloat(CAM_SLOT_FOCUS_VERTIGO_SHIFT);
 
-    cmMatrix34 head;
+    Matrix34 head;
     head.Identity3x3();
     head.m_aRows[3].z = getFloat(CAM_SLOT_CRANE_Z);
     head.m_aRows[3].y = getFloat(CAM_SLOT_CRANE_Y);
@@ -197,21 +197,21 @@ void cmSampleCamMotorPlant::Apply(cmBlockUpdateData* /*pData*/) {
     Rotate(&head, ph_BuildRotationMatrixX, tilt);
     Rotate(&head, ph_BuildRotationMatrixY, bearing);
 
-    cmMatrix34 platform;
+    Matrix34 platform;
     platform.Identity3x3();
     platform.m_aRows[3].z = getFloat(CAM_SLOT_PLATFORM_Z);
     platform.m_aRows[3].y = getFloat(CAM_SLOT_PLATFORM_Y);
     platform.m_aRows[3].x = getFloat(CAM_SLOT_PLATFORM_X);
     Rotate(&platform, ph_BuildRotationMatrixY, getFloat(CAM_SLOT_PLATFORM_BEARING));
 
-    cmMatrix34 camera;
+    Matrix34 camera;
     Matrix_Multiply(&camera, &head, &platform);
     pState->m_camera = camera;
     if (m_pPosition != nullptr) {
         m_pPosition->m_vector = camera.m_aRows[3];
     }
 
-    cmMatrix34 debugHead;
+    Matrix34 debugHead;
     debugHead.Identity3x3();
     const cmVec4 angles = m_pValues->GetValue(CAM_SLOT_DEBUG_HEAD_ORIENTATION)->m_vector;
     Rotate(&debugHead, ph_BuildRotationMatrixZ, angles.z);

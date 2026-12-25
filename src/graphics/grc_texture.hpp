@@ -100,7 +100,7 @@ struct grcStructDeclaration {
 namespace rage {
 
 /** Common interface of textures, render targets and references. 27 virtual slots. */
-class grcTexture : public rage::pgBase {
+class grcTexture : public pgBase {
 public:
     enum ResourceType : uint8_t { kStandard = 0, kRenderTarget = 1, kReference = 2 };
 

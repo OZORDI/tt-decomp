@@ -5,12 +5,13 @@
 #pragma once
 
 #include "cm_cam_motor_plant.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_runner.hpp"
 
 /** pongCMCamera — vtable @ 0x82036508, 0x138 bytes. Owns the parts of its machine. */
-class pongCMCamera {
+class pongCMCamera : public rage::datBase {
 public:
-    virtual ~pongCMCamera();                              // [0] @ 0x8216DD08, body @ 0x8216DD58
+    ~pongCMCamera() override;                             // [0] @ 0x8216DD08, body @ 0x8216DD58
 
     /** Creates the machine and loads its files. @ 0x8216DF88 */
     void Init();

@@ -14,6 +14,7 @@
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/fxl_effect.hpp"
 #include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 struct gmBallNode;
@@ -42,9 +43,26 @@ struct pongShadowBounds {
 /** A light and how it sees what casts the shadow. */
 struct pongShadowCaster {
     pongShadowCaster();                      // @ 0x82144180
+    pongShadowCaster(const pongShadowCaster&) = default;
+    /** Member by member, so the padding keeps its bytes. */
+    pongShadowCaster& operator=(const pongShadowCaster& other) {
+        m_bEnabled = other.m_bEnabled;
+        m_camera = other.m_camera;
+        m_composite = other.m_composite;
+        m_color = other.m_color;
+        m_reservedAfterColor = other.m_reservedAfterColor;
+        m_reservedBeforeNearClip = other.m_reservedBeforeNearClip;
+        m_nearClip = other.m_nearClip;
+        m_farClip = other.m_farClip;
+        m_fieldOfView = other.m_fieldOfView;
+        m_aspectRatio = other.m_aspectRatio;
+        m_depthBias = other.m_depthBias;
+        m_set = other.m_set;
+        return *this;
+    }
 
     bool             m_bEnabled;             // +0x00
-    rage::cmMatrix34 m_camera;               // +0x10  position of the light; it looks along -z
+    rage::Matrix34 m_camera;               // +0x10  position of the light; it looks along -z
     cameraMatrix44   m_composite;            // +0x50  view * projection
     rage::cmVec4     m_color;                // +0x90  w = intensity
     rage::cmVec4     m_reservedAfterColor;   // +0xA0  only cleared, purpose unknown
@@ -81,11 +99,11 @@ struct pongShadowLevel {
 static_assert(sizeof(pongShadowLevel) == 0x800, "pongShadowLevel size");
 
 /** [vtable @ 0x820346D0] */
-class pongShadowMap {
+class pongShadowMap : public rage::datBase {
 public:
     pongShadowMap();                         // @ 0x821444B0
     /** Slot 0 @ 0x82144660, body @ 0x821446B0 */
-    virtual ~pongShadowMap();
+    ~pongShadowMap() override;
 
     /** Reads tune/shadows/<name of the level>.txt. @ 0x82144888 */
     void LoadLevel(int level);
@@ -180,7 +198,7 @@ private:
      *  not cut. @ 0x82148608 */
     bool ClipBounds(pongShadowBounds& bounds, const rage::cmVec4* pDirection);
     /** The same for any camera. @ 0x821481D8 */
-    bool ClipBounds(pongShadowBounds& bounds, const rage::cmMatrix34& camera, float nearClip, float farClip,
+    bool ClipBounds(pongShadowBounds& bounds, const rage::Matrix34& camera, float nearClip, float farClip,
                     float fieldOfView, float aspectRatio, const rage::cmVec4* pDirection);
     /** The six planes of a view. @ 0x821480C0 */
     void GetViewPlanes(float nearClip, float farClip, float fieldOfView, float aspectRatio, rage::cmVec4* pPlanes,

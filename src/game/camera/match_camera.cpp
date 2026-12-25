@@ -377,7 +377,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
 }
 
 /** CMtoCSAdapter::SetMatrix @ 0x821722F8 | size: 0xE0 */
-void CMtoCSAdapter::SetMatrix(const rage::cmMatrix34* pMatrix) {
+void CMtoCSAdapter::SetMatrix(const rage::Matrix34* pMatrix) {
     rage::cmValueSet* const pParameters = m_pCMCamera->m_pParameters;
     pParameters->GetValue(CAM_PARAM_DESIRED_CAMERA_POS)->m_vector = pMatrix->m_aRows[3];
     pParameters->GetValue(CAM_PARAM_CAMERA_RIGHT)->m_vector = pMatrix->m_aRows[0];
@@ -491,7 +491,7 @@ void CMtoCSAdapter::UpdateCentroids() {
 }
 
 /** CMtoCSAdapter::IsInView @ 0x821723D8 | size: 0x1A4 */
-bool CMtoCSAdapter::IsInView(const rage::cmMatrix34& matrix, const cmVec4& point, float fieldOfView,
+bool CMtoCSAdapter::IsInView(const rage::Matrix34& matrix, const cmVec4& point, float fieldOfView,
                              float aspectRatio) const {
     constexpr float kMinSquare = 0.0001f;
     const cmVec4 offset = point - matrix.m_aRows[3];
@@ -528,11 +528,11 @@ bool CMtoCSAdapter::IsInView(const rage::cmMatrix34& matrix, const cmVec4& point
 }
 
 /** CMtoCSAdapter::CheckView @ 0x8216FAF0 | size: 0x2AC */
-void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix) {
+void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::Matrix34& matrix) {
     constexpr float kFieldOfViewScale = 1.5f;        // @ 0x825C9C8C
     constexpr float kStepForward = -1.0f;            // @ 0x825C5938
 
-    rage::cmMatrix34 view = matrix;
+    rage::Matrix34 view = matrix;
     view.m_aRows[3] = rage::AddScaled(matrix.m_aRows[3], matrix.m_aRows[2], kStepForward);
     const float angle = fieldOfView * kFieldOfViewScale;
 
@@ -566,7 +566,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     }
     const float aspectRatio = GetShell().GetDisplayAspectRatio();
     const float inverseRatio = 1.0f / aspectRatio;
-    rage::cmMatrix34 matrix = {};
+    rage::Matrix34 matrix = {};
     matrix.m_aRows[0].x = matrix.m_aRows[1].y = matrix.m_aRows[2].z = 1.0f;
     float fieldOfView = inverseRatio * kDefaultFieldOfView;
 
@@ -589,7 +589,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
 }
 
 /** CMtoCSAdapter::PlaceAnimatedCamera @ 0x8216FDA0 | size: 0x690 */
-void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const {
+void CMtoCSAdapter::PlaceAnimatedCamera(rage::Matrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const {
     constexpr float kHalfPi = 1.57079637f;
     const int first = GetFirstPlayer();
     const int second = first == 0;
@@ -833,7 +833,7 @@ void CMtoCSAdapter::Update() {
     const boxSides minSides = {isCutScene || isInlineX || isClipped, isInlineBottom, isCutScene || isClipped};
     const boxSides maxSides = {isCutScene || isInlineX || isClipped, isCutScene || isInlineTop || isClipped,
                                isCutScene || isClipped};
-    rage::cmMatrix34 camera = pState->m_camera;
+    rage::Matrix34 camera = pState->m_camera;
     camera = KeepCameraInHall(camera, minSides, maxSides);
     pState->m_camera = camera;
     setVector(CAM_PARAM_CAMERA_RIGHT, pState->m_camera.m_aRows[0]);
@@ -843,7 +843,7 @@ void CMtoCSAdapter::Update() {
     pState->ApplyVertigo();
 
     // Show the result.
-    rage::cmMatrix34 matrix = pState->m_finalCamera;
+    rage::Matrix34 matrix = pState->m_finalCamera;
     if (!isReplay()) {
         m_shakes[0].Update(&matrix, rage::g_cm_unwarpedFrameTime);
     }

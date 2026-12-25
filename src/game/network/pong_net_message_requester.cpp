@@ -13,7 +13,7 @@
 #include "xam/xapi.h"
 #include "rage/debug_log.h"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -92,7 +92,8 @@ bool SessionMessageRequester::stateRequestingMessage::AskNextMember() {
         rage_DebugLog("SessionMessageRequester: Sending request to %d", i);
         const PooledMessage<RequestDataMessage> message;
         message->m_messageType = m_messageType;
-        if (SendReliableMessage(FindGamerConnection(gamer), *message)) {
+        gamer = g_pLiveManager->GetSessionGamer(m_session, i);   // the original asks a second time
+        if (gamer != nullptr && SendReliableMessage(FindGamerConnection(gamer), *message)) {
             m_askedMembers |= 1u << i;
             return true;
         }
@@ -191,7 +192,7 @@ void SessionMessageRequester::Finish() {
     Reset();
 }
 
-void SessionMessageRequester::Complete(Status status, int connection, netBitBuffer* buffer) {
+void SessionMessageRequester::Complete(Status status, int connection, datBitBuffer* buffer) {
     m_status = status;
     if (m_callback.m_function != nullptr) {
         m_callback.m_function(m_callback.m_object, status == kReceived, connection, buffer);
@@ -201,7 +202,7 @@ void SessionMessageRequester::Complete(Status status, int connection, netBitBuff
 
 /** SessionMessageRequester::DispatchMessage @ 0x823C9B18 | size: 0x88 */
 uint32_t SessionMessageRequester::DispatchMessage(void* object, const rage::rlPeerDescriptor* /*from*/,
-                                                  int connection, netBitBuffer* buffer) {
+                                                  int connection, datBitBuffer* buffer) {
     auto* requester = static_cast<SessionMessageRequester*>(object);
     if (buffer->GetMessageType() != static_cast<uint32_t>(requester->m_messageType)) {
         return rage::kMessageIgnored;

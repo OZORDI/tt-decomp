@@ -18,7 +18,7 @@
 #include "game/match/pong_context.hpp"
 #include "rage/time_manager.hpp"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 
 namespace {
@@ -55,7 +55,7 @@ netClockTime GetRequestTime() {
 
 /** NetworkClient::DispatchMessage @ 0x823A9B10 | size: 0x10 */
 uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerDescriptor* from, int connection,
-                                        netBitBuffer* buffer) {
+                                        datBitBuffer* buffer) {
     return static_cast<NetworkClient*>(client)->OnMessage(from, connection, *buffer);
 }
 
@@ -152,7 +152,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
 }
 
 /** LogicNetworkClient::OnMessageBase @ 0x8239ABD8 | size: 0x168 */
-int LogicNetworkClient::OnMessageBase(const rage::rlPeerDescriptor* /*from*/, int connection, netBitBuffer& buffer) {
+int LogicNetworkClient::OnMessageBase(const rage::rlPeerDescriptor* /*from*/, int connection, datBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     if (type == MatchTimeSyncRequestMessage::s_type.m_id) {
         OnMatchTimeSyncRequest(buffer, connection);
@@ -202,43 +202,51 @@ void LogicNetworkClient::RequestMatchTimeSync(int connection) {
 }
 
 /** Answers a request with the match time. Shared by the two functions below. */
-static void SendMatchTime(NetworkClient& client, int connection, const netClockTime& requestTime, uint16_t ping) {
+static void SendMatchTime(NetworkClient& client, int connection, const netClockTime& requestTime) {
     MatchTimeSyncMessage* answer = MatchTimeSyncMessage::Allocate();
+    const uint16_t ping = client.GetPing(connection);
+    const netClockTime senderTime = GetClock()->GetClockTime();
     answer->m_requestTime = requestTime;
     answer->m_frameRate = GetFrameRatio();
-    answer->m_senderTime = GetClock()->GetClockTime();
+    answer->m_senderTime = senderTime;
     answer->m_pingMs = ping;
     client.SendMessage(connection, *answer, kTimeMessageFlags);
     answer->ReturnToPool();
 }
 
+/** Stores what a message says about the machine of the other player. Inlined in the original. */
+static void SetPeerTiming(NetworkClient& client, int connection, float frameRate, uint16_t otherPing) {
+    const float latency = OneWaySeconds(client.GetPing(connection), otherPing);
+    NetPeerTiming& peer = GetMainClock()->m_peer;
+    peer.m_otherFrameRate = frameRate;
+    peer.m_latency = latency;
+}
+
 /** LogicNetworkClient::OnMatchTimeSyncRequest @ 0x8239B0D0 | size: 0x120 */
-void LogicNetworkClient::OnMatchTimeSyncRequest(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnMatchTimeSyncRequest(datBitBuffer& buffer, int connection) {
     if (connection == kNoConnection) {
         return;
     }
     MatchTimeSyncRequestMessage* request = MatchTimeSyncRequestMessage::Allocate();
     request->Read(buffer);
-    SendMatchTime(*this, connection, request->m_requestTime, GetPing(connection));
+    SendMatchTime(*this, connection, request->m_requestTime);
     request->ReturnToPool();
 }
 
 /** LogicNetworkClient::OnMatchTimeSyncRequestEx @ 0x8239B1F0 | size: 0x168 */
-void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnMatchTimeSyncRequestEx(datBitBuffer& buffer, int connection) {
     if (connection == kNoConnection) {
         return;
     }
     MatchTimeSyncRequestMessageEx* request = MatchTimeSyncRequestMessageEx::Allocate();
     request->Read(buffer);
-    NetTimer* mainClock = GetMainClock();
-    mainClock->m_peer.m_otherFrameRate = request->m_frameRate;
-    mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), request->m_pingMs);
-    SendMatchTime(*this, connection, request->m_requestTime, GetPing(connection));
+    SetPeerTiming(*this, connection, request->m_frameRate, request->m_pingMs);
+    SendMatchTime(*this, connection, request->m_requestTime);
     request->ReturnToPool();
 }
 
 /** LogicNetworkClient::OnMatchTimeSync @ 0x8239B4F8 | size: 0x1F4 */
-void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnMatchTimeSync(datBitBuffer& buffer, int connection) {
     if (m_state != kClient || connection == kNoConnection) {
         return;
     }
@@ -248,8 +256,7 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
 
     NetTimer* mainClock = GetMainClock();
     const netClockTime now = mainClock->GetClockTime();
-    mainClock->m_peer.m_otherFrameRate = message->m_frameRate;
-    mainClock->m_peer.m_latency = OneWaySeconds(GetPing(connection), message->m_pingMs);
+    SetPeerTiming(*this, connection, message->m_frameRate, message->m_pingMs);
 
     netClockTime difference{now.m_seconds - message->m_requestTime.m_seconds, 0.0f};
     difference.Add(now.m_fraction - message->m_requestTime.m_fraction);
@@ -271,7 +278,7 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
 }
 
 /** LogicNetworkClient::OnForceMatchTimeSync @ 0x8239B420 | size: 0xD8 */
-void LogicNetworkClient::OnForceMatchTimeSync(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnForceMatchTimeSync(datBitBuffer& buffer, int connection) {
     if (m_state != kClient || connection == kNoConnection) {
         return;
     }
@@ -290,9 +297,10 @@ void LogicNetworkClient::SendForceMatchTimeSync(int connection) {
         return;
     }
     ForceMatchTimeSyncMessage* message = ForceMatchTimeSyncMessage::Allocate();
+    const uint16_t ping = GetPing(connection);
     const NetMatchTimer* clock = GetClock();
     message->m_senderTime = {clock->m_seconds, clock->m_fraction};
-    message->m_pingMs = GetPing(connection);
+    message->m_pingMs = ping;
     SendMessage(connection, *message, kTimeMessageFlags);
     message->ReturnToPool();
 }
