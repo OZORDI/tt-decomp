@@ -48,7 +48,7 @@ void StopOnlineLibrary() {
 
 void StartSessionLibrary() {
     if (s_sessionLibraryUsers++ == 0) {
-        rage::GetEventTypes().AssignIds();
+        rage::snEventTypeRegistry::AssignIds();
     }
 }
 
