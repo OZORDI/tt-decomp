@@ -165,13 +165,6 @@ public:
     virtual void OnMatchTimeSyncRequestEx(rage::datBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
     virtual void OnReservedAfterSyncRequest() {}               // [21] no caller found, purpose unknown
 
-    /**
-     * Connects the client with the running match and gives it a state. NetStateSync
-     * and NetDataQuery start again. The original declares this in both derived
-     * classes: [22] @ 0x82392070 and 0x823CA4C8.
-     */
-    virtual bool Start(gmLogic* logic, int state) = 0;
-
     /** Functions that get this client when it gets a state and when it loses it. */
     void SetCallbacks(const netCallback& onActive, const netCallback& onReset) {
         m_onActive = onActive;

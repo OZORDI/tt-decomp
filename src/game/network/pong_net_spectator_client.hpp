@@ -58,7 +58,8 @@ public:
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823CA630
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x823CAA48
     void OnMatchTimeSync(rage::datBitBuffer& buffer, int connection) override;        // [7] @ 0x823CC3C8
-    bool Start(gmLogic* logic, int state) override;       // [22] @ 0x823CA4C8
+    /** Connects the client with the running match and gives it a state. NetStateSync and NetDataQuery start again. */
+    virtual bool Start(gmLogic* logic, int state);             // [22] @ 0x823CA4C8
 
     /** Starts to watch over a connection. @ 0x823CC2C8 */
     void Connect(int connection);
