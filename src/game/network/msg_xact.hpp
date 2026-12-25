@@ -21,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "xam/kernel.h"
 #include "xam/xapi.h"
 #include "platform/big_endian.hpp"
 #include "platform/function_table.hpp"
@@ -28,9 +29,6 @@
 #include "rage/rage_allocator.h"
 
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
-extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
-extern "C" void RtlEnterCriticalSection(void* criticalSection);  // @ 0x82585E0C
-extern "C" void RtlLeaveCriticalSection(void* criticalSection);  // @ 0x82585DFC
 extern "C" void* XMemAlloc(uint32_t size, uint32_t attributes);             // @ 0x820C01B8
 extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @ 0x820C02D0
 
@@ -545,7 +543,7 @@ struct Engine {
     GuestPtr<struct GlobalSettings> m_pSettings;       // +0x7C
     ListNode                        m_queuedCues;      // +0x80  they wait until a limit lets them play
     uint32_t                        m_lockVtable;      // +0x8C
-    uint8_t                         m_lock[0x1C];      // +0x90  critical section
+    RTL_CRITICAL_SECTION            m_lock;            // +0x90
     uint32_t                        m_random;          // +0xAC  state of the random generator
     uint32_t                        m_randomRange;     // +0xB0
     int32_t                         m_isShutDown;      // +0xB4
@@ -614,7 +612,7 @@ private:
 
 class EngineLock {
 public:
-    explicit EngineLock(Engine* engine) : m_section(engine->m_lock) {
+    explicit EngineLock(Engine* engine) : m_section(&engine->m_lock) {
         RtlEnterCriticalSection(m_section);
     }
     ~EngineLock() { RtlLeaveCriticalSection(m_section); }
@@ -622,7 +620,7 @@ public:
     EngineLock& operator=(const EngineLock&) = delete;
 
 private:
-    void* m_section;
+    RTL_CRITICAL_SECTION* m_section;
 };
 
 // Parameters of the reverb, with the names of the public XAudio2 reverb.

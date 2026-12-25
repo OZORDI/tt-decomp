@@ -121,7 +121,7 @@ public:
     void Free(netDataRequest* request);          // @ 0x823D2E00
 
     NetMessagePool<netDataRequest, kMaxRequests> m_pool;   // +0x000
-    alignas(16) netDataRequest* m_pFirst = nullptr;        // +0x4C0
+    netDataRequest* m_pFirst = nullptr;          // +0x4C0
     netDataRequest* m_pCurrent = nullptr;        // +0x4C4  is being served
     int32_t         m_count = 0;                 // +0x4C8
     netDataBlock    m_block;                     // +0x4CC
@@ -169,7 +169,7 @@ public:
 
     int32_t           m_count = 0;               // +0x00
     netSpectatorSync* m_pFirst = nullptr;        // +0x04
-    alignas(16) NetMessagePool<netSpectatorSync, kMaxSpectators> m_pool;   // +0x10, constructor @ 0x823D2A30
+    NetMessagePool<netSpectatorSync, kMaxSpectators> m_pool;   // +0x10, constructor @ 0x823D2A30
 
 private:
     void Unlink(netSpectatorSync* sync);         // inlined in the original
