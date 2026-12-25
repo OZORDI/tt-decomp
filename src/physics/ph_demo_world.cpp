@@ -16,6 +16,7 @@
 #include "graphics/grc_font.hpp"
 #include "rage/at_pool.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/match_timing.hpp"
 
 #include <new>
 #if !defined(__PPC__)
@@ -36,7 +37,6 @@ extern void*        g_physicsSystem;        // @ 0x82606568  the current phDemoW
 extern uint8_t      g_unk8260656C;          // @ 0x8260656C
 extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
-extern void*        g_pongMatchTiming;      // @ 0x8271A2E8
 sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
 extern float        g_frameTimer[];         // @ 0x825CAEB8  frame clock
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
@@ -265,10 +265,10 @@ void phDemoWorld::MakeCurrent() {
         Clock().m_fixedFrameRate = 60.0f;
         Clock().m_fixedStepCount = 0;
         Clock().m_fixedFrameTime = refreshRate != 0.0f ? 1.0f / refreshRate : 0.0f;
-        FieldAt<uint32_t>(g_pongMatchTiming, 0x38) = 0;
+        g_pongMatchTiming->m_unk38 = 0;
     } else {
         SetFixedFrameRate(m_frameRate);
-        FieldAt<uint32_t>(g_pongMatchTiming, 0x38) = 1;
+        g_pongMatchTiming->m_unk38 = 1;
     }
 
     g_phSimulatorPtr = Simulator();

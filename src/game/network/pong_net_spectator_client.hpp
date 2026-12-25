@@ -101,7 +101,14 @@ public:
     netMatchDataSync m_matchDataSync;             // +0x11B4
 
 private:
-    void SendToSpectators(PongNetMessage& message, int flags); // those that have the match data
+    /**
+     * SpectatorNetworkClient::SendToSpectators<UserRequestReplayMessage> @ 0x823CDE70 | size: 0xD0
+     *
+     * Sends to the spectators that have the match data. The other copies that are not inlined:
+     *   0x823CE360  SpectatorQuitMessage        0x823CE4A8  InternalMessageRelay
+     */
+    template <class Message>
+    void SendToSpectators(Message& message, int flags);
     bool IsMatchRunning() const;                               // inlined in the original
     bool CanUseData(int connection) const;                     // inlined in the original
     bool CanUsePlay(int connection) const;                     // inlined in the original
@@ -132,3 +139,13 @@ private:
     void Leave();                                              // part of OnEvent
     static void OnMatchDataRequestAcknowledged(SpectatorNetworkClient* client);   // @ 0x823CCEF8
 };
+
+template <class Message>
+void SpectatorNetworkClient::SendToSpectators(Message& message, int flags) {
+    for (int i = 0; i < m_spectators.m_count; ++i) {
+        Gamer* const gamer = m_spectators.m_entries[i].m_pGamer;
+        if (m_spectators.IsReady(pongnet::GetGamerConnection(gamer))) {
+            Send(pongnet::GetGamerConnection(gamer), message, flags);
+        }
+    }
+}

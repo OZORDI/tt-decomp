@@ -17,13 +17,13 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/spin_lock.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern "C" float g_cm_frameTime;                            // @ 0x825CAEC0
-extern rage::cmMatrix34 g_identityMatrix;               // @ 0x825CB800
 
 fxSpecialFx* g_pSpecialFx = nullptr;                    // @ 0x826066F8
 

@@ -39,7 +39,7 @@ constexpr float   kStandingResetTime         = 25.0f;  // @ 0x825C9D64  seconds
 void pongMover_UpdateVelocity(void* moverPtr) {
     pongMover* const mover = static_cast<pongMover*>(moverPtr);
     const vec3 position = reinterpret_cast<const vec3&>(mover->m_creature->m_instance->m_matrix.row[3]);
-    FieldAt<vec3>(mover, 0x60) = position;
+    reinterpret_cast<vec3&>(mover->m_previousPosition) = position;
 
     if (mover->m_flags & kFlagHoldsTarget) {
         float& timeLeft = mover->m_timeLeft;
@@ -79,10 +79,9 @@ void pongMover_UpdateVelocity(void* moverPtr) {
 
     if (mover->m_isStickIgnored && mover->m_inputX == 0.0f && mover->m_inputZ == 0.0f && mover->m_velocityX == 0.0f
         && mover->m_velocityZ == 0.0f) {
-        float& standingTime = FieldAt<float>(mover, 0x80);
-        standingTime += g_cm_frameTime;
-        if (standingTime > kStandingResetTime) {
-            standingTime = 0.0f;
+        mover->m_stickIgnoredTime += g_cm_frameTime;
+        if (mover->m_stickIgnoredTime > kStandingResetTime) {
+            mover->m_stickIgnoredTime = 0.0f;
             mover->m_isStickIgnored = 0;
         }
     }
