@@ -225,6 +225,11 @@ class Image:
         names = {region.kind[1] for region in self.r.sorted if region.kind[0] == "class"}
         return {name: self.host.digest(name) for name in sorted(names)}
 
+    def pack(self, mark):
+        """[(offset in the file, bytes)]: the header as the game reads it, big-endian, then the objects, then the pieces."""
+        header = struct.pack(">4s3I", b"csrr", self.r.version, self.r.base, self.size) + struct.pack(">4I", mark, 0, 0, 0)
+        return [(0, header + self.memory[0x20:].tobytes()), *self.pieces]
+
     def bytes(self):
         out = bytearray(self.size)
         out[:len(self.memory)] = self.memory.tobytes()

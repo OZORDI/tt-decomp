@@ -2,6 +2,7 @@
 
     python3 -m tools.assets.layout            writes both layouts of all classes to converted/layouts.json, says what differs
     python3 -m tools.assets.layout NAME...    shows these classes side by side
+    python3 -m tools.assets.layout --table TARGET FILE    writes the digests for the build of the game
 
 A resource file is an image of C++ objects made for the console: big-endian, with 32-bit pointers. The converter makes the
 same image for the host. Both layouts come from the same headers (types.cpp), so there is no second description of a class
@@ -25,7 +26,8 @@ HERE = Path(__file__).resolve().parent
 OUTPUT = ROOT / "converted"
 LLVM = Path("/opt/homebrew/opt/llvm")
 
-COMMON = ["-std=gnu++17", "-g", "-gdwarf-4", "-fstandalone-debug", "-w", "-O0", "-c", "-Iinclude", "-Isrc", "-Isrc/include"]
+COMMON = ["-std=gnu++17", "-g", "-gdwarf-4", "-fstandalone-debug", "-w", "-O0", "-c", f"-I{ROOT}/include", f"-I{ROOT}/src",
+          f"-I{ROOT}/src/include"]
 
 
 def _sdk(name):
@@ -43,10 +45,10 @@ def _command(target):
     return ["xcrun", "clang++", "-target", triple, "-isysroot", _sdk(sdk)]
 
 
-def _dwarf(target, source):
+def _dwarf(target, source, more=()):
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / "types.o"
-        r = subprocess.run([*map(str, _command(target)), *COMMON, str(source), "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run([*map(str, _command(target)), *COMMON, *more, str(source), "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
         if r.returncode:
             raise SystemExit(f"{source} does not compile for {target}:\n{r.stderr[:4000]}")
         data = out.read_bytes()
@@ -108,10 +110,10 @@ class Layouts:
     ["function"]
     """
 
-    def __init__(self, target, source=HERE / "types.cpp"):
+    def __init__(self, target, source=HERE / "types.cpp", more=()):
         self.target, self.classes, self.enums = target, {}, {}
         self._seen = {}
-        dwarf = _dwarf(target, source)
+        dwarf = _dwarf(target, source, more)
         self.pointer_size = 4 if target == "console" else 8
         for unit in dwarf.iter_CUs():
             for die in unit.iter_DIEs():
@@ -231,22 +233,29 @@ class Layouts:
                     found.setdefault(kind[1], f"{name}.{member['name']}")
         return found
 
-    def digest(self, name):
-        """Changes when the layout of the class, or of a class inside it, changes."""
-        inside = {}
+    def shape(self, kind, offset=0):
+        """Places, sizes and sorts of all members, without names: [offset, size, sort], for a bit field also its bits."""
+        if kind is None or kind[0] == "function":
+            return
+        if kind[0] in ("base", "pointer"):
+            yield [offset, kind[2], "pointer" if kind[0] == "pointer" else "value"]
+        elif kind[0] == "array":
+            size = self.size(kind[1])
+            if kind[1][0] == "base":
+                yield [offset, size, "value", kind[2]]
+            else:
+                for i in range(kind[2]):
+                    yield from self.shape(kind[1], offset + i * size)
+        else:
+            for m in self.classes[kind[1]]["members"]:
+                if "bits" in m:
+                    yield [offset, m["type"][2], "bits", m["bit"], m["bits"]]
+                else:
+                    yield from self.shape(m["type"], offset + m["offset"])
 
-        def add(n):
-            if n in inside or n not in self.classes:
-                return
-            inside[n] = self.classes[n]
-            for m in self.classes[n]["members"]:
-                kind = m["type"]
-                while kind is not None and kind[0] == "array":
-                    kind = kind[1]
-                if kind is not None and kind[0] == "class":
-                    add(kind[1])
-        add(name)
-        return hashlib.sha256(json.dumps(inside, sort_keys=True).encode()).hexdigest()[:16]
+    def digest(self, name):
+        """Changes when the layout of the class, or of a class inside it, changes; not when something gets another name."""
+        return hashlib.sha256(json.dumps([self.size(["class", name]), *self.shape(["class", name])]).encode()).hexdigest()[:16]
 
 
 def describe(kind):
@@ -261,8 +270,18 @@ def describe(kind):
     return kind[1] if kind[0] == "class" else "function"
 
 
+def table(target, output):
+    """For the build of the game: {"class", digest} of each class, which the loader compares with converted files."""
+    output = Path(output)
+    host = Layouts(target, more=("-MD", "-MF", f"{output}.d", "-MT", str(output)))
+    lines = [f'{{"{name}", 0x{host.digest(name)}ull}},' for name in sorted(host.classes) if '"' not in name]
+    output.write_text("// Made by tools/assets/layout.py\n" + "\n".join(lines) + "\n")
+
+
 def main():
     names = sys.argv[1:]
+    if names[:1] == ["--table"]:
+        return table(*names[1:3])
     console, host = Layouts("console"), Layouts("macos")
     if names:
         for name in names:

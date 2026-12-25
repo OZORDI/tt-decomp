@@ -1,0 +1,206 @@
+"""convert.py: converts the game's files for the host, once, before the game runs.
+
+    python3 -m tools.assets.convert                     everything that can be converted
+    python3 -m tools.assets.convert --list              what there is and what would be done
+    python3 -m tools.assets.convert TEXT...             only files with one of the texts in their path; level/austria: both parts
+    ... --check                                         also reads each converted file back, see check.py
+    ... --game FOLDER --output FOLDER                   default: gamefiles and converted/assets
+
+A file is done again only if it, the converter, or the layout of a class in it has changed. If one file fails, its name is
+printed, the others go on, and the old converted file stays. A file whose kind the converter does not know yet is LEFT OUT of
+the archive, so that the game says that it is missing and does not read something it cannot use.
+"""
+
+import argparse
+import hashlib
+import json
+import re
+import struct
+import sys
+import time
+from collections import Counter
+from pathlib import Path
+
+from . import rules
+from .image import Image
+from .layout import OUTPUT, ROOT, Layouts
+from .resource import Resource
+from .rpf import FOLDER, HEADER, Archive
+from .store import Store
+
+VERSION = 1             # to be raised when a change of the converter changes what it writes; the game wants the same number
+MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
+LIMIT = 0x7FFFFFFF      # the game seeks with signed 32-bit numbers
+
+# The class of the first object, by the path of the file
+ROOTS = [
+    (r"resource/level/", "lvlLevel"),
+    (r"resource/table/", "lvlTable"),
+]
+RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
+def root_of(path):
+    return next((root for pattern, root in ROOTS if re.search(pattern, path)), None)
+
+
+class Converter:
+    def __init__(self, store, wanted, check):
+        self.store, self.wanted, self.check = store, [w.lower() for w in wanted], check
+        self.count, self.missing, self.failed = Counter(), Counter(), []
+        self.console, self.host = Layouts("console"), Layouts("macos")
+        phone = Layouts("ios")
+        self.digests = {name: self.host.digest(name) for name in self.host.classes}
+        different = [n for n, d in self.digests.items() if n not in phone.classes or phone.digest(n) != d]
+        if different:
+            raise SystemExit(f"macOS and iOS lay out {len(different)} classes differently ({different[:3]}): this needs two sets")
+
+    def is_new(self, path, source):
+        old = self.store.files.get(path)
+        return (old is not None and old["source"] == source and old["converter"] == VERSION and old["rules"] == RULES
+                and all(self.digests.get(n) == h[0] and self.console.digest(n) == h[1] for n, h in old["classes"].items()))
+
+    def resource(self, path, data):
+        image = Image(Resource(data, self.console, root_of(path)), self.host)
+        if image.problems:
+            raise ValueError("; ".join(f"{text} ({n})" for text, n in image.problems.most_common(3)))
+        if image.size > len(data):
+            raise ValueError(f"the converted file has {image.size} bytes, the original {len(data)}: the game's buffer may be too small")
+        if self.check:
+            from .check import Check
+            result = Check(Resource(data, self.console, root_of(path)), image)
+            if not result.report():
+                raise ValueError("it does not have the values of the original")
+        return image.pack(MARK), image.size, {n: [d, self.console.digest(n)] for n, d in image.layouts().items()}
+
+    def file(self, path, archive, entry):
+        """Converts one file of an archive if that is needed. Returns its record, or None if there is none."""
+        stored = bytes(archive.data[entry.offset:entry.offset + entry.stored])
+        is_resource = path.endswith(".xeck")
+        if is_resource and root_of(path) is None:
+            self.missing[path.split("/")[-3] if path.count("/") > 2 else path] += 1
+            return None
+        if self.wanted and not any(all(part in path for part in w.split("/")) for w in self.wanted):
+            self.count["not asked for"] += 1
+            return self.store.files.get(path)                   # the loader compares version and layouts itself
+        source = hashlib.sha256(stored).hexdigest()
+        if self.is_new(path, source):
+            self.count["not changed"] += 1
+            return self.store.files[path]
+        try:
+            if is_resource:
+                pieces, size, classes = self.resource(path, archive.read(entry))
+                record = {"stored": size, "size": size}
+            else:                                               # as it is; the game's code reads it in its own byte order
+                pieces, classes = [(0, stored)], {}
+                record = {"stored": entry.stored, "size": entry.size}
+        except (ValueError, IndexError, KeyError, struct.error) as e:
+            self.failed.append(f"{path}: {type(e).__name__} {e}")
+            return None
+        record |= {"source": source, "converter": VERSION, "rules": RULES, "classes": classes,
+                   "pieces": [[at, len(d), *self.store.put(d)[::-1]] for at, d in pieces if d]}
+        self.store.files[path] = record
+        self.count["converted" if is_resource else "copied"] += 1
+        return record
+
+    def archive(self, archive, path):
+        """Returns (size, pieces, classes) of an archive that has the converted files, with a new index."""
+        raw, names = archive._raw, archive._names
+        places = {e.offset: e for e in archive.entries}
+        index, data = [raw[0]], []
+        folders = [0]
+        while folders:
+            at = folders.pop(0)
+            word, first, number, _ = index[at]
+            start = len(index)
+            for old in raw[first:first + number]:
+                name = archive._name(old[0])
+                if old[0] >> 24 == FOLDER:
+                    folders.append(len(index))
+                    index.append(old)
+                    self.folder[len(index) - 1] = self.folder.get(at, "") + name + "/"
+                    continue
+                full = f"{path}/{self.folder.get(at, '')}{name}".lower()
+                entry = places[old[1]]
+                if name.lower().endswith(".rpf"):
+                    kept, self.folder = self.folder, {}
+                    size, pieces, classes = self.archive(Archive(archive.read(entry), full), full)
+                    self.folder = kept
+                    record = {"stored": size, "size": size, "pieces": pieces, "classes": classes} if size else None
+                else:
+                    record = self.file(full, archive, entry)
+                if record is not None:
+                    data.append((len(index), record))
+                    index.append((old[0], 0, record["stored"], record["size"]))
+            index[at] = (word, start, len(index) - start, len(index) - start)
+        if not data:
+            return 0, [], {}
+        head = b"".join(struct.pack("<4I", *e) for e in index)
+        end = (HEADER + len(head) + len(names) + 0x7FF) // 0x800 * 0x800
+        pieces, classes = [], {}
+        for number, record in data:
+            word, _, stored, size = index[number]
+            index[number] = (word, end, stored, size)
+            pieces += [[end + at, length, *rest] for at, length, *rest in record["pieces"]]
+            classes |= record["classes"]
+            end = (end + stored + 0x7FF) // 0x800 * 0x800
+        head = b"".join(struct.pack("<4I", *e) for e in index) + names
+        first = struct.pack("<4s5I", b"RPF0", len(head), len(index), 0, 0, 0).ljust(HEADER, b"\0") + head
+        place, length = self.store.put(first)
+        return end, [[0, length, length, place], *pieces], classes
+
+    def run(self, path, name):
+        self.folder = {}
+        size, pieces, classes = self.archive(Archive.open(path), name)
+        if size > LIMIT:
+            raise ValueError(f"{name} would have {size} bytes; the game cannot seek behind {LIMIT}")
+        if size:
+            self.store.save()                                   # the pieces must be there before the map
+            self.store.map(name, VERSION, size, [(at, length, place) for at, length, _, place in pieces],
+                           {n: h[0] for n, h in classes.items()})
+        return size
+
+
+def main():
+    parser = argparse.ArgumentParser(usage=__doc__)
+    parser.add_argument("wanted", nargs="*")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--game", type=Path, default=ROOT / "gamefiles")
+    parser.add_argument("--output", type=Path, default=OUTPUT / "assets")
+    options = parser.parse_args()
+    archives = sorted(p for p in (options.game / "assets").rglob("*") if p.suffix.lower() == ".rpf")
+    if not archives:
+        raise SystemExit(f"no archives in {options.game / 'assets'}")
+    if options.list:
+        kinds = Counter()
+        for path in archives:
+            for name, archive, entry in Archive.open(path).walk(path.relative_to(options.game).as_posix().lower() + "/"):
+                kind = "not known yet" if name.endswith(".xeck") and root_of(name) is None else "to convert" \
+                    if name.endswith(".xeck") else "to copy"
+                kinds[path.name, Path(name).suffix.lower(), kind] += 1
+        for key, n in sorted(kinds.items()):
+            print(f"{n:6}  {'  '.join(key)}")
+        return
+    started = time.time()
+    converter = Converter(Store(options.output), options.wanted, options.check)
+    for path in archives:
+        name = path.relative_to(options.game).as_posix()
+        try:
+            size = converter.run(path, name)
+            if size:
+                print(f"{name}: {size} bytes")
+        except (ValueError, OSError) as e:
+            converter.failed.append(str(e))
+    converter.store.save()
+    print(f"{', '.join(f'{n} {k}' for k, n in converter.count.items())}; {converter.store.written} bytes written, "
+          f"{converter.store.shared} were there already, {converter.store.unused()} not used any more, {time.time() - started:.1f} s")
+    if converter.missing:
+        print("LEFT OUT, kind not known yet:", ", ".join(f"{k} {n}" for k, n in converter.missing.items()))
+    for text in converter.failed:
+        print("FAILED", text, file=sys.stderr)
+    raise SystemExit(bool(converter.failed))
+
+
+if __name__ == "__main__":
+    main()
