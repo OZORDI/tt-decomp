@@ -73,6 +73,11 @@ static Profile* s_pPlayer;              /* one of them: user 0 */
 static uint32_t s_accountChangeCount;   /* of the game service, when s_pPlayer was chosen */
 static uint32_t s_signinCount;          /* how often another player has become user 0 */
 
+/* The screen for signing in, see XNotifyGetNext. It stays open for longer than any picture of the game takes. */
+enum { kLeastOpenTime = 250 };          /* milliseconds */
+static bool s_isUiOpen;
+static uint32_t s_uiCloseTime;          /* not closed before */
+
 /* The functions that end in Locked need s_mutex. */
 
 static ProfileSetting* FindSetting(Profile* profile, uint32_t id)
@@ -276,6 +281,8 @@ static void UpdatePlayerLocked(void)
         s_pPlayer = &s_accountPlayer;
     }
     ++s_signinCount;
+    /* The game waits for a fixed time after the screen has closed, so it has to hear of the player before. */
+    s_uiCloseTime = GetTickCount() + kLeastOpenTime;
 }
 
 /** Gives the lock back with ReturnPlayer. */
@@ -455,9 +462,6 @@ typedef struct Listener {
     uint32_t m_signinCount;
 } Listener;
 
-static bool s_isUiOpen;
-static uint32_t s_uiCloseTime;          /* not closed before */
-
 /** Follows the screen of the game service. */
 static void UpdateScreenLocked(void)
 {
@@ -532,8 +536,6 @@ int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, u
  */
 uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags)
 {
-    enum { kLeastOpenTime = 250 };      /* milliseconds: longer than any picture takes */
-
     (void)cPanes;
     (void)dwFlags;                      /* the local player is always there, so only an account can be meant */
     TakePlayer();

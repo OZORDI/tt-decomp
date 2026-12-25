@@ -300,12 +300,12 @@ void OnAnswer(AppViewController* panel, NSError* error) {
         }
         return;
     }
-    StopAsking();
     if (error != nil) {
         std::fprintf(stderr, "[host] Game Center is not available: %s %ld\n", error.domain.UTF8String,
                      static_cast<long>(error.code));
     }
     ReadLocalPlayer();
+    StopAsking();       // last: the game looks who has signed in when the screen has closed
 }
 
 void SetHandler() {
