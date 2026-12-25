@@ -102,7 +102,7 @@ void PopFolder() {
 
 /** fxBallSplashLook::RegisterFields @ 0x82389950 | size: 0x174 */
 void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
-    parser->AddValue(1, "Enable", &m_isEnabled);
+    parser->AddValue(1, "Enable", &m_enable);
     parser->AddValue(9, "TopSpinColor", m_topspinColor);
     parser->AddValue(9, "BackSpinColor", m_backspinColor);
     parser->AddValue(9, "NoSpinColor", m_noSpinColor);
@@ -176,7 +176,7 @@ fxBallSplash2D* fxBallSplash2D::Reset() {
 
 /** fxBallSplash2D::StartMark @ 0x8238A8C8 | size: 0xA0 */
 __attribute__((always_inline)) inline void fxBallSplash2D::StartMark(int mark) {
-    if (!g_ballSplashLooks[mark].m_isEnabled)
+    if (!g_ballSplashLooks[mark].m_enable)
         return;
     const pongBallInstance* const ball = Ball();
     if (ball == nullptr)

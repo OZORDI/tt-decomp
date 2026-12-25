@@ -59,7 +59,7 @@ void Post(int message, int argumentCount = 0, void* arguments = nullptr) {
 
 /** hudHUD::Update @ 0x822EE2F0 | size: 0x12A8 */
 void hudHUD::Update() {
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         UpdateRound(true);
     }
     MatchFlashLock lock(this);
@@ -247,14 +247,14 @@ void hudHUD::UpdatePostMatch(bool isSkipping) {
 
     if (g_pGameData->m_bShowRematchMenu != 0) {
         m_mode = MODE_REMATCH_MENU;
-        if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT) {
+        if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P) {
             GetFlashContext()->SetInt("iShowTournamentMenu", 0);
             rage_DebugLog("Starting post match tournament rematch menu");
         } else {
             GetFlashContext()->SetInt("iShowRematchMenu", 0);
             rage_DebugLog("Starting post match rematch menu");
         }
-    } else if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    } else if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         m_mode = MODE_POST_NET_TOURNEY;
         GetFlashContext()->SetInt("hideScorecards", 0);
         if (m_spectatorMode != SPECTATOR_WATCHING) {
@@ -279,7 +279,7 @@ void hudHUD::UpdateRematchMenu() {
     enum { REMATCH_REMATCH = 0, REMATCH_CHAR_SELECT = 1, REMATCH_QUIT = 2 };
     enum { TOURNAMENT_CONTINUE = 0, TOURNAMENT_QUIT = 1 };
 
-    const bool isTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT;
+    const bool isTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P;
     const char* const doneVariable = isTournament ? "iTournamentDone" : "iRematchDone";
     if (ReadVariable(doneVariable) == 1) {
         int32_t choice = 0;

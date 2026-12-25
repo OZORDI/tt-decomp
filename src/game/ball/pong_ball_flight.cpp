@@ -35,8 +35,6 @@ float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPo
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
 extern bool  IsOfflineMatch();                    // @ 0x822823E0
-extern void  ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time,
-                                    bool unused, bool keepsQueue);                   // @ 0x82287B50
 extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
 namespace rage { void ReleaseSingleton(void* object); }                             // @ 0x821A9420  destructor of rage::xmlNode
 extern void  ph_SinCos(float* outCos, float* outSin, float angle);                   // @ 0x820D04F0
@@ -616,7 +614,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
         g_pBallPredictManager->m_otherSideBounces  = 0;
         g_pBallPredictManager->m_serverSideBounces = 0;
     }
-    ballPredict_ProcessHit(&m_hit, &velocity, &spin, time, true, keepsQueue);
+    ballPredict::ProcessHit(&m_hit, &velocity, &spin, time, true, keepsQueue);
     Ball()->Archetype()->SetGravityFactor(1.0f);
     return isFound;
 }

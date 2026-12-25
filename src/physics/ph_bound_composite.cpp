@@ -112,7 +112,7 @@ void phBoundComposite::CalculateCenterOfGravity() {
         const float volume = child->GetVolume();
         const phMat44& matrix = phGuestPtr<const phMat44>(m_pChildMatrices)[i];
         const phVec4 center = child->m_hasCGOffset ? phTransformPoint(matrix, child->m_cgOffset) : matrix.row[3];
-        sum = center * volume + sum;
+        sum = phAddScaled(sum, center, volume);
         total = volume + total;
     }
     if (total > 1e-6f) {
@@ -275,9 +275,10 @@ phVec4 phBoundComposite::SumInertia(float density, const float* masses, const ph
         phVec4 inertia = inertias != nullptr ? inertias[i] : child->GetInertia(mass);
         const phVec4 d = phGuestPtr<const phMat44>(m_pChildMatrices)[i].row[3] +
                          child->m_cgOffset - m_cgOffset;
-        inertia.x += (d.z * d.z + d.y * d.y) * mass;
-        inertia.y += (d.x * d.x + d.z * d.z) * mass;
-        inertia.z += (d.x * d.x + d.y * d.y) * mass;
+        const phVec4 square = phRoundedScale(d, d);
+        inertia.x += (square.z + square.y) * mass;
+        inertia.y += (square.x + square.z) * mass;
+        inertia.z += (square.x + square.y) * mass;
         sum = sum + inertia;
     }
     return sum;

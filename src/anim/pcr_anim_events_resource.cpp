@@ -38,9 +38,9 @@ pcrAnimEvent::pcrAnimEvent(const rage::ResourceMap& map)
 }
 
 /** pcrAnimEventMsg::pcrAnimEventMsg @ 0x820EC0D8 | size: 0x80 */
-pcrAnimEventMsg::pcrAnimEventMsg(const rage::ResourceMap& map) : pcrAnimEvent(map), m_messageName(m_messageName) {
-    Relocate(m_messageName, map);
-    m_messageId = GetMessageIdFromName(m_messageName);
+pcrAnimEventMsg::pcrAnimEventMsg(const rage::ResourceMap& map) : pcrAnimEvent(map), m_msgName(m_msgName) {
+    Relocate(m_msgName, map);
+    m_messageId = GetMessageIdFromName(m_msgName);
 }
 
 pcrAnimEventMsg_s::pcrAnimEventMsg_s(const rage::ResourceMap& map) : pcrAnimEventMsg(map), m_payload(m_payload) {

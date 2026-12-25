@@ -131,7 +131,7 @@ struct phBound : phBoundBase {
     virtual bool FindImpactsToSphere(phImpactListLayout* /*impacts*/) { return false; }             // [28] shared
     virtual bool FindImpactsToCapsule(phImpactListLayout* /*impacts*/) { return false; }            // [29] shared
     virtual bool FindImpactsToBox(phImpactListLayout* /*impacts*/) { return false; }                // [30] shared
-    virtual bool FindImpactsToGeometry(phImpactListLayout* /*impacts*/) { return false; }           // [31] shared
+    virtual bool FindImpactsToPoly(phImpactListLayout* /*impacts*/) { return false; }               // [31] shared
     virtual bool FindReservedImpacts(phImpactListLayout* /*impacts*/) { return false; }             // [32] shared; FindImpacts does not know a type for it
 
     /** How far the bound reaches along `direction`, from its centroid or from the origin. */
@@ -399,7 +399,7 @@ struct phBoundPolyhedron : phBound {
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x822B08A8
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x822B0F10
     bool FindImpactsToBox(phImpactListLayout* impacts) override;                                    // [30] @ 0x822AD8C8
-    bool FindImpactsToGeometry(phImpactListLayout* impacts) override;                               // [31] @ 0x822B29B0
+    bool FindImpactsToPoly(phImpactListLayout* impacts) override;                                   // [31] @ 0x822B29B0
     float GetReach(const phVec4* direction, bool fromCentroid) const override;                      // [33] @ 0x822B0818
     /** The arrays of this bound have to be large enough. */
     void Copy(const phBound* source) override;                                                      // [34] @ 0x822B99F0
@@ -523,7 +523,7 @@ struct phBoundGeometry : phBoundPolyhedron {
     /** Reads NAME.bnd of version 1.01 or 1.10. @ 0x82292110 */
     bool LoadAscii(const char* name, const float* scale);
     /** Reads all of a mesh in one step. Only version 110 is known. @ 0x82292EA8 */
-    bool LoadVersion(void* tokenizer, int version);
+    bool Load(void* tokenizer, int version);
     /** Reads the counts at the start of a version 1.10 mesh. Load_v110 does it if this was not called. @ 0x822914F8 */
     static void LoadHeader(void* tokenizer);
     /** Fills in the polygon across each edge. `fileName` is for the message about edges with too many. @ 0x822B02A0 */
@@ -574,7 +574,7 @@ struct alignas(16) phBoundOctree : phBoundGeomCullable {
     bool TestSegments(phBoundSegmentQuery* query) override;                                         // [25] @ 0x82298F18
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x82297660
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x82297790
-    bool FindImpactsToGeometry(phImpactListLayout* impacts) override;                               // [31] @ 0x822978C0
+    bool FindImpactsToPoly(phImpactListLayout* impacts) override;                                   // [31] @ 0x822978C0
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x822973D0
 
     /** Makes the tree and reads its cells. @ 0x82297298 */
@@ -611,7 +611,7 @@ struct phBoundQuadtree : phBoundGeomCullable {
     bool TestSegments(phBoundSegmentQuery* query) override;                                         // [25] @ 0x822AED78
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x822AD668
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x822AD798
-    bool FindImpactsToGeometry(phImpactListLayout* impacts) override;                               // [31] @ 0x822AD8D8
+    bool FindImpactsToPoly(phImpactListLayout* impacts) override;                                   // [31] @ 0x822AD8D8
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x822AD358
 
     /** Makes the tree and reads its cells. @ 0x822AD220 */
@@ -662,8 +662,8 @@ struct phBoundOTGrid : phBound {
     bool TestSegments(phBoundSegmentQuery* query) override;                                         // [25] @ 0x8229CA78
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x8229BCB0
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x8229BF98
-    bool FindImpactsToBox(phImpactListLayout* impacts) override { return FindImpactsToGeometry(impacts); }  // [30] shared
-    bool FindImpactsToGeometry(phImpactListLayout* impacts) override;                               // [31] @ 0x8229C280
+    bool FindImpactsToBox(phImpactListLayout* impacts) override { return FindImpactsToPoly(impacts); }  // [30] shared
+    bool FindImpactsToPoly(phImpactListLayout* impacts) override;                                   // [31] @ 0x8229C280
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x8229B8D0
     /** Only in y: the cells give the box in x and z. */
     void CalculateExtents() override;                                                               // [37] @ 0x8229B860
@@ -725,8 +725,8 @@ struct phBoundRibbon : phBound {
                           phSegmentHit* hit, bool firstContact) override;                           // [22] @ 0x822A25B0
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x822A09E0
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override;                                // [29] @ 0x822A0BF0
-    bool FindImpactsToBox(phImpactListLayout* impacts) override { return FindImpactsToGeometry(impacts); }  // [30] shared
-    bool FindImpactsToGeometry(phImpactListLayout* impacts) override;                               // [31] @ 0x822A1198
+    bool FindImpactsToBox(phImpactListLayout* impacts) override { return FindImpactsToPoly(impacts); }  // [30] shared
+    bool FindImpactsToPoly(phImpactListLayout* impacts) override;                                   // [31] @ 0x822A1198
     bool Load_v110(void* tokenizer) override;                                                       // [36] @ 0x822A06D0
     void CalculateExtents() override;                                                               // [37] @ 0x8229DDF8
 
@@ -847,7 +847,7 @@ struct phBoundComposite : phBound {
     bool FindImpactsToSphere(phImpactListLayout* impacts) override;                                 // [28] @ 0x8228DDA0
     bool FindImpactsToCapsule(phImpactListLayout* impacts) override { return FindImpacts(impacts); }  // [29] shared
     bool FindImpactsToBox(phImpactListLayout* impacts) override { return FindImpacts(impacts); }  // [30] shared
-    bool FindImpactsToGeometry(phImpactListLayout* impacts) override { return FindImpacts(impacts); }  // [31] shared
+    bool FindImpactsToPoly(phImpactListLayout* impacts) override { return FindImpacts(impacts); }  // [31] shared
     /** Takes the children of `source`. The arrays of this bound have to be large enough. */
     void Copy(const phBound* source) override;                                                      // [34] @ 0x8228F6C0
     /** The copy has matrices of its own. */

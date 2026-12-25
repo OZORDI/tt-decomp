@@ -193,8 +193,8 @@ struct gdBallPredictData {
     uint8_t       m_hasRest;     // +0x2600  the last sample repeats the one before it, see AppendRest
     uint8_t       m_paddingAfterRest[3];  // +0x2601
     float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
-    /** The kOutcome flags of the shot and when they are decided, see ballPredict_FindOutcome. */
-    pongnet_misc::TimedBitSet m_outcome;  // +0x2608
+    /** The kOutcome flags of the shot and when they are decided, see ballPredict::FindOutcome. */
+    TimedBitSet m_outcome;  // +0x2608
     uint8_t       m_paddingBeforeHit[0xC];  // +0x2614
     uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
     pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
@@ -294,6 +294,7 @@ public:
     ~gdBallPredictManager() override;      // [0] @ 0x821D3218, deleting form 0x821D31C8
                                            // and, for atSingleton<gdBallPredictManager>, 0x821CA530
 
+    /** The path that the ball is led to. */
     gdBallPredictData* GetTargetPath() const { return m_pPaths[kTargetPath]; }
     gdBallPredictData* GetCorrectedPath() const { return m_pPaths[kCorrectedPath]; }
 
@@ -311,25 +312,32 @@ TT_ASSERT_SIZE(gdBallPredictManager, 0x34);
 extern gdBallPredictManager* g_pBallPredictManager;    // @ 0x8271A2F8
 
 // The path of the ball after a hit, pong_ball_path.cpp. `queue` is 0 for the target, 1 for the corrected path.
+struct pongBallHitData;
+
+namespace ballPredict {
 /** Moves a sample one step on, with bounces on the table and the net. @ 0x82288368 */
-void ballPredict_Step(gdBallPredictSample* sample, int32_t queue);
+void Step(gdBallPredictSample* sample, int32_t queue);
+void SlowStart(const vec3* paddleVelocity, int32_t unused);  // @ 0x82289738
+void FindOutcome(int32_t unused);                            // @ 0x82289A08
+void FindFault(int32_t unused);                              // @ 0x82289B10
+void FindSecondBounce(int32_t unused);                       // @ 0x82289E90
+void FindShortBall(int32_t unused, TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8
+/** What comes next: 0 nothing, 1 and 2 a bounce on the positive or negative side, 3 a fall. @ 0x8228A688 */
+void Extrapolate(gdBallPredictSample* sample, int32_t* outEvent);
+/** Drops the samples that are due and adds as many at the end. @ 0x82287930 */
+void Advance(int32_t queue, bool record);
+void UpdateBall();                                           // @ 0x822870C8
+/** The path after a hit. The name is from its debug text, the others follow it. @ 0x82287B50 */
+void ProcessHit(pongBallHitData* hit, const vec3* velocity, const vec3* spin, float time, bool unused, bool updatesBall);
+}  // namespace ballPredict
+
 /** Marks the samples from `first` on until the ball comes down. @ 0x821D38E8 */
 void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t unused, int32_t first, int32_t end, int32_t unused2);
-void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t unused);  // @ 0x82289738
-void ballPredict_FindOutcome(int32_t unused);                            // @ 0x82289A08
-void ballPredict_FindFault(int32_t unused);                              // @ 0x82289B10
-void ballPredict_FindSecondBounce(int32_t unused);                       // @ 0x82289E90
-void ballPredict_FindShortBall(int32_t unused, pongnet_misc::TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8
-/** What comes next: 0 nothing, 1 and 2 a bounce on the positive or negative side, 3 a fall. @ 0x8228A688 */
-void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent);
-/** Drops the samples that are due and adds as many at the end. @ 0x82287930 */
-void ballPredict_Advance(int32_t queue, bool record);
 /** The next sample, faded over during a correction. @ 0x821D36F8 */
 void gdBallPredictManager_GetNext(gdBallPredictManager* state, gdBallPredictSample* outSample);
 void gdBallPredictManager_CopyForFrame(gdBallPredictManager* state);       // @ 0x821D3E10
 /** The sample for a time, faded over during a correction. @ 0x821D3C60 */
 void gdBallPredictManager_Sample(gdBallPredictManager* state, float time, gdBallPredictSample* outSample);
-void ballPredict_UpdateBall();                                           // @ 0x822870C8
 bool IsFiniteVector(const vec3* vector);                                 // @ 0x82280358
 
 struct SwingPlan;    // anim/pcr_swing.hpp

@@ -381,6 +381,16 @@ void netPlayerCache::CopyFrom(const netPlayerCache& other) {
     }
 }
 
+/** netPlayerCache::Find @ 0x822F97B8 | size: 0x80 — called by 0x822F65D0 and 0x822F8750 */
+const netCachedPlayer* netPlayerCache::Find(const char* gamerId) const {
+    for (int i = 0; i < m_playerCount; ++i) {
+        if (std::strcmp(gamerId, m_players[i].m_gamer.m_name) == 0) {
+            return &m_players[i];
+        }
+    }
+    return nullptr;
+}
+
 // ── netCallback ─────────────────────────────────────────────────────────────
 
 /** netCallback::Invoke @ 0x8225FFF8 | size: 0xDC */

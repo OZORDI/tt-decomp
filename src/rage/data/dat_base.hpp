@@ -12,4 +12,7 @@ public:
     virtual ~datBase() = default;       // [0] @ 0x823083F8
 };
 
+/** rage::pgBase — root of the objects that a resource file can hold whole. It has no vtable of its own in the image. */
+class pgBase : public datBase {};
+
 } // namespace rage
