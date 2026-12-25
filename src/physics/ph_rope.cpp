@@ -86,7 +86,7 @@ phBoundCapsule* phRope::Capsule(int32_t part) const {
 
 // ── Construction ────────────────────────────────────────────────────────────
 
-/** phRope::~phRope @ 0x82342A88 (was rage_2A88) | size: 0x60. The memory of m_pEdgeOfPart is lost, as in the original. */
+/** phRope::~phRope @ 0x82342A88 | size: 0x60. The memory of m_pEdgeOfPart is lost, as in the original. */
 phRope::~phRope() {
     rage_free(m_pOwnLastMatrices);
     rage_free(m_pOwnMatrices);

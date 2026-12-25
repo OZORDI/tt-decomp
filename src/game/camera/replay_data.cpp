@@ -32,7 +32,7 @@ float GetNow() {
     return g_pongMatchTiming->m_time;
 }
 
-/** The recorded pose of a player. @ 0x821CD9E8 | size: 0xBC (was LocomotionStateAnim_D9E8_fw) */
+/** The recorded pose of a player. @ 0x821CD9E8 | size: 0xBC */
 void SampleClip(int32_t side, int32_t frame, int32_t clip, const crAnimFrame* pPose) {
     const crAnimation* const pClip = g_pReplayMgr->m_pClips[side][clip];
     float part = 0.0f;
@@ -44,7 +44,7 @@ void SampleClip(int32_t side, int32_t frame, int32_t clip, const crAnimFrame* pP
 
 /**
  * Mixes two samples of the same player and computes the pose that is shown.
- * @ 0x821CAED0 | size: 0x178 (was LocomotionStateAnim_AED0_h)
+ * @ 0x821CAED0 | size: 0x178
  */
 void BlendSamples(replayPlayerSample* pResult, float weight, const replayPlayerSample& first,
                   const replayPlayerSample& second) {
@@ -76,7 +76,7 @@ void BlendSamples(replayPlayerSample* pResult, float weight, const replayPlayerS
 
 }  // namespace
 
-/** replayPlayerTrack::Sample @ 0x821CED20 | size: 0x114 (was pongLerpQueue_ED20) */
+/** replayPlayerTrack::Sample @ 0x821CED20 | size: 0x114 */
 replayPlayerSample* replayPlayerTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
@@ -89,7 +89,7 @@ replayPlayerSample* replayPlayerTrack::Sample(float time) {
     return &m_sample;
 }
 
-/** replayBallTrack::Sample @ 0x821CE478 | size: 0x118 (was pongLerpQueue_E478) */
+/** replayBallTrack::Sample @ 0x821CE478 | size: 0x118 */
 replayBallSample* replayBallTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
@@ -100,7 +100,7 @@ replayBallSample* replayBallTrack::Sample(float time) {
     return &m_sample;
 }
 
-/** replayBallTrack::SampleWithBounces @ 0x821CE590 | size: 0x1F0 (was pongLerpQueue_E590) */
+/** replayBallTrack::SampleWithBounces @ 0x821CE590 | size: 0x1F0 */
 replayBallSample* replayBallTrack::SampleWithBounces(float time) {
     int32_t first = -1;
     int32_t second = -1;
@@ -116,7 +116,7 @@ replayBallSample* replayBallTrack::SampleWithBounces(float time) {
     return &m_sample;
 }
 
-/** replayNetTrack::Sample @ 0x821CEA30 | size: 0x170 (was pongLerpQueue_EA30) */
+/** replayNetTrack::Sample @ 0x821CEA30 | size: 0x170 */
 replayNetSample* replayNetTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
@@ -135,7 +135,7 @@ replayNetSample* replayNetTrack::Sample(float time) {
     return &m_sample;
 }
 
-/** replayCrowdTrack::Sample @ 0x821CEEE0 | size: 0x128 (was pongLerpQueue_EEE0) */
+/** replayCrowdTrack::Sample @ 0x821CEEE0 | size: 0x128 */
 replayCrowdSample* replayCrowdTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
@@ -146,7 +146,7 @@ replayCrowdSample* replayCrowdTrack::Sample(float time) {
     return &m_sample;
 }
 
-/** replayJudgeTrack::Sample @ 0x821CF008 | size: 0x170 (was pongLerpQueue_F008) */
+/** replayJudgeTrack::Sample @ 0x821CF008 | size: 0x170 */
 replayJudgeSample* replayJudgeTrack::Sample(float time) {
     int32_t first = -1;
     int32_t second = -1;
@@ -167,7 +167,7 @@ replayJudgeSample* replayJudgeTrack::Sample(float time) {
     return &m_sample;
 }
 
-/** gdReplayMgr::Update @ 0x821CC838 | size: 0xD0 (was pongLerpQueue_C838_g) */
+/** gdReplayMgr::Update @ 0x821CC838 | size: 0xD0 */
 void gdReplayMgr::Update() {
     if (m_state == kPlaying) {
         UpdateTime();
@@ -185,7 +185,7 @@ void gdReplayMgr::Update() {
     }
 }
 
-/** gdReplayMgr::EnterState @ 0x821CE1B0 | size: 0x160 (was pongLerpQueue_E1B0_g) */
+/** gdReplayMgr::EnterState @ 0x821CE1B0 | size: 0x160 */
 void gdReplayMgr::EnterState(State state) {
     if (state == kPlaying) {
         m_isTrimRequested = false;
@@ -208,7 +208,7 @@ void gdReplayMgr::EnterState(State state) {
     }
 }
 
-/** gdReplayMgr::UpdateTime @ 0x821CC908 | size: 0x2C8 (was pongLerpQueue_C908_g) */
+/** gdReplayMgr::UpdateTime @ 0x821CC908 | size: 0x2C8 */
 void gdReplayMgr::UpdateTime() {
     m_previousTime = m_time;
     m_time += gdReplayMgr_GetPlaybackSpeed(this) / g_timeManager.m_frameRate;
@@ -257,7 +257,7 @@ float gdReplayMgr::Clamp(float time) const {
     return Earlier(Later(time, GetStartTime()), end);
 }
 
-/** gdReplayMgr::Sample @ 0x821CDB88 | size: 0x100 (was pongLerpQueue_DB88) */
+/** gdReplayMgr::Sample @ 0x821CDB88 | size: 0x100 */
 void gdReplayMgr::Sample(float time) {
     time = Clamp(time);
     m_players[0].Sample(time);
@@ -278,7 +278,7 @@ void gdReplayMgr::Sample(float time) {
     }
 }
 
-/** gdReplayMgr::IsFinished @ 0x821CE310 | size: 0x168 (was stateReplay_E310_fw) */
+/** gdReplayMgr::IsFinished @ 0x821CE310 | size: 0x168 */
 bool gdReplayMgr::IsFinished(float ahead) const {
     if (m_state != kPlaying) {
         return m_requestedState != kPlaying;
@@ -290,7 +290,7 @@ bool gdReplayMgr::IsFinished(float ahead) const {
     return (HasSegments() && time >= GetLastSegment().m_end) || time >= GetEndTime();
 }
 
-/** gdReplayMgr::FindBallSample @ 0x821CD8F0 | size: 0xF8 (was pongLerpQueue_D8F0) */
+/** gdReplayMgr::FindBallSample @ 0x821CD8F0 | size: 0xF8 */
 int32_t gdReplayMgr::FindBallSample() {
     replayBallRing& ring = m_ball.m_ring;
     if (ring.At(ring.m_count - 1).m_time < m_time || ring.At(0).m_time > m_time) {
@@ -303,7 +303,7 @@ int32_t gdReplayMgr::FindBallSample() {
     return first;
 }
 
-/** gdReplayMgr::GetPlayerPosition @ 0x821CDAA8 | size: 0xE0 (was pongLerpQueue_DAA8) */
+/** gdReplayMgr::GetPlayerPosition @ 0x821CDAA8 | size: 0xE0 */
 void gdReplayMgr::GetPlayerPosition(rage::cmVec4* pPosition, int32_t side, float timeOffset) {
     replayPlayerTrack& track = m_players[side != 0 ? 1 : 0];
     const float shownTime = track.m_sample.m_time;
@@ -314,12 +314,12 @@ void gdReplayMgr::GetPlayerPosition(rage::cmVec4* pPosition, int32_t side, float
     track.Sample(shownTime);
 }
 
-/** gdReplayMgr::HasSamples @ 0x821CDC88 | size: 0x60 (was game_DC88) */
+/** gdReplayMgr::HasSamples @ 0x821CDC88 | size: 0x60 */
 bool gdReplayMgr::HasSamples() const {
     return m_ball.m_ring.m_count != 0 && m_players[0].m_ring.m_count != 0 && m_players[1].m_ring.m_count != 0;
 }
 
-/** gdReplayMgr::GetStartTime @ 0x821CDCE8 | size: 0x1EC (was pongLerpQueue_DCE8_g) */
+/** gdReplayMgr::GetStartTime @ 0x821CDCE8 | size: 0x1EC */
 float gdReplayMgr::GetStartTime() const {
     float start = Later(m_ball.m_ring.At(0).m_time, m_players[0].m_ring.At(0).m_time);
     start = Later(start, m_players[1].m_ring.At(0).m_time);
@@ -335,7 +335,7 @@ float gdReplayMgr::GetStartTime() const {
     return start;
 }
 
-/** gdReplayMgr::GetEndTime @ 0x821CDED8 | size: 0x218 (was pongLerpQueue_DED8_g) */
+/** gdReplayMgr::GetEndTime @ 0x821CDED8 | size: 0x218 */
 float gdReplayMgr::GetEndTime() const {
     const auto getNewest = [](const auto& track) { return track.m_ring.At(track.m_ring.m_count - 1).m_time; };
     float end = Earlier(getNewest(m_ball), getNewest(m_players[0]));

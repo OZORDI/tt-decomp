@@ -19,7 +19,7 @@ using namespace pongGuest;
 
 
 /**
- * pongPlayer_MoveTo @ 0x82195DF0 | size: 0xE8 (was io_5DF0)
+ * pongPlayer_MoveTo @ 0x82195DF0 | size: 0xE8
  *
  * For a player of the computer, or one that it has taken over. The mover does
  * not take a new target while its flag 2 is set.
@@ -63,7 +63,7 @@ static vec3 FindBallNear(gdBallPredictData* path, float playerZ, bool isFarSide)
 }
 
 /**
- * pongPlayer_GetTopSpeed @ 0x8218C7A8 | size: 0x5A0 (was pongPlayer_C7A8_g)
+ * pongPlayer_GetTopSpeed @ 0x8218C7A8 | size: 0x5A0
  *
  * A person is slowed down while running away from the ball that comes, and has
  * its own speeds while m_isStickRemembered is set. The computer runs as fast as its
