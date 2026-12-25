@@ -445,6 +445,73 @@ Attachments GetAttachments(const hostDrawState& state) {
     return attachments;
 }
 
+// ── A log of the commands, for checks ────────────────────────────────────────────────────────────────────────────────
+
+/** Whether the number is in a list like "2,60,300". */
+bool IsInList(const char* pList, uint32_t number) {
+    return pList != nullptr && (',' + std::string(pList) + ',').find(',' + std::to_string(number) + ',') != std::string::npos;
+}
+
+/** TT_TRACE has the numbers of the pictures whose commands are written to the log. */
+bool IsTraced() {
+    static const char* const s_pNumbers = std::getenv("TT_TRACE");
+    return s_pNumbers != nullptr && IsInList(s_pNumbers, s_state.m_pictureCount + 1);
+}
+
+/** The game writes the vertices after the call, so they are shown with the next command. */
+struct TracedVertices {
+    const uint8_t* m_pVertices = nullptr;
+    uint32_t       m_count = 0, m_stride = 0;
+};
+TracedVertices& GetTracedVertices() {
+    static TracedVertices s_vertices;
+    return s_vertices;
+}
+
+void TraceVertices() {
+    TracedVertices& vertices = GetTracedVertices();
+    for (uint32_t i = 0; i < std::min(vertices.m_count, 4u); ++i) {
+        std::string line;
+        for (uint32_t k = 0; k + 4 <= std::min(vertices.m_stride, 48u); k += 4) {
+            float value;
+            std::memcpy(&value, vertices.m_pVertices + i * vertices.m_stride + k, 4);
+            char text[32];
+            std::snprintf(text, sizeof(text), " %g", static_cast<double>(value));
+            line += text;
+        }
+        std::fprintf(stderr, "[trace]     vertex %u:%s\n", i, line.c_str());
+    }
+    vertices = {};
+}
+
+void TraceDraw(const hostDrawState& state, NSString* pPipeline, uint32_t vertexStride) {
+    const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
+    TraceVertices();
+    std::fprintf(stderr, "[trace] draw %u: %s, stride %u, target %lu x %lu, viewport %u %u %u %u (used: %u), color mask %x, "
+                 "blend %u (%u %u), alpha test %u (%u, %u), depth %u (%u), cull %u\n", s_state.m_drawCount,
+                 pPipeline != nil ? pPipeline.UTF8String : "no pipeline", vertexStride, s_state.m_width, s_state.m_height,
+                 state.m_viewport.m_x, state.m_viewport.m_y, state.m_viewport.m_width, state.m_viewport.m_height,
+                 get(D3DRS_VIEWPORTENABLE), get(D3DRS_COLORWRITEENABLE), get(D3DRS_ALPHABLENDENABLE), get(D3DRS_SRCBLEND),
+                 get(D3DRS_DESTBLEND), get(D3DRS_ALPHATESTENABLE), get(D3DRS_ALPHAFUNC), get(D3DRS_ALPHAREF),
+                 get(D3DRS_ZENABLE), get(D3DRS_ZFUNC), get(D3DRS_CULLMODE));
+    for (uint32_t slot = 0; slot < kSamplerSlots; ++slot) {
+        if (state.m_ppTextures[slot] != nullptr) {
+            const Texture* const pTexture = GetTexture(state.m_ppTextures[slot]);
+            std::fprintf(stderr, "[trace]     texture %u: %lu x %lu\n", slot, pTexture != nullptr ? pTexture->m_view.width : 0,
+                         pTexture != nullptr ? pTexture->m_view.height : 0);
+        }
+    }
+    const auto show = [](const char* pKind, const float (*pConstants)[4], int first, int count) {
+        for (int i = first; i < first + count; ++i) {
+            const float* const c = pConstants[i];
+            std::fprintf(stderr, "[trace]     %s constant %d: %g %g %g %g\n", pKind, i, static_cast<double>(c[0]),
+                         static_cast<double>(c[1]), static_cast<double>(c[2]), static_cast<double>(c[3]));
+        }
+    };
+    show("vertex", state.m_pVertexConstants, 0, 20);    // the five matrices of every effect
+    show("pixel", state.m_pPixelConstants, 110, 1);     // the ambient light in rage_im
+}
+
 // ── Drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Puts pixels and the two conventions for the centre of a pixel right. */
@@ -540,6 +607,9 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     if (pipeline.m_state == nil) {
         ++s_state.m_skippedCount;
         return nil;
+    }
+    if (IsTraced()) {
+        TraceDraw(state, pipeline.m_state.label, vertexStride);
     }
     [encoder setRenderPipelineState:pipeline.m_state];
     [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
@@ -700,8 +770,7 @@ void FinishClear(Target* pTarget, bool isDepthStencil) {
 void SavePicture(id<MTLTexture> picture, uint32_t number) {
     static const char* const s_pNumbers = std::getenv("TT_PICTURES");
     static const char* const s_pFolder = std::getenv("TT_PICTURE_PATH");
-    if (s_pNumbers == nullptr || s_pFolder == nullptr ||
-        (',' + std::string(s_pNumbers) + ',').find(',' + std::to_string(number) + ',') == std::string::npos) {
+    if (s_pFolder == nullptr || !IsInList(s_pNumbers, number)) {
         return;
     }
     const uint32_t width = static_cast<uint32_t>(picture.width);
@@ -809,6 +878,9 @@ void* hostRenderer_DrawVertices(const hostDrawState& state, uint32_t primitiveTy
         if (encoder == nil || count == 0) {
             return vertices.m_pMemory;
         }
+        if (IsTraced()) {
+            GetTracedVertices() = {static_cast<const uint8_t*>(vertices.m_pMemory), count, stride};
+        }
         if (cornerCount != 0) {
             s_state.m_rectangles.push_back({static_cast<uint8_t*>(vertices.m_pMemory), count, stride,
                                             {state.m_pVertexElements,
@@ -834,6 +906,12 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     @autoreleasepool {
         const Attachments attachments = GetAttachments(state);
+        if (IsTraced()) {
+            TraceVertices();
+            std::fprintf(stderr, "[trace] clear %d %d %d %d, color mask %x, color %g %g %g %g, depth %d\n", rect.m_left, rect.m_top,
+                         rect.m_right, rect.m_bottom, colorMask, static_cast<double>(pColor[0]), static_cast<double>(pColor[1]),
+                         static_cast<double>(pColor[2]), static_cast<double>(pColor[3]), clearsDepth);
+        }
         Attachments drawn{};
         hostRect drawnRect = rect;
         const auto covers = [&rect](const Target& target) {
@@ -889,6 +967,11 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
         Texture* const pTexture = GetTargetTexture(pResource);
         if (pTarget == nullptr || pTexture == nullptr) {
             return;
+        }
+        if (IsTraced()) {
+            TraceVertices();
+            std::fprintf(stderr, "[trace] resolve %u: %lu x %lu to %lu x %lu\n", source, pTarget->m_texture.width,
+                         pTarget->m_texture.height, pTexture->m_storage.width, pTexture->m_storage.height);
         }
         FinishClear(pTarget, isDepth);
         EndEncoder();
@@ -985,7 +1068,7 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         if (pTexture != nullptr) {
             SavePicture(pTexture->m_storage, number);
         }
-        if (number <= 3 || number % 600 == 0) {
+        if (number <= 3 || number % 600 == 0 || IsInList(std::getenv("TT_PICTURES"), number)) {
             std::fprintf(stderr, "[metal] picture %u: %u drawing calls, %u of them left out\n", number,
                          s_state.m_drawCount, s_state.m_skippedCount);
         }
