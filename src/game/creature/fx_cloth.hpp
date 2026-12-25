@@ -143,4 +143,5 @@ public:
     float              m_reservedFactors[3][3];  // +0x104  0.25, 0.7 and 1 each time, the defaults of the weights above
     atArray<uint32_t>  m_reservedListsAtEnd[9];  // +0x128  only restored and freed, purpose unknown
     int32_t            m_thread;               // +0x170  -1 = none
+    uint8_t            m_paddingAtEnd[12];     // +0x174  the makers allocate 0x180 bytes
 };

@@ -2,7 +2,7 @@
  * pong_shot_search.cpp — Choosing the velocity of a shot and of a serve
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * Both try many pitches with pongShot::ComputePostHitVelocity. For a serve the
+ * Both try many pitches with pongBallHit::ComputePostHitVelocity. For a serve the
  * value of the serve meter then chooses between good serves and faults.
  */
 
@@ -67,8 +67,8 @@ pongShotCandidate* PickServe(const pongServeSearch& search, float value, float p
 
 // ── Shots ───────────────────────────────────────────────────────────────────
 
-/** pongShot::SweepPitch @ 0x82285A70 | size: 0x218 */
-void pongShot::SweepPitch(const vec3* ball, const vec3* target, float speed, const vec3* spin, pongPitchSweep* sweep,
+/** pongBallHit::SweepPitch @ 0x82285A70 | size: 0x218 */
+void pongBallHit::SweepPitch(const vec3* ball, const vec3* target, float speed, const vec3* spin, pongPitchSweep* sweep,
                           bool goesUp) const {
     int32_t count = 0;
     if (goesUp) {
@@ -99,13 +99,13 @@ void pongShot::SweepPitch(const vec3* ball, const vec3* target, float speed, con
 }
 
 /**
- * pongShot::FindVelocity @ 0x822851D0 | size: 0x51C
+ * pongBallHit::FindVelocity @ 0x822851D0 | size: 0x51C
  *
  * Swings 6 and 11 take the first velocity that is found. For the others the
  * kick moves the pitch up or down from there; up only as far as the distance
  * from the table allows.
  */
-bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity,
+bool pongBallHit::FindVelocity(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity,
                             float speed) {
     // All three coordinates are compared, not the distances. The lane masks at 0x82619BE0 and 0x82619BD0
     // are set at run time; that they leave out the fourth lane is an assumption.
@@ -175,8 +175,8 @@ bool pongShotCandidate::IsNearMiss() const {
     return m_netHeight < 0.89f && m_netHeight >= 0.8f && m_peakHeight >= 0.99f && m_peakHeight < 1.25f;
 }
 
-/** pongShot::RateServe @ 0x82285C88 | size: 0xD0 */
-bool pongShot::RateServe(pongShotCandidate* candidate) const {
+/** pongBallHit::RateServe @ 0x82285C88 | size: 0xD0 */
+bool pongBallHit::RateServe(pongShotCandidate* candidate) const {
     const float netTop = BaseOfNetTop();
     candidate->m_score = netTop;
     if (!candidate->m_isGood || candidate->m_netHeight < netTop * 1.01f) {
@@ -193,8 +193,8 @@ bool pongShot::RateServe(pongShotCandidate* candidate) const {
     return true;
 }
 
-/** pongShot::RateFault @ 0x82285D58 | size: 0x140 */
-bool pongShot::RateFault(pongShotCandidate* candidate) const {
+/** pongBallHit::RateFault @ 0x82285D58 | size: 0x140 */
+bool pongBallHit::RateFault(pongShotCandidate* candidate) const {
     const float peak = candidate->m_peakHeight;
     const float net  = candidate->m_netHeight;
     candidate->m_score = 0.0f;
@@ -213,23 +213,23 @@ bool pongShot::RateFault(pongShotCandidate* candidate) const {
     return !(peak > 2.5f);
 }
 
-/** pongShot::InsertServe @ 0x82285E98 | size: 0x11C */
-void pongShot::InsertServe(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const {
+/** pongBallHit::InsertServe @ 0x82285E98 | size: 0x11C */
+void pongBallHit::InsertServe(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const {
     InsertByScore(candidate, count, search->m_sorted[0]);
 }
 
-/** pongShot::InsertFault @ 0x82285FB8 | size: 0x11C */
-void pongShot::InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const {
+/** pongBallHit::InsertFault @ 0x82285FB8 | size: 0x11C */
+void pongBallHit::InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const {
     InsertByScore(candidate, count, search->m_sorted[1]);
 }
 
 /**
- * pongShot::SweepServes @ 0x822856F0 | size: 0x1DC
+ * pongBallHit::SweepServes @ 0x822856F0 | size: 0x1DC
  *
  * Fills the first half of the search and returns how many serves are good and
  * low. `followsTarget` aims at the target that each candidate got before.
  */
-int32_t pongShot::SweepServes(const vec3* ball, const vec3* target, const vec3* spin, pongServeSearch* search,
+int32_t pongBallHit::SweepServes(const vec3* ball, const vec3* target, const vec3* spin, pongServeSearch* search,
                               bool isForFault, bool followsTarget) const {
     int32_t goodCount = 0;
     int32_t count = 0;
@@ -262,12 +262,12 @@ int32_t pongShot::SweepServes(const vec3* ball, const vec3* target, const vec3* 
 }
 
 /**
- * pongShot::SweepFaults @ 0x822858D0 | size: 0x19C
+ * pongBallHit::SweepFaults @ 0x822858D0 | size: 0x19C
  *
  * Fills the second half of the search with serves that aim 1.5 further than
  * `target`, which is moved. Returns how many of them are low enough.
  */
-int32_t pongShot::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, pongServeSearch* search,
+int32_t pongBallHit::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, pongServeSearch* search,
                               bool /*unused*/) const {
     const vec3  way   = { target->x - ball->x, target->y - ball->y, target->z - ball->z, target->w - ball->w };
     const float scale = InverseLength(way);
@@ -298,13 +298,13 @@ int32_t pongShot::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, 
 }
 
 /**
- * pongShot::FindServe @ 0x822847B8 | size: 0x9B4
+ * pongBallHit::FindServe @ 0x822847B8 | size: 0x9B4
  *
  * Velocity for a serve from the given contact point. A good value of the meter
  * takes one of the good serves; a bad one takes a serve that goes too short or
  * just touches the net. Returns whether there is any good serve from here.
  */
-bool pongShot::FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
+bool pongBallHit::FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
                          float spinFraction) {
     alignas(16) pongServeSearch serves;
     alignas(16) pongServeSearch shortServes;

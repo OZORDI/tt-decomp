@@ -28,6 +28,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "platform/host_shadows.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_internal.hpp"
@@ -35,6 +36,7 @@
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_level_data.hpp"
@@ -538,11 +540,13 @@ void pongShadowMap::GenerateShadowMaps() {
         grcSetState(grcsColorWrite, 15);
         pongGetGraphicsManager()->SetPixelRegisters(g_bUsesFewPixelRegisters ? kDepthPixelRegisters : -1);
         s_resolveFlags.m_color = 0;
+        hostShadows_BeginPlanes(*pongCameraMgr_GetViewport(g_pCameraMgr));
         DrawPlaneShadows(true);
         s_resolveFlags.m_color = 0xFFFFFFFF;
         DrawPlaneShadows(false);
         BlurTable();
         BlurFloor();
+        hostShadows_EndPlanes();
         g_grmForcedVariant = oldVariant;
         g_pGrmOverrideShader = nullptr;
     } else {
@@ -683,10 +687,11 @@ static void GetProjectionOnPlane(cameraMatrix44& result, const cmVec4& plane, co
             result.m[row][column] = -(normal[row] * point[column]);
         }
     }
-    const float distance = std::fma(plane.y, light.y, light.z * plane.z) + plane.w + plane.x * light.x;
-    result.m[0][0] = distance - plane.x * light.x;
-    result.m[1][1] = std::fma(-plane.y, light.y, distance);
-    result.m[2][2] = std::fma(-plane.z, light.z, distance);
+    const float across = rage::RoundedProduct(plane.x, light.x);
+    const float distance = std::fma(plane.y, light.y, light.z * plane.z) + plane.w + across;
+    result.m[0][0] = distance - across;
+    result.m[1][1] = -std::fma(plane.y, light.y, -distance);
+    result.m[2][2] = -std::fma(plane.z, light.z, -distance);
     result.m[3][3] = distance - plane.w;
 }
 
@@ -770,6 +775,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         if (!caster.m_bEnabled) {
             continue;
         }
+        hostShadows_SetCaster(isTable, i, caster.m_camera.m_aRows[3], -plane.w);
         cameraMatrix44 projection;
         GetProjectionOnPlane(projection, plane, caster.m_camera.m_aRows[3]);
         cameraMatrix44 composite;
@@ -813,6 +819,7 @@ void pongShadowMap::DrawPlaneShadows(bool isTable) {
         }
         DrawCasters(0, isDrawn[0], isDrawn[1], isDrawn[2]);
     }
+    hostShadows_EndCasters();
 
     g_pGrmOverrideShader = nullptr;
     grcSetState(grcsColorWrite, 15);
@@ -837,6 +844,7 @@ void pongShadowMap::BlurTable() {
     if (m_shadowTextureVar != 0) {
         grcEffect::SetGlobalVar(m_shadowTextureVar, m_pTable);
     }
+    hostShadows_SetBlur(true);
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kTable + i], false);
     }
@@ -870,6 +878,7 @@ void pongShadowMap::BlurFloor() {
     if (m_shadowTextureVar != 0) {
         grcEffect::SetGlobalVar(m_shadowTextureVar, m_pFloor);
     }
+    hostShadows_SetBlur(false);
     for (int i = 0; i < 3; ++i) {
         DrawBounds(m_accumulated[kFloor + i], false);
     }
@@ -921,6 +930,9 @@ void pongShadowMap::SetShaderVars(int set) {
     }
     if (m_shadowmapLightCompositMatrixVar != 0) {
         SetMatrices(m_shadowmapLightCompositMatrixVar, composites, set > 0 ? 2 : 1);
+    }
+    if (set > 0) {
+        hostShadows_SetPlayerLamps(composites, count);
     }
 
     // The samples of the blur, in texture coordinates. Not set if a parameter is missing, as in the original.
@@ -990,6 +1002,7 @@ void pongShadowMap::DrawBounds(pongShadowBounds& bounds, bool) {
         bounds.m_center.y = kFloorHeight;
         half = half + s_margin;
     }
+    hostShadows_Widen(half);
     BeginRectangle();
     const cmVec4& center = bounds.m_center;
     grcVertex3f(center.x + half.x, center.y, center.z - half.z);

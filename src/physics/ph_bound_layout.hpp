@@ -73,26 +73,18 @@ inline float phProduct(float a, float b) {
     return rage::RoundedProduct(a, b);
 }
 
+/** Each product is rounded by itself, also in a sum: vmulfp, then vaddfp. phAddScaled rounds once. */
 inline phVec4 operator*(const phVec4& v, float s) {
-    return {v.x * s, v.y * s, v.z * s, v.w * s};
+    return {phProduct(v.x, s), phProduct(v.y, s), phProduct(v.z, s), phProduct(v.w, s)};
 }
 
 inline phVec4 phScale(const phVec4& a, const phVec4& b) {
-    return {a.x * b.x, a.y * b.y, a.z * b.z, a.w * b.w};
+    return {phProduct(a.x, b.x), phProduct(a.y, b.y), phProduct(a.z, b.z), phProduct(a.w, b.w)};
 }
 
 /** Scales x, y and z and clears w. */
 inline phVec4 phScale3(const phVec4& v, float s) {
-    return {v.x * s, v.y * s, v.z * s, 0.0f};
-}
-
-/** v * s rounded by itself, for a sum of which the original rounds the product first. */
-inline phVec4 phRoundedScale(const phVec4& v, float s) {
-    return {phProduct(v.x, s), phProduct(v.y, s), phProduct(v.z, s), phProduct(v.w, s)};
-}
-
-inline phVec4 phRoundedScale(const phVec4& a, const phVec4& b) {
-    return {phProduct(a.x, b.x), phProduct(a.y, b.y), phProduct(a.z, b.z), phProduct(a.w, b.w)};
+    return {phProduct(v.x, s), phProduct(v.y, s), phProduct(v.z, s), 0.0f};
 }
 
 inline phVec4 phSplat(float s) {
@@ -137,7 +129,7 @@ inline phVec4 phCross3Scalar(const phVec4& a, const phVec4& b) {
 inline phVec4 phDivide3(const phVec4& v, float divisor) {
     const float estimate = 1.0f / divisor;
     const float reciprocal = rage::RefinedReciprocal(divisor);
-    return phRoundedScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
+    return phScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
 }
 
 /** The estimate of 1 / sqrt(value) as it is, where the original does not refine it. Infinity for 0. */
@@ -163,7 +155,7 @@ inline phVec4 phNormalize3(const phVec4& v) {
     const float scale = rage::RefinedInverseRoot(lengthSq);
     // The constants 0x825CB7C0 and 0x825CB7D0 have 0 as w, so the estimate stays as it is there.
     const float estimate = rage::EstimatedInverseRoot(lengthSq);
-    return phRoundedScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
+    return phScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
 }
 
 /** v . (x, y, z) + w. The vector unit rounds such a sum only once, at the end. */

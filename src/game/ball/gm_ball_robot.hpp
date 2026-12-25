@@ -34,7 +34,7 @@ public:
     /** Whether the last turn is over. */
     bool HasTurned() const;
 
-    pongBallHitData m_shot;                                 // +0x010
+    alignas(16) pongBallHitData m_shot;                     // +0x010
     alignas(16) rage::audControl3d m_motorSound;            // +0x180
     bool m_isActive = true;                                 // +0x220
 
@@ -53,5 +53,7 @@ private:
     float             m_toAngle = 0.0f;                     // +0x248
     float             m_fromAngle = 0.0f;                   // +0x24C
 };
+
+static_assert(sizeof(void*) != 4 || (offsetof(gmBallRobot, m_shot) == 0x10 && sizeof(gmBallRobot) == 0x250), "gmBallRobot layout");
 
 extern gmBallRobot* g_pBallRobot;                           // @ 0x826063A4
