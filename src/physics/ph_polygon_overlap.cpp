@@ -55,8 +55,13 @@ static phPolygonOverlapPoint* Points() {
     return phGuestPtr<phPolygonOverlapPoint>(s_pOut);
 }
 
+/** Cross product of a side and a corner. The original rounds only the second product. */
+static float Cross(const float* edge, const float* corner) {
+    return __builtin_fmaf(edge[0], corner[1], -(edge[1] * corner[0]));
+}
+
 static float Side(const float* corner, const float* edge, float offset) {
-    return corner[1] * edge[0] - edge[1] * corner[0] - offset;
+    return Cross(edge, corner) - offset;
 }
 
 /** @ 0x824124F0 | size: 0x140 */
@@ -67,7 +72,7 @@ static void PrepareOutline(int count, const float (*outline)[2], float (*edges)[
         const float* next = outline[(i + 1) % kCornerCount];
         edges[i][0] = next[0] - corner[0];
         edges[i][1] = next[1] - corner[1];
-        offsets[i] = edges[i][0] * corner[1] - edges[i][1] * corner[0];
+        offsets[i] = Cross(edges[i], corner);
     }
 }
 
