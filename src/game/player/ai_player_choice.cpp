@@ -14,7 +14,6 @@
 
 using namespace pongGuest;
 
-extern float g_missSideLimit;               // @ 0x825C90BC  4.0
 
 namespace {
 
@@ -382,10 +381,11 @@ void aiPlayer::PrepareShot() {
                 if (Happens(m_shortFactor)) {
                     // Only with the opponent far behind the table and the player close to it.
                     constexpr float kCloseZ = 2.5f;
+                    constexpr float kFarZ = 4.0f;    // @ 0x825C90BC
                     if (!isServe && opponentZ > 3.5f && ownZ < kCloseZ) {
                         if (!isKicked || !avoidsShortShot)
                             PlanShortShot(&y);
-                    } else if (opponentZ > g_missSideLimit && ownZ < kCloseZ) {
+                    } else if (opponentZ > kFarZ && ownZ < kCloseZ) {
                         PlanShortShot(&y);
                     }
                 }

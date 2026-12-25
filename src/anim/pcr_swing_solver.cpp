@@ -30,7 +30,6 @@ using namespace pongGuest;
 
 class gdBallFudgeMgr;
 extern float    g_blendCurveOffset;        // @ 0x825C8078  0.01
-extern float    g_phDefaultDensity;        // @ 0x825C4890  0.3
 extern uint32_t g_frameNumber;             // @ 0x825CAEE0  frame counter
 extern vec3     g_kCourtBoxOuterMin;       // @ 0x82607210
 extern vec3     g_kCourtBoxOuterMax;       // @ 0x82607220
@@ -524,8 +523,9 @@ void TableBox_Update(const vec3* position) {
     const float netHeight = net ? rage::phInst_GetBound(net)->m_radiusAboutCentroid : 0.0f;
 
     constexpr float kHalfWidth = 1.15f;     // @ 0x82079E5C
+    constexpr float kGapBehindTable = 0.3f; // @ 0x825C4890
     const float height = netHeight + 0.8f;  // @ 0x8202D13C
-    const float nearZ  = halfLength + g_phDefaultDensity;
+    const float nearZ  = halfLength + kGapBehindTable;
 
     g_kCourtBoxOuterMin.x = -kHalfWidth;
     g_kCourtBoxOuterMin.y = 0.0f;
