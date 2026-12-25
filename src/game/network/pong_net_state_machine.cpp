@@ -19,7 +19,7 @@ extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — de
 /** fsmState::Create @ 0x82222D48 | size: 0x18 */
 void fsmState::Create(fsmMachine* machine, void* argument) {
     m_pMachine = machine;
-    OnCreate(argument);
+    onCreate(argument);
 }
 
 /** Frees the array only; Stop() deletes the states. @ 0x822227A8 */
@@ -139,25 +139,20 @@ void fsmMachine::SetNextState(int state) {
 // NetDataQuery
 // ─────────────────────────────────────────────────────────────────────────────
 
-namespace {
-
-/** State that knows its machine by its real type (+0x08). */
-template <class Machine>
-class OwnedState : public fsmState {
+/** What the states of the machine have in common. */
+class NetDataQuery::stateBase : public fsmState {
 public:
-    explicit OwnedState(Machine* owner) : m_pOwner(owner) {}
+    explicit stateBase(NetDataQuery* owner) : m_pOwner(owner) {}
 
     virtual bool CanTransitionTo(int nextState) const = 0;    // [14]
 
-    Machine* m_pOwner;   // +0x08
+    NetDataQuery* m_pOwner;   // +0x08
 };
 
-using QueryState = OwnedState<NetDataQuery>;
-
 /** NetDataQuery::stateInit — vtable @ 0x820711B4 */
-class QueryStateInit final : public QueryState {
+class NetDataQuery::stateInit final : public stateBase {
 public:
-    using QueryState::QueryState;
+    using stateBase::stateBase;
     const char* GetName() const override { return "Init"; }   // @ 0x823D1958
     bool CanTransitionTo(int nextState) const override {      // @ 0x82103688
         return nextState == NetDataQuery::kRequestData;
@@ -165,10 +160,10 @@ public:
 };
 
 /** NetDataQuery::stateRequestData — vtable @ 0x820711FC */
-class QueryStateRequestData final : public QueryState {
+class NetDataQuery::stateRequestData final : public stateBase {
 public:
-    using QueryState::QueryState;
-    void OnEnter(int /*previousState*/) override;             // @ 0x823D1968
+    using stateBase::stateBase;
+    void onEnterState(int /*previousState*/) override;        // @ 0x823D1968
     const char* GetName() const override { return "RequestData"; }   // @ 0x823D19C8
     bool CanTransitionTo(int nextState) const override {      // @ 0x823CA0D0
         return nextState == NetDataQuery::kReceiveData;
@@ -176,11 +171,11 @@ public:
 };
 
 /** NetDataQuery::stateReceiveData — vtable @ 0x82071244 */
-class QueryStateReceiveData final : public QueryState {
+class NetDataQuery::stateReceiveData final : public stateBase {
 public:
-    using QueryState::QueryState;
-    void OnUpdate() override;                                 // @ 0x823D19E8
-    void OnEnter(int /*previousState*/) override { m_pOwner->m_requestState = 2; }  // @ 0x823D19D8
+    using stateBase::stateBase;
+    void onUpdate() override;                                 // @ 0x823D19E8
+    void onEnterState(int /*previousState*/) override { m_pOwner->m_requestState = 2; }  // @ 0x823D19D8
     const char* GetName() const override { return "ReceiveData"; }   // @ 0x823D1A10
     bool CanTransitionTo(int nextState) const override {      // @ 0x82103808
         return nextState == NetDataQuery::kFinish;
@@ -188,31 +183,31 @@ public:
 };
 
 /** NetDataQuery::stateFinish — vtable @ 0x8207128C */
-class QueryStateFinish final : public QueryState {
+class NetDataQuery::stateFinish final : public stateBase {
 public:
-    using QueryState::QueryState;
-    void OnEnter(int /*previousState*/) override;             // @ 0x823D1A20
+    using stateBase::stateBase;
+    void onEnterState(int /*previousState*/) override;        // @ 0x823D1A20
     const char* GetName() const override { return "Finish"; }  // @ 0x823D1A60
     bool CanTransitionTo(int /*nextState*/) const override { return true; }   // @ 0x8210CBD0
 };
 
-/** @ 0x823D1968 | size: 0x60 */
-void QueryStateRequestData::OnEnter(int /*previousState*/) {
+/** NetDataQuery::stateRequestData::onEnterState @ 0x823D1968 | size: 0x60 */
+void NetDataQuery::stateRequestData::onEnterState(int /*previousState*/) {
     PostGameMessagef(msgNet::kRequestData, kEventSendNow, "i", static_cast<int32_t>(m_pOwner->m_block.m_tag));
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetDataQuery::kReceiveData);
 }
 
-/** @ 0x823D19E8 | size: 0x24 */
-void QueryStateReceiveData::OnUpdate() {
+/** NetDataQuery::stateReceiveData::onUpdate @ 0x823D19E8 | size: 0x24 */
+void NetDataQuery::stateReceiveData::onUpdate() {
     const int32_t result = m_pOwner->m_result;
     if (result == NetDataQuery::kReceived || result == NetDataQuery::kFailed) {
         m_pOwner->SetNextState(NetDataQuery::kFinish);
     }
 }
 
-/** @ 0x823D1A20 | size: 0x40 */
-void QueryStateFinish::OnEnter(int /*previousState*/) {
+/** NetDataQuery::stateFinish::onEnterState @ 0x823D1A20 | size: 0x40 */
+void NetDataQuery::stateFinish::onEnterState(int /*previousState*/) {
     m_pOwner->m_requestState = 0;
     if (m_pOwner->m_result == NetDataQuery::kReceived) {
         m_pOwner->m_onReceived.Invoke(m_pOwner->m_block.m_data);
@@ -221,8 +216,6 @@ void QueryStateFinish::OnEnter(int /*previousState*/) {
     }
 }
 
-} // namespace
-
 /** NetDataQuery::NetDataQuery @ 0x823D1530 | size: 0x98 */
 NetDataQuery::NetDataQuery() = default;
 
@@ -230,10 +223,10 @@ NetDataQuery::NetDataQuery() = default;
 void NetDataQuery::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new fsmState*[kStateCount];
-    m_pStates[kInit] = new QueryStateInit(this);
-    m_pStates[kRequestData] = new QueryStateRequestData(this);
-    m_pStates[kReceiveData] = new QueryStateReceiveData(this);
-    m_pStates[kFinish] = new QueryStateFinish(this);
+    m_pStates[kInit] = new stateInit(this);
+    m_pStates[kRequestData] = new stateRequestData(this);
+    m_pStates[kReceiveData] = new stateReceiveData(this);
+    m_pStates[kFinish] = new stateFinish(this);
 }
 
 /** NetDataQuery::Request @ 0x823D18B0 | size: 0xA8 */
@@ -265,7 +258,7 @@ bool NetDataQuery::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }
-    if (const auto* current = static_cast<const QueryState*>(GetCurrentState())) {
+    if (const auto* current = static_cast<const stateBase*>(GetCurrentState())) {
         return current->CanTransitionTo(state);
     }
     return state == kRequestData;
@@ -275,24 +268,30 @@ bool NetDataQuery::onIsStateChangeOK(int state) {
 // NetStateSync
 // ─────────────────────────────────────────────────────────────────────────────
 
-namespace {
+/** What the states of the machine have in common. */
+class NetStateSync::stateBase : public fsmState {
+public:
+    explicit stateBase(NetStateSync* owner) : m_pOwner(owner) {}
 
-using SyncState = OwnedState<NetStateSync>;
+    virtual bool CanTransitionTo(int nextState) const = 0;    // [14]
+
+    NetStateSync* m_pOwner;   // +0x08
+};
 
 /** Byte +0x14F of the match settings: a synchronization is running. */
-bool& IsSyncRunning() {
+static bool& IsSyncRunning() {
     return GetMatchSettings()->m_bSyncRunning;
 }
 
 /** Byte +0x14D of the match settings, set on the machine that hosts the match. */
-bool IsHost() {
+static bool IsHost() {
     return GetMatchSettings()->m_bHost != 0;
 }
 
 /** NetStateSync::stateInit — vtable @ 0x82071404 */
-class SyncStateInit final : public SyncState {
+class NetStateSync::stateInit final : public stateBase {
 public:
-    using SyncState::SyncState;
+    using stateBase::stateBase;
     const char* GetName() const override { return "Init"; }   // @ 0x823D1958
     bool CanTransitionTo(int nextState) const override {      // @ 0x823D1F70
         return nextState == NetStateSync::kWaitForSyncState || nextState == NetStateSync::kEnterState;
@@ -300,11 +299,11 @@ public:
 };
 
 /** NetStateSync::stateWaitForSyncState — vtable @ 0x8207144C */
-class SyncStateWaitForSyncState final : public SyncState {
+class NetStateSync::stateWaitForSyncState final : public stateBase {
 public:
-    using SyncState::SyncState;
-    void OnUpdate() override;                                 // @ 0x823D2008
-    void OnEnter(int /*previousState*/) override;             // @ 0x823D1F90
+    using stateBase::stateBase;
+    void onUpdate() override;                                 // @ 0x823D2008
+    void onEnterState(int /*previousState*/) override;        // @ 0x823D1F90
     const char* GetName() const override { return "WaitForSyncState"; }   // @ 0x823D2060
     bool CanTransitionTo(int nextState) const override {      // @ 0x821073D0
         return nextState == NetStateSync::kSendSyncronization;
@@ -312,10 +311,10 @@ public:
 };
 
 /** NetStateSync::stateEnterState — vtable @ 0x82071494 */
-class SyncStateEnterState final : public SyncState {
+class NetStateSync::stateEnterState final : public stateBase {
 public:
-    using SyncState::SyncState;
-    void OnEnter(int /*previousState*/) override {            // @ 0x823D2070
+    using stateBase::stateBase;
+    void onEnterState(int /*previousState*/) override {       // @ 0x823D2070
         m_pOwner->SetNextState(NetStateSync::kRequestSyncronization);
     }
     const char* GetName() const override { return "EnterState"; }   // @ 0x823D2080
@@ -325,10 +324,10 @@ public:
 };
 
 /** NetStateSync::stateRequestSyncronization — vtable @ 0x820714DC */
-class SyncStateRequestSyncronization final : public SyncState {
+class NetStateSync::stateRequestSyncronization final : public stateBase {
 public:
-    using SyncState::SyncState;
-    void OnEnter(int /*previousState*/) override;             // @ 0x823D2090
+    using stateBase::stateBase;
+    void onEnterState(int /*previousState*/) override;        // @ 0x823D2090
     const char* GetName() const override { return "RequestSyncronization"; }   // @ 0x823D2138
     bool CanTransitionTo(int nextState) const override {      // @ 0x821076F0
         return nextState == NetStateSync::kReceiveSyncronization;
@@ -336,10 +335,10 @@ public:
 };
 
 /** NetStateSync::stateSendSyncronization — vtable @ 0x82071524 */
-class SyncStateSendSyncronization final : public SyncState {
+class NetStateSync::stateSendSyncronization final : public stateBase {
 public:
-    using SyncState::SyncState;
-    void OnEnter(int /*previousState*/) override;             // @ 0x823D2148
+    using stateBase::stateBase;
+    void onEnterState(int /*previousState*/) override;        // @ 0x823D2148
     const char* GetName() const override { return "SendSyncronization"; }   // @ 0x823D2200
     bool CanTransitionTo(int nextState) const override {      // @ 0x823D21E0
         return nextState == NetStateSync::kWaitTime || nextState == NetStateSync::kReceiveSyncronization;
@@ -347,10 +346,10 @@ public:
 };
 
 /** NetStateSync::stateReceiveSyncronization — vtable @ 0x8207156C */
-class SyncStateReceiveSyncronization final : public SyncState {
+class NetStateSync::stateReceiveSyncronization final : public stateBase {
 public:
-    using SyncState::SyncState;
-    void OnUpdate() override;                                 // @ 0x823D2210
+    using stateBase::stateBase;
+    void onUpdate() override;                                 // @ 0x823D2210
     const char* GetName() const override { return "ReceiveSyncronization"; }   // @ 0x823D2288
     bool CanTransitionTo(int nextState) const override {      // @ 0x823D2268
         return nextState == NetStateSync::kWaitTime || nextState == NetStateSync::kSendSyncronization;
@@ -358,11 +357,11 @@ public:
 };
 
 /** NetStateSync::stateWaitTime — vtable @ 0x820715B4 */
-class SyncStateWaitTime final : public SyncState {
+class NetStateSync::stateWaitTime final : public stateBase {
 public:
-    using SyncState::SyncState;
-    void OnUpdate() override;                                 // @ 0x823D22E0
-    void OnEnter(int /*previousState*/) override {            // @ 0x823D2298
+    using stateBase::stateBase;
+    void onUpdate() override;                                 // @ 0x823D22E0
+    void onEnterState(int /*previousState*/) override {       // @ 0x823D2298
         m_startTime = GetClock()->GetTime();
     }
     const char* GetName() const override { return "WaitTime"; }   // @ 0x823D2390
@@ -372,7 +371,7 @@ public:
 };
 
 /** Goes on once the game has reached the state to synchronize. Code shared by the two callers. */
-void SendWhenStateReached(NetStateSync* sync) {
+static void SendWhenStateReached(NetStateSync* sync) {
     int32_t currentState = 0;   // not set in the original if there is no callback
     sync->m_getCurrentState.Invoke(&currentState);
     if (currentState == sync->m_syncState) {
@@ -380,43 +379,43 @@ void SendWhenStateReached(NetStateSync* sync) {
     }
 }
 
-/** @ 0x823D1F90 | size: 0x78 */
-void SyncStateWaitForSyncState::OnEnter(int /*previousState*/) {
+/** NetStateSync::stateWaitForSyncState::onEnterState @ 0x823D1F90 | size: 0x78 */
+void NetStateSync::stateWaitForSyncState::onEnterState(int /*previousState*/) {
     PostEvent(msgNet::kWaitForSyncState, kEventSendNow);
     IsSyncRunning() = true;
     SendWhenStateReached(m_pOwner);
 }
 
-/** @ 0x823D2008 | size: 0x54 */
-void SyncStateWaitForSyncState::OnUpdate() {
+/** NetStateSync::stateWaitForSyncState::onUpdate @ 0x823D2008 | size: 0x54 */
+void NetStateSync::stateWaitForSyncState::onUpdate() {
     SendWhenStateReached(m_pOwner);
 }
 
 /** Posts one of the two events that LogicNetworkClient turns into messages. */
-void SendSync(NetStateSync* sync, int event) {
+static void SendSync(NetStateSync* sync, int event) {
     int32_t connection = 0;     // not set in the original if there is no callback
     sync->m_getConnection.Invoke(&connection);
     PostGameMessagef(event, kEventSendNow, "iif", connection, sync->m_syncState,
                      static_cast<double>(sync->GetWaitTime()));
 }
 
-/** @ 0x823D2090 | size: 0xA4 */
-void SyncStateRequestSyncronization::OnEnter(int /*previousState*/) {
+/** NetStateSync::stateRequestSyncronization::onEnterState @ 0x823D2090 | size: 0xA4 */
+void NetStateSync::stateRequestSyncronization::onEnterState(int /*previousState*/) {
     SendSync(m_pOwner, msgNet::kRequestSyncState);
     IsSyncRunning() = true;
     m_pOwner->m_wasRequested = true;
     m_pOwner->SetNextState(NetStateSync::kReceiveSyncronization);
 }
 
-/** @ 0x823D2148 | size: 0x98 */
-void SyncStateSendSyncronization::OnEnter(int /*previousState*/) {
+/** NetStateSync::stateSendSyncronization::onEnterState @ 0x823D2148 | size: 0x98 */
+void NetStateSync::stateSendSyncronization::onEnterState(int /*previousState*/) {
     SendSync(m_pOwner, msgNet::kSyncState);
     m_pOwner->m_hasExtraTime = true;
     m_pOwner->SetNextState(NetStateSync::kWaitTime);
 }
 
-/** @ 0x823D2210 | size: 0x54 */
-void SyncStateReceiveSyncronization::OnUpdate() {
+/** NetStateSync::stateReceiveSyncronization::onUpdate @ 0x823D2210 | size: 0x54 */
+void NetStateSync::stateReceiveSyncronization::onUpdate() {
     if (!m_pOwner->m_wasAnswered) {
         return;
     }
@@ -429,8 +428,8 @@ void SyncStateReceiveSyncronization::OnUpdate() {
     }
 }
 
-/** @ 0x823D22E0 | size: 0xB0 */
-void SyncStateWaitTime::OnUpdate() {
+/** NetStateSync::stateWaitTime::onUpdate @ 0x823D22E0 | size: 0xB0 */
+void NetStateSync::stateWaitTime::onUpdate() {
     const float elapsed = GetClock()->GetTime() - m_startTime;
     if (elapsed >= m_pOwner->GetWaitTime()) {
         m_pOwner->Reset();
@@ -439,19 +438,17 @@ void SyncStateWaitTime::OnUpdate() {
     }
 }
 
-} // namespace
-
 /** NetStateSync::CreateStates @ 0x823D1AD8 | size: 0x294 */
 void NetStateSync::CreateStates(void* /*argument*/) {
     m_stateCount = kStateCount;
     m_pStates = new fsmState*[kStateCount];
-    m_pStates[kInit] = new SyncStateInit(this);
-    m_pStates[kWaitForSyncState] = new SyncStateWaitForSyncState(this);
-    m_pStates[kEnterState] = new SyncStateEnterState(this);
-    m_pStates[kRequestSyncronization] = new SyncStateRequestSyncronization(this);
-    m_pStates[kSendSyncronization] = new SyncStateSendSyncronization(this);
-    m_pStates[kReceiveSyncronization] = new SyncStateReceiveSyncronization(this);
-    m_pStates[kWaitTime] = new SyncStateWaitTime(this);
+    m_pStates[kInit] = new stateInit(this);
+    m_pStates[kWaitForSyncState] = new stateWaitForSyncState(this);
+    m_pStates[kEnterState] = new stateEnterState(this);
+    m_pStates[kRequestSyncronization] = new stateRequestSyncronization(this);
+    m_pStates[kSendSyncronization] = new stateSendSyncronization(this);
+    m_pStates[kReceiveSyncronization] = new stateReceiveSyncronization(this);
+    m_pStates[kWaitTime] = new stateWaitTime(this);
 }
 
 /** NetStateSync::onReset @ 0x823D1D70 | size: 0x60. m_getConnection and m_extraTime are kept. */
@@ -496,7 +493,7 @@ bool NetStateSync::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }
-    if (const auto* current = static_cast<const SyncState*>(GetCurrentState())) {
+    if (const auto* current = static_cast<const stateBase*>(GetCurrentState())) {
         return current->CanTransitionTo(state);
     }
     return state == kWaitForSyncState || state == kEnterState;

@@ -63,7 +63,7 @@ bool IsBallLost(uint16_t message) {
 // States
 // ─────────────────────────────────────────────────────────────────────────────
 
-class gmLogicSwingPractice::stateBase : public gmLogicState {
+class gmLogicSwingPractice::stateBase : public gmLogic::stateBase {
 public:
     explicit stateBase(gmLogicSwingPractice* pLogic) : m_pLogic(pLogic) {}
 
@@ -77,7 +77,7 @@ protected:
 class gmLogicSwingPractice::statePreInit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                                           // [11] @ 0x82103628
+    void onEnterState(int previousState) override;                                      // [11] @ 0x82103628
     const char* GetName() const override { return "PreInit"; }                          // [13] @ 0x82101F10
     bool CanTransitionTo(int nextState) const override { return nextState == kInit; }   // [15] @ 0x82103688
 };
@@ -86,7 +86,7 @@ public:
 class gmLogicSwingPractice::stateInit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                   // [11] @ 0x821036A0
+    void onEnterState(int previousState) override;              // [11] @ 0x821036A0
     const char* GetName() const override { return "Init"; }     // [13] @ 0x823D1958
     bool CanTransitionTo(int nextState) const override {        // [15] @ 0x821071F0
         return nextState == kMainMenu || nextState == kAim;
@@ -98,8 +98,8 @@ public:
 class gmLogicSwingPractice::stateMainMenu final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                                           // [11] @ 0x821037D8
-    void OnExit(int nextState) override;                                                // [12] @ 0x82103800
+    void onEnterState(int previousState) override;                                      // [11] @ 0x821037D8
+    void onExitState(int nextState) override;                                           // [12] @ 0x82103800
     const char* GetName() const override { return "MainMenu"; }                         // [13] @ 0x82101F20
     bool CanTransitionTo(int nextState) const override { return nextState == kAim; }    // [15] @ 0x82103808
     void OnMessage(const pongMessage* message) override;                                // [16] @ 0x82103820
@@ -109,8 +109,8 @@ public:
 class gmLogicSwingPractice::stateAim final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                   // [10] @ 0x821039D8
-    void OnEnter(int previousState) override;                   // [11] @ 0x82103878
+    void onUpdate() override;                                   // [10] @ 0x821039D8
+    void onEnterState(int previousState) override;              // [11] @ 0x82103878
     const char* GetName() const override { return "Aim"; }      // [13] @ 0x82101F30
     bool CanTransitionTo(int nextState) const override {        // [15] @ 0x82103CA0
         return nextState == kShoot || nextState == kPostPoint;
@@ -125,7 +125,7 @@ private:
 class gmLogicSwingPractice::stateShoot final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                   // [11] @ 0x82103CC0
+    void onEnterState(int previousState) override;              // [11] @ 0x82103CC0
     const char* GetName() const override { return "Shoot"; }    // [13] @ 0x82101F40
     bool CanTransitionTo(int nextState) const override {        // [15] @ 0x82103D40
         return nextState == kAwaitReturnHit || nextState == kPostPoint;
@@ -160,8 +160,8 @@ public:
 class gmLogicSwingPractice::statePostPoint final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                   // [10] @ 0x821042B0
-    void OnEnter(int previousState) override;                   // [11] @ 0x821041E8
+    void onUpdate() override;                                   // [10] @ 0x821042B0
+    void onEnterState(int previousState) override;              // [11] @ 0x821041E8
     const char* GetName() const override { return "PostPoint"; }    // [13] @ 0x82101F70
     bool CanTransitionTo(int nextState) const override {        // [15] @ 0x821044F0
         return nextState == kInit || nextState == kAim;
@@ -171,15 +171,15 @@ private:
     float m_time = 0.0f;                // +0x0C
 };
 
-/** gmLogicSwingPractice::statePreInit::OnEnter @ 0x82103628 | size: 0x5C */
-void gmLogicSwingPractice::statePreInit::OnEnter(int /*previousState*/) {
+/** gmLogicSwingPractice::statePreInit::onEnterState @ 0x82103628 | size: 0x5C */
+void gmLogicSwingPractice::statePreInit::onEnterState(int /*previousState*/) {
     m_pLogic->SetNextState(kInit);
     RearmTarget(m_pLogic->m_pTarget);
     m_pLogic->m_pTarget->SetRandomPosition(1);
 }
 
-/** gmLogicSwingPractice::stateInit::OnEnter @ 0x821036A0 | size: 0x104 */
-void gmLogicSwingPractice::stateInit::OnEnter(int /*previousState*/) {
+/** gmLogicSwingPractice::stateInit::onEnterState @ 0x821036A0 | size: 0x104 */
+void gmLogicSwingPractice::stateInit::onEnterState(int /*previousState*/) {
     PostGameMessage(msgGame::kEnterSwPInit, kEventSendNow, 0, nullptr);
     m_pLogic->SelectCameras(0);
     m_pLogic->m_showsTarget = false;
@@ -207,15 +207,15 @@ void gmLogicSwingPractice::stateInit::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSwingPractice::stateMainMenu::OnEnter @ 0x821037D8 | size: 0x28 */
-void gmLogicSwingPractice::stateMainMenu::OnEnter(int /*previousState*/) {
+/** gmLogicSwingPractice::stateMainMenu::onEnterState @ 0x821037D8 | size: 0x28 */
+void gmLogicSwingPractice::stateMainMenu::onEnterState(int /*previousState*/) {
     if (m_pLogic->m_pRobot != nullptr) {
         m_pLogic->m_pRobot->m_motorSound.Stop();
     }
 }
 
-/** gmLogicSwingPractice::stateMainMenu::OnExit @ 0x82103800 | size: 0x8 */
-void gmLogicSwingPractice::stateMainMenu::OnExit(int /*nextState*/) {
+/** gmLogicSwingPractice::stateMainMenu::onExitState @ 0x82103800 | size: 0x8 */
+void gmLogicSwingPractice::stateMainMenu::onExitState(int /*nextState*/) {
     m_pLogic->BeginDrill();
 }
 
@@ -227,8 +227,8 @@ void gmLogicSwingPractice::stateMainMenu::OnMessage(const pongMessage* message) 
     }
 }
 
-/** gmLogicSwingPractice::stateAim::OnEnter @ 0x82103878 | size: 0x15C */
-void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
+/** gmLogicSwingPractice::stateAim::onEnterState @ 0x82103878 | size: 0x15C */
+void gmLogicSwingPractice::stateAim::onEnterState(int /*previousState*/) {
     m_time = 0.0f;
     m_isAimed = false;
 
@@ -250,8 +250,8 @@ void gmLogicSwingPractice::stateAim::OnEnter(int /*previousState*/) {
     }
 }
 
-/** gmLogicSwingPractice::stateAim::OnUpdate @ 0x821039D8 | size: 0x2C8 */
-void gmLogicSwingPractice::stateAim::OnUpdate() {
+/** gmLogicSwingPractice::stateAim::onUpdate @ 0x821039D8 | size: 0x2C8 */
+void gmLogicSwingPractice::stateAim::onUpdate() {
     gmBallRobot* const pRobot = m_pLogic->m_pRobot;
     pongTrainingDrill* const pDrill = m_pLogic->GetDrill();
 
@@ -290,8 +290,8 @@ void gmLogicSwingPractice::stateAim::OnUpdate() {
     }
 }
 
-/** gmLogicSwingPractice::stateShoot::OnEnter @ 0x82103CC0 | size: 0x7C */
-void gmLogicSwingPractice::stateShoot::OnEnter(int /*previousState*/) {
+/** gmLogicSwingPractice::stateShoot::onEnterState @ 0x82103CC0 | size: 0x7C */
+void gmLogicSwingPractice::stateShoot::onEnterState(int /*previousState*/) {
     m_hasBounced = false;
     PostGameMessage(msgGame::kEnterSwPShoot, kEventSendNow, 0, nullptr);
 
@@ -361,15 +361,15 @@ void gmLogicSwingPractice::stateReturnHit::OnMessage(const pongMessage* message)
     }
 }
 
-/** gmLogicSwingPractice::statePostPoint::OnEnter @ 0x821041E8 | size: 0xC4 */
-void gmLogicSwingPractice::statePostPoint::OnEnter(int /*previousState*/) {
+/** gmLogicSwingPractice::statePostPoint::onEnterState @ 0x821041E8 | size: 0xC4 */
+void gmLogicSwingPractice::statePostPoint::onEnterState(int /*previousState*/) {
     PostGameMessage(msgGame::kEnterSwPPostPoint, kEventSendNow, 0, nullptr);
     m_time = 0.0f;
     PostGameMessagef(msgBall::kFade, kEventSendNow, "ff", 0.0f, m_pLogic->GetPostPointDelay());
 }
 
-/** gmLogicSwingPractice::statePostPoint::OnUpdate @ 0x821042B0 | size: 0x23C */
-void gmLogicSwingPractice::statePostPoint::OnUpdate() {
+/** gmLogicSwingPractice::statePostPoint::onUpdate @ 0x821042B0 | size: 0x23C */
+void gmLogicSwingPractice::statePostPoint::onUpdate() {
     m_time += g_timeManager.m_frameTime;
     if (!(m_time > m_pLogic->GetPostPointDelay())) {
         return;
@@ -537,7 +537,7 @@ bool gmLogicSwingPractice::onIsStateChangeOK(int state) {
     if (state >= m_stateCount) {
         return false;
     }
-    const gmLogicState* const pState = GetState();
+    const gmLogic::stateBase* const pState = GetState();
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kInit;
 }
 
@@ -551,7 +551,7 @@ void gmLogicSwingPractice::Draw() {
 /** gmLogicSwingPractice::OnMessage @ 0x82102BF0 | size: 0x168 */
 void gmLogicSwingPractice::OnMessage(const pongMessage* message) {
 
-    gmLogicState* const pState = GetState();
+    gmLogic::stateBase* const pState = GetState();
     pongTrainingDrill* const pDrill = GetDrill();
     if (message->m_id == msgTraining::kRestartDrill) {
         if (pDrill != nullptr) {
