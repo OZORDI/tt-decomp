@@ -34,7 +34,7 @@
  *   SpectatorHudItemPageMgr  — manager for spectator HUD pages
  *   SpectatorHudItemWithText — spectator HUD element that carries a text label
  *
- *   uiList                   — generic UI list control (independent base)
+ *   uiList                   — what a hudList shows, in hud_list.hpp
  *
  * Virtual slots of every screen (checked against the vtables in the image):
  *   0 destructor, 1 AdvanceOneFrame, 2 Update, 3 Advance, 4 RestartMovie,
@@ -443,14 +443,4 @@ private:
     void SelectFirst();
     void SelectCharacter(int character);            // @ 0x82316600
     ItemState GetItemState(int group, const char* name) const;      // @ 0x82316688
-};
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// uiList — generic UI list control (standalone, does not inherit hudFlashBase)
-//   Vtable: 0x82041614
-// ─────────────────────────────────────────────────────────────────────────────
-class uiList {
-    // No virtual overrides identified in vtable_layout_map.
-    // Field layout unknown.
 };

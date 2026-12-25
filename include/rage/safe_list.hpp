@@ -3,13 +3,13 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The list knows its iterators. An iterator whose handler is removed moves to the next one, and
- * its next step then does nothing. rage::atSafeDLListSimple<Handler, 0> in the original, with the
- * base class atSafeContainer<Handler, DLListSimple<Handler, 0>>.
+ * its next step then does nothing. In the original the second argument is the offset of the links, and the
+ * class has the base class atSafeContainer<Handler, DLListSimple<Handler, 0>>.
  *
  * The original has one copy per type of element; those that only differ in types were merged by its
  * linker. The addresses at the functions are those of one copy. The others:
  *
- *   netConnection                          Remove 0x824157C8, PushBack 0x82415688, Iterator() 0x82415940,
+ *   netConnectionManager::CxnRecord        Remove 0x824157C8, PushBack 0x82415688, Iterator() 0x82415940,
  *                                          Next 0x82415A40; vtables 0x820785E0 and 0x820785F8 (the base
  *                                          class) with the destructors 0x82415D40 and 0x82415DA0,
  *                                          body 0x824156F8
@@ -31,15 +31,15 @@
 namespace rage {
 
 /** List of Handlers, which are linked through their member m_links. It does not own them. */
-template <class Handler> class SafeList {
+template <class Handler> class atSafeDLListSimple {
 public:
     class Iterator {
     public:
         Iterator() = default;
-        explicit Iterator(SafeList& list) { Start(&list, list.m_handlers.First()); }
+        explicit Iterator(atSafeDLListSimple& list) { Start(&list, list.m_handlers.First()); }
         ~Iterator() { Stop(); }
 
-        void Start(SafeList* list, Handler* first);   // @ 0x82415EA0
+        void Start(atSafeDLListSimple* list, Handler* first);   // @ 0x82415EA0
         void Next();                                  // @ 0x82415520
         void Stop() {                                 // @ 0x823735A8
             if (m_pList != nullptr) {
@@ -52,16 +52,16 @@ public:
         Handler* Get() const { return m_pCurrent; }
 
     private:
-        friend class SafeList;
+        friend class atSafeDLListSimple;
 
         Handler* m_pCurrent = nullptr;     // +0x00
-        SafeList* m_pList = nullptr;       // +0x04
+        atSafeDLListSimple* m_pList = nullptr;       // +0x04
         ListLinks<Iterator> m_links;       // +0x08
         uint8_t m_advances : 1 = 1;        // +0x10  bit 7; 0 if the current handler was removed
                                            //        and Next() is therefore done
     };
 
-    virtual ~SafeList() {   // of rlNotifier: @ 0x823E9140, body @ 0x823E8FB0
+    virtual ~atSafeDLListSimple() {   // of rlNotifier: @ 0x823E9140, body @ 0x823E8FB0
         while (m_iterators.First() != nullptr) {
             m_iterators.First()->Stop();
         }
@@ -80,11 +80,11 @@ public:
     int GetCount() const { return m_handlers.GetCount(); }
 
 private:
-    IntrusiveList<Handler, &Handler::m_links> m_handlers;      // +0x04
-    IntrusiveList<Iterator, &Iterator::m_links> m_iterators;   // +0x10
+    DLListSimple<Handler, &Handler::m_links> m_handlers;      // +0x04
+    DLListSimple<Iterator, &Iterator::m_links> m_iterators;   // +0x10
 };
 
-template <class Handler> void SafeList<Handler>::Remove(Handler* handler) {
+template <class Handler> void atSafeDLListSimple<Handler>::Remove(Handler* handler) {
     for (Iterator* iterator = m_iterators.First(); iterator != nullptr; iterator = iterator->m_links.m_pNext) {
         if (iterator->m_pCurrent == handler) {
             if (handler != nullptr) {
@@ -96,7 +96,7 @@ template <class Handler> void SafeList<Handler>::Remove(Handler* handler) {
     m_handlers.Remove(handler);
 }
 
-template <class Handler> void SafeList<Handler>::Iterator::Start(SafeList* list, Handler* first) {
+template <class Handler> void atSafeDLListSimple<Handler>::Iterator::Start(atSafeDLListSimple* list, Handler* first) {
     if (list == nullptr || first == nullptr) {
         Stop();
         return;
@@ -107,7 +107,7 @@ template <class Handler> void SafeList<Handler>::Iterator::Start(SafeList* list,
     list->m_iterators.PushBack(this);
 }
 
-template <class Handler> void SafeList<Handler>::Iterator::Next() {
+template <class Handler> void atSafeDLListSimple<Handler>::Iterator::Next() {
     if (!m_advances) {
         m_advances = true;
     } else if (m_pCurrent != nullptr) {

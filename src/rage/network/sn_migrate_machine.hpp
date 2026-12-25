@@ -58,7 +58,7 @@ private:
             const char* GetName() const override { return "NotifyingGuests"; }   // [2] @ 0x823E1DE8
             void OnEvent(const hsmEvent& event, bool& isHandled) override;       // [12] @ 0x823E1EA0
             void OnEnter() override;                                             // [14] @ 0x823E1DF8
-            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F2C98
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F2C98
 
         private:
             void NotifyGuests();                                                 // @ 0x823F2AF0
@@ -86,7 +86,7 @@ private:
             const char* GetName() const override { return "snWaitingForMigrateMsg"; }   // [2] @ 0x823E2010
             void OnEvent(const hsmEvent& event, bool& isHandled) override;       // [12] @ 0x823E2078
             void OnEnter() override;                                             // [14] @ 0x823E2020
-            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F2E10
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F2E10
 
         private:
             uint8_t m_hasMessage : 1;                     // +0x30  bit 7

@@ -367,7 +367,7 @@ void swfEDITTEXT::DrawText(const char* text, const swfFONT* font, int size, uint
 
         text = SkipLineSeparators(text);
         float x = 0.0f;
-        for (int i = 0; i < length; ++i) {
+        for (; length != 0; --length) {
             const int glyph = font->FindGlyph(ReadCharacter(text));
             if (sheet != nullptr) {
                 sheet->DrawGlyph(left + x, y, scale, glyph);
@@ -444,6 +444,7 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
     uint32_t color = 0xFF000000;
     int size = 0;
     char fontName[0x40];                // not set before the first "font"
+    char text[0x800];
 
     fiDeviceMemory device;
     char streamName[0x100];
@@ -495,7 +496,6 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
             continue;
         }
 
-        char text[0x800];
         if (!xml.IsLeaf() && xml.ReadData(text, sizeof(text), parStream::CONTENT_NONE) != 0) {
             DrawText(text, FindFont(fontName), size, color, alignment, state);
         }

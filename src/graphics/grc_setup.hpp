@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
 #include "rage/dirty_disc.hpp"
 
 namespace rage {
@@ -16,10 +17,10 @@ using rage::grcTexture;
 namespace rage {
 
 /** [vtable @ 0x82035068] The names of the methods are those of RAGE. */
-class grcSetup {
+class grcSetup : public rage::datBase {
 public:
     grcSetup();                                      // @ 0x8215CB60
-    virtual ~grcSetup() = default;                   // [0]
+    ~grcSetup() override = default;                  // [0]
     virtual void CreateDefaultFactories();           // [1] @ 0x8215CC18
     virtual void BeginUpdate();                      // [2] @ 0x8215CFD0
     virtual void EndUpdate();                        // [3] @ 0x8215D060

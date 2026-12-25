@@ -20,6 +20,7 @@
 #include "game/data/gd_char_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/player/pong_player.hpp"
@@ -127,8 +128,10 @@ void pongLocomotionController::SteerToStopTarget(float timeStep) {
         SetMoverVelocity(0.0f, 0.0f);
     } else {
         const float time = isLastStep ? timeStep : Max(m_stopTime * 0.5f, timeStep);
-        rage::cmVec4 velocity =
-            (m_stopTarget - rage::cmVec4{position[0], position[1], position[2], position[3]}) * rage::RefinedReciprocal(time);
+        const rage::cmVec4 way = m_stopTarget - rage::cmVec4{position[0], position[1], position[2], position[3]};
+        const float perSecond = rage::RefinedReciprocal(time);
+        rage::cmVec4 velocity = {way.x * perSecond, way.y * perSecond, way.z * perSecond,
+                                 way.w * rage::RefinedReciprocalFourthLane(time)};
         if (position[2] < 0.0f) {
             Vector_RotateY(&velocity.x, kPi);
         }
@@ -288,7 +291,7 @@ void pongLocomotionController::PredictStop(float maxTime, float* time, float* po
     const float* const velocity = &m_moverVelocity.x;
     float rest[4];
     for (int i = 0; i < 4; i++) {
-        rest[i] = start[i] + velocity[i] * 0.5f * *time;
+        rest[i] = start[i] + rage::RoundedProduct(velocity[i] * 0.5f, *time);
     }
     std::memcpy(position, rest, sizeof(rest));
 

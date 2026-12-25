@@ -71,12 +71,12 @@ struct fxAmbAnimSet {
     void AddAnimation(const char* pName, rage::fiBaseTokenizer& tokenizer, ClipMap* const& pClips);
 
     /** Puts an animation in the queue. False if the queue is full or there is no such animation. @ 0x8237FAB0 */
-    bool Play(const char* pName, rage::cmMatrix34& matrix, bool isImmediate);
+    bool Play(const char* pName, rage::Matrix34& matrix, bool isImmediate);
     /** Also poses the skeleton. The matrix is where the bystander stands. @ 0x8237FBF8 */
-    void Update(AnimSkeleton* pSkeleton, rage::cmMatrix34& matrix, bool isTurnedAround);
+    void Update(AnimSkeleton* pSkeleton, rage::Matrix34& matrix, bool isTurnedAround);
 
     /** Starts again; with either flag only an animation of the queue. Expanded inline in the original. */
-    void Reset(rage::cmMatrix34& matrix) {
+    void Reset(rage::Matrix34& matrix) {
         if (!m_playsLastRequest && !m_playsRequestsInTurn) {
             m_pCurrent = m_pFirst;
         } else {
@@ -88,9 +88,9 @@ struct fxAmbAnimSet {
         Start(matrix);
     }
     /** Starts the current animation, or the first one after the last. @ 0x82380268 */
-    void Start(rage::cmMatrix34& matrix);
+    void Start(rage::Matrix34& matrix);
     /** Starts the next one of the queue, which must not be empty. @ 0x823804C0 */
-    void StartQueued(rage::cmMatrix34& matrix);
+    void StartQueued(rage::Matrix34& matrix);
     /** @ 0x82380540 */
     void ApplyToSkeleton(AnimSkeleton* pSkeleton) const;
 

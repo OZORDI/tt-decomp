@@ -609,7 +609,7 @@ void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, r
 }
 
 /** hudHUD::OnNetMessage @ 0x822F53F0 | size: 0x68 */
-uint32_t hudHUD::OnNetMessage(const rage::rlPeerDescriptor& /*from*/, int /*connection*/, rage::netBitBuffer& message) {
+uint32_t hudHUD::OnNetMessage(const rage::rlPeerDescriptor& /*from*/, int /*connection*/, rage::datBitBuffer& message) {
     if (message.GetMessageType() != GamerUpdateMessage::s_type.m_id) {
         return rage::kMessageIgnored;
     }

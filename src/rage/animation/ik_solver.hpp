@@ -12,6 +12,7 @@
 #include "ik_parts.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstdint>
 
@@ -36,7 +37,7 @@ struct crIKTarget {
 };
 
 /** [vtable @ 0x82033C70] */
-class crIKSolverBase {
+class crIKSolverBase : public rage::datBase {
 public:
     enum Kind : uint32_t {
         kSimpleSpine   = 0,
@@ -48,7 +49,7 @@ public:
     /** Restores the solver behind a pointer that can be a part of a resource. @ 0x82136330 */
     static void Place(crIKSolverBase*& solver);
 
-    virtual ~crIKSolverBase() {}                                                    // [0]
+    ~crIKSolverBase() override {}                                                   // [0]
     virtual bool Init(const AnimSkeleton* skeleton, const crIKPart* part) = 0;       // [1]
     virtual void Solve(AnimSkeleton* skeleton, const crIKPart* part, const crIKTarget* target,
                        float timeStep) = 0;                                         // [2]

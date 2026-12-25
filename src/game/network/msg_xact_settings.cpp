@@ -30,13 +30,13 @@ const CategoryData* Category(GlobalSettings* settings, uint16_t category) {
 
 // A table of the file whose offset is in the header.
 template <typename T>
-const T* Table(GlobalSettings* settings, uint32_t GlobalSettingsHeader::*pOffset) {
+const T* Table(GlobalSettings* settings, BigEndian<uint32_t> GlobalSettingsHeader::*pOffset) {
     const auto* const start = reinterpret_cast<const uint8_t*>(Header(settings));
     return reinterpret_cast<const T*>(start + Header(settings)->*pOffset);
 }
 
 // The entries follow the hash table.
-uint16_t IndexOf(const NameEntry* entry, const uint16_t* hashTable, uint16_t hashSize) {
+uint16_t IndexOf(const NameEntry* entry, const BigEndian<uint16_t>* hashTable, uint16_t hashSize) {
     const auto offset = ToGuest(entry) - ToGuest(hashTable) - hashSize * static_cast<uint32_t>(sizeof(uint16_t));
     return static_cast<uint16_t>(offset / sizeof(NameEntry));
 }
@@ -90,8 +90,8 @@ bool GlobalSettings::IsBackgroundMusic(uint16_t category) {
 }
 
 /** GlobalSettings::GetCategoryHashTable @ 0x8244B388 | size: 0x5C */
-const uint16_t* GlobalSettings::GetCategoryHashTable() {
-    return Table<uint16_t>(this, &GlobalSettingsHeader::m_categoryHashOffset);
+const BigEndian<uint16_t>* GlobalSettings::GetCategoryHashTable() {
+    return Table<BigEndian<uint16_t>>(this, &GlobalSettingsHeader::m_categoryHashOffset);
 }
 
 /** GlobalSettings::GetCategoryNameEntry @ 0x8244B3E8 | size: 0x60 */
@@ -101,7 +101,7 @@ const NameEntry* GlobalSettings::GetCategoryNameEntry(uint16_t index) {
 
 /** GlobalSettings::GetCategoryIndex @ 0x8244B688 | size: 0x68 */
 uint16_t GlobalSettings::GetCategoryIndex(const NameEntry* entry) {
-    const auto* const hashTable = CallSlot<const uint16_t*>(this, kSlotGetCategoryHashTable);
+    const auto* const hashTable = CallSlot<const BigEndian<uint16_t>*>(this, kSlotGetCategoryHashTable);
     return IndexOf(entry, hashTable, Header(this)->m_categoryHashSize);
 }
 
@@ -113,8 +113,8 @@ const VariableData* GlobalSettings::GetVariableData(uint16_t index) {
 }
 
 /** GlobalSettings::GetVariableHashTable @ 0x8244B448 | size: 0x5C */
-const uint16_t* GlobalSettings::GetVariableHashTable() {
-    return Table<uint16_t>(this, &GlobalSettingsHeader::m_variableHashOffset);
+const BigEndian<uint16_t>* GlobalSettings::GetVariableHashTable() {
+    return Table<BigEndian<uint16_t>>(this, &GlobalSettingsHeader::m_variableHashOffset);
 }
 
 /** GlobalSettings::GetVariableNameEntry @ 0x8244B4A8 | size: 0x60 */
@@ -124,7 +124,7 @@ const NameEntry* GlobalSettings::GetVariableNameEntry(uint16_t index) {
 
 /** GlobalSettings::GetVariableIndex @ 0x8244B6F0 | size: 0x68 */
 uint16_t GlobalSettings::GetVariableIndex(const NameEntry* entry) {
-    const auto* const hashTable = CallSlot<const uint16_t*>(this, kSlotGetVariableHashTable);
+    const auto* const hashTable = CallSlot<const BigEndian<uint16_t>*>(this, kSlotGetVariableHashTable);
     return IndexOf(entry, hashTable, Header(this)->m_nameHashSize);
 }
 

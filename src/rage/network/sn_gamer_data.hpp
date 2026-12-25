@@ -14,7 +14,7 @@
 namespace rage {
 
 /** Up to 64 bytes that the game adds to a request. The name is ours. Size 0x68 */
-class snGamerData : public netBitBuffer {
+class snGamerData : public datBitBuffer {
 public:
     static constexpr int kMaxBits = 0x200;
 
@@ -24,7 +24,7 @@ public:
     ~snGamerData() { Clear(); }
 
     /** Copies the bits of a buffer, which can be null. Inlined in the original. */
-    void Set(const netBitBuffer* data);
+    void Set(const datBitBuffer* data);
 
 private:
     uint8_t m_storage[kMaxBits / 8];             // +0x28
@@ -34,10 +34,10 @@ private:
 struct snJoinInfo {
     /** `data` can be null. @ 0x823DD328 */
     void Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDescriptor& address, int32_t slotType,
-             const netBitBuffer* data);
+             const datBitBuffer* data);
     /** These two leave the data out. */
-    bool Write(netBitBuffer& buffer) const;      // @ 0x823E91F0
-    bool Read(netBitBuffer& buffer);             // @ 0x823DD258
+    bool Write(datBitBuffer& buffer) const;      // @ 0x823E91F0
+    bool Read(datBitBuffer& buffer);             // @ 0x823DD258
 
     netGamerId    m_gamerId;       // +0x00
     uint64_t      m_nonce = 0;     // +0x18  that of the session
@@ -48,8 +48,8 @@ struct snJoinInfo {
 
 /** Answer of the host, size 0x90 */
 struct snJoinReply {
-    bool Write(netBitBuffer& buffer) const;      // @ 0x823EFB78
-    bool Read(netBitBuffer& buffer);             // @ 0x823EFC50
+    bool Write(datBitBuffer& buffer) const;      // @ 0x823EFB78
+    bool Read(datBitBuffer& buffer);             // @ 0x823EFC50
 
     netGamerId  m_gamerId;           // +0x00
     uint64_t    m_nonce = 0;         // +0x18
@@ -59,13 +59,13 @@ struct snJoinReply {
 };   // constructor @ 0x823DD440, assignment @ 0x823E0500
 
 /** Writes the length in the header again after each value, as all functions of the messages. */
-bool AppendGamerId(netBitBuffer& buffer, const netGamerId& id);   // @ 0x823F3E78
-bool ReadGamerId(netBitBuffer& buffer, netGamerId& id);           // @ 0x823F3EE8
+bool AppendGamerId(datBitBuffer& buffer, const netGamerId& id);   // @ 0x823F3E78
+bool ReadGamerId(datBitBuffer& buffer, netGamerId& id);           // @ 0x823F3EE8
 
-bool AppendGamerData(netBitBuffer& buffer, const snGamerData& data);   // @ 0x823E92A8
-bool ReadGamerData(netBitBuffer& buffer, snGamerData& data);           // @ 0x823E9348
+bool AppendGamerData(datBitBuffer& buffer, const snGamerData& data);   // @ 0x823E92A8
+bool ReadGamerData(datBitBuffer& buffer, snGamerData& data);           // @ 0x823E9348
 
-bool AppendConfig(netBitBuffer& buffer, const rlSession::Config& config);   // @ 0x823F3C88
-bool ReadConfig(netBitBuffer& buffer, rlSession::Config& config);           // @ 0x823F3D80
+bool AppendConfig(datBitBuffer& buffer, const rlSession::Config& config);   // @ 0x823F3C88
+bool ReadConfig(datBitBuffer& buffer, rlSession::Config& config);           // @ 0x823F3D80
 
 } // namespace rage

@@ -27,6 +27,7 @@ public:
     public:
         explicit Iterator(const rage::snMember* member) : m_pMember(member) {}
         Gamer* operator*() const;
+        const rage::snGamer& GetMember() const { return *m_pMember->m_pGamer; }
         Iterator& operator++() {
             m_pMember = rage::snSession::MemberMap::Next(m_pMember);
             return *this;
