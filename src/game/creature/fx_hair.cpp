@@ -151,7 +151,7 @@ void fxHair::Update() {
         for (int i = 0; i < kPointsPerRing; ++i, ++point) {
             const phVec4 rest = phTransformPoint(m_turnedRootMatrix, m_restPoints[point]);
             phVec4& position = GetPositions(simulation)[point];
-            const phVec4 result = position + (rest - position) * segment->m_stiffness;
+            const phVec4 result = phAddScaled(position, rest - position, segment->m_stiffness);
             GetLastPositions(simulation)[point] = result;
             position = result;
         }
