@@ -29,6 +29,7 @@ class hudLogosScreen;
 /** Context of the credits screen, 0x20 bytes.  [vtables @ 0x8205EE04, sink 0x8205EE6C] */
 class pongCreditsContext : public pongContextBase, public pongMessageSink {
 public:
+    pongCreditsContext() { RegisterMessageSink(this); }     // expanded inline in pongCreditsState::Init
     ~pongCreditsContext() override;                 // [0]  @ 0x82309C38; second base @ 0x8230A310
     bool OnActivate() override;                     // [11] @ 0x82309D38
     bool OnDeactivate() override;                   // [12] @ 0x82309E00 (shared with the dialog context)
@@ -43,7 +44,7 @@ public:
     void Restart(bool showBackPrompt);              //      @ 0x82309D68
 
     // the sink base is at +0x14
-    hudCredits* m_pHud = nullptr;                   // +0x18
+    hudCredits* m_pHud;                             // +0x18  not initialised, LoadMovie sets it
     uint8_t m_bLeaveRequested = 0;                  // +0x1C  set by message 0x2019
 };
 

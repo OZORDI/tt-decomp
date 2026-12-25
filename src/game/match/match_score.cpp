@@ -28,6 +28,9 @@ const gdGameData* GetSettings() {
 
 }  // namespace
 
+/** MatchScore::MatchScore @ 0x82100B78 | size: 0x13C */
+MatchScore::MatchScore() = default;
+
 /** MatchScore::Reset @ 0x82100CB8 | size: 0xAC */
 void MatchScore::Reset() {
     for (int player = 0; player < 2; ++player) {
