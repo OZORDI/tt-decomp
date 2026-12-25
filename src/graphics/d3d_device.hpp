@@ -75,7 +75,7 @@ struct D3DPixelShader {
 };
 
 struct D3DVertexDeclaration {
-    uint32_t m_unk00;
+    uint32_t m_reservedAtStart;  // +0x00  not used here
     int32_t  m_refCount;  // +0x04
 };
 
