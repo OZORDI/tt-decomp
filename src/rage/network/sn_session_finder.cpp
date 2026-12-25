@@ -115,7 +115,7 @@ uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, datBitBuf
 }
 
 /** snSessionFinder::OnFinderChanged @ 0x823EF438 | size: 0xF8, called by 0x823EF998 */
-void snSessionFinder::OnFinderChanged(rlSessionFinder* finder, int code, void*) {
+void snSessionFinder::OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::NotifyCode code, void*) {
     if (code != 0) {
         return;
     }

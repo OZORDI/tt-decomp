@@ -11,9 +11,9 @@ struct GamerSettings {
     /** Ids of the Xbox libraries, in the order of the values. */
     enum Id : uint32_t {
         CONTROLLER_VIBRATION = 0x10040003,      // XPROFILE_OPTION_CONTROLLER_VIBRATION: 0 off, 3 on
-        GAMERCARD_REGION = 0x1004000C,
-        GAMERCARD_CRED = 0x1004000D,
-        GAMERCARD_REP = 0x1004000E,
+        VOICE_MUTED = 0x1004000C,               // XPROFILE_OPTION_VOICE_MUTED
+        VOICE_THRU_SPEAKERS = 0x1004000D,       // XPROFILE_OPTION_VOICE_THRU_SPEAKERS
+        VOICE_VOLUME = 0x1004000E,              // XPROFILE_OPTION_VOICE_VOLUME
         GAMER_DIFFICULTY = 0x10040015,
     };
     enum { kCount = 5 };

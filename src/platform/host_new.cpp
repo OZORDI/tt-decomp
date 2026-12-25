@@ -11,6 +11,7 @@
 #include <new>
 
 #include "platform/host_heap.h"
+#include "rage/resource_memory.hpp"
 
 void* operator new(std::size_t size) {
     void* const memory = hostHeap_Allocate(size, 0);
@@ -31,11 +32,18 @@ void* operator new[](std::size_t size) { return operator new(size); }
 void* operator new[](std::size_t size, const std::nothrow_t&) noexcept { return hostHeap_Allocate(size, 0); }
 void* operator new[](std::size_t size, std::align_val_t alignment) { return operator new(size, alignment); }
 
-void operator delete(void* memory, const std::nothrow_t&) noexcept { hostHeap_Free(memory); }
-void operator delete(void* memory, std::align_val_t) noexcept { hostHeap_Free(memory); }
-void operator delete(void* memory, std::size_t, std::align_val_t) noexcept { hostHeap_Free(memory); }
-void operator delete[](void* memory) noexcept { hostHeap_Free(memory); }
-void operator delete[](void* memory, std::size_t) noexcept { hostHeap_Free(memory); }
-void operator delete[](void* memory, const std::nothrow_t&) noexcept { hostHeap_Free(memory); }
-void operator delete[](void* memory, std::align_val_t) noexcept { hostHeap_Free(memory); }
-void operator delete[](void* memory, std::size_t, std::align_val_t) noexcept { hostHeap_Free(memory); }
+/** As the plain operator delete: the blocks inside a loaded resource are not freed on their own. */
+static void FreeBlock(void* memory) {
+    if (memory != nullptr && !rage_FreeResourceMemory(memory)) {
+        hostHeap_Free(memory);
+    }
+}
+
+void operator delete(void* memory, const std::nothrow_t&) noexcept { FreeBlock(memory); }
+void operator delete(void* memory, std::align_val_t) noexcept { FreeBlock(memory); }
+void operator delete(void* memory, std::size_t, std::align_val_t) noexcept { FreeBlock(memory); }
+void operator delete[](void* memory) noexcept { FreeBlock(memory); }
+void operator delete[](void* memory, std::size_t) noexcept { FreeBlock(memory); }
+void operator delete[](void* memory, const std::nothrow_t&) noexcept { FreeBlock(memory); }
+void operator delete[](void* memory, std::align_val_t) noexcept { FreeBlock(memory); }
+void operator delete[](void* memory, std::size_t, std::align_val_t) noexcept { FreeBlock(memory); }

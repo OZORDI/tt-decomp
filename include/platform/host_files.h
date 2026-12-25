@@ -10,10 +10,15 @@
 
 #if TT_PLATFORM_XBOX360
 #define hostFiles_GetProgramName(name) (name)
+#define hostFiles_GetPosition(distance) (distance)
 #else
 
 #include <stdbool.h>
 #include <stdint.h>
+
+/** A place in a file, counted from its beginning, as SetFilePointer gets it: 32 bits with a sign. A converted archive can
+ *  have more than 2 GB, and the game's archive code keeps places without a sign, so that is what they are. */
+#define hostFiles_GetPosition(distance) ((int64_t)(uint32_t)(distance))
 
 #ifdef __cplusplus
 extern "C" {
@@ -23,6 +28,9 @@ extern "C" {
 const char* hostFiles_GetGameFolder(void);
 /** The folder that stands for the cache partition; the caller creates it. TT_CACHE_PATH goes before the platform's choice. */
 const char* hostFiles_GetCacheFolder(void);
+
+/** The folder for the players' settings and saved games; the caller creates it. */
+const char* hostFiles_GetSavedDataFolder(void);
 
 /** True if the folder of the game has its archives, false with the loose stand-in files of tools/host. */
 bool hostFiles_HasArchives(void);

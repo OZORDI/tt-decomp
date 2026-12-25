@@ -29,6 +29,7 @@
 #include "graphics/grc_tiling.hpp"
 #include "hud_internal.hpp"
 #include "movies.hpp"
+#include "platform/host_graphics_page.hpp"
 #include "rage/io_pad.hpp"
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
@@ -247,18 +248,17 @@ void hudFrontEnd::UpdateCharacterChoice() {
     }
 
     enum { REQUEST_NONE = -1, REQUEST_NEXT = 0, REQUEST_PREVIOUS = 1 };
-    const swfVALUE done(REQUEST_NONE);
     for (int player = 0; player < kPlayerCount; ++player) {
         const int32_t characterRequest = ReadElement(GetFlashContext(), "GLOBAL_CHAR_SELECT", player);
         const int32_t outfitRequest = ReadElement(GetFlashContext(), "GLOBAL_OUTFIT_SELECT", player);
         if (characterRequest == REQUEST_NEXT || characterRequest == REQUEST_PREVIOUS) {
-            GetFlashContext()->SetArrayElement("GLOBAL_CHAR_SELECT", player, done);
+            GetFlashContext()->SetArrayElement("GLOBAL_CHAR_SELECT", player, swfVALUE(REQUEST_NONE));
             const int step = characterRequest == REQUEST_NEXT ? 1 : -1;
             m_characterEntries[player] =
                 WrapInclusive(m_characterEntries[player] + step, 0, m_characters.GetCount() - 1);
             ShowCharacterChoice(player, true);
         } else if (outfitRequest == REQUEST_NEXT || outfitRequest == REQUEST_PREVIOUS) {
-            GetFlashContext()->SetArrayElement("GLOBAL_OUTFIT_SELECT", player, done);
+            GetFlashContext()->SetArrayElement("GLOBAL_OUTFIT_SELECT", player, swfVALUE(REQUEST_NONE));
             ChangeVariation(player, outfitRequest == REQUEST_NEXT ? gdGameData::VARIATION_NEXT : gdGameData::VARIATION_PREVIOUS);
         }
     }
@@ -529,6 +529,9 @@ void hudFrontEnd::ReadAudioOptions() {
 void hudFrontEnd::UpdateOptions() {
     const int32_t controller = g_pInputDataMgr->m_activeIndex;
     swfCONTEXT* const movie = GetFlashContext();
+    if (hostGraphicsPage_Update(*movie, m_page, g_pOptionsData->m_values.m_language)) {
+        return;
+    }
     if (HasPageChanged()) {
         SaveOptions(controller);
         if (m_page == FE_OPTIONS) {

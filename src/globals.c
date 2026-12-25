@@ -143,7 +143,7 @@ uint8_t g_bNetworkDebugFlag = 0;           // @ 0x826065EB
 void* g_creatureManager = NULL;            // @ 0x826063B8
 
 // Float constants (network / physics)
-const float g_floatConstant4 = -11.85f;       // @ 0x825C7600
+const float g_shotGravity = -11.85f;          // @ 0x825C7600  every shot starts with it; named by its use
 
 // Game data manager
 void* g_pCharDataMgr       = NULL;         // @ 0x8271A2E4

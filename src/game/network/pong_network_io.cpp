@@ -10,7 +10,7 @@
 
 using rage::datBitBuffer;
 
-extern const float g_floatConstant4;  // @ 0x825C7600 = -11.85f
+extern const float g_shotGravity;  // @ 0x825C7600 = -11.85f
 
 namespace {
 
@@ -42,7 +42,7 @@ void ResetBallHitState(void* ballHitState) {
     state->m_postHitSpeed = 0.0f;
     state->m_gamePace = 0.0f;
     state->m_elasticity = 1.0f;
-    state->m_gravity = g_floatConstant4;
+    state->m_gravity = g_shotGravity;
     state->m_hitZone = 1;
     state->m_swingType = 0;
     state->m_rallyCount = 0;

@@ -35,7 +35,7 @@ public:
         kFailed = 3,
     };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlStatsWriter, NotifyCode, void>;
+    using Notifier = rlNotifier<rlStatsWriter, void>;
     static constexpr int kMaxRows = 12;
     static constexpr int kMaxProperties = 128;
 

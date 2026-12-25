@@ -34,6 +34,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 using namespace pongGuest;
 
@@ -349,7 +350,7 @@ void plrPlayerMgr::Draw() {
 
 /** plrPlayerMgr::DrawDebug @ 0x82189AD0 | size: 0x4 */
 void plrPlayerMgr::DrawDebug() {
-    pcrActivationCategory_DrawDebug();
+    pcrActivationCategory::DrawDebug();
 }
 
 void plrPlayerMgr::EndLoad(int slot) {

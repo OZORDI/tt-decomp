@@ -17,6 +17,8 @@
 #include "graphics/grc_font.hpp"
 #include "graphics/grc_state.hpp"
 #include "physics/ph_material_mgr.hpp"
+#include "platform/host_display.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
@@ -71,7 +73,7 @@ static int FindAspectMode(float aspectRatio) {
 float shShell::GetDisplayAspectRatio() const {
     for (const AspectMode& mode : s_modes) {
         if (mode.m_mode == m_aspectMode) {
-            return m_aspectScale * mode.m_ratio;
+            return hostDisplay_GetAspectRatio(m_aspectScale * mode.m_ratio);
         }
     }
     // The original divides the int at 0x825C9014 (1 in the image) by itself here.
@@ -182,7 +184,7 @@ void shShell::Start(void* argument) {
         g_onUnauthorizedDemo = DrawDemoText;
         CheckDemoAuthorization(m_demoText, "root.sys");
     }
-    g_pCtxManager = new ctxManager(static_cast<int32_t>(params.m_maxContexts));
+    g_pCtxManager = new atSingleton<ctxManager>(static_cast<int32_t>(params.m_maxContexts));
 
     fsmMachine::Start(argument);
     if (IsValidState(params.m_firstState)) {

@@ -14,7 +14,7 @@
 #include "xml_node_types.hpp"
 
 /** The root element.  [vtable @ 0x8203F18C, 0x10 bytes] */
-struct gdLevelDataRoot : public xmlDataNode {
+struct gdLevelDataRoot : public rage::xmlNodeStruct {
     ~gdLevelDataRoot() override;                    // [0]  @ 0x821DBE80
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DBEE0
     void AddValues() override {}               // [21]
@@ -22,7 +22,7 @@ struct gdLevelDataRoot : public xmlDataNode {
 };
 
 /** How much the crowd of a level likes a character.  [vtable @ 0x8203F054, 0x18 bytes] */
-struct gdLevelRegionalBias : public xmlDataNode {
+struct gdLevelRegionalBias : public rage::xmlNodeStruct {
     char* m_pCharacterName = nullptr;   // +0x10  "CharacterName"
     int32_t m_biasRating = 0;           // +0x14  "BiasRating"
 
@@ -33,7 +33,7 @@ struct gdLevelRegionalBias : public xmlDataNode {
 };
 
 /** A model of a level.  [vtable @ 0x8203F0BC, 0x20 bytes] */
-struct gdLevelPieceData : public xmlDataNode {
+struct gdLevelPieceData : public rage::xmlNodeStruct {
     static constexpr int kViewCount = 32;
 
     ConstString m_entityName;           // +0x10  "EntityName"
@@ -53,7 +53,7 @@ struct gdLevelPieceData : public xmlDataNode {
 };
 
 /** A level.  [vtable @ 0x8203F124, 0x1730 bytes] */
-struct gdLevelData : public xmlDataNode {
+struct gdLevelData : public rage::xmlNodeStruct {
     /** The names are those of the groups in the file, "LightsNearChar". */
     enum LightGroup {
         LIGHTS_NEAR_CHAR,

@@ -94,7 +94,7 @@ const char* fxCrowdArchetype::GetTypeName() const {
 /** fxCrowdArchetype::AddValues @ 0x823866A8 | size: 0x64 */
 void fxCrowdArchetype::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Series", &m_series, &g_intFieldType, 0);
 }
 
 /** fxCrowdArchetype::ShowReplayPose @ 0x82386710 | size: 0xD8 */
