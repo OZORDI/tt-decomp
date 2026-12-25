@@ -13,6 +13,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstring>
 
 #include "rage/data/rage_dat.hpp"
 
@@ -104,7 +105,10 @@ struct netBitBuffer {
 
     // ── not in the original as separate functions ──
     bool ReadFloat(float* output) {
-        return ReadU32(reinterpret_cast<uint32_t*>(output), 32);
+        uint32_t bits = 0;   // after a failed read the original takes an undefined value
+        const bool isRead = ReadU32(&bits, 32);
+        std::memcpy(output, &bits, sizeof(bits));
+        return isRead;
     }
 };
 

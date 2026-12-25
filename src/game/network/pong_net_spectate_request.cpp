@@ -23,9 +23,9 @@ int32_t g_spectateRequestUsers = 0;   // @ 0x826066BC
 
 namespace {
 
-/** Tells a player that this machine wants to watch his match. False if nobody has that place. @ 0x823A8290 */
+/** Tells a player that this machine wants to watch his match. False if there is no such player. @ 0x823A8290 */
 bool SendConnectRequest(int session, int index, SpectatorConnectRequest& message) {
-    Gamer* gamer = g_pLiveManager->GetSessionGamer(session, index);
+    Gamer* const gamer = g_pLiveManager->GetSessionGamer(session, index);
     return gamer != nullptr && SendReliableMessage(FindGamerConnection(gamer), message);
 }
 

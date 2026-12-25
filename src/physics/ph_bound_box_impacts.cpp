@@ -808,7 +808,7 @@ bool phBoundBox::FindImpactsToBox(phImpactListLayout* impacts) {
                 continue;  // the normal must point from the center of A to that of B
             }
             const phVec4 position =
-                phTransformPoint(*matrixA, m_hasCentroidOffset ? onA + m_centroidOffset : onA);
+                phTransformPoint(*matrixA, m_hasCentroidOffset ? onB + m_centroidOffset : onB);
             const phVec4 worldNormal = phRotate(*matrixA, zero - normal);
             const phVec4 positionB = phSubtractScaled(position, worldNormal, depth);
             if (TakeOverlap(&position, &positionB, &worldNormal, depth, matrixA, &impacts->m_lastMatrix[0], matrixB,

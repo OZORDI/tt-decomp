@@ -17,6 +17,7 @@
 #include "platform/apple/metal_objects.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <condition_variable>
 #include <cstdio>
@@ -142,12 +143,12 @@ struct State {
     std::vector<uint64_t>        m_windowUsedByEncoder;
 
     CAMetalLayer*                m_layer;
-    uint32_t                     m_pictureCount = 0;
+    std::atomic<uint32_t>        m_pictureCount = 0;
     uint32_t                     m_drawCount = 0, m_skippedCount = 0;    // in this picture
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
-State& s_state = *new State;
+State& s_state = *new State();
 
 std::mutex&              s_fenceMutex = *new std::mutex;
 std::condition_variable& s_fenceReached = *new std::condition_variable;
@@ -1076,6 +1077,10 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         s_state.m_skippedCount = 0;
         Commit();
     }
+}
+
+uint32_t hostRenderer_GetPictureNumber() {
+    return s_state.m_pictureCount;
 }
 
 void hostRenderer_ForgetTexture(const D3DResource* pTexture) {
