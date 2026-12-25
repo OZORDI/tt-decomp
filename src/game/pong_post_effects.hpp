@@ -156,16 +156,16 @@ public:
     FXLHANDLE m_middleGrayVar;                    // +0x130
     FXLHANDLE m_colorCorrectVar;                  // +0x134
     FXLHANDLE m_constAddVar;                      // +0x138
-    FXLHANDLE m_saturationVar;                    // +0x13C  "deSat"
+    FXLHANDLE m_deSatVar;                    // +0x13C  "deSat"
     FXLHANDLE m_contrastVar;                      // +0x140
     FXLHANDLE m_halfContrastVar;                  // +0x144
     FXLHANDLE m_scaleVar;                         // +0x148
-    FXLHANDLE m_dofProjectionVar;                 // +0x14C
+    FXLHANDLE m_dofProjVar;                 // +0x14C
     FXLHANDLE m_dofParamsVar;                     // +0x150
-    FXLHANDLE m_horizontalOffsetsVar;             // +0x154
-    FXLHANDLE m_verticalOffsetsVar;               // +0x158
+    FXLHANDLE m_horzTapOffsVar;             // +0x154
+    FXLHANDLE m_vertTapOffsVar;               // +0x158
     FXLHANDLE m_texelWeightVar;                   // +0x15C
-    FXLHANDLE m_iterationVar;                     // +0x160
+    FXLHANDLE m_fIterationVar;                     // +0x160
     FXLHANDLE m_fogParamsVar;                     // +0x164
     FXLHANDLE m_fogColorVar;                      // +0x168
 

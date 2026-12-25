@@ -78,9 +78,9 @@ rmPtxBirth::~rmPtxBirth() {
     delete m_pShader;
     // Only a birth that was not read from a file would own its group.
     if (std::strcmp(m_name, "Untitled Birth") == 0) {
-        delete[] m_pShaderGroup;
+        delete[] m_ShaderGroup;
     }
-    m_pShaderGroup = nullptr;
+    m_ShaderGroup = nullptr;
 }
 
 /** rmPtxBirth::Create @ 0x824297C0 | size: 0x11C */
@@ -90,10 +90,10 @@ rmPtxBirth* rmPtxBirth::Create(const char* pName, grmShaderGroup* pShaderGroup) 
         return nullptr;
     }
     auto* pBirth = new rmPtxBirth;
-    pBirth->m_pShaderGroup = pShaderGroup;
+    pBirth->m_ShaderGroup = pShaderGroup;
     bool isLoaded = false;
     if (pBirth->Read(pName)) {
-        if (pBirth->m_pShaderGroup == nullptr) {
+        if (pBirth->m_ShaderGroup == nullptr) {
             rage_DebugLog("[rmPtxBirth] m_ShaderGroup is NULL, birth cannot be loaded from file");
         } else {
             pBirth->LoadShader(pName);

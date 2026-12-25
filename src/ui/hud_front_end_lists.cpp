@@ -191,7 +191,7 @@ void hudFrontEnd::AddLevels(bool locked) {
         if (!level->m_bIsSelectable) {
             continue;
         }
-        const bool isLocked = IsLocked(GROUP_LEVELS, level->m_pName);
+        const bool isLocked = IsLocked(GROUP_LEVELS, level->m_pLevelName);
         if (isLocked != locked) {
             continue;
         }

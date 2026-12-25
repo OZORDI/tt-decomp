@@ -72,7 +72,7 @@ const gdBallPredictData* BallPrediction() {
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isServe = (shot->m_flags & pongBallHitData::kFlagServe) != 0;
-    return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
+    return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinType(), shot->m_swingType, isServe) * kFullTurn;
 }
 
 float Dot(const vec3& a, const vec3& b) {

@@ -37,7 +37,7 @@ const vec3 s_directions[9] = {
 };
 
 float Length(const vec3& v) {
-    return rage::RefinedLength(DotRoundedOnce(v, v));
+    return rage::RefinedLength(rage::DotProduct3(v, v));
 }
 
 /** 0 to 2^23, not scaled yet. */
@@ -193,10 +193,10 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
         const float extentX = TableDims()->m_extentX;
         const float extentZ = TableDims()->m_extentZ;
         const bool isServe = (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe) != 0;
-        const float overX = __builtin_fmaf(-(extentX * 0.5f), isServe ? 0.975f : 0.85f, std::fabs(target.x));
-        const float overZ = __builtin_fmaf(-(extentZ * 0.5f), isServe ? 0.975f : 0.9f, std::fabs(target.z));
-        if (__builtin_fmaf(-extentX, 0.4975f, std::fabs(target.x)) > 0.0f
-            || __builtin_fmaf(-extentZ, 0.4955f, std::fabs(target.z)) > 0.0f)
+        const float overX = std::fabs(target.x) - extentX * 0.5f * (isServe ? 0.975f : 0.85f);
+        const float overZ = std::fabs(target.z) - extentZ * 0.5f * (isServe ? 0.975f : 0.9f);
+        if (std::fabs(target.x) - extentX * 0.4975f > 0.0f
+            || std::fabs(target.z) - extentZ * 0.4955f > 0.0f)
             m_isTargetOutside = 1;
 
         const float edgeX = ClampToRange(overX, 0.0f, 1.0f);
@@ -246,7 +246,7 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
 void shotTarget::ApplyAim(const float* playerPosition) {
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(m_pOwner->m_inputSlotIdx, &lower.x, &upper.x);
-    const float center = __builtin_fmaf(upper.x - lower.x, 0.5f, lower.x);
+    const float center = (upper.x - lower.x) * 0.5f + lower.x;
     const float sideways = (playerPosition[0] - center) / (std::fabs(lower.x - upper.x) * 0.5f);
 
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
@@ -256,7 +256,7 @@ void shotTarget::ApplyAim(const float* playerPosition) {
         m_hasAimStart = 1;
         if (shot->m_swingType == pongBallHitData::SWING_SOFT)
             UpdateTimingAdjustment();
-        m_offsetX = __builtin_fmaf(m_edgeAimX, sideways, ballX);
+        m_offsetX = m_edgeAimX * sideways + ballX;
         if (!setting) {
             m_offsetX = m_offsetX * -1.0f;
             m_offsetY = m_offsetY * -1.0f;
@@ -266,7 +266,7 @@ void shotTarget::ApplyAim(const float* playerPosition) {
     const pongBallHitData* const entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float wayX = entry->m_ballPos.x - entry->m_worldTargetPos.x;
     const float wayZ = entry->m_ballPos.z - entry->m_worldTargetPos.z;
-    const float squared = __builtin_fmaf(wayZ, wayZ, wayX * wayX);
+    const float squared = wayZ * wayZ + wayX * wayX;
     if (m_softShotMoveY <= 0.0f)
         m_softShotMoveY = squared > 8.0f ? 1.0f - ClampToRange((squared - 8.0f) * 0.33333334f, 0.0f, 1.0f) : 1.0f;
     m_softShotMoveY = ClampToRange(m_softShotMoveY, 0.0f, 0.75f);
@@ -365,13 +365,13 @@ void pongSwingGrid::MoveTargetOffset(float left, float right, float up, float do
     const bool isTurned = static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ != 0;
     const bool isLeftPositive = m_mode ? (isComputer || !isTurned) : (!isComputer && !isTurned);
     if (isLeftPositive)
-        m_targetOffset.x = __builtin_fmaf(left, kStep, __builtin_fmaf(-right, kStep, m_targetOffset.x));
+        m_targetOffset.x = m_targetOffset.x - right * kStep + left * kStep;
     else
-        m_targetOffset.x = __builtin_fmaf(-left, kStep, __builtin_fmaf(right, kStep, m_targetOffset.x));
+        m_targetOffset.x = m_targetOffset.x + right * kStep - left * kStep;
     if (m_mode)
-        m_targetOffset.z = __builtin_fmaf(-stepZ, up, __builtin_fmaf(stepZ, down, m_targetOffset.z));
+        m_targetOffset.z = m_targetOffset.z + stepZ * down - stepZ * up;
     else
-        m_targetOffset.z = __builtin_fmaf(stepZ, up, __builtin_fmaf(-stepZ, down, m_targetOffset.z));
+        m_targetOffset.z = m_targetOffset.z - stepZ * down + stepZ * up;
     LimitTargetOffset();
 }
 
@@ -448,7 +448,7 @@ bool pongSwingGrid::IsDirectionOutward(int32_t direction) {
     if (!(Length(target) > 0.0f) || !(Length(way) > 0.0f))
         return false;
     const vec3 position = NormalizeOrZero(target);
-    const float along = DotRoundedOnce(position, way);
+    const float along = rage::DotProduct3(position, way);
     return m_mode ? along <= 0.0f : along >= 0.0f;
 }
 
@@ -490,7 +490,7 @@ int32_t pongPlayer_GetAimDirection(pongPlayer* player) {
     if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);
-        const float lengthSquared = __builtin_fmaf(stick[1], stick[1], stick[0] * stick[0]);
+        const float lengthSquared = stick[1] * stick[1] + stick[0] * stick[0];
         if (!(std::sqrt(lengthSquared) >= kStickThreshold)) {
             player->m_isSpinStickCentered = 1;
             return 0;
@@ -516,7 +516,7 @@ float pongPlayer_GetAimStrength(pongPlayer* player) {
     if (controlMode == gdGameData::CONTROL_HUMAN && !pongPlayer_IsInAIBattle(player)) {
         float stick[2];
         pongPlayer_GetStickVector(stick, player);
-        return std::sqrt(__builtin_fmaf(stick[0], stick[0], stick[1] * stick[1]));
+        return std::sqrt(stick[0] * stick[0] + stick[1] * stick[1]);
     }
     if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player))
         return 0.0f;    // TODO: the original leaves the float register as it is

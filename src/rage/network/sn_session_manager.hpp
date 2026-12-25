@@ -48,13 +48,13 @@ public:
     /** Null if there is no such gamer. @ 0x823EC438 */
     snGamer* FindGamer(const netGamerId& id) const;
     /** Null on failure. @ 0x823EC480 */
-    snGamer* CreateRemoteGamer(const netGamerId& id, const char* name, const rlPeerAddress& address,
+    snGamer* CreateRemoteGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
                                const netBitBuffer* data);
     void RemoveGamer(snGamer* gamer);               // inlined in 0x823ED098
 
 protected:
     /** The game makes and deletes the gamers, which are of a class of its own. */
-    virtual snGamer* NewGamer(const netGamerId& id, const char* name, const rlPeerAddress& address,
+    virtual snGamer* NewGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
                               const netBitBuffer* data) = 0;   // [1]
     virtual void DeleteGamer(snGamer* gamer) = 0;              // [2]
 
