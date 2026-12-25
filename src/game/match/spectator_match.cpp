@@ -65,7 +65,7 @@ void gmLogicSpectator::AttachClient() {
     m_pClient = static_cast<SpectatorNetworkClient*>(isInUse ? pNet->GetClient()
                                                              : pNet->SetClient(pongnet::PongNet::kSpectator));
     if (!isInUse || !m_pClient->m_isActive) {
-        m_pClient->Start(this, NetworkClient::kState3);
+        m_pClient->Start(this, NetworkClient::kSpectator);
     }
 }
 
@@ -290,8 +290,8 @@ void gmLogicSpectator::ExpireTimer() {
     if (GetScore()->m_isTimeExpired) {
         return;
     }
-    Send(msgGame::kTimeExpired, pongnet::EventTargetUnlessState8());
-    if (!pongnet::IsLoopInState8(false)) {
+    Send(msgGame::kTimeExpired, pongnet::SendNowUnlessLoading());
+    if (!pongnet::IsGameLoading(false)) {
         Send(msgAudio::kTimerExpired, kSendNow);
     }
     GetScore()->m_isTimeExpired = true;

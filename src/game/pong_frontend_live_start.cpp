@@ -229,8 +229,8 @@ void pongFrontendLive::UpdateJoining() {
     const bool hasMatch = !isWatching || coordinator->m_pRequester->m_status == SessionMessageRequester::kReceived;
 
     const int32_t state = coordinator->m_sessions[session].m_state;
-    if (state != SessionEntry::kNotified1Or7 && !mustFail && !isTournamentLate && !isMatchLate) {
-        const bool isOpen = state == SessionEntry::kNotified6;
+    if (state != SessionEntry::kFailed && !mustFail && !isTournamentLate && !isMatchLate) {
+        const bool isOpen = state == SessionEntry::kJoined;
         if (isProxy) {
             if (isOpen) {
                 // Now it is known what will be played.
