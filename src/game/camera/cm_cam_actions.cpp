@@ -8,6 +8,7 @@
 
 #include "cm_cam_actions.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include "rage/debug_log.h"
 
@@ -74,15 +75,6 @@ static cmVec4 Normalize(const cmVec4& v) {
 
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
-}
-
-static cmVec4 RotateAboutAxis(const cmVec4& v, const cmVec4& axis, float angle) {
-    cmMatrix34 rotation;
-    Matrix_FromAxisAngle(AsPhysicsMatrix(rotation), &axis.x, angle);
-    rotation.m_aRows[3] = {};
-    cmVec4 result;
-    TransformPoint3x4(&result.x, &v.x, &rotation.m_aRows[0].x);
-    return result;
 }
 
 /** GetYawTo @ 0x82179668 | size: 0xBC — yaw that faces from one point to another. */
@@ -505,8 +497,12 @@ void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     nearPoint = nearPoint + platform;
 
     const cmVec4 toFar = farPoint - nearPoint;
-    const cmVec4 side = Normalize(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
-    const cmVec4 line = RotateAboutAxis(toFar, side, -pitch);
+    // One vector for the axis and then for the turned line, as in the original: only x, y and z are replaced.
+    cmVec4 line = Normalize(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
+    cmMatrix34 rotation;
+    Matrix_FromAxisAngle(AsPhysicsMatrix(rotation), &line.x, -pitch);
+    rotation.m_aRows[3] = {};
+    TransformPoint3x4(&line.x, &toFar.x, &rotation.m_aRows[0].x);
     const cmVec4 position = nearPoint + Normalize(line) * distance;
     LookAtAngles angles;
     GetLookAtAngles(position, nearPoint + line, angles, false, kWorldUp);
@@ -570,7 +566,7 @@ void P_Drive(cmBlockUpdateData* pSample, cmSimpleAction* pAction) {
     const cmVec4 oldPosition = ReadFlatPlatform(pSample, pAction);
     cmVec4 forward = {0.0f, 0.0f, 1.0f, 0.0f};
     Vector_RotateY(&forward.x, bearing);
-    const cmVec4 position = oldPosition + forward * (rage::cmGetTimeStep() * speed * kMoveScale);
+    const cmVec4 position = rage::AddScaled(oldPosition, forward, rage::cmGetTimeStep() * speed * kMoveScale);
 
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_BEARING, bearing);
     WriteSlot(pSample->m_pOutput, CAM_SLOT_PLATFORM_Z, position.z);
