@@ -51,7 +51,7 @@ snGamer* snSessionManager::FindGamer(const netGamerId& id) const {
 
 /** snSessionManager::CreateRemoteGamer @ 0x823EC480 | size: 0x158 */
 snGamer* snSessionManager::CreateRemoteGamer(const netGamerId& id, const char* name,
-                                             const rlPeerAddress& address, const netBitBuffer* data) {
+                                             const rlPeerDescriptor& address, const netBitBuffer* data) {
     rage_DebugLog("Creating remote gamer:%s...", name);
     if (FindGamer(id) != nullptr) {
         rage_DebugLog("Gamer:%s already exists", name);

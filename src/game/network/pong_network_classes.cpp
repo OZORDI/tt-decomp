@@ -54,7 +54,7 @@ netClockTime GetRequestTime() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** NetworkClient::DispatchMessage @ 0x823A9B10 | size: 0x10 */
-uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerAddress* from, int connection,
+uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerDescriptor* from, int connection,
                                         netBitBuffer* buffer) {
     return static_cast<NetworkClient*>(client)->OnMessage(from, connection, *buffer);
 }
@@ -152,7 +152,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
 }
 
 /** LogicNetworkClient::OnMessageBase @ 0x8239ABD8 | size: 0x168 */
-int LogicNetworkClient::OnMessageBase(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
+int LogicNetworkClient::OnMessageBase(const rage::rlPeerDescriptor* /*from*/, int connection, netBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     if (type == MatchTimeSyncRequestMessage::s_type.m_id) {
         OnMatchTimeSyncRequest(buffer, connection);

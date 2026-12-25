@@ -325,7 +325,7 @@ void fxAmbientMgr::LoadLevel() {
         if (isNew) {
             LoadCrowd(*pLevel);
         }
-        if (_stricmp("dp_england", pLevel->m_pName) == 0) {
+        if (_stricmp("dp_england", pLevel->m_pLevelName) == 0) {
             g_hasPigeon = true;
         }
     }
@@ -350,8 +350,8 @@ void fxAmbientMgr::LoadAmbients(const gdLevelData& level) {
         m_pAmbients = nullptr;
     }
     char name[0x100];
-    snprintf(name, sizeof(name), "%s/%s", "$/resource/ambients", level.m_pName);
-    rage_DebugLog("loading ambient resource for level '%s'...", level.m_pName);
+    snprintf(name, sizeof(name), "%s/%s", "$/resource/ambients", level.m_pLevelName);
+    rage_DebugLog("loading ambient resource for level '%s'...", level.m_pLevelName);
     m_pAmbients = LoadIntoBuffer<fxAmbient>(m_pAmbientBuffer, m_lvlAmbBufferSize, name, version);
     rage_DebugLog("ambient resource load complete");
     m_ambientVersion = version;
@@ -368,8 +368,8 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
         m_pCrowd = nullptr;
     }
     char name[0x100];
-    snprintf(name, sizeof(name), "%s/%s_%s", "$/resource/crowd", level.m_pName, "std");
-    rage_DebugLog("loading crowd resource for level: %s", level.m_pName);
+    snprintf(name, sizeof(name), "%s/%s_%s", "$/resource/crowd", level.m_pLevelName, "std");
+    rage_DebugLog("loading crowd resource for level: %s", level.m_pLevelName);
     m_pCrowd = LoadIntoBuffer<fxCrowdManager>(m_pCrowdBuffer, m_crowdAmbBufferSize, name, version);
 
     // Everybody begins with any of the animations for the first mood.

@@ -48,7 +48,7 @@ public:
     void Reset() override;                                     // [3] @ 0x82392270
     uint32_t GetEventGroups() const override { return 0x97; }  // [4] @ 0x82392310
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x82392318
-    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x82394268
+    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x82394268
     void QueryLoadingState() override;                         // [9] @ 0x823941D0, the next Update sends the query
     bool Start(gmLogic* logic, int state) override;       // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
@@ -151,11 +151,11 @@ private:
     int  OnHitData(rage::netBitBuffer& buffer);                // @ 0x82395590
     void HandleBallHitMessage(rage::netBitBuffer& buffer);     // @ 0x82395750
     int  OnSwingStarted(rage::netBitBuffer& buffer);           // @ 0x82395918
-    void OnSpectatorConnectRequest(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);   // @ 0x82395B40
+    void OnSpectatorConnectRequest(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer);   // @ 0x82395B40
     bool CanAddSpectator(Gamer* gamer, int connection) const;
     bool OnPlayerMessage(int32_t type, rage::netBitBuffer& buffer, int* hitPlayer);
     bool OnSyncMessage(int32_t type, int connection, rage::netBitBuffer& buffer, int* result);
-    bool OnMatchMessage(int32_t type, const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer);
+    bool OnMatchMessage(int32_t type, const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer);
     void OnPlayerUpdate(rage::netBitBuffer& buffer);
     void OnServeStarted(rage::netBitBuffer& buffer);
     void OnRemoteServeReady(rage::netBitBuffer& buffer);

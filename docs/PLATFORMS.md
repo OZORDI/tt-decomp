@@ -73,6 +73,10 @@ For iOS nothing has been measured yet. Documented by Apple:
 
 Open: whether a device maps a program with a segment of 768 MB without the first entitlement, where the segment lies there, and how much of the heap a match uses. This has to be measured on a device; the simulator runs as a process of the Mac.
 
+## What the host does differently
+
+- The last bit of a float can differ. The build allows the compiler to join a product and a sum into one rounding step (`-ffp-contract=fast`), as the console does. In a sum of two products each compiler chooses for itself which product it joins. If matches between different machines ever have to agree to the bit, this needs an option of the host's compiler, not a change in the game code.
+
 ## Oldest systems
 
 macOS 14 and iOS 17. The renderer needs addresses of buffers and identifiers of textures in shader memory (macOS 13, iOS 16). Pictures compressed as BC cannot be read by every iOS device; the program has to ask the device.

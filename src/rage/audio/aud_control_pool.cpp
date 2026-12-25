@@ -108,7 +108,7 @@ audControl* audControlPool::Get(bool is3d, bool isAutoReleased) {
     pWrapper->m_isAutoReleased = isAutoReleased;
 
     audControl* const pControl = pWrapper->m_pControl;
-    audControl_SetVolume(pControl, 1.0f);
+    pControl->SetVolume(1.0f);
     if (!is3d) {
         pControl->m_pan = 0.0f;
         pControl->m_changes |= kAudChangePan;
@@ -193,19 +193,19 @@ void audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGro
     pControl->m_changes |= rage::kAudChangePause;
 }
 
-/** audControl_SetVolume @ 0x82162218 | size: 0xA0 — limits the volume to 0 to 1 and ignores very small changes. */
-void audControl_SetVolume(rage::audControl* pControl, float volume) {
-    if (std::fabs(volume - pControl->m_volume) < rage::kAudSilence) {
+/** rage::audControl::SetVolume @ 0x82162218 | size: 0xA0 — limits the volume to 0 to 1 and ignores very small changes. */
+void rage::audControl::SetVolume(float volume) {
+    if (std::fabs(volume - m_volume) < rage::kAudSilence) {
         return;
     }
     if (volume < 0.0f) {
         rage_DebugLog("\033[33maudControl::SetVolume < 0 attempted\033[0m");
-        pControl->m_volume = 0.0f;
+        m_volume = 0.0f;
     } else if (volume > 1.0f) {
         rage_DebugLog("\033[33maudControl::SetVolume > 1 attempted\033[0m");
-        pControl->m_volume = 1.0f;
+        m_volume = 1.0f;
     } else {
-        pControl->m_volume = volume;
+        m_volume = volume;
     }
-    pControl->m_changes |= rage::kAudChangeVolume;
+    m_changes |= rage::kAudChangeVolume;
 }
