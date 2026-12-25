@@ -85,14 +85,14 @@ struct gdUnlockItemData : public xmlDataNode {
 
 /** xmlNodeStructGroupType */
 enum gdUnlockGroupType : int32_t {
-    UNLOCK_GROUP_CHARACTERS = 0,
-    UNLOCK_GROUP_LEVELS = 1,
-    UNLOCK_GROUP_OUTFITS = 2,
-    UNLOCK_GROUP_VIEWER = 3,
-    UNLOCK_GROUP_GAME_MODES = 4,
-    UNLOCK_GROUP_TRAINING_DRILLS = 5,
-    UNLOCK_GROUP_ACHIEVEMENTS = 6,
-    UNLOCK_GROUP_COUNT = 7,
+    GROUP_CHARACTERS = 0,
+    GROUP_LEVELS = 1,
+    GROUP_OUTFITS = 2,
+    GROUP_VIEWER = 3,
+    GROUP_GAME_MODES = 4,
+    GROUP_TRAINING_DRILLS = 5,
+    GROUP_ACHIEVEMENTS = 6,
+    GROUP_COUNT = 7,
 };
 
 /** Both files.  [vtable @ 0x8204AE90], 0x54 bytes */
@@ -112,5 +112,5 @@ public:
     int32_t m_limitedRuleCount = 0;             // +0x24  rules with a GlobalLimit
     xmlArray<gdUnlockRuleData*> m_rules;        // +0x28
     rage::atMap<const char*, gdUnlockRuleData*> m_rulesByName;  // +0x30
-    gdUnlockGroupData* m_groups[UNLOCK_GROUP_COUNT] = {};   // +0x38
+    gdUnlockGroupData* m_groups[GROUP_COUNT] = {};   // +0x38
 };

@@ -15,10 +15,10 @@
 struct phMat44;
 namespace rage { class datParser; }
 
-/** Directions of a spin as the camera sees it. */
+/** Directions of a spin as the camera sees it. The names are those of ballspin.fx, "topleftspin". */
 enum fxSpinDirection {
-    kSpinTop, kSpinTopLeft, kSpinLeft, kSpinBackLeft, kSpinBack, kSpinBackRight, kSpinRight, kSpinTopRight, kSpinNone,
-    kSpinDirectionCount
+    kTopSpin, kTopLeftSpin, kLeftSpin, kBackLeftSpin, kBackSpin, kBackRightSpin, kRightSpin, kTopRightSpin, kNoSpin,
+    kNumSpins
 };
 
 /** Look of the spin, from the file ballspin.fx. Each kind reads a part of the values only. */
@@ -32,7 +32,7 @@ struct fxBallSpinData {
     alignas(16) uint8_t m_axisSpin;                 // +0x10  "AxisSpin"  0 = "MinTopspin" is added
     float   m_radius;                               // +0x14  "Radius"  distance from the ball
     float   m_minTopspin;                           // +0x18  "MinTopspin"
-    alignas(16) float m_colors[kSpinDirectionCount][4];  // +0x20
+    alignas(16) float m_colors[kNumSpins][4];  // +0x20
     uint8_t m_hasFixedDirection;                    // +0xB0
     int32_t m_fixedDirection;                       // +0xB4
     alignas(16) float m_maxAngVel;                  // +0xC0  "MaxAngVel"  of the arcs, radians per second

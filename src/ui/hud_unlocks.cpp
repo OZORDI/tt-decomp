@@ -166,16 +166,16 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
     const char* name = nullptr;
     int group = -1;
     if (selection == SELECTION_CHARACTER) {
-        group = UNLOCK_GROUP_CHARACTERS;
+        group = GROUP_CHARACTERS;
         name = characterName;
     } else if (selection >= SELECTION_FIRST_OUTFIT && selection <= SELECTION_LAST_OUTFIT) {
-        group = UNLOCK_GROUP_OUTFITS;
+        group = GROUP_OUTFITS;
         name = character->m_pCreature->m_modelNames[0][selection - SELECTION_FIRST_OUTFIT];
     } else if (selection == SELECTION_FIRST_LEVEL) {
-        group = UNLOCK_GROUP_LEVELS;
+        group = GROUP_LEVELS;
         name = character->m_arenaLevel >= 0 ? character->m_pArenaLevelName : character->m_pHomeLevelName;
     } else if (selection == SELECTION_SECOND_LEVEL) {
-        group = UNLOCK_GROUP_LEVELS;
+        group = GROUP_LEVELS;
         name = character->m_pHomeLevelName;
     }
     char text[32];
@@ -195,7 +195,7 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
         // Outfits without rules. The first two come with the character.
         bool hasNoHint = true;
         if ((selection == SELECTION_FIRST_OUTFIT || selection == SELECTION_FIRST_OUTFIT + 1) &&
-            g_pUnlockMgr->IsLocked(m_controller, UNLOCK_GROUP_CHARACTERS, characterName)) {
+            g_pUnlockMgr->IsLocked(m_controller, GROUP_CHARACTERS, characterName)) {
             CopyLocalizedText("hint_unlock_outfitab", m_methodText, sizeof(m_methodText));
             hasNoHint = false;
         }
@@ -263,7 +263,7 @@ void hudUnlocks::UpdateList() {
         const gdCharData* const character = g_pCharDataMgr->m_ppCharacters[i];
         const gdCrData* const creature = character->m_pCreature;
         const char* const* const modelNames = creature->m_modelNames[0];
-        const ItemState characterState = GetItemState(UNLOCK_GROUP_CHARACTERS, modelNames[0]);
+        const ItemState characterState = GetItemState(GROUP_CHARACTERS, modelNames[0]);
         SetElement(list, SELECTION_CHARACTER, rage::swfVALUE(static_cast<int32_t>(characterState)));
 
         for (int k = 0; k < kMedalCount; ++k) {
@@ -286,16 +286,16 @@ void hudUnlocks::UpdateList() {
         for (int k = 0; k < creature->m_variationCount; ++k) {
             const ItemState state = characterState == ITEM_LOCKED
                                         ? ITEM_LOCKED
-                                        : GetItemState(UNLOCK_GROUP_OUTFITS, modelNames[k]);
+                                        : GetItemState(GROUP_OUTFITS, modelNames[k]);
             SetElement(list, SELECTION_FIRST_OUTFIT + k, rage::swfVALUE(static_cast<int32_t>(state)));
         }
 
         int next = SELECTION_FIRST_LEVEL;
         if (character->m_arenaLevel >= 0) {
-            const ItemState state = GetItemState(UNLOCK_GROUP_LEVELS, character->m_pArenaLevelName);
+            const ItemState state = GetItemState(GROUP_LEVELS, character->m_pArenaLevelName);
             SetElement(list, next++, rage::swfVALUE(static_cast<int32_t>(state)));
         }
-        const ItemState state = GetItemState(UNLOCK_GROUP_LEVELS, character->m_pHomeLevelName);
+        const ItemState state = GetItemState(GROUP_LEVELS, character->m_pHomeLevelName);
         SetElement(list, next, rage::swfVALUE(static_cast<int32_t>(state)));
     }
     UpdateDetails(movie);
@@ -356,18 +356,18 @@ void hudUnlocks::SelectFirst() {
     for (int i = 0; i < characterCount && count < kNewItemPages; ++i) {
         const gdCharData* const character = g_pCharDataMgr->m_ppCharacters[i];
         const char* const* const modelNames = character->m_pCreature->m_modelNames[0];
-        addIfNew(UNLOCK_GROUP_CHARACTERS, modelNames[0], i, SELECTION_CHARACTER);
+        addIfNew(GROUP_CHARACTERS, modelNames[0], i, SELECTION_CHARACTER);
 
         int selection = SELECTION_FIRST_LEVEL;
         for (int k = 0; k < 2 && count < kNewItemPages; ++k) {
             const char* const level = k == 0 ? character->m_pArenaLevelName : character->m_pHomeLevelName;
             if (level != nullptr) {
-                addIfNew(UNLOCK_GROUP_LEVELS, level, i, selection++);
+                addIfNew(GROUP_LEVELS, level, i, selection++);
             }
         }
         const int outfitCount = character->m_pCreature->m_variationCount;
         for (int k = 0; k < outfitCount && count < kNewItemPages; ++k) {
-            addIfNew(UNLOCK_GROUP_OUTFITS, modelNames[k], i, SELECTION_FIRST_OUTFIT + k);
+            addIfNew(GROUP_OUTFITS, modelNames[k], i, SELECTION_FIRST_OUTFIT + k);
         }
     }
     for (; count < kNewItemPages; ++count) {

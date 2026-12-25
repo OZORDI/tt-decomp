@@ -43,12 +43,13 @@ public:
 struct pongDrawBucket {
     static constexpr int kMaxEntries = 200;
 
+    /** The names are those that the file of the buckets uses, see s_sortNames. */
     enum Sort {
-        kUnsorted = 0,
+        kNone = 0,
         kBackToFront = 1,
         kFrontToBack = 2,
         kDrawOrder = 3,     // smallest sort key first, like kFrontToBack
-        kByState = 4,       // objects without a light group are drawn at the end, shader by shader
+        kState = 4,       // objects without a light group are drawn at the end, shader by shader
     };
 
     explicit pongDrawBucket(int size);    // @ 0x82224F40

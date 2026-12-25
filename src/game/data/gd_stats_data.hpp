@@ -25,7 +25,8 @@ struct statsThresholdData : public xmlDataNode {
 /** A line of the screen with the statistics.  [vtable @ 0x8204C3A4], 0x34 bytes */
 struct listItemData : public xmlDataNode {
     enum { kColumns = 3 };
-    enum ColumnType : int32_t {
+    /** xmlNodeStructColType */
+    enum ColType : int32_t {
         COLUMN_NORMAL = 0,
         COLUMN_HEADING = 1,
         COLUMN_SUBHEADING = 2,

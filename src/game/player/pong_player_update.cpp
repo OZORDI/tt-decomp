@@ -480,7 +480,7 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     player->m_onFireAmount = ClampToRange(value, 0.0f, 1.0f);
 
     const int lightGroup =
-        pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHARACTER : gdLevelData::LIGHTS_NEAR_CHARACTER;
+        pongPlayer_IsOnFarSide(player) ? gdLevelData::LIGHTS_FAR_CHAR : gdLevelData::LIGHTS_NEAR_CHAR;
     const int32_t level =
         GameShell()->m_bClearColor ? g_pLevelDataManager->m_frontEndLevel : g_pLevelMgr->m_currentLevel;
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);

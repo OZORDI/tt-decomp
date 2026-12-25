@@ -365,7 +365,7 @@ void gdUnlockDataMgr::LoadGroups() {
         }
         gdUnlockGroupData* const group = static_cast<gdUnlockGroupData*>(node);
         const int type = group->m_type;
-        if (type < 0 || type >= UNLOCK_GROUP_COUNT) {
+        if (type < 0 || type >= GROUP_COUNT) {
             rage_DebugLog("invalid unlock group id[ %d ]", type);
         }
         if (m_groups[type] == nullptr) {

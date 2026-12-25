@@ -23,27 +23,27 @@
 struct EmotePath;
 
 /**
- * Where the ball is hit, XML "HitZone". The names are those of the swing sets. The original also has a list of texts for
+ * Where the ball is hit, XML "HitZone". The names are those of xmlNodeStructHitZone. The original also has a list of texts for
  * them in the same order, "Push" to "Soft Mid" and "NumZones" for 19 (0x825C5E00), that no code reads.
  */
 enum HitZone : int32_t {
     HIT_ZONE_PUSH = 0,
-    HIT_ZONE_FOREHAND,             // 1
-    HIT_ZONE_FOREHAND_LUNGE,       // 2
-    HIT_ZONE_FOREHAND_LUNGE_FAR,   // 3
-    HIT_ZONE_FOREHAND_SLAM,        // 4
-    HIT_ZONE_FOREHAND_LOW,         // 5
-    HIT_ZONE_OVER_TABLE_FOREHAND,  // 6
-    HIT_ZONE_SIDE_OF_TABLE_FOREHAND,  // 7
-    HIT_ZONE_JUST_IN_TIME_FOREHAND,   // 8
-    HIT_ZONE_BACKHAND,             // 9, and so on in the same order
-    HIT_ZONE_BACKHAND_LUNGE,       // 10
-    HIT_ZONE_BACKHAND_LUNGE_FAR,   // 11
-    HIT_ZONE_BACKHAND_SLAM,        // 12
-    HIT_ZONE_BACKHAND_LOW,         // 13
-    HIT_ZONE_OVER_TABLE_BACKHAND,  // 14
-    HIT_ZONE_SIDE_OF_TABLE_BACKHAND,  // 15
-    HIT_ZONE_JUST_IN_TIME_BACKHAND,   // 16
+    HIT_ZONE_FH,            // 1
+    HIT_ZONE_FH_LUNGE,      // 2
+    HIT_ZONE_FH_LUNGE_FAR,  // 3
+    HIT_ZONE_FH_SLAM,       // 4
+    HIT_ZONE_FH_SCOOP,      // 5
+    HIT_ZONE_FH_OTT,        // 6
+    HIT_ZONE_FH_SOT,        // 7
+    HIT_ZONE_FH_JIT,        // 8
+    HIT_ZONE_BH,            // 9, and so on in the same order
+    HIT_ZONE_BH_LUNGE,      // 10
+    HIT_ZONE_BH_LUNGE_FAR,  // 11
+    HIT_ZONE_BH_SLAM,       // 12
+    HIT_ZONE_BH_SCOOP,      // 13
+    HIT_ZONE_BH_OTT,        // 14
+    HIT_ZONE_BH_SOT,        // 15
+    HIT_ZONE_BH_JIT,        // 16
     HIT_ZONE_LAST = 18,
     HIT_ZONE_NONE = 19,            // not given in the file
 };

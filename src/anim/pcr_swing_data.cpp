@@ -442,31 +442,31 @@ void pcrSwingSet::PostLoadChildren() {
 /** pcrSwingSet::SetHitZoneFromName @ 0x820EA7B0 | size: 0x6B0. Used when the file gives no zone. */
 void pcrSwingSet::SetHitZoneFromName() {
     static constexpr struct { const char* name; HitZone zone; } kZones[] = {
-        { "Forehand",         HIT_ZONE_FOREHAND },
-        { "AutoMoveForehand", HIT_ZONE_FOREHAND },
-        { "Backhand",         HIT_ZONE_BACKHAND },
-        { "AutoMoveBackhand", HIT_ZONE_BACKHAND },
+        { "Forehand",         HIT_ZONE_FH },
+        { "AutoMoveForehand", HIT_ZONE_FH },
+        { "Backhand",         HIT_ZONE_BH },
+        { "AutoMoveBackhand", HIT_ZONE_BH },
         { "ForehandPush",     HIT_ZONE_PUSH },
         { "BackhandPush",     HIT_ZONE_PUSH },
         { "AutoMovePushFH",   HIT_ZONE_PUSH },
         { "AutoMovePushBH",   HIT_ZONE_PUSH },
-        { "ForehandSlam",     HIT_ZONE_FOREHAND_SLAM },
-        { "BackhandSlam",     HIT_ZONE_BACKHAND_SLAM },
-        { "ForehandLow",      HIT_ZONE_FOREHAND_LOW },
-        { "BackhandLow",      HIT_ZONE_BACKHAND_LOW },
-        { "ForehandLunge",    HIT_ZONE_FOREHAND_LUNGE },
-        { "BackhandLunge",    HIT_ZONE_BACKHAND_LUNGE },
-        { "ForehandLungeFar", HIT_ZONE_FOREHAND_LUNGE_FAR },
-        { "BackhandLungeFar", HIT_ZONE_BACKHAND_LUNGE_FAR },
+        { "ForehandSlam",     HIT_ZONE_FH_SLAM },
+        { "BackhandSlam",     HIT_ZONE_BH_SLAM },
+        { "ForehandLow",      HIT_ZONE_FH_SCOOP },
+        { "BackhandLow",      HIT_ZONE_BH_SCOOP },
+        { "ForehandLunge",    HIT_ZONE_FH_LUNGE },
+        { "BackhandLunge",    HIT_ZONE_BH_LUNGE },
+        { "ForehandLungeFar", HIT_ZONE_FH_LUNGE_FAR },
+        { "BackhandLungeFar", HIT_ZONE_BH_LUNGE_FAR },
         { "SoftShotMidPush",  HIT_ZONE_PUSH },
         { "SoftShotNearPush", HIT_ZONE_PUSH },
-        { "OverTheTableFH",   HIT_ZONE_OVER_TABLE_FOREHAND },
-        { "OverTheTableBH",   HIT_ZONE_OVER_TABLE_BACKHAND },
-        { "SideOfTableFH",    HIT_ZONE_SIDE_OF_TABLE_FOREHAND },
-        { "SideOfTableBH",    HIT_ZONE_SIDE_OF_TABLE_BACKHAND },
-        { "JustInTimeFH",     HIT_ZONE_JUST_IN_TIME_FOREHAND },
-        { "JustInTimeBH",     HIT_ZONE_JUST_IN_TIME_BACKHAND },
-        { "JustInTimePsh",    HIT_ZONE_JUST_IN_TIME_BACKHAND },
+        { "OverTheTableFH",   HIT_ZONE_FH_OTT },
+        { "OverTheTableBH",   HIT_ZONE_BH_OTT },
+        { "SideOfTableFH",    HIT_ZONE_FH_SOT },
+        { "SideOfTableBH",    HIT_ZONE_BH_SOT },
+        { "JustInTimeFH",     HIT_ZONE_FH_JIT },
+        { "JustInTimeBH",     HIT_ZONE_BH_JIT },
+        { "JustInTimePsh",    HIT_ZONE_BH_JIT },
     };
     for (const auto& entry : kZones) {
         if (std::strcmp(m_name, entry.name) == 0) {
@@ -858,8 +858,8 @@ void pcrSwingAbortSet::FillPlan(SwingPlan* plan, const pcrSwingAbortData* data, 
     plan->m_timeUntilStart    = -__builtin_fmaf(
         static_cast<float>(frame - data->m_anticipationFrameTolerance), kFrameTime,
         -(plan->m_snapshot.m_time - MatchTime()));
-    plan->m_hitZone = data->m_approxHitZone >= 0 && data->m_approxHitZone < 2 ? HIT_ZONE_FOREHAND
-                                                                              : HIT_ZONE_BACKHAND;
+    plan->m_hitZone = data->m_approxHitZone >= 0 && data->m_approxHitZone < 2 ? HIT_ZONE_FH
+                                                                              : HIT_ZONE_BH;
     plan->m_score  = 0.0f;
     plan->m_flags &= ~SwingPlan::kNear;
     UseSingleClip(plan, data->m_clip);

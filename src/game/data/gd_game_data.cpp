@@ -170,7 +170,7 @@ int32_t gdGameData::CalculateVariation(int player, int32_t character, int32_t lo
         if (attempt == 0) {
             wish.m_variation = variation;
         }
-        isTaken = g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, creature->m_modelNames[0][variation]);
+        isTaken = g_pUnlockMgr->IsLockedForAll(GROUP_OUTFITS, creature->m_modelNames[0][variation]);
         for (int other = 0; other < kMaxPlayers && !isTaken; ++other) {
             isTaken = other != player && m_players[other].m_character == character &&
                       m_players[other].m_variation == variation;

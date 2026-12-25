@@ -53,7 +53,7 @@ constexpr float kPointSize    = 0.002f;        // @ 0x82079E28
 constexpr float kPointGrowth  = 0.008f;        // @ 0x8207A3A4
 alignas(16) constexpr float kWorldUp[4] = {0.0f, 1.0f, 0.0f, 0.0f};    // @ 0x825CB7A0
 
-const char* const kColorNames[kSpinDirectionCount] = {    // @ 0x825C2DD0
+const char* const kColorNames[kNumSpins] = {    // @ 0x825C2DD0
     "topspin", "topleftspin", "leftspin", "backleftspin", "backspin", "backrightspin", "rightspin", "toprightspin", "nospin"};
 const char* const kLookNames[fxBallSpinDataMgr::kLookCount][3] = {    // @ 0x825C2DF8
     {"spin_lines_a", "spin_tex_a", "spin_wisp_a"},
@@ -111,7 +111,7 @@ void SetIdentity(vec3 (&rows)[4]) {
 /** fxBallSpinData::RegisterFields @ 0x82388100 | size: 0xC0 */
 void fxBallSpinData::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "Radius", &m_radius);
-    for (int i = 0; i < kSpinDirectionCount; ++i)
+    for (int i = 0; i < kNumSpins; ++i)
         parser->AddValue(9, kColorNames[i], m_colors[i]);
     parser->AddValue(1, "AxisSpin", &m_axisSpin);
     parser->AddValue(6, "MinTopspin", &m_minTopspin);
@@ -127,11 +127,11 @@ int fxBallSpinData::GetDirection(const vec3* angularVelocity, const vec3* veloci
 
     int direction;
     if (topspin > 0.0f)
-        direction = sidespin < 0.0f ? kSpinTopLeft : sidespin > 0.0f ? kSpinTopRight : kSpinTop;
+        direction = sidespin < 0.0f ? kTopLeftSpin : sidespin > 0.0f ? kTopRightSpin : kTopSpin;
     else if (topspin < 0.0f)
-        direction = sidespin < 0.0f ? kSpinBackLeft : sidespin > 0.0f ? kSpinBackRight : kSpinBack;
+        direction = sidespin < 0.0f ? kBackLeftSpin : sidespin > 0.0f ? kBackRightSpin : kBackSpin;
     else
-        direction = sidespin < 0.0f ? kSpinLeft : sidespin > 0.0f ? kSpinRight : kSpinNone;
+        direction = sidespin < 0.0f ? kLeftSpin : sidespin > 0.0f ? kRightSpin : kNoSpin;
     return m_hasFixedDirection ? m_fixedDirection : direction;
 }
 
@@ -141,7 +141,7 @@ fxBallSpinLineData::fxBallSpinLineData() {
     m_radius            = 0.05f;
     m_minTopspin        = 0.0f;
     m_hasFixedDirection = 0;
-    m_fixedDirection    = kSpinTop;
+    m_fixedDirection    = kTopSpin;
     m_maxAngVel         = 15.707964f;
     m_numArcs          = 1;
     m_lineSpread        = 0.01f;

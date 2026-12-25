@@ -130,13 +130,13 @@ void hudPause::OnEnter() {
     if (g_pGameData->IsTraining()) {
         SetGameType(movie, "GAME_TYPE_TRAINING");
         movie->SetString("t_resume_game", m_resumeDrillText);
-    } else if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER) {
+    } else if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_1P) {
         SetGameType(movie, "GAME_TYPE_EXHIBITION_ONE");
         canRestart = true;
-    } else if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_TWO_PLAYERS) {
+    } else if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_2P) {
         SetGameType(movie, "GAME_TYPE_EXHIBITION_TWO");
         canRestart = true;
-    } else if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT) {
+    } else if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P) {
         SetGameType(movie, "GAME_TYPE_TOURNAMENT");
         canRestart = true;
     } else {
@@ -218,9 +218,9 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
             g_pGameData->m_bRestartDrill = true;
             m_bDone = true;
         }
-    } else if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_ONE_PLAYER ||
-               g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_TWO_PLAYERS ||
-               g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT) {
+    } else if (g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_1P ||
+               g_pGameData->m_gameType == gdGameData::GAME_EXHIBITION_2P ||
+               g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P) {
         if (TakeRequest(movie, "GLOBAL_RESTART_MATCH")) {
             CloseWithTransition();
             g_pGameData->m_bRestartMatch = true;
