@@ -15,6 +15,7 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 
@@ -69,6 +70,16 @@ const phMat44& GetHeadMatrix(const pongPlayer* player) {
     return reinterpret_cast<const phMat44*>(creature->m_skeleton->m_boneMatrices)[creature->m_headBone->m_index];
 }
 
+/** Upright at a position. The fourth lanes of the axes stay as they are. */
+void SetPosition(phMat44* matrix, const phVec4& position) {
+    for (int32_t row = 0; row < 3; ++row) {
+        matrix->row[row].x = row == 0 ? 1.0f : 0.0f;
+        matrix->row[row].y = row == 1 ? 1.0f : 0.0f;
+        matrix->row[row].z = row == 2 ? 1.0f : 0.0f;
+    }
+    matrix->row[3] = position;
+}
+
 bool IsForPlayer(const pongMessage* message, int32_t playerIndex) {
     return playerIndex == Message_GetPlayerID(const_cast<pongMessage*>(message), 0);
 }
@@ -91,13 +102,13 @@ void GetMainTarget(phMat44* out, int32_t mode, bool isBallTarget, int32_t player
     }
 
     if (mode == LookAtWanderer::MODE_POINT) {
-        *out = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, g_lookAtPoint}};
+        SetPosition(out, g_lookAtPoint);
     } else if (mode == LookAtWanderer::MODE_MAIN_TARGET && isBallTarget) {
         *out = GetBallMatrix();
     } else if (opponent != nullptr) {
         *out = GetHeadMatrix(opponent);
     } else {
-        *out = {{{1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.5f, 0.0f}}};
+        SetPosition(out, {0.0f, 1.5f, 0.0f, 0.0f});
     }
 }
 

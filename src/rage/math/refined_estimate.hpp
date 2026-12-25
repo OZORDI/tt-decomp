@@ -3,28 +3,32 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * The vector unit only estimates 1 / x (vrefp) and 1 / sqrt(x) (vrsqrtefp). The original improves the estimate
- * by one step of Newton's method (vnmsubfp, vmaddfp). The step also decides what comes out for unusual values:
- * where the plain division gives infinity or 0, it gives NaN.
+ * by one step of Newton's method (vnmsubfp, vmaddfp), whose products are not rounded before they are added. The step
+ * also decides what comes out for unusual values: where the plain division gives infinity or 0, it gives NaN.
  */
 #pragma once
 
-#include <cmath>
+#include <math.h>
 
 namespace rage {
 
 /** 1 / x. NaN for 0 and for infinity. */
 inline float RefinedReciprocal(float x) {
     const float estimate = 1.0f / x;
-    return estimate + estimate * (1.0f - estimate * x);
+    const float error = -fmaf(estimate, x, -1.0f);
+    return fmaf(estimate, error, estimate);
+}
+
+/** 1 / sqrt(squared) without the refinement, rounded once. The console's own has fewer correct bits. 0 for 0. */
+inline float EstimatedInverseRoot(float squared) {
+    return squared == 0.0f ? 0.0f : static_cast<float>(1.0 / sqrt(static_cast<double>(squared)));
 }
 
 /** 1 / sqrt(squared). 0 for 0, NaN for infinity. */
 inline float RefinedInverseRoot(float squared) {
-    if (squared == 0.0f) {
-        return 0.0f;
-    }
-    const float estimate = 1.0f / std::sqrt(squared);
-    return estimate + estimate * 0.5f * (1.0f - squared * (estimate * estimate));
+    const float estimate = EstimatedInverseRoot(squared);
+    const float error = -fmaf(squared, estimate * estimate, -1.0f);
+    return fmaf(error, 0.5f * estimate, estimate);
 }
 
 /** The length of a vector from its square. NaN if the square is infinite. */
