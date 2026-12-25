@@ -10,6 +10,7 @@
 #include "rage/debug_log.h"
 #include "rage/dirty_disc.hpp"
 #include "rage/sys_thread.h"
+#include "rage/time_base.h"
 #include "ui/movies.hpp"
 
 extern "C" {
@@ -19,6 +20,7 @@ void grcDevice_AcquireThreadOwnership(void* device);    // @ 0x8235EB30
 void grcDevice_ReleaseThreadOwnership(void* device);    // @ 0x8235EB70
 
 static bool s_isFirstSync = true;       // @ 0x825C40FF
+bool g_isRenderTimingLogged;             // @ 0x8260659A  log how long the two threads wait for each other
 
 namespace {
 
@@ -117,11 +119,15 @@ void pongRenderThread::Stop() {
     m_bFree = false;
 }
 
-/**
- * pongRenderThread::Sync @ 0x822C0B18 | size: 0x130
- *
- * Unless the byte at 0x8260659A is set, which nothing does, the original does not print how long it waited.
- */
+/** Logs the time since `start`, in milliseconds and in seconds. Expanded inline in the original. */
+static void LogTimeSince(const char* message, uint64_t start) {
+    const float seconds = static_cast<float>(static_cast<int64_t>(ReadTimeBase() - start)) * TIME_BASE_SECONDS;
+    const float milliseconds =
+        static_cast<float>(static_cast<int64_t>(ReadTimeBase() - start)) * TIME_BASE_MILLISECONDS;
+    rage_DebugLog(message, milliseconds, seconds);
+}
+
+/** pongRenderThread::Sync @ 0x822C0B18 | size: 0x130 */
 void pongRenderThread::Sync() {
     if (!m_bRunning) {
         rage_DebugLog("attempting to sync thread when it is not running");
@@ -130,8 +136,16 @@ void pongRenderThread::Sync() {
     if (m_bFree) {
         return;
     }
-    if (!s_isFirstSync && !IsSet(m_hFinished)) {
-        sysThread_WaitTimeout(m_hFinished, kForever);
+    const uint64_t start = ReadTimeBase();
+    if (!s_isFirstSync) {
+        if (!IsSet(m_hFinished)) {
+            sysThread_WaitTimeout(m_hFinished, kForever);
+        } else if (g_isRenderTimingLogged) {
+            rage_DebugLog("m_Finished was ready for Sync()");
+        }
+    }
+    if (g_isRenderTimingLogged) {
+        LogTimeSince("Time at finish = %f(%f)", start);
     }
     pongShell::NextFrame();
     if (s_isFirstSync) {
@@ -140,12 +154,20 @@ void pongRenderThread::Sync() {
     sysIpcSetEvent(m_hDraw);
 }
 
-/** pongRenderThread::Run @ 0x822C0C48 | size: 0x2A0 — the times it can print are left out, see Sync. */
+/** pongRenderThread::Run @ 0x822C0C48 | size: 0x2A0 */
 void pongRenderThread::Run() {
     bool ownsDevice = false;
     bool isFree = false;
+    uint64_t start = ReadTimeBase();
     for (;;) {
+        if (g_isRenderTimingLogged) {
+            start = ReadTimeBase();
+        }
         sysThread_WaitTimeout(m_hDraw, kForever);
+        if (g_isRenderTimingLogged) {
+            LogTimeSince("Time at run = %f(%f)", start);
+            start = ReadTimeBase();
+        }
         if (IsSet(m_hReleaseDevice)) {
             grcDevice_ReleaseThreadOwnership(g_pD3DDevice);
             sysIpcSetEvent(m_hReleasedDevice);
@@ -173,6 +195,9 @@ void pongRenderThread::Run() {
             sysThread_WaitTimeout(g_hDiscErrorDone, kForever);
         }
         m_job.Invoke(nullptr);
+        if (g_isRenderTimingLogged) {
+            LogTimeSince("Time after CB = %f(%f)", start);
+        }
         sysIpcSetEvent(isFree ? m_hDraw : m_hFinished);
     }
     rage_DebugLog("pongRenderThread Exiting");

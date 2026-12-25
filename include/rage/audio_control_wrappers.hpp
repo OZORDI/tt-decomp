@@ -18,6 +18,8 @@
 
 #include <stdint.h>
 
+#include "platform/layout.h"
+
 namespace rage {
 
 // Forward declarations
@@ -121,11 +123,8 @@ struct audControl2dWrapper : public audControlWrapper {
 };
 
 // Size assertions for ABI compatibility (PowerPC32 sizes)
-static_assert(sizeof(void*) == 8 || sizeof(audControlWrapper) == 8, 
-              "audControlWrapper must be 8 bytes on 32-bit systems");
-static_assert(sizeof(void*) == 8 || sizeof(audControl3dWrapper) == 8,
-              "audControl3dWrapper must be 8 bytes on 32-bit systems");
-static_assert(sizeof(void*) == 8 || sizeof(audControl2dWrapper) == 8,
-              "audControl2dWrapper must be 8 bytes on 32-bit systems");
+TT_ASSERT_SIZE(audControlWrapper, 8);
+TT_ASSERT_SIZE(audControl3dWrapper, 8);
+TT_ASSERT_SIZE(audControl2dWrapper, 8);
 
 } // namespace rage

@@ -24,12 +24,12 @@ public:
 
     /**
      * Hands the device over to the thread. With isFree it repeats the job on its own;
-     * otherwise it does it once for each call of Sync. @ 0x822C0708 (was pg_0708_g)
+     * otherwise it does it once for each call of Sync. @ 0x822C0708
      */
     void Start(const renderThreadJob& job, bool isFree);
-    /** Waits for the end of the frame and takes the device back. @ 0x822C07E0 (was rage_scene_cleanup) */
+    /** Waits for the end of the frame and takes the device back. @ 0x822C07E0 */
     void Stop();
-    /** Waits until the last frame is drawn, and starts the next one. @ 0x822C0B18 (was rage_render_scene) */
+    /** Waits until the last frame is drawn, and starts the next one. @ 0x822C0B18 */
     void Sync();
 
     bool IsRunning() const { return m_bRunning; }
@@ -47,7 +47,7 @@ public:
     void* m_hFinished;                              // +0x18  the frame is drawn
     void* m_hAcquireDevice;                         // +0x1C
     void* m_hReleaseDevice;                         // +0x20
-    void* m_hAcquiredDevice;                        // +0x24  (was m_hStarted)
+    void* m_hAcquiredDevice;                        // +0x24
     void* m_hReleasedDevice;                        // +0x28
     void* m_hExit;                                  // +0x2C
     void* m_hExited;                                // +0x30
