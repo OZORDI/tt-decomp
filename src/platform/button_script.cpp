@@ -67,6 +67,11 @@ std::vector<Press> ReadScript(const char* pText) {
 
 }  // namespace
 
+bool buttonScript_IsUsed() {
+    static const bool s_isUsed = std::getenv("TT_BUTTONS") != nullptr;
+    return s_isUsed;
+}
+
 bool buttonScript_Read(uint32_t picture, XINPUT_GAMEPAD& pad) {
     static const char* const s_pText = std::getenv("TT_BUTTONS");
     if (s_pText == nullptr) {
