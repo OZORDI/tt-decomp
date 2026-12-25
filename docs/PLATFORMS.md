@@ -45,9 +45,33 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |-|-|
 |`TT_GAME_PATH`|folder with the files of the disc|
 |`TT_CONVERTED_PATH`|folder with the converted archives, `converted/assets` if it is not set|
-|`TT_CACHE_PATH`|folder for everything the program writes|
+|`TT_CACHE_PATH`|folder for everything the program writes; settings and saved games are in its folder `saved`|
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`; for checks of the menus, see `src/platform/button_script.hpp`|
+
+## Player and saved games
+
+One player is signed in from the start, locally and not to Xbox Live: user 0, "Player 1", with a random id that is made at the first start. The name is a fixed one, because other players see it in a match over the network. "Sign in" tells the game that the console's screen has opened and closed, as if the player had left it; there is no other account.
+
+|Folder or file below `saved`|Content|
+|-|-|
+|`player1.txt`|the player's id and the settings of his console profile, such as vibration|
+|`content/player1/00000001/NAME/`|a saved game, the file as the game writes it|
+|`content/shared/00000003/NAME/`|the settings of the game, which belong to no player|
+|`NAME.title`, `NAME.png`|what the console shows for a package: its name (UTF-16) and its picture|
+
+There is one storage device, so the game never has to ask which one.
+
+## Memory
+
+The game's heap is one piece of 768 MB below 8 GB, because the game keeps addresses in 32 bits. On Apple's systems it is an empty segment of the program (`src/platform/host_heap.c`), which the system maps before any library runs. Looking for a free piece at the start failed about once in ten starts on macOS (4 of 40), because the system's `malloc` puts blocks at random places; with the segment 60 of 60 starts had all of it.
+
+For iOS nothing has been measured yet. Documented by Apple:
+
+- [Extended Virtual Addressing](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.kernel.extended-virtual-addressing) (iOS 14): a larger address space, meant also for games that map files. The page does not say how large the space is without it.
+- [Increased Memory Limit](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.kernel.increased-memory-limit) (iOS 15): more memory, only on some devices. The app must work without it and can ask `os_proc_available_memory`.
+
+Open: whether a device maps a program with a segment of 768 MB without the first entitlement, where the segment lies there, and how much of the heap a match uses. This has to be measured on a device; the simulator runs as a process of the Mac.
 
 ## Oldest systems
 

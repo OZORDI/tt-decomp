@@ -16,6 +16,7 @@
 
 #include "graphics/d3d_device.hpp"
 #include "platform/host_address.h"
+#include "platform/host_clock.h"
 #include "platform/host_log.h"
 #include "platform/host_renderer.hpp"
 #include "platform/xenon_format.hpp"
@@ -51,7 +52,7 @@ struct HostState {
     uint32_t m_tiledHeight;
     bool     m_isExporting;        // between BeginExport and EndExport
     D3DVertexDeclaration* m_pDeclaration;
-    timespec m_nextVerticalBlank;
+    uint64_t m_nextVerticalBlank;       // by hostClock_ReadTimeBase
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
@@ -153,18 +154,6 @@ void SetBooleans(uint32_t firstBit, const uint32_t* pValues, uint32_t count) {
         const uint32_t bit = 1u << (firstBit + i);
         s_state.m_booleans = pValues[i] != 0 ? s_state.m_booleans | bit : s_state.m_booleans & ~bit;
     }
-}
-
-void AddNanoseconds(timespec* pTime, long nanoseconds) {
-    pTime->tv_nsec += nanoseconds;
-    if (pTime->tv_nsec >= 1000000000) {
-        pTime->tv_nsec -= 1000000000;
-        ++pTime->tv_sec;
-    }
-}
-
-bool IsEarlier(const timespec& a, const timespec& b) {
-    return a.tv_sec != b.tv_sec ? a.tv_sec < b.tv_sec : a.tv_nsec < b.tv_nsec;
 }
 
 }  // namespace
@@ -542,20 +531,17 @@ void D3DDevice_BlockOnFence(D3DDevice* pDevice, const uint32_t* pFence) {
 
 /** Waits for the next of 60 vertical blanks in a second, counted by a clock and not by the screen. @ 0x8235B5E0 */
 void D3DDevice_SynchronizeToPresentationInterval(D3DDevice* /*pDevice*/) {
-    timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    if (IsEarlier(now, s_state.m_nextVerticalBlank)) {
-        const timespec& next = s_state.m_nextVerticalBlank;
-        timespec delay = {next.tv_sec - now.tv_sec, next.tv_nsec - now.tv_nsec};
-        if (delay.tv_nsec < 0) {
-            delay.tv_nsec += 1000000000;
-            --delay.tv_sec;
-        }
+    constexpr uint64_t kTicksPerSecond = 49875000;
+    constexpr uint64_t kTicksPerPicture = kTicksPerSecond / 60;     // without a remainder
+    const uint64_t now = hostClock_ReadTimeBase();
+    if (now < s_state.m_nextVerticalBlank) {
+        const uint64_t ticks = s_state.m_nextVerticalBlank - now;   // never more than a picture
+        const timespec delay = {0, static_cast<long>(ticks * 1000000000 / kTicksPerSecond)};
         nanosleep(&delay, nullptr);
     } else {
         s_state.m_nextVerticalBlank = now;
     }
-    AddNanoseconds(&s_state.m_nextVerticalBlank, 1000000000 / 60);
+    s_state.m_nextVerticalBlank += kTicksPerPicture;
 }
 
 /** Shows the picture. @ 0x8235B750 */
