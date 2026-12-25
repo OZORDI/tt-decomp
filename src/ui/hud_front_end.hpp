@@ -89,7 +89,7 @@ public:
     int32_t m_characterEntries[kPlayerCount];       // +0xC8  positions in m_characters
     float m_loadDelays[kPlayerCount];               // +0xD0  time since a character was chosen, -1: is or gets loaded
     int32_t m_controllers[kPlayerCount];            // +0xD8  GLOBAL_CONTROLLER
-    float m_positions[kPlayerCount][4];             // +0xE0  where the characters stand
+    alignas(16) float m_positions[kPlayerCount][4]; // +0xE0  where the characters stand
     int32_t m_reservedBeforeFades = 0;              // +0x100  purpose unknown
     Fade m_fades[kPlayerCount];                     // +0x104
     atArray<Entry> m_characters;                    // +0x124

@@ -53,7 +53,7 @@ private:
             const char* GetName() const override { return "WaitingForReply"; }   // [2] @ 0x823DF860
             void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823DF928
             void OnEnter() override;                                         // [14] @ 0x823DF870
-            uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823F0D68
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F0D68
         };
         /** vtable @ 0x82072F54 */
         class snHsmJoinPending final : public State {
@@ -107,7 +107,7 @@ private:
         void SendGamerToPeer();                                          // @ 0x823F0F80
         /** False if there is no connection to the new guest. @ 0x823F1178 */
         bool SendMemberToPeer();
-        void SendJoinInfo(const snGamer& gamer, const rlPeerAddress& address);   // inlined in the original
+        void SendJoinInfo(const snGamer& gamer, const rlPeerDescriptor& address);   // inlined in the original
         void FinishPhase();                                              // inlined in the original
 
         hsmActiveLink m_activeLink;                                      // +0x18
@@ -142,7 +142,7 @@ private:
     snGamer* m_pGamer;                                                   // +0x124
     netGamerId m_gamerId;                                                // +0x128
     int32_t m_slotType;                                                  // +0x140
-    rlPeerAddress m_address;                                             // +0x144
+    rlPeerDescriptor m_address;                                             // +0x144
     snGamerData m_data;                                                  // +0x168  for the reply
     EvtJoinReply m_reply;                                                // +0x1D0  of the host
     uint8_t m_hasOpenedConnection : 1;                                   // +0x270  bit 7

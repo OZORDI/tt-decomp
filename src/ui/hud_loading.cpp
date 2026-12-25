@@ -177,7 +177,7 @@ void hudLoadingScreen::OnEnter() {
         movie->SetString("p1Name", m_player2Name);
 
         movie->SetInt("currentLevelSelection", g_pGameData->m_level);
-        snprintf(stringId, sizeof(stringId), "level_name_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName);
+        snprintf(stringId, sizeof(stringId), "level_name_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pLevelName);
         SetLocalizedText(movie, "stadiumName1", stringId, m_levelName);
 
         CopyLocalizedText("match_info", m_matchInfo, sizeof(m_matchInfo));

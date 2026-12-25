@@ -72,7 +72,7 @@ public:
     /** Makes this the gamer that uses a controller. */
     virtual bool InitLocal(int localIndex);                           // [1] @ 0x82368F78
     /** Makes this a gamer on another console. */
-    virtual bool InitRemote(const netGamerId& id, const rlPeerAddress& address, const char* name);
+    virtual bool InitRemote(const netGamerId& id, const rlPeerDescriptor& address, const char* name);
                                                                       // [2] @ 0x82369028
     virtual void Shutdown();                                          // [3] @ 0x82369188
     /** Notices what the system has to tell about a local gamer. */
@@ -92,7 +92,7 @@ public:
     bool HasPrivilege(uint32_t privilege) const;                      // @ 0x82369758
 
     int GetLocalIndex() const { return m_localIndex; }
-    const rlPeerAddress& GetAddress() const { return m_address; }
+    const rlPeerDescriptor& GetAddress() const { return m_address; }
     const char* GetName() const { return m_name; }
     const netGamerId& GetId() const { return m_id; }
     Notifier& GetNotifier() { return m_notifier; }
@@ -118,7 +118,7 @@ private:
     int32_t m_reservedAtStart;                   // +0x04  never used, purpose unknown
     Notifier m_notifier;                         // +0x08
     int32_t m_localIndex = -1;                   // +0x24  controller, below 0 if not on this console
-    rlPeerAddress m_address;                     // +0x28
+    rlPeerDescriptor m_address;                     // +0x28
     char m_name[0x14];                           // +0x4C  at most 15 characters
     netGamerId m_id;                             // +0x60
     uint32_t m_signinChangeTime;                 // +0x78  when to look at a changed sign-in state

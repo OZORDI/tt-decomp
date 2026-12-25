@@ -45,6 +45,15 @@ bool pongBlender::IsServing() const {
     return !(m_serveBlender->m_phase >= 1.0f);           // NaN counts as serving
 }
 
+/** Whether a serve plays whose ball is still in the hand. Inlined in the original. */
+bool pongBlender::IsBeforeRelease() const {
+    if (!IsServing()) {
+        return false;
+    }
+    const pcrServeData* const serve = m_serveBlender->m_serve;
+    return serve != nullptr && m_serveBlender->m_phase < serve->GetPhase(serve->m_releaseFrame);
+}
+
 /**
  * pongBlender::IsJunkSwinging @ 0x820CD5F0 | size: 0x70
  *

@@ -79,13 +79,13 @@ public:
     int32_t           m_netVariant;                          // +0x189BC
     bool              m_bActive;                             // +0x189C0
     bool              m_bDrawsBall;                          // +0x189C1  here instead of in a bucket
-    int32_t           m_modelViewVar;                        // +0x189C4  negative = not there; the same for the others
-    int32_t           m_modelViewProjectionVar;              // +0x189C8
-    int32_t           m_skeletonVar;                         // +0x189CC  not used
+    int32_t           m_prevModelViewVar;                        // +0x189C4  negative = not there; the same for the others
+    int32_t           m_prevModelViewProjVar;              // +0x189C8
+    int32_t           m_prevFrameSkelMatricesVar;                         // +0x189CC  not used
     int32_t           m_screenSizeVar;                       // +0x189D0
-    int32_t           m_variablesVar;                        // +0x189D4
+    int32_t           m_mbVariablesVar;                        // +0x189D4
     int32_t           m_blurScaleVar;                        // +0x189D8
-    int32_t           m_frameVar;                            // +0x189DC
+    int32_t           m_frameBufferTexVar;                            // +0x189DC
 
 private:
     pongMotionBlur();

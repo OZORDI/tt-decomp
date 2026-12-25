@@ -207,7 +207,7 @@ private:
             const char* GetName() const override { return "WaitingForReplies"; }   // [2] @ 0x823E3520
             void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823E35D0
             void OnEnter() override;                                         // [14] @ 0x823E3530
-            uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823E88F8
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823E88F8
 
         private:
             int32_t m_replyCount;                             // +0x30

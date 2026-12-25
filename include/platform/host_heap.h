@@ -33,6 +33,8 @@ void  hostHeap_Free(void* memory);
 uint32_t hostHeap_GetSize(const void* memory);
 /** Free memory without what is left in the blocks for small sizes. */
 uint32_t hostHeap_GetAvailable(void);
+/** Where all memory of this heap is. */
+void hostHeap_GetRange(void** start, size_t* size);
 /** All memory of the heap, used and free. */
 uint32_t hostHeap_GetTotal(void);
 

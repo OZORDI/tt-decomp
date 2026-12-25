@@ -210,7 +210,7 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
 }
 
 /** PongNetExhibitionCoordinator::OnMessage @ 0x823A5598 | size: 0x328 */
-int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {

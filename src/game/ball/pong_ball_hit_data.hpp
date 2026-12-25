@@ -124,17 +124,17 @@ struct pongBallHitData : public xmlDataNode {
     static constexpr uint16_t kFlagCounts = 0x0800;
     static constexpr uint16_t kFlagLoaded = 0x6000;  // set after loading, meaning not established
 
-    /** Direction of the stronger axis of m_spinAxis. */
-    enum SpinDirection {
-        SPIN_NEGATIVE_X = 0,  // also no spin
-        SPIN_POSITIVE_X = 1,
-        SPIN_POSITIVE_Y = 2,
-        SPIN_NEGATIVE_Y = 3,
+    /** Direction of the stronger axis of m_spinAxis. Names from the table of xmlNodeStructSpinType, 0x825C760C. */
+    enum SpinType {
+        SPIN_TOP = 0,    // about -x; also no spin
+        SPIN_BACK = 1,   // about +x
+        SPIN_LEFT = 2,   // about +y
+        SPIN_RIGHT = 3,  // about -y
     };
 
     // pong_ball_hit_data.cpp
     void Reset();                                // @ 0x821D5F70
-    SpinDirection GetSpinDirection() const;      // @ 0x821D5998
+    SpinType GetSpinType() const;      // @ 0x821D5998
     float Get5938() const;                       // @ 0x821D5938  7.5, 9.5 or 10 by the kind of swing
     /** Angular velocity of the ball for a spin of the given strength; world space with `alongShot`. @ 0x821D5010 */
     static void GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,

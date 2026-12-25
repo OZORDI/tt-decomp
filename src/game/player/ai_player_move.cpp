@@ -33,7 +33,7 @@ vec3 RestPosition(const pongPlayer* player) {
 float FloorDistanceSquared(const vec3& a, const vec3& b) {
     const float x = a.x - b.x;
     const float z = a.z - b.z;
-    return __builtin_fmaf(z, z, x * x);
+    return z * z + x * x;
 }
 
 /** SkelScale of the character of a player. */
@@ -193,7 +193,7 @@ void aiPlayer::UpdateReadyPosition() {
             m_readyPosition.z += m_extraDepth;
         else
             m_readyPosition.z -= m_extraDepth;
-        m_readyPosition.x = m_sideOffset + m_readyPosition.x;
+        m_readyPosition.x += m_sideOffset;
     } else {
         m_readyPosition = rest;
     }
@@ -241,7 +241,7 @@ void aiPlayer::ReconsiderReadyPosition() {
                 m_sideOffset = offset * -0.75f;
             else
                 m_sideOffset = offset * 0.75f;
-            m_sideOffset = offset + m_sideOffset;
+            m_sideOffset += offset;
             hasMoved = true;
         }
     }
@@ -299,13 +299,13 @@ void aiPlayer::FindPositionsBesideBall() {
     if (path->m_queue.m_ring.m_count > 0) {
         for (int32_t i = 0; i < kPositionCount; ++i) {
             const int32_t slot = m_pPlayer->m_inputSlotIdx;
-            const float depth = MatchSlots()->m_bFarSide[slot] ? __builtin_fmaf(static_cast<float>(i), step, 0.5f)
+            const float depth = MatchSlots()->m_bFarSide[slot] ? static_cast<float>(i) * step + 0.5f
                                                            : -(static_cast<float>(i) * step) - 0.5f;
             const vec3 ball = gdBallPredictData_FindNearestDepth(path, depth)->m_position;
             vec3 left = ball;
-            left.x = -__builtin_fmaf(SkeletonScale(slot), kArmLength, -ball.x);
+            left.x = ball.x - SkeletonScale(slot) * kArmLength;
             vec3 right = ball;
-            right.x = __builtin_fmaf(SkeletonScale(slot), kArmLength, ball.x);
+            right.x = SkeletonScale(slot) * kArmLength + ball.x;
             if (IsReachableHeight(left.y))
                 m_leftPositions[leftCount++] = left;
             if (IsReachableHeight(right.y))
