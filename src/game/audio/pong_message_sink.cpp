@@ -25,6 +25,7 @@
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/math/random.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
@@ -119,7 +120,7 @@ void Announce(const char* pFormat) {
 
 /** A random value between two limits from the tuning. */
 float GetRandomInterval(const float (&limits)[2], float scale = 1.0f) {
-    const float minimum = limits[0] * scale;
+    const float minimum = rage::RoundedProduct(limits[0], scale);
     return (limits[1] * scale - minimum) * g_random.GetSteps() * rage::mthRandom::kStep + minimum;
 }
 
