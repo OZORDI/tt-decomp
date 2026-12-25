@@ -35,8 +35,9 @@ constexpr float kValueLimit = 1000.0f;  // @ 0x82079D00
 constexpr float kMeterScale = 0.001f;   // @ 0x8202D168
 constexpr int   kCommitStep = 30;
 
+// Reads the value again after the call, so that the listener may change it.
 template <typename Value, typename Synced>
-void SetSynced(Synced* target, Value value) {
+void SetSynced(Synced* target, const Value& value) {
     if (target->m_value == value)
         return;
     if (target->m_pOnChange)
@@ -59,11 +60,6 @@ int32_t TruncateToInt(float value) {
 }
 
 }  // namespace
-
-/** pongSync_SetFlag @ 0x82199108 | size: 0x7C, gdGameData::NotifiedFlag::Set */
-void pongSync_SetFlag(gdGameData::NotifiedFlag* target, const bool* value) {
-    target->Set(*value);
-}
 
 /** pongSync_SetFloat @ 0x8219CF10 | size: 0x7C. A NaN always counts as a change. */
 void pongSync_SetFloat(pongSyncFloat* target, const float* value) {
@@ -172,7 +168,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
             slots->m_onFireStartTime[slot] = g_gameTime;
         // Four times slower while both players are on fire at the third level.
         const float time = slots->m_onFire[0][2].m_isSet && slots->m_onFire[1][2].m_isSet
-                         ? __builtin_fmaf(-g_audRealFrameTime, 0.25f, left)  // @ 0x825C8080
+                         ? left - g_audRealFrameTime * 0.25f  // @ 0x825C8080
                          : left - g_audRealFrameTime;
         const float share = ClampToRange(time / duration, 0.0f, 1.0f);
         float value = 0.0f;
@@ -446,8 +442,7 @@ void pongPlayer_SendMovement(pongPlayer* player) {
                 PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
                 const float rate = PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
-                player->m_movedMessageAmount = __builtin_fmaf(rate, PongNet::Get()->m_pMainClock->m_frameLength,
-                                                              player->m_movedMessageAmount);
+                player->m_movedMessageAmount += rate * PongNet::Get()->m_pMainClock->m_frameLength;
                 if (player->m_movedMessageAmount >= 1.0f) {
                     player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));
                     PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);

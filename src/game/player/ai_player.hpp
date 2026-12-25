@@ -296,12 +296,12 @@ inline bool Happens(float chance) {
     return NextRandomFraction() <= chance;
 }
 
-/** base + fraction, in one rounding step as in the original. */
+/** base plus a fraction from the generator. */
 inline float NextRandomFrom(float base) {
     const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
     g_prngState[0] = static_cast<uint32_t>(product);
     g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return __builtin_fmaf(static_cast<float>(g_prngState[0] & 0x7FFFFF), 1.1920929e-07f, base);
+    return static_cast<float>(g_prngState[0] & 0x7FFFFF) * 1.1920929e-07f + base;
 }
 
 /** Position of a player, from its matrix. */

@@ -25,7 +25,7 @@ namespace {
 float FloorDistance(const vec3& a, const vec3& b) {
     const float x = a.x - b.x;
     const float z = a.z - b.z;
-    return std::sqrt(__builtin_fmaf(z, z, x * x));
+    return std::sqrt(z * z + x * x);
 }
 
 gdBallPredictData* BallPath() {
@@ -102,7 +102,7 @@ bool aiPlayer::Reset() {
 
     const gdGameData* slots = MatchSlots();
     const float halfTable = TableDims()->m_extentZ * 0.5f;
-    m_positionRange = __builtin_fmaf(TableDims()->m_extentZ, 0.5f, halfTable) + slots->m_areaDistance + slots->m_areaLength;
+    m_positionRange = TableDims()->m_extentZ * 0.5f + halfTable + slots->m_areaDistance + slots->m_areaLength;
     for (vec3& position : m_catchPositions)
         position = {};
 
@@ -323,7 +323,7 @@ bool aiPlayer::IsTimeToSwing() {
     const float timeLeft = ball->m_time - MatchTime();
     const float error = 1.0f - data->GetShotTiming();
     const gdaiSkillStats* stats = AiSkillStats(data);
-    float limit = -__builtin_fmaf(stats ? stats->m_worstShotTiming : 0.0f, error, -0.4f);
+    float limit = 0.4f - (stats ? stats->m_worstShotTiming : 0.0f) * error;
     if (limit <= 0.0f)
         limit = 0.125f;
     if (ShotEntry(g_currentInputSlot)->m_swingType == pongBallHitData::SWING_SOFT)
@@ -368,10 +368,10 @@ bool aiPlayer::MustSwingNow() {
     const float error = 1.0f - data->GetShotTiming();
     const gdaiSkillStats* stats = AiSkillStats(data);
     const float worstError = (stats ? stats->m_worstShotTiming : 0.0f) * error;
-    const float distance = std::sqrt(__builtin_fmaf(wayZ, wayZ, wayX * wayX)) / reach;
+    const float distance = std::sqrt(wayZ * wayZ + wayX * wayX) / reach;
     const float farness = ClampToRange(distance, 0.0f, 1.0f);
     const float slope = AiData()->GetIntelligence() >= 1.0f ? 0.475f : 0.225f;
-    const float limit = ClampToRange(__builtin_fmaf(farness, slope, 0.275f) - worstError, 0.15f, 1.5f);
+    const float limit = ClampToRange(farness * slope + 0.275f - worstError, 0.15f, 1.5f);
     if (!(timeLeft < limit))
         return false;
     m_pPlayer->m_swingLogic.m_isSoftShot = 0;
@@ -387,7 +387,7 @@ void aiServePlan::Restart() {
         g_prngState[0] = static_cast<uint32_t>(next);
         g_prngState[1] = static_cast<uint32_t>(next >> 32);
         const float bits = static_cast<float>(g_prngState[0] & 0x7FFFFF);
-        return __builtin_fmaf(bits * range, 1.0f / 8388608.0f, base);  // @ 0x82079E68
+        return bits * range * (1.0f / 8388608.0f) + base;  // @ 0x82079E68
     };
     m_hasTarget = 0;
     m_walkTimeLeft = m_walkTime;
@@ -447,7 +447,7 @@ void aiServePlan::ChooseTarget(const float* playerPosition, float* outXZ) const 
         const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
         g_prngState[0] = static_cast<uint32_t>(next);
         g_prngState[1] = static_cast<uint32_t>(next >> 32);
-        return __builtin_fmaf(static_cast<float>(g_prngState[0] & 0x7FFFFF) * factor, 1.1920929e-07f, base);
+        return static_cast<float>(g_prngState[0] & 0x7FFFFF) * factor * 1.1920929e-07f + base;
     };
     const float signX = NextRandomFraction() < 0.5f ? 1.0f : -1.0f;
     const float signZ = NextRandomFraction() < 0.5f ? 1.0f : -1.0f;
@@ -457,8 +457,8 @@ void aiServePlan::ChooseTarget(const float* playerPosition, float* outXZ) const 
 
     const gdaiDataMgr* data = AiData();
     const float level = ClampToRange(data->m_difficulty / static_cast<float>(data->m_pData->m_exhibitionAllStar), 0.0f, 1.0f);
-    outXZ[0] *= -__builtin_fmaf(level, 0.9f, -1.0f);
-    outXZ[1] *= -__builtin_fmaf(level, 0.4f, -0.5f);
+    outXZ[0] *= 1.0f - level * 0.9f;
+    outXZ[1] *= 0.5f - level * 0.4f;
 }
 
 // ── Memory ──────────────────────────────────────────────────────────────────
@@ -577,11 +577,11 @@ void aiShotMemory::LearnFromShot(const Entry* entry) {
     const float maximum = level * 0.3f;
     if (isRepeated) {
         data->m_shotTimingLearned = ClampToRange(data->m_shotTimingLearned + 0.025f,
-                                                 -__builtin_fmaf(level, kRange, 0.3f), maximum);
+                                                 -0.3f - level * kRange, maximum);
     } else {
-        const float step = -__builtin_fmaf(level, 0.0075f, -0.01f);
+        const float step = 0.01f - level * 0.0075f;
         data->m_shotTimingLearned = ClampToRange(data->m_shotTimingLearned - step,
-                                                 __builtin_fmaf(level, kRange, -0.5f), maximum);
+                                                 level * kRange - 0.5f, maximum);
     }
     ++m_shotCount;
 }

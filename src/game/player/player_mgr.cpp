@@ -520,22 +520,22 @@ void plrPlayerMgr::SetUpPlayers() {
     pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];
     const int humanCount = (match->m_controlModes[0] == gdGameData::CONTROL_HUMAN ? 1 : 0)
         + (match->m_controlModes[1] == gdGameData::CONTROL_HUMAN ? 1 : 0);
-    const bool isNetworkMatch = g_pGameData->IsOnlineMatch();
 
     if (humanCount == 0) {
         const bool isSpectator = match->m_systemLinkRole == 3 || g_gameLogicType == GAME_LOGIC_SPECTATOR;
-        if (isNetworkMatch && !isSpectator) {
+        const bool isWatching = match->IsOnlineMatch() && isSpectator;
+        if (!isWatching && match->IsOnlineMatch()) {
             return;
         }
         const int32_t side = match->m_bHost;
-        Place(first, side, isNetworkMatch);
+        Place(first, side, isWatching);
         if (second != nullptr) {
-            Place(second, side == 0 ? 1 : 0, isNetworkMatch);
+            Place(second, side == 0 ? 1 : 0, isWatching);
         }
         return;
     }
 
-    if (humanCount == 1 && isNetworkMatch) {
+    if (humanCount == 1 && match->IsOnlineMatch()) {
         const int32_t side = match->m_bHost != 0 ? 1 : 0;
         Place(first, side, false);
         pongPlayer_SetNetDirtyTracking(first, true);

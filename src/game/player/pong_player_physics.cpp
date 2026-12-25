@@ -33,7 +33,7 @@ bool IsInsideBox(const vec3& point, const vec3& lower, const vec3& upper) {
 // starts with the y product and adds the others with fused operations, whose
 // order differs between callers.
 float FusedAdd(float a, float b, float c) {
-    return __builtin_fmaf(a, b, c);
+    return a * b + c;
 }
 
 // Only the first product of each component is rounded, and -0 comes out when both are the same (vnmsubfp).
@@ -64,11 +64,11 @@ float DistanceIntoRange(float value, float lower, float upper) {
  */
 bool Float_Approach(float* value, float target, float rate, float timeStep) {
     if (*value < target) {
-        *value = __builtin_fmaf(rate, timeStep, *value);
+        *value += rate * timeStep;
         if (*value > target)
             *value = target;
     } else if (*value > target) {
-        *value = -__builtin_fmaf(rate, timeStep, -*value);
+        *value -= rate * timeStep;
         if (*value < target)
             *value = target;
     }

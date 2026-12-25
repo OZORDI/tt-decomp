@@ -40,7 +40,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     const pongBallHitData* const ownShot = ShotEntry(slot);
     const float shotSpeed = shot->m_postHitSpeed;
     const vec3 position = PlayerPosition(slot);
-    const float farDepth = __builtin_fmaf(TableDims()->m_extentZ, 0.5f, 0.5f);
+    const float farDepth = TableDims()->m_extentZ * 0.5f + 0.5f;
 
     float ballX = 0.0f;
     if (!IsInServeMode(m_pPlayer)) {
@@ -323,7 +323,7 @@ void aiPlayer::PrepareShot() {
         }
         if (Happens(data->GetChargeMeter()))
             isCharging = true;
-        const float minimumMeter = __builtin_fmaf(m_avoidShortShotChance, 0.5f, 0.25f);
+        const float minimumMeter = m_avoidShortShotChance * 0.5f + 0.25f;
         const pongPlayer* opponent = GetOpponent(m_pPlayer);
         const bool isOpponentAhead = opponent && opponent->m_swingLogic.m_focusLevel.m_value > m_pPlayer->m_swingLogic.m_focusLevel.m_value;
         const float secondX = PlayerPosition(1).x;      // of slot 1, whichever player this is

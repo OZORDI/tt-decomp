@@ -204,7 +204,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     player->m_hasHitBall = 0;
     if ((isSmashZone || upShare >= 0.5f || MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         && shot->m_kickPitchOffset < 1 && !player->m_isOTTZone)
-        shot->m_forceIncrease = ClampToRange(__builtin_fmaf(force * force, 0.003f, shot->m_forceIncrease), 0.0f, 1.0f);
+        shot->m_forceIncrease = ClampToRange(force * force * 0.003f + shot->m_forceIncrease, 0.0f, 1.0f);
 
     if (IsInServeMode(player)) {
         const float presses[4] = { left, right, up, down };
@@ -220,7 +220,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
             CapStrengths(player, 0.1f);
         }
         if (player->m_spinChargeLeft > 0.0f || player->m_spinChargeRight > 0.0f)
-            mostSpin = __builtin_fmaf(ClampToRange(1.0f - shot->m_distanceFactor, 0.0f, 1.0f), 0.75f, 0.25f);
+            mostSpin = ClampToRange(1.0f - shot->m_distanceFactor, 0.0f, 1.0f) * 0.75f + 0.25f;
         const float presses[4] = {
             player->m_spinChargeLeft * weakness * kMeterScale,
             player->m_spinChargeRight * weakness * kMeterScale,
@@ -235,7 +235,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
             const int32_t ownSlot = player->m_inputSlotIdx;
             plrSwingLogic* const record = &player->m_swingLogic;
             if (!ShotEntry(ownSlot)->m_isFocusShot && pongPlayer_IsSpinTooEarly(player)) {
-                const float cost = __builtin_fmaf(endurance, 0.75f, 0.25f);
+                const float cost = endurance * 0.75f + 0.25f;
                 const float intensityCost = (player->m_intensityGhost + 1.0f) * 0.5f;
                 const float levelCost = player->m_swingLogic.m_focusLevel.m_value == 0 ? 0.8f : player->m_swingLogic.m_focusLevel.m_value == 1 ? 0.7f : 0.6f;
                 if (!IsOnFire(ownSlot)) {
@@ -258,8 +258,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
     if (player->m_isSpinDefenseEnabled && player->m_playMode != PLAY_MODE_WAITING)
         pongPlayer_AimAgainstSpin(player);
 
-    float meterSpent = __builtin_fmaf(player->m_swingLogic.m_focusMeterGhost.m_value, kMeterScale,
-                                      -(player->m_swingLogic.m_focusMeter.m_value * kMeterScale));
+    float meterSpent = player->m_swingLogic.m_focusMeterGhost.m_value * kMeterScale - player->m_swingLogic.m_focusMeter.m_value * kMeterScale;
     if (MatchSlots()->m_onFire[player->m_inputSlotIdx][2].m_isSet)
         meterSpent = 1.0f;
     pongShot_UpdateSpeed(&g_playerShots[player->m_inputSlotIdx],
@@ -306,7 +305,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
         incoming->GetSpinType(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
-    const float strength = rage::RefinedLength(DotRoundedOnce(ballSpin, ballSpin));
+    const float strength = rage::RefinedLength(rage::DotProduct3(ballSpin, ballSpin));
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     alignas(16) vec3 ownSpin;
@@ -340,31 +339,31 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
             const float against = ownX * signX;
             if (against > 0.0f) {
                 leftX = spin.x - ownX;
-                player->m_spinPushX = __builtin_fmaf(shareX * relativeSquared * push, 0.0f, player->m_spinPushX);
+                player->m_spinPushX += shareX * relativeSquared * push * 0.0f;
             } else if (against < 0.0f) {
-                leftX = __builtin_fmaf(ownX, 0.5f, spin.x);
-                player->m_spinPushX = __builtin_fmaf(shareX * relativeSquared * push, 0.1f, player->m_spinPushX);
+                leftX = ownX * 0.5f + spin.x;
+                player->m_spinPushX += shareX * relativeSquared * push * 0.1f;
             }
             if (ownY == 0.0f && std::fabs(spin.y) > 0.0f) {
-                player->m_spinPushY = __builtin_fmaf(shareY * relativeSquared * push, 0.275f, player->m_spinPushY);
+                player->m_spinPushY += shareY * relativeSquared * push * 0.275f;
                 shot->m_isAimPushed = 1;
             }
         }
         if (std::fabs(ownY) > 0.0f) {
             const float against = ownY * signY;
             if (against > 0.0f)
-                player->m_spinPushY = __builtin_fmaf(shareY * relativeSquared * push, 0.0f, player->m_spinPushY);
+                player->m_spinPushY += shareY * relativeSquared * push * 0.0f;
             else if (against < 0.0f)
-                player->m_spinPushY = __builtin_fmaf(shareY * relativeSquared * push, 0.1f, player->m_spinPushY);
+                player->m_spinPushY += shareY * relativeSquared * push * 0.1f;
             if (ownX == 0.0f && std::fabs(leftX) > 0.0f) {
-                player->m_spinPushX = __builtin_fmaf(shareX * relativeSquared * push, 0.5f, player->m_spinPushX);
+                player->m_spinPushX += shareX * relativeSquared * push * 0.5f;
                 shot->m_isAimPushed = 1;
             }
         }
     }
 
     const float pressure = tracker->GetPressure(incoming->m_postHitSpeed, player->m_speedDefense);
-    float pushX = __builtin_fmaf(pressure, push, player->m_spinPushX);
+    float pushX = pressure * push + player->m_spinPushX;
     player->m_spinPushX = pushX;
     float pushY = signY >= 0.0f ? player->m_spinPushY : player->m_spinPushY * -1.0f;
     if (!(signX >= 0.0f))
@@ -397,7 +396,7 @@ float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     float fromBall = 0.0f;
     if (ballSpeed >= 18.0f) {
         const float speed = ClampToRange((ballSpeed - 10.0f) * (1.0f / 12.0f), 0.0f, 1.0f);
-        const float sum = __builtin_fmaf(incoming->m_forceIncrease * 0.5f, 0.5f, speed);
+        const float sum = incoming->m_forceIncrease * 0.5f * 0.5f + speed;
         fromBall = sum * sum;
     }
     const float ownSpeed = ClampToRange((shot->m_postHitSpeed - 10.0f) * (1.0f / 12.0f), 0.0f, 1.0f);
