@@ -262,18 +262,7 @@ void pongPlayer::Activate() {
     m_bActivated = 1;
 }
 
-/** pongPlayer::Deactivate @ 0x8218BDC0 | size: 0x11C */
-void pongPlayer::Deactivate() {
-    rage_DebugLog("ENTER pongPlayer::Deactivate()");
-    if (!m_bActivated) {
-        rage_DebugLog("pongPlayer::Activate() - creature already deactivated");  // [sic]
-        return;
-    }
-    m_bActivated = 0;
-    rage_DebugLog("pongPlayer::Deactivate() - SetLocalRemoteStatus()");
-    m_isRemote = 0;
-
-    rage_DebugLog("pongPlayer::Deactivate() - UnRegisterMessages()");
+inline void pongPlayer::UnRegisterMessages() {
     UnregisterMessageSink(this);
     pongCreature* const creature = m_creature;
     pongBlender* const blender = creature->m_blender;
@@ -284,13 +273,33 @@ void pongPlayer::Deactivate() {
     if (creature->m_lookAtController)
         UnregisterMessageSink(creature->m_lookAtController);
     UnregisterMessageSink(m_pReticle);
+}
 
-    if (const pongCreature* owner = m_creature) {
+/** Expanded inline in Deactivate, whose text names it; probably a method of pongCreature. */
+static inline void StopClothThreads(const pongCreature* creature) {
+    for (int which = 0; which < 2; ++which) {
+        if (fxCloth* part = SimulatedPart(creature, which))
+            part->StopThread();
+    }
+}
+
+/** pongPlayer::Deactivate @ 0x8218BDC0 | size: 0x11C */
+void pongPlayer::Deactivate() {
+    rage_DebugLog("ENTER pongPlayer::Deactivate()");
+    if (!m_bActivated) {
+        rage_DebugLog("pongPlayer::Activate() - creature already deactivated");  // [sic]
+        return;
+    }
+    m_bActivated = 0;
+    rage_DebugLog("pongPlayer::Deactivate() - SetLocalRemoteStatus()");
+    SetLocalRemoteStatus(false);
+
+    rage_DebugLog("pongPlayer::Deactivate() - UnRegisterMessages()");
+    UnRegisterMessages();
+
+    if (const pongCreature* creature = m_creature) {
         rage_DebugLog("pongPlayer::Deactivate() - StopClothThreads()");
-        for (int which = 0; which < 2; ++which) {
-            if (fxCloth* part = SimulatedPart(owner, which))
-                part->StopThread();
-        }
+        StopClothThreads(creature);
     }
     rage_DebugLog("pongPlayer::Deactivate() - RemoveCreatureFromLevel()");
     RemoveCreatureFromLevel();

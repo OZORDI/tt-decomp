@@ -802,6 +802,24 @@ bool plrPlayerMgr::HasStopped(int slot) {
     return sysThread_WaitTimeout(m_hStopLoadEvents[m_slotPlayers[slot]], 0) == 0;
 }
 
+inline void plrPlayerMgr::GetAsyncLoadCharInfo(int slot, CharacterRequest& request) {
+    const int row = m_slotPlayers[slot];
+    ScopedLock lock(m_hToLoadLocks[row]);
+    request = m_toLoad[row];
+}
+
+inline void plrPlayerMgr::AsyncUnloadCharacter(int slot, int lod) {
+    if (Stream(slot, lod).m_pPlayer != nullptr) {
+        UnloadCharacter(slot, lod);
+    }
+}
+
+/** True when there is nothing left to load. */
+inline bool plrPlayerMgr::UpdateAsyncLoad(int slot, int lod) {
+    const CharacterStream& stream = Stream(slot, lod);
+    return stream.m_character < 0 || stream.m_bReady || UpdateLoad(slot, lod, false);
+}
+
 /**
  * plrPlayerMgr::CharLoadThreadFunc @ 0x821883D8 | size: 0x760; name from its thread
  *
@@ -832,11 +850,7 @@ void plrPlayerMgr::CharLoadThreadFunc(void* parameter) {
                 cancel("[CHAR LOAD THREAD] CANCEL BEFORE GetAsyncLoadCharInfo() player[%d] char[%d] var[%d] lod[%d]");
                 continue;
             }
-            {
-                const int row = manager->m_slotPlayers[slot];
-                ScopedLock lock(manager->m_hToLoadLocks[row]);
-                request = manager->m_toLoad[row];
-            }
+            manager->GetAsyncLoadCharInfo(slot, request);
             if (manager->HasStopped(slot)) {
                 cancel("[CHAR LOAD THREAD] CANCEL AFTER GetAsyncLoadCharInfo() player[%d] char[%d] var[%d] lod[%d]");
                 continue;
@@ -844,9 +858,7 @@ void plrPlayerMgr::CharLoadThreadFunc(void* parameter) {
 
             log("[CHAR LOAD THREAD] AsyncUnloadCharacter() player[%d] char[%d] var[%d] lod[%d]");
             const int lod = request.m_lod;
-            if (manager->Stream(slot, lod).m_pPlayer != nullptr) {
-                manager->UnloadCharacter(slot, lod);
-            }
+            manager->AsyncUnloadCharacter(slot, lod);
             log("[CHAR LOAD THREAD] AsyncUnloadCharacter() DONE player[%d] char[%d] var[%d] lod[%d]");
             if (manager->HasStopped(slot)) {
                 cancel("[CHAR LOAD THREAD] CANCEL AFTER AsyncUnloadCharacter() player[%d] char[%d] var[%d] lod[%d]");
@@ -873,8 +885,7 @@ void plrPlayerMgr::CharLoadThreadFunc(void* parameter) {
             bool isDone = false;
             bool isStopped = false;
             while (!isDone && !isStopped) {
-                const CharacterStream& stream = manager->Stream(slot, lod);
-                isDone = stream.m_character < 0 || stream.m_bReady || manager->UpdateLoad(slot, lod, false);
+                isDone = manager->UpdateAsyncLoad(slot, lod);
                 if (!isDone && manager->HasStopped(slot)) {
                     isStopped = true;
                     manager->CancelLoad(slot, lod);
