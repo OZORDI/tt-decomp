@@ -43,7 +43,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     char aSettingsPath[256];
     snprintf(aSettingsPath, sizeof(aSettingsPath), "audio/TDFiles/PONG.xgs");
     Init(kPacketSize, aSettingsPath, pSampleHeap, nullptr);
-    rage::g_pAudBankMgr->m_unk10 = kNumBankBuckets;
+    rage::g_pAudBankMgr->m_bucketCount = kNumBankBuckets;
     rage::g_pAudBankMgr->m_banks.Rehash(kNumBankBuckets);
 
     m_pMusicGroup = pongControlGroup::Create(true, "Music", kPongGroupMusic, kPongVolumeMusic);
@@ -88,7 +88,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
             rage::g_audReverbVolume = 0.0f;
         }
         for (uint32_t i = 0; i < pongAudioTuning::kNumStreamBuffers; ++i) {
-            const uint32_t params[2] = {i, static_cast<uint32_t>(g_pAudioTuning->m_streamBufferSizes[i])};
+            const uint32_t params[2] = {i, static_cast<uint32_t>(g_pAudioTuning->m_bankSlotSizes[i])};
             rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemAllocStreamBuffer, params, 2);
         }
         if (rage::g_audDriverStarted) {
@@ -97,7 +97,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
         }
     }
 
-    m_pMenuSongs = new randomOrder(g_pAudioTuning->m_numMenuSongs, true);
+    m_pMenuSongs = new randomOrder(g_pAudioTuning->m_numFeMusicBanks, true);
     m_pMenuSongs->Shuffle();
     AddBanks();
     g_pAudioEffectManager->InitSounds();

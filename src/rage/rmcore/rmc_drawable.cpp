@@ -54,7 +54,7 @@ void PlaceElement(grmModel*& pModel) {
     new (&pModel) rage::ResourceOwner<grmModel>;
 }
 
-rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_unk64() {
+rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_pad64() {
     // The original does not initialise the last component of the vectors.
     m_center.x = m_center.y = m_center.z = 0.0f;
     m_boxMin.x = m_boxMin.y = m_boxMin.z = 0.0f;

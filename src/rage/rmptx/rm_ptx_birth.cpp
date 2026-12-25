@@ -161,7 +161,7 @@ bool rmPtxBirth::Read(const char* pName) {
         return false;
     }
     std::strncpy(m_name, pName, sizeof(m_name) - 1);
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     tokenizer.Start(pName, pStream);
     rage::datParser parser("rmptx");
     AddValues(parser);

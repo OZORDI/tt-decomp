@@ -35,7 +35,7 @@ struct phMeshCut : phSegmentHit {
     int32_t  m_edge;             // +0x50  polygon * 4 + side; the vertex for a vertex path
     int32_t  m_startVertex;      // +0x54  -1 for a vertex path
     int32_t  m_endVertex;        // +0x58
-    uint8_t  m_unk5C[4];         // +0x5C
+    uint8_t  m_pad5C[4];         // +0x5C
     phVec4   m_start;            // +0x60
     phVec4   m_end;              // +0x70
     phVec4   m_edgeNormal;       // +0x80  sum of the normals on both sides
@@ -46,13 +46,13 @@ struct phMeshCut : phSegmentHit {
     float    m_contactTime;      // +0xDC  how long ago the contact began, FLT_MAX if it moves away
     int32_t  m_crossing;         // +0xE0  the cut in the other table whose edge touches this one, or -1
     float    m_crossingHeight;   // +0xE4  of the other edge over the polygon
-    uint8_t  m_unkE8[8];         // +0xE8
+    uint8_t  m_padE8[8];         // +0xE8
     phVec4   m_crossingMiddle;   // +0xF0  between the two edges
     phVec4   m_crossingNormal;   // +0x100
     float    m_crossingDepth;    // +0x110
     uint8_t  m_flags;            // +0x114
     uint8_t  m_flags2;           // +0x115
-    uint8_t  m_unk116[10];       // +0x116
+    uint8_t  m_pad116[10];       // +0x116
 };
 PH_CHECK_OFFSET32(phMeshCut, m_edge, 0x50);
 PH_CHECK_OFFSET32(phMeshCut, m_matrix, 0x90);
@@ -134,7 +134,7 @@ struct phMeshPath {
     uint16_t m_polygon;  // +0x02  first polygon on the path, 0xFFFF for none
     float    m_t;        // +0x04
     float    m_depth;    // +0x08
-    uint8_t  m_unk0C[4];
+    uint8_t  m_pad0C[4];
     phVec4   m_start;    // +0x10
 };
 static_assert(sizeof(phMeshPath) == 0x20, "phMeshPath");

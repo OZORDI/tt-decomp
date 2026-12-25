@@ -477,7 +477,7 @@ void hudLoadingScreen::PostReady(bool wait) {
     }
     PostGameMessage(msgGame::kLoadingStateAlmostDone, 0x40, 0, nullptr);
     if (wait) {
-        Sleep(g_pAudioTuning->m_loadFinishedDelay);
+        Sleep(g_pAudioTuning->m_loadingMusicFadeoutMs);
     }
     m_bReadyPosted = true;
 }

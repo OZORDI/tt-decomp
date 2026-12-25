@@ -28,19 +28,19 @@ struct phImpactLayout {
     uint32_t m_kind;           // +0x00  phImpactKind
     int32_t  m_element[2];     // +0x04  polygon, edge or material part of A and B
     int32_t  m_part[2];        // +0x0C  composite part of A and B
-    uint8_t  m_unk14[12];      // +0x14
+    uint8_t  m_pad14[12];      // +0x14
     phVec4   m_position[2];    // +0x20  contact point on A and on B
     phVec4   m_normal;         // +0x40
     float    m_depth;          // +0x50
     float    m_friction;       // +0x54
     float    m_restitution;    // +0x58
     uint8_t  m_isContact;      // +0x5C
-    uint8_t  m_unk5D[3];       // +0x5D
+    uint8_t  m_pad5D[3];       // +0x5D
     phVec4   m_impulse;        // +0x60
     phVec4   m_push[2];        // +0x70
     phVec4   m_relativeVelocity;  // +0x90
     uint32_t m_pInstance[2];   // +0xA0
-    uint32_t m_unkA8[2];       // +0xA8
+    uint32_t m_padA8[2];       // +0xA8
 };
 PH_CHECK_OFFSET(phImpactLayout, m_position, 0x20);
 PH_CHECK_OFFSET(phImpactLayout, m_impulse, 0x60);
@@ -53,10 +53,10 @@ struct phImpactListLayout {
     int32_t  m_count;               // +0x0000
     int32_t  m_firstOfPair;         // +0x0004  new impacts are compared with the ones from here on
     uint8_t  m_withPaths;           // +0x0008  the bounds are tested along their way through the step
-    uint8_t  m_unk09[7];
+    uint8_t  m_pad09[7];
     phImpactLayout m_impacts[kMaxImpacts];  // +0x0010
     uint32_t m_pMatrix[2];          // +0x4210  phMat44 of A and B
-    uint32_t m_unk4218[2];          // +0x4218
+    uint32_t m_pad4218[2];          // +0x4218
     phMat44  m_lastMatrix[2];       // +0x4220  at the start of the step
     uint32_t m_pBound[2];           // +0x42A0
     uint32_t m_pCollider[2];        // +0x42A8

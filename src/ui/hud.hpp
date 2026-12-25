@@ -55,6 +55,7 @@
 
 #include "localized_text.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/swf.hpp"
 #include "rage/swf_definitions.hpp"
@@ -403,9 +404,7 @@ public:
     char m_methodText[kMethodTextSize];     // +0x2F0  how the selected item is unlocked
     char m_nextItemText[kTextSize];         // +0x4F0
     char m_continueText[kTextSize];         // +0x530
-    NameText* m_pNames;             // +0x570  one per character, not freed
-    uint16_t m_nameCount;           // +0x574
-    uint16_t m_nameCapacity;        // +0x576
+    atArray<NameText> m_names;      // +0x570  one per character
 
 private:
     /** Entries of a character's list. The entry 0 is the character. */

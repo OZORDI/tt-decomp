@@ -32,7 +32,7 @@ struct fxStringPoint {
     float    m_stiffness;        // +0x80
     float    m_damping;          // +0x84
     float    m_maxDistance;      // +0x88  from where the skeleton has the bone
-    uint8_t  m_unk8C[4];         // +0x8C
+    uint8_t  m_pad8C[4];         // +0x8C
 
     void Update(float timeStep);                      // @ 0x82382C00
 };

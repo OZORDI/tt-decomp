@@ -18,7 +18,7 @@ class grcTexture;
 /** All emitters that were made from one file. 136 bytes. The name is ours. */
 struct fxEffect {
     struct Instance {
-        bool          m_unk00 = false;        // +0x00  set together with the next one, but never cleared
+        bool          m_isTaken = false;      // +0x00  set together with the next one, but never cleared
         bool          m_isUsed = false;       // +0x01
         rmPtxEmitter* m_pEmitter = nullptr;   // +0x04
     };
