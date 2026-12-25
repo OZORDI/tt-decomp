@@ -146,7 +146,8 @@ void LocomotionController::CatchUp(float* magnitudeChange) {
     turn *= kDegreesToRadians;
     if (angle > minAngle && angle < kPi - minAngle && turn > 0.0f) {
         // The largest turn is for an error at a right angle to the movement.
-        if (m_velocity.z * toMover.x - m_velocity.x * toMover.z > 0.0f) {
+        const float cross = __builtin_fmaf(-m_velocity.x, toMover.z, m_velocity.z * toMover.x);
+        if (cross > 0.0f) {
             turn = -turn;
         }
         constexpr float kTwoOverPi = 0.6366197466850281f;  // @ 0x82079F10
