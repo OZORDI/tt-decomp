@@ -26,8 +26,8 @@ public:
     virtual void LookAt(const rage::cmVec4* pPosition, const rage::cmVec4* pTarget);  // [1]  @ 0x823F6FA0
     virtual void vfn_2() {}                                                           // [2]
     virtual bool Update(float deltaTime);                                             // [3]  @ 0x823F7700
-    virtual void Reset() { SetPolar(m_defaultTarget, m_defaultDistance, m_defaultAzimuth, m_defaultIncline); }
-                                                                                      // [4]  @ 0x823F7110
+    /** dcamPolarCam::Reset @ 0x823F7110 */
+    virtual void Reset() { SetPolar(m_defaultTarget, m_defaultDistance, m_defaultAzimuth, m_defaultIncline); }  // [4]
     virtual rage::cmMatrix34* GetMatrix() { return &m_matrix; }                       // [5]  @ 0x8227E1A0
     virtual void SetMatrix(const rage::cmMatrix34* pMatrix);                          // [6]  @ 0x8227E1A8
     virtual void FrameSphere(const dcamSphere* pSphere);                              // [7]  @ 0x823F77D0
