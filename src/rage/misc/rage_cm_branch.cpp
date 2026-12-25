@@ -70,8 +70,8 @@ const cmNodePort& cmSwitch<N>::Select() const {
 // ── cmRemap ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** cmRemap::RegisterPorts @ 0x8226D840 | size: 0x40 */
-template <int N>
-void cmRemap<N>::RegisterPorts() {
+template <class Operator, int N>
+void cmRemap<Operator, N>::RegisterPorts() {
     this->m_outputType = this->m_aPorts[2].GetDim();
 }
 
@@ -98,8 +98,8 @@ static float FindSegment(const cmNodePort* pPorts, int32_t numPoints, int32_t* p
     return 1.0f;
 }
 
-template <int N>
-void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
+template <class Operator, int N>
+void cmRemap<Operator, N>::EvaluateVector(cmVec4* pOut) {
     int32_t index;
     const float t = FindSegment(this->m_aPorts, N, &index);
     const cmVec4 to = this->m_aPorts[2 * index + 2].GetVector();
@@ -108,11 +108,11 @@ void cmRemap<N>::EvaluateVector(cmVec4* pOut) {
         return;
     }
     const cmVec4 from = this->m_aPorts[2 * index].GetVector();
-    *pOut = AddScaled(from, to - from, Ease(t));
+    *pOut = AddScaled(from, to - from, Operator::Ease(t));
 }
 
-template <int N>
-void cmRemap<N>::EvaluateFloat(float* pOut) {
+template <class Operator, int N>
+void cmRemap<Operator, N>::EvaluateFloat(float* pOut) {
     int32_t index;
     const float t = FindSegment(this->m_aPorts, N, &index);
     const float to = this->m_aPorts[2 * index + 2].GetFloat();
@@ -121,7 +121,7 @@ void cmRemap<N>::EvaluateFloat(float* pOut) {
         return;
     }
     const float from = this->m_aPorts[2 * index].GetFloat();
-    *pOut = from + (to - from) * Ease(t);
+    *pOut = from + (to - from) * Operator::Ease(t);
 }
 
 // ── Instantiations ───────────────────────────────────────────────────────────────────────────────────────────────────
