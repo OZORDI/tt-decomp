@@ -6,8 +6,7 @@
 #include "rage_cm_operator_set.hpp"
 
 #include "rage_cm_block.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
+#include "rage/debug_log.h"
 
 namespace rage {
 

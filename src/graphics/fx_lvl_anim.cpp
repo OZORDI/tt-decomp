@@ -12,11 +12,11 @@
 #include "game/random_order.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 // ── fxLvlAnimData ───────────────────────────────────────────────────────────
 

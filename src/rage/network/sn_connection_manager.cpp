@@ -2,6 +2,7 @@
  * sn_connection_manager.cpp — connections between the consoles of the sessions
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/sn_connection_manager.hpp"
 
 #include <new>
@@ -9,8 +10,6 @@
 #include "rage/network/net_message_type.hpp"
 #include "rage/network/sn_session.hpp"
 #include "xam/network.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

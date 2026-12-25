@@ -5,10 +5,11 @@
 
 #include "ph_impact_list.hpp"
 
+#include "rage/debug_log.h"
+
 const phVec4 g_phZeroVector = {0.0f, 0.0f, 0.0f, 0.0f};
 
 extern "C" uint32_t g_phCollisionFlags;        // @ 0x825C48E8
-extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0, prints nothing
 
 namespace {
 

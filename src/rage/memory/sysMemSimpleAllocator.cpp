@@ -11,6 +11,7 @@
  * the first node of the first list that is not empty.
  */
 
+#include "rage/debug_log.h"
 #include "rage/sys_mem_simple_allocator.h"
 
 #include "crt/crt_internal.h"
@@ -23,7 +24,6 @@
 
 extern "C" {
 void MmFreePhysicalMemory(uint32_t type, void* address);    // @ 0x8258635C
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0
 }
 
 /** Number of heaps whose log is open and counted. @ 0x825EBD20 */

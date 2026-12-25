@@ -4,6 +4,8 @@
  */
 #include "game/network/pong_net_message_data.hpp"
 
+#include "rage/debug_log.h"
+
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
@@ -11,7 +13,6 @@
 
 using rage::netBitBuffer;
 
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
 
 namespace {

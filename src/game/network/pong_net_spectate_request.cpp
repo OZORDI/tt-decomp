@@ -13,12 +13,9 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
-}
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 namespace pongnet {

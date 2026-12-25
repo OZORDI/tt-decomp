@@ -7,11 +7,10 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern void* g_threadpool_head;    // @ 0x825EBCBC  an atListedStringMap, the first in the list
 

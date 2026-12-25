@@ -9,8 +9,7 @@
 #include <cstring>
 
 #include "game/network/pong_net_state_machine.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+#include "rage/debug_log.h"
 
 // Broadcast list. globals.c names the arrays by content.
 extern "C" {

@@ -17,14 +17,13 @@
 #include "ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <string.h>
 
-
-extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0

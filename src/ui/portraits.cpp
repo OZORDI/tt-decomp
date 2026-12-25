@@ -13,11 +13,10 @@
 #include "game/data/gd_level_data.hpp"
 #include "hud_internal.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/debug_log.h"
 #include "rage/endian.hpp"
 #include "rage/resource_map.hpp"
 #include "rage/resource_memory.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0, no-op in the shipped game
 
 PortraitManager* g_pPortraits = nullptr;    // @ 0x8271A7D8
 

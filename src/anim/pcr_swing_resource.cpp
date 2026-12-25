@@ -9,12 +9,11 @@
 
 #include "pcr_swing.hpp"
 #include "pcr_swing_blender.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
 using rage::Relocate;
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 
 namespace {
 

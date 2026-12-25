@@ -14,6 +14,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 #include <cstring>
@@ -22,7 +23,6 @@ using namespace pongGuest;
 
 extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
-extern "C" void rage_DebugLog(const char* format, ...);       // @ 0x8240E6D0  debug output, empty in this build
 namespace rage {
 struct cmVec4;
 float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned

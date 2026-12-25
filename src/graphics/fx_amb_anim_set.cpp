@@ -13,13 +13,13 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;                       // @ 0x8271A2EC
 extern "C" float g_cm_frameTime;                        // @ 0x825CAEC0
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);    // @ 0x822E5908
 extern void* crAnimation_Construct(const char* name, int openFlag, int unknown);             // @ 0x82248F98
 

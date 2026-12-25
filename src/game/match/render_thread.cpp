@@ -7,12 +7,12 @@
 
 #include "game/pong_draw_bucket.hpp"
 #include "graphics/d3d_device.hpp"
+#include "rage/debug_log.h"
 #include "rage/dirty_disc.hpp"
 #include "rage/sys_thread.h"
 #include "ui/movies.hpp"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 }
 void grcDevice_AcquireThreadOwnership(void* device);    // @ 0x8235EB30

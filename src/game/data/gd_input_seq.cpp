@@ -5,7 +5,7 @@
 
 #include "gd_input_seq.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints a debug message
+#include "rage/debug_log.h"
 
 namespace {
 

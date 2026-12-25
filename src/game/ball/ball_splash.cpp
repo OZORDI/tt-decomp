@@ -19,6 +19,7 @@
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "graphics/color.hpp"
+#include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -32,7 +33,6 @@ extern uint32_t g_assetManager[];           // @ 0x825D0080  the depth of its fo
 extern uint32_t g_prngState[2];             // @ 0x825CA2C8
 
 extern void  fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);    // @ 0x822E2E60
-extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxBallSplashLook g_ballSplashLooks[fxBallSplash2D::kMarkCount];    // @ 0x82630730
 

@@ -7,11 +7,11 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);              // @ 0x8240E6D0
 extern "C" int _stricmp(const char* left, const char* right);       // @ 0x82433A40
 void phNormalizePath(char* out, const char* path, int size);        // @ 0x820F0908
 void fiAsciiTokenizer_SkipBlock(void* tokenizer);                   // @ 0x822E5CC8

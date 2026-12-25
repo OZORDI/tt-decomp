@@ -10,11 +10,11 @@
 #include <new>
 
 #include "platform/host_address.h"
+#include "rage/debug_log.h"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);              // @ 0x8240E6D0  debug log, empty in this build
 extern "C" int   KeGetCurrentProcessType();                          // @ 0x82585E9C (was ke_KeGetCurrentProcessType_5E9C)
 extern "C" void* GetCurrentThreadId(void);                           // @ 0x82566B78 (was _crt_tls_fiber_setup)  returns the current thread id
 extern "C" uint32_t MmQueryAllocationSize(void* pMemory);            // @ 0x82566B50

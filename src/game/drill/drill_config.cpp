@@ -7,11 +7,10 @@
  */
 #include "game/drill/drill_config.hpp"
 
+#include "rage/debug_log.h"
 #include "rage/rage_allocator.h"
 
 #include <cstdio>
-
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 
 extern int32_t g_tableTargetSetCount;   // @ 0x826063AC
 

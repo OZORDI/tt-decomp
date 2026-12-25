@@ -5,11 +5,8 @@
 #include "game/network/pong_net_messages_timing.hpp"
 
 #include "game/network/pong_net_game_access.hpp"
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
-
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-}
 
 namespace {
 

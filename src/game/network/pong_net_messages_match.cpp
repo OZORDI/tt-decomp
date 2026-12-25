@@ -16,10 +16,10 @@
 #include "game/match/post_point_mgr.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern gdReplayMgr* g_pReplayMgr;             // @ 0x8271A2EC  gdReplayMgr
 extern gameLoop* g_pShell;                    // @ 0x825EAB30

@@ -19,10 +19,9 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/netBBAllocator.hpp"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 extern "C" {
 extern int32_t g_screenWidth;         // 1 in the image, meaning unknown

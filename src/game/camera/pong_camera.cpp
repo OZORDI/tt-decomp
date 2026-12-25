@@ -21,6 +21,7 @@
 #include "game/pong_shell.hpp"
 #include "graphics/grc_device.hpp"
 #include "pong_camera_graph.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/sys_param.hpp"
 
@@ -28,7 +29,6 @@ using pongnet::State;
 using pongnet::StateMachine;
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);  // debug text, compiled out
 extern uint32_t g_phFrameIndex;              // @ 0x826065DC  the frame that is being filled
 extern uint32_t g_phFrameCounter;            // @ 0x825C4898  the frame that is being drawn
 char* rage_strDuplicate(const char* pText);  // @ 0x820C29E0

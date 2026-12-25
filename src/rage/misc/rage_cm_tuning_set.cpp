@@ -7,13 +7,12 @@
 #include <cmath>
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/par_manager.hpp"
 #include "rage/par_structure.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 

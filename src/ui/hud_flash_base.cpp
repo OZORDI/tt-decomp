@@ -18,6 +18,7 @@
 #include "../game/match/render_thread.hpp"
 #include "../game/pong_controls.hpp"
 #include "../graphics/grc_texture.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/resource_memory.hpp"
@@ -25,8 +26,6 @@
 
 extern void* g_pDrawBucketManager;          // @ 0x826064F4  pongDrawBucketManager
 extern "C" uint8_t g_bNetworkDebugFlag;     // @ 0x826065EB  set while the flash semaphore is held
-
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 extern void (*g_flashCommandHandler)(const char* command, rage::swfVALUE* arguments);   // @ 0x826066D4
 extern rage::swfCONTEXT* g_pSwfContext;                                         // @ 0x82602814

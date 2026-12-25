@@ -9,6 +9,7 @@
 #include "rage/animation/anim_frame.hpp"
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
@@ -24,7 +25,6 @@ extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @
 
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);       // @ 0x822E5908
 extern bool fiAsciiTokenizer_CheckTokenNoCase(void* tokenizer, const char* name, int consume);  // @ 0x822E59C8
-extern "C" void rage_DebugLog(const char* format, ...);                 // empty in the retail build
 
 using rage::fiAsciiTokenizer;
 

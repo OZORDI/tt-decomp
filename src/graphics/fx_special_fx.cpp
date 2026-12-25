@@ -14,12 +14,11 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/spin_lock.h"
 #include "rage/misc/rage_cm_types.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4

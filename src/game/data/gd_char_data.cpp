@@ -12,9 +12,8 @@
 #include "xml_node_types.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/misc/asset_versions.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);                         // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 

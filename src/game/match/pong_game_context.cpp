@@ -36,6 +36,7 @@
 #include "game/screen_capture.hpp"
 #include "physics/ph_collider.hpp"
 #include "physics/ph_world.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "scene/sg_scene_graph.hpp"
@@ -52,7 +53,6 @@ extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 
-extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0
 extern "C" void rage_free(void* memory);                    // @ 0x820C00C0
 
 

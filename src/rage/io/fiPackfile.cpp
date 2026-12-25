@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/fiPackfile.hpp"
 
 #include <cstring>
@@ -12,8 +13,6 @@
 #include "rage/fiAssetManager.hpp"
 #include "../memory/alternate_allocator.hpp"
 #include "rage/rage_allocator.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);                         // @ 0x8240E6D0
 
 uint16_t g_packfileOpenFileCount = 16;      // @ 0x825C4814
 

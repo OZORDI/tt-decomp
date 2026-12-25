@@ -22,6 +22,7 @@
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
 #include "rage/data/xml_field_types.hpp"
+#include "rage/debug_log.h"
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/game_loop_types.h"
@@ -33,7 +34,6 @@ extern gameLoop* g_pShell;                              // @ 0x825EAB30
 extern void* g_animState;                               // @ 0x826063C4  pongReflections
 extern int32_t g_levelVersion;                          // @ 0x826064F8
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 

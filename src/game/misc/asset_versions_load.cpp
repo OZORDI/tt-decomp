@@ -8,9 +8,9 @@
 #include <cstring>
 
 #include "game/data/xml_tree.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
 extern "C" int snprintf(char* text, size_t size, const char* format, ...);
 
 int32_t g_ambientCharVersion = 0;       // @ 0x82606500  "CharAmbient"

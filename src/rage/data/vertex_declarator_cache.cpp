@@ -7,6 +7,7 @@
 
 #include "graphics/grc_device.hpp"
 #include "rage/at_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
@@ -14,7 +15,6 @@
 #include <cstdio>
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);                // @ 0x8240E6D0 — debug print, empty in retail
 extern "C" void XMemFree(void* ptr, uint32_t attributes);             // @ 0x820C02D0 (was _locale_register) — frees a physical allocation
 
 /**

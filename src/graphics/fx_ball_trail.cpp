@@ -17,6 +17,7 @@
 #include "graphics/grc_state.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/debug_log.h"
 #include "rage/grmodel/grm_shader.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/data/gd_char_data.hpp"
@@ -36,7 +37,6 @@ extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the 
 
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
 extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
-extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
 

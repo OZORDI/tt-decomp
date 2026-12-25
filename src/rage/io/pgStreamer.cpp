@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/pgStreamer.hpp"
 
 #include <cstring>
@@ -15,8 +16,6 @@
 #include "rage/sys_param.hpp"
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
 
 sysParam g_synchronousOption("synchronous");    // @ 0x825CA074
 

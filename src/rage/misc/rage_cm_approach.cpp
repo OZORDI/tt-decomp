@@ -5,10 +5,9 @@
 #include "rage_cm_state.hpp"
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, no-op in the shipped game
 
 float ph_ClampAndSin(float t);  // @ 0x820CB6A0  sin(t * pi/2), clamped outside [0, 1]
 

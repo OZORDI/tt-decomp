@@ -9,10 +9,10 @@
 
 #include "ph_bound_geometry.hpp"
 #include "ph_heap.hpp"
+#include "rage/debug_log.h"
 
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
-extern "C" void rage_DebugLog(const char* format, ...);
 void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
 extern "C" void rage_free(void*);                 // @ 0x820C00C0
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88

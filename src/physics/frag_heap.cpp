@@ -8,11 +8,11 @@
 #include "frag_manager.hpp"
 #include "ph_heap.hpp"
 #include "rage/at_pool.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
 
 extern "C" void FillNewMemory(uint8_t* memory, uint32_t size);  // @ 0x821862A0
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  prints in debug builds
 
 extern "C" uint32_t g_fragHeapEntry = 0;                           // @ 0x825EB2E8
 extern "C" rage::fragHeapAllocator g_fragHeapAllocator = {0x82033324};  // @ 0x825CA2B4

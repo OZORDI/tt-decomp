@@ -5,9 +5,8 @@
 
 #include "pong_controls.hpp"
 
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 

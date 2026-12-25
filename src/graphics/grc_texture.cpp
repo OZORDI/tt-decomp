@@ -7,13 +7,13 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/fiAssetManager.hpp"
 
 extern "C" char* rage_strDuplicate(const char* text);          // @ 0x820C29E0
 extern "C" void  rage_free(void* memory);                      // @ 0x820C00C0
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0  debug log, empty in this build
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
 namespace rage {
 uint32_t ComputeHash(const char* text);                        // @ 0x8223A818

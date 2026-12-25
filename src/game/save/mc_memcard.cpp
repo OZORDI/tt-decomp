@@ -7,11 +7,10 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiDevice.hpp"
 #include "rage/save_game.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in this build
 
 namespace {
 

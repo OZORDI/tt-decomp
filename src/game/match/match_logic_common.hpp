@@ -25,6 +25,7 @@
 #include "match_score.hpp"
 #include "pong_message_ids.hpp"
 #include "post_point_mgr.hpp"
+#include "rage/debug_log.h"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  MatchScore
 extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
@@ -42,7 +43,6 @@ extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is re
 void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
 void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
-extern "C" void rage_DebugLog(const char* format, ...);      // debug text, compiled out
 
 namespace matchLogic {
 

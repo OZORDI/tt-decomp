@@ -9,6 +9,7 @@
 #include <strings.h>
 
 #include "at_string.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 
@@ -16,7 +17,6 @@ extern "C" {
 char* rage_strDuplicate(const char* text);              // @ 0x820C29E0
 void rage_free(void* memory);                           // @ 0x820C00C0
 }
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 

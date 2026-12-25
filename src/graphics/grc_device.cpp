@@ -14,13 +14,13 @@
 #include "graphics/grc_tiling.hpp"
 #include "graphics/host_window.hpp"
 #include "physics/ph_segment_tests.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 
 extern "C" {
 void rage_free(void* memory);                                                   // @ 0x820C00C0
 void XMemFree(void* memory, uint32_t attributes);                               // @ 0x820C02D0
-extern "C" void rage_DebugLog(const char* format, ...);                                     // @ 0x8240E6D0  debug log, empty in this build
 extern "C" void DbgBreakPoint();    // @ 0x8258662C, through a jump @ 0x82566B70
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C
 int32_t FXLCreateEffectPool(FXLEffectPool** ppPool);                            // @ 0x824455D0

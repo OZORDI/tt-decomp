@@ -8,9 +8,9 @@
 
 #include "xam/session.h"
 #include "xam/xapi.h"
+#include "rage/debug_log.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);
 const char* XOnlineGetErrorName(int error);   // @ 0x82373810
 }
 

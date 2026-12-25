@@ -11,8 +11,8 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);                              // @ 0x8240E6D0
 extern void* AnimSkeletonData_FindBone(void* data, const char* name, unsigned int, unsigned int);  // @ 0x8214B8D8
 
 namespace {

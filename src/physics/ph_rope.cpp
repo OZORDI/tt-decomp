@@ -11,8 +11,7 @@
 #include "ph_heap.hpp"
 #include "ph_level.hpp"
 #include "ph_world.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);
+#include "rage/debug_log.h"
 
 void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
 

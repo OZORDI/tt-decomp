@@ -14,8 +14,7 @@
 
 #include "xam/content.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+#include "rage/debug_log.h"
 
 void (*g_onUnauthorizedDemo)(const char* message) = [](const char*) {};     // @ 0x82410820
 

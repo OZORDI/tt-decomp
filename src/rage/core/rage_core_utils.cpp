@@ -14,6 +14,7 @@
 #endif
 
 #include "platform/host_heap.h"
+#include "rage/debug_log.h"
 
 /** Zeroed memory from the host's heap. Not an original function. */
 extern "C" void* rage_malloc(size_t size) {

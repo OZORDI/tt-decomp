@@ -7,8 +7,8 @@
 #include <cstring>
 
 #include "aud_text_file.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" char* rage_snprintf(char* text, std::size_t size, const char* format, ...);  // @ 0x820C0B40
 extern "C" void Sleep(int milliseconds);  // @ 0x82566C80
 

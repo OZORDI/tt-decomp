@@ -11,12 +11,12 @@
 
 #include "physics/ph_segment_tests.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
 
 void Matrix_RotateLocalZ(phMat44* matrix, float angle);       // @ 0x82175D88
-extern "C" void rage_DebugLog(const char* format, ...);        // debug text, compiled out
 
 namespace {
 

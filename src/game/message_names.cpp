@@ -10,9 +10,9 @@
 
 #include "message_names.hpp"
 
-#include <cstring>
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // debug output, empty in this build
+#include <cstring>
 
 namespace {
 

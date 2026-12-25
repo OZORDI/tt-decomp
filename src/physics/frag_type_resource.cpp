@@ -8,10 +8,9 @@
 #include "frag_cache_internal.hpp"
 #include "ph_archetype.hpp"
 #include "ph_resource.hpp"
+#include "rage/debug_log.h"
 
 #include <new>
-
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace rage {
 

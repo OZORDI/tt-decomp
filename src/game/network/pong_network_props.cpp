@@ -11,11 +11,10 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_net_data.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/debug_log.h"
 #include "rage/resource_memory.hpp"
 
 extern "C" void XMemFreeDefault(void* memory, unsigned int flags);   // @ 0x82566C20
-
-extern "C" void rage_DebugLog(const char* format, ...);                      // @ 0x8240E6D0, no-op in the shipped game
 
 plrPropMgr* g_pPlrPropMgr = nullptr;
 
