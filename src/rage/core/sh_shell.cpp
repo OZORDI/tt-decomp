@@ -41,6 +41,7 @@ static sysParam s_showStatsOption("showstats"); // @ 0x825CB720
 bool g_quitRequested = false;                   // @ 0x825EB9ED
 
 static uint64_t s_renderStart = 0;              // @ 0x82619BB0
+static int32_t s_unk825EB188 = 0;               // @ 0x825EB188  only set, by Start
 static float s_renderTime = 0.0f;               // @ 0x8260655C  milliseconds that BeginRender took
 
 struct AspectMode {
@@ -48,7 +49,8 @@ struct AspectMode {
     const char* m_pName;
     float       m_ratio;
 };
-static const AspectMode s_modes[] = {  // @ 0x825CB75C
+/** @ 0x825CB75C */
+static const AspectMode s_modes[] = {
     {0, "1:1", 1.0f},
     {1, "4:3", 1.3333334f},
     {2, "8:7", 1.1428572f},
@@ -154,7 +156,7 @@ void shShell::Start(void* argument) {
 
     m_fRefreshRate = static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
     SetUpDisplay(m_setup);
-    // The original also sets 0x825EB188 to 0, which nothing reads.
+    s_unk825EB188 = 0;
     grmShaderPreset::Allocate(static_cast<uint32_t>(params.m_maxShaderPresets));
     g_renderContext = new pongPostEffects;
     if (s_showStatsOption.IsSet()) {
@@ -197,10 +199,7 @@ void shShell::Stop() {
     } else {
         grcDevice_shutdown();
     }
-    if (g_parManager != nullptr) {
-        g_parManager->Shutdown();
-        delete g_parManager;
-    }
+    delete g_parManager;
     g_parManager = nullptr;
     for (auto* map = static_cast<atListedStringMap*>(g_threadpool_head); map != nullptr; map = map->m_pNext) {
         map->Clear();

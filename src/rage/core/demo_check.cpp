@@ -104,5 +104,8 @@ void CheckDemoAuthorization(const char* text, const char* packageName) {
     if (!isAuthorized) {
         g_onUnauthorizedDemo(
             "UNAUTHORIZED demo copy.\n\nPlease insert an authorized memory card into Slot 1\nand reboot.");
+        for (volatile bool isStopped = true; isStopped;) {
+            // The program ends here.
+        }
     }
 }
