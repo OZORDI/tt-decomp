@@ -56,6 +56,11 @@ struct Track {
     Result Play();                                               // @ 0x82459A48
     Result Pause(bool pause);                                    // @ 0x82459D70
     Result Stop(bool immediate);                                 // @ 0x8245A150
+    void Destroy();                                              // @ 0x82459988
+    Track* Delete(uint32_t flags);                               // @ 0x8245A0F8
+    float GetVolume();                                           // @ 0x82459A50
+    float GetPitch();                                            // @ 0x82459A98
+    void SetPitch(float pitch);                                  // @ 0x8245A490
     void SetVolume(float volume);                                // @ 0x8245A408
     void UpdateVolume();                                         // @ 0x82459C10
     void Update();                                               // @ 0x8245A5A0
@@ -118,18 +123,50 @@ struct ScheduledEvent {
     uint8_t                  m_flags;        // +0x28
     GuestPtr<Wave>           m_pWave;        // +0x2C
 
+    // Virtual functions, with their places in the table at 0x82004A34.
+    ScheduledEvent* Delete(uint32_t flags);  // [0] @ 0x82452770
+    void Fire();                             // [1] @ 0x824522E0
+    Result Prepare(int32_t time);            // [2] @ 0x82452760
+    void SetScheduled(int32_t isScheduled);  // [4] @ 0x82452740
+
     int32_t GetTimeOffset() const;           // @ 0x82452880
     void Cancel();                           // @ 0x824527C0
     void Schedule();                         // @ 0x824528A8
+    void Finish();                           // @ 0x82452378
+    void Vary(const struct WaveVariation* variation);  // @ 0x82452400
 
 protected:
+    void DestroyBase();                      // @ 0x824522D0
     void ConstructBase(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
                        bool isInWaveList);   // @ 0x824526E8
 };
 static_assert(sizeof(ScheduledEvent) == 0x30, "ScheduledEvent is overlaid on guest memory");
 constexpr uint8_t kEventScheduled = 0x20;  // in ScheduledEvent::m_flags
 
-// The event that plays the wave of a simple sound. The rest of its class is not decompiled.
+// How an event changes the volume and the pitch of its track by a random amount.
+#pragma pack(push, 1)
+struct WaveVariation {
+    enum Mode : uint32_t { kReplace = 0, kAdd = 1, kSubtract = 2, kPercent = 3 };
+
+    BigEndian<int16_t> m_minPitch;   // +0x00  hundredths of a semitone
+    BigEndian<int16_t> m_maxPitch;   // +0x02
+    uint8_t            m_minVolume;  // +0x04  index into kVolumeLevels
+    uint8_t            m_maxVolume;  // +0x05
+    uint8_t            m_flags;      // +0x06  bits 0..1 Mode of the volume, 2..3 Mode of the pitch, see kVary*
+
+    uint32_t VolumeMode() const { return m_flags & 3; }
+    uint32_t PitchMode() const { return m_flags >> 2 & 3; }
+};
+#pragma pack(pop)
+constexpr uint8_t kVaryPitchEachLoop  = 0x10;  // otherwise only once
+constexpr uint8_t kVaryVolumeEachLoop = 0x20;
+constexpr uint8_t kVaryPitch          = 0x40;
+constexpr uint8_t kVaryVolume         = 0x80;
+
+// What a playing event says of the wave that it plays, and what a wave instance answers.
+constexpr Result kNoNextWave = static_cast<Result>(0x8AC70006);
+
+// The event that plays one wave.
 struct PlayEvent : ScheduledEvent {
     uint32_t m_notifyOnLoop;  // +0x30
     uint8_t  m_loopCount;  // +0x34  from the data
@@ -140,6 +177,38 @@ struct PlayEvent : ScheduledEvent {
 
     PlayEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
                          uint32_t reservedAfterLoopCount);    // @ 0x8245D3E8
+
+    // Virtual functions, with their places in the table at 0x82005590.
+    PlayEvent* Delete(uint32_t flags);                 // [0]  @ 0x8245D780
+    void Fire();                                       // [1]  @ 0x8245D460
+    Result Prepare(int32_t time);                      // [2]  @ 0x8245D818
+    int32_t GetDuration();                             // [3]  @ 0x8245D960
+    void SetScheduled(int32_t isScheduled);            // [4]  @ 0x8245D5F0
+    int32_t IsPrepared();                              // [5]  @ 0x8245F040
+    int32_t HasStarted();                              // [6]  @ 0x8245F0A8
+    void ForgetWaveInstance();                         // [7]  @ 0x8245F4F8
+    void OnWaveLooped();                               // [8]  @ 0x8245D630
+    void SetNotifyOnLoop(int32_t notifyOnLoop);        // [9]  @ 0x82488828
+    int32_t GetTimeToLoopEnd();                        // [10] @ 0x8245D688
+    int32_t IsBusy();                                  // [11] @ 0x8245EED0
+    uint8_t GetLoopCount();                            // [12] @ 0x8245D458
+    struct WaveBank* GetWaveBank();                    // [13] @ 0x8245D580
+    WaveInstance* GetWaveInstance();                   // [14] @ 0x820F0730
+    Result Stop(int32_t immediate);                    // [15] @ 0x8245D4E0
+    void SetVolume(float volume);                      // [16] @ 0x8245D030
+    void SetReverbSend(float volume);                  // [17] @ 0x8245D098
+    void SetPitch(float pitch);                        // [18] @ 0x8245D100
+    void SetChannelMap(ChannelVolumes* map);           // [19] @ 0x8245D238
+    void SetChannelVolumes(ChannelVolumes* volumes);   // [20] @ 0x8245D2A0
+    Result Pause(int32_t isPaused);                    // [21] @ 0x8245D308
+    const WaveVariation* GetVariation();               // [22] @ 0x8245DA10
+    void Vary();                                       // [23] @ 0x8245D388
+    void SetWaveInstance(WaveInstance* instance);      // [25] @ 0x824834A0
+    Result ChooseNextWave(uint16_t* index, uint8_t* bank);  // [26] @ 0x8245D3D8
+    int32_t GetStartTick();                            // [27] @ 0x82483350
+    int32_t GetReleaseTick();                          // [28] @ 0x8248DBC8
+    void SetChannelMatrix(ChannelMatrix* matrix);      // [29] @ 0x8245D168
+    void UpdateChannelMatrix(ChannelMatrix* matrix);   // [30] @ 0x8245D1D0
 };
 static_assert(sizeof(PlayEvent) == 0x48, "PlayEvent is overlaid on guest memory");
 
@@ -244,6 +313,7 @@ struct Sound {
     void AddWaiting(ScheduledEvent* event);              // @ 0x82454698
     void AddScheduled(ScheduledEvent* event);            // @ 0x824545D8
     void CancelEvent(ScheduledEvent* event);             // @ 0x82453C80
+    void OnWaveLooped();                                 // @ 0x82454300
     bool     LoopsForever();                             // @ 0x82454158
     bool     IsLooping();                                // @ 0x824541C0
     int32_t  GetTimeToLoopEnd();                         // @ 0x82454228
