@@ -126,7 +126,7 @@ void ProcessRequest(pgStreamerRequest* request) {
     const uint32_t kPieceSize = 0x20000;
 
     if ((request->m_buffer & kCancelled) != 0) {
-        rage_DebugLog("pgStreamer - Found canceled request, will leave current disc");
+        rage_DebugLog("pgStreamer - Found canceled request, will leave current request after 1 iteration!");
     }
     auto* out = reinterpret_cast<uint8_t*>(request->m_buffer & ~static_cast<uintptr_t>(3));
     GetFileIndex(&request->m_file);

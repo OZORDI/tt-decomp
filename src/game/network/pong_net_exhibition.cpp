@@ -391,7 +391,8 @@ void PongNetExhibitionCoordinator::WriteStats() {
                                  ? g_pLiveManager->GetSessionGamer(kMatchSession, player)
                                  : nullptr;
         if (gamer != nullptr) {
-            rage_DebugLog("WriteStats - writing %s stats for (%s)", hasWon ? "winner" : "loser", gamer->GetName());
+            rage_DebugLog(hasWon ? "WriteStats - writing winner stats for (%s)" : "WriteStats - writing loser stats for (%s)",
+                          gamer->GetName());
             WriteResult(gamer, hasWon);
         }
     };

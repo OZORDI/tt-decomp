@@ -206,7 +206,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     m_polygonCount = static_cast<uint32_t>(g_loadPolygonCount);
     if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            rage_DebugLog("phBoundGeom:Load() - found zero vertices in this file");
+            rage_DebugLog("phBoundGeom:Load() - found zero vertices in bound file");
         }
         CalculateExtents();
         m_pVertices = 0;
@@ -219,7 +219,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     }
     if (m_polygonCount == 0) {
         if (ph_TestCollisionBit9()) {
-            rage_DebugLog("phBoundGeom:Load() - found zero polygons in this file");
+            rage_DebugLog("phBoundGeom:Load() - found zero polygons in bound file");
         }
         return false;
     }

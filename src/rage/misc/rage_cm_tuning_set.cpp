@@ -66,7 +66,7 @@ void cmMetafileTuningSet::LoadDescriptions(const char* pFileName) {
         AddTuning(type, &m_descriptions.Append(16), tokenizer);
     } while (tokenCount < kMaxTokenCount);
     if (tokenCount >= kMaxTokenCount) {
-        rage_DebugLog("Error: Load Tuning Descriptions sanity check (<10000 tuning descriptions) failed");
+        rage_DebugLog("Error: Load Tuning Descriptions sanity check (<10000 tunables) failed!");
     }
     fiStreamBuf_Close(pStream);
 }

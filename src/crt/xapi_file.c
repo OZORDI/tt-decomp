@@ -549,7 +549,7 @@ static NTSTATUS OpenSearch(const OBJECT_ATTRIBUTES* attributes, DirectoryEntry* 
     if (length == 0 || pattern.Length == 0) {
         return (NTSTATUS)STATUS_INVALID_PARAMETER;
     }
-    if (pattern.Length == 3 && memcmp(pattern.Buffer, "*.*", 3) == 0) {
+    if (pattern.Length == 3 && pattern.Buffer[0] == '*' && pattern.Buffer[1] == '.' && pattern.Buffer[2] == '*') {
         pattern.Length = 0;
     }
 

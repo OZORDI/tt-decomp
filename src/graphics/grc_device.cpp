@@ -314,11 +314,12 @@ void grcDevice_InitViewport() {
     g_pGrcDeviceAlt = pViewport;
 
     if (grcEffect::LookupGlobalVar("WorldInverse", false) != 0) {
-        rage_DebugLog("*** WorldInverse is no longer supported, please remove it [use WorldInverseTranspose instead].");
+        rage_DebugLog("*** WorldInverse is no longer supported, please remove it [use WorldInverseTranspose "
+                      "instead with params swapped]");
     }
     if (grcEffect::LookupGlobalVar("WorldViewInverse", false) != 0) {
         rage_DebugLog("*** WorldViewInverse is no longer supported, please remove it [use ViewInverse and "
-                      "WorldInverseTranspose instead].");
+                      "WorldInverseTranspose]");
     }
     // These live in fixed registers, see grcViewport_SetShaderConstants in grc_viewport.cpp.
     s_worldVar = grcEffect::LookupGlobalVar("World", false);
