@@ -28,9 +28,9 @@ inline phVec4 phToLocal(const phMat44& m, const phVec4& v) {
 
 /** v.x*row0 + v.y*row1 + v.z*row2: a vector of the matrix's frame in the world. */
 inline phVec4 phToWorld(const phMat44& m, const phVec4& v) {
-    const float x = v.x * m.row[0].x + v.y * m.row[1].x + v.z * m.row[2].x;
-    return {x, v.x * m.row[0].y + v.y * m.row[1].y + v.z * m.row[2].y,
-            v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z, x};
+    const phVec4* row = m.row;
+    const float x = phSumProducts(v, row[0].x, row[1].x, row[2].x);
+    return {x, phSumProducts(v, row[0].y, row[1].y, row[2].y), phSumProducts(v, row[0].z, row[1].z, row[2].z), x};
 }
 
 /** Unit vector along the first three floats of `in`, or the y axis if they are nearly zero. */

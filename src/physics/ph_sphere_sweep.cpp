@@ -198,7 +198,7 @@ static bool SweepEdgeSide(const phVec4* start, const phVec4* travel, const phVec
 static bool SweepEdgeEnds(const phVec4* start, const phVec4* travel, const phVec4* end, const phVec4* edgeStart,
                           const phVec4* edgeDelta, float radius, float travelLength, float* depth, phVec4* outPoint,
                           phVec4* outNormal) {
-    const phVec4 direction = phScale3(*travel, 1.0f / travelLength);
+    const phVec4 direction = phDivide3(*travel, travelLength);
     const float radiusSq = radius * radius;
     if (phVertex_IsFirstOnEdge(start, &direction, radiusSq, edgeStart, edgeDelta)) {
         return phVertex_TestMovingSphere(start, &direction, end, radiusSq, edgeStart, depth, outPoint, outNormal);

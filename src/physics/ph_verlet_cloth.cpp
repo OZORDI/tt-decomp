@@ -56,10 +56,10 @@ void phVerletEdges_Solve(int count, phVec4* positions, phVec4* lastPositions, co
 
             alignas(16) const phVec4 difference = a - b;
             const float  lengthSq = phDot3(difference, difference);
-            const float  inverseLength = 1.0f / sqrtf(lengthSq);
+            const float  inverseLength = phEstimateReciprocalRoot(lengthSq);
             alignas(16) const phVec4 direction = difference * inverseLength;
             alignas(16) const phVec4 weight = edge.m_restLengthSq > lengthSq ? phSplat(edge.m_compressWeight) : stretchWeight;
-            const float  excess = 1.0f / inverseLength - sqrtf(edge.m_restLengthSq);
+            const float  excess = 1.0f / inverseLength - phLengthFromSquare(edge.m_restLengthSq);
             alignas(16) const phVec4 shareA = kZero - phSplat(edge.m_share);
             alignas(16) const phVec4 shareB = kOnes - phSplat(edge.m_share);
 
@@ -281,7 +281,7 @@ void phVerletCloth::UpdateSphere() {
         largest.z = position.z > largest.z ? position.z : largest.z;
     }
     m_center = sum * (1.0f / static_cast<float>(m_vertexCount));
-    const float radius = sqrtf(DistanceSq(largest, smallest)) * 0.5f;
+    const float radius = phLengthFromSquare(DistanceSq(largest, smallest)) * 0.5f;
     m_radius = {radius, radius, radius, 0.0f};
 }
 

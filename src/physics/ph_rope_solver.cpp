@@ -89,7 +89,7 @@ void PrepareSpring(const phRope& rope, const phRopeEdge& edge, const phRopeSprin
     const float invLength = 1.0f / length;
     const float ratio = invLength * edge.m_length;
     const float invLengthSq = invLength * invLength;
-    const phVec4 direction = phScale3(difference, 1.0f / distance);
+    const phVec4 direction = phDivide3(difference, distance);
     const phVec4 velocity = b.m_velocity - a.m_velocity;
     const float dampingForce = phDot3(velocity, direction) * rope.m_damping;
 
@@ -166,7 +166,7 @@ void ApplySprings(const phRope& rope, const phRopeSprings& springs) {
 void LimitSpeed(phVec4* velocity) {
     const float speedSq = phDot3(*velocity, *velocity);
     if (speedSq > 1.0f) {
-        *velocity = *velocity * (1.0f / sqrtf(speedSq));
+        *velocity = *velocity * (1.0f / phLengthFromSquare(speedSq));
     }
 }
 
@@ -272,7 +272,7 @@ int32_t phRopeVertex::Advance(float timeStep, float drag) {
 
     const float distanceSq = phDot3(m_move, m_move);
     if (distanceSq > 0.0025000002f) {  // @ 0x82079F70, the square of kMaxMove
-        m_move = m_move * (kMaxMove / sqrtf(distanceSq));
+        m_move = m_move * (kMaxMove / phLengthFromSquare(distanceSq));
     }
     m_position = m_position + m_move;
     m_force = m_velocityChange * -drag;
@@ -290,7 +290,7 @@ void phRope::ShortenEdges() {
         phRopeVertex& b = m_pVertices[edge.m_vertex[1]];
         const phVec4 difference = b.m_position - a.m_position;
         const float distance = sqrtf(phDot3(difference, difference));
-        const phVec4 direction = phScale3(difference, 1.0f / distance);
+        const phVec4 direction = phDivide3(difference, distance);
         const float stretch = distance - edge.m_length;
         if (stretch > kMaxStretch) {
             float shareA = 0.5f;

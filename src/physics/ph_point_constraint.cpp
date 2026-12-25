@@ -243,7 +243,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
     float distance = 0.0f;
     if (distanceSq > kMinLengthSq) {
         distance = sqrtf(distanceSq);
-        direction = direction * (1.0f / distance);
+        direction = phDivide3(direction, distance);
     } else {
         direction = kUp;
     }

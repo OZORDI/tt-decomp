@@ -227,14 +227,13 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
  */
 void Matrix_RotationBetween(phMat44* out, const phVec4* from, const phVec4* to) {
     alignas(16) phVec4 axis = phCross3(*from, *to);
-    const float axisSq = phDot3(axis, axis);
-    const float axisLength = axisSq == 0.0f ? 0.0f : sqrtf(axisSq);
+    const float axisLength = phLengthFromSquare(phDot3(axis, axis));
     if (axisLength < 1.0e-12f) {  // @ 0x82079C58
         *out = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
         return;
     }
 
-    axis = axis * (1.0f / axisLength);
+    axis = phDivide3(axis, axisLength);
     const float invLengths = 1.0f / sqrtf(phDot3(*to, *to) * phDot3(*from, *from));
     const float s = axisLength * invLengths;
     const float c = phDot3(*from, *to) * invLengths;
@@ -342,8 +341,8 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
     const float minDeterminant = phSelect(toleranceCubed - scaledCofactor, toleranceCubed, scaledCofactor);
     if (fabsf(determinant) > minDeterminant && cofactorSize[(pivotRow + 1) % 3] > toleranceSq &&
         cofactorSize[(pivotRow + 2) % 3] > toleranceSq) {
-        *out = phVec4{phDot3(cofactors[0], *target), phDot3(cofactors[1], *target), phDot3(cofactors[2], *target), 0.0f} *
-               (1.0f / determinant);
+        const float x = phDot3(cofactors[0], *target);  // also in w
+        *out = phDivide3({x, phDot3(cofactors[1], *target), phDot3(cofactors[2], *target), x}, determinant);
         return true;
     }
 

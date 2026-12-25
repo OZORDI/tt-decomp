@@ -153,10 +153,10 @@ float phJoint3Dof::UpdateAxes() {
         Vector_GetPerpendicular(&parentThird, &m_swingAxis);
     } else {
         const float sine = sqrtf(sineSq);
-        m_swingAxis = m_swingAxis * (1.0f / sine);
+        m_swingAxis = phDivide3(m_swingAxis, sine);
         m_swingAngle = atan2f(sine, phDot3(parentThird, childThird));
         m_twistAxis = parentThird + childThird;
-        sumLength = sqrtf(phDot3(m_twistAxis, m_twistAxis));
+        sumLength = phLengthFromSquare(phDot3(m_twistAxis, m_twistAxis));
     }
 
     if (sumLength == 0.0f) {
@@ -197,11 +197,10 @@ void phJoint3Dof::UpdateAxesAndTwist() {
     }
 
     const float sine = sqrtf(sineSq);
-    m_swingAxis = m_swingAxis * (1.0f / sine);
+    m_swingAxis = phDivide3(m_swingAxis, sine);
     m_swingAngle = atan2f(sine, phDot3(parentThird, childThird));
     m_twistAxis = parentThird + childThird;
-    const float sumSq = phDot3(m_twistAxis, m_twistAxis);
-    const float sumLength = sumSq == 0.0f ? 0.0f : sqrtf(sumSq);
+    const float sumLength = phLengthFromSquare(phDot3(m_twistAxis, m_twistAxis));
     m_twistAxisScale = sumLength;
     if (sumLength == 0.0f) {
         m_twistAxis = parentThird;

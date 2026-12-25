@@ -78,7 +78,7 @@ float phLines_Distance(const phVec4* pointA, const phVec4* directionA, const phV
         return -phDot3(normal, between);
     }
     if (crossSq > 0.0f) {
-        phVec4 normal = phScale3(cross, 1.0f / sqrtf(crossSq));
+        phVec4 normal = phDivide3(cross, sqrtf(crossSq));
         float distance = phDot3(normal, *pointA - *pointB);
         if (distance < 0.0f) {
             normal = phScale3(normal, -1.0f);
@@ -346,7 +346,7 @@ static bool AreOnSameSide(const float* a, const float* b) {
 static phVec4 ZeroPoint(const phVec4& start, const phVec4& end, float atStart, float atEnd) {
     const float difference = atEnd - atStart;
     if (fabsf(difference) > 1e-12f) {
-        return phScale3(start * atEnd - end * atStart, 1.0f / difference);
+        return phDivide3(phSubtractScaled(start * atEnd, end, atStart), difference);
     }
     return phScale3(end + start, 0.5f);
 }
@@ -475,7 +475,7 @@ int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* verti
         *outNormal = *center - *outOnPolygon;
         const float lengthSq = phDot3(*outNormal, *outNormal);
         if (lengthSq > kTinySq) {
-            *outNormal = phScale3(*outNormal, 1.0f / sqrtf(lengthSq));
+            *outNormal = phDivide3(*outNormal, sqrtf(lengthSq));
         } else {
             *outNormal = *normal;
         }
@@ -514,7 +514,7 @@ int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* verti
     float distance = 0.0f;
     if (distanceSq > kTinySq) {
         distance = sqrtf(distanceSq);
-        *outNormal = phScale3(*outNormal, 1.0f / distance);
+        *outNormal = phDivide3(*outNormal, distance);
     } else {
         *outNormal = *normal;
     }
@@ -780,7 +780,7 @@ int phEdge_TestCapsule(const phVec4* capsuleStart, const phVec4* capsuleEnd, con
     if (distanceSq > 0.0f) {
         const float vertexDistance = sqrtf(distanceSq);
         *outDepth = radius - vertexDistance;
-        *outNormal = phScale3(*outNormal, 1.0f / -vertexDistance);
+        *outNormal = phDivide3(*outNormal, -vertexDistance);
     } else {
         // The vertex lies on the axis: push along the edge.
         *outDepth = radius;
@@ -1166,7 +1166,7 @@ void phSegment_MakeCapsuleFrame(const phVec4* start, const phVec4* end, phMat44*
         return;
     }
     *outLength = sqrtf(*outLength);
-    along = phScale3(*outDelta, 1.0f / *outLength);
+    along = phDivide3(*outDelta, *outLength);
     // The part of the x axis that is perpendicular to the segment, or of the y axis if that is too short.
     if (fabsf(along.x) < 0.9f) {
         side.x = 1.0f - along.x * along.x;

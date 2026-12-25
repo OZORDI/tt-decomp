@@ -190,14 +190,14 @@ void phRope::Init(phInst* instance, phMat44* matrices, phMat44* lastMatrices, fl
     phVec4 axis = kZero;
     (&axis.x)[SmallestAxis(difference)] = 1.0f;
     phVec4 side = phNormalize3(phCross3(difference, axis));
-    edges[0].m_restLength = sqrtf(phDot3(difference, difference));
+    edges[0].m_restLength = phLengthFromSquare(phDot3(difference, difference));
     edges[0].m_restSide = side;
     for (index = edges[0].m_next; index != -1; index = edges[index].m_next) {
         phRopeEdge& edge = edges[index];
         difference = vertices[edge.m_vertex[1]].m_restPosition - vertices[edge.m_vertex[0]].m_restPosition;
         side = phNormalize3(phCross3(phCross3(difference, side), difference));
         edge.m_restSide = side;
-        edge.m_restLength = sqrtf(phDot3(difference, difference));
+        edge.m_restLength = phLengthFromSquare(phDot3(difference, difference));
     }
 
     // Each vertex gets half the mass of the edges around it.
@@ -309,7 +309,7 @@ void phRope::UpdateMatrices() {
         float length;
         if (lengthSq > kMinEdgeLengthSq) {
             length = sqrtf(lengthSq);
-            up = phScale3(up, 1.0f / -length);
+            up = phDivide3(up, -length);
         } else {
             rage_DebugLog("A rope edge has nearly zero length.");
             length = kMinEdgeLength;
@@ -560,8 +560,8 @@ void phRope::AddForce(const phVec4* force, const phVec4* position, int32_t edgeI
     phRopeVertex& second = m_pVertices[edge.m_vertex[1]];
     const phVec4 toFirst = *position - first.m_position;
     const phVec4 toSecond = *position - second.m_position;
-    const float distanceToFirst = sqrtf(phDot3(toFirst, toFirst));
-    const float distanceToSecond = sqrtf(phDot3(toSecond, toSecond));
+    const float distanceToFirst = phLengthFromSquare(phDot3(toFirst, toFirst));
+    const float distanceToSecond = phLengthFromSquare(phDot3(toSecond, toSecond));
     const float scale = 1.0f / (distanceToSecond + distanceToFirst);
     first.m_totalForce = first.m_totalForce + *force * (distanceToSecond * scale);
     second.m_totalForce = second.m_totalForce + *force * (distanceToFirst * scale);
