@@ -17,14 +17,9 @@
 #include "hud_internal.hpp"
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace hudTournament;
-
-namespace {
-
-enum { kSendNow = 0x40 };
-
-}  // namespace
 
 WatchList g_watchList;                      // @ 0x8262F5F8
 
@@ -175,10 +170,10 @@ void pongHUDLive::UpdateTournament() {
             tournament->m_matches[tournament->m_round * netRoundRobinData::kMaxMatchesPerRound + match];
         if (isWatching) {
             int32_t argument = wanted.m_players[player % PLAYER_COUNT];
-            PostGameMessage(msgNet::kRequestExternalSpectatorJoin, kSendNow, 1, &argument);
+            PostGameMessage(msgNet::kRequestExternalSpectatorJoin, kEventSendNow, 1, &argument);
         } else {
             int32_t argument = wanted.m_index;
-            PostGameMessage(msgNet::kRequestInternalSpectatorJoin, kSendNow, 1, &argument);
+            PostGameMessage(msgNet::kRequestInternalSpectatorJoin, kEventSendNow, 1, &argument);
         }
     } else if (page == 0) {
         int32_t value = 0;

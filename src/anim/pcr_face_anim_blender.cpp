@@ -19,6 +19,7 @@
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cstring>
 
@@ -72,7 +73,7 @@ void BlendBones(AnimFrame* target, const AnimFrame* source, float weight, const 
 }
 
 int PlayerTargets(int32_t playerIndex) {
-    return ((1u << (playerIndex & 0x3F)) & 0xFF) | 0x40;
+    return ((1u << (playerIndex & 0x3F)) & 0xFF) | kEventSendNow;
 }
 
 void FreeClips(const FaceClipMap& map) {
@@ -451,7 +452,7 @@ void pcrFaceAnimBlender::StartSwing(uint8_t swingFlags, uint32_t hitZone) {
     }
 
     if (ChooseFrom(choice.m_list)) {
-        PostGameMessage(choice.m_message, 0x80, 0, nullptr);
+        PostGameMessage(choice.m_message, kEventToEveryone, 0, nullptr);
     }
     ScheduleActive();
 }

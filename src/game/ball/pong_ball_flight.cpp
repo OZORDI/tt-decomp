@@ -17,6 +17,7 @@
 #include "game/data/gd_net_data.hpp"
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/table_dims.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -628,7 +629,7 @@ bool pongShot::Launch(float time, bool /*unused*/, bool keepsQueue, bool isHit) 
  * original takes the positive part of X twice, so 22 and 23 are never sent.
  */
 void pongShot::PostSpinMessage() const {
-    const int   flags = SlotMask(m_slot) | 0x40;
+    const int   flags = SlotMask(m_slot) | kEventSendNow;
     const float x = m_hit.m_spinAxis.x;
     const float y = m_hit.m_spinAxis.y;
     const float positiveX = x > 0.0f ? x : 0.0f;

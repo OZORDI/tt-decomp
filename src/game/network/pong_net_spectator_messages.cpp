@@ -20,6 +20,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 using pongnet::kSendReliable;
 using pongnet::PooledMessage;
@@ -298,7 +299,7 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
     auto* const logic = static_cast<gmLogicSpectator*>(m_pGameLogic);
     if (logic->m_pClient != nullptr) {
         const int32_t kind = logic->m_pClient->m_matchDataKind;
-        pongnet::PostEvent(msgNet::kSetSpectatorPlayerSides, pongnet::kEventSendNow);
+        pongnet::PostEvent(msgNet::kSetSpectatorPlayerSides, kEventSendNow);
         if (kind == kWithPlaces) {
             logic->ChooseServer();
         }

@@ -13,6 +13,7 @@
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 
 namespace {
@@ -53,7 +54,7 @@ void cutScenePlayer::Update() {
         m_pScene = nullptr;
         m_isPlaying = false;
         m_animatedPlayer = -1;
-        SendContextMessage(msgCS::kSceneEnd, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgCS::kSceneEnd, kEventSendNow, 0, 0);
         GetAmbientManager()->ShowAll(true, false);
     }
 }
@@ -165,7 +166,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kPlayCSMatchIntro) {
         const gdLevelData* const level = GetActiveLevel();
         if (level == nullptr || level->m_bIsUnlockable) {
-            SendContextMessage(msgCS::kSceneBypass, kMessageTargetsUi, 0, 0);
+            SendContextMessage(msgCS::kSceneBypass, kEventSendNow, 0, 0);
             return;
         }
     }
@@ -181,7 +182,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
         player->m_pScene = scene;
         ResetLastCharacterAnimation();
         player->m_pScene->Reset();
-        SendContextMessage(msgCS::kSceneStart, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgCS::kSceneStart, kEventSendNow, 0, 0);
         player->m_pScene->Play();
         player->m_isPlaying = true;
     }

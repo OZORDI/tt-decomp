@@ -31,6 +31,7 @@
 #include "rage/save_game.hpp"
 #include "rage/sys_param.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 extern gameLoop* g_pShell;                  // @ 0x825EAB30
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
@@ -262,10 +263,10 @@ void pongSaveFile::UpdateLoad() {
     m_slots[m_currentSlot].m_isKnown = true;
     if (!m_isSilent) {
         if (m_currentSlot == SLOT_SETTINGS) {
-            PostGameMessage(msgUI::kSettingsLoaded, 0x40, 0, nullptr);
+            PostGameMessage(msgUI::kSettingsLoaded, kEventSendNow, 0, nullptr);
         } else {
             int32_t user = m_currentSlot;
-            PostGameMessage(msgUI::kSaveGameLoaded, 0x80, 1, &user);
+            PostGameMessage(msgUI::kSaveGameLoaded, kEventToEveryone, 1, &user);
         }
     }
 }
@@ -277,7 +278,7 @@ void pongSaveFile::UpdateSave() {
         m_slots[m_currentSlot].m_isKnown = true;
         if (m_currentSlot == SLOT_SETTINGS) {
             HideStatus();
-            PostGameMessage(msgUI::kSettingsSaved, 0x40, 0, nullptr);
+            PostGameMessage(msgUI::kSettingsSaved, kEventSendNow, 0, nullptr);
         } else if (result == mcOperation::RESULT_ICON_SAVED) {
             TellSaved();
         } else {

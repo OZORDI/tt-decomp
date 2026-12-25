@@ -49,6 +49,7 @@
 #include "ui/hud_internal.hpp"
 #include "ui/hud_leaderboard.hpp"
 #include "ui/movies.hpp"
+#include "game/match/event_targets.hpp"
 
 extern pongStatsContext* g_pStatsContext;           // @ 0x8260662C
 extern void* g_pShotDataMgr;                        // @ 0x8271A314  camera shots and shot sets
@@ -80,12 +81,10 @@ const int kLoadedStream = 1;                        // stream the front end load
 const int kStartDelay = 30;                         // frames after the context got on top
 const int kSkippedFrames = 2;
 constexpr int kPageComplete = 4;                    // STATE_ACTION of the movie, a conclusion from the use
-constexpr int kTargetData = 0x80;
-constexpr int kTargetGame = 0x40;
 
 /** Message targets for one player and the game. */
 int PlayerTargets(int slot) {
-    return static_cast<uint8_t>(1u << slot) | kTargetGame;
+    return static_cast<uint8_t>(1u << slot) | kEventSendNow;
 }
 
 /** Player that a message is about. */
@@ -465,7 +464,7 @@ void pongFrontendContext::OnUpdate() {
 
 void pongFrontendContext::PageChanged(int32_t page) {
     if (page == FE_MAIN) {
-        PostGameMessage(msgUI::kEnterMainMenu, kTargetData, 0, nullptr);
+        PostGameMessage(msgUI::kEnterMainMenu, kEventToEveryone, 0, nullptr);
     }
     UpdatePlayersShown(false);
 
@@ -654,7 +653,7 @@ void pongFrontendContext::StartMatch() {
     if (!g_pGameData->IsOnlineMatch()) {
         g_pGameData->m_gameType = isTraining ? gdGameData::GAME_EXHIBITION_ONE_PLAYER : gameType;
         int32_t argument = isTraining ? 1 : 0;
-        PostGameMessage(msgGame::kSetGameLogicType, kTargetGame, 1, &argument);
+        PostGameMessage(msgGame::kSetGameLogicType, kEventSendNow, 1, &argument);
     }
 
     // For the message at the end. A tournament that goes on and a match online do not count.
@@ -669,7 +668,7 @@ void pongFrontendContext::StartMatch() {
     m_bStartRequested = true;
     m_pHud->m_bDrawsScene[g_phFrameIndex] = false;
     StartTransition();
-    PostGameMessagef(msgUI::kCharactersSelected, kTargetData, "ii", character, opponent);
+    PostGameMessagef(msgUI::kCharactersSelected, kEventToEveryone, "ii", character, opponent);
 }
 
 void pongFrontendContext::SetUpOfflineMatch(int32_t& character, int32_t& opponent) {

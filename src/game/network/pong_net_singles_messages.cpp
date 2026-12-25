@@ -19,6 +19,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 
@@ -445,7 +446,7 @@ void SinglesNetworkClient::UsePendingEmote() {
     if (m_spectators.m_count != 0) {
         SendReplayScore(*m_pPendingEmote);
     }
-    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEventSendNow);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, kEventSendNow);
     m_pPendingEmote->ReturnToPool();
     m_pPendingEmote = nullptr;
 }
@@ -505,7 +506,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
             pongnet::RemoveOneSpectator();
         }
     } else if (m_pGameLogic != nullptr) {
-        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, pongnet::kEventToEveryone);
+        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, kEventToEveryone);
         ResetPeerConnection(false, true, true);
     }
 }

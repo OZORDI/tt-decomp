@@ -23,6 +23,7 @@
 #include "../player/pong_player.hpp"
 #include "../pong_controls.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/match/event_targets.hpp"
 
 extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
@@ -33,8 +34,6 @@ extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and h
 
 namespace {
 
-const int kMessageTargetsUi = 0x40;
-const int kMessageTargetsStats = 0x80;
 
 // xmlNodeStructHitZone
 enum HitZone {
@@ -207,7 +206,7 @@ float GetFocus(const pongPlayer& player) {
 
 /** To the user interface; one bit says for which player. */
 void PostUpdate(int messageId, int player) {
-    PostGameMessage(messageId, kMessageTargetsUi | (player == 0 ? 1 : 2), 0, nullptr);
+    PostGameMessage(messageId, kEventSendNow | (player == 0 ? 1 : 2), 0, nullptr);
 }
 
 }  // namespace
@@ -406,7 +405,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
                 group->Reset();
             }
             m_sessions[controller]->Reset();
-            PostGameMessage(msgUI::kStatsChanged, kMessageTargetsStats, 1, &controller);
+            PostGameMessage(msgUI::kStatsChanged, kEventToEveryone, 1, &controller);
         }
         break;
     }
@@ -780,7 +779,7 @@ void gdStatsMgr::OnGameWon(int player) {
         m_players[lead > 0 ? 1 : 0].m_pMatch->GetValue(gdStatsMatch::VALUE_GAME_DEFICIT)
             ->ApplyInt(Abs(lead), gdStatValue::OP_MAX);
     }
-    PostGameMessage(msgUI::kStatsGameUpdated, kMessageTargetsUi, 0, nullptr);
+    PostGameMessage(msgUI::kStatsGameUpdated, kEventSendNow, 0, nullptr);
 }
 
 /** gdStatsMgr::OnMatchWon @ 0x821E4E68 | size: 0x5C0 */
@@ -836,7 +835,7 @@ void gdStatsMgr::OnMatchWon(int player) {
             }
         }
     }
-    PostGameMessage(msgUI::kStatsMatchUpdated, kMessageTargetsUi, 0, nullptr);
+    PostGameMessage(msgUI::kStatsMatchUpdated, kEventSendNow, 0, nullptr);
 }
 
 /** gdStatsMgr::OnTourneyWon @ 0x821E5428 | size: 0x2C8 */
@@ -867,7 +866,7 @@ void gdStatsMgr::OnTourneyWon(int) {
             GetValue(controller, GROUP_ONLINE_GENERAL, gdStatsOnlineGeneral::VALUE_TOURNAMENTS_WON)->Increment();
         }
     }
-    PostGameMessage(msgUI::kStatsCircuitUpdated, kMessageTargetsUi, 0, nullptr);
+    PostGameMessage(msgUI::kStatsCircuitUpdated, kEventSendNow, 0, nullptr);
 }
 
 /** gdStatsMgr::UpdateFavorite @ 0x821E7458 | size: 0xF0 */

@@ -18,6 +18,7 @@
 #include "rage/audio/aud_bank.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/game_loop_types.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
@@ -89,8 +90,6 @@ constexpr CrowdCueInfo kCrowdCueInfos[kNumCrowdReactions] = {
     {"FAN_FEMALE", 3, 0, true, 0x28, {0.4f, 0.5f, 0.0f}},
 };
 
-constexpr int kMessageTargets = 0x80;
-constexpr int kCompoundTargets = 0x40;
 constexpr float kCrowdMinimumDistance = 150.0f;
 constexpr float kCrowdMaximumDistance = 151.0f;
 constexpr int32_t kNumChantVariations = 2;
@@ -117,7 +116,7 @@ int32_t GetOther(int32_t player) {
 
 /** The bystanders stop what they are doing. */
 void StopMovements() {
-    PostGameMessage(msgCrowd::kAnimStop, kMessageTargets, 0, nullptr);
+    PostGameMessage(msgCrowd::kAnimStop, kEventToEveryone, 0, nullptr);
 }
 
 bool HaveCharactersBeenLoaded() {
@@ -955,7 +954,7 @@ bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool usesLow
     pFront->Play();
     pSurround->Play();
     if (movements != 0) {
-        PostGameMessagef(msgCrowd::kCompound, kCompoundTargets, "ifff", movements, weight0, weight1, weight2);
+        PostGameMessagef(msgCrowd::kCompound, kEventSendNow, "ifff", movements, weight0, weight1, weight2);
     } else {
         StopMovements();
     }

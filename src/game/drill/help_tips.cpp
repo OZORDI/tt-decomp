@@ -19,6 +19,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 sysParam PARAM_nohelptips("nohelptips");                        // @ 0x825CA1A0
 sysParam PARAM_multiplayerhelptips("multiplayerhelptips");      // @ 0x825CA1B4
@@ -211,7 +212,7 @@ bool pongHelpTipMgr::Show(int player, int dialogId) {
 
 /** pongHelpTipMgr::OnClosed @ 0x82117420 | size: 0x70 */
 void pongHelpTipMgr::OnClosed() {
-    PostGameMessage(msgUI::kHelpTipDismissed, 0x80, 0, nullptr);
+    PostGameMessage(msgUI::kHelpTipDismissed, kEventToEveryone, 0, nullptr);
     if (g_pDialogManager->m_answer == 2) {
         // The gamer wants no more of them.
         Retract(g_pDialogManager->m_controller);

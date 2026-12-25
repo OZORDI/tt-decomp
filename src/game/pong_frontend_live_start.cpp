@@ -16,6 +16,7 @@
 #include "network/pong_net_tuning.hpp"
 #include "rage/network/rl_gamer.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
@@ -238,7 +239,7 @@ void pongFrontendLive::UpdateJoining() {
                 g_pLiveManager->GetMatchProperties(&properties);
                 ApplyProperties(properties, isProxy);
                 if (session == kSpectatorSession) {
-                    PostGameMessage(msgNet::kSignalExternalSpectatorSessionJoin, kTargetGame, 0, nullptr);
+                    PostGameMessage(msgNet::kSignalExternalSpectatorSessionJoin, kEventSendNow, 0, nullptr);
                 }
             }
         } else if (isOpen && hasTournament && hasMatch) {

@@ -11,6 +11,7 @@
 
 #include "game/match/pong_context.hpp"
 #include "platform/host_address.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" {
 extern uint32_t g_messageSinkCount;         // @ 0x825F3864  number of listeners
@@ -21,8 +22,6 @@ extern uint8_t  g_messageSinkTargets[64];   // @ 0x825F3A68  same bits as pongGa
 
 namespace {
 
-constexpr int kSendNow = 0x40;       // target bit: do not queue
-constexpr int kEveryone = 0x80;      // target bit, also a listener flag: ignore the player bits
 constexpr int kPlayerBits = 0x1F;
 constexpr int kGroupShift = 11;
 constexpr int kQueueWords = 1024;
@@ -44,8 +43,8 @@ void DispatchGameEvent(const pongGameEvent& event) {
             continue;
         }
         const uint8_t flags = g_messageSinkTargets[i];
-        if ((event.m_targets & kEveryone) != 0 || ((flags | event.m_targets) & kPlayerBits) != 0 ||
-            (flags & kEveryone) != 0) {
+        if ((event.m_targets & kEventToEveryone) != 0 || ((flags | event.m_targets) & kPlayerBits) != 0 ||
+            (flags & kEventToEveryone) != 0) {
             static_cast<pongMessageSink*>(g_messageSinks[i])
                 ->Process(reinterpret_cast<const pongMessage*>(&event));
         }
@@ -54,7 +53,7 @@ void DispatchGameEvent(const pongGameEvent& event) {
 
 /** Shared end of the two posting functions. `event` is complete. */
 void SendOrQueue(const pongGameEvent& event) {
-    if ((event.m_targets & kSendNow) != 0) {
+    if ((event.m_targets & kEventSendNow) != 0) {
         DispatchGameEvent(event);
         return;
     }

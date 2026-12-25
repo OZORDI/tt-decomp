@@ -24,6 +24,7 @@
 #include "game/screen_transition.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchScore
 extern sysParam g_forceSpectator;  // @ 0x825D1768
@@ -41,7 +42,6 @@ const float kSortKey = 4.0f;            // @ 0x825C90BC, a writable global in th
 const int kDefaultBrightness = 5;
 const float kBrightnessStep = 0.1f;
 
-const int kMessageTargets = 0x40;
 
 /** The movie's "playerSelection". */
 enum Selection { SELECTION_NONE = -1, SELECTION_RESUME = 0, SELECTION_QUIT = 1 };
@@ -202,7 +202,7 @@ void hudPause::UpdateSelection(rage::swfCONTEXT* movie) {
         if (selection == SELECTION_QUIT) {
             g_pGameData->m_quitReason = g_pGameData->IsOnlineMatch() ? 4 : 1;
             PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
-                            kMessageTargets, 0, nullptr);
+                            kEventSendNow, 0, nullptr);
             g_pGameData->m_bQuitRequested = true;
         }
         if (m_bCoverWithTransition) {

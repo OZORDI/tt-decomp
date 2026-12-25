@@ -15,6 +15,7 @@
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_net_singles_client.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" {
 extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
@@ -542,7 +543,7 @@ template <class Block>
 void SinglesNetworkClient::AnswerDataRequest(const Block& block) {
     m_dataRequests.m_block.Clear();
     m_dataRequests.m_block.Append(block);
-    pongnet::PostEvent(msgNet::kSendQueryResponse, pongnet::kEventSendNow);
+    pongnet::PostEvent(msgNet::kSendQueryResponse, kEventSendNow);
 }
 
 /** SinglesNetworkClient::OnDataEvent @ 0x82393B58 | size: 0x2F0 */

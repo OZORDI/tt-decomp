@@ -19,6 +19,7 @@
 #include "network/pong_net_singles_client.hpp"
 #include "rage/network/rl_voice.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace frontendLive;
 
@@ -311,7 +312,7 @@ void pongFrontendLive::ShowWatchedTournament() {
     } else if (WantsToWatch() && isValid) {
         int32_t player = m_rows.m_rows[selection].m_pPlayer->m_sessionPlayer;
         rage_DebugLog("Spectator selected to follow %d", player);
-        PostGameMessage(msgNet::kSetSpectatorToFollow, kTargetGame, 1, &player);
+        PostGameMessage(msgNet::kSetSpectatorToFollow, kEventSendNow, 1, &player);
         EnterLimbo(LOBBY_STARTING);
         GoToPage(FE_LIMBO);
         g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");

@@ -26,6 +26,7 @@
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
@@ -1113,7 +1114,6 @@ void audMsgSink::ReactToPoint() {
 
 /** Part of audMsgSink::Update: sounds that start by themselves. */
 void audMsgSink::UpdateTimers() {
-    constexpr int kBoredomTargets = 0x40;
 
     pongAudioManager& manager = GetManager();
     const pongAudioTuning& tuning = *g_pAudioTuning;
@@ -1134,7 +1134,7 @@ void audMsgSink::UpdateTimers() {
 
     if (g_gameLogicType == 0 && !g_pGameData->IsOnlineMatch() &&
         m_quietTime >= tuning.m_boredomCalloutTimer) {
-        PostGameMessage(msgAudio::kBoredomCallout, kBoredomTargets, 0, nullptr);
+        PostGameMessage(msgAudio::kBoredomCallout, kEventSendNow, 0, nullptr);
         m_quietTime = 0.0f;
     }
     if (HasPassed(m_noiseDelay, g_cm_frameTime)) {
