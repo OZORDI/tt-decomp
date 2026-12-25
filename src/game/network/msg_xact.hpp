@@ -67,7 +67,9 @@ struct GuestPtr {
 
 // What a function expects for a value that comes out of a file or of guest memory.
 template <typename T> T  PlainArgument(T value) { return value; }
+#if !TT_PLATFORM_XBOX360 && !defined(__BIG_ENDIAN__)  // there BigEndian<T> is T itself
 template <typename T> T  PlainArgument(BigEndian<T> value) { return value; }
+#endif
 template <typename T> T* PlainArgument(GuestPtr<T> value) { return value; }
 
 // Calls the virtual function stored `slotOffset` bytes into the vtable of
