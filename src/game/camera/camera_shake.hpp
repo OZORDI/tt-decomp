@@ -15,7 +15,7 @@ struct cameraShakeLayer {
     /** Expanded inline in the original. */
     void Restart() {
         m_time = 0.0f;
-        m_unk70 = false;
+        m_reservedFlag = false;
         m_rotationPhase = {};
         m_translationPhase = {};
     }
@@ -31,7 +31,7 @@ struct cameraShakeLayer {
     bool         m_isEnabled = false;                     // +0x68
     bool         m_isContinuous = false;                  // +0x69
     float        m_time = 0.0f;                           // +0x6C
-    bool         m_unk70 = false;                         // +0x70  cleared at the end; nothing here reads it
+    bool         m_reservedFlag = false;                  // +0x70  only cleared, purpose unknown
     rage::cmVec4 m_rotationPhase = {};                    // +0x80
     rage::cmVec4 m_translationPhase = {};                 // +0x90
 };

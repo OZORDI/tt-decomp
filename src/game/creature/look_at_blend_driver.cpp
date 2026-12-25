@@ -12,6 +12,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -86,7 +87,7 @@ bool CalcTriangleWeights(float* weightA, float* weightB, float* weightC, const L
         const phVec4 area = phCross3(corners[i] - center, corners[(i + 1) % 3] - center);
         float& weight = weights[(i + 2) % 3];
         if (phDot3(area, normal) > 0.0f) {
-            weight = std::sqrt(phDot3(area, area));
+            weight = rage::RefinedLength(phDot3(area, area));
             sum += weight;
         } else {
             weight = 0.0f;

@@ -395,8 +395,8 @@ void CopyRow(phLimitRow* out, const phLimitRow& row) {
     out->m_size = row.m_size;
     out->m_pObject[0] = row.m_pObject[0];
     out->m_pObject[1] = row.m_pObject[1];
-    out->m_unk30[0] = row.m_unk30[0];
-    out->m_unk30[1] = row.m_unk30[1];
+    out->m_reservedVectors[0] = row.m_reservedVectors[0];
+    out->m_reservedVectors[1] = row.m_reservedVectors[1];
     out->m_response = row.m_response;
     out->m_invResponse = row.m_invResponse;
     out->m_dof = row.m_dof;

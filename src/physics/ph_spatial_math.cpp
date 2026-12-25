@@ -471,6 +471,9 @@ void phMat44_InvertOrthonormalInPlace(phMat44* matrix) {
     matrix->row[0] = {m.row[0].x, m.row[1].x, m.row[2].x, m.row[3].x};
     matrix->row[1] = {m.row[0].y, m.row[1].y, m.row[2].y, m.row[3].y};
     matrix->row[2] = {m.row[0].z, m.row[1].z, m.row[2].z, m.row[3].z};
-    matrix->row[3] = {0.0f - phDot3(m.row[0], m.row[3]), 0.0f - phDot3(m.row[1], m.row[3]),
-                      0.0f - phDot3(m.row[2], m.row[3]), 0.0f - m.row[3].w};
+    const phVec4& position = m.row[3];
+    const auto along = [&](const phVec4& axis) {  // scalar code, unlike phDot3
+        return fmaf(position.z, axis.z, fmaf(position.x, axis.x, position.y * axis.y));
+    };
+    matrix->row[3] = {0.0f - along(m.row[0]), 0.0f - along(m.row[1]), 0.0f - along(m.row[2]), 0.0f - position.w};
 }

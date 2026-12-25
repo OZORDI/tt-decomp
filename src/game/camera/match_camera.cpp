@@ -287,7 +287,7 @@ void CMtoCSAdapter::Reset() {
     m_trackingCentroid = {};
     m_isSideNegZ = false;
     m_isLineParityNegX = false;
-    m_unk142 = false;
+    m_reservedAfterParity = false;
     m_endPositions[0] = {};
     m_endPositions[1] = {};
     m_rootHeights[0] = 1.0f;
