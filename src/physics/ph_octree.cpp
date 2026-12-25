@@ -5,6 +5,8 @@
 
 #include "ph_polytree.hpp"
 
+static phPolytreeArray<phOctree> s_unusedArray;    // @ 0x8261A750
+
 /** @ 0x82297128 | size: 0x7C. False if a number is not comparable. */
 bool phBox_ContainsPoint(const float* point, const float* boxMin, const float* boxMax) {
     for (int axis = 0; axis < 3; axis++) {

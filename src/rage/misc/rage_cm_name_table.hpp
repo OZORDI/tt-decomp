@@ -4,7 +4,6 @@
  */
 #pragma once
 
-#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 
@@ -18,7 +17,7 @@ namespace rage {
  */
 uint32_t cmHashName(const char* pName, uint32_t unused);  // @ 0x82165388
 
-/** For bsearch: a hash against an entry of a name table, which begins with its hash. @ 0x82427E28 | size: 0x28 */
+/** For bsearch and qsort: a hash against an entry of a name table, which begins with its hash. @ 0x82427E28 | size: 0x28 */
 inline int cmCompareHashes(const void* pKey, const void* pEntry) {
     const uint32_t key = *static_cast<const uint32_t*>(pKey);
     const uint32_t hash = *static_cast<const uint32_t*>(pEntry);
@@ -68,8 +67,9 @@ public:
 
     void Sort() {
         if (!m_isSorted) {
-            std::sort(m_entries.begin(), m_entries.end(),
-                      [](const Entry& a, const Entry& b) { return a.m_hash < b.m_hash; });
+            if (m_entries.GetCount() > 0) {
+                std::qsort(m_entries.begin(), m_entries.GetCount(), sizeof(Entry), cmCompareHashes);
+            }
             m_isSorted = true;
         }
     }

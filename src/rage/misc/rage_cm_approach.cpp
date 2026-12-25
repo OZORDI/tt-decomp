@@ -30,7 +30,7 @@ static bool StepLinear(float* pCurrent, float target, float rate, float timeStep
         *pCurrent = target;
         return true;
     }
-    *pCurrent += (target - *pCurrent) * (step / distance);
+    *pCurrent = std::fma(target - *pCurrent, step / distance, *pCurrent);
     return *pCurrent == target;
 }
 
@@ -42,7 +42,7 @@ static bool StepLinear(cmVec4* pCurrent, const cmVec4& target, float rate, float
         *pCurrent = target;
         return true;
     }
-    *pCurrent = *pCurrent + (target - *pCurrent) * (step / distance);
+    *pCurrent = cmMulAdd(*pCurrent, target - *pCurrent, step / distance);
     return IsSamePlace(*pCurrent, target);
 }
 
@@ -71,7 +71,7 @@ static bool StepPower(cmVec4* pCurrent, const cmVec4& target, float rate, float 
         *pCurrent = target;
         return true;
     }
-    *pCurrent = *pCurrent + (target - *pCurrent) * (step / distance);
+    *pCurrent = cmMulAdd(*pCurrent, target - *pCurrent, step / distance);
     return IsSamePlace(*pCurrent, target);
 }
 
@@ -94,12 +94,12 @@ void cmApproachOperator::Update() {
         const float target = m_aPorts[1].GetFloat();
         const float rate = m_aPorts[2].GetFloat();
         if (current < target) {
-            current += rate * timeStep;
+            current = std::fma(rate, timeStep, current);
             if (current > target) {
                 current = target;
             }
         } else if (current > target) {
-            current -= rate * timeStep;
+            current = std::fma(-rate, timeStep, current);
             if (current < target) {
                 current = target;
             }
@@ -121,11 +121,15 @@ void cmApproachOperator::RegisterPorts() {
 void cmPowerApproach::Update() {
     const float timeStep = cmGetTimeStep();
     if (m_pState->m_dim == CM_DIM_VECTOR) {
+        cmVec4 current = m_pState->m_vector;
         const cmVec4 target = m_aPorts[1].GetVector();
-        StepPower(&m_pState->m_vector, target, m_aPorts[2].GetFloat(), timeStep);
+        StepPower(&current, target, m_aPorts[2].GetFloat(), timeStep);
+        m_pState->m_vector = current;
     } else if (m_pState->m_dim == CM_DIM_FLOAT) {
+        float current = m_pState->m_float;
         const float target = m_aPorts[1].GetFloat();
-        StepPower(&m_pState->m_float, target, m_aPorts[2].GetFloat(), timeStep);
+        StepPower(&current, target, m_aPorts[2].GetFloat(), timeStep);
+        m_pState->m_float = current;
     }
 }
 
@@ -238,7 +242,7 @@ void cmApproach2::EvaluateVector(cmVec4* pOut) {
     if (!m_isAngle) {
         const cmVec4 target = m_aPorts[1].GetVector();
         const cmVec4 start = m_pStartValue->m_vector;
-        *pOut = start + (target - start) * GetEasedTime();
+        *pOut = cmMulAdd(start, target - start, GetEasedTime());
     }
 }
 
@@ -260,7 +264,7 @@ void cmApproach2::EvaluateFloat(float* pOut) {
             target += kTwoPi;
         }
     }
-    *pOut = start + (target - start) * t;
+    *pOut = std::fma(target - start, t, start);
 }
 
 /** cmApproach2::Start @ 0x822793C8 | size: 0x50 */

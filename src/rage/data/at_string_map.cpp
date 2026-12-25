@@ -47,9 +47,10 @@ void atStringMap::Init(int bucketCount) {
     m_ppBuckets = nullptr;
 }
 
+// Expanded inline in the original, which does not run the destructor here as it does for the nodes of a pool.
 void atStringMap::DestroyNode(Node* node) {
     rage_free(node->m_pKey);
-    delete node;
+    ::operator delete(node);
 }
 
 /** atStringMap::Clear @ 0x82176878 | size: 0x1FC */
@@ -241,10 +242,7 @@ void atStringMap::Rehash(int bucketCount) {
 atListedStringMap* atListedStringMap::Create(int bucketCount, int /*poolSize*/, int /*maxKeyLength*/,
                                              bool usesCurrentHeap) {
     AlternateAllocatorScope alternateAllocator(!usesCurrentHeap);
-    auto* const map = new atListedStringMap;
-    map->m_usesCurrentHeap = usesCurrentHeap;
-    map->Init(bucketCount);
-    return map;
+    return new atListedStringMap(bucketCount, usesCurrentHeap);
 }
 
 /** atListedStringMap::Destroy @ 0x820C88D8 | size: 0x80 (was rage_88D8) */

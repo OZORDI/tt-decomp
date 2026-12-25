@@ -41,8 +41,8 @@ public:
 
     /** Adds XML and RBF. */
     void RegisterFileTypes();                                       // @ 0x8234B618
-    /** Forgets everything and deletes the structures. */
-    void Shutdown();                                                // @ 0x8234B510
+    /** Deletes the structures. */
+    ~parManager();                                                  // @ 0x8234B510
 
     parTree* LoadTree(fiStreamBuf* stream);                         // @ 0x8234B968
     bool SaveTree(fiStreamBuf* stream, const parTree* tree, FileType type);     // @ 0x8234BA20
@@ -57,7 +57,7 @@ public:
     // The copies of the functions of atMap: Clear, Insert, Rehash
     atMap<int32_t, Input> m_inputs;                     // +0x00  0x8234BC30, 0x8234BD18, 0x8234C320
     atMap<int32_t, Output> m_outputs;                   // +0x08  0x8234BE88, 0x8234BF70, 0x8234C440
-    /** The structures are found through the variables that they are in, which Shutdown sets to null. */
+    /** The structures are found through the variables that they are in, which the destructor sets to null. */
     atMap<const char*, parStructure**> m_structures;    // +0x10  Iterator::Next is 0x8234C2B8
 
 private:

@@ -258,7 +258,7 @@ bool SpectatorNetworkClient::OnReplayMessage(int32_t type, int connection, netBi
 
 void SpectatorNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
     if (pongnet::IsLoopInState8(false)) {
-        pongnet::RefuseDataRequest(connection);
+        pongnet::RefuseDataRequest(*this, connection);
         return;
     }
     const PooledMessage<DataRequestMessage> message;

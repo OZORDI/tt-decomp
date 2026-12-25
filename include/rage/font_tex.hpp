@@ -59,8 +59,8 @@ struct txtFontTex {
     bool Load(const char* name);
     /** Frees what the font has loaded. @ 0x82409F08 */
     void Shutdown();
-    /** Frees everything and makes it an empty font with a name. @ 0x82409578 */
-    void Reset(const char* name);
+    /** Frees everything and makes it an empty font with the name "default", whatever is given. @ 0x82409578 */
+    void Reset(int32_t unused, const char* name);
 
 private:
     void FreeTextures();
