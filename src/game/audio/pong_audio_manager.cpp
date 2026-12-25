@@ -256,7 +256,7 @@ void pongAudioManager::LoadMatchBanks() {
         ppCharacters[GetAudioMatch()->m_players[0].m_character]->m_pAudio, ppCharacters[GetAudioMatch()->m_players[1].m_character]->m_pAudio};
     const gdLevelData* const pLevel = GetAudioLevel();
     char aLevelName[kBankNameSize];
-    snprintf(aLevelName, sizeof(aLevelName), "%s", pLevel->m_pName);
+    snprintf(aLevelName, sizeof(aLevelName), "%s", pLevel->m_pLevelName);
 
     snprintf(m_stageBankName, sizeof(m_stageBankName), "%s", pLevel->m_pBallBankName);
     m_pStageBank = LoadAddedBank(m_stageBankName, kStageStreamBuffer);

@@ -479,7 +479,8 @@ int PongNetGameModeCoordinator::OnRequestData(int connection, datBitBuffer& buff
 }
 
 /** PongNetGameModeCoordinator::OnMessage @ 0x8239ECA8 | size: 0x964 */
-int PongNetGameModeCoordinator::OnMessage(const rage::rlPeerDescriptor* /*from*/, int connection, datBitBuffer& buffer) {
+int PongNetGameModeCoordinator::OnMessage(const rage::rlPeerDescriptor* /*from*/, int connection,
+                                          datBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     if (OnLobbyMessage(type, buffer) || OnTimeMessage(type, connection, buffer)) {
         return kHandled;

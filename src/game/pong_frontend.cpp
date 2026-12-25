@@ -254,14 +254,9 @@ void pongFrontendContext::Load() {
     }
     rage_DebugLog("Front end loaded");
 
-    LoadSettings();
-    m_pLive = new pongFrontendLive;
-}
-
-void pongFrontendContext::LoadSettings() {
     static const char kFileName[] = "settings.xml";
-
-    m_settingsTree.AddNodeType("Settings", CreateSettings);
+    const frontendData nodeType{};  // only for the name of its type
+    m_settingsTree.AddNodeType(nodeType.GetTypeName(), CreateSettings);
     rage_DebugLog("Loading frontend settings...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/frontend");
     m_settingsTree.Load(kFileName, 0, 1);
@@ -276,6 +271,7 @@ void pongFrontendContext::LoadSettings() {
         }
     }
     rage_DebugLog("Frontend settings load done...");
+    m_pLive = new pongFrontendLive;
 }
 
 /** pongFrontendContext::Restart @ 0x8230D770 | size: 0x1E8 */
@@ -555,7 +551,7 @@ void pongFrontendContext::UpdateMovie() {
     } else if (level >= g_pLevelDataManager->m_selectableCount) {
         g_pMovieMgr->Play(MOVIE_RANDOM_LEVEL, true, false, 0.0f);
     } else {
-        const char* const name = g_pLevelDataManager->GetLevel(level)->m_pName;
+        const char* const name = g_pLevelDataManager->GetLevel(level)->m_pLevelName;
         const bool isLocked = g_pUnlockMgr->IsLockedForAll(GROUP_LEVELS, name);
         g_pMovieMgr->Play(name, true, isLocked ? m_pSettings->m_lockedLevelBlur : 0.0f);
     }
@@ -759,7 +755,7 @@ void pongFrontendContext::SetUpTournament(bool isContinued) {
                                 ladder->m_currentMatch);
 
     const int32_t level = ladder->m_matches[ladder->m_currentMatch].m_level;
-    rage_DebugLog("picking level for first tourney match: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName,
+    rage_DebugLog("picking level for first tourney match: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pLevelName,
                   level);
     g_pGameData->m_level = level;
 }

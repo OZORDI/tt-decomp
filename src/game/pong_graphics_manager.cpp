@@ -95,7 +95,7 @@ pongGraphicsManager::pongGraphicsManager() {
     g_pMotionBlur->Init();
     static_cast<pongShadowMap*>(g_pShadowMap)->Init();
     g_ballTrailShader.Init();
-    m_shaderTimeVar = grcEffect::LookupGlobalVar("globalShaderTime", true);
+    m_globalShaderTimeVar = grcEffect::LookupGlobalVar("globalShaderTime", true);
     m_groundFogVar = grcEffect::LookupGlobalVar("GroundFog", true);
 
     if (PARAM_cpuskin.IsSet()) {

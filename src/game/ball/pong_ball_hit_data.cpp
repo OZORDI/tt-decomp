@@ -11,7 +11,10 @@
 #include "rage/data/serialized_fields.hpp"
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_network_io.hpp"
+#include "game/player/pong_player_internal.hpp"
+#include "game/table_dims.hpp"
 #include "pong_ball.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -24,7 +27,7 @@ extern uint8_t g_pongBallHitDataIsServe;  // @ 0x8260648D  receives IsServe whil
 extern void* g_pActiveCamera;        // @ 0x8271A32C
 extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
 
-extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
+float SafeAcos(float x);                 // @ 0x8227DD20
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
 
@@ -33,12 +36,8 @@ namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C
 }
 
-/** pongBallHitData::Construct @ 0x821D5E70 | size: 0x100 */
-pongBallHitData* pongBallHitData::Construct() {
-    constexpr uint32_t kVtable = 0x8203E59C;
-
-    m_pVtable = kVtable;
-    std::memset(m_reservedAfterVtable, 0, sizeof(m_reservedAfterVtable));
+/** pongBallHitData::pongBallHitData @ 0x821D5E70 | size: 0x100 */
+pongBallHitData::pongBallHitData() {
     new (&m_quality) netBallHitData();  // +0x10 to +0xC8 are what is sent over the network
 
     m_swingState = 0;
@@ -62,12 +61,12 @@ pongBallHitData* pongBallHitData::Construct() {
     m_finalSpeed = 0.0f;
     m_pacedSpeed = 0.0f;
     m_isNetHit = 0;
-    return this;
 }
 
-/** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 */
-pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
-    std::memcpy(m_reservedAfterVtable, other.m_reservedAfterVtable, sizeof(m_reservedAfterVtable));
+inline void pongBallHitData::CopyMembers(const pongBallHitData& other) {
+    m_pParent = other.m_pParent;
+    m_pNextSibling = other.m_pNextSibling;
+    m_pFirstChild = other.m_pFirstChild;
     SentData() = other.SentData();
     m_swingState       = other.m_swingState;
     m_isLocked         = other.m_isLocked;
@@ -97,7 +96,17 @@ pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     m_finalSpeed = other.m_finalSpeed;
     m_pacedSpeed = other.m_pacedSpeed;
     m_isNetHit = other.m_isNetHit;
-    return this;
+}
+
+/** pongBallHitData::operator= @ 0x821D3FC8 | size: 0x144 */
+pongBallHitData& pongBallHitData::operator=(const pongBallHitData& other) {
+    CopyMembers(other);
+    return *this;
+}
+
+/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 */
+pongBallHitData::pongBallHitData(const pongBallHitData& other) : xmlDataNode() {
+    CopyMembers(other);
 }
 
 /** Equality of two pairs of vectors. @ 0x821D4F80 | size: 0x90 */
@@ -127,11 +136,6 @@ bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* s
         && isEqual(second->m_serveHitVelocity, first->m_serveHitVelocity) && isEqual(second->m_serveHitAngularVelocity, first->m_serveHitAngularVelocity)
         && second->m_rallyCount == first->m_rallyCount && second->m_servesThisGame == first->m_servesThisGame
         && second->m_gameCount == first->m_gameCount && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
-}
-
-/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 */
-pongBallHitData::pongBallHitData(const pongBallHitData& other) {
-    memcpy(this, &other, sizeof(*this));
 }
 
 /** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 */
@@ -186,17 +190,17 @@ void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
     vector->w *= scale;
 }
 
-/** pongBallHitData::GetSpinDirection @ 0x821D5998 | size: 0x140. Equal strengths count as Y. */
-pongBallHitData::SpinDirection pongBallHitData::GetSpinDirection() const {
+/** pongBallHitData::GetSpinType @ 0x821D5998 | size: 0x140. Equal strengths count as Y. */
+pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
     const float x = m_spinAxis.x;
     const float y = m_spinAxis.y;
     const bool hasX = std::fabs(x) > 0.0f;
     const bool hasY = std::fabs(y) > 0.0f;
     if (hasX && (!hasY || std::fabs(x) > std::fabs(y)))
-        return x > 0.0f ? SPIN_POSITIVE_X : SPIN_NEGATIVE_X;
+        return x > 0.0f ? SPIN_BACK : SPIN_TOP;
     if (hasY)
-        return y > 0.0f ? SPIN_POSITIVE_Y : SPIN_NEGATIVE_Y;
-    return SPIN_NEGATIVE_X;
+        return y > 0.0f ? SPIN_LEFT : SPIN_RIGHT;
+    return SPIN_TOP;
 }
 
 /** pongBallHitData::Get5938 @ 0x821D5938 | size: 0x5C */
@@ -217,7 +221,7 @@ float pongBallHitData::Get5938() const {
 void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                          bool alongShot) {
     const float speed = g_pCharDataMgr->m_pLimits->GetRevolutions(
-        shot->GetSpinDirection(), shot->m_swingType, (shot->m_flags & kFlagServe) != 0) * kTwoPi;
+        shot->GetSpinType(), shot->m_swingType, (shot->m_flags & kFlagServe) != 0) * kTwoPi;
     outVelocity->x = spinAxis->x * speed;
     outVelocity->y = spinAxis->y * speed;
     outVelocity->z = spinAxis->z * speed;
@@ -236,26 +240,44 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
 }
 
 /**
+ * a x b in all four lanes, as the vector unit does it: the second product is not rounded. The fourth lane is
+ * the rounding error of a.w * b.w.
+ */
+static vec3 CrossInAllLanes(const vec3& a, const vec3& b) {
+    return {
+        __builtin_fmaf(-a.z, b.y, a.y * b.z),
+        __builtin_fmaf(-a.x, b.z, a.z * b.x),
+        __builtin_fmaf(-a.y, b.x, a.x * b.y),
+        __builtin_fmaf(-a.w, b.w, a.w * b.w),
+    };
+}
+
+/**
  * pongBallHitData::TurnAlongShot @ 0x82282E70 | size: 0x270
  *
  * X of the spin becomes a rotation about the horizontal axis across the way
  * from the ball to its target; it turns the same way for both players. Y
- * stays. The original also computes the angle
- * between that way and the long axis of the table, and does not use it.
+ * stays.
  */
 void pongBallHitData::TurnAlongShot(vec3* spin) const {
-    float wayX = m_worldTargetPos.x - m_ballPos.x;
-    float wayZ = m_worldTargetPos.z - m_ballPos.z;
-    const float lengthSquared = wayX * wayX + wayZ * wayZ;
-    const float scale = lengthSquared == 0.0f ? 0.0f : 1.0f / std::sqrt(lengthSquared);
-    wayX *= scale;
-    wayZ *= scale;
+    vec3 axis = {m_worldTargetPos.x - m_ballPos.x, 0.0f, m_worldTargetPos.z - m_ballPos.z,
+                 m_worldTargetPos.w - m_ballPos.w};
+    const float scale = rage::RefinedInverseRoot(axis.x * axis.x + axis.z * axis.z);
+    const vec3 way = {axis.x * scale, axis.y * scale, axis.z * scale, axis.w * scale};
 
-    // The upward axis times the way, or the reverse for a shot from the far side.
-    const float strength = m_ballPos.z > 0.0f ? -spin->x : spin->x;
-    spin->x = wayZ * strength;
-    spin->z = -wayX * strength;
-    spin->w = 0.0f;
+    // The angle to the long axis of the table. The original asks for it and does not use the answer.
+    const pongTableDims& table = *TableDims();
+    const float quarter = table.m_extentZ * 0.25f;  // @ 0x825C8080
+    const vec3 alongTable = {0.0f, table.m_surfaceY - table.m_surfaceY, -quarter - quarter, 0.0f};
+    const float tableScale = rage::RefinedInverseRoot(alongTable.y * alongTable.y + alongTable.z * alongTable.z);
+    SafeAcos(way.x * (alongTable.x * tableScale) + way.y * (alongTable.y * tableScale) +
+             way.z * (alongTable.z * tableScale));
+
+    axis.x = 0.0f;
+    axis.y = 1.0f;
+    axis.z = 0.0f;
+    const vec3 across = m_ballPos.z > 0.0f ? CrossInAllLanes(way, axis) : CrossInAllLanes(axis, way);
+    *spin = {across.x * spin->x, spin->y, across.z * spin->x, across.w * spin->x};
 }
 
 /** pongBallHitData::SetSpin @ 0x821D6360 | size: 0x84 */
@@ -276,23 +298,23 @@ void pongBallHitData::AddSpin(const float presses[4], float /*least*/, float mos
 }
 
 /**
- * pongBallHitData::OnFieldsLoaded @ 0x821D6900 | size: 0x30
+ * pongBallHitData::PostLoadProperties @ 0x821D6900 | size: 0x30
  *
  * Replaces all flags by the IsServe that was read and kFlagLoaded.
  */
-void pongBallHitData::OnFieldsLoaded() {
+void pongBallHitData::PostLoadProperties() {
     m_flags = static_cast<uint16_t>((g_pongBallHitDataIsServe ? kFlagServe : 0) | kFlagLoaded);
     ClearSerializedFields();
 }
 
 /** pongBallHitData::IsType @ 0x821D65C0 | size: 0x48 */
-bool pongBallHitData::IsType(uint32_t typeId) {
+bool pongBallHitData::IsType(uint32_t typeId) const {
     constexpr uint32_t kTypeBallHitData = 0x825C761C;
     return IsTypeOrBase(typeId, kTypeBallHitData);
 }
 
-/** pongBallHitData::GetKey @ 0x821D65B0 | size: 0xC */
-const char* pongBallHitData::GetKey() {
+/** pongBallHitData::GetTypeName @ 0x821D65B0 | size: 0xC */
+const char* pongBallHitData::GetTypeName() const {
     return "pongBallHitData";  // @ 0x8203E464
 }
 

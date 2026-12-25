@@ -448,7 +448,8 @@ void SinglesNetworkClient::UsePendingEmote() {
 }
 
 /** SinglesNetworkClient::OnSpectatorConnectRequest @ 0x82395B40 | size: 0x250 */
-void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerDescriptor* /*from*/, int connection, datBitBuffer& /*buffer*/) {
+void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerDescriptor* /*from*/, int connection,
+                                                     datBitBuffer& /*buffer*/) {
     Gamer* gamer = g_pLiveManager->FindGamerWithConnection(connection);
     if (gamer != nullptr && CanAddSpectator(gamer, connection)) {
         AddSpectatorConnection(gamer);

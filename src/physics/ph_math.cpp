@@ -354,8 +354,8 @@ void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* t
     float angle = kPi;
     if (cosine > -kParallel) {
         const phVec4 normal = phCross3(*from, *to);
-        const float sine = sqrtf(phDot3(normal, normal));
-        axis = phScale3(normal, 1.0f / sine);
+        const float sine = phLengthFromSquare(phDot3(normal, normal));
+        axis = phDivide3(normal, sine);
         angle = asinf(sine);
         if (!(cosine > 0.0f)) {
             angle = kPi - angle;

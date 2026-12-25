@@ -9,6 +9,7 @@
 #include <cstdint>
 
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 using rage::Matrix34;
 using rage::cmVec4;
@@ -73,13 +74,13 @@ Matrix34 cameraShakeLayer::Update(float weight, float timeStep) {
     const float fade = m_isContinuous ? 1.0f : 1.0f - m_time / m_stompTime;
     const float strength = m_magnitude * fade * weight;
 
-    m_rotationPhase = m_rotationPhase + m_rotationFrequency * timeStep;
+    m_rotationPhase = rage::AddScaled(m_rotationPhase, m_rotationFrequency, timeStep);
     cmVec4 angles = GetOffset(m_rotationPhase, m_rotationAmplitude, m_rotationRandom) * strength;
     Matrix34 rotation;
     rotation.Identity();
     Matrix_FromEulersXYZ(&rotation, &angles);
 
-    m_translationPhase = m_translationPhase + m_translationFrequency * timeStep;
+    m_translationPhase = rage::AddScaled(m_translationPhase, m_translationFrequency, timeStep);
     const cmVec4 translation = GetOffset(m_translationPhase, m_translationAmplitude, m_translationRandom) * strength;
     result = rotation;
     result.m_aRows[3] = rotation.m_aRows[3] + translation;

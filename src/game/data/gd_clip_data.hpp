@@ -50,7 +50,7 @@ struct gdCameraDest final : public xmlDataNode {
     /** Looks up the node it leads to, and reports nodes that cannot be left. @ 0x8220BEC8 */
     void Bind();
 
-    char*         m_pInstanceName = nullptr;        // +0x10  "CameraInstanceName"
+    char*         m_pCameraInstanceName = nullptr;        // +0x10  "CameraInstanceName"
     char*         m_pCondition = nullptr;           // +0x14  "Condition", a pattern; none: at the end of the shot
     char*         m_pAndCondition = nullptr;        // +0x18  "AndCondition"
     char*         m_pOrCondition = nullptr;         // +0x1C  "OrCondition"

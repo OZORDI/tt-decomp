@@ -91,7 +91,7 @@ public:
     void Save(rage::fiBaseTokenizer& tokenizer) const override;    // [2] @ 0x82243F78
 
     int16_t m_effect = -1;          // +0x34  -1: none
-    int16_t m_soundEffect = -1;     // +0x36  -1: none
+    int16_t m_sndFx = -1;           // +0x36  -1: none
     int16_t m_reservedAfterSoundEffect = 0;  // +0x38  purpose unknown
 };
 
@@ -121,7 +121,7 @@ private:
 
     pongSurface m_default;                          // +0x08
     atMap<const char*, pongSurface*> m_byName;      // +0x44
-    atArray<pongSurface> m_materials;               // +0x4C  material i + 1 is element i
+    atArray<pongSurface> m_materials;               // +0x4C  material i + 1 is element i; Create @ 0x8222A838
 };
 
 }  // namespace rage

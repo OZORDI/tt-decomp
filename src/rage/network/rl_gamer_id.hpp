@@ -30,7 +30,7 @@ static_assert(sizeof(netGamerId) == 0x18, "wrong netGamerId layout");
 
 namespace rage {
 
-/** Address of a console, 0x24 bytes. */
+/** Address of a console, 0x24 bytes. Name from the RTTI of snConnectionManager::MessageHandler. */
 struct rlPeerDescriptor {
     XNADDR m_address = {};
 

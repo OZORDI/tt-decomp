@@ -190,7 +190,7 @@ void gmPracticeTarget::Show() {
     if (m_isVisible && m_isEnabled) {
         m_sortKey = 0.0f;
         m_lod = 0;
-        g_pDrawBucketManager->AddEntry(static_cast<pongRenderable*>(this), 4);
+        g_pDrawBucketManager->AddEntry(this, 4);
     }
 }
 

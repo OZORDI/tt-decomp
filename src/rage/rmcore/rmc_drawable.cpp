@@ -358,7 +358,7 @@ void rmcDrawable::LoadSkeleton(const rmcTypeFileParser::Arguments& arguments) {
     }
     fiStream* const pStream = fiStream_OpenAll(&g_assetManager, name, "skel", false, true);
     if (pStream != nullptr) {
-        m_pSkeleton = AnimSkeletonData_AllocateAndLoad(name, pStream);
+        m_pSkeleton = crSkeletonData::AllocateAndLoad(name, pStream);
         fiStream_Close(pStream);
     }
 }

@@ -45,7 +45,7 @@ public:
     uint32_t m_threadId = 0;                        // +0x10
     // Events. Each wait for one resets it.
     void* m_hDraw;                                  // +0x14  start with the next frame
-    void* m_hFinished;                              // +0x18  the frame is drawn
+    void* m_Finished;                               // +0x18  the frame is drawn; name from a debug text
     void* m_hAcquireDevice;                         // +0x1C
     void* m_hReleaseDevice;                         // +0x20
     void* m_hAcquiredDevice;                        // +0x24

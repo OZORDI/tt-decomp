@@ -76,7 +76,7 @@ bool pongAudioTuning::Load() {
         reader.Read(m_ballDelayOutputDry);
         reader.Read(m_ballReverbSends);
         reader.Read(m_narratorCommentProbability);
-        reader.Read(m_narratorLineTimer);
+        reader.Read(m_narratorLineTimerSeconds);
 
         reader.Read(m_crowdLpfOutputWet);
         reader.Read(m_crowdLpfOutputDry);
@@ -88,18 +88,18 @@ bool pongAudioTuning::Load() {
         reader.Read(m_musicLpfResonance);
         reader.Read(m_musicLpfFudgeFactorHz);
 
-        reader.Read(m_announcerLineTimer);
-        reader.Read(m_announcerShortScoreProbability);
-        reader.Read(m_announcerReverseShortScoreProbability);
+        reader.Read(m_announcerLineTimerSeconds);
+        reader.Read(m_announcerShortScoreProb);
+        reader.Read(m_announcerReverseShortScoreProb);
         reader.Read(m_fanCalloutTimer);
         reader.Read(m_fanCalloutProbabilities);
         reader.Read(m_emoteCalloutDelay);
         reader.Read(m_emoteReverbVolume);
         reader.Read(m_antCamCalloutDelay);
-        reader.Read(m_fanCalloutLookatDelay);
+        reader.Read(m_fanCalloutLookatDelaySeconds);
         reader.Read(m_announcerBoredomProbability);
         reader.Read(m_boredomCalloutProbability);
-        reader.Read(m_boredomCalloutTimer);
+        reader.Read(m_boredomCalloutTimerSeconds);
         reader.Read(m_fanResponseProbability);
         reader.Read(m_fanHeckleProbability);
         reader.Read(m_fanHeckleRegionalModifier);
@@ -107,11 +107,11 @@ bool pongAudioTuning::Load() {
         reader.Read(m_fanNoizTimer);
         reader.Read(m_noizSpecialTimer);
         reader.Read(m_noizSuperTimer);
-        reader.Read(m_cheerPriorityDecay);
-        reader.Read(m_cheerEndingThreshold);
-        reader.Read(m_shortCheerStopTime);
-        reader.Read(m_crowdSilenceTimer);
-        reader.Read(m_crowdPrescienceDelay);
+        reader.Read(m_cheerPriorityDecaySeconds);
+        reader.Read(m_cheerEndingThresholdSeconds);
+        reader.Read(m_shortCheerStopTimeSeconds);
+        reader.Read(m_crowdSilenceTimerSeconds);
+        reader.Read(m_crowdPrescienceDelaySeconds);
         reader.Read(m_maxEmoteChantsPerMatch);
         reader.Read(m_maxAntChantsPerGame);
         reader.Read(m_maxRallyChantsPerMatch);

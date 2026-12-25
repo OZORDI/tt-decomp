@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "game/ball/pong_ball_hit_data.hpp"
 #include "game/player/pong_player.hpp"
 #include "game/network/pong_network_helpers.hpp"
 #include "platform/layout.h"
@@ -196,7 +197,7 @@ struct gdBallPredictData {
     /** The kOutcome flags of the shot and when they are decided, see ballPredict::FindOutcome. */
     TimedBitSet m_outcome;  // +0x2608
     uint8_t       m_paddingBeforeHit[0xC];  // +0x2614
-    uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
+    pongBallHitData m_hit;       // +0x2620
     pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
     int32_t       m_bounceCount; // +0x27E0
     uint8_t       m_hasBounces;  // +0x27E4  m_bounces has been filled
@@ -214,6 +215,7 @@ struct gdBallPredictData {
 
     gdBallPredictData* CopyFrom(const gdBallPredictData& other);   // @ 0x821D3E78
     void Reset(const char* caller);                                // @ 0x821D7750
+    void SetInitialBallAngVelocity(const vec3& angVelocity);       // expanded inline; name from its debug text
     int  RemoveExpiredSamples(bool record);                        // @ 0x821D7840
 
     /** Drops the samples after `index` and their bounces; returns their number. @ 0x821D7AB8 */

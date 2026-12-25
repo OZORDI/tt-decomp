@@ -36,7 +36,7 @@ using rage::Matrix34;
 
 TT_ASSERT_OFFSET(pongMotionBlur, m_objectCount, 0x98);
 TT_ASSERT_OFFSET(pongMotionBlur, m_previousBones, 0x990);
-TT_ASSERT_OFFSET(pongMotionBlur, m_modelViewVar, 0x189C4);
+TT_ASSERT_OFFSET(pongMotionBlur, m_prevModelViewVar, 0x189C4);
 TT_ASSERT_SIZE(pongMotionBlur, 0x189E0);
 
 extern "C" {
@@ -102,12 +102,12 @@ void pongMotionBlur::Create() {
 void pongMotionBlur::Init() {
     m_pShader = g_pGrmShaderFactory->Create("pong_motionblur", 0, nullptr);
     m_pShader->Load("pong_motionblur", 0, nullptr, 0);
-    m_modelViewVar = grcEffect::LookupGlobalVar("prevModelView", true);
-    m_modelViewProjectionVar = grcEffect::LookupGlobalVar("prevModelViewProj", true);
-    m_variablesVar = grcEffect::LookupGlobalVar("mbVariables", true);
+    m_prevModelViewVar = grcEffect::LookupGlobalVar("prevModelView", true);
+    m_prevModelViewProjVar = grcEffect::LookupGlobalVar("prevModelViewProj", true);
+    m_mbVariablesVar = grcEffect::LookupGlobalVar("mbVariables", true);
     m_screenSizeVar = grcEffect::LookupGlobalVar("screenSize", true);
-    m_frameVar = m_pShader->m_effect.LookupVar("FrameBufferTex", true);
-    m_skeletonVar = grcEffect::LookupGlobalVar("prevFrameSkelMatrices", false);
+    m_frameBufferTexVar = m_pShader->m_effect.LookupVar("FrameBufferTex", true);
+    m_prevFrameSkelMatricesVar = grcEffect::LookupGlobalVar("prevFrameSkelMatrices", false);
     m_blurScaleVar = m_pShader->m_effect.LookupVar("blurScale", true);
 
     const pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
@@ -176,19 +176,19 @@ void pongMotionBlur::SetPreviousWorldMatrix(const Matrix34& matrix, bool isPrevi
         modelViewProjection = viewport.m_worldViewProjection;
         viewport.SetWorldMatrix(currentWorld, currentWorld);
     }
-    if (m_modelViewVar >= 0) {
-        grcEffect::SetGlobalVar(m_modelViewVar, reinterpret_cast<const FXLConstant (&)[4]>(modelView));
+    if (m_prevModelViewVar >= 0) {
+        grcEffect::SetGlobalVar(m_prevModelViewVar, reinterpret_cast<const FXLConstant (&)[4]>(modelView));
     }
-    if (m_modelViewProjectionVar >= 0) {
-        grcEffect::SetGlobalVar(m_modelViewProjectionVar,
+    if (m_prevModelViewProjVar >= 0) {
+        grcEffect::SetGlobalVar(m_prevModelViewProjVar,
                                 reinterpret_cast<const FXLConstant (&)[4]>(modelViewProjection));
     }
 }
 
 /** pongMotionBlur::SetVariables @ 0x820FD578 | size: 0x94 */
 void pongMotionBlur::SetVariables(float scale, float strength) const {
-    if (m_variablesVar >= 0) {
-        grcEffect::SetGlobalVar(m_variablesVar, FXLConstant{{scale, strength, 0.0f, 1.0f}});
+    if (m_mbVariablesVar >= 0) {
+        grcEffect::SetGlobalVar(m_mbVariablesVar, FXLConstant{{scale, strength, 0.0f, 1.0f}});
     }
 }
 
@@ -324,8 +324,8 @@ void pongMotionBlur::DrawObjects() {
         pongGetGraphicsManager()->SetPixelRegisters(96);
     }
     SetScreenSize();
-    if (m_frameVar >= 0) {
-        m_pShader->m_effect.SetVar(m_frameVar, m_pFrameCopy);
+    if (m_frameBufferTexVar >= 0) {
+        m_pShader->m_effect.SetVar(m_frameBufferTexVar, m_pFrameCopy);
     }
     if (s_usesAlphaToMask) {
         EnableAlphaToMask();

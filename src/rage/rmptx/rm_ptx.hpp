@@ -104,7 +104,7 @@ namespace rage {
 /** Kind of particles. 176 bytes. [vtable @ 0x82079A94] */
 class rmPtxBirth : public rage::datBase {
 public:
-    rmPtxBirth() : m_pShaderGroup(nullptr), m_pShader(nullptr), m_pFrames(nullptr) {}
+    rmPtxBirth() : m_ShaderGroup(nullptr), m_pShader(nullptr), m_pFrames(nullptr) {}
     ~rmPtxBirth() override;                                                     // [0] @ 0x82429438, body @ 0x824294F8
     virtual bool LoadShader(const char* pName);                                 // [1] @ 0x824298E0
 
@@ -113,7 +113,7 @@ public:
     /** The key for a part of the life. Behind the last key it is the first one. Expanded inline in the original. */
     int FindKey(float time) const;
 
-    grmShaderGroup* m_pShaderGroup;            // +0x04
+    grmShaderGroup* m_ShaderGroup;             // +0x04  name from its debug text
     grmShader*      m_pShader;                 // +0x08
     grcSpriteFrame* m_pFrames;                 // +0x0C  parts of the texture; drawing uses those of grc_sprite.cpp instead
     rmPtxKeyframe   m_keyframe;                // +0x10

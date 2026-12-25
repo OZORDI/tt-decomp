@@ -308,8 +308,3 @@ float audControl::GetTotalVolume() const {
 }
 
 }  // namespace rage
-
-/** Destroys a control that is part of an object whose class the caller describes with plain bytes. */
-void audControl_Destructor(void* pControl) {
-    static_cast<rage::audControl*>(pControl)->rage::audControl::~audControl();  // @ 0x82161568
-}
