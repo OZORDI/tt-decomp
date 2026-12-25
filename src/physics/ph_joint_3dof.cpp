@@ -661,8 +661,8 @@ void phJoint3Dof::ApplyDrive() {
     phVec4 fromAngles = phSplat(0.0f);
     if (DrivesAngle()) {
         alignas(16) phVec4 error = m_targetAngles;
-        error.x -= m_swingAngle * swingY;
-        error.y -= m_swingAngle * swingX;
+        error.x -= rage::RoundedProduct(m_swingAngle, swingY);
+        error.y -= rage::RoundedProduct(m_swingAngle, swingX);
         error.z -= m_twistAngle;
         if (m_hasTwistLimit == 0) {
             if (error.z > kPi) {
