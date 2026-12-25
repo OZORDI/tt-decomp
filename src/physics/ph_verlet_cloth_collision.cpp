@@ -40,6 +40,13 @@ phVec4 Max0(const phVec4& value) {
     return {Max0(value.x), Max0(value.y), Max0(value.z), Max0(value.w)};
 }
 
+/** phToLocal as CollideOnPathWithBound has it inline: the fourth float repeats y instead of x. Nothing uses it. */
+phVec4 PathPointToLocal(const phMat44& matrix, const phVec4& v) {
+    phVec4 local = phToLocal(matrix, v);
+    local.w = local.y;
+    return local;
+}
+
 phBound* BoundOf(const void* instance) {
     return static_cast<const phInst*>(instance)->Bound();
 }
@@ -154,7 +161,8 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
     int32_t* vertices = static_cast<int32_t*>(__builtin_alloca(end * sizeof(int32_t)));
     phSegment* paths = static_cast<phSegment*>(__builtin_alloca(end * sizeof(phSegment)));
 
-    // Paths that are long enough and whose middle is in the sphere of the bound.
+    // Paths that are long enough and whose middle is in the sphere of the bound. The original adds half the length squared
+    // to the radius squared, but only in x, y and z, and it wants all four lanes to be greater: w decides, without the term.
     const float radiusSq = bound->m_radiusAboutCentroid * bound->m_radiusAboutCentroid;
     int count = 0;
     for (int group = RoundUp(m_firstFree, 8); group < end; group += 8) {
@@ -162,8 +170,8 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
         for (int i = 0; i < 8; i++) {
             const phVec4& position = positions[group + i];
             const phVec4 next = rage::AddScaled(position, position - lastPositions[group + i], *keptVelocity);
-            groupPaths[i].start = phToLocal(*lastMatrix, position - lastMatrix->row[3]);
-            groupPaths[i].end = phToLocal(*matrix, next - matrix->row[3]);
+            groupPaths[i].start = PathPointToLocal(*lastMatrix, position - lastMatrix->row[3]);
+            groupPaths[i].end = PathPointToLocal(*matrix, next - matrix->row[3]);
         }
         for (int i = 0; i < 8; i++) {
             const phVec4 path = groupPaths[i].end - groupPaths[i].start;
