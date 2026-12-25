@@ -77,14 +77,8 @@ public:
     virtual void SetWidth(float width) = 0;             // [14]
     virtual void SetHeight(float height) = 0;           // [15]
     virtual void SetSize(float width, float height) = 0;    // [16]
-    virtual void SetTexturePosition(float u, float v) {     // [17]
-        (void)u;
-        (void)v;
-    }
-    virtual void SetTextureSize(float width, float height) {    // [18]
-        (void)width;
-        (void)height;
-    }
+    virtual void SetTexturePosition(float u, float v) = 0;      // [17]
+    virtual void SetTextureSize(float width, float height) = 0; // [18]
     virtual void SetOverrideUserMusic(bool isOverriding) = 0;   // [19]
     virtual void SetVolume(float volume) = 0;           // [20]
     virtual void QueueDraw() = 0;           // [21]
@@ -111,6 +105,8 @@ public:
     void SetWidth(float width) override;                // [14] @ 0x823173F8
     void SetHeight(float height) override;              // [15] @ 0x82317410
     void SetSize(float width, float height) override;   // [16] @ 0x82317428
+    void SetTexturePosition(float /*u*/, float /*v*/) override {}           // [17]
+    void SetTextureSize(float /*width*/, float /*height*/) override {}      // [18]
     void SetOverrideUserMusic(bool isOverriding) override;  // [19] @ 0x82317438
     void SetVolume(float volume) override;              // [20] @ 0x82317440
     void QueueDraw() override;              // [21] @ 0x823174C8
