@@ -174,7 +174,7 @@ static void RemoveBadPolygons(phBoundGeometry* bound, float minNormalSq) {
     }
     phPolygonLayout* polygons = phGuestPtr<phPolygonLayout>(bound->m_pPolygons);
     int kept = 0;
-    for (int i = 0; i < static_cast<int>(bound->m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(bound->m_NumPolygons); i++) {
         phPolygonLayout* polygon = &polygons[i];
         const bool isBad = phVec3MagSquared(polygon->m_normal) < minNormalSq;
         if (isBad && ph_TestCollisionFlag(kRemoveBadPolygons)) {
@@ -185,7 +185,7 @@ static void RemoveBadPolygons(phBoundGeometry* bound, float minNormalSq) {
         }
         kept++;
     }
-    bound->m_polygonCount = static_cast<uint32_t>(kept);
+    bound->m_NumPolygons = static_cast<uint32_t>(kept);
 }
 
 /**
@@ -226,21 +226,21 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     g_loadHeaderWasRead = 0;
     const bool hasCG = g_loadHasCG != 0;
     m_vertexCount = static_cast<uint32_t>(g_loadVertexCount);
-    m_polygonCount = static_cast<uint32_t>(g_loadPolygonCount);
+    m_NumPolygons = static_cast<uint32_t>(g_loadPolygonCount);
     if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
             rage_DebugLog("phBoundGeom:Load() - found zero vertices in bound file");
         }
         CalculateExtents();
         m_pVertices = 0;
-        m_polygonCount = 0;
+        m_NumPolygons = 0;
         m_pPolygons = 0;
         return true;
     }
     if (g_loadHasCG != 0) {
         SetCGOffset(&g_loadCenterOfGravity);
     }
-    if (m_polygonCount == 0) {
+    if (m_NumPolygons == 0) {
         if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeom:Load() - found zero polygons in bound file");
         }
@@ -250,9 +250,9 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     const bool edgesHaveNormals = fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "readedgenormals:", 1) &&
                                   phTokenizer_GetInt(tokenizer) == 1;
     if (g_loadMaterialCount == 0) {
-        Allocate(m_vertexCount, 1, m_polygonCount);
+        Allocate(m_vertexCount, 1, m_NumPolygons);
     } else {
-        Allocate(m_vertexCount, static_cast<uint8_t>(g_loadMaterialCount), m_polygonCount);
+        Allocate(m_vertexCount, static_cast<uint8_t>(g_loadMaterialCount), m_NumPolygons);
     }
     if (g_loadMaterialCount == 0) {
         *phGuestPtr<uint32_t>(m_pMaterials) = 0;
@@ -264,7 +264,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
         m_currentMaterial = static_cast<uint32_t>(phTokenizer_GetInt(tokenizer));
     }
     SkipEdges(tokenizer, g_loadEdgeCount, edgesHaveNormals);
-    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
         int corners[4];     // only Load looks at them
         if (!ReadPolygon(this, tokenizer, i, corners)) {
             return false;
@@ -321,8 +321,8 @@ bool phBoundGeometry::Load(void* tokenizer, int version) {
     }
     const int materialCount = ReadCount(tokenizer, "materials:");
     const int edgeCount = ReadCount(tokenizer, "edges:");
-    m_polygonCount = static_cast<uint32_t>(ReadCount(tokenizer, "polys:"));
-    if (m_polygonCount == 0) {
+    m_NumPolygons = static_cast<uint32_t>(ReadCount(tokenizer, "polys:"));
+    if (m_NumPolygons == 0) {
         if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeom:Load() - found zero polygons in bound file");
         }
@@ -332,7 +332,7 @@ bool phBoundGeometry::Load(void* tokenizer, int version) {
     const bool edgesHaveNormals = fiAsciiTokenizer_CheckTokenNoCase(tokenizer, "readedgenormals:", 1) &&
                                   phTokenizer_GetInt(tokenizer) == 1;
     Allocate(m_vertexCount, static_cast<uint8_t>(materialCount == 0 ? 1 : materialCount),
-             m_polygonCount);
+             m_NumPolygons);
     if (materialCount == 0) {
         *phGuestPtr<uint32_t>(m_pMaterials) = 0;
         m_materialCount = 1;
@@ -340,13 +340,13 @@ bool phBoundGeometry::Load(void* tokenizer, int version) {
     ReadVertices(this, tokenizer);
     ReadMaterials(this, tokenizer, materialCount);
     SkipEdges(tokenizer, edgeCount, edgesHaveNormals);
-    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
         int corners[4];
         if (!ReadPolygon(this, tokenizer, i, corners)) {
             return false;
         }
         if (!HasUnitNormal(this, i, corners, "phBoundGeom:Load(ASCII token) - Polygon %i has a non-unit normal")) {
-            m_polygonCount--;
+            m_NumPolygons--;
             i--;
         }
     }
@@ -403,8 +403,8 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
     phTokenizer_SkipToken(&tokenizer, "edges:");
     const int edgeCount = phTokenizer_GetInt(&tokenizer);
     phTokenizer_SkipToken(&tokenizer, "polys:");
-    m_polygonCount = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
-    if (m_polygonCount == 0) {
+    m_NumPolygons = static_cast<uint32_t>(phTokenizer_GetInt(&tokenizer));
+    if (m_NumPolygons == 0) {
         if (ph_WarnsAboutBounds()) {
             rage_DebugLog("phBoundGeometry:LoadAscii - found zero polygons in %s.bnd.", name);
         }
@@ -412,7 +412,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         return false;
     }
 
-    Allocate(m_vertexCount, m_materialCount, m_polygonCount);
+    Allocate(m_vertexCount, m_materialCount, m_NumPolygons);
     for (int i = 0; i < static_cast<int>(m_vertexCount); i++) {
         phTokenizer_SkipToken(&tokenizer, "v");
         phVec4* vertex = phGuestPtr<phVec4>(m_pVertices) + i;
@@ -432,7 +432,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         phTokenizer_GetInt(&tokenizer);
         phTokenizer_GetInt(&tokenizer);
     }
-    for (int i = 0; i < static_cast<int>(m_polygonCount); i++) {
+    for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
         char type[256];
         phTokenizer_GetToken(&tokenizer, type, static_cast<int>(sizeof type));
         const bool isQuad = strcmp(type, "quad") == 0;
@@ -455,7 +455,7 @@ bool phBoundGeometry::LoadAscii(const char* name, const float* scale) {
         phPolygon_StoreMaterialIndex(PolygonAt(this, i), static_cast<uint8_t>(material));
         const int corners[] = {v0, v1, v2, v3};
         if (!HasUnitNormal(this, i, corners, "phBoundGeom:LoadAscii - Polygon %i has a non-unit normal")) {
-            m_polygonCount--;
+            m_NumPolygons--;
             i--;
         }
     }
