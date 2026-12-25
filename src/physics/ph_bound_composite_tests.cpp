@@ -19,7 +19,7 @@ static void CopyHit(phSegmentHit* hit, const phSegmentHit& source) {
     hit->m_t = source.m_t;
     hit->m_depth = source.m_depth;
     hit->m_materialId = source.m_materialId;
-    hit->m_unk3C = source.m_unk3C;
+    hit->m_reservedAfterMaterial = source.m_reservedAfterMaterial;
     hit->m_part = source.m_part;
     hit->m_feature = source.m_feature;
     hit->m_startsOutside = source.m_startsOutside;

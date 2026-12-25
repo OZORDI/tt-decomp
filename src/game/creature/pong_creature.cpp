@@ -32,6 +32,7 @@
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_reflections.hpp"
 #include "graphics/draw_frames.h"
+#include "graphics/fx_body_springs.hpp"
 #include "physics/frag_cache.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_physics.hpp"
@@ -97,7 +98,7 @@ void FreeAndClear(T*& memory) {
 
 /** Makes a cloth follow the creature at once instead of trailing behind. */
 void SnapCloth(fxCloth* cloth) {
-    cloth->m_simulation->SetMatrix(&cloth->m_simulation->m_instance->m_matrix.row[0].x);
+    SnapToMatrix(*cloth->m_simulation, phGuestPtr<const rage::phInst>(cloth->m_simulation->m_pInst)->m_matrix);
 }
 
 }  // namespace
@@ -205,7 +206,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
     }
     drawable->SetBoneMatrices(matrices, -1);
 
-    auto* const player = GetMatchPlayer(m_playerIndex);
+    pongPlayer* const player = GetMatchPlayer(m_playerIndex);
     if (isFirst) {
         uint8_t& isPoseNew = player->m_isPoseNew[g_phFrameCounter];
         const float (*last)[16] = m_skinMatrices[isPoseNew ? g_phFrameCounter : kLastDrawnMatrices];
@@ -372,7 +373,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
         }
     }
 
-    pongPlayer* player = GetMatchPlayer(creature->m_playerIndex);
+    pongPlayer* const player = GetMatchPlayer(creature->m_playerIndex);
     for (int i = 0; i < player->m_accessoryCount; i++) {
         player->m_pAccessories[i]->m_isReset = true;
     }
@@ -408,20 +409,20 @@ CreatureAnimationRequest g_creatureAnimationRequests[2] = {     // built @ 0x825
  * step, so that the turn does not give them any speed. The project's name for
  * it is wrong.
  */
-static void RotatePoints(ClothPoints& points, const phMat44& rotation) {
-    const auto rotate = [&rotation](float* point) {
-        const float x = point[0];
-        const float y = point[1];
-        const float z = point[2];
+static void RotatePoints(const rage::phVerletCloth& simulation, const phMat44& rotation) {
+    const auto rotate = [&rotation](phVec4& point) {
+        const float x = point.x;
+        const float y = point.y;
+        const float z = point.z;
         const auto& row = rotation.row;
-        point[0] = x * row[0].x + y * row[1].x + z * row[2].x;
-        point[1] = x * row[0].y + y * row[1].y + z * row[2].y;
-        point[2] = x * row[0].z + y * row[1].z + z * row[2].z;
-        point[3] = point[0];    // left over from the vector code
+        point.x = x * row[0].x + y * row[1].x + z * row[2].x;
+        point.y = x * row[0].y + y * row[1].y + z * row[2].y;
+        point.z = x * row[0].z + y * row[1].z + z * row[2].z;
+        point.w = point.x;    // left over from the vector code
     };
-    for (int i = 0; i < points.m_count; ++i) {
-        rotate(points.m_positions[i]);
-        rotate(points.m_previousPositions[i]);
+    for (int i = 0; i < simulation.m_vertexCount; ++i) {
+        rotate(GetPositions(simulation)[i]);
+        rotate(GetLastPositions(simulation)[i]);
     }
 }
 
@@ -437,16 +438,14 @@ void pongCreature_SetRotation(pongCreature* creature, const float* axis, float a
     const pongDrawable* const drawable = creature->m_type->m_drawable;
     for (fxCloth* cloth : {drawable->m_pShirt, drawable->m_pShorts}) {
         if (cloth) {
-            ClothSimulation* const simulation = cloth->m_simulation;
-            RotatePoints(simulation->m_points, turn);
-            simulation->SetMatrix(&matrix.row[0].x);
+            RotatePoints(*cloth->m_simulation, turn);
+            SnapToMatrix(*cloth->m_simulation, matrix);
         }
     }
 
-    const pongPlayer* const player =
-        GetMatchPlayer(creature->m_playerIndex);
+    const pongPlayer* const player = GetMatchPlayer(creature->m_playerIndex);
     if (player->m_pHair) {
-        RotatePoints(player->m_pHair->m_hairs[0]->m_simulation->m_points, turn);
+        RotatePoints(*player->m_pHair->m_hairs[0]->m_simulation, turn);
     }
 }
 
@@ -479,7 +478,7 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
 }
 
 /** pongCreature::AddBallToCloth @ 0x820C58B8 | size: 0x108 (was pongCreature_58B8_g). The simulation is not used. */
-void pongCreature::AddBallToCloth(ClothSimulation*, int) {
+void pongCreature::AddBallToCloth(rage::phVerletCloth*, int) {
     constexpr uint32_t kHoldsBall = 2;
     if ((rage::phInst_GetArchetype(phGuestPtr<void>(m_pInstance))->m_includeFlags & kHoldsBall) == 0) {
         return;
@@ -614,7 +613,7 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
     const int boneCount = source->m_data->m_boneCount;
 
     const fragType* type = instance->GetFragType();
-    if (type && type->HasFlagBit2()) {
+    if (type && type->HasJointFrames()) {
         for (int i = 0; i < boneCount; i++) {
             std::memcpy(target->m_localBones[i].m_matrix, source->m_localBones[i].m_matrix,
                         sizeof(target->m_localBones[i].m_matrix));

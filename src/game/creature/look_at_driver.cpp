@@ -94,36 +94,40 @@ void pongLookAtDriver::VirtualConstructFromPtr(const rage::ResourceMap& map, pon
 // pongSkelLookAtDriver
 // ---------------------------------------------------------------------------
 
-/**
- * pongSkelLookAtDriver(map), expanded inline in 0x820C9D98
- *
- * Calls 0x820D5280 (size 0x240) for the skeleton and the bones and
- * 0x820D66E8 (size 0xDC) for the state.
- */
-pongSkelLookAtDriver::pongSkelLookAtDriver(const rage::ResourceMap& map) {
+/** pongSkelLookAtDriver::Body::Body @ 0x820D5280 | size: 0x240 */
+pongSkelLookAtDriver::Body::Body(const rage::ResourceMap& map) {
     rage::Relocate(m_skeleton, map);
     for (AnimBone*& bone : m_bones) {
         rage::Relocate(bone, map);
     }
+}
 
-    rage::Relocate(m_motion, map);
-    if (m_motion != nullptr) {
-        rage::Relocate(m_motion->m_eyes.m_driver, map);
-        rage::Relocate(m_motion->m_head.m_driver, map);
-        rage::Relocate(m_motion->m_driver, map);
-    }
+LookAtMotion::LookAtMotion(const rage::ResourceMap& map) {
+    rage::Relocate(m_eyes.m_driver, map);
+    rage::Relocate(m_head.m_driver, map);
+    rage::Relocate(m_driver, map);
+}
 
+/** RelocateMotion @ 0x820D66E8 | size: 0xDC. The motion that a pointer leads to, and the pointer itself. */
+static void RelocateMotion(const rage::ResourceMap& map, LookAtMotion*& motion) {
+    rage::RelocateObject(motion, map);
+}
+
+/** pongSkelLookAtDriver(map), expanded inline in 0x820C9D98. */
+pongSkelLookAtDriver::pongSkelLookAtDriver(const rage::ResourceMap& map) : m_body(map) {
+    RelocateMotion(map, m_motion);
     rage::Relocate(m_rig, map);
     rage::Relocate(m_joint, map);
 }
 
 bool pongSkelLookAtDriver::HasAllBones() const {
-    return m_bones[BONE_1] != nullptr && m_bones[BONE_NECK] != nullptr && m_bones[BONE_HEAD] != nullptr &&
-           m_bones[BONE_EYE_A] != nullptr && m_bones[BONE_EYE_B] != nullptr;
+    AnimBone* const* const bones = m_body.m_bones;
+    return bones[BONE_1] != nullptr && bones[BONE_NECK] != nullptr && bones[BONE_HEAD] != nullptr &&
+           bones[BONE_EYE_A] != nullptr && bones[BONE_EYE_B] != nullptr;
 }
 
 phMat44* pongSkelLookAtDriver::GetWorldMatrix(int bone) const {
-    return reinterpret_cast<phMat44*>(m_skeleton->m_boneMatrices[m_bones[bone]->m_index]);
+    return reinterpret_cast<phMat44*>(m_body.m_skeleton->m_boneMatrices[m_body.m_bones[bone]->m_index]);
 }
 
 /** pongSkelLookAtDriver::Reset @ 0x820D54C0 | size: 0x54 [vtable slot 1] */
@@ -189,7 +193,7 @@ void pongSkelLookAtDriver::UpdateFace(const LookAtTarget* target) {
 
 /** pongSkelLookAtDriver::ApplyToFrame @ 0x820D5948 | size: 0x60 [vtable slot 4]. The skeleton has been moved already. */
 void pongSkelLookAtDriver::ApplyToFrame(AnimFrame* frame, bool /*isFace*/) {
-    AnimSkeleton* const skeleton = m_skeleton;
+    AnimSkeleton* const skeleton = m_body.m_skeleton;
     for (int i = 0, count = frame->m_dofs.m_count; i < count; ++i) {
         AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }
@@ -197,32 +201,34 @@ void pongSkelLookAtDriver::ApplyToFrame(AnimFrame* frame, bool /*isFace*/) {
 
 /** pongSkelLookAtDriver::KeepBoneMatrix @ 0x820D55F0 | size: 0x138 */
 void pongSkelLookAtDriver::KeepBoneMatrix(int bone) {
-    const int index = m_bones[bone]->m_index;
+    const int index = m_body.m_bones[bone]->m_index;
     phMat44* const world = GetWorldMatrix(bone);
-    phMat44 parentInverse = reinterpret_cast<phMat44*>(m_skeleton->m_boneMatrices)[m_bones[bone]->m_parent->m_index];
+    phMat44 parentInverse = reinterpret_cast<phMat44*>(
+        m_body.m_skeleton->m_boneMatrices)[m_body.m_bones[bone]->m_parent->m_index];
     Matrix_InvertOrthonormalInPlace(&parentInverse.row[0].x);
 
     phMat44& local = m_localMatrices[bone];
-    local.row[3] = reinterpret_cast<const phMat44*>(m_skeleton->m_localBones[index].m_matrix)->row[3];
+    local.row[3] = reinterpret_cast<const phMat44*>(m_body.m_skeleton->m_localBones[index].m_matrix)->row[3];
     phMatrix33_Multiply(&local.row[0].x, &world->row[0].x, &parentInverse.row[0].x);
     m_worldMatrices[bone] = *world;
 }
 
 /** pongSkelLookAtDriver::SetBoneMatrix @ 0x820D5728 | size: 0x220 */
 void pongSkelLookAtDriver::SetBoneMatrix(const phMat44* matrix, int bone) {
-    phMat44 parentInverse = reinterpret_cast<phMat44*>(m_skeleton->m_boneMatrices)[m_bones[bone]->m_parent->m_index];
+    phMat44 parentInverse = reinterpret_cast<phMat44*>(
+        m_body.m_skeleton->m_boneMatrices)[m_body.m_bones[bone]->m_parent->m_index];
     Matrix_InvertOrthonormalInPlace(&parentInverse.row[0].x);
 
     m_worldMatrices[bone] = *matrix;
     phMatrix33_Multiply(&m_localMatrices[bone].row[0].x, &matrix->row[0].x, &parentInverse.row[0].x);
     *GetWorldMatrix(bone) = *matrix;
-    *reinterpret_cast<phMat44*>(m_skeleton->m_localBones[m_bones[bone]->m_index].m_matrix) = m_localMatrices[bone];
+    *reinterpret_cast<phMat44*>(m_body.m_skeleton->m_localBones[m_body.m_bones[bone]->m_index].m_matrix) = m_localMatrices[bone];
 
     for (int next = bone + 1; next <= BONE_HEAD; ++next) {
-        const AnimBone* const child = m_bones[next];
-        phMatrix33_Multiply(m_skeleton->m_boneMatrices[child->m_index],
-                            m_skeleton->m_localBones[child->m_index].m_matrix,
-                            m_skeleton->m_boneMatrices[child->m_parent->m_index]);
+        const AnimBone* const child = m_body.m_bones[next];
+        phMatrix33_Multiply(m_body.m_skeleton->m_boneMatrices[child->m_index],
+                            m_body.m_skeleton->m_localBones[child->m_index].m_matrix,
+                            m_body.m_skeleton->m_boneMatrices[child->m_parent->m_index]);
     }
 }
 

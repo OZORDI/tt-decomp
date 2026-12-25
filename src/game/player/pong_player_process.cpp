@@ -476,7 +476,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
 
         if (now - player->m_swingTypeStartTime > g_cm_frameTime * kWait) {
             player->m_swingTypeStartTime = 0.0f;
-            if (ShotHeader(player->m_inputSlotIdx)->m_unk25) {
+            if (ShotHeader(player->m_inputSlotIdx)->m_allowsSoftShot) {
                 if (!player->m_isSpinStickUsed) {
                     shot->m_swingType = 3;
                     shot->m_hitForce = ClampToRange(shot->m_hitForce + kForceUp, 0.0f, kMaxForce);
