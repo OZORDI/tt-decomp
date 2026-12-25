@@ -8,10 +8,7 @@
 #include "graphics/grc_texture.hpp"
 #include "pong_creature.hpp"
 
-/**
- * pongCreatureType::~pongCreatureType @ 0x820C2DA0 | size: 0x50
- * (body 0x820C2E80, size 0x100)
- */
+/** pongCreatureType::~pongCreatureType @ 0x820C2E80, deleting destructor @ 0x820C2DA0 | size: 0x100 */
 pongCreatureType::~pongCreatureType() {
     delete[] m_clips;
     m_clips = nullptr;
