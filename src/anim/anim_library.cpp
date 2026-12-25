@@ -16,7 +16,7 @@
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);     // @ 0x820C0B40
 extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern AnimClip* crAnimation_Construct(const char* name, int unknown1, int unknown2);  // @ 0x82248F98  loads a clip
+extern AnimClip* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98  loads a clip
 
 AnimLibrary* g_pAnimLibrary = nullptr;                      // @ 0x82606328
 const xmlNodeStructAnimHashEntry g_clipFieldType;           // @ 0x825C9FA0
