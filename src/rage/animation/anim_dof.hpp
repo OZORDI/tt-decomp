@@ -118,9 +118,10 @@ struct AnimDof {
     virtual void SetQuaternion(const float*) {}                    // [18] empty
     virtual void SetFloat(float) {}                                // [19] empty
 
-    int GetKind() const { return m_kind & 0x0F; }
+    int GetKind() const { return m_kind; }
 
-    uint8_t  m_kind;  // +0x04  an AnimDofKind in the lower four bits; the others are never set
+    uint8_t  m_unk04 : 4;  // +0x04  never set
+    uint8_t  m_kind : 4;   //        an AnimDofKind
     uint8_t  m_type;  // +0x05
     uint16_t m_id;    // +0x06  usually of a bone
 };

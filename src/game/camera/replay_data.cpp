@@ -15,7 +15,6 @@
 
 extern gdReplayMgr* g_pReplayMgr;            // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
-extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame clock; [3] is the number of frames per second
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 
@@ -30,7 +29,7 @@ float Mix(float from, float to, float weight) { return std::fma(to - from, weigh
 
 /** The present time, not that of the replay. */
 float GetNow() {
-    return static_cast<const pongMatchTiming*>(g_pongMatchTiming)->m_time;
+    return g_pongMatchTiming->m_time;
 }
 
 /** The recorded pose of a player. @ 0x821CD9E8 | size: 0xBC (was LocomotionStateAnim_D9E8_fw) */

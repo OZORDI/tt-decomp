@@ -6,6 +6,8 @@
  * These are referenced from multiple subsystems and must have external linkage.
  */
 
+#include "rage_cm_types.hpp"
+
 #include <cstdint>
 
 namespace rage {
@@ -37,3 +39,6 @@ extern "C" { void* g_pNoneTexture = nullptr; }
 bool g_bTextureEndianDirty = false;
 
 } // namespace rage
+
+const rage::cmMatrix34 g_identityMatrix = {
+    {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
