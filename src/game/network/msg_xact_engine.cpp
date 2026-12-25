@@ -513,7 +513,7 @@ Variable* Variable::Construct() {
     m_pEngine = nullptr;
     m_pData = nullptr;
     m_observers.Construct();
-    m_unkF0 = 0;
+    m_reservedAfterObservers = 0;
     m_pCue = nullptr;
     m_index = kInvalidIndex;
     return this;
@@ -521,10 +521,10 @@ Variable* Variable::Construct() {
 
 /** Variable::Init @ 0x8244B008 | size: 0x28 */
 void Variable::Init(Engine* engine, Cue* cue, uint16_t index, VariableData* data,
-                    uint32_t unkF0) {
+                    uint32_t reservedAfterObservers) {
     m_pEngine = engine;
     m_pData = data;
-    m_unkF0 = unkF0;
+    m_reservedAfterObservers = reservedAfterObservers;
     m_index = index;
     m_pCue = cue;
     m_value = data->m_initial;
