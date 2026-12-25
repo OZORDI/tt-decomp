@@ -167,7 +167,7 @@ void fxAmbientMgr::Reset() {
                 m_pCrowd->m_pArchetypes[i]->m_isShown = false;
             }
         }
-        m_pCrowd->m_unk28 = false;
+        m_pCrowd->m_reservedFlag = false;
     }
     if (m_pLevelAnimations != nullptr) {
         for (fxLvlAnim* pAnimation = m_pLevelAnimations->m_pFirst; pAnimation != nullptr;

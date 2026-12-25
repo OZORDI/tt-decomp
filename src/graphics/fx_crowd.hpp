@@ -73,7 +73,7 @@ public:
     int32_t           m_moods[kMaxChoices];                     // +0x04  the next ones, an fxCrowdMood each
     int32_t           m_moodCount;                              // +0x14
     float             m_moodWeights[kMaxChoices];               // +0x18  part of the audience, all together 1
-    bool              m_reservedFlag;                           // +0x28  not used, purpose unknown
+    bool              m_reservedFlag;                           // +0x28  only cleared, by fxAmbientMgr::Reset; purpose unknown
     bool              m_isRowdy;                                // +0x29  the audience prefers one of the characters
     int32_t           m_size;                                   // +0x2C  1: full crowd, 0: small crowd
     randomOrder*      m_pArchetypeOrder;                        // +0x30  of the archetypes; owned
