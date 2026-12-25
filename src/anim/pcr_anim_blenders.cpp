@@ -461,7 +461,7 @@ vec3 pcrJunkSwingBlender::GetMotion() const {
     std::memcpy(&result, motion.m_translation, sizeof(result));
     if (!g_pGameData->m_bFarSide[m_playerIndex]) {
         result = { g_hitVectorFlip.x - result.x, g_hitVectorFlip.y - result.y, g_hitVectorFlip.z - result.z,
-                   g_hitVectorFlip._pad - result._pad };
+                   g_hitVectorFlip.w - result.w };
     }
     return result;
 }

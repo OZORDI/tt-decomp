@@ -146,7 +146,7 @@ public:
     virtual void Draw();                                                        // [5] @ 0x8242B290
     /** Removes all particles. @ 0x8242AB58 */
     virtual void Reset();                                                       // [6]
-    virtual void vfn_7() {}                                                     // [7]
+    virtual void OnReservedAfterReset() {}                                      // [7] no caller found, purpose unknown
     virtual void Load(const char* pName, grmShaderGroup* pShaderGroup);         // [8] @ 0x8242B358
     virtual void DrawParticles();                                               // [9] @ 0x8242B398
 

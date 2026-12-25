@@ -195,7 +195,7 @@ struct LocomotionController {
     virtual bool  IsTurnedAround() { return false; }  // [14] true when the angles are turned by half a circle
     /** With isLimited the speeds are kept to what the animations can follow. */
     virtual void  GetMoverSpeeds(float* minSpeed, float* acceleration, float* maxSpeed, bool isLimited);  // [15] @ 0x820D3478
-    virtual float vfn_16() const { return 1.0f; }    // [16] @ 0x822C94F0
+    virtual float GetReservedAfterMoverSpeeds() const { return 1.0f; }  // [16] @ 0x822C94F0; no caller found, purpose unknown
     virtual void  SetStopTarget() {}                 // [17]
 
     /** Deletes the states and all settings. @ 0x820E3D70 */
