@@ -320,7 +320,7 @@ public:
     void OnAchievementWritten(rage::rlAchievementWriter*, rage::rlAchievementWriter::NotifyCode, void*) {}
     void OnFriendsRead(rage::rlFriendsReader* reader, rage::rlFriendsReader::NotifyCode code, void*);
     /** Takes over the leaderboards. @ 0x823B0D38, see pong_live_stats.cpp */
-    void OnStatsRead(rage::rlStatsReader* reader, rage::rlStatsReader::NotifyCode code, void*);
+    void StatsReaderNotifyHandler(rage::rlStatsReader* reader, rage::rlStatsReader::NotifyCode code, void*);
 
     /** Gives a gamer a number, which can be -1. @ 0x823ADAC0 */
     void SetGamerNumber(int session, int number, Gamer* gamer);

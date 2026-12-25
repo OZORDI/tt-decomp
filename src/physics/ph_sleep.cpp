@@ -58,7 +58,7 @@ bool phSleep::IsStill(float timeStep) {
         return false;
     }
 
-    const phVec4 angImpulse = collider->m_torque * timeStep + collider->m_angImpulse;
+    const phVec4 angImpulse = phAddScaled(collider->m_angImpulse, collider->m_torque, timeStep);
     phMat44 invInertia;
     phGuestPtr<phCollider>(m_pCollider)->GetInvInertiaMatrix(&invInertia, 0);
     const phVec4 newAngVelocity = phToWorld(invInertia, angImpulse) + angVelocity;

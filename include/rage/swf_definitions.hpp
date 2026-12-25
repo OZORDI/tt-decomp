@@ -181,7 +181,7 @@ public:
     virtual const swfRECT* GetBounds() { return nullptr; }          // [9]
 
     /** Turns the image of any character except a file into an object. @ 0x824037F8 */
-    static void Construct(const datResourceMap& map, swfOBJECT* image);
+    static void Fixup(const datResourceMap& map, swfOBJECT* image);
 
     bool IsTimeline() const { return m_type == kSprite || m_type == kFile; }
 
@@ -290,7 +290,7 @@ public:
     int16_t m_ascent;                           // +0x9A
     int16_t m_descent;                          // +0x9C
     swfFONTSHEET* m_pSheets[8];                 // +0xA0
-    char m_name[1];                             // +0xC0  longer in the original
+    char m_name[1];                             // +0xC0  as long as the name is, the object goes on
 };
 
 /** Text that never changes. [vtable @ 0x820754B8] */
@@ -358,13 +358,13 @@ struct swfFILLSTYLE {
     /** White. */
     swfFILLSTYLE()
         : m_type(0), m_color(0xFFFFFFFF), m_textureMatrix{1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f},
-          m_pTexture(nullptr), m_pGradient(nullptr) {}
+          m_pBitmap(nullptr), m_pGradient(nullptr) {}
     explicit swfFILLSTYLE(const datResourceMap& map);               // @ 0x82407298
 
     uint8_t m_type;                             // +0x00
     uint32_t m_color;                           // +0x04
     swfMATRIX m_textureMatrix;                  // +0x08
-    grcTexture* m_pTexture;                     // +0x20
+    swfBITMAP* m_pBitmap;                       // +0x20  null: only the color
     swfGRADIENT* m_pGradient;                   // +0x24
 };
 

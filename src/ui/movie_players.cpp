@@ -83,7 +83,7 @@ void SetCorners(binkPlayer::Corner (&corners)[binkPlayer::CORNER_COUNT], float x
 
 void AddToUiBucket(pongMovie* movie) {
     if (pongDrawBucketManager* const buckets = static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)) {
-        pongDrawBucket_AddEntry(buckets, movie, buckets->m_uiBucketMask);
+        buckets->AddEntry(movie, buckets->m_uiBucketMask);
     } else {
         movie->Render(0);
     }

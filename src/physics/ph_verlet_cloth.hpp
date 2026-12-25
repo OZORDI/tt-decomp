@@ -52,8 +52,8 @@ struct phVerletCloth {
     uint32_t     m_pPolygonOfVertex;   // +0x02C — phClothPolygonMap, or null
     int32_t      m_edgeCount;          // +0x030
     int32_t      m_simulatedCount;     // +0x034 — end of the vertices that move
-    uint16_t     m_iterations;         // +0x038 — passes over the edges in one step
-    uint16_t     m_iterationsPerCollision;     // +0x03A
+    uint16_t     m_nIterations;         // +0x038 — name from a debug text of fxCloth, like the next one; passes over the edges in one step
+    uint16_t     m_nIterationsPerCollision;     // +0x03A
     uint16_t     m_iterationsPerSecondEdges;   // +0x03C
     float        m_keptVelocity;       // +0x040 — part of the movement that stays from step to step
     float        m_instMotionShare;    // +0x044 — of the instance's movement that the vertices make

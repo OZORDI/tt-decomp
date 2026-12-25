@@ -275,8 +275,8 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
 /** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 */
 void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
     buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
-    for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVelocity,
-                         &m_clips.m_totalMoverTranslation})
+    for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVel,
+                         &m_clips.m_totalMoverTrans})
         ReadVector3FromNetwork(buffer, vector);
     m_snapshot.ReadFrom(buffer);
     ReadVector3FromNetwork(buffer, &m_contactPosition);
@@ -559,7 +559,7 @@ bool pcrSwingSpace::FindForPoint(const vec3* point, SwingPlan* plan, float* outD
     float nearestDistance = 0.0f;
     for (int i = 0; i < m_blends.GetCount(); ++i) {
         const pcrSwingBlend* blend = m_blends[i];
-        if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
+        if (LeavesRectangle(blend->m_totalMoverTrans, areaLower, areaUpper))
             continue;
         if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
             continue;
@@ -585,7 +585,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
     float nearestDistance = 0.0f;
     for (int i = 0; i < m_blends.GetCount(); ++i) {
         const pcrSwingBlend* blend = m_blends[i];
-        if (LeavesRectangle(blend->m_totalMoverTranslation, areaLower, areaUpper))
+        if (LeavesRectangle(blend->m_totalMoverTrans, areaLower, areaUpper))
             continue;
         if (avoidTable && IsInsideCourtBox(&blend->m_contactPoint))
             continue;
@@ -659,7 +659,7 @@ bool pcrSwingSet::LeavesArea(const vec3* lower, const vec3* upper) const {
 
 /** pcrSwingSet::IsNotOverTable @ 0x820EAFF0 | size: 0x30 */
 bool pcrSwingSet::IsNotOverTable() const {
-    return !(m_hitZone == HIT_ZONE_OVER_TABLE_FOREHAND || m_hitZone == HIT_ZONE_OVER_TABLE_BACKHAND);
+    return !(m_hitZone == HIT_ZONE_FH_OTT || m_hitZone == HIT_ZONE_BH_OTT);
 }
 
 /** pcrSwingSet::MatchesSpecialty @ 0x820EB020 | size: 0x1DC */
@@ -667,7 +667,7 @@ bool pcrSwingSet::MatchesSpecialty(const uint32_t* swingFlags) const {
     const uint32_t flags = *swingFlags;
     const bool soft = flags & 0x08, side = flags & 0x10;
     const bool either = (flags & 0x20) || (flags & 0x40);
-    switch (m_specialty) {
+    switch (m_isSpecialty) {
     case 1:  return soft && !side && !either;
     case 2:  return !soft && side && !either;
     case 3:  return !soft && !side && either;
@@ -688,7 +688,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
                                  bool fromITZ, bool fromSoft) const {
     if (!pcrActivationCategory_IsActive(m_playerIndex, set->m_activationCategory))
         return false;
-    if ((*swingFlags & 0x1) && set->m_specialty != 0 && set->m_bDisableIfSpecialtyFails
+    if ((*swingFlags & 0x1) && set->m_isSpecialty != 0 && set->m_bDisableIfSpecialtyCheckFails
         && !set->MatchesSpecialty(swingFlags))
         return false;
     if (m_isItz)
@@ -706,18 +706,18 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
         const bool  isNearSide = MatchSlots()->m_bFarSide[m_playerIndex] == 0;
         const float depth = isNearSide ? -m_targetPosition.z : m_targetPosition.z;
         const float x     = isNearSide ? -m_targetPosition.x : m_targetPosition.x;
-        const bool  isBackhandLunge = set->m_hitZone == HIT_ZONE_BACKHAND_LUNGE;
+        const bool  isBackhandLunge = set->m_hitZone == HIT_ZONE_BH_LUNGE;
         const float lower = isBackhandLunge ? -1.0f : g_overTableMinX;
         const float upper = isBackhandLunge ? g_overTableMaxXBackhand : 1.0f;
         return depth > g_overTableMaxZ || x < lower || x > upper;
     }
 
     const int32_t zone = set->m_hitZone;
-    if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND || zone == HIT_ZONE_SIDE_OF_TABLE_BACKHAND) {
+    if (zone == HIT_ZONE_FH_SOT || zone == HIT_ZONE_BH_SOT) {
         if (HasBallFlags1And4())
             return false;
         const atArray<pcrSwingData*>& swings = set->m_swings;
-        if (zone == HIT_ZONE_SIDE_OF_TABLE_FOREHAND) {
+        if (zone == HIT_ZONE_FH_SOT) {
             const float x = MirroredX(this);
             float least = swings[0]->m_reachX;
             for (int i = 1; i < swings.GetCount(); ++i) {
@@ -726,7 +726,7 @@ bool pcrSwingSolver::IsSetUsable(const uint32_t* swingFlags, const pcrSwingSet* 
             }
             return least + x > TableDims()->m_extentX * 0.5f;
         }
-        if (zone == HIT_ZONE_SIDE_OF_TABLE_BACKHAND) {
+        if (zone == HIT_ZONE_BH_SOT) {
             const float x = MirroredX(this);
             float greatest = swings[0]->m_reachX;
             for (int i = 1; i < swings.GetCount(); ++i) {

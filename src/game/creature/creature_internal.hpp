@@ -44,6 +44,3 @@ inline pongPlayer* GetMatchPlayer(uint32_t playerIndex) {
 void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                   bool resetSimulated, bool immediate, bool skipInstance);
 
-/** Puts a creature somewhere now. @ 0x820C7A28 */
-void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool resetSimulated,
-                           bool notify, bool skipInstance);

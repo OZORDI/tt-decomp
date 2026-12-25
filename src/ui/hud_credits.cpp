@@ -160,7 +160,7 @@ void hudCredits::LoadCredits() {
             for (int i = 0; i < cellCount; ++i) {
                 const int maxLength = m_pSettings->m_maxStringTableLength;
                 cellData* const cell = credit->m_cells[i];
-                if (cell->m_pText != nullptr && cell->m_bIsStringId) {
+                if (cell->m_pText != nullptr && cell->m_bStringTableizeMe) {
                     char* const text = new char[maxLength];
                     CopyLocalizedText(cell->m_pText, text, maxLength);
                     char* const copy = rage_strDuplicate(text);
@@ -225,8 +225,8 @@ void hudCredits::LayOut() {
                 width *= kNarrowScreenStretch;
             }
             cell->m_width = width;
-            if (cell->m_alignment < 0 || cell->m_alignment >= ALIGN_COUNT) {
-                cell->m_alignment = font->m_defaultAlignment;
+            if (cell->m_align < 0 || cell->m_align >= ALIGN_COUNT) {
+                cell->m_align = font->m_defaultAlign;
             }
         }
         m_credits[i]->m_height = height;
@@ -327,9 +327,9 @@ void hudCredits::Update() {
             cell.ToObject()->SetMember(rage::swfVALUE(CELL_IS_SHOWN), rage::swfVALUE(1));
             cell.ToObject()->SetMember(rage::swfVALUE(CELL_TEXT), rage::swfVALUE(text));
             float x = 0.0f;
-            if (data->m_alignment == ALIGN_CENTER) {
+            if (data->m_align == ALIGN_CENTER) {
                 x = kScreenWidth * 0.5f - data->m_width * 0.5f;
-            } else if (data->m_alignment == ALIGN_RIGHT) {
+            } else if (data->m_align == ALIGN_RIGHT) {
                 x = kScreenWidth - data->m_width;
             }
             x += static_cast<float>(font->m_indent);

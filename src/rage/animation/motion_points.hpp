@@ -12,6 +12,7 @@
 #include "rage/animation/anim_frame.hpp"
 
 #include <cstdint>
+#include <cstring>
 #include <cfloat>
 #include <vector>
 
@@ -19,9 +20,15 @@ namespace rage {
 
 /** Where a root stands and which way it faces. Only the ground plane counts. */
 struct mfRootSample {
-    float   m_heading;                    // +0x00  radians
-    uint8_t m_paddingAfterHeading[0x0C];  // +0x04
-    float   m_position[4];                // +0x10
+    float             m_heading;      // +0x00  radians
+    alignas(16) float m_position[4];  // +0x10
+
+    mfRootSample() = default;
+    /** Copies the two members and not what lies between them, as the original does. */
+    mfRootSample(const mfRootSample& other) : m_heading(other.m_heading) {
+        std::memcpy(m_position, other.m_position, sizeof(m_position));
+    }
+    mfRootSample& operator=(const mfRootSample& other) = default;
 
     /** Reads both from a root matrix; the heading is from 0 to 2 pi. @ 0x822347E8 */
     void Set(const float* matrix);

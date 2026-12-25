@@ -101,7 +101,7 @@ phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& cha
         up = Rotate(toRotation, up);
     }
 
-    alignas(16) const phVec4 level = direction - up * phDot3(up, direction);
+    alignas(16) const phVec4 level = phSubtractScaled(direction, up, phDot3(up, direction));
     phVec4 turn = TurnBetweenAbout(forward, level, up);
     if (withTilt) {
         turn = Product(TurnBetween(level, direction), turn);

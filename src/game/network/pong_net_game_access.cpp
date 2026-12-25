@@ -75,8 +75,7 @@ gdBallPredictData* GetBallPrediction() {
 }
 
 netBallHitData& GetPredictedHit() {
-    constexpr int kDataOfHit = 0x10;
-    return *reinterpret_cast<netBallHitData*>(GetBallPrediction()->m_hit + kDataOfHit);
+    return GetBallPrediction()->m_hit.SentData();
 }
 
 float GetGameTime() {
@@ -142,7 +141,7 @@ void PongNet::SyncMatchTimer(ClockIndex index, bool force, const netClockTime& t
     }
 }
 
-bool HasPendingHit(int playerIndex) {
+bool BallAlreadyHit(int playerIndex) {
     return GetBallHitManager()->m_hits.IsLastOf(playerIndex);
 }
 

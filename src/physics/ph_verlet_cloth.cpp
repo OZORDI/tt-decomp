@@ -10,6 +10,7 @@
 
 #include "../game/network/pong_net_message_data.hpp"
 #include "../rage/animation/anim_math.hpp"
+#include "../rage/math/scaled_sum.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_inst.hpp"
@@ -56,18 +57,18 @@ void phVerletEdges_Solve(int count, phVec4* positions, phVec4* lastPositions, co
 
             alignas(16) const phVec4 difference = a - b;
             const float  lengthSq = phDot3(difference, difference);
-            const float  inverseLength = 1.0f / sqrtf(lengthSq);
+            const float  inverseLength = phEstimateReciprocalRoot(lengthSq);
             alignas(16) const phVec4 direction = difference * inverseLength;
             alignas(16) const phVec4 weight = edge.m_restLengthSq > lengthSq ? phSplat(edge.m_compressWeight) : stretchWeight;
-            const float  excess = 1.0f / inverseLength - sqrtf(edge.m_restLengthSq);
+            const float  excess = 1.0f / inverseLength - phLengthFromSquare(edge.m_restLengthSq);
             alignas(16) const phVec4 shareA = kZero - phSplat(edge.m_share);
             alignas(16) const phVec4 shareB = kOnes - phSplat(edge.m_share);
 
             const float speed = phDot3((lastA - a) - (lastB - b), direction) * damping;
-            position[i][0] = a + phScale(direction, phScale(shareA, weight) * excess);
-            position[i][1] = b + phScale(direction, phScale(shareB, weight) * excess);
-            last[i][0] = lastA + phScale(direction, shareA * speed);
-            last[i][1] = lastB + phScale(direction, shareB * speed);
+            position[i][0] = rage::AddScaled(a, direction, phScale(shareA, weight) * excess);
+            position[i][1] = rage::AddScaled(b, direction, phScale(shareB, weight) * excess);
+            last[i][0] = rage::AddScaled(lastA, direction, shareA * speed);
+            last[i][1] = rage::AddScaled(lastB, direction, shareB * speed);
         }
         for (int i = 0; i < kEdgeGroup; i++) {
             for (int end = 0; end < 2; end++) {
@@ -76,6 +77,13 @@ void phVerletEdges_Solve(int count, phVec4* positions, phVec4* lastPositions, co
             }
         }
     }
+}
+
+/** Adds v * s to x, y and z of `total`. */
+static void AddScaled3(phVec4* total, const phVec4& v, float s) {
+    const float w = total->w;
+    *total = phAddScaled(*total, v, s);
+    total->w = w;
 }
 
 /** phVerletEdges_Relax (pongCreatureInst_0900) @ 0x82340900 | size: 0x4B8 */
@@ -95,8 +103,8 @@ void phVerletEdges_Relax(int count, phVec4* positions, const phVerletEdge* edges
             // w moves by an undefined amount in the original, unless both are equal there.
             position[i][0] = a;
             position[i][1] = b;
-            phAdd3(&position[i][0], difference * (excess * (0.0f - edge.m_share * stiffness * weight)));
-            phAdd3(&position[i][1], difference * (excess * ((1.0f - edge.m_share) * stiffness * weight)));
+            AddScaled3(&position[i][0], difference, excess * (0.0f - edge.m_share * stiffness * weight));
+            AddScaled3(&position[i][1], difference, excess * ((1.0f - edge.m_share) * stiffness * weight));
         }
         for (int i = 0; i < kEdgeGroup; i++) {
             positions[edges[first + i].m_vertex[0]] = position[i][0];
@@ -123,7 +131,7 @@ void phVerletCloth::Integrate(float timeStep) {
         alignas(16) const phVec4 last = lastPositions[i];
         lastPositions[i] = positions[i];
         // w stays; the original adds an undefined amount to it.
-        phAdd3(&positions[i], (positions[i] - last) * m_keptVelocity + fall);
+        phAdd3(&positions[i], phAddScaled(fall, positions[i] - last, m_keptVelocity));
     }
 }
 
@@ -141,7 +149,7 @@ void phVerletCloth::FollowInstance() {
     alignas(16) const phVec4 movement = InstMatrix(m_pInst)->row[3] - lastPosition;
     alignas(16) const phVec4 change = movement - (lastPosition - m_lastInstPosition);
     const float brake = phSelect(phDot3(change, movement), -(m_instBrakeShare * m_instMotionShare), 0.0f);
-    m_instShift = movement * m_instMotionShare + change * brake;
+    m_instShift = phAddScaled(movement * m_instMotionShare, change, brake);
 
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     phVec4* lastPositions = phGuestPtr<phVec4>(m_pLastPositions);
@@ -188,9 +196,9 @@ void phVerletCloth::UpdateAttached(float timeStep, const netCallback* callback) 
     phVec4* positions = phGuestPtr<phVec4>(m_pPositions);
     const phVerletEdge* edges = phGuestPtr<const phVerletEdge>(m_pEdges);
     phVerletEdges_Solve(m_edgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions), edges, 0, m_edgeDamping, kOnes);
-    int untilCollision = m_iterationsPerCollision;
+    int untilCollision = m_nIterationsPerCollision;
     int sinceSecondEdges = 0;
-    for (int i = 1; i < m_iterations; i++) {
+    for (int i = 1; i < m_nIterations; i++) {
         phVerletEdges_Relax(m_edgeCount, positions, edges, m_edgeStiffness);
         sinceSecondEdges++;
         if (sinceSecondEdges == m_iterationsPerSecondEdges && m_usesSecondEdges == 1) {
@@ -204,7 +212,7 @@ void phVerletCloth::UpdateAttached(float timeStep, const netCallback* callback) 
             if (m_pInst != 0) {
                 CollideWithParts(1);
             }
-            untilCollision = m_iterationsPerCollision;
+            untilCollision = m_nIterationsPerCollision;
         }
     }
     PushEdgesOutOfParts();
@@ -236,8 +244,8 @@ void phVerletCloth::Update(float timeStep, const phClothArray* instances, const 
         phVerletEdges_Solve(m_secondEdgeCount, positions, phGuestPtr<phVec4>(m_pLastPositions),
                             phGuestPtr<const phVerletEdge>(m_pSecondEdges), 0, m_edgeDamping, kZero);
     }
-    for (int done = 1; done < m_iterations; done += m_iterationsPerCollision) {
-        for (int i = 0; i < m_iterationsPerCollision && done + i < m_iterations; i++) {
+    for (int done = 1; done < m_nIterations; done += m_nIterationsPerCollision) {
+        for (int i = 0; i < m_nIterationsPerCollision && done + i < m_nIterations; i++) {
             phVerletEdges_Relax(m_edgeCount, positions, edges, m_edgeStiffness);
         }
         CollideWithInstances(instances);
@@ -281,7 +289,7 @@ void phVerletCloth::UpdateSphere() {
         largest.z = position.z > largest.z ? position.z : largest.z;
     }
     m_center = sum * (1.0f / static_cast<float>(m_vertexCount));
-    const float radius = sqrtf(DistanceSq(largest, smallest)) * 0.5f;
+    const float radius = phLengthFromSquare(DistanceSq(largest, smallest)) * 0.5f;
     m_radius = {radius, radius, radius, 0.0f};
 }
 
