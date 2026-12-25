@@ -20,6 +20,7 @@
 #pragma once
 
 #include "creature_internal.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "locomotion_state.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -171,6 +172,8 @@ struct LocomotionInput {
 
 /** Vtable @ 0x8202E244. */
 struct LocomotionController : rage::datBase {
+    class xmlNodeStructEntryPose;
+
     LocomotionController() = default;
     /** For an object that was loaded as a resource. @ 0x820E3B70 */
     explicit LocomotionController(const rage::ResourceMap& map);
@@ -280,6 +283,7 @@ private:
     void UpdateVelocity(float timeStep, const LocomotionInput* input);
     void CatchUp(float* magnitudeChange);
 };
+XML_ENUM_FIELD_TYPE(LocomotionController::xmlNodeStructEntryPose, g_entryPoseFieldType, 4);  // @ 0x825CA008, vtable @ 0x8202E294
 
 struct pongCreature;
 

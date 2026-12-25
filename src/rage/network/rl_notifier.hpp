@@ -17,50 +17,25 @@
 
 #include <cstdint>
 
+#include "rage/at_functor.hpp"
 #include "rage/safe_list.hpp"
 
 namespace rage {
 
-/** A member function with three arguments, together with its object. */
-template <class Result, class First, class Second, class Third> class atFunctor3 {
-public:
-    virtual ~atFunctor3() = default;
-
-    Result operator()(First first, Second second, Third third) const {
-        return m_function(m_object, first, second, third);
-    }
-
-    /** Sets a member function: Bind<T, &T::Method>(object). */
-    template <class T, Result (T::*Method)(First, Second, Third)> void Bind(T* object) {
-        m_object = object;
-        m_function = [](void* self, First first, Second second, Third third) {
-            return (static_cast<T*>(self)->*Method)(first, second, third);
-        };
-    }
-    void Unbind() {
-        m_object = nullptr;
-        m_function = nullptr;
-    }
-
-private:
-    void* m_object = nullptr;                                          // +0x04
-    Result (*m_function)(void*, First, Second, Third) = nullptr;   // +0x08
-};
-
-/** Calls handlers when something happens to a Source. They can be added and removed while they are being called. */
+/** The list of the functions that `Source` calls. They can be added and removed while they are being called. */
 template <class Source, class Argument> class rlNotifier {
 public:
-    using Code = typename Source::NotifyCode;
+    using NotifyCode = typename Source::NotifyCode;
 
     /** A function that is called. */
-    class NotifyHandler : public atFunctor3<void, Source*, const Code, Argument*> {
+    class NotifyHandler : public atFunctor3<void, Source*, const NotifyCode, Argument*> {
     public:
         NotifyHandler() = default;
         NotifyHandler(const NotifyHandler&) = delete;
         NotifyHandler& operator=(const NotifyHandler&) = delete;
-        ~NotifyHandler() override { Unregister(); }   // @ 0x823E9078 for rlSession, 0x822F9888, 0x82336F38
+        virtual ~NotifyHandler() { Unregister(); }   // @ 0x823E9078 for rlSession, 0x822F9888, 0x82336F38
 
-        /** The other handlers are called before this one. Inlined in the original. */
+        /** The other handlers are called before this one. @ 0x823DD170 for rlSession */
         void Register(rlNotifier& notifier) { notifier.Add(this); }
         void Unregister() {
             if (m_pNotifier != nullptr) {
@@ -68,8 +43,8 @@ public:
             }
         }
 
-        ListLinks<NotifyHandler> m_links;    // +0x0C
-        rlNotifier* m_pNotifier = nullptr;   // +0x14
+        ListLinks<NotifyHandler> m_links;     // +0x0C
+        rlNotifier* m_pNotifier = nullptr;    // +0x14
     };
 
     /** The original also has a copy that is not inlined. @ 0x82329DD0 */
@@ -83,7 +58,7 @@ public:
         handler->m_pNotifier = nullptr;
     }
 
-    void Notify(Source* source, Code code, Argument* argument) {   // @ 0x82371BF8
+    void Notify(Source* source, NotifyCode code, Argument* argument) {   // @ 0x82371BF8
         for (typename atSafeDLListSimple<NotifyHandler>::Iterator iterator(m_handlers); iterator.Get() != nullptr;
              iterator.Next()) {
             (*iterator.Get())(source, code, argument);

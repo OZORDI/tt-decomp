@@ -18,7 +18,7 @@ struct BlendShapeDrawable;
 struct phMat44;
 
 /** A prop that is fixed to a bone (vtable @ 0x8203D6B4, 0x50 bytes). */
-struct gdCrAttachmentData : xmlDataNode {
+struct gdCrAttachmentData : rage::xmlNodeStruct {
     char*    m_propName = nullptr;   // +0x10  XML PropName
     char*    m_boneName = nullptr;   // +0x14  XML BoneName
     uint8_t  m_paddingAfterBoneName[8];  // +0x18
@@ -28,7 +28,7 @@ struct gdCrAttachmentData : xmlDataNode {
     uint8_t  m_localDotBone = 0;    // +0x42  XML LocalDotBone
     uint8_t  m_paddingAfterLocalDotBone[13];  // +0x43
 
-    static xmlDataNode* Create();                 // @ 0x821D0648
+    static rage::xmlNodeStruct* Create();                 // @ 0x821D0648
 
     gdCrAttachmentData();
     ~gdCrAttachmentData() override;               // [0]  @ 0x821D0168
@@ -43,7 +43,7 @@ struct gdCrAttachmentData : xmlDataNode {
 };
 
 /** A character (vtable @ 0x8203D71C, 0x170 bytes). */
-struct gdCrData : xmlDataNode {
+struct gdCrData : rage::xmlNodeStruct {
     static constexpr int kLodCount = 2;
     static constexpr int kMaxVariations = 5;
     static constexpr int kRequiredVariations = 2;

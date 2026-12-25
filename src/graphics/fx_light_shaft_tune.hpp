@@ -10,7 +10,7 @@
 #include "rage/misc/rage_cm_types.hpp"
 
 /** fxLightShaftTune — vtable 0x8206A634, 0xC0 bytes. The names of the fields are those in the file. */
-class fxLightShaftTune : public xmlDataNode {
+class fxLightShaftTune : public rage::xmlNodeStruct {
 public:
     fxLightShaftTune() { m_lookAtPos.x = m_lookAtPos.y = m_lookAtPos.z = 0.0f; }    // @ 0x823797F0
     ~fxLightShaftTune() override = default;             // [0]  @ 0x82379590

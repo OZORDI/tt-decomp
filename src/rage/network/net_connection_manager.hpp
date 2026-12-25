@@ -12,6 +12,7 @@
 #include "game/network/net_io_bit_buffer.hpp"
 #include "platform/layout.h"
 #include "rage/at_array.hpp"
+#include "rage/at_functor.hpp"
 #include "rage/intrusive_map.hpp"
 #include "rage/network/net_address.hpp"
 #include "rage/network/net_channel.hpp"
@@ -31,34 +32,6 @@ enum netMessageResult : uint32_t {
     kMessageIgnored = 0,
     kMessageStops   = 1,   // other handlers do not get it
     kMessageHandled = 2,
-};
-
-/** A function for messages, with the object that it belongs to. rage::atFunctor3 in the original. */
-template <class Address> class netMessageFunctor {
-public:
-    using Function = uint32_t (*)(void* object, const Address* from, int connection, datBitBuffer* message);
-
-    virtual ~netMessageFunctor() = default;
-
-    bool IsBound() const { return m_function != nullptr; }
-    uint32_t operator()(const Address& from, int connection, datBitBuffer& message) const {
-        return m_function(m_object, &from, connection, &message);
-    }
-
-    /** Sets a member function: Bind<T, &T::Method>(object). */
-    template <class T, uint32_t (T::*Method)(const Address&, int, datBitBuffer&)> void Bind(T* object) {
-        Bind(object, [](void* self, const Address* from, int connection, datBitBuffer* message) {
-            return (static_cast<T*>(self)->*Method)(*from, connection, *message);
-        });
-    }
-    void Bind(void* object, Function function) {
-        m_object = object;
-        m_function = function;
-    }
-
-private:
-    void* m_object = nullptr;        // +0x04
-    Function m_function = nullptr;   // +0x08
 };
 
 /** rage::netConnectionManager, size 0x264, vtable @ 0x820785BC */
@@ -89,11 +62,11 @@ public:
         kTimeout = 2,
     };
 
-    /** vtable @ 0x8206E640 */
-    class MessageHandler final : public netMessageFunctor<netAddress> {
+    /** Gets the messages of the connections. The original's last argument is const netMessage&. vtable @ 0x8206E640 */
+    class MessageHandler final : public atFunctor3<uint32_t, const netAddress&, int, datBitBuffer&> {
     public:
         MessageHandler() = default;                    // @ 0x823DA620
-        ~MessageHandler() override { Unregister(); }   // @ 0x823A9B20
+        virtual ~MessageHandler() { Unregister(); }    // @ 0x823A9B20
         void Unregister() {
             if (m_pManager != nullptr) {
                 m_pManager->m_messageHandlers.Remove(this);

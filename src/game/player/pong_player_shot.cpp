@@ -29,7 +29,7 @@
 
 using namespace pongGuest;
 
-extern const float g_floatConstant4;  // @ 0x825C7600  -11.85
+extern const float g_shotGravity;  // @ 0x825C7600  -11.85
 extern float g_gravity[];             // @ 0x825CBCE0  element 1 is -9.8 once initialised
 extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 
@@ -104,7 +104,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
 void pongBallHitData::UpdateGravity(float inputPower) {
     const float clamped = ClampToRange(inputPower, -0.9f, -0.9f);  // @ 0x82079D50, 0x82079D48
     const float first   = g_gravity[1];
-    m_gravity = (g_floatConstant4 - first) * std::fabs(clamped) + first;
+    m_gravity = (g_shotGravity - first) * std::fabs(clamped) + first;
 }
 
 /**
