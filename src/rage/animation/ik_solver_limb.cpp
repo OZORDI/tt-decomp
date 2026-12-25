@@ -35,13 +35,12 @@ float Length(const phVec4& v) {
     return sqrtf(phDot3(v, v));
 }
 
-/** Moves a twist about the axis from one bone to the one that comes after or before it. */
-void MoveTwist(phMat44* from, phMat44* to, const phVec4& axis, float angle) {
-    alignas(16) phMat44 twist;
-    Matrix_FromUnitAxisAngle(&twist, &axis.x, angle);
-    Matrix_PreMultiplyRotation(Floats(*to), Floats(twist));
-    Matrix_FromUnitAxisAngle(&twist, &axis.x, -angle);
-    Matrix_PreMultiplyRotation(Floats(*from), Floats(twist));
+/** Moves a twist about the axis from one bone to the one that comes after or before it. `twist` is only space. */
+void MoveTwist(phMat44* from, phMat44* to, const phVec4& axis, float angle, phMat44* twist) {
+    Matrix_FromUnitAxisAngle(twist, &axis.x, angle);
+    Matrix_PreMultiplyRotation(Floats(*to), Floats(*twist));
+    Matrix_FromUnitAxisAngle(twist, &axis.x, -angle);
+    Matrix_PreMultiplyRotation(Floats(*from), Floats(*twist));
 }
 
 float TwistOf(const phVec4& quat, const phVec4& axis) {
@@ -66,16 +65,16 @@ void SplitOffset(const phVec4& offset, phVec4* first, phVec4* second) {
 class BonesBetween {
 public:
     /** Adds them to the local matrix of `bone`, which is then relative to `ancestor`. */
-    template <class GetLocal>
-    void Fold(const crBoneData* bone, const crBoneData* ancestor, phMat44* local, const GetLocal& getLocal) {
+    template <class FindLocal>
+    void Fold(const crBoneData* bone, const crBoneData* ancestor, phMat44* local, const FindLocal& findLocal) {
         m_isEmpty = bone->m_parent == ancestor;
         if (m_isEmpty) {
             return;
         }
         m_product = {{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 0}}};
         for (const crBoneData* between = bone->m_parent; between != ancestor; between = between->m_parent) {
-            alignas(16) phMat44 matrix = getLocal(between);
-            Matrix_PostMultiply(&m_product, &matrix);
+            alignas(16) phMat44 space;
+            Matrix_PostMultiply(&m_product, const_cast<phMat44*>(&findLocal(between, &space)));
         }
         Matrix_PostMultiply(local, &m_product);
     }
@@ -115,7 +114,8 @@ bool crIKSolverLimbBase::Init(const AnimSkeleton* skeleton, const crIKPart* part
 void crIKSolverLimbBase::AimFoot(const AnimSkeleton* skeleton, const crIKLimb* limb, const phVec4& tipOffset,
                              crIKTarget* target) const {
     alignas(16) const phVec4 toTip = target->m_tipPosition - target->m_position;
-    alignas(16) const phVec4 footRotation = QuatOf(GetWorld(skeleton, limb->m_bones[crIKLimb::kAppendage]));
+    alignas(16) phMat44 space;
+    alignas(16) const phVec4 footRotation = QuatOf(FindWorld(skeleton, limb->m_bones[crIKLimb::kAppendage], &space));
 
     const bool hasRotation = (target->m_flags & crIKTarget::kHasRotation) != 0;
     alignas(16) const phVec4 base = hasRotation ? target->m_rotation : footRotation;
@@ -201,19 +201,21 @@ void crIKSolverLimbBase::Solve(AnimSkeleton* skeleton, const crIKPart* part, con
         goal.m_flags |= crIKTarget::kHasRotation;
     }
 
-    const auto getLocal = [&](const crBoneData* bone) { return GetLocal(skeleton, bone); };
+    const auto findLocal = [&](const crBoneData* bone, phMat44* space) -> const phMat44& {
+        return FindLocal(skeleton, bone, space);
+    };
     BonesBetween beforeUpperRoll;
     BonesBetween beforeLowerRoll;
     BonesBetween beforeLower;
     BonesBetween beforeAppendage;
     if (upperRollBone != nullptr) {
-        beforeUpperRoll.Fold(upperRollBone, upperBone, &upperRoll, getLocal);
+        beforeUpperRoll.Fold(upperRollBone, upperBone, &upperRoll, findLocal);
     }
     if (lowerRollBone != nullptr) {
-        beforeLowerRoll.Fold(lowerRollBone, lowerBone, &lowerRoll, getLocal);
+        beforeLowerRoll.Fold(lowerRollBone, lowerBone, &lowerRoll, findLocal);
     }
-    beforeLower.Fold(lowerBone, upperEnd, &lower, getLocal);
-    beforeAppendage.Fold(appendageBone, lowerEnd, &appendage, getLocal);
+    beforeLower.Fold(lowerBone, upperEnd, &lower, findLocal);
+    beforeAppendage.Fold(appendageBone, lowerEnd, &appendage, findLocal);
 
     goal.m_result = SolveMatrices(limb, &goal, &upper, &upperRoll, &lower, &lowerRoll, &appendage, &tip);
     if (goal.m_result == kFailed) {
@@ -247,13 +249,14 @@ uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget
     const phVec4& rollAxis = limb->m_rollAxis;
 
     // The bones take the whole twist while the limb is solved.
+    alignas(16) phMat44 twist;
     if (upperRollBone != nullptr) {
         alignas(16) const phVec4 roll = QuatOf(*upperRoll);
-        MoveTwist(upperRoll, upper, rollAxis, TwistOf(roll, rollAxis));
+        MoveTwist(upperRoll, upper, rollAxis, TwistOf(roll, rollAxis), &twist);
     }
     if (lowerRollBone != nullptr) {
         alignas(16) const phVec4 roll = QuatOf(*lowerRoll);
-        MoveTwist(lowerRoll, lower, rollAxis, TwistOf(roll, rollAxis));
+        MoveTwist(lowerRoll, lower, rollAxis, TwistOf(roll, rollAxis), &twist);
     }
 
     alignas(16) Rotations rotations;
@@ -299,12 +302,11 @@ uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget
     Quat_ToMatrix(Floats(*appendage), &rotations.m_appendage.x);
 
     if (upperRollBone != nullptr) {
-        MoveTwist(upper, upperRoll, rollAxis, limb->m_upperRollShare * TwistOf(rotations.m_upper, rollAxis));
+        MoveTwist(upper, upperRoll, rollAxis, limb->m_upperRollShare * TwistOf(rotations.m_upper, rollAxis), &twist);
     }
     if (limb->m_bones[crIKLimb::kLower] != nullptr) {
         const float newTwist = TwistOf(rotations.m_appendage, rollAxis) - oldAppendageTwist;
         const float angle = newTwist * limb->m_appendageShare;
-        alignas(16) phMat44 twist;
         Matrix_FromUnitAxisAngle(&twist, &rollAxis.x, angle);
         Matrix_PreMultiplyRotation(Floats(*lower), Floats(twist));
         Quat_FromMatrix(&rotations.m_lower.x, Floats(*lower));
@@ -320,7 +322,7 @@ uint8_t crIKSolverLimbBase::SolveMatrices(const crIKLimb* limb, const crIKTarget
         }
     }
     if (lowerRollBone != nullptr) {
-        MoveTwist(lower, lowerRoll, rollAxis, limb->m_lowerRollShare * TwistOf(rotations.m_lower, rollAxis));
+        MoveTwist(lower, lowerRoll, rollAxis, limb->m_lowerRollShare * TwistOf(rotations.m_lower, rollAxis), &twist);
     }
 
     if (upperRollBone != nullptr) {
@@ -351,7 +353,8 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
     phVec4& upper = rotations->m_upper;
     phVec4& lower = rotations->m_lower;
 
-    alignas(16) const phVec4 toTarget = Unrotate(upper, target->m_position);
+    alignas(16) const phVec4 position = target->m_position;
+    alignas(16) const phVec4 toTarget = Unrotate(upper, position);
     alignas(16) const phVec4 toLower = offsets->m_toLower;
     alignas(16) phVec4 toAppendage = Rotate(lower, offsets->m_toAppendage);
 
@@ -381,16 +384,17 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
         angle = Angle_SoftenChange(m_softAngle, oldAngle, angle - oldAngle) + oldAngle;
     }
 
-    alignas(16) phVec4 bend;
-    Quat_FromAxisAngle(&bend.x, &bendAxis->x, angle - oldAngle);
-    lower = Product(bend, lower);
+    alignas(16) phVec4 turn;
+    Quat_FromAxisAngle(&turn.x, &bendAxis->x, angle - oldAngle);
+    lower = ProductInFront(turn, lower);
     if (m_hasLimits) {
         Quat_ClampEulers(&lower.x, &limits->m_lowerLow.x, &limits->m_lowerHigh.x);
     }
 
-    toAppendage = Rotate(lower, offsets->m_toAppendage);
+    Quat_RotateVector(&lower.x, &offsets->m_toAppendage.x, &toAppendage.x);
     alignas(16) const phVec4 reach = toLower + toAppendage;
-    upper = Product(upper, TurnBetween(reach, toTarget));
+    Quat_FromTwoDirections(&turn.x, &reach.x, &toTarget.x);
+    upper = Product(upper, turn);
     if (m_hasLimits) {
         Quat_ClampEulers(&upper.x, &limits->m_upperLow.x, &limits->m_upperHigh.x);
     }
@@ -415,10 +419,12 @@ uint8_t crIKSolverGleicherLimb::SolveRotations(const crIKTarget* target, Rotatio
 bool crIKSolverIterativeLimb::Init(const AnimSkeleton* skeleton, const crIKPart* part) {
     const bool succeeded = crIKSolverLimbBase::Init(skeleton, part);
     const crIKLimb* limb = static_cast<const crIKLimb*>(part);
-    m_lastRotations.m_upper = QuatOf(GetLocal(skeleton, limb->m_bones[crIKLimb::kUpper]));
-    m_lastRotations.m_lower = QuatOf(GetLocal(skeleton, limb->m_bones[crIKLimb::kLower]));
+    alignas(16) phMat44 space;
+    Quat_FromMatrix(&m_lastRotations.m_upper.x, Floats(FindLocal(skeleton, limb->m_bones[crIKLimb::kUpper], &space)));
+    Quat_FromMatrix(&m_lastRotations.m_lower.x, Floats(FindLocal(skeleton, limb->m_bones[crIKLimb::kLower], &space)));
     if (limb->m_bones[crIKLimb::kAppendage] != nullptr) {
-        m_lastRotations.m_appendage = QuatOf(GetLocal(skeleton, limb->m_bones[crIKLimb::kAppendage]));
+        Quat_FromMatrix(&m_lastRotations.m_appendage.x,
+                        Floats(FindLocal(skeleton, limb->m_bones[crIKLimb::kAppendage], &space)));
     }
     return succeeded;
 }
@@ -448,16 +454,20 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
     Quat_SlerpShort(&upper.x, m_startBlend, &last.m_upper.x, &upper.x);
     Quat_SlerpShort(&lower.x, m_startBlend, &last.m_lower.x, &lower.x);
 
+    alignas(16) phVec4 toTarget = {};
+    alignas(16) phVec4 toAppendage = {};
+    alignas(16) phVec4 hinge = {};
+    alignas(16) phVec4 steps[3] = {};  // the last one of each kind
     for (int i = 0; i < m_stepCount; i++) {
-        alignas(16) const phVec4 toTarget = Unrotate(upper, target->m_position);
-        alignas(16) const phVec4 toAppendage = Rotate(lower, offsets->m_toAppendage);
-        alignas(16) phVec4 step;
+        Quat_RotateVectorInverse(&upper.x, &target->m_position.x, &toTarget.x);
+        Quat_RotateVector(&lower.x, &offsets->m_toAppendage.x, &toAppendage.x);
+        phVec4& step = steps[i % 3];
         switch (i % 3) {
             case 0: {
                 alignas(16) const phVec4 wanted = toTarget - offsets->m_toLower;
-                step = TurnBetweenAbout(toAppendage, wanted, *bendAxis);
+                Quat_FromTwoDirectionsAbout(&step.x, &toAppendage.x, &wanted.x, &bendAxis->x);
                 limitStep(&step);
-                lower = Product(step, lower);
+                lower = ProductInFront(step, lower);
                 if (m_hasLimits) {
                     Quat_ClampEulers(&lower.x, &limits->m_lowerLow.x, &limits->m_lowerHigh.x);
                 }
@@ -465,7 +475,7 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
             }
             case 1: {
                 alignas(16) const phVec4 reach = offsets->m_toLower + toAppendage;
-                step = TurnBetween(reach, toTarget);
+                Quat_FromTwoDirections(&step.x, &reach.x, &toTarget.x);
                 limitStep(&step);
                 upper = Product(upper, step);
                 if (m_hasLimits) {
@@ -476,8 +486,8 @@ uint8_t crIKSolverIterativeLimb::SolveRotations(const crIKTarget* target, Rotati
             default: {
                 alignas(16) const phVec4 normal =
                     phCross3(toTarget - offsets->m_toLower, offsets->m_toLower + toAppendage);
-                alignas(16) const phVec4 hinge = Rotate(lower, *bendAxis);
-                step = TurnBetween(hinge, normal);
+                Quat_RotateVector(&lower.x, &bendAxis->x, &hinge.x);
+                Quat_FromTwoDirections(&step.x, &hinge.x, &normal.x);
                 limitStep(&step);
                 upper = Product(upper, step);
                 if (m_hasLimits) {

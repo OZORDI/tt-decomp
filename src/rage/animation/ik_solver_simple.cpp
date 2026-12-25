@@ -67,11 +67,12 @@ void crIKSolverSimple::SaveMatrices(const AnimSkeleton* skeleton, const Chain& c
 
 /**
  * The turn that the end bone needs, in its own space. A rotation of the target
- * comes first; a position is reached by a turn about the up axis and, with
- * `withTilt`, one towards the height of the target.
+ * comes first; a position is reached by a turn about the up axis and, if there
+ * is a `tilt`, one towards the height of the target. Without a position and a
+ * rotation the turn stays as it is.
  */
-phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& chain, const crIKTarget* target,
-                                  bool withTilt) const {
+void crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& chain, const crIKTarget* target,
+                                phVec4* turn, phVec4* tilt) const {
     const phMat44 toBone = Inverse(GetWorld(skeleton, chain.m_part->GetEndBone()));
     const float* const effectorRotation = m_effector.m_rotation;
     const bool hasRotation = (target->m_flags & crIKTarget::kHasRotation) != 0;
@@ -86,7 +87,10 @@ phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& cha
         toRotation = Product(QuatOf(toBone), wanted);
     }
     if ((target->m_flags & crIKTarget::kHasPosition) == 0) {
-        return toRotation;
+        if (hasRotation) {
+            *turn = toRotation;
+        }
+        return;
     }
 
     const phVec4 effectorOffset = *reinterpret_cast<const phVec4*>(m_effector.m_translation);
@@ -102,19 +106,19 @@ phVec4 crIKSolverSimple::FindTurn(const AnimSkeleton* skeleton, const Chain& cha
     }
 
     alignas(16) const phVec4 level = phSubtractScaled(direction, up, phDot3(up, direction));
-    phVec4 turn = TurnBetweenAbout(forward, level, up);
-    if (withTilt) {
-        turn = Product(TurnBetween(level, direction), turn);
+    Quat_FromTwoDirectionsAbout(&turn->x, &forward.x, &level.x, &up.x);
+    if (tilt != nullptr) {
+        Quat_FromTwoDirections(&tilt->x, &level.x, &direction.x);
+        *turn = ProductInFront(*tilt, *turn);
     }
-    return hasRotation ? Product(turn, toRotation) : turn;
+    if (hasRotation) {
+        *turn = Product(*turn, toRotation);
+    }
 }
 
 /** Turns one bone within its limits. Returns by how much it differs from the last frame. */
-float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phVec4& turn,
+float crIKSolverSimple::TurnBone(AnimSkeleton* skeleton, const crBoneData* bone, const phMat44& turnMatrix,
                                  const phMat44& last) const {
-    alignas(16) phMat44 turnMatrix;
-    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
-
     alignas(16) phMat44 local = GetLocal(skeleton, bone);
     Matrix_PreMultiplyRotation(Floats(local), Floats(turnMatrix));
     if (m_hasLimits) {
@@ -177,13 +181,16 @@ void crIKSolverSimpleSpine::Solve(AnimSkeleton* skeleton, const crIKPart* part, 
     phMat44* const saved = static_cast<phMat44*>(__builtin_alloca(count * sizeof(phMat44)));
     SaveMatrices(skeleton, chain, saved);
 
-    alignas(16) phVec4 turn = FindTurn(skeleton, chain, target, false);
+    alignas(16) phVec4 turn = kIdentityQuat;
+    FindTurn(skeleton, chain, target, &turn, nullptr);
     Quat_ScaleAngle(&turn.x, 1.0f / static_cast<float>(count));
     turn = Normalized(turn);
+    alignas(16) phMat44 turnMatrix;
+    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
 
     float angle = 0.0f;
     for (int i = 0; i < count; i++) {
-        angle += TurnBone(skeleton, chain.GetBone(i), turn, m_lastMatrices[i]);
+        angle += TurnBone(skeleton, chain.GetBone(i), turnMatrix, m_lastMatrices[i]);
     }
     Finish(skeleton, chain, saved, SpeedScale(spine->m_maxSpeed, angle, timeStep), target->m_weight);
 }
@@ -220,18 +227,23 @@ void crIKSolverSimpleHead::Solve(AnimSkeleton* skeleton, const crIKPart* part, c
     phMat44* const saved = static_cast<phMat44*>(__builtin_alloca(chain.m_count * sizeof(phMat44)));
     SaveMatrices(skeleton, chain, saved);
 
-    alignas(16) phVec4 turn = FindTurn(skeleton, chain, target, true);
+    alignas(16) phVec4 turn = kIdentityQuat;
+    alignas(16) phVec4 tilt = kIdentityQuat;
+    FindTurn(skeleton, chain, target, &turn, &tilt);
     Quat_ScaleAngle(&turn.x, 1.0f / (static_cast<float>(neckCount) + 1.0f));
     turn = Normalized(turn);
+    alignas(16) phMat44 turnMatrix;
+    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
 
     float angle = 0.0f;
     for (int i = 0; i < neckCount; i++) {
-        angle += TurnBone(skeleton, chain.GetBone(i), turn, m_lastMatrices[i]);
+        angle += TurnBone(skeleton, chain.GetBone(i), turnMatrix, m_lastMatrices[i]);
     }
     AnimSkeleton_CalcBoneMatrices(skeleton);
 
-    turn = FindTurn(skeleton, chain, target, true);
-    angle += TurnBone(skeleton, head->m_headBone, turn, m_lastMatrices[neckCount]);
+    FindTurn(skeleton, chain, target, &turn, &tilt);
+    Quat_ToMatrix(Floats(turnMatrix), &turn.x);
+    angle += TurnBone(skeleton, head->m_headBone, turnMatrix, m_lastMatrices[neckCount]);
     Finish(skeleton, chain, saved, SpeedScale(head->m_maxSpeed, angle, timeStep), target->m_weight);
 }
 

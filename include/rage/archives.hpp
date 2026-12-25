@@ -16,6 +16,7 @@ struct Archive {
     fiPackfile* m_packfile;     // +0x00
     char m_name[0x20];          // +0x04
     bool m_isCopy;              // +0x24  opened on the hard disk
+    char m_reservedAfterIsCopy[3];  // +0x25  never set, but copied along when the array grows
 };
 
 extern atArray<Archive> g_archives;     // @ 0x82619BA8
