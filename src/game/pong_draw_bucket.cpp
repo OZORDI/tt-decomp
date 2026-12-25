@@ -503,12 +503,11 @@ void pongDrawBucketManager::Clear(bool bothFrames) {
 }
 
 /** pongDrawBucketManager::AddEntry @ 0x822278D8 | size: 0xE8 — an entry that does not fit is only reported. */
-void pongDrawBucketManager::AddEntry(void* renderable, uint32_t bucketMask) {
+void pongDrawBucketManager::AddEntry(pongRenderable* renderable, uint32_t bucketMask) {
     if (!m_bEnabled) {
         return;
     }
-    auto* const pEntry = static_cast<pongRenderable*>(renderable);
-    pEntry->SaveDrawData();
+    renderable->SaveDrawData();
     const uint32_t list = g_phFrameIndex;
     for (int i = 0; i < m_buckets.GetCount() && bucketMask != 0; ++i, bucketMask >>= 1) {
         if ((bucketMask & 1) == 0) {
@@ -520,7 +519,7 @@ void pongDrawBucketManager::AddEntry(void* renderable, uint32_t bucketMask) {
             rage_DebugLog("pongDrawBucket::AddEntry() - adding more than %d entries to bucket '%s'", entries.GetCount(),
                           pBucket->m_name);
         }
-        entries[pBucket->m_entryCounts[list] - 1] = pEntry;
+        entries[pBucket->m_entryCounts[list] - 1] = renderable;
     }
 }
 
