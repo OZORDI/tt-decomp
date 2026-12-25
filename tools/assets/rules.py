@@ -111,7 +111,7 @@ POINTERS = {
     # The creature 0x820C8138 and its type 0x820C30F8
     "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragTypeLayout",
                          "m_pSkeletonData": "crSkeletonData"},
-    "pongCreature": {"m_skinMatrices": "f32[16 * of(m_skeleton, 'AnimSkeleton')['m_boneCount']]", "m_unkFC": "LookAtWanderer",
+    "pongCreature": {"m_skinMatrices": "f32[16 * of(m_skeleton, 'AnimSkeleton')['m_boneCount']]", "m_pReservedMemory": "LookAtWanderer",
                      "m_blendShapeController": "u8[4]", "m_pClothObjects": "none[m_clothObjectCapacity]"},
     "pongHairData": {"m_pReservedAfterVertices": "grcFvf"},
     # 0x820F9DC0. The simulation has its own view of a phVerletCloth.
