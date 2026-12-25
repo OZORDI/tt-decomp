@@ -18,8 +18,7 @@ constexpr uint32_t kVtableStreamingWaveBankLink = 0x8200502C;
 constexpr uint32_t kVtableFileWaveBank          = 0x820045B8;
 constexpr uint32_t kVtableFileWaveBankLink      = 0x820045B4;
 
-constexpr uint32_t kMemTagFileWaveBank        = 0x2084801D;
-constexpr uint32_t kMemTagNotificationRequest = 0x2084801F;
+constexpr uint32_t kMemTagFileWaveBank = 0x2084801D;
 
 constexpr uint32_t kFirstHeaderSize = 0x800;  // enough for a small bank
 
@@ -166,13 +165,14 @@ int32_t FileWaveBank::IsReadingHeader() {
 
 /**
  * FileWaveBank::ReadWaveData @ 0x82451750 | size: 0x80
- * Starts to read a part of a wave. The offset in `buffer` counts from the start of the wave.
+ * Starts to read a part of a wave, as much as fits in the buffer, because reads end on a sector too. The offset in
+ * `buffer` counts from the start of the wave.
  */
 Result FileWaveBank::ReadWaveData(uint16_t index, WaveBuffer* buffer) {
     const WaveEntry* entry = CallSlot<const WaveEntry*>(this, kSlotGetWaveEntry, index);
     buffer->m_fileOffset = buffer->m_fileOffset + m_pHeader->m_waves.m_offset + entry->m_playOffset;
     buffer->m_fileOffsetHigh = 0;
-    return ReadBankFile(buffer->m_pMemory, buffer->m_bytesToRead, reinterpret_cast<FileRead*>(buffer->m_overlapped));
+    return ReadBankFile(buffer->m_pMemory, buffer->m_capacity, reinterpret_cast<FileRead*>(buffer->m_overlapped));
 }
 
 /** FileWaveBank::GetReadResult @ 0x824517D0 | size: 0x24 — 0 as long as the read is not complete */
@@ -249,15 +249,6 @@ FileWaveBank* DeleteFileWaveBank(FileWaveBank* bank, uint32_t flags) {
 FileWaveBank* DeleteFileWaveBankFromLink(ListNode* link, uint32_t flags) {
     return DeleteFileWaveBank(
         reinterpret_cast<FileWaveBank*>(reinterpret_cast<uint8_t*>(link) - offsetof(WaveBank, m_link)), flags);
-}
-
-/** DeleteNotificationRequest @ 0x82451B08 | size: 0x50 */
-NotificationRequest* DeleteNotificationRequest(NotificationRequest* request, uint32_t flags) {
-    request->m_link.m_vtable = kVtableListNode;
-    if ((flags & 1) != 0) {
-        XMemFree(request, kMemTagNotificationRequest);
-    }
-    return request;
 }
 
 }  // namespace xact

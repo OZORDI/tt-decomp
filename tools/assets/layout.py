@@ -142,6 +142,9 @@ class Layouts:
                 if name.startswith("std::vector<") and c["size"] == 24 and "__begin_" in [m["name"] for m in c["members"]]:
                     begin = next(m for m in c["members"] if m["name"] == "__begin_")
                     c["members"] = [{**begin, "name": n, "offset": 8 * i} for i, n in enumerate("bez")]
+                elif name.startswith("std::array<"):    # the same for ppc_headers/array
+                    for m in c["members"]:
+                        m["name"] = {"__elems_": "e"}.get(m["name"], m["name"])
 
     @staticmethod
     def _text(die, name):
