@@ -69,6 +69,8 @@ public:
     virtual const char* GetInstanceName() { return nullptr; }       // [4]
     virtual int GetDepth() { return 0; }                            // [5]
 
+    static void Fixup(const datResourceMap& map, swfCMD* image);    // inlined, see swf_file.cpp
+
     uint8_t m_type;                             // +0x04
     uint8_t m_flags;                            // +0x05
     uint16_t m_removeDepth;                     // +0x06  swfCMD_RemoveObject2 only

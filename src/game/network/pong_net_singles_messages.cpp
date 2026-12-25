@@ -448,7 +448,8 @@ void SinglesNetworkClient::UsePendingEmote() {
 }
 
 /** SinglesNetworkClient::OnSpectatorConnectRequest @ 0x82395B40 | size: 0x250 */
-void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& /*buffer*/) {
+void SinglesNetworkClient::OnSpectatorConnectRequest(const rage::rlPeerDescriptor* /*from*/, int connection,
+                                                     netBitBuffer& /*buffer*/) {
     Gamer* gamer = g_pLiveManager->FindGamerWithConnection(connection);
     if (gamer != nullptr && CanAddSpectator(gamer, connection)) {
         AddSpectatorConnection(gamer);
@@ -508,7 +509,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
 }
 
 /** Messages about the match and its spectators. True if it is one. Part of OnMessage. */
-bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerAddress* from, int connection,
+bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerDescriptor* from, int connection,
                                           netBitBuffer& buffer) {
     if (type == SkipReplayMessage::s_type.m_id) {
         const PooledMessage<SkipReplayMessage> message;
@@ -551,7 +552,7 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerAddres
 }
 
 /** SinglesNetworkClient::OnMessage @ 0x82394268 | size: 0x1328 */
-int SinglesNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int SinglesNetworkClient::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     const bool wasOwner = m_ballOwner.m_isOwner;
     if (OnMessageBase(from, connection, buffer) == kHandled) {

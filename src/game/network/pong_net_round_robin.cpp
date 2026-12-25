@@ -396,7 +396,7 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
 }
 
 /** PongNetRoundRobinCoordinator::OnMessage @ 0x823A2370 | size: 0x408 */
-int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {

@@ -190,17 +190,17 @@ void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
     vector->w *= scale;
 }
 
-/** pongBallHitData::GetSpinDirection @ 0x821D5998 | size: 0x140. Equal strengths count as Y. */
-pongBallHitData::SpinDirection pongBallHitData::GetSpinDirection() const {
+/** pongBallHitData::GetSpinType @ 0x821D5998 | size: 0x140. Equal strengths count as Y. */
+pongBallHitData::SpinType pongBallHitData::GetSpinType() const {
     const float x = m_spinAxis.x;
     const float y = m_spinAxis.y;
     const bool hasX = std::fabs(x) > 0.0f;
     const bool hasY = std::fabs(y) > 0.0f;
     if (hasX && (!hasY || std::fabs(x) > std::fabs(y)))
-        return x > 0.0f ? SPIN_POSITIVE_X : SPIN_NEGATIVE_X;
+        return x > 0.0f ? SPIN_BACK : SPIN_TOP;
     if (hasY)
-        return y > 0.0f ? SPIN_POSITIVE_Y : SPIN_NEGATIVE_Y;
-    return SPIN_NEGATIVE_X;
+        return y > 0.0f ? SPIN_LEFT : SPIN_RIGHT;
+    return SPIN_TOP;
 }
 
 /** pongBallHitData::Get5938 @ 0x821D5938 | size: 0x5C */
@@ -221,7 +221,7 @@ float pongBallHitData::Get5938() const {
 void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                          bool alongShot) {
     const float speed = g_pCharDataMgr->m_pLimits->GetRevolutions(
-        shot->GetSpinDirection(), shot->m_swingType, (shot->m_flags & kFlagServe) != 0) * kTwoPi;
+        shot->GetSpinType(), shot->m_swingType, (shot->m_flags & kFlagServe) != 0) * kTwoPi;
     outVelocity->x = spinAxis->x * speed;
     outVelocity->y = spinAxis->y * speed;
     outVelocity->z = spinAxis->z * speed;

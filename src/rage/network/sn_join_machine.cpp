@@ -212,7 +212,7 @@ bool snJoinMachine::SendJoinRequest() {
     request.m_includesPrivate = event.m_includesPrivate;
 
     snConnectionManager& connections = m_pSession->GetConnections();
-    const rlPeerAddress& host = m_pSession->GetHostAddress();
+    const rlPeerDescriptor& host = m_pSession->GetHostAddress();
     const bool isConnected = connections.IsConnected(host, m_pSession);
     snNetMsgJoinRequest message(request);
     if (isConnected) {
@@ -231,7 +231,7 @@ bool snJoinMachine::SendJoinRequest() {
 void snJoinMachine::UndoJoinRequest() {
     m_pSession->RemoveMember(m_pGamer->GetId());
     if (m_hasOpenedConnection) {
-        const rlPeerAddress& host = m_pSession->GetHostAddress();
+        const rlPeerDescriptor& host = m_pSession->GetHostAddress();
         if (m_pSession->GetConnections().IsConnected(host, m_pSession)) {
             m_pSession->GetConnections().Close(host, m_pSession);
         }
@@ -253,7 +253,7 @@ void snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnEnter() {
 }
 
 /** snHsmWaitingForReply::OnMessage @ 0x823F0D68 | size: 0x1B8, called by 0x823F1508 */
-uint32_t snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnMessage(const rlPeerAddress& from,
+uint32_t snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnMessage(const rlPeerDescriptor& from,
                                                                              int connection,
                                                                              netBitBuffer& message) {
     if (connection < 0 || !from.IsSameConsole(m_pSession->GetHostAddress()) ||
@@ -481,7 +481,7 @@ void snJoinMachine::snSendingGamerData::FinishPhase() {
     ++m_phase;
 }
 
-void snJoinMachine::snSendingGamerData::SendJoinInfo(const snGamer& gamer, const rlPeerAddress& address) {
+void snJoinMachine::snSendingGamerData::SendJoinInfo(const snGamer& gamer, const rlPeerDescriptor& address) {
     snJoinInfo info;
     const netBitBuffer* data = gamer.GetData();
     info.Set(gamer.GetId(), m_pSession->GetNonce(), gamer.GetAddress(),

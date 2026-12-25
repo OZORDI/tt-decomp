@@ -76,6 +76,6 @@ private:
     stateBase* GetState(int state) const;         // @ 0x823C9E18
 
     /** Takes the messages of the network. @ 0x823CA1B0, body @ 0x823C9B18 */
-    static uint32_t DispatchMessage(void* requester, const rage::rlPeerAddress* from, int connection,
+    static uint32_t DispatchMessage(void* requester, const rage::rlPeerDescriptor* from, int connection,
                                     rage::netBitBuffer* buffer);
 };

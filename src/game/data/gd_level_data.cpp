@@ -214,7 +214,7 @@ gdLevelData::~gdLevelData() {
     rage_free(m_pBallBankName);
     rage_free(m_pJudgeName);
     rage_free(m_pTableName);
-    rage_free(m_pName);
+    rage_free(m_pLevelName);
     rage_free(m_pFriendlyName);
 }
 
@@ -286,7 +286,7 @@ gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
 /** gdLevelData::AddValues @ 0x821DAEF0 | size: 0xAE0 */
 void gdLevelData::AddValues() {
     RegisterSerializedField(this, "FriendlyName", &m_pFriendlyName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "LevelName", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "LevelName", &m_pLevelName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TableName", &m_pTableName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "JudgeName", &m_pJudgeName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "IsUnlockable", &m_bIsUnlockable, &g_boolFieldType, 0);
@@ -446,9 +446,9 @@ void gdLevelDataManager::Load() {
             continue;
         }
         const gdLevelData* const level = static_cast<gdLevelData*>(node);
-        if (IsSameName(level->m_pName, "lvl_training")) {
+        if (IsSameName(level->m_pLevelName, "lvl_training")) {
             m_trainingLevel = m_levelCount;
-        } else if (IsSameName(level->m_pName, "frontend")) {
+        } else if (IsSameName(level->m_pLevelName, "frontend")) {
             m_frontEndLevel = m_levelCount;
         }
         ++m_levelCount;
@@ -462,7 +462,7 @@ void gdLevelDataManager::Load() {
 int32_t gdLevelDataManager::FindLevel(const char* name) const {
     int32_t index = 0;
     for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
-        if (node->IsType(TYPE_LEVEL_DATA) && IsSameName(static_cast<gdLevelData*>(node)->m_pName, name)) {
+        if (node->IsType(TYPE_LEVEL_DATA) && IsSameName(static_cast<gdLevelData*>(node)->m_pLevelName, name)) {
             return index;
         }
         ++index;

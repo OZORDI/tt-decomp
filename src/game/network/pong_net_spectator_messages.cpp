@@ -399,7 +399,7 @@ bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, n
 }
 
 /** SpectatorNetworkClient::OnMessage @ 0x823CAA48 | size: 0x1880 */
-int SpectatorNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int SpectatorNetworkClient::OnMessage(const rage::rlPeerDescriptor* from, int connection, netBitBuffer& buffer) {
     if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;
     }

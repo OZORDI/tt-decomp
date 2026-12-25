@@ -215,6 +215,7 @@ struct gdBallPredictData {
 
     gdBallPredictData* CopyFrom(const gdBallPredictData& other);   // @ 0x821D3E78
     void Reset(const char* caller);                                // @ 0x821D7750
+    void SetInitialBallAngVelocity(const vec3& angVelocity);       // expanded inline; name from its debug text
     int  RemoveExpiredSamples(bool record);                        // @ 0x821D7840
 
     /** Drops the samples after `index` and their bounces; returns their number. @ 0x821D7AB8 */
