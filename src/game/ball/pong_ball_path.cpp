@@ -207,8 +207,7 @@ void ballPredict::Step(gdBallPredictSample* sample, int32_t queue) {
                 if (hit.m_compositePart == 0) {  // the table
                     isTable = hit.m_normal.y > 0.0f;
                     if (isTable && hit.m_normal.y < 1.0f)
-                        BendNormal(&hitNormal, reinterpret_cast<const pongBallHitData*>(CorrectedPath()->m_hit)
-                                                      ->m_extraCornerBounceAngle);
+                        BendNormal(&hitNormal, CorrectedPath()->m_hit.m_extraCornerBounceAngle);
                     const rage::phMaterial* const material = rage::phInst_GetBound(Ball())->GetMaterial(0);
                     restitution = CurrentShot()->m_hit.m_elasticity;
                     friction = restitution == 0.95f ? 0.1f
@@ -312,7 +311,7 @@ void ballPredict::ProcessHit(pongBallHitData* hit, const vec3* velocity, const v
     const bool usesGivenTime = g_pGameData->IsOnlineMatch()
                             || g_networkedShotTester.IsSet();
     const float pace = hit->m_gamePace;
-    *reinterpret_cast<netBallHitData*>(CorrectedPath()->m_hit + 0x10) = hit->SentData();
+    CorrectedPath()->m_hit.SentData() = hit->SentData();
     pongBallInstance* const ball = CastBall();
     if (!(Dot(*spin, *spin) < 1e6f))
         rage_DebugLog("ballPredict::ProcessHit() - postHitAngVel is bad");

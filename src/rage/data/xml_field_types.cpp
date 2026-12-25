@@ -10,7 +10,7 @@
 
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
-#include "tt_symbol_alias.h"
+#include "platform/symbol_alias.h"
 
 extern "C" {
 void* rage_Alloc(uint32_t byteCount);                                   // @ 0x820DEC88  operator new

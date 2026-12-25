@@ -75,6 +75,13 @@ mfMatrix MakeRootMatrix(const mfRootSample& sample) {
     return matrix;
 }
 
+/** Written into the matrix itself, from a copy of it. */
+mfMatrix Inverted(mfMatrix matrix) {
+    const mfMatrix copy = matrix;
+    Matrix_Invert(matrix, copy);
+    return matrix;
+}
+
 /** The offset of one clip. */
 mfMatrix GetOffsetMatrix(const mfRootOffsets& offsets, int clip) {
     mfRootSample sample;
@@ -95,9 +102,7 @@ mfMatrix CarryAlignment(const std::vector<float>& weights, const mfRootOffsets& 
     std::vector<mfRootSample> samples;
     for (size_t i = 0; i < weights.size(); ++i) {
         const mfMatrix oldOffset = GetOffsetMatrix(oldOffsets, (int)i);
-        const mfMatrix newOffset = GetOffsetMatrix(newOffsets, (int)i);
-        mfMatrix matrix;
-        Matrix_Invert(matrix, newOffset);
+        mfMatrix matrix = Inverted(GetOffsetMatrix(newOffsets, (int)i));
         Matrix_PostMultiply(matrix, const_cast<float*>(&oldOffset.m_values[0]));
         Matrix_PostMultiply(matrix, const_cast<float*>(alignment));
         mfRootSample sample;
@@ -179,11 +184,16 @@ mfMatrix mfRegisteredRoot::GetRoot(float u, const std::vector<float>& weights) c
         AnimFrame_SetMoverMatrix(frame, root, false);
     }
 
-    crAnimFrame blended;
-    AnimFrame_InitPair(&blended, 2, types, ids, kinds);
-    BlendFrames(weights, frames, &blended);
     mfMatrix matrix;
-    AnimFrame_GetMoverMatrix(matrix, &blended);
+    {
+        crAnimFrame blended;
+        AnimFrame_InitPair(&blended, 2, types, ids, kinds);
+        BlendFrames(weights, frames, &blended);
+        AnimFrame_GetMoverMatrix(matrix, &blended);
+    }
+    for (crAnimFrame& frame : storage) {
+        AnimFrame_Clear(&frame);
+    }
     return matrix;
 }
 
@@ -195,9 +205,7 @@ void mfRegisteredRoot::Update(const mfRootOffsets& offsets, const std::vector<fl
     // Turn a little towards the average direction that the offsets take away.
     std::vector<mfRootSample> samples;
     for (size_t i = 0; i < weights.size(); ++i) {
-        const mfMatrix offset = GetOffsetMatrix(offsets, (int)i);
-        mfMatrix inverse;
-        Matrix_Invert(inverse, offset);
+        const mfMatrix inverse = Inverted(GetOffsetMatrix(offsets, (int)i));
         mfRootSample sample;
         sample.Set(inverse);
         samples.push_back(sample);

@@ -318,7 +318,7 @@ float gdGameData_GetHitForce(gdGameData* slots, int32_t slot, float /*unused1*/,
  * `header` is the entry of the shot table, 0x30 bytes before the shot.
  */
 void pongShot_LimitSpeed(void* header, float* speed, float* force) {
-    pongBallHitData* const shot = reinterpret_cast<pongBallHitData*>(static_cast<uint8_t*>(header) + 0x30);
+    pongBallHitData* const shot = &static_cast<pongShot*>(header)->m_hit;
     const vec3 target = shot->m_worldTargetPos;
     const vec3 ball = shot->m_ballPos;
     const vec3 way = { target.x - ball.x, target.y - ball.y, target.z - ball.z, 0.0f };
