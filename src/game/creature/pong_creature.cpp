@@ -54,7 +54,6 @@
 
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 
-extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
@@ -298,7 +297,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     m_blender->Reset();
 
-    m_mover->Reset(m_playerIndex == static_cast<const MatchData*>(g_pMatchData)->m_server);
+    m_mover->Reset(m_playerIndex == g_pMatchData->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::Matrix34*>(&m_instance->m_matrix);

@@ -37,7 +37,6 @@ int rage_main_stub(void* argumentCount, void* arguments);   // @ 0x82186970
 }
 
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30
-extern void* g_pMatchData;                                  // @ 0x825EAB2C  the score of the match
 
 extern uint32_t g_ringBufferPrimarySize;                    // @ 0x825C9060
 extern uint32_t g_ringBufferSecondarySize;                  // @ 0x825C9064
@@ -234,7 +233,7 @@ static int GameMain() {
     g_pShell->Stop();
     delete g_pShell;
     g_pShell = nullptr;
-    delete static_cast<MatchData*>(g_pMatchData);
+    delete g_pMatchData;
     g_pMatchData = nullptr;
     delete g_pGameData;
     g_pGameData = nullptr;
