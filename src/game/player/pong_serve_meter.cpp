@@ -91,8 +91,7 @@ void pongServeMeter::Update(bool isFull) {
         ++m_turnCount;
         if (isFull && !m_stopsWhenFull)
             m_stopsWhenFull = 1;
-    }
-    if (!m_isRising) {
+    } else if (!m_isRising) {
         m_fallTimeLeft -= m_speed * g_timeManager.m_realFrameTime;
         if (m_fallTimeLeft < 0.0f) {
             m_riseTimeLeft = m_riseTime;
