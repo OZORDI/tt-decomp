@@ -218,8 +218,6 @@ extern int32_t  g_currentInputSlot;       // @ 0x82606578
 extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
 extern const uint8_t g_zeroVector[16];           // @ 0x8261A0C0  used here as the zero vector
 extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image, rewritten at run time
-extern const float g_kFloatOne;           // @ 0x8202D108  1.0
-extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
 // Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {

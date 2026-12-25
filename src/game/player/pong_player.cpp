@@ -36,7 +36,6 @@
 
 using namespace pongGuest;
 
-extern const float g_kOneMinusAlpha;  // @ 0x8202CFE8  0.1
 
 extern uint32_t g_messageSinkCount;     // @ 0x825F3864
 extern void*    g_messageSinks[256];    // @ 0x825F3868

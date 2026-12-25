@@ -47,7 +47,6 @@ extern uint32_t g_messageSinkCount;        // @ 0x825F3864
 extern void*    g_messageSinks[256];       // @ 0x825F3868
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
-extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
 
 extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 
@@ -436,7 +435,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isSoftShotPressed = 0;
     player->m_maxSpinStick = 0.0f;
     player->m_isSoftShotReleased = 0;
-    player->m_preServeStartTime = g_kFloatMinusOne;
+    player->m_preServeStartTime = -1.0f;
     player->m_isSpinStickUsed = 0;
     player->m_spinCost = 0.0f;
     player->m_hasReachedBall = 0;

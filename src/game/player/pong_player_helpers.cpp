@@ -15,7 +15,6 @@
 
 using namespace pongGuest;
 
-extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
 
 namespace {

@@ -12,7 +12,6 @@
 
 using namespace pongGuest;
 
-extern const float g_kFloatMinusOne;         // @ 0x825C5938  -1.0
 
 /**
  * shotTarget::UpdateTimingAdjustment @ 0x8219FAB8 | size: 0x11C
@@ -55,8 +54,8 @@ void shotTarget::ProcessInputVector(uint8_t flags, float x, float y, float z, fl
     pongBallHitData* entry = ShotEntry(m_pOwner->m_inputSlotIdx);
     const float currentSlotValue = ShotEntry(g_currentInputSlot)->m_postHitSpeed;
 
-    const float inputX = m_scaleX * x * g_kFloatMinusOne;
-    const float inputY = m_scaleX * y * g_kFloatMinusOne;
+    const float inputX = m_scaleX * x * -1.0f;
+    const float inputY = m_scaleX * y * -1.0f;
     entry->m_tableTargetKick.x = m_scaleZ * z;
     entry->m_tableTargetKick.z = inputY;
 
@@ -100,15 +99,15 @@ void shotTarget::ProcessInputVector(uint8_t flags, float x, float y, float z, fl
  * shotTarget::ResetTrackingState @ 0x8219FA40 | size: 0x74
  */
 void shotTarget::ResetTrackingState() {
-    m_aimMoveY = g_kFloatZero;
-    m_aimMoveX = g_kFloatZero;
+    m_aimMoveY = 0.0f;
+    m_aimMoveX = 0.0f;
     m_hasAimStart = 0;
-    m_softShotMoveY = g_kFloatZero;
+    m_softShotMoveY = 0.0f;
     m_reservedBeforeGrids = 0;
-    m_offsetX = g_kFloatZero;
+    m_offsetX = 0.0f;
     m_reservedAfterAimStart = 0;
-    m_offsetY = g_kFloatZero;
-    m_marginX = g_kFloatZero;
+    m_offsetY = 0.0f;
+    m_marginX = 0.0f;
     m_gridA.Clear();
     m_gridB.Clear();
     m_isTargetOutside = 0;

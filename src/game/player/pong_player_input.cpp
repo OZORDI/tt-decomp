@@ -107,9 +107,9 @@ void pongPlayer::ProcessReplayInput() {
         return;
 
     const float value = ControllerRecord_GetStickValue(record, 30);
-    replay->m_speed = value < g_kFloatZero
-        ? value * kNegativeScale + g_kFloatOne
-        : value + g_kFloatOne;
+    replay->m_speed = value < 0.0f
+        ? value * kNegativeScale + 1.0f
+        : value + 1.0f;
 }
 
 /**

@@ -79,16 +79,16 @@ plrSwingLogic::plrSwingLogic() {
     m_reservedAfterItzActivated = 0;
     m_isSoftShot     = 0;
     m_reservedAfterSoftShot = 0;
-    m_focusMeter     = {g_kFloatZero, nullptr, nullptr};
-    m_focusMeterGhost = {g_kFloatZero, nullptr, nullptr};
-    m_focusMeterTarget = g_kFloatZero;
+    m_focusMeter     = {0.0f, nullptr, nullptr};
+    m_focusMeterGhost = {0.0f, nullptr, nullptr};
+    m_focusMeterTarget = 0.0f;
     m_bLocked        = 0;
     m_isMeterRising  = 0;
     m_isGhostFalling = 0;
     m_focusLevel     = {0, nullptr, nullptr};
     m_isClearingMissingFocus = 0;
-    m_missingFocus          = g_kFloatZero;
-    m_ghostOverflow  = g_kFloatZero;
+    m_missingFocus          = 0.0f;
+    m_ghostOverflow  = 0.0f;
     m_keepsAccumulated = 0;
     m_isOnFireWanted = 0;
     m_reservedAfterOnFireWanted = 0;
@@ -144,7 +144,7 @@ void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_
         // The next level is one higher, up to the last.
         if (column < 3 && MatchSlots()->m_onFire[slot][column].m_isSet) {
             g_pGameData->ResetOnFire(slot);
-            ResetValues(g_kFloatZero, column == 0 ? 1 : 2);
+            ResetValues(0.0f, column == 0 ? 1 : 2);
         }
         MatchSlots()->m_bGotOnFire[slot] = 0;
         m_wasFullSent = 0;
@@ -217,10 +217,10 @@ int32_t plrSwingLogic::TakeSwingType(int32_t slot) const {
  * float is not read; Reset passes 0.
  */
 void plrSwingLogic::ResetValues(float /*unused*/, uint32_t word) {
-    const float zero = g_kFloatZero;
+    const float zero = 0.0f;
     pongSync_SetFloat(&m_focusMeter, &zero);
     pongSync_SetFloat(&m_focusMeterGhost, &zero);
-    m_focusMeterTarget = g_kFloatZero;
+    m_focusMeterTarget = 0.0f;
     m_bLocked = 0;
     pongSync_SetWord(&m_focusLevel, &word);
 }
@@ -231,7 +231,7 @@ void plrSwingLogic::ResetValues(float /*unused*/, uint32_t word) {
  * Resets the record and puts out the fire of both match slots.
  */
 void plrSwingLogic::Reset() {
-    ResetValues(g_kFloatZero, 0);
+    ResetValues(0.0f, 0);
     g_pGameData->ResetOnFire(0);
     g_pGameData->ResetOnFire(1);
     m_reservedAfterOnFireWanted = 0;
@@ -264,7 +264,7 @@ void plrSwingLogic::LowerFocusMeter(float delta) {
  */
 void plrSwingLogic::RaiseFocusMeterGhost(float delta, uint32_t playerBit) {
     if (static_cast<float>(TruncateToInt(m_focusMeterGhost.m_value)) >= kValueLimit) {
-        if (m_ghostOverflow == g_kFloatZero)
+        if (m_ghostOverflow == 0.0f)
             PostGameMessagef(msgPlyr::kFocusMeterFilled, SlotMask(playerBit) | 0x40, "i", m_focusLevel.m_value);
         m_ghostOverflow += delta;
     }
@@ -299,19 +299,19 @@ void plrSwingLogic::StepSettling() {
         pongSync_SetFloat(&m_focusMeter, &value);
     } else if (m_isGhostFalling) {
         const int32_t goal = TruncateToInt(m_focusMeter.m_value);
-        m_ghostOverflow = g_kFloatZero;
+        m_ghostOverflow = 0.0f;
         const int32_t stepped = static_cast<int32_t>(
             static_cast<uint32_t>(TruncateToInt(m_focusMeterGhost.m_value)) - kCommitStep);
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_focusMeterGhost, &value);
-        if (finished && m_missingFocus > g_kFloatZero) {
+        if (finished && m_missingFocus > 0.0f) {
             m_isClearingMissingFocus = 1;
             m_isGhostFalling = 0;
             finished   = false;
         }
     } else if (m_isClearingMissingFocus) {
-        m_missingFocus  = g_kFloatZero;
+        m_missingFocus  = 0.0f;
         m_isClearingMissingFocus = 0;
         finished = false;
     }

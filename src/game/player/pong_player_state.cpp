@@ -226,13 +226,13 @@ bool pongBlender::IsPastBlendOut() const {
         return false;
 
     if (IsSwinging() && m_selectedSolver) {
-        if (!(m_selectedSolver->m_plan.m_snapshot.m_time > g_kZero))
+        if (!(m_selectedSolver->m_plan.m_snapshot.m_time > 0.0f))
             return true;
 
         const float speed = m_selectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
-        float clipEnd = g_kZero;
-        if (speed > g_kZero)
-            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
+        float clipEnd = 0.0f;
+        if (speed > 0.0f)
+            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * kClipFrameTime / speed;
         return m_swingBlender->m_phase > clipEnd;
     }
 
@@ -309,9 +309,9 @@ bool pongBlender::IsInReturnPosition() const {
             return false;
 
         const float speed = m_selectedSolver->m_plan.m_clips.m_clips[0]->m_duration;
-        float clipEnd = g_kZero;
-        if (speed > g_kZero)
-            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * g_clipFrameTime / speed;
+        float clipEnd = 0.0f;
+        if (speed > 0.0f)
+            clipEnd = (float)m_selectedSolver->m_plan.m_blendOutFrame * kClipFrameTime / speed;
         return m_swingBlender->m_phase >= clipEnd;
     }
 

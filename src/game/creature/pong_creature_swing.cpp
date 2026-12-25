@@ -14,7 +14,6 @@
 
 using namespace pongGuest;
 
-extern const float g_kOneMinusAlpha;                  // @ 0x8202CFE8  0.1
 
 extern void pongMover_UpdateVelocity(void* mover);    // @ 0x820CA080
 
@@ -36,7 +35,7 @@ void pongCreature::UpdateCreature() {
     const bool clampToCourt = m_playMode != PLAY_MODE_EMOTE;
     const vec3 movement = {
         m_mover->m_velocityX * g_cm_frameTime,
-        g_kFloatZero * g_cm_frameTime,
+        0.0f * g_cm_frameTime,
         m_mover->m_velocityZ * g_cm_frameTime,
         0.0f,
     };
@@ -63,12 +62,12 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
     if (cancelFirst)
         m_blender->CancelSwing();
 
-    float strength = g_kFloatZero;
+    float strength = 0.0f;
     vec3  target   = {};
     if (pTargetVec) {
         target = *pTargetVec;
     } else if (!g_pGameData->IsOnlineMatch()) {
-        m_blender->m_locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
+        m_blender->m_locomotion->PredictStop(0.1f, &strength, &target.x);
     } else {
         pongMover_GetStopPosition(&target, m_mover);
     }
@@ -79,7 +78,7 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
     case 0:
         if (!g_pGameData->IsOnlineMatch()) {
             pongLocomotionController* const locomotion = m_blender->m_locomotion;
-            locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
+            locomotion->PredictStop(0.1f, &strength, &target.x);
             locomotion->m_stopTime = strength;
             locomotion->m_hasStopTarget = true;
             locomotion->m_stopTarget = {target.x, target.y, target.z, target.w};
@@ -98,7 +97,7 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
         break;
 
     case 5:
-        StartJunkSwing(g_kFloatZero);
+        StartJunkSwing(0.0f);
         break;
 
     case 2:
@@ -140,12 +139,12 @@ bool pongCreature::StartJunkSwing(float startTime) {
         return false;
     }
 
-    float strength = g_kFloatZero;
+    float strength = 0.0f;
 
     if (!g_pGameData->IsOnlineMatch()) {
         pongLocomotionController* const locomotion = playerState->m_locomotion;
         rage::cmVec4 target;
-        locomotion->PredictStop(g_kOneMinusAlpha, &strength, &target.x);
+        locomotion->PredictStop(0.1f, &strength, &target.x);
 
         locomotion->m_stopTime = strength;
         locomotion->m_hasStopTarget = true;
@@ -162,7 +161,7 @@ bool pongCreature::StartJunkSwing(float startTime) {
     }
 
     pcrJunkSwingBlender* const swing = playerState->m_junkSwingBlender;
-    if (strength > g_kFloatZero) {
+    if (strength > 0.0f) {
         swing->m_waitTime = strength;
         return true;
     }

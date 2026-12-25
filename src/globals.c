@@ -102,10 +102,6 @@ float g_recoveryTimerThreshold = 1.0f;  // @ 0x8202D108
 // Physics Constants
 // ============================================================================
 
-float g_kOneMinusAlpha = 0.1f;  // @ 0x8202CFE8
-float g_clipFrameTime = 1.0f / 30.0f;      // @ 0x82079BB8
-float g_kTicksPerSec = 2.0050125385751016e-05f;  // @ 0x8202D9A4 (1 / 49875)
-float g_kZero = 0.0f;  // @ 0x8202D110
 
 // ============================================================================
 // Allocator Globals
@@ -149,10 +145,7 @@ const float g_floatConstant4 = -11.85f;       // @ 0x825C7600
 void* g_pCharDataMgr       = NULL;         // @ 0x8271A2E4
 
 // .rdata constants used by pong_player.cpp, named by address
-const float  g_kFloatOne    = 1.0f;                    // @ 0x8202D108
-const float  g_kFloatZero    = 0.0f;                   // @ 0x8202D110
 const float  g_kFloatOneThirtieth   = 1.0f / 30.0f;    // @ 0x82079BB8
-const float  g_kFloatMinusOne  = -1.0f;                // @ 0x825C5938
 
 // Message sink
 uint32_t      g_msgSinkBitfield      = 3;        // @ 0x825B0C30

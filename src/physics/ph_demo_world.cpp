@@ -30,7 +30,6 @@
 
 extern "C" {
 void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80
-extern float g_kTicksPerSec;                                       // @ 0x8202D9A4  milliseconds per tick of the time base
 }
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
@@ -56,6 +55,8 @@ extern rage::phFunctor g_phBoundCreateByName;      // @ 0x8261A710
 extern rage::phFunctor g_phBoundPlaceUnknownType;  // @ 0x8261A720
 
 namespace {
+
+constexpr float kMillisecondsPerTick = 2.0050125385751016e-05f;  // @ 0x8202D9A4  of the time base
 
 const int kMaxConstraintRows = 93;
 const int kMaxPointConstraints = 12;
@@ -413,7 +414,7 @@ void phDemoWorld::EndFrame() {
     DrawStats();
     if (m_waitsForFrameTime) {
         const int64_t ticks = static_cast<int64_t>(ReadTicks() - m_frameEndTicks);
-        const float elapsed = static_cast<float>(ticks) * g_kTicksPerSec;
+        const float elapsed = static_cast<float>(ticks) * kMillisecondsPerTick;
         const int32_t milliseconds = static_cast<int32_t>(m_clockFrameTime * 1000.0f - elapsed + 0.5f);
         if (milliseconds > 0) {
             Sleep(milliseconds + 1);

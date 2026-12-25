@@ -151,7 +151,7 @@ void pongPlayer::UpdateAlpha() {
     const camShotMgr* const shots = static_cast<const camShotMgr*>(g_pCamShotMgr);
     const int32_t current = shots->m_shotIndex;
 
-    float alpha = g_kFloatOne;
+    float alpha = 1.0f;
     if (current >= 0 && current < shots->m_stateCount - 1 && static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
         const gdViewData& view = *static_cast<const camShot*>(shots->m_pStates[current + 1])->m_pDefinition->m_pView;
         const int32_t firstPlayer = MatchSlots()->m_bFarSide[0] ^ static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
