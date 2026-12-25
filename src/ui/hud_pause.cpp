@@ -424,13 +424,6 @@ void hudPause::OnHelpTipClosed() {
 // Texts
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** Gives a variable of the movie a text of the current language. */
-template <uint32_t kSize>
-void hudPause::SetText(const char* variable, const char* stringId, char (&buffer)[kSize]) {
-    CopyLocalizedText(stringId, buffer, kSize);
-    GetFlashContext()->SetString(variable, buffer);
-}
-
 /** hudPause::LoadTexts @ 0x82314170 | size: 0xE04 */
 void hudPause::LoadTexts() {
     SetText("t_pause", "stxt_pause", m_pauseText);
