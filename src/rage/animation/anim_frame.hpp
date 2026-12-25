@@ -216,9 +216,16 @@ struct AnimSkeleton {
     int32_t                m_boneCount;      // +0x10
     float                (*m_boneMatrices)[16];  // +0x14  model or world space
     struct PoseSlot {
-        float (*m_matrices)[16];             // +0x00
-        uint16_t m_count;                    // +0x04
-        uint16_t m_capacity;                 // +0x06
+        // An array of them is deleted by the function that physics/cloth.cpp calls mfResource_Free.
+        ~PoseSlot() {
+            if (m_capacity != 0) {
+                operator delete(m_matrices);
+            }
+        }
+
+        float (*m_matrices)[16] = nullptr;   // +0x00
+        uint16_t m_count = 0;                // +0x04
+        uint16_t m_capacity = 0;             // +0x06
     }*                     m_poseSlots;      // +0x18
     uint16_t               m_poseCount;      // +0x1C
     uint16_t               m_poseCapacity;   // +0x1E
@@ -555,11 +562,17 @@ void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMat
 /** Extra joint rotations from a bone up to the root, as one rotation. @ 0x8214E718 */
 void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix);
 
-/** Rest translation in the joint space of the bone's parent. @ 0x8214E8E8 */
+/**
+ * Rest translation in the joint space of the bone's parent. The fourth lane gets x of the translation before the
+ * change of space. @ 0x8214E8E8
+ */
 void AnimBone_GetRestOffset(const AnimBone* bone, float* offset);
 
 /** Bone matrix in world space, found by walking up the parents. @ 0x8214D480 */
 void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix);
 
-/** Writes the skinning matrices (bone matrices minus the rest position). @ 0x8214CD70 */
+/**
+ * Writes the skinning matrices (bone matrices minus the rest position). The fourth lane of the translation is
+ * lowered like x. @ 0x8214CD70
+ */
 void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices)[16]);
