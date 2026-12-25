@@ -27,6 +27,8 @@ typedef void (*HostAudioFill)(void* context, float* samples, uint32_t frameCount
 bool hostAudio_Open(HostAudioSource source, uint32_t sampleRate, uint32_t channelCount, HostAudioFill fill, void* context);
 /** Returns when `fill` is not running and will not be called again. */
 void hostAudio_Close(HostAudioSource source);
+/** For the calling thread, which prepares sound ahead of the output and has a deadline every `periodMicroseconds`. */
+void hostAudio_SetThreadPriority(uint32_t periodMicroseconds);
 
 #ifdef __cplusplus
 }

@@ -66,4 +66,10 @@ void hostAudio_Close(HostAudioSource source)
     SDL_QuitSubSystem(SDL_INIT_AUDIO);
 }
 
+void hostAudio_SetThreadPriority(uint32_t periodMicroseconds)
+{
+    (void)periodMicroseconds;
+    SDL_SetThreadPriority(SDL_THREAD_PRIORITY_TIME_CRITICAL);
+}
+
 #endif
