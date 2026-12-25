@@ -53,7 +53,7 @@ struct phPolytree {
     uint32_t m_pIndices;      // +0x10  uint16_t[], the polygons of the leaves
     int32_t  m_indexCount;    // +0x14
     float    m_stepSize;      // +0x18  a segment walk goes half of this into the next cell
-    uint8_t  m_unk1C[4];      // +0x1C
+    uint8_t  m_pad1C[4];      // +0x1C
     phVec4   m_boxMin;        // +0x20
     phVec4   m_boxMax;        // +0x30
     int32_t  m_maxHeight;     // +0x40  only for the tools, as the next two

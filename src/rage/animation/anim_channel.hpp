@@ -251,6 +251,13 @@ struct AnimChannelCurveFloat : AnimChannel {
     atArray<AnimCurveSegment> m_segments;  // +0x08
     float                           m_scale;     // +0x10
     float                           m_offset;    // +0x14
+
+private:
+    struct SegmentList;
+
+    // Neither of them uses the channel.
+    bool Fit(const float* values, int first, int last, int degree, float* coefficients);          // @ 0x822470D8
+    bool FitSegments(const float* values, int first, int last, float tolerance, SegmentList* segments);  // @ 0x82246CB0
 };
 
 /** rage::crAnimChannelQuantizeFloat (vtable @ 0x8204F9AC): 16 bits per key frame. Copies are made by 0x82244B18. */

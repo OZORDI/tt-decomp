@@ -39,7 +39,7 @@ public:
 
     uint8_t             m_unk04[0x0C];     // +0x04
     bool                m_zUp;             // +0x10  z is up instead of y
-    uint8_t             m_unk11[0x0F];
+    uint8_t             m_pad11[0x0F];
     rage::cmVec4        m_unk20;           // +0x20  (0, 1, 0, 0)
     bool                m_acceptsInput;    // +0x30
     float               m_distance;        // +0x34  the camera looks along -z from here to the target

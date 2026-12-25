@@ -20,7 +20,7 @@ float Clamp01(float value) {
 
 }  // namespace
 
-/** gdaiDataMgr::~gdaiDataMgr @ 0x821EAA80 | size: 0x84 (was rage_AA80) */
+/** gdaiDataMgr::~gdaiDataMgr @ 0x821EAA80 | size: 0x84, deleting destructor @ 0x821EAA30 (was rage_AA80) */
 gdaiDataMgr::~gdaiDataMgr() {
     m_comeBackLogics.Free();
     m_skillStats.Free();
