@@ -37,7 +37,7 @@ public:
     virtual void Update() = 0;                       // [9]
     virtual void ApplyToViewport() {}                // [10] empty
     virtual void Translate(const rage::cmVec4* pOffset);    // [11] @ 0x8216DB88
-    virtual void vfn_12() {}                         // [12] empty in all classes
+    virtual void OnReservedAfterTranslate() {}       // [12] empty in all classes; no caller found, purpose unknown
 
     /** Gives the angle and the clip distances to the viewport, if there is one. @ 0x8216DB10 */
     void UpdateViewport();

@@ -350,7 +350,7 @@ void pongPostEffects::UpdateSettings() {
         m_bloomIntensity = pLevel->m_postBloomIntensity;
         m_colorCorrect = pLevel->m_postColorCorrect;
         m_constAdd = pLevel->m_postConstAdd;
-        m_radialBlurScale = {{pLevel->m_postScale.x, pLevel->m_postScale.y, pLevel->m_postScale.z, pLevel->m_postScale._pad}};
+        m_radialBlurScale = {{pLevel->m_postScale.x, pLevel->m_postScale.y, pLevel->m_postScale.z, pLevel->m_postScale.w}};
         m_mode = pLevel->m_postChooseTechnique;
         m_gaussDeviation = pLevel->m_postRHO;
         g_bShowsTargets = pLevel->m_bPostShowRenderTargets;

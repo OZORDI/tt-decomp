@@ -183,7 +183,7 @@ void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
     vector->x *= scale;
     vector->y *= scale;
     vector->z *= scale;
-    vector->_pad *= scale;
+    vector->w *= scale;
 }
 
 /** pongBallHitData::GetSpinDirection @ 0x821D5998 | size: 0x140 (was fxBallSplash2D_5998_g). Equal strengths count as Y. */
@@ -221,7 +221,7 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
     outVelocity->x = spinAxis->x * speed;
     outVelocity->y = spinAxis->y * speed;
     outVelocity->z = spinAxis->z * speed;
-    outVelocity->_pad = spinAxis->_pad * speed;
+    outVelocity->w = spinAxis->w * speed;
     Vector_RotateX(&outVelocity->x, g_spinTilt);
 
     if (!(shot->m_ballPos.z > 0.0f)) {
@@ -255,7 +255,7 @@ void pongBallHitData::TurnAlongShot(vec3* spin) const {
     const float strength = m_ballPos.z > 0.0f ? -spin->x : spin->x;
     spin->x = wayZ * strength;
     spin->z = -wayX * strength;
-    spin->_pad = 0.0f;
+    spin->w = 0.0f;
 }
 
 /** pongBallHitData::SetSpin @ 0x821D6360 | size: 0x84 (was pongPlayer_6360_g) */

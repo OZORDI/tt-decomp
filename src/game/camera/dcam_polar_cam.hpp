@@ -24,7 +24,7 @@ public:
     dcamPolarCam();                                                                   // @ 0x8227DFD8
     virtual ~dcamPolarCam() = default;                                                // [0]  @ 0x8227E148
     virtual void LookAt(const rage::cmVec4* pPosition, const rage::cmVec4* pTarget);  // [1]  @ 0x823F6FA0
-    virtual void vfn_2() {}                                                           // [2]
+    virtual void OnReservedBeforeUpdate() {}                                          // [2] no caller found, purpose unknown
     virtual bool Update(float deltaTime);                                             // [3]  @ 0x823F7700
     /** dcamPolarCam::Reset @ 0x823F7110 */
     virtual void Reset() { SetPolar(m_defaultTarget, m_defaultDistance, m_defaultAzimuth, m_defaultIncline); }  // [4]

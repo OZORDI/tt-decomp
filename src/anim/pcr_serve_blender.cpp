@@ -79,7 +79,7 @@ vec3 pcrServeData::GetBallContactPosition(int32_t blend) const {
     const vec3& point  = mixture->m_contactPoint;
     const vec3& normal = mixture->m_contactNormal;
     return {__builtin_fmaf(normal.x, distance, point.x), __builtin_fmaf(normal.y, distance, point.y),
-            __builtin_fmaf(normal.z, distance, point.z), __builtin_fmaf(normal._pad, distance, point._pad)};
+            __builtin_fmaf(normal.z, distance, point.z), __builtin_fmaf(normal.w, distance, point.w)};
 }
 
 // ── pcrServeBlender ─────────────────────────────────────────────────────────
@@ -90,7 +90,7 @@ vec3 pcrServeBlender::GetBallContactPosition() const {
     if (m_position.z < 0.0f)
         Vector_RotateY(&position.x, 3.1415927f);    // the creature faces the other way there
     return {position.x + m_position.x, position.y + m_position.y, position.z + m_position.z,
-            position._pad + m_position._pad};
+            position.w + m_position.w};
 }
 
 /** pcrServeBlender::pcrServeBlender @ 0x820DD568 | size: 0x388 */

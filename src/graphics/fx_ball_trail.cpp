@@ -185,7 +185,7 @@ void fxTrail::Reset() {
     m_lengthScale    = 1.0f;
     m_isFirst        = true;
     m_alpha          = 1.0f;
-    m_unkB464        = 0.0f;
+    m_reservedAfterIsFirst        = 0.0f;
 }
 
 /** fxTrail::SetLook @ 0x82381208 | size: 0x2C */
@@ -206,7 +206,7 @@ void fxTrail::AddPosition(const vec3* position, const vec3* otherEnd) {
     if (m_isFirst) {
         m_lastPosition  = *position;
         m_isFirst       = false;
-        m_unkB464       = 0.0f;
+        m_reservedAfterIsFirst       = 0.0f;
         m_firstPosition = *position;
         distance        = kSectionStep;
     }

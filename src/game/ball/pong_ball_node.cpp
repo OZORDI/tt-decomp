@@ -314,7 +314,7 @@ void gmBallNode::Update() {
     const vec3& now  = instance->Position();
     const vec3& last = m_lastMatrix[3];
     m_velocity = { (now.x - last.x) * perSecond, (now.y - last.y) * perSecond,
-                   (now.z - last.z) * perSecond, (now._pad - last._pad) * perSecond };
+                   (now.z - last.z) * perSecond, (now.w - last.w) * perSecond };
     for (int row = 0; row < 3; ++row)
         m_lastMatrix[row] = instance->Rows()[row];
     m_lastMatrix[3] = instance->Position();
@@ -514,13 +514,13 @@ void gmBallNode::PlaceFromReplay() {
 void gmBallNode::SpinMatrix(float time, const vec3* angularVelocity, vec3* matrix) {
     const float scale = m_visualSpinScale * time;
     const vec3  turn  = { angularVelocity->x * scale, angularVelocity->y * scale,
-                          angularVelocity->z * scale, angularVelocity->_pad * scale };
+                          angularVelocity->z * scale, angularVelocity->w * scale };
     const float squared = turn.x * turn.x + turn.y * turn.y + turn.z * turn.z;
     if (!(squared > 1.1754944e-38f))
         return;
     const float angle   = sqrtf(squared);
     const float inverse = 1.0f / angle;
-    alignas(16) const vec3 axis = { turn.x * inverse, turn.y * inverse, turn.z * inverse, turn._pad * inverse };
+    alignas(16) const vec3 axis = { turn.x * inverse, turn.y * inverse, turn.z * inverse, turn.w * inverse };
     alignas(16) phMat44 rotation;
     Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
     Matrix_MultiplyColumns(AsMatrix(matrix), &rotation);
