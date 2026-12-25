@@ -29,6 +29,7 @@
 #include <mutex>
 #include <string>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "platform/apple/graphics_settings.hpp"
@@ -135,6 +136,20 @@ struct Scene {
     id<MTLTexture> m_color, m_depth;    // what was copied from last
 };
 
+/**
+ * A clear of one tile. The console draws the scene once for each tile, copies the tile and clears it; here all tiles are
+ * drawn at once. The clear waits for the next use, because the effects read the whole target after the last copy.
+ */
+struct TileClear {
+    Attachments m_attachments;
+    hostRect    m_rect;
+    uint32_t    m_colorMask;
+    bool        m_clearsDepth, m_clearsStencil;
+    float       m_color[4];
+    float       m_depth;
+    uint32_t    m_stencil;
+};
+
 struct State {
     std::recursive_mutex         m_mutex;
     id<MTLCommandQueue>          m_queue;
@@ -164,6 +179,7 @@ struct State {
     PictureSize                  m_pictureSize = {kScreenWidth, kScreenHeight};
     hostPictureFit               m_fit = kHostFitStretch;
     Scene                        m_scene;
+    std::vector<TileClear>       m_tileClears;
     bool                         m_hasVelocityPass = false;
     VelocityPass                 m_velocityPass;
     Target                       m_velocity{}, m_velocityDepth{};
@@ -711,10 +727,13 @@ HostVelocity GetVelocity(const hostDrawState& state) {
     return velocity;
 }
 
+void FinishTileClears();
+
 /** Everything but the drawing call. Null if nothing can be drawn. */
 id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Upload* pVertices, uint32_t vertexStride) {
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
     ++s_state.m_drawCount;
+    FinishTileClears();
     const bool isVelocity = s_state.m_hasVelocityPass;
     const hostMovingThings things = s_state.m_velocityPass.m_things;
     id<MTLRenderCommandEncoder> const encoder = GetEncoder(
@@ -889,6 +908,14 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     // The texture heaps have to be back in their place for the next drawing call.
     [encoder setVertexBuffer:GetHeapBuffer(kHeap2D) offset:0 atIndex:0];
     [encoder setFragmentBuffer:GetHeapBuffer(kHeap2D) offset:0 atIndex:0];
+}
+
+void FinishTileClears() {
+    const std::vector<TileClear> clears = std::exchange(s_state.m_tileClears, {});
+    for (const TileClear& clear : clears) {
+        ClearByDrawing(clear.m_attachments, clear.m_rect, clear.m_colorMask, clear.m_clearsDepth, clear.m_clearsStencil,
+                       clear.m_color, clear.m_depth, clear.m_stencil);
+    }
 }
 
 /** Carries out a clear that no pass has done yet. */
@@ -1168,6 +1195,9 @@ void* hostRenderer_DrawVertices(const hostDrawState& state, uint32_t primitiveTy
         if (encoder == nil || count == 0) {
             return vertices.m_pMemory;
         }
+        if (cornerCount != 0) {
+            [encoder setCullMode:MTLCullModeNone];    // the console does not cull rectangles
+        }
         if (IsTraced()) {
             GetTracedVertices() = {static_cast<const uint8_t*>(vertices.m_pMemory), count, stride};
         }
@@ -1201,6 +1231,9 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
             std::fprintf(stderr, "[trace] clear %d %d %d %d, color mask %x, color %g %g %g %g, depth %d\n", rect.m_left, rect.m_top,
                          rect.m_right, rect.m_bottom, colorMask, static_cast<double>(pColor[0]), static_cast<double>(pColor[1]),
                          static_cast<double>(pColor[2]), static_cast<double>(pColor[3]), clearsDepth);
+        }
+        if (rect.m_top <= 0) {
+            FinishTileClears();    // the first tile, or everything
         }
         Attachments drawn{};
         hostRect drawnRect = rect;
@@ -1241,8 +1274,11 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
             EndEncoder();    // the next one begins with the clear
         }
         if (drawn.m_pColors[0] != nullptr || drawn.m_pDepthStencil != nullptr) {
-            ClearByDrawing(drawn, drawnRect, drawn.m_pColors[0] != nullptr ? colorMask : 0, clearsDepth, clearsStencil,
-                           pColor, depth, stencil);
+            s_state.m_tileClears.push_back({drawn, drawnRect, drawn.m_pColors[0] != nullptr ? colorMask : 0, clearsDepth,
+                                            clearsStencil, {pColor[0], pColor[1], pColor[2], pColor[3]}, depth, stencil});
+            if (!s_state.m_scene.m_isActive) {
+                FinishTileClears();
+            }
         }
     }
 }
@@ -1262,6 +1298,14 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
             TraceVertices();
             std::fprintf(stderr, "[trace] resolve %u: %lu x %lu to %lu x %lu\n", source, pTarget->m_texture.width,
                          pTarget->m_texture.height, pTexture->m_storage.width, pTexture->m_storage.height);
+        }
+        // The next tile is below those that wait for their clear.
+        const bool isNextTile = pRect != nullptr && std::all_of(
+            s_state.m_tileClears.begin(), s_state.m_tileClears.end(), [pRect](const TileClear& clear) {
+                return pRect->m_top > clear.m_rect.m_top && pRect->m_bottom > clear.m_rect.m_bottom;
+            });
+        if (!isNextTile) {
+            FinishTileClears();
         }
         FinishClear(pTarget, isDepth);
         EndEncoder();
@@ -1399,6 +1443,7 @@ static void UpdatePictureSize() {
     }
     s_state.m_pictureSize = size;
     s_state.m_attachments = {};
+    s_state.m_tileClears.clear();
     for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
         const bool isScreen = entry->second.m_width == kScreenWidth && entry->second.m_height == kScreenHeight;
         entry = isScreen ? s_state.m_targets.erase(entry) : std::next(entry);
