@@ -9,8 +9,6 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_session_gamers.hpp"
 
-using namespace pongnet;
-
 namespace {
 
 /** Whether a list of players has one with this number. */

@@ -7,12 +7,9 @@
 #include "rage/timer.hpp"
 
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
-
-namespace {
-constexpr int kSendLater = 0x80;
-}  // namespace
 
 /** TimerCallback::InvokePlain @ 0x823999E0 | size: 0x18 */
 void TimerCallback::InvokePlain(TimerCallback* callback) {
@@ -31,7 +28,7 @@ void TimerAlert::Fire() {
         m_callback.Invoke();
     }
     if (m_message != 0) {
-        PostGameMessage(m_message, kSendLater, 0, nullptr);
+        PostGameMessage(m_message, kEventToEveryone, 0, nullptr);
     }
 }
 

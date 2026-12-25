@@ -17,6 +17,7 @@
 #include "ui/localized_text.hpp"
 
 #include "../match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
@@ -29,7 +30,6 @@ enum : uint32_t {
 };
 
 const int kUnlockGroupCharacters = 0;
-const int kMessageTargetsStats = 0x80;
 
 bool IsController(int controller) {
     return static_cast<uint32_t>(controller) < gdStatsMgr::kControllerCount;
@@ -308,7 +308,7 @@ void gdStatsMgr::RestoreProfile(int controller) {
     UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_CHOSEN, controller);
     UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_WON, controller);
     UpdateFavorite(gdStatsOfflineGeneral::VALUE_MOST_MATCHES_LOST, controller);
-    PostGameMessage(msgUI::kStatsChanged, kMessageTargetsStats, 1, &controller);
+    PostGameMessage(msgUI::kStatsChanged, kEventToEveryone, 1, &controller);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

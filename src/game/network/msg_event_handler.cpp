@@ -32,7 +32,7 @@ constexpr int      kMessageGroupShift   = 11;
 /**
  * UnregisterMessageSink @ 0x8225E8C0 | size: 0xD8
  */
-void UnregisterMessageSink(pongMessageSink* sink) {
+void UnregisterMessageSink(msgMsgSink* sink) {
     for (uint32_t i = 0; i < g_messageSinkCount; ++i) {
         if (g_messageSinks[i] != sink) {
             continue;

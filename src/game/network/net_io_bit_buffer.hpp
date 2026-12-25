@@ -79,11 +79,11 @@ struct netBitBuffer {
     //   bits  0..15  number of the message, the channel gives it when it sends the message
     //   bit  16      whether the message is reliable, set together with the number
     //   bit  17      whether the message is for all consoles in the local network
-    //   bits 18..31  14-bit value, 0x3FFF when unset
+    //   bits 18..31  type of the message (netMessageType::m_id), 0x3FFF when unset
     //   bits 32..47  message length in bytes, header included
     void     EnsureHeader();                             // @ 0x82238AE0
-    void     SetHeaderValue14(uint16_t value);           // @ 0x822386F0
-    uint16_t GetHeaderValue14();                         // @ 0x82238758
+    void     SetMessageType(uint16_t value);           // @ 0x822386F0
+    uint16_t GetMessageType();                         // @ 0x82238758
     uint32_t GetHeaderByteLength();                      // @ 0x822387D8
     void     SetHeaderSequence(uint16_t sequence);       // inlined in the original
     uint16_t GetHeaderSequence();                        // @ 0x82238848

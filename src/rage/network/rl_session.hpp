@@ -17,7 +17,7 @@ namespace rage {
 /** The gamers that take part in an arbitrated match. Argument of kArbitrationRegistered. */
 struct rlArbitrationResults {
     uint32_t m_gamerCount;       // +0x00
-    uint32_t m_unk04;
+    uint32_t m_paddingAfterCount;
     uint64_t m_gamerIds[1];      // +0x08  as many as there are gamers
 };
 #pragma pack(pop)
@@ -109,7 +109,7 @@ public:
         int32_t m_localIndex = -1;           // +0x18  not set for remote members
         int32_t m_status = -1;               // +0x1C  Status
         int32_t m_location = -1;             // +0x20  Location
-        int32_t m_unk24;
+        int32_t m_paddingAfterLocation;
     };
 
     rlSession();                             // @ 0x8236D3D0
@@ -281,7 +281,7 @@ private:
     rlArbitrationResults* ReadArbitrationResults();               // inlined in the original
     void OnGamerNotify(rlGamer* gamer, rlGamer::NotifyCode code, void* argument);   // @ 0x823712B8
 
-    int32_t m_unk04;                         // +0x004  not used
+    int32_t m_reservedAtStart;               // +0x004  never used, purpose unknown
     Notifier m_notifier;                     // +0x008
     int32_t m_operation = 0;                 // +0x024  Operation or State
     int32_t m_state = 0;                     // +0x028  State

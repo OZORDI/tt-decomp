@@ -19,7 +19,7 @@ struct netBallHitState {
     float    m_qualityAndForces[4];  // +0x00
     float    m_worldTargetPos[4];  // +0x10
     int32_t  m_kickPitchOffset;  // +0x20  sent as signed 8 bits
-    uint8_t  m_pad24[12];     // +0x24
+    uint8_t  m_paddingAfterKickPitchOffset[12];  // +0x24
     float    m_spinAxis[4];   // +0x30
     float    m_spinNetworkingValue[4];  // +0x40
     float    m_ballPos[4];    // +0x50
@@ -37,7 +37,6 @@ struct netBallHitState {
     uint16_t m_rallyCount;    // +0xB0
     int16_t  m_servesThisGame;  // +0xB2
     uint8_t  m_gameCount;     // +0xB4
-    uint8_t  m_padB5;         // +0xB5
     uint16_t m_flags;         // +0xB6
 
     static constexpr uint16_t kHasExtraVectors = 0x1000;

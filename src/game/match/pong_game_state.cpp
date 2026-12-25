@@ -30,6 +30,7 @@
 #include "scene/sg_scene_graph.hpp"
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern float g_swingPracticeFadeTime;       // @ 0x825C9A28
@@ -41,7 +42,6 @@ sysParam g_forceSpectator("forcespectator");    // @ 0x825D1768
 
 namespace {
 
-enum { kSendNow = 0x40 };
 
 /** The effects that only a match has. */
 void SetMatchEffects(bool enabled) {
@@ -59,7 +59,7 @@ void CrossFade() {
 }
 
 void SendMessage(int message) {
-    PostGameMessage(message, kSendNow, 0, nullptr);
+    PostGameMessage(message, kEventSendNow, 0, nullptr);
 }
 
 /** The display in use only gets the buttons while the match runs. */
@@ -124,7 +124,7 @@ void pongGameState::onUpdate() {
         m_pMachine->SetNextState(GAME_STATE_CREDITS);
         CrossFade();
         if (g_pGameData->m_bNetworkMatch) {
-            pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
+            PongNet::Get()->SetClient(PongNet::kNoClient);
         }
     }
 }
@@ -149,7 +149,7 @@ void pongGameState::GoToFrontEnd() {
     m_pMachine->SetNextState(GAME_STATE_FRONTEND);
     CrossFade();
     if (g_pGameData->m_bNetworkMatch) {
-        pongnet::PongNet::Get()->SetClient(pongnet::PongNet::kNoClient);
+        PongNet::Get()->SetClient(PongNet::kNoClient);
     }
 }
 
@@ -252,7 +252,7 @@ void pongGameState::onEnterState(int previousState) {
 /** pongGameState::onExitState @ 0x823D72D8 | size: 0x2C0 */
 void pongGameState::onExitState(int nextState) {
     SetHudGetsButtons(m_pContext, false);
-    pongnet::PongNet::Get()->m_loadingState = 0;
+    PongNet::Get()->m_loadingState = 0;
     g_pVibMgr->StopAll();
     g_pauseFlag = 0;
 
@@ -270,7 +270,7 @@ void pongGameState::onExitState(int nextState) {
     case GAME_STATE_LOADING:
         if (m_nextLogic != GAME_LOGIC_NONE) {
             int32_t logic = m_nextLogic;
-            PostGameMessage(msgGame::kSetGameLogicType, kSendNow, 1, &logic);
+            PostGameMessage(msgGame::kSetGameLogicType, kEventSendNow, 1, &logic);
             m_nextLogic = GAME_LOGIC_NONE;
         }
         isMatchOver = true;
@@ -301,7 +301,7 @@ void pongGameState::onExitState(int nextState) {
     g_pShell->m_bClearStencil = 0;
     if (g_pCutScenePlayer->m_isPlaying) {
         int32_t unk = 0;
-        PostGameMessage(msgCS::kEndCurCutScene, kSendNow, 1, &unk);
+        PostGameMessage(msgCS::kEndCurCutScene, kEventSendNow, 1, &unk);
     }
     g_canSkipCutScenes = 1;
     SetMatchEffects(false);

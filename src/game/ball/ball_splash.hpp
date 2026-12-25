@@ -32,7 +32,7 @@ struct fxBallSplashLook {
 static_assert(sizeof(fxBallSplashLook) == 0x70, "fxBallSplashLook layout");
 
 /** [vtables @ 0x82057198 (message sink), 0x820571A8 (+0x04)] */
-class fxBallSplash2D : public pongMessageSink, public pongRenderable {
+class fxBallSplash2D : public msgMsgSink, public pongRenderable {
 public:
     enum MarkId { kPaddleMark, kTableMark, kMarkCount };
 

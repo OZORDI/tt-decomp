@@ -9,7 +9,7 @@
 class hudPause;
 
 /** [vtable @ 0x8205EAB4, sink @ 0x8205EB1C], 0x20 bytes */
-class pongPauseContext : public pongContextBase, public pongMessageSink {
+class pongPauseContext : public pongContextBase, public msgMsgSink {
 public:
     ~pongPauseContext() override;                   // [0]  @ 0x82308A08; second base @ 0x82309350
     bool OnActivate() override;                     // [11] @ 0x82308A70 (shared with the dialog context)

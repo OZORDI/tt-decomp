@@ -26,8 +26,8 @@ using Packet = grmEdgeModel::Packet;
 // ── Packets ──────────────────────────────────────────────────────────────────────────────────────
 
 Packet::Packet()
-    : m_pVertices(nullptr), m_pTriangles(nullptr), m_pEdges(nullptr), m_unk0C(0), m_vertexCount(0),
-      m_triangleCount(0), m_edgeCount(0), m_unk1C(0) {
+    : m_pVertices(nullptr), m_pTriangles(nullptr), m_pEdges(nullptr), m_reservedArray(0), m_vertexCount(0),
+      m_triangleCount(0), m_edgeCount(0), m_reservedCount(0) {
 }
 
 /** Inlined in the function that deletes an array of packets (0x82375E30). */

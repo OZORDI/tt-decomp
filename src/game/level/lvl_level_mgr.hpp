@@ -24,7 +24,7 @@ struct pgFileLoad;
  * The level of a match and its table are read by the streamer. The level that is
  * behind the menus is the last one of the list, and stays in memory.
  */
-struct lvlLevelMgr : sgNode, pongMessageSink {
+struct lvlLevelMgr : sgNode, msgMsgSink {
     int32_t      m_currentLevel = -1;                   // +0x14  number of the level of the match, -1 = none
     float        m_levelBufferSize = 0.0f;              // +0x18  "LevelBufferSize", in MB
     void*        m_pLevelBuffer = nullptr;              // +0x1C
