@@ -12,7 +12,7 @@ template <class Signature> class Functor;
  */
 template <class Result, class... Args> class Functor<Result(Args...)> {
 public:
-    Functor() = default;
+    constexpr Functor() {}
 
     Functor(Result (*function)(Args...)) {
         m_target.m_function = reinterpret_cast<void (*)()>(function);
