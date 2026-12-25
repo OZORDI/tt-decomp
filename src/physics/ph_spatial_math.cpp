@@ -237,7 +237,7 @@ void Matrix_RotationBetween(phMat44* out, const phVec4* from, const phVec4* to) 
     axis = phDivide3(axis, axisLength);
     const float invLengths = 1.0f / sqrtf(phDot3(*to, *to) * phDot3(*from, *from));
     const float s = axisLength * invLengths;
-    const float c = phDot3(*from, *to) * invLengths;
+    const float c = rage::RoundedProduct(phDot3(*from, *to), invLengths);
     const float t = 1.0f - c;
     const float x = axis.x, y = axis.y, z = axis.z;
     const float xs = rage::RoundedProduct(x, s), ys = rage::RoundedProduct(y, s), zs = rage::RoundedProduct(z, s);
