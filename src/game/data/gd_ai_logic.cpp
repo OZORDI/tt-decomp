@@ -9,10 +9,10 @@
 
 namespace {
 
-// @ 0x821EDB80, only called for a count above zero.
-void AllocateList(gdaiComeBackLogic::NodeList& list, uint16_t count) {
+// @ 0x821EDB80; the original tests for a count of 0 at the callers.
+void AllocateList(gdaiComeBackLogic::NodeList& list, uint32_t count) {
     list.m_ppNodes = count != 0 ? new gdaiScoreGapNode*[count] : nullptr;
-    list.m_capacity = count;
+    list.m_capacity = static_cast<uint16_t>(count);
 }
 
 int Distance(int a, int b) {

@@ -106,7 +106,7 @@ bool pongDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFilePa
 void pongDrawable::LoadEdgeSet(const rmcTypeFileParser::Arguments& arguments) {
     rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
     const int count = tokenizer.GetInt();
-    m_edgeModels.Resize(static_cast<uint16_t>(count));
+    m_edgeModels.Resize(count);
     for (int i = 0; i < count; ++i) {
         m_edgeModels[i] = nullptr;
         char name[128];
