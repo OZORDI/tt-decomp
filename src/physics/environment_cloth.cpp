@@ -141,7 +141,7 @@ void clothController_PullBack(const void* self, int vertex, phVec4* positions, c
     phVec4& position        = positions[phGuestPtr<const int32_t>(controller->m_pPointOfVertex)[vertex]];
     const phVec4 offset     = position - center;
     const float maxDistance = phGuestPtr<const phVec4>(controller->m_pMaxDistances)[vertex].x;
-    if (phDot3(offset, offset) - maxDistance * maxDistance < 0.0f) {
+    if (phDot3(offset, offset) < maxDistance * maxDistance) {
         return;
     }
     const phVec4 excess = position - phAddScaled(center, phNormalize3(offset), maxDistance);
