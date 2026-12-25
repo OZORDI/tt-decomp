@@ -61,4 +61,11 @@ const char* hostFiles_GetCacheFolder(void)
     return folder != NULL ? folder : "cache";
 }
 
+const char* hostFiles_GetSavedDataFolder(void)
+{
+    static char s_path[1024];           // the same text each time, so several threads can write it
+    snprintf(s_path, sizeof(s_path), "%s/saved", hostFiles_GetCacheFolder());
+    return s_path;
+}
+
 #endif

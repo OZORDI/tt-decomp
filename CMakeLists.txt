@@ -91,6 +91,7 @@ set(SOURCES
     src/xam/audio.c
     src/xam/content.c
     src/xam/input.c
+    src/xam/user.c
     src/xam/kernel.c
     src/xam/kernel_shims.c
     src/xam/network.c

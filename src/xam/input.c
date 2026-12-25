@@ -1,5 +1,5 @@
 /**
- * input.c - Xbox 360 controller and user imports
+ * input.c - Xbox 360 controllers and screens of the system
  * Rockstar Presents Table Tennis
  *
  * See include/xam/input.h. The controllers come from platform/host_input.h.
@@ -72,39 +72,10 @@ uint32_t XamGetSystemVersion(void)
     return 2u << 28 | 17559u << 8;      /* 2.0.17559.0, a late release */
 }
 
-void* XamNotifyCreateListener(uint64_t qwAreas, uint32_t dwMaxVersion)
-{
-    (void)qwAreas;
-    (void)dwMaxVersion;
-    return NULL;
-}
-
-/** XNotifyCreateListener @ 0x825670A8 | size: 0x8 */
-void* XNotifyCreateListener(uint64_t qwAreas)
-{
-    return XamNotifyCreateListener(qwAreas, 0);
-}
-
-int32_t XNotifyGetNext(void* hListener, uint32_t dwMsgFilter, uint32_t* pdwId, uint32_t* pParam)
-{
-    (void)hListener;
-    (void)dwMsgFilter;
-    (void)pdwId;
-    (void)pParam;
-    return 0;
-}
-
 static uint32_t FailScreen(const char* function)
 {
     fprintf(stderr, "[XAM] %s is not implemented\n", function);
     return ERROR_FUNCTION_FAILED;
-}
-
-uint32_t XamShowSigninUI(uint32_t cPanes, uint32_t dwFlags)
-{
-    (void)cPanes;
-    (void)dwFlags;
-    return FailScreen(__func__);
 }
 
 uint32_t XamShowFriendsUI(uint32_t dwUserIndex)
@@ -137,50 +108,4 @@ uint32_t XamShowDirtyDiscErrorUI(uint32_t dwUserIndex)
 {
     (void)dwUserIndex;
     return FailScreen(__func__);
-}
-
-/* ── Users ───────────────────────────────────────────────────────────────── */
-
-static int IsSignedIn(uint32_t userIndex)
-{
-    return userIndex == 0;
-}
-
-uint32_t XamUserGetXUID(uint32_t dwUserIndex, uint32_t dwTypes, uint64_t* pXuid)
-{
-    (void)dwTypes;
-    if (dwUserIndex >= kUserCount || pXuid == NULL) {
-        return ERROR_INVALID_PARAMETER;
-    }
-    /* Ids of local users start with 0xE. */
-    *pXuid = IsSignedIn(dwUserIndex) ? 0xE000000000000001ull : 0;
-    return IsSignedIn(dwUserIndex) ? ERROR_SUCCESS : ERROR_NO_SUCH_USER;
-}
-
-uint32_t XamUserGetSigninState(uint32_t dwUserIndex)
-{
-    return IsSignedIn(dwUserIndex) ? eXUserSigninState_SignedInLocally
-                                   : eXUserSigninState_NotSignedIn;
-}
-
-uint32_t XamUserGetName(uint32_t dwUserIndex, char* pchName, uint32_t cchName)
-{
-    if (dwUserIndex >= kUserCount || pchName == NULL || cchName == 0) {
-        return ERROR_INVALID_PARAMETER;
-    }
-    const char* const name = IsSignedIn(dwUserIndex) ? "Player1" : "";
-    uint32_t length = 0;
-    for (; name[length] != '\0' && length + 1 < cchName; ++length) {
-        pchName[length] = name[length];
-    }
-    pchName[length] = '\0';
-    return IsSignedIn(dwUserIndex) ? ERROR_SUCCESS : ERROR_NO_SUCH_USER;
-}
-
-uint32_t XamUserCheckPrivilege(uint32_t dwUserIndex, uint32_t dwPrivilege, int32_t* pfResult)
-{
-    (void)dwUserIndex;
-    (void)dwPrivilege;
-    *pfResult = 0;
-    return ERROR_NOT_LOGGED_ON;
 }
