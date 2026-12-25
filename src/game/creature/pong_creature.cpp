@@ -311,7 +311,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
 // Placement
 // ---------------------------------------------------------------------------
 
-/** pongCreature_RequestTeleport @ 0x820C7CE8 (was pongCreature_7CE8_g) | size: 0xCC */
+/** pongCreature_RequestTeleport @ 0x820C7CE8 | size: 0xCC */
 void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                   bool resetSimulated, bool immediate, bool skipInstance) {
     rage_DebugLog("Function calling Teleport is %s (player %d)%s", caller, creature->m_playerIndex,
@@ -377,7 +377,7 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
     g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
-/** pongCreatureInst_SetMatrix @ 0x820C8FA8 (was pongCreature_8FA8_g) | size: 0xE8 */
+/** pongCreatureInst_SetMatrix @ 0x820C8FA8 | size: 0xE8 */
 void pongCreatureInst_SetMatrix(pongCreatureInst* instance, const float* matrix) {
     std::memcpy(&instance->m_matrix, matrix, sizeof(instance->m_matrix));
     AnimSkeleton_CalcBoneMatrices(instance->m_creature->m_skeleton);
@@ -419,7 +419,7 @@ static void RotatePoints(const rage::phVerletCloth& simulation, const phMat44& r
     }
 }
 
-/** pongCreature_SetRotation @ 0x820C7F58 | size: 0x1E0 (was game_7F58) */
+/** pongCreature_SetRotation @ 0x820C7F58 | size: 0x1E0 */
 void pongCreature_SetRotation(pongCreature* creature, const float* axis, float angle, float change) {
     phMat44 matrix = creature->m_instance->m_matrix;
     Matrix_FromAxisAngle(&matrix, axis, angle);
@@ -470,7 +470,7 @@ static void ApplyRecordedFrame(AnimSkeleton* skeleton, const crAnimFrame* frame)
     }
 }
 
-/** pongCreature::AddBallToCloth @ 0x820C58B8 | size: 0x108 (was pongCreature_58B8_g). The simulation is not used. */
+/** pongCreature::AddBallToCloth @ 0x820C58B8 | size: 0x108. The simulation is not used. */
 void pongCreature::AddBallToCloth(rage::phVerletCloth*, int) {
     constexpr uint32_t kHoldsBall = 2;
     if ((rage::phInst_GetArchetype(phGuestPtr<void>(m_pInstance))->m_includeFlags & kHoldsBall) == 0) {
@@ -510,7 +510,7 @@ static void StartCloths(pongCreature* creature) {
 }
 
 /**
- * pongCreature_UpdateReplay @ 0x820C59C0 | size: 0x358 (was pongCreature_59C0_g)
+ * pongCreature_UpdateReplay @ 0x820C59C0 | size: 0x358
  *
  * While the blend weight of the blender is between 0 and 1 the recorded
  * pose is blended with the previous one. A waiting teleport is carried out
@@ -589,7 +589,7 @@ void pongCreature::ReplayStarting(bool skipInstance) {
 }
 
 /**
- * pongCreature_UpdateCollisionPose @ 0x820C6B68 (was pongCreature_6B68_g) | size: 0x18C
+ * pongCreature_UpdateCollisionPose @ 0x820C6B68 | size: 0x18C
  *
  * Copies the pose into the skeleton that drives the collision shape and
  * refreshes the bound from it.
@@ -639,7 +639,7 @@ void pongCreature::FindIndexByKey(int32_t* outIndex, const crAnimation* clip) co
     *outIndex = entry ? (int32_t)(entry - m_type->m_clips) : -1;
 }
 
-/** pongCreatureType_FindAnimation @ 0x820C2F80 (was game_2F80) | size: 0xBC */
+/** pongCreatureType_FindAnimation @ 0x820C2F80 | size: 0xBC */
 pongAnimationInfo* pongCreatureType_FindAnimation(const pongCreatureType* type, const char* name) {
     pongAnimationInfo* const* const clip = type->m_clipsByName.Find(name);
     return clip != nullptr ? *clip : nullptr;
