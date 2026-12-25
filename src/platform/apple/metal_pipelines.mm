@@ -6,6 +6,7 @@
  * of the game, and the build one of host_shaders.metal. A pipeline state combines two shaders with the vertex format, the
  * formats of the targets and the blending; it is made at its first use.
  */
+#include "platform/apple/app_files.hpp"
 #include "platform/host_files.h"
 #include "platform/platform.h"
 
@@ -32,7 +33,7 @@ namespace metal {
 
 namespace {
 
-constexpr int kLibraryVersion = 1;    // VERSION in tools/assets/shader_library.py
+constexpr int kLibraryVersion = 2;    // VERSION in tools/assets/shader_library.py
 
 // Function constant 0 of the game's shaders
 constexpr uint32_t kAlphaTest = 1 << 1;
@@ -63,6 +64,7 @@ struct State {
     std::unordered_map<std::string, Pipeline>             m_pipelines;
     std::unordered_map<uint64_t, id<MTLDepthStencilState>> m_depthStencilStates;
     std::unordered_map<std::string, id<MTLRenderPipelineState>> m_hostPipelines;
+    std::unordered_map<std::string, id<MTLComputePipelineState>> m_hostKernels;
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
@@ -76,9 +78,7 @@ std::string GetLibraryPath() {
 #else
     const char* const pPlatform = "macos";
 #endif
-    const char* const pChosen = std::getenv("TT_CONVERTED_PATH");    // see host_assets.cpp
-    const std::string folder = pChosen != nullptr && pChosen[0] != '\0' ? pChosen : "converted/assets";
-    return folder + "/../shaders/shaders-" + pPlatform + ".metallib";
+    return std::string(appFiles_GetConvertedFolder()) + "/../shaders/shaders-" + pPlatform + ".metallib";
 }
 
 void Load() {
@@ -300,20 +300,21 @@ uint32_t AddShader(const void* pContainer, size_t size) {
     return number;
 }
 
-const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride) {
+const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& formats, uint32_t vertexStride,
+                            NSString* pFragmentName, uint32_t colorMask) {
     Load();
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
     PipelineKey key{};
     key.m_vertexShader = state.m_vertexShader;
     key.m_pixelShader = state.m_pixelShader;
-    if (get(D3DRS_ALPHATESTENABLE) != 0) {
+    if (pFragmentName == nil && get(D3DRS_ALPHATESTENABLE) != 0) {
         key.m_alphaTest = kAlphaTest | (get(D3DRS_ALPHAFUNC) & 7) << kAlphaFunctionShift;
     }
     const uint32_t kSeparateAlpha = 0x40;
     const uint32_t kSourceAlpha = 0x54;
     const uint32_t kDestinationAlpha = 0x58;
     const uint32_t kAlphaOperation = 0x5C;
-    if (get(D3DRS_ALPHABLENDENABLE) != 0) {
+    if (pFragmentName == nil && get(D3DRS_ALPHABLENDENABLE) != 0) {
         const bool isSeparate = get(kSeparateAlpha) != 0;
         key.m_isBlending = 1;
         key.m_sourceColor = get(D3DRS_SRCBLEND);
@@ -322,6 +323,11 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
         key.m_sourceAlpha = get(isSeparate ? kSourceAlpha : D3DRS_SRCBLEND);
         key.m_destinationAlpha = get(isSeparate ? kDestinationAlpha : D3DRS_DESTBLEND);
         key.m_alphaOperation = get(isSeparate ? kAlphaOperation : D3DRS_BLENDOP);
+    }
+    if (GetSoftShadows().m_planeMode == kPlaneCasters) {
+        const uint32_t kMax = 3;    // the lowest caster, see liberty_shadows.metal
+        key.m_isBlending = 1;
+        key.m_colorOperation = key.m_alphaOperation = kMax;
     }
     for (uint32_t i = 0; i < 4; ++i) {
         const bool isUsed = formats.m_colors[i] != MTLPixelFormatInvalid;
@@ -344,6 +350,9 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
                                    static_cast<uint32_t>(element.m_usage << 8 | element.m_usageIndex)};
         text += ToKey(parts, sizeof(parts));
     }
+    if (pFragmentName != nil) {
+        text += pFragmentName.UTF8String + std::to_string(colorMask);
+    }
     const auto found = s_state.m_pipelines.find(text);
     if (found != s_state.m_pipelines.end()) {
         return found->second;
@@ -352,8 +361,9 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     Pipeline& pipeline = s_state.m_pipelines[text];
     pipeline = {};
     id<MTLFunction> const vertexFunction = GetFunction(state.m_vertexShader, 0);
-    id<MTLFunction> const pixelFunction = GetFunction(state.m_pixelShader, key.m_alphaTest);
-    if (vertexFunction == nil || (state.m_pixelShader != 0 && pixelFunction == nil)) {
+    id<MTLFunction> const pixelFunction = pFragmentName != nil
+        ? [s_state.m_hostLibrary newFunctionWithName:pFragmentName] : GetFunction(state.m_pixelShader, key.m_alphaTest);
+    if (vertexFunction == nil || ((state.m_pixelShader != 0 || pFragmentName != nil) && pixelFunction == nil)) {
         return pipeline;
     }
     MTLRenderPipelineDescriptor* const descriptor = [MTLRenderPipelineDescriptor new];
@@ -366,7 +376,7 @@ const Pipeline& GetPipeline(const hostDrawState& state, const TargetFormats& for
     SetFormats(descriptor, formats);
     for (int i = 0; i < 4; ++i) {
         MTLRenderPipelineColorAttachmentDescriptor* const color = descriptor.colorAttachments[i];
-        color.writeMask = GetColorMask(key.m_colorMasks[i]);
+        color.writeMask = GetColorMask(pFragmentName != nil ? colorMask : key.m_colorMasks[i]);
         color.blendingEnabled = key.m_isBlending != 0 && formats.m_colors[i] != MTLPixelFormatInvalid;
         color.sourceRGBBlendFactor = GetBlendFactor(key.m_sourceColor);
         color.destinationRGBBlendFactor = GetBlendFactor(key.m_destinationColor);
@@ -424,10 +434,11 @@ id<MTLDepthStencilState> GetDepthStencilState(const uint32_t* renderStates) {
     return depthStencilState;
 }
 
-id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask) {
+id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const TargetFormats& formats, uint32_t colorMask,
+                                           bool isBlended) {
     Load();
     const std::string key = std::string(pFragmentName != nil ? pFragmentName.UTF8String : "-") + '/' +
-                            std::to_string(colorMask) + ToKey(&formats, sizeof(formats));
+                            std::to_string(colorMask) + (isBlended ? "b" : "") + ToKey(&formats, sizeof(formats));
     const auto found = s_state.m_hostPipelines.find(key);
     if (found != s_state.m_hostPipelines.end()) {
         return found->second;
@@ -440,12 +451,39 @@ id<MTLRenderPipelineState> GetHostPipeline(NSString* pFragmentName, const Target
     for (int i = 0; i < 4; ++i) {
         descriptor.colorAttachments[i].writeMask = i == 0 ? GetColorMask(colorMask) : MTLColorWriteMaskNone;
     }
+    if (isBlended) {
+        MTLRenderPipelineColorAttachmentDescriptor* const color = descriptor.colorAttachments[0];
+        color.blendingEnabled = YES;
+        color.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+        color.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        color.sourceAlphaBlendFactor = MTLBlendFactorZero;
+        color.destinationAlphaBlendFactor = MTLBlendFactorOne;
+    }
     NSError* error = nil;
     id<MTLRenderPipelineState> const pipeline = [GetDevice() newRenderPipelineStateWithDescriptor:descriptor error:&error];
     if (pipeline == nil) {
         std::fprintf(stderr, "[metal] %s: %s\n", key.c_str(), error.localizedDescription.UTF8String);
     }
     s_state.m_hostPipelines[key] = pipeline;
+    return pipeline;
+}
+
+id<MTLComputePipelineState> GetHostKernel(NSString* pName) {
+    Load();
+    const std::string key = pName.UTF8String;
+    const auto found = s_state.m_hostKernels.find(key);
+    if (found != s_state.m_hostKernels.end()) {
+        return found->second;
+    }
+    NSError* error = nil;
+    id<MTLFunction> const function = [s_state.m_hostLibrary newFunctionWithName:pName];
+    id<MTLComputePipelineState> const pipeline =
+        function != nil ? [GetDevice() newComputePipelineStateWithFunction:function error:&error] : nil;
+    if (pipeline == nil) {
+        std::fprintf(stderr, "[metal] %s: %s\n", key.c_str(),
+                     error != nil ? error.localizedDescription.UTF8String : "not in the library");
+    }
+    s_state.m_hostKernels[key] = pipeline;
     return pipeline;
 }
 

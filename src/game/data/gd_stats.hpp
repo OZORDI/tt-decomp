@@ -115,9 +115,9 @@ public:
     /** 0x28 bytes */
     struct Hit {
         float   m_speed;            // +0x00
-        int32_t m_spin;             // +0x04   xmlNodeStructSpinType, -1 = none
+        int32_t m_spin;             // +0x04   gdUnlockConditionFinalHitData::xmlNodeStructSpinType, -1 = none
         int32_t m_type;             // +0x08   0 push, 1..8 forehands, 9..16 backhands, -1 = missed
-        int32_t m_swing;            // +0x0C   xmlNodeStructSwingType
+        int32_t m_swing;            // +0x0C   pongBallHitData::xmlNodeStructSwingType
         int32_t m_opponentSwing;    // +0x10   the swing of the hit before, -1 = none
         bool    m_bNet;             // +0x14   touched the net
         int32_t m_bounces;          // +0x18   on the other side of the table
@@ -167,7 +167,7 @@ public:
         VALUE_FOREHAND_POINTS = 6,
         VALUE_BACKHANDS = 7,            // and every other hit that is no forehand
         VALUE_BACKHAND_POINTS = 8,
-        VALUE_SPECIAL_SHOTS = 9,        // xmlNodeStructSwingType 6 and 11
+        VALUE_SPECIAL_SHOTS = 9,        // pongBallHitData::xmlNodeStructSwingType 6 and 11
         VALUE_SLAM_POINTS = 10,
         VALUE_STRETCHED_HITS = 11,      // lunges and shots from too close, too far or too late
         VALUE_STRETCHED_HIT_POINTS = 12,

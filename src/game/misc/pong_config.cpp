@@ -4,6 +4,7 @@
  */
 
 #include "pong_config.hpp"
+#include "rage/at_singleton.hpp"
 
 #include <cstring>
 
@@ -27,7 +28,7 @@ void Append(char (&text)[SIZE], const char* more) {
 
 /** pongConfig::Create @ 0x822BFE88 | size: 0x108 */
 void pongConfig::Create() {
-    g_pConfig = new pongConfig;
+    g_pConfig = new atSingleton<pongConfig>;
 }
 
 /** pongConfig::Init @ 0x82412A90 | size: 0x188 */

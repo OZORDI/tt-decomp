@@ -381,6 +381,11 @@ int32_t Wave::CancelEvents() {
     return count;
 }
 
+/** Wave::AddEventLink @ 0x82459830 | size: 0x20 */
+void Wave::AddEventLink(WaveEventLink* link) {
+    link->m_link.InsertBefore(&m_eventLinks);
+}
+
 /** Wave::RemoveEventLink @ 0x82459850 | size: 0x50 */
 void Wave::RemoveEventLink(const ScheduledEvent* event) {
     for (ListNode* link = m_eventLinks.m_pNext; link != &m_eventLinks; link = link->m_pNext) {
@@ -455,7 +460,7 @@ Result Track::CreateWave(uint32_t eventOffset, GuestPtr<Wave>* result, int32_t s
         return kOutOfMemory;
     }
     wave->Construct(m_pEngine, this);
-    const Result status = XactWave_CreateEvents(wave, eventOffset, startTime);
+    const Result status = wave->CreateEvents(eventOffset, startTime);
     if (status < 0) {
         CallSlot(wave, 0, 1u);
         return status;

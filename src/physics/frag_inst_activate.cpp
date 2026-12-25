@@ -59,7 +59,7 @@ phInst* fragInst::PrepareForActivation(uint32_t* outCollider, const phImpactList
     if ((m_flags & kMovesFreely) == 0) {
         return nullptr;
     }
-    if ((rage::GetType(this)->m_flags & fragTypeLayout::kNeedsCacheEntry) == 0) {
+    if ((rage::GetType(this)->m_flags & fragType::kNeedsCacheEntry) == 0) {
         return this;
     }
 

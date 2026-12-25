@@ -18,6 +18,7 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_display.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/debug_log.h"
 #include "rage/io_pad.hpp"
@@ -334,9 +335,11 @@ void pongXMVMovie::DrawFrame() {
     if (m_pPlayer != nullptr && m_isPlaying) {
         grcState_Reset();
         int32_t result;
+        hostDisplay_SetFit(kHostFitCover);
         do {
             result = m_pPlayer->StepIntoOutput(0, nullptr);
         } while (result < 0);
+        hostDisplay_SetFit(kHostFitStretch);
         if (result == kEndOfMovie) {
             if (m_isLooping) {
                 Play();
@@ -542,7 +545,9 @@ void pongBinkMovie::DrawFrame() {
     if (m_pViewport != nullptr) {
         grcViewport_Apply();
     }
+    hostDisplay_SetFit(kHostFitCover);
     g_pBinkPlayer->Draw();
+    hostDisplay_SetFit(kHostFitStretch);
     g_pHudOverlay = previousViewport;
     if (previousViewport != nullptr) {
         grcViewport_Apply();

@@ -70,7 +70,7 @@ void pongLightGlowSquare::AddValues() {
     RegisterSerializedField(this, "m_color", &m_color, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "m_pos", &m_pos, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_size", &m_size, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_intFieldType, 0);
 }
 
 // ── Tubes ───────────────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ void pongLightGlowCapsule::AddValues() {
     RegisterSerializedField(this, "m_posA", &m_posA, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_posB", &m_posB, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_size", &m_size, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_enumFieldType, 0);
+    RegisterSerializedField(this, "m_levelPieceAttachment", &m_levelPieceAttachment, &g_intFieldType, 0);
 }
 
 /**

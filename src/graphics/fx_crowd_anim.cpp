@@ -64,9 +64,9 @@ const char* fxCrowdAnim::GetTypeName() const {
 /** fxCrowdAnim::AddValues @ 0x823872F0 | size: 0x124 */
 void fxCrowdAnim::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "OneShot", &m_oneShot, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Series", &m_series, &g_intFieldType, 0);
+    RegisterSerializedField(this, "OneShot", &m_oneShot, &g_intFieldType, 0);
     RegisterSerializedField(this, "DelayTime", &m_delayTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BlendIn", &m_blendIn, &g_floatFieldType, 0);
     RegisterSerializedField(this, "BlendOut", &m_blendOut, &g_floatFieldType, 0);

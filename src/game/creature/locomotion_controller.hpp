@@ -20,6 +20,7 @@
 #pragma once
 
 #include "creature_internal.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "locomotion_state.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -77,11 +78,11 @@ struct LocomotionTransition {
     float   m_time;                            // +0x18  length of the blend, negative when not set
 };
 
-/** Changes of heading and magnitude per second. A negative value means that of kLocomotionAnyAction. */
-struct LocomotionRates {
-    float m_speedUp;    // +0x00
-    float m_slowDown;   // +0x04
-    float m_turn;       // +0x08  degrees
+/** Changes of heading and magnitude per second, in LocomotionActionSettings::m_rates. */
+enum LocomotionRate {
+    kLocomotionSpeedUp,
+    kLocomotionSlowDown,
+    kLocomotionTurn,        // degrees
 };
 
 /** Tuning values of one action. Negative means that those of kLocomotionAnyAction apply. */
@@ -100,7 +101,7 @@ struct LocomotionActionSettings {
     float m_moverAcceleration;    // +0x34  see LocomotionController::GetMoverSpeeds
     float m_maxSpeed;             // +0x38
     float m_minSpeed;             // +0x3C
-    atArray<LocomotionRates> m_rates;  // +0x40
+    atArray<float> m_rates;       // +0x40  one for each LocomotionRate
     uint8_t m_paddingAfterRates[0x20];  // +0x48
 };
 
@@ -171,6 +172,8 @@ struct LocomotionInput {
 
 /** Vtable @ 0x8202E244. */
 struct LocomotionController : rage::datBase {
+    class xmlNodeStructEntryPose;
+
     LocomotionController() = default;
     /** For an object that was loaded as a resource. @ 0x820E3B70 */
     explicit LocomotionController(const rage::ResourceMap& map);
@@ -280,6 +283,7 @@ private:
     void UpdateVelocity(float timeStep, const LocomotionInput* input);
     void CatchUp(float* magnitudeChange);
 };
+XML_ENUM_FIELD_TYPE(LocomotionController::xmlNodeStructEntryPose, g_entryPoseFieldType, 4);  // @ 0x825CA008, vtable @ 0x8202E294
 
 struct pongCreature;
 

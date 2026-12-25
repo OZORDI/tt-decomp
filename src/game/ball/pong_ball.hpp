@@ -15,6 +15,8 @@
 #include "game/match/pong_context.hpp"
 #include "game/player/pong_player.hpp"
 #include "physics/ph_inst.hpp"
+#include "platform/layout.h"
+#include "rage/data/dat_base.hpp"
 #include "scene/sg_physical.hpp"
 #include "rage/debug_log.h"
 
@@ -89,19 +91,10 @@ static_assert(sizeof(void*) != 4 || sizeof(gmBallNode) == 0x150, "gmBallNode siz
 
 struct netBallHitData;
 
-/** pongBallHit  [vtable @ 0x820573A8] */
-struct pongBallHit {
-    uint32_t m_pVtable;            // +0x00
-    uint8_t  m_skippedBeforeNode[0x2C];  // +0x04  not described here
-    uint8_t  m_node[4];            // +0x30  embedded rage::xmlNode, size not established
-
-    pongBallHit* DeletingDestructor(int flags);  // [0] @ 0x822824A8
-};
-
-/** What a simulated flight met on its way. Filled by pongShot::Simulate, which sets only what happens. */
+/** What a simulated flight met on its way. Filled by pongBallHit::Simulate, which sets only what happens. */
 struct pongShotFlight {
     vec3    m_bounce;              // +0x00  where a serve meets the table for the first time
-    vec3    m_edgeEntry;           // +0x10  where the ball came in under the table from beside it
+    vec3    m_edgeEntry;           // +0x10  the last place beside the table before the ball came in under it
     float   m_peakHeight;          // +0x20  greatest Y
     float   m_netHeight;           // +0x24  Y where it met the net
     uint8_t m_isBounceGood;        // +0x28  the first bounce is on the half of the server
@@ -148,18 +141,18 @@ struct pongServeSearch {
 };
 
 /**
- * Entry of the shot table at 0x8261A3D0, one for each player slot. The class is
- * pongBallHit of the original. What the members without a name are for is not
- * established; their values are those that the program sets at its start.
+ * pongBallHit  [vtable @ 0x820573A8]
+ *
+ * The shot of a player, from the plan to the flight of the ball. There is one for each
+ * player slot, in the table at 0x8261A3D0. What the members without a name are for is
+ * not established; their values are those that the program sets at its start.
  */
-struct pongShot {
-    uint32_t m_pVtable = 0x820573A8;  // +0x00
+struct pongBallHit : rage::datBase {
     uint8_t m_isServeReady;        // +0x04  the contact point has been found
     uint8_t m_isServeWanted;       // +0x05  look for it in the next update
     uint8_t m_paddingAfterServeFlags[2];  // +0x06
     float   m_reservedAfterServeFlags = 0.75f;  // +0x08  purpose unknown
-    uint8_t m_paddingBeforeReservedValues[4];  // +0x0C
-    float   m_reservedValues[3] = {0.25f, 0.25f, 0.25f};  // +0x10  purpose unknown
+    alignas(16) float m_reservedValues[3] = {0.25f, 0.25f, 0.25f};  // +0x10  purpose unknown
     uint8_t m_paddingAfterReservedValues[4];  // +0x1C
     float   m_reservedAfterValues = 1e-4f;  // +0x20  purpose unknown
     uint8_t m_reservedFlag = 1;    // +0x24  purpose unknown
@@ -170,8 +163,8 @@ struct pongShot {
     pongBallHitData m_hit;         // +0x30
 
     // pong_ball_flight.cpp
-    pongShot();
-    ~pongShot();
+    pongBallHit();
+    ~pongBallHit() override;                                         // [0] @ 0x822824A8
     void OnHit();                                                    // @ 0x82282758
     bool Launch(float time, bool unused, bool keepsQueue, bool isHit);      // @ 0x822827E8
     void PostSpinMessage() const;                                    // @ 0x82282C50
@@ -201,10 +194,11 @@ struct pongShot {
     void InsertServe(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285E98
     void InsertFault(pongShotCandidate* candidate, int32_t count, pongServeSearch* search) const;  // @ 0x82285FB8
 };
-static_assert(sizeof(void*) != 4 || sizeof(pongShot) == 0x1A0, "pongShot size");
-static_assert(offsetof(pongShot, m_allowsSoftShot) == 0x25 && offsetof(pongShot, m_hit) == 0x30, "pongShot layout");
-extern "C" pongShot g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
-float pongShot_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
+TT_ASSERT_SIZE(pongBallHit, 0x1A0);
+/* On every machine: the network code sees the same memory as netPlayerHitRecord. */
+static_assert(offsetof(pongBallHit, m_allowsSoftShot) == 0x25 && offsetof(pongBallHit, m_hit) == 0x30, "pongBallHit layout");
+extern "C" pongBallHit g_playerShots[2];           // @ 0x8261A3D0, also seen as netPlayerHitRecord
+float pongBallHit_GetSpinPower(const vec3* spin, const vec3* velocity);  // @ 0x82282508
 static_assert(sizeof(void*) != 4 || offsetof(pongServeSearch, m_from) == 0x1100, "pongServeSearch layout");
 
 /** Scales a vector so that its length is between the limits; zero becomes {0, minimum, 0}. @ 0x821D4EA0 */

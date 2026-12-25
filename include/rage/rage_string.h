@@ -16,6 +16,8 @@ char* rage_strDuplicate(const char* text);
 void rage_strReplace(char** destination, const char* text);
 /** Like snprintf, but returns the text. @ 0x820C0B40 */
 char* rage_snprintf(char* text, size_t size, const char* format, ...);
+/** Finds a character from 0 to 255; no other number is ever found. @ 0x824321B0 */
+const char* rage_strchr(const char* text, int character);
 /** Compares without regard to upper and lower case. @ 0x82433A40 */
 int _stricmp(const char* a, const char* b);
 

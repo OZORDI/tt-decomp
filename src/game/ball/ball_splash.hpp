@@ -45,6 +45,22 @@ public:
         float   m_startAngle;          // +0x44
         float   m_turn;                // +0x48  angle that is added until the end
 
+        Mark() = default;
+        Mark(const Mark&) = default;
+        /** Member by member, so the padding keeps its bytes. */
+        Mark& operator=(const Mark& other) {
+            m_isActive = other.m_isActive;
+            for (int corner = 0; corner < 4; ++corner) {
+                m_corners[corner][0] = other.m_corners[corner][0];
+                m_corners[corner][1] = other.m_corners[corner][1];
+            }
+            m_position   = other.m_position;
+            m_age        = other.m_age;
+            m_startAngle = other.m_startAngle;
+            m_turn       = other.m_turn;
+            return *this;
+        }
+
         void Reset();                  // expanded inline in the original
     };
 
