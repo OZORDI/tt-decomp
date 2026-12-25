@@ -11,7 +11,7 @@
 /** hudShell::hudShell @ 0x82316778 | size: 0x108 */
 hudShell::hudShell() {
     SetMovie("shell", 400, 400, 400, 400, 0x1400);
-    m_unk50 = 200.0f;
+    m_reservedBeforeControllers = 200.0f;
     m_sortKey = 7.0f;
     m_bAnimating = false;
     m_bEnabled = true;

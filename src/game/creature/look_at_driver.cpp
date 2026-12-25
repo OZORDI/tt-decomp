@@ -406,9 +406,9 @@ void LookAtHead::Update(const LookAtTarget* target) {
     spine.m_target.m_flags |= rage::crIKTarget::kHasPosition;
 
     rage::crIKBodyHumanoid* const body = m_driver->m_ikBody;
-    body->m_head.m_unk14 = m_driver->m_headReserved;
+    body->m_head.m_reservedAfterHeadBone = m_driver->m_headReserved;
     body->m_head.m_maxSpeed = m_driver->m_headMaxSpeed;
-    body->m_spine.m_unk14 = m_driver->m_spineReserved;
+    body->m_spine.m_reservedAfterPelvisBone = m_driver->m_spineReserved;
     body->m_spine.m_maxSpeed = m_driver->m_spineMaxSpeed;
 
     head.m_solver->m_hasLimits = true;

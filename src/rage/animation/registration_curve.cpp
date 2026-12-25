@@ -93,11 +93,15 @@ void NormalizeWeights(std::vector<float>& weights) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 mfRegistrationTrack::mfRegistrationTrack()
-    : m_curve3(nullptr), m_curve2(nullptr), m_unk20(-1), m_unk24(-1), m_unk28(0.0f) {}
+    : m_curve3(nullptr), m_curve2(nullptr), m_reservedNumber(-1), m_reservedSecondNumber(-1), m_reservedFactor(0.0f) {}
 
 /** mfRegistrationTrack::mfRegistrationTrack @ 0x822349E0 | size: 0xE8 */
 mfRegistrationTrack::mfRegistrationTrack(const ResourceMap& map)
-    : m_curve3(m_curve3), m_curve2(m_curve2), m_unk20(m_unk20), m_unk24(m_unk24), m_unk28(m_unk28) {
+    : m_curve3(m_curve3),
+      m_curve2(m_curve2),
+      m_reservedNumber(m_reservedNumber),
+      m_reservedSecondNumber(m_reservedSecondNumber),
+      m_reservedFactor(m_reservedFactor) {
     RelocateObject(m_curve3, map);
     RelocateObject(m_curve2, map);
 }
@@ -125,12 +129,12 @@ void mfRegistrationTrack::Serialize(datSerialize& stream) {
         SkipPoints(stream);
         SkipPoints(stream);
     } else {
-        SerializePoints(stream, m_points08);
-        SerializePoints(stream, m_points14);
+        SerializePoints(stream, m_firstPoints);
+        SerializePoints(stream, m_secondPoints);
     }
-    stream.Int(m_unk20);
-    stream.Int(m_unk24);
-    stream.Float(m_unk28);
+    stream.Int(m_reservedNumber);
+    stream.Int(m_reservedSecondNumber);
+    stream.Float(m_reservedFactor);
 }
 
 /** mfRegistrationTrack::FindU @ 0x82234BD0 | size: 0x120 */
