@@ -662,8 +662,8 @@ void phContactGroups::SolvePushes(float timeStep, phContactProblem* problems) {
             if (phGuestPtr<int32_t>(problem->m_rows.m_pRowKind)[row] == PH_ROW_UNILATERAL) {
                 row++;
             } else {
-                push = phAddScaled(push, axes.row[1], solution[1]);
-                push = phAddScaled(push, axes.row[2], solution[2]);
+                push = push + axes.row[1] * solution[1];
+                push = push + axes.row[2] * solution[2];
                 row += 3;
             }
             contact->ApplyPush(timeStep, &push);

@@ -133,7 +133,7 @@ bool phLevelNew::TestSegment(const phSegment* segment, phSegmentHit* hit, const 
         CopyHit(hit, found, instance);
         // What is behind the hit does not matter any more.
         iterator.m_start = segment->start;
-        iterator.m_end = phAddScaled(segment->start, delta, found.m_t);
+        iterator.m_end = segment->start + delta * found.m_t;
         iterator.m_shape = PH_LEVEL_SEGMENT;
         return false;
     });

@@ -266,7 +266,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
             }
             type = m_length < kLengthSlack ? phContact::TYPE_HOLD : phContact::TYPE_LIMIT;
         } else if (m_mode == MODE_SPRING) {
-            alignas(16) phVec4 force = phSubtractScaled(direction * (m_stiffness * excess), relativeVelocity, m_damping);
+            alignas(16) phVec4 force = direction * (m_stiffness * excess) - relativeVelocity * m_damping;
             ApplyForce(colliderA, m_pInst[0], force, &pointA);
             if (m_pInst[1] != 0) {
                 force = kZero - force;
@@ -300,7 +300,7 @@ int32_t phPointConstraint::GetImpact(float invTimeStep, phImpact* impact) {
         alignas(16) phVec4 acceleration = axis * (m_angStiffness * angle);
         phVec4 relativeAngVelocity = m_pInst[1] != 0 ? GetAngVelocity(colliderB, m_pInst[1]) : kZero;
         relativeAngVelocity = relativeAngVelocity - GetAngVelocity(colliderA, m_pInst[0]);
-        acceleration = phAddScaled(acceleration, relativeAngVelocity, m_angDamping);
+        acceleration = acceleration + relativeAngVelocity * m_angDamping;
 
         // Inertia for a torque that turns both, against each other.
         alignas(16) phMat44 inertia = {{kZero, kZero, kZero, kZero}};

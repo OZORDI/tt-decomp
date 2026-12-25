@@ -298,7 +298,7 @@ bool ImpactFriction_Solve(const phVec4* tangent, float tangentSq, const phVec4* 
                           float friction, const phMat44* response, phVec4* impulse) {
     alignas(16) phVec4 direction = *normal;
     if (tangentSq > kMinTangentSq) {
-        direction = phAddScaled(direction, *tangent, 1.0f / sqrtf(tangentSq) * friction);
+        direction = *tangent * (1.0f / sqrtf(tangentSq) * friction) + direction;
     }
     const float change = phDot3(phToWorld(*response, direction), *normal);
     if (!(fabsf(change) >= kMinResponse)) {

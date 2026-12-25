@@ -349,7 +349,7 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
     if (largestCofactor > toleranceSq) {
         // Two independent rows: solve in their plane.
         const phVec4& normal = cofactors[cofactorRow];
-        alignas(16) const phVec4 inPlane = phSubtractScaled(*target, normal, phDot3(*target, normal) / phDot3(normal, normal));
+        alignas(16) const phVec4 inPlane = *target - normal * (phDot3(*target, normal) / phDot3(normal, normal));
         const int row1 = (cofactorRow + 1) % 3, row2 = (cofactorRow + 2) % 3;
         const int dropped = cofactorColumn[cofactorRow];
         const int column1 = (dropped + 1) % 3, column2 = (dropped + 2) % 3;

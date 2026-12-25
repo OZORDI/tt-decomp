@@ -146,7 +146,7 @@ void phContactRow::LimitImpulse(phVec4* impulse) const {
     const float length = phLengthFromSquare(phDot3(tangential, tangential));
 
     alignas(16) const phVec4 outward = tangential - phScale(kNormalAxis, m_friction * length);  // of the cone
-    alignas(16) const phVec4 slide = phSubtractScaled(*impulse, kNormalAxis, normal);
+    alignas(16) const phVec4 slide = *impulse - kNormalAxis * normal;
     const float excess = phDot3(outward, *impulse);
     const float back = excess > 0.0f ? phDivide3(phSplat(excess), phDot3(outward, slide)).x : 0.0f;
     *impulse = *impulse - slide * back;
