@@ -155,7 +155,7 @@ void pongFrontendContext::UpdateSaveFile() {
         LoadPendingProfiles();
     }
 
-    if (m_pHud->HasPageChanged() && m_pHud->m_page == hudFrontEnd::PAGE_MAIN_MENU) {
+    if (m_pHud->HasPageChanged() && m_pHud->m_page == FE_MAIN) {
         LoadPendingProfiles();
     }
 }
@@ -247,7 +247,7 @@ void pongFrontendContext::OnContinueAnswer(pongFrontendContext* context) {
         break;
     case ANSWER_THIRD_BUTTON: {
         FlashLock lock(context->m_pHud);
-        context->m_pHud->GetFlashContext()->SetInt("GLOBAL_GOTO_STATE", hudFrontEnd::PAGE_MAIN_MENU);
+        context->m_pHud->GetFlashContext()->SetInt("GLOBAL_GOTO_STATE", FE_MAIN);
         break;
     }
     default:

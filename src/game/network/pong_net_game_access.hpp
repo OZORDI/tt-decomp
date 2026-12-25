@@ -17,6 +17,7 @@
 #include "game/player/pong_hit_timing.hpp"
 #include "game/player/pong_player.hpp"
 #include "platform/host_address.h"
+#include "game/match/event_targets.hpp"
 
 class PongNetMessage;
 extern "C" netPlayerHitRecord g_ballHitData[2];  // @ 0x8261A3D0, by player index
@@ -48,14 +49,6 @@ inline uint32_t ToGuest(const void* pointer) {
 }
 
 // ── game events ─────────────────────────────────────────────────────────────
-
-/** Bits of the `targets` argument of the event functions. */
-enum EventTarget : int {
-    kEventPlayer0 = 0x01,
-    kEventPlayer1 = 0x02,
-    kEventSendNow = 0x40,        // to the listeners at once, not through the queue
-    kEventToEveryone = 0x80,     // whatever player a listener belongs to
-};
 
 inline int EventPlayer(int playerIndex) {
     return playerIndex != 0 ? kEventPlayer1 : kEventPlayer0;

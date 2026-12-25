@@ -19,6 +19,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 
@@ -446,7 +447,7 @@ void SinglesNetworkClient::UsePendingEmote() {
         SendReplayScore(m_pPendingEmote->m_player, m_pPendingEmote->m_isEmoteChosen,
                         m_pPendingEmote->m_isReplayChosen);
     }
-    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEventSendNow);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, kEventSendNow);
     m_pPendingEmote->ReturnToPool();
     m_pPendingEmote = nullptr;
 }
@@ -506,7 +507,7 @@ void SinglesNetworkClient::OnConnectionClosed(int connection) {
             pongnet::RemoveOneSpectator();
         }
     } else if (m_pGameLogic != nullptr) {
-        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, pongnet::kEventToEveryone);
+        pongnet::PostEvent(msgNet::kSinglesPeerConnectionLost, kEventToEveryone);
         ResetPeerConnection(false, true, true);
     }
 }
@@ -556,7 +557,7 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerAddres
 
 /** SinglesNetworkClient::OnMessage @ 0x82394268 | size: 0x1328 */
 int SinglesNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     const bool wasOwner = m_ballOwner.m_isOwner;
     if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;

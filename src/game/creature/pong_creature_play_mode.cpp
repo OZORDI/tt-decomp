@@ -21,6 +21,7 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/sys_param.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -165,14 +166,15 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
         const int32_t player = creature->m_playerIndex;
         if (g_pGameData->IsOnlineMatch()
             && MatchSlots()->m_controlModes[player] == gdGameData::CONTROL_HUMAN) {
-            PostGameMessage(msgNet::kServeReady, (player != 0 ? 2 : 1) | 0x40, 0, nullptr);
+            PostGameMessage(msgNet::kServeReady, (player != 0 ? 2 : 1) | kEventSendNow, 0, nullptr);
         }
     } else if (playMode == PLAY_MODE_RALLY) {
         creature->m_isInRally = 1;
     }
 
     if (currentMode == PLAY_MODE_RESTING)
-        PostGameMessagef(msgPlyr::kExitServeReady, SlotMask(static_cast<uint32_t>(creature->m_playerIndex)) | 0x80, "i",
+        PostGameMessagef(msgPlyr::kExitServeReady,
+                         SlotMask(static_cast<uint32_t>(creature->m_playerIndex)) | kEventToEveryone, "i",
                          playMode == PLAY_MODE_SERVE ? 1 : 0);
     if (playMode != PLAY_MODE_EMOTE && playMode != PLAY_MODE_NONE) {
         creature->m_isEmoteStarted = 0;

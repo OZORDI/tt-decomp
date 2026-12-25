@@ -167,7 +167,7 @@ gmPracticeTarget::gmPracticeTarget() {
     m_sortKey = 0.0f;
     m_lod = 0;
     m_lightGroup = -1;
-    m_pOrder = new randomOrder;
+    m_pOrder = new aRandomizer;
     UpdateAreas();
 }
 

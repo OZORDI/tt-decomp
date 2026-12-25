@@ -16,6 +16,7 @@
 #include "network/pong_net_tuning.hpp"
 #include "rage/network/rl_gamer.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
@@ -99,7 +100,7 @@ void pongFrontendLive::EnterSync() {
     pongnet::SetGamerStep(GetMenuGamer(), STEP_SYNC);
     g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
-    GoToPage(PAGE_CONNECTING);
+    GoToPage(FE_LIMBO);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
 }
 
@@ -238,11 +239,11 @@ void pongFrontendLive::UpdateJoining() {
                 g_pLiveManager->GetMatchProperties(&properties);
                 ApplyProperties(properties, isProxy);
                 if (session == kSpectatorSession) {
-                    PostGameMessage(msgNet::kSignalExternalSpectatorSessionJoin, kTargetGame, 0, nullptr);
+                    PostGameMessage(msgNet::kSignalExternalSpectatorSessionJoin, kEventSendNow, 0, nullptr);
                 }
             }
         } else if (isOpen && hasTournament && hasMatch) {
-            LeaveLimbo(PAGE_LOBBY, LOBBY_IN_LOBBY);
+            LeaveLimbo(FE_LOBBY, LOBBY_IN_LOBBY);
         }
         return;
     }
@@ -336,7 +337,7 @@ void pongFrontendLive::UpdateFailure() {
     }
     if (m_failureAnswer == kAnswerYes) {
         rage_DebugLog("Search failed -- user chose to create new match");
-        LeaveLimbo(PAGE_CREATE_MATCH, LOBBY_NONE);
+        LeaveLimbo(FE_CREATE, LOBBY_NONE);
     } else if (m_failureAnswer == kAnswerNo) {
         rage_DebugLog("Search failed -- user didn't want to create match");
         LeaveLimbo(m_previousPage, LOBBY_NONE);

@@ -19,6 +19,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 sysParam PARAM_nohelptips("nohelptips");                        // @ 0x825CA1A0
 sysParam PARAM_multiplayerhelptips("multiplayerhelptips");      // @ 0x825CA1B4
@@ -58,7 +59,7 @@ bool IsTip(const xmlNode& node) {
 }
 
 /** Every tip has the same two base classes, so the original uses one offset for all of them. */
-tipDataBase* GetTip(xmlNode* node) {
+tipData* GetTip(xmlNode* node) {
     return static_cast<reviewOnlyTipData*>(node);
 }
 
@@ -211,7 +212,7 @@ bool helpTipsManager::Show(int player, int dialogId) {
 
 /** helpTipsManager::OnClosed @ 0x82117420 | size: 0x70 */
 void helpTipsManager::OnClosed() {
-    PostGameMessage(msgUI::kHelpTipDismissed, 0x80, 0, nullptr);
+    PostGameMessage(msgUI::kHelpTipDismissed, kEventToEveryone, 0, nullptr);
     if (g_pDialogManager->m_answer == 2) {
         // The gamer wants no more of them.
         Retract(g_pDialogManager->m_controller);
@@ -277,7 +278,7 @@ void helpTipsManager::Process(const pongMessage* message) {
             }
             const int count = m_tips.m_count;
             for (int i = 0; i < count; ++i) {
-                tipDataBase* const tip = m_tips[i];
+                tipData* const tip = m_tips[i];
                 switch (tip->m_tipKind) {
                     case TIP_HIT:
                         CheckHitTip(player, static_cast<hitTipData&>(*tip));
@@ -320,7 +321,7 @@ void helpTipsManager::OnPointEnded(int player) {
     const int opponent = 1 - player;
     const int count = m_tips.m_count;
     for (int i = 0; i < count; ++i) {
-        tipDataBase* const tip = m_tips[i];
+        tipData* const tip = m_tips[i];
         switch (tip->m_tipKind) {
             case TIP_SERVE:
                 CheckServeTip(opponent, static_cast<serveTipData&>(*tip));

@@ -15,6 +15,7 @@
 #include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 #include "rage/network/sn_session.hpp"
+#include "game/match/event_targets.hpp"
 
 namespace {
 
@@ -243,6 +244,6 @@ void pongLiveManager::OnStatsRead(rage::rlStatsReader* reader, rage::rlStatsRead
         m_statsReadMode = kNoStatsRead;
         StoreTournamentStats(this);
     }
-    PostGameMessage(msgUI::kStatsLoaded, pongnet::kEventToEveryone, 0, nullptr);
+    PostGameMessage(msgUI::kStatsLoaded, kEventToEveryone, 0, nullptr);
     rage_DebugLog("pongLiveManager::StatsReaderNotifyHandler - Stats read complete");
 }

@@ -4,6 +4,8 @@
  */
 #include "rage_cm_state.hpp"
 
+#include "physics/ph_archetype.hpp"
+#include "physics/ph_inst.hpp"
 #include "physics/ph_level.hpp"
 #include "physics/ph_material_mgr.hpp"
 
@@ -101,20 +103,10 @@ void cmDepthProbe::RegisterPorts() {
 
 /** cmMaterialProbe::EvaluateBool @ 0x82279A08 | size: 0xC8 */
 void cmMaterialProbe::EvaluateBool(bool* pOut) {
-    // Only the fields that are read here.
-    struct HitArchetype {
-        uint8_t     m_unk00[0x0C];
-        const void* m_pBound;  // +0x0C
-    };
-    struct HitInstance {
-        const void*         m_pVtable;     // +0x00
-        const HitArchetype* m_pArchetype;  // +0x04
-    };
-
     m_pProbe->Evaluate();
     *pOut = false;
-    const HitInstance* const pInstance = static_cast<const HitInstance*>(m_pProbe->m_pHitInstance);
-    if (m_pProbe->m_hit && pInstance && pInstance->m_pArchetype->m_pBound) {
+    const phInst* const pInstance = static_cast<const phInst*>(m_pProbe->m_pHitInstance);
+    if (m_pProbe->m_hit && pInstance && pInstance->Archetype()->m_pBound != 0) {
         *pOut = std::strcmp(g_pMaterialMgr->GetMaterial(m_pProbe->m_materialId).m_pName, m_pMaterialName) == 0;
     }
 }
