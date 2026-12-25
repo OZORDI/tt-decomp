@@ -165,13 +165,14 @@ int32_t FileWaveBank::IsReadingHeader() {
 
 /**
  * FileWaveBank::ReadWaveData @ 0x82451750 | size: 0x80
- * Starts to read a part of a wave. The offset in `buffer` counts from the start of the wave.
+ * Starts to read a part of a wave, as much as fits in the buffer, because reads end on a sector too. The offset in
+ * `buffer` counts from the start of the wave.
  */
 Result FileWaveBank::ReadWaveData(uint16_t index, WaveBuffer* buffer) {
     const WaveEntry* entry = CallSlot<const WaveEntry*>(this, kSlotGetWaveEntry, index);
     buffer->m_fileOffset = buffer->m_fileOffset + m_pHeader->m_waves.m_offset + entry->m_playOffset;
     buffer->m_fileOffsetHigh = 0;
-    return ReadBankFile(buffer->m_pMemory, buffer->m_bytesToRead, reinterpret_cast<FileRead*>(buffer->m_overlapped));
+    return ReadBankFile(buffer->m_pMemory, buffer->m_capacity, reinterpret_cast<FileRead*>(buffer->m_overlapped));
 }
 
 /** FileWaveBank::GetReadResult @ 0x824517D0 | size: 0x24 — 0 as long as the read is not complete */
