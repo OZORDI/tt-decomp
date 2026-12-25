@@ -54,9 +54,9 @@ netClockTime GetRequestTime() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** NetworkClient::DispatchMessage @ 0x823A9B10 | size: 0x10 */
-uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerDescriptor* from, int connection,
-                                        datBitBuffer* buffer) {
-    return static_cast<NetworkClient*>(client)->OnMessage(from, connection, *buffer);
+uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerDescriptor& from, int connection,
+                                        datBitBuffer& buffer) {
+    return static_cast<NetworkClient*>(client)->OnMessage(&from, connection, buffer);
 }
 
 /** NetworkClient::~NetworkClient @ 0x8239A6A0 | size: 0x74 */

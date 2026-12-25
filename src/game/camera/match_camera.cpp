@@ -137,7 +137,6 @@ cmVec4 GetBallPosition() {
     return LoadVector(&(*g_gameBallStatePtr)->Position().x);
 }
 
-/** a * scale + b, computed as the original does. */
 /** The middle of the player's paddle, or zero without a player or paddle. */
 cmVec4 GetPaddlePositionIfAny(int side) {
     return GetPlayer(side) != nullptr && g_pPlrPropMgr->m_pPaddles[side] != nullptr ? GetPaddlePosition(side) : cmVec4();
@@ -300,7 +299,7 @@ void CMtoCSAdapter::Reset() {
     m_isTossing[0] = false;
     m_inlinePosition = {};
     m_inlineLookAt = {};
-    m_shake1030.Reset();
+    m_reservedShake.Reset();
     m_shakes[0].Reset();
     m_shakes[1].Reset();
     m_sideShift.m_isEnabled = false;

@@ -12,6 +12,7 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/message_names.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 #include <cstring>
 
@@ -155,7 +156,7 @@ pcrAnimEventMsg::~pcrAnimEventMsg() {
 
 /** pcrAnimEventMsg::PostLoadProperties @ 0x820EBED8 | size: 0x54 */
 void pcrAnimEventMsg::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     m_messageId = GetMessageIdFromName(m_msgName);
     if (m_messageId == 0) {
         rage_DebugLog("Could not find message %s", m_msgName);

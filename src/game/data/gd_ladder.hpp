@@ -14,7 +14,7 @@
 #include "xml_node_types.hpp"
 
 /** The rival of one character.  [vtable @ 0x82042DF4], 0x1C bytes */
-struct gdRivalryData : public xmlDataNode {
+struct gdRivalryData : public rage::xmlNodeStruct {
     char* m_pCharacterName = nullptr;       // +0x10  "CharacterName"
     char* m_pRivalName = nullptr;           // +0x14  "RivalName"
     int32_t m_rival = -1;                   // +0x18  position in gdCharDataMgr
@@ -27,7 +27,7 @@ struct gdRivalryData : public xmlDataNode {
 };
 
 /** The rivals of all characters.  [vtable @ 0x820325AC], 0x18 bytes */
-struct gdRivalry : public xmlDataNode {
+struct gdRivalry : public rage::xmlNodeStruct {
     xmlArray<gdRivalryData*> m_rivals;      // +0x10  in the order of gdCharDataMgr; not freed
 
     ~gdRivalry() override { m_rivals.Clear(); }  // [0]  @ 0x82115088; body @ 0x821F0968
@@ -38,7 +38,7 @@ struct gdRivalry : public xmlDataNode {
 };
 
 /** [vtable @ 0x82042E5C], 0x18 bytes */
-struct gdTierMember : public xmlDataNode {
+struct gdTierMember : public rage::xmlNodeStruct {
     char* m_pCharacterName = nullptr;       // +0x10  "CharacterName"
     int32_t m_character = -1;               // +0x14  position in gdCharDataMgr
 
@@ -50,7 +50,7 @@ struct gdTierMember : public xmlDataNode {
 };
 
 /** Characters of about the same strength.  [vtable @ 0x82032614], 0x1C bytes */
-struct gdTier : public xmlDataNode {
+struct gdTier : public rage::xmlNodeStruct {
     char* m_pTierName = nullptr;                // +0x10  "TierName"
     xmlArray<gdTierMember*> m_members;      // +0x14  not freed
 
@@ -63,7 +63,7 @@ struct gdTier : public xmlDataNode {
 };
 
 /** What all ladders share.  [vtable @ 0x82042EC4], 0x1C bytes */
-struct gdLadderCommonData : public xmlDataNode {
+struct gdLadderCommonData : public rage::xmlNodeStruct {
     gdRivalry* m_pRivalry = nullptr;        // +0x10
     xmlArray<gdTier*> m_tiers;              // +0x14  not freed
 
@@ -75,7 +75,7 @@ struct gdLadderCommonData : public xmlDataNode {
 };
 
 /** One match of a tournament.  [vtable @ 0x82042F2C], 0x4C bytes */
-struct gdLadderMatch : public xmlDataNode {
+struct gdLadderMatch : public rage::xmlNodeStruct {
     enum OpponentType { OPPONENT_RIVAL, OPPONENT_TIER, OPPONENT_CHARACTER };
     enum ArenaType {
         ARENA_HOME,         // where the character of the player plays tournaments
@@ -115,7 +115,7 @@ private:
 };
 
 /** The matches at one difficulty.  [vtable @ 0x82042F94], 0x1C bytes */
-struct gdDifficultyLadder : public xmlDataNode {
+struct gdDifficultyLadder : public rage::xmlNodeStruct {
     int32_t m_level = 0;                    // +0x10  "Level", see gdOptionsValues
     xmlArray<gdLadderMatch*> m_matches;     // +0x14  not freed
 
@@ -128,7 +128,7 @@ struct gdDifficultyLadder : public xmlDataNode {
 };
 
 /** [vtable @ 0x8203267C], 0x18 bytes */
-struct gdLadder : public xmlDataNode {
+struct gdLadder : public rage::xmlNodeStruct {
     enum { DIFFICULTY_COUNT = 4 };
 
     xmlArray<gdDifficultyLadder*> m_ladders;    // +0x10  not freed

@@ -256,7 +256,7 @@ public:
     void LoadCreditsData();         //     @ 0x8231F728
 
 private:
-    enum { kFontCount = 3 };        // of xmlNodeStructFaceType
+    enum { kFontCount = 3 };        // of fontData::xmlNodeStructFaceType
 
     void LoadFonts();               //     @ 0x8231F988
     void LoadCredits();             //     @ 0x8231FB58

@@ -80,7 +80,7 @@ private:
 
     static void SlowBallBehindTable(const pongBallInstance& ball);
 
-    environmentClothLayout* Cloth(int index) const { return phGuestPtr<environmentClothLayout>(m_pCloths[index]); }
+    rage::environmentCloth* Cloth(int index) const { return phGuestPtr<rage::environmentCloth>(m_pCloths[index]); }
     void MoveSphere(const phMat44& matrix, const phMat44& lastMatrix);
     void SetSphereRadius(float radius);
     phBoundSphere* SphereBound() const;

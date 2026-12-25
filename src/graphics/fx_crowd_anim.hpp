@@ -29,7 +29,7 @@ enum fxCrowdMood : int32_t {
 };
 
 /** fxCrowdAnim — an animation in up to three clips [vtable @ 0x8206AFBC], 0x40 bytes */
-struct fxCrowdAnim : xmlDataNode {
+struct fxCrowdAnim : rage::xmlNodeStruct {
     /** What is played one after another. An idle animation begins with the loop. */
     enum Part : int32_t { kIn = 0, kLoop = 1, kOut = 2, kPartCount = 3 };
 

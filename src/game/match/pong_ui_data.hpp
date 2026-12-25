@@ -14,13 +14,16 @@
 
 #include "../data/xml_data_node.hpp"
 #include "../data/xml_node_types.hpp"
+#include "game/data/xml_enum_types.hpp"
 
 // ─────────────────────────────────────────────────────────────────────────────
 // fontData  [vtable @ 0x820765F4], 0x28 bytes — a "Font" of fonts.xml
 // ─────────────────────────────────────────────────────────────────────────────
-struct fontData : public xmlDataNode {
+struct fontData : public rage::xmlNodeStruct {
+    class xmlNodeStructFaceType;
+
     char* m_pFontName = nullptr;    // +0x10  "Name", owned
-    int32_t m_face = 0;             // +0x14  "Face", position in the names of xmlNodeStructFaceType
+    int32_t m_face = 0;             // +0x14  "Face", position in the names of fontData::xmlNodeStructFaceType
     int32_t m_indent = 0;           // +0x18  "Indent", pixels
     int32_t m_scale = 100;          // +0x1C  "Scale", percent
     int32_t m_color = 0xFFFFFF;     // +0x20  "Color"
@@ -32,11 +35,12 @@ struct fontData : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x8240BD08
     const char* GetTypeName() const override;       // [22] @ 0x8231F1F8
 };
+XML_ENUM_FIELD_TYPE(fontData::xmlNodeStructFaceType, g_faceFieldType, 3);  // @ 0x825D1C3C, vtable @ 0x82076658
 
 // ─────────────────────────────────────────────────────────────────────────────
 // cellData  [vtable @ 0x82076684], 0x28 bytes — a "Cell", one text of the credits
 // ─────────────────────────────────────────────────────────────────────────────
-struct cellData : public xmlDataNode {
+struct cellData : public rage::xmlNodeStruct {
     float m_width = 0.0f;           // +0x10  pixels, measured by hudCredits::LayOut
     char* m_pText = nullptr;        // +0x14  "Text", owned
     char* m_pFontName = nullptr;    // +0x18  "Font", owned
@@ -54,7 +58,7 @@ struct cellData : public xmlDataNode {
 // ─────────────────────────────────────────────────────────────────────────────
 // creditsData  [vtable @ 0x820766EC], 0x28 bytes — a "Credit", texts that stand beside each other
 // ─────────────────────────────────────────────────────────────────────────────
-struct creditsData : public xmlDataNode {
+struct creditsData : public rage::xmlNodeStruct {
     float m_y = 0.0f;               // +0x10  pixels from the top of the roll, see hudCredits::LayOut
     float m_height = 0.0f;          // +0x14  of the highest cell
     bool m_bNoGap = false;          // +0x18  "NoGap"
@@ -71,7 +75,7 @@ struct creditsData : public xmlDataNode {
 // ─────────────────────────────────────────────────────────────────────────────
 // creditsSettings  [vtable @ 0x82076754] — how the credits scroll
 // ─────────────────────────────────────────────────────────────────────────────
-struct creditsSettings : public xmlDataNode {
+struct creditsSettings : public rage::xmlNodeStruct {
     float m_offsetClamp = 0.0f;     // +0x10  "OffsetClamp"
     float m_initialOffset = 0.0f;   // +0x14  "InitialOffset"
     float m_initialSpeed = 0.0f;    // +0x18  "InitialSpeed"
@@ -89,7 +93,7 @@ struct creditsSettings : public xmlDataNode {
 // ─────────────────────────────────────────────────────────────────────────────
 // frontendData — front end tuning
 // ─────────────────────────────────────────────────────────────────────────────
-struct frontendData : public xmlDataNode {
+struct frontendData : public rage::xmlNodeStruct {
     int32_t m_drawCharacterStall = 0;   // +0x10  "DrawCharacterStall"
     float m_lockedLevelBlur = 0.0f; // +0x14  "LockedLevelBlur"
 
@@ -101,7 +105,7 @@ struct frontendData : public xmlDataNode {
 // ─────────────────────────────────────────────────────────────────────────────
 // dialogData  [vtable @ 0x82075EBC] — one "Dialog" entry
 // ─────────────────────────────────────────────────────────────────────────────
-struct dialogData : public xmlDataNode {
+struct dialogData : public rage::xmlNodeStruct {
     int32_t m_id = -1;              // +0x10  "ID", valid 1..209
     int32_t m_lineCount = 0;        // +0x14  "Lines", valid from 1
 

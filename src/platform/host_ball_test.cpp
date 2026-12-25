@@ -171,6 +171,22 @@ void Predict(const char* name, const vec3& position, const vec3& velocity, const
     }
 }
 
+/** The flight that the search for a shot tries out, with the notes that it makes on the way. */
+void Try(const char* name, const vec3& position, const vec3& velocity, const vec3& spin) {
+    if (TableDims() == nullptr || TableDims()->m_pNet == nullptr) {
+        std::fprintf(stderr, "[ball] %s: the table's data or its net is missing\n", name);
+        return;
+    }
+    alignas(16) const vec3 target = {};
+    alignas(16) vec3 end = {};
+    alignas(16) pongShotFlight flight = {};
+    g_playerShots[g_currentInputSlot].Simulate(&position, &velocity, &spin, &target, false, &end, false, &flight);
+    std::fprintf(stderr, "[ball] %s: from %.3f %.3f %.3f with %.2f %.2f %.2f m/s; under the table %d, last place beside it "
+                 "%.4f %.4f %.4f\n", name, position.x, position.y, position.z, velocity.x, velocity.y, velocity.z,
+                 flight.m_isUnderTable, flight.m_edgeEntry.x, flight.m_edgeEntry.y, flight.m_edgeEntry.z);
+    LogBits(name, "last place beside the table", flight.m_edgeEntry);
+}
+
 }  // namespace
 
 void hostBallTest_Update() {
@@ -187,5 +203,11 @@ void hostBallTest_Update() {
     Predict("flight into the net", {0.0f, 0.83f, 0.6f, 0.0f}, {0.0f, 0.5f, -4.0f, 0.0f}, {});
     Predict("flight with spin around all axes", {-0.3f, 1.0f, 1.3f, 0.0f}, {0.8f, 1.2f, -5.0f, 0.0f},
             {-60.0f, 40.0f, 25.0f, 0.0f});
+    // It comes in under the end of the table in the first step. The original's code (0x82284078) then keeps the place where
+    // it starts: 0.2 0.5 1.4, in bits 3e4ccccd 3f000000 3fb33333.
+    alignas(16) const vec3 behindTable = {0.2f, 0.5f, 1.4f, 0.0f};
+    alignas(16) const vec3 inwards     = {0.0f, 2.0f, -4.0f, 0.0f};
+    alignas(16) const vec3 noSpin      = {};
+    Try("shot in under the end of the table", behindTable, inwards, noSpin);
     std::fprintf(stderr, "[ball] end\n");
 }

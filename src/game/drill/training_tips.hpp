@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
 
 // Type ids, see xml_data_node.hpp.
 enum : uint32_t {
@@ -49,7 +50,7 @@ struct tipData {
 
     explicit tipData(int32_t tipKind) : m_tipKind(tipKind) {}
     virtual int32_t GetDialogId() const = 0;        // [0]
-    // Destroying a tip through its xmlDataNode part is what the original does
+    // Destroying a tip through its xmlNodeStruct part is what the original does
     // (thunk at 0x821F2AB8); this class has no virtual destructor.
 
 protected:
@@ -64,7 +65,9 @@ struct tipCounts {
 };
 
 /** [vtables 0x82043300, 0x8204330C], 0x38 bytes */
-struct hitTipData : public tipData, public xmlDataNode {
+struct hitTipData : public tipData, public rage::xmlNodeStruct {
+    class xmlNodeStructGroupType;
+
     enum HitTipType : int32_t {     // names from the XML enumeration @ 0x825CB5B4
         LATE_SWING,
         NO_SPIN,
@@ -86,9 +89,12 @@ struct hitTipData : public tipData, public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x821F21D0
     const char* GetTypeName() const override;       // [22] @ 0x82115BD8
 };
+XML_ENUM_FIELD_TYPE(hitTipData::xmlNodeStructGroupType, g_hitTipFieldType, 6);  // @ 0x825CB5B4, vtable @ 0x82043370
 
 /** [vtables 0x82043398, 0x820433A4], 0x34 bytes */
-struct serveTipData : public tipData, public xmlDataNode {
+struct serveTipData : public tipData, public rage::xmlNodeStruct {
+    class xmlNodeStructGroupType;
+
     enum ServeTipType : int32_t {   // name from the XML enumeration @ 0x825CB5B8
         DID_NOT_CLEAR_NET,
         SERVE_TIP_TYPE_COUNT,
@@ -104,9 +110,10 @@ struct serveTipData : public tipData, public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x821F2368
     const char* GetTypeName() const override;       // [22] @ 0x82115CB8
 };
+XML_ENUM_FIELD_TYPE(serveTipData::xmlNodeStructGroupType, g_serveTipFieldType, 1);  // @ 0x825CB5B8, vtable @ 0x82043408
 
 /** [vtables 0x82043430, 0x8204343C], 0x30 bytes */
-struct focusMeterTipData : public tipData, public xmlDataNode {
+struct focusMeterTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_focusMeterFills = 3;  // +0x24  "FocusMeterFills"
     int32_t m_focusShotsUsed = 0;   // +0x28  "FocusShotsUsed"
     int32_t m_dialogId = 6;         // +0x2C
@@ -120,7 +127,7 @@ struct focusMeterTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x820434A0, 0x820434AC], 0x2C bytes */
-struct forcedFromTableCenterTipData : public tipData, public xmlDataNode {
+struct forcedFromTableCenterTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_atLeastPointLost = 4; // +0x24  "AtLeastPointLost"
     int32_t m_dialogId = 4;         // +0x28
 
@@ -133,7 +140,7 @@ struct forcedFromTableCenterTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x82043510, 0x8204351C], 0x30 bytes */
-struct noSoftShotsTipData : public tipData, public xmlDataNode {
+struct noSoftShotsTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_atLeastGame = 2;      // +0x24  "AtLeastGame"
     int32_t m_softShotsUsed = 0;    // +0x28  "SoftShotsUsed"
     int32_t m_dialogId = 48;        // +0x2C
@@ -147,7 +154,7 @@ struct noSoftShotsTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x82043580, 0x8204358C], 0x2C bytes */
-struct tooFarFromTableTipData : public tipData, public xmlDataNode {
+struct tooFarFromTableTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_timesPerGame = 2;     // +0x24  "TimesPerGame"
     int32_t m_dialogId = 50;        // +0x28
 
@@ -160,7 +167,7 @@ struct tooFarFromTableTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x820435F0, 0x820435FC], 0x2C bytes */
-struct badSoftShotTipData : public tipData, public xmlDataNode {
+struct badSoftShotTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_timesPerMatch = 2;    // +0x24  "TimesPerMatch"
     int32_t m_dialogId = 52;        // +0x28
 
@@ -173,7 +180,7 @@ struct badSoftShotTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x82043660, 0x8204366C], 0x28 bytes. No attributes of its own. */
-struct backspinTipData : public tipData, public xmlDataNode {
+struct backspinTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_dialogId = 3;         // +0x24
 
     backspinTipData() : tipData(TIP_BACKSPIN) {}
@@ -184,7 +191,7 @@ struct backspinTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x820436D0, 0x820436DC], 0x28 bytes. No attributes of its own. */
-struct firstServeTipData : public tipData, public xmlDataNode {
+struct firstServeTipData : public tipData, public rage::xmlNodeStruct {
     int32_t m_dialogId = 183;       // +0x24
 
     firstServeTipData() : tipData(TIP_FIRST_SERVE) {}
@@ -195,7 +202,7 @@ struct firstServeTipData : public tipData, public xmlDataNode {
 };
 
 /** [vtables 0x82043740, 0x8204374C], 0x28 bytes */
-struct reviewOnlyTipData : public tipData, public xmlDataNode {
+struct reviewOnlyTipData : public tipData, public rage::xmlNodeStruct {
     static constexpr int32_t kDialogCount = 210;
 
     int32_t m_dialogId = 0;         // +0x24  "DialogID"

@@ -154,7 +154,7 @@ void pongShot_UpdateSpeed(void* header, float meter, int32_t level) {
             const float slowWithSpin = ByKind(type, 13.0f, 9.5f, 10.0f) * scale;
             const float fastWithSpin = ByKind(type, 15.0f, 15.0f, 11.0f) * scale;
             const float slow = ByKind(type, 8.0f, 6.5f, 8.0f) * scale;
-            const float fast = shot->Get5938() * scale;
+            const float fast = shot->GetFastestSpeed() * scale;
             slowest = Mix(slow, slowWithSpin, backspin);
             fastest = Mix(fast, fastWithSpin, backspin);
         }
