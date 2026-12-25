@@ -62,15 +62,17 @@ def convert(source, target, check):
     picture, sounds = streams(source, False)
     if picture["pix_fmt"] != PIXELS:
         raise RuntimeError(f"the planes are {picture['pix_fmt']}, this converter knows only {PIXELS}")
-    if rate % scale:
-        raise RuntimeError(f"{rate}/{scale} frames each second: the game reads a whole number")
+    whole = round(rate / scale)     # the game reads a whole number
+    if abs(frames * scale / rate - frames / whole) > 0.001:
+        raise RuntimeError(f"{rate}/{scale} frames each second: with {whole} the length would change")
     with tempfile.TemporaryDirectory(dir=target.parent) as folder:
         new = Path(folder) / target.name
-        run("ffmpeg", "-nostdin", "-v", "error", "-i", source, "-map", "0:v", "-map", "0:a?", "-fps_mode", "passthrough",
+        run("ffmpeg", "-nostdin", "-v", "error", *(["-r", whole] if rate % scale else []), "-i", source,
+            "-map", "0:v", "-map", "0:a?", "-fps_mode", "passthrough",
             "-c:v", "hevc_videotoolbox", "-q:v", QUALITY, "-pix_fmt", PIXELS, "-color_range", "tv", "-tag:v", "hvc1",
-            "-video_track_timescale", rate // scale * 100, "-c:a", "alac", "-sample_fmt", "s16p", "-map_metadata", "-1", new)
+            "-video_track_timescale", whole * 100, "-c:a", "alac", "-sample_fmt", "s16p", "-map_metadata", "-1", new)
         made, made_sounds = streams(new, True)
-        expected = (width, height, f"{rate // scale}/1", str(frames), [(s["channels"], s["sample_rate"]) for s in sounds])
+        expected = (width, height, f"{whole}/1", str(frames), [(s["channels"], s["sample_rate"]) for s in sounds])
         got = (made["width"], made["height"], made["r_frame_rate"], made["nb_read_frames"],
                [(s["channels"], s["sample_rate"]) for s in made_sounds])
         if got != expected:
@@ -80,7 +82,7 @@ def convert(source, target, check):
             text = run("ffmpeg", "-nostdin", "-hide_banner", "-i", new, "-i", source, "-lavfi", "[0:v:0][1:v:0]psnr", "-f", "null", "-")
             note = "  " + re.search(r"average:\S+ min:\S+", text).group(0) + " dB"
         new.replace(target)
-    return f"{width}x{height}, {rate // scale} each second, {frames} frames, {len(sounds)} sound tracks{note}"
+    return f"{width}x{height}, {whole} each second, {frames} frames, {len(sounds)} sound tracks{note}"
 
 
 def main():

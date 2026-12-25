@@ -47,6 +47,7 @@ struct phArticulatedCollider : phCollider {
     phGuestArray<int32_t> m_selfCollisionB;   // +0x30C
     uint8_t              m_hasSelfCollision;  // +0x314
     uint8_t              m_paddingAfterHasSelfCollision[3];  // +0x315
+    uint8_t              m_paddingAtEnd[8];   // +0x318  to a multiple of 16, the alignment of the vectors
 
     phArticulatedBody* Body() const { return phGuestPtr<phArticulatedBody>(m_pBody); }
 
@@ -129,6 +130,6 @@ private:
     phArticulatedLink* ComponentLink(int component) const { return Body()->Link(LinkOfComponent(component)); }
     phJoint* DofJoint(int index) const { return Body()->Joint(m_dofJoint[index]); }
 };
-TT_ASSERT_SIZE(phArticulatedCollider, 0x318);
+TT_ASSERT_SIZE(phArticulatedCollider, 0x320);
 
 } // namespace rage

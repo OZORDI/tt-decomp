@@ -16,7 +16,8 @@ class swfCONTEXT;
 #if TT_PLATFORM_APPLE
 /**
  * Once per frame, with the movie of the main menu locked. page: a state of the movie, FE_...; language: as in
- * gdOptionsValues. True while the page is open; to the movie it is the page of the audio options.
+ * gdOptionsValues. True while the page is open; to the movie it is the page of the audio options. On macOS it also adds the
+ * line Exit Game to the main menu.
  */
 bool hostGraphicsPage_Update(rage::swfCONTEXT& movie, int page, int language);
 #else

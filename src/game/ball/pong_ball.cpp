@@ -24,7 +24,6 @@
 
 using namespace pongGuest;
 
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
 
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
@@ -360,19 +359,4 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
     PostGameMessage(msgBall::kBecomesPhysical, kEventSendNow, 0, nullptr);
-}
-
-// ── pongBallHit ───────────────────────────────────────────
-
-namespace rage {
-void ReleaseSingleton(void* object);               // @ 0x821A9420  rage::xmlNode destructor body
-}
-
-/** pongBallHit::DeletingDestructor @ 0x822824A8 | size: 0x60 */
-pongBallHit* pongBallHit::DeletingDestructor(int flags) {
-    rage::ReleaseSingleton(m_node);
-    m_pVtable = kDatBaseVtable;
-    if (flags & 1)
-        rage_free(this);
-    return this;
 }

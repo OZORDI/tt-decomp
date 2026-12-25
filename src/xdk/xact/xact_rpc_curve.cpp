@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "game/network/msg_xact_bank.hpp"
+#include "xdk/xact/xact_volumes.hpp"
 
 namespace xact {
 namespace {
@@ -61,31 +62,6 @@ float EvaluateCurve(const RpcData& curve, float x, bool* isAtEnd) {
     return 0.0f;
 }
 
-/** 1/100 dB to a factor. The most is 64 dB. */
-float VolumeToFactor(float volume) {
-    constexpr int32_t kMaxVolume = 6400;
-
-    int32_t hundredths = static_cast<int32_t>(volume);
-    if (hundredths > kMaxVolume) {
-        hundredths = kMaxVolume;
-    }
-    return static_cast<float>(std::pow(10.0, hundredths * 0.0005));
-}
-
-/** 1/100 semitones to octaves, at most two up or down. */
-float PitchToOctaves(float pitch) {
-    constexpr int16_t kMaxPitch = 2400;
-
-    const auto hundredths = static_cast<int16_t>(static_cast<int32_t>(pitch));
-    if (hundredths >= kMaxPitch) {
-        return 2.0f;
-    }
-    if (hundredths <= -kMaxPitch) {
-        return -2.0f;
-    }
-    return static_cast<float>(hundredths) * (1.0f / 1200.0f);
-}
-
 }  // namespace
 
 // ── RpcInstance ─────────────────────────────────────────────────────────────
@@ -100,10 +76,10 @@ void RpcInstance::Apply(float variable) {
     switch (m_pData->m_parameter) {
         case kRpcVolume:
         case kRpcReverbSend:
-            value = VolumeToFactor(value);
+            value = LevelToFactor(value);
             break;
         case kRpcPitch:
-            value = PitchToOctaves(value);
+            value = CentsToPitch(value);
             break;
         default:
             break;

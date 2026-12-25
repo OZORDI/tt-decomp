@@ -35,7 +35,7 @@ extern void*    g_pHudOverlay;                     // @ 0x825EBAA0  the current 
 extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
-extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
+extern int32_t pongBallHit_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
 extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
@@ -412,7 +412,7 @@ void fxBallTrail::SaveDrawData() {
     if (g_pCharDataMgr->m_pLimits->GetRevolutions(direction, 0, false) * kFullTurn <= 0.0f)
         return;    // keeps the colors of an earlier frame
     const auto* const data = static_cast<const fxBallTrailData*>(m_pData);
-    const float* const color = data->GetSpinColor(pongShot_GetSpinOctant(&firstSpin, &firstVelocity));
+    const float* const color = data->GetSpinColor(pongBallHit_GetSpinOctant(&firstSpin, &firstVelocity));
     float startColor[4];
     float endColor[4];
     std::memcpy(startColor, color, sizeof(startColor));

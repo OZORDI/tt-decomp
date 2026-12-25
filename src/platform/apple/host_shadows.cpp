@@ -19,7 +19,7 @@ using metal::SoftShadowPlane;
 
 namespace {
 
-constexpr float kLampRadii[] = {0.08f, 0.16f, 0.3f};         // metres, by the setting
+constexpr float kLampRadii[] = {0.08f, 0.16f, 0.3f};         // metres, by the softness
 constexpr float kLargestRadii[] = {0.08f, 0.15f, 0.25f};
 
 metal::SoftShadows s_shadows{};
@@ -31,13 +31,18 @@ float GetLength(const cameraMatrix44& matrix, int column) {
 }
 
 bool IsSoft() {
-    return graphics::Get(graphics::kShadows) == graphics::kShadowsSoft;
+    return graphics::Get(graphics::kShadows) != graphics::kShadowsOriginal;
+}
+
+/** An index of the lists above. */
+int GetSoftness() {
+    return IsSoft() ? graphics::Get(graphics::kShadows) - graphics::kShadowsSoftLow : 0;
 }
 
 }  // namespace
 
 const metal::SoftShadows& metal::GetSoftShadows() {
-    const int softness = graphics::Get(graphics::kShadowSoftness);
+    const int softness = GetSoftness();
     s_shadows.m_lampRadius = IsSoft() ? kLampRadii[softness] : 0.0f;
     s_shadows.m_largestRadius = kLargestRadii[softness];
     return s_shadows;
@@ -111,7 +116,7 @@ void hostShadows_SetBlur(bool isTable) {
 
 void hostShadows_Widen(rage::cmVec4& half) {
     if (s_shadows.m_hasPlanes) {
-        const float largest = kLargestRadii[graphics::Get(graphics::kShadowSoftness)];
+        const float largest = kLargestRadii[GetSoftness()];
         half.x += largest;
         half.z += largest;
     }

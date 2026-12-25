@@ -47,7 +47,6 @@ extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for th
 extern pongTableDims* g_pTableDims;                      // @ 0x8271A304
 extern void* g_pActiveCamera;                            // @ 0x8271A32C
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
-extern MatchData* g_pMatchData;                         // @ 0x825EAB2C
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
