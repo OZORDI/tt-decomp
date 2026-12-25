@@ -322,9 +322,8 @@ void fragType_ApplyTuning(fragTypeLayout* type, const fragTypeLayout* tuning) {
             continue;
         }
         if (group->m_childCount != tuned->m_childCount) {
-            // The original does not pass the two numbers.
             rage_DebugLog("Child count changed in group %s in fragment type %s, from %d to %d, could result in a mismatch",
-                          group->m_name, name);
+                          group->m_name, name, tuned->m_childCount, group->m_childCount);
         }
         group->m_strength = tuned->m_strength;
         group->m_forceTransmissionScaleUp = tuned->m_forceTransmissionScaleUp;

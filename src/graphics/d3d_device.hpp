@@ -204,7 +204,8 @@ struct D3DResource {
 
     uint32_t     m_common;       // +0x00
     uint32_t     m_fence;        // +0x04  last use by the GPU
-    uint32_t     m_unk08[2];     // +0x08
+    uint32_t     m_baseFlush;    // +0x08  0xFFFF0000 at first
+    uint32_t     m_mipFlush;     // +0x0C  textures only
     uint32_t     m_format0;      // +0x10  first word of the texture fetch constant, see TextureWords
     uint32_t     m_address;      // +0x14  bits 12-31: address of the data
     uint32_t     m_sizes;        // +0x18  third word
@@ -224,7 +225,7 @@ struct D3DResource {
 struct D3DBuffer {
     uint32_t m_common;   // +0x00  as D3DResource
     uint32_t m_fence;    // +0x04
-    uint32_t m_unk08;    // +0x08
+    uint32_t m_baseFlush;  // +0x08  0xFFFF0000 at first
     uint32_t m_address;  // +0x0C  of a vertex buffer: bits 0-1 are 3
     uint32_t m_size;     // +0x10  of a vertex buffer: bits 2-25, and bit 1 is set
 
@@ -260,7 +261,12 @@ struct XGTEXTURE_DESC {
     uint32_t  m_slicePitch;          // +0x18
     uint32_t  m_bitsPerPixel;        // +0x1C
     uint32_t  m_widthInBlocks;       // +0x20
-    uint32_t  m_unk24[7];            // +0x24
+    uint32_t  m_heightInBlocks;      // +0x24
+    uint32_t  m_depthInBlocks;       // +0x28
+    uint32_t  m_bytesPerBlock;       // +0x2C
+    int32_t   m_expBias;             // +0x30
+    uint32_t  m_flags;               // +0x34
+    uint32_t  m_multiSampleType;     // +0x38
 };
 /** One element of a vertex. */
 struct D3DVERTEXELEMENT9 {

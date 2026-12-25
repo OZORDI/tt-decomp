@@ -393,7 +393,7 @@ void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
     }
     const float duration = m_active->m_clip->m_duration;
     m_active->m_phase = duration > 0.0f ? startTime / duration : 0.0f;
-    PostGameMessagef(msgFace::kEmoteAnimStart, m_playerIndex != 0 ? 2 : 1, "is", m_active->m_unk00, m_active->m_name);
+    PostGameMessagef(msgFace::kEmoteAnimStart, m_playerIndex != 0 ? 2 : 1, "is", m_active->m_flags, m_active->m_name);
 }
 
 /** pcrFaceAnimBlender::StartSwing @ 0x820C2358 | size: 0x31C */
