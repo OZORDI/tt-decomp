@@ -100,7 +100,7 @@ public:
         }
 
     private:
-        rage::snGamer* NewGamer(const netGamerId& id, const char* name, const rage::rlPeerAddress& address,
+        rage::snGamer* NewGamer(const netGamerId& id, const char* name, const rage::rlPeerDescriptor& address,
                                 const rage::netBitBuffer* data) override;   // [1] @ 0x823A9E88
         void DeleteGamer(rage::snGamer* gamer) override;                    // [2] @ 0x823A9F80
 
@@ -136,7 +136,7 @@ public:
     using FoundSession = rage::rlSessionDetail;
     /** Result of a measurement. */
     struct PingReport {
-        rage::rlQosQuery::Report m_report;  // +0x00
+        rage::rlQos::QosResult m_report;  // +0x00
         bool m_hasSucceeded = false;    // +0x10
         bool m_isDone = false;          // +0x11
     };
@@ -308,8 +308,8 @@ public:
     // ── what else is ready, see pong_live_manager.cpp ──
     void OnFinderEvent(rage::snSessionFinder* finder, rage::snFinderNotifyCode code,
                        rage::snNotifyBase* notification);                                         // @ 0x823B2D18
-    void OnPing(rage::rlQosQuery* query, rage::rlQosQuery::NotifyCode code,
-                const rage::rlQosQuery::Report* report);                                          // @ 0x823B2EE8
+    void OnPing(rage::rlQos* query, rage::rlQos::NotifyCode code,
+                const rage::rlQos::QosResult* report);                                          // @ 0x823B2EE8
     void OnProfileRead(rage::rlGamerProfileReader* reader, rage::rlGamerProfileReader::NotifyCode code, void*);
     void OnAchievementsRead(rage::rlAchievementReader* reader, rage::rlAchievementReader::NotifyCode code, void*);
     void OnAchievementWritten(rage::rlAchievementWriter*, rage::rlAchievementWriter::NotifyCode, void*) {}
@@ -349,9 +349,9 @@ public:
     FoundSession m_found[kMaxFound];            // +0x12550
     int32_t m_foundCount = 0;                   // +0x17050
     int32_t m_searchState;                      // +0x17054  1: running, 2 and 3: over; set by Init()
-    rage::rlQosQuery m_pingQueries[kMaxFound];  // +0x17058  of the sessions in m_found
+    rage::rlQos m_pingQueries[kMaxFound];  // +0x17058  of the sessions in m_found
     PingReport m_pingReports[kMaxFound];        // +0x184A8
-    rage::rlQosQuery::Notifier::NotifyHandler m_pingHandlers[kMaxFound];   // +0x18890
+    rage::rlQos::Notifier::NotifyHandler m_pingHandlers[kMaxFound];   // +0x18890
     rage::rlGamer::Notifier::NotifyHandler m_gamerHandlers[kMaxGamers];    // +0x18D40
     Gamer m_gamers[kMaxGamers];                 // +0x18DA0
     // What has to be read or written, and the objects that do it. Init() sets the flags and the buffers,

@@ -69,7 +69,7 @@ void snGamerData::Set(const netBitBuffer* data) {
 // ── snJoinInfo ──────────────────────────────────────────────────────────────
 
 /** snJoinInfo::Set @ 0x823DD328 | size: 0xA0 */
-void snJoinInfo::Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerAddress& address, int32_t slotType,
+void snJoinInfo::Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDescriptor& address, int32_t slotType,
                      const netBitBuffer* data) {
     m_gamerId = gamerId;
     m_nonce = nonce;

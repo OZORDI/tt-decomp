@@ -383,8 +383,8 @@ struct EvtChangePresence final : snEventType<EvtChangePresence> {
 
 struct EvtMigrateSession final : snEventType<EvtMigrateSession> {
     static constexpr const char* kName = "EvtMigrateSession";
-    explicit EvtMigrateSession(const rlPeerAddress& newHost) : m_newHost(newHost) {}
-    rlPeerAddress m_newHost;    // +0x0C
+    explicit EvtMigrateSession(const rlPeerDescriptor& newHost) : m_newHost(newHost) {}
+    rlPeerDescriptor m_newHost;    // +0x0C
 };
 
 /** The new host has its session. */
@@ -401,10 +401,10 @@ struct EvtArbGuestRegister final : snEventType<EvtArbGuestRegister> {
 
 /** A connection to another console does not exist any more. Size 0x34 */
 struct EvtKillConnection : snEvent {
-    EvtKillConnection(int32_t connection, const rlPeerAddress& address)
+    EvtKillConnection(int32_t connection, const rlPeerDescriptor& address)
         : m_connection(connection), m_address(address) {}   // @ 0x823DD818
     int32_t m_connection;       // +0x0C
-    rlPeerAddress m_address;    // +0x10
+    rlPeerDescriptor m_address;    // +0x10
 };
 struct EvtDroppedConnection final : snEventType<EvtDroppedConnection, EvtKillConnection> {
     static constexpr const char* kName = "EvtDroppedConnection";
