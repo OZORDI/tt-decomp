@@ -4,6 +4,7 @@
  */
 
 #include "rage/swf_internal.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -107,7 +108,7 @@ void swfDRAWSTATE::SetPlacement(const swfMATRIX& matrix) {
         const float x = inverseLength * rest.m_d;
         const float y = inverseLength * -rest.m_c;
         const float correction = InverseLength(x, y);
-        const float degrees = asinf(correction * y) * kDegreesPerRadian;
+        const float degrees = RoundedProduct(asinf(correction * y), kDegreesPerRadian);
         m_placedRotation += degrees;
         if (!(degrees > 1.0e-6f || degrees < -1.0e-6f)) {
             break;
