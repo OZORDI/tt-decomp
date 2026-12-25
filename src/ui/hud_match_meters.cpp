@@ -59,7 +59,7 @@ int RoundAlpha(float alpha) {
 // Meters
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::UpdateMeters @ 0x822F2588 | size: 0x5F8 (was SinglesNetworkClient_2588_g) */
+/** hudHUD::UpdateMeters @ 0x822F2588 | size: 0x5F8 */
 void hudHUD::UpdateMeters() {
     constexpr float kMeterFull = 0.999899983f;
     swfCONTEXT* const movie = GetFlashContext();
@@ -140,7 +140,7 @@ void hudHUD::RaiseAlpha(const char* format, int player) {
     GetFlashContext()->SetInt(name, std::min(std::max(alpha + 1, 0), kFullAlpha));
 }
 
-/** hudHUD::PulseAlpha @ 0x822EF598 | size: 0xF0 (was SinglesNetworkClient_F598_g) */
+/** hudHUD::PulseAlpha @ 0x822EF598 | size: 0xF0 */
 void hudHUD::PulseAlpha(int player, float /*unused*/) {
     char name[0x20];
     name[0] = '\0';
@@ -150,7 +150,7 @@ void hudHUD::PulseAlpha(int player, float /*unused*/) {
     GetFlashContext()->SetInt(name, static_cast<int32_t>(100.0f - strength * 80.0f));
 }
 
-/** hudHUD::PulseFocusAlpha @ 0x822EF688 | size: 0xF0 (was SinglesNetworkClient_F688_g) */
+/** hudHUD::PulseFocusAlpha @ 0x822EF688 | size: 0xF0 */
 void hudHUD::PulseFocusAlpha(int player, float /*unused*/) {
     char name[0x20];
     name[0] = '\0';
@@ -160,12 +160,12 @@ void hudHUD::PulseFocusAlpha(int player, float /*unused*/) {
     GetFlashContext()->SetInt(name, static_cast<int32_t>(100.0f - strength * 75.0f));
 }
 
-/** hudHUD::AreMetersOff @ 0x822F9478 | size: 0x58 (was io_9478). By a cheat, which does not work in a network match. */
+/** hudHUD::AreMetersOff @ 0x822F9478 | size: 0x58. By a cheat, which does not work in a network match. */
 bool hudHUD::AreMetersOff() {
     return !g_pGameData->IsOnlineMatch() && g_cheatStates[CHEAT_NO_HUD].m_bEntered;
 }
 
-/** hudHUD::ShowMeters @ 0x822F61D0 | size: 0xB8 (was io_61D0) */
+/** hudHUD::ShowMeters @ 0x822F61D0 | size: 0xB8 */
 void hudHUD::ShowMeters(bool isShown, bool isImmediate) {
     m_bMetersShown = isShown;
     if (!isShown) {
@@ -187,7 +187,7 @@ void hudHUD::UpdateMetersAlpha() {
     }
 }
 
-/** hudHUD::PlaceServeMeter @ 0x822F2B80 | size: 0x128 (was SinglesNetworkClient_2B80_g) */
+/** hudHUD::PlaceServeMeter @ 0x822F2B80 | size: 0x128 */
 void hudHUD::PlaceServeMeter() {
     if (m_server < 0 || static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera == nullptr) {
         return;
@@ -201,7 +201,7 @@ void hudHUD::PlaceServeMeter() {
     GetFlashContext()->SetInt("ServeMeterscale", m_serveMeterScale);
 }
 
-/** hudHUD::StartServeMeter @ 0x822F4938 | size: 0x188 (was SinglesNetworkClient_4938_g) */
+/** hudHUD::StartServeMeter @ 0x822F4938 | size: 0x188 */
 void hudHUD::StartServeMeter() {
     m_serveMeterX = 0.0f;
     m_serveMeterY = 0.0f;
@@ -223,7 +223,7 @@ void hudHUD::StartServeMeter() {
     GetFlashContext()->SetInt("spinalpha", 1);
 }
 
-/** hudHUD::StopServeMeter @ 0x822F4AC0 | size: 0x90 (was SinglesNetworkClient_4AC0_g) */
+/** hudHUD::StopServeMeter @ 0x822F4AC0 | size: 0x90 */
 void hudHUD::StopServeMeter() {
     m_skipDelay = 0.0f;
     m_bLet = false;
@@ -231,20 +231,20 @@ void hudHUD::StopServeMeter() {
     ShowServeMeter(GetFlashContext(), false);
 }
 
-/** hudHUD::ShowServeMeter @ 0x822F95B0 | size: 0xA8 (was SinglesNetworkClient_95B0_g) */
+/** hudHUD::ShowServeMeter @ 0x822F95B0 | size: 0xA8 */
 void hudHUD::ShowServeMeter(swfCONTEXT* movie, bool isShown) {
     if (!AreMetersOff()) {
         movie->SetInt("toggleServeMeter", isShown ? 1 : -1);
     }
 }
 
-/** hudHUD::SetServe @ 0x822F1408 | size: 0xA0 (was SinglesNetworkClient_SetFloatContextProperty) */
+/** hudHUD::SetServe @ 0x822F1408 | size: 0xA0 */
 void hudHUD::SetServe(float value) {
     MatchFlashLock lock(this);
     GetFlashContext()->SetInt("playersServe", static_cast<int32_t>(value));
 }
 
-/** hudHUD::SetRallyCommand @ 0x822F94D0 | size: 0xE0 (was SinglesNetworkClient_94D0_g) */
+/** hudHUD::SetRallyCommand @ 0x822F94D0 | size: 0xE0 */
 void hudHUD::SetRallyCommand(swfCONTEXT* movie, int command) {
     if (AreMetersOff()) {
         return;
@@ -264,7 +264,7 @@ void hudHUD::SetRallyCommand(swfCONTEXT* movie, int command) {
     movie->SetInt("rallyCommand", command);
 }
 
-/** hudHUD::SetRallyCount @ 0x822F4D08 | size: 0x130 (was SinglesNetworkClient_4D08_g) */
+/** hudHUD::SetRallyCount @ 0x822F4D08 | size: 0x130 */
 void hudHUD::SetRallyCount(int count) {
     constexpr int kMaxCount = 9999;     // that there is room for
 
@@ -281,7 +281,7 @@ void hudHUD::SetRallyCount(int count) {
 // Gamertags
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** hudHUD::ShowGamertags @ 0x822F6558 | size: 0x78 (was io_6558) */
+/** hudHUD::ShowGamertags @ 0x822F6558 | size: 0x78 */
 void hudHUD::ShowGamertags(bool isShown) {
     m_bGamertagsShown = (g_pGameData->IsOnlineMatch() || g_cheatStates[CHEAT_KNOW_YOUR_ENEMY].m_bEntered) && isShown;
 }
@@ -326,7 +326,7 @@ const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
     }
 }
 
-/** hudHUD::SetGamertagNames @ 0x822F65D0 | size: 0x488 (was SinglesNetworkClient_65D0_g) */
+/** hudHUD::SetGamertagNames @ 0x822F65D0 | size: 0x488 */
 void hudHUD::SetGamertagNames(bool keepsPlaces) {
     if (!keepsPlaces) {
         m_bGamertagsShown = false;
@@ -359,7 +359,7 @@ void hudHUD::SetGamertagNames(bool keepsPlaces) {
     }
 }
 
-/** hudHUD::UpdateGamertags @ 0x822F6A58 | size: 0x530 (was SinglesNetworkClient_6A58_g) */
+/** hudHUD::UpdateGamertags @ 0x822F6A58 | size: 0x530 */
 void hudHUD::UpdateGamertags() {
     constexpr int kInPicture = 2;
 
@@ -410,7 +410,7 @@ void hudHUD::UpdateGamertags() {
     }
 }
 
-/** hudGamertag::Reset @ 0x822F8D10 | size: 0x60 (was game_8D10) */
+/** hudGamertag::Reset @ 0x822F8D10 | size: 0x60 */
 void hudGamertag::Reset(bool isSecond) {
     m_end = 0;
     m_first = 0;
@@ -427,7 +427,7 @@ void hudGamertag::ClearName() {
     m_halfWidth = 0.0f;
 }
 
-/** hudGamertag::SetName @ 0x822F8F40 | size: 0x160 (was game_8F40) */
+/** hudGamertag::SetName @ 0x822F8F40 | size: 0x160 */
 void hudGamertag::SetName(const char* name, rage::swfFILE* movie) {
     if (movie == nullptr) {
         ClearName();
@@ -463,7 +463,7 @@ float hudGamertag::KeepOffHead(float x, float headX) const {
     return x;
 }
 
-/** hudGamertag::Place @ 0x822F8D70 | size: 0x1D0 (was game_8D70) */
+/** hudGamertag::Place @ 0x822F8D70 | size: 0x1D0 */
 bool hudGamertag::Place(float headX, float /*headY*/, int width, int height) {
     constexpr float kMargin = 70.0f;
 
@@ -494,7 +494,7 @@ bool hudGamertag::Place(float headX, float /*headY*/, int width, int height) {
     return true;
 }
 
-/** hudGamertag::HasCornerInside @ 0x822F90A0 | size: 0x128 (was SinglesNetworkClient_90A0_wrh) */
+/** hudGamertag::HasCornerInside @ 0x822F90A0 | size: 0x128 */
 bool hudGamertag::HasCornerInside(const hudGamertag& area, const hudGamertag& other) const {
     if (!area.m_isPlaced || !other.m_isPlaced) {
         return false;
