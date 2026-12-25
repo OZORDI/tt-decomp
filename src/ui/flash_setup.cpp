@@ -16,7 +16,7 @@ bool g_bWrapFlashTextures = false;
 
 namespace {
 
-int32_t s_unk82601E54 = 0;                  // @ 0x82601E54  only written
+int32_t s_reservedFlashSetting = 0;         // @ 0x82601E54  only written, purpose unknown
 grcTexture* (*s_loadTexture)(const char* name) = nullptr;       // @ 0x82602840  only written
 
 /** @ 0x822EC220 | size: 0x74 */
@@ -47,7 +47,7 @@ void PlayFlashSound(const char* name, bool /*loop*/) {
 
 /** SetUpFlash @ 0x822EC2B8 | size: 0x138. The original contains the constructor of swfINPUT. */
 void SetUpFlash() {
-    s_unk82601E54 = 0x40000;
+    s_reservedFlashSetting = 0x40000;
     s_loadTexture = LoadFlashTexture;
     g_pSwfSetTexture = SetFlashTexture;
     g_pSwfFixTexture = PlaceFlashTexture;

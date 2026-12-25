@@ -167,7 +167,7 @@ dialogRequest MakeRequest(hudHUD* hud, void (*onAnswer)(hudHUD*), int type, int 
 
 /** hudHUD::hudHUD @ 0x822EDB58 | size: 0x338 (was SinglesNetworkClient_DB58_g) */
 hudHUD::hudHUD()
-    : m_unkAC(0),
+    : m_reservedBeforeServer(0),
       m_server(-1),
       m_skipDelay(0.0f),
       m_challenger(-1),
@@ -185,9 +185,9 @@ hudHUD::hudHUD()
       m_bCountsRally(false),
       m_serveMeterX(0.0f),
       m_serveMeterY(0.0f),
-      m_unkFC(false),
-      m_unk100(0.0f),
-      m_unkD84(0.0f),
+      m_isServerNearCamera(false),
+      m_reservedBeforeNames(0.0f),
+      m_reservedBeforePulses(0.0f),
       m_pReplayBar(nullptr),
       m_mode(MODE_NONE),
       m_spectatorMode(SPECTATOR_NONE),
@@ -196,7 +196,7 @@ hudHUD::hudHUD()
       m_unlockController(-1),
       m_round(0),
       m_roundDelay(0),
-      m_unkDB8(true),
+      m_reservedFlag(true),
       m_savedResults(RESULTS_NOT_SAVED),
       m_bPostGameDone(false),
       m_bPostMatchDone(false),
@@ -320,7 +320,7 @@ void hudHUD::OnEnter() {
     }
 
     m_skipDelay = 0.0f;
-    m_unkAC = 0;
+    m_reservedBeforeServer = 0;
     m_server = -1;
     m_challenger = -1;
     m_bIsShown = true;
@@ -606,7 +606,7 @@ void hudHUD::Process(const pongMessage* message) {
     case msgGame::kStartServeMeter: {
         MatchFlashLock lock(this);
         StartServeMeter();
-        m_unk100 = 0.0f;
+        m_reservedBeforeNames = 0.0f;
         break;
     }
     case msgGame::kStopServeMeter:
