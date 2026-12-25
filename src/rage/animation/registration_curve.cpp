@@ -177,7 +177,7 @@ mfRegistrationCurveData::mfRegistrationCurveData(const ResourceMap& map)
     LoadInPlace(m_masterClock, map);
 }
 
-/** mfRegistrationCurveData::~mfRegistrationCurveData @ 0x8222E200 | size: 0xB0 */
+/** mfRegistrationCurveData::~mfRegistrationCurveData @ 0x8222E200 | size: 0xB0, deleting destructor @ 0x8222E070 */
 mfRegistrationCurveData::~mfRegistrationCurveData() {
     delete m_masterClock;
     delete m_frames;
