@@ -82,7 +82,7 @@ bool hudFrontEnd::IsLocked(int group, const char* name) const {
 /** hudFrontEnd::UpdateLists @ 0x823291F8 | size: 0x1D8. After something may have been unlocked. */
 void hudFrontEnd::UpdateLists() {
     GetFlashContext()->SetInt("charViewerLocked", 0);
-    const bool isAllStarLocked = IsLocked(UNLOCK_GROUP_GAME_MODES, "allstar");
+    const bool isAllStarLocked = IsLocked(GROUP_GAME_MODES, "allstar");
     GetFlashContext()->SetInt("GLOBAL_LOCK_TOURNEYS", isAllStarLocked ? 1 : 0);
 
     MakeCharacterList();
@@ -148,7 +148,7 @@ void hudFrontEnd::AddCharacters(bool locked) {
     const int32_t count = g_pCharDataMgr->m_count;
     for (int i = 0; i < count; ++i) {
         const gdCharData* const character = g_pCharDataMgr->m_ppCharacters[i];
-        const bool isLocked = IsLocked(UNLOCK_GROUP_CHARACTERS, character->m_pCreature->m_modelNames[0][0]);
+        const bool isLocked = IsLocked(GROUP_CHARACTERS, character->m_pCreature->m_modelNames[0][0]);
         if ((isLocked && character->m_bIsBoss) || isLocked != locked) {
             continue;
         }
@@ -191,7 +191,7 @@ void hudFrontEnd::AddLevels(bool locked) {
         if (!level->m_bIsSelectable) {
             continue;
         }
-        const bool isLocked = IsLocked(UNLOCK_GROUP_LEVELS, level->m_pName);
+        const bool isLocked = IsLocked(GROUP_LEVELS, level->m_pName);
         if (isLocked != locked) {
             continue;
         }
@@ -290,7 +290,7 @@ void hudFrontEnd::ShowVariations(int player, int variation) {
     enum { STATE_NONE = -1, STATE_FREE = 0, STATE_WORN = 1 };
     for (int i = 0; i < gdCrData::kMaxVariations; ++i) {
         int32_t state = STATE_NONE;
-        if (i < count && !IsLocked(UNLOCK_GROUP_OUTFITS, creature->m_modelNames[0][i])) {
+        if (i < count && !IsLocked(GROUP_OUTFITS, creature->m_modelNames[0][i])) {
             state = variation == i ? STATE_WORN : STATE_FREE;
         }
         SetElement(*states, i, swfVALUE(state));

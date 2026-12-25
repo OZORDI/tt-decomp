@@ -91,7 +91,7 @@ template <typename Shot>
 Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepeat, const char* recycleMessage) {
     bool areAllUsed = true;
     for (int i = 0; i < isUsed.m_count && areAllUsed; ++i) {
-        areAllUsed = isUsed[i] || !shots[i]->m_isEnabled;
+        areAllUsed = isUsed[i] || !shots[i]->m_enable;
     }
     if (areAllUsed) {
         if (recycleMessage != nullptr) {
@@ -102,7 +102,7 @@ Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepe
         }
     }
 
-    const auto qualifies = [&](int i) { return shots[i]->m_isEnabled && !(noRepeat && isUsed[i]); };
+    const auto qualifies = [&](int i) { return shots[i]->m_enable && !(noRepeat && isUsed[i]); };
 
     int32_t totalWeight = 0;
     for (int i = 0; i < shots.m_count; ++i) {
@@ -170,7 +170,7 @@ bool gdCSCharCamShotName::IsType(uint32_t typeId) const {
 /** gdCSCharCamShotName::AddValues @ 0x8240C510 | size: 0xAC */
 void gdCSCharCamShotName::AddValues() {
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Enable", &m_isEnabled, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotNamePosZ", &m_shotNamePosZ, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ShotNameNegZ", &m_shotNameNegZ, &g_stringFieldType, 0);
 }
@@ -239,7 +239,7 @@ bool gdCSCamAnimShotName::IsType(uint32_t typeId) const {
 /** gdCSCamAnimShotName::AddValues @ 0x8240DD18 | size: 0xA4 */
 void gdCSCamAnimShotName::AddValues() {
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Enable", &m_isEnabled, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotName", &m_shotName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
 }
@@ -358,14 +358,14 @@ bool gdCSCharAnimData::IsType(uint32_t typeId) const {
 /** gdCSCharAnimData::AddValues @ 0x8240CBD0 | size: 0x130 */
 void gdCSCharAnimData::AddValues() {
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Enable", &m_isEnabled, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "Position", m_position, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "Orientation", m_orientation, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "TimeOffset", &m_timeOffset, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "EmoteMin", &m_emoteMin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "EmoteMax", &m_emoteMax, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "IgnoreEmotion", &m_isEmotionIgnored, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "IgnoreEmotion", &m_ignoreEmotion, &g_boolFieldType, 0);
 }
 
 /** gdCSCharAnimData::GetTypeName @ 0x8240C9D8 | size: 0xC */
@@ -417,7 +417,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
 
     for (int i = 0; i < m_isInEmotionRange.m_count; ++i) {
         const gdCSCharAnimData* const anim = m_anims[i];
-        m_isInEmotionRange[i] = anim->m_isEmotionIgnored ||
+        m_isInEmotionRange[i] = anim->m_ignoreEmotion ||
                                 (emotion >= anim->m_emoteMin - g_emotionRangeTolerance &&
                                  emotion <= anim->m_emoteMax + g_emotionRangeTolerance);
     }
@@ -435,7 +435,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         }
     };
     const auto isUnused = [this](int i) {
-        return m_anims[i]->m_isEnabled && m_isInEmotionRange[i] && !m_isAnimUsed[i];
+        return m_anims[i]->m_enable && m_isInEmotionRange[i] && !m_isAnimUsed[i];
     };
     if (g_lastCharacterAnimation[0] != '\0') {
         markLastAnimationUsed(IsCutSceneDebugEnabled());
@@ -456,7 +456,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         for (int i = 0; i < m_isAnimUsed.m_count; ++i) {
             if (m_isInEmotionRange[i]) {
                 m_isAnimUsed[i] = false;
-                if (m_anims[i]->m_isEnabled) {
+                if (m_anims[i]->m_enable) {
                     ++recycledCount;
                 }
             }
@@ -489,13 +489,13 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         for (int i = 0; i < m_isInEmotionRange.m_count; ++i) {
             if (m_isInEmotionRange[i]) {
                 rage_DebugLog("%24s\t%8s\t%8s", m_anims[i]->m_fileName, m_isAnimUsed[i] ? "Used" : "Not Used",
-                              m_anims[i]->m_isEnabled ? "Enabled" : "Disabled");
+                              m_anims[i]->m_enable ? "Enabled" : "Disabled");
             }
         }
     }
 
     const auto qualifies = [&](int i) {
-        return m_anims[i]->m_isEnabled && !(noRepeat && m_isAnimUsed[i]) && m_isInEmotionRange[i];
+        return m_anims[i]->m_enable && !(noRepeat && m_isAnimUsed[i]) && m_isInEmotionRange[i];
     };
     int32_t totalWeight = 0;
     for (int i = 0; i < m_anims.m_count; ++i) {

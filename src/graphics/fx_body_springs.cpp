@@ -38,6 +38,21 @@ phVec4 WayToTarget(const rage::phSpringAninmatedAttachment& spring) {
     return spring.m_target - phTransformPoint(spring.m_pInst->m_matrix, spring.m_attachPoint);
 }
 
+/** Puts the instance where it hangs from the target, at rest. */
+void HangFromTarget(rage::phSpringAninmatedAttachment& spring) {
+    phVec4 position = spring.m_target;
+    position.y -= spring.m_restLength;
+    spring.m_pInst->m_matrix.row[3] = position;
+    if (spring.m_pInst->m_levelIndex != rage::phInst::kNotInLevel) {
+        rage::phLevel_Current()->UpdateLocation(spring.m_pInst->m_levelIndex);
+    }
+    spring.m_lastTarget = spring.m_target;
+    if (spring.m_pInst->m_levelIndex != rage::phInst::kNotInLevel) {
+        // The original does not test for an instance without a collider either.
+        Simulator()->GetCollider(spring.m_pInst->m_levelIndex)->Reset();
+    }
+}
+
 } // namespace
 
 // ── rage::phSpringAninmatedAttachment ───────────────────────────────────────
@@ -87,17 +102,7 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
 
 /** fxBoobSpring::Reset @ 0x823838B0 | size: 0x12C */
 void fxBoobSpring::Reset() {
-    phVec4 position = m_target;
-    position.y -= m_restLength;
-    m_pInst->m_matrix.row[3] = position;
-    if (m_pInst->m_levelIndex != rage::phInst::kNotInLevel) {
-        rage::phLevel_Current()->UpdateLocation(m_pInst->m_levelIndex);
-    }
-    m_lastTarget = m_target;
-    if (m_pInst->m_levelIndex != rage::phInst::kNotInLevel) {
-        // The original does not test for an instance without a collider either.
-        Simulator()->GetCollider(m_pInst->m_levelIndex)->Reset();
-    }
+    HangFromTarget(*this);
 }
 
 // ── fxBoobs ─────────────────────────────────────────────────────────────────
@@ -168,7 +173,7 @@ void fxBoobs::Update() {
 
 /** fxBoneSpringAnimSpring::fxBoneSpringAnimSpring @ 0x82383428 | size: 0x29C */
 fxBoneSpringAnimSpring::fxBoneSpringAnimSpring(const rage::ResourceMap& map)
-    : fxBoobSpring(map), m_ownFrames(map), m_frames(map), m_weights(map), m_poses(map), m_pose(map) {
+    : phSpringAninmatedAttachment(map), m_ownFrames(map), m_frames(map), m_weights(map), m_poses(map), m_pose(map) {
     rage::RelocateObject(m_pCollider, map);
     rage::RelocateObject(m_pArchetype, map);
     rage::Relocate(m_pReservedAfterCollider, map);
@@ -186,6 +191,11 @@ fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring() {
     m_frames.Reset();
     m_weights.Reset();
     m_poses.Reset();
+}
+
+/** fxBoneSpringAnimSpring::Reset: the linker kept one copy of it and of fxBoobSpring::Reset. */
+void fxBoneSpringAnimSpring::Reset() {
+    HangFromTarget(*this);
 }
 
 /** fxBoneSpringAnimSpring::Update @ 0x82383BF8 | size: 0x5C */
