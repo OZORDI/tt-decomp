@@ -78,12 +78,6 @@ private:
     char m_group[0x10];
 };
 
-/** A vector without a length stays as it is. */
-FXLConstant Normalized(const vec3& v) {
-    const float scale = rage::RefinedInverseRoot(v.x * v.x + v.y * v.y + v.z * v.z);
-    return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
-}
-
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -394,7 +388,8 @@ void gdLevelData::SetUpLights() {
         const LightSettings& settings = m_lightSettings[group];
         for (int i = 0; i < kLightCount; ++i) {
             grcLight& light = m_lights[group].m_lights[i];
-            light.m_direction = Normalized(settings.m_directions[i]);
+            const vec3 direction = rage::RefinedNormalized(settings.m_directions[i]);
+            light.m_direction = {{direction.x, direction.y, direction.z, direction.w}};
             const vec3& position = settings.m_positions[i];
             light.m_position = {{position.x, position.y, position.z, position.w}};
             light.m_intensity = settings.m_intensities[i];
