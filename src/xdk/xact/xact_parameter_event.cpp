@@ -16,17 +16,24 @@
 namespace xact {
 namespace {
 
+constexpr uint32_t kVtableEmptyEvent       = 0x8200560C;
+constexpr uint32_t kVtableMarker           = 0x82005624;
 constexpr uint32_t kVtableVolumeEvent      = 0x82005638;
 constexpr uint32_t kVtablePitchEvent       = 0x82005650;
+constexpr uint32_t kVtableSetVariableEvent = 0x82005664;
 constexpr uint32_t kVtableStopEvent        = 0x82005790;
 constexpr uint32_t kVtableRepeatingEvent   = 0x820057A4;
 
+constexpr uint32_t kMemTagMarker           = 0x2084800B;
+constexpr uint32_t kMemTagEmptyEvent       = 0x2084800F;
 constexpr uint32_t kMemTagPitchEvent       = 0x20848010;
+constexpr uint32_t kMemTagSetVariableEvent = 0x20848011;
 constexpr uint32_t kMemTagVolumeEvent      = 0x20848012;
 constexpr uint32_t kMemTagStopEvent        = 0x20848013;
 constexpr uint32_t kMemTagRepeatingEvent   = 0x20848062;
 
 constexpr uint32_t kSlotEventGetDuration        = 0x0C;
+constexpr uint32_t kSlotEngineSetGlobalVariable = 0x3C;
 constexpr uint32_t kSlotEngineGetGlobalVariable = 0x40;
 
 // In EventData::m_header: each repeat gets a random delay, not only the first time.
@@ -360,6 +367,94 @@ Result PitchEvent::Prepare(int32_t time) {
     return result;
 }
 
+// ── SetVariableEvent ────────────────────────────────────────────────────────
+
+/** SetVariableEvent::Construct @ 0x8245E800 | size: 0x48 */
+SetVariableEvent* SetVariableEvent::Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                                              RepeatData* repeats) {
+    ConstructRepeating(engine, wave, data, reference, repeats, false);
+    m_link.m_vtable = kVtableSetVariableEvent;
+    m_isLocal = 0;
+    return this;
+}
+
+/** SetVariableEvent::Delete @ 0x8245E848 | size: 0x64 */
+SetVariableEvent* SetVariableEvent::Delete(uint32_t flags) {
+    m_link.m_vtable = kVtableSetVariableEvent;
+    DestroyRepeating();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagSetVariableEvent);
+    }
+    return this;
+}
+
+inline void SetVariableEvent::GetVariable(float* value) {
+    const uint16_t index = Data().m_variable;
+    if (m_isLocal != 0) {
+        CallSlot(SoundOf(this)->m_pCue, kSlotGetVariable, index, value);
+    } else {
+        CallSlot(m_pEngine, kSlotEngineGetGlobalVariable, index, value);
+    }
+}
+
+inline void SetVariableEvent::SetVariable(float value) {
+    const uint16_t index = Data().m_variable;
+    if (m_isLocal != 0) {
+        CallSlot(SoundOf(this)->m_pCue, kSlotSetVariable, index, value);
+    } else {
+        CallSlot(m_pEngine, kSlotEngineSetGlobalVariable, index, value);
+    }
+}
+
+/** SetVariableEvent::Fire @ 0x8245E8B0 | size: 0x11C */
+void SetVariableEvent::Fire() {
+    ScheduledEvent::Fire();
+    float value = 0.0f;
+    GetVariable(&value);
+    m_pEngine->ChangeValue(&value, &Data().m_change, 1.0f);
+    SetVariable(value);
+    if (m_repeatsLeft != 0) {
+        Repeat();
+    } else {
+        Finish();
+    }
+}
+
+/** SetVariableEvent::Prepare @ 0x8245E9D0 | size: 0x218 */
+Result SetVariableEvent::Prepare(int32_t time) {
+    const VariableData* variable = m_pEngine->GetVariableData(Data().m_variable);
+    if (variable == nullptr) {
+        return kInvalidVariable;
+    }
+    if ((variable->m_flags & kVariablePerCue) != 0) {
+        m_isLocal = 1;
+        return SoundOf(this)->m_pCue->GetOrCreateVariable(Data().m_variable, nullptr);
+    }
+    m_isLocal = 0;
+    Result result = kOk;
+    int32_t startTime = time;
+    const auto offset = static_cast<int32_t>(m_pData->Offset());
+    const int32_t duration = CallSlot<int32_t>(this, kSlotEventGetDuration);
+    if (time >= offset && duration + offset >= time) {
+        uint16_t repeats = 0;
+        if (m_repeatsLeft != 0) {
+            result = RepeatingEvent::Prepare(time);
+            repeats = static_cast<uint16_t>((time - offset) / m_pRepeats->m_interval);
+        }
+        float value = 0.0f;
+        GetVariable(&value);
+        uint16_t i = 0;
+        do {
+            m_pEngine->ChangeValue(&value, &Data().m_change, 1.0f);
+            ++i;
+        } while (i <= repeats);
+        SetVariable(value);
+        startTime = time - offset;
+    }
+    m_startTime = startTime;
+    return result;
+}
+
 // ── StopEvent ───────────────────────────────────────────────────────────────
 
 /** StopEvent::Construct @ 0x8245F828 | size: 0x40 */
@@ -393,6 +488,89 @@ void StopEvent::Fire() {
         m_pWave->Stop(immediate);
     }
     Finish();
+}
+
+// ── ScheduledMarker ─────────────────────────────────────────────────────────
+
+/** ScheduledMarker::Construct @ 0x8245DAE8 | size: 0x68 */
+ScheduledMarker* ScheduledMarker::Construct(Engine* engine, Wave* wave, EventData* data, int32_t kind,
+                                            ScheduledEvent* reference, RepeatData* repeats, bool isInWaveList,
+                                            WaveInstance* waveInstance) {
+    ConstructRepeating(engine, wave, data, reference, repeats, isInWaveList);
+    m_kind = kind;
+    m_isWaitedFor = 0;
+    m_link.m_vtable = kVtableMarker;
+    m_pWaveInstance = waveInstance;
+    return this;
+}
+
+/** ScheduledMarker::Destroy @ 0x8245DB50 | size: 0x10 */
+void ScheduledMarker::Destroy() {
+    m_link.m_vtable = kVtableMarker;
+    DestroyRepeating();
+}
+
+/** ScheduledMarker::Delete @ 0x8245DB60 | size: 0x64 */
+ScheduledMarker* ScheduledMarker::Delete(uint32_t flags) {
+    m_link.m_vtable = kVtableMarker;
+    DestroyRepeating();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagMarker);
+    }
+    return this;
+}
+
+/** ScheduledMarker::PostNotification @ 0x8245DBF0 | size: 0xD4 */
+void ScheduledMarker::PostNotification(NotificationType type) {
+    const Cue* const cue = SoundOf(this)->m_pCue;
+    if (cue->m_pBank == nullptr) {
+        return;
+    }
+    Notification notification = {};
+    notification.m_type = type;
+    notification.m_marker.m_cueIndex = cue->m_index;
+    notification.m_marker.m_pBank = cue->m_pBank.m_address;
+    notification.m_marker.m_pCue = ToGuest(cue);
+    notification.m_marker.m_value = m_pData->m_marker;
+    xact::PostNotification(m_pEngine, notification);
+}
+
+/** ScheduledMarker::Fire @ 0x8245DCC8 | size: 0xC0 */
+void ScheduledMarker::Fire() {
+    RepeatingEvent::Fire();
+    if (m_kind == kNotify) {
+        PostNotification(kNotifyMarker);
+    } else if (m_kind == kNextWave) {
+        m_pWaveInstance->m_flags |= kWaveNeedsNextWave;
+    }
+    if (m_isWaitedFor != 0) {
+        m_isWaitedFor = 0;
+        CallSlot(SoundOf(this)->m_pCue, kSlotOnMarkerReached, this);
+    }
+    if (m_repeatsLeft != 0) {
+        Repeat();
+    } else {
+        Finish();
+    }
+}
+
+// ── EmptyEvent ──────────────────────────────────────────────────────────────
+
+/** EmptyEvent::Construct @ 0x8245DA40 | size: 0x40 */
+EmptyEvent* EmptyEvent::Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference) {
+    ConstructBase(engine, wave, data, reference, false);
+    m_link.m_vtable = kVtableEmptyEvent;
+    return this;
+}
+
+/** EmptyEvent::Delete @ 0x8245DA80 | size: 0x64 */
+EmptyEvent* EmptyEvent::Delete(uint32_t flags) {
+    m_link.m_vtable = kVtableEmptyEvent;
+    DestroyBase();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagEmptyEvent);
+    }
+    return this;
 }
 
 }  // namespace xact
