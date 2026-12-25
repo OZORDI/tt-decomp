@@ -30,8 +30,8 @@ extern float g_ballHitTime;                   // @ 0x8260657C
 using pongnet::GetRemotePlayer;
 using pongnet::PostEvent;
 using pongnet::EventPlayer;
-using pongnet::kEvent40;
-using pongnet::kEvent80;
+using pongnet::kEventSendNow;
+using pongnet::kEventToEveryone;
 
 namespace {
 
@@ -41,7 +41,7 @@ namespace {
 constexpr float kToleranceFactor = 1.05f;   // @ 0x82079B74
 
 void PostBouncePaddle(int playerIndex) {
-    PostEvent(playerIndex == 0 ? msgBall::kBouncePaddleA : msgBall::kBouncePaddleB, kEvent40 | kEvent80);
+    PostEvent(playerIndex == 0 ? msgBall::kBouncePaddleA : msgBall::kBouncePaddleB, kEventSendNow | kEventToEveryone);
 }
 
 const char* PaddleName(int playerIndex) {
@@ -121,7 +121,7 @@ void HitDataMessage::Set(uint8_t playerIndex) {
     pongPlayer_GetHitTime(player, &unk);
     m_estimatedHitTime = pongPlayer_EstimateHitTime(&pongnet::HitTimingOf(player), unk, 1);
     if (m_hit.IsFinalized() && !m_hit.IsServe()) {
-        PostEvent(msgNet::kSentSwingFinalized, kEvent40);
+        PostEvent(msgNet::kSentSwingFinalized, kEventSendNow);
     }
 }
 
@@ -177,11 +177,11 @@ void HitDataMessage::Use() {
 
     if (m_hit.IsFinalized()) {
         if (!m_hit.IsServe()) {
-            PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEvent40);
+            PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEventSendNow);
         }
         record.m_swingState = 2;
     } else if (m_hit.UpdateCount() > 0 && !m_hit.IsServe()) {
-        PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEvent40);
+        PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEventSendNow);
     }
 
     if (pongnet::HasPendingHit(playerIndex) || !(m_estimatedHitTime >= 0.0f)) {
@@ -343,8 +343,8 @@ void SpectatorBallHitMessage::Use() {
     netPlayerHitRecord& record = pongnet::PlayerHitRecord(player);
     record.SetHit(m_hit);
     if (!m_hit.IsServe()) {
-        PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEvent40);
-        PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEvent40);
+        PostEvent(msgNet::kRemoteSwingCharging, EventPlayer(playerIndex) | kEventSendNow);
+        PostEvent(msgNet::kReceivedSwingFinalized, EventPlayer(playerIndex) | kEventSendNow);
         record.m_swingState = 2;
     }
 
@@ -413,9 +413,9 @@ void SignalReadyToServeMessage::Use() {
     case 0: {
         const int state = pongnet::GetGameLogic()->m_currentState;
         if (state == 0x1A) {
-            PostEvent(msgCS::kCutSceneSkip, kEvent40, int32_t{-1});
+            PostEvent(msgCS::kCutSceneSkip, kEventSendNow, int32_t{-1});
         } else if (state >= 0x17 && state <= 0x19) {
-            PostGameMessagef(msgNet::kPostSignalReadyToServeMessage, kEvent40, "i", m_playerIndex);
+            PostGameMessagef(msgNet::kPostSignalReadyToServeMessage, kEventSendNow, "i", m_playerIndex);
             return;
         } else if (state <= 8) {
             return;
@@ -538,7 +538,7 @@ void ServeStartedMessage::Use() {
     pongPlayer_StartRemoteServe(player, m_time, position, secondPosition);
     GetRemotePlayer(player)->m_isServeResponseSuppressed = m_isInnerIdle == 0;
 
-    const int target = EventPlayer(pongnet::PlayerIndex(player)) | kEvent40;
+    const int target = EventPlayer(pongnet::PlayerIndex(player)) | kEventSendNow;
     if (IsCreatureState3Active(player) && m_isInnerIdle != 0) {
         PostEvent(msgNet::kServeStartedResponse, target);
     }
@@ -576,7 +576,7 @@ void ServeFaultMessage::Use() {
                       servesThisGame, m_servesThisGame);
         return;
     }
-    PostEvent(msgGame::kServeFault, pongnet::EventTargetUnlessState8(), static_cast<int32_t>(m_eventArgument));
+    PostEvent(msgGame::kServeFault, pongnet::SendNowUnlessLoading(), static_cast<int32_t>(m_eventArgument));
 }
 
 // ── ServeLetMessage ─────────────────────────────────────────────────────────

@@ -67,7 +67,7 @@ class gmLogicSwingPractice::stateBase : public gmLogicState {
 public:
     explicit stateBase(gmLogicSwingPractice* pLogic) : m_pLogic(pLogic) {}
 
-    virtual void vfn_17() {}            // [17]
+    virtual void OnReservedAfterMessage() {}    // [17] empty, no caller found, purpose unknown
 
 protected:
     gmLogicSwingPractice* m_pLogic;     // +0x08
@@ -447,16 +447,16 @@ void gmLogicSwingPractice::CreateStates(void* /*argument*/) {
 
     m_aimDelay = 1.0f;
     m_postPointDelay = 1.0f;
-    m_unk84 = 0.2f;
-    m_unk80 = 0.1f;
+    m_reservedBeforeFlags = 0.2f;
+    m_reservedAfterPosition = 0.1f;
     m_drill = -1;
     m_keepsDrill = false;
     m_showsTarget = false;
     m_isPlayerMoved = false;
-    m_unk88 = true;
-    m_unk89 = false;
-    m_unk90 = 0.0f;
-    m_unk8C = 0.0f;
+    m_reservedFlagSet = true;
+    m_reservedFlagClear = false;
+    m_reservedBeforeRobot = 0.0f;
+    m_reservedAfterFlags = 0.0f;
 
     float lower[4];
     float upper[4];

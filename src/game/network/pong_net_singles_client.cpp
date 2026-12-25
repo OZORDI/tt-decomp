@@ -335,7 +335,7 @@ void SinglesNetworkClient::OnHitAcknowledged(SinglesNetworkClient* client) {
 
 /** SinglesNetworkClient::OnEmoteAcknowledged @ 0x823966D8 | size: 0x18 */
 void SinglesNetworkClient::OnEmoteAcknowledged(SinglesNetworkClient* /*client*/) {
-    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorAcked, pongnet::kEventSendNow);
 }
 
 /** SinglesNetworkClient::GetLogicState @ 0x82396690 | size: 0x10 */

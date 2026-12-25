@@ -294,7 +294,7 @@ void netScoreEvent::Read(netBitBuffer& buffer) {
     buffer.ReadU8(&m_pointWinner, 8);
     buffer.ReadU8(&m_points[0], 8);
     buffer.ReadU8(&m_points[1], 8);
-    buffer.ReadS32(&m_unk00, 32);
+    buffer.ReadS32(&m_reservedAtStart, 32);
     ReadBool(buffer, m_isTimeExpired);
     ReadBool(buffer, m_isLet);
     ReadBool(buffer, m_isReplayChosen);
@@ -307,7 +307,7 @@ void netScoreEvent::Write(netBitBuffer& buffer) const {
     buffer.AppendUnsigned(m_pointWinner, 8);
     buffer.AppendUnsigned(m_points[0], 8);
     buffer.AppendUnsigned(m_points[1], 8);
-    buffer.AppendSigned(m_unk00, 32);
+    buffer.AppendSigned(m_reservedAtStart, 32);
     buffer.AppendBool(m_isTimeExpired);
     buffer.AppendBool(m_isLet);
     buffer.AppendBool(m_isReplayChosen);
@@ -384,26 +384,26 @@ void netPlayerCache::CopyFrom(const netPlayerCache& other) {
 
 /** netCallback::Invoke @ 0x8225FFF8 | size: 0xDC */
 void netCallback::Invoke(void* event) const {
-    using Function0 = void (*)();
-    using Function1 = void (*)(void*);
-    using Function2 = void (*)(void*, void*);
-    using Function3 = void (*)(void*, void*, void*);
+    using PlainFunction = void (*)();
+    using OneArgumentFunction = void (*)(void*);
+    using TwoArgumentFunction = void (*)(void*, void*);
+    using ThreeArgumentFunction = void (*)(void*, void*, void*);
 
     if (m_object != nullptr) {
         switch (m_kind) {
-        case kPlain:                reinterpret_cast<Function1>(m_function)(m_object); break;
-        case kWithArgument:         reinterpret_cast<Function2>(m_function)(m_object, m_argument); break;
-        case kWithArgumentAndEvent: reinterpret_cast<Function3>(m_function)(m_object, m_argument, event); break;
-        case kWithEvent:            reinterpret_cast<Function2>(m_function)(m_object, event); break;
+        case kPlain:                reinterpret_cast<OneArgumentFunction>(m_function)(m_object); break;
+        case kWithArgument:         reinterpret_cast<TwoArgumentFunction>(m_function)(m_object, m_argument); break;
+        case kWithArgumentAndEvent: reinterpret_cast<ThreeArgumentFunction>(m_function)(m_object, m_argument, event); break;
+        case kWithEvent:            reinterpret_cast<TwoArgumentFunction>(m_function)(m_object, event); break;
         default: break;
         }
         return;
     }
     switch (m_kind) {
-    case kPlain:                reinterpret_cast<Function0>(m_function)(); break;
-    case kWithArgument:         reinterpret_cast<Function1>(m_function)(m_argument); break;
-    case kWithArgumentAndEvent: reinterpret_cast<Function2>(m_function)(m_argument, event); break;
-    case kWithEvent:            reinterpret_cast<Function1>(m_function)(event); break;
+    case kPlain:                reinterpret_cast<PlainFunction>(m_function)(); break;
+    case kWithArgument:         reinterpret_cast<OneArgumentFunction>(m_function)(m_argument); break;
+    case kWithArgumentAndEvent: reinterpret_cast<TwoArgumentFunction>(m_function)(m_argument, event); break;
+    case kWithEvent:            reinterpret_cast<OneArgumentFunction>(m_function)(event); break;
     default: break;
     }
 }

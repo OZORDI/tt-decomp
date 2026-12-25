@@ -163,12 +163,12 @@ int GetMatchLogicState() {
     return g_gameLogicType == GAME_LOGIC_MATCH && g_pGameLogic != nullptr ? GetGameLogic()->m_currentState : -1;
 }
 
-/** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
-bool IsLoopInState8(bool includePrevious) {
-    if (g_pShell->m_currentState == 8) {
+/** IsGameLoading @ 0x823919A0 | size: 0x58 */
+bool IsGameLoading(bool includeRequested) {
+    if (g_pShell->m_currentState == GAME_STATE_LOADING) {
         return true;
     }
-    return includePrevious && g_pShell->m_requestedState == 8;
+    return includeRequested && g_pShell->m_requestedState == GAME_STATE_LOADING;
 }
 
 // ── players ─────────────────────────────────────────────────────────────────

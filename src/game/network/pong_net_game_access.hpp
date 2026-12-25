@@ -53,8 +53,8 @@ inline uint32_t ToGuest(const void* pointer) {
 enum EventTarget : int {
     kEventPlayer0 = 0x01,
     kEventPlayer1 = 0x02,
-    kEvent40 = 0x40,
-    kEvent80 = 0x80,
+    kEventSendNow = 0x40,        // to the listeners at once, not through the queue
+    kEventToEveryone = 0x80,     // whatever player a listener belongs to
 };
 
 inline int EventPlayer(int playerIndex) {
@@ -92,11 +92,11 @@ gmLogic* GetGameLogic();
 /** State of the logic of a match between two players, -1 in the other modes and without a logic. */
 int GetMatchLogicState();
 
-/** True if the game loop is in state 8, or was before if the argument is set. @ 0x823919A0 */
-bool IsLoopInState8(bool includePrevious);
+/** True while a match is loaded, with the argument also if that is requested. @ 0x823919A0 */
+bool IsGameLoading(bool includeRequested);
 
-/** Events that are not sent to 0x40 while the game loop is in state 8. */
-inline int EventTargetUnlessState8() { return IsLoopInState8(false) ? 0 : kEvent40; }
+/** Events that wait in the queue while a match is loaded. */
+inline int SendNowUnlessLoading() { return IsGameLoading(false) ? 0 : kEventSendNow; }
 
 // ── players ─────────────────────────────────────────────────────────────────
 

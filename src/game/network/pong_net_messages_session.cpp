@@ -292,10 +292,10 @@ void PlayerCacheMessage::Write(Buffer& buffer) {
 
 /** StartLobbyCountdownMessage::Use @ 0x823BF658 | size: 0x3C */
 void StartLobbyCountdownMessage::Use() {
-    PostGameMessagef(msgNet::kStartLobbyCountdown, pongnet::kEvent40, "f", m_time);
+    PostGameMessagef(msgNet::kStartLobbyCountdown, pongnet::kEventSendNow, "f", m_time);
 }
 
 /** CancelLobbyCountdownMessage::Use @ 0x823BF7C0 | size: 0x14 */
 void CancelLobbyCountdownMessage::Use() {
-    pongnet::PostEvent(msgNet::kCancelLobbyCountdown, pongnet::kEvent40);
+    pongnet::PostEvent(msgNet::kCancelLobbyCountdown, pongnet::kEventSendNow);
 }

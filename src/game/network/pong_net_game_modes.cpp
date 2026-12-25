@@ -90,7 +90,7 @@ void PongNetGameModeManager::Start(GameMode mode, int state) {
     PongNet::Get()->ApplyInitialPolicies();
     Reset();
     m_mode = mode;
-    PostEvent(msgGame::kSetGameLogicType, kEvent40, static_cast<int32_t>(state == kState3 ? 2 : 0));
+    PostEvent(msgGame::kSetGameLogicType, kEventSendNow, static_cast<int32_t>(state == kSpectator ? 2 : 0));
     g_pLiveManager->m_opponentPlayer = kNoNumber;
     SetTournamentMatch(GetLocalGamer(), kNoNumber);
 

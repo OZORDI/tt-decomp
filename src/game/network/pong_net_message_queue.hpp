@@ -23,7 +23,7 @@ struct NetTimedMessageNode {
     void Release();                              // @ 0x823CF018, returns the message and the node
 
     PongNetMessage*      m_pMessage = nullptr;   // +0x00
-    int32_t              m_unk04 = -1;           // +0x04  only ever set to -1
+    int32_t              m_reservedAfterMessage = -1;  // +0x04  only ever set to -1, purpose unknown
     NetTimedMessageNode* m_pPrevious = nullptr;  // +0x08
     NetTimedMessageNode* m_pNext = nullptr;      // +0x0C
 

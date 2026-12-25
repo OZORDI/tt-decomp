@@ -170,9 +170,9 @@ void PongNetRoundRobinCoordinator::AnnounceWinner() {
     rage_DebugLog("**** Round Robin Winner = %d %s ****", winner,
                   g_pLiveManager->IsKnownPlayer(kMatchSession, winner) ? g_pLiveManager->GetSessionGamer(kMatchSession, winner)->GetName()
                                                        : "Nobody (tie)!!!");
-    PostEvent(msgNet::kTourneyFinished, kEvent80, winner);
+    PostEvent(msgNet::kTourneyFinished, kEventToEveryone, winner);
     if (winner == GetOwnIndex()) {
-        PostEvent(msgGame::kTourneyWinner, kEvent80);
+        PostEvent(msgGame::kTourneyWinner, kEventToEveryone);
     }
 }
 
@@ -318,7 +318,7 @@ void PongNetRoundRobinCoordinator::StartPendingMatch() {
 
         StartNextMatch(!m_isNextSenderHost);
         rage_DebugLog("Sending kTourneyNextMatchReady");
-        PostEvent(msgNet::kTourneyNextMatchReady, kEvent80);
+        PostEvent(msgNet::kTourneyNextMatchReady, kEventToEveryone);
     }
     m_nextOpponent = -1;
     m_isNextSenderHost = false;
@@ -486,7 +486,7 @@ void PongNetRoundRobinCoordinator::OnForfeit(ForfeitMatchMessage& message, bool 
     if (IsMatchOver()) {
         rage_DebugLog("opponent quit -- but not signalling forfeit because match already ended");
     } else {
-        PostEvent(msgNet::kOpponentForfeit, kEvent80);
+        PostEvent(msgNet::kOpponentForfeit, kEventToEveryone);
     }
 }
 
@@ -496,7 +496,7 @@ void PongNetRoundRobinCoordinator::OnSpectatorForfeit(Gamer* gamer) {
     if (GetTournamentMatch(gamer) != GetTournamentMatch(GetLocalGamer())) {
         rage_DebugLog("player:\"%s\" quit -- but not from match we're spectating", gamer->GetName());
     } else if (!IsMatchOver()) {
-        PostEvent(msgNet::kOpponentForfeitSpectatorMode, EventTargetUnlessState8(), static_cast<int32_t>(FindGamerConnection(gamer)));
+        PostEvent(msgNet::kOpponentForfeitSpectatorMode, SendNowUnlessLoading(), static_cast<int32_t>(FindGamerConnection(gamer)));
     }
     m_pData->SetForfeited(GetGamerValue(gamer, kSpectatorIndex));
     m_pData->UpdateRanks();

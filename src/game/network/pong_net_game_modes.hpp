@@ -42,12 +42,12 @@ public:
 
     /** The sessions of the match and of the spectators. */
     struct SessionEntry {
-        // Values of m_state. The names say what sets them; the meaning is not known.
+        // Values of m_state, named after what sets them.
         enum State : int32_t {
-            kNone = 0,           // after a reset and after notification 8
+            kNone = 0,           // after a reset and after kSnLeft
             kStateSet = 1,       // SetState, and event 0x3838 for the second session
-            kNotified1Or7 = 2,
-            kNotified6 = 3,
+            kFailed = 2,         // kSnCreateFailed, kSnJoinFailed
+            kJoined = 3,         // kSnJoined
             kStarted = 4,        // StartSession
         };
 
@@ -84,7 +84,7 @@ public:
     /** Sends the changed values of a gamer to everybody. False if he is not in a session. */
     virtual bool SendGamerUpdate(const netGamerId& gamer);     // [19] @ 0x8239E6A8, body @ 0x8239F718
     virtual void OnNextMatch(NextMatchMessage& message);       // [20] @ 0x8239FAA8
-    virtual void vfn_21() {}                                   // [21]
+    virtual void OnReservedAfterNextMatch() {}                 // [21] empty, purpose unknown
     /** A player left his match. */
     virtual void OnForfeit(ForfeitMatchMessage& message, bool isMessage);   // [22] @ 0x8239FB40
     /** A spectator left. */
