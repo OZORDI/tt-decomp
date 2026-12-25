@@ -261,11 +261,6 @@ void pongCameraMgr::SetCamera(Camera camera) {
     rage_DebugLog("camera change: %s", kCameraNames[m_currentCamera]);
 }
 
-/** Entry point for the callers that do not have the class. */
-extern "C" void pongCameraMgr_CaptureFrameViewport(void* pManager) {
-    static_cast<pongCameraMgr*>(pManager)->CaptureFrameViewport();
-}
-
 /** The point that the depth of field follows. */
 static const float* GetFocusPoint(int32_t target) {
     const gdGameData* const pSlots = g_pGameData;

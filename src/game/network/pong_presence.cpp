@@ -22,8 +22,6 @@
 #include "rage/network/rl_gamer.hpp"
 #include "rage/network/rl_schema.hpp"
 
-extern uint8_t g_gamerTypeDescriptor[];                     // @ 0x825DEECC  type descriptor of Gamer
-
 namespace {
 
 /** Numbers of the texts in the game's configuration for Xbox Live. */

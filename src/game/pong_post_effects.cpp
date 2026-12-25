@@ -144,11 +144,6 @@ pongPostEffects::~pongPostEffects() {
     delete m_pShaderGroup;
 }
 
-/** For callers in C. */
-extern "C" void* pongPostEffects_Create() {
-    return new pongPostEffects;
-}
-
 /** pongPostEffects::Init @ 0x8213F5F0 | size: 0xDD0 */
 void pongPostEffects::Init() {
     m_pShaderGroup = g_pGrmShaderFactory->CreateGroup();

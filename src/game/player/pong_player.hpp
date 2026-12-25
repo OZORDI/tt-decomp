@@ -415,8 +415,6 @@ static_assert(sizeof(void*) != 4 || (offsetof(pongPlayer, m_attachmentMatrices) 
                                      && offsetof(pongPlayer, m_movedMessageAmount) == 0x19FC),
               "pongPlayer layout");
 
-// ── Global constants and singletons ──────────────────────────────────────
-extern const float g_recoveryTimerThreshold; // @ 0x8202D108
 constexpr float kClipFrameTime = 1.0f / 30.0f;  // @ 0x82079BB8
 
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────

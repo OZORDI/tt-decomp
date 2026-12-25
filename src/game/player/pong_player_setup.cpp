@@ -57,12 +57,6 @@ const char* const kLimbBoneNames[kLimbBoneCount] = {  // @ 0x825C8154
     "elbow_r", "wrist_r", "elbow_l", "wrist_l", "knee_r", "ankle_r", "knee_l", "ankle_l",
 };
 
-/** Objects the physics level updates: pointers at +0x28, count at +0x2C. */
-template <typename T>
-T* ListEntry(uint32_t array, int32_t index) {
-    return GuestPtr<T>(GuestPtr<uint32_t>(array)[index]);
-}
-
 fxBoneSpringAnim* Accessory(const pongPlayer* player, int32_t index) {
     return player->m_pAccessories[index];
 }
