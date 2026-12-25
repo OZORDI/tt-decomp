@@ -6,10 +6,11 @@
 
 #include <cstdint>
 
+#include "game/data/xml_enum_types.hpp"
 #include "xml_node_types.hpp"
 
 /** Limits for what counts as what. stats.xml holds one.  [vtable @ 0x8204C5A4], 0x24 bytes */
-struct statsThresholdData : public xmlDataNode {
+struct statsThresholdData : public rage::xmlNodeStruct {
     float m_ballSpin = 0.25f;                   // +0x10  "BallSpin", a hit with less has no spin
     int32_t m_comebackWin = 7;                  // +0x14  "ComebackWin", points behind in a game that is won
     float m_forcedFromTableCenterDist = 0.25f;  // +0x18  "ForcedFromTableCenterDist"
@@ -23,9 +24,11 @@ struct statsThresholdData : public xmlDataNode {
 };
 
 /** A line of the screen with the statistics.  [vtable @ 0x8204C3A4], 0x34 bytes */
-struct listItemData : public xmlDataNode {
+struct listItemData : public rage::xmlNodeStruct {
+    class xmlNodeStructColType;
+
     enum { kColumns = 3 };
-    /** xmlNodeStructColType */
+    /** listItemData::xmlNodeStructColType */
     enum ColType : int32_t {
         COLUMN_NORMAL = 0,
         COLUMN_HEADING = 1,
@@ -50,9 +53,10 @@ struct listItemData : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x82218340
     const char* GetTypeName() const override;       // [22] @ 0x821E0F00
 };
+XML_ENUM_FIELD_TYPE(listItemData::xmlNodeStructColType, g_colTypeFieldType, 4);  // @ 0x825CB668, vtable @ 0x8204C408
 
 /** The whole screen. list.xml holds one.  [vtable @ 0x8204C434], 0x24 bytes */
-struct listData : public xmlDataNode {
+struct listData : public rage::xmlNodeStruct {
     xmlArray<listItemData*> m_items;        // +0x10
     /* Seconds between two steps while a button is held down. */
     float m_minScrollDelay = 0.0f;          // +0x18  "MinScrollDelay"

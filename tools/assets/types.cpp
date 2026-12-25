@@ -100,8 +100,8 @@ struct ResourceClasses {
     phBoundRef* m_37;
     phMat44* m_38;
     rage::phCollider* m_39;
-    environmentClothLayout* m_50;
-    clothControllerLayout* m_51;
+    rage::environmentCloth* m_50;
+    rage::clothController* m_51;
     rage::phClothVerletInst* m_52;
     rage::phClothVerletBehavior* m_53;
     rage::phVerletCloth* m_54;
@@ -140,7 +140,7 @@ struct ResourceClasses {
     rage::mfHierarchyRAGE* m_76;
     LookAtWanderer* m_77;
     ClipPlayer* m_78;
-    rage::fragTypeLayout* m_80;
+    rage::fragType* m_80;
     rage::fragTypeChild* m_81;
     rage::fragTypeGroupLayout* m_82;
     rage::fragDrawable* m_83;
@@ -174,6 +174,8 @@ struct ResourceClasses {
     decltype(sizeof(cvCurveNurbs<VectorN<90>>)) m_95;
     decltype(sizeof(cvCurveNurbsWM<Vector2WM>)) m_96;
     decltype(sizeof(cvCurveNurbsWM<Vector3WM>)) m_97;
+    decltype(sizeof(cvCurveNurbsWM<VectorN<30>>)) m_104;
+    decltype(sizeof(cvCurveNurbsWM<VectorN<90>>)) m_105;
     decltype(sizeof(rage::atMap<const char*, pongAnimationInfo*>::Entry)) m_93;
     decltype(sizeof(rage::ResourceOwner<grbBlendShape>)) m_91;
     decltype(sizeof(rage::ResourceOwner<rage::crAnimChannel>)) m_102;

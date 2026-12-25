@@ -5,6 +5,7 @@
 
 #include "graphics/grc_texture.hpp"
 #include "platform/host_display.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/swf_internal.hpp"
 
 #include <cfloat>
@@ -403,7 +404,7 @@ float swfINSTANCE::GetWidth(float* left) {
     float maximum = -FLT_MAX;
     if (const swfRECT* const bounds = m_pObject->GetBounds()) {
         Extend(static_cast<float>(bounds->m_left) * kPixelsPerTwip,
-               static_cast<float>(bounds->m_right - bounds->m_left) * kPixelsPerTwip, &minimum, &maximum);
+               RoundedProduct(static_cast<float>(bounds->m_right - bounds->m_left), kPixelsPerTwip), &minimum, &maximum);
     }
     for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         float start;
@@ -425,7 +426,7 @@ float swfINSTANCE::GetHeight(float* top) {
     float maximum = -FLT_MAX;
     if (const swfRECT* const bounds = m_pObject->GetBounds()) {
         Extend(static_cast<float>(bounds->m_top) * kPixelsPerTwip,
-               static_cast<float>(bounds->m_bottom - bounds->m_top) * kPixelsPerTwip, &minimum, &maximum);
+               RoundedProduct(static_cast<float>(bounds->m_bottom - bounds->m_top), kPixelsPerTwip), &minimum, &maximum);
     }
     for (swfINSTANCE* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
         float start;

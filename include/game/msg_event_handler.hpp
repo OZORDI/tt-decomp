@@ -15,7 +15,7 @@
 #include "rage/rage_allocator.h"
 
 /** Base of the events. The original name is known from RTTI. */
-struct msgEvent : xmlDataNode {
+struct msgEvent : rage::xmlNodeStruct {
     char*    m_pMessageName = nullptr;  // +0x10  XML attribute
     uint16_t m_messageId = 0;           // +0x14  0 = the name is unknown
 
@@ -24,7 +24,7 @@ struct msgEvent : xmlDataNode {
 };
 
 /** Vtable @ 0x82050144, that of the message sink @ 0x820501A8. Size 0x1C. */
-class msgEventHandler : public xmlDataNode, public msgMsgSink {
+class msgEventHandler : public rage::xmlNodeStruct, public msgMsgSink {
 public:
     ~msgEventHandler() override;                        // [0]  @ 0x8225EB50
     void PostLoadChildren() override;                   // [3]  @ 0x8225ED50
