@@ -154,7 +154,9 @@ constexpr int kExitState = 2000;    // the pages of the movie end at 1000
 /** Not on iOS, where a program does not end itself. */
 void UpdateExit(swfCONTEXT& movie, int language) {
     const swfVALUE lines = GetVariable(movie, "LIST_MAIN");
-    if (movie.FindVariable("FE_EXIT_GAME") == nullptr && GetLength(lines) != 0) {
+    // The stand-in menu (tools/host/make_placeholder_files.py) has no LIST_CURRENT.
+    if (movie.FindVariable("FE_EXIT_GAME") == nullptr && GetLength(lines) != 0 &&
+        GetVariable(movie, "LIST_CURRENT").ToObject() != nullptr) {
         movie.Bind(true);
         const swfVALUE allLines = AddLine(lines, kExit[language], swfVALUE(kExitState));
         if (swfVALUE* const pVariable = movie.FindOrAddVariable("FE_EXIT_GAME")) {

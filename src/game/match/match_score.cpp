@@ -14,7 +14,6 @@
 
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
 void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
-extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
 
 namespace {
 
@@ -260,6 +259,6 @@ bool MidGame(void*, int player) {
     if (player != 0 && player != 1) {
         return false;
     }
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     return score->m_points[player] == middle && score->m_points[1 - player] < middle;
 }

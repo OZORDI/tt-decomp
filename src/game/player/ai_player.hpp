@@ -270,7 +270,6 @@ static_assert(sizeof(void*) != 4 || sizeof(aiPlayer) == 0xAB0, "aiPlayer layout"
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_catchPositions) == 0x530, "aiPlayer layout");
 static_assert(sizeof(void*) != 4 || offsetof(aiPlayer, m_strengthX) == 0x4BC, "aiPlayer layout");
 
-extern void* g_pMatchData;              // @ 0x825EAB2C  a MatchData
 extern void* g_pPlayerMgr;              // @ 0x82606430  players at +0x74, the player of each slot at +0x84
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
@@ -315,8 +314,8 @@ inline pongPlayer* GetOpponent(const pongPlayer* player) {
 }
 
 inline int32_t aiPlayer::GetLead() const {
-    const int32_t first = static_cast<const MatchData*>(g_pMatchData)->m_points[0];
-    const int32_t second = static_cast<const MatchData*>(g_pMatchData)->m_points[1];
+    const int32_t first = g_pMatchData->m_points[0];
+    const int32_t second = g_pMatchData->m_points[1];
     return m_pPlayer->m_inputSlotIdx == 1 ? second - first : first - second;
 }
 
