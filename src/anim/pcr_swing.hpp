@@ -22,7 +22,10 @@
 
 struct EmotePath;
 
-/** Where the ball is hit, XML "HitZone". The names are those of the swing sets. */
+/**
+ * Where the ball is hit, XML "HitZone". The names are those of the swing sets. The original also has a list of texts for
+ * them in the same order, "Push" to "Soft Mid" and "NumZones" for 19 (0x825C5E00), that no code reads.
+ */
 enum HitZone : int32_t {
     HIT_ZONE_PUSH = 0,
     HIT_ZONE_FOREHAND,             // 1
