@@ -69,8 +69,9 @@ struct ResourceMap {
             return;
         }
         GetCurrent()->Fixup(pointer);
+        const ResourceMap& map = *GetCurrent();
         if (pointer != nullptr) {
-            new (pointer) T(*GetCurrent());
+            new (pointer) T(map);
         }
     }
 
