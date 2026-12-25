@@ -12,8 +12,10 @@
 #include "platform/host_ball_test.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 
 #include "game/ball/pong_ball.hpp"
 #include "game/ball/pong_ball_internal.hpp"
@@ -35,6 +37,15 @@ namespace {
 
 constexpr int kFirstFrame = 120;        // of the menu, when all has settled
 constexpr float kShotElasticity = 0.9f; // what most shots get, see pong_shot_speed.cpp
+
+/** The exact numbers. A change of the last digit does not show in the lines for people. */
+template <typename Vector>
+void LogBits(const char* name, const char* what, const Vector& v) {
+    const float lanes[3] = {v.x, v.y, v.z};
+    uint32_t bits[3];
+    std::memcpy(bits, lanes, sizeof(bits));
+    std::fprintf(stderr, "[bits] %s: %s %08x %08x %08x\n", name, what, bits[0], bits[1], bits[2]);
+}
 
 const char* PartName(int32_t part) {
     return part == 0 ? "board" : part == 1 ? "net" : "other part";
@@ -106,6 +117,8 @@ void Fly(const char* name, const vec3& position, const vec3& velocity, int steps
         }
         lastFall = speed.y;
     }
+    LogBits(name, "last position", ball->Position());
+    LogBits(name, "last speed", collider->m_velocity);
     simulator->Deactivate(ball->m_levelIndex);
 }
 
@@ -150,6 +163,12 @@ void Predict(const char* name, const vec3& position, const vec3& velocity, const
                      sample.m_angularVelocity.z, sample.m_isTableBounce ? ", touches the board" : "",
                      sample.m_isNetHit ? ", touches the net" : "");
     }
+    if (ring.m_count > 0) {
+        const gdBallPredictSample& last = ring.At(ring.m_count - 1);
+        LogBits(name, "path, last position", last.m_position);
+        LogBits(name, "path, last speed", last.m_velocity);
+        LogBits(name, "path, last spin", last.m_angularVelocity);
+    }
 }
 
 }  // namespace
@@ -166,5 +185,7 @@ void hostBallTest_Update() {
     Predict("flight over the net", {0.2f, 1.0f, 1.3f, 0.0f}, {0.0f, 1.0f, -5.0f, 0.0f}, {});
     Predict("the same with topspin", {0.2f, 1.0f, 1.3f, 0.0f}, {0.0f, 1.0f, -5.0f, 0.0f}, {-100.0f, 0.0f, 0.0f, 0.0f});
     Predict("flight into the net", {0.0f, 0.83f, 0.6f, 0.0f}, {0.0f, 0.5f, -4.0f, 0.0f}, {});
+    Predict("flight with spin around all axes", {-0.3f, 1.0f, 1.3f, 0.0f}, {0.8f, 1.2f, -5.0f, 0.0f},
+            {-60.0f, 40.0f, 25.0f, 0.0f});
     std::fprintf(stderr, "[ball] end\n");
 }
