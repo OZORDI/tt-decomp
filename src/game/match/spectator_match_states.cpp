@@ -59,16 +59,16 @@ bool gmLogicSpectator::stateBase::IsNextServePending() const {
 
 // ── before the match ────────────────────────────────────────────────────────
 
-/** gmLogicSpectator::statePreInit::OnEnter @ 0x8238DAA8 | size: 0x48 */
-void gmLogicSpectator::statePreInit::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePreInit::onEnterState @ 0x8238DAA8 | size: 0x48 */
+void gmLogicSpectator::statePreInit::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_pLogic->SetNextState(kInit);
     s_isLet = false;
 }
 
-/** gmLogicSpectator::stateInit::OnEnter @ 0x8238DB18 | size: 0xCC */
-void gmLogicSpectator::stateInit::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateInit::onEnterState @ 0x8238DB18 | size: 0xCC */
+void gmLogicSpectator::stateInit::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_pLogic->AttachClient();
     if (!m_pLogic->IsConnected()) {
         rage_DebugLog("MRB- Spectator match dead on arrival? Host cxn is invalid. Quitting match.");
@@ -78,8 +78,8 @@ void gmLogicSpectator::stateInit::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSpectator::stateInit::OnUpdate @ 0x8238DBE8 | size: 0xDC */
-void gmLogicSpectator::stateInit::OnUpdate() {
+/** gmLogicSpectator::stateInit::onUpdate @ 0x8238DBE8 | size: 0xDC */
+void gmLogicSpectator::stateInit::onUpdate() {
     if (m_pLogic->m_forfeit != kNoForfeit) {
         SendUpdateScoreCard();
         m_pLogic->AskAboutPeer(m_pLogic->m_forfeitWinner);
@@ -88,9 +88,9 @@ void gmLogicSpectator::stateInit::OnUpdate() {
     }
 }
 
-/** gmLogicSpectator::statePreMatch::OnEnter @ 0x8238DCC8 | size: 0xD0 */
-void gmLogicSpectator::statePreMatch::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePreMatch::onEnterState @ 0x8238DCC8 | size: 0xD0 */
+void gmLogicSpectator::statePreMatch::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     g_pGameData->m_bPauseAllowed = false;
     Send(msgGame::kEnterPreMatch, kEventSendNow);
     Send(msgNet::kResetMatchTimer, kEventSendNow, 0);
@@ -105,9 +105,9 @@ void gmLogicSpectator::statePreMatch::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSpectator::statePreGame::OnEnter @ 0x8238DDD8 | size: 0x180 */
-void gmLogicSpectator::statePreGame::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePreGame::onEnterState @ 0x8238DDD8 | size: 0x180 */
+void gmLogicSpectator::statePreGame::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     g_pGameData->m_bPauseAllowed = true;
     Send(msgGame::kEnterSpectatorMode, kEventSendNow);
     if (previousState == kPreGameSync) {
@@ -150,9 +150,9 @@ void gmLogicSpectator::statePreGameSync::Request() {
     GetClient()->RequestMatchData();
 }
 
-/** gmLogicSpectator::statePreGameSync::OnEnter @ 0x8238DF90 | size: 0x188 */
-void gmLogicSpectator::statePreGameSync::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePreGameSync::onEnterState @ 0x8238DF90 | size: 0x188 */
+void gmLogicSpectator::statePreGameSync::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_isStatusShown = false;
     m_wasPauseAllowed = g_pGameData->m_bPauseAllowed;
     g_pGameData->m_bPauseAllowed = false;
@@ -162,8 +162,8 @@ void gmLogicSpectator::statePreGameSync::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSpectator::statePreGameSync::OnUpdate @ 0x8238E258 | size: 0x29C */
-void gmLogicSpectator::statePreGameSync::OnUpdate() {
+/** gmLogicSpectator::statePreGameSync::onUpdate @ 0x8238E258 | size: 0x29C */
+void gmLogicSpectator::statePreGameSync::onUpdate() {
     if (!m_pLogic->IsConnected()) {
         rage_DebugLog("MRB- Spectator match ended during sync state. Host cxn is invalid. Quitting match.");
         m_pLogic->Quit();
@@ -186,9 +186,9 @@ void gmLogicSpectator::statePreGameSync::OnUpdate() {
     }
 }
 
-/** gmLogicSpectator::statePreGameSync::OnExit @ 0x8238E118 | size: 0x13C */
-void gmLogicSpectator::statePreGameSync::OnExit(int nextState) {
-    stateBase::OnExit(nextState);
+/** gmLogicSpectator::statePreGameSync::onExitState @ 0x8238E118 | size: 0x13C */
+void gmLogicSpectator::statePreGameSync::onExitState(int nextState) {
+    stateBase::onExitState(nextState);
     statePreGameSync::Abort();
     g_pGameData->m_bPauseAllowed = m_wasPauseAllowed;
 }
@@ -207,11 +207,11 @@ void gmLogicSpectator::statePreGameSync::Abort() {
 
 // ── the serve ───────────────────────────────────────────────────────────────
 
-/** gmLogicSpectator::statePreServe::OnEnter @ 0x8238E628 | size: 0x1B4 */
-void gmLogicSpectator::statePreServe::OnEnter(int previousState) {
+/** gmLogicSpectator::statePreServe::onEnterState @ 0x8238E628 | size: 0x1B4 */
+void gmLogicSpectator::statePreServe::onEnterState(int previousState) {
     constexpr int32_t kWithPlaces = 2;
 
-    stateBase::OnEnter(previousState);
+    stateBase::onEnterState(previousState);
     ++GetScore()->m_servesThisGame;
     g_pGameData->m_bPauseAllowed = true;
     Send(msgGame::kEnterPrePreServe, kEventSendNow);
@@ -256,9 +256,9 @@ void gmLogicSpectator::statePreServe::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSpectator::stateServeToss::OnEnter @ 0x8238E870 | size: 0x74 */
-void gmLogicSpectator::stateServeToss::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateServeToss::onEnterState @ 0x8238E870 | size: 0x74 */
+void gmLogicSpectator::stateServeToss::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
     if (GetReplay()->m_state != gdReplayMgr::kRecording) {
         rage_DebugLog("Replay manager still isn't recording when entering gmLogicSpectator::stateServeToss");
@@ -279,9 +279,9 @@ void gmLogicSpectator::stateServeToss::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSpectator::stateServeHit::OnEnter @ 0x8238EA90 | size: 0x58 */
-void gmLogicSpectator::stateServeHit::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateServeHit::onEnterState @ 0x8238EA90 | size: 0x58 */
+void gmLogicSpectator::stateServeHit::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_pLogic->CountHit();
     TrackRollSound(true);
 }
@@ -309,9 +309,9 @@ void gmLogicSpectator::stateServeBounce::OnMessage(const pongMessage* message) {
 
 // ── the rally ───────────────────────────────────────────────────────────────
 
-/** gmLogicSpectator::stateAwaitReturnHit::OnEnter @ 0x8238EDB0 | size: 0x50 */
-void gmLogicSpectator::stateAwaitReturnHit::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateAwaitReturnHit::onEnterState @ 0x8238EDB0 | size: 0x50 */
+void gmLogicSpectator::stateAwaitReturnHit::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     GetScore()->m_hitter = OtherPlayer(GetScore()->m_hitter);
     Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
 }
@@ -324,9 +324,9 @@ void gmLogicSpectator::stateAwaitReturnHit::OnMessage(const pongMessage* message
     }
 }
 
-/** gmLogicSpectator::stateReturnHit::OnEnter @ 0x8238EEC0 | size: 0x40 */
-void gmLogicSpectator::stateReturnHit::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateReturnHit::onEnterState @ 0x8238EEC0 | size: 0x40 */
+void gmLogicSpectator::stateReturnHit::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_hasHitNet = false;
     m_pLogic->CountHit();
 }
@@ -359,9 +359,9 @@ void gmLogicSpectator::stateReturnHit::OnMessage(const pongMessage* message) {
 
 // ── the point ───────────────────────────────────────────────────────────────
 
-/** gmLogicSpectator::stateScoring::OnEnter @ 0x8238F150 | size: 0x40 */
-void gmLogicSpectator::stateScoring::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateScoring::onEnterState @ 0x8238F150 | size: 0x40 */
+void gmLogicSpectator::stateScoring::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_pLogic->AwardPoint();
     m_pLogic->SetNextState(kPostPoint);
 }
@@ -375,9 +375,9 @@ bool gmLogicSpectator::statePostPoint::IsOver() {
     return IsNextServePending();
 }
 
-/** gmLogicSpectator::statePostPoint::OnEnter @ 0x8238F1C0 | size: 0x160 */
-void gmLogicSpectator::statePostPoint::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePostPoint::onEnterState @ 0x8238F1C0 | size: 0x160 */
+void gmLogicSpectator::statePostPoint::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_startTime = GetMainClock()->GetTime();
     Send(msgGame::kEnterPostPoint, kEventSendNowToEveryone);
     EnableLightEffects();
@@ -393,16 +393,16 @@ void gmLogicSpectator::statePostPoint::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSpectator::statePostPoint::OnUpdate @ 0x8238F388 | size: 0xD4 */
-void gmLogicSpectator::statePostPoint::OnUpdate() {
+/** gmLogicSpectator::statePostPoint::onUpdate @ 0x8238F388 | size: 0xD4 */
+void gmLogicSpectator::statePostPoint::onUpdate() {
     if ((GetClient() != nullptr && IsOver()) ||
         GetMainClock()->GetTime() - m_startTime > s_postPointDelay) {
         Finish(true);
     }
 }
 
-/** gmLogicSpectator::statePostPoint::OnExit @ 0x8238F320 | size: 0x64 */
-void gmLogicSpectator::statePostPoint::OnExit(int /*nextState*/) {
+/** gmLogicSpectator::statePostPoint::onExitState @ 0x8238F320 | size: 0x64 */
+void gmLogicSpectator::statePostPoint::onExitState(int /*nextState*/) {
     if (m_pLogic->m_isSwipeWanted) {
         Swipe();
     }
@@ -450,9 +450,9 @@ void gmLogicSpectator::statePostPointCS::LeaveIfDone() {
     }
 }
 
-/** gmLogicSpectator::statePostPointCS::OnEnter @ 0x8238FB68 | size: 0x1EC */
-void gmLogicSpectator::statePostPointCS::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePostPointCS::onEnterState @ 0x8238FB68 | size: 0x1EC */
+void gmLogicSpectator::statePostPointCS::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     if (GetClient() != nullptr) {
         g_canSkipCutScenes = false;
     }
@@ -486,8 +486,8 @@ void gmLogicSpectator::statePostPointCS::OnEnter(int previousState) {
     LeaveIfDone();
 }
 
-/** gmLogicSpectator::statePostPointCS::OnUpdate @ 0x8238FD60 | size: 0x14C */
-void gmLogicSpectator::statePostPointCS::OnUpdate() {
+/** gmLogicSpectator::statePostPointCS::onUpdate @ 0x8238FD60 | size: 0x14C */
+void gmLogicSpectator::statePostPointCS::onUpdate() {
     if (!IsMatchRunning()) {
         rage_DebugLog("MRB- host cxn was reset or someone dropped. Forcing exit from  gmLogicSpectator::statePostPointCS()");
         m_isSceneOver = true;
@@ -531,9 +531,9 @@ void gmLogicSpectator::statePostPointCS::Leave() {
 
 // ── stateReplay ─────────────────────────────────────────────────────────────
 
-/** gmLogicSpectator::stateReplay::OnEnter @ 0x8238F5F0 | size: 0x2D0 */
-void gmLogicSpectator::stateReplay::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateReplay::onEnterState @ 0x8238F5F0 | size: 0x2D0 */
+void gmLogicSpectator::stateReplay::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     bool isShown;
     if (GetClient() != nullptr && IsPending<SkipReplayMessage>()) {
         GetClient()->RemovePendingSkipReplay();
@@ -566,8 +566,8 @@ void gmLogicSpectator::stateReplay::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSpectator::stateReplay::OnUpdate @ 0x8238F948 | size: 0xD4 */
-void gmLogicSpectator::stateReplay::OnUpdate() {
+/** gmLogicSpectator::stateReplay::onUpdate @ 0x8238F948 | size: 0xD4 */
+void gmLogicSpectator::stateReplay::onUpdate() {
     bool isOver = false;
     if (GetClient() != nullptr) {
         if (IsPending<SkipReplayMessage>()) {
@@ -584,9 +584,9 @@ void gmLogicSpectator::stateReplay::OnUpdate() {
     }
 }
 
-/** gmLogicSpectator::stateReplay::OnExit @ 0x8238F8C0 | size: 0x84 */
-void gmLogicSpectator::stateReplay::OnExit(int nextState) {
-    stateBase::OnExit(nextState);
+/** gmLogicSpectator::stateReplay::onExitState @ 0x8238F8C0 | size: 0x84 */
+void gmLogicSpectator::stateReplay::onExitState(int nextState) {
+    stateBase::onExitState(nextState);
     if (m_isReplaying && nextState == kPreServe) {
         CrossFade();
     }
@@ -626,9 +626,9 @@ void gmLogicSpectator::statePostGame::FollowPlayers() {
     }
 }
 
-/** gmLogicSpectator::statePostGame::OnEnter @ 0x8238FFD0 | size: 0x108 */
-void gmLogicSpectator::statePostGame::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::statePostGame::onEnterState @ 0x8238FFD0 | size: 0x108 */
+void gmLogicSpectator::statePostGame::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     Send(msgUI::kPostGameUIBegin, kEventSendNow);
     if (!g_pCutScenePlayer->m_isPlaying) {
         Send(msgCS::kPlayCSPostGameUI, kEventSendNow);
@@ -636,8 +636,8 @@ void gmLogicSpectator::statePostGame::OnEnter(int previousState) {
     FollowPlayers();
 }
 
-/** gmLogicSpectator::statePostGame::OnUpdate @ 0x823900D8 | size: 0xC4 */
-void gmLogicSpectator::statePostGame::OnUpdate() {
+/** gmLogicSpectator::statePostGame::onUpdate @ 0x823900D8 | size: 0xC4 */
+void gmLogicSpectator::statePostGame::onUpdate() {
     FollowPlayers();
 }
 
@@ -656,11 +656,11 @@ void gmLogicSpectator::statePostGame::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSpectator::stateMatchEnded::OnEnter @ 0x82390280 | size: 0xF8 */
-void gmLogicSpectator::stateMatchEnded::OnEnter(int previousState) {
+/** gmLogicSpectator::stateMatchEnded::onEnterState @ 0x82390280 | size: 0xF8 */
+void gmLogicSpectator::stateMatchEnded::onEnterState(int previousState) {
     constexpr int32_t kQuitOnline = 4;
 
-    stateBase::OnEnter(previousState);
+    stateBase::onEnterState(previousState);
     Send(msgGame::kEnterPostMatch, kEventSendNow);
     Send(msgNet::kLockMatchTimer, kEventSendNow);
     g_pGameData->m_quitReason = kQuitOnline;
@@ -679,9 +679,9 @@ void gmLogicSpectator::stateMatchEnded::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSpectator::stateMatchEnded::OnExit @ 0x82390378 | size: 0x50 */
-void gmLogicSpectator::stateMatchEnded::OnExit(int nextState) {
-    stateBase::OnExit(nextState);
+/** gmLogicSpectator::stateMatchEnded::onExitState @ 0x82390378 | size: 0x50 */
+void gmLogicSpectator::stateMatchEnded::onExitState(int nextState) {
+    stateBase::onExitState(nextState);
     Send(msgCS::kEndCurCutScene, kEventSendNow, 1);
     Send(msgGame::kExitPostMatch, kEventSendNow);
 }
@@ -693,9 +693,9 @@ void gmLogicSpectator::stateMatchEnded::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSpectator::stateQuit::OnEnter @ 0x82390458 | size: 0xB4 */
-void gmLogicSpectator::stateQuit::OnEnter(int previousState) {
-    stateBase::OnEnter(previousState);
+/** gmLogicSpectator::stateQuit::onEnterState @ 0x82390458 | size: 0xB4 */
+void gmLogicSpectator::stateQuit::onEnterState(int previousState) {
+    stateBase::onEnterState(previousState);
     m_time = 0.0f;
     m_isDone = false;
     Send(msgNet::kLockMatchTimer, kEventSendNow);
@@ -708,8 +708,8 @@ void gmLogicSpectator::stateQuit::OnEnter(int previousState) {
     UnlockHits();
 }
 
-/** gmLogicSpectator::stateQuit::OnUpdate @ 0x82390510 | size: 0x74 */
-void gmLogicSpectator::stateQuit::OnUpdate() {
+/** gmLogicSpectator::stateQuit::onUpdate @ 0x82390510 | size: 0x74 */
+void gmLogicSpectator::stateQuit::onUpdate() {
     constexpr float kDuration = 1.0f;
 
     m_time += GetMainClock()->m_frameLength;

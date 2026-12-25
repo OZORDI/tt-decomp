@@ -290,7 +290,7 @@ D3DVertexDeclaration* D3DDevice_CreateVertexDeclaration(const D3DVERTEXELEMENT9*
     auto* const pDeclaration =
         static_cast<D3DVertexDeclaration*>(XMemAlloc(sizeof(D3DVertexDeclaration) + elementsSize, kD3DMemory));
     if (pDeclaration != nullptr) {
-        pDeclaration->m_unk00 = count;
+        pDeclaration->m_elementCount = count;
         pDeclaration->m_refCount = 1;
         std::memcpy(pDeclaration + 1, pElements, elementsSize);
     }
