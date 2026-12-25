@@ -290,13 +290,13 @@ void gdUnlockMgr::Unlock(int controller, int group, const char* name, int dialog
 }
 
 /** gdUnlockMgr::UnlockGroup @ 0x821EFA98 | size: 0x60 */
-void gdUnlockMgr::UnlockGroup(int controller, int group, int dialogId) {
+void gdUnlockMgr::UnlockGroup(int controller, int group) {
     const gdUnlockGroupData& data = *m_data.m_groups[group];
     for (int i = 0; i < data.m_itemCount; ++i) {
         gdUnlockItemData::State& state = data.m_ppItems[i]->m_states[controller];
         if (state.m_bLocked) {
             state.m_bLocked = false;
-            state.m_dialogId = dialogId;
+            state.m_dialogId = kAchievementDialogId;
         }
     }
 }
@@ -624,19 +624,19 @@ void gdUnlockMgr::OnAchievementsLoaded(int controller) {
         const char* character = nullptr;
         switch (id) {
             case ACHIEVEMENT_ALL_CHARACTERS:
-                UnlockGroup(controller, UNLOCK_GROUP_CHARACTERS, kAchievementDialogId);
+                UnlockGroup(controller, UNLOCK_GROUP_CHARACTERS);
                 break;
             case ACHIEVEMENT_ALL_LEVELS:
-                UnlockGroup(controller, UNLOCK_GROUP_LEVELS, kAchievementDialogId);
+                UnlockGroup(controller, UNLOCK_GROUP_LEVELS);
                 break;
             case ACHIEVEMENT_ALL_OUTFITS:
-                UnlockGroup(controller, UNLOCK_GROUP_OUTFITS, kAchievementDialogId);
+                UnlockGroup(controller, UNLOCK_GROUP_OUTFITS);
                 break;
             case ACHIEVEMENT_ALL_VIEWER:
-                UnlockGroup(controller, UNLOCK_GROUP_VIEWER, kAchievementDialogId);
+                UnlockGroup(controller, UNLOCK_GROUP_VIEWER);
                 break;
             case ACHIEVEMENT_ALL_GAME_MODES:
-                UnlockGroup(controller, UNLOCK_GROUP_GAME_MODES, kAchievementDialogId);
+                UnlockGroup(controller, UNLOCK_GROUP_GAME_MODES);
                 break;
             case ACHIEVEMENT_AUSTRIA:
                 character = "char_austria";
