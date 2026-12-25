@@ -12,8 +12,8 @@
 #include "game/match/pong_message_ids.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/time_manager.hpp"
 
-extern float g_frameTimer[];                // @ 0x825CAEB8  [2]: length of a frame in seconds
 
 namespace {
 
@@ -43,7 +43,7 @@ void cutScenePlayer::Update() {
         return;
     }
     if (m_isPlaying) {
-        m_pScene->Update(g_frameTimer[2]);
+        m_pScene->Update(g_timeManager.m_frameTime);
         if (m_pScene->IsFinished()) {
             m_isPlaying = false;
             StartTransition(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);

@@ -17,6 +17,7 @@
 #include "rage/at_pool.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/match_timing.hpp"
+#include "rage/time_manager.hpp"
 
 #include <new>
 #if !defined(__PPC__)
@@ -38,7 +39,6 @@ extern uint8_t      g_unk8260656C;          // @ 0x8260656C
 extern void*        g_phContactGroupsPtr;   // @ 0x825F5BD4
 extern void*        g_pHudOverlay;          // @ 0x825EBAA0  the current cameraViewport
 sysParam g_optionRealTime("realTime");  // @ 0x825CBA20
-extern float        g_frameTimer[];         // @ 0x825CAEB8  frame clock
 extern float        g_phNearlyStillDistance;  // @ 0x825C48E0
 extern int32_t      g_screenWidth;          // @ 0x825C9014
 extern int32_t      g_screenHeight;         // @ 0x825C9018
@@ -85,32 +85,11 @@ float GetDisplayRefreshRate() {
     return videoMode.m_refreshRate;
 }
 
-/** The frame clock at 0x825CAEB8. */
-struct FrameClock {
-    float    m_unk00[2];
-    float    m_frameTime;        // +0x08
-    float    m_frameRate;        // +0x0C
-    float    m_unk10[2];
-    float    m_fixedFrameRate;   // +0x18  a frame rate
-    float    m_fixedFrameTime;   // +0x1C  a frame time
-    float    m_unk20[3];
-    uint32_t m_isFixed;          // +0x2C  the frame time does not follow the real time
-    uint8_t  m_unk30;
-    uint8_t  m_unk31;            // +0x31
-    uint8_t  m_pad32[2];
-    uint32_t m_fixedStepCount;   // +0x34  0 for real time
-};
-PH_CHECK_OFFSET(FrameClock, m_fixedStepCount, 0x34);
-
-FrameClock& Clock() {
-    return *reinterpret_cast<FrameClock*>(g_frameTimer);
-}
-
 /** Every frame lasts equally long. */
 void SetFixedFrameRate(float framesPerSecond) {
-    FrameClock& clock = Clock();
+    rage::sysTimeManager& clock = g_timeManager;
     clock.m_fixedFrameRate = framesPerSecond;
-    clock.m_isFixed = 1;
+    clock.m_wasFasterThanFixed = 1;
     clock.m_fixedStepCount = 1;
     const float frameTime = 1.0f / framesPerSecond;
     clock.m_fixedFrameTime = frameTime;
@@ -140,7 +119,7 @@ bool IsInLevel(const phDemoObject* object) {
 /** phDemoWorld::InitPhysics (game_E308) @ 0x8227E308 | size: 0x58 — what all worlds share */
 void phDemoWorld::InitPhysics() {
     rage::phArchetypeMgr::Create();
-    Clock().m_unk31 = 1;
+    g_timeManager.m_unk31 = 1;
     g_unk8260656C = 1;
     g_physicsSystem = nullptr;
     phOctree_AllocateSearch();
@@ -262,9 +241,9 @@ void phDemoWorld::MakeCurrent() {
 
     if (g_optionRealTime.IsSet()) {
         const float refreshRate = GetDisplayRefreshRate();
-        Clock().m_fixedFrameRate = 60.0f;
-        Clock().m_fixedStepCount = 0;
-        Clock().m_fixedFrameTime = refreshRate != 0.0f ? 1.0f / refreshRate : 0.0f;
+        g_timeManager.m_fixedFrameRate = 60.0f;
+        g_timeManager.m_fixedStepCount = 0;
+        g_timeManager.m_fixedFrameTime = refreshRate != 0.0f ? 1.0f / refreshRate : 0.0f;
         g_pongMatchTiming->m_unk38 = 0;
     } else {
         SetFixedFrameRate(m_frameRate);
@@ -403,14 +382,14 @@ void phDemoWorld::Update() {
         Simulate();
     }
     if (m_usesCamera) {
-        Camera()->Update(Clock().m_frameTime);
+        Camera()->Update(g_timeManager.m_frameTime);
     }
 }
 
 /** phDemoWorld::Simulate (phDemoWorld_vfn_5) @ 0x8227F378 | size: 0x144 | slot 5 */
 void phDemoWorld::Simulate() {
-    const bool isDone = Simulator()->Update(Clock().m_frameTime);
-    rage::phSimulator_UpdateInstances(Simulator(), Clock().m_frameTime);
+    const bool isDone = Simulator()->Update(g_timeManager.m_frameTime);
+    rage::phSimulator_UpdateInstances(Simulator(), g_timeManager.m_frameTime);
     if (!isDone) {
         ForEachObject<phUpdateObject>(m_updateObjectCount, m_pUpdateObjects, [](phUpdateObject* object) {
             if (IsInLevel(object)) {

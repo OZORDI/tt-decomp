@@ -14,7 +14,6 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 
-extern float g_frameTimer[];        // @ 0x825CAEB8  frame timer; [2] is the step in seconds, with time warp
 extern void* g_pAudioManager;       // @ 0x82606410  the sound manager
 
 extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
@@ -73,7 +72,7 @@ charViewCS::charViewCS() {
 }
 
 float charViewCS::GetTimeStep() const {
-    return m_isTimeWarpIgnored ? g_timeManager.m_realFrameTime : g_frameTimer[2];
+    return m_isTimeWarpIgnored ? g_timeManager.m_realFrameTime : g_timeManager.m_frameTime;
 }
 
 /** 0 at the smallest distance, 1 at the largest. */

@@ -19,10 +19,10 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "rage/time_manager.hpp"
 
 #include <string.h>
 
-extern "C" float g_frameTimer[];             // @ 0x825CAEB8  frame timer; [3] is the number of frames in a second
 
 extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
@@ -427,7 +427,7 @@ void fragInst::SetLinksFromPose() {
     if (m_pCacheEntry == 0) {
         return;
     }
-    const float framesPerSecond = g_frameTimer[3];
+    const float framesPerSecond = g_timeManager.m_frameRate;
     fragState& state = phGuestPtr<fragCacheEntry>(m_pCacheEntry)->m_state;
     bool isDone[32] = {};
     const fragTypeLayout* type = rage::GetType(this);
