@@ -412,8 +412,8 @@ void pongSaveFile::StartChooseToSave() {
 void pongSaveFile::StartLoad() {
     memset(s_buffer, 0, sizeof(s_buffer));
     if (!m_isSilent) {
-        g_pShellContext->ShowStatus(m_currentSlot, hudShell::ANIM_FILEIO, m_currentSlot == SLOT_SETTINGS ? "stxt_shell_loading_settings"
-                                                                                     : "stxt_shell_loading");
+        g_pShellContext->ShowStatus(m_currentSlot, hudShell::ANIM_FILEIO,
+                                    m_currentSlot == SLOT_SETTINGS ? "stxt_shell_loading_settings" : "stxt_shell_loading");
     }
     SetFileWithName();
     SetBuffer(kBufferSize);
@@ -430,8 +430,8 @@ void pongSaveFile::StartSave(bool isKnown, bool canOverwrite) {
         return;
     }
     if (!m_isSilent) {
-        g_pShellContext->ShowStatus(m_currentSlot, hudShell::ANIM_FILEIO, m_currentSlot == SLOT_SETTINGS ? "stxt_shell_saving_settings"
-                                                                                     : "stxt_shell_saving");
+        g_pShellContext->ShowStatus(m_currentSlot, hudShell::ANIM_FILEIO,
+                                    m_currentSlot == SLOT_SETTINGS ? "stxt_shell_saving_settings" : "stxt_shell_saving");
     }
     SetFileWithName();
     SetBuffer(size);

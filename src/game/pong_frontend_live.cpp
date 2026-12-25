@@ -398,7 +398,8 @@ void pongFrontendLive::AskToSignIn() {
 /** pongFrontendLive::OnSignInAnswered @ 0x822FE1E0 | size: 0x60 */
 void pongFrontendLive::OnSignInAnswered() {
     int32_t error;
-    if (g_pDialogManager->m_answer == RESULT_YES && !pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
+    if (g_pDialogManager->m_answer == RESULT_YES &&
+        !pongLiveManager_CheckOnline(g_pLiveManager->m_pOnlineCheck, &error)) {
         g_pLiveManager->ShowSignIn();
     }
 }
