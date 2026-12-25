@@ -27,7 +27,7 @@ public:
     explicit phSpringAninmatedAttachment(const ResourceMap& map);
 
     void Reset() override;                            // [1] @ 0x82382548
-    bool vfn_2() override { return true; }            // [2] shared
+    bool GetReservedAfterReset() override { return true; }  // [2] shared
     void Update(float timeStep) override;             // [5] @ 0x82421B98
     bool AcceptsImpacts(phImpactList*, phInstBehavior*) override { return false; }    // [6] shared
     bool CanActivate() const override { return false; }  // [7] shared

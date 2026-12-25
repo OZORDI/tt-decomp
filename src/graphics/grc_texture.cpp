@@ -82,17 +82,17 @@ const char* grcTextureReferenceBase::GetName() const {
     return m_pName;
 }
 
-/** grcTextureReferenceBase::vfn_5 @ 0x8215D8A0 | size: 0x44 */
-void grcTextureReferenceBase::vfn_5() {
+/** grcTextureReferenceBase::OnReservedAfterName @ 0x8215D8A0 | size: 0x44 */
+void grcTextureReferenceBase::OnReservedAfterName() {
     if (grcTexture* pTexture = GetReference()) {
-        pTexture->vfn_5();
+        pTexture->OnReservedAfterName();
     }
 }
 
-/** grcTextureReferenceBase::vfn_6 @ 0x8215D8E8 | size: 0x58 */
-int grcTextureReferenceBase::vfn_6() const {
+/** grcTextureReferenceBase::GetReservedAfterName @ 0x8215D8E8 | size: 0x58 */
+int grcTextureReferenceBase::GetReservedAfterName() const {
     const grcTexture* pTexture = GetReference();
-    return pTexture != nullptr ? pTexture->vfn_6() : 0;
+    return pTexture != nullptr ? pTexture->GetReservedAfterName() : 0;
 }
 
 /** grcTextureReferenceBase::Bind @ 0x8215D6B0 | size: 0x6C */

@@ -62,7 +62,7 @@ struct XmlTree {
     virtual xmlNode* LoadInto(xmlNode* parent, const char* name);   // [5]  @ 0x821A84A8
     virtual void InsertLast(xmlNode* parent, xmlNode* node);        // [6]  @ 0x821A8450
     virtual void InsertAfter(xmlNode* sibling, xmlNode* node);      // [7]  @ 0x821A83E0
-    virtual void vfn_8() {}                                         // [8]
+    virtual void OnReservedAfterInsertAfter() {}                    // [8] no caller found, purpose unknown
     virtual XmlNodeType* FindNodeType(const char* name);            // [9]  @ 0x821A8268
     virtual xmlNode* CreateNode(xmlNode* parent, const char* name); // [10] @ 0x821A8360
     virtual const char* GetNodeName(xmlNode* node);                 // [11] @ 0x821A8570
