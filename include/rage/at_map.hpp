@@ -145,18 +145,8 @@ public:
     }
 
     /** Does not look for an entry with the same key. The new one is found first. */
-    template <class Name> Entry* Insert(const Name& key, const Value& value) {
-        if (m_bucketCount == 0) {
-            AllocateBuckets();
-        }
-        ++m_count;
-        if (m_count == m_bucketCount) {
-            Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
-        }
-        Entry*& bucket = m_buckets[KeyTraits::Hash(key) % m_bucketCount];
-        bucket = new Entry(key, value, bucket);
-        return bucket;
-    }
+    template <class Name> Entry* Insert(const Name& key, const Value& value) { return Add<const Name&>(key, value); }
+    Entry* Insert(const char* key, const Value& value) { return Add<const char*>(key, value); }
 
     /** Deletes the first entry with this key, but not what a pointer as the value refers to. False if there is none. */
     template <class Name> bool Remove(const Name& key) {
@@ -229,6 +219,19 @@ public:
     }
 
 private:
+    template <class Name> Entry* Add(Name key, const Value& value) {
+        if (m_bucketCount == 0) {
+            AllocateBuckets();
+        }
+        ++m_count;
+        if (m_count == m_bucketCount) {
+            Rehash(atHashMap_ChooseBucketCount(m_bucketCount));
+        }
+        Entry*& bucket = m_buckets[KeyTraits::Hash(key) % m_bucketCount];
+        bucket = new Entry(key, value, bucket);
+        return bucket;
+    }
+
     Entry** m_buckets = nullptr;    // +0x00
     uint16_t m_bucketCount = 0;     // +0x04
     uint16_t m_count = 0;           // +0x06
