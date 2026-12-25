@@ -31,7 +31,7 @@ void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      // @ 0
 int DrawDebugText(int x, int y, const char* text, uint32_t color);  // @ 0x8227DEC0
 
 /** SafeAcos @ 0x8227DD20 | size: 0x78 */
-static float SafeAcos(float x) {
+float SafeAcos(float x) {
     if (x > -1.0f) {
         return x < 1.0f ? std::acos(x) : 0.0f;
     }
