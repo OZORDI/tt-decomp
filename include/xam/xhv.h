@@ -40,18 +40,24 @@ public:
                                                uint32_t modeCount) = 0;                     // [5]
     virtual int32_t StopRemoteProcessingModes(uint64_t xuid, const XHV_PROCESSING_MODE* modes,
                                               uint32_t modeCount) = 0;                      // [6]
+    /** @ 0x8256DFD0  one atomic store at +0x52C of the engine */
     virtual int32_t SetMaxDecodePackets(uint32_t packetCount) = 0;                          // [7]
     virtual int32_t RegisterLocalTalker(uint32_t userIndex) = 0;                            // [8]
     virtual int32_t UnregisterLocalTalker(uint32_t userIndex) = 0;                          // [9]
     virtual int32_t RegisterRemoteTalker(uint64_t xuid, const void* effects, const void* pairEffects,
                                          const void* outputEffects) = 0;                    // [10]
     virtual int32_t UnregisterRemoteTalker(uint64_t xuid) = 0;                              // [11]
+    /** Those that are registered. @ 0x8256EC98 */
     virtual int32_t GetRemoteTalkers(uint32_t* count, uint64_t* xuids) = 0;                 // [12]
+    /** @ 0x8256E138  the word at +0xC0 of the local talker */
     virtual int32_t IsHeadsetPresent(uint32_t userIndex) = 0;                               // [13]
     virtual int32_t IsLocalTalking(uint32_t userIndex) = 0;                                 // [14]
     virtual int32_t IsRemoteTalking(uint64_t xuid) = 0;                                     // [15]
-    virtual int32_t vfn_16() = 0;
-    virtual int32_t vfn_17() = 0;
+    /** Null: the voice of the talker itself. @ 0x8256EDB0 */
+    virtual int32_t SetRemoteTalkerOutputVoice(uint64_t xuid, void* voice) = 0;             // [16]
+    /** voice: 0 for the one at +0x44 of the talker, else that at +0x4C. @ 0x8256EE18 */
+    virtual int32_t SetRemoteTalkerEffectParam(uint64_t xuid, int32_t voice, uint8_t effect, uint8_t param,
+                                               uint8_t type, const void* value) = 0;        // [17]
     /** A bit for each user who has said something. */
     virtual uint32_t GetDataReadyFlags() = 0;                                               // [18]
     virtual int32_t GetLocalChatData(uint32_t userIndex, void* data, uint32_t* size,

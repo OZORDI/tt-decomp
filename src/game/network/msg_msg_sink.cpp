@@ -53,9 +53,3 @@ void D3DDevice_GetDisplayMode(void* device, uint32_t /*unused*/, uint32_t* mode)
 void D3DIndexBuffer_Unlock(void* resource) {
     D3D_UnlockResource(resource, FieldAt<uint32_t>(resource, 0x0C), 0);
 }
-
-/** msgMsgSink_DA10_p46 @ 0x8256DA10 | size: 0x10 */
-void msgMsgSink_DA10_p46(void* holder) {
-    void* object = reinterpret_cast<void*>(static_cast<uintptr_t>(FieldAt<uint32_t>(holder, 0)));
-    FieldAt<uint32_t>(object, 0x444) = 0;
-}

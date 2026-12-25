@@ -96,17 +96,20 @@ void LocomotionStateMf::Start(const float* world) {
     PlaceMover(world ? world : m_owner->m_matrix);
 }
 
-/** LocomotionStateMf::ClearClips @ 0x820E15D8 | size: 0xE8 [vtable slot 2]. The original keeps the clips and the pointers. */
+/**
+ * LocomotionStateMf::ClearClips @ 0x820E15D8 | size: 0xE8 [vtable slot 2]
+ *
+ * Called once, by the destructor: the pointers keep their values.
+ */
 void LocomotionStateMf::ClearClips() {
     m_blendFrom = nullptr;
     delete m_curve;
-    m_curve = nullptr;
     delete m_clips;
-    m_clips = nullptr;
     delete m_playback;
-    m_playback = nullptr;
+    if (m_weights != nullptr) {
+        m_weights->clear();
+    }
     delete m_weights;
-    m_weights = nullptr;
     m_limits.Reset();
 }
 

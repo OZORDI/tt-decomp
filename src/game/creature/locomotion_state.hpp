@@ -129,6 +129,9 @@ struct LocomotionStateAnim : LocomotionState {
         int32_t   m_stanceIndex = 0;  // +0x08
         float     m_weight = 1.0f;    // +0x0C
 
+        ClipChoice() = default;
+        ~ClipChoice() {}  // the original stores the count in front of an array, as for a type with a destructor
+
         /** Reads weight, stance, speed and clip name. @ 0x820E0190 */
         bool Load(const LocomotionState* state, rage::fiAsciiTokenizer* tokenizer);
     };
@@ -194,6 +197,7 @@ struct LocomotionClips {
     LocomotionClips() = default;
     /** For an object that was loaded as a resource. @ 0x82232F18 */
     explicit LocomotionClips(const rage::ResourceMap& map);
+    ~LocomotionClips() { m_clips.clear(); }
 
     /** Makes room for more clips, unless there would be too many. Expanded inline. */
     void Add(int count);
