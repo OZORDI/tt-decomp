@@ -26,8 +26,6 @@
 
 using namespace pongGuest;
 
-struct atSingleton;
-
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570  a gmBallNode
 extern uint8_t  g_categoryUsed[2][14];         // @ 0x825EAB48
 extern void*    g_pPostPointMgr;               // @ 0x8271A2FC

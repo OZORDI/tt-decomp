@@ -374,8 +374,8 @@ void pongFrontendLive::ShowFailure() {
     }
     request.m_type = kErrorDialogType;
     request.m_callback.m_function = reinterpret_cast<void*>(&pongFrontendLive::OnFailureAnswered);
-    request.m_callback.m_object = this;
-    request.m_callback.m_kind = netCallback::kWithEvent;
+    request.m_callback.m_argument = this;
+    request.m_callback.m_kind = netCallback::kWithArgumentAndEvent;
     request.m_controller = g_pInputDataMgr->m_activeIndex;
     request.m_pausesGame = true;
     g_pDialogManager->Add(request, true, nullptr);

@@ -135,11 +135,23 @@ int fxBallSpinData::GetDirection(const vec3* angularVelocity, const vec3* veloci
     return m_hasFixedDirection ? m_fixedDirection : direction;
 }
 
-/** fxBallSpinData::fxBallSpinData @ 0x823882D8 | size: 0x130 (was cmOperatorCtor_82D8_wrh) */
-fxBallSpinData::fxBallSpinData()
-    : m_axisSpin(0), m_radius(0.05f), m_minTopspin(0.0f), m_hasFixedDirection(0), m_fixedDirection(kSpinTop),
-      m_maxAngVel(15.707964f), m_arcCount(1), m_lineSpread(0.01f), m_primaryAngle(1.5707964f), m_radMin(0.2f),
-      m_radMax(0.2f), m_spawnRate(0.1f), m_lifeTime(0.5f), m_lineCount(3), m_secondaryAngle(6.2831855f) {
+/** fxBallSpinLineData::fxBallSpinLineData @ 0x823882D8 | size: 0x130 (was cmOperatorCtor_82D8_wrh) */
+fxBallSpinLineData::fxBallSpinLineData() {
+    m_axisSpin          = 0;
+    m_radius            = 0.05f;
+    m_minTopspin        = 0.0f;
+    m_hasFixedDirection = 0;
+    m_fixedDirection    = kSpinTop;
+    m_maxAngVel         = 15.707964f;
+    m_arcCount          = 1;
+    m_lineSpread        = 0.01f;
+    m_primaryAngle      = 1.5707964f;
+    m_radMin            = 0.2f;
+    m_radMax            = 0.2f;
+    m_spawnRate         = 0.1f;
+    m_lifeTime          = 0.5f;
+    m_lineCount         = 3;
+    m_secondaryAngle    = 6.2831855f;
     for (float (&color)[4] : m_colors) {
         color[0] = 0.0f;
         color[1] = 0.5f;
@@ -398,8 +410,7 @@ void fxBallSpinTex::Render(int bucket) {
             const vec3 point = PointOn(matrix[3], matrix[1], radius);
             const float size = __builtin_fmaf(static_cast<float>(i) * (1.0f / 30.0f), kPointGrowth, kPointSize);
             uint32_t packedColor;
-            util_PackColorRGBA(&packedColor, color);
-            grcSprite_Draw(0, 0.0f, point.x, point.y, point.z, size, size, packedColor);
+            grcSprite_Draw(0, 0.0f, point.x, point.y, point.z, size, size, *util_PackColorRGBA(&packedColor, color));
             Turn(matrix, matrix[2], stepAngle);
         }
         grcEnd();
@@ -427,8 +438,7 @@ void fxBallSpinTex::DrawArc(const phMat44* matrix, const vec3* axis, const float
             pointColor[3] *= 0.0f;
         const float size = __builtin_fmaf(1.0f - std::fabs(place), kPointGrowth, kPointSize);
         uint32_t packedColor;
-        util_PackColorRGBA(&packedColor, pointColor);
-        grcSprite_Draw(0, 0.0f, point.x, point.y, point.z, size, size, packedColor);
+        grcSprite_Draw(0, 0.0f, point.x, point.y, point.z, size, size, *util_PackColorRGBA(&packedColor, pointColor));
     }
     grcEnd();
 }

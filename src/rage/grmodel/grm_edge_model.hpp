@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiStreamBuf.h"
 
@@ -13,7 +14,7 @@ namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
 
 /** Edges and the triangles that they separate, in packets of limited size. [vtable @ 0x8206A070] 60 bytes. */
-class grmEdgeModel {
+class grmEdgeModel : public rage::datBase {
 public:
     static constexpr int kMaxPackets = 256;
     /** Of edges, of triangles and of vertices. */
@@ -57,7 +58,8 @@ public:
      *  characters. @ 0x82375F40 */
     static grmEdgeModel* Create(fiStreamBuf* pStream, const char* pName);
 
-    /** Reads the edges and divides them into packets. @ 0x823764A0 */
+    /** Reads the edges and divides them into packets. The alternate allocator of the thread is selected
+     *  afterwards. @ 0x823764A0 */
     void Load(rage::fiAsciiTokenizer& tokenizer);
 
     bool    m_bIsOptimized;    // +0x04  from the file

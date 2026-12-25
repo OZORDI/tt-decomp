@@ -47,6 +47,9 @@ static cameraMatrix44 To44(const rage::cmMatrix34& matrix) {
     return result;
 }
 
+/** cameraViewport::cameraViewport @ 0x82226AE8 | size: 0x3D8 (was hudFlashBase_6AE8_wrh) */
+cameraViewport::cameraViewport(const cameraViewport& other) = default;
+
 cameraViewport::~cameraViewport() {
     if (g_pHudOverlay == this) {
         g_pHudOverlay = nullptr;

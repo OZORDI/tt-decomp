@@ -255,6 +255,7 @@ void pongBallHitData::TurnAlongShot(vec3* spin) const {
     const float strength = m_ballPos.z > 0.0f ? -spin->x : spin->x;
     spin->x = wayZ * strength;
     spin->z = -wayX * strength;
+    spin->_pad = 0.0f;
 }
 
 /** pongBallHitData::SetSpin @ 0x821D6360 | size: 0x84 (was pongPlayer_6360_g) */
