@@ -67,7 +67,11 @@ mfMotionClip::mfMotionClip(const ResourceMap& map)
       m_clouds(RestoreVector(m_clouds, map)),
       m_unk80(RestoreVector(m_unk80, map)) {}
 
-/** mfMotionClip::~mfMotionClip @ 0x822DF238 | size: 0xC0 (erasing m_clouds: 0x822DF500, 0x822DF558) */
+/**
+ * mfMotionClip::~mfMotionClip @ 0x822DF238 | size: 0xC0, deleting destructor @ 0x822DF2F8
+ *
+ * Erasing m_clouds: 0x822DF500, 0x822DF558.
+ */
 mfMotionClip::~mfMotionClip() = default;
 
 // ── mfMotionClipRAGE ────────────────────────────────────────────────────────
