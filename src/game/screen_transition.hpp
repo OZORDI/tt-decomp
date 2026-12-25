@@ -105,6 +105,8 @@ public:
         TRANSITION_COUNT = 4,
     };
 
+    ~pongScrnTransitionMgr();       // expanded inline in the original
+
     static void Create();           // @ 0x822BF9B0
     void Init();                    // @ 0x82378E18
 

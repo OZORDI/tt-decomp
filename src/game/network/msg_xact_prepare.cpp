@@ -47,13 +47,6 @@ constexpr uint32_t kEventFromReferenceStart = 0x40000000;
 constexpr uint16_t kVariableAttackTime  = 1;
 constexpr uint16_t kVariableReleaseTime = 2;
 
-template <typename T>
-T ReadUnaligned(const void* data) {
-    T value;
-    std::memcpy(&value, data, sizeof(value));
-    return value;
-}
-
 void InitListNode(ListNode& node, uint32_t vtable) {
     node.m_pNext = &node;
     node.m_pPrev = &node;
@@ -151,7 +144,7 @@ uint32_t Sound::GetRpcOffset(uint8_t index) {
     if ((m_pData->m_flags & kSoundHasEffectRpc) != 0) {
         skipped = CallSlot<const uint8_t*>(this, kSlotSoundGetRpcTable)[2] * 4 + 1;
     }
-    return ReadUnaligned<uint32_t>(table + index * 4 + skipped + 3);
+    return ReadBigEndian<uint32_t>(table + index * 4 + skipped + 3);
 }
 
 /** Sound::GetTrackRpcOffset @ 0x824548C8 | size: 0x98 */
@@ -163,7 +156,7 @@ uint32_t Sound::GetTrackRpcOffset(uint8_t trackIndex, uint8_t index) {
     for (uint8_t i = 0; i < trackIndex; ++i) {
         list += *list * 4 + 1;
     }
-    return ReadUnaligned<uint32_t>(list + index * 4 + 1);
+    return ReadBigEndian<uint32_t>(list + index * 4 + 1);
 }
 
 /**
@@ -225,7 +218,7 @@ bool Track::HasReleaseVolumeRpc() {
     for (uint8_t i = 0; i < count; ++i) {
         const uint16_t* data = m_pRpcInstances[i].m_pData;
         if (*data == kVariableReleaseTime &&
-            ReadUnaligned<uint16_t>(reinterpret_cast<const uint8_t*>(data) + 3) == 0) {
+            ReadBigEndian<uint16_t>(reinterpret_cast<const uint8_t*>(data) + 3) == 0) {
             return true;
         }
     }
@@ -279,7 +272,7 @@ PlayEvent* PlayEvent::Construct(Engine* engine, Wave* wave, EventData* data, Sch
     ConstructBase(engine, wave, data, reference, false);
     m_link.m_vtable = kVtablePlayEvent;
     m_notifyOnLoop = 0;
-    m_loopCount = ReadUnaligned<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
+    m_loopCount = ReadBigEndian<uint8_t>(reinterpret_cast<const uint8_t*>(m_pData.Get()) + 0x0A);
     m_reservedAfterLoopCount = reservedAfterLoopCount;
     m_pWaveInstance = nullptr;
     m_startTick = 0;
@@ -482,7 +475,7 @@ Result Track::CreateWave(uint32_t eventOffset, GuestPtr<Wave>* result, int32_t s
 void Track::LoadNextWave(const NextWaveEvent* event) {
     uint32_t eventOffset = 0xFFFFFFFF;
     if (event->m_hasEventOffset != 0) {
-        eventOffset = ReadUnaligned<uint32_t>(reinterpret_cast<const uint8_t*>(event->m_pData.Get()) + 0x29);
+        eventOffset = ReadBigEndian<uint32_t>(reinterpret_cast<const uint8_t*>(event->m_pData.Get()) + 0x29);
     }
     GuestPtr<Wave> wave = {};
     if (CreateWave(eventOffset, &wave, 0) >= 0) {
