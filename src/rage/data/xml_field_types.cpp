@@ -232,7 +232,7 @@ struct ArrayField {
     uint16_t m_count;       // +0x04
     uint16_t m_capacity;    // +0x06
 
-    /** Gets the memory. The count and the old elements are left alone. @ 0x821DC490 for signed char | size: 0x64 */
+    /** ArrayField<signed char>::Allocate @ 0x821DC490 | size: 0x64. The count and the old elements are left alone. */
     void Allocate(uint16_t capacity) {
         m_pElements = static_cast<T*>(rage_Alloc(capacity * sizeof(T)));
         m_capacity = capacity;
