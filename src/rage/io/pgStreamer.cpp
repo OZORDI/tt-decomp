@@ -3,6 +3,7 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
+#include "rage/debug_log.h"
 #include "rage/pgStreamer.hpp"
 
 #include <cstring>
@@ -15,8 +16,6 @@
 #include "rage/sys_param.hpp"
 #include "rage/sys_thread.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);             // @ 0x8240E6D0
 
 sysParam g_synchronousOption("synchronous");    // @ 0x825CA074
 
@@ -127,7 +126,7 @@ void ProcessRequest(pgStreamerRequest* request) {
     const uint32_t kPieceSize = 0x20000;
 
     if ((request->m_buffer & kCancelled) != 0) {
-        rage_DebugLog("pgStreamer - Found canceled request, will leave current disc");
+        rage_DebugLog("pgStreamer - Found canceled request, will leave current request after 1 iteration!");
     }
     auto* out = reinterpret_cast<uint8_t*>(request->m_buffer & ~static_cast<uintptr_t>(3));
     GetFileIndex(&request->m_file);

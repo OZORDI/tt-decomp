@@ -43,8 +43,8 @@ struct pongShadowCaster {
     rage::cmMatrix34 m_camera;               // +0x10  position of the light; it looks along -z
     cameraMatrix44   m_composite;            // +0x50  view * projection
     rage::cmVec4     m_color;                // +0x90  w = intensity
-    rage::cmVec4     m_unkA0;                // +0xA0
-    rage::cmVec4     m_unkB0;                // +0xB0
+    rage::cmVec4     m_reservedAfterColor;   // +0xA0  only cleared, purpose unknown
+    rage::cmVec4     m_reservedBeforeNearClip;  // +0xB0  only cleared, purpose unknown
     float            m_nearClip;             // +0xC0
     float            m_farClip;              // +0xC4
     float            m_fieldOfView;          // +0xC8  vertical, degrees
@@ -108,20 +108,20 @@ public:
     pongShadowBounds  m_accumulated[kBoundsCount];    // +0x220  the same for all lights
     grcRenderTarget*  m_pTable;              // +0x3D0
     grcRenderTarget*  m_pFloor;              // +0x3D4
-    grcRenderTarget*  m_pUnk3D8;             // +0x3D8
-    grcRenderTarget*  m_pUnk3DC;             // +0x3DC
+    grcRenderTarget*  m_pReservedAfterFloor;  // +0x3D8  never created
+    grcRenderTarget*  m_pReservedBeforeSelfShadow;  // +0x3DC  never created and not initialised
     grcRenderTarget*  m_pSelfShadow[kRowCount][kLightCount];    // +0x3E0
-    uint32_t          m_unk400;              // +0x400
+    uint32_t          m_reservedBeforeTextureVar;  // +0x400  purpose unknown
     FXLHANDLE         m_textureVar;          // +0x404
     FXLHANDLE         m_depthVar;            // +0x408
     FXLHANDLE         m_depth2Var;           // +0x40C
     FXLHANDLE         m_depthLinearVar;      // +0x410
     FXLHANDLE         m_depth2LinearVar;     // +0x414
-    uint32_t          m_unk418;              // +0x418
+    uint32_t          m_reservedAfterDepthVars;  // +0x418  purpose unknown
     FXLHANDLE         m_miscVar;             // +0x41C  z = depth bias, w = height of the plane, negative
     FXLHANDLE         m_colorVar;            // +0x420
     FXLHANDLE         m_compositeVar;        // +0x424
-    uint32_t          m_unk428;              // +0x428
+    uint32_t          m_reservedAfterCompositeVar;  // +0x428  purpose unknown
     FXLHANDLE         m_poissonVar;          // +0x42C
     FXLHANDLE         m_intensityScaleVar;   // +0x430
     float             m_playerAlpha[kPlayerCount];    // +0x434  used while g_pShell shows its own level
@@ -129,7 +129,7 @@ public:
     bool              m_bLeavesFloor;        // +0x442  a shadow ends outside of the inner part of the floor
     int32_t           m_selfShadowCount;     // +0x444  number of players that can be seen
     int32_t           m_nearestPlayer;       // +0x448  -1 = none
-    uint8_t           m_unk44C[0x14];
+    uint8_t           m_reservedAfterNearestPlayer[0x14];
     gmBallNode*       m_pBall;               // +0x460
 
     /** Gives the parameters of a set of casters to the shaders. @ 0x82147228 */

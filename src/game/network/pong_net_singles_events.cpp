@@ -14,9 +14,9 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_rally.hpp"
 #include "game/network/pong_net_singles_client.hpp"
+#include "rage/debug_log.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern float   g_postPointDelay;       // @ 0x825C9A18  seconds that the state after a point takes
 extern float   g_pointEndTimeLeft;     // @ 0x825C9A1C  of the match, when the point ended; -1 without a limit
 extern float   g_replayRequestTime;    // @ 0x825C9A20  match time of the last replay request

@@ -18,8 +18,7 @@
 #include "game/network/pong_net_messages_session.hpp"
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_remote_player.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
+#include "rage/debug_log.h"
 
 int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 

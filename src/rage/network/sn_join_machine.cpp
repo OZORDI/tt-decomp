@@ -2,11 +2,10 @@
  * sn_join_machine.cpp — part of the state machine of a session that adds a gamer
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/sn_join_machine.hpp"
 
 #include "rage/network/sn_session.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

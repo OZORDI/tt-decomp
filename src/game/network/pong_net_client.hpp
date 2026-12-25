@@ -162,7 +162,7 @@ public:
     virtual void ResetMatchTime();                             // [18] @ 0x8239B080
     virtual void OnMatchTimeSyncRequest(rage::netBitBuffer& buffer, int connection);       // [19] @ 0x8239B0D0
     virtual void OnMatchTimeSyncRequestEx(rage::netBitBuffer& buffer, int connection);     // [20] @ 0x8239B1F0
-    virtual void OnReservedAfterTimeSync() {}                  // [21] empty, purpose unknown
+    virtual void OnReservedAfterSyncRequest() {}               // [21] no caller found, purpose unknown
 
     /**
      * Connects the client with the running match and gives it a state. NetStateSync

@@ -6,10 +6,10 @@
 
 #include <cstddef>
 
+#include "rage/debug_log.h"
 #include "rage/pgStreamer.hpp"
 #include "rage/rage_string.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);                       // @ 0x8240E6D0, empty in this build
 extern "C" void Crt_SetLastError(int32_t error);                              // @ 0x8242C318
 
 namespace rage {

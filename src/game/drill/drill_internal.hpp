@@ -51,7 +51,7 @@ inline const netPlayerHitRecord& LastHit(int playerIndex) {
 inline uint32_t LastShotKind() {
     return LastHit(0).m_hit.m_swingType;
 }
-/** True if the hit was a focus shot. The focus shot drill needs one. */
+/** Whether it was a focus shot. */
 inline bool IsFocusHit(const netPlayerHitRecord& record) {
     return record.m_isFocusShot != 0;
 }

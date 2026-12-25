@@ -23,6 +23,7 @@
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/save/mc_memcard.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/game_loop_types.h"
@@ -35,7 +36,6 @@ extern gameLoop* g_pShell;                  // @ 0x825EAB30
 mcMemcardControl* g_pMemcardControl = nullptr;                                        // @ 0x8271A7C0
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);                                          // @ 0x8240E6D0, empty in this build
 int32_t MultiByteToWideChar(uint32_t codePage, uint32_t flags, const char* text, int length, char16_t* out,
                             int outLength);                                           // @ 0x82566FA8
 }
@@ -144,7 +144,7 @@ bool pongSaveFile::HasWork() const {
     return false;
 }
 
-/** pongSaveFile::AddGameData @ 0x822BC440 | size: 0x150 (was atSingleton_C440_g) */
+/** pongSaveFile::AddGameData @ 0x822BC440 | size: 0x150 */
 void pongSaveFile::AddGameData() {
     gdOptionsValues::RegisterStructure();
     gdProfileOptionsValues::RegisterStructure();

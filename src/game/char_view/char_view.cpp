@@ -32,7 +32,6 @@
 #include "rage/time_manager.hpp"
 #include "rage/sys_param.hpp"
 
-extern float g_frameTimer[];            // @ 0x825CAEB8  frame timer; [2] is the step in seconds
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
 extern int g_charViewScreenVersion;     // @ 0x82606534  "CharViewScreen" in versions.xml
@@ -251,7 +250,7 @@ void pongCharViewContext::OnUpdate() {
 
     FinishViewChange();
 
-    const float timeStep = g_frameTimer[2];
+    const float timeStep = g_timeManager.m_frameTime;
     rage::phSimulator_Current()->Update(timeStep);
     rage::phSimulator_UpdateInstances(rage::phSimulator_Current(), timeStep);
 }

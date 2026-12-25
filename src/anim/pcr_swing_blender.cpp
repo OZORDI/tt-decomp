@@ -17,9 +17,8 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0  debug output, empty in this build
 
 using namespace pongGuest;
 
@@ -59,16 +58,16 @@ bool HasContact(const SwingPlan* plan) {
 }
 
 vec3 Negate(const vec3& v) {
-    return { 0.0f - v.x, 0.0f - v.y, 0.0f - v.z, 0.0f - v._pad };
+    return { 0.0f - v.x, 0.0f - v.y, 0.0f - v.z, 0.0f - v.w };
 }
 vec3 Add(const vec3& a, const vec3& b) {
-    return { a.x + b.x, a.y + b.y, a.z + b.z, a._pad + b._pad };
+    return { a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w };
 }
 vec3 Subtract(const vec3& a, const vec3& b) {
-    return { a.x - b.x, a.y - b.y, a.z - b.z, a._pad - b._pad };
+    return { a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w };
 }
 vec3 Scale(const vec3& v, float factor) {
-    return { v.x * factor, v.y * factor, v.z * factor, v._pad * factor };
+    return { v.x * factor, v.y * factor, v.z * factor, v.w * factor };
 }
 bool IsZero(const vec3& v) {
     return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f;
@@ -83,7 +82,7 @@ vec3 Transform(const vec3& local, const vec3* axes, const vec3& origin) {
     return { axes[0].x * local.x + (axes[2].x * local.z + axes[1].x * local.y) + origin.x,
              axes[0].y * local.x + (axes[2].y * local.z + axes[1].y * local.y) + origin.y,
              axes[0].z * local.x + (axes[2].z * local.z + axes[1].z * local.y) + origin.z,
-             local._pad };
+             local.w };
 }
 
 }  // namespace
@@ -147,7 +146,7 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
  * A miss or a broken-off swing never reaches the end: its last pose is held.
  */
 void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
-    m_unk8D = 0;
+    m_reservedAfterAnticipation = 0;
     if (plan->m_clips.CountClips() <= 0) {
         m_phase = 1.0f;
         return;

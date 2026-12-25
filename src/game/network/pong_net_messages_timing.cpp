@@ -5,16 +5,13 @@
 #include "game/network/pong_net_messages_timing.hpp"
 
 #include "game/network/pong_net_game_access.hpp"
-
-extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-extern float g_frameTimer[];                  // @ 0x825CAEB8 — [2] = 1/60, [3] = 60
-}
+#include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
 namespace {
 
 float FrameRate() {
-    return g_frameTimer[3];
+    return g_timeManager.m_frameRate;
 }
 
 } // namespace

@@ -15,8 +15,6 @@ FXLHANDLE g_ambientFalloffVar;                               // @ 0x82606398
 
 namespace {
 
-constexpr int32_t kLoopStateWithoutLevel = 8;    // of g_pShell
-
 void LookupVars() {
     static const char* const kSideNames[kSideCount] = {
         "ambXPos", "ambXNeg", "ambYPos", "ambYNeg", "ambZPos", "ambZNeg",
@@ -29,10 +27,10 @@ void LookupVars() {
 
 }  // namespace
 
-/** pongLevel_SetAmbientCube @ 0x820FFF78 | size: 0x6C4 (was game_FF78) */
+/** pongLevel_SetAmbientCube @ 0x820FFF78 | size: 0x6C4 */
 void pongLevel_SetAmbientCube(int group) {
     const gdLevelData* level = nullptr;
-    if (static_cast<const pongShell*>(g_pShell)->m_currentState != kLoopStateWithoutLevel) {
+    if (static_cast<const pongShell*>(g_pShell)->m_currentState != GAME_STATE_LOADING) {
         level = pongGetCurrentLevel();
     }
     if (g_ambientSideVars[0] == 0) {

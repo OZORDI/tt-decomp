@@ -4,10 +4,10 @@
  */
 #include "rage_cm_reporter.hpp"
 
+#include "rage/debug_log.h"
+
 #include <cmath>
 #include <cstdlib>
-
-extern "C" void rage_DebugLog(const char* format, ...);         // debug text, compiled out
 
 namespace rage {
 

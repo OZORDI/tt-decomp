@@ -20,7 +20,7 @@
 
 extern sysParam PARAM_cpuskin;    // @ 0x825C9F64
 
-/** pongCreature::UpdateMesh @ 0x820C5E68 | size: 0x14C (was game_5E68) */
+/** pongCreature::UpdateMesh @ 0x820C5E68 | size: 0x14C */
 void pongCreature::UpdateMesh() {
     if (!m_instance->m_isVisible) {
         return;
@@ -55,7 +55,7 @@ void pongCreature::UpdateMesh() {
 }
 
 /**
- * pongCreature::DrawDepth @ 0x820C6180 | size: 0x1D4 (was pongShadowMap_6180)
+ * pongCreature::DrawDepth @ 0x820C6180 | size: 0x1D4
  *
  * Only the solid parts that are not skinned.
  */

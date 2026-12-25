@@ -7,7 +7,7 @@
 #include "physics/ph_bound_layout.hpp"
 
 /**
- * gdBallPredictManager_ResetPrediction @ 0x821D3860 | size: 0x84 (was game_3860)
+ * gdBallPredictManager_ResetPrediction @ 0x821D3860 | size: 0x84
  *
  * Clears the corrected path of the ball. Its callback for samples that are due becomes the empty function, with this
  * object as the argument.

@@ -18,13 +18,13 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "rage/network/rl_gamer.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/xapi.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 sysParam g_optionAlwaysWriteStats("alwayswritestats");  // @ 0x825D0FC8
 }
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
@@ -717,7 +717,7 @@ void PongNetRoundRobinCoordinator::WriteQuitterStats(int player) {
     LogTotals(*gamer);
     const uint32_t yearPercentage = GetYearWinPercentage(*gamer, false);
     const uint32_t weekPercentage = GetWeekWinPercentage(*gamer, false);
-    rage_DebugLog("WriteStats - (%s) New WinPctYr=%d WinPctWk=%d", gamer->GetName(), yearPercentage, weekPercentage);
+    rage_DebugLog("WriteStats - New WinPctYr=%d WinPctWk=%d", yearPercentage, weekPercentage);
 
     yearLosses.Set(TournamentResult::kQuit, yearPercentage);
     yearQuits.Set(TournamentResult::kQuit, yearPercentage);
@@ -738,8 +738,9 @@ void PongNetRoundRobinCoordinator::WriteRelativeScores() {
         Gamer* gamer = g_pLiveManager->GetSessionGamer(kMatchSession, i);
         const int32_t score = m_pData->m_playerCount - m_pData->FindPlayer(i)->m_rank - 1;
         if (HasPlayerLeft(i)) {
-            // The original prints the name of the missing gamer, too.
-            rage_DebugLog("[Skipped Quitter!] Relative score for (peerIndex=%d) is %d", i, score);
+            const netCachedPlayer* const player = g_pLiveManager->FindCachedPlayer(i);
+            rage_DebugLog("[Skipped Quitter!] Relative score for %s (peerIndex=%d) is %d",
+                          player != nullptr ? player->m_name : "", i, score);
         } else {
             WriteRelativeScore(writers[i], gamer, score, i);
         }

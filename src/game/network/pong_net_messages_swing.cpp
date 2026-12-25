@@ -27,7 +27,7 @@ extern float g_lastBallHitTime;               // @ 0x82606574 — base of the ti
 }
 
 // The swing plan. Its own code is in the player and animation areas.
-bool SwingPlan_CanHitBall(void* plan);                                    // @ 0x820D6AA0 (was pongPlayer_IsLocoStateReady)
+bool SwingPlan_CanHitBall(void* plan);                                    // @ 0x820D6AA0
 
 void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from);    // @ 0x821D6D90
 
@@ -58,7 +58,7 @@ pongnet::netBallHitRecord* FindHitRecord(int16_t updateCount) {
 } // namespace
 
 /**
- * pongBlender::GetSelectedSolverIndex @ 0x820CE380 | size: 0x6C (was pongPlayerState_GetSelectedSlot)
+ * pongBlender::GetSelectedSolverIndex @ 0x820CE380 | size: 0x6C
  *
  * Index of the chosen solver of a blender, -1 if it is none of its five. With several equal ones
  * the first one counts.

@@ -25,16 +25,15 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/screen_transition.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_tiling.hpp"
 #include "hud_internal.hpp"
 #include "movies.hpp"
 #include "rage/io_pad.hpp"
+#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);    // @ 0x820C0B40
-extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
-extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 

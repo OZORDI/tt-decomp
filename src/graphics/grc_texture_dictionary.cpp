@@ -6,8 +6,7 @@
  */
 
 #include "grc_texture_xenon.hpp"
-
-extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
+#include "rage/rage_allocator.h"
 
 namespace rage {
 uint32_t cmHashName(const char* pName, uint32_t seed);  // @ 0x82165388

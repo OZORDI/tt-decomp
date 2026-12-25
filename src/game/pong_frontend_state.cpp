@@ -141,7 +141,7 @@ void pongFrontendState::onEnterState(int previousState) {
 
     default:
         rage_DebugLog("entered frontend state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 }
@@ -181,7 +181,7 @@ void pongFrontendState::onExitState(int nextState) {
 
     default:
         rage_DebugLog("exiting frontend state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         break;
     }
 }

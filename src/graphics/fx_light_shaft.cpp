@@ -10,11 +10,10 @@
 #include "game/data/gd_level_data.hpp"
 #include "game/data/xml_tree.hpp"
 #include "graphics/fx_light_shaft_tune.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 #if defined(__powerpc__)
 static_assert(offsetof(fxLightShaftMgr, m_pShaders) == 0x14, "wrong fxLightShaftMgr layout");
@@ -29,19 +28,19 @@ fxLightShaftMgr::~fxLightShaftMgr() {
     m_shaftCount = 0;
     delete m_pShader;
     delete m_pShaders;
-    if (m_pUnk74 != nullptr) {
-        m_pUnk74->Release();
+    if (m_pReservedTexture != nullptr) {
+        m_pReservedTexture->Release();
     }
-    if (m_pUnk78 != nullptr) {
-        m_pUnk78->Release();
+    if (m_pSecondReservedTexture != nullptr) {
+        m_pSecondReservedTexture->Release();
     }
 }
 
 /** fxLightShaftMgr::Init @ 0x82379C20 | size: 0x2D0 */
 void fxLightShaftMgr::Init() {
-    m_pUnk74 = nullptr;
+    m_pReservedTexture = nullptr;
     m_bEnabled = true;
-    m_pUnk78 = nullptr;
+    m_pSecondReservedTexture = nullptr;
     m_pShaders = g_pGrmShaderFactory->CreateGroup();
     m_pShader = g_pGrmShaderFactory->Create("pong_lightshaft", 0, nullptr);
     m_pShader->Load("pong_lightshaft", 0, nullptr, 0);

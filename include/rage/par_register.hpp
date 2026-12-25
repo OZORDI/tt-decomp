@@ -21,7 +21,7 @@ constexpr parMemberSimpleData parSimpleMember(const char* name, parMemberType ty
 }
 
 /** Meaning not known. Set for all structures and arrays that are described in the program. */
-constexpr uint16_t PAR_MEMBER_UNKNOWN_40 = 0x40;
+constexpr uint16_t PAR_MEMBER_RESERVED_FLAG = 0x40;
 
 /** Characters in the instance itself. */
 constexpr parMemberStringData parStringMember(const char* name, uint32_t size) {
@@ -30,7 +30,7 @@ constexpr parMemberStringData parStringMember(const char* name, uint32_t size) {
 
 /** A structure in the instance itself, or with the flag for it a pointer to one. Its name is set later. */
 constexpr parMemberStructData parStructMember(const char* name, int flags = 0) {
-    return {{name, 0, static_cast<uint16_t>(PAR_MEMBER_IS_STATIC | PAR_MEMBER_UNKNOWN_40 | flags),
+    return {{name, 0, static_cast<uint16_t>(PAR_MEMBER_IS_STATIC | PAR_MEMBER_RESERVED_FLAG | flags),
              PAR_MEMBER_STRUCT, 0},
             nullptr, nullptr, nullptr, nullptr, nullptr};
 }
@@ -43,7 +43,7 @@ template <class T> void parResizeArray(void* array, uint32_t count) {
 /** An atArray. */
 template <class T>
 parMemberArrayData parArrayMember(const char* name, parMemberData* element, int flags = 0) {
-    return {{name, 0, static_cast<uint16_t>(PAR_MEMBER_IS_STATIC | PAR_MEMBER_UNKNOWN_40 | flags),
+    return {{name, 0, static_cast<uint16_t>(PAR_MEMBER_IS_STATIC | PAR_MEMBER_RESERVED_FLAG | flags),
              PAR_MEMBER_ARRAY, PAR_ARRAY_AT_ARRAY},
             sizeof(T), 0, element, &parResizeArray<T>};
 }
@@ -51,7 +51,7 @@ parMemberArrayData parArrayMember(const char* name, parMemberData* element, int 
 /** An array of `count` elements in the instance itself. */
 template <class T>
 constexpr parMemberArrayData parFixedArrayMember(const char* name, uint32_t count, parMemberData* element) {
-    return {{name, 0, PAR_MEMBER_IS_STATIC | PAR_MEMBER_UNKNOWN_40, PAR_MEMBER_ARRAY, PAR_ARRAY_FIXED_OFFSET},
+    return {{name, 0, PAR_MEMBER_IS_STATIC | PAR_MEMBER_RESERVED_FLAG, PAR_MEMBER_ARRAY, PAR_ARRAY_FIXED_OFFSET},
             sizeof(T), count, element, {}};
 }
 

@@ -2,11 +2,10 @@
  * sn_session_manager.cpp — the sessions of the game and the gamers of other consoles
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "rage/debug_log.h"
 #include "rage/network/sn_session_manager.hpp"
 
 #include <new>
-
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace rage {
 

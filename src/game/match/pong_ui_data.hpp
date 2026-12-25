@@ -83,7 +83,7 @@ struct creditsSettings : public xmlDataNode {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C2C0
     void RegisterFields() override;                 // [21] @ 0x8240C308
-    const char* GetTypeName() const override;       // [22] @ 0x8231F408 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8231F408
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -95,7 +95,7 @@ struct frontendData : public xmlDataNode {
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240BBF0
     void RegisterFields() override;                 // [21] @ 0x8240BC38
-    const char* GetTypeName() const override;       // [22] @ 0x8231F408 (shared) (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x8231F408 (shared)
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -105,8 +105,8 @@ struct dialogData : public xmlDataNode {
     int32_t m_id;                   // +0x10  "ID", valid 1..209
     int32_t m_lineCount;            // +0x14  "Lines", valid from 1
 
-    void PostLoadProperties() override;             // [2]  @ 0x8240AF20 (was OnFieldsLoaded)
+    void PostLoadProperties() override;             // [2]  @ 0x8240AF20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240AE68
     void RegisterFields() override;                 // [21] @ 0x8240AEB0
-    const char* GetTypeName() const override;       // [22] @ 0x822EC760 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x822EC760
 };

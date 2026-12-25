@@ -23,10 +23,10 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "game/network/pong_net_tuning.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_notify.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 

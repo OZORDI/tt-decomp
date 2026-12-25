@@ -15,7 +15,7 @@
 
 extern MatchScore* g_pMatchData;                // @ 0x825EAB2C
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 int RoundToInt(float value);                    // @ 0x8210CB88
 
 int32_t g_rallyCount = 0;                       // @ 0x82606490  hits of the rally so far

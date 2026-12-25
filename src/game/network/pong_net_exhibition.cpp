@@ -19,11 +19,9 @@
 #include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
+#include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
-
 
 using rage::netBitBuffer;
 
@@ -393,7 +391,8 @@ void PongNetExhibitionCoordinator::WriteStats() {
                                  ? g_pLiveManager->GetSessionGamer(kMatchSession, player)
                                  : nullptr;
         if (gamer != nullptr) {
-            rage_DebugLog("WriteStats - writing %s stats for (%s)", hasWon ? "winner" : "loser", gamer->GetName());
+            rage_DebugLog(hasWon ? "WriteStats - writing winner stats for (%s)" : "WriteStats - writing loser stats for (%s)",
+                          gamer->GetName());
             WriteResult(gamer, hasWon);
         }
     };

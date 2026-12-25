@@ -357,7 +357,7 @@ bool SwingPlan::IsBetterThan(const SwingPlan* other) const {
 
 /** SwingBallPath::SwingBallPath @ 0x820E8830 | size: 0xC4 (was xam_8830_wrh), expanded in what creates g_swingBallPath */
 SwingBallPath::SwingBallPath() {
-    for (gdBallPredictSample& sample : m_unk7B0)
+    for (gdBallPredictSample& sample : m_reservedSamples)
         sample.Clear();
 }
 
@@ -371,7 +371,7 @@ SwingBallPath::SwingBallPath() {
 void SwingBallPath::Refresh(const vec3* toCreature, int32_t playerIndex) {
     m_playerIndex = playerIndex;
     m_first  = -1;
-    m_unk790 = 0;
+    m_reservedFlag = 0;
     m_count  = 0;
     m_frame  = 0;
 
@@ -545,7 +545,7 @@ void TableBox_Update(const vec3* position) {
         corner->x -= origin.x;
         corner->y -= origin.y;
         corner->z -= origin.z;
-        corner->_pad -= origin._pad;
+        corner->w -= origin.w;
     }
 }
 
@@ -593,7 +593,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
         const vec3& contact = blend->m_contactPoint;
         alignas(16) const vec3 fromContact = {
             start->x - contact.x, start->y - contact.y, start->z - contact.z,
-            start->_pad - contact._pad,
+            start->w - contact.w,
         };
         alignas(16) vec3 closest;
         Segment_ClosestToOrigin(&fromContact, path, &closest);
@@ -631,12 +631,12 @@ int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint)
     const float rest = path->x * path->x + path->y * path->y + path->z * path->z - along;
     if (rest <= kEpsilon) {
         *outPoint = { path->x + start->x, path->y + start->y, path->z + start->z,
-                      path->_pad + start->_pad };
+                      path->w + start->w };
         return 2;
     }
     const float t = along / (rest + along);
     *outPoint = { path->x * t + start->x, path->y * t + start->y, path->z * t + start->z,
-                  path->_pad * t + start->_pad };
+                  path->w * t + start->w };
     return 0;
 }
 
@@ -767,8 +767,8 @@ int pcrSwingSolver::CollectSamples(const pcrSwingSet* set, gdBallPredictSample* 
 
     alignas(16) vec3 lower = set->m_space->m_lower;
     alignas(16) vec3 upper = set->m_space->m_upper;
-    lower = { lower.x - margin, lower.y - margin, lower.z - margin, lower._pad };
-    upper = { upper.x + margin, upper.y + margin, upper.z + margin, upper._pad };
+    lower = { lower.x - margin, lower.y - margin, lower.z - margin, lower.w };
+    upper = { upper.x + margin, upper.y + margin, upper.z + margin, upper.w };
 
     int32_t firstIndex = -1, lastIndex = -1;
     int count = path.FindInBox(&lower, &upper, &firstIndex, &lastIndex);
@@ -865,7 +865,7 @@ bool pcrSwingSolver::PlanWithSet(const pcrSwingSet* set, float strength, const v
 
             const bool avoidTable = set->IsNotOverTable();
             alignas(16) const vec3 step = { next.x - position.x, next.y - position.y,
-                                            next.z - position.z, next._pad - position._pad };
+                                            next.z - position.z, next.w - position.w };
             if (!set->m_space->FindForPath(&position, &step, &candidate, &distanceSquared,
                                            &areaLower, &areaUpper, avoidTable))
                 continue;  // the original keeps the previous end of the step here
@@ -1018,7 +1018,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
     if (!found)
         return false;
 
-    if (m_unk194 && m_unk1A4) {
+    if (m_reservedAfterPlayerIndex && m_reservedStartPhaseFlag) {
         const float duration = m_plan.m_clips.m_clips[0]->m_duration;
         m_startPhase = duration > 0.0f
             ? static_cast<float>(m_plan.m_contactFrame) * kFrameTime / duration : 0.0f;
@@ -1033,7 +1033,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
             Matrix_PostMultiply(contact, toCreature);
         }
         contact[3] = { contact[3].x + m_targetPosition.x, contact[3].y + m_targetPosition.y,
-                       contact[3].z + m_targetPosition.z, contact[3]._pad + m_targetPosition._pad };
+                       contact[3].z + m_targetPosition.z, contact[3].w + m_targetPosition.w };
         for (int row = 0; row < 4; ++row)
             m_plan.m_matrix[row] = contact[row];
     }

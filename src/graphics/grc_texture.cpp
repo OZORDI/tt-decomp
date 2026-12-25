@@ -7,29 +7,27 @@
 
 #include <cstring>
 
+#include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
-extern "C" char* rage_strDuplicate(const char* text);          // @ 0x820C29E0
-extern "C" void  rage_free(void* memory);                      // @ 0x820C00C0
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0  debug log, empty in this build
 extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
 namespace rage {
 uint32_t ComputeHash(const char* text);                        // @ 0x8223A818
 uint32_t cmHashName(const char* pName, uint32_t seed);         // @ 0x82165388
 }
 
-extern "C" int _stricmp(const char* a, const char* b);         // @ 0x82433A40
-
 namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  write files for the other byte order
 
 // ── grcTexture ───────────────────────────────────────────────────────────────────────────────────
 
 /** grcTexture::GetLodBias @ 0x82151250 | size: 0x18 */
-void grcTexture::GetLodBias(float& bias, int& unk) const {
+void grcTexture::GetLodBias(float& bias, int& reserved) const {
     bias = 0.0f;
-    unk = 0;
+    reserved = 0;
 }
 
 static void DeclareField(grcStructDeclaration& declaration, uint32_t offset, uint32_t size) {
@@ -82,17 +80,17 @@ const char* grcTextureReferenceBase::GetName() const {
     return m_pName;
 }
 
-/** grcTextureReferenceBase::vfn_5 @ 0x8215D8A0 | size: 0x44 */
-void grcTextureReferenceBase::vfn_5() {
+/** grcTextureReferenceBase::OnReservedAfterName @ 0x8215D8A0 | size: 0x44 */
+void grcTextureReferenceBase::OnReservedAfterName() {
     if (grcTexture* pTexture = GetReference()) {
-        pTexture->vfn_5();
+        pTexture->OnReservedAfterName();
     }
 }
 
-/** grcTextureReferenceBase::vfn_6 @ 0x8215D8E8 | size: 0x58 */
-int grcTextureReferenceBase::vfn_6() const {
+/** grcTextureReferenceBase::GetReservedAfterName @ 0x8215D8E8 | size: 0x58 */
+int grcTextureReferenceBase::GetReservedAfterName() const {
     const grcTexture* pTexture = GetReference();
-    return pTexture != nullptr ? pTexture->vfn_6() : 0;
+    return pTexture != nullptr ? pTexture->GetReservedAfterName() : 0;
 }
 
 /** grcTextureReferenceBase::Bind @ 0x8215D6B0 | size: 0x6C */
@@ -151,9 +149,9 @@ void grcTextureReferenceBase::SetLodBias(float bias) {
 }
 
 /** grcTextureReferenceBase::GetLodBias @ 0x8215DA58 | size: 0x64 */
-void grcTextureReferenceBase::GetLodBias(float& bias, int& unk) const {
+void grcTextureReferenceBase::GetLodBias(float& bias, int& reserved) const {
     if (const grcTexture* pTexture = GetReference()) {
-        pTexture->GetLodBias(bias, unk);
+        pTexture->GetLodBias(bias, reserved);
     }
 }
 
@@ -216,10 +214,10 @@ grcTexture* grcTextureReference::GetReferenceNonConst() {
     return m_pTexture != nullptr ? m_pTexture->GetReferenceNonConst() : nullptr;
 }
 
-/** grcTextureReference::vfn_25 @ 0x8215DB48 | size: 0x24 */
-void grcTextureReference::vfn_25() {
+/** grcTextureReference::OnSetAsEffectVar @ 0x8215DB48 | size: 0x24 */
+void grcTextureReference::OnSetAsEffectVar() {
     if (m_pTexture != nullptr) {
-        m_pTexture->vfn_25();
+        m_pTexture->OnSetAsEffectVar();
     }
 }
 
