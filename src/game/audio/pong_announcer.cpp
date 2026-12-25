@@ -243,7 +243,7 @@ void pongAnnouncer::SayScore(int32_t player) {
     Play(aCue);
 
     if (points.own != points.other && GetAudioScore()->IsServeChange() &&
-        NextRandomFraction() <= g_pAudioTuning->m_announcerReverseShortScoreProbability) {
+        NextRandomFraction() <= g_pAudioTuning->m_announcerReverseShortScoreProb) {
         snprintf(aCue, sizeof(aCue), "%s:%d_%d", GetBankName(), points.other, points.own);
         Play(aCue);
         m_hasSaidBothScores = true;
@@ -301,7 +301,7 @@ bool pongAnnouncer::PlayEntry(rage::audBankEntry* pEntry) {
 
     m_pPendingEntry = pEntry;
     if (m_pControl->IsActive()) {
-        const float delay = g_pAudioTuning->m_announcerLineTimer;
+        const float delay = g_pAudioTuning->m_announcerLineTimerSeconds;
         const float spread = delay * 0.2f;
         m_delay = spread * 2.0f * NextRandomFraction() + (delay - spread);
     }

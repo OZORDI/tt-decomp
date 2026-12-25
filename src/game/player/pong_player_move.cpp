@@ -95,7 +95,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
             const vec3 ball = FindBallNear(path, position.z, isFarSide);
             if (ball.z * position.z > 0.0f) {
                 const vec3 way = { ball.x - position.x, 0.0f, ball.z - position.z, 0.0f };
-                const float distanceSquared = __builtin_fmaf(way.z, way.z, way.x * way.x);
+                const float distanceSquared = way.z * way.z + way.x * way.x;
                 const pongMover* mover = static_cast<const pongMover*>(creature->m_mover);
                 const bool isMoverFar = slots->m_bFarSide[mover->m_creature->m_playerIndex] != 0;
                 vec3 stick;
@@ -110,7 +110,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
                 const vec3 b = NormalizeOrZero(way);
                 if (!player->m_hasReachedBall && distanceSquared < 0.05f)
                     player->m_hasReachedBall = 1;
-                if (DotRoundedOnce(a, b) < 0.0f)
+                if (rage::DotProduct3(a, b) < 0.0f)
                     factor = 0.2f;
             }
         }
@@ -131,5 +131,5 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
     const gdaiDataMgr* data = AiData();
     const gdaiSkillStats* stats = AiSkillStats(data);
     const float minimum = stats ? stats->m_minTopSpeed : 0.0f;
-    return ClampToRange(__builtin_fmaf(data->GetTopSpeed(), topSpeed - minimum, minimum), 0.0f, topSpeed);
+    return ClampToRange(data->GetTopSpeed() * (topSpeed - minimum) + minimum, 0.0f, topSpeed);
 }

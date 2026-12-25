@@ -103,7 +103,7 @@ void NetTuningData::RegisterFields(void* pParser) {
     Register(parser, "maxSpectatorJoinWindow", m_maxSpectatorJoinWindow);
     Register(parser, "LobbyCountdownSeconds", m_lobbyCountdownSeconds);
     Register(parser, "frameRateStallThreshold", m_frameRateStallThreshold);
-    Register(parser, "latancyAmountToStartFrameDrop", m_latencyToStartFrameDrop);
+    Register(parser, "latancyAmountToStartFrameDrop", m_latancyAmountToStartFrameDrop);
     Register(parser, "latencyToFrameDropFactor", m_latencyToFrameDropFactor);
     Register(parser, "loadingLockQueryResendTime", m_loadingLockQueryResendTime);
     Register(parser, "playerMovementSamplesPerSecond", m_playerMovementSamplesPerSecond);

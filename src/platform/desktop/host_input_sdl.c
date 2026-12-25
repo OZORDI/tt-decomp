@@ -2,11 +2,11 @@
  * host_input_sdl.c - controllers with SDL2
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. Also used on macOS until src/platform/apple has its own.
+ * Not part of the original game.
  */
 #include "platform/platform.h"
 
-#if TT_PLATFORM_DESKTOP || TT_PLATFORM_MACOS
+#if TT_PLATFORM_DESKTOP
 
 #include "platform/host_input.h"
 

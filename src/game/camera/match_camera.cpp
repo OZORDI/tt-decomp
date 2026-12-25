@@ -402,7 +402,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         m_isCameraReset = pTransition != nullptr && pTransition->m_bCaptureFrame;
     }
 
-    m_isCameraPosZ = pDefinition->m_pView->m_isOnSidePosZ;
+    m_isCameraPosZ = pDefinition->m_pView->m_onSidePosZ;
     const int32_t view = pDefinition->m_viewIndex;
     if ((view >= 3 && view <= 6) || view == 10 || view == 11) {
         m_isMainCameraPosZ = m_isCameraPosZ;
@@ -417,7 +417,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         m_pAnimation = pCamera->m_pAnimation;
         m_animType = pCamera->m_animType;
         m_trackingType = pCamera->m_trackingType;
-        m_isSideNegZ = pCamera->m_isSideNegZ;
+        m_isSideNegZ = pCamera->m_sideNegZ;
         const float duration = reinterpret_cast<const crAnimation*>(m_pAnimation)->m_duration;
 
         const int first = GetFirstPlayer();
@@ -596,7 +596,7 @@ void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamDa
     const int second = first == 0;
     const cmVec4* const pRows = pMatrix->m_aRows;
     cmVec4& position = pMatrix->m_aRows[3];
-    const bool isSideNegZ = pCamera->m_isSideNegZ;
+    const bool isSideNegZ = pCamera->m_sideNegZ;
 
     float eulers[4] = {};
     eulers[2] = SafeAtan2(pRows[0].y, pRows[1].y);
