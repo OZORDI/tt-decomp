@@ -39,16 +39,16 @@ float Saturate(float value) {
 }
 
 /** A frame of the clip as a fraction of its length; 0 for a clip without length. */
-float FrameToPhase(const AnimClip* clip, int32_t frame) {
+float FrameToPhase(const crAnimation* clip, int32_t frame) {
     return clip->m_duration > 0.0f ? static_cast<float>(frame) * kFrameTime / clip->m_duration : 0.0f;
 }
 
-int32_t CountFrames(const AnimClip* clip) {
+int32_t CountFrames(const crAnimation* clip) {
     return static_cast<int32_t>(clip->m_duration * kFrameRate + 1.0f);
 }
 
 /** Number of steps between the frames of the clip, at least 1. */
-float CountSteps(const AnimClip* clip) {
+float CountSteps(const crAnimation* clip) {
     const float steps = clip->m_duration * kFrameRate + 1.0f - 1.0f;
     return 1.0f - steps >= 0.0f ? 1.0f : steps;
 }
@@ -94,7 +94,7 @@ pcrSwingBlender::~pcrSwingBlender() {
 
 /** pcrSwingBlender::Start @ 0x820DA200 | size: 0x4EC (was pg_A200) */
 void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
-    const AnimClip* clip = plan->m_clips.m_clips[0];
+    const crAnimation* clip = plan->m_clips.m_clips[0];
 
     m_blendEndPhase = plan->m_blendEndFrame + 1 == CountFrames(clip)
         ? 1.0f : FrameToPhase(clip, plan->m_blendEndFrame);
@@ -180,7 +180,7 @@ void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
  * To the anticipation frame, on to the contact frame, then at normal speed.
  */
 void pcrSwingBlender::UpdatePhaseWithAnticipation(const SwingPlan* plan) {
-    const AnimClip* clip = plan->m_clips.m_clips[0];
+    const crAnimation* clip = plan->m_clips.m_clips[0];
     const float now = MatchTime();
 
     if (now <= m_anticipationTime) {
@@ -202,7 +202,7 @@ void pcrSwingBlender::UpdatePhaseWithAnticipation(const SwingPlan* plan) {
  * which it has at m_catchUpPhase.
  */
 void pcrSwingBlender::UpdatePhaseToContact(const SwingPlan* plan) {
-    const AnimClip* clip = plan->m_clips.m_clips[0];
+    const crAnimation* clip = plan->m_clips.m_clips[0];
     const float now = MatchTime();
     const float contactPhase = FrameToPhase(clip, plan->m_contactFrame);
 
@@ -257,7 +257,7 @@ void pcrSwingBlender::PostEvents(const SwingPlan* plan) {
     if (!IsRunning()) {
         PostGameMessage(msgPlyr::kSwingAnimDone, targets, 0, nullptr);
     } else if (plan->HasSnapshot()) {
-        const AnimClip* clip = plan->m_clips.m_clips[0];
+        const crAnimation* clip = plan->m_clips.m_clips[0];
         const float anticipation = FrameToPhase(clip, plan->m_anticipationFrame);
         const float contact = FrameToPhase(clip, plan->m_contactFrame);
         if (m_previousPhase < anticipation && m_phase >= anticipation) {
@@ -268,7 +268,7 @@ void pcrSwingBlender::PostEvents(const SwingPlan* plan) {
         }
     }
 
-    if (const AnimClip* clip = plan->m_clips.GetHeaviestClip()) {
+    if (const crAnimation* clip = plan->m_clips.GetHeaviestClip()) {
         m_creature->m_animObserver->OnClipPlayed(clip->m_name, m_previousPhase, m_phase);
     }
 }
@@ -310,7 +310,7 @@ bool pcrSwingBlender::GetContactCorrection(const SwingPlan* plan, vec3* outMotio
 void pcrSwingBlender::FillPlayback(const SwingPlan* plan) const {
     pcrPlayback* playback = PlaybackOf(m_playerIndex);
     const vec3* axes = reinterpret_cast<const vec3*>(MatchSlots()->GetPlayerMatrix(m_playerIndex));
-    const AnimClip* clip = plan->m_clips.m_clips[0];
+    const crAnimation* clip = plan->m_clips.m_clips[0];
 
     const vec3 motion = plan->m_clips.GetMotion(0.0f, 1.0f);
 

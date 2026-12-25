@@ -50,7 +50,7 @@ practiceTargetLook::~practiceTargetLook() {
 }
 
 /** practiceTargetLook::Load @ 0x82113DF8 | size: 0x124 */
-void practiceTargetLook::Load(rage::fiAsciiTokenizer& file) {
+void practiceTargetLook::Load(rage::fiBaseTokenizer& file) {
     if (fiAsciiTokenizer_CheckToken(&file, "TextureName", true)) {
         char name[0x40];
         file.GetToken(name, sizeof(name));
@@ -76,7 +76,7 @@ tableTargetSet::~tableTargetSet() {
 }
 
 /** tableTargetSet::Load @ 0x82113F20 | size: 0x1E4 */
-void tableTargetSet::Load(rage::fiAsciiTokenizer& file) {
+void tableTargetSet::Load(rage::fiBaseTokenizer& file) {
     if (fiAsciiTokenizer_CheckToken(&file, "NumTargets", true)) {
         m_count = file.GetInt();
         m_pTargets = new tableTarget[m_count];
@@ -98,7 +98,7 @@ void tableTargetSet::Load(rage::fiAsciiTokenizer& file) {
 }
 
 /** Reads red, green, blue and alpha from 0 to 1. */
-static uint32_t ReadColor(rage::fiAsciiTokenizer& file) {
+static uint32_t ReadColor(rage::fiBaseTokenizer& file) {
     const float red = file.GetFloat();
     const float green = file.GetFloat();
     const float blue = file.GetFloat();
@@ -110,21 +110,21 @@ static uint32_t ReadColor(rage::fiAsciiTokenizer& file) {
 /** gmPracticeTarget::Load @ 0x82112DF8 | size: 0x4B4 [vtable slot 1] */
 void gmPracticeTarget::Load() {
     fiAssetManager_PushFolder(&g_assetManager, "$/fx");
-    if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, "fx_target", "fx", false, true)) {
+    if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "fx_target", "fx", false, true)) {
         rage::fiAsciiTokenizer file;
         file.Start("fx_target", pStream);
         m_look.Load(file);
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
-    if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, "fx_target2", "fx", false, true)) {
+    if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "fx_target2", "fx", false, true)) {
         rage::fiAsciiTokenizer file;
         file.Start("fx_target2", pStream);
         m_look2.Load(file);
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
 
     int32_t largestSet = 0;
-    if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, "practice_targets", "fx", false, true)) {
+    if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "practice_targets", "fx", false, true)) {
         rage::fiAsciiTokenizer file;
         file.Start("practice_targets", pStream);
         if (fiAsciiTokenizer_CheckToken(&file, "NumSets", true)) {
@@ -148,7 +148,7 @@ void gmPracticeTarget::Load() {
                 }
             }
         }
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
     m_pOrder->Init(largestSet, false, true);
     --g_assetManager.m_folderDepth;

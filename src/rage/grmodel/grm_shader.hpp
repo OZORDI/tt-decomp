@@ -20,10 +20,16 @@
 #include "rage/rage_string.h"
 
 struct grmMatrixSet;
+namespace rage {
 class grmModel;
 class grmShader;
 class grmShaderGroup;
 class grmShaderPreset;
+}
+using rage::grmModel;
+using rage::grmShader;
+using rage::grmShaderGroup;
+using rage::grmShaderPreset;
 
 /** What a parameter of a template looks like in an editor. 56 bytes. */
 struct grmShaderVarDesc {
@@ -71,7 +77,7 @@ struct grmShaderVar {
     /** Copies a value of a preset. Pointers are copied too, without a reference. @ 0x820F6408 */
     void CopyFromPreset(const grmShaderVar& source);
     /** Reads the type and the value. Textures are replaced by null if skipsTextures. @ 0x820F68D0 */
-    void Load(rage::fiAsciiTokenizer& tokenizer, bool skipsTextures);
+    void Load(rage::fiBaseTokenizer& tokenizer, bool skipsTextures);
     /** Takes type and value from the parameter of the same name. @ 0x820F6618 */
     void ReadFrom(const grcEffect& effect);
     /** Gives the value to the parameter of the same name. @ 0x820F6488 */
@@ -129,6 +135,8 @@ int32_t grmRegisterVariant(const char* pName);
 
 extern "C" grmShader* g_pGrmOverrideShader;    // @ 0x82606350  draws every model, instead of the model's own shaders
 extern grmShader* g_pActiveShader;    // @ 0x825EBA68  between BeginDraw and EndDraw
+
+namespace rage {
 
 /** Common interface of shaders. [vtable @ 0x8202F5C4] */
 class grmShader {
@@ -222,7 +230,7 @@ public:
     grmShaderVar* m_pTextureVar;     // +0x30
 
 private:
-    bool LoadVars(rage::fiAsciiTokenizer& tokenizer, grmShaderVar** ppVar);   // @ 0x820F7818
+    bool LoadVars(rage::fiBaseTokenizer& tokenizer, grmShaderVar** ppVar);   // @ 0x820F7818
 };
 
 /** The texture is not repeated. [vtable @ 0x8202F85C] */
@@ -275,7 +283,7 @@ public:
 private:
     /** Adds the values of the preset, looks up techniques and textures and sets the parameters. @ 0x820EF340 */
     void InitVars();
-    bool LoadVars(rage::fiAsciiTokenizer& tokenizer, grmShaderVar** ppNext);  // @ 0x820F54F0
+    bool LoadVars(rage::fiBaseTokenizer& tokenizer, grmShaderVar** ppNext);  // @ 0x820F54F0
     static int32_t GetVariant();
 };
 
@@ -310,6 +318,14 @@ private:
     void AddMissingVars();
 };
 
+}  // namespace rage
+
+using rage::grmShader;
+using rage::grmShaderBasic;
+using rage::grmShaderBasicClamped;
+using rage::grmShaderFx;
+using rage::grmShaderPreset;
+
 extern grmShaderPreset* g_shaderPresetArray;    // @ 0x82606364
 extern int32_t          g_shaderPresetCount;    // @ 0x8260635C  loaded so far
 extern uint32_t         g_shaderPresetCapacity; // @ 0x82606360  only written
@@ -320,6 +336,8 @@ inline grmShaderPreset* grmShaderPreset::Get(int32_t index) {
 }
 extern const char*      g_shaderPresetFolder;   // @ 0x82606368  null = names have the path
 
+namespace rage {
+
 /** [vtable @ 0x8202F808] */
 class grmShaderFactory {
 public:
@@ -327,7 +345,7 @@ public:
     virtual grmShader* Create(const char* pTemplateName, int argumentCount, char** ppArguments) = 0;  // [1]
     virtual grmShaderGroup* CreateGroup() = 0;                                                    // [2]
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
-    virtual grmShaderGroup* LoadGroup(rage::fiAsciiTokenizer& tokenizer) = 0;                     // [4]
+    virtual grmShaderGroup* LoadGroup(rage::fiBaseTokenizer& tokenizer) = 0;                     // [4]
     virtual grmShaderGroup* LoadGroup(const char* pFileName) = 0;                                 // [3]
     virtual void PlaceShaders(const grcResourceMap& map, grmShader** ppShaders, int count) = 0;   // [5]
     virtual void PlaceShaderGroup(const grcResourceMap& map, grmShaderGroup*& pGroup) = 0;        // [6]
@@ -340,11 +358,16 @@ public:
     grmShader* Create(const char* pTemplateName, int argumentCount, char** ppArguments) override;  // [1] @ 0x820F6EC8
     grmShaderGroup* CreateGroup() override;                                                       // [2] @ 0x820F7490
     grmShaderGroup* LoadGroup(const char* pFileName) override;                                    // [3] @ 0x820F7640
-    grmShaderGroup* LoadGroup(rage::fiAsciiTokenizer& tokenizer) override;                        // [4] @ 0x820F74F8
+    grmShaderGroup* LoadGroup(rage::fiBaseTokenizer& tokenizer) override;                        // [4] @ 0x820F74F8
     void PlaceShaders(const grcResourceMap& map, grmShader** ppShaders, int count) override;      // [5] @ 0x820F7190
     void PlaceShaderGroup(const grcResourceMap& map, grmShaderGroup*& pGroup) override;           // [6] @ 0x820F7290
     void PreloadShaders(const char* pFolder, bool startsAtSecondSlot) override;                    // [7] @ 0x820F72D8
 };
+
+}  // namespace rage
+
+using rage::grmShaderFactory;
+using rage::grmShaderFactoryStandard;
 
 extern grmShaderFactory* g_pGrmShaderFactory;            // @ 0x82606374
 static const int kGrmBucketNameCount = 32;

@@ -418,7 +418,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         m_animType = pCamera->m_animType;
         m_trackingType = pCamera->m_trackingType;
         m_isSideNegZ = pCamera->m_isSideNegZ;
-        const float duration = reinterpret_cast<const AnimClip*>(m_pAnimation)->m_duration;
+        const float duration = reinterpret_cast<const crAnimation*>(m_pAnimation)->m_duration;
 
         const int first = GetFirstPlayer();
         const int second = first == 0;
@@ -561,7 +561,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     constexpr float kInchesPerMillimetre = 0.03937f;
     constexpr float kFilmWidth = 0.7085f;                  // inches
 
-    const AnimClip* const pClip = reinterpret_cast<const AnimClip*>(pCamera->m_pAnimation);
+    const crAnimation* const pClip = reinterpret_cast<const crAnimation*>(pCamera->m_pAnimation);
     if (pClip == nullptr) {
         return;
     }
@@ -571,15 +571,15 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     matrix.m_aRows[0].x = matrix.m_aRows[1].y = matrix.m_aRows[2].z = 1.0f;
     float fieldOfView = inverseRatio * kDefaultFieldOfView;
 
-    AnimDofVector3 position(0, 0);
+    crAnimDofVector3 position(0, 0);
     if (AnimClip_SampleDof(pClip, 0.0f, &position)) {
         matrix.m_aRows[3] = LoadVector(position.m_value);
     }
-    AnimDofQuaternion rotation(1, 0);
+    crAnimDofQuaternion rotation(1, 0);
     if (AnimClip_SampleDof(pClip, 0.0f, &rotation)) {
         Quat_ToMatrix(&matrix.m_aRows[0].x, rotation.m_value);
     }
-    AnimDofFloat focalLength(10, 0);
+    crAnimDofFloat focalLength(10, 0);
     if (AnimClip_SampleDof(pClip, 0.0f, &focalLength)) {
         const float ratio = kFilmWidth / (focalLength.m_value * kInchesPerMillimetre);
         fieldOfView = static_cast<float>(std::atan(ratio)) * 2.0f * inverseRatio;

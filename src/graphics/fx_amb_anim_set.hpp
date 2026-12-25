@@ -20,7 +20,7 @@ struct fxAmbAnimData : fxLvlAnimData {
     explicit fxAmbAnimData(const rage::ResourceMap& map);
 
     /** Reads the numbers too, each after a word, and an optional "LevelPiece:". */
-    void Load(rage::fiAsciiTokenizer& tokenizer) override;       // [1] @ 0x8237F0E0
+    void Load(rage::fiBaseTokenizer& tokenizer) override;       // [1] @ 0x8237F0E0
 
     alignas(16) rage::cmVec4 m_rotation = {};    // +0x20  Euler angles
     bool         m_isMoving = false;             // +0x30  from m_position to m_end, in m_moveTime; the animation repeats
@@ -34,7 +34,7 @@ struct fxAmbAnimData : fxLvlAnimData {
 
 /** An animation of a set. The name of the class is not known. 0x90 bytes. */
 struct fxAmbAnim {
-    explicit fxAmbAnim(AnimClip* pClip);                         // @ 0x8237F5D8
+    explicit fxAmbAnim(crAnimation* pClip);                         // @ 0x8237F5D8
     /** For an object in a resource file. @ 0x8237F6E8 */
     explicit fxAmbAnim(const rage::ResourceMap& map);
     fxAmbAnim(const fxAmbAnim&) = delete;
@@ -42,8 +42,8 @@ struct fxAmbAnim {
     /** Also deletes the rest of the list. @ 0x8237F7F8 (with the release of the memory) */
     ~fxAmbAnim();
 
-    AnimClip*     m_pClip;               // +0x00  belongs to the map of the bystander
-    AnimFrame*    m_pFrame = nullptr;    // +0x04  the pose
+    crAnimation*     m_pClip;               // +0x00  belongs to the map of the bystander
+    crAnimFrame*    m_pFrame = nullptr;    // +0x04  the pose
     fxAmbAnimData m_data;                // +0x10
     fxAmbAnim*    m_pNext = nullptr;     // +0x80
 };
@@ -51,7 +51,7 @@ struct fxAmbAnim {
 /** fxAmbAnimSet — 0x44 bytes */
 struct fxAmbAnimSet {
     /** By file name. Insert is 0x82380610, AllocateBuckets 0x82380710, Rehash 0x8241D940. */
-    typedef rage::atMap<const char*, AnimClip*> ClipMap;
+    typedef rage::atMap<const char*, crAnimation*> ClipMap;
 
     enum State : uint32_t {
         kPausing = 0,
@@ -66,9 +66,9 @@ struct fxAmbAnimSet {
     ~fxAmbAnimSet() { delete m_pFirst; }
 
     /** Reads "NumLoops:" and all "Animation<n>:", from 1 on. @ 0x8237F938 */
-    void Load(rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClips);
+    void Load(rage::fiBaseTokenizer& tokenizer, ClipMap* const& pClips);
     /** Clips are loaded only once. @ 0x8237FF90 */
-    void AddAnimation(const char* pName, rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClips);
+    void AddAnimation(const char* pName, rage::fiBaseTokenizer& tokenizer, ClipMap* const& pClips);
 
     /** Puts an animation in the queue. False if the queue is full or there is no such animation. @ 0x8237FAB0 */
     bool Play(const char* pName, rage::cmMatrix34& matrix, bool isImmediate);

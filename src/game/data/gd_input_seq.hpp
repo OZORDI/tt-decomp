@@ -12,7 +12,7 @@
 struct gdInputSeqStep {
     float   m_minSeconds;       // +0x00  since the step before; any button of the range earlier than this starts again
     float   m_maxSeconds;       // +0x04  after this it starts again; both have to be from 0 to 1
-    int32_t m_button;           // +0x08  index into ControllerRecord::m_pButtons
+    int32_t m_button;           // +0x08  index into gdInputData::m_pButtons
 };
 
 /** What the program itself holds of a series. 0x18 bytes in the original. */
@@ -40,7 +40,7 @@ public:
     const char* m_pName = nullptr;      // +0x04
     bool        m_isEnabled = false;    // +0x08
     bool        m_isValid = false;      // +0x09  all timeouts are within their limits
-    int32_t     m_firstButton = 0;      // +0x0C  the range of ControllerRecord::m_pButtons that is looked at
+    int32_t     m_firstButton = 0;      // +0x0C  the range of gdInputData::m_pButtons that is looked at
     int32_t     m_lastButton = 0;       // +0x10
     int32_t     m_stepCount = 0;        // +0x14
     const gdInputSeqStep* m_pSteps = nullptr;   // +0x18

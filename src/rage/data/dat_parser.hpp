@@ -14,11 +14,11 @@
 #include <cstdint>
 
 struct netCallback;
-struct fiStreamBuf;
+struct fiStream;
 
 namespace rage {
 
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 class datParser;
 
 /** rage::datParserRecord — vtable @ 0x82037494, 0x58 bytes. A named value of a parser. */
@@ -44,9 +44,9 @@ public:
     virtual ~datParserRecord();         // [0] @ 0x82177850, body @ 0x82177A68
 
     /** Reads the values from a file. Expanded inline in the original. */
-    void Read(fiAsciiTokenizer& tokenizer);
+    void Read(fiBaseTokenizer& tokenizer);
     /** Writes the values and the end of the line. Expanded inline in the original. */
-    void Write(fiAsciiTokenizer& tokenizer, const char* pFileName) const;
+    void Write(fiBaseTokenizer& tokenizer, const char* pFileName) const;
 
     std::int32_t     m_type = kString;      // +0x04
     std::uint16_t    m_count;               // +0x08  above 1 for an array; AddValue sets it
@@ -74,16 +74,16 @@ public:
     bool Save(const char* pFileName, const char* pExtension, bool unused);
 
     /** Reads the name, which is dropped, and the values. @ 0x82177C88 */
-    bool Read(fiAsciiTokenizer& tokenizer);
+    bool Read(fiBaseTokenizer& tokenizer);
     /** Writes the name and the values to an open file. @ 0x82177D88 */
-    bool Write(fiStreamBuf* pStream, const char* pFileName, int unused);
+    bool Write(fiStream* pStream, const char* pFileName, int unused);
 
 private:
     static constexpr int kPooledRecordCount = 64;
 
     datParserRecord* FindRecord(const char* pName) const;
-    void ReadBlock(fiAsciiTokenizer& tokenizer);                    // @ 0x82177F18
-    void WriteBlock(fiAsciiTokenizer& tokenizer, const char* pFileName) const; // @ 0x82178360
+    void ReadBlock(fiBaseTokenizer& tokenizer);                    // @ 0x82177F18
+    void WriteBlock(fiBaseTokenizer& tokenizer, const char* pFileName) const; // @ 0x82178360
 
     friend class datParserRecord;
 

@@ -7,6 +7,8 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/grc_texture.hpp"
 
+namespace rage {
+
 /** A Direct3D texture. [vtable @ 0x820353CC] */
 class grcTextureXenon : public grcTexture {
 public:
@@ -109,6 +111,12 @@ public:
     grcRenderTargetXenon* m_pBackBufferDepth;        // +0x40
     grcTextureXenon*      m_pFrontBuffers[2];        // +0x44
 };
+
+}  // namespace rage
+
+using rage::grcTextureXenon;
+using rage::grcRenderTargetXenon;
+using rage::grcTextureFactoryXenon;
 
 /** Makes a texture without contents; 0 or an error code. type: 1 cube map, 3 volume, otherwise flat. @ 0x8214ED48 */
 int32_t grcDevice_CreateTexture(int width, int height, int depth, int levels, uint32_t usage, D3DFORMAT format,

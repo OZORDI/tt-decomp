@@ -229,12 +229,12 @@ static inline uint8_t ToUnitByte(float value) {
 }
 
 /** Reads half float pixels and stores them with a common exponent. */
-static inline bool ReadHalfFloatsAsRGBE(fiStreamBuf* pStream, grcImage* pImage) {
+static inline bool ReadHalfFloatsAsRGBE(fiStream* pStream, grcImage* pImage) {
     uint8_t* pOut = static_cast<uint8_t*>(pImage->m_pBits);
     int count = pImage->m_depth * pImage->m_height * pImage->m_width;
     do {
         uint16_t half[4];
-        if (fiStreamBuf_ReadShorts(pStream, half, 4) != 4) {
+        if (fiStream_ReadShorts(pStream, half, 4) != 4) {
             return false;
         }
         int exponent = GetHalfExponent(half[2]);
@@ -261,7 +261,7 @@ static inline int GetByteCount(const grcImage* pImage) {
 }
 
 /** Contents of a file with a FOURCC code: blocks and wide pixels are read as shorts. */
-static inline bool ReadFourCCBody(fiStreamBuf* pStream, grcImage* pImage, uint32_t fourCC, uint32_t mipCount) {
+static inline bool ReadFourCCBody(fiStream* pStream, grcImage* pImage, uint32_t fourCC, uint32_t mipCount) {
     for (grcImage* pLayer = pImage; pLayer != nullptr; pLayer = pLayer->m_pNextLayer) {
         uint32_t missingMips = mipCount;
         for (grcImage* pMip = pLayer; pMip != nullptr; pMip = pMip->m_pNextMip) {
@@ -271,7 +271,7 @@ static inline bool ReadFourCCBody(fiStreamBuf* pStream, grcImage* pImage, uint32
                 }
             } else {
                 const int count = GetByteCount(pMip) >> 1;
-                if (fiStreamBuf_ReadShorts(pStream, static_cast<uint16_t*>(pMip->m_pBits), count) != count) {
+                if (fiStream_ReadShorts(pStream, static_cast<uint16_t*>(pMip->m_pBits), count) != count) {
                     return false;
                 }
             }
@@ -282,18 +282,18 @@ static inline bool ReadFourCCBody(fiStreamBuf* pStream, grcImage* pImage, uint32
             fourCC != kFourCC_A16B16G16R16F && fourCC != kFourCC_G16R16F) {
             for (uint32_t bytes = pLayer->m_stride * missingMips * 16 / pLayer->m_width; bytes != 0; --bytes) {
                 uint8_t skipped;
-                fiStreamBuf_Read(pStream, &skipped, 1);
+                fiStream_Read(pStream, &skipped, 1);
             }
         }
     }
     return true;
 }
 
-static inline bool ReadIntBody(fiStreamBuf* pStream, grcImage* pImage) {
+static inline bool ReadIntBody(fiStream* pStream, grcImage* pImage) {
     for (grcImage* pLayer = pImage; pLayer != nullptr; pLayer = pLayer->m_pNextLayer) {
         for (grcImage* pMip = pLayer; pMip != nullptr; pMip = pMip->m_pNextMip) {
             const int count = GetByteCount(pMip) >> 2;
-            if (fiStreamBuf_ReadInts(pStream, static_cast<uint32_t*>(pMip->m_pBits), count) != count) {
+            if (fiStream_ReadInts(pStream, static_cast<uint32_t*>(pMip->m_pBits), count) != count) {
                 return false;
             }
         }
@@ -301,11 +301,11 @@ static inline bool ReadIntBody(fiStreamBuf* pStream, grcImage* pImage) {
     return true;
 }
 
-static inline bool ReadByteBody(fiStreamBuf* pStream, grcImage* pImage) {
+static inline bool ReadByteBody(fiStream* pStream, grcImage* pImage) {
     for (grcImage* pLayer = pImage; pLayer != nullptr; pLayer = pLayer->m_pNextLayer) {
         for (grcImage* pMip = pLayer; pMip != nullptr; pMip = pMip->m_pNextMip) {
             const int count = GetByteCount(pMip);
-            if (fiStreamBuf_Read(pStream, pMip->m_pBits, count) != count) {
+            if (fiStream_Read(pStream, pMip->m_pBits, count) != count) {
                 return false;
             }
         }
@@ -315,27 +315,27 @@ static inline bool ReadByteBody(fiStreamBuf* pStream, grcImage* pImage) {
 
 /** grcImage::LoadDDS @ 0x8215BC80 | size: 0xD48 */
 grcImage* grcImage::LoadDDS(const char* pName) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "dds", 1, 1);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pName, "dds", 1, 1);
     if (pStream == nullptr) {
         return nullptr;
     }
 
     uint32_t mark;
-    fiStreamBuf_ReadInts(pStream, &mark, 1);
+    fiStream_ReadInts(pStream, &mark, 1);
     if (mark != MakeFourCC('D', 'D', 'S', ' ')) {
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         return nullptr;
     }
     DDSHeader header;
     const int headerWords = sizeof(header) / sizeof(uint32_t);
-    if (fiStreamBuf_ReadInts(pStream, &header.m_size, headerWords) != headerWords) {
+    if (fiStream_ReadInts(pStream, &header.m_size, headerWords) != headerWords) {
         rage_DebugLog("Short read on header for '%s'", pName);
-        fiStreamBuf_Close(pStream);
-        fiStreamBuf_Close(pStream);  // the original closes twice on this path
+        fiStream_Close(pStream);
+        fiStream_Close(pStream);  // the original closes twice on this path
         return nullptr;
     }
     if (header.m_size != sizeof(header) || header.m_pixelFormatSize != 32) {
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         return nullptr;
     }
 
@@ -375,7 +375,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
         default:
             rage_DebugLog("%s - Unrecognized FOURCC code %c%c%c%c", pName, fourCC & 0xFF, (fourCC >> 8) & 0xFF,
                           (fourCC >> 16) & 0xFF, fourCC >> 24);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
             return nullptr;
         }
         pImage = Create(header.m_width, header.m_height, depth, format, type, mipCount - 1, layerCount - 1);
@@ -384,7 +384,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
         if (header.m_redMask != 0xFF0000 || header.m_greenMask != 0xFF00 || header.m_blueMask != 0xFF ||
             header.m_bitCount != 32) {
             rage_DebugLog("%s - Unrecognized RGB format (%d bits total)", pName, header.m_bitCount);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
             return nullptr;
         }
         pImage = Create(header.m_width, header.m_height, depth, kA8R8G8B8, type, mipCount - 1, layerCount - 1);
@@ -392,7 +392,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
     } else if ((header.m_pixelFlags & DDSHeader::kAlpha) != 0) {
         if (header.m_bitCount != 8 || header.m_alphaMask != 0xFF) {
             rage_DebugLog("%s - Unrecognized alpha format (%d bits total)", pName, header.m_bitCount);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
             return nullptr;
         }
         pImage = Create(header.m_width, header.m_height, depth, kA8, type, mipCount - 1, layerCount - 1);
@@ -400,14 +400,14 @@ grcImage* grcImage::LoadDDS(const char* pName) {
     } else if ((header.m_pixelFlags & DDSHeader::kLuminance) != 0) {
         if (header.m_bitCount != 8 || header.m_redMask != 0xFF) {
             rage_DebugLog("%s - Unrecognized luminance format (%d bits total)", pName, header.m_bitCount);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
             return nullptr;
         }
         pImage = Create(header.m_width, header.m_height, depth, kL8, type, mipCount - 1, layerCount - 1);
         isComplete = ReadByteBody(pStream, pImage);
     } else {
         rage_DebugLog("%s - Neither FOURCC or RGB bits set in pixel format", pName);
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
         return nullptr;
     }
 
@@ -416,7 +416,7 @@ grcImage* grcImage::LoadDDS(const char* pName) {
         rage_DebugLog("Short read on body for '%s'", pName);
         pImage = nullptr;
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return pImage;
 }
 

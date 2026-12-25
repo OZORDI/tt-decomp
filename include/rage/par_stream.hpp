@@ -36,19 +36,19 @@ public:
     };
     static Content FindContent(const char* name);       // @ 0x8241DA60
 
-    explicit parStream(fiStreamBuf* stream) : m_stream(stream) {}
+    explicit parStream(fiStream* stream) : m_stream(stream) {}
     parStream(const parStream&) = delete;
     parStream& operator=(const parStream&) = delete;
     virtual ~parStream() = default;                     // [0] @ 0x824193E0
 
 protected:
-    fiStreamBuf* m_stream;      // +0x04  is not closed
+    fiStream* m_stream;      // +0x04  is not closed
 };
 
 /** rage::parStreamIn */
 class parStreamIn : public parStream {
 public:
-    explicit parStreamIn(fiStreamBuf* stream) : parStream(stream) {}
+    explicit parStreamIn(fiStream* stream) : parStream(stream) {}
 
     /** Tells the reader about the first four bytes, which were read to find the type of the file. */
     virtual void ReadHeader(uint32_t magic) = 0;                                        // [1]
@@ -75,7 +75,7 @@ public:
 /** rage::parStreamOut */
 class parStreamOut : public parStream {
 public:
-    explicit parStreamOut(fiStreamBuf* stream) : parStream(stream) {}
+    explicit parStreamOut(fiStream* stream) : parStream(stream) {}
 
     virtual void WriteHeader() = 0;                                                     // [1]
     virtual void WriteComment(const char* text) = 0;                                    // [2]
@@ -90,7 +90,7 @@ public:
 /** rage::parStreamInXml  [vtable @ 0x82078E40], 0x458 bytes */
 class parStreamInXml : public parStreamIn {
 public:
-    explicit parStreamInXml(fiStreamBuf* stream) : parStreamIn(stream) {}
+    explicit parStreamInXml(fiStream* stream) : parStreamIn(stream) {}
 
     void ReadHeader(uint32_t magic) override;                               // [1] @ 0x82419570
     void ReadWithCallbacks() override;                                      // [2] @ 0x8241AEF8
@@ -145,7 +145,7 @@ private:
 /** rage::parStreamOutXml  [vtable @ 0x82078E70], 0x20 bytes */
 class parStreamOutXml : public parStreamOut {
 public:
-    explicit parStreamOutXml(fiStreamBuf* stream) : parStreamOut(stream) {}
+    explicit parStreamOutXml(fiStream* stream) : parStreamOut(stream) {}
 
     void WriteHeader() override;                                            // [1] @ 0x8241B810
     void WriteComment(const char* text) override;                           // [2] @ 0x8241B840
@@ -198,7 +198,7 @@ enum parRbfMark : uint16_t {
 /** rage::parStreamInRbf  [vtable @ 0x82078ED4], 0x54 bytes */
 class parStreamInRbf : public parStreamIn {
 public:
-    explicit parStreamInRbf(fiStreamBuf* stream) : parStreamIn(stream) {}
+    explicit parStreamInRbf(fiStream* stream) : parStreamIn(stream) {}
     /* [0] @ 0x8241C160  the names in m_ownNames are not freed */
 
     void ReadHeader(uint32_t /*magic*/) override {}                         // [1] @ 0x8240E6D0
@@ -228,7 +228,7 @@ private:
 /** rage::parStreamOutRbf  [vtable @ 0x82078F00], 0x20 bytes */
 class parStreamOutRbf : public parStreamOut {
 public:
-    explicit parStreamOutRbf(fiStreamBuf* stream) : parStreamOut(stream) {}
+    explicit parStreamOutRbf(fiStream* stream) : parStreamOut(stream) {}
     /* [0] @ 0x8241CD50 */
 
     void WriteHeader() override;                                            // [1] @ 0x8241CDC0

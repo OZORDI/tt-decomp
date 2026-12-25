@@ -15,7 +15,7 @@ public:
     fxLightShaftTune() { m_lookAtPos.x = m_lookAtPos.y = m_lookAtPos.z = 0.0f; }    // @ 0x823797F0
     ~fxLightShaftTune() override = default;             // [0]  @ 0x82379590
     bool IsType(uint32_t typeId) const override;        // [20] @ 0x82379920
-    void RegisterFields() override;                     // [21] @ 0x823799E0
+    void AddValues() override;                     // [21] @ 0x823799E0
     const char* GetTypeName() const override { return "fxLightShaftTune"; }     // [22] @ 0x82379968
 
     rage::cmVec4 m_lookAtPos;                           // +0x10  "m_lookAtPos"

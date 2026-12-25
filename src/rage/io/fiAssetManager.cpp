@@ -208,10 +208,10 @@ void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder) {
     ++manager->m_folderDepth;
 }
 
-/** fiStreamBuf_OpenAll @ 0x822E3040 | size: 0x78 */
-extern "C" fiStreamBuf* fiStreamBuf_OpenAll(fiAssetManager* manager, const char* name,
+/** fiStream_OpenAll @ 0x822E3040 | size: 0x78 */
+extern "C" fiStream* fiStream_OpenAll(fiAssetManager* manager, const char* name,
                                             const char* extension, int /*unused*/, bool isReadOnly) {
-    fiStreamBuf* stream = nullptr;
+    fiStream* stream = nullptr;
     for (int i = 0; i < manager->m_rootCount && stream == nullptr; ++i) {
         char path[0x100];
         fiAssetManager_BuildPath(manager, path, sizeof(path), name, extension, i);
@@ -221,7 +221,7 @@ extern "C" fiStreamBuf* fiStreamBuf_OpenAll(fiAssetManager* manager, const char*
 }
 
 /** fiAssetManager_Create @ 0x822E30B8 | size: 0x5C */
-fiStreamBuf* fiAssetManager_Create(fiAssetManager* manager, const char* name,
+fiStream* fiAssetManager_Create(fiAssetManager* manager, const char* name,
                                    const char* extension) {
     char path[0x100];
     fiAssetManager_BuildPath(manager, path, sizeof(path), name, extension, 0);
@@ -231,11 +231,11 @@ fiStreamBuf* fiAssetManager_Create(fiAssetManager* manager, const char* name,
 
 /** fiAssetManager_Exists @ 0x822E3118 | size: 0x54 */
 bool fiAssetManager_Exists(fiAssetManager* manager, const char* name, const char* extension) {
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(manager, name, extension, 1, true);
+    fiStream* const stream = fiStream_OpenAll(manager, name, extension, 1, true);
     if (stream == nullptr) {
         return false;
     }
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return true;
 }
 
