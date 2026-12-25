@@ -10,6 +10,7 @@
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cstdio>
 #include <strings.h>
@@ -153,10 +154,7 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
     Matrix_RotateLocalZ(outMatrix, m_eulers.z);
     const float offsets[3] = { m_offset.x, m_offset.y, m_offset.z };
     for (int i = 0; i < 3; ++i) {
-        outMatrix->row[3].x += outMatrix->row[i].x * offsets[i];
-        outMatrix->row[3].y += outMatrix->row[i].y * offsets[i];
-        outMatrix->row[3].z += outMatrix->row[i].z * offsets[i];
-        outMatrix->row[3].w += outMatrix->row[i].w * offsets[i];
+        outMatrix->row[3] = rage::AddScaled(outMatrix->row[3], outMatrix->row[i], offsets[i]);
     }
 }
 

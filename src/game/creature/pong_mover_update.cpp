@@ -9,6 +9,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 
@@ -48,30 +49,28 @@ void pongMover_UpdateVelocity(void* moverPtr) {
             mover->m_flags &= ~kFlagHoldsTarget;
     }
 
-    const float stickX = mover->m_stickX;
-    const float stickZ = mover->m_stickZ;
+    vec3 velocity = {};
     const float stickShare = 1.0f - pongMover_GetTargetShare(mover);
     const float limit = mover->m_topSpeed;
     const float speed = ClampToRange(pongMover_GetMaxSpeed(mover), -limit, limit);
-    float x = stickX * speed * stickShare + 0.0f;
-    float z = stickZ * speed * stickShare + 0.0f;
+    const vec3 fromStick = {mover->m_stickX * speed, 0.0f, mover->m_stickZ * speed};
+    velocity = rage::AddScaled(velocity, fromStick, stickShare);
 
     const bool usesCallback = (mover->m_flags & kFlagUsesCallback) != 0;
     const float targetShare = pongMover_GetTargetShare(mover);
     alignas(16) vec3 result;
     const vec3* const toTarget = usesCallback ? pongMover_GetDirectTargetVelocity(&result, mover)
                                               : pongMover_GetTargetVelocity(&result, mover);
-    x += toTarget->x * targetShare;
-    z += toTarget->z * targetShare;
+    velocity = rage::AddScaled(velocity, *toTarget, targetShare);
 
     pongMover_UpdateSpeedUp(mover);
-    mover->m_inputX = x;
-    mover->m_inputZ = z;
+    mover->m_inputX = velocity.x;
+    mover->m_inputZ = velocity.z;
     if (g_moverStopsAtAreaEdge)
         pongMover_LimitAtAreaEdge(mover, &mover->m_inputX, &mover->m_inputZ);
 
     if (mover->m_isSpeedingUp && mover->m_inputX * mover->m_inputX + mover->m_inputZ * mover->m_inputZ <= kLowSpeedSquared)
-        mover->m_usesSpeedUpAcceleration = !(std::fabs(stickX) == 0.0f && std::fabs(stickZ) == 0.0f);
+        mover->m_usesSpeedUpAcceleration = !(std::fabs(mover->m_stickX) == 0.0f && std::fabs(mover->m_stickZ) == 0.0f);
 
     const bool isMirrored = !MatchSlots()->m_bFarSide[mover->m_creature->m_playerIndex];
     mover->m_velocityX = isMirrored ? -mover->m_inputX : mover->m_inputX;
