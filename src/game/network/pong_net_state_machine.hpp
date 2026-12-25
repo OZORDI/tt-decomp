@@ -21,17 +21,17 @@ class fsmState {
 public:
     virtual ~fsmState() = default;                                 // [0]
     virtual void Create(fsmMachine* machine, void* argument); // [1]  @ 0x82222D48
-    virtual void Destroy() { OnDestroy(); }                     // [2]  @ 0x82222D68
-    virtual void Reset() { OnReset(); }                         // [3]  @ 0x82222D78
-    virtual void Update() { OnUpdate(); }                       // [4]  @ 0x82222D88
-    virtual void Enter(int previousState) { OnEnter(previousState); }   // [5]  @ 0x82228BD8
-    virtual void Exit(int nextState) { OnExit(nextState); }     // [6]  @ 0x82494130
-    virtual void OnCreate(void* /*argument*/) {}                // [7]
-    virtual void OnDestroy() {}                                 // [8]
-    virtual void OnReset() {}                                   // [9]
-    virtual void OnUpdate() {}                                  // [10]
-    virtual void OnEnter(int /*previousState*/) {}              // [11]
-    virtual void OnExit(int /*nextState*/) {}                   // [12]
+    virtual void Destroy() { onDestroy(); }                     // [2]  @ 0x82222D68
+    virtual void Reset() { onReset(); }                         // [3]  @ 0x82222D78
+    virtual void Update() { onUpdate(); }                       // [4]  @ 0x82222D88
+    virtual void Enter(int previousState) { onEnterState(previousState); }  // [5]  @ 0x82228BD8
+    virtual void Exit(int nextState) { onExitState(nextState); }  // [6]  @ 0x82494130
+    virtual void onCreate(void* /*argument*/) {}                // [7]
+    virtual void onDestroy() {}                                 // [8]
+    virtual void onReset() {}                                   // [9]
+    virtual void onUpdate() {}                                  // [10]
+    virtual void onEnterState(int /*previousState*/) {}         // [11]
+    virtual void onExitState(int /*nextState*/) {}              // [12]
     virtual const char* GetName() const = 0;                    // [13]
 
     fsmMachine* m_pMachine = nullptr;   // +0x04
@@ -75,6 +75,12 @@ protected:
 /** NetDataQuery — vtable @ 0x8207116C, destructor @ 0x823D15C8 */
 class NetDataQuery final : public fsmMachine {
 public:
+    class stateBase;
+    class stateInit;
+    class stateRequestData;
+    class stateReceiveData;
+    class stateFinish;
+
     enum StateIndex : int {
         kInit = 0,
         kRequestData = 1,
@@ -111,6 +117,15 @@ public:
 /** NetStateSync — vtable @ 0x820713BC, destructor @ 0x823D1A70 */
 class NetStateSync final : public fsmMachine {
 public:
+    class stateBase;
+    class stateInit;
+    class stateWaitForSyncState;
+    class stateEnterState;
+    class stateRequestSyncronization;
+    class stateSendSyncronization;
+    class stateReceiveSyncronization;
+    class stateWaitTime;
+
     enum StateIndex : int {
         kInit = 0,
         kWaitForSyncState = 1,

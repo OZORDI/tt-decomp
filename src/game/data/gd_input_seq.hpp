@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "platform/layout.h"
+
 /** One button of a series. */
 struct gdInputSeqStep {
     float   m_minSeconds;       // +0x00  since the step before; any button of the range earlier than this starts again
@@ -43,6 +45,6 @@ public:
     int32_t     m_stepCount = 0;        // +0x14
     const gdInputSeqStep* m_pSteps = nullptr;   // +0x18
 };
-static_assert(sizeof(void*) != 4 || sizeof(gdInputSeq) == 0x1C, "gdInputSeq size");
+TT_ASSERT_SIZE(gdInputSeq, 0x1C);
 
 extern const gdInputSeqDef g_inputSequences[gdInputSeq::kSequenceCount];    // @ 0x825C87F8

@@ -20,7 +20,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_string.h"
 
-extern "C" void*    GetCurrentThreadId(void);                 // @ 0x82566B78 (was _crt_tls_fiber_setup)  in fact GetCurrentThreadId
+extern "C" void*    GetCurrentThreadId(void);                 // @ 0x82566B78  in fact GetCurrentThreadId
 
 
 sysParam PARAM_frametime("frametime");          // @ 0x825CA8A4

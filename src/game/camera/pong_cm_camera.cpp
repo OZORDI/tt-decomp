@@ -134,12 +134,12 @@ static bool IsMachineFlagSet(const pongCMCamera* pCamera, const char* pName) {
     return pReporter != nullptr && pReporter->m_value.m_bool;
 }
 
-/** pongCMCamera::HasFinish @ 0x8216E6C0 | size: 0x50 (was pongCSActionCamAnim_E6C0) */
+/** pongCMCamera::HasFinish @ 0x8216E6C0 | size: 0x50 */
 bool pongCMCamera::HasFinish() const {
     return IsMachineFlagSet(this, "CameraHasFinish");
 }
 
-/** pongCMCamera::IsFinished @ 0x8216E710 | size: 0x50 (was pongCSActionCamAnim_E710) */
+/** pongCMCamera::IsFinished @ 0x8216E710 | size: 0x50 */
 bool pongCMCamera::IsFinished() const {
     return IsMachineFlagSet(this, "CameraIsFinished");
 }

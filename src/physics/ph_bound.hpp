@@ -24,6 +24,7 @@
 #pragma once
 
 #include "ph_bound_layout.hpp"
+#include "platform/layout.h"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
@@ -184,7 +185,7 @@ PH_CHECK_OFFSET32(phBound, m_updatesWorldSpace, 0x07);
 PH_CHECK_OFFSET32(phBound, m_boxMax, 0x10);
 PH_CHECK_OFFSET32(phBound, m_centroidOffset, 0x30);
 PH_CHECK_OFFSET32(phBound, m_refCount, 0x60);
-static_assert(sizeof(void*) != 4 || sizeof(phBound) == 0x70, "phBound");
+TT_ASSERT_SIZE(phBound, 0x70);
 
 /** rage::phBoundSphere [vtable @ 0x82058584]. Its radius is m_radiusAboutCentroid. */
 struct phBoundSphere : phBound {
@@ -227,7 +228,7 @@ struct phBoundSphere : phBound {
     uint32_t m_reservedAfterMaterial[3];    // +0x84  zeroed by the constructor, purpose unknown
 };
 PH_CHECK_OFFSET32(phBoundSphere, m_materialId, 0x80);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundSphere) == 0x90, "phBoundSphere");
+TT_ASSERT_SIZE(phBoundSphere, 0x90);
 
 /**
  * rage::phBoundCapsule [vtable @ 0x82058AAC]: along the local y axis. Its parts are 0 for the cap at -y, 1 for the
@@ -299,7 +300,7 @@ struct phBoundCapsule : phBound {
 };
 PH_CHECK_OFFSET32(phBoundCapsule, m_worldAxis, 0xB0);
 PH_CHECK_OFFSET32(phBoundCapsule, m_materialId, 0xC0);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundCapsule) == 0xD0, "phBoundCapsule");
+TT_ASSERT_SIZE(phBoundCapsule, 0xD0);
 
 /**
  * rage::phBoundTaperedCapsule [vtable @ 0x82064FBC]: two balls of different radius on the local y axis, end A at -y
@@ -364,7 +365,7 @@ struct phBoundTaperedCapsule : phBound {
 };
 PH_CHECK_OFFSET32(phBoundTaperedCapsule, m_worldEndA, 0xC0);
 PH_CHECK_OFFSET32(phBoundTaperedCapsule, m_materialId, 0xF0);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundTaperedCapsule) == 0x100, "phBoundTaperedCapsule");
+TT_ASSERT_SIZE(phBoundTaperedCapsule, 0x100);
 
 /**
  * rage::phBoundPolyhedron [vtable @ 0x82058DD4]: polygons over an array of vertices. A test looks at all polygons or,
@@ -436,7 +437,7 @@ struct phBoundPolyhedron : phBound {
 };
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_listedPolygonCount, 0x84);
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_vertexCount, 0x94);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundPolyhedron) == 0xA0, "phBoundPolyhedron");
+TT_ASSERT_SIZE(phBoundPolyhedron, 0xA0);
 
 /** rage::phBoundBox [vtable @ 0x82058B8C]. Its vertices and polygons are inside the object. */
 struct phBoundBox : phBoundPolyhedron {
@@ -477,7 +478,7 @@ struct phBoundBox : phBoundPolyhedron {
 };
 PH_CHECK_OFFSET32(phBoundBox, m_size, 0xA0);
 PH_CHECK_OFFSET32(phBoundBox, m_materialId, 0x1F0);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundBox) == 0x200, "phBoundBox");
+TT_ASSERT_SIZE(phBoundBox, 0x200);
 
 /** rage::phBoundGeometry [vtable @ 0x82058494] */
 struct phBoundGeometry : phBoundPolyhedron {
@@ -532,7 +533,7 @@ struct phBoundGeometry : phBoundPolyhedron {
 };
 PH_CHECK_OFFSET32(phBoundGeometry, m_pMaterials, 0xA0);
 PH_CHECK_OFFSET32(phBoundGeometry, m_materialCount, 0xA8);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundGeometry) == 0xB0, "phBoundGeometry");
+TT_ASSERT_SIZE(phBoundGeometry, 0xB0);
 
 /**
  * rage::phBoundGeomCullable [vtable @ 0x82058E7C]. The two derived classes have the same fields; that they belong to
@@ -549,7 +550,7 @@ struct phBoundGeomCullable : phBoundGeometry {
     uint32_t m_reservedAfterTree[3];  // +0xB4  zeroed by the constructor of the octree only, purpose unknown
 };
 PH_CHECK_OFFSET32(phBoundGeomCullable, m_pTree, 0xB0);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundGeomCullable) == 0xC0, "phBoundGeomCullable");
+TT_ASSERT_SIZE(phBoundGeomCullable, 0xC0);
 
 /** rage::phBoundOctree [vtable @ 0x8205872C] */
 struct alignas(16) phBoundOctree : phBoundGeomCullable {
@@ -694,7 +695,7 @@ struct phBoundOTGrid : phBound {
     uint32_t m_reservedAtEnd[2];  // +0x98  zeroed by the constructor, purpose unknown
 };
 PH_CHECK_OFFSET32(phBoundOTGrid, m_pCells, 0x90);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundOTGrid) == 0xA0, "phBoundOTGrid");
+TT_ASSERT_SIZE(phBoundOTGrid, 0xA0);
 
 /**
  * rage::phBoundRibbon [vtable @ 0x820589BC]: a strip between two curves, cut into segments by planes ("sections")
@@ -791,7 +792,7 @@ struct phBoundRibbon : phBound {
 };
 PH_CHECK_OFFSET32(phBoundRibbon, m_levelCount, 0x8C);
 PH_CHECK_OFFSET32(phBoundRibbon, m_pSectionT, 0xA4);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundRibbon) == 0xC0, "phBoundRibbon");
+TT_ASSERT_SIZE(phBoundRibbon, 0xC0);
 
 /** rage::phBoundSurface [vtable @ 0x82058CE4]: a grid of heights. Only the function that reads them is there. */
 struct phBoundSurface : phBound {
@@ -898,7 +899,7 @@ struct phBoundComposite : phBound {
     uint32_t m_reservedAtEnd[3];            // +0x84  zeroed by the constructor, purpose unknown
 };
 PH_CHECK_OFFSET32(phBoundComposite, m_childCount, 0x82);
-static_assert(sizeof(void*) != 4 || sizeof(phBoundComposite) == 0x90, "phBoundComposite");
+TT_ASSERT_SIZE(phBoundComposite, 0x90);
 
 } // namespace rage
 

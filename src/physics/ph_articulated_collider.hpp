@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 #include "ph_articulated_body.hpp"
+#include "platform/layout.h"
 #include "ph_collider.hpp"
 
 namespace rage {
@@ -126,6 +127,6 @@ private:
     phArticulatedLink* ComponentLink(int component) const { return Body()->Link(LinkOfComponent(component)); }
     phJoint* DofJoint(int index) const { return Body()->Joint(m_dofJoint[index]); }
 };
-static_assert(sizeof(void*) != 4 || sizeof(phArticulatedCollider) == 0x318, "phArticulatedCollider");
+TT_ASSERT_SIZE(phArticulatedCollider, 0x318);
 
 } // namespace rage

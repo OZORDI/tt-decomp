@@ -11,6 +11,7 @@
 #include <cstdint>
 
 #include "cal_object.hpp"
+#include "platform/layout.h"
 #include "xam/xapi.h"
 
 struct CCalDecoder;
@@ -214,4 +215,4 @@ void CalWmaState_BeginSubframe(CCalWmaState* state) {
 // TODO 0x8249F3B0: calls 0x8249F070 with its ten arguments under a structured
 // exception handler, which returns 0x80004005 (E_FAIL).
 
-static_assert(sizeof(void*) != 4 || offsetof(CCalDecoder, m_pDecryptor) == 0x250, "CCalDecoder layout");
+TT_ASSERT_OFFSET(CCalDecoder, m_pDecryptor, 0x250);
