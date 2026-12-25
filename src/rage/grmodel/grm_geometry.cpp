@@ -334,26 +334,49 @@ void grmGeometry::SkinOnCpu(const float (*pMatrices)[16], int matrixCount) {
 
 // ── Normals of moving vertices ───────────────────────────────────────────────────────────────────
 
-/** An estimate with one more step. Of 0 it is not a number. */
-static inline float Reciprocal(float value) {
-    const float estimate = 1.0f / value;
-    return estimate + estimate * (1.0f - value * estimate);
+// The original joins a product and a sum into one instruction only in the steps below that say so.
+#pragma clang fp contract(off)
+
+/** c - a * b, rounded once. */
+static inline float SubtractProduct(float c, float a, float b) { return -__builtin_fmaf(a, b, -c); }
+
+/** The fourth component is only a rounding error. */
+static inline grcVector4 Cross(const grcVector4& a, const grcVector4& b) {
+    return {SubtractProduct(a.y * b.z, a.z, b.y), SubtractProduct(a.z * b.x, a.x, b.z),
+            SubtractProduct(a.x * b.y, a.y, b.x), SubtractProduct(a.w * b.w, a.w, b.w)};
 }
 
-static inline float Dot(const grcVector4& a, const grcVector4& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+/** Rounded once, like the instruction of the console. */
+static inline float Dot(const grcVector4& a, const grcVector4& b) {
+    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
+                              static_cast<double>(a.z) * b.z);
+}
 
-/** A null vector stays as it is. */
+/**
+ * v / divisor from an estimate with one more step. The constants of that step are (1, 1, 1, 0), so the fourth component
+ * becomes nearly 0. If the divisor is 0, nothing of the result is a number.
+ */
+static inline grcVector4 Divide(const grcVector4& v, float divisor) {
+    const float estimate = 1.0f / divisor;
+    const float scale = __builtin_fmaf(estimate, SubtractProduct(1.0f, estimate, divisor), estimate);
+    const float scaleW = __builtin_fmaf(estimate, estimate * -divisor, estimate);
+    return {v.x * scale, v.y * scale, v.z * scale, v.w * scaleW};
+}
+
+/** A null vector stays as it is. The fourth component is multiplied by the estimate alone. */
 static inline void Normalize(grcVector4& v) {
     const float square = Dot(v, v);
-    const float estimate = square == 0.0f ? 0.0f : 1.0f / sqrtf(square);
-    const float scale = estimate + 0.5f * estimate * (1.0f - square * estimate * estimate);
-    v = {v.x * scale, v.y * scale, v.z * scale, 0.0f};
+    const float estimate = square == 0.0f ? 0.0f : static_cast<float>(1.0 / __builtin_sqrt(square));
+    const float scale =
+        __builtin_fmaf(SubtractProduct(1.0f, square, estimate * estimate), 0.5f * estimate, estimate);
+    v = {v.x * scale, v.y * scale, v.z * scale, v.w * estimate};
 }
 
 static inline void Accumulate(grcVector4& sum, const grcVector4& v) {
     sum.x += v.x;
     sum.y += v.y;
     sum.z += v.z;
+    sum.w += v.w;
 }
 
 /** Tangent and binormal of a vertex from its normal and the sums over its triangles. */
@@ -368,13 +391,12 @@ static void GetTangents(const grcVector4& normal, const grcVector4& tangentSum, 
             source = {0.0f, 1.0f, 0.0f, 0.0f};
         }
     }
-    const float projection = Dot(source, normal);
-    tangent = {source.x - normal.x * projection, source.y - normal.y * projection, source.z - normal.z * projection,
-               0.0f};
+    const float projection = 0.0f - Dot(source, normal);
+    tangent = {normal.x * projection + source.x, normal.y * projection + source.y, normal.z * projection + source.z,
+               normal.w * projection + source.w};
     Normalize(tangent);
 
-    binormal = {normal.y * source.z - normal.z * source.y, normal.z * source.x - normal.x * source.z,
-                normal.x * source.y - normal.y * source.x, 0.0f};
+    binormal = Cross(normal, source);
     const float side = Dot(binormalSum, binormal) < 0.0f ? 1.0f : -1.0f;
     binormal = {binormal.x * side, binormal.y * side, binormal.z * side, 0.0f};
     Normalize(binormal);
@@ -405,12 +427,16 @@ void grmGeometry::ComputeNormals() {
         // Without the channel, the original uses values that were never set.
         positions[i] = {};
         if (vertices.m_bHas[grcFvf::kPosition]) {
-            vertices.Lock();
-            memcpy(&positions[i], vertices.m_pLocked + vertices.m_stride * i, sizeof(grcVector3));
+            if (!vertices.m_bLocked) {
+                vertices.Lock();
+            }
+            memcpy(&positions[i], vertices.m_pLocked + vertices.m_stride * i, sizeof(grcVector4));
         }
         texCoords[i] = {};
         if (vertices.m_pFormat->Has(grcFvf::kTexture0)) {
-            vertices.Lock();
+            if (!vertices.m_bLocked) {
+                vertices.Lock();
+            }
             const float* const pTexCoord = reinterpret_cast<const float*>(vertices.GetChannel(i, grcFvf::kTexture0));
             texCoords[i].x = -pTexCoord[0];
             texCoords[i].y = 1.0f - pTexCoord[1];
@@ -419,27 +445,32 @@ void grmGeometry::ComputeNormals() {
 
     grcIndexBuffer& indices = *m_pBuffers->m_pIndices[m_bUsesFrames ? g_grmWriteFrame : 0];
     indices.Lock();
+    if (!indices.m_bLocked) {
+        indices.Lock();
+    }
     // The last triangle is left out.
     const uint16_t* pTriangle = static_cast<const uint16_t*>(indices.m_pLocked);
     for (int i = 0; i < indices.m_count - 3; i += 3, pTriangle += 3) {
         const grcVector4& position0 = positions[pTriangle[0]];
         const grcVector4& position1 = positions[pTriangle[1]];
         const grcVector4& position2 = positions[pTriangle[2]];
-        const grcVector4 edge1 = {position1.x - position0.x, position1.y - position0.y, position1.z - position0.z, 0.0f};
-        const grcVector4 edge2 = {position2.x - position0.x, position2.y - position0.y, position2.z - position0.z, 0.0f};
+        const grcVector4 edge1 = {position1.x - position0.x, position1.y - position0.y, position1.z - position0.z,
+                                  position1.w - position0.w};
+        const grcVector4 edge2 = {position2.x - position0.x, position2.y - position0.y, position2.z - position0.z,
+                                  position2.w - position0.w};
         const grcVector4& texCoord0 = texCoords[pTriangle[0]];
         const float u1 = texCoords[pTriangle[1]].x - texCoord0.x;
         const float v1 = texCoords[pTriangle[1]].y - texCoord0.y;
         const float u2 = texCoords[pTriangle[2]].x - texCoord0.x;
         const float v2 = texCoords[pTriangle[2]].y - texCoord0.y;
 
-        const float scale = Reciprocal(u1 * v2 - u2 * v1);
-        const grcVector4 normal = {edge1.y * edge2.z - edge1.z * edge2.y, edge1.z * edge2.x - edge1.x * edge2.z,
-                                   edge1.x * edge2.y - edge1.y * edge2.x, 0.0f};
-        const grcVector4 tangent = {(edge1.x * v2 - edge2.x * v1) * scale, (edge1.y * v2 - edge2.y * v1) * scale,
-                                    (edge1.z * v2 - edge2.z * v1) * scale, 0.0f};
-        const grcVector4 binormal = {(edge2.x * u1 - edge1.x * u2) * scale, (edge2.y * u1 - edge1.y * u2) * scale,
-                                     (edge2.z * u1 - edge1.z * u2) * scale, 0.0f};
+        const float determinant = u1 * v2 - u2 * v1;
+        const grcVector4 normal = Cross(edge1, edge2);
+        // The fourth component is stored with a tangent of 16 bytes if there are binormals too.
+        const grcVector4 tangent = Divide({edge1.x * v2 - edge2.x * v1, edge1.y * v2 - edge2.y * v1,
+                                           edge1.z * v2 - edge2.z * v1, edge1.w * v2 - edge2.w * v1}, determinant);
+        const grcVector4 binormal = Divide({edge2.x * u1 - edge1.x * u2, edge2.y * u1 - edge1.y * u2,
+                                            edge2.z * u1 - edge1.z * u2, 0.0f}, determinant);
 
         // Vertices at the same position get the same normal, but tangents of their own.
         if (pAdjacency != nullptr) {
