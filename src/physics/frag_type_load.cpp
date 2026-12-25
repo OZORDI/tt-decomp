@@ -11,7 +11,6 @@
 #include "ph_tokenizer.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
-#include "rage/fiStreamBuf.h"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_string.h"
 
@@ -250,13 +249,6 @@ void RegisterCommonLoaders(rmcTypeFileParser& parser, fragTypeLayout* type) {
     parser.RegisterLoader("skeletontype", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadSkeletonType>(drawable));
 }
 
-/** Goes back to the start of the file. */
-void Rewind(void* pTokenizer) {
-    fiAsciiTokenizer& tokenizer = phTokenizer(pTokenizer);
-    fiStreamBuf_Reset(tokenizer.m_pStream, 0);
-    tokenizer.Start(tokenizer.m_pFileName, tokenizer.m_pStream);
-}
-
 /**
  * For a file without groups: one group with the whole object, and a child for each bound. The bounds are at the top
  * of the file, so it is read again.
@@ -267,7 +259,7 @@ void LoadWithoutGroups(fragTypeLayout* type, void* tokenizer, const char* name) 
     parser.RegisterLoader("bound", "all", rmcMakeLoader<fragDrawable, &fragDrawable::LoadBound>(drawable));
     parser.RegisterLoader("lodgroup", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(CommonDrawable(type)));
     parser.RegisterLoader("edge", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadEdges>(CommonDrawable(type)));
-    Rewind(tokenizer);
+    phTokenizer(tokenizer).Reset();
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 
     type->m_pWholeChild = 0;
@@ -380,7 +372,7 @@ bool HasModel(const fragTypeLayout* type) {
 void LoadCommonModel(fragTypeLayout* type, void* tokenizer) {
     rmcTypeFileParser parser;
     parser.RegisterLoader("lodgroup", "all", rmcMakeLoader<rmcDrawable, &rmcDrawable::LoadLodGroup>(CommonDrawable(type)));
-    Rewind(tokenizer);
+    phTokenizer(tokenizer).Reset();
     parser.Parse(*static_cast<fiAsciiTokenizer*>(tokenizer), true);
 }
 
