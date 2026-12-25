@@ -111,7 +111,7 @@ void phArticulatedBody::ApplyGravity() {
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
         alignas(16) const phVec4 force = gravity * link->m_mass;
-        phAdd3(&link->m_force.m_angular, phCross3(link->m_matrix.row[3], force));
+        phAdd3(&link->m_force.m_angular, phCross3Scalar(link->m_matrix.row[3], force));
         link->m_force.m_linear = link->m_force.m_linear + force;
     }
 }

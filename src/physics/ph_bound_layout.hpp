@@ -85,9 +85,20 @@ inline float phDot3(const phVec4& a, const phVec4& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-/** The vector unit computes w with the others, which leaves 0 unless w is out of range. */
+/** a * b - c * d as the vector unit computes it: only the first product is rounded. */
+inline float phSubtractProducts(float a, float b, float c, float d) {
+    return -fmaf(c, d, -(a * b));
+}
+
+/** The vector unit computes w with the others, which leaves the rounding error of a.w * b.w there. */
 inline phVec4 phCross3(const phVec4& a, const phVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, a.w * b.w - a.w * b.w};
+    return {phSubtractProducts(a.y, b.z, a.z, b.y), phSubtractProducts(a.z, b.x, a.x, b.z),
+            phSubtractProducts(a.x, b.y, a.y, b.x), phSubtractProducts(a.w, b.w, a.w, b.w)};
+}
+
+/** The cross product where the original uses scalar code, which rounds the second product instead. w is 0. */
+inline phVec4 phCross3Scalar(const phVec4& a, const phVec4& b) {
+    return {fmaf(a.y, b.z, -(a.z * b.y)), fmaf(a.z, b.x, -(a.x * b.z)), fmaf(a.x, b.y, -(a.y * b.x)), 0.0f};
 }
 
 /**

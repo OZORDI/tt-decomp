@@ -40,7 +40,7 @@ void phArticulatedLink::ClearMotion() {
 void phArticulatedLink::UpdateMotion() {
     m_motion.m_angular = m_angVelocity;
     m_motion.m_linear = m_velocity;
-    phAdd3(&m_motion.m_linear, phCross3(m_matrix.row[3], m_angVelocity));
+    phAdd3(&m_motion.m_linear, phCross3Scalar(m_matrix.row[3], m_angVelocity));
 }
 
 /** phArticulatedLink::ResetPose (phJoint1Dof_8DD8_p44) @ 0x82258DD8 | size: 0x6C */

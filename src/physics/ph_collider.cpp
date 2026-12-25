@@ -420,7 +420,7 @@ phVec4 phCollider::GetPointForceVelocity(const phVec4* point, float timeStep, in
     if (phAnyNonZero3(m_torque)) {
         alignas(16) const phVec4 local = phToLocal(m_matrix, m_torque * timeStep);
         alignas(16) const phVec4 angVelocity = phToWorld(m_matrix, phScale(local, m_invAngInertia));
-        phAdd3(&velocity, phCross3(angVelocity, *point - m_matrix.row[3]));
+        phAdd3(&velocity, phCross3Scalar(angVelocity, *point - m_matrix.row[3]));
     }
     return velocity;
 }

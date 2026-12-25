@@ -76,7 +76,7 @@ void phInst::GetPointVelocity(const phVec4* point, phVec4* out, int32_t /*part*/
     alignas(16) phVec4 angVelocity;
     GetAngVelocity(&angVelocity);
     if (phAnyNonZero3(angVelocity)) {
-        const phVec4 fromTurning = phCross3(angVelocity, *point - m_matrix.row[3]);
+        const phVec4 fromTurning = phCross3Scalar(angVelocity, *point - m_matrix.row[3]);
         out->x += fromTurning.x;
         out->y += fromTurning.y;
         out->z += fromTurning.z;
