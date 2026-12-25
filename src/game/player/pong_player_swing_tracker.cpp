@@ -87,7 +87,7 @@ void shotTarget::ProcessInputVector(uint8_t flags, float x, float y, float z, fl
     if (flags) {
         if (currentSlotValue > 10.0f)  // @ 0x825C8A50
             spin = 31;
-        else if (entry->m_swingType == 3 && spin >= 0)
+        else if (entry->m_swingType == pongBallHitData::SWING_SOFT && spin >= 0)
             spin = 0;
     }
 

@@ -206,7 +206,7 @@ void gdGameData::Reset() {
     g_playersOption.Get(playerCount);
     m_playerCount = static_cast<uint8_t>(playerCount);
     m_quitReason = 1;
-    m_unk34 = -1;
+    m_reservedAfterQuitReason = -1;
 
     // The option is read, but every player gets the first layout.
     int layouts[kMaxPlayers] = {0, 0};

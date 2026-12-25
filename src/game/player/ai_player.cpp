@@ -326,7 +326,7 @@ bool aiPlayer::IsTimeToSwing() {
     float limit = -__builtin_fmaf(stats ? stats->m_worstShotTiming : 0.0f, error, -0.4f);
     if (limit <= 0.0f)
         limit = 0.125f;
-    if (ShotEntry(g_currentInputSlot)->m_swingType == 3)
+    if (ShotEntry(g_currentInputSlot)->m_swingType == pongBallHitData::SWING_SOFT)
         SetMeterUse(false);
     return timeLeft >= limit;
 }
@@ -564,7 +564,8 @@ void aiShotMemory::LearnFromShot(const Entry* entry) {
             last = kEntryCount;
         const Entry* previous = &m_shots[last];
         isRepeated = entry->m_spinDirection == previous->m_spinDirection && entry->m_swingType == previous->m_swingType
-                  && entry->m_swingType != 6 && entry->m_swingType != 11;
+                  && entry->m_swingType != pongBallHitData::SWING_SPECIAL
+                  && entry->m_swingType != pongBallHitData::SWING_ITZ_MAX;
     } else {
         // Entry 4 of the shots, unless it is the end of the list before it.
         const Entry* previous = &m_shots[kEntryCount - 1];

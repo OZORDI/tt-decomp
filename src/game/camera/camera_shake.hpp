@@ -7,8 +7,9 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-/** One shake: a sine and noise about each axis. 0xA0 bytes, cleared @ 0x8216CFB8 */
+/** One shake: a sine and noise about each axis. 0xA0 bytes */
 struct cameraShakeLayer {
+    cameraShakeLayer() = default;                         // @ 0x8216CFB8  size: 0xA4
     void LoadTuning();                                    // @ 0x8216D0C0
     /** Advances by the time step and returns how the camera is displaced. @ 0x8216D4B8 */
     rage::cmMatrix34 Update(float weight, float timeStep);

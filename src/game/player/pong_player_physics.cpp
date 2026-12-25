@@ -36,11 +36,12 @@ float FusedAdd(float a, float b, float c) {
     return __builtin_fmaf(a, b, c);
 }
 
+// Only the first product of each component is rounded, and -0 comes out when both are the same (vnmsubfp).
 vec3 Cross(const vec3& a, const vec3& b) {
     return {
-        FusedAdd(-a.z, b.y, a.y * b.z),
-        FusedAdd(-a.x, b.z, a.z * b.x),
-        FusedAdd(-a.y, b.x, a.x * b.y),
+        -FusedAdd(a.z, b.y, -(a.y * b.z)),
+        -FusedAdd(a.x, b.z, -(a.z * b.x)),
+        -FusedAdd(a.y, b.x, -(a.x * b.y)),
         0.0f,
     };
 }
@@ -195,8 +196,9 @@ extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix) {
 
     dst[2] = FieldAt<vec3>(srcMatrix, 0x40);
     dst[3] = FieldAt<vec3>(srcMatrix, 0x30);
-    dst[0] = NormalizeOrZero(Cross(worldUp, dst[2]));
-    dst[1] = NormalizeOrZero(Cross(dst[2], dst[0]));
+    const vec3 right = Cross(worldUp, dst[2]);
+    dst[0] = NormalizeOrZero(right);
+    dst[1] = NormalizeOrZero(Cross(dst[2], right));
 }
 
 /**
@@ -239,9 +241,9 @@ extern "C" bool IsInsideCourtBox(const vec3* pos) {
 /**
  * pongPlayer_ForgetStick @ 0x821962C0 | size: 0x88
  *
- * Finishes the reset that m_isStickRemembered marks as pending, then sets the byte at
- * +0x86 of the creature's mover to `enable`. Enabling also clears the vector
- * at +0xD0 of that mover.
+ * Finishes the reset that m_isStickRemembered marks as pending, then sets
+ * m_isStickForgotten of the creature's mover to `enable`. Enabling also clears
+ * m_reservedVector of that mover.
  */
 extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable) {
     if (self->m_isStickRemembered) {
@@ -258,9 +260,9 @@ extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable) {
 
     pongMover* const mover = self->m_creature->m_mover;
     if (enable) {
-        reinterpret_cast<vec3&>(mover->m_unkD0) = {};
-        mover->m_unk86 = 1;
+        reinterpret_cast<vec3&>(mover->m_reservedVector) = {};
+        mover->m_isStickForgotten = 1;
     } else {
-        mover->m_unk86 = 0;
+        mover->m_isStickForgotten = 0;
     }
 }
