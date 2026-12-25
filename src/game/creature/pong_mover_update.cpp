@@ -53,14 +53,13 @@ void pongMover_UpdateVelocity(void* moverPtr) {
     const float stickShare = 1.0f - pongMover_GetTargetShare(mover);
     const float limit = mover->m_topSpeed;
     const float speed = ClampToRange(pongMover_GetMaxSpeed(mover), -limit, limit);
-    const vec3 fromStick = {mover->m_stickX * speed, 0.0f, mover->m_stickZ * speed};
-    velocity = rage::AddScaled(velocity, fromStick, stickShare);
+    alignas(16) vec3 part = {mover->m_stickX * speed, 0.0f, mover->m_stickZ * speed};
+    velocity = rage::AddScaled(velocity, part, stickShare);
 
     const bool usesCallback = (mover->m_flags & kFlagUsesCallback) != 0;
     const float targetShare = pongMover_GetTargetShare(mover);
-    alignas(16) vec3 result;
-    const vec3* const toTarget = usesCallback ? pongMover_GetDirectTargetVelocity(&result, mover)
-                                              : pongMover_GetTargetVelocity(&result, mover);
+    const vec3* const toTarget = usesCallback ? pongMover_GetDirectTargetVelocity(&part, mover)
+                                              : pongMover_GetTargetVelocity(&part, mover);
     velocity = rage::AddScaled(velocity, *toTarget, targetShare);
 
     pongMover_UpdateSpeedUp(mover);
