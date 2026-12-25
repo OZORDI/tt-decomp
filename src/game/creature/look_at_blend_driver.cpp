@@ -313,10 +313,10 @@ void pongBlendLookAtDriver::UpdateFace(const LookAtTarget* target) {
     phMat44 matrix;
     GetAimMatrix(&matrix, true);
     LookAtAim aimA;
-    matrix.row[3] = matrix.row[3] + matrix.row[0] * -0.05f;
+    matrix.row[3] = phAddScaled(matrix.row[3], matrix.row[0], -0.05f);
     CalcAim(&aimA, &target->m_position, m_faceScale, m_faceScale, 0.0f, 0.0f, &matrix);
     LookAtAim aimB;
-    matrix.row[3] = matrix.row[3] + matrix.row[0] * 0.1f;
+    matrix.row[3] = phAddScaled(matrix.row[3], matrix.row[0], 0.1f);
     CalcAim(&aimB, &target->m_position, m_faceScale, m_faceScale, 0.0f, 0.0f, &matrix);
 
     ph_MoveTowardTarget2D(&m_eyeAimA, &aimA.x, m_faceSpeed, g_cm_frameTime);
