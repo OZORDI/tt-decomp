@@ -17,6 +17,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 
 
@@ -157,7 +158,7 @@ bool pongSpeechPlayer::CalloutForPlayer(int32_t player, FanCallout kind, int32_t
             }
         }
     }
-    if (NextRandomFraction() > LimitToUnit(probability)) {
+    if (g_random.GetFloat() > LimitToUnit(probability)) {
         return false;
     }
 
@@ -232,7 +233,7 @@ bool pongSpeechPlayer::CanHeckle(int32_t player) const {
     const int32_t support = GetRegionalBias(*GetAudioLevel(), player);
     const float probability =
         LimitToUnit(tuning.m_fanHeckleProbability - static_cast<float>(support) * 0.2f * tuning.m_fanHeckleRegionalModifier);
-    const bool isChosen = NextRandomFraction() <= probability;
+    const bool isChosen = g_random.GetFloat() <= probability;
 
     const int32_t setting = pMatch->m_pointsSetting;
     const bool isLeadLarge = lead >= tuning.m_heckleMargins[setting >= 0 && setting <= 2 ? setting : 3];
@@ -352,7 +353,7 @@ void pongSpeechPlayer::Update() {
         m_pCalloutControl = nullptr;
         if (m_isBoredomCallout) {
             m_isBoredomCallout = false;
-            if (!GetManager()->m_isPaused && NextRandomFraction() <= g_pAudioTuning->m_fanResponseProbability) {
+            if (!GetManager()->m_isPaused && g_random.GetFloat() <= g_pAudioTuning->m_fanResponseProbability) {
                 SayShutUp();
             }
         }
@@ -376,11 +377,11 @@ void pongSpeechPlayer::PlaceFans() {
 
     for (int32_t i = 0; i < kNumFans; ++i) {
         const int32_t direction = kDirections[m_fanDirections.Next()];
-        const int32_t offset = NextRandom() % (2 * kVariation + 1) - kVariation;
+        const int32_t offset = g_random.GetInt() % (2 * kVariation + 1) - kVariation;
         const float angle = static_cast<float>(direction + offset) * kDegree;
         const float x = static_cast<float>(std::sin(static_cast<double>(angle)));
         const float z = -static_cast<float>(std::cos(static_cast<double>(angle)));
-        const float distance = static_cast<float>(NextRandom() & 0x7FFFFF) * 4.17232506e-08f + 0.4f;  // 0.4 to 0.75
+        const float distance = g_random.GetSteps() * 4.17232506e-08f + 0.4f;  // 0.4 to 0.75
         m_pFans[i] = {x * kDistance, 0.0f * kDistance, z * kDistance, LimitToUnit(1.0f - distance)};
     }
 }

@@ -14,6 +14,7 @@
 #include "pong_audio_manager.hpp"
 #include "graphics/draw_frames.h"
 #include "rage/debug_log.h"
+#include "rage/math/random.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
@@ -247,13 +248,13 @@ void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, floa
     constexpr float kNearest = 0.25f;
     constexpr float kLowestRaisedDistance = 0.3f;  // @ 0x825C4890
 
-    const float angle = static_cast<float>(NextRandom() % kNumDirections + kFirstDirection) * kDegree;
+    const float angle = static_cast<float>(g_random.GetInt() % kNumDirections + kFirstDirection) * kDegree;
     pPosition->x = static_cast<float>(std::sin(static_cast<double>(angle))) * kRadius;
     pPosition->y = 0.0f * kRadius;
     pPosition->z = -static_cast<float>(std::cos(static_cast<double>(angle))) * kRadius;
     pPosition->w *= kRadius;  // the original multiplies the whole vector
 
-    const float distance = static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + kNearest;  // up to 0.75
+    const float distance = g_random.GetSteps() * 5.96046448e-08f + kNearest;  // up to 0.75
     const float raised = distance >= kLowestRaisedDistance ? distance : kLowestRaisedDistance;
     *pVolume = LimitToUnit(1.0f - distance);
     *pRaisedDistance = raised >= 1.0f ? 1.0f : raised;

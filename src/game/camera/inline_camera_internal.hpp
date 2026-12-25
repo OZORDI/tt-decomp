@@ -82,13 +82,4 @@ inline bool AreBothPlayersOnFire() {
     return g_pGameData->m_onFire[0][2].m_isSet && g_pGameData->m_onFire[1][2].m_isSet;
 }
 
-/** 0 up to but not including 1, from one of the generators of the game: value and carry. */
-inline float NextRandomFraction(uint32_t* pState) {
-    constexpr float kRandomScale = 1.0f / 8388608.0f;        // @ 0x82079E68
-    const uint64_t product = static_cast<uint64_t>(pState[0]) * 0x5CDCFAA7u + pState[1];
-    pState[0] = static_cast<uint32_t>(product);
-    pState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(pState[0] & 0x7FFFFF) * kRandomScale;
-}
-
 }  // namespace inlineCinematicParts

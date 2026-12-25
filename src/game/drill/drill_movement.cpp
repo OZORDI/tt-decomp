@@ -10,6 +10,7 @@
 #include "game/drill/practice_target.hpp"
 #include "game/match/event_targets.hpp"
 #include "ui/hud_training.hpp"
+#include "rage/math/random.hpp"
 
 namespace {
 
@@ -149,7 +150,7 @@ void pongDrillMovement::IncreaseNumTries(int count) {
     const float maxZ = areaMax.z - radius - kTargetMargin;
 
     float target[4];
-    if (RandomFraction() < probabilityOfX) {
+    if (g_random.GetFloat() < probabilityOfX) {
         if (areaMax.x - x > x - areaMin.x) {
             m_targetSide = SIDE_MAX_X;
             minX = radius + x + kTargetMargin;
@@ -163,7 +164,7 @@ void pongDrillMovement::IncreaseNumTries(int count) {
         const bool useMinimum = z - areaMin.z > areaMax.z - z;
         m_targetSide = useMinimum ? SIDE_MIN_Z : SIDE_MAX_Z;
         target[0] = RandomInRange(minX, maxX);
-        NextRandom();       // the original picks from a range of length zero
+        g_random.GetInt();  // the original picks from a range of length zero
         target[2] = useMinimum ? minZ : maxZ;
     }
     target[1] = m_pMovementConfig->m_verticalOffset;

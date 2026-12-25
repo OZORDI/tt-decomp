@@ -18,9 +18,9 @@
 #include "game/pong_shell.hpp"
 #include "rage/animation/anim_player.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
-#include "game/random_order.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/time_manager.hpp"
 
@@ -55,7 +55,7 @@ float Saturate(float value) {
 }
 
 int32_t RandomIndex(int32_t count) {
-    return NextRandom() % count;
+    return g_random.GetInt() % count;
 }
 
 void BlendFrame(crAnimFrame* target, const crAnimFrame* source, float weight) {
@@ -214,14 +214,14 @@ void pcrFaceAnimBlender::Reset() {
     m_active = nullptr;
     g_faceAnimDirty = 0;
     ChooseIdle();
-    m_blinkTimer = static_cast<float>(NextRandom() & 0x7FFFFF) * kBlinkDelayScale + kMinBlinkDelay;
+    m_blinkTimer = g_random.GetSteps() * kBlinkDelayScale + kMinBlinkDelay;
 }
 
 /** pcrFaceAnimBlender::UpdateBlink @ 0x820C1978 | size: 0x214 */
 void pcrFaceAnimBlender::UpdateBlink() {
     m_blinkTimer -= g_timeManager.m_frameTime;
     if (m_blinkTimer < 0.0f) {
-        m_blinkTimer = static_cast<float>(NextRandom() & 0x7FFFFF) * kBlinkDelayScale + kMinBlinkDelay;
+        m_blinkTimer = g_random.GetSteps() * kBlinkDelayScale + kMinBlinkDelay;
         const FaceClipList* list = m_lists[FACE_LIST_BLINK];
         if (m_isEnabled && !m_blink && list->m_count != 0) {
             m_blink = list->m_clips[RandomIndex(list->m_count)];

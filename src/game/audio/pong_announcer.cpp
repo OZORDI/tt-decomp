@@ -17,6 +17,7 @@
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_char_data.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 
 
@@ -82,7 +83,7 @@ pongAnnouncer::pongAnnouncer() : m_pControl(new rage::audControl) {
 void pongAnnouncer::SayMatchIntroduction() {
     const gdCharData* const pCharacter0 = GetAudioCharacter(0);
     const gdCharData* const pCharacter1 = GetAudioCharacter(1);
-    const bool useSecondForm = pCharacter0 == pCharacter1 || NextRandomFraction() >= 0.5f;
+    const bool useSecondForm = pCharacter0 == pCharacter1 || g_random.GetFloat() >= 0.5f;
     const char* const pName0 = useSecondForm ? pCharacter0->m_pAudio->m_pAudioSuffix : pCharacter0->m_pAudio->m_pAudioName;
     const char* const pName1 = useSecondForm ? pCharacter1->m_pAudio->m_pAudioSuffix : pCharacter1->m_pAudio->m_pAudioName;
 
@@ -115,7 +116,7 @@ void pongAnnouncer::SayGameWon(int32_t player, bool isMatch, bool isMatchSilent)
         snprintf(aCue, sizeof(aCue), "%s:Announcer_MATCH_%s", GetBankName(), pName);
     } else {
         const ScorePair games(GetAudioScore()->m_games, player);
-        if (NextRandomFraction() >= 0.5f) {
+        if (g_random.GetFloat() >= 0.5f) {
             snprintf(aCue, sizeof(aCue), "%s:Announcer_Game_%s", GetBankName(), pName);
         } else {
             snprintf(aCue, sizeof(aCue), "%s:%d_GAME_%d", GetBankName(), games.own, games.other);
@@ -190,7 +191,7 @@ void pongAnnouncer::SayBeforeServe(int32_t player, bool sayServer) {
             const char* const pName = GetName(player);
             const char* const pOtherName = GetName(otherPlayer);
             const int32_t lead = points.own - points.other;
-            if (NextRandomFraction() > 0.5f || GetAudioCharacter(player) == GetAudioCharacter(otherPlayer) ||
+            if (g_random.GetFloat() > 0.5f || GetAudioCharacter(player) == GetAudioCharacter(otherPlayer) ||
                 points.own == points.other) {
                 snprintf(aCue, sizeof(aCue), "%s:Announcer_Serve_%s", GetBankName(), pName);
             } else if (std::abs(lead) <= kLargeLead) {
@@ -198,7 +199,7 @@ void pongAnnouncer::SayBeforeServe(int32_t player, bool sayServer) {
                          std::abs(lead));
             } else if (points.own <= points.other) {
                 snprintf(aCue, sizeof(aCue), "%s:%s_trail_%s", GetBankName(), pName, pOtherName);
-            } else if (NextRandomFraction() > 0.5f) {
+            } else if (g_random.GetFloat() > 0.5f) {
                 snprintf(aCue, sizeof(aCue), "%s:%s_lead_%s", GetBankName(), pName, pOtherName);
             } else {
                 snprintf(aCue, sizeof(aCue), "%s:%s_LEAD", GetBankName(), pName);
@@ -222,7 +223,7 @@ void pongAnnouncer::SayBeforeServe(int32_t player, bool sayServer) {
 /** pongAnnouncer::SayPoint @ 0x821B3718 | size: 0xF4 — player has won the point. */
 void pongAnnouncer::SayPoint(int32_t player) {
     char aCue[kCueNameSize];
-    if (NextRandomFraction() <= 0.5f) {
+    if (g_random.GetFloat() <= 0.5f) {
         snprintf(aCue, sizeof(aCue), "%s:Announcer_Point_%s", GetBankName(), GetName(player));
     } else {
         snprintf(aCue, sizeof(aCue), "%s:POINT", GetBankName());
@@ -244,7 +245,7 @@ void pongAnnouncer::SayScore(int32_t player) {
     Play(aCue);
 
     if (points.own != points.other && GetAudioScore()->IsServeChange() &&
-        NextRandomFraction() <= g_pAudioTuning->m_announcerReverseShortScoreProb) {
+        g_random.GetFloat() <= g_pAudioTuning->m_announcerReverseShortScoreProb) {
         snprintf(aCue, sizeof(aCue), "%s:%d_%d", GetBankName(), points.other, points.own);
         Play(aCue);
         m_hasSaidBothScores = true;
@@ -304,7 +305,7 @@ bool pongAnnouncer::PlayEntry(rage::audBankEntry* pEntry) {
     if (m_pControl->IsActive()) {
         const float delay = g_pAudioTuning->m_announcerLineTimerSeconds;
         const float spread = delay * 0.2f;
-        m_delay = spread * 2.0f * NextRandomFraction() + (delay - spread);
+        m_delay = spread * 2.0f * g_random.GetFloat() + (delay - spread);
     }
     return false;
 }

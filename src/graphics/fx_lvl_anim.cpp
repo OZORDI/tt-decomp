@@ -9,11 +9,11 @@
 
 #include "anim/clip_player.hpp"
 #include "game/camera/replay_data.hpp"
-#include "game/random_order.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAsciiTokenizer.hpp"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 
 
@@ -91,8 +91,7 @@ void fxLvlAnim::Update() {
 
 /** fxLvlAnim::Restart @ 0x8237F530 | size: 0xA8 */
 void fxLvlAnim::Restart() {
-    constexpr float kRandomScale = 1.1920929e-07f;      // 2^-23
-    const float part = m_data.m_hasRandomPause ? static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale : 1.0f;
+    const float part = m_data.m_hasRandomPause ? g_random.GetFloat() : 1.0f;
     m_timeToWait = m_data.m_pause * part;
     if (m_timeToWait < 0.0f) {
         m_state = kStopped;

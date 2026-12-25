@@ -13,7 +13,7 @@
 #include "game/creature/pong_mover.hpp"
 #include "game/data/gd_ai_data_mgr.hpp"
 #include "game/pong_lerp_queue.hpp"
-#include "game/random_order.hpp"
+#include "rage/math/random.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/time_manager.hpp"
 
@@ -64,7 +64,7 @@ aiPlayer::~aiPlayer() {
 /** aiPlayer::Reset @ 0x821A0A10 | size: 0x244 */
 bool aiPlayer::Reset() {
     m_pServePlan->Restart();
-    m_wanderTimeLeft = NextRandomFrom(m_wanderInterval);
+    m_wanderTimeLeft = RandomFrom(m_wanderInterval);
     m_wanderOffset = {};
     m_pSpin->Clear();
     m_reservedAfterStartedSwing = 0.0f;
@@ -293,11 +293,8 @@ bool aiPlayer::HasReacted() {
         const gdaiDataMgr* data = AiData();
         const gdaiSkillStats* stats = AiSkillStats(data);
         m_reactionTime = stats ? stats->m_worstReactionTime : 0.0f;
-        const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-        g_prngState[0] = static_cast<uint32_t>(product);
-        g_prngState[1] = static_cast<uint32_t>(product >> 32);
-        const float random = static_cast<float>(static_cast<uint32_t>(product) & 0x7FFFFF);
-        m_reactionTime = random * std::fabs(1.0f - data->GetReactionTime()) * m_reactionTime * 1.1920929e-07f;
+        const float random = g_random.GetSteps();
+        m_reactionTime = random * std::fabs(1.0f - data->GetReactionTime()) * m_reactionTime * rage::mthRandom::kStep;
     }
     return std::fabs(MatchTime() - m_reactionStart) >= m_reactionTime;
 }
@@ -387,10 +384,7 @@ bool aiPlayer::MustSwingNow() {
 /** aiServePlan::Restart @ 0x821A6A98 | size: 0xE4 */
 void aiServePlan::Restart() {
     const auto random = [](float base, float range) {
-        const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-        g_prngState[0] = static_cast<uint32_t>(next);
-        g_prngState[1] = static_cast<uint32_t>(next >> 32);
-        const float bits = static_cast<float>(g_prngState[0] & 0x7FFFFF);
+        const float bits = g_random.GetSteps();
         return bits * range * (1.0f / 8388608.0f) + base;  // @ 0x82079E68
     };
     m_hasTarget = 0;
@@ -448,13 +442,10 @@ bool aiServePlan::UpdateWalk(pongPlayer* player, aiPlayer* ai) {
  */
 void aiServePlan::ChooseTarget(const float* playerPosition, float* outXZ) const {
     const auto random = [](float factor, float base) {
-        const uint64_t next = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-        g_prngState[0] = static_cast<uint32_t>(next);
-        g_prngState[1] = static_cast<uint32_t>(next >> 32);
-        return static_cast<float>(g_prngState[0] & 0x7FFFFF) * factor * 1.1920929e-07f + base;
+        return g_random.GetSteps() * factor * rage::mthRandom::kStep + base;
     };
-    const float signX = NextRandomFraction() < 0.5f ? 1.0f : -1.0f;
-    const float signZ = NextRandomFraction() < 0.5f ? 1.0f : -1.0f;
+    const float signX = g_random.GetFloat() < 0.5f ? 1.0f : -1.0f;
+    const float signZ = g_random.GetFloat() < 0.5f ? 1.0f : -1.0f;
     outXZ[0] = random(m_rangeX * signX, playerPosition[0]);
     outXZ[0] *= 2.0f;
     outXZ[1] = random(m_rangeZ * signZ, playerPosition[2]);
@@ -534,7 +525,7 @@ aiShotMemory::Entry* aiShotMemory::AddPosition(int32_t playerIndex) {
 /** aiShotMemory::LearnFromPosition @ 0x821A6110 | size: 0x180 */
 void aiShotMemory::LearnFromPosition(const Entry* entry) {
     if (!entry->m_isEmpty) {
-        const float random = NextRandomFraction();
+        const float random = g_random.GetFloat();
         if (std::fabs(entry->m_position.x) > 0.5f) {
             if (random >= 0.5f) {
                 gdaiDataMgr* data = g_pAIDataMgr;

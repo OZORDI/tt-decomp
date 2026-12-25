@@ -13,6 +13,7 @@
 #include "game/ball/pong_ball_hit_data.hpp"
 #include "game/drill/practice_target.hpp"
 #include "game/screen_transition.hpp"
+#include "rage/math/random.hpp"
 
 namespace {
 
@@ -350,7 +351,7 @@ void pongDrillSoftShot::SetUpBallSpin(pongBallHitData* pShot) {
         if (m_sameShotCount >= config.m_maxSameShotInARoll) {
             useSpin = m_previousSpinGoal == SPIN_NONE;
         } else {
-            useSpin = m_spinShotsLeft >= triesLeft || RandomFraction() < 0.5f;
+            useSpin = m_spinShotsLeft >= triesLeft || g_random.GetFloat() < 0.5f;
         }
     }
     if (useSpin) {
@@ -478,7 +479,7 @@ void pongDrillSmash::ChooseRobotTarget(pongBallHitData* pShot) {
         }
     }
 
-    const bool repeatShot = RandomFraction() < m_pConfig->m_probSameShot;
+    const bool repeatShot = g_random.GetFloat() < m_pConfig->m_probSameShot;
     int others[kTargetCount];
     int otherCount = 0;
     for (int i = 0; i < usableCount; i++) {

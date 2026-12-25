@@ -23,6 +23,7 @@
 #include "game/pong_shell.hpp"
 #include "graphics/draw_frames.h"
 #include "rage/game_loop_types.h"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 #include "random_order.hpp"
 #include "screen_capture.hpp"
@@ -224,7 +225,7 @@ void pongScrnTransSwipe::Begin() {
         }
     } else {
         const int kRandomRange = 0x800000;
-        const float random = static_cast<float>(NextRandom() & (kRandomRange - 1));
+        const float random = static_cast<float>(g_random.GetInt() & (kRandomRange - 1));
         m_pattern = static_cast<int32_t>(random * (static_cast<float>(patternCount) / kRandomRange));
     }
     const SwipePattern& pattern = g_swipePatterns[m_pattern];

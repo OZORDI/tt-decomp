@@ -7,11 +7,11 @@
 #include <algorithm>
 
 #include "game/camera/camera_viewport.hpp"
-#include "game/random_order.hpp"
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_state.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rm_ptx_keys.hpp"
+#include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 
@@ -169,19 +169,18 @@ void rmPtxSystem::Emit(int count, const rage::Matrix34& matrix, float seconds) {
 
 /** rmPtxSystem::InitParticle @ 0x8242A290 | size: 0x380 */
 void rmPtxSystem::InitParticle(rmPtxParticle& particle) const {
-    constexpr float kRandomScale = 1.1920929e-07f;    // 1 / 2^23
     const auto random = [](float variance) {
-        const float value = static_cast<float>(NextRandom() & 0x7FFFFF);
-        return __builtin_fmaf(variance - -variance, value * kRandomScale, -variance);
+        const float value = g_random.GetSteps();
+        return __builtin_fmaf(variance - -variance, value * rage::mthRandom::kStep, -variance);
     };
     const rmPtxBirth& birth = *m_pBirth;
     particle.m_age = 0.0f;
     particle.m_isNew = 1;
     particle.m_key = 0;
-    const float value = static_cast<float>(NextRandom() & 0x7FFFFF);
+    const float value = g_random.GetSteps();
     const float variance = birth.m_lifeVariance;
     particle.m_inverseLife =
-        1.0f / (__builtin_fmaf((variance - -variance) * value, kRandomScale, -variance) + birth.m_life);
+        1.0f / (__builtin_fmaf((variance - -variance) * value, rage::mthRandom::kStep, -variance) + birth.m_life);
 
     particle.m_position[0] = random(birth.m_positionVariance.x) + m_position.x;
     particle.m_position[1] = random(birth.m_positionVariance.y) + m_position.y;
@@ -194,7 +193,7 @@ void rmPtxSystem::InitParticle(rmPtxParticle& particle) const {
     if (birth.m_isAnimated) {
         particle.m_frame = static_cast<uint8_t>(birth.m_startFrame);
     } else {
-        particle.m_frame = static_cast<uint8_t>(NextRandom() % (birth.m_endFrame - birth.m_startFrame + 1) +
+        particle.m_frame = static_cast<uint8_t>(g_random.GetInt() % (birth.m_endFrame - birth.m_startFrame + 1) +
                                                 birth.m_startFrame);
     }
 }

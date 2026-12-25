@@ -20,7 +20,7 @@
 #include "cutscene_internal.hpp"
 #include "rage/at_map.hpp"
 #include "rage/data/xml_field_types.hpp"
-
+#include "rage/math/random.hpp"
 
 int32_t g_cutSceneShotSetIndex = -1;    // @ 0x825C46C4
 float g_emotionRangeTolerance = 0.0f;   // @ 0x82715FAC  widens every emotion range; nothing that sets it was found
@@ -111,7 +111,7 @@ Shot* PickRandomShot(xmlArray<Shot*>& shots, xmlArray<bool>& isUsed, bool noRepe
         }
     }
 
-    int32_t remaining = NextRandom() % totalWeight;
+    int32_t remaining = g_random.GetInt() % totalWeight;
     for (int i = 0; i < shots.m_count; ++i) {
         if (qualifies(i)) {
             remaining -= shots[i]->m_weight;
@@ -513,7 +513,7 @@ gdCSCharAnimData* gdCSCharAnimNames::FindRandAnimData(int playerId, bool noRepea
         return m_anims[0];
     }
 
-    int32_t remaining = NextRandom() % totalWeight;
+    int32_t remaining = g_random.GetInt() % totalWeight;
     for (int i = 0; i < m_anims.m_count; ++i) {
         if (!qualifies(i)) {
             continue;

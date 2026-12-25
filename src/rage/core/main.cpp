@@ -11,13 +11,13 @@
 
 #include "crt/crt_internal.h"
 #include "rage/debug_log.h"
+#include "rage/math/random.hpp"
 #include "rage/sys_mem_simple_allocator.h"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/match_score.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/render_thread.hpp"
 #include "game/pong_shell.hpp"
-#include "game/random_order.hpp"
 #include "graphics/grc_setup.hpp"
 #include "platform/host_heap.h"
 #include "rage/archives.hpp"
@@ -46,8 +46,6 @@ extern uint32_t g_ringBufferSegmentCount;                   // @ 0x825EB9E4
 extern bool g_usesDoubleBuffer;                                 // @ 0x825EB9EC  bit 0 of the flags that make the device
 
 // Only main writes these four: nothing in the game reads them.
-bool g_hasSpareNormalNumber;                                // @ 0x825CA2D0  of the random numbers
-float g_spareNormalNumber;                                  // @ 0x825CA2D4
 bool g_hasGameHeap;                                         // @ 0x8260642C
 bool g_isStarting = true;                                   // @ 0x825C583E
 
@@ -164,11 +162,7 @@ static int GameMain() {
         sysMemSimpleAllocator_Constructor(&heap, 0x1B00000, 1);
     }
 
-    const uint32_t seed = static_cast<uint32_t>(ReadTimeBase()) & 0x8FFFFFFF;
-    g_prngState[0] = seed != 0 ? seed : 1;
-    g_prngState[1] = (seed >> 16 | seed << 16) ^ seed;
-    g_hasSpareNormalNumber = false;
-    g_spareNormalNumber = 0.0f;
+    g_random.SetSeed(static_cast<uint32_t>(ReadTimeBase()) & 0x8FFFFFFF);
 
     if (!s_noClothNetOption.IsSet()) {
         g_clothNetOption.Set("");

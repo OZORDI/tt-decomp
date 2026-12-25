@@ -20,9 +20,8 @@
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "game/match/event_targets.hpp"
-#include "game/random_order.hpp"
 #include "rage/debug_log.h"
-
+#include "rage/math/random.hpp"
 
 // The drills react to messages of msgBall, msgGame and msgPlyr, and send those of msgTraining. A drill without table
 // targets counts msgBall::kBounceTableB, one with them kHitTarget and kMissedTarget. The argument of
@@ -53,20 +52,10 @@ inline uint32_t LastShotKind() {
 
 /** 0 to count - 1. */
 inline int RandomIndex(int count) {
-    return NextRandom() % count;
-}
-constexpr float kRandomScale = 1.1920929e-07f;      // @ 0x82079E68  2^-23
-
-/** Whole number from 0 to 2^23 - 1. */
-inline float RandomSteps() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF);
-}
-/** 0 up to but not including 1. */
-inline float RandomFraction() {
-    return RandomSteps() * kRandomScale;
+    return g_random.GetInt() % count;
 }
 inline float RandomInRange(float lower, float upper) {
-    return std::fma((upper - lower) * RandomSteps(), kRandomScale, lower);
+    return std::fma((upper - lower) * g_random.GetSteps(), rage::mthRandom::kStep, lower);
 }
 /** One of 0 to count - 1 except `excluded`. The original picks from three when `excluded` is outside. */
 inline int RandomIndexExcept(int count, int excluded) {

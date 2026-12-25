@@ -4,6 +4,7 @@
  */
 #include "rage_cm_math.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/random.hpp"
 #include "rage/math/scaled_sum.hpp"
 #include "physics/ph_math.hpp"
 
@@ -433,23 +434,11 @@ void cmSlowInOut::EvaluateFloat(float* pOut) {
 
 // ── Noise ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-// Multiply-with-carry random number generator shared by the noise operators.
-struct RandomState {
-    uint32_t m_low;             // +0x00
-    uint32_t m_carry;           // +0x04
-    bool     m_hasSpareNormal;  // +0x08
-    float    m_spareNormal;     // +0x0C
+static rage::mthRandom s_random;  // @ 0x825CB9F0  of the noise operators
 
-    float NextUniform();
-};
-static RandomState s_random = {1, 0x10001, false, 0.0f};  // @ 0x825CB9F0
-
-/** Uniform in [-1, 1), in steps of 2^-22. Inlined in the original. */
-float RandomState::NextUniform() {
-    const uint64_t product = static_cast<uint64_t>(m_low) * 0x5CDCFAA7u + m_carry;
-    m_low = static_cast<uint32_t>(product);
-    m_carry = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(m_low & 0x7FFFFF) * (1.0f / 4194304.0f) - 1.0f;
+/** From -1 to 1, without 1. */
+static float RandomSigned() {
+    return s_random.GetSteps() * (1.0f / 4194304.0f) - 1.0f;
 }
 
 /**
@@ -466,8 +455,8 @@ static float RandomNormal() {
     float second;
     float lengthSquared;
     do {
-        first = s_random.NextUniform();
-        second = s_random.NextUniform();
+        first = RandomSigned();
+        second = RandomSigned();
         lengthSquared = std::fma(second, second, first * first);    // near 1, the logarithm shows a last digit
     } while (lengthSquared >= 1.0f || lengthSquared == 0.0f);
 
@@ -480,22 +469,22 @@ static float RandomNormal() {
 
 /** cmNoise::EvaluateFloat @ 0x8227C3B8 */
 void cmNoise::EvaluateFloat(float* pOut) {
-    *pOut = s_random.NextUniform();
+    *pOut = RandomSigned();
 }
 
 /** cmVectorNoise::EvaluateVector @ 0x8227C418 */
 void cmVectorNoise::EvaluateVector(cmVec4* pOut) {
-    pOut->x = s_random.NextUniform();
-    pOut->y = s_random.NextUniform();
-    pOut->z = s_random.NextUniform();
+    pOut->x = RandomSigned();
+    pOut->y = RandomSigned();
+    pOut->z = RandomSigned();
 }
 
 /** cmSphericalNoise::EvaluateVector @ 0x8227C4F8 */
 void cmSphericalNoise::EvaluateVector(cmVec4* pOut) {
     do {
-        pOut->x = s_random.NextUniform();
-        pOut->y = s_random.NextUniform();
-        pOut->z = s_random.NextUniform();
+        pOut->x = RandomSigned();
+        pOut->y = RandomSigned();
+        pOut->z = RandomSigned();
     } while (cmDot3(*pOut, *pOut) > 1.0f);
 }
 

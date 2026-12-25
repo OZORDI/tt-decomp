@@ -9,12 +9,12 @@
 #include "rage/animation/ik_parts.hpp"
 #include "rage/animation/ik_solver.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
 #include "physics/ph_math.hpp"
 #include "rage/debug_log.h"
-#include "game/random_order.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -330,7 +330,7 @@ void LookAtEyes::Update(const LookAtTarget* target) {
     switch (m_state) {
     case STATE_START:
         m_isJumpDue = false;
-        m_framesLeft = NextRandom() % 5 + 28;
+        m_framesLeft = g_random.GetInt() % 5 + 28;
         [[fallthrough]];
     case STATE_REST:
         for (int eye : kEyes) {
@@ -341,7 +341,7 @@ void LookAtEyes::Update(const LookAtTarget* target) {
     case STATE_FOLLOW: {
         if (m_isJumpDue) {
             m_isJumpDue = false;
-            m_framesLeft = NextRandom() % 5 + 28;
+            m_framesLeft = g_random.GetInt() % 5 + 28;
         } else if (--m_framesLeft <= 0) {
             m_isJumpDue = true;
         }

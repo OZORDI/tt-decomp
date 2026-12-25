@@ -21,8 +21,8 @@
 #include "game/data/player_slots.hpp"
 #include "game/pong_controls.hpp"
 #include "game/pong_shell.hpp"
-#include "game/random_order.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 
 
@@ -216,7 +216,7 @@ void hudUnlocks::UpdateDetails(rage::swfCONTEXT* movie) {
         if (hasHint) {
             const char* hint = nullptr;
             while (hint == nullptr) {
-                const gdUnlockRuleData* const rule = item->m_rules[NextRandom() % item->m_rules.m_count]->m_pRule;
+                const gdUnlockRuleData* const rule = item->m_rules[g_random.GetInt() % item->m_rules.m_count]->m_pRule;
                 if (rule->m_hint.m_pText != nullptr && IsRuleAvailable(rule, m_controller)) {
                     hint = rule->m_hint;
                 }

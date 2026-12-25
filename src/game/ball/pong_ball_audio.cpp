@@ -22,6 +22,7 @@
 #include "game/data/gd_level_data.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/random.hpp"
 #include "rage/rage_string.h"
 #include "rage/time_manager.hpp"
 
@@ -360,7 +361,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         int32_t loudness = kZoneLoudness[hitZone];
         if (isTricky)
             loudness = kTrickyLoudness;
-        else if (loudness < 2 && NextRandomFraction() > 0.5f)
+        else if (loudness < 2 && g_random.GetFloat() > 0.5f)
             ++loudness;
         if (static_cast<uint32_t>(loudness) < kTrickyLoudness)
             reverbVolume = g_pAudioTuning->m_ballReverbSends[loudness];

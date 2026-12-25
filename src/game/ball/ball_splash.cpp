@@ -22,9 +22,9 @@
 #include "graphics/draw_frames.h"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/math/random.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/ball/pong_ball.hpp"
-#include "game/random_order.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -76,10 +76,7 @@ float TurnForSpin(float speed, float maxAngle) {
 }
 
 float RandomAngle() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(g_prngState[0] & 0x7FFFFF) * kRandomTurn;
+    return g_random.GetSteps() * kRandomTurn;
 }
 
 grcTexture* LoadTexture(const char* name) {

@@ -13,9 +13,9 @@
 #include "game/data/gd_ai_data_mgr.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/math/random.hpp"
 #include "rage/time_manager.hpp"
 #include "game/data/player_slots.hpp"
-#include "game/random_order.hpp"
 
 struct aiPlayer;
 
@@ -281,24 +281,13 @@ inline const gdaiSkillStats* AiSkillStats(const gdaiDataMgr* data) {
     return data->m_skillStats.m_ppNodes[0];
 }
 
-/** From 0 up to 1. */
-inline float NextRandomFraction() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(g_prngState[0] & 0x7FFFFF) * 1.1920929e-07f;  // @ 0x82079E68
-}
-
 inline bool Happens(float chance) {
-    return NextRandomFraction() <= chance;
+    return g_random.GetFloat() <= chance;
 }
 
 /** base plus a fraction from the generator. */
-inline float NextRandomFrom(float base) {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return static_cast<float>(g_prngState[0] & 0x7FFFFF) * 1.1920929e-07f + base;
+inline float RandomFrom(float base) {
+    return g_random.GetSteps() * rage::mthRandom::kStep + base;
 }
 
 /** Position of a player, from its matrix. */

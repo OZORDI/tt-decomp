@@ -33,6 +33,7 @@
 #include "graphics/draw_frames.h"
 #include "physics/ph_rotation.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
+#include "rage/math/random.hpp"
 
 class pongPlayer;
 
@@ -454,7 +455,7 @@ void pongCSActionIf::Play() {
             break;
 
         case gdCSActionIfData::kRandom:
-            PlayBranch(NextRandom() % 100 + 1 <= m_pData->m_percent);
+            PlayBranch(g_random.GetInt() % 100 + 1 <= m_pData->m_percent);
             break;
 
         case gdCSActionIfData::kGameType: {
