@@ -142,16 +142,16 @@ int32_t PacketQueue_Add(void* queue, VoicePacket* packet)
 
 /** What a stream says about its packets. */
 typedef struct StreamFormat {
-    uint8_t  m_unk00[0x14];
+    uint8_t  m_reserved[0x14];
     uint32_t m_blockSize;           /* +0x14  a packet should be a multiple of it */
     uint32_t m_packetSize;          /* +0x18 */
 } StreamFormat;
 
 typedef struct PacketStream {
-    uint32_t     m_unk00;           /* +0x00 */
+    uint32_t     m_reservedAtStart; /* +0x00  purpose unknown */
     GuestAddress m_pInput;          /* +0x04  PacketQueue or null */
     GuestAddress m_pOutputs[2];     /* +0x08  PacketQueue or null */
-    uint8_t      m_unk10[8];
+    uint8_t      m_reservedAfterOutputs[8];
     GuestAddress m_pFormat;         /* +0x18  StreamFormat */
 } PacketStream;
 
@@ -236,9 +236,9 @@ typedef struct VoiceMixer {
     GuestAddress m_pData;           /* +0x08  memory of all packets */
     uint32_t     m_packetCount;     /* +0x0C */
     uint32_t     m_startTick;       /* +0x10  milliseconds */
-    uint8_t      m_unk14[4];
+    uint8_t      m_reservedAfterTick[4];
     VoiceAdpcmState m_encoderState; /* +0x18  starts again with each new m_talkNumber */
-    uint8_t      m_pad4E[2];
+    uint8_t      m_padding[2];
     GuestAddress m_pStreams[2];     /* +0x50  PacketStream */
     GuestAddress m_pStreamNodes[2]; /* +0x58  PacketNode, m_packetCount for each stream */
     GuestAddress m_pNodes;          /* +0x60 */
@@ -286,15 +286,15 @@ void VoiceMixer_CancelAll(void* mixer)
 typedef struct LiveRequestBuffer {
     GuestAddress m_pData;   /* +0x00  behind the request in the same block */
     uint32_t m_size;        /* +0x04  0x1000 */
-    uint32_t m_unk08;       /* +0x08  0 */
-    uint32_t m_unk0C;       /* +0x0C  0 */
-    uint32_t m_unk10;       /* +0x10  1 */
+    uint32_t m_usedSize;    /* +0x08  0 at the start, purpose not proven */
+    uint32_t m_reserved;    /* +0x0C  always 0 */
+    uint32_t m_flags;       /* +0x10  1 in both uses, purpose not proven */
 } LiveRequestBuffer;
 
 /** LiveRequestBuffer_Init @ 0x8256AB18 (was xam_AB18_2hr) | size: 0x1C */
-void LiveRequestBuffer_Init(void* buffer, GuestAddress pData, uint32_t size, uint32_t unk08, uint32_t unk10)
+void LiveRequestBuffer_Init(void* buffer, GuestAddress pData, uint32_t size, uint32_t usedSize, uint32_t flags)
 {
-    *(LiveRequestBuffer*)buffer = (LiveRequestBuffer){ pData, size, unk08, 0, unk10 };
+    *(LiveRequestBuffer*)buffer = (LiveRequestBuffer){ pData, size, usedSize, 0, flags };
 }
 
 /* TODO 0x8256ADB0: as VoiceEndpoint_Send, but gives the packets to an XAudio
@@ -374,12 +374,12 @@ typedef struct VoiceTalker {
     uint32_t     m_streamCount;     /* +0x2C */
     GuestAddress m_pPacketPool;     /* +0x30  memory of the 5 packets of m_freePackets */
     PacketList   m_freePackets;     /* +0x34 */
-    uint8_t      m_unk3C[0x0C];
+    uint8_t      m_reservedAfterPackets[0x0C];
     _Atomic uint32_t m_state;       /* +0x48  TalkerState */
-    uint8_t      m_unk4C[8];
+    uint8_t      m_reservedAfterState[8];
     VoiceAdpcmState m_decoderState; /* +0x54 */
-    uint8_t      m_pad8A[2];
-    uint32_t     m_unk8C;           /* +0x8C  given to each packet of the mixer */
+    uint8_t      m_padding[2];
+    uint32_t     m_packetContext;   /* +0x8C  given to each packet of the mixer */
     GuestAddress m_pEngine;         /* +0x90  VoiceEngine */
     uint8_t      m_overlapped[0x1C];/* +0x94  request for the settings */
     GuestAddress m_pProfileSettings;     /* +0xB0  its result: voice muted, through speakers, volume */
@@ -429,9 +429,9 @@ void VoiceTalker_Stop(void* talker)
 
 typedef struct MixerPacket {
     VoicePacket m_packet;           /* +0x00 */
-    uint32_t    m_unk10;            /* +0x10 */
-    uint32_t    m_unk14;            /* +0x14  0 before it is submitted for the first time */
-    uint32_t    m_unk18;            /* +0x18 */
+    uint32_t    m_reservedAfterPacket; /* +0x10  purpose unknown */
+    uint32_t    m_context;          /* +0x14  that of the talker, 0 before it is submitted for the first time */
+    uint32_t    m_reservedAtEnd;    /* +0x18  purpose unknown */
 } MixerPacket;
 _Static_assert(sizeof(MixerPacket) == 0x1C, "mixer packet layout");
 
@@ -515,10 +515,10 @@ void VoiceMixer_SubmitPacket(void* mixer, void* packetNode)
     MixerPacket* const packet = (MixerPacket*)GuestPtr(node->m_pPacket);
     const VoiceTalker* const talker = (const VoiceTalker*)GuestPtr(self->m_pTalker);
 
-    if (packet->m_unk14 == 0) {
+    if (packet->m_context == 0) {
         packet->m_packet.m_dataSize /= 4;
     }
-    packet->m_unk14 = talker->m_unk8C;
+    packet->m_context = talker->m_packetContext;
 
     int32_t result = (int32_t)0x80004005u;
     if (talker->m_voice != 0 && (talker->m_voiceSettings & kVoiceAllowedMask) != 0) {
@@ -583,21 +583,21 @@ int32_t VoiceTalker_Start(void* talker, uint32_t userIndex)
 }
 
 typedef struct VoiceEngine {
-    uint8_t      m_unk000[4];
+    uint8_t      m_reservedAtStart[4];
     uint32_t     m_refCount;            /* +0x004 */
     uint32_t     m_remoteTalkerCount;   /* +0x008  the XHV_INIT_PARAMS begin here */
     uint32_t     m_talkerCount;         /* +0x00C */
-    uint8_t      m_unk010[0x30];
+    uint8_t      m_reservedAfterCounts[0x30];
     uint32_t     m_pTickVoice;          /* +0x040  XAudio voice; the end of each packet starts the next update */
     uint8_t      m_tickData[0x400];     /* +0x044  the packet */
     uint32_t     m_isTickQueued;        /* +0x444  see VoiceEngine_OnTickPlayed */
     GuestAddress m_pFreeTalkers[4];     /* +0x448 */
     GuestAddress m_pUserTalkers[4];     /* +0x458  by user index */
     GuestAddress m_pRemoteTalkers[8];   /* +0x468  m_remoteTalkerCount of them */
-    uint8_t      m_unk488[0x6C];
+    uint8_t      m_reservedAfterTalkers[0x6C];
     uint32_t     m_dataReadyFlags;      /* +0x4F4  bit n: a packet of talker n was queued; see IXHVEngine */
     RTL_CRITICAL_SECTION m_lock;        /* +0x4F8 */
-    uint8_t      m_unk514[0x10];
+    uint8_t      m_reservedAfterLock[0x10];
     /* +0x524  after a change of the talkers, the sign-ins, the profiles or the friends */
     uint32_t     m_isSettingsUpdateNeeded;
 } VoiceEngine;
@@ -647,14 +647,14 @@ void VoiceEngine_OnTickPlayed(const GuestAddress* pContext)
 /* ── Packets for the engine ──────────────────────────────────────────────── */
 
 typedef struct VoiceEndpoint {
-    uint32_t     m_unk00;               /* +0x00 */
+    uint32_t     m_reservedAtStart;     /* +0x00  purpose unknown */
     GuestAddress m_pTalker;             /* +0x04  VoiceTalker */
     GuestAddress m_pStream;             /* +0x08  PacketStream */
     uint32_t     m_queueIndex;          /* +0x0C  see PacketStream_AddPacket */
-    uint8_t      m_unk10[0x10];
+    uint8_t      m_reservedAfterQueue[0x10];
     GuestAddress m_pEngine;             /* +0x20  VoiceEngine */
     int32_t      m_mode;                /* +0x24 */
-    uint8_t      m_unk28[4];
+    uint8_t      m_reservedAfterMode[4];
     PacketList   m_filling;             /* +0x2C  the stream writes them */
     PacketList   m_sending;             /* +0x34 */
     uint8_t      m_talkNumber;          /* +0x3C  that of the mixer */
