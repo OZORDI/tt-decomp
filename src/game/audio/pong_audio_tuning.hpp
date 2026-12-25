@@ -103,9 +103,9 @@ struct pongAudioTuning {
     float   m_rallyPaddlehitStartDepth;  // +0x1B8  rally intensity above which BALL_PADDLE_RALLYHIT is played
     float   m_rallyPaddlehitStartVolume; // +0x1BC  its volume there, 1 at intensity 1
     int32_t m_minRallyDepthDifferential; // +0x1C0  copied to gdGameData
-    float   m_footSoundChances[2];       // +0x1C4  of a run and of a side step, the rest is a scuff
-    float   m_minFootSoundInterval;      // +0x1CC  seconds
-    bool    m_playsFootSoundsAtRest;     // +0x1D0  also looks at the feet of a player who does not move
+    float   m_rallyFootworkProbabilities[2]; // +0x1C4  of a run and of a side step, the rest is a scuff
+    float   m_footworkMinTime;           // +0x1CC  seconds
+    bool    m_alwaysUseProceduralFootsteps; // +0x1D0  also looks at the feet of a player who does not move
     int32_t m_tableSettleBounceCount;    // +0x1D4  bounces on the table before the ball rolls
     int32_t m_bogusBallImpactCount;      // +0x1D8  the same away from the table
     int32_t m_heckleMargins[4];          // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points

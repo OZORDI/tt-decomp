@@ -90,7 +90,7 @@ public:
     /** Sends the changed values of a gamer to everybody. False if he is not in a session. */
     virtual bool SendGamerUpdate(const netGamerId& gamer);     // [19] @ 0x8239E6A8, body @ 0x8239F718
     virtual void OnNextMatch(NextMatchMessage& message);       // [20] @ 0x8239FAA8
-    virtual void vfn_21() {}                                   // [21]
+    virtual void OnReservedAfterNextMatch() {}                 // [21] no caller found, purpose unknown
     /** A player left his match. */
     virtual void OnForfeit(ForfeitMatchMessage& message, bool isMessage);   // [22] @ 0x8239FB40
     /** A spectator left. */

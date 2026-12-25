@@ -145,7 +145,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
         g_hitVectorFlip.x - impact.m_normal.x,
         g_hitVectorFlip.y - impact.m_normal.y,
         g_hitVectorFlip.z - impact.m_normal.z,
-        g_hitVectorFlip._pad - impact.m_normal._pad,
+        g_hitVectorFlip.w - impact.m_normal.w,
     };
     const rage::phArchetype* archetype = rage::phInst_GetArchetype(GuestPtr<void>(other));
     const pongBallCollision collision =
@@ -235,7 +235,7 @@ void pongBallInstance::HandleNetCollision() {
 
     constexpr float kVelocityScale = 1.5f;  // @ 0x825C9C8C
     velocity = { velocity.x * kVelocityScale, velocity.y * kVelocityScale,
-                 velocity.z * kVelocityScale, velocity._pad * kVelocityScale };
+                 velocity.z * kVelocityScale, velocity.w * kVelocityScale };
     table->HitNet(time, Position(), velocity);
 }
 
@@ -347,7 +347,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
         (position.x - last.x) * g_cm_frameRate,
         (position.y - last.y) * g_cm_frameRate,
         (position.z - last.z) * g_cm_frameRate,
-        (position._pad - last._pad) * g_cm_frameRate,
+        (position.w - last.w) * g_cm_frameRate,
     };
     collider->SetVelocity(reinterpret_cast<const phVec4*>(&velocity));
 

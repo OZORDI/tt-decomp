@@ -69,7 +69,7 @@ private:
 FXLConstant Normalized(const vec3& v) {
     const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
     const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
-    return {{v.x * scale, v.y * scale, v.z * scale, v._pad * scale}};
+    return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
 }
 
 }  // namespace
@@ -387,11 +387,11 @@ void gdLevelData::SetUpLights() {
             grcLight& light = m_lights[group].m_lights[i];
             light.m_direction = Normalized(settings.m_directions[i]);
             const vec3& position = settings.m_positions[i];
-            light.m_position = {{position.x, position.y, position.z, position._pad}};
+            light.m_position = {{position.x, position.y, position.z, position.w}};
             light.m_intensity = settings.m_intensities[i];
             light.m_falloff = settings.m_falloffs[i];
             const vec3& color = settings.m_colors[i];
-            light.m_color = {{color.x, color.y, color.z, color._pad}};
+            light.m_color = {{color.x, color.y, color.z, color.w}};
             light.m_type = settings.m_bIsPoint[i] ? grcLight::kPoint : grcLight::kDirectional;
             light.m_isNegative = settings.m_isNegative[i];
         }

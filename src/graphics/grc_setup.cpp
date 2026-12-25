@@ -40,8 +40,8 @@ grcSetup::grcSetup()
       m_bShowsTimes(PARAM_frametime.IsSet()) {
     // The original leaves the rest of the three texts as it was.
     memcpy(m_screenshotName, "c:/Screenshot", 14);
-    memcpy(m_unk14C, "Unknown", 8);
-    memcpy(m_unk18C, "Unknown", 8);
+    memcpy(m_reservedText, "Unknown", 8);
+    memcpy(m_secondReservedText, "Unknown", 8);
 }
 
 /** grcSetup::Init @ 0x8215CE30 | size: 0xC0 */

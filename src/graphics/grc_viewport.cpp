@@ -121,14 +121,14 @@ void cameraViewport::UpdateScreenMatrix() {
 
 /** cameraViewport::SetOrtho @ 0x82153780 | size: 0x140 */
 void cameraViewport::SetOrtho(float left, float right, float bottom, float top, float /*near*/, float far) {
-    const float kUnk = 4.0f;    // @ 0x825C90BC, not written
-    m_sideNormals[0][0] = left != 0.0f ? kUnk / left : 0.0f;
+    const float kPlaneScale = 4.0f;    // @ 0x825C90BC, not written
+    m_sideNormals[0][0] = left != 0.0f ? kPlaneScale / left : 0.0f;
     m_sideNormals[0][1] = 0.0f;
-    m_sideNormals[1][0] = right != 0.0f ? kUnk / right : 0.0f;
+    m_sideNormals[1][0] = right != 0.0f ? kPlaneScale / right : 0.0f;
     m_sideNormals[1][1] = 0.0f;
-    m_topBottomNormals[0][0] = bottom != 0.0f ? kUnk / bottom : 0.0f;
+    m_topBottomNormals[0][0] = bottom != 0.0f ? kPlaneScale / bottom : 0.0f;
     m_topBottomNormals[0][1] = 0.0f;
-    m_topBottomNormals[1][0] = top != 0.0f ? kUnk / top : 0.0f;
+    m_topBottomNormals[1][0] = top != 0.0f ? kPlaneScale / top : 0.0f;
     m_topBottomNormals[1][1] = 0.0f;
 
     const float near = 0.0f;

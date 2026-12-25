@@ -79,7 +79,7 @@ inline void grcEnd() {
         // The device goes on after the reserved vertices.
         struct CommandBuffer {
             uint32_t* m_pNext;          // +0x0000
-            uint8_t m_unk0004[0x3550];
+            uint8_t m_skippedBeforeVerticesEnd[0x3550];
             uint32_t* m_pVerticesEnd;   // +0x3554
         };
         auto* const buffer = reinterpret_cast<CommandBuffer*>(g_pD3DDevice);
