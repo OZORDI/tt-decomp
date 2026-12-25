@@ -122,7 +122,7 @@ void cmSampleCamMotorPlant::Init() {
 void cmSampleCamMotorPlant::Reset() {
     m_pState->Reset();
     for (int i = 0; i < m_pValues->GetCount(); i++) {
-        m_pValues->GetValue(i)->Reset();
+        m_pValues->cmValueSet::GetValue(i)->Reset();    // the class is known, so no virtual call
     }
     SetFocusToDefault();
 }
