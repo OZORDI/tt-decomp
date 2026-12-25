@@ -22,11 +22,11 @@ enum grcStateId {
     grcsAlphaRef = 5,
     grcsDepthFunc = 6,    // grcCompareFunc
     grcsDepthWrite = 7,
-    grcsUnk8 = 8,
+    grcsReservedAfterDepthWrite = 8,   // default -1; only copied, purpose unknown
     grcsColorWrite = 9,   // bits: 1 red, 2 green, 4 blue, 8 alpha
     grcsAlphaTest = 10,
     grcsAlphaBlend = 12,
-    grcsUnk15 = 15,
+    grcsReservedBeforeFillMode = 15,   // default -1; only copied, purpose unknown
     grcsFillMode = 16,    // 0 = points, 1 = lines, 2 = solid
     grcsTextureStages = 18,  // textures from this number on are released
     grcsDepthTest = 19,
@@ -65,8 +65,8 @@ constexpr int32_t grcMakeBlendSet(uint32_t source, uint32_t destination) {
 /** State of a texture stage; only the texture of the first stage has an effect. */
 struct grcTextureStage {
     grcTexture* m_pTexture;   // +0x0
-    int32_t     m_unk4;       // +0x4
-    int32_t     m_unk8;       // +0x8
+    int32_t     m_reservedNumber;  // +0x4  default 1, only copied, purpose unknown
+    int32_t     m_reservedStageNumber;  // +0x8  default: the number of the stage, only copied
 };
 static constexpr int kGrcTextureStageCount = 8;
 
@@ -141,7 +141,7 @@ struct grcLight {
     uint8_t     m_type;        // +0x38
     bool        m_isNegative;  // +0x39  makes the intensity negative for the shaders
     bool        m_bIsNegative; // +0x3A  takes light away
-    uint8_t     m_unk3B;       // +0x3B
+    uint8_t     m_padding;     // +0x3B
 };
 static_assert(sizeof(grcLight) == 0x40, "grcLight size");
 
@@ -149,7 +149,7 @@ struct grcLightGroup {
     static constexpr int kMaxLights = 8;
 
     /** Inlined in the original, except for four in a row: 0x821DC4F8, for the two arrays of gdLevelData. */
-    grcLightGroup() : m_count(3), m_unk212(3) { Reset(-1); }
+    grcLightGroup() : m_count(3), m_reservedCount(3) { Reset(-1); }
 
     /** Gives the used lights and the ambient light their defaults; the types of the lights stay. */
     void Reset(int unused);                                  // @ 0x82154628
@@ -157,7 +157,7 @@ struct grcLightGroup {
     grcLight    m_lights[kMaxLights];  // +0x000
     FXLConstant m_ambient;             // +0x200
     int16_t     m_count;               // +0x210
-    int16_t     m_unk212;              // +0x212
+    int16_t     m_reservedCount;       // +0x212  starts like m_count, only copied; purpose unknown
 
     grcLightGroup& operator=(const grcLightGroup& other);    // @ 0x8213E0A8
 };

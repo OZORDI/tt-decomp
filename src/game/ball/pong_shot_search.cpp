@@ -88,7 +88,7 @@ void pongShot::SweepPitch(const vec3* ball, const vec3* target, float speed, con
             if (length > 0.0f && length > most) {
                 const float scale = InverseLength(velocity);
                 velocity = { velocity.x * scale * most, velocity.y * scale * most, velocity.z * scale * most,
-                             velocity._pad * scale * most };
+                             velocity.w * scale * most };
             }
         }
     }
@@ -117,7 +117,7 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
     if (m_hit.m_swingType == 6 || m_hit.m_swingType == 11)
         return true;
 
-    const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->_pad };
+    const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->w };
     const float flatScale = InverseLength(flat);
     const float scale     = InverseLength(*outVelocity);
     const float pitch = static_cast<float>(acos(flat.x * flatScale * (outVelocity->x * scale)
@@ -272,12 +272,12 @@ int32_t pongShot::SweepServes(const vec3* ball, const vec3* target, const vec3* 
  */
 int32_t pongShot::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, pongServeSearch* search,
                               bool /*unused*/) const {
-    const vec3  way   = { target->x - ball->x, target->y - ball->y, target->z - ball->z, target->_pad - ball->_pad };
+    const vec3  way   = { target->x - ball->x, target->y - ball->y, target->z - ball->z, target->w - ball->w };
     const float scale = InverseLength(way);
     target->x    += way.x * scale * 1.5f;  // @ 0x825C9C8C
     target->y    += way.y * scale * 1.5f;
     target->z    += way.z * scale * 1.5f;
-    target->_pad += way._pad * scale * 1.5f;
+    target->w += way.w * scale * 1.5f;
 
     int32_t lowCount = 0;
     int32_t count = 0;

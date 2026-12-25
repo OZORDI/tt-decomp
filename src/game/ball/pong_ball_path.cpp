@@ -74,10 +74,10 @@ float Dot(const vec3& a, const vec3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 vec3 AddScaled(const vec3& a, const vec3& b, float scale) {
-    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a._pad + b._pad * scale };
+    return { a.x + b.x * scale, a.y + b.y * scale, a.z + b.z * scale, a.w + b.w * scale };
 }
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v._pad * scale };
+    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
 }
 float InverseLength(float squared) {
     return squared == 0.0f ? 0.0f : 1.0f / sqrtf(squared);

@@ -53,8 +53,8 @@ bool     g_bIsDeviceReady = true;                   // @ 0x825C9020
 bool     g_bIsWidescreen = true;                    // @ 0x825C9021
 bool     g_bIsFullscreen = false;                   // @ 0x825EBCA2
 bool     g_unk_825EB9EC = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
-bool     g_unk_825C89E7 = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
-int32_t  g_unk_825EBA1C = 0;                        // @ 0x825EBA1C  written only
+bool     g_isDeviceReadyCopy = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
+int32_t  g_hasDeviceInitBegun = 0;                        // @ 0x825EBA1C  written only
 uint32_t g_ringBufferPrimarySize = 0x8000;          // @ 0x825C9060
 uint32_t g_ringBufferSecondarySize = 0x800000;      // @ 0x825C9064
 uint32_t g_ringBufferSegmentCount = 0;              // @ 0x825EB9E4
@@ -259,7 +259,7 @@ void grcDevice_Init() {
     struct {
         uint32_t m_width;
         uint32_t m_height;
-        uint32_t m_unk08[10];
+        uint32_t m_skippedAfterHeight[10];
     } videoMode;
     XGetVideoMode(&videoMode);
     if (g_screenWidth == 1) {
@@ -269,13 +269,13 @@ void grcDevice_Init() {
         g_screenHeight = static_cast<int32_t>(videoMode.m_height);
     }
     g_bIsFullscreen = false;
-    g_unk_825EBA1C = 1;
+    g_hasDeviceInitBegun = 1;
     rage_SetRenderMode(g_presentInterval, g_bPresentsLateFrames);
     InitializeRenderConfig();
 
     const uint32_t flags = (g_unk_825EB9EC ? 1 : 0) | 0x1000000;
     const bool isReady = !PARAM_nohwtnl.IsSet() && CreateDevice(flags);
-    g_unk_825C89E7 = isReady;
+    g_isDeviceReadyCopy = isReady;
     g_bIsDeviceReady = isReady;
     if (!isReady) {
         rage_DebugLog("Unable to create D3D device.  Try setting desktop to 32 bit color?");

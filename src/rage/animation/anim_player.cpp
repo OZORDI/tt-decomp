@@ -7,6 +7,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/at_map.hpp"
 #include "rage/debug_log.h"
+#include "rage/time_manager.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -16,8 +17,6 @@
  * The type of the values and the name are a guess: the code only shows 4 bytes that are not freed.
  */
 static rage::atMap<atString, AnimClip*> s_clipsByName;    // @ 0x82619D10
-
-extern float g_frameTimer[];  // @ 0x825CAEB8  [2] is the frame time, 1/60 at start
 
 namespace {
 
@@ -136,12 +135,12 @@ bool crAnimPlayer::Play(const AnimClip* clip, bool loop) {
 
 /** crAnimPlayer::GetRateRampStep @ 0x8224D048 | size: 0x18 */
 float crAnimPlayer::GetRateRampStep() const {
-    return m_rampSpeed * g_frameTimer[2];
+    return m_rampSpeed * g_timeManager.m_frameTime;
 }
 
 /** crAnimPlayer::GetPhaseStep @ 0x8224D060 | size: 0x50 */
 float crAnimPlayer::GetPhaseStep() const {
-    return m_rate / FrameSteps(m_clip) * g_frameTimer[2] * kFramesPerSecond;
+    return m_rate / FrameSteps(m_clip) * g_timeManager.m_frameTime * kFramesPerSecond;
 }
 
 /**

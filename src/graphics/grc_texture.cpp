@@ -25,9 +25,9 @@ namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  w
 // ── grcTexture ───────────────────────────────────────────────────────────────────────────────────
 
 /** grcTexture::GetLodBias @ 0x82151250 | size: 0x18 */
-void grcTexture::GetLodBias(float& bias, int& unk) const {
+void grcTexture::GetLodBias(float& bias, int& reserved) const {
     bias = 0.0f;
-    unk = 0;
+    reserved = 0;
 }
 
 static void DeclareField(grcStructDeclaration& declaration, uint32_t offset, uint32_t size) {
@@ -80,17 +80,17 @@ const char* grcTextureReferenceBase::GetName() const {
     return m_pName;
 }
 
-/** grcTextureReferenceBase::vfn_5 @ 0x8215D8A0 | size: 0x44 */
-void grcTextureReferenceBase::vfn_5() {
+/** grcTextureReferenceBase::OnReservedAfterName @ 0x8215D8A0 | size: 0x44 */
+void grcTextureReferenceBase::OnReservedAfterName() {
     if (grcTexture* pTexture = GetReference()) {
-        pTexture->vfn_5();
+        pTexture->OnReservedAfterName();
     }
 }
 
-/** grcTextureReferenceBase::vfn_6 @ 0x8215D8E8 | size: 0x58 */
-int grcTextureReferenceBase::vfn_6() const {
+/** grcTextureReferenceBase::GetReservedAfterName @ 0x8215D8E8 | size: 0x58 */
+int grcTextureReferenceBase::GetReservedAfterName() const {
     const grcTexture* pTexture = GetReference();
-    return pTexture != nullptr ? pTexture->vfn_6() : 0;
+    return pTexture != nullptr ? pTexture->GetReservedAfterName() : 0;
 }
 
 /** grcTextureReferenceBase::Bind @ 0x8215D6B0 | size: 0x6C */
@@ -149,9 +149,9 @@ void grcTextureReferenceBase::SetLodBias(float bias) {
 }
 
 /** grcTextureReferenceBase::GetLodBias @ 0x8215DA58 | size: 0x64 */
-void grcTextureReferenceBase::GetLodBias(float& bias, int& unk) const {
+void grcTextureReferenceBase::GetLodBias(float& bias, int& reserved) const {
     if (const grcTexture* pTexture = GetReference()) {
-        pTexture->GetLodBias(bias, unk);
+        pTexture->GetLodBias(bias, reserved);
     }
 }
 
@@ -214,10 +214,10 @@ grcTexture* grcTextureReference::GetReferenceNonConst() {
     return m_pTexture != nullptr ? m_pTexture->GetReferenceNonConst() : nullptr;
 }
 
-/** grcTextureReference::vfn_25 @ 0x8215DB48 | size: 0x24 */
-void grcTextureReference::vfn_25() {
+/** grcTextureReference::OnSetAsEffectVar @ 0x8215DB48 | size: 0x24 */
+void grcTextureReference::OnSetAsEffectVar() {
     if (m_pTexture != nullptr) {
-        m_pTexture->vfn_25();
+        m_pTexture->OnSetAsEffectVar();
     }
 }
 

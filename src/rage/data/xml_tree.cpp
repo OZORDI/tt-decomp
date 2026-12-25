@@ -275,7 +275,7 @@ XmlNodeType::~XmlNodeType() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** XmlTree::~XmlTree @ 0x821A8070 | size: 0xA8 (deleting destructor: 0x821A8020) */
-XmlTree::~XmlTree() {
+rage::xmlTree::~xmlTree() {
     delete m_pRoot;
     m_nodeTypes.Reset();
 }

@@ -23,10 +23,11 @@ struct xactEngine {
                                             xactWaveBank** waveBank) = 0;  // [6]
     virtual int32_t  CreateStreamingWaveBank(const xactStreamingWaveBankParams* params,
                                              xactWaveBank** waveBank) = 0;  // [7]
-    virtual void     Slot8() = 0;                                    // [8]
-    virtual void     Slot9() = 0;                                    // [9]
+    virtual int32_t  RegisterNotification(const void* description) = 0;      // [8] @ 0x824494A0
+    /** All of them if `description` is null. */
+    virtual int32_t  UnRegisterNotification(const void* description) = 0;    // [9] @ 0x824495A8
     virtual uint16_t GetCategory(const char* name) = 0;              // [10]
-    virtual void     Slot11() = 0;                                   // [11]
+    virtual int32_t  StopCategory(uint16_t category, uint32_t flags) = 0;    // [11] @ 0x8244A020
     virtual int32_t  SetCategoryVolume(uint16_t category, float volume) = 0;  // [12]
     virtual int32_t  PauseCategory(uint16_t category, bool pause) = 0;        // [13]
 };

@@ -28,19 +28,19 @@ fxLightShaftMgr::~fxLightShaftMgr() {
     m_shaftCount = 0;
     delete m_pShader;
     delete m_pShaders;
-    if (m_pUnk74 != nullptr) {
-        m_pUnk74->Release();
+    if (m_pReservedTexture != nullptr) {
+        m_pReservedTexture->Release();
     }
-    if (m_pUnk78 != nullptr) {
-        m_pUnk78->Release();
+    if (m_pSecondReservedTexture != nullptr) {
+        m_pSecondReservedTexture->Release();
     }
 }
 
 /** fxLightShaftMgr::Init @ 0x82379C20 | size: 0x2D0 */
 void fxLightShaftMgr::Init() {
-    m_pUnk74 = nullptr;
+    m_pReservedTexture = nullptr;
     m_bEnabled = true;
-    m_pUnk78 = nullptr;
+    m_pSecondReservedTexture = nullptr;
     m_pShaders = g_pGrmShaderFactory->CreateGroup();
     m_pShader = g_pGrmShaderFactory->Create("pong_lightshaft", 0, nullptr);
     m_pShader->Load("pong_lightshaft", 0, nullptr, 0);

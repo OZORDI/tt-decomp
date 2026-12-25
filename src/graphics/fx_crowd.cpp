@@ -146,10 +146,10 @@ int32_t fxCrowdArchetype::GetSeries() const {
 
 /** fxCrowdManager::fxCrowdManager @ 0x8238AB28 | size: 0x1B8 (was game_AB28) */
 fxCrowdManager::fxCrowdManager(const rage::ResourceMap& map)
-    : m_moodCount(0), m_unk28(m_unk28), m_isRowdy(m_isRowdy), m_size(m_size), m_pOrder30(m_pOrder30),
-      m_pOrder34(m_pOrder34), m_unk38(nullptr), m_archetypeCount(kArchetypeCount) {
-    RestoreOrder(map, m_pOrder30);
-    RestoreOrder(map, m_pOrder34);
+    : m_moodCount(0), m_reservedFlag(m_reservedFlag), m_isRowdy(m_isRowdy), m_size(m_size), m_pArchetypeOrder(m_pArchetypeOrder),
+      m_pUnusedOrder(m_pUnusedOrder), m_pReservedAfterOrders(nullptr), m_archetypeCount(kArchetypeCount) {
+    RestoreOrder(map, m_pArchetypeOrder);
+    RestoreOrder(map, m_pUnusedOrder);
     for (fxCrowdArchetype*& pArchetype : m_pArchetypes) {
         rage::RelocateObject(pArchetype, map);
     }
@@ -169,11 +169,11 @@ fxCrowdManager::fxCrowdManager(const rage::ResourceMap& map)
 
 /** fxCrowdManager::~fxCrowdManager @ 0x8238ACE0 | size: 0x130 (was rage_ACE0) */
 fxCrowdManager::~fxCrowdManager() {
-    m_unk38 = nullptr;
-    delete m_pOrder30;
-    m_pOrder30 = nullptr;
-    delete m_pOrder34;
-    m_pOrder34 = nullptr;
+    m_pReservedAfterOrders = nullptr;
+    delete m_pArchetypeOrder;
+    m_pArchetypeOrder = nullptr;
+    delete m_pUnusedOrder;
+    m_pUnusedOrder = nullptr;
     for (int i = 0; i < m_archetypeCount; ++i) {
         delete m_pArchetypes[i];
         m_pArchetypes[i] = nullptr;
@@ -232,7 +232,7 @@ void fxCrowdManager::Update() {
 }
 
 void fxCrowdManager::StartOne(int32_t mood) {
-    const fxCrowdArchetype& archetype = *m_pArchetypes[m_pOrder30->Next()];
+    const fxCrowdArchetype& archetype = *m_pArchetypes[m_pArchetypeOrder->Next()];
     // There are other series only for the idle animations.
     const int32_t series = mood == kCrowdIdle ? archetype.GetSeries() : 0;
     const fxCrowdAnim* const pAnim = m_pAnims[series][mood]->GetRandom();
@@ -244,8 +244,8 @@ void fxCrowdManager::StartOne(int32_t mood) {
 
 /** fxCrowdManager::StartMoods @ 0x8238B0B0 | size: 0x240 (was pg_B0B0_g) */
 void fxCrowdManager::StartMoods() {
-    m_pOrder30->Shuffle();
-    m_pOrder34->Shuffle();
+    m_pArchetypeOrder->Shuffle();
+    m_pUnusedOrder->Shuffle();
     for (int i = 0; i < m_moodCount; ++i) {
         const int count = static_cast<int>(std::fmaf(m_moodWeights[i], static_cast<float>(kArchetypeCount), 0.5f));
         const int32_t mood = m_moods[i];
@@ -259,8 +259,8 @@ void fxCrowdManager::StartMoods() {
 
 /** fxCrowdManager::StartMood @ 0x8238B2F0 | size: 0x300 (was pg_B2F0_g) */
 void fxCrowdManager::StartMood(int32_t mood) {
-    m_pOrder30->Shuffle();
-    m_pOrder34->Shuffle();
+    m_pArchetypeOrder->Shuffle();
+    m_pUnusedOrder->Shuffle();
 
     // How many do the mood before this one, this one and the next one.
     int counts[3];

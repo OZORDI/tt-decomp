@@ -94,7 +94,7 @@ void BindTextures(const pongDrawable* drawable) {
 
 /** pongLoadingContext::OnActivate @ 0x823078A8 | size: 0x38 */
 bool pongLoadingContext::OnActivate() {
-    m_pHud->vfn_8();
+    m_pHud->OnContextActivated();
     return true;
 }
 

@@ -121,13 +121,13 @@ static inline void Cross(float* pOut, const float* a, const float* b) {
 
 /** grcVertexBuffer::grcVertexBuffer @ 0x82156E80 | size: 0x620 */
 grcVertexBuffer::grcVertexBuffer(int count, uint32_t usage, const grcFvf& format, bool isMemExport)
-    : m_pCursor(nullptr), m_bLocked(false), m_lockThreadId(0), m_bMemExport(isMemExport), m_padE1{} {
+    : m_pCursor(nullptr), m_bLocked(false), m_lockThreadId(0), m_bMemExport(isMemExport), m_padding{} {
     if (isMemExport) {
         m_pFormat = CreateMemExportFormat(format);
     } else {
         m_pFormat = new grcFvf(format);
         if (m_pFormat != nullptr) {
-            m_pFormat->m_unk13 = 0;
+            m_pFormat->m_reservedAfterAligned = 0;
         }
     }
     m_count = count;
@@ -846,7 +846,7 @@ void grcVertexAdjacency::Swap(int a, int b) {
 
 /** grcIndexBuffer::grcIndexBuffer @ 0x821589B8 | size: 0x118 */
 grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
-    : m_count(count), m_indexSize(indexSize), m_bLocked(false), m_pad15{} {
+    : m_count(count), m_indexSize(indexSize), m_bLocked(false), m_padding{} {
     grcResourceMap::PlacePointer(m_pMemory);    // null, unless the object is a part of the resource being loaded
     if (IsBuildingResource()) {
         D3DBuffer* const pBuffer = static_cast<D3DBuffer*>(operator new(sizeof(D3DBuffer)));

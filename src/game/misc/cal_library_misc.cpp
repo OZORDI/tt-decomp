@@ -23,22 +23,22 @@ struct CCalMediaInfo : CCalObject {
 
     uint32_t m_type;         // +0x2C  1 for sound
     uint32_t m_format;       // +0x30  6 for what CCalWmaReader decodes
-    uint32_t m_unk34;        // +0x34  0 for sound
+    uint32_t m_reservedAfterFormat;  // +0x34  0 for sound, purpose unknown
 };
 
 /** Format of the decoded sound  [vtable @ 0x82008348] */
 struct CCalAudioInfo : CCalMediaInfo {
     ~CCalAudioInfo() override;  // [0] base part @ 0x82483430
-    void SetUnk4C(uint32_t value);
-    void SetUnk50(float value);
+    void SetReservedAfterBitsPerSample(uint32_t value);
+    void SetReservedAtEnd(float value);
 
     uint32_t m_channelCount;   // +0x38
     uint32_t m_sampleRate;     // +0x3C
     uint32_t m_bitRate;        // +0x40  of one channel
-    uint32_t m_unk44;          // +0x44  only set to 0
+    uint32_t m_reservedAfterBitRate;        // +0x44  only set to 0, purpose unknown
     uint32_t m_bitsPerSample;  // +0x48
-    uint32_t m_unk4C;          // +0x4C  only set to 0
-    float    m_unk50;          // +0x50  only set to 0
+    uint32_t m_reservedAfterBitsPerSample;  // +0x4C  only set to 0, purpose unknown
+    float    m_reservedAtEnd;               // +0x50  only set to 0, purpose unknown
 };
 
 /** Artist, album, genre and track of the file  [vtable @ 0x820091B8] */
@@ -58,10 +58,10 @@ struct CCalWmaReader : CCalObject {
     void*         m_pOutput;          // +0x30  sample that is being filled
     void*         m_pSource;          // +0x34  the file
     CCalMediaInfo m_mediaInfo;        // +0x38
-    uint8_t       m_unk70[0x0C];      // +0x70
+    uint8_t       m_initializeValues[0x0C];  // +0x70  three values that Initialize gets; slot 29 returns the last
     CCalAudioInfo m_audioInfo;        // +0x7C
     CCalMetadata  m_metadata;         // +0xD0
-    uint8_t       m_unkFC[0x198];     // +0xFC
+    uint8_t       m_skippedBeforeBufferOffset[0x198];  // +0xFC
     uint32_t      m_bufferOffset;     // +0x294  position in the file of what is in m_pReadBuffer
     uint32_t      m_bufferedSize;     // +0x298
     CCalDecoder*  m_pDecoder;         // +0x29C
@@ -79,14 +79,14 @@ CCalAudioInfo::~CCalAudioInfo() {}
 /** Base part of the destructor @ 0x8248D748 | size: 0x10 */
 CCalMetadata::~CCalMetadata() {}
 
-/** CCalAudioInfo::SetUnk4C @ 0x824834C0 | size: 0x8 */
-void CCalAudioInfo::SetUnk4C(uint32_t value) {
-    m_unk4C = value;
+/** CCalAudioInfo::SetReservedAfterBitsPerSample @ 0x824834C0 | size: 0x8 */
+void CCalAudioInfo::SetReservedAfterBitsPerSample(uint32_t value) {
+    m_reservedAfterBitsPerSample = value;
 }
 
-/** CCalAudioInfo::SetUnk50 @ 0x824834C8 | size: 0x8 */
-void CCalAudioInfo::SetUnk50(float value) {
-    m_unk50 = value;
+/** CCalAudioInfo::SetReservedAtEnd @ 0x824834C8 | size: 0x8 */
+void CCalAudioInfo::SetReservedAtEnd(float value) {
+    m_reservedAtEnd = value;
 }
 
 /** CCalWmaReader::~CCalWmaReader @ 0x824864B8 | size: 0x84 */
@@ -107,15 +107,15 @@ void CCalWmaReader::Reset() {
 
 /** Reads the headers of a WMA file and decodes one of its audio streams. */
 struct CCalDecoder {
-    uint8_t  m_unk00[0xCC];         // +0x00
+    uint8_t  m_skippedBeforeContentInfo[0xCC];  // +0x00
     uint32_t m_pContentInfo;        // +0xCC  five sizes, then the texts, the first two of them title and artist
     uint32_t m_pExtendedInfo;       // +0xD0  a count and the named values, "WM/AlbumArtist" and so on
-    uint8_t  m_unkD4[0x18];         // +0xD4
+    uint8_t  m_skippedBeforeSelectedStream[0x18];  // +0xD4
     uint16_t m_selectedStream;      // +0xEC  1 is the first one
     uint16_t m_audioStreamCount;    // +0xEE  counted while the headers are read
-    uint8_t  m_unkF0[0x138];        // +0xF0
+    uint8_t  m_skippedBeforeHasDecryptor[0x138];  // +0xF0
     uint32_t m_hasDecryptor;        // +0x228
-    uint8_t  m_unk22C[0x24];        // +0x22C
+    uint8_t  m_skippedBeforeDecryptor[0x24];  // +0x22C
     void*    m_pDecryptor;          // +0x250  for files with a "DRM" header; without it they cannot be opened
 };
 
@@ -188,14 +188,14 @@ void CalState_Destroy(void* state) {
 /** State of the WMA decoder, made by 0x8249F430. */
 struct CCalWmaState {
     struct Stream {
-        uint8_t m_unk00[0x3C];  // +0x00
+        uint8_t m_skippedBeforeVersion[0x3C];  // +0x00
         int32_t m_version;      // +0x3C  of WMA: 1 for the format 0x160, 2 for 0x161, 3 for 0x162 and 0x163
     };
 
     Stream*  m_pStream;          // +0x000
-    uint8_t  m_unk04[0x34];      // +0x004
+    uint8_t  m_skippedBeforeSubframeState[0x34];  // +0x004
     uint32_t m_subframeState;    // +0x038  of the state machine 0x8249C338; it begins with 0 or 4
-    uint8_t  m_unk3C[0x1C4];     // +0x03C
+    uint8_t  m_skippedBeforeCallback[0x1C4];  // +0x03C
     void   (*m_pBeginSubframe)(CCalWmaState* state);  // +0x200  may be null
 };
 

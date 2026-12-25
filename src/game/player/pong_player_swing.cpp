@@ -73,7 +73,7 @@ void pongMover_GetStopPosition(vec3* out, void* physicsBound) {
         out->x    = position.x    + delta.x;
         out->y    = position.y    + delta.y;
         out->z    = position.z    + delta.z;
-        out->_pad = position._pad + delta._pad;
+        out->w = position.w + delta.w;
     }
 
     vec3 lower, upper;

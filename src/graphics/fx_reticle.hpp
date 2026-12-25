@@ -51,8 +51,8 @@ public:
     void Render(int bucket) override;                    // [0] @ 0x82384B30
 
     uint8_t m_isVisible;             // +0x18
-    uint8_t m_unk19;                 // +0x19  set and cleared by messages
-    uint8_t m_unk1A[6];              // +0x1A
+    uint8_t m_isWantedByMessages;    // +0x19  set and cleared by messages, not read; named by its use
+    uint8_t m_reservedBeforeGrid[6]; // +0x1A  not used
     int32_t m_usesGridA;             // +0x20  soft shots are aimed with the grid A
     int32_t m_slot;                  // +0x24  of the player
     grcTexture* m_pIdealTexture;     // +0x28

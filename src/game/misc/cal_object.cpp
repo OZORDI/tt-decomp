@@ -181,6 +181,6 @@ void CCalSampleQueue::AdvanceWrite() {
 void CCalSampleQueue::Reset() {
     m_readIndex = 0;
     m_writeIndex = 0;
-    m_unk40 = 0;
+    m_reservedAfterWriteIndex = 0;
     m_filledCount = 0;
 }

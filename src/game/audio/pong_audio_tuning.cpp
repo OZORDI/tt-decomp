@@ -141,9 +141,9 @@ bool pongAudioTuning::Load() {
         reader.Read(m_rallyPaddlehitStartDepth);
         reader.Read(m_rallyPaddlehitStartVolume);
         reader.Read(m_minRallyDepthDifferential);
-        reader.Read(m_footSoundChances);
-        reader.Read(m_minFootSoundInterval);
-        reader.Read(m_playsFootSoundsAtRest);
+        reader.Read(m_rallyFootworkProbabilities);
+        reader.Read(m_footworkMinTime);
+        reader.Read(m_alwaysUseProceduralFootsteps);
         reader.Read(m_tableSettleBounceCount);
         reader.Read(m_bogusBallImpactCount);
         for (int32_t option = 1; option >= 0; --option) {
