@@ -15,18 +15,20 @@
 
 namespace {
 
-/** One lane of a transformed box corner: the smaller or larger product per axis. */
+/** One lane of a transformed box corner: the smaller or larger product per axis. X adds the translation last. */
 float BoxEdge(const phMat44& matrix, const phBound& child, int lane, bool upper) {
     const float* boxMin = &child.m_boxMin.x;
     const float* boxMax = &child.m_boxMax.x;
-    float edge = (&matrix.row[3].x)[lane];
-    for (int axis = 2; axis >= 0; axis--) {
+    float products[3];
+    for (int axis = 0; axis < 3; axis++) {
         const float scale = (&matrix.row[axis].x)[lane];
         const float a = scale * boxMin[axis];
         const float b = scale * boxMax[axis];
-        edge += upper ? phSelect(b - a, b, a) : phSelect(b - a, a, b);
+        products[axis] = upper ? phSelect(b - a, b, a) : phSelect(b - a, a, b);
     }
-    return edge;
+    const float translation = (&matrix.row[3].x)[lane];
+    return lane == 0 ? products[2] + products[1] + products[0] + translation
+                     : translation + products[2] + products[1] + products[0];
 }
 
 /** Makes one axis of the box symmetric about zero, keeping the larger side. */
@@ -74,7 +76,7 @@ void phBoundComposite::FitBox() {
         m_boxMax = phSplat(0.0f);
     }
 
-    m_centroidOffset = (m_boxMax + m_boxMin) * 0.5f;
+    m_centroidOffset = phScale(m_boxMax + m_boxMin, {0.5f, 0.5f, 0.5f, 0.0f});  // @ 0x825CB7D0
     m_hasCentroidOffset = phAnyNonZero3(m_centroidOffset);
 
     const float minSq = phDot3(m_boxMin, m_boxMin);

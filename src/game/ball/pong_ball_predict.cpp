@@ -566,6 +566,7 @@ void BallFudge_MovePositions(gdBallPredictSample* contact, const vec3* position,
             sample.m_velocity.x = (sample.m_position.x - previous.m_position.x) * rate;
             sample.m_velocity.y = (sample.m_position.y - previous.m_position.y) * rate;
             sample.m_velocity.z = (sample.m_position.z - previous.m_position.z) * rate;
+            sample.m_velocity.w = 0.0f;
         }
         if (i == index) {
             contact->m_isTableBounce   = sample.m_isTableBounce;
