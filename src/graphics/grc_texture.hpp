@@ -11,6 +11,7 @@
 #include <new>
 
 #include "graphics/d3d_device.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
 /** Settings of one texture in a .textune file. */
@@ -92,7 +93,7 @@ struct grcStructDeclaration {
 };
 
 /** Common interface of textures, render targets and references. 27 virtual slots. */
-class grcTexture {
+class grcTexture : public rage::pgBase {
 public:
     enum ResourceType : uint8_t { kStandard = 0, kRenderTarget = 1, kReference = 2 };
 
@@ -101,7 +102,7 @@ public:
     /** For an object that a resource file already filled in. */
     explicit grcTexture(const grcResourceMap&) {}
 
-    virtual ~grcTexture() {}                                      // [0]
+    ~grcTexture() override {}                                     // [0]
     virtual void OnReservedAtStart() {}                           // [1] no caller found, purpose unknown
     virtual void OnSecondReservedAtStart() {}                     // [2] no caller found, purpose unknown
     virtual bool GetReservedBeforeName() const { return true; }   // [3] no caller found, purpose unknown

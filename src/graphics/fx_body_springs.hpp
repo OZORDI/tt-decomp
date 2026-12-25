@@ -84,7 +84,7 @@ private:
 };
 
 /** fxBoneSpringAnimSpring [vtable @ 0x8206ADD4], 0xE4 bytes or more. Mixes poses by where its instance is. */
-class fxBoneSpringAnimSpring : public fxBoobSpring {
+class fxBoneSpringAnimSpring : public rage::phSpringAninmatedAttachment {
 public:
     enum Pose { REST, PLUS_Y, PLUS_X, MINUS_Y, MINUS_X, MINUS_Z, PLUS_Z };
 
@@ -92,6 +92,7 @@ public:
     explicit fxBoneSpringAnimSpring(const rage::ResourceMap& map);
     ~fxBoneSpringAnimSpring() override;               // [0] @ 0x823836C8, body @ 0x82383738
 
+    void Reset() override;                            // [1] the code of fxBoobSpring::Reset, kept only once
     void Update(float timeStep) override;             // [5] @ 0x82383BF8
 
     rage::phArchetypeDamp* m_pArchetype;    // +0x50
