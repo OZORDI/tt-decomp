@@ -27,7 +27,7 @@ struct fragLocator {
     phVec4  m_offset;      // +0x00  w is not set
     phVec4  m_rotation;    // +0x10  three numbers of the file; w is not set
     int32_t m_bone;        // +0x20  the number behind the name of a bone tag
-    int32_t m_unk24[3];    // +0x24  0
+    int32_t m_pad24[3];    // +0x24  0
 };
 
 /** The locators by name: a binary tree, which is not balanced. The name of the class is made up. */

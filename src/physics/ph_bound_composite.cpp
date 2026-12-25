@@ -26,9 +26,9 @@ phBoundComposite::phBoundComposite() {
     m_pChildMatrices = 0;
     m_pLastChildMatrices = 0;
     m_centroidOffset = phSplat(0.0f);
-    m_unk84[0] = 0;
-    m_unk84[1] = 0;
-    m_unk84[2] = 0;
+    m_pad84[0] = 0;
+    m_pad84[1] = 0;
+    m_pad84[2] = 0;
 }
 
 /** @ 0x82290E50 | size: 0xE0 */
@@ -427,7 +427,7 @@ void phBoundComposite::Copy(const phBound* sourceBound) {
     phBound::operator=(*source);
     m_childCount = source->m_childCount;
     for (int i = 0; i < 3; i++) {
-        m_unk84[i] = source->m_unk84[i];
+        m_pad84[i] = source->m_pad84[i];
     }
     if (g_phBoundRefCounting) {
         m_refCount = 1;
