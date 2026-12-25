@@ -26,6 +26,3 @@ struct SerializedFieldArray {
 extern SerializedFieldArray g_serializedFields;     // @ 0x82618550
 
 void ClearSerializedFields();                       // @ 0x821A8988
-
-/** Adds a field to the list. `object` and `flags` are not used. @ 0x821A8F58 */
-void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);

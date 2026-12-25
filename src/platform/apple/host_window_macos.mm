@@ -1,5 +1,5 @@
 /**
- * host_window.mm — the window of the Mac program
+ * host_window_macos.mm — the window of the Mac program
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game: there Direct3D owns the screen. A window of SDL2 with a layer for Metal; the renderer
@@ -7,8 +7,9 @@
  */
 #include "platform/platform.h"
 
-#if TT_PLATFORM_APPLE
+#if TT_PLATFORM_MACOS
 
+#include "platform/apple/app_window.hpp"
 #include "platform/apple/metal_objects.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_window.hpp"
@@ -20,6 +21,7 @@
 
 #include <SDL.h>
 #include <SDL_metal.h>
+#include <SDL_syswm.h>
 
 namespace {
 
@@ -96,6 +98,15 @@ void Open() {
 
 }  // namespace
 
+AppWindow* appWindow_Get() {
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (s_window.m_pWindow == nullptr || SDL_GetWindowWMInfo(s_window.m_pWindow, &info) != SDL_TRUE) {
+        return nil;
+    }
+    return info.info.cocoa.window;
+}
+
 void hostWindow_Update() {
     hostBallTest_Update();
     @autoreleasepool {
@@ -129,4 +140,4 @@ void hostWindow_FinishFrame() {
 /** The renderer draws what the game draws; nothing is missing here. */
 void hostWindow_Clear() {}
 
-#endif  // TT_PLATFORM_APPLE
+#endif  // TT_PLATFORM_MACOS

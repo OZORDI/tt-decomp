@@ -8,6 +8,8 @@
 
 #include "xam/kernel.h"
 
+#include "platform/host_clock.h"
+
 #include <pthread.h>
 #include <stdlib.h>
 #include <string.h>
@@ -84,14 +86,12 @@ void KeQuerySystemTime(LARGE_INTEGER* CurrentTime)
 
 uint64_t KeQueryPerformanceFrequency(void)
 {
-    return 1000000000ULL;
+    return 49875000;
 }
 
 uint64_t KeQueryPerformanceCounter(void)
 {
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (uint64_t)now.tv_sec * 1000000000ULL + (uint64_t)now.tv_nsec;
+    return hostClock_ReadTimeBase();
 }
 
 /* ── Strings and errors ──────────────────────────────────────────────────── */

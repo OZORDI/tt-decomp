@@ -16,6 +16,9 @@
 #include "game/pong_lerp_queue.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/cross_product.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -202,10 +205,9 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
             WarnNoMover(clip);
             return result;
         }
-        float* out = &result.x;
-        for (int i = 0; i < 4; i++) {
-            out[i] = (motion.m_translation[i] - out[i]) * weight + out[i];
-        }
+        const float* const next = motion.m_translation;
+        const vec3 change = {next[0] - result.x, next[1] - result.y, next[2] - result.z, next[3] - result.w};
+        result = rage::AddScaled(result, change, weight);
     }
     return result;
 }
@@ -551,7 +553,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
     const vec3& origin = m_creatureMatrix[3];
     alignas(16) const vec3 toBall = { ball->m_position.x - origin.x, 0.0f,
                                       ball->m_position.z - origin.z, 0.0f };
-    const float distanceSquared = toBall.x * toBall.x + toBall.y * toBall.y + toBall.z * toBall.z;
+    const float distanceSquared = rage::DotProduct3(toBall, toBall);
     if (distanceSquared < m_minDistanceSquared || distanceSquared > m_maxDistanceSquared)
         return false;
 
@@ -559,7 +561,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
     alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back.w };
     float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
                                      reinterpret_cast<const rage::cmVec4&>(forward));
-    if (toBall.z * forward.x - toBall.x * forward.z < 0.0f)
+    if (rage::CrossProduct(toBall, forward).y < 0.0f)
         angle = -angle;
     return !(angle < m_minAngle) && !(angle > m_maxAngle);
 }
@@ -591,7 +593,7 @@ void pcrSwingMissRangeSphere::Prepare(const vec3* creatureMatrix) {
 bool pcrSwingMissRangeSphere::Contains(const gdBallPredictSample* ball, float* outScore) const {
     const vec3 d = { m_worldCenter.x - ball->m_position.x, m_worldCenter.y - ball->m_position.y,
                      m_worldCenter.z - ball->m_position.z, 0.0f };
-    *outScore = d.x * d.x + d.y * d.y + d.z * d.z;
+    *outScore = rage::DotProduct3(d, d);
     return *outScore <= m_radiusSquared;
 }
 

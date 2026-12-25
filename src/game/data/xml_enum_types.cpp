@@ -408,7 +408,7 @@ static const char* const kMovieTypeNames[] = {
     "RANDOM_LEVEL",
 };
 
-/** gdMovieData::xmlNodeStructMovieType::GetNames @ 0x8240AF90 | size: 0xC, GetNameCount @ 0x8240AFA0 */
+/** gdMovieData::xmlNodeStructMovieType::GetNames @ 0x8240AF90 | size: 0xC */
 const char* const* gdMovieData::xmlNodeStructMovieType::GetNames() const {
     static_assert(sizeof(kMovieTypeNames) / sizeof(kMovieTypeNames[0]) == kCount, "wrong number of names");
     return kMovieTypeNames;
