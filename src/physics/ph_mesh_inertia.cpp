@@ -37,8 +37,8 @@ void phTriangle_Inertia(phVec4* corners, float* xx, float* yy, float* zz, float*
     const phVec4 side = b - a;
     const float sideSq = phDot3(side, side);
     const float along = phDot3(c - a, side) / sideSq;
-    const phVec4 height = c - (side * along + a);
-    const float scale = sqrtf(phDot3(height, height)) * sqrtf(sideSq) * (1.0f / 60.0f);
+    const phVec4 height = c - phAddScaled(a, side, along);
+    const float scale = phLengthFromSquare(phDot3(height, height)) * sqrtf(sideSq) * (1.0f / 60.0f);
 
     const float sumXX = (a.x * a.x + ((c.x + b.x + a.x) * c.x + (b.x + a.x) * b.x)) * scale;
     const float sumYY = (a.y * a.y + ((c.y + b.y + a.y) * c.y + (b.y + a.y) * b.y)) * scale;

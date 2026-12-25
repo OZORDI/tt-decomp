@@ -11,6 +11,7 @@
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_inst.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 namespace rage {
 
@@ -37,6 +38,13 @@ float Max0(float value) {
 
 phVec4 Max0(const phVec4& value) {
     return {Max0(value.x), Max0(value.y), Max0(value.z), Max0(value.w)};
+}
+
+/** phToLocal as CollideOnPathWithBound has it inline: the fourth float repeats y instead of x. Nothing uses it. */
+phVec4 PathPointToLocal(const phMat44& matrix, const phVec4& v) {
+    phVec4 local = phToLocal(matrix, v);
+    local.w = local.y;
+    return local;
 }
 
 phBound* BoundOf(const void* instance) {
@@ -93,7 +101,7 @@ int FindCrossedEdge(const phPolygonLayout& polygon, const phVec4* vertices, cons
  */
 void phVerletCloth::PushVertex(phVec4* position, int hasFriction, const phVec4& direction, const phVec4& depth,
                                const phVec4& last) {
-    *position = phScale(direction, depth) + *position;
+    *position = rage::AddScaled(*position, direction, depth);
     if (static_cast<uint16_t>(hasFriction) != 1) {
         return;
     }
@@ -108,7 +116,7 @@ void phVerletCloth::PushVertex(phVec4* position, int hasFriction, const phVec4& 
     if (0.0f > approach) {
         const phVec4 friction = m_slowSpeedSq.x > slidingSq
                                     ? phScale(m_slowFriction, sliding)
-                                    : phScale(m_fastFriction, sliding) * (1.0f / sqrtf(slidingSq));
+                                    : phDivide3(phScale(m_fastFriction, sliding), phLengthFromSquare(slidingSq));
         position->x = pushed.x - friction.x;
         position->y = pushed.y - friction.y;
         position->z = pushed.z - friction.z;
@@ -129,13 +137,13 @@ void phVerletCloth::MoveToHit(const phMat44* matrix, const phVec4* position, con
     hit.w = position->x;
 
     const phVec4 back = path->start - path->end;
-    const float  thicknessFraction = m_thickness / sqrtf(phDot3(back, back));
+    const float  thicknessFraction = m_thickness / phLengthFromSquare(phDot3(back, back));
     const float  backFraction = phSelect(thicknessFraction - fraction->x, fraction->x, thicknessFraction);
     const phVec4 shift = phToWorld(*matrix, back * backFraction);
     positions[vertex] = hit + shift;
     if (phDot3(shift, movement) < 0.0f) {
-        *last = phScale(movement, kOnes - *fraction) + *last;
-        positions[vertex] = phScale(movement, kZero - *fraction) + positions[vertex];
+        *last = rage::AddScaled(*last, movement, kOnes - *fraction);
+        positions[vertex] = rage::AddScaled(positions[vertex], movement, kZero - *fraction);
     }
 }
 
@@ -153,20 +161,21 @@ void phVerletCloth::CollideOnPathWithBound(phBound* bound, const phMat44* lastMa
     int32_t* vertices = static_cast<int32_t*>(__builtin_alloca(end * sizeof(int32_t)));
     phSegment* paths = static_cast<phSegment*>(__builtin_alloca(end * sizeof(phSegment)));
 
-    // Paths that are long enough and whose middle is in the sphere of the bound.
+    // Paths that are long enough and whose middle is in the sphere of the bound. The original adds half the length squared
+    // to the radius squared, but only in x, y and z, and it wants all four lanes to be greater: w decides, without the term.
     const float radiusSq = bound->m_radiusAboutCentroid * bound->m_radiusAboutCentroid;
     int count = 0;
     for (int group = RoundUp(m_firstFree, 8); group < end; group += 8) {
         phSegment groupPaths[8];
         for (int i = 0; i < 8; i++) {
             const phVec4& position = positions[group + i];
-            const phVec4 next = position + phScale(position - lastPositions[group + i], *keptVelocity);
-            groupPaths[i].start = phToLocal(*lastMatrix, position - lastMatrix->row[3]);
-            groupPaths[i].end = phToLocal(*matrix, next - matrix->row[3]);
+            const phVec4 next = rage::AddScaled(position, position - lastPositions[group + i], *keptVelocity);
+            groupPaths[i].start = PathPointToLocal(*lastMatrix, position - lastMatrix->row[3]);
+            groupPaths[i].end = PathPointToLocal(*matrix, next - matrix->row[3]);
         }
         for (int i = 0; i < 8; i++) {
             const phVec4 path = groupPaths[i].end - groupPaths[i].start;
-            const phVec4 middle = groupPaths[i].start + path * 0.5f - bound->m_centroidOffset;
+            const phVec4 middle = phAddScaled(groupPaths[i].start, path, 0.5f) - bound->m_centroidOffset;
             vertices[count] = group + i;
             paths[count] = groupPaths[i];
             if (i == 0) {
@@ -216,9 +225,9 @@ void phVerletCloth::CollideWithSphere(const phBound* bound, int part, const phVe
             continue;
         }
         const phVec4 difference = positions[vertex] - bound->m_worldCentroid;
-        const float  distance = sqrtf(phDot3(difference, difference));
+        const float  distance = phLengthFromSquare(phDot3(difference, difference));
         const phVec4 depth = Max0(radius - phSplat(distance) - *slack);
-        PushVertex(&positions[vertex], hasFriction, difference * (1.0f / distance), depth, lastPositions[vertex]);
+        PushVertex(&positions[vertex], hasFriction, phDivide3(difference, distance), depth, lastPositions[vertex]);
     }
 }
 
@@ -258,7 +267,7 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
         along = 0.0f > along ? 0.0f : along;
         Contact& contact = contacts[count];
         contact.m_vertex = near[i];
-        contact.m_difference = position - (bound->m_worldAxis * along + bound->m_worldEndA);
+        contact.m_difference = position - phAddScaled(bound->m_worldEndA, bound->m_worldAxis, along);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += radius.x * radius.x > contact.m_distanceSq;
     }
@@ -267,9 +276,9 @@ void phVerletCloth::CollideWithCapsule(const phBoundCapsule* bound, int part, co
         if (vertex < m_firstFree) {
             continue;
         }
-        const float  distance = sqrtf(contacts[i].m_distanceSq);
+        const float  distance = phLengthFromSquare(contacts[i].m_distanceSq);
         const phVec4 depth = Max0(radius - phSplat(distance) - *slack);
-        PushVertex(&positions[vertex], hasFriction, contacts[i].m_difference * (1.0f / distance), depth,
+        PushVertex(&positions[vertex], hasFriction, phDivide3(contacts[i].m_difference, distance), depth,
                    lastPositions[vertex]);
     }
 }
@@ -335,7 +344,7 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
             center = bound->m_length.x;
             contact.m_radius = bound->m_radiusB.x;
         }
-        contact.m_difference = position - (bound->m_worldAxis * center + bound->m_worldEndA);
+        contact.m_difference = position - phAddScaled(bound->m_worldEndA, bound->m_worldAxis, center);
         contact.m_distanceSq = phDot3(contact.m_difference, contact.m_difference);
         count += contact.m_radius * contact.m_radius > contact.m_distanceSq;
     }
@@ -344,10 +353,10 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
         if (contact.m_vertex < m_firstFree) {
             continue;
         }
-        const float  distance = sqrtf(contact.m_distanceSq);
-        const phVec4 normal = bound->m_worldAxis * (contact.m_sine * distance) + contact.m_difference;
-        const phVec4 depth = Max0(phSplat(contact.m_radius - distance * contact.m_cosine) - *slack);
-        PushVertex(&positions[contact.m_vertex], hasFriction, normal * (1.0f / sqrtf(phDot3(normal, normal))), depth,
+        const float  distance = phLengthFromSquare(contact.m_distanceSq);
+        const phVec4 normal = phAddScaled(contact.m_difference, bound->m_worldAxis, contact.m_sine * distance);
+        const phVec4 depth = Max0(phSplat(contact.m_radius) - phSplat(contact.m_cosine) * distance - *slack);
+        PushVertex(&positions[contact.m_vertex], hasFriction, normal * phEstimateReciprocalRoot(phDot3(normal, normal)), depth,
                    lastPositions[contact.m_vertex]);
     }
 }
@@ -420,10 +429,10 @@ void phVerletCloth::PushEdgesOutOfParts() {
             float alongAxis;
             if (0.0f > determinant - kMinLineDeterminant) {
                 alongEdge = 0.0f;
-                alongAxis = edgeOffset * (1.0f / axisEdge);
+                alongAxis = phDivide3(phSplat(edgeOffset), axisEdge).x;
             } else {
-                alongEdge = (axisEdge * axisOffset - axisSq * edgeOffset) * (1.0f / determinant);
-                alongAxis = (edgeSq * axisOffset - axisEdge * edgeOffset) * (1.0f / determinant);
+                alongEdge = phDivide3(phSplat(axisEdge * axisOffset - axisSq * edgeOffset), determinant).x;
+                alongAxis = phDivide3(phSplat(edgeSq * axisOffset - axisEdge * edgeOffset), determinant).x;
             }
             alongEdge = 0.0f > alongEdge ? 0.0f : alongEdge;
             alongEdge = 0.0f > alongEdge - 1.0f ? alongEdge : 1.0f;
@@ -433,11 +442,10 @@ void phVerletCloth::PushEdgesOutOfParts() {
                 const float  along = phDot3(tapered->m_worldAxis, middle - tapered->m_worldEndA);
                 radius = tapered->m_radiusA.x - tapered->m_taperSine.x * along + m_thickness;
             }
-            const phVec4 difference = (edge * alongEdge + start) - (axis * alongAxis + end);
-            const float  distanceSq = phDot3(difference, difference);
-            const float  distance = distanceSq == 0.0f ? 0.0f : sqrtf(distanceSq);
+            const phVec4 difference = phAddScaled(start, edge, alongEdge) - phAddScaled(end, axis, alongAxis);
+            const float  distance = phLengthFromSquare(phDot3(difference, difference));
             const float  depth = radius - distance;
-            const phVec4 direction = kMinPushDistance > distance ? kZero : difference * (1.0f / distance);
+            const phVec4 direction = kMinPushDistance > distance ? kZero : phDivide3(difference, distance);
             const phVec4 push = direction * (0.0f > depth ? 0.0f : depth);
             phAdd3(first, push);
             phAdd3(second, push);
@@ -471,7 +479,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* sl
             const phVec4 normal = {polygon.m_normal[0], polygon.m_normal[1], polygon.m_normal[2], polygon.m_area};
             const phVec4 offset = positions[i] - corners[polygon.m_vertex[0]];
             const float  height = phDot3(normal, offset);
-            const int    edge = FindCrossedEdge(polygon, corners, offset - normal * height);
+            const int    edge = FindCrossedEdge(polygon, corners, phSubtractScaled(offset, normal, height));
             const bool   isAbove = height > margin->x;
             const bool   isTooDeep = !(height >= kMaxGeometryDepth);
             const phVec4 depth = Max0((*margin - *slack) - phSplat(height));
