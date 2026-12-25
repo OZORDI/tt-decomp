@@ -30,8 +30,6 @@
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
 extern ControllerRecords* g_pInputDataMgr;               // @ 0x8271A31C
 
-using namespace pongnet;
-
 namespace {
 
 constexpr int kMatchSession = 0;
@@ -332,7 +330,7 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
                 const NetTimerBase& clock = *net->m_pClocks[kSessionClock];
                 message->m_senderTime = {clock.m_seconds, clock.m_fraction};
                 message->m_pingMs = ping;
-                net->m_pGameModes->m_pCoordinator->SendMessage(connection, *message, pongnet::kSendNow);
+                net->m_pGameModes->m_pCoordinator->SendMessage(connection, *message, kSendImmediately);
             }
         }
         const bool isSpectator = GetGamerRole(gamer) != kRolePlayer;
@@ -434,6 +432,10 @@ void pongLiveManager::ElectNewHost(rage::snSession* session) {
                 continue;
             }
             Gamer* const gamer = GetSessionGamer(index, i);
+            if (gamer == nullptr) {
+                rage_DebugLog("Migration -- Not electing (%d) -- null gamer ptr!", i);
+                continue;
+            }
             if (gamer == user || m_sessionManager.GetConnections().IsConnected(gamer->GetAddress(), session)) {
                 rage_DebugLog("Migration -- Electing %s (%d) as new host!", gamer->GetName(),
                               GetSessionNumber(gamer, index));

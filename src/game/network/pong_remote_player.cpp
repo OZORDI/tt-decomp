@@ -25,18 +25,16 @@
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
-using pongnet::ToGuest;
-
 namespace {
 
 constexpr float kMinMoveSquared = 1e-6f;
 
 pongMover& GetMover(pongPlayer* player) {
-    return *pongnet::GetCreature(player)->m_mover;
+    return *GetCreature(player)->m_mover;
 }
 
 vec3& InstancePosition(pongPlayer* player) {
-    return *reinterpret_cast<vec3*>(&pongnet::GetCreature(player)->m_instance->m_matrix.row[3]);
+    return *reinterpret_cast<vec3*>(&GetCreature(player)->m_instance->m_matrix.row[3]);
 }
 
 void SetMoverTarget(pongPlayer* player, const vec3& position) {
@@ -59,9 +57,7 @@ bool HasSameSign(float a, float b) {
 
 }  // namespace
 
-// ── pongnet::netMoveAverage ─────────────────────────────────────────────────
-
-namespace pongnet {
+// ── netMoveAverage ─────────────────────────────────────────────────
 
 int netMoveAverage::Count() {
     return std::clamp(GetNetworkTuning()->m_maxSamplesForHelperVelocity, 0, kMaxValues);
@@ -85,7 +81,7 @@ void netMoveAverage::Clear() {
     std::fill(std::begin(m_values), std::end(m_values), 0.0f);
 }
 
-// ── pongnet::netRemoteMove ──────────────────────────────────────────────────
+// ── netRemoteMove ──────────────────────────────────────────────────
 
 /** netRemoteMove::SetDirection @ 0x8239C720 | size: 0x108 */
 void netRemoteMove::SetDirection(const vec3& direction) {
@@ -136,7 +132,7 @@ void netRemoteMove::Reset() {
     m_hasTarget = false;
 }
 
-// ── pongnet::netMoveMarkerPool ──────────────────────────────────────────────
+// ── netMoveMarkerPool ──────────────────────────────────────────────
 
 /** netMoveMarkerPool::netMoveMarkerPool @ 0x8239D9E8 | size: 0x68 */
 netMoveMarkerPool::netMoveMarkerPool() : m_freeCount(kSize), m_capacity(kSize), m_firstFree(0) {
@@ -192,8 +188,6 @@ uint32_t ComputePercentage(float part, float rest) {
     return std::min(static_cast<uint32_t>(rounded), 100u);
 }
 
-}  // namespace pongnet
-
 // ── pongRemotePlayer ────────────────────────────────────────────────────────
 
 /** pongRemotePlayer::pongRemotePlayer @ 0x8239D940 | size: 0xA4 */
@@ -240,18 +234,18 @@ void pongRemotePlayer::Update() {
             EndMove();
         }
     }
-    if (m_unk169 && pongnet::HitTimingOf(m_pPlayer).m_receivedEstimates.m_average.m_average < pongnet::GetClock()->GetTime()) {
-        m_unk169 = false;
+    if (m_waitsForEstimate && HitTimingOf(m_pPlayer).m_receivedEstimates.m_average.m_average < GetClock()->GetTime()) {
+        m_waitsForEstimate = false;
     }
 }
 
 /** pongRemotePlayer::Reset @ 0x8239CBC8 | size: 0xE0 */
 void pongRemotePlayer::Reset() {
-    SetActive(pongnet::PlayerRemoteFlag(m_pPlayer) == 1);
+    SetActive(PlayerRemoteFlag(m_pPlayer) == 1);
     m_move.Reset();
     m_serve.Reset();
     m_isServeResponseSuppressed = false;
-    m_unk169 = false;
+    m_waitsForEstimate = false;
     m_isSwingStarted = false;
 }
 
@@ -262,7 +256,7 @@ void pongRemotePlayer::ServeCallback(pongRemotePlayer* remotePlayer) {
 
 /** pongRemotePlayer::StartSwing @ 0x8239CCB0 | size: 0x108 */
 void pongRemotePlayer::StartSwing(const vec3& swingTarget, const vec3& moveTarget) {
-    netPlayerHitRecord& record = pongnet::PlayerHitRecord(m_pPlayer);
+    netPlayerHitRecord& record = PlayerHitRecord(m_pPlayer);
     m_isSwingStarted = true;
     m_pPlayer->m_creature->m_isInRally = 1;
     if (record.m_isLockingEnabled) {
@@ -314,8 +308,8 @@ void pongRemotePlayer::MoveTo(const vec3& position, const vec3& velocity) {
         return;
     }
     float delay = 0.0f;
-    if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSingles) {
-        const auto* client = static_cast<SinglesNetworkClient*>(pongnet::PongNet::Get()->GetClient());
+    if (PongNet::Get()->m_clientIndex == PongNet::kSingles) {
+        const auto* client = static_cast<SinglesNetworkClient*>(PongNet::Get()->GetClient());
         const int32_t connection = client->m_connection;
         const uint16_t ping = connection != NetworkClient::kNoConnection
                                   ? client->GetPing(connection) : 0;
@@ -352,14 +346,14 @@ void pongRemotePlayer::SetTarget(const vec3& position, const vec3& direction) {
 
 /** pongRemotePlayer::JumpToTarget @ 0x8239D168 | size: 0xEC */
 void pongRemotePlayer::JumpToTarget() {
-    const float* position = pongnet::PlayerPosition(m_pPlayer);
+    const float* position = PlayerPosition(m_pPlayer);
     const float distanceX = m_move.m_target.x - position[0];
     const float distanceZ = m_move.m_target.z - position[2];
     const float distance = std::sqrt(distanceX * distanceX + distanceZ * distanceZ);
-    if (std::fabs(distance) < pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr) {
+    if (std::fabs(distance) < GetNetworkTuning()->m_maxMoveWithoutClothErr) {
         InstancePosition(m_pPlayer) = m_move.m_target;
         rage::phLevel_Current()->UpdateLocation(
-            pongnet::GetCreature(m_pPlayer)->m_instance->m_levelIndex);
+            GetCreature(m_pPlayer)->m_instance->m_levelIndex);
     } else {
         pongCreature_MoveTo(m_pPlayer->m_creature, &m_move.m_target);
     }
@@ -425,12 +419,12 @@ void pongRemotePlayer::EndMove() {
 /** pongRemotePlayer::LimitMove @ 0x8239D7A8 | size: 0x194 */
 vec3 pongRemotePlayer::LimitMove(float maxSpeed) {
     vec3 move = m_move.m_move;
-    const float jumpSpeed = pongnet::GetNetworkTuning()->m_maxMoveWithoutClothErr * g_cm_frameRate;
+    const float jumpSpeed = GetNetworkTuning()->m_maxMoveWithoutClothErr * g_cm_frameRate;
     if (jumpSpeed < maxSpeed) {
         maxSpeed = jumpSpeed;
     }
     if (IsPreparingServe()) {
-        const float serveLimit = pongnet::GetNetworkTuning()->m_remoteServeReadyVelocity;
+        const float serveLimit = GetNetworkTuning()->m_remoteServeReadyVelocity;
         if (!(maxSpeed < serveLimit)) {
             maxSpeed = serveLimit;
         }
@@ -439,7 +433,7 @@ vec3 pongRemotePlayer::LimitMove(float maxSpeed) {
         const phVec4 limited = phNormalize3({move.x, move.y, move.z, move.w}) * maxSpeed;
         move = {limited.x, limited.y, limited.z, limited.w};
         // The average continues from the limited move.
-        const int newest = pongnet::netMoveAverage::Count() - 1;
+        const int newest = netMoveAverage::Count() - 1;
         m_move.m_averageX.m_values[newest] = move.x;
         m_move.m_averageZ.m_values[newest] = move.z;
     }

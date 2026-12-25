@@ -17,7 +17,7 @@ int rlSchema::AddField(uint32_t id, uint8_t type) {
         return kInvalidIndex;
     }
     const Field* position = index > 0 ? GetNextField(GetField(index - 1))
-                                      : reinterpret_cast<const Field*>(m_fields);
+                                      : reinterpret_cast<const Field*>(m_packedFields);
     if (position == nullptr) {
         return kInvalidIndex;
     }
@@ -45,7 +45,7 @@ bool rlSchema::HasNilFields() const {
 /** rlSchema::FindField @ 0x82372030 | size: 0xAC */
 int rlSchema::FindField(uint32_t id) const {
     // The original goes on reading at address 0 when the memory of the fields ends.
-    const Field* field = reinterpret_cast<const Field*>(m_fields);
+    const Field* field = reinterpret_cast<const Field*>(m_packedFields);
     for (int i = 0; i < m_count && field != nullptr; ++i) {
         if (field->m_id == id) {
             return i;
@@ -71,7 +71,7 @@ bool rlSchema::SetValue(int index, const void* value, int size) {
 /** rlSchema::GetSize @ 0x82372160 | size: 0x9C */
 int rlSchema::GetSize() const {
     int size = static_cast<int>(sizeof(m_count) + sizeof(m_setFields));
-    const Field* field = reinterpret_cast<const Field*>(m_fields);
+    const Field* field = reinterpret_cast<const Field*>(m_packedFields);
     for (int i = 0; i < m_count && field != nullptr; ++i) {
         size += kHeaderSize + GetTypeSize(field->m_type);
         field = GetNextField(field);
@@ -86,7 +86,7 @@ bool rlSchema::Commit(uint32_t user) const {
         rage_DebugLog("Invalid gamer index:%d", user);
         return false;
     }
-    const Field* field = reinterpret_cast<const Field*>(m_fields);
+    const Field* field = reinterpret_cast<const Field*>(m_packedFields);
     for (int i = 0; i < m_count && field != nullptr; ++i) {
         if (IsNil(i)) {
             rage_DebugLog("Field:%d is nil", i);
@@ -146,7 +146,7 @@ const rlSchema::Field* rlSchema::GetField(int index) const {
     if (index < 0 || index >= m_count) {
         return nullptr;
     }
-    const Field* field = reinterpret_cast<const Field*>(m_fields);
+    const Field* field = reinterpret_cast<const Field*>(m_packedFields);
     for (; index > 0 && field != nullptr; --index) {
         field = GetNextField(field);
     }

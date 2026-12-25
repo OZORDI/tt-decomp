@@ -184,7 +184,7 @@ void shShell::Start(void* argument) {
     }
     g_pCtxManager = new ctxManager(static_cast<int32_t>(params.m_maxContexts));
 
-    StateMachine::Start(argument);
+    fsmMachine::Start(argument);
     if (IsValidState(params.m_firstState)) {
         m_firstState = params.m_firstState;
     }
@@ -194,7 +194,7 @@ void shShell::Start(void* argument) {
 void shShell::Stop() {
     g_pMaterialMgr->Destroy();
     grmShaderPreset::Release();
-    StateMachine::Stop();
+    fsmMachine::Stop();
     delete GetContextManager();
     g_pCtxManager = nullptr;
     m_setup.DestroyDefaultFactories();
@@ -212,7 +212,7 @@ void shShell::Stop() {
 
 /** shShell::Reset @ 0x82229760 | size: 0x8 */
 void shShell::Reset() {
-    StateMachine::Reset();
+    fsmMachine::Reset();
 }
 
 /** shShell::GetName @ 0x82229638 | size: 0xC */

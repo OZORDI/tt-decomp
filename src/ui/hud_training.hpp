@@ -8,7 +8,7 @@
 #include "hud.hpp"
 
 /** [vtables @ 0x8205CB50, 0x8205CB78 (+0x04), 0x8205CB88 (+0x60)], 0x294 bytes. Shows the "TrainingHUD" movie. */
-class hudTrainingHUD : public hudFlashBase, public pongMessageSink {
+class hudTrainingHUD : public hudFlashBase, public msgMsgSink {
 public:
     enum { kDrillCount = 11, kTextCount = 13, kTextSize = 0x20 };
 
@@ -63,7 +63,7 @@ private:
     int32_t m_rightArrow = -1;                  // +0xC8
     float   m_serveMeterTimer = 0.0f;           // +0xCC  until the serve meter goes
     char    m_characterName[0x20];              // +0xD0
-    float   m_unkF0 = 0.0f;                     // +0xF0
+    float   m_reservedBeforeTexts = 0.0f;       // +0xF0  purpose unknown
     char    m_texts[kTextCount][kTextSize];     // +0xF4  the movie keeps them
 };
 

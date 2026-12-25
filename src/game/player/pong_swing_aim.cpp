@@ -17,9 +17,6 @@ using namespace pongGuest;
 
 extern float g_swingSlotGridDefault; // @ 0x825CAF7C  step of the target grid, shared by the players
 
-namespace rage { struct phCollider; }
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider);  // @ 0x8219FBD8
-
 namespace {
 
 constexpr float kStickThreshold = 0.9f;             // @ 0x825C4930
@@ -40,8 +37,7 @@ const vec3 s_directions[9] = {
 };
 
 float Length(const vec3& v) {
-    const float squared = v.x * v.x + v.y * v.y + v.z * v.z;
-    return squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    return rage::RefinedLength(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
 /** 0 to 2^23, not scaled yet. */
@@ -64,13 +60,13 @@ float DistanceOutside(float value, float low, float high, bool isMirrored) {
 }  // namespace
 
 /**
- * pongSwingTracker::UpdateAim @ 0x8219EF38 | size: 0x364
+ * shotTarget::UpdateAim @ 0x8219EF38 | size: 0x364
  *
  * Lets the two values at +4 and +8 run after the direction of the stick. The
  * weaker axis is scaled by the slope of the stick, and near the edge that the
  * aim moves to the way there gets slower.
  */
-void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
+void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
                                  uint8_t side, uint8_t isShotType3) {
     const pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     if (m_bUseFixedTarget) {
@@ -137,7 +133,7 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
         if (LevelState(levelIndex) == rage::PH_LEVEL_ACTIVE) {
             rage::phCollider* const collider = ActiveCollider(levelIndex);
             if (collider)
-                pongSwingTracker_CorrectServeTarget(this, collider);
+                CorrectServeTarget(collider);
         }
     }
 
@@ -148,13 +144,13 @@ void pongSwingTracker::UpdateAim(float strengthX, float strengthY, const void* b
 }
 
 /**
- * pongSwingTracker::UpdateGridAim @ 0x8219E830 | size: 0x654
+ * shotTarget::UpdateGridAim @ 0x8219E830 | size: 0x654
  *
  * The aim with a target grid: the direction of the stick chooses the cell and
  * moves the grid. A target close to the edge of the table, or outside of it,
  * is reported by a vibration of the controller.
  */
-void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
+void shotTarget::UpdateGridAim(uint8_t isShotType3) {
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const int32_t direction = pongPlayer_GetAimDirection(m_pOwner);
     int32_t column = 1;
@@ -240,13 +236,13 @@ void pongSwingTracker::UpdateGridAim(uint8_t isShotType3) {
 }
 
 /**
- * pongSwingTracker::ApplyAim @ 0x8219F2A0 | size: 0x50C
+ * shotTarget::ApplyAim @ 0x8219F2A0 | size: 0x50C
  *
  * Sets the target of the shot from the aim. The first call for a shot takes
  * the place of the player into account. A serve from beside the table cannot
  * go straight down the line.
  */
-void pongSwingTracker::ApplyAim(const float* playerPosition) {
+void shotTarget::ApplyAim(const float* playerPosition) {
     vec3 lower, upper;
     g_pGameData->GetPlayerArea(m_pOwner->m_inputSlotIdx, &lower.x, &upper.x);
     const float center = __builtin_fmaf(upper.x - lower.x, 0.5f, lower.x);
@@ -314,12 +310,12 @@ void pongSwingTracker::ApplyAim(const float* playerPosition) {
 }
 
 /**
- * pongSwingTracker::AddAimError @ 0x8219F7B0 | size: 0x20C
+ * shotTarget::AddAimError @ 0x8219F7B0 | size: 0x20C
  *
  * Puts the target of a computer player off by a random distance; the less
  * accurate the player, the further. The distance is the same on both axes.
  */
-void pongSwingTracker::AddAimError() {
+void shotTarget::AddAimError() {
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const gdaiDataMgr* const data = AiData();
     const gdaiSkillStats* const stats = AiSkillStats(data);
@@ -339,8 +335,8 @@ void pongSwingTracker::AddAimError() {
         shot->UpdateWorldTarget(0);
 }
 
-/** pongSwingTracker::MoveBySpin @ 0x8219EE88 | size: 0xB0 */
-void pongSwingTracker::MoveBySpin(int /*unused*/, float left, float right, float up, float down) {
+/** shotTarget::MoveBySpin @ 0x8219EE88 | size: 0xB0 */
+void shotTarget::MoveBySpin(int /*unused*/, float left, float right, float up, float down) {
     const bool isComputer = IsComputerControlled(m_pOwner);
     m_gridB.MoveTargetOffset(left, right, up, down, isComputer, IsInServeMode(m_pOwner));
 }

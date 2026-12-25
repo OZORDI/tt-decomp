@@ -257,8 +257,8 @@ void gmBallNode::Terminate() {
         rage_free(GuestPtr<void>(trail));
     rage_free(GuestPtr<void>(m_pShadow));
 
-    delete static_cast<pongMessageSink*>(GuestPtr<fxBallSpin>(m_pSpinEffect));
-    delete static_cast<pongMessageSink*>(GuestPtr<fxBallSplash2D>(m_pSplash));
+    delete static_cast<msgMsgSink*>(GuestPtr<fxBallSpin>(m_pSpinEffect));
+    delete static_cast<msgMsgSink*>(GuestPtr<fxBallSplash2D>(m_pSplash));
     g_activeBallNodePtr = nullptr;
 }
 

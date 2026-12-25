@@ -19,6 +19,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace pongGuest;
 
@@ -131,12 +132,12 @@ void pcrSwingBlender::Start(const SwingPlan* plan, const vec3* targetPosition) {
     FillPlayback(plan);
 
     const uint32_t playerBit = 1u << (m_playerIndex & 0x3F);
-    PostGameMessagef(msgPlyr::kSwingAnimStart, (playerBit & 0xFF) | 0x40, "f", speed);
+    PostGameMessagef(msgPlyr::kSwingAnimStart, (playerBit & 0xFF) | kEventSendNow, "f", speed);
     if (plan->m_flags & SwingPlan::kAbort) {
-        PostGameMessage(msgPlyr::kSwingAbort, (playerBit & 0x7F) | 0x80, 0, nullptr);
+        PostGameMessage(msgPlyr::kSwingAbort, (playerBit & 0x7F) | kEventToEveryone, 0, nullptr);
     } else if (plan->m_flags & SwingPlan::kMiss) {
         const bool isBackhand = plan->m_hitZone >= HIT_ZONE_BACKHAND && plan->m_hitZone <= HIT_ZONE_BACKHAND + 7;
-        PostGameMessagef(msgPlyr::kSwingMiss, (playerBit & 0x7F) | 0x80, "i", isBackhand ? 1 : 0);
+        PostGameMessagef(msgPlyr::kSwingMiss, (playerBit & 0x7F) | kEventToEveryone, "i", isBackhand ? 1 : 0);
     }
 }
 
@@ -167,7 +168,7 @@ void pcrSwingBlender::UpdatePhase(const SwingPlan* plan) {
         if (m_phase > m_previousPhase) {
             rage_DebugLog("pcrSwingBlender::UpdatePhase--anim %s is kAnimFrozenAtEnd\n",
                           plan->m_clips.GetHeaviestClip()->m_name);
-            PostGameMessage(msgPlyr::kAnimFrozenAtEnd, 0x40, 0, nullptr);
+            PostGameMessage(msgPlyr::kAnimFrozenAtEnd, kEventSendNow, 0, nullptr);
         }
         m_phase -= 0.0001f;
     }
@@ -252,7 +253,7 @@ void pcrSwingBlender::PostEvents(const SwingPlan* plan) {
         return;
     }
 
-    const int targets = ((1u << (m_playerIndex & 0x3F)) & 0xFF) | 0x40;
+    const int targets = ((1u << (m_playerIndex & 0x3F)) & 0xFF) | kEventSendNow;
     if (!IsRunning()) {
         PostGameMessage(msgPlyr::kSwingAnimDone, targets, 0, nullptr);
     } else if (plan->HasSnapshot()) {

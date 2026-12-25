@@ -328,11 +328,11 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         }
         const int32_t playerCount = properties.m_maxPlayers.m_value;
         if (isJoined) {
-            GetModes()->TakeOverFromProxy(pongnet::kRoundRobin);
+            GetModes()->TakeOverFromProxy(kRoundRobin);
             GetTournament()->Prepare(playerCount);
             g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
         } else {
-            GetModes()->Start(pongnet::kRoundRobin, NetworkClient::kHost);
+            GetModes()->Start(kRoundRobin, NetworkClient::kHost);
             GetTournament()->Prepare(playerCount);
             g_pLiveManager->m_statsReadMode = pongLiveManager::kTournamentStats;
         }
@@ -347,9 +347,9 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         g_pGameData->m_gameType = gdGameData::GAME_ONLINE_EXHIBITION;
         g_pGameData->m_bTimedPoints = false;
         if (isJoined) {
-            GetModes()->TakeOverFromProxy(pongnet::kExhibition);
+            GetModes()->TakeOverFromProxy(kExhibition);
         } else {
-            GetModes()->Start(pongnet::kExhibition, NetworkClient::kHost);
+            GetModes()->Start(kExhibition, NetworkClient::kHost);
         }
         g_pLiveManager->m_statsReadMode = pongLiveManager::kExhibitionStats;
         m_pMovie->SetInt("iCurrChooseModeSel", 0);
@@ -414,8 +414,8 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
     settings->m_pointsPerServe = g_pointsPerServe[serveSetting];
 
     settings->m_winningMargin = properties.m_gameMode.m_value == Properties::GAME_MODE_TOURNAMENT ? 1 : 2;
-    pongnet::PongNet::Get()->SetClient(-1);
-    pongnet::PongNet::Get()->AttachGameLogic();
+    PongNet::Get()->SetClient(-1);
+    PongNet::Get()->AttachGameLogic();
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -439,7 +439,7 @@ void pongFrontendLive::StartQuickMatch() {
               ReadInt("iCurrChooseModeSel") == 1 ? Query::GAME_MODE_TOURNAMENT : Query::GAME_MODE_EXHIBITION);
     query.Set(query.m_version, Query::FIELD_VERSION, GetNetworkVersion());
     query.Set(query.m_isSpectator, Query::FIELD_IS_SPECTATOR, 0);
-    pongnet::SetGamerRole(GetMenuGamer(), pongnet::kRolePlayer);
+    SetGamerRole(GetMenuGamer(), kRolePlayer);
     StartSearch(SEARCH_QUICK, query);
 }
 
@@ -477,7 +477,7 @@ void pongFrontendLive::JoinResult(int number) {
     EnterLimbo(LOBBY_JOINING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     ClearLobby();
-    GetModes()->Start(pongnet::kProxy, NetworkClient::kClient);
+    GetModes()->Start(kProxy, NetworkClient::kClient);
 }
 
 /** pongFrontendLive::WatchResult @ 0x822FD310 | size: 0xE0 */
@@ -492,7 +492,7 @@ void pongFrontendLive::WatchResult(int number) {
     EnterLimbo(LOBBY_JOINING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     ClearLobby();
-    GetModes()->Start(pongnet::kProxy, NetworkClient::kSpectator);
+    GetModes()->Start(kProxy, NetworkClient::kSpectator);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

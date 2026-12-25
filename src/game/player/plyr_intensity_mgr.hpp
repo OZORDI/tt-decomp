@@ -21,7 +21,7 @@ struct gdCharIntensityFactors;
  * The class has two virtual functions: the destructor @ 0x822808A0, which it
  * shares with other singletons, and OnMessage.
  */
-struct plyrIntensityMgr : public pongMessageSink {
+struct plyrIntensityMgr : public msgMsgSink {
     const gdCharIntensityFactors* m_pFactors[2];    // +0x04  of the characters that the two play
     float    m_pointIntensity[2];  // +0x0C
     float    m_lastPointIntensity[2];  // +0x14  at the end of the point before
@@ -59,7 +59,6 @@ struct plyrIntensityMgr : public pongMessageSink {
     float    m_deepRallyTime;      // +0x80
     uint8_t  m_isDeepRallyFalling; // +0x84
     uint8_t  m_hasDeepRallyFallen; // +0x85
-    uint8_t  _pad86[2];
     float    m_deepRally;          // +0x88  0 to 1
     float    m_lastDeepRally;      // +0x8C
     float    m_deepFocus;          // +0x90  0 to 1
@@ -67,7 +66,6 @@ struct plyrIntensityMgr : public pongMessageSink {
     int32_t  m_gameNumber;         // +0x98  1 for the first game, 0 before a match
     uint8_t  m_isGameOver;         // +0x9C
     uint8_t  m_isPointRunning;     // +0x9D
-    uint8_t  _pad9E[2];
     float    m_emotePointFactor;   // +0xA0
     float    m_emoteGameFactor;    // +0xA4
     float    m_emoteMatchFactor;   // +0xA8
@@ -75,6 +73,7 @@ struct plyrIntensityMgr : public pongMessageSink {
     float    m_rallyGameFactor;    // +0xB0
     float    m_rallyMatchFactor;   // +0xB4
 
+    plyrIntensityMgr();
     /** Makes g_pIntensityMgr. @ 0x822BF8E8 */
     static void Create();
     void Reset();                                   // @ 0x82199F28

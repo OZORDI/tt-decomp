@@ -211,7 +211,7 @@ void aiPlayer::UpdateReadyPosition() {
     m_reactionStart = 0.0f;
     m_reactionTime = 0.0f;
     m_hasReadyPosition = 1;
-    m_unk4E3 = 0;
+    m_reservedAfterCatchChosen = 0;
 }
 
 /**
@@ -280,7 +280,7 @@ void aiPlayer::UpdateCatchPosition() {
     m_reactionStart = 0.0f;
     m_reactionTime = 0.0f;
     m_mustChooseCatchPosition = 0;
-    m_unk4E3 = 0;
+    m_reservedAfterCatchChosen = 0;
     m_isCatchPositionChosen = 1;
 }
 

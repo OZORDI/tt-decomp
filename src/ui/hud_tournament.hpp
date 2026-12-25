@@ -19,10 +19,10 @@ constexpr int kGamesPerMatch = 7;                   // that the movie can show
 constexpr int kRowSize = kGamesPerMatch + 1;        // of the scores; the last column is for the games won
 constexpr const char* kQuitter = "Quitter";         // for a gamer who has left
 
-/** The coordinator must be one for round robins. */
-inline const pongnet::PongNetRoundRobinCoordinator& GetCoordinator() {
-    return *dynamic_cast<const pongnet::PongNetRoundRobinCoordinator*>(
-        pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator);
+/** The coordinator of round robins, whether it is the one in use or not. */
+inline const PongNetRoundRobinCoordinator& GetCoordinator() {
+    return *dynamic_cast<const PongNetRoundRobinCoordinator*>(
+        PongNet::Get()->m_pGameModes->m_pModes[kRoundRobin]);
 }
 
 /** The round robin that is being played. */

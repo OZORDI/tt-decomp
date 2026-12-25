@@ -539,7 +539,7 @@ void replayNetRing_InsertByTime(replayNetRing* ring, const replayNetSample* entr
 
 // The fourth component of the vectors is not set.
 pongReplayFudge::pongReplayFudge() : m_time(0.0f) {
-    for (vec3* vector : {&m_unk10, &m_unk20, &m_ballPosition}) {
+    for (vec3* vector : {&m_reservedAfterTime, &m_reservedBeforeMatrix, &m_ballPosition}) {
         vector->x = 0.0f;
         vector->y = 0.0f;
         vector->z = 0.0f;

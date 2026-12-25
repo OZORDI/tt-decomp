@@ -17,6 +17,7 @@
 #include "gd_vibration_data.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 sysParam PARAM_musicvol("musicvol");            // @ 0x825CB5C0
 sysParam PARAM_sfxvol("sfxvol");                // @ 0x825CB5D4
@@ -34,7 +35,6 @@ extern "C" uint32_t XGetLanguage();                                             
 
 namespace {
 
-const int kMessageTargets = 0x80;
 
 /** What XGetLanguage returns. */
 enum ConsoleLanguage {
@@ -191,5 +191,5 @@ void gdOptionsData::Process(const pongMessage* message) {
         g_pVibMgr->m_pVibrators[controller]->Stop();
     }
     g_pOptionsData->m_profiles[controller].m_bVibration = vibration;
-    PostGameMessage(msgUI::kVibChangedInHUD, kMessageTargets, 1, &controller);
+    PostGameMessage(msgUI::kVibChangedInHUD, kEventToEveryone, 1, &controller);
 }

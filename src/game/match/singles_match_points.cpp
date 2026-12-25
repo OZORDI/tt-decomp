@@ -15,6 +15,7 @@
 #include "game/screen_capture.hpp"
 #include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern int32_t g_lastPointWinner;               // @ 0x825C76B8  the player who won the last point
@@ -73,7 +74,7 @@ void gmLogicSinglesMatch::statePointScoringNet::AskPeer() {
 /** gmLogicSinglesMatch::statePointScoringNet::OnEnter @ 0x82109CB0 | size: 0xD8 */
 void gmLogicSinglesMatch::statePointScoringNet::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
-    Send(msgNet::kDisableRemotePlyrPosUpdate, kSendNow);
+    Send(msgNet::kDisableRemotePlyrPosUpdate, kEventSendNow);
     if (GetClient() != nullptr) {
         AskPeer();
     } else {
@@ -117,7 +118,7 @@ void gmLogicSinglesMatch::statePointScoringNet::ResolveScore() {
         rage_DebugLog("our scoring player %d peer scoringPlayer %d", pScore->m_pointWinner, m_peer.m_pointWinner);
         if (pScore->m_pointWinner != m_peer.m_pointWinner && GetClient() != nullptr && m_peer.m_isOwner != 0) {
             // The machine that got the ball last is right.
-            const pongnet::NetBallOwner& own = GetClient()->GetBallOwner();
+            const NetBallOwner& own = GetClient()->GetBallOwner();
             const bool isPeerRight =
                 !own.m_isOwner || own.m_ownerSince < m_peer.m_ownerSince ||
                 (own.m_ownerSince == m_peer.m_ownerSince && GetClient()->m_state != SinglesNetworkClient::kHost);
@@ -188,7 +189,7 @@ void gmLogicSinglesMatch::statePostPoint::OnEnter(int /*previousState*/) {
     if (pClient == nullptr) {
         m_isDecided = true;
     } else {
-        pongnet::GetMainClock()->m_peer.Reset();
+        GetMainClock()->m_peer.Reset();
         m_isDecided = false;
         if ((GetScore()->m_server == 0 && g_isLet) || GetScore()->m_pointWinner == 0) {
             // This machine decides for both.
@@ -202,13 +203,13 @@ void gmLogicSinglesMatch::statePostPoint::OnEnter(int /*previousState*/) {
                 CancelReplayRequests();
                 pManager->m_replay.Set(false, -1);
             }
-            PostGameMessagef(msgNet::kNotifyEmoteReplayBehavior, kSendNow, "iii", isEmoteChosen, player,
+            PostGameMessagef(msgNet::kNotifyEmoteReplayBehavior, kEventSendNow, "iii", isEmoteChosen, player,
                              isReplayChosen);
         } else if (pClient->m_pPendingEmote != nullptr) {
             pClient->UsePendingEmote();
         }
     }
-    Send(msgGame::kEnterPostPoint, kSendBoth);
+    Send(msgGame::kEnterPostPoint, kEventSendNowToEveryone);
     EnableLightEffects();
     if (GetScore()->IsGameOver()) {
         g_postPointDelay = kGameOverDelay;
@@ -237,7 +238,7 @@ void gmLogicSinglesMatch::statePostPoint::OnUpdate() {
         }
     }
     if (m_isLeaving) {
-        Send(msgGame::kExitPostPoint, kSendBoth, m_endReason == kSkippedOrTimeUp);
+        Send(msgGame::kExitPostPoint, kEventSendNowToEveryone, m_endReason == kSkippedOrTimeUp);
         TrackRollSound(false);
         GetReplay()->m_requestedState = gdReplayMgr::kStopped;
         SetNextState(kPostPointCS);
@@ -262,7 +263,7 @@ void gmLogicSinglesMatch::statePostPoint::FinishOrShowTips() {
     }
     m_pLogic->m_isPostPointSkipped = m_endReason == kSkippedOrTimeUp;
     if (!m_areTipsShown && AreTipsWaiting()) {
-        Send(msgGame::kShowHelpTips, kSendNow);
+        Send(msgGame::kShowHelpTips, kEventSendNow);
         ++g_pShell->m_nPendingUpdates;
         m_areTipsShown = true;
     } else {
@@ -309,7 +310,7 @@ void gmLogicSinglesMatch::statePostPointCS::OnEnter(int /*previousState*/) {
     if (g_pGameData->IsOnlineMatch()) {
         g_canSkipCutScenes = false;
     }
-    Send(msgGame::kEnterPostPtCS, kSendBoth);
+    Send(msgGame::kEnterPostPtCS, kEventSendNowToEveryone);
     postPointDecision& emote = GetPostPointMgr()->m_emote;
     m_lastPlayer = emote.m_isChosen ? emote.m_player : kNobodyShown;
     if (m_lastPlayer < 0) {
@@ -324,7 +325,7 @@ void gmLogicSinglesMatch::statePostPointCS::OnEnter(int /*previousState*/) {
             g_pauseFlag = true;
         }
     }
-    Send(scene, kSendBoth);
+    Send(scene, kEventSendNowToEveryone);
     GetPostPointMgr()->m_emote.m_hasStarted = true;
 }
 
@@ -336,7 +337,7 @@ void gmLogicSinglesMatch::statePostPointCS::OnMessage(const pongMessage* message
             m_lastPlayer = DecideEmote()->m_player;
             if (m_lastPlayer > kNobodyShown) {
                 g_cutSceneFocusPlayer = m_lastPlayer;
-                Send(msgCS::kPlayCSPostMatch, kSendBoth);
+                Send(msgCS::kPlayCSPostMatch, kEventSendNowToEveryone);
                 return;
             }
         }
@@ -352,7 +353,7 @@ void gmLogicSinglesMatch::statePostPointCS::Leave() {
         g_pauseFlag = true;
         SetNextState(kReplayNegotiationPreSync);
     } else {
-        Send(msgGame::kExitPostPtCS, kSendNow);
+        Send(msgGame::kExitPostPtCS, kEventSendNow);
         SetNextState(kReplay);
     }
     g_canSkipCutScenes = true;
@@ -409,7 +410,7 @@ void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnUpdate() {
 /** gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnExit @ 0x8210AB98 | size: 0x20 */
 void gmLogicSinglesMatch::stateReplayNegotiationPreSync::OnExit(int nextState) {
     if (nextState == kReplay) {
-        Send(msgGame::kExitPostPtCS, kSendNow);
+        Send(msgGame::kExitPostPtCS, kEventSendNow);
     }
 }
 
@@ -457,7 +458,7 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnUpdate() {
 
 /** gmLogicSinglesMatch::stateReplayNegotiation::OnExit @ 0x8210AD58 | size: 0x18 */
 void gmLogicSinglesMatch::stateReplayNegotiation::OnExit(int /*nextState*/) {
-    Send(msgGame::kExitPostPtCS, kSendNow);
+    Send(msgGame::kExitPostPtCS, kEventSendNow);
 }
 
 /** gmLogicSinglesMatch::stateReplayNegotiation::OnReplayReceived @ 0x8210AF58 | size: 0x18 */
@@ -469,7 +470,7 @@ void gmLogicSinglesMatch::stateReplayNegotiation::OnReplayReceived(stateReplayNe
 /** gmLogicSinglesMatch::stateReplay::OnEnter @ 0x8210AFD0 | size: 0x168 */
 void gmLogicSinglesMatch::stateReplay::OnEnter(int /*previousState*/) {
     stateBase::OnEnter(0);
-    Send(msgGame::kEnterReplayState, kSendNow);
+    Send(msgGame::kEnterReplayState, kEventSendNow);
     const bool isChosen = GetPostPointMgr()->m_replay.m_isChosen;
     m_isTransitionStarted = false;
     m_isTrimRequested = false;
@@ -525,7 +526,7 @@ void gmLogicSinglesMatch::stateReplay::OnUpdate() {
 /** gmLogicSinglesMatch::stateReplay::OnExit @ 0x8210B138 | size: 0x38 */
 void gmLogicSinglesMatch::stateReplay::OnExit(int /*nextState*/) {
     stateBase::OnExit(0);
-    Send(msgGame::kExitReplayState, kSendNow);
+    Send(msgGame::kExitReplayState, kEventSendNow);
 }
 
 /** gmLogicSinglesMatch::stateReplay::Abort @ 0x8210AF70 | size: 0x60 */
@@ -567,7 +568,7 @@ void gmLogicSinglesMatch::stateHelpTips::OnUpdate() {
         StartNextPoint();
         m_isDone = false;
     } else if (!m_areTipsShown) {
-        Send(msgGame::kShowHelpTips, kSendNow);
+        Send(msgGame::kShowHelpTips, kEventSendNow);
         m_areTipsShown = true;
     }
 }
