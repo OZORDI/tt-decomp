@@ -98,18 +98,21 @@ void phMeshCut_SetCrossing(phMeshCut* cut, int crossing, uint8_t isMoving, uint8
 bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const phMat44* matrix,
                             const phMat44* inverse, const phVec4* direction, phVec4* outNormal, phVec4* outMiddle,
                             float* outDepth, int* outEdge, uint8_t* outIsMoving, uint8_t edgeIsOfA) {
+    using enum phAxisOrder;
     const phPolygonLayout& face = *phGuestPtr<const phPolygonLayout>(cut->m_pFace);
     const phVec4 faceNormal = phPolygonLayout_Normal(face);
-    if (phDot3(phUnrotate(*inverse, phRotate(cut->m_matrix, cut->m_edgeNormal)), faceNormal) > 0.0f) {
+    phVec4 edgeNormal = cut->m_edgeNormal;
+    phMesh_RotateInPlace<ZYX, YXZ, YXZ>(cut->m_matrix, &edgeNormal);
+    if (phDot3(phUnrotate(*inverse, edgeNormal), faceNormal) > 0.0f) {
         return false;
     }
 
     // The point where the edge goes through the plane of the polygon moves along with `slide`.
     const phVec4 point = phTransformPoint(*inverse, cut->m_position);
     phVec4 localVelocity = *velocity;
-    phMesh_RotateInPlace(*inverse, &localVelocity);
+    phMesh_RotateInPlace<YXZ, YXZ, YXZ>(*inverse, &localVelocity);
     phVec4 localDirection = *direction;
-    phMesh_RotateInPlace(*inverse, &localDirection);
+    phMesh_RotateInPlace<YXZ, YXZ, YXZ>(*inverse, &localDirection);
     const phVec4 across = localVelocity - localDirection * phDot3(localVelocity, localDirection);
     const float slope = fabsf(phDot3(localDirection, faceNormal));
     phVec4 slide = across;
@@ -161,8 +164,8 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     const int startSide = side > 0 ? side - 1 : sideCount - 1;
     phVec4 start = corners[face.m_vertex[startSide]];
     phVec4 end = corners[face.m_vertex[side]];
-    phMesh_TransformInPlace(*matrix, &start);
-    phMesh_TransformInPlace(*matrix, &end);
+    phMesh_TransformInPlace<ZYX, ZYX, ZYX>(*matrix, &start);
+    phMesh_TransformInPlace<ZYX, ZYX, ZYX>(*matrix, &end);
     const phVec4 delta = end - start;
     const phVec4 cutDelta = cut->m_end - cut->m_start;
 
@@ -170,7 +173,7 @@ bool phMeshCut_FindFaceEdge(const phMeshCut* cut, const phVec4* velocity, const 
     const int neighbor = face.m_neighbor[startSide];
     phVec4 openNormal = faceNormal;
     if (neighbor == 0xFFFF && edgeIsOfA == 0) {
-        phMesh_RotateInPlace(cut->m_matrix, &openNormal);
+        phMesh_RotateInPlace<YZX, YZX, YZX>(cut->m_matrix, &openNormal);
     }
     phVec4 onFaceEdge, onCutEdge;
     uint8_t crosses;

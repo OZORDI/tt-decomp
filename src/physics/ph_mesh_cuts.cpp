@@ -394,17 +394,18 @@ int phMeshCuts_AddInnerEdges(phBoundPolyhedron* bound, phMeshCut* cuts, int coun
  * of its own mesh, and only its face normal belongs to `otherMatrix`.
  */
 void phMeshCuts_ToWorld(const phMat44* matrix, const phMat44* otherMatrix, phMeshCut* cuts, int count) {
+    using enum phAxisOrder;
     for (int i = 0; i < count; i++) {
         phMeshCut* cut = &cuts[i];
-        phMesh_TransformInPlace(*matrix, &cut->m_start);
-        phMesh_TransformInPlace(*matrix, &cut->m_end);
+        phMesh_TransformInPlace<ZXY, ZXY, XYZ>(*matrix, &cut->m_start);
+        phMesh_TransformInPlace<YZX, ZYX, YXZ>(*matrix, &cut->m_end);
         if ((cut->m_flags & PH_CUT_INNER_EDGE) != 0) {
-            phMesh_RotateInPlace(*matrix, &cut->m_edgeNormal);
-            phMesh_RotateInPlace(*otherMatrix, &cut->m_normal);
+            phMesh_RotateInPlace<ZXY, YXZ, YXZ>(*matrix, &cut->m_edgeNormal);
+            phMesh_RotateInPlace<YZX, XZY, XZY>(*otherMatrix, &cut->m_normal);
             cut->m_position = phAddScaled(cut->m_end, cut->m_normal, cut->m_depth);
         } else {
-            phMesh_RotateInPlace(*matrix, &cut->m_normal);
-            phMesh_TransformInPlace(*matrix, &cut->m_position);
+            phMesh_RotateInPlace<ZXY, YXZ, YXZ>(*matrix, &cut->m_normal);
+            phMesh_TransformInPlace<ZXY, ZXY, ZXY>(*matrix, &cut->m_position);
         }
     }
 }

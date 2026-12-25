@@ -26,7 +26,6 @@
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 
-extern MatchData* g_pMatchData;                 // @ 0x825EAB2C
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0

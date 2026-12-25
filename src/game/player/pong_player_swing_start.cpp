@@ -455,7 +455,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
  */
 void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
     const int32_t slot = player->m_inputSlotIdx;
-    const MatchData* score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* score = g_pMatchData;
     const float lead = slot == 0
         ? static_cast<float>(static_cast<int64_t>(score->m_points[0])) - static_cast<float>(static_cast<int64_t>(score->m_points[1]))
         : static_cast<float>(static_cast<int64_t>(score->m_points[1])) - static_cast<float>(static_cast<int64_t>(score->m_points[0]));
