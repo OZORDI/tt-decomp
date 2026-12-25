@@ -131,7 +131,7 @@ datBitBuffer* datBitBuffer::Assign(const datBitBuffer* other) {
         m_maxBits = other->m_maxBits;
         ++m_pBlock->m_refCount;
     } else {
-        m_maxBits = other->m_maxBits != 0 ? other->m_maxBits : other->m_numBits;
+        Reset(other->m_maxBits != 0 ? other->m_maxBits : other->m_numBits);
         WriteBitRange(other->m_pReadData, other->m_baseBit, other->m_numBits);
     }
     m_writeBit = 0;
@@ -179,7 +179,7 @@ bool datBitBuffer::Truncate(int numBits) {
         datBitBuffer original;
         original.InitCopy(this);
         Clear();
-        m_maxBits = numBits;
+        Reset(numBits);
         WriteBitRange(original.m_pReadData, original.m_baseBit, numBits);
         original.Clear();
     } else {
