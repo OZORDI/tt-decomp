@@ -84,7 +84,7 @@ struct cmTuningDiff {
 
 /** Part of the world that has its own diff. */
 struct cmTuningZone {
-    cmMatrix34    m_matrix;             // +0x00
+    Matrix34    m_matrix;             // +0x00
     float         m_halfSize[3];        // +0x40  along the rows of the matrix
     uint32_t      m_paddingAfterHalfSize;  // +0x4C
     cmTuningDiff* m_pDiff;              // +0x50

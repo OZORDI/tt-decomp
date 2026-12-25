@@ -11,19 +11,19 @@
 #include <initializer_list>
 #include <new>
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 extern const float g_floatConstant4;                       // @ 0x825C7600 = -11.85f
 
 namespace {
 
-void ReadBool(netBitBuffer& buffer, bool& value) {
+void ReadBool(datBitBuffer& buffer, bool& value) {
     uint32_t bit = 0;
     buffer.ReadU32(&bit, 1);
     value = bit != 0;
 }
 
-void ReadS8AsInt(netBitBuffer& buffer, int32_t& value) {
+void ReadS8AsInt(datBitBuffer& buffer, int32_t& value) {
     int8_t byte = 0;
     buffer.ReadS8(&byte);
     value = byte;
@@ -183,14 +183,14 @@ void netClockTime::Normalize() {
  * Both values are stored even when the buffer runs out; the original then
  * stores an uninitialised float, zero is used here.
  */
-void netClockTime::Read(netBitBuffer& buffer) {
+void netClockTime::Read(datBitBuffer& buffer) {
     float fraction = 0.0f;
     buffer.ReadS32(&m_seconds, 32);
     buffer.ReadFloat(&fraction);
     m_fraction = fraction;
 }
 
-void netClockTime::Write(netBitBuffer& buffer) const {
+void netClockTime::Write(datBitBuffer& buffer) const {
     buffer.AppendSigned(m_seconds, 32);
     buffer.AppendFloat(m_fraction);
 }
@@ -198,14 +198,14 @@ void netClockTime::Write(netBitBuffer& buffer) const {
 // ── netDataBlock ────────────────────────────────────────────────────────────
 
 // The original trusts the received byte count as well.
-void netDataBlock::Read(netBitBuffer& buffer) {
+void netDataBlock::Read(datBitBuffer& buffer) {
     buffer.ReadS16(&m_tag);
     buffer.ReadS16(&m_byteCount);
     buffer.ReadBytes(m_data, m_byteCount);
 }
 
 /** netDataBlock::Write @ 0x82390598 | size: 0x70 */
-void netDataBlock::Write(netBitBuffer& buffer) const {
+void netDataBlock::Write(datBitBuffer& buffer) const {
     buffer.AppendSigned(m_tag, 16);
     buffer.AppendSigned(m_byteCount, 16);
     buffer.AppendBytes(m_data, m_byteCount);
@@ -214,7 +214,7 @@ void netDataBlock::Write(netBitBuffer& buffer) const {
 // ── netMatchSetup ───────────────────────────────────────────────────────────
 
 /** netMatchSetup::Read @ 0x82390748 | size: 0xBC */
-void netMatchSetup::Read(netBitBuffer& buffer) {
+void netMatchSetup::Read(datBitBuffer& buffer) {
     for (Player& player : m_players) {
         buffer.ReadS8(&player.m_character);
         buffer.ReadS8(&player.m_variation);
@@ -225,7 +225,7 @@ void netMatchSetup::Read(netBitBuffer& buffer) {
 }
 
 /** netMatchSetup::Write @ 0x82390808 | size: 0xB8 */
-void netMatchSetup::Write(netBitBuffer& buffer) const {
+void netMatchSetup::Write(datBitBuffer& buffer) const {
     for (const Player& player : m_players) {
         buffer.AppendSigned(player.m_character, 8);
         buffer.AppendSigned(player.m_variation, 8);
@@ -238,7 +238,7 @@ void netMatchSetup::Write(netBitBuffer& buffer) const {
 // ── netMatchState ───────────────────────────────────────────────────────────
 
 /** netMatchState::Read @ 0x82100640 | size: 0x220 */
-void netMatchState::Read(netBitBuffer& buffer) {
+void netMatchState::Read(datBitBuffer& buffer) {
     ReadS8AsInt(buffer, m_points[0]);
     ReadS8AsInt(buffer, m_points[1]);
     ReadS8AsInt(buffer, m_totalPointsA);
@@ -263,7 +263,7 @@ void netMatchState::Read(netBitBuffer& buffer) {
 }
 
 /** netMatchState::Write @ 0x82100860 | size: 0x318 */
-void netMatchState::Write(netBitBuffer& buffer) const {
+void netMatchState::Write(datBitBuffer& buffer) const {
     const auto writeS8 = [&buffer](int32_t value) {
         buffer.AppendSigned(static_cast<int8_t>(value), 8);
     };
@@ -291,7 +291,7 @@ void netMatchState::Write(netBitBuffer& buffer) const {
 // ── netScoreEvent ───────────────────────────────────────────────────────────
 
 /** netScoreEvent::Read @ 0x82390608 | size: 0x13C */
-void netScoreEvent::Read(netBitBuffer& buffer) {
+void netScoreEvent::Read(datBitBuffer& buffer) {
     buffer.ReadU8(&m_pointWinner, 8);
     buffer.ReadU8(&m_points[0], 8);
     buffer.ReadU8(&m_points[1], 8);
@@ -304,7 +304,7 @@ void netScoreEvent::Read(netBitBuffer& buffer) {
     buffer.ReadFloat(&m_postPointDelay);
 }
 
-void netScoreEvent::Write(netBitBuffer& buffer) const {
+void netScoreEvent::Write(datBitBuffer& buffer) const {
     buffer.AppendUnsigned(m_pointWinner, 8);
     buffer.AppendUnsigned(m_points[0], 8);
     buffer.AppendUnsigned(m_points[1], 8);
@@ -334,7 +334,7 @@ void netCachedPlayer::Set(const netGamerId& gamer, const char* name,
     m_variation = variation;
 }
 
-void netPlayerCache::Read(netBitBuffer& buffer) {
+void netPlayerCache::Read(datBitBuffer& buffer) {
     Clear();
     uint32_t received = 0;
     buffer.ReadU32(&received, 8);
@@ -357,7 +357,7 @@ void netPlayerCache::Read(netBitBuffer& buffer) {
     }
 }
 
-void netPlayerCache::Write(netBitBuffer& buffer) const {
+void netPlayerCache::Write(datBitBuffer& buffer) const {
     buffer.AppendUnsigned(static_cast<uint32_t>(m_playerCount), 8);
     for (int index = 0; index < m_playerCount; ++index) {
         const netCachedPlayer& player = m_players[index];

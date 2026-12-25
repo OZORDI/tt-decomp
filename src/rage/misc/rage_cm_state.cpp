@@ -42,7 +42,7 @@ void cmBufferedOperator<Ports>::EvaluateInteger(int32_t* pOut) {
 
 // The original transforms the output first for two and three ports. The two values do not depend on each other.
 template <class Ports>
-void cmBufferedOperator<Ports>::TransformState(const cmMatrix34* pMatrix) {
+void cmBufferedOperator<Ports>::TransformState(const Matrix34* pMatrix) {
     this->TransformValue(m_pState, pMatrix);
     this->TransformValue(m_pOutput, pMatrix);
 }
@@ -324,7 +324,7 @@ void cmDifferentiate::Start() {
 }
 
 /** cmDifferentiate::TransformState @ 0x82278270 | size: 0x60 */
-void cmDifferentiate::TransformState(const cmMatrix34* pMatrix) {
+void cmDifferentiate::TransformState(const Matrix34* pMatrix) {
     TransformValue(m_pPrevious, pMatrix);
     cmBufferedOperator::TransformState(pMatrix);
 }
@@ -388,7 +388,7 @@ void cmCapture::Start() {
 }
 
 /** cmCapture::TransformState @ 0x822788C8 */
-void cmCapture::TransformState(const cmMatrix34* pMatrix) {
+void cmCapture::TransformState(const Matrix34* pMatrix) {
     TransformValue(m_pCaptured, pMatrix);
 }
 

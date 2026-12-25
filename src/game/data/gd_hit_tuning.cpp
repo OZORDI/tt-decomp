@@ -91,8 +91,10 @@ void gdMotionRange::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
 }
 
-/** gdMotionRange::PostLoadChildren @ 0x821DA280 | size: 0x1C. What it did with the children is not in the game. */
+/** gdMotionRange::PostLoadChildren @ 0x821DA280 | size: 0x1C. The original only walks through the children. */
 void gdMotionRange::PostLoadChildren() {
+    for (const xmlNode* child = m_pFirstChild; child != nullptr; child = child->m_pNextSibling) {
+    }
 }
 
 /** gdMotionRange::IsType @ 0x821DA118 | size: 0x48 */

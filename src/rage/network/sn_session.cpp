@@ -141,7 +141,7 @@ bool snSession::ChangePresence(uint32_t flags) {
 }
 
 /** snSession::Join @ 0x823E6E18 | size: 0x130 */
-bool snSession::Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data) {
+bool snSession::Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const datBitBuffer* data) {
     return m_commands.Post(EvtJoin(gamer, slotType, includesPrivate, data));
 }
 
@@ -212,7 +212,7 @@ int snSession::GetGamers(const rlPeerDescriptor& address, snGamer** gamers, int 
 
 /** snSession::AddRemoteGamer @ 0x823E7F48 | size: 0x1C0 */
 snGamer* snSession::AddRemoteGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
-                                   const netBitBuffer* data) {
+                                   const datBitBuffer* data) {
     snGamer* gamer = m_pManager->FindGamer(id);
     if (gamer == nullptr) {
         gamer = m_pManager->CreateRemoteGamer(id, name, address, data);

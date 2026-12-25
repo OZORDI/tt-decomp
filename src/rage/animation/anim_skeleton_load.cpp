@@ -500,7 +500,7 @@ crBoneData* NewBones(uint32_t count) {
 
 /** crSkeletonData::Load @ 0x8214B638 | size: 0x2A0 */
 bool LoadSkeleton(crSkeletonData* data, const char* name, fiStream* stream) {
-    fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     tokenizer.Start(name, stream);
     data->m_flags = 0;
 

@@ -821,7 +821,7 @@ void plyrIntensityMgr::LoadTuning() {
     if (!stream)
         return;
 
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     rage::audOpenTokenizer(&tokenizer, name, stream);
     const auto readFloat = [&tokenizer](const char* key, float& value) {
         if (fiAsciiTokenizer_CheckToken(&tokenizer, key, true))

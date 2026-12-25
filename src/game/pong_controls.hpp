@@ -13,6 +13,7 @@
 #include "platform/layout.h"
 #include "rage/at_range_array.hpp"
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/io_mapper.hpp"
 #include "rage/net_callback.hpp"
 
@@ -89,11 +90,11 @@ enum { kButtonLayoutCount = 6 };
 extern const ButtonLayout g_buttonLayouts[kButtonLayoutCount];     // @ 0x825C6298
 
 /** gdInputData, the record of one controller  [vtable @ 0x82041468], 0x328 bytes in the original. */
-struct gdInputData {
+struct gdInputData : rage::datBase {
     enum { kButtonCount = 58 };
 
     gdInputData();                         //     @ 0x821E0138
-    virtual ~gdInputData() {               // [0] @ 0x821E01F8 (deleting)
+    ~gdInputData() override {              // [0] @ 0x821E01F8 (deleting)
         if (m_buttonCapacity != 0) {
             delete[] m_pButtons;
         }
@@ -134,8 +135,8 @@ inline void gdInputData::SetBindings(int layout) {
 }
 
 /** rage::atSingleton<gdInputDataMgr>, object at *0x8271A31C  [vtable @ 0x8203CE94], 0xCAC bytes */
-struct gdInputDataMgr {
-    virtual ~gdInputDataMgr() {}         // [0] @ 0x821E0A90 (deleting)
+struct gdInputDataMgr : rage::datBase {
+    ~gdInputDataMgr() override {}        // [0] @ 0x821E0A90 (deleting)
 
     /** Reads the controllers and looks for the sequences. @ 0x821E0B00 */
     void Update();

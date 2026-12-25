@@ -163,7 +163,7 @@ void grcDevice_ReleaseTexture(D3DResource** ppTexture) {
 // ── grcTextureXenon ──────────────────────────────────────────────────────────────────────────────
 
 /** grcTextureXenon::grcTextureXenon @ 0x8215F0A8 | size: 0xF0 — for a texture that exists already */
-grcTextureXenon::grcTextureXenon(D3DResource* pTexture) : grcTexture(kStandard) {
+grcTextureXenon::grcTextureXenon(D3DResource* pTexture) : grcTextureXenonProxy(kStandard) {
     m_pName = rage_strDuplicate("Custom Color Tex");
     D3DSURFACE_DESC desc;
     D3DTexture_GetLevelDesc(pTexture, 0, &desc);
@@ -180,7 +180,7 @@ grcTextureXenon::grcTextureXenon(D3DResource* pTexture) : grcTexture(kStandard) 
  * Loads an image. "none" and "nonresident" are not files but stand for a plain white and a plain
  * half-transparent texture; white is also used if the size is not a multiple of 4.
  */
-grcTextureXenon::grcTextureXenon(const char* pName) : grcTexture(kStandard) {
+grcTextureXenon::grcTextureXenon(const char* pName) : grcTextureXenonProxy(kStandard) {
     grcImage* pImage = nullptr;
     {
         AlternateAllocatorScope scope;
@@ -212,7 +212,7 @@ grcTextureXenon::grcTextureXenon(const char* pName) : grcTexture(kStandard) {
 }
 
 /** grcTextureXenon::grcTextureXenon @ 0x8215FD68 | size: 0x108 — from a resource file */
-grcTextureXenon::grcTextureXenon(const grcResourceMap& map) : grcTexture(map) {
+grcTextureXenon::grcTextureXenon(const grcResourceMap& map) : grcTextureXenonProxy(map) {
     map.Fixup(m_pName);
     map.Fixup(m_pTexture);
     // Addresses of the contents move by whole pages; the low bits are other settings.

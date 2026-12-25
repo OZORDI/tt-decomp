@@ -265,7 +265,7 @@ gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
             settings.m_intensities[light] = 1.0f;
             settings.m_falloffs[light] = 10.0f;
             settings.m_bIsPoint[light] = true;
-            settings.m_isNegative[light] = false;
+            settings.m_isNegative[light] = 0;
         }
         settings.m_ambient = {{0.25f, 0.25f, 0.25f, 0.25f}};
         settings.m_ambientPosX = {{0.07f, 0.07f, 0.07f, 1.0f}};
@@ -397,7 +397,7 @@ void gdLevelData::SetUpLights() {
             const vec3& color = settings.m_colors[i];
             light.m_color = {{color.x, color.y, color.z, color.w}};
             light.m_type = settings.m_bIsPoint[i] ? grcLight::kPoint : grcLight::kDirectional;
-            light.m_isNegative = settings.m_isNegative[i];
+            light.m_isNegative = settings.m_isNegative[i] != 0;
         }
         m_lights[group].m_ambient = settings.m_ambient;
     }

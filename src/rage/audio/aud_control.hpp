@@ -6,6 +6,7 @@
 
 #include "aud_control_mgr.hpp"
 #include "aud_voice.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/parFileIO.hpp"
 
 namespace rage {
@@ -90,10 +91,10 @@ enum audControlState : int32_t {
 };
 
 /** audControl  [vtable @ 0x8203565C] — a sound without a position. */
-class audControl {
+class audControl : public rage::datBase {
 public:
     audControl();                                                        // @ 0x82161488
-    virtual ~audControl();                                               // [0] @ 0x82161518
+    ~audControl() override;                                              // [0] @ 0x82161518
     audControl(const audControl&) = delete;
     audControl& operator=(const audControl&) = delete;
 

@@ -37,4 +37,4 @@ bool LimitCameraPosition(const rage::cmVec4& position, const rage::cmVec4& boxMi
  * It is the same camera if it is inside already.
  * @ 0x82175E38
  */
-rage::cmMatrix34 KeepCameraInHall(const rage::cmMatrix34& camera, const boxSides& minSides, const boxSides& maxSides);
+rage::Matrix34 KeepCameraInHall(const rage::Matrix34& camera, const boxSides& minSides, const boxSides& maxSides);

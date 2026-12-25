@@ -99,7 +99,7 @@ void snConnectionManager::AddHandler(MessageHandler* handler) {
 
 /** snConnectionManager::Open @ 0x823DB2D8 | size: 0x2A8 */
 snConnection* snConnectionManager::Open(OpenMode mode, const rlPeerDescriptor& address, snSession* session,
-                                        netBitBuffer* message) {
+                                        datBitBuffer* message) {
     snConnection* connection = Find(address);
     if (connection != nullptr) {
         if (message != nullptr) {
@@ -256,7 +256,7 @@ void snConnectionManager::UpdateAddress(const rlPeerDescriptor& address, uint32_
     if (!session->GetFirstGamer()->IsOnline() || !Resolve(address, *session, target)) {
         return;
     }
-    netConnection* element = GetUsedConnection(connection->GetId());
+    CxnRecord* element = GetUsedConnection(connection->GetId());
     if (element != nullptr && element->m_channel.ChangeAddress(target, queues)) {
         m_connectionsByAddress.Remove(element);
         m_connectionsByAddress.Insert(element->m_channel.GetAddress(), element);
@@ -266,7 +266,7 @@ void snConnectionManager::UpdateAddress(const rlPeerDescriptor& address, uint32_
 // ── messages ────────────────────────────────────────────────────────────────
 
 /** snConnectionManager::Broadcast @ 0x823DAD10 | size: 0x138 */
-void snConnectionManager::Broadcast(netBitBuffer& message, const rlPeerDescriptor* exceptions,
+void snConnectionManager::Broadcast(datBitBuffer& message, const rlPeerDescriptor* exceptions,
                                     int exceptionCount, uint32_t flags) {
     for (snConnection* connection = m_byAddress.First(); connection != nullptr;
          connection = m_byAddress.Next(connection)) {
@@ -284,14 +284,14 @@ void snConnectionManager::Broadcast(netBitBuffer& message, const rlPeerDescripto
 }
 
 /** snConnectionManager::SendTo @ 0x823DAE48 | size: 0x58 */
-bool snConnectionManager::SendTo(const rlPeerDescriptor& address, netBitBuffer& message) {
+bool snConnectionManager::SendTo(const rlPeerDescriptor& address, datBitBuffer& message) {
     const snConnection* connection = Find(address);
     return connection != nullptr && SendTo(connection->GetId(), message, kReliable, nullptr);
 }
 
 /** snConnectionManager::SendTo @ 0x823DAEA0 | size: 0xC0 */
-bool snConnectionManager::SendTo(int id, netBitBuffer& message, uint32_t flags, uint16_t* sequence) {
-    const netConnection* connection = GetUsedConnection(id);
+bool snConnectionManager::SendTo(int id, datBitBuffer& message, uint32_t flags, uint16_t* sequence) {
+    const CxnRecord* connection = GetUsedConnection(id);
     if (connection == nullptr || !connection->m_channel.CanSend()) {
         return false;
     }
@@ -312,7 +312,7 @@ void snConnectionManager::OnConnectionKilled(int id) {
 }
 
 /** snConnectionManager::DispatchMessage @ 0x823DB580 | size: 0x324 */
-uint32_t snConnectionManager::DispatchMessage(const netAddress& from, int id, netBitBuffer& message) {
+uint32_t snConnectionManager::DispatchMessage(const netAddress& from, int id, datBitBuffer& message) {
     constexpr int kHeaderBits = 0x30;
 
     rlPeerDescriptor address;
@@ -336,7 +336,7 @@ uint32_t snConnectionManager::DispatchMessage(const netAddress& from, int id, ne
     }
 
     uint32_t result = kMessageIgnored;
-    SafeList<MessageHandler>::Iterator iterator(m_sessionHandlers);
+    atSafeDLListSimple<MessageHandler>::Iterator iterator(m_sessionHandlers);
     for (; iterator.Get() != nullptr; iterator.Next()) {
         const MessageHandler& handler = *iterator.Get();
         if (handler.IsBound()) {

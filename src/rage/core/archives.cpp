@@ -152,7 +152,7 @@ void MountArchives(const char* mainArchive) {
         if (contents == nullptr) {
             continue;
         }
-        rage::fiAsciiTokenizer tokenizer;
+        rage::fiTokenizer tokenizer;
         tokenizer.Start("contents", contents);
         Path name;
         while (tokenizer.GetToken(name, sizeof(name)) != 0) {

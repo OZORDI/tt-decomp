@@ -40,8 +40,8 @@ struct alignas(16) netBallHitData : netBallHitState {
     bool     IsFinalized() const { return (m_flags & kIsFinalized) != 0; }
 
     void Print() const;                              // @ 0x821D5AD8
-    void Read(rage::netBitBuffer& buffer) { ReadBallHitDataFromNetwork(this, &buffer); }
-    void Write(rage::netBitBuffer& buffer) const {
+    void Read(rage::datBitBuffer& buffer) { ReadBallHitDataFromNetwork(this, &buffer); }
+    void Write(rage::datBitBuffer& buffer) const {
         WriteBallHitDataToNetwork(const_cast<netBallHitData*>(this), &buffer);
     }
 };
@@ -90,8 +90,8 @@ struct netClockTime {
     void  Add(float seconds);                       // @ 0x823CEA38
     float ToSeconds() const { return static_cast<float>(m_seconds) + m_fraction; }
 
-    void Read(rage::netBitBuffer& buffer);          // @ 0x823CEA98
-    void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
+    void Read(rage::datBitBuffer& buffer);          // @ 0x823CEA98
+    void Write(rage::datBitBuffer& buffer) const;   // inlined in the original
 
 private:
     /** Gives both parts the same sign. */
@@ -107,8 +107,8 @@ struct netDataBlock {
     uint8_t m_data[kMaxBytes];     // +0x004
     int16_t m_readPosition = -1;   // +0x1FC  -1 when nobody is reading
 
-    void Read(rage::netBitBuffer& buffer);          // inlined in the original
-    void Write(rage::netBitBuffer& buffer) const;   // @ 0x82390598
+    void Read(rage::datBitBuffer& buffer);          // inlined in the original
+    void Write(rage::datBitBuffer& buffer) const;   // @ 0x82390598
 
     void Clear() {
         m_tag = 0;
@@ -151,8 +151,8 @@ struct netMatchSetup {
     int8_t m_loadingState = -1;  // +0x05
     bool   m_isHost = false;    // +0x06  "host" or "peer" in the debug output
 
-    void Read(rage::netBitBuffer& buffer);          // @ 0x82390748
-    void Write(rage::netBitBuffer& buffer) const;   // @ 0x82390808
+    void Read(rage::datBitBuffer& buffer);          // @ 0x82390748
+    void Write(rage::datBitBuffer& buffer) const;   // @ 0x82390808
 };
 
 /**
@@ -174,8 +174,8 @@ struct netMatchState {
     int32_t m_matchWinner = -1;  // +0x64
     bool    m_isPointOver = false;  // +0x68
 
-    void Read(rage::netBitBuffer& buffer);          // @ 0x82100640
-    void Write(rage::netBitBuffer& buffer) const;   // @ 0x82100860
+    void Read(rage::datBitBuffer& buffer);          // @ 0x82100640
+    void Write(rage::datBitBuffer& buffer) const;   // @ 0x82100860
 };
 static_assert(sizeof(netMatchState) == 0x6C, "wrong netMatchState layout");
 
@@ -191,8 +191,8 @@ struct netScoreEvent {
     int8_t  m_emotePlayer = -1;         // +0x0B
     float   m_postPointDelay = 0.0f;    // +0x0C
 
-    void Read(rage::netBitBuffer& buffer);          // @ 0x82390608
-    void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
+    void Read(rage::datBitBuffer& buffer);          // @ 0x82390608
+    void Write(rage::datBitBuffer& buffer) const;   // inlined in the original
 };
 static_assert(sizeof(netScoreEvent) == 0x10, "wrong netScoreEvent layout");
 
@@ -219,8 +219,8 @@ struct netPlayerCache {
 
     netPlayerCache() = default;                     // @ 0x823B35E0
     void Clear() { m_playerCount = 0; }             // inlined in the original
-    void Read(rage::netBitBuffer& buffer);          // inlined in the original
-    void Write(rage::netBitBuffer& buffer) const;   // inlined in the original
+    void Read(rage::datBitBuffer& buffer);          // inlined in the original
+    void Write(rage::datBitBuffer& buffer) const;   // inlined in the original
     void CopyFrom(const netPlayerCache& other);     // @ 0x823B3540
     /** The player with this id, null without one. @ 0x822F97B8 */
     const netCachedPlayer* Find(const char* gamerId) const;
