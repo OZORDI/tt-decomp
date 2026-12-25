@@ -78,8 +78,8 @@ public:
     int32_t m_movie = -1;                           // +0xAC  MOVIE_INDEX: the movie in the background
     bool m_bFirstEnter = true;                      // +0xB0
     float m_idleTime = 0.0f;                        // +0xB4  seconds
-    float m_unkB8 = 0.0f;                           // +0xB8
-    uint8_t m_unkBC;                                // +0xBC
+    float m_reservedAfterIdleTime = 0.0f;           // +0xB8  purpose unknown
+    uint8_t m_reservedFlag;                         // +0xBC  purpose unknown
     bool m_bExhibitionDifficultySet = false;        // +0xBD  the movie has got the default
     bool m_bTournamentDifficultySet = false;        // +0xBE
     bool m_bUnlocksChanged = false;                 // +0xBF  the lists have to be made again
@@ -89,7 +89,7 @@ public:
     float m_loadDelays[kPlayerCount];               // +0xD0  time since a character was chosen, -1: is or gets loaded
     int32_t m_controllers[kPlayerCount];            // +0xD8  GLOBAL_CONTROLLER
     float m_positions[kPlayerCount][4];             // +0xE0  where the characters stand
-    int32_t m_unk100 = 0;                           // +0x100
+    int32_t m_reservedBeforeFades = 0;              // +0x100  purpose unknown
     Fade m_fades[kPlayerCount];                     // +0x104
     atArray<Entry> m_characters;                    // +0x124
     atArray<Entry> m_levels;                        // +0x12C

@@ -87,13 +87,13 @@ bool TakeRequest(rage::swfCONTEXT* movie, const char* name) {
 /** hudPause::hudPause @ 0x82312B60 | size: 0x108 */
 hudPause::hudPause() {
     m_bFirstEntry = true;
-    m_unk62 = false;
+    m_reservedFlag = false;
     m_bVisible = true;
     m_player = -1;
     m_helpTip = 0;
     m_bCoverWithTransition = false;
     SetMovie("pongPause_001", 2000, 400, 2000, 1000, 0x1400);
-    m_unk50 = 100.0f;
+    m_reservedBeforeControllers = 100.0f;
     m_page = PAGE_NONE;
     m_previousPage = PAGE_NONE;
 }

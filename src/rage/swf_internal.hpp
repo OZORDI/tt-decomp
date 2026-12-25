@@ -53,7 +53,7 @@ private:
     };
 
     Key m_keys[kKeyCount];                      // +0x000
-    int32_t m_deviceCount = 0;                  // +0x400
+    int32_t m_deviceCount;                      // +0x400  set by Create
     ioMapper* m_pMappers[kDeviceCount] = {};    // +0x404
     ButtonState* m_pButtons[kDeviceCount] = {}; // +0x414
     ButtonState m_noButton = {};                // +0x424

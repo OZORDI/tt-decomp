@@ -28,9 +28,9 @@ private:
     void SendResults(int round);        // @ 0x82421470
     void UpdateTournament();            // @ 0x82421958
 
-    uint8_t m_unk004[0x340];                            // +0x004
+    uint8_t m_reservedBeforeNames[0x340];               // +0x004  purpose unknown
     char m_names[MAX_GAMES][PLAYER_COUNT][NAME_SIZE];   // +0x344  the movie keeps pointers to them
-    uint8_t m_unk544[0x20];                             // +0x544
+    uint8_t m_reservedAfterNames[0x20];                 // +0x544  purpose unknown
     rage::swfCONTEXT* m_pMovie = nullptr;               // +0x564  only set during Update
     int32_t m_isSpectating = 0;                         // +0x568
 };
