@@ -128,7 +128,7 @@ void pongLiveManager::JoinSpectatorSession(const rage::rlSessionInfo& info, int 
 
     // This one does not look at "-forcesyslink".
     rage_DebugLog("Requesting to join spectator session...");
-    pongnet::PostEvent(msgNet::kLocalGamerJoingingSpectatorSession, pongnet::EventTargetUnlessState8());
+    pongnet::PostEvent(msgNet::kLocalGamerJoingingSpectatorSession, pongnet::SendNowUnlessLoading());
     Gamer* const gamer = GetGamer(controller);
     GetNetSession(kSpectatorSession)->GuestCreate(gamer, rage::rlSession::kOnline, info, kFlags, false);
     const int32_t variation = pongnet::GetGamerValue(gamer, pongnet::kGamerVariation);

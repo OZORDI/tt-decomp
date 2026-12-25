@@ -103,7 +103,7 @@ void LocomotionController::Start(int mode, const float* world, int stance) {
     UpdateMagnitudeRange();
 
     m_mode = mode;
-    m_unk28 = 1.0f;
+    m_reservedFactor = 1.0f;
     m_side = kLocomotionLeft;
     m_action = kLocomotionIdle;
     m_position = m_velocity = m_animationOffset = m_error = {};
