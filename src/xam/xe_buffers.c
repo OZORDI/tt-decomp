@@ -16,13 +16,13 @@
 void* rage_Alloc(uint32_t byteCount);  /* operator new @ 0x820DEC88 */
 
 /**
- * new T[count]. The original asks for 0xFFFFFFFF bytes when the size does not
- * fit in 32 bits, and that allocation fails.
+ * new T[count]. When the size does not fit in 32 bits, the compiler asks for
+ * 0xFFFFFFFF bytes, and that allocation fails.
  */
 static void* AllocateElements(uint32_t count, uint32_t elementSize)
 {
     const uint64_t size = (uint64_t)count * elementSize;
-    return size <= UINT32_MAX ? rage_Alloc((uint32_t)size) : NULL;
+    return rage_Alloc(size <= UINT32_MAX ? (uint32_t)size : UINT32_MAX);
 }
 
 /**
@@ -32,7 +32,7 @@ static void* AllocateElements(uint32_t count, uint32_t elementSize)
 static void* AllocateCountedElements(uint32_t count, uint32_t elementSize)
 {
     const uint64_t size = (uint64_t)count * elementSize + sizeof(uint32_t);
-    uint32_t* const memory = size <= UINT32_MAX ? (uint32_t*)rage_Alloc((uint32_t)size) : NULL;
+    uint32_t* const memory = (uint32_t*)rage_Alloc(size <= UINT32_MAX ? (uint32_t)size : UINT32_MAX);
     if (memory == NULL) {
         return NULL;
     }
