@@ -244,10 +244,10 @@ void phDemoWorld::MakeCurrent() {
         g_timeManager.m_fixedFrameRate = 60.0f;
         g_timeManager.m_fixedStepCount = 0;
         g_timeManager.m_fixedFrameTime = refreshRate != 0.0f ? 1.0f / refreshRate : 0.0f;
-        g_pongMatchTiming->m_unk38 = 0;
+        g_pongMatchTiming->m_usesFixedFrames = 0;
     } else {
         SetFixedFrameRate(m_frameRate);
-        g_pongMatchTiming->m_unk38 = 1;
+        g_pongMatchTiming->m_usesFixedFrames = 1;
     }
 
     g_phSimulatorPtr = Simulator();

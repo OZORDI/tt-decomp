@@ -129,7 +129,7 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
     const int32_t slot = creature->m_playerIndex;
     const auto& oldPosition = FieldAt<vec3>(g_pGameData->GetPlayerMatrix(slot), 0x30);
     const vec3 move = {position->x - oldPosition.x, position->y - oldPosition.y,
-                       position->z - oldPosition.z, position->_pad - oldPosition._pad};
+                       position->z - oldPosition.z, position->w - oldPosition.w};
 
     const auto moveCloth = [&move](ClothSimulation* cloth) {
         ClothPoints& points = cloth->m_points;
@@ -137,7 +137,7 @@ void pongCreature_MoveTo(pongCreature* creature, const vec3* position) {
             for (float (*const array)[4] : {points.m_positions, points.m_previousPositions}) {
                 vec3& point = reinterpret_cast<vec3&>(array[index]);
                 point = {point.x + move.x, point.y + move.y, point.z + move.z,
-                         point._pad + move._pad};
+                         point.w + move.w};
             }
         }
     };
@@ -267,7 +267,7 @@ bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time) {
  * The same, moved to the end of a frame while the match clock runs in steps.
  */
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time) {
-    if (GetMatchTiming()->m_unk38 == 0) {
+    if (GetMatchTiming()->m_usesFixedFrames == 0) {
         return pongPlayer_GetSwingHitTime(player, time);
     }
     const bool hasSwing = pongPlayer_GetSwingHitTime(player, time);

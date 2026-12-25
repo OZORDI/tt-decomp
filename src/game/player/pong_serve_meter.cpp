@@ -246,7 +246,7 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
             position.x = __builtin_fmaf(place[0], local.x, __builtin_fmaf(place[8], local.z, place[4] * local.y)) + place[12];
             position.y = __builtin_fmaf(place[1], local.x, __builtin_fmaf(place[9], local.z, place[5] * local.y)) + place[13];
             position.z = __builtin_fmaf(place[2], local.x, __builtin_fmaf(place[10], local.z, place[6] * local.y)) + place[14];
-            position._pad = local._pad;
+            position.w = local.w;
             shot->m_ballPos = position;
 
             pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);

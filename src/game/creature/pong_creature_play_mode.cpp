@@ -106,7 +106,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     change.y = std::fabs(toVelocity->y * toVelocity->y - fromVelocity->y * fromVelocity->y) * 0.0f;
     change.z = std::fabs(toVelocity->z * toVelocity->z - fromVelocity->z * fromVelocity->z) * signZ;
     // The callers add this one too. 0 for all finite velocities.
-    change._pad = (toVelocity->_pad * toVelocity->_pad - fromVelocity->_pad * fromVelocity->_pad) * 0.0f;
+    change.w = (toVelocity->w * toVelocity->w - fromVelocity->w * fromVelocity->w) * 0.0f;
     *out = change;
     const float acceleration = pongMover_GetMaxAcceleration(mover);
     out->x = change.x / acceleration * 0.5f;

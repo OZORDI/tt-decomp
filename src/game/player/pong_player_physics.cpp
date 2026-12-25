@@ -132,7 +132,7 @@ void pongMover_Move(void* physicsBound, const vec3* movement, bool clampToCourt)
     }
 
     const float height = GetPlayerCharData(playerIndex).m_pCreature->m_rootPosY;
-    position = { position.x + step.x, height, position.z + step.z, position._pad + step._pad };
+    position = { position.x + step.x, height, position.z + step.z, position.w + step.w };
 
     rage::phLevel_Current()->UpdateLocation(body->m_levelIndex);
 }
@@ -154,7 +154,7 @@ void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement
         rotate(rows[0].x, rows[1].x, rows[2].x),
         rotate(rows[0].y, rows[1].y, rows[2].y),
         rotate(rows[0].z, rows[1].z, rows[2].z),
-        movement->_pad,
+        movement->w,
     };
     pongMover_Move(physicsBound, &rotated, false);
 }

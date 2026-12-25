@@ -79,7 +79,7 @@ void pongBallHitData::UpdateWorldTarget(uint8_t ignoreFixedTarget) {
         target.x + m_tableTargetError.x + m_tableTargetKick.x,
         target.y + m_tableTargetError.y + m_tableTargetKick.y,
         target.z + m_tableTargetError.z + m_tableTargetKick.z,
-        target._pad + m_tableTargetError._pad + m_tableTargetKick._pad,
+        target.w + m_tableTargetError.w + m_tableTargetKick.w,
     };
 }
 
@@ -90,7 +90,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
         target.x + m_tableTargetError.x,
         target.y + m_tableTargetError.y,
         target.z + m_tableTargetError.z,
-        target._pad + m_tableTargetError._pad,
+        target.w + m_tableTargetError.w,
     };
 }
 
