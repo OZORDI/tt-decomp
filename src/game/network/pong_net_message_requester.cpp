@@ -36,6 +36,7 @@ public:
     void OnExit(int /*nextState*/) override {
         rage_DebugLog("SessionMessageRequester: Exiting state %s", GetName());
     }
+    virtual bool CanTransitionTo(int nextState) const = 0;    // [14]
 };
 
 /** Vtable @ 0x82070AFC */
