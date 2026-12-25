@@ -36,12 +36,14 @@ grbTarget::grbTarget(const char* pName) : m_reservedFlags() {
     }
     const auto readVectors = [&](atArray<grcVector4>& vectors, bool isInFile, int componentCount) {
         for (uint32_t i = 0; i < vertexCount; ++i) {
-            // With three components in the file the original does not set the last one.
-            grcVector4 vector = {0.0f, 0.0f, 0.0f, 0.0f};
             if (isInFile) {
-                fiStreamBuf_ReadInts(pStream, reinterpret_cast<uint32_t*>(&vector), componentCount);
+                // With three components in the file the last one stays as it is in new memory.
+                float components[4];
+                fiStreamBuf_ReadInts(pStream, reinterpret_cast<uint32_t*>(components), componentCount);
+                memcpy(&vectors.Append(), components, componentCount * sizeof(float));
+            } else {
+                vectors.Append() = {0.0f, 0.0f, 0.0f, 0.0f};
             }
-            vectors.Append() = vector;
         }
     };
     readVectors(m_positions, m_bHasPositions, 3);
@@ -76,8 +78,12 @@ int grbTarget::GetVertexCount() const {
 // ── The shapes of a part ─────────────────────────────────────────────────────────────────────────
 
 /** grbMorphable::grbMorphable @ 0x8241ED40 | size: 0x17C (growing the array of targets: 0x8241F320) */
-grbMorphable::grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokenizer)
-    : m_pOwner(&owner), m_pBuffers(), m_pFormat(nullptr) {
+grbMorphable::grbMorphable(grbBlendShape& owner, rage::fiAsciiTokenizer& tokenizer) {
+    m_pOwner = &owner;
+    m_pFormat = nullptr;
+    for (auto& pBuffer : m_pBuffers) {
+        pBuffer = nullptr;
+    }
     tokenizer.GetToken(m_name, sizeof(m_name));
     m_geometry = tokenizer.GetInt();
     const int count = fiAsciiTokenizer_CheckToken(&tokenizer, "TargetCount", true) ? tokenizer.GetInt() : 0;
