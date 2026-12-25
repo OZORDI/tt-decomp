@@ -585,6 +585,7 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
                                 const vec3* areaUpper, bool avoidTable) const {
     int   nearest = -1;
     float nearestDistance = 0.0f;
+    alignas(16) vec3 closest;
     for (int i = 0; i < m_blends.GetCount(); ++i) {
         const pcrSwingBlend* blend = m_blends[i];
         if (LeavesRectangle(blend->m_totalMoverTrans, areaLower, areaUpper))
@@ -597,13 +598,15 @@ bool pcrSwingSpace::FindForPath(const vec3* start, const vec3* path, SwingPlan* 
             start->x - contact.x, start->y - contact.y, start->z - contact.z,
             start->w - contact.w,
         };
-        alignas(16) vec3 closest;
         Segment_ClosestToOrigin(&fromContact, path, &closest);
         closest.x += contact.x;
         closest.y += contact.y;
         closest.z += contact.z;
+        closest.x -= contact.x;  // back again, with the rounding of both steps
+        closest.y -= contact.y;
+        closest.z -= contact.z;
 
-        const float distance = DistanceSquared(closest, contact);
+        const float distance = rage::DotProduct3(closest, closest);
         if (nearest < 0 || distance < nearestDistance) {
             nearestDistance = distance;
             nearest = i;

@@ -20,6 +20,7 @@
 #include "game/match/event_targets.hpp"
 #include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cfloat>
@@ -55,8 +56,10 @@ const pongBallInstance* Ball() {
     return *g_gameBallStatePtr;
 }
 
+/** Rounded before anything is added to it, as in the original. */
 vec3 Scaled(const vec3& v, float scale) {
-    return { v.x * scale, v.y * scale, v.z * scale, v.w * scale };
+    return { rage::RoundedProduct(v.x, scale), rage::RoundedProduct(v.y, scale), rage::RoundedProduct(v.z, scale),
+             rage::RoundedProduct(v.w, scale) };
 }
 
 bool HasSameSign(float a, float b) {
@@ -187,7 +190,7 @@ void pongShot::Bounce(const vec3* normal, vec3* position, vec3* velocity, vec3* 
                       float friction, float restitution) const {
     vec3 impulse = {};
     vec3 spinChange = {};
-    const vec3  turning  = Scaled(rage::CrossProduct(*spin, *normal), -radius);  // rounded before the sum
+    const vec3  turning  = Scaled(rage::CrossProduct(*spin, *normal), -radius);
     const vec3  contact  = { velocity->x + turning.x, velocity->y + turning.y, velocity->z + turning.z,
                              velocity->w + turning.w };
     const float approach = -rage::DotProduct3(contact, *normal);
