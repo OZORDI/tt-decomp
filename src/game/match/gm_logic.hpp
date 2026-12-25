@@ -8,7 +8,7 @@
 #include "pong_context.hpp"
 
 /** Slots 7 to 12 are those of the state machine, 14 on are added here. */
-class gmLogicState : public pongnet::State {
+class gmLogicState : public fsmState {
 public:
     /** Ends the scene, replay or dialog that the state shows, because the match is left. */
     virtual void Abort() {}                                         // [14]
@@ -26,7 +26,7 @@ enum gameLogicType : int32_t {
 };
 
 /** gmLogic — vtable @ 0x820300EC, 0x14 bytes. */
-class gmLogic : public pongnet::StateMachine {
+class gmLogic : public fsmMachine {
 public:
     ~gmLogic() override = default;              // [0]  @ 0x82104718
 

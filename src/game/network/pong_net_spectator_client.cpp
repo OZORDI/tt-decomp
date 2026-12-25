@@ -22,10 +22,6 @@ extern "C" float g_cm_frameTime;             // @ 0x825CAEC0  the time manager's
 
 void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);   // @ 0x82195C00
 
-using pongnet::kSendNow;
-using pongnet::kSendReliable;
-using pongnet::PooledMessage;
-
 // ── Life ────────────────────────────────────────────────────────────────────
 
 /** SpectatorNetworkClient::SpectatorNetworkClient @ 0x823CA2A0 | size: 0x164 */
@@ -50,7 +46,7 @@ bool SpectatorNetworkClient::Start(gmLogic* logic, int state) {
 void SpectatorNetworkClient::Update() {
     m_acks.Update();
     if (m_connection != kNoConnection &&
-        pongnet::GetClock()->m_timeSinceSync > pongnet::GetNetworkTuning()->m_timeSyncLimit) {
+        GetClock()->m_timeSinceSync > GetNetworkTuning()->m_timeSyncLimit) {
         RequestMatchTimeSync(m_connection);
     }
     if (m_dataQuery.m_requestState != 0) {
@@ -94,18 +90,18 @@ void SpectatorNetworkClient::Connect(int connection) {
     ForgetMatchData();
     m_dataRequests.Clear();
     m_hasMatchTime = false;
-    pongnet::GetClock()->Clear();
+    GetClock()->Clear();
     m_queue.Clear();
     for (netGamerId& gamer : m_gamers) {
         gamer.m_name[0] = '\0';
         gamer.m_id = 0;
     }
     m_isMatchDataMissing = false;
-    pongnet::GetMainClock()->m_peer.Reset();
+    GetMainClock()->m_peer.Reset();
     m_isSpectating = false;
     m_spectators.m_count = 0;
     m_connection = connection;
-    pongnet::GetMatchSettings()->m_bHost = false;
+    GetMatchSettings()->m_bHost = false;
     m_state = kSpectator;
     m_hasMatchTime = false;
 }
@@ -114,14 +110,14 @@ void SpectatorNetworkClient::Connect(int connection) {
 void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaForfeit) {
     m_matchDataSync.m_state = netMatchDataSync::kResetting;
     m_isMatchDataMissing = false;
-    pongnet::GetMainClock()->m_peer.Reset();
+    GetMainClock()->m_peer.Reset();
     m_isSpectating = false;
     m_hasDelay = false;
     m_delay = 0.0f;
     m_connection = kNoConnection;
     m_delays.Reset();
     ResetMatchTime();
-    pongnet::GetClock()->Clear();
+    GetClock()->Clear();
     m_matchDataSync.Reset(netMatchDataSync::kNone);
     ForgetMatchData();
     m_dataRequests.Clear();
@@ -133,10 +129,10 @@ void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaFo
     }
     const PooledMessage<DropSpectatorConnection> message;
     message->m_viaForfeit = viaForfeit;
-    message->m_time = pongnet::GetFrameTime();
+    message->m_time = GetFrameTime();
     SendToSpectators(*message, kSendReliable);
     m_spectators.m_count = 0;
-    pongnet::ClearSpectatorCount(pongnet::GetLocalGamer());
+    ClearSpectatorCount(GetLocalGamer());
 }
 
 /** SpectatorNetworkClient::RequestMatchData @ 0x823CC620 | size: 0xEC */
@@ -145,13 +141,13 @@ void SpectatorNetworkClient::RequestMatchData() {
         m_isMatchDataMissing = true;
     }
     const PooledMessage<MatchDataSyncMessage> message;
-    message->m_time = pongnet::GetFrameTime();
+    message->m_time = GetFrameTime();
     uint16_t sequence;   // not set without a connection
     if (m_connection != kNoConnection) {
         SendMessage(m_connection, *message, kSendReliable, &sequence);
     }
     m_matchDataSync.m_state = netMatchDataSync::kRequested;
-    m_matchDataSync.m_requestTime = pongnet::GetMainClock()->GetTime();
+    m_matchDataSync.m_requestTime = GetMainClock()->GetTime();
     m_matchDataSync.m_acknowledgeTime = FLT_MAX;
     const netCallback onAcknowledged{this, reinterpret_cast<void*>(&OnMatchDataRequestAcknowledged),
                                      nullptr, netCallback::kPlain};
@@ -162,7 +158,7 @@ void SpectatorNetworkClient::RequestMatchData() {
 void SpectatorNetworkClient::OnMatchDataRequestAcknowledged(SpectatorNetworkClient* client) {
     netMatchDataSync& sync = client->m_matchDataSync;
     if (sync.m_requestTime != FLT_MAX && sync.m_state == netMatchDataSync::kRequested) {
-        sync.m_acknowledgeTime = pongnet::GetMainClock()->GetTime();
+        sync.m_acknowledgeTime = GetMainClock()->GetTime();
     } else {
         sync.Reset(netMatchDataSync::kNone);
     }
@@ -177,7 +173,7 @@ void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
     constexpr uint8_t kPlacedFlags = 1 << 1 | 1 << 4;
     constexpr float kFrames = 10.0f;             // @ 0x825C8A50, writable in the original
 
-    pongMover& mover = *pongnet::GetCreature(player)->m_mover;
+    pongMover& mover = *GetCreature(player)->m_mover;
     mover.m_posX = place.m_x;
     mover.m_posZ = place.m_z;
     mover.m_timeLeft = g_cm_frameTime * kFrames;
@@ -185,8 +181,8 @@ void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
     mover.m_stickZ = 0.0f;
     mover.m_flags |= kPlacedFlags;
 
-    alignas(16) const vec3 position{place.m_x, pongnet::PlayerPosition(player)[1], place.m_z, 0.0f};
-    pongnet::GetRemotePlayer(player)->StopAt(position, true);
+    alignas(16) const vec3 position{place.m_x, PlayerPosition(player)[1], place.m_z, 0.0f};
+    GetRemotePlayer(player)->StopAt(position, true);
 }
 
 } // namespace
@@ -195,13 +191,13 @@ void PlacePlayer(pongPlayer* player, const netPlayerPlace& place) {
 void SpectatorNetworkClient::PlacePlayers() {
     constexpr int kServing = 3;             // play mode
 
-    pongPlayer* home = pongnet::FindPlayer(0);
-    pongPlayer* away = pongnet::FindPlayer(1);
+    pongPlayer* home = FindPlayer(0);
+    pongPlayer* away = FindPlayer(1);
     PlacePlayer(home, m_pPlaces[0]);
     PlacePlayer(away, m_pPlaces[1]);
 
     const bool isHomeServing =
-        pongnet::PlayerIndex(home) == pongnet::GetMatch()->m_server;
+        PlayerIndex(home) == GetMatch()->m_server;
     if (m_pPlaces[isHomeServing ? 0 : 1].m_playMode == kServing) {
         pongPlayer_SetPlayMode(isHomeServing ? home : away, kServing);
     }
@@ -216,22 +212,22 @@ void SpectatorNetworkClient::PlacePlayers() {
 
 /** SpectatorNetworkClient::RemovePendingSkipReplay @ 0x823CCB20 | size: 0x68 */
 void SpectatorNetworkClient::RemovePendingSkipReplay() {
-    pongnet::RemovePending<SkipReplayMessage>(&m_queue);
+    RemovePending<SkipReplayMessage>(&m_queue);
 }
 
 /** SpectatorNetworkClient::RemovePendingPostPointExit @ 0x823CCB88 | size: 0x68 */
 void SpectatorNetworkClient::RemovePendingPostPointExit() {
-    pongnet::RemovePending<PostPointExitMessage>(&m_queue);
+    RemovePending<PostPointExitMessage>(&m_queue);
 }
 
 /** SpectatorNetworkClient::RemovePendingEnteringReplay @ 0x823CCBF0 | size: 0x68 */
 void SpectatorNetworkClient::RemovePendingEnteringReplay() {
-    pongnet::RemovePending<EnteringReplayMessage>(&m_queue);
+    RemovePending<EnteringReplayMessage>(&m_queue);
 }
 
 /** SpectatorNetworkClient::UsePendingExitPostGame @ 0x823CCC58 | size: 0x7C */
 void SpectatorNetworkClient::UsePendingExitPostGame() {
-    pongnet::RemovePending<ExitPostGameMessage>(&m_queue, true);
+    RemovePending<ExitPostGameMessage>(&m_queue, true);
 }
 
 // ── Events ──────────────────────────────────────────────────────────────────
@@ -239,9 +235,9 @@ void SpectatorNetworkClient::UsePendingExitPostGame() {
 void SpectatorNetworkClient::SendDataRequest(int32_t dataId) {
     const PooledMessage<DataRequestMessage> message;
     message->m_dataId = static_cast<int16_t>(dataId);
-    message->m_time = pongnet::GetFrameTime();
+    message->m_time = GetFrameTime();
     if (m_connection != kNoConnection) {
-        SendMessage(m_connection, *message, kSendReliable | kSendNow);
+        SendMessage(m_connection, *message, kSendReliable | kSendImmediately);
     }
 }
 
@@ -252,7 +248,7 @@ void SpectatorNetworkClient::Leave() {
     // The original does not set the time of the message.
     const PooledMessage<RemoveSpectatorMessage> message;
     SendMessage(m_connection, *message, kSendReliable);
-    pongnet::GetMainClock()->m_peer.Reset();
+    GetMainClock()->m_peer.Reset();
     m_isSpectating = false;
     m_connection = kNoConnection;
 }
@@ -267,7 +263,7 @@ bool SpectatorNetworkClient::OnEvent(const pongGameEvent& event) {
         SendDataRequest(event.GetArgument());
         break;
     case msgNet::kSendQueryResponse:
-        pongnet::SendRequestedData(*this, m_dataRequests);
+        SendRequestedData(*this, m_dataRequests);
         break;
     case msgNet::kExitingSpectatorMode:
         Leave();

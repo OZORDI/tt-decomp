@@ -78,7 +78,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
     if (controlMode == gdGameData::CONTROL_REMOTE) {
         if (!player->CanWalk())
             return 0.0f;
-        return pongnet::PongNet::Get()->m_pTuning->m_remotePlayerMaxVelocity;
+        return PongNet::Get()->m_pTuning->m_remotePlayerMaxVelocity;
     }
 
     if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player)) {
@@ -110,7 +110,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
                 const vec3 b = NormalizeOrZero(way);
                 if (!player->m_hasReachedBall && distanceSquared < 0.05f)
                     player->m_hasReachedBall = 1;
-                if (a.x * b.x + a.y * b.y + a.z * b.z < 0.0f)
+                if (DotRoundedOnce(a, b) < 0.0f)
                     factor = 0.2f;
             }
         }

@@ -20,8 +20,6 @@ class NextMatchMessage;
 class SessionMessageRequester;
 struct netGamerId;
 
-namespace pongnet {
-
 /** Kinds of network games. The names follow from the classes of the coordinators. */
 enum GameMode : int32_t {
     kNoMode = -1,
@@ -174,5 +172,3 @@ private:
     /** Callback of the local gamers for their changes. @ 0x823A83E8, body @ 0x8239DF58 */
     static bool SendGamerUpdate(PongNetGameModeManager* manager, const netGamerId& gamer);
 };
-
-} // namespace pongnet

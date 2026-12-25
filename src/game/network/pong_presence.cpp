@@ -224,14 +224,14 @@ void pongPresence::SetInGamePresence(rage::rlGamer* gamer) {
         SetTournament(gamer);
         break;
     case gdGameData::GAME_ONLINE_EXHIBITION:
-        if (pongnet::IsWatching(pongGamer)) {
+        if (IsWatching(pongGamer)) {
             SetSpectatingExhibition(gamer);
         } else {
             SetOnlineExhibition(gamer);
         }
         break;
     case gdGameData::GAME_ONLINE_TOURNAMENT:
-        if (pongnet::IsWatching(pongGamer)) {
+        if (IsWatching(pongGamer)) {
             SetSpectatingTournament(gamer);
         } else {
             SetOnlineTournament(gamer);
@@ -255,7 +255,7 @@ void pongPresence::Process(const pongMessage* message) {
         if (user == nullptr) {
             continue;
         }
-        if (pongnet::GetGamerValue(user, pongnet::kGamerRole) != pongnet::kRoleSpectatorOnly
+        if (GetGamerValue(user, kGamerRole) != kRoleSpectatorOnly
             && g_pGameData->m_controlModes[i] != gdGameData::CONTROL_HUMAN) {
             continue;
         }

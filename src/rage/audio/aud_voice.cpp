@@ -22,7 +22,7 @@ audVoice::~audVoice() {
 
 /** audVoice::PlayByEntry @ 0x82163190 | size: 0xC */
 void audVoice::PlayByEntry(const audBankEntry* /*pEntry*/, float /*volume*/, float /*reverbVolume*/,
-                           float /*effectVolume*/, float /*pitch*/, bool /*is3d*/, uint32_t /*unk*/,
+                           float /*effectVolume*/, float /*pitch*/, bool /*is3d*/, uint32_t /*panTable*/,
                            bool /*useGlobalEffects*/) {
     rage_DebugLog("virtual audVoice::PlayByEntry used");
 }
@@ -136,7 +136,7 @@ void audVoiceSfx::Send(uint16_t commandId, uint32_t value) {
 
 /** audVoiceSfx::PlayByEntry @ 0x82163498 | size: 0x11C */
 void audVoiceSfx::PlayByEntry(const audBankEntry* pEntry, float volume, float reverbVolume, float effectVolume,
-                              float pitch, bool is3d, uint32_t unk, bool useGlobalEffects) {
+                              float pitch, bool is3d, uint32_t panTable, bool useGlobalEffects) {
     if (pEntry->m_bank == -1) {
         rage_DebugLog("audVoiceSfx::PlayByEntry - bank not resident for SFX entry (%p)", pEntry);
         return;
@@ -146,7 +146,7 @@ void audVoiceSfx::PlayByEntry(const audBankEntry* pEntry, float volume, float re
         audVoiceSfx::Stop();
     }
     audSfx_Play(m_pRef, pEntry->m_bank, pEntry->m_sound, volume, reverbVolume, effectVolume,
-                octaves, is3d, unk, useGlobalEffects);
+                octaves, is3d, panTable, useGlobalEffects);
 }
 
 /** audVoiceSfx::Pause @ 0x821635B8 | size: 0x50 */

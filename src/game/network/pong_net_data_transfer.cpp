@@ -9,14 +9,12 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 
-namespace pongnet {
-
 void RefuseDataRequest(NetworkClient& client, int connection) {
     const PooledMessage<DataRequestFailedMessage> message;
     message->m_dataId = 1;
     message->m_time = GetFrameTime();
     if (connection != kNoConnection) {
-        client.SendMessage(connection, *message, kSendReliable | kSendNow);
+        client.SendMessage(connection, *message, kSendReliable | kSendImmediately);
     }
 }
 
@@ -29,7 +27,7 @@ void SendRequestedData(NetworkClient& client, NetDataRequestQueue& requests) {
         const PooledMessage<DataSendMessage> message;
         message->m_data.m_byteCount = 0;
         message->m_data.AppendBytes(requests.m_block.m_data, requests.m_block.m_byteCount);
-        client.SendMessage(request->m_connection, *message, kSendReliable | kSendNow);
+        client.SendMessage(request->m_connection, *message, kSendReliable | kSendImmediately);
     }
     requests.Free(request);
     requests.m_pCurrent = nullptr;
@@ -55,5 +53,3 @@ void ReceiveData(NetDataQuery& query, rage::netBitBuffer& buffer) {
     query.m_block.AppendBytes(message->m_data.m_data, message->m_data.m_byteCount);
     query.m_result = NetDataQuery::kReceived;
 }
-
-} // namespace pongnet

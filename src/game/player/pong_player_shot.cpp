@@ -118,7 +118,7 @@ void pongPlayer::UpdateShotTarget() {
 
     m_pShotTarget->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
                                GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == PLAY_MODE_WAITING,
-                               slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == 3);
+                               slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT);
     m_pShotTarget->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
@@ -224,7 +224,7 @@ pongPlayer* PlayerOfSlot(int32_t slot) {
 
 /** pongPlayer_StartServe @ 0x82193190 | size: 0x104. The clip of the serve calls pongPlayer_Serve. */
 void pongPlayer_StartServe(pongPlayer* player) {
-    rage_DebugLog("pongPlayer::StartServe() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::StartServe() %s", FormatCurrentTime());
     if (g_pGameData->IsOnlineMatch()) {
         player->m_serveLockTime = FLT_MAX;
         player->m_serveLockReason = 2;
@@ -265,11 +265,11 @@ void pongPlayer_SendApex(pongPlayer* player, float) {
 
 /** pongPlayer_HitBall @ 0x821981D0 | size: 0x2E8 */
 void pongPlayer_HitBall(pongPlayer* player) {
-    const float now = pongnet::PongNet::Get()->m_pClocks[pongnet::kMatchClock]->GetTime();
+    const float now = PongNet::Get()->m_pClocks[kMatchClock]->GetTime();
     rage_DebugLog("%s plyrID = %d %s", "pongPlayer::HitBall", player->m_inputSlotIdx,
-                  pongnet::FormatTime(now));
+                  FormatTime(now));
 
-    player->m_hitTiming.m_hitDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    player->m_hitTiming.m_hitDelay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
 
     float hitTimeError = 0.0f;
     const int32_t slot = player->m_inputSlotIdx;
