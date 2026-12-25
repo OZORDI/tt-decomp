@@ -31,9 +31,8 @@ pongCreatureType::~pongCreatureType() {
 }
 
 /**
- * pongAnimationInfo::~pongAnimationInfo @ 0x820C3040 | size: 0xB4
+ * pongAnimationInfo::~pongAnimationInfo, deleting destructor @ 0x820C3040 | size: 0xB4
  *
- * The clip is not owned. The original function also handles the deletion of
- * an array of these, which the compiler generates here.
+ * The clip is not owned. The function of the original also deletes arrays.
  */
 pongAnimationInfo::~pongAnimationInfo() = default;

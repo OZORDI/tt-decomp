@@ -402,7 +402,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
         int controller;
         Message_ReadArguments(message, "i", &controller);
         if (static_cast<uint32_t>(controller) < kControllerCount) {
-            for (gdStatsGroup* group : m_groups[controller]) {
+            for (gdStatsGroup* group : m_groups[controller].m_groups) {
                 group->Reset();
             }
             m_sessions[controller]->Reset();
@@ -412,7 +412,7 @@ void gdStatsMgr::Process(const pongMessage* message) {
     }
 
     case msgUI::kEnterMainMenu:
-        for (gdStatsOfflineSession* session : m_sessions) {
+        for (const ControllerSession& session : m_sessions) {
             session->Reset();
         }
         break;

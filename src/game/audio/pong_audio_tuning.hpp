@@ -8,125 +8,127 @@
 #include <cstdint>
 
 /**
- * 0x25C bytes. The file has a label in front of every value, but the game skips the labels, so that the original names
- * are not known.
+ * 0x25C bytes. The file has a label in front of every value. The game skips the labels; the names of the fields are made
+ * from them.
  */
 struct pongAudioTuning {
     bool Load();  // @ 0x821BCC40
 
     static constexpr int32_t kNumStreamBuffers = 7;  // that are allocated
 
-    int32_t m_numMenuSongs;              // +0x000  songs FEMUSIC_01 onwards
-    int32_t m_streamBufferSizes[kNumStreamBuffers];  // +0x004
-    int32_t m_loadFinishedDelay;         // +0x020  milliseconds, see hudLoadingScreen::PostReady
-    int32_t m_announcerEffect;           // +0x024
-    int32_t m_voiceEffect;               // +0x028
-    int32_t m_focusEffects[6];           // +0x02C  see pongAudioEffectManager
-    bool    m_unk044;                    // +0x044
-    float   m_unk048[2];                 // +0x048
-    float   m_announcerParameter5;       // +0x050  parameters of the announcer's effect
-    float   m_announcerParameter2;       // +0x054
-    float   m_announcerParameter6;       // +0x058
-    float   m_announcerReverbLevel;      // +0x05C
-    float   m_announcerLevel;            // +0x060
-    float   m_announcerParameter14;      // +0x064
-    float   m_announcerParameter15;      // +0x068
-    float   m_voiceParameter5;           // +0x06C  parameters of m_voiceEffect
-    float   m_timeWarpVoiceParameter5;   // +0x070
-    float   m_voiceParameter2;           // +0x074
-    float   m_voiceParameter6;           // +0x078
-    float   m_timeWarpVoiceParameter6;   // +0x07C
-    float   m_voiceReverbLevel;          // +0x080
-    float   m_voiceLevel;                // +0x084
-    float   m_voiceParameter14;          // +0x088
-    float   m_voiceParameter15;          // +0x08C
-    float   m_impactReverbVolumes[6];    // +0x090
-    float   m_narratorProbability;       // +0x0A8  that he comments on the same progress again
-    float   m_narratorDelay;             // +0x0AC  seconds between two cues, at random up to 20 % more or less
-    float   m_focusReverbLevel01;        // +0x0B0  of the first two focus effects
-    float   m_focusLevel01;              // +0x0B4
-    float   m_focusReverbLevel23;        // +0x0B8
-    float   m_focusLevel23;              // +0x0BC
-    float   m_focusReverbLevel4;         // +0x0C0
-    float   m_focusLevel4;               // +0x0C4
-    float   m_focusResonance;            // +0x0C8  of the first two focus effects without focus
-    float   m_focusResonance5;           // +0x0CC
-    float   m_focusCutoffOffset5;        // +0x0D0  the last focus effect cuts off this much lower
-    float   m_announcerDelay;            // +0x0D4  seconds between two cues, at random up to 20 % more or less
-    float   m_scoreProbability;          // +0x0D8  that the announcer says the score after a point
-    float   m_bothScoresProbability;     // +0x0DC  that the announcer says the score from both views
-    float   m_calloutDelay[2];           // +0x0E0  limits of a random interval between two callouts of fans, seconds
-    float   m_fanProbability[5];         // +0x0E8  of a fan's callout, for five steps of the progress of the match
-    float   m_postPointCalloutDelay[2];  // +0x0FC  the same after the start of a scene
+    int32_t m_numFeMusicBanks;           // +0x000  songs FEMUSIC_01 onwards
+    int32_t m_bankSlotSizes[kNumStreamBuffers];  // +0x004  FE, HUD, BALL, VOP0, VOP1, LS, FS
+    int32_t m_loadingMusicFadeoutMs;     // +0x020  milliseconds, see hudLoadingScreen::PostReady
+    int32_t m_announcerDelayFxIndex;     // +0x024
+    int32_t m_ballDelayFxIndex;          // +0x028
+    int32_t m_lpfIndices[6];             // +0x02C  crowd and ambience (front, surround), room tone, music; see pongAudioEffectManager
+    bool    m_useFrequencyDucking;       // +0x044
+    float   m_speechBandstopCenterFreq;  // +0x048
+    float   m_speechBandstopBandwidth;   // +0x04C
+    float   m_announcerDelayTime;        // +0x050  parameters of the announcer's effect
+    float   m_announcerDelayGain;        // +0x054
+    float   m_announcerDelayFeedback;    // +0x058
+    float   m_announcerDelayOutputWet;   // +0x05C
+    float   m_announcerDelayOutputDry;   // +0x060
+    float   m_announcerDelayHighcutHz;   // +0x064
+    float   m_announcerDelayLowcutHz;    // +0x068
+    float   m_ballDelayTime;             // +0x06C  parameters of m_ballDelayFxIndex
+    float   m_ballDelayTimeSlowmo;       // +0x070
+    float   m_ballDelayGain;             // +0x074
+    float   m_ballDelayFeedback;         // +0x078
+    float   m_ballDelayFeedbackSlowmo;   // +0x07C
+    float   m_ballDelayOutputWet;        // +0x080
+    float   m_ballDelayOutputDry;        // +0x084
+    float   m_ballDelayHighcutHz;        // +0x088
+    float   m_ballDelayLowcutHz;         // +0x08C
+    float   m_ballReverbSends[6];        // +0x090  soft, medium, hard, smash, net, cheat
+    float   m_narratorCommentProbability;  // +0x0A8  that he comments on the same progress again
+    float   m_narratorLineTimer;         // +0x0AC  seconds between two cues, at random up to 20 % more or less
+    float   m_crowdLpfOutputWet;         // +0x0B0  of the first two focus effects
+    float   m_crowdLpfOutputDry;         // +0x0B4
+    float   m_ambienceLpfOutputWet;      // +0x0B8
+    float   m_ambienceLpfOutputDry;      // +0x0BC
+    float   m_roomtoneLpfOutputWet;      // +0x0C0
+    float   m_roomtoneLpfOutputDry;      // +0x0C4
+    float   m_crowdLpfResonance;         // +0x0C8  of the first two focus effects without focus
+    float   m_musicLpfResonance;         // +0x0CC
+    float   m_musicLpfFudgeFactorHz;     // +0x0D0  the last focus effect cuts off this much lower
+    float   m_announcerLineTimer;        // +0x0D4  seconds between two cues, at random up to 20 % more or less
+    float   m_announcerShortScoreProbability;  // +0x0D8  that the announcer says the score after a point
+    float   m_announcerReverseShortScoreProbability;  // +0x0DC  that the announcer says the score from both views
+    float   m_fanCalloutTimer[2];        // +0x0E0  limits of a random interval between two callouts of fans, seconds
+    float   m_fanCalloutProbabilities[5];  // +0x0E8  of a fan's callout, for five steps of the progress of the match
+    float   m_emoteCalloutDelay[2];      // +0x0FC  the same after the start of a scene
     float   m_emoteReverbVolume;         // +0x104
-    float   m_anticipationCalloutDelay[2];  // +0x108  likewise
-    float   m_calloutMessageDelay;       // +0x110  seconds from a fan's callout to the message about it
+    float   m_antCamCalloutDelay[2];     // +0x108  likewise
+    float   m_fanCalloutLookatDelay;     // +0x110  seconds from a fan's callout to the message about it
     float   m_announcerBoredomProbability;  // +0x114  that it is the announcer who is bored
-    float   m_boredomProbability;        // +0x118
-    float   m_boredomTime;               // +0x11C  seconds without a hit
-    float   m_shutUpProbability;         // +0x120  of the answer to a fan's callout out of boredom
-    float   m_heckleProbability;         // +0x124
-    float   m_heckleSupportFactor;       // +0x128  the more fans of the opponent, the less probable
-    float   m_noiseDelay[2];             // +0x12C  between two noises of the level, seconds
-    float   m_specialNoiseDelay[2];      // +0x134  the same, minutes
-    float   m_superSpecialNoiseDelay[2];  // +0x13C  the same, minutes
-    float   m_priorityDropDelay;         // +0x144  seconds until any reaction of the crowd may replace the last one
-    float   m_cueEndingTime;             // +0x148  seconds before the end of a cue at which the crowd stops moving
-    float   m_shortCueMoveTime;          // +0x14C  the same from the start of a cue that is not longer than that
-    float   m_idleNoiseDelay;            // +0x150  seconds until a silent crowd makes a noise
-    float   m_reactionDelay;             // +0x154  seconds
-    float   m_slowMotionFadeRate;        // +0x158  all rates are volume per second
-    float   m_slowMotionReturnRate;      // +0x15C
-    float   m_postPointVolume;           // +0x160  music and crowd, see pongControlGroup::UpdateFades
-    float   m_postPointFadeRate;         // +0x164  rate
-    float   m_postPointReturnRate;       // +0x168  return rate
-    float   m_gameAmbienceVolume;        // +0x16C  ambience
-    float   m_gameAmbienceFadeRate;      // +0x170  rate
-    float   m_gameAmbienceReturnRate;    // +0x174  return rate
-    float   m_loadingUiVolume;           // +0x178  user interface
-    float   m_loadingUiFadeRate;         // +0x17C  rate
-    float   m_loadingUiReturnRate;       // +0x180  return rate
-    float   m_replayRallyVolume;         // +0x184  rally effects
-    float   m_replayRallyFadeRate;       // +0x188  rate, also for the footwork
-    float   m_replayRallyReturnRate;     // +0x18C  return rate
-    float   m_footworkVolume;            // +0x190  footwork
-    float   m_focusResonanceThreshold;   // +0x194  the resonance falls below this amount
-    float   m_focusCutoff;               // +0x198  Hz with full focus
-    float   m_focusFadeRate;             // +0x19C
-    float   m_focusReturnRate;           // +0x1A0
-    int32_t m_maxEmoteChants;            // +0x1A4  per match
-    int32_t m_maxAnticipationChants;     // +0x1A8  per game
-    int32_t m_unk1AC;                    // +0x1AC
-    float   m_matchPointChantPercent;    // +0x1B0  probability
-    float   m_unk1B4;                    // +0x1B4
-    float   m_rallyHitStart;             // +0x1B8  rally intensity above which BALL_PADDLE_RALLYHIT is played
-    float   m_rallyHitMinVolume;         // +0x1BC  its volume there, 1 at intensity 1
-    int32_t m_unk1C0;                    // +0x1C0
+    float   m_boredomCalloutProbability; // +0x118
+    float   m_boredomCalloutTimer;       // +0x11C  seconds without a hit
+    float   m_fanResponseProbability;    // +0x120  of the answer to a fan's callout out of boredom
+    float   m_fanHeckleProbability;      // +0x124
+    float   m_fanHeckleRegionalModifier; // +0x128  the more fans of the opponent, the less probable
+    float   m_fanNoizTimer[2];           // +0x12C  between two noises of the level, seconds
+    float   m_noizSpecialTimer[2];       // +0x134  the same, minutes
+    float   m_noizSuperTimer[2];         // +0x13C  the same, minutes
+    float   m_cheerPriorityDecay;        // +0x144  seconds until any reaction of the crowd may replace the last one
+    float   m_cheerEndingThreshold;      // +0x148  seconds before the end of a cue at which the crowd stops moving
+    float   m_shortCheerStopTime;        // +0x14C  the same from the start of a cue that is not longer than that
+    float   m_crowdSilenceTimer;         // +0x150  seconds until a silent crowd makes a noise
+    float   m_crowdPrescienceDelay;      // +0x154  seconds
+    float   m_slomoDuckingRate;          // +0x158  all rates are volume per second
+    float   m_slomoUnduckingRate;        // +0x15C
+    float   m_emoteSpeechDuckingFactor;  // +0x160  music and crowd, see pongControlGroup::UpdateFades
+    float   m_emoteSpeechDuckingRate;    // +0x164  rate
+    float   m_emoteSpeechUnduckingRate;  // +0x168  return rate
+    float   m_ambIngameDuckingFactor;    // +0x16C  ambience
+    float   m_ambIngameDuckingRate;      // +0x170  rate
+    float   m_ambIngameUnduckingRate;    // +0x174  return rate
+    float   m_uiLoadingDuckingFactor;    // +0x178  user interface
+    float   m_uiLoadingDuckingRate;      // +0x17C  rate
+    float   m_uiLoadingUnduckingRate;    // +0x180  return rate
+    float   m_rallyFxDuckingFactor;      // +0x184  rally effects
+    float   m_rallyFxDuckingRate;        // +0x188  rate, also for the footwork
+    float   m_rallyFxUnduckingRate;      // +0x18C  return rate
+    float   m_introFootworkDuckingFactor;  // +0x190  footwork
+    float   m_rallyFilterResReductionStart;  // +0x194  the resonance falls below this amount
+    float   m_rallyFilterCutoffFrequency;  // +0x198  Hz with full focus
+    float   m_rallyFilterSweepRateDown;  // +0x19C
+    float   m_rallyFilterSweepRateUp;    // +0x1A0
+    int32_t m_maxEmoteChantsPerMatch;    // +0x1A4  per match
+    int32_t m_maxAntChantsPerGame;       // +0x1A8  per game
+    int32_t m_maxRallyChantsPerMatch;    // +0x1AC
+    float   m_matchPointChantProbability;  // +0x1B0  in percent
+    float   m_rallyHeartbeatStartDepth;  // +0x1B4
+    float   m_rallyPaddlehitStartDepth;  // +0x1B8  rally intensity above which BALL_PADDLE_RALLYHIT is played
+    float   m_rallyPaddlehitStartVolume; // +0x1BC  its volume there, 1 at intensity 1
+    int32_t m_minRallyDepthDifferential; // +0x1C0  copied to gdGameData
     float   m_footSoundChances[2];       // +0x1C4  of a run and of a side step, the rest is a scuff
     float   m_minFootSoundInterval;      // +0x1CC  seconds
     bool    m_playsFootSoundsAtRest;     // +0x1D0  also looks at the feet of a player who does not move
-    int32_t m_minRollContacts[2];        // +0x1D4
-    int32_t m_heckleLeads[4];            // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points
+    int32_t m_tableSettleBounceCount;    // +0x1D4  bounces on the table before the ball rolls
+    int32_t m_bogusBallImpactCount;      // +0x1D8  the same away from the table
+    int32_t m_heckleMargins[4];          // +0x1DC  minimum lead for games to 5, 7, 11 and 21 points
     // Pairs, one for each value of gdOptionsValues::m_speakers.
-    bool    m_unk1EC[2];                 // +0x1EC
-    float   m_unk1F0[2];                 // +0x1F0
-    float   m_unk1F8[2];                 // +0x1F8
-    float   m_unk200[2];                 // +0x200
-    float   m_unk208[2];                 // +0x208
-    float   m_unk210[2];                 // +0x210
-    float   m_unk218[2];                 // +0x218
-    bool    m_isMasteringEnabled[2];     // +0x220
-    int32_t m_masteringParameter8[2];    // +0x224  parameters of the effect of the final mix
-    float   m_masteringParameter2[2];    // +0x22C
-    float   m_masteringParameter15[2];   // +0x234
-    float   m_masteringParameter14[2];   // +0x23C
-    float   m_masteringParameter4[2];    // +0x244
-    float   m_masteringParameter3[2];    // +0x24C
-    float   m_masteringParameter16[2];   // +0x254
+    bool    m_isCompressorEnabled[2];    // +0x1EC
+    float   m_compressorThreshold[2];    // +0x1F0
+    float   m_compressorGain[2];         // +0x1F8
+    float   m_compressorRatio[2];        // +0x200
+    float   m_compressorAttack[2];       // +0x208
+    float   m_compressorRelease[2];      // +0x210
+    float   m_compressorAverage[2];      // +0x218
+    bool    m_isSpeakerCompensationEnabled[2];  // +0x220
+    int32_t m_speakerCompensationFilterMode[2];  // +0x224  parameters of the effect of the final mix
+    float   m_speakerCompensationGain[2];  // +0x22C
+    float   m_speakerCompensationFreqLow[2];  // +0x234
+    float   m_speakerCompensationFreqHigh[2];  // +0x23C
+    float   m_speakerCompensationGainLow[2];  // +0x244
+    float   m_speakerCompensationGainHigh[2];  // +0x24C
+    float   m_speakerCompensationSlope[2];  // +0x254
 };
-static_assert(offsetof(pongAudioTuning, m_focusResonance) == 0xC8, "tuning layout");
-static_assert(offsetof(pongAudioTuning, m_slowMotionFadeRate) == 0x158, "tuning layout");
-static_assert(offsetof(pongAudioTuning, m_unk1EC) == 0x1EC, "tuning layout");
+static_assert(offsetof(pongAudioTuning, m_crowdLpfResonance) == 0xC8, "tuning layout");
+static_assert(offsetof(pongAudioTuning, m_slomoDuckingRate) == 0x158, "tuning layout");
+static_assert(offsetof(pongAudioTuning, m_isCompressorEnabled) == 0x1EC, "tuning layout");
 static_assert(sizeof(pongAudioTuning) == 0x25C, "tuning layout");
 
 extern pongAudioTuning* g_pAudioTuning;  // @ 0x8271A398

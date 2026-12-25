@@ -44,11 +44,11 @@ audBank::~audBank() {
  * audBank::LoadDescription @ 0x82164DC8 | size: 0x374
  *
  * Reads $/audio/TDFiles/<name>.td, creates the entries under "<key>:<entry name>" and, unless onlyDescription is set,
- * loads the bank. Versions before 5 have no packet size.
+ * loads the bank. Versions before 5 have no buffer size.
  */
 bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDescription) {
     static constexpr float kOldestVersion = 4.0f;
-    static constexpr float kVersionWithPacketSize = 5.0f;
+    static constexpr float kVersionWithBufferSize = 5.0f;
 
     fiAssetManager_PushFolder(&g_assetManager, "$/audio/TDFiles");
     auto* pStream = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, pName, "td", 0, 1));
@@ -70,12 +70,12 @@ bool audBank::LoadDescription(const char* pKey, const char* pName, bool onlyDesc
     audSkipLabel(&tokenizer);
     m_type = tokenizer.GetInt() != 0 ? 2 : 1;
     char aPath[256];
-    if (version >= kVersionWithPacketSize) {
+    if (version >= kVersionWithBufferSize) {
         audSkipLabel(&tokenizer);
-        m_packetSize = tokenizer.GetInt();
+        m_bufferSize = tokenizer.GetInt();
         audSkipLabel(&tokenizer);
-        m_lineCount = tokenizer.GetInt();
-        for (int32_t i = 0; i < m_lineCount; ++i) {
+        m_numWaveBankRefs = tokenizer.GetInt();
+        for (int32_t i = 0; i < m_numWaveBankRefs; ++i) {
             tokenizer.GetToken(aPath, sizeof(aPath));
         }
     }
@@ -142,7 +142,7 @@ bool audBank::LoadBank(bool /*unused1*/, int32_t /*unused2*/, int32_t streamBuff
 
     // The original leaves the bytes after the terminator undefined.
     uint32_t aParams[5 + sizeof(aPath) / 4] = {static_cast<uint32_t>(m_bank), m_type != 1,
-                                               static_cast<uint32_t>(m_packetSize), 0,
+                                               static_cast<uint32_t>(m_bufferSize), 0,
                                                static_cast<uint32_t>(streamBuffer)};
     std::strcpy(reinterpret_cast<char*>(&aParams[5]), aPath);
     audDriver_Send(kAudCommandSystem, kAudSystemLoadBank, aParams,

@@ -545,13 +545,20 @@ void ResetLastCharacterAnimation() {
 /** LoadCutSceneAnimation @ 0x823464D0 | size: 0x434 */
 bool LoadCutSceneAnimation(const char* fileName) {
     XmlTree* const tree = new XmlTree;
-    tree->AddNodeType<gdCSCamAnimNames>("gdCSCamAnimNames");                // creates at 0x8240E1A8
-    tree->AddNodeType<gdCSCamAnimShotNameSeq>("gdCSCamAnimShotNameSeq");    // 0x8240DF20
-    tree->AddNodeType<gdCSCamAnimShotName>("gdCSCamAnimShotName");          // 0x8240DC18
-    tree->AddNodeType<gdCSCharAnimNames>("gdCSCharAnimNames");              // 0x8240D188
-    tree->AddNodeType<gdCSCharAnimData>("gdCSCharAnimData");                // 0x8240C9E8
-    tree->AddNodeType<gdCSCharCamShotNameSeq>("gdCSCharCamShotNameSeq");    // 0x8240C758
-    tree->AddNodeType<gdCSCharCamShotName>("gdCSCharCamShotName");          // 0x8240C478
+    const gdCSCamAnimNames camAnimNames;
+    tree->AddNodeType(camAnimNames);  // creates at 0x8240E1A8
+    const gdCSCamAnimShotNameSeq camAnimShotNameSeq;
+    tree->AddNodeType(camAnimShotNameSeq);  // 0x8240DF20
+    const gdCSCamAnimShotName camAnimShotName;
+    tree->AddNodeType(camAnimShotName);  // 0x8240DC18
+    const gdCSCharAnimNames charAnimNames;
+    tree->AddNodeType(charAnimNames);  // 0x8240D188
+    const gdCSCharAnimData charAnimData;
+    tree->AddNodeType(charAnimData);  // 0x8240C9E8
+    const gdCSCharCamShotNameSeq charCamShotNameSeq;
+    tree->AddNodeType(charCamShotNameSeq);  // 0x8240C758
+    const gdCSCharCamShotName charCamShotName;
+    tree->AddNodeType(charCamShotName);  // 0x8240C478
 
     // As in the original, the tree is lost when the file is missing.
     if (!tree->Load(fileName, 1, 1)) {

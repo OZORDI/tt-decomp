@@ -178,7 +178,7 @@ struct phBound : phBoundBase {
     phVec4   m_worldCentroid;        // +0x40
     phVec4   m_cgOffset;             // +0x50  center of gravity
     uint16_t m_refCount;             // +0x60
-    uint16_t m_unk62[7];             // +0x62  zeroed by the constructor
+    uint16_t m_pad62[7];             // +0x62  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBound, m_updatesWorldSpace, 0x07);
 PH_CHECK_OFFSET32(phBound, m_boxMax, 0x10);
@@ -224,7 +224,7 @@ struct phBoundSphere : phBound {
 
     phVec4   m_radius;      // +0x70  in each component
     uint32_t m_materialId;  // +0x80
-    uint32_t m_unk84[3];    // +0x84  zeroed by the constructor
+    uint32_t m_pad84[3];    // +0x84  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBoundSphere, m_materialId, 0x80);
 static_assert(sizeof(void*) != 4 || sizeof(phBoundSphere) == 0x90, "phBoundSphere");
@@ -295,7 +295,7 @@ struct phBoundCapsule : phBound {
     phVec4   m_worldEndB;   // +0xA0  cap center at local -y
     phVec4   m_worldAxis;   // +0xB0  unit vector from A to B
     uint32_t m_materialId;  // +0xC0
-    uint32_t m_unkC4[3];    // +0xC4  zeroed by the constructor
+    uint32_t m_padC4[3];    // +0xC4  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBoundCapsule, m_worldAxis, 0xB0);
 PH_CHECK_OFFSET32(phBoundCapsule, m_materialId, 0xC0);
@@ -360,7 +360,7 @@ struct phBoundTaperedCapsule : phBound {
     phVec4   m_worldEndB;    // +0xD0
     phVec4   m_worldAxis;    // +0xE0  unit vector from A to B
     uint32_t m_materialId;   // +0xF0
-    uint32_t m_unkF4[3];     // +0xF4
+    uint32_t m_padF4[3];     // +0xF4
 };
 PH_CHECK_OFFSET32(phBoundTaperedCapsule, m_worldEndA, 0xC0);
 PH_CHECK_OFFSET32(phBoundTaperedCapsule, m_materialId, 0xF0);
@@ -425,14 +425,14 @@ struct phBoundPolyhedron : phBound {
     uint32_t m_pPolygons;           // +0x78  phPolygonLayout[]
     uint32_t m_pWorldPolygons;      // +0x7C  phPolygonLayout[], may be null
     bool     m_isCulled;            // +0x80  tests use only the listed polygons; true for an octree or quadtree
-    uint8_t  m_unk81[3];            // +0x81  not written by the constructors
+    uint8_t  m_pad81[3];            // +0x81  not written by the constructors
     uint32_t m_listedPolygonCount;  // +0x84
     uint32_t m_pListedPolygons;     // +0x88  uint16_t[]
     uint32_t m_listedVertexCount;   // +0x8C  corners of the listed polygons
     uint32_t m_pListedVertices;     // +0x90  uint16_t[]
     uint32_t m_vertexCount;         // +0x94
     uint32_t m_polygonCount;        // +0x98
-    uint8_t  m_unk9C[4];            // +0x9C  not written by the constructors
+    uint8_t  m_pad9C[4];            // +0x9C  not written by the constructors
 };
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_listedPolygonCount, 0x84);
 PH_CHECK_OFFSET32(phBoundPolyhedron, m_vertexCount, 0x94);
@@ -473,7 +473,7 @@ struct phBoundBox : phBoundPolyhedron {
     phVec4   m_corners[8];          // +0xB0
     phPolygonLayout m_polygons[6];  // +0x130
     uint32_t m_materialId;          // +0x1F0
-    uint32_t m_unk1F4[3];           // +0x1F4  zeroed by the constructor
+    uint32_t m_pad1F4[3];           // +0x1F4  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBoundBox, m_size, 0xA0);
 PH_CHECK_OFFSET32(phBoundBox, m_materialId, 0x1F0);
@@ -528,7 +528,7 @@ struct phBoundGeometry : phBoundPolyhedron {
     uint32_t m_pMaterials;       // +0xA0  uint32_t[], ids
     uint32_t m_currentMaterial;  // +0xA4  for a part index that is not a polygon
     uint8_t  m_materialCount;    // +0xA8
-    uint8_t  m_unkA9[7];         // +0xA9  zeroed by the constructor
+    uint8_t  m_padA9[7];         // +0xA9  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBoundGeometry, m_pMaterials, 0xA0);
 PH_CHECK_OFFSET32(phBoundGeometry, m_materialCount, 0xA8);
@@ -546,7 +546,7 @@ struct phBoundGeomCullable : phBoundGeometry {
     bool CanBecomeActive() const override { return false; }                                         // [26] shared
 
     uint32_t m_pTree;     // +0xB0  phPolytree
-    uint32_t m_unkB4[3];  // +0xB4  zeroed by the constructor of the octree only
+    uint32_t m_padB4[3];  // +0xB4  zeroed by the constructor of the octree only
 };
 PH_CHECK_OFFSET32(phBoundGeomCullable, m_pTree, 0xB0);
 static_assert(sizeof(void*) != 4 || sizeof(phBoundGeomCullable) == 0xC0, "phBoundGeomCullable");
@@ -691,7 +691,7 @@ struct phBoundOTGrid : phBound {
     int32_t  m_cellCountZ;    // +0x8C
     uint32_t m_pCells;        // +0x90  phBoundOctree[], index = z * m_cellCountX + x
     int32_t  m_unk94;         // +0x94  -1 at first
-    uint32_t m_unk98[2];      // +0x98  zeroed by the constructor
+    uint32_t m_pad98[2];      // +0x98  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBoundOTGrid, m_pCells, 0x90);
 static_assert(sizeof(void*) != 4 || sizeof(phBoundOTGrid) == 0xA0, "phBoundOTGrid");
@@ -895,7 +895,7 @@ struct phBoundComposite : phBound {
     uint32_t m_pLastChildMatrices;  // +0x7C  phMat44[] at the start of the step; may be the same array
     uint16_t m_maxChildren;         // +0x80
     uint16_t m_childCount;          // +0x82
-    uint32_t m_unk84[3];            // +0x84  zeroed by the constructor
+    uint32_t m_pad84[3];            // +0x84  zeroed by the constructor
 };
 PH_CHECK_OFFSET32(phBoundComposite, m_childCount, 0x82);
 static_assert(sizeof(void*) != 4 || sizeof(phBoundComposite) == 0x90, "phBoundComposite");
