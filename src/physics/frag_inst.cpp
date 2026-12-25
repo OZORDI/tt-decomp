@@ -151,7 +151,7 @@ bool fragInst::Add(bool checkMap) {
         AddToLevel();
     }
     if (m_pTypeStub != 0) {
-        phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances.InsertAfterLast(this);
+        phGuestPtr<fragTypeStub>(m_pTypeStub)->m_instances.InsertAfterLast(this);
     }
     return true;
 }
@@ -208,7 +208,7 @@ void fragInst::Remove() {
     m_pArchetype = 0;
 
     if (m_pTypeStub != 0) {
-        fragList<fragInst>& list = phGuestPtr<fragTypeStubLayout>(m_pTypeStub)->m_instances;
+        fragList<fragInst>& list = phGuestPtr<fragTypeStub>(m_pTypeStub)->m_instances;
         if (m_links.m_pPrevious != 0 || m_links.m_pNext != 0 || list.m_pLast == AddressOf(this)) {
             list.Remove(this);
         }

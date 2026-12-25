@@ -49,7 +49,7 @@ inline const fragTuning* Tuning() {
 
 inline const fragTypeLayout* GetType(const fragInst* inst) {
     const uint32_t type =
-        inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStubLayout>(inst->m_pTypeStub)->m_pType : inst->m_pType;
+        inst->m_pTypeStub != 0 ? phGuestPtr<const fragTypeStub>(inst->m_pTypeStub)->m_pType : inst->m_pType;
     return phGuestPtr<const fragTypeLayout>(type);
 }
 

@@ -143,8 +143,8 @@ private:
 PH_CHECK_OFFSET32(fragInst, m_viewCenter, 0x70);
 TT_ASSERT_SIZE(fragInst, 0xD0);
 
-/** rage::fragTypeStub, which stands for a type that may not be loaded; only what is used here. */
-struct fragTypeStubLayout {
+/** Stands for a type that may not be loaded; only what is used here. */
+struct fragTypeStub {
     uint8_t  m_skippedBeforeType[0x18];              // +0x00  not described here
     uint32_t m_pType;                    // +0x18  fragType
     uint8_t  m_skippedBeforeInstances[0x20];              // +0x1C  not described here

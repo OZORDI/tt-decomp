@@ -213,8 +213,8 @@ bool fragBone_GetTurnAxes(const fragBoneLayout* bone, bool* x, bool* y, bool* z)
 
 /** @ 0x8211C508 | size: 0x94 */
 void fragType_WasLoaded(fragTypeLayout* type, void* holder) {
-    const fragTypeStubLayout* typeStub =
-        static_cast<const fragTypeStubLayout*>(rage_DynamicCast(holder, 0, g_pgAssetBaseTypeDescriptor, g_fragTypeStubTypeDescriptor, 0));
+    const fragTypeStub* typeStub =
+        static_cast<const fragTypeStub*>(rage_DynamicCast(holder, 0, g_pgAssetBaseTypeDescriptor, g_fragTypeStubTypeDescriptor, 0));
     phArchetypeDamp* archetype = phGuestPtr<phArchetypeDamp>(type->m_pArchetype);
     archetype->m_typeFlags = Manager()->m_typeFlags;
     archetype->m_includeFlags = Manager()->m_includeFlags;
