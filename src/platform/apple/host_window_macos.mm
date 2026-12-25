@@ -10,6 +10,8 @@
 #if TT_PLATFORM_MACOS
 
 #include "platform/apple/app_window.hpp"
+#include "platform/apple/graphics_settings.hpp"
+#include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_window.hpp"
@@ -47,6 +49,25 @@ void UpdateSize() {
     }
 }
 
+/** The screen can become another one when the window moves. */
+void UpdateScreen() {
+    const BOOL waits = graphics::Get(graphics::kVSync) != 0;
+    if (s_window.m_layer.displaySyncEnabled != waits) {
+        s_window.m_layer.displaySyncEnabled = waits;
+    }
+    NSScreen* const screen = appWindow_Get().screen;
+    metal::effects::SetRefreshRate(screen != nil ? static_cast<int>(screen.maximumFramesPerSecond) : 0);
+}
+
+/** For checks, the variable TT_WINDOW_SIZE sets another size: "1600x686". */
+void GetFirstSize(int& width, int& height) {
+    width = kWidth;
+    height = kHeight;
+    if (const char* const pSize = std::getenv("TT_WINDOW_SIZE")) {
+        std::sscanf(pSize, "%dx%d", &width, &height);
+    }
+}
+
 void Close() {
     metal::SetLayer(nil);
     s_window.m_layer = nil;
@@ -71,9 +92,12 @@ void Open() {
         std::fprintf(stderr, "[metal] this system has no device for Metal\n");
         return;
     }
+    int width;
+    int height;
+    GetFirstSize(width, height);
     if (SDL_Init(SDL_INIT_VIDEO) == 0) {
         s_window.m_pWindow = SDL_CreateWindow("Rockstar Games presents Table Tennis", SDL_WINDOWPOS_CENTERED,
-                                              SDL_WINDOWPOS_CENTERED, kWidth, kHeight,
+                                              SDL_WINDOWPOS_CENTERED, width, height,
                                               SDL_WINDOW_METAL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE |
                                                   SDL_WINDOW_ALLOW_HIGHDPI);
     }
@@ -125,6 +149,7 @@ void hostWindow_Update() {
                 UpdateSize();
             }
         }
+        UpdateScreen();
     }
 }
 

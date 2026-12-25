@@ -134,7 +134,7 @@ public:
     int32_t m_timesPlayed = 0;                  // +0x14  not counted in an endless loop
 
 private:
-    /** False once all rounds are over, and always for a loop of 0 rounds. */
+    /** False once all rounds are over. A negative number of rounds never ends. */
     bool IsPlaying() const { return m_pData->m_numTimes < 0 || m_timesPlayed < m_pData->m_numTimes; }
 };
 

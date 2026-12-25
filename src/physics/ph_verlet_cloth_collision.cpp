@@ -355,7 +355,7 @@ void phVerletCloth::CollideWithTaperedCapsule(const phBoundTaperedCapsule* bound
         }
         const phVec4 distance = phLengthsFromSquare(contact.m_distanceSq);
         const phVec4 normal = rage::AddScaled(contact.m_difference, bound->m_worldAxis, distance * contact.m_sine);
-        const phVec4 depth = Max0(phSplat(contact.m_radius) - phRoundedScale(distance, contact.m_cosine) - *slack);
+        const phVec4 depth = Max0(phSplat(contact.m_radius) - distance * contact.m_cosine - *slack);
         PushVertex(&positions[contact.m_vertex], hasFriction, normal * phEstimateReciprocalRoot(phDot3(normal, normal)), depth,
                    lastPositions[contact.m_vertex]);
     }
