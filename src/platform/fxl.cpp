@@ -12,6 +12,7 @@
  *   2. Text placeholder effects ("TT-HOST-PLACEHOLDER-EFFECT") used by build/host_game.
  */
 
+#include <algorithm>
 #include <cstring>
 #include <cstdio>
 #include <memory>
@@ -22,6 +23,8 @@
 #include "graphics/fxl_effect.hpp"
 #include "platform/host_log.h"
 #include "platform/host_renderer.hpp"
+
+extern "C" uint32_t g_isPoolStateShared;    // @ 0x825B1F70  see FXLEffect_BeginPass
 
 namespace {
 
@@ -252,9 +255,16 @@ struct HostEffectPool : FXLEffectPool {
     ParameterTable m_table;
     const char**   m_ppEntryNames;
     uint32_t       m_refCount;
+    uint32_t       m_publishedCount;    // numeric parameters that are in the pool already
 
-    /** After the table has grown. */
+    /**
+     * After the table has grown. The new parameters count as changed, because the shaders do not have their first values yet;
+     * the ambient light, for example, is never set before the first level. See 0x82440D50 of the original.
+     */
     void Publish() {
+        for (; m_publishedCount < m_table.m_numericCount; ++m_publishedCount) {
+            FXLEffect::SetDirty(m_dirtyBits, m_publishedCount);
+        }
         m_pParameters = m_table.m_entries.data();
         m_pConstants = m_table.m_constants.data();
         m_parameterCount = static_cast<uint32_t>(m_table.m_names.size());
@@ -729,6 +739,31 @@ int32_t CreateFromText(void* pDevice, const std::string& source, HostEffectPool*
     return kSuccess;
 }
 
+/**
+ * Notes which registers belong to the pool and which to the effects' own parameters (0x82441D08). If one is used for both,
+ * the values of the pool do not stay in their registers from shader to shader, and FXLEffect_BeginPass has to send
+ * them again with each new one. This is never taken back.
+ */
+void FindSharedRegisters(const HostEffect& effect) {
+    constexpr uint32_t kKinds = 3, kStages = 2, kRegisters = 256;
+    enum : uint8_t { kOwn = 1, kPooled = 2 };
+    static uint8_t s_users[kKinds][kStages][kRegisters];
+    for (const auto& pTechnique : effect.m_techniques) {
+        for (const auto& pPass : pTechnique->m_passes) {
+            for (const Upload& upload : pPass->m_uploads) {
+                uint8_t* const pUsers = s_users[upload.m_kind][upload.m_isPixel ? 1 : 0];
+                const uint32_t end = std::min<uint32_t>(upload.m_register + std::max<uint32_t>(upload.m_count, 1), kRegisters);
+                for (uint32_t i = upload.m_register; i < end; ++i) {
+                    pUsers[i] |= upload.m_isPooled ? kPooled : kOwn;
+                    if (pUsers[i] == (kOwn | kPooled)) {
+                        g_isPoolStateShared = 0;
+                    }
+                }
+            }
+        }
+    }
+}
+
 int32_t CreateFromBinary(void* pDevice, const uint8_t* pData, size_t totalBytes, HostEffectPool* pPool,
                          FXLEffect** ppEffect) {
     std::unique_ptr<HostEffect> pEffect(new HostEffect());
@@ -744,6 +779,7 @@ int32_t CreateFromBinary(void* pDevice, const uint8_t* pData, size_t totalBytes,
         return kInvalidData;
     }
     Publish(pEffect.get());
+    FindSharedRegisters(*pEffect);
     ++pPool->m_refCount;
     *ppEffect = pEffect.release();
     return kSuccess;
@@ -759,6 +795,10 @@ int32_t FXLCreateEffectPool(FXLEffectPool** ppPool) {
     std::memset(pPool->m_usedBits, 0xFF, sizeof(pPool->m_usedBits));
     pPool->m_refCount = 1;
     pPool->Publish();
+    static uint32_t s_poolCount = 0;    // @ 0x825E7848
+    if (++s_poolCount > 1) {
+        g_isPoolStateShared = 0;
+    }
     *ppPool = pPool;
     return kSuccess;
 }
