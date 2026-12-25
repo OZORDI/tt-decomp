@@ -52,8 +52,9 @@ inline int EventPlayer(int playerIndex) {
     return playerIndex != 0 ? kEventPlayer1 : kEventPlayer0;
 }
 
-void PostEvent(int eventId, int targets);                 // 0x8225E6E0 without arguments
-void PostEvent(int eventId, int targets, int32_t argument);   // with one argument
+// All inlined in the original: calls of PostGameMessage, with a float of PostGameMessagef.
+void PostEvent(int eventId, int targets);
+void PostEvent(int eventId, int targets, int32_t argument);
 void PostEvent(int eventId, int targets, float argument);
 void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments);
 

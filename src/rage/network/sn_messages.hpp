@@ -44,7 +44,7 @@ public:
 
 /** What the host tells a guest about the session, size 0x130 */
 struct snConfigReply {
-    bool Read(netBitBuffer& message);   // inlined in the original
+    bool Read(datBitBuffer& message);   // inlined in the original
 
     uint64_t m_requestId = 0;           // +0x000  from the request
     uint64_t m_nonce = 0;               // +0x008  that of the session
@@ -54,7 +54,7 @@ struct snConfigReply {
 
 /** A guest asks the host to let a gamer join, size 0xB8. Constructor @ 0x823DD3C8 */
 struct snJoinRequest {
-    bool Read(netBitBuffer& message);   // inlined in the original
+    bool Read(datBitBuffer& message);   // inlined in the original
 
     snJoinInfo m_info;                  // +0x00
     bool m_includesPrivate = false;     // +0xB0
@@ -62,15 +62,15 @@ struct snJoinRequest {
 
 /** A gamer that leaves, size 0x20 */
 struct snLeaveInfo {
-    bool Write(netBitBuffer& message) const;   // inlined in the original
-    bool Read(netBitBuffer& message);          // @ 0x823DD4A0
+    bool Write(datBitBuffer& message) const;   // inlined in the original
+    bool Read(datBitBuffer& message);          // @ 0x823DD4A0
 
     netGamerId m_gamerId;               // +0x00
     uint64_t m_nonce = 0;               // +0x18  that of the session
 };
 
 struct snLeaveReply {
-    bool Read(netBitBuffer& message);   // inlined in the original
+    bool Read(datBitBuffer& message);   // inlined in the original
 
     snLeaveInfo m_info;                 // +0x00
     bool m_isAccepted = false;          // +0x20
@@ -78,7 +78,7 @@ struct snLeaveReply {
 
 /** The host has changed the flags of the session, size 0x78 */
 struct snPresenceChange {
-    bool Read(netBitBuffer& message);   // inlined in the original
+    bool Read(datBitBuffer& message);   // inlined in the original
 
     uint64_t m_nonce;                   // +0x00  that of the session
     uint32_t m_flags;                   // +0x08
@@ -94,7 +94,7 @@ struct snPresenceReply {
 
 /** What a guest needs to follow the session to its new host, size 0x70 */
 struct snMigration {
-    bool Read(netBitBuffer& message);   // inlined in the original
+    bool Read(datBitBuffer& message);   // inlined in the original
 
     uint64_t m_nonce;                   // +0x00  that of the session
     uint64_t m_arbitrationNonce = 0;    // +0x08
@@ -103,7 +103,7 @@ struct snMigration {
 
 /** Who is there? Sent to all consoles in the local network. Size 0x70 */
 struct snSyslinkRequest {
-    void Read(netBitBuffer& message);   // inlined in the original
+    void Read(datBitBuffer& message);   // inlined in the original
 
     uint64_t m_nonce;                   // +0x00  of this search
     snGamerData m_data;                 // +0x08  from the game
@@ -111,9 +111,9 @@ struct snSyslinkRequest {
 
 /** The answer of a host, size 0x1F0 */
 struct snSyslinkReply {
-    void Read(netBitBuffer& message);   // inlined in the original
-    bool AppendDetail(netBitBuffer& message, const rlSessionDetail& detail) const;   // @ 0x823EDE60
-    bool ReadDetail(netBitBuffer& message, rlSessionDetail& detail) const;           // @ 0x823EDF98
+    void Read(datBitBuffer& message);   // inlined in the original
+    bool AppendDetail(datBitBuffer& message, const rlSessionDetail& detail) const;   // @ 0x823EDE60
+    bool ReadDetail(datBitBuffer& message, rlSessionDetail& detail) const;           // @ 0x823EDF98
 
     uint64_t m_nonce;                   // +0x000  from the request
     rlSessionDetail m_detail;           // +0x008

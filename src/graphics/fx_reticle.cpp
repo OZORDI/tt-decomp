@@ -211,19 +211,19 @@ void fxReticle::LoadTuning() {
 
     fiAssetManager_PushFolder(&g_assetManager, "$/fx");
     if (fiStream* const stream = open("ideal_reticle")) {
-        rage::fiAsciiTokenizer tokenizer;
+        rage::fiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "ideal_reticle", stream);
         m_ideal.Load(&tokenizer);
         fiStream_Close(stream);
     }
     if (fiStream* const stream = open("actual_reticle")) {
-        rage::fiAsciiTokenizer tokenizer;
+        rage::fiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "actual_reticle", stream);
         m_actual.Load(&tokenizer);
         fiStream_Close(stream);
     }
     if (fiStream* const stream = open("reticle")) {
-        rage::fiAsciiTokenizer tokenizer;
+        rage::fiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "reticle", stream);
         m_target.Load("Target", &tokenizer);
         m_base.Load("Base", &tokenizer);

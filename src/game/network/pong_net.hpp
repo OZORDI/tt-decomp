@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/network/pong_net_client.hpp"
+#include "rage/data/dat_base.hpp"
 
 class NetTuningData;
 
@@ -28,10 +29,10 @@ enum ClockIndex : int {
  *
  * Updates the session manager while the game loads, when nothing else does.
  */
-class NetLoadingThread {
+class NetLoadingThread : public rage::datBase {
 public:
     NetLoadingThread();                      // part of 0x823908C0
-    virtual ~NetLoadingThread();             // [0] @ 0x823D1338, body @ 0x823D1388
+    ~NetLoadingThread() override;            // [0] @ 0x823D1338, body @ 0x823D1388
 
     /** True while this thread and not the game loop updates the network. */
     bool IsActive() const;                   // inlined in the original
@@ -54,7 +55,7 @@ private:
 };
 
 /** PongNet — vtable @ 0x8206BFC4. The game has one, g_pPongNet @ 0x8271A328. */
-class PongNet {
+class PongNet : public rage::datBase {
 public:
     static constexpr int kClientCount = 2;
     static constexpr int kClockCount = 2;
@@ -69,7 +70,7 @@ public:
     static PongNet* Get() { return static_cast<PongNet*>(g_pPongNet); }
 
     PongNet();                               // @ 0x823908C0
-    virtual ~PongNet();                      // [0] @ 0x82390B00, body @ 0x82390B50
+    ~PongNet() override;                     // [0] @ 0x82390B00, body @ 0x82390B50
     virtual void Init();                     // [1] @ 0x82390C28
     virtual void Shutdown();                 // [2] @ 0x82390EE0
 

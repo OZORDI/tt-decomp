@@ -99,7 +99,7 @@ public:
     /** Prepares everything that the kind of shot decides. @ 0x82172580 */
     void SetShot(const camShot* pShot);
     /** Tells the machine where a camera is. @ 0x821722F8 */
-    void SetMatrix(const rage::cmMatrix34* pMatrix);
+    void SetMatrix(const rage::Matrix34* pMatrix);
 
     /**
      * Chooses the changes to the tunables.
@@ -117,7 +117,7 @@ public:
     /** Finds out which of the players and the ball an animated camera has in its first picture. @ 0x82170430 */
     void CheckViewOfAnimation(const gdCamData* pCamera);
     /** The same for a given view. The angle is in radians. @ 0x8216FAF0 */
-    void CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix);
+    void CheckView(float fieldOfView, float aspectRatio, const rage::Matrix34& matrix);
 
     /** Mixes the positions of the players, their paddles and the ball. @ 0x82170640 */
     void UpdateCentroids();
@@ -126,7 +126,7 @@ public:
      * Moves an animated camera from the middle of the table to what the animation is relative to, and turns it
      * to what it tracks. @ 0x8216FDA0
      */
-    void PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const;
+    void PlaceAnimatedCamera(rage::Matrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const;
 
     bool                m_isCameraPosZ = true;            // +0xC0  copied to ActiveCamera at each new shot
     bool                m_isMainCameraPosZ = true;        // +0xC1
@@ -180,7 +180,7 @@ public:
 
 private:
     /** Whether a point is in the picture of a camera. @ 0x821723D8 */
-    bool IsInView(const rage::cmMatrix34& matrix, const rage::cmVec4& point, float fieldOfView,
+    bool IsInView(const rage::Matrix34& matrix, const rage::cmVec4& point, float fieldOfView,
                   float aspectRatio) const;
     /** Loads the files with changes to the tunables. @ 0x8216F0D8 */
     void LoadTuning();

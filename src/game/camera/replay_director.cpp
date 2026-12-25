@@ -205,7 +205,7 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 
         case msgPlyr::kSwingAnimSwing:
             if (isEverythingRecorded) {
-                RecordSwing(message.GetPlayerID());
+                RecordSwing(message);
             }
             break;
 
@@ -293,14 +293,15 @@ void pongCSReplayDirector::RecordEvent(const pongMessage& message) {
 }
 
 /** A player begins to swing. The event tells what is special about it. */
-void pongCSReplayDirector::RecordSwing(int32_t playerId) {
-    const int32_t player = GetSideOfPlayer(playerId);
-    const pongBallHitData& hit = g_playerShots[playerId].m_hit;
-    pcrSwingSolver* const pSwing = GetPlayer(playerId)->m_creature->m_blender->m_selectedSolver;
+void pongCSReplayDirector::RecordSwing(const pongMessage& message) {
+    pcrSwingSolver* const pSwing = GetPlayer(message.GetPlayerID())->m_creature->m_blender->m_selectedSolver;
+    const pongBallHitData& hit = g_playerShots[message.GetPlayerID()].m_hit;
     if (!pSwing || !SwingPlan_CanHitBall(&pSwing->m_plan)) {
+        const int32_t player = GetSideOfSender(message);
         AddEvent()->SetMiss(player);
     }
     if (hit.m_swingType == kPartialFocusSwing || hit.m_swingType == kSoftSwing) {
+        const int32_t player = GetSideOfSender(message);
         AddEvent()->SetFocusShot(player);
     }
     const int32_t stroke = GetStroke(hit.m_hitZone);
@@ -308,21 +309,29 @@ void pongCSReplayDirector::RecordSwing(int32_t playerId) {
         case HIT_ZONE_FH_LUNGE:
         case HIT_ZONE_FH_LUNGE_FAR:
         case HIT_ZONE_BH_LUNGE:
-        case HIT_ZONE_BH_LUNGE_FAR:
+        case HIT_ZONE_BH_LUNGE_FAR: {
+            const int32_t player = GetSideOfSender(message);
             AddEvent()->SetLunge(player, stroke);
             break;
+        }
         case HIT_ZONE_FH_JIT:
-        case HIT_ZONE_BH_JIT:
+        case HIT_ZONE_BH_JIT: {
+            const int32_t player = GetSideOfSender(message);
             AddEvent()->SetJustInTime(player, stroke);
             break;
+        }
         case HIT_ZONE_FH_OTT:
-        case HIT_ZONE_BH_OTT:
+        case HIT_ZONE_BH_OTT: {
+            const int32_t player = GetSideOfSender(message);
             AddEvent()->SetOverTheTable(player, stroke);
             break;
+        }
         case HIT_ZONE_FH_SLAM:
-        case HIT_ZONE_BH_SLAM:
+        case HIT_ZONE_BH_SLAM: {
+            const int32_t player = GetSideOfSender(message);
             AddEvent()->SetSlam(player, stroke);
             break;
+        }
     }
 }
 

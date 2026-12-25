@@ -23,6 +23,7 @@ public:
 
     phDemoWorld* m_pWorld = nullptr;    // +0x04
     uint32_t m_reserved = 0;            // +0x08  purpose unknown; only cleared
+    uint32_t m_unread;                  // +0x0C  purpose unknown; the original allocates it and never sets it
 };
 
 /** [vtables @ 0x82071AEC and 0x82071B50 (+0x14)], 0x38 bytes */

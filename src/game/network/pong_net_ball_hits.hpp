@@ -11,6 +11,7 @@
 
 #include "game/network/pong_net_message_data.hpp"
 #include "game/network/pong_net_message_pool.hpp"
+#include "rage/data/dat_base.hpp"
 
 struct pongMessage;
 
@@ -98,10 +99,10 @@ private:
 };
 
 /** NetBallHitManager — vtable @ 0x82070DDC */
-class NetBallHitManager {
+class NetBallHitManager : public rage::datBase {
 public:
     NetBallHitManager();                         // @ 0x823CF5C8
-    virtual ~NetBallHitManager();                // [0] @ 0x823CF788
+    ~NetBallHitManager() override;               // [0] @ 0x823CF788
 
     void Reset();                                // @ 0x823CF810
     /** Handles an event of the game. True if it is one of those this class uses. @ 0x823CF878 */

@@ -66,6 +66,7 @@ set(SOURCES
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
     src/platform/audio.cpp
+    src/platform/button_script.cpp
     src/platform/system.c
 
     # CRT layer
@@ -124,7 +125,6 @@ set(SOURCES
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
     src/rage/audio/aud_voice.cpp
-    src/rage/core/fsm_machine.cpp
     src/rage/core/archives.cpp
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp

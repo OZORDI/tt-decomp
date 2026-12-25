@@ -50,6 +50,10 @@ void hostRenderer_Present(D3DResource* /*pFrontBuffer*/) {
     HOST_NOT_IMPLEMENTED("the picture");
 }
 
+uint32_t hostRenderer_GetPictureNumber() {
+    return 0;
+}
+
 void hostRenderer_ForgetTexture(const D3DResource* /*pTexture*/) {}
 
 uint32_t hostRenderer_GetCurrentFence() {

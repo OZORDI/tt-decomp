@@ -41,7 +41,7 @@ void snSessionFinder::Update(int time) {
 // ── commands ────────────────────────────────────────────────────────────────
 
 /** snSessionFinder::FindSyslink @ 0x823EF010 | size: 0xF0. The arguments are constants in the original. */
-bool snSessionFinder::FindSyslink(int interval, int attempts, const netBitBuffer* data) {
+bool snSessionFinder::FindSyslink(int interval, int attempts, const datBitBuffer* data) {
     if (m_isSearching) {
         rage_DebugLog("Attempt to start a syslink query while another query is pending");
         return false;
@@ -87,7 +87,7 @@ void snSessionFinder::StopAnswering() {
 // ── results ─────────────────────────────────────────────────────────────────
 
 /** snSessionFinder::OnMessage @ 0x823EF298 | size: 0x1A0, called by 0x823EF990 */
-uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, netBitBuffer& message) {
+uint32_t snSessionFinder::OnMessage(const netAddress&, int connection, datBitBuffer& message) {
     if (connection >= 0 || !message.IsHeaderBroadcast() || !IsMessage(message, g_snNetMsgSyslinkRequestType)) {
         return kMessageIgnored;
     }
@@ -245,7 +245,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
 
 /** slfBroadcasting::OnMessage @ 0x823EF620 | size: 0x230, called by 0x823EF988 */
 uint32_t snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnMessage(
-    const netAddress&, int connection, netBitBuffer& message) {
+    const netAddress&, int connection, datBitBuffer& message) {
     if (connection >= 0 || !message.IsHeaderBroadcast() || !IsMessage(message, g_snNetMsgSyslinkReplyType)) {
         return kMessageIgnored;
     }

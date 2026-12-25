@@ -350,7 +350,7 @@ void pongLoadingState::onEnterState(int previousState) {
         break;
     default:
         rage_DebugLog("entered loading state from invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, previousState), previousState);
+                      m_pMachine->GetStateName(previousState), previousState);
         break;
     }
 }
@@ -375,7 +375,7 @@ void pongLoadingState::onExitState(int nextState) {
         break;
     default:
         rage_DebugLog("exiting loading state to invalid state %s (%d)",
-                      fsmMachine_GetStateName(m_pMachine, nextState), nextState);
+                      m_pMachine->GetStateName(nextState), nextState);
         break;
     }
 }
@@ -398,7 +398,7 @@ void pongLoadingState::StartGame() {
     if (g_pShell->m_currentState != GAME_STATE_LOADING) {
         return;
     }
-    fsmMachine_SetNextState(m_pMachine, GAME_STATE_GAME);
+    m_pMachine->SetNextState(GAME_STATE_GAME);
     if (!g_pScreenTransitions->IsRunning()) {
         g_pScreenTransitions->Start(pongScrnTransitionMgr::TRANSITION_FREEZE_AND_CROSS_FADE, true);
     }

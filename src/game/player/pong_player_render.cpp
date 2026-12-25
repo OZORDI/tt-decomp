@@ -15,6 +15,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_level_view.hpp"
 #include "game/pong_shadow_map.hpp"
+#include "graphics/color.hpp"
 #include "graphics/fx_ball_trail.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "graphics/grc_draw.hpp"
@@ -37,16 +38,6 @@ namespace {
 
 pongDrawable* GetDrawable(const pongCreature* creature) {
     return creature->m_type->m_drawable;
-}
-
-uint8_t ToByte(float value) {
-    const float limited = value < 0.0f ? 0.0f : value > 1.0f ? 1.0f : value;
-    return static_cast<uint8_t>(static_cast<int32_t>(limited * 255.0f));    // @ 0x82079BE0
-}
-
-uint32_t PackColor(const FXLConstant& color) {
-    // The original calls 0x8223F758, which is in ui/hud_front_end_lists.cpp.
-    return 0xFF000000u | ToByte(color.f[0]) << 16 | ToByte(color.f[1]) << 8 | ToByte(color.f[2]);
 }
 
 }  // namespace
@@ -98,7 +89,7 @@ void pongPlayer::Draw(bool isFrontEnd) {
         }
     }
     if (m_pReticle != nullptr) {
-        m_pReticle->SaveDrawData();
+        m_pReticle->Draw();
     }
 }
 
@@ -109,14 +100,15 @@ static void pongPlayer_DrawLights(const pongPlayer*, const grcLightGroup& lights
     grcState_SetTexture(0, 0, g_pNoneTexture);
     grcState_FlushIfNeeded();
     for (int i = 0; i < kLightCount; ++i) {
-        alignas(16) rage::cmMatrix34 matrix = {};
+        alignas(16) rage::Matrix34 matrix = {};
         matrix.m_aRows[0].x = 1.0f;
         matrix.m_aRows[1].y = 1.0f;
         matrix.m_aRows[2].z = 1.0f;
         const FXLConstant& position = lights.m_lights[i].m_position;
         matrix.m_aRows[3] = {position.f[0], position.f[1], position.f[2], position.f[3]};
         const rage::cmVec4 size = {0.25f, 0.25f, 0.25f, 0.0f};
-        grcDrawBox(size, matrix, PackColor(lights.m_lights[i].m_color));
+        uint32_t packedColor;
+        grcDrawBox(size, matrix, *util_PackColorRGB(&packedColor, lights.m_lights[i].m_color.f));
     }
     grcSetLighting(2);
 }

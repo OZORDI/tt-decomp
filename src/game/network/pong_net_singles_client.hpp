@@ -48,7 +48,7 @@ public:
     void Reset() override;                                     // [3] @ 0x82392270
     uint32_t GetEventGroups() const override { return 0x97; }  // [4] @ 0x82392310
     bool OnEvent(const pongMessage& event) override;         // [5] @ 0x82392318
-    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x82394268
+    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x82394268
     void QueryLoadingState() override;                         // [9] @ 0x823941D0, the next Update sends the query
     bool Start(gmLogic* logic, int state) override;       // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
@@ -145,27 +145,27 @@ private:
 
     // Messages. A result is a player index or kNoPlayer.
     template <class Message>
-    void UseAndRelay(rage::netBitBuffer& buffer, int flags);
+    void UseAndRelay(rage::datBitBuffer& buffer, int flags);
     template <class Message>
-    void RelayAndUseMovement(rage::netBitBuffer& buffer);
-    int  OnHitData(rage::netBitBuffer& buffer);                // @ 0x82395590
-    void HandleBallHitMessage(rage::netBitBuffer& buffer);     // @ 0x82395750
-    int  OnSwingStarted(rage::netBitBuffer& buffer);           // @ 0x82395918
-    void OnSpectatorConnectRequest(const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer);   // @ 0x82395B40
+    void RelayAndUseMovement(rage::datBitBuffer& buffer);
+    int  OnHitData(rage::datBitBuffer& buffer);                // @ 0x82395590
+    void HandleBallHitMessage(rage::datBitBuffer& buffer);     // @ 0x82395750
+    int  OnSwingStarted(rage::datBitBuffer& buffer);           // @ 0x82395918
+    void OnSpectatorConnectRequest(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer);   // @ 0x82395B40
     bool CanAddSpectator(Gamer* gamer, int connection) const;
-    bool OnPlayerMessage(int32_t type, rage::netBitBuffer& buffer, int* hitPlayer);
-    bool OnSyncMessage(int32_t type, int connection, rage::netBitBuffer& buffer, int* result);
-    bool OnMatchMessage(int32_t type, const rage::rlPeerDescriptor* from, int connection, rage::netBitBuffer& buffer);
-    void OnPlayerUpdate(rage::netBitBuffer& buffer);
-    void OnServeStarted(rage::netBitBuffer& buffer);
-    void OnRemoteServeReady(rage::netBitBuffer& buffer);
-    void OnServeUnlock(rage::netBitBuffer& buffer);
-    bool OnStateSyncRequest(int connection, rage::netBitBuffer& buffer);
-    void OnDataRequest(int connection, rage::netBitBuffer& buffer);
+    bool OnPlayerMessage(int32_t type, rage::datBitBuffer& buffer, int* hitPlayer);
+    bool OnSyncMessage(int32_t type, int connection, rage::datBitBuffer& buffer, int* result);
+    bool OnMatchMessage(int32_t type, const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer);
+    void OnPlayerUpdate(rage::datBitBuffer& buffer);
+    void OnServeStarted(rage::datBitBuffer& buffer);
+    void OnRemoteServeReady(rage::datBitBuffer& buffer);
+    void OnServeUnlock(rage::datBitBuffer& buffer);
+    bool OnStateSyncRequest(int connection, rage::datBitBuffer& buffer);
+    void OnDataRequest(int connection, rage::datBitBuffer& buffer);
     void OnLoadingStateRequest(int connection);
-    void OnLoadingStateResponse(rage::netBitBuffer& buffer);
+    void OnLoadingStateResponse(rage::datBitBuffer& buffer);
     void OnLoadDataQuery();
-    void OnGameEventRelay(rage::netBitBuffer& buffer);
+    void OnGameEventRelay(rage::datBitBuffer& buffer);
     void OnConnectionClosed(int connection);
 
     void UsePendingSwing();                                    // @ 0x82395A50

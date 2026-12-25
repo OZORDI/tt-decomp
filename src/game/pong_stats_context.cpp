@@ -44,7 +44,7 @@ bool IsPictureKept() {
     return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;
 }
 
-hudListSource* GetStatistics() {
+uiList* GetStatistics() {
     return g_pStatsMgr;
 }
 

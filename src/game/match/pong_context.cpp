@@ -320,7 +320,3 @@ void pongMessage::ReadArguments(const char* format, ...) const {
     }
     va_end(outputs);
 }
-
-const char* fsmMachine_GetStateName(void* machine, uint32_t stateIndex) {
-    return static_cast<const fsmMachine*>(machine)->GetStateName(static_cast<int>(stateIndex));
-}

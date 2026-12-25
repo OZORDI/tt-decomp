@@ -207,7 +207,7 @@ void cmOperator::EnsureStarted() {
 }
 
 /** cmOperator::TransformValue @ 0x82270E30 | size: 0x90 — moves a stored vector as a point, if the operator asks. */
-void cmOperator::TransformValue(cmValue* pValue, const cmMatrix34* pMatrix) const {
+void cmOperator::TransformValue(cmValue* pValue, const Matrix34* pMatrix) const {
     if (pValue && pValue->m_dim == CM_DIM_VECTOR && pMatrix && (m_flags & kWorldSpace)) {
         phMat44_TransformPoint(reinterpret_cast<const phMat44*>(pMatrix), reinterpret_cast<phVec4*>(&pValue->m_vector));
     }
