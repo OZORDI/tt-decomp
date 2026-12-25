@@ -12,7 +12,7 @@ template <class Signature> class Functor;
  */
 template <class Result, class... Args> class Functor<Result(Args...)> {
 public:
-    Functor() = default;
+    constexpr Functor() {}
 
     Functor(Result (*function)(Args...)) {
         m_target.m_function = reinterpret_cast<void (*)()>(function);
@@ -20,7 +20,9 @@ public:
     }
 
     template <class T> Functor(T* object, Result (T::*member)(Args...)) : m_object(object), m_call(&CallMember<T>) {
-        m_target.m_member = reinterpret_cast<void (Unknown::*)()>(member);
+        if (object != nullptr) {
+            m_target.m_member = reinterpret_cast<void (Unknown::*)()>(member);
+        }
     }
 
     explicit operator bool() const { return m_target.m_function != nullptr; }
@@ -44,5 +46,5 @@ private:
 
     Target m_target;                                        // +0x00
     void* m_object = nullptr;                               // +0x08
-    Result (*m_call)(const Functor&, Args...) = nullptr;    // +0x0C
+    Result (*m_call)(const Functor&, Args...);              // +0x0C  only set together with m_target
 };

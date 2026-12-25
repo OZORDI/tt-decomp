@@ -170,7 +170,7 @@ void SpectatorHudItemWithText::Save(rage::fiAsciiTokenizer* tokenizer) const {
 // SpectatorHudItemPage
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** SpectatorHudItemPage::~SpectatorHudItemPage @ 0x823119D8 | size: 0x70 */
+/** SpectatorHudItemPage::~SpectatorHudItemPage @ 0x823119D8, deleting destructor @ 0x82311988 | size: 0x70 */
 SpectatorHudItemPage::~SpectatorHudItemPage() {
     for (SpectatorHudItem*& item : m_pItems) {
         delete item;
@@ -216,7 +216,7 @@ void SpectatorHudItemPage::Apply() const {
 // SpectatorHudItemPageMgr
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** SpectatorHudItemPageMgr::~SpectatorHudItemPageMgr @ 0x82311E00 | size: 0x70 */
+/** SpectatorHudItemPageMgr::~SpectatorHudItemPageMgr @ 0x82311E00, deleting destructor @ 0x82311DB0 | size: 0x70 */
 SpectatorHudItemPageMgr::~SpectatorHudItemPageMgr() {
     for (SpectatorHudItemPage*& page : m_pPages) {
         delete page;

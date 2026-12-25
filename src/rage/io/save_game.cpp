@@ -9,6 +9,7 @@
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in this build
 
+saveGameManager g_saveGameManager;                          // @ 0x825F5CFC
 saveGameUser g_saveGameUsers[5];                            // @ 0x8262F378
 
 /** The drives where the packages appear. @ 0x825DEC78 */
@@ -19,6 +20,7 @@ namespace {
 enum : int32_t {
     ERROR_FILE_ALREADY_THERE = 80,
     ERROR_ALREADY_EXISTS     = 183,
+    ERROR_FUNCTION_FAILED    = 1627,
 };
 
 enum : uint32_t { CONTENT_OPEN = 3, CONTENT_CREATE = 0x14 };   // flags of XContentCreate
@@ -159,26 +161,27 @@ bool saveGameUser::BeginEnumeration(uint32_t contentType, XCONTENT_DATA* content
     return true;
 }
 
-/** saveGameUser::CheckEnumeration @ 0x822EA2B8 | size: 0xC0 — the original takes the number of the user. */
-bool saveGameUser::CheckEnumeration(int32_t& count) {
-    if (m_state != STATE_ENUMERATING) {
+/** saveGameManager::CheckEnumeration @ 0x822EA2B8 | size: 0xBC */
+bool saveGameManager::CheckEnumeration(int32_t userIndex, int32_t& count) {
+    saveGameUser& user = g_saveGameUsers[userIndex];
+    if (user.m_state != saveGameUser::STATE_ENUMERATING) {
         return false;
     }
     uint32_t result;
-    const uint32_t error = XGetOverlappedResult(&m_overlapped, &result, 0);
+    const uint32_t error = XGetOverlappedResult(&user.m_overlapped, &result, 0);
     if (error == kErrorIoIncomplete) {
         return false;
     }
     if (error == 0) {
-        m_state = STATE_ENUMERATED;
+        user.m_state = saveGameUser::STATE_ENUMERATED;
         count = static_cast<int32_t>(result);
     } else {
         rage_DebugLog("Unexpected error (%x) during enumeration.", error);
-        m_state = STATE_FAILED;
+        user.m_state = saveGameUser::STATE_FAILED;
         count = -1;
     }
-    sysIpcHandle_Close(m_enumerator);
-    m_enumerator = INVALID_HANDLE_VALUE;
+    sysIpcHandle_Close(user.m_enumerator);
+    user.m_enumerator = INVALID_HANDLE_VALUE;
     return true;
 }
 
@@ -235,11 +238,14 @@ bool saveGameUser::CheckSave(bool& isSaved, bool& didExist) {
     uint32_t result;
     uint32_t error;
     if (m_phase == PHASE_TRANSFERRING) {
-        GetOverlappedResult(m_file, &m_fileOverlapped, &result, 0);
-        if (GetLastError() == kErrorIoIncomplete) {
+        // The function returns 0 or 1, so this error is never seen.
+        if (GetOverlappedResult(m_file, &m_fileOverlapped, &result, 0) < 0) {
+            error = ERROR_FUNCTION_FAILED;
+        } else if (GetLastError() == kErrorIoIncomplete) {
             return false;
+        } else {
+            error = 0;
         }
-        error = 0;
     } else {
         error = XGetOverlappedResult(&m_overlapped, &result, 0);
         if (error == kErrorIoIncomplete) {
@@ -248,14 +254,17 @@ bool saveGameUser::CheckSave(bool& isSaved, bool& didExist) {
     }
     if (error != 0) {
         rage_DebugLog("Unexpected error (%x) during save.", error);
-        isSaved = false;
-        didExist = false;
-        m_state = STATE_FAILED;
-        return true;
+        if (m_phase != PHASE_TRANSFERRING) {
+            isSaved = false;
+            didExist = false;
+            m_state = STATE_FAILED;
+            return true;
+        }
+        CloseFile();
     }
 
-    bool hasFailed = false;
-    switch (m_phase) {
+    bool hasFailed = error != 0;
+    if (!hasFailed) switch (m_phase) {
     case PHASE_MOUNTING:
         m_file = CreateFile(m_path, kGenericWrite, kFileShareRead | kFileShareWrite | 4, nullptr,
                             m_canOverwrite ? kCreateAlways : kCreateNew, kFileFlagOverlapped | kFileAttributeNormal,
@@ -364,11 +373,14 @@ bool saveGameUser::CheckLoad(uint32_t& size) {
     uint32_t result;
     uint32_t error;
     if (m_phase == PHASE_TRANSFERRING) {
-        GetOverlappedResult(m_file, &m_fileOverlapped, &result, 0);
-        if (GetLastError() == kErrorIoIncomplete) {
+        // The function returns 0 or 1, so this error is never seen.
+        if (GetOverlappedResult(m_file, &m_fileOverlapped, &result, 0) < 0) {
+            error = ERROR_FUNCTION_FAILED;
+        } else if (GetLastError() == kErrorIoIncomplete) {
             return false;
+        } else {
+            error = 0;
         }
-        error = 0;
     } else {
         error = XGetOverlappedResult(&m_overlapped, &result, 0);
         if (error == kErrorIoIncomplete) {
@@ -377,13 +389,16 @@ bool saveGameUser::CheckLoad(uint32_t& size) {
     }
     if (error != 0) {
         rage_DebugLog("Unexpected error (%x) during load.", error);
-        size = 0;
-        m_state = STATE_FAILED;
-        return true;
+        if (m_phase != PHASE_TRANSFERRING) {
+            size = 0;
+            m_state = STATE_FAILED;
+            return true;
+        }
+        CloseFile();
     }
 
-    bool hasFailed = false;
-    switch (m_phase) {
+    bool hasFailed = error != 0;
+    if (!hasFailed) switch (m_phase) {
     case PHASE_MOUNTING:
         m_file = CreateFile(m_path, static_cast<uint32_t>(kGenericRead), kFileShareRead | kFileShareWrite | 4, nullptr,
                             kOpenExisting, kFileFlagOverlapped | kFileAttributeNormal, nullptr);

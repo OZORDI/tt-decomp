@@ -17,7 +17,7 @@ hudShell::hudShell() {
     m_bEnabled = true;
 }
 
-/** hudShell::~hudShell @ 0x823168D0 (scalar deleting wrapper at 0x82316880) */
+/** hudShell::~hudShell @ 0x823168D0, deleting destructor @ 0x82316880 */
 hudShell::~hudShell() {
     delete m_pMovieInfo;
 }

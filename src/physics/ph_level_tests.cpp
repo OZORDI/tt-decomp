@@ -297,8 +297,8 @@ bool phLevelNew::TestSphere(const phVec4* center, float radius, phSegmentHit* hi
 }
 
 /** phLevelNew::TestCapsule (phLevelNew_vfn_26) @ 0x822C5030 | size: 0xA4 — the points are passed in v1 and v2 */
-bool phLevelNew::TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHit* hit, const phInst* ignored,
-                             uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags, uint8_t boundFlag) {
+bool phLevelNew::TestCapsule(const phVec4& start, const phVec4& end, float radius, phSegmentHit* hit,
+                             const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags, uint8_t stateFlags, uint8_t boundFlag) {
     const phVec4 direction = end - start;
     return FindDeepestCapsuleHit(start, direction, sqrtf(phDot3(direction, direction)), radius, hit, ignored, typeFlags,
                                  includeFlags, stateFlags, boundFlag);
@@ -310,7 +310,7 @@ bool phLevelNew::TestCapsule(phVec4 start, phVec4 end, float radius, phSegmentHi
  * `start` and `direction` are passed in v1 and v2. The bounds get the direction
  * as it is, the iterator a unit vector.
  */
-bool phLevelNew::FindDeepestCapsuleHit(phVec4 start, phVec4 direction, float length, float radius,
+bool phLevelNew::FindDeepestCapsuleHit(const phVec4& start, const phVec4& direction, float length, float radius,
                                        phSegmentHit* hit, const phInst* ignored, uint32_t typeFlags, uint32_t includeFlags,
                                        uint8_t stateFlags, uint8_t boundFlag) {
     if (hit != nullptr) {

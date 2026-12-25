@@ -86,8 +86,8 @@ void parManager::RegisterFileTypes() {
     m_outputs.Insert(TYPE_RBF, {CreateRbfOutput, SaveRbf, "rbf"});
 }
 
-/** rage::parManager::Shutdown @ 0x8234B510 | size: 0x108. The maps are cleared by copies of atMap::Clear from 0x8234BC30 on. */
-void parManager::Shutdown() {
+/** rage::parManager::~parManager @ 0x8234B510 | size: 0x108. The maps are cleared by copies of atMap::Clear from 0x8234BC30 on. */
+parManager::~parManager() {
     m_inputs.Clear();
     m_outputs.Clear();
     for (decltype(m_structures)::Iterator it(m_structures); !it.IsAtEnd(); it.Next()) {

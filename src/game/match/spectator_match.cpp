@@ -141,13 +141,13 @@ bool gmLogicSpectator::onIsStateChangeOK(int state) {
     if ((m_forfeit != kNoForfeit && state == kPostPoint) || state == kScoring) {
         return true;
     }
-    const gmLogicState* const pState = GetState();
+    const gmLogicState* const pState = FindState();
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kInit;
 }
 
 /** gmLogicSpectator::Abort @ 0x8238C8E8 | size: 0x6C */
 void gmLogicSpectator::Abort() {
-    GetState()->Abort();
+    static_cast<gmLogicState*>(m_pStates[m_currentState])->Abort();
     if (m_pClient != nullptr) {
         m_pClient->Reset();
         m_pClient = nullptr;
@@ -165,7 +165,7 @@ static bool IsLocalGamerInMatch() {
 
 /** gmLogicSpectator::OnMessage @ 0x8238D660 | size: 0x32C */
 void gmLogicSpectator::OnMessage(const pongMessage* message) {
-    gmLogicState* const pState = GetState();
+    gmLogicState* const pState = FindState();
     switch (message->m_id) {
     case msgGame::kServeLet:
         s_isLet = true;

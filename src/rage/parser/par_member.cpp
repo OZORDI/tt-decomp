@@ -11,28 +11,13 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
+extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
+
 namespace rage {
 
 namespace {
 
 constexpr const char* COMPONENT_NAMES[] = {"x", "y", "z", "w"};
-
-/** Writes a number of the type and size of an integer member. */
-void StoreInt(void* field, parMemberType type, int32_t value) {
-    switch (type) {
-        case PAR_MEMBER_INT8:
-        case PAR_MEMBER_UINT8:
-            *static_cast<int8_t*>(field) = static_cast<int8_t>(value);
-            break;
-        case PAR_MEMBER_INT16:
-        case PAR_MEMBER_UINT16:
-            *static_cast<int16_t*>(field) = static_cast<int16_t>(value);
-            break;
-        default:
-            *static_cast<int32_t*>(field) = value;
-            break;
-    }
-}
 
 } // namespace
 
@@ -73,73 +58,107 @@ parMemberSimple::~parMemberSimple() {
 
 /** rage::parMemberSimple::Reset @ 0x8234F778 | size: 0x2D0 */
 void parMemberSimple::Reset(void* instance) {
-    const parMemberType type = GetType();
-    void* const field = GetField(instance);
-    const float value = static_cast<const parMemberSimpleData*>(m_data)->m_default;
-    switch (type) {
+    const parMemberSimpleData& data = *static_cast<const parMemberSimpleData*>(m_data);
+    switch (GetType()) {
         case PAR_MEMBER_BOOL:
-            *static_cast<bool*>(field) = fabsf(value) > 0.001f;
+            Field<bool>(instance) = fabsf(data.m_default) > 0.001f;
             break;
         case PAR_MEMBER_INT8:
-        case PAR_MEMBER_INT16:
-        case PAR_MEMBER_INT:
-            StoreInt(field, type, static_cast<int32_t>(value));
+            Field<int8_t>(instance) = static_cast<int8_t>(static_cast<int32_t>(data.m_default));
             break;
         case PAR_MEMBER_UINT8:
+            Field<uint8_t>(instance) = static_cast<uint8_t>(static_cast<int64_t>(data.m_default));
+            break;
+        case PAR_MEMBER_INT16:
+            Field<int16_t>(instance) = static_cast<int16_t>(static_cast<int32_t>(data.m_default));
+            break;
         case PAR_MEMBER_UINT16:
+            Field<uint16_t>(instance) = static_cast<uint16_t>(static_cast<int64_t>(data.m_default));
+            break;
+        case PAR_MEMBER_INT:
+            Field<int32_t>(instance) = static_cast<int32_t>(data.m_default);
+            break;
         case PAR_MEMBER_UINT:
-            StoreInt(field, type, static_cast<int32_t>(static_cast<int64_t>(value)));
+            Field<uint32_t>(instance) = static_cast<uint32_t>(static_cast<int64_t>(data.m_default));
             break;
         case PAR_MEMBER_FLOAT:
-            *static_cast<float*>(field) = value;
+            Field<float>(instance) = data.m_default;
             break;
-        case PAR_MEMBER_VECTOR2:
-        case PAR_MEMBER_VECTOR3:
-        case PAR_MEMBER_VECTOR4: {
-            const int count = type == PAR_MEMBER_VECTOR2 ? 2 : 4;
-            for (int i = 0; i < count; ++i) {
-                static_cast<float*>(field)[i] = value;
-            }
+        case PAR_MEMBER_VECTOR2: {
+            float* const vector = &Field<float>(instance);
+            vector[0] = vector[1] = data.m_default;
             break;
         }
-        default:
+        case PAR_MEMBER_VECTOR3:
+        case PAR_MEMBER_VECTOR4: {
+            float* const vector = &Field<float>(instance);
+            vector[0] = vector[1] = vector[2] = vector[3] = data.m_default;
+            break;
+        }
+        case PAR_MEMBER_STRING:
+        case PAR_MEMBER_STRUCT:
+        case PAR_MEMBER_ARRAY:
+            rage_DebugLog("Invalid type for simple member");
             break;
     }
 }
 
 /** rage::parMemberSimple::SaveToTree @ 0x8234FA48 | size: 0x400 */
 parTreeNode* parMemberSimple::SaveToTree(void* instance) {
-    const parMemberType type = GetType();
-    const void* const field = GetField(instance);
-    switch (type) {
+    switch (GetType()) {
         case PAR_MEMBER_BOOL: {
+            const bool& field = Field<bool>(instance);
+            const char* const name = GetName();
+            const bool value = field;
             parTreeNode* const node = new parTreeNode;
-            node->SetName(GetName(), false);
-            node->AddAttribute("value", *static_cast<const bool*>(field), false);
+            node->SetName(name, false);
+            node->AddAttribute("value", value, false);
             return node;
         }
-        case PAR_MEMBER_INT8:
-            return parTreeNode::CreateInt(GetName(), *static_cast<const int8_t*>(field));
-        case PAR_MEMBER_UINT8:
-            return parTreeNode::CreateInt(GetName(), *static_cast<const uint8_t*>(field));
-        case PAR_MEMBER_INT16:
-            return parTreeNode::CreateInt(GetName(), *static_cast<const int16_t*>(field));
-        case PAR_MEMBER_UINT16:
-            return parTreeNode::CreateInt(GetName(), *static_cast<const uint16_t*>(field));
+        case PAR_MEMBER_INT8: {
+            const int8_t& field = Field<int8_t>(instance);
+            return parTreeNode::CreateInt(GetName(), field);
+        }
+        case PAR_MEMBER_UINT8: {
+            const uint8_t& field = Field<uint8_t>(instance);
+            return parTreeNode::CreateInt(GetName(), field);
+        }
+        case PAR_MEMBER_INT16: {
+            const int16_t& field = Field<int16_t>(instance);
+            return parTreeNode::CreateInt(GetName(), field);
+        }
+        case PAR_MEMBER_UINT16: {
+            const uint16_t& field = Field<uint16_t>(instance);
+            return parTreeNode::CreateInt(GetName(), field);
+        }
         case PAR_MEMBER_INT:
-        case PAR_MEMBER_UINT:
-            return parTreeNode::CreateInt(GetName(), *static_cast<const int32_t*>(field));
-        case PAR_MEMBER_FLOAT:
-            return parTreeNode::CreateFloat(GetName(), *static_cast<const float*>(field));
-        case PAR_MEMBER_VECTOR2:
-            return parTreeNode::CreateVector2(GetName(), static_cast<const float*>(field));
-        case PAR_MEMBER_VECTOR3:
-            return parTreeNode::CreateVector3(GetName(), static_cast<const float*>(field));
-        case PAR_MEMBER_VECTOR4:
-            return parTreeNode::CreateVector4(GetName(), static_cast<const float*>(field));
-        default:
-            return nullptr;
+        case PAR_MEMBER_UINT: {
+            const int32_t& field = Field<int32_t>(instance);
+            return parTreeNode::CreateInt(GetName(), field);
+        }
+        case PAR_MEMBER_FLOAT: {
+            const float& field = Field<float>(instance);
+            return parTreeNode::CreateFloat(GetName(), field);
+        }
+        case PAR_MEMBER_VECTOR2: {
+            const float* const vector = &Field<float>(instance);
+            return parTreeNode::CreateVector2(GetName(), vector);
+        }
+        case PAR_MEMBER_VECTOR3: {
+            const float* const vector = &Field<float>(instance);
+            return parTreeNode::CreateVector3(GetName(), vector);
+        }
+        case PAR_MEMBER_VECTOR4: {
+            const float* const vector = &Field<float>(instance);
+            return parTreeNode::CreateVector4(GetName(), vector);
+        }
+        case PAR_MEMBER_STRING:
+        case PAR_MEMBER_STRUCT:
+        case PAR_MEMBER_ARRAY:
+            rage_DebugLog("Invalid type for simple member");
+            break;
     }
+    return nullptr;
 }
 
 /**
@@ -149,32 +168,49 @@ parTreeNode* parMemberSimple::SaveToTree(void* instance) {
  */
 void parMemberSimple::Load(const parTreeNode* node, void* instance) {
     const parMemberType type = GetType();
-    void* const field = GetField(instance);
     switch (type) {
-        case PAR_MEMBER_BOOL:
-            *static_cast<bool*>(field) = node->FindAttribute("value")->GetBool();
+        case PAR_MEMBER_BOOL: {
+            const bool value = node->FindAttribute("value")->GetBool();
+            Field<bool>(instance) = value;
             break;
+        }
         case PAR_MEMBER_INT8:
-        case PAR_MEMBER_UINT8:
+        case PAR_MEMBER_UINT8: {
+            const int32_t value = node->FindAttribute("value")->GetInt();
+            Field<int8_t>(instance) = static_cast<int8_t>(value);
+            break;
+        }
         case PAR_MEMBER_INT16:
-        case PAR_MEMBER_UINT16:
+        case PAR_MEMBER_UINT16: {
+            const int32_t value = node->FindAttribute("value")->GetInt();
+            Field<int16_t>(instance) = static_cast<int16_t>(value);
+            break;
+        }
         case PAR_MEMBER_INT:
-        case PAR_MEMBER_UINT:
-            StoreInt(field, type, node->FindAttribute("value")->GetInt());
+        case PAR_MEMBER_UINT: {
+            const int32_t value = node->FindAttribute("value")->GetInt();
+            Field<int32_t>(instance) = value;
             break;
-        case PAR_MEMBER_FLOAT:
-            *static_cast<float*>(field) = node->FindAttribute("value")->GetFloat();
+        }
+        case PAR_MEMBER_FLOAT: {
+            const float value = node->FindAttribute("value")->GetFloat();
+            Field<float>(instance) = value;
             break;
+        }
         case PAR_MEMBER_VECTOR2:
         case PAR_MEMBER_VECTOR3:
         case PAR_MEMBER_VECTOR4: {
+            float* const vector = &Field<float>(instance);
             const int count = type - PAR_MEMBER_VECTOR2 + 2;
             for (int i = 0; i < count; ++i) {
-                static_cast<float*>(field)[i] = node->FindAttribute(COMPONENT_NAMES[i])->GetFloat();
+                vector[i] = node->FindAttribute(COMPONENT_NAMES[i])->GetFloat();
             }
             break;
         }
-        default:
+        case PAR_MEMBER_STRING:
+        case PAR_MEMBER_STRUCT:
+        case PAR_MEMBER_ARRAY:
+            rage_DebugLog("Invalid type for simple member");
             break;
     }
 }
