@@ -109,7 +109,7 @@ inline float LimitToUnit(float value) {
 
 /** The state of the tournament on the network. */
 inline netRoundRobinData* GetAudioRoundRobin() {
-    const pongnet::PongNetGameModeManager& modes = *pongnet::PongNet::Get()->m_pGameModes;
-    return dynamic_cast<const pongnet::PongNetRoundRobinCoordinator*>(modes.m_pModes[pongnet::kRoundRobin])
+    const PongNetGameModeManager& modes = *PongNet::Get()->m_pGameModes;
+    return dynamic_cast<const PongNetRoundRobinCoordinator*>(modes.m_pModes[kRoundRobin])
         ->GetTournament();
 }

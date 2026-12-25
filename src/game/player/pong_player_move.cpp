@@ -78,7 +78,7 @@ float pongPlayer_GetTopSpeed(pongPlayer* player) {
     if (controlMode == gdGameData::CONTROL_REMOTE) {
         if (!player->CanWalk())
             return 0.0f;
-        return pongnet::PongNet::Get()->m_pTuning->m_remotePlayerMaxVelocity;
+        return PongNet::Get()->m_pTuning->m_remotePlayerMaxVelocity;
     }
 
     if (controlMode != gdGameData::CONTROL_CPU && !pongPlayer_IsInAIBattle(player)) {

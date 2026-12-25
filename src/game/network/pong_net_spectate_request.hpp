@@ -13,8 +13,6 @@
 
 class SpectatorNetworkClient;
 
-namespace pongnet {
-
 /** There is only one, at 0x825D1754. A coordinator points to it while it needs an answer. */
 struct SpectateRequest {
     enum State : int32_t {
@@ -60,5 +58,3 @@ SpectatorNetworkClient* UseSpectatorClient();
 
 /** Whether the spectator client is in use and has found somebody to watch. Inlined in the original. */
 bool IsWatchingPossible();
-
-} // namespace pongnet

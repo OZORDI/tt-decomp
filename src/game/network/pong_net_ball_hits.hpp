@@ -14,8 +14,6 @@
 
 struct pongGameEvent;
 
-namespace pongnet {
-
 /** Copy of the last hit of a player. */
 struct netBallHitRecord {
     static constexpr int kCount = 100;
@@ -128,5 +126,3 @@ private:
     void AddHit(int playerIndex);                // inlined in the original
     void AddSwing(int playerIndex, bool isFromHit);        // inlined in the original
 };
-
-} // namespace pongnet

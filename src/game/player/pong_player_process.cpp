@@ -249,7 +249,7 @@ void pongPlayer_UpdateCameraShot(pongPlayer* player) {
  * kept for a soft one.
  */
 void pongPlayer_SetupServe(pongPlayer* player) {
-    rage_DebugLog("pongPlayer::SetupServe %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::SetupServe %s", FormatCurrentTime());
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     if (shot->m_swingType != pongBallHitData::SWING_SOFT)
         shot->m_spinAxis = vec3{};
@@ -549,7 +549,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
     if (player->m_pMessageHandler->m_isActive == 1 || !player->CanHitBall()
         || !(shot->m_hitElapsedTime > 0.0f))
         return;
-    const pongnet::NetBallHitManager* const hits = pongnet::PongNet::Get()->m_pBallHits;
+    const NetBallHitManager* const hits = PongNet::Get()->m_pBallHits;
     if (!hits || !hits->m_isSampleDue)
         return;
 
@@ -620,7 +620,7 @@ void UpdateRemoteMover(pongPlayer* player) {
     const float topSpeed = pongPlayer_GetTopSpeed(player);
     mover->m_topSpeed = topSpeed;
     mover->m_topSpeedSquared = topSpeed * topSpeed;
-    const NetTuningData* const tuning = pongnet::PongNet::Get()->m_pTuning;
+    const NetTuningData* const tuning = PongNet::Get()->m_pTuning;
     const float limit = IsInServeMode(player) ? tuning->m_serverReadyRemoteGoalTolerance : tuning->m_remoteGoalTolerance;
     mover->m_arrivalRadius = limit;
     mover->m_arrivalRadiusSquared = limit * limit;

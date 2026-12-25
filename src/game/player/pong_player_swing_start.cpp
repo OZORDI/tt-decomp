@@ -103,7 +103,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
         return;
     }
 
-    player->m_hitTiming.m_startSwingDelay.AddSample(pongnet::PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
+    player->m_hitTiming.m_startSwingDelay.AddSample(PongNet::Get()->m_pMainClock->SecondsSinceFrameStart());
     rage_DebugLog("pongPlayer::StartSwing() %s", pongNet_GetTimeText(g_pPongNet));
     pongPlayer_RememberStick(player);
     PostGameMessage(msgNet::kStartCharging, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
@@ -156,7 +156,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
  * the kind of serve, and locks the shot.
  */
 void pongPlayer_FinalizeServe(pongPlayer* player) {
-    rage_DebugLog("pongPlayer::FinalizeServe() %s", pongnet::FormatCurrentTime());
+    rage_DebugLog("pongPlayer::FinalizeServe() %s", FormatCurrentTime());
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     PostGameMessage(msgGame::kStopServeMeter, 0x40, 0, nullptr);
 
