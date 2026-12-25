@@ -24,6 +24,7 @@ struct QuatPose;
 namespace rage {
 struct ResourceMap;
 }
+class fiBaseTokenizer;
 struct fiStream;
 
 /** The dofs of a frame, which owns them; an atArray of owning pointers in the original. */
@@ -135,6 +136,12 @@ struct crBoneData {
 
     crBoneData();  // @ 0x8214D620
 
+    /** Read the bone with its children from a file of that version. Names from their debug texts. @ 0x8214D6E8 */
+    bool Load_v100(fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);
+    bool Load_v101(fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);  // @ 0x8214DAA0
+    /** The name follows the other two. @ 0x8214DFE0 */
+    bool Load_v104(fiBaseTokenizer* tokenizer, crBoneData** nextBone, int* nextIndex);
+
     const char* m_name;                // +0x00
     uint32_t    m_flags;               // +0x04  also AnimBoneDofFlags
     crBoneData*   m_nextSibling;         // +0x08
@@ -178,6 +185,9 @@ struct crSkeletonData {
           m_boneIdCount(0), m_boneIdCapacity(0), m_refCount(1), m_reservedAfterRefCount(0) {}
     /** For an object that was loaded as a resource. @ 0x8214B370 */
     explicit crSkeletonData(const rage::ResourceMap& map);
+
+    /** Null if it fails. Name from its debug text. @ 0x8214B4E8 */
+    static crSkeletonData* AllocateAndLoad(const char* name, fiStream* openStream);
 
     crBoneData*         m_bones;               // +0x00
     const int32_t*    m_parentIndices;       // +0x04
@@ -518,8 +528,6 @@ int AnimSkeletonData_Release(crSkeletonData* data);
 /** Frees a description whatever its number of users is. Expanded inline in the original. */
 void AnimSkeletonData_Delete(crSkeletonData* data);
 
-/** Reads NAME.skel, or a file that is open already. Returns nullptr if that fails. @ 0x8214B4E8 */
-crSkeletonData* AnimSkeletonData_AllocateAndLoad(const char* name, fiStream* openStream);
 
 /** An empty skeleton with memory for a number of bones. @ 0x8214C320 */
 void AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);

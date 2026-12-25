@@ -285,7 +285,7 @@ bool pongSpeechPlayer::Callout(int32_t position, const char* pSound) {
     m_pCalloutControl->SetDistances(150.0f, 151.0f);
     m_pCalloutControl->SetRolloff(0.0f);
     m_pCalloutControl->SetPosition(place);
-    audControl_SetVolume(m_pCalloutControl, volume);
+    m_pCalloutControl->SetVolume(volume);
     m_pCalloutControl->Play();
     m_calloutPosition = place;
     m_calloutMessageDelay = g_pAudioTuning->m_fanCalloutLookatDelay;
@@ -309,7 +309,7 @@ void pongSpeechPlayer::DoSwingSpeech(int32_t player, const char* pCue) {
     char aSound[0x40];
     snprintf(aSound, sizeof(aSound), "%s:%s", GetManager()->GetVoiceBankName(player), pCue);
     if (pControl->SetSound(aSound)) {
-        audControl_SetVolume(pControl, kVolume);
+        pControl->SetVolume(kVolume);
         pControl->Play();
     }
 }

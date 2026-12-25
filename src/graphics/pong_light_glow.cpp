@@ -165,7 +165,7 @@ void pongLightGlowMgr::LoadGlows() {
         m_ppFiles[i] = new XmlTree;
         m_ppFiles[i]->AddNodeType<pongLightGlowSquare>("pongLightGlowSquare");    // creator @ 0x8237C8F8
         m_ppFiles[i]->AddNodeType<pongLightGlowCapsule>("pongLightGlowCapsule");  // creator @ 0x8237CAA8
-        LoadLevel(m_ppFiles[i], g_pLevelDataManager->GetLevel(i)->m_pName);
+        LoadLevel(m_ppFiles[i], g_pLevelDataManager->GetLevel(i)->m_pLevelName);
     }
 }
 

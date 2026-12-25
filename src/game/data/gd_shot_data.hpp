@@ -54,7 +54,7 @@ struct gdCamData final : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x822179F8
     const char* GetTypeName() const override;       // [22] @ 0x82217918
 
-    char*        m_pName = nullptr;                 // +0x10  "CamName"
+    char*        m_pCamName = nullptr;                 // +0x10  "CamName"
     int32_t      m_camType = -1;                    // +0x14  "CamType"
     int32_t      m_subCamType = -1;                 // +0x18  "SubCamType"
     char*        m_pAnimName = nullptr;             // +0x1C  "AnimName"
@@ -80,7 +80,7 @@ struct gdViewData final : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x82217EB8
     const char* GetTypeName() const override;       // [22] @ 0x82217E10
 
-    char* m_pName = nullptr;                        // +0x10  "ViewName"
+    char* m_pViewName = nullptr;                        // +0x10  "ViewName"
     bool  m_isOnSidePosZ = true;                    // +0x14  "OnSidePosZ"
     float m_nearAlpha = 1.0f;                       // +0x18  "NearAlpha"
     float m_farAlpha = 1.0f;                        // +0x1C  "FarAlpha"

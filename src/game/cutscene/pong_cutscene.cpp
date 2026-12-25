@@ -592,7 +592,7 @@ void pongCSActionCamAnim::Load() {
     for (int i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
         const gdLevelData* const level = g_pLevelDataManager->GetLevel(i);
         if (level != nullptr) {
-            snprintf(name, sizeof(name), "lvl_%s_%s", level->m_pName, m_pData->m_fileName);
+            snprintf(name, sizeof(name), "lvl_%s_%s", level->m_pLevelName, m_pData->m_fileName);
             LoadAnimationOnce(name);
         }
     }
@@ -603,7 +603,7 @@ void pongCSActionCamAnim::Load() {
 /** pongCSActionCamAnim::SelectAnimations @ 0x8234A108 | size: 0xB4 */
 void pongCSActionCamAnim::SelectAnimations() {
     char name[kAnimNameSize];
-    snprintf(name, sizeof(name), "lvl_%s_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName, m_pData->m_fileName);
+    snprintf(name, sizeof(name), "lvl_%s_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pLevelName, m_pData->m_fileName);
     XmlTree* const* animation = FindCutSceneAnimation(name);
     if (animation == nullptr) {
         snprintf(name, sizeof(name), "%s_%s", "lvl_default", m_pData->m_fileName);
@@ -834,7 +834,7 @@ void pongCSActionLvlAmbAnim::Play() {
     const gdLevelData* const level = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
     if (level != nullptr) {
         char name[0x40];
-        snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, level->m_pName);
+        snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, level->m_pLevelName);
         GetAmbientManager()->PlayAnimation(name, m_pData->m_animName, m_pData->m_isImmediate);
     }
 }

@@ -123,7 +123,7 @@ void pongAudioManager::Play2dSound(const char* pName, rage::audControlGroup* pGr
     }
     pControl->m_panTable = panTable;
     audControl_SetGroup(pControl, pGroup);
-    audControl_SetVolume(pControl, volume);
+    pControl->SetVolume(volume);
     pControl->SetReverbVolume(reverbVolume);
     pControl->Play();
 }
@@ -143,7 +143,7 @@ void pongAudioManager::Play3dSound(const char* pName, rage::audControlGroup* pGr
     }
     audControl_SetGroup(pControl, pGroup);
     pControl->SetPosition(position);
-    audControl_SetVolume(pControl, player != -1 && IsFarFromCamera(player) ? 0.5f : 1.0f);
+    pControl->SetVolume(player != -1 && IsFarFromCamera(player) ? 0.5f : 1.0f);
     pControl->SetDistances(kPlayer3dMinimumDistance, kPlayer3dMaximumDistance);
     pControl->Play();
 }

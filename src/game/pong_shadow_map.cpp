@@ -201,7 +201,7 @@ void pongShadowMap::LoadLevel(int level) {
     static constexpr float kMinIntensity = 0.0001f;
 
     pongShadowLevel& settings = m_pLevels[level];
-    std::sprintf(settings.m_name, g_pLevelDataManager->GetLevel(level)->m_pName);
+    std::sprintf(settings.m_name, g_pLevelDataManager->GetLevel(level)->m_pLevelName);
 
     fiAssetManager_PushFolder(&g_assetManager, "tune/shadows");
     if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, settings.m_name, "txt", 0, true)) {

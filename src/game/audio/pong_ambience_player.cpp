@@ -333,7 +333,7 @@ void pongAmbiencePlayer::PlayNoise() {
     float placeVolume, raisedDistance, distance;
     pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
     PlaceInCrowd(pControl, position);
-    audControl_SetVolume(pControl, placeVolume * volume);
+    pControl->SetVolume(placeVolume * volume);
     pControl->Play();
 }
 
@@ -361,7 +361,7 @@ void pongAmbiencePlayer::PlaySpecialNoise(bool isSuperSpecial) {
     float placeVolume, raisedDistance, distance;
     pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
     PlaceInCrowd(pControl, position);
-    audControl_SetVolume(pControl, static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + 0.5f);  // up to 1
+    pControl->SetVolume(static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + 0.5f);  // up to 1
     pControl->Play();
 }
 

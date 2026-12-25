@@ -34,10 +34,10 @@ void Sample(const fxCrowdAnim* pAnim, int32_t part, float phase, const crAnimFra
 
 /** fxCrowdAnim::fxCrowdAnim @ 0x823870E8 | size: 0x160 */
 fxCrowdAnim::fxCrowdAnim(const rage::ResourceMap& map)
-    : m_pName(m_pName), m_type(m_type), m_series(m_series), m_oneShot(m_oneShot), m_delayTime(m_delayTime),
+    : m_pAnimName(m_pAnimName), m_type(m_type), m_series(m_series), m_oneShot(m_oneShot), m_delayTime(m_delayTime),
       m_blendIn(m_blendIn), m_blendOut(m_blendOut), m_randomRange{m_randomRange[0], m_randomRange[1]},
       m_pClips{m_pClips[0], m_pClips[1], m_pClips[2]} {
-    rage::Relocate(m_pName, map);
+    rage::Relocate(m_pAnimName, map);
     for (crAnimation*& pClip : m_pClips) {
         rage::RelocateObject(pClip, map);
     }
@@ -48,7 +48,7 @@ fxCrowdAnim::~fxCrowdAnim() {
     for (crAnimation* const pClip : m_pClips) {
         delete pClip;
     }
-    rage_free(m_pName);
+    rage_free(m_pAnimName);
 }
 
 /** fxCrowdAnim::IsType @ 0x82387040 | size: 0x48 */
@@ -63,7 +63,7 @@ const char* fxCrowdAnim::GetTypeName() const {
 
 /** fxCrowdAnim::AddValues @ 0x823872F0 | size: 0x124 */
 void fxCrowdAnim::AddValues() {
-    RegisterSerializedField(this, "AnimName", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Series", &m_series, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "OneShot", &m_oneShot, &g_xmlType_Int, 0);

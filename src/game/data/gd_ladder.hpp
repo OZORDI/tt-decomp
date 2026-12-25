@@ -51,7 +51,7 @@ struct gdTierMember : public xmlDataNode {
 
 /** Characters of about the same strength.  [vtable @ 0x82032614], 0x1C bytes */
 struct gdTier : public xmlDataNode {
-    char* m_pName = nullptr;                // +0x10  "TierName"
+    char* m_pTierName = nullptr;                // +0x10  "TierName"
     xmlArray<gdTierMember*> m_members;      // +0x14  not freed
 
     ~gdTier() override;                             // [0]  @ 0x821150D8, body 0x821F0E10
