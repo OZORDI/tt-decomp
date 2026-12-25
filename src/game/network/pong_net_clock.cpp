@@ -166,7 +166,7 @@ void NetPeerTiming::Update(float frameLength) {
             m_framesAhead = 0;
         }
 
-        const float allowedFrames = tuning.m_latencyToStartFrameDrop;
+        const float allowedFrames = tuning.m_latancyAmountToStartFrameDrop;
         if (m_latency > allowedFrames) {
             const float excess = m_latency - g_cm_frameRate * allowedFrames;
             m_latencyFraction += excess * tuning.m_latencyToFrameDropFactor * g_cm_frameRate * frameLength;

@@ -33,7 +33,7 @@ private:
 /** A gamer that joins, size 0xB0 */
 struct snJoinInfo {
     /** `data` can be null. @ 0x823DD328 */
-    void Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerAddress& address, int32_t slotType,
+    void Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDescriptor& address, int32_t slotType,
              const netBitBuffer* data);
     /** These two leave the data out. */
     bool Write(netBitBuffer& buffer) const;      // @ 0x823E91F0
@@ -41,7 +41,7 @@ struct snJoinInfo {
 
     netGamerId    m_gamerId;       // +0x00
     uint64_t      m_nonce = 0;     // +0x18  that of the session
-    rlPeerAddress m_address;       // +0x20
+    rlPeerDescriptor m_address;       // +0x20
     int32_t       m_slotType = rlSession::kInvalidSlot;   // +0x44
     snGamerData   m_data;          // +0x48
 };   // constructor @ 0x823E72A8
