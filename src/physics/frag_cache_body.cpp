@@ -21,7 +21,7 @@
 
 #include <float.h>
 
-extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
+extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 
 void  Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8

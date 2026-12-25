@@ -12,9 +12,7 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-#if defined(__powerpc__)
 extern "C" int _vsnprintf(char* text, size_t size, const char* format, va_list arguments);    // @ 0x82432958
-#endif
 extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88 — operator new
 
 /**
@@ -46,12 +44,8 @@ extern "C" void rage_strReplace(char** destination, const char* text) {
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...) {
     va_list arguments;
     va_start(arguments, format);
-#if defined(__powerpc__)
     text[size - 1] = '\0';
     _vsnprintf(text, size - 1, format, arguments);
-#else
-    std::vsnprintf(text, size, format, arguments);
-#endif
     va_end(arguments);
     return text;
 }

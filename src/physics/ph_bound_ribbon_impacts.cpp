@@ -165,9 +165,12 @@ bool phBoundRibbon::FindImpactsToCapsule(phImpactListLayout* list) {
         center = center + RotatedOffset(matrixB, capsule->m_centroidOffset);
         lastCenter = lastCenter + RotatedOffset(lastMatrixB, capsule->m_centroidOffset);
     }
-    const phVec4 toEnd = matrixB.row[1] * (capsule->m_length.x * 0.5f);
-    const phVec4 ends[2] = {phUnrotate(matrixA, center - toEnd), phUnrotate(matrixA, center + toEnd)};
-    const phVec4 lastEnds[2] = {phUnrotate(matrixA, lastCenter - toEnd), phUnrotate(matrixA, lastCenter + toEnd)};
+    const phVec4& axis = matrixB.row[1];
+    const float half = capsule->m_length.x * 0.5f;
+    const phVec4 ends[2] = {phUnrotate(matrixA, phAddScaled(center, axis, -half)),
+                            phUnrotate(matrixA, phAddScaled(center, axis, half))};
+    const phVec4 lastEnds[2] = {phUnrotate(matrixA, phAddScaled(lastCenter, axis, -half)),
+                                phUnrotate(matrixA, phAddScaled(lastCenter, axis, half))};
 
     for (int end = 0; end < 2; end++) {
         phVec4 onStrip;
@@ -213,7 +216,7 @@ bool phBoundRibbon::CutBorder(const phVec4* start, const phVec4* end, const phVe
         return false;
     }
     const float t = -startSide / (endSide - startSide);
-    cut->m_position = edge * t + *start;
+    cut->m_position = phAddScaled(*start, edge, t);
     cut->m_t = t;
     cut->m_depth = depth;
     cut->m_part = 0;
@@ -281,18 +284,18 @@ int phBoundRibbon::CutEdge(int startVertex, int endVertex, const phVec4* points,
     } else if (deeperSide != 2) {
         // The deeper end is beyond a border: use the point over that border, if it is below the surface
         t = Edge_BorderT(edge, deeperSide);
-        depth = (1.0f - t) * startDepth + endDepth * t;
+        depth = fmaf(1.0f - t, startDepth, endDepth * t);
         if (depth <= 0.0f) {
             return 0;
         }
         if (withBorders && Edge_CutBorder(edge, this, start, end, deeperSide, depth, cut, startDepth)) {
             return 1;
         }
-        normal = phNormalize3((normals[endVertex] - normals[startVertex]) * t + normals[startVertex]);
-        position = (end - start) * t + start;
+        normal = phNormalize3(phAddScaled(normals[startVertex], normals[endVertex] - normals[startVertex], t));
+        position = phAddScaled(start, end - start, t);
     } else {
         const float borderT = Edge_BorderT(edge, otherSide);
-        if ((1.0f - borderT) * startDepth + endDepth * borderT >= 0.0f) {
+        if (fmaf(1.0f - borderT, startDepth, endDepth * borderT) >= 0.0f) {
             return 0;
         }
         // Tests the border on the other side of the strip, unlike the case above
@@ -353,10 +356,10 @@ int phBoundRibbon::CutInnerEdge(int startVertex, int endVertex, const phVec4* po
     } else if (deeperSide != 2) {
         border = deeperSide;
         t = Edge_BorderT(edge, deeperSide);
-        depth = (1.0f - t) * startDepth + endDepth * t;
+        depth = fmaf(1.0f - t, startDepth, endDepth * t);
         // The original mixes up two arrays here: it goes from the start point to the end normal
-        position = (normals[endVertex] - start) * t + start;
-        normal = phNormalize3((normals[endVertex] - normals[startVertex]) * t + normals[startVertex]);
+        position = phAddScaled(start, normals[endVertex] - start, t);
+        normal = phNormalize3(phAddScaled(normals[startVertex], normals[endVertex] - normals[startVertex], t));
     } else {
         border = otherSide == 0 ? 1 : 0;
     }
@@ -505,7 +508,7 @@ bool phBoundRibbon::FindMeshCuts(phBoundPolyhedron* mesh, const phMat44* matrix,
             }
             const phVec4 startTravel = points[startVertex] - points[vertexCount + startVertex];
             const phVec4 endTravel = points[endVertex] - points[vertexCount + endVertex];
-            const phVec4 travel = (endTravel - startTravel) * cut->m_t + startTravel;
+            const phVec4 travel = phAddScaled(startTravel, endTravel - startTravel, cut->m_t);
             if (-phDot3(travel, cut->m_normal) < cut->m_depth * kMinSpeedShare) {
                 continue;
             }
@@ -549,7 +552,7 @@ bool phBoundRibbon::AddImpactsFromCuts(phMeshCut* /* cuts */, phImpactListLayout
 }
 
 /** Slot 31 @ 0x822A1198 | size: 0x98 */
-bool phBoundRibbon::FindImpactsToGeometry(phImpactListLayout* list) {
+bool phBoundRibbon::FindImpactsToPoly(phImpactListLayout* list) {
     phBoundPolyhedron* mesh = phGuestPtr<phBoundPolyhedron>(list->m_pBound[1]);
     const phMat44* matrix = phGuestPtr<const phMat44>(list->m_pMatrix[1]);
     int32_t count;

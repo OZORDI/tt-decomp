@@ -18,7 +18,12 @@ static void* Allocate(sysMemAllocator*, uint32_t size, uint32_t alignment) {
     return rage::miniheapAllocator().rage::miniheapAllocator::Allocate(size, alignment);
 }
 static void Free(sysMemAllocator*, void*) {}
-static const sysMemAllocatorVtable s_functions = {nullptr, Allocate, Free};
+static bool IsBuildingResource(sysMemAllocator*) { return false; }
+static const sysMemAllocatorVtable s_functions = {
+    .Allocate = Allocate,
+    .Free = Free,
+    .IsBuildingResource = IsBuildingResource,
+};
 sysMemAllocator g_miniheapAllocator[1] = {{&s_functions}};
 #endif
 

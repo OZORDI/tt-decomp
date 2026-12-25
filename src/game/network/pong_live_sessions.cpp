@@ -336,7 +336,7 @@ int pongLiveManager::GetAvailableSpectatorIndex(Gamer* gamer) const {
     // The original does not check that there is a second session.
     const int reserved = GetNetSession(1)->GetOnlineSession().GetConfig().m_privateSlots;
     for (int number = reserved; number < kMaxNumbers; ++number) {
-        if (static_cast<uint32_t>(number) >= static_cast<uint32_t>(kMaxNumbers) || IsNumberFree(1, number)) {
+        if (IsNumberFree(1, number)) {
             return number;
         }
     }

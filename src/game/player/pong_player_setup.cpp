@@ -206,10 +206,10 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     player->m_rememberedServeSpeed = 0.65f;  // @ 0x825C8110
 }
 
-/** pongPlayer_StartCloth @ 0x8218BAD0 | size: 0x64 */
-void pongPlayer_StartCloth(pongPlayer* player) {
-    pongCreature* const creature = player->m_creature;
-    const int32_t slot = player->m_inputSlotIdx;
+/** pongPlayer::InitCloth @ 0x8218BAD0 | size: 0x64 */
+void pongPlayer::InitCloth() {
+    pongCreature* const creature = m_creature;
+    const int32_t slot = m_inputSlotIdx;
     for (int which = 0; which < 2; ++which) {
         if (fxCloth* part = SimulatedPart(creature, which))
             part->Start(creature->m_instance, creature->m_skeleton, slot, which != 0);
@@ -239,43 +239,43 @@ void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section) {
 
 // ── Activation ──────────────────────────────────────────────────────────────
 
-/** pongPlayer_Activate @ 0x8218BCD8 | size: 0xE8 */
-void pongPlayer_Activate(pongPlayer* player) {
-    if (player->m_bActivated) {
+/** pongPlayer::Activate @ 0x8218BCD8 | size: 0xE8 */
+void pongPlayer::Activate() {
+    if (m_bActivated) {
         rage_DebugLog("pongPlayer::Activate() - creature already activated");
         return;
     }
-    pongPlayer_AddToLevel(player);
-    if (const pongCreature* creature = player->m_creature) {
+    AddCreatureToLevel();
+    if (const pongCreature* creature = m_creature) {
         for (int which = 0; which < 2; ++which) {
             if (fxCloth* part = SimulatedPart(creature, which))
                 part->StartThread(creature->m_playerIndex, which != 0);
         }
     }
 
-    const msgMsgSink* const sink = player;
+    const msgMsgSink* const sink = this;
     bool isRegistered = false;
     for (uint32_t i = 0; i < g_messageSinkCount && !isRegistered; ++i)
         isRegistered = g_messageSinks[i] == sink;
     if (!isRegistered)
-        player->RegisterMessageSinks();
-    player->m_bActivated = 1;
+        RegisterMessageSinks();
+    m_bActivated = 1;
 }
 
-/** pongPlayer_Deactivate @ 0x8218BDC0 | size: 0x11C */
-void pongPlayer_Deactivate(pongPlayer* player) {
+/** pongPlayer::Deactivate @ 0x8218BDC0 | size: 0x11C */
+void pongPlayer::Deactivate() {
     rage_DebugLog("ENTER pongPlayer::Deactivate()");
-    if (!player->m_bActivated) {
+    if (!m_bActivated) {
         rage_DebugLog("pongPlayer::Activate() - creature already deactivated");  // [sic]
         return;
     }
-    player->m_bActivated = 0;
+    m_bActivated = 0;
     rage_DebugLog("pongPlayer::Deactivate() - SetLocalRemoteStatus()");
-    player->m_isRemote = 0;
+    m_isRemote = 0;
 
     rage_DebugLog("pongPlayer::Deactivate() - UnRegisterMessages()");
-    UnregisterMessageSink(player);
-    pongCreature* const creature = player->m_creature;
+    UnregisterMessageSink(this);
+    pongCreature* const creature = m_creature;
     pongBlender* const blender = creature->m_blender;
     if (blender->m_swingBlender) {
         UnregisterMessageSink(blender->m_swingBlender);
@@ -283,9 +283,9 @@ void pongPlayer_Deactivate(pongPlayer* player) {
     }
     if (creature->m_lookAtController)
         UnregisterMessageSink(creature->m_lookAtController);
-    UnregisterMessageSink(player->m_pReticle);
+    UnregisterMessageSink(m_pReticle);
 
-    if (const pongCreature* owner = player->m_creature) {
+    if (const pongCreature* owner = m_creature) {
         rage_DebugLog("pongPlayer::Deactivate() - StopClothThreads()");
         for (int which = 0; which < 2; ++which) {
             if (fxCloth* part = SimulatedPart(owner, which))
@@ -293,17 +293,17 @@ void pongPlayer_Deactivate(pongPlayer* player) {
         }
     }
     rage_DebugLog("pongPlayer::Deactivate() - RemoveCreatureFromLevel()");
-    pongPlayer_RemoveFromLevel(player);
+    RemoveCreatureFromLevel();
     rage_DebugLog("EXIT pongPlayer::Deactivate()");
 }
 
-/** pongPlayer_AddToLevel @ 0x8218E890 | size: 0x90 */
-void pongPlayer_AddToLevel(pongPlayer* player) {
-    pongCreature_EnlargeBound(player->m_creature);
-    for (int32_t i = 0; i < player->m_accessoryCount; ++i)
-        Accessory(player, i)->AddToSimulator();
+/** pongPlayer::AddCreatureToLevel @ 0x8218E890 | size: 0x90 */
+void pongPlayer::AddCreatureToLevel() {
+    pongCreature_EnlargeBound(m_creature);
+    for (int32_t i = 0; i < m_accessoryCount; ++i)
+        Accessory(this, i)->AddToSimulator();
 
-    if (const fxBoobs* const boobs = player->m_pBoobs) {
+    if (const fxBoobs* const boobs = m_pBoobs) {
         rage::phSimulator* const simulator = rage::phSimulator_Current();
         GuestPtr<uint32_t>(simulator->m_pEntries)[simulator->m_entryCount] = phGuestAddress(boobs->m_pSpring);
         ++simulator->m_entryCount;
@@ -311,22 +311,22 @@ void pongPlayer_AddToLevel(pongPlayer* player) {
     }
 }
 
-/** pongPlayer_RemoveFromLevel @ 0x8218E920 | size: 0x188 */
-void pongPlayer_RemoveFromLevel(pongPlayer* player) {
+/** pongPlayer::RemoveCreatureFromLevel @ 0x8218E920 | size: 0x188 */
+void pongPlayer::RemoveCreatureFromLevel() {
     rage::phSimulator* const simulator = rage::phSimulator_Current();
-    pongCreature* const creature = player->m_creature;
+    pongCreature* const creature = m_creature;
     if (creature->m_type->m_fragType != nullptr)
         creature->m_instance->Remove();
     creature->m_skeleton->m_rootTransform = nullptr;
 
-    for (int32_t i = 0; i < player->m_accessoryCount; ++i) {
-        const fxBoneSpringAnim* const accessory = Accessory(player, i);
+    for (int32_t i = 0; i < m_accessoryCount; ++i) {
+        const fxBoneSpringAnim* const accessory = Accessory(this, i);
         for (fxBoneSpringAnimSpring* spring : accessory->m_springs) {
             simulator->RemoveEntry(spring);
             simulator->RemoveInstance(LevelIndex(GuestPtr<void>(spring->m_pCollider->m_pInstance)));
         }
     }
-    if (const fxBoobs* const boobs = player->m_pBoobs) {
+    if (const fxBoobs* const boobs = m_pBoobs) {
         simulator->RemoveEntry(boobs->m_pSpring);
         simulator->RemoveInstance(LevelIndex(GuestPtr<void>(boobs->m_pCollider->m_pInstance)));
     }

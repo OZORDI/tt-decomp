@@ -189,7 +189,7 @@ void pcrServeBlender::FillPlayback() const {
 
     const pcrSwingBlend* const clips = m_serve->m_blends[m_blend];
     const vec3 position = FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(m_playerIndex), 0x30);
-    entry->m_endPosition = AddVec(clips->m_totalMoverTranslation, position);
+    entry->m_endPosition = AddVec(clips->m_totalMoverTrans, position);
     entry->m_contactPosition = AddVec(clips->GetMotion(0.0f, m_serve->GetPhase(m_serve->m_contactFrame)), position);
 }
 

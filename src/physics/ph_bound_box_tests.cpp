@@ -152,7 +152,7 @@ bool phBoundBox::ContainsPoint(const phVec4* point, phSegmentHit* hit) {
         const int axis = NearestAxis(half, local, &depth);
         const int face = axis * 2 + (Lanes(local)[axis] < 0.0f ? 1 : 0);
         const phVec4& normal = kBoxFaceNormals[face];
-        SetHit(this, hit, 0.0f, depth, face, PH_POLYGON_FACE, 0, normal * depth + *point, normal);
+        SetHit(this, hit, 0.0f, depth, face, PH_POLYGON_FACE, 0, phAddScaled(*point, normal, depth), normal);
     }
     return true;
 }
@@ -176,7 +176,8 @@ bool phBoundBox::TestSegment(const phSegment* segment, phSegmentHit* hit, float 
         return false;
     }
     if (hit != nullptr) {
-        SetHit(this, hit, first, depth, firstFace, PH_POLYGON_FACE, 1, delta * first + segment->start, normal);
+        SetHit(this, hit, first, depth, firstFace, PH_POLYGON_FACE, 1, phAddScaled(segment->start, delta, first),
+               normal);
     }
     return true;
 }
@@ -205,8 +206,8 @@ int phBoundBox::TestSegmentBothWays(const phSegment* segment, phSegmentHit* firs
     if (t[0] < maxT) {
         hits = 1;
         if (first != nullptr) {
-            SetHit(this, first, t[0], 0.0f, face[0], PH_POLYGON_FACE, startsOutside, delta * t[0] + segment->start,
-                   normal[0]);
+            SetHit(this, first, t[0], 0.0f, face[0], PH_POLYGON_FACE, startsOutside,
+                   phAddScaled(segment->start, delta, t[0]), normal[0]);
         }
     }
     const int second = crossings == 2 ? 1 : 0;
@@ -214,7 +215,7 @@ int phBoundBox::TestSegmentBothWays(const phSegment* segment, phSegmentHit* firs
         hits += second;
         if (last != nullptr) {
             SetHit(this, last, t[second], 0.0f, face[second], PH_POLYGON_FACE, startsOutside,
-                   delta * t[second] + segment->start, normal[second]);
+                   phAddScaled(segment->start, delta, t[second]), normal[second]);
         }
     }
     return hits;
@@ -337,7 +338,7 @@ void phBox_CutSpherePath(float t, int face, const phVec4* half, float radius, ph
     const int axis = face / 2;
     const int b = (axis + 1) % 3;
     const int c = (b + 1) % 3;
-    const phVec4 crossing = *delta * t + *from;
+    const phVec4 crossing = phAddScaled(*from, *delta, t);
     const float pastB = fabsf(Lanes(crossing)[b]) - Lanes(*half)[b];
     const float pastC = fabsf(Lanes(crossing)[c]) - Lanes(*half)[c];
     const float* start = Lanes(*from);
@@ -482,7 +483,7 @@ static SpherePath ChooseSpherePath(const phVec4& half, const phVec4& start, cons
     path.feature = 0;
     path.index = 0;
     if (count == 0) {
-        const phVec4 middle = travel * 0.5f + start;
+        const phVec4 middle = phAddScaled(start, travel, 0.5f);
         phBox_NearestFeature(&half, &middle, &path.feature, &path.index);
         return path;
     }
@@ -495,7 +496,7 @@ static SpherePath ChooseSpherePath(const phVec4& half, const phVec4& start, cons
     float distances[6];
     float earliest = 2.0f;  // of the crossings where the sphere touches the box
     for (int i = 0; i < count; i++) {
-        distances[i] = DistanceOutsideFace(half, travel * times[i] + start, faces[i] / 2);
+        distances[i] = DistanceOutsideFace(half, phAddScaled(start, travel, times[i]), faces[i] / 2);
         if (firstContact && distances[i] < radius && times[i] < earliest) {
             earliest = times[i];
         }
@@ -530,8 +531,8 @@ static SpherePath ChooseSpherePath(const phVec4& half, const phVec4& start, cons
             path.toT = times[i];
         }
     }
-    path.from = travel * path.fromT + start;
-    path.to = travel * path.toT + start;
+    path.from = phAddScaled(start, travel, path.fromT);
+    path.to = phAddScaled(start, travel, path.toT);
     path.delta = path.to - path.from;
     phBox_CutSpherePath((times[best] - path.fromT) / (path.toT - path.fromT), faces[best], &half, radius, &path.from,
                         &path.to, &path.delta, &path.feature, &path.index, firstContact);
@@ -561,7 +562,7 @@ static void SetInsideHit(const phBoundBox* box, const phVec4& half, const phVec4
     phVec4 normal = {0.0f, 0.0f, 0.0f, 0.0f};
     Lanes(&normal)[face / 2] = face & 1 ? -1.0f : 1.0f;
     // Unlike the other cases this leaves the position in the frame of the box and gives -1 as the feature.
-    SetHit(box, hit, 0.0f, nearest + radius, path.index, path.feature, 0, travel * 0.5f + start, normal);
+    SetHit(box, hit, 0.0f, nearest + radius, path.index, path.feature, 0, phAddScaled(start, travel, 0.5f), normal);
 }
 
 static bool SweepAgainstFace(const phBoundBox* box, const phVec4& half, const phVec4& start, const phVec4& travel,
@@ -575,7 +576,7 @@ static bool SweepAgainstFace(const phBoundBox* box, const phVec4& half, const ph
     // The lowest point of the sphere where the path comes nearest to the face.
     const phVec4& normal = kBoxFaceNormals[path.index];
     const phVec4 center = fromHeight >= fabsf(Lanes(path.to)[axis]) ? start + travel : start;
-    const phVec4 lowest = center - normal * radius;
+    const phVec4 lowest = phSubtractScaled(center, normal, radius);
     const float height = Lanes(lowest)[axis];
     const bool sameSide = std::signbit(height) == std::signbit(Lanes(normal)[axis]);
     const float depth = sameSide ? Lanes(half)[axis] - fabsf(height) : Lanes(half)[axis] + fabsf(height);
@@ -586,7 +587,7 @@ static bool SweepAgainstFace(const phBoundBox* box, const phVec4& half, const ph
     if (firstContact) {
         const float speed = fabsf(Lanes(travel)[axis]);
         const float back = speed > 1e-6f ? depth / speed : 0.0f;
-        const phVec4 contact = lowest - travel * back;
+        const phVec4 contact = phSubtractScaled(lowest, travel, back);
         if (fromHeight < fabsf(Lanes(contact)[axis]) || phDot3(contact - start, travel) < 0.0f) {
             return false;
         }
@@ -598,8 +599,9 @@ static bool SweepAgainstFace(const phBoundBox* box, const phVec4& half, const ph
     }
     if (hit != nullptr) {
         const phVec4 moved = lowest - path.from;
-        const float t = travelLength > 1e-6f ? sqrtf(phDot3(moved, moved)) / travelLength : 0.5f;
-        SetHit(box, hit, t, depth, path.index, PH_POLYGON_FACE, 1, FromBoxFrame(box, normal * depth + lowest), normal);
+        const float t = travelLength > 1e-6f ? phLengthFromSquare(phDot3(moved, moved)) / travelLength : 0.5f;
+        SetHit(box, hit, t, depth, path.index, PH_POLYGON_FACE, 1,
+               FromBoxFrame(box, phAddScaled(lowest, normal, depth)), normal);
     }
     return true;
 }
@@ -613,7 +615,7 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
         float depth = -1.0f;
         phVec4 position, normal;
         if (!phEdge_TestMovingSphere(&path.from, &path.delta, &path.to, &edgeStart, &edgeDelta, radius,
-                                     sqrtf(phDot3(path.delta, path.delta)),
+                                     phLengthFromSquare(phDot3(path.delta, path.delta)),
                                      &kBoxFaceNormals[kBoxEdgeFaces[path.index][0]],
                                      &kBoxFaceNormals[kBoxEdgeFaces[path.index][1]], &depth, &position, &normal)) {
             return false;
@@ -622,7 +624,7 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
             float t = 0.5f;
             if (travelLength > 1e-6f) {
                 const phVec4 before = path.to - start;
-                depth = travelLength - sqrtf(phDot3(before, before)) + depth;
+                depth = travelLength - phLengthFromSquare(phDot3(before, before)) + depth;
                 t = (travelLength - depth) / travelLength;
             }
             SetHit(box, hit, t, depth, path.index, PH_POLYGON_EDGE, 1, FromBoxFrame(box, position), normal);
@@ -632,8 +634,8 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
 
     float onPath, onEdge;
     phSegments_Nearest(&path.from, &path.delta, &edgeStart, &edgeDelta, &onPath, &onEdge);
-    const phVec4 center = path.delta * onPath + path.from;
-    phVec4 away = center - (edgeDelta * onEdge + edgeStart);
+    const phVec4 center = phAddScaled(path.from, path.delta, onPath);
+    phVec4 away = center - phAddScaled(edgeStart, edgeDelta, onEdge);
     const float distanceSq = phDot3(away, away);
     const bool inside = IsInsideBox(half, center);
     if (distanceSq > 1e-12f) {
@@ -646,7 +648,7 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
             const float distance = sqrtf(distanceSq);
             const phVec4 normal = phDivide3(away, distance);
             SetHit(box, hit, 0.0f, inside ? distance + radius : radius - distance, path.index, PH_POLYGON_EDGE, 1,
-                   FromBoxFrame(box, center - normal * distance), normal);
+                   FromBoxFrame(box, phSubtractScaled(center, normal, distance)), normal);
         }
         return true;
     }
@@ -656,7 +658,7 @@ static bool SweepAgainstEdge(const phBoundBox* box, const phVec4& half, const ph
         if (phDot3(normal, center) < 0.0f) {
             normal = -normal;
         }
-        const phVec4 position = inside ? normal * radius + center : center - normal * radius;
+        const phVec4 position = inside ? phAddScaled(center, normal, radius) : phSubtractScaled(center, normal, radius);
         SetHit(box, hit, 0.0f, radius, path.index, PH_POLYGON_EDGE, 1, FromBoxFrame(box, position), normal);
     }
     return true;
@@ -694,7 +696,7 @@ static bool SweepAgainstCorner(const phBoundBox* box, const phVec4& half, const 
     float t = -phDot3(path.delta, path.from - corner);
     const float lengthSq = phDot3(path.delta, path.delta);
     t = t <= 0.0f ? 0.0f : lengthSq <= t ? 1.0f : t / lengthSq;
-    const phVec4 center = path.delta * t + path.from;
+    const phVec4 center = phAddScaled(path.from, path.delta, t);
     const phVec4 away = center - corner;
     const float distanceSq = phDot3(away, away);
     if (distanceSq > radius * radius) {
@@ -711,7 +713,7 @@ static bool SweepAgainstCorner(const phBoundBox* box, const phVec4& half, const 
             normal = kBoxCornerSigns[path.index] * 0.577350259f;
         }
         SetHit(box, hit, (path.toT - path.fromT) * t + path.fromT, depth, path.index, PH_POLYGON_VERTEX, 1,
-               FromBoxFrame(box, center - normal * (radius - depth)), normal);
+               FromBoxFrame(box, phSubtractScaled(center, normal, radius - depth)), normal);
     }
     return true;
 }

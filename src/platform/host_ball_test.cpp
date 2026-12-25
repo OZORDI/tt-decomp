@@ -29,8 +29,6 @@
 #include "physics/ph_world.hpp"
 
 extern gmBallNode* g_activeBallNodePtr;             // @ 0x82606570
-extern void ballPredict_ProcessHit(pongBallHitData* shot, const vec3* velocity, const vec3* spin, float time, bool unk,
-                                   bool keepsQueue);      // @ 0x82287B50
 extern void* g_physicsSystem;                       // @ 0x82606568  the current phDemoWorld
 
 namespace {
@@ -138,7 +136,7 @@ void Predict(const char* name, const vec3& position, const vec3& velocity, const
     hit.m_gamePace = 0.0f;
     hit.m_hitElapsedTime = 0.0f;
     hit.m_paddleVelocity = {};
-    ballPredict_ProcessHit(&hit, &velocity, &spin, 0.0f, false, false);
+    ballPredict::ProcessHit(&hit, &velocity, &spin, 0.0f, false, false);
 
     const auto& ring = manager->GetCorrectedPath()->m_queue.m_ring;
     for (int32_t i = 0; i < ring.m_count; ++i) {

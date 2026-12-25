@@ -133,7 +133,7 @@ void hudHUD::SetGameWinner(int player) {
 /** hudHUD::SetMatchWinner @ 0x822F4618 | size: 0x150 */
 void hudHUD::SetMatchWinner(int player) {
     MatchFlashLock lock(this);
-    const bool isTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT;
+    const bool isTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P;
     const char* variable = "iMatchWinner";
     if (isTournament && IsLadderAtItsEnd()) {
         variable = "iCircuitWinner";
@@ -210,7 +210,7 @@ void hudHUD::UpdateScoreCard() {
     const bool isMatchOver = GetScore()->IsMatchOver();
     movie->SetInt("finalGame", isMatchOver ? 1 : 0);
 
-    if (g_pLiveManager->IsLocalGamerWatching() && g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
+    if (g_pLiveManager->IsLocalGamerWatching() && g_pGameData->m_gameType == gdGameData::GAME_NET_EXHIBITION) {
         movie->SetInt("maxGame", shownCount - 1);
         for (int i = 0; i < kPlayerCount; ++i) {
             SetScoreRow(*this, *movie->FindVariable("tourneyGame_scores0"), i, playedCount, shownCount, false);
@@ -256,7 +256,7 @@ void hudHUD::ShowPostGame() {
     const int playedCount = GetScore()->GetPlayedGameCount();
     const int shownCount = GetGameColumnCount(playedCount);
     const bool isMatchOver = GetScore()->IsMatchOver();
-    const bool isTourneyWon = isMatchOver && g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT
+    const bool isTourneyWon = isMatchOver && g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P
                               && GetScore()->m_matchWinner == 0 && g_pTournamentData->IsTourneyFinal();
     rage_DebugLog("numGamesPlayed = %d, numVisibleGameScores = %d, matchOver = %s", playedCount, shownCount,
                   isMatchOver ? "true" : "false");

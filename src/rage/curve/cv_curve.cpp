@@ -259,43 +259,60 @@ void cvCurveNurbs<T>::Serialize(rage::datSerialize& stream) {
  */
 template <class T>
 float cvCurveNurbs<T>::CalcSecondWeight(int span, float t, float* derivative) const {
-    const float* knots = &m_knots[span];
+    const float* const knots = &m_knots[span];
     const float from0 = t - knots[0];
     const float from1 = t - knots[1];
     const float from2 = t - knots[2];
     const float to3 = knots[3] - t;
     const float to4 = knots[4] - t;
-    const float factor1 = m_factors[1][span - 1];
-    const float factor2 = m_factors[2][span - 1];
-    const float factor3 = m_factors[3][span - 1];
 
+    // The three parts one after the other: the result depends on where the sums are rounded.
+    float factor = m_factors[1][span - 1];
     if (derivative != nullptr) {
-        *derivative = -(from0 * to3 * 2.0f - to3 * to3) * factor1 +
-                      ((to4 - from1) * to3 - from1 * to4) * factor2 +
-                      -(from2 * to4 * 2.0f - to4 * to4) * factor3;
+        *derivative = (to3 * to3 - from0 * to3 * 2.0f) * factor;
     }
-    return factor1 * to3 * to3 * from0 + factor2 * from1 * to4 * to3 + factor3 * to4 * to4 * from2;
+    float weight = to3 * to3 * factor * from0;
+
+    factor = m_factors[2][span - 1];
+    if (derivative != nullptr) {
+        *derivative += ((to4 - from1) * to3 - from1 * to4) * factor;
+    }
+    weight += factor * from1 * to4 * to3;
+
+    factor = m_factors[3][span - 1];
+    if (derivative != nullptr) {
+        *derivative += (to4 * to4 - from2 * to4 * 2.0f) * factor;
+    }
+    return weight + to4 * to4 * factor * from2;
 }
 
 /** cvCurveNurbs_CalcThirdWeight @ 0x822326F0 | size: 0xEC. The same for the third point. */
 template <class T>
 float cvCurveNurbs<T>::CalcThirdWeight(int span, float t, float* derivative) const {
-    const float* knots = &m_knots[span];
+    const float* const knots = &m_knots[span];
     const float from0 = t - knots[0];
     const float from1 = t - knots[1];
     const float to2 = knots[2] - t;
     const float to3 = knots[3] - t;
     const float to4 = knots[4] - t;
-    const float factor4 = m_factors[4][span - 2];
-    const float factor5 = m_factors[5][span - 2];
-    const float factor6 = m_factors[6][span - 2];
 
+    float factor = m_factors[4][span - 2];
     if (derivative != nullptr) {
-        *derivative = (to4 * from1 * 2.0f - from1 * from1) * factor4 +
-                      (to2 * from0 * 2.0f - from0 * from0) * factor5 +
-                      ((to3 * from1 - from1 * from0) + to3 * from0) * factor6;
+        *derivative = (to4 * from1 * 2.0f - from1 * from1) * factor;
     }
-    return from1 * from1 * factor4 * to4 + from0 * from0 * factor5 * to2 + factor6 * to3 * from1 * from0;
+    float weight = from1 * from1 * factor * to4;
+
+    factor = m_factors[5][span - 2];
+    if (derivative != nullptr) {
+        *derivative += (to2 * from0 * 2.0f - from0 * from0) * factor;
+    }
+    weight += from0 * from0 * factor * to2;
+
+    factor = m_factors[6][span - 2];
+    if (derivative != nullptr) {
+        *derivative += ((to3 * from1 - from1 * from0) + to3 * from0) * factor;
+    }
+    return weight + factor * to3 * from1 * from0;
 }
 
 template <class T>

@@ -104,7 +104,7 @@ void gdVibActuator::PostLoadChildren() {
     }
     qsort(m_samples.m_pData, m_samples.m_count, sizeof(gdVibSample*), CompareSamples);
 
-    if (m_motor == VIB_MOTOR_LEFT) {
+    if (m_type == VIB_MOTOR_LEFT) {
         for (int i = 0; i < m_samples.m_count; ++i) {
             m_samples[i]->m_magnitude = m_samples[i]->m_magnitude < 0.5f ? 0.0f : 1.0f;
         }
@@ -118,7 +118,7 @@ bool gdVibActuator::IsType(uint32_t typeId) const {
 
 /** gdVibActuator::AddValues @ 0x8220EBB8 | size: 0x20 */
 void gdVibActuator::AddValues() {
-    RegisterSerializedField(this, "Type", &m_motor, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
 }
 
 /** gdVibActuator::GetTypeName @ 0x8220EAD0 | size: 0xC */
@@ -143,10 +143,10 @@ float gdVibActuator::GetMagnitude(float time) const {
     const gdVibSample* const to = m_samples[next];
     if (next < 1) {
         // Before the first sample the strength grows from 0.
-        return m_motor == VIB_MOTOR_LEFT ? 0.0f : time / to->m_time * to->m_magnitude;
+        return m_type == VIB_MOTOR_LEFT ? 0.0f : time / to->m_time * to->m_magnitude;
     }
     const gdVibSample* const from = m_samples[next - 1];
-    if (m_motor == VIB_MOTOR_LEFT) {
+    if (m_type == VIB_MOTOR_LEFT) {
         return from->m_magnitude;
     }
     return (time - from->m_time) / (to->m_time - from->m_time) * (to->m_magnitude - from->m_magnitude) +
@@ -162,7 +162,7 @@ void gdVibEffect::PostLoadChildren() {
     for (xmlNode* node = m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(TYPE_VIB_ACTUATOR)) {
             gdVibActuator* const actuator = static_cast<gdVibActuator*>(node);
-            m_pActuators[actuator->m_motor] = actuator;
+            m_pActuators[actuator->m_type] = actuator;
         }
     }
     AppendNode(g_pVibMgr->m_effects, this);

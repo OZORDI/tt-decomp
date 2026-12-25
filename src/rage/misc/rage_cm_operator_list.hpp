@@ -44,7 +44,7 @@ void cmFinishOperator(cmOperator* pOperator);
  *
  * With kLatched, the value of the last frame can be given again when the block starts anew.
  */
-class cmCachedOperator : public cmNaryOperator<1> {
+class cmCachedOperator : public cmUnaryOperator {
 public:
     explicit cmCachedOperator(int32_t dim);                 // @ 0x82271690
     ~cmCachedOperator() override;                           // [0] @ 0x82271778
