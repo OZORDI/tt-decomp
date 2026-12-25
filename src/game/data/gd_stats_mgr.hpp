@@ -36,10 +36,43 @@ public:
     };
     enum { NO_CONTROLLER = -1 };
 
+    // The next three own their groups. The groups have no virtual destructor, so the values of the characters are
+    // never freed.
+
     /** Statistics of the match that is being played. */
     struct PlayerStats {
-        gdStatsMatch* m_pMatch;     // +0x00
-        gdStatsGame* m_pGame;       // +0x04
+        gdStatsMatch* m_pMatch = nullptr;   // +0x00
+        gdStatsGame* m_pGame = nullptr;     // +0x04
+
+        ~PlayerStats() {
+            ::operator delete(m_pMatch);
+            m_pMatch = nullptr;
+            ::operator delete(m_pGame);
+            m_pGame = nullptr;
+        }
+    };
+
+    struct ControllerGroups {
+        gdStatsGroup* m_groups[GROUP_COUNT] = {};
+
+        ~ControllerGroups() {
+            for (gdStatsGroup*& group : m_groups) {
+                ::operator delete(group);
+                group = nullptr;
+            }
+        }
+        gdStatsGroup* operator[](int group) const { return m_groups[group]; }
+    };
+
+    struct ControllerSession {
+        gdStatsOfflineSession* m_pSession = nullptr;
+
+        ~ControllerSession() {
+            ::operator delete(m_pSession);
+            m_pSession = nullptr;
+        }
+        gdStatsOfflineSession& operator*() const { return *m_pSession; }
+        gdStatsOfflineSession* operator->() const { return m_pSession; }
     };
 
     gdStatsMgr();                                                           //     @ 0x821E15B0
@@ -74,11 +107,11 @@ public:
         return static_cast<gdStatsOfflineCharacter*>(m_groups[controller][GROUP_OFFLINE_CHARACTER]);
     }
 
-    gdStatsGroup* m_groups[kControllerCount][GROUP_COUNT] = {};         // +0x0C
+    ControllerGroups m_groups[kControllerCount];                        // +0x0C
     /** Since the game was started or the main menu was entered. */
-    gdStatsOfflineSession* m_sessions[kControllerCount] = {};           // +0x6C
+    ControllerSession m_sessions[kControllerCount];                     // +0x6C
     gdStatsProfile m_profiles[kControllerCount];                        // +0x7C
-    PlayerStats m_players[kPlayerCount] = {};                           // +0xFC
+    PlayerStats m_players[kPlayerCount];                                // +0xFC
     int32_t m_server = 0;                       // +0x10C  the player who serves
     int32_t m_pointWinner = 0;                  // +0x110
     int32_t m_lastHitter = 0;                   // +0x114

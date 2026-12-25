@@ -83,24 +83,6 @@ gdStatsMgr::~gdStatsMgr() {
     m_pThresholds = nullptr;
     delete m_pList;
     m_pList = nullptr;
-
-    // The groups have no virtual destructor, so the values of the characters are never freed.
-    for (int player = kPlayerCount - 1; player >= 0; --player) {
-        ::operator delete(m_players[player].m_pMatch);
-        m_players[player].m_pMatch = nullptr;
-        ::operator delete(m_players[player].m_pGame);
-        m_players[player].m_pGame = nullptr;
-    }
-    for (int controller = kControllerCount - 1; controller >= 0; --controller) {
-        ::operator delete(m_sessions[controller]);
-        m_sessions[controller] = nullptr;
-    }
-    for (int controller = kControllerCount - 1; controller >= 0; --controller) {
-        for (gdStatsGroup*& group : m_groups[controller]) {
-            ::operator delete(group);
-            group = nullptr;
-        }
-    }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -109,8 +91,8 @@ gdStatsMgr::~gdStatsMgr() {
 
 void gdStatsMgr::Load() {
     for (int controller = 0; controller < kControllerCount; ++controller) {
-        CreateGroups(m_groups[controller]);
-        CreateSession(m_sessions[controller]);
+        CreateGroups(m_groups[controller].m_groups);
+        CreateSession(m_sessions[controller].m_pSession);
         AllocateProfile(controller);
     }
     for (PlayerStats& stats : m_players) {
