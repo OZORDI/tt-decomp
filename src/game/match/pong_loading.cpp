@@ -172,9 +172,9 @@ void pongLoadingContext::BeginLoading() {
     }
 
     if (g_pGameData->IsOnlineMatch()) {
-        pongnet::PongNet* const net = pongnet::PongNet::Get();
+        PongNet* const net = PongNet::Get();
         net->m_isSpectatorLoading = true;
-        net->m_loadingState = pongnet::PongNet::kLoadingStarted;
+        net->m_loadingState = PongNet::kLoadingStarted;
         if (g_pLiveManager != nullptr) {
             g_pLiveManager->SetMemberPolicies();
         }
@@ -213,13 +213,13 @@ void pongLoadingContext::EndLoading() {
     PrepareLevel();
 
     if (g_pGameData->IsOnlineMatch()) {
-        pongnet::PongNet* const net = pongnet::PongNet::Get();
+        PongNet* const net = PongNet::Get();
         net->m_loadingThread.Stop();
         net->m_isSpectatorLoading = false;
         if (g_pLiveManager != nullptr) {
             g_pLiveManager->SetMemberPolicies();
         }
-        pongnet::PongNet::Get()->WaitForLoading();
+        PongNet::Get()->WaitForLoading();
     }
     SendContextMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, 0);
 

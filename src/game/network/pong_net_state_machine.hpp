@@ -14,15 +14,13 @@
 
 #include "game/network/pong_net_message_data.hpp"
 
-namespace pongnet {
+class fsmMachine;
 
-class StateMachine;
-
-/** One state of a StateMachine. fsmState in the original. */
-class State {
+/** One state of a fsmMachine. */
+class fsmState {
 public:
-    virtual ~State() = default;                                 // [0]
-    virtual void Create(StateMachine* machine, void* argument); // [1]  @ 0x82222D48
+    virtual ~fsmState() = default;                                 // [0]
+    virtual void Create(fsmMachine* machine, void* argument); // [1]  @ 0x82222D48
     virtual void Destroy() { OnDestroy(); }                     // [2]  @ 0x82222D68
     virtual void Reset() { OnReset(); }                         // [3]  @ 0x82222D78
     virtual void Update() { OnUpdate(); }                       // [4]  @ 0x82222D88
@@ -36,15 +34,15 @@ public:
     virtual void OnExit(int /*nextState*/) {}                   // [12]
     virtual const char* GetName() const = 0;                    // [13]
 
-    StateMachine* m_pMachine = nullptr;   // +0x04
+    fsmMachine* m_pMachine = nullptr;   // +0x04
 };
 
-/** fsmMachine in the original, vtable @ 0x8204DD14. */
-class StateMachine {
+/** vtable @ 0x8204DD14 */
+class fsmMachine {
 public:
     static constexpr int kNoState = -1;
 
-    virtual ~StateMachine();                      // [0]  @ 0x822227A8 (deleting: 0x82222758)
+    virtual ~fsmMachine();                      // [0]  @ 0x822227A8 (deleting: 0x82222758)
     virtual void Start(void* argument);           // [1]  @ 0x82222930
     virtual void Stop();                          // [2]  @ 0x822229C0
     virtual void Reset();                         // [3]  @ 0x82222A78
@@ -65,19 +63,17 @@ public:
     const char* GetStateName(int state) const;    // @ 0x822228B8
 
     int32_t m_stateCount = 0;              // +0x04
-    State** m_pStates = nullptr;           // +0x08
+    fsmState** m_pStates = nullptr;           // +0x08
     int32_t m_currentState = kNoState;     // +0x0C
     int32_t m_requestedState = kNoState;   // +0x10
 
 protected:
-    /** State the machine is in, null if there is none. */
-    State* GetCurrentState() const;
+    /** The state the machine is in, null if there is none. */
+    fsmState* GetCurrentState() const;
 };
 
-} // namespace pongnet
-
 /** NetDataQuery — vtable @ 0x8207116C, destructor @ 0x823D15C8 */
-class NetDataQuery final : public pongnet::StateMachine {
+class NetDataQuery final : public fsmMachine {
 public:
     enum StateIndex : int {
         kInit = 0,
@@ -113,7 +109,7 @@ public:
 };
 
 /** NetStateSync — vtable @ 0x820713BC, destructor @ 0x823D1A70 */
-class NetStateSync final : public pongnet::StateMachine {
+class NetStateSync final : public fsmMachine {
 public:
     enum StateIndex : int {
         kInit = 0,

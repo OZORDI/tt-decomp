@@ -291,7 +291,7 @@ void hudHUD::ShowGamertags(bool isShown) {
 const char* hudHUD::FindGamertagName(int player, char (&text)[kTextSize]) {
     if (g_pGameData->IsOnlineMatch()) {
         const netGamerId* gamer;
-        if (pongnet::PongNet::Get()->m_clientIndex == pongnet::PongNet::kSpectator) {
+        if (PongNet::Get()->m_clientIndex == PongNet::kSpectator) {
             gamer = &GetSpectatorClient()->m_gamers[player == 0 ? 0 : 1];
         } else {
             const int number = player == 0 ? g_pLiveManager->m_sessions[0].m_ownPlayer : g_pLiveManager->m_opponentPlayer;
