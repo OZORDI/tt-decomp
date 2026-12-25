@@ -10,6 +10,7 @@
 
 #include "graphics/grc_device.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/mesh/msh_mesh.hpp"
 #include "rage/rage_allocator.h"
 
@@ -358,7 +359,7 @@ static inline float Dot(const grcVector4& a, const grcVector4& b) {
  */
 static inline grcVector4 Divide(const grcVector4& v, float divisor) {
     const float estimate = 1.0f / divisor;
-    const float scale = __builtin_fmaf(estimate, SubtractProduct(1.0f, estimate, divisor), estimate);
+    const float scale = rage::RefinedReciprocal(divisor);
     const float scaleW = __builtin_fmaf(estimate, estimate * -divisor, estimate);
     return {v.x * scale, v.y * scale, v.z * scale, v.w * scaleW};
 }
@@ -366,10 +367,8 @@ static inline grcVector4 Divide(const grcVector4& v, float divisor) {
 /** A null vector stays as it is. The fourth component is multiplied by the estimate alone. */
 static inline void Normalize(grcVector4& v) {
     const float square = Dot(v, v);
-    const float estimate = square == 0.0f ? 0.0f : static_cast<float>(1.0 / __builtin_sqrt(square));
-    const float scale =
-        __builtin_fmaf(SubtractProduct(1.0f, square, estimate * estimate), 0.5f * estimate, estimate);
-    v = {v.x * scale, v.y * scale, v.z * scale, v.w * estimate};
+    const float scale = rage::RefinedInverseRoot(square);
+    v = {v.x * scale, v.y * scale, v.z * scale, v.w * rage::EstimatedInverseRoot(square)};
 }
 
 static inline void Accumulate(grcVector4& sum, const grcVector4& v) {
