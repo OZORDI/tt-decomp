@@ -125,7 +125,7 @@ public:
     AnimBone*    m_rootBone;    // +0x04
     crIKBoneList m_spineBones;  // +0x08
     AnimBone*    m_pelvisBone;  // +0x10
-    uint32_t     m_unk14;       // +0x14
+    float        m_unk14;       // +0x14  written by pongSkelLookAtDriver, but no solver reads it
     float        m_maxSpeed;    // +0x18  radians per second, 0 for no limit
     uint32_t     m_unk1C;       // +0x1C
     phVec4       m_forward;     // +0x20  direction that is turned to the target
@@ -147,7 +147,7 @@ public:
     AnimBone*    m_spineBone;  // +0x04
     crIKBoneList m_neckBones;  // +0x08
     AnimBone*    m_headBone;   // +0x10
-    uint32_t     m_unk14;      // +0x14
+    float        m_unk14;      // +0x14  see crIKSpine
     float        m_maxSpeed;   // +0x18  radians per second, 0 for no limit
     uint32_t     m_unk1C;      // +0x1C
     phVec4       m_forward;    // +0x20  direction that is turned to the target
