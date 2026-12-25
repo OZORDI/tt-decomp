@@ -188,8 +188,8 @@ int phBoundRibbon::TestSegmentBothWays(const phSegment* segment, phSegmentHit* h
         const float t = 1.0f - endDepth / (endDepth - startDepth);
         phSegmentHit_SetCommon(hit, t, phSelect(startDepth - endDepth, startDepth, endDepth), 0, m_materialId,
                                startDepth < 0.0f);
-        hit->m_position = segment->end * t + segment->start * (1.0f - t);
-        hit->m_normal = phNormalize3(endNormal * t + startNormal * (1.0f - t));
+        hit->m_position = phAddScaled(segment->start * (1.0f - t), segment->end, t);
+        hit->m_normal = phNormalize3(phAddScaled(startNormal * (1.0f - t), endNormal, t));
     }
     return 1;
 }
@@ -224,7 +224,7 @@ bool phBoundRibbon::TestSphere(const phVec4* center, float radius, phSegmentHit*
     }
     if (hit != nullptr) {
         hit->m_depth = depth + radius;
-        hit->m_position = *center - normal * radius;
+        hit->m_position = phSubtractScaled(*center, normal, radius);
         hit->m_normal = -normal;
         hit->m_materialId = m_materialId;
     }
@@ -280,7 +280,7 @@ bool phBoundRibbon::FindSphereContact(const phVec4* lastCenter, const phVec4* ce
     }
     *outDepth = depth + radius;
     *outSegment = segment;
-    *outOnSphere = *center - normal * radius;
+    *outOnSphere = phSubtractScaled(*center, normal, radius);
     *outNormal = -normal;
     return true;
 }
@@ -293,7 +293,7 @@ bool phBoundRibbon::FindSphereContact(const phVec4* lastCenter, const phVec4* ce
  */
 bool phBoundRibbon::TestMovingSphere(const phVec4* start, const phVec4* travel, float radius,
                                      float travelLength, phSegmentHit* hit, bool /* firstContact */) {
-    const phVec4 end = *travel * travelLength + *start;
+    const phVec4 end = phAddScaled(*start, *travel, travelLength);
     phVec4 zero;
     phVec4 position = {};
     phVec4 normal = {};

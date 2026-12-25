@@ -265,8 +265,8 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         return;
     }
     if (ShotHeader(player->m_inputSlotIdx)->m_isServeReady) {
-        pongPlayer_FinalizeServe(player);
-        pongPlayer_StartServe(player);
+        player->FinalizeServe();
+        player->StartServe();
         return;
     }
 

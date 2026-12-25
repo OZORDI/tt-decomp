@@ -110,7 +110,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         else if (swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_FULL)
             shot->m_swingType = pongBallHitData::SWING_ITZ_MAX;
     }
-    const float scale = swingType == pongBallHitData::SWING_ITZ_SLAM ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
+    const float scale = swingType == pongBallHitData::SWING_ITZ_SLAM ? g_pITZDataMgr->m_pData->m_partialITZMultiplier : 1.0f;
     const int kind = SwingKind(swingType);
     const float endurance = attributes->m_momentum;
     const float chargeTime = (&limits->m_maxSpinChargeTime)[kind];

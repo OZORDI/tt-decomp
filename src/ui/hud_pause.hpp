@@ -64,8 +64,6 @@ public:
 
 private:
     void LoadTexts();               // @ 0x82314170
-    template <uint32_t kSize>
-    void SetText(const char* variable, const char* stringId, char (&buffer)[kSize]);
     /** Exchanges the options with the movie while an options page is shown. @ 0x823137D8 */
     void UpdateOptions();
     void UpdateSelection(rage::swfCONTEXT* movie);      // expanded inline

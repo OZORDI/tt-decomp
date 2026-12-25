@@ -8,6 +8,7 @@
 
 #include "physics/ph_segment_tests.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 
@@ -261,12 +262,11 @@ float cmEaseInOut(float t) {
 
 // The original inlines both of these, with vrsqrtefp and one Newton step.
 float cmLength(const cmVec4& v) {
-    return std::sqrt(cmDot3(v, v));
+    return RefinedLength(cmDot3(v, v));
 }
 
 cmVec4 cmNormalize(const cmVec4& v) {
-    const float length = cmLength(v);
-    return length == 0.0f ? cmVec4() : v * (1.0f / length);
+    return v * RefinedInverseRoot(cmDot3(v, v));
 }
 
 }  // namespace rage

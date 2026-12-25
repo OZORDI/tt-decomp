@@ -79,7 +79,7 @@ bool pongBall_GetSample(void* /*unused*/, void* outSnapshot) {
  *
  * Copies as many bits as `to` has, and the time.
  */
-void TimedBitSet_Copy(pongnet_misc::TimedBitSet* to, const pongnet_misc::TimedBitSet* from) {
+void TimedBitSet_Copy(TimedBitSet* to, const TimedBitSet* from) {
     for (int bit = 0; bit < to->m_bitCount; ++bit) {
         const uint32_t mask = 1u << (bit & 31);
         const int      word = bit >> 5;

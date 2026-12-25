@@ -129,7 +129,7 @@ uint32_t swfGRADIENT::GetColor(float x, float y) const {
 
 /** swfFILLSTYLE::swfFILLSTYLE @ 0x82407298 | size: 0xE0 */
 swfFILLSTYLE::swfFILLSTYLE(const datResourceMap& map) {
-    map.Fix(m_pTexture);
+    map.Fix(m_pBitmap);
     map.Fix(m_pGradient);
     if (m_pGradient != nullptr) {
         map.Fix(m_pGradient->m_pRatios);
@@ -225,7 +225,7 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
         case kTriangleFan: {
             s_textureMatrix = fill->m_textureMatrix;
             if (!state.m_bTextureSet) {
-                g_pSwfSetTexture(fill->m_pTexture);
+                g_pSwfSetTexture(fill->m_pBitmap != nullptr ? fill->m_pBitmap->m_pTexture : nullptr);
             }
             const uint32_t count = (word++)->m_command;
             grcBegin(grcdmTriangleFan, count);
@@ -268,7 +268,7 @@ void swfSHAPE::Draw(const swfDRAWSTATE& state, swfBUTTONSTATE) {
         case kTriangles:
             s_textureMatrix = fill->m_textureMatrix;
             if (!state.m_bTextureSet) {
-                g_pSwfSetTexture(fill->m_pTexture);
+                g_pSwfSetTexture(fill->m_pBitmap != nullptr ? fill->m_pBitmap->m_pTexture : nullptr);
             }
             word += DrawTriangles(word, state, *fill);
             break;

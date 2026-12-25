@@ -664,14 +664,14 @@ void gmLogicSpectator::stateMatchEnded::onEnterState(int previousState) {
     Send(msgGame::kEnterPostMatch, kEventSendNow);
     Send(msgNet::kLockMatchTimer, kEventSendNow);
     g_pGameData->m_quitReason = kQuitOnline;
-    if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_EXHIBITION) {
+    if (g_pGameData->m_gameType != gdGameData::GAME_NET_EXHIBITION) {
         g_pGameData->m_bPauseAllowed = false;
     }
     g_pGameData->m_bShowRematchMenu = false;
     g_pGameData->m_bRematchChosen = false;
     g_pGameData->m_bCanResume = false;
     UnlockHits();
-    if (GetScore()->m_isForfeited && g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (GetScore()->m_isForfeited && g_pGameData->m_gameType != gdGameData::GAME_NET_TOURNAMENT) {
         Send(msgGame::kMatchComplete, kEventSendNow, GetScore()->m_matchWinner);
     } else {
         Send(msgUI::kPostMatchUIBegin, kEventSendNow);
@@ -699,7 +699,7 @@ void gmLogicSpectator::stateQuit::onEnterState(int previousState) {
     m_time = 0.0f;
     m_isDone = false;
     Send(msgNet::kLockMatchTimer, kEventSendNow);
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         g_pGameData->m_bPauseAllowed = false;
         Send(msgUI::kJumpToPostNetTourney, kEventSendNow);
     }

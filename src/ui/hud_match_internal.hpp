@@ -20,7 +20,6 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
-#include "game/network/pong_network_helpers.hpp"
 #include "hud_internal.hpp"
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
@@ -96,8 +95,7 @@ inline SpectatorNetworkClient* GetSpectatorClient() {
 
 /** Name of somebody in the list of players, also if he has left. Null for others. */
 inline const char* FindGamerName(const char* gamerId) {
-    const auto* const gamer = reinterpret_cast<const netCachedPlayer*>(
-        reinterpret_cast<pongnet_misc::NamedEntryTable*>(&g_pLiveManager->m_gamerCache)->Find(gamerId));
+    const netCachedPlayer* const gamer = g_pLiveManager->m_gamerCache.Find(gamerId);
     return gamer != nullptr ? gamer->m_name : nullptr;
 }
 
