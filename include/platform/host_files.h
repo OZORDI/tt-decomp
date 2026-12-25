@@ -24,6 +24,9 @@ const char* hostFiles_GetGameFolder(void);
 /** The folder that stands for the cache partition; the caller creates it. TT_CACHE_PATH goes before the platform's choice. */
 const char* hostFiles_GetCacheFolder(void);
 
+/** The folder for the players' settings and saved games; the caller creates it. */
+const char* hostFiles_GetSavedDataFolder(void);
+
 /** True if the folder of the game has its archives, false with the loose stand-in files of tools/host. */
 bool hostFiles_HasArchives(void);
 /** The name that the game gets for itself. With archives it is that of a program on the disc, because only then does the
