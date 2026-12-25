@@ -533,6 +533,7 @@ void Publish(HostEffect* pEffect) {
 int32_t CreateFromText(void* pDevice, const std::string& source, HostEffectPool* pPool, FXLEffect** ppEffect) {
     std::unique_ptr<HostEffect> pEffect(new HostEffect());
     pEffect->m_pPool = pPool;
+    pEffect->m_pEffectPool = pPool;     // FXLEffect_BeginPass reads it: the pool keeps its state from shader to shader
     pEffect->m_source = source;
     pEffect->m_refCount = 1;
     pEffect->m_pDevice = static_cast<D3DDevice*>(pDevice);
@@ -555,6 +556,7 @@ int32_t CreateFromBinary(void* pDevice, const uint8_t* pData, size_t totalBytes,
                          FXLEffect** ppEffect) {
     std::unique_ptr<HostEffect> pEffect(new HostEffect());
     pEffect->m_pPool = pPool;
+    pEffect->m_pEffectPool = pPool;     // FXLEffect_BeginPass reads it: the pool keeps its state from shader to shader
     pEffect->m_rawBinary.assign(pData, pData + totalBytes);
     pEffect->m_refCount = 1;
     pEffect->m_pDevice = static_cast<D3DDevice*>(pDevice);
