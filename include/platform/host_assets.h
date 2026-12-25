@@ -16,7 +16,7 @@ extern "C" {
 typedef struct hostAsset hostAsset;
 
 typedef enum hostAssetResult {
-    HOST_ASSET_ORIGINAL,    /* not an archive, or this platform has no converted files: open the file itself */
+    HOST_ASSET_ORIGINAL,    /* not an archive, or that of the sound banks, or this platform has no converted files: open the file itself */
     HOST_ASSET_OPENED,
     HOST_ASSET_REFUSED      /* missing or out of date; the reason has been given and which command to run */
 } hostAssetResult;

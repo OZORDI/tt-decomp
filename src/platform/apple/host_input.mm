@@ -209,10 +209,13 @@ void SetMotor(Pad& pad, int index, uint16_t speed) {
 }  // namespace
 
 bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
+    *pPad = {};
+    if (buttonScript_IsUsed()) {
+        return user == 0 && buttonScript_Read(hostRenderer_GetPictureNumber(), *pPad);
+    }
     std::lock_guard<std::mutex> lock(s_mutex);
     @autoreleasepool {
         UpdatePads();
-        *pPad = {};
         bool isConnected = false;
         if (GCController* const controller = s_pads[user].m_controller) {
             ReadController(controller.extendedGamepad, *pPad);
@@ -226,8 +229,7 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
             isConnected = true;
         }
 #endif
-        const bool hasScript = user == 0 && buttonScript_Read(hostRenderer_GetPictureNumber(), *pPad);
-        return isConnected || hasScript;
+        return isConnected;
     }
 }
 
