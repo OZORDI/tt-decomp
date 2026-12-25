@@ -30,7 +30,7 @@ void DoNothing() {}
 
 /** Number of frame steps in a clip, at least 1. */
 float FrameSteps(const crAnimation* clip) {
-    const float steps = fmaf(clip->m_duration, kFramesPerSecond, 1.0f) - 1.0f;
+    const float steps = clip->m_duration * kFramesPerSecond + 1.0f - 1.0f;
     return (1.0f - steps >= 0.0f) ? 1.0f : steps;
 }
 
@@ -163,7 +163,7 @@ void crAnimPlayer::Update() {
             } else if (remaining < 0.0f) {
                 direction = -1.0f;
             }
-            m_rateScale = fmaf(direction, step, m_rateScale);
+            m_rateScale += direction * step;
         }
     }
 
