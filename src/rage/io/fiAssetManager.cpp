@@ -3,14 +3,17 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 
-#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
 #include <cstdio>
 #include <cstring>
 
-#include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
+
+extern "C" {
+int _stricmp(const char* first, const char* second);        // @ 0x82433A40
+extern "C" void rage_DebugLog(const char* format, ...);                // empty in this build @ 0x8240E6D0
+}
 
 namespace {
 
