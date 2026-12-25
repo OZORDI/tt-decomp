@@ -40,7 +40,7 @@ struct evtTypeLayout {
 static_assert(sizeof(evtTypeLayout) == 0x64, "evtTypeLayout");
 
 /** rage::evtInstance [vtable @ 0x8204DA90; slot 3, 0x82221E80, returns the type at *0x826064E8] */
-struct evtInstanceLayout {
+struct evtInstance {
     enum Flags : uint16_t { kPlaysForward = 1 << 0, kPlaysBackward = 1 << 1 };
 
     uint32_t m_pVtable;             // +0x00
@@ -52,22 +52,22 @@ struct evtInstanceLayout {
     uint8_t  m_reservedAfterFlags;  // +0x16  purpose unknown
     uint8_t  m_reservedAtEnd;       // +0x17  purpose unknown
 };
-static_assert(sizeof(evtInstanceLayout) == 0x18, "evtInstanceLayout");
+static_assert(sizeof(evtInstance) == 0x18, "evtInstanceLayout");
 
 /** rage::evtSet [vtable @ 0x8204DA44]: events that happen at once. */
-struct evtSetLayout {
+struct evtSet {
     uint32_t m_pVtable;                // +0x00
-    uint32_t m_pEvents;                // +0x04  evtInstanceLayout**
+    uint32_t m_pEvents;                // +0x04  evtInstance**
     uint16_t m_count;                  // +0x08
     uint16_t m_capacity;               // +0x0A
     uint32_t m_reservedAfterCapacity;  // +0x0C  purpose unknown
     uint32_t m_reservedBeforeLast;     // +0x10  purpose unknown
     uint32_t m_reservedAtEnd;          // +0x14  purpose unknown
 };
-static_assert(sizeof(evtSetLayout) == 0x18, "evtSetLayout");
+static_assert(sizeof(evtSet) == 0x18, "evtSetLayout");
 
 struct evtTimelineLayout {
-    uint32_t m_pEvents;    // +0x00  evtInstanceLayout**, by their start
+    uint32_t m_pEvents;    // +0x00  evtInstance**, by their start
     uint16_t m_count;      // +0x04
     uint16_t m_capacity;   // +0x06
     uint32_t m_pByEnd;     // +0x08  int32_t*: indices of the events, the last end first
@@ -137,14 +137,14 @@ evtTypeLayout* evtType_FindByHash(uint32_t nameHash);           // @ 0x82221DE0
 
 // ── Events and sets ─────────────────────────────────────────────────────────
 
-evtInstanceLayout* evtInstance_Create(const void* element);                        // @ 0x82220B48
-void  evtInstance_CopyFrom(evtInstanceLayout* event, const evtInstanceLayout* from);  // slot 2 @ 0x82221E90
+evtInstance* evtInstance_Create(const void* element);                        // @ 0x82220B48
+void  evtInstance_CopyFrom(evtInstance* event, const evtInstance* from);  // slot 2 @ 0x82221E90
 void  evtInstancePointer_ResourceConstruct(uint32_t* pointer);                     // @ 0x82220C00
-void  evtSet_ResourceConstruct(evtSetLayout* set, const grcResourceMap* map);      // @ 0x82220978
+void  evtSet_ResourceConstruct(evtSet* set, const grcResourceMap* map);      // @ 0x82220978
 /** Adds copies of the events of another set, and takes its other values. The old array is not freed. */
-void  evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from);                // @ 0x82220838
-void  evtSet_Destructor(evtSetLayout* set);                                        // @ 0x82220A80
-void* evtSet_Delete(evtSetLayout* set, uint32_t flags);                            // slot 0 @ 0x822207E8
+void  evtSet_CopyFrom(evtSet* set, const evtSet* from);                // @ 0x82220838
+void  evtSet_Destructor(evtSet* set);                                        // @ 0x82220A80
+void* evtSet_Delete(evtSet* set, uint32_t flags);                            // slot 0 @ 0x822207E8
 void  evtSetPointer_ResourceConstruct(uint32_t* pointer);                          // @ 0x8211C9E8
 
 // ── Player ──────────────────────────────────────────────────────────────────
@@ -155,7 +155,7 @@ void phAny_Assign(uint32_t* any, const uint32_t* from);                         
 
 void evtPlayer_ResourceConstruct(evtPlayerLayout* player, const grcResourceMap* map);  // @ 0x82124080
 void evtPlayer_CopyParameters(evtPlayerLayout* player, const phAnyArrayLayout* source);  // @ 0x82221C30
-void evtPlayer_SetEventSet(evtPlayerLayout* player, evtSetLayout* set);            // @ 0x82220E08
+void evtPlayer_SetEventSet(evtPlayerLayout* player, evtSet* set);            // @ 0x82220E08
 
 /** Starts at `time`, with the events that are on at that time. */
 void evtPlayer_Play(evtPlayerLayout* player, float time, bool forward);            // @ 0x82220E70
@@ -177,7 +177,7 @@ inline const phAnyArrayLayout* evtPlayer_BreakParameters() {
 }
 
 /** Constructor, inlined in the original. It leaves m_reservedAtEnd as it is. */
-inline void evtSet_Init(evtSetLayout* set) {
+inline void evtSet_Init(evtSet* set) {
     set->m_pVtable = kVtableEventSet;
     set->m_pEvents = 0;
     set->m_count = 0;
@@ -186,8 +186,8 @@ inline void evtSet_Init(evtSetLayout* set) {
     set->m_reservedBeforeLast = 0;
 }
 
-inline evtSetLayout* evtSet_Create() {
-    evtSetLayout* set = static_cast<evtSetLayout*>(rage_Alloc(sizeof(evtSetLayout)));
+inline evtSet* evtSet_Create() {
+    evtSet* set = static_cast<evtSet*>(rage_Alloc(sizeof(evtSet)));
     if (set != nullptr) {
         evtSet_Init(set);
     }

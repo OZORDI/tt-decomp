@@ -28,7 +28,7 @@ extern int g_trainingHudVersion;                // @ 0x8260653C
 
 namespace {
 
-const int kPauseButton = 0;                     // in ControllerRecord::m_pButtons
+const int kPauseButton = 0;                     // in gdInputData::m_pButtons
 const float kSortKey = 3.0f;                    // @ 0x825C2EA0, a writable global in the original
 
 struct TextEntry {
@@ -126,7 +126,7 @@ void hudTrainingHUD::Update() {
     movie->Advance(g_timeManager.m_realFrameTime, true, false);
 
     if (g_pShell->m_currentState == GAME_STATE_GAME) {
-        const ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
+        const gdInputData& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
         if (CheckButtonPressed(&controller.m_pButtons[kPauseButton])) {
             PauseMatch(0);
         }

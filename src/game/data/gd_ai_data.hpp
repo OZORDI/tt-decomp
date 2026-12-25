@@ -36,7 +36,7 @@ struct gdaiComeBackLogic : public xmlDataNode {
     ~gdaiComeBackLogic() override;                  // [0]  @ 0x821EA040
     void PostLoadChildren() override;               // [3]  @ 0x821EA1B8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA0C8
-    void RegisterFields() override {}               // [21]
+    void AddValues() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x821EA110
 
     /** Fills both lists with one default entry. @ 0x821EA368 */
@@ -58,7 +58,7 @@ struct gdaiMeterLogic : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x821E9370
     // destructor                                   // [0]  @ 0x821E9160, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E91C0
-    void RegisterFields() override;                 // [21] @ 0x821E92B0
+    void AddValues() override;                 // [21] @ 0x821E92B0
     const char* GetTypeName() const override;       // [22] @ 0x821E9208
 };
 
@@ -81,7 +81,7 @@ struct gdaiData : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x821E88F0, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E8950
-    void RegisterFields() override;                 // [21] @ 0x821E8BC0
+    void AddValues() override;                 // [21] @ 0x821E8BC0
     const char* GetTypeName() const override;       // [22] @ 0x821E8998
 
     /** Difficulty for a setting of 0 to 3; in game mode 3 that of the next tournament opponent. @ 0x821E8A60 */
@@ -102,7 +102,7 @@ struct gdaiDefPos : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x821E8D50, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E8DB0
-    void RegisterFields() override;                 // [21] @ 0x821E8EA8
+    void AddValues() override;                 // [21] @ 0x821E8EA8
     const char* GetTypeName() const override;       // [22] @ 0x821E8DF8
 };
 
@@ -117,7 +117,7 @@ struct gdaiOffPos : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x821E8F68, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E8FC8
-    void RegisterFields() override;                 // [21] @ 0x821E90B8
+    void AddValues() override;                 // [21] @ 0x821E90B8
     const char* GetTypeName() const override;       // [22] @ 0x821E9010
 };
 
@@ -144,7 +144,7 @@ struct gdaiShotSelection : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x821E9378, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E93D8
-    void RegisterFields() override;                 // [21] @ 0x821E94F8
+    void AddValues() override;                 // [21] @ 0x821E94F8
     const char* GetTypeName() const override;       // [22] @ 0x821E9420
 };
 
@@ -163,7 +163,7 @@ struct gdaiSkillSet : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x821E96F0, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E9750
-    void RegisterFields() override;                 // [21] @ 0x821E9850
+    void AddValues() override;                 // [21] @ 0x821E9850
     const char* GetTypeName() const override;       // [22] @ 0x821E9798
 };
 
@@ -181,7 +181,7 @@ struct gdaiDifficulty : public xmlDataNode {
     void PostLoadChildren() override;               // [3]  @ 0x821E9AB0
     // destructor                                   // [0]  @ 0x821E9968, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E99C8
-    void RegisterFields() override {}               // [21]
+    void AddValues() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x821E9A10
 
     void CreateShotSelection();                     // @ 0x821E9CD0
@@ -204,7 +204,7 @@ struct gdaiSkillStats : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x821E9DB0, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E9E10
-    void RegisterFields() override;                 // [21] @ 0x821E9F10
+    void AddValues() override;                 // [21] @ 0x821E9F10
     const char* GetTypeName() const override;       // [22] @ 0x821E9E58
 };
 
@@ -214,7 +214,7 @@ struct gdaiDeficit : public gdaiScoreGapNode {
 
     // destructor                                   // [0]  @ 0x821EA670, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA6D0
-    void RegisterFields() override;                 // [21] @ 0x821EA7C0
+    void AddValues() override;                 // [21] @ 0x821EA7C0
     const char* GetTypeName() const override;       // [22] @ 0x821EA718
 };
 
@@ -224,6 +224,6 @@ struct gdaiLead : public gdaiScoreGapNode {
 
     // destructor                                   // [0]  @ 0x821EA850, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA8B0
-    void RegisterFields() override;                 // [21] @ 0x821EA9A0
+    void AddValues() override;                 // [21] @ 0x821EA9A0
     const char* GetTypeName() const override;       // [22] @ 0x821EA8F8
 };

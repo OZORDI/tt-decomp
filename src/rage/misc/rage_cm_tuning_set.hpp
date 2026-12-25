@@ -12,7 +12,7 @@
 
 namespace rage {
 
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 class parRTStructure;
 
 /** rage::cmTuningSet — vtable @ 0x82056758 */
@@ -58,7 +58,7 @@ public:
     virtual void LoadDescriptions(const char* pFileName);                               // [3] @ 0x82276860
     /** Reads the rest of a line and adds the value, which is zero until the values are loaded. */
     virtual void AddTuning(const char* pType, cmTuningDescription* pDescription,
-                           fiAsciiTokenizer& tokenizer);                                // [4] @ 0x82276340
+                           fiBaseTokenizer& tokenizer);                                // [4] @ 0x82276340
     /** Describes one value to the XML reader. */
     virtual void AddMember(int32_t index, parRTStructure* pStructure);                  // [5] @ 0x82276A50
 
@@ -67,7 +67,7 @@ public:
 
 protected:
     /** The part of AddTuning that is the same for all types. @ 0x82276100 */
-    void AddTuning(cmTuningType type, cmTuningDescription* pDescription, fiAsciiTokenizer& tokenizer);
+    void AddTuning(cmTuningType type, cmTuningDescription* pDescription, fiBaseTokenizer& tokenizer);
     /** Adds a value as a member of the given type. @ 0x82276958 */
     void AddMember(cmTuningType type, int32_t index, parRTStructure* pStructure);
 

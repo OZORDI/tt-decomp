@@ -6,7 +6,10 @@
 
 #include "rage/at_array.hpp"
 
+namespace rage {
 struct fiPackfile;
+}
+using rage::fiPackfile;
 
 /** An archive that has been mounted (0x28 bytes). */
 struct Archive {

@@ -10,7 +10,10 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 
+namespace rage {
 class rmcDrawable;
+}
+using rage::rmcDrawable;
 
 /**
  * Draws what moves once more, stretched from where it was in the last frame to where it is now. The shader reads the

@@ -42,7 +42,7 @@ static FXLHANDLE s_previousWorldViewProjectionVar = 0;     // @ 0x825F3858
 
 // ── Levels of detail ─────────────────────────────────────────────────────────────────────────────
 
-void ConstructInResource(grmModel* pModel, const grcResourceMap& map) {
+void rage::ConstructInResource(grmModel* pModel, const grcResourceMap& map) {
     new (static_cast<grmModelGeom*>(pModel)) grmModelGeom(map);
 }
 
@@ -50,7 +50,7 @@ void ConstructInResource(rmcLod* pLod, const grcResourceMap& map) {
     new (pLod) rmcLod(map, true);
 }
 
-void PlaceElement(grmModel*& pModel) {
+void rage::PlaceElement(grmModel*& pModel) {
     new (&pModel) rage::ResourceOwner<grmModel>;
 }
 
@@ -80,7 +80,7 @@ rmcLodGroup::~rmcLodGroup() {
 }
 
 /** rmcLodGroup::LoadLod @ 0x8225D318 | size: 0x254 */
-void rmcLodGroup::LoadLod(rage::fiAsciiTokenizer& tokenizer, const char*, int lod, bool isMemExport,
+void rmcLodGroup::LoadLod(rage::fiBaseTokenizer& tokenizer, const char*, int lod, bool isMemExport,
                           const grcFvf* pExportFormat) {
     char label[64];
     tokenizer.GetToken(label, sizeof(label));    // the name of the level, not checked
@@ -113,7 +113,7 @@ void rmcLodGroup::LoadLod(rage::fiAsciiTokenizer& tokenizer, const char*, int lo
 }
 
 /** rmcLodGroup::Load @ 0x8225D570 | size: 0x154 */
-void rmcLodGroup::Load(rage::fiAsciiTokenizer& tokenizer, bool isMemExport, const grcFvf* pExportFormat) {
+void rmcLodGroup::Load(rage::fiBaseTokenizer& tokenizer, bool isMemExport, const grcFvf* pExportFormat) {
     LoadLod(tokenizer, "high", 0, isMemExport, pExportFormat);
     LoadLod(tokenizer, "med", 1, isMemExport, pExportFormat);
     LoadLod(tokenizer, "low", 2, isMemExport, pExportFormat);
@@ -286,19 +286,19 @@ void rmcDrawable::CreateBoneBuffers() {
 
 /** rmcDrawable::Load @ 0x8225BC60 | size: 0xC8 */
 bool rmcDrawable::Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "type", false, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pName, "type", false, true);
     if (pStream == nullptr) {
         return false;
     }
     rage::fiAsciiTokenizer tokenizer;
     grmStartTokenizer(tokenizer, pName, pStream);
     const bool isLoaded = Load(tokenizer, pParser, registersLoaders);
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return isLoaded;
 }
 
 /** rmcDrawable::Load @ 0x8225BD28 | size: 0xBC */
-bool rmcDrawable::Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
+bool rmcDrawable::Load(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
     static constexpr int kVersion = 103;
     if (!fiAsciiTokenizer_CheckToken(&tokenizer, "Version:", false)) {
         return false;
@@ -315,7 +315,7 @@ bool rmcDrawable::Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pPa
 }
 
 /** rmcDrawable::LoadSections @ 0x8225BDE8 | size: 0x19C */
-bool rmcDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
+bool rmcDrawable::LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) {
     rmcTypeFileParser ownParser;
     rmcTypeFileParser& parser = pParser != nullptr ? *pParser : ownParser;
     if (registersLoaders) {
@@ -331,7 +331,7 @@ bool rmcDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFilePar
 
 /** rmcDrawable::LoadShaders @ 0x8225BF88 | size: 0x90 */
 void rmcDrawable::LoadShaders(const rmcTypeFileParser::Arguments& arguments) {
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     fiAsciiTokenizer_CheckToken(&tokenizer, "{", true);
     m_pShaders = g_pGrmShaderFactory->LoadGroup(tokenizer);
     char brace[64];
@@ -340,7 +340,7 @@ void rmcDrawable::LoadShaders(const rmcTypeFileParser::Arguments& arguments) {
 
 /** rmcDrawable::LoadLodGroup @ 0x8225C018 | size: 0x84 */
 void rmcDrawable::LoadLodGroup(const rmcTypeFileParser::Arguments& arguments) {
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     char brace[64];
     tokenizer.GetToken(brace, sizeof(brace));
     m_lodGroup.Load(tokenizer, m_bMemExport, m_pExportFormat);
@@ -356,25 +356,25 @@ void rmcDrawable::LoadSkeleton(const rmcTypeFileParser::Arguments& arguments) {
     if (_stricmp(name, "none") == 0) {
         return;
     }
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, name, "skel", false, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, name, "skel", false, true);
     if (pStream != nullptr) {
         m_pSkeleton = AnimSkeletonData_AllocateAndLoad(name, pStream);
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
 }
 
 /** rmcDrawable::LoadEdges @ 0x8225C158 | size: 0xE0 */
 void rmcDrawable::LoadEdges(const rmcTypeFileParser::Arguments& arguments) {
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     const bool isInBraces = fiAsciiTokenizer_CheckToken(&tokenizer, "{", true);
     char name[128];
     tokenizer.GetToken(name, sizeof(name));
     m_pEdges = nullptr;
     if (_stricmp(name, "none") != 0) {
-        fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, name, "em", false, true);
+        fiStream* const pStream = fiStream_OpenAll(&g_assetManager, name, "em", false, true);
         if (pStream != nullptr) {
             m_pEdges = grmEdgeModel::Create(pStream, name);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
         }
     }
     if (isInBraces) {
@@ -386,7 +386,7 @@ void rmcDrawable::LoadEdges(const rmcTypeFileParser::Arguments& arguments) {
 /** rmcDrawable::LoadBlendShapes @ 0x8225C238 | size: 0x130 (growing the array: 0x8225CBF0). 0x8225D230 calls it as a
  *  virtual function for the loader. */
 void rmcDrawable::LoadBlendShapes(const rmcTypeFileParser::Arguments& arguments) {
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     char brace[64];
     tokenizer.GetToken(brace, sizeof(brace));
     grbBlendShape* const pShape = new grbBlendShape(tokenizer);

@@ -138,7 +138,7 @@ void pongSpeechPlayer::SayShutUp() {
  * a serve it is the player with fewer points.
  */
 bool pongSpeechPlayer::CalloutForPlayer(int32_t player, FanCallout kind, int32_t reason) {
-    const MatchScore* const pScore = GetAudioScore();
+    const MatchData* const pScore = GetAudioScore();
     int32_t ownPoints = player == 0 ? pScore->m_points[0] : pScore->m_points[1];
     int32_t otherPoints = player == 0 ? pScore->m_points[1] : pScore->m_points[0];
 

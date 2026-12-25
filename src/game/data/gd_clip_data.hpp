@@ -23,7 +23,7 @@ struct gdEnvelope final : public xmlDataNode {
 
     // destructor                                   // [0]  @ 0x8220BB20, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220CA08
-    void RegisterFields() override;                 // [21] @ 0x8220CB08
+    void AddValues() override;                 // [21] @ 0x8220CB08
     const char* GetTypeName() const override;       // [22] @ 0x8220CA50
 
     float m_attack = -1.0f;                         // +0x10  "Attack", negative: use default values
@@ -43,7 +43,7 @@ struct gdCameraDest final : public xmlDataNode {
     ~gdCameraDest() override;                       // [0]  @ 0x8220BBE8, body 0x8220BB80
     void PostLoadProperties() override;             // [2]  @ 0x8220BE70
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220BC38
-    void RegisterFields() override;                 // [21] @ 0x8220BD48
+    void AddValues() override;                 // [21] @ 0x8220BD48
     const char* GetTypeName() const override;       // [22] @ 0x8220BC80
 
     /** Looks up the node it leads to, and reports nodes that cannot be left. @ 0x8220BEC8 */
@@ -70,7 +70,7 @@ struct gdCameraInst final : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x8220C2C0
     void PostLoadChildren() override;               // [3]  @ 0x8220C338
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220C138
-    void RegisterFields() override;                 // [21] @ 0x8220C230
+    void AddValues() override;                 // [21] @ 0x8220C230
     const char* GetTypeName() const override;       // [22] @ 0x8220C180
 
     /** Whether it is left when its shot is over: for a shot, what its graph says. @ 0x8220C450 */
@@ -96,7 +96,7 @@ struct gdCameraDef final : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x8220C7A8
     void PostLoadChildren() override;               // [3]  @ 0x8220C838
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220C5D0
-    void RegisterFields() override;                 // [21] @ 0x8220C6D8
+    void AddValues() override;                 // [21] @ 0x8220C6D8
     const char* GetTypeName() const override;       // [22] @ 0x8220C618
 
     int32_t                 m_index = -1;           // +0x10  position in gdLogicalClipDataMgr::m_defs

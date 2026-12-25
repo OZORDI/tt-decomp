@@ -316,9 +316,9 @@ void pongLocomotionController::SetStopTarget() {
 // ---------------------------------------------------------------------------
 
 /** pongLocomotionController::FindClip @ 0x820D3FC0 | size: 0x7C */
-AnimClip* pongLocomotionController::FindClip(const char* name) {
-    AnimClip* const clip = g_pAnimLibrary->Find(name, false);
-    if (clip != nullptr && (clip->m_flags & AnimClip::kHasMover)) {
+crAnimation* pongLocomotionController::FindClip(const char* name) {
+    crAnimation* const clip = g_pAnimLibrary->Find(name, false);
+    if (clip != nullptr && (clip->m_flags & crAnimation::kHasMover)) {
         rage_DebugLog("locomotion anim '%s' has mover", clip->m_name);
     }
     return clip;

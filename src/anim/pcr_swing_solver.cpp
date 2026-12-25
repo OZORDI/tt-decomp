@@ -643,7 +643,7 @@ int Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint)
 /** pcrSwingSet::LeavesArea @ 0x820EAED8 | size: 0x118 */
 bool pcrSwingSet::LeavesArea(const vec3* lower, const vec3* upper) const {
     for (int i = 0; i < m_swings.GetCount(); ++i) {
-        const AnimClip* clip = m_swings[i]->m_clip;
+        const crAnimation* clip = m_swings[i]->m_clip;
         alignas(16) QuatPose motion;
         for (float& component : motion.m_translation)
             component = 0.0f;

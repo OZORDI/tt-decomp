@@ -539,13 +539,13 @@ void mcMemcardControl::CreateStates(void* /*argument*/) {
     m_icon.m_size = 0;
     m_icon.m_name = "icon_saveGame";
     m_icon.m_extension = "png";
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, m_icon.m_name, m_icon.m_extension, 0, true);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, m_icon.m_name, m_icon.m_extension, 0, true);
     // The original reads without a check whether the file is there.
     if (stream != nullptr) {
         m_icon.m_size = static_cast<uint32_t>(stream->m_pDevice->Size(stream->m_handle));
         m_icon.m_data = new uint8_t[m_icon.m_size];
-        fiStreamBuf_Read(stream, m_icon.m_data, static_cast<int32_t>(m_icon.m_size));
-        fiStreamBuf_Close(stream);
+        fiStream_Read(stream, m_icon.m_data, static_cast<int32_t>(m_icon.m_size));
+        fiStream_Close(stream);
     }
     rage_DebugLog("icon loaded: %s.%s %d bytes", m_icon.m_name, m_icon.m_extension, m_icon.m_size);
     --g_assetManager.m_folderDepth;
