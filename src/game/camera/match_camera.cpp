@@ -38,6 +38,8 @@
 #include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/sys_param.hpp"
 #include "../cutscene/cutscene_manager.hpp"
+#include "game/player/player_char_data.hpp"
+#include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
 using rage::cmTuningDiff;
@@ -55,11 +57,9 @@ extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinemati
 extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
 extern sysParam g_forceSpectator;  // @ 0x825D1768
-extern "C" void rage_DebugLog(const char* format, ...);
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
 float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0  the speed of a replay
-void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
 
 sysParam PARAM_noreplayclipper("noreplayclipper");       // @ 0x825CAA24  the camera of a replay may leave the hall

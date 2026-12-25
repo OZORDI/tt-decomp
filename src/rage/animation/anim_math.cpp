@@ -5,6 +5,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_math.hpp"
 #include "rage/math/rounded_product.hpp"
 #include "rage/math/scaled_sum.hpp"
 
@@ -17,8 +18,6 @@ using namespace rage;
 // Of two products in a sum the compiler rounds the second one and joins the first one with the sum. The order of the
 // terms in this file gives the same roundings as in the original.
 
-void ph_SinCos(float* outCos, float* outSin, float angle);     // @ 0x820D04F0
-void ph_BuildRotationMatrixY(void* outMatrix, float angle);     // @ 0x820C3F98
 
 static const float kPi      = 3.1415927410125732f;  // @ 0x82079B30
 static const float kTwoPi   = 6.2831854820251465f;  // @ 0x8202C02C, and as a double @ 0x82079D30

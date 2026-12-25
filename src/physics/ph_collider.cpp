@@ -10,10 +10,10 @@
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
+#include "physics/ph_rotation.hpp"
 
 #include <float.h>
 
-void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
 
 extern uint32_t g_locomotionRngState[2];  // @ 0x825CA2B8  random generator {state, carry}
 extern float g_gravity[];                // @ 0x825CBCE0  gravity vector

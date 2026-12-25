@@ -14,10 +14,7 @@
 #include "rage/fiStreamBuf.h"
 
 /** Makes a file in the first asset folder. @ 0x822E30B8 */
-fiStream* fiAssetManager_Create(fiAssetManager* pManager, const char* pName, const char* pExtension);
 /** Makes a file name. @ 0x822E2B50 */
-void fiAssetManager_BuildPath(fiAssetManager* pManager, char* pOut, int outSize, const char* pName,
-                              const char* pExtension, int root);
 
 namespace rage {
 

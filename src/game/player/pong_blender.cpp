@@ -24,6 +24,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/sys_param.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "physics/ph_rotation.hpp"
 
 #include <initializer_list>
 
@@ -38,7 +39,6 @@ extern void*    g_messageSinks[256];           // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[];         // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[];        // @ 0x825F3A68
 
-extern void Vector_RotateY(float* vec, float angle);              // @ 0x8223AB70
 
 namespace {
 

@@ -12,13 +12,12 @@
 #include "graphics/color.hpp"
 #include "graphics/grc_draw.hpp"
 #include "graphics/grc_immediate.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
 
 using rage::cmVec4;
 
-void Vector_RotateY(float* vector, float angle);                            // @ 0x8223AB70
-bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);   // @ 0x822E5908
 extern "C" void* g_pNoneTexture;            // @ 0x825EBA20
 extern void* g_pHudOverlay;                 // @ 0x825EBAA0  the current cameraViewport
 

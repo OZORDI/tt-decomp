@@ -20,10 +20,10 @@
 #include "rage/data/resource_map.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/rage_allocator.h"
 
 #include <cstring>
 
-extern "C" void rage_free(void* memory);          // @ 0x820C00C0
 extern uint32_t g_prngState[2];                 // @ 0x825CA2C8  value, carry
 extern uint8_t g_faceAnimDirty;                 // @ 0x82606324  kFaceAlmostDone was sent for the active clip
 

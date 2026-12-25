@@ -14,13 +14,13 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_string.h"
 
 #include <new>
 #include <string.h>
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-void  phNormalizePath(char* out, const char* path, int size);           // @ 0x820F0908  a bounded copy
 
 extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 extern uint8_t g_pgAssetBaseTypeDescriptor[];  // @ 0x825D43D0  type descriptor of rage::pgAssetBase

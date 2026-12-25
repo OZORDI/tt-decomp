@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/match/pong_context.hpp"
+#include "rage/debug_log.h"
 #include "scene/sg_node.hpp"
 
 namespace rage {
@@ -133,7 +134,6 @@ using PlayerManagerView = plrPlayerMgr;
 
 extern void* g_pPlayerMgr;                  // @ 0x82606430
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);

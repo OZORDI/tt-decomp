@@ -15,6 +15,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
 #include "rage/event/evt_player.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <string.h>
 
@@ -27,10 +28,6 @@ extern "C" uint32_t g_continuousEventParameters[5];  // @ 0x82619B80  rage::evtP
 
 struct AnimSkeleton;
 struct crSkeletonData;
-void  AnimSkeleton_CalcBoneMatrices(void* skeleton);          // @ 0x8214C8F8
-void  AnimSkeleton_CalcLocalMatrices(void* skeleton);         // @ 0x8214CAA0
-void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
-void  AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
 
 namespace rage {
 

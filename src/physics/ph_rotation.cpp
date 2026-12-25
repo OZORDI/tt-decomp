@@ -1,31 +1,13 @@
 /**
- * ph_bound_misnamed.cpp — small functions that an early naming pass filed
- * under phBoundCapsule or phBoundOTGrid but that do not touch a bound.
- *
- * Each belongs to another subsystem (math, camera, character view). They stay together here, with names taken
- * from what the code does, until their owners are known. The old name is
- * given where it differs.
+ * ph_rotation.cpp — rotations of vectors and matrices
+ * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
+#include "ph_rotation.hpp"
 
 #include "ph_bound_layout.hpp"
-#include "anim/pcr_swing.hpp"
-#include "game/camera/match_camera.hpp"
-#include "game/camera/pong_camera.hpp"
-#include "game/data/gd_game_data.hpp"
-#include "game/table_dims.hpp"
-#include "ph_physics.hpp"
+#include "physics/ph_math.hpp"
+#include "rage/animation/anim_math.hpp"
 
-void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
-
-static const float kPi = 3.14159265f;     // @ 0x82079B30
-
-// ── Rotations ───────────────────────────────────────────────────────────────
-
-void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
-void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
-void ph_BuildRotationMatrixZ(void* outMatrix, float angle);  // @ 0x820C4020
-void Matrix_Orthonormalize(float* matrix);                   // @ 0x820C9220
-void ph_SinCos(float* outCos, float* outSin, float angle);   // @ 0x820D04F0
 
 /**
  * Matrix_FromUnitAxisAngle @ 0x820C40A8 | size: 0x13C
@@ -133,68 +115,4 @@ void Matrix_GetEulers(const phMat44* matrix, float* outAngles) {
     outAngles[0] = asinf(-basis.row[2].y);
     outAngles[1] = aboutY;
     outAngles[2] = aboutZ;
-}
-
-/**
- * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8
- * Rescales the ring 0.75 .. 1 to 0 .. 1. Returns false, with a zero output,
- * inside the dead zone.
- */
-bool Vector2_ApplyDeadZone(const float* in, float* out) {
-    const float kDeadZone = 0.75f;  // @ 0x8202D124
-    const float magnitude = sqrtf(in[0] * in[0] + in[1] * in[1]);
-    if (magnitude <= kDeadZone) {
-        out[0] = 0.0f;
-        out[1] = 0.0f;
-        return false;
-    }
-    const float scale = (magnitude - kDeadZone) * 4.0f / magnitude;
-    out[0] = in[0] * scale;
-    out[1] = in[1] * scale;
-    return true;
-}
-
-// ── Sides of the table ────────────────────────────────────────────────────
-
-extern pongTableDims* g_pTableDims;     // @ 0x8271A304
-extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
-
-/**
- * 1 or -1: the sign of `value` if the camera is on the side of positive z, else
- * the opposite sign. Zero gives -1. @ 0x8216BB88 | size: 0x5C
- */
-int Value_GetSide(const float* value) {
-    const bool isCameraPosZ = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
-    return ((*value > 0.0f && isCameraPosZ) || (*value < 0.0f && !isCameraPosZ)) ? 1 : -1;
-}
-
-/**
- * The same, but 0 within 0.4 of the width of the table. @ 0x8216BAF0 | size: 0x98
- */
-int Value_GetSideWithMargin(const float* value) {
-    const float limit = g_pTableDims->m_extentX * 0.4f;    // @ 0x825C9A40
-    const bool isCameraPosZ = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
-    if ((*value > limit && isCameraPosZ) || (*value < -limit && !isCameraPosZ)) {
-        return 1;
-    }
-    if ((*value < -limit && isCameraPosZ) || (*value > limit && !isCameraPosZ)) {
-        return -1;
-    }
-    return 0;
-}
-
-/**
- * @ 0x820D9730 | size: 0xB0
- *
- * Matrix at the target of a pcrSwingSolver, turned half way round y unless
- * its player stands on the side of positive z.
- */
-void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
-    // Identity @ 0x825CB800
-    *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
-    const pcrSwingSolver* const solver = static_cast<const pcrSwingSolver*>(object);
-    if (!g_pGameData->m_bFarSide[solver->m_playerIndex]) {
-        ph_BuildRotationMatrixY(matrix, kPi);
-    }
-    matrix->row[3] = reinterpret_cast<const phVec4&>(solver->m_targetPosition);
 }

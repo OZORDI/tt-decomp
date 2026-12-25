@@ -18,13 +18,13 @@
 #include "rage/math/refined_estimate.hpp"
 #include "graphics/draw_frames.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
 using namespace inlineCinematicParts;
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 
-void         PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
 uint32_t     pongCameraMgr_GetTuningInt(const char* pName);     // @ 0x82173548
 uint8_t      pongCameraMgr_GetTuningBool(const char* pName);    // @ 0x821735C0

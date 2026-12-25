@@ -18,6 +18,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/network/pong_net_events.hpp"
 
 #include <cmath>
 
@@ -27,7 +28,6 @@ extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
 extern const float g_onFireTimes[];   // @ 0x825C76DC  {5, 10, 15}
 
-extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 namespace {
 

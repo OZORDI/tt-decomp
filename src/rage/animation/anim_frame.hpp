@@ -484,6 +484,9 @@ AnimTrack* AnimClip_FindTrack(const crAnimation* clip, uint8_t type, uint16_t id
 
 // ── Skeletons (anim_skeleton.cpp) ───────────────────────────────────────────
 
+/** Finds a bone by its name, case sensitive. Null if there is none. @ 0x8214B8D8 */
+void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused1, unsigned int unused2);
+
 /** Maps an animation bone id to a bone index. @ 0x821D04F0 */
 bool AnimSkeletonData_FindBoneIndex(const crSkeletonData* data, uint16_t id, uint16_t* outIndex);
 

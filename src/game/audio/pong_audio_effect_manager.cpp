@@ -10,8 +10,8 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
 
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */

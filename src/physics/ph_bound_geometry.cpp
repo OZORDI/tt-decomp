@@ -15,7 +15,6 @@
 extern "C" uint32_t g_phCollisionFlags;  // @ 0x825C48E8, bit 0x200 enables the message in slot 16
 
 void phCollisionPairArrayInit(void* polygon);     // @ 0x8221FD78, resets one phPolygonLayout
-extern "C" void* rage_Alloc(uint32_t byteCount);  // @ 0x820DEC88
 namespace rage { bool ph_WarnsAboutBounds(); }   // @ 0x8228C1C8
 
 /** @ 0x82290F78 | size: 0x8C */

@@ -25,12 +25,12 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/debug_log.h"
 
 extern MatchData* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and hits at a bad distance or time
 
 namespace {

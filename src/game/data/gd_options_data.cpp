@@ -19,6 +19,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
 
 sysParam PARAM_musicvol("musicvol");            // @ 0x825CB5C0
 sysParam PARAM_sfxvol("sfxvol");                // @ 0x825CB5D4
@@ -30,7 +31,6 @@ sysParam PARAM_language("language");            // @ 0x825CB624
 rage::parStructure* g_pOptionsValuesStructure;          // @ 0x826064D4
 rage::parStructure* g_pProfileOptionsValuesStructure;   // @ 0x826064D8
 
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 extern "C" uint32_t XGetLanguage();                                             // @ 0x82585CFC
 /** The gamer's choice in the settings of the console. @ 0x82369F18 */
 

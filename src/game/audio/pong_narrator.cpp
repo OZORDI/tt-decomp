@@ -9,9 +9,9 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_tuning.hpp"
 #include "rage/audio/aud_bank.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 
 static sysParam g_optionNoNarrator("nonarrator");  // @ 0x825CB0B4
 

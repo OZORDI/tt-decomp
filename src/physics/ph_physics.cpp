@@ -16,12 +16,12 @@
 #include "game/level/lvl_level.hpp"
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/pong_shell.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/data/resource_map.hpp"
 
 #include <new>
 #include <stdlib.h>
 
-void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, ph_bound_misnamed.cpp
 
 extern pongShell* g_pShell;     // @ 0x825EAB30
 

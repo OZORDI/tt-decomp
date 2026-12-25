@@ -7,6 +7,7 @@
 
 #include "game/ball/pong_ball.hpp"
 #include "game/camera/camera_viewport.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_lerp_queue.hpp"
@@ -36,7 +37,6 @@ extern gmBallNode* g_activeBallNodePtr;            // @ 0x82606570
 extern float    g_ballSpinPower;                   // @ 0x825C4940  spin of the last hit, 0 to 1
 
 extern int32_t pongShot_GetSpinOctant(const vec3* spin, const vec3* velocity);          // @ 0x821D61A8
-extern int     WrapInclusive(int value, int low, int high);                             // @ 0x820DC4E8
 
 fxTrailDataMgr* g_pTrailDataMgr = nullptr;    // @ 0x8271A394
 

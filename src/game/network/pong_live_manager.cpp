@@ -19,8 +19,8 @@
 #include "rage/network/sn_events.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 
 namespace {
 

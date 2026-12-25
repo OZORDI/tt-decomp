@@ -9,10 +9,10 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_manager.hpp"
 #include "game/camera/inline_cinematics.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 
 extern "C" float g_cm_frameTime;     // @ 0x825CAEC0
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern void* g_pInlineCinematics;    // @ 0x82606424
 
 /** Moves a value towards a target by rate * timeStep @ 0x820C99B0. */

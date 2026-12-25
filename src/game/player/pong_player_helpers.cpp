@@ -9,6 +9,7 @@
 #include "pong_player_internal.hpp"
 
 #include "game/network/pong_net.hpp"
+#include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_net_message_queue.hpp"
 #include "game/pong_lerp_queue.hpp"
 
@@ -16,7 +17,6 @@ using namespace pongGuest;
 
 extern const float g_kFloatMinusOne;                         // @ 0x825C5938  -1.0
 
-void FormatTime(char* text, float seconds);        // @ 0x8239BE30
 
 namespace {
 

@@ -21,4 +21,7 @@ int _stricmp(const char* a, const char* b);
 
 #ifdef __cplusplus
 }
+
+/** Copies a path of at most `size` bytes, in lower case and with '/' instead of '\\'. @ 0x820F0908 */
+void phNormalizePath(char* out, const char* path, int size);
 #endif

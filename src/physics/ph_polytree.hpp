@@ -14,14 +14,13 @@
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
 #include "ph_segment_tests.hpp"
+#include "rage/rage_allocator.h"
+#include "physics/ph_math.hpp"
+#include "rage/data/resource_map.hpp"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
-extern "C" void rage_free(void* block);      // @ 0x820C00C0
-void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-void FixupResourcePointer(void* node);       // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
 
 // ── Layout ──────────────────────────────────────────────────────────────────
 

@@ -23,6 +23,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/camera/pong_camera.hpp"
+#include "game/network/pong_net_events.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -36,7 +37,6 @@ extern uint32_t g_prngState[2];       // @ 0x825CA2C8  value, carry
 extern void*   g_pPlayerMgr;          // @ 0x82606430
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
-extern void PostGameMessagef(int messageId, int flags, const char* format, ...);              // @ 0x8225E480
 extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
 extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
 extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690

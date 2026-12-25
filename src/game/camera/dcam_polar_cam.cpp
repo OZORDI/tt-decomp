@@ -15,6 +15,8 @@
 #endif
 
 #include "graphics/grc_device.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
@@ -22,10 +24,6 @@
 using rage::cmVec4;
 
 struct phMat44;
-void  ph_BuildRotationMatrixX(void* outMatrix, float angle);              // @ 0x820C3F10
-void  ph_BuildRotationMatrixY(void* outMatrix, float angle);              // @ 0x820C3F98
-void  ph_BuildRotationMatrixZ(void* outMatrix, float angle);              // @ 0x820C4020
-void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      // @ 0x820C3BC8
 
 // Draws text with a shadow and returns the y of the next line. In rage/data/rage_dat.cpp.
 int DrawDebugText(int x, int y, const char* text, uint32_t color);  // @ 0x8227DEC0

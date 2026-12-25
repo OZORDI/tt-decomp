@@ -8,22 +8,16 @@
 
 #include "anim/pong_blend_shape_controller.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/animation/anim_math.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/debug_log.h"
 #include "rage/math/scaled_sum.hpp"
 
 #include <cstdio>
 #include <strings.h>
 
-
-extern "C" void rage_DebugLog(const char* format, ...);                   // @ 0x8240E6D0, no-op in the shipped game
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
-                                       unsigned int unused1, unsigned int unused2);  // @ 0x8214B8D8
-extern void Matrix_FromEulersXYZ(void* matrix, void* eulers);      // @ 0x82118278
-extern void Matrix_PostMultiply(void* matrix, void* transform);    // @ 0x820C3AD8
-extern void Matrix_RotateLocalX(phMat44* matrix, float angle);     // @ 0x820D05A0
-extern void Matrix_RotateLocalY(phMat44* matrix, float angle);     // @ 0x82111EA0
-extern void Matrix_RotateLocalZ(phMat44* matrix, float angle);     // @ 0x82175D88
 
 namespace {
 

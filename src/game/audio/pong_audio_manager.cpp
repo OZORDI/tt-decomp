@@ -12,10 +12,10 @@
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
 #include "rage/audio/aud_text_file.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0, empty in this build
 
 /** _strupr @ 0x82433A98 */
 static char* ConvertToUpper(char* pText) {

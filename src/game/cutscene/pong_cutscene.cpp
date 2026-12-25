@@ -25,6 +25,9 @@
 #include "rage/animation/anim_math.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/player/player_char_data.hpp"
+#include "physics/ph_rotation.hpp"
 
 class pongPlayer;
 
@@ -34,10 +37,7 @@ extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pCamShotMgr;                 // @ 0x8271A318  camShotMgr
 extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won the last point
 
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00  character of a player
 extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  whether the player serves
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
-extern void Vector_RotateY(float* vector, float angle);         // @ 0x8223AB70
 
 int32_t g_cutSceneFocusPlayer = -1;         // @ 0x825C76B4
 uint8_t g_canSkipCutScenes = 1;             // @ 0x825C2CDB  0 while a spectator watches the scene after a point

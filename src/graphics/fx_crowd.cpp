@@ -17,13 +17,13 @@
 #include "game/match/pong_context.hpp"
 #include "game/match/pong_ladder.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/player/player_char_data.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/sys_param.hpp"
 
 extern sysParam g_debugCrowdOption;         // @ 0x825D0F64  "debugcrowd": only the first spectator
 
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);    // @ 0x821C9C00
 
 namespace {
 

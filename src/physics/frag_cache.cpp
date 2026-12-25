@@ -14,12 +14,12 @@
 #include "ph_level.hpp"
 #include "ph_rope.hpp"
 #include "ph_world.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <float.h>
 #include <string.h>
 
 struct crSkeletonData;
-int   AnimSkeletonData_Release(crSkeletonData* data);                 // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
 
 namespace rage {

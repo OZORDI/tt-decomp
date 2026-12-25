@@ -9,10 +9,10 @@
 #include "pong_message_ids.hpp"
 #include "singles_match.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
 extern uint32_t g_prngState[2];              // @ 0x825CA2C8  value, carry
 
-void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
 using namespace inlineCinematicParts;
 

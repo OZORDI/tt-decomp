@@ -16,11 +16,11 @@
 #include "rage/game_loop_types.h"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/camera/gd_timeline.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern int32_t g_lastPointWinner;               // @ 0x825C76B8  the player who won the last point
 
-int WrapInclusive(int value, int low, int high);    // @ 0x820DC4E8
 
 using namespace matchLogic;
 

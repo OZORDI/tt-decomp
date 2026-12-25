@@ -45,6 +45,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
 #include "game/camera/replay_data.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "xam/xapi.h"
 
@@ -52,7 +53,6 @@
 #include <cstring>
 #include <initializer_list>
 
-extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
 
 extern void* g_pMatchData;           // @ 0x825EAB2C
 extern void* g_pPlayerMgr;           // @ 0x82606430

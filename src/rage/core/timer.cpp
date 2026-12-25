@@ -8,8 +8,8 @@
 
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
-void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 
 /** TimerCallback::InvokePlain @ 0x823999E0 | size: 0x18 */
 void TimerCallback::InvokePlain(TimerCallback* callback) {

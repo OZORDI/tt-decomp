@@ -36,7 +36,6 @@ extern "C" void  XMemFree(void* memory, uint32_t attributes);               // @
 
 // Parts of the runtime that are not decompiled yet, under their catalogue names.
 extern "C" void* GetCurrentThreadId();                                   // @ 0x82566B78  GetCurrentThreadId
-extern "C" void*    rage_Alloc(uint32_t size);                               // @ 0x820DEC88  operator new
 int32_t  XactWave_CreateEvents(void* wave, uint32_t eventOffset, int32_t startTime);  // @ 0x82459110  create the events
 
 namespace xact {

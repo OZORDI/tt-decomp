@@ -8,12 +8,12 @@
 
 #include "ph_bound_load.hpp"
 #include "ph_heap.hpp"
+#include "rage/data/resource_map.hpp"
+#include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1
 
-extern void FixupResourcePointer(void* node);                 // @ 0x82121B00, constructor of a pointer in a resource
-extern void Matrix_PostMultiply(void* matrix, void* parent);  // @ 0x820C3AD8, matrix = matrix * parent
-extern "C" void* rage_Alloc(uint32_t size);                   // @ 0x820DEC88
 
 /** @ 0x8228DE80 | size: 0x7C */
 phBoundComposite::phBoundComposite() {

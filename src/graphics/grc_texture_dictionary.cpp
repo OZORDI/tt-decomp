@@ -7,9 +7,9 @@
 
 #include "grc_texture_xenon.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/misc/rage_cm_name_table.hpp"
 
 namespace rage {
-uint32_t cmHashName(const char* pName, uint32_t seed);  // @ 0x82165388
 }
 
 /** Restores a texture that can be a part of the resource being loaded; else there is none. @ 0x820C38A8 | size: 0x130 */

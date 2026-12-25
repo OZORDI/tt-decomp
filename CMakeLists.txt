@@ -706,7 +706,7 @@ set(SOURCES
     src/physics/ph_math.cpp
     src/physics/ph_simulator.cpp
     src/physics/ph_spatial_math.cpp
-    src/physics/ph_bound_misnamed.cpp
+    src/physics/ph_rotation.cpp
     src/physics/ph_verlet_cloth.cpp
     src/physics/ph_verlet_cloth_collision.cpp
     

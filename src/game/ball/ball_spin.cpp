@@ -21,9 +21,11 @@
 #include "graphics/grc_immediate.hpp"
 #include "graphics/grc_sprite.hpp"
 #include "graphics/grc_state.hpp"
+#include "physics/ph_rotation.hpp"
 #include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/dat_parser.hpp"
+#include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
@@ -38,8 +40,6 @@ extern void*    g_messageSinks[256];               // @ 0x825F3868
 extern uint32_t g_messageSinkGroups[256];          // @ 0x825F3968
 extern uint8_t  g_messageSinkTargets[64];          // @ 0x825F3A68
 
-extern void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);     // @ 0x820C3DA0
-extern "C" void rage_DebugLog(const char* format, ...);                                  // @ 0x8240E6D0
 
 fxBallSpinDataMgr* g_ballSpinLooks     = nullptr;    // @ 0x8271A7F8
 grcTexture*        g_pBallTrailTexture = nullptr;    // @ 0x82606694

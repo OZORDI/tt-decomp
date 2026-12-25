@@ -6,11 +6,10 @@
 
 #include "physics/ph_segment_tests.hpp"
 #include "rage/math/scaled_sum.hpp"
+#include "physics/ph_rotation.hpp"
 
 #include <cmath>
 
-void Vector_RotateX(float* vector, float angle);  // @ 0x8223AB00
-void Vector_RotateY(float* vector, float angle);  // @ 0x8223AB70
 
 namespace rage {
 

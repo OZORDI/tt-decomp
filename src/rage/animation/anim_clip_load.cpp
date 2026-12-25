@@ -6,20 +6,20 @@
 #include "rage/animation/anim_frame.hpp"
 
 #include "physics/ph_heap.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/io/fiSerialize.hpp"
+#include "rage/rage_string.h"
 
 #include <cstring>
 #include <new>
 
 struct phMat44;
-extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);  // @ 0x820C3BC8
-extern void ph_BuildRotationMatrixY(void* matrix, float angle);             // @ 0x820C3F98
 
-extern "C" char* rage_strDuplicate(const char* text);                  // @ 0x820C29E0
-extern "C" void rage_DebugLog(const char* format, ...);                 // @ 0x8240E6D0, empty in the retail build
 
 namespace {
 

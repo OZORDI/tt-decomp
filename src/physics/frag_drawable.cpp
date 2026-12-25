@@ -12,9 +12,9 @@
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/rage_string.h"
 
 extern uint8_t g_phBoundRefCounting;                     // @ 0x826064E1
-extern "C" int _stricmp(const char* a, const char* b);    // @ 0x82433A40
 
 namespace rage {
 

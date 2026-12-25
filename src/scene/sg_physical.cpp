@@ -11,6 +11,7 @@
 #include "physics/ph_demo_world.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_heap.hpp"
+#include "physics/ph_update_object.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
@@ -23,7 +24,6 @@ extern void* g_pCameraMgr;                      // @ 0x8260641C  the camera mach
 extern void* g_pDrawBucketManager;              // @ 0x826064F4
 
 extern "C" void* CreatePhysicsInstance(void* physics, rage::phInst* instance, void* name);     // @ 0x8227F6A8
-extern "C" void* CreateSimplePhysicsInstance(void* physics, rage::phInst* instance);           // @ 0x8227F810
 
 namespace {
 

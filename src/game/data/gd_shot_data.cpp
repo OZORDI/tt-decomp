@@ -8,10 +8,10 @@
 #include <cstring>
 
 #include "game/camera/pong_camera.hpp"
+#include "rage/debug_log.h"
 #include "xml_enum_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
 extern void* crAnimation_Construct(const char* name, int openFlag, int unused);   // @ 0x82248F98
 
 extern void* g_pActiveCamera;   // @ 0x8271A32C  ActiveCamera

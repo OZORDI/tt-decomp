@@ -44,8 +44,6 @@ using rage::cmVec4;
 extern "C" {
 }
 extern void* g_pPlayerMgr;    // @ 0x82606430
-void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused2,
-                                unsigned int unused3);             // @ 0x8214B8D8
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 

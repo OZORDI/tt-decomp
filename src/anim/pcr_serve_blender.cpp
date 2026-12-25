@@ -11,12 +11,12 @@
 #include "anim_library.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "physics/ph_rotation.hpp"
 
 #include <new>
 
 using namespace pongGuest;
 
-void Vector_RotateY(float* vec, float angle);  // @ 0x8223AB70
 
 namespace {
 

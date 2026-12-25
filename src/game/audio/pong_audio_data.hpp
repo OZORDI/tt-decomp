@@ -22,6 +22,7 @@
 #include "rage/audio/aud_control.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_options_data.hpp"
+#include "game/player/player_char_data.hpp"
 
 /** Where the sounds of a player come from. */
 struct pongAudioPlayerView {
@@ -48,7 +49,6 @@ extern void* g_pIntensityMgr;      // @ 0x8271A308
 extern void* g_pActiveCamera;      // @ 0x8271A32C  the ActiveCamera
 extern void* g_pPlayerMgr;         // @ 0x82606430
 
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 
 inline const gdGameData* GetAudioMatch() {
     return g_pGameData;

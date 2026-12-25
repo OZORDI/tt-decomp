@@ -18,6 +18,7 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/table_dims.hpp"
 #include "game/match/event_targets.hpp"
+#include "physics/ph_math.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -35,8 +36,6 @@ float   g_ballSpinPower = 1.0f;             // @ 0x825C4940  result of GetSpinPo
 float   g_extraNetHeight = 0.0f;           // @ 0x826064B8
 
 extern bool  IsOfflineMatch();                    // @ 0x822823E0
-extern float ph_Atan2fSafe(float y, float x);                                        // @ 0x820D0550
-extern void  ph_SinCos(float* outCos, float* outSin, float angle);                   // @ 0x820D04F0
 
 namespace {
 

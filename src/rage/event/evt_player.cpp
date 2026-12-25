@@ -6,16 +6,16 @@
 #include "rage/event/evt_player.hpp"
 
 #include "physics/ph_heap.hpp"
+#include "rage/at_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/par_tree.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* ptr);  // @ 0x820C00C0
-extern "C" void rage_DebugLog(const char* format, ...);
 
 extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370
 
 namespace rage {
 
-uint32_t ComputeHash(const char* text);  // @ 0x8223A818
 
 static constexpr uint32_t kVtableDatBase = 0x820276C4;
 static constexpr uint32_t kVtableEventInstance = 0x8204DA90;

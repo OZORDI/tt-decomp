@@ -13,7 +13,7 @@
 #include "xml_node_types.hpp"
 
 namespace rage {
-class crAnimation;
+struct crAnimation;
 }
 using rage::crAnimation;
 

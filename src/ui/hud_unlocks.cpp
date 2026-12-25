@@ -20,9 +20,9 @@
 #include "game/data/gd_unlock_mgr.hpp"
 #include "game/pong_controls.hpp"
 #include "game/random_order.hpp"
+#include "rage/debug_log.h"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 namespace {
 

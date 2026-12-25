@@ -7,10 +7,9 @@
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
 #include "rage/rage_string.h"
+#include "physics/ph_math.hpp"
 
 uint32_t phAlignUp4(uint32_t value);                                  // @ 0x820F9598
-void phVec4Zero(void* vectorPtr);                                     // @ 0x820C3AB0
-float phVec3MagSquared(const float* vector);                          // @ 0x820C3AC0
 int  phPolygon_VertexCount(const void* polygon);                      // @ 0x8221FD58
 void phPolygon_StoreMaterialIndex(void* polygon, uint8_t materialIndex);  // @ 0x8221FD70
 

@@ -10,13 +10,11 @@
 
 #include "cm_cam_actions.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 
-void ph_BuildRotationMatrixX(void* outMatrix, float angle);              // @ 0x820C3F10, in ph_math.cpp
-void ph_BuildRotationMatrixY(void* outMatrix, float angle);              // @ 0x820C3F98
-void ph_BuildRotationMatrixZ(void* outMatrix, float angle);              // @ 0x820C4020
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);      // @ 0x820C3BC8, in ph_joints.cpp
-void Matrix_GetEulers(const phMat44* matrix, float* outAngles);          // @ 0x820D0658
 
 namespace rage {
 

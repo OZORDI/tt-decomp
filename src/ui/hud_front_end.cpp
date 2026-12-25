@@ -34,9 +34,9 @@
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/camera/gd_timeline.hpp"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 sysParam g_noFrontEndCharacters("nofecharload");    // @ 0x825D08F4
 

@@ -18,13 +18,13 @@
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "xam/input.h"
+#include "game/camera/gd_timeline.hpp"
 
 using rage::rlStatsReader;
 using rage::rlStatsView;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 sysParam g_debugBoards("debugboards");                  // @ 0x825D0908
 

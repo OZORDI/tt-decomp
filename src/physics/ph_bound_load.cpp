@@ -9,11 +9,10 @@
 #include "ph_polytree.hpp"
 #include "ph_world.hpp"
 #include "rage/rage_string.h"
+#include "rage/fiAssetManager.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
 
 extern "C" const char* rage_strchr(const char* text, int character);          // @ 0x824321B0
-void phNormalizePath(char* out, const char* path, int size);               // @ 0x820F0908
-void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
-void fiAsciiTokenizer_SkipBlock(void* tokenizer);                           // @ 0x822E5CC8
 
 extern uint8_t g_physicsDisabled;  // @ 0x826064E0
 

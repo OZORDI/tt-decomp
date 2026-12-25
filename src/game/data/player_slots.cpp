@@ -8,11 +8,11 @@
 
 #include "gd_char_data.hpp"
 #include "game/player/pong_player.hpp"
+#include "rage/debug_log.h"
 #include "xam/xapi.h"
 
 extern const int32_t g_defaultSlotCharacters[2];        // @ 0x825C76EC  { 4, 3 }
 
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
 struct pongPlayer;
 
 /** IsPlayerStreamReady @ 0x82188280 | size: 0x6C */

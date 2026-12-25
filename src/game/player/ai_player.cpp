@@ -11,13 +11,13 @@
 #include "anim/pcr_swing.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "rage/rage_allocator.h"
 
 #include <new>
 #include <cmath>
 
 using namespace pongGuest;
 
-extern "C" void rage_free(void* ptr);   // @ 0x820C00C0
 
 namespace {
 

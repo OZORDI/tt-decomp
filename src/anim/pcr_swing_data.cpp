@@ -15,6 +15,7 @@
 #include "game/pong_lerp_queue.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -25,7 +26,6 @@ extern gdMotionRangeMgr* g_pMotionRangeMgr;  // @ 0x8271A30C
 
 namespace rage {
 struct cmVec4;
-float cmAngleBetween(const cmVec4& a, const cmVec4& b);        // @ 0x8223ABE0  unsigned
 }
 
 float g_missSideLimit = 4.0f;                // @ 0x825C90BC

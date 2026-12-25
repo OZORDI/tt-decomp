@@ -35,15 +35,14 @@
 #include "rage/swf_internal.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/debug_log.h"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 extern uint32_t g_phFrameIndex;                 // @ 0x826065DC  the frame that is being filled
 extern "C" uint32_t g_phFrameCounter;           // @ 0x825C4898  the frame that is being drawn
 extern int g_loadingScreenVersion;              // @ 0x8260651C  "LoadingScreen" in versions.xml
 extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
-
 
 extern void* g_phShadowState;                   // @ 0x826063C8
 

@@ -18,6 +18,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/debug_log.h"
 
 sysParam g_noFrontEnd("nofe");                           // @ 0x825CB104
 sysParam g_playersOption("players");                     // @ 0x825CB154
@@ -49,7 +50,6 @@ extern void* g_pActiveCamera;                            // @ 0x8271A32C
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
 extern MatchData* g_pMatchData;                         // @ 0x825EAB2C
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
 /** gdGameData::IsOnlineMatch @ 0x821C9D68 | size: 0x60 */
 bool gdGameData::IsOnlineMatch() const {

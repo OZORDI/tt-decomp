@@ -7,6 +7,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/singles_match.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/data/player_slots.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
@@ -21,7 +22,6 @@
 #include "rage/debug_log.h"
 #include "game/match/event_targets.hpp"
 
-int GetSlotCharacter(int slot);                          // @ 0x821C9B70
 
 using rage::datBitBuffer;
 

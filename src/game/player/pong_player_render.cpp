@@ -28,7 +28,6 @@ using namespace pongGuest;
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern void*    g_pDrawBucketManager;         // @ 0x826064F4
 extern uint32_t g_phFrameIndex;               // @ 0x826065DC  the frame that is being filled
-extern "C" void grcState_SetTexture(int group, int stage, void* texture);    // @ 0x820F76F8  selects a texture
 extern grcTexture* g_pNoneTexture;            // @ 0x825EBA20
 
 extern sysParam PARAM_nopaddledraw;

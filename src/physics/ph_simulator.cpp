@@ -15,14 +15,12 @@
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"
+#include "physics/ph_impact_list.hpp"
 #include "rage/at_pool.hpp"
 
 extern void* g_phContactGroupsPtr;      // @ 0x825F5BD4  contact groups of g_phSimulatorPtr
 
 struct phImpactListLayout;
-void phImpactList_Constructor(phImpactListLayout* list);  // @ 0x822943E8
-bool phImpactList_SortByBoundType(phImpactListLayout* list);  // @ 0x82294600
-void phImpactList_Reverse(phImpactListLayout* list, int firstImpact);  // @ 0x82294650
 
 namespace rage {
 

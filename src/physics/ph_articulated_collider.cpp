@@ -13,16 +13,13 @@
 #include "ph_physics.hpp"
 
 #include "game/ball/pong_ball_internal.hpp"  // pongImpactList::Clear, g_phSimulatorPtr
+#include "physics/ph_impact_list.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void rage_free(void* block);                        // @ 0x820C00C0
-extern "C" void* rage_Alloc(uint32_t size);                    // @ 0x820DEC88
 
 struct phImpactLayout;
 struct phImpactListLayout;
-void phImpact_ToWorld(phImpactLayout* impact, const phMat44* matrix);  // @ 0x824112E0
-void phImpactList_Constructor(phImpactListLayout* list);         // @ 0x822943E8
-bool phImpactList_SortByBoundType(phImpactListLayout* list);     // @ 0x82294600
 
 extern "C" {
 extern float   g_phRangeFactor;  // @ 0x825C5834  1.2

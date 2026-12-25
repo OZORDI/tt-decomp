@@ -4,14 +4,12 @@
  */
 
 #include "game/msg_event_handler.hpp"
+#include "rage/at_array.hpp"
 #include "rage/rage_allocator.h"
 
 #include <cstring>
 #include <new>
 
-// Makes room for one more pointer in an array and returns its address. The
-// second argument is not used. @ 0x822665C0
-extern "C" void* atPtrArray_Append(void* pArray, int growBy);
 
 // The broadcast list, see RegisterMessageSink.
 extern "C" {

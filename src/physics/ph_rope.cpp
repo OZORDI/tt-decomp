@@ -12,8 +12,8 @@
 #include "ph_level.hpp"
 #include "ph_world.hpp"
 #include "rage/debug_log.h"
+#include "physics/ph_math.hpp"
 
-void phMatrix33_TurnTowards(phMat44* matrix, const phVec4* from, const phVec4* to);  // @ 0x820FE860
 
 namespace rage {
 namespace {

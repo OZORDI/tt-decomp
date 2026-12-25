@@ -18,6 +18,7 @@
 #include "graphics/grc_state.hpp"
 #include "physics/ph_material_mgr.hpp"
 #include "rage/data/at_string_map.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/grmodel/grm_shader.hpp"
@@ -27,7 +28,6 @@
 #include "rage/time_base.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, prints in a debug build
 extern uint8_t g_bInitComplete;                 // @ 0x825EE296
 extern void* g_threadpool_head;                 // @ 0x825EBCBC  first of the listed string maps
 extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cameraViewport

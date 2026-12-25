@@ -9,6 +9,9 @@
 #include "look_at_driver.hpp"
 
 #include "game/creature/locomotion_state_internal.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -18,11 +21,6 @@
 #include <cmath>
 #include <new>
 
-void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
-void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
-void  Matrix_RotateLocalX(phMat44* matrix, float angle);                           // @ 0x820D05A0
-void  Matrix_GetEulers(const phMat44* matrix, float* outAngles);                   // @ 0x820D0658
-void  ph_MoveTowardTarget2D(void* position, const float* target, float speed, float timeStep);  // @ 0x820C9CF8
 bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
 
 extern "C" float g_cm_frameTime;  // @ 0x825CAEC0

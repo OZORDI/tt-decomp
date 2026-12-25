@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "game/ball/pong_ball.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/camera/pong_camera.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net.hpp"
@@ -20,7 +21,6 @@ using rage::swfVALUE;
 
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
-extern int WrapInclusive(int value, int low, int high);             // @ 0x820DC4E8
 extern int RoundToInt(float value);         // @ 0x8210CB88
 /** 2 when the point is in front of the camera and inside of the picture. @ 0x821528D8 */
 int grcViewport_ProjectPoint(const float (&point)[3], float& x, float& y, const cameraMatrix44& pointToView,

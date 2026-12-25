@@ -16,13 +16,31 @@
 
 using namespace pongGuest;
 
-extern bool Vector2_ApplyDeadZone(const float* in, float* out);     // @ 0x82199048
-
 static constexpr float kStickDeadZone = 0.26f;       // @ 0x825C80FC (its negative @ 0x82079FB0)
 static constexpr float kStickScale    = 1.3513514f;  // @ 0x82079FB4  1 / (1 - 0.26)
 static constexpr float kNegativeScale = 3.0f;        // @ 0x825C2EA0
 
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
+
+/**
+ * Vector2_ApplyDeadZone @ 0x82199048 | size: 0xB8
+ *
+ * Rescales the ring 0.75 .. 1 to 0 .. 1. Returns false, with a zero output,
+ * inside the dead zone.
+ */
+bool Vector2_ApplyDeadZone(const float* in, float* out) {
+    const float kDeadZone = 0.75f;  // @ 0x8202D124
+    const float magnitude = sqrtf(in[0] * in[0] + in[1] * in[1]);
+    if (magnitude <= kDeadZone) {
+        out[0] = 0.0f;
+        out[1] = 0.0f;
+        return false;
+    }
+    const float scale = (magnitude - kDeadZone) * 4.0f / magnitude;
+    out[0] = in[0] * scale;
+    out[1] = in[1] * scale;
+    return true;
+}
 
 /**
  * ControllerRecord_GetStickValue @ 0x821E0508 | size: 0xA0

@@ -14,6 +14,7 @@
 
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 
 namespace rage {
@@ -168,8 +169,6 @@ public:
 /** The name that the project uses for the base class of the game data. */
 using xmlDataNode = rage::xmlNodeStruct;
 
-// Tells the XML reader where to store an attribute. @ 0x821A8F58
-void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 // Type ids are variables that hold their own address, so the game compares
 // against these constants.

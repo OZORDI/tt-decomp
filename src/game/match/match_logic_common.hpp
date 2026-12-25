@@ -18,6 +18,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_stats_mgr.hpp"
 #include "game/network/pong_net.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
 #include "game/screen_transition.hpp"
 #include "graphics/fx_light_shaft.hpp"
@@ -39,8 +40,6 @@ extern float   g_pointEndTimeLeft;              // @ 0x825C9A1C  of the match, w
 extern float   g_replayRequestTime;             // @ 0x825C9A20  when a player asked for the replay; FLT_MAX if none did
 extern uint8_t g_isLet;                         // @ 0x826063A2  the serve is repeated, nobody gets a point
 
-void PostGameMessage(int messageId, int targets, int count, void* arguments);   // @ 0x8225E6E0
-void PostGameMessagef(int messageId, int targets, const char* format, ...);     // @ 0x8225E480
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 
 namespace matchLogic {

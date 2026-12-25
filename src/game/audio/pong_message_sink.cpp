@@ -28,6 +28,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
 
 extern "C" float g_cm_frameTime;                         // @ 0x825CAEC0
 extern "C" uint32_t g_frameNumber;                       // @ 0x825CAEE0  number of the frame
@@ -42,7 +43,6 @@ extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
 extern gameLoop* g_pShell;                               // @ 0x825EAB30
 extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 namespace {
 

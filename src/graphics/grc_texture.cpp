@@ -4,6 +4,7 @@
  */
 
 #include "graphics/grc_texture.hpp"
+#include "rage/at_map.hpp"
 
 #include <cstring>
 
@@ -11,13 +12,11 @@
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/misc/rage_cm_name_table.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" uint16_t atHashMap_ChooseBucketCount(uint16_t entryCount);  // @ 0x8223A710
 namespace rage {
-uint32_t ComputeHash(const char* text);                        // @ 0x8223A818
-uint32_t cmHashName(const char* pName, uint32_t seed);         // @ 0x82165388
 }
 
 namespace rage { extern bool g_bTextureEndianDirty; }         // @ 0x82606562  write files for the other byte order

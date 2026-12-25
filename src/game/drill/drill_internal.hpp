@@ -19,8 +19,8 @@
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
 // The drills react to messages of msgBall, msgGame and msgPlyr, and send those of msgTraining. A drill without table
 // targets counts msgBall::kBounceTableB, one with them kHitTarget and kMissedTarget. The argument of

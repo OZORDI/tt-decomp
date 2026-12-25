@@ -11,9 +11,9 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/random_order.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Loading

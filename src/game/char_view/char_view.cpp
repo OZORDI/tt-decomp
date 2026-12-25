@@ -33,6 +33,9 @@
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/player/player_char_data.hpp"
+#include "physics/ph_rotation.hpp"
 
 extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;           // @ 0x82606410  the sound manager
@@ -45,10 +48,6 @@ void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns t
 }
 
 namespace rage { void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0
-extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00
 
 namespace {
 

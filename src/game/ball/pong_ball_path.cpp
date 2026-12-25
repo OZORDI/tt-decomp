@@ -24,6 +24,7 @@
 #include "rage/sys_param.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
 #include <cmath>
 
@@ -35,7 +36,6 @@ extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 extern void  gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the prediction
 extern int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);          // @ 0x821D8990
 extern int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30
-extern void  PostGameMessagef(int messageId, int flags, const char* format, ...);    // @ 0x8225E480
 
 namespace {
 

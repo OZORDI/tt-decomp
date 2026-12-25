@@ -9,6 +9,7 @@
 
 #include "game/creature/frag_type.hpp"
 #include "game/creature/pong_creature_inst.hpp"
+#include "physics/ph_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
 #include "ph_collider_math.hpp"
@@ -17,6 +18,7 @@
 #include "ph_world.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/data/resource_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
@@ -25,11 +27,6 @@
 
 #include <string.h>
 
-
-void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
-void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
-void  FixupResourcePointer(void* reference);                            // @ 0x82121B00  relocates one pointer
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
 int g_fragCacheWarningCount = 0;                // @ 0x826063B4

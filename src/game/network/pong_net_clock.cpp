@@ -7,13 +7,13 @@
 #include <cstdio>
 
 #include "game/network/pong_net_game_access.hpp"
+#include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
 #include "xam/xapi.h"
 
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 extern float    g_cm_frameRate;               // @ 0x825CAEC4 — 60

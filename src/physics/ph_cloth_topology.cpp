@@ -9,15 +9,14 @@
 #include "ph_heap.hpp"
 #include "ph_resource.hpp"
 #include "rage/rage_allocator.h"
+#include "rage/animation/anim_math.hpp"
 
 #include <float.h>
 #include <string.h>
 
-extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 void phVec4Array_Allocate(uint32_t* array, int count);  // @ 0x822A2C08
 struct vec3;
 int  Segment_ClosestToOrigin(const vec3* start, const vec3* path, vec3* outPoint);  // @ 0x8223C3B8
-void Matrix_PreMultiply(float* matrix, const float* transform);  // @ 0x820DECD8
 void phVec4Array_Resize(void* array, int count);  // @ 0x82247C20
 
 namespace rage {

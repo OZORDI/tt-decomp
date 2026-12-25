@@ -11,10 +11,10 @@
 #include "ph_collider.hpp"
 #include "ph_contact_solver.hpp"
 #include "ph_world.hpp"
+#include "rage/data/resource_map.hpp"
 
 extern "C" float g_hitVectorFlip[4];  // @ 0x82606750  zero
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1  references are only counted when this is set
-void FixupResourcePointer(void* reference);  // @ 0x82121B00, relocates one pointer; leaves it alone outside a resource
 
 namespace rage {
 

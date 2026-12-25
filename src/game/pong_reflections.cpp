@@ -27,13 +27,13 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "graphics/grc_state.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pPlayerMgr;                                         // @ 0x82606430
 struct pongPlayer;
 const grcLightGroup& pongPlayer_GetLights(pongPlayer* player);     // @ 0x8218E640
 
-extern "C" void grcState_SetTexture(int group, int stage, void* pTexture);    // @ 0x820F76F8  selects a texture
 
 static float s_floorFogHeight = 1.5f;     // @ 0x825C9C8C
 static float s_tableFogHeight = 10.0f;    // @ 0x825C8A50

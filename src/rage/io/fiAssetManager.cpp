@@ -4,16 +4,14 @@
  */
 
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_string.h"
 
 #include <cstdio>
 #include <cstring>
 
 #include "rage/sys_param.hpp"
+#include "rage/debug_log.h"
 
-extern "C" {
-int _stricmp(const char* first, const char* second);        // @ 0x82433A40
-extern "C" void rage_DebugLog(const char* format, ...);                // empty in this build @ 0x8240E6D0
-}
 
 namespace {
 

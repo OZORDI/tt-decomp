@@ -18,8 +18,8 @@
 #include "ph_contact_groups.hpp"
 #include "ph_field_access.hpp"
 #include "ph_heap.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void* rage_Alloc(uint32_t byteCount);  // operator new @ 0x820DEC88
 
 namespace rage {
 

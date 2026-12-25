@@ -15,11 +15,11 @@
 #include "game/match/match_score.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_gamer_data.hpp"
+#include "game/player/player_char_data.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/rl_gamer.hpp"
 #include "rage/network/rl_schema.hpp"
 
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);       // @ 0x821C9C00
 extern pongLiveManager* g_pLiveManager;                  // @ 0x8271A7B0
 extern gdInputDataMgr* g_pInputDataMgr;                  // @ 0x8271A31C
 extern gameLoop* g_pShell;                                  // @ 0x825EAB30

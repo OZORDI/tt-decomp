@@ -50,8 +50,6 @@ extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 extern const float g_kFloatMinusOne;       // @ 0x825C5938  -1.0
 
 extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName,
-                                       unsigned int, unsigned int);          // @ 0x8214B8D8
 
 extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0
 

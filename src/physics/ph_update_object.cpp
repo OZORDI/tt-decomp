@@ -12,6 +12,7 @@
 #include "game/pong_graphics_manager.hpp"
 #include "game/pong_reflections.hpp"
 #include "graphics/draw_frames.h"
+#include "rage/animation/anim_math.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "ph_bound_layout.hpp"
 #include "ph_field_access.hpp"
@@ -22,7 +23,6 @@
 extern void* g_pCameraMgr;     // @ 0x8260641C
 extern void* g_pDrawBucketManager;  // @ 0x826064F4
 
-extern void Matrix_PostMultiply(void* matrix, void* transform);         // matrix = matrix * transform @ 0x820C3AD8
 
 struct pongDrawBucketManager;
 

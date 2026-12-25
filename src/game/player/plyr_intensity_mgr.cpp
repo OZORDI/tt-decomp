@@ -24,6 +24,8 @@
 #include "game/camera/replay_data.hpp"
 #include "../pong_shell.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -33,14 +35,11 @@ using namespace pongGuest;
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  1/60
 extern "C" uint32_t g_frameNumber;           // @ 0x825CAEE0  number of the frame
 
-extern int GetSlotCharacter(int slot);       // @ 0x821C9B70
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);  // @ 0x822E5908
 // @ 0x82430978 — __RTDynamicCast, see net_io_dynamic_cast.cpp
 extern void* g_pIntensityMgr;    // @ 0x8271A308
 
 namespace rage {
 struct cmVec4;
-float cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsigned
 }
 
 // ── Tuning, read from $/tune/intensity/intensity.tune ───────────────────

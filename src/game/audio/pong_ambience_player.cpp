@@ -11,6 +11,7 @@
 #include "../match/match_timing.hpp"
 #include "../match/pong_ladder.hpp"
 #include "../match/pong_message_ids.hpp"
+#include "game/data/player_slots.hpp"
 #include "pong_audio_data.hpp"
 #include "game/network/pong_net_round_robin_data.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
@@ -19,16 +20,14 @@
 #include "rage/audio/aud_control_pool.hpp"
 #include "rage/game_loop_types.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern float g_audRealFrameTime;                         // @ 0x825CAF0C
 extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern gameLoop* g_pShell;                                 // @ 0x825EAB30
 
-int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
 extern "C" void* GetCurrentThreadId(void);                                                              // @ 0x82566B78  thread id
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
 namespace {
 

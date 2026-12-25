@@ -7,14 +7,14 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/rage_allocator.h"
 #include "rage/misc/rage_cm_types.hpp"
+#include "physics/ph_spatial_math.hpp"
+#include "physics/ph_math.hpp"
 
 #include <cstring>
 #include <new>
 #include <utility>
 
 struct phMat44;
-void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // 3x3 only @ 0x820C3BC8
-void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 
 /**
  * AnimSkeletonData_FindBoneIndex @ 0x821D04F0 | size: 0xE4

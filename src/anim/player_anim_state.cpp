@@ -7,11 +7,11 @@
 #include "game/player/pong_blender.hpp"
 #include "pcr_anim_blenders.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 
 #include <cstring>
 
-extern "C" void rage_DebugLog(const char* format, ...);          // @ 0x8240E6D0
 
 extern sysParam g_optionNoFace;  // @ 0x825C9EB0
 extern uint8_t g_faceAnimDirty;  // @ 0x82606324

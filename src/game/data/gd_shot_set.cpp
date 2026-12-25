@@ -6,9 +6,9 @@
 #include <cstring>
 
 #include "gd_shot_data.hpp"
+#include "rage/debug_log.h"
+#include "game/camera/gd_timeline.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);        // @ 0x8240E6D0, no-op in the shipped game
-extern int WrapInclusive(int value, int low, int high); // @ 0x820DC4E8
 
 extern void* g_pShotDataMgr;    // @ 0x8271A314  gdShotDataMgr
 

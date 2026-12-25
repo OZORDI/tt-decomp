@@ -7,6 +7,9 @@
 #include "frag_cache_internal.hpp"
 
 #include "game/creature/frag_type.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
 #include "ph_articulated_body.hpp"
 #include "ph_articulated_collider.hpp"
 #include "ph_collider_math.hpp"
@@ -17,17 +20,14 @@
 #include "ph_segment_tests.hpp"
 #include "ph_world.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/rage_allocator.h"
 #include "rage/sys_param.hpp"
 
 #include <float.h>
 
-extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 
-void  Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);              // @ 0x820C3BC8
 struct crBoneData;
 void  AnimBone_GetJointRotation(const crBoneData* bone, float* matrix);             // @ 0x8214E718
-float ph_Atan2fSafe(float y, float x);                                            // @ 0x820D0550
 
 sysParam PARAM_nofragarticulation("nofragarticulation");  // @ 0x825CA2A0
 

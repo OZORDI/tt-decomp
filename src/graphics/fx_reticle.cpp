@@ -19,14 +19,14 @@
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/pong_message.hpp"
+#include "rage/fiAsciiTokenizer.hpp"
+#include "rage/rage_allocator.h"
+#include "rage/rage_string.h"
 
 extern void* g_pPlayerMgr;                                          // @ 0x82606430
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
 
-extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
-extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
 extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
-extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
 
 sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
 

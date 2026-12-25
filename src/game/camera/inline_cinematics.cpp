@@ -31,15 +31,31 @@ extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a point
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern float g_cm_frameTime;                 // @ 0x825CAEC0
 
-int  Value_GetSide(const float* pX);                         // @ 0x8216BB88  1: right in the picture, else -1
-int  Value_GetSideWithMargin(const float* pX);               // @ 0x8216BAF0  0: near the middle
-
 sysParam PARAM_frequentinline("frequentinline");     // @ 0x825CA9C8  scenes also when they do not matter
 sysParam PARAM_noinline("noinline");                 // @ 0x825CA9DC
 sysParam PARAM_alwaysminiemote("alwaysminiemote");   // @ 0x825CAA38
 sysParam PARAM_nominiemote("nominiemote");           // @ 0x825CAA4C
 
 using namespace inlineCinematicParts;
+
+/** 1 for a place on the right side of the picture, else -1, also for the middle. @ 0x8216BB88 | size: 0x5C */
+int GetPictureSide(const float& x) {
+    const bool isPosZ = IsCameraPosZ();
+    return ((x > 0.0f && isPosZ) || (x < 0.0f && !isPosZ)) ? 1 : -1;
+}
+
+/** The same, but 0 within 0.4 of the width of the table. @ 0x8216BAF0 | size: 0x98 */
+int GetPictureSideWithMargin(const float& x) {
+    const float limit = GetTable().m_extentX * 0.4f;    // @ 0x825C9A40
+    const bool isPosZ = IsCameraPosZ();
+    if ((x > limit && isPosZ) || (x < -limit && !isPosZ)) {
+        return 1;
+    }
+    if ((x < -limit && isPosZ) || (x > limit && !isPosZ)) {
+        return -1;
+    }
+    return 0;
+}
 
 namespace {
 
@@ -522,7 +538,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
             request.m_type = isRight ? kNetStopSide : kNetStopCenter;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
             if (!isRight && !isLeft) {
-                request.m_isFlipped = Value_GetSide(&position.x) == 1;
+                request.m_isFlipped = GetPictureSide(position.x) == 1;
                 request.m_type = kNetStopSide;
                 request.m_speed = 1;
             }
@@ -566,7 +582,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
         return true;
     }
 
-    const int side = Value_GetSideWithMargin(&sample.m_position.x);
+    const int side = GetPictureSideWithMargin(sample.m_position.x);
     if (side != 0 && std::fabs(position.z) < kMinNetDistance) {
         return true;
     }
@@ -645,9 +661,9 @@ bool pongInlineCinematics::RequestTableEdge(float time) {
             return false;
         }
         inlineCinematicRequest request;
-        int side = Value_GetSideWithMargin(&position.x);
+        int side = GetPictureSideWithMargin(position.x);
         if (side == 0) {
-            side = Value_GetSide(&position.x);
+            side = GetPictureSide(position.x);
             request.m_type = kTableEdgeCenter;
         } else {
             request.m_type = kTableEdgeSide;

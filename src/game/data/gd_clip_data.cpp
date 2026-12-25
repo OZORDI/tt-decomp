@@ -9,8 +9,8 @@
 
 #include "gd_shot_data.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // debug text, compiled out
 
 extern void* g_pShotDataMgr;            // @ 0x8271A314  gdShotDataMgr
 extern void* g_pLogicalClipDataMgr;     // @ 0x8271A380  gdLogicalClipDataMgr

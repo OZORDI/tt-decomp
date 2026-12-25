@@ -13,6 +13,7 @@
 #include "game/network/pong_network_io.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/table_dims.hpp"
+#include "physics/ph_rotation.hpp"
 #include "pong_ball.hpp"
 #include "rage/math/refined_estimate.hpp"
 
@@ -29,8 +30,6 @@ extern float g_spinTilt;             // @ 0x82606498  angle about X given to eve
 
 float SafeAcos(float x);                 // @ 0x8227DD20
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
-extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
-
 
 namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C

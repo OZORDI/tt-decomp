@@ -17,6 +17,7 @@
 #include "game/pong_reflections.hpp"
 #include "game/pong_shadow_map.hpp"
 #include "graphics/grc_state.hpp"
+#include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/resource_memory.hpp"
 
@@ -24,7 +25,6 @@ using namespace pongGuest;
 
 extern void*    g_pPlayerMgr;            // @ 0x82606430
 extern void*    g_pDrawBucketManager;    // @ 0x826064F4
-extern void     Matrix_PostMultiply(void* matrix, void* transform);    // @ 0x820C3AD8
 
 namespace {
 

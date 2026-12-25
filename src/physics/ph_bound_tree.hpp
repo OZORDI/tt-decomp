@@ -11,10 +11,9 @@
 
 #include "ph_mesh_cuts.hpp"
 #include "ph_polytree.hpp"
+#include "physics/ph_math.hpp"
 
 extern "C" uint32_t g_phCollisionFlags;                                      // @ 0x825C48E8
-void phMatrix33TransposeMultiply(float* out, const float* a, const float* b);  // @ 0x82296D20
-void phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 
 /** `Bound` is phBoundOctree or phBoundQuadtree. */
 template <class Bound> struct phBoundTreeCode {

@@ -17,11 +17,11 @@
 #include "game/network/pong_remote_player.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/debug_log.h"
 
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern float g_audRealFrameTime;              // @ 0x825CAF0C — not changed by slow motion
 extern float g_lastBallHitTime;               // @ 0x82606574 — base of the times in a swing plan

@@ -39,6 +39,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/singles_match.hpp"
+#include "game/network/pong_net_events.hpp"
 
 #include <cmath>
 
@@ -54,7 +55,6 @@ extern uint8_t  g_isServeMeterRunning;     // @ 0x8260642F
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
 extern "C" float g_gameTime;                // @ 0x825CAECC  seconds
 
-extern void PostGameMessagef(int messageId, int flags, const char* format, ...);  // @ 0x8225E480
 
 extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
 extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8

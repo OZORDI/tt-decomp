@@ -11,9 +11,9 @@
 #include "../pong_controls.hpp"
 #include "../pong_shell.hpp"
 #include "rage/audio/aud_control_pool.hpp"
+#include "rage/debug_log.h"
 #include "rage/io_pad.hpp"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern pongShell* g_pShell;                              // @ 0x825EAB30
 
 namespace {

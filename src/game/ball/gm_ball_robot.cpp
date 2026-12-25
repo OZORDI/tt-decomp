@@ -19,6 +19,8 @@
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "physics/ph_rotation.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 using namespace pongGuest;
 
@@ -49,9 +51,6 @@ constexpr float kReturnSeconds = 0.8f;  // @ 0x8202C4E4
 
 extern void* g_pAudioManager;                   // @ 0x82606410  pongAudioManager
 
-void* AnimSkeletonData_FindBone(void* pSkeletonData, const char* pName, unsigned int unused1,
-                                unsigned int unused2);  // @ 0x8214B8D8
-void  Matrix_RotateLocalY(phMat44* pMatrix, float angle);           // @ 0x82111EA0
 void  pongShot_UpdateElasticity(void* pShot, float meter, int32_t level);   // @ 0x82283F10
 
 // ─────────────────────────────────────────────────────────────────────────────

@@ -12,6 +12,7 @@
 
 #include "anim/pcr_anim_events.hpp"
 #include "anim/pcr_swing.hpp"
+#include "game/camera/gd_timeline.hpp"
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/creature/creature_internal.hpp"
 #include "game/data/gd_game_data.hpp"
@@ -22,12 +23,11 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/rage_string.h"
 
 #include <cmath>
 #include <cstring>
 
-extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
-extern int WrapInclusive(int value, int low, int high);         // @ 0x820DC4E8
 extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
 
 extern void* g_pIntensityMgr;            // @ 0x8271A308

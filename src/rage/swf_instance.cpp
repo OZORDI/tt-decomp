@@ -4,6 +4,7 @@
  */
 
 #include "graphics/grc_texture.hpp"
+#include "rage/at_map.hpp"
 #include "rage/swf_internal.hpp"
 
 #include <cfloat>
@@ -19,7 +20,6 @@ uint16_t g_swfMaskDepth = 0;                                    // @ 0x826066CC
 
 namespace rage {
 
-extern uint32_t ComputeHash(const char* text);                  // @ 0x8223A818
 
 constexpr float kPixelsPerTwip = 0.05f;
 

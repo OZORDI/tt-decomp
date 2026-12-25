@@ -11,9 +11,8 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "rage/debug_log.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
-void PostGameMessage(int messageId, int targets, int count, void* arguments);       // @ 0x8225E6E0
 extern void* g_pMatchData;          // @ 0x825EAB2C  the match score
 
 namespace {

@@ -13,9 +13,9 @@
 #include "../rage/data/at_string_map.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern "C" void* rage_Alloc(uint32_t byteCount);        // @ 0x820DEC88
 extern crAnimation* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98  loads a clip
 
 AnimLibrary* g_pAnimLibrary = nullptr;                      // @ 0x82606328

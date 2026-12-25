@@ -12,6 +12,7 @@
 #include "../player/plyr_intensity_mgr.hpp"
 #include "../player/pong_player_internal.hpp"
 #include "../pong_shell.hpp"
+#include "rage/debug_log.h"
 #include "inline_cinematics.hpp"
 #include "match_camera.hpp"
 #include "pong_camera.hpp"
@@ -21,7 +22,6 @@ extern void* g_pActiveCamera;                // @ 0x8271A32C  ActiveCamera
 extern void* g_pPlayerMgr;                   // @ 0x82606430  its PlayerManagerView part
 extern void* g_pInlineCinematics;            // @ 0x82606424  pongInlineCinematics
 extern void* g_pIntensityMgr;                // @ 0x8271A308  plyrIntensityMgr
-extern "C" void rage_DebugLog(const char* format, ...);    // debug text, compiled out
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the shot in the set of shots in use
 

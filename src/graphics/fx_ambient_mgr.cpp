@@ -17,6 +17,7 @@
 #include "game/level/lvl_level_mgr.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "rage/data/resource_map.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
@@ -29,7 +30,6 @@ extern gameLoop* g_pShell;                              // @ 0x825EAB30
 
 extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
-extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 int32_t g_ambientVersion = 0;           // @ 0x826064FC  see kFirstVersion
 int32_t g_crowdVersion = 0;             // @ 0x82606504

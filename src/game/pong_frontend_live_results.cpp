@@ -11,8 +11,8 @@
 #include <algorithm>
 
 #include "xam/input.h"
+#include "game/camera/gd_timeline.hpp"
 
-extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
 
 using namespace frontendLive;
 using hudTournament::FindGamer;

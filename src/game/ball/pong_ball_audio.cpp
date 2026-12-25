@@ -20,6 +20,7 @@
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_level_data.hpp"
+#include "rage/rage_string.h"
 
 #include <cstring>
 
@@ -36,9 +37,6 @@ uint8_t         g_ballSoundOffsetBySpin = 0;  // @ 0x8260656E  its size depends 
 float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more spin about X is needed than about Y
 
 extern bool  IsOfflineMatch();                                                                // @ 0x822823E0
-extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
-extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);      // @ 0x820C0B40
-extern "C" char* rage_strDuplicate(const char* text);                                  // @ 0x820C29E0
 
 namespace {
 

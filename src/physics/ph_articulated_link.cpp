@@ -8,8 +8,8 @@
 
 #include "ph_collider_math.hpp"
 #include "ph_physics.hpp"
+#include "physics/ph_rotation.hpp"
 
-void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
 
 namespace rage {
 

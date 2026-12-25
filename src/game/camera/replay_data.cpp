@@ -14,11 +14,11 @@
 #include "game/match/pong_message_ids.hpp"
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 
 extern uint8_t g_isReplayInterpolationDisabled;  // @ 0x8260648C  samples are not blended
 extern "C" float g_audRealFrameTime;         // @ 0x825CAF0C  not changed by slow motion
 
-void PostGameMessage(int messageId, int targets, int count, void* arguments);     // @ 0x8225E6E0
 
 namespace {
 

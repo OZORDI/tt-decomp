@@ -30,6 +30,10 @@
 #include "game/pong_draw_bucket.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "physics/ph_rotation.hpp"
+#include "physics/ph_spatial_math.hpp"
+#include "rage/animation/anim_math.hpp"
+#include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
 
 #include <algorithm>
@@ -38,21 +42,15 @@
 using namespace pongGuest;
 
 extern gmBallNode* g_activeBallNodePtr;        // @ 0x82606570
-extern uint32_t g_assetManager[];              // @ 0x825D0080  the depth of its folder stack is at +0x600
 extern void*    g_pDrawBucketManager;          // @ 0x826064F4
 extern "C" void* g_pShadowMap;                // @ 0x825EB2FC  the ball's visibility of two frames is at +0x440
 
 
 uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second sound of the ball along X
 
-struct fiAssetManager;
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);   // @ 0x822E2E60
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
 extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
-extern void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8
-extern void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // @ 0x820C3BC8
-extern void Matrix_Orthonormalize(float* matrix);  // @ 0x820C9220
 
 namespace {
 
@@ -173,12 +171,12 @@ void gmBallNode::AddValues() {
  * publishes the pace of the game in the match settings.
  */
 void gmBallNode::Initialize() {
-    fiAssetManager_PushFolder(reinterpret_cast<fiAssetManager*>(g_assetManager), "$/props");
+    fiAssetManager_PushFolder(&g_assetManager, "$/props");
     m_matrix.row[3].x = 0.0f;
     m_matrix.row[3].y = 4.0f;  // @ 0x825C90BC
     m_matrix.row[3].z = 0.0f;
     sgPhysicalObject::Initialize();
-    --g_assetManager[0x600 / 4];
+    --g_assetManager.m_folderDepth;
 
     void* const instance  = GuestPtr<void>(m_pInstance);
     rage::phArchetype* const archetype = rage::phInst_GetArchetype(instance);

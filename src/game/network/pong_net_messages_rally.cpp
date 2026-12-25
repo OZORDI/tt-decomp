@@ -20,9 +20,9 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/debug_log.h"
 
 extern "C" {
-extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
 extern float g_ballHitTime;                   // @ 0x8260657C
 }

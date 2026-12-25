@@ -13,7 +13,6 @@
 #include "platform/symbol_alias.h"
 
 extern "C" {
-void* rage_Alloc(uint32_t byteCount);                                   // @ 0x820DEC88  operator new
 int atoi(const char* text);                                             // @ 0x82432120
 int sscanf(const char* text, const char* format, ...);                  // @ 0x82432C38
 }

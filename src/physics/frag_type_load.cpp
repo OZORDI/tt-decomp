@@ -13,23 +13,19 @@
 #include "rage/debug_log.h"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/rage_string.h"
+#include "rage/animation/anim_frame.hpp"
+#include "physics/ph_math.hpp"
+#include "rage/rage_allocator.h"
 
 #include <initializer_list>
 #include <string.h>
 
 struct AnimSkeleton;
 struct crSkeletonData;
-void  AnimSkeleton_CalcBoneMatrices(void* skeleton);                              // @ 0x8214C8F8
-void  AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int unused);  // @ 0x8214C320
-void  AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform);  // @ 0x8214C6D0
-void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,       // @ 0x8214B8D8
-                                unsigned int unused3);
 void  AnimSkeleton_GetBoneMatrixByIndex(const AnimSkeleton* skeleton, int boneIndex, float* matrix);  // @ 0x821183B0  one bone matrix
 
-void  phMatrix34TransposeMultiply(float* matrix, const float* parent);           // @ 0x821181C8
 
 extern const float g_phVectorOne[4];                    // @ 0x825CB7C0  { 1, 1, 1, 0 }
-extern "C" void* rage_Alloc(uint32_t size);                 // @ 0x820DEC88
 
 namespace rage {
 

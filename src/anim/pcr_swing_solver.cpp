@@ -19,6 +19,8 @@
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/grc_font.hpp"
+#include "physics/ph_math.hpp"
+#include "physics/ph_rotation.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/animation/anim_player.hpp"
 
@@ -58,10 +60,6 @@ extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta);  // @ 0x820E8740
 extern "C" bool IsInsideCourtBox(const vec3* pos);                        // @ 0x820E8E28
 extern bool pongBall_GetSample(void* unused, void* outSnapshot);           // @ 0x820D9420
-extern void Matrix_FromObjectPosition(struct phMat44* matrix, const void* object);  // @ 0x820D9730
-extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);          // @ 0x820C3F98
-extern void Matrix_PostMultiply(void* matrix, void* transform);             // @ 0x820C3AD8
-extern void Vector_RotateY(float* vec, float angle);                        // @ 0x8223AB70
 
 namespace {
 
@@ -956,6 +954,20 @@ vec3* TransformPointInPlace(vec3* point, const vec3* matrix) {
     return point;
 }
 
+/**
+ * GetTargetMatrix @ 0x820D9730 | size: 0xB0
+ *
+ * Matrix at the target of the solver, turned half way round y unless its player stands on the side of positive z.
+ */
+void GetTargetMatrix(phMat44* matrix, const pcrSwingSolver& solver) {
+    // Identity @ 0x825CB800
+    *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
+    if (!g_pGameData->m_bFarSide[solver.m_playerIndex]) {
+        ph_BuildRotationMatrixY(matrix, kPi);
+    }
+    matrix->row[3] = reinterpret_cast<const phVec4&>(solver.m_targetPosition);
+}
+
 /** pcrSwingSolver::Select @ 0x820D7F40 | size: 0x488 */
 bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
                             bool fromITZ, bool fromSoft) {
@@ -963,7 +975,7 @@ bool pcrSwingSolver::Select(const uint32_t* swingFlags, float strength,
 
     alignas(16) vec3 creature[4];
     alignas(16) vec3 toCreature[4];
-    Matrix_FromObjectPosition(reinterpret_cast<phMat44*>(creature), this);
+    GetTargetMatrix(reinterpret_cast<phMat44*>(creature), *this);
     Matrix_Invert(&toCreature[0].x, &creature[0].x);
     if (g_swingBallPath.m_frame != g_frameNumber)
         g_swingBallPath.Refresh(toCreature, m_playerIndex);

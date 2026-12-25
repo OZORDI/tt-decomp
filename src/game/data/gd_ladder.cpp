@@ -12,8 +12,8 @@
 #include "gd_cr_data.hpp"
 #include "gd_level_data.hpp"
 #include "game/match/pong_ladder.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, empty in the shipped game
 
 namespace {
 

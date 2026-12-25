@@ -13,12 +13,12 @@
 #include "game/data/player_slots.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/debug_log.h"
 
 #include <cmath>
 
 using namespace pongGuest;
 
-extern "C" void rage_DebugLog(const char* format, ...);
 
 namespace {
 

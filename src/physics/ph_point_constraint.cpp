@@ -8,6 +8,7 @@
 
 #include "../game/ball/pong_ball_internal.hpp"
 #include "../rage/animation/anim_math.hpp"
+#include "physics/ph_impact_list.hpp"
 #include "ph_collider_math.hpp"
 #include "ph_contact_solver.hpp"
 #include "ph_inst_behavior.hpp"
@@ -16,9 +17,6 @@
 struct phImpactLayout;
 struct vec3;
 
-void phImpact_Set(phImpactLayout* impact, uint32_t kind, int32_t elementA, int32_t elementB, float depth,
-                  const phVec4* positionA, const phVec4* positionB, const phVec4* normal,
-                  uint8_t isContact);                                      // @ 0x82411168
 void Vector_ClampLength(vec3* vector, float minimum, float maximum);       // @ 0x821D4EA0
 
 namespace rage {

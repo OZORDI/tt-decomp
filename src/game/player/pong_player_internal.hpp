@@ -22,7 +22,10 @@
 #include "rage/math/refined_estimate.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "game/player/player_char_data.hpp"
 #include "game/pong_controls.hpp"
+#include "rage/debug_log.h"
 
 // ── Guest memory helpers ─────────────────────────────────────────────────
 // For raw memory that has no typed overlay: pointers there are 32-bit guest
@@ -288,9 +291,6 @@ inline pongLocomotionController* pongMover_GetLocomotion(const void* mover) {
 }
 
 // ── Functions of other modules ───────────────────────────────────────────
-extern "C" void rage_DebugLog(const char* format, ...);                        // @ 0x8240E6D0  logging, empty in release
-extern void PostGameMessage(int messageId, int flags, int count, void* data); // @ 0x8225E6E0
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);  // @ 0x821C9C00
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);            // @ 0x821E7CC0
 extern float pongPlayer_GetTopSpeed(pongPlayer* player);                   // @ 0x8218C7A8
 extern void pongPlayer_MoveTo(pongPlayer* player, float x, float z, float timeLeft, float topSpeed);  // @ 0x82195DF0
@@ -371,6 +371,7 @@ float pongPlayer_GetAimStrength(pongPlayer* player);                      // @ 0
 
 // pong_player_input.cpp
 int  pongPlayer_GetSpinStickDirection(pongPlayer* player);                // @ 0x821921D0
+bool  Vector2_ApplyDeadZone(const float* in, float* out);                 // @ 0x82199048
 float ControllerRecord_GetStickValue(const gdInputData* record, int button);  // @ 0x821E0508
 bool  pongPlayer_IsInAIBattle(const pongPlayer* player);                  // @ 0x82195B60
 void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628

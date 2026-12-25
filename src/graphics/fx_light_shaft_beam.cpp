@@ -15,6 +15,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
+#include "physics/ph_math.hpp"
 #include "physics/ph_segment_tests.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_math.hpp"
@@ -30,8 +31,6 @@ using rage::cmVec4;
 
 extern void* g_pHudOverlay;                                         // @ 0x825EBAA0  the current cameraViewport
 extern float g_gameTime;                                            // @ 0x825CAECC  seconds
-extern void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
-extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 
 TT_ASSERT_OFFSET(fxLightShaft, m_pTune, 0x338);
 TT_ASSERT_SIZE(fxLightShaft, 0x350);

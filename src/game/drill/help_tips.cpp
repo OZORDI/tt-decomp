@@ -21,6 +21,9 @@
 #include "ui/localized_text.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/debug_log.h"
+#include "game/camera/gd_timeline.hpp"
 
 sysParam PARAM_nohelptips("nohelptips");                        // @ 0x825CA1A0
 sysParam PARAM_multiplayerhelptips("multiplayerhelptips");      // @ 0x825CA1B4
@@ -29,11 +32,8 @@ helpTipsManager* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 
 extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchData
 
-extern "C" void rage_DebugLog(const char* format, ...); // @ 0x8240E6D0, empty in the shipped game
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
 /** Moves a value into a range in steps of the range's length. @ 0x820DC4E8 */
-extern int WrapInclusive(int value, int low, int high);
 
 namespace {
 

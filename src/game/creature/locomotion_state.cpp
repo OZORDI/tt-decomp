@@ -9,12 +9,12 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/animation/anim_frame.hpp"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 
-extern void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int, unsigned int);
 
 uint32_t g_locomotionRngState[2] = {1, 65537};  // @ 0x825CA2B8
 

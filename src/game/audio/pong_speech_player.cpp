@@ -14,12 +14,11 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/debug_log.h"
 
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
 
-void PostGameMessagef(int messageId, int targets, const char* format, ...);          // @ 0x8225E480
-void PostGameMessage(int messageId, int targets, int count, void* arguments);        // @ 0x8225E6E0
 /** A value of the level for a character, from a list of names; 0 if the name is missing or there is no crowd. */
 
 namespace {

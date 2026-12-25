@@ -34,15 +34,14 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/network/pong_net_events.hpp"
+#include "rage/data/serialized_fields.hpp"
+#include "rage/fiAssetManager.hpp"
+#include "rage/rage_allocator.h"
 
 using namespace pongGuest;
 
-struct fiAssetManager {
-    char m_folders[12][0x80];
-    int32_t m_folderDepth;                              // +0x600
-};
 
-extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
 extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchData
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
@@ -51,14 +50,9 @@ extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame n
 
 sysParam g_dirtyPlayerOption("dirtyPlayerAssert");      // @ 0x825CAF18
 
-extern void fiAssetManager_PushFolder(fiAssetManager* manager, const char* folder);  // @ 0x822E2E60
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);   // @ 0x8225E480
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
-extern "C" void rage_free(void* memory);                // @ 0x820C00C0
 extern "C" void XMemFreeDefault(void* memory, uint32_t attributes);  // @ 0x82566C20
 namespace rage { void ReleaseSingleton(void* object); } // @ 0x821A9420  rage::xmlNode destructor body
-extern void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
 /** Constructs a player over its loaded image. @ 0x82198BA0 */
 
