@@ -180,8 +180,10 @@ void pongPlayer_SetSide(pongPlayer* player, uint8_t flip) {
 void pongPlayer_GetStickVector(float* outVec, pongPlayer* player) {
     const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(player->m_inputSlotIdx));
 
-    outVec[1] = -ControllerRecord_GetStickValue(record, 31);
-    outVec[0] = -ControllerRecord_GetStickValue(record, 30);
+    const float second = ControllerRecord_GetStickValue(record, 31);
+    const float first = ControllerRecord_GetStickValue(record, 30);
+    outVec[1] = -second;
+    outVec[0] = -first;
 
     const uint8_t setting = static_cast<uint8_t>(ActiveCamera_IsFirstShotSet(g_pActiveCamera));
     if (MatchSlots()->m_bFarSide[player->m_inputSlotIdx] == setting) {
