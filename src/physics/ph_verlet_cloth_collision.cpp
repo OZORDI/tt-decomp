@@ -511,7 +511,7 @@ void phVerletCloth::CollideWithGeometry(phBoundGeometry* bound, const phVec4* sl
                 polygonOfVertex[i] = next;
                 continue;
             }
-            const int nextEdge = FindCrossedEdge(nextPolygon, corners, nextOffset - nextNormal * nextHeight);
+            const int nextEdge = FindCrossedEdge(nextPolygon, corners, phSubtractScaled(nextOffset, nextNormal, nextHeight));
             if (nextEdge < 0) {
                 if (!isAbove && isTooDeep) {
                     polygonOfVertex[i] = polygon.m_neighbor[0];
