@@ -396,6 +396,12 @@ void phClothTopology_Place(phClothTopology* topology, const grcResourceMap* map)
 // Life time
 // =============================================================================
 
+/** v / divisors lane by lane. Like phDivide3, with a rounding error times v.w in the fourth lane. */
+static phVec4 DivideLanes3(const phVec4& v, const phVec4& divisors) {
+    return {phDivide3(v, divisors.x).x, phDivide3(v, divisors.y).y, phDivide3(v, divisors.z).z,
+            phDivide3(v, divisors.w).w};
+}
+
 /** phVerletCloth::phVerletCloth (phBoundTaperedCapsule_EFC0_p33) @ 0x8233EFC0 | size: 0x210 */
 void phVerletCloth_Construct(phVerletCloth* cloth) {
     const auto clear = [](void* array) { *static_cast<phClothArray*>(array) = phClothArray{0, 0, 0}; };
@@ -443,8 +449,7 @@ void phVerletCloth_Construct(phVerletCloth* cloth) {
     if (slow.x < FLT_EPSILON) {
         cloth->m_slowSpeedSq = phSplat(0.0f);
     } else {
-        cloth->m_slowSpeedSq = {fast.x * fast.x / (slow.x * slow.x), fast.y * fast.y / (slow.y * slow.y),
-                                fast.z * fast.z / (slow.z * slow.z), 0.0f};
+        cloth->m_slowSpeedSq = DivideLanes3(phScale(fast, fast), phScale(slow, slow));
     }
 }
 
