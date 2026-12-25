@@ -21,6 +21,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net_message_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "pong_creature.hpp"
 #include "pong_creature_inst.hpp"
 #include "pong_mover.hpp"
