@@ -108,7 +108,8 @@ public:
     virtual ~cmBlockBank();                                 // [0] @ 0x82277548, body @ 0x82277598
     /** Before the first use. Only the banks of machines need the runner. */
     virtual void Begin(cmMachineRunner* pRunner);           // [1] @ 0x822776C8
-    virtual void BeforeRegistration() {}                    // [2] for a factory, before the first Register
+    /** Empty in the game; named after its only caller, which registers the actions of a factory next. */
+    virtual void BeforeRegistration() {}                    // [2]
     virtual void End();                                     // [3] @ 0x82277728
 
     /** All callers give an empty suffix. @ 0x82277788 */

@@ -92,7 +92,8 @@ public:
     virtual void EvaluateMany(int count, const cvCurve* const* curves, T* points, int unk, float u,
                               T* const* derivatives) {}                                  // [4]
     virtual void Advance(float distance, float* u, float length) const {}                // [5]
-    virtual void BeforeLoadPoints() {}                                                   // [6]  when it has no points, before they are read
+    /** Empty in the game; named after its only caller, cvCurve_Load, which reads the points next. */
+    virtual void BeforeLoadPoints() {}                                                   // [6]
     virtual void Rebuild() {}                                                            // [7]
 
     uint8_t  m_type;                  // +0x04  0, or 1 for cvCurveNurbs; part of the file

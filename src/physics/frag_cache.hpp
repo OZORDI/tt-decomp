@@ -102,7 +102,7 @@ struct fragInst : phInstBreakable {
     virtual fragCacheEntry* PutIntoCache();                                          // [43] @ 0x8211EFC0
     /** The cache does not take the entry away from such an instance. */
     virtual bool NeedsCacheEntry() const;                                            // [44] @ 0x821212B0
-    /** Unknown; there is only an articulated body if it returns -1. */
+    /** Always -1 in the game. For any other value CreateArticulatedBody, its only known caller, makes no body. */
     virtual int32_t vfn_45() const { return -1; }                                    // [45] shared
     virtual void HasMoved();                                                         // [46] @ 0x82121530
     /** Sets the matrices of the parts in the cache from the skeleton. */

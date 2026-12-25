@@ -106,8 +106,8 @@ public:
     virtual void vfn_2() {}                                       // [2]
     virtual bool vfn_3() const { return true; }                   // [3]
     virtual const char* GetName() const = 0;                      // [4]
-    virtual void vfn_5() {}                                       // [5]   only a reference passes it on
-    virtual int  vfn_6() const { return 0; }                      // [6]   the same
+    virtual void vfn_5() {}                                       // [5]  empty; only a reference passes it on
+    virtual int  vfn_6() const { return 0; }                      // [6]  always 0; only a reference passes it on
     virtual void Bind(int sampler) = 0;                           // [7]
     virtual int  GetWidth() const = 0;                            // [8]
     virtual int  GetHeight() const = 0;                           // [9]
@@ -127,7 +127,8 @@ public:
     virtual void UnlockRect(const grcTextureLock& lock) {}        // [22]
     virtual void vfn_23() {}                                      // [23]
     virtual void vfn_24() {}                                      // [24]
-    virtual void OnSetAsEffectVar() {}                            // [25]  after grcEffect::SetVar has stored it
+    /** Empty in the game; named after its only caller, grcEffect::SetVar, which has stored the texture then. */
+    virtual void OnSetAsEffectVar() {}                            // [25]
     virtual void DeclareStruct(grcStructDeclaration& declaration);  // [26] @ 0x82151B38
 
     void AddRef() { ++m_refCount; }
