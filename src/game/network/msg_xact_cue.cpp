@@ -442,20 +442,20 @@ Result Cue::GetProperties(CueProperties* properties) {
             ScheduledEvent* playEvent = wave->m_pPlayEvent;
             uint8_t loopCount = 0;
             if (playEvent != nullptr) {
-                auto* reference = CallSlot<WaveReference*>(playEvent, kPlayEventGetWaveEntry);
+                auto* instance = CallSlot<WaveInstance*>(playEvent, kPlayEventGetWaveInstance);
                 auto* bank = CallSlot<WaveBank*>(playEvent, kPlayEventGetWaveBank);
-                if (reference != nullptr && trackCount == 0) {
-                    properties->m_waveIndex = reference->m_index;
+                if (instance != nullptr && trackCount == 0) {
+                    properties->m_waveIndex = instance->m_waveIndex;
                     if (bank != nullptr) {
                         int32_t totalMs = 0;
                         int32_t loopMs = 0;
-                        bank->GetWaveDuration(reference->m_index, &totalMs, &loopMs);
+                        bank->GetWaveDuration(instance->m_waveIndex, &totalMs, &loopMs);
                         properties->m_durationMs = totalMs;
                     }
                 }
-                if (reference != nullptr && bank != nullptr) {
+                if (instance != nullptr && bank != nullptr) {
                     uint32_t format = 0;
-                    bank->GetWaveFormat(reference->m_index, &format);
+                    bank->GetWaveFormat(instance->m_waveIndex, &format);
                     const auto channels = static_cast<uint8_t>((format >> 1) & 7);
                     if (channels > properties->m_channelCount) {
                         properties->m_channelCount = channels;

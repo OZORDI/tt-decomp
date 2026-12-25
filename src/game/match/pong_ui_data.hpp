@@ -94,8 +94,8 @@ struct creditsSettings : public rage::xmlNodeStruct {
 // frontendData — front end tuning
 // ─────────────────────────────────────────────────────────────────────────────
 struct frontendData : public rage::xmlNodeStruct {
-    int32_t m_drawCharacterStall;   // +0x10  "DrawCharacterStall"
-    float m_lockedLevelBlur;        // +0x14  "LockedLevelBlur"
+    int32_t m_drawCharacterStall = 0;   // +0x10  "DrawCharacterStall"
+    float m_lockedLevelBlur = 0.0f; // +0x14  "LockedLevelBlur"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240BBF0
     void AddValues() override;                 // [21] @ 0x8240BC38
@@ -106,8 +106,8 @@ struct frontendData : public rage::xmlNodeStruct {
 // dialogData  [vtable @ 0x82075EBC] — one "Dialog" entry
 // ─────────────────────────────────────────────────────────────────────────────
 struct dialogData : public rage::xmlNodeStruct {
-    int32_t m_id;                   // +0x10  "ID", valid 1..209
-    int32_t m_lineCount;            // +0x14  "Lines", valid from 1
+    int32_t m_id = -1;              // +0x10  "ID", valid 1..209
+    int32_t m_lineCount = 0;        // +0x14  "Lines", valid from 1
 
     void PostLoadProperties() override;             // [2]  @ 0x8240AF20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240AE68
