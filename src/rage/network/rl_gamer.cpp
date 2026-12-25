@@ -29,10 +29,10 @@ void CopyName(char* target, const char* source) {
 
 } // namespace
 
-// ── rlPeerAddress ───────────────────────────────────────────────────────────
+// ── rlPeerDescriptor ───────────────────────────────────────────────────────────
 
-/** rlPeerAddress::InitLocal @ 0x82373650 | size: 0x1C0 */
-bool rlPeerAddress::InitLocal() {
+/** rlPeerDescriptor::InitLocal @ 0x82373650 | size: 0x1C0 */
+bool rlPeerDescriptor::InitLocal() {
     // Flags of the Xbox SDK that tell what kind of address it is
     constexpr uint32_t kEthernet = 0x02, kStatic = 0x04, kDhcp = 0x08, kPppoe = 0x10, kGateway = 0x20;
     constexpr uint32_t kDns = 0x40, kOnline = 0x80, kTroubleshoot = 0x8000;
@@ -117,7 +117,7 @@ bool rlGamer::InitLocal(int localIndex) {
 }
 
 /** rlGamer::InitRemote @ 0x82369028 | size: 0x160 */
-bool rlGamer::InitRemote(const netGamerId& id, const rlPeerAddress& address, const char* name) {
+bool rlGamer::InitRemote(const netGamerId& id, const rlPeerDescriptor& address, const char* name) {
     Shutdown();
     m_id = id;
     m_address = address;

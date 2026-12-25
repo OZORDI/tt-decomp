@@ -79,7 +79,7 @@ void grmShaderTemplate::InitVarDescs() {
         }
     }
     // atArray<grmShaderVarDesc>::Create @ 0x820F0780 | size: 0x108
-    m_varDescs.Create(static_cast<uint16_t>(shownCount));
+    m_varDescs.Create(shownCount);
 
     for (int i = 0; i < count; ++i) {
         const FXLHANDLE var = m_effect.m_pEffect->m_pTopParameters[i];
@@ -246,7 +246,7 @@ void grmShaderFx::InitVars() {
     }
 
     const int variantCount = g_grmVariantCount;
-    m_techniqueSets.Create(static_cast<uint16_t>(variantCount));
+    m_techniqueSets.Create(variantCount);
     for (int variant = 0; variant < variantCount; ++variant) {
         char prefix[0x40];
         prefix[0] = '\0';

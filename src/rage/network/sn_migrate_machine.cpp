@@ -112,7 +112,7 @@ void snMigrateMachine::snAcquiringHost::OnExit() {
 }
 
 /** snAcquiringHost::RemoveGuest @ 0x823F2930 | size: 0xD8 */
-void snMigrateMachine::snAcquiringHost::RemoveGuest(const rlPeerAddress& address) {
+void snMigrateMachine::snAcquiringHost::RemoveGuest(const rlPeerDescriptor& address) {
     for (int i = 0; i < m_guestCount; ++i) {
         if (address.IsSameConsole(m_guests[i])) {
             m_guests[i] = m_guests[m_guestCount - 1];
@@ -173,7 +173,7 @@ void snMigrateMachine::snAcquiringHost::snNotifyingGuests::NotifyGuests() {
     migration.m_arbitrationNonce = m_pSession->GetOnlineSession().GetConfig().m_arbitrationNonce;
 
     for (int i = 0; i < host.m_guestCount; ++i) {
-        const rlPeerAddress& guest = host.m_guests[i];
+        const rlPeerDescriptor& guest = host.m_guests[i];
         if (!connections.IsConnected(guest, m_pSession)) {
             host.RemoveGuest(guest);
             --i;
@@ -188,7 +188,7 @@ void snMigrateMachine::snAcquiringHost::snNotifyingGuests::NotifyGuests() {
 }
 
 /** snNotifyingGuests::OnMessage @ 0x823F2C98 | size: 0x178, called by 0x823F3198 */
-uint32_t snMigrateMachine::snAcquiringHost::snNotifyingGuests::OnMessage(const rlPeerAddress& from,
+uint32_t snMigrateMachine::snAcquiringHost::snNotifyingGuests::OnMessage(const rlPeerDescriptor& from,
                                                                          int /*connection*/,
                                                                          netBitBuffer& message) {
     if (!IsMessage(message, g_snNetMsgMigrateAckType)) {
@@ -240,7 +240,7 @@ void snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnEnter() {
 }
 
 /** snWaitingForMigrateMsg::OnMessage @ 0x823F2E10 | size: 0x1C0, called by 0x823F31A0 */
-uint32_t snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnMessage(const rlPeerAddress& from,
+uint32_t snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnMessage(const rlPeerDescriptor& from,
                                                                                  int /*connection*/,
                                                                                  netBitBuffer& message) {
     const bool isMigration = IsMessage(message, g_snNetMsgMigrateSessionType);

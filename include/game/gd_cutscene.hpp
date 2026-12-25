@@ -220,7 +220,7 @@ struct gdCSActionData : public xmlDataNode {
     bool IsType(uint32_t typeId) const override;
     void AddValues() override;                 // [21] @ 0x8240E8D0, used by the ones without other fields
 
-    bool m_isEndDependent = true;           // +0x10  "EndDependent": the parent waits for this action
+    bool m_endDependent = true;           // +0x10  "EndDependent": the parent waits for this action
 };
 
 /** Root of a script.  [vtable @ 0x82077AAC] */

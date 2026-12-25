@@ -66,9 +66,9 @@ vec3 pongBallHitData::GetTargetPosition(uint8_t ignoreFixedTarget) const {
     const vec3& from = m_side ? cornerB : cornerA;
     const vec3& to   = m_side ? cornerA : cornerB;
     vec3 position;
-    position.x = __builtin_fmaf((to.x - from.x) * (m_tableTargetPos[0] + 1.0f), 0.5f, from.x);
+    position.x = (to.x - from.x) * (m_tableTargetPos[0] + 1.0f) * 0.5f + from.x;
     position.y = table->m_surfaceY + height;
-    position.z = __builtin_fmaf((to.z - from.z) * (m_tableTargetPos[1] + 1.0f), 0.5f, from.z);
+    position.z = (to.z - from.z) * (m_tableTargetPos[1] + 1.0f) * 0.5f + from.z;
     return position;
 }
 
@@ -104,7 +104,7 @@ void pongBallHitData::UpdateWorldTargetWithoutKick() {
 void pongBallHitData::UpdateGravity(float inputPower) {
     const float clamped = ClampToRange(inputPower, -0.9f, -0.9f);  // @ 0x82079D50, 0x82079D48
     const float first   = g_gravity[1];
-    m_gravity = __builtin_fmaf(g_floatConstant4 - first, std::fabs(clamped), first);
+    m_gravity = (g_floatConstant4 - first) * std::fabs(clamped) + first;
 }
 
 /**

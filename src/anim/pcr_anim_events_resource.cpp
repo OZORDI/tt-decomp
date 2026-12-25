@@ -78,7 +78,7 @@ void pcrAnimEvent::Restore(const rage::ResourceMap& map, pcrAnimEvent* event) {
 
 /** pcrAnimObserved::pcrAnimObserved @ 0x820CF598 | size: 0x190. The events keep their order in the array. */
 pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
-    : m_isExclusive(m_isExclusive),
+    : m_mutex(m_mutex),
       m_animName(m_animName),
       m_events(m_events),
       m_eventCount(m_eventCount),

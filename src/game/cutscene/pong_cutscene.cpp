@@ -232,7 +232,7 @@ void pongCSAction::Update(float elapsed) {
 
 /** pongCSAction::IsFinished @ 0x82349370 | size: 0x84. An action that is not "EndDependent" always says yes. */
 bool pongCSAction::IsFinished() {
-    if (m_pActionData->m_isEndDependent) {
+    if (m_pActionData->m_endDependent) {
         for (int i = 0; i < m_children.m_count; ++i) {
             if (!m_children[i]->IsFinished()) {
                 return false;
@@ -337,7 +337,7 @@ void pongCSActionDoInOrder::Update(float elapsed) {
 
 /** pongCSActionDoInOrder::IsFinished @ 0x82349798 | size: 0x30 */
 bool pongCSActionDoInOrder::IsFinished() {
-    return !m_pActionData->m_isEndDependent || m_currentChild >= m_children.m_count;
+    return !m_pActionData->m_endDependent || m_currentChild >= m_children.m_count;
 }
 
 /** pongCSActionDoInOrder::OnMessage @ 0x823497C8 | size: 0x30 */
@@ -395,7 +395,7 @@ void pongCSActionLoop::Update(float elapsed) {
 
 /** pongCSActionLoop::IsFinished @ 0x82349998 | size: 0x44 */
 bool pongCSActionLoop::IsFinished() {
-    return !m_pActionData->m_isEndDependent || !IsPlaying();
+    return !m_pActionData->m_endDependent || !IsPlaying();
 }
 
 /** pongCSActionLoop::ClearData @ 0x823499E0 | size: 0x10 */
@@ -516,7 +516,7 @@ void pongCSActionIf::Update(float elapsed) {
 
 /** pongCSActionIf::IsFinished @ 0x82349DA8 | size: 0xC8 */
 bool pongCSActionIf::IsFinished() {
-    if (!m_pActionData->m_isEndDependent) {
+    if (!m_pActionData->m_endDependent) {
         return true;
     }
     if (m_isElseChosen) {
@@ -573,7 +573,7 @@ void pongCSActionWait::Update(float elapsed) {
 
 /** pongCSActionWait::IsFinished @ 0x82349FE0 | size: 0x40 */
 bool pongCSActionWait::IsFinished() {
-    return !m_pActionData->m_isEndDependent || m_elapsed >= m_pData->m_time;
+    return !m_pActionData->m_endDependent || m_elapsed >= m_pData->m_time;
 }
 
 /** pongCSActionWait::ClearData @ 0x8234A020 | size: 0x18 */
@@ -592,7 +592,7 @@ void pongCSActionCamAnim::Load() {
     for (int i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
         const gdLevelData* const level = g_pLevelDataManager->GetLevel(i);
         if (level != nullptr) {
-            snprintf(name, sizeof(name), "lvl_%s_%s", level->m_pName, m_pData->m_fileName);
+            snprintf(name, sizeof(name), "lvl_%s_%s", level->m_pLevelName, m_pData->m_fileName);
             LoadAnimationOnce(name);
         }
     }
@@ -603,7 +603,7 @@ void pongCSActionCamAnim::Load() {
 /** pongCSActionCamAnim::SelectAnimations @ 0x8234A108 | size: 0xB4 */
 void pongCSActionCamAnim::SelectAnimations() {
     char name[kAnimNameSize];
-    snprintf(name, sizeof(name), "lvl_%s_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName, m_pData->m_fileName);
+    snprintf(name, sizeof(name), "lvl_%s_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pLevelName, m_pData->m_fileName);
     XmlTree* const* animation = FindCutSceneAnimation(name);
     if (animation == nullptr) {
         snprintf(name, sizeof(name), "%s_%s", "lvl_default", m_pData->m_fileName);
@@ -648,7 +648,7 @@ void pongCSActionCamAnim::Update(float) {
 
 /** pongCSActionCamAnim::IsFinished @ 0x8234A420 | size: 0x98 */
 bool pongCSActionCamAnim::IsFinished() {
-    const bool isIndependent = !m_pActionData->m_isEndDependent;
+    const bool isIndependent = !m_pActionData->m_endDependent;
     const pongCMCamera* const camera = GetCameraManager()->m_pCMCamera;
     if (camera == nullptr || !camera->HasFinish()) {
         return true;    // even in the middle of a sequence
@@ -773,7 +773,7 @@ void pongCSActionCharAnim::Update(float) {
 
 /** pongCSActionCharAnim::IsFinished @ 0x8234AAF8 | size: 0x2C */
 bool pongCSActionCharAnim::IsFinished() {
-    return !m_pActionData->m_isEndDependent || m_isAnimationDone;
+    return !m_pActionData->m_endDependent || m_isAnimationDone;
 }
 
 /** pongCSActionCharAnim::OnMessage @ 0x8234AB28 | size: 0x88 */
@@ -834,7 +834,7 @@ void pongCSActionLvlAmbAnim::Play() {
     const gdLevelData* const level = g_pLevelDataManager->GetLevel(g_pGameData->m_level);
     if (level != nullptr) {
         char name[0x40];
-        snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, level->m_pName);
+        snprintf(name, sizeof(name), "%s_%s", m_pData->m_ambName, level->m_pLevelName);
         GetAmbientManager()->PlayAnimation(name, m_pData->m_animName, m_pData->m_isImmediate);
     }
 }

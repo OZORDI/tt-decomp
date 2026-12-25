@@ -46,7 +46,7 @@ struct fxCrowdAnim : xmlDataNode {
     Part GetFirstPart() const { return IsIdle() || m_type == kCrowdUnused + 1 ? kLoop : kIn; }
     bool IsOneShot() const { return m_oneShot == 1; }
 
-    char*     m_pName = nullptr;            // +0x10  "AnimName"
+    char*     m_pAnimName = nullptr;            // +0x10  "AnimName"
     int32_t   m_type = 0;                   // +0x14  "Type"  an fxCrowdMood + 1
     int32_t   m_series = 0;                 // +0x18  "Series"  from 1; of the spectators that use it
     int32_t   m_oneShot = 0;                // +0x1C  "OneShot"  1 = followed by an idle animation, and never dropped
