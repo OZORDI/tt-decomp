@@ -70,6 +70,6 @@ public:
 
 /** True if the thread's current allocator builds a resource file. */
 inline bool IsBuildingResource() {
-    rageAllocator* const allocator = rage_GetThreadAllocator();
+    sysMemAllocator* const allocator = rage_GetThreadAllocator();
     return allocator->vtable->IsBuildingResource(allocator);
 }

@@ -238,10 +238,10 @@ class Resource:
     def vertices(self, drawable, lod, model, geometry):
         """Number of vertices of a part of a drawable."""
         u32 = BASES["u32"]
-        lods = next(o for _, n, o, _, _ in self.fields("rmcDrawable") if n == "m_lodGroup") \
+        lods = next(o for _, n, o, _, _ in self.fields("rage::rmcDrawable") if n == "m_lodGroup") \
             + next(o for _, n, o, _, _ in self.fields("rmcLodGroup") if n == "m_pLods")
         models = self.value(self.value(drawable + lods + 4 * lod, u32), u32)
-        geometries = self.members(self.value(models + 4 * model, u32), "grmModel")["m_pGeometries"]
+        geometries = self.members(self.value(models + 4 * model, u32), "rage::grmModel")["m_pGeometries"]
         part = geometries + geometry * self.layouts.classes["grmGeometry"]["size"]
         return self.members(self.value(part, u32), "grmGeometryBuffers")["m_vertexCount"]
 
@@ -314,7 +314,7 @@ def _shader_var(resource, address):
         resource.add(o["m_pNext"], ["class", "grmShaderVar"], 1, "grmShaderVar.m_pNext")
     first = resource.value(address, BASES["u32"])
     if o["m_type"] == 6 and first:
-        resource.add(first, ["class", "grcTexture"], 1, "grmShaderVar.m_pTexture")
+        resource.add(first, ["class", "rage::grcTexture"], 1, "grmShaderVar.m_pTexture")
     elif o["m_type"] in (8, 9) and first:
         resource.add(first, BASES["f32"], 16, "grmShaderVar.m_pRows")
     return True

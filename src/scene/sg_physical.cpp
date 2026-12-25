@@ -92,9 +92,9 @@ bool sgPhysicalObject::IsType(uint32_t typeId) const {
     return typeId == TYPE_SG_PHYSICAL_OBJECT || sgRMDrawable::IsType(typeId);
 }
 
-/** sgPhysicalObject::RegisterFields @ 0x823D94C0 | size: 0x4C */
-void sgPhysicalObject::RegisterFields() {
-    sgRMDrawable::RegisterFields();
+/** sgPhysicalObject::AddValues @ 0x823D94C0 | size: 0x4C */
+void sgPhysicalObject::AddValues() {
+    sgRMDrawable::AddValues();
     RegisterSerializedField(this, "Fixed", &m_isFixed, &g_boolFieldType, 0);
 }
 

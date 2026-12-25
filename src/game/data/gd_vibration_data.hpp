@@ -25,7 +25,7 @@ struct gdVibSample : public xmlDataNode {
 
     void PostLoadProperties() override;             // [2]  @ 0x8220E8F8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220E840
-    void RegisterFields() override;                 // [21] @ 0x8220E888
+    void AddValues() override;                 // [21] @ 0x8220E888
     const char* GetTypeName() const override;       // [22] @ 0x8220E7A0
 };
 
@@ -37,7 +37,7 @@ struct gdVibActuator : public xmlDataNode {
     ~gdVibActuator() override {}                    // [0]  @ 0x8220E940
     void PostLoadChildren() override;               // [3]  @ 0x8220EBD8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220EB70
-    void RegisterFields() override;                 // [21] @ 0x8220EBB8
+    void AddValues() override;                 // [21] @ 0x8220EBB8
     const char* GetTypeName() const override;       // [22] @ 0x8220EAD0
 
     /** 0 after the last sample. @ 0x8220E9A8 */
@@ -53,7 +53,7 @@ struct gdVibEffect : public xmlDataNode {
     ~gdVibEffect() override { rage_free(m_pName); }     // [0]  @ 0x8240DCB8
     void PostLoadChildren() override;               // [3]  @ 0x8220EE28
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220EDC0
-    void RegisterFields() override;                 // [21] @ 0x8220EE08
+    void AddValues() override;                 // [21] @ 0x8220EE08
     const char* GetTypeName() const override;       // [22] @ 0x8220ED28
 };
 
@@ -66,7 +66,7 @@ struct gdVibEvent : public msgEvent {
     ~gdVibEvent() override { rage_free(m_pEffectName); }    // [0] @ 0x8220F8B0
     void PostLoadProperties() override;             // [2]  @ 0x8220FB18
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8220FA50
-    void RegisterFields() override;                 // [21] @ 0x8220FAA8
+    void AddValues() override;                 // [21] @ 0x8220FAA8
     const char* GetTypeName() const override;       // [22] @ 0x8220F9B0
     void Fire(const pongMessage* message) override; // [23] @ 0x8220F918
 };

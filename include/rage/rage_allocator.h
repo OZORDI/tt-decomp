@@ -17,39 +17,39 @@
 extern "C" {
 #endif
 
-typedef struct rageAllocator rageAllocator;
+typedef struct sysMemAllocator sysMemAllocator;
 
 /** Slots without an address in the comment are empty in every allocator of the game. */
-typedef struct rageAllocatorVtable {
-    void     (*Destroy)(rageAllocator* self, uint32_t flags);                       /* [0] */
-    void*    (*Allocate)(rageAllocator* self, uint32_t size, uint32_t alignment);   /* [1] */
-    void     (*Free)(rageAllocator* self, void* memory);                            /* [2] */
-    uint32_t (*GetSize)(rageAllocator* self, const void* memory);                   /* [3] */
-    uint32_t (*GetMemoryUsed)(rageAllocator* self, uint32_t bucket);                /* [4] */
-    uint32_t (*GetMemoryAvailable)(rageAllocator* self);                            /* [5] */
-    uint32_t (*GetLargestAvailableBlock)(rageAllocator* self);                      /* [6] */
-    void     (*SetBreakAllocId)(rageAllocator* self, uint32_t allocId);             /* [7] */
-    void     (*Lock)(rageAllocator* self);                                          /* [8] */
-    void     (*Unlock)(rageAllocator* self);                                        /* [9] */
-    void     (*SetLocked)(rageAllocator* self, bool locked);                        /* [10] */
-    bool     (*IsLocked)(rageAllocator* self);                                      /* [11] */
+typedef struct sysMemAllocatorVtable {
+    void     (*Destroy)(sysMemAllocator* self, uint32_t flags);                       /* [0] */
+    void*    (*Allocate)(sysMemAllocator* self, uint32_t size, uint32_t alignment);   /* [1] */
+    void     (*Free)(sysMemAllocator* self, void* memory);                            /* [2] */
+    uint32_t (*GetSize)(sysMemAllocator* self, const void* memory);                   /* [3] */
+    uint32_t (*GetMemoryUsed)(sysMemAllocator* self, uint32_t bucket);                /* [4] */
+    uint32_t (*GetMemoryAvailable)(sysMemAllocator* self);                            /* [5] */
+    uint32_t (*GetLargestAvailableBlock)(sysMemAllocator* self);                      /* [6] */
+    void     (*SetBreakAllocId)(sysMemAllocator* self, uint32_t allocId);             /* [7] */
+    void     (*Lock)(sysMemAllocator* self);                                          /* [8] */
+    void     (*Unlock)(sysMemAllocator* self);                                        /* [9] */
+    void     (*SetLocked)(sysMemAllocator* self, bool locked);                        /* [10] */
+    bool     (*IsLocked)(sysMemAllocator* self);                                      /* [11] */
     void*    m_reservedAfterIsLocked;                                               /* [12] purpose unknown */
-    void     (*BeginLayer)(rageAllocator* self);                                    /* [13] */
-    void     (*EndLayer)(rageAllocator* self, const char* name, const char* path);  /* [14] */
-    void     (*BeginLogging)(rageAllocator* self, const char* path, bool withStack);/* [15] */
-    void     (*EndLogging)(rageAllocator* self);                                    /* [16] */
+    void     (*BeginLayer)(sysMemAllocator* self);                                    /* [13] */
+    void     (*EndLayer)(sysMemAllocator* self, const char* name, const char* path);  /* [14] */
+    void     (*BeginLogging)(sysMemAllocator* self, const char* path, bool withStack);/* [15] */
+    void     (*EndLogging)(sysMemAllocator* self);                                    /* [16] */
     /** True for the allocator that resource files are built with. */
-    bool     (*IsBuildingResource)(rageAllocator* self);                            /* [17] */
-} rageAllocatorVtable;
+    bool     (*IsBuildingResource)(sysMemAllocator* self);                            /* [17] */
+} sysMemAllocatorVtable;
 
-struct rageAllocator {
-    const rageAllocatorVtable* vtable;  /* +0x00 */
+struct sysMemAllocator {
+    const sysMemAllocatorVtable* vtable;  /* +0x00 */
 };
 
 /** The calling thread's allocator. */
-static inline rageAllocator* rage_GetThreadAllocator(void)
+static inline sysMemAllocator* rage_GetThreadAllocator(void)
 {
-    return (rageAllocator*)HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]);
+    return (sysMemAllocator*)HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]);
 }
 
 /** Operator delete. @ 0x820C00C0 */

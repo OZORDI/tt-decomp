@@ -28,7 +28,7 @@ public:
 
     /** Free bytes. */
     uint32_t GetMemoryAvailable() const {
-        rageAllocator* const allocator = rage_GetThreadAllocator();
+        sysMemAllocator* const allocator = rage_GetThreadAllocator();
         return allocator->vtable->GetMemoryAvailable(allocator);
     }
 };

@@ -31,7 +31,7 @@ enum : uint32_t {
 /** The root element of training_drills.xml; its children are the settings of the drills. [vtable 0x82040F24] */
 struct gdTrainingDrills : public xmlDataNode {
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE200
-    void RegisterFields() override {}               // [21]
+    void AddValues() override {}               // [21]
     const char* GetTypeName() const override;       // [22] @ 0x821DE248
 };
 
@@ -63,7 +63,7 @@ struct gdTrainingDrillData : public xmlDataNode {
     ~gdTrainingDrillData() override;                // [0]  @ 0x821DFD90
     void PostLoadProperties() override;             // [2]  @ 0x821DE5C8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE2D8
-    void RegisterFields() override;                 // [21] @ 0x821DE3C0
+    void AddValues() override;                 // [21] @ 0x821DE3C0
     const char* GetTypeName() const override;       // [22] @ 0x821DE320
 };
 
@@ -79,7 +79,7 @@ struct gdDrillMovementData : public gdTrainingDrillData {
 
     void PostLoadProperties() override;             // [2]  @ 0x821DEAC8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DE898
-    void RegisterFields() override;                 // [21] @ 0x821DE9C8
+    void AddValues() override;                 // [21] @ 0x821DE9C8
     const char* GetTypeName() const override;       // [22] @ 0x821DE8F0
 };
 
@@ -92,7 +92,7 @@ struct gdDrillServeDataBase : public gdTrainingDrillData {
     float m_tryTime = 1.5f;             // +0x60
 
     void PostLoadProperties() override;             // [2]  @ 0x821DEE20
-    void RegisterFields() override;                 // [21] @ 0x821DECE8
+    void AddValues() override;                 // [21] @ 0x821DECE8
 };
 
 /** [vtable 0x8204105C], 0x64 bytes */
@@ -129,7 +129,7 @@ struct gdDrillSoftShotData : public gdTrainingDrillData {
 
     void PostLoadProperties() override;             // [2]  @ 0x821DF200
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF020
-    void RegisterFields() override;                 // [21] @ 0x821DF130
+    void AddValues() override;                 // [21] @ 0x821DF130
     const char* GetTypeName() const override;       // [22] @ 0x821DF078
 };
 
@@ -144,7 +144,7 @@ struct gdDrillChargingData : public gdTrainingDrillData {
 
     void PostLoadProperties() override;             // [2]  @ 0x821DF520
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF330
-    void RegisterFields() override;                 // [21] @ 0x821DF448
+    void AddValues() override;                 // [21] @ 0x821DF448
     const char* GetTypeName() const override;       // [22] @ 0x821DF388
 };
 
@@ -153,7 +153,7 @@ struct gdDrillSpinDataBase : public gdTrainingDrillData {
     float m_minSpin = 0.5f;             // +0x60
     float m_probSameSpin = 0.1f;        // +0x64
 
-    void RegisterFields() override;                 // [21] @ 0x821DF898
+    void AddValues() override;                 // [21] @ 0x821DF898
 };
 
 /** [vtable 0x820412CC], 0x68 bytes */
@@ -180,7 +180,7 @@ struct gdDrillCounterSpinData : public gdTrainingDrillData {
 
     void PostLoadProperties() override;             // [2]  @ 0x821DFB90
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DF9B8
-    void RegisterFields() override;                 // [21] @ 0x821DFAC8
+    void AddValues() override;                 // [21] @ 0x821DFAC8
     const char* GetTypeName() const override;       // [22] @ 0x821DFA10
 };
 

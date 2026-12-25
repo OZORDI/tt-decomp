@@ -35,6 +35,8 @@ struct clothControllerLayout {
 };
 static_assert(sizeof(clothControllerLayout) == 0x3C, "clothControllerLayout");
 
+namespace rage {
+
 /** rage::phClothVerletInst [vtable @ 0x82071BAC]: only the destructor is its own. */
 struct phClothVerletInst : rage::phInst {
     /** For an instance in a resource. It is a part of clothInstancePointer_Place in the image. */
@@ -43,6 +45,10 @@ struct phClothVerletInst : rage::phInst {
 
     uint32_t m_pReserved;  // +0x50  a pointer, purpose unknown
 };
+
+}  // namespace rage
+
+using rage::phClothVerletInst;
 TT_ASSERT_SIZE(phClothVerletInst, 0x54);
 
 /** [vtable @ 0x82071C34] */

@@ -44,9 +44,9 @@ TrackedMemoryList s_tracked;    // @ 0x82607C40
 const uint32_t kResourceMagic = 0x63737272;
 
 /** Reads a header and changes it to this machine's byte order. */
-void ReadHeader(fiStreamBuf* stream, pgResourceHeader* header) {
+void ReadHeader(fiStream* stream, pgResourceHeader* header) {
     *header = {};
-    fiStreamBuf_Read(stream, header, sizeof(*header));
+    fiStream_Read(stream, header, sizeof(*header));
     header->m_magic = SwapBigEndian(header->m_magic);
     header->m_version = SwapBigEndian(header->m_version);
     header->m_base = SwapBigEndian(header->m_base);
@@ -172,7 +172,7 @@ extern "C" void rage_free(void* memory) {
     if (memory == nullptr || rage_FreeResourceMemory(memory)) {
         return;
     }
-    rageAllocator* const allocator = rage_GetThreadAllocator();
+    sysMemAllocator* const allocator = rage_GetThreadAllocator();
     allocator->vtable->Free(allocator, memory);
 }
 
@@ -191,7 +191,7 @@ void operator delete(void* memory, std::size_t /*size*/) noexcept {
  * graphics chip.
  */
 void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint32_t* size) {
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
     if (stream == nullptr) {
         return nullptr;
     }
@@ -203,7 +203,7 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
     }
     if (header.m_magic != kResourceMagic) {
         rage_DebugLog("LoadBuild(%s): Old format", name);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return nullptr;
     }
     *size = header.m_size;
@@ -211,21 +211,21 @@ void* rage_LoadResource(const char* name, int32_t version, uint32_t* base, uint3
     if (static_cast<int32_t>(header.m_version) != version) {
         rage_DebugLog("LoadBuild(%s): Version mismatch, expected %d, got %d", name, version,
                       header.m_version);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return nullptr;
     }
 
     auto* const block = static_cast<uint8_t*>(rage_AllocateResourceMemory(header.m_size));
     memcpy(block, &header, sizeof(header));
-    fiStreamBuf_Read(stream, block + sizeof(header), static_cast<int32_t>(header.m_size - sizeof(header)));
-    fiStreamBuf_Close(stream);
+    fiStream_Read(stream, block + sizeof(header), static_cast<int32_t>(header.m_size - sizeof(header)));
+    fiStream_Close(stream);
     return block + sizeof(header);
 }
 
 /** rage_ReloadResource @ 0x820F9208 | size: 0x174 — see rage_LoadResource. */
 void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, int32_t version,
                           uint32_t* base, uint32_t* size) {
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, g_resourceExtension, 0, true);
     if (stream == nullptr) {
         return nullptr;
     }
@@ -233,7 +233,7 @@ void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, in
     ReadHeader(stream, header);
     if (header->m_magic != kResourceMagic) {
         rage_DebugLog("ReloadBuild(%s): Old format", name);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return nullptr;
     }
     if (hostResource_Reload(stream, *header)) {
@@ -244,17 +244,17 @@ void* rage_ReloadResource(void* buffer, int32_t bufferSize, const char* name, in
     if (static_cast<int32_t>(header->m_size) > bufferSize) {
         rage_DebugLog("ReloadBuild(%s): Buffer not large enough (%d > %d)", name, header->m_size,
                       bufferSize);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return nullptr;
     }
     if (static_cast<int32_t>(header->m_version) != version) {
         rage_DebugLog("ReloadBuild(%s): Version mismatch, expected %d, got %d", name, version,
                       header->m_version);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
         return nullptr;
     }
 
-    fiStreamBuf_Read(stream, header + 1, static_cast<int32_t>(header->m_size - sizeof(*header)));
-    fiStreamBuf_Close(stream);
+    fiStream_Read(stream, header + 1, static_cast<int32_t>(header->m_size - sizeof(*header)));
+    fiStream_Close(stream);
     return header + 1;
 }

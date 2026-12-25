@@ -11,20 +11,20 @@
 
 rage::miniheapState g_miniheap = {};           // @ 0x82602808
 #if defined(__powerpc__)
-rageAllocator g_miniheapAllocator[1] = {{reinterpret_cast<const rageAllocatorVtable*>(0x82074BCC)}};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
+sysMemAllocator g_miniheapAllocator[1] = {{reinterpret_cast<const sysMemAllocatorVtable*>(0x82074BCC)}};  // @ 0x825D1C24  its destructor at exit is 0x82585B40
 #else
 // Callers use slot numbers of the original, which a class of the host compiler does not have.
-static void* Allocate(rageAllocator*, uint32_t size, uint32_t alignment) {
+static void* Allocate(sysMemAllocator*, uint32_t size, uint32_t alignment) {
     return rage::miniheapAllocator().rage::miniheapAllocator::Allocate(size, alignment);
 }
-static void Free(rageAllocator*, void*) {}
-static bool IsBuildingResource(rageAllocator*) { return false; }
-static const rageAllocatorVtable s_functions = {
+static void Free(sysMemAllocator*, void*) {}
+static bool IsBuildingResource(sysMemAllocator*) { return false; }
+static const sysMemAllocatorVtable s_functions = {
     .Allocate = Allocate,
     .Free = Free,
     .IsBuildingResource = IsBuildingResource,
 };
-rageAllocator g_miniheapAllocator[1] = {{&s_functions}};
+sysMemAllocator g_miniheapAllocator[1] = {{&s_functions}};
 #endif
 
 namespace rage {

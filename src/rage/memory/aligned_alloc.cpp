@@ -19,7 +19,7 @@ extern "C" void* rage_Alloc(uint32_t byteCount);    // operator new @ 0x820DEC88
  */
 void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment) {
     if (IsBuildingResource()) {
-        rageAllocator* const allocator = rage_GetThreadAllocator();
+        sysMemAllocator* const allocator = rage_GetThreadAllocator();
         return allocator->vtable->Allocate(allocator, size, alignment);
     }
 

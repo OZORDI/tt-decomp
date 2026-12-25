@@ -81,7 +81,7 @@ static const char s_devkitAssetFolder[] = "T:\\pong\\assets";       // @ 0x82027
 static void* LoadMainArchive(char (&name)[0x100]) {
     char path[0x100];
     std::snprintf(path, sizeof(path), "%s\\%s", "game:\\assets", "assets.rpf");
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, path, "", 0, true);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, path, "", 0, true);
     if (stream == nullptr) {
         // The original goes on and uses the null pointer.
         rage_DebugLog("Failed to load file %s", path);
@@ -91,9 +91,9 @@ static void* LoadMainArchive(char (&name)[0x100]) {
 
     const int32_t size = stream->m_pDevice->Size(stream->m_handle);
     void* const memory = sysMemAllocator_Allocate(static_cast<uint32_t>(size), 0x8000);
-    fiStreamBuf_Read(stream, memory, size);
+    fiStream_Read(stream, memory, size);
     std::snprintf(name, sizeof(name), "memory:$%p,%d,%d:%s", memory, size, 0, "unavailable");
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return memory;
 }
 
@@ -187,7 +187,7 @@ static int GameMain() {
     MountArchives(mainArchive);
 
     g_pGameData = new gdGameData;
-    g_pMatchData = new MatchScore;
+    g_pMatchData = new MatchData;
     g_pGameData->CreateManagers();
 
     shShellParams params = {};
@@ -233,7 +233,7 @@ static int GameMain() {
     g_pShell->Stop();
     delete g_pShell;
     g_pShell = nullptr;
-    delete static_cast<MatchScore*>(g_pMatchData);
+    delete static_cast<MatchData*>(g_pMatchData);
     g_pMatchData = nullptr;
     delete g_pGameData;
     g_pGameData = nullptr;
@@ -307,7 +307,7 @@ int rage_main_stub(void* argumentCountWord, void* argumentsPointer) {
     }
     sysParam::Parse(argumentCount, arguments);
 
-    rageAllocator* const heap = rage_GetThreadAllocator();
+    sysMemAllocator* const heap = rage_GetThreadAllocator();
     if (s_breakOnAllocOption.IsSet()) {
         int allocId;
         s_breakOnAllocOption.Get(allocId);

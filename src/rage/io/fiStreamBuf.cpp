@@ -25,46 +25,46 @@ std::int32_t SignedPositionWord(std::uint32_t word) {
 } // namespace
 
 /**
- * fiStreamBuf_ReadByte (parStreamInXml_3308_gen) @ 0x822E3308 | size: 0x6C
+ * fiStream_ReadByte (parStreamInXml_3308_gen) @ 0x822E3308 | size: 0x6C
  *
  * Read from the current window or request exactly one byte through Read. The
  * fallback branches on the transfer result, not on the loaded byte value.
  */
-extern "C" std::int32_t fiStreamBuf_ReadByte(fiStreamBuf* stream) {
+extern "C" std::int32_t fiStream_ReadByte(fiStream* stream) {
     if (stream->m_cursor < stream->m_bufferedEnd) {
         const std::uint8_t value = stream->m_pBuffer[stream->m_cursor];
         ++stream->m_cursor;
         return value;
     }
     std::uint8_t value;
-    return fiStreamBuf_Read(stream, &value, 1) == 1 ? static_cast<std::int32_t>(value) : -1;
+    return fiStream_Read(stream, &value, 1) == 1 ? static_cast<std::int32_t>(value) : -1;
 }
 
 /**
- * fiStreamBuf_WriteByte @ 0x822E51F0 | size: 0x88
+ * fiStream_WriteByte @ 0x822E51F0 | size: 0x88
  *
  * The fast path uses extsb; the fallback uses lbz. Do not normalize their return
  * values into one unsigned-byte convention. Only the low byte is stored.
  */
-extern "C" std::int32_t fiStreamBuf_WriteByte(fiStreamBuf* stream, std::int32_t value) {
+extern "C" std::int32_t fiStream_WriteByte(fiStream* stream, std::int32_t value) {
     const auto byte = static_cast<std::uint8_t>(value);
     if (stream->m_bufferedEnd == 0 && stream->m_cursor < stream->m_capacity) {
         stream->m_pBuffer[stream->m_cursor] = byte;
         ++stream->m_cursor;
         return byte < 128 ? static_cast<std::int32_t>(byte) : static_cast<std::int32_t>(byte) - 256;
     }
-    return fiStreamBuf_Write(stream, &byte, 1) == 1 ? static_cast<std::int32_t>(byte) : -1;
+    return fiStream_Write(stream, &byte, 1) == 1 ? static_cast<std::int32_t>(byte) : -1;
 }
 
 
 /**
- * fiStreamBuf_Flush (rage_obj_close_3BA8) @ 0x822E3BA8 | size: 0xC0
+ * fiStream_Flush (rage_obj_close_3BA8) @ 0x822E3BA8 | size: 0xC0
  *
  * Reconcile a read-ahead window or submit buffered writes, then flush the device.
  * The first seek/write result is intentionally ignored. Slot 8 is always called,
  * even for an empty window, and its return value is the result of this routine.
  */
-extern "C" std::int32_t fiStreamBuf_Flush(fiStreamBuf* stream) {
+extern "C" std::int32_t fiStream_Flush(fiStream* stream) {
     fiDevice* device = stream->m_pDevice;
     if (stream->m_bufferedEnd != 0) {
         if (stream->m_bufferedEnd != stream->m_cursor) {
@@ -87,14 +87,14 @@ extern "C" std::int32_t fiStreamBuf_Flush(fiStreamBuf* stream) {
 }
 
 /**
- * fiStreamBuf_Read (rage_obj_bind_3828) @ 0x822E3828 | size: 0x184
+ * fiStream_Read (rage_obj_bind_3828) @ 0x822E3828 | size: 0x184
  *
  * Consume available bytes before one direct read or one buffer refill. Large
  * remaining requests bypass the buffer. Short reads are returned as-is; this is
  * not a read-exactly loop. Errors after a copied prefix still return -1.
  */
-extern "C" std::int32_t fiStreamBuf_Read(fiStreamBuf* stream, void* destination, std::int32_t count) {
-    if (stream->m_bufferedEnd == 0 && stream->m_cursor != 0 && fiStreamBuf_Flush(stream) < 0) {
+extern "C" std::int32_t fiStream_Read(fiStream* stream, void* destination, std::int32_t count) {
+    if (stream->m_bufferedEnd == 0 && stream->m_cursor != 0 && fiStream_Flush(stream) < 0) {
         return -1;
     }
 
@@ -141,18 +141,18 @@ extern "C" std::int32_t fiStreamBuf_Read(fiStreamBuf* stream, void* destination,
 }
 
 /**
- * fiStreamBuf_Write (util_39B0) @ 0x822E39B0 | size: 0x114
+ * fiStream_Write (util_39B0) @ 0x822E39B0 | size: 0x114
  *
  * Switch out of read mode before writing. Large requests flush and write
  * directly; small requests fill a window, flush it if full, then retain the tail.
  */
-extern "C" std::int32_t fiStreamBuf_Write(fiStreamBuf* stream, const void* source, std::int32_t count) {
-    if (stream->m_bufferedEnd != 0 && fiStreamBuf_Flush(stream) < 0) {
+extern "C" std::int32_t fiStream_Write(fiStream* stream, const void* source, std::int32_t count) {
+    if (stream->m_bufferedEnd != 0 && fiStream_Flush(stream) < 0) {
         return -1;
     }
 
     if (count >= stream->m_capacity) {
-        if (fiStreamBuf_Flush(stream) < 0) {
+        if (fiStream_Flush(stream) < 0) {
             return -1;
         }
         fiDevice* device = stream->m_pDevice;
@@ -177,7 +177,7 @@ extern "C" std::int32_t fiStreamBuf_Write(fiStreamBuf* stream, const void* sourc
         }
         stream->m_cursor = stream->m_capacity;
         count -= filled;
-        if (fiStreamBuf_Flush(stream) < 0) {
+        if (fiStream_Flush(stream) < 0) {
             return -1;
         }
     }
@@ -190,13 +190,13 @@ extern "C" std::int32_t fiStreamBuf_Write(fiStreamBuf* stream, const void* sourc
 }
 
 /**
- * fiStreamBuf_Reset (rage_3AC8) @ 0x822E3AC8 | size: 0x6C
+ * fiStream_Reset (rage_3AC8) @ 0x822E3AC8 | size: 0x6C
  *
  * Historical name for an absolute seek. The position is stored before the
  * device seek, and its result is propagated, including positive results/errors.
  */
-extern "C" std::int32_t fiStreamBuf_Reset(fiStreamBuf* stream, std::int32_t position) {
-    if (fiStreamBuf_Flush(stream) < 0) {
+extern "C" std::int32_t fiStream_Reset(fiStream* stream, std::int32_t position) {
+    if (fiStream_Flush(stream) < 0) {
         return -1;
     }
     stream->m_basePosition = static_cast<std::uint32_t>(position);
@@ -205,14 +205,14 @@ extern "C" std::int32_t fiStreamBuf_Reset(fiStreamBuf* stream, std::int32_t posi
 }
 
 /**
- * fiStreamBuf_Close (fiStreamBuf_Close) @ 0x822E3B38 | size: 0x70
+ * fiStream_Close (fiStream_Close) @ 0x822E3B38 | size: 0x70
  *
  * Flush pending writes but still close on flush failure. Read-ahead windows do
  * not need reconciliation here. Only the device pointer and handle are cleared.
  */
-extern "C" std::int32_t fiStreamBuf_Close(fiStreamBuf* stream) {
+extern "C" std::int32_t fiStream_Close(fiStream* stream) {
     if (stream->m_bufferedEnd == 0 && stream->m_cursor != 0) {
-        fiStreamBuf_Flush(stream);
+        fiStream_Flush(stream);
     }
     fiDevice* device = stream->m_pDevice;
     device->Close(stream->m_handle);
@@ -223,15 +223,15 @@ extern "C" std::int32_t fiStreamBuf_Close(fiStreamBuf* stream) {
 
 
 /**
- * fiStreamBuf_Printf @ 0x822E3E40 | size: 0x74
+ * fiStream_Printf @ 0x822E3E40 | size: 0x74
  *
  * The original does not limit the length, so a longer text overruns its buffer.
  */
-extern "C" void fiStreamBuf_Printf(fiStreamBuf* stream, const char* format, ...) {
+extern "C" void fiStream_Printf(fiStream* stream, const char* format, ...) {
     char text[0x400];
     va_list arguments;
     va_start(arguments, format);
     const int length = hostText_Print(text, sizeof(text), format, arguments);
     va_end(arguments);
-    fiStreamBuf_Write(stream, text, length < 0 ? 0 : length);
+    fiStream_Write(stream, text, length < 0 ? 0 : length);
 }

@@ -15,6 +15,6 @@ extern "C" void sysMemAllocator_InitMainThread();   // @ 0x820C0038
  */
 extern "C" void* rage_Alloc(uint32_t byteCount) {
     sysMemAllocator_InitMainThread();
-    rageAllocator* const allocator = rage_GetThreadAllocator();
+    sysMemAllocator* const allocator = rage_GetThreadAllocator();
     return allocator->vtable->Allocate(allocator, byteCount, 16);
 }

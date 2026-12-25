@@ -162,7 +162,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
         if (!skeleton)
             continue;
         const auto* const bone =
-            static_cast<const AnimBone*>(AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0));
+            static_cast<const crBoneData*>(AnimSkeletonData_FindBone(skeleton->m_data, kLimbBoneNames[i], 0, 0));
         if (bone != nullptr)
             player->m_limbBones[i] = bone->m_index;
     }

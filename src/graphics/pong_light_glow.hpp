@@ -18,7 +18,7 @@ class pongLightGlowSquare : public xmlDataNode {
 public:
     ~pongLightGlowSquare() override = default;                              // [0] @ 0x82379650
     bool IsType(uint32_t typeId) const override;                            // [20] @ 0x8237C8A0
-    void RegisterFields() override;                                         // [21] @ 0x8237C9A8
+    void AddValues() override;                                         // [21] @ 0x8237C9A8
     const char* GetTypeName() const override { return "pongLightGlowSquare"; }      // [22] @ 0x8237C8E8
 
     rage::cmVec4 m_color = {1.0f, 1.0f, 1.0f, 1.0f};    // +0x10  "m_color", red, green, blue, alpha
@@ -33,7 +33,7 @@ class pongLightGlowCapsule : public xmlDataNode {
 public:
     ~pongLightGlowCapsule() override = default;                             // [0] @ 0x823795F0
     bool IsType(uint32_t typeId) const override;                            // [20] @ 0x8237CA50
-    void RegisterFields() override;                                         // [21] @ 0x8237CB68
+    void AddValues() override;                                         // [21] @ 0x8237CB68
     const char* GetTypeName() const override { return "pongLightGlowCapsule"; }     // [22] @ 0x8237CA98
 
     /** Turned around its axis to the camera. @ 0x8237CC38 */

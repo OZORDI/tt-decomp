@@ -16,7 +16,7 @@
 #include "rage/data/at_string.hpp"
 
 struct cameraViewport;
-struct fiStreamBuf;
+struct fiStream;
 
 /** The names are those of movies.xml. */
 enum pongMovieType : int32_t {
@@ -43,7 +43,7 @@ struct gdMovieData : public xmlDataNode {
     ~gdMovieData() override;                        // [0]  @ 0x8240AFF0
     void PostLoadProperties() override;             // [2]  @ 0x8240B168
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240AFA8
-    void RegisterFields() override;                 // [21] @ 0x8240B058
+    void AddValues() override;                 // [21] @ 0x8240B058
     const char* GetTypeName() const override;       // [22] @ 0x82305A78
 };
 
@@ -161,7 +161,7 @@ private:
     void UpdateCorners();                   // @ 0x82317BD0
     void UpdateTextureCorners();            // @ 0x82317C78
 
-    fiStreamBuf* m_pFile = nullptr;         // +0x110
+    fiStream* m_pFile = nullptr;         // +0x110
     cameraViewport* m_pViewport;            // +0x114
     bool m_isLooping = false;               // +0x118
     bool m_isSkippable = true;              // +0x119

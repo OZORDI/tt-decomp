@@ -67,11 +67,11 @@ evtTypeLayout* evtType_FindByHash(uint32_t nameHash) {
 // =============================================================================
 
 /** Makes an event of no type for an element of a file. @ 0x82220B48 | size: 0xB4 */
-evtInstanceLayout* evtInstance_Create(const void* element) {
+evtInstance* evtInstance_Create(const void* element) {
     const parAttribute* type = static_cast<const parElement*>(element)->FindAttribute("type");
     rage_DebugLog("Couldn't find registered type %s", type->GetString());
     // The original asks for 0x20 bytes.
-    evtInstanceLayout* event = phGuestPtr<evtInstanceLayout>(phHeap_Allocate(0x20));
+    evtInstance* event = phGuestPtr<evtInstance>(phHeap_Allocate(0x20));
     if (event == nullptr) {
         return nullptr;
     }
@@ -87,7 +87,7 @@ evtInstanceLayout* evtInstance_Create(const void* element) {
 }
 
 /** @ 0x82221E90 | size: 0x3C */
-void evtInstance_CopyFrom(evtInstanceLayout* event, const evtInstanceLayout* from) {
+void evtInstance_CopyFrom(evtInstance* event, const evtInstance* from) {
     event->m_start = from->m_start;
     event->m_end = from->m_end;
     event->m_pType = from->m_pType;
@@ -106,23 +106,23 @@ void evtInstancePointer_ResourceConstruct(uint32_t* pointer) {
     phResource_Fixup(pointer, grcResourceMap::GetCurrent());
     grcResourceMap::GetCurrent();
     if (*pointer != 0) {
-        evtInstanceLayout* event = phGuestPtr<evtInstanceLayout>(*pointer);
+        evtInstance* event = phGuestPtr<evtInstance>(*pointer);
         event->m_pVtable = kVtableEventInstance;
         event->m_pType = phGuestAddress(evtType_FindByHash(event->m_typeNameHash));
     }
 }
 
 /** Constructor for a set in a resource. @ 0x82220978 | size: 0x104 */
-void evtSet_ResourceConstruct(evtSetLayout* set, const grcResourceMap* map) {
+void evtSet_ResourceConstruct(evtSet* set, const grcResourceMap* map) {
     set->m_pVtable = kVtableEventSet;
     phResource_Fixup(&set->m_pEvents, map);
     set->m_reservedAfterCapacity = 0;
     set->m_reservedBeforeLast = 0;
     for (int i = 0; i < set->m_count; i++) {
         phResource_Fixup(phGuestPtr<uint32_t>(set->m_pEvents) + i, map);
-        evtInstanceLayout* event = phGuestPtr<evtInstanceLayout>(phGuestPtr<uint32_t>(set->m_pEvents)[i]);
+        evtInstance* event = phGuestPtr<evtInstance>(phGuestPtr<uint32_t>(set->m_pEvents)[i]);
         evtTypeLayout* type = evtType_FindByHash(event->m_typeNameHash);
-        typedef void (*PlaceFunction)(evtFunctionLayout*, evtInstanceLayout*, const grcResourceMap*);
+        typedef void (*PlaceFunction)(evtFunctionLayout*, evtInstance*, const grcResourceMap*);
         reinterpret_cast<PlaceFunction>(HostPointer(type->m_place.m_pInvoke))(&type->m_place, event, map);
         event->m_pType = phGuestAddress(type);
         event->m_typeNameHash = ComputeHash(type->m_name);
@@ -138,7 +138,7 @@ void evtSetPointer_ResourceConstruct(uint32_t* pointer) {
     phResource_Fixup(pointer, grcResourceMap::GetCurrent());
     const grcResourceMap* map = grcResourceMap::GetCurrent();
     if (*pointer != 0) {
-        evtSet_ResourceConstruct(phGuestPtr<evtSetLayout>(*pointer), map);
+        evtSet_ResourceConstruct(phGuestPtr<evtSet>(*pointer), map);
     }
 }
 
@@ -146,7 +146,7 @@ void evtSetPointer_ResourceConstruct(uint32_t* pointer) {
  * The original does not set m_count to 0 first, so it writes past the array if the set has events already.
  * @ 0x82220838 | size: 0x13C
  */
-void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
+void evtSet_CopyFrom(evtSet* set, const evtSet* from) {
     const uint16_t capacity = from->m_count;
     uint32_t* events = nullptr;
     if (capacity != 0) {
@@ -158,15 +158,15 @@ void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
     set->m_pEvents = phGuestAddress(events);
     set->m_capacity = capacity;
 
-    typedef evtInstanceLayout* (*Create)(evtFunctionLayout*);
+    typedef evtInstance* (*Create)(evtFunctionLayout*);
     for (int i = 0; i < from->m_count; i++) {
         const uint32_t* const source = &phGuestPtr<const uint32_t>(from->m_pEvents)[i];
-        evtTypeLayout* const type = phGuestPtr<evtTypeLayout>(phGuestPtr<const evtInstanceLayout>(*source)->m_pType);
+        evtTypeLayout* const type = phGuestPtr<evtTypeLayout>(phGuestPtr<const evtInstance>(*source)->m_pType);
         const Create create = reinterpret_cast<Create>(HostPointer(type->m_create.m_pInvoke));
-        evtInstanceLayout* const event = create(&type->m_create);
+        evtInstance* const event = create(&type->m_create);
         event->m_pType = phGuestAddress(type);
         event->m_typeNameHash = ComputeHash(type->m_name);
-        phGuestVCall<2>(event, phGuestPtr<const evtInstanceLayout>(*source));
+        phGuestVCall<2>(event, phGuestPtr<const evtInstance>(*source));
         phGuestPtr<uint32_t>(set->m_pEvents)[set->m_count++] = phGuestAddress(event);
     }
     set->m_reservedAfterCapacity = from->m_reservedAfterCapacity;
@@ -175,7 +175,7 @@ void evtSet_CopyFrom(evtSetLayout* set, const evtSetLayout* from) {
 }
 
 /** @ 0x82220A80 | size: 0xC8 */
-void evtSet_Destructor(evtSetLayout* set) {
+void evtSet_Destructor(evtSet* set) {
     set->m_pVtable = kVtableEventSet;
     for (int i = 0; i < set->m_count; i++) {
         const uint32_t event = phGuestPtr<const uint32_t>(set->m_pEvents)[i];
@@ -190,7 +190,7 @@ void evtSet_Destructor(evtSetLayout* set) {
 }
 
 /** @ 0x822207E8 | size: 0x50 */
-void* evtSet_Delete(evtSetLayout* set, uint32_t flags) {
+void* evtSet_Delete(evtSet* set, uint32_t flags) {
     evtSet_Destructor(set);
     if ((flags & 1) != 0) {
         rage_free(set);
@@ -269,7 +269,7 @@ void evtPlayer_CopyParameters(evtPlayerLayout* player, const phAnyArrayLayout* s
 }
 
 /** Selects a set and goes to its start. @ 0x82220E08 | size: 0x64 */
-void evtPlayer_SetEventSet(evtPlayerLayout* player, evtSetLayout* set) {
+void evtPlayer_SetEventSet(evtPlayerLayout* player, evtSet* set) {
     if (player->m_isPlaying != 0) {
         evtPlayer_Stop(player, player->m_time);
     }
@@ -291,7 +291,7 @@ void evtPlayer_ResourceConstruct(evtPlayerLayout* player, const grcResourceMap* 
 // =============================================================================
 
 /** Gives a new event to its type and remembers what it wants to keep. @ 0x822219C0 | size: 0x70 */
-void evtPlayer_StartEvent(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+void evtPlayer_StartEvent(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     evtPlayerLayout::Active* active = &player->m_active[player->m_activeCount];
     player->m_activeCount++;
     active->m_pEvent = phGuestAddress(event);
@@ -301,7 +301,7 @@ void evtPlayer_StartEvent(evtPlayerLayout* player, const evtInstanceLayout* even
 }
 
 /** The place of an event in the list, or the number of events in it. */
-static int FindActive(const evtPlayerLayout* player, const evtInstanceLayout* event) {
+static int FindActive(const evtPlayerLayout* player, const evtInstance* event) {
     int i = 0;
     while (i < player->m_activeCount && player->m_active[i].m_pEvent != phGuestAddress(event)) {
         i++;
@@ -310,7 +310,7 @@ static int FindActive(const evtPlayerLayout* player, const evtInstanceLayout* ev
 }
 
 /** Updates an event; starts it if it is not on. @ 0x82221A30 | size: 0x11C */
-void evtPlayer_UpdateEvent(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+void evtPlayer_UpdateEvent(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     int index = FindActive(player, event);
     if (index >= player->m_activeCount) {
         evtPlayer_StartEvent(player, event, update);
@@ -323,7 +323,7 @@ void evtPlayer_UpdateEvent(evtPlayerLayout* player, const evtInstanceLayout* eve
 }
 
 /** Stops an event that is on and takes it out of the list. @ 0x82221B50 | size: 0xE0 */
-void evtPlayer_StopEvent(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+void evtPlayer_StopEvent(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     const int index = FindActive(player, event);
     // For an event that is not on the original reads from address 4.
     update->m_data = player->m_active[index].m_data;
@@ -335,21 +335,21 @@ void evtPlayer_StopEvent(evtPlayerLayout* player, const evtInstanceLayout* event
 }
 
 static int SetCount(const evtPlayerLayout* player) {
-    return phGuestPtr<const evtSetLayout>(player->m_pSet)->m_count;
+    return phGuestPtr<const evtSet>(player->m_pSet)->m_count;
 }
 
-static const evtInstanceLayout* SetEvent(const evtPlayerLayout* player, int index) {
-    const evtSetLayout* set = phGuestPtr<const evtSetLayout>(player->m_pSet);
-    return phGuestPtr<const evtInstanceLayout>(phGuestPtr<const uint32_t>(set->m_pEvents)[index]);
+static const evtInstance* SetEvent(const evtPlayerLayout* player, int index) {
+    const evtSet* set = phGuestPtr<const evtSet>(player->m_pSet);
+    return phGuestPtr<const evtInstance>(phGuestPtr<const uint32_t>(set->m_pEvents)[index]);
 }
 
 /** An event of the timeline, in the order for the direction. */
-static const evtInstanceLayout* TimelineEvent(const evtPlayerLayout* player, int direction, int index) {
+static const evtInstance* TimelineEvent(const evtPlayerLayout* player, int direction, int index) {
     const evtTimelineLayout* timeline = phGuestPtr<const evtTimelineLayout>(player->m_pTimeline);
     if (direction != evtPlayerLayout::kForward) {
         index = phGuestPtr<const int32_t>(timeline->m_pByEnd)[index];
     }
-    return phGuestPtr<const evtInstanceLayout>(phGuestPtr<const uint32_t>(timeline->m_pEvents)[index]);
+    return phGuestPtr<const evtInstance>(phGuestPtr<const uint32_t>(timeline->m_pEvents)[index]);
 }
 
 /** Moves on over the events of the timeline that are over at `time`. @ 0x82220D40 | size: 0xC4 */
@@ -369,7 +369,7 @@ void evtPlayer_SkipEvents(evtPlayerLayout* player, int direction, float time) {
 }
 
 /** Where `time` is in an event, from 0 to 1. */
-static float Phase(const evtInstanceLayout* event, float time) {
+static float Phase(const evtInstance* event, float time) {
     if (time <= event->m_start) {
         return 0.0f;
     }
@@ -379,22 +379,22 @@ static float Phase(const evtInstanceLayout* event, float time) {
     return (time - event->m_start) / (event->m_end - event->m_start);
 }
 
-static bool PlaysInDirection(const evtInstanceLayout* event, int direction) {
-    return (direction == evtPlayerLayout::kForward && (event->m_flags & evtInstanceLayout::kPlaysForward) != 0) ||
-           (direction == evtPlayerLayout::kBackward && (event->m_flags & evtInstanceLayout::kPlaysBackward) != 0);
+static bool PlaysInDirection(const evtInstance* event, int direction) {
+    return (direction == evtPlayerLayout::kForward && (event->m_flags & evtInstance::kPlaysForward) != 0) ||
+           (direction == evtPlayerLayout::kBackward && (event->m_flags & evtInstance::kPlaysBackward) != 0);
 }
 
 static evtUpdateLayout MakeUpdate(const evtPlayerLayout* player, float previousTime, float time) {
     return {previousTime, time, 0.0f, 0.0f, phGuestAddress(player), 0};
 }
 
-typedef void (*EventFunction)(evtPlayerLayout*, const evtInstanceLayout*, evtUpdateLayout*);
+typedef void (*EventFunction)(evtPlayerLayout*, const evtInstance*, evtUpdateLayout*);
 
 /** Calls a function for each event of the timeline that is on at `time`. */
 static void ForEventsAt(evtPlayerLayout* player, float time, EventFunction function, evtUpdateLayout* update) {
     const evtTimelineLayout* timeline = phGuestPtr<const evtTimelineLayout>(player->m_pTimeline);
     for (int i = player->m_nextEvent; i < timeline->m_count; i++) {
-        const evtInstanceLayout* event = TimelineEvent(player, player->m_direction, i);
+        const evtInstance* event = TimelineEvent(player, player->m_direction, i);
         if (event->m_pType == 0) {
             continue;
         }
@@ -455,7 +455,7 @@ void evtPlayer_Stop(evtPlayerLayout* player, float time) {
 }
 
 /** The time stands still: updates an event that is on. */
-static void UpdateStill(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+static void UpdateStill(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     if (event->m_end > update->m_previousTime && event->m_start < update->m_time) {
         update->m_previousPhase = Phase(event, update->m_previousTime);
         update->m_phase = Phase(event, update->m_time);
@@ -466,7 +466,7 @@ static void UpdateStill(evtPlayerLayout* player, const evtInstanceLayout* event,
 }
 
 /** An event without a length. */
-static void RunAtOnce(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+static void RunAtOnce(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     update->m_previousPhase = 0.0f;
     update->m_phase = 1.0f;
     evtPlayer_StartEvent(player, event, update);
@@ -474,7 +474,7 @@ static void RunAtOnce(evtPlayerLayout* player, const evtInstanceLayout* event, e
     evtPlayer_StopEvent(player, event, update);
 }
 
-static void UpdateForward(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+static void UpdateForward(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     const float previousTime = update->m_previousTime;
     const float time = update->m_time;
     if (event->m_start == event->m_end) {
@@ -496,7 +496,7 @@ static void UpdateForward(evtPlayerLayout* player, const evtInstanceLayout* even
     }
 }
 
-static void UpdateBackward(evtPlayerLayout* player, const evtInstanceLayout* event, evtUpdateLayout* update) {
+static void UpdateBackward(evtPlayerLayout* player, const evtInstance* event, evtUpdateLayout* update) {
     const float previousTime = update->m_previousTime;
     const float time = update->m_time;
     if (event->m_start == event->m_end) {
@@ -548,7 +548,7 @@ void evtPlayer_Update(evtPlayerLayout* player, float time) {
         }
         const evtTimelineLayout* timeline = phGuestPtr<const evtTimelineLayout>(player->m_pTimeline);
         for (int i = player->m_nextEvent; i < timeline->m_count; i++) {
-            const evtInstanceLayout* event = TimelineEvent(player, player->m_direction, i);
+            const evtInstance* event = TimelineEvent(player, player->m_direction, i);
             if (event->m_pType == 0) {
                 continue;
             }
@@ -589,7 +589,7 @@ void evtPlayer_PlayAtOnce(evtPlayerLayout* player) {
         return;
     }
     for (int i = 0; i < SetCount(player); i++) {
-        const evtInstanceLayout* event = SetEvent(player, i);
+        const evtInstance* event = SetEvent(player, i);
         evtUpdateLayout update = MakeUpdate(player, 0.0f, 0.0f);
         phGuestVCall<0>(phGuestPtr<void>(event->m_pType), event, &update);
         phGuestVCall<1>(phGuestPtr<void>(event->m_pType), event, &update);

@@ -16,7 +16,7 @@ struct gdBallFudgeData : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C7550;
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821D9CC0
-    void RegisterFields() override;                 // [21] @ 0x821D9D08
+    void AddValues() override;                 // [21] @ 0x821D9D08
     const char* GetTypeName() const override { return "gdBallFudgeData"; }    // [22] @ 0x821D9C10
 };
 
@@ -51,7 +51,7 @@ struct gdMotionRange : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x821DA240
     void PostLoadChildren() override;               // [3]  @ 0x821DA280
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821DA118
-    void RegisterFields() override;                 // [21] @ 0x821DA160
+    void AddValues() override;                 // [21] @ 0x821DA160
     const char* GetTypeName() const override { return "gdMotionRange"; }      // [22] @ 0x821DA068
 
     /** True if a point is allowed by this range and everything below it. @ 0x821DA2A0 */

@@ -20,7 +20,7 @@ namespace rage {
 crIKBoneList::crIKBoneList(const ResourceMap& map) : m_bones(m_bones), m_count(m_count), m_capacity(m_capacity) {
     Relocate(m_bones, map);
     for (int i = 0; i < m_count; ++i) {  // @ 0x82137940
-        new (&m_bones[i]) ResourcePointer<AnimBone>;
+        new (&m_bones[i]) ResourcePointer<crBoneData>;
     }
 }
 

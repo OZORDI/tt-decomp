@@ -11,7 +11,10 @@
 #include "scene/sg_node.hpp"
 
 struct gdLevelData;
+namespace rage {
 class grcTextureReference;
+}
+using rage::grcTextureReference;
 class sysParam;
 struct lvlLevel;
 struct lvlTable;
@@ -55,7 +58,7 @@ struct lvlLevelMgr : sgNode, msgMsgSink {
     lvlLevelMgr();
     ~lvlLevelMgr() override;                                // [0]  @ 0x8223FCF0
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x8223FD78
-    void RegisterFields() override;                         // [21] @ 0x8223FE28
+    void AddValues() override;                         // [21] @ 0x8223FE28
     const char* GetTypeName() const override;               // [22] @ 0x8223FDB0
     void Initialize() override;                             // [23] @ 0x82240010
     void Terminate() override;                              // [24] @ 0x82240378
