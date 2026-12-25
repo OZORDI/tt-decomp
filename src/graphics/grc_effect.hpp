@@ -43,9 +43,9 @@ struct grcEffect {
 
     FXLHANDLE LookupVar(const char* pName, bool isRequired) const;                         // @ 0x8215A368
     FXLHANDLE LookupTechnique(const char* pName, bool isRequired) const;                   // @ 0x8215ADD0
-    /** pUnk1 is set to 0 if given. */
-    void GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, uint32_t& unk, bool& isGlobal,
-                    int32_t* pUnk1) const;                                                 // @ 0x8215A3D0
+    /** pReserved is set to 0 if given. */
+    void GetVarDesc(FXLHANDLE var, const char*& pName, uint32_t& type, uint32_t& annotationCount, bool& isGlobal,
+                    int32_t* pReserved) const;                                                 // @ 0x8215A3D0
 
     void SetVar(FXLHANDLE var, grcTexture* pTexture);                                      // @ 0x8215A830
     void SetVar(FXLHANDLE var, bool value);                                                // @ 0x8215A928

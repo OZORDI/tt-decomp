@@ -257,7 +257,7 @@ void phCollider::Rotate(const phVec4* turn) {
         alignas(16) phMat44 rotation;
         Matrix_FromUnitAxisAngle(&rotation, &axis.x, angle);
         Matrix_MultiplyColumns(&m_matrix, &rotation);
-        vfn_65();
+        OnRotated();
         m_angVelocity = phToWorld(m_matrix, phScale(phToLocal(m_matrix, m_angMomentum), m_invAngInertia));
     }
 }

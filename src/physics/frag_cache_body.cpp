@@ -521,7 +521,7 @@ void fragCacheEntry::CreateArticulatedBody(const fragState* from) {
         return;
     }
     const fragTypeLayout* type = GetType(Inst());
-    if (Inst()->vfn_45() != -1) {
+    if (Inst()->GetArticulationBlocker() != -1) {
         return;
     }
     BodyBuilder builder(this, type, from);

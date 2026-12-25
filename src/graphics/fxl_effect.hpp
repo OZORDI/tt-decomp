@@ -31,7 +31,7 @@ struct FXLParameter {
     enum Class { kScalar = 0, kVector = 1, kMatrixRows = 2, kMatrixColumns = 3 };
 
     uint32_t m_info;       // +0x00  see the accessors
-    uint16_t m_unk04;      // +0x04  a quarter of an offset
+    uint16_t m_reservedInWords;  // +0x04  only passed on, times 4; purpose unknown, an offset or a size
     uint16_t m_register;   // +0x06  first constant; for a container the number of table entries it spans
 
     bool     IsContainer() const { return (m_info & 3) != 0; }
@@ -45,7 +45,8 @@ struct FXLParameter {
 
 /** The two shaders of a pass. */
 struct FXLPassShaders {
-    uint32_t           m_unk00[18];       // +0x00
+    /** Addresses of tables for the library; offsets in the file. Two of them have a bit for each parameter. */
+    uint32_t           m_tableAddresses[18];  // +0x00
     D3DVertexShader**  m_ppVertexShader;  // +0x48
     D3DPixelShader**   m_ppPixelShader;   // +0x4C
 };
@@ -66,7 +67,7 @@ struct FXLSamplerStates {
 
 /** One pass of a technique. */
 struct FXLPass {
-    uint32_t          m_unk00;            // +0x00
+    uint32_t          m_reservedAddress;  // +0x00  relocated like the pointers below, not read; purpose unknown
     uint32_t          m_annotationCount;  // +0x04
     FXLPassShaders*   m_pShaders;         // +0x08
     FXLRenderStates*  m_pRenderStates;    // +0x0C
@@ -132,30 +133,44 @@ struct FXLEffect {
     FXLPass*       m_pPass;                 // +0x214  the active pass
     FXLPassShaders* m_pPassShaders;         // +0x218  its m_pShaders
     FXLPass*       m_pPreviousPass;         // +0x21C
-    uint32_t       m_unk220[16];            // +0x220
+    uint32_t       m_passCount;             // +0x220  entries of m_pPasses
+    // Addresses and counts for the library, which walks through these tables when it relocates and copies an effect.
+    uint32_t       m_passShadersAddress;    // +0x224  the FXLPassShaders of all passes, each followed by its data
+    uint32_t       m_passShadersCount;      // +0x228
+    uint32_t       m_passShadersBytes;      // +0x22C
+    uint32_t       m_vertexShadersAddress;  // +0x230  reference counted objects
+    uint32_t       m_vertexShaderCount;     // +0x234  the first entry is not a shader
+    uint32_t       m_reservedAfterVertexShaders;  // +0x238
+    uint32_t       m_pixelShadersAddress;   // +0x23C
+    uint32_t       m_pixelShaderCount;      // +0x240  as above
+    uint32_t       m_reservedAfterPixelShaders;   // +0x244
+    uint32_t       m_reservedAddress;       // +0x248  only relocated, purpose unknown
+    uint32_t       m_reservedAfterAddress[2];     // +0x24C
+    uint32_t       m_secondReservedAddress;  // +0x254  only relocated, purpose unknown
+    uint32_t       m_reservedAfterSecondAddress[2];  // +0x258
     // Annotations are additional values in the effect file, for the program and for editors. Each object has
     // a run of entries in one table, given by the first one and the count.
     FXLParameter*  m_pAnnotations;            // +0x260
     uint32_t       m_annotationCount;         // +0x264  of everything
     uint32_t       m_ownAnnotationCount;      // +0x268  of the effect itself; they are the first ones
     const char*    m_pAnnotationTexts;        // +0x26C
-    uint32_t       m_unk270;                  // +0x270
+    uint32_t       m_reservedAfterAnnotationTexts;  // +0x270  not used, purpose unknown
     uint16_t*      m_pTechniqueAnnotations;   // +0x274  first annotation of each technique
     uint16_t*      m_pPassAnnotations;        // +0x278
     uint16_t*      m_pParameterAnnotations;   // +0x27C
     uint16_t*      m_pPoolAnnotations;        // +0x280
     uint16_t*      m_pPoolAnnotationCounts;   // +0x284
     const char*    m_pParameterNames;       // +0x288
-    uint32_t       m_unk28C;                // +0x28C
+    uint32_t       m_reservedAfterParameterNames;  // +0x28C  not used, purpose unknown
     const char**   m_ppPoolParameterNames;  // +0x290
     uint32_t       m_poolParameterNameBytes;  // +0x294
     const char**   m_ppNames;               // +0x298
     const char***  m_pppPoolNames;          // +0x29C
     const char**   m_ppAnnotationNames;     // +0x2A0
-    uint32_t       m_unk2A4;                // +0x2A4
+    uint32_t       m_reservedAddressAfterNames;  // +0x2A4  only relocated, purpose unknown
     FXLHANDLE*     m_pTopParameters;        // +0x2A8  parameters that are not a part of another one
     uint32_t       m_topParameterCount;     // +0x2AC
-    uint32_t       m_unk2B0;                // +0x2B0
+    uint32_t       m_reservedAfterTopParameters;  // +0x2B0  not used, purpose unknown
     uint32_t       m_beginFlags;            // +0x2B4  1 = restore render states, 2 = restore sampler states
     FXLEffectPool* m_pEffectPool;           // +0x2B8  counted; null without a pool
     D3DDevice*     m_pDevice;               // +0x2BC
@@ -230,7 +245,7 @@ struct FXLPARAMETER_DESC {
     uint32_t    m_elementCount;     // +0x18
     uint32_t    m_annotationCount;  // +0x1C
     uint32_t    m_flags;            // +0x20  bit 0 = in the pool
-    uint32_t    m_unk24;            // +0x24
+    uint32_t    m_reservedInBytes;  // +0x24  see FXLParameter::m_reservedInWords; nothing reads it
 
     static constexpr uint32_t kContainer = 5;
 };

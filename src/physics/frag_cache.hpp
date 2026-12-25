@@ -85,7 +85,7 @@ struct fragInst : phInstBreakable {
     void Reset();                                                                    // @ 0x8211F060
     void SetLinksFromPose();                                                         // @ 0x8211FCD0
     int32_t GetType() const override { return 3; }                                   // [1]  shared
-    bool vfn_7() const override { return true; }                                     // [7]  shared
+    bool IsFragInst() const override { return true; }                                // [7]  shared
     bool CanBreak(bool isHit) const override;                                        // [8]  @ 0x8211EC48
     void ApplyForce(const phVec4* force, const phVec4* position, int32_t part) override;  // [11] @ 0x821210A8
     /** Marks the cache entry as used in this frame. */
@@ -94,7 +94,7 @@ struct fragInst : phInstBreakable {
     // frag_inst_activate.cpp
     phInst* PrepareForActivation(uint32_t* outCollider, const phImpactList* impacts, const phImpact* impact,
                                  const phContact* contacts) override;                // [30] @ 0x82120120
-    virtual bool vfn_39() const { return false; }                                    // [39] shared
+    virtual bool GetReservedBeforeActivate() const { return false; }                 // [39] shared; no caller found, purpose unknown
     virtual void Activate(phSimulator* simulator);                                   // [40] @ 0x82121088
     /** Puts the instance into the world. */
     virtual bool Add(bool checkMap);                                                 // [41] @ 0x8211D0E0
@@ -102,19 +102,19 @@ struct fragInst : phInstBreakable {
     virtual fragCacheEntry* PutIntoCache();                                          // [43] @ 0x8211EFC0
     /** The cache does not take the entry away from such an instance. */
     virtual bool NeedsCacheEntry() const;                                            // [44] @ 0x821212B0
-    /** Unknown; there is only an articulated body if it returns -1. */
-    virtual int32_t vfn_45() const { return -1; }                                    // [45] shared
+    /** Always -1 in the game. For any other value CreateArticulatedBody, its only known caller, makes no body. */
+    virtual int32_t GetArticulationBlocker() const { return -1; }                    // [45] shared; named by its use
     virtual void HasMoved();                                                         // [46] @ 0x82121530
     /** Sets the matrices of the parts in the cache from the skeleton. */
     virtual void PlaceParts();                                                       // [47] @ 0x8211FAC8
     virtual void AddToLevel();                                                       // [48] @ 0x82121138
-    virtual void vfn_49() {}                                                         // [49] shared
-    virtual void vfn_50() {}                                                         // [50] shared
+    virtual void OnReservedAfterAddToLevel() {}                                      // [49] shared; no caller found, purpose unknown
+    virtual void OnReservedBeforeReset() {}                                          // [50] shared; no caller found, purpose unknown
     /** When it loses its cache entry, before it gets the archetype of its type back. */
     virtual void BeforeReset() {}                                                    // [51] shared
     virtual void AfterReset();                                                       // [52] @ 0x82121488
     virtual fragSkeletonLayout* GetSkeleton() const;                                 // [53] @ 0x821214E0
-    virtual void vfn_54() {}                                                         // [54] shared
+    virtual void OnReservedBeforeBreak() {}                                          // [54] shared; no caller found, purpose unknown
     /** Parts broke off; they belong to the other instance now. */
     virtual void OnBreak(const uint32_t* /*childBits*/, fragInst* /*parts*/) {}      // [55] shared
     virtual void OnCollision(const fragCollision* collision);                        // [56] @ 0x8211E3F0

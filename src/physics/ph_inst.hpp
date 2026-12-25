@@ -42,7 +42,7 @@ struct phInst : datBase {
     virtual void GetAngVelocity(phVec4* out);                                                       // [5]  the same
     virtual void GetPointVelocity(const phVec4* point, phVec4* out, int32_t part);                  // [6]  @ 0x822C9108
     /** True for a fragInst. */
-    virtual bool vfn_7() const { return false; }                                                    // [7]  shared
+    virtual bool IsFragInst() const { return false; }                                               // [7]  shared; no caller found, named after the class that returns true
     /** Whether a hit can change more than its motion. Then it is a phInstBreakable. */
     virtual bool CanBreak(bool /*isHit*/) const { return false; }                                   // [8]  shared
     /** At the origin of the instance. */
@@ -58,19 +58,19 @@ struct phInst : datBase {
     virtual void OnForce(const phVec4* /*force*/, const phVec4* /*position*/, int32_t /*part*/) {}  // [16] shared
     virtual void OnLeftLevel() {}                                                                   // [17] shared
     virtual void OnDeactivated() {}                                                                 // [18] shared
-    virtual int32_t vfn_19() const { return -1; }                                                   // [19] shared
+    virtual int32_t GetReservedAfterDeactivated() const { return -1; }                              // [19] shared; no caller found, purpose unknown
     /** Whether it can touch the other object at all. */
     virtual bool AcceptsCollision(const phImpactList* /*impacts*/) { return true; }                 // [20] shared
-    virtual bool vfn_21() { return true; }                                                          // [21] shared
+    virtual bool GetReservedAfterAcceptsCollision() { return true; }                                // [21] shared; no caller found, purpose unknown
     /** The same when the impacts are known. */
     virtual bool AcceptsImpacts(const phImpactList* /*impacts*/) { return true; }                   // [22] shared
-    virtual bool vfn_23() { return true; }                                                          // [23] shared
+    virtual bool GetReservedAfterAcceptsImpacts() { return true; }                                  // [23] shared; no caller found, purpose unknown
     virtual void OnImpacts(phImpactList* /*impacts*/, phInst* /*other*/) {}                         // [24] shared
-    virtual void vfn_25() {}                                                                        // [25] shared
+    virtual void OnReservedAfterImpacts() {}                                                        // [25] shared; no caller found, purpose unknown
     virtual void OnImpulses(phImpulseReport* /*report*/) {}                                         // [26] shared
-    virtual void vfn_27() {}                                                                        // [27] shared
+    virtual void OnReservedAfterImpulses() {}                                                       // [27] shared; no caller found, purpose unknown
     virtual void PoseWasChanged() {}                                                                // [28] shared
-    virtual void vfn_29() {}                                                                        // [29] shared
+    virtual void OnReservedAfterPoseChange() {}                                                     // [29] shared; no caller found, purpose unknown
     /**
      * Called before the instance gets a collider, with what has hit it: at most one of the last three arguments.
      * Returns the instance to use, null if it does not move; an instance can bring its own collider.
@@ -112,8 +112,8 @@ struct phInstBreakable : phInst {
     phInstBreakable() = default;
     explicit phInstBreakable(const ResourceMap& map) : phInst(map) {}
 
-    virtual float vfn_32() const { return 0.0f; }                                                   // [32] shared
-    virtual float vfn_33() const { return 0.0f; }                                                   // [33] shared
+    virtual float GetReservedBeforeWouldBreak() const { return 0.0f; }                              // [32] shared; no caller found, purpose unknown
+    virtual float GetSecondReservedBeforeWouldBreak() const { return 0.0f; }                        // [33] shared; no caller found, purpose unknown
     /** Whether it breaks, and after what part of the impulses, one for each part of the bound. */
     virtual bool WouldBreak(const phVec4* impulses, float* outShare, fragBreak* outBreak) = 0;      // [34]
     virtual void BreakPart(const uint8_t* group) = 0;                                               // [35]

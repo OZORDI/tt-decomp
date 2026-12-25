@@ -56,14 +56,16 @@ extern const char* const kSwingTypeNames[12];    // @ 0x825C766C  by swing type
  * network messages.
  */
 struct alignas(16) netPlayerHitRecord {
-    uint8_t m_unk000[0x40];          // +0x000
+    uint8_t m_pad000[0x40];          // +0x000
     netBallHitData m_hit;            // +0x040
     int32_t m_swingState;            // +0x100  set to 2 when a remote hit is final
     bool    m_isLocked;              // +0x104
     bool    m_isLockingEnabled;      // +0x105
-    uint8_t m_unk106[0x5E];          // +0x106
+    uint8_t m_pad106[0x5E];          // +0x106
     float   m_hitElapsedTime;        // +0x164  as in pongBallHitData, which starts at +0x30
-    uint8_t m_unk168[0x38];          // +0x168
+    uint8_t m_pad168[0x1A];          // +0x168
+    uint8_t m_isFocusShot;           // +0x182  the same
+    uint8_t m_pad183[0x1D];          // +0x183
 
     // Unlocks the record, replaces the hit and locks the record again.
     void SetHit(const netBallHitData& hit);          // @ 0x82287040
