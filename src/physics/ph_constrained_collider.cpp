@@ -68,7 +68,7 @@ void Constrain(phVec4* v, int32_t freedom, const phVec4& axis) {
     } else if (freedom == phConstrainedCollider::FREEDOM_ALONG_AXIS) {
         *v = axis * phDot3(*v, axis);
     } else if (freedom == phConstrainedCollider::FREEDOM_ACROSS_AXIS) {
-        *v = *v - axis * phDot3(*v, axis);
+        *v = phSubtractScaled(*v, axis, phDot3(*v, axis));
     }
 }
 
@@ -223,7 +223,7 @@ void phConstrainedCollider::ConstrainVelocity() {
     if (m_pushFreedom == FREEDOM_ALONG_AXIS) {
         m_velocity = m_pushAxis * phDot3(m_velocity, m_pushAxis);
     } else {
-        m_velocity = m_velocity - m_pushAxis * phDot3(m_velocity, m_pushAxis);
+        m_velocity = phSubtractScaled(m_velocity, m_pushAxis, phDot3(m_velocity, m_pushAxis));
     }
     m_momentum = m_velocity * m_mass;
 }
@@ -241,7 +241,7 @@ void phConstrainedCollider::ConstrainAngVelocity() {
     if (m_turnFreedom == FREEDOM_ALONG_AXIS) {
         m_angVelocity = m_turnAxis * phDot3(m_angVelocity, m_turnAxis);
     } else {
-        m_angVelocity = m_angVelocity - m_turnAxis * phDot3(m_angVelocity, m_turnAxis);
+        m_angVelocity = phSubtractScaled(m_angVelocity, m_turnAxis, phDot3(m_angVelocity, m_turnAxis));
     }
     m_angMomentum = phToWorld(m_matrix, phScale(m_angInertia, phToLocal(m_matrix, m_angVelocity)));
 }
@@ -262,11 +262,11 @@ void phConstrainedCollider::KeepPositionInLimits() {
     if (!FindPositionError(this, &back, &depth)) {
         return;
     }
-    m_matrix.row[3] = back * depth + m_matrix.row[3];
+    m_matrix.row[3] = phAddScaled(m_matrix.row[3], back, depth);
 
     const float speed = -phDot3(m_velocity, back);
     if (speed > 0.0f) {
-        alignas(16) const phVec4 velocity = back * ((m_pushRestitution + 1.0f) * speed) + m_velocity;
+        alignas(16) const phVec4 velocity = phAddScaled(m_velocity, back, (m_pushRestitution + 1.0f) * speed);
         SetVelocity(&velocity);
     }
 }
@@ -362,7 +362,7 @@ void phConstrainedCollider::BounceTurn(const phVec4* axis) {
     Quat_RotateVectorInverse(m_restRotation, &m_angVelocity.x, &local.x);
     const float speed = -phDot3(local, *axis);
     if (speed > 0.0f) {
-        alignas(16) const phVec4 angVelocity = *axis * ((m_turnRestitution + 1.0f) * speed) + m_angVelocity;
+        alignas(16) const phVec4 angVelocity = phAddScaled(m_angVelocity, *axis, (m_turnRestitution + 1.0f) * speed);
         SetAngVelocity(&angVelocity);
     }
 }
