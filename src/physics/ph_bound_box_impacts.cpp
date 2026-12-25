@@ -93,7 +93,7 @@ bool phBoundBox::FindImpactsToSphere(phImpactListLayout* impacts) {
     phSegmentHit_Reset(&hit);
     phVec4 positionB = {0.0f, 0.0f, 0.0f, 0.0f};
     bool found = false;
-    const float travelLength = sqrtf(phDot3(localTravel, localTravel));
+    const float travelLength = phLengthFromSquare(phDot3(localTravel, localTravel));
     if (travelLength > 1e-6f) {
         const phVec4 start = localCenter - localTravel;
         if (TestMovingSphere(&start, &localTravel, otherRadius, travelLength, &hit, true)) {

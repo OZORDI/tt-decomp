@@ -208,31 +208,32 @@ void fragLocatorMap::Clear() {
 // =============================================================================
 
 fragAnimation::fragAnimation()
-    : m_pClip(nullptr), m_pUnk04(nullptr), m_unk04Count(0), m_unk10(0.0f), m_unk14(false), m_bIsRootsOnly(false),
-      m_unk16() {
+    : m_pNumbers(nullptr), m_numberCount(0), m_reservedAfterName(0.0f), m_reservedFlag(false),
+      m_bIsRootsOnly(false), m_reservedFlagsAtEnd() {
+    grcResourceMap::PlaceObject(m_pClip);    // the constructor of the pointer, null outside of a resource
 }
 
 /** The constructor of a pointer to an animation is at 0x82125BC8 (size: 0x198), with this one in it. */
 fragAnimation::fragAnimation(const grcResourceMap& map) : m_name(map) {
     grcResourceMap::PlaceObject(m_pClip);    // the constructor of the pointer is at 0x8212AF48
-    map.Fixup(m_pUnk04);
+    map.Fixup(m_pNumbers);
 }
 
 /** The constructor of the pointer is at 0x82125A38 (size: 0x18C), with this one in it. */
-fragDrawable::Unk124::Unk124(const grcResourceMap& map) {
-    map.Fixup(m_unk00);
-    map.Fixup(m_unk04);
+fragDrawable::ReservedBlocks::ReservedBlocks(const grcResourceMap& map) {
+    map.Fixup(m_pFirst);
+    map.Fixup(m_pSecond);
 }
 
-fragDrawable::Unk124::~Unk124() {
-    rage_free(m_unk00);
-    rage_free(m_unk04);
+fragDrawable::ReservedBlocks::~ReservedBlocks() {
+    rage_free(m_pFirst);
+    rage_free(m_pSecond);
 }
 
 /** fragDrawable::fragDrawable @ 0x82124220 (was ph_4220) | size: 0xCC. The w of the first three rows is not set. */
 fragDrawable::fragDrawable()
     : m_pBound(nullptr), m_pExtraBoundMatrices(nullptr), m_extraBoundCount(0), m_bLoadsSkeleton(true),
-      m_unk113(false), m_pUnk124(nullptr) {
+      m_reservedAfterLoadsSkeleton(false), m_pReservedBlocks(nullptr) {
     for (int row = 0; row < 3; ++row) {
         m_boundMatrix.row[row].x = row == 0 ? 1.0f : 0.0f;
         m_boundMatrix.row[row].y = row == 1 ? 1.0f : 0.0f;
@@ -262,7 +263,7 @@ namespace rage {
 fragDrawable::fragDrawable(const grcResourceMap& map)
     : rmcDrawable(map), m_pBound(phBoundRef::Place(m_pBound)), m_extraBounds(map), m_locators(map),
       m_skeletonType(map), m_animations(map) {
-    grcResourceMap::PlaceObject(m_pUnk124);
+    grcResourceMap::PlaceObject(m_pReservedBlocks);
     for (int i = 0; i < m_animations.GetCount(); ++i) {
         grcResourceMap::PlaceObject(m_animations[i]);
     }
@@ -273,7 +274,7 @@ fragDrawable::fragDrawable(const grcResourceMap& map)
 fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
     : rmcDrawable(map, pShaders), m_pBound(phBoundRef::Place(m_pBound)), m_extraBounds(map), m_locators(map),
       m_skeletonType(map), m_animations(map) {
-    grcResourceMap::PlaceObject(m_pUnk124);
+    grcResourceMap::PlaceObject(m_pReservedBlocks);
     map.Fixup(m_pExtraBoundMatrices);
 }
 
@@ -296,7 +297,7 @@ fragDrawable::~fragDrawable() {
         ReleaseBound(m_extraBounds[i]);
     }
     rage_free(m_pExtraBoundMatrices);
-    delete m_pUnk124;
+    delete m_pReservedBlocks;
 }
 
 // =============================================================================
@@ -354,7 +355,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
         if (m_extraBounds.GetCapacity() == 0) {
             m_extraBounds.Resize(kMaxExtraBounds);
             for (phBound*& pExtraBound : m_extraBounds) {
-                pExtraBound = nullptr;
+                new (&pExtraBound) phBoundRef;
             }
             m_pExtraBoundMatrices = new phMat44[kMaxExtraBounds];
         }
@@ -410,7 +411,7 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
     const int count = tokenizer.GetInt();
     m_animations.Create(static_cast<uint16_t>(count));
     for (int i = 0; i < count; ++i) {
-        m_animations[i] = nullptr;
+        grcResourceMap::PlaceObject(m_animations[i]);
     }
 
     for (int i = 0; i < count; ++i) {
@@ -437,10 +438,10 @@ void fragDrawable::AddAnimation(const char* name, int count, const int32_t* pNum
     pAnimation->m_pClip = new AnimClip;
     pAnimation->m_pClip->Load(name, 0, false);
     pAnimation->m_name = name;
-    pAnimation->m_unk04Count = count;
-    pAnimation->m_pUnk04 = new int32_t[count];
+    pAnimation->m_numberCount = count;
+    pAnimation->m_pNumbers = new int32_t[count];
     for (int i = 0; i < count; ++i) {
-        pAnimation->m_pUnk04[i] = pNumbers[i];
+        pAnimation->m_pNumbers[i] = pNumbers[i];
     }
     pAnimation->m_bIsRootsOnly = isRootsOnly;
     m_animations.Append() = pAnimation;

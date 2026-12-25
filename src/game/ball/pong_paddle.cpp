@@ -42,7 +42,7 @@ int FindHolder(const pongPaddle* paddle) {
 
 }  // namespace
 
-/** pongPaddle::~pongPaddle @ 0x823D4190 | size: 0x78 (was pongPaddle_4190_h). The deleting form is 0x823D4140. */
+/** pongPaddle::~pongPaddle @ 0x823D4190, deleting destructor @ 0x823D4140 | size: 0x78 (was pongPaddle_4190_h) */
 pongPaddle::~pongPaddle() {
     delete m_pDrawable;
     m_pDrawable = nullptr;
