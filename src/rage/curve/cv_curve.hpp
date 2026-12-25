@@ -79,7 +79,7 @@ static_assert(sizeof(Vector3) == 16, "Vector3");
 template <class T>
 class cvCurve {
 public:
-    cvCurve() : m_unk04(0), m_isLooping(false), m_points(nullptr), m_pointCount(0), m_pointCapacity(0) {}
+    cvCurve() : m_type(0), m_isLooping(false), m_points(nullptr), m_pointCount(0), m_pointCapacity(0) {}
     /** Keeps the fields as they were loaded and corrects the pointer. */
     explicit cvCurve(const rage::ResourceMap& map);
     cvCurve(const cvCurve&) = delete;
@@ -95,7 +95,7 @@ public:
     virtual void vfn_6() {}                                                              // [6]
     virtual void Rebuild() {}                                                            // [7]
 
-    uint8_t  m_unk04;                 // +0x04
+    uint8_t  m_type;                  // +0x04  0, or 1 for cvCurveNurbs; part of the file
     bool     m_isLooping;             // +0x05
     T*       m_points;                // +0x08
     uint16_t m_pointCount;            // +0x0C
@@ -116,7 +116,7 @@ public:
 
     cvCurveNurbs()
         : m_knotCount(0), m_knotSpans(nullptr), m_knots(nullptr), m_weights(), m_derivativeWeights(), m_factors() {
-        this->m_unk04 = 1;
+        this->m_type = 1;
     }
     /** Keeps the fields as they were loaded and corrects the pointers. */
     explicit cvCurveNurbs(const rage::ResourceMap& map);

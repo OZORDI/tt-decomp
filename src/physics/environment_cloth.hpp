@@ -26,7 +26,7 @@ struct clothControllerLayout {
     int32_t  m_fixedVertexCount;  // +0x20
     uint8_t  m_unk24[8];
     uint8_t  m_limitsDistance;    // +0x2C
-    uint8_t  m_unk2D[3];
+    uint8_t  m_pad2D[3];
     // For each vertex the same number four times, see PullBack.
     uint32_t m_pPullOffsets;      // +0x30  phVec4[]
     uint32_t m_pMaxDistances;     // +0x34  phVec4[]

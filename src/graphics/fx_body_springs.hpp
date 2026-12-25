@@ -32,14 +32,14 @@ public:
     bool AcceptsImpacts(phImpactList*, phInstBehavior*) override { return false; }    // [6] shared
     bool CanActivate() const override { return false; }  // [7] shared
 
-    uint8_t  m_unk08[8];         // +0x08
+    uint8_t  m_pad08[8];         // +0x08
     alignas(16) phVec4 m_lastTarget;    // +0x10
     phVec4   m_attachPoint;      // +0x20  in the instance
     phVec4   m_target;           // +0x30
     float    m_stiffness;        // +0x40
     float    m_restLength;       // +0x44
     float    m_damping;          // +0x48
-    uint8_t  m_unk4C[4];         // +0x4C  as a member, or a derived class could begin here
+    uint8_t  m_pad4C[4];         // +0x4C  as a member, or a derived class could begin here
 };
 static_assert(sizeof(void*) != 4 || sizeof(phSpringAninmatedAttachment) == 0x50, "phSpringAninmatedAttachment");
 
@@ -64,7 +64,7 @@ public:
     void Update();                                    // @ 0x823827D8
     void Reset();                                     // @ 0x82382AE8
 
-    uint8_t  m_unk04[0x0C];      // +0x04
+    uint8_t  m_pad04[0x0C];      // +0x04
     phVec4   m_shift;            // +0x10  from where the animation has them, -1 to 1
     phVec4   m_offset;           // +0x20  in the bone
     fxBoobSpring* m_pSpring;     // +0x30  owned
@@ -136,7 +136,7 @@ public:
     uint8_t  m_unk10[0x20];      // +0x10
     float    m_amount;           // +0x30  0 to 1
     uint8_t  m_section;          // +0x34  non-zero moves the amount to 1, zero to 0
-    uint8_t  m_unk35[3];         // +0x35
+    uint8_t  m_pad35[3];         // +0x35
     float    m_duration;         // +0x38  seconds
     uint8_t  m_reached;          // +0x3C  section whose goal has been reached
     bool     m_isConstant;       // +0x3D  the amount is always 1

@@ -28,7 +28,7 @@ struct phImpact {
     uint32_t m_kind;              // +0x00 — what m_element means
     int32_t  m_element[2];        // +0x04 — polygon, edge or material part
     int32_t  m_part[2];           // +0x0C — part of a composite bound
-    uint8_t  m_unk14[0x0C];
+    uint8_t  m_pad14[0x0C];
     phVec4   m_position[2];       // +0x20 — contact point on A and on B
     phVec4   m_normal;            // +0x40
     float    m_depth;             // +0x50
@@ -40,7 +40,7 @@ struct phImpact {
     phVec4   m_push[2];           // +0x70 — separates the objects
     phVec4   m_relativeVelocity;  // +0x90
     uint32_t m_pInst[2];          // +0xA0 — phInst*, 32-bit addresses
-    uint8_t  m_unkA8[0x08];
+    uint8_t  m_padA8[0x08];
 };
 PH_CHECK_OFFSET(phImpact, m_position, 0x20);
 PH_CHECK_OFFSET(phImpact, m_impulse, 0x60);
@@ -53,7 +53,7 @@ struct phImpactList {
     uint8_t  _pad0009[7];
     phImpact m_impacts[96];       // +0x0010
     uint32_t m_pMatrix[2];        // +0x4210
-    uint8_t  m_unk4218[8];
+    uint8_t  m_pad4218[8];
     phMat44  m_lastMatrix[2];     // +0x4220
     uint32_t m_pBound[2];         // +0x42A0
     uint32_t m_pCollider[2];      // +0x42A8 — 0 without one

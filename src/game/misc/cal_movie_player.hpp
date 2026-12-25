@@ -67,47 +67,54 @@ struct CCalPicture {
     };
 };
 
+// How CCalStreamOutput::Stop ends the sound.
+enum CCalStopMode : int32_t {
+    kCalStopWhenPlayed = 2,               // marks the end and waits until everything has been heard
+    kCalStopForPause = 3,                 // keeps what is still to be heard
+    kCalStopAtOnce = 4,                   // drops it
+};
+
 // Decoder side of a stream (CCalChannel::GetInputs).
 struct CCalStreamInput : CCalObject {
-    virtual void vfn_9() = 0;
-    virtual void vfn_10() = 0;
-    virtual void vfn_11() = 0;
-    virtual void vfn_12() = 0;
-    virtual void vfn_13() = 0;
-    virtual void vfn_14() = 0;
-    virtual void vfn_15() = 0;
-    virtual void vfn_16() = 0;
-    virtual void vfn_17() = 0;
+    virtual int32_t GetStreamType() = 0;                                // [9]  1 = audio, 2 = video
+    virtual void vfn_10() = 0;                                          // [10] a constant: 8 for audio, 6 for video
+    virtual int32_t Initialize(const void* params) = 0;                 // [11] source, sample and three values
+    virtual int32_t InitializeWithSourceAndSample(CCalObject* source, CCalSample* sample) = 0;  // [12]
+    virtual int32_t InitializeWithSource(CCalObject* source) = 0;       // [13]
+    virtual int32_t InitializeDefault() = 0;                            // [14]
+    virtual int32_t Shutdown() = 0;                                     // [15]
+    virtual int32_t Rewind() = 0;                                       // [16] the source to its beginning
+    virtual int32_t SetSource(CCalObject* source) = 0;                  // [17]
     virtual void SetSample(CCalSample* sample) = 0;                     // [18] receives the next read
-    virtual void vfn_19() = 0;
-    virtual void vfn_20() = 0;                                          // [20] called when filling ends
-    virtual void vfn_21() = 0;
-    virtual void vfn_22() = 0;
-    virtual int32_t GetFormat(CCalVideoFormat** outFormat) = 0;         // [23]
-    virtual void vfn_24() = 0;
-    virtual void vfn_25() = 0;
-    virtual void vfn_26() = 0;
-    virtual void vfn_27() = 0;
-    virtual void vfn_28() = 0;
-    virtual void vfn_29() = 0;
+    virtual int32_t ReleaseSource() = 0;                                // [19]
+    virtual void ReleaseSample() = 0;                                   // [20] called when filling ends
+    virtual void vfn_21() = 0;                                          // [21] not implemented (E_NOTIMPL)
+    virtual void vfn_22() = 0;                                          // [22] not implemented (E_NOTIMPL)
+    virtual int32_t GetVideoFormat(CCalVideoFormat** outFormat) = 0;    // [23]
+    virtual int32_t GetAudioFormat(void** outFormat) = 0;               // [24]
+    virtual void vfn_25() = 0;                                          // [25] not implemented for audio
+    virtual void vfn_26() = 0;                                          // [26] not implemented (E_NOTIMPL)
+    virtual void vfn_27() = 0;                                          // [27] not implemented for audio
+    virtual void vfn_28() = 0;                                          // [28] not implemented for video
+    virtual void vfn_29() = 0;                                          // [29] returns the last value given to Initialize
     virtual int32_t Read(uint32_t maxBytes, uint32_t* outBytes) = 0;    // [30] outBytes 0 = end of stream
 };
 
 // Renderer side of a stream (CCalChannel::GetOutputs).
 struct CCalStreamOutput : CCalObject {
-    virtual void vfn_9() = 0;
-    virtual void vfn_10() = 0;
-    virtual void vfn_11() = 0;
+    virtual int32_t GetStreamType() = 0;                                // [9]  1 = audio, 2 = video
+    virtual int32_t InitializeDefault() = 0;                            // [10]
+    virtual int32_t Shutdown() = 0;                                     // [11]
     virtual void SetCallback(int32_t type, void* callback, void* ctx) = 0;  // [12] type 1 = sample finished
-    virtual void vfn_13() = 0;
+    virtual int32_t SetCallbackForSelf(int32_t type, void* callback) = 0;  // [13] the output itself is ctx
     virtual void SetSample(CCalSample* sample) = 0;                     // [14]
-    virtual int32_t vfn_15() = 0;                                       // [15] called when rendering ends
-    virtual void vfn_16() = 0;
-    virtual void vfn_17() = 0;
-    virtual void vfn_18() = 0;
-    virtual void vfn_19() = 0;
+    virtual int32_t ReleaseSample() = 0;                                // [15] called when rendering ends
+    virtual void vfn_16() = 0;                                          // [16] not implemented (E_NOTIMPL)
+    virtual int32_t SetSubtitleFormat(const void* format) = 0;          // [17] neither audio nor video implements it
+    virtual int32_t SetVideoFormat(const CCalVideoFormat* format) = 0;  // [18]
+    virtual int32_t SetAudioFormat(const void* format) = 0;             // [19]
     virtual int32_t Render(uint32_t bytes) = 0;                         // [20] 0x8000000A = no room yet
-    virtual void vfn_21(int32_t value) = 0;                             // [21] 2 = ended, 3 = paused, 4 = stopped
+    virtual void Stop(int32_t mode) = 0;                                // [21] CCalStopMode, audio only
 
     int32_t GetUnk38(void** outObject);                                 // @ 0x82483AD8 (audio output)
     int32_t RenderWholeFrame();                                         // @ 0x82483F00 (video output)
@@ -122,22 +129,24 @@ struct CCalStreamOutput : CCalObject {
 // Media source. Its vtable (@ 0x82008B08) gives the slots; "CCalChannel" is
 // named by debug strings.
 struct CCalChannel : CCalObject {
-    virtual void vfn_9() = 0;                                                                          // @ 0x824865A0
-    virtual void vfn_10() = 0;                                                                         // @ 0x82228BD8
-    virtual void vfn_11() = 0;                                                                         // @ 0x82486630
-    virtual void vfn_12() = 0;                                                                         // @ 0x824866F0
-    virtual void vfn_13() = 0;                                                                         // @ 0x824867E0
-    virtual void vfn_14() = 0;                                                                         // @ 0x824868D0
+    virtual int32_t InitializeWithStreams(CCalStreamInput* audioIn, CCalStreamOutput* audioOut, CCalStreamInput* videoIn,
+                                          CCalStreamOutput* videoOut, void* thirdIn, void* thirdOut) = 0;  // [9]  @ 0x824865A0
+    virtual int32_t InitializeDefault() = 0;                                                           // [10] @ 0x82228BD8
+    virtual int32_t Shutdown() = 0;                                                                    // [11] @ 0x82486630
+    virtual int32_t SetInputs(CCalStreamInput* audio, CCalStreamInput* video, void* third) = 0;        // [12] @ 0x824866F0
+    virtual int32_t SetOutputs(CCalStreamOutput* audio, CCalStreamOutput* video, void* third) = 0;     // [13] @ 0x824867E0
+    virtual int32_t SetMediaInfo(const void* audio, const CCalVideoFormat* video,
+                                 const void* subtitles) = 0;  // [14] @ 0x824868D0
     virtual int32_t GetInputs(CCalStreamInput** audio, CCalStreamInput** video, void** third) = 0;      // [15] @ 0x82486C90
     virtual int32_t GetOutputs(CCalStreamOutput** audio, CCalStreamOutput** video, void** third) = 0;   // [16] @ 0x82486D48
     virtual int32_t GetQueues(CCalSampleQueue** audio, CCalSampleQueue** video, CCalSampleQueue** third) = 0;  // [17] @ 0x82486E00
-    virtual int32_t vfn_18() = 0;                                                                      // [18] @ 0x82486E98
+    virtual int32_t GetVideoLateness(int32_t* outLevel, int32_t* outMilliseconds) = 0;                 // [18] @ 0x82486E98
     virtual int32_t GetTimeUntil(int64_t timestamp, int32_t* outMilliseconds) = 0;                      // [19] @ 0x82486F40
     virtual int32_t Rewind() = 0;                                                                      // [20] @ 0x82486B10 resets inputs, queues and clocks
     virtual int32_t CountVideoFrame() = 0;                                                             // [21] @ 0x82486FC8
     virtual int32_t OnAudioTimestamp(int64_t timestamp) = 0;                                            // [22] @ 0x82486FE0
     virtual int32_t CountVideoSampleDone() = 0;                                                        // [23] @ 0x82487050
-    virtual int32_t vfn_24(int32_t value) = 0;                                                         // [24] @ 0x82487068
+    virtual int32_t vfn_24(int32_t value) = 0;                                                         // [24] @ 0x82487068 only counts
     virtual int32_t ResumeClock() = 0;                                                                 // [25] @ 0x82486BE0 forwards to its slot 28
 };
 

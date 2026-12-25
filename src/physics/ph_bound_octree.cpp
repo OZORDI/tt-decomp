@@ -15,9 +15,9 @@ phBoundOctree::phBoundOctree() {
     phOctree::ConstructTreePointer(&m_pTree);
     m_type = PH_BOUND_OCTREE;
     m_pTree = 0;
-    m_unkB4[0] = 0;
-    m_unkB4[1] = 0;
-    m_unkB4[2] = 0;
+    m_padB4[0] = 0;
+    m_padB4[1] = 0;
+    m_padB4[2] = 0;
 }
 
 /** @ 0x82298F50 | size: 0x58 */
