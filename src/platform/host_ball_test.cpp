@@ -203,10 +203,11 @@ void hostBallTest_Update() {
     Predict("flight into the net", {0.0f, 0.83f, 0.6f, 0.0f}, {0.0f, 0.5f, -4.0f, 0.0f}, {});
     Predict("flight with spin around all axes", {-0.3f, 1.0f, 1.3f, 0.0f}, {0.8f, 1.2f, -5.0f, 0.0f},
             {-60.0f, 40.0f, 25.0f, 0.0f});
-    // It comes in under the table in the first step, so the last place beside it is where it starts (calculated).
-    alignas(16) const vec3 besideTable = {0.8f, 0.5f, 0.9f, 0.0f};
-    alignas(16) const vec3 inwards     = {-3.0f, 2.0f, -1.0f, 0.0f};
+    // It comes in under the end of the table in the first step. The original's code (0x82284078) then keeps the place where
+    // it starts: 0.2 0.5 1.4, in bits 3e4ccccd 3f000000 3fb33333.
+    alignas(16) const vec3 behindTable = {0.2f, 0.5f, 1.4f, 0.0f};
+    alignas(16) const vec3 inwards     = {0.0f, 2.0f, -4.0f, 0.0f};
     alignas(16) const vec3 noSpin      = {};
-    Try("shot in under the table", besideTable, inwards, noSpin);
+    Try("shot in under the end of the table", behindTable, inwards, noSpin);
     std::fprintf(stderr, "[ball] end\n");
 }
