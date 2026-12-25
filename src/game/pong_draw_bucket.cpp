@@ -326,7 +326,7 @@ void pongDrawBucket_SetDefaultStates(int bucket) {
 
 /** pongDrawBucket_ResetDevice @ 0x82226368 | size: 0xC0 */
 void pongDrawBucket_ResetDevice() {
-    rage::cmMatrix34 farAway = g_identityMatrix;
+    rage::Matrix34 farAway = g_identityMatrix;
     farAway.m_aRows[3].x = 100.0f;
     farAway.m_aRows[3].y = 100.0f;
     farAway.m_aRows[3].z = 12356.0f;

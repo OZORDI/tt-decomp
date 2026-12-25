@@ -10,6 +10,7 @@
 
 #include "game/player/pong_player.hpp"
 #include "graphics/grc_state.hpp"
+#include "rage/data/dat_base.hpp"
 #include "xml_node_types.hpp"
 
 /** The root element.  [vtable @ 0x8203F18C, 0x10 bytes] */
@@ -185,9 +186,9 @@ private:
 };
 
 /** rage::atSingleton<gdLevelDataManager>, object at *0x8271A310  [vtable @ 0x8203F1F0] */
-class gdLevelDataManager {
+class gdLevelDataManager : public rage::datBase {
 public:
-    virtual ~gdLevelDataManager() {}                // [0]; of atSingleton @ 0x821CA590
+    ~gdLevelDataManager() override {}               // [0]; of atSingleton @ 0x821CA590
 
     void AddNodeTypes();                            // @ 0x821DBFB8
     void Load();                                    // @ 0x821DC0D8

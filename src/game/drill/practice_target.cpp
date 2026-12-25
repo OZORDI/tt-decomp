@@ -111,13 +111,13 @@ static uint32_t ReadColor(rage::fiBaseTokenizer& file) {
 void gmPracticeTarget::Load() {
     fiAssetManager_PushFolder(&g_assetManager, "$/fx");
     if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "fx_target", "fx", false, true)) {
-        rage::fiAsciiTokenizer file;
+        rage::fiTokenizer file;
         file.Start("fx_target", pStream);
         m_look.Load(file);
         fiStream_Close(pStream);
     }
     if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "fx_target2", "fx", false, true)) {
-        rage::fiAsciiTokenizer file;
+        rage::fiTokenizer file;
         file.Start("fx_target2", pStream);
         m_look2.Load(file);
         fiStream_Close(pStream);
@@ -125,7 +125,7 @@ void gmPracticeTarget::Load() {
 
     int32_t largestSet = 0;
     if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "practice_targets", "fx", false, true)) {
-        rage::fiAsciiTokenizer file;
+        rage::fiTokenizer file;
         file.Start("practice_targets", pStream);
         if (fiAsciiTokenizer_CheckToken(&file, "NumSets", true)) {
             g_tableTargetSetCount = file.GetInt();

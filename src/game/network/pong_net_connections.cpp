@@ -7,7 +7,7 @@
 #include "game/network/pong_live_manager.hpp"
 #include "game/network/pong_net_game_access.hpp"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 rage::snConnectionManager* GetConnections() {
     return g_pLiveManager != nullptr ? &g_pLiveManager->m_sessionManager.GetConnections() : nullptr;
@@ -20,7 +20,7 @@ int FindGamerConnection(Gamer* gamer) {
     return connection != nullptr ? connection->GetId() : kNoConnection;
 }
 
-bool QueueMessage(int connection, netBitBuffer& buffer, int flags, uint16_t* sequence) {
+bool QueueMessage(int connection, datBitBuffer& buffer, int flags, uint16_t* sequence) {
     rage::snConnectionManager* connections = GetConnections();
     return connections != nullptr &&
            connections->Send(connection, buffer, static_cast<uint32_t>(flags), sequence);

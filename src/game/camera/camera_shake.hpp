@@ -12,7 +12,7 @@ struct cameraShakeLayer {
     cameraShakeLayer() = default;                         // @ 0x8216CFB8  size: 0xA4
     void LoadTuning();                                    // @ 0x8216D0C0
     /** Advances by the time step and returns how the camera is displaced. @ 0x8216D4B8 */
-    rage::cmMatrix34 Update(float weight, float timeStep);
+    rage::Matrix34 Update(float weight, float timeStep);
     /** Expanded inline in the original. */
     void Restart() {
         m_time = 0.0f;
@@ -43,7 +43,7 @@ public:
     cameraShake() = default;                              // @ 0x8216D060
 
     /** Displaces the matrix of the camera. @ 0x8216D1E8 */
-    void Update(rage::cmMatrix34* pMatrix, float timeStep);
+    void Update(rage::Matrix34* pMatrix, float timeStep);
 
     /** Expanded inline in the original. */
     void Reset() {

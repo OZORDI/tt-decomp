@@ -37,7 +37,7 @@ inline cmVec4 operator*(const cmVec4& v, float s) { return {v.x * s, v.y * s, v.
 inline float cmDot3(const cmVec4& a, const cmVec4& b) { return DotProduct3(a, b); }
 
 // Row-vector 3x4 matrix, as passed to cmOperator::TransformState.
-struct cmMatrix34 {
+struct Matrix34 {
     cmVec4 m_aRows[4];  // x, y and z axes, then the translation
 
     // Both leave w of the axes as it is.
@@ -164,4 +164,4 @@ float  cmAngleBetween(const cmVec4& a, const cmVec4& b);  // @ 0x8223ABE0  unsig
 
 }  // namespace rage
 
-extern "C" const rage::cmMatrix34 g_identityMatrix;  // @ 0x825CB800  w is 0 in all rows
+extern "C" const rage::Matrix34 g_identityMatrix;  // @ 0x825CB800  w is 0 in all rows

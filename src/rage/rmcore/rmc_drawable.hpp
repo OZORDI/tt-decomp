@@ -10,6 +10,7 @@
 #include "graphics/grc_vertex_buffer.hpp"
 #include "graphics/grc_vertex_format.hpp"
 #include "rage/at_array.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/resource_pointer.hpp"
 #include "rage/rmcore/rmc_type_file_parser.hpp"
@@ -59,7 +60,7 @@ public:
     /** Finds out for each level which buckets its shaders are in. @ 0x8225D6C8 */
     void ComputeBucketMasks(const grmShaderGroup& shaders);
     /** pass is for models that are transformed into a buffer first. pVisibleBones may be null. @ 0x8225D8A0 */
-    void Draw(const grmShaderGroup& shaders, const rage::cmMatrix34* pMatrices, uint32_t bucket, int lod,
+    void Draw(const grmShaderGroup& shaders, const rage::Matrix34* pMatrices, uint32_t bucket, int lod,
               const rmcBoneBits* pVisibleBones, bool isMemExport, int pass) const;
 
     /** The level for a distance; kLodCount - 1 if it is beyond all of them. */
@@ -89,12 +90,12 @@ private:
 namespace rage {
 
 /** [vtable @ 0x8204FF80] */
-class rmcDrawableBase {
+class rmcDrawableBase : public rage::datBase {
 public:
     rmcDrawableBase() : m_pShaders(nullptr) {}
     explicit rmcDrawableBase(grmShaderGroup* pShaders) : m_pShaders(pShaders) {}
     explicit rmcDrawableBase(const grcResourceMap& map);
-    virtual ~rmcDrawableBase();                                                                 // [0]
+    ~rmcDrawableBase() override;                                                                // [0]
     virtual void Delete() { delete this; }                                                      // [1] @ 0x8225B880
 
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
@@ -103,7 +104,7 @@ public:
     virtual bool Load(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [2]
     virtual bool LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser,
                               bool registersLoaders) = 0;                                       // [4]
-    virtual void Draw(const rage::cmMatrix34& matrix, uint32_t bucket, int lod,
+    virtual void Draw(const rage::Matrix34& matrix, uint32_t bucket, int lod,
                       const rmcBoneBits* pVisibleBones) = 0;                                    // [5]
     virtual void DrawSkinned(const AnimSkeleton& skeleton, uint32_t bucket, int lod) = 0;       // [6]
     /** pass 0 transforms the vertices, pass 1 draws them. */
@@ -111,7 +112,7 @@ public:
     /** Whether the sphere around the object may be visible, see cameraViewport::IsSphereVisible. lod gets the level
      *  for its distance, kLodCount - 1 if it is not visible. pDistance may be null. */
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
-    virtual int IsVisible(const rage::cmMatrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
+    virtual int IsVisible(const rage::Matrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
                           float* pDistance) const = 0;                                          // [9]
     virtual int IsVisible(const cameraMatrix44& matrix, const cameraViewport& viewport, uint8_t& lod,
                           float* pDistance) const = 0;                                          // [8]
@@ -135,13 +136,13 @@ public:
     bool Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) override;   // [3] @ 0x8225BC60
     bool LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser,
                       bool registersLoaders) override;                                          // [4] @ 0x8225BDE8
-    void Draw(const rage::cmMatrix34& matrix, uint32_t bucket, int lod,
+    void Draw(const rage::Matrix34& matrix, uint32_t bucket, int lod,
               const rmcBoneBits* pVisibleBones) override;                                       // [5] @ 0x8225C7E0
     void DrawSkinned(const AnimSkeleton& skeleton, uint32_t bucket, int lod) override;          // [6] @ 0x8225C838
     void DrawMemExport(int pass, const AnimSkeleton& skeleton, uint32_t bucket, int lod) override;  // [7] @ 0x8225C910
     int IsVisible(const cameraMatrix44& matrix, const cameraViewport& viewport, uint8_t& lod,
                   float* pDistance) const override;                                             // [8] @ 0x8225C430
-    int IsVisible(const rage::cmMatrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
+    int IsVisible(const rage::Matrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
                   float* pDistance) const override;                                             // [9] @ 0x8225C368
     uint32_t GetBucketMask(int lod) const override;                                             // [10] @ 0x82124168
 
@@ -156,10 +157,10 @@ public:
     void CreateBoneBuffers();
     /** Selects the buffer with bone matrices and fills it, unless it has these matrices already.
      *  count -1 = that of the skeleton. @ 0x8225C668 */
-    void SetBoneMatrices(const rage::cmMatrix34* pMatrices, int count);
+    void SetBoneMatrices(const rage::Matrix34* pMatrices, int count);
     /** The same for the matrices of the previous frame, for motion blur. The count is always that of the skeleton.
      *  @ 0x8225C720 */
-    void SetPreviousBoneMatrices(const rage::cmMatrix34* pMatrices, int unused);
+    void SetPreviousBoneMatrices(const rage::Matrix34* pMatrices, int unused);
 
     /** A bone matrix for the vertex shaders. 28 bytes. */
     struct BoneTransform {
@@ -179,9 +180,9 @@ public:
     D3DBuffer*              m_pBoneBuffers[kMaxFrames];        // +0x8C  for each frame, first the current matrices
     BoneTransform*          m_pBoneMemory[kMaxFrames];         // +0x9C  their data
     int32_t                 m_boneFrame;                       // +0xAC  frame of m_pBoneMatrices; -1 = none
-    const rage::cmMatrix34* m_pBoneMatrices;                   // +0xB0  what the buffer has
+    const rage::Matrix34* m_pBoneMatrices;                   // +0xB0  what the buffer has
     int32_t                 m_previousBoneFrame;               // +0xB4  the same for the previous matrices
-    const rage::cmMatrix34* m_pPreviousBoneMatrices;           // +0xB8
+    const rage::Matrix34* m_pPreviousBoneMatrices;           // +0xB8
     bool                    m_bMemExport;                      // +0xBC
     bool                    m_reservedFlags[3];                // +0xBD  purpose unknown
 };

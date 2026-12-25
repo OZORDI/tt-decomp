@@ -71,7 +71,7 @@ void snJoinMachine::OnNotify(rlSession*, rlSession::NotifyCode code, void*) {
     }
 }
 
-void snJoinMachine::NotifyJoin(snNotifyCode code, const netBitBuffer* data) const {
+void snJoinMachine::NotifyJoin(snNotifyCode code, const datBitBuffer* data) const {
     snNotifyJoin argument;
     argument.Set(m_pGamer, data);
     m_pSession->Notify(code, &argument);
@@ -255,7 +255,7 @@ void snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnEnter() {
 /** snHsmWaitingForReply::OnMessage @ 0x823F0D68 | size: 0x1B8, called by 0x823F1508 */
 uint32_t snJoinMachine::snHsmRequestingJoin::snHsmWaitingForReply::OnMessage(const rlPeerDescriptor& from,
                                                                              int connection,
-                                                                             netBitBuffer& message) {
+                                                                             datBitBuffer& message) {
     if (connection < 0 || !from.IsSameConsole(m_pSession->GetHostAddress()) ||
         !IsMessage(message, g_snNetMsgJoinReplyType)) {
         return kMessageIgnored;
@@ -483,7 +483,7 @@ void snJoinMachine::snSendingGamerData::FinishPhase() {
 
 void snJoinMachine::snSendingGamerData::SendJoinInfo(const snGamer& gamer, const rlPeerDescriptor& address) {
     snJoinInfo info;
-    const netBitBuffer* data = gamer.GetData();
+    const datBitBuffer* data = gamer.GetData();
     info.Set(gamer.GetId(), m_pSession->GetNonce(), gamer.GetAddress(),
              m_pSession->GetOnlineSession().GetSlotType(gamer.GetId()), data);
     snNetMsgAddGamer message(info);

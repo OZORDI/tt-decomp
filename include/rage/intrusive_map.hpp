@@ -3,8 +3,8 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * A red-black tree. An element has a MapLink member for each map that it can be in; the map
- * does not own its elements and never allocates. rage::atInBinTree<Key, Element, offset, atLess<Key>>
- * in the original; the names of the functions are ours.
+ * does not own its elements and never allocates. The original gives the template the key, the element, the offset of the
+ * links and the order; the names of the functions are ours.
  *
  * The addresses at the functions are those of one copy; the original has one per type of element
  * (order: Insert, Remove, Clear, Find, First, Next, Previous, RotateRight, RotateLeft):
@@ -13,7 +13,7 @@
  *                            823DCEB0, 823DCF38
  *   connections by id        823DC508, 823DC7E8, 823DCCE0, 823DCD40, 823DCFC0, -, 823DCFF8,
  *                            823DD060, 823DD0E8
- *   channels by address      82416118, -, -, 82416438, -, -, -, -, -  (netConnection)
+ *   channels by address      82416118, -, -, 82416438, -, -, -, -, -  (CxnRecord)
  *   peers by address         823EA408, 823EB138, 823EA768, 823EA7C8, 823EA980, 823EA9B8,
  *                            823EB610, 823EB678, 823EB700
  *   members by gamer id      823EC5D8, 823EC930, 823ECE28, 823EA250, 823ECE88, 8236C838,
@@ -52,16 +52,16 @@ template <class Element, class Key> struct MapLink {
     }
 };
 
-template <class Key> struct MapKeyLess {
+template <class Key> struct atLess {
     bool operator()(const Key& a, const Key& b) const { return a < b; }
 };
 
 /** Map of Elements, which are linked through their member `Link`. */
-template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less = MapKeyLess<Key>>
-class IntrusiveMap {
+template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less = atLess<Key>>
+class atInBinTree {
 public:
-    IntrusiveMap() : m_isBalanced(true), m_allowsDuplicates(false) {}
-    ~IntrusiveMap() { Clear(); }                    // the code of Clear(), e.g. 0x823ECE28
+    atInBinTree() : m_isBalanced(true), m_allowsDuplicates(false) {}
+    ~atInBinTree() { Clear(); }                    // the code of Clear(), e.g. 0x823ECE28
 
     /** Leaves the elements linked to each other. */
     void Forget() {
@@ -138,7 +138,7 @@ private:
 };
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-bool IntrusiveMap<Element, Key, Link, Less>::Insert(const Key& key, Element* element) {
+bool atInBinTree<Element, Key, Link, Less>::Insert(const Key& key, Element* element) {
     if (m_pRoot == nullptr) {
         m_pRoot = element;
     } else {
@@ -171,7 +171,7 @@ bool IntrusiveMap<Element, Key, Link, Less>::Insert(const Key& key, Element* ele
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-void IntrusiveMap<Element, Key, Link, Less>::BalanceAfterInsert(Element* element) {
+void atInBinTree<Element, Key, Link, Less>::BalanceAfterInsert(Element* element) {
     LinksOf(element).SetRed();
     for (;;) {
         Element* parent = LinksOf(element).GetParent();
@@ -207,7 +207,7 @@ void IntrusiveMap<Element, Key, Link, Less>::BalanceAfterInsert(Element* element
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-void IntrusiveMap<Element, Key, Link, Less>::Remove(Element* element) {
+void atInBinTree<Element, Key, Link, Less>::Remove(Element* element) {
     Links& links = LinksOf(element);
     // An element with two children is replaced by a neighbor, which has one child at most.
     Element* moved = element;
@@ -249,7 +249,7 @@ void IntrusiveMap<Element, Key, Link, Less>::Remove(Element* element) {
  * removed, and it does not colour the element where it stops.
  */
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-void IntrusiveMap<Element, Key, Link, Less>::BalanceAfterRemove(Element* element) {
+void atInBinTree<Element, Key, Link, Less>::BalanceAfterRemove(Element* element) {
     while (LinksOf(element).GetParent() != nullptr && IsBlack(element)) {
         Element* parent = LinksOf(element).GetParent();
         const bool isLeft = LinksOf(parent).m_pLeft == element;
@@ -290,7 +290,7 @@ void IntrusiveMap<Element, Key, Link, Less>::BalanceAfterRemove(Element* element
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-Element* IntrusiveMap<Element, Key, Link, Less>::Find(const Key& key) const {
+Element* atInBinTree<Element, Key, Link, Less>::Find(const Key& key) const {
     Element* element = m_pRoot;
     while (element != nullptr) {
         if (Less()(LinksOf(element).m_key, key)) {
@@ -312,7 +312,7 @@ Element* IntrusiveMap<Element, Key, Link, Less>::Find(const Key& key) const {
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-Element* IntrusiveMap<Element, Key, Link, Less>::Next(const Element* element) {
+Element* atInBinTree<Element, Key, Link, Less>::Next(const Element* element) {
     if (LinksOf(element).m_pRight != nullptr) {
         return Leftmost(LinksOf(element).m_pRight);
     }
@@ -325,7 +325,7 @@ Element* IntrusiveMap<Element, Key, Link, Less>::Next(const Element* element) {
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-Element* IntrusiveMap<Element, Key, Link, Less>::Previous(const Element* element) {
+Element* atInBinTree<Element, Key, Link, Less>::Previous(const Element* element) {
     if (LinksOf(element).m_pLeft != nullptr) {
         return Rightmost(LinksOf(element).m_pLeft);
     }
@@ -338,7 +338,7 @@ Element* IntrusiveMap<Element, Key, Link, Less>::Previous(const Element* element
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-void IntrusiveMap<Element, Key, Link, Less>::RotateRight(Element* element) {
+void atInBinTree<Element, Key, Link, Less>::RotateRight(Element* element) {
     Element* child = LinksOf(element).m_pLeft;
     LinksOf(element).m_pLeft = LinksOf(child).m_pRight;
     if (LinksOf(child).m_pRight != nullptr) {
@@ -351,7 +351,7 @@ void IntrusiveMap<Element, Key, Link, Less>::RotateRight(Element* element) {
 }
 
 template <class Element, class Key, MapLink<Element, Key> Element::*Link, class Less>
-void IntrusiveMap<Element, Key, Link, Less>::RotateLeft(Element* element) {
+void atInBinTree<Element, Key, Link, Less>::RotateLeft(Element* element) {
     Element* child = LinksOf(element).m_pRight;
     LinksOf(element).m_pRight = LinksOf(child).m_pLeft;
     if (LinksOf(child).m_pLeft != nullptr) {

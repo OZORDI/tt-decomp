@@ -131,7 +131,6 @@ set(SOURCES
     src/rage/audio/aud_control_group.cpp
     src/rage/audio/aud_control_manager.cpp
     src/rage/audio/aud_voice.cpp
-    src/rage/core/fsm_machine.cpp
     src/rage/core/archives.cpp
     src/rage/core/main.cpp
     src/rage/core/sys_param.cpp
@@ -828,6 +827,8 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
+    src/xdk/xact/xact_effect_parameter.cpp
+    src/xdk/xact/xact_rpc_curve.cpp
 )
 add_library(tt_library_code STATIC ${LIBRARY_SOURCES})
 if(NOT MSVC)
