@@ -4,6 +4,8 @@
  *
  * Part of Microsoft's library; see msg_xact.hpp for where the names come from.
  */
+#include "xdk/xact/xact_wave_events.hpp"
+
 #include "xdk/xact/xact_varied_play_event.hpp"
 
 namespace xact {
@@ -55,30 +57,9 @@ constexpr uint32_t kMemTagVolumeEvent   = 0x20848012;
 constexpr uint32_t kMemTagStopEvent     = 0x20848013;
 constexpr uint32_t kMemTagInstantEvent  = 0x20848014;
 
-// ── three small events ──────────────────────────────────────────────────────
+}  // namespace
 
-// Has no effect and is over at once.
-struct InstantEvent : ScheduledEvent {
-    uint32_t m_reserved;  // +0x30  always 0
-
-    InstantEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference);
-    InstantEvent* Delete(uint32_t flags);
-    void Fire();
-};
-static_assert(sizeof(InstantEvent) == 0x34, "InstantEvent is overlaid on guest memory");
-
-// Plays another sound of the bank as a cue of its own.
-struct CueEvent : ScheduledEvent {
-    int32_t       m_notifyOnLoop;  // +0x30
-    GuestPtr<Cue> m_pCue;          // +0x34
-
-    CueEvent* Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference);
-    CueEvent* Delete(uint32_t flags);
-    void Fire();
-    Result Prepare(int32_t time);
-    int32_t IsPrepared();
-};
-static_assert(sizeof(CueEvent) == 0x38, "CueEvent is overlaid on guest memory");
+// ── two small events ────────────────────────────────────────────────────────
 
 /** InstantEvent::Construct @ 0x8245EBE8 | size: 0x48 */
 InstantEvent* InstantEvent::Construct(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference) {
@@ -154,6 +135,8 @@ int32_t CueEvent::IsPrepared() {
 }
 
 // ── creation ────────────────────────────────────────────────────────────────
+
+namespace {
 
 template <typename Event>
 Event* Allocate(uint32_t attributes) {

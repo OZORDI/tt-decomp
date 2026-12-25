@@ -371,9 +371,9 @@ void phArticulatedBody::GetPointResponse(int link, const phVec4* offset, phMat44
         {{0.0f, -p.z, p.y, 0.0f}, {p.z, 0.0f, -p.x, 0.0f}, {-p.y, p.x, 0.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
 
     // transpose(arm) * upper * arm
-    alignas(16) phMat44 fromMoment = inverse.m_upper;
-    Matrix_MultiplyColumns(&fromMoment, &arm);
-    out->row[3] = inverse.m_upper.row[3];
+    *out = inverse.m_upper;
+    Matrix_MultiplyColumns(out, &arm);
+    alignas(16) const phMat44 fromMoment = *out;
     phTransposeRotation(out, arm);
     Matrix_MultiplyColumns(out, &fromMoment);
 

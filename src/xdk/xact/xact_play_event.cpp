@@ -18,6 +18,7 @@ constexpr uint32_t kVtablePlayEvent     = 0x82005590;
 
 constexpr uint32_t kMemTagScheduledEvent = 0x2084805E;
 constexpr uint32_t kMemTagPlayEvent      = 0x2084800D;
+constexpr uint32_t kMemTagPlayEventBase = 0x20848063;
 
 constexpr uint32_t kSlotEventSetScheduled = 0x10;
 constexpr uint32_t kSlotBankPrepareWave   = 0x24;
@@ -216,6 +217,16 @@ PlayEvent* PlayEvent::Delete(uint32_t flags) {
     DestroyBase();
     if ((flags & 1) != 0) {
         XMemFree(this, kMemTagPlayEvent);
+    }
+    return this;
+}
+
+/** PlayEvent::DeleteBase @ 0x8245D718 | size: 0x68 */
+PlayEvent* PlayEvent::DeleteBase(uint32_t flags) {
+    m_link.m_vtable = kVtablePlayEventBase;
+    DestroyBase();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagPlayEventBase);
     }
     return this;
 }

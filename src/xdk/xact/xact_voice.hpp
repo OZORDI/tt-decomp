@@ -76,6 +76,7 @@ struct Renderer {
 
     Renderer* Construct();
 };
+Result CreateRenderer(uint32_t reserved, Engine* engine, int32_t hasReverb, GuestPtr<Renderer>* result);  // @ 0x8244C630
 static_assert(sizeof(Renderer) == 0x1BC, "Renderer is overlaid on guest memory");
 
 }  // namespace xact

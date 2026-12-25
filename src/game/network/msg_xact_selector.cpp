@@ -16,6 +16,7 @@ namespace {
 constexpr uint32_t kVtableSelector        = 0x820054B8;
 constexpr uint32_t kVtableTransitionTable = 0x820054BC;
 constexpr uint32_t kMemTagTransitionTable = 0x2084802D;
+constexpr uint32_t kMemTagSelector        = 0x20848017;
 
 // VariationSelector::Layout. Each number is also the kind of entry in the table.
 constexpr uint32_t kLayoutWave  = 0;  // WaveChoice
@@ -89,6 +90,15 @@ VariationSelector* VariationSelector::Construct(Engine* engine, void* table) {
 /** VariationSelector::Destroy @ 0x8245A828 | size: 0x10 */
 void VariationSelector::Destroy() {
     m_vtable = kVtableSelector;
+}
+
+/** VariationSelector::Delete @ 0x8245AA78 | size: 0x50 */
+VariationSelector* VariationSelector::Delete(uint32_t flags) {
+    Destroy();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagSelector);
+    }
+    return this;
 }
 
 /**

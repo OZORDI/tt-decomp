@@ -158,6 +158,18 @@ Result Cue::PrepareSound(uint32_t soundOffset) {
     return result;
 }
 
+/** Cue::HasInstanceLimit @ 0x8244F778 | size: 0x40 */
+bool Cue::HasInstanceLimit() {
+    return CallSlot<const InstanceLimit*>(this, kSlotGetLimitData)->m_limit != kUnlimited;
+}
+
+/** Cue::UpdateVolume @ 0x8244E610 | size: 0x18 */
+void Cue::UpdateVolume() {
+    if (m_pSound != nullptr) {
+        m_pSound->UpdateVolume();
+    }
+}
+
 /** Engine::AddCue @ 0x82449B00 | size: 0x30 */
 void Engine::AddCue(Cue* cue) {
     cue->m_link.InsertBefore(&m_cues);

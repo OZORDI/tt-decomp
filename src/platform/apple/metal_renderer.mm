@@ -16,6 +16,8 @@
 
 #include "platform/apple/metal_objects.hpp"
 
+#include <TargetConditionals.h>
+
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -30,6 +32,7 @@
 #include <vector>
 
 #include "platform/apple/host_shader_types.h"
+#include "platform/apple/metal_effects.hpp"
 #include "platform/host_address.h"
 #include "platform/host_heap.h"
 #include "platform/host_log.h"
@@ -63,10 +66,11 @@ struct SharedConstants {
     uint32_t        m_reserved[2];
     IndexedVertices m_indexedVertices[8];            // by usage index of the position
     float           m_positionScale[2];
+    SoftShadows     m_softShadows;
 };
 static_assert(offsetof(SharedConstants, m_booleans) == 320 && offsetof(SharedConstants, m_positionOffset) == 344 &&
               offsetof(SharedConstants, m_clipPlane) == 352 && offsetof(SharedConstants, m_indexedVertices) == 384 &&
-              offsetof(SharedConstants, m_positionScale) == 512, "the layout in the shaders");
+              offsetof(SharedConstants, m_positionScale) == 512 && offsetof(SharedConstants, m_softShadows) == 528, "the layout in the shaders");
 
 struct Addresses {
     uint64_t m_vertexConstants, m_pixelConstants, m_sharedConstants;
@@ -90,16 +94,21 @@ struct Frame {
     uint32_t           m_fence = 0;
 };
 
+constexpr size_t kRenderStateCount = 97;    // see hostDrawState
+constexpr uint32_t kLessOrEqual = 3;        // D3DCMPFUNC
+constexpr uint32_t kAlways = 7;
+
 /** A surface in the fast memory. */
 struct Target {
     id<MTLTexture> m_texture;
+    uint32_t       m_width, m_height;    // for the game
     bool           m_hasPendingClear;
     float          m_clearColor[4];
     float          m_clearDepth;
     uint32_t       m_clearStencil;
 };
-/** Place, format, width, height, multisampling */
-typedef std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, uint32_t> TargetKey;
+/** Place, format, width, height, and the width and height of the texture */
+typedef std::tuple<uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t> TargetKey;
 
 /** The fourth corner of a rectangle, to be computed when the game has written the three others. */
 struct Rectangles {
@@ -117,6 +126,14 @@ struct Attachments {
     }
 };
 
+/** Between BeginScene and EndScene. */
+struct Scene {
+    bool           m_isActive = false, m_isSteady = false;
+    PictureSize    m_size{};
+    float          m_jitter[2] = {};
+    id<MTLTexture> m_color, m_depth;    // what was copied from last
+};
+
 struct State {
     std::recursive_mutex         m_mutex;
     id<MTLCommandQueue>          m_queue;
@@ -126,6 +143,7 @@ struct State {
     Attachments                  m_attachments{};
     TargetFormats                m_formats{};
     NSUInteger                   m_width = 0, m_height = 0;    // of the pass
+    uint32_t                     m_gameWidth = 0, m_gameHeight = 0;    // the same for the game
     std::map<TargetKey, Target>  m_targets;
     uint32_t                     m_tiledWidth = 0, m_tiledHeight = 0;
 
@@ -141,6 +159,15 @@ struct State {
     size_t                       m_heapSize = 0;
     std::vector<id<MTLBuffer>>   m_windows;
     std::vector<uint64_t>        m_windowUsedByEncoder;
+
+    PictureSize                  m_pictureSize = {kScreenWidth, kScreenHeight};
+    hostPictureFit               m_fit = kHostFitStretch;
+    Scene                        m_scene;
+    bool                         m_hasVelocityPass = false;
+    VelocityPass                 m_velocityPass;
+    Target                       m_velocity{}, m_velocityDepth{};
+    float                        m_ball[2] = {}, m_lastBall[2] = {};    // its centre, after the projection
+    uint32_t                     m_ballPicture = 0, m_lastBallPicture = 0;
 
     CAMetalLayer*                m_layer;
     std::atomic<uint32_t>        m_pictureCount = 0;
@@ -184,6 +211,8 @@ void Prepare() {
     s_state.m_windowUsedByEncoder.resize(s_state.m_windows.size());
 }
 
+}  // namespace
+
 id<MTLCommandBuffer> GetCommands() {
     if (s_state.m_commands == nil) {
         Prepare();
@@ -209,6 +238,8 @@ void EndEncoder() {
         s_state.m_encoder = nil;
     }
 }
+
+namespace {
 
 /** The position is a sum of the others because a rectangle on the screen is meant. */
 void CompleteRectangles() {
@@ -341,23 +372,35 @@ Target* GetTarget(D3DResource* pSurface, bool isDepthStencil) {
         size.m_height = s_state.m_tiledHeight;
     }
     const uint32_t dataFormat = host::Field(pSurface->m_address, 0, 6);
-    const uint32_t multiSample = pSurface->m_surfaceInfo >> 16 & 3;
-    const TargetKey key(pSurface->m_base & 0xFFF, dataFormat, size.m_width, size.m_height, multiSample);
+    PictureSize physicalSize = {size.m_width, size.m_height};
+    if (size.m_width == kScreenWidth && size.m_height == kScreenHeight) {
+        physicalSize = s_state.m_scene.m_isActive ? s_state.m_scene.m_size : s_state.m_pictureSize;
+    }
+    const bool isPlane = !isDepthStencil && HasShadowPlanes(size);
+    if (isPlane) {
+        physicalSize = GetShadowPlaneSize();
+    }
+    const uint32_t kPlaneFormat = 0x100;    // not one of the console's
+    const TargetKey key(pSurface->m_base & 0xFFF, isPlane ? kPlaneFormat : dataFormat, size.m_width, size.m_height, physicalSize.m_width,
+                        physicalSize.m_height);
     const auto found = s_state.m_targets.find(key);
     if (found != s_state.m_targets.end()) {
         return &found->second;
     }
     MTLTextureDescriptor* const descriptor = [MTLTextureDescriptor new];
-    descriptor.textureType = multiSample != 0 ? MTLTextureType2DMultisample : MTLTextureType2D;
-    descriptor.sampleCount = 1u << multiSample;
-    descriptor.pixelFormat = isDepthStencil ? MTLPixelFormatDepth32Float_Stencil8 : GetTargetFormat(dataFormat);
-    descriptor.width = size.m_width;
-    descriptor.height = size.m_height;
+    // The game asks for 4 samples for each pixel of the court. They are never made: metal_effects.mm smooths the edges.
+    descriptor.textureType = MTLTextureType2D;
+    descriptor.pixelFormat = isDepthStencil ? MTLPixelFormatDepth32Float_Stencil8
+                             : isPlane ? kShadowPlaneFormat : GetTargetFormat(dataFormat);
+    descriptor.width = physicalSize.m_width;
+    descriptor.height = physicalSize.m_height;
     descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
     descriptor.storageMode = MTLStorageModePrivate;
     Target& target = s_state.m_targets[key];
     target = {};
     target.m_texture = [GetDevice() newTextureWithDescriptor:descriptor];
+    target.m_width = size.m_width;
+    target.m_height = size.m_height;
     target.m_hasPendingClear = true;
     target.m_clearDepth = 1.0f;
     return &target;
@@ -374,11 +417,14 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
     s_state.m_formats.m_sampleCount = 1;
     NSUInteger width = 0x4000;
     NSUInteger height = 0x4000;
+    uint32_t gameWidth = 0x4000;
+    uint32_t gameHeight = 0x4000;
     bool hasTarget = false;
     const auto add = [&](const Target& target) {
+        gameWidth = std::min(gameWidth, target.m_width);
+        gameHeight = std::min(gameHeight, target.m_height);
         width = std::min(width, target.m_texture.width);
         height = std::min(height, target.m_texture.height);
-        s_state.m_formats.m_sampleCount = target.m_texture.sampleCount;
         hasTarget = true;
     };
     for (int i = 0; i < 4; ++i) {
@@ -417,6 +463,8 @@ id<MTLRenderCommandEncoder> GetEncoder(const Attachments& attachments) {
     pass.renderTargetHeight = height;
     s_state.m_width = width;
     s_state.m_height = height;
+    s_state.m_gameWidth = gameWidth;
+    s_state.m_gameHeight = gameHeight;
     s_state.m_attachments = attachments;
     s_state.m_encoder = [GetCommands() renderCommandEncoderWithDescriptor:pass];
     ++s_state.m_encoderNumber;
@@ -515,39 +563,82 @@ void TraceDraw(const hostDrawState& state, NSString* pPipeline, uint32_t vertexS
 
 // ── Drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Puts pixels and the two conventions for the centre of a pixel right. */
+/** Pixels of the pass for a rectangle that the game means. */
+hostRect ToPixels(const hostRect& rect) {
+    const auto scale = [](int32_t value, size_t pixels, uint32_t gamePixels) {
+        return static_cast<int32_t>(std::lround(static_cast<double>(value) * static_cast<double>(pixels) / gamePixels));
+    };
+    return {scale(rect.m_left, s_state.m_width, s_state.m_gameWidth), scale(rect.m_top, s_state.m_height, s_state.m_gameHeight),
+            scale(rect.m_right, s_state.m_width, s_state.m_gameWidth),
+            scale(rect.m_bottom, s_state.m_height, s_state.m_gameHeight)};
+}
+
+/** Puts pixels, the two conventions for the centre of a pixel and the shape of the picture right. */
 void SetPosition(const hostDrawState& state, SharedConstants& constants, id<MTLRenderCommandEncoder> encoder) {
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
-    const float targetWidth = static_cast<float>(s_state.m_width);
-    const float targetHeight = static_cast<float>(s_state.m_height);
-    D3DVIEWPORT9 area = state.m_viewport;
-    const bool hasViewport = get(D3DRS_VIEWPORTENABLE) != 0;
-    area.m_x = std::min(area.m_x, static_cast<uint32_t>(s_state.m_width));
-    area.m_y = std::min(area.m_y, static_cast<uint32_t>(s_state.m_height));
-    area.m_width = std::min(area.m_width, static_cast<uint32_t>(s_state.m_width) - area.m_x);
-    area.m_height = std::min(area.m_height, static_cast<uint32_t>(s_state.m_height) - area.m_y);
+    const float gameWidth = static_cast<float>(s_state.m_gameWidth);
+    const float gameHeight = static_cast<float>(s_state.m_gameHeight);
     // Without D3DRS_HALFPIXELOFFSET a pixel has its centre at a whole number; in Metal it is half a pixel further.
     const float half = get(D3DRS_HALFPIXELOFFSET) == 0 ? 1.0f : 0.0f;
-    if (hasViewport) {
-        const float width = static_cast<float>(std::max(area.m_width, 1u));
-        const float height = static_cast<float>(std::max(area.m_height, 1u));
+    D3DVIEWPORT9 area = {0, 0, s_state.m_gameWidth, s_state.m_gameHeight, 0.0f, 1.0f};
+    if (get(D3DRS_VIEWPORTENABLE) != 0) {
+        area = state.m_viewport;
+        area.m_x = std::min(area.m_x, s_state.m_gameWidth);
+        area.m_y = std::min(area.m_y, s_state.m_gameHeight);
+        area.m_width = std::min(area.m_width, s_state.m_gameWidth - area.m_x);
+        area.m_height = std::min(area.m_height, s_state.m_gameHeight - area.m_y);
         constants.m_positionScale[0] = 1.0f;
         constants.m_positionScale[1] = 1.0f;
-        constants.m_positionOffset[0] = half / width;
-        constants.m_positionOffset[1] = -half / height;
-        [encoder setViewport:{static_cast<double>(area.m_x), static_cast<double>(area.m_y), width, height,
-                              area.m_minZ, area.m_maxZ}];
+        constants.m_positionOffset[0] = half / static_cast<float>(std::max(area.m_width, 1u));
+        constants.m_positionOffset[1] = -half / static_cast<float>(std::max(area.m_height, 1u));
     } else {
-        constants.m_positionScale[0] = 2.0f / targetWidth;
-        constants.m_positionScale[1] = -2.0f / targetHeight;
-        constants.m_positionOffset[0] = -1.0f + half / targetWidth;
-        constants.m_positionOffset[1] = 1.0f - half / targetHeight;
-        [encoder setViewport:{0.0, 0.0, targetWidth, targetHeight, 0.0, 1.0}];
+        constants.m_positionScale[0] = 2.0f / gameWidth;
+        constants.m_positionScale[1] = -2.0f / gameHeight;
+        constants.m_positionOffset[0] = -1.0f + half / gameWidth;
+        constants.m_positionOffset[1] = 1.0f - half / gameHeight;
     }
-    const MTLScissorRect scissor = hasViewport && area.m_width != 0 && area.m_height != 0
-        ? MTLScissorRect{area.m_x, area.m_y, area.m_width, area.m_height}
-        : MTLScissorRect{0, 0, s_state.m_width, s_state.m_height};
-    [encoder setScissorRect:scissor];
+
+    const double targetWidth = static_cast<double>(s_state.m_width);
+    const double targetHeight = static_cast<double>(s_state.m_height);
+    double scaleX = targetWidth / static_cast<double>(gameWidth);
+    double scaleY = targetHeight / static_cast<double>(gameHeight);
+    const bool isScreen = s_state.m_gameWidth == kScreenWidth && s_state.m_gameHeight == kScreenHeight;
+    if (isScreen && s_state.m_fit != kHostFitStretch) {
+        scaleX = scaleY = s_state.m_fit == kHostFitCover ? std::max(scaleX, scaleY) : std::min(scaleX, scaleY);
+    }
+    const double centerX = static_cast<double>(gameWidth) * 0.5;
+    const double centerY = static_cast<double>(gameHeight) * 0.5;
+    double left = targetWidth * 0.5 + (static_cast<double>(area.m_x) - centerX) * scaleX;
+    double top = targetHeight * 0.5 + (static_cast<double>(area.m_y) - centerY) * scaleY;
+    double width = std::max(area.m_width, 1u) * scaleX;
+    double height = std::max(area.m_height, 1u) * scaleY;
+    if (isScreen && s_state.m_fit == kHostFitInside && area.m_width == kScreenWidth && area.m_height == kScreenHeight) {
+        // The same place for everything, but with all of the target as the area, so that nothing is cut beside the screen.
+        const float partX = static_cast<float>(width / targetWidth);
+        const float partY = static_cast<float>(height / targetHeight);
+        constants.m_positionScale[0] *= partX;
+        constants.m_positionScale[1] *= partY;
+        constants.m_positionOffset[0] *= partX;
+        constants.m_positionOffset[1] *= partY;
+        left = top = 0.0;
+        width = targetWidth;
+        height = targetHeight;
+    }
+    const Scene& scene = s_state.m_scene;
+    const bool isMoved = scene.m_isActive && !scene.m_isSteady && isScreen;
+    [encoder setViewport:{left + (isMoved ? static_cast<double>(scene.m_jitter[0]) : 0.0),
+                          top + (isMoved ? static_cast<double>(scene.m_jitter[1]) : 0.0), width, height,
+                          static_cast<double>(area.m_minZ), static_cast<double>(area.m_maxZ)}];
+    const auto limit = [](double value, size_t size) {
+        return static_cast<NSUInteger>(std::clamp(std::lround(value), 0l, static_cast<long>(size)));
+    };
+    const NSUInteger x = limit(left, s_state.m_width);
+    const NSUInteger y = limit(top, s_state.m_height);
+    const NSUInteger right = limit(left + width, s_state.m_width);
+    const NSUInteger bottom = limit(top + height, s_state.m_height);
+    [encoder setScissorRect:area.m_width != 0 && area.m_height != 0 && right > x && bottom > y
+                                ? MTLScissorRect{x, y, right - x, bottom - y}
+                                : MTLScissorRect{0, 0, s_state.m_width, s_state.m_height}];
 }
 
 /** Also tells Metal that the pass reads them. */
@@ -595,16 +686,46 @@ void SetStreams(const hostDrawState& state, const Upload* pVertices, uint32_t ve
     }
 }
 
+/** The movement of the ball is that of its centre. Its first drawing call has the matrix with it. */
+HostVelocity GetVelocity(const hostDrawState& state) {
+    HostVelocity velocity = {{-s_state.m_velocityPass.m_factor, -s_state.m_velocityPass.m_factor}, {0.0f, 0.0f}};
+    if (s_state.m_velocityPass.m_things != kHostMovingBall) {
+        return velocity;
+    }
+    const uint32_t picture = s_state.m_pictureCount;
+    if (s_state.m_ballPicture != picture) {
+        constexpr int kPlaceOfTheOrigin = 15;    // the last row of gWorldViewProj
+        const float* const pPlace = state.m_pVertexConstants[kPlaceOfTheOrigin];
+        const float w = std::max(pPlace[3], 0.01f);
+        std::copy_n(s_state.m_ball, 2, s_state.m_lastBall);
+        s_state.m_lastBallPicture = s_state.m_ballPicture;
+        s_state.m_ballPicture = picture;
+        s_state.m_ball[0] = pPlace[0] / w;
+        s_state.m_ball[1] = pPlace[1] / w;
+    }
+    if (s_state.m_lastBallPicture + 1 == picture) {
+        velocity.m_constant = {(s_state.m_lastBall[0] - s_state.m_ball[0]) * 0.5f,
+                               (s_state.m_ball[1] - s_state.m_lastBall[1]) * 0.5f};
+    }
+    return velocity;
+}
+
 /** Everything but the drawing call. Null if nothing can be drawn. */
 id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Upload* pVertices, uint32_t vertexStride) {
     const auto get = [&state](uint32_t renderState) { return state.m_pRenderStates[renderState / 4]; };
     ++s_state.m_drawCount;
-    id<MTLRenderCommandEncoder> const encoder = GetEncoder(GetAttachments(state));
+    const bool isVelocity = s_state.m_hasVelocityPass;
+    const hostMovingThings things = s_state.m_velocityPass.m_things;
+    id<MTLRenderCommandEncoder> const encoder = GetEncoder(
+        isVelocity ? Attachments{{&s_state.m_velocity}, &s_state.m_velocityDepth} : GetAttachments(state));
     if (encoder == nil) {
         ++s_state.m_skippedCount;
         return nil;
     }
-    const Pipeline& pipeline = GetPipeline(state, s_state.m_formats, vertexStride);
+    const Pipeline& pipeline = !isVelocity ? GetPipeline(state, s_state.m_formats, vertexStride)
+        : things == kHostUnsteadyEffects ? GetPipeline(state, s_state.m_formats, vertexStride, @"sceneUnsteady", 8)
+        : GetPipeline(state, s_state.m_formats, vertexStride,
+                      things == kHostMovingBall ? @"sceneBallVelocity" : @"sceneVelocity");
     if (pipeline.m_state == nil) {
         ++s_state.m_skippedCount;
         return nil;
@@ -613,8 +734,18 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
         TraceDraw(state, pipeline.m_state.label, vertexStride);
     }
     [encoder setRenderPipelineState:pipeline.m_state];
-    [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
-                                                           ? state.m_pRenderStates : nullptr)];
+    if (isVelocity) {
+        uint32_t states[kRenderStateCount] = {};
+        states[D3DRS_ZENABLE / 4] = 1;
+        states[D3DRS_ZFUNC / 4] = kLessOrEqual;
+        states[D3DRS_ZWRITEENABLE / 4] = things != kHostUnsteadyEffects ? 1 : 0;
+        [encoder setDepthStencilState:GetDepthStencilState(states)];
+        const HostVelocity velocity = GetVelocity(state);
+        [encoder setFragmentBytes:&velocity length:sizeof(velocity) atIndex:9];
+    } else {
+        [encoder setDepthStencilState:GetDepthStencilState(s_state.m_attachments.m_pDepthStencil != nullptr
+                                                               ? state.m_pRenderStates : nullptr)];
+    }
     [encoder setStencilReferenceValue:get(D3DRS_STENCILREF) & 0xFF];
     const uint32_t cullMode = get(D3DRS_CULLMODE);    // bit 0 the front, 1 the back, 2 clockwise is the front
     [encoder setFrontFacingWinding:(cullMode & 4) != 0 ? MTLWindingClockwise : MTLWindingCounterClockwise];
@@ -634,6 +765,9 @@ id<MTLRenderCommandEncoder> PrepareToDraw(const hostDrawState& state, const Uplo
     SetPosition(state, constants, encoder);
     SetTextures(state, constants, encoder);
     SetStreams(state, pVertices, vertexStride, constants, encoder);
+    constants.m_softShadows = GetSoftShadows();
+    constants.m_softShadows.m_targetSize[0] = static_cast<float>(s_state.m_width);
+    constants.m_softShadows.m_targetSize[1] = static_cast<float>(s_state.m_height);
     std::memcpy(shared.m_pMemory, &constants, sizeof(constants));
 
     const size_t kConstantsSize = 256 * sizeof(float[4]);
@@ -736,7 +870,7 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     if (pipeline == nil) {
         return;
     }
-    uint32_t states[97] = {};
+    uint32_t states[kRenderStateCount] = {};
     states[D3DRS_ZENABLE / 4] = clearsDepth ? 1 : 0;
     states[D3DRS_ZFUNC / 4] = 7;
     states[D3DRS_ZWRITEENABLE / 4] = 1;
@@ -748,7 +882,7 @@ void ClearByDrawing(const Attachments& attachments, const hostRect& rect, uint32
     [encoder setRenderPipelineState:pipeline];
     [encoder setDepthStencilState:GetDepthStencilState(attachments.m_pDepthStencil != nullptr ? states : nullptr)];
     [encoder setStencilReferenceValue:stencil & 0xFF];
-    SetArea(encoder, rect);
+    SetArea(encoder, ToPixels(rect));
     [encoder setFragmentBytes:pColor length:sizeof(float[4]) atIndex:0];
     Cover(encoder, depth);
     // The texture heaps have to be back in their place for the next drawing call.
@@ -768,7 +902,7 @@ void FinishClear(Target* pTarget, bool isDepthStencil) {
 }
 
 /** For checks: writes the pictures with the numbers in TT_PICTURES ("60,300") to the folder TT_PICTURE_PATH. */
-void SavePicture(id<MTLTexture> picture, uint32_t number) {
+void SavePicture(id<MTLTexture> picture, uint32_t number, const char* pName) {
     static const char* const s_pNumbers = std::getenv("TT_PICTURES");
     static const char* const s_pFolder = std::getenv("TT_PICTURE_PATH");
     if (s_pFolder == nullptr || !IsInList(s_pNumbers, number)) {
@@ -783,7 +917,7 @@ void SavePicture(id<MTLTexture> picture, uint32_t number) {
                     toBuffer:buffer destinationOffset:0 destinationBytesPerRow:width * 4
       destinationBytesPerImage:0];
     [encoder endEncoding];
-    const std::string path = std::string(s_pFolder) + "/picture" + std::to_string(number) + ".bmp";
+    const std::string path = std::string(s_pFolder) + "/" + pName + std::to_string(number) + ".bmp";
     [GetCommands() addCompletedHandler:^(id<MTLCommandBuffer>) {
         std::FILE* const pFile = std::fopen(path.c_str(), "wb");
         if (pFile == nullptr) {
@@ -817,6 +951,160 @@ id<MTLDevice> GetDevice() {
 void SetLayer(CAMetalLayer* pLayer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     s_state.m_layer = pLayer;
+}
+
+// ── The picture and its scene ────────────────────────────────────────────────────────────────────────────────────────
+
+std::recursive_mutex& GetMutex() {
+    return s_state.m_mutex;
+}
+
+PictureSize GetPictureSize() {
+    std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
+    return s_state.m_pictureSize;
+}
+
+void SetFit(hostPictureFit fit) {
+    s_state.m_fit = fit;
+}
+
+void BeginScene(PictureSize size, float jitterX, float jitterY) {
+    EndEncoder();
+    s_state.m_scene = {};
+    s_state.m_scene.m_isActive = true;
+    s_state.m_scene.m_size = size;
+    s_state.m_scene.m_jitter[0] = jitterX;
+    s_state.m_scene.m_jitter[1] = jitterY;
+}
+
+void SetSteady(bool isSteady) {
+    s_state.m_scene.m_isSteady = isSteady;
+}
+
+void EndScene(id<MTLTexture> __strong& color, id<MTLTexture> __strong& depth) {
+    EndEncoder();
+    color = s_state.m_scene.m_color;
+    depth = s_state.m_scene.m_depth;
+    s_state.m_scene = {};
+}
+
+void RestoreDepth(id<MTLTexture> depth) {
+    // The game goes on with the target at the same place in the fast memory, but in the size of the picture.
+    Target* pTarget = nullptr;
+    for (const auto& [key, target] : s_state.m_targets) {
+        if (target.m_texture == depth) {
+            TargetKey other = key;
+            std::get<4>(other) = s_state.m_pictureSize.m_width;
+            std::get<5>(other) = s_state.m_pictureSize.m_height;
+            const auto found = s_state.m_targets.find(other);
+            pTarget = found != s_state.m_targets.end() ? &found->second : nullptr;
+            break;
+        }
+    }
+    if (pTarget == nullptr || pTarget->m_texture == depth) {
+        return;
+    }
+    id<MTLRenderCommandEncoder> const encoder = GetEncoder({{nullptr}, pTarget});
+    id<MTLRenderPipelineState> const pipeline = GetHostPipeline(@"hostRestoreDepth", s_state.m_formats, 0xF);
+    if (encoder != nil && pipeline != nil) {
+        uint32_t states[kRenderStateCount] = {};
+        states[D3DRS_ZENABLE / 4] = 1;
+        states[D3DRS_ZFUNC / 4] = kAlways;
+        states[D3DRS_ZWRITEENABLE / 4] = 1;
+        [encoder setRenderPipelineState:pipeline];
+        [encoder setDepthStencilState:GetDepthStencilState(states)];
+        [encoder setFragmentTexture:depth atIndex:0];
+        SetArea(encoder, {0, 0, static_cast<int32_t>(s_state.m_width), static_cast<int32_t>(s_state.m_height)});
+        Cover(encoder, 0.0f);
+    }
+    EndEncoder();
+}
+
+void SetVelocityPass(const VelocityPass* pPass) {
+    if (pPass == nullptr) {
+        s_state.m_hasVelocityPass = false;
+        return;
+    }
+    s_state.m_hasVelocityPass = true;
+    s_state.m_velocityPass = *pPass;
+    const auto set = [](Target& target, id<MTLTexture> texture) {
+        if (target.m_texture != texture) {
+            EndEncoder();
+            target = {};
+            target.m_texture = texture;
+            target.m_width = kScreenWidth;
+            target.m_height = kScreenHeight;
+        }
+    };
+    set(s_state.m_velocity, pPass->m_velocity);
+    set(s_state.m_velocityDepth, pPass->m_depth);
+}
+
+void ClearVelocities() {
+    s_state.m_velocity.m_hasPendingClear = true;
+    s_state.m_velocityDepth.m_hasPendingClear = true;
+    s_state.m_velocityDepth.m_clearDepth = 1.0f;
+}
+
+void FinishVelocities() {
+    for (Target* const pTarget : {&s_state.m_velocity, &s_state.m_velocityDepth}) {
+        if (pTarget->m_texture != nil) {
+            FinishClear(pTarget, pTarget == &s_state.m_velocityDepth);
+        }
+    }
+}
+
+id<MTLTexture> GetCurrentTarget() {
+    const Target* const pTarget = s_state.m_attachments.m_pColors[0];
+    return pTarget != nullptr && pTarget->m_width == kScreenWidth && pTarget->m_height == kScreenHeight &&
+                   PictureSize{static_cast<uint32_t>(pTarget->m_texture.width),
+                               static_cast<uint32_t>(pTarget->m_texture.height)} == s_state.m_pictureSize
+        ? pTarget->m_texture : nil;
+}
+
+void Draw(NSString* pFragmentName, id<MTLTexture> destination, NSArray<id<MTLTexture>>* pSources, const void* pConstants,
+          size_t constantsSize, bool isBlended) {
+    EndEncoder();
+    MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = destination;
+    pass.colorAttachments[0].loadAction = isBlended ? MTLLoadActionLoad : MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    TargetFormats formats{};
+    formats.m_colors[0] = destination.pixelFormat;
+    formats.m_sampleCount = 1;
+    id<MTLRenderPipelineState> const pipeline = GetHostPipeline(pFragmentName, formats, 0xF, isBlended);
+    if (pipeline == nil) {
+        return;
+    }
+    id<MTLRenderCommandEncoder> const encoder = [GetCommands() renderCommandEncoderWithDescriptor:pass];
+    encoder.label = pFragmentName;
+    [encoder setRenderPipelineState:pipeline];
+    for (NSUInteger i = 0; i < pSources.count; ++i) {
+        [encoder setFragmentTexture:pSources[i] atIndex:i];
+    }
+    if (pConstants != nullptr) {
+        [encoder setFragmentBytes:pConstants length:constantsSize atIndex:0];
+    }
+    Cover(encoder, 0.0f);
+    [encoder endEncoding];
+}
+
+/** One of the two pictures for one of the game. */
+void PresentHalf(id<CAMetalDrawable> drawable) {
+#if TARGET_OS_SIMULATOR    // has neither this nor generated pictures
+    [GetCommands() presentDrawable:drawable];
+#else
+    constexpr double kHalfPicture = 1.0 / 120.0;
+    [GetCommands() presentDrawable:drawable afterMinimumDuration:kHalfPicture];
+#endif
+}
+
+void Copy(id<MTLTexture> source, Texture& destination) {
+    HostCopy copy{};
+    copy.m_scale = {static_cast<float>(source.width) / static_cast<float>(destination.m_storage.width),
+                    static_cast<float>(source.height) / static_cast<float>(destination.m_storage.height)};
+    std::copy_n(destination.m_targetChannels, 4, copy.m_channels);
+    Draw(@"hostCopyColor", destination.m_storage, @[source], &copy, sizeof(copy));
 }
 
 }  // namespace metal
@@ -916,12 +1204,12 @@ void hostRenderer_Clear(const hostDrawState& state, const hostRect& rect, uint32
         Attachments drawn{};
         hostRect drawnRect = rect;
         const auto covers = [&rect](const Target& target) {
-            return rect.m_left <= 0 && rect.m_top <= 0 && rect.m_right >= static_cast<int32_t>(target.m_texture.width) &&
-                   rect.m_bottom >= static_cast<int32_t>(target.m_texture.height);
+            return rect.m_left <= 0 && rect.m_top <= 0 && rect.m_right >= static_cast<int32_t>(target.m_width) &&
+                   rect.m_bottom >= static_cast<int32_t>(target.m_height);
         };
         const auto limit = [&drawnRect](const Target& target) {
-            drawnRect.m_right = std::min(drawnRect.m_right, static_cast<int32_t>(target.m_texture.width));
-            drawnRect.m_bottom = std::min(drawnRect.m_bottom, static_cast<int32_t>(target.m_texture.height));
+            drawnRect.m_right = std::min(drawnRect.m_right, static_cast<int32_t>(target.m_width));
+            drawnRect.m_bottom = std::min(drawnRect.m_bottom, static_cast<int32_t>(target.m_height));
         };
         bool endsPass = false;
         for (Target* const pTarget : attachments.m_pColors) {
@@ -979,24 +1267,37 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
 
         id<MTLTexture> const from = pTarget->m_texture;
         id<MTLTexture> const to = pTexture->m_storage;
-        const int32_t width = static_cast<int32_t>(std::max<NSUInteger>(to.width >> level, 1));
-        const int32_t height = static_cast<int32_t>(std::max<NSUInteger>(to.height >> level, 1));
-        hostRect rect = {0, 0, static_cast<int32_t>(from.width), static_cast<int32_t>(from.height)};
+        if (s_state.m_scene.m_isActive && pTarget->m_width == kScreenWidth && pTarget->m_height == kScreenHeight) {
+            (isDepth ? s_state.m_scene.m_depth : s_state.m_scene.m_color) = from;
+        }
+        // The rectangle has the pixels of the game; both textures can have other ones.
+        const int32_t width = static_cast<int32_t>(std::max(pTexture->m_width >> level, 1u));
+        const int32_t height = static_cast<int32_t>(std::max(pTexture->m_height >> level, 1u));
+        hostRect rect = {0, 0, static_cast<int32_t>(pTarget->m_width), static_cast<int32_t>(pTarget->m_height)};
         if (pRect != nullptr) {
             rect = {std::max(pRect->m_left, 0), std::max(pRect->m_top, 0), std::min(pRect->m_right, rect.m_right),
                     std::min(pRect->m_bottom, rect.m_bottom)};
         }
+        const float sourceScaleX = static_cast<float>(from.width) / static_cast<float>(pTarget->m_width);
+        const float sourceScaleY = static_cast<float>(from.height) / static_cast<float>(pTarget->m_height);
+        const float scaleX = static_cast<float>(std::max<NSUInteger>(to.width >> level, 1)) / static_cast<float>(width);
+        const float scaleY = static_cast<float>(std::max<NSUInteger>(to.height >> level, 1)) / static_cast<float>(height);
         HostCopy copy{};
-        copy.m_offsetX = rect.m_left - destinationX;
-        copy.m_offsetY = rect.m_top - destinationY;
+        copy.m_scale = {sourceScaleX / scaleX, sourceScaleY / scaleY};
+        copy.m_offset = {static_cast<float>(rect.m_left - destinationX) * sourceScaleX,
+                         static_cast<float>(rect.m_top - destinationY) * sourceScaleY};
         std::copy_n(pTexture->m_targetChannels, 4, copy.m_channels);
-        const hostRect area = {std::max(destinationX, 0), std::max(destinationY, 0),
-                               std::min(destinationX + rect.m_right - rect.m_left, width),
-                               std::min(destinationY + rect.m_bottom - rect.m_top, height)};
+        hostRect area = {std::max(destinationX, 0), std::max(destinationY, 0),
+                         std::min(destinationX + rect.m_right - rect.m_left, width),
+                         std::min(destinationY + rect.m_bottom - rect.m_top, height)};
         if (area.m_right <= area.m_left || area.m_bottom <= area.m_top) {
             return;
         }
         const bool isWhole = area.m_left == 0 && area.m_top == 0 && area.m_right == width && area.m_bottom == height;
+        area = {static_cast<int32_t>(std::lround(static_cast<float>(area.m_left) * scaleX)),
+                static_cast<int32_t>(std::lround(static_cast<float>(area.m_top) * scaleY)),
+                static_cast<int32_t>(std::lround(static_cast<float>(area.m_right) * scaleX)),
+                static_cast<int32_t>(std::lround(static_cast<float>(area.m_bottom) * scaleY))};
 
         MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.colorAttachments[0].texture = to;
@@ -1007,10 +1308,8 @@ void hostRenderer_Resolve(const hostDrawState& state, uint32_t source, const hos
         TargetFormats formats{};
         formats.m_colors[0] = to.pixelFormat;
         formats.m_sampleCount = 1;
-        const bool hasSamples = from.sampleCount > 1;
         id<MTLRenderPipelineState> const pipeline =
-            GetHostPipeline(isDepth ? (hasSamples ? @"hostCopyDepthSamples" : @"hostCopyDepth")
-                                    : (hasSamples ? @"hostCopyColorSamples" : @"hostCopyColor"), formats, 0xF);
+            GetHostPipeline(isDepth ? @"hostCopyDepth" : @"hostCopyColor", formats, 0xF);
         if (pipeline == nil) {
             return;
         }
@@ -1030,44 +1329,101 @@ void hostRenderer_SetTiledSize(uint32_t width, uint32_t height) {
     s_state.m_tiledHeight = height;
 }
 
+/** Where the picture is in the window: as large as possible without a change of its shape. */
+static hostRect GetShownArea(double width, double height) {
+    const double ratio = effects::GetPictureRatio(width / height);
+    const double shownWidth = std::min(width, height * ratio);
+    const double shownHeight = std::min(height, width / ratio);
+    const int32_t left = static_cast<int32_t>(std::lround((width - shownWidth) * 0.5));
+    const int32_t top = static_cast<int32_t>(std::lround((height - shownHeight) * 0.5));
+    return {left, top, left + static_cast<int32_t>(std::lround(shownWidth)), top + static_cast<int32_t>(std::lround(shownHeight))};
+}
+
+/** sources: the picture, and for a generated one its scene and the generated scene. */
+static void Show(id<CAMetalDrawable> drawable, NSArray<id<MTLTexture>>* pSources) {
+    const hostRect area = GetShownArea(static_cast<double>(drawable.texture.width),
+                                       static_cast<double>(drawable.texture.height));
+    const float width = static_cast<float>(area.m_right - area.m_left);
+    const float height = static_cast<float>(area.m_bottom - area.m_top);
+    // The game moves everything by half a pixel of its own; that leaves an edge empty if the pixels are smaller.
+    const HostShow show = {{static_cast<float>(area.m_left), static_cast<float>(area.m_top)}, {width, height},
+                           {std::floor(static_cast<float>(pSources[0].width) * 0.5f / kScreenWidth),
+                            std::floor(static_cast<float>(pSources[0].height) * 0.5f / kScreenHeight)}};
+    MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = drawable.texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    TargetFormats formats{};
+    formats.m_colors[0] = drawable.texture.pixelFormat;
+    formats.m_sampleCount = 1;
+    id<MTLRenderPipelineState> const pipeline =
+        GetHostPipeline(pSources.count > 1 ? @"hostShowGenerated" : @"hostShow", formats, 0xF);
+    if (pipeline == nil) {
+        return;
+    }
+    id<MTLRenderCommandEncoder> const encoder = [GetCommands() renderCommandEncoderWithDescriptor:pass];
+    [encoder setRenderPipelineState:pipeline];
+    for (NSUInteger i = 0; i < pSources.count; ++i) {
+        [encoder setFragmentTexture:pSources[i] atIndex:i];
+    }
+    [encoder setFragmentBytes:&show length:sizeof(show) atIndex:0];
+    SetArea(encoder, area);
+    Cover(encoder, 0.0f);
+    [encoder endEncoding];
+}
+
+/** The next picture gets the size of its place in the window. Everything of the old size goes away. */
+static void UpdatePictureSize() {
+    if (s_state.m_layer == nil) {
+        return;
+    }
+    const CGSize window = s_state.m_layer.drawableSize;
+    const hostRect area = GetShownArea(window.width, window.height);
+    const PictureSize size = {static_cast<uint32_t>(std::max(area.m_right - area.m_left, 1)),
+                              static_cast<uint32_t>(std::max(area.m_bottom - area.m_top, 1))};
+    if (size == s_state.m_pictureSize) {
+        return;
+    }
+    s_state.m_pictureSize = size;
+    s_state.m_attachments = {};
+    for (auto entry = s_state.m_targets.begin(); entry != s_state.m_targets.end();) {
+        const bool isScreen = entry->second.m_width == kScreenWidth && entry->second.m_height == kScreenHeight;
+        entry = isScreen ? s_state.m_targets.erase(entry) : std::next(entry);
+    }
+    std::fprintf(stderr, "[metal] pictures of %u x %u pixels\n", size.m_width, size.m_height);
+}
+
 void hostRenderer_Present(D3DResource* pFrontBuffer) {
     std::lock_guard<std::recursive_mutex> lock(s_state.m_mutex);
     @autoreleasepool {
         EndEncoder();
         const uint32_t number = ++s_state.m_pictureCount;
         Texture* const pTexture = pFrontBuffer != nullptr ? GetTargetTexture(pFrontBuffer) : nullptr;
-        id<CAMetalDrawable> const drawable =
-            pTexture != nullptr && s_state.m_layer != nil ? [s_state.m_layer nextDrawable] : nil;
-        if (drawable != nil) {
-            MTLRenderPassDescriptor* const pass = [MTLRenderPassDescriptor renderPassDescriptor];
-            pass.colorAttachments[0].texture = drawable.texture;
-            pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-            pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-            TargetFormats formats{};
-            formats.m_colors[0] = drawable.texture.pixelFormat;
-            formats.m_sampleCount = 1;
-            if (id<MTLRenderPipelineState> const pipeline = GetHostPipeline(@"hostShow", formats, 0xF)) {
-                // As large as possible without a change of the shape
-                const double width = static_cast<double>(drawable.texture.width);
-                const double height = static_cast<double>(drawable.texture.height);
-                const double pictureWidth = static_cast<double>(pTexture->m_view.width);
-                const double pictureHeight = static_cast<double>(pTexture->m_view.height);
-                const double scale = std::min(width / pictureWidth, height / pictureHeight);
-                const int32_t shownWidth = static_cast<int32_t>(std::lround(pictureWidth * scale));
-                const int32_t shownHeight = static_cast<int32_t>(std::lround(pictureHeight * scale));
-                const int32_t left = (static_cast<int32_t>(width) - shownWidth) / 2;
-                const int32_t top = (static_cast<int32_t>(height) - shownHeight) / 2;
-                id<MTLRenderCommandEncoder> const encoder = [GetCommands() renderCommandEncoderWithDescriptor:pass];
-                [encoder setRenderPipelineState:pipeline];
-                [encoder setFragmentTexture:pTexture->m_view atIndex:0];
-                SetArea(encoder, {left, top, left + shownWidth, top + shownHeight});
-                Cover(encoder, 0.0f);
-                [encoder endEncoding];
+        if (pTexture != nullptr && s_state.m_layer != nil) {
+            // A generated picture lies between the last one and this one, so it comes first.
+            id<MTLTexture> generated = nil;
+            id<MTLTexture> scene = nil;
+            const bool hasGenerated = effects::Interpolate(scene, generated);
+            if (hasGenerated) {
+                if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
+                    Show(drawable, @[pTexture->m_view, scene, generated]);
+                    PresentHalf(drawable);
+                }
             }
-            [GetCommands() presentDrawable:drawable];
+            if (id<CAMetalDrawable> const drawable = [s_state.m_layer nextDrawable]) {
+                Show(drawable, @[pTexture->m_view]);
+                if (hasGenerated) {
+                    PresentHalf(drawable);
+                } else {
+                    [GetCommands() presentDrawable:drawable];
+                }
+            }
+            if (hasGenerated) {
+                SavePicture(generated, number, "generated");
+            }
         }
         if (pTexture != nullptr) {
-            SavePicture(pTexture->m_storage, number);
+            SavePicture(pTexture->m_storage, number, "picture");
         }
         if (number <= 3 || number % 600 == 0 || IsInList(std::getenv("TT_PICTURES"), number)) {
             std::fprintf(stderr, "[metal] picture %u: %u drawing calls, %u of them left out\n", number,
@@ -1076,6 +1432,8 @@ void hostRenderer_Present(D3DResource* pFrontBuffer) {
         s_state.m_drawCount = 0;
         s_state.m_skippedCount = 0;
         Commit();
+        UpdatePictureSize();
+        effects::BeginPicture();
     }
 }
 

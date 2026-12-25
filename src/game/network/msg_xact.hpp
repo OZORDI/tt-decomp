@@ -65,12 +65,20 @@ struct GuestPtr {
     }
 };
 
+// What a function expects for a value that comes out of a file or of guest memory.
+template <typename T> T  PlainArgument(T value) { return value; }
+#if !TT_PLATFORM_XBOX360 && !defined(__BIG_ENDIAN__)  // there BigEndian<T> is T itself
+template <typename T> T  PlainArgument(BigEndian<T> value) { return value; }
+#endif
+template <typename T> T* PlainArgument(GuestPtr<T> value) { return value; }
+
 // Calls the virtual function stored `slotOffset` bytes into the vtable of
 // `object`.
 template <typename Result = void, typename... Args>
 Result CallSlot(void* object, uint32_t slotOffset, Args... args) {
     const uint32_t vtable = *static_cast<uint32_t*>(object);
-    return reinterpret_cast<Result (*)(void*, Args...)>(FunctionInTable(vtable, slotOffset))(object, args...);
+    return reinterpret_cast<Result (*)(void*, decltype(PlainArgument(args))...)>(FunctionInTable(vtable, slotOffset))(
+        object, PlainArgument(args)...);
 }
 
 // A function whose 32-bit address is stored in guest memory.
@@ -252,13 +260,14 @@ struct CategoryData {
     InstanceLimit m_limit;           // +0x00
     BigEndian<uint16_t>      m_parentCategory;  // +0x06  kInvalidIndex for none
     uint8_t       m_volume;          // +0x08
-    uint8_t       m_flags;           // +0x09  bit 0: background music
+    uint8_t       m_flags;           // +0x09  bit 0: background music, bit 1: public
 };
+constexpr uint8_t kCategoryPublic = 0x02;
 
 // Start of the settings file. The offsets count from here.
 struct GlobalSettingsHeader {
     uint8_t  m_lastModified[8];        // +0x00
-    uint8_t  m_flags;                  // +0x08  bit 1: has variable names
+    uint8_t  m_flags;                  // +0x08  bit 0: has category names, bit 1: has variable names
     BigEndian<uint16_t> m_categoryCount;          // +0x09
     BigEndian<uint16_t> m_variableCount;          // +0x0B
     BigEndian<uint16_t> m_categoryHashSize;       // +0x0D
@@ -407,7 +416,10 @@ struct NotificationRequest {
     ListNode                m_link;         // +0x00
     uint32_t                m_reservedAfterLink;  // +0x0C  purpose unknown
     NotificationDescription m_description;  // +0x10
+
+    NotificationRequest* Construct(const NotificationDescription* description);  // @ 0x82451B58
 };
+NotificationRequest* DeleteNotificationRequest(NotificationRequest* request, uint32_t flags);  // table 0x8200460C [0] @ 0x82451B08
 
 // One or two comparisons that decide whether an event happens.
 struct Condition {
@@ -499,6 +511,19 @@ enum LimitResult : int32_t {
 
 // ── shared parts ────────────────────────────────────────────────────────────
 
+// What the game gives to Engine::Initialize.
+struct RuntimeParameters {
+    uint32_t m_lookAheadTime;          // +0x00  ms
+    uint32_t m_pSettings;              // +0x04  the settings file in memory, or null
+    uint32_t m_settingsSize;           // +0x08
+    uint32_t m_flags;                  // +0x0C  see kOwnsMemory
+    uint32_t m_memoryAttributes;       // +0x10
+    uint32_t m_pReadFile;              // +0x14  null for the default
+    uint32_t m_pGetOverlappedResult;   // +0x18  null for the default
+    uint32_t m_pNotificationCallback;  // +0x1C
+};
+constexpr uint32_t kOwnsMemory = 0x01;  // the library frees the file data; the same for the banks
+
 struct Engine {
     uint32_t                        m_vtable;          // +0x00
     uint32_t                        m_refCountVtable;  // +0x04
@@ -527,7 +552,21 @@ struct Engine {
     uint32_t                        m_pReadFile;       // +0xB8  file callback
     uint32_t                        m_pGetOverlappedResult;  // +0xBC  file callback
 
-    // ── public interface ──
+    // ── public interface, with the places in the table at 0x82003DE0 from [2] on ──
+    Result  Initialize(const struct RuntimeParameters* parameters);    // [2]  @ 0x82448558
+    Result  CreateSoundBank(void* data, uint32_t size, uint32_t flags, uint32_t memoryAttributes,
+                            GuestPtr<struct SoundBank>* result);       // [5]  @ 0x82449158
+    Result  CreateInMemoryWaveBank(void* data, uint32_t size, uint32_t flags, uint32_t memoryAttributes,
+                                   GuestPtr<struct WaveBank>* result);  // [6]  @ 0x82449280
+    Result  CreateStreamingWaveBank(const struct StreamingParameters* parameters,
+                                    GuestPtr<struct WaveBank>* result);  // [7]  @ 0x824493A8
+    uint16_t GetCategory(const char* name);                            // [10] @ 0x82448728
+    Result  StopCategory(uint16_t category, uint32_t flags);           // [11] @ 0x8244A020
+    Result  SetCategoryVolume(uint16_t category, float volume);        // [12] @ 0x824487B0
+    Result  PauseCategory(uint16_t category, int32_t isPaused);        // [13] @ 0x824496A8
+    uint16_t GetVariableIndex(const char* name);                       // [14] @ 0x82449798
+    Result  SetVariable(uint16_t index, float value);                  // [15] @ 0x82449830
+    Result  GetVariable(uint16_t index, float* value);                 // [16] @ 0x824498E8
     int32_t AddRef();                                                  // @ 0x82448DB8
     int32_t Release();                                                 // @ 0x82448E10
     Result  ShutDown();                                                // @ 0x82449C98
@@ -537,6 +576,8 @@ struct Engine {
     Engine* Construct();                                               // @ 0x82449000
     void Destroy();                                                    // @ 0x8244A2A0
     void DestroyReleasedWaves();                                       // @ 0x82449B50
+    void DeleteQueuedCues(struct GlobalSettings* settings, uint16_t category);  // @ 0x82449C20
+    void UpdatePlayback();                                             // @ 0x82448878, called by the renderer
     void AddCue(struct Cue* cue);                                      // @ 0x82449B00
     void QueueCue(struct Cue* cue);                                    // @ 0x82449BD0
     Result StopCues(struct SoundBank* bank, uint16_t cueIndex, int32_t immediate, int32_t wait);  // @ 0x8244A158
@@ -544,6 +585,9 @@ struct Engine {
     bool EvaluateCondition(const Condition* condition);                // @ 0x82447DD0
     void ChangeValue(float* value, const ValueChange* change, float unit);  // @ 0x82448170
     bool Matches(const Notification& notification, const NotificationDescription& description);  // @ 0x82448308
+    bool IsValidDescription(const NotificationDescription* description);     // @ 0x82451988
+    Result RegisterNotification(const NotificationDescription* description);    // [8] @ 0x824494A0
+    Result UnregisterNotification(const NotificationDescription* description);  // [9] @ 0x824495A8
     uint16_t HashName(const char* name, uint16_t tableSize) const;     // @ 0x82448290
     Result CheckNotCallback();                                         // @ 0x824484C0
     void AddCategoryInstance(uint16_t category);                       // @ 0x82448B78
@@ -622,10 +666,23 @@ struct GlobalSettings {
     int32_t                 m_hasSoloCategory;   // +0x74
     GuestPtr<float>         m_pCategoryVolumes;  // +0x78
     GuestPtr<struct Variable> m_pVariables;      // +0x7C  global variables
-    uint32_t                m_pEffectRpcs;       // +0x80  m_effectRpcCount RpcInstance
+    GuestPtr<struct RpcInstance> m_pEffectRpcs;  // +0x80  the element count precedes them, as for m_pVariables
     GuestPtr<GlobalSettingsHeader> m_pHeader;    // +0x84
+    uint32_t                m_memoryAttributes;  // +0x88  XMemFree attributes of the file data
+    uint32_t                m_size;              // +0x8C
+    int32_t                 m_ownsMemory;        // +0x90
+
+    GlobalSettings* ConstructBase(Engine* engine);                   // @ 0x8244C6D8
+    GlobalSettings* Construct(Engine* engine);                       // @ 0x8244B330
+    Result Load(void* data, uint32_t size, int32_t ownsMemory, uint32_t memoryAttributes);  // @ 0x8244B870
+    Result CreateCategoriesAndVariables();                           // @ 0x8244CD40
+    Result AttachEffectRpcs(void* data);                             // @ 0x8244BAA0
+    void DestroyBase();                                              // @ 0x8244C980
+    void Destroy();                                                  // @ 0x8244B7E0
+    GlobalSettings* DeleteBase(uint32_t flags);                      // @ 0x8244D2B8
 
     // Virtual functions that read the settings file, with their places in the table at 0x82003E58.
+    GlobalSettings*     Delete(uint32_t flags);                      // [0]  @ 0x8244BCF8
     const CategoryData* GetCategory(uint16_t category);              // [1]  @ 0x8244B508
     const VariableData* GetVariableData(uint16_t index);             // [2]  @ 0x8244B568
     const void*         GetAt(uint32_t offset);                      // [3], [14], [17] @ 0x8244B7A0
@@ -644,6 +701,8 @@ struct GlobalSettings {
 
     void AddCategoryInstance(uint16_t category);     // @ 0x8244D168
     void RemoveCategoryInstance(uint16_t category);  // @ 0x8244D1D8
+    uint16_t FindCategory(const char* name);         // @ 0x8244CA80
+    void SetCategoryVolume(uint16_t category, float volume);  // @ 0x8244D248
     uint16_t FindVariable(const char* name);         // @ 0x8244CBD0
     bool IsCategoryWithin(uint16_t category, uint16_t ancestor);  // @ 0x8244C718
     LimitResult LimitCategoryInstances(struct Sound* sound);      // @ 0x8244D310
@@ -700,6 +759,9 @@ static_assert(offsetof(Variable, m_index) == 0xF4 && sizeof(Variable) == 0xFC,
 
 void PostNotification(Engine* engine, Notification notification);    // @ 0x82449980
 Engine* DeleteEngine(Engine* engine, uint32_t flags);                // @ 0x8244A330
+RefCount* DeleteRefCount(RefCount* object, uint32_t flags);          // @ 0x82448F20
+uint32_t* DeleteCriticalSection(uint32_t* section, uint32_t flags);  // @ 0x82448F68
+ListNode* DeleteListNode(ListNode* node, uint32_t flags);            // @ 0x82448FB0
 Engine* DeleteEngineFromRefCount(void* refCount, uint32_t flags);    // @ 0x82449140
 int32_t AddRefFromRefCount(void* refCount);                          // @ 0x82449148
 int32_t ReleaseFromRefCount(void* refCount);                         // @ 0x82449150

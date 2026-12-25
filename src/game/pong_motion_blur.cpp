@@ -26,6 +26,7 @@
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_tiling.hpp"
+#include "platform/host_scene.hpp"
 #include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
@@ -224,6 +225,9 @@ void pongMotionBlur::Begin() {
     grcSetState(grcsDepthTest, 1);
     grcDevice_CopySurfaces(nullptr, m_pDepthCopy);
     m_pShader->m_effect.SetVar(m_blurScaleVar, s_blurScale);
+    if (hostScene_ReplacesMotionBlur()) {
+        return;
+    }
     if (s_usesHiStencil) {
         // From here on each pixel that is drawn gets the stencil value 0.
         g_pD3DDevice->SetRenderState(D3DRS_HISTENCILENABLE, 0);
@@ -261,6 +265,10 @@ void pongMotionBlur::End() {
         if (m_bDrawsBall) {
             DrawBallEffects();
         }
+        if (hostScene_ReplacesMotionBlur()) {
+            g_pMotionBlur->DrawObjects();
+            return;
+        }
 
         // Continues with a new surface that has the same picture.
         pongPostEffects& effects = *static_cast<pongPostEffects*>(g_renderContext);
@@ -282,7 +290,9 @@ void pongMotionBlur::End() {
             g_pD3DDevice->SetRenderState(D3DRS_HISTENCILWRITEENABLE, 0);
             g_pD3DDevice->SetRenderState(D3DRS_HISTENCILENABLE, 1);
         }
+        hostScene_SetSteady(true);
         effects.Restore(s_pCourt, m_pDepthCopy);
+        hostScene_SetSteady(false);
         if (s_usesHiStencil) {
             g_pD3DDevice->SetRenderState(D3DRS_HISTENCILENABLE, 0);
         }
@@ -313,6 +323,18 @@ void pongMotionBlur::DrawCharacter(int index) {
     }
 }
 
+/** The loop of DrawObjects once more, for the velocities of the host. */
+inline void pongMotionBlur::DrawMovingObjects() {
+    for (int i = 0; i < 2; ++i) {
+        if (m_objectCount > i) {
+            DrawObject(i);
+        }
+        if (m_characterCount > i) {
+            DrawCharacter(i);
+        }
+    }
+}
+
 /** pongMotionBlur::DrawObjects @ 0x820FDFC0 | size: 0x4FC */
 void pongMotionBlur::DrawObjects() {
     if (!m_bEnabled || !m_bActive) {
@@ -339,7 +361,11 @@ void pongMotionBlur::DrawObjects() {
 
     g_grmForcedVariant = -1;
     g_pGrmOverrideShader = m_pShader;
-    for (int i = 0; i < 2; ++i) {
+    if (hostScene_BeginVelocities(kHostMovingObjects, s_blurScale)) {
+        DrawMovingObjects();
+        hostScene_EndVelocities();
+    }
+    for (int i = 0; i < 2 && !hostScene_ReplacesMotionBlur(); ++i) {
         if (m_objectCount > i) {
             DrawObject(i);
         }
@@ -355,6 +381,12 @@ void pongMotionBlur::DrawObjects() {
     g_pGrmOverrideShader = nullptr;
     if (m_bDrawsBall) {
         DrawBallEffects();
+        if (hostScene_BeginVelocities(kHostMovingBall, s_blurScale)) {
+            DrawBall(false);
+            hostScene_BeginVelocities(kHostUnsteadyEffects, s_blurScale);
+            DrawBallEffects();
+            hostScene_EndVelocities();
+        }
     }
     if (s_usesPixelRegisters) {
         pongGetGraphicsManager()->SetPixelRegisters(g_defaultPixelRegisters);
