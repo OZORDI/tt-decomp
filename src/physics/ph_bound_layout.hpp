@@ -15,6 +15,7 @@
 #include <string.h>
 
 #include "platform/host_address.h"
+#include "rage/math/refined_estimate.hpp"
 
 #define PH_CHECK_OFFSET(type, member, offset) \
     static_assert(offsetof(type, member) == (offset), #type "::" #member)
@@ -133,43 +134,33 @@ inline phVec4 phCross3Scalar(const phVec4& a, const phVec4& b) {
  */
 inline phVec4 phDivide3(const phVec4& v, float divisor) {
     const float estimate = 1.0f / divisor;
-    const float reciprocal = fmaf(estimate, -fmaf(estimate, divisor, -1.0f), estimate);
+    const float reciprocal = rage::RefinedReciprocal(divisor);
     return phScale(v, {reciprocal, reciprocal, reciprocal, fmaf(estimate, -(estimate * divisor), estimate)});
 }
 
-/** 1 / sqrt(value) rounded once, for the estimate of the vector unit. The console's own has fewer correct bits. */
+/** The estimate of 1 / sqrt(value) as it is, where the original does not refine it. Infinity for 0. */
 inline float phEstimateReciprocalRoot(float value) {
     return static_cast<float>(1.0 / sqrt(static_cast<double>(value)));
 }
 
-/**
- * 1 / sqrt(lengthSq) as the vector code computes it, or 0 for 0: an estimate gets one step of Newton's method, whose
- * products are not rounded before they are added. If lengthSq is out of range, the result is not a number.
- */
-inline float phReciprocalLength(float lengthSq) {
-    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
-    const float error = -fmaf(lengthSq, estimate * estimate, -1.0f);
-    return fmaf(error, 0.5f * estimate, estimate);
-}
-
 /** The length for its square, as the vector code computes it. */
 inline float phLengthFromSquare(float lengthSq) {
-    return phProduct(lengthSq, phReciprocalLength(lengthSq));
+    return phProduct(lengthSq, rage::RefinedInverseRoot(lengthSq));
 }
 
 /** The same in all lanes. In w the constants 0.5 and 1 of the step are 0, so that the bare estimate stays there. */
 inline phVec4 phLengthsFromSquare(float lengthSq) {
     const float length = phLengthFromSquare(lengthSq);
-    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
+    const float estimate = rage::EstimatedInverseRoot(lengthSq);
     return {length, length, length, phProduct(lengthSq, estimate)};
 }
 
 /** v / |v|, all four lanes scaled by the 3D length. A zero vector stays zero. */
 inline phVec4 phNormalize3(const phVec4& v) {
     const float lengthSq = phDot3(v, v);
-    const float scale = phReciprocalLength(lengthSq);
+    const float scale = rage::RefinedInverseRoot(lengthSq);
     // The constants 0x825CB7C0 and 0x825CB7D0 have 0 as w, so the estimate stays as it is there.
-    const float estimate = lengthSq == 0.0f ? 0.0f : phEstimateReciprocalRoot(lengthSq);
+    const float estimate = rage::EstimatedInverseRoot(lengthSq);
     return phScale(v, {scale, scale, scale, fmaf(-(lengthSq * (estimate * estimate)), 0.0f, estimate)});
 }
 
