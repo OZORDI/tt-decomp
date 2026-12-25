@@ -340,8 +340,7 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
         const float facing = cosine < 0.0f ? cosine : 0.0f;
         phVec4& result = GetPositions(*m_simulation)[point];
         const float shift = facing * distance * facing;
-        result.x = outward.x * shift + result.x;
-        result.z = outward.z * shift + result.z;
+        result = phAddScaled(result, outward, shift);
     }
     vertices.Unlock();
     m_restVertices->Unlock();
