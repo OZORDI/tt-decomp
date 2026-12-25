@@ -70,6 +70,10 @@ The game is made for a controller. On macOS a controller that is connected works
 - Pressing the left stick, which the game also uses for the serve, has no key yet.
 - The keys work in the menus. A match cannot be started yet, so its column is read from the game's code and not tried out.
 
+On iPhone and iPad a controller is drawn on the screen as long as no real one is connected.
+
+On macOS and iOS the options have a page "Graphics Settings", see [GRAPHICS.md](docs/apple/GRAPHICS.md).
+
 ## How the Work Is Done
 
 1. **Read the original.** The PowerPC disassembly is the only authority. Pseudocode and recompiled code only help to read it.
@@ -155,3 +159,5 @@ Many files in `docs/` are notes from earlier stages and no longer match the code
 ## Legal
 
 This project is for educational and preservation purposes. You must own a legal copy of Rockstar Presents Table Tennis to use this software. No game assets are included in this repository.
+
+The code is under CC0, except `src/platform/apple/liberty_effects.metal` and `tools/assets/liberty_shadows.metal`, which come from LibertyRecomp and are under the [GPL version 3](LICENSES/GPL-3.0.txt). A program that contains them can only be passed on under the terms of the GPL.
