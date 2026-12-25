@@ -19,7 +19,7 @@
 #include <stdlib.h>
 #include <time.h>
 
-enum { kSemaphoreObject = 5, kThreadObject = 6, kFileObject = 7 };
+enum { kSemaphoreObject = 5, kThreadObject = 6 };     /* more in kernel_object.h */
 
 typedef struct KernelObject {
     DISPATCHER_HEADER m_header;     /* must be first */
@@ -35,9 +35,9 @@ typedef struct KernelObject {
     void (*m_pXapiThreadStartup)(void* start, void* context);
     void (*m_pStart)(void* context);
     void* m_pContext;
-    /* Files, see kernel_file.c */
-    void* m_pFile;
-    void (*m_pDestroyFile)(void* file);
+    /* Objects of other files, see kernel_object.h */
+    void* m_pData;
+    void (*m_pDestroyData)(void* data);
 } KernelObject;
 
 static pthread_mutex_t s_mutex = PTHREAD_MUTEX_INITIALIZER;
@@ -65,8 +65,8 @@ static KernelObject* NewObject(uint8_t type, int32_t signalState)
 static void ReleaseLocked(KernelObject* object)
 {
     if (--object->m_refCount == 0) {
-        if (object->m_pDestroyFile != NULL) {
-            object->m_pDestroyFile(object->m_pFile);
+        if (object->m_pDestroyData != NULL) {
+            object->m_pDestroyData(object->m_pData);
         }
         free(object);
     }
@@ -130,27 +130,27 @@ NTSTATUS NtClose(HANDLE Handle)
     return status;
 }
 
-NTSTATUS KernelObject_OpenFile(void* file, void (*destroy)(void* file), HANDLE* handle)
+NTSTATUS KernelObject_Open(KernelObjectKind kind, void* data, void (*destroy)(void* data), HANDLE* handle)
 {
-    KernelObject* const object = NewObject(kFileObject, 1);     /* transfers are always complete */
+    KernelObject* const object = NewObject((uint8_t)kind, 1);    /* transfers are always complete */
     if (object == NULL) {
-        destroy(file);
+        destroy(data);
         return (NTSTATUS)STATUS_NO_MEMORY;
     }
-    object->m_pFile = file;
-    object->m_pDestroyFile = destroy;
+    object->m_pData = data;
+    object->m_pDestroyData = destroy;
     return OpenHandle(object, handle);
 }
 
-void* KernelObject_GetFile(HANDLE handle, void** object)
+void* KernelObject_GetData(HANDLE handle, KernelObjectKind kind, void** object)
 {
     KernelObject* const found = ReferenceHandle(handle);
-    if (found != NULL && found->m_header.Type != kFileObject) {
+    if (found != NULL && found->m_header.Type != (uint8_t)kind) {
         ObDereferenceObject(found);
         return NULL;
     }
     *object = found;
-    return found != NULL ? found->m_pFile : NULL;
+    return found != NULL ? found->m_pData : NULL;
 }
 
 NTSTATUS ObReferenceObjectByHandle(HANDLE Handle, void* ObjectType, void** Object)
