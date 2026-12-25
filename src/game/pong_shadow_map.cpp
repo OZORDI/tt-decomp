@@ -267,18 +267,17 @@ void pongShadowMap::LoadLevel(int level) {
             }
             skipFloat("SelfShadowBlur:");
         } else {
-            // The original stores all seven bounds, though there is room for four: the last three go to the start of
-            // the next level. Here they are dropped.
-            pongShadowBounds dropped;
+            // As in the original there is room for four bounds only: the last three would go to the start of the next
+            // level. No file of the game has this old form.
+            pongShadowBounds* const pBounds = settings.m_bounds;
             settings.m_boundsCount = 3;
             settings.m_casterCount = 3;
             for (int i = 0; i < pongShadowLevel::kMaxCasters; ++i) {
                 readVector3("LightPosition:", settings.m_casters[i].m_camera.m_aRows[3]);
                 readVector4("ShadowColor:", settings.m_casters[i].m_color);
                 skipFloat("ShadowBlur:");
-                pongShadowBounds& bounds = i < pongShadowLevel::kMaxBounds ? settings.m_bounds[i] : dropped;
-                readVector3("BoundOffset:", bounds.m_offset);
-                readVector3("BoundSize:", bounds.m_size);
+                readVector3("BoundOffset:", pBounds[i].m_offset);
+                readVector3("BoundSize:", pBounds[i].m_size);
             }
         }
         if (settings.m_casterCount < pongShadowLevel::kMaxCasters) {
