@@ -18,7 +18,7 @@ struct mcMemcardIcon {
 };
 
 /** mcMemcardControl  [vtable @ 0x8204D684] */
-class mcMemcardControl : public pongnet::StateMachine {
+class mcMemcardControl : public fsmMachine {
 public:
     enum StateIndex : int {
         STATE_IDLE,

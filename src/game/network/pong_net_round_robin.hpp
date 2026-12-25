@@ -13,8 +13,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /**
  * PongNetRoundRobinCoordinator — vtable @ 0x8206D56C, 0x70 bytes
  * A tournament of four to eight players, who are all in the first session. Several
@@ -102,5 +100,3 @@ private:
     int32_t            m_nextMatch = -1;                       // +0x68
     bool               m_isFinalized = false;                  // +0x6C
 };
-
-} // namespace pongnet

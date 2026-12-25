@@ -10,8 +10,6 @@
 #include "game/network/pong_remote_player.hpp"
 #include "rage/debug_log.h"
 
-namespace pongnet {
-
 namespace {
 
 /** Properties of the title that the leaderboards have as columns. */
@@ -91,5 +89,3 @@ void WriteRelativeScore(rage::rlStatsWriter& writer, Gamer* gamer, int32_t score
     writer.WriteRelativeScore(&GetSession(0)->GetOnlineSession(), gamer->GetId(), score, team);
     rage_DebugLog("Relative score for %s (peerIndex=%d) is %d", gamer->GetName(), team, score);
 }
-
-} // namespace pongnet
