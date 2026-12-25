@@ -284,15 +284,6 @@ int32_t CBiquadFilterEffect_GetSize(const audEffectFormat* format, uint32_t* siz
 int32_t CBiquadFilterEffect_Create(const audEffectFormat* format, audEffectAllocator* allocator,
                                    IXAudioEffect** effect);
 
-/**
- * A product that is rounded by itself. The original does this where it uses a product more than once; a product that
- * is used once is joined with the sum behind it.
- */
-inline float ScaleRounded(float value, float scale) {
-#pragma clang fp contract(off)
-    return value * scale;
-}
-
 // XAudio library functions the effects use (src/physics/ph_xaudio_effect_support.cpp)
 enum audLockRequest : uint32_t {
     kAudLockSpinEnter = 0x10001,
