@@ -26,7 +26,7 @@ static void SetXYZ(cmVec4* pOut, float x, float y, float z) {
 }
 
 static float DotXZ(const cmVec4& a, const cmVec4& b) {
-    return a.z * b.z + a.x * b.x;    // the order decides which product is fused
+    return a.z * b.z + a.x * b.x;    // z first, as in the original
 }
 
 /** The y component of a × b: its sign tells on which side of b the vector a lies, seen from above. */
