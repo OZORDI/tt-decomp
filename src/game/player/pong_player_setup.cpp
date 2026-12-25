@@ -81,9 +81,9 @@ fxCloth* SimulatedPart(const pongCreature* creature, int which) {
     return which == 0 ? drawable->m_pShirt : drawable->m_pShorts;
 }
 
-/** Level index of a physics instance's archetype object, 0xFFFF without one. */
-uint16_t LevelIndex(const void* part) {
-    return part ? FieldAt<uint16_t>(part, 0x08) : kNoLevelIndex;
+/** Index in the level of the instance at an address, 0xFFFF without one. */
+uint16_t LevelIndex(uint32_t instance) {
+    return instance != 0 ? GuestPtr<rage::phInst>(instance)->m_levelIndex : kNoLevelIndex;
 }
 
 void SetIdentity(float (*matrix)[4]) {
@@ -125,7 +125,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ShotHeader(player->m_inputSlotIdx)->m_slot = player->m_inputSlotIdx;
 
     aiPlayer* const ai = player->m_pActionState;
-    player->m_pBall = FieldAt<uint32_t>(g_gameBallStatePtr, 0);
+    player->m_pBall = phGuestAddress(*g_gameBallStatePtr);
     ai->m_pPlayer = player;
     ai->m_memory.m_ai = ai;
     for (aiShotMemory::Entry& entry : ai->m_memory.m_shots) {
@@ -332,12 +332,12 @@ void pongPlayer::RemoveCreatureFromLevel() {
         const fxBoneSpringAnim* const accessory = Accessory(this, i);
         for (fxBoneSpringAnimSpring* spring : accessory->m_springs) {
             simulator->RemoveEntry(spring);
-            simulator->RemoveInstance(LevelIndex(GuestPtr<void>(spring->m_pCollider->m_pInstance)));
+            simulator->RemoveInstance(LevelIndex(spring->m_pCollider->m_pInstance));
         }
     }
     if (const fxBoobs* const boobs = m_pBoobs) {
         simulator->RemoveEntry(boobs->m_pSpring);
-        simulator->RemoveInstance(LevelIndex(GuestPtr<void>(boobs->m_pCollider->m_pInstance)));
+        simulator->RemoveInstance(LevelIndex(boobs->m_pCollider->m_pInstance));
     }
 }
 
@@ -482,8 +482,8 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_isAimingSwing = 0;
     player->m_stickHoldTime = 0.0f;
     player->m_reservedAfterServeSpeed = 0;
-    for (uint32_t offset = 0x40; offset < 0x1C0; offset += 0x40)
-        SetIdentity(&FieldAt<float[4]>(player, offset));
+    for (phMat44& matrix : player->m_attachmentMatrices)
+        SetIdentity(reinterpret_cast<float(*)[4]>(&matrix));
     player->m_footSounds.Reset();
     player->m_serveSpinFactor = 0.0f;
     player->m_isSpinBlocked = 0;

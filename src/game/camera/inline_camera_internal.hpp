@@ -28,7 +28,6 @@ int32_t ActiveCamera_GetShot(void* pActiveCamera);       // @ 0x821E7D90  the sh
 namespace inlineCinematicParts {
 
 using pongGuest::FieldAt;
-using pongGuest::ReadGuestPtr;
 using rage::cmVec4;
 
 inline float NotNegative(float value) {
@@ -71,7 +70,7 @@ inline const pongPlayer* GetPlayer(int slot) {
 }
 
 inline const cmVec4& GetPlayerPosition(int slot) {
-    return FieldAt<cmVec4>(GetPlayer(slot), 0x70);
+    return reinterpret_cast<const cmVec4&>(GetPlayer(slot)->m_attachmentMatrices[0].row[3]);
 }
 inline const cmVec4& GetPaddlePosition(int slot) {
     return GetPlayer(slot)->m_pPaddle->m_matrix.m_aRows[3];
