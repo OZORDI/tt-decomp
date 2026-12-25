@@ -18,8 +18,6 @@
 #include <cstdint>
 
 namespace rage {
-class crIKBodyHumanoid;
-struct crIKSolverSet;
 struct ResourceMap;
 }
 
@@ -95,6 +93,56 @@ struct pongLookAtDriver {
 // ---------------------------------------------------------------------------
 // Driver that moves bones
 // ---------------------------------------------------------------------------
+
+/** Solver of one part of a LookAtRig. */
+struct LookAtRigSolver {
+    virtual void vfn_0() = 0;
+    virtual void vfn_1() = 0;
+    virtual void Solve(void* owner, void* source, struct LookAtRigPart* part, float timeStep) = 0;  // [2]
+
+    uint8_t m_unk04[4];      // +0x04
+    bool    m_hasNewTarget;  // +0x08
+    uint8_t m_pad09[7];      // +0x09
+    phVec4  m_rotation;      // +0x10
+    phVec4  m_offset;        // +0x20
+};
+
+struct LookAtRigPart {
+    enum Flags : uint16_t { HAS_TARGET = 1 << 2 };
+
+    phVec4           m_target;    // +0x00
+    uint8_t          m_pad10[0x20];  // +0x10
+    float            m_weight;    // +0x30
+    uint8_t          m_pad34[8];  // +0x34
+    uint16_t         m_flags;     // +0x3C  Flags
+    LookAtRigSolver* m_solver;    // +0x40
+    uint8_t          m_pad44[0x0C];  // +0x44
+};
+
+struct LookAtRigSources {
+    virtual void  vfn_0() = 0;
+    virtual void  vfn_1() = 0;
+    virtual void  vfn_2() = 0;
+    virtual void* Get(int part) = 0;  // [3]
+};
+
+/** What turns the upper body and the head; the original class is not known. */
+struct LookAtRig {
+    void*             m_owner;      // +0x00
+    LookAtRigSources* m_sources;    // +0x04
+    LookAtRigPart*    m_parts;      // +0x08  [0] is only given the target, [1] turns
+    uint16_t          m_partCount;  // +0x0C
+};
+
+/** Limits of the head's joint; the original class is not known. */
+struct LookAtJoint {
+    uint8_t m_pad00[0x24];  // +0x00
+    float   m_unk24;        // +0x24
+    float   m_unk28;        // +0x28
+    uint8_t m_pad2C[0x38];  // +0x2C
+    float   m_unk64;        // +0x64
+    float   m_unk68;        // +0x68
+};
 
 struct pongSkelLookAtDriver;
 
@@ -181,17 +229,17 @@ struct pongSkelLookAtDriver : pongLookAtDriver {
     bool HasAllBones() const;
     phMat44* GetWorldMatrix(int bone) const;
 
-    rage::crIKSolverSet*    m_ikSolvers;  // +0x18  those of the creature
-    rage::crIKBodyHumanoid* m_ikBody;     // +0x1C  the same
+    LookAtRig*      m_rig;             // +0x18
+    LookAtJoint*    m_joint;           // +0x1C
     uint32_t        m_unk20;           // +0x20
     float           m_maxHeadAngle;    // +0x24
     float           m_maxEyeAngle;     // +0x28
     float           m_fadeSpeed;       // +0x2C
-    float           m_headUnk14;       // +0x30  written to the head and the spine of the body, like the speeds
-    float           m_headMaxSpeed;    // +0x34
-    float           m_headWeight;      // +0x38  how far the solver of the head is used
-    float           m_spineUnk14;      // +0x3C
-    float           m_spineMaxSpeed;   // +0x40
+    float           m_jointUnk64;      // +0x30  these four are written to the joint
+    float           m_jointUnk68;      // +0x34
+    float           m_rigWeight;       // +0x38
+    float           m_jointUnk24;      // +0x3C
+    float           m_jointUnk28;      // +0x40
     uint32_t        m_unk44;           // +0x44
     bool            m_isStartRequested;  // +0x48
     bool            m_isStopRequested;   // +0x49
