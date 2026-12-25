@@ -381,7 +381,7 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
             columnSize[i] = fabsf(Lane(cofactors[2], column)) + fabsf(Lane(cofactors[1], column)) +
                             fabsf(Lane(cofactors[0], column));
         }
-        const int checked = columnSize[0] >= columnSize[1] ? column1 : column2;
+        const int checked = columnSize[0] < columnSize[1] ? column2 : column1;
         const float size0 = fabsf(Lane(m.row[0], dropped));
         const float size1 = fabsf(Lane(m.row[1], dropped));
         const float size2 = fabsf(Lane(m.row[2], dropped));
