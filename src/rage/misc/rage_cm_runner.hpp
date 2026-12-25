@@ -34,7 +34,7 @@ public:
 
     const char*       m_pName;                              // +0x00
     uint32_t          m_allSlots;                           // +0x04  one bit per value of the plant
-    cmConstValueSet*  m_pConstants = nullptr;               // +0x08
+    cmConstValueSet*  m_pConstants;                         // +0x08  set by pongCMCamera, not by the constructor
     cmOperatorSet*    m_pOperators = nullptr;               // +0x0C
     cmValueSet*       m_pParameters = nullptr;              // +0x10  what the game tells the machine
     cmMachineBank*    m_pMachines = nullptr;                // +0x14
