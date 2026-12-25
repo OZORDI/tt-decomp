@@ -33,7 +33,7 @@ void RestoreClipName(const rage::ResourceMap& map, const char*& pName) {
 }
 
 /** 0x82387570 */
-void RestoreClip(const rage::ResourceMap& map, AnimClip*& pClip) {
+void RestoreClip(const rage::ResourceMap& map, crAnimation*& pClip) {
     rage::RelocateObject(pClip, map);
 }
 
@@ -77,7 +77,7 @@ fxAmbient::~fxAmbient() {
 }
 
 /** fxAmbient::Load @ 0x82387968 | size: 0x40 */
-void fxAmbient::Load(rage::fiAsciiTokenizer& tokenizer) {
+void fxAmbient::Load(rage::fiBaseTokenizer& tokenizer) {
     m_clips.AllocateBuckets();
     m_animations.Load(tokenizer, &m_clips);
 }
@@ -118,7 +118,7 @@ void fxAmbient::Update() {
 }
 
 /** fxAmbient::ShowPose @ 0x82387B30 | size: 0xD8 */
-void fxAmbient::ShowPose(const AnimClip* pClip, float time) {
+void fxAmbient::ShowPose(const crAnimation* pClip, float time) {
     if (!m_isShown) {
         return;
     }

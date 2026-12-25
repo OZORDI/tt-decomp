@@ -2,7 +2,7 @@
  * rage_cm_animation.hpp — operators that read an animation
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The first port of each is a pointer to the animation (AnimClip). Without one they give zero, or a usual value.
+ * The first port of each is a pointer to the animation (crAnimation). Without one they give zero, or a usual value.
  */
 #pragma once
 

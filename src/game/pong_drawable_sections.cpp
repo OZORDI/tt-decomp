@@ -51,7 +51,7 @@ float NextSmallRandom() {
 }
 
 /** Reads a token that is not needed. */
-void SkipName(rage::fiAsciiTokenizer& tokenizer) {
+void SkipName(rage::fiBaseTokenizer& tokenizer) {
     char text[kMaxTokenSize];
     text[0] = '\0';
     tokenizer.GetToken(text, sizeof(text));
@@ -72,7 +72,7 @@ float GetChannelValue(const mshChannel& channel, int vertex) {
 }
 
 /** Both cloth sections are the same. */
-void LoadCloth(pongDrawable& drawable, rage::fiAsciiTokenizer& tokenizer, fxCloth*& pCloth, int movesFixedPointsFirst) {
+void LoadCloth(pongDrawable& drawable, rage::fiBaseTokenizer& tokenizer, fxCloth*& pCloth, int movesFixedPointsFirst) {
     fiAsciiTokenizer_CheckToken(&tokenizer, "{", true);
     fiAsciiTokenizer_CheckToken(&tokenizer, "mesh", true);
     char name[kMaxNameSize];
@@ -125,7 +125,7 @@ void pongDrawable::LoadShorts(const rmcTypeFileParser::Arguments& arguments) {
  * front of the list of channels.
  */
 void pongDrawable::LoadHairComb(const rmcTypeFileParser::Arguments& arguments) {
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     fiAsciiTokenizer_CheckToken(&tokenizer, "{", true);
     fiAsciiTokenizer_CheckToken(&tokenizer, "mesh", true);
     char name[kMaxNameSize];
@@ -159,7 +159,7 @@ void pongDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
     if (m_pAnimationMap == nullptr) {
         m_pAnimationMap = atListedStringMap::Create(kAnimationMapSize, 0, 0x20, true);
     }
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     SkipName(tokenizer);
     SkipName(tokenizer);
     const int count = tokenizer.GetInt();
@@ -187,7 +187,7 @@ void pongDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
 /** pongDrawable::AddAnimation @ 0x82223F28 | size: 0x1C0 */
 void pongDrawable::AddAnimation(const char* pName, int boneCount, const int32_t* pBones, bool isForRootsOnly) {
     Animation* const pAnimation = new Animation;
-    pAnimation->m_pClip = new AnimClip;
+    pAnimation->m_pClip = new crAnimation;
     pAnimation->m_pClip->Load(pName, 0, false);
 
     char* const pOwnName = rage_strDuplicate(pName);
@@ -259,7 +259,7 @@ static cmVec4 RotateAboutAxis(const cmVec4& vector, float angle, const cmVec4& a
 void pongDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
     static const char kCrowdSlotPrefix[] = "CrowdSlot:";
 
-    rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
+    rage::fiBaseTokenizer& tokenizer = *arguments.m_pTokenizer;
     char name[kMaxNameSize];
     tokenizer.GetToken(name, sizeof(name));
     tokenizer.GetInt();

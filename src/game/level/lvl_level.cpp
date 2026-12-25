@@ -75,14 +75,14 @@ void lvlLevelPiece::Update() {
     const pongDrawable* const drawable = phGuestPtr<pongDrawable>(object->m_pDrawable);
     for (int i = 0; i < drawable->m_animations.GetCount(); ++i) {
         const pongDrawable::Animation& animation = *drawable->m_animations[i];
-        const AnimClip* const clip = animation.m_pClip;
+        const crAnimation* const clip = animation.m_pClip;
         if (clip == nullptr) {
             continue;
         }
-        AnimFrame frame;
+        crAnimFrame frame;
         AnimFrame_InitFromClip(&frame, clip);
         const float time = clip->m_duration * (animation.m_time / clip->m_duration);
-        if (clip->m_flags & AnimClip::kHasMover) {
+        if (clip->m_flags & crAnimation::kHasMover) {
             AnimClip_SampleWithMotion(clip, time, kSecondsPerFrame, &frame);
         } else {
             AnimClip_Sample(clip, time, &frame, false, true);

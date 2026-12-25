@@ -17,8 +17,12 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
+namespace rage {
 class grmShader;
 class grmShaderGroup;
+}
+using rage::grmShader;
+using rage::grmShaderGroup;
 struct grcSpriteFrame;
 namespace rage {
 class datParser;
@@ -37,6 +41,8 @@ struct rmPtxKey {
 };
 static_assert(sizeof(rmPtxKey) == 0x90, "rmPtxKey");
 
+namespace rage {
+
 /** The keys of an rmPtxBirth, sorted by time. [vtable @ 0x82079A88] */
 class rmPtxKeyframe : public rage::datBase {
 public:
@@ -50,6 +56,10 @@ public:
 
     atArray<rmPtxKey> m_keys;         // +0x04  its Append is 0x8242A098
 };
+
+}  // namespace rage
+
+using rage::rmPtxKeyframe;
 
 /** One particle. The numbers of its neighbors in a list are those of the array of the pool. */
 struct rmPtxParticle {
@@ -88,6 +98,8 @@ struct rmPtxPool {
         return number != rmPtxParticle::kNone ? &m_pParticles[number] : nullptr;
     }
 };
+
+namespace rage {
 
 /** Kind of particles. 176 bytes. [vtable @ 0x82079A94] */
 class rmPtxBirth : public rage::datBase {
@@ -129,7 +141,13 @@ private:
     void AddValues(rage::datParser& parser);                                    // @ 0x82429968
     bool Read(const char* pName);                                               // @ 0x82429B60
 };
+
+}  // namespace rage
+
+using rage::rmPtxBirth;
 TT_ASSERT_SIZE(rmPtxBirth, 0xB0);
+
+namespace rage {
 
 /** The particles of one kind of an emitter. 80 bytes. [vtable @ 0x82079AA4] */
 class rmPtxSystem {
@@ -176,6 +194,10 @@ private:
     void Remove(rmPtxParticle& particle);
     bool HasRoom(int count) const;
 };
+
+}  // namespace rage
+
+using rage::rmPtxSystem;
 
 TT_ASSERT_OFFSET(rmPtxSystem, m_pBirth, 0x1C);
 TT_ASSERT_SIZE(rmPtxSystem, 0x50);

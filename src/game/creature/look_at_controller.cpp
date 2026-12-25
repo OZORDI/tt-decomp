@@ -442,7 +442,7 @@ void pongLookAtController::UpdateFace() {
 }
 
 /** pongLookAtController::ApplyToFrame @ 0x820D28F0 | size: 0x5C */
-void pongLookAtController::ApplyToFrame(AnimFrame* frame, bool isFace) {
+void pongLookAtController::ApplyToFrame(crAnimFrame* frame, bool isFace) {
     if (m_driver->IsActive()) {
         m_driver->ApplyToFrame(frame, isFace);
     }

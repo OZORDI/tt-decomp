@@ -49,7 +49,7 @@ public:
     }
 
     /** Forgets the current event and the allocator; the queue must be empty. */
-    void Init(rageAllocator* allocator) {
+    void Init(sysMemAllocator* allocator) {
         m_pCurrent = nullptr;
         m_pAllocator = allocator;
     }
@@ -73,7 +73,7 @@ public:
 
 private:
     hsmEvent* m_pCurrent = nullptr;                        // +0x00
-    rageAllocator* m_pAllocator = nullptr;                 // +0x04
+    sysMemAllocator* m_pAllocator = nullptr;                 // +0x04
     IntrusiveList<hsmEvent, &hsmEvent::m_links> m_events;   // +0x08
 };
 
@@ -142,7 +142,7 @@ public:
     virtual void Update(int time);     // [1] @ 0x823ED820
 
     /** Does not enter a state. @ 0x823ED720 */
-    void Start(rageAllocator* allocator, hsmStateBase* root);
+    void Start(sysMemAllocator* allocator, hsmStateBase* root);
     void Shutdown();                                                // @ 0x823ED788
     void Dispatch(const hsmEvent* event);                           // @ 0x823EDC40
     /** The two parts of a transition. */

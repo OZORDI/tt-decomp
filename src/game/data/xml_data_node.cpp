@@ -23,7 +23,7 @@ char s_valueText[kValueTextSize + 0x100];
 
 /** xmlNodeStruct::PreLoadProperties @ 0x821A88D0 | size: 0x10 */
 void rage::xmlNodeStruct::PreLoadProperties() {
-    RegisterFields();
+    AddValues();
 }
 
 /** xmlNodeStruct::PostLoadProperties @ 0x821A8988 | size: 0xB0 */
@@ -34,7 +34,7 @@ void rage::xmlNodeStruct::PostLoadProperties() {
 /** xmlNodeStruct::PreSave @ 0x821A88E0 | size: 0xA4 */
 void rage::xmlNodeStruct::PreSave() {
     AlternateAllocatorScope alternateAllocator;
-    RegisterFields();
+    AddValues();
 }
 
 /** xmlNodeStruct::PostSave @ 0x821A8988, the same code as PostLoadProperties */

@@ -15,14 +15,19 @@
 #include "rage/rmcore/rmc_type_file_parser.hpp"
 
 struct AnimSkeleton;
-struct AnimSkeletonData;
+struct crSkeletonData;
 struct D3DBuffer;
 struct grbBlendShape;
 namespace rage { struct ResourceMap; }
 using grcResourceMap = rage::ResourceMap;
+namespace rage {
 class grmEdgeModel;
 class grmModel;
 class grmShaderGroup;
+}
+using rage::grmEdgeModel;
+using rage::grmModel;
+using rage::grmShaderGroup;
 
 /** One bit for each bone; a model of a bone without its bit is not drawn. */
 struct rmcBoneBits {
@@ -32,9 +37,9 @@ struct rmcBoneBits {
 };
 
 /** In a resource file every model is a grmModelGeom. */
-void ConstructInResource(grmModel* pModel, const grcResourceMap& map);
+namespace rage { void ConstructInResource(grmModel* pModel, const grcResourceMap& map); }
 /** For the models of a level that was loaded. */
-void PlaceElement(grmModel*& pModel);
+namespace rage { void PlaceElement(grmModel*& pModel); }
 
 typedef atArray<grmModel*> rmcLod;
 void ConstructInResource(rmcLod* pLod, const grcResourceMap& map);
@@ -50,7 +55,7 @@ public:
     ~rmcLodGroup();    // @ 0x8225D240
 
     /** @ 0x8225D570 */
-    void Load(rage::fiAsciiTokenizer& tokenizer, bool isMemExport, const grcFvf* pExportFormat);
+    void Load(rage::fiBaseTokenizer& tokenizer, bool isMemExport, const grcFvf* pExportFormat);
     /** Finds out for each level which buckets its shaders are in. @ 0x8225D6C8 */
     void ComputeBucketMasks(const grmShaderGroup& shaders);
     /** pass is for models that are transformed into a buffer first. pVisibleBones may be null. @ 0x8225D8A0 */
@@ -77,9 +82,11 @@ public:
 
 private:
     /** @ 0x8225D318 */
-    void LoadLod(rage::fiAsciiTokenizer& tokenizer, const char* pName, int lod, bool isMemExport,
+    void LoadLod(rage::fiBaseTokenizer& tokenizer, const char* pName, int lod, bool isMemExport,
                  const grcFvf* pExportFormat);
 };
+
+namespace rage {
 
 /** [vtable @ 0x8204FF80] */
 class rmcDrawableBase {
@@ -93,8 +100,8 @@ public:
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
     virtual bool Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [3]
     /** Loads a *.type file. A given parser is used with the loaders it has, unless registersLoaders. */
-    virtual bool Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [2]
-    virtual bool LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser,
+    virtual bool Load(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) = 0;  // [2]
+    virtual bool LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser,
                               bool registersLoaders) = 0;                                       // [4]
     virtual void Draw(const rage::cmMatrix34& matrix, uint32_t bucket, int lod,
                       const rmcBoneBits* pVisibleBones) = 0;                                    // [5]
@@ -124,9 +131,9 @@ public:
     rmcDrawable(const grcResourceMap& map, grmShaderGroup* pShaders);
     ~rmcDrawable() override;                                                                    // [0] @ 0x8225B9B8
 
-    bool Load(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) override;  // [2] @ 0x8225BD28
+    bool Load(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser, bool registersLoaders) override;  // [2] @ 0x8225BD28
     bool Load(const char* pName, rmcTypeFileParser* pParser, bool registersLoaders) override;   // [3] @ 0x8225BC60
-    bool LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser,
+    bool LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser,
                       bool registersLoaders) override;                                          // [4] @ 0x8225BDE8
     void Draw(const rage::cmMatrix34& matrix, uint32_t bucket, int lod,
               const rmcBoneBits* pVisibleBones) override;                                       // [5] @ 0x8225C7E0
@@ -163,7 +170,7 @@ public:
     /** Vertex stream with the bone matrices. */
     static constexpr int kBoneStream = 3;
 
-    rage::ResourceOwner<AnimSkeletonData>       m_pSkeleton;      // +0x08
+    rage::ResourceOwner<crSkeletonData>       m_pSkeleton;      // +0x08
     rage::ResourceOwner<grmEdgeModel>           m_pEdges;         // +0x0C
     rmcLodGroup                                 m_lodGroup;       // +0x10
     atArray<rage::ResourceOwner<grbBlendShape>> m_blendShapes;    // +0x80
@@ -178,3 +185,8 @@ public:
     bool                    m_bMemExport;                      // +0xBC
     bool                    m_reservedFlags[3];                // +0xBD  purpose unknown
 };
+
+}  // namespace rage
+
+using rage::rmcDrawableBase;
+using rage::rmcDrawable;

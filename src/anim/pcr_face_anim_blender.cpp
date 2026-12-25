@@ -64,10 +64,10 @@ int32_t RandomIndex(int32_t count) {
     return static_cast<int32_t>(NextRandom() & 0x7FFFFFFF) % count;
 }
 
-void BlendFrame(AnimFrame* target, const AnimFrame* source, float weight) {
+void BlendFrame(crAnimFrame* target, const crAnimFrame* source, float weight) {
     AnimFrame_Blend(target, source, nullptr, nullptr, nullptr, Saturate(weight), AnimDof_BlendCallback, 0);
 }
-void BlendBones(AnimFrame* target, const AnimFrame* source, float weight, const AnimBoneWeightFilter* filter) {
+void BlendBones(crAnimFrame* target, const crAnimFrame* source, float weight, const AnimBoneWeightFilter* filter) {
     AnimFrame_Blend(target, source, nullptr, AnimFilter_BoneWeight, filter, Saturate(weight),
                     AnimDof_BlendCallback, 0);
 }
@@ -262,7 +262,7 @@ void pcrFaceAnimBlender::UpdateActive() {
 
 /** pcrFaceAnimBlender::UpdateIdle @ 0x820C1CE8 | size: 0x180 */
 void pcrFaceAnimBlender::UpdateIdle() {
-    const AnimClip* clip = m_base->m_clip;
+    const crAnimation* clip = m_base->m_clip;
     AnimClip_Sample(clip, clip->m_duration * m_base->m_phase, m_clipFrame, false, true);
     m_base->Advance();
 
@@ -288,7 +288,7 @@ void pcrFaceAnimBlender::UpdateIdle() {
 }
 
 /** pcrFaceAnimBlender::Update @ 0x820C1E68 | size: 0x184 */
-void pcrFaceAnimBlender::Update(AnimFrame* bodyFrame) {
+void pcrFaceAnimBlender::Update(crAnimFrame* bodyFrame) {
     if (!m_isEnabled || g_optionNoFace.IsSet()) {
         return;
     }

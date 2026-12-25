@@ -17,7 +17,7 @@
 #include "rage/time_manager.hpp"
 
 extern gameLoop* g_pShell;                      // @ 0x825EAB30
-extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;      // @ 0x8271A31C
 
 /** Makes room for one more pointer in an array and returns its address. `growBy` is not used. @ 0x822665C0 */
 extern "C" void* atPtrArray_Append(void* array, int growBy);
@@ -80,8 +80,8 @@ bool gdVibSample::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_VIB_SAMPLE);
 }
 
-/** gdVibSample::RegisterFields @ 0x8220E888 | size: 0x70 */
-void gdVibSample::RegisterFields() {
+/** gdVibSample::AddValues @ 0x8220E888 | size: 0x70 */
+void gdVibSample::AddValues() {
     RegisterSerializedField(this, "Time", &m_time, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Magnitude", &m_magnitude, &g_floatFieldType, 0);
 }
@@ -116,8 +116,8 @@ bool gdVibActuator::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_VIB_ACTUATOR);
 }
 
-/** gdVibActuator::RegisterFields @ 0x8220EBB8 | size: 0x20 */
-void gdVibActuator::RegisterFields() {
+/** gdVibActuator::AddValues @ 0x8220EBB8 | size: 0x20 */
+void gdVibActuator::AddValues() {
     RegisterSerializedField(this, "Type", &m_motor, &g_xmlType_Int, 0);
 }
 
@@ -173,8 +173,8 @@ bool gdVibEffect::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_VIB_EFFECT);
 }
 
-/** gdVibEffect::RegisterFields @ 0x8220EE08 | size: 0x20 */
-void gdVibEffect::RegisterFields() {
+/** gdVibEffect::AddValues @ 0x8220EE08 | size: 0x20 */
+void gdVibEffect::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
 }
 
@@ -213,8 +213,8 @@ bool gdVibEvent::IsType(uint32_t typeId) const {
     return typeId == TYPE_VIB_EVENT || IsTypeOrBase(typeId, TYPE_MSG_EVENT);
 }
 
-/** gdVibEvent::RegisterFields @ 0x8220FAA8 | size: 0x70 */
-void gdVibEvent::RegisterFields() {
+/** gdVibEvent::AddValues @ 0x8220FAA8 | size: 0x70 */
+void gdVibEvent::AddValues() {
     RegisterSerializedField(this, "MsgName", &m_pMessageName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "EffectName", &m_pEffectName, &g_stringFieldType, 0);
 }

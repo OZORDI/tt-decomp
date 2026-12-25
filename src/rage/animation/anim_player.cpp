@@ -16,7 +16,7 @@
  * A map with texts as its keys. Nothing in the game fills it; at the end of the program it is destroyed @ 0x8224D458.
  * The type of the values and the name are a guess: the code only shows 4 bytes that are not freed.
  */
-static rage::atMap<atString, AnimClip*> s_clipsByName;    // @ 0x82619D10
+static rage::atMap<atString, crAnimation*> s_clipsByName;    // @ 0x82619D10
 
 namespace {
 
@@ -29,18 +29,18 @@ constexpr float kLoopOffset      = 100.0f;                // @ 0x8202D118
 void DoNothing() {}
 
 /** Number of frame steps in a clip, at least 1. */
-float FrameSteps(const AnimClip* clip) {
+float FrameSteps(const crAnimation* clip) {
     const float steps = fmaf(clip->m_duration, kFramesPerSecond, 1.0f) - 1.0f;
     return (1.0f - steps >= 0.0f) ? 1.0f : steps;
 }
 
 /** Temporary samples of the root motion. */
-struct RotationDof : AnimDofQuaternion {
-    RotationDof() : AnimDofQuaternion(kAnimDofMoverRotation, 0) {}
+struct RotationDof : crAnimDofQuaternion {
+    RotationDof() : crAnimDofQuaternion(kAnimDofMoverRotation, 0) {}
 };
 
-struct TranslationDof : AnimDofVector3 {
-    TranslationDof() : AnimDofVector3(kAnimDofMoverTranslation, 0) {}
+struct TranslationDof : crAnimDofVector3 {
+    TranslationDof() : crAnimDofVector3(kAnimDofMoverTranslation, 0) {}
 };
 
 }  // namespace
@@ -113,7 +113,7 @@ crAnimPlayer::crAnimPlayer(const ResourceMap& map) {
 }
 
 /** crAnimPlayer::Play @ 0x8224CDF0 | size: 0xB4 */
-bool crAnimPlayer::Play(const AnimClip* clip, bool loop) {
+bool crAnimPlayer::Play(const crAnimation* clip, bool loop) {
     if (m_flags & kLocked) {
         return false;
     }
@@ -279,9 +279,9 @@ void crAnimPlayer::Stop() {
 }
 
 /** crAnimPlayer::Sample @ 0x8224CFE0 | size: 0x68 */
-bool crAnimPlayer::Sample(const AnimFrame* frame) const {
+bool crAnimPlayer::Sample(const crAnimFrame* frame) const {
     const float time = m_clip->m_duration * m_phase;
-    if (m_clip->m_flags & AnimClip::kHasMover) {
+    if (m_clip->m_flags & crAnimation::kHasMover) {
         return AnimClip_SampleWithMotion(m_clip, time, kSecondsPerFrame, frame);
     }
     return AnimClip_Sample(m_clip, time, frame, false, true);
@@ -292,7 +292,7 @@ bool crAnimPlayer::Sample(const AnimFrame* frame) const {
 // ── Root motion ─────────────────────────────────────────────────────────────
 
 /** AnimClip_GetMoverMotion @ 0x82248C58 | size: 0x158 */
-bool AnimClip_GetMoverMotion(const AnimClip* clip, float time, float step, QuatPose* motion) {
+bool AnimClip_GetMoverMotion(const crAnimation* clip, float time, float step, QuatPose* motion) {
     RotationDof rotation;
     TranslationDof translation;
     if (!AnimClip_SampleDof(clip, time, &rotation) || !AnimClip_SampleDof(clip, time, &translation)) {
@@ -314,14 +314,14 @@ bool AnimClip_GetMoverMotion(const AnimClip* clip, float time, float step, QuatP
 }
 
 /** AnimClip_SampleWithMotion @ 0x82248AF8 | size: 0x15C */
-bool AnimClip_SampleWithMotion(const AnimClip* clip, float time, float step, const AnimFrame* frame) {
+bool AnimClip_SampleWithMotion(const crAnimation* clip, float time, float step, const crAnimFrame* frame) {
     const bool complete = AnimClip_Sample(clip, time, frame, false, true);
-    if (!(clip->m_flags & AnimClip::kHasMover)) {
+    if (!(clip->m_flags & crAnimation::kHasMover)) {
         return complete;
     }
 
-    AnimDof* rotationDof = AnimFrame_FindDof(frame, 6, 0);
-    AnimDof* translationDof = AnimFrame_FindDof(frame, 5, 0);
+    crAnimDof* rotationDof = AnimFrame_FindDof(frame, 6, 0);
+    crAnimDof* translationDof = AnimFrame_FindDof(frame, 5, 0);
     if (rotationDof == nullptr || translationDof == nullptr) {
         return false;
     }
@@ -349,8 +349,8 @@ bool AnimClip_SampleWithMotion(const AnimClip* clip, float time, float step, con
  * The step is limited to `time`. Without a step, or when the clip has no
  * mover, the motion is zero.
  */
-bool AnimClip_MakeMoverRelative(const AnimClip* clip, float time, float step, AnimDof* rotationDof,
-                                AnimDof* translationDof) {
+bool AnimClip_MakeMoverRelative(const crAnimation* clip, float time, float step, crAnimDof* rotationDof,
+                                crAnimDof* translationDof) {
     const float usedStep = (time - step >= 0.0f) ? step : time;
     if (usedStep > 0.0f) {
         float current[16];

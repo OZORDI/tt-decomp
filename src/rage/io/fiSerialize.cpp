@@ -96,14 +96,14 @@ datSerialize& SerializeText(datSerialize& stream, datSerializeText& field) {
 }
 
 /** fiSerialize::fiSerialize @ 0x822E7280 | size: 0xF8 */
-fiSerialize::fiSerialize(::fiStreamBuf* stream, int /*unused*/, int /*unused*/) {
+fiSerialize::fiSerialize(::fiStream* stream, int /*unused*/, int /*unused*/) {
     m_flags = kLoading;
     m_stream = stream;
     m_tokenizer.m_indentDepth = 0;
     m_version = 2;
 
     char first[4];
-    if (fiStreamBuf_Read(m_stream, first, 1) == 1 && first[0] == kBinaryMark) {
+    if (fiStream_Read(m_stream, first, 1) == 1 && first[0] == kBinaryMark) {
         m_flags |= kBinary;
     } else {
         m_tokenizer.Start("unavailable", stream);
@@ -119,12 +119,12 @@ fiSerialize::fiSerialize(::fiStreamBuf* stream, int /*unused*/, int /*unused*/) 
 void fiSerialize::Float(float& value) {
     if (IsLoading()) {
         if (IsBinary()) {
-            fiStreamBuf_ReadInts(m_stream, &value, 1);
+            fiStream_ReadInts(m_stream, &value, 1);
         } else {
             value = Tokenizer().GetFloat();
         }
     } else if (IsBinary()) {
-        fiStreamBuf_WriteInts(m_stream, &value, 1);
+        fiStream_WriteInts(m_stream, &value, 1);
     } else {
         Tokenizer().WriteFloat(value);
     }
@@ -134,12 +134,12 @@ void fiSerialize::Float(float& value) {
 void fiSerialize::Int(int32_t& value) {
     if (IsLoading()) {
         if (IsBinary()) {
-            fiStreamBuf_ReadInts(m_stream, &value, 1);
+            fiStream_ReadInts(m_stream, &value, 1);
         } else {
             value = Tokenizer().GetInt();
         }
     } else if (IsBinary()) {
-        fiStreamBuf_WriteInts(m_stream, &value, 1);
+        fiStream_WriteInts(m_stream, &value, 1);
     } else {
         Tokenizer().WriteInt(value);
     }
@@ -153,13 +153,13 @@ void fiSerialize::UnsignedInt(uint32_t& value) {
 void fiSerialize::Short(int16_t& value) {
     if (IsLoading()) {
         if (IsBinary()) {
-            fiStreamBuf_ReadShorts(m_stream, &value, 1);
+            fiStream_ReadShorts(m_stream, &value, 1);
         } else {
             value = (int16_t)Tokenizer().GetShort();
         }
     } else if (IsBinary()) {
         const uint16_t swapped = SwapToFile((uint16_t)value);
-        fiStreamBuf_Write(m_stream, &swapped, sizeof(swapped));
+        fiStream_Write(m_stream, &swapped, sizeof(swapped));
     } else {
         Tokenizer().WriteShort(value);
     }
@@ -169,13 +169,13 @@ void fiSerialize::Short(int16_t& value) {
 void fiSerialize::UnsignedShort(uint16_t& value) {
     if (IsLoading()) {
         if (IsBinary()) {
-            fiStreamBuf_ReadShorts(m_stream, &value, 1);
+            fiStream_ReadShorts(m_stream, &value, 1);
         } else {
             value = (uint16_t)Tokenizer().GetShort();
         }
     } else if (IsBinary()) {
         const uint16_t swapped = SwapToFile(value);
-        fiStreamBuf_Write(m_stream, &swapped, sizeof(swapped));
+        fiStream_Write(m_stream, &swapped, sizeof(swapped));
     } else {
         Tokenizer().WriteShort(value);
     }
@@ -185,12 +185,12 @@ void fiSerialize::UnsignedShort(uint16_t& value) {
 void fiSerialize::Char(int8_t& value) {
     if (IsLoading()) {
         if (IsBinary()) {
-            fiStreamBuf_Read(m_stream, &value, 1);
+            fiStream_Read(m_stream, &value, 1);
         } else {
             value = (int8_t)Tokenizer().GetByte();
         }
     } else if (IsBinary()) {
-        fiStreamBuf_Write(m_stream, &value, 1);
+        fiStream_Write(m_stream, &value, 1);
     } else {
         Tokenizer().WriteByte(value);
     }
@@ -200,12 +200,12 @@ void fiSerialize::Char(int8_t& value) {
 void fiSerialize::UnsignedChar(uint8_t& value) {
     if (IsLoading()) {
         if (IsBinary()) {
-            fiStreamBuf_Read(m_stream, &value, 1);
+            fiStream_Read(m_stream, &value, 1);
         } else {
             value = (uint8_t)Tokenizer().GetByte();
         }
     } else if (IsBinary()) {
-        fiStreamBuf_Write(m_stream, &value, 1);
+        fiStream_Write(m_stream, &value, 1);
     } else {
         Tokenizer().WriteByte(value);
     }
@@ -216,13 +216,13 @@ void fiSerialize::Bool(bool& value) {
     if (IsLoading()) {
         if (IsBinary()) {
             char byte;
-            value = fiStreamBuf_Read(m_stream, &byte, 1) == 1 && byte == 1;
+            value = fiStream_Read(m_stream, &byte, 1) == 1 && byte == 1;
         } else {
             value = Tokenizer().GetByte() == 1;
         }
     } else if (IsBinary()) {
         const char byte = value ? 1 : 0;
-        fiStreamBuf_Write(m_stream, &byte, 1);
+        fiStream_Write(m_stream, &byte, 1);
     } else {
         Tokenizer().WriteByte(value ? 1 : 0);
     }
@@ -237,8 +237,8 @@ void fiSerialize::Bool(bool& value) {
 void fiSerialize::WriteText(const char* text) {
     if (IsBinary()) {
         const int32_t size = (int32_t)std::strlen(text) + 1;
-        fiStreamBuf_WriteInts(m_stream, &size, 1);
-        fiStreamBuf_Write(m_stream, text, size);
+        fiStream_WriteInts(m_stream, &size, 1);
+        fiStream_Write(m_stream, text, size);
         return;
     }
 
@@ -264,15 +264,15 @@ void fiSerialize::ReadText(char* text, int size) {
     }
 
     int32_t storedSize;
-    fiStreamBuf_ReadInts(m_stream, &storedSize, 1);
+    fiStream_ReadInts(m_stream, &storedSize, 1);
     if (size >= storedSize) {
         size = storedSize;
     }
-    fiStreamBuf_Read(m_stream, text, size);
+    fiStream_Read(m_stream, text, size);
     text[size - 1] = '\0';
     for (int i = size; i < storedSize; i++) {
         char dropped;
-        fiStreamBuf_Read(m_stream, &dropped, 1);
+        fiStream_Read(m_stream, &dropped, 1);
     }
 }
 

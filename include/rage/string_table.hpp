@@ -26,7 +26,7 @@ struct txtStringData {
     /** Frees the text and gives the font back. Expanded inline in the original. */
     ~txtStringData();
     /** Reads an entry of a file. False if the entry is not used; it has no text then. @ 0x824089F0 */
-    bool Load(fiStreamBuf* stream);
+    bool Load(fiStream* stream);
 };
 
 /** The entries of the table by hash, 0xC bytes. */

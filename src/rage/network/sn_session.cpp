@@ -53,7 +53,7 @@ snSession::snSession() { m_messageHandler.Bind<snSession, &snSession::HandleMess
 snSession::~snSession() { Shutdown(); }
 
 /** snSession::Init @ 0x823E6800 | size: 0x168 */
-void snSession::Init(rageAllocator* allocator, snSessionManager* manager) {
+void snSession::Init(sysMemAllocator* allocator, snSessionManager* manager) {
     constexpr int kMaxMembers = 32, kMaxPeers = 32;
     rage_DebugLog("Initializing session");
     m_root.InitRoot(this, &m_root);

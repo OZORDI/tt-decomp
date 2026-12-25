@@ -37,7 +37,7 @@ template <class T> void ConstructInResource(T* pObject, const ResourceMap& map) 
  * automatically.
  *
  * Copies: grcVertexBuffer 0x820EECA8, grcIndexBuffer 0x820EEDD8, grmGeometryBuffers 0x820EEB18, grmShaderGroup
- * 0x8225CD18, AnimSkeletonData 0x8225CE48, grmEdgeModel 0x8225CF78, rmcLod 0x8225DB10, grmModel 0x8225DC40,
+ * 0x8225CD18, crSkeletonData 0x8225CE48, grmEdgeModel 0x8225CF78, rmcLod 0x8225DB10, grmModel 0x8225DC40,
  * grbBlendShape 0x8225D0B8, grbMorphable 0x8241F7D8, grbTarget 0x8241F448, grcFvf 0x82157DF0.
  */
 template <class T> class ResourceOwner {

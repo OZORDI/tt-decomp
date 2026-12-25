@@ -12,14 +12,23 @@
 #include "graphics/fxl_effect.hpp"
 #include "rage/at_array.hpp"
 
+namespace rage {
 class grcRenderTarget;
 class grmModel;
 class grmShader;
 class grmShaderGroup;
+}
+using rage::grcRenderTarget;
+using rage::grmModel;
+using rage::grmShader;
+using rage::grmShaderGroup;
 struct pongDrawBucketManager;
 class pongGammaControl;
 class pongShadowMap;
+namespace rage {
 class rmcDrawable;
+}
+using rage::rmcDrawable;
 
 struct pongGraphicsManager {
     /** Creates everything that draws the match. The shadow map and the light shafts must exist. @ 0x8213E520 */

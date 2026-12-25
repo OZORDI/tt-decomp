@@ -27,7 +27,7 @@ const mfMatrix kIdentity = {{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0}};
 bool s_printsPlayback = false;  // @ 0x826064E3
 bool s_onlyMovesRoot = false;   // @ 0x82606560  takes every bone but the root out of the pose
 
-void SetToIdentity(AnimFrame* frame) {
+void SetToIdentity(crAnimFrame* frame) {
     for (int i = 0; i < frame->m_dofs.m_count; ++i) {
         frame->m_dofs[i]->SetToIdentity();
     }
@@ -132,8 +132,8 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
     rage_DebugLog("time: %f ", g_timeManager.m_time);
     rage_DebugLog("u %f ", m_u);
 
-    AnimSkeletonData* bones = (*m_clips)[0]->m_hierarchy->m_skeleton->m_data;
-    const AnimBone* hips = static_cast<const AnimBone*>(AnimSkeletonData_FindBone(bones, "Hips", 0, 0));
+    crSkeletonData* bones = (*m_clips)[0]->m_hierarchy->m_skeleton->m_data;
+    const crBoneData* hips = static_cast<const crBoneData*>(AnimSkeletonData_FindBone(bones, "Hips", 0, 0));
     AnimSkeleton skeleton;
     AnimSkeleton_Construct(&skeleton, bones->m_boneCount, 1);
     AnimSkeleton_Init(&skeleton, bones, nullptr);
@@ -182,7 +182,7 @@ void mfRegisteredPlayback::SampleClips(const std::vector<float>& weights, const 
 void mfRegisteredPlayback::UpdateEvents() {
     const int count = (*m_clips)[0]->GetBoneCount();
     for (uint16_t id = 0; id < count; ++id) {
-        AnimDof* dof = AnimFrame_FindDof(m_frame, kEventDof, id);
+        crAnimDof* dof = AnimFrame_FindDof(m_frame, kEventDof, id);
         if (dof == nullptr) {
             continue;
         }
@@ -233,7 +233,7 @@ void mfRegisteredPlayback::SetPosition(const float* mover, const std::vector<flo
 
 /** mfRegisteredPlayback::BlendPoses @ 0x8222C3F0 | size: 0x428 (memory of blendFrames: 0x821CF178) */
 void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
-    std::vector<AnimFrame*> frames(m_clips->size(), nullptr);
+    std::vector<crAnimFrame*> frames(m_clips->size(), nullptr);
     for (size_t i = 0; i < m_clips->size(); ++i) {
         frames[i] = &(*m_clips)[i]->m_frame;
     }
@@ -247,7 +247,7 @@ void mfRegisteredPlayback::BlendPoses(const std::vector<float>& weights) {
     for (int i = 0; i < blendWeights.GetCount(); ++i) {
         blendWeights[i] = weights[i];
     }
-    atArray<AnimFrame*> blendFrames((uint16_t)m_clips->size());
+    atArray<crAnimFrame*> blendFrames((uint16_t)m_clips->size());
     blendFrames.Resize((uint16_t)m_clips->size());
     for (size_t i = 0; i < m_clips->size(); ++i) {
         blendFrames[i] = &(*m_clips)[i]->m_frame;

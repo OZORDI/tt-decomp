@@ -209,7 +209,7 @@ extern gdReplayMgr* g_pReplayMgr;         // @ 0x8271A2EC
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern void*    g_pTableDims;             // @ 0x8271A304  pongTableDims*
 extern void*    g_pCamShotMgr;            // @ 0x8271A318
-extern ControllerRecords* g_pInputDataMgr;    // @ 0x8271A31C
+extern gdInputDataMgr* g_pInputDataMgr;    // @ 0x8271A31C
 extern void*    g_pActiveCamera;          // @ 0x8271A32C
 extern int32_t  g_currentInputSlot;       // @ 0x82606578
 extern vec3     g_gridCellOffset;         // @ 0x82606720  added by pongGridCell::UpdateTarget
@@ -251,7 +251,7 @@ inline pongShot* ShotHeader(int32_t slot) {
 inline int32_t PlayerRecordIndex(int32_t slot) {
     return g_pInputDataMgr->m_playerControllers[slot];
 }
-inline ControllerRecord* PlayerRecord(int32_t recordIndex) {
+inline gdInputData* PlayerRecord(int32_t recordIndex) {
     return &g_pInputDataMgr->m_records[recordIndex];
 }
 
@@ -388,7 +388,7 @@ float pongPlayer_GetAimStrength(pongPlayer* player);                      // @ 0
 
 // pong_player_input.cpp
 int  pongPlayer_GetSpinStickDirection(pongPlayer* player);                // @ 0x821921D0
-float ControllerRecord_GetStickValue(const ControllerRecord* record, int button);  // @ 0x821E0508 (was pongPlayer_0508_g)
+float ControllerRecord_GetStickValue(const gdInputData* record, int button);  // @ 0x821E0508 (was pongPlayer_0508_g)
 bool  pongPlayer_IsInAIBattle(const pongPlayer* player);                  // @ 0x82195B60
 void  pongPlayer_SetSide(pongPlayer* player, uint8_t flip);               // @ 0x82193628 (was pongPlayer_3628_g)
 void  pongPlayer_GetStickVector(float* outVec, pongPlayer* player);       // @ 0x821906A0 (was pongPlayer_06A0_g)

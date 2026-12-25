@@ -18,8 +18,8 @@
 #include <float.h>
 #include <string.h>
 
-struct AnimSkeletonData;
-int   AnimSkeletonData_Release(AnimSkeletonData* data);                 // @ 0x82126A90
+struct crSkeletonData;
+int   AnimSkeletonData_Release(crSkeletonData* data);                 // @ 0x82126A90
 void  evtPlayer_Stop(rage::evtPlayerLayout* player, float time);  // @ 0x82221110
 
 namespace rage {
@@ -304,7 +304,7 @@ void fragCacheEntry::Release() {
         }
     }
     if (m_state.m_pSkeleton != 0) {
-        AnimSkeletonData_Release(static_cast<AnimSkeletonData*>(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4)));
+        AnimSkeletonData_Release(static_cast<crSkeletonData*>(PointerAt(phGuestPtr(m_state.m_pSkeleton), 4)));
     }
     for (int i = 0; i < phGuestPtr<const phBoundComposite>(m_pBound)->m_childCount; i++) {
         ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
@@ -476,7 +476,7 @@ float fragCacheEntry::RemoveParts(const uint32_t* childBits, const uint32_t* gro
         if (m_state.IsMissing(i)) {
             ReleaseBound(&phGuestPtr<uint32_t>(phGuestPtr<phBoundComposite>(m_pBound)->m_pChildren)[i]);
         } else {
-            const fragTypeChildLayout* child = GetChild(type, i);
+            const fragTypeChild* child = GetChild(type, i);
             mass += m_state.IsDamaged(i) ? child->m_damagedMass : child->m_pristineMass;
         }
     }
@@ -498,7 +498,7 @@ float fragState::GetMass(const void* /*unusedObject*/, const void* type, const f
     float mass = 0.0f;
     for (int i = 0; i < layout->m_childCount; i++) {
         if (!state->IsMissing(i)) {
-            const fragTypeChildLayout* child = GetChild(layout, i);
+            const fragTypeChild* child = GetChild(layout, i);
             mass += state->IsDamaged(i) ? child->m_damagedMass : child->m_pristineMass;
         }
     }

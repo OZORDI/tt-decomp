@@ -225,7 +225,7 @@ grmEdgeModel::~grmEdgeModel() {
 }
 
 /** grmEdgeModel::Load @ 0x823764A0 | size: 0x176C (growing the arrays: 0x82377C10, 0x82377D88, 0x82377EE8, 0x82378040) */
-void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
+void grmEdgeModel::Load(rage::fiBaseTokenizer& tokenizer) {
     static constexpr int kGrowBy = 16;
     const int vertexCount = tokenizer.MatchIntField("verts:");
     const int triangleCount = tokenizer.MatchIntField("tris:");
@@ -278,13 +278,13 @@ void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
 }
 
 /** grmEdgeModel::Create @ 0x82375F40 | size: 0x1F0 */
-grmEdgeModel* grmEdgeModel::Create(fiStreamBuf* pStream, const char* pName) {
+grmEdgeModel* grmEdgeModel::Create(fiStream* pStream, const char* pName) {
     static constexpr int kVersionLength = 12;    // the version is the tenth character
     if (pStream == nullptr) {
         return nullptr;
     }
     char version[kVersionLength];
-    fiStreamBuf_Read(pStream, version, kVersionLength);
+    fiStream_Read(pStream, version, kVersionLength);
     grmEdgeModel* pModel;
     if (version[9] == '1') {
         pModel = new grmEdgeModel;

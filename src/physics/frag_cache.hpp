@@ -174,9 +174,9 @@ struct fragState {
 };
 static_assert(sizeof(fragState) == 0x3C, "fragState");
 
-/** AnimBone (rage/animation/anim_frame.hpp) with 32-bit pointers; the part that is used here. */
+/** crBoneData (rage/animation/anim_frame.hpp) with 32-bit pointers; the part that is used here. */
 struct fragBoneLayout {
-    /** See AnimBone. A bone does not turn about an axis with a limit if both limits are the same. */
+    /** See crBoneData. A bone does not turn about an axis with a limit if both limits are the same. */
     enum Flags : uint32_t {
         kTurnsAboutX = 1 << 1,
         kTurnsAboutY = 1 << 2,
@@ -202,7 +202,7 @@ struct fragSkeletonLayout {
     static constexpr uint32_t kLocalBoneSize = 0x50;
 
     uint32_t m_reservedAtStart;           // +0x00  purpose unknown
-    uint32_t m_pData;           // +0x04  AnimSkeletonData
+    uint32_t m_pData;           // +0x04  crSkeletonData
     uint32_t m_pRootTransform;  // +0x08  phMat44
     uint32_t m_pLocalBones;     // +0x0C  each starts with its matrix
     uint32_t m_skippedBeforeBoneMatrices;           // +0x10  not described here

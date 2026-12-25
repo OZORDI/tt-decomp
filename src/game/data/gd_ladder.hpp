@@ -22,7 +22,7 @@ struct gdRivalryData : public xmlDataNode {
     ~gdRivalryData() override;                      // [0]  @ 0x821D0168, shared code
     void PostLoadProperties() override;             // [2]  @ 0x821F07A8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0650
-    void RegisterFields() override;                 // [21] @ 0x821F0738
+    void AddValues() override;                 // [21] @ 0x821F0738
     const char* GetTypeName() const override;       // [22] @ 0x821F0698
 };
 
@@ -33,7 +33,7 @@ struct gdRivalry : public xmlDataNode {
     ~gdRivalry() override { m_rivals.Clear(); }  // [0]  @ 0x82115088; body @ 0x821F0968
     void PostLoadChildren() override;               // [3]  @ 0x821F09D0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0888
-    void RegisterFields() override {}               // [21] empty
+    void AddValues() override {}               // [21] empty
     const char* GetTypeName() const override;       // [22] @ 0x821F08D0
 };
 
@@ -45,7 +45,7 @@ struct gdTierMember : public xmlDataNode {
     ~gdTierMember() override;                       // [0]  @ 0x821D05D8, shared code
     void PostLoadProperties() override;             // [2]  @ 0x821F0C88
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0B88
-    void RegisterFields() override;                 // [21] @ 0x821F0C68
+    void AddValues() override;                 // [21] @ 0x821F0C68
     const char* GetTypeName() const override;       // [22] @ 0x821F0BD0
 };
 
@@ -58,7 +58,7 @@ struct gdTier : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x821F0EA0
     void PostLoadChildren() override;               // [3]  @ 0x821F0F10
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F0D28
-    void RegisterFields() override;                 // [21] @ 0x821F0E80
+    void AddValues() override;                 // [21] @ 0x821F0E80
     const char* GetTypeName() const override;       // [22] @ 0x821F0D70
 };
 
@@ -70,7 +70,7 @@ struct gdLadderCommonData : public xmlDataNode {
     ~gdLadderCommonData() override { m_tiers.Clear(); }  // [0]  @ 0x821F1118; body @ 0x821F1168
     void PostLoadChildren() override;               // [3]  @ 0x821F11D0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1030
-    void RegisterFields() override {}               // [21] empty
+    void AddValues() override {}               // [21] empty
     const char* GetTypeName() const override;       // [22] @ 0x821F1078
 };
 
@@ -106,7 +106,7 @@ struct gdLadderMatch : public xmlDataNode {
     ~gdLadderMatch() override;                      // [0]  @ 0x821F14A0 (body 0x82115028)
     void PostLoadProperties() override;             // [2]  @ 0x821F15F0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1390
-    void RegisterFields() override;                 // [21] @ 0x821F14F0
+    void AddValues() override;                 // [21] @ 0x821F14F0
     const char* GetTypeName() const override;       // [22] @ 0x821F13D8
 
 private:
@@ -123,7 +123,7 @@ struct gdDifficultyLadder : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x821F1D30
     void PostLoadChildren() override;               // [3]  @ 0x821F1D80
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1B70
-    void RegisterFields() override;                 // [21] @ 0x821F1D10
+    void AddValues() override;                 // [21] @ 0x821F1D10
     const char* GetTypeName() const override;       // [22] @ 0x821F1BB8
 };
 
@@ -136,6 +136,6 @@ struct gdLadder : public xmlDataNode {
     ~gdLadder() override { m_ladders.Clear(); }  // [0]  @ 0x82115128; body @ 0x821F1F80
     void PostLoadChildren() override;               // [3]  @ 0x821F1FE8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821F1EA0
-    void RegisterFields() override {}               // [21] empty
+    void AddValues() override {}               // [21] empty
     const char* GetTypeName() const override;       // [22] @ 0x821F1EE8
 };

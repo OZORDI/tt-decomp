@@ -22,19 +22,19 @@ void Negate(float* quaternion) {
  * between two values. A raw channel is the last resort; curves are never
  * tried.
  */
-AnimChannel* AnimTrack::CreateFloatChannel(const float* values, int count, int skip, float tolerance) const {
-    AnimChannel* channel = new AnimChannelStaticFloat;
+crAnimChannel* AnimTrack::CreateFloatChannel(const float* values, int count, int skip, float tolerance) const {
+    crAnimChannel* channel = new crAnimChannelStaticFloat;
     if (channel->SetFloats(values, count, skip, tolerance)) {
         return channel;
     }
     delete channel;
 
-    AnimChannel* quantized = new AnimChannelQuantizeFloat;
+    crAnimChannel* quantized = new crAnimChannelQuantizeFloat;
     if (!quantized->SetFloats(values, count, skip, tolerance)) {
         delete quantized;
         quantized = nullptr;
     }
-    channel = new AnimChannelRawFloat;
+    channel = new crAnimChannelRawFloat;
     channel->SetFloats(values, count, skip, tolerance);
     if (quantized != nullptr) {
         if (quantized->GetSize() < channel->GetSize()) {
@@ -47,14 +47,14 @@ AnimChannel* AnimTrack::CreateFloatChannel(const float* values, int count, int s
     return channel;
 }
 
-void ConstructInResource(AnimChannel* channel, const rage::ResourceMap& map) {
+void rage::ConstructInResource(crAnimChannel* channel, const rage::ResourceMap& map) {
     channel->RestoreInPlace(map);
 }
 
 AnimTrack::AnimTrack(const AnimTrack& other) : m_type(other.m_type), m_format(other.m_format), m_id(other.m_id) {
     m_channels.Create(other.m_channels.GetCount());
     for (int i = 0; i < other.m_channels.GetCount(); ++i) {
-        AnimChannel* channel = other.m_channels[i]->Clone();
+        crAnimChannel* channel = other.m_channels[i]->Clone();
         m_channels.Append(16) = channel;
     }
 }
@@ -62,9 +62,9 @@ AnimTrack::AnimTrack(const AnimTrack& other) : m_type(other.m_type), m_format(ot
 AnimTrack::AnimTrack(const rage::ResourceMap& map)
     : m_type(m_type), m_format(m_format), m_id(m_id), m_channels(map) {
     for (int i = 0; i < m_channels.GetCount(); ++i) {
-        AnimChannel* channel = m_channels[i];
+        crAnimChannel* channel = m_channels[i];
         rage::Relocate(channel, map);
-        AnimChannel::Restore(channel, map);
+        crAnimChannel::Restore(channel, map);
         m_channels[i] = channel;
     }
 }
@@ -92,7 +92,7 @@ void AnimTrack::SetFloats(uint8_t type, uint16_t id, const atArray<float>& value
     m_type = type;
     m_id = id;
     m_format = kOneChannel | kAnimDofFloat;
-    AnimChannel* channel = CreateFloatChannel(values.begin(), values.GetCount(), 0, tolerance);
+    crAnimChannel* channel = CreateFloatChannel(values.begin(), values.GetCount(), 0, tolerance);
     m_channels.Append(1) = channel;
 }
 
@@ -105,7 +105,7 @@ void AnimTrack::SetVectors(uint8_t type, uint16_t id, const atArray<AnimChannelL
     m_format = kChannelPerLane | kAnimDofVector;
     m_channels.Create(3);
     for (int lane = 0; lane < 3; ++lane) {
-        AnimChannel* channel =
+        crAnimChannel* channel =
             CreateFloatChannel(&values[0].m_lanes[lane], values.GetCount(), 3, tolerance);
         m_channels.Append(16) = channel;
     }
@@ -122,7 +122,7 @@ void AnimTrack::SetQuaternions(uint8_t type, uint16_t id, atArray<AnimChannelLan
     m_type = type;
     m_id = id;
     m_format = kOneChannel | kAnimDofQuaternion;
-    AnimChannel* constant = new AnimChannelStaticQuaternion;
+    crAnimChannel* constant = new crAnimChannelStaticQuaternion;
     if (constant->SetQuaternions(values[0].m_lanes, values.GetCount(), tolerance)) {
         m_channels.Append(1) = constant;
         return;
@@ -149,7 +149,7 @@ void AnimTrack::SetQuaternions(uint8_t type, uint16_t id, atArray<AnimChannelLan
     m_format |= hasNegativeW ? kChannelPerLane : kChannelsWithoutW;
     m_channels.Create(channelCount);
     for (int lane = 0; lane < channelCount; ++lane) {
-        AnimChannel* channel =
+        crAnimChannel* channel =
             CreateFloatChannel(&values[0].m_lanes[lane], values.GetCount(), 3, tolerance);
         m_channels.Append(16) = channel;
     }
@@ -166,7 +166,7 @@ void AnimTrack::Serialize(AnimArchive& archive) {
         m_channels.Create(count);
     }
     for (int i = 0; i < count; ++i) {
-        AnimChannel* channel = nullptr;
+        crAnimChannel* channel = nullptr;
         uint8_t channelType;
         if (archive.IsStoring()) {
             channel = m_channels[i];
@@ -174,7 +174,7 @@ void AnimTrack::Serialize(AnimArchive& archive) {
         }
         archive.Byte(channelType);
         if (archive.IsLoading()) {
-            channel = AnimChannel::Create(channelType);
+            channel = crAnimChannel::Create(channelType);
             m_channels.Append() = channel;
         }
         channel->Serialize(archive);

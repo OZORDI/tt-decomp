@@ -39,15 +39,15 @@ bool IsSpace(int c) {
  * question mark. The character after the letters of an entity is dropped
  * whether or not it is a semicolon.
  */
-int ReadChar(fiStreamBuf* stream) {
+int ReadChar(fiStream* stream) {
     unsigned char c;
-    if (fiStreamBuf_Read(stream, &c, 1) != 1) {
+    if (fiStream_Read(stream, &c, 1) != 1) {
         return kEndOfFile;
     }
     if (c == '&') {
         char entity[8];
         int length = 0;
-        while (fiStreamBuf_Read(stream, &c, 1) == 1 && c >= 'a' && c <= 'z') {
+        while (fiStream_Read(stream, &c, 1) == 1 && c >= 'a' && c <= 'z') {
             if (length < 7) {
                 entity[length++] = static_cast<char>(c);
             }
@@ -82,7 +82,7 @@ void AppendChar(atString* string, int c) {
 }
 
 /** Skips to the next '>' or the end of the file. */
-void SkipTag(fiStreamBuf* stream) {
+void SkipTag(fiStream* stream) {
     int c;
     do {
         c = ReadChar(stream);
@@ -98,7 +98,7 @@ void ReportExpected(const char* format) {
  * Expanded inline in the original. Returns the character that ended the list:
  * '/', '>' or kEndOfFile.
  */
-int ReadAttributes(fiStreamBuf* stream, xmlNode* node, int c) {
+int ReadAttributes(fiStream* stream, xmlNode* node, int c) {
     for (;;) {
         while (IsSpace(c)) {
             c = ReadChar(stream);
@@ -142,7 +142,7 @@ int ReadAttributes(fiStreamBuf* stream, xmlNode* node, int c) {
  * parent's children: at a closing tag, whose name is not checked, after text,
  * or at the end of the file.
  */
-xmlNode* ReadNode(fiStreamBuf* stream, XmlNodeType::CreateFn create, XmlTree* tree, xmlNode* parent) {
+xmlNode* ReadNode(fiStream* stream, XmlNodeType::CreateFn create, XmlTree* tree, xmlNode* parent) {
     int c = ' ';
     for (;;) {
         while (IsSpace(c)) {
@@ -232,7 +232,7 @@ xmlNode* CreateNodeOfTree(xmlNode* parent, XmlTree* tree, const char* name) {
  */
 xmlNode* LoadFile(const char* name, XmlNodeType::CreateFn create, XmlTree* tree, int unused, bool isReadOnly) {
     (void)create;
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, "xml", unused, isReadOnly);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, "xml", unused, isReadOnly);
     if (stream == nullptr) {
         return nullptr;
     }
@@ -251,7 +251,7 @@ xmlNode* LoadFile(const char* name, XmlNodeType::CreateFn create, XmlTree* tree,
     }
     s_pNameBuffer = nullptr;
     s_pValueBuffer = nullptr;
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return root;
 }
 
