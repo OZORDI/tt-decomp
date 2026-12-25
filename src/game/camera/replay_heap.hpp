@@ -6,41 +6,29 @@
 
 #include <cstdint>
 
-#if defined(__powerpc__)
+#include "platform/host_heap.h"
+#include "platform/host_thread.h"
+#include "rage/rage_allocator.h"
+
 struct sysMemSimpleAllocator;
-extern sysMemSimpleAllocator g_replayHeap;   // @ 0x826198C0
-#endif
+extern sysMemSimpleAllocator g_replayHeap;   // @ 0x826198C0  not used where the heap is unlimited
 
-/**
- * While in scope, the thread allocates from the heap of the replay manager. The original replaces the current
- * allocator at +0x04 of the thread-local storage. The host build has one heap, so it has nothing to replace.
- */
+/** While in scope, the thread allocates from the heap of the replay manager. */
 class ReplayHeapScope {
-#if defined(__powerpc__)
-    static void*& GetCurrent() {
-        char** tls;
-        __asm__("mr %0,13" : "=r"(tls));
-        return *reinterpret_cast<void**>(*tls + 4);
-    }
-
-    void* const m_pPrevious;
+    const uint32_t m_previous;
 
 public:
-    ReplayHeapScope() : m_pPrevious(GetCurrent()) { GetCurrent() = &g_replayHeap; }
-    ~ReplayHeapScope() { GetCurrent() = m_pPrevious; }
-
-    /** Free bytes, from virtual slot 5 of the allocator. */
-    uint32_t GetMemoryAvailable() const {
-        typedef uint32_t (*Query)(void* pAllocator);
-        void* const pAllocator = GetCurrent();
-        return (*static_cast<Query**>(pAllocator))[5](pAllocator);
+    ReplayHeapScope() : m_previous(rage_GetThreadBlock()[kThreadCurrentHeap]) {
+        if constexpr (!HOST_HEAP_IS_UNLIMITED) {
+            rage_GetThreadBlock()[kThreadCurrentHeap] = HostAddress(&g_replayHeap);
+        }
     }
-#else
-public:
-    ReplayHeapScope() {}
-    ~ReplayHeapScope() {}
-
-    uint32_t GetMemoryAvailable() const { return 0; }
-#endif
+    ~ReplayHeapScope() { rage_GetThreadBlock()[kThreadCurrentHeap] = m_previous; }
     ReplayHeapScope(const ReplayHeapScope&) = delete;
+
+    /** Free bytes. */
+    uint32_t GetMemoryAvailable() const {
+        rageAllocator* const allocator = rage_GetThreadAllocator();
+        return allocator->vtable->GetMemoryAvailable(allocator);
+    }
 };

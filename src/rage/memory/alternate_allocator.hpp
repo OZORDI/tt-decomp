@@ -7,20 +7,18 @@
 
 #include <cstdint>
 
-/** The start of the thread-local storage: which allocator the thread uses. The host build has one heap. */
-class ThreadAllocators {
-#if defined(__powerpc__)
-    void*    m_pDefault;    // +0x00  named by its use: what the thread was given (sys_thread.cpp)
-    void*    m_pCurrent;    // +0x04
-    void*    m_pAlternate;  // +0x08
-    int32_t  m_nesting;     // +0x0C
-    void*    m_pSaved;      // +0x10
+#include "platform/host_thread.h"
+#include "rage/rage_allocator.h"
 
-    static ThreadAllocators* Get() {
-        ThreadAllocators** tls;
-        __asm__("mr %0,13" : "=r"(tls));
-        return *tls;
-    }
+/** The start of the thread-local storage: which allocator the thread uses. */
+class ThreadAllocators {
+    uint32_t m_pDefault;    // +0x00  named by its use: what the thread was given (sys_thread.cpp)
+    uint32_t m_pCurrent;    // +0x04
+    uint32_t m_pAlternate;  // +0x08
+    int32_t  m_nesting;     // +0x0C
+    uint32_t m_pSaved;      // +0x10
+
+    static ThreadAllocators* Get() { return reinterpret_cast<ThreadAllocators*>(rage_GetThreadBlock()); }
 
 public:
     static void SelectAlternate() {
@@ -38,14 +36,9 @@ public:
             thread->m_nesting--;
         } else {
             thread->m_pCurrent = thread->m_pSaved;
-            thread->m_pSaved = nullptr;
+            thread->m_pSaved = 0;
         }
     }
-#else
-public:
-    static void SelectAlternate() {}
-    static void Restore() {}
-#endif
 };
 
 /**
@@ -75,18 +68,8 @@ public:
     ~UsualAllocatorScope() { ThreadAllocators::SelectAlternate(); }
 };
 
-/** True if the thread's current allocator builds a resource file (virtual slot 17 of the allocator). */
+/** True if the thread's current allocator builds a resource file. */
 inline bool IsBuildingResource() {
-#if defined(__powerpc__)
-    struct Allocator {
-        typedef bool (*Query)(Allocator*);
-        Query* m_pVtable;
-    };
-    char** tls;
-    __asm__("mr %0,13" : "=r"(tls));
-    Allocator* const pAllocator = *reinterpret_cast<Allocator**>(*tls + 4);
-    return pAllocator->m_pVtable[17](pAllocator);
-#else
-    return false;
-#endif
+    rageAllocator* const allocator = rage_GetThreadAllocator();
+    return allocator->vtable->IsBuildingResource(allocator);
 }

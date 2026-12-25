@@ -11,6 +11,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "platform/host_thread.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -44,16 +46,10 @@ struct rageAllocator {
     const rageAllocatorVtable* vtable;  /* +0x00 */
 };
 
-/** The calling thread's allocator; null in the host build, for callers that report on the state of the heap. */
+/** The calling thread's allocator. */
 static inline rageAllocator* rage_GetThreadAllocator(void)
 {
-#if defined(__powerpc__)
-    rageAllocator** const* threadData;
-    __asm__("mr %0,13" : "=r"(threadData));
-    return (*threadData)[1];
-#else
-    return NULL;
-#endif
+    return (rageAllocator*)HostPointer(rage_GetThreadBlock()[kThreadCurrentHeap]);
 }
 
 /** Operator delete. @ 0x820C00C0 */

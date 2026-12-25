@@ -190,11 +190,8 @@ extern "C" void rage_free(void* memory) {
     if (memory == nullptr || rage_FreeResourceMemory(memory)) {
         return;
     }
-    if (rageAllocator* const allocator = rage_GetThreadAllocator()) {
-        allocator->vtable->Free(allocator, memory);
-    } else {
-        hostHeap_Free(memory);    // the host build has no allocator for each thread
-    }
+    rageAllocator* const allocator = rage_GetThreadAllocator();
+    allocator->vtable->Free(allocator, memory);
 }
 
 void operator delete(void* memory) noexcept {

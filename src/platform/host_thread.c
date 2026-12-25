@@ -10,6 +10,8 @@
 #include "platform/host_thread.h"
 #include "rage/rage_allocator.h"
 
+#include <stdatomic.h>
+
 static void* Allocate(rageAllocator* self, uint32_t size, uint32_t alignment)
 {
     (void)self;
@@ -28,6 +30,14 @@ static uint32_t GetSize(rageAllocator* self, const void* memory)
     return hostHeap_GetSize(memory);
 }
 
+/* The host's heap does not count by buckets. */
+static uint32_t GetMemoryUsed(rageAllocator* self, uint32_t bucket)
+{
+    (void)self;
+    (void)bucket;
+    return 0;
+}
+
 static uint32_t GetMemoryAvailable(rageAllocator* self)
 {
     (void)self;
@@ -40,12 +50,68 @@ static bool IsBuildingResource(rageAllocator* self)
     return false;
 }
 
-/* The other functions stay null: nothing calls them for the heap of a thread. */
+/* The host's heap has a lock of its own. It keeps no record of the allocations, so the options that report on them have
+ * no effect. */
+static void DoNothing(rageAllocator* self)
+{
+    (void)self;
+}
+
+static void Destroy(rageAllocator* self, uint32_t flags)
+{
+    (void)self;
+    (void)flags;
+}
+
+static void SetBreakAllocId(rageAllocator* self, uint32_t allocId)
+{
+    (void)self;
+    (void)allocId;
+}
+
+static void SetLocked(rageAllocator* self, bool locked)
+{
+    (void)self;
+    (void)locked;
+}
+
+static bool IsLocked(rageAllocator* self)
+{
+    (void)self;
+    return false;
+}
+
+static void EndLayer(rageAllocator* self, const char* name, const char* path)
+{
+    (void)self;
+    (void)name;
+    (void)path;
+}
+
+static void BeginLogging(rageAllocator* self, const char* path, bool withStack)
+{
+    (void)self;
+    (void)path;
+    (void)withStack;
+}
+
 static const rageAllocatorVtable s_hostHeapFunctions = {
+    .Destroy = Destroy,
     .Allocate = Allocate,
     .Free = Free,
     .GetSize = GetSize,
+    .GetMemoryUsed = GetMemoryUsed,
     .GetMemoryAvailable = GetMemoryAvailable,
+    .GetLargestAvailableBlock = GetMemoryAvailable,
+    .SetBreakAllocId = SetBreakAllocId,
+    .Lock = DoNothing,
+    .Unlock = DoNothing,
+    .SetLocked = SetLocked,
+    .IsLocked = IsLocked,
+    .BeginLayer = DoNothing,
+    .EndLayer = EndLayer,
+    .BeginLogging = BeginLogging,
+    .EndLogging = DoNothing,
     .IsBuildingResource = IsBuildingResource,
 };
 static rageAllocator s_hostHeap = { &s_hostHeapFunctions };
@@ -58,4 +124,14 @@ uint32_t* rage_GetThreadBlock(void)
         block[kThreadBaseHeap] = HostAddress(&s_hostHeap);
     }
     return block;
+}
+
+uint32_t rage_GetThreadNumber(void)
+{
+    static atomic_uint s_threadCount;
+    static _Thread_local uint32_t number;
+    if (number == 0) {
+        number = atomic_fetch_add(&s_threadCount, 1) + 1;
+    }
+    return number;
 }
