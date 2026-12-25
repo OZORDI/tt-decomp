@@ -119,7 +119,12 @@ void Announce(const char* pFormat) {
 
 /** A random value between two limits from the tuning. */
 float GetRandomInterval(const float (&limits)[2], float scale = 1.0f) {
-    const float minimum = limits[0] * scale;
+    float minimum;
+    {
+// The original rounds this product by itself, because it uses it twice.
+#pragma clang fp contract(off)
+        minimum = limits[0] * scale;
+    }
     return (limits[1] * scale - minimum) * static_cast<float>(NextRandom() & 0x7FFFFF) * 1.1920929e-07f + minimum;
 }
 
