@@ -190,7 +190,7 @@ struct gdBallPredictData {
     uint8_t       m_paddingAfterRest[3];  // +0x2601
     float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
     /** The kOutcome flags of the shot and when they are decided, see ballPredict_FindOutcome. */
-    pongnet_misc::TimedBitSet m_outcome;  // +0x2608
+    TimedBitSet m_outcome;  // +0x2608
     uint8_t       m_paddingBeforeHit[0xC];  // +0x2614
     uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
     pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
@@ -315,7 +315,7 @@ void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t unused);  // @ 0x
 void ballPredict_FindOutcome(int32_t unused);                            // @ 0x82289A08 (was BallPath_FindOutcome)
 void ballPredict_FindFault(int32_t unused);                              // @ 0x82289B10 (was BallPath_FindFault)
 void ballPredict_FindSecondBounce(int32_t unused);                       // @ 0x82289E90 (was BallPath_FindSecondBounce)
-void ballPredict_FindShortBall(int32_t unused, pongnet_misc::TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8 (was BallPath_FindShortBall)
+void ballPredict_FindShortBall(int32_t unused, TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8 (was BallPath_FindShortBall)
 /** What comes next: 0 nothing, 1 and 2 a bounce on the positive or negative side, 3 a fall. @ 0x8228A688 */
 void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent);
 /** Drops the samples that are due and adds as many at the end. @ 0x82287930 */

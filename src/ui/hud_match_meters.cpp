@@ -11,7 +11,6 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
-#include "game/network/pong_network_helpers.hpp"
 #include "game/player/pong_player.hpp"
 #include "hud_match_internal.hpp"
 

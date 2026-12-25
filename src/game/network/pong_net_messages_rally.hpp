@@ -281,7 +281,7 @@ public:
     float    m_endPositionZ = 0.0f;         // +0x170
     int16_t  m_updateCount = -1;            // +0x174  of the hit data the plan is based on
     uint8_t  m_playerIndex = 0xFF;          // +0x176
-    pongnet_misc::TimedBitSet m_predictionBits;           // +0x178
+    TimedBitSet m_predictionBits;           // +0x178
     uint8_t  m_swingSlot = 0xFF;            // +0x184  of the blender, 0..4
     uint8_t  m_swingSelectResult = 0xFF;    // +0x185  +0xAC of the blender
     bool     m_hasPredictionBits = false;   // +0x186  set by SpectatorNetworkClient
