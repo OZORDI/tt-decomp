@@ -552,7 +552,7 @@ PH_CHECK_OFFSET32(phBoundGeomCullable, m_pTree, 0xB0);
 static_assert(sizeof(void*) != 4 || sizeof(phBoundGeomCullable) == 0xC0, "phBoundGeomCullable");
 
 /** rage::phBoundOctree [vtable @ 0x8205872C] */
-struct phBoundOctree : phBoundGeomCullable {
+struct alignas(16) phBoundOctree : phBoundGeomCullable {
     typedef phOctree Tree;
     /** Whether the search for cuts stops when a table is full. */
     static const bool kStopsWhenFull = true;

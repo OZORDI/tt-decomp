@@ -30,6 +30,7 @@ struct cameraViewport {
     };
 
     cameraViewport();                            // @ 0x82152BC0
+    cameraViewport(const cameraViewport& other);  // @ 0x82226AE8
     ~cameraViewport();                           // inlined in the original
 
     rage::cmMatrix34 m_world34;                  // +0x000  m_world without its last column

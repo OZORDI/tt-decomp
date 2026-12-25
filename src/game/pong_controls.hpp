@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/data/gd_input_seq.hpp"
+#include "rage/at_range_array.hpp"
 #include "rage/at_array.hpp"
 #include "rage/io_mapper.hpp"
 #include "rage/net_callback.hpp"
@@ -128,7 +129,7 @@ inline void ControllerRecord::SetBindings(int layout) {
 
 /** rage::atSingleton<gdInputDataMgr>, object at *0x8271A31C  [vtable @ 0x8203CE94], 0xCAC bytes */
 struct ControllerRecords {
-    virtual ~ControllerRecords() {}         // [0] @ 0x821E0A90 (deleting; the records: 0x821E0BA8)
+    virtual ~ControllerRecords() {}         // [0] @ 0x821E0A90 (deleting)
 
     /** Reads the controllers and looks for the sequences. @ 0x821E0B00 */
     void Update();
@@ -137,7 +138,7 @@ struct ControllerRecords {
         int32_t m_activeIndex;          // +0x04  controller the menus listen to
         int32_t m_playerControllers[2]; // +0x04  controller of each player of a match
     };
-    ControllerRecord m_records[4];  // +0x0C
+    atRangeArray<ControllerRecord, 4> m_records;    // +0x0C  destructor @ 0x821E0BA8
 };
 
 extern ControllerRecords* g_pInputDataMgr;      // @ 0x8271A31C
