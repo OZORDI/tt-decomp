@@ -17,13 +17,13 @@
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/math/dot_product.hpp"
 
 #include <cmath>
 #include <cstring>
 
 using namespace pongGuest;
 
-constexpr uint32_t kDatBaseVtable = 0x820276C4;
 
 extern "C" float g_cm_frameRate;              // @ 0x825CAEC4  60, 1 / g_cm_frameTime
 extern uint32_t g_frameNumber;            // @ 0x825CAEE0  compared as a frame number
@@ -157,7 +157,7 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
 
     const vec3& impulse = impact.m_impulse;
     const float impactSquared =
-        impulse.x * impulse.x + impulse.y * impulse.y + impulse.z * impulse.z;
+        rage::DotProduct3(impulse, impulse);
     const float contactZ = impact.m_contactPoint[0].z;
 
     switch (collision) {
@@ -359,19 +359,4 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
     PostGameMessage(msgBall::kBecomesPhysical, kEventSendNow, 0, nullptr);
-}
-
-// ── pongBallHit ───────────────────────────────────────────
-
-namespace rage {
-void ReleaseSingleton(void* object);               // @ 0x821A9420  rage::xmlNode destructor body
-}
-
-/** pongBallHit::DeletingDestructor @ 0x822824A8 | size: 0x60 */
-pongBallHit* pongBallHit::DeletingDestructor(int flags) {
-    rage::ReleaseSingleton(m_node);
-    m_pVtable = kDatBaseVtable;
-    if (flags & 1)
-        rage_free(this);
-    return this;
 }

@@ -23,7 +23,6 @@
 struct AnimInstanceRef;
 int ReleaseAnimInstance(AnimInstanceRef* object);  // drops a reference @ 0x820C36A8, in clip_player.cpp
 
-extern void* g_pCurrentTextureDictionary;  // @ 0x8271A378  here: the current texture dictionary
 extern int32_t g_loadedTristripCount;    // @ 0x825EB18C
 extern int32_t g_loadedVertexCount;      // @ 0x825EAB84
 

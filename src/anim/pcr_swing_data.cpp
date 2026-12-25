@@ -6,6 +6,7 @@
 #include "anim/pcr_swing.hpp"
 
 #include "anim_library.hpp"
+#include "game/creature/locomotion_controller.hpp"
 #include "game/data/gd_hit_tuning.hpp"
 #include "game/data/xml_enum_types.hpp"
 #include "game/match/gm_logic.hpp"
@@ -15,6 +16,9 @@
 #include "game/pong_lerp_queue.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/debug_log.h"
+#include "rage/math/cross_product.hpp"
+#include "rage/math/dot_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -69,7 +73,7 @@ void UseSingleClip(SwingPlan* plan, crAnimation* clip) {
 
 /** Appends the children of a type to an array. */
 template <typename Entry>
-void CollectChildren(const xmlDataNode* node, uint32_t typeId, atArray<Entry*>* entries) {
+void CollectChildren(const rage::xmlNodeStruct* node, uint32_t typeId, atArray<Entry*>* entries) {
     for (xmlNode* child = node->m_pFirstChild; child; child = child->m_pNextSibling) {
         if (child->IsType(typeId))
             entries->Append(16) = dynamic_cast<Entry*>(child);
@@ -201,10 +205,9 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
             WarnNoMover(clip);
             return result;
         }
-        float* out = &result.x;
-        for (int i = 0; i < 4; i++) {
-            out[i] = (motion.m_translation[i] - out[i]) * weight + out[i];
-        }
+        const float* const next = motion.m_translation;
+        const vec3 change = {next[0] - result.x, next[1] - result.y, next[2] - result.z, next[3] - result.w};
+        result = rage::AddScaled(result, change, weight);
     }
     return result;
 }
@@ -299,9 +302,9 @@ bool pcrJunkSwingData::IsType(uint32_t typeId) const {
 
 /** pcrJunkSwingData::AddValues @ 0x820EB7E0 | size: 0xA8 */
 void pcrJunkSwingData::AddValues() {
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_intFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
 }
 
@@ -487,11 +490,11 @@ void pcrSwingSet::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
     RegisterSerializedField(this, "ContactFrameTolPct", &m_contactFrameTolPct, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "BlendOutFrameDelta", &m_blendOutFrameDelta, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "BlendEndFrameDelta", &m_blendEndFrameDelta, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "BlendOutFrameDelta", &m_blendOutFrameDelta, &g_intFieldType, 0);
+    RegisterSerializedField(this, "BlendEndFrameDelta", &m_blendEndFrameDelta, &g_intFieldType, 0);
     RegisterSerializedField(this, "MaxStartToContactTime", &m_maxStartToContactTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FarMaxStartToContactTime", &m_farMaxStartToContactTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DevColor", &m_devColor, &g_vector4FieldType, 0);
@@ -550,7 +553,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
     const vec3& origin = m_creatureMatrix[3];
     alignas(16) const vec3 toBall = { ball->m_position.x - origin.x, 0.0f,
                                       ball->m_position.z - origin.z, 0.0f };
-    const float distanceSquared = toBall.x * toBall.x + toBall.y * toBall.y + toBall.z * toBall.z;
+    const float distanceSquared = rage::DotProduct3(toBall, toBall);
     if (distanceSquared < m_minDistanceSquared || distanceSquared > m_maxDistanceSquared)
         return false;
 
@@ -558,7 +561,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
     alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back.w };
     float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
                                      reinterpret_cast<const rage::cmVec4&>(forward));
-    if (toBall.z * forward.x - toBall.x * forward.z < 0.0f)
+    if (rage::CrossProduct(toBall, forward).y < 0.0f)
         angle = -angle;
     return !(angle < m_minAngle) && !(angle > m_maxAngle);
 }
@@ -590,7 +593,7 @@ void pcrSwingMissRangeSphere::Prepare(const vec3* creatureMatrix) {
 bool pcrSwingMissRangeSphere::Contains(const gdBallPredictSample* ball, float* outScore) const {
     const vec3 d = { m_worldCenter.x - ball->m_position.x, m_worldCenter.y - ball->m_position.y,
                      m_worldCenter.z - ball->m_position.z, 0.0f };
-    *outScore = d.x * d.x + d.y * d.y + d.z * d.z;
+    *outScore = rage::DotProduct3(d, d);
     return *outScore <= m_radiusSquared;
 }
 
@@ -614,10 +617,10 @@ void pcrSwingMissData::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "MinStartPosX", &m_minStartPosX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxStartPosX", &m_maxStartPosX, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxFramesBefore", &m_maxFramesBefore, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxFramesAfter", &m_maxFramesAfter, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxSamplesFromEnd", &m_maxSamplesFromEnd, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxFramesBefore", &m_maxFramesBefore, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxFramesAfter", &m_maxFramesAfter, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxSamplesFromEnd", &m_maxSamplesFromEnd, &g_intFieldType, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
     RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
 }
@@ -634,7 +637,7 @@ const char* pcrSwingMissData::GetTypeName() const {
  * a range near the contact frame and be among the last MaxSamplesFromEnd.
  */
 bool pcrSwingMissData::TryPlan(const vec3* creatureMatrix, SwingPlan* plan, int32_t playerIndex) {
-    bool allowed = pcrActivationCategory_IsActive(playerIndex, m_activationCategory);
+    bool allowed = pcrActivationCategory::IsActive(playerIndex, m_activationCategory);
     if (!g_pGameLogic->AllowsMissSwings())
         allowed = false;
     if (!allowed || IsStartBlocked(creatureMatrix))
@@ -741,8 +744,8 @@ bool pcrSwingAbortData::IsType(uint32_t typeId) const {
 void pcrSwingAbortData::AddValues() {
     RegisterSerializedField(this, "ApproxHitZone", &m_approxHitZone, &g_approxHitZoneFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "AnticipationFrameTolerance", &m_anticipationFrameTolerance, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "AnticipationFrameTolerance", &m_anticipationFrameTolerance, &g_intFieldType, 0);
 }
 
 /** pcrSwingAbortData::GetTypeName @ 0x820EB510 | size: 0xC */

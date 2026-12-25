@@ -95,8 +95,7 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     if ((velocity.x == 0.0f && velocity.z == 0.0f) || (position.x == 0.0f && position.z == 0.0f)) {
         return false;
     }
-    const float scale = rage::RefinedInverseRoot(cmDot3(velocity, velocity));
-    const cmVec4 direction = velocity * scale;
+    const cmVec4 direction = rage::RefinedNormalized(velocity);
 
     // The plane through the player, across the table and facing the net.
     const float* const pPlayer = pSlots->GetPlayerMatrix(side) + 12;

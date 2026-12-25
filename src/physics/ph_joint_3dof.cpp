@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "ph_physics.hpp"
+#include "rage/math/rounded_product.hpp"
 
 extern "C" float g_phRangeFactor;  // @ 0x825C5834  1.2
 
@@ -528,11 +529,11 @@ namespace {
  */
 float GetLimitCorrection(float speed, float past, float pastSoft, float timeStep, int flag, int* active) {
     const float kRebound = 0.0f;  // @ 0x8202D110  part of the speed that is given back
-    float change = speed * timeStep;
+    float change = rage::RoundedProduct(speed, timeStep);
     float stopped;
     if (speed > 0.0f) {
         stopped = 1.0f;
-        change = change * kRebound;
+        change = rage::RoundedProduct(change, kRebound);
         past -= change;
         pastSoft -= change;
     } else {
@@ -660,8 +661,8 @@ void phJoint3Dof::ApplyDrive() {
     phVec4 fromAngles = phSplat(0.0f);
     if (DrivesAngle()) {
         alignas(16) phVec4 error = m_targetAngles;
-        error.x -= m_swingAngle * swingY;
-        error.y -= m_swingAngle * swingX;
+        error.x -= rage::RoundedProduct(m_swingAngle, swingY);
+        error.y -= rage::RoundedProduct(m_swingAngle, swingX);
         error.z -= m_twistAngle;
         if (m_hasTwistLimit == 0) {
             if (error.z > kPi) {

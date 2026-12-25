@@ -25,7 +25,6 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
 
-extern MatchData* g_pMatchData;                // @ 0x825EAB2C
 extern void* g_pPlayerMgr;                      // @ 0x82606430
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -35,7 +34,7 @@ extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and h
 namespace {
 
 
-// xmlNodeStructHitZone
+// pongBallHitData::xmlNodeStructHitZone
 enum HitZone {
     HIT_ZONE_NONE = -1,         // the ball was missed
     HIT_ZONE_FH = 1,
@@ -52,7 +51,7 @@ enum HitZone {
     HIT_ZONE_BH_JIT = 16,
 };
 
-// xmlNodeStructSwingType
+// pongBallHitData::xmlNodeStructSwingType
 enum SwingType {
     SWING_SOFT = 3,
     SWING_SPECIAL = 6,

@@ -10,6 +10,7 @@
 
 #if TT_PLATFORM_APPLE
 
+#include "platform/apple/app_files.hpp"
 #include "platform/host_assets.h"
 
 #include <cerrno>
@@ -63,8 +64,7 @@ struct Piece {
 static_assert(sizeof(MapHeader) == 0x20 && sizeof(MapClass) == 0x10 && sizeof(Piece) == 0x18, "format of a map");
 
 std::string GetFolder() {
-    const char* const pChosen = std::getenv("TT_CONVERTED_PATH");
-    return pChosen != nullptr && pChosen[0] != '\0' ? pChosen : "converted/assets";
+    return appFiles_GetConvertedFolder();
 }
 
 /** Says once for each reason why the files cannot be used. */
@@ -211,7 +211,9 @@ hostAssetResult hostAsset_Open(const char* path, hostAsset** ppAsset) {
     if (length > 4 && strcasecmp(path + length - 4, ".bik") == 0) {
         return OpenMovie(path, ppAsset);
     }
-    if (length < 4 || strcasecmp(path + length - 4, ".rpf") != 0) {
+    constexpr char kSoundFolder[] = "assets/audio/";    // the banks stay as they are and are decoded while they play
+    if (length < 4 || strcasecmp(path + length - 4, ".rpf") != 0
+        || strncasecmp(path, kSoundFolder, sizeof(kSoundFolder) - 1) == 0) {
         return HOST_ASSET_ORIGINAL;
     }
     const std::string folder = GetFolder();

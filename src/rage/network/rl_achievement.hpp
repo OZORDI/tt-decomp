@@ -23,7 +23,7 @@ class rlAchievementReader {
 public:
     enum Status : int32_t { kIdle = 0, kPending = 1, kSucceeded = 2, kFailed = 3 };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlAchievementReader, NotifyCode, void>;
+    using Notifier = rlNotifier<rlAchievementReader, void>;
 
     rlAchievementReader() = default;                    // inlined in the original
     ~rlAchievementReader();                             // inlined in the original
@@ -68,7 +68,7 @@ class rlAchievementWriter {
 public:
     enum Status : int32_t { kIdle = 0, kPending = 1, kSucceeded = 2, kFailed = 3 };
     enum NotifyCode : int32_t { kStatusChanged = 0 };
-    using Notifier = rlNotifier<rlAchievementWriter, NotifyCode, void>;
+    using Notifier = rlNotifier<rlAchievementWriter, void>;
 
     rlAchievementWriter() = default;                    // inlined in the original
     ~rlAchievementWriter();                             // inlined in the original

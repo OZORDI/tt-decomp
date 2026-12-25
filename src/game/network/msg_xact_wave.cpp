@@ -154,7 +154,7 @@ Result WaveEntry::GetLoops(WaveBuffer* buffer) const {
     }
     const auto* source = &m_loopStart;
     for (uint32_t i = 0; i < count; ++i, source += 2) {
-        WaveBuffer::Loop& loop = buffer->m_loops[i];
+        WaveLoop& loop = buffer->m_loops[i];
         loop.m_start = source[0];
         loop.m_length = source[1] >> 4;
         loop.m_subframeEnd = (source[1] >> 2) & 3;

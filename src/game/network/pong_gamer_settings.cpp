@@ -6,8 +6,8 @@
 #include "pong_gamer_settings.hpp"
 
 const uint32_t g_gamerSettingIds[GamerSettings::kCount] = {     // @ 0x8202C030
-    GamerSettings::CONTROLLER_VIBRATION, GamerSettings::GAMERCARD_REGION, GamerSettings::GAMERCARD_CRED,
-    GamerSettings::GAMERCARD_REP,        GamerSettings::GAMER_DIFFICULTY,
+    GamerSettings::CONTROLLER_VIBRATION, GamerSettings::VOICE_MUTED, GamerSettings::VOICE_THRU_SPEAKERS,
+    GamerSettings::VOICE_VOLUME,         GamerSettings::GAMER_DIFFICULTY,
 };
 
 /** GamerSettings::Find @ 0x82369F90 | size: 0x78 */

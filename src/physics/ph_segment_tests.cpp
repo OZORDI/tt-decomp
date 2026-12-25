@@ -7,6 +7,7 @@
 
 #include <cmath>
 
+static const phVec4 kHalves = {0.5f, 0.5f, 0.5f, 0.0f};  // @ 0x825CB7D0
 static const float kTinySq = 1e-12f;                    // @ 0x82079C58
 static const float kTiny = 1e-6f;                       // @ 0x82079B10
 static const float kParallelLimit = 7.62939453e-06f;    // 2^-17
@@ -165,7 +166,7 @@ bool phSegments_Nearest(const phVec4* startA, const phVec4* deltaA, const phVec4
 
 /** Position of `y` between y0 and y1, limited to 0..1. */
 static float ClampedFraction(float y, float y0, float y1, float inverseRange) {
-    if (y <= y0) {
+    if (!(y > y0)) {  // also for NaN
         return 0.0f;
     }
     return y < y1 ? (y - y0) * inverseRange : 1.0f;
@@ -196,7 +197,12 @@ bool phSegment_NearestToYAxis(const phVec4* start, const phVec4* delta, float y0
         phLine_DistanceToOrigin(&fromY0, delta, nullptr),
         phLine_DistanceToOrigin(&fromY1, delta, nullptr),
     };
-    switch (PickNearestEnd(axisAtStart, axisAtEnd, distance)) {
+    // A fraction may be rounded to just above 1. The original takes that for the end of the axis, but not for the end of
+    // the segment if its start lies beside the axis.
+    const float startPlace = axisAtStart >= 1.0f ? 1.0f : axisAtStart;
+    const bool startIsBeside = startPlace != 0.0f && startPlace != 1.0f;
+    const float endPlace = axisAtEnd >= 1.0f && !startIsBeside ? 1.0f : axisAtEnd;
+    switch (PickNearestEnd(startPlace, endPlace, distance)) {
         case START_OF_A: *outSegment = 0.0f; *outAxis = axisAtStart; break;
         case END_OF_A:   *outSegment = 1.0f; *outAxis = axisAtEnd; break;
         case START_OF_B: *outSegment = phSegment_NearestToOrigin(&fromY0, delta); *outAxis = 0.0f; break;
@@ -300,8 +306,8 @@ bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* 
     }
     const float inverse = 1.0f / sqrtf(normalSq);
     normal = normal * inverse;
-    startHeight *= inverse;
-    endHeight *= inverse;
+    startHeight = phProduct(startHeight, inverse);
+    endHeight = phProduct(endHeight, inverse);
     const float t = startHeight / (startHeight - endHeight);  // the original's range check on t can never fail
 
     const phVec4 point = phAddScaled(*startB, *deltaB, t);
@@ -321,8 +327,8 @@ bool phEdges_TestMoving(const phVec4* startA, const phVec4* endA, const phVec4* 
     // Where A crosses the plane that B sweeps.
     const phVec4 sweep = phCross3(*travelB, *deltaB);
     const float inverseSweep = 1.0f / sqrtf(phDot3(sweep, sweep));
-    const float startSide = phDot3(*startA - *startB, sweep) * inverseSweep;
-    const float change = startSide - phDot3(*endA - *startB, sweep) * inverseSweep;
+    const float startSide = phProduct(phDot3(*startA - *startB, sweep), inverseSweep);
+    const float change = startSide - phProduct(phDot3(*endA - *startB, sweep), inverseSweep);
     if (!(fabsf(change) > kTiny)) {
         return false;
     }
@@ -433,7 +439,7 @@ int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* verti
         const phVec4 edge = to - from;
         const phVec4 offset = *center - from;
         side[i] = OUTSIDE;
-        if (phDot3(phCross3(*normal, edge), offset) > 0.0f) {
+        if (phDot3(phCross3(*normal, edge), offset) >= 0.0f) {
             side[i] = INSIDE;
             continue;
         }
@@ -968,11 +974,9 @@ bool phBox_ClipLine(const float* start, const float* delta, const float* halfExt
 int phBox_TestSegment(const phVec4* start, const phVec4* delta, const phVec4* boxMin, const phVec4* boxMax,
                       float* outFirst, phVec4* outFirstNormal, int* outFirstSide, float* outLast,
                       phVec4* outLastNormal, int* outLastSide) {
-    const phVec4 center = (*boxMax + *boxMin) * 0.5f;
-    phVec4 localStart = *start - center;
-    phVec4 halfExtents = *boxMax - center;
-    localStart.w = start->w;
-    halfExtents.w = boxMax->w;
+    const phVec4 center = phScale(*boxMax + *boxMin, kHalves);
+    const phVec4 localStart = *start - center;
+    const phVec4 halfExtents = *boxMax - center;
     return phCenteredBox_TestSegment(&localStart, delta, &halfExtents, outFirst, outFirstNormal, outFirstSide, outLast,
                                     outLastNormal, outLastSide);
 }
@@ -1148,14 +1152,14 @@ void phMat44_TransformPoints(const phMat44* matrix, const phVec4* points, phVec4
  */
 void phSegment_MakeCapsuleFrame(const phVec4* start, const phVec4* end, phMat44* outFrame, phVec4* outDelta,
                                 float* outLength) {
-    outFrame->row[3] = (*end + *start) * 0.5f;
-    outFrame->row[3].w = 0.0f;
+    outFrame->row[3] = phScale(*end + *start, kHalves);
     *outDelta = *end - *start;
-    *outLength = phDot3(*outDelta, *outDelta);
+    float length = phDot3(*outDelta, *outDelta);
+    *outLength = length;
     phVec4& side = outFrame->row[0];
     phVec4& along = outFrame->row[1];
     phVec4& front = outFrame->row[2];
-    if (!(*outLength > 0.0f)) {
+    if (!(length > 0.0f)) {
         // The w lanes keep their old values.
         side.x = 1.0f;
         side.y = side.z = 0.0f;
@@ -1165,8 +1169,9 @@ void phSegment_MakeCapsuleFrame(const phVec4* start, const phVec4* end, phMat44*
         front.x = front.y = 0.0f;
         return;
     }
-    *outLength = sqrtf(*outLength);
-    along = phDivide3(*outDelta, *outLength);
+    length = sqrtf(length);
+    *outLength = length;
+    along = phDivide3(*outDelta, length);
     // The part of the x axis that is perpendicular to the segment, or of the y axis if that is too short.
     if (fabsf(along.x) < 0.9f) {
         side.x = 1.0f - along.x * along.x;

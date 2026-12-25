@@ -10,6 +10,7 @@
 
 #if TT_PLATFORM_APPLE
 
+#include "platform/apple/block_pictures.hpp"
 #include "platform/apple/metal_objects.hpp"
 
 #include <algorithm>
@@ -59,6 +60,36 @@ const Format kFormats[] = {
     {0x31, MTLPixelFormatBC5_RGUnorm, {0, 1, 2, 3}},
     {0x3B, MTLPixelFormatBC4_RUnorm, {0, 1, 2, 3}},
 };
+
+/** What the program has to decode itself on this device. */
+BlockFormat GetDecodedFormat(const Format& format) {
+    static const bool s_readsBlocks = [] {
+        if (@available(iOS 16.4, *)) {
+            return static_cast<bool>(GetDevice().supportsBCTextureCompression);
+        }
+        return false;
+    }();
+    if (s_readsBlocks) {
+        return BlockFormat::None;
+    }
+    switch (format.m_pixelFormat) {
+    case MTLPixelFormatBC1_RGBA:   return BlockFormat::Bc1;
+    case MTLPixelFormatBC2_RGBA:   return BlockFormat::Bc2;
+    case MTLPixelFormatBC3_RGBA:   return BlockFormat::Bc3;
+    case MTLPixelFormatBC4_RUnorm: return BlockFormat::Bc4;
+    case MTLPixelFormatBC5_RGUnorm: return BlockFormat::Bc5;
+    default:                       return BlockFormat::None;
+    }
+}
+
+MTLPixelFormat GetPixelFormat(const Format& format) {
+    switch (GetDecodedFormat(format)) {
+    case BlockFormat::None: return format.m_pixelFormat;
+    case BlockFormat::Bc4:  return MTLPixelFormatR8Unorm;
+    case BlockFormat::Bc5:  return MTLPixelFormatRG8Unorm;
+    default:                return MTLPixelFormatRGBA8Unorm;
+    }
+}
 
 struct Retired {
     uint32_t                 m_fence;
@@ -170,6 +201,25 @@ void Retire(std::unique_ptr<Texture> pTexture) {
     s_state.m_retired.push_back({hostRenderer_GetCurrentFence(), std::move(pTexture)});
 }
 
+/** What the game draws in the size of the screen has the size of the picture in the window. */
+PictureSize GetTargetSize(const host::Size& size) {
+    return size.m_width == kScreenWidth && size.m_height == kScreenHeight ? GetPictureSize()
+                                                                          : PictureSize{size.m_width, size.m_height};
+}
+
+}  // namespace
+
+bool HasShadowPlanes(const host::Size& size) {
+    return GetSoftShadows().m_hasPlanes != 0 && size.m_width == kScreenWidth / 2 && size.m_height == kScreenHeight / 2;
+}
+
+PictureSize GetShadowPlaneSize() {
+    const PictureSize picture = GetPictureSize();
+    return {std::max(picture.m_width / 2, 1u), std::max(picture.m_height / 2, 1u)};
+}
+
+namespace {
+
 /** Without contents. */
 std::unique_ptr<Texture> CreateTexture(D3DResource& resource, bool isTarget) {
     const host::TextureWords words(resource);
@@ -182,9 +232,12 @@ std::unique_ptr<Texture> CreateTexture(D3DResource& resource, bool isTarget) {
     MTLTextureDescriptor* const descriptor = [MTLTextureDescriptor new];
     descriptor.textureType = type == host::kTypeCube ? MTLTextureTypeCube
                              : type == host::kTypeVolume ? MTLTextureType3D : MTLTextureType2D;
-    descriptor.pixelFormat = pFormat->m_pixelFormat;
-    descriptor.width = size.m_width;
-    descriptor.height = size.m_height;
+    const bool isPlane = isTarget && HasShadowPlanes(size);
+    descriptor.pixelFormat = isPlane ? kShadowPlaneFormat : GetPixelFormat(*pFormat);
+    const PictureSize physicalSize = isPlane ? GetShadowPlaneSize()
+                                     : isTarget ? GetTargetSize(size) : PictureSize{size.m_width, size.m_height};
+    descriptor.width = physicalSize.m_width;
+    descriptor.height = physicalSize.m_height;
     descriptor.depth = size.m_depth;
     descriptor.mipmapLevelCount = host::Field(words.m_word4, 6, 4) + 1;
     descriptor.usage = MTLTextureUsageShaderRead | (isTarget ? MTLTextureUsageRenderTarget : 0);
@@ -199,7 +252,7 @@ std::unique_ptr<Texture> CreateTexture(D3DResource& resource, bool isTarget) {
         GetChannel(*pFormat, GetSwizzle(resource, 0)), GetChannel(*pFormat, GetSwizzle(resource, 1)),
         GetChannel(*pFormat, GetSwizzle(resource, 2)), GetChannel(*pFormat, GetSwizzle(resource, 3)));
     pTexture->m_view = [pTexture->m_storage
-        newTextureViewWithPixelFormat:pFormat->m_pixelFormat
+        newTextureViewWithPixelFormat:descriptor.pixelFormat
                           textureType:descriptor.textureType
                                levels:NSMakeRange(0, descriptor.mipmapLevelCount)
                                slices:NSMakeRange(0, type == host::kTypeCube ? 6 : 1)
@@ -210,6 +263,8 @@ std::unique_ptr<Texture> CreateTexture(D3DResource& resource, bool isTarget) {
         WriteHeap(pTexture->m_heap, pTexture->m_index, pTexture->m_view.gpuResourceID);
     }
     pTexture->m_isTarget = isTarget;
+    pTexture->m_width = size.m_width;
+    pTexture->m_height = size.m_height;
     std::fill_n(pTexture->m_targetChannels, 4, -1);
     for (int part = 3; part >= 0; --part) {
         const uint32_t component = GetSwizzle(resource, part);
@@ -225,6 +280,9 @@ std::unique_ptr<Texture> CreateTexture(D3DResource& resource, bool isTarget) {
 void Fill(Texture& texture, D3DResource& resource) {
     const NSUInteger levelCount = texture.m_storage.mipmapLevelCount;
     const uint32_t sliceCount = texture.m_heap == kHeapCube ? 6 : 1;
+    const Format* const pFormat = FindFormat(host::Field(host::TextureWords(resource).m_word1, 0, 6));
+    const BlockFormat decoded = pFormat != nullptr ? GetDecodedFormat(*pFormat) : BlockFormat::None;
+    std::vector<uint8_t> pixels;
     for (uint32_t level = 0; level < levelCount; ++level) {
         const uint32_t start = level == 0 ? resource.GetAddress() : resource.GetMipAddress();
         if (start == 0) {
@@ -234,6 +292,21 @@ void Fill(Texture& texture, D3DResource& resource) {
         const uint8_t* const pLevel = HostPointerTo<const uint8_t>(start) + layout.m_offset;
         const MTLRegion region = MTLRegionMake3D(0, 0, 0, layout.m_size.m_width, layout.m_size.m_height,
                                                  layout.m_size.m_depth);
+        if (decoded != BlockFormat::None) {
+            const host::Size& size = layout.m_size;
+            const size_t rowSize = static_cast<size_t>(size.m_width) * GetPixelSize(decoded);
+            const size_t sliceSize = rowSize * size.m_height;
+            pixels.resize(sliceSize * size.m_depth);
+            for (uint32_t slice = 0; slice < sliceCount; ++slice) {
+                for (uint32_t depth = 0; depth < size.m_depth; ++depth) {
+                    DecodeBlocks(decoded, pLevel + (slice + depth) * layout.m_slicePitch, layout.m_rowPitch, size.m_width,
+                                 size.m_height, pixels.data() + depth * sliceSize);
+                }
+                [texture.m_storage replaceRegion:region mipmapLevel:level slice:slice withBytes:pixels.data()
+                                     bytesPerRow:rowSize bytesPerImage:sliceSize];
+            }
+            continue;
+        }
         for (uint32_t slice = 0; slice < sliceCount; ++slice) {
             [texture.m_storage replaceRegion:region mipmapLevel:level slice:slice
                                    withBytes:pLevel + slice * layout.m_slicePitch bytesPerRow:layout.m_rowPitch
@@ -304,7 +377,10 @@ Texture* GetTexture(D3DResource* pResource) {
 Texture* GetTargetTexture(D3DResource* pResource) {
     Prepare();
     if (Texture* const pTexture = Find(pResource)) {
-        if (pTexture->m_isTarget) {
+        const host::Size gameSize = {pTexture->m_width, pTexture->m_height, 1};
+        const PictureSize size = HasShadowPlanes(gameSize) ? GetShadowPlaneSize() : GetTargetSize(gameSize);
+        if (pTexture->m_isTarget && size == PictureSize{static_cast<uint32_t>(pTexture->m_storage.width),
+                                                        static_cast<uint32_t>(pTexture->m_storage.height)}) {
             return pTexture;
         }
         ForgetTexture(pResource);

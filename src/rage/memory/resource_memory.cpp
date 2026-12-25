@@ -135,6 +135,7 @@ static inline void PrintMemoryStatus() {
 
 /** rage_AllocateResourceMemory @ 0x820F8FB0 | size: 0x118 */
 void* rage_AllocateResourceMemory(uint32_t size) {
+    size = hostResource_GetMemorySize(size);
     void* const memory = XMemAlloc(size, kPhysicalMemory);
     if (memory == nullptr) {
         PrintMemoryStatus();
@@ -162,6 +163,13 @@ bool rage_FreeResourceMemory(void* pointer) {
     }
     return true;
 }
+
+#if !TT_PLATFORM_XBOX360
+bool hostResource_Contains(const void* pointer) {
+    const uintptr_t address = reinterpret_cast<uintptr_t>(pointer);
+    return s_tracked.Find({ address, address }) != -1;
+}
+#endif
 
 /**
  * rage_free @ 0x820C00C0 | size: 0x60 — operator delete

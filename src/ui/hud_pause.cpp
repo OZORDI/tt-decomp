@@ -26,7 +26,6 @@
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
 
-extern void* g_pMatchData;                      // @ 0x825EAB2C  the MatchData
 extern sysParam g_forceSpectator;  // @ 0x825D1768
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
@@ -243,7 +242,7 @@ bool hudPause::CanResume() {
     if (g_pShell->m_bClearStencil == 0 || g_pGameData->m_bQuitRequested) {
         return true;
     }
-    if (static_cast<const MatchData*>(g_pMatchData)->IsMatchOver() &&
+    if (g_pMatchData->IsMatchOver() &&
         (g_pGameData->m_bXboxLive || g_pGameData->m_systemLinkRole != 0)) {
         return true;
     }

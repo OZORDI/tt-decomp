@@ -1,5 +1,5 @@
 /**
- * host_window.mm — the window of the Mac program
+ * host_window_macos.mm — the window of the Mac program
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game: there Direct3D owns the screen. A window of SDL2 with a layer for Metal; the renderer
@@ -7,9 +7,13 @@
  */
 #include "platform/platform.h"
 
-#if TT_PLATFORM_APPLE
+#if TT_PLATFORM_MACOS
 
+#include "platform/apple/app_window.hpp"
+#include "platform/apple/graphics_settings.hpp"
+#include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
+#include "platform/button_script.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_window.hpp"
 
@@ -20,6 +24,7 @@
 
 #include <SDL.h>
 #include <SDL_metal.h>
+#include <SDL_syswm.h>
 
 namespace {
 
@@ -42,6 +47,25 @@ void UpdateSize() {
     SDL_Metal_GetDrawableSize(s_window.m_pWindow, &width, &height);
     if (width > 0 && height > 0) {
         s_window.m_layer.drawableSize = CGSizeMake(width, height);
+    }
+}
+
+/** The screen can become another one when the window moves. */
+void UpdateScreen() {
+    const BOOL waits = graphics::Get(graphics::kVSync) != 0;
+    if (s_window.m_layer.displaySyncEnabled != waits) {
+        s_window.m_layer.displaySyncEnabled = waits;
+    }
+    NSScreen* const screen = appWindow_Get().screen;
+    metal::effects::SetRefreshRate(screen != nil ? static_cast<int>(screen.maximumFramesPerSecond) : 0);
+}
+
+/** For checks, the variable TT_WINDOW_SIZE sets another size: "1600x686". */
+void GetFirstSize(int& width, int& height) {
+    width = kWidth;
+    height = kHeight;
+    if (const char* const pSize = std::getenv("TT_WINDOW_SIZE")) {
+        std::sscanf(pSize, "%dx%d", &width, &height);
     }
 }
 
@@ -69,9 +93,16 @@ void Open() {
         std::fprintf(stderr, "[metal] this system has no device for Metal\n");
         return;
     }
+    int width;
+    int height;
+    GetFirstSize(width, height);
+    if (buttonScript_IsUsed()) {
+        SDL_SetHint(SDL_HINT_MAC_BACKGROUND_APP, "1");
+        SDL_SetHint(SDL_HINT_WINDOW_NO_ACTIVATION_WHEN_SHOWN, "1");
+    }
     if (SDL_Init(SDL_INIT_VIDEO) == 0) {
         s_window.m_pWindow = SDL_CreateWindow("Rockstar Games presents Table Tennis", SDL_WINDOWPOS_CENTERED,
-                                              SDL_WINDOWPOS_CENTERED, kWidth, kHeight,
+                                              SDL_WINDOWPOS_CENTERED, width, height,
                                               SDL_WINDOW_METAL | SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE |
                                                   SDL_WINDOW_ALLOW_HIGHDPI);
     }
@@ -96,6 +127,15 @@ void Open() {
 
 }  // namespace
 
+AppWindow* appWindow_Get() {
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (s_window.m_pWindow == nullptr || SDL_GetWindowWMInfo(s_window.m_pWindow, &info) != SDL_TRUE) {
+        return nil;
+    }
+    return info.info.cocoa.window;
+}
+
 void hostWindow_Update() {
     hostBallTest_Update();
     @autoreleasepool {
@@ -114,6 +154,7 @@ void hostWindow_Update() {
                 UpdateSize();
             }
         }
+        UpdateScreen();
     }
 }
 
@@ -129,4 +170,4 @@ void hostWindow_FinishFrame() {
 /** The renderer draws what the game draws; nothing is missing here. */
 void hostWindow_Clear() {}
 
-#endif  // TT_PLATFORM_APPLE
+#endif  // TT_PLATFORM_MACOS

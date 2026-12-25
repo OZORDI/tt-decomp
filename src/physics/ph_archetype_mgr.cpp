@@ -12,6 +12,7 @@
 #include "ph_update_object.hpp"
 #include "game/pong_drawable.hpp"
 #include "rage/data/at_string_map.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/rage_string.h"
 
 #include <string.h>
@@ -294,9 +295,9 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const phBound* bou
     }
     case PH_BOUND_BOX: {
         const phVec4 size = bound->m_boxMax - bound->m_boxMin;
-        const float xx = size.x * size.x;
-        const float yy = size.y * size.y;
-        const float zz = size.z * size.z;
+        const float xx = rage::RoundedProduct(size.x, size.x);
+        const float yy = rage::RoundedProduct(size.y, size.y);
+        const float zz = rage::RoundedProduct(size.z, size.z);
         mass = size.x * size.y * size.z * density * kWaterDensity;
         inertia.x = (zz + yy) * mass * (1.0f / 12.0f);
         inertia.y = (zz + xx) * mass * (1.0f / 12.0f);

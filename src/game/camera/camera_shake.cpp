@@ -19,7 +19,7 @@ uint8_t      pongCameraMgr_GetTuningBool(const char* pName);    // @ 0x821735C0
 rage::cmVec4 pongCameraMgr_GetTuningVector(const char* pName);  // @ 0x82173638
 
 /** A multiply-with-carry generator that nothing else uses. @ 0x825CAA14 */
-static uint32_t s_aRandomState[2] = {1, 10001};
+static uint32_t s_aRandomState[4] = {1, 0x10001, 0, 0};           // @ 0x825CAA14  value, carry
 
 /** Whole number from 0 to 2^23 - 1. */
 static float RandomSteps() {

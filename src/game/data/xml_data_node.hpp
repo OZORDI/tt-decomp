@@ -14,7 +14,6 @@
 
 #include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
-#include "rage/data/xml_field_types.hpp"
 
 namespace rage {
 
@@ -147,6 +146,16 @@ namespace rage {
 // ─────────────────────────────────────────────────────────────────────────────
 class xmlNodeStruct : public xmlNode {
 public:
+    /** How a field is read and written. There is one constant object per kind of field.  [vtable @ 0x82027D6C] */
+    class Type {
+    public:
+        constexpr Type() = default;
+        virtual ~Type() = default;                                      // [0] @ 0x820DDA20, shared by all types
+        virtual bool Load(void* field, const char* text) const = 0;     // [1] false when the text is not valid
+        virtual void Save(char* text, const void* field) const = 0;     // [2]
+    };
+    template <typename T> class xmlNodeStructArray;     // in xml_field_types.hpp
+
     xmlNodeStruct() = default;
     explicit xmlNodeStruct(const ResourceMap& map) : xmlNode(map) {}
 
@@ -165,9 +174,6 @@ public:
 
 }  // namespace rage
 
-/** The name that the project uses for the base class of the game data. */
-using xmlDataNode = rage::xmlNodeStruct;
-
 // Tells the XML reader where to store an attribute. @ 0x821A8F58
 void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);
 
@@ -175,7 +181,7 @@ void RegisterSerializedField(void* object, const char* name, void* field, const 
 // against these constants.
 enum : uint32_t {
     TYPE_XML_NODE_STRING = 0x825C8034,  // xmlNodeString
-    TYPE_XML_NODE_BASE_A = 0x825C803C,  // xmlDataNode
+    TYPE_XML_NODE_BASE_A = 0x825C803C,  // xmlNodeStruct
     TYPE_XML_NODE_BASE_B = 0x825C8038,  // xmlNode
     TYPE_XML_ROOT        = 0x825C5870,  // xmlRoot
 };

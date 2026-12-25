@@ -41,7 +41,7 @@ def _var_member(console, at):
 
 
 # {start of the union's name: function that names the member in use}. Only that one is compared.
-ACTIVE = {"grmShaderVar::": _var_member}
+ACTIVE = {"grmShaderVar::": _var_member, "FXLConstant": lambda console, at: "f"}
 
 
 class Leaf:
@@ -53,16 +53,23 @@ class Leaf:
 def leaves(console, kind, path="o", offset=0, owner="", name=""):
     if kind[0] == "base":
         yield Leaf("plain", path, offset, kind[2], owner, name)
-    elif kind[0] in ("pointer", "function"):
+    elif kind[0] in ("pointer", "function", "address"):
         yield Leaf("pointer", path, offset, 4, owner, name)
     elif kind[0] == "array":
         size = console.size(kind[1])
         for i in range(kind[2]):
             yield from leaves(console, kind[1], f"{path}[{i}]", offset + i * size, owner, name)
-    else:
+    elif kind[1].startswith("std::vector<"):
+        for m in console.classes[kind[1]]["members"]:           # three pointers, private on the host
+            yield Leaf("pointer", f"reinterpret_cast<void* const*>(&({path}))[{m['offset'] // 4}]", offset + m["offset"], 4,
+                       kind[1], m["name"])
+    elif kind[1].startswith("std::array<"):
+        yield from leaves(console, console.classes[kind[1]]["members"][0]["type"], path, offset, kind[1], name)
+    elif kind[1] not in rules.EMPTY_ON_HOST:
         for m in console.classes[kind[1]]["members"]:
-            if m["name"].startswith("_vptr$"):
-                continue                                        # the constructors write it
+            if m["name"].startswith("_vptr$"):                  # the constructors write it; other objects can lead here
+                yield Leaf("start", path, offset + m["offset"], 0, owner, name)
+                continue
             to = m["type"]
             if m["name"] == "(base)":
                 yield from leaves(console, to, f"((const {to[1]}&){path})", offset + m["offset"], owner, name)
@@ -130,6 +137,8 @@ def spelled(kind):
         return kind[1]
     if kind[0] == "pointer":
         return "void*"
+    if kind[0] == "address":
+        return "uint32_t"
     if kind[0] == "base":
         return {"float4": "float", "float8": "double"}.get(kind[1] + str(kind[2]), f"uint{8 * kind[2]}_t")
     raise ValueError(kind)
@@ -166,6 +175,9 @@ class Check:
             members = self.leaves[name]
             values, places = [], []
             for leaf in members:
+                if leaf.kind == "start":
+                    places.append(f"    Place(&o, &({leaf.path}));")
+                    continue
                 if leaf.kind == "bits":
                     values.append(f"    Number(static_cast<unsigned long long>({leaf.path}) & {(1 << leaf.bits[1]) - 1}ull);")
                     continue
@@ -279,7 +291,7 @@ class Check:
         if len(source) < size * n:                              # rules.SIZES: the rest is zero
             source = np.concatenate([source, np.zeros(size * n - len(source), np.uint8)])
         source = source.reshape(n, size)
-        members = self.leaves[name]
+        members = [leaf for leaf in self.leaves[name] if leaf.kind != "start"]
         width = sum(leaf.size if leaf.kind == "plain" else 8 for leaf in members)
         host = np.frombuffer(self.out, np.uint8, width * n, self.at).reshape(n, width)
         self.at += width * n
@@ -314,6 +326,14 @@ class Check:
                     self.counts["plain values"] += 1
                     continue
                 self.counts["pointers"] += 1
+                end = r.ends.get(region.address + i * size + leaf.offset)
+                if end and end[1]:                              # behind the last element of an array
+                    begin, before = end
+                    kind = next(g.kind for g, _ in self.image.placed if g.address == begin)
+                    want = self.expected(begin) + before * self.sizes[describe(kind)]
+                    if value != want:
+                        self.fail(f"{label} is not the end of its array", f"{region.user}[{i}]: host 0x{value:X}, not 0x{want:X}")
+                    continue
                 want = self.expected(original) if link else 0
                 if original and not link:
                     self.dropped[label + (", LEADS INTO THE FILE" if r.base <= original < r.base + r.size else "")] += 1

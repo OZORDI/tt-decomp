@@ -25,14 +25,16 @@ Each result holds the version of its converter, and the archives also hold a dig
 
 | Kind | Files | Converted to | State |
 |-|-|-|-|
-| Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies |
+| Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies, characters, portraits, props, ambients; crowds not tried yet |
 | Effects (`.fxc`) | 119 | Metal libraries; the lists of parameters stay as they are | done |
 | Movies (`.bik`) | 69 | HEVC with lossless sound in QuickTime files | done |
 | Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | read as they are, by the game's own code, and decoded while they play | nothing to convert; the playing is in work |
 | Loose textures (`.dds`, `.png`) | 17 | | missing |
 | Models, skeletons, bounds, animations and text | about 1,500 | read as they are, by the game's own code | nothing to do |
 
-Missing among the resource files: 55 characters and 55 of low detail, 76 portraits, 15 ambients, 11 props, 8 crowds. A file whose kind is not known yet is left out of the archive, so that the game says that it is missing.
+A file that fails or whose kind is not known yet is left out of the archive and named at the end of the run. The game then says that it is missing: files that it loads at once end the program, files that it streams (characters, levels, portraits) are named once in the log.
+
+A converted resource file may be an eighth larger than the original, because the game's buffers were made for the original and the host makes them so much larger. An archive may have up to 4 GB. Both limits are checked.
 
 ## The files here
 
@@ -59,4 +61,5 @@ Only the picture of the movies: HEVC at quality 85. `movies --check` prints the 
 - That the headers describe the console's classes rightly. A wrong member of a plain kind would be converted wrongly in the same way on both sides. The `static_assert`s of the headers and the tests of the game's code stand for that.
 - That a rule in `rules.py` has the right length for an array if it is too short: the rest shows up only as bytes that nothing leads to, which `python3 -m tools.assets.resource` lists.
 - That something is drawn rightly. That needs eyes.
+- That the names in the motion clips are never needed: they are `std::string`s, which are empty on the host.
 - That a pointer which is null on purpose is never needed. `--check` lists all of them as LEFT OUT.
