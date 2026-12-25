@@ -115,7 +115,7 @@ private:
     void AcceptInvite();                                              // @ 0x82369BA0
     void UpdatePresenceWorker();                                      // inlined in the original
 
-    int32_t m_unk04;                             // +0x04  not used here
+    int32_t m_reservedAtStart;                   // +0x04  never used, purpose unknown
     Notifier m_notifier;                         // +0x08
     int32_t m_localIndex = -1;                   // +0x24  controller, below 0 if not on this console
     rlPeerAddress m_address;                     // +0x28
@@ -130,7 +130,7 @@ private:
     PresenceWorker m_presenceWorker;             // +0x84
     uint8_t m_isSignedIn : 1 = 0;                // +0x1B4  0x80
     uint8_t m_isOnline : 1 = 0;                  //         0x40
-    uint8_t m_unk1B4 : 2 = 0;                    //         cleared with the others, not used here
+    uint8_t m_reservedFlags : 2 = 0;             //         only cleared with the others
 };
 
 } // namespace rage

@@ -103,7 +103,7 @@ static void Integrate(cmValue* pValue, int32_t type, const cmNodePort& rate) {
     if (type == CM_DIM_FLOAT) {
         pValue->m_float += rate.GetFloat() * cmGetTimeStep();
     } else if (type == CM_DIM_VECTOR) {
-        pValue->m_vector = pValue->m_vector + rate.GetVector() * cmGetTimeStep();
+        pValue->m_vector = cmMulAdd(pValue->m_vector, rate.GetVector(), cmGetTimeStep());
     }
 }
 
