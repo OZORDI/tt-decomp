@@ -14,6 +14,7 @@
 #include "gd_unlock_internal.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 
@@ -500,7 +501,7 @@ void gdUnlockMgr::Process(const pongMessage* message) {
         case msgUI::kUserSignedOut:
         case msgUI::kUserSignedIn: {
             uint32_t controller;
-            Message_ReadArguments(message, "i", &controller);
+            message->ReadArguments("i", &controller);
             if (controller < kControllerCount) {
                 ResetProfile(controller);
             }
@@ -509,7 +510,7 @@ void gdUnlockMgr::Process(const pongMessage* message) {
 
         case msgUI::kAchievementsLoaded: {
             int controller;
-            Message_ReadArguments(message, "i", &controller);
+            message->ReadArguments("i", &controller);
             OnAchievementsLoaded(controller);
             break;
         }
@@ -558,7 +559,7 @@ void gdUnlockMgr::Process(const pongMessage* message) {
 
         case msgUI::kCheatEntered: {
             int cheat;
-            Message_ReadArguments(message, "i", &cheat);
+            message->ReadArguments("i", &cheat);
             if (cheat == kCheatIdUnlockAllItems) {
                 for (int controller = 0; controller < kControllerCount; ++controller) {
                     PostUnlocksChanged(controller);

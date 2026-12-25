@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "game/data/gd_save_values.hpp"
+#include "game/ball/pong_ball.hpp"
 #include "game/drill/pong_drill.hpp"
 #include "game/drill/practice_target.hpp"
 #include "ui/hud_training.hpp"
@@ -19,6 +20,7 @@
 #include "game/player/pong_player.hpp"
 #include "graphics/fx_reticle.hpp"
 #include "game/match/event_targets.hpp"
+#include "rage/math/random.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, no-op in the shipped game
 
@@ -37,49 +39,26 @@ inline void SendDrillMessage(int message) {
 // ── Objects of other modules ─────────────────────────────────────────────
 
 extern void* g_pPlayerMgr;              // @ 0x82606430  the player manager
-extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
-extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline pongPlayer* ActivePlayer() {
     return plrPlayerMgr::GetPlayer(0);
 }
-inline const netPlayerHitRecord& LastHit(int playerIndex) {
-    return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];
+inline const pongBallHitData& LastHit(int playerIndex) {
+    return g_playerShots[playerIndex].m_hit;
 }
 /** Kind of the last shot of the player in training. */
 inline uint32_t LastShotKind() {
-    return LastHit(0).m_hit.m_swingType;
-}
-/** Whether it was a focus shot. */
-inline bool IsFocusHit(const netPlayerHitRecord& record) {
-    return record.m_isFocusShot != 0;
+    return LastHit(0).m_swingType;
 }
 
 // ── Random numbers ───────────────────────────────────────────────────────
 
-/** Next value of the game's multiply-with-carry generator. */
-inline uint32_t NextRandom() {
-    const uint64_t product = static_cast<uint64_t>(g_prngState[0]) * 0x5CDCFAA7u + g_prngState[1];
-    g_prngState[0] = static_cast<uint32_t>(product);
-    g_prngState[1] = static_cast<uint32_t>(product >> 32);
-    return g_prngState[0];
-}
 /** 0 to count - 1. */
 inline int RandomIndex(int count) {
-    return static_cast<int>(NextRandom() & 0x7FFFFFFF) % count;
-}
-constexpr float kRandomScale = 1.1920929e-07f;      // @ 0x82079E68  2^-23
-
-/** Whole number from 0 to 2^23 - 1. */
-inline float RandomSteps() {
-    return static_cast<float>(NextRandom() & 0x7FFFFF);
-}
-/** 0 up to but not including 1. */
-inline float RandomFraction() {
-    return RandomSteps() * kRandomScale;
+    return g_random.GetInt() % count;
 }
 inline float RandomInRange(float lower, float upper) {
-    return std::fma((upper - lower) * RandomSteps(), kRandomScale, lower);
+    return std::fma((upper - lower) * g_random.GetSteps(), rage::mthRandom::kStep, lower);
 }
 /** One of 0 to count - 1 except `excluded`. The original picks from three when `excluded` is outside. */
 inline int RandomIndexExcept(int count, int excluded) {

@@ -16,6 +16,7 @@
 #include "movies.hpp"
 #include "rage/sys_param.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/match/pong_message.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
@@ -26,7 +27,6 @@ extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern int g_matchHudVersion;               // @ 0x82606518  from versions.xml
 extern sysParam PARAM_nomovies;             // @ 0x825D07CC
 sysParam PARAM_nohuddraw("nohuddraw");              // @ 0x825D0704
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 
 namespace {
 
@@ -558,7 +558,7 @@ void hudHUD::Process(const pongMessage* message) {
     case msgGame::kEnterPreGame: {
         MatchFlashLock lock(this);
         int32_t resetsScores;
-        Message_ReadArguments(message, "i", &resetsScores);
+        message->ReadArguments("i", &resetsScores);
         if (resetsScores != 0) {
             for (int i = 0; i < kPlayerCount; ++i) {
                 SetScore(i, 0, true);
@@ -624,7 +624,7 @@ void hudHUD::Process(const pongMessage* message) {
     case msgGame::kSetScores: {
         int32_t points1 = 0;
         int32_t points2 = 0;
-        Message_ReadArguments(message, "ii", &points1, &points2);
+        message->ReadArguments("ii", &points1, &points2);
         MatchFlashLock lock(this);
         SetScore(0, points1, false);
         SetScore(1, points2, false);
@@ -632,14 +632,14 @@ void hudHUD::Process(const pongMessage* message) {
     }
     case msgGame::kRallyCount: {
         int32_t count = 0;
-        Message_ReadArguments(message, "i", &count);
+        message->ReadArguments("i", &count);
         SetRallyCount(count);
         break;
     }
     case msgGame::kSetGames: {
         int32_t games1 = 0;
         int32_t games2 = 0;
-        Message_ReadArguments(message, "ii", &games1, &games2);
+        message->ReadArguments("ii", &games1, &games2);
         SetGames(games1, games2);
         break;
     }
@@ -705,7 +705,7 @@ void hudHUD::Process(const pongMessage* message) {
         ShowPostMatch();
         break;
     case msgUI::kPostTourneyUIBegin:
-        ShowPostTourney(Message_GetPlayerID(const_cast<pongMessage*>(message), 1));
+        ShowPostTourney(message->GetPlayerID());
         break;
     case msgUI::kItemUnlocked:
         SetFlag("iUnlock");

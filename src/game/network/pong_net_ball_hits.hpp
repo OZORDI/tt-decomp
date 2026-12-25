@@ -13,7 +13,7 @@
 #include "game/network/pong_net_message_pool.hpp"
 #include "rage/data/dat_base.hpp"
 
-struct pongGameEvent;
+struct pongMessage;
 
 /** Copy of the last hit of a player. */
 struct netBallHitRecord {
@@ -106,7 +106,7 @@ public:
 
     void Reset();                                // @ 0x823CF810
     /** Handles an event of the game. True if it is one of those this class uses. @ 0x823CF878 */
-    bool OnEvent(const pongGameEvent& event);
+    bool OnEvent(const pongMessage& event);
     /** Handles a message that this machine received. The result is as above. @ 0x823CFCA0 */
     bool OnMessage(int32_t messageType, int playerIndex);
     /** Advances the timer that says when to send a sample of the hit. Inlined in the original. */

@@ -5,7 +5,7 @@
 #pragma once
 
 /**
- * Bits of the `targets` argument of PostGameMessage, kept in pongGameEvent::m_targets. Named by their use:
+ * Bits of the `targets` argument of PostGameMessage, kept in pongMessage::m_targets. Named by their use:
  *
  *   0x40  PostGameMessage (0x8225E71C) calls the dispatcher at once. Without it the event waits in the queue.
  *   0x80  The dispatcher (0x8225E85C) passes the event to a listener without a look at the bits of the players.

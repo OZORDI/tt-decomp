@@ -3,6 +3,7 @@
  * RAGE engine — Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage/debug_log.h"
+#include "rage/math/random.hpp"
 #include "rage/network/net_connection_manager.hpp"
 
 #include "rage/network/net_message.hpp"
@@ -42,23 +43,17 @@ bool netAddress::IsLocalHost() const {
 }
 
 uint64_t CreateNonce() {
-    constexpr uint32_t kMultiplier = 0x5CDCFAA7;
-
     uint8_t bytes[8];
     const uint32_t time = GetTickCount();
     const auto thread = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(GetCurrentThreadId()));
     const auto stack = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(bytes));
     g_nonceSeed ^= SwapHalves(time) ^ SwapHalves(stack) ^ thread;
 
-    // The random numbers of the engine: the carry is a part of the state.
-    uint32_t state = g_nonceSeed != 0 ? g_nonceSeed : 1;
-    uint32_t carry = SwapHalves(g_nonceSeed) ^ g_nonceSeed;
+    rage::mthRandom random;
+    random.SetSeed(g_nonceSeed);
     uint64_t nonce = 0;
     for (int i = 0; i < 8; ++i) {
-        const uint64_t product = static_cast<uint64_t>(state) * kMultiplier + carry;
-        state = static_cast<uint32_t>(product);
-        carry = static_cast<uint32_t>(product >> 32);
-        nonce = nonce << 8 | (state & 0xFF);
+        nonce = nonce << 8 | (random.GetInt() & 0xFF);
     }
     return nonce;
 }

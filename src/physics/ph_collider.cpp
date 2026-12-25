@@ -10,12 +10,12 @@
 #include "ph_collider_math.hpp"
 #include "ph_field_access.hpp"
 #include "ph_physics.hpp"
+#include "rage/math/random.hpp"
 
 #include <float.h>
 
 void Matrix_FromUnitAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C40A8, in ph_bound_misnamed.cpp
 
-extern uint32_t g_locomotionRngState[2];  // @ 0x825CA2B8  random generator {state, carry}
 extern float g_gravity[];                // @ 0x825CBCE0  gravity vector
 float g_phNearlyStillDistance = 0.007f;  // @ 0x825C48E0
 
@@ -295,10 +295,7 @@ void phCollider::UpdateNearlyStill(float timeStep) {
 void phCollider::OrthonormalizeMatrix() {
     phOrthonormalizeRotation(&m_matrix);
 
-    const uint64_t next = static_cast<uint64_t>(g_locomotionRngState[0]) * 0x5CDCFAA7u + g_locomotionRngState[1];
-    g_locomotionRngState[0] = static_cast<uint32_t>(next);
-    g_locomotionRngState[1] = static_cast<uint32_t>(next >> 32);
-    const float random = static_cast<float>(static_cast<uint32_t>(next) & 0x7FFFFF);
+    const float random = g_motionRandom.GetSteps();
     m_stepsSinceOrthonormalize = static_cast<int32_t>(random * 1.90734863e-06f);  // 16 / 2^23
 }
 
