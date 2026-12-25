@@ -72,7 +72,7 @@ struct phBound : phBoundBase {
     virtual void UpdateWorldSpace(const phMat44* matrix);                                           // [3]  @ 0x8228D0E8
     virtual bool GetReservedAfterUpdateWorldSpace() const { return true; }                          // [4]  shared; no caller found, purpose unknown
     /** True only for a grid. */
-    virtual bool IsGrid() const { return false; }                                                   // [5]  shared; no caller found, named after the class that returns true
+    virtual bool IsOTGrid() const { return false; }                                                  // [5]  shared; no caller found, named after the class that returns true
     virtual void SetCentroidOffset(const phVec4* offset);                                           // [6]  @ 0x8228D178
     virtual void AddCentroidOffset(const phVec4* /*offset*/) {}                                     // [7]  shared
     virtual float GetVolume() const { return 0.0f; }                                                // [8]  shared
@@ -641,7 +641,7 @@ struct phBoundOTGrid : phBound {
     explicit phBoundOTGrid(const ResourceMap& map);                                                 // @ 0x8229D5D0
     ~phBoundOTGrid() override;                                                                      // [0]  @ 0x8229B550
 
-    bool IsGrid() const override { return true; }                                                   // [5]  shared
+    bool IsOTGrid() const override { return true; }                                                  // [5]  shared
     // Without a component these take the first cell.
     const phMaterial* GetMaterial(int index) const override;                                        // [11] @ 0x8229D448
     uint32_t GetMaterialId(int index) const override;                                               // [12] @ 0x8229D488
