@@ -86,6 +86,12 @@ uint32_t XShowFriendsUI(uint32_t userIndex)
     return XamShowFriendsUI(userIndex);
 }
 
+/** XShowAchievementsUI @ 0x825670C8 | size: 0x8. The original passes a second argument, 0. */
+uint32_t XShowAchievementsUI(uint32_t userIndex)
+{
+    return XamShowAchievementsUI(userIndex);
+}
+
 /** XShowPlayerReviewUI @ 0x825670D0 | size: 0x8 */
 uint32_t XShowPlayerReviewUI(uint32_t userIndex, uint64_t xuid)
 {

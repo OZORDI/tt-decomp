@@ -180,7 +180,7 @@ void pongFrontendContext::LoadPendingProfiles() {
 void pongFrontendContext::ShowAchievements() {
     const int controller = m_pHud->m_controllers[0];
     if (IsSignedIn(controller)) {
-        XamShowAchievementsUI(controller);
+        XShowAchievementsUI(static_cast<uint32_t>(controller));
         return;
     }
     ShowDialog(MakeRequest(this, OnSignInAnswer, kSignInDialogType, DIALOG_SIGN_IN_FOR_ACHIEVEMENTS, 21, 2,
