@@ -36,11 +36,12 @@ float FusedAdd(float a, float b, float c) {
     return __builtin_fmaf(a, b, c);
 }
 
+// Only the first product of each component is rounded, and -0 comes out when both are the same (vnmsubfp).
 vec3 Cross(const vec3& a, const vec3& b) {
     return {
-        FusedAdd(-a.z, b.y, a.y * b.z),
-        FusedAdd(-a.x, b.z, a.z * b.x),
-        FusedAdd(-a.y, b.x, a.x * b.y),
+        -FusedAdd(a.z, b.y, -(a.y * b.z)),
+        -FusedAdd(a.x, b.z, -(a.z * b.x)),
+        -FusedAdd(a.y, b.x, -(a.x * b.y)),
         0.0f,
     };
 }
