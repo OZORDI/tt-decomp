@@ -762,9 +762,10 @@ void hudLeaderboard::ReadOtherColumns(const Description& board) {
 // ── table ───────────────────────────────────────────────────────────────────
 
 struct hudLeaderboard::RankedRow {
-    int32_t m_row = 0;                  // +0x00
-    uint32_t m_rank = 0xFFFFFFFF;       // +0x04
+    int32_t m_row;                      // +0x00
+    uint32_t m_rank;                    // +0x04
 
+    RankedRow() : m_row(0), m_rank(0xFFFFFFFF) {}       // @ 0x82329E50
     /** @ 0x82329E68 */
     static int Compare(const void* left, const void* right);
 };
@@ -894,7 +895,7 @@ template <class Values> void hudLeaderboard::ShowRowsOf(const Description& board
     }
 }
 
-/** hudLeaderboard::ShowRows @ 0x823300B0 | size: 0x5A54. 0x82329E50 is the constructor of a swfVALUE. */
+/** hudLeaderboard::ShowRows @ 0x823300B0 | size: 0x5A54 */
 void hudLeaderboard::ShowRows() {
     const Description* const board = FindBoard();
     if (board == nullptr) {
