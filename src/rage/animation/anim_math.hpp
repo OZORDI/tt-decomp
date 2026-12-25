@@ -3,8 +3,9 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
  * Matrices are 16 floats, row major, with the translation in elements 12..14.
- * Only the x, y and z lanes carry meaning: the original leaves leftovers in
- * the fourth lane of every row, so these functions do not write it.
+ * Rows and vectors always have four lanes in memory. Only x, y and z carry
+ * meaning, but most of these functions work on whole vectors, as the vector unit
+ * does, and so they write the fourth lane too.
  * Quaternions are x, y, z, w.
  */
 #pragma once
@@ -73,10 +74,10 @@ void Quat_Multiply(float* out, const float* a, const float* b);
 /** out = a * conjugate(b). out must not alias an input. @ 0x8223B9A8 */
 void Quat_MultiplyConjugate(float* out, const float* a, const float* b);
 
-/** out = vec rotated by quat. @ 0x8223BBB0 */
+/** out = vec rotated by quat. out must not alias an input. @ 0x8223BBB0 */
 void Quat_RotateVector(const float* quat, const float* vec, float* out);
 
-/** out = vec rotated by the inverse of quat. @ 0x8223BCB0 */
+/** out = vec rotated by the inverse of quat. out must not alias an input. @ 0x8223BCB0 */
 void Quat_RotateVectorInverse(const float* quat, const float* vec, float* out);
 
 /** Scales a quaternion to unit length; a zero one is left alone. @ 0x820C42D8 */
