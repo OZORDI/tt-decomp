@@ -99,7 +99,7 @@ void SetAll(float (&vector)[4], float value) {
 fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, int model, int movesFixedPointsFirst)
     : m_simulation(nullptr), m_pointOfVertex(nullptr), m_vertexOfPoint(nullptr), m_drawable(drawable), m_lod(0),
       m_model(model), m_geometry(0), m_timeStep(0.0f), m_isRunning(0), m_movesFixedPointsFirst(movesFixedPointsFirst), m_limitsDistance(1),
-      m_unkDD(1), m_unkDE(0), m_thread(-1) {
+      m_reservedFlags{1, 0}, m_thread(-1) {
     (void)name;
 
     phBoundGeometry* bound;
@@ -110,7 +110,7 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
     const phPolygonLayout* const polygons = phGuestPtr<const phPolygonLayout>(bound->m_pPolygons);
     rage::phVerletCloth* const simulation = new rage::phVerletCloth;
     phVerletCloth_Construct(simulation);
-    m_simulation = reinterpret_cast<ClothSimulation*>(simulation);
+    m_simulation = simulation;
     phVerletCloth_Init(simulation, phGuestPtr<const phVec4>(bound->m_pVertices), bound->m_vertexCount, polygons,
                        bound->m_polygonCount);
     simulation->m_keptVelocity = kKeptVelocity;
@@ -128,23 +128,23 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
         for (int i = 0; i < mesh.m_materials.m_count; ++i) {
             vertexCount += mesh.m_materials[i].m_vertices.m_count;
         }
-        m_unkCC = new float[vertexCount];
+        m_reservedVertexValues = new float[vertexCount];
         m_secondCompressWeights = new float[vertexCount];
         m_secondLengthScales = new float[vertexCount];
         m_compressWeights = new float[vertexCount];
         ReadOrDelete(m_secondLengthScales, mesh, kSecondLengthScale, 1.0f);
         ReadOrDelete(m_secondCompressWeights, mesh, kSecondCompressWeight, 0.7f);
-        ReadOrDelete(m_unkCC, mesh, kUnknownChannel, 0.0f);
+        ReadOrDelete(m_reservedVertexValues, mesh, kUnknownChannel, 0.0f);
         ReadOrDelete(m_compressWeights, mesh, kCompressWeight, 0.25f);
     }
     FixPoints(mesh);
     BuildSecondEdges();
 
     for (int i = 0; i < 3; ++i) {
-        m_unkE0[i][0] = m_unkE0[i][1] = m_unkE0[i][2] = 0.0f;
-        m_unk104[i][0] = 0.25f;
-        m_unk104[i][1] = 0.7f;
-        m_unk104[i][2] = 1.0f;
+        m_reservedOffsets[i][0] = m_reservedOffsets[i][1] = m_reservedOffsets[i][2] = 0.0f;
+        m_reservedFactors[i][0] = 0.25f;
+        m_reservedFactors[i][1] = 0.7f;
+        m_reservedFactors[i][2] = 1.0f;
     }
 
     // Each frame gets vertices of its own, which the CPU can write.
@@ -170,8 +170,8 @@ fxCloth::fxCloth(pongDrawable* drawable, const char* name, const mshMesh& mesh, 
         AlternateAllocatorScope usesTemporaryMemory;
         delete bound;
     }
-    m_unkC0 = new char[kUnkC0Size];
-    m_unkC0[0] = '\0';
+    m_reservedText = new char[kUnkC0Size];
+    m_reservedText[0] = '\0';
 }
 
 // ---------------------------------------------------------------------------
@@ -237,16 +237,16 @@ grcIndexBuffer& fxCloth::GetIndices() const {
 
 /** What to add to a point to get the position of its vertices. The first vertex must be at the first point. */
 phVec4 fxCloth::GetPointOffset() const {
-    return ToVector(GetVertices().GetPosition(0)) - reinterpret_cast<phVec4&>(m_simulation->m_points.m_positions[0]);
+    return ToVector(GetVertices().GetPosition(0)) - GetPositions(*m_simulation)[0];
 }
 
 /** The first point at a position, -1 if there is none. */
 int fxCloth::FindPoint(const phVec4& position, const phVec4& offset) const {
-    const ClothPoints& points = m_simulation->m_points;
-    for (int i = 0; i < points.m_count; ++i) {
-        const float* const point = points.m_positions[i];
-        if (IsNear(position.x, point[0] + offset.x) && IsNear(position.y, point[1] + offset.y) &&
-            IsNear(position.z, point[2] + offset.z)) {
+    const rage::phVerletCloth& simulation = *m_simulation;
+    for (int i = 0; i < simulation.m_vertexCount; ++i) {
+        const phVec4& point = GetPositions(simulation)[i];
+        if (IsNear(position.x, point.x + offset.x) && IsNear(position.y, point.y + offset.y) &&
+            IsNear(position.z, point.z + offset.z)) {
             return i;
         }
     }
@@ -256,7 +256,7 @@ int fxCloth::FindPoint(const phVec4& position, const phVec4& offset) const {
 /** Fills m_vertexOfPoint: the last vertex at each point, or -1. */
 void fxCloth::InvertPointOfVertex() {
     const int vertexCount = GetVertices().m_count;
-    for (int point = 0; point < m_simulation->m_points.m_count; ++point) {
+    for (int point = 0; point < m_simulation->m_vertexCount; ++point) {
         m_vertexOfPoint[point] = -1;
         for (int i = 0; i < vertexCount; ++i) {
             if (m_pointOfVertex[i] == point) {
@@ -271,7 +271,7 @@ void fxCloth::MatchPoints() {
     grcVertexBuffer& vertices = GetVertices();
     vertices.CreateAdjacency(kAdjacencyTolerance);
     m_pointOfVertex = new int32_t[vertices.m_count];
-    m_vertexOfPoint = new int32_t[m_simulation->m_points.m_count];
+    m_vertexOfPoint = new int32_t[m_simulation->m_vertexCount];
     const phVec4 offset = GetPointOffset();
     for (int i = 0; i < vertices.m_count; ++i) {
         m_pointOfVertex[i] = FindPoint(ToVector(vertices.GetPosition(i)), offset);
@@ -297,7 +297,7 @@ bool fxCloth::ReadVertexData(float* values, const mshMesh& mesh, int channelId, 
             return false;
         }
         const mshChannel& channel = material.m_channels[index];
-        for (int point = 0; point < m_simulation->m_points.m_count; ++point) {
+        for (int point = 0; point < m_simulation->m_vertexCount; ++point) {
             values[point] = defaultValue;
         }
         for (int vertex = 0; vertex < channel.m_count; ++vertex) {
@@ -389,7 +389,7 @@ void fxCloth::MoveVertexToFront(int vertex, int place) {
     Exchange(m_pullOffsets, vertex, place);
     Exchange(m_maxDistances, vertex, place);
     Exchange(m_pullFactors, vertex, place);
-    Exchange(m_unkCC, vertex, place);
+    Exchange(m_reservedVertexValues, vertex, place);
     Exchange(m_secondCompressWeights, vertex, place);
     Exchange(m_secondLengthScales, vertex, place);
     Exchange(m_compressWeights, vertex, place);
@@ -422,14 +422,14 @@ void fxCloth::FixPoints(const mshMesh& mesh) {
     float* compressWeights = nullptr;
     if (m_compressWeights != nullptr) {
         AlternateAllocatorScope usesTemporaryMemory;
-        compressWeights = new float[m_simulation->m_points.m_count];
+        compressWeights = new float[m_simulation->m_vertexCount];
         CopyToPoints(m_compressWeights, compressWeights);
     }
     const uint16_t pointCount = static_cast<uint16_t>(m_fixedVertexCount);
     rage::phClothArray list = {phGuestAddress(fixedPoints), pointCount, pointCount};
     const rage::phClothSwapCallback callback = {phGuestAddress(this),
                                                 phGuestAddress(reinterpret_cast<const void*>(&fxCloth::SwapPoints))};
-    phVerletCloth_FixVertices(m_simulation->AsVerletCloth(), &list, m_topology, &callback, compressWeights);
+    phVerletCloth_FixVertices(m_simulation, &list, m_topology, &callback, compressWeights);
 
     for (int i = 0; i < m_fixedVertexCount; ++i) {
         MoveVertexToFront(fixedVertices[i], i);
@@ -513,12 +513,12 @@ void fxCloth::BuildSecondEdges() {
     float* compressWeights;
     {
         AlternateAllocatorScope usesTemporaryMemory;
-        lengthScales = new float[m_simulation->m_points.m_count];
-        compressWeights = new float[m_simulation->m_points.m_count];
+        lengthScales = new float[m_simulation->m_vertexCount];
+        compressWeights = new float[m_simulation->m_vertexCount];
     }
     CopyToPointsOrDelete(m_secondLengthScales, lengthScales);
     CopyToPointsOrDelete(m_secondCompressWeights, compressWeights);
-    phVerletCloth_BuildSecondEdges(m_simulation->AsVerletCloth(), m_topology, compressWeights, lengthScales);
+    phVerletCloth_BuildSecondEdges(m_simulation, m_topology, compressWeights, lengthScales);
     AlternateAllocatorScope usesTemporaryMemory;
     delete[] lengthScales;
     delete[] compressWeights;

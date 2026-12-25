@@ -23,7 +23,10 @@ public:
 class cmMotorPlant {
 public:
     explicit cmMotorPlant(uint32_t allSlots) : m_allSlots(allSlots) {}
-    virtual ~cmMotorPlant() = default;                      // [0] @ 0x82279D40
+    virtual ~cmMotorPlant() {                               // [0] @ 0x82279D40
+        m_pState = nullptr;
+        m_pValues = nullptr;
+    }
 
     virtual void SetState(const cmConfigurationState& state);  // [1] @ 0x82279DB0
     virtual void Init() {}                                  // [2]
