@@ -115,7 +115,7 @@ void phArticulatedBody::ApplyGravity() {
     const phVec4 gravity = *reinterpret_cast<const phVec4*>(g_gravity) * m_gravityFactor;
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
-        alignas(16) const phVec4 force = gravity * link->m_mass;
+        alignas(16) const phVec4 force = phRoundedScale(gravity, link->m_mass);
         phAdd3(&link->m_force.m_angular, phCross3Scalar(link->m_matrix.row[3], force));
         link->m_force.m_linear = link->m_force.m_linear + force;
     }
@@ -337,7 +337,7 @@ void phArticulatedBody::UpdatePositions(float timeStep) {
         alignas(16) const phVec4 spin = link->m_angVelocity;
         const float speedSq = phDot3(spin, spin);
         link->m_matrix.row[3] = phAddScaled(link->m_matrix.row[3], link->m_velocity, timeStep);
-        if (speedSq <= kMinSpinSq) {
+        if (!(speedSq > kMinSpinSq)) {  // also for NaN
             continue;
         }
 

@@ -110,11 +110,18 @@ float TransformLane(const cmVec4& point, float x, float y, float z, float offset
                               static_cast<double>(point.z) * z + offset);
 }
 
+/** v * s rounded by itself, for a sum of which the original rounds the product first. */
+cmVec4 RoundedScale(const cmVec4& v, float s) {
+    return {rage::RoundedProduct(v.x, s), rage::RoundedProduct(v.y, s), rage::RoundedProduct(v.z, s),
+            rage::RoundedProduct(v.w, s)};
+}
+
+/** The w of the result has no meaning; the original leaves the x of `point` there. */
 cmVec4 TransformPoint(const cmVec4& point, const Matrix34& matrix) {
     const cmVec4* const rows = matrix.m_aRows;
     return {TransformLane(point, rows[0].x, rows[1].x, rows[2].x, rows[3].x),
             TransformLane(point, rows[0].y, rows[1].y, rows[2].y, rows[3].y),
-            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z)};
+            TransformLane(point, rows[0].z, rows[1].z, rows[2].z, rows[3].z), point.x};
 }
 
 /** Matrix of something at `position` whose -z axis points along `direction`. */
@@ -290,7 +297,7 @@ void fxLightShaft::UpdateCorners() {
         for (int i = 1; i < kCornerCount; ++i) {
             cmVec4& corner = m_pNearCorners[i];
             const float part = std::fabs((corner.x - m_pNearCorners[0].x) / (corner.x - m_pFarCorners[i].x));
-            corner = corner + (m_pFarCorners[i] - corner) * part;
+            corner = corner + RoundedScale(m_pFarCorners[i] - corner, part);
         }
     }
 
