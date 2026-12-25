@@ -125,3 +125,5 @@ Open: whether a device maps a program with a segment of 768 MB without the first
 ## Oldest systems
 
 macOS 14 and iOS 17. The renderer needs addresses of buffers and identifiers of textures in shader memory (macOS 13, iOS 16). Pictures compressed as BC cannot be read by every iOS device; the program has to ask the device.
+
+The allocator of the original fills new memory with 0xCD (`FillNewMemory` @ 0x821862A0), the host's memory is not filled. Filling it in `operator new` alone already leaves the menu empty, for a reason not yet found, so the one flag that needs it is set through `include/platform/new_memory.hpp`.

@@ -160,9 +160,18 @@ xex_excavation_tt/flirt_labeled*.txt
 xex_excavation_tt/*.i64
 
 # Made from the game's shaders on each user's own machine (see docs/apple/SHADERS.md); never publish
-shaders/
+/shaders/
 build_xenos/
-tools/XenosRecomp/
+
+# The shader translator is in the repository, its libraries (200 MB) and its other tools are not
+tools/XenosRecomp/*
+!tools/XenosRecomp/LICENSE.md
+!tools/XenosRecomp/README.md
+!tools/XenosRecomp/CMakeLists.txt
+!tools/XenosRecomp/XenosRecomp/
+!tools/XenosRecomp/thirdparty/
+tools/XenosRecomp/thirdparty/*
+!tools/XenosRecomp/thirdparty/CMakeLists.txt
 
 # Build folders of the Apple targets
 build_ios/

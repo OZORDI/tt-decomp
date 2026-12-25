@@ -148,7 +148,7 @@ struct State {
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
-State& s_state = *new State;
+State& s_state = *new State();
 
 std::mutex&              s_fenceMutex = *new std::mutex;
 std::condition_variable& s_fenceReached = *new std::condition_variable;

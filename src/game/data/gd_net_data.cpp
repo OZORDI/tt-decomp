@@ -26,7 +26,7 @@ const int kGrowAssetsBy = 8;
 void CollectAssets(gdAssetDataFile& file, uint32_t typeId) {
     for (xmlNode* node = file.m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
         if (node->IsType(typeId)) {
-            gdAssetData* const asset = static_cast<gdAssetData*>(node);     // a dynamic_cast in the original
+            gdAssetData* const asset = dynamic_cast<gdAssetData*>(node);
             file.m_assets.Append(kGrowAssetsBy) = asset;
         }
     }
@@ -107,7 +107,7 @@ void gdNetDataMgr::SelectNet() const {
     const AssetId id = g_pNetDataMgr->FindAsset(tableName);
     if (static_cast<int32_t>(id) >= 0) {
         gdAssetData* const asset = g_pNetDataMgr->GetAsset(id);
-        g_pTableDims->m_pNet = static_cast<const gdNetData*>(asset);        // a dynamic_cast in the original
+        g_pTableDims->m_pNet = dynamic_cast<const gdNetData*>(asset);
     } else {
         rage_DebugLog("Net data for table: %s is missing! Update tune/tables/net.xml to include this!",
                       g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pTableName);

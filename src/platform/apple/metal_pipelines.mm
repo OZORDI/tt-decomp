@@ -67,7 +67,7 @@ struct State {
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
-State& s_state = *new State;
+State& s_state = *new State();
 
 std::string GetLibraryPath() {
 #if TARGET_OS_SIMULATOR

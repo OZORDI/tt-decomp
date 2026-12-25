@@ -218,7 +218,7 @@ void Matrix_FromEulersXYZ(void* matrix, void* eulers) {
     m[4]  = cz * sy * sx - sz * cx;
     m[5]  = sz * sy * sx + cz * cx;
     m[6]  = cy * sx;
-    m[8]  = cz * sy * cx + sz * sx;
+    m[8]  = cz * sy * cx + RoundedProduct(sz, sx);
     m[9]  = sz * sy * cx - cz * sx;
     m[10] = cy * cx;
 }

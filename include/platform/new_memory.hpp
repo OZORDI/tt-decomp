@@ -10,8 +10,11 @@
 
 #include "platform/platform.h"
 
-inline void newMemory_LeaveOn([[maybe_unused]] bool& flag) {
-#if !TT_PLATFORM_XBOX360
+/** No host has a PowerPC processor: such a build shows the code of the console, also when it is made for a comparison. */
+#if TT_PLATFORM_XBOX360 || defined(__powerpc__)
+__attribute__((always_inline)) inline void newMemory_LeaveOn(bool& /*flag*/) {}
+#else
+inline void newMemory_LeaveOn(bool& flag) {
     flag = true;
-#endif
 }
+#endif

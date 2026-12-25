@@ -89,7 +89,8 @@ grmShaderGroupVar grmShaderGroup::LookupVar(const char* pName) {
 
 /** grmShaderGroup::SetVar @ 0x820F2490 | size: 0x68 */
 void grmShaderGroup::SetVar(grmShaderGroupVar var, float value) {
-    for (int i = 0; i < m_shaders.GetCount(); ++i) {
+    const int count = m_shaders.GetCount();
+    for (int i = 0; i < count; ++i) {
         if (const FXLHANDLE handle = m_vars[var - 1][i]) {
             m_shaders[i]->m_effect.SetVar(handle, value);
         }
@@ -98,7 +99,8 @@ void grmShaderGroup::SetVar(grmShaderGroupVar var, float value) {
 
 /** grmShaderGroup::SetVar @ 0x820F24F8 | size: 0x70 */
 void grmShaderGroup::SetVar(grmShaderGroupVar var, const float (&value)[2]) {
-    for (int i = 0; i < m_shaders.GetCount(); ++i) {
+    const int count = m_shaders.GetCount();
+    for (int i = 0; i < count; ++i) {
         if (const FXLHANDLE handle = m_vars[var - 1][i]) {
             m_shaders[i]->m_effect.SetVar(handle, value);
         }
@@ -107,7 +109,8 @@ void grmShaderGroup::SetVar(grmShaderGroupVar var, const float (&value)[2]) {
 
 /** grmShaderGroup::SetVar @ 0x820F2568 | size: 0x70 */
 void grmShaderGroup::SetVar(grmShaderGroupVar var, const FXLConstant& value) {
-    for (int i = 0; i < m_shaders.GetCount(); ++i) {
+    const int count = m_shaders.GetCount();
+    for (int i = 0; i < count; ++i) {
         if (const FXLHANDLE handle = m_vars[var - 1][i]) {
             m_shaders[i]->m_effect.SetVar(handle, value);
         }

@@ -77,7 +77,7 @@ ScheduledEvent* EventFromLink(ListNode* link) {
 }
 
 uint16_t ReadU16(const uint8_t* data) {
-    return *reinterpret_cast<const uint16_t*>(data);
+    return ReadBigEndian<uint16_t>(data);
 }
 
 // Calls `method` on every track until it fails.

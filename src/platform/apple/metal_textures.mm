@@ -78,7 +78,7 @@ struct State {
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
-State& s_state = *new State;
+State& s_state = *new State();
 
 void WriteHeap(Heap heap, uint32_t index, MTLResourceID resource) {
     static_cast<MTLResourceID*>(s_state.m_heaps[heap].contents)[index] = resource;

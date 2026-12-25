@@ -71,7 +71,7 @@ struct gdLevelData : public xmlDataNode {
         float m_intensities[kLightCount];       // +0x90  "L0Intensity"
         float m_falloffs[kLightCount];          // +0x9C  "L0Falloff"
         bool m_bIsPoint[kLightCount];           // +0xA8  not in the file: always true
-        bool m_isNegative[kLightCount];         // +0xAB  not in the file: grcLight::m_isNegative
+        uint8_t m_isNegative[kLightCount];      // +0xAB  not in the file: grcLight::m_isNegative
         FXLConstant m_ambient;                  // +0xB0  "Ambient"
         FXLConstant m_ambientPosX;              // +0xC0  "AmbPosX"
         FXLConstant m_ambientNegX;              // +0xD0  "AmbNegX"
@@ -127,6 +127,7 @@ struct gdLevelData : public xmlDataNode {
     int32_t m_biasCount = 0;                            // +0xBC
     gdLevelRegionalBias** m_ppBiases = nullptr;         // +0xC0  not freed
     uint8_t m_paddingAfterBiases[0xC];                  // +0xC4
+    // Four light groups are constructed by a function of the compiler, 0x821DC4F8.
     grcLightGroup m_lights[kLightGroupCount];           // +0xD0  by LightGroup
     /** What the lights are made from. */
     LightSettings m_lightSettings[kLightGroupCount];    // +0x950
