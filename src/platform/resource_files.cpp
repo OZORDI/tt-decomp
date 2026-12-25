@@ -141,10 +141,13 @@ bool IsStandIn(const pgResourceHeader& header) {
     return header.m_magic == kText && header.m_version == kText2;
 }
 
-/** A file of the console: its pointers count from an address that the console gives to resources. */
+/**
+ * A file of the console: its pointers count from an address that the console gives to resources. One that
+ * tools/assets/convert.py has written for the host has the same header with a mark in a word that the game does not read.
+ */
 bool IsForConsole(const pgResourceHeader& header) {
     constexpr uint32_t kMagic = 0x63737272;     // "csrr"
-    return header.m_magic == kMagic && header.m_base >= 0x80000000u;
+    return header.m_magic == kMagic && header.m_base >= 0x80000000u && std::memcmp(header.m_unk10, "TTCV", 4) != 0;
 }
 
 /** The image of a movie that shows nothing. */

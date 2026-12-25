@@ -835,6 +835,7 @@ endif()
 # One implementation of each interface in include/platform; see include/platform/platform.h
 if(APPLE)
     list(APPEND SOURCES
+        src/platform/apple/host_assets.cpp
         src/platform/apple/metal_backend.mm
         # SDL2 on macOS until src/platform/apple has these:
         src/platform/desktop/host_audio_sdl.c
@@ -842,8 +843,31 @@ if(APPLE)
         src/platform/desktop/host_input_sdl.c
     )
     set_source_files_properties(src/platform/apple/metal_backend.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+    # The digests of the class layouts in this program, for the loader of the converted files (tools/assets).
+    set(TT_LAYOUT_TARGET macos)
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(TT_LAYOUT_TARGET ios)
+    endif()
+    set(TT_LAYOUTS ${CMAKE_BINARY_DIR}/generated/resource_layouts.inc)
+    file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+    find_program(TT_PYTHON python3)
+    execute_process(COMMAND ${TT_PYTHON} -c "import elftools" RESULT_VARIABLE TT_NO_ELFTOOLS ERROR_QUIET)
+    if(TT_NO_ELFTOOLS)
+        message(WARNING "python3 with pyelftools was not found: this program will refuse all converted files")
+        file(WRITE ${TT_LAYOUTS} "")
+    else()
+        add_custom_command(OUTPUT ${TT_LAYOUTS}
+            COMMAND ${TT_PYTHON} -m tools.assets.layout --table ${TT_LAYOUT_TARGET} ${TT_LAYOUTS}
+            WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+            DEPENDS tools/assets/types.cpp tools/assets/layout.py
+            DEPFILE ${TT_LAYOUTS}.d)
+    endif()
+    set_source_files_properties(src/platform/apple/host_assets.cpp PROPERTIES
+        INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_LAYOUTS})
 else()
     list(APPEND SOURCES
+        src/platform/desktop/host_assets.c
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
         src/platform/desktop/host_input_sdl.c
