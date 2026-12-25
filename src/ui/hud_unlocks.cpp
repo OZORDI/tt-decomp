@@ -72,7 +72,7 @@ hudUnlocks::hudUnlocks() {
     m_sortKey = 3.0f;
 }
 
-/** hudUnlocks::~hudUnlocks @ 0x823151D0 (scalar deleting wrapper at 0x82315180) */
+/** hudUnlocks::~hudUnlocks @ 0x823151D0, deleting destructor @ 0x82315180 */
 hudUnlocks::~hudUnlocks() {
     delete m_pMovieInfo;
 }
