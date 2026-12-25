@@ -29,20 +29,18 @@ typedef struct sysMemSimpleAllocator {
     uint32_t m_breakAllocIndex;       /* +0xA0  the number of the allocation that traps */
     uint32_t m_layerStart[4];         /* +0xA4  m_allocCount at the start of each open layer */
     uint32_t m_layerCount;            /* +0xB4 */
-    uint8_t  m_unkB8;                 /* +0xB8  third constructor argument */
+    uint8_t  m_reservedOption;        /* +0xB8  third constructor argument, no reader found, purpose unknown */
     uint8_t  m_isLocked;              /* +0xB9 */
     bool     m_isLogCounted;          /* +0xBA  the open log counts in g_activeLoggingAllocatorCount */
-    uint8_t  m_padBB;                 /* +0xBB */
     uint32_t m_logStream;             /* +0xBC */
     uint8_t  m_flags;                 /* +0xC0  0x80: the heap owns m_allocation */
-    uint8_t  m_padC1[3];              /* +0xC1 */
 } sysMemSimpleAllocator;
 
 /** Allocates memory and makes a heap of it. @ 0x82186CA8 */
-void     sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t unkB8);
+void     sysMemSimpleAllocator_Constructor(sysMemSimpleAllocator* heap, uint32_t heapSize, uint32_t reservedOption);
 /** Uses the memory of the caller. Inlined in the original. */
 void     sysMemSimpleAllocator_ConstructorInPlace(sysMemSimpleAllocator* heap, void* memory, uint32_t heapSize,
-                                                  uint8_t unkB8);
+                                                  uint8_t reservedOption);
 /** Makes a heap out of one block of memory. @ 0x82187AE8 */
 void     sysMemSimpleAllocator_Init(sysMemSimpleAllocator* heap, void* memory, uint32_t size);
 /** The destructor. @ 0x82186D40 */
