@@ -250,7 +250,7 @@ VolumeEvent* VolumeEvent::Construct(Engine* engine, Wave* wave, EventData* data,
                                     RepeatData* repeats) {
     ConstructRepeating(engine, wave, data, reference, repeats, false);
     m_link.m_vtable = kVtableVolumeEvent;
-    m_ramp.Start(&Data().m_ramp);
+    m_ramp.Start(&reinterpret_cast<const ParameterEventData*>(data)->m_ramp);
     return this;
 }
 
@@ -312,7 +312,7 @@ PitchEvent* PitchEvent::Construct(Engine* engine, Wave* wave, EventData* data, S
                                   RepeatData* repeats) {
     ConstructRepeating(engine, wave, data, reference, repeats, false);
     m_link.m_vtable = kVtablePitchEvent;
-    m_ramp.Start(&Data().m_ramp);
+    m_ramp.Start(&reinterpret_cast<const ParameterEventData*>(data)->m_ramp);
     return this;
 }
 
