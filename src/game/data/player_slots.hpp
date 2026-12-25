@@ -120,6 +120,10 @@ struct plrPlayerMgr : sgNode, msgMsgSink {
 private:
     void EndLoad(int slot);
     bool HasStopped(int slot);
+    // Steps of CharLoadThreadFunc, expanded inline there; names from its debug texts.
+    void GetAsyncLoadCharInfo(int slot, CharacterRequest& request);
+    void AsyncUnloadCharacter(int slot, int lod);
+    bool UpdateAsyncLoad(int slot, int lod);
     CharacterStream& Stream(int slot, int lod) { return m_streams[m_slotPlayers[slot]][lod]; }
     void ClearRequests();
 };
