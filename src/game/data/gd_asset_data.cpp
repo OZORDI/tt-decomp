@@ -21,7 +21,7 @@ enum : uint32_t { TYPE_ASSET = 0x825C5C7C };
 // gdAssetRootMgr
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdAssetRootMgr::~gdAssetRootMgr @ 0x82212218 | size: 0x68 — the roots are not freed. */
+/** gdAssetRootMgr::~gdAssetRootMgr @ 0x82212218 | size: 0x68, deleting destructor @ 0x822121C8 — the roots are not freed. */
 gdAssetRootMgr::~gdAssetRootMgr() {}
 
 /** gdAssetRootMgr::FindLoader @ 0x82212280 | size: 0x70 */
@@ -117,7 +117,7 @@ void gdAssetData::RegisterFields() {
 // gdAssetDataFile
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdAssetDataFile::~gdAssetDataFile @ 0x82212698 | size: 0x6C */
+/** gdAssetDataFile::~gdAssetDataFile @ 0x82212698 | size: 0x6C, deleting destructor @ 0x82212648 */
 gdAssetDataFile::~gdAssetDataFile() {}
 
 /** gdAssetDataFile::AddNodeTypes @ 0x82212708 | size: 0x70 */
@@ -150,7 +150,7 @@ gdAssetDataMgr::gdAssetDataMgr(const char* className) : m_pClassName(className) 
     m_files.Create(kMaxFiles);
 }
 
-/** gdAssetDataMgr::~gdAssetDataMgr @ 0x82212940 | size: 0x6C — the files are not freed. */
+/** gdAssetDataMgr::~gdAssetDataMgr @ 0x82212940 | size: 0x6C, deleting destructor @ 0x822128F0 — the files are not freed. */
 gdAssetDataMgr::~gdAssetDataMgr() {}
 
 /** gdAssetDataMgr::GetAsset @ 0x822129B0 | size: 0xB0 */

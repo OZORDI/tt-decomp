@@ -32,8 +32,10 @@ struct ValueRange {
     float m_highest = FLT_MIN;
 };
 
+}  // namespace
+
 /** Curve segments on their way into an array. */
-struct SegmentList {
+struct AnimChannelCurveFloat::SegmentList {
     struct Node {
         AnimCurveSegment* m_segment;         // +0x00
         Node*             m_next = nullptr;  // +0x04
@@ -77,8 +79,6 @@ struct SegmentList {
     int   m_count = 0;        // +0x08
 };
 
-}  // namespace
-
 /**
  * AnimCurve_Evaluate @ 0x82244BE8 | size: 0xD0
  *
@@ -93,13 +93,12 @@ void AnimCurve_Evaluate(float x, const float* coefficients, int degree, float* o
 }
 
 /**
- * AnimCurve_Fit @ 0x822470D8 | size: 0x488
+ * AnimChannelCurveFloat::Fit @ 0x822470D8 | size: 0x488
  *
  * Coefficients of the polynomial that is nearest to the values from first to
- * last (least squares). x is 0 at first and grows by 1 per value. The
- * original has an object as first argument, which it does not use.
+ * last (least squares). x is 0 at first and grows by 1 per value.
  */
-bool AnimCurve_Fit(const float* values, int first, int last, int degree, float* coefficients) {
+bool AnimChannelCurveFloat::Fit(const float* values, int first, int last, int degree, float* coefficients) {
     if (degree == 0) {
         coefficients[0] = (values[first] + values[last]) * 0.5f;
         return true;
@@ -145,18 +144,18 @@ bool AnimCurve_Fit(const float* values, int first, int last, int degree, float* 
 }
 
 /**
- * AnimCurve_FitSegments @ 0x82246CB0 | size: 0x424
+ * AnimChannelCurveFloat::FitSegments @ 0x82246CB0 | size: 0x424
  *
  * Appends segments whose error at every value from first to last is below the
- * tolerance. Halves the range when no polynomial will do. The original has
- * an object as first argument, which it only passes on.
+ * tolerance. Halves the range when no polynomial will do.
  */
-static bool AnimCurve_FitSegments(const float* values, int first, int last, float tolerance, SegmentList* segments) {
+bool AnimChannelCurveFloat::FitSegments(const float* values, int first, int last, float tolerance,
+                                        SegmentList* segments) {
     const int count = last - first + 1;
     const int maxDegree = count - 1 < kMaxDegree ? count - 1 : kMaxDegree;
     for (int degree = 0; degree <= maxDegree; ++degree) {
         float coefficients[kMaxDegree + 1];
-        if (!AnimCurve_Fit(values, first, last, degree, coefficients)) {
+        if (!Fit(values, first, last, degree, coefficients)) {
             continue;
         }
         float largestError = 0.0f;
@@ -184,8 +183,8 @@ static bool AnimCurve_FitSegments(const float* values, int first, int last, floa
     }
     SegmentList halves;
     const int middle = (first + last + 1) / 2;
-    if (AnimCurve_FitSegments(values, first, middle, tolerance, &halves) &&
-        AnimCurve_FitSegments(values, middle, last, tolerance, &halves)) {
+    if (FitSegments(values, first, middle, tolerance, &halves) &&
+        FitSegments(values, middle, last, tolerance, &halves)) {
         while (halves.m_first != nullptr) {
             segments->Append(halves.Pop());
         }
@@ -286,7 +285,7 @@ bool AnimChannelCurveFloat::SetFloats(const float* values, int count, int skip, 
 
     bool isExact = false;
     SegmentList segments;
-    if (AnimCurve_FitSegments(scaled, 0, count - 1, tolerance, &segments)) {
+    if (FitSegments(scaled, 0, count - 1, tolerance, &segments)) {
         m_segments.Create(segments.m_count);
         while (segments.m_first != nullptr) {
             SegmentList::Node* node = segments.Pop();
