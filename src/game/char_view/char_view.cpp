@@ -40,15 +40,15 @@ extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 
 
 extern "C" {
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408
 void ResetViewBound(void* unused, const float* angle);  // @ 0x8230C2C8  turns the scenery
 }
 
-namespace rage { void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0 (was phSimulator_1CB0_p45)
+namespace rage { void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep); }  // @ 0x822C1CB0
 extern void Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);  // @ 0x820C3DA0, 3x3 only
-extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480 (was pg_E480)
-extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0 (was pg_E6E0_msg)
-extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00 (was pg_9C00_g)
+extern void PostGameMessagef(int messageId, int targets, const char* format, ...);  // @ 0x8225E480
+extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
+extern void* plrPlayerMgr_GetCharData(void* slots, uint32_t playerIndex);           // @ 0x821C9C00
 
 namespace {
 
