@@ -27,12 +27,12 @@ void swfMATRIX::SetRotation(float degrees) {
 
 /** swfMATRIX::SetProduct @ 0x823FA1E0 | size: 0xC0  neither argument may be this matrix */
 void swfMATRIX::SetProduct(const swfMATRIX& first, const swfMATRIX& second) {
-    m_a = first.m_a * second.m_a + first.m_b * second.m_c;
-    m_b = first.m_b * second.m_d + first.m_a * second.m_b;
-    m_c = first.m_d * second.m_c + first.m_c * second.m_a;
-    m_d = first.m_d * second.m_d + first.m_c * second.m_b;
-    m_x = first.m_y * second.m_c + first.m_x * second.m_a + second.m_x;
-    m_y = first.m_y * second.m_d + first.m_x * second.m_b + second.m_y;
+    m_a = first.m_a * second.m_a + RoundedProduct(first.m_b, second.m_c);
+    m_b = first.m_b * second.m_d + RoundedProduct(first.m_a, second.m_b);
+    m_c = first.m_d * second.m_c + RoundedProduct(first.m_c, second.m_a);
+    m_d = first.m_d * second.m_d + RoundedProduct(first.m_c, second.m_b);
+    m_x = first.m_y * second.m_c + RoundedProduct(first.m_x, second.m_a) + second.m_x;
+    m_y = first.m_y * second.m_d + RoundedProduct(first.m_x, second.m_b) + second.m_y;
 }
 
 void swfCXFORM::SetIdentity() {
@@ -91,7 +91,7 @@ void swfDRAWSTATE::UpdateMatrix() {
 }
 
 static float InverseLength(float x, float y) {
-    const float square = y * y + x * x;
+    const float square = y * y + RoundedProduct(x, x);
     return square == 0.0f ? 0.0f : 1.0f / sqrtf(square);
 }
 
