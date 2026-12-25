@@ -22,8 +22,8 @@ bool fxLightShaftTune::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, 0x825C2EA8);
 }
 
-/** fxLightShaftTune::RegisterFields @ 0x823799E0 | size: 0x1F0 */
-void fxLightShaftTune::RegisterFields() {
+/** fxLightShaftTune::AddValues @ 0x823799E0 | size: 0x1F0 */
+void fxLightShaftTune::AddValues() {
     RegisterSerializedField(this, "m_pos_d", &m_matrix.m_aRows[3], &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_lookAtPos", &m_lookAtPos, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_alignNearClipPlaneToXAxis", &m_alignNearClipPlaneToXAxis, &g_boolFieldType, 0);

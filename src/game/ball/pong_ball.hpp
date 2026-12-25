@@ -67,7 +67,7 @@ struct gmBallNode : sgPhysicalObject, msgMsgSink {
     ~gmBallNode() override;                      // [0]  @ 0x82280B18
     const char* GetName() const override;        // [19] @ 0x82280940
     bool IsType(uint32_t typeId) const override; // [20] @ 0x822808E8
-    void RegisterFields() override;              // [21] @ 0x82280B98
+    void AddValues() override;              // [21] @ 0x82280B98
     const char* GetTypeName() const override;    // [22] @ 0x82280940
     void Initialize() override;                  // [23] @ 0x82280D48
     void Terminate() override;                   // [24] @ 0x82281368
@@ -101,7 +101,7 @@ struct pongBallHit {
  * pongBallHitData  [vtable @ 0x8203E59C]
  *
  * Everything about one shot. The field names marked "XML" are the ones the
- * class registers with the XML reader (see RegisterFields). The two entries of
+ * class registers with the XML reader (see AddValues). The two entries of
  * the table at 0x8261A3D0 belong to the player slots; each follows 0x30 other
  * bytes there.
  */
@@ -233,7 +233,7 @@ struct pongBallHitData {
     void AddSpin(const float presses[4], float least, float most);
     void OnFieldsLoaded();                       // [2]  @ 0x821D6900
     bool IsType(uint32_t typeId);                // [20] @ 0x821D65C0
-    void RegisterFields();                       // [21] @ 0x821D6608
+    void AddValues();                       // [21] @ 0x821D6608
     const char* GetKey();                        // [22] @ 0x821D65B0
 
     // pong_player_shot.cpp

@@ -7,7 +7,10 @@
 #include "camera_shake.hpp"
 #include "pong_camera.hpp"
 
+namespace rage {
 class crAnimation;
+}
+using rage::crAnimation;
 namespace rage {
 struct cmTuningDiff;
 }

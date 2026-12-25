@@ -71,7 +71,7 @@ void gmLogicSinglesMatch::statePostGame::onEnterState(int /*previousState*/) {
     rage_DebugLog("Elapsed Match Rally Time: %f", g_pGameData->m_matchTime);
     rage_DebugLog("Elapsed Circuit Rally Time: %f", g_pGameData->m_tournamentTime);
     if (GetScore()->IsMatchOver()) {
-        if (GetScore()->m_matchWinner == MatchScore::kNoWinner) {
+        if (GetScore()->m_matchWinner == MatchData::kNoWinner) {
             GetScore()->EndGame();
         }
         if (IsTournament()) {

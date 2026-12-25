@@ -114,7 +114,7 @@ void MatchDataSyncResponseMessage::Write(Buffer& buffer) {
 
 /** MatchDataSyncResponseMessage::Use @ 0x823BCCC8 | size: 0xB0 */
 void MatchDataSyncResponseMessage::Use() {
-    MatchScore* match = GetMatch();
+    MatchData* match = GetMatch();
     MatchStateOf(match) = m_matchState;
     if (!match->m_bNoMessages) {
         match->SendMessages();

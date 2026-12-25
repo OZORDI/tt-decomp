@@ -31,8 +31,8 @@ bool charViewCharData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** charViewCharData::RegisterFields @ 0x8240B280 | size: 0x8C */
-void charViewCharData::RegisterFields() {
+/** charViewCharData::AddValues @ 0x8240B280 | size: 0x8C */
+void charViewCharData::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "MaxHeightOffset", &m_maxHeightOffset, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FarViewHeightOffset", &m_farViewHeightOffset, &g_floatFieldType, 0);
@@ -111,8 +111,8 @@ bool charViewData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** charViewData::RegisterFields @ 0x8240B770 | size: 0x47C */
-void charViewData::RegisterFields() {
+/** charViewData::AddValues @ 0x8240B770 | size: 0x47C */
+void charViewData::AddValues() {
     const auto registerFloat = [this](const char* name, float& field) {
         RegisterSerializedField(this, name, &field, &g_floatFieldType, 0);
     };

@@ -156,7 +156,7 @@ pongAudioManager::~pongAudioManager() {
  */
 static char** AddListedBanks(const char* pExtension, const char* pListName, bool isStatic, int32_t* pNumBanks) {
     auto* const pStream =
-        static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, "audio/soundbanks", pExtension, 0, 1));
+        static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, "audio/soundbanks", pExtension, 0, 1));
     if (!pStream) {
         return nullptr;
     }
@@ -184,7 +184,7 @@ static char** AddListedBanks(const char* pExtension, const char* pListName, bool
             }
         }
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return ppNames;
 }
 

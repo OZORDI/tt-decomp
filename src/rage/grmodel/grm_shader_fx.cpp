@@ -184,15 +184,15 @@ bool grmShaderFx::Load(const char* pTemplateName, int argumentCount, char** ppAr
 
     if (argumentCount == -1) {
         m_pVarFileName = rage_strDuplicate("inline sva");
-        LoadVars(*reinterpret_cast<rage::fiAsciiTokenizer*>(ppArguments[0]), &m_pVars);
+        LoadVars(*reinterpret_cast<rage::fiBaseTokenizer*>(ppArguments[0]), &m_pVars);
     } else if (argumentCount != 0) {
         m_pVarFileName = static_cast<char*>(operator new[](strlen(ppArguments[0]) + 1));
         strcpy(m_pVarFileName, ppArguments[0]);
-        if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, m_pVarFileName, "sva", 0, 1)) {
+        if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, m_pVarFileName, "sva", 0, 1)) {
             rage::fiAsciiTokenizer tokenizer;
             grmStartTokenizer(tokenizer, m_pVarFileName, pStream);
             LoadVars(tokenizer, &m_pVars);
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
         }
     }
     InitVars();
@@ -200,7 +200,7 @@ bool grmShaderFx::Load(const char* pTemplateName, int argumentCount, char** ppAr
 }
 
 /** grmShaderFx::LoadVars @ 0x820F54F0 | size: 0x220 */
-bool grmShaderFx::LoadVars(rage::fiAsciiTokenizer& tokenizer, grmShaderVar** ppNext) {
+bool grmShaderFx::LoadVars(rage::fiBaseTokenizer& tokenizer, grmShaderVar** ppNext) {
     char name[0x80];
     while (tokenizer.GetToken(name, sizeof(name)) != 0 && strcmp(name, "}") != 0) {
         grmShaderVar* const pVar = new grmShaderVar;

@@ -297,7 +297,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     AnimSkeleton_ResetLocalMatrices(m_skeleton);
     m_blender->Reset();
 
-    m_mover->Reset(m_playerIndex == static_cast<const MatchScore*>(g_pMatchData)->m_server);
+    m_mover->Reset(m_playerIndex == static_cast<const MatchData*>(g_pMatchData)->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
         reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
@@ -458,10 +458,10 @@ static void ClearPendingTeleport(pongCreature* creature) {
 }
 
 /** Applies the dofs of a recorded frame to the local pose. */
-static void ApplyRecordedFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
-    const bool rootOnly = (skeleton->m_data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
+static void ApplyRecordedFrame(AnimSkeleton* skeleton, const crAnimFrame* frame) {
+    const bool rootOnly = (skeleton->m_data->m_flags & crSkeletonData::kRootTranslationOnly) != 0;
     for (int i = 0; i < frame->m_dofs.m_count; ++i) {
-        AnimDof* dof = frame->m_dofs[i];
+        crAnimDof* dof = frame->m_dofs[i];
         if (rootOnly) {
             AnimSkeleton_ApplyDofRootOnly(dof, 0.0f, skeleton);
         } else {
@@ -525,7 +525,7 @@ void pongCreature_UpdateReplay(void* creaturePtr) {
     std::memcpy(&instance->m_matrix.row[3], &recorded->m_position, sizeof(recorded->m_position));
     rage::phLevel_Current()->UpdateLocation(instance->m_levelIndex);
 
-    const AnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
+    const crAnimFrame* frame = &g_pReplayMgr->m_poses[creature->m_playerIndex][0];
     const float blendTimer = creature->m_blender->m_blendWeight;
     if (blendTimer >= 0.0f && blendTimer <= 1.0f) {
         frame = creature->m_blender->BlendFrame(frame);
@@ -628,13 +628,13 @@ void pongCreature_UpdateCollisionPose(pongCreature* creature) {
 // ---------------------------------------------------------------------------
 
 /** pongCreature::LookupHashValue @ 0x820C79F0 | size: 0x34 */
-void pongCreature::LookupHashValue(AnimClip** outClip, const int32_t* index) const {
+void pongCreature::LookupHashValue(crAnimation** outClip, const int32_t* index) const {
     const pongAnimationInfo* entry = m_type->m_clips + *index;
     *outClip = entry ? entry->m_clip : nullptr;
 }
 
 /** pongCreature::FindIndexByKey @ 0x820C7990 | size: 0x60. Gives -1 for a clip that is not in the table. */
-void pongCreature::FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const {
+void pongCreature::FindIndexByKey(int32_t* outIndex, const crAnimation* clip) const {
     const pongAnimationInfo* entry = pongCreatureType_FindAnimation(m_type, clip->m_name);
     *outIndex = entry ? (int32_t)(entry - m_type->m_clips) : -1;
 }
