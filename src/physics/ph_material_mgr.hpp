@@ -120,7 +120,7 @@ private:
 
     pongSurface m_default;                          // +0x08
     atMap<const char*, pongSurface*> m_byName;      // +0x44
-    atArray<pongSurface> m_materials;               // +0x4C  material i + 1 is element i
+    atArray<pongSurface> m_materials;               // +0x4C  material i + 1 is element i; Create @ 0x8222A838
 };
 
 }  // namespace rage
