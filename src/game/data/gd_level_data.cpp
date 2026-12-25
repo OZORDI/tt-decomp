@@ -78,12 +78,6 @@ private:
     char m_group[0x10];
 };
 
-/** A vector without a length stays as it is. */
-FXLConstant Normalized(const vec3& v) {
-    const float scale = rage::RefinedInverseRoot(v.x * v.x + v.y * v.y + v.z * v.z);
-    return {{v.x * scale, v.y * scale, v.z * scale, v.w * scale}};
-}
-
 }  // namespace
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -214,7 +208,7 @@ gdLevelData::~gdLevelData() {
     rage_free(m_pBallBankName);
     rage_free(m_pJudgeName);
     rage_free(m_pTableName);
-    rage_free(m_pName);
+    rage_free(m_pLevelName);
     rage_free(m_pFriendlyName);
 }
 
@@ -286,7 +280,7 @@ gdLevelData::gdLevelData() : m_version(g_levelVersion + 0x90) {
 /** gdLevelData::AddValues @ 0x821DAEF0 | size: 0xAE0 */
 void gdLevelData::AddValues() {
     RegisterSerializedField(this, "FriendlyName", &m_pFriendlyName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "LevelName", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "LevelName", &m_pLevelName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TableName", &m_pTableName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "JudgeName", &m_pJudgeName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "IsUnlockable", &m_bIsUnlockable, &g_boolFieldType, 0);
@@ -394,7 +388,8 @@ void gdLevelData::SetUpLights() {
         const LightSettings& settings = m_lightSettings[group];
         for (int i = 0; i < kLightCount; ++i) {
             grcLight& light = m_lights[group].m_lights[i];
-            light.m_direction = Normalized(settings.m_directions[i]);
+            const vec3 direction = rage::RefinedNormalized(settings.m_directions[i]);
+            light.m_direction = {{direction.x, direction.y, direction.z, direction.w}};
             const vec3& position = settings.m_positions[i];
             light.m_position = {{position.x, position.y, position.z, position.w}};
             light.m_intensity = settings.m_intensities[i];
@@ -446,9 +441,9 @@ void gdLevelDataManager::Load() {
             continue;
         }
         const gdLevelData* const level = static_cast<gdLevelData*>(node);
-        if (IsSameName(level->m_pName, "lvl_training")) {
+        if (IsSameName(level->m_pLevelName, "lvl_training")) {
             m_trainingLevel = m_levelCount;
-        } else if (IsSameName(level->m_pName, "frontend")) {
+        } else if (IsSameName(level->m_pLevelName, "frontend")) {
             m_frontEndLevel = m_levelCount;
         }
         ++m_levelCount;
@@ -462,7 +457,7 @@ void gdLevelDataManager::Load() {
 int32_t gdLevelDataManager::FindLevel(const char* name) const {
     int32_t index = 0;
     for (xmlNode* node = m_tree.m_pRoot->m_pFirstChild; node != nullptr; node = node->m_pNextSibling) {
-        if (node->IsType(TYPE_LEVEL_DATA) && IsSameName(static_cast<gdLevelData*>(node)->m_pName, name)) {
+        if (node->IsType(TYPE_LEVEL_DATA) && IsSameName(static_cast<gdLevelData*>(node)->m_pLevelName, name)) {
             return index;
         }
         ++index;

@@ -34,16 +34,16 @@ struct lvlTable : sgPhysicalObject {
     float    m_timeSinceHit;            // +0xA4
     uint32_t m_reserved;                // +0xA8  purpose unknown; the table never uses it
     // Parameters of the shader; -1 = the table has no net that can be bent.
-    grmShaderGroupVar m_penetrationVar;     // +0xAC  "netPenetration"
-    grmShaderGroupVar m_centerVar;          // +0xB0  "netCenterPoint"
-    grmShaderGroupVar m_impactVectorVar;    // +0xB4  "netImpactVec"
-    grmShaderGroupVar m_impactPointVar;     // +0xB8  "netImpactPoint"
-    grmShaderGroupVar m_upperLeftVar;       // +0xBC  "netUpperLeft"
-    grmShaderGroupVar m_lowerRightVar;      // +0xC0  "netLowerRight"
-    grmShaderGroupVar m_positiveRangeVar;   // +0xC4  "posImpactRange"
-    grmShaderGroupVar m_negativeRangeVar;   // +0xC8  "negImpactRange"
-    grmShaderGroupVar m_sizeVar;            // +0xCC  "netSize"
-    grmShaderGroupVar m_constraintsVar;     // +0xD0  "netConstraints"
+    grmShaderGroupVar m_netPenetrationVar;     // +0xAC  "netPenetration"
+    grmShaderGroupVar m_netCenterPointVar;          // +0xB0  "netCenterPoint"
+    grmShaderGroupVar m_netImpactVecVar;    // +0xB4  "netImpactVec"
+    grmShaderGroupVar m_netImpactPointVar;     // +0xB8  "netImpactPoint"
+    grmShaderGroupVar m_netUpperLeftVar;       // +0xBC  "netUpperLeft"
+    grmShaderGroupVar m_netLowerRightVar;      // +0xC0  "netLowerRight"
+    grmShaderGroupVar m_posImpactRangeVar;   // +0xC4  "posImpactRange"
+    grmShaderGroupVar m_negImpactRangeVar;   // +0xC8  "negImpactRange"
+    grmShaderGroupVar m_netSizeVar;            // +0xCC  "netSize"
+    grmShaderGroupVar m_netConstraintsVar;     // +0xD0  "netConstraints"
     float    m_penetration;             // +0xD4  how far the net is pushed out now
     uint8_t  m_wasHit;                  // +0xD8  set by a hit (named by its use); no reader known
     uint32_t m_pCloths[CLOTH_COUNT];    // +0xDC  environmentCloth, owned; the first one is moved by m_penetration
@@ -86,7 +86,7 @@ private:
     phBoundSphere* SphereBound() const;
 };
 TT_ASSERT_OFFSET(lvlTable, m_hitPosition, 0x80);
-TT_ASSERT_OFFSET(lvlTable, m_penetrationVar, 0xAC);
+TT_ASSERT_OFFSET(lvlTable, m_netPenetrationVar, 0xAC);
 TT_ASSERT_OFFSET(lvlTable, m_pCloths, 0xDC);
 TT_ASSERT_OFFSET(lvlTable, m_instances, 0xEC);
 TT_ASSERT_OFFSET(lvlTable, m_pSphereArchetype, 0x108);

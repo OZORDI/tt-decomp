@@ -18,7 +18,7 @@ inline void phBoundPolyhedron_CopyArrays(phBoundPolyhedron* bound, const phBound
     memcpy(phGuestPtr<phVec4>(bound->m_pVertices), phGuestPtr<const phVec4>(source->m_pVertices),
            static_cast<int>(bound->m_vertexCount) > 0 ? bound->m_vertexCount * sizeof(phVec4) : 0);
     memcpy(phGuestPtr<phPolygonLayout>(bound->m_pPolygons), phGuestPtr<const phPolygonLayout>(source->m_pPolygons),
-           static_cast<int>(bound->m_polygonCount) > 0 ? bound->m_polygonCount * sizeof(phPolygonLayout) : 0);
+           static_cast<int>(bound->m_NumPolygons) > 0 ? bound->m_NumPolygons * sizeof(phPolygonLayout) : 0);
 }
 
 inline phVec4 phPolygonLayout_Normal(const phPolygonLayout& polygon) {
@@ -40,7 +40,7 @@ struct phPolygonSelection {
         : polygons(phGuestPtr<const phPolygonLayout>(bound->m_pPolygons)),
           vertices(phGuestPtr<const phVec4>(bound->m_pVertices)),
           listed(bound->m_isCulled ? phGuestPtr<const uint16_t>(bound->m_pListedPolygons) : nullptr),
-          count(static_cast<int>(bound->m_isCulled ? bound->m_listedPolygonCount : bound->m_polygonCount)) {}
+          count(static_cast<int>(bound->m_isCulled ? bound->m_listedPolygonCount : bound->m_NumPolygons)) {}
 
     int Index(int i) const { return listed != nullptr ? listed[i] : i; }
 

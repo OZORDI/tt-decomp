@@ -37,7 +37,6 @@ float           g_ballSpinSoundMargin = 0.0f;  // @ 0x82606584  how much more sp
 
 extern bool  IsOfflineMatch();                                                                // @ 0x822823E0
 extern void  audControl_SetGroup(rage::audControl* pControl, rage::audControlGroup* pGroup);  // @ 0x821621B8
-extern void  audControl_SetVolume(rage::audControl* pControl, float volume);           // @ 0x82162218
 extern "C" char* rage_snprintf(char* text, size_t size, const char* format, ...);      // @ 0x820C0B40
 extern "C" char* rage_strDuplicate(const char* text);                                  // @ 0x820C29E0
 
@@ -114,7 +113,7 @@ pongBallAudio::pongBallAudio() {
     audControl_SetGroup(focus, Manager()->m_pBallGroup);
     focus->m_panTable = 0;
     focus->SetEffect(g_pAudioTuning->m_ballDelayFxIndex);
-    audControl_SetVolume(focus, 0.0f);
+    focus->SetVolume(0.0f);
     focus->m_effectVolume = 1.0f;
     focus->m_changes |= rage::kAudChangeEffectVolume;
     roll->SetDistances(m_minimumDistance, m_maximumDistance);
@@ -305,7 +304,7 @@ bool pongBallAudio::PreImpact(float impactSquared, int32_t collision, const vec3
     }
     if (!hasSound)
         return false;
-    audControl_SetVolume(impact, volume);
+    impact->SetVolume(volume);
     impact->SetReverbVolume(reverbVolume);
     impact->Play();
     return true;
@@ -393,7 +392,7 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
         focus->Play();
     } else {
         SetPosition(paddle, position);
-        audControl_SetVolume(paddle, volume);
+        paddle->SetVolume(volume);
         paddle->SetReverbVolume(reverbVolume);
         paddle->Play();
     }
@@ -411,7 +410,7 @@ void pongBallAudio::PlayRobotLaunch(const vec3* position) {
     audControl_SetGroup(sound, Manager()->m_pBallGroup);
     SetPosition(sound, position);
     sound->SetReverbVolume(1.0f);
-    audControl_SetVolume(sound, 0.5f);
+    sound->SetVolume(0.5f);
     sound->Play();
     PlaceSpin(1, position, true);
 }

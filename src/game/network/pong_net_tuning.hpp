@@ -9,31 +9,23 @@
 #include <cstdint>
 
 #include "game/network/pong_net_message_data.hpp"
+#include "rage/data/dat_base.hpp"
 #include "rage/network/net_channel.hpp"
 #include "rage/parFileIO.hpp"
-
-/** Settings of a connection. */
-class snConnectionPolicies {
-public:
-    virtual ~snConnectionPolicies() = default;   // [0] @ 0x823083F8, shared
-
-    using Values = rage::netChannelPolicies;
-
-    Values m_values;                         // +0x04
-};
 
 namespace rage {
 class datParser;
 }
 
 /** Connection settings of one part of the game — vtable @ 0x820710FC */
-class netPoliciesDerived : public snConnectionPolicies {
+class netPoliciesDerived : public rage::datBase {
 public:
     explicit netPoliciesDerived(const char* name);   // @ 0x823D0A50
     void RegisterFields(rage::datParser& parser);     // @ 0x823D0AE8
     /** Sets the callback and calls it. Inlined in the original. */
     void SetOnChanged(const netCallback& callback);
 
+    rage::netChannelPolicies m_values;       // +0x04
     bool        m_notifyAcks = true;         // +0x1C
     bool        m_isCompressed = false;      // +0x1D
     const char* m_name;                      // +0x20  first part of the names in the file
@@ -72,7 +64,7 @@ public:
     bool    m_allowSpectatorJoinOnTie = false;       // +0x138
     float   m_lobbyCountdownSeconds = 10.99f;        // +0x13C
     float   m_frameRateStallThreshold = 2.0f;        // +0x140
-    float   m_latencyToStartFrameDrop = 1.0f / 600.0f;   // +0x144
+    float   m_latancyAmountToStartFrameDrop = 1.0f / 600.0f;   // +0x144
     float   m_latencyToFrameDropFactor = 5.0f / 6.0f;    // +0x148
     float   m_loadingLockQueryResendTime = 1.0f;     // +0x14C
     float   m_playerMovementSamplesPerSecond = 15.0f;    // +0x150

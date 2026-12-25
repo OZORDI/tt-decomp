@@ -63,14 +63,14 @@ void LoadEffect(rage::fiBaseTokenizer& tokenizer, const char* label, int16_t& ef
 void pongSurface::Load(rage::fiBaseTokenizer& tokenizer) {
     rage::phSurface::Load(tokenizer);
     LoadEffect(tokenizer, "effect:", m_effect);
-    LoadEffect(tokenizer, "SndFx:", m_soundEffect);
+    LoadEffect(tokenizer, "SndFx:", m_sndFx);
 }
 
 /** pongSurface::Save @ 0x82243F78 | size: 0xC8 */
 void pongSurface::Save(rage::fiBaseTokenizer& tokenizer) const {
     rage::phSurface::Save(tokenizer);
     SaveInt(tokenizer, "\teffect: ", m_effect);
-    SaveInt(tokenizer, "\tSndFx: ", m_soundEffect);
+    SaveInt(tokenizer, "\tSndFx: ", m_sndFx);
 }
 
 namespace rage {

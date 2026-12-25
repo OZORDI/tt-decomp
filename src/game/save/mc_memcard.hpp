@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/network/pong_net_state_machine.hpp"
+#include "rage/data/dat_base.hpp"
 #include "xam/content.h"
 
 /** The picture of the saved game, a file in the folder "icons". */
@@ -50,7 +51,7 @@ public:
     class Unformat;
 
     /** What the next operation works on, and how the last one ended. */
-    struct mcMemcardStatus {
+    struct mcMemcardStatus : rage::datBase {
         enum Result : int32_t {
             RESULT_NONE           = 0,
             RESULT_RUNNING        = 1,

@@ -97,7 +97,7 @@ pongLiveManager::SessionManager::~SessionManager() {
 
 /** SessionManager::NewGamer [vtable slot 1] @ 0x823A9E88 | size: 0xF8 */
 rage::snGamer* pongLiveManager::SessionManager::NewGamer(const netGamerId& id, const char* name,
-                                                         const rage::rlPeerAddress& address,
+                                                         const rage::rlPeerDescriptor& address,
                                                          const rage::netBitBuffer* data) {
     if (m_pGamerPool->IsEmpty()) {
         return nullptr;
@@ -402,7 +402,7 @@ void pongLiveManager::OnGamerRemoved(rage::snSession* session, const rage::snNot
     gamer->m_sessions[index].m_isMember = false;
     SetSessionNumber(gamer, index, -1);
 
-    const rage::rlPeerAddress& host = session->GetHostAddress();
+    const rage::rlPeerDescriptor& host = session->GetHostAddress();
     if (session->IsHost() || !gamer->GetAddress().IsSameConsole(host) || session->GetGamerCount(host) != 0) {
         return;
     }
@@ -422,7 +422,7 @@ void pongLiveManager::ElectNewHost(rage::snSession* session) {
     }
     const int index = session == GetNetSession(kSpectatorSession) ? kSpectatorSession : kMatchSession;
     const Gamer* const user = GetLocalGamer();
-    rage::rlPeerAddress newHost;
+    rage::rlPeerDescriptor newHost;
     const int consoleCount = session->GetPeers().GetCount();
     if (consoleCount == 0) {
         newHost = session->GetFirstGamer()->GetAddress();

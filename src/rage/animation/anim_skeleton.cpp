@@ -610,7 +610,7 @@ static void AllocatePose(AnimSkeleton::PoseSlot* pose, int boneCount) {
     if (pose->m_capacity == 0) {
         pose->m_capacity = (uint16_t)boneCount;
         pose->m_matrices =
-            boneCount ? (float(*)[16]) operator new((size_t)boneCount * sizeof(float[16])) : nullptr;
+            boneCount ? new float[boneCount][16] : nullptr;
     }
     pose->m_count = (uint16_t)boneCount;
 }
@@ -630,8 +630,7 @@ void AnimSkeleton_Construct(AnimSkeleton* skeleton, int boneCount, int /*unused*
  */
 void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/) {
     skeleton->m_boneCount = boneCount;
-    skeleton->m_localBones =
-        (AnimLocalBone*)operator new((size_t)boneCount * sizeof(AnimLocalBone));  // 16-byte aligned
+    skeleton->m_localBones = new AnimLocalBone[boneCount];  // 16-byte aligned
     for (int i = 0; i < boneCount; ++i) {
         AnimLocalBone& bone = skeleton->m_localBones[i];
         memcpy(bone.m_matrix, &g_identityMatrix, sizeof(bone.m_matrix));
