@@ -72,7 +72,7 @@ struct fragInst : phInstBreakable {
     uint32_t m_packedEulers;  // +0xA0  at the start, see fragPackEulers
     uint8_t  m_unkA4[0x0C];   // +0xA4
     phVec4   m_startPosition; // +0xB0
-    uint32_t m_unkC0;         // +0xC0  what the manager returned for the instance
+    uint32_t m_userData;       // +0xC0  what the manager returned for the instance
     uint8_t  m_unkC4[0x0C];   // +0xC4
 
     fragListLinks* GetLinks() { return &m_links; }
