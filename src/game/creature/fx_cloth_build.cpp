@@ -419,12 +419,12 @@ void fxCloth::FixPoints(const mshMesh& mesh) {
     for (int i = 0; i < m_fixedVertexCount; ++i) {
         fixedPoints[i] = m_pointOfVertex[fixedVertices[i]];
     }
-    float* compressWeights = nullptr;
-    if (m_compressWeights != nullptr) {
+    float* compressWeights;
+    {
         AlternateAllocatorScope usesTemporaryMemory;
         compressWeights = new float[m_simulation->m_vertexCount];
-        CopyToPoints(m_compressWeights, compressWeights);
     }
+    CopyToPointsOrDelete(m_compressWeights, compressWeights);
     const uint16_t pointCount = static_cast<uint16_t>(m_fixedVertexCount);
     rage::phClothArray list = {phGuestAddress(fixedPoints), pointCount, pointCount};
     const rage::phClothSwapCallback callback = {phGuestAddress(this),
