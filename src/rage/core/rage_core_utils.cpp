@@ -21,11 +21,6 @@ extern "C" void* rage_malloc(size_t size) {
     return size != 0 ? hostHeap_AllocateZeroed(size, 0) : nullptr;
 }
 
-/** rage_Alloc @ 0x820DEC88, for the files that declare it with C++ linkage. Unlike the original it clears the memory. */
-void* rage_Alloc(unsigned int size) {
-    return rage_malloc(size);
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Debug output
 // ─────────────────────────────────────────────────────────────────────────────
