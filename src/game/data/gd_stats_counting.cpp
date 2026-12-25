@@ -20,6 +20,7 @@
 #include "../network/pong_match_properties.hpp"
 #include "../player/pong_player.hpp"
 #include "../pong_controls.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/match/event_targets.hpp"
@@ -177,10 +178,8 @@ int GetSpin(const vec3& spinAxis, float limit) {
 }
 
 float GetDistance(const rage::cmVec4& position, const vec3& ball) {
-    const float x = position.x - ball.x;
-    const float y = position.y - ball.y;
-    const float z = position.z - ball.z;
-    return rage::RefinedLength(x * x + y * y + z * z);
+    const vec3 way = {position.x - ball.x, position.y - ball.y, position.z - ball.z, position.w - ball.w};
+    return rage::RefinedLength(rage::DotProduct3(way, way));
 }
 
 /** From the line through the middles of both halves of the table. */

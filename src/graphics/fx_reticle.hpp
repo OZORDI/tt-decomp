@@ -44,6 +44,8 @@ public:
 
     virtual void LoadTextures();                       // [1] @ 0x82384930
     virtual void LoadTuning();                         // [2] @ 0x82384780
+    /** pongPlayer::Draw calls it every frame. It does nothing. */
+    virtual void Draw() {}                             // [3] an empty function
 
     // msgMsgSink, +0x04
     void Process(const pongMessage* message) override;  // [1] @ 0x823849B8
