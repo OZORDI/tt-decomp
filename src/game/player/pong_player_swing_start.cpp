@@ -193,7 +193,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     shot->Lock();
     PostGameMessage(msgPlyr::kBallHitDataDone, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
 
-    player->m_unk18C9 = 0;
+    player->m_reservedAfterServeFlag = 0;
     player->m_swingLogic.m_isItzActivated = 0;
     player->m_swingLogic.m_isSoftShot = 0;
     ClearButtonStrengths(player);

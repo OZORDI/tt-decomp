@@ -233,7 +233,7 @@ void pongPlayer_StartServe(pongPlayer* player) {
     const netCallback isLocked{player, reinterpret_cast<void*>(&pongPlayer_IsServeLocked), nullptr, netCallback::kWithEvent};
     player->m_creature->StartServe(&onServe, &isLocked);
 
-    player->m_unk18C8 = 1;
+    player->m_reservedServeFlag = 1;
     PostGameMessage(msgNet::kServeStarted, PlayerMessageFlags(player->m_inputSlotIdx), 0, nullptr);
     ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
     ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
@@ -286,9 +286,9 @@ void pongPlayer_HitBall(pongPlayer* player) {
 
     if (player->m_pMessageHandler->IsActive())
         player->m_pMessageHandler->m_isSwingStarted = false;
-    player->m_unk1855 = 1;
+    player->m_reservedHitFlag = 1;
     player->m_hasHitBall = 1;
-    player->m_unk1858 = 0;
+    player->m_reservedHitWord = 0;
     ShotHeader(player->m_inputSlotIdx)->OnHit();
     pongPlayer_SendApex(player, hitTimeError);
     if (IsComputerControlled(player))

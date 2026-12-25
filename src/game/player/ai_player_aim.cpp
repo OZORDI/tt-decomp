@@ -271,7 +271,7 @@ void aiSpin::Choose() {
         return;
     for (float& press : m_presses)
         press = 0.0f;
-    for (aiChance& chance : m_unk34)
+    for (aiChance& chance : m_reservedChances)
         chance.m_value = ClampToRange(chance.m_value, 0.0f, chance.m_maximum);
 
     if (!m_usePositiveY && !m_useNegativeY && !m_usePositiveX && !m_useNegativeX) {

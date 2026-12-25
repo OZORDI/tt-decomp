@@ -34,8 +34,8 @@ struct mcOperation {
 
     virtual ~mcOperation() = default;
 
-    int32_t m_unk04 = -1;                       // +0x0004
-    int32_t m_unk08 = 0;                        // +0x0008
+    int32_t m_reservedAtStart = -1;  // +0x0004  only set to -1, purpose unknown
+    int32_t m_reservedBeforeResult = 0;  // +0x0008  only cleared, purpose unknown
     Result m_result = RESULT_NONE;              // +0x000C
     int32_t m_user;                             // +0x0010  index in g_saveGameUsers
     uint32_t m_contentType;                     // +0x0014
@@ -72,8 +72,8 @@ public:
     bool onIsStateChangeOK(int state) override;     // [13] @ 0x8221ECC8
     void OnTransition() override;                   // [14] @ 0x8221ED20
 
-    int32_t m_unk14 = -1;                           // +0x14
-    int32_t m_unk18 = -1;                           // +0x18
+    int32_t m_reservedAtStart = -1;  // +0x14  only set to -1, purpose unknown
+    int32_t m_reservedBeforeIcon = -1;  // +0x18  only set to -1, purpose unknown
     mcMemcardIcon m_icon;                           // +0x1C
     mcOperation m_operation;                        // +0x2C
 };

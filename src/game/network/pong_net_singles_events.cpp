@@ -52,7 +52,7 @@ int PlayerOf(const pongGameEvent& event) {
 
 /** Text with the kinds of the arguments of an event, for example "ii". */
 struct gameEventGroup {
-    uint32_t m_unk00[3];
+    uint32_t m_skippedBeforeGetFormat[3];
     const char* (*m_getFormat)(gameEventGroup* group, int eventId);   // +0x0C
 };
 constexpr int kEventGroupCount = 12;

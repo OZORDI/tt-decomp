@@ -89,8 +89,8 @@ vec3* pongGridCell::UpdateTarget() {
 /** pongSwingGrid::Clear @ 0x8219E640 | size: 0x94 */
 void pongSwingGrid::Clear() {
     m_targetPosition = {};
-    m_unk354 = g_kFloatZero;
-    m_unk350 = g_kFloatZero;
+    m_reservedBeforeOffset = g_kFloatZero;
+    m_reservedAfterTargetPosition = g_kFloatZero;
     m_offset = {};
     m_stickOffset = {};
     m_lastStickOffset = {};
@@ -271,7 +271,7 @@ pongSwingGrid* pongSwingGrid::Construct() {
             edges[i].m_bValid = 0;
         }
     }
-    for (vec3& value : m_unk300)
+    for (vec3& value : m_reservedPositions)
         value = {};
     m_mode = 0;
     m_zone = 0;

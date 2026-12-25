@@ -73,7 +73,7 @@ struct pongGridEdge {
     vec3    m_start;               // +0x00
     vec3    m_end;                 // +0x10
     uint8_t m_bValid;              // +0x20
-    uint8_t _pad21[15];            // +0x21
+    uint8_t m_paddingAfterBValid[15];  // +0x21
 };
 
 // One cell of the 3x3 grid. Cells start at +0x3D0 (margin added) and +0x730.
@@ -86,9 +86,8 @@ struct pongGridPoint {
 struct pongGridCell {
     uint8_t m_mode;                // +0x00
     uint8_t m_zone;                // +0x01
-    uint8_t _pad02[2];             // +0x02
     pongGridPoint m_center;        // +0x04
-    uint8_t _pad0C[4];             // +0x0C
+    uint8_t m_paddingAfterCenter[4];  // +0x0C
     vec3    m_target;              // +0x10  written by UpdateTarget
     vec3    m_corner[4];           // +0x20
 
@@ -101,11 +100,11 @@ struct pongSwingGrid {
     pongGridEdge m_columnEdges[4];    // +0x0C0
     pongGridEdge m_rowEdgesFlat[4];   // +0x180  without the offset at +0x360
     pongGridEdge m_columnEdgesFlat[4]; // +0x240
-    vec3    m_unk300[4];           // +0x300
+    vec3    m_reservedPositions[4];  // +0x300  only cleared, purpose unknown
     vec3    m_targetPosition;      // +0x340
-    float   m_unk350;              // +0x350
-    float   m_unk354;              // +0x354
-    uint8_t _pad358[8];            // +0x358
+    float   m_reservedAfterTargetPosition;  // +0x350  only cleared, purpose unknown
+    float   m_reservedBeforeOffset;  // +0x354  only cleared, purpose unknown
+    uint8_t m_paddingBeforeOffset[8];  // +0x358
     vec3    m_offset;              // +0x360
     vec3    m_targetOffset;        // +0x370
     vec3    m_movementLimit;       // +0x380  X and Z limits used by ClampMovementToCourtBounds
@@ -113,18 +112,15 @@ struct pongSwingGrid {
     vec3    m_lastStickOffset;     // +0x3A0
     uint8_t m_zone;                // +0x3B0  selects m_zoneA or m_zoneB of pongTableDims
     uint8_t m_mode;                // +0x3B1
-    uint8_t _pad3B2[2];            // +0x3B2
     int32_t m_column;              // +0x3B4
     int32_t m_row;                 // +0x3B8
     uint8_t m_isServe;             // +0x3BC
-    uint8_t _pad3BD[3];            // +0x3BD
     float   m_stickStep;           // +0x3C0
     uint8_t m_isMovingLeft;        // +0x3C4
     uint8_t m_isMovingRight;       // +0x3C5
     uint8_t m_isMovingUp;          // +0x3C6
     uint8_t m_isMovingDown;        // +0x3C7
     uint8_t m_isNearEdge;          // +0x3C8
-    uint8_t _pad3C9[3];            // +0x3C9
     int32_t m_kickPitchOffset;     // +0x3CC  -15 to 0, becomes m_kickPitchOffset of the shot when it is below 0
     pongGridCell m_cells[9];       // +0x3D0
     pongGridCell m_cellsFlat[9];   // +0x730
@@ -154,10 +150,10 @@ struct pongSwingTracker : rage::datBase {
     float       m_aimMoveX;        // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
     float       m_aimMoveY;        // +0x0008  the same for the Y
     float       m_edgeAimX;        // +0x000C  X that a player at the edge of its area adds to the aim
-    uint8_t     _pad0010[4];       // +0x0010
+    uint8_t     m_paddingAfterEdgeAimX[4];  // +0x0010
     float       m_limitX;          // +0x0014  of the aim
     float       m_limitZ;          // +0x0018
-    uint8_t     _pad001C[8];       // +0x001C
+    uint8_t     m_paddingAfterLimitZ[8];  // +0x001C
     float       m_scaleX;          // +0x0024  applied to the X and Y input
     float       m_scaleZ;          // +0x0028  applied to the Z input
     pongPlayer* m_pOwner;          // +0x002C
@@ -168,15 +164,14 @@ struct pongSwingTracker : rage::datBase {
     float       m_offsetY;         // +0x004C
     float       m_marginX;         // +0x0050  clamped to [0, 0.5]
     uint8_t     m_hasAimStart;     // +0x0054
-    uint8_t     m_unk0055;         // +0x0055
-    uint8_t     m_unk0056;         // +0x0056
-    uint8_t     _pad0057[9];       // +0x0057
+    uint8_t     m_reservedAfterAimStart;  // +0x0055  only cleared, purpose unknown
+    uint8_t     m_reservedBeforeGrids;  // +0x0056  only cleared, purpose unknown
+    uint8_t     m_paddingBeforeGrids[9];  // +0x0057
     pongSwingGrid m_gridA;         // +0x0060
     pongSwingGrid m_gridB;         // +0x0AF0
     uint8_t     m_bUseFixedTarget;  // +0x1580  copied to pongBallHitData +0xD8
-    uint8_t     _pad1581[3];       // +0x1581
     int32_t     m_stompEffect;     // +0x1584  "FootStompVibe" of g_pVibMgr, a guest address
-    uint8_t     m_unk1588;         // +0x1588
+    uint8_t     m_reservedAfterStompEffect;  // +0x1588  only cleared, purpose unknown
     uint8_t     m_isTargetOutside;  // +0x1589
 
     void UpdateTimingAdjustment();                                // @ 0x8219FAB8

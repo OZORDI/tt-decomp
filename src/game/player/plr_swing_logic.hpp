@@ -35,27 +35,24 @@ struct pongSyncWord {
  */
 struct plrSwingLogic : rage::datBase {
     uint8_t       m_isItzActivated; // +0x04  a button for the full meter was down when the swing began
-    uint8_t       m_unk05;         // +0x05
+    uint8_t       m_reservedAfterItzActivated;  // +0x05  only cleared, purpose unknown
     uint8_t       m_isSoftShot;    // +0x06  the swing becomes swing type 3
-    uint8_t       m_unk07;         // +0x07
+    uint8_t       m_reservedAfterSoftShot;  // +0x07  only cleared, purpose unknown
     pongSyncFloat m_focusMeter;    // +0x08
     pongSyncFloat m_focusMeterGhost;  // +0x14
     float         m_focusMeterTarget;  // +0x20  the commit step raises valueA towards this
     uint8_t       m_bLocked;       // +0x24  non-zero blocks both change functions
-    uint8_t       _pad25[3];       // +0x25
+    uint8_t       m_paddingAfterBLocked[3];  // +0x25
     uint8_t       m_isMeterRising;  // +0x28
     uint8_t       m_isGhostFalling;  // +0x29
     uint8_t       m_isSettling;    // +0x2A
-    uint8_t       _pad2B;          // +0x2B
     pongSyncWord  m_focusLevel;    // +0x2C
-    uint8_t       m_unk38;         // +0x38
-    uint8_t       _pad39[3];       // +0x39
+    uint8_t       m_isClearingMissingFocus;  // +0x38  the next step of StepSettling clears m_missingFocus; named by its use
     float         m_missingFocus;  // +0x3C  how much more was spent than the meter had
     float         m_ghostOverflow;  // +0x40
     uint8_t       m_keepsAccumulated;  // +0x44  keeps m_accumulated for one more frame
     uint8_t       m_isOnFireWanted;  // +0x45  sets the player on fire at once
-    uint8_t       _pad46[2];       // +0x46
-    uint32_t      m_unk48;         // +0x48
+    uint32_t      m_reservedAfterOnFireWanted;  // +0x48  only cleared, purpose unknown
     uint8_t       m_wasFullSent;   // +0x4C  message 0x1020 was sent for this full meter
     uint8_t       m_isOnFire;          // +0x4D
 

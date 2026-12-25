@@ -34,7 +34,7 @@ struct SwingStats {
     float m_strength;  // +0x08
     float m_sidespin;  // +0x0C
     float m_accuracy;  // +0x10
-    float m_unk14[2];  // +0x14
+    float m_reservedAfterAccuracy[2];  // +0x14  not used here, purpose unknown
 };
 
 /** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */

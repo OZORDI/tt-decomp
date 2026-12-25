@@ -130,11 +130,11 @@ private:
 /** [vtable @ 0x8204D8D4] */
 class GetFreeSpace : public mcControlState {
 public:
-    void OnEnter(int /*previousState*/) override { m_unk08 = 0; }       // @ 0x8221E5A8
+    void OnEnter(int /*previousState*/) override { m_reservedValue = 0; }       // @ 0x8221E5A8
     const char* GetName() const override { return "GetFreeSpace"; }     // @ 0x8221E5B8
 
 private:
-    int32_t m_unk08;    // +0x08
+    int32_t m_reservedValue;  // +0x08
 };
 
 /** [vtable @ 0x8204D914] */
@@ -570,10 +570,10 @@ void mcMemcardControl::DestroyStates() {
 
 /** mcMemcardControl::onReset @ 0x8221EC80 | size: 0x44 */
 void mcMemcardControl::onReset() {
-    m_unk14 = -1;
-    m_unk18 = -1;
-    m_operation.m_unk04 = -1;
-    m_operation.m_unk08 = 0;
+    m_reservedAtStart = -1;
+    m_reservedBeforeIcon = -1;
+    m_operation.m_reservedAtStart = -1;
+    m_operation.m_reservedBeforeResult = 0;
     m_operation.m_result = mcOperation::RESULT_NONE;
     memset(m_operation.m_fileName, 0, sizeof(m_operation.m_fileName));
 }

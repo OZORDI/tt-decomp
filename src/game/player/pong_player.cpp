@@ -173,7 +173,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
         && (MatchSlots()->m_controlModes[player->m_inputSlotIdx] == gdGameData::CONTROL_CPU
             || pongPlayer_IsInAIBattle(player))) {
         aiPlayer* const ai = player->m_pActionState;
-        ai->m_unk4E3 = 0;
+        ai->m_reservedAfterCatchChosen = 0;
         ai->m_reactionStart = 0.0f;
         ai->m_hasReadyPosition = 0;
         ai->m_reactionTime = 0.0f;

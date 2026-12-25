@@ -137,13 +137,13 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
     // Written out in pongPlayer::Update2 in the original.
     if (!m_isEnabled)
         return;
-    m_unk2C = 0.0f;
-    m_unk30 = 0.0f;
-    if (m_unk0C)
-        m_unk2C = FieldAt<float>(m_unk0C, 0x28);
-    if (m_unk08)
-        m_unk30 = FieldAt<float>(m_unk08, 0x28);
-    m_unk3C = ClampToRange((m_unk30 - m_unk2C) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
+    m_negativeValue = 0.0f;
+    m_positiveValue = 0.0f;
+    if (m_pNegativeSource)
+        m_negativeValue = FieldAt<float>(m_pNegativeSource, 0x28);
+    if (m_pPositiveSource)
+        m_positiveValue = FieldAt<float>(m_pPositiveSource, 0x28);
+    m_difference = ClampToRange((m_positiveValue - m_negativeValue) * 25.0f, -1.0f, 1.0f);  // @ 0x825C9D64
     if (m_player)
         m_sweat = g_pCharEmotionManager->m_players[m_player->m_inputSlotIdx].m_sweat;
     else

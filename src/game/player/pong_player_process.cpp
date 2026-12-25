@@ -265,7 +265,7 @@ void pongPlayer_SetupServe(pongPlayer* player) {
     shot->UpdateGravity(MatchSlots()->m_gamePace[player->m_inputSlotIdx]);
     shot->m_flags = static_cast<uint16_t>((shot->m_flags & 0xFF) | pongBallHitData::kFlagServe);
 
-    player->m_unk18C8 = 1;
+    player->m_reservedServeFlag = 1;
     ShotHeader(player->m_inputSlotIdx)->m_isServeWanted = 0;
     ShotHeader(player->m_inputSlotIdx)->m_isServeReady = 0;
 }

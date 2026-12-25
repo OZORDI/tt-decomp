@@ -80,9 +80,9 @@ void pongSync_SetWord(pongSyncWord* target, const uint32_t* value) {
 /** plrSwingLogic::plrSwingLogic @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
 plrSwingLogic::plrSwingLogic() {
     m_isItzActivated = 0;
-    m_unk05          = 0;
+    m_reservedAfterItzActivated = 0;
     m_isSoftShot     = 0;
-    m_unk07          = 0;
+    m_reservedAfterSoftShot = 0;
     m_focusMeter     = {g_kFloatZero, nullptr, nullptr};
     m_focusMeterGhost = {g_kFloatZero, nullptr, nullptr};
     m_focusMeterTarget = g_kFloatZero;
@@ -90,12 +90,12 @@ plrSwingLogic::plrSwingLogic() {
     m_isMeterRising  = 0;
     m_isGhostFalling = 0;
     m_focusLevel     = {0, nullptr, nullptr};
-    m_unk38          = 0;
+    m_isClearingMissingFocus = 0;
     m_missingFocus          = g_kFloatZero;
     m_ghostOverflow  = g_kFloatZero;
     m_keepsAccumulated = 0;
     m_isOnFireWanted = 0;
-    m_unk48          = 0;
+    m_reservedAfterOnFireWanted = 0;
     m_wasFullSent    = 0;
     m_isOnFire = 0;
 }
@@ -238,7 +238,7 @@ void plrSwingLogic::Reset() {
     ResetValues(g_kFloatZero, 0);
     g_pGameData->ResetOnFire(0);
     g_pGameData->ResetOnFire(1);
-    m_unk48 = 0;
+    m_reservedAfterOnFireWanted = 0;
     m_isOnFireWanted = 0;
     m_wasFullSent = 0;
     m_isOnFire = 0;
@@ -310,13 +310,13 @@ void plrSwingLogic::StepSettling() {
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_focusMeterGhost, &value);
         if (finished && m_missingFocus > g_kFloatZero) {
-            m_unk38    = 1;
+            m_isClearingMissingFocus = 1;
             m_isGhostFalling = 0;
             finished   = false;
         }
-    } else if (m_unk38) {
+    } else if (m_isClearingMissingFocus) {
         m_missingFocus  = g_kFloatZero;
-        m_unk38  = 0;
+        m_isClearingMissingFocus = 0;
         finished = false;
     }
 

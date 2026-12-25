@@ -367,7 +367,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
                 || pongPlayer_IsInAIBattle(player)) {
             aiPlayer* const ai = player->m_pActionState;
             ai->m_reactionStart    = 0.0f;
-            ai->m_unk4E3           = 0;
+            ai->m_reservedAfterCatchChosen = 0;
             ai->m_reactionTime     = 0.0f;
             ai->m_hasReadyPosition = 0;
             ai->m_isCatchPositionChosen = 0;
@@ -420,9 +420,9 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_serveLockReason = 0;
     player->m_serveSpinLeft = 0.0f;
     player->m_serveSpinRight = 0.0f;
-    player->m_unk18C9 = 0;
+    player->m_reservedAfterServeFlag = 0;
     player->m_serveSpinUp = 0.0f;
-    player->m_unk18C8 = 0;
+    player->m_reservedServeFlag = 0;
     player->m_serveSpinDown = 0.0f;
     player->m_isServeTossed = 0;
     player->m_swingTypeStartTime = 0.0f;
@@ -472,7 +472,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     player->m_spinWheelSpeed = 10.0f;  // @ 0x825C8A50
     player->m_isAimingSwing = 0;
     player->m_stickHoldTime = 0.0f;
-    player->m_unk19EC = 0;
+    player->m_reservedAfterServeSpeed = 0;
     for (uint32_t offset = 0x40; offset < 0x1C0; offset += 0x40)
         SetIdentity(&FieldAt<float[4]>(player, offset));
     player->m_footSounds.Reset();

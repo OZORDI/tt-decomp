@@ -104,9 +104,9 @@ void pongSwingTracker::ResetTrackingState() {
     m_aimMoveX = g_kFloatZero;
     m_hasAimStart = 0;
     m_softShotMoveY = g_kFloatZero;
-    m_unk0056 = 0;
+    m_reservedBeforeGrids = 0;
     m_offsetX = g_kFloatZero;
-    m_unk0055 = 0;
+    m_reservedAfterAimStart = 0;
     m_offsetY = g_kFloatZero;
     m_marginX = g_kFloatZero;
     m_gridA.Clear();
@@ -126,7 +126,7 @@ void pongSwingTracker::FinalizeServeSetup() {
     ShotEntry(m_pOwner->m_inputSlotIdx)->m_bUseFixedTarget = m_bUseFixedTarget;
     m_pOwner->m_hasReachedBall = 0;
     ResetTrackingState();
-    m_unk1588 = 0;
+    m_reservedAfterStompEffect = 0;
     m_bUseFixedTarget = 1;
     StopVibration();
 }

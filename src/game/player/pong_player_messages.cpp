@@ -387,7 +387,7 @@ void pongPlayer::Process(const pongMessage* message) {
     case msgGame::kEnterSTInit:
         pongPlayer_Reset(this, false);
         SetVisible(this, false);
-        m_unk018 = 1;
+        m_reservedHiddenFlag = 1;
         break;
     case msgGame::kEnterCSTInit:
     case msgGame::kLoadingStateDone:

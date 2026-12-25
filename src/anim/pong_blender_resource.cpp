@@ -56,7 +56,7 @@ pongBlender::pongBlender(const rage::ResourceMap& map) : m_frame(map), m_emoteFr
     RelocateObject(m_junkSwingBlender, map);
     RelocateObject(m_emoteBlender, map);
     RelocateObject(m_postPointBlender, map);
-    Relocate(m_unk18, map);
+    Relocate(m_pReservedBeforeSkeleton, map);
     Relocate(m_skeleton, map);
     RelocateObject(m_locomotion, map);
     RestoreBodyPartFilter(map, m_bodyPartFilter);
