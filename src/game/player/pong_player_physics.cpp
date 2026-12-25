@@ -195,8 +195,9 @@ extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix) {
 
     dst[2] = FieldAt<vec3>(srcMatrix, 0x40);
     dst[3] = FieldAt<vec3>(srcMatrix, 0x30);
-    dst[0] = NormalizeOrZero(Cross(worldUp, dst[2]));
-    dst[1] = NormalizeOrZero(Cross(dst[2], dst[0]));
+    const vec3 right = Cross(worldUp, dst[2]);
+    dst[0] = NormalizeOrZero(right);
+    dst[1] = NormalizeOrZero(Cross(dst[2], right));
 }
 
 /**
