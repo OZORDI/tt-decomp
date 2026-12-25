@@ -22,6 +22,16 @@ constexpr int32_t DIALOG_CONTROLLER_ANY = -1;
 
 /** Orders a dialog. 0x40 bytes in the original. */
 struct dialogRequest {
+    dialogRequest() = default;
+    /** Copies the members but not the padding between them, as in the original. */
+    dialogRequest(const dialogRequest& other)
+        : m_timeLeft(other.m_timeLeft), m_priority(other.m_priority), m_type(other.m_type),
+          m_dialogId(other.m_dialogId), m_promptText(other.m_promptText), m_buttonCount(other.m_buttonCount),
+          m_callback(other.m_callback), m_pCallbackEvent(other.m_pCallbackEvent), m_controller(other.m_controller),
+          m_extraLines(other.m_extraLines), m_pausesGame(other.m_pausesGame), m_icon(other.m_icon),
+          m_inputMode(other.m_inputMode) {}
+    dialogRequest& operator=(const dialogRequest&) = default;
+
     float m_timeLeft = -1.0f;       // +0x00  below 0 = no limit; events set it to 0 to close the dialog
     int32_t m_priority = 0;         // +0x04  the highest one is shown first
     int32_t m_type = 0;             // +0x08  dialogType, also the number of the title
@@ -95,7 +105,7 @@ public:
     bool m_bIsMoreImportant = false;    // +0x0008
     int32_t m_answer = 0;               // +0x000C  how the last dialog was left: 1 = next, 3 = previous
     int32_t m_controller;               // +0x0010
-    int32_t m_unk14 = 0;                // +0x0014
+    int32_t m_reservedAfterController = 0;  // +0x0014  only cleared, purpose unknown
     int32_t m_lineCounts[kMaxDialogId]; // +0x0018  by dialog id, see LoadDialogData
     PageList m_list;                    // +0x0360
     int32_t m_types[kMaxTypes + 1];     // +0x9364  the enabled types

@@ -51,3 +51,12 @@
 #if TT_PLATFORM_XBOX360 + TT_PLATFORM_MACOS + TT_PLATFORM_IOS + TT_PLATFORM_DESKTOP != 1
 #error "platform.h: exactly one platform has to be chosen; this system is not known"
 #endif
+
+/* Letter for a register that holds a float in an asm statement, see rage::RoundedProduct. */
+#if defined(__aarch64__)
+#define TT_ASM_FLOAT_REGISTER "w"
+#elif defined(__powerpc__)
+#define TT_ASM_FLOAT_REGISTER "f"
+#elif defined(__x86_64__)
+#define TT_ASM_FLOAT_REGISTER "x"
+#endif

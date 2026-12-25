@@ -24,14 +24,6 @@ int NextSpinGoal(int spinGoal, int numTries, float probSameSpin) {
     return spinGoal;
 }
 
-/** Focus meters of a player. */
-struct drillFocusView {
-    pongSyncFloat m_focusMeter;  // +0x00  both are filled up for every try of the focus shot drill
-    pongSyncFloat m_focusMeterGhost;  // +0x0C
-    float         m_focusMeterTarget;  // +0x18
-    uint8_t       m_bLocked;    // +0x1C
-};
-const uint32_t kFocusViewOffset = 0x1864;       // in the player
 const float kFullFocus = 1000.0f;               // @ 0x8202D16C
 
 }  // namespace
@@ -134,9 +126,11 @@ void pongDrillFocusShot::Process(const uint16_t* pEvent) {
 void pongDrillFocusShot::IncreaseNumTries(int count) {
     pongTrainingDrill::IncreaseNumTries(count);
 
-    auto& focus = pongGuest::FieldAt<drillFocusView>(ActivePlayer(), kFocusViewOffset);
-    pongSync_SetFloat(&focus.m_focusMeter, &kFullFocus);
-    pongSync_SetFloat(&focus.m_focusMeterGhost, &kFullFocus);
+    // Both meters are filled up for every try.
+    plrSwingLogic& focus = ActivePlayer()->m_swingLogic;
+    const float fullFocus = kFullFocus;
+    pongSync_SetFloat(&focus.m_focusMeter, &fullFocus);
+    pongSync_SetFloat(&focus.m_focusMeterGhost, &fullFocus);
     focus.m_focusMeterTarget = 0.0f;
     focus.m_bLocked = 0;
 
