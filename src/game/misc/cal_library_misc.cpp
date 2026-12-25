@@ -13,144 +13,159 @@
 #include "cal_object.hpp"
 #include "xam/xapi.h"
 
-// ── The object with the vtable 0x82008A48 and its parts ─────────────────────
+struct CCalDecoder;
 
-/** [vtable @ 0x82008DF0] */
-struct CCalPart38 : CCalObject {
-    ~CCalPart38() override;  // [0] base part @ 0x824887F8
+// ── The reader of WMA files and its parts ───────────────────────────────────
 
-    uint32_t m_unk2C[6];     // +0x2C
+/** What CCalChannel::SetMediaInfo gets  [vtable @ 0x82008DF0] */
+struct CCalMediaInfo : CCalObject {
+    ~CCalMediaInfo() override;  // [0] base part @ 0x824887F8
+
+    uint32_t m_type;         // +0x2C  1 for sound
+    uint32_t m_format;       // +0x30  6 for what CCalWmaReader decodes
+    uint32_t m_unk34;        // +0x34  0 for sound
 };
 
-/** [vtable @ 0x82008348] */
-struct CCalPart7C : CCalPart38 {
-    ~CCalPart7C() override;  // [0] base part @ 0x82483430
+/** Format of the decoded sound  [vtable @ 0x82008348] */
+struct CCalAudioInfo : CCalMediaInfo {
+    ~CCalAudioInfo() override;  // [0] base part @ 0x82483430
     void SetUnk4C(uint32_t value);
     void SetUnk50(float value);
 
-    uint32_t m_unk44[2];     // +0x44
-    uint32_t m_unk4C;        // +0x4C
-    float    m_unk50;        // +0x50
+    uint32_t m_channelCount;   // +0x38
+    uint32_t m_sampleRate;     // +0x3C
+    uint32_t m_bitRate;        // +0x40  of one channel
+    uint32_t m_unk44;          // +0x44  only set to 0
+    uint32_t m_bitsPerSample;  // +0x48
+    uint32_t m_unk4C;          // +0x4C  only set to 0
+    float    m_unk50;          // +0x50  only set to 0
 };
 
-/** [vtable @ 0x820091B8] */
-struct CCalPartD0 : CCalObject {
-    ~CCalPartD0() override;  // [0] base part @ 0x8248D748
+/** Artist, album, genre and track of the file  [vtable @ 0x820091B8] */
+struct CCalMetadata : CCalObject {
+    ~CCalMetadata() override;  // [0] base part @ 0x8248D748
 };
 
 /** [vtable @ 0x82008A48]; the slots 9 to 32 are not listed. */
-struct CCalObject8A48 : CCalObject {
-    ~CCalObject8A48() override;  // [0] @ 0x824864B8
+struct CCalWmaReader : CCalObject {
+    ~CCalWmaReader() override;  // [0] @ 0x824864B8
     int32_t Shutdown();          // [15] @ 0x824858F0
     void Reset();                // [32] @ 0x824852E8
 
     static void operator delete(void* memory) { XMemFree(memory, 0x208C8017); }
 
-    uint32_t   m_unk2C[3];     // +0x2C
-    CCalPart38 m_part38;       // +0x38
-    CCalPart7C m_part7C;       // +0x7C
-    CCalPartD0 m_partD0;       // +0xD0
-    uint8_t    m_unkFC[0x198];  // +0xFC
-    uint32_t   m_unk294[4];    // +0x294
+    void*         m_pReadBuffer;      // +0x2C  data of the file, see m_bufferOffset
+    void*         m_pOutput;          // +0x30  sample that is being filled
+    void*         m_pSource;          // +0x34  the file
+    CCalMediaInfo m_mediaInfo;        // +0x38
+    uint8_t       m_unk70[0x0C];      // +0x70
+    CCalAudioInfo m_audioInfo;        // +0x7C
+    CCalMetadata  m_metadata;         // +0xD0
+    uint8_t       m_unkFC[0x198];     // +0xFC
+    uint32_t      m_bufferOffset;     // +0x294  position in the file of what is in m_pReadBuffer
+    uint32_t      m_bufferedSize;     // +0x298
+    CCalDecoder*  m_pDecoder;         // +0x29C
+    uint32_t      m_readySampleCount; // +0x2A0  decoded and not fetched
 };
 
-void CalObject8A48_ResetBase(CCalObject* object);  // @ 0x8248BA30
+void CalWmaReader_ResetBase(CCalObject* object);  // @ 0x8248BA30
 
 /** Base part of the destructor @ 0x824887F8 | size: 0x10 */
-CCalPart38::~CCalPart38() {}
+CCalMediaInfo::~CCalMediaInfo() {}
 
 /** Base part of the destructor @ 0x82483430 | size: 0x10 */
-CCalPart7C::~CCalPart7C() {}
+CCalAudioInfo::~CCalAudioInfo() {}
 
 /** Base part of the destructor @ 0x8248D748 | size: 0x10 */
-CCalPartD0::~CCalPartD0() {}
+CCalMetadata::~CCalMetadata() {}
 
-/** CCalPart7C::SetUnk4C @ 0x824834C0 | size: 0x8 */
-void CCalPart7C::SetUnk4C(uint32_t value) {
+/** CCalAudioInfo::SetUnk4C @ 0x824834C0 | size: 0x8 */
+void CCalAudioInfo::SetUnk4C(uint32_t value) {
     m_unk4C = value;
 }
 
-/** CCalPart7C::SetUnk50 @ 0x824834C8 | size: 0x8 */
-void CCalPart7C::SetUnk50(float value) {
+/** CCalAudioInfo::SetUnk50 @ 0x824834C8 | size: 0x8 */
+void CCalAudioInfo::SetUnk50(float value) {
     m_unk50 = value;
 }
 
-/** CCalObject8A48::~CCalObject8A48 @ 0x824864B8 | size: 0x84 */
-CCalObject8A48::~CCalObject8A48() {
+/** CCalWmaReader::~CCalWmaReader @ 0x824864B8 | size: 0x84 */
+CCalWmaReader::~CCalWmaReader() {
     Shutdown();
 }
 
-/** CCalObject8A48::Reset @ 0x824852E8 | size: 0x40 */
-void CCalObject8A48::Reset() {
-    CalObject8A48_ResetBase(this);
-    m_unk294[2] = 0;
-    m_unk294[3] = 0;
-    m_unk294[0] = 0;
-    m_unk294[1] = 0;
+/** CCalWmaReader::Reset @ 0x824852E8 | size: 0x40 */
+void CCalWmaReader::Reset() {
+    CalWmaReader_ResetBase(this);
+    m_pDecoder = nullptr;
+    m_readySampleCount = 0;
+    m_bufferOffset = 0;
+    m_bufferedSize = 0;
 }
 
 // ── Properties of a decoder ─────────────────────────────────────────────────
 
+/** Reads the headers of a WMA file and decodes one of its audio streams. */
 struct CCalDecoder {
-    uint8_t  m_unk00[0xCC];    // +0x00
-    uint32_t m_unkCC;          // +0xCC
-    uint32_t m_unkD0;          // +0xD0
-    uint8_t  m_unkD4[0x18];    // +0xD4
-    uint16_t m_unkEC;          // +0xEC
-    uint16_t m_unkEE;          // +0xEE
-    uint8_t  m_unkF0[0x138];   // +0xF0
-    uint32_t m_hasUnk250;      // +0x228
-    uint8_t  m_unk22C[0x24];   // +0x22C
-    void*    m_unk250;         // +0x250
+    uint8_t  m_unk00[0xCC];         // +0x00
+    uint32_t m_pContentInfo;        // +0xCC  five sizes, then the texts, the first two of them title and artist
+    uint32_t m_pExtendedInfo;       // +0xD0  a count and the named values, "WM/AlbumArtist" and so on
+    uint8_t  m_unkD4[0x18];         // +0xD4
+    uint16_t m_selectedStream;      // +0xEC  1 is the first one
+    uint16_t m_audioStreamCount;    // +0xEE  counted while the headers are read
+    uint8_t  m_unkF0[0x138];        // +0xF0
+    uint32_t m_hasDecryptor;        // +0x228
+    uint8_t  m_unk22C[0x24];        // +0x22C
+    void*    m_pDecryptor;          // +0x250  for files with a "DRM" header; without it they cannot be opened
 };
 
 static constexpr int32_t kResultOk = 0;
 static constexpr int32_t kResultBadArgument = 2;
 
-/** CalDecoder_GetUnkEE @ 0x8248BF80 | size: 0x28 */
-int32_t CalDecoder_GetUnkEE(const CCalDecoder* decoder, uint16_t* out) {
+/** CalDecoder_GetAudioStreamCount @ 0x8248BF80 | size: 0x28 */
+int32_t CalDecoder_GetAudioStreamCount(const CCalDecoder* decoder, uint16_t* out) {
     if (decoder == nullptr || out == nullptr) {
         return kResultBadArgument;
     }
-    *out = decoder->m_unkEE;
+    *out = decoder->m_audioStreamCount;
     return kResultOk;
 }
 
-/** CalDecoder_SetUnkEC @ 0x8248BFA8 | size: 0x2C */
-int32_t CalDecoder_SetUnkEC(CCalDecoder* decoder, uint16_t value) {
-    if (decoder == nullptr || value == 0) {
+/** CalDecoder_SelectAudioStream @ 0x8248BFA8 | size: 0x2C */
+int32_t CalDecoder_SelectAudioStream(CCalDecoder* decoder, uint16_t number) {
+    if (decoder == nullptr || number == 0) {
         return kResultBadArgument;
     }
-    decoder->m_unkEC = value;
+    decoder->m_selectedStream = number;
     return kResultOk;
 }
 
-/** CalDecoder_SetUnk250 @ 0x8248C300 | size: 0x2C */
-int32_t CalDecoder_SetUnk250(CCalDecoder* decoder, void* value) {
-    if (value != nullptr) {
-        decoder->m_unk250 = value;
-        decoder->m_hasUnk250 = 1;
+/** CalDecoder_SetDecryptor @ 0x8248C300 | size: 0x2C */
+int32_t CalDecoder_SetDecryptor(CCalDecoder* decoder, void* decryptor) {
+    if (decryptor != nullptr) {
+        decoder->m_pDecryptor = decryptor;
+        decoder->m_hasDecryptor = 1;
     } else {
-        decoder->m_hasUnk250 = 0;
+        decoder->m_hasDecryptor = 0;
     }
     return kResultOk;
 }
 
-/** CalDecoder_GetUnkCC @ 0x8248CD70 | size: 0x28 */
-int32_t CalDecoder_GetUnkCC(const CCalDecoder* decoder, uint32_t* out) {
+/** CalDecoder_GetContentInfo @ 0x8248CD70 | size: 0x28 */
+int32_t CalDecoder_GetContentInfo(const CCalDecoder* decoder, uint32_t* out) {
     if (decoder == nullptr || out == nullptr) {
         return kResultBadArgument;
     }
-    *out = decoder->m_unkCC;
+    *out = decoder->m_pContentInfo;
     return kResultOk;
 }
 
-/** CalDecoder_GetUnkD0 @ 0x8248CD98 | size: 0x28 */
-int32_t CalDecoder_GetUnkD0(const CCalDecoder* decoder, uint32_t* out) {
+/** CalDecoder_GetExtendedInfo @ 0x8248CD98 | size: 0x28 */
+int32_t CalDecoder_GetExtendedInfo(const CCalDecoder* decoder, uint32_t* out) {
     if (decoder == nullptr || out == nullptr) {
         return kResultBadArgument;
     }
-    *out = decoder->m_unkD0;
+    *out = decoder->m_pExtendedInfo;
     return kResultOk;
 }
 
@@ -170,32 +185,33 @@ void CalState_Destroy(void* state) {
     CalState_Free(state);
 }
 
-struct CCalContext9B168 {
-    struct Header {
+/** State of the WMA decoder, made by 0x8249F430. */
+struct CCalWmaState {
+    struct Stream {
         uint8_t m_unk00[0x3C];  // +0x00
-        int32_t m_unk3C;        // +0x3C
+        int32_t m_version;      // +0x3C  of WMA: 1 for the format 0x160, 2 for 0x161, 3 for 0x162 and 0x163
     };
 
-    Header*  m_header;           // +0x000
+    Stream*  m_pStream;          // +0x000
     uint8_t  m_unk04[0x34];      // +0x004
-    uint32_t m_mode;             // +0x038  0 or 4
+    uint32_t m_subframeState;    // +0x038  of the state machine 0x8249C338; it begins with 0 or 4
     uint8_t  m_unk3C[0x1C4];     // +0x03C
-    void   (*m_unk200)(CCalContext9B168* context);  // +0x200
+    void   (*m_pBeginSubframe)(CCalWmaState* state);  // +0x200  may be null
 };
 
-/** CalContext_ChooseMode @ 0x8249B168 | size: 0x38 */
-void CalContext_ChooseMode(CCalContext9B168* context) {
-    if (context->m_header->m_unk3C <= 2) {
-        context->m_mode = 0;
+/** CalWmaState_BeginSubframe @ 0x8249B168 | size: 0x38 */
+void CalWmaState_BeginSubframe(CCalWmaState* state) {
+    if (state->m_pStream->m_version <= 2) {
+        state->m_subframeState = 0;
         return;
     }
-    context->m_mode = 4;
-    if (context->m_unk200 != nullptr) {
-        context->m_unk200(context);
+    state->m_subframeState = 4;
+    if (state->m_pBeginSubframe != nullptr) {
+        state->m_pBeginSubframe(state);
     }
 }
 
 // TODO 0x8249F3B0: calls 0x8249F070 with its ten arguments under a structured
 // exception handler, which returns 0x80004005 (E_FAIL).
 
-static_assert(sizeof(void*) != 4 || offsetof(CCalDecoder, m_unk250) == 0x250, "CCalDecoder layout");
+static_assert(sizeof(void*) != 4 || offsetof(CCalDecoder, m_pDecryptor) == 0x250, "CCalDecoder layout");

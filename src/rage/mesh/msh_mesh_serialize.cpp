@@ -41,8 +41,6 @@ int s_oldVertexFields;    // @ 0x825EB2EC
 struct mshOldSkinnedPosition {
     float          m_position[4];    // +0x00
     grcMeshBinding m_binding;        // +0x10
-
-    void Serialize(mshSerializer& s);
 };
 
 /** 32 bytes. Only in version 2, and not used. */
@@ -85,24 +83,33 @@ struct mshOldMaterial {
     void Serialize(mshSerializer& s);
 };
 
-/** mshOldSkinnedPosition::Serialize @ 0x8212C380 | size: 0x1D4 */
-void mshOldSkinnedPosition::Serialize(mshSerializer& s) {
+/** SerializeOldPosition @ 0x8212C380 | size: 0x1D4 */
+void SerializeOldPosition(mshSerializer& s, mshOldSkinnedPosition& value) {
     if (s.m_bWriting) {
         s.m_tokenizer.WriteIndent();
     }
-    s.Value(m_position[0]);
-    s.Value(m_position[1]);
-    s.Value(m_position[2]);
-    for (int32_t& index : m_binding.m_indices) {
+    s.Value(value.m_position[0]);
+    s.Value(value.m_position[1]);
+    s.Value(value.m_position[2]);
+    for (int32_t& index : value.m_binding.m_indices) {
         uint8_t byte = static_cast<uint8_t>(index);
         s.Value(byte);
         index = byte;
     }
-    for (float& weight : m_binding.m_weights) {
+    for (float& weight : value.m_binding.m_weights) {
         s.Value(weight);
     }
     s.EndLine();
 }
+
+} // namespace
+
+template <>
+inline void mshSerializer::Value(mshOldSkinnedPosition& value) {
+    SerializeOldPosition(*this, value);
+}
+
+namespace {
 
 /** mshOldVertex::Serialize @ 0x8212BFB8 | size: 0x1D8 */
 void mshOldVertex::Serialize(mshSerializer& s) {
