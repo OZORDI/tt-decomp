@@ -15,7 +15,7 @@
 #include <initializer_list>
 #include <new>
 
-extern void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
+extern "C" void* rage_Alloc(uint32_t size);  // @ 0x820DEC88
 void* AnimSkeletonData_FindBone(void* skeletonData, const char* boneName, unsigned int unused2,  // @ 0x8214B8D8
                                 unsigned int unused3);
 

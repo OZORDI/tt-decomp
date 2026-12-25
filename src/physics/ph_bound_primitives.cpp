@@ -224,7 +224,7 @@ bool phBound::FindImpacts(phImpactListLayout* impacts) {
         case PH_BOUND_SPHERE:   return FindImpactsToSphere(impacts);
         case PH_BOUND_CAPSULE:  return FindImpactsToCapsule(impacts);
         case PH_BOUND_BOX:      return FindImpactsToBox(impacts);
-        case PH_BOUND_GEOMETRY: return FindImpactsToGeometry(impacts);
+        case PH_BOUND_GEOMETRY: return FindImpactsToPoly(impacts);
         default:                return false;
     }
 }

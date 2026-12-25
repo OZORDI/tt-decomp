@@ -40,6 +40,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "game/pong_drawable.hpp"
 #include "rage/animation/ik_solver.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
@@ -318,7 +319,7 @@ void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, co
                   immediate ? " (IMMEDIATELY)" : "(deferred)");
 
     if (immediate) {
-        pongCreature_Teleport(creature, matrix, resetSimulated, true, false);
+        creature->Teleport(matrix, resetSimulated, true, false);
         return;
     }
     PendingTeleport& pending = creature->m_pendingTeleport;
@@ -330,26 +331,25 @@ void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, co
 }
 
 /**
- * pongCreature_Teleport @ 0x820C7A28 | size: 0x24C
+ * pongCreature::Teleport @ 0x820C7A28 | size: 0x24C
  *
  * Cloths are moved along on request; the objects
  * registered with the player and the renderer are told that the jump was not
  * a movement.
  */
-void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool resetSimulated,
-                           bool notify, bool skipInstance) {
-    rage_DebugLog("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", creature->m_playerIndex,
+void pongCreature::Teleport(const float* matrix, bool resetSimulated, bool notify, bool skipInstance) {
+    rage_DebugLog("pongCreature::Teleport() - teleporting player[%d] to [%f,%f,%f]", m_playerIndex,
                   (double)matrix[12], (double)matrix[13], (double)matrix[14]);
 
-    fxCloth* clothA = creature->m_type->m_drawable->m_pShirt;
-    fxCloth* clothB = creature->m_type->m_drawable->m_pShorts;
+    fxCloth* clothA = m_type->m_drawable->m_pShirt;
+    fxCloth* clothB = m_type->m_drawable->m_pShorts;
     const bool hasCloth = clothA || clothB;
 
     if (resetSimulated && hasCloth && notify) {
-        creature->UpdatePose();
+        UpdatePose();
     }
     if (!skipInstance) {
-        pongCreatureInst_SetMatrix(creature->m_instance, matrix);
+        pongCreatureInst_SetMatrix(m_instance, matrix);
     }
     if (resetSimulated && hasCloth) {
         if (clothA) {
@@ -359,14 +359,14 @@ void pongCreature_Teleport(pongCreature* creature, const float* matrix, bool res
             SnapCloth(clothB);
         }
         if (clothA) {
-            clothA->Reset(creature->m_skeleton);
+            clothA->Reset(m_skeleton);
         }
         if (clothB) {
-            clothB->Reset(creature->m_skeleton);
+            clothB->Reset(m_skeleton);
         }
     }
 
-    pongPlayer* const player = GetMatchPlayer(creature->m_playerIndex);
+    pongPlayer* const player = GetMatchPlayer(m_playerIndex);
     for (int i = 0; i < player->m_accessoryCount; i++) {
         player->m_pAccessories[i]->m_isReset = true;
     }
@@ -403,15 +403,17 @@ CreatureAnimationRequest g_creatureAnimationRequests[2] = {     // built @ 0x825
  * it is wrong.
  */
 static void RotatePoints(const rage::phVerletCloth& simulation, const phMat44& rotation) {
-    const auto rotate = [&rotation](phVec4& point) {
-        const float x = point.x;
-        const float y = point.y;
-        const float z = point.z;
-        const auto& row = rotation.row;
-        point.x = x * row[0].x + y * row[1].x + z * row[2].x;
-        point.y = x * row[0].y + y * row[1].y + z * row[2].y;
-        point.z = x * row[0].z + y * row[1].z + z * row[2].z;
-        point.w = point.x;    // left over from the vector code
+    const auto& row = rotation.row;
+    const phVec4 columns[3] = {
+        {row[0].x, row[1].x, row[2].x},
+        {row[0].y, row[1].y, row[2].y},
+        {row[0].z, row[1].z, row[2].z},
+    };
+    const auto rotate = [&columns](phVec4& point) {
+        const float x = rage::DotProduct3(point, columns[0]);
+        const float y = rage::DotProduct3(point, columns[1]);
+        const float z = rage::DotProduct3(point, columns[2]);
+        point = {x, y, z, x};    // w is left over from the vector code
     };
     for (int i = 0; i < simulation.m_vertexCount; ++i) {
         rotate(GetPositions(simulation)[i]);
@@ -541,8 +543,7 @@ void pongCreature_UpdateReplay(void* creaturePtr) {
         if (pending.m_wait) {
             pending.m_wait = 0;
         } else {
-            pongCreature_Teleport(creature, pending.m_matrix, pending.m_resetSimulated, false,
-                                  pending.m_skipInstance);
+            creature->Teleport(pending.m_matrix, pending.m_resetSimulated, false, pending.m_skipInstance);
             ClearPendingTeleport(creature);
         }
     }
@@ -558,7 +559,7 @@ void pongCreature::FinishUpdate() {
     UpdatePose();
     pongCreature_UpdateCollisionPose(this);
     if (m_hasPendingTeleport) {
-        pongCreature_Teleport(this, m_pendingTeleport.m_matrix, m_pendingTeleport.m_resetSimulated, true, false);
+        Teleport(m_pendingTeleport.m_matrix, m_pendingTeleport.m_resetSimulated, true, false);
         ClearPendingTeleport(this);
         return;  // the cloths have been moved along
     }

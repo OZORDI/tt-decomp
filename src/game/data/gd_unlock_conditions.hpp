@@ -153,7 +153,7 @@ struct gdUnlockConditionFinalHitData : public gdUnlockCondition {
         HIT_JIT = 8,
     };
     /** xmlNodeStructUnlockSwingType */
-    enum SwingType {
+    enum UnlockSwingType {
         SWING_SOFT = 0,
         SWING_ITZ = 1,
     };

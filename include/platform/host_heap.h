@@ -15,6 +15,9 @@
 /** The heap of the host has no fixed size. A heap that the game makes only to reserve memory is not needed there. */
 #define HOST_HEAP_IS_UNLIMITED (!TT_PLATFORM_XBOX360)
 
+/** Where the original goes on with memory that it does not know, and damages other memory, the host does nothing. */
+#define HOST_IGNORES_UNKNOWN_MEMORY (!TT_PLATFORM_XBOX360)
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -30,6 +33,8 @@ void  hostHeap_Free(void* memory);
 uint32_t hostHeap_GetSize(const void* memory);
 /** Free memory without what is left in the blocks for small sizes. */
 uint32_t hostHeap_GetAvailable(void);
+/** All memory of the heap, used and free. */
+uint32_t hostHeap_GetTotal(void);
 
 #ifdef __cplusplus
 }

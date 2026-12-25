@@ -196,7 +196,7 @@ void pongTrainingDrill::UnlockReward() {
     }
     const uint32_t controller = static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex);
     if (controller <= 3) {
-        g_pUnlockMgr->Unlock(static_cast<int>(controller), UNLOCK_GROUP_TRAINING_DRILLS, name, 0x95, false);
+        g_pUnlockMgr->Unlock(static_cast<int>(controller), GROUP_TRAINING_DRILLS, name, 0x95, false);
     }
 }
 
