@@ -53,13 +53,13 @@ struct phPolytree {
     uint32_t m_pIndices;      // +0x10  uint16_t[], the polygons of the leaves
     int32_t  m_indexCount;    // +0x14
     float    m_stepSize;      // +0x18  a segment walk goes half of this into the next cell
-    uint8_t  m_pad1C[4];      // +0x1C
+    uint8_t  m_paddingAfterStepSize[4];  // +0x1C
     phVec4   m_boxMin;        // +0x20
     phVec4   m_boxMax;        // +0x30
     int32_t  m_maxHeight;     // +0x40  only for the tools, as the next two
     int32_t  m_maxPerCell;    // +0x44  polygons
     float    m_maxDuplication;  // +0x48  how often a polygon may be listed on average
-    uint32_t m_unk4C;         // +0x4C
+    uint32_t m_reservedAfterMaxDuplication;  // +0x4C  only cleared, purpose unknown
 };
 PH_CHECK_OFFSET(phPolytree, m_boxMin, 0x20);
 static_assert(sizeof(phPolytree) == 0x50, "phPolytree");
@@ -83,8 +83,8 @@ template <class Tree> struct phPolytreeArray {
     int32_t m_capacity;   // +0x00  0: the items are not owned
     int32_t m_count;      // +0x04
     void*   m_pItems;     // +0x08
-    int32_t m_unk0C;      // +0x0C
-    int32_t m_unk10;      // +0x10
+    int32_t m_reservedAfterItems;  // +0x0C  only cleared, purpose unknown
+    int32_t m_reservedAtEnd;  // +0x10  only cleared, purpose unknown
 
     phPolytreeArray() { Reset(); }
     ~phPolytreeArray() { Reset(); }
@@ -100,8 +100,8 @@ template <class Tree> struct phPolytreeArray {
         }
         m_count = 0;
         m_capacity = 0;
-        m_unk0C = 0;
-        m_unk10 = 0;
+        m_reservedAfterItems = 0;
+        m_reservedAtEnd = 0;
     }
 };
 
@@ -616,7 +616,7 @@ template <class Tree> struct phPolytreeCode {
         tree->m_maxDuplication = 3.0f;
         tree->m_maxHeight = 8;
         tree->m_maxPerCell = 15;
-        tree->m_unk4C = 0;
+        tree->m_reservedAfterMaxDuplication = 0;
     }
 
     /**

@@ -283,7 +283,7 @@ void phClothMesh_ConstructPolygonMap(uint32_t* pointer) {
     if (*pointer != 0) {
         phResource_Fixup(&phGuestPtr<phClothPolygonMap>(*pointer)->m_pCurrent, resource);
         phResource_Fixup(&phGuestPtr<phClothPolygonMap>(*pointer)->m_pStart, resource);
-        phResource_Fixup(&phGuestPtr<phClothPolygonMap>(*pointer)->m_unk10, resource);
+        phResource_Fixup(&phGuestPtr<phClothPolygonMap>(*pointer)->m_pReservedArray, resource);
     }
 }
 
@@ -431,7 +431,7 @@ void phVerletCloth_Construct(phVerletCloth* cloth) {
     cloth->m_fastFriction.x = cloth->m_fastFriction.y = cloth->m_fastFriction.z = 0.00125f;
     cloth->m_thickness = 0.002f;
     cloth->m_margin = 0.002f;
-    cloth->m_unk088 = 0.01f;
+    cloth->m_reservedAfterMargin = 0.01f;
     cloth->m_edgeDamping = 0.5f;
     cloth->m_edgeStiffness = 1.55f;
     cloth->m_secondCompressWeight = 0.7f;

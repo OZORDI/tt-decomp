@@ -161,7 +161,7 @@ dialogRequest MakeRequest(pongGameContext* context, void (*onAnswer)(pongGameCon
 pongGame::pongGame(phDemoWorld* world) {
     if (world != nullptr) {
         m_pWorld = world;
-        world->m_unk6F = 1;
+        world->m_reservedFlags[3] = 1;
     }
     RegisterMessageSink(this, 2);
 }
@@ -187,8 +187,8 @@ void pongGameContext::Load() {
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
     rage_DebugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
     m_pWorld->m_waitsForFrameTime = 0;
-    m_pWorld->m_unk6C = 0;
-    m_pWorld->m_unk6D = 0;
+    m_pWorld->m_reservedFlags[0] = 0;
+    m_pWorld->m_reservedFlags[1] = 0;
 
     alignas(16) const phVec4 max = {40.0f, 40.0f, 40.0f, 0.0f};
     alignas(16) const phVec4 min = {-40.0f, -40.0f, -40.0f, 0.0f};
@@ -241,7 +241,7 @@ void pongGameContext::OnUpdate() {
         m_pWorld->BeginUpdate();
         g_pSceneGraph->Visit(*g_pSceneGraph->m_pUpdate);
         m_pWorld->Update();
-        m_pWorld->Unknown4();
+        m_pWorld->OnUpdated();
         if (GetReplay()->m_state == gdReplayMgr::kRecording) {
             g_pCharEmotionManager->Update(g_timeManager.m_frameTime);
         }
