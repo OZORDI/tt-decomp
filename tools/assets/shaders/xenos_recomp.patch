@@ -1,0 +1,230 @@
+--- a/XenosRecomp/shader.h
++++ b/XenosRecomp/shader.h
+@@ -59,6 +59,8 @@
+     uint32_t address : 12;
+     DeclUsage usage : 4;
+     uint32_t usageIndex : 4;
++    uint32_t group : 4;         // Table Tennis: 4 = the shader computes the index, for the matrices of the bones
++    static constexpr uint32_t kIndexed = 4;
+ };
+ 
+ struct Interpolator
+--- a/XenosRecomp/shader_common.h
++++ b/XenosRecomp/shader_common.h
+@@ -120,6 +120,7 @@
+ #define g_AlphaThreshold (*(reinterpret_cast<device float*>(g_PushConstants.SharedConstants + 372)))
+ #define g_conditionalSurveyIndex (*(reinterpret_cast<device uint*>(g_PushConstants.SharedConstants + 376)))
+ #define g_conditionalRenderingIndex (*(reinterpret_cast<device uint*>(g_PushConstants.SharedConstants + 380)))
++#define g_PositionScale (*(reinterpret_cast<device float2*>(g_PushConstants.SharedConstants + 512)))
+ #endif
+ 
+ #else
+@@ -287,6 +288,23 @@
+ 
+ #ifdef __air__
+ 
++// Table Tennis: vertices that the shader reads at an index it has computed. By the usage index of the position.
++struct IndexedVertices
++{
++    ulong address;
++    uint stride;    // in bytes; 0 = nothing bound
++    uint offset;
++};
++
++float4 fetchIndexed(ulong sharedConstants, uint usageIndex, float index)
++{
++    device const IndexedVertices& vertices = (reinterpret_cast<device const IndexedVertices*>(sharedConstants + 384))[usageIndex];
++    if (vertices.stride == 0)
++        return float4(0.0, 0.0, 0.0, 1.0);
++    const uint row = uint(max(floor(index), 0.0));
++    return *(reinterpret_cast<device const packed_float4*>(vertices.address + row * vertices.stride + vertices.offset));
++}
++
+ struct Texture2DDescriptorHeap
+ {
+     texture2d<float> tex;
+@@ -807,7 +825,8 @@
+ 
+ float4 swapFloats(uint swappedFloats, float4 value, uint semanticIndex)
+ {
+-    return (swappedFloats & (1ull << semanticIndex)) != 0 ? value.yxwz : value;
++    // Table Tennis: nothing is swapped. A set bit marks 2_10_10_10 as signed integers, which arrive divided by 511.
++    return (swappedFloats & (1ull << semanticIndex)) != 0 ? value * float4(511.0, 511.0, 511.0, 1.0) : value;
+ }
+ 
+ float4 dst(float4 src0, float4 src1)
+--- a/XenosRecomp/shader_recompiler.cpp
++++ b/XenosRecomp/shader_recompiler.cpp
+@@ -318,6 +318,22 @@
+     auto findResult = vertexElements.find(address);
+     assert(findResult != vertexElements.end());
+ 
++    if (findResult->second.group == VertexElement::kIndexed)
++    {
++        print("(fetchIndexed(g_PushConstants.SharedConstants, {}, r{}.{}{})).", uint32_t(findResult->second.usageIndex),
++            uint32_t(instr.srcRegister), "xyzw"[instr.srcSwizzle], instr.isIndexRounded ? " + 0.5" : "");
++        printDstSwizzle(instr.dstSwizzle, true);
++        out += ");\n";
++        printDstSwizzle01(instr.dstRegister, instr.dstSwizzle);
++        if (instr.isPredicated)
++        {
++            --indentation;
++            indent();
++            out += "}\n";
++        }
++        return;
++    }
++
+     switch (findResult->second.usage)
+     {
+     case DeclUsage::Normal:
+@@ -693,7 +709,7 @@
+                 else
+                 {
+                     assert(!instr.const0Relative && !instr.const1Relative);
+-                    regFormatted = fmt::format("XENOS_RAW_CONST({})", reg);
++                    regFormatted = fmt::format(literals.count(reg) != 0 ? "c{}" : "XENOS_RAW_CONST({})", reg);
+                 }
+             }
+ 
+@@ -1522,6 +1538,34 @@
+ 
+         normalizedContainer.assign(shaderData, shaderData + virtualSize + physicalSize);
+ 
++        // Table Tennis: the numbers in the source of the shader. The word at +0x0C is the place of two masks of 8 bytes, a
++        // size, 0, and from +0x18 blocks of { offset in the constants, number of words, words }, until an empty one. The
++        // original copies them to the constants when it sets the shader (0x823572AC).
++        if (originalContainer->fieldC != 0)
++        {
++            const uint32_t firstConstant = legacyPixelShader ? 0x1300 : 0x300;
++            uint32_t at = originalContainer->fieldC + 0x18;
++            const uint32_t end = at + readBE32(shaderData + originalContainer->fieldC + 0x10);
++            while (at + 4 <= end)
++            {
++                const uint32_t head = readBE32(shaderData + at);
++                const uint32_t offset = head >> 16, count = head & 0xFFFF;
++                at += 4;
++                if (count == 0)
++                    break;
++                for (uint32_t i = 0; i < count; ++i, at += 4)
++                {
++                    const uint32_t place = offset + i * 4;
++                    if (place < firstConstant || place >= firstConstant + 0x1000)
++                    {
++                        fmt::println("a number at 0x{:X} is not a float constant", place);
++                        std::exit(1);
++                    }
++                    literals[(place - firstConstant) / 16][(place - firstConstant) / 4 % 4] = readBE32(shaderData + at);
++                }
++            }
++        }
++
+         // Normalize the container's shader pointer to the legacy metadata.
+         writeBE32(normalizedContainer.data() + 0x14, 0);
+         writeBE32(normalizedContainer.data() + 0x18, metadata);
+@@ -1531,7 +1575,7 @@
+         // The legacy metadata starts with a stage marker. The regular
+         // Shader structure begins at that marker and the actual microcode
+         // occupies the complete physical section.
+-        const uint32_t legacyVertexElementCount = readBE32(shaderData + metadata + 0x1C) + 1;
++        const uint32_t legacyVertexElementCount = readBE32(shaderData + metadata + 0x1C);
+ 
+         writeBE32(normalizedContainer.data() + metadata + 0x00, 0);
+         writeBE32(normalizedContainer.data() + metadata + 0x04, physicalSize);
+@@ -1548,17 +1592,11 @@
+         }
+         else
+         {
+-            // Legacy vertex metadata includes one implicit declaration in
+-            // the count word. XenosRecomp stores the explicit count.
++            // Table Tennis: the elements begin at +0x2C, behind a word that is no element. They have the layout of
++            // VertexElement (0x82362AC0 in the original compares bits 12-15 with the usage and bits 16-19 with its index).
++            writeBE32(normalizedContainer.data() + metadata + 0x18, 2);
+             writeBE32(normalizedContainer.data() + metadata + 0x1C, legacyVertexElementCount);
+-            for (uint32_t i = 0; i < legacyVertexElementCount; ++i)
+-            {
+-                const uint32_t legacyElement = readBE32(shaderData + metadata + 0x28 + i * 4);
+-                const uint32_t element = (legacyElement & 0x0000FFFF) |
+-                    ((legacyElement >> 4) & 0x000F0000);
+-                writeBE32(normalizedContainer.data() + metadata + 0x28 + i * 4, element);
+-            }
+-            const uint32_t interpolatorOffset = metadata + 0x28 + legacyVertexElementCount * sizeof(uint32_t);
++            const uint32_t interpolatorOffset = metadata + 0x2C + legacyVertexElementCount * sizeof(uint32_t);
+             interpolatorCount = 0;
+             while (interpolatorOffset + interpolatorCount * sizeof(uint32_t) + sizeof(uint32_t) <= virtualSize)
+             {
+@@ -1577,6 +1615,7 @@
+     const auto shaderContainer = reinterpret_cast<const ShaderContainer*>(shaderData);
+ 
+     assert(shaderContainer->constantTableOffset != NULL);
++    isPixelShader = (shaderContainer->flags & 0x1) == 0;    // the next lines ask for it
+ 
+     out += "#ifdef __spirv__\n";
+     println("#define XENOS_RAW_CONST(N) vk::RawBufferLoad<float4>(g_PushConstants.{}ShaderConstants + (N) * 16, 0x10)", isPixelShader ? "Pixel" : "Vertex");
+@@ -1584,9 +1623,7 @@
+     println("#define XENOS_RAW_CONST(N) (*(reinterpret_cast<device float4*>(g_PushConstants.{}ShaderConstants + (N) * 16)))", isPixelShader ? "Pixel" : "Vertex");
+     out += "#endif\n";
+ 
+-    isPixelShader = (shaderContainer->flags & 0x1) == 0;
+ 
+-
+     if (isPixelShader)
+         out += "#if defined(__air__) && !defined(XENOS_RECOMP_PIXEL_SHADER)\n#define XENOS_RECOMP_PIXEL_SHADER\n#endif\n";
+     out += include;
+@@ -2066,6 +2103,11 @@
+             value = vertexShader->vertexElementsAndInterpolators[vertexShader->field18 + i];
+ 
+             const uint32_t elementAddress = uint32_t(vertexElement.address);
++            if (vertexElement.group == VertexElement::kIndexed)
++            {
++                vertexElements.emplace(elementAddress, vertexElement);      // the shader reads the buffer itself
++                continue;
++            }
+             const std::string baseName = fmt::format("i{}{}", USAGE_VARIABLES[uint32_t(vertexElement.usage)],
+                 uint32_t(vertexElement.usageIndex));
+             const std::string baseSemantic = fmt::format("{}{}", USAGE_SEMANTICS[uint32_t(vertexElement.usage)],
+@@ -2315,6 +2357,14 @@
+     }
+ #endif
+ 
++    for (const auto& [reg, value] : literals)
++    {
++        println("#ifdef __air__\n\tconst float4 c{0} = as_type<float4>(uint4(0x{1:X}, 0x{2:X}, 0x{3:X}, 0x{4:X}));\n#else", reg,
++            value[0], value[1], value[2], value[3]);
++        println("\tconst float4 c{0} = asfloat(uint4(0x{1:X}, 0x{2:X}, 0x{3:X}, 0x{4:X}));\n#endif", reg, value[0], value[1],
++            value[2], value[3]);
++    }
++
+     if (shaderContainer->definitionTableOffset != NULL)
+     {
+         auto definitionTable = reinterpret_cast<const DefinitionTable*>(shaderData + shaderContainer->definitionTableOffset);
+@@ -2873,7 +2923,8 @@
+                 else
+                 {
+                     out += "\tif (g_ClipPlaneEnabled) output.clipDistance = dot(output.oPos, g_ClipPlane);\n";
+-                    out += "\toutput.oPos.xy += g_HalfPixelOffset * output.oPos.w;\n";
++                    // Table Tennis: the scale is 1, or that from pixels if the viewport transform is off.
++                    out += "\toutput.oPos.xy = output.oPos.xy * g_PositionScale + g_HalfPixelOffset * output.oPos.w;\n";
+                 }
+ 
+                 if (simpleControlFlow)
+--- a/XenosRecomp/shader_recompiler.h
++++ b/XenosRecomp/shader_recompiler.h
+@@ -3,6 +3,9 @@
+ #include "shader.h"
+ #include "shader_code.h"
+ 
++#include <array>
++#include <map>
++
+ struct StringBuffer
+ {
+     std::string out;
+@@ -33,6 +36,7 @@
+     std::unordered_map<uint32_t, const char*> boolConstants;
+     std::unordered_map<uint32_t, const char*> samplers;
+     std::unordered_map<uint32_t, uint32_t> ifEndLabels;
++    std::map<uint32_t, std::array<uint32_t, 4>> literals;   // by register: the numbers in the source of the shader
+     uint32_t specConstantsMask = 0;
+     uint32_t usedTextureMask = 0;
+ 
