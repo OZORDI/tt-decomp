@@ -60,7 +60,7 @@ void TurnAbout(phMat44& matrix, const phVec4& axis, float angle) {
 // fxHair
 // ---------------------------------------------------------------------------
 
-/** fxHair::fxHair @ 0x820FEB38 | size: 0x320 (was pongShadowMap_EB38_p46) */
+/** fxHair::fxHair @ 0x820FEB38 | size: 0x320 */
 fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map), m_reservedLists{atArray<uint32_t>(map), atArray<uint32_t>(map)} {
     for (Segment*& segment : m_segments) {
         rage::Relocate(segment, map);
@@ -82,7 +82,7 @@ fxHair::fxHair(const rage::ResourceMap& map) : m_segments(map), m_restPoints(map
     SetIdentity(m_turnedParentMatrix);
 }
 
-/** fxHair::~fxHair @ 0x820FEE58, deleting destructor @ 0x820FEAE8 | size: 0x21C (was atSingleton_EE58_fw) */
+/** fxHair::~fxHair @ 0x820FEE58, deleting destructor @ 0x820FEAE8 | size: 0x21C */
 fxHair::~fxHair() {
     for (Segment* segment : m_segments) {
         rage_free(segment);
@@ -111,7 +111,7 @@ void fxHair::Init(const pongCreature* creature) {
     phVerletCloth_UpdateAfterJump(m_simulation);
 }
 
-/** fxHair::Reset @ 0x820FF188 | size: 0xD4 (was game_F188) */
+/** fxHair::Reset @ 0x820FF188 | size: 0xD4 */
 void fxHair::Reset() {
     const rage::phVerletCloth& simulation = *m_simulation;
     for (int i = 0; i < m_restPoints.GetCount(); ++i) {
@@ -122,7 +122,7 @@ void fxHair::Reset() {
     phVerletCloth_UpdateAfterJump(m_simulation);
 }
 
-/** fxHair::Update @ 0x820FF260 | size: 0x4E4 (was phBoundCapsule_F260_g) */
+/** fxHair::Update @ 0x820FF260 | size: 0x4E4 */
 void fxHair::Update() {
     // Turns the head and the first bone about the x axis of the head.
     const float z = (m_restTurnMatrices[1].row[1].z - m_pTurnMatrices[1]->row[1].z) + (m_restTurnMatrices[0].row[1].z - m_pTurnMatrices[0]->row[1].z);
@@ -172,7 +172,7 @@ void fxHair::Update() {
     m_simulation->UpdateAttached(g_timeManager.m_frameTime, nullptr);
 }
 
-/** fxHair::UpdateBones @ 0x820FF748 | size: 0x490 (was LocomotionStateAnim_F748_g) */
+/** fxHair::UpdateBones @ 0x820FF748 | size: 0x490 */
 void fxHair::UpdateBones() {
     *m_parentMatrix = m_turnedParentMatrix;
     *m_segments[0]->m_boneMatrix = m_turnedRootMatrix;
@@ -212,13 +212,13 @@ void fxHair::UpdateBones() {
 // fxHairGroup
 // ---------------------------------------------------------------------------
 
-/** fxHairGroup::fxHairGroup @ 0x820FFBD8 | size: 0xD0 (was game_FBD8) */
+/** fxHairGroup::fxHairGroup @ 0x820FFBD8 | size: 0xD0 */
 fxHairGroup::fxHairGroup(const rage::ResourceMap& map) : m_hairs(map) {
     for (int i = 0; i < m_hairs.GetCount(); ++i)
         rage::RelocateObject(m_hairs[i], map);
 }
 
-/** fxHairGroup::~fxHairGroup @ 0x820FFCA8, deleting destructor @ 0x820FEA98 | size: 0x118 (was atSingleton_FCA8_fw) */
+/** fxHairGroup::~fxHairGroup @ 0x820FFCA8, deleting destructor @ 0x820FEA98 | size: 0x118 */
 fxHairGroup::~fxHairGroup() {
     for (fxHair* hair : m_hairs) {
         delete hair;
@@ -226,7 +226,7 @@ fxHairGroup::~fxHairGroup() {
     m_hairs.Reset();
 }
 
-/** fxHairGroup::UpdatePose @ 0x820FFDC0 | size: 0x140 (was LocomotionStateAnim_FDC0_g) */
+/** fxHairGroup::UpdatePose @ 0x820FFDC0 | size: 0x140 */
 void fxHairGroup::UpdatePose(crAnimFrame* frame, AnimSkeleton* skeleton) {
     for (fxHair* hair : m_hairs) {
         hair->UpdateBones();

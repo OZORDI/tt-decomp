@@ -154,15 +154,15 @@ struct pongCreature : rage::datBase, phUpdateObject {
     void StartEmote(bool resetSimulated);
 
     // pong_creature_swing.cpp
-    void UpdateCreature();                        // @ 0x820C5FB8 (was UpdatePhysicsAndSwingInput)
+    void UpdateCreature();                        // @ 0x820C5FB8
     /** Finds the target of the next swing, selects one and starts it if it can. @ 0x820C7038 */
     void ProcessSwingDecision(const uint32_t* swingFlags, bool reselect, bool cancelFirst, const vec3* pTargetVec);
-    void SetSwingQueued(bool active);             // @ 0x820C7C78 (was SetSwingActiveState)
+    void SetSwingQueued(bool active);             // @ 0x820C7C78
     /** Starts a swing that does not aim at the ball. @ 0x820C73E8 */
     bool StartJunkSwing(float startTime);
     // pong_player_recovery.cpp
-    void StartServe(const netCallback* onRelease, const netCallback* isLocked);            // @ 0x820C7248 (was SetupRecoverySlots)
-    bool IsHoldingBall() const;                   // @ 0x820C7890 (was IsActionComplete)
+    void StartServe(const netCallback* onRelease, const netCallback* isLocked);            // @ 0x820C7248
+    bool IsHoldingBall() const;                   // @ 0x820C7890
 
     void LookupHashValue(crAnimation** outClip, const int32_t* index) const;    // @ 0x820C79F0
     void FindIndexByKey(int32_t* outIndex, const crAnimation* clip) const;      // @ 0x820C7990

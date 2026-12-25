@@ -52,10 +52,10 @@ public:
 class pongCreditsState : public pongStateBase {
 public:
     ~pongCreditsState() override;                   // [0]  @ 0x8230A000
-    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
-    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
-    void onEnterState(int previousState) override;  // [11] @ 0x8230A150 (was OnEnter)
-    void onExitState(int nextState) override;       // [12] @ 0x8230A268 (was OnExit)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
+    void onEnterState(int previousState) override;  // [11] @ 0x8230A150
+    void onExitState(int nextState) override;       // [12] @ 0x8230A268
     const char* GetName() const override;           // [13] @ 0x82309C28
     void Init() override;                           // [14] @ 0x8230A068
 
@@ -108,10 +108,10 @@ public:
 class pongDialogState : public pongStateBase {
 public:
     ~pongDialogState() override;                    // [0]  @ 0x8230CC20
-    void onCreate(void* argument) override;           // [7]  @ 0x8230CC88 (was OnCreate)
-    void onDestroy() override;                      // [8]  @ 0x8230CD60 (was OnDestroy)
-    void onEnterState(int previousState) override;  // [11] @ 0x8230CDD0 (was OnEnter)
-    void onExitState(int nextState) override;       // [12] @ 0x8230CED0 (was OnExit)
+    void onCreate(void* argument) override;           // [7]  @ 0x8230CC88
+    void onDestroy() override;                      // [8]  @ 0x8230CD60
+    void onEnterState(int previousState) override;  // [11] @ 0x8230CDD0
+    void onExitState(int nextState) override;       // [12] @ 0x8230CED0
     const char* GetName() const override;           // [13] @ 0x8230C790
     void Init() override;                           // [14] @ 0x8230CCA0
 
@@ -141,10 +141,10 @@ private:
 /** [vtable @ 0x8205F964] */
 class pongLegalsState : public pongStateBase {
 public:
-    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
-    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
-    void onEnterState(int previousState) override;  // [11] @ 0x82311280 (was OnEnter)
-    void onExitState(int nextState) override;       // [12] @ 0x82311368 (was OnExit)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
+    void onEnterState(int previousState) override;  // [11] @ 0x82311280
+    void onExitState(int nextState) override;       // [12] @ 0x82311368
     const char* GetName() const override;           // [13] @ 0x82310EC0
     void Init() override;                           // [14] @ 0x823111A8
 
@@ -172,10 +172,10 @@ public:
 // ── pongLogosState  [vtable @ 0x8205E51C] ──────────────────────────
 class pongLogosState : public pongStateBase {
 public:
-    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared) (was OnCreate)
-    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared) (was OnDestroy)
-    void onEnterState(int previousState) override;  // [11] @ 0x82306F18 (was OnEnter)
-    void onExitState(int nextState) override;       // [12] @ 0x82306FD8 (was OnExit)
+    void onCreate(void* argument) override;           // [7]  @ 0x823057E8 (shared)
+    void onDestroy() override;                      // [8]  @ 0x82306EA8 (shared)
+    void onEnterState(int previousState) override;  // [11] @ 0x82306F18
+    void onExitState(int nextState) override;       // [12] @ 0x82306FD8
     const char* GetName() const override;           // [13] @ 0x82306D38
     void Init() override;                           // [14] @ 0x82306DB8
 

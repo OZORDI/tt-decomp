@@ -69,7 +69,7 @@ float SignOf(float value) {
 
 }  // namespace
 
-/** pongMover_GetMaxSpeed @ 0x820CB4D0 | size: 0xC8 (was pg_B4D0_g) */
+/** pongMover_GetMaxSpeed @ 0x820CB4D0 | size: 0xC8 */
 float pongMover_GetMaxSpeed(const pongMover* mover) {
     if (mover->m_flags & 4)
         return Limits().m_maxSrvMoveSpeed;
@@ -79,7 +79,7 @@ float pongMover_GetMaxSpeed(const pongMover* mover) {
 }
 
 /**
- * pongMover_GetMaxAcceleration @ 0x820CB368 | size: 0x164 (was game_B368)
+ * pongMover_GetMaxAcceleration @ 0x820CB368 | size: 0x164
  *
  * While m_usesSpeedUpAcceleration is set the original blends by m_speedUpTime,
  * but both ends are the same setting.
@@ -93,7 +93,7 @@ float pongMover_GetMaxAcceleration(const pongMover* mover) {
 }
 
 /**
- * pongMover_GetSpeedChangeDistance @ 0x820CAF18 | size: 0x170 (was game_AF18)
+ * pongMover_GetSpeedChangeDistance @ 0x820CAF18 | size: 0x170
  *
  * The way along each axis on which the speed goes from one value to another:
  * the difference of the squares over twice the acceleration. `out` is the
@@ -118,7 +118,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     return out;
 }
 
-/** pongCreature_SetPlayMode @ 0x820C6CF8 | size: 0x340 (was pg_6CF8). See pongPlayer_SetPlayMode. */
+/** pongCreature_SetPlayMode @ 0x820C6CF8 | size: 0x340. See pongPlayer_SetPlayMode. */
 void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
     pongBlender* const blender = creature->m_blender;
     int32_t& currentMode = creature->m_playMode;
@@ -185,7 +185,7 @@ void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode) {
 }
 
 /**
- * pongCreature::UpdatePose @ 0x820C69A0 | size: 0x1C8 (was pongPlayer_69A0_g)
+ * pongCreature::UpdatePose @ 0x820C69A0 | size: 0x1C8
  *
  * Steps the blenders, moves the creature along with its swing and turns the
  * result into bone matrices. Then the head and the eyes are turned.
