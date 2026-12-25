@@ -53,7 +53,7 @@ bool     g_bPresentsLateFrames = false;             // @ 0x826063DB
 bool     g_bIsDeviceReady = true;                   // @ 0x825C9020
 bool     g_bIsWidescreen = true;                    // @ 0x825C9021
 bool     g_bIsFullscreen = false;                   // @ 0x825EBCA2
-bool     g_unk_825EB9EC = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
+bool     g_usesDoubleBuffer = false;                    // @ 0x825EB9EC  bit 0 of the creation flags
 bool     g_isDeviceReadyCopy = true;                     // @ 0x825C89E7  written with g_bIsDeviceReady
 int32_t  g_hasDeviceInitBegun = 0;                        // @ 0x825EBA1C  written only
 uint32_t g_ringBufferPrimarySize = 0x8000;          // @ 0x825C9060
@@ -274,7 +274,7 @@ void grcDevice_Init() {
     rage_SetRenderMode(g_presentInterval, g_bPresentsLateFrames);
     InitializeRenderConfig();
 
-    const uint32_t flags = (g_unk_825EB9EC ? 1 : 0) | 0x1000000;
+    const uint32_t flags = (g_usesDoubleBuffer ? 1 : 0) | 0x1000000;
     const bool isReady = !PARAM_nohwtnl.IsSet() && CreateDevice(flags);
     g_isDeviceReadyCopy = isReady;
     g_bIsDeviceReady = isReady;

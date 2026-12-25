@@ -133,7 +133,7 @@ static void CreateMainSubmix() {
     xaudSubmixDesc desc = {};
     desc.m_channels = 2;
     desc.m_numMapEntries = kNumMainMapEntries;
-    desc.m_unk0A = 1;
+    desc.m_processingStage = 1;
     desc.m_pEffects = &s_reverbChain;
     desc.m_pOutputs = &outputs;
     xaudCreateSubmixVoice(&desc, &g_pXact2MainSubmix);
@@ -144,12 +144,12 @@ static void StartSilentVoice() {
     const xaudVoiceOutputs outputs = {1, &output};
 
     xaudSourceDesc desc = {};
-    desc.m_unk00 = 1;
-    desc.m_unk04 = 2;
+    desc.m_sampleFormat = 1;
+    desc.m_channelCount = 2;
     desc.m_sampleRate = 48000;
-    desc.m_unk39 = 1;
+    desc.m_maxOutputs = 1;
     desc.m_numMapEntries = s_mainChannelMap.m_count;
-    desc.m_unk3B = 1;
+    desc.m_reservedAfterMapEntries = 1;
     desc.m_pOutputs = &outputs;
     xaudCreateSourceVoice(&desc, &s_pSilentVoice);
 
@@ -187,7 +187,7 @@ void xact2Init() {
         xaudMasteringDesc mastering = {};
         mastering.m_pEffects = g_xact2MasteringChain.m_count != 0 ? &g_xact2MasteringChain : nullptr;
         xaudInitParams params = {};
-        params.m_unk01 = 3;
+        params.m_processingStageCount = 3;
         params.m_pEffectTypes = &effectTypes;
         params.m_pMastering = &mastering;
         xaudInitialize(&params);
@@ -421,12 +421,12 @@ void xact2ExecuteSystemCommand(uint16_t commandId, const uint32_t* pParams) {
 
         case 0x1002:
         case 0x1004:
-        case kAudSystemUnk1005:
+        case kAudSystemIgnoredBeforeAllocStreamBuffer:
         case 0x100B:
         case 0x100C:
         case 0x1010:
         case 0x1013:
-        case kAudSystemUnk1014:
+        case kAudSystemIgnoredBeforeSetListener:
             break;
         default:
             if (pParams[0] != 0) {
@@ -466,7 +466,7 @@ void xact2Execute(const uint32_t* pCommands, int32_t numWords, audDriverStatus* 
 
     pStatus->m_sampleMemoryUsed = g_audSampleMemoryUsed;
     pStatus->m_sampleMemoryAvailable = g_pAudSampleHeap->GetMemoryAvailable();
-    pStatus->m_unk00C = 0;
+    pStatus->m_reservedAfterSampleMemory = 0;
     for (int32_t i = 0; i < kXact2NumSfx; ++i) {
         g_apXact2Sfx[i]->Update();
         pStatus->m_aSfxStates[i] = g_apXact2Sfx[i]->m_state;

@@ -23,7 +23,7 @@ void phAny_SetMatrix(uint32_t* any, const uint32_t* value);     // @ 0x8212ABC8
 /** Place of a parameter in a player. The list says where each of all parameters is among its own. */
 inline uint32_t* evtPlayer_GetParameter(evtPlayerLayout* player, int32_t number) {
     const evtParameterListLayout* list = phGuestPtr<const evtParameterListLayout>(player->m_pParameterSource);
-    return phGuestPtr<uint32_t>(player->m_parameters.m_pItems) + phGuestPtr<const int32_t>(list->m_pItems2)[number];
+    return phGuestPtr<uint32_t>(player->m_parameters.m_pItems) + phGuestPtr<const int32_t>(list->m_pPlaces)[number];
 }
 
 }  // namespace rage

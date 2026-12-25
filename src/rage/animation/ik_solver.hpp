@@ -24,15 +24,15 @@ struct crIKTarget {
         kHasPosition = 1 << 2,
     };
 
-    phVec4   m_position;     // +0x00  in world space, as is all of this
-    phVec4   m_tipPosition;  // +0x10  legs: for the ball of the foot
-    phVec4   m_rotation;     // +0x20  quaternion
-    float    m_weight;       // +0x30  0 leaves the pose alone, 1 replaces it
-    float    m_unk34;        // +0x34
-    float    m_tipPhase;     // +0x38  legs: 0 to 1, how far the foot rolls over the ball
-    uint16_t m_flags;        // +0x3C
-    uint8_t  m_result;       // +0x3E  crIKSolverGleicherLimb::Result
-    uint8_t  m_unk3F;        // +0x3F
+    phVec4   m_position;             // +0x00  in world space, as is all of this
+    phVec4   m_tipPosition;          // +0x10  legs: for the ball of the foot
+    phVec4   m_rotation;             // +0x20  quaternion
+    float    m_weight;               // +0x30  0 leaves the pose alone, 1 replaces it
+    float    m_reservedAfterWeight;  // +0x34  purpose unknown
+    float    m_tipPhase;             // +0x38  legs: 0 to 1, how far the foot rolls over the ball
+    uint16_t m_flags;                // +0x3C
+    uint8_t  m_result;               // +0x3E  crIKSolverGleicherLimb::Result
+    uint8_t  m_paddingAfterResult;   // +0x3F
 };
 
 /** [vtable @ 0x82033C70] */
@@ -104,7 +104,7 @@ public:
     ~crIKSolverSimple() override;
 
     phMat44* m_lastMatrices;     // +0x30  local matrices of the last frame, one for each bone
-    uint16_t m_unk34;            // +0x34
+    uint16_t m_matrixCount;      // +0x34  named by its place in front of the capacity, as in atArray
     uint16_t m_matrixCapacity;   // +0x36
     bool     m_hasLastMatrices;  // +0x38
 
@@ -213,13 +213,13 @@ public:
     uint8_t SolveRotations(const crIKTarget* target, Rotations* rotations, Offsets* offsets, const Limits* limits,
                            const phVec4* bendAxis) override;                         // [3] @ 0x8213C700
 
-    int       m_stepCount;      // +0x30  10
-    float     m_unk34;          // +0x34  5 degrees
-    float     m_maxStepAngle;   // +0x38  15 degrees
-    float     m_startBlend;     // +0x3C  where to start between the last solution and the pose
-    float     m_resultBlend;    // +0x40  how far to go from the last solution to the new one
-    uint32_t  m_unk44[7];       // +0x44
-    Rotations m_lastRotations;  // +0x60
+    int       m_stepCount;                    // +0x30  10
+    float     m_reservedAngle;                // +0x34  5 degrees, not read by the solver; purpose unknown
+    float     m_maxStepAngle;                 // +0x38  15 degrees
+    float     m_startBlend;                   // +0x3C  where to start between the last solution and the pose
+    float     m_resultBlend;                  // +0x40  how far to go from the last solution to the new one
+    uint32_t  m_reservedAfterResultBlend[7];  // +0x44  purpose unknown
+    Rotations m_lastRotations;                // +0x60
 };
 
 /** The solvers of a creature; the class is not known. */
@@ -227,15 +227,15 @@ struct crIKSolverSet {
     struct alignas(16) Element {
         ~Element() { delete m_solver; }  // in the array delete, 0x820C8620
 
-        uint8_t         m_pad00[0x40];  // +0x00
-        crIKSolverBase* m_solver;       // +0x40
-        uint8_t         m_pad44[0x0C];  // +0x44
+        uint8_t         m_skippedBeforeSolver[0x40];  // +0x00  not described here
+        crIKSolverBase* m_solver;                     // +0x40
+        uint8_t         m_paddingAfterSolver[0x0C];   // +0x44
     };
 
     /** For an object in a resource file. In 0x820C8778, which also relocates the pointer to it. */
     explicit crIKSolverSet(const ResourceMap& map) : m_elements(map) {
-        RelocateOrClear(m_unk00);
-        RelocateOrClear(m_unk04);
+        RelocateOrClear(m_pReservedAtStart);
+        RelocateOrClear(m_pReservedBeforeElements);
         for (int i = 0; i < m_elements.GetCount(); ++i) {
             crIKSolverBase::Place(m_elements[i].m_solver);
         }
@@ -243,9 +243,9 @@ struct crIKSolverSet {
 
     ~crIKSolverSet() { m_elements.Reset(); }
 
-    void*            m_unk00;     // +0x00
-    void*            m_unk04;     // +0x04
-    atArray<Element> m_elements;  // +0x08
+    void*            m_pReservedAtStart;         // +0x00  purpose unknown
+    void*            m_pReservedBeforeElements;  // +0x04  purpose unknown
+    atArray<Element> m_elements;                 // +0x08
 };
 
 }  // namespace rage

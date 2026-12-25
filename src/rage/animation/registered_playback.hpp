@@ -45,27 +45,27 @@ public:
     /** The time from here to the end of the motion. @ 0x8222C818 */
     float GetTimeLeft(const std::vector<float>& weights) const;
 
-    uint8_t                                   m_pad04[0x0C];         // +0x004
-    mfRegistrationCurveData*                  m_curve;               // +0x010
-    AnimFrame                                 m_ownFrame;            // +0x014
-    AnimFrame*                                m_frame;               // +0x024  the blended pose; m_ownFrame
-    std::vector<mfMotionClipRAGE*>*           m_clips;               // +0x028
-    std::vector<mfNativeAnimationController*> m_controllers;         // +0x02C  one per clip
-    float                                     m_u = 0.0f;            // +0x038  of the current pose
-    bool                                      m_hasLooped = false;   // +0x03C  since the last update
-    bool                                      m_isLooping = true;    // +0x03D
-    bool                                      m_isFinished = false;  // +0x03E  Advance came to the end
-    std::vector<float>                        m_lastWeights;         // +0x040
-    mfMatrix                                  m_mover;               // +0x050
-    mfMatrix                                  m_root;                // +0x090
-    mfRegisteredRoot*                         m_registeredRoot;      // +0x0D0
-    bool                                      m_keepsRootOnLoop = false;  // +0x0D4  never set in the code read so far
-    bool                                      m_startsAtMover = true;     // +0x0D5  where the next round begins; else at the origin
-    mfMatrix                                  m_masterRoot;          // +0x0E0  root of the master clip
-    std::vector<mfMatrix>                     m_clipMatrices;        // +0x120  one per clip: the displacements of its rounds so far
-    float                                     m_nextU = 0.0f;        // +0x12C  position for the next update
-    float                                     m_leftTime;            // +0x130  the part of the last step after the end; not set by the constructor
-    mfName                                    m_label;               // +0x134  for debug output
+    uint8_t                                   m_paddingAtStart[0x0C];     // +0x004
+    mfRegistrationCurveData*                  m_curve;                    // +0x010
+    AnimFrame                                 m_ownFrame;                 // +0x014
+    AnimFrame*                                m_frame;                    // +0x024  the blended pose; m_ownFrame
+    std::vector<mfMotionClipRAGE*>*           m_clips;                    // +0x028
+    std::vector<mfNativeAnimationController*> m_controllers;              // +0x02C  one per clip
+    float                                     m_u = 0.0f;                 // +0x038  of the current pose
+    bool                                      m_hasLooped = false;        // +0x03C  since the last update
+    bool                                      m_isLooping = true;         // +0x03D
+    bool                                      m_isFinished = false;       // +0x03E  Advance came to the end
+    std::vector<float>                        m_lastWeights;              // +0x040
+    mfMatrix                                  m_mover;                    // +0x050
+    mfMatrix                                  m_root;                     // +0x090
+    mfRegisteredRoot*                         m_registeredRoot;           // +0x0D0
+    bool                                      m_keepsRootOnLoop = false;  // +0x0D4  never set
+    bool                                      m_startsAtMover = true;     // +0x0D5  start of the next round
+    mfMatrix                                  m_masterRoot;               // +0x0E0  root of the master clip
+    std::vector<mfMatrix>                     m_clipMatrices;             // +0x120  one per clip
+    float                                     m_nextU = 0.0f;             // +0x12C  position for the next update
+    float                                     m_leftTime;                 // +0x130  rest of the last step; not set at first
+    mfName                                    m_label;                    // +0x134  for debug output
 
 private:
     /** The rest of Evaluate, once the frames of the clips are known. */

@@ -62,7 +62,7 @@ void audListener::Reset() {
     m_position = {};
     m_previousPosition = {};
     m_matrix.SetIdentity();
-    m_unk70.SetIdentity();
+    m_reservedMatrix.SetIdentity();
     m_isDopplerDisabled = false;
 }
 

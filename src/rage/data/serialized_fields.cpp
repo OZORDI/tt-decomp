@@ -75,7 +75,7 @@ SerializedField* AppendField() {
             grown[i].m_pName = name;
             grown[i].m_pField = list.m_pEntries[i].m_pField;
             grown[i].m_pType = list.m_pEntries[i].m_pType;
-            grown[i].m_unk0C = list.m_pEntries[i].m_unk0C;
+            grown[i].m_reservedAfterType = list.m_pEntries[i].m_reservedAfterType;
         }
         if (list.m_pEntries != nullptr) {
             DeleteFieldArray(list.m_pEntries);
@@ -99,7 +99,7 @@ void RegisterField(const char* name, void* field, const void* type) {
     entry->m_pName = ownedName;
     entry->m_pField = field;
     entry->m_pType = static_cast<const xmlFieldType*>(type);
-    entry->m_unk0C = 0;
+    entry->m_reservedAfterType = 0;
 }
 
 }  // namespace

@@ -49,23 +49,23 @@ public:
     void SetPaused(bool isPaused);                                              // @ 0x82162B48
     void Release();                                                             // inlined in the original
 
-    uint32_t         m_unk08 = 0;              // +0x08
-    float            m_currentVolume = 1.0f;   // +0x0C  GetMasterVolume at the last change
-    float            m_sentVolume = -1.0f;     // +0x10  last volume that was sent to the driver
-    float            m_masterVolume = 1.0f;    // +0x14
-    float            m_pitch = 1.0f;           // +0x18  factor for the pitch of every control
-    float            m_directVolume = 1.0f;    // +0x1C
-    float            m_reverbVolume = 0.0f;    // +0x20
-    float            m_effectVolume = 0.0f;    // +0x24
-    uint32_t         m_changes = 0;            // +0x28  Change flags, cleared every update
-    bool             m_muteOnPause;            // +0x2C
-    bool             m_pauseOnSilence = false;    // +0x2D
-    bool             m_useGlobalEffects = true;   // +0x2E
-    bool             m_pauseVoices = false;    // +0x2F
-    bool             m_isPaused = false;       // +0x30
-    int32_t          m_numUsers = 1;           // +0x34
-    char*            m_pName;                  // +0x38
-    audControlGroup* m_pNext;                  // +0x3C
+    uint32_t         m_reservedAtStart = 0;      // +0x08  purpose unknown
+    float            m_currentVolume = 1.0f;     // +0x0C  GetMasterVolume at the last change
+    float            m_sentVolume = -1.0f;       // +0x10  last volume that was sent to the driver
+    float            m_masterVolume = 1.0f;      // +0x14
+    float            m_pitch = 1.0f;             // +0x18  factor for the pitch of every control
+    float            m_directVolume = 1.0f;      // +0x1C
+    float            m_reverbVolume = 0.0f;      // +0x20
+    float            m_effectVolume = 0.0f;      // +0x24
+    uint32_t         m_changes = 0;              // +0x28  Change flags, cleared every update
+    bool             m_muteOnPause;              // +0x2C
+    bool             m_pauseOnSilence = false;   // +0x2D
+    bool             m_useGlobalEffects = true;  // +0x2E
+    bool             m_pauseVoices = false;      // +0x2F
+    bool             m_isPaused = false;         // +0x30
+    int32_t          m_numUsers = 1;             // +0x34
+    char*            m_pName;                    // +0x38
+    audControlGroup* m_pNext;                    // +0x3C
 };
 
 /** What has to be sent to the voice of a control. */
@@ -176,7 +176,7 @@ struct audListener {
     audVector m_position;                 // +0x10
     audVector m_previousPosition;         // +0x20
     audMatrix m_matrix;                   // +0x30
-    audMatrix m_unk70;                    // +0x70  only written by Reset
+    audMatrix m_reservedMatrix;           // +0x70  only written by Reset, purpose unknown
 
     void Reset();                                                          // @ 0x821613C8
     static void Add(const audMatrix& matrix, const audVector* pPosition);  // @ 0x82160EE8

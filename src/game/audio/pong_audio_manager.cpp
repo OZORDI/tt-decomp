@@ -78,9 +78,9 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
 
     if (m_isEnabled) {
         const uint32_t zero = 0;
-        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1014, &m_unk64, 1);
+        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemIgnoredBeforeSetListener, &m_unk64, 1);
         g_audUnk825EDD30 = 1;
-        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemUnk1005, &zero, 1);
+        rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemIgnoredBeforeAllocStreamBuffer, &zero, 1);
         rage::audDriver_Send(rage::kAudCommandSystem, rage::kAudSystemSetReverbPreset, &zero, 1);
         if (rage::g_audReverbVolume != 0.0f) {
             if (static_cast<const pongAudioManager*>(g_pAudioManager)->m_isEnabled) {
