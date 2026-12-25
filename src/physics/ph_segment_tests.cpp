@@ -434,7 +434,7 @@ int phPolygon_TestSphere(const phVec4* center, float radius, const phVec4* verti
         const phVec4 edge = to - from;
         const phVec4 offset = *center - from;
         side[i] = OUTSIDE;
-        if (phDot3(phCross3(*normal, edge), offset) > 0.0f) {
+        if (phDot3(phCross3(*normal, edge), offset) >= 0.0f) {
             side[i] = INSIDE;
             continue;
         }

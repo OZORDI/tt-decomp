@@ -51,7 +51,7 @@ namespace rage {
 void phSpatialVector_Cross(phSpatialVector* inOut, const phVec4* other) {
     alignas(16) const phVec4 angular = inOut->m_angular;
     inOut->m_linear = phCross3(inOut->m_linear, other[0]);
-    phAdd3(&inOut->m_linear, phCross3(angular, other[1]));
+    phAdd3(&inOut->m_linear, phCross3Scalar(angular, other[1]));
     inOut->m_angular = phCross3(angular, other[0]);
 }
 
@@ -217,7 +217,7 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
     row1[1] = inv1 - row2[1] * low21;
     row0[2] = row2[0] = back20 * inv2;
     row0[1] = row1[0] = -rage::RoundedProduct(row2[0], low21) - scaled10;
-    row0[0] = row2[0] * back20 + scaled10 * low10 + inv0;
+    row0[0] = row2[0] * back20 + rage::RoundedProduct(scaled10, low10) + inv0;
 }
 
 /**
@@ -240,14 +240,17 @@ void Matrix_RotationBetween(phMat44* out, const phVec4* from, const phVec4* to) 
     const float c = phDot3(*from, *to) * invLengths;
     const float t = 1.0f - c;
     const float x = axis.x, y = axis.y, z = axis.z;
+    const float xs = rage::RoundedProduct(x, s), ys = rage::RoundedProduct(y, s), zs = rage::RoundedProduct(z, s);
+    const float xy = rage::RoundedProduct(x * t, y), xz = rage::RoundedProduct(x * t, z);
+    const float yz = rage::RoundedProduct(t * z, y);
     out->row[0].x = x * x * t + c;
-    out->row[0].y = x * t * y - z * s;
-    out->row[0].z = y * s + x * t * z;
-    out->row[1].x = z * s + x * t * y;
+    out->row[0].y = xy - zs;
+    out->row[0].z = ys + xz;
+    out->row[1].x = zs + xy;
     out->row[1].y = t * y * y + c;
-    out->row[1].z = t * z * y - x * s;
-    out->row[2].x = x * t * z - y * s;
-    out->row[2].y = x * s + t * z * y;
+    out->row[1].z = yz - xs;
+    out->row[2].x = xz - ys;
+    out->row[2].y = xs + yz;
     out->row[2].z = t * z * z + c;
     out->row[3].x = 0.0f;
     out->row[3].y = 0.0f;
