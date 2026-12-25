@@ -212,7 +212,7 @@ static bool AddEndImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule,
                 }
                 positionB = phSubtractScaled(center, polygonNormal, capsule.radius);
                 depth = phDot3(corners[0] - positionB, polygonNormal);
-                positionA = positionB + phRoundedScale(polygonNormal, depth);
+                positionA = positionB + polygonNormal * depth;
                 normal = -polygonNormal;
                 kind = PH_IMPACT_FACE_ON_A;
                 element = index;
@@ -281,8 +281,8 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                 }
                 normal = phDivide3(normal, sqrtf(normalSq));
                 // The line of the capsule's surface that would touch first.
-                const phVec4 lineStart = capsule.end[0] + phRoundedScale(normal, radius);
-                const phVec4 lineEnd = capsule.end[1] + phRoundedScale(normal, radius);
+                const phVec4 lineStart = capsule.end[0] + normal * radius;
+                const phVec4 lineEnd = capsule.end[1] + normal * radius;
                 const phVec4 line = lineEnd - lineStart;
                 moving = phEdges_TestMoving(&edgeStart, &edgeEnd, &edge, &lineStart, &lineEnd, &line, &capsule.travel,
                                             &positionA, &positionB);
@@ -457,7 +457,7 @@ bool phBoundPolyhedron::FindImpactsToCapsule(phImpactListLayout* impacts) {
     capsule.travel = phUnrotate(*matrixA, travel);
     capsule.outward[1] = phUnrotate(*matrixA, matrixB->row[1]);
     capsule.outward[0] = -capsule.outward[1];
-    const phVec4 toLow = phRoundedScale(capsule.outward[0], capsule.halfLength);
+    const phVec4 toLow = capsule.outward[0] * capsule.halfLength;
     capsule.end[0] = toLow + capsule.center;
     capsule.end[1] = -toLow + capsule.center;
     if (MissesBox(this, capsule)) {
@@ -466,7 +466,7 @@ bool phBoundPolyhedron::FindImpactsToCapsule(phImpactListLayout* impacts) {
 
     const phVec4 lastAxis = phUnrotate(impacts->m_lastMatrix[0], impacts->m_lastMatrix[1].row[1]);
     const phVec4 lastCenter = capsule.center - capsule.travel;
-    const phVec4 toLastLow = phRoundedScale(lastAxis, -capsule.halfLength);
+    const phVec4 toLastLow = lastAxis * -capsule.halfLength;
     capsule.lastEnd[0] = toLastLow + lastCenter;
     capsule.lastEnd[1] = -toLastLow + lastCenter;
     capsule.touched[0] = false;

@@ -11,6 +11,7 @@
 #include "cm_cam_actions.hpp"
 #include "physics/ph_bound_layout.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/dot_product.hpp"
 
 void ph_BuildRotationMatrixX(void* outMatrix, float angle);              // @ 0x820C3F10, in ph_math.cpp
 void ph_BuildRotationMatrixY(void* outMatrix, float angle);              // @ 0x820C3F98
@@ -34,9 +35,13 @@ void Rotate(Matrix34* pMatrix, RotationBuilder* pBuild, float angle) {
     Matrix_MultiplyColumns(reinterpret_cast<phMat44*>(pMatrix), reinterpret_cast<const phMat44*>(&rotation));
 }
 
-/** A vector times a matrix, with the translation. Expanded inline in the original. */
+/** A point times a matrix, with the translation: vmsum4fp, one rounding for each lane. Expanded inline in the original. */
 cmVec4 TransformPoint(const cmVec4& v, const Matrix34& m) {
-    return m.m_aRows[0] * v.x + m.m_aRows[1] * v.y + m.m_aRows[2] * v.z + m.m_aRows[3];
+    const cmVec4* const rows = m.m_aRows;
+    const cmVec4 point = {v.x, v.y, v.z, 1.0f};
+    return {rage::DotProduct4(point, cmVec4{rows[0].x, rows[1].x, rows[2].x, rows[3].x}),
+            rage::DotProduct4(point, cmVec4{rows[0].y, rows[1].y, rows[2].y, rows[3].y}),
+            rage::DotProduct4(point, cmVec4{rows[0].z, rows[1].z, rows[2].z, rows[3].z}), 0.0f};
 }
 
 void AddToValue(cmValueSet* pValues, int slot, float amount) {

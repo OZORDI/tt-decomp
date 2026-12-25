@@ -10,7 +10,9 @@
 #if TT_PLATFORM_IOS
 
 #include "platform/apple/app_window.hpp"
+#include "platform/apple/metal_effects.hpp"
 #include "platform/apple/metal_objects.hpp"
+#include "platform/apple/touch_controls.hpp"
 #include "platform/host_ball_test.hpp"
 #include "platform/host_clock.h"
 #include "platform/host_window.hpp"
@@ -113,6 +115,7 @@ void StartGame() {
     self.contentScaleFactor = scale;
     CAMetalLayer* const layer = (CAMetalLayer*)self.layer;
     layer.drawableSize = CGSizeMake(self.bounds.size.width * scale, self.bounds.size.height * scale);
+    metal::effects::SetRefreshRate(static_cast<int>(self.window.screen.maximumFramesPerSecond));
 }
 
 @end
@@ -125,12 +128,14 @@ void StartGame() {
 - (void)loadView {
     GameView* const view = [[GameView alloc] init];
     view.backgroundColor = UIColor.blackColor;
-    view.multipleTouchEnabled = YES;
     CAMetalLayer* const layer = (CAMetalLayer*)view.layer;
     layer.device = metal::GetDevice();
     layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
     layer.framebufferOnly = YES;
     self.view = view;
+    UIView* const controls = touch::CreateControls();
+    controls.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [view addSubview:controls];
 }
 
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
@@ -141,8 +146,14 @@ void StartGame() {
     return YES;
 }
 
+/** Hidden it would come back with each touch; the edges below make it dim. */
 - (BOOL)prefersHomeIndicatorAutoHidden {
-    return YES;
+    return NO;
+}
+
+/** A thumb that slides over an edge does not leave the game at once. */
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    return UIRectEdgeAll;
 }
 
 @end
