@@ -29,7 +29,7 @@ extern gameLoop* g_pShell;                      // @ 0x825EAB30
 extern void* g_pPlayerMgr;                      // @ 0x82606430  plrPlayerMgr
 extern void* g_pActiveCamera;                   // @ 0x8271A32C
 
-/** The setting that ControllerRecord::ApplyLayout gets. */
+/** The setting that gdInputData::ApplyLayout gets. */
 int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);                     // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 
 using namespace matchLogic;
@@ -256,14 +256,14 @@ void gmLogicSinglesMatch::onReset() {
 
 /** gmLogicSinglesMatch::ResetPoints @ 0x82105860 | size: 0x80 */
 void gmLogicSinglesMatch::ResetPoints() {
-    MatchScore* const pScore = GetScore();
+    MatchData* const pScore = GetScore();
     pScore->m_points[0] = pScore->m_points[1] = 0;
     if (!pScore->m_bNoMessages) {
         PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", 0, 0);
     }
     pScore->m_hitter = 0;
     pScore->m_server = 0;
-    pScore->m_pointWinner = MatchScore::kNoWinner;
+    pScore->m_pointWinner = MatchData::kNoWinner;
 }
 
 /** gmLogicSinglesMatch::ResetMatch @ 0x82105B70 | size: 0xA8 */
@@ -454,7 +454,7 @@ void gmLogicSinglesMatch::OnPeerDialogClosed(gmLogicSinglesMatch* logic) {
 
 /** gmLogicSinglesMatch::ChooseAnticipationPlayer @ 0x82106318 | size: 0x140 */
 gmLogicSinglesMatch::AnticipationPlayer gmLogicSinglesMatch::ChooseAnticipationPlayer() {
-    const MatchScore* const pScore = GetScore();
+    const MatchData* const pScore = GetScore();
     if (pScore->IsGameOver()) {
         return kNobody;
     }
@@ -480,19 +480,19 @@ gmLogicSinglesMatch::AnticipationPlayer gmLogicSinglesMatch::ChooseAnticipationP
 void gmLogicSinglesMatch::PrepareServe() {
     SelectCameras(GetScore()->m_server);
 
-    const auto getRecord = [](int player) -> ControllerRecord* {
+    const auto getRecord = [](int player) -> gdInputData* {
         const int32_t controller = g_pInputDataMgr->m_playerControllers[player];
         return controller > -1 && controller < 4 ? &g_pInputDataMgr->m_records[controller] : nullptr;
     };
     // Both are read first, as the two players may use the same controller.
     int32_t layouts[2];
     for (int player = 0; player < 2; ++player) {
-        const ControllerRecord* const pRecord = getRecord(player);
+        const gdInputData* const pRecord = getRecord(player);
         layouts[player] = pRecord != nullptr ? static_cast<int32_t>(pRecord->m_layout) : -1;
     }
     for (int player = 0; player < 2; ++player) {
         const int32_t setting = ActiveCamera_IsFirstShotSet(g_pActiveCamera);
-        if (ControllerRecord* const pRecord = getRecord(player)) {
+        if (gdInputData* const pRecord = getRecord(player)) {
             pRecord->m_layout = static_cast<uint32_t>(layouts[player]);
             pRecord->ApplyLayout(g_pGameData->m_bFarSide[player], static_cast<uint8_t>(setting));
         }
@@ -527,7 +527,7 @@ void gmLogicSinglesMatch::AwardPoint() {
     m_isInRally = false;
     GetScore()->m_isPointOver = true;
     const int32_t winner = GetScore()->m_pointWinner;
-    if (winner == MatchScore::kNoWinner) {
+    if (winner == MatchData::kNoWinner) {
         return;
     }
     if (winner == 0) {
@@ -545,9 +545,9 @@ void gmLogicSinglesMatch::AwardPoint() {
     g_pGameData->m_gamePace[0] = 0.0f;
     g_pGameData->m_gamePace[1] = 0.0f;
 
-    MatchScore* const pScore = GetScore();
+    MatchData* const pScore = GetScore();
     const int32_t game = pScore->m_games[0] + pScore->m_games[1];
-    if (game < MatchScore::kGameSlots) {
+    if (game < MatchData::kGameSlots) {
         pScore->m_gamePoints[0][game] = pScore->m_points[0];
         pScore->m_gamePoints[1][game] = pScore->m_points[1];
     }

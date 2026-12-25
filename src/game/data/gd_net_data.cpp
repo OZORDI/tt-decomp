@@ -61,9 +61,9 @@ const char* gdNetData::GetTypeName() const {
     return "gdNetData";
 }
 
-/** gdNetData::RegisterFields @ 0x821F0098 | size: 0x168 */
-void gdNetData::RegisterFields() {
-    gdAssetData::RegisterFields();
+/** gdNetData::AddValues @ 0x821F0098 | size: 0x168 */
+void gdNetData::AddValues() {
+    gdAssetData::AddValues();
     RegisterSerializedField(this, "NetConstraints", m_netConstraints, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "NetUpperLeft", &m_netUpperLeft, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "NetLowerRight", &m_netLowerRight, &g_vectorFieldType, 0);
@@ -133,9 +133,9 @@ const char* gdPropData::GetTypeName() const {
     return "gdPropData";
 }
 
-/** gdPropData::RegisterFields @ 0x82211478 | size: 0x4C */
-void gdPropData::RegisterFields() {
-    gdAssetData::RegisterFields();
+/** gdPropData::AddValues @ 0x82211478 | size: 0x4C */
+void gdPropData::AddValues() {
+    gdAssetData::AddValues();
     RegisterSerializedField(this, "PropType", &m_propType, &g_propTypeFieldType, 0);
 }
 

@@ -118,8 +118,8 @@ bool fxAmbientMgr::IsType(uint32_t typeId) const {
     return typeId == 0x825C2E7C || typeId == 0x825C93D0;
 }
 
-/** fxAmbientMgr::RegisterFields @ 0x8237E490 | size: 0x88 */
-void fxAmbientMgr::RegisterFields() {
+/** fxAmbientMgr::AddValues @ 0x8237E490 | size: 0x88 */
+void fxAmbientMgr::AddValues() {
     RegisterSerializedField(this, "LvlAmbBufferSize", &m_lvlAmbBufferSize, &g_floatFieldType, 0);
     RegisterSerializedField(this, "CrowdAmbBufferSize", &m_crowdAmbBufferSize, &g_floatFieldType, 0);
     RegisterSerializedField(this, "AmbientBufferSize", &m_ambientBufferSize, &g_floatFieldType, 0);
@@ -212,7 +212,7 @@ void fxAmbientMgr::Update() {
             pAmbient->Update();
         } else if (isPlaying) {
             const replayJudgeSample& sample = g_pReplayMgr->m_judge.m_sample;
-            pAmbient->ShowPose(static_cast<const AnimClip*>(sample.m_pClip), sample.m_clipTime);
+            pAmbient->ShowPose(static_cast<const crAnimation*>(sample.m_pClip), sample.m_clipTime);
         } else {
             pAmbient->Update();
             const fxAmbAnim* const pCurrent = pAmbient->m_animations.m_pCurrent;

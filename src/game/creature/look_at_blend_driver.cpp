@@ -41,7 +41,7 @@ float ClampSigned(float v) {
     return v >= 1.0f ? 1.0f : v;
 }
 
-phMat44* WorldMatrix(const AnimSkeleton* skeleton, const AnimBone* bone) {
+phMat44* WorldMatrix(const AnimSkeleton* skeleton, const crBoneData* bone) {
     return reinterpret_cast<phMat44*>(skeleton->m_boneMatrices[bone->m_index]);
 }
 
@@ -60,7 +60,7 @@ void DeleteAndClear(T*& object) {
     object = nullptr;
 }
 
-int PoseCount(const AnimClip* clip) {
+int PoseCount(const crAnimation* clip) {
     return static_cast<int>(clip->m_duration * kFramesPerSecond + 1.0f);
 }
 
@@ -103,8 +103,8 @@ bool CalcTriangleWeights(float* weightA, float* weightB, float* weightC, const L
 }
 
 /** Blends poses of a clip; weights[i] is the share of pose i in what the poses up to it give together. */
-void BlendPoses(const float (&weights)[3], const float (&poses)[3], AnimFrame* frame, AnimFrame* scratch,
-                const AnimClip* clip, bool resetMissing) {
+void BlendPoses(const float (&weights)[3], const float (&poses)[3], crAnimFrame* frame, crAnimFrame* scratch,
+                const crAnimation* clip, bool resetMissing) {
     for (int i = 0, count = frame->m_dofs.m_count; i < count; ++i) {
         frame->m_dofs[i]->SetToIdentity();
     }
@@ -293,7 +293,7 @@ void pongBlendLookAtDriver::UpdateBody(LookAtTarget* target) {
         m_bodyAim.y = neutral + (y < 0.0f ? neutral + 1.0f : 1.0f - neutral) * y;
     }
 
-    const AnimClip* const clip = GetBodyClip();
+    const crAnimation* const clip = GetBodyClip();
     switch (PoseCount(clip)) {
     case 5:
         SampleFivePoses(&m_bodyAim, m_bodyFrame, m_bodyScratch, clip);
@@ -322,7 +322,7 @@ void pongBlendLookAtDriver::UpdateFace(const LookAtTarget* target) {
     ph_MoveTowardTarget2D(&m_eyeAimA, &aimA.x, m_faceSpeed, g_cm_frameTime);
     ph_MoveTowardTarget2D(&m_eyeAimB, &aimB.x, m_faceSpeed, g_cm_frameTime);
 
-    const AnimClip* const clip = GetFaceClip();
+    const crAnimation* const clip = GetFaceClip();
     if (PoseCount(clip) == 9) {
         SampleNinePoses(&m_eyeAimA, m_eyeFrameA, m_eyeScratchA, clip);
         SampleNinePoses(&m_eyeAimB, m_eyeFrameB, m_eyeScratchB, clip);
@@ -336,8 +336,8 @@ void pongBlendLookAtDriver::UpdateFace(const LookAtTarget* target) {
 // ---------------------------------------------------------------------------
 
 /** pongBlendLookAtDriver::SampleFivePoses @ 0x820D18B0 | size: 0x300 */
-void pongBlendLookAtDriver::SampleFivePoses(const LookAtAim* aim, AnimFrame* frame, AnimFrame* scratch,
-                                            const AnimClip* clip) const {
+void pongBlendLookAtDriver::SampleFivePoses(const LookAtAim* aim, crAnimFrame* frame, crAnimFrame* scratch,
+                                            const crAnimation* clip) const {
     if (IsNeutral(*aim)) {
         AnimClip_Sample(clip, 0.0f, scratch, true, true);
         AnimFrame_Blend(frame, scratch, nullptr, nullptr, nullptr, 1.0f, AnimDof_BlendCallback, 0);
@@ -364,8 +364,8 @@ void pongBlendLookAtDriver::SampleFivePoses(const LookAtAim* aim, AnimFrame* fra
 }
 
 /** pongBlendLookAtDriver::SampleNinePoses @ 0x820D1BB0 | size: 0x30C */
-void pongBlendLookAtDriver::SampleNinePoses(const LookAtAim* aim, AnimFrame* frame, AnimFrame* scratch,
-                                            const AnimClip* clip) const {
+void pongBlendLookAtDriver::SampleNinePoses(const LookAtAim* aim, crAnimFrame* frame, crAnimFrame* scratch,
+                                            const crAnimation* clip) const {
     if (IsNeutral(*aim)) {
         AnimClip_Sample(clip, 0.0f, scratch, true, false);
         AnimFrame_Blend(frame, scratch, nullptr, nullptr, nullptr, 1.0f, AnimDof_BlendCallback, 0);
@@ -390,14 +390,14 @@ void pongBlendLookAtDriver::SampleNinePoses(const LookAtAim* aim, AnimFrame* fra
 }
 
 /** Blends a pose into a frame, as far as the filter and the driver's weight say. */
-void pongBlendLookAtDriver::ApplyFiltered(AnimFrame* frame, const AnimFrame* pose, const AnimBoneWeightFilter* filter,
+void pongBlendLookAtDriver::ApplyFiltered(crAnimFrame* frame, const crAnimFrame* pose, const AnimBoneWeightFilter* filter,
                                           float weight) {
     AnimFrame_Blend(frame, pose, nullptr, AnimFilter_BoneWeight, filter, ClampUnit(weight * GetWeight()),
                     AnimDof_BlendCallback, 0);
 }
 
 /** Turns a bone about its x axis and moves it. */
-void pongBlendLookAtDriver::OffsetBone(const AnimBone* bone, float angle, float y, float z) {
+void pongBlendLookAtDriver::OffsetBone(const crBoneData* bone, float angle, float y, float z) {
     phMat44* const local = reinterpret_cast<phMat44*>(m_skeleton->m_localBones[bone->m_index].m_matrix);
     Matrix_RotateLocalX(local, angle);
     local->row[3].y = y;
@@ -405,7 +405,7 @@ void pongBlendLookAtDriver::OffsetBone(const AnimBone* bone, float angle, float 
 }
 
 /** pongBlendLookAtDriver::ApplyToFrame @ 0x820D12B0 | size: 0x448 [vtable slot 4] */
-void pongBlendLookAtDriver::ApplyToFrame(AnimFrame* frame, bool isFace) {
+void pongBlendLookAtDriver::ApplyToFrame(crAnimFrame* frame, bool isFace) {
     if (isFace) {
         ApplyFiltered(frame, m_eyeFrameA, m_eyeFilterA, m_faceWeight);
         ApplyFiltered(frame, m_eyeFrameB, m_eyeFilterB, m_faceWeight);

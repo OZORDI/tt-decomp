@@ -109,7 +109,7 @@ pongDrawBucket::~pongDrawBucket() {
 }
 
 /** pongDrawBucket::Load @ 0x82225150 | size: 0x1F0 */
-void pongDrawBucket::Load(rage::fiAsciiTokenizer* pTokenizer) {
+void pongDrawBucket::Load(rage::fiBaseTokenizer* pTokenizer) {
     char text[32];
 
     m_sort = kUnsorted;
@@ -409,14 +409,14 @@ pongDrawBucketManager::~pongDrawBucketManager() {
 }
 
 /** Skips a bracket. Inlined in the original. */
-static int SkipToken(rage::fiAsciiTokenizer& tokenizer) {
+static int SkipToken(rage::fiBaseTokenizer& tokenizer) {
     char token[64];
     token[0] = '\0';
     return tokenizer.GetToken(token, sizeof(token));
 }
 
 /** Reads the label in front of a value: whether it is the expected one, which nobody asks. Inlined in the original. */
-static bool CheckLabel(rage::fiAsciiTokenizer& tokenizer, const char* expected) {
+static bool CheckLabel(rage::fiBaseTokenizer& tokenizer, const char* expected) {
     char label[64];
     label[0] = '\0';
     return tokenizer.GetToken(label, sizeof(label)) != 0 && _stricmp(expected, label) == 0;
@@ -430,7 +430,7 @@ void pongDrawBucketManager::Load() {
 
     rage_DebugLog("loading draw bucket config file...");
     fiAssetManager_PushFolder(&g_assetManager, "$/tune/settings");
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, m_configBasename, m_configExt, 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, m_configBasename, m_configExt, 0, true);
     --g_assetManager.m_folderDepth;
     if (pStream == nullptr) {
         rage_DebugLog("pongDrawBucketManager::Load() - cannot load draw bucket config file '%s.%s'", m_configBasename,
@@ -488,7 +488,7 @@ void pongDrawBucketManager::Load() {
     }
     rage_DebugLog("draw bucket config load done");
     if (pStream != nullptr) {
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     }
 }
 

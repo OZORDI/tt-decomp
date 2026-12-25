@@ -10,7 +10,7 @@ namespace rage {
 
 class cmMachineRunner;
 class cmSimple;
-class fiAsciiTokenizer;
+class fiBaseTokenizer;
 
 /** Debug text about an error in a machine file. @ 0x8217F1A8 */
 void cmPrintMessage(const char* pFormat, ...);
@@ -35,33 +35,33 @@ public:
     void Begin(cmMachineRunner* pRunner) override { m_pRunner = pRunner; }  // [1] @ 0x8217F270
 
     /** Returns false for a wrong version or an error. The version argument is not used. @ 0x82180DB8 */
-    bool Load(fiAsciiTokenizer& tokenizer, const char* pVersion);
+    bool Load(fiBaseTokenizer& tokenizer, const char* pVersion);
 
 private:
     /**
      * Reads the operators that make up a value, or only the value if there are none. The port reads the last one.
      * An operator with a state belongs to the block, or to the operator set without a block. @ 0x82180B30
      */
-    bool ReadPort(fiAsciiTokenizer& tokenizer, cmBlock* pBlock, cmNodePort* pPort);
-    bool ReadValue(fiAsciiTokenizer& tokenizer, cmNodePort* pPort);                       // @ 0x8217F278
+    bool ReadPort(fiBaseTokenizer& tokenizer, cmBlock* pBlock, cmNodePort* pPort);
+    bool ReadValue(fiBaseTokenizer& tokenizer, cmNodePort* pPort);                       // @ 0x8217F278
     /** Null if there is an error. @ 0x8217F9D8 */
-    cmOperator* ReadOperator(const char* pName, cmBlock* pBlock, fiAsciiTokenizer& tokenizer);
+    cmOperator* ReadOperator(const char* pName, cmBlock* pBlock, fiBaseTokenizer& tokenizer);
     /** An operator whose name starts with '*' in the file, which is left out here. Part of the function above. */
-    cmOperator* ReadSpecialOperator(const char* pName, cmBlock* pBlock, fiAsciiTokenizer& tokenizer);
-    void SkipValue(fiAsciiTokenizer& tokenizer);                                          // @ 0x8217F8C0
-    void SkipOperator(fiAsciiTokenizer& tokenizer);                                       // @ 0x82180778
-    cmDimType ReadType(fiAsciiTokenizer& tokenizer);                                      // @ 0x82180CA8
+    cmOperator* ReadSpecialOperator(const char* pName, cmBlock* pBlock, fiBaseTokenizer& tokenizer);
+    void SkipValue(fiBaseTokenizer& tokenizer);                                          // @ 0x8217F8C0
+    void SkipOperator(fiBaseTokenizer& tokenizer);                                       // @ 0x82180778
+    cmDimType ReadType(fiBaseTokenizer& tokenizer);                                      // @ 0x82180CA8
 
-    bool ReadSharedProbe(fiAsciiTokenizer& tokenizer, int32_t index);                     // @ 0x82181CF0
-    bool ReadBlockProbe(fiAsciiTokenizer& tokenizer, cmBlock* pBlock);                    // @ 0x82181AB0
+    bool ReadSharedProbe(fiBaseTokenizer& tokenizer, int32_t index);                     // @ 0x82181CF0
+    bool ReadBlockProbe(fiBaseTokenizer& tokenizer, cmBlock* pBlock);                    // @ 0x82181AB0
 
-    bool ReadAction(fiAsciiTokenizer& tokenizer);                                         // @ 0x821823C8
-    bool ReadSimpleMachine(fiAsciiTokenizer& tokenizer);                                  // @ 0x82182798
-    bool ReadMachine(fiAsciiTokenizer& tokenizer);                                        // @ 0x82182590
-    bool ReadBlock(fiAsciiTokenizer& tokenizer, int32_t cachedOperatorCount, int32_t itemCount,
+    bool ReadAction(fiBaseTokenizer& tokenizer);                                         // @ 0x821823C8
+    bool ReadSimpleMachine(fiBaseTokenizer& tokenizer);                                  // @ 0x82182798
+    bool ReadMachine(fiBaseTokenizer& tokenizer);                                        // @ 0x82182590
+    bool ReadBlock(fiBaseTokenizer& tokenizer, int32_t cachedOperatorCount, int32_t itemCount,
                    cmBlock* pBlock);                                                      // @ 0x82181F30
     /** For the only state machine of a simple machine, or for the given one of another machine. @ 0x82181780 */
-    bool ReadState(fiAsciiTokenizer& tokenizer, cmSimple* pSimple, cmMachine* pMachine, cmStateMachine* pStateMachine);
+    bool ReadState(fiBaseTokenizer& tokenizer, cmSimple* pSimple, cmMachine* pMachine, cmStateMachine* pStateMachine);
 
     cmMachineRunner* m_pRunner = nullptr;                   // +0x1C
     // These are only used by Load.

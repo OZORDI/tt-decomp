@@ -18,12 +18,12 @@ namespace {
 /* The stream of the file stays open in all of these. */
 
 /** @ 0x8234C560 | size: 0xD0 */
-parStreamIn* CreateXmlInput(fiStreamBuf* stream) {
+parStreamIn* CreateXmlInput(fiStream* stream) {
     return new parStreamInXml(stream);
 }
 
 /** @ 0x8234C630 | size: 0x78 */
-parTree* LoadXml(fiStreamBuf* stream, uint32_t magic) {
+parTree* LoadXml(fiStream* stream, uint32_t magic) {
     parStreamIn* const input = CreateXmlInput(stream);
     input->ReadHeader(magic);
     parTree* const tree = parTree::LoadTree(input);
@@ -32,12 +32,12 @@ parTree* LoadXml(fiStreamBuf* stream, uint32_t magic) {
 }
 
 /** @ 0x8234C6A8 | size: 0xA0 */
-parStreamOut* CreateXmlOutput(fiStreamBuf* stream) {
+parStreamOut* CreateXmlOutput(fiStream* stream) {
     return new parStreamOutXml(stream);
 }
 
 /** @ 0x8234C748 | size: 0x68 */
-bool SaveXml(fiStreamBuf* stream, const parTree* tree) {
+bool SaveXml(fiStream* stream, const parTree* tree) {
     parStreamOut* const output = CreateXmlOutput(stream);
     const bool isSaved = parTree::SaveTree(output, tree);
     delete output;
@@ -50,12 +50,12 @@ bool IsRbf(uint32_t magic) {
 }
 
 /** @ 0x8234C7F0 | size: 0xC8 */
-parStreamIn* CreateRbfInput(fiStreamBuf* stream) {
+parStreamIn* CreateRbfInput(fiStream* stream) {
     return new parStreamInRbf(stream);
 }
 
 /** @ 0x8234C8B8 | size: 0x78 */
-parTree* LoadRbf(fiStreamBuf* stream, uint32_t magic) {
+parTree* LoadRbf(fiStream* stream, uint32_t magic) {
     parStreamIn* const input = CreateRbfInput(stream);
     input->ReadHeader(magic);
     parTree* const tree = parTree::LoadTree(input);
@@ -64,12 +64,12 @@ parTree* LoadRbf(fiStreamBuf* stream, uint32_t magic) {
 }
 
 /** @ 0x8234C930 | size: 0xA0 */
-parStreamOut* CreateRbfOutput(fiStreamBuf* stream) {
+parStreamOut* CreateRbfOutput(fiStream* stream) {
     return new parStreamOutRbf(stream);
 }
 
 /** @ 0x8234C9D0 | size: 0x68 */
-bool SaveRbf(fiStreamBuf* stream, const parTree* tree) {
+bool SaveRbf(fiStream* stream, const parTree* tree) {
     parStreamOut* const output = CreateRbfOutput(stream);
     const bool isSaved = parTree::SaveTree(output, tree);
     delete output;
@@ -99,7 +99,7 @@ parManager::~parManager() {
 }
 
 /** rage::parManager::LoadTree @ 0x8234B968 | size: 0xB8 */
-parTree* parManager::LoadTree(fiStreamBuf* stream) {
+parTree* parManager::LoadTree(fiStream* stream) {
     int32_t type;
     uint32_t magic;
     FindFileType(stream, type, magic);
@@ -108,14 +108,14 @@ parTree* parManager::LoadTree(fiStreamBuf* stream) {
 }
 
 /** rage::parManager::SaveTree @ 0x8234BA20 | size: 0x70 — the compiler made a version for TYPE_RBF only. */
-bool parManager::SaveTree(fiStreamBuf* stream, const parTree* tree, FileType type) {
+bool parManager::SaveTree(fiStream* stream, const parTree* tree, FileType type) {
     const Output* const output = m_outputs.Find(type);
     return output != nullptr && output->m_save(stream, tree);
 }
 
 /** rage::parManager::FindFileType @ 0x8234BA90 | size: 0x130 — a file that nothing recognizes is taken for XML. */
-void parManager::FindFileType(fiStreamBuf* stream, int32_t& type, uint32_t& magic) {
-    fiStreamBuf_Read(stream, &magic, sizeof(magic));
+void parManager::FindFileType(fiStream* stream, int32_t& type, uint32_t& magic) {
+    fiStream_Read(stream, &magic, sizeof(magic));
     for (decltype(m_inputs)::Iterator it(m_inputs); !it.IsAtEnd(); it.Next()) {
         if (it->m_key != TYPE_XML && it->m_value.m_recognize(magic)) {
             type = it->m_key;
@@ -135,7 +135,7 @@ parStructure* parManager::FindStructure(const char* name) const {
 }
 
 /** rage::parManager::LoadObject @ 0x82123F18 | size: 0x90 — the structure must be known. */
-bool parManager::LoadObject(fiStreamBuf* stream, void** object) {
+bool parManager::LoadObject(fiStream* stream, void** object) {
     parTree* const tree = LoadTree(stream);
     const parTreeNode* const root = tree->m_root;
     parStructure* const structure = FindStructure(root->GetName());
@@ -149,14 +149,14 @@ bool parManager::LoadObject(fiStreamBuf* stream, void** object) {
 
 /** rage::parManager::LoadStructure @ 0x8221ED38 | size: 0x90 */
 bool parManager::LoadStructure(const char* name, const char* extension, parStructure* structure) {
-    fiStreamBuf* const stream = fiStreamBuf_OpenAll(&g_assetManager, name, extension, false, true);
+    fiStream* const stream = fiStream_OpenAll(&g_assetManager, name, extension, false, true);
     if (stream == nullptr) {
         return false;
     }
     parTree* const tree = LoadTree(stream);
     structure->Load(tree->m_root, nullptr);
     delete tree;
-    fiStreamBuf_Close(stream);
+    fiStream_Close(stream);
     return true;
 }
 

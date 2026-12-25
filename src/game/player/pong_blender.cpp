@@ -233,8 +233,8 @@ vec3 pongBlender::GetPaddleVelocity() const {
 // ── Frames ──────────────────────────────────────────────────────────────────
 
 /** pongBlender::BlendFrame @ 0x820CC5A8 | size: 0xD0 (was game_C5A8). The timer goes from 0 to 1 and then to -1. */
-AnimFrame* pongBlender::BlendFrame(const AnimFrame* frame) {
-    AnimFrame* const result = &m_blendFrame;
+crAnimFrame* pongBlender::BlendFrame(const crAnimFrame* frame) {
+    crAnimFrame* const result = &m_blendFrame;
     AnimFrame_Blend(result, &m_keptFrame, nullptr, nullptr, nullptr, 0.0f, AnimDof_CopyCallback, 0);
     float weight = m_blendWeight >= 0.0f ? m_blendWeight : 0.0f;
     weight = weight - 1.0f >= 0.0f ? 1.0f : weight;

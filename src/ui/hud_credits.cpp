@@ -50,14 +50,14 @@ const char kLineEnd = '\r';
 /** Pixels, for each face. @ 0x820290C8 */
 const float kLineHeights[] = {40.0f, 40.0f, 45.0f};
 
-// Button codes of ControllerRecord::IsButtonDown, named after what they do
+// Button codes of gdInputData::IsButtonDown, named after what they do
 // here. Which physical inputs they are is not established.
 enum {
     BUTTON_RAISE_SPEED = 0x12,
     BUTTON_LOWER_SPEED = 0x13,
 };
 
-// Indices into ControllerRecord::m_pButtons.
+// Indices into gdInputData::m_pButtons.
 enum {
     BUTTON_ANY_LEAVE = 2,   // leaves only when the back prompt is hidden
     BUTTON_BACK = 4,
@@ -353,7 +353,7 @@ void hudCredits::HandleInput() {
         return;
     }
 
-    const ControllerRecord& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
+    const gdInputData& controller = g_pInputDataMgr->m_records[g_pInputDataMgr->m_activeIndex];
     ButtonState* buttons = controller.m_pButtons;
     if (CheckButtonPressed(&buttons[BUTTON_BACK])) {
         pongAudioManager* const sounds = static_cast<pongAudioManager*>(g_pAudioManager);

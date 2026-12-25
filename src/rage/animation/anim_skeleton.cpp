@@ -21,8 +21,8 @@ void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x82
  *
  * Without an id table the id already is the bone index.
  */
-bool AnimSkeletonData_FindBoneIndex(const AnimSkeletonData* data, uint16_t id, uint16_t* outIndex) {
-    if (!(data->m_flags & AnimSkeletonData::kHasBoneIds)) {
+bool AnimSkeletonData_FindBoneIndex(const crSkeletonData* data, uint16_t id, uint16_t* outIndex) {
+    if (!(data->m_flags & crSkeletonData::kHasBoneIds)) {
         *outIndex = id;
         return true;
     }
@@ -48,8 +48,8 @@ bool AnimSkeletonData_FindBoneIndex(const AnimSkeletonData* data, uint16_t id, u
 /**
  * AnimSkeletonData_GetBoneId @ 0x8224A9F8 | size: 0x6C
  */
-bool AnimSkeletonData_GetBoneId(const AnimSkeletonData* data, uint16_t index, uint16_t* outId) {
-    if ((data->m_flags & AnimSkeletonData::kHasBoneIds) == 0) {
+bool AnimSkeletonData_GetBoneId(const crSkeletonData* data, uint16_t index, uint16_t* outId) {
+    if ((data->m_flags & crSkeletonData::kHasBoneIds) == 0) {
         *outId = index;
         return true;
     }
@@ -66,7 +66,7 @@ bool AnimSkeletonData_GetBoneId(const AnimSkeletonData* data, uint16_t index, ui
  * Child first, then sibling, then the nearest ancestor's sibling. The walk
  * never leaves the subtree below root.
  */
-AnimBone* AnimBone_Next(AnimBone* bone, const AnimBone* root) {
+crBoneData* AnimBone_Next(crBoneData* bone, const crBoneData* root) {
     if (bone->m_firstChild) {
         return bone->m_firstChild;
     }
@@ -76,7 +76,7 @@ AnimBone* AnimBone_Next(AnimBone* bone, const AnimBone* root) {
     if (bone->m_nextSibling) {
         return bone->m_nextSibling;
     }
-    for (AnimBone* parent = bone->m_parent; parent; parent = parent->m_parent) {
+    for (crBoneData* parent = bone->m_parent; parent; parent = parent->m_parent) {
         if (parent == root) {
             return nullptr;
         }
@@ -88,7 +88,7 @@ AnimBone* AnimBone_Next(AnimBone* bone, const AnimBone* root) {
 }
 
 /** AnimBoneIterator::Advance @ 0x820DEFA0 | size: 0x54 */
-AnimBone* AnimBoneIterator::Advance() {
+crBoneData* AnimBoneIterator::Advance() {
     if (m_current) {
         m_current = AnimBone_Next(m_current, m_root);
     }
@@ -96,7 +96,7 @@ AnimBone* AnimBoneIterator::Advance() {
 }
 
 /** Writes a rotation dof into the local matrix of the bone it names. */
-static void ApplyRotation(AnimDof* dof, AnimSkeleton* skeleton) {
+static void ApplyRotation(crAnimDof* dof, AnimSkeleton* skeleton) {
     uint16_t boneIndex;
     if (AnimSkeletonData_FindBoneIndex(skeleton->m_data, dof->m_id, &boneIndex)) {
         Quat_ToMatrix(skeleton->m_localBones[boneIndex].m_matrix, dof->GetQuaternion());
@@ -109,7 +109,7 @@ static void ApplyRotation(AnimDof* dof, AnimSkeleton* skeleton) {
  * The original also tests the flags of the bone, but forces bits on in them
  * just before the test, so those tests never reject a bone.
  */
-void AnimSkeleton_ApplyDof(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
+void AnimSkeleton_ApplyDof(crAnimDof* dof, float /*unused*/, void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
 
     if (dof->m_type == kAnimDofRotation) {
@@ -125,7 +125,7 @@ void AnimSkeleton_ApplyDof(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
 /**
  * AnimSkeleton_ApplyDofRootOnly @ 0x8224C288 | size: 0xCC
  */
-void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
+void AnimSkeleton_ApplyDofRootOnly(crAnimDof* dof, float /*unused*/, void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
 
     if (dof->m_type == kAnimDofRotation) {
@@ -135,8 +135,8 @@ void AnimSkeleton_ApplyDofRootOnly(AnimDof* dof, float /*unused*/, void* skeleto
     }
 }
 
-static bool OnlyRootMoves(const AnimSkeletonData* data) {
-    return (data->m_flags & AnimSkeletonData::kRootTranslationOnly) != 0;
+static bool OnlyRootMoves(const crSkeletonData* data) {
+    return (data->m_flags & crSkeletonData::kRootTranslationOnly) != 0;
 }
 
 AnimDofVisitFn AnimSkeleton_GetApplyFunction(const AnimSkeleton* skeleton) {
@@ -144,7 +144,7 @@ AnimDofVisitFn AnimSkeleton_GetApplyFunction(const AnimSkeleton* skeleton) {
 }
 
 /** Not a function of its own in the original, where this loop is written out in several places. */
-void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
+void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const crAnimFrame* frame) {
     const AnimDofVisitFn apply = AnimSkeleton_GetApplyFunction(skeleton);
     for (int i = 0; i < frame->m_dofs.m_count; i++) {
         apply(frame->m_dofs[i], 0.0f, skeleton);
@@ -154,7 +154,7 @@ void AnimSkeleton_ApplyFrame(AnimSkeleton* skeleton, const AnimFrame* frame) {
 /**
  * AnimSkeleton_ReadDof @ 0x8224BBA8 | size: 0x16C
  */
-void AnimSkeleton_ReadDof(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
+void AnimSkeleton_ReadDof(crAnimDof* dof, float /*unused*/, void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
     if (dof->m_type != kAnimDofRotation && dof->m_type != kAnimDofTranslation) {
         return;
@@ -187,7 +187,7 @@ void AnimSkeleton_ReadDof(AnimDof* dof, float /*unused*/, void* skeletonPtr) {
  * reached, not at i. The two differ after a bone with others below it, so
  * only the first entry of bones is sure to bring its own branch along.
  */
-void AnimSkeleton_ApplyFrameToBones(const AnimFrame* frame, AnimSkeleton* skeleton, int boneCount,
+void AnimSkeleton_ApplyFrameToBones(const crAnimFrame* frame, AnimSkeleton* skeleton, int boneCount,
                                     const int32_t* bones, bool onlyTheseBones) {
     if (boneCount <= 0) {
         AnimSkeleton_ApplyFrame(skeleton, frame);
@@ -199,8 +199,8 @@ void AnimSkeleton_ApplyFrameToBones(const AnimFrame* frame, AnimSkeleton* skelet
     for (int i = 0; i < boneCount; ++i) {
         list[count] = static_cast<uint16_t>(bones[i]);
         if (!onlyTheseBones) {
-            AnimBone* root = &skeleton->m_data->m_bones[bones[count]];
-            for (AnimBone* bone = AnimBone_Next(root, root); bone; bone = AnimBone_Next(bone, root)) {
+            crBoneData* root = &skeleton->m_data->m_bones[bones[count]];
+            for (crBoneData* bone = AnimBone_Next(root, root); bone; bone = AnimBone_Next(bone, root)) {
                 list[++count] = bone->m_index;
             }
         }
@@ -231,7 +231,7 @@ void AnimSkeleton_ApplyFrameToBones(const AnimFrame* frame, AnimSkeleton* skelet
  */
 void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
-    const AnimSkeletonData* data = skeleton->m_data;
+    const crSkeletonData* data = skeleton->m_data;
     float (*bones)[16] = skeleton->m_boneMatrices;
     AnimLocalBone* locals = skeleton->m_localBones;
 
@@ -250,7 +250,7 @@ void AnimSkeleton_CalcBoneMatrices(void* skeletonPtr) {
  */
 void AnimSkeleton_CalcLocalMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
-    const AnimSkeletonData* data = skeleton->m_data;
+    const crSkeletonData* data = skeleton->m_data;
     float (*bones)[16] = skeleton->m_boneMatrices;
     AnimLocalBone* locals = skeleton->m_localBones;
 
@@ -270,8 +270,8 @@ void AnimSkeleton_CalcLocalMatrices(void* skeletonPtr) {
 }
 
 /** Index after the last bone below `bone`; the bones below one bone follow it in the list. */
-static int GetBranchEnd(const AnimSkeletonData* data, const AnimBone* bone) {
-    for (const AnimBone* last = &data->m_bones[bone->m_index]; last != nullptr; last = last->m_parent) {
+static int GetBranchEnd(const crSkeletonData* data, const crBoneData* bone) {
+    for (const crBoneData* last = &data->m_bones[bone->m_index]; last != nullptr; last = last->m_parent) {
         if (last->m_nextSibling != nullptr) {
             return last->m_nextSibling->m_index;
         }
@@ -280,13 +280,13 @@ static int GetBranchEnd(const AnimSkeletonData* data, const AnimBone* bone) {
 }
 
 /** AnimSkeleton_CalcBoneMatricesFrom @ 0x8214C9C8 | size: 0xD8 */
-void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
+void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const crBoneData* bone) {
     if (bone->m_parent == nullptr) {
         AnimSkeleton_CalcBoneMatrices(skeleton);
         return;
     }
 
-    const AnimSkeletonData* const data = skeleton->m_data;
+    const crSkeletonData* const data = skeleton->m_data;
     const int end = GetBranchEnd(data, bone);
     for (int i = bone->m_index; i < end; i++) {
         Matrix_Multiply(skeleton->m_boneMatrices[i], skeleton->m_localBones[i].m_matrix,
@@ -295,13 +295,13 @@ void AnimSkeleton_CalcBoneMatricesFrom(AnimSkeleton* skeleton, const AnimBone* b
 }
 
 /** AnimSkeleton_CalcLocalMatricesFrom @ 0x8214CC28 | size: 0x140 */
-void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* bone) {
+void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const crBoneData* bone) {
     if (bone->m_parent == nullptr) {
         AnimSkeleton_CalcLocalMatrices(skeleton);
         return;
     }
 
-    const AnimSkeletonData* const data = skeleton->m_data;
+    const crSkeletonData* const data = skeleton->m_data;
     const int end = GetBranchEnd(data, bone);
     for (int i = bone->m_index; i < end; i++) {
         alignas(16) float inverse[16];
@@ -316,7 +316,7 @@ void AnimSkeleton_CalcLocalMatricesFrom(AnimSkeleton* skeleton, const AnimBone* 
  */
 void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {
     AnimSkeleton* skeleton = (AnimSkeleton*)skeletonPtr;
-    AnimBone* bones = skeleton->m_data->m_bones;
+    crBoneData* bones = skeleton->m_data->m_bones;
 
     for (int i = 0; i < skeleton->m_data->m_boneCount; i++) {
         float* local = skeleton->m_localBones[i].m_matrix;
@@ -351,7 +351,7 @@ static void TransposeJointFrame(float* transposed, const float* jointFrame) {
  *     rotation    = post * pre * J * L * transpose(J) * inverse(pre) * pre
  *     translation = L.translation * transpose(J) + J.translation
  */
-static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix) {
+static void CalcJointMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
     const float* jointFrame = &g_identityMatrix.m_aRows[0].x;
     if (bone->m_parent && skeleton->m_data->m_jointFrames) {
         jointFrame = skeleton->m_data->m_jointFrames[bone->m_parent->m_index];
@@ -394,7 +394,7 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
  * This is not the exact inverse of CalcJointMatrix: post comes off last, and
  * J's translation is added a second time. Both agree if J and post are identity.
  */
-void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix) {
+void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix) {
     const float* jointFrame = &g_identityMatrix.m_aRows[0].x;
     if (bone->m_parent && skeleton->m_data->m_jointFrames) {
         jointFrame = skeleton->m_data->m_jointFrames[bone->m_parent->m_index];
@@ -432,8 +432,8 @@ void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, c
 /**
  * AnimSkeleton_SetLocalMatrix @ 0x82137D70 | size: 0x80
  */
-void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const AnimBone* bone, const float* matrix) {
-    if (skeleton->m_data->m_flags & AnimSkeletonData::kPlainLocalMatrices) {
+void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const crBoneData* bone, const float* matrix) {
+    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
         memcpy(skeleton->m_localBones[bone->m_index].m_matrix, matrix, 16 * sizeof(float));
     } else {
         AnimSkeleton_SetJointMatrix(skeleton, bone, matrix);
@@ -443,8 +443,8 @@ void AnimSkeleton_SetLocalMatrix(AnimSkeleton* skeleton, const AnimBone* bone, c
 /**
  * AnimSkeleton_GetBoneMatrix @ 0x82137DF0 | size: 0x78
  */
-void AnimSkeleton_GetBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix) {
-    if (skeleton->m_data->m_flags & AnimSkeletonData::kPlainLocalMatrices) {
+void AnimSkeleton_GetBoneMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
+    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
         memcpy(matrix, skeleton->m_boneMatrices[bone->m_index], 16 * sizeof(float));
     } else {
         AnimSkeleton_CalcBoneMatrix(skeleton, bone, matrix);
@@ -454,7 +454,7 @@ void AnimSkeleton_GetBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bo
 /**
  * AnimSkeleton_CalcMatricesBelow @ 0x8214E618 | size: 0xFC
  */
-void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMatrix, AnimLocalBone* localBones) {
+void AnimSkeleton_CalcMatricesBelow(const crBoneData* bone, const float* parentMatrix, AnimLocalBone* localBones) {
     for (; bone; bone = bone->m_nextSibling) {
         AnimLocalBone& local = localBones[bone->m_index];
         float* matrix = local.m_skeleton->m_boneMatrices[local.m_boneIndex];
@@ -472,7 +472,7 @@ void AnimSkeleton_CalcMatricesBelow(const AnimBone* bone, const float* parentMat
 /**
  * AnimBone_GetJointRotation @ 0x8214E718 | size: 0x1D0
  */
-void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix) {
+void AnimBone_GetJointRotation(const crBoneData* bone, float* matrix) {
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 3; col++) {
             matrix[row * 4 + col] = row == col ? 1.0f : 0.0f;
@@ -491,7 +491,7 @@ void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix) {
 /**
  * AnimBone_GetRestOffset @ 0x8214E8E8 | size: 0x124
  */
-void AnimBone_GetRestOffset(const AnimBone* bone, float* offset) {
+void AnimBone_GetRestOffset(const crBoneData* bone, float* offset) {
     memcpy(offset, bone->m_restTranslation, 3 * sizeof(float));
 
     alignas(16) float joint[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0};
@@ -509,8 +509,8 @@ void AnimBone_GetRestOffset(const AnimBone* bone, float* offset) {
 /**
  * AnimSkeleton_GetLocalMatrix @ 0x82137E68 | size: 0x80
  */
-void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix) {
-    if (skeleton->m_data->m_flags & AnimSkeletonData::kPlainLocalMatrices) {
+void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
+    if (skeleton->m_data->m_flags & crSkeletonData::kPlainLocalMatrices) {
         memcpy(matrix, skeleton->m_localBones[bone->m_index].m_matrix, 16 * sizeof(float));
     } else {
         CalcJointMatrix(skeleton, bone, matrix);
@@ -520,9 +520,9 @@ void AnimSkeleton_GetLocalMatrix(const AnimSkeleton* skeleton, const AnimBone* b
 /**
  * AnimSkeleton_CalcBoneMatrix @ 0x8214D480 | size: 0x6C
  */
-void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, float* matrix) {
+void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const crBoneData* bone, float* matrix) {
     AnimSkeleton_GetLocalMatrix(skeleton, bone, matrix);
-    for (const AnimBone* parent = bone->m_parent; parent; parent = parent->m_parent) {
+    for (const crBoneData* parent = bone->m_parent; parent; parent = parent->m_parent) {
         float parentMatrix[16];
         AnimSkeleton_GetLocalMatrix(skeleton, parent, parentMatrix);
         Matrix_PostMultiply(matrix, parentMatrix);
@@ -564,7 +564,7 @@ void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices
  * The bones were allocated as an array of 16-byte aligned objects, with the
  * count in front.
  */
-static void FreeSkeletonData(AnimSkeletonData* data) {
+static void FreeSkeletonData(crSkeletonData* data) {
     if (data->m_bones) {
         uint32_t* allocation = (uint32_t*)data->m_bones - 4;
         for (int i = (int)allocation[0] - 1; i >= 0; --i) {
@@ -585,7 +585,7 @@ static void FreeSkeletonData(AnimSkeletonData* data) {
 /**
  * AnimSkeletonData_Release @ 0x82126A90 | size: 0x80
  */
-int AnimSkeletonData_Release(AnimSkeletonData* data) {
+int AnimSkeletonData_Release(crSkeletonData* data) {
     if (--data->m_refCount != 0) {
         return data->m_refCount;
     }
@@ -593,7 +593,7 @@ int AnimSkeletonData_Release(AnimSkeletonData* data) {
     return 0;
 }
 
-void AnimSkeletonData_Delete(AnimSkeletonData* data) {
+void AnimSkeletonData_Delete(crSkeletonData* data) {
     FreeSkeletonData(data);
     if (data->m_boneIdCapacity) {
         rage_free((void*)data->m_boneIds);
@@ -660,7 +660,7 @@ void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/
 /**
  * AnimSkeleton_Init @ 0x8214C6D0 | size: 0xB8
  */
-void AnimSkeleton_Init(AnimSkeleton* skeleton, AnimSkeletonData* data, const float* rootTransform) {
+void AnimSkeleton_Init(AnimSkeleton* skeleton, crSkeletonData* data, const float* rootTransform) {
     if (skeleton->m_boneCount == 0) {
         AnimSkeleton_Allocate(skeleton, data->m_boneCount, 1);
     }

@@ -364,7 +364,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (hasAccessories && !hasHair) {
         // Reads the pose back from the skeleton.
         AnimSkeleton* const skeleton = player->m_creature->m_skeleton;
-        const AnimFrame* frame = &player->m_creature->m_blender->m_frame;
+        const crAnimFrame* frame = &player->m_creature->m_blender->m_frame;
         for (int i = 0; i < frame->m_dofs.m_count; ++i)
             AnimSkeleton_ReadDof(frame->m_dofs[i], 0.0f, skeleton);
     }

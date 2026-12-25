@@ -176,12 +176,12 @@ void pongFrontendLive::ShowExhibitionResult(RowList& rows) {
     const int playerCount = GetPlayerCount();
     rows.m_count = playerCount;
     m_pMovie->SetInt("maxOnlineGames", playerCount);
-    const MatchScore& score = GetExhibition()->GetScore();
+    const MatchData& score = GetExhibition()->GetScore();
     m_pMovie->SetInt("GLOBAL_TOURNEY_STATUS", 0);
 
     Row& first = rows.m_rows[0];
     Row& second = rows.m_rows[1];
-    if (score.m_matchWinner != MatchScore::kNoWinner && score.m_matchWinner != MatchScore::kTie) {
+    if (score.m_matchWinner != MatchData::kNoWinner && score.m_matchWinner != MatchData::kTie) {
         const int winner = score.m_matchWinner == 0 ? 0 : 1;
         const int loser = 1 - winner;
         first.m_pPlayer = FindGamer(GetExhibition()->GetWinner());
@@ -283,7 +283,7 @@ void pongFrontendLive::ShowTournamentResult(RowList& rows) {
 /** pongFrontendLive::ShowExhibitionScore @ 0x82303F60 | size: 0x370 — the points of all games, the host first */
 void pongFrontendLive::ShowExhibitionScore(RowList& rows) {
     m_pMovie->SetInt("GLOBAL_SHOW_SCORECARDS", 1);
-    const MatchScore& score = GetExhibition()->GetScore();
+    const MatchData& score = GetExhibition()->GetScore();
 
     int32_t points[kSideCount][kLineWidth];
     int32_t gamesWon[kSideCount];

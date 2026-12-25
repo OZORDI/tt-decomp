@@ -32,7 +32,7 @@ struct plrPropMgr : sgNode {
 
     ~plrPropMgr() override;                         // [0]  @ 0x823D45C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x823D4630
-    void RegisterFields() override;                 // [21] @ 0x823D4730
+    void AddValues() override;                 // [21] @ 0x823D4730
     const char* GetTypeName() const override;       // [22] @ 0x823D4668
     void Initialize() override;                     // [23] @ 0x823D47A0
     void Terminate() override;                      // [24] @ 0x823D47F8

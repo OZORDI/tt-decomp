@@ -7,7 +7,7 @@
 #include "platform/platform.h"
 #include "rage/resource_memory.hpp"
 
-struct fiStreamBuf;
+struct fiStream;
 
 #if TT_PLATFORM_XBOX360
 // Not functions, so that nothing of them is left in the code of the game.
@@ -19,7 +19,7 @@ struct fiStreamBuf;
  * file and closed it, and *ppImage is what rage_LoadBuild has to return, null if the file cannot be used. False: the
  * game goes on.
  */
-bool hostResource_Load(fiStreamBuf* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage);
+bool hostResource_Load(fiStream* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage);
 /** The same for rage_ReloadBuild, which returns null if this is true. */
-bool hostResource_Reload(fiStreamBuf* stream, const pgResourceHeader& header);
+bool hostResource_Reload(fiStream* stream, const pgResourceHeader& header);
 #endif

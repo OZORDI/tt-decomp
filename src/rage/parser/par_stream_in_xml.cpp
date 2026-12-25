@@ -55,7 +55,7 @@ int parStreamInXml::GetChar() {
     if (m_unreadCount > 0) {
         return static_cast<signed char>(m_unread[--m_unreadCount]);
     }
-    return fiStreamBuf_ReadByte(m_stream);
+    return fiStream_ReadByte(m_stream);
 }
 
 void parStreamInXml::UngetChar(int character) {

@@ -6,6 +6,8 @@
 
 #include "graphics/grc_setup.hpp"
 
+namespace rage {
+
 /** grcSetup with factories for shaders and models. [vtable @ 0x8204E984] */
 class grmSetup : public grcSetup {
 public:
@@ -13,3 +15,7 @@ public:
     void BeginUpdate() override;                // [2] @ 0x82378448
     void DestroyDefaultFactories() override;    // [6] @ 0x82378338
 };
+
+}  // namespace rage
+
+using rage::grmSetup;

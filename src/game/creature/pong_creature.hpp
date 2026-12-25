@@ -47,7 +47,7 @@ struct pongAnimationInfo {
     /** For an object that was loaded as a resource. @ 0x820C8858 */
     explicit pongAnimationInfo(const rage::ResourceMap& map);
     virtual ~pongAnimationInfo();  // [0] @ 0x820C3040
-    AnimClip* m_clip = nullptr;    // +0x04
+    crAnimation* m_clip = nullptr;    // +0x04
 };
 
 /** Everything the creatures of one type share (vtable @ 0x8202776C). */
@@ -105,7 +105,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     pongCreatureInst*     m_instance;        // +0x0A4
     pongMover*            m_mover;           // +0x0A8
     AnimSkeleton*         m_skeleton;        // +0x0AC
-    AnimBone*             m_headBone;        // +0x0B0  a copy; where others look at
+    crBoneData*             m_headBone;        // +0x0B0  a copy; where others look at
     rage::crIKBodyHumanoid* m_ikBody;        // +0x0B4
     rage::crIKSolverSet*  m_ikSolvers;       // +0x0B8
     pongBlender*      m_blender;             // +0x0BC  the pongBlender
@@ -166,8 +166,8 @@ struct pongCreature : rage::datBase, phUpdateObject {
     void StartServe(const netCallback* onRelease, const netCallback* isLocked);            // @ 0x820C7248 (was SetupRecoverySlots)
     bool IsHoldingBall() const;                   // @ 0x820C7890 (was IsActionComplete)
 
-    void LookupHashValue(AnimClip** outClip, const int32_t* index) const;    // @ 0x820C79F0
-    void FindIndexByKey(int32_t* outIndex, const AnimClip* clip) const;      // @ 0x820C7990
+    void LookupHashValue(crAnimation** outClip, const int32_t* index) const;    // @ 0x820C79F0
+    void FindIndexByKey(int32_t* outIndex, const crAnimation* clip) const;      // @ 0x820C7990
 };
 PH_CHECK_OFFSET32(pongCreature, m_updateMode, 0x20);   // +0x10 in phDemoObject, which is at +0x10
 PH_CHECK_OFFSET32(pongCreature, m_type, 0xA0);

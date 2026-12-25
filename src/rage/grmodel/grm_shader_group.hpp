@@ -13,6 +13,8 @@
 /** Index of a parameter that shaders of a group have; 0 = none. */
 typedef int32_t grmShaderGroupVar;
 
+namespace rage {
+
 /** [vtable @ 0x8202F528] */
 class grmShaderGroup {
 public:
@@ -21,7 +23,7 @@ public:
     virtual ~grmShaderGroup();                                  // [0] @ 0x820F21D8, body @ 0x820F2228
 
     /** Reads the number of shaders and for each one the preset or template and its files with values. @ 0x820F25D8 */
-    void Load(rage::fiAsciiTokenizer& tokenizer);
+    void Load(rage::fiBaseTokenizer& tokenizer);
 
     int GetCount() const { return m_shaders.GetCount(); }
     grmShader* GetShader(int index) const { return m_shaders[index]; }
@@ -42,3 +44,7 @@ public:
     atArray<ConstString>  m_varTexts;          // +0x18
     atArray<atArray<FXLHANDLE>> m_vars;        // +0x20  for each grmShaderGroupVar and shader; 0 = not there
 };
+
+}  // namespace rage
+
+using rage::grmShaderGroup;

@@ -40,12 +40,12 @@ POINTERS = {
                  "m_pSphereInstance": "rage::phInst", "m_pSphereBound": "rage::phBound", "m_pSphereArchetype": "rage::phArchetype"},
     "rage::phCollider": {"m_pInstance": "rage::phInst", "m_pSleep": "none", "m_pMaxPushInstance": "none",
                          "m_pLastMaxPushInstance": "none"},
-    "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
+    "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rage::rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
                                "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
-                               "m_pInstance": "phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
-    "phClothVerletInst": {"m_pReserved": "none"},
+                               "m_pInstance": "rage::phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
+    "rage::phClothVerletInst": {"m_pReserved": "none"},
     "rage::phClothVerletBehavior": {"m_instances": "none", "m_colliders": "none"},      # 0x823D7FC8 clears both
-    "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rmcDrawable",
+    "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rage::rmcDrawable",
                               "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
                               "m_pVertexOfPoint": "i32[of(m_pCloth, 'rage::phVerletCloth')['m_startPositionCount']]",
                               "m_pPullOffsets": "phVec4[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
@@ -62,30 +62,30 @@ POINTERS = {
     "rage::phClothArray": {"m_pElements": "i32[m_count]"},              # in m_verticesOfPart
     "rage::phClothPolygonMap": {"m_pCurrent": "u16[m_currentCount]", "m_pStart": "u32[m_startCount]", "m_unk10": "u32[m_unk14]"},
     # rmcDrawable 0x8225CAC0, pongDrawable 0x82224AD8
-    "rmcDrawable": {"m_pBoneBuffers": "none", "m_pBoneMemory": "none", "m_pBoneMatrices": "none", "m_pPreviousBoneMatrices": "none"},
+    "rage::rmcDrawable": {"m_pBoneBuffers": "none", "m_pBoneMemory": "none", "m_pBoneMatrices": "none", "m_pPreviousBoneMatrices": "none"},
     "pongDrawable": {"m_pBound": "rage::phBound"},
     # 0x82228AF0
     "pongDrawable::Animation": {"m_pBones": "i32[m_boneCount]"},
     # grmModelGeom 0x820F1ED8. With more than one part there is a sphere for all and one for each.
-    "grmModel": {"m_pGeometries": "grmGeometry[m_geometryCount]", "m_pShaderIndices": "u16[m_geometryCount]",
+    "rage::grmModel": {"m_pGeometries": "grmGeometry[m_geometryCount]", "m_pShaderIndices": "u16[m_geometryCount]",
                  "m_pSpheres": "grcVector4[m_geometryCount + 1 if m_geometryCount > 1 else 1]"},
     "grmGeometry": {"m_pDeclaration": "none", "m_pExportDeclaration": "none"},
     "grmGeometryBuffers": {"m_pBones": "u16[m_boneCount]"},
     "grcVertexBuffer": {"m_pMemory": "none", "m_pCursor": "none", "m_pLocked": "none"},
     "grcIndexBuffer": {"m_pMemory": "none", "m_pLocked": "none"},
     # grmEdgeModel: no address of its own, inline
-    "grmEdgeModel": {"m_pPackets": "grmEdgeModel::Packet[m_packetCount]"},
-    "grmEdgeModel::Packet": {"m_pVertices": "grmEdgeModel::Vertex[m_vertexCount]",
-                             "m_pTriangles": "grmEdgeModel::Triangle[m_triangleCount]", "m_pEdges": "grmEdgeModel::Edge[m_edgeCount]"},
+    "rage::grmEdgeModel": {"m_pPackets": "rage::grmEdgeModel::Packet[m_packetCount]"},
+    "rage::grmEdgeModel::Packet": {"m_pVertices": "rage::grmEdgeModel::Vertex[m_vertexCount]",
+                             "m_pTriangles": "rage::grmEdgeModel::Triangle[m_triangleCount]", "m_pEdges": "rage::grmEdgeModel::Edge[m_edgeCount]"},
     # Shaders: 0x820F05F8, 0x820F6210, 0x820F3010
     "grcEffect": {"m_pEffect": "none", "m_pName": "none"},
-    "grmShader": {"m_pNext": "none"},
-    "grcTextureDictionary": {"m_pHashes": "u32[m_count]", "m_ppTextures": "grcTexture*[m_textureCount]"},
+    "rage::grmShader": {"m_pNext": "none"},
+    "grcTextureDictionary": {"m_pHashes": "u32[m_count]", "m_ppTextures": "rage::grcTexture*[m_textureCount]"},
     "D3DResource": {"m_pParent": "none"},
     # Skeletons: 0x82248... AnimSkeleton(map), AnimSkeletonData(map)
     "AnimSkeleton": {"m_rootTransform": "f32[16]", "m_localBones": "AnimLocalBone[m_boneCount]",
                      "m_boneMatrices": "f32[16 * m_boneCount]", "m_poseSlots": "AnimSkeleton::PoseSlot[m_poseCount]"},
-    "AnimSkeletonData": {"m_bones": "AnimBone[m_boneCount]", "m_parentIndices": "i32[m_boneCount]",
+    "crSkeletonData": {"m_bones": "crBoneData[m_boneCount]", "m_parentIndices": "i32[m_boneCount]",
                          "m_jointFrames": "f32[16 * m_boneCount]", "m_boneIds": "AnimBoneId[m_boneIdCount]"},
 }
 
@@ -96,13 +96,13 @@ SIZES = {"D3DResource": 0x28}
 # The class that an object really has: a number in it, and the class for each number.
 _BOUNDS = {0: "Sphere", 1: "Capsule", 2: "Box", 3: "Geometry", 4: "Octree", 5: "Quadtree", 6: "OTGrid", 7: "Ribbon", 8: "Surface",
            9: "Composite"}
-_CHANNELS = {1: "RawFloat", 2: "RawVector", 3: "RawQuaternion", 4: "StaticFloat", 5: "CurveFloat", 6: "QuantizeFloat", 7: "RawInt",
+_CHANNELS = {1: "RawFloat", 2: "RawVector3", 3: "RawQuaternion", 4: "StaticFloat", 5: "CurveFloat", 6: "QuantizeFloat", 7: "RawInt",
              8: "RawBool", 9: "StaticQuaternion"}
 CLASSES = {
     "rage::phBound": ("m_type", {k: "rage::phBound" + v for k, v in _BOUNDS.items()}),                # 0x8228DBC0
     "rage::phArchetype": ("m_type", {0: "rage::phArchetype", 1: "rage::phArchetypePhys", 2: "rage::phArchetypeDamp"}),
-    "grcTexture": ("m_resourceType", {0: "grcTextureXenon", 2: "grcTextureReference"}),               # 0x8215FCB0
-    "grmModel": ("0", {0: "grmModelGeom"}),                                                           # 0x820F4CF0
-    "grmShader": ("m_flags >> 10", {0: "grmShaderBasic", 2: "grmShaderFx"}),                          # 0x820F7190
-    "AnimChannel": ("m_type", {k: "AnimChannel" + v for k, v in _CHANNELS.items()}),                  # 0x82245278
+    "rage::grcTexture": ("m_resourceType", {0: "rage::grcTextureXenon", 2: "rage::grcTextureReference"}),               # 0x8215FCB0
+    "rage::grmModel": ("0", {0: "rage::grmModelGeom"}),                                                           # 0x820F4CF0
+    "rage::grmShader": ("m_flags >> 10", {0: "rage::grmShaderBasic", 2: "rage::grmShaderFx"}),                          # 0x820F7190
+    "rage::crAnimChannel": ("m_type", {k: "rage::crAnimChannel" + v for k, v in _CHANNELS.items()}),                  # 0x82245278
 }

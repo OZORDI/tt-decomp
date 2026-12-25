@@ -18,7 +18,7 @@ struct statsThresholdData : public xmlDataNode {
 
     void PostLoadProperties() override;             // [2]  @ 0x82218828
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82218718
-    void RegisterFields() override;                 // [21] @ 0x82218760
+    void AddValues() override;                 // [21] @ 0x82218760
     const char* GetTypeName() const override;       // [22] @ 0x821E1070
 };
 
@@ -46,7 +46,7 @@ struct listItemData : public xmlDataNode {
     ~listItemData() override;                       // [0]  @ 0x822182F0 (body 0x821E1DC8)
     void PostLoadProperties() override;             // [2]  @ 0x82218440
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x822182A8
-    void RegisterFields() override;                 // [21] @ 0x82218340
+    void AddValues() override;                 // [21] @ 0x82218340
     const char* GetTypeName() const override;       // [22] @ 0x821E0F00
 };
 
@@ -61,6 +61,6 @@ struct listData : public xmlDataNode {
     ~listData() override {}                         // [0]  @ 0x822184F0
     void PostLoadChildren() override;               // [3]  @ 0x822185E0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x822184A8
-    void RegisterFields() override;                 // [21] @ 0x82218558
+    void AddValues() override;                 // [21] @ 0x82218558
     const char* GetTypeName() const override;       // [22] @ 0x821E0FC0
 };

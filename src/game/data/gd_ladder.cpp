@@ -83,8 +83,8 @@ bool gdRivalryData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_RIVALRY_DATA);
 }
 
-/** gdRivalryData::RegisterFields @ 0x821F0738 | size: 0x70 */
-void gdRivalryData::RegisterFields() {
+/** gdRivalryData::AddValues @ 0x821F0738 | size: 0x70 */
+void gdRivalryData::AddValues() {
     RegisterSerializedField(this, "CharacterName", &m_pCharacterName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "RivalName", &m_pRivalName, &g_stringFieldType, 0);
 }
@@ -170,8 +170,8 @@ bool gdTierMember::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_TIER_MEMBER);
 }
 
-/** gdTierMember::RegisterFields @ 0x821F0C68 | size: 0x20 */
-void gdTierMember::RegisterFields() {
+/** gdTierMember::AddValues @ 0x821F0C68 | size: 0x20 */
+void gdTierMember::AddValues() {
     RegisterSerializedField(this, "CharacterName", &m_pCharacterName, &g_stringFieldType, 0);
 }
 
@@ -216,8 +216,8 @@ bool gdTier::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_TIER);
 }
 
-/** gdTier::RegisterFields @ 0x821F0E80 | size: 0x20 */
-void gdTier::RegisterFields() {
+/** gdTier::AddValues @ 0x821F0E80 | size: 0x20 */
+void gdTier::AddValues() {
     RegisterSerializedField(this, "TierName", &m_pName, &g_stringFieldType, 0);
 }
 
@@ -387,8 +387,8 @@ bool gdLadderMatch::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_LADDER_MATCH);
 }
 
-/** gdLadderMatch::RegisterFields @ 0x821F14F0 | size: 0x100 */
-void gdLadderMatch::RegisterFields() {
+/** gdLadderMatch::AddValues @ 0x821F14F0 | size: 0x100 */
+void gdLadderMatch::AddValues() {
     RegisterSerializedField(this, "Opponent", &m_pOpponentName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Arena", &m_pArenaName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "TourneyLevel", &m_pTourneyLevelName, &g_stringFieldType, 0);
@@ -433,8 +433,8 @@ bool gdDifficultyLadder::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_DIFFICULTY_LADDER);
 }
 
-/** gdDifficultyLadder::RegisterFields @ 0x821F1D10 | size: 0x20 */
-void gdDifficultyLadder::RegisterFields() {
+/** gdDifficultyLadder::AddValues @ 0x821F1D10 | size: 0x20 */
+void gdDifficultyLadder::AddValues() {
     RegisterSerializedField(this, "Level", &m_level, &g_xmlType_Int, 0);
 }
 

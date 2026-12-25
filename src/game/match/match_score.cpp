@@ -27,11 +27,11 @@ const gdGameData* GetSettings() {
 
 }  // namespace
 
-/** MatchScore::MatchScore @ 0x82100B78 | size: 0x13C */
-MatchScore::MatchScore() = default;
+/** MatchData::MatchData @ 0x82100B78 | size: 0x13C */
+MatchData::MatchData() = default;
 
-/** MatchScore::Reset @ 0x82100CB8 | size: 0xAC */
-void MatchScore::Reset() {
+/** MatchData::Reset @ 0x82100CB8 | size: 0xAC */
+void MatchData::Reset() {
     for (int player = 0; player < 2; ++player) {
         m_totalPoints[player] = 0;
         m_games[player] = 0;
@@ -52,8 +52,8 @@ void MatchScore::Reset() {
     }
 }
 
-/** MatchScore::SetFirstPlayerPoints @ 0x82100D68 | size: 0x68 */
-void MatchScore::SetFirstPlayerPoints(int32_t points) {
+/** MatchData::SetFirstPlayerPoints @ 0x82100D68 | size: 0x68 */
+void MatchData::SetFirstPlayerPoints(int32_t points) {
     if (points == m_points[0] && m_points[1] == 0) {
         return;
     }
@@ -64,15 +64,15 @@ void MatchScore::SetFirstPlayerPoints(int32_t points) {
     }
 }
 
-/** MatchScore::SendMessages @ 0x82100DD0 | size: 0x80 */
-void MatchScore::SendMessages() const {
+/** MatchData::SendMessages @ 0x82100DD0 | size: 0x80 */
+void MatchData::SendMessages() const {
     PostGameMessagef(msgGame::kRallyCount, kEventSendNow, "i", m_rallyCount);
     PostGameMessagef(msgGame::kSetGames, kEventToEveryone, "ii", m_games[0], m_games[1]);
     PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", m_points[0], m_points[1]);
 }
 
-/** MatchScore::SetExchanged @ 0x82100E50 | size: 0x104 */
-void MatchScore::SetExchanged(const netMatchState* source) {
+/** MatchData::SetExchanged @ 0x82100E50 | size: 0x104 */
+void MatchData::SetExchanged(const netMatchState* source) {
     // Changed in a copy: the source may be this score.
     netMatchState state;
     std::memcpy(&state, source, sizeof(state));
@@ -98,8 +98,8 @@ void MatchScore::SetExchanged(const netMatchState* source) {
     }
 }
 
-/** MatchScore::GetPlayedGameCount @ 0x82100F58 | size: 0xEC */
-int MatchScore::GetPlayedGameCount() const {
+/** MatchData::GetPlayedGameCount @ 0x82100F58 | size: 0xEC */
+int MatchData::GetPlayedGameCount() const {
     int count = 0;
     for (int i = 0; i < kGameSlots; ++i) {
         if (m_gamePoints[0][i] != 0 || m_gamePoints[1][i] != 0) {
@@ -109,8 +109,8 @@ int MatchScore::GetPlayedGameCount() const {
     return count;
 }
 
-/** MatchScore::IsGameOver @ 0x82101048 | size: 0x94 */
-bool MatchScore::IsGameOver() const {
+/** MatchData::IsGameOver @ 0x82101048 | size: 0x94 */
+bool MatchData::IsGameOver() const {
     if (!m_isPointOver) {
         return false;
     }
@@ -131,8 +131,8 @@ bool MatchScore::IsGameOver() const {
     return settings->m_bTimedPoints && m_isTimeExpired;
 }
 
-/** MatchScore::IsMatchOver @ 0x821010E0 | size: 0x60 */
-bool MatchScore::IsMatchOver() const {
+/** MatchData::IsMatchOver @ 0x821010E0 | size: 0x60 */
+bool MatchData::IsMatchOver() const {
     if (!m_isPointOver) {
         return false;
     }
@@ -146,14 +146,14 @@ bool MatchScore::IsMatchOver() const {
     return m_games[0] >= settings->m_gamesToWin || m_games[1] >= settings->m_gamesToWin;
 }
 
-/** MatchScore::IsDeuce @ 0x82101140 | size: 0x58 */
-bool MatchScore::IsDeuce() const {
+/** MatchData::IsDeuce @ 0x82101140 | size: 0x58 */
+bool MatchData::IsDeuce() const {
     const gdGameData* const settings = GetSettings();
     return m_points[0] == m_points[1] && settings->m_winningMargin > 1 && m_points[0] >= settings->m_pointsToWin - 1;
 }
 
-/** MatchScore::IsGamePoint @ 0x82101198 | size: 0x68 */
-bool MatchScore::IsGamePoint() const {
+/** MatchData::IsGamePoint @ 0x82101198 | size: 0x68 */
+bool MatchData::IsGamePoint() const {
     const gdGameData* const settings = GetSettings();
     for (int player = 0; player < 2; ++player) {
         const int32_t points = m_points[player];
@@ -165,8 +165,8 @@ bool MatchScore::IsGamePoint() const {
     return false;
 }
 
-/** MatchScore::IsMatchPoint @ 0x82101200 | size: 0xA0 */
-bool MatchScore::IsMatchPoint() const {
+/** MatchData::IsMatchPoint @ 0x82101200 | size: 0xA0 */
+bool MatchData::IsMatchPoint() const {
     const gdGameData* const settings = GetSettings();
     if (settings->m_bTimedPoints || !IsGamePoint()) {
         return false;
@@ -177,24 +177,24 @@ bool MatchScore::IsMatchPoint() const {
            (m_points[1] >= m_points[0] && m_games[1] >= gamesBeforeLast);
 }
 
-/** MatchScore::IsServeChange @ 0x82101480 | size: 0x6C */
-bool MatchScore::IsServeChange() const {
+/** MatchData::IsServeChange @ 0x82101480 | size: 0x6C */
+bool MatchData::IsServeChange() const {
     const gdGameData* const settings = GetSettings();
     const int32_t lastPoints = settings->m_pointsToWin - 1;
     return (m_points[0] + m_points[1]) % settings->m_pointsPerServe == 0 ||
            (m_points[0] >= lastPoints && m_points[1] >= lastPoints);
 }
 
-/** MatchScore::IsLastGameOver @ 0x821015F0 | size: 0x78 */
-bool MatchScore::IsLastGameOver() const {
+/** MatchData::IsLastGameOver @ 0x821015F0 | size: 0x78 */
+bool MatchData::IsLastGameOver() const {
     if (IsGameOver() && (m_isTimeExpired || m_games[0] + m_games[1] >= kMaxGames)) {
         return true;
     }
     return m_isForfeited != 0;
 }
 
-/** MatchScore::EndGame @ 0x821012A0 | size: 0x1E0 */
-void MatchScore::EndGame() {
+/** MatchData::EndGame @ 0x821012A0 | size: 0x1E0 */
+void MatchData::EndGame() {
     int32_t gameWinner = kNoWinner;
     const int32_t pointsToWin = GetSettings()->m_pointsToWin;
     if (m_points[0] <= m_points[1] && !m_isForfeited) {
@@ -235,8 +235,8 @@ void MatchScore::EndGame() {
     }
 }
 
-/** MatchScore::SumPoints @ 0x821014F0 | size: 0x100 */
-void MatchScore::SumPoints() {
+/** MatchData::SumPoints @ 0x821014F0 | size: 0x100 */
+void MatchData::SumPoints() {
     for (int player = 0; player < 2; ++player) {
         m_totalPoints[player] = 0;
         for (int game = 0; game < kGameSlots; ++game) {
@@ -260,6 +260,6 @@ bool MidGame(void*, int player) {
     if (player != 0 && player != 1) {
         return false;
     }
-    const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
     return score->m_points[player] == middle && score->m_points[1 - player] < middle;
 }

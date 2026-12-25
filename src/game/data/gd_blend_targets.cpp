@@ -53,8 +53,8 @@ bool gdBTgtBoneName::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_BTGT_BONE_NAME);
 }
 
-/** gdBTgtBoneName::RegisterFields @ 0x821D4C98 | size: 0x160 */
-void gdBTgtBoneName::RegisterFields() {
+/** gdBTgtBoneName::AddValues @ 0x821D4C98 | size: 0x160 */
+void gdBTgtBoneName::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "MinMaxAngX", &m_degrees[0], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngY", &m_degrees[1], &g_vector2FieldType, 0);
@@ -105,8 +105,8 @@ bool gdBlendTargetName::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_BLEND_TARGET_NAME);
 }
 
-/** gdBlendTargetName::RegisterFields @ 0x821D4860 | size: 0x84 */
-void gdBlendTargetName::RegisterFields() {
+/** gdBlendTargetName::AddValues @ 0x821D4860 | size: 0x84 */
+void gdBlendTargetName::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "BlendFcn", &m_blendFcn, &g_blendFunctionFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
@@ -157,7 +157,7 @@ void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const
         gdBTgtBoneName* const boneName = static_cast<gdBTgtBoneName*>(node);
         const void* const bone = AnimSkeletonData_FindBone(skeleton->m_data, boneName->m_name, 0, 0);
         if (bone != nullptr) {
-            boneName->m_boneIndex = static_cast<const AnimBone*>(bone)->m_index;
+            boneName->m_boneIndex = static_cast<const crBoneData*>(bone)->m_index;
         }
     }
 }

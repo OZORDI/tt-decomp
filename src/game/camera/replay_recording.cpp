@@ -116,7 +116,7 @@ void gdReplayMgr::RecordNetSample(const replayNetSample* pSample) {
 }
 
 /** gdReplayMgr::RecordPlayer @ 0x821CD460 | size: 0x198 */
-void gdReplayMgr::RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const AnimFrame* pPose, float heading) {
+void gdReplayMgr::RecordPlayer(int32_t side, const rage::cmVec4* pPosition, const crAnimFrame* pPose, float heading) {
     replayPlayerTrack& track = m_players[side != 0 ? 1 : 0];
     replayPlayerSample& sample = track.m_sample;
     const int32_t frame = m_frame[side];
@@ -173,7 +173,7 @@ void gdReplayMgr::CompressClip(int32_t side, int32_t frameCount, int32_t clip, b
     }
 
     delete m_pClips[side][clip];
-    AnimClip* const pClip = new AnimClip;
+    crAnimation* const pClip = new crAnimation;
     m_pClips[side][clip] = pClip;
     if (pClip->m_frameCount == 0) {
         pClip->m_frameCount = static_cast<uint16_t>(frameCount);

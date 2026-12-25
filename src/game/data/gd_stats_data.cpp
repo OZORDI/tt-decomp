@@ -54,8 +54,8 @@ bool statsThresholdData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_STATS_THRESHOLDS);
 }
 
-/** statsThresholdData::RegisterFields @ 0x82218760 | size: 0xC8 */
-void statsThresholdData::RegisterFields() {
+/** statsThresholdData::AddValues @ 0x82218760 | size: 0xC8 */
+void statsThresholdData::AddValues() {
     RegisterSerializedField(this, "BallSpin", &m_ballSpin, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ComebackWin", &m_comebackWin, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ForcedFromTableCenterDist", &m_forcedFromTableCenterDist, &g_floatFieldType, 0);
@@ -95,8 +95,8 @@ bool listItemData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_LIST_ITEM);
 }
 
-/** listItemData::RegisterFields @ 0x82218340 | size: 0x100 */
-void listItemData::RegisterFields() {
+/** listItemData::AddValues @ 0x82218340 | size: 0x100 */
+void listItemData::AddValues() {
     RegisterSerializedField(this, "GroupIndex", &m_groupIndex, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "ItemIndex", &m_itemIndex, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "SubItemIndex", &m_subItemIndex, &g_xmlType_Int, 0);
@@ -143,8 +143,8 @@ bool listData::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, TYPE_LIST);
 }
 
-/** listData::RegisterFields @ 0x82218558 | size: 0x88 */
-void listData::RegisterFields() {
+/** listData::AddValues @ 0x82218558 | size: 0x88 */
+void listData::AddValues() {
     RegisterSerializedField(this, "MinScrollDelay", &m_minScrollDelay, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxScrollDelay", &m_maxScrollDelay, &g_floatFieldType, 0);
     RegisterSerializedField(this, "ScrollAcceleration", &m_scrollAcceleration, &g_floatFieldType, 0);

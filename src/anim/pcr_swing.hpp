@@ -52,7 +52,7 @@ enum HitZone : int32_t {
 
 /** Up to three clips and where they lead (vtable @ 0x82028A84). */
 struct pcrSwingBlend : xmlDataNode {
-    AnimClip* m_clips[3];           // +0x10  XML Anim0..Anim2
+    crAnimation* m_clips[3];           // +0x10  XML Anim0..Anim2
     float     m_weights[3];         // +0x1C  XML W0..W2
     uint8_t   m_paddingAfterWeights[8];  // +0x28
     vec3      m_contactPoint;           // +0x30  XML ContactPoint, relative to the creature
@@ -67,7 +67,7 @@ struct pcrSwingBlend : xmlDataNode {
     pcrSwingBlend& operator=(const pcrSwingBlend& other);
 
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820DC280
-    void RegisterFields() override;               // [21] @ 0x820DC2C8
+    void AddValues() override;               // [21] @ 0x820DC2C8
     const char* GetTypeName() const override;     // [22] @ 0x820DC270
 
     void Clear();                                 // @ 0x820DB9F0
@@ -75,7 +75,7 @@ struct pcrSwingBlend : xmlDataNode {
     /** Weight of one clip relative to all clips up to and including it. @ 0x820DBB48 */
     float GetRelativeWeight(int index) const;
     /** The clip with the largest weight, nullptr if there is none. @ 0x820DBAA0 */
-    AnimClip* GetHeaviestClip() const;
+    crAnimation* GetHeaviestClip() const;
     /** Blended movement between two phases, which may be in either order. @ 0x820DBBF8 */
     vec3 GetMotion(float fromPhase, float toPhase) const;
     /**
@@ -83,7 +83,7 @@ struct pcrSwingBlend : xmlDataNode {
      * phases in its mover dofs. scratch holds one clip at a time. False if a
      * clip has no mover. @ 0x820DBDF0
      */
-    bool Sample(float fromPhase, float toPhase, AnimFrame* frame, AnimFrame* scratch) const;
+    bool Sample(float fromPhase, float toPhase, crAnimFrame* frame, crAnimFrame* scratch) const;
     /** Appends the weights and the four vectors, not the clips. @ 0x820DC198 */
     void WriteTo(rage::netBitBuffer* buffer) const;
 };
@@ -97,7 +97,7 @@ inline vec3* ClipStack_GetMotion(vec3* outMotion, const ClipStack* clips, float 
 
 /** One clip of a swing set (vtable @ 0x8202E9AC). */
 struct pcrSwingData : xmlDataNode {
-    AnimClip* m_clip;               // +0x10  XML AnimName
+    crAnimation* m_clip;               // +0x10  XML AnimName
     uint8_t   m_paddingAfterClip[0x0C];  // +0x14
     float     m_reachX;             // +0x20  X that the clip reaches, see pcrSwingSolver::IsSetUsable
 
@@ -105,7 +105,7 @@ struct pcrSwingData : xmlDataNode {
     explicit pcrSwingData(const rage::ResourceMap& map) { rage::Relocate(m_clip, map); }
     ~pcrSwingData() override;                     // [0]  @ 0x820EB718
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB448
-    void RegisterFields() override;               // [21] @ 0x820EB490
+    void AddValues() override;               // [21] @ 0x820EB490
     const char* GetTypeName() const override;     // [22] @ 0x820EB438
 };
 
@@ -125,14 +125,14 @@ struct pcrJunkSwingData : pcrSwingData {
     pcrJunkSwingData() = default;
     explicit pcrJunkSwingData(const rage::ResourceMap& map);  // @ 0x820EB888
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB788
-    void RegisterFields() override;               // [21] @ 0x820EB7E0
+    void AddValues() override;               // [21] @ 0x820EB7E0
     const char* GetTypeName() const override;     // [22] @ 0x820EB778
 };
 
 /** All blends that the clips of a swing set allow (vtable @ 0x8202E514). */
 struct pcrSwingSpace : xmlDataNode {
     atArray<void*>*           m_reservedList;  // +0x10  purpose unknown
-    atArray<AnimClip*>        m_clips;       // +0x14  XML AnimList
+    atArray<crAnimation*>        m_clips;       // +0x14  XML AnimList
     atArray<pcrSwingBlend*>   m_blends;      // +0x1C
     int32_t  m_mixedCount;                   // +0x24  blends of fewer than three clips
     float    m_maxDistBehind;            // +0x28  XML MaxDistBehind
@@ -144,7 +144,7 @@ struct pcrSwingSpace : xmlDataNode {
     ~pcrSwingSpace() override;                    // [0]  @ 0x820E9808
     void PostLoadChildren() override;             // [3]  @ 0x820E9D78
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E9CA0
-    void RegisterFields() override;               // [21] @ 0x820E9CE8
+    void AddValues() override;               // [21] @ 0x820E9CE8
     const char* GetTypeName() const override;     // [22] @ 0x820E9C90
 
     /** Copies the blend whose contact point is nearest to a point. @ 0x820E9AB8 */
@@ -189,7 +189,7 @@ struct pcrSwingSet : xmlDataNode {
     ~pcrSwingSet() override;                      // [0]  @ 0x820EA1B8
     void PostLoadChildren() override;             // [3]  @ 0x820EA4D0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EA248
-    void RegisterFields() override;               // [21] @ 0x820EA290
+    void AddValues() override;               // [21] @ 0x820EA290
     const char* GetTypeName() const override;     // [22] @ 0x820EA238
 
     void SetHitZoneFromName();                             // @ 0x820EA7B0
@@ -222,7 +222,7 @@ struct pcrSwingMissRangeHeading : pcrSwingMissRange {
     float m_maxDistanceSquared;      // +0x74
 
     bool IsType(uint32_t typeId) const override;           // [20] @ 0x820EC4E0
-    void RegisterFields() override;                        // [21] @ 0x820EC528
+    void AddValues() override;                        // [21] @ 0x820EC528
     const char* GetTypeName() const override;              // [22] @ 0x820E7CA8
     void Prepare(const vec3* creatureMatrix) override;     // [23] @ 0x820EC358
     bool Contains(const gdBallPredictSample* ball, float* outScore) const override;  // [24] @ 0x820EC3B0
@@ -238,7 +238,7 @@ struct pcrSwingMissRangeSphere : pcrSwingMissRange {
     float   m_radiusSquared;         // +0x50
 
     bool IsType(uint32_t typeId) const override;           // [20] @ 0x820EC248
-    void RegisterFields() override;                        // [21] @ 0x820EC290
+    void AddValues() override;                        // [21] @ 0x820EC290
     const char* GetTypeName() const override;              // [22] @ 0x820E7C98
     void Prepare(const vec3* creatureMatrix) override;     // [23] @ 0x820EC158
     bool Contains(const gdBallPredictSample* ball, float* outScore) const override;  // [24] @ 0x820EC1F8
@@ -246,7 +246,7 @@ struct pcrSwingMissRangeSphere : pcrSwingMissRange {
 
 /** A clip for a ball that is out of reach (vtable @ 0x8202E3FC). */
 struct pcrSwingMissData : xmlDataNode {
-    AnimClip*  m_clip;               // +0x10  XML AnimName
+    crAnimation*  m_clip;               // +0x10  XML AnimName
     EmotePath* m_path;               // +0x14  points on the ground that the clip passes
     float      m_minStartPosX;          // +0x18  XML MinStartPosX
     float      m_maxStartPosX;          // +0x1C  XML MaxStartPosX
@@ -262,7 +262,7 @@ struct pcrSwingMissData : xmlDataNode {
     ~pcrSwingMissData() override;                 // [0]  @ 0x820E7CB8
     void PostLoadChildren() override;             // [3]  @ 0x820E83F8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E8268
-    void RegisterFields() override;               // [21] @ 0x820E82B0
+    void AddValues() override;               // [21] @ 0x820E82B0
     const char* GetTypeName() const override;     // [22] @ 0x820E8258
 
     /** Plans the clip if a later position of the ball fits it. @ 0x820E7D30 */
@@ -280,13 +280,13 @@ struct pcrSwingMissSet : xmlDataNode {
     ~pcrSwingMissSet() override;                  // [0]  @ 0x820E79A8
     void PostLoadChildren() override;             // [3]  @ 0x820E7A78
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E7A30
-    void RegisterFields() override {}             // [21]
+    void AddValues() override {}             // [21]
     const char* GetTypeName() const override;     // [22] @ 0x820E7A20
 };
 
 /** A clip for a swing that is broken off (vtable @ 0x8202EA64). */
 struct pcrSwingAbortData : xmlDataNode {
-    AnimClip* m_clip;                // +0x10  XML AnimName
+    crAnimation* m_clip;                // +0x10  XML AnimName
     int32_t   m_anticipationFrame;   // +0x14  XML AnticipationFrame
     int32_t   m_anticipationFrameTolerance;  // +0x18  XML AnticipationFrameTolerance
     int32_t   m_approxHitZone;       // +0x1C  XML ApproxHitZone, see pcrSwingAbortSet::ClassifyBall
@@ -294,7 +294,7 @@ struct pcrSwingAbortData : xmlDataNode {
     explicit pcrSwingAbortData(const rage::ResourceMap& map) { rage::Relocate(m_clip, map); }
     ~pcrSwingAbortData() override;                // [0]  @ 0x820EB4B0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB520
-    void RegisterFields() override;               // [21] @ 0x820EB568
+    void AddValues() override;               // [21] @ 0x820EB568
     const char* GetTypeName() const override;     // [22] @ 0x820EB510
 };
 
@@ -308,7 +308,7 @@ struct pcrSwingAbortSet : xmlDataNode {
     ~pcrSwingAbortSet() override;                 // [0]  @ 0x820E8F70
     void PostLoadChildren() override;             // [3]  @ 0x820E95B0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820E94F8
-    void RegisterFields() override;               // [21] @ 0x820E9540
+    void AddValues() override;               // [21] @ 0x820E9540
     const char* GetTypeName() const override;     // [22] @ 0x820E94E8
 
     bool TryPlan(const vec3* creatureMatrix, SwingPlan* plan) const;       // @ 0x820E8FE8

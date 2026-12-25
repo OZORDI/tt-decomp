@@ -29,7 +29,7 @@ struct fontData : public xmlDataNode {
     ~fontData() override;                           // [0]  @ 0x821D05D8, shared code
     void PostLoadProperties() override;             // [2]  @ 0x8240BDF0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240BCC0
-    void RegisterFields() override;                 // [21] @ 0x8240BD08
+    void AddValues() override;                 // [21] @ 0x8240BD08
     const char* GetTypeName() const override;       // [22] @ 0x8231F1F8
 };
 
@@ -47,7 +47,7 @@ struct cellData : public xmlDataNode {
     ~cellData() override;                           // [0]  @ 0x8240F9A0
     void PostLoadProperties() override;             // [2]  @ 0x8240BFB0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240BEB8
-    void RegisterFields() override;                 // [21] @ 0x8240BF00
+    void AddValues() override;                 // [21] @ 0x8240BF00
     const char* GetTypeName() const override;       // [22] @ 0x8231F2A8
 };
 
@@ -64,7 +64,7 @@ struct creditsData : public xmlDataNode {
     ~creditsData() override;                        // [0]  @ 0x8240C0B8
     void PostLoadChildren() override;               // [3]  @ 0x8240C188
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C070
-    void RegisterFields() override;                 // [21] @ 0x8240C120
+    void AddValues() override;                 // [21] @ 0x8240C120
     const char* GetTypeName() const override;       // [22] @ 0x8231F358
 };
 
@@ -82,7 +82,7 @@ struct creditsSettings : public xmlDataNode {
     int32_t m_maxStringTableLength = 0; // +0x2C  "MaxStringTableLength"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240C2C0
-    void RegisterFields() override;                 // [21] @ 0x8240C308
+    void AddValues() override;                 // [21] @ 0x8240C308
     const char* GetTypeName() const override;       // [22] @ 0x8231F408
 };
 
@@ -94,7 +94,7 @@ struct frontendData : public xmlDataNode {
     float m_lockedLevelBlur;        // +0x14  "LockedLevelBlur"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240BBF0
-    void RegisterFields() override;                 // [21] @ 0x8240BC38
+    void AddValues() override;                 // [21] @ 0x8240BC38
     const char* GetTypeName() const override;       // [22] @ 0x8231F408 (shared)
 };
 
@@ -107,6 +107,6 @@ struct dialogData : public xmlDataNode {
 
     void PostLoadProperties() override;             // [2]  @ 0x8240AF20
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240AE68
-    void RegisterFields() override;                 // [21] @ 0x8240AEB0
+    void AddValues() override;                 // [21] @ 0x8240AEB0
     const char* GetTypeName() const override;       // [22] @ 0x822EC760
 };

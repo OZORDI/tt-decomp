@@ -13,8 +13,11 @@
 
 #include <cstdint>
 
-struct AnimBone;
-struct AnimFrame;
+struct crBoneData;
+namespace rage {
+struct crAnimFrame;
+}
+using rage::crAnimFrame;
 struct AnimLocalBone;
 struct AnimSkeleton;
 struct pongCreature;
@@ -54,7 +57,7 @@ public:
     atArray<Segment*>  m_segments;            // +0x04
     atArray<phVec4>    m_restPoints;          // +0x0C  relative to the first bone
     atArray<uint32_t>  m_reservedLists[2];    // +0x14  only restored and freed, purpose unknown
-    AnimBone*          m_parentBone;          // +0x24  above the first one
+    crBoneData*          m_parentBone;          // +0x24  above the first one
     phMat44*           m_parentMatrix;        // +0x28  of that bone, in the pose of the skeleton
     AnimLocalBone*     m_parentLocalBone;     // +0x2C
     const phMat44*     m_pTurnMatrices[2];    // +0x30  the head is turned by how these differ from m_restTurnMatrices
@@ -81,7 +84,7 @@ public:
      * Poses the bones of the hair. The frame then gets the result, so that
      * later uses of the frame keep it. @ 0x820FFDC0
      */
-    void UpdatePose(AnimFrame* frame, AnimSkeleton* skeleton);
+    void UpdatePose(crAnimFrame* frame, AnimSkeleton* skeleton);
 
     uint8_t           m_paddingAtStart[0x20];  // +0x04
     atArray<fxHair*>  m_hairs;        // +0x24

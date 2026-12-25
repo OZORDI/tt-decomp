@@ -25,35 +25,35 @@ float Larger(float a, float b) {
 
 void AnimArchive::Byte(uint8_t& value) {
     if (IsLoading()) {
-        fiStreamBuf_Read(m_stream, &value, 1);
+        fiStream_Read(m_stream, &value, 1);
     } else {
-        fiStreamBuf_Write(m_stream, &value, 1);
+        fiStream_Write(m_stream, &value, 1);
     }
 }
 
 /** AnimArchive::Short @ 0x82244D38 | size: 0x80 */
 void AnimArchive::Short(uint16_t& value) {
     if (IsLoading()) {
-        rage::fiStreamBuf_ReadShorts(m_stream, &value, 1);
+        rage::fiStream_ReadShorts(m_stream, &value, 1);
     } else {
         const uint8_t bytes[2] = {static_cast<uint8_t>(value), static_cast<uint8_t>(value >> 8)};
-        fiStreamBuf_Write(m_stream, bytes, 2);
+        fiStream_Write(m_stream, bytes, 2);
     }
 }
 
 void AnimArchive::Int(uint32_t& value) {
     if (IsLoading()) {
-        rage::fiStreamBuf_ReadInts(m_stream, &value, 1);
+        rage::fiStream_ReadInts(m_stream, &value, 1);
     } else {
-        rage::fiStreamBuf_WriteInts(m_stream, &value, 1);
+        rage::fiStream_WriteInts(m_stream, &value, 1);
     }
 }
 
 void AnimArchive::Float(float& value) {
     if (IsLoading()) {
-        rage::fiStreamBuf_ReadInts(m_stream, &value, 1);
+        rage::fiStream_ReadInts(m_stream, &value, 1);
     } else {
-        rage::fiStreamBuf_WriteInts(m_stream, &value, 1);
+        rage::fiStream_WriteInts(m_stream, &value, 1);
     }
 }
 
@@ -71,68 +71,68 @@ void AnimArchive::Quaternion(float* value) {
     }
 }
 
-// ── AnimChannel ─────────────────────────────────────────────────────────────
+// ── crAnimChannel ─────────────────────────────────────────────────────────────
 
-/** AnimChannel::Create @ 0x82244FC8 | size: 0x2B0 */
-AnimChannel* AnimChannel::Create(uint8_t type) {
+/** crAnimChannel::Create @ 0x82244FC8 | size: 0x2B0 */
+crAnimChannel* crAnimChannel::Create(uint8_t type) {
     switch (type) {
     case kRawFloat:
-        return new AnimChannelRawFloat;
+        return new crAnimChannelRawFloat;
     case kRawVector:
-        return new AnimChannelRawVector;
+        return new crAnimChannelRawVector3;
     case kRawQuaternion:
-        return new AnimChannelRawQuaternion;
+        return new crAnimChannelRawQuaternion;
     case kStaticFloat:
-        return new AnimChannelStaticFloat;
+        return new crAnimChannelStaticFloat;
     case kCurveFloat:
-        return new AnimChannelCurveFloat;
+        return new crAnimChannelCurveFloat;
     case kQuantizeFloat:
-        return new AnimChannelQuantizeFloat;
+        return new crAnimChannelQuantizeFloat;
     case kRawInt:
-        return new AnimChannelRawInt;
+        return new crAnimChannelRawInt;
     case kRawBool:
-        return new AnimChannelRawBool;
+        return new crAnimChannelRawBool;
     case kStaticQuaternion:
-        return new AnimChannelStaticQuaternion;
+        return new crAnimChannelStaticQuaternion;
     default:
         return nullptr;
     }
 }
 
 /**
- * AnimChannel::Restore @ 0x82245278 | size: 0x250
+ * crAnimChannel::Restore @ 0x82245278 | size: 0x250
  *
  * The vtable pointer of the loaded channel means nothing yet, so the class
  * follows from m_type.
  */
-void AnimChannel::Restore(AnimChannel* channel, const rage::ResourceMap& map) {
+void crAnimChannel::Restore(crAnimChannel* channel, const rage::ResourceMap& map) {
     switch (channel->m_type) {
     case kRawFloat:
-        new (channel) AnimChannelRawFloat(map);
+        new (channel) crAnimChannelRawFloat(map);
         break;
     case kRawVector:
-        new (channel) AnimChannelRawVector(map);
+        new (channel) crAnimChannelRawVector3(map);
         break;
     case kRawQuaternion:
-        new (channel) AnimChannelRawQuaternion(map);
+        new (channel) crAnimChannelRawQuaternion(map);
         break;
     case kStaticFloat:
-        new (channel) AnimChannelStaticFloat(map);
+        new (channel) crAnimChannelStaticFloat(map);
         break;
     case kCurveFloat:
-        new (channel) AnimChannelCurveFloat(map);
+        new (channel) crAnimChannelCurveFloat(map);
         break;
     case kQuantizeFloat:
-        new (channel) AnimChannelQuantizeFloat(map);
+        new (channel) crAnimChannelQuantizeFloat(map);
         break;
     case kRawInt:
-        new (channel) AnimChannelRawInt(map);
+        new (channel) crAnimChannelRawInt(map);
         break;
     case kRawBool:
-        new (channel) AnimChannelRawBool(map);
+        new (channel) crAnimChannelRawBool(map);
         break;
     case kStaticQuaternion:
-        new (channel) AnimChannelStaticQuaternion(map);
+        new (channel) crAnimChannelStaticQuaternion(map);
         break;
     }
 }
@@ -146,20 +146,20 @@ AnimKeyTime::AnimKeyTime(float time) {
     }
 }
 
-// ── AnimChannelRawFloat ─────────────────────────────────────────────────────
+// ── crAnimChannelRawFloat ─────────────────────────────────────────────────────
 
-/** AnimChannelRawFloat::RestoreInPlace @ 0x822454C8 | size: 0x58 [vtable slot 1] */
-void AnimChannelRawFloat::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelRawFloat(map);
+/** crAnimChannelRawFloat::RestoreInPlace @ 0x822454C8 | size: 0x58 [vtable slot 1] */
+void crAnimChannelRawFloat::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelRawFloat(map);
 }
 
-/** AnimChannelRawFloat::Clone @ 0x82244088 | size: 0xF8 [vtable slot 2] */
-AnimChannel* AnimChannelRawFloat::Clone() const {
-    return new AnimChannelRawFloat(*this);
+/** crAnimChannelRawFloat::Clone @ 0x82244088 | size: 0xF8 [vtable slot 2] */
+crAnimChannel* crAnimChannelRawFloat::Clone() const {
+    return new crAnimChannelRawFloat(*this);
 }
 
-/** AnimChannelRawFloat::GetFloat @ 0x82245520 | size: 0x130 [vtable slot 5] */
-void AnimChannelRawFloat::GetFloat(float time, float* out) const {
+/** crAnimChannelRawFloat::GetFloat @ 0x82245520 | size: 0x130 [vtable slot 5] */
+void crAnimChannelRawFloat::GetFloat(float time, float* out) const {
     const AnimKeyTime key(time);
     const int count = m_values.GetCount();
     const float value = m_values[AnimKeyIndex(key.m_frame, count)];
@@ -171,8 +171,8 @@ void AnimChannelRawFloat::GetFloat(float time, float* out) const {
     }
 }
 
-/** AnimChannelRawFloat::SetFloats @ 0x82245650 | size: 0x104 [vtable slot 8] */
-bool AnimChannelRawFloat::SetFloats(const float* values, int count, int skip, float /*tolerance*/) {
+/** crAnimChannelRawFloat::SetFloats @ 0x82245650 | size: 0x104 [vtable slot 8] */
+bool crAnimChannelRawFloat::SetFloats(const float* values, int count, int skip, float /*tolerance*/) {
     m_values.Reset();
     m_values.Resize(count);
     for (int i = 0; i < count; ++i) {
@@ -181,8 +181,8 @@ bool AnimChannelRawFloat::SetFloats(const float* values, int count, int skip, fl
     return true;
 }
 
-/** AnimChannelRawFloat::Serialize @ 0x82245758 | size: 0xC8 [vtable slot 14] */
-void AnimChannelRawFloat::Serialize(AnimArchive& archive) {
+/** crAnimChannelRawFloat::Serialize @ 0x82245758 | size: 0xC8 [vtable slot 14] */
+void crAnimChannelRawFloat::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
@@ -193,20 +193,20 @@ void AnimChannelRawFloat::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelRawVector ────────────────────────────────────────────────────
+// ── crAnimChannelRawVector3 ────────────────────────────────────────────────────
 
-/** AnimChannelRawVector::RestoreInPlace @ 0x82245820 | size: 0x58 [vtable slot 1] */
-void AnimChannelRawVector::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelRawVector(map);
+/** crAnimChannelRawVector3::RestoreInPlace @ 0x82245820 | size: 0x58 [vtable slot 1] */
+void crAnimChannelRawVector3::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelRawVector3(map);
 }
 
-/** AnimChannelRawVector::Clone @ 0x822441F8 | size: 0xAC [vtable slot 2] */
-AnimChannel* AnimChannelRawVector::Clone() const {
-    return new AnimChannelRawVector(*this);
+/** crAnimChannelRawVector3::Clone @ 0x822441F8 | size: 0xAC [vtable slot 2] */
+crAnimChannel* crAnimChannelRawVector3::Clone() const {
+    return new crAnimChannelRawVector3(*this);
 }
 
-/** AnimChannelRawVector::GetVector @ 0x82245878 | size: 0x164 [vtable slot 3] */
-void AnimChannelRawVector::GetVector(float time, float* out) const {
+/** crAnimChannelRawVector3::GetVector @ 0x82245878 | size: 0x164 [vtable slot 3] */
+void crAnimChannelRawVector3::GetVector(float time, float* out) const {
     const AnimKeyTime key(time);
     const int count = m_values.GetCount();
     const float* value = m_values[AnimKeyIndex(key.m_frame, count)].m_lanes;
@@ -220,8 +220,8 @@ void AnimChannelRawVector::GetVector(float time, float* out) const {
     }
 }
 
-/** AnimChannelRawVector::SetVectors @ 0x822459E0 | size: 0x78 [vtable slot 9] */
-bool AnimChannelRawVector::SetVectors(const float* values, int count, float /*tolerance*/) {
+/** crAnimChannelRawVector3::SetVectors @ 0x822459E0 | size: 0x78 [vtable slot 9] */
+bool crAnimChannelRawVector3::SetVectors(const float* values, int count, float /*tolerance*/) {
     m_values.Reset();
     m_values.Resize(count);
     for (int i = 0; i < count; ++i) {
@@ -230,8 +230,8 @@ bool AnimChannelRawVector::SetVectors(const float* values, int count, float /*to
     return true;
 }
 
-/** AnimChannelRawVector::Serialize @ 0x82245A58 | size: 0x98 [vtable slot 14] */
-void AnimChannelRawVector::Serialize(AnimArchive& archive) {
+/** crAnimChannelRawVector3::Serialize @ 0x82245A58 | size: 0x98 [vtable slot 14] */
+void crAnimChannelRawVector3::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
@@ -242,20 +242,20 @@ void AnimChannelRawVector::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelRawQuaternion ────────────────────────────────────────────────
+// ── crAnimChannelRawQuaternion ────────────────────────────────────────────────
 
-/** AnimChannelRawQuaternion::RestoreInPlace @ 0x82245AF0 | size: 0x58 [vtable slot 1] */
-void AnimChannelRawQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelRawQuaternion(map);
+/** crAnimChannelRawQuaternion::RestoreInPlace @ 0x82245AF0 | size: 0x58 [vtable slot 1] */
+void crAnimChannelRawQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelRawQuaternion(map);
 }
 
-/** AnimChannelRawQuaternion::Clone @ 0x82244320 | size: 0x78 [vtable slot 2] */
-AnimChannel* AnimChannelRawQuaternion::Clone() const {
-    return new AnimChannelRawQuaternion(*this);
+/** crAnimChannelRawQuaternion::Clone @ 0x82244320 | size: 0x78 [vtable slot 2] */
+crAnimChannel* crAnimChannelRawQuaternion::Clone() const {
+    return new crAnimChannelRawQuaternion(*this);
 }
 
-/** AnimChannelRawQuaternion::GetQuaternion @ 0x82245B48 | size: 0x18C [vtable slot 4] */
-void AnimChannelRawQuaternion::GetQuaternion(float time, float* out) const {
+/** crAnimChannelRawQuaternion::GetQuaternion @ 0x82245B48 | size: 0x18C [vtable slot 4] */
+void crAnimChannelRawQuaternion::GetQuaternion(float time, float* out) const {
     const AnimKeyTime key(time);
     const int count = m_values.GetCount();
     const float* value = m_values[AnimKeyIndex(key.m_frame, count)].m_lanes;
@@ -271,11 +271,11 @@ void AnimChannelRawQuaternion::GetQuaternion(float time, float* out) const {
 }
 
 /**
- * AnimChannelRawQuaternion::SetQuaternions @ 0x82245CD8 | size: 0x340 [vtable slot 10]
+ * crAnimChannelRawQuaternion::SetQuaternions @ 0x82245CD8 | size: 0x340 [vtable slot 10]
  *
  * Gives each quaternion the sign that is nearer to the one before.
  */
-bool AnimChannelRawQuaternion::SetQuaternions(const float* values, int count, float /*tolerance*/) {
+bool crAnimChannelRawQuaternion::SetQuaternions(const float* values, int count, float /*tolerance*/) {
     m_values.Reset();
     m_values.Resize(count);
     for (int i = 0; i < count; ++i) {
@@ -295,8 +295,8 @@ bool AnimChannelRawQuaternion::SetQuaternions(const float* values, int count, fl
     return true;
 }
 
-/** AnimChannelRawQuaternion::Serialize @ 0x82246028 | size: 0x98 [vtable slot 14] */
-void AnimChannelRawQuaternion::Serialize(AnimArchive& archive) {
+/** crAnimChannelRawQuaternion::Serialize @ 0x82246028 | size: 0x98 [vtable slot 14] */
+void crAnimChannelRawQuaternion::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
@@ -307,25 +307,25 @@ void AnimChannelRawQuaternion::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelRawInt ───────────────────────────────────────────────────────
+// ── crAnimChannelRawInt ───────────────────────────────────────────────────────
 
-/** AnimChannelRawInt::RestoreInPlace @ 0x822460C0 | size: 0x58 [vtable slot 1] */
-void AnimChannelRawInt::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelRawInt(map);
+/** crAnimChannelRawInt::RestoreInPlace @ 0x822460C0 | size: 0x58 [vtable slot 1] */
+void crAnimChannelRawInt::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelRawInt(map);
 }
 
-/** AnimChannelRawInt::Clone @ 0x822444F8 | size: 0xAC [vtable slot 2] */
-AnimChannel* AnimChannelRawInt::Clone() const {
-    return new AnimChannelRawInt(*this);
+/** crAnimChannelRawInt::Clone @ 0x822444F8 | size: 0xAC [vtable slot 2] */
+crAnimChannel* crAnimChannelRawInt::Clone() const {
+    return new crAnimChannelRawInt(*this);
 }
 
-/** AnimChannelRawInt::GetInt @ 0x82246118 | size: 0x64 [vtable slot 6] */
-void AnimChannelRawInt::GetInt(float time, int32_t* out) const {
+/** crAnimChannelRawInt::GetInt @ 0x82246118 | size: 0x64 [vtable slot 6] */
+void crAnimChannelRawInt::GetInt(float time, int32_t* out) const {
     *out = m_values[AnimKeyIndex(static_cast<int>(time + 0.5f), m_values.GetCount())];
 }
 
-/** AnimChannelRawInt::SetInts @ 0x82246180 | size: 0x78 [vtable slot 11] */
-bool AnimChannelRawInt::SetInts(const int32_t* values, int count) {
+/** crAnimChannelRawInt::SetInts @ 0x82246180 | size: 0x78 [vtable slot 11] */
+bool crAnimChannelRawInt::SetInts(const int32_t* values, int count) {
     m_values.Reset();
     m_values.Resize(count);
     for (int i = 0; i < count; ++i) {
@@ -334,8 +334,8 @@ bool AnimChannelRawInt::SetInts(const int32_t* values, int count) {
     return true;
 }
 
-/** AnimChannelRawInt::Serialize [vtable slot 14]. The original shares 0x82245758 with AnimChannelRawFloat. */
-void AnimChannelRawInt::Serialize(AnimArchive& archive) {
+/** crAnimChannelRawInt::Serialize [vtable slot 14]. The original shares 0x82245758 with crAnimChannelRawFloat. */
+void crAnimChannelRawInt::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
@@ -346,25 +346,25 @@ void AnimChannelRawInt::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelRawBool ──────────────────────────────────────────────────────
+// ── crAnimChannelRawBool ──────────────────────────────────────────────────────
 
-/** AnimChannelRawBool::RestoreInPlace @ 0x82246208 | size: 0x58 [vtable slot 1] */
-void AnimChannelRawBool::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelRawBool(map);
+/** crAnimChannelRawBool::RestoreInPlace @ 0x82246208 | size: 0x58 [vtable slot 1] */
+void crAnimChannelRawBool::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelRawBool(map);
 }
 
-/** AnimChannelRawBool::Clone @ 0x82244620 | size: 0xF0 [vtable slot 2] */
-AnimChannel* AnimChannelRawBool::Clone() const {
-    return new AnimChannelRawBool(*this);
+/** crAnimChannelRawBool::Clone @ 0x82244620 | size: 0xF0 [vtable slot 2] */
+crAnimChannel* crAnimChannelRawBool::Clone() const {
+    return new crAnimChannelRawBool(*this);
 }
 
 /**
- * AnimChannelRawBool::GetBool @ 0x82246260 | size: 0x64 [vtable slot 7]
+ * crAnimChannelRawBool::GetBool @ 0x82246260 | size: 0x64 [vtable slot 7]
  *
  * Errors of the original: the byte is masked with the number of the bit in
  * place of 1 << bit, and the largest index lies one after the array.
  */
-void AnimChannelRawBool::GetBool(float time, bool* out) const {
+void crAnimChannelRawBool::GetBool(float time, bool* out) const {
     int frame = static_cast<int>(time + 0.5f);
     if (frame < 0) {
         frame = 0;
@@ -375,11 +375,11 @@ void AnimChannelRawBool::GetBool(float time, bool* out) const {
 }
 
 /**
- * AnimChannelRawBool::SetBools @ 0x822462C8 | size: 0x1D4 [vtable slot 12]
+ * crAnimChannelRawBool::SetBools @ 0x822462C8 | size: 0x1D4 [vtable slot 12]
  *
  * The last value fills up the last byte.
  */
-bool AnimChannelRawBool::SetBools(const bool* values, int count) {
+bool crAnimChannelRawBool::SetBools(const bool* values, int count) {
     m_values.Reset();
     const int byteCount = static_cast<int>(static_cast<unsigned int>(count) >> 3) + ((count & 7) != 0 ? 1 : 0);
     if (byteCount <= 0) {
@@ -401,8 +401,8 @@ bool AnimChannelRawBool::SetBools(const bool* values, int count) {
     return true;
 }
 
-/** AnimChannelRawBool::Serialize @ 0x822464B0 | size: 0xC4 [vtable slot 14] */
-void AnimChannelRawBool::Serialize(AnimArchive& archive) {
+/** crAnimChannelRawBool::Serialize @ 0x822464B0 | size: 0xC4 [vtable slot 14] */
+void crAnimChannelRawBool::Serialize(AnimArchive& archive) {
     uint16_t count = m_values.GetCount();
     archive.Short(count);
     if (archive.IsLoading()) {
@@ -413,20 +413,20 @@ void AnimChannelRawBool::Serialize(AnimArchive& archive) {
     }
 }
 
-// ── AnimChannelStaticFloat ──────────────────────────────────────────────────
+// ── crAnimChannelStaticFloat ──────────────────────────────────────────────────
 
-/** AnimChannelStaticFloat::RestoreInPlace @ 0x82246578 | size: 0x18 [vtable slot 1] */
-void AnimChannelStaticFloat::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelStaticFloat(map);
+/** crAnimChannelStaticFloat::RestoreInPlace @ 0x82246578 | size: 0x18 [vtable slot 1] */
+void crAnimChannelStaticFloat::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelStaticFloat(map);
 }
 
-/** AnimChannelStaticFloat::Clone @ 0x82244788 | size: 0xA8 [vtable slot 2] */
-AnimChannel* AnimChannelStaticFloat::Clone() const {
-    return new AnimChannelStaticFloat(*this);
+/** crAnimChannelStaticFloat::Clone @ 0x82244788 | size: 0xA8 [vtable slot 2] */
+crAnimChannel* crAnimChannelStaticFloat::Clone() const {
+    return new crAnimChannelStaticFloat(*this);
 }
 
-/** AnimChannelStaticFloat::SetFloats @ 0x822465A0 | size: 0x5C [vtable slot 8] */
-bool AnimChannelStaticFloat::SetFloats(const float* values, int count, int skip, float tolerance) {
+/** crAnimChannelStaticFloat::SetFloats @ 0x822465A0 | size: 0x5C [vtable slot 8] */
+bool crAnimChannelStaticFloat::SetFloats(const float* values, int count, int skip, float tolerance) {
     m_value = values[0];
     for (int i = 1; i < count; ++i) {
         const float difference = m_value - values[i * (skip + 1)];
@@ -437,30 +437,30 @@ bool AnimChannelStaticFloat::SetFloats(const float* values, int count, int skip,
     return true;
 }
 
-/** AnimChannelStaticFloat::Serialize @ 0x82246600 | size: 0x3C [vtable slot 14] */
-void AnimChannelStaticFloat::Serialize(AnimArchive& archive) {
+/** crAnimChannelStaticFloat::Serialize @ 0x82246600 | size: 0x3C [vtable slot 14] */
+void crAnimChannelStaticFloat::Serialize(AnimArchive& archive) {
     archive.Float(m_value);
 }
 
-// ── AnimChannelStaticQuaternion ─────────────────────────────────────────────
+// ── crAnimChannelStaticQuaternion ─────────────────────────────────────────────
 
-/** AnimChannelStaticQuaternion::RestoreInPlace @ 0x82246640 | size: 0x18 [vtable slot 1] */
-void AnimChannelStaticQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
-    new (this) AnimChannelStaticQuaternion(map);
+/** crAnimChannelStaticQuaternion::RestoreInPlace @ 0x82246640 | size: 0x18 [vtable slot 1] */
+void crAnimChannelStaticQuaternion::RestoreInPlace(const rage::ResourceMap& map) {
+    new (this) crAnimChannelStaticQuaternion(map);
 }
 
-/** AnimChannelStaticQuaternion::Clone @ 0x82244830 | size: 0xC8 [vtable slot 2] */
-AnimChannel* AnimChannelStaticQuaternion::Clone() const {
-    return new AnimChannelStaticQuaternion(*this);
+/** crAnimChannelStaticQuaternion::Clone @ 0x82244830 | size: 0xC8 [vtable slot 2] */
+crAnimChannel* crAnimChannelStaticQuaternion::Clone() const {
+    return new crAnimChannelStaticQuaternion(*this);
 }
 
-/** AnimChannelStaticQuaternion::GetQuaternion @ 0x82246658 | size: 0x18 [vtable slot 4] */
-void AnimChannelStaticQuaternion::GetQuaternion(float /*time*/, float* out) const {
+/** crAnimChannelStaticQuaternion::GetQuaternion @ 0x82246658 | size: 0x18 [vtable slot 4] */
+void crAnimChannelStaticQuaternion::GetQuaternion(float /*time*/, float* out) const {
     std::memcpy(out, m_value.m_lanes, sizeof(m_value));
 }
 
-/** AnimChannelStaticQuaternion::SetQuaternions @ 0x82246670 | size: 0xB0 [vtable slot 10] */
-bool AnimChannelStaticQuaternion::SetQuaternions(const float* values, int count, float tolerance) {
+/** crAnimChannelStaticQuaternion::SetQuaternions @ 0x82246670 | size: 0xB0 [vtable slot 10] */
+bool crAnimChannelStaticQuaternion::SetQuaternions(const float* values, int count, float tolerance) {
     std::memcpy(m_value.m_lanes, values, sizeof(m_value));
     for (int i = 1; i < count; ++i) {
         float squares[4];
@@ -476,7 +476,7 @@ bool AnimChannelStaticQuaternion::SetQuaternions(const float* values, int count,
     return true;
 }
 
-/** AnimChannelStaticQuaternion::Serialize @ 0x82246720 | size: 0x10 [vtable slot 14] */
-void AnimChannelStaticQuaternion::Serialize(AnimArchive& archive) {
+/** crAnimChannelStaticQuaternion::Serialize @ 0x82246720 | size: 0x10 [vtable slot 14] */
+void crAnimChannelStaticQuaternion::Serialize(AnimArchive& archive) {
     archive.Quaternion(m_value.m_lanes);
 }

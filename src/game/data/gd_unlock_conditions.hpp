@@ -62,7 +62,7 @@ enum : uint32_t {
  * the rules call slot 23 without checking the type.
  */
 struct gdUnlockCondition : public xmlDataNode {
-    void RegisterFields() override {}               // [21] empty when there are no attributes
+    void AddValues() override {}               // [21] empty when there are no attributes
     virtual bool IsFulfilled(int event, int player) = 0;    // [23]
 };
 
@@ -89,7 +89,7 @@ struct gdUnlockConditionSettingsData : public gdUnlockCondition {
     int32_t m_gamesPerMatch = -1;           // +0x20  "Games_Per_Match"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82219630
-    void RegisterFields() override;                 // [21] @ 0x82219728
+    void AddValues() override;                 // [21] @ 0x82219728
     const char* GetTypeName() const override;       // [22] @ 0x822138E0
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219678
 };
@@ -100,7 +100,7 @@ struct gdUnlockConditionCPUMatchWinsData : public gdUnlockCondition {
 
     void PostLoadProperties() override;             // [2]  @ 0x822198E0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x822197F0
-    void RegisterFields() override;                 // [21] @ 0x8221ABB8
+    void AddValues() override;                 // [21] @ 0x8221ABB8
     const char* GetTypeName() const override;       // [22] @ 0x82213988
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219838
 };
@@ -111,7 +111,7 @@ struct gdUnlockConditionCharMatchCountData : public gdUnlockCondition {
 
     void PostLoadProperties() override;             // [2]  @ 0x82219A48
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82219928
-    void RegisterFields() override;                 // [21] @ 0x8221ABB8, shared code
+    void AddValues() override;                 // [21] @ 0x8221ABB8, shared code
     const char* GetTypeName() const override;       // [22] @ 0x82213A20
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219970
 };
@@ -122,7 +122,7 @@ struct gdUnlockConditionMatchTimeData : public gdUnlockCondition {
     int32_t m_under = -1;                   // +0x14  "Under"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82219A90
-    void RegisterFields() override;                 // [21] @ 0x82219B70
+    void AddValues() override;                 // [21] @ 0x82219B70
     const char* GetTypeName() const override;       // [22] @ 0x82213AB8
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219AD8
 };
@@ -133,7 +133,7 @@ struct gdUnlockConditionTourneyTimeData : public gdUnlockCondition {
     int32_t m_under = -1;                   // +0x14  "Under"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82219BE0
-    void RegisterFields() override;                 // [21] @ 0x82219B70, shared code
+    void AddValues() override;                 // [21] @ 0x82219B70, shared code
     const char* GetTypeName() const override;       // [22] @ 0x82213B50
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219C28
 };
@@ -166,7 +166,7 @@ struct gdUnlockConditionFinalHitData : public gdUnlockCondition {
 
     void PostLoadProperties() override;             // [2]  @ 0x82219F88
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82219CF0
-    void RegisterFields() override;                 // [21] @ 0x82219EB8
+    void AddValues() override;                 // [21] @ 0x82219EB8
     const char* GetTypeName() const override;       // [22] @ 0x82213BE8
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x82219D38
 
@@ -194,7 +194,7 @@ struct gdUnlockConditionSkunk : public gdUnlockCondition {
     int32_t m_times = 0;                    // +0x10  "Times"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A268
-    void RegisterFields() override;                 // [21] @ 0x8221B188
+    void AddValues() override;                 // [21] @ 0x8221B188
     const char* GetTypeName() const override;       // [22] @ 0x82213DB8
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A2B0
 };
@@ -205,7 +205,7 @@ struct gdUnlockConditionGameDeficit : public gdUnlockCondition {
 
     void PostLoadProperties() override;             // [2]  @ 0x8221A3E8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A318
-    void RegisterFields() override;                 // [21] @ 0x8221A3C8
+    void AddValues() override;                 // [21] @ 0x8221A3C8
     const char* GetTypeName() const override;       // [22] @ 0x82213E48
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A360
 };
@@ -216,7 +216,7 @@ struct gdUnlockConditionPointDeficit : public gdUnlockCondition {
 
     void PostLoadProperties() override;             // [2]  @ 0x8221A508
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A438
-    void RegisterFields() override;                 // [21] @ 0x8221A4E8
+    void AddValues() override;                 // [21] @ 0x8221A4E8
     const char* GetTypeName() const override;       // [22] @ 0x82213EE0
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A480
 };
@@ -228,7 +228,7 @@ struct gdUnlockConditionLevel : public gdUnlockCondition {
     ~gdUnlockConditionLevel() override;             // [0]  @ 0x821D05D8, shared code
     void PostLoadProperties() override;             // [2]  @ 0x8221A650
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A558
-    void RegisterFields() override;                 // [21] @ 0x821DCE60, shared code
+    void AddValues() override;                 // [21] @ 0x821DCE60, shared code
     const char* GetTypeName() const override;       // [22] @ 0x82213F78
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A5A0
 };
@@ -240,7 +240,7 @@ struct gdUnlockConditionChar : public gdUnlockCondition {
     ~gdUnlockConditionChar() override;              // [0]  @ 0x821D05D8, shared code
     void PostLoadProperties() override;             // [2]  @ 0x8221A760
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A698
-    void RegisterFields() override;                 // [21] @ 0x821DCE60, shared code
+    void AddValues() override;                 // [21] @ 0x821DCE60, shared code
     const char* GetTypeName() const override;       // [22] @ 0x82214008
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A6E0
 };
@@ -253,7 +253,7 @@ struct gdUnlockConditionVersus : public gdUnlockCondition {
     ~gdUnlockConditionVersus() override;            // [0]  @ 0x8240E948, shared code
     void PostLoadProperties() override;             // [2]  @ 0x8221A950
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A7D0
-    void RegisterFields() override;                 // [21] @ 0x8221A8E8
+    void AddValues() override;                 // [21] @ 0x8221A8E8
     const char* GetTypeName() const override;       // [22] @ 0x82214098
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A818
 };
@@ -264,7 +264,7 @@ struct gdUnlockConditionAce : public gdUnlockCondition {
     int32_t m_minDifficulty;                // +0x14  "AtLeastDiff", not initialised in the original
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A9B0
-    void RegisterFields() override;                 // [21] @ 0x8221AA78
+    void AddValues() override;                 // [21] @ 0x8221AA78
     const char* GetTypeName() const override;       // [22] @ 0x82214130
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221A9F8
 };
@@ -274,7 +274,7 @@ struct gdUnlockConditionRallyCount : public gdUnlockCondition {
     int32_t m_count = 1;                    // +0x10  "Count"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221AAE0
-    void RegisterFields() override;                 // [21] @ 0x8221ABB8, shared code
+    void AddValues() override;                 // [21] @ 0x8221ABB8, shared code
     const char* GetTypeName() const override;       // [22] @ 0x822141C8
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221AB28
 };
@@ -284,7 +284,7 @@ struct gdUnlockConditionBeatTraining : public gdUnlockCondition {
     int32_t m_minStars = 0;                 // +0x10  "MinStars"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221ABD8
-    void RegisterFields() override;                 // [21] @ 0x8221ACD0
+    void AddValues() override;                 // [21] @ 0x8221ACD0
     const char* GetTypeName() const override;       // [22] @ 0x82214260
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221AC20
 };
@@ -294,7 +294,7 @@ struct gdUnlockConditionBeatAllTourneys : public gdUnlockCondition {
     int32_t m_minDifficulty = 0;            // +0x10  "MinDifficulty"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221ACF0
-    void RegisterFields() override;                 // [21] @ 0x8221AE00
+    void AddValues() override;                 // [21] @ 0x8221AE00
     const char* GetTypeName() const override;       // [22] @ 0x822142F0
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221AD38
 };
@@ -305,7 +305,7 @@ struct gdUnlockConditionPlayTime : public gdUnlockCondition {
     float m_atLeast = 0.0f;                 // +0x14  "AtLeast"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221AE20
-    void RegisterFields() override;                 // [21] @ 0x8221AF58
+    void AddValues() override;                 // [21] @ 0x8221AF58
     const char* GetTypeName() const override;       // [22] @ 0x82214380
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221AE68
 };
@@ -315,7 +315,7 @@ struct gdUnlockConditionUnlockedGroup : public gdUnlockCondition {
     int32_t m_group = 0;                    // +0x10  "Group"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221AFC0
-    void RegisterFields() override;                 // [21] @ 0x8221B080
+    void AddValues() override;                 // [21] @ 0x8221B080
     const char* GetTypeName() const override;       // [22] @ 0x82214420
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221B008
 };
@@ -325,7 +325,7 @@ struct gdUnlockConditionRankedSkunks : public gdUnlockCondition {
     int32_t m_times = 0;                    // +0x10  "Times"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221B0A0
-    void RegisterFields() override;                 // [21] @ 0x8221B188, shared code
+    void AddValues() override;                 // [21] @ 0x8221B188, shared code
     const char* GetTypeName() const override;       // [22] @ 0x822144B0
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221B0E8
 };
@@ -335,7 +335,7 @@ struct gdUnlockConditionRankedTourneyWins : public gdUnlockCondition {
     int32_t m_atLeast = 0;                  // +0x10  "AtLeast"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221B1A8
-    void RegisterFields() override;                 // [21] @ 0x8221B4C0, shared code
+    void AddValues() override;                 // [21] @ 0x8221B4C0, shared code
     const char* GetTypeName() const override;       // [22] @ 0x82214540
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221B1F0
 };
@@ -345,7 +345,7 @@ struct gdUnlockConditionRankedWinStreak : public gdUnlockCondition {
     int32_t m_atLeast = 0;                  // +0x10  "AtLeast"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221B290
-    void RegisterFields() override;                 // [21] @ 0x8221B4C0, shared code
+    void AddValues() override;                 // [21] @ 0x8221B4C0, shared code
     const char* GetTypeName() const override;       // [22] @ 0x82214620
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221B2D8
 };
@@ -357,7 +357,7 @@ struct gdUnlockConditionOnlineMatches : public gdUnlockCondition {
     uint32_t m_losses = 0;                  // +0x18  "Losses"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221B4E0
-    void RegisterFields() override;                 // [21] @ 0x8221B610
+    void AddValues() override;                 // [21] @ 0x8221B610
     const char* GetTypeName() const override;       // [22] @ 0x822146B0
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221B528
 };
@@ -374,7 +374,7 @@ struct gdUnlockConditionHighestSkill : public gdUnlockCondition {
     int32_t m_atLeast = 0;                  // +0x10  "AtLeast"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221B410
-    void RegisterFields() override;                 // [21] @ 0x8221B4C0, shared code
+    void AddValues() override;                 // [21] @ 0x8221B4C0, shared code
     const char* GetTypeName() const override;       // [22] @ 0x822147D8
     bool IsFulfilled(int event, int player) override;   // [23] @ 0x8221B458
 };

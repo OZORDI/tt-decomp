@@ -19,7 +19,10 @@ class pongDrawable;
 struct grcIndexBuffer;
 struct grcVertexBuffer;
 struct grmGeometry;
+namespace rage {
 class grmModel;
+}
+using rage::grmModel;
 struct mshMesh;
 namespace rage {
 struct phBoundGeometry;

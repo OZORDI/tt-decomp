@@ -167,8 +167,8 @@ bool gdCSCharCamShotName::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSCharCamShotName::RegisterFields @ 0x8240C510 | size: 0xAC */
-void gdCSCharCamShotName::RegisterFields() {
+/** gdCSCharCamShotName::AddValues @ 0x8240C510 | size: 0xAC */
+void gdCSCharCamShotName::AddValues() {
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotNamePosZ", &m_shotNamePosZ, &g_stringFieldType, 0);
@@ -236,8 +236,8 @@ bool gdCSCamAnimShotName::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCSCamAnimShotName::RegisterFields @ 0x8240DD18 | size: 0xA4 */
-void gdCSCamAnimShotName::RegisterFields() {
+/** gdCSCamAnimShotName::AddValues @ 0x8240DD18 | size: 0xA4 */
+void gdCSCamAnimShotName::AddValues() {
     RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "ShotName", &m_shotName, &g_stringFieldType, 0);
@@ -355,8 +355,8 @@ bool gdCSCharAnimData::IsType(uint32_t typeId) const {
 }
 
 
-/** gdCSCharAnimData::RegisterFields @ 0x8240CBD0 | size: 0x130 */
-void gdCSCharAnimData::RegisterFields() {
+/** gdCSCharAnimData::AddValues @ 0x8240CBD0 | size: 0x130 */
+void gdCSCharAnimData::AddValues() {
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Enable", &m_enable, &g_boolFieldType, 0);
     RegisterSerializedField(this, "Position", m_position, &g_vectorFieldType, 0);

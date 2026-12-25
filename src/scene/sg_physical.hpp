@@ -23,7 +23,7 @@ public:
 
     const char* GetName() const override;                   // [19] @ 0x823D9090
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x823D9048
-    void RegisterFields() override;                         // [21] @ 0x823D94C0
+    void AddValues() override;                         // [21] @ 0x823D94C0
     const char* GetTypeName() const override;               // [22] @ 0x823D9090
     void Initialize() override;                             // [23] @ 0x823D9160
     void Reset() override;                                  // [25] @ 0x823D91C8

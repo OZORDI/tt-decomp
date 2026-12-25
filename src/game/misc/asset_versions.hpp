@@ -44,7 +44,7 @@ struct assetVersions : xmlDataNode {
 
     ~assetVersions() override;  // [0]  @ 0x82227FE8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x82228048
-    void RegisterFields() override;  // [21] @ 0x82227D30
+    void AddValues() override;  // [21] @ 0x82227D30
     const char* GetTypeName() const override;  // [22] @ 0x82228090
 };
 
@@ -86,7 +86,7 @@ struct assetVersionsChar : xmlDataNode {
 
     ~assetVersionsChar() override;  // [0]  @ 0x82228198
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x822281F8
-    void RegisterFields() override;  // [21] @ 0x82228178
+    void AddValues() override;  // [21] @ 0x82228178
     const char* GetTypeName() const override;  // [22] @ 0x82228240
 };
 
@@ -100,7 +100,7 @@ struct assetVersionsCharSpecific : xmlDataNode {
 
     ~assetVersionsCharSpecific() override;  // [0]  @ 0x82228360
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x822283C8
-    void RegisterFields() override;  // [21] @ 0x822282D0
+    void AddValues() override;  // [21] @ 0x822282D0
     const char* GetTypeName() const override;  // [22] @ 0x82228410
 };
 

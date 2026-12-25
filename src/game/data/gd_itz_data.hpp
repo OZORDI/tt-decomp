@@ -20,7 +20,7 @@ struct gdITZData : public xmlDataNode {
     ~gdITZData() override {}                        // [0]  @ 0x822131A8 (deleting)
     void PostLoadProperties() override;             // [2]  @ 0x822133C8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82213208
-    void RegisterFields() override;                 // [21] @ 0x82213308
+    void AddValues() override;                 // [21] @ 0x82213308
     const char* GetTypeName() const override { return "gdITZData"; }    // [22] @ 0x82213250
 };
 

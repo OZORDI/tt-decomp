@@ -27,7 +27,7 @@ extern uint8_t g_isNextCameraRequested;           // @ 0x826064CE
 
 namespace {
 
-/** Buttons of ControllerRecord::m_pButtons. */
+/** Buttons of gdInputData::m_pButtons. */
 enum Button : int {
     BUTTON_PAUSE = 0,
     BUTTON_ACCEPT = 2,

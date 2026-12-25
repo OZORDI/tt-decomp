@@ -33,7 +33,7 @@ float RandomPart() {
 }
 
 /** The word in front of a value, or a brace. */
-void SkipWord(rage::fiAsciiTokenizer& tokenizer) {
+void SkipWord(rage::fiBaseTokenizer& tokenizer) {
     char word[64];
     word[0] = '\0';
     tokenizer.GetToken(word, sizeof(word));
@@ -48,7 +48,7 @@ fxAmbAnimData::fxAmbAnimData(const rage::ResourceMap& map) :
     m_position(m_position), m_end(m_end), m_moveTime(m_moveTime), m_levelPiece(m_levelPiece) {}
 
 /** fxAmbAnimData::Load @ 0x8237F0E0 | size: 0x1CC (was fxAmbAnimData_rtti_AA74_1) */
-void fxAmbAnimData::Load(rage::fiAsciiTokenizer& tokenizer) {
+void fxAmbAnimData::Load(rage::fiBaseTokenizer& tokenizer) {
     fxLvlAnimData::Load(tokenizer);
     SkipWord(tokenizer);
     tokenizer.GetVector3NoStage(&m_rotation.x);
@@ -70,8 +70,8 @@ void fxAmbAnimData::Load(rage::fiAsciiTokenizer& tokenizer) {
 // ── fxAmbAnim ────────────────────────────────────────────────────────────────────────────────────
 
 /** fxAmbAnim::fxAmbAnim @ 0x8237F5D8 | size: 0x110 (was crAnimFrame_ctor_F5D8) */
-fxAmbAnim::fxAmbAnim(AnimClip* pClip) : m_pClip(pClip) {
-    m_pFrame = new AnimFrame;
+fxAmbAnim::fxAmbAnim(crAnimation* pClip) : m_pClip(pClip) {
+    m_pFrame = new crAnimFrame;
     AnimFrame_InitFromClip(m_pFrame, m_pClip);
 }
 
@@ -102,7 +102,7 @@ fxAmbAnimSet::fxAmbAnimSet(const rage::ResourceMap& map) :
 }
 
 /** fxAmbAnimSet::Load @ 0x8237F938 | size: 0x174 (was fxAmbAnimSet_F938_h) */
-void fxAmbAnimSet::Load(rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClips) {
+void fxAmbAnimSet::Load(rage::fiBaseTokenizer& tokenizer, ClipMap* const& pClips) {
     m_maxLoopCount = tokenizer.MatchIntField("NumLoops:");
     char label[32];
     int number = 1;
@@ -122,14 +122,14 @@ void fxAmbAnimSet::Load(rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClip
 }
 
 /** fxAmbAnimSet::AddAnimation @ 0x8237FF90 | size: 0x2D8 (inserting into the map: 0x82380610, its table: 0x82380710) */
-void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiAsciiTokenizer& tokenizer, ClipMap* const& pClips) {
-    AnimClip* pClip;
-    AnimClip* const* const ppLoaded = pClips->Find(pName);
+void fxAmbAnimSet::AddAnimation(const char* pName, rage::fiBaseTokenizer& tokenizer, ClipMap* const& pClips) {
+    crAnimation* pClip;
+    crAnimation* const* const ppLoaded = pClips->Find(pName);
     if (ppLoaded != nullptr) {
         pClip = *ppLoaded;
     } else {
         fiAssetManager_PushFolder(&g_assetManager, "anim/");
-        pClip = static_cast<AnimClip*>(crAnimation_Construct(pName, 0, 0));
+        pClip = static_cast<crAnimation*>(crAnimation_Construct(pName, 0, 0));
         --g_assetManager.m_folderDepth;
 
         ConstString* pKey;

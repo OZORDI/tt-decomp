@@ -33,7 +33,7 @@ struct gdCrAttachmentData : xmlDataNode {
     gdCrAttachmentData();
     ~gdCrAttachmentData() override;               // [0]  @ 0x821D0168
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D06F8
-    void RegisterFields() override;               // [21] @ 0x821D0740
+    void AddValues() override;               // [21] @ 0x821D0740
     const char* GetTypeName() const override;     // [22] @ 0x821D0638
 
     void PostLoadCreature(const AnimSkeleton* skeleton);                               // @ 0x821D0810
@@ -108,7 +108,7 @@ struct gdCrData : xmlDataNode {
     ~gdCrData() override;                         // [0]  @ 0x821D03C0, body 0x821D0410
     void PostLoadChildren() override;             // [3]  @ 0x821D1398
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D0B58
-    void RegisterFields() override;               // [21] @ 0x821D1038
+    void AddValues() override;               // [21] @ 0x821D1038
     const char* GetTypeName() const override;     // [22] @ 0x821D0AE0
 
     void LoadBlendTargets();                      // @ 0x821D0BA0

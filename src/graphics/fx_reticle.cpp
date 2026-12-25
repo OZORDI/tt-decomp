@@ -24,7 +24,7 @@ extern void* g_pHudOverlay;                                         // @ 0x825EB
 
 extern "C" void  rage_free(void* memory);                           // @ 0x820C00C0
 extern "C" char* rage_strDuplicate(const char* text);               // @ 0x820C29E0
-extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);          // @ 0x822E3B38
+extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
 extern "C" int   Message_GetPlayerID(void* message, uint32_t reportError);                       // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
 extern bool fiAsciiTokenizer_CheckToken(void* tokenizer, const char* name, bool consume);        // @ 0x822E5908
 
@@ -117,7 +117,7 @@ fxReticleTexture::~fxReticleTexture() {
 }
 
 /** fxReticleTexture::Load @ 0x82385218 | size: 0x124 (was atSingleton_5218) */
-void fxReticleTexture::Load(rage::fiAsciiTokenizer* tokenizer) {
+void fxReticleTexture::Load(rage::fiBaseTokenizer* tokenizer) {
     if (fiAsciiTokenizer_CheckToken(tokenizer, "TextureName", true)) {
         char name[0x40];
         tokenizer->GetToken(name, sizeof(name));
@@ -150,7 +150,7 @@ fxReticleGrid::~fxReticleGrid() {
 }
 
 /** fxReticleGrid::Load @ 0x823853E0 | size: 0x2F8 (was atSingleton_53E0_w) */
-void fxReticleGrid::Load(const char* name, rage::fiAsciiTokenizer* tokenizer) {
+void fxReticleGrid::Load(const char* name, rage::fiBaseTokenizer* tokenizer) {
     char key[0x40];
     const auto readColor = [&](const char* format, const auto& getColor) {
         std::snprintf(key, sizeof(key), format, name);
@@ -206,28 +206,28 @@ void fxReticle::LoadTextures() {
 /** fxReticle::LoadTuning @ 0x82384780 | size: 0x1B0 (was fxReticle_vfn_2) */
 void fxReticle::LoadTuning() {
     const auto open = [](const char* name) {
-        return static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, name, "fx", 0, 1));
+        return static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, name, "fx", 0, 1));
     };
 
     fiAssetManager_PushFolder(&g_assetManager, "$/fx");
-    if (fiStreamBuf* const stream = open("ideal_reticle")) {
+    if (fiStream* const stream = open("ideal_reticle")) {
         rage::fiAsciiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "ideal_reticle", stream);
         m_ideal.Load(&tokenizer);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
-    if (fiStreamBuf* const stream = open("actual_reticle")) {
+    if (fiStream* const stream = open("actual_reticle")) {
         rage::fiAsciiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "actual_reticle", stream);
         m_actual.Load(&tokenizer);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
-    if (fiStreamBuf* const stream = open("reticle")) {
+    if (fiStream* const stream = open("reticle")) {
         rage::fiAsciiTokenizer tokenizer;
         rage::audOpenTokenizer(&tokenizer, "reticle", stream);
         m_target.Load("Target", &tokenizer);
         m_base.Load("Base", &tokenizer);
-        fiStreamBuf_Close(stream);
+        fiStream_Close(stream);
     }
     --g_assetManager.m_folderDepth;
 }

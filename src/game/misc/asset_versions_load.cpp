@@ -72,7 +72,7 @@ void UseAssetVersions(const assetVersions& versions) {
                   "       shell hud: %d\n"
                   "  controller hud: %d\n",
                   "     unlocks hud: %d\n",
-                  versions.m_level, versions.m_levelAmbient, versions.m_charAmbient, versions.m_frontEnd,
+                  versions.m_level, versions.m_lvlAmbient, versions.m_charAmbient, versions.m_frontEnd,
                   versions.m_pauseMenu, versions.m_dialogMenu, versions.m_hud, versions.m_loadingScreen,
                   versions.m_creditsScreen, versions.m_leaderboard, versions.m_bootScreen, versions.m_legalScreen,
                   versions.m_propPaddle, versions.m_crowdAmbient, versions.m_instCrowdAmbient, versions.m_charViewMenu,

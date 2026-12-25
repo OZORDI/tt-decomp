@@ -26,7 +26,7 @@ struct gdNetData : public gdAssetData {
 
     gdNetData();                                    //      @ 0x821EFEC8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EFFC8
-    void RegisterFields() override;                 // [21] @ 0x821F0098
+    void AddValues() override;                 // [21] @ 0x821F0098
     const char* GetTypeName() const override;       // [22] @ 0x821F0020
 };
 
@@ -58,7 +58,7 @@ struct gdPropData : public gdAssetData {
     int32_t m_propType = PROP_NONE;                 // +0x1C  "PropType"
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82211380
-    void RegisterFields() override;                 // [21] @ 0x82211478
+    void AddValues() override;                 // [21] @ 0x82211478
     const char* GetTypeName() const override;       // [22] @ 0x822113D8
 };
 

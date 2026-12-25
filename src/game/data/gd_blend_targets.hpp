@@ -44,7 +44,7 @@ struct gdBTgtBoneName : xmlDataNode {
     ~gdBTgtBoneName() override;                   // [0]  @ 0x821D05D8, shared
     void PostLoadProperties() override;           // [2]  @ 0x821D4DF8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D4B60
-    void RegisterFields() override;               // [21] @ 0x821D4C98
+    void AddValues() override;               // [21] @ 0x821D4C98
     const char* GetTypeName() const override;     // [22] @ 0x821D4BA8
 };
 
@@ -65,7 +65,7 @@ struct gdBlendTargetName : xmlDataNode {
     ~gdBlendTargetName() override;                // [0]  @ 0x821D05D8, shared
     void PostLoadChildren() override;             // [3]  @ 0x821D48E8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D4760
-    void RegisterFields() override;               // [21] @ 0x821D4860
+    void AddValues() override;               // [21] @ 0x821D4860
     const char* GetTypeName() const override;     // [22] @ 0x821D47A8
 
     /** Finds the shape and the bones by their names. @ 0x821D4988 */
@@ -80,6 +80,6 @@ struct gdBlendTargets : xmlDataNode {
 
     void PostLoadChildren() override;             // [3]  @ 0x821D46D0
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x821D45F8
-    void RegisterFields() override {}             // [21]
+    void AddValues() override {}             // [21]
     const char* GetTypeName() const override;     // [22] @ 0x821D4640
 };

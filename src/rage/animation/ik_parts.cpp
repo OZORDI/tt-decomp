@@ -17,7 +17,7 @@ namespace rage {
 
 /** crIKBoneList::Allocate @ 0x821379C8 | size: 0x94. The constructor of the pointers sets them to null. */
 void crIKBoneList::Allocate(uint16_t capacity) {
-    m_bones = capacity != 0 ? new ResourcePointer<AnimBone>[capacity] : nullptr;
+    m_bones = capacity != 0 ? new ResourcePointer<crBoneData>[capacity] : nullptr;
     m_capacity = capacity;
 }
 
@@ -40,7 +40,7 @@ crIKSpine::~crIKSpine() {
 }
 
 /** crIKSpine::Init @ 0x821366D0 | size: 0x1A8 */
-bool crIKSpine::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
+bool crIKSpine::Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
     m_rootBone = finder->FindBone(skeleton, 0, 0, 0);
     if (m_rootBone == nullptr) {
         rage_DebugLog("crIKSpine::Init - failed to find root bone");
@@ -75,7 +75,7 @@ int crIKSpine::GetBoneCount() const {
 }
 
 /** crIKSpine::GetBone @ 0x82136878 | size: 0x50 */
-AnimBone* crIKSpine::GetBone(int index) const {
+crBoneData* crIKSpine::GetBone(int index) const {
     if (index == 0) {
         return m_rootBone;
     }
@@ -86,7 +86,7 @@ AnimBone* crIKSpine::GetBone(int index) const {
 }
 
 /** crIKSpine::GetEndBone @ 0x821359F0 | size: 0x34 — the last bone of the spine */
-AnimBone* crIKSpine::GetEndBone() const {
+crBoneData* crIKSpine::GetEndBone() const {
     const int last = m_spineBones.m_count - 1;
     return last < m_spineBones.m_count ? m_spineBones.m_bones[last] : nullptr;
 }
@@ -101,7 +101,7 @@ crIKHead::~crIKHead() {
 }
 
 /** crIKHead::Init @ 0x82136930 | size: 0x1A8 */
-bool crIKHead::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
+bool crIKHead::Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
     m_spineBone = finder->FindBone(skeleton, 0, 0, 0);
     if (m_spineBone == nullptr) {
         rage_DebugLog("crIKHead::Init - failed to find spine bone");
@@ -131,7 +131,7 @@ bool crIKHead::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder
 }
 
 /** crIKHead::GetBone @ 0x82136AD8 | size: 0x48 */
-AnimBone* crIKHead::GetBone(int index) const {
+crBoneData* crIKHead::GetBone(int index) const {
     if (index == 0) {
         return m_spineBone;
     }
@@ -151,7 +151,7 @@ AnimBone* crIKHead::GetBone(int index) const {
  * bend axis the first other one with limits. If one is not found, the value of
  * the constructor stays.
  */
-bool crIKLimb::Init(const AnimSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
+bool crIKLimb::Init(const crSkeletonData* skeleton, crIKBodyBoneFinder* finder) {
     // The messages print whether it is an arm, and the side.
     m_bones[kSpineBone] = finder->FindBone(skeleton, kSpineBone, 0, m_side);
     if (m_bones[kSpineBone] == nullptr) {
@@ -199,7 +199,7 @@ void crIKLimb::FindRollAxis() {
 
     const float along[3] = {direction.x, direction.y, direction.z};
     for (int axis = 0; axis < 3; axis++) {
-        if ((axes & (AnimBone::kTurnsAboutX << axis)) == 0) {
+        if ((axes & (crBoneData::kTurnsAboutX << axis)) == 0) {
             continue;
         }
         for (float sign = 1.0f; sign >= -1.0f; sign -= 2.0f) {
@@ -215,12 +215,12 @@ void crIKLimb::FindRollAxis() {
 
 /** Part of Init, inline in the original. */
 void crIKLimb::FindBendAxis() {
-    const AnimBone* lower = m_bones[kLower];
+    const crBoneData* lower = m_bones[kLower];
     const float* const roll = &m_rollAxis.x;
     float* const bend = &m_bendAxis.x;
 
     for (int axis = 0; axis < 3; axis++) {
-        if (roll[axis] == 0.0f && (lower->m_flags & (AnimBone::kTurnsAboutX << axis)) != 0 &&
+        if (roll[axis] == 0.0f && (lower->m_flags & (crBoneData::kTurnsAboutX << axis)) != 0 &&
             (lower->m_lowEulers[axis] < 0.0f || lower->m_highEulers[axis] > 0.0f)) {
             bend[0] = bend[1] = bend[2] = 0.0f;
             bend[axis] = lower->m_highEulers[axis] > 0.0f ? -1.0f : 1.0f;
@@ -231,7 +231,7 @@ void crIKLimb::FindBendAxis() {
 }
 
 /** crIKLimb::GetBone @ 0x82137178 | size: 0x88 */
-AnimBone* crIKLimb::GetBone(int index) const {
+crBoneData* crIKLimb::GetBone(int index) const {
     return static_cast<uint32_t>(index) < kBoneCount ? m_bones[index] : nullptr;
 }
 
@@ -242,7 +242,7 @@ AnimBone* crIKLimb::GetBone(int index) const {
  *
  * A wrong number of finders is only reported: the result is true all the same.
  */
-bool crIKBodyBase::Init(const AnimSkeletonData* skeleton, const crIKFinderList& finders) {
+bool crIKBodyBase::Init(const crSkeletonData* skeleton, const crIKFinderList& finders) {
     m_skeleton = skeleton;
     const int partCount = GetPartCount();
     if (finders.m_count != partCount) {
@@ -292,7 +292,7 @@ crIKPart* crIKBodyHumanoid::GetPart(int index) {
  * Finds the bones by the names that this game gives them. The finders are only
  * needed meanwhile and come from the base heap.
  */
-bool crIKBodyHumanoid::InitByName(const AnimSkeletonData* skeleton) {
+bool crIKBodyHumanoid::InitByName(const crSkeletonData* skeleton) {
     static const char* const kSpineNames[] = {"#0", "spine", "pelvis"};     // @ 0x825C9344
     static const char* const kHeadNames[] = {"spine+", "neck", "head"};     // @ 0x825C9350
     static const char* const kArmNames[] = {"spine+", "clavicle", "arm", "armroll",

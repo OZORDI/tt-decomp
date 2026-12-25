@@ -44,7 +44,7 @@ struct fiAssetManager {
 
 extern fiAssetManager g_assetManager;                   // @ 0x825D0080
 extern void*    g_pPlayerMgr;                           // @ 0x82606430
-extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchScore
+extern void*    g_pMatchData;                           // @ 0x825EAB2C  MatchData
 ControllerSequenceSet* g_pZoneSequences = nullptr;      // @ 0x8271A390
 extern uint8_t g_cheatStates[];                          // @ 0x825C5EC8  options
 extern uint32_t g_frameNumber;                          // @ 0x825CAEE0  frame number
@@ -166,8 +166,8 @@ bool plrPlayerMgr::IsType(uint32_t typeId) const {
     return typeId == kTypeId || typeId == TYPE_SG_NODE;
 }
 
-/** plrPlayerMgr::RegisterFields @ 0x82189AD8 | size: 0x70 */
-void plrPlayerMgr::RegisterFields() {
+/** plrPlayerMgr::AddValues @ 0x82189AD8 | size: 0x70 */
+void plrPlayerMgr::AddValues() {
     RegisterSerializedField(this, "PlayerBufferSize", &m_bufferSizes[0], &g_floatFieldType, 0);
     RegisterSerializedField(this, "PlayerBufferSizeFE", &m_bufferSizes[1], &g_floatFieldType, 0);
 }
@@ -228,7 +228,7 @@ void plrPlayerMgr::Initialize() {
 
     constexpr int kControllerCount = 4;
     for (int i = 0; i < kControllerCount; ++i) {
-        ControllerRecord* const record = PlayerRecord(i);
+        gdInputData* const record = PlayerRecord(i);
         record->ApplyLayout(0, 0);
         ControllerSequences* const sequences = new ControllerSequences;
         sequences->m_onEntered = {this, reinterpret_cast<void*>(&plrPlayerMgr::OnSequenceEntered),
@@ -431,7 +431,7 @@ void plrPlayerMgr::Process(const pongMessage* message) {
         }
         break;
     case msgNet::kSetSpectatorPlayerSides: {
-        const MatchScore* const score = static_cast<const MatchScore*>(g_pMatchData);
+        const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
         const bool isEvenGame = (score->m_games[0] + score->m_games[1]) % 2 == 0;
         pongPlayer* const first  = m_pPlayers[m_slotPlayers[0]];
         pongPlayer* const second = m_pPlayers[m_slotPlayers[1]];
@@ -508,7 +508,7 @@ void plrPlayerMgr::StartReplay() {
         return;
     }
     const auto getSkeleton = [this](int slot) {
-        return static_cast<const AnimSkeletonData*>(m_pPlayers[m_slotPlayers[slot]]->m_creature->m_type->m_pSkeletonData);
+        return static_cast<const crSkeletonData*>(m_pPlayers[m_slotPlayers[slot]]->m_creature->m_type->m_pSkeletonData);
     };
     replay->Init(getSkeleton(0), getSkeleton(1));
 }
