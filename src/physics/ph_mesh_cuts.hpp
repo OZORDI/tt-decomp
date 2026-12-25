@@ -5,6 +5,7 @@
  */
 #pragma once
 
+#include "rage/math/rounded_product.hpp"
 #include "ph_bound_geometry.hpp"
 #include "ph_impact_list.hpp"
 #include "ph_segment_tests.hpp"
@@ -111,19 +112,46 @@ inline const phVec4* phMesh_Corners(const phBoundPolyhedron* bound) {
     return phGuestPtr<const phVec4>(bound->m_pVertices);
 }
 
-/** As phTransformPoint and phRotate, but w is left alone. */
-inline void phMesh_TransformInPlace(const phMat44& m, phVec4* v) {
-    const phVec4 p = phTransformPoint(m, *v);
-    v->x = p.x;
-    v->y = p.y;
-    v->z = p.z;
+/** The order in which a scalar sum of products takes the axes. */
+enum class phAxisOrder { XYZ, XZY, YXZ, YZX, ZXY, ZYX };
+
+/** first + second + third: the first product is rounded, the others are joined with the sum. */
+template <phAxisOrder Order>
+inline float phMesh_SumProducts(const phVec4& v, float x, float y, float z) {
+    if constexpr (Order == phAxisOrder::XYZ) {
+        return rage::RoundedProduct(v.x, x) + v.y * y + v.z * z;
+    } else if constexpr (Order == phAxisOrder::XZY) {
+        return rage::RoundedProduct(v.x, x) + v.z * z + v.y * y;
+    } else if constexpr (Order == phAxisOrder::YXZ) {
+        return rage::RoundedProduct(v.y, y) + v.x * x + v.z * z;
+    } else if constexpr (Order == phAxisOrder::YZX) {
+        return rage::RoundedProduct(v.y, y) + v.z * z + v.x * x;
+    } else if constexpr (Order == phAxisOrder::ZXY) {
+        return rage::RoundedProduct(v.z, z) + v.x * x + v.y * y;
+    } else {
+        return rage::RoundedProduct(v.z, z) + v.y * y + v.x * x;
+    }
 }
 
+/**
+ * As phRotate, but in scalar code, and w is left alone. The compiler of the original chose the order of each sum by
+ * itself, so it is given for x, y and z of the result.
+ */
+template <phAxisOrder OrderX, phAxisOrder OrderY, phAxisOrder OrderZ>
 inline void phMesh_RotateInPlace(const phMat44& m, phVec4* v) {
-    const phVec4 p = phRotate(m, *v);
-    v->x = p.x;
-    v->y = p.y;
-    v->z = p.z;
+    const phVec4 p = *v;
+    v->x = phMesh_SumProducts<OrderX>(p, m.row[0].x, m.row[1].x, m.row[2].x);
+    v->y = phMesh_SumProducts<OrderY>(p, m.row[0].y, m.row[1].y, m.row[2].y);
+    v->z = phMesh_SumProducts<OrderZ>(p, m.row[0].z, m.row[1].z, m.row[2].z);
+}
+
+/** The same for a point: the translation is added at the end. */
+template <phAxisOrder OrderX, phAxisOrder OrderY, phAxisOrder OrderZ>
+inline void phMesh_TransformInPlace(const phMat44& m, phVec4* v) {
+    phMesh_RotateInPlace<OrderX, OrderY, OrderZ>(m, v);
+    v->x += m.row[3].x;
+    v->y += m.row[3].y;
+    v->z += m.row[3].z;
 }
 
 // ── Search for cuts ─────────────────────────────────────────────────────────
