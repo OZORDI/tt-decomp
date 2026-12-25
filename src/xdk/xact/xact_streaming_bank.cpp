@@ -18,8 +18,7 @@ constexpr uint32_t kVtableStreamingWaveBankLink = 0x8200502C;
 constexpr uint32_t kVtableFileWaveBank          = 0x820045B8;
 constexpr uint32_t kVtableFileWaveBankLink      = 0x820045B4;
 
-constexpr uint32_t kMemTagFileWaveBank        = 0x2084801D;
-constexpr uint32_t kMemTagNotificationRequest = 0x2084801F;
+constexpr uint32_t kMemTagFileWaveBank = 0x2084801D;
 
 constexpr uint32_t kFirstHeaderSize = 0x800;  // enough for a small bank
 
@@ -249,15 +248,6 @@ FileWaveBank* DeleteFileWaveBank(FileWaveBank* bank, uint32_t flags) {
 FileWaveBank* DeleteFileWaveBankFromLink(ListNode* link, uint32_t flags) {
     return DeleteFileWaveBank(
         reinterpret_cast<FileWaveBank*>(reinterpret_cast<uint8_t*>(link) - offsetof(WaveBank, m_link)), flags);
-}
-
-/** DeleteNotificationRequest @ 0x82451B08 | size: 0x50 */
-NotificationRequest* DeleteNotificationRequest(NotificationRequest* request, uint32_t flags) {
-    request->m_link.m_vtable = kVtableListNode;
-    if ((flags & 1) != 0) {
-        XMemFree(request, kMemTagNotificationRequest);
-    }
-    return request;
 }
 
 }  // namespace xact

@@ -408,7 +408,10 @@ struct NotificationRequest {
     ListNode                m_link;         // +0x00
     uint32_t                m_reservedAfterLink;  // +0x0C  purpose unknown
     NotificationDescription m_description;  // +0x10
+
+    NotificationRequest* Construct(const NotificationDescription* description);  // @ 0x82451B58
 };
+NotificationRequest* DeleteNotificationRequest(NotificationRequest* request, uint32_t flags);  // table 0x8200460C [0] @ 0x82451B08
 
 // One or two comparisons that decide whether an event happens.
 struct Condition {
@@ -574,6 +577,9 @@ struct Engine {
     bool EvaluateCondition(const Condition* condition);                // @ 0x82447DD0
     void ChangeValue(float* value, const ValueChange* change, float unit);  // @ 0x82448170
     bool Matches(const Notification& notification, const NotificationDescription& description);  // @ 0x82448308
+    bool IsValidDescription(const NotificationDescription* description);     // @ 0x82451988
+    Result RegisterNotification(const NotificationDescription* description);    // [8] @ 0x824494A0
+    Result UnregisterNotification(const NotificationDescription* description);  // [9] @ 0x824495A8
     uint16_t HashName(const char* name, uint16_t tableSize) const;     // @ 0x82448290
     Result CheckNotCallback();                                         // @ 0x824484C0
     void AddCategoryInstance(uint16_t category);                       // @ 0x82448B78
