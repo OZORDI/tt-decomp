@@ -8,6 +8,9 @@
 
 #include "pong_player_internal.hpp"
 
+#include "game/network/pong_net_tuning.hpp"
+#include "game/network/pong_net_clock.hpp"
+#include "game/network/pong_net.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/match/pong_message_ids.hpp"
@@ -20,7 +23,6 @@
 
 using namespace pongGuest;
 
-extern void* g_pPongNet;               // @ 0x8271A328
 extern float g_gameTime;               // @ 0x825CAECC  seconds
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  1/60
 extern const float g_onFireTimes[];   // @ 0x825C76DC  {5, 10, 15}
@@ -75,9 +77,8 @@ void pongSync_SetWord(pongSyncWord* target, const uint32_t* value) {
 
 // ── plrSwingLogic ────────────────────────────────────────────────────────
 
-/** plrSwingLogic::Construct @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
-plrSwingLogic* plrSwingLogic::Construct() {
-    m_vtable         = 0x8203A48C;
+/** plrSwingLogic::plrSwingLogic @ 0x821991F8 | size: 0xA4. +0x2A is not set, as in the original. */
+plrSwingLogic::plrSwingLogic() {
     m_isItzActivated = 0;
     m_unk05          = 0;
     m_isSoftShot     = 0;
@@ -90,14 +91,13 @@ plrSwingLogic* plrSwingLogic::Construct() {
     m_isGhostFalling = 0;
     m_focusLevel     = {0, nullptr, nullptr};
     m_unk38          = 0;
-    m_unk3C          = g_kFloatZero;
+    m_missingFocus          = g_kFloatZero;
     m_ghostOverflow  = g_kFloatZero;
     m_keepsAccumulated = 0;
     m_isOnFireWanted = 0;
     m_unk48          = 0;
     m_wasFullSent    = 0;
     m_isOnFire = 0;
-    return this;
 }
 
 /**
@@ -111,7 +111,7 @@ plrSwingLogic* plrSwingLogic::Construct() {
  * isRunning and targetIntensity are not read.
  */
 void plrSwingLogic::Update(bool /*isRunning*/, float /*targetIntensity*/, int32_t slot, bool isDraining) {
-    if (!FieldAt<uint8_t>(g_pShell, 0x242))
+    if (!GameShell()->m_bClearStencil)
         return;
 
     const auto isFull = [this] { return m_focusMeter.m_value * kMeterScale == 1.0f && m_focusMeterGhost.m_value * kMeterScale == 1.0f; };
@@ -309,13 +309,13 @@ void plrSwingLogic::StepSettling() {
         finished = stepped <= goal;
         const float value = static_cast<float>(finished ? goal : stepped);
         pongSync_SetFloat(&m_focusMeterGhost, &value);
-        if (finished && m_unk3C > g_kFloatZero) {
+        if (finished && m_missingFocus > g_kFloatZero) {
             m_unk38    = 1;
             m_isGhostFalling = 0;
             finished   = false;
         }
     } else if (m_unk38) {
-        m_unk3C  = g_kFloatZero;
+        m_missingFocus  = g_kFloatZero;
         m_unk38  = 0;
         finished = false;
     }
@@ -393,7 +393,7 @@ void pongPlayer::VtMarkServeStartedChanged() { MarkServeStartedChanged(); }  // 
  * value that follows; 0x821952C0 reads them.
  */
 void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block) {
-    const plrSwingLogic* const logic = SwingLogic(const_cast<pongPlayer*>(player));
+    const plrSwingLogic* const logic = &player->m_swingLogic;
     const uint32_t changed = player->m_netDirtyFlags;
     block->m_tag = static_cast<int16_t>(changed);
     block->m_byteCount = 0;
@@ -402,7 +402,7 @@ void pongPlayer_WriteSyncedValues(const pongPlayer* player, netDataBlock* block)
     if (changed & 0x02)
         block->Append(logic->m_focusMeterGhost.m_value);
     if (changed & 0x04)
-        block->Append(static_cast<int8_t>(player->m_focusLevel));
+        block->Append(static_cast<int8_t>(player->m_swingLogic.m_focusLevel.m_value));
     const gdGameData::NotifiedFlag* const columns = MatchSlots()->m_onFire[player->m_inputSlotIdx];
     for (int column = 0; column < 3; ++column) {
         if (changed & (0x08u << column))
@@ -441,9 +441,8 @@ void pongPlayer_SendMovement(pongPlayer* player) {
                 player->m_movedMessageAmount = 0.0f;
                 PostGameMessage(msgNet::kLocalPlayerMoved, LocalPlayerMessageFlags(slot), 0, nullptr);
             } else {
-                // +0x150 of the settings is a rate for each second.
-                const float rate = FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x04), 0x150);
-                player->m_movedMessageAmount = __builtin_fmaf(rate, FieldAt<float>(ReadGuestPtr<void>(g_pPongNet, 0x14), 0x54),
+                const float rate = pongnet::PongNet::Get()->m_pTuning->m_playerMovementSamplesPerSecond;
+                player->m_movedMessageAmount = __builtin_fmaf(rate, pongnet::PongNet::Get()->m_pMainClock->m_frameLength,
                                                               player->m_movedMessageAmount);
                 if (player->m_movedMessageAmount >= 1.0f) {
                     player->m_movedMessageAmount -= static_cast<float>(std::floor(static_cast<double>(player->m_movedMessageAmount)));
