@@ -43,7 +43,7 @@ POINTERS = {
     "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
                                "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
                                "m_pInstance": "phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
-    "phClothVerletInst": {"m_pUnk50": "none"},
+    "phClothVerletInst": {"m_pReserved": "none"},
     "rage::phClothVerletBehavior": {"m_instances": "none", "m_colliders": "none"},      # 0x823D7FC8 clears both
     "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rmcDrawable",
                               "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",

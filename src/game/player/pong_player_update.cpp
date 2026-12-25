@@ -84,10 +84,8 @@ int MessageForPlayer(int firstId, const pongPlayer* player) {
 }
 
 float Distance(const float* a, const float* b) {
-    const float x = a[0] - b[0];
-    const float y = a[1] - b[1];
-    const float z = a[2] - b[2];
-    return rage::RefinedLength(x * x + y * y + z * z);
+    const vec3 way = { a[0] - b[0], a[1] - b[1], a[2] - b[2], 0.0f };
+    return rage::RefinedLength(DotRoundedOnce(way, way));
 }
 
 }  // namespace
@@ -375,7 +373,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (!trail)
         return;
     trail->UpdateFade();
-    if (player->m_trailSwingType >= 8 || trail->m_fadeTime >= 0.0f) {
+    if (player->m_trailSwingType >= pongBallHitData::SWING_ITZ_SLAM || trail->m_fadeTime >= 0.0f) {
         // From the right elbow to the right wrist, in the last frame and in this one.
         const pongCreature* const creature = player->m_creature;
         const AnimLocalBone& root = creature->m_skeleton->m_localBones[0];

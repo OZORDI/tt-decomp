@@ -112,9 +112,9 @@ void HitDataMessage::Set(uint8_t playerIndex) {
     pongPlayer* player = FindPlayer(m_playerIndex);
     m_hit = PlayerHitRecord(player).m_hit;
 
-    float unk = 0.0f;
-    pongPlayer_GetHitTime(player, &unk);
-    m_estimatedHitTime = pongPlayer_EstimateHitTime(&HitTimingOf(player), unk, 1);
+    float hitTime = 0.0f;
+    pongPlayer_GetHitTime(player, &hitTime);
+    m_estimatedHitTime = pongPlayer_EstimateHitTime(&HitTimingOf(player), hitTime, 1);
     if (m_hit.IsFinalized() && !m_hit.IsServe()) {
         PostEvent(msgNet::kSentSwingFinalized, kEventSendNow);
     }

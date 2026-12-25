@@ -87,9 +87,9 @@ public:
 
     virtual ~cvCurve();                                                                  // [0]
     virtual void Serialize(rage::datSerialize& stream);                                  // [1]
-    virtual float Evaluate(T* point, int unk, float u, float previousSpeed, T* tangent) { return 0.0f; }     // [2] @ 0x8228CE28
-    virtual void EvaluateDerivative(T* point, int unk, float u, T* derivative, T* tangent) {}                // [3]
-    virtual void EvaluateMany(int count, const cvCurve* const* curves, T* points, int unk, float u,
+    virtual float Evaluate(T* point, int unused, float u, float previousSpeed, T* tangent) { return 0.0f; }  // [2] @ 0x8228CE28
+    virtual void EvaluateDerivative(T* point, int unused, float u, T* derivative, T* tangent) {}                // [3]
+    virtual void EvaluateMany(int count, const cvCurve* const* curves, T* points, int unused, float u,
                               T* const* derivatives) {}                                  // [4]
     virtual void Advance(float distance, float* u, float length) const {}                // [5]
     /** Empty in the game; named after its only caller, cvCurve_Load, which reads the points next. */
@@ -128,13 +128,13 @@ public:
      * The point at u, and with a tangent its direction. Returns the speed
      * |dp/du|, averaged with previousSpeed if that is above 0.
      */
-    float Evaluate(T* point, int unk, float u, float previousSpeed, T* tangent) override;            // [2]
+    float Evaluate(T* point, int unused, float u, float previousSpeed, T* tangent) override;            // [2]
 
     /** The point, the derivative with respect to t and its direction. Either of the last two may be nullptr. */
-    void EvaluateDerivative(T* point, int unk, float u, T* derivative, T* tangent) override;         // [3]
+    void EvaluateDerivative(T* point, int unused, float u, T* derivative, T* tangent) override;         // [3]
 
     /** Evaluates curves that all have the knots of this one. Any of the derivatives may be nullptr. */
-    void EvaluateMany(int count, const Base* const* curves, T* points, int unk, float u,
+    void EvaluateMany(int count, const Base* const* curves, T* points, int unused, float u,
                       T* const* derivatives) override;                                   // [4]
 
     /** Moves u by a distance along a curve of this length; at the end it stops or starts again. @ 0x82236B88 */

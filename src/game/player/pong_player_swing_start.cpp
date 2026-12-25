@@ -121,7 +121,7 @@ void pongPlayer_StartSwing(pongPlayer* player) {
     }
     if (shot->m_isSpecialtySwing && shot->m_swingType < kFirstMeterSwing) {
         rage_DebugLog("Attempting Specialty Swing for player: %d", player->m_inputSlotIdx);
-        shot->m_swingType = 7;
+        shot->m_swingType = pongBallHitData::SWING_SLAM;
     }
 
     if (IsComputerControlled(player)) {
@@ -171,7 +171,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     const float prepared = ClampToRange(WholePart(player->m_serveSpin) * 0.01f, 0.0f, 1.0f);
     const float meterForce = std::fabs(player->m_pServeMeter->m_stoppedValue) == 100.0f ? 0.5f : 0.0f;
     float* const force = &slots->m_gamePace[player->m_inputSlotIdx];
-    if (player->m_serveSpinFactor == 1.0f && shot->m_swingType != 2)
+    if (player->m_serveSpinFactor == 1.0f && shot->m_swingType != pongBallHitData::SWING_SOFT_SERVE)
         *force = meterForce + 0.5f;
     else
         *force = __builtin_fmaf(player->m_serveSpinFactor, 0.25f, meterForce);
@@ -184,8 +184,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
 
     pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
     const vec3& velocity = entry->m_serveHitVelocity;
-    const float squared = velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z;
-    const float speed = rage::RefinedLength(squared);
+    const float speed = rage::RefinedLength(DotRoundedOnce(velocity, velocity));
     entry->m_finalSpeed = SpeedFactor(pace) * speed;
 
     shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
@@ -219,12 +218,12 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     pongPlayer_SpendMeterForSwing(player, shot->m_hitZone);
 
     const gdPlyrAttr& stats = CharacterStats(player);
-    const bool isShotType3 = shot->m_swingType == 3;
+    const bool isSoftShot = shot->m_swingType == pongBallHitData::SWING_SOFT;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
     shotTarget* const tracker = player->m_pShotTarget;
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall), stats.m_approachRate,
-                       player->m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[player->m_inputSlotIdx], isShotType3);
+                       player->m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[player->m_inputSlotIdx], isSoftShot);
     tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
     tracker->AddAimError();
 
@@ -333,8 +332,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
 
     const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
                          target.z + direction.z * extra - ball.z, 0.0f };
-    const float squared = toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z;
-    const float distance = rage::RefinedLength(squared);
+    const float distance = rage::RefinedLength(DotRoundedOnce(toEnd, toEnd));
 
     const gdGameData* const slots = MatchSlots();
     const float shortestTime = slots->m_fastestBallTravelTime;
@@ -502,7 +500,9 @@ void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone) {
 
     const int32_t slot = player->m_inputSlotIdx;
     if (!IsZoneOfGroup(hitZone) || IsOnFire(slot)) {
-        if (ShotEntry(slot)->m_swingType == 3 && player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && player->m_swingLogic.m_focusLevel.m_value < 1)
+        if (ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT
+            && player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f
+            && player->m_swingLogic.m_focusLevel.m_value < 1)
             player->m_isSpinBlocked = 1;
         return;
     }
