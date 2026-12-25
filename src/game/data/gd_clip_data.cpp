@@ -274,7 +274,9 @@ const char* gdCameraDef::GetTypeName() const {
 // ── gdLogicalClipDataMgr ────────────────────────────────────────
 
 /** gdLogicalClipDataMgr::~gdLogicalClipDataMgr @ 0x8220CC58 | size: 0x74, deleting destructor @ 0x8220CC08 */
-gdLogicalClipDataMgr::~gdLogicalClipDataMgr() = default;
+gdLogicalClipDataMgr::~gdLogicalClipDataMgr() {
+    m_defs.Clear();
+}
 
 /**
  * gdLogicalClipDataMgr::AddNodeTypes @ 0x8220CCD0 | size: 0x11C

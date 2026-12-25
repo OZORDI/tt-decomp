@@ -246,7 +246,7 @@ gdUnlockItemData* gdUnlockGroupData::FindItem(const char* name) const {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** gdUnlockDataMgr::~gdUnlockDataMgr @ 0x82214A00 | size: 0x60, deleting destructor @ 0x822149B0 */
-gdUnlockDataMgr::~gdUnlockDataMgr() = default;
+gdUnlockDataMgr::~gdUnlockDataMgr() {}
 
 /**
  * gdUnlockDataMgr::AddRuleNodeTypes @ 0x82214A60 | size: 0xC10
