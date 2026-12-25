@@ -118,7 +118,7 @@ int32_t CPeakMeterEffect::Process(void* frameBuffer) {
     return kEffectOk;
 }
 
-/** A product that is rounded by itself: both sides of the mix below add the same one. */
+/** A product that is rounded by itself, because the original uses it twice. */
 static inline float ScaleRounded(float value, float scale) {
 #pragma clang fp contract(off)
     return value * scale;
@@ -471,7 +471,7 @@ int32_t CCompEffect::SetParameter(uint8_t index, uint32_t, const audEffectParam*
             return kEffectFail;
         }
         m_average = seconds;
-        const float averagedSamples = seconds * kSampleRate;
+        const float averagedSamples = ScaleRounded(seconds, kSampleRate);
         m_averageKeep = averagedSamples - 1.0f;
         m_averageScale = 1.0f / averagedSamples;
         break;
