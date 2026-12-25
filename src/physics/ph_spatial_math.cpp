@@ -227,14 +227,13 @@ void phMatrix33_InvertPositive(float* matrix, int stride) {
  */
 void Matrix_RotationBetween(phMat44* out, const phVec4* from, const phVec4* to) {
     alignas(16) phVec4 axis = phCross3(*from, *to);
-    const float axisSq = phDot3(axis, axis);
-    const float axisLength = axisSq == 0.0f ? 0.0f : sqrtf(axisSq);
+    const float axisLength = phLengthFromSquare(phDot3(axis, axis));
     if (axisLength < 1.0e-12f) {  // @ 0x82079C58
         *out = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 0.0f}}};
         return;
     }
 
-    axis = axis * (1.0f / axisLength);
+    axis = phDivide3(axis, axisLength);
     const float invLengths = 1.0f / sqrtf(phDot3(*to, *to) * phDot3(*from, *from));
     const float s = axisLength * invLengths;
     const float c = phDot3(*from, *to) * invLengths;
@@ -342,15 +341,15 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
     const float minDeterminant = phSelect(toleranceCubed - scaledCofactor, toleranceCubed, scaledCofactor);
     if (fabsf(determinant) > minDeterminant && cofactorSize[(pivotRow + 1) % 3] > toleranceSq &&
         cofactorSize[(pivotRow + 2) % 3] > toleranceSq) {
-        *out = phVec4{phDot3(cofactors[0], *target), phDot3(cofactors[1], *target), phDot3(cofactors[2], *target), 0.0f} *
-               (1.0f / determinant);
+        const float x = phDot3(cofactors[0], *target);  // also in w
+        *out = phDivide3({x, phDot3(cofactors[1], *target), phDot3(cofactors[2], *target), x}, determinant);
         return true;
     }
 
     if (largestCofactor > toleranceSq) {
         // Two independent rows: solve in their plane.
         const phVec4& normal = cofactors[cofactorRow];
-        alignas(16) const phVec4 inPlane = *target - normal * (phDot3(*target, normal) / phDot3(normal, normal));
+        alignas(16) const phVec4 inPlane = phSubtractScaled(*target, normal, phDot3(*target, normal) / phDot3(normal, normal));
         const int row1 = (cofactorRow + 1) % 3, row2 = (cofactorRow + 2) % 3;
         const int dropped = cofactorColumn[cofactorRow];
         const int column1 = (dropped + 1) % 3, column2 = (dropped + 2) % 3;
@@ -366,7 +365,7 @@ bool phMatrix33_SolveRows(const phMat44* rows, const phVec4* target, phVec4* out
 
         // Remove the part that has no effect.
         alignas(16) const phVec4 null = phCross3(Column(m, column1), Column(m, column2));
-        *out = *out - null * (phDot3(*out, null) / phDot3(null, null));
+        *out = phSubtractScaled(*out, null, phDot3(*out, null) / phDot3(null, null));
 
         // The target has to depend on the same combination of columns.
         float columnSize[2];
