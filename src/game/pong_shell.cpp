@@ -93,7 +93,7 @@ void pongShell::onBeginUpdate() {
 /** Part of OnBeforeUpdate. The window of the console pauses a match. */
 void pongShell::UpdateNotifications() {
     enum : uint32_t { kSystemUi = 9, kStorageDevicesChanged = 0xB };
-    enum { EVENT_SYSTEM_PAUSE = 0x819, EVENT_SYSTEM_RESUME = 0x81A, TARGET_40 = 0x40 };
+    enum { EVENT_SYSTEM_PAUSE = 0x819, EVENT_SYSTEM_RESUME = 0x81A, SEND_NOW = 0x40 };
 
     if (m_hNotifications == nullptr) {
         return;
@@ -122,7 +122,7 @@ void pongShell::UpdateNotifications() {
             } else {
                 ++m_nPendingUpdates;
             }
-            PostGameMessage(EVENT_SYSTEM_PAUSE, TARGET_40, 0, nullptr);
+            PostGameMessage(EVENT_SYSTEM_PAUSE, SEND_NOW, 0, nullptr);
             m_bClear5 = true;
         }
     } else if (m_bClear5) {
@@ -131,7 +131,7 @@ void pongShell::UpdateNotifications() {
         } else if (g_pScreenCaptureMgr->m_onlinePauseCount > 0) {
             --g_pScreenCaptureMgr->m_onlinePauseCount;
         }
-        PostGameMessage(EVENT_SYSTEM_RESUME, TARGET_40, 0, nullptr);
+        PostGameMessage(EVENT_SYSTEM_RESUME, SEND_NOW, 0, nullptr);
         m_bClear5 = false;
     }
 }

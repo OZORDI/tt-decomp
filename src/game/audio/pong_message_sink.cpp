@@ -727,14 +727,14 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             constexpr float kNearEnd = 0.667f;  // of the points for a game
 
             int32_t player = 0;
-            int32_t unk = 0;
-            Message_ReadArguments(&message, "ii", &player, &unk);
+            int32_t scene = 0;      // gmLogicSinglesMatch::m_anticipationScene, always 0
+            Message_ReadArguments(&message, "ii", &player, &scene);
             manager.m_anticipatedPlayer = player;
             manager.m_isAnticipationCamera = true;
             m_hasAnticipationCallout = false;
             m_anticipationCalloutDelay = GetRandomInterval(tuning.m_antCamCalloutDelay);
-            GetAmbience().OnAnticipationCamera(player, unk);
-            if (unk != 0) {
+            GetAmbience().OnAnticipationCamera(player, scene);
+            if (scene != 0) {
                 break;
             }
             const MatchScore* const pScore = GetAudioScore();

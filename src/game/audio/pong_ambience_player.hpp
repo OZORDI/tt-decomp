@@ -117,7 +117,7 @@ public:
     void Applaud();                                                // @ 0x821BAFE0
     void OnPostPointScene(bool isGame, bool isMatch, int32_t winner, int32_t shownPlayer);  // @ 0x821BB060
     void OnMatchPoint(int32_t player);                             // @ 0x821BB7C0
-    void OnAnticipationCamera(int32_t player, int32_t unk);        // @ 0x821BBA90
+    void OnAnticipationCamera(int32_t player, int32_t scene);      // @ 0x821BBA90
 
     void ForcePriorityDrop(bool evenInAnticipateRally);            // @ 0x821BC098
     void React(int32_t reaction, int32_t priority, float delay);   // @ 0x821BC2F8

@@ -331,8 +331,8 @@ void pongAmbiencePlayer::PlayNoise() {
     }
 
     rage::audVector position;
-    float placeVolume, unk, distance;
-    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+    float placeVolume, raisedDistance, distance;
+    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
     PlaceInCrowd(pControl, position);
     audControl_SetVolume(pControl, placeVolume * volume);
     pControl->Play();
@@ -359,8 +359,8 @@ void pongAmbiencePlayer::PlaySpecialNoise(bool isSuperSpecial) {
     }
 
     rage::audVector position;
-    float placeVolume, unk, distance;
-    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+    float placeVolume, raisedDistance, distance;
+    pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
     PlaceInCrowd(pControl, position);
     audControl_SetVolume(pControl, static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + 0.5f);  // up to 1
     pControl->Play();
@@ -377,8 +377,8 @@ void pongAmbiencePlayer::OnGameWon(bool isMatch) {
     auto* const pControl = pEntry && pPool ? static_cast<rage::audControl3d*>(pPool->Get(true, true)) : nullptr;
     if (pControl) {
         rage::audVector position;
-        float placeVolume, unk, distance;
-        pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+        float placeVolume, raisedDistance, distance;
+        pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
         pControl->SetEntry(pEntry);
         PlaceInCrowd(pControl, position);
         pControl->Play();
@@ -472,8 +472,8 @@ void pongAmbiencePlayer::OnPointScored() {
         snprintf(aSound, sizeof(aSound), "%s:POINT", GetManager()->GetLevelBankName());
         if (pControl->SetSound(aSound)) {
             rage::audVector position;
-            float placeVolume, unk, distance;
-            pongAudio_ChooseCrowdPlace(&position, &placeVolume, &unk, &distance);
+            float placeVolume, raisedDistance, distance;
+            pongAudio_ChooseCrowdPlace(&position, &placeVolume, &raisedDistance, &distance);
             PlaceInCrowd(pControl, position);
             pControl->Play();
         } else {
@@ -663,17 +663,17 @@ static float GetEmoteChantProbability() {
     if (progress <= 0.2f) {
         return 0.05f;
     }
-    const bool unk = GetIntensityMgr()->m_isGameOver;
+    const bool isGameOver = GetIntensityMgr()->m_isGameOver;
     if (progress <= 0.4f) {
-        return unk ? 0.2f : 0.1f;
+        return isGameOver ? 0.2f : 0.1f;
     }
     if (progress <= 0.6f) {
-        return unk ? 0.3f : 0.2f;
+        return isGameOver ? 0.3f : 0.2f;
     }
     if (progress <= 0.8f) {
-        return unk ? 0.4f : 0.3f;
+        return isGameOver ? 0.4f : 0.3f;
     }
-    return unk ? 0.5f : 0.4f;
+    return isGameOver ? 0.5f : 0.4f;
 }
 
 /**
@@ -739,10 +739,10 @@ void pongAmbiencePlayer::OnMatchPoint(int32_t player) {
 }
 
 /** pongAmbiencePlayer::OnAnticipationCamera @ 0x821BBA90 | size: 0x1D4 — the camera shows player before the serve. */
-void pongAmbiencePlayer::OnAnticipationCamera(int32_t player, int32_t unk) {
+void pongAmbiencePlayer::OnAnticipationCamera(int32_t player, int32_t scene) {
     static int32_t s_variation = 2;  // @ 0x825D73E8
 
-    bool isChant = unk == 0 && m_numAnticipationChants < g_pAudioTuning->m_maxAntChantsPerGame;
+    bool isChant = scene == 0 && m_numAnticipationChants < g_pAudioTuning->m_maxAntChantsPerGame;
     if (isChant && !IsTournamentFinal() && IsAgainstHomePlayer(player)) {
         isChant = false;
     }
