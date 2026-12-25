@@ -109,9 +109,13 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
     change._pad = (toVelocity->_pad * toVelocity->_pad - fromVelocity->_pad * fromVelocity->_pad) * 0.0f;
     *out = change;
     const float acceleration = pongMover_GetMaxAcceleration(mover);
-    out->x = change.x / acceleration * 0.5f;
-    out->y = change.y / acceleration * 0.5f;
-    out->z = change.z / acceleration * 0.5f;
+    // One step of refinement, as in the original: without any acceleration the way is NaN and not infinite.
+    const float estimate = 1.0f / acceleration;
+    const float inverse = estimate + estimate * (1.0f - estimate * acceleration);
+    out->x = change.x * inverse * 0.5f;
+    out->y = change.y * inverse * 0.5f;
+    out->z = change.z * inverse * 0.5f;
+    out->_pad = change._pad * inverse * 0.5f;
     return out;
 }
 

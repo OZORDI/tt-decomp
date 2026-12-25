@@ -13,7 +13,8 @@
 
 class grmShader;
 class grmShaderGroup;
-struct XmlTree;
+namespace rage { class xmlTree; }
+using XmlTree = rage::xmlTree;
 
 /** First base of fxLightShaftMgr. [vtable @ 0x820276C4] */
 class fxLightShaftMgrBase {
