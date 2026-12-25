@@ -58,6 +58,9 @@ struct Track {
     Result Stop(bool immediate);                                 // @ 0x8245A150
     void SetVolume(float volume);                                // @ 0x8245A408
     void UpdateVolume();                                         // @ 0x82459C10
+    float GetVolume();                                           // @ 0x82459A50
+    float GetPitch();                                            // @ 0x82459A98
+    void Destroy();                                              // @ 0x82459988
     void Update();                                               // @ 0x8245A5A0
     void SwitchToNextWave();                                     // @ 0x8245A380
     Result CreateRpcInstances();                                 // @ 0x82459F30
@@ -218,6 +221,7 @@ struct Sound {
     void ReleaseFinished();                      // @ 0x82454550
 
     float GetVolume();                                   // @ 0x82454AC0
+    float GetPitch();                                    // @ 0x82454148
     void UpdateVolume();                                 // @ 0x82453DC8
     void SetReverbSend(float value);                          // @ 0x82454048
     void SetChannelMatrix(ChannelMatrix* matrix);        // @ 0x82453E68

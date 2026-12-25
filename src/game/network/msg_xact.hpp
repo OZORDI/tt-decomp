@@ -473,6 +473,7 @@ struct Engine {
     LimitResult LimitCategoryInstances(struct Sound* sound);           // @ 0x82448A48
     LimitResult LimitCueInstances(struct Cue* cue);                    // @ 0x82448A60
     float GetCategoryVolume(uint16_t category);                        // @ 0x82448AB8
+    int32_t IsBackgroundMusic(uint16_t category);                      // @ 0x82448CD0
     uint16_t FindVariable(const char* name);                           // @ 0x82448CF8
     VariableData* GetVariableData(uint16_t index);                     // @ 0x82448D10
     struct Variable* GetGlobalVariable(uint16_t index);                // @ 0x82448C60
