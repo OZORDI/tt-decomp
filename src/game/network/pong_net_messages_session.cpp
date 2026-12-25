@@ -14,6 +14,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/sn_session.hpp"
+#include "game/match/event_targets.hpp"
 
 namespace {
 

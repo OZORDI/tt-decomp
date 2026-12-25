@@ -18,6 +18,7 @@
 #include "rage/network/rl_voice.hpp"
 #include "rage/network/sn_events.hpp"
 #include "xam/xapi.h"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);   // debug output, empty in the shipped game
 

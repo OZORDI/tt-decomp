@@ -12,6 +12,7 @@
 #include "game/network/pong_net_gamer_data.hpp"
 #include "game/pong_controls.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace matchLogic;
 
@@ -104,7 +105,7 @@ void gmLogicSpectator::ChooseServer() {
 /** gmLogicSpectator::OnScore @ 0x8238D550 | size: 0x3C */
 void gmLogicSpectator::OnScore(gmLogicSpectator* logic, const netScoreEvent* score) {
     logic->m_score = *score;
-    Send(msgNet::kSpectatorReceivedScoreData, kSendNow);
+    Send(msgNet::kSpectatorReceivedScoreData, kEventSendNow);
 }
 
 // ── update ──────────────────────────────────────────────────────────────────
@@ -241,7 +242,7 @@ void gmLogicSpectator::SyncRallyCount(int32_t player) {
         rage_DebugLog("SyncRallyCount: setting rally count from %d to %d", pScore->m_rallyCount, count);
         pScore->m_rallyCount = count;
         if (!pScore->m_bNoMessages) {
-            PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", count);
+            PostGameMessagef(msgGame::kRallyCount, kEventSendNow, "i", count);
         }
     }
 }
@@ -250,7 +251,7 @@ void gmLogicSpectator::SyncRallyCount(int32_t player) {
 void gmLogicSpectator::CountHit() {
     const int32_t count = ++GetScore()->m_rallyCount;
     if (!GetScore()->m_bNoMessages) {
-        PostGameMessagef(msgGame::kRallyCount, kSendNow, "i", count);
+        PostGameMessagef(msgGame::kRallyCount, kEventSendNow, "i", count);
     }
     const char* const pTime = FormatCurrentTime();
     rage_DebugLog("Spectator Rally Count %d, time %s", GetScore()->m_rallyCount, pTime);
@@ -292,7 +293,7 @@ void gmLogicSpectator::ExpireTimer() {
     }
     Send(msgGame::kTimeExpired, SendNowUnlessLoading());
     if (!IsGameLoading(false)) {
-        Send(msgAudio::kTimerExpired, kSendNow);
+        Send(msgAudio::kTimerExpired, kEventSendNow);
     }
     GetScore()->m_isTimeExpired = true;
 }
@@ -312,12 +313,12 @@ void gmLogicSpectator::AwardPoint() {
             ++pScore->m_points[0];
         }
         if (!pScore->m_bNoMessages) {
-            Send(msgGame::kPointScoredA, kSendBoth);
+            Send(msgGame::kPointScoredA, kEventSendNowToEveryone);
         }
     } else {
         ++pScore->m_points[1];
         if (!pScore->m_bNoMessages) {
-            Send(msgGame::kPointScoredB, kSendBoth);
+            Send(msgGame::kPointScoredB, kEventSendNowToEveryone);
         }
     }
     if (!m_score.m_isReplayChosen) {
@@ -343,18 +344,18 @@ void gmLogicSpectator::AwardPoint() {
         }
     } else {
         if (IsMidGame(this, pScore->m_pointWinner)) {
-            Send(msgGame::kMidGame, kSendLater);
+            Send(msgGame::kMidGame, kEventToEveryone);
         }
         if (GetScore()->IsDeuce()) {
-            Send(msgGame::kDeuce, kSendLater);
+            Send(msgGame::kDeuce, kEventToEveryone);
         }
         if (GetScore()->IsMatchPoint()) {
-            Send(GetScore()->m_pointWinner == 0 ? msgGame::kMatchPointA : msgGame::kMatchPointB, kSendLater);
+            Send(GetScore()->m_pointWinner == 0 ? msgGame::kMatchPointA : msgGame::kMatchPointB, kEventToEveryone);
         } else if (GetScore()->IsGamePoint()) {
-            Send(GetScore()->m_pointWinner == 0 ? msgGame::kGamePointA : msgGame::kGamePointB, kSendLater);
+            Send(GetScore()->m_pointWinner == 0 ? msgGame::kGamePointA : msgGame::kGamePointB, kEventToEveryone);
         }
     }
-    PostGameMessagef(msgGame::kScoreUpdated, kSendBoth, "i", 0);
+    PostGameMessagef(msgGame::kScoreUpdated, kEventSendNowToEveryone, "i", 0);
 
     // What the players' machines say counts.
     GetScore()->m_points[0] = m_score.m_points[0];
@@ -392,7 +393,7 @@ void gmLogicSpectator::ShowMatchExpired() {
 
     rage_DebugLog("MRB- Spec match expired. Triggering post game ui cs");
     if (!g_pCutScenePlayer->m_isPlaying) {
-        Send(msgCS::kPlayCSPostGameUI, kSendNow);
+        Send(msgCS::kPlayCSPostGameUI, kEventSendNow);
     }
     g_pDialogManager->Add(MakeDialogRequest(kMatchExpiredText), true, nullptr);
     g_pDialogManager->EnterDialogState();
@@ -423,11 +424,11 @@ void gmLogicSpectator::OnPeerDialogClosed(gmLogicSpectator* logic) {
     GetScore()->m_isPointOver = true;
     GetScore()->m_matchWinner = winner;
     if (!GetScore()->m_bNoMessages) {
-        Send(winner == 0 ? msgGame::kMatchWinnerA : msgGame::kMatchWinnerB, kSendLater, -1);
+        Send(winner == 0 ? msgGame::kMatchWinnerA : msgGame::kMatchWinnerB, kEventToEveryone, -1);
     }
     GetScore()->m_isForfeited = true;
-    Send(logic->m_forfeitWinner == 0 ? msgGame::kPointScoredA : msgGame::kPointScoredB, kSendBoth);
-    PostGameMessagef(msgGame::kScoreUpdated, kSendBoth, "i", 1);
+    Send(logic->m_forfeitWinner == 0 ? msgGame::kPointScoredA : msgGame::kPointScoredB, kEventSendNowToEveryone);
+    PostGameMessagef(msgGame::kScoreUpdated, kEventSendNowToEveryone, "i", 1);
     logic->SetNextState(kPostPoint);
     logic->m_forfeit = kNoForfeit;
 }

@@ -8,6 +8,7 @@
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/network/pong_net_game_access.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);   // @ 0x8240E6D0 — debug print, empty in retail
 
@@ -23,7 +24,10 @@ void fsmState::Create(fsmMachine* machine, void* argument) {
 
 /** Frees the array only; Stop() deletes the states. @ 0x822227A8 */
 fsmMachine::~fsmMachine() {
-    delete[] m_pStates;
+    if (m_pStates != nullptr) {
+        delete[] m_pStates;
+        m_pStates = nullptr;
+    }
 }
 
 fsmState* fsmMachine::GetCurrentState() const {

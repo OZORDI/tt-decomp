@@ -20,6 +20,7 @@
 #include "game/network/pong_net_singles_client.hpp"
 #include "game/network/pong_net_spectator_client.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 using rage::netBitBuffer;
 
@@ -402,7 +403,7 @@ int SpectatorNetworkClient::OnMessage(const rage::rlPeerAddress* from, int conne
     if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;
     }
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (type == g_netNotifyDropMessageType.m_id || type == g_netNotifyCloseMessageType.m_id ||
         type == g_netNotifyKillMessageType.m_id) {
         OnConnectionClosed(connection);

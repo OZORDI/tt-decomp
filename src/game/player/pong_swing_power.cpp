@@ -34,7 +34,7 @@ struct SwingStats {
     float m_strength;  // +0x08
     float m_sidespin;  // +0x0C
     float m_accuracy;  // +0x10
-    float m_unk14[2];  // +0x14
+    float m_reservedAfterAccuracy[2];  // +0x14  not used here, purpose unknown
 };
 
 /** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */
@@ -284,7 +284,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
  */
 void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     if (path->m_queue.m_ring.m_count <= 1) {
         tracker->GetPressure(0.0f, 0.0f);
         tracker->ProcessInputVector(player->m_isSpinBlocked, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -302,7 +302,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
         incoming->GetSpinDirection(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
     const float squared = ballSpin.x * ballSpin.x + ballSpin.y * ballSpin.y + ballSpin.z * ballSpin.z;
-    const float strength = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float strength = rage::RefinedLength(squared);
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     alignas(16) vec3 ownSpin;
@@ -371,13 +371,13 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 }
 
 /**
- * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280
+ * shotTarget::GetPressure @ 0x8219FDD0 | size: 0x280
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand
  * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
  */
-float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
+float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     const pongBallHitData* const shot = ShotEntry(slot);

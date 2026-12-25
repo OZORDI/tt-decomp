@@ -15,6 +15,7 @@
 #include "hud_match_internal.hpp"
 #include "movies.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
@@ -465,11 +466,11 @@ void hudHUD::OnQuitAnswer(hudHUD* hud) {
     MatchFlashLock lock(hud);
     if (g_pDialogManager->m_answer == ANSWER_YES) {
         hud->m_mode = MODE_NONE;
-        PostGameMessage(msgUI::kPostMatchUIEnd, kTargetMenus, 0, nullptr);
+        PostGameMessage(msgUI::kPostMatchUIEnd, kEventToEveryone, 0, nullptr);
         g_pGameData->m_quitReason = kQuitOnlineMatch;
         g_pGameData->m_bQuitRequested = true;
-        PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kTargetGame, 0,
-                        nullptr);
+        PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
+                        kEventSendNow, 0, nullptr);
     } else {
         hud->m_mode = MODE_POST_NET_TOURNEY;
         hud->SetResults(RESULTS_SHOWN);

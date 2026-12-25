@@ -610,7 +610,7 @@ void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, r
 
 /** hudHUD::OnNetMessage @ 0x822F53F0 | size: 0x68 */
 uint32_t hudHUD::OnNetMessage(const rage::rlPeerAddress& /*from*/, int /*connection*/, rage::netBitBuffer& message) {
-    if (message.GetHeaderValue14() != GamerUpdateMessage::s_type.m_id) {
+    if (message.GetMessageType() != GamerUpdateMessage::s_type.m_id) {
         return rage::kMessageIgnored;
     }
     m_bSpectatorsChanged = true;

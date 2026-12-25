@@ -15,6 +15,7 @@
 #include "hud_match_internal.hpp"
 #include "hud_pause.hpp"
 #include "movies.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace hudMatch;
 using rage::swfCONTEXT;
@@ -51,7 +52,7 @@ gdReplayMgr* GetReplay() {
 
 /** Tells the part of the game that waits for the end of a page. */
 void Post(int message, int argumentCount = 0, void* arguments = nullptr) {
-    PostGameMessage(message, kTargetMenus, argumentCount, arguments);
+    PostGameMessage(message, kEventToEveryone, argumentCount, arguments);
 }
 
 }  // namespace
@@ -136,12 +137,12 @@ void hudHUD::Update() {
     if (isAnySkipping) {
         if (GetHumanCount() < 2) {
             int32_t player = -1;
-            PostGameMessage(msgCS::kCutSceneSkip, kTargetGame, 1, &player);
+            PostGameMessage(msgCS::kCutSceneSkip, kEventSendNow, 1, &player);
         } else {
             for (int32_t i = 0; i < kPlayerCount; ++i) {
                 if (isSkipping[i]) {
                     int32_t player = i;
-                    PostGameMessage(msgCS::kCutSceneSkip, kTargetGame, 1, &player);
+                    PostGameMessage(msgCS::kCutSceneSkip, kEventSendNow, 1, &player);
                 }
             }
         }
@@ -151,7 +152,7 @@ void hudHUD::Update() {
         PauseMatch(pausingPlayer);
     } else if (replayingPlayer > -1 && m_replayButtonTimer >= kReplayButtonDelay) {
         g_pReplayMgr->RequestReplay(replayingPlayer);
-        PostGameMessage(msgNet::kUserReplayEnabled, kTargetGame, 0, nullptr);
+        PostGameMessage(msgNet::kUserReplayEnabled, kEventSendNow, 0, nullptr);
     }
 
     m_bAntialiased = m_mode != MODE_GAME_PLAY && m_mode != MODE_REPLAY && m_mode != MODE_MATCH_INTRO
@@ -265,7 +266,7 @@ void hudHUD::UpdatePostMatch(bool isSkipping) {
             m_savedResults = RESULTS_NOT_SAVED;
         }
         rage_DebugLog("Sending internal message: final score is ready");
-        PostGameMessagef(msgGame::kScoreUpdated, kTargetGame | kTargetMenus, "i", 1);
+        PostGameMessagef(msgGame::kScoreUpdated, kEventSendNow | kEventToEveryone, "i", 1);
     } else {
         Leave(msgUI::kPostMatchUIEnd);
     }

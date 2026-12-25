@@ -129,11 +129,10 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
     float waitTime = 0.0f;
     Message_ReadArguments(reinterpret_cast<const pongMessage*>(&event), "iif", &connection,
                           &syncState, &waitTime);
-    if (connection == kNoConnection) {
-        return true;
-    }
-
     if (event.m_id == msgNet::kRequestSyncState) {
+        if (connection == kNoConnection) {
+            return true;
+        }
         StateSyncRequestMessage* message = StateSyncRequestMessage::Allocate();
         message->m_pingMs = GetPing(connection);
         message->m_waitTime = waitTime;
@@ -144,7 +143,9 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
         StateSyncMessage* message = StateSyncMessage::Allocate();
         message->m_waitTime = waitTime;
         message->m_syncState = static_cast<int16_t>(syncState);
-        SendMessage(connection, *message, kStateSyncFlags);
+        if (connection != kNoConnection) {
+            SendMessage(connection, *message, kStateSyncFlags);
+        }
         message->ReturnToPool();
     }
     return true;
@@ -152,7 +153,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
 
 /** LogicNetworkClient::OnMessageBase @ 0x8239ABD8 | size: 0x168 */
 int LogicNetworkClient::OnMessageBase(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (type == MatchTimeSyncRequestMessage::s_type.m_id) {
         OnMatchTimeSyncRequest(buffer, connection);
     } else if (type == MatchTimeSyncRequestMessageEx::s_type.m_id) {

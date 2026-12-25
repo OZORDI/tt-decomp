@@ -137,7 +137,9 @@ void SpectatorNetworkClient::ResetPeerConnection(bool dropSpectators, bool viaFo
 
 /** SpectatorNetworkClient::RequestMatchData @ 0x823CC620 | size: 0xEC */
 void SpectatorNetworkClient::RequestMatchData() {
-    m_isMatchDataMissing = true;
+    if (!m_isMatchDataMissing) {
+        m_isMatchDataMissing = true;
+    }
     const PooledMessage<MatchDataSyncMessage> message;
     message->m_time = GetFrameTime();
     uint16_t sequence;   // not set without a connection

@@ -44,6 +44,7 @@
 #include "ui/hud_live.hpp"
 #include "ui/hud_match.hpp"
 #include "ui/hud_training.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
 
@@ -53,12 +54,10 @@ extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 
 
-
 sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
 
 namespace {
 
-enum { kSendNow = 0x40, kTargetNetwork = 0x80 };     // see EventTarget
 
 const char kIntArgument[] = "i";
 
@@ -311,8 +310,8 @@ void pongGameContext::OnDrawDebug() {
 /** pongGameContext::Quit @ 0x823D6B40 | size: 0x90 (was pg_6B40_w) */
 void pongGameContext::Quit(int reason) {
     g_pGameData->m_quitReason = reason;
-    PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kSendNow, 0,
-                    nullptr);
+    PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
+                    kEventSendNow, 0, nullptr);
     g_pGameData->m_bQuitRequested = true;
 }
 
@@ -325,7 +324,7 @@ void pongGameContext::OnJoinAnswer(pongGameContext* context) {
             context->Quit(context->m_bJoinRequested ? QUIT_TO_JOIN : QUIT_MATCH);
         }
     } else if (context->m_bJoinRequested) {
-        PostGameMessage(msgUI::kJoinFromHudCanceled, kTargetNetwork, 0, nullptr);
+        PostGameMessage(msgUI::kJoinFromHudCanceled, kEventToEveryone, 0, nullptr);
     }
     context->m_bJoinRequested = false;
 }

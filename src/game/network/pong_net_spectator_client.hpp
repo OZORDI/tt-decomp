@@ -82,14 +82,14 @@ public:
     alignas(16) int32_t m_connection = kNoConnection;   // +0x03E0  to the machine that sends the match
     bool        m_isSpectating = false;           // +0x03E4
     NetSpectators<2> m_spectators;       // +0x03E8
-    uint8_t     m_unk3FC[0x168] = {};             // +0x03FC
-    int32_t     m_unk564 = 0;                     // +0x0564
+    uint8_t     m_reservedAfterSpectators[0x168] = {};  // +0x03FC  only cleared, purpose unknown
+    int32_t     m_reservedBeforeDelay = 0;  // +0x0564  only cleared, purpose unknown
     float       m_delay = 0.0f;                   // +0x0568  seconds added to the time of the messages
     bool        m_hasDelay = false;               // +0x056C
     FloatAverager<10> m_delays;                   // +0x0570
     NetDataQuery      m_dataQuery;                // +0x05E4
     alignas(16) NetDataRequestQueue m_dataRequests;   // +0x0830
-    int32_t      m_matchDataKind = 0;             // +0x0F00  m_unk08 of the message, 2 with data for PlacePlayers
+    int32_t      m_matchDataKind = 0;             // +0x0F00  m_kind of the message, 2 with data for PlacePlayers
     netDataBlock m_matchData;                     // +0x0F04
     const netPlayerPlace* m_pPlaces = nullptr;    // +0x1104  two of them, in m_matchData
     int32_t      m_matchState = -1;               // +0x1108  state of the logic of the other machine

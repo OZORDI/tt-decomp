@@ -14,7 +14,7 @@
  * Plays the sounds for most messages at once. The end of a point causes several messages, which are only recorded;
  * Update then picks the reactions of the announcer and of the crowd.
  */
-class audMsgSink : public pongMessageSink {
+class audMsgSink : public msgMsgSink {
 public:
     audMsgSink();                                          // @ 0x821BE828
     void Process(const pongMessage* pMessage) override;  // [1] @ 0x821BEA98

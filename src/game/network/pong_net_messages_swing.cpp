@@ -16,6 +16,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 

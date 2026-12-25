@@ -28,6 +28,7 @@
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "game/match/event_targets.hpp"
 
 void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
 void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
@@ -226,7 +227,7 @@ void pongCameraMgr::Update() {
     if (pShots->HasShotChanged()) {
         const rage::cmReporter* const pHasSides = m_pCMCamera->m_pMachine->m_data.m_pReporters->Find("CameraHasSides");
         pActive->m_cameraHasSides = pHasSides != nullptr && pHasSides->m_value.m_bool;
-        PostGameMessage(msgGame::kShotChange, 0x40, 0, nullptr);
+        PostGameMessage(msgGame::kShotChange, kEventSendNow, 0, nullptr);
     }
 
     camBaseCS* const pCamera = m_pView->m_pCamera;

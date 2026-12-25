@@ -136,7 +136,7 @@ private:
  * machine, which is the second base and begins at +0x04. Nothing registers the manager as
  * a receiver of messages.
  */
-class camShotMgr final : public pongMessageSink, public fsmMachine {
+class camShotMgr final : public msgMsgSink, public fsmMachine {
 public:
     void Process(const pongMessage* /*message*/) override {}
     ~camShotMgr() override = default;                     // [0]  @ 0x82166DC0, only the state machine has work to do; through fsmMachine 0x82166E38
@@ -164,7 +164,7 @@ public:
 /**
  * pongCameraMgr — vtables @ 0x82035E24 and 0x82035EA8, 0x3C bytes.
  */
-class pongCameraMgr : public sgNode, public pongMessageSink {
+class pongCameraMgr : public sgNode, public msgMsgSink {
 public:
     static constexpr int kFrameCount = 2;
 
@@ -176,7 +176,7 @@ public:
 
     /** Also becomes g_pCameraMgr. Expanded inline in the original. */
     pongCameraMgr();
-    ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through pongMessageSink 0x82166DB8
+    ~pongCameraMgr() override;                            // [0]  @ 0x821658E0; through msgMsgSink 0x82166DB8
     bool IsType(uint32_t typeId) const override;          // [20] @ 0x821657F8
     void RegisterFields() override {}                     // [21]
     const char* GetTypeName() const override;             // [22] @ 0x82165830 (was GetKey)

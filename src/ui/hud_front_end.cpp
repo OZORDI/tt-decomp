@@ -33,6 +33,7 @@
 #include "rage/rage_string.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" const int32_t g_defaultSlotCharacters[2];    // @ 0x825C76EC
 extern int WrapInclusive(int value, int low, int high);     // @ 0x820DC4E8
@@ -44,8 +45,6 @@ namespace {
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
-constexpr int kTargetGame = 0x40;
-constexpr int kTargetMenus = 0x80;
 constexpr float kAttractDelay = 20.0f;          // seconds
 constexpr float kLoadDelay = 0.3f;              // seconds that a choice must last, @ 0x825C4890
 constexpr float kFadeSpeed = 4.0f;              // @ 0x825C90BC
@@ -450,17 +449,17 @@ bool hudFrontEnd::HasSavedOptionsChanged() const {
 
 /** Asks for what was changed on the page before to be saved. */
 void hudFrontEnd::SaveOptions(int controller) {
-    if (m_previousPage == PAGE_GAME_OPTIONS) {
+    if (m_previousPage == FE_GAME_OPTIONS) {
         if (HasSavedOptionsChanged()) {
             g_pSaveFile->SetRequest(pongSaveFile::SLOT_SETTINGS, pongSaveFile::REQUEST_SAVE);
         }
         if (m_gameOptions[OPTION_VIBRATION] != (g_pOptionsData->m_profiles[controller].m_bVibration ? 1 : 0)) {
-            PostGameMessage(msgUI::kVibChangedInGame, kTargetMenus, 1, &controller);
+            PostGameMessage(msgUI::kVibChangedInGame, kEventToEveryone, 1, &controller);
         }
         if (m_gameOptions[OPTION_AUTO_FOCUS] != (g_pOptionsData->m_profiles[controller].m_bAutoFocus ? 1 : 0)) {
             g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_SAVE);
         }
-    } else if (m_previousPage == PAGE_AUDIO_OPTIONS) {
+    } else if (m_previousPage == FE_AUDIO_OPTIONS) {
         bool isChanged = false;
         for (int i = 0; i < gdOptionsValues::VOLUME_COUNT; ++i) {
             isChanged = isChanged || m_audioOptions[i] != g_pOptionsData->m_values.m_volumes[i];
@@ -468,7 +467,7 @@ void hudFrontEnd::SaveOptions(int controller) {
         if (isChanged || m_audioOptions[gdOptionsValues::VOLUME_COUNT] != g_pOptionsData->m_values.m_speakers) {
             g_pSaveFile->SetRequest(pongSaveFile::SLOT_SETTINGS, pongSaveFile::REQUEST_SAVE);
         }
-    } else if (m_previousPage == PAGE_CONTROLLER) {
+    } else if (m_previousPage == FE_CONTROLLER) {
         if (m_controllerConfig != g_pOptionsData->m_profiles[controller].m_controllerConfig) {
             g_pSaveFile->SetRequest(controller, pongSaveFile::REQUEST_SAVE);
         }
@@ -532,16 +531,16 @@ void hudFrontEnd::UpdateOptions() {
     swfCONTEXT* const movie = GetFlashContext();
     if (HasPageChanged()) {
         SaveOptions(controller);
-        if (m_page == PAGE_OPTIONS) {
+        if (m_page == FE_OPTIONS) {
             ShowOptions();
             ShowVibration(controller);
             ShowControllerOptions(controller);
         }
-    } else if (m_page == PAGE_GAME_OPTIONS) {
+    } else if (m_page == FE_GAME_OPTIONS) {
         ReadGameOptions(controller);
-    } else if (m_page == PAGE_AUDIO_OPTIONS) {
+    } else if (m_page == FE_AUDIO_OPTIONS) {
         ReadAudioOptions();
-    } else if (m_page == PAGE_CONTROLLER) {
+    } else if (m_page == FE_CONTROLLER) {
         swfVALUE value;
         movie->GetArrayElement("LIST_CONTROLLER", 0, 2, value);
         g_pOptionsData->m_profiles[controller].m_controllerConfig = value.ToInt();
@@ -563,7 +562,7 @@ void hudFrontEnd::LoadChosenCharacters() {
         }
         const int32_t character = m_characters[m_characterEntries[player]].m_index;
         if (character > -1 && character < g_pCharDataMgr->m_count && !g_noFrontEndCharacters.IsSet()) {
-            PostGameMessagef(msgGame::kLoadPlayerReq, static_cast<uint8_t>(1u << player) | kTargetGame, "iii",
+            PostGameMessagef(msgGame::kLoadPlayerReq, static_cast<uint8_t>(1u << player) | kEventSendNow, "iii",
                              character, g_pGameData->m_players[player].m_variation, 1);
         }
         m_loadDelays[player] = kLoaded;

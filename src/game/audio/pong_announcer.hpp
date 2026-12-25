@@ -29,7 +29,7 @@ public:
     void Update();                                                      // inlined in the original
     bool PlayEntry(rage::audBankEntry* pEntry);                         // @ 0x821B3B68
 
-    randomOrder         m_boredomCues;            // +0x00
+    aRandomizer         m_boredomCues;            // +0x00
     rage::audControl*   m_pControl;               // +0x14
     rage::audBankEntry* m_pPendingEntry = nullptr;  // +0x18  plays after m_delay
     float               m_delay = 0.0f;           // +0x1C  seconds

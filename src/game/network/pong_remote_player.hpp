@@ -47,7 +47,7 @@ struct netRemoteMove {
 /** Position that is drawn for a remote player, element of the pool below. */
 struct alignas(16) netMoveMarker {
     float    m_position[3];   // +0x00
-    uint8_t  m_pad0C[4];      // +0x0C
+    uint8_t  m_paddingAfterPosition[4];  // +0x0C
     uint16_t m_previousFree;  // +0x10
     uint16_t m_nextFree;      // +0x12
 };
@@ -134,7 +134,7 @@ public:
     netRemoteServe    m_serve;               // +0x160
     // Set by ServeStartedMessage if its sender was not in the inner idle; then no kServeStartedResponse is posted.
     bool                       m_isServeResponseSuppressed;  // +0x168
-    bool                       m_unk169;              // +0x169  cleared when the clock passes +0x1724 of the player; never set
+    bool                       m_waitsForEstimate;  // +0x169  cleared when the clock passes +0x1724 of the player; never set
     bool                       m_isSwingStarted;      // +0x16A  a serve or swing was started
     bool                       m_isMoveEnabled;       // +0x16B
 

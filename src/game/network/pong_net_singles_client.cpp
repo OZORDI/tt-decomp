@@ -21,6 +21,7 @@
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
 #include "rage/debug_log.h"
+#include "game/match/event_targets.hpp"
 
 namespace {
 
@@ -57,7 +58,7 @@ void SinglesNetworkClient::SetSpectatorCutoff(float matchSeconds) {
 
 /** SinglesNetworkClient::OnSpectatorCutoff @ 0x82396518 | size: 0x18 */
 void SinglesNetworkClient::OnSpectatorCutoff(void* /*client*/) {
-    PostEvent(msgNet::kSpectatorCutOff, 0x40);
+    PostEvent(msgNet::kSpectatorCutOff, kEventSendNow);
 }
 
 /** SinglesNetworkClient::IsRankedSession @ 0x82396530 | size: 0x68 */

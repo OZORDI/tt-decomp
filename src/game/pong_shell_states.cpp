@@ -280,7 +280,7 @@ void pongShell::CreateStatesAndData(const shShellParams& params) {
     CreateCutSceneAnimations(0x35);
     g_canSkipCutScenes = 1;
     ResetLastCharacterAnimation();
-    g_pCutScenePlayer = new cutScenePlayer;
+    g_pCutScenePlayer = new pongCutScenePlayer;
     RegisterMessageSink(g_pCutScenePlayer, 0x824);
     g_pCutSceneManager = new atSingleton<pongCutSceneManager>;
     g_pCutSceneManager->Unload();

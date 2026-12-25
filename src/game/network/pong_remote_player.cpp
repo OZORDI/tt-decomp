@@ -234,8 +234,8 @@ void pongRemotePlayer::Update() {
             EndMove();
         }
     }
-    if (m_unk169 && HitTimingOf(m_pPlayer).m_receivedEstimates.m_average.m_average < GetClock()->GetTime()) {
-        m_unk169 = false;
+    if (m_waitsForEstimate && HitTimingOf(m_pPlayer).m_receivedEstimates.m_average.m_average < GetClock()->GetTime()) {
+        m_waitsForEstimate = false;
     }
 }
 
@@ -245,7 +245,7 @@ void pongRemotePlayer::Reset() {
     m_move.Reset();
     m_serve.Reset();
     m_isServeResponseSuppressed = false;
-    m_unk169 = false;
+    m_waitsForEstimate = false;
     m_isSwingStarted = false;
 }
 
