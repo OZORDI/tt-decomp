@@ -34,9 +34,10 @@ static float CrossY(const cmVec4& a, const cmVec4& b) {
 }
 
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    // All four lanes take the same steps: the first product is rounded, the second is not, and w keeps the rounding error.
-    return {__builtin_fmaf(-a.z, b.y, a.y * b.z), __builtin_fmaf(-a.x, b.z, a.z * b.x),
-            __builtin_fmaf(-a.y, b.x, a.x * b.y), __builtin_fmaf(-a.w, b.w, a.w * b.w)};
+    // All four lanes take the same steps, vnmsubfp: the first product is rounded, the second is not, w keeps the rounding
+    // error, and two equal products give -0.
+    return {-__builtin_fmaf(a.z, b.y, -(a.y * b.z)), -__builtin_fmaf(a.x, b.z, -(a.z * b.x)),
+            -__builtin_fmaf(a.y, b.x, -(a.x * b.y)), -__builtin_fmaf(a.w, b.w, -(a.w * b.w))};
 }
 
 static cmVec4 Multiply(const cmVec4& a, const cmVec4& b) {
