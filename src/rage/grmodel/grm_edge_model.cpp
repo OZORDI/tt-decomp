@@ -157,8 +157,9 @@ static int DivideEdges(Packet* pPackets, PacketBuilder& builder, const atArray<V
     int packetCount = 0;
     for (int i = 0; i < edges.GetCount(); ++i) {
         const Edge& edge = edges[i];
-        // The original also takes the triangle -1 of a border for a new one if the packet is empty, and then adds
-        // what is in memory before the first triangle.
+        // The original also takes the triangle -1 of a border for a new one if the packet is empty: it reads what is in
+        // memory before the first triangle and writes before the map of triangles. This is left out on purpose. The
+        // game has no *.em files, so its data never comes here.
         bool isNewTriangle[2];
         bool isNewVertex[2][3];
         int newTriangleCount = 0;
