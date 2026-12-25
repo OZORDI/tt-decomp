@@ -153,7 +153,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
 
 /** LogicNetworkClient::OnMessageBase @ 0x8239ABD8 | size: 0x168 */
 int LogicNetworkClient::OnMessageBase(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (type == MatchTimeSyncRequestMessage::s_type.m_id) {
         OnMatchTimeSyncRequest(buffer, connection);
     } else if (type == MatchTimeSyncRequestMessageEx::s_type.m_id) {

@@ -555,7 +555,7 @@ bool SinglesNetworkClient::OnMatchMessage(int32_t type, const rage::rlPeerAddres
 
 /** SinglesNetworkClient::OnMessage @ 0x82394268 | size: 0x1328 */
 int SinglesNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     const bool wasOwner = m_ballOwner.m_isOwner;
     if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;

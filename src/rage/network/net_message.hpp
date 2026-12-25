@@ -16,7 +16,7 @@ class netMessage : public netBitBuffer {
 public:
     explicit netMessage(const netMessageType& type) {
         InitForMessage();
-        SetHeaderValue14(static_cast<uint16_t>(type.m_id));
+        SetMessageType(static_cast<uint16_t>(type.m_id));
     }
     netMessage(const netMessage& other) { InitCopy(&other); }   // @ 0x82260128
     netMessage& operator=(const netMessage&) = delete;
@@ -25,7 +25,7 @@ public:
 
 inline bool IsMessage(uint32_t id, const netMessageType& type) { return id == static_cast<uint32_t>(type.m_id); }
 inline bool IsMessage(netBitBuffer& message, const netMessageType& type) {
-    return IsMessage(message.GetHeaderValue14(), type);
+    return IsMessage(message.GetMessageType(), type);
 }
 
 } // namespace rage
