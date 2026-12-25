@@ -30,6 +30,7 @@ The code of the game is written for the Xbox 360 and stays as the original has i
 |`host_renderer.hpp`|drawing, used by `d3d_device.cpp`|Metal|same code, not tested|nothing is drawn|
 |`host_window.hpp`|window, events, end of a frame|SDL2 with a Metal layer|UIKit, not tested|SDL2 with OpenGL|
 |`host_audio.h`|sound output for the game's mixer|AVAudioEngine|same code, not tested|SDL2|
+|`host_xma.h`|decoder for the sounds|libavcodec|no decoder yet|libavcodec|
 |`host_input.h`|controllers, keyboard|GameController, CoreHaptics|the same and controls on the screen, tested in the simulator|SDL2|
 |`host_files.h`|folders for the disc, the cache and saved data|yes|same code, not tested|yes|
 |`host_assets.h`|converted archives|yes|same code, not tested|no|
@@ -41,7 +42,7 @@ The replacement of the console's libraries that all hosts share is in `src/platf
 
 ## Files of the game
 
-On Apple's systems the program reads only files that were converted ahead of time; nothing is converted while the game runs. The converter is in `tools/assets`. The program refuses files of another converter version or with another layout of the classes and names the command to run. The shaders are described in [apple/SHADERS.md](apple/SHADERS.md).
+On Apple's systems the program reads only files that were converted ahead of time; nothing is converted while the game runs. The sound banks are the exception, see Sound. The converter is in `tools/assets`. The program refuses files of another converter version or with another layout of the classes and names the command to run. The shaders are described in [apple/SHADERS.md](apple/SHADERS.md).
 
 |Variable|Meaning|
 |-|-|
@@ -52,9 +53,22 @@ On Apple's systems the program reads only files that were converted ahead of tim
 |`TT_GAME_CENTER`|1 uses GameKit without the entitlement, to see its errors; 0 never uses it|
 |`TT_PICTURES`, `TT_PICTURE_PATH`|numbers of pictures to save, and where; for checks of the renderer|
 |`TT_GRAPHICS`, `TT_WINDOW_SIZE`, `TT_TOUCH`|see [apple/GRAPHICS.md](apple/GRAPHICS.md)|
+|`TT_SOUND_FILE`|a WAV file (six channels, 48000 Hz) that the mixed sound is written to; the program itself is silent then; for checks of the sound|
 |`TT_BUTTONS`|buttons pressed at certain pictures, like `1500:start,1700:down,1750:a`; for checks of the menus, see `src/platform/button_script.hpp`|
 
 An app that is not started in the folder of the project looks for the folders `gamefiles` and `converted` among its resources, then in `Library/Application Support/BUNDLE-ID`, where `saved` is as well; its cache is `Library/Caches/BUNDLE-ID`.
+
+## Sound
+
+The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads the sound banks as they are on the disc, and they are decoded while they play. The host begins below it, where the console has XAudio and its hardware:
+
+- `src/platform/xact_voices.cpp` and `audio.cpp` give the voices of XACT and of the game to the mixer, `xact_interface.cpp` connects the game's driver with XACT.
+- `src/platform/host_mixer.cpp` mixes ahead of the output in a thread of its own. `sound_source.cpp` turns the packets of a voice into samples, with the loops of the bank.
+- `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg, which CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
+
+Still missing: the reverb and the other effects, sound from a direction, voice chat. Each says so in the log.
+
+**License.** Homebrew's FFmpeg is built under the GPL. That is fine on the machine of a user, but a program that is given away needs a build of libavcodec under the LGPL, with only the decoders `xma1` and `xma2`. iOS needs such a build for the device and the simulator inside the app; until then its sounds in XMA are silent.
 
 ## Player and saved games
 
