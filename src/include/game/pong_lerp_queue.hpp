@@ -13,6 +13,7 @@
 
 #include "game/player/pong_player.hpp"
 #include "game/network/pong_network_helpers.hpp"
+#include "platform/layout.h"
 #include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"
 
@@ -244,9 +245,9 @@ private:
     void    AddBounce(int32_t index);
 };
 static_assert(offsetof(gdBallPredictData, m_outcome) == 0x2608, "gdBallPredictData layout");
-static_assert(sizeof(void*) != 4 || offsetof(gdBallPredictData, m_hit) == 0x2620, "gdBallPredictData layout");
-static_assert(sizeof(void*) != 4 || offsetof(gdBallPredictData, m_onSampleExpired) == 0x27E8, "gdBallPredictData layout");
-static_assert(sizeof(void*) != 4 || sizeof(gdBallPredictData) == 0x2800, "gdBallPredictData size");
+TT_ASSERT_OFFSET(gdBallPredictData, m_hit, 0x2620);
+TT_ASSERT_OFFSET(gdBallPredictData, m_onSampleExpired, 0x27E8);
+TT_ASSERT_SIZE(gdBallPredictData, 0x2800);
 
 /** Mean X and Z velocity of the first half of the samples. `out` is the hidden result pointer. @ 0x821D8EA0 */
 float* gdBallPredictData_GetMeanVelocity(float* out, const gdBallPredictData* path);
@@ -302,7 +303,7 @@ public:
     int32_t  m_serverSideBounces = 0; // +0x2C  bounces that were seen, see CountExpiredBounces
     int32_t  m_otherSideBounces = 0;  // +0x30
 };
-static_assert(sizeof(void*) != 4 || sizeof(gdBallPredictManager) == 0x34, "gdBallPredictManager size");
+TT_ASSERT_SIZE(gdBallPredictManager, 0x34);
 
 extern gdBallPredictManager* g_pBallPredictManager;    // @ 0x8271A2F8
 

@@ -8,6 +8,7 @@
 #pragma once
 
 #include "ph_collider.hpp"
+#include "platform/layout.h"
 
 namespace rage {
 
@@ -84,6 +85,6 @@ struct phConstrainedCollider : phCollider {
 PH_CHECK_OFFSET32(phConstrainedCollider, m_pushFreedom, 0x1F0);
 PH_CHECK_OFFSET32(phConstrainedCollider, m_turnLimit, 0x234);
 PH_CHECK_OFFSET32(phConstrainedCollider, m_positionLimit, 0x274);
-static_assert(sizeof(void*) != 4 || sizeof(phConstrainedCollider) == 0x280, "phConstrainedCollider");
+TT_ASSERT_SIZE(phConstrainedCollider, 0x280);
 
 } // namespace rage

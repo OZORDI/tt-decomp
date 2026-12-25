@@ -10,15 +10,14 @@
 #include "game/data/gd_level_data.hpp"
 #include "game/data/xml_tree.hpp"
 #include "graphics/fx_light_shaft_tune.hpp"
+#include "platform/layout.h"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
 
-#if defined(__powerpc__)
-static_assert(offsetof(fxLightShaftMgr, m_pShaders) == 0x14, "wrong fxLightShaftMgr layout");
-static_assert(sizeof(fxLightShaftMgr) == 0x7C, "size of fxLightShaftMgr");
-#endif
+TT_ASSERT_OFFSET(fxLightShaftMgr, m_pShaders, 0x14);
+TT_ASSERT_SIZE(fxLightShaftMgr, 0x7C);
 
 static constexpr uint32_t kLightShaftTuneType = 0x825C2EA8;
 

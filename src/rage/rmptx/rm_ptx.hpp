@@ -12,6 +12,7 @@
 #include <cstdint>
 
 #include "graphics/grc_sprite.hpp"
+#include "platform/layout.h"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -128,7 +129,7 @@ private:
     void AddValues(rage::datParser& parser);                                    // @ 0x82429968
     bool Read(const char* pName);                                               // @ 0x82429B60
 };
-static_assert(sizeof(void*) != 4 || sizeof(rmPtxBirth) == 0xB0, "rmPtxBirth");
+TT_ASSERT_SIZE(rmPtxBirth, 0xB0);
 
 /** The particles of one kind of an emitter. 80 bytes. [vtable @ 0x82079AA4] */
 class rmPtxSystem {
@@ -176,8 +177,8 @@ private:
     bool HasRoom(int count) const;
 };
 
-static_assert(sizeof(void*) != 4 || offsetof(rmPtxSystem, m_pBirth) == 0x1C, "rmPtxSystem");
-static_assert(sizeof(void*) != 4 || sizeof(rmPtxSystem) == 0x50, "rmPtxSystem");
+TT_ASSERT_OFFSET(rmPtxSystem, m_pBirth, 0x1C);
+TT_ASSERT_SIZE(rmPtxSystem, 0x50);
 
 /** How many particles are made in a second, from a part of the emitter's cycle on. */
 struct rmPtxRateKey {
@@ -248,7 +249,7 @@ private:
     /** Shares the births and the rates with an emitter that was read before. @ 0x824280C8 */
     void CopyFrom(const rmPtxEmitter& other);
 };
-static_assert(sizeof(void*) != 4 || sizeof(rmPtxEmitter) == 0xE0, "rmPtxEmitter");
+TT_ASSERT_SIZE(rmPtxEmitter, 0xE0);
 
 extern grmShaderGroup g_rmPtxShaderGroup;      // @ 0x8271A2A4  stays empty
 extern uint32_t       g_rmPtxLock;             // @ 0x82606318  while emitters are updated or drawn

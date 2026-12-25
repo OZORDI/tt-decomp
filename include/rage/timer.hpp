@@ -6,6 +6,8 @@
 
 #include <cstdint>
 
+#include "platform/layout.h"
+
 /** A member function without arguments and its object. None if both are zero; the other two members are then not set. */
 struct TimerCallback {
     void    (*m_function)(void* object) = nullptr;      // +0x00
@@ -76,4 +78,4 @@ public:
     sAlerts     m_alerts[kMaxAlerts];       // +0x2C
     int32_t     m_alertCount = 0;           // +0xAC
 };
-static_assert(sizeof(Timer) == 0xB0 || sizeof(void*) != 4, "Timer layout");
+TT_ASSERT_SIZE(Timer, 0xB0);

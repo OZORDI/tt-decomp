@@ -16,6 +16,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "physics/ph_segment_tests.hpp"
+#include "platform/layout.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -31,10 +32,8 @@ extern float g_gameTime;                                            // @ 0x825CA
 extern void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 
-#if defined(__powerpc__)
-static_assert(offsetof(fxLightShaft, m_pTune) == 0x338, "wrong fxLightShaft layout");
-static_assert(sizeof(fxLightShaft) == 0x350, "size of fxLightShaft");
-#endif
+TT_ASSERT_OFFSET(fxLightShaft, m_pTune, 0x338);
+TT_ASSERT_SIZE(fxLightShaft, 0x350);
 
 // Random numbers that every new shaft fills again. Nothing reads them.
 constexpr int kNoiseCount = 128;

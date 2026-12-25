@@ -8,6 +8,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "platform/layout.h"
 #include "rage/at_array.hpp"
 #include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
@@ -88,8 +89,7 @@ struct pcrServeBlender : rage::datBase {
     vec3 GetBallContactPosition() const;
 };
 
-static_assert(sizeof(void*) != 4 || (offsetof(pcrServeBlender, m_position) == 0x40
-                                     && offsetof(pcrServeBlender, m_motion) == 0x70
-                                     && offsetof(pcrServeBlender, m_phase) == 0xAC
-                                     && offsetof(pcrServeBlender, m_fixedFrame) == 0xD0),
-              "pcrServeBlender layout");
+TT_ASSERT_OFFSET(pcrServeBlender, m_position, 0x40);
+TT_ASSERT_OFFSET(pcrServeBlender, m_motion, 0x70);
+TT_ASSERT_OFFSET(pcrServeBlender, m_phase, 0xAC);
+TT_ASSERT_OFFSET(pcrServeBlender, m_fixedFrame, 0xD0);
