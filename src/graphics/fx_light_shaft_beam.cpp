@@ -304,7 +304,9 @@ void fxLightShaft::UpdateCorners() {
         m_center = m_center + m_pNearCorners[i];
         m_center = m_center + m_pFarCorners[i];
     }
-    m_center = m_center * (1.0f / 8.0f);
+    // The division of the original leaves a zero in the fourth lane.
+    const float share = 1.0f / (2 * kCornerCount);
+    m_center = {m_center.x * share, m_center.y * share, m_center.z * share, m_center.w * 0.0f};
 }
 
 /** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 */
