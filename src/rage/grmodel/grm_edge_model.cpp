@@ -67,12 +67,27 @@ struct PacketBuilder {
     static constexpr int kGrowBy = 16;
 
     PacketBuilder(int vertexCount, int triangleCount) {
-        for (int i = 0; i < vertexCount; ++i) {
-            m_vertexMap.Append(kGrowBy) = 0xFFFF;
+        FillMap(m_vertexMap, vertexCount);
+        FillMap(m_triangleMap, triangleCount);
+    }
+
+    static void FillMap(atArray<uint16_t>& map, int count) {
+        for (int i = 0; i < count; ++i) {
+            map.Append(kGrowBy) = 0xFFFF;
         }
-        for (int i = 0; i < triangleCount; ++i) {
-            m_triangleMap.Append(kGrowBy) = 0xFFFF;
-        }
+    }
+    void ResetIndices() {
+        m_vertices.Reset();
+        m_triangles.Reset();
+        m_edges.Reset();
+    }
+    /** For the next packet. */
+    void Reset(int vertexCount, int triangleCount) {
+        ResetIndices();
+        m_vertexMap.Reset();
+        FillMap(m_vertexMap, vertexCount);
+        m_triangleMap.Reset();
+        FillMap(m_triangleMap, triangleCount);
     }
 
     static bool Has(const atArray<int32_t>& indices, int index) {
@@ -136,11 +151,10 @@ void PacketBuilder::Finish(Packet& packet, const atArray<Vertex>& vertices, atAr
 }  // namespace
 
 /** Fills packets, which must be empty, and returns how many. Part of grmEdgeModel::Load. */
-static int DivideEdges(Packet* pPackets, const atArray<Vertex>& vertices, atArray<Triangle>& triangles,
-                       const atArray<Edge>& edges) {
+static int DivideEdges(Packet* pPackets, PacketBuilder& builder, const atArray<Vertex>& vertices,
+                       atArray<Triangle>& triangles, const atArray<Edge>& edges) {
     static constexpr int kMaxSize = grmEdgeModel::kMaxPacketSize;
     int packetCount = 0;
-    PacketBuilder* pBuilder = new PacketBuilder(vertices.GetCount(), triangles.GetCount());
     for (int i = 0; i < edges.GetCount(); ++i) {
         const Edge& edge = edges[i];
         // The original also takes the triangle -1 of a border for a new one if the packet is empty, and then adds
@@ -153,44 +167,43 @@ static int DivideEdges(Packet* pPackets, const atArray<Vertex>& vertices, atArra
             newTriangleCount = newVertexCount = 0;
             for (int side = 0; side < 2; ++side) {
                 const int triangle = edge.m_triangles[side];
-                isNewTriangle[side] = triangle >= 0 && !PacketBuilder::Has(pBuilder->m_triangles, triangle);
+                isNewTriangle[side] = triangle >= 0 && !PacketBuilder::Has(builder.m_triangles, triangle);
                 newTriangleCount += isNewTriangle[side];
                 for (int j = 0; j < 3; ++j) {
                     // A new vertex of both triangles is added twice; the second copy is the one in use.
-                    isNewVertex[side][j] = isNewTriangle[side] && !PacketBuilder::Has(pBuilder->m_vertices,
+                    isNewVertex[side][j] = isNewTriangle[side] && !PacketBuilder::Has(builder.m_vertices,
                                                                                       triangles[triangle].m_vertices[j]);
                     newVertexCount += isNewVertex[side][j];
                 }
             }
         };
         findNew();
-        if (pBuilder->m_edges.GetCount() == kMaxSize ||
-            pBuilder->m_triangles.GetCount() + newTriangleCount > kMaxSize ||
-            pBuilder->m_vertices.GetCount() + newVertexCount > kMaxSize) {
-            pBuilder->Finish(pPackets[packetCount++], vertices, triangles, edges);
-            delete pBuilder;
-            pBuilder = new PacketBuilder(vertices.GetCount(), triangles.GetCount());
+        if (builder.m_edges.GetCount() == kMaxSize ||
+            builder.m_triangles.GetCount() + newTriangleCount > kMaxSize ||
+            builder.m_vertices.GetCount() + newVertexCount > kMaxSize) {
+            builder.Finish(pPackets[packetCount++], vertices, triangles, edges);
+            builder.Reset(vertices.GetCount(), triangles.GetCount());
             findNew();
         }
 
-        pBuilder->m_edges.Append(PacketBuilder::kGrowBy) = i;
+        builder.m_edges.Append(PacketBuilder::kGrowBy) = i;
         for (int side = 0; side < 2; ++side) {
             if (isNewTriangle[side]) {
-                pBuilder->AddTriangle(edge.m_triangles[side]);
+                builder.AddTriangle(edge.m_triangles[side]);
             }
         }
         for (int side = 0; side < 2; ++side) {
             for (int j = 0; j < 3; ++j) {
                 if (isNewVertex[side][j]) {
-                    pBuilder->AddVertex(triangles[edge.m_triangles[side]].m_vertices[j]);
+                    builder.AddVertex(triangles[edge.m_triangles[side]].m_vertices[j]);
                 }
             }
         }
     }
-    if (pBuilder->m_edges.GetCount() != 0) {
-        pBuilder->Finish(pPackets[packetCount++], vertices, triangles, edges);
+    if (builder.m_edges.GetCount() != 0) {
+        builder.Finish(pPackets[packetCount++], vertices, triangles, edges);
+        builder.ResetIndices();
     }
-    delete pBuilder;
     return packetCount;
 }
 
@@ -218,51 +231,49 @@ void grmEdgeModel::Load(rage::fiAsciiTokenizer& tokenizer) {
     const int edgeCount = tokenizer.MatchIntField("edges:");
     m_bIsOptimized = tokenizer.MatchIntField("optimized:") != 0;
 
-    // Everything but the final packets is in temporary memory. The packets were on the stack.
-    Packet* pPackets;
-    {
-        AlternateAllocatorScope usesTemporaryMemory;
-        atArray<Vertex> vertices;
-        m_boneCount = 0;
-        for (int i = 0; i < vertexCount; ++i) {
-            Vertex& vertex = vertices.Append(kGrowBy);
-            tokenizer.MatchVector3NoStageField("v", vertex.m_position);
-            vertex.m_bone = tokenizer.GetInt();
-            m_boneCount = m_boneCount > vertex.m_bone ? m_boneCount : vertex.m_bone;
-        }
-        ++m_boneCount;
-        atArray<Triangle> triangles;
-        for (int i = 0; i < triangleCount; ++i) {
-            Triangle& triangle = triangles.Append(kGrowBy);
-            triangle.m_vertices[0] = static_cast<int16_t>(tokenizer.MatchIntField("tri"));
-            triangle.m_vertices[1] = static_cast<int16_t>(tokenizer.GetInt());
-            triangle.m_vertices[2] = static_cast<int16_t>(tokenizer.GetInt());
-            triangle.m_isOwned = 1;
-        }
-        atArray<Edge> edges;
-        for (int i = 0; i < edgeCount; ++i) {
-            Edge& edge = edges.Append(kGrowBy);
-            tokenizer.SkipToken("e");
-            edge.m_vertices[0] = static_cast<int16_t>(tokenizer.GetInt());
-            edge.m_vertices[1] = static_cast<int16_t>(tokenizer.GetInt());
-            edge.m_triangles[0] = static_cast<int16_t>(tokenizer.GetInt());
-            edge.m_triangles[1] = static_cast<int16_t>(tokenizer.GetInt());
-        }
-        pPackets = new Packet[kMaxPackets];
-        m_packetCount = DivideEdges(pPackets, vertices, triangles, edges);
+    // Everything but the final packets is in temporary memory.
+    ThreadAllocators::SelectAlternate();
+    atArray<Vertex> vertices;
+    m_boneCount = 0;
+    for (int i = 0; i < vertexCount; ++i) {
+        Vertex& vertex = vertices.Append(kGrowBy);
+        tokenizer.MatchVector3NoStageField("v", vertex.m_position);
+        vertex.m_bone = tokenizer.GetInt();
+        m_boneCount = m_boneCount > vertex.m_bone ? m_boneCount : vertex.m_bone;
     }
+    ++m_boneCount;
+    atArray<Triangle> triangles;
+    for (int i = 0; i < triangleCount; ++i) {
+        Triangle& triangle = triangles.Append(kGrowBy);
+        triangle.m_vertices[0] = static_cast<int16_t>(tokenizer.MatchIntField("tri"));
+        triangle.m_vertices[1] = static_cast<int16_t>(tokenizer.GetInt());
+        triangle.m_vertices[2] = static_cast<int16_t>(tokenizer.GetInt());
+        triangle.m_isOwned = 1;
+    }
+    atArray<Edge> edges;
+    for (int i = 0; i < edgeCount; ++i) {
+        Edge& edge = edges.Append(kGrowBy);
+        tokenizer.SkipToken("e");
+        edge.m_vertices[0] = static_cast<int16_t>(tokenizer.GetInt());
+        edge.m_vertices[1] = static_cast<int16_t>(tokenizer.GetInt());
+        edge.m_triangles[0] = static_cast<int16_t>(tokenizer.GetInt());
+        edge.m_triangles[1] = static_cast<int16_t>(tokenizer.GetInt());
+    }
+    Packet packets[kMaxPackets];
+    PacketBuilder builder(vertices.GetCount(), triangles.GetCount());
+    m_packetCount = DivideEdges(packets, builder, vertices, triangles, edges);
+    ThreadAllocators::Restore();
 
     m_pPackets = new Packet[m_packetCount];
     for (int i = 0; i < m_packetCount; ++i) {
-        m_pPackets[i] = pPackets[i];
+        m_pPackets[i] = packets[i];
     }
     if (m_packetCount > 1) {
         rage_DebugLog(
             "Edgemodel packet count > 1, can cause shadow volume artifacts!  May need to increase packet size");
     }
-    // The original leaves the temporary memory selected here, and Create ends it.
-    AlternateAllocatorScope usesTemporaryMemory;
-    delete[] pPackets;
+    // The arrays above are freed with this allocator selected. The caller ends it.
+    ThreadAllocators::SelectAlternate();
 }
 
 /** grmEdgeModel::Create @ 0x82375F40 | size: 0x1F0 */
@@ -279,11 +290,13 @@ grmEdgeModel* grmEdgeModel::Create(fiStreamBuf* pStream, const char* pName) {
         rage::fiAsciiTokenizer tokenizer;
         tokenizer.Start(pName, pStream);
         pModel->Load(tokenizer);
+        ThreadAllocators::Restore();
     } else if (version[9] == '2') {
         pModel = new grmEdgeModel;
         rage::fiBinTokenizer tokenizer;
         tokenizer.Start(pName, pStream);
         pModel->Load(tokenizer);
+        ThreadAllocators::Restore();
     } else {
         rage_DebugLog("grmEdgeModel::Create - '%s' is not an em file", pName);
         return nullptr;
