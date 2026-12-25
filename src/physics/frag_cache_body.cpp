@@ -16,6 +16,7 @@
 #include "ph_segment_tests.hpp"
 #include "ph_world.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/sys_param.hpp"
 
 #include <float.h>
@@ -65,7 +66,9 @@ bool GetTurnAxes(const fragBoneLayout* bone, TurnAxes* axes) {
 
 /** Angular inertia of a point mass at `offset`. */
 phVec4 PointInertia(const phVec4& offset, float mass) {
-    const float x = offset.x * offset.x, y = offset.y * offset.y, z = offset.z * offset.z;
+    const float x = rage::RoundedProduct(offset.x, offset.x);
+    const float y = rage::RoundedProduct(offset.y, offset.y);
+    const float z = rage::RoundedProduct(offset.z, offset.z);
     return {(z + y) * mass, (z + x) * mass, (y + x) * mass, 0.0f};
 }
 
