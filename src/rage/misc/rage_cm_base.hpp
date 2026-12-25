@@ -175,6 +175,8 @@ bool cmMatchPorts(const cmNodePort* pPorts, int32_t numPorts, const cmPortSignat
 template <int N>
 class cmNaryOperator : public cmEvaluatedOperator {
 public:
+    static constexpr int kNumPorts = N;
+
     cmNodePort m_aPorts[N];      // +0x0C
     int32_t    m_numPorts = N;   // +0x0C + N * 8
 

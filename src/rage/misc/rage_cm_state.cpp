@@ -4,8 +4,6 @@
  */
 #include "rage_cm_state.hpp"
 
-#include <type_traits>
-
 namespace rage {
 
 // ── cmBufferedOperator ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -70,7 +68,7 @@ void cmBufferedOperator<Ports>::AllocateState() {
  */
 template <class Ports>
 void cmBufferedOperator<Ports>::Start() {
-    if constexpr (std::is_base_of_v<cmNaryOperator<1>, Ports>) {
+    if constexpr (Ports::kNumPorts == 1) {
         m_pState->Reset();
         m_pOutput->Reset();
     } else {
