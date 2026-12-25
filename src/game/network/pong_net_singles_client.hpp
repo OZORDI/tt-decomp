@@ -47,13 +47,13 @@ public:
     void Update() override;                                    // [2] @ 0x823920E8
     void Reset() override;                                     // [3] @ 0x82392270
     uint32_t GetEventGroups() const override { return 0x97; }  // [4] @ 0x82392310
-    bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x82392318
+    bool OnEvent(const pongMessage& event) override;         // [5] @ 0x82392318
     int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x82394268
     void QueryLoadingState() override;                         // [9] @ 0x823941D0, the next Update sends the query
     /** Connects the client with the running match and gives it a state. NetStateSync and NetDataQuery start again. */
     virtual bool Start(gmLogic* logic, int state);             // [22] @ 0x82392070
     /** Events between the two that send and request data. [23] @ 0x82393B58 */
-    virtual bool OnDataEvent(const pongGameEvent& event);
+    virtual bool OnDataEvent(const pongMessage& event);
 
     /** Starts to use a connection. @ 0x82393E48 */
     void Connect(int connection, bool isHost);
@@ -131,16 +131,16 @@ private:
     void SendReadyToServe(int slot);
     void SendRemoteServeReady(int playerIndex);
     void UseReceivedHit(int playerIndex);
-    void RelayGameEvent(const pongGameEvent& event);
+    void RelayGameEvent(const pongMessage& event);
     void ForgetPeer();
-    bool OnPlayerEvent(const pongGameEvent& event);
-    bool OnMatchEvent(const pongGameEvent& event);
-    void SendBallHit(const pongGameEvent& event);
-    void SendReplayEmote(const pongGameEvent& event);
+    bool OnPlayerEvent(const pongMessage& event);
+    bool OnMatchEvent(const pongMessage& event);
+    void SendBallHit(const pongMessage& event);
+    void SendReplayEmote(const pongMessage& event);
     void SendReplayScore(int8_t emotePlayer, bool isEmoteChosen, bool isReplayChosen);  // inlined in the original
     void EndRallyLater();
     /** Events that only spectators need. True if it is one of them. @ 0x82396828 */
-    bool OnSpectatorEvent(const pongGameEvent& event);
+    bool OnSpectatorEvent(const pongMessage& event);
     template <class Block>
     void AnswerDataRequest(const Block& block);                // inlined in the original
 
