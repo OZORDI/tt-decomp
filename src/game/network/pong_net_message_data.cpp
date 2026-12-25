@@ -53,7 +53,7 @@ netBallHitData::netBallHitData() {
     m_extraCornerBounceAngle = 0.0f;
     m_gravity = g_floatConstant4;
     m_hitZone = 1;
-    m_swingType = 0;
+    m_swingType = pongBallHitData::SWING_NONE;
     m_rallyCount = 0;
     m_servesThisGame = -1;
     m_gameCount = 0;

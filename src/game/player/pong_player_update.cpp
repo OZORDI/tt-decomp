@@ -375,7 +375,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
     if (!trail)
         return;
     trail->UpdateFade();
-    if (player->m_trailSwingType >= 8 || trail->m_fadeTime >= 0.0f) {
+    if (player->m_trailSwingType >= pongBallHitData::SWING_ITZ_SLAM || trail->m_fadeTime >= 0.0f) {
         // From the right elbow to the right wrist, in the last frame and in this one.
         const pongCreature* const creature = player->m_creature;
         const AnimLocalBone& root = creature->m_skeleton->m_localBones[0];

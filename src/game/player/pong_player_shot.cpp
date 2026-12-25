@@ -118,7 +118,7 @@ void pongPlayer::UpdateShotTarget() {
 
     m_pShotTarget->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
                                GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == PLAY_MODE_WAITING,
-                               slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == 3);
+                               slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT);
     m_pShotTarget->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 

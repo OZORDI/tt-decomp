@@ -425,14 +425,14 @@ void plyrIntensityMgr::HandleHit(int32_t player) {
     m_lastHitPlayer = player;
 
     const pongBallHitData* const shot = ShotEntry(player);
-    if (shot->m_swingType == 3) {
+    if (shot->m_swingType == pongBallHitData::SWING_SOFT) {
         m_hasSoftShot = 1;
         PostEvent(msgIntensity::kSoftShot, target);
     } else if (shot->m_hitZone == 4 || shot->m_hitZone == 12) {
         PostEvent(msgIntensity::kSlamShot, target);
     }
 
-    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= 8) {
+    if (ShotEntry(PlayerOfSlot(player)->m_inputSlotIdx)->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
         m_hasFocusShot = 1;
         PostEvent(msgIntensity::kFocusShot, target);
     }

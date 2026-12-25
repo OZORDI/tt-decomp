@@ -44,7 +44,7 @@ void ResetBallHitState(void* ballHitState) {
     state->m_elasticity = 1.0f;
     state->m_gravity = g_floatConstant4;
     state->m_hitZone = 1;
-    state->m_swingType = 0;
+    state->m_swingType = pongBallHitData::SWING_NONE;
     state->m_rallyCount = 0;
     state->m_servesThisGame = -1;
     state->m_gameCount = 0;

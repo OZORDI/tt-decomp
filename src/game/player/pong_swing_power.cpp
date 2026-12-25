@@ -39,7 +39,12 @@ struct SwingStats {
 
 /** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */
 int SwingKind(int32_t swingType) {
-    return swingType == 10 ? 2 : swingType == 9 || swingType == 8 ? 1 : 0;
+    switch (swingType) {
+    case pongBallHitData::SWING_ITZ_FULL:    return 2;
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_SLAM:    return 1;
+    default:                               return 0;
+    }
 }
 
 const gdCharData& CharacterOf(int32_t slot) {
@@ -100,12 +105,12 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 
     const bool isSmashZone = shot->m_hitZone == 4 || shot->m_hitZone == 12;
     if (isSmashZone) {
-        if (swingType == 5)
-            shot->m_swingType = 6;
-        else if (swingType == 9 || swingType == 10)
-            shot->m_swingType = 11;
+        if (swingType == pongBallHitData::SWING_NORMAL)
+            shot->m_swingType = pongBallHitData::SWING_SPECIAL;
+        else if (swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_FULL)
+            shot->m_swingType = pongBallHitData::SWING_ITZ_MAX;
     }
-    const float scale = swingType == 8 ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
+    const float scale = swingType == pongBallHitData::SWING_ITZ_SLAM ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
     const int kind = SwingKind(swingType);
     const float endurance = attributes->m_momentum;
     const float chargeTime = (&limits->m_maxSpinChargeTime)[kind];
@@ -210,7 +215,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         float weakness = 1.0f;
         if (!pongPlayer_IsSpinTooEarly(player) || isSmashZone || player->m_isOTTZone || currentType == 3)
             CapStrengths(player, 0.1f);
-        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= 8) {
+        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
             weakness = 0.1f;
             CapStrengths(player, 0.1f);
         }

@@ -77,9 +77,9 @@ void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, f
     const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     float rate;
     switch (shot->m_swingType) {
-    case 10: rate = limits->m_tgtApproachRateMaxITZ; break;
-    case 9:
-    case 8:  rate = limits->m_tgtApproachRateITZ; break;
+    case pongBallHitData::SWING_ITZ_FULL: rate = limits->m_tgtApproachRateMaxITZ; break;
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_SLAM: rate = limits->m_tgtApproachRateITZ; break;
     default: rate = limits->m_tgtApproachRate; break;
     }
     rate *= speed;
@@ -184,8 +184,9 @@ void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     const gdPlyrAttr* const attributes =
         static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pAttributes;
     const float resistance = owner->m_accuracy
-        * (swingType == 10 ? attributes->m_accuracyMaxITZ
-           : swingType == 9 || swingType == 8 ? attributes->m_accuracyITZ : attributes->m_accuracy);
+        * (swingType == pongBallHitData::SWING_ITZ_FULL ? attributes->m_accuracyMaxITZ
+           : swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_SLAM
+               ? attributes->m_accuracyITZ : attributes->m_accuracy);
 
     if (!owner->m_isPointOver || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
         const vec3 target = ShotEntry(slot)->m_worldTargetPos;
@@ -253,7 +254,7 @@ void shotTarget::ApplyAim(const float* playerPosition) {
     const float ballX = shot->m_ballPos.x;
     if (!m_hasAimStart) {
         m_hasAimStart = 1;
-        if (shot->m_swingType == 3)
+        if (shot->m_swingType == pongBallHitData::SWING_SOFT)
             UpdateTimingAdjustment();
         m_offsetX = __builtin_fmaf(m_edgeAimX, sideways, ballX);
         if (!setting) {
@@ -273,7 +274,7 @@ void shotTarget::ApplyAim(const float* playerPosition) {
     const float moveX = m_aimMoveX * 2.0f;
     float moveY = 0.0f;
     const int32_t slot = m_pOwner->m_inputSlotIdx;
-    if (ShotEntry(slot)->m_swingType == 3 && !(ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
+    if (ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT && !(ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
         moveY = setting ? -m_softShotMoveY : m_softShotMoveY;
         m_offsetY = 0.0f;
     }
