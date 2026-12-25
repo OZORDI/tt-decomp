@@ -28,7 +28,7 @@ public:
     void Process(const pongMessage* message) override;    // sink [1] @ 0x82116EB0
 
     /** Opens the dialog of the tips. @ 0x82117208 */
-    void EnterDialogState() __asm__("_dialogManager_ShowDialogs");
+    void EnterDialogState();
     /** Takes the waiting tips of a controller back. -1 stands for all of them. @ 0x82117290 */
     void Retract(int controller);
 
@@ -51,7 +51,7 @@ private:
     static bool CanShow();                                              // @ 0x82117FA8
     /** False if the player does not play with a controller or another tip waits. @ 0x82117068 */
     bool Show(int player, int dialogId);
-    void OnClosed() __asm__("_pg_7420_w");                              // @ 0x82117420
+    void OnClosed();                                                    // @ 0x82117420
 
     /** Whether one hit is what the tip is about. @ 0x82117A68 */
     bool MatchesHitTip(const hitTipData& tip, const gdStatsGame::Hit& hit) const;

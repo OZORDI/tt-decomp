@@ -45,6 +45,7 @@
 #include "rage/time_manager.hpp"
 #include "game/camera/replay_data.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "xam/xapi.h"
 
 #include <cmath>
 #include <cstring>
@@ -57,10 +58,6 @@ extern void* g_pPlayerMgr;           // @ 0x82606430
 extern void* g_pDrawBucketManager;   // @ 0x826064F4  the pongDrawBucketManager
 extern gdReplayMgr* g_pReplayMgr;    // @ 0x8271A2EC  gdReplayMgr
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-
-
-
-void sysIpcSetEvent(void* event) __asm__("_sysIpcSetEvent");  // @ 0x82566C40 (was pg_6C40_g)  sets an event
 
 namespace {
 

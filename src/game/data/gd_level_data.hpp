@@ -192,7 +192,7 @@ public:
     /** Position of a level, -1 for an unknown name. @ 0x821DC210 */
     int32_t FindLevel(const char* name) const;
     /** Null when there is no such level. @ 0x821DC2A0 */
-    gdLevelData* GetLevel(uint32_t index) const __asm__("_xmlNodeStruct_GetChild");
+    gdLevelData* GetLevel(uint32_t index) const;
 
     /** Brightness of the current level, less than 1 while a player is on fire. @ 0x821DC418 */
     float GetLevelBrightness() const;

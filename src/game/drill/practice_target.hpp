@@ -81,7 +81,7 @@ public:
 private:
     void UpdateAreas();                         // @ 0x821132B0
 
-    aRandomizer*      m_pOrder;                // +0x18
+    aRandomizer*       m_pOrder;                // +0x18
     uint32_t           m_reservedAfterOrder = 0;  // +0x1C  only cleared, purpose unknown
     uint32_t           m_reservedBeforeLook = 0;  // +0x20  only cleared, purpose unknown
     practiceTargetLook m_look;                  // +0x24
