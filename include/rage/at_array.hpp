@@ -21,6 +21,7 @@ public:
     atArray() : m_data(nullptr), m_count(0), m_capacity(0) {}
     explicit atArray(uint32_t capacity)
         : m_data(capacity != 0 ? new T[capacity] : nullptr), m_count(0), m_capacity(static_cast<uint16_t>(capacity)) {}
+    atArray(uint32_t count, uint32_t capacity) : atArray(capacity) { m_count = static_cast<uint16_t>(count); }
     /** For an array in a loaded resource: only moves the pointer. A number is always a capacity. */
     template <class ResourceMap,
               class = decltype(static_cast<const ResourceMap*>(nullptr)->Fixup(*static_cast<T**>(nullptr)))>
