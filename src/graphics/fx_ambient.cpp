@@ -11,6 +11,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/pong_drawable.hpp"
 #include "game/pong_level_view.hpp"
+#include "graphics/draw_frames.h"
 #include "graphics/grc_matrix.hpp"
 #include "graphics/grc_state.hpp"
 #include "rage/data/resource_map.hpp"
@@ -20,20 +21,18 @@
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport
 extern void* g_pDrawBucketManager;                      // @ 0x826064F4
 extern void* g_pCameraMgr;                              // @ 0x8260641C  pongCameraMgr
-extern uint32_t g_phFrameIndex;                         // @ 0x826065DC  the frame that is being filled
-extern uint32_t g_phFrameCounter;                       // @ 0x825C4898  the frame that is being drawn
 
 namespace {
 
 constexpr int kLighting   = 2;
 constexpr int kLightGroup = 2;
 
-/** 0x82387530 (was crAnimDofFloat_7530) */
+/** 0x82387530 */
 void RestoreClipName(const rage::ResourceMap& map, const char*& pName) {
     rage::Relocate(pName, map);
 }
 
-/** 0x82387570 (was crAnimDofFloat_7570_g) */
+/** 0x82387570 */
 void RestoreClip(const rage::ResourceMap& map, AnimClip*& pClip) {
     rage::RelocateObject(pClip, map);
 }
@@ -45,7 +44,7 @@ uint32_t GetVisibleLevelPieces() {
 
 }  // namespace
 
-/** fxAmbient::fxAmbient @ 0x823875C0 | size: 0x1FC (was crAnimDofFloat_75C0_g). The map's constructor is 0x82387F70. */
+/** fxAmbient::fxAmbient @ 0x823875C0 | size: 0x1FC. The map's constructor is 0x82387F70. */
 fxAmbient::fxAmbient(const rage::ResourceMap& map) :
     pongRenderable(map), m_pName(m_pName), m_pDrawable(m_pDrawable), m_pSkeleton(m_pSkeleton), m_matrix(m_matrix),
     m_pFrameMatrices{m_pFrameMatrices[0], m_pFrameMatrices[1]}, m_clips(map, &RestoreClipName, &RestoreClip),
@@ -59,7 +58,7 @@ fxAmbient::fxAmbient(const rage::ResourceMap& map) :
     rage::Relocate(m_pFrameMatrices[1], map);
 }
 
-/** fxAmbient::~fxAmbient @ 0x823877C0 | size: 0x1A8 (was rage_77C0) */
+/** fxAmbient::~fxAmbient @ 0x823877C0 | size: 0x1A8 */
 fxAmbient::~fxAmbient() {
     rage_free(m_pName);
     delete m_pDrawable;
@@ -171,7 +170,7 @@ void fxAmbient::AddToBuckets() {
     }
 }
 
-/** fxAmbient::SaveDrawData @ 0x82387E40 | size: 0x7C (was fxAmbient_rtti_B0BC_1) */
+/** fxAmbient::SaveDrawData @ 0x82387E40 | size: 0x7C */
 void fxAmbient::SaveDrawData() {
     rage::cmMatrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
     if (pMatrices == nullptr) {
@@ -184,7 +183,7 @@ void fxAmbient::SaveDrawData() {
     }
 }
 
-/** fxAmbient::Render @ 0x82387EC0 | size: 0xB0 (was fxAmbient_rtti_B0BC_0) */
+/** fxAmbient::Render @ 0x82387EC0 | size: 0xB0 */
 void fxAmbient::Render(int bucket) {
     if (!m_isShown) {
         return;

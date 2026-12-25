@@ -6,8 +6,8 @@
 #include "ph_archetype_internal.hpp"
 #include "ph_bound_geometry.hpp"
 #include "ph_bound_load.hpp"
+#include "rage/rage_string.h"
 
-extern "C" int _stricmp(const char* a, const char* b);                // @ 0x82433A40
 uint32_t phAlignUp4(uint32_t value);                                  // @ 0x820F9598
 void phVec4Zero(void* vectorPtr);                                     // @ 0x820C3AB0
 float phVec3MagSquared(const float* vector);                          // @ 0x820C3AC0
@@ -206,7 +206,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     m_polygonCount = static_cast<uint32_t>(g_loadPolygonCount);
     if (m_vertexCount == 0) {
         if (ph_TestCollisionFlag(kReportEmptyBounds)) {
-            rage_DebugLog("phBoundGeom:Load() - found zero vertices in this file");
+            rage_DebugLog("phBoundGeom:Load() - found zero vertices in bound file");
         }
         CalculateExtents();
         m_pVertices = 0;
@@ -219,7 +219,7 @@ bool phBoundGeometry::Load_v110(void* tokenizer) {
     }
     if (m_polygonCount == 0) {
         if (ph_WarnsAboutBounds()) {
-            rage_DebugLog("phBoundGeom:Load() - found zero polygons in this file");
+            rage_DebugLog("phBoundGeom:Load() - found zero polygons in bound file");
         }
         return false;
     }

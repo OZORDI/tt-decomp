@@ -23,7 +23,7 @@ extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cam
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bNetworkDebugFlag is the one of the game thread
 
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80 (was game_2E80)  sends the matrices to the shader registers
+extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 

@@ -38,7 +38,7 @@ void AllocateFixed6Capacity24Bytes(XeBuffer* buffer);
 void EnsureBufferInit8(XeBuffer* buffer);                                  /* @ 0x820F0DA0 */
 void AllocateU16BufferOnce(XeBuffer* buffer, uint32_t newCapacity);        /* @ 0x820FFF00 */
 void Allocate64ByteElementBuffer(XeBuffer* buffer, uint32_t newCapacity);  /* @ 0x8213CBD8 */
-void atArray_SetCountUint64(XeBuffer* buffer, uint32_t newCapacity);       /* @ 0x82115A70 (was xe_5A70) */
+void atArray_SetCountUint64(XeBuffer* buffer, uint32_t newCapacity);       /* @ 0x82115A70 */
 
 /* Copy constructors. */
 void CopyVec16Buffer(XeBuffer* dest, const XeBuffer* src);                 /* @ 0x82247E78 */

@@ -6,7 +6,7 @@
 
 #include <cstring>
 
-/** mshSerializer::Label @ 0x82132990 | size: 0xB0 (was FieldStream_FieldName) */
+/** mshSerializer::Label @ 0x82132990 | size: 0xB0 */
 void mshSerializer::Label(const char* pName) {
     if (m_bWriting) {
         m_tokenizer.WriteIndent();
@@ -29,7 +29,7 @@ void mshSerializer::Separator(const char* pText) {
     }
 }
 
-/** mshSerializer::BeginBlock @ 0x82132A40 | size: 0xA8 (was FieldStream_BeginBlock) */
+/** mshSerializer::BeginBlock @ 0x82132A40 | size: 0xA8 */
 void mshSerializer::BeginBlock() {
     if (m_bWriting) {
         m_tokenizer.WriteIndent();
@@ -62,7 +62,7 @@ void mshSerializer::Value(uint8_t& value) {
     }
 }
 
-/** mshSerializer::Value(uint16_t&) @ 0x8212BF40 | size: 0x74 (was FieldStream_Uint16) */
+/** mshSerializer::Value(uint16_t&) @ 0x8212BF40 | size: 0x74 */
 void mshSerializer::Value(uint16_t& value) {
     if (m_bWriting) {
         m_tokenizer.WriteShort(value);
@@ -71,7 +71,7 @@ void mshSerializer::Value(uint16_t& value) {
     }
 }
 
-/** mshSerializer::Value(int32_t&) @ 0x82132C18 | size: 0x74 (was FieldStream_Int) */
+/** mshSerializer::Value(int32_t&) @ 0x82132C18 | size: 0x74 */
 void mshSerializer::Value(int32_t& value) {
     if (m_bWriting) {
         m_tokenizer.WriteInt(value);
@@ -118,7 +118,7 @@ void mshSerializer::Value(ConstString& value) {
     value = text;
 }
 
-/** mshSerializer::Vector2 @ 0x82132D80 | size: 0x88 (was FieldStream_Vector2) */
+/** mshSerializer::Vector2 @ 0x82132D80 | size: 0x88 */
 void mshSerializer::Vector2(float* pValue) {
     if (m_bWriting) {
         m_tokenizer.WriteFloat(pValue[0]);

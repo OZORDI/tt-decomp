@@ -22,10 +22,10 @@ extern "C" {
 // The original count is in r4, not r3. allocatorContext is the unused first
 // argument and is never dereferenced. Zero count returns null without allocating.
 // Multiplication overflow reports the original diagnostic, then exits with code 1.
-void* stlAllocator_AllocateUint8(void* allocatorContext, std::uint32_t count); // @ 0x8222D588 (was fiAsciiTokenizer_D588_g) | size: 0x60
-void* stlAllocator_AllocateUint16(void* allocatorContext, std::uint32_t count); // @ 0x822DF168 (was fiAsciiTokenizer_F168_g) | size: 0x64
-void* stlAllocator_AllocateUint32(void* allocatorContext, std::uint32_t count); // @ 0x820E76D8 (was fiAsciiTokenizer_76D8_g) | size: 0x64
-void* stlAllocator_Allocate16Bytes(void* allocatorContext, std::uint32_t count); // @ 0x82238598 (was fiAsciiTokenizer_8598_g) | size: 0x64
+void* stlAllocator_AllocateUint8(void* allocatorContext, std::uint32_t count); // @ 0x8222D588 | size: 0x60
+void* stlAllocator_AllocateUint16(void* allocatorContext, std::uint32_t count); // @ 0x822DF168 | size: 0x64
+void* stlAllocator_AllocateUint32(void* allocatorContext, std::uint32_t count); // @ 0x820E76D8 | size: 0x64
+void* stlAllocator_Allocate16Bytes(void* allocatorContext, std::uint32_t count); // @ 0x82238598 | size: 0x64
 
 // Initializes rather than replaces an owned array: it does not free prior data.
 // array must be writable. Nonzero count requires a readable fillValue and an

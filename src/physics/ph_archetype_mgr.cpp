@@ -12,12 +12,9 @@
 #include "ph_update_object.hpp"
 #include "game/pong_drawable.hpp"
 #include "rage/data/at_string_map.hpp"
+#include "rage/rage_string.h"
 
 #include <string.h>
-
-extern "C" {
-char* rage_snprintf(char* buffer, size_t size, const char* format, ...);  // @ 0x820C0B40
-}
 
 extern rage::phArchetypeMgr* g_phArchetypeMgr;  // @ 0x826065EC
 extern float g_phDefaultDensity;                // @ 0x825C4890  0.3, relative to water

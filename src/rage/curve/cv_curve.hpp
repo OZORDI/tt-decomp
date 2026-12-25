@@ -160,6 +160,7 @@ protected:
     int CalcWeights(float t);
 
 private:
+    void SerializeTable(rage::datSerialize& stream, float** table, int count);           // @ 0x82237410
     float CalcSecondWeight(int span, float t, float* derivative) const;                  // @ 0x822325F8
     float CalcThirdWeight(int span, float t, float* derivative) const;                   // @ 0x822326F0
     /** The four points up to `last`, each times its weight. */
@@ -167,7 +168,7 @@ private:
 };
 
 /**
- * The class that is used for Vector2WM and Vector3WM; the frame curves use the base. What it adds is not known:
+ * The class of all curves in the game. What it adds is not known:
  * every method is the same.
  */
 template <class T>

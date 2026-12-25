@@ -86,7 +86,7 @@ void pongHairData::RegisterFields(void* parser) {
     RegisterTuningField(parser, kFloatField, "m_normalShift", &m_normalShift, 1, 0);
 }
 
-/** pongHairData::SetShaderVars @ 0x820CFE20 | size: 0x13C (was hudFlashBase_FE20_h) */
+/** pongHairData::SetShaderVars @ 0x820CFE20 | size: 0x13C */
 void pongHairData::SetShaderVars(grmShaderGroup& shaders) const {
     const auto set = [&shaders](grmShaderGroupVar var, const auto& value) {
         if (var != 0) {
@@ -106,7 +106,7 @@ void pongHairData::SetShaderVars(grmShaderGroup& shaders) const {
     set(m_normalShiftVar, m_normalShift);
 }
 
-/** pongHairData::Draw @ 0x820CFF60 | size: 0x484 (was atSingleton_FF60_g) */
+/** pongHairData::Draw @ 0x820CFF60 | size: 0x484 */
 void pongHairData::Draw(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket, int) const {
     if (bucket >= kFirstStrandBucket && bucket <= kFirstStrandBucket + 2) {
         if (!m_drawsTwice) {

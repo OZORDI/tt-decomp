@@ -14,8 +14,7 @@
 #include "rage/rage_string.h"
 #include "xam/content.h"
 #include "xam/xapi.h"
-
-extern "C" void rage_DebugLog(const char* format, ...);      // @ 0x8240E6D0, prints in a debug build
+#include "rage/debug_log.h"
 
 /** PrintUnauthorizedDemo @ 0x82410820 | size: 0x4 — the function until the shell sets its own. */
 static void PrintUnauthorizedDemo(const char* message) {

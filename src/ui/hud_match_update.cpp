@@ -21,7 +21,6 @@ using rage::swfCONTEXT;
 
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern uint8_t g_cameraSideFlag0;           // @ 0x826064CD
 extern uint8_t g_cameraSideFlag1;           // @ 0x826064CE
 
@@ -57,7 +56,7 @@ void Post(int message, int argumentCount = 0, void* arguments = nullptr) {
 
 }  // namespace
 
-/** hudHUD::Update @ 0x822EE2F0 | size: 0x12A8 (was io_E2F0) */
+/** hudHUD::Update @ 0x822EE2F0 | size: 0x12A8 */
 void hudHUD::Update() {
     if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
         UpdateRound(true);
@@ -353,7 +352,7 @@ void hudHUD::UpdatePostNetTourney() {
     }
 }
 
-/** hudHUD::UpdateReplayControls @ 0x822F91C8 | size: 0x2B0 (was SinglesNetworkClient_91C8_g) */
+/** hudHUD::UpdateReplayControls @ 0x822F91C8 | size: 0x2B0 */
 void hudHUD::UpdateReplayControls() {
     if (m_mode != MODE_REPLAY || g_pGameData->IsOnlineMatch()) {
         return;
@@ -394,13 +393,13 @@ void hudHUD::UpdateReplayControls() {
     }
 }
 
-/** hudHUD::ShowReplayButton @ 0x822F6130 | size: 0xA0 (was SinglesNetworkClient_6130_g) */
+/** hudHUD::ShowReplayButton @ 0x822F6130 | size: 0xA0 */
 void hudHUD::ShowReplayButton(bool isShown) {
     MatchFlashLock lock(this);
     GetFlashContext()->SetInt("replayButton", isShown ? 1 : 0);
 }
 
-/** hudHUD::UpdateTimeUp @ 0x822F73B8 | size: 0xE8 (was SinglesNetworkClient_73B8_g) */
+/** hudHUD::UpdateTimeUp @ 0x822F73B8 | size: 0xE8 */
 void hudHUD::UpdateTimeUp() {
     const bool isTimeUp = g_pGameData->m_bTimedPoints && GetScore()->m_isTimeExpired;
     if (isTimeUp && !m_bTimeIsUp) {

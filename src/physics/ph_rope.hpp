@@ -22,7 +22,7 @@ struct phRopeVertex {
     phVec4   m_lastPosition;     // +0x0A0 — at the start of the step
     phVec4   m_lastVelocity;     // +0x0B0
     phVec4   m_totalForce;       // +0x0C0
-    phVec4   m_unk0D0;           // +0x0D0 — only cleared
+    phVec4   m_reservedAfterTotalForce;  // +0x0D0 — only cleared, purpose unknown
     phVec4   m_outsideForce;     // +0x0E0 — m_totalForce at the start of the step
     phVec4   m_holdVelocity;     // +0x0F0 — change of the velocity that stops a held vertex
     phVec4   m_holdMove;         // +0x100 — movement that brings it to its place
@@ -30,7 +30,7 @@ struct phRopeVertex {
     float    m_contactSpeed;     // +0x120 — of the vertex towards the surface, not negative
     float    m_contactDepth;     // +0x124
     float    m_surfaceSpeed;     // +0x128 — of the surface along the normal
-    uint8_t  _pad12C[4];
+    uint8_t  m_paddingAfterSurfaceSpeed[4];
     phVec4   m_holdVelocityPerIteration;   // +0x130
     phVec4   m_holdMovePerIteration;       // +0x140
     float    m_contactSpeedPerIteration;   // +0x150
@@ -43,7 +43,6 @@ struct phRopeVertex {
     uint8_t  m_isInContact;      // +0x16C
     uint8_t  m_isHeld;           // +0x16D
     uint8_t  m_isPinned;         // +0x16E — held at its rest position in every step
-    uint8_t  _pad16F;
 
     void    HoldAt(const phVec4* position, const phVec4* velocity);                    // @ 0x82342068
     bool    AddContact(const phVec4* normal, float depth, const phVec4* velocity);     // @ 0x82342138
@@ -61,9 +60,9 @@ static_assert(sizeof(phRopeVertex) == 0x170, "phRopeVertex");
 struct phRopeEdge {
     phVec4   m_side;             // +0x00 — a direction across the edge
     phVec4   m_restSide;         // +0x10
-    float    m_unk20;            // +0x20 — only cleared
-    float    m_unk24;            // +0x24 — only cleared
-    float    m_unk28;            // +0x28 — Reset gives it the rest length
+    float    m_reservedAfterRestSide;  // +0x20 — only cleared, purpose unknown
+    float    m_reservedBeforeLengths;  // +0x24 — only cleared, purpose unknown
+    float    m_reservedLength;   // +0x28 — Reset gives it the rest length; purpose unknown
     float    m_length;           // +0x2C — that the spring wants
     float    m_restLength;       // +0x30
     int32_t  m_vertex[2];        // +0x34
@@ -73,7 +72,7 @@ struct phRopeEdge {
     int32_t  m_restPrevious;     // +0x4C
     int32_t  m_restNext;         // +0x50
     int32_t  m_part;             // +0x54 — of the composite bound
-    uint8_t  _pad58[8];
+    uint8_t  m_paddingAfterPart[8];
 };
 PH_CHECK_OFFSET(phRopeEdge, m_vertex, 0x34);
 PH_CHECK_OFFSET(phRopeEdge, m_part, 0x54);
@@ -117,9 +116,9 @@ public:
     int32_t* m_pEdgeOfPart;          // +0xA4 — -1: none
     int32_t  m_vertexCount;          // +0xA8
     int32_t  m_edgeCount;            // +0xAC
-    float    m_unkB0;                // +0xB0 — 64 from Init
+    float    m_reservedAfterEdgeCount;  // +0xB0 — 64 from Init; purpose unknown
     float    m_damping;              // +0xB4 — of the springs
-    float    m_unkB8;                // +0xB8 — 0 from Init
+    float    m_reservedAfterDamping;  // +0xB8 — 0 from Init; purpose unknown
     float    m_stiffness;            // +0xBC — of the springs
     float    m_drag;                 // +0xC0
     float    m_density;              // +0xC4 — mass per length
@@ -152,8 +151,8 @@ static_assert(sizeof(void*) != 4 || sizeof(phRope) == 0x100, "phRope");
 /** fragCacheEntry::CreateRope is the only place that makes one. m_pEdgeOfPart is not set. */
 inline phRope::phRope()
     : m_pEdges(nullptr), m_pVertices(nullptr), m_pMatrices(nullptr), m_pLastMatrices(nullptr), m_pOwnMatrices(nullptr),
-      m_pOwnLastMatrices(nullptr), m_ignoredCount(0), m_vertexCount(128), m_edgeCount(128), m_unkB0(0.0f),
-      m_damping(0.0f), m_unkB8(0.0f), m_stiffness(0.0f), m_drag(0.0f), m_density(0.0f), m_sleepDistance(0.008f),
+      m_pOwnLastMatrices(nullptr), m_ignoredCount(0), m_vertexCount(128), m_edgeCount(128), m_reservedAfterEdgeCount(0.0f),
+      m_damping(0.0f), m_reservedAfterDamping(0.0f), m_stiffness(0.0f), m_drag(0.0f), m_density(0.0f), m_sleepDistance(0.008f),
       m_sleepSpeed(0.04f), m_isAsleep(false) {
     for (int32_t i = 0; i < MAX_IGNORED; i++) {
         m_pIgnored[i] = nullptr;

@@ -11,6 +11,7 @@
 #include "ph_resource.hpp"
 #include "ph_tokenizer.hpp"
 #include "rage/animation/anim_frame.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 
@@ -19,7 +20,6 @@
 
 void* rage_DynamicCast(void* object, int offset, void* fromType, void* toType,
                        int isReference);                                    // @ 0x82430978  __RTDynamicCast
-extern "C" void rage_DebugLog(const char* format, ...);                  // @ 0x8240E6D0  prints in debug builds
 void  phNormalizePath(char* out, const char* path, int size);           // @ 0x820F0908  a bounded copy
 
 extern "C" uint32_t g_pEventTypes;  // @ 0x8271A370

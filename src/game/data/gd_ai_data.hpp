@@ -34,10 +34,10 @@ struct gdaiComeBackLogic : public xmlDataNode {
     static constexpr uint32_t kTypeId = 0x825C60C8;
 
     ~gdaiComeBackLogic() override;                  // [0]  @ 0x821EA040
-    void PostLoadChildren() override;               // [3]  @ 0x821EA1B8 (was OnChildrenLoaded)
+    void PostLoadChildren() override;               // [3]  @ 0x821EA1B8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821EA0C8
     void RegisterFields() override {}               // [21]
-    const char* GetTypeName() const override;       // [22] @ 0x821EA110 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821EA110
 
     /** Fills both lists with one default entry. @ 0x821EA368 */
     void CreateDefaults();
@@ -59,7 +59,7 @@ struct gdaiMeterLogic : public xmlDataNode {
     // destructor                                   // [0]  @ 0x821E9160, made by the compiler
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x821E91C0
     void RegisterFields() override;                 // [21] @ 0x821E92B0
-    const char* GetTypeName() const override;       // [22] @ 0x821E9208 (was GetKey)
+    const char* GetTypeName() const override;       // [22] @ 0x821E9208
 };
 
 /** Which entry of the difficulty list belongs to each setting.  [vtable @ 0x82041D4C] */

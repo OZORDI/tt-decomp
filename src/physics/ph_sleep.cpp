@@ -22,7 +22,7 @@ const int kHeldStepsToSleep = 20;
 
 } // namespace
 
-/** phSleep::phSleep @ 0x82126EF8 (was phPolytree_6EF8_w) | size: 0x68 */
+/** phSleep::phSleep @ 0x82126EF8 | size: 0x68 */
 phSleep::phSleep(phCollider* collider) : m_pCollider(AddressOf(collider)) {
     if (collider != nullptr) {
         m_stillSteps = 13;

@@ -418,7 +418,7 @@ void TransitionCue::ComputeLeaveTime() {
             break;
         }
 
-        case kLeaveAtSoundEnd4: {
+        case kLeaveAtSoundEndIfFinite: {
             const auto endTime = CallSlot<int32_t>(m_pSound, kSlotSoundGetEndTime);
             if (endTime == kNoEndTime) {
                 m_leaveTime = GetNextUpdateTime();
@@ -432,7 +432,7 @@ void TransitionCue::ComputeLeaveTime() {
 
         case kLeaveAtSoundEnd:
             m_leaveTimeKnown = 0;
-            if (!m_pSound->IsLooping() && !m_pSound->PlaysEventType3()) {
+            if (!m_pSound->IsLooping() && !m_pSound->PlaysWaveVariation()) {
                 m_leaveTime = CallSlot<int32_t>(m_pSound, kSlotSoundGetEndTime) - m_playTick;
             } else {
                 m_leaveTime = m_pSound->GetTimeToLoopEnd();
@@ -608,7 +608,7 @@ void TransitionCue::OnSoundDestroyed(Sound* sound) {
         m_fade.m_direction = Fade::kIdle;
         if (m_phase == kPhaseWaiting && m_leaveTimeKnown == 0) {
             const uint32_t leaveMode = m_pTransition->LeaveMode();
-            if (leaveMode == kLeaveAtSoundEnd4 || leaveMode == kLeaveAtSoundEnd) {
+            if (leaveMode == kLeaveAtSoundEndIfFinite || leaveMode == kLeaveAtSoundEnd) {
                 m_leaveTime = GetPlayTime();
                 m_leaveTimeKnown = 1;
             }

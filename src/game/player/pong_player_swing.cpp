@@ -22,7 +22,7 @@ vec3* pongMover_GetSpeedChangeDistance(vec3* out, const pongMover* mover, const 
 static constexpr float kZero               = 0.0f;   // @ 0x8202D110
 
 /**
- * SwingPlan_CanHitBall @ 0x820D6AA0 | size: 0xEC (was pongPlayer_IsLocoStateReady)
+ * SwingPlan_CanHitBall @ 0x820D6AA0 | size: 0xEC
  *
  * True when the plan hits the ball:
  *   - it has a ball at contact, whose time (+0x80) is above zero
@@ -49,7 +49,7 @@ static const vec3& PositionOf(const pongCreature* creature) {
 }
 
 /**
- * pongMover_GetStopPosition @ 0x820CAB48 | size: 0x130 (was pongPlayer_GetRacketPosition)
+ * pongMover_GetStopPosition @ 0x820CAB48 | size: 0x130
  *
  * Position of the creature of the mover, clamped to the player's side of the
  * court. Without a locomotion controller, adds the way it needs to stop, from

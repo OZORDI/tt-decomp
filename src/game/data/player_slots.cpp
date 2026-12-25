@@ -102,7 +102,7 @@ void plrPlayerMgr_DrawPlayerConditional(plrPlayerMgr* manager, uint32_t slot) {
     }
 }
 
-/** plrPlayerMgr_GetCharData @ 0x821C9C00 | size: 0x60 (was pg_9C00_g). The first argument, the match data, is not used. */
+/** plrPlayerMgr_GetCharData @ 0x821C9C00 | size: 0x60. The first argument, the match data, is not used. */
 void* plrPlayerMgr_GetCharData(void* /*slots*/, uint32_t playerIndex) {
     int character = 0;
     if (g_pPlayerMgr == nullptr) {

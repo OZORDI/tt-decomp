@@ -36,6 +36,7 @@
 #include "game/screen_capture.hpp"
 #include "physics/ph_collider.hpp"
 #include "physics/ph_world.hpp"
+#include "rage/debug_log.h"
 #include "rage/sys_param.hpp"
 #include "rage/time_manager.hpp"
 #include "scene/sg_scene_graph.hpp"
@@ -47,13 +48,10 @@
 extern void* g_pActiveCamera;               // @ 0x8271A32C  ActiveCamera
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
-extern gdReplayMgr* g_pReplayMgr;           // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pCameraMgr;                  // @ 0x8260641C  pongCameraMgr
 extern void* g_pAudioManager;               // @ 0x82606410  pongAudioManager
 extern void* g_pIntensityMgr;               // @ 0x8271A308  plyrIntensityMgr
 
-extern "C" void rage_DebugLog(const char* format, ...);         // @ 0x8240E6D0
-extern "C" void rage_free(void* memory);                    // @ 0x820C00C0
 
 
 sysParam g_showPhysicsStats("stats");       // @ 0x825D177C
@@ -161,7 +159,7 @@ dialogRequest MakeRequest(pongGameContext* context, void (*onAnswer)(pongGameCon
 pongGame::pongGame(phDemoWorld* world) {
     if (world != nullptr) {
         m_pWorld = world;
-        world->m_unk6F = 1;
+        world->m_reservedFlags[3] = 1;
     }
     RegisterMessageSink(this, 2);
 }
@@ -187,8 +185,8 @@ void pongGameContext::Load() {
     m_pWorld->SetFrameRate(frameTime != 0.0f ? g_pShell->m_fRefreshRate / frameTime : g_pShell->m_fRefreshRate);
     rage_DebugLog("Game framerate: %.2f Hz", m_pWorld->m_frameRate);
     m_pWorld->m_waitsForFrameTime = 0;
-    m_pWorld->m_unk6C = 0;
-    m_pWorld->m_unk6D = 0;
+    m_pWorld->m_reservedFlags[0] = 0;
+    m_pWorld->m_reservedFlags[1] = 0;
 
     alignas(16) const phVec4 max = {40.0f, 40.0f, 40.0f, 0.0f};
     alignas(16) const phVec4 min = {-40.0f, -40.0f, -40.0f, 0.0f};
@@ -241,7 +239,7 @@ void pongGameContext::OnUpdate() {
         m_pWorld->BeginUpdate();
         g_pSceneGraph->Visit(*g_pSceneGraph->m_pUpdate);
         m_pWorld->Update();
-        m_pWorld->Unknown4();
+        m_pWorld->OnUpdated();
         if (GetReplay()->m_state == gdReplayMgr::kRecording) {
             g_pCharEmotionManager->Update(g_timeManager.m_frameTime);
         }
@@ -345,7 +343,7 @@ void pongGameContext::OnSignedOfflineSeen(pongGameContext* context) {
 }
 
 void pongGameContext::StartNextTournamentMatch() {
-    if (static_cast<pongnet::StateMachine*>(m_pState->m_pMachine)->m_requestedState == GAME_STATE_FRONTEND
+    if (m_pState->m_pMachine->m_requestedState == GAME_STATE_FRONTEND
         || g_pGameData->m_gameType != gdGameData::GAME_TOURNAMENT) {
         return;
     }

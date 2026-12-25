@@ -54,10 +54,10 @@ public:
     virtual void ApplyTransition();               // [7]  @ 0x82222C18
     virtual void CreateStates(void* argument) = 0;              // [8]
     virtual void DestroyStates();                 // [9]  @ 0x82222CC8
-    virtual void onReset() {}                     // [10] (was OnReset)
+    virtual void onReset() {}                     // [10]
     virtual void OnBeforeUpdate() {}              // [11]
     virtual void OnAfterUpdate() {}               // [12]
-    virtual bool onIsStateChangeOK(int state) = 0;  // [13] (was CanTransition)
+    virtual bool onIsStateChangeOK(int state) = 0;  // [13]
     virtual void OnTransition() {}                // [14]
 
     /** Asks for another state. It is entered at the next Update. @ 0x82222800 */
@@ -101,8 +101,8 @@ public:
     NetDataQuery();                           // @ 0x823D1530
 
     void CreateStates(void* argument) override;             // @ 0x823D1628
-    void onReset() override;                  // @ 0x823D17C8 (was OnReset)
-    bool onIsStateChangeOK(int state) override;  // @ 0x823D1850 (was CanTransition)
+    void onReset() override;                  // @ 0x823D17C8
+    bool onIsStateChangeOK(int state) override;  // @ 0x823D1850
 
     netDataBlock m_block;                     // +0x014  the tag is the id of the data wanted
     int32_t      m_requestState = 0;          // +0x214  2 while waiting for the data
@@ -127,8 +127,8 @@ public:
     };
 
     void CreateStates(void* argument) override;             // @ 0x823D1AD8
-    void onReset() override;                  // @ 0x823D1D70 (was OnReset)
-    bool onIsStateChangeOK(int state) override;  // @ 0x823D1DD0 (was CanTransition)
+    void onReset() override;                  // @ 0x823D1D70
+    bool onIsStateChangeOK(int state) override;  // @ 0x823D1DD0
 
     /**
      * Brings the other machine to `state`, too, `extraTime` seconds later. False if

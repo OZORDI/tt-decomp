@@ -37,10 +37,10 @@ public:
     float    m_smashImpact = 9.0f;         // +0x2F4  1/10000 of it is the least impact for this sound, as for the next two
     float    m_hardImpact = 5.0f;          // +0x2F8
     float    m_mediumImpact = 3.5f;        // +0x2FC
-    float    m_unk300 = 24.0f;             // +0x300
-    float    m_unk304 = 10.0f;             // +0x304
-    float    m_unk308 = 6.0f;              // +0x308
-    float    m_unk30C = 1.0f;              // +0x30C
+    float    m_reservedDistance = 24.0f;   // +0x300  never read, purpose unknown
+    float    m_reservedHardLimit = 10.0f;  // +0x304  never read, purpose unknown
+    float    m_reservedMediumLimit = 6.0f; // +0x308  never read, purpose unknown
+    float    m_reservedSoftLimit = 1.0f;   // +0x30C  never read, purpose unknown
     float    m_playerImpact = 16.0f;       // +0x310  1/10000 of it is the least impact for the loud player cue
     float    m_spinOffset = 0.0f;          // +0x314  along X, from the ball to the sound of its spin
     int32_t  m_materialCount = 0;          // +0x318

@@ -53,7 +53,7 @@ uint32_t GetDrawMatrix(const phDemoObject* object) {
 
 // ── Constructors and destructor ─────────────────────────────────────────────
 
-/** sgPhysicalObject::sgPhysicalObject @ 0x823D99A0 | size: 0x104 (was game_99A0) */
+/** sgPhysicalObject::sgPhysicalObject @ 0x823D99A0 | size: 0x104 */
 sgPhysicalObject::sgPhysicalObject(const rage::ResourceMap& map)
     : sgRMDrawable(map), m_isFixed(m_isFixed), m_isVisible(m_isVisible), m_hasOwnArchetype(m_hasOwnArchetype),
       m_pInstance(m_pInstance), m_pArchetype(m_pArchetype), m_pObject(m_pObject) {
@@ -64,7 +64,7 @@ sgPhysicalObject::sgPhysicalObject(const rage::ResourceMap& map)
     rage::Relocate(m_pInstance, map);
 }
 
-/** sgPhysicalObject::~sgPhysicalObject @ 0x823D90A0 | size: 0xBC (was game_90A0) */
+/** sgPhysicalObject::~sgPhysicalObject @ 0x823D90A0 | size: 0xBC */
 sgPhysicalObject::~sgPhysicalObject() {
     if (g_physicsSystem != nullptr) {
         RemoveFromLevel();
@@ -100,7 +100,7 @@ void sgPhysicalObject::RegisterFields() {
 
 // ── Creation ────────────────────────────────────────────────────────────────
 
-/** sgPhysicalObject::Initialize @ 0x823D9160 | size: 0x68 (was lvlTableTop_vfn_23) */
+/** sgPhysicalObject::Initialize @ 0x823D9160 | size: 0x68 */
 void sgPhysicalObject::Initialize() {
     CreateInstance();
     if (m_isFixed)
@@ -165,7 +165,7 @@ void sgPhysicalObject::CreateObject() {
 
 // ── Physics level ───────────────────────────────────────────────────────────
 
-/** sgPhysicalObject::AddToLevel @ 0x823D95F8 | size: 0x110 (was game_95F8) */
+/** sgPhysicalObject::AddToLevel @ 0x823D95F8 | size: 0x110 */
 void sgPhysicalObject::AddToLevel() {
     phDemoWorld* const world   = World();
     phDemoObject* const object = ObjectOf(*this);
@@ -188,7 +188,7 @@ void sgPhysicalObject::AddToLevel() {
     g_phArchetypeMgr->AddWithUniqueName(phGuestPtr<rage::phArchetype>(m_pArchetype), m_pName);
 }
 
-/** sgPhysicalObject::RemoveFromLevel @ 0x823D9510 | size: 0xE4 (was game_9510) */
+/** sgPhysicalObject::RemoveFromLevel @ 0x823D9510 | size: 0xE4 */
 void sgPhysicalObject::RemoveFromLevel() {
     if (phDemoWorld* const world = World()) {
         const phDemoObject* const object = ObjectOf(*this);

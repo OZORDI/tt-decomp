@@ -7,8 +7,7 @@
 
 #include "ph_bound.hpp"
 #include "ph_impact_list.hpp"
-
-extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
+#include "rage/debug_log.h"
 
 extern uint8_t g_phBoundRefCounting;  // @ 0x826064E1, bounds are only released when this is set
 
