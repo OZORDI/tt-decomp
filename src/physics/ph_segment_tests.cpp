@@ -197,7 +197,12 @@ bool phSegment_NearestToYAxis(const phVec4* start, const phVec4* delta, float y0
         phLine_DistanceToOrigin(&fromY0, delta, nullptr),
         phLine_DistanceToOrigin(&fromY1, delta, nullptr),
     };
-    switch (PickNearestEnd(axisAtStart, axisAtEnd, distance)) {
+    // A fraction may be rounded to just above 1. The original takes that for the end of the axis, but not for the end of
+    // the segment if its start lies beside the axis.
+    const float startPlace = axisAtStart >= 1.0f ? 1.0f : axisAtStart;
+    const bool startIsBeside = startPlace != 0.0f && startPlace != 1.0f;
+    const float endPlace = axisAtEnd >= 1.0f && !startIsBeside ? 1.0f : axisAtEnd;
+    switch (PickNearestEnd(startPlace, endPlace, distance)) {
         case START_OF_A: *outSegment = 0.0f; *outAxis = axisAtStart; break;
         case END_OF_A:   *outSegment = 1.0f; *outAxis = axisAtEnd; break;
         case START_OF_B: *outSegment = phSegment_NearestToOrigin(&fromY0, delta); *outAxis = 0.0f; break;
