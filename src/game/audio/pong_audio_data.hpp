@@ -95,12 +95,6 @@ inline bool IsFarFromCamera(int32_t player) {
     return static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides && GetPlayerAtCamera() != player;
 }
 
-/** 0 <= result < 1. Expanded inline in the original. */
-inline float NextRandomFraction() {
-    constexpr float kRandomScale = 1.1920929e-07f;  // 2^-23
-    return static_cast<float>(NextRandom() & 0x7FFFFF) * kRandomScale;
-}
-
 /** NaN and negative values become 0, and larger values become 1. */
 inline float LimitToUnit(float value) {
     const float raised = value >= 0.0f ? value : 0.0f;

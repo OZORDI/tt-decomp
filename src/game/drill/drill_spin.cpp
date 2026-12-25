@@ -8,6 +8,7 @@
 
 #include "game/match/pong_message_ids.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "rage/math/random.hpp"
 
 namespace {
 
@@ -18,7 +19,7 @@ int NextSpinGoal(int spinGoal, int numTries, float probSameSpin) {
     if (numTries <= kOrderedTries) {
         return spinGoal + 1;
     }
-    if (RandomFraction() > probSameSpin) {
+    if (g_random.GetFloat() > probSameSpin) {
         return RandomIndexExcept(SPIN_GOAL_COUNT, spinGoal);
     }
     return spinGoal;
@@ -213,14 +214,14 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
         } else {
             rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - not sure which spin to use on try [%d]", m_numTries);
         }
-    } else if (RandomFraction() > config.m_probSameSpin) {
+    } else if (g_random.GetFloat() > config.m_probSameSpin) {
         m_spinGoal = RandomIndexExcept(SPIN_GOAL_COUNT, m_spinGoal);
     }
 
     const bool isAlongX = m_spinGoal == SPIN_TOP || m_spinGoal == SPIN_BACK;
     const bool isGoalKnown = m_spinGoal >= 0 && m_spinGoal < SPIN_GOAL_COUNT;
     if (isGoalKnown || !isOrdered) {
-        const bool useFirst = RandomFraction() < 0.5f;
+        const bool useFirst = g_random.GetFloat() < 0.5f;
         if (isAlongX) {
             m_secondarySpin = useFirst ? SPIN_LEFT : SPIN_RIGHT;
         } else {
@@ -240,10 +241,10 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
     }
 
     switch (m_secondarySpin) {
-    case SPIN_TOP: m_robotSpin[0] = -(RandomFraction() * config.m_maxSecondaryTopBackSpin); break;
-    case SPIN_BACK: m_robotSpin[0] = RandomFraction() * config.m_maxSecondaryTopBackSpin; break;
-    case SPIN_LEFT: m_robotSpin[1] = RandomFraction() * config.m_maxSecondaryLeftRightSpin; break;
-    case SPIN_RIGHT: m_robotSpin[1] = -(RandomFraction() * config.m_maxSecondaryLeftRightSpin); break;
+    case SPIN_TOP: m_robotSpin[0] = -(g_random.GetFloat() * config.m_maxSecondaryTopBackSpin); break;
+    case SPIN_BACK: m_robotSpin[0] = g_random.GetFloat() * config.m_maxSecondaryTopBackSpin; break;
+    case SPIN_LEFT: m_robotSpin[1] = g_random.GetFloat() * config.m_maxSecondaryLeftRightSpin; break;
+    case SPIN_RIGHT: m_robotSpin[1] = -(g_random.GetFloat() * config.m_maxSecondaryLeftRightSpin); break;
     default:
         rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_secondarySpin);
         break;

@@ -47,7 +47,6 @@ float g_lastBallHitTime = 0.0f;  // @ 0x82606574  time from which ball samples a
 // Match, network and front end.
 // ============================================================================
 
-uint32_t g_prngState[2] = {1u, 0x00010001u};  // @ 0x825CA2C8  multiply-with-carry state: value, carry
 void* g_pReplayMgr = NULL;  // @ 0x8271A2EC  gdReplayMgr
 void* g_pSceneGraph = NULL;  // @ 0x8271A820  gmSceneGraph
 void* g_pCharEmotionManager = NULL;  // @ 0x8271A2F0

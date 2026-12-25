@@ -23,6 +23,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/random.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/match/event_targets.hpp"
 
@@ -454,7 +455,7 @@ void pongCSActionIf::Play() {
             break;
 
         case gdCSActionIfData::kRandom:
-            PlayBranch(NextRandom() % 100 + 1 <= m_pData->m_percent);
+            PlayBranch(g_random.GetInt() % 100 + 1 <= m_pData->m_percent);
             break;
 
         case gdCSActionIfData::kGameType: {

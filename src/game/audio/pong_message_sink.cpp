@@ -16,7 +16,6 @@
 #include "game/ball/pong_ball_audio.hpp"
 #include "game/camera/inline_cinematics.hpp"
 #include "game/cutscene/cutscene_manager.hpp"
-#include "game/random_order.hpp"
 #include "game/table_dims.hpp"
 #include "pong_audio_data.hpp"
 #include "pong_audio_effect_manager.hpp"
@@ -25,6 +24,7 @@
 #include "rage/audio/aud_driver.hpp"
 #include "rage/debug_log.h"
 #include "rage/game_loop_types.h"
+#include "rage/math/random.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
@@ -120,7 +120,7 @@ void Announce(const char* pFormat) {
 /** A random value between two limits from the tuning. */
 float GetRandomInterval(const float (&limits)[2], float scale = 1.0f) {
     const float minimum = limits[0] * scale;
-    return (limits[1] * scale - minimum) * static_cast<float>(NextRandom() & 0x7FFFFF) * 1.1920929e-07f + minimum;
+    return (limits[1] * scale - minimum) * g_random.GetSteps() * rage::mthRandom::kStep + minimum;
 }
 
 /** Counts down. Returns whether the time has passed. */
@@ -599,12 +599,12 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
 
         case msgAudio::kBoredomCallout: {
             const pongAudioTuning& tuning = *g_pAudioTuning;
-            if (!(NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_boredomCalloutProbability)) {
+            if (!(g_random.GetRanged(0.0f, 1.0f) <= tuning.m_boredomCalloutProbability)) {
                 break;
             }
             const MatchData* const pScore = GetAudioScore();
             if (pScore->m_points[0] + pScore->m_points[1] > 0 &&
-                NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_announcerBoredomProbability) {
+                g_random.GetRanged(0.0f, 1.0f) <= tuning.m_announcerBoredomProbability) {
                 GetAnnouncer().SayBoredom(-1);
             } else {
                 GetSpeech().CalloutBoredom(-1, -1);
@@ -779,14 +779,14 @@ void audMsgSink::OnIntensityMessage(const pongMessage& message) {
             m_results.m_isServiceAce = true;
             break;
         case msgIntensity::kHitNetRet:
-            if (NextRandomFraction() <= 0.5f) {
+            if (g_random.GetFloat() <= 0.5f) {
                 ambience.React(kMildAweClap, 2, kDefaultDelay);
             } else {
                 ambience.React(kSlug, 1, kDefaultDelay);
             }
             break;
         case msgIntensity::kServeLet:
-            if (NextRandomFraction() <= 0.8f) {
+            if (g_random.GetFloat() <= 0.8f) {
                 ambience.React(kShocked, 1, kDefaultDelay);
             }
             break;
@@ -1065,7 +1065,7 @@ void audMsgSink::ReactToPoint() {
     if (!pScore->IsGamePoint() && !pScore->IsMatchPoint()) {
         if (m_rally.m_hasHitTableEdge) {
             GetAnnouncer().SayPoint(winner);
-        } else if (NextRandomFraction() <= g_pAudioTuning->m_announcerShortScoreProb) {
+        } else if (g_random.GetFloat() <= g_pAudioTuning->m_announcerShortScoreProb) {
             GetAnnouncer().SayScore(m_server);
         }
     }
@@ -1075,7 +1075,7 @@ void audMsgSink::ReactToPoint() {
     } else if (m_rally.m_isSoftShotLanded || m_rally.m_isSlamShotLanded) {
         ambience.OnWinningShot(loser);
     } else if (m_rally.m_hasMissedExtremeAngle) {
-        if (NextRandomFraction() <= 0.5f) {
+        if (g_random.GetFloat() <= 0.5f) {
             ambience.React(kMildAweClap, 4, kDefaultDelay);
         } else {
             ambience.Cheer();
@@ -1097,14 +1097,14 @@ void audMsgSink::ReactToPoint() {
     } else if (m_rally.m_hasHitNet) {
         ambience.OnNetBall(loser);
     } else if (m_rally.m_isDoubleBounce) {
-        if (NextRandomFraction() <= 0.5f && GetIntensityMgr()->m_isGameOver) {
+        if (g_random.GetFloat() <= 0.5f && GetIntensityMgr()->m_isGameOver) {
             ambience.React(kShocked, 2, kDefaultDelay);
         } else {
             ambience.React(kSlug, 1, kDefaultDelay);
         }
     } else if (m_rally.m_wasCloseToTable) {
         ambience.OnClosePoint(winner);
-    } else if (m_results.m_isDeuce && NextRandomFraction() <= 0.75f) {
+    } else if (m_results.m_isDeuce && g_random.GetFloat() <= 0.75f) {
         ambience.React(kSubdued, 2, kDefaultDelay);
     } else {
         ambience.Cheer();
@@ -1125,7 +1125,7 @@ void audMsgSink::UpdateTimers() {
         m_quietTime += g_cm_frameTime;
     }
     if (GetIntensityMgr()->m_isPointRunning && !isHeldUp && HasPassed(m_calloutDelay, g_cm_frameTime)) {
-        GetSpeech().CalloutForPlayer(NextRandom() % 2, pongSpeechPlayer::kFanCalloutForScore, 0);
+        GetSpeech().CalloutForPlayer(g_random.GetInt() % 2, pongSpeechPlayer::kFanCalloutForScore, 0);
         m_calloutDelay = GetRandomInterval(tuning.m_fanCalloutTimer);
     }
     if (!manager.m_isInGame) {
@@ -1163,7 +1163,7 @@ void audMsgSink::UpdateSceneCallouts() {
         int32_t player = pongAudioManager::GetNearerVisiblePlayer();
         if (player == -1) {
             rage_DebugLog("[audMsgSink::Update] Want fan callout in post point CS, but no player visible?!?!  Picking random player :(");
-            player = NextRandom() % 2;
+            player = g_random.GetInt() % 2;
         }
         if (!GetSpeech().RequestHeckle(player)) {
             GetSpeech().CalloutForPlayer(player, pongSpeechPlayer::kFanCalloutForScore, manager.m_isInGame ? 6 : 7);

@@ -22,6 +22,7 @@
 #include "inline_camera_internal.hpp"
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
+#include "rage/math/random.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
@@ -63,8 +64,8 @@ enum SceneType : int32_t {
 
 constexpr int kVariationCount = 3;           // of most scenes, see inlineCinematicRequest::m_speed
 
-uint32_t s_random[4] = {1, 0x10001, 0, 0};           // @ 0x825CAA04  value, carry
-uint32_t s_miniEmoteRandom[4] = {1, 0x10001, 0, 0};  // @ 0x825CAA60
+rage::mthRandom s_random;  // @ 0x825CAA04
+rage::mthRandom s_miniEmoteRandom;  // @ 0x825CAA60
 int32_t  s_pairVariation = -1;               // @ 0x825D51B4  of scenes that have two
 int32_t  s_variation = -1;                   // @ 0x825D51B8
 int32_t  s_farLungeVariation = 0;            // @ 0x8271A384
@@ -218,7 +219,7 @@ void inlineMiniEmote::Decide() {
     if (emote.m_isChosen && emote.m_player != -1) {
         player = emote.m_player == 0;
     } else {
-        player = NextRandomFraction(s_miniEmoteRandom) < 0.5f ? 0 : 1;
+        player = s_miniEmoteRandom.GetFloat() < 0.5f ? 0 : 1;
     }
     pManager->m_miniEmote.Set(isWanted && !isPrevented, player);
 }
@@ -325,8 +326,8 @@ bool pongInlineCinematics::RequestMiniEmote(int player) {
     request.m_isNear = IsNearPlayer(player);
     request.m_isImmediate = true;
     request.m_speed = NextVariation(&s_pairVariation, 2);
-    request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
-    request.m_isBack = NextRandomFraction(s_random) < 0.5f;
+    request.m_isFlipped = s_random.GetFloat() < 0.5f;
+    request.m_isBack = s_random.GetFloat() < 0.5f;
 
     const int32_t index = GetPlayer(player)->m_inputSlotIdx;
     const float* const pMatrix = g_pGameData->GetPlayerMatrix(index);
@@ -505,11 +506,11 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
 
         if (!(flags & kIsStoppedByNet)) {
             request.m_type = kNetGlance;
-            request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
+            request.m_isFlipped = s_random.GetFloat() < 0.5f;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
         } else if (!isShotFromEnd()) {
-            request.m_isFlipped = NextRandomFraction(s_random) < 0.5f;
-            request.m_type = NextRandomFraction(s_random) < 0.5f ? kNetStopCenter : kNetStopSide;
+            request.m_isFlipped = s_random.GetFloat() < 0.5f;
+            request.m_type = s_random.GetFloat() < 0.5f ? kNetStopCenter : kNetStopSide;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
         } else {
             const float limit = GetTable().m_extentX * (1.0f / 6.0f);
