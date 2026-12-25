@@ -23,6 +23,7 @@
 
 #include "xam/xapi.h"
 #include "platform/host_address.h"
+#include "rage/rage_allocator.h"
 
 // Implemented elsewhere (kernel shim and the game's XMem overrides).
 extern "C" void RtlInitializeCriticalSection(void* criticalSection);  // @ 0x82585ECC
