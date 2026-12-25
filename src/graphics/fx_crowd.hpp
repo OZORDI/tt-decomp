@@ -76,8 +76,8 @@ public:
     bool              m_reservedFlag;                           // +0x28  only cleared, by fxAmbientMgr::Reset; purpose unknown
     bool              m_isRowdy;                                // +0x29  the audience prefers one of the characters
     int32_t           m_size;                                   // +0x2C  1: full crowd, 0: small crowd
-    randomOrder*      m_pArchetypeOrder;                        // +0x30  of the archetypes; owned
-    randomOrder*      m_pUnusedOrder;                           // +0x34  is shuffled but not used; owned
+    aRandomizer*      m_pArchetypeOrder;                        // +0x30  of the archetypes; owned
+    aRandomizer*      m_pUnusedOrder;                           // +0x34  is shuffled but not used; owned
     void*             m_pReservedAfterOrders;                   // +0x38  always null
     fxCrowdArchetype* m_pArchetypes[kArchetypeCount];           // +0x3C  owned
     int32_t           m_archetypeCount;                         // +0x6C

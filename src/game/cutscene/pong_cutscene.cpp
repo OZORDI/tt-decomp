@@ -24,6 +24,7 @@
 #include "graphics/fx_ambient_mgr.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/data/player_slots.hpp"
+#include "game/match/event_targets.hpp"
 
 class pongPlayer;
 
@@ -754,7 +755,7 @@ void pongCSActionCharAnim::Play() {
     request.m_clipName = anim->m_fileName;
 
     int32_t argument = 1;
-    PostGameMessage(msgCS::kPlyrStartAnim, static_cast<uint8_t>(1 << playerId) | kMessageTargetsUi, 1, &argument);
+    PostGameMessage(msgCS::kPlyrStartAnim, static_cast<uint8_t>(1 << playerId) | kEventSendNow, 1, &argument);
 }
 
 /** pongCSActionCharAnim::Update @ 0x8234A9A0 | size: 0x154 */
@@ -798,7 +799,8 @@ void pongCSActionCharAnim::ClearData() {
 /** pongCSActionCharVisible::Play @ 0x8234ABC8 | size: 0x60 */
 void pongCSActionCharVisible::Play() {
     int32_t isVisible = m_pData->m_isVisible ? 1 : 0;
-    PostGameMessage(msgCS::kPlyrSetVisible, static_cast<uint8_t>(1 << m_pData->m_playerId) | kMessageTargetsUi, 1, &isVisible);
+    PostGameMessage(msgCS::kPlyrSetVisible, static_cast<uint8_t>(1 << m_pData->m_playerId) | kEventSendNow, 1,
+                    &isVisible);
 }
 
 /** pongCSActionPlayAudio::Play @ 0x8234AC28 | size: 0x60 */

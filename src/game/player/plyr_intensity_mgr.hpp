@@ -21,7 +21,7 @@ struct gdCharIntensityFactors;
  * The class has two virtual functions: the destructor @ 0x822808A0, which it
  * shares with other singletons, and OnMessage.
  */
-struct plyrIntensityMgr : public pongMessageSink {
+struct plyrIntensityMgr : public msgMsgSink {
     const gdCharIntensityFactors* m_pFactors[2];    // +0x04  of the characters that the two play
     float    m_pointIntensity[2];  // +0x0C
     float    m_lastPointIntensity[2];  // +0x14  at the end of the point before

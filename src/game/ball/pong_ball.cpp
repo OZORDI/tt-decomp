@@ -16,6 +16,7 @@
 #include "game/match/pong_message_ids.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "physics/ph_world.hpp"
+#include "game/match/event_targets.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -176,13 +177,13 @@ void pongBallInstance::OnImpacts(rage::phImpactList* impactList, rage::phInst* /
         if (Prediction().m_count == 0) {
             const int slot = IsOnSideOf(0, contactZ) ? 0 : 1;
             if (g_frameNumber - m_tableHitFrame[slot] > 5)
-                PostGameMessage(slot == 0 ? 1 : 2, 0x80, 0, nullptr);
+                PostGameMessage(slot == 0 ? 1 : 2, kEventToEveryone, 0, nullptr);
             m_tableHitFrame[slot] = g_frameNumber;
         }
         break;
 
     default:
-        PostGameMessage(10, 0x80, 0, nullptr);
+        PostGameMessage(10, kEventToEveryone, 0, nullptr);
         if (collision != BALL_HIT_UNKNOWN)
             return;
         break;
@@ -357,7 +358,7 @@ void pongBallInstance::ActivateBall(pongImpactList* impacts) {
     }
 
     gdBallPredictManager_ResetPrediction(g_pBallPredictManager, 1, "pongBallInstance::ActivateBall");
-    PostGameMessage(msgBall::kBecomesPhysical, 0x40, 0, nullptr);
+    PostGameMessage(msgBall::kBecomesPhysical, kEventSendNow, 0, nullptr);
 }
 
 // ── pongBallHit ───────────────────────────────────────────

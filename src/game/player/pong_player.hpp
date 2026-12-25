@@ -203,7 +203,7 @@ enum PlayMode {
 // ── Outer class: pongPlayer ───────────────────────────────────────────────
 // The vtable (0x8203A43C) is modelled as a plain pointer, so no method here is
 // declared virtual; the slot of each virtual function is given in its comment.
-struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRenderable {
+struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderable {
     /** For a player in a resource file. */
     explicit pongPlayer(const rage::ResourceMap& map);    //     @ 0x82198BA0
     virtual ~pongPlayer();                                // [0] @ 0x8218B3C0 (deleting), 0x8218B410
@@ -216,7 +216,7 @@ struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRen
     virtual void ProcessReplayInput();                    // [7] @ 0x8218EE10 (was CheckButtonInput)
     virtual void UpdateReplay();                          // [8] @ 0x8218E178
     virtual void PrepareAIShot();                         // [9] @ 0x821935B8 (was OnButtonReleased)
-    // pongMessageSink. Its destructor is the thunk at 0x82199100.
+    // msgMsgSink. Its destructor is the thunk at 0x82199100.
     void Process(const pongMessage* message) override;    // @ 0x82196348
     // pongRenderable
     void Render(int bucket) override;                     // @ 0x8218E6E8

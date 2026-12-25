@@ -10,6 +10,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "gd_unlock_internal.hpp"
 #include "gd_vibration_data.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pAudioManager;                   // @ 0x82606410
 
@@ -32,7 +33,6 @@ CheatState g_cheatStates[kCheatCount] = {       // @ 0x825C5EC8
 
 /** gdCheatMgr::CheckCheats @ 0x821F2C10 | size: 0x170 */
 void gdCheatMgr::CheckCheats(int controller) {
-    constexpr int kTargetData = 0x80;
 
     const ControllerSequences* const sequences = g_pInputDataMgr->m_records[controller].m_pSequences;
     for (int cheat = 0; cheat < kCheatCount; ++cheat) {
@@ -50,6 +50,6 @@ void gdCheatMgr::CheckCheats(int controller) {
             g_pVibMgr->Start(controller, effect);
         }
         int32_t argument = cheat;
-        PostGameMessage(msgUI::kCheatEntered, kTargetData, 1, &argument);
+        PostGameMessage(msgUI::kCheatEntered, kEventToEveryone, 1, &argument);
     }
 }
