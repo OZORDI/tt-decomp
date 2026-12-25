@@ -159,6 +159,7 @@ protected:
     int CalcWeights(float t);
 
 private:
+    void SerializeTable(rage::datSerialize& stream, float** table, int count);           // @ 0x82237410
     float CalcSecondWeight(int span, float t, float* derivative) const;                  // @ 0x822325F8
     float CalcThirdWeight(int span, float t, float* derivative) const;                   // @ 0x822326F0
     /** The four points up to `last`, each times its weight. */

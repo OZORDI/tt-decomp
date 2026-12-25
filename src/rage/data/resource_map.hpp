@@ -85,7 +85,10 @@ struct ResourceMap {
             pointer = static_cast<T*>(HostPointer(address + GetOffset(address)));
         }
     }
-    /** Relocates a pointer and restores the object it leads to. @ 0x8222D398 for mfRegisteredRoot */
+    /**
+     * Relocates a pointer and restores the object it leads to. Out of line only for the root of a registered clip:
+     * ResourceMap::RestoreObject<rage::mfRegisteredRoot> @ 0x8222D398
+     */
     template <class T>
     void RestoreObject(T*& pointer) const {
         Fixup(pointer);

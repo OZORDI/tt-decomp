@@ -58,9 +58,9 @@ rage::datSerialize& SerializeElements(rage::datSerialize& stream, rage::datSeria
     return rage::SerializeArray(stream, array, [](rage::datSerialize& s, T& element) { SerializeElement(s, element); });
 }
 
-/** cvCurveNurbs_SerializeTable @ 0x82237410 | size: 0x70. When loading there is always a new array. */
+/** The numbers for the knots. When loading there is always a new array. */
 template <class T>
-void SerializeTable(rage::datSerialize& stream, T** table, int count) {
+void SerializeNumbers(rage::datSerialize& stream, T** table, int count) {
     int32_t storedCount = stream.IsLoading() ? 0 : count;
     rage::datSerializeArray<T, int32_t> array = {*table, table, &storedCount, storedCount};
     SerializeElements(stream, array);
@@ -228,11 +228,17 @@ cvCurveNurbs<T>::~cvCurveNurbs() {
     }
 }
 
+/** cvCurveNurbs::SerializeTable @ 0x82237410 | size: 0x70 */
+template <class T>
+void cvCurveNurbs<T>::SerializeTable(rage::datSerialize& stream, float** table, int count) {
+    SerializeNumbers(stream, table, count);
+}
+
 template <class T>
 void cvCurveNurbs<T>::Serialize(rage::datSerialize& stream) {
     Base::Serialize(stream);
     stream.UnsignedInt(reinterpret_cast<uint32_t&>(m_knotCount));
-    SerializeTable(stream, &m_knotSpans, m_knotCount);
+    SerializeNumbers(stream, &m_knotSpans, m_knotCount);
     SerializeTable(stream, &m_knots, m_knotCount);
     for (float& weight : m_weights) {
         stream.Float(weight);
