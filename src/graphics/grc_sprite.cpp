@@ -9,6 +9,7 @@
 
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/color.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cmath>
 
@@ -85,14 +86,17 @@ void grcSprite_SetCamera() {
         const float sine   = static_cast<float>(sin(angle));
         const float rest   = 1.0f - cosine;
         const auto turn = [&](const rage::cmVec4& v) {
-            const float xy = axis.y * axis.x * rest;
-            const float xz = axis.z * axis.x * rest;
-            const float yz = axis.z * axis.y * rest;
-            const float x = v.x * __builtin_fmaf(axis.x * axis.x, rest, cosine) + v.y * (xy - axis.z * sine) +
-                            v.z * (axis.y * sine + xz);
-            const float y = v.x * (axis.z * sine + xy) + v.y * __builtin_fmaf(axis.y * axis.y, rest, cosine) +
-                            v.z * (yz - axis.x * sine);
-            const float z = v.x * (xz - axis.y * sine) + v.y * (axis.x * sine + yz) +
+            const float xy = rage::RoundedProduct(axis.y * axis.x, rest);
+            const float xz = rage::RoundedProduct(axis.z * axis.x, rest);
+            const float yz = rage::RoundedProduct(axis.z * axis.y, rest);
+            const float xSine = rage::RoundedProduct(axis.x, sine);
+            const float ySine = rage::RoundedProduct(axis.y, sine);
+            const float zSine = rage::RoundedProduct(axis.z, sine);
+            const float x = v.x * __builtin_fmaf(axis.x * axis.x, rest, cosine) + v.y * (xy - zSine) +
+                            v.z * (ySine + xz);
+            const float y = v.x * (zSine + xy) + v.y * __builtin_fmaf(axis.y * axis.y, rest, cosine) +
+                            v.z * (yz - xSine);
+            const float z = v.x * (xz - ySine) + v.y * (xSine + yz) +
                             v.z * __builtin_fmaf(axis.z * axis.z, rest, cosine);
             return rage::cmVec4{x, y, z, x};    // the original leaves a copy of x in w
         };
@@ -111,8 +115,12 @@ void grcSprite_Draw(int frame, float angle, float x, float y, float z, float hal
         pRight = &axes.m_right;
         pUp    = &axes.m_up;
     }
-    const float rightX = pRight->x * halfWidth, rightY = pRight->y * halfWidth, rightZ = pRight->z * halfWidth;
-    const float upX = pUp->x * halfHeight, upY = pUp->y * halfHeight, upZ = pUp->z * halfHeight;
+    const float rightX = rage::RoundedProduct(pRight->x, halfWidth);
+    const float rightY = rage::RoundedProduct(pRight->y, halfWidth);
+    const float rightZ = rage::RoundedProduct(pRight->z, halfWidth);
+    const float upX = rage::RoundedProduct(pUp->x, halfHeight);
+    const float upY = rage::RoundedProduct(pUp->y, halfHeight);
+    const float upZ = rage::RoundedProduct(pUp->z, halfHeight);
     grcVertex(x - rightX - upX, y - rightY - upY, z - rightZ - upZ, 0.0f, 0.0f, 0.0f, color, part.m_left, part.m_top);
     grcVertex(rightX + x - upX, rightY + y - upY, rightZ + z - upZ, 0.0f, 0.0f, 0.0f, color, part.m_right, part.m_top);
     grcVertex(upX + rightX + x, upY + rightY + y, upZ + rightZ + z, 0.0f, 0.0f, 0.0f, color, part.m_right, part.m_bottom);
