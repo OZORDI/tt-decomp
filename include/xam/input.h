@@ -77,8 +77,8 @@ typedef struct _XINPUT_VIBRATION {
 uint32_t XamInputGetState(uint32_t dwUserIndex, uint32_t dwFlags, XINPUT_STATE* pState); /* @ 0x825860FC */
 /** The game passes 0 for everything but the user and the motors. @ 0x8258610C */
 uint32_t XamInputSetState(uint32_t dwUserIndex, uint32_t dwFlags,
-                          const XINPUT_VIBRATION* pVibration, uint32_t dwUnk6, uint32_t dwUnk7,
-                          uint32_t dwUnk8);
+                          const XINPUT_VIBRATION* pVibration, uint32_t dwReserved1, uint32_t dwReserved2,
+                          uint32_t dwReserved3);
 
 /* ── System ──────────────────────────────────────────────────────────────── */
 

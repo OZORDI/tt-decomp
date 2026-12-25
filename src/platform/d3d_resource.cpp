@@ -13,6 +13,7 @@
 #include "graphics/d3d_device.hpp"
 #include "platform/host_address.h"
 #include "platform/host_heap.h"
+#include "platform/host_renderer.hpp"
 #include "platform/xenon_format.hpp"
 #include "xam/kernel.h"
 
@@ -40,7 +41,7 @@ constexpr uint32_t kTileCount = 2048;
 constexpr uint32_t kTileBytes = 80 * 16 * 4;
 constexpr uint32_t kPlacedByLibrary = 0x80000000;    // in m_common
 
-std::mutex s_tileMutex;
+std::mutex& s_tileMutex = *new std::mutex;    // never destroyed, other threads can outlive the static objects
 bool s_isTileUsed[kTileCount];
 
 bool TakeTiles(uint32_t count, uint32_t* pFirst) {
@@ -117,6 +118,7 @@ void D3DResource_Destroy(D3DResource* pResource) {
         FreeContents(reinterpret_cast<D3DBuffer*>(pResource)->m_address & ~3u);
         break;
     case kTexture:
+        hostRenderer_ForgetTexture(pResource);
         FreeContents(pResource->GetAddress());
         FreeContents(pResource->GetMipAddress());
         break;
@@ -150,15 +152,21 @@ D3DBuffer* D3DDevice_CreateIndexBuffer(uint32_t size, uint32_t /*usage*/, uint32
     return pBuffer;
 }
 
-/** @ 0x823529E0 — the host has no graphics chip that could still read the buffer. */
-void* D3DBuffer_Lock(D3DBuffer* /*pBuffer*/, uint32_t /*fence*/, uint32_t /*reason*/, uint32_t /*flags*/,
+/** @ 0x823529E0 — waits until the graphics chip does not read the buffer any more. */
+void* D3DBuffer_Lock(D3DBuffer* pBuffer, uint32_t fence, uint32_t /*reason*/, uint32_t /*flags*/,
                      uint32_t /*address*/, uint32_t /*mipAddress*/, uint32_t firstByte, uint32_t /*size*/,
-                     uint32_t /*unk9*/, uint32_t /*unk10*/) {
+                     uint32_t /*lockFlags*/, uint32_t /*cacheFlags*/) {
+    const bool isBound = (pBuffer->m_common & D3DResource::kGpuBusyMask) != 0;
+    hostRenderer_WaitForFence(isBound ? hostRenderer_GetCurrentFence() : fence);
     return HostPointer(firstByte);
 }
 
 /** Empties caches on the console. @ 0x82352CC8 */
-void D3D_UnlockResource(D3DResource* /*pResource*/, uint32_t /*address*/, uint32_t /*mipAddress*/) {}
+void D3D_UnlockResource(D3DResource* pResource, uint32_t /*address*/, uint32_t /*mipAddress*/) {
+    if (GetKind(*pResource) == kTexture) {
+        hostRenderer_ForgetTexture(pResource);
+    }
+}
 
 // ── Textures and surfaces ────────────────────────────────────────────────────────────────────────────────────────────
 
