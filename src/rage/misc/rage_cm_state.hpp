@@ -41,9 +41,14 @@ protected:
     const cmNodePort& Select() const override;
 };
 
+/** The comparison of cmLookup. */
+struct cmCmp_less_equal {
+    bool operator()(float a, float b) const { return a <= b; }
+};
+
 // Ports: float input, N pairs of (float key, value), then a default. Value of the first key that is not below the input.
 // vtables @ 0x820559B4, 0x82055A0C, 0x82055A64, 0x82055ABC, 0x82055B14
-template <int N>
+template <int N, class Compare>
 class cmLookup : public cmSelector<2 * N + 2> {
 public:
     void RegisterPorts() override;  // @ 0x8226D840
@@ -419,7 +424,7 @@ private:
 };
 
 /** cmProbeOperator — base of the operators that report on a probe. vtable @ 0x82052B94 */
-class cmProbeOperator : public cmSourceOperator {
+class cmProbeOperator : public cmNaryOperator<0> {
 public:
     cmProbe* m_pProbe = nullptr;  // +0x0C
 };
