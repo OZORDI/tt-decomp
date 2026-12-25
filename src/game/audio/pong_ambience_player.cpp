@@ -188,18 +188,18 @@ static int32_t ChooseOther(uint32_t* pGenerator, int32_t current, int32_t minimu
 
 /** pongAmbiencePlayer::pongAmbiencePlayer @ 0x821B8918 | size: 0x378 */
 pongAmbiencePlayer::pongAmbiencePlayer()
-    : m_priorityDropTime(g_pAudioTuning->m_priorityDropDelay), m_idleTime(g_pAudioTuning->m_idleNoiseDelay) {
+    : m_priorityDropTime(g_pAudioTuning->m_cheerPriorityDecay), m_idleTime(g_pAudioTuning->m_crowdSilenceTimer) {
     const pongAudioTuning& tuning = *g_pAudioTuning;
 
     audControl_SetGroup(&m_front, GetManager()->m_pAmbienceGroup);
     m_front.m_panTable = 10;
-    m_front.SetEffect(tuning.m_focusEffects[2]);
+    m_front.SetEffect(tuning.m_lpfIndices[2]);
     audControl_SetGroup(&m_surround, GetManager()->m_pAmbienceGroup);
     m_surround.m_panTable = 11;
-    m_surround.SetEffect(tuning.m_focusEffects[3]);
+    m_surround.SetEffect(tuning.m_lpfIndices[3]);
     audControl_SetGroup(&m_roomTone, GetManager()->m_pRoomToneGroup);
     m_roomTone.m_panTable = 7;
-    m_roomTone.SetEffect(tuning.m_focusEffects[4]);
+    m_roomTone.SetEffect(tuning.m_lpfIndices[4]);
 
     for (int32_t i = 0; i < kNumCrowdReactions; ++i) {
         const CrowdCueInfo& info = kCrowdCueInfos[i];
@@ -689,7 +689,7 @@ void pongAmbiencePlayer::OnPostPointScene(bool isGame, bool isMatch, int32_t win
     const gdCharData& winnerCharacter = *GetAudioCharacter(winner);
     const gdCharData& loserCharacter = *GetAudioCharacter(GetOther(winner));
 
-    bool isChant = m_numEmoteChants < g_pAudioTuning->m_maxEmoteChants &&
+    bool isChant = m_numEmoteChants < g_pAudioTuning->m_maxEmoteChantsPerMatch &&
                    NextRandomFraction() <= GetEmoteChantProbability();
     if (isChant && !IsTournamentFinal() && IsAgainstHomePlayer(shownPlayer)) {
         isChant = false;
@@ -720,7 +720,7 @@ void pongAmbiencePlayer::OnMatchPoint(int32_t player) {
         return;
     }
 
-    if (!m_hasChantedAtMatchPoint && NextRandomFraction() <= g_pAudioTuning->m_matchPointChantPercent * 0.01f) {
+    if (!m_hasChantedAtMatchPoint && NextRandomFraction() <= g_pAudioTuning->m_matchPointChantProbability * 0.01f) {
         const gdCharData& character = *GetAudioCharacter(player);
         char aName[0x20];
         snprintf(aName, sizeof(aName), "CHANT_%s", character.m_pAudio->m_pAudioSuffix);
@@ -742,7 +742,7 @@ void pongAmbiencePlayer::OnMatchPoint(int32_t player) {
 void pongAmbiencePlayer::OnAnticipationCamera(int32_t player, int32_t unk) {
     static int32_t s_variation = 2;  // @ 0x825D73E8
 
-    bool isChant = unk == 0 && m_numAnticipationChants < g_pAudioTuning->m_maxAnticipationChants;
+    bool isChant = unk == 0 && m_numAnticipationChants < g_pAudioTuning->m_maxAntChantsPerGame;
     if (isChant && !IsTournamentFinal() && IsAgainstHomePlayer(player)) {
         isChant = false;
     }
@@ -779,19 +779,19 @@ void pongAmbiencePlayer::Update() {
         ReleaseIfDone(m_pCueSurround);
         if (IsCueActive()) {
             m_cueTime += g_audRealFrameTime;
-            if (!m_isCueEnding && m_cueLength - m_cueTime < tuning.m_cueEndingTime) {
+            if (!m_isCueEnding && m_cueLength - m_cueTime < tuning.m_cheerEndingThreshold) {
                 if (m_reaction == kMatchPointChant) {
                     React(kCheerLarge, 4, 0.0f);
                 } else {
                     m_isCueEnding = true;
                     StopMovements();
                 }
-            } else if (m_isShortCueMoving && m_cueTime > tuning.m_shortCueMoveTime) {
+            } else if (m_isShortCueMoving && m_cueTime > tuning.m_shortCheerStopTime) {
                 StopMovements();
                 m_isShortCueMoving = false;
             }
         } else {
-            m_idleTime = tuning.m_idleNoiseDelay *
+            m_idleTime = tuning.m_crowdSilenceTimer *
                          (LimitToUnit(GetIntensityMgr()->m_deepFocus) > 0.0f ? kFocusIdleFactor : 1.0f);
             m_priority = 0;
             StopMovements();
@@ -801,7 +801,7 @@ void pongAmbiencePlayer::Update() {
         if (m_priorityDropTime < 0.0f) {
             rage_DebugLog("[pongAmbiencePlayer] Cheer timer expired.  Requesting priority drop.");
             ForcePriorityDrop(false);
-            m_priorityDropTime = tuning.m_priorityDropDelay;
+            m_priorityDropTime = tuning.m_cheerPriorityDecay;
         }
         if (m_reaction == kMatchPointChant || m_reaction == kAnticipateFeet || m_reaction == kAnticipateRally ||
             m_reaction == kCheerLarge || m_reaction == kCheerMedium) {
@@ -901,7 +901,7 @@ void pongAmbiencePlayer::React(int32_t reaction, int32_t priority, float delay) 
     if (delay != 0.0f) {
         m_pendingReaction = reaction;
         m_pendingPriority = priority;
-        m_pendingDelay = delay < 0.0f ? g_pAudioTuning->m_reactionDelay : delay;
+        m_pendingDelay = delay < 0.0f ? g_pAudioTuning->m_crowdPrescienceDelay : delay;
         return;
     }
     CrowdCue& cue = *m_apCues[reaction];
@@ -950,8 +950,8 @@ bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool usesLow
         return true;
     }
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    PrepareCue(pFront, pFrontEntry, 10, tuning.m_focusEffects[0]);
-    PrepareCue(pSurround, pSurroundEntry, usesLowFrequency ? 12 : 11, tuning.m_focusEffects[1]);
+    PrepareCue(pFront, pFrontEntry, 10, tuning.m_lpfIndices[0]);
+    PrepareCue(pSurround, pSurroundEntry, usesLowFrequency ? 12 : 11, tuning.m_lpfIndices[1]);
     pFront->Play();
     pSurround->Play();
     if (movements != 0) {
@@ -965,7 +965,7 @@ bool pongAmbiencePlayer::PlayCue(const char* pName, int32_t number, bool usesLow
     m_priority = priority == 4 ? 3 : priority;
     m_cueLength = static_cast<float>(std::max(pFrontEntry->m_length, pSurroundEntry->m_length)) * kMillisecond;
     m_cueTime = 0.0f;
-    m_isCueEnding = m_isShortCueMoving = !(m_cueLength > tuning.m_cueEndingTime);
-    m_priorityDropTime = tuning.m_priorityDropDelay;
+    m_isCueEnding = m_isShortCueMoving = !(m_cueLength > tuning.m_cheerEndingThreshold);
+    m_priorityDropTime = tuning.m_cheerPriorityDecay;
     return true;
 }

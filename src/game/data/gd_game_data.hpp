@@ -162,7 +162,7 @@ public:
     bool m_bGotOnFire[kMaxPlayers];  // +0x120  set when message 0x1022 was sent for m_onFire; they also choose who
                                     //         is shown before the serve
     int32_t m_rallyThreshold;       // +0x124  "RALLY_COUNT_THRESHOLD" of the HUD movie
-    int32_t m_unk128;               // +0x128
+    int32_t m_minRallyDepthDifferential;  // +0x128  from pongAudioTuning
     int32_t m_pointsSetting;        // +0x12C
     int32_t m_gamesSetting;         // +0x130
     int32_t m_serveSetting;         // +0x134
