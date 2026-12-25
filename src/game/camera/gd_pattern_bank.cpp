@@ -759,8 +759,8 @@ void AddViewPatterns(gdPatternBank* pBank) {
     AddPattern(pBank, "ChoiceTwenty", kAny, {MatchChoiceTwenty});
     AddPattern(pBank, "ChoiceTwentyOne", kAny, {MatchChoiceTwentyOne});
     AddPattern(pBank, "ChoiceTwentyTwo", kAny, {MatchChoiceTwentyTwo});
-    AddPattern(pBank, "SelectCCW", kAny, {MatchSideFlagA});
-    AddPattern(pBank, "SelectCW", kAny, {MatchSideFlagB});
+    AddPattern(pBank, "SelectCCW", kAny, {MatchSelectCCW});
+    AddPattern(pBank, "SelectCW", kAny, {MatchSelectCW});
     AddPattern(pBank, "Wildcard", kAny, {MatchAlways});
     AddPattern(pBank, "Try", kAny, {MatchAlways});
     AddPattern(pBank, "TestWildcard", kAny, {MatchAlways});
