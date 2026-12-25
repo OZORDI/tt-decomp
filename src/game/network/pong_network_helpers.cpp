@@ -42,9 +42,6 @@ void TimedBitSet::SetFromByte(uint8_t bits) {
     }
 }
 
-/** SampleHistory::SampleHistory @ 0x821D7668 | size: 0xE4 — every value is in the declaration */
-SampleHistory::SampleHistory() = default;
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Menu and Flash code
 // ─────────────────────────────────────────────────────────────────────────────

@@ -846,7 +846,7 @@ namespace {
 /** A callback object: m_invoke is called with the object itself. */
 struct FindMessageCallback {
     uint16_t (*m_function)(const char* name);                               // +0x00
-    uint32_t m_unk04;                                                       // +0x04
+    uint32_t m_functionRest;                                                // +0x04
     void*    m_object;                                                      // +0x08  null for a plain function
     uint16_t (*m_invoke)(FindMessageCallback* callback, const char* name);  // +0x0C
 };

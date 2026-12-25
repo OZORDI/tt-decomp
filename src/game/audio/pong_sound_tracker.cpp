@@ -24,8 +24,8 @@ static void GetSoundPosition(int32_t player, rage::audVector* pPosition, pongSou
             break;
         case kPongSoundFeet: {
             const pongAudioPlayerView* const pPlayer = GetAudioPlayer(player);
-            const rage::audVector& first = pPlayer->m_unkF0;
-            const rage::audVector& second = pPlayer->m_unk130;
+            const rage::audVector& first = pPlayer->m_leftAnklePosition;
+            const rage::audVector& second = pPlayer->m_rightAnklePosition;
             *pPosition = {(first.x + second.x) * 0.5f, (first.y + second.y) * 0.5f, (first.z + second.z) * 0.5f,
                           (first.w + second.w) * 0.5f};
             break;

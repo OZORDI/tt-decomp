@@ -36,9 +36,9 @@ struct pongAudioPlayerView {
     uint8_t         m_unk80[0x30];
     rage::audVector m_upperBodyPosition;  // +0xB0
     uint8_t         m_unkC0[0x30];
-    rage::audVector m_unkF0;       // +0xF0  position of the matrix at +0xC0
+    rage::audVector m_leftAnklePosition;  // +0xF0  of the matrix of the left ankle, see pongPlayer_UpdateAttachments
     uint8_t         m_unk100[0x30];
-    rage::audVector m_unk130;      // +0x130  position of the matrix at +0x100
+    rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
 };
 
 /** Object at g_pOptionsData. */
