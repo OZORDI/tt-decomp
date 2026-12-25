@@ -40,11 +40,9 @@ extern const rage::xmlNodeStructBool     g_boolFieldType;     // @ 0x825CAF80
 extern const rage::xmlNodeStructChar     g_charFieldType;     // @ 0x825CAF84
 extern const rage::xmlNodeStructString   g_stringFieldType;   // @ 0x825CAF88
 extern const rage::xmlNodeStructShort    g_shortFieldType;    // @ 0x825CAF8C
-extern const rage::xmlNodeStructInt      g_enumFieldType;     // @ 0x825CAF90  any int
-extern const rage::xmlNodeStructInt      g_xmlType_Int;       // the same object
+extern const rage::xmlNodeStructInt      g_intFieldType;      // @ 0x825CAF90  any int
 extern const rage::xmlNodeStructFloat    g_floatFieldType;    // @ 0x825CAF94
-extern const rage::xmlNodeStructVector2  g_vec2FieldType;     // @ 0x825CAF98
-extern const rage::xmlNodeStructVector2  g_vector2FieldType;  // the same object
+extern const rage::xmlNodeStructVector2  g_vector2FieldType;  // @ 0x825CAF98
 extern const rage::xmlNodeStructVector3  g_vectorFieldType;   // @ 0x825CAF9C
 extern const rage::xmlNodeStructVector4  g_vector4FieldType;  // @ 0x825CAFA0
 extern const rage::xmlNodeStructMatrix34 g_matrixFieldType;   // @ 0x825CAFA4

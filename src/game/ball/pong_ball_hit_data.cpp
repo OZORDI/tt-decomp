@@ -331,7 +331,7 @@ void pongBallHitData::AddValues() {
     add("Force", &m_force, &g_floatFieldType);
     add("HitForce", &m_hitForce, &g_floatFieldType);
     add("WorldTgtPos", &m_worldTargetPos, &g_vectorFieldType);
-    add("KickPitchOffset", &m_kickPitchOffset, &g_xmlType_Int);
+    add("KickPitchOffset", &m_kickPitchOffset, &g_intFieldType);
     add("BallPos", &m_ballPos, &g_vectorFieldType);
     add("PaddleVel", &m_paddleVelocity, &g_vectorFieldType);
     add("HitElapsedTime", &m_hitElapsedTime, &g_floatFieldType);

@@ -37,8 +37,8 @@ bool plrPropMgr::IsType(uint32_t typeId) const {
 
 /** plrPropMgr::AddValues @ 0x823D4730 | size: 0x6C */
 void plrPropMgr::AddValues() {
-    RegisterSerializedField(this, "BallBufferSize", &m_ballBufferSize, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "PaddleBufferSize", &m_paddleBufferSize, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "BallBufferSize", &m_ballBufferSize, &g_intFieldType, 0);
+    RegisterSerializedField(this, "PaddleBufferSize", &m_paddleBufferSize, &g_intFieldType, 0);
 }
 
 /** plrPropMgr::GetTypeName @ 0x823D4668 | size: 0xC */

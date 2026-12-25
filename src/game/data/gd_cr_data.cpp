@@ -258,7 +258,7 @@ void gdCrData::AddValues() {
                             &g_stringFieldType, 0);
     RegisterSerializedField(this, "ReadyFaceLookAtPoseArrayName", &m_readyFaceLookAtPoses,
                             &g_stringFieldType, 0);
-    RegisterSerializedField(this, "FacialAnimType", &m_facialAnimType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "FacialAnimType", &m_facialAnimType, &g_intFieldType, 0);
     RegisterSerializedField(this, "ReferenceStoopPitch", &m_referenceStoopPitch, &g_floatFieldType, 0);
     RegisterSerializedField(this, "CeilingVStooping", &m_ceilingVStooping, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FloorVStooping", &m_floorVStooping, &g_floatFieldType, 0);

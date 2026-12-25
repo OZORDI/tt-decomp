@@ -59,10 +59,10 @@ void gdBTgtBoneName::AddValues() {
     RegisterSerializedField(this, "MinMaxAngX", &m_degrees[0], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngY", &m_degrees[1], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngZ", &m_degrees[2], &g_vector2FieldType, 0);
-    RegisterSerializedField(this, "WeightX", &m_axisWeights[0], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "WeightX", &m_axisWeights[0], &g_intFieldType, 0);
+    RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_intFieldType, 0);
+    RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_intFieldType, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "InterpFcn", &m_interpFcn, &g_interpFunctionFieldType, 0);
     RegisterSerializedField(this, "AvgFcn", &m_avgFcn, &g_averageFunctionFieldType, 0);
 }

@@ -63,10 +63,10 @@ bool pcrServeData::IsType(uint32_t typeId) const {
 /** pcrServeData::AddValues @ 0x820DDA68 | size: 0x110 */
 void pcrServeData::AddValues() {
     RegisterSerializedField(this, "ServeType", &m_serveType, &g_serveTypeFieldType, 0);
-    RegisterSerializedField(this, "ReleaseFrame", &m_releaseFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ReleaseFrame", &m_releaseFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_intFieldType, 0);
     RegisterSerializedField(this, "LowAnimName", &m_lowClip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "HighAnimName", &m_highClip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_lowClip, &g_clipFieldType, 0);

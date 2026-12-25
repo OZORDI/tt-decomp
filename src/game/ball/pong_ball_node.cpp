@@ -159,7 +159,7 @@ void gmBallNode::AddValues() {
     add("GamePaceFactor", &m_gamePaceFactor, &g_floatFieldType);
     add("GamePaceNormalBias", &m_gamePaceNormalBias, &g_floatFieldType);
     add("GamePaceNetworkBias", &m_gamePaceNetworkBias, &g_floatFieldType);
-    add("GamePaceStart", &m_gamePaceStart, &g_xmlType_Int);
+    add("GamePaceStart", &m_gamePaceStart, &g_intFieldType);
     add("MinGamePaceDelta", &m_minGamePaceDelta, &g_floatFieldType);
     add("MaxGamePaceDelta", &m_maxGamePaceDelta, &g_floatFieldType);
     add("ServeTimeout", &m_serveTimeout, &g_floatFieldType);

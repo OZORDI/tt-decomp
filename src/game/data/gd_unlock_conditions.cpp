@@ -155,7 +155,7 @@ bool gdUnlockConditionCPUMatchWinsData::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionCPUMatchWinsData::AddValues @ 0x8221ABB8 | size: 0x20 */
 void gdUnlockConditionCPUMatchWinsData::AddValues() {
-    RegisterSerializedField(this, "Count", &m_count, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Count", &m_count, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionCPUMatchWinsData::GetTypeName @ 0x82213988 | size: 0xC */
@@ -187,7 +187,7 @@ bool gdUnlockConditionCharMatchCountData::IsType(uint32_t typeId) const {
 }
 
 void gdUnlockConditionCharMatchCountData::AddValues() {
-    RegisterSerializedField(this, "Count", &m_count, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Count", &m_count, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionCharMatchCountData::GetTypeName @ 0x82213A20 | size: 0xC */
@@ -212,8 +212,8 @@ bool gdUnlockConditionMatchTimeData::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionMatchTimeData::AddValues @ 0x82219B70 | size: 0x6C */
 void gdUnlockConditionMatchTimeData::AddValues() {
-    RegisterSerializedField(this, "Over", &m_over, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Under", &m_under, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Over", &m_over, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Under", &m_under, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionMatchTimeData::GetTypeName @ 0x82213AB8 | size: 0xC */
@@ -232,8 +232,8 @@ bool gdUnlockConditionTourneyTimeData::IsType(uint32_t typeId) const {
 }
 
 void gdUnlockConditionTourneyTimeData::AddValues() {
-    RegisterSerializedField(this, "Over", &m_over, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Under", &m_under, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Over", &m_over, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Under", &m_under, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionTourneyTimeData::GetTypeName @ 0x82213B50 | size: 0xC */
@@ -339,7 +339,7 @@ bool gdUnlockConditionVersus::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionVersus::AddValues @ 0x8221A8E8 | size: 0x64 */
 void gdUnlockConditionVersus::AddValues() {
-    RegisterSerializedField(this, "CPU", &m_cpu, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "CPU", &m_cpu, &g_intFieldType, 0);
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
 }
 
@@ -490,7 +490,7 @@ bool gdUnlockConditionSkunk::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionSkunk::AddValues @ 0x8221B188 | size: 0x20 */
 void gdUnlockConditionSkunk::AddValues() {
-    RegisterSerializedField(this, "Times", &m_times, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Times", &m_times, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionSkunk::GetTypeName @ 0x82213DB8 | size: 0xC */
@@ -519,7 +519,7 @@ bool gdUnlockConditionGameDeficit::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionGameDeficit::AddValues @ 0x8221A3C8 | size: 0x20 */
 void gdUnlockConditionGameDeficit::AddValues() {
-    RegisterSerializedField(this, "Games", &m_games, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Games", &m_games, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionGameDeficit::GetTypeName @ 0x82213E48 | size: 0xC */
@@ -548,7 +548,7 @@ bool gdUnlockConditionPointDeficit::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionPointDeficit::AddValues @ 0x8221A4E8 | size: 0x20 */
 void gdUnlockConditionPointDeficit::AddValues() {
-    RegisterSerializedField(this, "Points", &m_points, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Points", &m_points, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionPointDeficit::GetTypeName @ 0x82213EE0 | size: 0xC */
@@ -568,7 +568,7 @@ bool gdUnlockConditionAce::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionAce::AddValues @ 0x8221AA78 | size: 0x64 */
 void gdUnlockConditionAce::AddValues() {
-    RegisterSerializedField(this, "Count", &m_count, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Count", &m_count, &g_intFieldType, 0);
     RegisterSerializedField(this, "AtLeastDiff", &m_atLeastDiff, &g_difficultyFieldType, 0);
 }
 
@@ -589,7 +589,7 @@ bool gdUnlockConditionRallyCount::IsType(uint32_t typeId) const {
 }
 
 void gdUnlockConditionRallyCount::AddValues() {
-    RegisterSerializedField(this, "Count", &m_count, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Count", &m_count, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionRallyCount::GetTypeName @ 0x822141C8 | size: 0xC */
@@ -615,7 +615,7 @@ bool gdUnlockConditionBeatTraining::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionBeatTraining::AddValues @ 0x8221ACD0 | size: 0x20 */
 void gdUnlockConditionBeatTraining::AddValues() {
-    RegisterSerializedField(this, "MinStars", &m_minStars, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "MinStars", &m_minStars, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionBeatTraining::GetTypeName @ 0x82214260 | size: 0xC */
@@ -673,7 +673,7 @@ bool gdUnlockConditionPlayTime::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionPlayTime::AddValues @ 0x8221AF58 | size: 0x64 */
 void gdUnlockConditionPlayTime::AddValues() {
-    RegisterSerializedField(this, "Offline", &m_offline, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Offline", &m_offline, &g_intFieldType, 0);
     RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_floatFieldType, 0);
 }
 
@@ -736,7 +736,7 @@ bool gdUnlockConditionRankedSkunks::IsType(uint32_t typeId) const {
 }
 
 void gdUnlockConditionRankedSkunks::AddValues() {
-    RegisterSerializedField(this, "Times", &m_times, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Times", &m_times, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionRankedSkunks::GetTypeName @ 0x822144B0 | size: 0xC */
@@ -756,7 +756,7 @@ bool gdUnlockConditionRankedTourneyWins::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionRankedTourneyWins::AddValues @ 0x8221B4C0 | size: 0x20 */
 void gdUnlockConditionRankedTourneyWins::AddValues() {
-    RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionRankedTourneyWins::GetTypeName @ 0x82214540 | size: 0xC */
@@ -775,7 +775,7 @@ bool gdUnlockConditionRankedWinStreak::IsType(uint32_t typeId) const {
 }
 
 void gdUnlockConditionRankedWinStreak::AddValues() {
-    RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionRankedWinStreak::GetTypeName @ 0x82214620 | size: 0xC */
@@ -795,9 +795,9 @@ bool gdUnlockConditionOnlineMatches::IsType(uint32_t typeId) const {
 
 /** gdUnlockConditionOnlineMatches::AddValues @ 0x8221B610 | size: 0x88 */
 void gdUnlockConditionOnlineMatches::AddValues() {
-    RegisterSerializedField(this, "Total", &m_total, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Wins", &m_wins, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Losses", &m_losses, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Total", &m_total, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Wins", &m_wins, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Losses", &m_losses, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionOnlineMatches::GetTypeName @ 0x822146B0 | size: 0xC */
@@ -837,7 +837,7 @@ bool gdUnlockConditionHighestSkill::IsType(uint32_t typeId) const {
 }
 
 void gdUnlockConditionHighestSkill::AddValues() {
-    RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AtLeast", &m_atLeast, &g_intFieldType, 0);
 }
 
 /** gdUnlockConditionHighestSkill::GetTypeName @ 0x822147D8 | size: 0xC */

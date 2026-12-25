@@ -118,9 +118,9 @@ bool gdUnlockRuleData::IsType(uint32_t typeId) const {
 void gdUnlockRuleData::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Hint", &m_hint, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "GlobalLimit", &m_globalLimit, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "PerUpdateLimit", &m_perUpdateLimit, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "DialogID", &m_dialogId, &g_intFieldType, 0);
+    RegisterSerializedField(this, "GlobalLimit", &m_globalLimit, &g_intFieldType, 0);
+    RegisterSerializedField(this, "PerUpdateLimit", &m_perUpdateLimit, &g_intFieldType, 0);
 }
 
 /** gdUnlockRuleData::GetTypeName @ 0x82214868 | size: 0xC */
@@ -158,7 +158,7 @@ bool gdUnlockItemRuleData::IsType(uint32_t typeId) const {
 /** gdUnlockItemRuleData::AddValues @ 0x8221C2A0 | size: 0x64 */
 void gdUnlockItemRuleData::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "Required", &m_required, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Required", &m_required, &g_intFieldType, 0);
 }
 
 /** gdUnlockItemRuleData::GetTypeName @ 0x82213460 | size: 0xC */
@@ -218,11 +218,11 @@ bool gdUnlockItemData::IsType(uint32_t typeId) const {
 /** gdUnlockItemData::AddValues @ 0x8221C3C8 | size: 0x100 */
 void gdUnlockItemData::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "NumRequired", &m_numRequired, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DialogID", &m_dialogId, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "AchievementID", &m_achievementId, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "GamerPictureID", &m_gamerPictureId, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "IconID", &m_iconId, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "NumRequired", &m_numRequired, &g_intFieldType, 0);
+    RegisterSerializedField(this, "DialogID", &m_dialogId, &g_intFieldType, 0);
+    RegisterSerializedField(this, "AchievementID", &m_achievementId, &g_intFieldType, 0);
+    RegisterSerializedField(this, "GamerPictureID", &m_gamerPictureId, &g_intFieldType, 0);
+    RegisterSerializedField(this, "IconID", &m_iconId, &g_intFieldType, 0);
     RegisterSerializedField(this, "DontSave", &m_bDontSave, &g_boolFieldType, 0);
 }
 

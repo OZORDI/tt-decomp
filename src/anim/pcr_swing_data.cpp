@@ -300,9 +300,9 @@ bool pcrJunkSwingData::IsType(uint32_t typeId) const {
 
 /** pcrJunkSwingData::AddValues @ 0x820EB7E0 | size: 0xA8 */
 void pcrJunkSwingData::AddValues() {
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "BlendOutFrame", &m_blendOutFrame, &g_intFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
 }
 
@@ -488,11 +488,11 @@ void pcrSwingSet::AddValues() {
     RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
     RegisterSerializedField(this, "ContactFrameTolPct", &m_contactFrameTolPct, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "BlendOutFrameDelta", &m_blendOutFrameDelta, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "BlendEndFrameDelta", &m_blendEndFrameDelta, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "BlendOutFrameDelta", &m_blendOutFrameDelta, &g_intFieldType, 0);
+    RegisterSerializedField(this, "BlendEndFrameDelta", &m_blendEndFrameDelta, &g_intFieldType, 0);
     RegisterSerializedField(this, "MaxStartToContactTime", &m_maxStartToContactTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FarMaxStartToContactTime", &m_farMaxStartToContactTime, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DevColor", &m_devColor, &g_vector4FieldType, 0);
@@ -615,10 +615,10 @@ void pcrSwingMissData::AddValues() {
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
     RegisterSerializedField(this, "MinStartPosX", &m_minStartPosX, &g_floatFieldType, 0);
     RegisterSerializedField(this, "MaxStartPosX", &m_maxStartPosX, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxFramesBefore", &m_maxFramesBefore, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxFramesAfter", &m_maxFramesAfter, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "MaxSamplesFromEnd", &m_maxSamplesFromEnd, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ContactFrame", &m_contactFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxFramesBefore", &m_maxFramesBefore, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxFramesAfter", &m_maxFramesAfter, &g_intFieldType, 0);
+    RegisterSerializedField(this, "MaxSamplesFromEnd", &m_maxSamplesFromEnd, &g_intFieldType, 0);
     RegisterSerializedField(this, "HitZone", &m_hitZone, &g_hitZoneFieldType, 0);
     RegisterSerializedField(this, "ActivationCategory", &m_activationCategory, &g_categoryFieldType, 0);
 }
@@ -742,8 +742,8 @@ bool pcrSwingAbortData::IsType(uint32_t typeId) const {
 void pcrSwingAbortData::AddValues() {
     RegisterSerializedField(this, "ApproxHitZone", &m_approxHitZone, &g_approxHitZoneFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_clip, &g_clipFieldType, 0);
-    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "AnticipationFrameTolerance", &m_anticipationFrameTolerance, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnticipationFrame", &m_anticipationFrame, &g_intFieldType, 0);
+    RegisterSerializedField(this, "AnticipationFrameTolerance", &m_anticipationFrameTolerance, &g_intFieldType, 0);
 }
 
 /** pcrSwingAbortData::GetTypeName @ 0x820EB510 | size: 0xC */

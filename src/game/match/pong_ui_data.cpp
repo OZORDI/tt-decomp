@@ -70,9 +70,9 @@ bool fontData::IsType(uint32_t typeId) const {
 void fontData::AddValues() {
     RegisterSerializedField(this, "Name", &m_pFontName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Face", &m_face, &g_faceFieldType, 0);
-    RegisterSerializedField(this, "Indent", &m_indent, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Scale", &m_scale, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Color", &m_color, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Indent", &m_indent, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Scale", &m_scale, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Color", &m_color, &g_intFieldType, 0);
     RegisterSerializedField(this, "DefaultAlign", &m_defaultAlign, &g_alignmentFieldType, 0);
 }
 
@@ -163,7 +163,7 @@ bool creditsData::IsType(uint32_t typeId) const {
 /** creditsData::AddValues @ 0x8240C120 | size: 0x64 */
 void creditsData::AddValues() {
     RegisterSerializedField(this, "NoGap", &m_bNoGap, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "Flags", &m_flags, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Flags", &m_flags, &g_intFieldType, 0);
 }
 
 /** creditsData::GetTypeName @ 0x8231F358 | size: 0xC */
@@ -189,7 +189,7 @@ void creditsSettings::AddValues() {
     RegisterSerializedField(this, "MaxSpeed", &m_maxSpeed, &g_floatFieldType, 0);
     RegisterSerializedField(this, "GapSize", &m_gapSize, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FontPointSize", &m_fontPointSize, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "MaxStringTableLength", &m_maxStringTableLength, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "MaxStringTableLength", &m_maxStringTableLength, &g_intFieldType, 0);
 }
 
 /** creditsSettings::GetTypeName @ 0x8231F408 | size: 0xC */
@@ -208,7 +208,7 @@ bool frontendData::IsType(uint32_t typeId) const {
 
 /** frontendData::AddValues @ 0x8240BC38 | size: 0x64 */
 void frontendData::AddValues() {
-    RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_intFieldType, 0);
     RegisterSerializedField(this, "LockedLevelBlur", &m_lockedLevelBlur, &g_floatFieldType, 0);
 }
 
@@ -239,8 +239,8 @@ bool dialogData::IsType(uint32_t typeId) const {
 
 /** dialogData::AddValues @ 0x8240AEB0 | size: 0x64 */
 void dialogData::AddValues() {
-    RegisterSerializedField(this, "ID", &m_id, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Lines", &m_lineCount, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "ID", &m_id, &g_intFieldType, 0);
+    RegisterSerializedField(this, "Lines", &m_lineCount, &g_intFieldType, 0);
 }
 
 /** dialogData::GetTypeName @ 0x822EC760 | size: 0xC */

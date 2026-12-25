@@ -119,7 +119,7 @@ bool gdVibActuator::IsType(uint32_t typeId) const {
 
 /** gdVibActuator::AddValues @ 0x8220EBB8 | size: 0x20 */
 void gdVibActuator::AddValues() {
-    RegisterSerializedField(this, "Type", &m_type, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "Type", &m_type, &g_intFieldType, 0);
 }
 
 /** gdVibActuator::GetTypeName @ 0x8220EAD0 | size: 0xC */

@@ -125,7 +125,7 @@ void charViewData::AddValues() {
     registerFloat("DeadZone", m_deadZone);
     registerFloat("LowResTimer", m_lowResTimer);
     registerFloat("HighResTimer", m_highResTimer);
-    RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "DrawCharacterStall", &m_drawCharacterStall, &g_intFieldType, 0);
     registerFloat("ViewTransTimer", m_viewTransTimer);
     registerFloat("MinAudioMotorSpeed", m_minAudioMotorSpeed);
     registerFloat("MinFOV", m_axes[CHAR_VIEW_FOV].m_min);

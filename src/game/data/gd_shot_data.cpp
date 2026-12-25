@@ -84,13 +84,13 @@ bool gdCamData::IsType(uint32_t typeId) const {
 void gdCamData::AddValues() {
     RegisterSerializedField(this, "CamName", &m_pCamName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "AnimType", &m_animType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "AnimType", &m_animType, &g_intFieldType, 0);
+    RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_intFieldType, 0);
+    RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_intFieldType, 0);
     RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFFalloffRange", &m_dofFalloffRange, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_intFieldType, 0);
     RegisterSerializedField(this, "SideNegZ", &m_sideNegZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "CamType", &m_camType, &g_camTypeFieldType, 0);
     RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_subCamTypeFieldType, 0);

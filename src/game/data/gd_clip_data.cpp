@@ -261,10 +261,10 @@ bool gdCameraDef::IsType(uint32_t typeId) const {
 void gdCameraDef::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Oneshot", &m_isOneshot, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "PickOneOf", &m_pickOneOf, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "PlayerSide", &m_playerSide, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "PickOneOf", &m_pickOneOf, &g_intFieldType, 0);
+    RegisterSerializedField(this, "PlayerSide", &m_playerSide, &g_intFieldType, 0);
     RegisterSerializedField(this, "EntryCondition", &m_pEntryCondition, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_intFieldType, 0);
 }
 
 /** gdCameraDef::GetTypeName @ 0x8220C618 | size: 0xC */
