@@ -117,9 +117,9 @@ private:
     template <class Message>
     Message* ReceiveDelayed(rage::datBitBuffer& buffer);
     template <class Message>
-    void RelayDelayed(rage::datBitBuffer& buffer, int flags);
+    void RelayDelayed(rage::datBitBuffer& buffer, bool /*alwaysTrue*/, int flags);
     template <class Message>
-    void RelayAndKeep(rage::datBitBuffer& buffer);
+    void RelayAndKeep(rage::datBitBuffer& buffer, bool /*alwaysTrue*/, int flags);
     bool OnPlayMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
     bool OnReplayMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
     bool OnDataMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
