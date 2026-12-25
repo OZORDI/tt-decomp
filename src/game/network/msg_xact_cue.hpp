@@ -161,17 +161,52 @@ struct NextWaveEvent : ScheduledEvent {
     bool IsConditionMet();   // @ 0x8245A758
 };
 
-// Marker events are larger. A TransitionCue waits for them.
-struct ScheduledMarker : ScheduledEvent {
-    uint16_t m_repeatIndex;   // +0x30
-    uint8_t  m_padding[2];
-    uint32_t m_pRepeatData;   // +0x34  uint16_t count, uint16_t interval
-    uint16_t m_repeatsLeft;   // +0x38
-    uint8_t  m_reservedAfterRepeats[6];  // +0x3A  not used here, purpose unknown
-    int32_t  m_isWaitedFor;   // +0x40  set while TransitionCue::m_pLeaveMarker points here
+// How often an event happens again.
+struct RepeatData {
+    BigEndian<uint16_t> m_count;     // +0x00  kRepeatForever, or the number of repeats
+    BigEndian<uint16_t> m_interval;  // +0x02  ms
 };
-static_assert(sizeof(ScheduledMarker) == 0x44,
-              "ScheduledMarker is overlaid on guest memory");
+constexpr uint16_t kRepeatForever = 0xFFFF;
+
+// Base class of the events that can happen more than once. Its functions are in xact_parameter_event.cpp.
+struct RepeatingEvent : ScheduledEvent {
+    uint16_t             m_repeatIndex;  // +0x30
+    GuestPtr<RepeatData> m_pRepeats;     // +0x34  null without repeats
+    uint16_t             m_repeatsLeft;  // +0x38
+
+    // Virtual functions, with their places in the table at 0x820057A4.
+    RepeatingEvent* Delete(uint32_t flags);  // [0] @ 0x8245FA50
+    void Fire();                             // [1] @ 0x8245FA18
+    Result Prepare(int32_t time);            // [2] @ 0x8245FB68
+    int32_t GetDuration();                   // [3] @ 0x8245DBC8
+
+protected:
+    void ConstructRepeating(Engine* engine, Wave* wave, EventData* data, ScheduledEvent* reference,
+                            RepeatData* repeats, bool isInWaveList);  // @ 0x8245F998
+    void DestroyRepeating();                 // @ 0x8245FA08
+    void Repeat();                           // @ 0x8245FAB8
+};
+static_assert(sizeof(RepeatingEvent) == 0x3C, "RepeatingEvent is overlaid on guest memory");
+
+// A marker. A TransitionCue waits for them.
+struct ScheduledMarker : RepeatingEvent {
+    enum Kind : int32_t { kNotify = 0, kNextWave = 1 };
+
+    int32_t                m_kind;           // +0x3C  Kind
+    int32_t                m_isWaitedFor;    // +0x40  set while TransitionCue::m_pLeaveMarker points here
+    GuestPtr<WaveInstance> m_pWaveInstance;  // +0x44  only for kNextWave: it asks for its next wave
+
+    ScheduledMarker* Construct(Engine* engine, Wave* wave, EventData* data, int32_t kind, ScheduledEvent* reference,
+                               RepeatData* repeats, bool isInWaveList, WaveInstance* waveInstance);  // @ 0x8245DAE8
+
+    // Virtual functions, with their places in the table at 0x82005624. [2] and [3] are those of RepeatingEvent.
+    ScheduledMarker* Delete(uint32_t flags);  // [0] @ 0x8245DB60
+    void Fire();                              // [1] @ 0x8245DCC8
+
+private:
+    void PostNotification(NotificationType type);  // @ 0x8245DBF0
+};
+static_assert(sizeof(ScheduledMarker) == 0x48, "ScheduledMarker is overlaid on guest memory");
 
 constexpr uint8_t kSoundPaused       = 0x20;
 constexpr uint8_t kSoundPlayPending  = 0x40;
@@ -293,11 +328,14 @@ enum CueSlot : uint32_t {
     kSlotPlay                = 0x00,
     kSlotStop                = 0x04,
     kSlotDestroy             = 0x0C,
+    kSlotSetVariable         = 0x24,
+    kSlotGetVariable         = 0x28,
     kSlotSetChannelMatrix    = 0x30,
     kSlotPlayAndRelease      = 0x3C,
     kSlotGetStateBits        = 0x40,
     kSlotPrepareVariables    = 0x50,
     kSlotOnSoundDestroyed    = 0x54,
+    kSlotOnMarkerReached     = 0x5C,
     kSlotUsesWaveBank        = 0x60,
     kSlotGetLimitData        = 0x64,
     kSlotHasInstanceLimit    = 0x68,
