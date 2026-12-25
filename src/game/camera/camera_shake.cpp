@@ -43,7 +43,7 @@ static cmVec4 GetOffset(const cmVec4& phase, const cmVec4& amplitude, const cmVe
     return {x + wave.x, y + wave.y, z + wave.z, wave.w};
 }
 
-/** cameraShakeLayer::LoadTuning @ 0x8216D0C0 | size: 0x128 (was pongCameraMgr_D0C0) */
+/** cameraShakeLayer::LoadTuning @ 0x8216D0C0 | size: 0x128 */
 void cameraShakeLayer::LoadTuning() {
     m_stompTime = pongCameraMgr_GetTuningFloat("SH_StompTime");
     m_magnitude = pongCameraMgr_GetTuningFloat("SH_Magnitude");

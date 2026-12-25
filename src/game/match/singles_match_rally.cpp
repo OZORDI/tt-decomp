@@ -34,9 +34,9 @@ uint8_t g_isNetGraze = 0;                       // @ 0x826063A3
 
 // ── before the serve ────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::stateInit::OnEnter @ 0x82107118 | size: 0x60 */
-void gmLogicSinglesMatch::stateInit::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateInit::onEnterState @ 0x82107118 | size: 0x60 */
+void gmLogicSinglesMatch::stateInit::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     Send(msgGame::kEnterInit, kEventSendNow);
     SetNextState(kPreMatchSync);
 }
@@ -45,20 +45,20 @@ void gmLogicSinglesMatch::statePreMatchSync::Continue() {
     SetNextState(GetScore()->m_games[0] + GetScore()->m_games[1] > 0 ? kPreGame : kPreMatch);
 }
 
-/** gmLogicSinglesMatch::statePreMatchSync::OnEnter @ 0x82107178 | size: 0x78 */
-void gmLogicSinglesMatch::statePreMatchSync::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePreMatchSync::onEnterState @ 0x82107178 | size: 0x78 */
+void gmLogicSinglesMatch::statePreMatchSync::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     Continue();
 }
 
-/** gmLogicSinglesMatch::statePreMatchSync::OnUpdate @ 0x82107210 | size: 0x40 */
-void gmLogicSinglesMatch::statePreMatchSync::OnUpdate() {
+/** gmLogicSinglesMatch::statePreMatchSync::onUpdate @ 0x82107210 | size: 0x40 */
+void gmLogicSinglesMatch::statePreMatchSync::onUpdate() {
     Continue();
 }
 
-/** gmLogicSinglesMatch::statePreMatch::OnEnter @ 0x82107260 | size: 0x118 */
-void gmLogicSinglesMatch::statePreMatch::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePreMatch::onEnterState @ 0x82107260 | size: 0x118 */
+void gmLogicSinglesMatch::statePreMatch::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     m_pLogic->ResetMatch();
     m_pLogic->ResetPoints();
     GetScore()->m_isPointOver = false;
@@ -88,10 +88,10 @@ void gmLogicSinglesMatch::statePreMatch::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSinglesMatch::statePreGame::OnEnter @ 0x821073E8 | size: 0x140 */
-void gmLogicSinglesMatch::statePreGame::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::statePreGame::onEnterState @ 0x821073E8 | size: 0x140 */
+void gmLogicSinglesMatch::statePreGame::onEnterState(int /*previousState*/) {
     GetMatchTiming()->Reset();
-    stateBase::OnEnter(0);
+    stateBase::onEnterState(0);
     g_pGameData->m_bPauseAllowed = true;
     if (GetClient() != nullptr) {
         Send(msgNet::kResetMatchTimer, kEventSendNow, 0);
@@ -111,9 +111,9 @@ void gmLogicSinglesMatch::statePreGame::OnEnter(int /*previousState*/) {
     GetScore()->m_servesThisGame = -1;
 }
 
-/** gmLogicSinglesMatch::stateAnticipationCam::OnEnter @ 0x82107528 | size: 0x138 */
-void gmLogicSinglesMatch::stateAnticipationCam::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateAnticipationCam::onEnterState @ 0x82107528 | size: 0x138 */
+void gmLogicSinglesMatch::stateAnticipationCam::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     Send(msgGame::kEnterAnticipationCam, kEventSendNow);
     if (m_pLogic->ChooseAnticipationPlayer() != kNobody) {
         // The original asks for the player and does not use the answer: nobody is ever chosen below.
@@ -151,11 +151,11 @@ void gmLogicSinglesMatch::statePrePreServe::Reset() {
     g_pointEndTimeLeft = -1.0f;
 }
 
-/** gmLogicSinglesMatch::statePrePreServe::OnEnter @ 0x82107768 | size: 0x1C0 */
-void gmLogicSinglesMatch::statePrePreServe::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::statePrePreServe::onEnterState @ 0x82107768 | size: 0x1C0 */
+void gmLogicSinglesMatch::statePrePreServe::onEnterState(int /*previousState*/) {
     constexpr float kExtraTime = 0.5f;
 
-    stateBase::OnEnter(0);
+    stateBase::onEnterState(0);
     ++GetScore()->m_servesThisGame;
     Reset();
     Send(msgNet::kEnableRemotePlyrPosUpdate, kEventSendNow);
@@ -188,8 +188,8 @@ void gmLogicSinglesMatch::statePrePreServe::OnEnter(int /*previousState*/) {
     Sync(kPrePreServe, kExtraTime);
 }
 
-/** gmLogicSinglesMatch::statePrePreServe::OnUpdate @ 0x82107948 | size: 0x138 */
-void gmLogicSinglesMatch::statePrePreServe::OnUpdate() {
+/** gmLogicSinglesMatch::statePrePreServe::onUpdate @ 0x82107948 | size: 0x138 */
+void gmLogicSinglesMatch::statePrePreServe::onUpdate() {
     constexpr float kWarningLimit = 1.0f;
 
     const bool isWaiting = GetClient() != nullptr && GetClient()->IsSyncing();
@@ -207,8 +207,8 @@ void gmLogicSinglesMatch::statePrePreServe::OnUpdate() {
     }
 }
 
-/** gmLogicSinglesMatch::statePreServeSpectatorSyncState::OnUpdate @ 0x82107AB8 | size: 0xD8 */
-void gmLogicSinglesMatch::statePreServeSpectatorSyncState::OnUpdate() {
+/** gmLogicSinglesMatch::statePreServeSpectatorSyncState::onUpdate @ 0x82107AB8 | size: 0xD8 */
+void gmLogicSinglesMatch::statePreServeSpectatorSyncState::onUpdate() {
     if (GetClient() == nullptr) {
         SetNextState(kPreServe);
         return;
@@ -224,10 +224,10 @@ void gmLogicSinglesMatch::statePreServeSpectatorSyncState::OnUpdate() {
     }
 }
 
-/** gmLogicSinglesMatch::statePreServeSync::OnEnter @ 0x82107BA0 | size: 0x88 */
-void gmLogicSinglesMatch::statePreServeSync::OnEnter(int previousState) {
+/** gmLogicSinglesMatch::statePreServeSync::onEnterState @ 0x82107BA0 | size: 0x88 */
+void gmLogicSinglesMatch::statePreServeSync::onEnterState(int previousState) {
     constexpr float kExtraTime = 0.5f;
-    stateBase::OnEnter(previousState);
+    stateBase::onEnterState(previousState);
     if (GetClient() != nullptr) {
         Sync(kPreServeSync, kExtraTime);
     } else {
@@ -235,8 +235,8 @@ void gmLogicSinglesMatch::statePreServeSync::OnEnter(int previousState) {
     }
 }
 
-/** gmLogicSinglesMatch::statePreServeSync::OnUpdate @ 0x82107C40 | size: 0x68 */
-void gmLogicSinglesMatch::statePreServeSync::OnUpdate() {
+/** gmLogicSinglesMatch::statePreServeSync::onUpdate @ 0x82107C40 | size: 0x68 */
+void gmLogicSinglesMatch::statePreServeSync::onUpdate() {
     if (GetClient() == nullptr || !GetClient()->IsSyncing()) {
         SetNextState(kPreServe);
     }
@@ -244,9 +244,9 @@ void gmLogicSinglesMatch::statePreServeSync::OnUpdate() {
 
 // ── the serve ───────────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::statePreServe::OnEnter @ 0x82107CD0 | size: 0x80 */
-void gmLogicSinglesMatch::statePreServe::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::statePreServe::onEnterState @ 0x82107CD0 | size: 0x80 */
+void gmLogicSinglesMatch::statePreServe::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     GetReplay()->m_requestedState = gdReplayMgr::kStopped;
     EnableLightEffects();
     Send(msgGame::kEnterPreServe, kEventSendNow);
@@ -263,9 +263,9 @@ void gmLogicSinglesMatch::statePreServe::OnMessage(const pongMessage* message) {
     }
 }
 
-/** gmLogicSinglesMatch::stateServeToss::OnEnter @ 0x82107DC0 | size: 0x58 */
-void gmLogicSinglesMatch::stateServeToss::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateServeToss::onEnterState @ 0x82107DC0 | size: 0x58 */
+void gmLogicSinglesMatch::stateServeToss::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     if (GetClient() != nullptr) {
         Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
     }
@@ -286,9 +286,9 @@ void gmLogicSinglesMatch::stateServeToss::OnMessage(const pongMessage* message) 
     }
 }
 
-/** gmLogicSinglesMatch::stateServeHit::OnEnter @ 0x82108018 | size: 0x58 */
-void gmLogicSinglesMatch::stateServeHit::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateServeHit::onEnterState @ 0x82108018 | size: 0x58 */
+void gmLogicSinglesMatch::stateServeHit::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     m_pLogic->CountHit();
     TrackRollSound(true);
 }
@@ -355,10 +355,10 @@ void gmLogicSinglesMatch::stateHitNetServe::OnMessage(const pongMessage* message
     }
 }
 
-/** gmLogicSinglesMatch::stateLet::OnEnter @ 0x82108928 | size: 0xD8 */
-void gmLogicSinglesMatch::stateLet::OnEnter(int /*previousState*/) {
+/** gmLogicSinglesMatch::stateLet::onEnterState @ 0x82108928 | size: 0xD8 */
+void gmLogicSinglesMatch::stateLet::onEnterState(int /*previousState*/) {
     constexpr float kDelay = 3.0f;              // a writable global @ 0x825C2EA0
-    stateBase::OnEnter(0);
+    stateBase::onEnterState(0);
     g_isLet = true;
     Send(msgGame::kServeLet, 1 << OtherPlayer(GetScore()->m_hitter));
     g_postPointDelay = kDelay;
@@ -367,21 +367,21 @@ void gmLogicSinglesMatch::stateLet::OnEnter(int /*previousState*/) {
 
 // ── stateRallyBase ──────────────────────────────────────────────────────────
 
-/** gmLogicSinglesMatch::stateRallyBase::OnExit @ 0x82108A10 | size: 0x68 */
-void gmLogicSinglesMatch::stateRallyBase::OnExit(int nextState) {
-    stateBase::OnExit(nextState);
+/** gmLogicSinglesMatch::stateRallyBase::onExitState @ 0x82108A10 | size: 0x68 */
+void gmLogicSinglesMatch::stateRallyBase::onExitState(int nextState) {
+    stateBase::onExitState(nextState);
     if (nextState == kPointScoringSync && m_isPointDeclared) {
         PostGameMessagef(msgNet::kPointDeclared, kEventSendNow, "i", m_pointMessage);
     }
 }
 
 /**
- * gmLogicSinglesMatch::stateRallyBase::OnUpdate @ 0x82108A78 | size: 0xD0
+ * gmLogicSinglesMatch::stateRallyBase::onUpdate @ 0x82108A78 | size: 0xD0
  *
  * Ends a rally that takes too long, at first only if the other machine has not
  * told about its hit.
  */
-void gmLogicSinglesMatch::stateRallyBase::OnUpdate() {
+void gmLogicSinglesMatch::stateRallyBase::onUpdate() {
     if (GetClient() == nullptr) {
         return;
     }
@@ -495,9 +495,9 @@ static bool IsMissed(uint16_t message) {
     }
 }
 
-/** gmLogicSinglesMatch::stateAwaitServeReturnHit::OnEnter @ 0x82109318 | size: 0x70 */
-void gmLogicSinglesMatch::stateAwaitServeReturnHit::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateAwaitServeReturnHit::onEnterState @ 0x82109318 | size: 0x70 */
+void gmLogicSinglesMatch::stateAwaitServeReturnHit::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     ForgetPoint();
     GetScore()->m_hitter = OtherPlayer(GetScore()->m_hitter);
     Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
@@ -524,8 +524,8 @@ void gmLogicSinglesMatch::stateAwaitServeReturnHit::AnnouncePoint() {
 }
 
 /** The same code in the original as for stateAwaitServeReturnHit. */
-void gmLogicSinglesMatch::stateAwaitReturnHit::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+void gmLogicSinglesMatch::stateAwaitReturnHit::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     ForgetPoint();
     GetScore()->m_hitter = OtherPlayer(GetScore()->m_hitter);
     Send(msgBall::kEnableCollidePaddles, kEventToEveryone);
@@ -545,9 +545,9 @@ void gmLogicSinglesMatch::stateAwaitReturnHit::OnMessage(const pongMessage* mess
     }
 }
 
-/** gmLogicSinglesMatch::stateReturnHit::OnEnter @ 0x82109560 | size: 0x50 */
-void gmLogicSinglesMatch::stateReturnHit::OnEnter(int /*previousState*/) {
-    stateBase::OnEnter(0);
+/** gmLogicSinglesMatch::stateReturnHit::onEnterState @ 0x82109560 | size: 0x50 */
+void gmLogicSinglesMatch::stateReturnHit::onEnterState(int /*previousState*/) {
+    stateBase::onEnterState(0);
     ForgetPoint();
     g_isNetGraze = false;
     m_pLogic->CountHit();

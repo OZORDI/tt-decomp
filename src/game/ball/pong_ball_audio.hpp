@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "rage/audio/aud_control.hpp"
+#include "platform/layout.h"
 #include "rage/data/dat_base.hpp"
 
 struct vec3;
@@ -53,7 +54,7 @@ public:
     uint32_t m_playerFrame = 0;            // +0x334  last contact with a player
     bool     m_isRollSoundTracked = true;  // +0x338
 };
-static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_spinSound) == 0x240, "pongBallAudio layout");
-static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_playerImpact) == 0x310, "pongBallAudio layout");
-static_assert(sizeof(void*) != 4 || offsetof(pongBallAudio, m_isRollSoundTracked) == 0x338, "pongBallAudio layout");
-static_assert(sizeof(void*) != 4 || sizeof(pongBallAudio) == 0x340, "pongBallAudio size");
+TT_ASSERT_OFFSET(pongBallAudio, m_spinSound, 0x240);
+TT_ASSERT_OFFSET(pongBallAudio, m_playerImpact, 0x310);
+TT_ASSERT_OFFSET(pongBallAudio, m_isRollSoundTracked, 0x338);
+TT_ASSERT_SIZE(pongBallAudio, 0x340);

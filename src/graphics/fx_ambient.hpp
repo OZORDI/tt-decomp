@@ -8,6 +8,7 @@
 
 #include "fx_amb_anim_set.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "platform/layout.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 class pongDrawable;
@@ -59,4 +60,4 @@ public:
     fxAmbAnimSet           m_animations;          // +0x74
     fxAmbient*             m_pNext;               // +0xB8  owned
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxAmbient) == 0xC0, "fxAmbient");
+TT_ASSERT_SIZE(fxAmbient, 0xC0);

@@ -20,7 +20,7 @@ extern float g_gravity[];                // @ 0x825CBCE0  gravity vector
 float g_phNearlyStillDistance = 0.007f;  // @ 0x825C48E0
 
 /**
- * phVec4_AccumulatePush @ 0x8223ACB0 | size: 0x7C (was phBoundCapsule_ACB0_p45)
+ * phVec4_AccumulatePush @ 0x8223ACB0 | size: 0x7C
  *
  * Adds only the part of a push that the total does not already contain in the
  * push's direction. A push against the total is added in full.
