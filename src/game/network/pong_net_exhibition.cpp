@@ -16,7 +16,6 @@
 #include "game/network/pong_net_message_requester.hpp"
 #include "game/network/pong_net_messages_match.hpp"
 #include "game/network/pong_net_messages_session.hpp"
-#include "game/network/pong_net_session_gamers.hpp"
 #include "game/network/pong_net_statistics.hpp"
 #include "game/network/pong_network.hpp"
 #include "rage/debug_log.h"
@@ -128,7 +127,8 @@ void PongNetExhibitionCoordinator::Update() {
         }
         return;
     }
-    for (Gamer* gamer : SessionGamers(GetSession(kMatchSession))) {
+    for (int i = 0; i < g_pLiveManager->GetMemberCount(kMatchSession); ++i) {
+        Gamer* const gamer = g_pLiveManager->GetMember(kMatchSession, i);
         if (gamer != nullptr && gamer != GetLocalGamer()) {
             opponent = GetGamerValue(gamer, kMatchIndex);
             return;

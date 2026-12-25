@@ -611,7 +611,8 @@ void pongSaveFile::OnOverwriteAnswer(pongSaveFile* file) {
     if (g_pDialogManager->m_answer == RESULT_YES) {
         file->StartChooseToSave();
     } else if (g_pDialogManager->m_answer == RESULT_CANCEL) {
-        file->StartSave(g_saveGameUsers[file->m_currentSlot].GetDevice() != 0, true);
+        const bool hasDevice = g_saveGameUsers[file->m_currentSlot].GetDevice() != 0;
+        file->StartSave(hasDevice, hasDevice);
     } else {
         file->m_operation = OPERATION_NONE;
     }

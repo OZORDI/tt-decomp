@@ -18,6 +18,7 @@
 
 /** Element of a NetTimedMessageSortedQueue. */
 struct NetTimedMessageNode {
+    ~NetTimedMessageNode() {}                    // not trivial: the pool has its length in front of the nodes
     void Release();                              // @ 0x823CF018, returns the message and the node
 
     PongNetMessage*      m_pMessage = nullptr;   // +0x00
