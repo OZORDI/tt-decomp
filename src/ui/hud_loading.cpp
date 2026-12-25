@@ -99,7 +99,7 @@ hudLoadingScreen::hudLoadingScreen() {
     }
 }
 
-/** hudLoadingScreen::~hudLoadingScreen @ 0x8231B438 (scalar deleting wrapper at 0x8231E6E0) */
+/** hudLoadingScreen::~hudLoadingScreen @ 0x8231B438, deleting destructor @ 0x8231E6E0 */
 hudLoadingScreen::~hudLoadingScreen() {
     delete m_pMovieInfo;
     for (interactiveState*& panel : m_pPanels) {

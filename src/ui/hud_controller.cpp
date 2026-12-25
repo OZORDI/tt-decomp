@@ -17,7 +17,7 @@ hudController::hudController() {
     m_sortKey = 6.0f;
 }
 
-/** hudController::~hudController @ 0x8231EEB8 (scalar deleting wrapper at 0x8231EE68) */
+/** hudController::~hudController @ 0x8231EEB8, deleting destructor @ 0x8231EE68 */
 hudController::~hudController() {
     delete m_pMovieInfo;
 }

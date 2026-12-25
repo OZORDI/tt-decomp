@@ -86,17 +86,21 @@ hudCredits::hudCredits()
     SetMovie("credits", 2000, 2000, 2000, 2000, 0x1400);
 }
 
-/** hudCredits::~hudCredits @ 0x8231F680 (scalar deleting wrapper at 0x8231F630) */
+/** hudCredits::~hudCredits @ 0x8231F680, deleting destructor @ 0x8231F630 */
 hudCredits::~hudCredits() {
     delete m_pMovieInfo;
 }
 
 /** hudCredits::LoadCreditsData @ 0x8231F728 | size: 0x25C */
 void hudCredits::LoadCreditsData() {
-    m_fontTree.AddNodeType<fontData>("Font");                // creator @ 0x8231F208
-    m_creditsTree.AddNodeType<cellData>("Cell");             // creator @ 0x8231F2B8
-    m_creditsTree.AddNodeType<creditsData>("Credit");        // creator @ 0x8231F368
-    m_creditsTree.AddNodeType<creditsSettings>("Settings");  // creator @ 0x8231F418
+    const fontData font;
+    m_fontTree.AddNodeType(font);           // creator @ 0x8231F208
+    const cellData cell;
+    m_creditsTree.AddNodeType(cell);        // creator @ 0x8231F2B8
+    const creditsData credit;
+    m_creditsTree.AddNodeType(credit);      // creator @ 0x8231F368
+    const creditsSettings settings;
+    m_creditsTree.AddNodeType(settings);    // creator @ 0x8231F418
     LoadFonts();
     LoadCredits();
     LayOut();
