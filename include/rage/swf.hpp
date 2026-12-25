@@ -84,7 +84,8 @@ struct swfVALUE {
     swfVALUE() : m_int(0), m_type(SWF_VALUE_UNDEFINED) {}
     explicit swfVALUE(int32_t value) : m_int(value), m_type(SWF_VALUE_INT) {}
     explicit swfVALUE(float value) : m_float(value), m_type(SWF_VALUE_FLOAT) {}
-    explicit swfVALUE(bool value) : m_bool(value), m_type(SWF_VALUE_BOOL) {}
+    /** The original leaves the bytes behind the bool as they were. */
+    explicit swfVALUE(bool value) : m_string(nullptr), m_type(SWF_VALUE_BOOL) { m_bool = value; }
     explicit swfVALUE(const char* value) : m_string(value), m_type(SWF_VALUE_STRING) {}
     explicit swfVALUE(swfSTRING* value) : m_pieces(value), m_type(SWF_VALUE_STRING_PIECES) {}
     explicit swfVALUE(swfBASE* value) : m_object(value), m_type(SWF_VALUE_OBJECT) {}
