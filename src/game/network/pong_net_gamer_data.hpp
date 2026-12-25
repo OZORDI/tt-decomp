@@ -13,8 +13,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /** Bits of the values that have changed since the data was sent. */
 enum netGamerChange : uint32_t {
     kSpectatorCountChanged = 0x001,
@@ -97,5 +95,3 @@ void RemoveOneSpectator();
 
 /** Whether a gamer has a place in the first session. Inlined in the original. */
 bool IsMatchSessionMember(Gamer* gamer);
-
-} // namespace pongnet

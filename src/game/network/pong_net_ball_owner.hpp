@@ -6,8 +6,6 @@
 
 #include <cstdint>
 
-namespace pongnet {
-
 /**
  * Part of LogicNetworkClient, 0x10 bytes. Its own name is not known. The hits of the
  * owner count; the other machine uses what it receives.
@@ -43,5 +41,3 @@ struct NetBallOwner {
     bool    m_isOwner = false;            // +0x0C
     bool    m_isLocked = false;           // +0x0D
 };
-
-} // namespace pongnet

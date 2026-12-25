@@ -467,7 +467,7 @@ static float RandomNormal() {
     do {
         first = s_random.NextUniform();
         second = s_random.NextUniform();
-        lengthSquared = second * second + first * first;
+        lengthSquared = std::fma(second, second, first * first);
     } while (lengthSquared >= 1.0f || lengthSquared == 0.0f);
 
     const float scale = std::sqrt(std::log(lengthSquared) / lengthSquared * -2.0f);

@@ -13,6 +13,7 @@
 #include "pong_states_internal.hpp"
 #include "ui/hud_internal.hpp"
 #include "ui/hud_training_popup.hpp"
+#include "game/match/event_targets.hpp"
 
 extern int g_trainingPopUpVersion;              // @ 0x82606538  "TrainingPopUp" in versions.xml
 
@@ -133,7 +134,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
         m_pContext->m_pHud->OnEnter();
         m_pContext->m_isSaving = false;
         GetContextManager()->Push(m_pContext);
-        SendContextMessage(msgGame::kEnterTrainingUIState, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kEnterTrainingUIState, kEventSendNow, 0, 0);
         g_pGameLogic->Update();
         break;
     case GAME_STATE_DIALOG:
@@ -150,7 +151,7 @@ void pongTrainingUIState::onExitState(int nextState) {
     m_pContext->m_pHud->m_bReportButtons = 0;
     switch (nextState) {
     case GAME_STATE_GAME:
-        SendContextMessage(msgGame::kExitTrainingUIState, kMessageTargetsUi, 0, 0);
+        SendContextMessage(msgGame::kExitTrainingUIState, kEventSendNow, 0, 0);
         --g_pShell->m_nPendingUpdates;
         GetContextManager()->Pop();
         break;

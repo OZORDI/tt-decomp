@@ -19,6 +19,7 @@
 #include "network/pong_net_singles_client.hpp"
 #include "rage/network/rl_voice.hpp"
 #include "ui/localized_text.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace frontendLive;
 
@@ -76,12 +77,12 @@ void pongFrontendLive::UpdateLobby() {
             m_pMovie->ReadInt("GLOBAL_HOST_START_PRESSED", &isPressed);
             if (isPressed > 0) {
                 if (!m_isCountdownRunning) {
-                    const pongnet::NetTimedMessageSortedQueue* const clock = pongnet::PongNet::Get()->m_pClocks[1];
+                    const NetTimedMessageSortedQueue* const clock = PongNet::Get()->m_pClocks[1];
                     StartCountdown(clock->GetFrameTime());
                     if (GetCoordinator() != nullptr) {
-                        const pongnet::PooledMessage<StartLobbyCountdownMessage> message;
+                        const PooledMessage<StartLobbyCountdownMessage> message;
                         message->m_time = clock->GetFrameTime();
-                        pongnet::SendToMatchMembers(*message);
+                        SendToMatchMembers(*message);
                     }
                 }
             } else if (m_isCountdownRunning) {
@@ -117,15 +118,15 @@ void pongFrontendLive::UpdateLobby() {
 
 /** Fills in the names of a player, or a text for a free place. Expanded inline in the original. */
 inline void pongFrontendLive::ShowLobbyLine(int line, pongLiveManager::Gamer* gamer) {
-    if (gamer != nullptr && pongnet::GetGamerStep(gamer) >= STEP_IN_LOBBY) {
+    if (gamer != nullptr && GetGamerStep(gamer) >= STEP_IN_LOBBY) {
         rage_snprintf(m_gamerTags[line], kTextSize, "%s", gamer->GetName());
-        const int character = pongnet::GetGamerCharacter(gamer);
+        const int character = GetGamerCharacter(gamer);
         if (character >= 0) {
             SetCharacterName(line, character);
         } else {
             m_characterNames[line][0] = '\0';
         }
-        SetLine("onlineVariants", line, pongnet::GetGamerVariation(gamer));
+        SetLine("onlineVariants", line, GetGamerVariation(gamer));
         ShowConnection(line, gamer);
         ShowVoice(line, gamer);
         return;
@@ -178,8 +179,8 @@ void pongFrontendLive::ShowTournamentPlayers() {
 /** pongFrontendLive::ShowConnection @ 0x822FFFF0 | size: 0xC8 */
 void pongFrontendLive::ShowConnection(int line, pongLiveManager::Gamer* gamer) {
     int icon = CONNECTION_NONE;
-    if (gamer != nullptr && pongnet::IsGamerConnected(gamer)) {
-        icon = GetConnectionIcon(pongnet::GetConnections()->GetPing(pongnet::FindGamerConnection(gamer)));
+    if (gamer != nullptr && IsGamerConnected(gamer)) {
+        icon = GetConnectionIcon(GetConnections()->GetPing(FindGamerConnection(gamer)));
     }
     SetLine("onlineConnections", line, icon);
 }
@@ -187,7 +188,7 @@ void pongFrontendLive::ShowConnection(int line, pongLiveManager::Gamer* gamer) {
 /** pongFrontendLive::GetVoiceIcon @ 0x823000B8 | size: 0x168 */
 int pongFrontendLive::GetVoiceIcon(pongLiveManager::Gamer* gamer) {
     const pongLiveManager::Gamer* const user = GetMenuGamer();
-    if (gamer == nullptr || (!pongnet::IsGamerConnected(gamer) && gamer != user)) {
+    if (gamer == nullptr || (!IsGamerConnected(gamer) && gamer != user)) {
         return VOICE_NONE;
     }
     rage::rlVoice* const voice = g_pVoice;
@@ -220,8 +221,8 @@ void pongFrontendLive::SetCharacterName(int line, int character) {
 
 /** pongFrontendLive::UpdateSpectatorLobby @ 0x822FEED0 | size: 0x180 */
 void pongFrontendLive::UpdateSpectatorLobby() {
-    if (m_page == PAGE_LOBBY && IsPageComplete()) {
-        const pongnet::PongNetGameModeCoordinator* const coordinator = GetCoordinator();
+    if (m_page == FE_LOBBY && IsPageComplete()) {
+        const PongNetGameModeCoordinator* const coordinator = GetCoordinator();
         if (coordinator == nullptr || !coordinator->CanContinue()) {
             rage_DebugLog("MatchOver -- Booting spectator from lobby!");
             Fail(FAILURE_MATCH_OVER);
@@ -311,9 +312,9 @@ void pongFrontendLive::ShowWatchedTournament() {
     } else if (WantsToWatch() && isValid) {
         int32_t player = m_rows.m_rows[selection].m_pPlayer->m_sessionPlayer;
         rage_DebugLog("Spectator selected to follow %d", player);
-        PostGameMessage(msgNet::kSetSpectatorToFollow, kTargetGame, 1, &player);
+        PostGameMessage(msgNet::kSetSpectatorToFollow, kEventSendNow, 1, &player);
         EnterLimbo(LOBBY_STARTING);
-        GoToPage(PAGE_CONNECTING);
+        GoToPage(FE_LIMBO);
         g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     }
     ClearCommands();
@@ -327,7 +328,7 @@ void pongFrontendLive::ShowSpectatableMatches(int round) {
         bool canWatch = !match.IsFinished();
         for (int side = 0; side < 2 && canWatch; ++side) {
             pongLiveManager::Gamer* const gamer = GetWatchedGamer(match.m_players[side]);
-            canWatch = gamer != nullptr && pongnet::IsPlaying(gamer) && !gamer->m_sessions[kSpectatorSession].m_hasQuit;
+            canWatch = gamer != nullptr && IsPlaying(gamer) && !gamer->m_sessions[kSpectatorSession].m_hasQuit;
         }
         SetLine("spectatableMatch", i, static_cast<int32_t>(canWatch));
     }
@@ -340,7 +341,7 @@ bool pongFrontendLive::WantsGamerCard() {
 
 /** pongFrontendLive::WantsToWatch @ 0x82300EC8 | size: 0xC8 — the match of the selected player has been chosen */
 bool pongFrontendLive::WantsToWatch() {
-    if (GetModes()->m_mode == pongnet::kProxy) {
+    if (GetModes()->m_mode == kProxy) {
         return false;
     }
     int isPressed = 0;
@@ -360,12 +361,12 @@ bool pongFrontendLive::WantsToWatch() {
 
 /** Number of the character of the user. @ 0x823023F8 | size: 0x88 */
 int pongFrontendLive::GetCharacter() {
-    return pongnet::GetGamerValue(GetMenuGamer(), pongnet::kGamerCharacter);
+    return GetGamerValue(GetMenuGamer(), kGamerCharacter);
 }
 
 /** Number of his outfit. @ 0x82302480 | size: 0x88 */
 int pongFrontendLive::GetVariation() {
-    return pongnet::GetGamerValue(GetMenuGamer(), pongnet::kGamerVariation);
+    return GetGamerValue(GetMenuGamer(), kGamerVariation);
 }
 
 /** Makes a character that of the first player, and tells the others. */
@@ -374,7 +375,7 @@ static void SetOwnCharacter(int character, int variation) {
     g_pGameData->m_wishes[0].m_character = character;
     g_pGameData->m_players[0].m_variation = variation;
     g_pGameData->m_wishes[0].m_variation = variation;
-    pongnet::SetGamerCharacter(GetMenuGamer(), character, variation);
+    SetGamerCharacter(GetMenuGamer(), character, variation);
 }
 
 /** pongFrontendLive::PublishCharacter @ 0x823023A0 | size: 0x58 */
@@ -469,9 +470,9 @@ void pongFrontendLive::UpdateLevel() {
     if (level != g_pGameData->m_level) {
         g_pGameData->m_level = level;
         if (isHost && GetCoordinator() != nullptr) {
-            const pongnet::PooledMessage<LevelConfigMessage> message;
+            const PooledMessage<LevelConfigMessage> message;
             message->m_level = level;
-            pongnet::SendToAllMembers(*message);
+            SendToAllMembers(*message);
         }
     }
 

@@ -15,7 +15,6 @@
 struct phMat44;
 void Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);           // 3x3 only @ 0x820C3BC8
 void phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
-extern void mfResource_Free(void* object, int mode);  // @ 0x82115B40
 
 /**
  * AnimSkeletonData_FindBoneIndex @ 0x821D04F0 | size: 0xE4
@@ -326,6 +325,22 @@ void AnimSkeleton_ResetLocalMatrices(void* skeletonPtr) {
     }
 }
 
+/** One lane of a transformed point. The sum is rounded once, like that of the vector unit. */
+static inline float TransformLane(const float* point, float x, float y, float z, float offset) {
+    return static_cast<float>(static_cast<double>(point[0]) * x + static_cast<double>(point[1]) * y +
+                              static_cast<double>(point[2]) * z + offset);
+}
+
+/** Turns the rotation around. The fourth lanes get the translation, which the fourth row keeps. */
+static void TransposeJointFrame(float* transposed, const float* jointFrame) {
+    for (int row = 0; row < 3; row++) {
+        for (int col = 0; col < 4; col++) {
+            transposed[row * 4 + col] = jointFrame[col * 4 + row];
+        }
+    }
+    memcpy(&transposed[12], &jointFrame[12], 4 * sizeof(float));
+}
+
 /**
  * CalcJointMatrix @ 0x8214CE88 | size: 0x2E8
  *
@@ -343,32 +358,28 @@ static void CalcJointMatrix(const AnimSkeleton* skeleton, const AnimBone* bone, 
     }
     float* local = skeleton->m_localBones[bone->m_index].m_matrix;
 
-    float pre[16] = {};
+    alignas(16) float pre[16] = {};
     Matrix_FromEulersXYZ(pre, (void*)bone->m_preEulers);
-    float post[16] = {};
-    Matrix_FromEulersXYZ(post, (void*)bone->m_postEulers);
+    Matrix_Multiply(matrix, pre, (void*)jointFrame);
 
     // transpose(J) * inverse(pre); both are pure rotations.
-    float unjoint[16] = {};
-    for (int row = 0; row < 3; row++) {
-        for (int col = 0; col < 3; col++) {
-            unjoint[row * 4 + col] = jointFrame[row] * pre[col * 4] +
-                                     jointFrame[row + 4] * pre[col * 4 + 1] +
-                                     jointFrame[row + 8] * pre[col * 4 + 2];
-        }
-    }
+    alignas(16) float unjoint[16];
+    TransposeJointFrame(unjoint, jointFrame);
+    phMatrix34TransposeMultiply(unjoint, pre);
 
-    Matrix_Multiply(matrix, pre, (void*)jointFrame);
     Matrix_PostMultiply(matrix, local);
     Matrix_PostMultiply(matrix, unjoint);
     Matrix_PostMultiply(matrix, pre);
+
+    alignas(16) float post[16] = {};
+    Matrix_FromEulersXYZ(post, (void*)bone->m_postEulers);
     Matrix_PreMultiply(matrix, post);
 
     for (int col = 0; col < 3; col++) {
         const float* axis = &jointFrame[col * 4];
-        matrix[col + 12] = local[12] * axis[0] + local[13] * axis[1] + local[14] * axis[2] +
-                           jointFrame[col + 12];
+        matrix[col + 12] = TransformLane(&local[12], axis[0], axis[1], axis[2], jointFrame[col + 12]);
     }
+    matrix[15] = local[12];
 }
 
 /**
@@ -401,10 +412,9 @@ void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, c
     for (int row = 0; row < 3; row++) {
         for (int col = 0; col < 3; col++) {
             unpost[row * 4 + col] = post[col * 4 + row];
-            local[row * 4 + col] = jointFrame[col * 4 + row];
         }
     }
-    local[12] = local[13] = local[14] = 0.0f;
+    TransposeJointFrame(local, jointFrame);
 
     phMatrix34TransposeMultiply(local, pre);
     Matrix_PostMultiply(local, (void*)matrix);
@@ -413,9 +423,10 @@ void AnimSkeleton_SetJointMatrix(AnimSkeleton* skeleton, const AnimBone* bone, c
     Matrix_PostMultiply(local, preJoint);
 
     for (int col = 0; col < 3; col++) {
-        local[col + 12] = matrix[12] * jointFrame[col] + matrix[13] * jointFrame[col + 4] +
-                          matrix[14] * jointFrame[col + 8] + jointFrame[col + 12];
+        local[col + 12] = TransformLane(&matrix[12], jointFrame[col], jointFrame[col + 4], jointFrame[col + 8],
+                                        jointFrame[col + 12]);
     }
+    local[15] = matrix[12];
 }
 
 /**
@@ -481,19 +492,18 @@ void AnimBone_GetJointRotation(const AnimBone* bone, float* matrix) {
  * AnimBone_GetRestOffset @ 0x8214E8E8 (was LocomotionStateAnim_E8E8_fw) | size: 0x124
  */
 void AnimBone_GetRestOffset(const AnimBone* bone, float* offset) {
-    memcpy(offset, bone->m_restTranslation, sizeof(bone->m_restTranslation));
+    memcpy(offset, bone->m_restTranslation, 3 * sizeof(float));
 
     alignas(16) float joint[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0};
     if (bone->m_parent) {
         AnimBone_GetJointRotation(bone->m_parent, joint);
     }
-    const float x = offset[0];
-    const float y = offset[1];
-    const float z = offset[2];
+    const float rest[3] = {offset[0], offset[1], offset[2]};
     for (int axis = 0; axis < 3; axis++) {
         const float* row = &joint[axis * 4];
-        offset[axis] = x * row[0] + y * row[1] + z * row[2] + joint[axis + 12];
+        offset[axis] = TransformLane(rest, row[0], row[1], row[2], joint[axis + 12]);
     }
+    offset[3] = rest[0];
 }
 
 /**
@@ -538,9 +548,10 @@ void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices
         float* target = matrices[i];
 
         memcpy(target, source, 12 * sizeof(float));
-        for (int col = 0; col < 3; col++) {
-            target[col + 12] = source[col + 12] - (origin[0] * source[col] + origin[1] * source[col + 4] +
-                                                   origin[2] * source[col + 8]);
+        for (int col = 0; col < 4; col++) {
+            const int from = col == 3 ? 0 : col;
+            target[col + 12] =
+                source[col + 12] - TransformLane(origin, source[from], source[from + 4], source[from + 8], 0.0f);
         }
     }
 }
@@ -627,7 +638,7 @@ void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/
         bone.m_skeleton = nullptr;
         bone.m_boneIndex = 0;
         bone.m_dofFlags = 0;
-        bone.m_unk4C = 0;
+        bone.m_reservedAfterDofFlags = 0;
     }
 
     if (skeleton->m_poseCapacity == 0) {
@@ -636,7 +647,7 @@ void AnimSkeleton_Allocate(AnimSkeleton* skeleton, int boneCount, int /*unused*/
     }
     skeleton->m_poseCount = 1;
     AllocatePose(&skeleton->m_poseSlots[0], skeleton->m_boneCount);
-    skeleton->m_unk20 = 0;
+    skeleton->m_reservedBeforeCurrentPose = 0;
     skeleton->m_currentPose = 0;
     skeleton->m_boneMatrices = skeleton->m_poseSlots[0].m_matrices;
 
@@ -677,20 +688,21 @@ void AnimSkeleton_Release(AnimSkeleton* skeleton) {
     }
     rage_free(skeleton->m_localBones);
     for (int i = 0; i < skeleton->m_poseCount; ++i) {
-        rage_free(skeleton->m_poseSlots[i].m_matrices);
-        skeleton->m_poseSlots[i] = {};
+        AnimSkeleton::PoseSlot& pose = skeleton->m_poseSlots[i];
+        rage_free(pose.m_matrices);
+        pose.m_matrices = nullptr;
+        pose.m_count = 0;
+        pose.m_capacity = 0;
     }
-    if (skeleton->m_poseSlots) {
-        mfResource_Free(skeleton->m_poseSlots, 3);
-    }
+    delete[] skeleton->m_poseSlots;
     *skeleton = {};
 }
 
 /** AnimSkeleton_Destroy @ 0x8214C4E0 | size: 0x50 */
 void AnimSkeleton_Destroy(AnimSkeleton* skeleton) {
     AnimSkeleton_Release(skeleton);
-    if (skeleton->m_poseCapacity && skeleton->m_poseSlots) {
-        mfResource_Free(skeleton->m_poseSlots, 3);
+    if (skeleton->m_poseCapacity) {
+        delete[] skeleton->m_poseSlots;
     }
 }
 

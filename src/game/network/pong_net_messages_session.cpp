@@ -14,8 +14,7 @@
 #include "game/network/pong_net_spectator_client.hpp"
 #include "rage/debug_log.h"
 #include "rage/network/sn_session.hpp"
-
-using pongnet::PongNet;
+#include "game/match/event_targets.hpp"
 
 namespace {
 
@@ -102,22 +101,22 @@ static SpectatorNetworkClient* GetSpectatorClient() {
 }
 
 void AcceptSpectatorMessage::Apply() {
-    pongnet::ApplyMatchSetup(m_setup);
+    ApplyMatchSetup(m_setup);
     if (PongNet::Get()->m_clientIndex != PongNet::kSpectator) {
         return;
     }
-    Gamer* localGamer = pongnet::GetLocalGamer();
+    Gamer* localGamer = GetLocalGamer();
     SpectatorNetworkClient* client = GetSpectatorClient();
     client->m_gamers[0] = m_gamers[0];
     client->m_gamers[1] = m_gamers[1];
-    pongnet::SetTournamentMatch(localGamer, m_tournamentMatch);
+    SetTournamentMatch(localGamer, m_tournamentMatch);
 }
 
 /** AcceptSpectatorMessage::SetFromMatch @ 0x823BB528 | size: 0x1EC */
 void AcceptSpectatorMessage::SetFromMatch() {
     constexpr int kSinglesMatch = 0, kSpectatorMatch = 2;
 
-    gdGameData* const settings = pongnet::GetMatchSettings();
+    gdGameData* const settings = GetMatchSettings();
     m_setup.m_players[0].m_character = static_cast<int8_t>(settings->m_players[0].m_character);
     m_setup.m_players[0].m_variation = static_cast<int8_t>(settings->m_players[0].m_variation);
     m_setup.m_players[1].m_character = static_cast<int8_t>(settings->m_players[1].m_character);
@@ -125,20 +124,20 @@ void AcceptSpectatorMessage::SetFromMatch() {
     m_setup.m_level = static_cast<int8_t>(settings->m_level);
     m_setup.m_loadingState = static_cast<int8_t>(PongNet::Get()->m_loadingState);
     m_setup.m_isHost = settings->m_bHost;
-    Gamer* localGamer = pongnet::GetLocalGamer();
-    m_tournamentMatch = pongnet::GetGamerValue(localGamer, pongnet::kTournamentMatch);
+    Gamer* localGamer = GetLocalGamer();
+    m_tournamentMatch = GetGamerValue(localGamer, kTournamentMatch);
 
-    if (pongnet::GetGameLogic() == nullptr) {
+    if (GetGameLogic() == nullptr) {
         return;
     }
-    if (pongnet::GetNetworkMode() == kSinglesMatch) {
+    if (GetNetworkMode() == kSinglesMatch) {
         m_gamers[0] = localGamer->GetId();
         if (g_pLiveManager->m_opponentPlayer != -1) {
             m_gamers[1] = *g_pLiveManager->GetOpponentId();
         } else {
             m_gamers[1] = netGamerId();
         }
-    } else if (pongnet::GetNetworkMode() == kSpectatorMatch) {
+    } else if (GetNetworkMode() == kSpectatorMatch) {
         const SpectatorNetworkClient* client = GetSpectatorClient();
         m_gamers[0] = client->m_gamers[0];
         m_gamers[1] = client->m_gamers[1];
@@ -189,15 +188,15 @@ void JoinSpectatorSessionMessage::Write(Buffer& buffer) {
 
 /** JoinSpectatorSessionMessage::Use @ 0x823BBDB0 | size: 0x20 */
 void JoinSpectatorSessionMessage::Use() {
-    g_pLiveManager->JoinSpectatorSession(m_sessionInfo, pongnet::GetLocalGamerIndex(), true);
+    g_pLiveManager->JoinSpectatorSession(m_sessionInfo, GetLocalGamerIndex(), true);
 }
 
 // ── LeaveSpectatorSessionMessage ────────────────────────────────────────────
 
 /** LeaveSpectatorSessionMessage::Use @ 0x823BBEF8 | size: 0xC8 */
 void LeaveSpectatorSessionMessage::Use() {
-    Gamer* localGamer = pongnet::GetLocalGamer();
-    rage::snSession* session = pongnet::GetSession(1);
+    Gamer* localGamer = GetLocalGamer();
+    rage::snSession* session = GetSession(1);
     // Only the presence in the map is tested, not the entry.
     if (session->HasMember(localGamer->GetId())) {
         session->Leave(static_cast<rage::snGamer*>(localGamer));
@@ -266,7 +265,7 @@ void GamerUpdateMessage::Print() {
 void GamerUpdateMessage::Use() {
     Gamer* gamer = FindGamerInAnySession(m_gamer);
     if (gamer != nullptr) {
-        pongnet::ReadGamerChanges(gamer, m_data);
+        ReadGamerChanges(gamer, m_data);
     }
 }
 
@@ -288,10 +287,10 @@ void PlayerCacheMessage::Write(Buffer& buffer) {
 
 /** StartLobbyCountdownMessage::Use @ 0x823BF658 | size: 0x3C */
 void StartLobbyCountdownMessage::Use() {
-    PostGameMessagef(msgNet::kStartLobbyCountdown, pongnet::kEvent40, "f", m_time);
+    PostGameMessagef(msgNet::kStartLobbyCountdown, kEventSendNow, "f", m_time);
 }
 
 /** CancelLobbyCountdownMessage::Use @ 0x823BF7C0 | size: 0x14 */
 void CancelLobbyCountdownMessage::Use() {
-    pongnet::PostEvent(msgNet::kCancelLobbyCountdown, pongnet::kEvent40);
+    PostEvent(msgNet::kCancelLobbyCountdown, kEventSendNow);
 }

@@ -10,8 +10,6 @@
 #include "game/network/pong_net_message_data.hpp"
 #include "game/player/pong_player.hpp"
 
-namespace pongnet {
-
 /** Average of the last values; how many is a value of the network tuning. */
 struct netMoveAverage {
     static constexpr int kMaxValues = 20;
@@ -49,7 +47,7 @@ struct netRemoteMove {
 /** Position that is drawn for a remote player, element of the pool below. */
 struct alignas(16) netMoveMarker {
     float    m_position[3];   // +0x00
-    uint8_t  m_pad0C[4];      // +0x0C
+    uint8_t  m_paddingAfterPosition[4];  // +0x0C
     uint16_t m_previousFree;  // +0x10
     uint16_t m_nextFree;      // +0x12
 };
@@ -79,8 +77,6 @@ struct netRemoteServe {
 
 /** Percentage of `part` in `part + rest`, rounded, 0 if the sum is not positive. @ 0x8239DA90 */
 uint32_t ComputePercentage(float part, float rest);
-
-}  // namespace pongnet
 
 /**
  * pongRemotePlayer — vtable @ 0x8206C528, 0x170 bytes
@@ -131,14 +127,14 @@ public:
     static void ServeCallback(pongRemotePlayer* remotePlayer);
 
     pongPlayer*                m_pPlayer;             // +0x04
-    pongnet::netMoveMarker*    m_pMarker = nullptr;   // +0x08
-    pongnet::netMoveMarkerPool m_markers;             // +0x10
+    netMoveMarker*    m_pMarker = nullptr;   // +0x08
+    netMoveMarkerPool m_markers;             // +0x10
     int32_t                    m_isActive;            // +0x60  not set by the constructor
-    pongnet::netRemoteMove     m_move;                // +0x70
-    pongnet::netRemoteServe    m_serve;               // +0x160
+    netRemoteMove     m_move;                // +0x70
+    netRemoteServe    m_serve;               // +0x160
     // Set by ServeStartedMessage if its sender was not in the inner idle; then no kServeStartedResponse is posted.
     bool                       m_isServeResponseSuppressed;  // +0x168
-    bool                       m_unk169;              // +0x169  cleared when the clock passes +0x1724 of the player; never set
+    bool                       m_waitsForEstimate;  // +0x169  cleared when the clock passes +0x1724 of the player; never set
     bool                       m_isSwingStarted;      // +0x16A  a serve or swing was started
     bool                       m_isMoveEnabled;       // +0x16B
 
@@ -168,6 +164,6 @@ void pongPlayer_SetNetDirtyTracking(pongPlayer* player, bool isEnabled);  // @ 0
 void pongPlayer_ReadSyncedValues(pongPlayer* player, netDataBlock& block);   // @ 0x821952C0
 bool pongPlayer_GetSwingHitTime(pongPlayer* player, float* time);         // @ 0x82194CB0
 bool pongPlayer_GetHitTime(pongPlayer* player, float* time);              // @ 0x82194D30
-float pongPlayer_EstimateHitTime(void* statistics, float hitTime, int32_t unused);   // @ 0x821A6E40
+float pongPlayer_EstimateHitTime(pongHitTiming* timing, float hitTime, int32_t unused);   // @ 0x821A6E40
 void pongPlayer_EnterServeMode(pongPlayer* player);                       // @ 0x82192668
 void pongPlayer_Serve(pongPlayer* player);                                // @ 0x82193298

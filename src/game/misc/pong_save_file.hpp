@@ -27,9 +27,12 @@ protected:
     atArray<mcFileSegment*> m_segments;     // +0x04
 };
 
+/** Base class of pongSaveFile in the original, which has no table for it. What it declares itself is not known. */
+class mcFile : public mcSegmentContainer {};
+
 /** Loads and saves the profiles of four users and the settings.
  *  [vtables @ 0x8203CB18 (+0x00) and 0x8203CB30 (+0x0C)], 0x127F4 bytes */
-class pongSaveFile : public mcSegmentContainer, public pongMessageSink {
+class pongSaveFile : public mcFile, public msgMsgSink {
 public:
     /** What the game asks for; done by Update when nothing else is going on. */
     enum Request : int32_t {
@@ -90,7 +93,7 @@ private:
         ASK_LOAD_FAILED,
         ASK_NOT_FOUND_ON_DEVICE,
         ASK_SAVE_FAILED,
-        ASK_SAVE_UNKNOWN = 18,
+        ASK_WHERE_TO_SAVE = 18,
         ASK_DEVICE_LOST,
         ASK_OVERWRITE,
         TELL_SAVED,
@@ -127,7 +130,7 @@ private:
     void AskNotFoundOnDevice();                             // @ 0x821C6A00
     void AskSaveFailed();                                   // @ 0x821C6BF8
     void TellSaved();                                       // @ 0x821C6DA8
-    void AskSaveUnknown();                                  // @ 0x821C6F50
+    void AskWhereToSave();                                  // @ 0x821C6F50
     void AskDeviceLost();                                   // @ 0x821C7128
     void AskOverwrite();                                    // @ 0x821C7320
     void TellGuest(int slot);                               // @ 0x821C7530

@@ -15,9 +15,9 @@
 #include "hud_match_internal.hpp"
 #include "movies.hpp"
 #include "rage/sys_param.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace hudMatch;
-using pongnet::Field;
 using rage::swfCONTEXT;
 using rage::swfVALUE;
 
@@ -167,7 +167,7 @@ dialogRequest MakeRequest(hudHUD* hud, void (*onAnswer)(hudHUD*), int type, int 
 
 /** hudHUD::hudHUD @ 0x822EDB58 | size: 0x338 (was SinglesNetworkClient_DB58_g) */
 hudHUD::hudHUD()
-    : m_unkAC(0),
+    : m_reservedBeforeServer(0),
       m_server(-1),
       m_skipDelay(0.0f),
       m_challenger(-1),
@@ -185,9 +185,9 @@ hudHUD::hudHUD()
       m_bCountsRally(false),
       m_serveMeterX(0.0f),
       m_serveMeterY(0.0f),
-      m_unkFC(false),
-      m_unk100(0.0f),
-      m_unkD84(0.0f),
+      m_isServerNearCamera(false),
+      m_reservedBeforeNames(0.0f),
+      m_reservedBeforePulses(0.0f),
       m_pReplayBar(nullptr),
       m_mode(MODE_NONE),
       m_spectatorMode(SPECTATOR_NONE),
@@ -196,7 +196,7 @@ hudHUD::hudHUD()
       m_unlockController(-1),
       m_round(0),
       m_roundDelay(0),
-      m_unkDB8(true),
+      m_reservedFlag(true),
       m_savedResults(RESULTS_NOT_SAVED),
       m_bPostGameDone(false),
       m_bPostMatchDone(false),
@@ -320,7 +320,7 @@ void hudHUD::OnEnter() {
     }
 
     m_skipDelay = 0.0f;
-    m_unkAC = 0;
+    m_reservedBeforeServer = 0;
     m_server = -1;
     m_challenger = -1;
     m_bIsShown = true;
@@ -380,15 +380,15 @@ void hudHUD::SetPlayerNames() {
 void hudHUD::ConnectHandlers() {
     if (m_matchHandler.m_pNotifier == nullptr) {
         m_matchHandler.Bind<hudHUD, &hudHUD::OnSessionEvent>(this);           // @ 0x822F99C0
-        pongnet::GetSession(0)->AddHandler(&m_matchHandler);
+        GetSession(0)->AddHandler(&m_matchHandler);
     }
     if (m_spectatorHandler.m_pNotifier == nullptr) {
         m_spectatorHandler.Bind<hudHUD, &hudHUD::OnSessionEvent>(this);
-        pongnet::GetSession(1)->AddHandler(&m_spectatorHandler);
+        GetSession(1)->AddHandler(&m_spectatorHandler);
     }
     if (m_messageHandler.m_pManager == nullptr) {
         m_messageHandler.Bind<hudHUD, &hudHUD::OnNetMessage>(this);           // @ 0x822F99D0
-        pongnet::GetConnections()->AddHandler(&m_messageHandler);
+        GetConnections()->AddHandler(&m_messageHandler);
     }
 }
 
@@ -447,7 +447,7 @@ void hudHUD::AskToQuit() {
     dialogRequest request =
         MakeRequest(this, OnQuitAnswer, DIALOG_TYPE_QUIT, DIALOG_LEAVE_MATCH, 1, g_pInputDataMgr->m_activeIndex);
     m_mode = MODE_NONE;
-    pongnet::PongNetGameModeCoordinator* const coordinator = pongnet::PongNet::Get()->m_pGameModes->m_pCoordinator;
+    PongNetGameModeCoordinator* const coordinator = PongNet::Get()->m_pGameModes->m_pCoordinator;
     if (g_pLiveManager->IsLocalGamerWatching()) {
         request.m_dialogId = DIALOG_LEAVE_WATCHED_MATCH;
     } else if (coordinator != nullptr && coordinator->IsFinished()) {
@@ -466,11 +466,11 @@ void hudHUD::OnQuitAnswer(hudHUD* hud) {
     MatchFlashLock lock(hud);
     if (g_pDialogManager->m_answer == ANSWER_YES) {
         hud->m_mode = MODE_NONE;
-        PostGameMessage(msgUI::kPostMatchUIEnd, kTargetMenus, 0, nullptr);
+        PostGameMessage(msgUI::kPostMatchUIEnd, kEventToEveryone, 0, nullptr);
         g_pGameData->m_quitReason = kQuitOnlineMatch;
         g_pGameData->m_bQuitRequested = true;
-        PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch, kTargetGame, 0,
-                        nullptr);
+        PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
+                        kEventSendNow, 0, nullptr);
     } else {
         hud->m_mode = MODE_POST_NET_TOURNEY;
         hud->SetResults(RESULTS_SHOWN);
@@ -606,7 +606,7 @@ void hudHUD::Process(const pongMessage* message) {
     case msgGame::kStartServeMeter: {
         MatchFlashLock lock(this);
         StartServeMeter();
-        m_unk100 = 0.0f;
+        m_reservedBeforeNames = 0.0f;
         break;
     }
     case msgGame::kStopServeMeter:

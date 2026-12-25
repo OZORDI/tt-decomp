@@ -147,7 +147,7 @@ bool IsStandIn(const pgResourceHeader& header) {
  */
 bool IsForConsole(const pgResourceHeader& header) {
     constexpr uint32_t kMagic = 0x63737272;     // "csrr"
-    return header.m_magic == kMagic && header.m_base >= 0x80000000u && std::memcmp(header.m_unk10, "TTCV", 4) != 0;
+    return header.m_magic == kMagic && header.m_base >= 0x80000000u && std::memcmp(header.m_reservedAfterSize, "TTCV", 4) != 0;
 }
 
 /** The image of a movie that shows nothing. */
