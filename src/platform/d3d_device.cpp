@@ -5,9 +5,8 @@
  * Not decompiled: replaces a library of the console (0x82352298-0x82368158, see docs/LIBRARY_CODE.md).
  *
  * The device keeps its state as on the console: what is bound where, with the counters of the resources, the viewport,
- * the constants of the shaders, and all render and sampler states. IT DRAWS NOTHING. Every function whose work would be
- * visible says so once on the error output. There is no graphics chip that works behind the game's back, so a fence has
- * always been reached.
+ * the constants of the shaders, and all render and sampler states. The drawing itself is behind an interface, see
+ * platform/host_renderer.hpp.
  */
 
 #include <algorithm>
@@ -16,12 +15,18 @@
 #include <utility>
 
 #include "graphics/d3d_device.hpp"
-#include "platform/host_heap.h"
+#include "platform/host_address.h"
 #include "platform/host_log.h"
+#include "platform/host_renderer.hpp"
 #include "platform/xenon_format.hpp"
 #include "xam/xapi.h"
 
-struct D3DRECT;         // src/graphics/grc_tiling.cpp
+struct D3DRECT {        // src/graphics/grc_tiling.cpp
+    int32_t m_left, m_top, m_right, m_bottom;
+};
+struct D3DPOINT {
+    int32_t m_x, m_y;
+};
 struct D3DGAMMARAMP;    // src/graphics/gamma_control.cpp
 
 extern "C" {
@@ -39,10 +44,13 @@ struct HostState {
     uint32_t m_samplerStates[26][20];
     float    m_pixelConstants[256][4];
     float    m_clipPlanes[6][4];
+    bool     m_hasNewPixelConstants;
+    uint32_t m_booleans;           // bits 0-15 for the vertex shader, 16-31 for the pixel shader
     uint32_t m_predication;
+    uint32_t m_tiledWidth;         // size of the whole picture between BeginTiling and EndTiling
+    uint32_t m_tiledHeight;
+    bool     m_isExporting;        // between BeginExport and EndExport
     D3DVertexDeclaration* m_pDeclaration;
-    void*    m_pVertices;          // for BeginVertices
-    size_t   m_verticesSize;
     timespec m_nextVerticalBlank;
 } s_state;
 
@@ -92,6 +100,55 @@ void BindShader(Shader*& pSlot, Shader* pShader, void (*Release)(Shader*)) {
 void ReleaseDeclaration(D3DVertexDeclaration* pDeclaration) {
     if (--pDeclaration->m_refCount == 0) {
         XMemFree(pDeclaration, kD3DMemory);
+    }
+}
+
+/** The state for the next drawing call, for the renderer. */
+hostDrawState GetDrawState(D3DDevice* pDevice) {
+    hostDrawState state{};
+    state.m_ppRenderTargets = pDevice->m_pRenderTargets;
+    state.m_pDepthStencil = pDevice->m_pDepthStencilSurface;
+    state.m_viewport = pDevice->m_viewport;
+    state.m_vertexShader = pDevice->m_pVertexShader != nullptr ? pDevice->m_pVertexShader->m_unk00 : 0;
+    state.m_pixelShader = pDevice->m_pPixelShader != nullptr ? pDevice->m_pPixelShader->m_unk00 : 0;
+    if (s_state.m_pDeclaration != nullptr) {
+        state.m_pVertexElements = reinterpret_cast<const D3DVERTEXELEMENT9*>(s_state.m_pDeclaration + 1);
+        state.m_vertexElementCount = s_state.m_pDeclaration->m_elementCount;
+    }
+    for (int i = 0; i < 16; ++i) {
+        const auto& stream = pDevice->m_aStreams[i];
+        if (stream.m_pBuffer != nullptr) {
+            const uint32_t address = reinterpret_cast<const D3DBuffer*>(stream.m_pBuffer)->m_address & ~3u;
+            state.m_streams[i] = {address + stream.m_offset, pDevice->m_aStreamStrides[i] * 4u};
+        }
+    }
+    if (pDevice->m_pIndices != nullptr) {
+        const D3DBuffer* const pIndices = reinterpret_cast<const D3DBuffer*>(pDevice->m_pIndices);
+        state.m_indexAddress = pIndices->m_address;
+        state.m_hasLongIndices = (pIndices->m_common & 0x80000000) != 0;
+    }
+    state.m_ppTextures = pDevice->m_pTextures;
+    state.m_pRenderStates = s_state.m_renderStates;
+    state.m_pSamplerStates = s_state.m_samplerStates;
+    state.m_pVertexConstants = pDevice->m_vertexConstants;
+    state.m_pPixelConstants = s_state.m_pixelConstants;
+    state.m_hasNewVertexConstants = pDevice->m_dirtyVertexConstants != 0;
+    state.m_hasNewPixelConstants = s_state.m_hasNewPixelConstants;
+    state.m_pClipPlanes = s_state.m_clipPlanes;
+    state.m_booleans = s_state.m_booleans;
+    return state;
+}
+
+/** After the renderer has taken the constants. */
+void MarkConstantsAsSent(D3DDevice* pDevice) {
+    pDevice->m_dirtyVertexConstants = 0;
+    s_state.m_hasNewPixelConstants = false;
+}
+
+void SetBooleans(uint32_t firstBit, const uint32_t* pValues, uint32_t count) {
+    for (uint32_t i = 0; i < count; ++i) {
+        const uint32_t bit = 1u << (firstBit + i);
+        s_state.m_booleans = pValues[i] != 0 ? s_state.m_booleans | bit : s_state.m_booleans & ~bit;
     }
 }
 
@@ -153,7 +210,17 @@ int32_t D3DDevice_Construct(D3DDevice* pDevice, const D3DPRESENT_PARAMETERS* pPa
     s_state = {};
     pDevice->m_creationFlags = creationFlags;
     pDevice->m_refCount = 1;
-    pDevice->m_currentFence = 1;
+    pDevice->m_currentFence = hostRenderer_GetCurrentFence();
+    pDevice->m_dirtyVertexConstants = ~0ull;
+    s_state.m_hasNewPixelConstants = true;
+    for (const RenderStateDefault& state : g_renderStateCache) {    // at this time still the values of the library
+        s_state.m_renderStates[state.m_state / 4] = state.m_value;
+    }
+    for (auto& states : s_state.m_samplerStates) {
+        for (const SamplerStateDefault& state : g_samplerStateCache) {
+            states[state.m_state / 4] = state.m_value;
+        }
+    }
     SetRenderStateSetters(pDevice, std::make_index_sequence<97>());
     SetSamplerStateSetters(pDevice, std::make_index_sequence<20>());
     grcDevice_AcquireThreadOwnership(pDevice);
@@ -190,7 +257,6 @@ void D3DDevice_Shutdown(D3DDevice* pDevice) {
     for (auto& stream : pDevice->m_aStreams) {
         pDevice->Unbind(stream.m_pBuffer);
     }
-    hostHeap_Free(s_state.m_pVertices);
     s_state = {};
     s_pGlobalDevice = nullptr;
 }
@@ -214,7 +280,10 @@ void D3DDevice_SetViewport(D3DDevice* pDevice, const D3DVIEWPORT9* pViewport) {
     if (pTarget == nullptr) {
         return;
     }
-    const host::Size size = host::GetSize(*pTarget);
+    host::Size size = host::GetSize(*pTarget);
+    if (s_state.m_tiledWidth != 0) {
+        size = {s_state.m_tiledWidth, s_state.m_tiledHeight, 1};
+    }
     D3DVIEWPORT9 viewport = *pViewport;
     viewport.m_x = std::min(viewport.m_x, size.m_width);
     viewport.m_y = std::min(viewport.m_y, size.m_height);
@@ -290,7 +359,7 @@ D3DVertexDeclaration* D3DDevice_CreateVertexDeclaration(const D3DVERTEXELEMENT9*
     auto* const pDeclaration =
         static_cast<D3DVertexDeclaration*>(XMemAlloc(sizeof(D3DVertexDeclaration) + elementsSize, kD3DMemory));
     if (pDeclaration != nullptr) {
-        pDeclaration->m_unk00 = count;
+        pDeclaration->m_elementCount = count;
         pDeclaration->m_refCount = 1;
         std::memcpy(pDeclaration + 1, pElements, elementsSize);
     }
@@ -315,6 +384,19 @@ void D3DDevice_SetVertexShaderConstantF(D3DDevice* pDevice, uint32_t firstRegist
 void D3DDevice_SetPixelShaderConstantF(D3DDevice* /*pDevice*/, uint32_t firstRegister, const float* pVectors,
                                        uint32_t count) {
     std::memcpy(s_state.m_pixelConstants[firstRegister], pVectors, count * sizeof(float[4]));
+    s_state.m_hasNewPixelConstants = true;
+}
+
+/** @ 0x82356BA0 */
+void D3DDevice_SetVertexShaderConstantB(D3DDevice* /*pDevice*/, uint32_t firstRegister, const uint32_t* pValues,
+                                        uint32_t count) {
+    SetBooleans(firstRegister, pValues, count);
+}
+
+/** @ 0x82356BF8 */
+void D3DDevice_SetPixelShaderConstantB(D3DDevice* /*pDevice*/, uint32_t firstRegister, const uint32_t* pValues,
+                                       uint32_t count) {
+    SetBooleans(16 + firstRegister, pValues, count);
 }
 
 /** @ 0x82356858 */
@@ -336,66 +418,124 @@ void D3DDevice_SetGammaRamp(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3
     HOST_NOT_IMPLEMENTED("brightness curve of the screen");
 }
 
-// ── Drawing: nothing of this is visible ──────────────────────────────────────────────────────────────────────────────
+// ── Drawing ──────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** @ 0x82357B30 */
-void D3DDevice_DrawIndexedVertices(D3DDevice* /*pDevice*/, uint32_t /*primitiveType*/, int32_t /*baseVertex*/,
-                                   uint32_t /*firstIndex*/, uint32_t /*indexCount*/) {
-    HOST_NOT_IMPLEMENTED("drawing");
+void D3DDevice_DrawIndexedVertices(D3DDevice* pDevice, uint32_t primitiveType, int32_t baseVertex, uint32_t firstIndex,
+                                   uint32_t indexCount) {
+    if (s_state.m_isExporting) {
+        return;    // BeginExport has said that it cannot be done
+    }
+    hostRenderer_DrawIndexed(GetDrawState(pDevice), primitiveType, baseVertex, firstIndex, indexCount);
+    MarkConstantsAsSent(pDevice);
 }
 
-/** The caller writes the vertices to the memory it gets; they are not drawn. @ 0x82357630 */
-void* D3DDevice_BeginVertices(D3DDevice* /*pDevice*/, uint32_t /*primitiveType*/, uint32_t count, uint32_t stride) {
-    HOST_NOT_IMPLEMENTED("drawing");
-    const size_t size = static_cast<size_t>(count) * stride;
-    if (size > s_state.m_verticesSize) {
-        hostHeap_Free(s_state.m_pVertices);
-        s_state.m_pVertices = hostHeap_Allocate(size, 128);
-        s_state.m_verticesSize = s_state.m_pVertices != nullptr ? size : 0;
-    }
-    return s_state.m_pVertices;
+/** The caller writes the vertices to the memory it gets. @ 0x82357630 */
+void* D3DDevice_BeginVertices(D3DDevice* pDevice, uint32_t primitiveType, uint32_t count, uint32_t stride) {
+    void* const pVertices = hostRenderer_DrawVertices(GetDrawState(pDevice), primitiveType, count, stride);
+    MarkConstantsAsSent(pDevice);
+    return pVertices;
 }
 
 /** @ 0x82353268 */
 void D3DDevice_BeginExport(D3DDevice* /*pDevice*/, uint32_t /*flags*/, D3DBuffer* /*pBuffer*/) {
     HOST_NOT_IMPLEMENTED("vertex shaders that write to a buffer");
+    s_state.m_isExporting = true;
 }
 
 /** @ 0x823533C8 */
-void D3DDevice_EndExport(D3DDevice* /*pDevice*/, uint32_t /*flags*/, D3DBuffer* /*pBuffer*/) {}
-
-/** @ 0x8235CFD8 */
-void D3DDevice_Clear(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const void* /*pRect*/, const float* /*pColor*/,
-                     float /*depth*/, uint32_t /*stencil*/) {
-    HOST_NOT_IMPLEMENTED("clearing a target");
+void D3DDevice_EndExport(D3DDevice* /*pDevice*/, uint32_t /*flags*/, D3DBuffer* /*pBuffer*/) {
+    s_state.m_isExporting = false;
 }
 
-/** @ 0x8235DD08 */
-void D3DDevice_Resolve(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const void* /*pSourceRect*/,
-                       D3DResource* /*pTexture*/, const void* /*pDestPoint*/, uint32_t /*level*/, uint32_t /*face*/,
-                       const float* /*pClearColor*/, float /*clearZ*/, uint32_t /*clearStencil*/,
-                       const void* /*pParameters*/) {
-    HOST_NOT_IMPLEMENTED("copying a target to a texture");
+/** Only inside the viewport. flags: bits 0-3 the parts of the colour, 4 depth, 5 stencil. @ 0x8235CFD8 */
+void D3DDevice_Clear(D3DDevice* pDevice, uint32_t flags, const void* pRect, const float* pColor, float depth,
+                     uint32_t stencil) {
+    const D3DVIEWPORT9& viewport = pDevice->m_viewport;
+    hostRect rect = {static_cast<int32_t>(viewport.m_x), static_cast<int32_t>(viewport.m_y),
+                     static_cast<int32_t>(viewport.m_x + viewport.m_width),
+                     static_cast<int32_t>(viewport.m_y + viewport.m_height)};
+    if (const D3DRECT* const pAsked = static_cast<const D3DRECT*>(pRect)) {
+        rect = {std::max(rect.m_left, pAsked->m_left), std::max(rect.m_top, pAsked->m_top),
+                std::min(rect.m_right, pAsked->m_right), std::min(rect.m_bottom, pAsked->m_bottom)};
+    }
+    static const float kBlack[4] = {};
+    if (rect.m_right > rect.m_left && rect.m_bottom > rect.m_top) {
+        hostRenderer_Clear(GetDrawState(pDevice), rect, flags & 0xF, (flags & 0x10) != 0, (flags & 0x20) != 0,
+                           pColor != nullptr ? pColor : kBlack, depth, stencil);
+    }
 }
 
-/** @ 0x8235C038 */
-void D3DDevice_BeginTiling(D3DDevice* /*pDevice*/, uint32_t /*flags*/, uint32_t /*count*/, const D3DRECT* /*pRects*/,
-                           const float* /*pClearColor*/, float /*clearZ*/, uint32_t /*clearStencil*/) {
-    HOST_NOT_IMPLEMENTED("drawing in tiles");
+/** flags: bits 0-2 the source, 0x100 and 0x200 clear the colour and the depth of the source afterwards. @ 0x8235DD08 */
+void D3DDevice_Resolve(D3DDevice* pDevice, uint32_t flags, const void* pSourceRect, D3DResource* pTexture,
+                       const void* pDestPoint, uint32_t level, uint32_t face, const float* pClearColor, float clearZ,
+                       uint32_t clearStencil, const void* /*pParameters*/) {
+    const uint32_t kClearColor = 0x100;
+    const uint32_t kClearDepth = 0x200;
+    const uint32_t source = flags & 7;
+    const hostDrawState state = GetDrawState(pDevice);
+    const hostRect* const pRect = static_cast<const hostRect*>(pSourceRect);
+    const D3DPOINT* const pPoint = static_cast<const D3DPOINT*>(pDestPoint);
+    if (pTexture != nullptr) {
+        hostRenderer_Resolve(state, source, pRect, pTexture, pPoint != nullptr ? pPoint->m_x : 0,
+                             pPoint != nullptr ? pPoint->m_y : 0, level, face);
+    }
+    if ((flags & (kClearColor | kClearDepth)) != 0) {
+        static const float kBlack[4] = {};
+        const hostRect everything = {0, 0, 0x7FFF, 0x7FFF};
+        hostRenderer_Clear(state, pRect != nullptr ? *pRect : everything, (flags & kClearColor) != 0 ? 0xF : 0,
+                           (flags & kClearDepth) != 0, (flags & kClearDepth) != 0,
+                           pClearColor != nullptr ? pClearColor : kBlack, clearZ, clearStencil);
+    }
+}
+
+/**
+ * Drawing in strips is only needed because the fast memory of the console is too small for a large picture with
+ * multisampling. Here the targets get the size of the whole picture and everything is drawn once. @ 0x8235C038
+ */
+void D3DDevice_BeginTiling(D3DDevice* pDevice, uint32_t flags, uint32_t count, const D3DRECT* pRects,
+                           const float* pClearColor, float clearZ, uint32_t clearStencil) {
+    const uint32_t kSkipFirstTileClear = 1;
+    int32_t width = 0;
+    int32_t height = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        width = std::max(width, pRects[i].m_right);
+        height = std::max(height, pRects[i].m_bottom);
+    }
+    s_state.m_tiledWidth = static_cast<uint32_t>(width);
+    s_state.m_tiledHeight = static_cast<uint32_t>(height);
+    hostRenderer_SetTiledSize(s_state.m_tiledWidth, s_state.m_tiledHeight);
+    if ((flags & kSkipFirstTileClear) == 0) {
+        static const float kBlack[4] = {};
+        hostRenderer_Clear(GetDrawState(pDevice), {0, 0, width, height}, 0xF, true, true,
+                           pClearColor != nullptr ? pClearColor : kBlack, clearZ, clearStencil);
+    }
 }
 
 /** @ 0x8235C460 */
-void D3DDevice_EndTiling(D3DDevice* /*pDevice*/, uint32_t /*flags*/, const D3DRECT* /*pRects*/,
-                         D3DResource* /*pTexture*/, const float* /*pClearColor*/, float /*clearZ*/,
-                         uint32_t /*clearStencil*/, const void* /*pParameters*/) {}
+void D3DDevice_EndTiling(D3DDevice* pDevice, uint32_t flags, const D3DRECT* pRects, D3DResource* pTexture,
+                         const float* pClearColor, float clearZ, uint32_t clearStencil, const void* pParameters) {
+    if (pTexture != nullptr) {
+        D3DDevice_Resolve(pDevice, flags, pRects, pTexture, nullptr, 0, 0, pClearColor, clearZ, clearStencil, pParameters);
+    }
+    s_state.m_tiledWidth = 0;
+    s_state.m_tiledHeight = 0;
+    hostRenderer_SetTiledSize(0, 0);
+}
 
 // ── Time ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** @ 0x8235AD98 */
-void D3DDevice_BlockUntilIdle(D3DDevice* /*pDevice*/) {}
+void D3DDevice_BlockUntilIdle(D3DDevice* pDevice) {
+    hostRenderer_WaitForFence(hostRenderer_GetCurrentFence());
+    pDevice->m_currentFence = hostRenderer_GetCurrentFence();
+}
 
 /** @ 0x8235AA78 */
-void D3DDevice_BlockOnFence(D3DDevice* /*pDevice*/, const uint32_t* /*pFence*/) {}
+void D3DDevice_BlockOnFence(D3DDevice* pDevice, const uint32_t* pFence) {
+    hostRenderer_WaitForFence(*pFence);
+    pDevice->m_currentFence = hostRenderer_GetCurrentFence();
+}
 
 /** Waits for the next of 60 vertical blanks in a second, counted by a clock and not by the screen. @ 0x8235B5E0 */
 void D3DDevice_SynchronizeToPresentationInterval(D3DDevice* /*pDevice*/) {
@@ -415,10 +555,10 @@ void D3DDevice_SynchronizeToPresentationInterval(D3DDevice* /*pDevice*/) {
     AddNanoseconds(&s_state.m_nextVerticalBlank, 1000000000 / 60);
 }
 
-/** The frame ends, but no picture appears. The window stays black, see host_window.cpp. @ 0x8235B750 */
-void D3DDevice_Swap(D3DDevice* pDevice, D3DResource* /*pFrontBuffer*/, const void* /*pParameters*/) {
-    HOST_NOT_IMPLEMENTED("showing the picture");
-    ++pDevice->m_currentFence;
+/** Shows the picture. @ 0x8235B750 */
+void D3DDevice_Swap(D3DDevice* pDevice, D3DResource* pFrontBuffer, const void* /*pParameters*/) {
+    hostRenderer_Present(pFrontBuffer);
+    pDevice->m_currentFence = hostRenderer_GetCurrentFence();
 }
 
 /** @ 0x8235BDC0 */

@@ -75,7 +75,7 @@ struct D3DPixelShader {
 };
 
 struct D3DVertexDeclaration {
-    uint32_t m_unk00;
+    uint32_t m_elementCount;   // named by its use on the host
     int32_t  m_refCount;  // +0x04
 };
 
@@ -357,6 +357,10 @@ void     D3DDevice_SetVertexShaderConstantF(D3DDevice* pDevice, uint32_t firstRe
                                             uint32_t count);                               // @ 0x82356928
 void     D3DDevice_SetPixelShaderConstantF(D3DDevice* pDevice, uint32_t firstRegister, const float* pVectors,
                                            uint32_t count);                                // @ 0x82356A70
+void     D3DDevice_SetVertexShaderConstantB(D3DDevice* pDevice, uint32_t firstRegister, const uint32_t* pValues,
+                                            uint32_t count);                               // @ 0x82356BA0
+void     D3DDevice_SetPixelShaderConstantB(D3DDevice* pDevice, uint32_t firstRegister, const uint32_t* pValues,
+                                           uint32_t count);                                // @ 0x82356BF8
 void     D3DDevice_SetClipPlane(D3DDevice* pDevice, uint32_t index, const float* pPlane);  // @ 0x82356858
 void     D3DDevice_Clear(D3DDevice* pDevice, uint32_t flags, const void* pRect, const float* pColor, float depth,
                          uint32_t stencil);                                                // @ 0x8235CFD8
