@@ -5,6 +5,7 @@
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_creature_inst.hpp"
 #include "game/match/gm_logic.hpp"
+#include "game/match/pong_context.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/network/pong_net.hpp"
 #include "game/network/pong_net_ball_hits.hpp"
@@ -62,6 +63,17 @@ const char* GetEventFormat(uint16_t eventId) {
     const int group = eventId >> 11;
     return group < kEventGroupCount ? s_eventGroups[group].m_getFormat(&s_eventGroups[group], eventId)
                                     : "???";
+}
+
+const pongMessage* AsMessage(const pongGameEvent& event) {
+    return reinterpret_cast<const pongMessage*>(&event);
+}
+
+/** The int argument of an event that has one. */
+int32_t ReadArgument(const pongGameEvent& event) {
+    int32_t value;
+    Message_ReadArguments(AsMessage(event), "i", &value);
+    return value;
 }
 
 } // namespace
@@ -171,9 +183,12 @@ void SinglesNetworkClient::UseReceivedHit(int playerIndex) {
 
 /** Sends any game event to the other machines, and handles it here, too. Part of OnEvent. */
 void SinglesNetworkClient::RelayGameEvent(const pongGameEvent& event) {
+    int32_t relayedId;
+    int32_t arguments[2];
+    Message_ReadArguments(AsMessage(event), "iii", &relayedId, &arguments[0], &arguments[1]);
     const PooledMessage<InternalMessageRelay> message;
-    const auto eventId = static_cast<uint16_t>(event.GetArgument());
-    message->Set(eventId, GetEventFormat(eventId), 8, &event.m_arguments[1]);
+    const auto eventId = static_cast<uint16_t>(relayedId);
+    message->Set(eventId, GetEventFormat(eventId), sizeof(arguments), arguments);
     SendToAll(*message, 0);
     message->Use();
 }
@@ -291,9 +306,10 @@ bool SinglesNetworkClient::OnPlayerEvent(const pongGameEvent& event) {
 bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
     switch (event.m_id) {
     case msgNet::kRequestData: {
+        const int32_t dataId = ReadArgument(event);
         const PooledMessage<DataRequestMessage> message;
         message->m_time = pongnet::GetFrameTime();
-        message->m_dataId = static_cast<int16_t>(event.GetArgument());
+        message->m_dataId = static_cast<int16_t>(dataId);
         SendToPeer(*message, kSendReliable | kSendNow);
         return true;
     }
@@ -315,15 +331,17 @@ bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
 
     case msgNet::kPointDeclared: {
         PongNet::Get()->RemovePendingTerminateRally();
+        const int32_t pointMessage = ReadArgument(event);
         const PooledMessage<PointDeclaredMessage> message;
-        message->m_pointMessage = static_cast<uint16_t>(event.GetArgument());
+        message->m_pointMessage = static_cast<uint16_t>(pointMessage);
         SendToPeer(*message, kSendReliable);
         return true;
     }
     case msgNet::kPostSignalReadyToServeMessage: {
+        const int32_t player = ReadArgument(event);
         pongnet::RemovePendingReadyToServe(pongnet::GetClock(), false);
         SignalReadyToServeMessage* message = SignalReadyToServeMessage::Allocate();
-        message->Set(static_cast<uint8_t>(event.GetArgument()));
+        message->Set(static_cast<uint8_t>(player));
         message->m_time = FLT_MAX;   // waits for msgGame::kExitReplayState
         pongnet::GetClock()->Add(message);
         return true;
@@ -356,7 +374,8 @@ bool SinglesNetworkClient::OnMatchEvent(const pongGameEvent& event) {
 
 /** Part of OnEvent */
 void SinglesNetworkClient::SendBallHit(const pongGameEvent& event) {
-    if (m_connection != kNoConnection && event.GetArgument() != 0) {
+    const int32_t isOwnHit = ReadArgument(event);
+    if (m_connection != kNoConnection && isOwnHit != 0) {
         const PooledMessage<BallHitMessage> message;
         message->Set(NetworkIndex(PlayerOf(event)), pongnet::GetFrameTime());
         SendToPeer(*message, kSendReliable);
@@ -369,7 +388,7 @@ void SinglesNetworkClient::SendBallHit(const pongGameEvent& event) {
     }
 }
 
-void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
+void SinglesNetworkClient::SendReplayScore(int8_t emotePlayer, bool isEmoteChosen, bool isReplayChosen) {
     const MatchScore* match = pongnet::GetMatch();
     const PooledMessage<ScoreMessage> message;
     netScoreEvent& score = message->m_event;
@@ -379,9 +398,9 @@ void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
     score.m_points[1] = static_cast<uint8_t>(match->m_points[1]);
     score.m_isTimeExpired = match->m_isTimeExpired != 0;
     score.m_isLet = g_isLet != 0;
-    score.m_isReplayChosen = emote.m_isReplayChosen;
-    score.m_isEmoteChosen = emote.m_isEmoteChosen;
-    score.m_emotePlayer = emote.m_player;
+    score.m_isReplayChosen = isReplayChosen;
+    score.m_isEmoteChosen = isEmoteChosen;
+    score.m_emotePlayer = emotePlayer;
     score.m_postPointDelay = g_postPointDelay;
     message->m_time = pongnet::GetFrameTime();
     SendToSpectators(*message, kSendReliable);
@@ -389,16 +408,20 @@ void SinglesNetworkClient::SendReplayScore(const ReplayEmoteMessage& emote) {
 
 /** Part of OnEvent */
 void SinglesNetworkClient::SendReplayEmote(const pongGameEvent& event) {
-    const PooledMessage<ReplayEmoteMessage> message;
-    message->m_player = static_cast<int8_t>(event.GetArgument(1));
-    message->m_isEmoteChosen = event.GetArgument(0) != 0;
-    message->m_isReplayChosen = event.GetArgument(2) != 0;
+    int32_t isEmoteChosen;
+    int32_t player;
+    int32_t isReplayChosen;
+    Message_ReadArguments(AsMessage(event), "iii", &isEmoteChosen, &player, &isReplayChosen);
     if (m_connection != kNoConnection) {
+        const PooledMessage<ReplayEmoteMessage> message;
+        message->m_player = static_cast<int8_t>(player);
+        message->m_isEmoteChosen = isEmoteChosen != 0;
+        message->m_isReplayChosen = isReplayChosen != 0;
         message->m_time = pongnet::GetFrameTime();
         SendWithAcknowledgement(*message, reinterpret_cast<void*>(&OnEmoteAcknowledged));
     }
     if (m_spectators.m_count != 0) {
-        SendReplayScore(*message);
+        SendReplayScore(static_cast<int8_t>(player), isEmoteChosen != 0, isReplayChosen != 0);
     }
 }
 
@@ -438,14 +461,16 @@ bool SinglesNetworkClient::OnEvent(const pongGameEvent& event) {
     case msgGame::kEnterPostMatch:
         Reset();
         break;
-    case msgNet::kResetMatchTimer:
+    case msgNet::kResetMatchTimer: {
+        const int32_t mustLock = ReadArgument(event);
         ResetMatchTime();
-        if (event.GetArgument() != 0) {
+        if (mustLock != 0) {
             LockMatchTime();
         } else {
             UnlockMatchTime();
         }
         break;
+    }
     case msgNet::kUnlockMatchTimer:
         UnlockMatchTime();
         break;
@@ -475,8 +500,9 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
 
     case msgGame::kServeFault:
         if (hasSpectators) {
+            const int32_t player = ReadArgument(event);
             const PooledMessage<ServeFaultMessage> message;
-            message->Set(static_cast<uint8_t>(event.GetArgument()));
+            message->Set(static_cast<uint8_t>(player));
             SendToSpectators(*message, kSendReliable);
         }
         return true;
@@ -499,8 +525,9 @@ bool SinglesNetworkClient::OnSpectatorEvent(const pongGameEvent& event) {
 
     case msgGame::kExitPostPoint:
         if (hasSpectators) {
+            const int32_t isSwipeWanted = ReadArgument(event);
             const PooledMessage<PostPointExitMessage> message;
-            message->m_isSwipeWanted = event.GetArgument() != 0;
+            message->m_isSwipeWanted = isSwipeWanted != 0;
             message->m_time = pongnet::GetFrameTime();
             SendToSpectators(*message, 0);
         }

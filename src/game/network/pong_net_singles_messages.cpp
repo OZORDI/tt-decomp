@@ -443,7 +443,8 @@ void SinglesNetworkClient::UsePendingEmote() {
     }
     m_pPendingEmote->Use();
     if (m_spectators.m_count != 0) {
-        SendReplayScore(*m_pPendingEmote);
+        SendReplayScore(m_pPendingEmote->m_player, m_pPendingEmote->m_isEmoteChosen,
+                        m_pPendingEmote->m_isReplayChosen);
     }
     pongnet::PostEvent(msgNet::kNotifyEmoteReplayBehaviorReceived, pongnet::kEvent40);
     m_pPendingEmote->ReturnToPool();
