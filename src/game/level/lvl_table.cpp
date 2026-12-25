@@ -430,9 +430,9 @@ void lvlTable::UpdateBentCloth(pongBallInstance& ball, float ballSpeed, float ti
     MoveSphere(matrix, matrix);
     SphereBound()->UpdateWorldSpace(&matrix);
 
-    environmentClothLayout& part = *Cloth(0);
+    rage::environmentCloth& part = *Cloth(0);
     void* const controller = phGuestPtr(part.m_pController);
-    if (static_cast<clothControllerLayout*>(controller)->m_limitsDistance) {
+    if (static_cast<rage::clothController*>(controller)->m_limitsDistance) {
         clothController_MoveFixedPoints(controller);
     }
 
@@ -474,9 +474,9 @@ void lvlTable::UpdateFreeCloth(int index, pongBallInstance& ball, const phVec4& 
     SphereBound()->SetUpdatesWorldSpace(true);
     SphereBound()->UpdateWorldSpace(&matrix);
 
-    environmentClothLayout& part = *Cloth(index);
+    rage::environmentCloth& part = *Cloth(index);
     void* const controller = phGuestPtr(part.m_pController);
-    if (static_cast<clothControllerLayout*>(controller)->m_limitsDistance) {
+    if (static_cast<rage::clothController*>(controller)->m_limitsDistance) {
         clothController_MoveFixedPoints(controller);
     }
     part.Cloth()->Update(timeStep, &m_instances, &m_colliders);

@@ -9,6 +9,7 @@
 
 #include <cstdint>
 
+#include "game/data/xml_enum_types.hpp"
 #include "rage/data/dat_base.hpp"
 #include "xml_node_types.hpp"
 
@@ -33,7 +34,10 @@ enum dofTrackingType : int32_t {
 };
 
 /** gdCamData — a camera.  [vtable @ 0x8204C1A4] */
-struct gdCamData final : public xmlDataNode {
+struct gdCamData final : public rage::xmlNodeStruct {
+    class xmlNodeStructCamType;
+    class xmlNodeStructSubCamType;
+
     static constexpr uint32_t kTypeId = 0x825C5BDC;
 
     // Values of m_camType. Their names are in xml_enum_types.cpp.
@@ -70,9 +74,11 @@ struct gdCamData final : public xmlDataNode {
     bool         m_sideNegZ = false;              // +0x40  "SideNegZ"
     char*        m_pTuningFileName = nullptr;       // +0x44  "TuningFileName"
 };
+XML_ENUM_FIELD_TYPE(gdCamData::xmlNodeStructCamType, g_camTypeFieldType, 19);  // @ 0x825CB660, vtable @ 0x8204C208
+XML_ENUM_FIELD_TYPE(gdCamData::xmlNodeStructSubCamType, g_subCamTypeFieldType, 14);  // @ 0x825CB664, vtable @ 0x8204C230
 
 /** gdViewData — a view.  [vtable @ 0x8204C29C] */
-struct gdViewData final : public xmlDataNode {
+struct gdViewData final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C5B54;
 
     ~gdViewData() override;                         // [0]  @ 0x82217D60
@@ -88,7 +94,7 @@ struct gdViewData final : public xmlDataNode {
 };
 
 /** gdShotData — a shot.  [vtable @ 0x8203F4E4] */
-struct gdShotData final : public xmlDataNode {
+struct gdShotData final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C7514;
 
     ~gdShotData() override;                         // [0]  @ 0x821DCAC8
@@ -107,7 +113,7 @@ struct gdShotData final : public xmlDataNode {
 };
 
 /** gdShotName — names one shot of the set it is in.  [vtable @ 0x8203F54C] */
-struct gdShotName final : public xmlDataNode {
+struct gdShotName final : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C7518;
 
     ~gdShotName() override;                         // [0]  @ 0x821DCD20
@@ -119,7 +125,7 @@ struct gdShotName final : public xmlDataNode {
 };
 
 /** gdShotSet — a list of shots, with the one in use.  [vtable @ 0x8203F5B4] */
-struct gdShotSet : public xmlDataNode {
+struct gdShotSet : public rage::xmlNodeStruct {
     static constexpr uint32_t kTypeId = 0x825C751C;
 
     ~gdShotSet() override;                          // [0]  @ 0x821DCE80 (body 0x821DCED0)

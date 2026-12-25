@@ -12,10 +12,12 @@
 #include "ph_soft_body.hpp"
 #include "ph_verlet_cloth.hpp"
 
-namespace rage { struct ResourceMap; }
+namespace rage {
 
-/** Connects the points of a cloth with the vertices of a drawable. [vtable @ 0x82071C40] See also fxCloth. */
-struct clothControllerLayout {
+struct ResourceMap;
+
+/** Connects the points of a cloth with the vertices of a drawable. 32-bit layout of the original. [vtable @ 0x82071C40] See also fxCloth. */
+struct clothController {
     uint32_t m_pVtable;           // +0x00
     uint32_t m_pCloth;            // +0x04  phVerletCloth
     uint32_t m_pDrawable;         // +0x08  rmcDrawable
@@ -33,9 +35,7 @@ struct clothControllerLayout {
     uint32_t m_pMaxDistances;     // +0x34  phVec4[]
     uint32_t m_pPullFactors;      // +0x38  phVec4[]
 };
-static_assert(sizeof(clothControllerLayout) == 0x3C, "clothControllerLayout");
-
-namespace rage {
+static_assert(sizeof(clothController) == 0x3C, "clothController");
 
 /** rage::phClothVerletInst [vtable @ 0x82071BAC]: only the destructor is its own. */
 struct phClothVerletInst : rage::phInst {
@@ -46,18 +46,15 @@ struct phClothVerletInst : rage::phInst {
     uint32_t m_pReserved;  // +0x50  a pointer, purpose unknown
 };
 
-}  // namespace rage
-
-using rage::phClothVerletInst;
 TT_ASSERT_SIZE(phClothVerletInst, 0x54);
 
-/** [vtable @ 0x82071C34] */
-struct environmentClothLayout {
+/** 32-bit layout of the original. [vtable @ 0x82071C34] */
+struct environmentCloth {
     uint32_t m_pVtable;      // +0x00
     uint32_t m_pDrawable;    // +0x04  rmcDrawable
     uint32_t m_pBehavior;    // +0x08  phClothVerletBehavior
     uint32_t m_pBound;       // +0x0C
-    uint32_t m_pController;  // +0x10  clothControllerLayout
+    uint32_t m_pController;  // +0x10  clothController
     uint32_t m_pInstance;    // +0x14  phClothVerletInst
     uint32_t m_pArchetype;   // +0x18
 
@@ -65,7 +62,11 @@ struct environmentClothLayout {
         return phGuestPtr<const rage::phClothVerletBehavior>(m_pBehavior)->m_pCloth;
     }
 };
-static_assert(sizeof(environmentClothLayout) == 0x1C, "environmentClothLayout");
+static_assert(sizeof(environmentCloth) == 0x1C, "environmentCloth");
+
+}  // namespace rage
+
+using rage::phClothVerletInst;
 
 /** For an object in the resource that is being loaded. */
 void* environmentCloth_PlaceResource(void* self);                                       // @ 0x823D7E30

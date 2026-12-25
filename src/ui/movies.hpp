@@ -11,6 +11,7 @@
 #include <cstdint>
 
 #include "game/data/xml_data_node.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "hud.hpp"
 #include "rage/at_map.hpp"
 #include "rage/data/at_string.hpp"
@@ -30,7 +31,9 @@ enum pongMovieType : int32_t {
 };
 
 /** A line of movies.xml.  [vtable @ 0x82075FB4] 0x24 bytes */
-struct gdMovieData : public xmlDataNode {
+struct gdMovieData : public rage::xmlNodeStruct {
+    class xmlNodeStructMovieType;
+
     int32_t m_type = MOVIE_NONE;            // +0x10  "Type"
     bool m_hasWideScreen = false;           // +0x14  "HasWideScreen"  there is another file for wide screens
     bool m_hasPal = false;                  // +0x15  "HasPal"  there is another file for 50 pictures per second
@@ -46,6 +49,7 @@ struct gdMovieData : public xmlDataNode {
     void AddValues() override;                 // [21] @ 0x8240B058
     const char* GetTypeName() const override;       // [22] @ 0x82305A78
 };
+XML_ENUM_FIELD_TYPE(gdMovieData::xmlNodeStructMovieType, g_movieTypeFieldType, 23);  // @ 0x825D1C38, vtable @ 0x82076018
 
 /** A video.  [vtable @ 0x82060A8C] */
 class pongMovie : public pongRenderable {

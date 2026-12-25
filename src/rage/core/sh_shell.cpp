@@ -17,6 +17,7 @@
 #include "graphics/grc_font.hpp"
 #include "graphics/grc_state.hpp"
 #include "physics/ph_material_mgr.hpp"
+#include "rage/at_singleton.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
@@ -182,7 +183,7 @@ void shShell::Start(void* argument) {
         g_onUnauthorizedDemo = DrawDemoText;
         CheckDemoAuthorization(m_demoText, "root.sys");
     }
-    g_pCtxManager = new ctxManager(static_cast<int32_t>(params.m_maxContexts));
+    g_pCtxManager = new atSingleton<ctxManager>(static_cast<int32_t>(params.m_maxContexts));
 
     fsmMachine::Start(argument);
     if (IsValidState(params.m_firstState)) {

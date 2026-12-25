@@ -64,7 +64,7 @@ public:
         kPresenceFailed        = 8,
         kProfileChanged        = 9,
     };
-    using Notifier = rlNotifier<rlGamer, NotifyCode, void>;
+    using Notifier = rlNotifier<rlGamer, void>;
     static constexpr int kMaxLocalGamers = 4;
 
     rlGamer();                                                        // @ 0x82368DA0

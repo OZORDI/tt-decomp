@@ -8,6 +8,7 @@
 
 #include "anim/pcr_swing.hpp"
 #include "anim/pcr_swing_blender.hpp"
+#include "game/data/xml_enum_types.hpp"
 #include "platform/layout.h"
 #include "rage/at_array.hpp"
 #include "rage/const_string.hpp"
@@ -18,7 +19,9 @@
 #include <cstdint>
 
 /** One serve animation, read from XML (vtable @ 0x82028B9C). Frames count at 30 per second. */
-struct pcrServeData : xmlDataNode {
+struct pcrServeData : rage::xmlNodeStruct {
+    class xmlNodeStructServeType;
+
     int32_t   m_serveType;               // +0x10  XML ServeType: 0 = Forehand, 1 = Backhand
     int32_t   m_releaseFrame;            // +0x14  XML ReleaseFrame: the ball leaves the hand
     int32_t   m_anticipationFrame;       // +0x18  XML AnticipationFrame
@@ -42,6 +45,7 @@ struct pcrServeData : xmlDataNode {
     /** Centre of the ball when the racket hits it, relative to the creature. @ 0x820DD978 */
     vec3 GetBallContactPosition(int32_t blend) const;
 };
+XML_ENUM_FIELD_TYPE(pcrServeData::xmlNodeStructServeType, g_serveTypeFieldType, 2);  // @ 0x825C9FF0, vtable @ 0x82028C00
 
 /** Plays the serve animations (vtable @ 0x82028B0C). The functions that play them are in game/player/pong_player_recovery.cpp. */
 struct pcrServeBlender : rage::datBase {

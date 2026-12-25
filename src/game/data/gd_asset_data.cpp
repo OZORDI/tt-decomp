@@ -4,6 +4,7 @@
  */
 
 #include "gd_asset_data.hpp"
+#include "rage/data/xml_field_types.hpp"
 
 #include <cstring>
 

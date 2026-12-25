@@ -43,7 +43,7 @@ struct pcrEmoteBlender : rage::datBase {
 };
 
 /** One clip that can be played after a point (vtable @ 0x8202EB64), read from XML. */
-struct pcrEmoteData : xmlDataNode {
+struct pcrEmoteData : rage::xmlNodeStruct {
     crAnimation* m_clip = nullptr;  // +0x10  XML "AnimName"
     float     m_emotion = 0.0f;  // +0x14  XML "Emotion": above zero happy, below zero not
 
