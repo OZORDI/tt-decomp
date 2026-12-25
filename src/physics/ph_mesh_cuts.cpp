@@ -83,7 +83,7 @@ static void ListCandidates(phBoundPolyhedron* bound, float radiusSq, phMeshPath*
     }
 
     *outEdgeCount = 0;
-    for (int i = static_cast<int>(bound->m_polygonCount) - 1; i >= 0; i--) {
+    for (int i = static_cast<int>(bound->m_NumPolygons) - 1; i >= 0; i--) {
         const phPolygonLayout& polygon = polygons[i];
         for (int side = phPolygonLayout_VertexCount(polygon) - 1; side >= 0; side--) {
             if (i > polygon.m_neighbor[side]) {
@@ -156,7 +156,7 @@ void phBoundPolyhedron::FindCuts(phBoundPolyhedron* other, const phMat44* matrix
     phVec4* points = static_cast<phVec4*>(__builtin_alloca(roundedCount * sizeof(phVec4)));
     float* heights = static_cast<float*>(__builtin_alloca(roundedCount * sizeof(float)));
     phMeshEdgeCuts* edges =
-        static_cast<phMeshEdgeCuts*>(__builtin_alloca(m_polygonCount * 4 * sizeof(phMeshEdgeCuts)));
+        static_cast<phMeshEdgeCuts*>(__builtin_alloca(m_NumPolygons * 4 * sizeof(phMeshEdgeCuts)));
 
     phMat44 toOther;
     phMat44 relative;
@@ -177,7 +177,7 @@ void phBoundPolyhedron::FindCuts(phBoundPolyhedron* other, const phMat44* matrix
 
     const phPolygonLayout* polygons = phGuestPtr<const phPolygonLayout>(m_pPolygons);
     const phVec4* otherVertices = phMesh_Corners(other);
-    for (int face = static_cast<int>(other->m_polygonCount) - 1; face >= 0; face--) {
+    for (int face = static_cast<int>(other->m_NumPolygons) - 1; face >= 0; face--) {
         const phPolygonLayout* polygon = phGuestPtr<const phPolygonLayout>(other->m_pPolygons) + face;
         const phVec4 normal = phPolygonLayout_Normal(*polygon);
         const phVec4 corner = otherVertices[polygon->m_vertex[0]];

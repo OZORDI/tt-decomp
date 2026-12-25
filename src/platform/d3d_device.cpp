@@ -55,7 +55,7 @@ struct HostState {
 };
 
 // Never destroyed: at the end of the program other threads can still draw while the static objects go away.
-HostState& s_state = *new HostState;
+HostState& s_state = *new HostState();
 
 template <size_t kState>
 void StoreRenderState(D3DDevice* /*pDevice*/, uint32_t value) {

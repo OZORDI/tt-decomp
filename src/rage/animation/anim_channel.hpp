@@ -58,6 +58,8 @@ struct crAnimChannel {
     crAnimChannel(const crAnimChannel&) = default;
     /** For the subclasses: the fields keep the values that were loaded. */
     explicit crAnimChannel(const rage::ResourceMap&) : m_reservedBeforeType(m_reservedBeforeType), m_type(m_type), m_reservedAfterType(m_reservedAfterType) {}
+    /** For the subclasses with arrays, when they are restored: the type is cleared. */
+    crAnimChannel() : m_reservedBeforeType(0), m_type(0), m_reservedAfterType(m_reservedAfterType) {}
     crAnimChannel& operator=(const crAnimChannel&) = delete;
 
     virtual ~crAnimChannel() = default;                            // [0]  @ 0x82244040
@@ -101,10 +103,7 @@ template <class T>
 struct AnimChannelRaw : crAnimChannel {
     explicit AnimChannelRaw(Type type) : crAnimChannel(type) {}
     AnimChannelRaw(const AnimChannelRaw&) = default;
-    explicit AnimChannelRaw(const rage::ResourceMap& map) : crAnimChannel(map), m_values(map) {
-        m_reservedBeforeType = 0;
-        m_type = 0;
-    }
+    explicit AnimChannelRaw(const rage::ResourceMap& map) : m_values(map) {}
 
     atArray<T> m_values;  // +0x08
 };
@@ -285,10 +284,7 @@ struct crAnimChannelQuantizeFloat : crAnimChannel {
     crAnimChannelQuantizeFloat() : crAnimChannel(kQuantizeFloat) {}
     crAnimChannelQuantizeFloat(const crAnimChannelQuantizeFloat&) = default;
     explicit crAnimChannelQuantizeFloat(const rage::ResourceMap& map)
-        : crAnimChannel(map), m_values(map), m_scale(m_scale), m_offset(m_offset) {
-        m_reservedBeforeType = 0;
-        m_type = 0;
-    }
+        : m_values(map), m_scale(m_scale), m_offset(m_offset) {}
 
     ~crAnimChannelQuantizeFloat() override = default;                    // [0]  @ 0x82244AA0
     void RestoreInPlace(const rage::ResourceMap& map) override;        // [1]  @ 0x82247888

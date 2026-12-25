@@ -309,7 +309,7 @@ void phArchetypeMgr::SetMassFromBound(phArchetype* archetype, const phBound* bou
         const phBoundGeometry* mesh = static_cast<const phBoundGeometry*>(bound);
         phMesh_MassAndInertia(density, phGuestPtr<const phVec4>(mesh->m_pVertices),
                               phGuestPtr<const phPolygonLayout>(mesh->m_pPolygons),
-                              static_cast<int>(mesh->m_polygonCount), &mesh->m_cgOffset, &mass, &inertia.x);
+                              static_cast<int>(mesh->m_NumPolygons), &mesh->m_cgOffset, &mass, &inertia.x);
         break;
     }
     case PH_BOUND_COMPOSITE: {

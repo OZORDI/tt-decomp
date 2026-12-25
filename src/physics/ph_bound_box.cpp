@@ -45,7 +45,7 @@ phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
     m_pVertices = phGuestAddress(m_corners);
     m_vertexCount = 8;
     m_pPolygons = phGuestAddress(m_polygons);
-    m_polygonCount = 6;
+    m_NumPolygons = 6;
     for (int i = 0; i < 8; i++) {
         const phVec4& unit = kUnitCorners[i];
         m_corners[i] = {size.x * unit.x, size.y * unit.y, size.z * unit.z, size.w * unit.w};

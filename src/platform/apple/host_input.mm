@@ -16,7 +16,9 @@
 #include <cstdio>
 #include <mutex>
 
+#include "../button_script.hpp"
 #include "platform/host_input.h"
+#include "platform/host_renderer.hpp"
 
 namespace {
 
@@ -210,16 +212,16 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
     @autoreleasepool {
         UpdatePads();
         *pPad = {};
+        bool isConnected = false;
         if (GCController* const controller = s_pads[user].m_controller) {
             ReadController(controller.extendedGamepad, *pPad);
-            return true;
-        }
-        GCKeyboardInput* const keyboard = user == 0 ? GCKeyboard.coalescedKeyboard.keyboardInput : nil;
-        if (keyboard != nil) {
+            isConnected = true;
+        } else if (GCKeyboardInput* const keyboard = user == 0 ? GCKeyboard.coalescedKeyboard.keyboardInput : nil) {
             ReadKeyboard(keyboard, *pPad);
-            return true;
+            isConnected = true;
         }
-        return false;
+        const bool hasScript = user == 0 && buttonScript_Read(hostRenderer_GetPictureNumber(), *pPad);
+        return isConnected || hasScript;
     }
 }
 
