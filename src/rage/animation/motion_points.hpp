@@ -19,9 +19,9 @@ namespace rage {
 
 /** Where a root stands and which way it faces. Only the ground plane counts. */
 struct mfRootSample {
-    float   m_heading;      // +0x00  radians
-    uint8_t m_pad04[0x0C];  // +0x04
-    float   m_position[4];  // +0x10
+    float   m_heading;                    // +0x00  radians
+    uint8_t m_paddingAfterHeading[0x0C];  // +0x04
+    float   m_position[4];                // +0x10
 
     /** Reads both from a root matrix; the heading is from 0 to 2 pi. @ 0x822347E8 */
     void Set(const float* matrix);
@@ -30,6 +30,18 @@ struct mfRootSample {
 struct alignas(16) mfMatrix {
     operator float*() { return m_values; }
     operator const float*() const { return m_values; }
+
+    /** Leaves the last number of the three axes as it is. Inlined in the original. */
+    void SetIdentity() {
+        for (int row = 0; row < 3; ++row) {
+            for (int column = 0; column < 3; ++column) {
+                m_values[4 * row + column] = row == column ? 1.0f : 0.0f;
+            }
+        }
+        for (int column = 0; column < 4; ++column) {
+            m_values[12 + column] = 0.0f;
+        }
+    }
 
     float m_values[16];
 };
@@ -57,9 +69,9 @@ struct mfBox {
 
 /** The joints of a pose. */
 struct mfPointCloud {
-    std::vector<mfPoint> m_points;  // +0x00
-    uint32_t             m_pad0C;   // +0x0C
-    mfBox                m_box;     // +0x10
+    std::vector<mfPoint> m_points;              // +0x00
+    uint32_t             m_paddingAfterPoints;  // +0x0C
+    mfBox                m_box;                 // +0x10
 
     void Add(const mfPoint& point);  // @ 0x82237F60
     /** The joints from one bone up to and with another, or everything below the first. @ 0x82237FE8 */

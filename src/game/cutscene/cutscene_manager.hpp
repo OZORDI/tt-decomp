@@ -21,10 +21,10 @@ struct gdLevelData;
 const gdLevelData* GetActiveLevel();
 
 /**
- * The cut scene that plays, object at *0x8271A340. The class derives from
- * rage::atSingleton<>; its own name is not in the image. Vtable @ 0x82059208.
+ * The cut scene that plays, object at *0x8271A340. The original makes a
+ * rage::atSingleton<pongCutScenePlayer>, vtable @ 0x8205920C.
  */
-class cutScenePlayer : public pongMessageSink {
+class pongCutScenePlayer : public msgMsgSink {
 public:
     void Process(const pongMessage* message) override;    // [1] @ 0x82346F48
     void Update();                                          // @ 0x82346E28
@@ -34,10 +34,10 @@ public:
     int32_t       m_animatedPlayer = -1;    // +0x0C  the player the camera shows an animation of
 };
 
-extern cutScenePlayer* g_pCutScenePlayer;   // @ 0x8271A340
+extern pongCutScenePlayer* g_pCutScenePlayer;   // @ 0x8271A340
 
 /** pongCutSceneManager — vtable @ 0x82065420, 0x24 bytes. Starts cut scenes when a message asks for them. */
-class pongCutSceneManager : public pongMessageSink {
+class pongCutSceneManager : public msgMsgSink {
 public:
     pongCutSceneManager();
     ~pongCutSceneManager() override;                        // [0] @ 0x823479A8, body 0x823479F8

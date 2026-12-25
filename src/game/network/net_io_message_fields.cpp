@@ -22,7 +22,7 @@ constexpr int kHeaderFieldBits = 16;
 
 constexpr uint32_t kReliableFlag = 0x8000;
 constexpr uint32_t kBroadcastFlag = 0x4000;
-constexpr uint32_t kValue14Mask = 0x3FFF;
+constexpr uint32_t kMessageTypeMask = 0x3FFF;
 
 bool HasHeader(const netBitBuffer& buffer) {
     return ((buffer.m_numBits + 7) & ~7) >= kHeaderBits;
@@ -75,26 +75,26 @@ void netBitBuffer::EnsureHeader() {
         return;
     }
     WriteUnsigned(0, kHeaderFieldBits);
-    WriteUnsigned(kValue14Mask, kHeaderFieldBits);
+    WriteUnsigned(kMessageTypeMask, kHeaderFieldBits);
     WriteUnsigned(kHeaderBits / 8, kHeaderFieldBits);
     if (m_numBits >= kHeaderBits) {
         m_readBit = kHeaderBits;
     }
 }
 
-/** netBitBuffer::SetHeaderValue14 @ 0x822386F0 | size: 0x68 */
-void netBitBuffer::SetHeaderValue14(uint16_t value) {
+/** netBitBuffer::SetMessageType @ 0x822386F0 | size: 0x68 */
+void netBitBuffer::SetMessageType(uint16_t value) {
     EnsureHeader();
     const uint32_t field = PeekHeaderField(*this, kFlagsBit);
-    PokeHeaderField(*this, kFlagsBit, (field & ~kValue14Mask) | (value & kValue14Mask));
+    PokeHeaderField(*this, kFlagsBit, (field & ~kMessageTypeMask) | (value & kMessageTypeMask));
 }
 
-/** netBitBuffer::GetHeaderValue14 @ 0x82238758 | size: 0x7C */
-uint16_t netBitBuffer::GetHeaderValue14() {
+/** netBitBuffer::GetMessageType @ 0x82238758 | size: 0x7C */
+uint16_t netBitBuffer::GetMessageType() {
     if (!HasHeader(*this)) {
-        return kValue14Mask;
+        return kMessageTypeMask;
     }
-    return static_cast<uint16_t>(PeekHeaderField(*this, kFlagsBit) & kValue14Mask);
+    return static_cast<uint16_t>(PeekHeaderField(*this, kFlagsBit) & kMessageTypeMask);
 }
 
 /** netBitBuffer::GetHeaderByteLength @ 0x822387D8 | size: 0x70 */

@@ -74,8 +74,8 @@ class pongAmbiencePlayer {
 public:
     struct CrowdCue {
         char        m_name[0x20];         // +0x00
-        randomOrder m_fullCrowdOrder;     // +0x20  numbers of the sounds
-        randomOrder m_smallCrowdOrder;    // +0x34
+        aRandomizer m_fullCrowdOrder;     // +0x20  numbers of the sounds
+        aRandomizer m_smallCrowdOrder;    // +0x34
         bool        m_usesLowFrequency;   // +0x48  the rear sound goes to the low frequency speaker too; always true
         int32_t     m_movements;          // +0x4C  flags of what the bystanders do, for msgCrowd::kCompound
         float       m_movementWeights[3]; // +0x50
@@ -117,7 +117,7 @@ public:
     void Applaud();                                                // @ 0x821BAFE0
     void OnPostPointScene(bool isGame, bool isMatch, int32_t winner, int32_t shownPlayer);  // @ 0x821BB060
     void OnMatchPoint(int32_t player);                             // @ 0x821BB7C0
-    void OnAnticipationCamera(int32_t player, int32_t unk);        // @ 0x821BBA90
+    void OnAnticipationCamera(int32_t player, int32_t scene);      // @ 0x821BBA90
 
     void ForcePriorityDrop(bool evenInAnticipateRally);            // @ 0x821BC098
     void React(int32_t reaction, int32_t priority, float delay);   // @ 0x821BC2F8

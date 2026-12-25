@@ -18,9 +18,7 @@
 
 #include <cstdint>
 
-namespace pongnet {
-class StateMachine;
-}
+class fsmMachine;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Contexts
@@ -176,17 +174,17 @@ struct pongMessage {
 };
 
 /** Receives broadcast messages once registered. Second base class of the contexts that use it. */
-class pongMessageSink {
+class msgMsgSink {
 public:
-    virtual ~pongMessageSink() {}                           // [0] @ 0x822808A0
+    virtual ~msgMsgSink() {}                           // [0] @ 0x822808A0
     virtual void Process(const pongMessage* message) = 0; // [1]
 };
 
 // Adds a sink to the broadcast list. Expanded inline at every site. The second
 // word stored with it is 0x10 for most screens and 0x16 for the front end; what
 // it selects has not been worked out.
-void RegisterMessageSink(pongMessageSink* sink, uint32_t group = 0x10);
-void UnregisterMessageSink(pongMessageSink* sink);  // @ 0x8225E8C0
+void RegisterMessageSink(msgMsgSink* sink, uint32_t group = 0x10);
+void UnregisterMessageSink(msgMsgSink* sink);  // @ 0x8225E8C0
 
 // Copies message arguments out by format: 'i' int, 'f' float, 's' pointer to
 // the string inside the message. One output pointer per letter. @ 0x8225E998
@@ -199,7 +197,7 @@ void Message_ReadArguments(const pongMessage* message, const char* format, ...);
 class pongStateBase {
 public:
     virtual ~pongStateBase() {}                     // [0]
-    virtual void Create(pongnet::StateMachine* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
+    virtual void Create(fsmMachine* machine, void* argument);   // [1]  @ 0x82222D48  stores the machine, calls slot 7
     virtual void Destroy() { onDestroy(); }         // [2]  @ 0x82222D68
     virtual void Reset() { onReset(); }             // [3]  @ 0x82222D78
     virtual void Update() { onUpdate(); }           // [4]  @ 0x82222D88
@@ -214,7 +212,7 @@ public:
     virtual const char* GetName() const = 0;        // [13]
     virtual void Init() = 0;                        // [14]  creates the context
 
-    pongnet::StateMachine* m_pMachine = nullptr;    // +0x04  that owns the state
+    fsmMachine* m_pMachine = nullptr;    // +0x04  that owns the state
 
 protected:
     // Slots 7 and 8 of the screens, which all have a context.

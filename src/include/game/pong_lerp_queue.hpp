@@ -26,7 +26,7 @@ struct gdBallPredictSample {
     uint8_t m_isTableBounce;   // +0x08  the ball bounces on the table
     uint8_t m_isNetHit;        // +0x09
     uint8_t m_isInReach;       // +0x0A
-    uint8_t _pad0B[5];         // +0x0B
+    uint8_t m_padding[5];      // +0x0B
     vec3    m_position;        // +0x10
     vec3    m_velocity;        // +0x20  pongBallInstance slot 4 returns it to the collider
     vec3    m_angularVelocity; // +0x30  as above, slot 5
@@ -63,7 +63,7 @@ static_assert(sizeof(gdBallPredictSample) == 0x50, "gdBallPredictSample size");
 struct replayBallSample {
     float   m_time = 0.0f;     // +0x00
     float   m_simulationTime = 0.0f;  // +0x04
-    uint8_t _pad08[8];         // +0x08
+    uint8_t m_padding[8];      // +0x08
     vec3    m_position;        // +0x10
     vec3    m_angularVelocity; // +0x20  taken from the end, not blended
 
@@ -148,7 +148,7 @@ static_assert(offsetof(replayNetRing, m_writeIndex) == 0x2A30, "word ring layout
 /** The last 120 snapshots in order of time. */
 struct pongLerpQueue {
     pongRing<gdBallPredictSample, 120> m_ring;  // +0x0000
-    uint8_t       _pad258C[4];            // +0x258C
+    uint8_t       m_padding[4];           // +0x258C
     gdBallPredictSample m_sample;         // +0x2590  result of the last Sample
 
     /** Finds the entries around a time. False when the queue is empty. @ 0x821D96A0 */
@@ -170,7 +170,7 @@ static_assert(offsetof(pongLerpQueue, m_sample) == 0x2590, "pongLerpQueue layout
 struct pongPredictedBounce {
     float   m_time;              // +0x00
     uint8_t m_isServerSide;      // +0x04  see gdBallPredictData::AddBounce
-    uint8_t _pad05[3];           // +0x05
+    uint8_t m_padding[3];        // +0x05
 };
 
 /** The path the ball is going to take. The name is from log strings. */
@@ -187,18 +187,18 @@ struct gdBallPredictData {
     vec3          m_initialVelocity;         // +0x0010
     pongLerpQueue m_queue;       // +0x0020
     uint8_t       m_hasRest;     // +0x2600  the last sample repeats the one before it, see AppendRest
-    uint8_t       _pad2601[3];   // +0x2601
+    uint8_t       m_paddingAfterRest[3];  // +0x2601
     float         m_fudgeTime;   // +0x2604  contact time set by Fudge*, -1 for none
     /** The kOutcome flags of the shot and when they are decided, see ballPredict_FindOutcome. */
     pongnet_misc::TimedBitSet m_outcome;  // +0x2608
-    uint8_t       _pad2614[0xC]; // +0x2614
+    uint8_t       m_paddingBeforeHit[0xC];  // +0x2614
     uint8_t       m_hit[0x170];  // +0x2620  pongBallHitData
     pongPredictedBounce m_bounces[kMaxBounces];  // +0x2790
     int32_t       m_bounceCount; // +0x27E0
     uint8_t       m_hasBounces;  // +0x27E4  m_bounces has been filled
-    uint8_t       _pad27E5[3];   // +0x27E5
+    uint8_t       m_paddingAfterBounces[3];  // +0x27E5
     netCallback   m_onSampleExpired;  // +0x27E8  called with the oldest sample when it leaves the queue
-    uint8_t       _pad27F8[8];   // +0x27F8
+    uint8_t       m_paddingAtEnd[8];  // +0x27F8
 
     gdBallPredictData();                                           // @ 0x821D75B0
     ~gdBallPredictData();                                          // expanded inline
@@ -260,9 +260,9 @@ struct pongReplayFudge {
     pongReplayFudge();
 
     float   m_time;              // +0x00
-    uint8_t _pad04[0xC];         // +0x04
-    vec3    m_unk10;             // +0x10
-    vec3    m_unk20;             // +0x20
+    uint8_t m_padding[0xC];      // +0x04
+    vec3    m_reservedAfterTime;  // +0x10  purpose unknown
+    vec3    m_reservedBeforeMatrix;  // +0x20  purpose unknown
     vec3    m_matrix[4];         // +0x30  place of the creature
     vec3    m_ballPosition;      // +0x70
 };

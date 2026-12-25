@@ -34,12 +34,17 @@ struct SwingStats {
     float m_strength;  // +0x08
     float m_sidespin;  // +0x0C
     float m_accuracy;  // +0x10
-    float m_unk14[2];  // +0x14
+    float m_reservedAfterAccuracy[2];  // +0x14  not used here, purpose unknown
 };
 
 /** The three kinds that swings are sorted into: 0 for 1 to 7, 1 for 8 and 9, 2 for 10. */
 int SwingKind(int32_t swingType) {
-    return swingType == 10 ? 2 : swingType == 9 || swingType == 8 ? 1 : 0;
+    switch (swingType) {
+    case pongBallHitData::SWING_ITZ_FULL:    return 2;
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_SLAM:    return 1;
+    default:                               return 0;
+    }
 }
 
 const gdCharData& CharacterOf(int32_t slot) {
@@ -100,12 +105,12 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
 
     const bool isSmashZone = shot->m_hitZone == 4 || shot->m_hitZone == 12;
     if (isSmashZone) {
-        if (swingType == 5)
-            shot->m_swingType = 6;
-        else if (swingType == 9 || swingType == 10)
-            shot->m_swingType = 11;
+        if (swingType == pongBallHitData::SWING_NORMAL)
+            shot->m_swingType = pongBallHitData::SWING_SPECIAL;
+        else if (swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_FULL)
+            shot->m_swingType = pongBallHitData::SWING_ITZ_MAX;
     }
-    const float scale = swingType == 8 ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
+    const float scale = swingType == pongBallHitData::SWING_ITZ_SLAM ? g_pITZDataMgr->m_pData->m_partialMultiplier : 1.0f;
     const int kind = SwingKind(swingType);
     const float endurance = attributes->m_momentum;
     const float chargeTime = (&limits->m_maxSpinChargeTime)[kind];
@@ -210,7 +215,7 @@ void pongPlayer_ChargeSwing(pongPlayer* player, float left, float right, float u
         float weakness = 1.0f;
         if (!pongPlayer_IsSpinTooEarly(player) || isSmashZone || player->m_isOTTZone || currentType == 3)
             CapStrengths(player, 0.1f);
-        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= 8) {
+        if (player->m_swingLogic.m_focusMeter.m_value * kMeterScale <= 0.0f && shot->m_swingType >= pongBallHitData::SWING_ITZ_SLAM) {
             weakness = 0.1f;
             CapStrengths(player, 0.1f);
         }
@@ -284,7 +289,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
  */
 void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     if (path->m_queue.m_ring.m_count <= 1) {
         tracker->GetPressure(0.0f, 0.0f);
         tracker->ProcessInputVector(player->m_isSpinBlocked, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -301,8 +306,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
         incoming->GetSpinDirection(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
-    const float squared = ballSpin.x * ballSpin.x + ballSpin.y * ballSpin.y + ballSpin.z * ballSpin.z;
-    const float strength = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float strength = rage::RefinedLength(DotRoundedOnce(ballSpin, ballSpin));
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     alignas(16) vec3 ownSpin;
@@ -371,13 +375,13 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 }
 
 /**
- * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280
+ * shotTarget::GetPressure @ 0x8219FDD0 | size: 0x280
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand
  * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
  */
-float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
+float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     const pongBallHitData* const shot = ShotEntry(slot);

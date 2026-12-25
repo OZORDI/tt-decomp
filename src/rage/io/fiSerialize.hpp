@@ -58,7 +58,7 @@ public:
 class fiSerialize : public datSerialize {
 public:
     /** Finds out whether the file is binary and reads its version. The last two arguments are not read. @ 0x822E7280 */
-    fiSerialize(::fiStreamBuf* stream, int unk1, int unk2);
+    fiSerialize(::fiStreamBuf* stream, int, int);
 
     void OnReservedAtStart() override {}                // [1]
     void Float(float& value) override;                  // [2]  @ 0x822E7AE8

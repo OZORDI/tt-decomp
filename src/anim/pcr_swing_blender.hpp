@@ -20,7 +20,7 @@ extern uint32_t g_swingCountFlag;     // @ 0x82606340
  * Plays a SwingPlan so that the contact frame falls on the contact time
  * (vtables @ 0x820289DC and 0x820289E8). Phases are fractions of the clip.
  */
-struct pcrSwingBlender : rage::datBase, pongMessageSink {
+struct pcrSwingBlender : rage::datBase, msgMsgSink {
     pongCreature*     m_creature;           // +0x08
     float             m_contactTime;        // +0x0C  match clock
     float             m_anticipationTime;   // +0x10  match clock
@@ -43,7 +43,7 @@ struct pcrSwingBlender : rage::datBase, pongMessageSink {
 
     explicit pcrSwingBlender(const rage::ResourceMap& map);  // @ 0x820DB458
     ~pcrSwingBlender() override;  // [0] @ 0x820DA170, through the second base 0x820DB500
-    void Process(const pongMessage*) override {}  // pongMessageSink [1], the shared empty function 0x8240E6D0
+    void Process(const pongMessage*) override {}  // msgMsgSink [1], the shared empty function 0x8240E6D0
 
     // NaN counts as running.
     bool IsRunning() const { return !(m_phase >= m_blendEndPhase); }

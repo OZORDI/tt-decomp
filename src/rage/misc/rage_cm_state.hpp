@@ -381,12 +381,12 @@ struct cmProbe {
     float       m_t = 0.0f;                // +0x30  0 at the start of a segment, 1 at its end
     float       m_depth = 0.0f;            // +0x34
     int32_t     m_materialId = 0;          // +0x38
-    int32_t     m_unk3C = -1;              // +0x3C
+    int32_t     m_reservedAfterMaterial = -1;  // +0x3C  never read, purpose unknown
     uint16_t    m_part = 0xFFFF;           // +0x40
     uint16_t    m_feature = 0;             // +0x42
     uint8_t     m_startsOutside = 0;       // +0x44
     uint16_t    m_compositePart = 0;       // +0x46
-    uint8_t     m_unk48[8] = {};           // +0x48
+    uint8_t     m_paddingAfterCompositePart[8] = {};  // +0x48
     cmNodePort  m_start;                   // +0x50
     cmNodePort  m_end;                     // +0x58
     cmNodePort  m_radius;                  // +0x60

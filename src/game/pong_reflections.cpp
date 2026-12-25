@@ -209,8 +209,8 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
     if (isFloor) {
         const auto* const pLevelMgr = static_cast<const lvlLevelMgr*>(g_pLevelMgr);
         const lvlLevel* const pLevel = pongShowsFrontEndLevel() ? pLevelMgr->m_pFrontEndLevel : pLevelMgr->m_pLevel;
-        if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_11) {
-            if (lvlLevelPiece* const pPiece = pLevel->m_pPieces[lvlLevel::PIECE_11]) {
+        if (pLevel != nullptr && pLevel->m_pieceCount > lvlLevel::PIECE_REFLECTION_ONLY) {
+            if (lvlLevelPiece* const pPiece = pLevel->m_pPieces[lvlLevel::PIECE_REFLECTION_ONLY]) {
                 for (int bucket = 0; bucket < 4; ++bucket) {
                     pongDrawBucket_SetDefaultStates(bucket);
                     EnableColorWrite();
@@ -221,9 +221,9 @@ void pongReflections::DrawReflection(grcRenderTarget* pTarget, grcRenderTarget* 
         pongDrawBucket_SetDefaultStates(0);
         EnableColorWrite();
         // As in the original, the level must exist from here on.
-        DrawVisiblePiece(*pLevel, lvlLevel::PIECE_9, 0);
+        DrawVisiblePiece(*pLevel, lvlLevel::PIECE_FLOOR_IN_REFLECTION, 0);
         DrawVisiblePiece(*pLevel, lvlLevel::LAST_DRAWN_PIECE, 0);
-        DrawVisiblePiece(*pLevel, lvlLevel::PIECE_9, 18);
+        DrawVisiblePiece(*pLevel, lvlLevel::PIECE_FLOOR_IN_REFLECTION, 18);
         DrawVisiblePiece(*pLevel, lvlLevel::LAST_DRAWN_PIECE, 18);
     }
 

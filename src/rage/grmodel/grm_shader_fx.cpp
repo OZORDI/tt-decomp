@@ -64,8 +64,8 @@ static float GetNumber(const FXLEffect* pEffect, FXLHANDLE var, const char* pAnn
 void grmShaderTemplate::InitVarDescs() {
     const char* pName;
     uint32_t type;
-    uint32_t unk;
-    int32_t unk1;
+    uint32_t annotationCount;
+    int32_t reserved;
     bool isGlobal;
 
     FXLEffect* const pEffect = m_effect.m_pEffect;
@@ -73,7 +73,7 @@ void grmShaderTemplate::InitVarDescs() {
     int shownCount = 0;
     for (int i = 0; i < count; ++i) {
         const FXLHANDLE var = pEffect->m_pTopParameters[i];
-        m_effect.GetVarDesc(var, pName, type, unk, isGlobal, nullptr);
+        m_effect.GetVarDesc(var, pName, type, annotationCount, isGlobal, nullptr);
         if (FXLEffect_GetAnnotation(m_effect.m_pEffect, var, "UIName") != 0 && !isGlobal) {
             ++shownCount;
         }
@@ -86,13 +86,13 @@ void grmShaderTemplate::InitVarDescs() {
         if (FXLEffect_GetAnnotation(m_effect.m_pEffect, var, "UIName") == 0) {
             continue;
         }
-        m_effect.GetVarDesc(var, pName, type, unk, isGlobal, &unk1);
+        m_effect.GetVarDesc(var, pName, type, annotationCount, isGlobal, &reserved);
         if (isGlobal) {
             continue;
         }
         grmShaderVarDesc& desc = m_varDescs.Append();
         desc.m_pName = pName;
-        desc.m_unk04 = unk1;
+        desc.m_reservedAfterName = reserved;
         desc.m_type = type;
         desc.m_pTypeName = s_varTypeNames[type];
         desc.m_pUiName = GetText(m_effect.m_pEffect, var, "UIName", pName);
@@ -102,7 +102,7 @@ void grmShaderTemplate::InitVarDescs() {
         desc.m_uiMin = GetNumber(m_effect.m_pEffect, var, "UIMin", 0.0f);
         desc.m_uiMax = GetNumber(m_effect.m_pEffect, var, "UIMax", 1.0f);
         desc.m_uiStep = GetNumber(m_effect.m_pEffect, var, "UIStep", 0.001f);
-        desc.m_unk30 = 1;
+        desc.m_reservedAfterStep = 1;
         if (desc.m_type != grcEffect::kTexture && desc.m_pUiName != desc.m_pName) {
             desc.m_flags |= 1;
         }

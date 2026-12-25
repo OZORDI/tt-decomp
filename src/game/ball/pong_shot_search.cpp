@@ -114,7 +114,7 @@ bool pongShot::FindVelocity(const vec3* ball, const vec3* target, const vec3* sp
     g_postHitVelocityCalls = 0;
     ComputePostHitVelocity(ball, &aim, speed, spin, false, outVelocity, false, false,
                            isBehindTarget ? -0.09817477f : 1.5707964f, nullptr);
-    if (m_hit.m_swingType == 6 || m_hit.m_swingType == 11)
+    if (m_hit.m_swingType == pongBallHitData::SWING_SPECIAL || m_hit.m_swingType == pongBallHitData::SWING_ITZ_MAX)
         return true;
 
     const vec3  flat = { outVelocity->x, 0.0f, outVelocity->z, outVelocity->w };
@@ -308,7 +308,7 @@ int32_t pongShot::SweepFaults(const vec3* ball, vec3* target, const vec3* spin, 
  * just touches the net. Returns whether there is any good serve from here.
  */
 bool pongShot::FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
-                         float unk) {
+                         float spinFraction) {
     alignas(16) pongServeSearch serves;
     alignas(16) pongServeSearch shortServes;
     serves.m_from = -1.0471976f;
@@ -359,7 +359,7 @@ bool pongShot::FindServe(const vec3* ball, const vec3* target, const vec3* spin,
     const bool isNearMeter = value >= 70.0f && value <= 100.0f;
     const pongShotCandidate* chosen;
     bool isNearMiss = false;
-    if (std::fabs(ball->z) < 2.25f && std::fabs(ball->x) < halfX * 1.75f && unk >= 0.0f) {  // @ 0x825C9D60
+    if (std::fabs(ball->z) < 2.25f && std::fabs(ball->x) < halfX * 1.75f && spinFraction >= 0.0f) {  // @ 0x825C9D60
         if (isNearMeter) {
             chosen = serves.m_sorted[0][0];
         } else if (value >= 37.0f && value < 70.0f && goodCount > 0) {

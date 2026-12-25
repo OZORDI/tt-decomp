@@ -14,8 +14,6 @@
 
 class Gamer;
 
-namespace pongnet {
-
 /** The class of the game for a member of a session, null for null. Inlined in the original. */
 Gamer* ToGamer(rage::snGamer* member);
 
@@ -110,5 +108,3 @@ void SendToAllMembers(Message& message) {
     SendToMatchMembers(message);
     SendToOtherSessionMembers(message);
 }
-
-} // namespace pongnet

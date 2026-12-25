@@ -25,8 +25,6 @@
 
 using rage::netBitBuffer;
 
-namespace pongnet {
-
 namespace {
 
 constexpr int kMatchSession = 0;
@@ -141,7 +139,7 @@ void PongNetExhibitionCoordinator::Update() {
 /** PongNetExhibitionCoordinator::UpdateSpectateRequest @ 0x823A5AC0 | size: 0x300 */
 void PongNetExhibitionCoordinator::UpdateSpectateRequest(uint32_t now) {
     if (m_pSpectateRequest != nullptr) {
-        pongnet::UpdateSpectateRequest(m_pSpectateRequest, SpectateKind::kExternal, nullptr, now);
+        ::UpdateSpectateRequest(m_pSpectateRequest, SpectateKind::kExternal, nullptr, now);
     }
 }
 
@@ -214,7 +212,7 @@ bool PongNetExhibitionCoordinator::OnEvent(const pongGameEvent& event) {
 /** PongNetExhibitionCoordinator::OnMessage @ 0x823A5598 | size: 0x328 */
 int PongNetExhibitionCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
-    const int32_t type = buffer.GetHeaderValue14();
+    const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
         return kHandled;
     }
@@ -420,5 +418,3 @@ void PongNetExhibitionCoordinator::WriteRelativeScores() {
     } while (writers[0].IsPending() || writers[1].IsPending());
     rage_DebugLog("Finished writing relative scores...");
 }
-
-} // namespace pongnet

@@ -13,6 +13,7 @@
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/pong_message_ids.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in this build
 extern "C" float g_audRealFrameTime;                     // @ 0x825CAF0C  not changed by slow motion
@@ -205,11 +206,12 @@ bool pongSpeechPlayer::RequestHeckle(int32_t player) {
         return false;
     }
     if (!g_pGameData->IsOnlineMatch()) {
-        PostGameMessage(msgAudio::kHeckleCallout, 0x80, 0, nullptr);
+        PostGameMessage(msgAudio::kHeckleCallout, kEventToEveryone, 0, nullptr);
     } else if (GetAudioMatch()->m_bHost) {
         const int32_t position = m_hecklePositions.Next();
         const int32_t cue = m_heckleCues.Next();
-        PostGameMessagef(msgNet::kNetRebroadcast_ii, 0xC0, "iii", msgAudio::kNetHeckleCallout, position, cue);
+        PostGameMessagef(msgNet::kNetRebroadcast_ii, kEventSendNowToEveryone, "iii", msgAudio::kNetHeckleCallout,
+                         position, cue);
     }
     return true;
 }
@@ -359,7 +361,7 @@ void pongSpeechPlayer::Update() {
     if (m_calloutMessageDelay > 0.0f) {
         m_calloutMessageDelay -= g_audRealFrameTime;
         if (m_calloutMessageDelay <= 0.0f) {
-            PostGameMessagef(msgAudio::kIKFanCallout, 0x80, "fff", m_calloutPosition.x, m_calloutPosition.y,
+            PostGameMessagef(msgAudio::kIKFanCallout, kEventToEveryone, "fff", m_calloutPosition.x, m_calloutPosition.y,
                              m_calloutPosition.z);
         }
     }

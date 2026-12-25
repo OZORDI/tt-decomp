@@ -22,8 +22,6 @@ extern float    g_audRealFrameTime;           // @ 0x825CAF0C — not changed by
 
 }
 
-namespace pongnet {
-
 namespace {
 
 constexpr int kNoFrame = -1;
@@ -272,5 +270,3 @@ void NetMatchTimer::SetTime(const netClockTime& time) {
     m_fraction = time.m_fraction;
     m_setTime = m_pSource->GetClockTime();
 }
-
-} // namespace pongnet

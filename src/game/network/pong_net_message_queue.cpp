@@ -13,8 +13,6 @@
 
 extern "C" gameLoop* g_pShell;                    // @ 0x825EAB30
 
-namespace pongnet {
-
 // ── NetTimedMessageNode ─────────────────────────────────────────────────────
 
 NetTimedMessageNode* NetTimedMessageNode::s_pNodes = nullptr;
@@ -373,5 +371,3 @@ void NetSpectatorSyncList::Start(int index) {
     const auto ping = static_cast<uint16_t>(GetConnections()->GetPing(sync->m_connection));
     sync->m_roundTripTime = static_cast<float>(ping) * 0.001f;
 }
-
-} // namespace pongnet

@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "front_end_state.hpp"
 #include "hud.hpp"
 #include "rage/at_array.hpp"
 
@@ -14,21 +15,6 @@
 class hudFrontEnd : public hudFlashBase {
 public:
     static constexpr int kPlayerCount = 2;
-
-    /** Pages of the movie, its variable UI_STATE. Only those are listed that the game knows, and not all by name. */
-    enum Page : int32_t {
-        PAGE_NONE = -3,
-        PAGE_START = 1,                 // nobody has pressed Start yet
-        PAGE_MAIN_MENU = 3,
-        PAGE_TOURNAMENT = 5,            // with 6 and 90
-        PAGE_TOURNAMENT_6 = 6,
-        PAGE_OPTIONS = 0x12,            // the movie gets the options
-        PAGE_GAME_OPTIONS = 0x15,
-        PAGE_AUDIO_OPTIONS = 0x18,
-        PAGE_LEVELS = 0x1E,
-        PAGE_CONTROLLER = 0x4F,
-        PAGE_TOURNAMENT_90 = 0x5A,
-    };
 
     hudFrontEnd();                                      //     @ 0x82323238
     ~hudFrontEnd() override;                            // [0] @ 0x823233C8
@@ -92,8 +78,8 @@ public:
     int32_t m_movie = -1;                           // +0xAC  MOVIE_INDEX: the movie in the background
     bool m_bFirstEnter = true;                      // +0xB0
     float m_idleTime = 0.0f;                        // +0xB4  seconds
-    float m_unkB8 = 0.0f;                           // +0xB8
-    uint8_t m_unkBC;                                // +0xBC
+    float m_reservedAfterIdleTime = 0.0f;           // +0xB8  purpose unknown
+    uint8_t m_reservedFlag;                         // +0xBC  purpose unknown
     bool m_bExhibitionDifficultySet = false;        // +0xBD  the movie has got the default
     bool m_bTournamentDifficultySet = false;        // +0xBE
     bool m_bUnlocksChanged = false;                 // +0xBF  the lists have to be made again
@@ -103,14 +89,14 @@ public:
     float m_loadDelays[kPlayerCount];               // +0xD0  time since a character was chosen, -1: is or gets loaded
     int32_t m_controllers[kPlayerCount];            // +0xD8  GLOBAL_CONTROLLER
     float m_positions[kPlayerCount][4];             // +0xE0  where the characters stand
-    int32_t m_unk100 = 0;                           // +0x100
+    int32_t m_reservedBeforeFades = 0;              // +0x100  purpose unknown
     Fade m_fades[kPlayerCount];                     // +0x104
     atArray<Entry> m_characters;                    // +0x124
     atArray<Entry> m_levels;                        // +0x12C
     char m_characterNames[kPlayerCount][0x20];      // +0x134
     char m_texts[0x2400];                           // +0x174  see LoadTexts
-    int32_t m_page = PAGE_NONE;                     // +0x2574
-    int32_t m_previousPage = PAGE_NONE;             // +0x2578  in the frame before
+    int32_t m_page = FE_NONE;                       // +0x2574
+    int32_t m_previousPage = FE_NONE;               // +0x2578  in the frame before
 
 private:
     enum GameOption {

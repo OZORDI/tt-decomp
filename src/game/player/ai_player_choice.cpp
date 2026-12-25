@@ -84,7 +84,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
         return;
     }
 
-    if (shot->m_swingType == 2) {
+    if (shot->m_swingType == pongBallHitData::SWING_SOFT_SERVE) {
         m_pSpin->Clear();
         const pongBallHitData::SpinDirection spin = shot->GetSpinDirection();
         if (spin == pongBallHitData::SPIN_NEGATIVE_X)
@@ -265,7 +265,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
  * computer lets ChooseShot have the last word.
  */
 void aiPlayer::PrepareShot() {
-    m_pPlayer->m_pSwingTracker->ResetTrackingState();
+    m_pPlayer->m_pShotTarget->ResetTrackingState();
     m_pSpin->Clear();
     m_aimNearEdgeFactor = 1.0f;
     m_serveMeterTarget = 90.0f;
@@ -329,7 +329,7 @@ void aiPlayer::PrepareShot() {
         const float secondX = PlayerPosition(1).x;      // of slot 1, whichever player this is
         const bool isSecondAside = secondX < -0.25f || secondX > 0.25f;
         if (isFocusShot && (meter < minimumMeter || isOpponentAhead || isKicked || !isSecondAside
-                            || shot->m_swingType == 3))
+                            || shot->m_swingType == pongBallHitData::SWING_SOFT))
             SetMeterUse(false);
     } else {
         SetMeterUse(false);
@@ -427,7 +427,7 @@ void aiPlayer::PrepareShot() {
     }
     const float random = NextRandomFraction();
     if (!m_isShortShotPlanned) {
-        if (random <= data->GetDefendSoftShot() && shot->m_swingType == 3)
+        if (random <= data->GetDefendSoftShot() && shot->m_swingType == pongBallHitData::SWING_SOFT)
             y = 1.0f;
         if (Happens(data->GetUseTargetCounter()) && HasOpponentSpinPositiveX())
             y = 1.0f;

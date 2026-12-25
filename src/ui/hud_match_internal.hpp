@@ -24,16 +24,13 @@
 #include "hud_internal.hpp"
 #include "hud_match.hpp"
 #include "hud_tournament.hpp"
+#include "game/match/event_targets.hpp"
 
 extern void* g_pMatchData;                  // @ 0x825EAB2C  the MatchScore
 extern bool CheckButtonPressed(void* record);       // @ 0x821DFFF8  only on the frame a button goes down
 extern int32_t g_flashLockCount;            // @ 0x8271A834
 
 namespace hudMatch {
-
-/** Targets of messages, see pongnet::EventTarget. */
-constexpr int kTargetGame = 0x40;
-constexpr int kTargetMenus = 0x80;
 
 /**
  * The Flash lock of the display. The original also counts how many of these there are and never reads the number.
@@ -94,7 +91,7 @@ template <uint32_t kSize> void CopyCharacterName(int character, char (&name)[kSi
 
 /** The client of somebody who watches. Null when he plays. */
 inline SpectatorNetworkClient* GetSpectatorClient() {
-    return dynamic_cast<SpectatorNetworkClient*>(pongnet::PongNet::Get()->GetClient());
+    return dynamic_cast<SpectatorNetworkClient*>(PongNet::Get()->GetClient());
 }
 
 /** Name of somebody in the list of players, also if he has left. Null for others. */
@@ -139,7 +136,7 @@ inline void hudHUD::ShowText(const char* flag, const char* variable, char (&buff
 /** Ends the page that is shown. */
 inline void hudHUD::Leave(int message, int argumentCount, void* arguments) {
     m_mode = MODE_NONE;
-    PostGameMessage(message, hudMatch::kTargetMenus, argumentCount, arguments);
+    PostGameMessage(message, kEventToEveryone, argumentCount, arguments);
 }
 
 inline int hudHUD::GetPage() const {

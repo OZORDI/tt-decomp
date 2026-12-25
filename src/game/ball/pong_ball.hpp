@@ -30,7 +30,7 @@ struct pongBallInstance;
  * The ball in the scene: its settings, its physics instance and its effects.
  * Also a renderable (+0x60) and a message sink (+0x80).
  */
-struct gmBallNode : sgPhysicalObject, pongMessageSink {
+struct gmBallNode : sgPhysicalObject, msgMsgSink {
     float    m_popFlyMinHeight = 1.0f;                  // +0x84  XML PopFlyMinHeight
     uint8_t  m_isLoaded = 1;                            // +0x88
     uint8_t  m_paddingAfterLoaded[3];                   // +0x89
@@ -106,6 +106,22 @@ struct pongBallHit {
  * bytes there.
  */
 struct pongBallHitData {
+    /** Values of m_swingType, named after the table at 0x825C766C. ITZ: in the zone, with the focus meter. */
+    enum SwingType : int32_t {
+        SWING_NONE = 0,
+        SWING_SERVE = 1,
+        SWING_SOFT_SERVE = 2,
+        SWING_SOFT = 3,
+        SWING_BLOCK = 4,
+        SWING_NORMAL = 5,
+        SWING_SPECIAL = 6,
+        SWING_SLAM = 7,
+        SWING_ITZ_SLAM = 8,
+        SWING_ITZ_PARTIAL = 9,
+        SWING_ITZ_FULL = 10,
+        SWING_ITZ_MAX = 11,
+    };
+
     uint32_t m_pVtable;            // +0x000
     uint8_t  m_reservedAfterVtable[12];  // +0x004  cleared and copied; probably the links of a rage::xmlNode
     float    m_quality;            // +0x010  XML Quality
@@ -126,7 +142,7 @@ struct pongBallHitData {
     float    m_extraCornerBounceAngle;  // +0x090  XML ExtraCornerBounceAngle
     float    m_gravity;            // +0x094  XML Gravity
     int32_t  m_hitZone;            // +0x098  XML HitZone
-    int32_t  m_swingType;          // +0x09C  XML SwingType
+    int32_t  m_swingType;          // +0x09C  XML SwingType, see SwingType
     vec3     m_serveHitVelocity;   // +0x0A0  XML ServeHitVel
     vec3     m_serveHitAngularVelocity;  // +0x0B0  XML ServeHitAngVel
     uint16_t m_rallyCount;         // +0x0C0  +0x18 of the match score when the swing began
@@ -319,7 +335,7 @@ struct pongShot {
 
     // pong_shot_search.cpp
     bool FindServe(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity, float meter,
-                   float unk);                                       // @ 0x822847B8
+                   float spinFraction);                              // @ 0x822847B8
     bool FindVelocity(const vec3* ball, const vec3* target, const vec3* spin, vec3* outVelocity,
                       float speed);                                  // @ 0x822851D0
     int32_t SweepServes(const vec3* ball, const vec3* target, const vec3* spin, pongServeSearch* search,
@@ -352,12 +368,15 @@ enum pongBallCollision {
     BALL_HIT_UNKNOWN  = 5,
 };
 
+/** Base class of pongBallInstance in the original, which has no table for it. What it declares itself is not known. */
+struct pongInstance : rage::phInst {};
+
 /**
  * pongBallInstance  [vtables @ 0x8205700C, 0x82057094 (+0x50)]
  *
  * The physics instance of the ball.
  */
-struct pongBallInstance : rage::phInst, pongMessageSink {
+struct pongBallInstance : pongInstance, msgMsgSink {
     pongBallInstance();                                    // @ 0x8227F870
     ~pongBallInstance() override;                          // [0]  @ 0x8227F990
     int32_t GetType() const override { return 4; }         // [1]  shared
@@ -384,7 +403,7 @@ struct pongBallInstance : rage::phInst, pongMessageSink {
     vec3&       Position() { return Rows()[3]; }
     const vec3& Position() const { return Rows()[3]; }
 
-    // +0x50 is the vtable of pongMessageSink.
+    // +0x50 is the vtable of msgMsgSink.
     uint8_t  m_bLogCollisions;     // +0x54
     uint8_t  m_bAllowActivation;   // +0x55
     uint8_t  m_paddingAfterAllowActivation[2];  // +0x56

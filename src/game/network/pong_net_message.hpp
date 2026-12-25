@@ -98,8 +98,6 @@ public:
     uint8_t m_playerIndex = 0xFF;                            // +0x08
 };
 
-namespace pongnet {
-
 /** A message of the pool that goes back at the end of the scope. */
 template <class Message>
 class PooledMessage {
@@ -119,5 +117,3 @@ public:
 private:
     Message* m_pMessage;
 };
-
-} // namespace pongnet

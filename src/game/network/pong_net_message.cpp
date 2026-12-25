@@ -42,5 +42,5 @@ void PlayerActionMessage::Write(Buffer& buffer) {
 /** PlayerActionMessage::Set @ 0x823B86E8 | size: 0x38 */
 void PlayerActionMessage::Set(uint8_t playerIndex) {
     m_playerIndex = playerIndex;
-    m_time = pongnet::GetFrameTime();
+    m_time = GetFrameTime();
 }
