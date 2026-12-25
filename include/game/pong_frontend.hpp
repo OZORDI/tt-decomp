@@ -130,7 +130,6 @@ public:
 private:
     int32_t GetCharacterStall() const { return m_pSettings != nullptr ? m_pSettings->m_drawCharacterStall : 2; }
 
-    void LoadSettings();                            // expanded inline
     void UpdatePlayers();                           // expanded inline
     void UpdateClip(int slot);                      // expanded inline
     void PageChanged(int32_t page);                 // expanded inline
