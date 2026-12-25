@@ -685,8 +685,8 @@ static void GetProjectionOnPlane(cameraMatrix44& result, const cmVec4& plane, co
     }
     const float distance = std::fma(plane.y, light.y, light.z * plane.z) + plane.w + plane.x * light.x;
     result.m[0][0] = distance - plane.x * light.x;
-    result.m[1][1] = std::fma(-plane.y, light.y, distance);
-    result.m[2][2] = std::fma(-plane.z, light.z, distance);
+    result.m[1][1] = -std::fma(plane.y, light.y, -distance);
+    result.m[2][2] = -std::fma(plane.z, light.z, -distance);
     result.m[3][3] = distance - plane.w;
 }
 

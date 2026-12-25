@@ -15,6 +15,7 @@
 #include "game/table_dims.hpp"
 #include "pong_ball.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/cross_product.hpp"
 #include "rage/math/dot_product.hpp"
 
 #include <cmath>
@@ -242,19 +243,6 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
 }
 
 /**
- * a x b in all four lanes, as the vector unit does it: the second product is not rounded. The fourth lane is
- * the rounding error of a.w * b.w.
- */
-static vec3 CrossInAllLanes(const vec3& a, const vec3& b) {
-    return {
-        __builtin_fmaf(-a.z, b.y, a.y * b.z),
-        __builtin_fmaf(-a.x, b.z, a.z * b.x),
-        __builtin_fmaf(-a.y, b.x, a.x * b.y),
-        __builtin_fmaf(-a.w, b.w, a.w * b.w),
-    };
-}
-
-/**
  * pongBallHitData::TurnAlongShot @ 0x82282E70 | size: 0x270
  *
  * X of the spin becomes a rotation about the horizontal axis across the way
@@ -278,7 +266,7 @@ void pongBallHitData::TurnAlongShot(vec3* spin) const {
     axis.x = 0.0f;
     axis.y = 1.0f;
     axis.z = 0.0f;
-    const vec3 across = m_ballPos.z > 0.0f ? CrossInAllLanes(way, axis) : CrossInAllLanes(axis, way);
+    const vec3 across = m_ballPos.z > 0.0f ? rage::CrossProduct(way, axis) : rage::CrossProduct(axis, way);
     *spin = {across.x * spin->x, spin->y, across.z * spin->x, across.w * spin->x};
 }
 
