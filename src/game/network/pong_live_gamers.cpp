@@ -55,9 +55,11 @@ Gamer* pongLiveManager::GetHost(int session) {
         return GetLocalGamer();
     }
     // The original asks for the flag again here and would take another address.
-    for (Gamer* const gamer : SessionGamers(object)) {
-        if (gamer->GetAddress().IsSameConsole(object->GetHostAddress())) {
-            return gamer;
+    const rage::rlPeerAddress& host = object->GetHostAddress();
+    const SessionGamers gamers(object);
+    for (auto gamer = gamers.begin(); gamer != gamers.end(); ++gamer) {
+        if (gamer.GetMember().GetAddress().IsSameConsole(host)) {
+            return *gamer;
         }
     }
     return nullptr;
