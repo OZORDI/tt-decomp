@@ -36,7 +36,7 @@ public:
     uint8_t                      m_paddingAfterFlag[0xFF];  // +0x2D
     const char*                  m_pFolder = nullptr;     // +0x12C  of the files
     int32_t                      m_camType = 0;           // +0x130  of the shot, see gdCamData
-    rage::cmTuningDiff*          m_pShotTuning = nullptr; // +0x134
+    rage::cmTuningDiff*          m_pShotTuning;           // +0x134  set by CMtoCSAdapter::SelectShot
 
 private:
     /** Loads the machines, or takes those that are built in. @ 0x8216E760 */
