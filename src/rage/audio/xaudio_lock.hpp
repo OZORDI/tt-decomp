@@ -6,6 +6,8 @@
 
 #include <stdint.h>
 
+#include "platform/host_thread.h"
+
 extern "C" {
 uint32_t KeRaiseIrqlToDpcLevel(void);
 void KeAcquireSpinLockAtRaisedIrql(uint32_t* spinLock);
@@ -61,14 +63,7 @@ struct xaudSpinLock {
 
 private:
     static uint32_t CurrentOwner() {
-#if defined(__powerpc__)
-        uint32_t owner;
-        __asm__("mr %0, 13" : "=r"(owner));
-        return owner;
-#else
-        static thread_local char token;
-        return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(&token));
-#endif
+        return rage_GetThreadNumber();
     }
 };
 static_assert(sizeof(xaudSpinLock) == 0x10, "xaudSpinLock");
