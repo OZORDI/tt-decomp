@@ -636,8 +636,12 @@ int32_t Sound::GetTimeToLoopEnd() {
     return IsLooping() ? CallSlot<int32_t>(FirstTrack()->m_pWave->m_pPlayEvent, kPlayEventGetTimeToLoopEnd) : 0;
 }
 
-/** Sound::PlaysEventType3 @ 0x82454B38 | size: 0x40 */
-bool Sound::PlaysEventType3() {
+/**
+ * Sound::PlaysPlainWaveList @ 0x82454B38 | size: 0x40
+ * Whether the sound picks its waves from a list (event type 3). Type 6, a list with one more
+ * block of data in front, does not count.
+ */
+bool Sound::PlaysPlainWaveList() {
     Track* track = FirstTrack();
     if (track == nullptr) {
         return false;
