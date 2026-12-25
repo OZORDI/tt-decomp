@@ -76,15 +76,6 @@ static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
 }
 
-static cmVec4 RotateAboutAxis(const cmVec4& v, const cmVec4& axis, float angle) {
-    cmMatrix34 rotation;
-    Matrix_FromAxisAngle(AsPhysicsMatrix(rotation), &axis.x, angle);
-    rotation.m_aRows[3] = {};
-    cmVec4 result;
-    TransformPoint3x4(&result.x, &v.x, &rotation.m_aRows[0].x);
-    return result;
-}
-
 /** GetYawTo @ 0x82179668 | size: 0xBC — yaw that faces from one point to another. */
 static float GetYawTo(const cmVec4& from, const cmVec4& to) {
     const cmVec4 forward = {0.0f, 0.0f, -1.0f, 0.0f};
@@ -505,8 +496,12 @@ void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
     nearPoint = nearPoint + platform;
 
     const cmVec4 toFar = farPoint - nearPoint;
-    const cmVec4 side = Normalize(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
-    const cmVec4 line = RotateAboutAxis(toFar, side, -pitch);
+    // One vector for the axis and then for the turned line, as in the original: only x, y and z are replaced.
+    cmVec4 line = Normalize(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
+    cmMatrix34 rotation;
+    Matrix_FromAxisAngle(AsPhysicsMatrix(rotation), &line.x, -pitch);
+    rotation.m_aRows[3] = {};
+    TransformPoint3x4(&line.x, &toFar.x, &rotation.m_aRows[0].x);
     const cmVec4 position = nearPoint + Normalize(line) * distance;
     LookAtAngles angles;
     GetLookAtAngles(position, nearPoint + line, angles, false, kWorldUp);
