@@ -133,8 +133,11 @@ void pongLiveManager::OnDeleteGamer(pongLiveManager* manager, Gamer* gamer) {
     rage_DebugLog("Freed a remote gamer: (%d,%d) %s", GetSessionNumber(gamer, kMatchSession),
                   GetSessionNumber(gamer, kSpectatorSession), gamer->GetName());
     for (int i = 0; i < rage::snSessionManager::kSessionCount; ++i) {
+        if (GetSessionNumber(gamer, i) == -1) {
+            continue;
+        }
         const int number = GetSessionNumber(gamer, i);
-        if (number >= 0 && number < kMaxNumbers) {
+        if (manager->GetSessionGamer(i, number) != nullptr) {
             manager->m_sessions[i].m_pGamers[number] = nullptr;
         }
     }
