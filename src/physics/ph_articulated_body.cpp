@@ -111,7 +111,7 @@ void phArticulatedBody::ApplyGravity() {
     for (int i = 0; i < m_linkCount; i++) {
         phArticulatedLink* link = Link(i);
         alignas(16) const phVec4 force = gravity * link->m_mass;
-        phAdd3(&link->m_force.m_angular, phCross3(link->m_matrix.row[3], force));
+        phAdd3(&link->m_force.m_angular, phCross3Scalar(link->m_matrix.row[3], force));
         link->m_force.m_linear = link->m_force.m_linear + force;
     }
 }
@@ -337,7 +337,7 @@ void phArticulatedBody::UpdatePositions(float timeStep) {
         }
 
         const float speed = sqrtf(speedSq);
-        alignas(16) const phVec4 axis = spin * (1.0f / speed);
+        alignas(16) const phVec4 axis = phDivide3(spin, speed);
         alignas(16) phMat44 rotation;
         BuildRotation(&rotation, &axis, speed * timeStep);
         Matrix_MultiplyColumns(&rotation, &link->m_matrix);

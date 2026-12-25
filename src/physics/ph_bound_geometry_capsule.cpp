@@ -279,7 +279,7 @@ static bool AddSideImpacts(const phBoundPolyhedron* mesh, CapsuleInMesh& capsule
                 if (phDot3(normal, capsule.travel) < 0.0f) {
                     normal = -normal;
                 }
-                normal = phScale3(normal, 1.0f / sqrtf(normalSq));
+                normal = phDivide3(normal, sqrtf(normalSq));
                 // The line of the capsule's surface that would touch first.
                 const phVec4 lineStart = normal * radius + capsule.end[0];
                 const phVec4 lineEnd = capsule.end[1] + normal * radius;
@@ -380,7 +380,7 @@ static void AddAxisImpacts(phBoundPolyhedron* mesh, const CapsuleInMesh& capsule
                 continue;
             }
             const float length = sqrtf(lengthSq);
-            const phVec4 direction = phScale3(between, 1.0f / length);
+            const phVec4 direction = phDivide3(between, length);
             const float facing = phDot3(direction, capsule.travel);
             const bool suitsTravel = facing * 1.5f > length;  // @ 0x825C9C8C
             if (!suitsTravel && capsule.touched[alongAxis > 0.5f ? 1 : 0]) {

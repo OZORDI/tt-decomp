@@ -120,7 +120,7 @@ fxCloth::fxCloth(const rage::ResourceMap& map)
     }
 }
 
-/** fxCloth::~fxCloth @ 0x820FA388 | size: 0x1D8 */
+/** fxCloth::~fxCloth @ 0x820FA388, deleting destructor @ 0x820F9D70 | size: 0x1D8 */
 fxCloth::~fxCloth() {
     if (m_thread != -1) {
         StopThread();

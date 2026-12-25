@@ -17,10 +17,10 @@ static void OnBreak(fragInst* inst, const uint32_t* childBits, fragInst* parts) 
 
 /** fragManager::fragManager @ 0x82122910 (was xe_2910) | size: 0x2E0 */
 fragManager::fragManager(phFunctor onNewInst, phFunctor onAdd, phFunctor onRemove, phFunctor onMove,
-                         phFunctor onConstruct, phFunctor onDestruct, phFunctor unk37C, phFunctor findClass)
-    : m_unk008(80, 128), m_unk2F8(2), m_unk2FC(-1), m_typeFlags(0), m_includeFlags(0xFFFFFFFF),
-      m_bNothingBreaks(false), m_unk309(false), m_onNewInst(onNewInst), m_onAdd(onAdd), m_onRemove(onRemove),
-      m_onMove(onMove), m_onConstruct(onConstruct), m_onDestruct(onDestruct), m_unk37C(unk37C),
+                         phFunctor onConstruct, phFunctor onDestruct, phFunctor reservedFunctor, phFunctor findClass)
+    : m_reservedPool(80, 128), m_reservedCount(2), m_reservedIndex(-1), m_typeFlags(0), m_includeFlags(0xFFFFFFFF),
+      m_bNothingBreaks(false), m_usesJointFrames(false), m_onNewInst(onNewInst), m_onAdd(onAdd), m_onRemove(onRemove),
+      m_onMove(onMove), m_onConstruct(onConstruct), m_onDestruct(onDestruct), m_reservedFunctor(reservedFunctor),
       m_findClass(findClass) {
     m_onBreak = phMakeFunctor(&OnBreak);
     g_creatureManager = this;

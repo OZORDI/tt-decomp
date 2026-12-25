@@ -509,7 +509,7 @@ template <class Tree> struct phPolytreeCode {
                 hit->m_normal = polygonHit.m_normal;
                 hit->m_t = polygonHit.m_t;
                 hit->m_depth = polygonHit.m_depth;
-                hit->m_unk3C = polygonHit.m_unk3C;
+                hit->m_reservedAfterMaterial = polygonHit.m_reservedAfterMaterial;
                 hit->m_part = static_cast<uint16_t>(index);
                 hit->m_feature = polygonHit.m_feature;
                 hit->m_startsOutside = polygonHit.m_startsOutside;
