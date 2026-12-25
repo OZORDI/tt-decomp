@@ -165,10 +165,10 @@ int GetMatchLogicState() {
 
 /** IsLoopInState8 @ 0x823919A0 | size: 0x58 */
 bool IsLoopInState8(bool includePrevious) {
-    if (g_pShell->m_currentState == 8) {
+    if (g_pShell->m_currentState == GAME_STATE_LOADING) {
         return true;
     }
-    return includePrevious && g_pShell->m_requestedState == 8;
+    return includePrevious && g_pShell->m_requestedState == GAME_STATE_LOADING;
 }
 
 // ── players ─────────────────────────────────────────────────────────────────

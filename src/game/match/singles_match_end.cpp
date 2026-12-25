@@ -179,13 +179,12 @@ void gmLogicSinglesMatch::stateUnlockDialog::OnEnter(int /*previousState*/) {
 
 /** gmLogicSinglesMatch::stateUnlockDialog::OnUpdate @ 0x8210C198 | size: 0xE0 */
 void gmLogicSinglesMatch::stateUnlockDialog::OnUpdate() {
-    constexpr int32_t kLoopStateGame = 9;
     if (!m_isUsed) {
         return;
     }
     switch (m_step) {
     case kWaitForGame:
-        if (g_pShell->m_currentState == kLoopStateGame) {
+        if (g_pShell->m_currentState == GAME_STATE_GAME) {
             g_pUnlockContext->Show(g_pDialogManager->m_controller);
             GetContextManager()->RequestPush(g_pUnlockContext);
             m_step = kShown;

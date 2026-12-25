@@ -133,8 +133,8 @@ void UpdateSpectateRequest(SpectateRequest*& request, SpectateKind kind,
             SpectateRequest::End(request);
             PostEvent(msgGame::kSetNextLogic, kEvent40, static_cast<int32_t>(2));
             if (isExternal) {
-                const bool isInState9 = match != nullptr && g_pShell->m_currentState == 9;
-                PostEvent(msgNet::kExternalSpectatorJoinSucceeded, kEvent40, static_cast<int32_t>(isInState9 ? 1 : 0));
+                const bool isInGame = match != nullptr && g_pShell->m_currentState == GAME_STATE_GAME;
+                PostEvent(msgNet::kExternalSpectatorJoinSucceeded, kEvent40, static_cast<int32_t>(isInGame ? 1 : 0));
             } else {
                 PostEvent(msgNet::kInternalSpectatorJoinSucceeded, kEvent40);
             }
