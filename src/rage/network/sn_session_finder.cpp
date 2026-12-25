@@ -162,13 +162,13 @@ void snSessionFinder::slfRoot::ResetChildren() {
 }
 
 /** slfRoot::OnEvent [vtable slot 12] @ 0x823EE2C8 | size: 0x188 */
-void snSessionFinder::slfRoot::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snSessionFinder::slfRoot::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtFindSessionSyslink>(event)) {
+    if (IsEvent<EvtFindSessionSyslink>()) {
         GoTo(m_searching.m_findingSyslink);
-    } else if (Is<EvtFindSessionOnline>(event)) {
+    } else if (IsEvent<EvtFindSessionOnline>()) {
         GoTo(m_searching.m_findingOnline);
-    } else if (Is<EvtFindSessionCancel>(event)) {
+    } else if (IsEvent<EvtFindSessionCancel>()) {
         GoTo(m_final);
     } else {
         isHandled = false;
@@ -196,7 +196,7 @@ void snSessionFinder::slfRoot::slfSearching::OnEnter() {
 
 /** slfFindingSyslink::OnEnter [vtable slot 14] @ 0x823EE4D8 | size: 0xB8 */
 void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::OnEnter() {
-    const EvtFindSessionSyslink& event = rage::GetEvent<EvtFindSessionSyslink>(*this);
+    const EvtFindSessionSyslink& event = GetEvent<EvtFindSessionSyslink>();
     m_pSession->m_interval = event.m_interval;
     m_pSession->m_maxAttempts = event.m_attempts;
     m_pSession->m_attempt = 0;
@@ -218,10 +218,10 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting:
 }
 
 /** slfBroadcasting::OnEvent [vtable slot 12] @ 0x823EE658 | size: 0xE8 */
-void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnEvent(const hsmEvent& event,
+void snSessionFinder::slfRoot::slfSearching::slfFindingSyslink::slfBroadcasting::OnEvent(const hsmEvent&,
                                                                                          bool& isHandled) {
     isHandled = true;
-    if (event.GetType() != hsmEvent::kTimeout) {
+    if (!IsTimeout()) {
         isHandled = false;
     } else if (m_pSession->m_attempt < m_pSession->m_maxAttempts) {
         GoTo(*this);
@@ -274,7 +274,7 @@ void snSessionFinder::slfRoot::slfSearching::slfFindingOnline::OnEnter() {
     rlSessionFinder& finder = m_pSession->m_finder;
     finder.GetNotifier().Add(&m_pSession->m_finderHandler);
     finder.Reset();
-    const EvtFindSessionOnline& event = rage::GetEvent<EvtFindSessionOnline>(*this);
+    const EvtFindSessionOnline& event = GetEvent<EvtFindSessionOnline>();
     if (!finder.Find(*event.m_pGamer, event.m_userCount, event.m_schema, event.m_procedure, event.m_maxResults)) {
         Post(EvtFindSessionCancel());
     }

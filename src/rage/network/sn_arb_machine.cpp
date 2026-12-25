@@ -36,7 +36,7 @@ void snArbMachine::StartWaiting() {
 /** snArbMachine::OnEnter [vtable slot 14] @ 0x823F32B8 | size: 0x1F0 */
 void snArbMachine::OnEnter() {
     m_sessionHandler.Bind<snArbMachine, &snArbMachine::OnNotify>(this);
-    m_sessionHandler.Register(m_pSession->GetOnlineSession().GetNotifier());
+    m_pSession->GetOnlineSession().AddHandler(&m_sessionHandler);
     m_peerCount = 0;
     m_replyCount = 0;
     m_registeredCount = 0;
@@ -57,9 +57,9 @@ void snArbMachine::OnExit() {
 }
 
 /** snArbMachine::OnEvent [vtable slot 12] @ 0x823F3518 | size: 0xE8 */
-void snArbMachine::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snArbMachine::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (event.GetType() == hsmEvent::kTimeout) {
+    if (IsTimeout()) {
         m_pSession->GetOnlineSession().Cancel();
         Post(EvtArbRegisterFailed());
     } else {

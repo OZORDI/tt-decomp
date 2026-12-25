@@ -62,12 +62,15 @@ private:
      * Asks the host for the configuration of the session until it answers.
      * vtable @ 0x82072BD4, destructor @ 0x823E6018, body @ 0x823E5D10
      */
-    class snHsmRequestingConfig final : public snMessageState<snCreateMachine> {
+    class snHsmRequestingConfig final : public hsmState<snSession, snCreateMachine> {
     public:
         const char* GetName() const override { return "RequestingConfig"; }   // [2] @ 0x823DE228
         void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823DE450
         void OnEnter() override;                               // [14] @ 0x823DE238
+        void OnExit() override;                                // [15] @ 0x823DE408
         uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F23E8
+
+        snConnectionManager::MessageHandler m_messageHandler;   // +0x18
     };
 
     /** vtable @ 0x82072C1C */
@@ -101,6 +104,11 @@ private:
         m_sessionHandler.template Bind<T, &T::OnNotify>(&state);
     }
     rlSession& GetOnlineSession() const;
+    // Inlined in the original: what the states do with the event that has led to them.
+    bool HostOnline();
+    bool GuestOnline();
+    bool HostOffline();
+    bool ApplyConfig();
     EvtCreateSucceeded CreateSucceededEvent() const { return EvtCreateSucceeded(m_pGamer, m_nonce); }
     bool IsConnectedToHost() const;                            // inlined in the original
     bool HasGivenUp() const;                                   // inlined in the original

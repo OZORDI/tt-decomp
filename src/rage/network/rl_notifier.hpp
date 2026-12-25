@@ -60,7 +60,7 @@ public:
     rlNotifyHandler& operator=(const rlNotifyHandler&) = delete;
     ~rlNotifyHandler() override { Unregister(); }   // @ 0x823E9078 for rlSession, 0x822F9888, 0x82336F38
 
-    /** The other handlers are called before this one. @ 0x823DD170 for rlSession */
+    /** The other handlers are called before this one. Inlined in the original. */
     void Register(Notifier& notifier) { notifier.Add(this); }
     void Unregister() {
         if (m_pNotifier != nullptr) {

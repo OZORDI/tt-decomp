@@ -35,9 +35,9 @@ void snRoot::ResetChildren() {
 }
 
 /** snRoot::OnEvent [vtable slot 12] @ 0x823E2590 | size: 0xC0 */
-void snRoot::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtDroppedConnection>(event) || Is<EvtClosedConnection>(event)) {
+    if (IsEvent<EvtDroppedConnection>() || IsEvent<EvtClosedConnection>()) {
         OnConnectionLost();
     } else {
         isHandled = false;
@@ -46,7 +46,7 @@ void snRoot::OnEvent(const hsmEvent& event, bool& isHandled) {
 
 /** snRoot::OnConnectionLost @ 0x823E8BB0 | size: 0x150 */
 void snRoot::OnConnectionLost() {
-    const EvtKillConnection& event = GetEvent<EvtKillConnection>(*this);
+    const EvtKillConnection& event = GetEvent<EvtKillConnection>();
     if (m_pSession->IsHost()) {
         m_pSession->KickAll(event.m_address);
     }
@@ -60,9 +60,9 @@ void snRoot::OnConnectionLost() {
 void snRoot::snDormant::OnEnter() { m_pSession->SetFirstGamer(nullptr); }
 
 /** snDormant::OnEvent [vtable slot 12] @ 0x823E2980 | size: 0x198 */
-void snRoot::snDormant::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snDormant::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtHostCreate>(event) || Is<EvtGuestCreate>(event) || Is<EvtOfflineCreate>(event)) {
+    if (IsEvent<EvtHostCreate>() || IsEvent<EvtGuestCreate>() || IsEvent<EvtOfflineCreate>()) {
         GoTo(m_pMachine->m_creating);
     } else {
         isHandled = false;
@@ -70,10 +70,10 @@ void snRoot::snDormant::OnEvent(const hsmEvent& event, bool& isHandled) {
 }
 
 /** snCreating::OnEvent [vtable slot 12] @ 0x823E2B28 | size: 0x210 */
-void snRoot::snCreating::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snCreating::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtCreateSucceeded>(event)) {
-        const auto& created = GetEvent<EvtCreateSucceeded>(*this);
+    if (IsEvent<EvtCreateSucceeded>()) {
+        const auto& created = GetEvent<EvtCreateSucceeded>();
         m_pSession->OnCreated(created.m_pGamer, created.m_nonce);
         snActive& active = m_pMachine->m_active;
         if (m_pSession->GetOnlineSession().IsInProgress()) {
@@ -81,7 +81,7 @@ void snRoot::snCreating::OnEvent(const hsmEvent& event, bool& isHandled) {
         } else {
             GoTo(active.m_idle, [this] { m_pSession->Notify(kSnCreated); });
         }
-    } else if (Is<EvtCreateFailed>(event)) {
+    } else if (IsEvent<EvtCreateFailed>()) {
         GoTo(m_pMachine->m_dormant, [this] { m_pSession->Notify(kSnCreateFailed); });
     } else {
         isHandled = false;
@@ -130,11 +130,11 @@ void snRoot::snDestroying::Finish(snNotifyCode code) {
 }
 
 /** snDestroying::OnEvent [vtable slot 12] @ 0x823E2EC0 | size: 0x170 */
-void snRoot::snDestroying::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snDestroying::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtDestroySucceeded>(event)) {
+    if (IsEvent<EvtDestroySucceeded>()) {
         Finish(kSnDestroyed);
-    } else if (Is<EvtDestroyFailed>(event)) {
+    } else if (IsEvent<EvtDestroyFailed>()) {
         Finish(kSnDestroyFailed);
     } else {
         isHandled = false;
@@ -144,9 +144,9 @@ void snRoot::snDestroying::OnEvent(const hsmEvent& event, bool& isHandled) {
 // ── gamers and host ─────────────────────────────────────────────────────────
 
 /** snJoining::OnEvent [vtable slot 12] @ 0x823E26E0 | size: 0x120 */
-void snRoot::snJoining::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snJoining::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtJoinSucceeded>(event) || Is<EvtJoinFailed>(event)) {
+    if (IsEvent<EvtJoinSucceeded>() || IsEvent<EvtJoinFailed>()) {
         GoTo(m_pMachine->m_active);
     } else {
         isHandled = false;
@@ -154,9 +154,9 @@ void snRoot::snJoining::OnEvent(const hsmEvent& event, bool& isHandled) {
 }
 
 /** snLeaving::OnEvent [vtable slot 12] @ 0x823E2810 | size: 0x120 */
-void snRoot::snLeaving::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snLeaving::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtLeaveSucceeded>(event) || Is<EvtLeaveFailed>(event)) {
+    if (IsEvent<EvtLeaveSucceeded>() || IsEvent<EvtLeaveFailed>()) {
         GoTo(m_pMachine->m_active);
     } else {
         isHandled = false;
@@ -164,11 +164,11 @@ void snRoot::snLeaving::OnEvent(const hsmEvent& event, bool& isHandled) {
 }
 
 /** snMigrating::OnEvent [vtable slot 12] @ 0x823E3728 | size: 0x128 */
-void snRoot::snMigrating::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snMigrating::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtMigrateSucceeded>(event)) {
+    if (IsEvent<EvtMigrateSucceeded>()) {
         GoTo(m_pMachine->m_active, [this] { KickLostPeers(); });
-    } else if (Is<EvtMigrateFailed>(event)) {
+    } else if (IsEvent<EvtMigrateFailed>()) {
         GoTo(m_pMachine->m_active);
     } else {
         isHandled = false;
@@ -209,11 +209,11 @@ void snRoot::snChangingPresence::OnExit() { m_pSession->EndCommand(); }
 void snRoot::snChangingPresence::OnInitialEntry() { GoTo(m_pMachine->m_changingPresence.m_changing); }
 
 /** snChangingPresence::OnEvent [vtable slot 12] @ 0x823E3090 | size: 0x1C8 */
-void snRoot::snChangingPresence::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snChangingPresence::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtChangePresenceSucceeded>(event)) {
+    if (IsEvent<EvtChangePresenceSucceeded>()) {
         GoTo(m_pMachine->m_active, [this] { OnSucceeded(); });
-    } else if (Is<EvtChangePresenceFailed>(event)) {
+    } else if (IsEvent<EvtChangePresenceFailed>()) {
         GoTo(m_pMachine->m_active, [this] { OnFailed(); });
     } else {
         isHandled = false;
@@ -247,7 +247,7 @@ void snRoot::snChangingPresence::OnFailed() {
 /** snChanging::OnEnter [vtable slot 14] @ 0x823E3390 | size: 0xE0 */
 void snRoot::snChangingPresence::snChanging::OnEnter() {
     Listen<snChanging, &snChanging::OnNotify>(this);
-    const EvtChangePresence& event = GetEvent<EvtChangePresence>(*this);
+    const EvtChangePresence& event = GetEvent<EvtChangePresence>();
     const rlSessionInfo* info = m_pSession->IsHost() ? nullptr : &event.m_info;
     m_pSession->Notify(kSnChangingPresence);
     if (!m_pSession->GetOnlineSession().ChangeFlags(event.m_flags, info, event.m_nonce)) {
@@ -269,9 +269,9 @@ void snRoot::snChangingPresence::snChanging::OnNotify(rlSession*, rlSession::Not
 }
 
 /** snChanging::OnEvent [vtable slot 12] @ 0x823E3470 | size: 0xB0 */
-void snRoot::snChangingPresence::snChanging::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snChangingPresence::snChanging::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtHostChangePresenceSucceeded>(event)) {
+    if (IsEvent<EvtHostChangePresenceSucceeded>()) {
         GoTo(m_pMachine->m_changingPresence.m_waitingForReplies, [this] { TellGuests(); });
     } else {
         isHandled = false;
@@ -301,9 +301,9 @@ void snRoot::snChangingPresence::snWaitingForReplies::OnEnter() {
 }
 
 /** snWaitingForReplies::OnEvent [vtable slot 12] @ 0x823E35D0 | size: 0x98 */
-void snRoot::snChangingPresence::snWaitingForReplies::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snChangingPresence::snWaitingForReplies::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (event.GetType() == hsmEvent::kTimeout) {
+    if (IsTimeout()) {
         Post(EvtChangePresenceFailed());
     } else {
         isHandled = false;
@@ -352,17 +352,17 @@ void snRoot::snActive::ResetChildren() {
 }
 
 /** snActive::OnEvent [vtable slot 12] @ 0x823E3860 | size: 0x468 */
-void snRoot::snActive::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snActive::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtJoin>(event) || Is<EvtRemoteJoin>(event) || Is<EvtJoinRequest>(event)) {
+    if (IsEvent<EvtJoin>() || IsEvent<EvtRemoteJoin>() || IsEvent<EvtJoinRequest>()) {
         GoTo(m_pMachine->m_joining);
-    } else if (Is<EvtLeave>(event) || Is<EvtRemoteLeave>(event) || Is<EvtLeaveRequest>(event)) {
+    } else if (IsEvent<EvtLeave>() || IsEvent<EvtRemoteLeave>() || IsEvent<EvtLeaveRequest>()) {
         GoTo(m_pMachine->m_leaving);
-    } else if (Is<EvtMigrateSession>(event)) {
+    } else if (IsEvent<EvtMigrateSession>()) {
         GoTo(m_pMachine->m_migrating);
-    } else if (Is<EvtDestroy>(event)) {
+    } else if (IsEvent<EvtDestroy>()) {
         GoTo(m_pMachine->m_destroying);
-    } else if (Is<EvtChangePresence>(event)) {
+    } else if (IsEvent<EvtChangePresence>()) {
         GoTo(m_pMachine->m_changingPresence);
     } else {
         isHandled = false;
@@ -370,11 +370,11 @@ void snRoot::snActive::OnEvent(const hsmEvent& event, bool& isHandled) {
 }
 
 /** snIdle::OnEvent [vtable slot 12] @ 0x823E3CC8 | size: 0x118 */
-void snRoot::snActive::snIdle::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snActive::snIdle::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtArbGuestRegister>(event)) {
+    if (IsEvent<EvtArbGuestRegister>()) {
         GoTo(m_arbGuestRegistering);
-    } else if (Is<EvtStart>(event)) {
+    } else if (IsEvent<EvtStart>()) {
         GoTo(m_pMachine->m_active.m_starting);
     } else {
         isHandled = false;
@@ -382,12 +382,12 @@ void snRoot::snActive::snIdle::OnEvent(const hsmEvent& event, bool& isHandled) {
 }
 
 /** snArbGuestRegistering::OnEvent [vtable slot 12] @ 0x823E3DF0 | size: 0x160 */
-void snRoot::snActive::snIdle::snArbGuestRegistering::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snActive::snIdle::snArbGuestRegistering::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtArbRegisterSucceeded>(event)) {
+    if (IsEvent<EvtArbRegisterSucceeded>()) {
         m_pSession->Notify(kSnArbitrationRegistered);
         GoTo(m_pMachine->m_active, [this] { m_pSession->SendArbRegisterReply(true); });
-    } else if (Is<EvtArbRegisterFailed>(event)) {
+    } else if (IsEvent<EvtArbRegisterFailed>()) {
         m_pSession->Notify(kSnArbitrationFailed);
         GoTo(m_pMachine->m_active, [this] { m_pSession->SendArbRegisterReply(false); });
     } else {
@@ -396,9 +396,9 @@ void snRoot::snActive::snIdle::snArbGuestRegistering::OnEvent(const hsmEvent& ev
 }
 
 /** snInProgress::OnEvent [vtable slot 12] @ 0x823E3FC0 | size: 0xA8 */
-void snRoot::snActive::snInProgress::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snActive::snInProgress::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtEnd>(event)) {
+    if (IsEvent<EvtEnd>()) {
         GoTo(m_pMachine->m_active.m_ending);
     } else {
         isHandled = false;
@@ -433,18 +433,18 @@ void snRoot::snActive::snStarting::OnInitialEntry() {
 }
 
 /** snStarting::OnEvent [vtable slot 12] @ 0x823E4278 | size: 0x268 */
-void snRoot::snActive::snStarting::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snActive::snStarting::OnEvent(const hsmEvent&, bool& isHandled) {
     snActive& active = m_pMachine->m_active;
     isHandled = true;
-    if (Is<EvtArbRegisterSucceeded>(event)) {
+    if (IsEvent<EvtArbRegisterSucceeded>()) {
         m_pSession->Notify(kSnArbitrationRegistered);
         GoTo(m_startingSession);
-    } else if (Is<EvtArbRegisterFailed>(event)) {
+    } else if (IsEvent<EvtArbRegisterFailed>()) {
         m_pSession->Notify(kSnArbitrationFailed);
         GoTo(active.m_idle, [this] { m_pSession->Notify(kSnStartFailed); });
-    } else if (Is<EvtStartSucceeded>(event)) {
+    } else if (IsEvent<EvtStartSucceeded>()) {
         GoTo(active.m_inProgress, [this] { OnStarted(); });
-    } else if (Is<EvtStartFailed>(event)) {
+    } else if (IsEvent<EvtStartFailed>()) {
         GoTo(active.m_idle, [this] { m_pSession->Notify(kSnStartFailed); });
     } else {
         isHandled = false;
@@ -498,12 +498,12 @@ void snRoot::snActive::snEnding::OnNotify(rlSession*, rlSession::NotifyCode code
 }
 
 /** snEnding::OnEvent [vtable slot 12] @ 0x823E4778 | size: 0x148 */
-void snRoot::snActive::snEnding::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snRoot::snActive::snEnding::OnEvent(const hsmEvent&, bool& isHandled) {
     snActive& active = m_pMachine->m_active;
     isHandled = true;
-    if (Is<EvtEndSucceeded>(event)) {
+    if (IsEvent<EvtEndSucceeded>()) {
         GoTo(active.m_idle, [this] { m_pSession->Notify(kSnEnded); });
-    } else if (Is<EvtEndFailed>(event)) {
+    } else if (IsEvent<EvtEndFailed>()) {
         GoTo(active.m_inProgress, [this] { m_pSession->Notify(kSnEndFailed); });
     } else {
         isHandled = false;

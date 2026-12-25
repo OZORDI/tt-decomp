@@ -30,7 +30,7 @@ void snMigrateMachine::OnEnter() {
 
 /** snMigrateMachine::OnInitialEntry [vtable slot 13] @ 0x823E18F8 | size: 0x110 */
 void snMigrateMachine::OnInitialEntry() {
-    m_newHost = GetEvent<EvtMigrateSession>(*this).m_newHost;
+    m_newHost = GetEvent<EvtMigrateSession>().m_newHost;
     if (m_newHost.IsSameConsole(m_pSession->GetFirstGamer()->GetAddress())) {
         GoTo(m_acquiringHost);
     } else {
@@ -57,18 +57,18 @@ void snMigrateMachine::FinishMigration() {
 }
 
 /** snMigrateMachine::OnEvent [vtable slot 12] @ 0x823E1A08 | size: 0x1F0 */
-void snMigrateMachine::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snMigrateMachine::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtAcquireHostSucceeded>(event)) {
+    if (IsEvent<EvtAcquireHostSucceeded>()) {
         FinishMigration();
         Post(EvtMigrateSucceeded());
-    } else if (Is<EvtAcquireHostFailed>(event)) {
+    } else if (IsEvent<EvtAcquireHostFailed>()) {
         m_pSession->Notify(kSnMigrateFailed);
         Post(EvtMigrateFailed());
-    } else if (Is<EvtMigrateAsGuestSucceeded>(event)) {
+    } else if (IsEvent<EvtMigrateAsGuestSucceeded>()) {
         FinishMigration();
         Post(EvtMigrateSucceeded());
-    } else if (Is<EvtMigrateAsGuestFailed>(event)) {
+    } else if (IsEvent<EvtMigrateAsGuestFailed>()) {
         m_pSession->Notify(kSnMigrateFailed);
         Post(EvtMigrateFailed());
     } else {
@@ -130,11 +130,11 @@ void snMigrateMachine::snAcquiringHost::snMigrating::OnEnter() {
 }
 
 /** snMigrating::OnEvent [vtable slot 12] @ 0x823E1CE8 | size: 0x100 */
-void snMigrateMachine::snAcquiringHost::snMigrating::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snMigrateMachine::snAcquiringHost::snMigrating::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionMigrateSucceeded>(event)) {
+    if (IsEvent<EvtSessionMigrateSucceeded>()) {
         GoTo(m_pMachine->m_acquiringHost.m_notifyingGuests);
-    } else if (Is<EvtSessionMigrateFailed>(event)) {
+    } else if (IsEvent<EvtSessionMigrateFailed>()) {
         Post(EvtAcquireHostFailed());
     } else {
         isHandled = false;
@@ -154,9 +154,9 @@ void snMigrateMachine::snAcquiringHost::snNotifyingGuests::OnEnter() {
 }
 
 /** snNotifyingGuests::OnEvent [vtable slot 12] @ 0x823E1EA0 | size: 0xA0 */
-void snMigrateMachine::snAcquiringHost::snNotifyingGuests::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snMigrateMachine::snAcquiringHost::snNotifyingGuests::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (event.GetType() == hsmEvent::kTimeout) {
+    if (IsTimeout()) {
         GoTo(m_pMachine->m_acquiringHost.m_notifyingGuests);   // tries again
     } else {
         isHandled = false;
@@ -257,12 +257,12 @@ uint32_t snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnMessage
 }
 
 /** snWaitingForMigrateMsg::OnEvent [vtable slot 12] @ 0x823E2078 | size: 0x100 */
-void snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnEvent(const hsmEvent& event,
+void snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnEvent(const hsmEvent&,
                                                                            bool& isHandled) {
     isHandled = true;
-    if (event.GetType() == hsmEvent::kTimeout) {
+    if (IsTimeout()) {
         Post(EvtMigrateAsGuestFailed());
-    } else if (Is<EvtDoGuestMigrate>(event)) {
+    } else if (IsEvent<EvtDoGuestMigrate>()) {
         GoTo(m_pMachine->m_migratingAsGuest.m_migrating);
     } else {
         isHandled = false;
@@ -271,19 +271,19 @@ void snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnEvent(const
 
 /** snMigrating::OnEnter [vtable slot 14] @ 0x823E2188 | size: 0xA0 */
 void snMigrateMachine::snMigratingAsGuest::snMigrating::OnEnter() {
-    const snMigration& migration = GetEvent<EvtDoGuestMigrate>(*this).m_migration;
+    const snMigration& migration = GetEvent<EvtDoGuestMigrate>().m_migration;
     if (!m_pMachine->m_pSession->GetOnlineSession().Migrate(&migration.m_info, migration.m_arbitrationNonce)) {
         Post(EvtMigrateAsGuestFailed());
     }
 }
 
 /** snMigrating::OnEvent [vtable slot 12] @ 0x823E2228 | size: 0x160 */
-void snMigrateMachine::snMigratingAsGuest::snMigrating::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snMigrateMachine::snMigratingAsGuest::snMigrating::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionMigrateSucceeded>(event)) {
+    if (IsEvent<EvtSessionMigrateSucceeded>()) {
         AnswerHost();
         Post(EvtMigrateAsGuestSucceeded());
-    } else if (Is<EvtSessionMigrateFailed>(event)) {
+    } else if (IsEvent<EvtSessionMigrateFailed>()) {
         Post(EvtMigrateAsGuestFailed());
     } else {
         isHandled = false;

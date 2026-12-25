@@ -41,6 +41,7 @@ bool netAddress::IsLocalHost() const {
     return m_ip == kLocalHost;
 }
 
+/** CreateNonce @ 0x82416650 | size: 0x170 */
 uint64_t CreateNonce() {
     constexpr uint32_t kMultiplier = 0x5CDCFAA7;
 

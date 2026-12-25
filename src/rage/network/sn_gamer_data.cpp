@@ -78,11 +78,11 @@ void snJoinInfo::Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDesc
     m_data.Set(data);
 }
 
-/** snJoinInfo::Write @ 0x823E91F0 | size: 0xB0 */
-bool snJoinInfo::Write(netBitBuffer& buffer) const {
-    return AppendGamerId(buffer, m_gamerId) && buffer.AppendU64(m_nonce) &&
-           buffer.AppendBytes(&m_address, sizeof(m_address)) == sizeof(m_address) &&
-           buffer.AppendSigned(m_slotType, kSlotTypeBits);
+/** AppendJoinInfo @ 0x823E91F0 | size: 0xB0 */
+bool AppendJoinInfo(netBitBuffer& buffer, const snJoinInfo& info) {
+    return AppendGamerId(buffer, info.m_gamerId) && buffer.AppendU64(info.m_nonce) &&
+           buffer.AppendBytes(&info.m_address, sizeof(info.m_address)) == sizeof(info.m_address) &&
+           buffer.AppendSigned(info.m_slotType, kSlotTypeBits);
 }
 
 /** snJoinInfo::Read @ 0x823DD258 | size: 0xD0 */

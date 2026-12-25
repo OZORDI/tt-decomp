@@ -35,18 +35,17 @@ void snLeaveMachine::OnEnter() {
 
 /** snLeaveMachine::OnInitialEntry [vtable slot 13] @ 0x823F1BA8 | size: 0x2F8 */
 void snLeaveMachine::OnInitialEntry() {
-    const hsmEvent& event = *GetContext()->GetEvent();
-    if (Is<EvtLeave>(event)) {
+    if (IsEvent<EvtLeave>()) {
         if (m_pSession->IsHost()) {
             GoTo(m_localLeavePending);
         } else {
             GoTo(m_requestingLeave);
         }
-    } else if (Is<EvtRemoteLeave>(event) &&
-               m_pSession->HasMember(static_cast<const EvtRemoteLeave&>(event).m_info.m_gamerId)) {
+    } else if (IsEvent<EvtRemoteLeave>() &&
+               m_pSession->HasMember(GetEvent<EvtRemoteLeave>().m_info.m_gamerId)) {
         GoTo(m_remoteLeavePending);
-    } else if (Is<EvtLeaveRequest>(event) &&
-               m_pSession->HasMember(static_cast<const EvtLeaveRequest&>(event).m_info.m_gamerId)) {
+    } else if (IsEvent<EvtLeaveRequest>() &&
+               m_pSession->HasMember(GetEvent<EvtLeaveRequest>().m_info.m_gamerId)) {
         GoTo(m_acceptingLeaveRequest);
     } else {
         Post(EvtLeaveFailed());
@@ -73,30 +72,30 @@ void snLeaveMachine::NotifyGamerRemoved(snGamer* gamer) const {
 }
 
 /** snLeaveMachine::OnEvent [vtable slot 12] @ 0x823E08C8 | size: 0x478 */
-void snLeaveMachine::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snLeaveMachine::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtLocalLeaveSucceeded>(event)) {
+    if (IsEvent<EvtLocalLeaveSucceeded>()) {
         FinishLocalLeave();
         Post(EvtLeaveSucceeded());
-    } else if (Is<EvtLocalLeaveFailed>(event)) {
+    } else if (IsEvent<EvtLocalLeaveFailed>()) {
         FinishLocalLeave();
         Post(EvtLeaveFailed());
-    } else if (Is<EvtRemoteLeaveSucceeded>(event)) {
+    } else if (IsEvent<EvtRemoteLeaveSucceeded>()) {
         FinishRemoteLeave();
         Post(EvtLeaveSucceeded());
-    } else if (Is<EvtRemoteLeaveFailed>(event)) {
+    } else if (IsEvent<EvtRemoteLeaveFailed>()) {
         FinishRemoteLeave();
         Post(EvtLeaveFailed());
-    } else if (Is<EvtRequestLeaveSucceeded>(event)) {
+    } else if (IsEvent<EvtRequestLeaveSucceeded>()) {
         FinishRequestedLeave();
         Post(EvtLeaveSucceeded());
-    } else if (Is<EvtRequestLeaveFailed>(event)) {
+    } else if (IsEvent<EvtRequestLeaveFailed>()) {
         NotifyLeave(kSnLeaveFailed, m_pGamer);
         Post(EvtLeaveFailed());
-    } else if (Is<EvtAcceptLeaveRequestSucceeded>(event)) {
+    } else if (IsEvent<EvtAcceptLeaveRequestSucceeded>()) {
         AcceptLeave();
         Post(EvtLeaveSucceeded());
-    } else if (Is<EvtAcceptLeaveRequestFailed>(event)) {
+    } else if (IsEvent<EvtAcceptLeaveRequestFailed>()) {
         if (m_pGamer != nullptr) {
             SendReply(false);
         }
@@ -135,7 +134,7 @@ bool snLeaveMachine::PrepareLocalLeave() {
     if (!m_pSession->Exists() || !m_pSession->IsHost()) {
         return false;
     }
-    m_pGamer = GetEvent<EvtLeave>(*this).m_pGamer;
+    m_pGamer = GetEvent<EvtLeave>().m_pGamer;
     return true;
 }
 
@@ -156,11 +155,11 @@ void snLeaveMachine::snHsmLocalLeavePending::OnEnter() {
 }
 
 /** snHsmLocalLeavePending::OnEvent [vtable slot 12] @ 0x823E0E40 | size: 0x158 */
-void snLeaveMachine::snHsmLocalLeavePending::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snLeaveMachine::snHsmLocalLeavePending::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionLeaveSucceeded>(event)) {
+    if (IsEvent<EvtSessionLeaveSucceeded>()) {
         Post(EvtLocalLeaveSucceeded());
-    } else if (Is<EvtSessionLeaveFailed>(event)) {
+    } else if (IsEvent<EvtSessionLeaveFailed>()) {
         Post(EvtLocalLeaveFailed());
     } else {
         isHandled = false;
@@ -187,7 +186,7 @@ bool snLeaveMachine::SendLeaveRequest() {
     if (!m_pSession->Exists() || m_pSession->IsHost()) {
         return false;
     }
-    m_pGamer = GetEvent<EvtLeave>(*this).m_pGamer;
+    m_pGamer = GetEvent<EvtLeave>().m_pGamer;
     snLeaveInfo info;
     info.m_gamerId = m_pGamer->GetId();
     info.m_nonce = m_pSession->GetNonce();
@@ -246,13 +245,13 @@ uint32_t snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnMessage(c
 }
 
 /** snHsmWaitingForReply::OnEvent [vtable slot 12] @ 0x823E1028 | size: 0x158 */
-void snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtLeaveAccepted>(event)) {
+    if (IsEvent<EvtLeaveAccepted>()) {
         GoTo(m_pMachine->m_requestingLeave.m_leavePending);
-    } else if (Is<EvtLeaveDenied>(event)) {
+    } else if (IsEvent<EvtLeaveDenied>()) {
         Post(EvtRequestLeaveFailed());
-    } else if (event.GetType() == hsmEvent::kTimeout) {
+    } else if (IsTimeout()) {
         Post(EvtRequestLeaveFailed());
     } else {
         isHandled = false;
@@ -267,11 +266,11 @@ void snLeaveMachine::snHsmRequestingLeave::snHsmLeavePending::OnEnter() {
 }
 
 /** snHsmLeavePending::OnEvent [vtable slot 12] @ 0x823E11F0 | size: 0x158 */
-void snLeaveMachine::snHsmRequestingLeave::snHsmLeavePending::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snLeaveMachine::snHsmRequestingLeave::snHsmLeavePending::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionLeaveSucceeded>(event)) {
+    if (IsEvent<EvtSessionLeaveSucceeded>()) {
         Post(EvtRequestLeaveSucceeded());
-    } else if (Is<EvtSessionLeaveFailed>(event)) {
+    } else if (IsEvent<EvtSessionLeaveFailed>()) {
         Post(EvtRequestLeaveFailed());
     } else {
         isHandled = false;
@@ -282,7 +281,7 @@ void snLeaveMachine::snHsmRequestingLeave::snHsmLeavePending::OnEvent(const hsmE
 
 /** snLeaveMachine::PrepareRemoteLeave @ 0x823F1660 | size: 0xC8 */
 bool snLeaveMachine::PrepareRemoteLeave() {
-    return m_pSession->Exists() && FindGamer(GetEvent<EvtRemoteLeave>(*this).m_info.m_gamerId);
+    return m_pSession->Exists() && FindGamer(GetEvent<EvtRemoteLeave>().m_info.m_gamerId);
 }
 
 /** snLeaveMachine::FinishRemoteLeave @ 0x823F1728 | size: 0x98 */
@@ -301,11 +300,11 @@ void snLeaveMachine::snHsmRemoteLeavePending::OnEnter() {
 }
 
 /** snHsmRemoteLeavePending::OnEvent [vtable slot 12] @ 0x823E13C8 | size: 0x158 */
-void snLeaveMachine::snHsmRemoteLeavePending::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snLeaveMachine::snHsmRemoteLeavePending::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionLeaveSucceeded>(event)) {
+    if (IsEvent<EvtSessionLeaveSucceeded>()) {
         Post(EvtRemoteLeaveSucceeded());
-    } else if (Is<EvtSessionLeaveFailed>(event)) {
+    } else if (IsEvent<EvtSessionLeaveFailed>()) {
         Post(EvtRemoteLeaveFailed());
     } else {
         isHandled = false;
@@ -317,7 +316,7 @@ void snLeaveMachine::snHsmRemoteLeavePending::OnEvent(const hsmEvent& event, boo
 /** snLeaveMachine::PrepareAccept @ 0x823F19E0 | size: 0xD8 */
 bool snLeaveMachine::PrepareAccept() {
     return m_pSession->Exists() && m_pSession->IsHost() &&
-           FindGamer(GetEvent<EvtLeaveRequest>(*this).m_info.m_gamerId);
+           FindGamer(GetEvent<EvtLeaveRequest>().m_info.m_gamerId);
 }
 
 /** Tells the console of the gamer, if there is a connection. */
@@ -349,11 +348,11 @@ void snLeaveMachine::snHsmAcceptingLeaveRequest::OnEnter() {
 }
 
 /** snHsmAcceptingLeaveRequest::OnEvent [vtable slot 12] @ 0x823E15A0 | size: 0x158 */
-void snLeaveMachine::snHsmAcceptingLeaveRequest::OnEvent(const hsmEvent& event, bool& isHandled) {
+void snLeaveMachine::snHsmAcceptingLeaveRequest::OnEvent(const hsmEvent&, bool& isHandled) {
     isHandled = true;
-    if (Is<EvtSessionLeaveSucceeded>(event)) {
+    if (IsEvent<EvtSessionLeaveSucceeded>()) {
         Post(EvtAcceptLeaveRequestSucceeded());
-    } else if (Is<EvtSessionLeaveFailed>(event)) {
+    } else if (IsEvent<EvtSessionLeaveFailed>()) {
         Post(EvtAcceptLeaveRequestFailed());
     } else {
         isHandled = false;

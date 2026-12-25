@@ -109,14 +109,19 @@ public:
     virtual hsmActiveLink* GetActiveLink() { return nullptr; }       // [8] @ 0x8210CAF8
     virtual void Update(int /*time*/) {}                             // [9]
     // Overloads stand in the reverse order of their slots: the original compiler laid them out that way.
-    virtual const hsmContext* GetContext() const { return m_pContext; }   // [11] @ 0x823ED410
-    virtual hsmContext* GetContext() { return m_pContext; }          // [10] @ 0x823ED410
+    virtual hsmContext* GetContext() { return m_pContext; }          // [11] @ 0x823ED410
+    virtual const hsmContext* GetContext() const { return m_pContext; }   // [10] @ 0x823ED410
     virtual void OnEvent(const hsmEvent& event, bool& isHandled);    // [12] @ 0x823ED3A0
     /** Called for the last state of a transition, after OnEnter; may start another transition. */
     virtual void OnInitialEntry() {}                                 // [13]
     virtual void OnEnter() {}                                        // [14]
     virtual void OnExit() {}                                         // [15]
 
+    // The event that is being handled. Inlined in the original: the states ask their context for it, also
+    // in OnEvent, which has it as an argument.
+    template <class Event> bool IsEvent() const;
+    bool IsTimeout() const;
+    template <class Event> const Event& GetEvent() const;
     /** Sends hsmEventTimeout after a time, unless there is a transition before. @ 0x823ED4F8 */
     void SetTimeout(int milliseconds);
     /** No longer calls Update of this state. @ 0x823ED3B0 */
@@ -188,6 +193,18 @@ protected:
     uint8_t m_isTimeoutSet : 1 = 0;                    // +0x68  bit 7
 };
 
+template <class Event> bool hsmStateBase::IsEvent() const {
+    return GetContext()->GetEvent()->GetType() == Event::s_type.m_id;
+}
+
+inline bool hsmStateBase::IsTimeout() const {
+    return GetContext()->GetEvent()->GetType() == hsmEvent::kTimeout;
+}
+
+template <class Event> const Event& hsmStateBase::GetEvent() const {
+    return *dynamic_cast<const Event*>(GetContext()->GetEvent());
+}
+
 template <class Event> void hsmStateBase::Post(const Event& event) {
     GetContext()->Post(event);
 }
@@ -240,6 +257,7 @@ protected:
     /** Does nothing if AddChild() was not called. Inlined in the original. */
     static void ResetChild(hsmStateBase& child) {
         if (child.m_pParent != nullptr) {
+            child.m_pParent = nullptr;
             child.Reset();
         }
     }

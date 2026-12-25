@@ -136,7 +136,7 @@ snNetMsgConfigReply::snNetMsgConfigReply(const snConfigReply& reply) : snMessage
 
 /** snNetMsgAddGamer::snNetMsgAddGamer @ 0x823EAD68 | size: 0xB4 */
 snNetMsgAddGamer::snNetMsgAddGamer(const snJoinInfo& info) : snMessage(g_snNetMsgAddGamerType) {
-    if (info.Write(*this)) {
+    if (AppendJoinInfo(*this, info)) {
         AppendGamerData(*this, info.m_data);
     }
 }
@@ -144,7 +144,7 @@ snNetMsgAddGamer::snNetMsgAddGamer(const snJoinInfo& info) : snMessage(g_snNetMs
 /** snNetMsgJoinRequest::snNetMsgJoinRequest @ 0x823F1398 | size: 0xCC */
 snNetMsgJoinRequest::snNetMsgJoinRequest(const snJoinRequest& request)
     : snMessage(g_snNetMsgJoinRequestType) {
-    if (request.m_info.Write(*this) && AppendGamerData(*this, request.m_info.m_data)) {
+    if (AppendJoinInfo(*this, request.m_info) && AppendGamerData(*this, request.m_info.m_data)) {
         AppendBool(request.m_includesPrivate);
     }
 }
