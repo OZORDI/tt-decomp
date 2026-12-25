@@ -2,11 +2,11 @@
  * host_files.c - where the files of the game are, for a program that is started from a folder
  * Rockstar Presents Table Tennis
  *
- * Not part of the original game. Also used on macOS until src/platform/apple has its own.
+ * Not part of the original game.
  */
 #include "platform/platform.h"
 
-#if TT_PLATFORM_DESKTOP || TT_PLATFORM_MACOS
+#if TT_PLATFORM_DESKTOP
 
 #include "platform/host_files.h"
 

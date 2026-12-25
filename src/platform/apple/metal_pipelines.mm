@@ -6,6 +6,7 @@
  * of the game, and the build one of host_shaders.metal. A pipeline state combines two shaders with the vertex format, the
  * formats of the targets and the blending; it is made at its first use.
  */
+#include "platform/apple/app_files.hpp"
 #include "platform/host_files.h"
 #include "platform/platform.h"
 
@@ -76,9 +77,7 @@ std::string GetLibraryPath() {
 #else
     const char* const pPlatform = "macos";
 #endif
-    const char* const pChosen = std::getenv("TT_CONVERTED_PATH");    // see host_assets.cpp
-    const std::string folder = pChosen != nullptr && pChosen[0] != '\0' ? pChosen : "converted/assets";
-    return folder + "/../shaders/shaders-" + pPlatform + ".metallib";
+    return std::string(appFiles_GetConvertedFolder()) + "/../shaders/shaders-" + pPlatform + ".metallib";
 }
 
 void Load() {

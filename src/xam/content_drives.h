@@ -8,6 +8,9 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+/** Creates a folder of the host and those above it. */
+bool Content_MakeFolders(const char* path);
+
 /**
  * If `path` starts with a drive that XContentCreate has mounted, gives the folder on the host and the length of the
  * drive's name with its colon.

@@ -44,8 +44,7 @@ enum { kPathSize = 1024, kNameSize = 42, kRootSize = 16, kMountCount = 8, kLocal
 
 /* ── Folders ─────────────────────────────────────────────────────────────── */
 
-/** Creates a folder and those above it. */
-static bool MakeFolders(const char* path)
+bool Content_MakeFolders(const char* path)
 {
     char folder[kPathSize];
     if ((size_t)snprintf(folder, sizeof(folder), "%s", path) >= sizeof(folder)) {
@@ -139,7 +138,7 @@ uint32_t XShowDeviceSelectorUI(uint32_t user, uint32_t contentType, uint32_t fla
 
     struct statvfs status;
     uint32_t error = ERROR_SUCCESS;
-    if (!MakeFolders(hostFiles_GetSavedDataFolder()) || statvfs(hostFiles_GetSavedDataFolder(), &status) != 0) {
+    if (!Content_MakeFolders(hostFiles_GetSavedDataFolder()) || statvfs(hostFiles_GetSavedDataFolder(), &status) != 0) {
         fprintf(stderr, "[host] nothing can be saved in the folder \"%s\": %s\n", hostFiles_GetSavedDataFolder(),
                 strerror(errno));
         error = ERROR_DEVICE_NOT_CONNECTED;
@@ -376,7 +375,7 @@ static uint32_t OpenPackage(uint32_t user, const char* root, const XCONTENT_DATA
         return ERROR_INVALID_PARAMETER;
     }
     if (!exists) {
-        if (!MakeFolders(folder)) {
+        if (!Content_MakeFolders(folder)) {
             fprintf(stderr, "[host] the folder \"%s\" cannot be made: %s\n", folder, strerror(errno));
             return kErrorAccessDenied;
         }

@@ -10,6 +10,7 @@
 
 #include "xam/input.h"
 
+#include "content_drives.h"
 #include "kernel_object.h"
 #include "overlapped.h"
 #include "platform/host_files.h"
@@ -92,8 +93,7 @@ static bool StoreProfile(const Profile* profile)
     char newPath[kPathSize];
     snprintf(path, sizeof(path), "%s/%s.txt", folder, profile->m_fileName);
     snprintf(newPath, sizeof(newPath), "%s/%s.new", folder, profile->m_fileName);
-    mkdir(hostFiles_GetCacheFolder(), 0777);
-    mkdir(folder, 0777);
+    Content_MakeFolders(folder);
     FILE* const file = fopen(newPath, "w");
     if (file == NULL) {
         fprintf(stderr, "[host] the settings of a player cannot be written to the folder \"%s\"\n", folder);
