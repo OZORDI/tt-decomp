@@ -25,7 +25,7 @@ public:
     void Update() override;                                    // [2] @ 0x823A53B0
     void Reset() override;                                     // [3] @ 0x823A4490
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x823A4258
-    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x823A5598
+    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x823A5598
     void RequestGameModeData() override;                       // [9] @ 0x823A58C0
     bool IsFinished() const override { return m_isFinished; }  // [10] @ 0x823A5970
     bool CanContinue() const override;                         // [11] @ 0x823A5978
@@ -43,7 +43,7 @@ public:
 
 private:
     /** Gets the answer to RequestGameModeData. @ 0x823A8420, body @ 0x823A5908 */
-    static void OnMatchData(void* coordinator, bool isReceived, int connection, rage::netBitBuffer* buffer);
+    static void OnMatchData(void* coordinator, bool isReceived, int connection, rage::datBitBuffer* buffer);
 
     void UpdateSpectateRequest(uint32_t now);                  // @ 0x823A5AC0
     /** Takes over a score. Its first player is the host if `isHost` is set. @ 0x823A5DC0 */

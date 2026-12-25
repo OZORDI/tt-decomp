@@ -45,7 +45,7 @@ struct pongShadowCaster {
     pongShadowCaster();                      // @ 0x82144180
 
     bool             m_bEnabled;             // +0x00
-    rage::cmMatrix34 m_camera;               // +0x10  position of the light; it looks along -z
+    rage::Matrix34 m_camera;               // +0x10  position of the light; it looks along -z
     cameraMatrix44   m_composite;            // +0x50  view * projection
     rage::cmVec4     m_color;                // +0x90  w = intensity
     rage::cmVec4     m_reservedAfterColor;   // +0xA0  only cleared, purpose unknown
@@ -181,7 +181,7 @@ private:
      *  not cut. @ 0x82148608 */
     bool ClipBounds(pongShadowBounds& bounds, const rage::cmVec4* pDirection);
     /** The same for any camera. @ 0x821481D8 */
-    bool ClipBounds(pongShadowBounds& bounds, const rage::cmMatrix34& camera, float nearClip, float farClip,
+    bool ClipBounds(pongShadowBounds& bounds, const rage::Matrix34& camera, float nearClip, float farClip,
                     float fieldOfView, float aspectRatio, const rage::cmVec4* pDirection);
     /** The six planes of a view. @ 0x821480C0 */
     void GetViewPlanes(float nearClip, float farClip, float fieldOfView, float aspectRatio, rage::cmVec4* pPlanes,

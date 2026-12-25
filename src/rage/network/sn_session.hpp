@@ -36,19 +36,19 @@ struct snPeer {
     bool HasGamer(const snGamer* gamer) const;       // inlined in the original
     bool AddGamer(snGamer* gamer);                   // inlined in the original
     bool RemoveGamer(const snGamer* gamer);          // @ 0x823E84E8
-    const rlPeerAddress& GetAddress() const { return m_addressLink.m_key; }
+    const rlPeerDescriptor& GetAddress() const { return m_addressLink.m_key; }
 
     snGamer* m_gamers[kMaxGamers];                   // +0x00
     int32_t m_gamerCount = 0;                        // +0x10
-    MapLink<snPeer, rlPeerAddress> m_addressLink;    // +0x14  the key at +0x20
+    MapLink<snPeer, rlPeerDescriptor> m_addressLink;    // +0x14  the key at +0x20
 };
 
 /** rage::snSession, vtable @ 0x82072854, size 0x25D0 */
 class snSession final : public hsmContext {
 public:
     using Notifier = rlNotifier<snSession, snNotifyCode, snNotifyBase>;
-    using MemberMap = IntrusiveMap<snMember, netGamerId, &snMember::m_idLink>;
-    using PeerMap = IntrusiveMap<snPeer, rlPeerAddress, &snPeer::m_addressLink, rlPeerAddressLess>;
+    using MemberMap = atInBinTree<snMember, netGamerId, &snMember::m_idLink>;
+    using PeerMap = atInBinTree<snPeer, rlPeerDescriptor, &snPeer::m_addressLink, rlPeerDescriptorLess>;
 
     snSession();                                     // @ 0x823E4BC0
     ~snSession() override;                           // [0] @ 0x823EC2D8, body @ 0x823E6750
@@ -67,15 +67,15 @@ public:
     /** Flags of the host's session, rlSession::kChangeableFlags. Inlined in the original. */
     bool ChangePresence(uint32_t flags);
     /** `data` can be null. @ 0x823E6E18 */
-    bool Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data);
+    bool Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const datBitBuffer* data);
     bool Leave(snGamer* gamer);                                       // @ 0x823E6F48
     /** The host makes a gamer of another console leave. @ 0x823E6FF8 */
     void Kick(const snGamer* gamer);
 
     /** The same for all gamers of a console. Inlined in the original. */
-    void KickAll(const rlPeerAddress& address);
+    void KickAll(const rlPeerDescriptor& address);
     /** Moves the session to a new host after the present one has gone. Inlined in the original. */
-    bool Migrate(const rlPeerAddress& newHost);
+    bool Migrate(const rlPeerDescriptor& newHost);
 
     // ── state ──
     bool Exists() const { return m_session.Exists(); }
@@ -86,13 +86,13 @@ public:
     snConnectionManager& GetConnections() const { return *m_pConnections; }
     uint64_t GetNonce() const { return m_nonce; }
     snGamer* GetFirstGamer() const { return m_pFirstGamer; }
-    const rlPeerAddress& GetHostAddress() const {
+    const rlPeerDescriptor& GetHostAddress() const {
         return IsHost() ? m_pFirstGamer->GetAddress() : m_hostAddress;
     }
     /** Number of members on a console. @ 0x823E70D0 */
-    int GetGamerCount(const rlPeerAddress& address) const;
+    int GetGamerCount(const rlPeerDescriptor& address) const;
     /** Gets the members on another console; returns their number. @ 0x823E7178 */
-    int GetGamers(const rlPeerAddress& address, snGamer** gamers, int maxCount) const;
+    int GetGamers(const rlPeerDescriptor& address, snGamer** gamers, int maxCount) const;
     const MemberMap& GetMembers() const { return m_members; }
     const PeerMap& GetPeers() const { return m_peers; }
     snGamer* FindMember(const netGamerId& id) const {
@@ -123,32 +123,32 @@ public:
     void SendRemoveGamer(const snGamer& gamer);      // @ 0x823E7458
     void SendArbRegisterReply(bool hasSucceeded);    // @ 0x823E75E8
     /** Adds a gamer of another console. Null on failure. @ 0x823E7F48 */
-    snGamer* AddRemoteGamer(const netGamerId& id, const char* name, const rlPeerAddress& address,
-                            const netBitBuffer* data);
+    snGamer* AddRemoteGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
+                            const datBitBuffer* data);
     bool AddLocalGamer(snGamer* gamer);              // inlined in the original
     bool InsertMember(snGamer* gamer);               // @ 0x823E8108
     /** Closes the connection with a console after its last member. @ 0x823E81C0 */
     bool RemoveMember(const netGamerId& id);
     void RemoveAllMembers();                         // inlined in the original
-    snPeer* AddPeer(const rlPeerAddress& address);   // @ 0x823E82E8
-    bool RemovePeer(const rlPeerAddress& address);   // @ 0x823E8410
+    snPeer* AddPeer(const rlPeerDescriptor& address);   // @ 0x823E82E8
+    bool RemovePeer(const rlPeerDescriptor& address);   // @ 0x823E8410
 
 private:
     /** Messages of the other consoles. @ 0x823E76E0, called by 0x823EB130 */
-    uint32_t HandleMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);
+    uint32_t HandleMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);
     // These are inlined in the original.
-    uint32_t HandleGuestMessage(uint32_t id, const rlPeerAddress& from, netBitBuffer& message);
-    uint32_t HandleConfigRequest(const rlPeerAddress& from, netBitBuffer& message);
-    uint32_t HandleHostMessage(uint32_t id, netBitBuffer& message);
-    bool HasNonce(netBitBuffer& message) const;
-    void BroadcastAbout(const snGamer& gamer, netBitBuffer& message);
+    uint32_t HandleGuestMessage(uint32_t id, const rlPeerDescriptor& from, datBitBuffer& message);
+    uint32_t HandleConfigRequest(const rlPeerDescriptor& from, datBitBuffer& message);
+    uint32_t HandleHostMessage(uint32_t id, datBitBuffer& message);
+    bool HasNonce(datBitBuffer& message) const;
+    void BroadcastAbout(const snGamer& gamer, datBitBuffer& message);
 
     Notifier m_notifier;                             // +0x006C
     snConnectionManager::MessageHandler m_messageHandler;   // +0x0088
     snSessionManager* m_pManager = nullptr;          // +0x00A0
     snConnectionManager* m_pConnections = nullptr;   // +0x00A4
     uint64_t m_nonce = 0;                            // +0x00A8  same on all consoles
-    rlPeerAddress m_hostAddress;                     // +0x00B0  only set for guests
+    rlPeerDescriptor m_hostAddress;                     // +0x00B0  only set for guests
     hsmEventQueue m_commands;                        // +0x00D4
     rlSession m_session;                             // +0x00E8
     atPoolBase* m_pMemberPool = nullptr;             // +0x0EA8

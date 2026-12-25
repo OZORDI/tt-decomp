@@ -246,7 +246,7 @@ void pongCharViewContext::OnUpdate() {
     GetPlayerManager()->UpdatePlayers(reinterpret_cast<const bool*>(m_isSlotVisible), SLOT_COUNT);
 
     // The camera looks at the origin. The original points it to a matrix on the stack.
-    static const rage::cmMatrix34 kTarget = {
+    static const rage::Matrix34 kTarget = {
         {{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {}}};
     GetCamera()->m_pTarget = &kTarget;
     GetCameraManager()->Update();

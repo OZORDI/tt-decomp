@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-#include "rage/data/rage_dat.hpp"
+#include "game/network/net_io_bit_buffer.hpp"
 
 namespace rage {
 

@@ -9,7 +9,7 @@
 #include <cstdint>
 
 namespace rage {
-struct cmMatrix34;
+struct Matrix34;
 }
 
 /** rage::atSingleton<gdGameData>, object at *0x825EAB28  [vtable @ 0x8203CDF4] */
@@ -137,7 +137,7 @@ public:
     int32_t m_controlModes[kMaxPlayers];        // +0x38
     bool m_bFarSide[2];             // +0x40  for each player: he stands on the side of positive z; given to his gdInputDataMgr
     bool m_bFarSideAtStart[2];      // +0x42  copied to m_bFarSide before a match
-    const rage::cmMatrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
+    const rage::Matrix34* m_pPlayerMatrices[kMaxPlayers];     // +0x44  where the players stand
     PlayerSetup m_players[kMaxPlayers];         // +0x4C
     PlayerSetup m_wishes[kMaxPlayers];          // +0x64  before the locks and the other player were looked at
     bool m_bCharactersForced;       // +0x7C  they come from the command line, and there is no front end

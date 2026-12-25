@@ -31,7 +31,7 @@ struct netCallback;
 struct pongBlender;
 
 namespace rage {
-struct cmMatrix34;
+struct Matrix34;
 class crIKBodyHumanoid;
 struct crIKSolverSet;
 struct phVerletCloth;
@@ -137,7 +137,7 @@ struct pongCreature : rage::datBase, phUpdateObject {
     uint16_t              m_clothObjectCount;  // +0x164
     uint16_t              m_clothObjectCapacity;  // +0x166  capacity of m_pClothObjects
 
-    void DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const;
+    void DrawBody(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket) const;
     /** Index in m_skinMatrices. */
     static constexpr int kLastDrawnMatrices = 2;
 

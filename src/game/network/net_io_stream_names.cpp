@@ -6,14 +6,14 @@
  * reach it as `void* client` through the names below. Several names describe
  * the wrong operation (ReadBitsFromStream writes, for one); the comment on
  * each group gives the function it stands for. New code should call
- * netBitBuffer directly.
+ * datBitBuffer directly.
  */
 #include "game/network/net_io_bit_buffer.hpp"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
-static netBitBuffer& Buffer(void* client) {
-    return *static_cast<netBitBuffer*>(client);
+static datBitBuffer& Buffer(void* client) {
+    return *static_cast<datBitBuffer*>(client);
 }
 
 // ── Clear @ 0x82260268, EnsureHeader @ 0x82238AE0 ──────────────────────────

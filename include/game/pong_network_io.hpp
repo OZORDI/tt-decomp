@@ -4,7 +4,7 @@
  *
  * These names were given before the functions were understood; each comment
  * says what the function does. The network buffer functions are thin forwards
- * to rage::netBitBuffer (game/network/net_io_bit_buffer.hpp), which new code
+ * to rage::datBitBuffer (game/network/net_io_bit_buffer.hpp), which new code
  * should use directly. `client` is such a buffer.
  */
 #pragma once

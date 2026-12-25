@@ -260,7 +260,7 @@ void sgPhysicalObject::Draw() {
     uint8_t byteResult = 0;
     float floatResult  = 0.0f;
     const cameraViewport* const viewport = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pView->m_pCamera->m_pViewport;
-    const auto& matrix = *phGuestPtr<const rage::cmMatrix34>(GetDrawMatrix(object));
+    const auto& matrix = *phGuestPtr<const rage::Matrix34>(GetDrawMatrix(object));
     if (phGuestPtr<rmcDrawable>(object->m_pDrawable)->IsVisible(matrix, *viewport, byteResult, &floatResult) != 0) {
         m_sortKey = floatResult;
         m_lod     = byteResult;

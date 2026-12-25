@@ -120,7 +120,7 @@ void PongNetGameModeManager::Stop() {
 }
 
 /** PongNetGameModeManager::OnMessage @ 0x8239E260 | size: 0x28 */
-int PongNetGameModeManager::OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) {
+int PongNetGameModeManager::OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) {
     return m_pCoordinator != nullptr ? m_pCoordinator->OnMessage(from, connection, buffer) : kNotHandled;
 }
 

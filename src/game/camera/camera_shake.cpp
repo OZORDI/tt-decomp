@@ -10,7 +10,7 @@
 
 #include "rage/animation/anim_math.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 float        pongCameraMgr_GetTuningFloat(const char* pName);   // @ 0x821734D0
@@ -58,8 +58,8 @@ void cameraShakeLayer::LoadTuning() {
 }
 
 /** cameraShakeLayer::Update @ 0x8216D4B8 | size: 0x500 */
-cmMatrix34 cameraShakeLayer::Update(float weight, float timeStep) {
-    cmMatrix34 result;
+Matrix34 cameraShakeLayer::Update(float weight, float timeStep) {
+    Matrix34 result;
     result.Identity();
     if (!m_isEnabled) {
         return result;
@@ -75,7 +75,7 @@ cmMatrix34 cameraShakeLayer::Update(float weight, float timeStep) {
 
     m_rotationPhase = m_rotationPhase + m_rotationFrequency * timeStep;
     cmVec4 angles = GetOffset(m_rotationPhase, m_rotationAmplitude, m_rotationRandom) * strength;
-    cmMatrix34 rotation;
+    Matrix34 rotation;
     rotation.Identity();
     Matrix_FromEulersXYZ(&rotation, &angles);
 
@@ -87,8 +87,8 @@ cmMatrix34 cameraShakeLayer::Update(float weight, float timeStep) {
 }
 
 /** cameraShake::Update @ 0x8216D1E8 | size: 0x2D0 */
-void cameraShake::Update(cmMatrix34* pMatrix, float timeStep) {
-    cmMatrix34 displacement;
+void cameraShake::Update(Matrix34* pMatrix, float timeStep) {
+    Matrix34 displacement;
     if (m_blendTime < m_blendDuration) {
         if (!m_isSmooth || m_blendDuration == 0.0f) {
             m_blendTime = m_blendDuration;
@@ -103,7 +103,7 @@ void cameraShake::Update(cmMatrix34* pMatrix, float timeStep) {
             const float rate = 1.0f / m_blendDuration;
             const float weight = rate * m_blendTime;
             displacement = m_current.Update((m_blendDuration - m_blendTime) * rate, timeStep);
-            const cmMatrix34 next = m_next.Update(weight, timeStep);
+            const Matrix34 next = m_next.Update(weight, timeStep);
             for (int i = 0; i < 3; i++) {
                 displacement.m_aRows[i] = rage::cmNormalize(displacement.m_aRows[i] + next.m_aRows[i]);
             }

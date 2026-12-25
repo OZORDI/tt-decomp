@@ -67,7 +67,7 @@ private:
         const char* GetName() const override { return "RequestingConfig"; }   // [2] @ 0x823DE228
         void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823DE450
         void OnEnter() override;                               // [14] @ 0x823DE238
-        uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823F23E8
+        uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F23E8
     };
 
     /** vtable @ 0x82072C1C */
@@ -106,7 +106,7 @@ private:
     bool HasGivenUp() const;                                   // inlined in the original
     bool SendConfigRequest();                                  // @ 0x823F2178
 
-    rlPeerAddress m_hostAddress;                               // +0x030
+    rlPeerDescriptor m_hostAddress;                               // +0x030
     snHsmCreatingHost m_creatingHost;                          // +0x054
     snHsmCreatingGuest m_creatingGuest;                        // +0x06C
     snHsmCreatingOffline m_creatingOffline;                    // +0x084

@@ -30,7 +30,7 @@ sysParam g_optionAlwaysWriteStats("alwayswritestats");  // @ 0x825D0FC8
 extern gameLoop* g_pShell;                    // @ 0x825EAB30
 
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -396,7 +396,7 @@ void PongNetRoundRobinCoordinator::WatchPeer(int spectatorIndex) {
 }
 
 /** PongNetRoundRobinCoordinator::OnMessage @ 0x823A2370 | size: 0x408 */
-int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int PongNetRoundRobinCoordinator::OnMessage(const rage::rlPeerDescriptor* from, int connection, datBitBuffer& buffer) {
     constexpr int kHeaderBits = 0x30;
     const int32_t type = buffer.GetMessageType();
     if (PongNetGameModeCoordinator::OnMessage(from, connection, buffer) == kHandled) {
@@ -455,7 +455,7 @@ void PongNetRoundRobinCoordinator::RequestGameModeData() {
 
 /** PongNetRoundRobinCoordinator::OnTournamentData @ 0x823A27C0 | size: 0x70 */
 void PongNetRoundRobinCoordinator::OnTournamentData(void* coordinator, bool isReceived, int /*connection*/,
-                                                    netBitBuffer* buffer) {
+                                                    datBitBuffer* buffer) {
     if (isReceived) {
         const PooledMessage<RoundRobinDataMessage> message;
         message->Read(*buffer);

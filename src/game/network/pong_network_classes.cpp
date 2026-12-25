@@ -18,7 +18,7 @@
 #include "game/match/pong_context.hpp"
 #include "rage/time_manager.hpp"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 
 namespace {
@@ -54,8 +54,8 @@ netClockTime GetRequestTime() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** NetworkClient::DispatchMessage @ 0x823A9B10 | size: 0x10 */
-uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerAddress* from, int connection,
-                                        netBitBuffer* buffer) {
+uint32_t NetworkClient::DispatchMessage(void* client, const rage::rlPeerDescriptor* from, int connection,
+                                        datBitBuffer* buffer) {
     return static_cast<NetworkClient*>(client)->OnMessage(from, connection, *buffer);
 }
 
@@ -152,7 +152,7 @@ bool LogicNetworkClient::OnEventBase(const pongGameEvent& event) {
 }
 
 /** LogicNetworkClient::OnMessageBase @ 0x8239ABD8 | size: 0x168 */
-int LogicNetworkClient::OnMessageBase(const rage::rlPeerAddress* /*from*/, int connection, netBitBuffer& buffer) {
+int LogicNetworkClient::OnMessageBase(const rage::rlPeerDescriptor* /*from*/, int connection, datBitBuffer& buffer) {
     const int32_t type = buffer.GetMessageType();
     if (type == MatchTimeSyncRequestMessage::s_type.m_id) {
         OnMatchTimeSyncRequest(buffer, connection);
@@ -213,7 +213,7 @@ static void SendMatchTime(NetworkClient& client, int connection, const netClockT
 }
 
 /** LogicNetworkClient::OnMatchTimeSyncRequest @ 0x8239B0D0 | size: 0x120 */
-void LogicNetworkClient::OnMatchTimeSyncRequest(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnMatchTimeSyncRequest(datBitBuffer& buffer, int connection) {
     if (connection == kNoConnection) {
         return;
     }
@@ -224,7 +224,7 @@ void LogicNetworkClient::OnMatchTimeSyncRequest(netBitBuffer& buffer, int connec
 }
 
 /** LogicNetworkClient::OnMatchTimeSyncRequestEx @ 0x8239B1F0 | size: 0x168 */
-void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnMatchTimeSyncRequestEx(datBitBuffer& buffer, int connection) {
     if (connection == kNoConnection) {
         return;
     }
@@ -238,7 +238,7 @@ void LogicNetworkClient::OnMatchTimeSyncRequestEx(netBitBuffer& buffer, int conn
 }
 
 /** LogicNetworkClient::OnMatchTimeSync @ 0x8239B4F8 | size: 0x1F4 */
-void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnMatchTimeSync(datBitBuffer& buffer, int connection) {
     if (m_state != kClient || connection == kNoConnection) {
         return;
     }
@@ -271,7 +271,7 @@ void LogicNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
 }
 
 /** LogicNetworkClient::OnForceMatchTimeSync @ 0x8239B420 | size: 0xD8 */
-void LogicNetworkClient::OnForceMatchTimeSync(netBitBuffer& buffer, int connection) {
+void LogicNetworkClient::OnForceMatchTimeSync(datBitBuffer& buffer, int connection) {
     if (m_state != kClient || connection == kNoConnection) {
         return;
     }

@@ -21,7 +21,7 @@ public:
     static constexpr int kMaxOwners = 4;
 
     int GetId() const { return m_idLink.m_key; }
-    const rlPeerAddress& GetAddress() const { return m_addressLink.m_key; }
+    const rlPeerDescriptor& GetAddress() const { return m_addressLink.m_key; }
 
     // The functions for the sessions are inlined in the original.
     bool HasOwner(const snSession* session) const;
@@ -31,7 +31,7 @@ public:
     uint32_t   m_serial = 0;                              // +0x00
     snSession* m_owners[kMaxOwners] = {};                 // +0x04
     int32_t    m_ownerCount = 0;                          // +0x14
-    MapLink<snConnection, rlPeerAddress> m_addressLink;   // +0x18  the key at +0x24
+    MapLink<snConnection, rlPeerDescriptor> m_addressLink;   // +0x18  the key at +0x24
     MapLink<snConnection, int32_t> m_idLink;              // +0x48  the key at +0x54, -1 for none
 };
 
@@ -41,7 +41,7 @@ public:
     enum OpenMode : int { kRequest = 0, kAccept = 2 };
 
     /** Gets the messages of all connections. vtable @ 0x8205C750 */
-    class MessageHandler final : public netMessageFunctor<rlPeerAddress> {
+    class MessageHandler final : public netMessageFunctor<rlPeerDescriptor> {
     public:
         MessageHandler() = default;                  // @ 0x822EDA08
         ~MessageHandler() override { Unregister(); }   // [0] @ 0x822EDA60
@@ -70,48 +70,48 @@ public:
     }
 
     /** Connects a session with another console. Null on failure. @ 0x823DB2D8 */
-    snConnection* Open(OpenMode mode, const rlPeerAddress& address, snSession* session, netBitBuffer* message);
+    snConnection* Open(OpenMode mode, const rlPeerDescriptor& address, snSession* session, datBitBuffer* message);
     /** The session no longer needs its connection. @ 0x823DA9B8 */
-    void Close(const rlPeerAddress& address, snSession* session);
-    bool IsConnected(const rlPeerAddress& address, const snSession* session) const;   // @ 0x823DAAF0
-    snConnection* Find(const rlPeerAddress& address) const { return m_byAddress.Find(address); }
+    void Close(const rlPeerDescriptor& address, snSession* session);
+    bool IsConnected(const rlPeerDescriptor& address, const snSession* session) const;   // @ 0x823DAAF0
+    snConnection* Find(const rlPeerDescriptor& address) const { return m_byAddress.Find(address); }
 
     /** Finds out how to reach a console in the network of a session. @ 0x823DAA40 */
-    bool Resolve(const rlPeerAddress& address, const snSession& session, netAddress& result) const;
+    bool Resolve(const rlPeerDescriptor& address, const snSession& session, netAddress& result) const;
     /**
      * Uses the network of the session that a connection belongs to first. Needed when that session
      * has changed. `queues` are netChannel::Queues. @ 0x823DAC10
      */
-    void UpdateAddress(const rlPeerAddress& address, uint32_t queues);
+    void UpdateAddress(const rlPeerDescriptor& address, uint32_t queues);
     void UpdateAddresses(uint32_t queues);           // @ 0x823DAB78
 
     /** Sends to all consoles but some. The flags are SendFlags. @ 0x823DAD10 */
-    void Broadcast(netBitBuffer& message, const rlPeerAddress* exceptions, int exceptionCount, uint32_t flags);
+    void Broadcast(datBitBuffer& message, const rlPeerDescriptor* exceptions, int exceptionCount, uint32_t flags);
     /** Sends a reliable message. @ 0x823DAE48 */
-    bool SendTo(const rlPeerAddress& address, netBitBuffer& message);
+    bool SendTo(const rlPeerDescriptor& address, datBitBuffer& message);
     /** False if the connection does not exist or is closing. @ 0x823DAEA0 */
-    bool SendTo(int connection, netBitBuffer& message, uint32_t flags, uint16_t* sequence);
+    bool SendTo(int connection, datBitBuffer& message, uint32_t flags, uint16_t* sequence);
 
     /** Handles the messages of the base class. @ 0x823DB580, called by 0x823DCE40 */
-    uint32_t DispatchMessage(const netAddress& from, int connection, netBitBuffer& message);
+    uint32_t DispatchMessage(const netAddress& from, int connection, datBitBuffer& message);
 
     /** In front of everything: called by snSessionManager::Init. Inlined in the original. */
     void Init(void* owner, uint16_t port);
 
 private:
-    void RemoveOwner(const rlPeerAddress& address, snSession* session);   // @ 0x823DAF60
-    snConnection* AddConnection(const rlPeerAddress& address, int connection);   // @ 0x823DB0E0
+    void RemoveOwner(const rlPeerDescriptor& address, snSession* session);   // @ 0x823DAF60
+    snConnection* AddConnection(const rlPeerDescriptor& address, int connection);   // @ 0x823DB0E0
     bool FreeConnection(snConnection* connection);                        // @ 0x823DB200
-    bool AddOwner(const rlPeerAddress& address, snSession* session);      // inlined in the original
+    bool AddOwner(const rlPeerDescriptor& address, snSession* session);      // inlined in the original
     void OnConnectionKilled(int connection);                              // inlined in the original
 
     netConnectionManager::MessageHandler m_messageHandler;   // +0x264
-    IntrusiveMap<snConnection, rlPeerAddress, &snConnection::m_addressLink, rlPeerAddressLess> m_byAddress;   // +0x27C
-    IntrusiveMap<snConnection, int32_t, &snConnection::m_idLink> m_byId;   // +0x288
+    atInBinTree<snConnection, rlPeerDescriptor, &snConnection::m_addressLink, rlPeerDescriptorLess> m_byAddress;   // +0x27C
+    atInBinTree<snConnection, int32_t, &snConnection::m_idLink> m_byId;   // +0x288
     atPoolBase* m_pPool = nullptr;                   // +0x294
     uint32_t m_nextSerial = 1;                       // +0x298  never 0
     void* m_pOwner = nullptr;                        // +0x29C  the session manager
-    SafeList<MessageHandler> m_sessionHandlers;      // +0x2A0
+    atSafeDLListSimple<MessageHandler> m_sessionHandlers;      // +0x2A0
     uint8_t m_isInitialized : 1 = 0;                 // +0x2BC  bit 7
 };
 

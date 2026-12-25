@@ -233,7 +233,7 @@ struct EvtFindSessionCancel final : snEventType<EvtFindSessionCancel> {
 
 struct EvtFindSessionSyslink final : snEventType<EvtFindSessionSyslink, hsmEvent> {
     static constexpr const char* kName = "EvtFindSessionSyslink";
-    EvtFindSessionSyslink(int32_t interval, int32_t attempts, const netBitBuffer* data)
+    EvtFindSessionSyslink(int32_t interval, int32_t attempts, const datBitBuffer* data)
         : m_interval(interval), m_attempts(attempts) { m_data.Set(data); }
 
     int32_t m_interval;     // +0x0C  between two requests, in milliseconds
@@ -308,7 +308,7 @@ struct EvtCreateSucceeded final : snEventType<EvtCreateSucceeded> {
 
 struct EvtJoin final : snEventType<EvtJoin, hsmEvent> {
     static constexpr const char* kName = "EvtJoin";
-    EvtJoin(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data)
+    EvtJoin(snGamer* gamer, int32_t slotType, bool includesPrivate, const datBitBuffer* data)
         : m_pGamer(gamer), m_slotType(slotType), m_includesPrivate(includesPrivate) {
         m_data.Set(data);
     }
@@ -383,8 +383,8 @@ struct EvtChangePresence final : snEventType<EvtChangePresence, hsmEvent> {
 
 struct EvtMigrateSession final : snEventType<EvtMigrateSession, hsmEvent> {
     static constexpr const char* kName = "EvtMigrateSession";
-    explicit EvtMigrateSession(const rlPeerAddress& newHost) : m_newHost(newHost) {}
-    rlPeerAddress m_newHost;    // +0x0C
+    explicit EvtMigrateSession(const rlPeerDescriptor& newHost) : m_newHost(newHost) {}
+    rlPeerDescriptor m_newHost;    // +0x0C
 };
 
 /** The new host has its session. */
@@ -401,10 +401,10 @@ struct EvtArbGuestRegister final : snEventType<EvtArbGuestRegister, hsmEvent> {
 
 /** A connection to another console does not exist any more. Size 0x34 */
 struct EvtKillConnection : hsmEvent {
-    EvtKillConnection(int32_t connection, const rlPeerAddress& address)
+    EvtKillConnection(int32_t connection, const rlPeerDescriptor& address)
         : m_connection(connection), m_address(address) {}   // @ 0x823DD818
     int32_t m_connection;       // +0x0C
-    rlPeerAddress m_address;    // +0x10
+    rlPeerDescriptor m_address;    // +0x10
 };
 struct EvtDroppedConnection final : snEventType<EvtDroppedConnection, EvtKillConnection> {
     static constexpr const char* kName = "EvtDroppedConnection";

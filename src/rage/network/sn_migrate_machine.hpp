@@ -43,7 +43,7 @@ private:
         void OnExit() override;                       // [15] @ 0x823F2A08, called by 0x823E1C60
 
         /** The last guest takes the place of the removed one. @ 0x823F2930 */
-        void RemoveGuest(const rlPeerAddress& address);
+        void RemoveGuest(const rlPeerDescriptor& address);
 
         /** vtable @ 0x8207353C */
         class snMigrating final : public State {
@@ -58,13 +58,13 @@ private:
             const char* GetName() const override { return "NotifyingGuests"; }   // [2] @ 0x823E1DE8
             void OnEvent(const hsmEvent& event, bool& isHandled) override;       // [12] @ 0x823E1EA0
             void OnEnter() override;                                             // [14] @ 0x823E1DF8
-            uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823F2C98
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F2C98
 
         private:
             void NotifyGuests();                                                 // @ 0x823F2AF0
         };
 
-        rlPeerAddress m_guests[kMaxGuests];               // +0x018  those that have not answered
+        rlPeerDescriptor m_guests[kMaxGuests];               // +0x018  those that have not answered
         int32_t m_guestCount;                             // +0x498
         int32_t m_attempts;                               // +0x49C
         snMigrating m_migrating;                          // +0x4A0
@@ -86,7 +86,7 @@ private:
             const char* GetName() const override { return "snWaitingForMigrateMsg"; }   // [2] @ 0x823E2010
             void OnEvent(const hsmEvent& event, bool& isHandled) override;       // [12] @ 0x823E2078
             void OnEnter() override;                                             // [14] @ 0x823E2020
-            uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823F2E10
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F2E10
 
         private:
             uint8_t m_hasMessage : 1;                     // +0x30  bit 7
@@ -109,7 +109,7 @@ private:
     /** The session has a new host. @ 0x823F2720 */
     void FinishMigration();
 
-    rlPeerAddress m_newHost;                              // +0x030
+    rlPeerDescriptor m_newHost;                              // +0x030
     snAcquiringHost m_acquiringHost;                      // +0x054
     snMigratingAsGuest m_migratingAsGuest;                // +0x53C
 };

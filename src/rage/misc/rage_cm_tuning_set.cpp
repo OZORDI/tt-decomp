@@ -28,7 +28,7 @@ float DotRow(const cmVec4& row, const cmVec4& v) {
 }
 
 bool IsInZone(const cmTuningZone& zone, const cmVec4& position) {
-    const cmMatrix34& matrix = zone.m_matrix;
+    const Matrix34& matrix = zone.m_matrix;
     const cmVec4 offset = position - matrix.m_aRows[3];
     return std::fabs(DotRow(matrix.m_aRows[0], offset)) <= zone.m_halfSize[0] &&
            std::fabs(DotRow(matrix.m_aRows[2], offset)) <= zone.m_halfSize[2] &&

@@ -36,10 +36,10 @@ public:
     void Init();
 
     /** Adds an object for this frame. @ 0x820FD7F8 */
-    void AddObject(rmcDrawable* pDrawable, const rage::cmMatrix34& matrix, const rage::cmMatrix34& previousMatrix);
+    void AddObject(rmcDrawable* pDrawable, const rage::Matrix34& matrix, const rage::Matrix34& previousMatrix);
     /** Adds a skinned object. pMatrices must stay valid until it is drawn. @ 0x820FD938 */
-    void AddCharacter(rmcDrawable* pDrawable, const rage::cmMatrix34* pMatrices,
-                      const rage::cmMatrix34* pPreviousMatrices, int count);
+    void AddCharacter(rmcDrawable* pDrawable, const rage::Matrix34* pMatrices,
+                      const rage::Matrix34* pPreviousMatrices, int count);
 
     /** Before the buckets of what moves. @ 0x820FDA50 */
     void Begin();
@@ -48,7 +48,7 @@ public:
 
     /** Gives the shaders a world matrix for the last frame. With isPrevious the camera is that of the last frame too.
      *  @ 0x820FD3B8 */
-    void SetPreviousWorldMatrix(const rage::cmMatrix34& matrix, bool isPrevious);
+    void SetPreviousWorldMatrix(const rage::Matrix34& matrix, bool isPrevious);
 
     grcRenderTarget*  m_pFrameCopy;                          // +0x00000
     grcRenderTarget*  m_pDepthCopy;                          // +0x00004
@@ -62,16 +62,16 @@ public:
     int32_t           m_objectCount;                         // +0x00098
     rmcDrawable*      m_pObjects[kMaxObjects];               // +0x0009C
     uint32_t          m_reservedAfterObjects;                // +0x000DC  purpose unknown
-    rage::cmMatrix34  m_objectMatrices[kMaxObjects];         // +0x000E0
-    rage::cmMatrix34  m_previousObjectMatrices[kMaxObjects]; // +0x004E0
+    rage::Matrix34  m_objectMatrices[kMaxObjects];         // +0x000E0
+    rage::Matrix34  m_previousObjectMatrices[kMaxObjects]; // +0x004E0
     float             m_objectScales[kMaxObjects];           // +0x008E0  first of the "mbVariables"
     bool              m_reservedObjectFlags[kMaxObjects];    // +0x00920  false
     float             m_objectStrengths[kMaxObjects];        // +0x00930  second of the "mbVariables"
     int32_t           m_characterCount;                      // +0x00970
     rmcDrawable*      m_pCharacters[kMaxCharacters];         // +0x00974
     uint32_t          m_paddingAfterCharacters[3];           // +0x00984
-    rage::cmMatrix34  m_previousBones[kMaxCharacters][kMaxBones];  // +0x00990
-    const rage::cmMatrix34* m_pBones[kMaxCharacters];        // +0x18990
+    rage::Matrix34  m_previousBones[kMaxCharacters][kMaxBones];  // +0x00990
+    const rage::Matrix34* m_pBones[kMaxCharacters];        // +0x18990
     float             m_characterScales[kMaxCharacters];     // +0x189A0
     grmShader*        m_pShader;                             // +0x189B0  "pong_motionblur"
     uint32_t          m_reservedAfterShader;                 // +0x189B4  purpose unknown

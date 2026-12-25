@@ -4,7 +4,7 @@
  *
  * Reads and writes the ball-hit state carried by HitDataMessage,
  * BallHitMessage and SpectatorBallHitMessage. `client` is the message's
- * rage::netBitBuffer, see net_io_bit_buffer.hpp.
+ * rage::datBitBuffer, see net_io_bit_buffer.hpp.
  */
 #pragma once
 

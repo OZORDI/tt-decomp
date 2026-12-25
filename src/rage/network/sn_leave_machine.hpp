@@ -52,7 +52,7 @@ private:
             const char* GetName() const override { return "WaitingForReply"; }   // [2] @ 0x823DF860
             void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823E1028
             void OnEnter() override;                                         // [14] @ 0x823E0FA8
-            uint32_t OnMessage(const rlPeerAddress& from, int connection, netBitBuffer& message);   // @ 0x823F1EA0
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F1EA0
         };
         /** vtable @ 0x8207330C */
         class snHsmLeavePending final : public State {

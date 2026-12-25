@@ -90,7 +90,7 @@ void pongPaddle::AddToBuckets(bool isFrontEnd) {
 
 /** pongPaddle::Render @ 0x823D4208 | size: 0x27C */
 void pongPaddle::Render(int bucket) {
-    alignas(16) rage::cmMatrix34 matrix = m_frameMatrices[g_phFrameCounter];
+    alignas(16) rage::Matrix34 matrix = m_frameMatrices[g_phFrameCounter];
     auto* const reflections = static_cast<pongReflections*>(g_animState);
     if (bucket == kOpaqueBucket && !reflections->m_bIsDrawing) {
         uint8_t& hasJumped = m_hasJumped[g_phFrameCounter];

@@ -180,8 +180,8 @@ bool snCreateMachine::SendConfigRequest() {
 }
 
 /** snHsmRequestingConfig::OnMessage @ 0x823F23E8 | size: 0x19C, called by 0x823EB0D8 */
-uint32_t snCreateMachine::snHsmRequestingConfig::OnMessage(const rlPeerAddress& from, int /*connection*/,
-                                                           netBitBuffer& message) {
+uint32_t snCreateMachine::snHsmRequestingConfig::OnMessage(const rlPeerDescriptor& from, int /*connection*/,
+                                                           datBitBuffer& message) {
     if (!from.IsSameConsole(m_pMachine->m_hostAddress) || !IsMessage(message, g_snNetMsgConfigReplyType)) {
         return kMessageIgnored;
     }

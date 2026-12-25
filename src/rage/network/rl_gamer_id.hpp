@@ -31,27 +31,27 @@ static_assert(sizeof(netGamerId) == 0x18, "wrong netGamerId layout");
 namespace rage {
 
 /** Address of a console, 0x24 bytes. */
-struct rlPeerAddress {
+struct rlPeerDescriptor {
     XNADDR m_address = {};
 
     /** Compares the hardware addresses only. Inlined in the original. */
-    int Compare(const rlPeerAddress& other) const {
+    int Compare(const rlPeerDescriptor& other) const {
         return std::memcmp(m_address.abEnet, other.m_address.abEnet, sizeof(m_address.abEnet));
     }
-    bool IsSameConsole(const rlPeerAddress& other) const { return Compare(other) == 0; }
+    bool IsSameConsole(const rlPeerDescriptor& other) const { return Compare(other) == 0; }
     /** Reads the address of this console. False if there is none. @ 0x82373650 */
     bool InitLocal();
 };
 
 /** Order of the maps with addresses as keys. */
-struct rlPeerAddressLess {
-    bool operator()(const rlPeerAddress& a, const rlPeerAddress& b) const { return a.Compare(b) < 0; }
+struct rlPeerDescriptorLess {
+    bool operator()(const rlPeerDescriptor& a, const rlPeerDescriptor& b) const { return a.Compare(b) < 0; }
 };
 
 /** What a console needs to join a session, 0x60 bytes. */
 struct rlSessionInfo {
     XSESSION_INFO m_session = {};   // +0x00
-    rlPeerAddress m_hostAddress;    // +0x3C
+    rlPeerDescriptor m_hostAddress;    // +0x3C
 };
 static_assert(sizeof(rlSessionInfo) == 0x60, "wrong rlSessionInfo layout");
 

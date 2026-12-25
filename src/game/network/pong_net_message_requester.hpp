@@ -35,7 +35,7 @@ public:
     /** Function that gets the answer. Without one, `connection` is -1 and `buffer` null. */
     struct Callback {
         using Function = void (*)(void* object, bool isReceived, int connection,
-                                  rage::netBitBuffer* buffer);
+                                  rage::datBitBuffer* buffer);
         void*    m_object = nullptr;      // +0x00
         Function m_function = nullptr;    // +0x04
     };
@@ -71,11 +71,11 @@ private:
     class stateRequestingMessage;
     class stateAwaitingMessage;
 
-    void Complete(Status status, int connection, rage::netBitBuffer* buffer);   // inlined in the original
+    void Complete(Status status, int connection, rage::datBitBuffer* buffer);   // inlined in the original
     void Finish();                                // @ 0x823C9AA8
     stateBase* GetState(int state) const;         // @ 0x823C9E18
 
     /** Takes the messages of the network. @ 0x823CA1B0, body @ 0x823C9B18 */
-    static uint32_t DispatchMessage(void* requester, const rage::rlPeerAddress* from, int connection,
-                                    rage::netBitBuffer* buffer);
+    static uint32_t DispatchMessage(void* requester, const rage::rlPeerDescriptor* from, int connection,
+                                    rage::datBitBuffer* buffer);
 };

@@ -40,12 +40,12 @@ constexpr double kShellOpacityPower = 3.0;     // @ 0x82079D20
 constexpr float kShellScaleUnit = 0.001f;      // @ 0x8202D168
 
 /** Draws what is in a bucket. */
-void DrawBucket(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) {
+void DrawBucket(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket) {
     drawable.Draw(matrix, bucket, 0, nullptr);
 }
 
 /** Fewer shells the farther away the creature is, down to half of them. */
-int GetShellCount(int count, const rage::cmMatrix34& matrix) {
+int GetShellCount(int count, const rage::Matrix34& matrix) {
     const rage::cmVec4& position = matrix.m_aRows[3];
     const rage::cmVec4& camera = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera.m_aRows[3];
     const float x = camera.x - position.x;
@@ -108,7 +108,7 @@ void pongHairData::SetShaderVars(grmShaderGroup& shaders) const {
 }
 
 /** pongHairData::Draw @ 0x820CFF60 | size: 0x484 */
-void pongHairData::Draw(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket, int) const {
+void pongHairData::Draw(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket, int) const {
     if (bucket >= kFirstStrandBucket && bucket <= kFirstStrandBucket + 2) {
         if (!m_drawsTwice) {
             g_grmForcedVariant = -1;

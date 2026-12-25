@@ -54,8 +54,8 @@ public:
     char*                  m_pName;               // +0x14  owned
     pongDrawable*          m_pDrawable;           // +0x18  owned
     AnimSkeleton*          m_pSkeleton;           // +0x1C  owned; may be null
-    rage::cmMatrix34       m_matrix;              // +0x20
-    rage::cmMatrix34*      m_pFrameMatrices[2];   // +0x60  of the bones, for the frame that is filled and the one that is drawn
+    rage::Matrix34       m_matrix;              // +0x20
+    rage::Matrix34*      m_pFrameMatrices[2];   // +0x60  of the bones, for the frame that is filled and the one that is drawn
     fxAmbAnimSet::ClipMap  m_clips;               // +0x68  owns the clips
     bool                   m_isShown;             // +0x70
     fxAmbAnimSet           m_animations;          // +0x74

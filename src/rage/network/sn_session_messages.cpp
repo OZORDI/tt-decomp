@@ -11,8 +11,8 @@ namespace rage {
 // ── sent messages ───────────────────────────────────────────────────────────
 
 /** To all other consoles, but not to the one of a remote gamer. */
-void snSession::BroadcastAbout(const snGamer& gamer, netBitBuffer& message) {
-    const rlPeerAddress address = gamer.GetAddress();
+void snSession::BroadcastAbout(const snGamer& gamer, datBitBuffer& message) {
+    const rlPeerDescriptor address = gamer.GetAddress();
     const bool isRemote = gamer.IsRemote();
     m_pConnections->Broadcast(message, isRemote ? &address : nullptr, isRemote ? 1 : 0,
                               snConnectionManager::kReliable);
@@ -21,7 +21,7 @@ void snSession::BroadcastAbout(const snGamer& gamer, netBitBuffer& message) {
 /** snSession::SendAddGamer @ 0x823E7310 | size: 0x148 */
 void snSession::SendAddGamer(const snGamer& gamer) {
     snJoinInfo info;
-    const netBitBuffer* data = gamer.GetData();
+    const datBitBuffer* data = gamer.GetData();
     info.Set(gamer.GetId(), m_nonce, gamer.GetAddress(), m_session.GetSlotType(gamer.GetId()), data);
     snNetMsgAddGamer message(info);
     BroadcastAbout(gamer, message);
@@ -49,7 +49,7 @@ void snSession::SendArbRegisterReply(bool hasSucceeded) {
 // ── received messages ───────────────────────────────────────────────────────
 
 /** snSession::HandleMessage @ 0x823E76E0 | size: 0x808, called by 0x823EB130 */
-uint32_t snSession::HandleMessage(const rlPeerAddress& from, int connection, netBitBuffer& message) {
+uint32_t snSession::HandleMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message) {
     const uint32_t id = message.GetMessageType();
     if (IsMessage(id, g_netNotifyDropMessageType)) {
         if (m_pConnections->IsConnected(from, this)) {
@@ -76,7 +76,7 @@ uint32_t snSession::HandleMessage(const rlPeerAddress& from, int connection, net
 }
 
 /** Messages that the host gets. */
-uint32_t snSession::HandleGuestMessage(uint32_t id, const rlPeerAddress& from, netBitBuffer& message) {
+uint32_t snSession::HandleGuestMessage(uint32_t id, const rlPeerDescriptor& from, datBitBuffer& message) {
     if (IsMessage(id, g_snNetMsgConfigRequestType)) {
         return HandleConfigRequest(from, message);
     }
@@ -99,7 +99,7 @@ uint32_t snSession::HandleGuestMessage(uint32_t id, const rlPeerAddress& from, n
 }
 
 /** Another console wants to know more about the session. It has no connection yet. */
-uint32_t snSession::HandleConfigRequest(const rlPeerAddress& from, netBitBuffer& message) {
+uint32_t snSession::HandleConfigRequest(const rlPeerDescriptor& from, datBitBuffer& message) {
     uint64_t requestId = 0;   // the original does not initialise it
     rlSessionInfo info;
     if (message.ReadU64(&requestId)) {
@@ -122,14 +122,14 @@ uint32_t snSession::HandleConfigRequest(const rlPeerAddress& from, netBitBuffer&
 }
 
 /** True if a message without other data is about this session. */
-bool snSession::HasNonce(netBitBuffer& message) const {
+bool snSession::HasNonce(datBitBuffer& message) const {
     uint64_t nonce = 0;   // the original does not initialise it
     message.ReadU64(&nonce);
     return nonce == m_nonce;
 }
 
 /** Messages that a guest gets. */
-uint32_t snSession::HandleHostMessage(uint32_t id, netBitBuffer& message) {
+uint32_t snSession::HandleHostMessage(uint32_t id, datBitBuffer& message) {
     if (IsMessage(id, g_snNetMsgChangePresenceType)) {
         snPresenceChange change;
         change.Read(message);

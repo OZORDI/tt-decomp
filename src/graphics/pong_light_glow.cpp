@@ -23,7 +23,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 extern void* g_pHudOverlay;                             // @ 0x825EBAA0  the current cameraViewport

@@ -38,7 +38,7 @@
 #include "game/data/gd_level_data.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 extern "C" {
@@ -107,7 +107,7 @@ struct pongShadowNet {
     void Draw() const;
 
     uint8_t    m_skippedBeforeMatrix[0x10];
-    cmMatrix34 m_matrix;                 // +0x10
+    Matrix34 m_matrix;                 // +0x10
     uint8_t    m_skippedAfterMatrix[0x8C];
     Part*      m_pParts[3];              // +0xDC
     bool       m_bVisible;               // +0xE8
@@ -436,7 +436,7 @@ void pongShadowMap::UpdateNearestPlayer() {
     for (int player = 0; player < kPlayerCount; ++player) {
         distances[player] = 1e+08f;
         if (GetPlayer(player) != nullptr && m_bCastsShadow[player][g_phFrameCounter]) {
-            const cmMatrix34& matrix = *g_pGameData->m_pPlayerMatrices[player];
+            const Matrix34& matrix = *g_pGameData->m_pPlayerMatrices[player];
             const cmVec4 offset =
                 matrix.m_aRows[3] - pongCameraMgr_GetViewport(g_pCameraMgr)->m_camera.m_aRows[3];
             distances[player] = std::sqrt(cmDot3(offset, offset));
@@ -637,7 +637,7 @@ void pongShadowMap::DrawSelfShadows(int set, int pass, bool clears) {
             if (AimCaster(m_pLevel->m_casters[i], set == 0 ? s_planeUps[i] : vertical)) {
                 pongShadowCaster& caster = m_pLevel->m_casters[i];
                 g_pHudOverlay = &viewport;
-                const cmMatrix34 camera = caster.m_camera;
+                const Matrix34 camera = caster.m_camera;
                 grcViewport_Apply();
                 viewport.m_isPerspective = true;
                 viewport.m_fieldOfView = caster.m_fieldOfView;

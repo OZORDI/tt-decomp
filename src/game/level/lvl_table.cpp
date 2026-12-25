@@ -538,7 +538,7 @@ void lvlTable::DrawNet() {
     for (const int i : {1, 2, 0}) {
         if (m_pCloths[i] != 0) {
             phGuestPtr<rmcDrawable>(Cloth(i)->m_pDrawable)
-                ->Draw(reinterpret_cast<const rage::cmMatrix34&>(m_matrix), kNetBucket, 0, nullptr);
+                ->Draw(reinterpret_cast<const rage::Matrix34&>(m_matrix), kNetBucket, 0, nullptr);
         }
     }
 }

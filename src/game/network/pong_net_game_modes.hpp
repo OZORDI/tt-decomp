@@ -61,7 +61,7 @@ public:
     void Reset() override;                                     // [3] @ 0x8239E920
     uint32_t GetEventGroups() const override { return 1; }     // [4] @ 0x8210CBD0
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E9E8
-    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239ECA8
+    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x8239ECA8
 
     /** Asks another member for the state of the game. */
     virtual void RequestGameModeData() {}                      // [9]
@@ -117,14 +117,14 @@ private:
     /** Called by the sessions. @ 0x823A8410, body @ 0x823A0120 */
     void OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, rage::snNotifyBase* notification);
 
-    void OnLevelConfig(rage::netBitBuffer& buffer);            // these are inlined in the original
-    void OnJoinSpectatorSession(rage::netBitBuffer& buffer);
-    int  OnRequestData(int connection, rage::netBitBuffer& buffer);
-    bool OnLobbyMessage(int32_t type, rage::netBitBuffer& buffer);
-    bool OnTimeMessage(int32_t type, int connection, rage::netBitBuffer& buffer);
-    void OnForceSessionTimeSync(int connection, rage::netBitBuffer& buffer);
-    void OnSessionTimeSyncRequest(int connection, rage::netBitBuffer& buffer);
-    void OnSessionTimeSync(int connection, rage::netBitBuffer& buffer);
+    void OnLevelConfig(rage::datBitBuffer& buffer);            // these are inlined in the original
+    void OnJoinSpectatorSession(rage::datBitBuffer& buffer);
+    int  OnRequestData(int connection, rage::datBitBuffer& buffer);
+    bool OnLobbyMessage(int32_t type, rage::datBitBuffer& buffer);
+    bool OnTimeMessage(int32_t type, int connection, rage::datBitBuffer& buffer);
+    void OnForceSessionTimeSync(int connection, rage::datBitBuffer& buffer);
+    void OnSessionTimeSyncRequest(int connection, rage::datBitBuffer& buffer);
+    void OnSessionTimeSync(int connection, rage::datBitBuffer& buffer);
 };
 
 /** PongNetProxyCoordinator — vtable @ 0x8206D5DC. Listens until the kind of game is known. */
@@ -150,7 +150,7 @@ public:
     void Reset() override;                                     // [3] @ 0x8239DF80
     uint32_t GetEventGroups() const override { return kEventGroups; }   // [4] @ 0x8239E008
     bool OnEvent(const pongGameEvent& event) override;         // [5] @ 0x8239E2A0
-    int  OnMessage(const rage::rlPeerAddress* from, int connection, rage::netBitBuffer& buffer) override;   // [6] @ 0x8239E260
+    int  OnMessage(const rage::rlPeerDescriptor* from, int connection, rage::datBitBuffer& buffer) override;   // [6] @ 0x8239E260
     void Process(const pongMessage* message) override;         // [1] of the sink @ 0x8239E288
 
     /** Starts a game of this kind. `state` is a NetworkClient::State. @ 0x8239E010 */

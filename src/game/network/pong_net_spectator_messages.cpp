@@ -22,7 +22,7 @@
 #include "rage/debug_log.h"
 #include "game/match/event_targets.hpp"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 namespace {
 
@@ -53,7 +53,7 @@ bool SpectatorNetworkClient::CanUsePlay(int connection) const {
 
 /** Reads a message and moves its time by the delay. */
 template <class Message>
-Message* SpectatorNetworkClient::ReceiveDelayed(netBitBuffer& buffer) {
+Message* SpectatorNetworkClient::ReceiveDelayed(datBitBuffer& buffer) {
     Message* message = Message::Allocate();
     message->Read(buffer);
     message->m_time += m_delay;
@@ -68,7 +68,7 @@ Message* SpectatorNetworkClient::ReceiveDelayed(netBitBuffer& buffer) {
  *   0x823CD960  ServeReadyMessage           0x823CE578  TwoMinuteWarningMessage
  */
 template <class Message>
-void SpectatorNetworkClient::RelayDelayed(netBitBuffer& buffer, int flags) {
+void SpectatorNetworkClient::RelayDelayed(datBitBuffer& buffer, int flags) {
     Message* message = ReceiveDelayed<Message>(buffer);
     GetClock()->Add(message);
     SendToSpectators(*message, flags);
@@ -82,7 +82,7 @@ void SpectatorNetworkClient::RelayDelayed(netBitBuffer& buffer, int flags) {
  *   0x823CE258  PostPointExitMessage
  */
 template <class Message>
-void SpectatorNetworkClient::RelayAndKeep(netBitBuffer& buffer) {
+void SpectatorNetworkClient::RelayAndKeep(datBitBuffer& buffer) {
     Message* message = FindPending<Message>(m_queue);
     if (message == nullptr) {
         message = Message::Allocate();
@@ -100,7 +100,7 @@ void SpectatorNetworkClient::LogReceived(const char* format) const {
 
 // ── Players and ball ────────────────────────────────────────────────────────
 
-void SpectatorNetworkClient::OnPlayerUpdate(netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnPlayerUpdate(datBitBuffer& buffer) {
     constexpr int kImportantParts = 0x7C;   // see SinglesNetworkClient::SendPlayerState
 
     auto* message = ReceiveDelayed<PlayerUpdateMessage>(buffer);
@@ -108,7 +108,7 @@ void SpectatorNetworkClient::OnPlayerUpdate(netBitBuffer& buffer) {
     SendToSpectators(*message, (message->m_state.m_tag & kImportantParts) != 0 ? kSendReliable : 0);
 }
 
-void SpectatorNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnServeUnlock(datBitBuffer& buffer) {
     ServeUnlockMessage* message = ServeUnlockMessage::Allocate();
     message->Read(buffer);
     LockServe(FindPlayer(message->m_playerIndex));
@@ -117,7 +117,7 @@ void SpectatorNetworkClient::OnServeUnlock(netBitBuffer& buffer) {
     SendToSpectators(*message, kSendReliable);
 }
 
-void SpectatorNetworkClient::OnSwingStarted(netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnSwingStarted(datBitBuffer& buffer) {
     auto* message = SwingStartedMessage::Allocate();
     message->Read(buffer);
     message->m_hasPredictionBits = true;
@@ -127,7 +127,7 @@ void SpectatorNetworkClient::OnSwingStarted(netBitBuffer& buffer) {
     SendToSpectators(*message, 0);
 }
 
-void SpectatorNetworkClient::OnJunkSwingStarted(netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnJunkSwingStarted(datBitBuffer& buffer) {
     auto* message = ReceiveDelayed<JunkSwingStartedMessage>(buffer);
     message->m_startsAtOnce = true;
     GetClock()->Add(message);
@@ -135,7 +135,7 @@ void SpectatorNetworkClient::OnJunkSwingStarted(netBitBuffer& buffer) {
 }
 
 /** Messages about the players and the ball. True if it is one of them. */
-bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, netBitBuffer& buffer) {
+bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, datBitBuffer& buffer) {
     const bool canUse = CanUsePlay(connection);
     if (type == SpectatorBallHitMessage::s_type.m_id) {
         if (!IsMatchRunning()) {
@@ -206,7 +206,7 @@ bool SpectatorNetworkClient::OnPlayMessage(int32_t type, int connection, netBitB
 // ── Score and replay ────────────────────────────────────────────────────────
 
 /** A new score means that the last point is over, so nobody waits for its serve any more. */
-void SpectatorNetworkClient::OnScore(netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnScore(datBitBuffer& buffer) {
     if (FindPending<SignalReadyToServeMessage>(m_queue) != nullptr) {
         RemovePendingReadyToServe(&m_queue, false);
     }
@@ -220,7 +220,7 @@ void SpectatorNetworkClient::OnScore(netBitBuffer& buffer) {
 }
 
 /** Messages about the pauses between the points. True if it is one of them. */
-bool SpectatorNetworkClient::OnReplayMessage(int32_t type, int connection, netBitBuffer& buffer) {
+bool SpectatorNetworkClient::OnReplayMessage(int32_t type, int connection, datBitBuffer& buffer) {
     if (type == UserRequestReplayMessage::s_type.m_id) {
         const PooledMessage<UserRequestReplayMessage> message;
         message->Read(buffer);
@@ -254,7 +254,7 @@ bool SpectatorNetworkClient::OnReplayMessage(int32_t type, int connection, netBi
 
 // ── Data ────────────────────────────────────────────────────────────────────
 
-void SpectatorNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnDataRequest(int connection, datBitBuffer& buffer) {
     if (IsGameLoading(false)) {
         RefuseDataRequest(*this, connection);
         return;
@@ -279,7 +279,7 @@ void SpectatorNetworkClient::OnDataRequest(int connection, netBitBuffer& buffer)
 }
 
 /** SpectatorNetworkClient::OnMatchData @ 0x823CC710 | size: 0x108 */
-void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnMatchData(datBitBuffer& buffer) {
     constexpr int kWithPlaces = 2;
 
     const PooledMessage<MatchDataSyncResponseMessage> message;
@@ -307,7 +307,7 @@ void SpectatorNetworkClient::OnMatchData(netBitBuffer& buffer) {
 }
 
 /** Messages about the data of the match. True if it is one of them. */
-bool SpectatorNetworkClient::OnDataMessage(int32_t type, int connection, netBitBuffer& buffer) {
+bool SpectatorNetworkClient::OnDataMessage(int32_t type, int connection, datBitBuffer& buffer) {
     const bool isFromPeer = connection == m_connection && connection != kNoConnection;
     if (type == LoadDataQueryResponse::s_type.m_id) {
         if (isFromPeer) {
@@ -354,7 +354,7 @@ bool SpectatorNetworkClient::OnDataMessage(int32_t type, int connection, netBitB
 // ── Connections ─────────────────────────────────────────────────────────────
 
 /** The sender leaves the session: either the one that sends the match or a spectator. */
-void SpectatorNetworkClient::OnSpectatorQuit(int connection, netBitBuffer& buffer) {
+void SpectatorNetworkClient::OnSpectatorQuit(int connection, datBitBuffer& buffer) {
     const PooledMessage<SpectatorQuitMessage> message;
     message->Read(buffer);
     if (connection != m_connection) {
@@ -382,7 +382,7 @@ void SpectatorNetworkClient::OnConnectionClosed(int connection) {
 }
 
 /** Messages about connections. True if it is one of them. */
-bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, netBitBuffer& buffer) {
+bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, datBitBuffer& buffer) {
     if (type == SpectatorQuitMessage::s_type.m_id) {
         OnSpectatorQuit(connection, buffer);
     } else if (type == DropSpectatorConnection::s_type.m_id) {
@@ -399,7 +399,7 @@ bool SpectatorNetworkClient::OnConnectionMessage(int32_t type, int connection, n
 }
 
 /** SpectatorNetworkClient::OnMessage @ 0x823CAA48 | size: 0x1880 */
-int SpectatorNetworkClient::OnMessage(const rage::rlPeerAddress* from, int connection, netBitBuffer& buffer) {
+int SpectatorNetworkClient::OnMessage(const rage::rlPeerDescriptor* from, int connection, datBitBuffer& buffer) {
     if (OnMessageBase(from, connection, buffer) == kHandled) {
         return kHandled;
     }
@@ -422,7 +422,7 @@ int SpectatorNetworkClient::OnMessage(const rage::rlPeerAddress* from, int conne
  * Also finds out how much later than they happen the messages of the match are used:
  * the time that a lost message needs, but not less than the round trip and 0.1 seconds.
  */
-void SpectatorNetworkClient::OnMatchTimeSync(netBitBuffer& buffer, int connection) {
+void SpectatorNetworkClient::OnMatchTimeSync(datBitBuffer& buffer, int connection) {
     constexpr float kExtraMilliseconds = 100.0f;            // @ 0x8202D118
     constexpr float kRetransmissionFactor = 0.0015f;        // @ 0x8207A010, 1.5 times in seconds
     constexpr float kTolerance = 0.5f;

@@ -175,10 +175,10 @@ void pongCreature::DrawShadow(bool useThirdLod, float /*scale*/) {
     if (!lod) {
         return;
     }
-    drawable->SetBoneMatrices(reinterpret_cast<const rage::cmMatrix34*>(matrices), -1);
+    drawable->SetBoneMatrices(reinterpret_cast<const rage::Matrix34*>(matrices), -1);
     pongGraphicsManager::DrawModels(
         *lod, *g_pGrmOverrideShader,
-        *drawable->m_pShaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
+        *drawable->m_pShaders, reinterpret_cast<const rage::Matrix34*>(matrices),
         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
 }
 
@@ -192,7 +192,7 @@ void pongCreature::DrawShadow(bool useThirdLod, float /*scale*/) {
 void pongCreature::DrawMatrix(const phMat44*, int bucket) {
     const pongReflections& reflections = *static_cast<const pongReflections*>(g_animState);
     const bool isFirst = bucket == kFirstBucket && !reflections.m_bIsDrawing;
-    const auto* matrices = reinterpret_cast<const rage::cmMatrix34*>(m_skinMatrices[g_phFrameCounter]);
+    const auto* matrices = reinterpret_cast<const rage::Matrix34*>(m_skinMatrices[g_phFrameCounter]);
     pongDrawable* const drawable = m_type->m_drawable;
     if (!drawable) {
         return;
@@ -203,7 +203,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
     if (isFirst) {
         uint8_t& isPoseNew = player->m_isPoseNew[g_phFrameCounter];
         const float (*last)[16] = m_skinMatrices[isPoseNew ? g_phFrameCounter : kLastDrawnMatrices];
-        g_pMotionBlur->AddCharacter(drawable, matrices, reinterpret_cast<const rage::cmMatrix34*>(last),
+        g_pMotionBlur->AddCharacter(drawable, matrices, reinterpret_cast<const rage::Matrix34*>(last),
                                     m_skeleton->m_boneCount);
         isPoseNew = 0;
         m_isDrawn = 1;
@@ -251,7 +251,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
 }
 
 /** Inlined in DrawMatrix. What is not hair, sorted by effect in one of the buckets. */
-void pongCreature::DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket) const {
+void pongCreature::DrawBody(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket) const {
     const bool isReflection = static_cast<const pongReflections*>(g_animState)->m_bIsDrawing;
     int lod = static_cast<int>(m_lod);
     if (isReflection) {
@@ -300,7 +300,7 @@ void pongCreature::Reset(rage::phLevelNew* level, rage::phSimulator* simulator) 
     m_mover->Reset(m_playerIndex == static_cast<const MatchData*>(g_pMatchData)->m_server);
 
     g_pGameData->m_pPlayerMatrices[m_playerIndex] =
-        reinterpret_cast<const rage::cmMatrix34*>(&m_instance->m_matrix);
+        reinterpret_cast<const rage::Matrix34*>(&m_instance->m_matrix);
     m_isInRally = 0;
     m_isSwingQueued = 0;
     m_isEmoteStarted = 0;

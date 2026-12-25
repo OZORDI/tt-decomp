@@ -155,7 +155,7 @@ void pongGraphicsManager::UpdateGroundFog() const {
 }
 
 /** pongGraphicsManager::DrawWithOverrideShader @ 0x8213F010 | size: 0x150 */
-void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const rage::cmMatrix34& matrix,
+void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const rage::Matrix34& matrix,
                                                  bool usesThirdLod) {
     grmShader* const pShader = g_pGrmOverrideShader;
     const rmcLod* const pModels = drawable.m_lodGroup.m_pLods[usesThirdLod ? 2 : 0];
@@ -181,8 +181,8 @@ void pongGraphicsManager::DrawWithOverrideShader(rmcDrawable& drawable, const ra
 
 /** pongGraphicsManager::DrawModels @ 0x8213EC70 | size: 0x3A0 */
 void pongGraphicsManager::DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,
-                                     const rage::cmMatrix34* pMatrices, uint32_t bucketMask) {
-    const auto setWorldMatrix = [](const rage::cmMatrix34& matrix, bool isPrevious) {
+                                     const rage::Matrix34* pMatrices, uint32_t bucketMask) {
+    const auto setWorldMatrix = [](const rage::Matrix34& matrix, bool isPrevious) {
         static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
         g_pMotionBlur->SetPreviousWorldMatrix(matrix, isPrevious);
     };

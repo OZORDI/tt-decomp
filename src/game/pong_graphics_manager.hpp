@@ -42,11 +42,11 @@ struct pongGraphicsManager {
     /** Gives g_groundFog to the shaders, with a strength that depends on the level. @ 0x8213EBC8 */
     void UpdateGroundFog() const;
     /** Draws all parts of a drawable with g_pGrmOverrideShader. @ 0x8213F010 */
-    void DrawWithOverrideShader(rmcDrawable& drawable, const rage::cmMatrix34& matrix, bool usesThirdLod);
+    void DrawWithOverrideShader(rmcDrawable& drawable, const rage::Matrix34& matrix, bool usesThirdLod);
     /** Draws the parts of a skinned object whose own shaders are in one of the buckets, but with another shader: first
      *  the models that one bone moves, then the skinned ones. @ 0x8213EC70 */
     static void DrawModels(const atArray<grmModel*>& models, grmShader& shader, const grmShaderGroup& group,
-                           const rage::cmMatrix34* pMatrices, uint32_t bucketMask);
+                           const rage::Matrix34* pMatrices, uint32_t bucketMask);
 
     uint32_t               m_reservedAtStart;      // +0x00  purpose unknown
     pongDrawBucketManager* m_pDrawBuckets;         // +0x04

@@ -28,7 +28,7 @@ netMessageType g_snNetMsgArbRegisterReplyType{"snNetMsgArbRegisterReply"};
 
 // ── data ────────────────────────────────────────────────────────────────────
 
-bool snConfigReply::Read(netBitBuffer& message) {
+bool snConfigReply::Read(datBitBuffer& message) {
     uint32_t isInProgress;
     if (!message.ReadU64(&m_requestId) || !message.ReadU64(&m_nonce) || !ReadConfig(message, m_config)) {
         return false;
@@ -38,7 +38,7 @@ bool snConfigReply::Read(netBitBuffer& message) {
     return isRead;
 }
 
-bool snJoinRequest::Read(netBitBuffer& message) {
+bool snJoinRequest::Read(datBitBuffer& message) {
     uint32_t includesPrivate;
     if (!m_info.Read(message) || !ReadGamerData(message, m_info.m_data)) {
         return false;
@@ -48,20 +48,20 @@ bool snJoinRequest::Read(netBitBuffer& message) {
     return isRead;
 }
 
-void snSyslinkRequest::Read(netBitBuffer& message) {
+void snSyslinkRequest::Read(datBitBuffer& message) {
     if (message.ReadU64(&m_nonce)) {
         ReadGamerData(message, m_data);
     }
 }
 
-void snSyslinkReply::Read(netBitBuffer& message) {
+void snSyslinkReply::Read(datBitBuffer& message) {
     if (message.ReadU64(&m_nonce) && ReadDetail(message, m_detail)) {
         ReadGamerData(message, m_data);
     }
 }
 
 /** snSyslinkReply::AppendDetail @ 0x823EDE60 | size: 0x138 */
-bool snSyslinkReply::AppendDetail(netBitBuffer& message, const rlSessionDetail& detail) const {
+bool snSyslinkReply::AppendDetail(datBitBuffer& message, const rlSessionDetail& detail) const {
     if (!message.AppendSigned(detail.m_publicSlots, 32) || !message.AppendSigned(detail.m_filledPublicSlots, 32) ||
         !message.AppendSigned(detail.m_privateSlots, 32) || !message.AppendSigned(detail.m_filledPrivateSlots, 32) ||
         message.AppendString(detail.m_name) == 0 ||
@@ -74,7 +74,7 @@ bool snSyslinkReply::AppendDetail(netBitBuffer& message, const rlSessionDetail& 
 }
 
 /** snSyslinkReply::ReadDetail @ 0x823EDF98 | size: 0x198 */
-bool snSyslinkReply::ReadDetail(netBitBuffer& message, rlSessionDetail& detail) const {
+bool snSyslinkReply::ReadDetail(datBitBuffer& message, rlSessionDetail& detail) const {
     detail.Clear();
     if (!message.ReadS32(&detail.m_publicSlots, 32) || !message.ReadS32(&detail.m_filledPublicSlots, 32) ||
         !message.ReadS32(&detail.m_privateSlots, 32) || !message.ReadS32(&detail.m_filledPrivateSlots, 32) ||
@@ -90,12 +90,12 @@ bool snSyslinkReply::ReadDetail(netBitBuffer& message, rlSessionDetail& detail) 
                          message.ReadBytes(&detail.m_attributes, static_cast<int>(size)) == static_cast<int>(size));
 }
 
-bool snLeaveInfo::Write(netBitBuffer& message) const {
+bool snLeaveInfo::Write(datBitBuffer& message) const {
     return AppendGamerId(message, m_gamerId) && message.AppendU64(m_nonce);
 }
 
 /** snLeaveInfo::Read @ 0x823DD4A0 | size: 0x68 */
-bool snLeaveInfo::Read(netBitBuffer& message) {
+bool snLeaveInfo::Read(datBitBuffer& message) {
     if (!ReadGamerId(message, m_gamerId)) {
         return false;
     }
@@ -105,7 +105,7 @@ bool snLeaveInfo::Read(netBitBuffer& message) {
     return isRead;
 }
 
-bool snLeaveReply::Read(netBitBuffer& message) {
+bool snLeaveReply::Read(datBitBuffer& message) {
     uint32_t isAccepted;
     if (!m_info.Read(message)) {
         return false;
@@ -115,12 +115,12 @@ bool snLeaveReply::Read(netBitBuffer& message) {
     return isRead;
 }
 
-bool snPresenceChange::Read(netBitBuffer& message) {
+bool snPresenceChange::Read(datBitBuffer& message) {
     return message.ReadU64(&m_nonce) && message.ReadU32(&m_flags, 32) && message.ReadU64(&m_arbitrationNonce) &&
            message.ReadBytes(&m_info, sizeof(m_info)) == sizeof(m_info);
 }
 
-bool snMigration::Read(netBitBuffer& message) {
+bool snMigration::Read(datBitBuffer& message) {
     return message.ReadU64(&m_nonce) && message.ReadU64(&m_arbitrationNonce) &&
            message.ReadBytes(&m_info, sizeof(m_info)) == sizeof(m_info);
 }

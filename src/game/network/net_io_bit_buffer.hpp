@@ -2,10 +2,6 @@
  * net_io_bit_buffer.hpp — bit-packed network message buffer
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  *
- * The game's own name for this class is rage::datBitBuffer: the RTTI of its
- * nested allocator interface is "rage::datBitBuffer::Allocator". rage_dat.hpp
- * currently uses that name for a namespace, hence netBitBuffer here.
- *
  * The buffer is a view over a ref-counted, copy-on-write heap block. Bits are
  * packed most-significant first. Buffers that carry network messages start
  * with a 48-bit header, see the "message header" section below.
@@ -14,18 +10,26 @@
 
 #include <cstdint>
 
-#include "rage/data/rage_dat.hpp"
-
 namespace rage {
 
 // Heap block shared between copies of a buffer. The bits follow the count.
-struct netBitBufferBlock {
+struct datBitBufferBlock {
     int32_t m_refCount;   // +0x00
     uint8_t m_data[4];    // +0x04, variable length
 };
 
-struct netBitBuffer {
-    netBitBufferBlock* m_pBlock;   // +0x00  null for memory of somebody else
+struct datBitBuffer {
+    /** Gets the memory of the blocks. */
+    class Allocator {
+    public:
+        virtual ~Allocator() = default;     // [0] @ 0x82238FA8
+
+        virtual bool CanAllocate(std::uint32_t sizeBytes) const = 0;
+        virtual void* Allocate(std::uint32_t sizeBytes) = 0;
+        virtual void Free(void* memory) = 0;
+    };
+
+    datBitBufferBlock* m_pBlock;   // +0x00  null for memory of somebody else
     const uint8_t* m_pReadData;    // +0x04
     uint8_t* m_pWriteData;         // +0x08
     int32_t  m_capacityBits; // +0x0C  bits available in m_pBlock
@@ -34,12 +38,12 @@ struct netBitBuffer {
     int32_t  m_baseBit;      // +0x18  bit offset of the view inside the data
     int32_t  m_readBit;      // +0x1C  read cursor
     int32_t  m_writeBit;     // +0x20  write cursor
-    datBitBuffer::Allocator* m_pAllocator;   // +0x24
+    Allocator* m_pAllocator;                 // +0x24
 
     // ── lifetime ──
-    netBitBuffer* InitForMessage();                      // @ 0x82238678
-    netBitBuffer* InitCopy(const netBitBuffer* other);   // @ 0x82260128
-    netBitBuffer* Assign(const netBitBuffer* other);     // @ 0x82260188
+    datBitBuffer* InitForMessage();                      // @ 0x82238678
+    datBitBuffer* InitCopy(const datBitBuffer* other);   // @ 0x82260128
+    datBitBuffer* Assign(const datBitBuffer* other);     // @ 0x82260188
     void Clear();                                        // @ 0x82260268
     /** Makes an empty buffer work in memory of its owner. Inlined in the original. */
     void SetStorage(uint8_t* storage, int maxBits) {
@@ -73,7 +77,7 @@ struct netBitBuffer {
     bool ReadU64(uint64_t* output);                      // @ 0x822609F0
     int  ReadBytes(void* output, int byteCount);         // @ 0x82260AF0
     int  ReadString(char* output);                       // @ 0x82260A70
-    int  ReadBitRange(netBitBuffer* output, int bitCount);  // @ 0x82260C10
+    int  ReadBitRange(datBitBuffer* output, int bitCount);  // @ 0x82260C10
 
     // ── message header ──
     //   bits  0..15  number of the message, the channel gives it when it sends the message
@@ -106,6 +110,13 @@ struct netBitBuffer {
     bool ReadFloat(float* output) {
         return ReadU32(reinterpret_cast<uint32_t*>(output), 32);
     }
+};
+
+class datBitBufferDefaultAllocator final : public datBitBuffer::Allocator {
+public:
+    bool CanAllocate(std::uint32_t sizeBytes) const override;
+    void* Allocate(std::uint32_t sizeBytes) override;
+    void Free(void* memory) override;
 };
 
 // Allocator given to message buffers. @ 0x825F33CC

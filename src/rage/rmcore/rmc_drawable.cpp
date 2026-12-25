@@ -24,7 +24,7 @@
 #include "rage/grmodel/grm_shader_group.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 
 extern "C" {
 void TransformPoint3x4(float* pResult, const float* pPoint, const float* pMatrix);    // @ 0x820E86A8
@@ -155,7 +155,7 @@ void rmcLodGroup::ComputeBucketMasks(const grmShaderGroup& shaders) {
 }
 
 /** Gives the shaders world matrices for the previous frame. @ 0x8225D798 | size: 0x108 */
-static void SetPreviousWorldMatrix(const cmMatrix34& matrix) {
+static void SetPreviousWorldMatrix(const Matrix34& matrix) {
     cameraMatrix44 world;
     for (int row = 0; row < 4; ++row) {
         const rage::cmVec4& source = matrix.m_aRows[row];
@@ -178,14 +178,14 @@ static void SetPreviousWorldMatrix(const cmMatrix34& matrix) {
 }
 
 /** rmcLodGroup::Draw @ 0x8225D8A0 | size: 0x1E8 */
-void rmcLodGroup::Draw(const grmShaderGroup& shaders, const cmMatrix34* pMatrices, uint32_t bucket, int lod,
+void rmcLodGroup::Draw(const grmShaderGroup& shaders, const Matrix34* pMatrices, uint32_t bucket, int lod,
                        const rmcBoneBits* pVisibleBones, bool isMemExport, int pass) const {
     enum { kNotSet = -2, kIdentity = -1 };
     int currentBone = kNotSet;
     const auto setWorldMatrix = [&](int bone) {
         if (currentBone != bone) {
             currentBone = bone;
-            const cmMatrix34& matrix =
+            const Matrix34& matrix =
                 bone == kIdentity ? g_identityMatrix : pMatrices[bone];
             static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(matrix, matrix);
         }
@@ -436,7 +436,7 @@ int rmcDrawable::IsVisible(const cameraMatrix44& matrix, const cameraViewport& v
 }
 
 /** rmcDrawable::IsVisible @ 0x8225C368 | size: 0xC8 */
-int rmcDrawable::IsVisible(const cmMatrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
+int rmcDrawable::IsVisible(const Matrix34& matrix, const cameraViewport& viewport, uint8_t& lod,
                            float* pDistance) const {
     float transformed[3];
     TransformPoint3x4(transformed, &m_lodGroup.m_center.x, &matrix.m_aRows[0].x);
@@ -446,9 +446,9 @@ int rmcDrawable::IsVisible(const cmMatrix34& matrix, const cameraViewport& viewp
 // ── Bone matrices ────────────────────────────────────────────────────────────────────────────────
 
 /** Converts matrices for the vertex shaders. @ 0x8225C510 | size: 0x158 */
-static void WriteBoneTransforms(rmcDrawable::BoneTransform* pTransforms, const cmMatrix34* pMatrices, int count) {
+static void WriteBoneTransforms(rmcDrawable::BoneTransform* pTransforms, const Matrix34* pMatrices, int count) {
     for (int i = 0; i < count; ++i) {
-        const cmMatrix34& matrix = pMatrices[i];
+        const Matrix34& matrix = pMatrices[i];
         float rotation[4] = {0.0f, 0.0f, 0.0f, 1.0f};
         if (std::isfinite(matrix.m_aRows[0].x)) {
             Quat_FromMatrix(rotation, &matrix.m_aRows[0].x);
@@ -472,7 +472,7 @@ static rmcDrawable::BoneTransform* GetBufferData(const D3DBuffer& buffer) {
 }
 
 /** rmcDrawable::SetBoneMatrices @ 0x8225C668 | size: 0xB8 */
-void rmcDrawable::SetBoneMatrices(const cmMatrix34* pMatrices, int count) {
+void rmcDrawable::SetBoneMatrices(const Matrix34* pMatrices, int count) {
     D3DBuffer* const pBuffer = m_pBoneBuffers[g_grcFrameCounter % static_cast<uint32_t>(g_grmMemExportFrameCount)];
     if (pBuffer == nullptr) {
         return;
@@ -490,7 +490,7 @@ void rmcDrawable::SetBoneMatrices(const cmMatrix34* pMatrices, int count) {
 }
 
 /** rmcDrawable::SetPreviousBoneMatrices @ 0x8225C720 | size: 0xC0 */
-void rmcDrawable::SetPreviousBoneMatrices(const cmMatrix34* pMatrices, int) {
+void rmcDrawable::SetPreviousBoneMatrices(const Matrix34* pMatrices, int) {
     D3DBuffer* const pBuffer = m_pBoneBuffers[g_grcFrameCounter % static_cast<uint32_t>(g_grmMemExportFrameCount)];
     if (pBuffer == nullptr) {
         return;
@@ -508,7 +508,7 @@ void rmcDrawable::SetPreviousBoneMatrices(const cmMatrix34* pMatrices, int) {
 // ── Drawing ──────────────────────────────────────────────────────────────────────────────────────
 
 /** rmcDrawable::Draw @ 0x8225C7E0 | size: 0x54 */
-void rmcDrawable::Draw(const cmMatrix34& matrix, uint32_t bucket, int lod, const rmcBoneBits* pVisibleBones) {
+void rmcDrawable::Draw(const Matrix34& matrix, uint32_t bucket, int lod, const rmcBoneBits* pVisibleBones) {
     SetBoneMatrices(&matrix, -1);
     m_lodGroup.Draw(*m_pShaders, &matrix, bucket, lod, pVisibleBones, false, 0);
 }
@@ -517,24 +517,24 @@ void rmcDrawable::Draw(const cmMatrix34& matrix, uint32_t bucket, int lod, const
  *  position. A macro because of the memory on the stack. */
 #define GET_SKIN_MATRICES(skeleton, lod)                                                                       \
     (((*m_lodGroup.m_pLods[lod])[0]->m_flags & grmModel::kMeshIsSkinned) != 0                                  \
-         ? CalcSkinMatrices(skeleton, __builtin_alloca(m_pSkeleton->m_boneCount * sizeof(cmMatrix34)))         \
-         : reinterpret_cast<const cmMatrix34*>((skeleton).m_poseSlots[(skeleton).m_currentPose].m_matrices))
+         ? CalcSkinMatrices(skeleton, __builtin_alloca(m_pSkeleton->m_boneCount * sizeof(Matrix34)))         \
+         : reinterpret_cast<const Matrix34*>((skeleton).m_poseSlots[(skeleton).m_currentPose].m_matrices))
 
-static const cmMatrix34* CalcSkinMatrices(const AnimSkeleton& skeleton, void* pBuffer) {
+static const Matrix34* CalcSkinMatrices(const AnimSkeleton& skeleton, void* pBuffer) {
     AnimSkeleton_GetSkinMatrices(&skeleton, static_cast<float (*)[16]>(pBuffer));
-    return static_cast<const cmMatrix34*>(pBuffer);
+    return static_cast<const Matrix34*>(pBuffer);
 }
 
 /** rmcDrawable::DrawSkinned @ 0x8225C838 | size: 0xD4 */
 void rmcDrawable::DrawSkinned(const AnimSkeleton& skeleton, uint32_t bucket, int lod) {
-    const cmMatrix34* const pMatrices = GET_SKIN_MATRICES(skeleton, lod);
+    const Matrix34* const pMatrices = GET_SKIN_MATRICES(skeleton, lod);
     SetBoneMatrices(pMatrices, -1);
     m_lodGroup.Draw(*m_pShaders, pMatrices, bucket, lod, nullptr, false, 0);
 }
 
 /** rmcDrawable::DrawMemExport @ 0x8225C910 | size: 0xD8 */
 void rmcDrawable::DrawMemExport(int pass, const AnimSkeleton& skeleton, uint32_t bucket, int lod) {
-    const cmMatrix34* const pMatrices = GET_SKIN_MATRICES(skeleton, lod);
+    const Matrix34* const pMatrices = GET_SKIN_MATRICES(skeleton, lod);
     SetBoneMatrices(pMatrices, -1);
     m_lodGroup.Draw(*m_pShaders, pMatrices, bucket, lod, nullptr, true, pass);
 }
