@@ -472,7 +472,7 @@ T cvCurveNurbs<T>::GetPoint(float u) {
 //   ~cvCurveNurbs        0x8222EDA0   0x8222F960   0x82235E50   0x82234F88
 //     with the delete    0x8222EC48   0x8222EC98   0x82234F38   0x82234EE8   (vtable slot 0)
 //   vtable               0x8204ED2C   0x8204ED7C   0x8204EEB8   0x8204EE68   (cvCurve: 0x8204ED54, 0x8204EDA4, 0x8204EEE0, 0x8204EE90)
-//   vtable of the WM     -            -            0x8204EE18   0x8204EE40
+//   vtable of the WM     0x8204ECDC   0x8204ED04   0x8204EE18   0x8204EE40
 //   Serialize            0x8222EE48   0x8222FA08   0x82235EF8   0x82235030
 //   Evaluate             0x8222F058   0x8222FC18   0x82236108   0x82235240
 //   EvaluateDerivative   0x8222F390   0x8222FF50   0x822364F8   0x822356A8
@@ -497,6 +497,8 @@ template struct VectorN<90>;
 
 template class cvCurveNurbsWM<Vector2WM>;
 template class cvCurveNurbsWM<Vector3WM>;
+template class cvCurveNurbsWM<VectorN<30>>;
+template class cvCurveNurbsWM<VectorN<90>>;
 template class cvCurveNurbs<VectorN<30>>;
 template class cvCurveNurbs<VectorN<90>>;
 template class cvCurveNurbs<Vector2WM>;

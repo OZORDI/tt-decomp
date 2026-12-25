@@ -202,11 +202,11 @@ void mfRegistrationCurveData::Serialize(datSerialize& stream) {
     }
 
     if (m_frames == nullptr) {
-        m_frames = new cvCurveNurbs<mfClipFrames>;
+        m_frames = new cvCurveNurbsWM<mfClipFrames>;
     }
     m_frames->Serialize(stream);
     if (m_rootOffsets == nullptr) {
-        m_rootOffsets = new cvCurveNurbs<mfRootOffsets>;
+        m_rootOffsets = new cvCurveNurbsWM<mfRootOffsets>;
     }
     m_rootOffsets->Serialize(stream);
 }

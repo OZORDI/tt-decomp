@@ -167,7 +167,7 @@ private:
 };
 
 /**
- * The class that is used for Vector2WM and Vector3WM; the frame curves use the base. What it adds is not known:
+ * The class of all curves in the game. What it adds is not known:
  * every method is the same.
  */
 template <class T>
