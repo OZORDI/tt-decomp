@@ -17,7 +17,7 @@
 void  Matrix_FromAxisAngle(phMat44* matrix, const float* axis, float angle);       // @ 0x820C3DA0, 3x3 only
 void  Matrix_MultiplyColumns(phMat44* matrix, const phMat44* right);               // @ 0x820C3BC8, 3x3 only
 void  phMatrix33_Multiply(float* out, const float* a, const float* b);             // @ 0x820D4F88
-bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0 (was pongPlayer_99B0_g)  moves a value towards a target
+bool  Float_Approach(float* value, float target, float rate, float timeStep);      // @ 0x820C99B0  moves a value towards a target
 extern "C" void rage_DebugLog(const char* format, ...);                             // @ 0x8240E6D0, empty in the retail build
 
 extern "C" float g_cm_frameTime;   // @ 0x825CAEC0
@@ -235,7 +235,7 @@ void pongSkelLookAtDriver::SetBoneMatrix(const phMat44* matrix, int bone) {
 }
 
 /**
- * pongSkelLookAtDriver::GetEyeAngleScale @ 0x820D59A8 | size: 0xCC (was TransformPointToLocal)
+ * pongSkelLookAtDriver::GetEyeAngleScale @ 0x820D59A8 | size: 0xCC
  *
  * An eye turns half as far up and down as to the sides. The last argument is
  * not used.
@@ -297,7 +297,7 @@ void LookAtMotion::UpdateState(LookAtTarget* target) {
     m_eyes.UpdateState();
 }
 
-/** LookAtHead::UpdateState @ 0x820D6148 | size: 0x80 (was game_6148) */
+/** LookAtHead::UpdateState @ 0x820D6148 | size: 0x80 */
 void LookAtHead::UpdateState() {
     const int32_t motion = m_driver->m_motion->m_state;
     if (motion == LookAtMotion::STATE_STOP) {
@@ -311,7 +311,7 @@ void LookAtHead::UpdateState() {
     }
 }
 
-/** LookAtEyes::UpdateState @ 0x820D5BE0 | size: 0x5C (was game_5BE0) */
+/** LookAtEyes::UpdateState @ 0x820D5BE0 | size: 0x5C */
 void LookAtEyes::UpdateState() {
     const int32_t motion = m_driver->m_motion->m_state;
     if (motion == LookAtMotion::STATE_STOP) {

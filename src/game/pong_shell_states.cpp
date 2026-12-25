@@ -87,8 +87,8 @@ extern pongCutSceneManager* g_pCutSceneManager;     // @ 0x8271A824
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
 extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
-extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0 (was nop_8240E6D0), prints in a debug build
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80 (was game_2E80)  sends its matrices to the device
+extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0, prints in a debug build
+void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 
 static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84
 
@@ -184,7 +184,7 @@ void pongBootState::LoadForTest() {
 // Start
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongShell::CreateGraphics @ 0x822BDC80 | size: 0x3C0 (was rage_DC80) */
+/** pongShell::CreateGraphics @ 0x822BDC80 | size: 0x3C0 */
 void pongShell::CreateGraphics() {
     SetUpFlash();
     pongScrnTransitionMgr::Create();
@@ -242,7 +242,7 @@ void pongShell::CreateFirstStates() {
     m_pStates[GAME_STATE_END] = new shEnd;
 }
 
-/** pongShell::CreateStatesAndData @ 0x822BE268 | size: 0x838 (was xe_E268) */
+/** pongShell::CreateStatesAndData @ 0x822BE268 | size: 0x838 */
 void pongShell::CreateStatesAndData(const shShellParams& params) {
     m_stateCount = GAME_STATE_COUNT;
     m_pStates = new fsmState*[GAME_STATE_COUNT];
@@ -327,7 +327,7 @@ static void CreateFragmentManager() {
 }
 
 /**
- * pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50 (was xe_EAA0)
+ * pongShell::CreateManagers @ 0x822BEAA0 | size: 0xB50
  *
  * The destructors that the compiler has made for atSingleton<Manager>: pongSaveFile 0x822BFF90 (from its sink 0x822C0368), mcMemcardControl 0x822BFFF8, gmSceneGraph 0x822C0060,
  * pongCutSceneManager 0x822C00C0, fxBallSpinDataMgr 0x822C0120, fxTrailDataMgr 0x822C0180, PongNet 0x822C01E0; and for
@@ -454,7 +454,7 @@ void pongShell::CreateStates(void* argument) {
     StopLegalsScreen();
 }
 
-/** pongShell::StopLegalsScreen @ 0x822BF5F0 | size: 0xD8 (was pg_F5F0_g) */
+/** pongShell::StopLegalsScreen @ 0x822BF5F0 | size: 0xD8 */
 void pongShell::StopLegalsScreen() {
     if (m_pRenderThread != nullptr && m_pRenderThread->m_bRunning) {
         hudLegals* const screen = static_cast<hudLegals*>(m_pLegalsScreen);
