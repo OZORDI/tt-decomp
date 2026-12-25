@@ -99,7 +99,7 @@ void pongFrontendLive::EnterSync() {
     pongnet::SetGamerStep(GetMenuGamer(), STEP_SYNC);
     g_pLiveManager->CacheGamers();
     EnterLimbo(LOBBY_STARTING);
-    GoToPage(PAGE_CONNECTING);
+    GoToPage(FE_LIMBO);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
 }
 
@@ -242,7 +242,7 @@ void pongFrontendLive::UpdateJoining() {
                 }
             }
         } else if (isOpen && hasTournament && hasMatch) {
-            LeaveLimbo(PAGE_LOBBY, LOBBY_IN_LOBBY);
+            LeaveLimbo(FE_LOBBY, LOBBY_IN_LOBBY);
         }
         return;
     }
@@ -336,7 +336,7 @@ void pongFrontendLive::UpdateFailure() {
     }
     if (m_failureAnswer == kAnswerYes) {
         rage_DebugLog("Search failed -- user chose to create new match");
-        LeaveLimbo(PAGE_CREATE_MATCH, LOBBY_NONE);
+        LeaveLimbo(FE_CREATE, LOBBY_NONE);
     } else if (m_failureAnswer == kAnswerNo) {
         rage_DebugLog("Search failed -- user didn't want to create match");
         LeaveLimbo(m_previousPage, LOBBY_NONE);

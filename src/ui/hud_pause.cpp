@@ -332,7 +332,8 @@ void hudPause::UpdateOptions() {
         movie->SetInt("iControllerMenuSel", m_controllerConfig);
         return;
     }
-    if (m_page != PAGE_OPTIONS && m_page != 7 && m_page != 2 && m_page != 3) {
+    if (m_page != PAGE_OPTIONS && m_page != PAGE_OPTIONS_GAME && m_page != PAGE_OPTIONS_AUDIO &&
+        m_page != PAGE_CONTROLLER) {
         return;
     }
 

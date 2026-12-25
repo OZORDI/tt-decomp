@@ -220,7 +220,7 @@ void pongFrontendLive::SetCharacterName(int line, int character) {
 
 /** pongFrontendLive::UpdateSpectatorLobby @ 0x822FEED0 | size: 0x180 */
 void pongFrontendLive::UpdateSpectatorLobby() {
-    if (m_page == PAGE_LOBBY && IsPageComplete()) {
+    if (m_page == FE_LOBBY && IsPageComplete()) {
         const pongnet::PongNetGameModeCoordinator* const coordinator = GetCoordinator();
         if (coordinator == nullptr || !coordinator->CanContinue()) {
             rage_DebugLog("MatchOver -- Booting spectator from lobby!");
@@ -313,7 +313,7 @@ void pongFrontendLive::ShowWatchedTournament() {
         rage_DebugLog("Spectator selected to follow %d", player);
         PostGameMessage(msgNet::kSetSpectatorToFollow, kTargetGame, 1, &player);
         EnterLimbo(LOBBY_STARTING);
-        GoToPage(PAGE_CONNECTING);
+        GoToPage(FE_LIMBO);
         g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     }
     ClearCommands();

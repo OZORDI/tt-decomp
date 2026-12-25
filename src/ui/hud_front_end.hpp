@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "front_end_state.hpp"
 #include "hud.hpp"
 #include "rage/at_array.hpp"
 
@@ -14,21 +15,6 @@
 class hudFrontEnd : public hudFlashBase {
 public:
     static constexpr int kPlayerCount = 2;
-
-    /** Pages of the movie, its variable UI_STATE. Only those are listed that the game knows, and not all by name. */
-    enum Page : int32_t {
-        PAGE_NONE = -3,
-        PAGE_START = 1,                 // nobody has pressed Start yet
-        PAGE_MAIN_MENU = 3,
-        PAGE_TOURNAMENT = 5,            // with 6 and 90
-        PAGE_TOURNAMENT_6 = 6,
-        PAGE_OPTIONS = 0x12,            // the movie gets the options
-        PAGE_GAME_OPTIONS = 0x15,
-        PAGE_AUDIO_OPTIONS = 0x18,
-        PAGE_LEVELS = 0x1E,
-        PAGE_CONTROLLER = 0x4F,
-        PAGE_TOURNAMENT_90 = 0x5A,
-    };
 
     hudFrontEnd();                                      //     @ 0x82323238
     ~hudFrontEnd() override;                            // [0] @ 0x823233C8
@@ -109,8 +95,8 @@ public:
     atArray<Entry> m_levels;                        // +0x12C
     char m_characterNames[kPlayerCount][0x20];      // +0x134
     char m_texts[0x2400];                           // +0x174  see LoadTexts
-    int32_t m_page = PAGE_NONE;                     // +0x2574
-    int32_t m_previousPage = PAGE_NONE;             // +0x2578  in the frame before
+    int32_t m_page = FE_NONE;                       // +0x2574
+    int32_t m_previousPage = FE_NONE;               // +0x2578  in the frame before
 
 private:
     enum GameOption {

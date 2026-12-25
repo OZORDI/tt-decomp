@@ -421,14 +421,14 @@ void pongFrontendContext::OnUpdate() {
     m_skippedFrames = 0;
 
     if (m_pHud->HasPageChanged()) {
-        if (m_pHud->m_previousPage == hudFrontEnd::PAGE_START) {
+        if (m_pHud->m_previousPage == FE_TITLE) {
             m_bPastStart = true;
-        } else if (m_pHud->m_page == hudFrontEnd::PAGE_START) {
+        } else if (m_pHud->m_page == FE_TITLE) {
             m_bPastStart = false;
         }
     }
     UpdateGamers();
-    if (m_pHud->m_page == hudFrontEnd::PAGE_MAIN_MENU) {
+    if (m_pHud->m_page == FE_MAIN) {
         for (int controller = 0; controller < kControllerCount; ++controller) {
             g_pCheatMgr->CheckCheats(controller);
         }
@@ -464,14 +464,14 @@ void pongFrontendContext::OnUpdate() {
 }
 
 void pongFrontendContext::PageChanged(int32_t page) {
-    if (page == hudFrontEnd::PAGE_MAIN_MENU) {
+    if (page == FE_MAIN) {
         PostGameMessage(msgUI::kEnterMainMenu, kTargetData, 0, nullptr);
     }
     UpdatePlayersShown(false);
 
     const bool wasInTournamentMenu = m_bInTournamentMenu;
-    m_bInTournamentMenu = page == hudFrontEnd::PAGE_TOURNAMENT || page == hudFrontEnd::PAGE_TOURNAMENT_6 ||
-                          page == hudFrontEnd::PAGE_TOURNAMENT_90;
+    m_bInTournamentMenu = page == FE_TOURNAMENT || page == FE_TOURNAMENT_CONFIRMED ||
+                          page == FE_TOURNAMENT_DIFFICULTY;
     if (wasInTournamentMenu != m_bInTournamentMenu && m_bInTournamentMenu) {
         m_bMustAskToContinue = true;
     }
@@ -546,7 +546,7 @@ void pongFrontendContext::UpdateMovie() {
         g_pMovieMgr->Play(MOVIE_NONE, false, false, 0.0f);
         return;
     }
-    if (m_pHud->m_page != hudFrontEnd::PAGE_LEVELS) {
+    if (m_pHud->m_page != FE_LEVEL) {
         const int32_t movie = m_pHud->m_movie;
         g_pMovieMgr->Play(movie < 0 ? MOVIE_NONE : MOVIE_FRONT_END + movie, true, false, 0.0f);
         return;
@@ -610,19 +610,19 @@ void pongFrontendContext::StartTransition() {
 void pongFrontendContext::UpdatePlayersShown(bool isForced) {
     const int32_t previous = m_playersShown;
     switch (m_pHud->m_page) {
-    case hudFrontEnd::PAGE_TOURNAMENT:
-    case hudFrontEnd::PAGE_TOURNAMENT_6:
-    case 0x53:
+    case FE_TOURNAMENT:
+    case FE_TOURNAMENT_CONFIRMED:
+    case FE_TRAINING:
         m_playersShown = 1;
         break;
-    case 0x09:
-    case 0x0A:
-    case 0x0B:
-    case 0x0C:
-    case 0x0D:
-    case 0x0E:
-    case 0x0F:
-    case 0x54:
+    case FE_EXHIBITION_ONE:
+    case FE_EXHIBITION_ONE_ACONFIRMED:
+    case FE_EXHIBITION_ONE_BCONFIRMED:
+    case FE_EXHIBITION_TWO:
+    case FE_EXHIBITION_TWO_ACONFIRMED:
+    case FE_EXHIBITION_TWO_BCONFIRMED:
+    case FE_EXHIBITION_TWO_ABCONFIRMED:
+    case FE_EXHIBITION_TWO_CONFIRM_DELAY:
         m_playersShown = 2;
         break;
     default:
