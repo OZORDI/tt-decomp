@@ -307,7 +307,7 @@ void pongGameContext::OnDrawDebug() {
 // Messages
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** pongGameContext::Quit @ 0x823D6B40 | size: 0x90 (was pg_6B40_w) */
+/** pongGameContext::Quit @ 0x823D6B40 | size: 0x90 */
 void pongGameContext::Quit(int reason) {
     g_pGameData->m_quitReason = reason;
     PostGameMessage(g_pLiveManager->IsLocalGamerWatching() ? msgGame::kQuitSpectator : msgGame::kQuitMatch,
@@ -315,7 +315,7 @@ void pongGameContext::Quit(int reason) {
     g_pGameData->m_bQuitRequested = true;
 }
 
-/** pongGameContext::OnJoinAnswer @ 0x823D69E0 | size: 0x15C (was pg_69E0) */
+/** pongGameContext::OnJoinAnswer @ 0x823D69E0 | size: 0x15C */
 void pongGameContext::OnJoinAnswer(pongGameContext* context) {
     if (g_pDialogManager->m_answer == RESULT_YES) {
         if (g_pGameData->IsInOnlineSession()) {
@@ -329,14 +329,14 @@ void pongGameContext::OnJoinAnswer(pongGameContext* context) {
     context->m_bJoinRequested = false;
 }
 
-/** pongGameContext::OnSignInChangeAnswer @ 0x823D6BD0 | size: 0x20 (was pongGameContext_6BD0_p46) */
+/** pongGameContext::OnSignInChangeAnswer @ 0x823D6BD0 | size: 0x20 */
 void pongGameContext::OnSignInChangeAnswer(pongGameContext* context) {
     if (g_pDialogManager->m_answer == RESULT_YES) {
         context->Quit(QUIT_MATCH);
     }
 }
 
-/** pongGameContext::OnSignedOfflineSeen @ 0x823D6BF0 | size: 0x8 (was pongGameContext_6BF0_p46) */
+/** pongGameContext::OnSignedOfflineSeen @ 0x823D6BF0 | size: 0x8 */
 void pongGameContext::OnSignedOfflineSeen(pongGameContext* context) {
     context->Quit(QUIT_MATCH);
 }
@@ -407,7 +407,7 @@ void pongGameContext::TellSignInChange(const pongMessage* message) {
     }
 }
 
-/** pongGameContext::Process @ 0x823D5B00 | size: 0xB4C (was Process) */
+/** pongGameContext::Process @ 0x823D5B00 | size: 0xB4C */
 void pongGameContext::Process(const pongMessage* message) {
     switch (message->m_id) {
     case msgGame::kExitGameState:

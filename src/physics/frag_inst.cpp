@@ -29,7 +29,7 @@
 void  phMatrix34TransposeMultiply(float* matrix, const float* parent);  // @ 0x821181C8
 void  phMatrix34_MultiplyTranspose(float* out, const float* matrix, const float* parent);  // @ 0x8211CC88
 void  ph_SinCos(float* outCos, float* outSin, float angle);             // @ 0x820D04F0
-void  FixupResourcePointer(void* reference);                            // @ 0x82121B00 (was snListNode_Init)  relocates one pointer
+void  FixupResourcePointer(void* reference);                            // @ 0x82121B00  relocates one pointer
 
 sysParam PARAM_fragcachewarn("fragcachewarn");  // @ 0x825CA1F0  number of warnings that are printed
 int g_fragCacheWarningCount = 0;                // @ 0x826063B4
@@ -66,7 +66,7 @@ void SinCos(float angle, float* outSin, float* outCos) {
 }  // namespace
 
 /**
- * Matrix_FromEulersZYX @ 0x8211CD58 (was pongCreatureInst_CD58_fw) | size: 0x13C
+ * Matrix_FromEulersZYX @ 0x8211CD58 | size: 0x13C
  *
  * Rotation about z, then y, then x: the reverse of Matrix_GetEulersZYX. The
  * fourth lane of the rows stays.
@@ -89,7 +89,7 @@ void Matrix_FromEulersZYX(phMat44* matrix, const phVec4* eulers) {
 
 // ── Life cycle ──────────────────────────────────────────────────────────────
 
-/** fragInst::fragInst @ 0x8211D220 (was ke_D220) | size: 0x148 */
+/** fragInst::fragInst @ 0x8211D220 | size: 0x148 */
 fragInst::fragInst() {
     m_flags = 0;
     m_pCacheEntry = 0;
@@ -134,7 +134,7 @@ fragInst::~fragInst() {
 }
 
 /**
- * fragInst::Add @ 0x8211D0E0 (was pongCreatureInst_vfn_41) | size: 0x13C | slot 41
+ * fragInst::Add @ 0x8211D0E0 | size: 0x13C | slot 41
  *
  * False if the instance has a node in the map of the cache and `checkMap` is set.
  */
@@ -156,7 +156,7 @@ bool fragInst::Add(bool checkMap) {
     return true;
 }
 
-/** fragInst::AddToLevel @ 0x82121138 (was pongCreatureInst_vfn_48) | size: 0x174 | slot 48 */
+/** fragInst::AddToLevel @ 0x82121138 | size: 0x174 | slot 48 */
 void fragInst::AddToLevel() {
     const fragTypeLayout* type = rage::GetType(this);
     m_viewRadius = type->m_center.w;
@@ -178,7 +178,7 @@ void fragInst::AddToLevel() {
 }
 
 /**
- * fragInst::Remove @ 0x8211ECC0 (was pongCreatureInst_vfn_42) | size: 0x300 | slot 42
+ * fragInst::Remove @ 0x8211ECC0 | size: 0x300 | slot 42
  *
  * Out of the cache, the level and the list of its type's holder.
  */
@@ -216,7 +216,7 @@ void fragInst::Remove() {
     m_flags &= ~kIsAdded;
 }
 
-/** fragInst::Reset @ 0x8211F060 (was pongCreatureInst_F060_g) | size: 0x240 — back to the start, in one piece */
+/** fragInst::Reset @ 0x8211F060 | size: 0x240 — back to the start, in one piece */
 void fragInst::Reset() {
     if (m_pCacheEntry != 0) {
         phGuestPtr<fragCacheEntry>(m_pCacheEntry)->Release();
@@ -240,7 +240,7 @@ void fragInst::Reset() {
     }
 }
 
-/** fragInst::AfterReset @ 0x82121488 (was ref_fi_1488) | size: 0x58 | slot 52 */
+/** fragInst::AfterReset @ 0x82121488 | size: 0x58 | slot 52 */
 void fragInst::AfterReset() {
     const fragTypeLayout* type = rage::GetType(this);
     if (type != nullptr && type->m_minMoveForce != 0.0f) {
@@ -250,12 +250,12 @@ void fragInst::AfterReset() {
 
 // ── Motion ──────────────────────────────────────────────────────────────────
 
-/** fragInst::Activate @ 0x82121088 (was fragInst_vfn_40) | size: 0x20 | slot 40 */
+/** fragInst::Activate @ 0x82121088 | size: 0x20 | slot 40 */
 void fragInst::Activate(phSimulator* simulator) {
     simulator->Activate(m_levelIndex, 0, 0, 0, 0);
 }
 
-/** fragInst::CanBreak @ 0x8211EC48 (was fragInst_vfn_8) | size: 0x74 | slot 8 */
+/** fragInst::CanBreak @ 0x8211EC48 | size: 0x74 | slot 8 */
 bool fragInst::CanBreak(bool /*isHit*/) const {
     if ((m_flags & kMovesFreely) == 0) {
         return true;  // a hit can make it move
@@ -266,7 +266,7 @@ bool fragInst::CanBreak(bool /*isHit*/) const {
     return phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->HasTwoChildren(rage::GetType(this));
 }
 
-/** fragInst::ApplyForce @ 0x821210A8 (was pongCreatureInst_vfn_11) | size: 0x8C | slot 11 */
+/** fragInst::ApplyForce @ 0x821210A8 | size: 0x8C | slot 11 */
 void fragInst::ApplyForce(const phVec4* force, const phVec4* position, int32_t part) {
     OnForce(force, position, part);
     if (m_pCacheEntry != 0) {
@@ -278,7 +278,7 @@ void fragInst::ApplyForce(const phVec4* force, const phVec4* position, int32_t p
     }
 }
 
-/** fragInst::HasMoved @ 0x82121530 (was pongCreatureInst_vfn_46) | size: 0x12C | slot 46 */
+/** fragInst::HasMoved @ 0x82121530 | size: 0x12C | slot 46 */
 void fragInst::HasMoved() {
     if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return;
@@ -382,7 +382,7 @@ static void PlaceSkeleton(fragInst* inst, const fragTypeLayout* type, fragState&
     }
 }
 
-/** fragInst::PoseWasChanged @ 0x8211F2A0 (was pongCreatureInst_vfn_28) | size: 0x75C | slot 28 */
+/** fragInst::PoseWasChanged @ 0x8211F2A0 | size: 0x75C | slot 28 */
 void fragInst::PoseWasChanged() {
     if (m_pArchetype != 0) {
         const phBound* bound = Bound();
@@ -418,7 +418,7 @@ void fragInst::PoseWasChanged() {
 }
 
 /**
- * fragInst::SetLinksFromPose @ 0x8211FCD0 (was LocomotionStateAnim_FCD0_g) | size: 0x450
+ * fragInst::SetLinksFromPose @ 0x8211FCD0 | size: 0x450
  *
  * Gives the links of the body the place of their first child, and the velocity
  * at which it went there from its last place.
@@ -483,7 +483,7 @@ void fragInst::SetLinksFromPose() {
     }
 }
 
-/** fragInst::PlaceParts @ 0x8211FAC8 (was pongCreatureInst_vfn_47) | size: 0x208 | slot 47 */
+/** fragInst::PlaceParts @ 0x8211FAC8 | size: 0x208 | slot 47 */
 void fragInst::PlaceParts() {
     if (m_pCacheEntry == 0) {
         return;
@@ -515,7 +515,7 @@ void fragInst::PlaceParts() {
 
 // ── Cache ───────────────────────────────────────────────────────────────────
 
-/** fragInst::PutIntoCache @ 0x8211EFC0 (was pongCreatureInst_vfn_43) | size: 0xA0 | slot 43 */
+/** fragInst::PutIntoCache @ 0x8211EFC0 | size: 0xA0 | slot 43 */
 fragCacheEntry* fragInst::PutIntoCache() {
     fragCacheEntry* entry = Cache()->Acquire();
     if (entry == nullptr) {
@@ -527,7 +527,7 @@ fragCacheEntry* fragInst::PutIntoCache() {
     return entry;
 }
 
-/** fragInst::NeedsCacheEntry @ 0x821212B0 (was fragInst_vfn_44) | size: 0x78 | slot 44 — for a rope or lasting events */
+/** fragInst::NeedsCacheEntry @ 0x821212B0 | size: 0x78 | slot 44 — for a rope or lasting events */
 bool fragInst::NeedsCacheEntry() const {
     const fragTypeLayout* type = rage::GetType(this);
     if (type->m_becomeRope != 0) {
@@ -542,7 +542,7 @@ bool fragInst::NeedsCacheEntry() const {
     return false;
 }
 
-/** fragInst::GetSkeleton @ 0x821214E0 (was pongCreatureInst_vfn_53) | size: 0x50 | slot 53 */
+/** fragInst::GetSkeleton @ 0x821214E0 | size: 0x50 | slot 53 */
 fragSkeletonLayout* fragInst::GetSkeleton() const {
     if (m_pCacheEntry == 0 || rage::GetType(this) == nullptr) {
         return nullptr;
@@ -550,7 +550,7 @@ fragSkeletonLayout* fragInst::GetSkeleton() const {
     return phGuestPtr<fragSkeletonLayout>(phGuestPtr<const fragCacheEntry>(m_pCacheEntry)->m_state.m_pSkeleton);
 }
 
-/** fragInst::NoCacheEntryWasFree @ 0x8211FA00 (was ref_fi_FA00) | size: 0xC8 | slot 57 */
+/** fragInst::NoCacheEntryWasFree @ 0x8211FA00 | size: 0xC8 | slot 57 */
 void fragInst::NoCacheEntryWasFree() const {
     int maxWarnings = 256;
     PARAM_fragcachewarn.Get(maxWarnings);

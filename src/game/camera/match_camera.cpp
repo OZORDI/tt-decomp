@@ -58,7 +58,7 @@ extern sysParam g_forceSpectator;  // @ 0x825D1768
 extern "C" void rage_DebugLog(const char* format, ...);
 
 int32_t ActiveCamera_GetShot(void* pActiveCamera);     // @ 0x821E7D90  the shot in the set of shots in use
-float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0 (was util_CBD0)  the speed of a replay
+float gdReplayMgr_GetPlaybackSpeed(const gdReplayMgr* replay);  // @ 0x821CCBD0  the speed of a replay
 void* plrPlayerMgr_GetCharData(void* pSlots, uint32_t playerIndex);                     // @ 0x821C9C00
 void pongPlayer_ComputeClampedPositions(int playerIndex, float* outA, float* outB);     // @ 0x821729F8
 
@@ -377,7 +377,7 @@ void CMtoCSAdapter::SelectTuning(int32_t shot, int32_t inlineType, bool isNear, 
     pTuning->Update(kOrigin);
 }
 
-/** CMtoCSAdapter::SetMatrix @ 0x821722F8 | size: 0xE0 (was pongCameraMgr_22F8_wrh) */
+/** CMtoCSAdapter::SetMatrix @ 0x821722F8 | size: 0xE0 */
 void CMtoCSAdapter::SetMatrix(const rage::cmMatrix34* pMatrix) {
     rage::cmValueSet* const pParameters = m_pCMCamera->m_pParameters;
     pParameters->GetValue(CAM_PARAM_DESIRED_CAMERA_POS)->m_vector = pMatrix->m_aRows[3];
@@ -387,7 +387,7 @@ void CMtoCSAdapter::SetMatrix(const rage::cmMatrix34* pMatrix) {
     pParameters->GetValue(CAM_PARAM_CAMERA_POS)->m_vector = pMatrix->m_aRows[3];
 }
 
-/** CMtoCSAdapter::SetShot @ 0x82172580 | size: 0x478 (was pongLerpQueue_2580_h) */
+/** CMtoCSAdapter::SetShot @ 0x82172580 | size: 0x478 */
 void CMtoCSAdapter::SetShot(const camShot* pShot) {
     const gdShotData* const pDefinition = pShot->m_pDefinition;
     const gdCamData* const pCamera = pDefinition->m_pCam;
@@ -491,7 +491,7 @@ void CMtoCSAdapter::UpdateCentroids() {
     }
 }
 
-/** CMtoCSAdapter::IsInView @ 0x821723D8 | size: 0x1A4 (was phBoundCapsule_23D8_fw) */
+/** CMtoCSAdapter::IsInView @ 0x821723D8 | size: 0x1A4 */
 bool CMtoCSAdapter::IsInView(const rage::cmMatrix34& matrix, const cmVec4& point, float fieldOfView,
                              float aspectRatio) const {
     constexpr float kMinSquare = 0.0001f;
@@ -528,7 +528,7 @@ bool CMtoCSAdapter::IsInView(const rage::cmMatrix34& matrix, const cmVec4& point
     return true;
 }
 
-/** CMtoCSAdapter::CheckView @ 0x8216FAF0 | size: 0x2AC (was phBoundCapsule_FAF0_g) */
+/** CMtoCSAdapter::CheckView @ 0x8216FAF0 | size: 0x2AC */
 void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::cmMatrix34& matrix) {
     constexpr float kFieldOfViewScale = 1.5f;        // @ 0x825C9C8C
     constexpr float kStepForward = -1.0f;            // @ 0x825C5938
@@ -555,7 +555,7 @@ void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::
     g_poiInFrustumPPB = isFirstInView && isSecondInView && isBallInView;
 }
 
-/** CMtoCSAdapter::CheckViewOfAnimation @ 0x82170430 | size: 0x20C (was phBoundCapsule_0430_g) */
+/** CMtoCSAdapter::CheckViewOfAnimation @ 0x82170430 | size: 0x20C */
 void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     constexpr float kDefaultFieldOfView = 0.785398185f;    // a quarter of pi
     constexpr float kInchesPerMillimetre = 0.03937f;
@@ -589,7 +589,7 @@ void CMtoCSAdapter::CheckViewOfAnimation(const gdCamData* pCamera) {
     CheckView(fieldOfView, aspectRatio, matrix);
 }
 
-/** CMtoCSAdapter::PlaceAnimatedCamera @ 0x8216FDA0 | size: 0x690 (was phBoundCapsule_FDA0_g) */
+/** CMtoCSAdapter::PlaceAnimatedCamera @ 0x8216FDA0 | size: 0x690 */
 void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamData* pCamera, bool isMirrored) const {
     constexpr float kHalfPi = 1.57079637f;
     const int first = GetFirstPlayer();
