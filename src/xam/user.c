@@ -36,12 +36,12 @@ typedef struct ProfileSetting {
     bool m_isStored;                    /* false: the value of a new profile */
 } ProfileSetting;
 
-/* What the game reads and writes, see GamerSettings. */
+/* What the game reads and writes, see GamerSettings. The values of a new profile are those of xenia's user_profile.cc. */
 static ProfileSetting s_settings[] = {
     { XPROFILE_OPTION_CONTROLLER_VIBRATION, 3, false },     /* on */
     { XPROFILE_OPTION_VOICE_MUTED, 0, false },
     { XPROFILE_OPTION_VOICE_THRU_SPEAKERS, 0, false },
-    { XPROFILE_OPTION_VOICE_VOLUME, 0, false },
+    { XPROFILE_OPTION_VOICE_VOLUME, 100, false },
     { XPROFILE_GAMER_DIFFICULTY, 0, false },                /* normal */
 };
 enum { kSettingCount = sizeof(s_settings) / sizeof(s_settings[0]) };
