@@ -71,9 +71,11 @@ set(SOURCES
     src/platform/virtual_functions.cpp
     src/platform/stand_in_objects.cpp
     src/platform/host_ball_test.cpp
+    src/platform/host_sound_test.cpp
     src/platform/audio.cpp
     src/platform/host_mixer.cpp
     src/platform/host_xma.c
+    src/platform/sound_effects.cpp
     src/platform/sound_source.cpp
     src/platform/xact_functions.cpp
     src/platform/xact_interface.cpp
@@ -833,6 +835,7 @@ set(LIBRARY_SOURCES
     src/rage/audio/xact_api.cpp
     src/rage/audio/xaudio_api.cpp
     src/xam/voice_chat.c
+    src/xdk/x3daudio/x3daudio.cpp
     src/xdk/xact/xact_effect_parameter.cpp
     src/xdk/xact/xact_engine.cpp
     src/xdk/xact/xact_memory_wave_bank.cpp

@@ -305,7 +305,7 @@ void pongSpeechPlayer::DoSwingSpeech(int32_t player, const char* pCue) {
 
     const gdLevelData* const pLevel = GetAudioLevel();
     pControl->SetDistances(pLevel->m_speechInnerRadius, pLevel->m_speechOuterRadius);
-    pControl->SetPosition(GetAudioPlayer(player)->m_mouth);
+    pControl->SetPosition(GetAttachmentPosition(plrPlayerMgr::GetPlayer(player), gdCrData::ATTACHMENT_HEAD));
     char aSound[0x40];
     snprintf(aSound, sizeof(aSound), "%s:%s", GetManager()->GetVoiceBankName(player), pCue);
     if (pControl->SetSound(aSound)) {
@@ -336,7 +336,7 @@ void pongSpeechPlayer::Update() {
 
     for (int32_t i = 0; i < 2; ++i) {
         if (m_apSwingControls[i]->IsActive()) {
-            m_apSwingControls[i]->SetPosition(GetAudioPlayer(i)->m_mouth);
+            m_apSwingControls[i]->SetPosition(GetAttachmentPosition(plrPlayerMgr::GetPlayer(i), gdCrData::ATTACHMENT_HEAD));
         }
     }
 
