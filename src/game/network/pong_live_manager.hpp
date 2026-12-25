@@ -34,7 +34,7 @@ struct pongMatchProperties;
  * The sessions of the game (the match, and those who watch), the users of this console and what is read
  * from Xbox Live about them.
  */
-class pongLiveManager : public pongMessageSink {
+class pongLiveManager : public msgMsgSink {
 public:
     using Gamer = ::Gamer;
     static constexpr int kAchievementCount = 29;   // of the game

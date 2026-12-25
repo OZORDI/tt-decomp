@@ -19,12 +19,12 @@ inline int32_t NextRandom() {
 /** A number from minimum to maximum, from a generator like g_prngState. @ 0x820C0BF0 */
 float NextRandomRanged(uint32_t* pState, float minimum, float maximum);
 
-/** Gives every number once before one comes again. The original class name is not known. */
-class randomOrder {
+/** Gives every number once before one comes again. The name is from the RTTI of pongRandomizer, whose base it is. */
+class aRandomizer {
 public:
-    randomOrder() : m_isShuffledAgain(0), m_isOneBased(0) {}
-    randomOrder(int32_t count, bool isOneBased);
-    ~randomOrder() {                                                    // @ 0x821B29F8
+    aRandomizer() : m_isShuffledAgain(0), m_isOneBased(0) {}
+    aRandomizer(int32_t count, bool isOneBased);
+    ~aRandomizer() {                                                    // @ 0x821B29F8
         delete[] m_pItems;
         m_pItems = nullptr;
     }

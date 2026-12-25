@@ -152,8 +152,8 @@ public:
                float timeStep) override;                                             // [2] @ 0x82138FD8
 };
 
-/** Common to both kinds of limb solver. Not a class of the original. */
-class crIKSolverLimb : public crIKSolverBase {
+/** Common to both kinds of limb solver. */
+class crIKSolverLimbBase : public crIKSolverBase {
 public:
     enum Result : uint8_t {
         kSolved = 0,
@@ -196,7 +196,7 @@ private:
 };
 
 /** Finds the hinge from the distance of the target. [vtable @ 0x82033CAC] */
-class crIKSolverGleicherLimb : public crIKSolverLimb {
+class crIKSolverGleicherLimb : public crIKSolverLimbBase {
 public:
     uint8_t SolveRotations(const crIKTarget* target, Rotations* rotations, Offsets* offsets, const Limits* limits,
                            const phVec4* bendAxis) override;                         // [3] @ 0x8213BFA0
@@ -206,7 +206,7 @@ public:
 };
 
 /** Comes closer to the target step by step. [vtable @ 0x82033CC4] */
-class crIKSolverIterativeLimb : public crIKSolverLimb {
+class crIKSolverIterativeLimb : public crIKSolverLimbBase {
 public:
     crIKSolverIterativeLimb();  // @ 0x8213C650
     bool Init(const AnimSkeleton* skeleton, const crIKPart* part) override;           // [1] @ 0x8213C538

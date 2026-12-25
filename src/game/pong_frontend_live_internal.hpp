@@ -39,7 +39,6 @@ constexpr int kMatchSession = 0;
 constexpr int kSpectatorSession = 1;
 constexpr int kLobbySize = 2;                       // of an exhibition
 constexpr int kDefaultLevel = 4;                    // for an online match, until the host has chosen
-constexpr int kTargetGame = 0x40;
 constexpr const char* kNothing = "-";               // @ 0x8205BF80
 constexpr int kStatusAnimation = 3;                 // of the ring of lights, see hudShell::SetStatus
 

@@ -143,7 +143,7 @@ public:
  * PongNetGameModeManager — vtables @ 0x8206D450 and 0x8206D47C (at +0x24)
  * Passes events and messages to the coordinator of the present kind of game.
  */
-class PongNetGameModeManager : public NetworkClient, public pongMessageSink {
+class PongNetGameModeManager : public NetworkClient, public msgMsgSink {
 public:
     PongNetGameModeManager();                                  // @ 0x8239DB00
     ~PongNetGameModeManager() override;                        // [0] @ 0x8239DD80, 0x823A6588, body @ 0x8239DDD0

@@ -9,16 +9,11 @@
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
-#include <new>
 
 // ── Match ───────────────────────────────────────────────────────────────────
 
-/**
- * netRoundRobinData::Match::Match @ 0x822110F8 | size: 0x64
- *
- * The label and the index are left alone.
- */
-netRoundRobinData::Match::Match() {
+/** netRoundRobinData::Match::Reset @ 0x822110F8 | size: 0x64 */
+void netRoundRobinData::Match::Reset() {
     for (int side = 0; side < 2; ++side) {
         m_players[side] = -1;
         std::memset(m_points[side], 0, sizeof(m_points[side]));
@@ -113,6 +108,7 @@ netRoundRobinData::netRoundRobinData() {
             Match& entry = m_matches[index];
             char label[8];
             std::snprintf(label, sizeof(label), "%d-%d", round, match);
+            entry.Reset();
             int length = 0;
             while (length < 3 && label[length] != '\0') {
                 entry.m_label[length] = label[length];
@@ -129,18 +125,8 @@ netRoundRobinData::netRoundRobinData() {
     }
 }
 
-/** netRoundRobinData::~netRoundRobinData @ 0x822100E0 | size: 0x88 */
-netRoundRobinData::~netRoundRobinData() {
-    for (Player& player : m_players) {
-        player.m_index = -1;
-        player.Reset();
-    }
-    for (Match& match : m_matches) {
-        new (&match) Match;
-        match.m_label[0] = '\0';
-        match.m_index = -1;
-    }
-}
+/** The players and the matches clear themselves. @ 0x822100E0 | size: 0x88 */
+netRoundRobinData::~netRoundRobinData() = default;
 
 /** netRoundRobinData::Reset @ 0x82210168 | size: 0x274 */
 void netRoundRobinData::Reset() {
@@ -151,7 +137,7 @@ void netRoundRobinData::Reset() {
     m_isRoundCounted = false;
     m_nextQuitOrder = 9;
     for (Match& match : m_matches) {
-        new (&match) Match;
+        match.Reset();
     }
     for (Player& player : m_players) {
         player.Reset();

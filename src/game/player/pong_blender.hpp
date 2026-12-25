@@ -25,13 +25,13 @@ namespace rage {
 struct ResourceMap;
 }
 
-/** pongBlender — vtables @ 0x82028254 and, as pongMessageSink, 0x82028260 */
-struct pongBlender : public rage::datBase, public pongMessageSink {
+/** pongBlender — vtables @ 0x82028254 and, as msgMsgSink, 0x82028260 */
+struct pongBlender : public rage::datBase, public msgMsgSink {
     int32_t                    m_playerIndex;        // +0x08
-    uint8_t                    _pad0C[7];            // +0x0C
+    uint8_t                    m_paddingAfterPlayerIndex[7];  // +0x0C
     uint8_t                    m_isInServeMode;      // +0x13  set by PrepareServe, cleared by Reset
     uint8_t                    m_isEmoteStarted;     // +0x14
-    void*                      m_unk18;              // +0x18
+    void*                      m_pReservedBeforeSkeleton;  // +0x18  in the resource file; purpose unknown, nothing reads it
     AnimSkeleton*              m_skeleton;           // +0x1C
     AnimFrame                  m_frame;              // +0x20  the pose
     AnimFrame                  m_emoteFrame;         // +0x30  of the emote after a point, while a swing ends
@@ -58,7 +58,7 @@ struct pongBlender : public rage::datBase, public pongMessageSink {
     /** For an object that was loaded as a resource. @ 0x820CE658 */
     explicit pongBlender(const rage::ResourceMap& map);
     ~pongBlender() override;                              // [0] @ 0x820CB910 (body 0x820CB960); through the sink 0x820CEB70
-    void Process(const pongMessage* message) override;    // pongMessageSink [1] @ 0x820CD3B8
+    void Process(const pongMessage* message) override;    // msgMsgSink [1] @ 0x820CD3B8
 
     /** Also starts listening to messages. @ 0x820CBA40 */
     void SetPlayerIndex(int32_t playerIndex);

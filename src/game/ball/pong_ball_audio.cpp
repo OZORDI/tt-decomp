@@ -334,8 +334,11 @@ void pongBallAudio::PlayPaddle(const vec3* position, int32_t slot) {
     const pongBallHitData& hit = g_playerShots[slot].m_hit;
     const int32_t swingType = hit.m_swingType;
     const int32_t hitZone   = hit.m_hitZone;
-    const bool isTricky     = swingType == 3 || swingType == 2;
-    const bool isFocusShot  = swingType == 9 || swingType == 10 || swingType == 11;
+    const bool isTricky     = swingType == pongBallHitData::SWING_SOFT ||
+                            swingType == pongBallHitData::SWING_SOFT_SERVE;
+    const bool isFocusShot  = swingType == pongBallHitData::SWING_ITZ_PARTIAL ||
+                              swingType == pongBallHitData::SWING_ITZ_FULL ||
+                              swingType == pongBallHitData::SWING_ITZ_MAX;
     const bool isTimeWarp   = Manager()->m_isTimeWarp;
 
     char  name[0x40];

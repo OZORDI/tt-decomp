@@ -29,7 +29,7 @@ struct ControllerRecord;
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Context of the attract screen, 0x20 bytes.  [vtables @ 0x8205E0F4, sink 0x8205E158] */
-class pongAttractContext : public pongContextBase, public pongMessageSink {
+class pongAttractContext : public pongContextBase, public msgMsgSink {
 public:
     explicit pongAttractContext(pongStateBase* state) : m_pOwner(state) { RegisterMessageSink(this); }
     ~pongAttractContext() override = default;       // [0]  @ 0x823055A0, from the second base @ 0x82305A70
@@ -152,7 +152,7 @@ struct charViewData : public xmlDataNode {
  * the far view, and after a pause into the second with a detailed one for the
  * near view.
  */
-class pongCharViewContext : public pongContextBase, public pongMessageSink {
+class pongCharViewContext : public pongContextBase, public msgMsgSink {
 public:
     enum { SLOT_COUNT = 2 };
     enum View {

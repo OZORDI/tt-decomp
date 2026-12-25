@@ -16,6 +16,7 @@
 #include "game/network/pong_net_game_access.hpp"
 #include "game/network/pong_remote_player.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "game/match/event_targets.hpp"
 
 extern "C" float g_audRealFrameTime;   // @ 0x825CAF0C  seconds, not changed by slow motion
 
@@ -263,7 +264,7 @@ void SwingStartedMessage::Use() {
             contactTime = pongnet::GetGameTime() + 1.0f;
         }
     }
-    pongnet::PostEvent(msgNet::kStartCharging, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | pongnet::kEventSendNow);
+    pongnet::PostEvent(msgNet::kStartCharging, pongnet::EventPlayer(pongnet::PlayerIndex(player)) | kEventSendNow);
     if (m_hasPredictionBits) {
         TimedBitSet_Copy(PredictedFlags(), &m_predictionBits);
     }
@@ -282,5 +283,5 @@ void SwingStartedMessage::Use() {
     if (remotePlayer->IsActive()) {
         remotePlayer->StartSwing(position, secondPosition);
     }
-    pongnet::PostEvent(msgNet::kRemoteStartSwing, pongnet::kEventSendNow);
+    pongnet::PostEvent(msgNet::kRemoteStartSwing, kEventSendNow);
 }

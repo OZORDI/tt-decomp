@@ -273,8 +273,8 @@ void grcMeshVertex::Serialize(mshSerializer& s) {
     }
     if (s_fileVersion > 6) {
         s.Separator("/");
-        s.Value(m_unkC0);
-        for (float& value : m_unkC4) {
+        s.Value(m_reservedNumber);
+        for (float& value : m_reservedVector) {
             s.Value(value);
         }
     }
@@ -285,9 +285,9 @@ void mshChannel::Serialize(mshSerializer& s) {
     s.Value(m_id);
     s.Separator(":");
     s.Value(m_count);
-    s.Value(m_fieldCount);
+    s.Value(m_wordsPerVertex);
     s.BeginBlock();
-    const int wordCount = m_fieldCount * m_count;
+    const int wordCount = m_wordsPerVertex * m_count;
     if (!s.m_bWriting) {
         delete[] m_pData;
         m_pData = new uint32_t[wordCount];
@@ -489,7 +489,7 @@ void mshMesh::Serialize(mshSerializer& s) {
         s.EndLine();
     }
     if (version >= 7) {
-        for (int32_t& value : m_unk84) {
+        for (int32_t& value : m_reserved) {
             s.Value(value);
         }
     }
