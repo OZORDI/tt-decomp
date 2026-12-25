@@ -211,7 +211,7 @@ void pongDrawable::AddAnimation(const char* pName, int boneCount, const int32_t*
 // ── Places for spectators ────────────────────────────────────────────────────────────────────────
 
 /** Inlined in LoadLocator. */
-pongDrawable::CrowdSlot::CrowdSlot() : m_unk04(NextSmallRandom() * kThirdRandomScale) {
+pongDrawable::CrowdSlot::CrowdSlot() : m_randomValue(NextSmallRandom() * kThirdRandomScale) {
 }
 
 /** Inlined in LoadLocator. */
@@ -313,7 +313,7 @@ void pongDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
         matrix.m_aRows[3].w = 1.0f;
 
         CrowdSlot* const pSlot = new CrowdSlot;
-        pSlot->m_unk00 = false;
+        pSlot->m_reservedAtStart = false;
         pSlot->m_matrix = matrix;
         pList->Append(pSlot);
     }

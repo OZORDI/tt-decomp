@@ -33,12 +33,12 @@ public:
     static void NextFrame();
 
     cameraViewport* m_pViewport = nullptr;              // +0x224  for what the screens draw in space
-    void* m_unk228 = nullptr;                           // +0x228
+    void* m_reservedAfterViewport = nullptr;            // +0x228  purpose unknown
     pongRenderThread* m_pRenderThread = nullptr;        // +0x22C  null with "nomultithreaddraw"
     void* m_pBootScreen = nullptr;                      // +0x230  hudBoot, see hud_boot.cpp
     void* m_pLegalsScreen = nullptr;                    // +0x234  hudLegals
     bool m_bThreadStopped = false;                      // +0x238  the boot screen has stopped the render thread
-    int32_t m_unk23C;                                   // +0x23C
+    int32_t m_playerUpdateFrame;                        // +0x23C  last frame in which the players were updated; not read
     bool m_bClearColor = false;                         // +0x240  the front end is shown
     bool m_bClearDepth = false;                         // +0x241  the screen with the characters is shown
     bool m_bClearStencil = false;                       // +0x242  a match or a drill is shown
@@ -51,7 +51,6 @@ public:
 private:
     void UpdateNotifications();                         // inlined in the original
     void CheckControllers();                            // inlined in the original
-    void StopScreenMovie(void* stopEvent, void* stoppedEvent, const char* name);    // inlined in the original
     void ShowIntroMovie();                              // inlined in the original
 
     void CreateGraphics();                              // @ 0x822BDC80
