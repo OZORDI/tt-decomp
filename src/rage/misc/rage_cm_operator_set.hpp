@@ -47,12 +47,7 @@ struct cmWorldRefreshableCtor : public cmRefreshableCtor<T> {
 /** cmApproach2Ctor */
 template <typename T, bool kIsAngle, typename T::EaseType kEase>
 struct cmApproach2Ctor : public cmOperatorCtorBase {
-    cmOperator* Create() const override {
-        T* const pOperator = new T;
-        pOperator->m_ease = kEase;
-        pOperator->m_isAngle = kIsAngle;
-        return pOperator;
-    }
+    cmOperator* Create() const override { return new T(kEase, kIsAngle); }
     bool HasState() const override { return true; }         // @ 0x8210CBD0
 };
 

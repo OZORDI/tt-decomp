@@ -216,6 +216,7 @@ void shShell::Reset() {
     StateMachine::Reset();
 }
 
+/** shShell::GetName @ 0x82229638 | size: 0xC */
 const char* shShell::GetName() const {
     return "shShell";
 }
