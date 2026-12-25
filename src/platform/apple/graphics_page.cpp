@@ -43,6 +43,7 @@ const Text kTitle = {"GRAPHICS SETTINGS", "AJUSTES GRÁFICOS", "PARAMÈTRES GRAP
                      "IMPOSTAZIONI GRAFICHE"};
 
 const Text kNames[graphics::kSettingCount] = {
+    {"RESOLUTION", "RESOLUCIÓN", "RÉSOLUTION", "AUFLÖSUNG", "RISOLUZIONE"},
     {"ASPECT RATIO", "RELACIÓN DE ASPECTO", "FORMAT D'IMAGE", "SEITENVERHÄLTNIS", "PROPORZIONI"},
     {"VSYNC", "VSYNC", "VSYNC", "VSYNC", "VSYNC"},
     {"ANTI-ALIASING", "ANTIALIASING", "ANTICRÉNELAGE", "KANTENGLÄTTUNG", "ANTI-ALIASING"},
@@ -52,7 +53,6 @@ const Text kNames[graphics::kSettingCount] = {
     {"DEPTH OF FIELD", "PROFUNDIDAD DE CAMPO", "PROFONDEUR DE CHAMP", "TIEFENSCHÄRFE", "PROFONDITÀ DI CAMPO"},
     {"BLOOM", "RESPLANDOR", "BLOOM", "BLOOM", "BLOOM"},
     {"SHADOWS", "SOMBRAS", "OMBRES", "SCHATTEN", "OMBRE"},
-    {"SHADOW SOFTNESS", "SUAVIDAD DE SOMBRAS", "DOUCEUR DES OMBRES", "SCHATTENWEICHHEIT", "MORBIDEZZA OMBRE"},
 };
 
 const Text kOff = {"OFF", "NO", "NON", "AUS", "NO"};
@@ -60,6 +60,11 @@ const Text kOn = {"ON", "SÍ", "OUI", "EIN", "SÌ"};
 const Text kOriginal = {"ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINAL", "ORIGINALE"};
 const Text kModern = {"MODERN", "MODERNO", "MODERNE", "MODERN", "MODERNO"};
 const Text kAuto = {"AUTO", "AUTO", "AUTO", "AUTO", "AUTO"};
+const Text k720 = {"720P", "720P", "720P", "720P", "720P"};
+const Text k900 = {"900P", "900P", "900P", "900P", "900P"};
+const Text k1080 = {"1080P", "1080P", "1080P", "1080P", "1080P"};
+const Text k1440 = {"1440P", "1440P", "1440P", "1440P", "1440P"};
+const Text k2160 = {"2160P", "2160P", "2160P", "2160P", "2160P"};
 const Text k16To9 = {"16:9", "16:9", "16:9", "16:9", "16:9"};
 const Text k16To10 = {"16:10", "16:10", "16:10", "16:10", "16:10"};
 const Text k21To9 = {"21:9", "21:9", "21:9", "21:9", "21:9"};
@@ -70,12 +75,12 @@ const Text kNative = {"NATIVE", "NATIVA", "NATIVE", "NATIV", "NATIVA"};
 const Text kQuality = {"QUALITY", "CALIDAD", "QUALITÉ", "QUALITÄT", "QUALITÀ"};
 const Text kBalanced = {"BALANCED", "EQUILIBRADO", "ÉQUILIBRÉ", "AUSGEWOGEN", "BILANCIATO"};
 const Text kPerformance = {"PERFORMANCE", "RENDIMIENTO", "PERFORMANCE", "LEISTUNG", "PRESTAZIONI"};
-const Text kSoft = {"PCSS", "PCSS", "PCSS", "PCSS", "PCSS"};
-const Text kLow = {"LOW", "BAJA", "FAIBLE", "GERING", "BASSA"};
-const Text kMedium = {"MEDIUM", "MEDIA", "MOYENNE", "MITTEL", "MEDIA"};
-const Text kHigh = {"HIGH", "ALTA", "FORTE", "HOCH", "ALTA"};
+const Text kSoftLow = {"PCSS LOW", "PCSS BAJO", "PCSS FAIBLE", "PCSS GERING", "PCSS BASSO"};
+const Text kSoftMedium = {"PCSS MEDIUM", "PCSS MEDIO", "PCSS MOYEN", "PCSS MITTEL", "PCSS MEDIO"};
+const Text kSoftHigh = {"PCSS HIGH", "PCSS ALTO", "PCSS FORT", "PCSS HOCH", "PCSS ALTO"};
 
 const std::vector<const Text*> kValues[graphics::kSettingCount] = {
+    {&kAuto, &k720, &k900, &k1080, &k1440, &k2160},
     {&kAuto, &k16To9, &k16To10, &k21To9, &k4To3},
     {&kOff, &kOn},
     {&kOff, &kTemporal, &kMetalFx},
@@ -84,8 +89,7 @@ const std::vector<const Text*> kValues[graphics::kSettingCount] = {
     {&kOff, &kOriginal, &kModern},
     {&kOff, &kOriginal, &kModern},
     {&kOff, &kOriginal, &kModern},
-    {&kOriginal, &kSoft},
-    {&kLow, &kMedium, &kHigh},
+    {&kOriginal, &kSoftLow, &kSoftMedium, &kSoftHigh},
 };
 
 bool                           s_isChosen = false;    // the line in the options, and so the page
