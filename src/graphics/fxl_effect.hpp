@@ -86,9 +86,11 @@ struct FXLEffectPool {
     uint8_t       m_dirtyBits[0x80];   // +0x000  one bit per numeric parameter, highest bit first
     uint8_t       m_usedBits[0x80];    // +0x080  parameters that are sent to the device
     FXLParameter* m_pParameters;       // +0x100
-    uint32_t      m_unk104;            // +0x104
+    uint32_t      m_entryCount;        // +0x104  of m_pParameters, 8 bytes each
     FXLConstant*  m_pConstants;        // +0x108
-    uint32_t      m_unk10C[3];         // +0x10C
+    uint32_t      m_leafParameterCount;  // +0x10C  entries that are no containers; each has a bit in m_dirtyBits
+    uint32_t      m_constantBytes;     // +0x110
+    uint32_t      m_dirtyWords;        // +0x114  64-bit words in use in m_dirtyBits
     uint32_t      m_parameterCount;    // +0x118
     const char*   m_pParameterNames;   // +0x11C  zero-terminated names, one after the other
 
@@ -109,14 +111,16 @@ struct FXLEffect {
     FXLParameter** m_ppPoolParameters;      // +0x10C
     uint32_t       m_parameterCount;        // +0x110
     uint32_t       m_poolParameterCount;    // +0x114
-    uint32_t       m_unk118[2];             // +0x118
+    uint32_t       m_entryCount;            // +0x118  of m_ppNames and m_pParameters
+    uint32_t       m_poolEntryCount;        // +0x11C  the same in the pool
     uint32_t       m_dirtyWords;            // +0x120  64-bit words in use in m_dirtyBits
     uint32_t       m_poolDirtyWords;        // +0x124  the same in the pool
     FXLConstant*   m_pConstants;            // +0x128
     FXLConstant**  m_ppPoolConstants;       // +0x12C
-    uint32_t       m_unk130[2];             // +0x130
+    uint32_t       m_leafParameterCount;      // +0x130  as in the pool
+    uint32_t       m_poolLeafParameterCount;  // +0x134
     uint32_t       m_constantBytes;         // +0x138
-    uint32_t       m_unk13C;                // +0x13C
+    uint32_t       m_poolConstantBytes;     // +0x13C
     // What the passes have changed since the technique began, highest bit = entry 0 of the defaults:
     alignas(16) uint64_t m_changedRenderStates[8];       // +0x140  only the first two are used
     uint64_t       m_changedSamplerStates[16];           // +0x180  32 bits per sampler
@@ -144,7 +148,7 @@ struct FXLEffect {
     const char*    m_pParameterNames;       // +0x288
     uint32_t       m_unk28C;                // +0x28C
     const char**   m_ppPoolParameterNames;  // +0x290
-    uint32_t       m_unk294;                // +0x294
+    uint32_t       m_poolParameterNameBytes;  // +0x294
     const char**   m_ppNames;               // +0x298
     const char***  m_pppPoolNames;          // +0x29C
     const char**   m_ppAnnotationNames;     // +0x2A0
@@ -153,7 +157,7 @@ struct FXLEffect {
     uint32_t       m_topParameterCount;     // +0x2AC
     uint32_t       m_unk2B0;                // +0x2B0
     uint32_t       m_beginFlags;            // +0x2B4  1 = restore render states, 2 = restore sampler states
-    uint32_t       m_unk2B8;                // +0x2B8
+    FXLEffectPool* m_pEffectPool;           // +0x2B8  counted; null without a pool
     D3DDevice*     m_pDevice;               // +0x2BC
 
     /** The next BeginPass can then skip what is still set. */

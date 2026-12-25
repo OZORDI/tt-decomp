@@ -79,7 +79,7 @@ class rlNotifier : public SafeList<rlNotifyHandler<Source, Code, Argument>> {
 public:
     using NotifyHandler = rlNotifyHandler<Source, Code, Argument>;
 
-    /** The original also has copies that are not inlined. @ 0x822EDAD8, 0x82329DD0 */
+    /** The original also has a copy that is not inlined. @ 0x82329DD0 */
     void Add(NotifyHandler* handler) {
         this->PushBack(handler);
         handler->m_pNotifier = this;

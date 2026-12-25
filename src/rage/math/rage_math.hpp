@@ -25,7 +25,7 @@ struct VectorND {
     explicit VectorND(int16_t dimension);  // @ 0x8241DEF8
     virtual ~VectorND() = default;         // [0] @ 0x8241DE90
 
-    double DotColumn(int16_t lastRow, const MatrixMND& matrix, int32_t column) const;  // @ 0x8241DFC8
+    double DotColumn(int32_t unused, int16_t lastRow, const MatrixMND& matrix, int32_t column) const;  // @ 0x8241DFC8
 
     int16_t                   m_dimension;  // +0x04
     std::unique_ptr<double[]> m_pData;      // +0x08

@@ -153,18 +153,18 @@ static void AddCorner(uint8_t ofB) {
 
 /** @ 0x82412A08 | size: 0x88. One quad lies inside the other. */
 static void AddAllCorners(uint8_t ofB) {
-    for (int i = 0; i < kCornerCount; i++) {
-        if (!ofB) {
-            s_indexA = i;
-        } else {
-            s_indexB = i;
-        }
-        AddCorner(ofB);
-    }
     if (!ofB) {
-        s_indexA = kCornerCount;
+        s_indexA = 0;
+        for (int i = 0; i < kCornerCount;) {
+            AddCorner(0);
+            s_indexA = ++i;
+        }
     } else {
-        s_indexB = kCornerCount;
+        s_indexB = 0;
+        for (int i = 0; i < kCornerCount;) {
+            AddCorner(1);
+            s_indexB = ++i;
+        }
     }
 }
 
@@ -368,13 +368,15 @@ static void WalkTouching() {
  */
 int phPolygons_Overlap(int countA, const float (*outlineA)[2], int countB, const float (*outlineB)[2],
                        phPolygonOverlapPoint* out) {
+    (void)countA;
+    (void)countB;
     s_pOutlineA = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(outlineA));
     s_pOutlineB = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(outlineB));
     s_pOut = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(out));
     s_stepsLeftA = kCornerCount;
     s_stepsLeftB = kCornerCount;
-    PrepareOutline(countA, outlineA, s_edgesA, s_offsetA);
-    PrepareOutline(countB, outlineB, s_edgesB, s_offsetB);
+    PrepareOutline(kCornerCount, outlineA, s_edgesA, s_offsetA);
+    PrepareOutline(kCornerCount, outlineB, s_edgesB, s_offsetB);
     s_count = 0;
     s_indexA = 0;
     s_indexB = 0;

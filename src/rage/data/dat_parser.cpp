@@ -21,13 +21,15 @@ void fiAssetManager_BuildPath(fiAssetManager* pManager, char* pOut, int outSize,
 
 namespace rage {
 
+/** Goes to fiStreamBuf_OpenAll, which ignores it. Nothing sets it. @ 0x8260641B */
+bool g_datParserOpenFlag = false;
+
 namespace {
 
 constexpr int kTokenSize = 0x40;
 
-/** Skips a block whose opening brace has been read. */
-void SkipBlock(fiAsciiTokenizer& tokenizer) {
-    char token[kTokenSize];
+/** Skips a block whose opening brace has been read. Reads into the buffer of the caller. */
+void SkipBlock(fiAsciiTokenizer& tokenizer, char (&token)[kTokenSize]) {
     int depth = 1;
     while (depth != 0) {
         tokenizer.GetToken(token, sizeof(token));
@@ -103,9 +105,9 @@ void datParserRecord::Read(fiAsciiTokenizer& tokenizer) {
     }
 }
 
-void datParserRecord::Write(fiAsciiTokenizer& tokenizer, int unused) const {
+void datParserRecord::Write(fiAsciiTokenizer& tokenizer, const char* pFileName) const {
     if (m_type == kParser) {
-        static_cast<const datParser*>(m_pValue)->WriteBlock(tokenizer, unused);
+        static_cast<const datParser*>(m_pValue)->WriteBlock(tokenizer, pFileName);
         return;
     }
     if (m_type < kString || m_type > kParser) {
@@ -254,7 +256,7 @@ void datParser::ReadBlock(fiAsciiTokenizer& tokenizer) {
 
         tokenizer.GetToken(token, sizeof(token));
         if (std::strcmp(token, "{") == 0) {
-            SkipBlock(tokenizer);
+            SkipBlock(tokenizer, token);
         } else {
             tokenizer.SkipLine();
         }
@@ -262,7 +264,7 @@ void datParser::ReadBlock(fiAsciiTokenizer& tokenizer) {
 }
 
 /** datParser::WriteBlock @ 0x82178360 | size: 0x4B4 */
-void datParser::WriteBlock(fiAsciiTokenizer& tokenizer, int unused) const {
+void datParser::WriteBlock(fiAsciiTokenizer& tokenizer, const char* pFileName) const {
     tokenizer.WriteStringPadded("{\n", 0);
     for (const datParserRecord* pRecord = m_pFirstRecord; pRecord != nullptr; pRecord = pRecord->m_pNext) {
         for (int i = 0; i < m_indent; ++i) {
@@ -271,7 +273,7 @@ void datParser::WriteBlock(fiAsciiTokenizer& tokenizer, int unused) const {
         tokenizer.WriteString("  ");
         tokenizer.WriteStringPadded(pRecord->m_name, 0);
         tokenizer.WriteString(" ");
-        pRecord->Write(tokenizer, unused);
+        pRecord->Write(tokenizer, pFileName);
     }
     for (int i = 0; i < m_indent; ++i) {
         tokenizer.WriteString(" ");
@@ -281,7 +283,7 @@ void datParser::WriteBlock(fiAsciiTokenizer& tokenizer, int unused) const {
 
 /** datParser::Load @ 0x82177CE8 | size: 0xA0 */
 bool datParser::Load(const char* pFileName, const char* pExtension) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pFileName, pExtension, 0, true);
+    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pFileName, pExtension, g_datParserOpenFlag, true);
     if (pStream == nullptr) {
         return false;
     }
@@ -292,14 +294,14 @@ bool datParser::Load(const char* pFileName, const char* pExtension) {
 }
 
 /** datParser::Write @ 0x82177D88 | size: 0x108 */
-bool datParser::Write(fiStreamBuf* pStream, const char* pFileName, int unused) {
+bool datParser::Write(fiStreamBuf* pStream, const char* pFileName, int /*unused*/) {
     fiAsciiTokenizer tokenizer;
     tokenizer.Start(pFileName, pStream);
     tokenizer.WriteStringPadded("type: a", 0);
     tokenizer.WriteString("\n");
     tokenizer.WriteStringPadded(m_name, 0);
     tokenizer.WriteString(" ");
-    WriteBlock(tokenizer, unused);
+    WriteBlock(tokenizer, pFileName);
     return true;
 }
 
