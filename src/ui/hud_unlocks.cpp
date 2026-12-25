@@ -75,8 +75,8 @@ hudUnlocks::~hudUnlocks() {
 }
 
 void hudUnlocks::AllocateNames(int count) {
-    m_names.Create(static_cast<uint16_t>(count));
-    m_names.Resize(static_cast<uint16_t>(count));
+    m_names.Create(count);
+    m_names.Resize(count);
 }
 
 /** hudUnlocks::OnEnter @ 0x82315250 | size: 0x1F0 */
