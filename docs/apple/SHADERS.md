@@ -25,6 +25,7 @@ The result is `converted/shaders/shaders-macos.metallib`, `shaders-ios.metallib`
 |-|-|
 |`tools/XenosRecomp`|the translator of the hedge-dev project (MIT license, see `LICENSE.md` there), with the changes for this game already in it|
 |`tools/assets/shader_library.py`|takes the shaders out of the effects, translates them and makes the libraries|
+|`tools/assets/soft_shadows.py`, `liberty_shadows.metal`|soft shadows for 22 of the shaders, see [GRAPHICS.md](GRAPHICS.md)|
 |`tools/assets/shaders/xenos_recomp.patch`|the changes for this game alone, as a record. `patch -R -p1` in `tools/XenosRecomp` takes them out again. The copy this project started with had other changes to the original project before that; its exact revision was not recorded|
 |`tools/assets/shaders/*.py`|the first scripts, which took single shaders apart to study them|
 
@@ -57,6 +58,6 @@ Every library holds an empty function with the version in its name. The program 
 - Vertex streams are the buffers from 16 on. Buffer 30 gives 0, 0, 0, 1 for inputs that a vertex format does not have, as on the console.
 - Function constant 0 holds the alpha test.
 
-The renderer's own shaders (copies between targets, clears, the picture in the window) are in `src/platform/apple/host_shaders.metal`. The build compiles them and puts them into the program.
+The renderer's own shaders (copies between targets, clears, the picture in the window) are in `src/platform/apple/host_shaders.metal`, those of the effects in `scene_shaders.metal` and `liberty_effects.metal`. The build compiles them and puts them into the program.
 
 Apple's page on libraries made ahead of time: https://developer.apple.com/documentation/metal/shader-library-and-archive-creation

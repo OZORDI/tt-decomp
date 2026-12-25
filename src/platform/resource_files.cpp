@@ -15,6 +15,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
+#include <set>
+#include <string>
 
 #include "platform/host_address.h"
 #include "platform/host_files.h"
@@ -221,4 +224,14 @@ void hostResource_ReportMissing(const char* name) {
     std::fprintf(stderr, "[host] the resource file %s is missing: it has not been converted, or its kind is not known yet. Run in the "
                          "folder of the project: python3 -m tools.assets.convert\n", name);
     std::_Exit(2);
+}
+
+void hostResource_ReportNotStreamed(const char* name) {
+    static std::mutex lock;
+    static std::set<std::string> reported;
+    const std::lock_guard<std::mutex> guard(lock);
+    if (hostFiles_HasArchives() && reported.insert(name).second) {
+        std::fprintf(stderr, "[host] the resource file %s cannot be opened, so what is in it will not appear: it has not been converted. "
+                             "Run in the folder of the project: python3 -m tools.assets.convert\n", name);
+    }
 }

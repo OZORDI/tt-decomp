@@ -101,8 +101,8 @@ void pongLightGlowCapsule::Draw() const {
     const cmVec4& cameraPosition = static_cast<const cameraViewport*>(g_pHudOverlay)->m_camera.m_aRows[3];
     const phVec4 direction = phNormalize3(ToPhysics(m_posA - m_posB));
     const phVec4 view = phNormalize3(ToPhysics(m_posA - cameraPosition));
-    const cmVec4 side = FromPhysics(phRoundedScale(phNormalize3(phCross3(view, direction)), m_size));
-    const cmVec4 along = FromPhysics(phRoundedScale(direction, m_size));
+    const cmVec4 side = FromPhysics(phNormalize3(phCross3(view, direction)) * m_size);
+    const cmVec4 along = FromPhysics(direction * m_size);
     const cmVec4 color = GetLevelColor(m_color);
 
     grcBegin(grcdmTriangleStrip, 4);

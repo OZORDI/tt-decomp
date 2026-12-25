@@ -100,10 +100,10 @@ inline phVec4 phDampingAcceleration(const phArchetypeDamp* archetype, int type, 
     phVec4 result = {0.0f, 0.0f, 0.0f, 0.0f};
     if (archetype->IsDampingEnabled(type + 2)) {
         const phVec4 speeds = {fabsf(velocity.x), fabsf(velocity.y), fabsf(velocity.z), velocity.w};
-        result = phRoundedScale(phRoundedScale(speeds, velocity), vectorOf(type + 2));
+        result = phScale(phScale(speeds, velocity), vectorOf(type + 2));
     }
     if (archetype->IsDampingEnabled(type + 1)) {
-        result = result + phRoundedScale(vectorOf(type + 1), velocity);
+        result = result + phScale(vectorOf(type + 1), velocity);
     }
     if (archetype->IsDampingEnabled(type)) {
         const phVec4 constant = vectorOf(type);

@@ -16,6 +16,7 @@ namespace {
 constexpr uint32_t kVtableSelector        = 0x820054B8;
 constexpr uint32_t kVtableTransitionTable = 0x820054BC;
 constexpr uint32_t kMemTagTransitionTable = 0x2084802D;
+constexpr uint32_t kMemTagSelector        = 0x20848017;
 
 // VariationSelector::Layout. Each number is also the kind of entry in the table.
 constexpr uint32_t kLayoutWave  = 0;  // WaveChoice
@@ -23,7 +24,7 @@ constexpr uint32_t kLayoutRange = 3;  // VariationRange
 
 #pragma pack(push, 1)
 struct WaveChoice {
-    uint16_t m_waveIndex;  // +0x00
+    BigEndian<uint16_t> m_waveIndex;  // +0x00
     uint8_t  m_waveBank;   // +0x02
     uint8_t  m_reservedBeforeWeight;  // +0x03  not read, purpose unknown
     uint8_t  m_weight;     // +0x04
@@ -32,7 +33,7 @@ struct WaveChoice {
 // Follows the header of an event that plays one of several waves.
 struct WaveChoiceList {
     uint8_t    m_layoutAndMode[2];  // +0x00  see VariationSelector::Construct
-    uint16_t   m_count;       // +0x02
+    BigEndian<uint16_t> m_count;  // +0x02
     uint8_t    m_reservedAfterCount[4];  // +0x04  not read, purpose unknown
     WaveChoice m_choices[1];  // +0x08
 };
@@ -86,6 +87,20 @@ VariationSelector* VariationSelector::Construct(Engine* engine, void* table) {
     return this;
 }
 
+/** VariationSelector::Destroy @ 0x8245A828 | size: 0x10 */
+void VariationSelector::Destroy() {
+    m_vtable = kVtableSelector;
+}
+
+/** VariationSelector::Delete @ 0x8245AA78 | size: 0x50 */
+VariationSelector* VariationSelector::Delete(uint32_t flags) {
+    Destroy();
+    if ((flags & 1) != 0) {
+        XMemFree(this, kMemTagSelector);
+    }
+    return this;
+}
+
 /**
  * VariationSelector::Select @ 0x8245B3E0 | size: 0x70
  * The original has an error path (0x8AC70014) for "nothing selected", but it
@@ -95,6 +110,15 @@ Result VariationSelector::Select(uint32_t* soundOffset) {
     const auto index = ChooseEntry();
     const auto* entry = static_cast<const uint8_t*>(m_pTable.Get()) + 8 + index * 6;
     *soundOffset = ReadBigEndian<uint32_t>(entry);
+    return kOk;
+}
+
+/** VariationSelector::SelectWave @ 0x8245B370 | size: 0x70 — for a table of waves; it cannot fail either. */
+Result VariationSelector::SelectWave(uint16_t* waveIndex, uint8_t* waveBank) {
+    const auto index = ChooseEntry();
+    const WaveChoice& choice = reinterpret_cast<const WaveChoice*>(GetEntries())[index];
+    *waveIndex = choice.m_waveIndex;
+    *waveBank = choice.m_waveBank;
     return kOk;
 }
 

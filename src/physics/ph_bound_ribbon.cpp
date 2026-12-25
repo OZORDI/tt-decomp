@@ -292,7 +292,7 @@ void phBoundRibbon::CalculateSphere(phVec4* outCenter, float* outRadius, float s
         const phVec4 line = *kLines[i][0] - *kLines[i][1];
         const float lengthSq = phDot3(line, line);
         if (i == 0 || lengthSq > radiusSq * 4.0f) {
-            *outCenter = phScale3(*kLines[i][0] + *kLines[i][1], 0.5f);
+            *outCenter = phScale(*kLines[i][0] + *kLines[i][1], {0.5f, 0.5f, 0.5f, 0.0f});
             radiusSq = lengthSq * 0.25f;
         }
     }

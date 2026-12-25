@@ -3,7 +3,7 @@
  * Rockstar Presents Table Tennis
  *
  * Not part of the original game. A new controller gets the first free player. The keyboard plays for the first player as
- * long as that one has no controller. On iOS the controls on the screen are a controller too (GCVirtualController).
+ * long as that one has no controller, and on iOS also the controls on the screen, see touch_controls.mm.
  */
 #include "platform/platform.h"
 
@@ -17,6 +17,7 @@
 #include <mutex>
 
 #include "../button_script.hpp"
+#include "platform/apple/touch_controls.hpp"
 #include "platform/host_input.h"
 #include "platform/host_renderer.hpp"
 
@@ -220,6 +221,11 @@ bool hostInput_GetPad(uint32_t user, XINPUT_GAMEPAD* pPad) {
             ReadKeyboard(keyboard, *pPad);
             isConnected = true;
         }
+#if TT_PLATFORM_IOS
+        if (user == 0 && touch::Read(*pPad)) {
+            isConnected = true;
+        }
+#endif
         const bool hasScript = user == 0 && buttonScript_Read(hostRenderer_GetPictureNumber(), *pPad);
         return isConnected || hasScript;
     }
