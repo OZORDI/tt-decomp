@@ -112,7 +112,7 @@ void pongLiveManager::SessionManager::Init(uint16_t port) {
     m_pGamerPool = new rage::atPoolBase(sizeof(Gamer), kMaxRemoteGamers);
     m_gamerCount = 0;
     m_maxGamers = kMaxRemoteGamers;
-    snSessionManager::Init(reinterpret_cast<rageAllocator*>(&m_allocator), port);
+    snSessionManager::Init(reinterpret_cast<sysMemAllocator*>(&m_allocator), port);
 }
 
 /** SessionManager::Shutdown @ 0x823A9DA8 | size: 0xE0 */

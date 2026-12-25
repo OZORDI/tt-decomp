@@ -122,7 +122,7 @@ void pongStatsContext::HandleInput() {
     if (screen->m_bClosing) {
         return;
     }
-    const ControllerRecord& controller = g_pInputDataMgr->m_records[m_controller];
+    const gdInputData& controller = g_pInputDataMgr->m_records[m_controller];
     ButtonState* const buttons = controller.m_pButtons;
 
     if (CheckButtonPressed(&buttons[BUTTON_BACK])) {

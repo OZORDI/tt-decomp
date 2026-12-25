@@ -243,15 +243,15 @@ phArchetype* phArchetype::CreateOfType(void* tokenizer) {
  * a missing file.
  */
 phArchetype* phArchetype::Load(const char* name, phBound* bound) {
-    if (fiStreamBuf* probe = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 1, true)) {
-        fiStreamBuf_Close(probe);
-        if (fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "phys", 0, true)) {
+    if (fiStream* probe = fiStream_OpenAll(&g_assetManager, name, "phys", 1, true)) {
+        fiStream_Close(probe);
+        if (fiStream* stream = fiStream_OpenAll(&g_assetManager, name, "phys", 0, true)) {
             rage::fiAsciiTokenizer tokenizer;
             tokenizer.Start(name, stream);
 
             phArchetype* archetype = CreateOfType(&tokenizer);
             archetype->LoadData(&tokenizer, bound);
-            fiStreamBuf_Close(stream);
+            fiStream_Close(stream);
             return archetype;
         }
     }

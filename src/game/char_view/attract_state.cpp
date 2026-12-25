@@ -16,14 +16,14 @@
 namespace {
 
 
-// Buttons that end the attract screen, as indices into ControllerRecord::m_pButtons.
+// Buttons that end the attract screen, as indices into gdInputData::m_pButtons.
 constexpr int kButtonAccept = 2;
 constexpr int kButtonBack = 4;
 constexpr int kButtonStart = 12;
 
 bool IsAnyControllerPressed() {
     bool isPressed = false;
-    for (const ControllerRecord& record : g_pInputDataMgr->m_records) {
+    for (const gdInputData& record : g_pInputDataMgr->m_records) {
         ButtonState* buttons = record.m_pButtons;
         if (CheckButtonPressed(&buttons[kButtonAccept]) || CheckButtonPressed(&buttons[kButtonBack]) ||
             CheckButtonPressed(&buttons[kButtonStart])) {

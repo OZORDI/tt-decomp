@@ -52,7 +52,7 @@ void SinglesNetworkClient::SetSpectatorCutoff(float matchSeconds) {
     const float cutoff = PongNet::Get()->m_pTuning->m_spectatorJoinCutoff;
     if (matchSeconds > cutoff) {
         const TimerAlert alert(cutoff, {&OnSpectatorCutoff, 0, this, &TimerCallback::InvokePlain});
-        static_cast<MatchScore*>(GetMatch())->m_timer.SetAlert(&alert);
+        static_cast<MatchData*>(GetMatch())->m_timer.SetAlert(&alert);
     }
 }
 

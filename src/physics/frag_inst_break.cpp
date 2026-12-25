@@ -189,8 +189,8 @@ void fragInst::BreakOff(uint32_t* outEntries, const uint8_t* group) {
 void fragInst::PlayBreakEvents(const fragTypeLayout* type, const fragTypeGroupLayout* group, uint32_t partInst) {
     alignas(16) phVec4 position = {FLT_MAX, FLT_MAX, FLT_MAX, 0.0f};
     for (int i = 0; i < group->m_childCount; i++) {
-        fragTypeChildLayout* child = const_cast<fragTypeChildLayout*>(GetChild(type, group->m_firstChild + i));
-        if (child->m_pBreakEvents == 0 || phGuestPtr<const evtSetLayout>(child->m_pBreakEvents)->m_count == 0) {
+        fragTypeChild* child = const_cast<fragTypeChild*>(GetChild(type, group->m_firstChild + i));
+        if (child->m_pBreakEvents == 0 || phGuestPtr<const evtSet>(child->m_pBreakEvents)->m_count == 0) {
             continue;
         }
         const int bone = static_cast<int16_t>(child->m_boneIndex);

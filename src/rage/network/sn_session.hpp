@@ -52,7 +52,7 @@ public:
 
     snSession();                                     // @ 0x823E4BC0
     ~snSession() override;                           // [0] @ 0x823EC2D8, body @ 0x823E6750
-    void Init(rageAllocator* allocator, snSessionManager* manager);   // @ 0x823E6800
+    void Init(sysMemAllocator* allocator, snSessionManager* manager);   // @ 0x823E6800
     void Shutdown();                                 // @ 0x823E6968
     void Update(int time) override;                  // [1] @ 0x823E7210
 

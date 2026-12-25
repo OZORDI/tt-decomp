@@ -159,7 +159,7 @@ void pongAnnouncer::SayTournamentResult() {
 void pongAnnouncer::SayBeforeServe(int32_t player, bool sayServer) {
     constexpr int32_t kLargeLead = 7;
 
-    const MatchScore* pScore = GetAudioScore();
+    const MatchData* pScore = GetAudioScore();
     const ScorePair points(pScore->m_points, player);
     const int32_t otherPlayer = GetOther(player);
     const int32_t pointsPerGame = GetAudioMatch()->m_pointsToWin;
@@ -231,7 +231,7 @@ void pongAnnouncer::SayPoint(int32_t player) {
 
 /** pongAnnouncer::SayScore @ 0x821B3810 | size: 0x198 — starts with the points of the player. */
 void pongAnnouncer::SayScore(int32_t player) {
-    const MatchScore* const pScore = GetAudioScore();
+    const MatchData* const pScore = GetAudioScore();
     const ScorePair points(pScore->m_points, player);
     if ((points.own == 0 && points.other == 0) || (pScore->IsDeuce() && m_hasSaidDeuce)) {
         return;

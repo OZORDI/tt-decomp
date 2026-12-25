@@ -42,8 +42,8 @@ bool gdEnvelope::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdEnvelope::RegisterFields @ 0x8220CB08 | size: 0xFC */
-void gdEnvelope::RegisterFields() {
+/** gdEnvelope::AddValues @ 0x8220CB08 | size: 0xFC */
+void gdEnvelope::AddValues() {
     RegisterSerializedField(this, "Attack", &m_attack, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Decay", &m_decay, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Sustain", &m_sustain, &g_floatFieldType, 0);
@@ -82,8 +82,8 @@ bool gdCameraDest::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCameraDest::RegisterFields @ 0x8220BD48 | size: 0x124 */
-void gdCameraDest::RegisterFields() {
+/** gdCameraDest::AddValues @ 0x8220BD48 | size: 0x124 */
+void gdCameraDest::AddValues() {
     RegisterSerializedField(this, "CameraInstanceName", &m_pInstanceName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Condition", &m_pCondition, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AndCondition", &m_pAndCondition, &g_stringFieldType, 0);
@@ -171,8 +171,8 @@ bool gdCameraInst::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCameraInst::RegisterFields @ 0x8220C230 | size: 0x8C */
-void gdCameraInst::RegisterFields() {
+/** gdCameraInst::AddValues @ 0x8220C230 | size: 0x8C */
+void gdCameraInst::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "DefinitionName", &m_pDefinitionName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "ShotDef", &m_isShot, &g_boolFieldType, 0);
@@ -256,8 +256,8 @@ bool gdCameraDef::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kTypeId);
 }
 
-/** gdCameraDef::RegisterFields @ 0x8220C6D8 | size: 0xD0 */
-void gdCameraDef::RegisterFields() {
+/** gdCameraDef::AddValues @ 0x8220C6D8 | size: 0xD0 */
+void gdCameraDef::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Oneshot", &m_isOneshot, &g_boolFieldType, 0);
     RegisterSerializedField(this, "PickOneOf", &m_pickOneOf, &g_xmlType_Int, 0);

@@ -103,7 +103,7 @@ bool rmPtxEmitter::Load(const char* pName) {
         rage_DebugLog("[rmPtxEmitter] NULL shader group passed, emitter cannot be loaded");
         return false;
     }
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pName, "rmptxemitter", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pName, "rmptxemitter", 0, true);
     if (pStream == nullptr) {
         return false;
     }
@@ -135,7 +135,7 @@ bool rmPtxEmitter::Load(const char* pName) {
         if (keyCount < 2) {
             delete pEntry->m_pSystem;
             delete pEntry;
-            fiStreamBuf_Close(pStream);
+            fiStream_Close(pStream);
             return false;
         }
         pEntry->m_pRates = new rmPtxRates;
@@ -145,7 +145,7 @@ bool rmPtxEmitter::Load(const char* pName) {
         }
         m_entries.Append().Set(pEntry);
     }
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     g_rmPtxEmitters.Insert(pName, this);
     return true;
 }

@@ -167,7 +167,7 @@ void SwingStartedMessage::Set(uint8_t playerIndex) {
     m_swing.m_plan.CopyFrom(state->m_selectedSolver->m_plan);
     std::fill_n(m_swing.m_clipIndices, netSwingPlan::kClipCount, static_cast<int16_t>(-1));
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
-        if (const AnimClip* pointer = m_swing.m_plan.m_clips.m_clips[clip]) {
+        if (const crAnimation* pointer = m_swing.m_plan.m_clips.m_clips[clip]) {
             int32_t index = 0;
             GetCreature(player)->FindIndexByKey(&index, pointer);
             m_swing.m_clipIndices[clip] = static_cast<int16_t>(index);
@@ -238,7 +238,7 @@ void SwingStartedMessage::Use() {
         return;
     }
 
-    AnimClip* clips[netSwingPlan::kClipCount] = {};
+    crAnimation* clips[netSwingPlan::kClipCount] = {};
     for (int clip = 0; clip < netSwingPlan::kClipCount; ++clip) {
         const int32_t index = static_cast<uint16_t>(m_swing.m_clipIndices[clip]);
         if (index != 0xFFFF) {

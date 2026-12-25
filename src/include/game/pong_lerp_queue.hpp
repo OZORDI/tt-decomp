@@ -17,7 +17,10 @@
 #include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"
 
-struct AnimClip;
+namespace rage {
+struct crAnimation;
+}
+using rage::crAnimation;
 namespace rage { struct netBitBuffer; }
 
 /** Snapshot of a moving object at one time. */
@@ -94,7 +97,7 @@ struct replayNetSample {
 /** What a spectator does: one clip that fades into another. */
 struct replayCrowdSample {
     struct ClipTime {
-        const AnimClip* m_pClip = nullptr;    // +0x00
+        const crAnimation* m_pClip = nullptr;    // +0x00
         float           m_phase = 0.0f;       // +0x04  0 to 1
     };
 

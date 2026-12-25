@@ -17,8 +17,12 @@ struct phBound;
 
 class atListedStringMap;
 class fxCloth;
+namespace rage {
 class grmEdgeModel;
-struct AnimClip;
+struct crAnimation;
+}
+using rage::grmEdgeModel;
+using rage::crAnimation;
 
 /** 0x120 bytes. [vtable @ 0x8204DD9C] */
 class pongDrawable : public rmcDrawable {
@@ -27,7 +31,7 @@ public:
 
     /** Clip of the section "animation". 28 bytes. */
     struct Animation {
-        AnimClip* m_pClip;                      // +0x00
+        crAnimation* m_pClip;                      // +0x00
         int32_t   m_boneCount = 0;              // +0x04
         int32_t*  m_pBones = nullptr;           // +0x08
         bool      m_reservedFlag = false;       // +0x0C  purpose unknown
@@ -62,7 +66,7 @@ public:
     explicit pongDrawable(const rage::ResourceMap& map);
     ~pongDrawable() override;                                                                   // [0] @ 0x82222E20, body @ 0x82222E70
 
-    bool LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser,
+    bool LoadSections(rage::fiBaseTokenizer& tokenizer, rmcTypeFileParser* pParser,
                       bool registersLoaders) override;                                          // [4] @ 0x82223210
 
     // Each reads a section of the *.type file.

@@ -120,9 +120,9 @@ void UnlockServe(pongPlayer* player);
 
 // ── match ───────────────────────────────────────────────────────────────────
 
-MatchScore* GetMatch();
+MatchData* GetMatch();
 /** The part of the match that is sent as one block. */
-inline netMatchState& MatchStateOf(MatchScore* match) {
+inline netMatchState& MatchStateOf(MatchData* match) {
     return reinterpret_cast<netMatchState&>(match->m_points);
 }
 gdGameData* GetMatchSettings();                 // 0x825EAB28

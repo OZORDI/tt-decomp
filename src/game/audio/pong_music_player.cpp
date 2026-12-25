@@ -21,7 +21,7 @@ namespace {
 constexpr int32_t kNumPads = 4;
 
 struct DirectionButton {
-    int32_t  index;              // in ControllerRecord::m_pButtons
+    int32_t  index;              // in gdInputData::m_pButtons
     uint32_t mask;               // see rage::ioPad::Button
 };
 
@@ -32,7 +32,7 @@ constexpr DirectionButton kDirectionButtons[4] = {
 }  // namespace
 
 /** The first button of the directional pad that has just been pressed, or -1. Inlined in the original. */
-static int32_t GetPressedDirection(const ControllerRecord& record, const rage::ioPad& pad) {
+static int32_t GetPressedDirection(const gdInputData& record, const rage::ioPad& pad) {
     for (int32_t i = 0; i < 4; ++i) {
         const DirectionButton& button = kDirectionButtons[i];
         if (CheckButtonPressed(&record.m_pButtons[button.index]) &&

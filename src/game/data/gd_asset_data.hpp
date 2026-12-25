@@ -23,7 +23,7 @@ struct gdAssetData : public xmlDataNode {
 
     ~gdAssetData() override;                        // [0]  @ 0x82211310
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x82212580
-    void RegisterFields() override;                 // [21] @ 0x822125D8
+    void AddValues() override;                 // [21] @ 0x822125D8
     const char* GetTypeName() const override;       // [22] @ 0x822125C8
 };
 

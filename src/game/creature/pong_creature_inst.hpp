@@ -9,7 +9,10 @@
 #include "rage/data/resource_map.hpp"
 
 struct AnimSkeleton;
+namespace rage {
 struct fragType;
+}
+using rage::fragType;
 
 /** pongCreatureInst [vtable @ 0x82027DAC] */
 struct pongCreatureInst : rage::fragInst {

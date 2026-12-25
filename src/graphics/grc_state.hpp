@@ -11,7 +11,10 @@
 
 #include "graphics/grc_effect.hpp"
 
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 
 /** Index into the arrays of states. The ones that are missing have no effect in this build. */
 enum grcStateId {

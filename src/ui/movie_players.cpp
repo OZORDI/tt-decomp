@@ -30,7 +30,7 @@ extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cam
 extern struct D3DVertexDeclaration* g_pVertexDeclaration;   // @ 0x825EB98C  the current one
 extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
-extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);      // @ 0x822E3B38
+extern "C" int32_t fiStream_Close(fiStream* stream);      // @ 0x822E3B38
 extern void grcViewport_Apply();                // @ 0x82152E30
 
 // ── Libraries ────────────────────────────────────────────────────────────────
@@ -379,7 +379,7 @@ pongBinkMovie::~pongBinkMovie() {
 /** pongBinkMovie::Load @ 0x82317838 | size: 0x168 */
 void pongBinkMovie::Load() {
     rage_DebugLog("Loading BINK Movie: %s", m_fileName);
-    m_pFile = static_cast<fiStreamBuf*>(fiStreamBuf_OpenAll(&g_assetManager, m_fileName, "bik", 0, 1));
+    m_pFile = static_cast<fiStream*>(fiStream_OpenAll(&g_assetManager, m_fileName, "bik", 0, 1));
     if (m_pFile == nullptr) {
         return;
     }
@@ -412,7 +412,7 @@ void pongBinkMovie::Unload() {
         if (m_isOverridingUserMusic) {
             XamRestoreUserMusic();
         }
-        fiStreamBuf_Close(m_pFile);
+        fiStream_Close(m_pFile);
     }
 }
 
