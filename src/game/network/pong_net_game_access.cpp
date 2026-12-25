@@ -35,6 +35,7 @@ extern int32_t g_gameLogicType;               // @ 0x825C9A2C
 extern gdInputDataMgr* g_pInputDataMgr;    // @ 0x8271A31C
 
 void PostGameMessage(int eventId, int targets, int argumentCount, void* arguments);  // @ 0x8225E6E0
+void PostGameMessagef(int eventId, int targets, const char* format, ...);            // @ 0x8225E480
 
 // ── game events ─────────────────────────────────────────────────────────────
 
@@ -50,10 +51,8 @@ void PostEvent(int eventId, int targets, int argumentCount, int32_t* arguments) 
     PostGameMessage(eventId, targets, argumentCount, arguments);
 }
 
-// The original uses the variant 0x8225E480 here, which takes a format string
-// ("f" or "i") and the arguments themselves.
 void PostEvent(int eventId, int targets, float argument) {
-    PostGameMessage(eventId, targets, 1, &argument);
+    PostGameMessagef(eventId, targets, "f", static_cast<double>(argument));
 }
 
 // ── network game ────────────────────────────────────────────────────────────
