@@ -102,16 +102,16 @@ public:
     explicit grcTexture(const grcResourceMap&) {}
 
     virtual ~grcTexture() {}                                      // [0]
-    virtual void vfn_1() {}                                       // [1]
-    virtual void vfn_2() {}                                       // [2]
-    virtual bool vfn_3() const { return true; }                   // [3]
+    virtual void OnReservedAtStart() {}                           // [1] no caller found, purpose unknown
+    virtual void OnSecondReservedAtStart() {}                     // [2] no caller found, purpose unknown
+    virtual bool GetReservedBeforeName() const { return true; }   // [3] no caller found, purpose unknown
     virtual const char* GetName() const = 0;                      // [4]
-    virtual void vfn_5() {}                                       // [5]
-    virtual int  vfn_6() const { return 0; }                      // [6]
+    virtual void OnReservedAfterName() {}                         // [5]  empty; only a reference passes it on; purpose unknown
+    virtual int  GetReservedAfterName() const { return 0; }       // [6]  always 0; only a reference passes it on; purpose unknown
     virtual void Bind(int sampler) = 0;                           // [7]
     virtual int  GetWidth() const = 0;                            // [8]
     virtual int  GetHeight() const = 0;                           // [9]
-    virtual bool vfn_10() const { return true; }                  // [10]
+    virtual bool GetReservedAfterHeight() const { return true; }  // [10] no caller found, purpose unknown
     /** The texture itself, or what a reference refers to. The original has the same function twice. */
     virtual grcTexture* GetReference() const { return const_cast<grcTexture*>(this); }         // [11]
     virtual grcTexture* GetReferenceNonConst() { return this; }   // [12]
@@ -120,14 +120,15 @@ public:
     virtual int  GetFilter() const = 0;                           // [15]
     virtual void SetFilter(int filter) {}                         // [16]
     virtual void SetLodBias(float bias) {}                        // [17]
-    virtual void GetLodBias(float& bias, int& unk) const;         // [18]
-    virtual void vfn_19() {}                                      // [19]
+    virtual void GetLodBias(float& bias, int& reserved) const;         // [18]
+    virtual void OnReservedAfterLodBias() {}                      // [19] no caller found, purpose unknown
     virtual D3DResource* GetTexturePtr() = 0;                     // [20]  also notes that it was used this frame
     virtual bool LockRect(int layer, int mipLevel, grcTextureLock& lock) { return false; }  // [21]
     virtual void UnlockRect(const grcTextureLock& lock) {}        // [22]
-    virtual void vfn_23() {}                                      // [23]
-    virtual void vfn_24() {}                                      // [24]
-    virtual void vfn_25() {}                                      // [25]  called before a texture is given to an effect
+    virtual void OnReservedAfterUnlockRect() {}                   // [23] no caller found, purpose unknown
+    virtual void OnSecondReservedAfterUnlockRect() {}             // [24] no caller found, purpose unknown
+    /** Empty in the game; named after its only caller, grcEffect::SetVar, which has stored the texture then. */
+    virtual void OnSetAsEffectVar() {}                            // [25]
     virtual void DeclareStruct(grcStructDeclaration& declaration);  // [26] @ 0x82151B38
 
     void AddRef() { ++m_refCount; }
@@ -154,8 +155,8 @@ public:
 
     ~grcTextureReferenceBase() override;                                              // [0]  @ 0x8215D580
     const char* GetName() const override;                                             // [4]  @ 0x8215D6A8
-    void vfn_5() override;                                                            // [5]  @ 0x8215D8A0
-    int  vfn_6() const override;                                                      // [6]  @ 0x8215D8E8
+    void OnReservedAfterName() override;                                              // [5]  @ 0x8215D8A0
+    int  GetReservedAfterName() const override;                                       // [6]  @ 0x8215D8E8
     void Bind(int sampler) override;                                                  // [7]  @ 0x8215D6B0
     int  GetWidth() const override;                                                   // [8]  @ 0x8215D720
     int  GetHeight() const override;                                                  // [9]  @ 0x8215D778
@@ -166,7 +167,7 @@ public:
     int  GetFilter() const override;                                                  // [15] @ 0x8215D998
     void SetFilter(int filter) override;                                              // [16] @ 0x8215D940
     void SetLodBias(float bias) override;                                             // [17] @ 0x8215D9F0
-    void GetLodBias(float& bias, int& unk) const override;                            // [18] @ 0x8215DA58
+    void GetLodBias(float& bias, int& reserved) const override;                            // [18] @ 0x8215DA58
     D3DResource* GetTexturePtr() override;                                            // [20] @ 0x8215D510
     bool LockRect(int layer, int mipLevel, grcTextureLock& lock) override;            // [21] @ 0x8215D458
     void UnlockRect(const grcTextureLock& lock) override;                             // [22] @ 0x8215D4B8
@@ -183,7 +184,7 @@ public:
     ~grcTextureReference() override;                                                  // [0]  @ 0x8215D658
     grcTexture* GetReference() const override;                                        // [11] @ 0x8215DAC0
     grcTexture* GetReferenceNonConst() override;                                      // [12] @ 0x8215DAC0
-    void vfn_25() override;                                                           // [25] @ 0x8215DB48
+    void OnSetAsEffectVar() override;                                                 // [25] @ 0x8215DB48
 
     void SetReference(grcTexture* pTexture);                                          // @ 0x8215DAE8
 
@@ -263,10 +264,10 @@ public:
     explicit grcRenderTarget(Type type) : grcTexture(kRenderTarget), m_type(type) {}
     grcRenderTarget() : grcTexture(kRenderTarget) {}
 
-    virtual void vfn_27() {}                                                          // [27]
-    virtual void vfn_28() {}                                                          // [28]
+    virtual void OnReservedBeforeResolve() {}                                         // [27] no caller found, purpose unknown
+    virtual void OnSecondReservedBeforeResolve() {}                                   // [28] no caller found, purpose unknown
     virtual void Resolve(const grcResolveFlags* pFlags, int index) = 0;               // [29]
-    virtual void vfn_30() {}                                                          // [30]
+    virtual void OnReservedAfterResolve() {}                                          // [30] no caller found, purpose unknown
 
     uint32_t m_type;  // +0x0C
 };
@@ -308,10 +309,10 @@ public:
     virtual void LockRenderTarget(int index, grcRenderTarget* pColor, grcRenderTarget* pDepth, uint32_t layer,
                                   bool lockDepth) {}                                  // [7]
     virtual void UnlockRenderTarget(int index, const grcResolveFlags* pFlags) {}      // [8]
-    virtual void vfn_9() {}                                                           // [9]
+    virtual void OnReservedAfterUnlockRenderTarget() {}                               // [9] no caller found, purpose unknown
     virtual void PlaceTexture(const grcResourceMap& map, grcTexture** ppTextures, int count) {}  // [10]
-    virtual void vfn_11() {}                                                          // [11]
-    virtual int  vfn_12() { return 0; }                                               // [12]
+    virtual void OnReservedAfterPlaceTexture() {}                                     // [11] no caller found, purpose unknown
+    virtual int  GetReservedBeforeFindTune() { return 0; }                            // [12] no caller found, purpose unknown
     virtual const grcTextureTune* FindTune(const char* pName) const;                  // [13] @ 0x821514E8
     virtual bool LoadTune(const char* pFileName);                                     // [14] @ 0x821515A0
     virtual void ShutdownTune();                                                      // [15] @ 0x821518E8

@@ -37,7 +37,7 @@ struct fxEffectTable {
     /** Null if there is none. @ 0x82426E78 */
     fxEffect* Find(const char* pName) const;
 
-    atArray<void*>               m_unk00;     // +0x00  always empty
+    atArray<void*>               m_reservedAtStart;  // +0x00  always empty
     rage::cmNameTable<fxEffect*> m_effects;   // +0x08  its Insert is 0x82427C40, its comparison of keys 0x82427E28
 };
 

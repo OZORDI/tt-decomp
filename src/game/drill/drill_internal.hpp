@@ -42,7 +42,7 @@ extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of e
 extern uint32_t g_prngState[2];         // @ 0x825CA2C8  value, carry
 
 inline pongPlayer* ActivePlayer() {
-    return reinterpret_cast<pongPlayer*>(plrPlayerMgr::GetPlayer(0));
+    return plrPlayerMgr::GetPlayer(0);
 }
 inline const netPlayerHitRecord& LastHit(int playerIndex) {
     return reinterpret_cast<const netPlayerHitRecord*>(g_ballHitData)[playerIndex];
@@ -51,9 +51,9 @@ inline const netPlayerHitRecord& LastHit(int playerIndex) {
 inline uint32_t LastShotKind() {
     return LastHit(0).m_hit.m_swingType;
 }
-/** Byte at +0x182 of a hit record. The focus shot drill needs it set. */
+/** Whether it was a focus shot. */
 inline bool IsFocusHit(const netPlayerHitRecord& record) {
-    return record.m_unk106[0x182 - 0x106] != 0;
+    return record.m_isFocusShot != 0;
 }
 
 // ── Random numbers ───────────────────────────────────────────────────────

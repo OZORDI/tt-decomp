@@ -31,7 +31,7 @@ public:
         uint8_t m_flags;                // +0x08
     };
 
-    pongMatchTiming() : m_unk38(0) { Clear(); }     // expanded inline in 0x821CA188
+    pongMatchTiming() : m_usesFixedFrames(0) { Clear(); }     // expanded inline in 0x821CA188
     /** Takes back all requests and sets all times to 0. Expanded inline in the original. */
     void Clear() {
         for (SpeedRequest& request : m_requests) {
@@ -54,7 +54,7 @@ public:
     float m_realTime;                   // +0x2C  the same, at normal speed
     float m_time;                       // +0x30  the time of the match
     float m_lastTime;                   // +0x34  m_time one frame ago
-    int32_t m_unk38;                    // +0x38  not 0: pongPlayer_GetHitTime rounds up to whole frames
+    int32_t m_usesFixedFrames;          // +0x38  not 0: pongPlayer_GetHitTime rounds up to whole frames
 };
 
 extern pongMatchTiming* g_pongMatchTiming;      // @ 0x8271A2E8

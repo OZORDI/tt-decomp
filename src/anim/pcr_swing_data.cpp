@@ -173,7 +173,7 @@ vec3 pcrSwingBlend::GetMotion(float fromPhase, float toPhase) const {
 
     if (fromPhase > toPhase) {
         const vec3 forward = GetMotion(toPhase, fromPhase);
-        result = { 0.0f - forward.x, 0.0f - forward.y, 0.0f - forward.z, 0.0f - forward._pad };
+        result = { 0.0f - forward.x, 0.0f - forward.y, 0.0f - forward.z, 0.0f - forward.w };
         return result;
     }
 
@@ -555,7 +555,7 @@ bool pcrSwingMissRangeHeading::Contains(const gdBallPredictSample* ball, float* 
         return false;
 
     const vec3& back = m_creatureMatrix[2];
-    alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back._pad };
+    alignas(16) const vec3 forward = { 0.0f - back.x, 0.0f - back.y, 0.0f - back.z, 0.0f - back.w };
     float angle = rage::cmAngleBetween(reinterpret_cast<const rage::cmVec4&>(toBall),
                                      reinterpret_cast<const rage::cmVec4&>(forward));
     if (toBall.z * forward.x - toBall.x * forward.z < 0.0f)

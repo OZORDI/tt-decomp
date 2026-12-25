@@ -15,36 +15,6 @@
 class grmShaderGroup;
 struct pongPlayer;
 
-/** The part of a pongPlayer the screens touch. */
-struct PlayerView {
-    struct Drawable {
-        uint32_t m_unk00;
-        grmShaderGroup* m_pShaderGroup;     // +0x04
-    };
-    void** m_pVtable;               // +0x000
-    uint8_t m_pad004[0x2C];         // +0x004
-    struct Creature {
-        uint8_t m_pad000[0x10];
-        Drawable* m_pDrawable;      // +0x010
-        uint8_t m_pad014[0x10C];
-        uint8_t m_isVisible;        // +0x120  set while the front end draws the player
-        uint8_t m_isSilhouette;     // +0x121  see plrPlayerMgr::StartReplay
-    }* m_pPaddle;                   // +0x030
-    uint8_t m_pad034[0x190];        // +0x034
-    struct CreatureView {
-        struct Model {
-            uint8_t m_pad00[0x14];
-            Drawable* m_pDrawable;  // +0x14
-        };
-
-        uint8_t m_pad000[0xA0];
-        Model* m_pModel;            // +0x0A0
-        uint8_t m_pad0A4[0x30];
-        uint8_t m_isVisible;        // +0x0D4  same
-        uint8_t m_drawsSilhouette;  // +0x0D5
-    }* m_creature;                  // +0x1C4
-};
-
 struct pgFileLoad;
 class grcTexture;
 class gdInputSeq;
@@ -64,7 +34,7 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
         uint8_t m_bReady;           // +0x0C
         uint8_t m_bLoading;         // +0x0D  the file is being read
         pgFileLoad* m_pLoad;        // +0x10
-        PlayerView* m_pPlayer;      // +0x14  inside the buffer
+        pongPlayer* m_pPlayer;      // +0x14  inside the buffer
 
         CharacterStream();                                  // @ 0x821883B0
     };
@@ -77,7 +47,7 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     enum { SLOT_COUNT = 2, STREAMS_PER_PLAYER = 2 };
 
     CharacterStream m_streams[SLOT_COUNT][STREAMS_PER_PLAYER];  // +0x14  by level of detail
-    PlayerView* m_pPlayers[SLOT_COUNT] = {};    // +0x74
+    pongPlayer* m_pPlayers[SLOT_COUNT] = {};    // +0x74
     float m_bufferSizes[STREAMS_PER_PLAYER] = {};   // +0x7C  "PlayerBufferSize", "PlayerBufferSizeFE", in MB
     int32_t m_slotPlayers[SLOT_COUNT] = {0, 1}; // +0x84  index into every array here but this one
     grcTexture* m_pSkinCubeMap = nullptr;       // +0x8C
@@ -100,9 +70,7 @@ struct plrPlayerMgr : sgNode, pongMessageSink {
     CharacterRequest m_loaded[SLOT_COUNT];      // +0x114  what it has loaded
 
     /** The player of a slot of g_pPlayerMgr. Expanded inline everywhere. */
-    static inline PlayerView* GetPlayer(int slot);
-    /** The same as the real class; GetPlayer goes when no file uses PlayerView any more. */
-    static inline pongPlayer* GetSlotPlayer(int slot);
+    static inline pongPlayer* GetPlayer(int slot);
 
     /** Also becomes g_pPlayerMgr. @ 0x82188BE8 */
     plrPlayerMgr();
@@ -161,13 +129,9 @@ inline PlayerManagerView* GetPlayerManager() {
     return static_cast<PlayerManagerView*>(g_pPlayerMgr);
 }
 
-inline PlayerView* plrPlayerMgr::GetPlayer(int slot) {
+inline pongPlayer* plrPlayerMgr::GetPlayer(int slot) {
     const plrPlayerMgr* const manager = GetPlayerManager();
     return manager->m_pPlayers[manager->m_slotPlayers[slot]];
-}
-
-inline pongPlayer* plrPlayerMgr::GetSlotPlayer(int slot) {
-    return reinterpret_cast<pongPlayer*>(GetPlayer(slot));
 }
 
 // Whether the player of a slot uses the given stream and its character is loaded.

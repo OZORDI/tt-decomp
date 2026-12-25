@@ -6,6 +6,7 @@
  * reaction clip is played.
  */
 
+#include "game/player/pong_blender.hpp"
 #include "pcr_anim_blenders.hpp"
 #include "anim_library.hpp"
 
@@ -26,7 +27,6 @@
 
 extern "C" char* rage_strDuplicate(const char* text);           // @ 0x820C29E0
 extern int WrapInclusive(int value, int low, int high);         // @ 0x820DC4E8
-extern bool pongPlayer_IsInReturnPosition(void* playerState);   // @ 0x820CDE98 (was pongPlayer_DE98_g)  standing where a point starts
 extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
 
 extern void* g_pIntensityMgr;            // @ 0x8271A308
@@ -288,7 +288,7 @@ bool pcrPostPointBlender::Start(const AnimClip* /*clip*/, float* /*outMotion*/, 
     const bool isMoving = side * mover->m_inputX > kMovingThreshold || side * mover->m_inputZ > kMovingThreshold;
 
     bool started = false;
-    if (!isMoving && pongPlayer_IsInReturnPosition(m_creature->m_blender)) {
+    if (!isMoving && m_creature->m_blender->IsInReturnPosition()) {
         m_activeEmote = SelectEmote();
         if (m_activeEmote >= 0) {
             const AnimClip* clip = m_emotes[m_activeEmote]->m_clip;
@@ -461,7 +461,7 @@ vec3 pcrJunkSwingBlender::GetMotion() const {
     std::memcpy(&result, motion.m_translation, sizeof(result));
     if (!g_pGameData->m_bFarSide[m_playerIndex]) {
         result = { g_hitVectorFlip.x - result.x, g_hitVectorFlip.y - result.y, g_hitVectorFlip.z - result.z,
-                   g_hitVectorFlip._pad - result._pad };
+                   g_hitVectorFlip.w - result.w };
     }
     return result;
 }

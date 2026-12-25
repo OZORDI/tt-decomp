@@ -132,7 +132,7 @@ void pongPostEffects_EndCallback() {
         g_pLightShaftMgr->Render(0);
         static constexpr int kPlayerCount = 2;
         for (int i = 0; i < kPlayerCount; ++i) {
-            const pongPlayer* const pPlayer = plrPlayerMgr::GetSlotPlayer(i);
+            const pongPlayer* const pPlayer = plrPlayerMgr::GetPlayer(i);
             if (pPlayer != nullptr && pPlayer->m_pTrails[0] != nullptr) {
                 pPlayer->m_pTrails[0]->Render(0);
             }

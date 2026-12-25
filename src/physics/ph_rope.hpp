@@ -89,7 +89,7 @@ public:
     phRope& operator=(const phRope&) = delete;
 
     void Reset() override;                                                               // [1] @ 0x823433A0
-    bool vfn_2() override { return true; }                                               // [2] shared
+    bool GetReservedAfterReset() override { return true; }                               // [2] shared
     bool IsAtRest() const override { return m_isAsleep; }                                // [3] @ 0x82342060
     void Update(float timeStep) override;                                                // [5] @ 0x823435D8
     bool AcceptsImpacts(phImpactList* impacts, phInstBehavior* other) override;          // [6] @ 0x823454A0

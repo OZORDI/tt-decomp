@@ -5,9 +5,6 @@
 #include "game/network/pong_net_clock.hpp"
 
 #include <cstdio>
-#if !defined(__PPC__)
-#include <chrono>
-#endif
 
 #include "game/network/pong_net_game_access.hpp"
 #include "rage/game_loop_types.h"
@@ -28,22 +25,6 @@ extern float    g_audRealFrameTime;           // @ 0x825CAF0C — not changed by
 namespace pongnet {
 
 namespace {
-
-constexpr int64_t kTicksPerSecond = 49875000;
-constexpr float kSecondsPerTick = 1.0f / static_cast<float>(kTicksPerSecond);   // @ 0x8202D998
-
-/** Time base register of the processor. */
-uint64_t ReadTicks() {
-#if defined(__PPC__)
-    uint64_t ticks = 0;
-    __asm__ volatile("mftb %L0" : "+r"(ticks));   // one instruction reads all 64 bits on this processor
-    return ticks;
-#else
-    using Ticks = std::chrono::duration<int64_t, std::ratio<1, kTicksPerSecond>>;
-    const auto now = std::chrono::steady_clock::now().time_since_epoch();
-    return static_cast<uint64_t>(std::chrono::duration_cast<Ticks>(now).count());
-#endif
-}
 
 constexpr int kNoFrame = -1;
 constexpr int kInfinite = -1;
@@ -135,10 +116,6 @@ void NetTimer::Release() {
     }
     rage_DebugLog("NetTimer::Release() called with bad ref count %d", m_referenceCount);
     m_referenceCount = 0;
-}
-
-float NetTimer::SecondsSinceFrameStart() const {
-    return static_cast<float>(static_cast<int64_t>(ReadTicks() - m_frameStart)) * kSecondsPerTick;
 }
 
 /** NetTimer::GetTime @ 0x8239C270 | size: 0x4C */
