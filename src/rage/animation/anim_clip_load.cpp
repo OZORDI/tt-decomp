@@ -145,7 +145,6 @@ AnimClip::AnimClip(const rage::ResourceMap& map)
       m_refCount(m_refCount),
       m_frameCount(m_frameCount),
       m_duration(m_duration),
-      m_displacement(m_displacement),
       m_name(m_name),
       m_tracks(map, true),
       m_unk2C(m_unk2C) {

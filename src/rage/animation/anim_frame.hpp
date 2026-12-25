@@ -66,7 +66,8 @@ struct AnimClip {
         kUnk0020  = 1 << 5,  // from a flag of old files
     };
 
-    AnimClip() = default;
+    /** Leaves the fourth lane of the displacement alone. Expanded in its callers, e.g. at 0x821248E4. */
+    AnimClip() { m_displacement.m_lanes[0] = m_displacement.m_lanes[1] = m_displacement.m_lanes[2] = 0.0f; }
     AnimClip(const AnimClip&) = delete;
     /** For an object that was loaded as a resource. @ 0x822484B8 */
     explicit AnimClip(const rage::ResourceMap& map);
@@ -91,7 +92,7 @@ struct AnimClip {
     uint16_t                  m_refCount = 1;       // +0x08
     uint16_t                  m_frameCount = 0;     // +0x0A
     float                     m_duration = 0.0f;    // +0x0C
-    AnimChannelLanes          m_displacement = {};  // +0x10  how far the mover gets
+    AnimChannelLanes          m_displacement;       // +0x10  how far the mover gets
     char*                     m_name = nullptr;     // +0x20  owned
     /**
      * rage::ResourceOwner<AnimTrack>::ResourceOwner @ 0x8224A6D0
