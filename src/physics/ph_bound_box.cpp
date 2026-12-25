@@ -29,7 +29,7 @@ static const uint16_t kFaceNeighbors[6][4] = {
 /** Slot 37 @ 0x822A78D0 | size: 0x130. Rebuilds the box and both radii from the size and centroid. */
 void phBoundBox::CalculateExtents() {
     const phVec4 halfSize = m_size * 0.5f;
-    m_radiusAboutCentroid = sqrtf(phDot3(halfSize, halfSize));
+    m_radiusAboutCentroid = phLengthFromSquare(phDot3(halfSize, halfSize));
     m_boxMax = halfSize + m_centroidOffset;
     m_boxMin = (phSplat(0.0f) - halfSize) + m_centroidOffset;
 
@@ -65,9 +65,9 @@ phBoundBox::phBoundBox(const phVec4& size) : m_size(size), m_materialId(0) {
     }
 
     phBoundBox::CalculateExtents();
-    m_pad1F4[0] = 0;
-    m_pad1F4[1] = 0;
-    m_pad1F4[2] = 0;
+    m_reservedAfterMaterial[0] = 0;
+    m_reservedAfterMaterial[1] = 0;
+    m_reservedAfterMaterial[2] = 0;
 }
 
 /** For a box in a resource. The polygons keep their values. */
