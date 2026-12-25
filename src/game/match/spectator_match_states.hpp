@@ -10,12 +10,12 @@
 #include "match_logic_common.hpp"
 #include "spectator_match.hpp"
 
-class gmLogicSpectator::stateBase : public gmLogicState {
+class gmLogicSpectator::stateBase : public gmLogic::stateBase {
 public:
     explicit stateBase(gmLogicSpectator* pLogic) : m_pLogic(pLogic) {}
 
-    void OnEnter(int previousState) override;       // [11] @ 0x8238D9A8
-    void OnExit(int nextState) override;            // [12] @ 0x8238DA18
+    void onEnterState(int previousState) override;  // [11] @ 0x8238D9A8
+    void onExitState(int nextState) override;       // [12] @ 0x8238DA18
 
 protected:
     /** Some states call the function of the logic, which is the same machine, directly. */
@@ -37,7 +37,7 @@ protected:
 class gmLogicSpectator::statePreInit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238DAA8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238DAA8
     const char* GetName() const override { return "PreInit"; }          // [13] @ 0x82101F10
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238DA88
         return nextState == kInit || nextState == kQuit;
@@ -48,8 +48,8 @@ public:
 class gmLogicSpectator::stateInit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8238DBE8
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238DB18
+    void onUpdate() override;                                           // [10] @ 0x8238DBE8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238DB18
     const char* GetName() const override { return "Init"; }             // [13] @ 0x823D1958
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238DAF0
         return nextState == kPreMatch || nextState == kPostPoint || nextState == kQuit;
@@ -60,7 +60,7 @@ public:
 class gmLogicSpectator::statePreMatch final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238DCC8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238DCC8
     const char* GetName() const override { return "PreMatch"; }         // [13] @ 0x8238DDC8
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238DD98
         return nextState == kPreGame || nextState == kPreGameSync || nextState == kPostPoint || nextState == kQuit;
@@ -71,7 +71,7 @@ public:
 class gmLogicSpectator::statePreGame final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238DDD8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238DDD8
     const char* GetName() const override { return "PreGame"; }          // [13] @ 0x8238DF80
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238DF58
         return nextState == kPreServe || nextState == kPostPoint || nextState == kQuit;
@@ -82,9 +82,9 @@ public:
 class gmLogicSpectator::statePreGameSync final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8238E258
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238DF90
-    void OnExit(int nextState) override;                                // [12] @ 0x8238E118
+    void onUpdate() override;                                           // [10] @ 0x8238E258
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238DF90
+    void onExitState(int nextState) override;                           // [12] @ 0x8238E118
     const char* GetName() const override { return "PreGameSync"; }      // [13] @ 0x8238E520
     void Abort() override;                                              // [14] @ 0x8238E530
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238E4F8
@@ -103,7 +103,7 @@ private:
 class gmLogicSpectator::statePreServe final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238E628
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238E628
     const char* GetName() const override { return "PreServe"; }         // [13] @ 0x8238E860
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238E7E0
         return nextState == kServeToss || nextState == kPostPoint || nextState == kQuit;
@@ -115,7 +115,7 @@ public:
 class gmLogicSpectator::stateServeToss final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238E870
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238E870
     const char* GetName() const override { return "ServeToss"; }        // [13] @ 0x82108008
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238E8E8
         return nextState == kServeHit || nextState == kPostPoint || nextState == kQuit;
@@ -138,7 +138,7 @@ public:
 class gmLogicSpectator::stateServeHit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238EA90
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238EA90
     const char* GetName() const override { return "ServeHit"; }         // [13] @ 0x821082F8
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238EAE8
         return nextState == kServeBounce || nextState == kPostPoint || nextState == kQuit;
@@ -150,7 +150,7 @@ public:
 class gmLogicSpectator::stateAwaitReturnHit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238EDB0
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238EDB0
     const char* GetName() const override { return "AwaitReturnHit"; }   // [13] @ 0x82101F50
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238EE00
         return nextState == kReturnHit || nextState == kPostPoint || nextState == kQuit;
@@ -162,7 +162,7 @@ public:
 class gmLogicSpectator::stateReturnHit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238EEC0
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238EEC0
     const char* GetName() const override { return "ReturnHit"; }        // [13] @ 0x82101F60
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238EC18, shared code
         return nextState == kAwaitReturnHit || nextState == kPostPoint || nextState == kQuit;
@@ -177,7 +177,7 @@ private:
 class gmLogicSpectator::stateScoring final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238F150
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238F150
     const char* GetName() const override { return "Scoring"; }          // [13] @ 0x8238F1B0
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238F190
         return nextState == kPostPoint || nextState == kQuit;
@@ -188,9 +188,9 @@ public:
 class gmLogicSpectator::statePostPoint final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8238F388
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238F1C0
-    void OnExit(int nextState) override;                                // [12] @ 0x8238F320
+    void onUpdate() override;                                           // [10] @ 0x8238F388
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238F1C0
+    void onExitState(int nextState) override;                           // [12] @ 0x8238F320
     const char* GetName() const override { return "PostPoint"; }        // [13] @ 0x82101F70
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238F460
         return nextState == kPostPointCS || nextState == kQuit;
@@ -209,9 +209,9 @@ private:
 class gmLogicSpectator::stateReplay final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8238F948
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238F5F0
-    void OnExit(int nextState) override;                                // [12] @ 0x8238F8C0
+    void onUpdate() override;                                           // [10] @ 0x8238F948
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238F5F0
+    void onExitState(int nextState) override;                           // [12] @ 0x8238F8C0
     const char* GetName() const override { return "Replay"; }           // [13] @ 0x8210B400
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238FB38
         return nextState == kPreServe || nextState == kPostGame || nextState == kPostPoint || nextState == kQuit;
@@ -228,9 +228,9 @@ private:
 class gmLogicSpectator::statePostPointCS final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x8238FD60
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238FB68
-    void OnExit(int nextState) override { stateBase::OnExit(nextState); }   // [12] @ 0x8238FD58
+    void onUpdate() override;                                           // [10] @ 0x8238FD60
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238FB68
+    void onExitState(int nextState) override { stateBase::onExitState(nextState); }  // [12] @ 0x8238FD58
     const char* GetName() const override { return "PostPointCS"; }      // [13] @ 0x8210B690
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x8238FF48
         return nextState == kPostPoint || nextState == kReplay || nextState == kQuit;
@@ -254,8 +254,8 @@ private:
 class gmLogicSpectator::statePostGame final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x823900D8
-    void OnEnter(int previousState) override;                           // [11] @ 0x8238FFD0
+    void onUpdate() override;                                           // [10] @ 0x823900D8
+    void onEnterState(int previousState) override;                      // [11] @ 0x8238FFD0
     const char* GetName() const override { return "PostGame"; }         // [13] @ 0x8210BD48
     bool CanTransitionTo(int nextState) const override {                // [15] @ 0x82390258
         return nextState == kPreGame || nextState == kMatchEnded || nextState == kQuit;
@@ -271,8 +271,8 @@ private:
 class gmLogicSpectator::stateMatchEnded final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnEnter(int previousState) override;                           // [11] @ 0x82390280
-    void OnExit(int nextState) override;                                // [12] @ 0x82390378
+    void onEnterState(int previousState) override;                      // [11] @ 0x82390280
+    void onExitState(int nextState) override;                           // [12] @ 0x82390378
     const char* GetName() const override { return "MatchEnded"; }       // [13] @ 0x82390448
     bool CanTransitionTo(int /*nextState*/) const override { return true; }     // [15]
     void OnMessage(const pongMessage* message) override;                // [16] @ 0x823903C8
@@ -282,8 +282,8 @@ public:
 class gmLogicSpectator::stateQuit final : public stateBase {
 public:
     using stateBase::stateBase;
-    void OnUpdate() override;                                           // [10] @ 0x82390510
-    void OnEnter(int previousState) override;                           // [11] @ 0x82390458
+    void onUpdate() override;                                           // [10] @ 0x82390510
+    void onEnterState(int previousState) override;                      // [11] @ 0x82390458
     const char* GetName() const override { return "Quit"; }             // [13] @ 0x82390588
     bool CanTransitionTo(int /*nextState*/) const override { return true; }     // [15]
 
