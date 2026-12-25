@@ -19,7 +19,7 @@ hudLegals::hudLegals() : m_pContextCopy(nullptr) {
     m_sortKey = 1.0f;
 }
 
-/** hudLegals::~hudLegals @ 0x82309498 (scalar deleting wrapper at 0x82309448) */
+/** hudLegals::~hudLegals @ 0x82309498, deleting destructor @ 0x82309448 */
 hudLegals::~hudLegals() {
     delete m_pMovieInfo;
     m_pContextCopy = nullptr;

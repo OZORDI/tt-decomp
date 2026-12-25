@@ -5,9 +5,11 @@
 
 #include "rage/timer.hpp"
 
+struct netMatchState;
+
 /**
  * Points and games of the match being played, object at *0x825EAB2C. MatchData in the original.
- * [vtable @ 0x8203008C], 0x130 bytes, constructor 0x82100B78
+ * [vtable @ 0x8203008C], 0x130 bytes
  *
  * m_points and m_games hold one count per player. MatchDataSyncResponseMessage
  * copies the part from +0x04 to +0x6F, which the network code calls
@@ -17,6 +19,7 @@ struct MatchScore {
     enum { kMaxGames = 7, kGameSlots = 8 };
     enum Winner : int32_t { kNoWinner = -1, kTie = 2 };     // otherwise the index of a player
 
+    MatchScore();               // @ 0x82100B78
     virtual ~MatchScore() {}    // [0] @ 0x823083F8, shared code
 
     int32_t m_points[2] = {};       // +0x04  in the current game
@@ -42,8 +45,8 @@ struct MatchScore {
     void SetFirstPlayerPoints(int32_t points);
     /** @ 0x82100DD0 | size: 0x80 — sends the score to the other parts of the game. */
     void SendMessages() const;
-    /** @ 0x82100E50 | size: 0x104 — copies a score with the players exchanged. `source` has the layout from +0x04 on. */
-    void SetExchanged(const void* source);
+    /** @ 0x82100E50 | size: 0x104 — copies a score with the players exchanged. */
+    void SetExchanged(const netMatchState* source);
 
     /** Games of the match in which there has been a point. @ 0x82100F58 | size: 0xEC */
     int GetPlayedGameCount() const;

@@ -332,7 +332,7 @@ void pongLiveManager::OnGamerAdded(rage::snSession* session, const rage::snNotif
                 const NetTimerBase& clock = *net->m_pClocks[kSessionClock];
                 message->m_senderTime = {clock.m_seconds, clock.m_fraction};
                 message->m_pingMs = ping;
-                SendMessage(connection, *message, pongnet::kSendNow);
+                net->m_pGameModes->m_pCoordinator->SendMessage(connection, *message, pongnet::kSendNow);
             }
         }
         const bool isSpectator = GetGamerRole(gamer) != kRolePlayer;

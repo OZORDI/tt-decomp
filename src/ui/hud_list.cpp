@@ -34,7 +34,7 @@ hudList::hudList() {
     m_sortKey = 1.0f;
 }
 
-/** hudList::~hudList @ 0x82304FE0 (scalar deleting wrapper at 0x82304F90) */
+/** hudList::~hudList @ 0x82304FE0, deleting destructor @ 0x82304F90 */
 hudList::~hudList() {
     delete m_pMovieInfo;
 }
