@@ -163,7 +163,7 @@ cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, 
 
     // The roll is the angle between the camera's right and a level one.
     cmVec4 levelRight = Cross(kWorldUp, pRows[2]);
-    levelRight = IsZero(levelRight) ? pRows[0] : levelRight * rage::RefinedInverseRoot(cmDot3(levelRight, levelRight));
+    levelRight = IsZero(levelRight) ? pRows[0] : rage::RefinedNormalized(levelRight);
     cmVec4 levelBack = Cross(kWorldUp, pRows[1]);
     if (IsZero(levelBack)) {
         levelBack = pRows[2];

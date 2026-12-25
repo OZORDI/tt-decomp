@@ -69,10 +69,6 @@ static phMat44* AsPhysicsMatrix(cmMatrix34& matrix) { return reinterpret_cast<ph
 
 static float Length(const cmVec4& v) { return rage::RefinedLength(cmDot3(v, v)); }
 
-static cmVec4 Normalize(const cmVec4& v) {
-    return v * rage::RefinedInverseRoot(cmDot3(v, v));
-}
-
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
 }
@@ -119,7 +115,7 @@ static void GetLookAtAngles(const cmVec4& from, const cmVec4& to, LookAtAngles& 
         Vector_RotateX(&up.x, -angles.m_pitch);
         Vector_RotateY(&up.x, -angles.m_yaw);
         up.z = 0.0f;
-        up = Normalize(up);
+        up = rage::RefinedNormalized(up);
         angles.m_roll = std::atan2(up.x, up.y);
     } else {
         angles.m_roll = 0.0f;
@@ -498,12 +494,12 @@ void All_TwoPointAlignment(cmBlockUpdateData* pSample, cmSimpleAction* pAction) 
 
     const cmVec4 toFar = farPoint - nearPoint;
     // One vector for the axis and then for the turned line, as in the original: only x, y and z are replaced.
-    cmVec4 line = Normalize(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
+    cmVec4 line = rage::RefinedNormalized(Cross(toFar, {0.0f, 1.0f, 0.0f, 0.0f}));
     cmMatrix34 rotation;
     Matrix_FromAxisAngle(AsPhysicsMatrix(rotation), &line.x, -pitch);
     rotation.m_aRows[3] = {};
     TransformPoint3x4(&line.x, &toFar.x, &rotation.m_aRows[0].x);
-    const cmVec4 position = nearPoint + Normalize(line) * distance;
+    const cmVec4 position = nearPoint + rage::RefinedNormalized(line) * distance;
     LookAtAngles angles;
     GetLookAtAngles(position, nearPoint + line, angles, false, kWorldUp);
 
