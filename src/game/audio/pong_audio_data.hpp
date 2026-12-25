@@ -18,29 +18,11 @@
 #include "../network/pong_net.hpp"
 #include "../network/pong_net_round_robin.hpp"
 #include "../player/plyr_intensity_mgr.hpp"
+#include "../player/pong_player.hpp"
 #include "../random_order.hpp"
 #include "rage/audio/aud_control.hpp"
 #include "game/data/player_slots.hpp"
 #include "game/data/gd_options_data.hpp"
-
-/** Where the sounds of a player come from. */
-struct pongAudioPlayerView {
-    struct PaddleView {
-        uint8_t         m_skippedBeforePosition[0x50];
-        rage::audVector m_position;  // +0x50
-    };
-
-    uint8_t         m_skippedBeforePaddle[0x30];
-    PaddleView*          m_pPaddle;  // +0x30
-    uint8_t         m_skippedAfterPaddle[0x3C];
-    rage::audVector m_mouth;       // +0x70  the source of speech
-    uint8_t         m_skippedAfterMouth[0x30];
-    rage::audVector m_upperBodyPosition;  // +0xB0
-    uint8_t         m_skippedAfterUpperBody[0x30];
-    rage::audVector m_leftAnklePosition;  // +0xF0  of the matrix of the left ankle, see pongPlayer_UpdateAttachments
-    uint8_t         m_skippedAfterLeftAnkle[0x30];
-    rage::audVector m_rightAnklePosition;  // +0x130  of the matrix of the right ankle
-};
 
 extern void* g_pMatchData;         // @ 0x825EAB2C  a MatchData
 extern void* g_pAudioManager;      // @ 0x82606410  a pongAudioManager
@@ -81,8 +63,10 @@ inline int32_t GetRegionalBias(const gdLevelData& level, int32_t player) {
     return level.GetRegionalBias(GetAudioCharacter(player)->m_pCreature->m_modelNames[0][0]);
 }
 
-inline const pongAudioPlayerView* GetAudioPlayer(int32_t player) {
-    return reinterpret_cast<const pongAudioPlayerView*>(plrPlayerMgr::GetPlayer(player));
+/** Where something is on the body of a player: a number of gdCrData from ATTACHMENT_HEAD on. Speech comes from the head. */
+inline const rage::audVector& GetAttachmentPosition(const pongPlayer* pPlayer, int32_t attachment) {
+    return reinterpret_cast<const rage::audVector&>(
+        pPlayer->m_attachmentMatrices[attachment - gdCrData::ATTACHMENT_HEAD].row[3]);
 }
 
 /** The player that the camera is behind, if the camera has sides. */

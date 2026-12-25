@@ -66,7 +66,6 @@ The game's own engine, XACT, runs on every platform (`src/xdk/xact`). It reads t
 - `src/platform/xact_voices.cpp` and `audio.cpp` give the voices of XACT and of the game to the mixer, `xact_interface.cpp` connects the game's driver with XACT.
 - `src/platform/host_mixer.cpp` mixes ahead of the output in a thread of its own. `sound_source.cpp` turns the packets of a voice into samples, with the loops of the bank.
 - `include/platform/host_xma.h` is the decoder for XMA, the format of nearly all sounds. `src/platform/host_xma.c` uses libavcodec of FFmpeg, which CMake finds through pkg-config. Without it the program builds and runs, says so when it starts, and plays only the few sounds in PCM.
-
 - `src/platform/sound_effects.cpp` creates the game's own effects (compressor, delay, filters) and lets the mixer run them.
 
 Still missing: the reverb, voice chat. Each says so in the log.

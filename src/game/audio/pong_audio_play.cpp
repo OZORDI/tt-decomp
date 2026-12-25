@@ -58,7 +58,8 @@ void pongAudioManager::SetListener(const rage::audMatrix& camera) {
         if (static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning()) {
             listener.m_position = rage::AddScaled(cameraPosition, backwards, 1.0f);
         } else if (static_cast<const ActiveCamera*>(g_pActiveCamera)->m_cameraHasSides) {
-            const rage::audVector& mouth = GetAudioPlayer(GetPlayerAtCamera())->m_mouth;
+            const rage::audVector& mouth =
+                GetAttachmentPosition(plrPlayerMgr::GetPlayer(GetPlayerAtCamera()), gdCrData::ATTACHMENT_HEAD);
             const rage::audVector offset = {mouth.x - cameraPosition.x, mouth.y - cameraPosition.y,
                                             mouth.z - cameraPosition.z, mouth.w - cameraPosition.w};
             listener.m_position = rage::AddScaled(cameraPosition, offset, m_listenerShift);
