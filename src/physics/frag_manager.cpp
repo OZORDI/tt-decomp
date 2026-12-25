@@ -6,7 +6,7 @@
 
 #include "ph_heap.hpp"
 
-extern void* rage_Alloc(uint32_t size);    // @ 0x820DEC88
+extern "C" void* rage_Alloc(uint32_t size);    // @ 0x820DEC88
 
 namespace rage {
 

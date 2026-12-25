@@ -40,6 +40,7 @@
 #include "rage/animation/anim_frame.hpp"
 #include "game/pong_drawable.hpp"
 #include "rage/animation/ik_solver.hpp"
+#include "rage/math/dot_product.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
@@ -402,15 +403,17 @@ CreatureAnimationRequest g_creatureAnimationRequests[2] = {     // built @ 0x825
  * it is wrong.
  */
 static void RotatePoints(const rage::phVerletCloth& simulation, const phMat44& rotation) {
-    const auto rotate = [&rotation](phVec4& point) {
-        const float x = point.x;
-        const float y = point.y;
-        const float z = point.z;
-        const auto& row = rotation.row;
-        point.x = x * row[0].x + y * row[1].x + z * row[2].x;
-        point.y = x * row[0].y + y * row[1].y + z * row[2].y;
-        point.z = x * row[0].z + y * row[1].z + z * row[2].z;
-        point.w = point.x;    // left over from the vector code
+    const auto& row = rotation.row;
+    const phVec4 columns[3] = {
+        {row[0].x, row[1].x, row[2].x},
+        {row[0].y, row[1].y, row[2].y},
+        {row[0].z, row[1].z, row[2].z},
+    };
+    const auto rotate = [&columns](phVec4& point) {
+        const float x = rage::DotProduct3(point, columns[0]);
+        const float y = rage::DotProduct3(point, columns[1]);
+        const float z = rage::DotProduct3(point, columns[2]);
+        point = {x, y, z, x};    // w is left over from the vector code
     };
     for (int i = 0; i < simulation.m_vertexCount; ++i) {
         rotate(GetPositions(simulation)[i]);
