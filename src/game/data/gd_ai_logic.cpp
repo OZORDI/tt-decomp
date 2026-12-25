@@ -9,10 +9,20 @@
 
 namespace {
 
-// @ 0x821EDB80; the original tests for a count of 0 at the callers.
+// @ 0x821EDB80
 void AllocateList(gdaiComeBackLogic::NodeList& list, uint32_t count) {
-    list.m_ppNodes = count != 0 ? new gdaiScoreGapNode*[count] : nullptr;
+    list.m_ppNodes = new gdaiScoreGapNode*[count];
     list.m_capacity = static_cast<uint16_t>(count);
+}
+
+// Expanded inline in the original.
+void ReserveList(gdaiComeBackLogic::NodeList& list, uint32_t count) {
+    if (count != 0) {
+        AllocateList(list, count);
+    } else {
+        list.m_ppNodes = nullptr;
+        list.m_capacity = 0;
+    }
 }
 
 int Distance(int a, int b) {
@@ -83,8 +93,8 @@ void gdaiComeBackLogic::PostLoadChildren() {
         }
     }
 
-    AllocateList(m_leads, leadCount);
-    AllocateList(m_deficits, deficitCount);
+    ReserveList(m_leads, leadCount);
+    ReserveList(m_deficits, deficitCount);
 
     int32_t deficitIndex = 0;
     int32_t leadIndex = 0;
