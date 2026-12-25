@@ -11,7 +11,7 @@
 
 // ── Vertex ───────────────────────────────────────────────────────────────────────────────────────
 
-/** grcMeshVertex::grcMeshVertex @ 0x8212B5B0 | size: 0xDC (was ConstructElement224) */
+/** grcMeshVertex::grcMeshVertex @ 0x8212B5B0 | size: 0xDC */
 grcMeshVertex::grcMeshVertex() {
     for (int i = 0; i < 3; ++i) {
         m_position[i] = 0.0f;
@@ -34,7 +34,7 @@ grcMeshVertex::grcMeshVertex() {
     m_reservedNumber = 0;
 }
 
-/** grcMeshVertex::operator= @ 0x8212B750 | size: 0xE0 (was CopyElement224) */
+/** grcMeshVertex::operator= @ 0x8212B750 | size: 0xE0 */
 grcMeshVertex& grcMeshVertex::operator=(const grcMeshVertex& other) {
     memcpy(m_position, other.m_position, sizeof(m_position));
     m_binding = other.m_binding;

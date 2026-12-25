@@ -101,8 +101,8 @@ protected:
 /** cmDifferential — a scaled by the time step. It keeps no state. vtable @ 0x82054884 */
 class cmDifferential : public cmUnaryOperator {
 public:
-    void EvaluateVector(cmVec4* pOut) override;  // @ 0x82277E78 (was GetVector)
-    void EvaluateFloat(float* pOut) override;  // @ 0x82277E28 (was GetFloat)
+    void EvaluateVector(cmVec4* pOut) override;  // @ 0x82277E78
+    void EvaluateFloat(float* pOut) override;  // @ 0x82277E28
     void RegisterPorts() override;          // @ 0x822628E0
 };
 
@@ -120,11 +120,11 @@ public:
     cmValue* m_pState = nullptr;   // +0x10 + 8 for each port
     cmValue* m_pOutput = nullptr;  // +0x14 + 8 for each port
 
-    void EvaluatePointer(void** ppOut) override;               // @ 0x82271340, 0x82271640 (was GetPointer)
-    void EvaluateVector(cmVec4* pOut) override;                // @ 0x822712A0, 0x822715A0, 0x82278D20 (was GetVector)
-    void EvaluateBool(bool* pOut) override;                    // @ 0x822712F0, 0x822715F0 (was GetBool)
-    void EvaluateFloat(float* pOut) override;                  // @ 0x82271250, 0x82271550, 0x82278CD0 (was GetFloat)
-    void EvaluateInteger(int32_t* pOut) override;              // @ 0x82271340, 0x82271640 (was GetInt)
+    void EvaluatePointer(void** ppOut) override;               // @ 0x82271340, 0x82271640
+    void EvaluateVector(cmVec4* pOut) override;                // @ 0x822712A0, 0x822715A0, 0x82278D20
+    void EvaluateBool(bool* pOut) override;                    // @ 0x822712F0, 0x822715F0
+    void EvaluateFloat(float* pOut) override;                  // @ 0x82271250, 0x82271550, 0x82278CD0
+    void EvaluateInteger(int32_t* pOut) override;              // @ 0x82271340, 0x82271640
     void Start() override;                                     // @ 0x82271188, 0x82271468, 0x82278AE0
     void TransformState(const cmMatrix34* pMatrix) override;   // @ 0x822711C8, 0x822714C8, 0x82278B40
     void CommitState() override;                               // @ 0x82271218, 0x82271518, 0x82278C98
@@ -254,11 +254,11 @@ class cmCapture : public cmUnaryOperator {
 public:
     cmValue* m_pCaptured = nullptr;  // +0x18  not freed either
 
-    void EvaluatePointer(void** ppOut) override;              // @ 0x822789C8 (was GetPointer)
-    void EvaluateVector(cmVec4* pOut) override;               // @ 0x82278928 (was GetVector)
-    void EvaluateBool(bool* pOut) override;                   // @ 0x82278978 (was GetBool)
-    void EvaluateFloat(float* pOut) override;                 // @ 0x822788D8 (was GetFloat)
-    void EvaluateInteger(int32_t* pOut) override;             // @ 0x822789C8 (was GetInt)
+    void EvaluatePointer(void** ppOut) override;              // @ 0x822789C8
+    void EvaluateVector(cmVec4* pOut) override;               // @ 0x82278928
+    void EvaluateBool(bool* pOut) override;                   // @ 0x82278978
+    void EvaluateFloat(float* pOut) override;                 // @ 0x822788D8
+    void EvaluateInteger(int32_t* pOut) override;             // @ 0x822789C8
     void Start() override;                                    // @ 0x82278880
     void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x822788C8
     void RegisterPorts() override;                            // @ 0x822779C8
@@ -361,8 +361,8 @@ public:
 
     cmApproach2(EaseType ease, bool isAngle) : m_ease(ease), m_isAngle(isAngle) {}
     ~cmApproach2() override { delete m_pStartValue; }         // deleting destructor @ 0x822792D8
-    void EvaluateVector(cmVec4* pOut) override;               // @ 0x82279568 (was GetVector)
-    void EvaluateFloat(float* pOut) override;                 // @ 0x82279608 (was GetFloat)
+    void EvaluateVector(cmVec4* pOut) override;               // @ 0x82279568
+    void EvaluateFloat(float* pOut) override;                 // @ 0x82279608
     void Start() override;                                    // @ 0x822793C8
     void TransformState(const cmMatrix34* pMatrix) override;  // @ 0x82279418
     void Update() override;                                   // @ 0x82279428
@@ -424,28 +424,28 @@ public:
 /** cmHitProbe — whether the probe hit anything. vtable @ 0x82052BEC */
 class cmHitProbe : public cmProbeOperator {
 public:
-    void EvaluateBool(bool* pOut) override;  // @ 0x82279878 (was GetBool)
+    void EvaluateBool(bool* pOut) override;  // @ 0x82279878
     void RegisterPorts() override;      // @ 0x82262278
 };
 
 /** cmPositionProbe — position of the hit. vtable @ 0x82052C44 */
 class cmPositionProbe : public cmProbeOperator {
 public:
-    void EvaluateVector(cmVec4* pOut) override;  // @ 0x822798E0 (was GetVector)
+    void EvaluateVector(cmVec4* pOut) override;  // @ 0x822798E0
     void RegisterPorts() override;          // @ 0x82262288
 };
 
 /** cmNormalProbe — surface normal at the hit. vtable @ 0x82052C9C */
 class cmNormalProbe : public cmProbeOperator {
 public:
-    void EvaluateVector(cmVec4* pOut) override;  // @ 0x82279940 (was GetVector)
+    void EvaluateVector(cmVec4* pOut) override;  // @ 0x82279940
     void RegisterPorts() override;          // @ 0x82262288
 };
 
 /** cmDepthProbe — depth of the hit. vtable @ 0x82052CF4 */
 class cmDepthProbe : public cmProbeOperator {
 public:
-    void EvaluateFloat(float* pOut) override;  // @ 0x822799A0 (was GetFloat)
+    void EvaluateFloat(float* pOut) override;  // @ 0x822799A0
     void RegisterPorts() override;        // @ 0x82262298
 };
 
@@ -454,7 +454,7 @@ class cmMaterialProbe : public cmProbeOperator {
 public:
     const char* m_pMaterialName = "";  // +0x10
 
-    void EvaluateBool(bool* pOut) override;  // @ 0x82279A08 (was GetBool)
+    void EvaluateBool(bool* pOut) override;  // @ 0x82279A08
     void RegisterPorts() override;      // @ 0x82262278
 };
 

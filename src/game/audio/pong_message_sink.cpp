@@ -41,7 +41,7 @@ extern postPointMgr* g_pPostPointMgr;                    // @ 0x8271A2FC
 extern gameLoop* g_pShell;                               // @ 0x825EAB30
 extern gdInputDataMgr* g_pInputDataMgr;               // @ 0x8271A31C
 
-extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408 (was SinglesNetworkClient_GetPlayerID_E408)
+extern "C" int Message_GetPlayerID(void* message, uint32_t reportError);                    // @ 0x8225E408
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);  // @ 0x8225E6E0
 
 namespace {
