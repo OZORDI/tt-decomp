@@ -99,8 +99,8 @@ void Track::Destroy() {
 }
 
 /** Engine::IsBackgroundMusic @ 0x82448CD0 | size: 0x24 */
-int32_t Engine::IsBackgroundMusic(uint16_t category) {
-    return m_pSettings != nullptr ? CallSlot<int32_t>(m_pSettings, kSlotSettingsIsBackgroundMusic, category) : 0;
+bool Engine::IsBackgroundMusic(uint16_t category) {
+    return m_pSettings != nullptr && CallSlot<bool>(m_pSettings, kSlotSettingsIsBackgroundMusic, category);
 }
 
 // ── buffers ─────────────────────────────────────────────────────────────────
@@ -121,18 +121,18 @@ uint32_t WaveBuffer::SetDataFromRead(uint32_t bytesRead) {
 
 // ── shared by all waves ─────────────────────────────────────────────────────
 
-/** WaveInstance::CountLoop @ 0x8244A380 | size: 0x20 */
-void WaveInstance::CountLoop() {
+/** WaveInstanceBase::CountLoop @ 0x8244A380 | size: 0x20 */
+void WaveInstanceBase::CountLoop() {
     if (m_loopCount != kLoopForever && m_loopCount != 0) {
         --m_loopCount;
     }
 }
 
 /**
- * WaveInstance::SetVoice @ 0x8244A4F8 | size: 0x7C
+ * WaveInstanceBase::SetVoice @ 0x8244A4F8 | size: 0x7C
  * A new voice gets the volumes that the game has set for the channels of the cue.
  */
-void WaveInstance::SetVoice(Voice* voice) {
+void WaveInstanceBase::SetVoice(Voice* voice) {
     m_pVoice = voice;
     if (voice == nullptr || m_pPlayEvent == nullptr) {
         return;
@@ -146,11 +146,11 @@ void WaveInstance::SetVoice(Voice* voice) {
 }
 
 /**
- * WaveInstance::FindStartSample @ 0x8244A7F8 | size: 0x178
+ * WaveInstanceBase::FindStartSample @ 0x8244A7F8 | size: 0x178
  * The sample that plays `startTime` ms after the start. The loops before it are taken off m_loopCount. A time behind the
  * end is an error, but gives a sample all the same.
  */
-Result WaveInstance::FindStartSample(const WaveEntry* entry, int32_t startTime, uint32_t* startSample) {
+Result WaveInstanceBase::FindStartSample(const WaveEntry* entry, int32_t startTime, uint32_t* startSample) {
     if (startSample == nullptr) {
         return kInvalidArg;
     }
@@ -224,9 +224,9 @@ Result WaveInstance::CreateVoice(uint8_t bufferCount) {
     uint32_t format;
     m_pBank->GetWaveFormat(m_waveIndex, &format);
 
-    uint32_t reverb = 0;
+    SubmixVoice* reverb = nullptr;
     float reverbSend = 1.0f;
-    uint32_t reverbCount = 0;
+    int32_t reverbCount = 0;
     if (m_pPlayEvent != nullptr) {
         const Sound* sound = m_pPlayEvent->m_pWave->m_pTrack->m_pSound;
         if ((sound->m_pData->m_flags & kSoundHasDsp) != 0) {
@@ -236,8 +236,8 @@ Result WaveInstance::CreateVoice(uint8_t bufferCount) {
         }
     }
     const Result result =
-        CallSlot<Result>(m_pEngine->m_pRenderer, kRendererCreateVoice, &format, static_cast<uint32_t>(bufferCount),
-                         isMusic, &reverb, &reverbSend, reverbCount, &voice);
+        CallSlot<Result>(m_pEngine->m_pRenderer, kRendererCreateVoice, static_cast<const uint32_t*>(&format),
+                         bufferCount, isMusic, &reverb, static_cast<const float*>(&reverbSend), reverbCount, &voice);
     if (result < 0) {
         return result;
     }
@@ -265,7 +265,7 @@ Result WaveInstance::ReadFirstPart(uint32_t startOffset, uint32_t loopEnd) {
     if (result >= 0) {
         m_readOffset += sectorOffset;
     }
-    m_hasStartedReading = 1;
+    m_hasData = 1;
     m_pReadBuffer = m_pBuffers[0];
     m_pPlayBuffer = m_pBuffers[0];
     return result;
@@ -275,7 +275,7 @@ Result WaveInstance::ReadFirstPart(uint32_t startOffset, uint32_t loopEnd) {
  * WaveInstance::PrepareStreaming @ 0x8245CB18 | size: 0x48C
  * Gets the buffers and a voice and starts the first read.
  */
-Result WaveInstance::PrepareStreaming(uint8_t loopCount, int32_t takesNewWavePerLoop, int32_t startTime) {
+Result WaveInstance::PrepareStreaming(uint8_t loopCount, int32_t choosesNextWave, int32_t startTime) {
     WaveReference wave;
     wave.m_entry.Clear();
     wave.m_pBank = nullptr;
@@ -283,8 +283,8 @@ Result WaveInstance::PrepareStreaming(uint8_t loopCount, int32_t takesNewWavePer
     m_pBank->GetWave(m_waveIndex, &wave);
     SetState(kWavePreparing);
     m_loopCount = loopCount;
-    m_flags = static_cast<uint8_t>((m_flags & ~kWaveNewWavePerLoop) |
-                                   (takesNewWavePerLoop != 0 ? kWaveNewWavePerLoop : 0));
+    m_flags = static_cast<uint8_t>((m_flags & ~kWaveChoosesNextWave) |
+                                   (choosesNextWave != 0 ? kWaveChoosesNextWave : 0));
 
     uint32_t startSample;
     Result result = FindStartSample(&wave.m_entry, startTime, &startSample);
@@ -302,7 +302,7 @@ Result WaveInstance::PrepareStreaming(uint8_t loopCount, int32_t takesNewWavePer
         return result;
     }
 
-    const uint32_t loops = (m_flags & kWaveNewWavePerLoop) != 0 ? 0 : m_loopCount;
+    const uint32_t loops = (m_flags & kWaveChoosesNextWave) != 0 ? 0 : m_loopCount;
     result = CallSlot<Result>(m_pBank, kSlotAllocateStreamBuffers, m_waveIndex, &m_pBuffers[0], &m_pBuffers[1], loops);
     if (result < 0) {
         ReleaseBuffers();
@@ -314,7 +314,7 @@ Result WaveInstance::PrepareStreaming(uint8_t loopCount, int32_t takesNewWavePer
         bufferCount = 2;
         m_pBuffers[1]->m_pWaveInstance = ToGuest(this);
     }
-    if (bufferCount == 1 && (m_flags & kWaveNewWavePerLoop) == 0) {
+    if (bufferCount == 1 && (m_flags & kWaveChoosesNextWave) == 0) {
         m_loopCount = 0;  // the voice repeats the only buffer by itself
     } else if (RepeatsItself()) {
         result = CallSlot<Result>(m_pBank, kSlotGetLoopBuffer, m_waveIndex, &m_pLoopBuffer);
@@ -344,10 +344,10 @@ Result WaveInstance::PrepareStreaming(uint8_t loopCount, int32_t takesNewWavePer
 /** WaveInstance::StartVoice @ 0x8245C350 | size: 0xCC */
 Result WaveInstance::StartVoice() {
     if (m_pPlayEvent != nullptr) {
-        if ((m_flags & kWaveNewWavePerLoop) != 0 && m_loopCount != 0) {
-            CallSlot(m_pPlayEvent, kPlayEventOnNewWaveStarted);
+        if ((m_flags & kWaveChoosesNextWave) != 0 && m_loopCount != 0) {
+            CallSlot(m_pPlayEvent, kPlayEventBeforeNextWave);
         }
-        CallSlot(m_pPlayEvent, kPlayEventOnWaveStarted);
+        CallSlot(m_pPlayEvent, kPlayEventVary);
     }
     Result result = kOk;
     if ((m_flags & kWavePaused) == 0) {
@@ -355,7 +355,7 @@ Result WaveInstance::StartVoice() {
         if (result < 0) {
             return result;
         }
-        m_flags |= kWaveVoiceStarted;
+        m_flags |= kWaveStarted;
     }
     SetState(kWavePlaying);
     return result;
@@ -528,7 +528,7 @@ void WaveInstance::ReadNextPart() {
 /** WaveInstance::UpdateStreaming @ 0x8245C638 | size: 0x4E0 */
 void WaveInstance::UpdateStreaming() {
     UpdateBase();
-    if ((m_flags & kWaveEnded) != 0) {
+    if ((m_flags & kWaveReleased) != 0) {
         CallSlot(this, 0, 1u);
         return;
     }
@@ -559,7 +559,7 @@ void WaveInstance::UpdateStreaming() {
         if (m_pLastBuffer != nullptr) {
             m_pLastBuffer->m_isLast = 1;
         }
-        m_flags |= kWaveAllSubmitted;
+        m_flags |= kWaveStreamEnded;
         CallSlot<Result>(m_pVoice, kVoiceEndStream);
         m_streamFlags |= kStreamNothingToRead;
         return;

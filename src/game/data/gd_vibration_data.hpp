@@ -10,6 +10,7 @@
 #include <cstdint>
 
 #include "game/msg_event_handler.hpp"
+#include "rage/data/dat_base.hpp"
 #include "xml_node_types.hpp"
 
 enum gdVibMotor : int32_t {
@@ -72,10 +73,10 @@ struct gdVibEvent : public msgEvent {
 };
 
 /** The motors of one controller.  [vtable @ 0x8204A0F4], 0x1C bytes */
-class gdVibrator {
+class gdVibrator : public rage::datBase {
 public:
     explicit gdVibrator(int32_t controller) : m_controller(controller) {}
-    virtual ~gdVibrator() {}                // [0] @ 0x823083F8, shared code
+    ~gdVibrator() override {}               // [0] @ 0x823083F8, shared code
 
     void Update();                          // @ 0x8220F5C8
     /** Expanded inline in the original. */
@@ -94,12 +95,12 @@ public:
 };
 
 /** Object at *0x8271A3A8  [vtable @ 0x8204A238], 0x30 bytes */
-class gdVibMgr {
+class gdVibMgr : public rage::datBase {
 public:
     enum { kControllerCount = 4 };
 
     gdVibMgr();                             //     @ 0x8220EEA8
-    virtual ~gdVibMgr();                    // [0] @ 0x8220EF98 (body 0x8220EFE8); of atSingleton @ 0x821CA3F0
+    ~gdVibMgr() override;                   // [0] @ 0x8220EF98 (body 0x8220EFE8); of atSingleton @ 0x821CA3F0
 
     void AddNodeTypes();                    // @ 0x8220F0A8
     /** Reads vibration.xml. Expanded inline in gdGameData::Load. */

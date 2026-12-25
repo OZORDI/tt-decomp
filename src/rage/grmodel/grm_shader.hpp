@@ -139,7 +139,7 @@ extern grmShader* g_pActiveShader;    // @ 0x825EBA68  between BeginDraw and End
 namespace rage {
 
 /** Common interface of shaders. [vtable @ 0x8202F5C4] */
-class grmShader {
+class grmShader : public rage::datBase {
 public:
     enum Type { kBasic = 0, kEffect = 2 };
 
@@ -153,7 +153,7 @@ public:
         m_pNext = s_pFirst;
         s_pFirst = this;
     }
-    virtual ~grmShader();                                                                         // [0] @ 0x820F5260
+    ~grmShader() override;                                                                        // [0] @ 0x820F5260
 
     /** Rectangle in pixels. technique 0 = the one for this. */
     virtual void Blit(int x1, int y1, int x2, int y2, float z, float u1, float v1, float u2, float v2,

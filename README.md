@@ -24,7 +24,7 @@ As of 25 December 2026. The image holds 16,653 functions. 11,884 of them belong 
 
 **What does not work yet**
 
-- **It is not playable.** The window opens but shows no picture of the game yet, there is no sound, and a match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
+- **It is not playable.** On macOS the title, the main menu with its movie and some of the pages behind it are drawn, if the files of the game have been converted ([tools](tools/README.md)). There is no sound yet, and a match cannot start because the characters are not loaded ([details](docs/LINKING.md)).
 - **Having code does not mean it is proven right.** Functions are compared with the original by running both on the same inputs. For 1,667 functions that proof is missing: some still differ, for others the test reaches too little of the code. They are mostly the large ones. Another 1,563 passed, but their tests did not compare every call or accepted small differences in floating point numbers. They are being repeated with a stricter tester.
 - The original game files are in Xbox 360 format. They are converted ahead of time by separate scripts, which do not cover everything yet. The files themselves are not part of this repository.
 - Some code still shows where it came from: raw offsets, `unk` names and calls by slot number. It is being cleaned up step by step.
@@ -45,6 +45,30 @@ ninja -C build
 ```
 
 The program is then `build/bin/RockstarTableTennis`. If the linker reports undefined `_SDL_` names, CMake has found an Intel version of SDL2: delete `build` and check `SDL2_DIR`.
+
+## Controls
+
+The game is made for a controller. On macOS a controller that is connected works as on the console, and the keyboard stands in for one:
+
+|Key|Controller|In the menus|In a match|
+|-|-|-|-|
+|W A S D|left stick|move|walk, and aim the shot|
+|Arrow keys|directional pad|move||
+|Space or K|A|accept|topspin|
+|I|Y||backspin|
+|J|X||sidespin left|
+|L|B|back|sidespin right|
+|T F G H|right stick||spin in that direction, instead of the four buttons|
+|Q|LB||soft shot, held together with a spin|
+|E|RB||focus shot, held together with a spin|
+|1 or 3|LT or RT||full focus, when the meter is full|
+|Return|START|start on the title screen|pause|
+|Tab|BACK|back|change the camera|
+
+- **The mouse is not used.** The controller layouts of the original have nothing for it, and the Mac version does not add anything yet.
+- Shoulder buttons and triggers are those of the game's first controller layout. Its options offer five others, which exchange them; the keys follow.
+- Pressing the left stick, which the game also uses for the serve, has no key yet.
+- The keys work in the menus. A match cannot be started yet, so its column is read from the game's code and not tried out.
 
 ## How the Work Is Done
 

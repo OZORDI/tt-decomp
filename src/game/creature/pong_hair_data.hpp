@@ -12,7 +12,7 @@
 
 class pongDrawable;
 struct grcVertexBuffer;
-namespace rage { struct cmMatrix34; }
+namespace rage { struct Matrix34; }
 
 /** Vtable @ 0x820284F4. The values are in "$/tune/character/<name>.hairTune". */
 struct pongHairData : rage::parFileIO {
@@ -26,7 +26,7 @@ struct pongHairData : rage::parFileIO {
     /** Gives the values to the shaders of a creature. @ 0x820CFE20 */
     void SetShaderVars(grmShaderGroup& shaders) const;
     /** Draws a creature with hair for one of the buckets of its shaders. @ 0x820CFF60 */
-    void Draw(pongDrawable& drawable, const rage::cmMatrix34& matrix, int bucket, int unused) const;
+    void Draw(pongDrawable& drawable, const rage::Matrix34& matrix, int bucket, int unused) const;
 
     uint32_t m_reservedAtStart;          // +0x08  only cleared, purpose unknown
     bool     m_drawsTwice;               // +0x0C  long hair: first its depth, then its color

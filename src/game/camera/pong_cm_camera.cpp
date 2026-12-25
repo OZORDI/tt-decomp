@@ -98,7 +98,7 @@ void pongCMCamera::LoadMachines(const char* pFileName, int /*unused*/) {
     fiAssetManager_PushFolder(&g_assetManager, m_pFolder);
     fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pFileName, "ccm", 0, true);
     if (pStream != nullptr) {
-        fiAsciiTokenizer tokenizer;
+        fiTokenizer tokenizer;
         tokenizer.Start(pFileName, pStream);
         isLoaded = pMachines->Load(tokenizer, "pongcam.1");
         fiStream_Close(pStream);

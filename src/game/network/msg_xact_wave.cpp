@@ -257,9 +257,9 @@ Result WaveBank::PrepareWave(uint16_t index, ScheduledEvent* playEvent,
 
 // ── wave instances ──────────────────────────────────────────────────────────
 
-/** WaveInstance::ConstructBase @ 0x8244A970 | size: 0xBC */
-WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
-                                          ScheduledEvent* playEvent) {
+/** WaveInstanceBase::ConstructBase @ 0x8244A970 | size: 0xBC */
+WaveInstance* WaveInstanceBase::ConstructBase(Engine* engine, WaveBank* bank, uint16_t waveIndex,
+                                              ScheduledEvent* playEvent) {
     m_link.m_vtable = kVtableWaveInstance;
     m_link.m_pNext = &m_link;
     m_link.m_pPrev = &m_link;
@@ -276,9 +276,9 @@ WaveInstance* WaveInstance::ConstructBase(Engine* engine, WaveBank* bank, uint16
     m_hasLooped = 0;
     m_loopCount = 0;
     m_pNextWave = nullptr;
-    m_hasStartedReading = 0;
+    m_hasData = 0;
     CallSlot(&bank->m_observable, 0, static_cast<void*>(&m_observer));
-    return this;
+    return static_cast<WaveInstance*>(this);
 }
 
 /** WaveInstance::ConstructStreaming @ 0x8245C078 | size: 0x90 */
@@ -301,11 +301,11 @@ WaveInstance* WaveInstance::ConstructStreaming(Engine* engine, WaveBank* bank, u
 }
 
 /**
- * WaveInstance::ReleasePlayEvent @ 0x8244A670 | size: 0x58
+ * WaveInstanceBase::ReleasePlayEvent @ 0x8244A670 | size: 0x58
  * Called once the wave has ended.
  */
-void WaveInstance::ReleasePlayEvent() {
-    m_flags |= 0x10;
+void WaveInstanceBase::ReleasePlayEvent() {
+    m_flags |= kWaveReleased;
     if (m_pPlayEvent != nullptr) {
         CallSlot(m_pPlayEvent, kSlotPlayEventRelease);
         m_pPlayEvent = nullptr;

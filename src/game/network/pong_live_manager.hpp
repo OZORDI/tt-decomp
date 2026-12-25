@@ -106,7 +106,7 @@ public:
 
     private:
         rage::snGamer* NewGamer(const netGamerId& id, const char* name, const rage::rlPeerDescriptor& address,
-                                const rage::netBitBuffer* data) override;   // [1] @ 0x823A9E88
+                                const rage::datBitBuffer* data) override;   // [1] @ 0x823A9E88
         void DeleteGamer(rage::snGamer* gamer) override;                    // [2] @ 0x823A9F80
 
         rage::atPoolBase* m_pGamerPool = nullptr;   // +0x02E4
@@ -308,7 +308,7 @@ public:
     void HostSpectatorSession();
     static void OnNewGamer(pongLiveManager* manager, Gamer* gamer);       // @ 0x823AFC68
     static void OnDeleteGamer(pongLiveManager* manager, Gamer* gamer);    // @ 0x823AFC78
-    static void OnPlayerCache(void* manager, bool isReceived, int connection, rage::netBitBuffer* buffer);   // @ 0x823B0560
+    static void OnPlayerCache(void* manager, bool isReceived, int connection, rage::datBitBuffer* buffer);   // @ 0x823B0560
 
     // ── what else is ready, see pong_live_manager.cpp ──
     void OnFinderEvent(rage::snSessionFinder* finder, rage::snFinderNotifyCode code,

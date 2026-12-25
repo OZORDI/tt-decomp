@@ -53,7 +53,7 @@ private:
             const char* GetName() const override { return "WaitingForReply"; }   // [2] @ 0x823DF860
             void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823DF928
             void OnEnter() override;                                         // [14] @ 0x823DF870
-            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F0D68
+            uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F0D68
         };
         /** vtable @ 0x82072F54 */
         class snHsmJoinPending final : public State {
@@ -131,7 +131,7 @@ private:
     void RemoveGamer();                                                  // inlined in the original
     /** The wanted kind if a slot is free, else another one, else kInvalidSlot. @ 0x823F09E8 */
     int32_t ChooseSlotType(int32_t wanted) const;
-    void NotifyJoin(snNotifyCode code, const netBitBuffer* data) const;  // inlined in the original
+    void NotifyJoin(snNotifyCode code, const datBitBuffer* data) const;  // inlined in the original
     void NotifyGamerAdded() const;                                       // inlined in the original
 
     snHsmLocalJoinPending m_localJoinPending;                            // +0x030
