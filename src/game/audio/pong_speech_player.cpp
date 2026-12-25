@@ -43,7 +43,7 @@ float GetFanProbability() {
     while (step < 4 && !(progress <= kSteps[step])) {
         ++step;
     }
-    return g_pAudioTuning->m_fanProbability[step];
+    return g_pAudioTuning->m_fanCalloutProbabilities[step];
 }
 
 }  // namespace
@@ -229,11 +229,11 @@ bool pongSpeechPlayer::CanHeckle(int32_t player) const {
 
     const int32_t support = GetRegionalBias(*GetAudioLevel(), player);
     const float probability =
-        LimitToUnit(tuning.m_heckleProbability - static_cast<float>(support) * 0.2f * tuning.m_heckleSupportFactor);
+        LimitToUnit(tuning.m_fanHeckleProbability - static_cast<float>(support) * 0.2f * tuning.m_fanHeckleRegionalModifier);
     const bool isChosen = NextRandomFraction() <= probability;
 
     const int32_t setting = pMatch->m_pointsSetting;
-    const bool isLeadLarge = lead >= tuning.m_heckleLeads[setting >= 0 && setting <= 2 ? setting : 3];
+    const bool isLeadLarge = lead >= tuning.m_heckleMargins[setting >= 0 && setting <= 2 ? setting : 3];
     return pMatch->m_controlModes[0] == gdGameData::CONTROL_HUMAN
         && pMatch->m_controlModes[1] == gdGameData::CONTROL_HUMAN && isLeadLarge && isBehind && isChosen;
 }
@@ -286,7 +286,7 @@ bool pongSpeechPlayer::Callout(int32_t position, const char* pSound) {
     audControl_SetVolume(m_pCalloutControl, volume);
     m_pCalloutControl->Play();
     m_calloutPosition = place;
-    m_calloutMessageDelay = g_pAudioTuning->m_calloutMessageDelay;
+    m_calloutMessageDelay = g_pAudioTuning->m_fanCalloutLookatDelay;
     return true;
 }
 
@@ -350,7 +350,7 @@ void pongSpeechPlayer::Update() {
         m_pCalloutControl = nullptr;
         if (m_isBoredomCallout) {
             m_isBoredomCallout = false;
-            if (!GetManager()->m_isPaused && NextRandomFraction() <= g_pAudioTuning->m_shutUpProbability) {
+            if (!GetManager()->m_isPaused && NextRandomFraction() <= g_pAudioTuning->m_fanResponseProbability) {
                 SayShutUp();
             }
         }

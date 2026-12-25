@@ -279,18 +279,22 @@ void VoiceMixer_CancelAll(void* mixer)
 
 /* ── Packet descriptor and dispatch ──────────────────────────────────────── */
 
-typedef struct PacketDescriptor {
-    uint32_t m_unk00;       /* +0x00 */
-    uint32_t m_unk04;       /* +0x04 */
-    uint32_t m_unk08;       /* +0x08 */
-    uint32_t m_unk0C;       /* +0x0C */
-    uint32_t m_unk10;       /* +0x10 */
-} PacketDescriptor;
+/**
+ * Part of a request to Xbox Live (its constructor is 0x8256AA58), not of the voice
+ * chat. Used by XFriendsCreateEnumerator and XInviteGetAcceptedInfo.
+ */
+typedef struct LiveRequestBuffer {
+    GuestAddress m_pData;   /* +0x00  behind the request in the same block */
+    uint32_t m_size;        /* +0x04  0x1000 */
+    uint32_t m_unk08;       /* +0x08  0 */
+    uint32_t m_unk0C;       /* +0x0C  0 */
+    uint32_t m_unk10;       /* +0x10  1 */
+} LiveRequestBuffer;
 
-/** xam_AB18_2hr @ 0x8256AB18 | size: 0x1C */
-void xam_AB18_2hr(void* descriptor, uint32_t unk00, uint32_t unk04, uint32_t unk08, uint32_t unk10)
+/** LiveRequestBuffer_Init @ 0x8256AB18 (was xam_AB18_2hr) | size: 0x1C */
+void LiveRequestBuffer_Init(void* buffer, GuestAddress pData, uint32_t size, uint32_t unk08, uint32_t unk10)
 {
-    *(PacketDescriptor*)descriptor = (PacketDescriptor){ unk00, unk04, unk08, 0, unk10 };
+    *(LiveRequestBuffer*)buffer = (LiveRequestBuffer){ pData, size, unk08, 0, unk10 };
 }
 
 /* TODO 0x8256ADB0: as VoiceEndpoint_Send, but gives the packets to an XAudio
@@ -308,11 +312,17 @@ int VoiceStream_Process(void* object)
 
 /* ── Small getters of three unknown classes ──────────────────────────────── */
 
-/** xam_F948_2hr @ 0x8256F948 | size: 0x14 */
-int xam_F948_2hr(const void* object, uint8_t* pValue)
+/**
+ * VoiceDecoder_IsFrameFinished @ 0x8256F948 (was xam_F948_2hr) | size: 0x14
+ *
+ * A frame has two halves of 80 samples. The decoder (0x82572888) sets the word at
+ * +0x5C to 0 after the first and to 1 after the second; the mixer (0x8256BF38) goes
+ * on until it is 1.
+ */
+int VoiceDecoder_IsFrameFinished(const void* decoder, uint8_t* pIsFinished)
 {
-    const GuestAddress address = *(const GuestAddress*)((const uint8_t*)object + 0x10);
-    *pValue = (uint8_t)*(const uint16_t*)((const uint8_t*)GuestPtr(address) + 0x5C);
+    const GuestAddress address = *(const GuestAddress*)((const uint8_t*)decoder + 0x10);
+    *pIsFinished = (uint8_t)*(const uint16_t*)((const uint8_t*)GuestPtr(address) + 0x5C);
     return 0;
 }
 

@@ -74,7 +74,7 @@ void phBoundSphere::CalculateExtents() {
 }
 
 /** @ 0x822954C8 | size: 0x7C. The factory passes 1.0 in f1, which is not read. */
-phBoundSphere::phBoundSphere() : m_radius(phSplat(1.0f)), m_materialId(0), m_unk84() {
+phBoundSphere::phBoundSphere() : m_radius(phSplat(1.0f)), m_materialId(0), m_pad84() {
     m_type = PH_BOUND_SPHERE;
     m_radiusAboutCentroid = 1.0f;
     m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};

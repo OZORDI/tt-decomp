@@ -184,7 +184,7 @@ const char* gdTierMember::GetTypeName() const {
 // gdTier
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdTier::~gdTier @ 0x821F0E10 | size: 0x70 (scalar deleting wrapper at 0x821150D8) */
+/** gdTier::~gdTier @ 0x821F0E10 | size: 0x70, deleting destructor @ 0x821150D8 */
 gdTier::~gdTier() {
     m_members.Clear();
     rage_free(m_pName);
@@ -267,7 +267,7 @@ const char* gdLadderCommonData::GetTypeName() const {
 // gdLadderMatch
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** gdLadderMatch::~gdLadderMatch @ 0x82115028 | size: 0x60 (deleting: 0x821F14A0) */
+/** gdLadderMatch::~gdLadderMatch @ 0x82115028 | size: 0x60, deleting destructor @ 0x821F14A0 */
 gdLadderMatch::~gdLadderMatch() {
     rage_free(m_pCrowdRowdinessName);
     rage_free(m_pCrowdSizeName);

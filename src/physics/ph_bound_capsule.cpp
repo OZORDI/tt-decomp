@@ -39,7 +39,7 @@ void phBoundCapsule::CalculateExtents() {
 
 /** @ 0x822A2E08 | size: 0x94 */
 phBoundCapsule::phBoundCapsule()
-    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0), m_unkC4() {
+    : m_radius({1.0f, 1.0f, 1.0f, 0.0f}), m_length({1.0f, 1.0f, 1.0f, 0.0f}), m_materialId(0), m_padC4() {
     m_type = PH_BOUND_CAPSULE;
     m_centroidOffset = {0.0f, 0.0f, 0.0f, 0.0f};
     phBoundCapsule::CalculateExtents();

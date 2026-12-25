@@ -169,12 +169,12 @@ void txtStringTable::Kill() {
     delete g_stringTable.m_table;
     g_stringTable.m_table = nullptr;
 
-    for (int i = 0; i < g_stringTable.m_unk08; ++i) {
-        operator delete(g_stringTable.m_unk04[i]);
+    for (int i = 0; i < g_stringTable.m_objectCount; ++i) {
+        operator delete(g_stringTable.m_ppObjects[i]);
     }
-    delete[] g_stringTable.m_unk04;
-    g_stringTable.m_unk08 = 0;
-    g_stringTable.m_unk04 = nullptr;
+    delete[] g_stringTable.m_ppObjects;
+    g_stringTable.m_objectCount = 0;
+    g_stringTable.m_ppObjects = nullptr;
 }
 
 /**

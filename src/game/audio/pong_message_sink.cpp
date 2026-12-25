@@ -141,10 +141,10 @@ audMsgSink::audMsgSink() {
 
     RegisterMessageSink(this, kSelector);
     const pongAudioTuning& tuning = *g_pAudioTuning;
-    m_noiseDelay = GetRandomInterval(tuning.m_noiseDelay);
-    m_calloutDelay = GetRandomInterval(tuning.m_calloutDelay);
-    m_specialNoiseDelay = GetRandomInterval(tuning.m_specialNoiseDelay, kSecondsPerMinute);
-    m_superSpecialNoiseDelay = GetRandomInterval(tuning.m_superSpecialNoiseDelay, kSecondsPerMinute);
+    m_noiseDelay = GetRandomInterval(tuning.m_fanNoizTimer);
+    m_calloutDelay = GetRandomInterval(tuning.m_fanCalloutTimer);
+    m_specialNoiseDelay = GetRandomInterval(tuning.m_noizSpecialTimer, kSecondsPerMinute);
+    m_superSpecialNoiseDelay = GetRandomInterval(tuning.m_noizSuperTimer, kSecondsPerMinute);
 }
 
 /** audMsgSink::Process @ 0x821BEA98 | size: 0x3B44 */
@@ -598,7 +598,7 @@ void audMsgSink::OnAudioMessage(const pongMessage& message) {
 
         case msgAudio::kBoredomCallout: {
             const pongAudioTuning& tuning = *g_pAudioTuning;
-            if (!(NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_boredomProbability)) {
+            if (!(NextRandomRanged(g_prngState, 0.0f, 1.0f) <= tuning.m_boredomCalloutProbability)) {
                 break;
             }
             const MatchScore* const pScore = GetAudioScore();
@@ -732,7 +732,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             manager.m_anticipatedPlayer = player;
             manager.m_isAnticipationCamera = true;
             m_hasAnticipationCallout = false;
-            m_anticipationCalloutDelay = GetRandomInterval(tuning.m_anticipationCalloutDelay);
+            m_anticipationCalloutDelay = GetRandomInterval(tuning.m_antCamCalloutDelay);
             GetAmbience().OnAnticipationCamera(player, unk);
             if (unk != 0) {
                 break;
@@ -755,7 +755,7 @@ void audMsgSink::OnSceneMessage(const pongMessage& message) {
             manager.m_onlyVisiblePlayers = true;
             m_isPostPointScene = true;
             m_hasPostPointCallout = false;
-            m_postPointCalloutDelay = GetRandomInterval(tuning.m_postPointCalloutDelay);
+            m_postPointCalloutDelay = GetRandomInterval(tuning.m_emoteCalloutDelay);
             const int32_t shownPlayer = g_pCutScenePlayer->m_animatedPlayer;
             if (shownPlayer != -1) {
                 GetAmbience().OnPostPointScene(message.m_id == msgCS::kPlayCSPostGame,
@@ -1064,7 +1064,7 @@ void audMsgSink::ReactToPoint() {
     if (!pScore->IsGamePoint() && !pScore->IsMatchPoint()) {
         if (m_rally.m_hasHitTableEdge) {
             GetAnnouncer().SayPoint(winner);
-        } else if (NextRandomFraction() <= g_pAudioTuning->m_scoreProbability) {
+        } else if (NextRandomFraction() <= g_pAudioTuning->m_announcerShortScoreProbability) {
             GetAnnouncer().SayScore(m_server);
         }
     }
@@ -1126,14 +1126,14 @@ void audMsgSink::UpdateTimers() {
     }
     if (GetIntensityMgr()->m_isPointRunning && !isHeldUp && HasPassed(m_calloutDelay, g_cm_frameTime)) {
         GetSpeech().CalloutForPlayer(NextRandom() % 2, pongSpeechPlayer::kFanCalloutForScore, 0);
-        m_calloutDelay = GetRandomInterval(tuning.m_calloutDelay);
+        m_calloutDelay = GetRandomInterval(tuning.m_fanCalloutTimer);
     }
     if (!manager.m_isInGame) {
         return;
     }
 
     if (g_gameLogicType == 0 && !g_pGameData->IsOnlineMatch() &&
-        m_quietTime >= tuning.m_boredomTime) {
+        m_quietTime >= tuning.m_boredomCalloutTimer) {
         PostGameMessage(msgAudio::kBoredomCallout, kBoredomTargets, 0, nullptr);
         m_quietTime = 0.0f;
     }
@@ -1141,15 +1141,15 @@ void audMsgSink::UpdateTimers() {
         if (!pMatch->m_onFire[0][2].m_isSet && !pMatch->m_onFire[1][2].m_isSet) {
             GetAmbience().PlayNoise();
         }
-        m_noiseDelay = GetRandomInterval(tuning.m_noiseDelay);
+        m_noiseDelay = GetRandomInterval(tuning.m_fanNoizTimer);
     }
     if (HasPassed(m_specialNoiseDelay, g_cm_frameTime)) {
         GetAmbience().PlaySpecialNoise(false);
-        m_specialNoiseDelay = GetRandomInterval(tuning.m_specialNoiseDelay, kSecondsPerMinute);
+        m_specialNoiseDelay = GetRandomInterval(tuning.m_noizSpecialTimer, kSecondsPerMinute);
     }
     if (HasPassed(m_superSpecialNoiseDelay, g_cm_frameTime)) {
         GetAmbience().PlaySpecialNoise(true);
-        m_superSpecialNoiseDelay = GetRandomInterval(tuning.m_superSpecialNoiseDelay, kSecondsPerMinute);
+        m_superSpecialNoiseDelay = GetRandomInterval(tuning.m_noizSuperTimer, kSecondsPerMinute);
     }
 }
 
@@ -1169,7 +1169,7 @@ void audMsgSink::UpdateSceneCallouts() {
             GetSpeech().CalloutForPlayer(player, pongSpeechPlayer::kFanCalloutForScore, manager.m_isInGame ? 6 : 7);
         }
         m_hasPostPointCallout = true;
-        m_postPointCalloutDelay = GetRandomInterval(tuning.m_postPointCalloutDelay);
+        m_postPointCalloutDelay = GetRandomInterval(tuning.m_emoteCalloutDelay);
     }
     if (manager.m_isAnticipationCamera && !m_hasAnticipationCallout &&
         HasPassed(m_anticipationCalloutDelay, g_audRealFrameTime)) {
@@ -1178,6 +1178,6 @@ void audMsgSink::UpdateSceneCallouts() {
             GetSpeech().CalloutForPlayer(player, pongSpeechPlayer::kFanCalloutForScore, 8);
         }
         m_hasAnticipationCallout = true;
-        m_anticipationCalloutDelay = GetRandomInterval(tuning.m_anticipationCalloutDelay);
+        m_anticipationCalloutDelay = GetRandomInterval(tuning.m_antCamCalloutDelay);
     }
 }
