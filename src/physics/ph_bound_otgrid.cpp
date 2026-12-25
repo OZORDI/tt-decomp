@@ -13,7 +13,7 @@
 /** @ 0x8229B4E0 | size: 0x70 */
 phBoundOTGrid::phBoundOTGrid()
     : m_cellSize(0.0f), m_cellsPerUnit(0.0f), m_minCellX(0), m_maxCellX(0), m_cellCountX(0), m_minCellZ(0),
-      m_maxCellZ(0), m_cellCountZ(0), m_pCells(0), m_unk94(-1), m_unk98() {
+      m_maxCellZ(0), m_cellCountZ(0), m_pCells(0), m_unk94(-1), m_pad98() {
     m_type = PH_BOUND_OTGRID;
 }
 

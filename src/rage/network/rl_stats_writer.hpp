@@ -58,9 +58,9 @@ private:
     /** XUSER_PROPERTY */
     struct Property {
         uint32_t m_id;               // +0x00
-        uint32_t m_unk04;
+        uint32_t m_pad04;
         uint8_t  m_type;             // +0x08  XUSER_DATA type
-        uint8_t  m_unk09[7];
+        uint8_t  m_pad09[7];
         uint8_t  m_value[8];         // +0x10
     };
     /** XSESSION_VIEW_PROPERTIES */

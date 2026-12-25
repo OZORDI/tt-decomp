@@ -66,7 +66,7 @@ public:
     float             m_objectStrengths[kMaxObjects];        // +0x00930  second of the "mbVariables"
     int32_t           m_characterCount;                      // +0x00970
     rmcDrawable*      m_pCharacters[kMaxCharacters];         // +0x00974
-    uint32_t          m_unk00984[3];                         // +0x00984
+    uint32_t          m_pad00984[3];                         // +0x00984
     rage::cmMatrix34  m_previousBones[kMaxCharacters][kMaxBones];  // +0x00990
     const rage::cmMatrix34* m_pBones[kMaxCharacters];        // +0x18990
     float             m_characterScales[kMaxCharacters];     // +0x189A0

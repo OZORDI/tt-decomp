@@ -38,7 +38,7 @@ template <class Value> struct Holder {
 };
 template <> struct Holder<phVec4> {
     uint32_t m_pVtable;    // +0x00
-    uint32_t m_unk04[3];   // +0x04
+    uint32_t m_pad04[3];   // +0x04
     phVec4   m_value;      // +0x10
 };
 

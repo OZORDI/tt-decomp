@@ -43,7 +43,7 @@ void pongAudioManager::Init(rage::audHeap* pSampleHeap) {
     char aSettingsPath[256];
     snprintf(aSettingsPath, sizeof(aSettingsPath), "audio/TDFiles/PONG.xgs");
     Init(kPacketSize, aSettingsPath, pSampleHeap, nullptr);
-    rage::g_pAudBankMgr->m_unk10 = kNumBankBuckets;
+    rage::g_pAudBankMgr->m_bucketCount = kNumBankBuckets;
     rage::g_pAudBankMgr->m_banks.Rehash(kNumBankBuckets);
 
     m_pMusicGroup = pongControlGroup::Create(true, "Music", kPongGroupMusic, kPongVolumeMusic);
