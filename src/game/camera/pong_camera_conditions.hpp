@@ -198,29 +198,29 @@ CameraConditionFn MatchAlmostWayLowB;                            // @ 0x821F96E0
 CameraConditionFn MatchAlmostFarApartA;                          // @ 0x821F9778
 CameraConditionFn MatchAlmostFarApartB;                          // @ 0x821F9810
 
-// Current camera state (registered without names)
-CameraConditionFn MatchChoiceOne;                          // @ 0x821F7E28
-CameraConditionFn MatchChoiceTwo;                          // @ 0x821F7E40
-CameraConditionFn MatchChoiceThree;                        // @ 0x821F7E60
-CameraConditionFn MatchChoiceFour;                         // @ 0x821F7E80
-CameraConditionFn MatchChoiceFive;                         // @ 0x821F7EA0
-CameraConditionFn MatchChoiceSix;                          // @ 0x821F7EC0
-CameraConditionFn MatchChoiceSeven;                        // @ 0x821F7EE0
-CameraConditionFn MatchChoiceEight;                        // @ 0x821F7F00
-CameraConditionFn MatchChoiceNine;                         // @ 0x821F7F20
-CameraConditionFn MatchChoiceTen;                          // @ 0x821F7F40
-CameraConditionFn MatchChoiceEleven;                       // @ 0x821F7F60
-CameraConditionFn MatchChoiceTwelve;                       // @ 0x821F7F80
-CameraConditionFn MatchChoiceThirteen;                     // @ 0x821F7FA0
-CameraConditionFn MatchChoiceFourteen;                     // @ 0x821F7FC0
-CameraConditionFn MatchChoiceFifteen;                      // @ 0x821F7FE0
-CameraConditionFn MatchChoiceSixteen;                      // @ 0x821F8000
-CameraConditionFn MatchChoiceSeventeen;                    // @ 0x821F8020
-CameraConditionFn MatchChoiceEighteen;                     // @ 0x821F8040
-CameraConditionFn MatchChoiceNineteen;                     // @ 0x821F8060
-CameraConditionFn MatchChoiceTwenty;                       // @ 0x821F8080
-CameraConditionFn MatchChoiceTwentyOne;                    // @ 0x821F80A0
-CameraConditionFn MatchChoiceTwentyTwo;                    // @ 0x821F80C0
+// Choice of the camera graph: the node that was picked
+CameraConditionFn MatchChoiceOne;                                // @ 0x821F7E28
+CameraConditionFn MatchChoiceTwo;                                // @ 0x821F7E40
+CameraConditionFn MatchChoiceThree;                              // @ 0x821F7E60
+CameraConditionFn MatchChoiceFour;                               // @ 0x821F7E80
+CameraConditionFn MatchChoiceFive;                               // @ 0x821F7EA0
+CameraConditionFn MatchChoiceSix;                                // @ 0x821F7EC0
+CameraConditionFn MatchChoiceSeven;                              // @ 0x821F7EE0
+CameraConditionFn MatchChoiceEight;                              // @ 0x821F7F00
+CameraConditionFn MatchChoiceNine;                               // @ 0x821F7F20
+CameraConditionFn MatchChoiceTen;                                // @ 0x821F7F40
+CameraConditionFn MatchChoiceEleven;                             // @ 0x821F7F60
+CameraConditionFn MatchChoiceTwelve;                             // @ 0x821F7F80
+CameraConditionFn MatchChoiceThirteen;                           // @ 0x821F7FA0
+CameraConditionFn MatchChoiceFourteen;                           // @ 0x821F7FC0
+CameraConditionFn MatchChoiceFifteen;                            // @ 0x821F7FE0
+CameraConditionFn MatchChoiceSixteen;                            // @ 0x821F8000
+CameraConditionFn MatchChoiceSeventeen;                          // @ 0x821F8020
+CameraConditionFn MatchChoiceEighteen;                           // @ 0x821F8040
+CameraConditionFn MatchChoiceNineteen;                           // @ 0x821F8060
+CameraConditionFn MatchChoiceTwenty;                             // @ 0x821F8080
+CameraConditionFn MatchChoiceTwentyOne;                          // @ 0x821F80A0
+CameraConditionFn MatchChoiceTwentyTwo;                          // @ 0x821F80C0
 
 // Counts a paddle hit by either player inside the query window. @ 0x821F7818
 void UpdatePaddleHitCount(const EventQuery* query);
