@@ -145,7 +145,7 @@ grcVertexBuffer::grcVertexBuffer(int count, uint32_t usage, const grcFvf& format
         const uint32_t size = m_count * m_stride;
         m_pMemory = sysMemAllocator_Allocate(size, 16);
         pBuffer->m_fence = 0;
-        pBuffer->m_unk08 = 0xFFFF0000;
+        pBuffer->m_baseFlush = 0xFFFF0000;
         pBuffer->m_common = 0x40010001;
         pBuffer->m_size = size | 2;
         pBuffer->m_address = AddressOf(m_pMemory) | 3;
@@ -859,7 +859,7 @@ grcIndexBuffer::grcIndexBuffer(int count, int indexSize)
         pBuffer->m_fence = 0;
         pBuffer->m_address = AddressOf(m_pMemory);
         pBuffer->m_size = size;
-        pBuffer->m_unk08 = 0xFFFF0000;
+        pBuffer->m_baseFlush = 0xFFFF0000;
         m_pBuffer = pBuffer;
     } else {
         m_pBuffer = D3DDevice_CreateIndexBuffer(m_count * m_indexSize, 0, m_indexSize == 2 ? 0 : 1);

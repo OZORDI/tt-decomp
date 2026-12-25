@@ -187,7 +187,7 @@ fxBallSpinDataMgr::fxBallSpinDataMgr() {
     m_currentLook = 1;
 }
 
-/** fxBallSpinDataMgr::~fxBallSpinDataMgr @ 0x823887D8 | size: 0x60. The original also calls no destructor of the data. */
+/** fxBallSpinDataMgr::~fxBallSpinDataMgr @ 0x823887D8, deleting destructor @ 0x82388788 | size: 0x60. The original also calls no destructor of the data. */
 fxBallSpinDataMgr::~fxBallSpinDataMgr() {
     for (Look& look : m_looks) {
         ::operator delete(look.m_pLines);

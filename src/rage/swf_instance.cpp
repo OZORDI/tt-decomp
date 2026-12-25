@@ -180,12 +180,12 @@ void swfINSTANCE::Update() {
 // ─── Events ──────────────────────────────────────────────────────────────────
 
 /** swfINSTANCE::SetEventHandlers @ 0x823FD320 | size: 0xC8 */
-void swfINSTANCE::SetEventHandlers(uint32_t unk1, swfEVENTHANDLER* handlers, int count) {
+void swfINSTANCE::SetEventHandlers(uint32_t eventFlags, swfEVENTHANDLER* handlers, int count) {
     if (count <= 0 || handlers == nullptr) {
         return;
     }
     DeleteEvents();
-    m_unkC4 = unk1;
+    m_eventFlags = eventFlags;
     for (int i = count - 1; i >= 0; --i) {
         m_pEvents = new EventNode{&handlers[i], m_pEvents};
     }

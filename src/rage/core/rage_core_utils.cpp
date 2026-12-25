@@ -9,6 +9,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#ifdef TT_DEBUG_LOG
+#include <string>
+#endif
 
 #include "platform/host_heap.h"
 
@@ -34,9 +37,14 @@ void* rage_Alloc(unsigned int size) {
 extern "C" void rage_DebugLog([[maybe_unused]] const char* format, ...) {
 #ifdef TT_DEBUG_LOG
     if (reinterpret_cast<uintptr_t>(format) > 0xFFFF) {    // one caller passes a number
+        // The console's length "I64" is "ll" here; left as it is, the arguments after it would be read from the wrong places.
+        std::string hostFormat = format;
+        for (size_t at = 0; (at = hostFormat.find("I64", at)) != std::string::npos;) {
+            hostFormat.replace(at, 3, "ll");
+        }
         va_list arguments;
         va_start(arguments, format);
-        std::vprintf(format, arguments);
+        std::vprintf(hostFormat.c_str(), arguments);
         va_end(arguments);
         std::printf("\n");
     }

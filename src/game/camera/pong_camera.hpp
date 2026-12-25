@@ -122,7 +122,6 @@ public:
 class camShot final : public pongnet::State {
 public:
     const char* GetName() const override { return GetShotName(); }   // [13] @ 0x82165448
-    bool CanTransitionTo(int /*nextState*/) const override { return true; }   // [14] not in the original
 
     const gdShotData* m_pDefinition = nullptr;            // +0x08
     rage::cmTuningDiff* m_pTuning = nullptr;              // +0x0C  the tunables of this shot, if it has a file
