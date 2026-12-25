@@ -82,8 +82,8 @@ private:
     void UpdateAreas();                         // @ 0x821132B0
 
     aRandomizer*       m_pOrder;                // +0x18
-    uint32_t           m_unk1C = 0;             // +0x1C
-    uint32_t           m_unk20 = 0;             // +0x20
+    uint32_t           m_reservedAfterOrder = 0;  // +0x1C  only cleared, purpose unknown
+    uint32_t           m_reservedBeforeLook = 0;  // +0x20  only cleared, purpose unknown
     practiceTargetLook m_look;                  // +0x24
     practiceTargetLook m_look2;                 // +0x34  loaded but not used by this class
     int32_t            m_setId = 0;             // +0x44  target set in use

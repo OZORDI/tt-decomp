@@ -10,12 +10,21 @@
 
 #include <math.h>
 
+#include "rage/math/rounded_product.hpp"
+
 namespace rage {
 
 /** 1 / x. NaN for 0 and for infinity. */
 inline float RefinedReciprocal(float x) {
     const float estimate = 1.0f / x;
     const float error = -fmaf(estimate, x, -1.0f);
+    return fmaf(estimate, error, estimate);
+}
+
+/** What the step leaves in the fourth lane, where the original's constant is 0 instead of 1: only the rounding error. */
+inline float RefinedReciprocalFourthLane(float x) {
+    const float estimate = 1.0f / x;
+    const float error = -(estimate * x);
     return fmaf(estimate, error, estimate);
 }
 
@@ -33,7 +42,7 @@ inline float RefinedInverseRoot(float squared) {
 
 /** The length of a vector from its square. NaN if the square is infinite. */
 inline float RefinedLength(float squared) {
-    return squared * RefinedInverseRoot(squared);
+    return RoundedProduct(squared, RefinedInverseRoot(squared));
 }
 
 }  // namespace rage

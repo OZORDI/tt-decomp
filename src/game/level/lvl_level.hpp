@@ -22,7 +22,7 @@ namespace rage { struct ResourceMap; }
 /** lvlLevelPiece — one part, with its animations [vtables @ 0x8204F43C, 0x8204F4E8 (+0x60)], 0x88 bytes */
 struct lvlLevelPiece : sgPhysicalObject {
     AnimSkeleton* m_pSkeleton;      // +0x80  null = nothing of it moves; owned
-    void*         m_unk84;          // +0x84  only moved to its new address
+    void*         m_pReservedAfterSkeleton;  // +0x84  only moved to its new address, purpose unknown
 
     /** For an object in a resource file. @ 0x82241B30 */
     explicit lvlLevelPiece(const rage::ResourceMap& map);
