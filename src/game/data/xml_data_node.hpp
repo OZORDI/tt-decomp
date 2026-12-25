@@ -12,17 +12,20 @@
 
 #include <new>
 
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 #include "rage/data/xml_field_types.hpp"
 
+namespace rage {
+
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNode — rage::xmlNode  [vtable @ 0x8203AB8C]
+// xmlNode  [vtable @ 0x8203AB8C]
 //
 // A node keeps its first child and its next sibling, so the children of a node
 // form a singly linked list. Property 0 is the name of the element, the others
 // are its attributes. The empty virtuals all share one empty function.
 // ─────────────────────────────────────────────────────────────────────────────
-class xmlNode {
+class xmlNode : public datBase {
 public:
     xmlNode* m_pParent = nullptr;       // +0x04
     xmlNode* m_pNextSibling = nullptr;  // +0x08
@@ -39,7 +42,7 @@ public:
     xmlNode(const xmlNode&) = delete;
     xmlNode& operator=(const xmlNode&) = delete;
 
-    virtual ~xmlNode();                             // [0]  @ 0x821A9420 (deleting: 0x822145D0)
+    ~xmlNode() override;                            // [0]  @ 0x821A9420 (deleting: 0x822145D0)
     virtual void PreLoadProperties() {}             // [1]
     virtual void PostLoadProperties() {}            // [2]  (was OnFieldsLoaded)
     virtual void PostLoadChildren() {}              // [3]  (was OnChildrenLoaded)
@@ -69,7 +72,7 @@ public:
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlNodeString — rage::xmlNodeString  [vtable @ 0x8203ABEC], 0x18 bytes
+// xmlNodeString  [vtable @ 0x8203ABEC], 0x18 bytes
 //
 // An element nobody registered a class for: keeps its attributes as strings.
 // The text of the element is the value of property 0.
@@ -109,6 +112,11 @@ public:
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x821AA028
 };
 
+}  // namespace rage
+
+using rage::xmlNode;
+using rage::xmlNodeString;
+
 // ─────────────────────────────────────────────────────────────────────────────
 // xmlRoot  [vtable @ 0x8204E28C] — a "root" element, which only has children
 // ─────────────────────────────────────────────────────────────────────────────
@@ -128,16 +136,19 @@ public:
     }
 };
 
+namespace rage {
+
 // ─────────────────────────────────────────────────────────────────────────────
-// xmlDataNode — rage::xmlNodeStruct  [vtable @ 0x820282EC]
+// xmlNodeStruct  [vtable @ 0x820282EC]
 //
 // Base class of the game data. Its attributes are the fields that
 // RegisterFields names; they are registered just before they are read, in one
 // list shared by all nodes, and forgotten as soon as they have been read.
 // ─────────────────────────────────────────────────────────────────────────────
-struct xmlDataNode : xmlNode {
-    xmlDataNode() = default;
-    explicit xmlDataNode(const rage::ResourceMap& map) : xmlNode(map) {}
+class xmlNodeStruct : public xmlNode {
+public:
+    xmlNodeStruct() = default;
+    explicit xmlNodeStruct(const ResourceMap& map) : xmlNode(map) {}
 
     void PreLoadProperties() override;                      // [1]  @ 0x821A88D0
     void PostLoadProperties() override;                     // [2]  @ 0x821A8988
@@ -151,6 +162,11 @@ struct xmlDataNode : xmlNode {
     virtual void RegisterFields() = 0;                      // [21]
     virtual const char* GetTypeName() const = 0;            // [22] name of the XML element (was GetKey)
 };
+
+}  // namespace rage
+
+/** The name that the project uses for the base class of the game data. */
+using xmlDataNode = rage::xmlNodeStruct;
 
 // Tells the XML reader where to store an attribute. @ 0x821A8F58
 void RegisterSerializedField(void* object, const char* name, void* field, const void* type, int flags);

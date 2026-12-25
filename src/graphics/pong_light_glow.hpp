@@ -10,7 +10,8 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-struct XmlTree;
+namespace rage { class xmlTree; }
+using XmlTree = rage::xmlTree;
 
 /** The glow of a round lamp, a picture that faces the camera. 0x40 bytes. [vtable @ 0x8206A704] */
 class pongLightGlowSquare : public xmlDataNode {
