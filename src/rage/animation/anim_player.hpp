@@ -31,7 +31,7 @@ private:
     static void CallFunction(const Functor0& functor);  // @ 0x821E7BC0
 
     Function m_function;                    // +0x00
-    uint32_t m_unk04;                       // +0x04  not set for a plain function
+    uint32_t m_functionRest;                // +0x04  room for a pointer to a member function;  not set for a plain function
     void*    m_object;                      // +0x08
     void   (*m_invoke)(const Functor0&);    // +0x0C
 };
