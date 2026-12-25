@@ -72,8 +72,8 @@ public:
 
 private:
     txtHashTable* m_table;          // +0x00
-    void** m_unk04;                 // +0x04  owned like the objects in it; the game never makes it
-    int32_t m_unk08;                // +0x08  number of objects at +0x04
+    void** m_ppObjects;             // +0x04  owned like the objects in it; the game never makes it
+    int32_t m_objectCount;          // +0x08
 };
 
 /** Copies a UTF-16 text to new memory. @ 0x82427E50 */

@@ -7,33 +7,33 @@
 #include <cstdint>
 
 struct CharacterInfo {
-    uint8_t     m_unk00[0x10];
+    uint8_t     m_pad00[0x10];
     const char* m_costumeNames[10];             // +0x10  names of its costumes; the first is also its own
     int32_t     m_costumeCount;                 // +0x38
-    uint8_t     m_unk3C[0xD4];                  // +0x3C
+    uint8_t     m_pad3C[0xD4];                  // +0x3C
     const char* m_pFarIdleClip;                 // +0x110  animation of the far view
-    uint8_t     m_unk114[4];                    // +0x114
+    uint8_t     m_pad114[4];                    // +0x114
     const char* m_pNearIdleClip;                // +0x118  animation of the near view
 };
 
 /** Only the name of its music is read. */
 struct CharacterMusicInfo {
-    uint8_t     m_unk00[0x14];
+    uint8_t     m_pad00[0x14];
     const char* m_pName;                        // +0x14
 };
 
 struct GameCharacter {
-    uint8_t             m_unk00[0x2C];
+    uint8_t             m_pad00[0x2C];
     const CharacterInfo* m_pInfo;               // +0x2C
-    uint8_t             m_unk30[4];             // +0x30
+    uint8_t             m_pad30[4];             // +0x30
     const CharacterMusicInfo* m_pMusicInfo;     // +0x34
-    uint8_t             m_unk38[0x14];          // +0x38
+    uint8_t             m_pad38[0x14];          // +0x38
     int32_t             m_stats[4];             // +0x4C
 };
 
 /** The list of characters in the game data. */
 struct GameCharacters {
-    uint8_t         m_unk00[0x18];
+    uint8_t         m_pad00[0x18];
     GameCharacter** m_ppCharacters;             // +0x18
     int32_t         m_characterCount;           // +0x1C
 };

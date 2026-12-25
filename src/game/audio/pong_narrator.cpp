@@ -19,7 +19,7 @@ static constexpr int kCueNameSize = 0x80;
 
 /** pongNarrator::SayGoodProgress @ 0x821C4B58 | size: 0xF4 — not every time if the last progress was good, too. */
 void pongNarrator::SayGoodProgress() {
-    if (m_lastProgress != kGood || NextRandomFraction() <= g_pAudioTuning->m_narratorProbability) {
+    if (m_lastProgress != kGood || NextRandomFraction() <= g_pAudioTuning->m_narratorCommentProbability) {
         char aCue[kCueNameSize];
         snprintf(aCue, sizeof(aCue), "%s:PROGRESS_POS_01_%02d", "NARRATOR", m_pGoodProgressCues->Next());
         Play(aCue);
@@ -29,7 +29,7 @@ void pongNarrator::SayGoodProgress() {
 
 /** pongNarrator::SayBadProgress @ 0x821C4C50 | size: 0xF4 */
 void pongNarrator::SayBadProgress() {
-    if (m_lastProgress != kBad || NextRandomFraction() <= g_pAudioTuning->m_narratorProbability) {
+    if (m_lastProgress != kBad || NextRandomFraction() <= g_pAudioTuning->m_narratorCommentProbability) {
         char aCue[kCueNameSize];
         snprintf(aCue, sizeof(aCue), "%s:PROGRESS_NEG_01_%02d", "NARRATOR", m_pBadProgressCues->Next());
         Play(aCue);
@@ -75,7 +75,7 @@ bool pongNarrator::PlayEntry(rage::audBankEntry* pEntry) {
 
     m_pPendingEntry = pEntry;
     if (m_pControl->IsActive()) {
-        const float delay = g_pAudioTuning->m_narratorDelay;
+        const float delay = g_pAudioTuning->m_narratorLineTimer;
         const float variation = delay * kVariation;
         m_delay = variation * 2.0f * NextRandomFraction() + (delay - variation);
     }

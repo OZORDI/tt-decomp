@@ -192,7 +192,7 @@ struct xactCueProperties {
     uint8_t m_unk00[0x0C];
     uint8_t m_channelCount;  // +0x0C
     uint8_t m_loopCount;     // +0x0D
-    uint8_t m_unk0E[2];
+    uint8_t m_pad0E[2];
 };
 
 /** Interface of the cues in game/network/msg_xact_cue.hpp. */

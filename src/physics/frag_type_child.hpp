@@ -41,7 +41,7 @@ struct fragTypeChildLayout {
     uint32_t m_pBreakEvents;               // +0x0AC
     evtPlayerLayout m_collisionPlayer; // +0x0B0
     evtPlayerLayout m_breakPlayer;     // +0x17C
-    uint32_t m_unk248[2];                  // +0x248
+    uint32_t m_pad248[2];                  // +0x248
 };
 static_assert(sizeof(fragTypeChildLayout) == 0x250, "fragTypeChildLayout");
 
