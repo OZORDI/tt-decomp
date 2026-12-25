@@ -5,6 +5,37 @@
 
 #include "ph_polytree.hpp"
 
+// ── Work space ──────────────────────────────────────────────────────────────
+
+template <> uint32_t phPolytreeWork<phQuadtree>::bound = 0;                         // @ 0x826065BC
+template <> uint16_t* phPolytreeWork<phQuadtree>::indices = nullptr;                // @ 0x826065D4
+template <> int32_t phPolytreeWork<phQuadtree>::indexCount = 0;                     // @ 0x826065D8
+template <> int32_t phPolytreeWork<phQuadtree>::loadPosition = -1;                  // @ 0x825C48B8
+template <> uint16_t* phPolytreeWork<phQuadtree>::polygons = nullptr;               // @ 0x826065C4
+template <> int32_t phPolytreeWork<phQuadtree>::polygonCount = -1;                  // @ 0x825C48B0
+template <> uint8_t* phPolytreeWork<phQuadtree>::polygonIsListed = nullptr;         // @ 0x826065C8
+template <> uint16_t* phPolytreeWork<phQuadtree>::vertices = nullptr;               // @ 0x826065CC
+template <> int32_t phPolytreeWork<phQuadtree>::vertexCount = -1;                   // @ 0x825C48B4
+template <> uint8_t* phPolytreeWork<phQuadtree>::vertexIsListed = nullptr;          // @ 0x826065D0
+template <> int32_t phPolytreeWork<phQuadtree>::depth = -1;                         // @ 0x825C48A8
+template <> float phPolytreeWork<phQuadtree>::radiusSq = 0.0f;                      // @ 0x825F5BC8
+template <> phVec4 phPolytreeWork<phQuadtree>::center = {};                         // @ 0x8262F290
+template <> phVec4 phPolytreeWork<phQuadtree>::boxCenter = {};                      // @ 0x8262EFB0
+template <> phMat44 phPolytreeWork<phQuadtree>::box = {};                           // @ 0x8262EF70
+template <> phVec4 phPolytreeWork<phQuadtree>::cellMax[20] = {};                    // @ 0x8262EFC0
+template <> phVec4 phPolytreeWork<phQuadtree>::cellMin[20] = {};                    // @ 0x8262F100
+template <> phPolytreeCell* phPolytreeWork<phQuadtree>::walkCell = nullptr;         // @ 0x825F5BCC
+template <> float phPolytreeWork<phQuadtree>::walkT = 0.0f;                         // @ 0x825F5BC4
+template <> int32_t phPolytreeWork<phQuadtree>::walkBox = 0;                        // @ 0x826065C0
+template <> phVec4 phPolytreeWork<phQuadtree>::walkMin[2] = {};                     // @ 0x8262EF40
+template <> phVec4 phPolytreeWork<phQuadtree>::walkMax[2] = {};                     // @ 0x8262F240
+template <> phVec4 phPolytreeWork<phQuadtree>::walkStart = {};                      // @ 0x8262F280
+template <> phVec4 phPolytreeWork<phQuadtree>::walkEnd = {};                        // @ 0x8262EF60
+template <> int32_t phPolytreeWork<phQuadtree>::probeCount = 0;                     // @ 0x8271A80C
+template <> int32_t phPolytreeWork<phQuadtree>::cellCount = 0;                      // @ 0x8271A810
+template <> int32_t phPolytreeWork<phQuadtree>::testCount = 0;                      // @ 0x8271A814
+template <> int32_t phPolytreeWork<phQuadtree>::hitCount = 0;                       // @ 0x8271A818
+
 typedef phPolytreeCode<phQuadtree> Code;
 
 static phPolytreeArray<phQuadtree> s_unusedArray;    // @ 0x8262F260
@@ -43,8 +74,8 @@ void phQuadtree::ListPolygons(const phPolytreeCell* cell, uint8_t withBox) {
 }
 
 /** @ 0x822BBFC8 | size: 0x128 */
-void phQuadtree::ListVertices(const phPolytree* tree, int vertexCount) {
-    Code::ListVertices(tree, vertexCount);
+void phQuadtree::ListVertices(const phPolytreeCell* root, int vertexCount) {
+    Code::ListVertices(root, vertexCount);
 }
 
 // ── Segments ────────────────────────────────────────────────────────────────

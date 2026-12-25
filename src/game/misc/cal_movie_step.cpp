@@ -97,7 +97,7 @@ static int32_t StartFilling(CCalMoviePlayer* player, bool isIntoPicture) {
     CCalStreamInput* input = nullptr;
     player->m_pChannel->GetInputs(nullptr, &input, nullptr);
     CCalVideoFormat* format = nullptr;
-    input->GetFormat(&format);
+    input->GetVideoFormat(&format);
     player->m_width = format->m_width;
     player->m_height = format->m_height;
     if (input != nullptr) {
@@ -141,7 +141,7 @@ static int32_t RenderToOutput(CCalMoviePlayer* player, CCalSample* sample) {
     while (output->RenderWholeFrame() == kResultPending) {
         player->WaitForEvent3();
     }
-    const int32_t result = output->vfn_15();
+    const int32_t result = output->ReleaseSample();
     if (output != nullptr) {
         output->Release();
     }

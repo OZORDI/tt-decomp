@@ -45,7 +45,7 @@ struct fragCollision {
 /** A group that would break off, 0xFF for the whole object, and scratch memory. */
 struct fragBreak {
     uint8_t m_group;            // +0x00
-    uint8_t m_unk01[3];         // +0x01
+    uint8_t m_pad01[3];         // +0x01
     float   m_groupForces[63];  // +0x04  the callers have 0x200 bytes, twice of this
 };
 
@@ -61,7 +61,7 @@ struct fragInst : phInstBreakable {
     uint32_t m_pCacheEntry;   // +0x54
     fragListLinks m_links;    // +0x58  in the list of the type's holder
     float    m_damageHealth;  // +0x60  without a cache entry; not above 0 when damaged
-    uint8_t  m_unk64[0x0C];   // +0x64
+    uint8_t  m_pad64[0x0C];   // +0x64
     phVec4   m_viewCenter;    // +0x70  sphere that is compared with the view
     float    m_viewRadius;    // +0x80
     uint8_t  m_unk84[0x0C];   // +0x84
@@ -70,10 +70,10 @@ struct fragInst : phInstBreakable {
     uint32_t m_cacheKey;      // +0x98  of the instance in fragCache::m_pMap
     uint8_t  m_unk9C[4];      // +0x9C
     uint32_t m_packedEulers;  // +0xA0  at the start, see fragPackEulers
-    uint8_t  m_unkA4[0x0C];   // +0xA4
+    uint8_t  m_padA4[0x0C];   // +0xA4
     phVec4   m_startPosition; // +0xB0
     uint32_t m_userData;       // +0xC0  what the manager returned for the instance
-    uint8_t  m_unkC4[0x0C];   // +0xC4
+    uint8_t  m_padC4[0x0C];   // +0xC4
 
     fragListLinks* GetLinks() { return &m_links; }
 
@@ -228,7 +228,7 @@ struct fragCacheEntry {
     fragList<fragPage> m_pages;            // +0x000
     uint32_t        m_lastFrame;           // +0x00C  in which it was given out
     uint32_t        m_flags;               // +0x010
-    uint8_t         m_unk014[0x0C];        // +0x014
+    uint8_t         m_pad014[0x0C];        // +0x014
     phArchetypeDamp m_archetype;           // +0x020
     fragInst  m_ownInst;             // +0x0E0  for parts that have broken off
     uint32_t        m_pBound;              // +0x1B0  phBoundComposite

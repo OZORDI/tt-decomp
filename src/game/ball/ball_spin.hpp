@@ -23,7 +23,6 @@ enum fxSpinDirection {
 
 /** Look of the spin, from the file ballspin.fx. Each kind reads a part of the values only. */
 struct fxBallSpinData {
-    fxBallSpinData();                                       // @ 0x823882D8
     /** [0] in all three vtables; the wisps also have a destructor there. */
     virtual void RegisterFields(rage::datParser* parser);   // body @ 0x82388100
 
@@ -51,14 +50,15 @@ static_assert(sizeof(void*) != 4 || sizeof(fxBallSpinData) == 0xF0, "fxBallSpinD
 
 /** [vtable @ 0x8206B37C] */
 struct fxBallSpinLineData : fxBallSpinData {
+    fxBallSpinLineData();                                     // @ 0x823882D8
     void RegisterFields(rage::datParser* parser) override;    // [0] @ 0x82388408
 };
 /** [vtable @ 0x8206B388] */
-struct fxBallSpinTexData : fxBallSpinData {
+struct fxBallSpinTexData : fxBallSpinLineData {
     void RegisterFields(rage::datParser* parser) override;    // [0] @ 0x82388500
 };
 /** [vtable @ 0x8206B394] */
-struct fxBallSpinWispData : fxBallSpinData {
+struct fxBallSpinWispData : fxBallSpinLineData {
     void RegisterFields(rage::datParser* parser) override;    // [0] @ 0x823885B8
     virtual ~fxBallSpinWispData() {}                          // [1] @ 0x823880B8
 };

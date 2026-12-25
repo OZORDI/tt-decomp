@@ -134,5 +134,5 @@ public:
     void Write(Buffer& buffer) override;    // @ 0x823B7C68
     void Use() override {}
 
-    float m_unk08 = 0.0f;                   // +0x08
+    float m_timer = 0.0f;                   // +0x08  named after the message; nothing uses it
 };

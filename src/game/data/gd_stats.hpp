@@ -43,7 +43,14 @@ struct gdStatValue {
     // Works on the integer whatever the type is.
     void ApplyInt(int operand, int operation);  // @ 0x821F2FC0
     // Works on the float whatever the type is.
-    void ApplyFloat(float operand, int operation);  // @ 0x821F3078
+    void ApplyFloat(float operand, int operation) {
+        if (operation >= OP_ADD && operation <= OP_SET) {
+            ApplyFloatCase(operand, operation - OP_ADD);
+        }
+    }
+
+private:
+    void ApplyFloatCase(float operand, int operationIndex);     // @ 0x821F3078
 };
 
 /** How GetText shows a value. Anything else prints the number. */

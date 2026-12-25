@@ -40,7 +40,7 @@ const char* gdShotName::GetTypeName() const {
 
 // ── gdShotSet ───────────────────────────────────────────────────
 
-/** gdShotSet::~gdShotSet @ 0x821DCED0 | size: 0x6C (scalar deleting wrapper at 0x821DCE80) */
+/** gdShotSet::~gdShotSet @ 0x821DCED0 | size: 0x6C, deleting destructor @ 0x821DCE80 */
 gdShotSet::~gdShotSet() {
     rage_free(m_pName);
 }

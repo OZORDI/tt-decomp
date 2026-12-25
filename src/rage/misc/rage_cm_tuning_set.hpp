@@ -38,7 +38,10 @@ enum cmTuningType : int32_t {
 struct cmTuningDescription {
     char*        m_pName;       // +0x00
     cmTuningType m_type;        // +0x04
-    float        m_unk08[3];    // +0x08  three numbers of the line that nothing in the game reads
+    // For the tool that edits the values; the game does not read them.
+    float        m_min;         // +0x08
+    float        m_max;         // +0x0C
+    float        m_step;        // +0x10
 };
 
 /**

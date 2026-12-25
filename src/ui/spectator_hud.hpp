@@ -62,7 +62,7 @@ public:
 
     int32_t m_element;                                  // +0x04
     bool m_bIsVisible;                                  // +0x08
-    uint8_t m_unk09[3];                                 // +0x09  padding
+    uint8_t m_pad09[3];                                 // +0x09  padding
 };
 
 /** An element with a text, "HudItemWithText" in the file. [vtable @ 0x8205FCD8], 0x8C bytes */

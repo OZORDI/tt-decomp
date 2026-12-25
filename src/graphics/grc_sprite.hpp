@@ -16,7 +16,7 @@ struct grcSpriteFrame {
 /** State of a particle from a point in time on. All values change at a constant rate. */
 struct grcSpriteKey {
     float m_time;                  // +0x00
-    float m_unk04[3];
+    float m_pad04[3];
     float m_color[4];              // +0x10
     float m_colorRate[4];          // +0x20
     float m_halfWidth;             // +0x30
