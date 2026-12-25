@@ -264,7 +264,7 @@ void plrPlayerMgr::Terminate() {
     m_pPlayers[1] = nullptr;
     if (grcTexture* const texture = m_pSkinCubeMap) {
         if (--texture->m_refCount == 0) {
-            CallVirtual(texture, 0, 1);
+            delete texture;
         }
         m_pSkinCubeMap = nullptr;
     }

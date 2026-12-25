@@ -110,7 +110,7 @@ void ClearSpinButtons(pongPlayer* player) {
 }
 
 void ClearSpinPush(pongPlayer* player) {
-    FieldAt<vec3>(player, 0x19B0) = vec3{};
+    reinterpret_cast<vec3&>(player->m_spinPushX) = vec3{};   // with the padding after m_spinPushY
 }
 
 }  // namespace
