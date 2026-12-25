@@ -313,7 +313,7 @@ void snRoot::snChangingPresence::snWaitingForReplies::OnEvent(const hsmEvent&, b
 /** snWaitingForReplies::OnMessage @ 0x823E88F8 | size: 0x140, called by 0x823EB118 */
 uint32_t snRoot::snChangingPresence::snWaitingForReplies::OnMessage(const rlPeerDescriptor& from,
                                                                     int /*connection*/,
-                                                                    netBitBuffer& message) {
+                                                                    datBitBuffer& message) {
     if (!IsMessage(message, g_snNetMsgChangePresenceReplyType)) {
         return kMessageIgnored;
     }

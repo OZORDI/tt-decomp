@@ -84,14 +84,14 @@ public:
     }
 
     void Notify(Source* source, Code code, Argument* argument) {   // @ 0x82371BF8
-        for (typename SafeList<NotifyHandler>::Iterator iterator(m_handlers); iterator.Get() != nullptr;
+        for (typename atSafeDLListSimple<NotifyHandler>::Iterator iterator(m_handlers); iterator.Get() != nullptr;
              iterator.Next()) {
             (*iterator.Get())(source, code, argument);
         }
     }
 
 private:
-    SafeList<NotifyHandler> m_handlers;   // +0x00
+    atSafeDLListSimple<NotifyHandler> m_handlers;   // +0x00
 };
 
 } // namespace rage

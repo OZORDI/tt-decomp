@@ -32,7 +32,7 @@
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 
 TT_ASSERT_OFFSET(pongMotionBlur, m_objectCount, 0x98);
 TT_ASSERT_OFFSET(pongMotionBlur, m_previousBones, 0x990);
@@ -129,7 +129,7 @@ bool pongMotionBlur::IsCut() const {
 }
 
 /** pongMotionBlur::AddObject @ 0x820FD7F8 | size: 0x13C */
-void pongMotionBlur::AddObject(rmcDrawable* pDrawable, const cmMatrix34& matrix, const cmMatrix34& previousMatrix) {
+void pongMotionBlur::AddObject(rmcDrawable* pDrawable, const Matrix34& matrix, const Matrix34& previousMatrix) {
     m_objectMatrices[m_objectCount] = matrix;
     m_previousObjectMatrices[m_objectCount] = IsCut() ? matrix : previousMatrix;
     m_pObjects[m_objectCount] = pDrawable;
@@ -140,9 +140,9 @@ void pongMotionBlur::AddObject(rmcDrawable* pDrawable, const cmMatrix34& matrix,
 }
 
 /** pongMotionBlur::AddCharacter @ 0x820FD938 | size: 0x114 */
-void pongMotionBlur::AddCharacter(rmcDrawable* pDrawable, const cmMatrix34* pMatrices,
-                                  const cmMatrix34* pPreviousMatrices, int count) {
-    const cmMatrix34* const pSource = IsCut() ? pMatrices : pPreviousMatrices;
+void pongMotionBlur::AddCharacter(rmcDrawable* pDrawable, const Matrix34* pMatrices,
+                                  const Matrix34* pPreviousMatrices, int count) {
+    const Matrix34* const pSource = IsCut() ? pMatrices : pPreviousMatrices;
     m_pCharacters[m_characterCount] = pDrawable;
     m_pBones[m_characterCount] = pMatrices;
     for (int i = 0; i < count; ++i) {
@@ -155,7 +155,7 @@ void pongMotionBlur::AddCharacter(rmcDrawable* pDrawable, const cmMatrix34* pMat
 // ── Parameters of the shaders ────────────────────────────────────────────────────────────────────
 
 /** pongMotionBlur::SetPreviousWorldMatrix @ 0x820FD3B8 | size: 0x1BC */
-void pongMotionBlur::SetPreviousWorldMatrix(const cmMatrix34& matrix, bool isPrevious) {
+void pongMotionBlur::SetPreviousWorldMatrix(const Matrix34& matrix, bool isPrevious) {
     cameraMatrix44 modelView;
     cameraMatrix44 modelViewProjection;
     if (isPrevious) {
@@ -170,7 +170,7 @@ void pongMotionBlur::SetPreviousWorldMatrix(const cmMatrix34& matrix, bool isPre
         grcMultiply(modelViewProjection, m_previousViewProjection, world);
     } else {
         cameraViewport& viewport = Viewport();
-        const cmMatrix34 currentWorld = viewport.m_world34;
+        const Matrix34 currentWorld = viewport.m_world34;
         viewport.SetWorldMatrix(matrix, matrix);
         modelView = viewport.m_worldView;
         modelViewProjection = viewport.m_worldViewProjection;

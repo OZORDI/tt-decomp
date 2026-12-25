@@ -20,7 +20,7 @@ void cmStartOperators(cmOperatorArray& operators);
  * No operator reads it.
  */
 template <typename T>
-void cmTransformOperators(atArray<T*>& operators, const cmMatrix34* pMatrix) {
+void cmTransformOperators(atArray<T*>& operators, const Matrix34* pMatrix) {
     for (T* pOperator : operators) {
         pOperator->TransformState(pMatrix);
     }

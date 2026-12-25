@@ -8,7 +8,7 @@
 
 #include "game/network/net_io_bit_buffer.hpp"
 
-using rage::netBitBuffer;
+using rage::datBitBuffer;
 
 extern const float g_floatConstant4;  // @ 0x825C7600 = -11.85f
 
@@ -16,7 +16,7 @@ namespace {
 
 // Reads by way of `value`. When the buffer has run out, the field gets the last
 // value that was read, as in the original.
-void ReadFloatField(netBitBuffer& buffer, float& value, float* field) {
+void ReadFloatField(datBitBuffer& buffer, float& value, float* field) {
     buffer.ReadFloat(&value);
     *field = value;
 }
@@ -55,7 +55,7 @@ void ResetBallHitState(void* ballHitState) {
  * WriteVector3ToNetwork @ 0x821D9BB8 | size: 0x54
  */
 void WriteVector3ToNetwork(void* client, void* vec3Data) {
-    auto* buffer = static_cast<netBitBuffer*>(client);
+    auto* buffer = static_cast<datBitBuffer*>(client);
     const float* vec = static_cast<const float*>(vec3Data);
     buffer->AppendFloat(vec[0]);
     buffer->AppendFloat(vec[1]);
@@ -66,7 +66,7 @@ void WriteVector3ToNetwork(void* client, void* vec3Data) {
  * ReadVector3FromNetwork @ 0x821D9B40 | size: 0x78
  */
 void ReadVector3FromNetwork(void* client, void* outVec3) {
-    auto* buffer = static_cast<netBitBuffer*>(client);
+    auto* buffer = static_cast<datBitBuffer*>(client);
     float* vec = static_cast<float*>(outVec3);
     float value = 0.0f;
     ReadFloatField(*buffer, value, &vec[0]);
@@ -79,7 +79,7 @@ void ReadVector3FromNetwork(void* client, void* outVec3) {
  */
 void WriteBallHitDataToNetwork(void* ballHitData, void* client) {
     auto* state = static_cast<netBallHitState*>(ballHitData);
-    auto* buffer = static_cast<netBitBuffer*>(client);
+    auto* buffer = static_cast<datBitBuffer*>(client);
 
     WriteVector3ToNetwork(client, state->m_qualityAndForces);
     WriteVector3ToNetwork(client, state->m_worldTargetPos);
@@ -114,7 +114,7 @@ void WriteBallHitDataToNetwork(void* ballHitData, void* client) {
  */
 void ReadBallHitDataFromNetwork(void* ballHitData, void* client) {
     auto* state = static_cast<netBallHitState*>(ballHitData);
-    auto* buffer = static_cast<netBitBuffer*>(client);
+    auto* buffer = static_cast<datBitBuffer*>(client);
     float value = 0.0f;
 
     ReadFloatField(*buffer, value, &state->m_qualityAndForces[0]);

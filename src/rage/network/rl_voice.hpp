@@ -92,20 +92,20 @@ private:
         int32_t m_muterCount = 0;               // +0xB0
         uint8_t m_isTalking : 1;                // +0xB4
     };
-    using LocalTalkers = IntrusiveMap<Talker, netGamerId, &Talker::m_byId>;
-    using RemoteTalkers = IntrusiveMap<Talker, uint64_t, &Talker::m_byXuid>;
-    using TalkerList = IntrusiveList<Talker, &Talker::m_links>;
+    using LocalTalkers = atInBinTree<Talker, netGamerId, &Talker::m_byId>;
+    using RemoteTalkers = atInBinTree<Talker, uint64_t, &Talker::m_byXuid>;
+    using TalkerList = DLListSimple<Talker, &Talker::m_links>;
 
     /**
      * What is sent, at most 512 bytes: a number that is not used, the length, the XUID of the
      * gamer who speaks and the output of the engine.
      */
-    class Packet : public netBitBuffer {
+    class Packet : public datBitBuffer {
     public:
         static constexpr int kMaxSize = 0x200;
         static constexpr int kHeaderSize = 12;
 
-        Packet() : netBitBuffer{} { m_pAllocator = &g_netDefaultBufferAllocator; }
+        Packet() : datBitBuffer{} { m_pAllocator = &g_netDefaultBufferAllocator; }
         ~Packet() { Clear(); }
 
         void Reset();                           // @ 0x8236A448

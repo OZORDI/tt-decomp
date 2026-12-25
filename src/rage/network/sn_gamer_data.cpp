@@ -13,7 +13,7 @@ constexpr int kDataSizeBits = 10;
 constexpr int kSlotCountBits = 16;
 constexpr int kSessionTypeBits = 4;
 
-bool ReadBool(netBitBuffer& buffer, bool& value) {
+bool ReadBool(datBitBuffer& buffer, bool& value) {
     uint32_t bit;
     const bool isRead = buffer.ReadU32(&bit, 1);
     value = bit != 0;
@@ -21,14 +21,14 @@ bool ReadBool(netBitBuffer& buffer, bool& value) {
 }
 
 /** Changes the nonce even if the buffer is at its end. Inlined in the original. */
-bool ReadNonce(netBitBuffer& buffer, uint64_t& nonce) {
+bool ReadNonce(datBitBuffer& buffer, uint64_t& nonce) {
     uint64_t value;
     const bool isRead = buffer.ReadU64(&value);
     nonce = value;
     return isRead;
 }
 
-bool ReadSlotType(netBitBuffer& buffer, int32_t& slotType) {
+bool ReadSlotType(datBitBuffer& buffer, int32_t& slotType) {
     int32_t value;
     const bool isRead = buffer.ReadS32(&value, kSlotTypeBits);
     slotType = value;
@@ -40,7 +40,7 @@ bool ReadSlotType(netBitBuffer& buffer, int32_t& slotType) {
 // ── snGamerData ─────────────────────────────────────────────────────────────
 
 /** snGamerData::snGamerData @ 0x823B3FD8 | size: 0x70 */
-snGamerData::snGamerData() : netBitBuffer{} {
+snGamerData::snGamerData() : datBitBuffer{} {
     m_pAllocator = &g_netDefaultBufferAllocator;
     Clear();
     SetStorage(m_storage, kMaxBits);
@@ -59,7 +59,7 @@ snGamerData& snGamerData::operator=(const snGamerData& other) {
     return *this;
 }
 
-void snGamerData::Set(const netBitBuffer* data) {
+void snGamerData::Set(const datBitBuffer* data) {
     SetNumBits(0);
     if (data != nullptr) {
         WriteBitRange(data->m_pReadData, data->m_baseBit, data->m_numBits);
@@ -70,7 +70,7 @@ void snGamerData::Set(const netBitBuffer* data) {
 
 /** snJoinInfo::Set @ 0x823DD328 | size: 0xA0 */
 void snJoinInfo::Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDescriptor& address, int32_t slotType,
-                     const netBitBuffer* data) {
+                     const datBitBuffer* data) {
     m_gamerId = gamerId;
     m_nonce = nonce;
     m_address = address;
@@ -79,14 +79,14 @@ void snJoinInfo::Set(const netGamerId& gamerId, uint64_t nonce, const rlPeerDesc
 }
 
 /** AppendJoinInfo @ 0x823E91F0 | size: 0xB0 */
-bool AppendJoinInfo(netBitBuffer& buffer, const snJoinInfo& info) {
+bool AppendJoinInfo(datBitBuffer& buffer, const snJoinInfo& info) {
     return AppendGamerId(buffer, info.m_gamerId) && buffer.AppendU64(info.m_nonce) &&
            buffer.AppendBytes(&info.m_address, sizeof(info.m_address)) == sizeof(info.m_address) &&
            buffer.AppendSigned(info.m_slotType, kSlotTypeBits);
 }
 
 /** snJoinInfo::Read @ 0x823DD258 | size: 0xD0 */
-bool snJoinInfo::Read(netBitBuffer& buffer) {
+bool snJoinInfo::Read(datBitBuffer& buffer) {
     return ReadGamerId(buffer, m_gamerId) && ReadNonce(buffer, m_nonce) &&
            buffer.ReadBytes(&m_address, sizeof(m_address)) == sizeof(m_address) &&
            ReadSlotType(buffer, m_slotType);
@@ -95,13 +95,13 @@ bool snJoinInfo::Read(netBitBuffer& buffer) {
 // ── snJoinReply ─────────────────────────────────────────────────────────────
 
 /** snJoinReply::Write @ 0x823EFB78 | size: 0xD8 */
-bool snJoinReply::Write(netBitBuffer& buffer) const {
+bool snJoinReply::Write(datBitBuffer& buffer) const {
     return AppendGamerId(buffer, m_gamerId) && buffer.AppendU64(m_nonce) && buffer.AppendBool(m_isAccepted) &&
            AppendGamerData(buffer, m_data) && (!m_isAccepted || buffer.AppendSigned(m_slotType, kSlotTypeBits));
 }
 
 /** snJoinReply::Read @ 0x823EFC50 | size: 0xF8 */
-bool snJoinReply::Read(netBitBuffer& buffer) {
+bool snJoinReply::Read(datBitBuffer& buffer) {
     return ReadGamerId(buffer, m_gamerId) && ReadNonce(buffer, m_nonce) && ReadBool(buffer, m_isAccepted) &&
            ReadGamerData(buffer, m_data) && (!m_isAccepted || buffer.ReadS32(&m_slotType, kSlotTypeBits));
 }
@@ -109,24 +109,24 @@ bool snJoinReply::Read(netBitBuffer& buffer) {
 // ── Other values ────────────────────────────────────────────────────────────
 
 /** AppendGamerId @ 0x823F3E78 | size: 0x70 */
-bool AppendGamerId(netBitBuffer& buffer, const netGamerId& id) {
+bool AppendGamerId(datBitBuffer& buffer, const netGamerId& id) {
     return buffer.AppendString(id.m_name) > 0 && buffer.AppendU64(id.m_id);
 }
 
 /** ReadGamerId @ 0x823F3EE8 | size: 0x70 */
-bool ReadGamerId(netBitBuffer& buffer, netGamerId& id) {
+bool ReadGamerId(datBitBuffer& buffer, netGamerId& id) {
     return buffer.ReadString(id.m_name) > 0 && buffer.ReadU64(&id.m_id);
 }
 
 /** AppendGamerData @ 0x823E92A8 | size: 0xA0 */
-bool AppendGamerData(netBitBuffer& buffer, const snGamerData& data) {
+bool AppendGamerData(datBitBuffer& buffer, const snGamerData& data) {
     const int numBits = data.m_numBits;
     return buffer.AppendUnsigned(static_cast<uint32_t>(numBits), kDataSizeBits) &&
            buffer.AppendBits(data.m_pReadData, data.m_baseBit, numBits) == numBits;
 }
 
 /** ReadGamerData @ 0x823E9348 | size: 0x88 */
-bool ReadGamerData(netBitBuffer& buffer, snGamerData& data) {
+bool ReadGamerData(datBitBuffer& buffer, snGamerData& data) {
     data.SetNumBits(0);
     uint32_t numBits;
     return buffer.ReadU32(&numBits, kDataSizeBits) && numBits <= snGamerData::kMaxBits &&
@@ -134,7 +134,7 @@ bool ReadGamerData(netBitBuffer& buffer, snGamerData& data) {
 }
 
 /** AppendConfig @ 0x823F3C88 | size: 0xF8 */
-bool AppendConfig(netBitBuffer& buffer, const rlSession::Config& config) {
+bool AppendConfig(datBitBuffer& buffer, const rlSession::Config& config) {
     const int size = config.m_attributes.GetSize();
     return buffer.AppendSigned(config.m_publicSlots, kSlotCountBits) &&
            buffer.AppendSigned(config.m_privateSlots, kSlotCountBits) &&
@@ -144,7 +144,7 @@ bool AppendConfig(netBitBuffer& buffer, const rlSession::Config& config) {
 }
 
 /** ReadConfig @ 0x823F3D80 | size: 0xF8 */
-bool ReadConfig(netBitBuffer& buffer, rlSession::Config& config) {
+bool ReadConfig(datBitBuffer& buffer, rlSession::Config& config) {
     int32_t type;
     uint32_t size;
     // The original does not check the size either.

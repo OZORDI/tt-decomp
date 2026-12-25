@@ -727,7 +727,7 @@ public:
     void RegisterPorts() override;  // @ 0x82262288  always a vector; the inputs are not checked
 
 protected:
-    cmMatrix34 GetCameraMatrix() const;
+    Matrix34 GetCameraMatrix() const;
     float      GetHalfWidthAtUnitDepth() const { return m_aPorts[5].GetFloat() * 0.5f; }
 };
 

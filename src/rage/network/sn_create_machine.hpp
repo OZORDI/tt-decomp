@@ -68,7 +68,7 @@ private:
         void OnEvent(const hsmEvent& event, bool& isHandled) override;   // [12] @ 0x823DE450
         void OnEnter() override;                               // [14] @ 0x823DE238
         void OnExit() override;                                // [15] @ 0x823DE408
-        uint32_t OnMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);   // @ 0x823F23E8
+        uint32_t OnMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);   // @ 0x823F23E8
 
         snConnectionManager::MessageHandler m_messageHandler;   // +0x18
     };

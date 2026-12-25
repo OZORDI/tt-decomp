@@ -282,14 +282,14 @@ void cmLookAtAngles::EvaluateVector(cmVec4* pOut) {
 
 // ── Camera projection ─────────────────────────────────────────────────────────────────────────────────────────────────
 
-cmMatrix34 cmCameraProjection::GetCameraMatrix() const {
+Matrix34 cmCameraProjection::GetCameraMatrix() const {
     return {{m_aPorts[1].GetVector(), m_aPorts[2].GetVector(), m_aPorts[3].GetVector(), m_aPorts[4].GetVector()}};
 }
 
 /** cmWorldToScreen::EvaluateVector @ 0x8227A7A8 */
 void cmWorldToScreen::EvaluateVector(cmVec4* pOut) {
     const cmVec4 point = m_aPorts[0].GetVector();
-    const cmMatrix34 camera = GetCameraMatrix();
+    const Matrix34 camera = GetCameraMatrix();
     const float halfWidthAtUnitDepth = GetHalfWidthAtUnitDepth();
 
     const cmVec4 offset = point - camera.m_aRows[3];
@@ -307,7 +307,7 @@ void cmWorldToScreen::EvaluateVector(cmVec4* pOut) {
 /** cmScreenToWorld::EvaluateVector @ 0x8227A8E0 */
 void cmScreenToWorld::EvaluateVector(cmVec4* pOut) {
     const cmVec4 screen = m_aPorts[0].GetVector();
-    const cmMatrix34 camera = GetCameraMatrix();
+    const Matrix34 camera = GetCameraMatrix();
     const float halfWidth = -(GetHalfWidthAtUnitDepth() * screen.z);
     if (halfWidth == 0.0f) {
         pOut->x = 0.0f;

@@ -275,7 +275,7 @@ void cmApproach2::Start() {
 }
 
 /** cmApproach2::TransformState @ 0x82279418 */
-void cmApproach2::TransformState(const cmMatrix34* pMatrix) {
+void cmApproach2::TransformState(const Matrix34* pMatrix) {
     TransformValue(m_pStartValue, pMatrix);
 }
 

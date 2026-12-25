@@ -190,7 +190,7 @@ void snMigrateMachine::snAcquiringHost::snNotifyingGuests::NotifyGuests() {
 /** snNotifyingGuests::OnMessage @ 0x823F2C98 | size: 0x178, called by 0x823F3198 */
 uint32_t snMigrateMachine::snAcquiringHost::snNotifyingGuests::OnMessage(const rlPeerDescriptor& from,
                                                                          int /*connection*/,
-                                                                         netBitBuffer& message) {
+                                                                         datBitBuffer& message) {
     if (!IsMessage(message, g_snNetMsgMigrateAckType)) {
         return kMessageIgnored;
     }
@@ -242,7 +242,7 @@ void snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnEnter() {
 /** snWaitingForMigrateMsg::OnMessage @ 0x823F2E10 | size: 0x1C0, called by 0x823F31A0 */
 uint32_t snMigrateMachine::snMigratingAsGuest::snWaitingForMigrateMsg::OnMessage(const rlPeerDescriptor& from,
                                                                                  int /*connection*/,
-                                                                                 netBitBuffer& message) {
+                                                                                 datBitBuffer& message) {
     const bool isMigration = IsMessage(message, g_snNetMsgMigrateSessionType);
     if (m_hasMessage || !isMigration || !from.IsSameConsole(m_pMachine->m_newHost)) {
         return kMessageIgnored;

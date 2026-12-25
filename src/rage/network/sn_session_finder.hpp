@@ -57,7 +57,7 @@ public:
      * Asks all consoles in the local network `attempts` times. `data` can be null. False if there is
      * a search already. @ 0x823EF010
      */
-    bool FindSyslink(int interval, int attempts, const netBitBuffer* data);
+    bool FindSyslink(int interval, int attempts, const datBitBuffer* data);
     /** The arguments are those of rlSessionFinder::Find(). @ 0x823EF100 */
     bool FindOnline(const rlGamer* gamer, int userCount, int maxResults, const rlSchema& schema,
                     uint32_t procedure);
@@ -118,7 +118,7 @@ private:
 
                 private:
                     void SendRequest();                                              // @ 0x823EF530
-                    uint32_t OnMessage(const netAddress& from, int connection, netBitBuffer& message);   // @ 0x823EF620
+                    uint32_t OnMessage(const netAddress& from, int connection, datBitBuffer& message);   // @ 0x823EF620
 
                     netConnectionManager::MessageHandler m_messageHandler;           // +0x18
                 };
@@ -160,7 +160,7 @@ private:
     }
     bool IsKnown(const rlSessionInfo& info) const;   // inlined in the original
     /** Another console searches for sessions. @ 0x823EF298 */
-    uint32_t OnMessage(const netAddress& from, int connection, netBitBuffer& message);
+    uint32_t OnMessage(const netAddress& from, int connection, datBitBuffer& message);
     void OnFinderChanged(rlSessionFinder* finder, rlSessionFinder::NotifyCode code, void* argument);   // @ 0x823EF438
 
     Notifier m_notifier;                                    // +0x0006C

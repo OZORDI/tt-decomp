@@ -116,7 +116,7 @@ public:
     virtual void Start() { m_flags |= kStarted; }                     // [6]  @ 0x82270F40  sets the initial state
     virtual bool VisitStart() { Start(); return true; }               // [7]  @ 0x82270F58
     virtual void EnsureStarted();                                     // [8]  @ 0x82270EC0
-    virtual void TransformState(const cmMatrix34* /*pMatrix*/) {}     // [9]
+    virtual void TransformState(const Matrix34* /*pMatrix*/) {}     // [9]
     virtual void Update() {}                                          // [10] advances the state by one frame
     virtual bool VisitUpdate() { Update(); return true; }             // [11] @ 0x82270F88
     virtual void AddFlags(const uint32_t* pFlags) { m_flags |= *pFlags; }                      // [12] @ 0x82183BF0
@@ -131,7 +131,7 @@ public:
     uint32_t m_flags = 0;                 // +0x08
 
 protected:
-    void TransformValue(cmValue* pValue, const cmMatrix34* pMatrix) const;
+    void TransformValue(cmValue* pValue, const Matrix34* pMatrix) const;
 };
 
 void cmVisitPort(const cmNodePort& port, cmPortVisitor* pVisitor);  // @ 0x82271038

@@ -48,8 +48,8 @@ class snSession final : public hsmContext {
 public:
     using NotifyCode = snNotifyCode;
     using Notifier = rlNotifier<snSession, snNotifyBase>;
-    using MemberMap = IntrusiveMap<snMember, netGamerId, &snMember::m_idLink>;
-    using PeerMap = IntrusiveMap<snPeer, rlPeerDescriptor, &snPeer::m_addressLink, rlPeerDescriptorLess>;
+    using MemberMap = atInBinTree<snMember, netGamerId, &snMember::m_idLink>;
+    using PeerMap = atInBinTree<snPeer, rlPeerDescriptor, &snPeer::m_addressLink, rlPeerDescriptorLess>;
 
     snSession();                                     // @ 0x823E4BC0
     ~snSession() override;                           // [0] @ 0x823EC2D8, body @ 0x823E6750
@@ -68,7 +68,7 @@ public:
     /** Flags of the host's session, rlSession::kChangeableFlags. Inlined in the original. */
     bool ChangePresence(uint32_t flags);
     /** `data` can be null. @ 0x823E6E18 */
-    bool Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const netBitBuffer* data);
+    bool Join(snGamer* gamer, int32_t slotType, bool includesPrivate, const datBitBuffer* data);
     bool Leave(snGamer* gamer);                                       // @ 0x823E6F48
     /** The host makes a gamer of another console leave. @ 0x823E6FF8 */
     void Kick(const snGamer* gamer);
@@ -125,7 +125,7 @@ public:
     void SendArbRegisterReply(bool hasSucceeded);    // @ 0x823E75E8
     /** Adds a gamer of another console. Null on failure. @ 0x823E7F48 */
     snGamer* AddRemoteGamer(const netGamerId& id, const char* name, const rlPeerDescriptor& address,
-                            const netBitBuffer* data);
+                            const datBitBuffer* data);
     bool AddLocalGamer(snGamer* gamer);              // inlined in the original
     bool InsertMember(snGamer* gamer);               // @ 0x823E8108
     /** Closes the connection with a console after its last member. @ 0x823E81C0 */
@@ -136,13 +136,13 @@ public:
 
 private:
     /** Messages of the other consoles. @ 0x823E76E0, called by 0x823EB130 */
-    uint32_t HandleMessage(const rlPeerDescriptor& from, int connection, netBitBuffer& message);
+    uint32_t HandleMessage(const rlPeerDescriptor& from, int connection, datBitBuffer& message);
     // These are inlined in the original.
-    uint32_t HandleGuestMessage(uint32_t id, const rlPeerDescriptor& from, netBitBuffer& message);
-    uint32_t HandleConfigRequest(const rlPeerDescriptor& from, netBitBuffer& message);
-    uint32_t HandleHostMessage(uint32_t id, netBitBuffer& message);
-    bool HasNonce(netBitBuffer& message) const;
-    void BroadcastAbout(const snGamer& gamer, netBitBuffer& message);
+    uint32_t HandleGuestMessage(uint32_t id, const rlPeerDescriptor& from, datBitBuffer& message);
+    uint32_t HandleConfigRequest(const rlPeerDescriptor& from, datBitBuffer& message);
+    uint32_t HandleHostMessage(uint32_t id, datBitBuffer& message);
+    bool HasNonce(datBitBuffer& message) const;
+    void BroadcastAbout(const snGamer& gamer, datBitBuffer& message);
 
     Notifier m_notifier;                             // +0x006C
     snConnectionManager::MessageHandler m_messageHandler;   // +0x0088

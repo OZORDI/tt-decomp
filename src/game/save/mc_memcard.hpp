@@ -65,7 +65,7 @@ public:
         };
         static constexpr int MAX_CONTENTS = 16;
 
-        virtual ~mcMemcardStatus() = default;
+        ~mcMemcardStatus() override = default;
 
         int32_t m_reservedAtStart = -1;  // +0x0004  only set to -1, purpose unknown
         int32_t m_reservedBeforeResult = 0;  // +0x0008  only cleared, purpose unknown
