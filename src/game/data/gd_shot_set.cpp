@@ -41,9 +41,7 @@ const char* gdShotName::GetTypeName() const {
 // ── gdShotSet ───────────────────────────────────────────────────
 
 /** gdShotSet::~gdShotSet @ 0x821DCED0 | size: 0x6C, deleting destructor @ 0x821DCE80 */
-gdShotSet::~gdShotSet() {
-    rage_free(m_pName);
-}
+gdShotSet::~gdShotSet() {}
 
 /** gdShotSet::PostLoadChildren @ 0x821DD0A0 | size: 0x134 */
 void gdShotSet::PostLoadChildren() {
@@ -71,7 +69,7 @@ bool gdShotSet::IsType(uint32_t typeId) const {
 
 /** gdShotSet::RegisterFields @ 0x821DD038 | size: 0x64 */
 void gdShotSet::RegisterFields() {
-    RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "Name", &m_name, &g_stringFieldType, 0);
     RegisterSerializedField(this, "CanUserCycle", &m_canUserCycle, &g_boolFieldType, 0);
 }
 
@@ -162,7 +160,7 @@ void gdShotMultiSet::PostLoadChildren() {
         }
     }
     if (count == 0) {
-        rage_DebugLog("no subsets found in shot set %s", m_pName);
+        rage_DebugLog("no subsets found in shot set %s", m_name.m_pText);
     } else {
         m_currentSet = 0;
     }
@@ -176,7 +174,7 @@ void gdShotMultiSet::PostLoadChildren() {
         if (m_shotCount == -1 || pSet->GetShotCount() <= m_shotCount) {
             m_shotCount = pSet->GetShotCount();
             if (m_shotCount == 0) {
-                rage_DebugLog("minimum number of shots in multi set %s is 0!", m_pName);
+                rage_DebugLog("minimum number of shots in multi set %s is 0!", m_name.m_pText);
             }
         }
         m_sets.Append(pSet);

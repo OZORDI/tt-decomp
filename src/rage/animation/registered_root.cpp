@@ -111,8 +111,9 @@ mfMatrix CarryAlignment(const std::vector<float>& weights, const mfRootOffsets& 
 
 /** mfRegisteredRoot::mfRegisteredRoot @ 0x82233A40 | size: 0xF8 */
 mfRegisteredRoot::mfRegisteredRoot(mfRegistrationCurveData* curve, std::vector<mfMotionClipRAGE*>* clips)
-    : m_alignment(kIdentity), m_realignment(0.025f),  // from a writable global @ 0x825C8144
+    : m_realignment(0.025f),  // from a writable global @ 0x825C8144
       m_curve(curve), m_clips(clips) {
+    m_alignment.SetIdentity();
     m_frames.resize(clips->size(), 0.0f);
 }
 

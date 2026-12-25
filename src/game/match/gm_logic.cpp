@@ -44,7 +44,7 @@ void gmLogic::SelectCameras(int server) {
 
     int32_t found = -1;
     for (int32_t i = 0; i < pSets->m_sets.m_count && found == -1; ++i) {
-        if (std::strcmp(kSetNames[nameIndex], pSets->m_sets[i]->m_pName) == 0) {
+        if (std::strcmp(kSetNames[nameIndex], pSets->m_sets[i]->m_name.m_pText) == 0) {
             found = i;
         }
     }

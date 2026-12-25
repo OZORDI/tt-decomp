@@ -197,7 +197,7 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode) {
  * once, otherwise they start to fade out.
  */
 void pongPlayer::EndTrails(uint8_t resetFlag) {
-    m_trailSwingType = 0;
+    m_trailSwingType = pongBallHitData::SWING_NONE;
 
     for (fxTrail* trail : m_pTrails) {
         if (!trail || trail->m_count <= 0)

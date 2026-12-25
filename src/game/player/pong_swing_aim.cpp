@@ -37,7 +37,7 @@ const vec3 s_directions[9] = {
 };
 
 float Length(const vec3& v) {
-    return rage::RefinedLength(v.x * v.x + v.y * v.y + v.z * v.z);
+    return rage::RefinedLength(DotRoundedOnce(v, v));
 }
 
 /** 0 to 2^23, not scaled yet. */
@@ -67,19 +67,19 @@ float DistanceOutside(float value, float low, float high, bool isMirrored) {
  * aim moves to the way there gets slower.
  */
 void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
-                                 uint8_t side, uint8_t isShotType3) {
+                                 uint8_t side, uint8_t isSoftShot) {
     const pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     if (m_bUseFixedTarget) {
-        UpdateGridAim(isShotType3);
+        UpdateGridAim(isSoftShot);
         return;
     }
 
     const gdPlyrLimits* const limits = g_pCharDataMgr->m_pLimits;
     float rate;
     switch (shot->m_swingType) {
-    case 10: rate = limits->m_tgtApproachRateMaxITZ; break;
-    case 9:
-    case 8:  rate = limits->m_tgtApproachRateITZ; break;
+    case pongBallHitData::SWING_ITZ_FULL: rate = limits->m_tgtApproachRateMaxITZ; break;
+    case pongBallHitData::SWING_ITZ_PARTIAL:
+    case pongBallHitData::SWING_ITZ_SLAM: rate = limits->m_tgtApproachRateITZ; break;
     default: rate = limits->m_tgtApproachRate; break;
     }
     rate *= speed;
@@ -150,7 +150,7 @@ void shotTarget::UpdateAim(float strengthX, float strengthY, const void* ball, f
  * moves the grid. A target close to the edge of the table, or outside of it,
  * is reported by a vibration of the controller.
  */
-void shotTarget::UpdateGridAim(uint8_t isShotType3) {
+void shotTarget::UpdateGridAim(uint8_t isSoftShot) {
     pongBallHitData* const shot = ShotEntry(m_pOwner->m_inputSlotIdx);
     const int32_t direction = pongPlayer_GetAimDirection(m_pOwner);
     int32_t column = 1;
@@ -184,8 +184,9 @@ void shotTarget::UpdateGridAim(uint8_t isShotType3) {
     const gdPlyrAttr* const attributes =
         static_cast<const gdCharData*>(plrPlayerMgr_GetCharData(g_pGameData, slot))->m_pAttributes;
     const float resistance = owner->m_accuracy
-        * (swingType == 10 ? attributes->m_accuracyMaxITZ
-           : swingType == 9 || swingType == 8 ? attributes->m_accuracyITZ : attributes->m_accuracy);
+        * (swingType == pongBallHitData::SWING_ITZ_FULL ? attributes->m_accuracyMaxITZ
+           : swingType == pongBallHitData::SWING_ITZ_PARTIAL || swingType == pongBallHitData::SWING_ITZ_SLAM
+               ? attributes->m_accuracyITZ : attributes->m_accuracy);
 
     if (!owner->m_isPointOver || (ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
         const vec3 target = ShotEntry(slot)->m_worldTargetPos;
@@ -202,7 +203,7 @@ void shotTarget::UpdateGridAim(uint8_t isShotType3) {
         const float edgeZ = ClampToRange(overZ, 0.0f, 1.0f);
         const bool isInside = edgeX <= 0.0f && edgeZ <= 0.0f;
         if (!isInside)
-            (isShotType3 ? m_gridA : m_gridB).m_isNearEdge = 1;
+            (isSoftShot ? m_gridA : m_gridB).m_isNearEdge = 1;
 
         float vibration = 0.0f;
         if (!isInside && MatchSlots()->m_controlModes[m_pOwner->m_inputSlotIdx] == gdGameData::CONTROL_HUMAN) {
@@ -217,8 +218,8 @@ void shotTarget::UpdateGridAim(uint8_t isShotType3) {
             g_pVibMgr->PulseForPlayer(slot, 1, vibration);
     }
 
-    pongSwingGrid& grid = isShotType3 ? m_gridA : m_gridB;
-    if (isShotType3)
+    pongSwingGrid& grid = isSoftShot ? m_gridA : m_gridB;
+    if (isSoftShot)
         grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_isTargetOutside, 0, 0);
     else
         grid.MoveByStick(&kick, direction, &ball, &movement.x, strength, resistance, m_isTargetOutside, shot->m_isAimPushed,
@@ -253,7 +254,7 @@ void shotTarget::ApplyAim(const float* playerPosition) {
     const float ballX = shot->m_ballPos.x;
     if (!m_hasAimStart) {
         m_hasAimStart = 1;
-        if (shot->m_swingType == 3)
+        if (shot->m_swingType == pongBallHitData::SWING_SOFT)
             UpdateTimingAdjustment();
         m_offsetX = __builtin_fmaf(m_edgeAimX, sideways, ballX);
         if (!setting) {
@@ -273,7 +274,7 @@ void shotTarget::ApplyAim(const float* playerPosition) {
     const float moveX = m_aimMoveX * 2.0f;
     float moveY = 0.0f;
     const int32_t slot = m_pOwner->m_inputSlotIdx;
-    if (ShotEntry(slot)->m_swingType == 3 && !(ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
+    if (ShotEntry(slot)->m_swingType == pongBallHitData::SWING_SOFT && !(ShotEntry(slot)->m_flags & pongBallHitData::kFlagServe)) {
         moveY = setting ? -m_softShotMoveY : m_softShotMoveY;
         m_offsetY = 0.0f;
     }
@@ -447,7 +448,7 @@ bool pongSwingGrid::IsDirectionOutward(int32_t direction) {
     if (!(Length(target) > 0.0f) || !(Length(way) > 0.0f))
         return false;
     const vec3 position = NormalizeOrZero(target);
-    const float along = position.x * way.x + position.y * way.y + position.z * way.z;
+    const float along = DotRoundedOnce(position, way);
     return m_mode ? along <= 0.0f : along >= 0.0f;
 }
 

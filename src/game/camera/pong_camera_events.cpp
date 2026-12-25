@@ -11,6 +11,7 @@
 #include "../network/pong_net_message_data.hpp"
 #include "inline_camera_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "rage/misc/rage_cm_tuning_set.hpp"
 #include "rage/sys_param.hpp"
 
@@ -94,7 +95,8 @@ bool CMtoCSAdapter::SideShift::Start(const float* pPosition, const float* pVeloc
     if ((velocity.x == 0.0f && velocity.z == 0.0f) || (position.x == 0.0f && position.z == 0.0f)) {
         return false;
     }
-    const cmVec4 direction = rage::cmNormalize(velocity);
+    const float scale = rage::RefinedInverseRoot(cmDot3(velocity, velocity));
+    const cmVec4 direction = velocity * scale;
 
     // The plane through the player, across the table and facing the net.
     const float* const pPlayer = pSlots->GetPlayerMatrix(side) + 12;
