@@ -229,19 +229,21 @@ private:
 
     private:
         rlWorkResult m_result;                       // +0x18
-
-    public:
-        rlSession* m_pSession = nullptr;             // +0x28
     };
     struct JoinWorker final : SessionWorker {        // vtable @ 0x82068104
         void Run() override;                         // [1] @ 0x82371AB0
+
+        rlSession* m_pSession = nullptr;             // +0x28
     };
     struct LeaveWorker final : SessionWorker {       // vtable @ 0x82068114
         void Run() override;                         // [1] @ 0x82371B08
+
+        rlSession* m_pSession = nullptr;             // +0x28
     };
     struct MigrateWorker final : SessionWorker {     // vtable @ 0x82068124
         void Run() override;                         // [1] @ 0x82371B58
 
+        rlSession* m_pSession = nullptr;             // +0x28
         const rlSessionInfo* m_pInfo = nullptr;      // +0x2C
         uint64_t m_arbitrationNonce = 0;             // +0x30
     };
