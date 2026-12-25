@@ -518,14 +518,11 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
             const bool isPosZ = IsCameraPosZ();
             const bool isRight = (position.x > limit && isPosZ) || (position.x < -limit && !isPosZ);
             const bool isLeft = !isRight && ((position.x < -limit && isPosZ) || (position.x > limit && !isPosZ));
-            request.m_isFlipped = isRight;
-            request.m_type = isRight ? kNetStopSide : kNetStopCenter;
+            const bool isInMiddle = !isRight && !isLeft;
+            request.m_type = kNetStopSide;
+            request.m_isFlipped = isInMiddle ? Value_GetSide(&position.x) == 1 : isRight;
             request.m_speed = NextVariation(&s_variation, kVariationCount);
-            if (!isRight && !isLeft) {
-                request.m_isFlipped = Value_GetSide(&position.x) == 1;
-                request.m_type = kNetStopSide;
-                request.m_speed = 1;
-            }
+            if (isInMiddle) request.m_speed = 1;
         }
         request.m_eventTime = netTime;
         request.m_isNear = true;
