@@ -37,6 +37,11 @@ public:
     int GetInt() const {                                    // inlined by the original
         return m_type == TYPE_INT ? m_int : m_type == TYPE_STRING ? atoi(m_string) : 0;
     }
+    /** Keeps the number instead of the text. */
+    int ConvertToInt() {                                    // inlined by the original
+        SetInt(GetInt());
+        return m_int;
+    }
     float GetFloat() const;                                 // @ 0x8223A5D0
     bool GetBool() const;                                   // @ 0x8223A578  a text is true unless it starts with f, F or 0
 
@@ -101,6 +106,7 @@ public:
 
     const char* GetName() const { return m_name; }
     int GetAttributeCount() const { return m_attributes.GetCount(); }
+    parAttribute& GetAttribute(int index) { return *m_attributes[index]; }
     const parAttribute& GetAttribute(int index) const { return *m_attributes[index]; }
 
 private:

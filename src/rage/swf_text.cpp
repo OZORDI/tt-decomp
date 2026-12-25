@@ -386,17 +386,22 @@ namespace {
 
 /** Reads "#RRGGBB". */
 uint32_t ParseHtmlColor(const char* text) {
-    const auto parseByte = [](const char* digits) {
-        char number[5];
-        strcpy(number, "0x");
-        strncpy(number + 2, digits, 2);
-        number[4] = '\0';
-        return static_cast<uint32_t>(strtol(number, nullptr, 0));
-    };
-    const uint32_t red = parseByte(text + 1);
-    const uint32_t green = parseByte(text + 3);
-    const uint32_t blue = parseByte(text + 5);
-    return 0xFF000000 | blue << 16 | green << 8 | red;
+    char red[8];
+    char green[8];
+    char blue[8];
+    sprintf(red, "0x");
+    sprintf(green, "0x");
+    sprintf(blue, "0x");
+    strncpy(red + 2, text + 1, 2);
+    strncpy(green + 2, text + 3, 2);
+    strncpy(blue + 2, text + 5, 2);
+    red[4] = '\0';
+    green[4] = '\0';
+    blue[4] = '\0';
+    const uint32_t redValue = static_cast<uint32_t>(strtol(red, nullptr, 0));
+    const uint32_t greenValue = static_cast<uint32_t>(strtol(green, nullptr, 0));
+    const uint32_t blueValue = static_cast<uint32_t>(strtol(blue, nullptr, 0));
+    return 0xFF000000 | blueValue << 16 | greenValue << 8 | redValue;
 }
 
 /** Asks in the order of the list and stops at the first that fits. */
@@ -472,11 +477,11 @@ void swfEDITTEXT::DrawHtml(const swfDRAWSTATE& state) {
                 // no effect
             } else if (_stricmp(name, "font") == 0) {
                 for (int i = 0; i < element.GetAttributeCount(); ++i) {
-                    const parAttribute& attribute = element.GetAttribute(i);
+                    parAttribute& attribute = element.GetAttribute(i);
                     if (_stricmp(attribute.GetName(), "face") == 0) {
                         strncpy(fontName, attribute.GetString(), sizeof(fontName));
                     } else if (_stricmp(attribute.GetName(), "size") == 0) {
-                        size = attribute.GetInt() * kUnitsPerPixel;
+                        size = attribute.ConvertToInt() * kUnitsPerPixel;
                     } else if (_stricmp(attribute.GetName(), "color") == 0) {
                         color = ParseHtmlColor(attribute.GetString());
                     }

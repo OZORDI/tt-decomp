@@ -5,6 +5,7 @@
 
 #include "rage/animation/anim_math.hpp"
 #include "physics/ph_bound_layout.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -12,7 +13,8 @@
 
 using namespace rage;
 
-void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
+void ph_SinCos(float* outCos, float* outSin, float angle);     // @ 0x820D04F0
+void ph_BuildRotationMatrixY(void* outMatrix, float angle);     // @ 0x820C3F98
 
 static const float kPi      = 3.1415927410125732f;  // @ 0x82079B30
 static const float kTwoPi   = 6.2831854820251465f;  // @ 0x8202C02C, and as a double @ 0x82079D30
@@ -80,14 +82,18 @@ void Matrix_PreMultiplyRotation(float* matrix, const float* transform) {
  * Transposes the rotation and rotates the negated translation into it.
  */
 void Matrix_InvertOrthonormal(float* out, const float* matrix) {
-    const float* translation = &matrix[12];
+    const float translationX = matrix[12];
+    const float translationY = matrix[13];
+    const float translationZ = matrix[14];
 
     for (int row = 0; row < 3; row++) {
-        const float* axis = &matrix[row * 4];
-        out[row]      = axis[0];
-        out[row + 4]  = axis[1];
-        out[row + 8]  = axis[2];
-        out[row + 12] = -(axis[0] * translation[0] + axis[1] * translation[1] + axis[2] * translation[2]);
+        const float x = matrix[row * 4];
+        out[row] = x;
+        const float y = matrix[row * 4 + 1];
+        out[row + 4] = y;
+        const float z = matrix[row * 4 + 2];
+        out[row + 8] = z;
+        out[row + 12] = -(x * translationX + y * translationY + z * translationZ);
     }
 }
 
@@ -167,18 +173,12 @@ void Matrix_InvertInPlace(float* matrix) {
 /**
  * Matrix_RotateYHalfTurn @ 0x820C3D48 | size: 0x58
  *
- * The original builds the matrix with the "rotate about y" helper 0x820C3F98
- * and an angle of PI, so it keeps that angle's tiny sine.
+ * The tiny sine of PI as a float stays in the matrix.
  */
 void Matrix_RotateYHalfTurn(float* matrix) {
-    const float s = sinf(kPi);
-    const float c = cosf(kPi);
-    float halfTurn[16] = {
-        c,    0.0f, -s,   0.0f,
-        0.0f, 1.0f, 0.0f, 0.0f,
-        s,    0.0f, c,    0.0f,
-        0.0f, 0.0f, 0.0f, 0.0f,
-    };
+    alignas(16) float halfTurn[16];
+    ph_BuildRotationMatrixY(halfTurn, kPi);
+    halfTurn[12] = halfTurn[13] = halfTurn[14] = halfTurn[15] = 0.0f;
     Matrix_PostMultiply(matrix, halfTurn);
 }
 
@@ -392,7 +392,7 @@ static inline void RotateWithoutPerpendicular(const phVec4& quat, const phVec4& 
     out.y = quat.y;
     out.z = quat.z;
     out = out * (phDot3(quat, vec) * 2.0f);
-    out = vec * (quat.w * quat.w * 2.0f - 1.0f) + out;
+    out = rage::AddScaled(out, vec, quat.w * quat.w * 2.0f - 1.0f);
 }
 
 /** q x v. The original leaves w of it unset. */
@@ -410,7 +410,7 @@ void Quat_RotateVector(const float* quat, const float* vec, float* out) {
     const phVec4& v = AsVector(vec);
     phVec4& result = AsVector(out);
     RotateWithoutPerpendicular(q, v, result);
-    result = PerpendicularTo(q, v) * (q.w * 2.0f) + result;
+    result = rage::AddScaled(result, PerpendicularTo(q, v), q.w * 2.0f);
 }
 
 /**
@@ -423,7 +423,7 @@ void Quat_RotateVectorInverse(const float* quat, const float* vec, float* out) {
     const phVec4& v = AsVector(vec);
     phVec4& result = AsVector(out);
     RotateWithoutPerpendicular(q, v, result);
-    result = result - PerpendicularTo(q, v) * (q.w * 2.0f);
+    result = rage::SubtractScaled(result, PerpendicularTo(q, v), q.w * 2.0f);
 }
 
 /**
@@ -486,9 +486,10 @@ void Quat_ToAxisAngle(const float* quat, float* axis, float* angle) {
     direction.x = quat[0];
     direction.y = quat[1];
     direction.z = quat[2];
-    const float lengthSquared = phDot3(direction, direction);
+    const phVec4 part = direction;
+    const float lengthSquared = phDot3(part, part);
     *angle = turn;
-    direction = lengthSquared > 1.0e-5f ? direction * (1.0f / sqrtf(lengthSquared)) : phSplat(0.0f);
+    direction = lengthSquared > 1.0e-5f ? part * (1.0f / sqrtf(lengthSquared)) : phSplat(0.0f);
 }
 
 /** Quat_FromAxisAngle (phBoundCapsule_B198_fw) @ 0x8223B198 | size: 0x7C */
@@ -542,8 +543,8 @@ bool Quat_FromTwoDirections(float* quat, const float* from, const float* to) {
 void Quat_FromTwoDirectionsAbout(float* quat, const float* from, const float* to, const float* axis) {
     // Only the parts across the axis count.
     const phVec4& about = AsVector(axis);
-    const phVec4 unitFrom = phNormalize3(AsVector(from) - about * phDot3(AsVector(from), about));
-    const phVec4 unitTo = phNormalize3(AsVector(to) - about * phDot3(AsVector(to), about));
+    const phVec4 unitFrom = phNormalize3(rage::SubtractScaled(AsVector(from), about, phDot3(AsVector(from), about)));
+    const phVec4 unitTo = phNormalize3(rage::SubtractScaled(AsVector(to), about, phDot3(AsVector(to), about)));
 
     const float cosine = phDot3(unitFrom, unitTo);
     if (fabsf(cosine - 1.0f) < kSameDirection) {
@@ -630,8 +631,10 @@ void Quat_Slerp(float* out, float t, const float* a, const float* b) {
     const float invSine = 1.0f / sine;
     const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
     const float weightB = (float)sin((double)step) * invSine;
-    for (int lane = 0; lane < 4; lane++) {
-        out[lane] = a[lane] * weightA + b[lane] * weightB;
+    // Which of the two products is rounded first differs in the original between the first lane and the others.
+    out[0] = a[0] * weightA + b[0] * weightB;
+    for (int lane = 1; lane < 4; lane++) {
+        out[lane] = b[lane] * weightB + a[lane] * weightA;
     }
     Quat_Normalize(out);
 }
@@ -648,7 +651,7 @@ void Quat_SlerpInPlace(float* a, float t, const float* b) {
     const float weightA = (float)sin((double)(halfAngle - step)) * invSine;
     const float weightB = (float)sin((double)step) * invSine;
     for (int lane = 0; lane < 4; lane++) {
-        a[lane] = a[lane] * weightA + b[lane] * weightB;
+        a[lane] = b[lane] * weightB + a[lane] * weightA;
     }
     Quat_Normalize(a);
 }
@@ -683,9 +686,8 @@ void Matrix_Interpolate(float* out, const float* a, const float* b, float t) {
 
     Quat_Slerp(rotationA, t, rotationA, rotationB);
     Quat_ToMatrix(out, rotationA);
-    for (int lane = 12; lane < 16; lane++) {
-        out[lane] = a[lane] + (b[lane] - a[lane]) * t;
-    }
+    const phVec4& from = AsVector(&a[12]);
+    AsVector(&out[12]) = rage::AddScaled(from, AsVector(&b[12]) - from, t);
 }
 
 /**
