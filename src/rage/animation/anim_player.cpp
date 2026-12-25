@@ -34,15 +34,6 @@ float FrameSteps(const crAnimation* clip) {
     return (1.0f - steps >= 0.0f) ? 1.0f : steps;
 }
 
-/** Temporary samples of the root motion. */
-struct RotationDof : crAnimDofQuaternion {
-    RotationDof() : crAnimDofQuaternion(kAnimDofMoverRotation, 0) {}
-};
-
-struct TranslationDof : crAnimDofVector3 {
-    TranslationDof() : crAnimDofVector3(kAnimDofMoverTranslation, 0) {}
-};
-
 }  // namespace
 
 // ── Player ──────────────────────────────────────────────────────────────────
@@ -293,8 +284,8 @@ bool crAnimPlayer::Sample(const crAnimFrame* frame) const {
 
 /** AnimClip_GetMoverMotion @ 0x82248C58 | size: 0x158 */
 bool AnimClip_GetMoverMotion(const crAnimation* clip, float time, float step, QuatPose* motion) {
-    RotationDof rotation;
-    TranslationDof translation;
+    crAnimDofQuaternion rotation(kAnimDofMoverRotation, 0);
+    crAnimDofVector3 translation(kAnimDofMoverTranslation, 0);
     if (!AnimClip_SampleDof(clip, time, &rotation) || !AnimClip_SampleDof(clip, time, &translation)) {
         return false;
     }
@@ -358,8 +349,8 @@ bool AnimClip_MakeMoverRelative(const crAnimation* clip, float time, float step,
         std::memcpy(&current[12], translationDof->GetVector(), 4 * sizeof(float));
 
         const float earlierTime = time - usedStep;
-        RotationDof earlierRotation;
-        TranslationDof earlierTranslation;
+        crAnimDofQuaternion earlierRotation(kAnimDofMoverRotation, 0);
+        crAnimDofVector3 earlierTranslation(kAnimDofMoverTranslation, 0);
         if (AnimClip_SampleDof(clip, earlierTime, &earlierRotation) &&
             AnimClip_SampleDof(clip, earlierTime, &earlierTranslation)) {
             float earlier[16];
