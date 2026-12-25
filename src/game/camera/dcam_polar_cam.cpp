@@ -7,10 +7,16 @@
 
 #include <cmath>
 #include <cstring>
-#include <string>
+
+#if defined(_MSC_VER)
+#include <malloc.h>
+#else
+#define alloca __builtin_alloca
+#endif
 
 #include "graphics/grc_device.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 using rage::cmVec4;
 
@@ -99,7 +105,7 @@ void dcamPolarCam::LookAt(const cmVec4* pPosition, const cmVec4* pTarget) {
     constexpr float kHalfPi = 1.5707964f;                    // @ 0x8202CFF0
 
     const cmVec4 offset = *pPosition - *pTarget;
-    const float distance = std::sqrt(cmDot3(offset, offset));
+    const float distance = rage::RefinedLength(cmDot3(offset, offset));
     const float forward = m_zUp ? offset.y : offset.z;
     const float up = m_zUp ? offset.z : offset.y;
     const float azimuth = std::acos(forward / std::sqrt(offset.x * offset.x + forward * forward));
@@ -224,7 +230,7 @@ bool dcamPolarCam::ProcessInput(float deltaTime) {
         cmVec4 direction = m_matrix.m_aRows[2];
         direction.y = 0.0f;
         const float lengthSquared = direction.x * direction.x + direction.z * direction.z;
-        const float scale = lengthSquared != 0.0f ? 1.0f / std::sqrt(lengthSquared) : 0.0f;
+        const float scale = rage::RefinedInverseRoot(lengthSquared);
         const float amount = IsActive(kMoveCloser) ? -move : move;
         direction.x *= scale;
         direction.y *= scale;
@@ -314,7 +320,7 @@ void dcamPolarCam::FrameSphere(const dcamSphere* pSphere) {
     const cmVec4 center = pSphere->m_center;
     const cmVec4 position = m_matrix.m_aRows[2] * (pSphere->m_radius * 2.0f) + center;
     const cmVec4 offset = position - center;
-    m_distance = std::sqrt(cmDot3(offset, offset));
+    m_distance = rage::RefinedLength(cmDot3(offset, offset));
     m_target = center;
 }
 
@@ -339,6 +345,11 @@ void dcamPolarCam::DrawTitle(int x, int y, float opacity) {
     const uint32_t color = GetTextColor(opacity);
     y = DrawDebugText(x, y, GetName(), color);
     const char* const pName = GetName();
-    const std::string underline(pName != nullptr ? std::char_traits<char>::length(pName) : 0, '-');
-    DrawDebugText(x, y, underline.c_str(), color);
+    const int length = pName != nullptr ? static_cast<int>(std::strlen(pName)) : 0;
+    char* const pUnderline = static_cast<char*>(alloca(length + 1));
+    for (int i = 0; i < length; ++i) {
+        pUnderline[i] = '-';
+    }
+    pUnderline[length] = '\0';
+    DrawDebugText(x, y, pUnderline, color);
 }

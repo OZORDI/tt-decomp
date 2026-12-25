@@ -9,6 +9,7 @@
  */
 
 #include "physics/ph_bound.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <float.h>
 
@@ -88,7 +89,7 @@ float phBoundComposite::CalculateRadius(const phMat44* matrices, const phVec4* c
         const phBound* child = GetChild(i);
         if (child) {
             const phVec4 offset = phTransformPoint(matrices[i], child->m_centroidOffset) - *center;
-            const float reach = child->m_radiusAboutCentroid + sqrtf(phDot3(offset, offset));
+            const float reach = child->m_radiusAboutCentroid + RefinedLength(phDot3(offset, offset));
             radius = phSelect(radius - reach, radius, reach);
         }
     }
@@ -102,7 +103,7 @@ void phBoundComposite::MakeSymmetric() {
     MirrorAxis(m_boxMax.z, m_boxMin.z);
 
     const phVec4 diagonal = m_boxMax - m_boxMin;
-    const float radius = sqrtf(phDot3(diagonal, diagonal)) * 0.5f;
+    const float radius = RefinedLength(phDot3(diagonal, diagonal)) * 0.5f;
     m_radiusAboutCentroid = radius;
     m_radiusAboutOrigin = radius;
     m_centroidOffset = phSplat(0.0f);

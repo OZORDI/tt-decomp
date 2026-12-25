@@ -8,6 +8,7 @@
 
 #include "pong_ball_internal.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <utility>
@@ -27,8 +28,7 @@ float LengthSquared(const vec3& v) {
     return v.x * v.x + v.y * v.y + v.z * v.z;
 }
 float InverseLength(const vec3& v) {
-    const float squared = LengthSquared(v);
-    return squared == 0.0f ? 0.0f : 1.0f / sqrtf(squared);
+    return rage::RefinedInverseRoot(LengthSquared(v));
 }
 float Length(const vec3& v) {
     return LengthSquared(v) * InverseLength(v);

@@ -23,6 +23,7 @@
 #include "pong_camera_graph.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 using pongnet::State;
 using pongnet::StateMachine;
@@ -298,7 +299,7 @@ float pongCameraMgr::GetFocusDistance() const {
     const float x = camera.x - pPoint[0];
     const float y = camera.y - pPoint[1];
     const float z = camera.z - pPoint[2];
-    return std::sqrt(x * x + y * y + z * z);
+    return rage::RefinedLength(x * x + y * y + z * z);
 }
 
 /** pongCameraMgr::ApplyShot @ 0x82166470 | size: 0x148 */

@@ -19,6 +19,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
 #include "rage/io/fiSerialize.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 #include <cstdio>
@@ -70,7 +71,7 @@ bool ReadDirection(rage::fiAsciiTokenizer* tokenizer, int32_t* direction) {
 float GetClipSpeed(const AnimClip* animation) {
     const float* d = animation->m_displacement.m_lanes;
     const float lengthSquared = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
-    const float length = lengthSquared > 0.0f ? std::sqrt(lengthSquared) : 0.0f;
+    const float length = lengthSquared > 0.0f ? rage::RefinedLength(lengthSquared) : 0.0f;
     return length / animation->m_duration;
 }
 

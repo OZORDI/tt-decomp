@@ -7,6 +7,7 @@
  */
 
 #include "cm_cam_actions.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 #include <cmath>
 
@@ -65,11 +66,10 @@ void ph_BuildRotationMatrixY(void* outMatrix, float angle);                     
 
 static phMat44* AsPhysicsMatrix(cmMatrix34& matrix) { return reinterpret_cast<phMat44*>(&matrix); }
 
-static float Length(const cmVec4& v) { return std::sqrt(cmDot3(v, v)); }
+static float Length(const cmVec4& v) { return rage::RefinedLength(cmDot3(v, v)); }
 
 static cmVec4 Normalize(const cmVec4& v) {
-    const float length = Length(v);
-    return length != 0.0f ? v * (1.0f / length) : cmVec4{};
+    return v * rage::RefinedInverseRoot(cmDot3(v, v));
 }
 
 static cmVec4 Cross(const cmVec4& a, const cmVec4& b) {

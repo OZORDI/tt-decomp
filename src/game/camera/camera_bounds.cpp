@@ -11,6 +11,7 @@
 
 #include "physics/ph_segment_tests.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 using rage::cmMatrix34;
 using rage::cmVec4;
@@ -162,7 +163,7 @@ cmMatrix34 KeepCameraInHall(const cmMatrix34& camera, const boxSides& minSides, 
 
     // The roll is the angle between the camera's right and a level one.
     cmVec4 levelRight = Cross(kWorldUp, pRows[2]);
-    levelRight = IsZero(levelRight) ? pRows[0] : levelRight * (1.0f / std::sqrt(cmDot3(levelRight, levelRight)));
+    levelRight = IsZero(levelRight) ? pRows[0] : levelRight * rage::RefinedInverseRoot(cmDot3(levelRight, levelRight));
     cmVec4 levelBack = Cross(kWorldUp, pRows[1]);
     if (IsZero(levelBack)) {
         levelBack = pRows[2];
