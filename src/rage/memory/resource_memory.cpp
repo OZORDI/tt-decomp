@@ -12,6 +12,7 @@
 #include "rage/endian.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
+#include "rage/rage_allocator.h"
 #include "platform/host_heap.h"
 #include "platform/resource_files.hpp"
 #include "xam/xapi.h"
@@ -103,26 +104,58 @@ void rage_UntrackMemory(void* pointer) {
     const int32_t index = s_tracked.Find({ address, address });
     if (index == -1) {
         rage_DebugLog("Invalid pointer passed to UntrackMemory");
+#if !defined(__powerpc__)
         // The original goes on with -1: it moves the list down by one block,
         // which damages the eight bytes in front of it.
         return;
+#endif
+    }
+    for (int32_t i = index; i < s_tracked.m_count; ++i) {
+        s_tracked.m_blocks[i] = s_tracked.m_blocks[i + 1];    // also copies the unused block behind the last one
     }
     --s_tracked.m_count;
-    for (int32_t i = index; i < s_tracked.m_count; ++i) {
-        s_tracked.m_blocks[i] = s_tracked.m_blocks[i + 1];
-    }
 }
 
-/**
- * rage_AllocateResourceMemory @ 0x820F8FB0 | size: 0x118
- *
- * If there is no memory left, the original also gives all numbers of
- * GlobalMemoryStatus (0x82566A48) and the free memory of the current heap to
- * the debug log, which prints nothing in this build.
- */
+#if defined(__powerpc__)
+/** What the system tells about its memory. 32 bytes. */
+struct MEMORYSTATUS {
+    uint32_t dwLength;           // +0x00
+    uint32_t dwMemoryLoad;       // +0x04
+    uint32_t dwTotalPhys;        // +0x08
+    uint32_t dwAvailPhys;        // +0x0C
+    uint32_t dwTotalPageFile;    // +0x10
+    uint32_t dwAvailPageFile;    // +0x14
+    uint32_t dwTotalVirtual;     // +0x18
+    uint32_t dwAvailVirtual;     // +0x1C
+};
+extern "C" void GlobalMemoryStatus(MEMORYSTATUS* pStatus);    // @ 0x82566A48
+#endif
+
+/** Gives the state of the memory to the debug log. The host build has neither the numbers nor the heap. */
+static inline void PrintMemoryStatus() {
+#if defined(__powerpc__)
+    MEMORYSTATUS status;
+    GlobalMemoryStatus(&status);
+    rage_DebugLog("\t\t dwLength %d", status.dwLength);
+    rage_DebugLog("\t\t dwMemoryLoad %d", status.dwMemoryLoad);
+    rage_DebugLog("\t\t dwTotalPhys %d", status.dwTotalPhys);
+    rage_DebugLog("\t\t dwAvailPhys %d", status.dwAvailPhys);
+    rage_DebugLog("\t\t dwTotalPageFile %d", status.dwTotalPageFile);
+    rage_DebugLog("\t\t dwAvailPageFile %d", status.dwAvailPageFile);
+    rage_DebugLog("\t\t dwTotalVirtual %d", status.dwTotalVirtual);
+    rage_DebugLog("\t\t dwAvailVirtual %d", status.dwAvailVirtual);
+    const int megabytes = static_cast<int>(
+        rage_GetThreadAllocator()->vtable->GetMemoryAvailable(rage_GetThreadAllocator())) >> 20;
+    const uint32_t bytes = rage_GetThreadAllocator()->vtable->GetMemoryAvailable(rage_GetThreadAllocator());
+    rage_DebugLog("current allocator memory: %d bytes, %d MB", bytes, megabytes);
+#endif
+}
+
+/** rage_AllocateResourceMemory @ 0x820F8FB0 | size: 0x118 */
 void* rage_AllocateResourceMemory(uint32_t size) {
     void* const memory = XMemAlloc(size, kPhysicalMemory);
     if (memory == nullptr) {
+        PrintMemoryStatus();
         rage_DebugLog("XMemAlloc (%dM) failed - Out of physical memory", size >> 20);
     }
     return rage_TrackMemory(memory, size);
@@ -154,8 +187,13 @@ bool rage_FreeResourceMemory(void* pointer) {
  * The blocks inside a resource are not freed on their own.
  */
 extern "C" void rage_free(void* memory) {
-    if (memory != nullptr && !rage_FreeResourceMemory(memory)) {
-        hostHeap_Free(memory);
+    if (memory == nullptr || rage_FreeResourceMemory(memory)) {
+        return;
+    }
+    if (rageAllocator* const allocator = rage_GetThreadAllocator()) {
+        allocator->vtable->Free(allocator, memory);
+    } else {
+        hostHeap_Free(memory);    // the host build has no allocator for each thread
     }
 }
 

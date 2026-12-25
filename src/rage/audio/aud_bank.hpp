@@ -4,7 +4,8 @@
  */
 #pragma once
 
-#include "aud_string_map.hpp"
+#include "rage/at_map.hpp"
+#include "rage/data/at_string.hpp"
 #include "aud_voice.hpp"
 
 
@@ -32,8 +33,8 @@ public:
     int32_t     m_numEntries = 0;   // +0x14
     int32_t     m_packetSize = 0;   // +0x18  bytes that a stream reads at once
     int32_t     m_lineCount = 0;    // +0x1C  number of lines that the description file has after m_packetSize
-    audStringKey m_name;            // +0x20
-    audStringMap<audBankEntry*> m_entries;  // +0x28
+    atString    m_name;             // +0x20
+    atMap<atString, audBankEntry*> m_entries;  // +0x28
 };
 
 /** audBankMgr  [vtable @ 0x82035768] */
@@ -50,7 +51,10 @@ public:
 
     uint64_t m_usedBanks = 0;  // +0x08  one bit for each bank number of the driver
     uint32_t m_unk10 = 0;      // +0x10
-    audStringMap<audBank*> m_banks;  // +0x14
+    atMap<atString, audBank*> m_banks;  // +0x14
+
+private:
+    audBank* CreateBank(const char* pName);                              // @ 0x82162DF0
 };
 
 extern audBankMgr* g_pAudBankMgr;  // @ 0x825EBCB0

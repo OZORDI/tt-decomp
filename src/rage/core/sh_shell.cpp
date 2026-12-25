@@ -41,6 +41,7 @@ static sysParam s_showStatsOption("showstats"); // @ 0x825CB720
 bool g_quitRequested = false;                   // @ 0x825EB9ED
 
 static uint64_t s_renderStart = 0;              // @ 0x82619BB0
+static int32_t s_unk825EB188 = 0;               // @ 0x825EB188  only set, by Start
 static float s_renderTime = 0.0f;               // @ 0x8260655C  milliseconds that BeginRender took
 
 struct AspectMode {
@@ -48,7 +49,8 @@ struct AspectMode {
     const char* m_pName;
     float       m_ratio;
 };
-static const AspectMode s_modes[] = {  // @ 0x825CB75C
+/** @ 0x825CB75C */
+static const AspectMode s_modes[] = {
     {0, "1:1", 1.0f},
     {1, "4:3", 1.3333334f},
     {2, "8:7", 1.1428572f},
@@ -105,14 +107,19 @@ void shShell::SetFramelock(float framelock) {
     rage_SetRenderMode(static_cast<int32_t>(framelock), true);
 }
 
-/** Inlined in Start. */
-static void SetUpDisplay(grmSetup& setup) {
+/** Inlined in Start. Returns the refresh rate of the display. */
+static float ChooseDisplaySize() {
     int width = 1280;
     int height = 720;
     s_widthOption.Get(width);
     s_heightOption.Get(height);
     g_screenWidth = width;
     g_screenHeight = height;
+    return static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
+}
+
+/** Inlined in Start. */
+static void SetUpDisplay(grmSetup& setup) {
     setup.BeginGfx(true);
     setup.CreateDefaultFactories();
     if (!IsWideScreen()) {
@@ -120,7 +127,7 @@ static void SetUpDisplay(grmSetup& setup) {
     }
 }
 
-/** 0x82228C68 | size: 0x198 — what is on the screen of a demo without its memory card. */
+/** DrawDemoText @ 0x82228C68 | size: 0x198 — what is on the screen of a demo without its memory card. */
 static void DrawDemoText(const char* text) {
     const uint32_t black = 0xFF000000;
     rage_DebugLog(text);
@@ -152,9 +159,9 @@ void shShell::Start(void* argument) {
     g_parManager = new rage::parManager;
     g_parManager->RegisterFileTypes();
 
-    m_fRefreshRate = static_cast<float>(static_cast<int>(GetRefreshRate() + 0.5f));
+    m_fRefreshRate = ChooseDisplaySize();
     SetUpDisplay(m_setup);
-    // The original also sets 0x825EB188 to 0, which nothing reads.
+    s_unk825EB188 = 0;
     grmShaderPreset::Allocate(static_cast<uint32_t>(params.m_maxShaderPresets));
     g_renderContext = new pongPostEffects;
     if (s_showStatsOption.IsSet()) {

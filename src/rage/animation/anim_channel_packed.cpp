@@ -135,7 +135,7 @@ bool AnimCurve_Fit(const float* values, int first, int last, int degree, float* 
     powers.MultiplyByTranspose(&normal);
     rage::VectorND solution(static_cast<int16_t>(degree + 1));
     for (int column = 0; column < powers.m_cols; ++column) {
-        solution.m_pData[column] = y.DotColumn(static_cast<int16_t>(count - 1), powers, column);
+        solution.m_pData[column] = y.DotColumn(0, static_cast<int16_t>(count - 1), powers, column);
     }
     normal.Solve(&solution);
     for (int i = 0; i <= degree; ++i) {
