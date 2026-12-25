@@ -23,6 +23,7 @@
 #include "physics/ph_archetype.hpp"
 #include "replay_data.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/math/refined_estimate.hpp"
 
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern sysParam g_forceSpectator;  // @ 0x825D1768
@@ -560,7 +561,7 @@ bool pongInlineCinematics::HandleBallPath(const pongMessage* pMessage) {
     if (const pongBallInstance* const pBall = *g_gameBallStatePtr) {
         radius = rage::phInst_GetBound(pBall)->m_radiusAboutCentroid;
     }
-    if (std::sqrt(cmDot3(offset, offset)) - radius > m_outDistance) {
+    if (rage::RefinedLength(cmDot3(offset, offset)) - radius > m_outDistance) {
         return true;
     }
 

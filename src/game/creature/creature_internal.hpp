@@ -14,6 +14,7 @@
 #include <cstring>
 
 struct pongCreature;
+struct pongPlayer;
 
 extern "C" void rage_DebugLog(const char* format, ...);  // @ 0x8240E6D0, empty in the retail build
 extern "C" void rage_free(void* ptr);                       // @ 0x820C00C0
