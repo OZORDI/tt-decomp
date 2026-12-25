@@ -28,7 +28,7 @@ from .resource import Resource
 from .rpf import FOLDER, HEADER, Archive
 from .store import Store
 
-VERSION = 1             # to be raised when a change of the converter changes what it writes; the game wants the same number
+VERSION = 2             # to be raised when a change of the converter changes what it writes; the game wants the same number
 MARK = 0x54544356       # "TTCV" at +0x10 of a converted resource file, a word that the game does not read
 LIMIT = 0x7FFFFFFF      # the game seeks with signed 32-bit numbers
 
@@ -36,6 +36,7 @@ LIMIT = 0x7FFFFFFF      # the game seeks with signed 32-bit numbers
 ROOTS = [
     (r"resource/level/", "lvlLevel"),
     (r"resource/table/", "lvlTable"),
+    (r"resource/flash/", "rage::swfFILE"),
 ]
 RULES = hashlib.sha256(json.dumps([rules.POINTERS, rules.CLASSES, rules.SIZES], sort_keys=True, default=str).encode()).hexdigest()[:16]
 

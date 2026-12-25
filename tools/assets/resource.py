@@ -25,6 +25,8 @@ from .texture import NAMES, Texture
 BASES = {"u8": ["base", "uint", 1], "u16": ["base", "uint", 2], "i16": ["base", "int", 2], "u32": ["base", "uint", 4],
          "i32": ["base", "int", 4], "f32": ["base", "float", 4]}
 TEXT = ["text"]
+ACTIONS = ["actions"]
+LOOSE = ("text", "actions")          # kinds without a fixed size: bytes that stay together
 
 
 class Region:
@@ -45,7 +47,7 @@ class Resource:
             raise ValueError("not a resource file")
         if self.size != len(self.data):
             raise ValueError(f"the header says {self.size} bytes, the file has {len(self.data)}")
-        self.links = {}
+        self.links, self.ends = {}, {}                  # ends: {address of a pointer: (array, elements before the place)}
         self.regions, self.problems, self.outside, self.blobs = {}, Counter(), Counter(), []
         self.examples = {}                              # {problem: address of the first one}
         self._queue = []
@@ -54,6 +56,9 @@ class Resource:
         while self._queue:
             self._visit(self._queue.pop())
         self.sorted = sorted(self.regions.values(), key=lambda r: (r.address, -r.size))
+        self.at = {}                                    # {address: the regions that begin there}
+        for region in self.sorted:
+            self.at.setdefault(region.address, []).append(region)
 
     def unknown(self):
         """Pieces of the file that nothing led to, without the 0xCD that the tool's memory was filled with: [(address, size)]"""
@@ -75,7 +80,7 @@ class Resource:
                 continue
             for level, face, at, w, h, x, y in t.console():
                 if level <= t.packed_level:
-                    mark(at, (w * h * t.block + 4095) // 4096 * 4096)
+                    mark(at, (w * h * t.stored_slices(level) * t.block + 4095) // 4096 * 4096)
         edges = np.flatnonzero(np.diff(np.concatenate([[1], used.astype(np.int8), [1]])))
         return [(self.base + int(a), int(b - a)) for a, b in edges.reshape(-1, 2) if any(self.data[a:b])]
 
@@ -107,6 +112,10 @@ class Resource:
         for owner, field, offset, kind, m in self.fields(name):
             if kind[0] in ("base", "pointer") and "bits" not in m:
                 out.setdefault(field, self.value(address + offset, kind))
+            elif "bits" in m:                           # counted from the high end
+                size = kind[2]
+                word = self.value(address + offset + m["bit"] // 8 // size * size, ["base", "uint", size])
+                out.setdefault(field, word >> size * 8 - m["bit"] % (size * 8) - m["bits"] & (1 << m["bits"]) - 1)
         return out
 
     def actual(self, address, name):
@@ -136,6 +145,8 @@ class Resource:
             return
         if kind[0] == "text":
             size = self.data.index(b"\0", address - self.base) + 1 - (address - self.base)
+        elif kind[0] == "actions":
+            size = self.actions_size(address)
         else:
             if kind[0] == "class":
                 if kind[1] not in self.layouts.classes:
@@ -151,7 +162,7 @@ class Resource:
         if address + size > self.base + self.size or count < 0:
             self.problems[f"{user}: {count} x {describe(kind)} do not fit into the file"] += 1
             return
-        key = (address, describe(kind) if kind[0] != "text" else "text")
+        key = (address, describe(kind) if kind[0] not in LOOSE else kind[0])
         old = self.regions.get(key)
         if old is not None and old.count >= count:
             return
@@ -160,7 +171,7 @@ class Resource:
 
     def _visit(self, item):
         region, done = item
-        if region.kind[0] in ("base", "text"):
+        if region.kind[0] == "base" or region.kind[0] in LOOSE:
             return
         size = self.layouts.size(region.kind)
         for i in range(done, region.count):
@@ -205,13 +216,16 @@ class Resource:
         return kind
 
     def _object(self, address, name):
-        special = SPECIAL.get(name)
+        special = _vector if name.startswith("std::vector<") else SPECIAL.get(name)
+        self.at_class = name
         if special is not None and special(self, address):
             return
         fields = self.fields(name)
         numbers = None
         for owner, field, offset, kind, m in fields:
-            rule = rules.POINTERS.get(owner, {}).get(field)
+            rule = rules.POINTERS.get(owner, rules.POINTERS.get(owner.partition("<")[0] + "<>", {})).get(field)
+            if rule is not None and rule.startswith("="):
+                rule = (kind[1][0] == "base" and next(k for k, v in BASES.items() if v == kind[1]) or describe(kind[1])) + rule[1:]
             user = f"{owner}.{field}"
             if field.startswith("_vptr$") or offset >= rules.SIZES.get(name, 1 << 32):
                 continue
@@ -223,7 +237,7 @@ class Resource:
                 if kind[0] == "base" and re.match(r"m_p[A-Z]", field) and kind[2] == 4 and self.value(address + offset, kind):
                     self.problems[f"{user}: an address without a rule"] += 1
                 if field.startswith("(unnamed") or (kind[0] == "class" and self.layouts.classes.get(kind[1], {}).get("union")
-                                                        and not self.plain(kind)):
+                                                        and kind[1] not in SPECIAL and not self.plain(kind)):
                     self.problems[f"{user}: a union without a rule"] += 1
                 else:
                     self.inside(address + offset, kind, user)
@@ -263,10 +277,50 @@ class Resource:
         part = geometries + geometry * self.layouts.classes["grmGeometry"]["size"]
         return self.members(self.value(part, u32), "grmGeometryBuffers")["m_vertexCount"]
 
+    # Lists in Flash movies
+
+    def actions_size(self, address):
+        """swfACTIONS: the counter, then actions; those from 0x80 on have a length, little-endian (0x823FF7E8)."""
+        start = at = address - self.base
+        at += 2
+        while self.data[at]:
+            at += 1 if self.data[at] < 0x80 else 3 + int.from_bytes(self.data[at + 1:at + 3], "little")
+        return at + 1 - start
+
+    def _shape(self, address):
+        """The commands of a swfSHAPE as (command, first number, place)."""
+        u32, at = BASES["u32"], address
+        while True:
+            command = self.value(at, u32)
+            if command == 0:
+                yield 0, 0, at
+                return
+            number = self.value(at + 4, u32)
+            yield command, number, at
+            if not 1 <= command <= 7:
+                raise ValueError(f"a shape has command {command}")
+            at += 4 * {1: 2 + 2 * number, 2: 2 + 2 * number, 3: 3, 4: 2, 5: 2, 6: 2 + 4 * number, 7: 2 + 2 * number}[command]
+
+    def shape_words(self, address):
+        return (list(self._shape(address))[-1][2] - address) // 4 + 1
+
+    def shape_lines(self, address):
+        """Nothing else tells how many line styles there are."""
+        return max(number if command == 5 else 0 for command, number, _ in self._shape(address))
+
+    def text_words(self, address):
+        i16, at = BASES["i16"], address
+        while command := self.value(at, i16):
+            if not 1 <= command <= 5:
+                raise ValueError(f"a text has command {command}")
+            at += 2 * (2 + 2 * self.value(at + 2, i16) if command == 5 else 3 if command < 3 else 2)
+        return (at - address) // 2 + 1
+
     def follow(self, target, rule, numbers, user):
         if target == 0:
             return
-        kind, count = parse(rule, {**numbers, "of": self.members, "vertices": self.vertices})
+        kind, count = parse(rule, {**numbers, "of": self.members, "vertices": self.vertices, "shape_words": self.shape_words,
+                                       "shape_lines": self.shape_lines, "text_words": self.text_words})
         self.add(target, kind, count, user)
 
 
@@ -275,9 +329,9 @@ def texture_words(o):
 
 
 def parse(rule, numbers):
-    if rule == "text":
-        return TEXT, 1
-    m = re.fullmatch(r"(@?)([\w:<> *]+?)(\*?)(?:\[(.*)\])?", rule)
+    if rule in LOOSE:
+        return [rule], 1
+    m = re.fullmatch(r"(@?)([\w:<>, *]+?)(\*?)(?:\[(.*)\])?", rule)
     address, name, star, count = m.groups()
     kind = BASES.get(name) or (TEXT if name == "text" else ["class", name])
     if name == "none":
@@ -308,6 +362,44 @@ def _index_buffer(resource, address):
 def _texture(resource, address):
     resource.blobs.append(("texture", 0, 0, {**resource.members(address, "D3DResource"), "at": address}))
     return False
+
+
+def _vector(resource, address):
+    """std::vector: begin, end, end of the storage (0x8222CCF8)."""
+    begin, end, storage = (resource.value(address + 4 * i, BASES["u32"]) for i in range(3))
+    kind = next(m for m in resource.layouts.classes[resource.at_class]["members"] if m["name"] == "b")["type"][1]
+    size = resource.layouts.size(kind)
+    if begin == 0 and end == 0 or not resource.base <= begin <= end <= storage <= resource.base + resource.size:
+        if begin or end:
+            resource.outside[resource.at_class] += 1
+        for i in range(3):
+            resource.links[address + 4 * i] = 0
+        return True
+    resource.links[address] = begin
+    # Without the room behind the last element: nothing is known about what is in it.
+    resource.ends[address + 4] = resource.ends[address + 8] = begin, (end - begin) // size
+    resource.add(begin, kind, (end - begin) // size, resource.at_class)
+    if end == begin:
+        resource.links[address] = 0
+    return True
+
+
+def _font(resource, address):
+    """swfFONT: the arrays of its sheets have an entry for each glyph, which the sheets do not know."""
+    o = resource.members(address, "rage::swfFONT")
+    first = next(at for _, n, at, _, _ in resource.fields("rage::swfFONT") if n == "m_pSheets")
+    for i in range(o["m_sheetCount"]):
+        sheet = resource.value(address + first + 4 * i, BASES["u32"])
+        if sheet:
+            s = resource.members(sheet, "rage::swfFONTSHEET")
+            resource.add(s["m_pCells"], ["class", "rage::swfFONTSHEET::Cell"], o["m_glyphCount"], "rage::swfFONTSHEET.m_pCells")
+            resource.add(s["m_pTextureIndices"], BASES["u8"], o["m_glyphCount"], "rage::swfFONTSHEET.m_pTextureIndices")
+    return False
+
+
+def _numbers(resource, address):
+    """FXLConstant: four numbers. The texture that can be in its place is only there while the game runs."""
+    return True
 
 
 def _cell(resource, address):
@@ -343,7 +435,7 @@ def _shader_var(resource, address):
 
 
 SPECIAL = {"grcVertexBuffer": _vertex_buffer, "grcIndexBuffer": _index_buffer, "D3DResource": _texture, "phPolytreeCell": _cell,
-           "grmShaderVar": _shader_var}
+           "grmShaderVar": _shader_var, "FXLConstant": _numbers, "rage::swfFONT": _font, "std::string": _numbers}
 
 
 def main():
@@ -356,7 +448,7 @@ def main():
         r = Resource(a.read(entry), layouts, root)
         kinds, blobs, shapes = Counter(), Counter(), Counter()
         for region in r.sorted:
-            kinds[describe(region.kind) if region.kind[0] != "text" else "text"] += region.count
+            kinds[describe(region.kind) if region.kind[0] not in LOOSE else region.kind[0]] += region.count
         for kind, address, size, o in r.blobs:
             blobs[kind] += 1
             if kind == "texture":

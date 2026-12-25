@@ -43,7 +43,12 @@
 #include "rage/animation/anim_dof.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/ik_solver.hpp"
+#include "rage/animation/motion_clip.hpp"
 #include "rage/animation/motion_clip_factory.hpp"
+#include "rage/animation/registered_playback.hpp"
+#include "rage/animation/registered_root.hpp"
+#include "rage/animation/registration_curve.hpp"
+#include "rage/curve/cv_curve.hpp"
 #include "rage/data/at_string_map.hpp"
 #include "rage/grblendshapes/grb_blend_shape.hpp"
 #include "rage/grmodel/grm_edge_model.hpp"
@@ -51,6 +56,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
 #include "rage/grmodel/grm_shader_group.hpp"
+#include "rage/swf_definitions.hpp"
 #include "ui/portraits.hpp"
 
 /** The first object of each kind of file, and classes that are only found by a number or by an address in an integer. */
@@ -82,6 +88,7 @@ struct ResourceClasses {
     rage::phBoundRibbon* m_32;
     rage::phBoundSurface* m_33;
     rage::phBoundComposite* m_34;
+    rage::phBoundTaperedCapsule* m_57;
     phPolytree* m_35;
     phPolygonLayout* m_36;
     phBoundRef* m_37;
@@ -95,6 +102,9 @@ struct ResourceClasses {
     rage::phVerletEdge* m_55;
     rage::phClothPolygonMap* m_56;
 
+    AnimDofVector3* m_16;
+    AnimDofQuaternion* m_17;
+    AnimDofFloat* m_18;
     AnimChannelRawFloat* m_40;
     AnimChannelRawVector* m_41;
     AnimChannelRawQuaternion* m_42;
@@ -131,8 +141,33 @@ struct ResourceClasses {
     rage::evtSetLayout* m_84;
     rage::evtInstanceLayout* m_85;
 
+    rage::swfFILE* m_110;
+    rage::swfSHAPE* m_111;
+    rage::swfSPRITE* m_112;
+    rage::swfBUTTON* m_113;
+    rage::swfBITMAP* m_114;
+    rage::swfFONT* m_115;
+    rage::swfTEXT* m_116;
+    rage::swfEDITTEXT* m_117;
+    rage::swfCMD_PlaceObject2* m_118;
+    rage::swfCMD_PlaceObject2ClipEvent* m_119;
+    rage::swfCMD_RemoveObject2* m_120;
+    rage::swfCMD_DoAction* m_121;
+    rage::swfCMD_DoInitAction* m_122;
+    rage::swfFONTSHEET* m_123;
+    rage::swfGRADIENT* m_124;
+    rage::swfACTIONS* m_125;
+
     decltype(sizeof(atArray<uint32_t>)) m_90;
     decltype(sizeof(atArray<void*>)) m_92;
+    decltype(sizeof(rage::atMap<const char*, pcrAnimObserved*>::Entry)) m_100;
+    decltype(sizeof(rage::atMap<const char*, ClipPlayer*>::Entry)) m_101;
+    decltype(sizeof(VectorN<30>)) m_98;
+    decltype(sizeof(VectorN<90>)) m_99;
+    decltype(sizeof(cvCurveNurbs<VectorN<30>>)) m_94;
+    decltype(sizeof(cvCurveNurbs<VectorN<90>>)) m_95;
+    decltype(sizeof(cvCurveNurbsWM<Vector2WM>)) m_96;
+    decltype(sizeof(cvCurveNurbsWM<Vector3WM>)) m_97;
     decltype(sizeof(rage::atMap<const char*, pongAnimationInfo*>::Entry)) m_93;
     decltype(sizeof(rage::ResourceOwner<grbBlendShape>)) m_91;
 };

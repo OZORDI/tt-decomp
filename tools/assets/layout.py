@@ -100,6 +100,19 @@ def _macho_dwarf(data):
     return _make(sections, True, 8)
 
 
+def _library_name(name):
+    """The names of the host's standard library as the console's headers have them: std::vector<T>, std::string."""
+    name = name.replace("std::__1::", "std::")
+    while ", std::allocator<" in name:
+        start = name.index(", std::allocator<")
+        at, depth = start + len(", std::allocator<"), 1
+        while depth:
+            depth += {"<": 1, ">": -1}.get(name[at], 0)
+            at += 1
+        name = name[:start] + name[at:].removeprefix(" ")
+    return name.replace("std::basic_string<char, std::char_traits<char>>", "std::string")
+
+
 class Layouts:
     """types: name -> description. A type is written as a list:
 
@@ -124,6 +137,11 @@ class Layouts:
                     name = self._name(die)
                     self.enums.setdefault(name, {self._text(c, "DW_AT_name"): c.attributes["DW_AT_const_value"].value
                                                  for c in die.iter_children() if c.tag == "DW_TAG_enumerator"})
+        if self.pointer_size == 8:                      # begin, end and end of the storage, with the names of ppc_headers/vector
+            for name, c in self.classes.items():
+                if name.startswith("std::vector<") and c["size"] == 24 and "__begin_" in [m["name"] for m in c["members"]]:
+                    begin = next(m for m in c["members"] if m["name"] == "__begin_")
+                    c["members"] = [{**begin, "name": n, "offset": 8 * i} for i, n in enumerate("bez")]
 
     @staticmethod
     def _text(die, name):
@@ -139,7 +157,7 @@ class Layouts:
             if parent.tag in ("DW_TAG_namespace", "DW_TAG_structure_type", "DW_TAG_class_type", "DW_TAG_union_type"):
                 name = (self._text(parent, "DW_AT_name") or "(anonymous)") + "::" + name
             parent = parent.get_parent()
-        return name
+        return _library_name(name)
 
     def _type(self, die):
         if "DW_AT_type" not in die.attributes:

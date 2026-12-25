@@ -27,7 +27,7 @@ import numpy as np
 from . import rules
 from .image import Image
 from .layout import ROOT, Layouts, describe
-from .resource import Resource, texture_words
+from .resource import LOOSE, Resource, texture_words
 from .texture import Texture
 
 # Addresses of the graphics chip: they get new values, which are checked with the buffers and textures.
@@ -144,7 +144,7 @@ class Check:
         self.first = {}
         self.types = {}
         for region, _ in image.placed:
-            if region.kind[0] != "text":
+            if region.kind[0] not in LOOSE:
                 self.types.setdefault(describe(region.kind), (len(self.types), region.kind))
         self.leaves = {name: list(leaves(self.console, kind)) for name, (_, kind) in self.types.items()}
         self.run()
@@ -195,7 +195,7 @@ class Check:
                     line for line in made.stderr.splitlines() if "error" in line or "Undefined" in line)[:4000])
             textures = [o["at"] for kind, _, _, o in self.r.blobs if kind == "texture"]
             orders = [f"{number} {self.r.base + 0x20} -1" for number, _ in self.types.values()]
-            orders += [f"{self.types[describe(g.kind)][0]} {to} {g.count}" for g, to in self.image.placed if g.kind[0] != "text"]
+            orders += [f"{self.types[describe(g.kind)][0]} {to} {g.count}" for g, to in self.image.placed if g.kind[0] not in LOOSE]
             orders += [f"-1 {self.host_address(at)} 0" for at in textures]
             (folder / "image").write_bytes(self.memory)
             (folder / "orders").write_text("\n".join(orders) + "\n")
@@ -223,7 +223,7 @@ class Check:
                 self.offsets[name].setdefault(leaf.offset, place)
         end = self.r.base + 0x20
         for region, to in sorted(self.image.placed, key=lambda p: p[1]):
-            size = region.size if region.kind[0] == "text" else self.sizes[describe(region.kind)] * region.count
+            size = region.size if region.kind[0] in LOOSE else self.sizes[describe(region.kind)] * region.count
             if to < end:
                 self.fail("two objects at the same place", f"{region.user} at 0x{to:X}")
             end = to + size
@@ -245,7 +245,7 @@ class Check:
         offset = address - region.address
         if offset >= region.size:
             return None
-        if region.kind[0] == "text":
+        if region.kind[0] in LOOSE:
             return to + offset
         name = describe(region.kind)
         size = self.console.size(region.kind)
@@ -257,8 +257,11 @@ class Check:
     def region(self, region, to):
         r = self.r
         at = region.address - r.base
-        if region.kind[0] == "text":
-            if r.data[at:at + region.size] != self.memory[to - r.base:to - r.base + region.size]:
+        if region.kind[0] in LOOSE:
+            source = r.data[at:at + region.size]
+            if region.kind[0] == "actions":
+                source = source[1::-1] + source[2:]
+            if source != self.memory[to - r.base:to - r.base + region.size]:
                 self.fail("a text is different", region.user)
             self.counts["texts"] += 1
             return
