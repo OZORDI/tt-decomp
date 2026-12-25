@@ -676,7 +676,7 @@ bool netPlayerHitRecord::MergeHit(float mergeTime, const netBallHitData& hit, bo
         state->m_startTime = 0.0f;
     }
 
-    const bool isLaunched = reinterpret_cast<pongShot*>(this)->Launch(hitTime, true, false, false);
+    const bool isLaunched = reinterpret_cast<pongBallHit*>(this)->Launch(hitTime, true, false, false);
     BallFudge_Copy(0, 1);
     ballPredict::Advance(1, true);
     if (isBlended) {

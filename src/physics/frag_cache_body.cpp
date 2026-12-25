@@ -16,6 +16,7 @@
 #include "ph_segment_tests.hpp"
 #include "ph_world.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/sys_param.hpp"
 
 #include <float.h>
@@ -65,7 +66,9 @@ bool GetTurnAxes(const fragBoneLayout* bone, TurnAxes* axes) {
 
 /** Angular inertia of a point mass at `offset`. */
 phVec4 PointInertia(const phVec4& offset, float mass) {
-    const float x = offset.x * offset.x, y = offset.y * offset.y, z = offset.z * offset.z;
+    const float x = rage::RoundedProduct(offset.x, offset.x);
+    const float y = rage::RoundedProduct(offset.y, offset.y);
+    const float z = rage::RoundedProduct(offset.z, offset.z);
     return {(z + y) * mass, (z + x) * mass, (y + x) * mass, 0.0f};
 }
 
@@ -88,7 +91,7 @@ private:
     void        GetJointAxes(const fragTypeChild* child, int bone, phMat44* out) const;
 
     void        CreateRoot(const fragTypeChild* child, int index);
-    phArticulatedLink* CreateLink(const fragTypeChild* child, int index, int sourceLink) const;
+    phArticulatedLink* CreateLink(const fragTypeChild* child, int index, int* sourceLink) const;
     phVec4      JointPosition(const fragBoneLayout* bone, int sourceLink) const;
     phJoint*    CreateJoint1Dof(const fragTypeChild* child, int bone, const TurnAxes& axes, const phVec4& position,
                                 phArticulatedLink* parent, phArticulatedLink* link) const;
@@ -206,10 +209,8 @@ void BodyBuilder::AddChild(int index) {
 
     phArticulatedBody* body = Body();
     if (turns && m_linkOfBone[bone] == kNoLink) {
-        const int sourceLink = m_from != nullptr
-                                   ? phGuestPtr<const phArticulatedCollider>(m_from->m_pCollider)->LinkOfComponent(index)
-                                   : 0;
-        phArticulatedLink* link = CreateLink(child, index, sourceLink);
+        int sourceLink;
+        phArticulatedLink* link = CreateLink(child, index, &sourceLink);
         const phVec4 position = JointPosition(Bone(bone), sourceLink);
         const int parentLink = m_linkOfBone[parentBone];
         phJoint* joint = axes.Count() == 1
@@ -285,7 +286,8 @@ void BodyBuilder::CreateRoot(const fragTypeChild* child, int index) {
         collider->ResetFromInstance();
     }
     const float mass = fragType_GetPristineMass(m_type);
-    collider->SetMass(mass, reinterpret_cast<const phVec4*>(m_entry->m_archetype.GetAngInertia()));
+    const phArchetype& archetype = m_entry->m_archetype;
+    collider->SetMass(mass, reinterpret_cast<const phVec4*>(archetype.GetAngInertia()));
 
     if (m_from != nullptr) {
         // The origin goes to the root child, which can have moved.
@@ -306,8 +308,11 @@ void BodyBuilder::CreateRoot(const fragTypeChild* child, int index) {
     }
 }
 
-/** Scales light parts up. The child's place is that of the source's link, or that in the type. */
-phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChild* child, int index, int sourceLink) const {
+/**
+ * Scales light parts up. The child's place is that of the source's link, or that in the type.
+ * *sourceLink receives the link of the child in the source, 0 without a source.
+ */
+phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChild* child, int index, int* sourceLink) const {
     phArticulatedLink* link = static_cast<phArticulatedLink*>(rage_Alloc(sizeof(phArticulatedLink)));
     if (link != nullptr) {
         link->Init();
@@ -333,9 +338,11 @@ phArticulatedLink* BodyBuilder::CreateLink(const fragTypeChild* child, int index
     link->m_mass = mass;
     link->m_angInertia = inertia;
 
+    *sourceLink = 0;
     alignas(16) phMat44 matrix;
     if (m_from != nullptr) {
-        matrix = phGuestPtr<const phArticulatedBody>(m_from->m_pBody)->Link(sourceLink)->m_matrix;
+        *sourceLink = phGuestPtr<const phArticulatedCollider>(m_from->m_pCollider)->LinkOfComponent(index);
+        matrix = phGuestPtr<const phArticulatedBody>(m_from->m_pBody)->Link(*sourceLink)->m_matrix;
         matrix.row[3] = matrix.row[3] + m_position - m_entry->Inst()->m_matrix.row[3];
     } else {
         matrix = child->m_matrix;

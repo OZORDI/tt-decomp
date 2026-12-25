@@ -386,7 +386,7 @@ void fxBallSpinTex::Render(int bucket) {
     const int direction = m_pData->GetDirection(&spin, &velocity);
     for (int i = 0; i < 4; ++i)
         color[i] = m_pData->m_colors[direction][i];
-    const float power = pongShot_GetSpinPower(&spin, &velocity);
+    const float power = pongBallHit_GetSpinPower(&spin, &velocity);
     color[3] = power * power * g_activeBallNodePtr->m_fadeValue * m_spinAmount *
                color[3] * m_frameFade[frame];
     viewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);

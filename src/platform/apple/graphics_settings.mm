@@ -30,7 +30,9 @@ struct Description {
     int         m_count;
     int         m_default;
 };
+static_assert(kSettingCount <= 10, "the menu shows no more lines");
 constexpr Description kDescriptions[kSettingCount] = {
+    {"resolution", kResolutionCount, kResolutionAuto},
     {"aspect", kAspectCount, kAspectAuto},
     {"vsync", 2, 1},
     {"aa", kAntiAliasingCount, kAntiAliasingMetalFx},
@@ -39,8 +41,7 @@ constexpr Description kDescriptions[kSettingCount] = {
     {"motionblur", kEffectCount, kEffectModern},
     {"dof", kEffectCount, kEffectModern},
     {"bloom", kEffectCount, kEffectModern},
-    {"shadows", kShadowsCount, kShadowsSoft},
-    {"softness", 3, 1},
+    {"pcss", kShadowsCount, kShadowsSoftMedium},
 };
 
 std::atomic<int>  s_values[kSettingCount];
@@ -121,8 +122,9 @@ int GetDefault(Setting setting) {
 }
 
 int GetValueCount(Setting setting) {
-    // MetalFX is the last kind of anti-aliasing.
-    return kDescriptions[setting].m_count - (setting == kAntiAliasing && !SupportsMetalFx() ? 1 : 0);
+    // What a system does not have is the last value: MetalFX, and on iOS 2160 lines, for which a telephone lacks the memory.
+    const bool lacksLast = (setting == kAntiAliasing && !SupportsMetalFx()) || (setting == kResolution && TT_PLATFORM_IOS);
+    return kDescriptions[setting].m_count - (lacksLast ? 1 : 0);
 }
 
 void Save() {

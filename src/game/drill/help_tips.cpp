@@ -26,8 +26,6 @@ sysParam PARAM_multiplayerhelptips("multiplayerhelptips");      // @ 0x825CA1B4
 
 helpTipsManager* g_pHelpTipsManager = nullptr;       // @ 0x8271A338
 
-extern void* g_pMatchData;                          // @ 0x825EAB2C  the MatchData
-
 extern "C" void rage_DebugLog(const char* format, ...); // @ 0x8240E6D0, empty in the shipped game
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);    // @ 0x8225E6E0
 /** Number of the player that a message is about, -1 for neither. @ 0x8225E408 */
@@ -453,7 +451,7 @@ void helpTipsManager::CheckNoSoftShotsTip(int player, noSoftShotsTipData& tip) {
     if (!tip.CanShowAgain()) {
         return;
     }
-    const MatchData* const score = static_cast<const MatchData*>(g_pMatchData);
+    const MatchData* const score = g_pMatchData;
     const int game = score->m_games[0] + score->m_games[1] + 1;
     if (game >= tip.m_atLeastGame &&
         GetMatchStats(player).GetValue(gdStatsMatch::VALUE_SOFT_SHOTS)->m_int <= tip.m_softShotsUsed &&

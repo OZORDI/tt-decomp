@@ -109,6 +109,9 @@ static void PlaceDof(crAnimDof*& dof) {
 
 static crAnimDof** NewDofPointers(int count) {
     crAnimDof** const elements = new crAnimDof*[count];
+    if (elements == nullptr) {
+        return nullptr;
+    }
     for (int i = 0; i < count; ++i) {
         PlaceDof(elements[i]);
     }
