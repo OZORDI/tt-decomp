@@ -29,7 +29,7 @@ void Wait(void* pEvent) { sysThread_WaitTimeout(pEvent, kForever); }
 /** gdReplayMgr::gdReplayMgr @ 0x821CB418 | size: 0x510 (was atSingleton_B418) */
 gdReplayMgr::gdReplayMgr() = default;
 
-/** gdReplayMgr::~gdReplayMgr @ 0x821CA720 | size: 0x118 */
+/** gdReplayMgr::~gdReplayMgr @ 0x821CA720, deleting destructor @ 0x821CB928 | size: 0x118 */
 gdReplayMgr::~gdReplayMgr() = default;
 
 /**
