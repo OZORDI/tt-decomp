@@ -284,7 +284,7 @@ bool pongPlayer_IsSpinTooEarly(const pongPlayer* player) {
  */
 void pongPlayer_AimAgainstSpin(pongPlayer* player) {
     gdBallPredictData* const path = g_pBallPredictManager->GetCorrectedPath();
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     if (path->m_queue.m_ring.m_count <= 1) {
         tracker->GetPressure(0.0f, 0.0f);
         tracker->ProcessInputVector(player->m_isSpinBlocked, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
@@ -371,13 +371,13 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 }
 
 /**
- * pongSwingTracker::GetPressure @ 0x8219FDD0 | size: 0x280
+ * shotTarget::GetPressure @ 0x8219FDD0 | size: 0x280
  *
  * How much a fast ball troubles the player: 0 below a speed of 18, more the
  * faster it is and the further the player is from the end of the area to stand
  * in. At most 5, or 0.005 in the zones of IsZoneOfGroup.
  */
-float pongSwingTracker::GetPressure(float ballSpeed, float /*unused*/) {
+float shotTarget::GetPressure(float ballSpeed, float /*unused*/) {
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const int32_t slot = m_pOwner->m_inputSlotIdx;
     const pongBallHitData* const shot = ShotEntry(slot);

@@ -222,7 +222,7 @@ void pongPlayer_FinalizeSwing(pongPlayer* player) {
     const bool isShotType3 = shot->m_swingType == 3;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall), stats.m_approachRate,
                        player->m_playMode == PLAY_MODE_WAITING, MatchSlots()->m_bFarSide[player->m_inputSlotIdx], isShotType3);
     tracker->ApplyAim(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx) + 12);
@@ -445,7 +445,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
         player->m_isServeSpinReleased = 1;
         return;
     }
-    player->m_pSwingTracker->MoveBySpin(0, left, right, up, down);
+    player->m_pShotTarget->MoveBySpin(0, left, right, up, down);
 }
 
 /**

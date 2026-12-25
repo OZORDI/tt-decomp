@@ -59,8 +59,8 @@ pongPlayer::pongPlayer(const rage::ResourceMap& map) {
     });
     PlaceMember(m_pActionState, map, [&](aiPlayer* ai) { new (ai) aiPlayer(map); });
     PlaceMember(m_pMessageHandler, map, [](pongRemotePlayer* remote) { new (remote) pongRemotePlayer; });
-    PlaceMember(m_pSwingTracker, map, [](pongSwingTracker* tracker) {
-        new (tracker) pongSwingTracker;
+    PlaceMember(m_pShotTarget, map, [](shotTarget* tracker) {
+        new (tracker) shotTarget;
         tracker->m_gridA.Construct();
         tracker->m_gridB.Construct();
     });
@@ -90,7 +90,7 @@ pongPlayer::~pongPlayer() {
         DeleteMember(m_pAccessories[i]);
     }
     DeleteMember(m_pBoobs);
-    DeleteMember(m_pSwingTracker);
+    DeleteMember(m_pShotTarget);
     DeleteMember(m_pActionState);
     DeleteMember(m_pMessageHandler);
     FreeMember(m_pServeMeter);

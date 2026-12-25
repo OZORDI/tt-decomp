@@ -190,7 +190,7 @@ void HandleReplayStart(pongPlayer* player) {
 void HandleOwnHit(pongPlayer* player) {
     pongPlayer_HitBall(player);
     pongPlayer_SetPlayMode(player, PLAY_MODE_AFTER_HIT);
-    player->m_pSwingTracker->StopVibration();
+    player->m_pShotTarget->StopVibration();
     player->m_isPointOver = 0;
     player->m_isSwingInputLocked = 0;
     player->m_isChoosingSwingType = 0;
@@ -264,7 +264,7 @@ void HandleServeClip(pongPlayer* player) {
 
 void HandleSwingAnimDone(pongPlayer* player) {
     ShotEntry(player->m_inputSlotIdx)->m_swingState = 0;
-    player->m_pSwingTracker->StopVibration();
+    player->m_pShotTarget->StopVibration();
     player->EndTrails(1);
     if (!player->m_hasHitInSwing) {
         player->m_isSwingInputLocked = 0;
@@ -288,7 +288,7 @@ void HandlePointEnd(pongPlayer* player, bool isMessage823, bool isLost) {
     player->m_creature->m_blender->StartPostPoint();
     player->m_creature->m_isPointOver = 1;
     player->EndTrails(1);
-    player->m_pSwingTracker->StopVibration();
+    player->m_pShotTarget->StopVibration();
     pongPlayer_SetPlayMode(player, PLAY_MODE_NONE);
     pongPlayer_ShowAccessories(player, 0);
 

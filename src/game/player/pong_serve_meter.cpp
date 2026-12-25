@@ -271,9 +271,9 @@ void pongPlayer_UpdateServe(pongPlayer* player) {
         return;
     }
 
-    player->m_pSwingTracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
+    player->m_pShotTarget->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
                       stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING,
                       MatchSlots()->m_bFarSide[player->m_inputSlotIdx], shot->m_swingType == 3);
-    player->m_pSwingTracker->ApplyAim(
+    player->m_pShotTarget->ApplyAim(
         &FieldAt<float>(MatchSlots()->GetPlayerMatrix(player->m_inputSlotIdx), 0x30));
 }

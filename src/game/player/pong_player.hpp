@@ -56,7 +56,7 @@ class fxHairGroup;
 class fxTrail;
 class pongRemotePlayer;  // game/network/pong_remote_player.hpp
 struct aiPlayer;         // ai_player.hpp
-struct pongSwingTracker;  // pong_player_internal.hpp
+struct shotTarget;  // pong_player_internal.hpp
 struct pongCreature;
 struct pcrCreature;
 struct pcrSwingBlender;
@@ -246,7 +246,7 @@ struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRen
     uint8_t             m_isPoseNew[2];      // +0x1E1  for each frame: the last pose does not count for the motion blur
     float               m_firstTargetX;      // +0x1E4  compared with the target of a shot, like m_firstTargetY
     float               m_firstTargetY;      // +0x1E8
-    pongSwingTracker*   m_pSwingTracker;     // +0x1EC
+    shotTarget*   m_pShotTarget;     // +0x1EC
     aiPlayer*           m_pActionState;      // +0x1F0
     pongRemotePlayer*   m_pMessageHandler;   // +0x1F4
     pongHitTiming       m_hitTiming;         // +0x1F8
@@ -369,7 +369,7 @@ struct pongPlayer : public rage::datBase, public pongMessageSink, public pongRen
     void UpdatePaddleMatrix();                            // @ 0x82194C08 (was UpdateOpponentBoundTransform)
 
     // ── Shots and serves (pong_player_shot.cpp) ────────────────────────
-    void UpdateSwingTracker();                            // @ 0x82192CD0 (was UpdateSwingTrajectory)
+    void UpdateShotTarget();                            // @ 0x82192CD0 (was UpdateSwingTrajectory)
     void WalkToRestPosition();                            // @ 0x82195D50 (was InitMovementAndContact)
     void UpdateAlpha();                                   // @ 0x8218CD48
     void ResetServePosition();                            // @ 0x821936D8

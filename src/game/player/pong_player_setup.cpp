@@ -140,7 +140,7 @@ void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot) {
     ai->Reset();
 
     player->m_pMessageHandler->SetPlayer(player);
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_pOwner = player;
 
     const AnimSkeleton* const skeleton = creature ? creature->m_skeleton : nullptr;
@@ -378,7 +378,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
     static_cast<pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_moveModes[player->m_inputSlotIdx] = player->m_playMode;
     pongPlayer_ShowAccessories(player, 0);
     player->EndTrails(1);
-    pongSwingTracker* const tracker = player->m_pSwingTracker;
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_gridA.Clear();
     tracker->m_gridB.Clear();
 
@@ -455,7 +455,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
 
     const uint8_t side = MatchSlots()->m_bFarSide[player->m_inputSlotIdx];
     player->m_isInSwPInit = 0;
-    pongSwingTracker* const grids = player->m_pSwingTracker;
+    shotTarget* const grids = player->m_pShotTarget;
     grids->m_gridA.Initialize(side, 1);
     grids->m_gridB.Initialize(side, 0);
     player->m_rememberedStickX = 0.0f;

@@ -254,7 +254,7 @@ void pongPlayer_SetupServe(pongPlayer* player) {
     if (shot->m_swingType != 3)
         shot->m_spinAxis = vec3{};
 
-    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->FinalizeServeSetup();
+    player->m_pShotTarget->FinalizeServeSetup();
     player->m_pServeMeter->m_isWaitingForRelease = 0;
     player->PrepareAIShot();
 
@@ -278,7 +278,7 @@ void pongPlayer_SetupServe(pongPlayer* player) {
  */
 void pongPlayer_InitServe(pongPlayer* player) {
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     shot->Unlock();
     shot->m_flags &= static_cast<uint16_t>(~pongBallHitData::kCountMask);
     shot->Reset();
@@ -319,7 +319,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);
     shot->Unlock();
-    static_cast<pongSwingTracker*>(player->m_pSwingTracker)->FinalizeServeSetup();
+    player->m_pShotTarget->FinalizeServeSetup();
     player->m_pServeMeter->m_isWaitingForRelease = 0;
 
     shot->m_flags &= 0xFF;
@@ -329,7 +329,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
     player->m_firstTargetX = shot->m_tableTargetPos[0];
     player->m_firstTargetY = shot->m_tableTargetPos[1];
 
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     tracker->m_gridB.m_column = 1;
     tracker->m_gridB.m_row = 1;
     tracker->m_gridA.m_column = 1;
@@ -538,7 +538,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
         player->m_pReticle->m_usesGridA = isSoft ? 1 : 0;
     pongPlayer_ReadSpinButtons(player, (shot->m_flags & pongBallHitData::kFlagServe) != 0);
 
-    pongSwingTracker* const tracker = static_cast<pongSwingTracker*>(player->m_pSwingTracker);
+    shotTarget* const tracker = player->m_pShotTarget;
     const gdGameData* const slots = MatchSlots();
     tracker->UpdateAim(player->m_swingStrengthX, player->m_swingStrengthY, GuestPtr<void>(player->m_pBall),
                        stats.m_approachRate, player->m_playMode == PLAY_MODE_WAITING, slots->m_bFarSide[player->m_inputSlotIdx], isSoft);
@@ -718,7 +718,7 @@ void UpdateServeState(pongPlayer* player, bool startsMeter) {
         else
             static_cast<hudHUD*>(g_pMatchHud)->SetServe(0.0f);
         pongPlayer_InitServe(player);
-        player->UpdateSwingTracker();
+        player->UpdateShotTarget();
     }
 }
 
@@ -842,5 +842,5 @@ void pongPlayer::ProcessInput() {
         return;
     }
     if (m_playMode != PLAY_MODE_WAITING && !(ShotEntry(m_inputSlotIdx)->m_flags & 0x8000))
-        UpdateSwingTracker();
+        UpdateShotTarget();
 }

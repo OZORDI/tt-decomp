@@ -411,19 +411,19 @@ void pongPlayer_ThrowBall(pongPlayer* player, rage::phCollider* collider, float 
 }
 
 /**
- * pongSwingTracker_CorrectServeTarget @ 0x8219FBD8 | size: 0x100
+ * shotTarget::CorrectServeTarget @ 0x8219FBD8 | size: 0x100
  *
  * A ball that is thrown behind the end of the table needs a target further
  * away from the net.
  */
-void pongSwingTracker_CorrectServeTarget(pongSwingTracker* tracker, rage::phCollider* collider) {
+void shotTarget::CorrectServeTarget(const rage::phCollider* collider) {
     constexpr float kMargin = 0.1f;
     const float ballZ = std::fabs(AsVec3(collider->m_matrix.row[3]).z);
     const float extentZ = TableDims()->m_extentZ;
     if (!(ballZ > extentZ - kMargin)) {
         return;
     }
-    const int32_t slot = tracker->m_pOwner->m_inputSlotIdx;
+    const int32_t slot = m_pOwner->m_inputSlotIdx;
     pongBallHitData* shot = ShotEntry(slot);
     float targetZ = ballZ - extentZ + kMargin;
     if (!(std::fabs(shot->m_worldTargetPos.z) < targetZ)) {
@@ -472,6 +472,6 @@ void pongPlayer_Serve(pongPlayer* player) {
     pongGuest::GuestPtr<rage::phInst>(ball->m_pInstance)->Archetype()->SetGravityFactor(1.0f);
     pongPlayer_ThrowBall(player, ball, timeLeft);
     pongnet::PostEvent(msgGame::kServeToss, pongnet::EventPlayer(player->m_inputSlotIdx));
-    pongSwingTracker_CorrectServeTarget(player->m_pSwingTracker, ball);
+    player->m_pShotTarget->CorrectServeTarget(ball);
     player->m_isServeReminderDone = 0;
 }

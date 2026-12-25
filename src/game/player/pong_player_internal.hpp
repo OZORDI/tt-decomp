@@ -145,8 +145,8 @@ struct pongSwingGrid {
 
 // Object at pongPlayer +0x1EC.
 
-/** shotTarget of the original  [vtable @ 0x8203A824] */
-struct pongSwingTracker : rage::datBase {
+/** Where the shot of a player goes: the aim and its two grids.  [vtable @ 0x8203A824] */
+struct shotTarget : rage::datBase {
     float       m_aimMoveX;        // +0x0004  moves to -1, 0 or 1 by the X of the aim, see UpdateAim
     float       m_aimMoveY;        // +0x0008  the same for the Y
     float       m_edgeAimX;        // +0x000C  X that a player at the edge of its area adds to the aim
@@ -183,6 +183,9 @@ struct pongSwingTracker : rage::datBase {
     void FinalizeServeSetup();                                    // @ 0x8219F9C0
     void StopVibration();                                         // @ 0x8219FCD8
 
+    // pong_player_remote.cpp
+    void CorrectServeTarget(const rage::phCollider* collider);    // @ 0x8219FBD8
+
     // pong_swing_aim.cpp
     /** `ball` is the instance of the ball, whose collider keeps the target of a serve off the edge. */
     void UpdateAim(float strengthX, float strengthY, const void* ball, float speed, uint8_t inPlayMode4,
@@ -192,10 +195,10 @@ struct pongSwingTracker : rage::datBase {
     void MoveBySpin(int unused, float left, float right, float up, float down);  // @ 0x8219EE88
 };
 
-static_assert(sizeof(void*) != 4 || (offsetof(pongSwingTracker, m_position) == 0x30
-                                     && offsetof(pongSwingTracker, m_gridA) == 0x60
-                                     && offsetof(pongSwingTracker, m_stompEffect) == 0x1584),
-              "pongSwingTracker layout");
+static_assert(sizeof(void*) != 4 || (offsetof(shotTarget, m_position) == 0x30
+                                     && offsetof(shotTarget, m_gridA) == 0x60
+                                     && offsetof(shotTarget, m_stompEffect) == 0x1584),
+              "shotTarget layout");
 
 // ── Globals ──────────────────────────────────────────────────────────────
 class gdReplayMgr;

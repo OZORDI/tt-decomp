@@ -108,18 +108,18 @@ void pongBallHitData::UpdateGravity(float inputPower) {
 }
 
 /**
- * pongPlayer::UpdateSwingTracker @ 0x82192CD0 | size: 0xB4 (was UpdateSwingTrajectory)
+ * pongPlayer::UpdateShotTarget @ 0x82192CD0 | size: 0xB4 (was UpdateSwingTrajectory)
  *
  * Passes the swing strength and the player's position to the swing tracker.
  */
-void pongPlayer::UpdateSwingTracker() {
+void pongPlayer::UpdateShotTarget() {
     const gdGameData* slots = MatchSlots();
     const int32_t slot = m_inputSlotIdx;
 
-    m_pSwingTracker->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
+    m_pShotTarget->UpdateAim(m_swingStrengthX, m_swingStrengthY, GuestPtr<void>(m_pBall),
                                GetPlayerCharData(slot).m_pAttributes->m_approachRate, m_playMode == PLAY_MODE_WAITING,
                                slots->m_bFarSide[slot], ShotEntry(slot)->m_swingType == 3);
-    m_pSwingTracker->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
+    m_pShotTarget->ApplyAim(&FieldAt<float>(slots->GetPlayerMatrix(slot), 0x30));
 }
 
 /**

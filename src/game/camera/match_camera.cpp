@@ -153,10 +153,10 @@ float GetHeight(int side) {
 /** Where the player of a side aims, or zero without a player. */
 cmVec4 GetSwingTarget(int side) {
     const pongPlayer* const pPlayer = GetPlayer(side);
-    if (pPlayer == nullptr || pPlayer->m_pSwingTracker == nullptr) {
+    if (pPlayer == nullptr || pPlayer->m_pShotTarget == nullptr) {
         return cmVec4();
     }
-    const pongSwingGrid& grid = static_cast<const pongSwingTracker*>(pPlayer->m_pSwingTracker)->m_gridB;
+    const pongSwingGrid& grid = pPlayer->m_pShotTarget->m_gridB;
     return LoadVector(&grid.m_cells[3 * grid.m_column + grid.m_row].m_target.x);
 }
 
