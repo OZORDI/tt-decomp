@@ -7,8 +7,7 @@
  * Supports both:
  *   1. Real compiled Xbox 360 FXLite binaries (big-endian magic 0xA3D70101): parses parameters,
  *      shared pool parameters, byte-swapped default constants, techniques, passes, and embedded
- *      Xenos shader containers (0x102A0E00 / 0x102A0E01). On macOS, SHA-256 digests of embedded
- *      containers match the AOT-compiled Metal/SPIR-V artifacts under shaders/aot/.
+ *      Xenos shader containers (0x102A0E00 / 0x102A0E01). The containers are kept but not used yet.
  *   2. Text placeholder effects ("TT-HOST-PLACEHOLDER-EFFECT") used by build/host_game.
  */
 
@@ -18,10 +17,6 @@
 #include <sstream>
 #include <string>
 #include <vector>
-
-#if defined(__APPLE__)
-#include <CommonCrypto/CommonDigest.h>
-#endif
 
 #include "graphics/fxl_effect.hpp"
 #include "platform/host_log.h"
@@ -60,23 +55,6 @@ inline const char* ReadCStr(const uint8_t* base, size_t size, uint32_t relOffset
     const char* str = reinterpret_cast<const char*>(base + relOffset);
     const void* nul = std::memchr(str, '\0', size - relOffset);
     return nul != nullptr ? str : "";
-}
-
-std::string ComputeSha256Hex(const uint8_t* data, size_t len) {
-#if defined(__APPLE__)
-    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
-    CC_SHA256(data, static_cast<CC_LONG>(len), digest);
-    char hex[CC_SHA256_DIGEST_LENGTH * 2 + 1];
-    for (int i = 0; i < CC_SHA256_DIGEST_LENGTH; ++i) {
-        std::snprintf(hex + i * 2, 3, "%02x", digest[i]);
-    }
-    hex[CC_SHA256_DIGEST_LENGTH * 2] = '\0';
-    return std::string(hex);
-#else
-    (void)data;
-    (void)len;
-    return {};
-#endif
 }
 
 /** The parameters of an effect or of the pool, as FXLParameter describes them. */
@@ -256,7 +234,8 @@ struct HostEffectPool : FXLEffectPool {
 struct HostShaderRecord {
     D3DVertexShader m_vs{};
     D3DPixelShader  m_ps{};
-    std::string     m_sha256;
+    const uint8_t*  m_pContainer = nullptr;    // in HostEffect::m_rawBinary
+    uint32_t        m_containerSize = 0;
     uint32_t        m_virtualSize = 0;
     uint32_t        m_physicalSize = 0;
 };
@@ -266,8 +245,6 @@ struct HostPass {
     FXLPassShaders    m_shaders{};
     D3DVertexShader*  m_pVertexShader = nullptr;
     D3DPixelShader*   m_pPixelShader = nullptr;
-    std::string       m_vsSha256;
-    std::string       m_psSha256;
 };
 
 struct HostTechnique {
@@ -333,7 +310,7 @@ bool ReadText(HostEffect* pEffect, std::istream& text) {
 }
 
 D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, size_t bodySize,
-                                     uint32_t slotOffset, std::string* pOutHash) {
+                                     uint32_t slotOffset) {
     if (slotOffset == 0 || !InRange(slotOffset, 8, bodySize)) {
         return nullptr;
     }
@@ -349,19 +326,17 @@ D3DVertexShader* ExtractVertexShader(HostEffect* pEffect, const uint8_t* body, s
     auto rec = std::make_unique<HostShaderRecord>();
     rec->m_virtualSize = ReadBE32(body + blobOff + 4);
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
-    rec->m_sha256 = ComputeSha256Hex(body + blobOff, blobSize);
+    rec->m_pContainer = body + blobOff;
+    rec->m_containerSize = blobSize;
     rec->m_vs.m_unk00 = 0x102A0E01u;
     rec->m_vs.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DVertexShader_Release
-    if (pOutHash != nullptr) {
-        *pOutHash = rec->m_sha256;
-    }
     D3DVertexShader* pOut = &rec->m_vs;
     pEffect->m_shaderRecords.push_back(std::move(rec));
     return pOut;
 }
 
 D3DPixelShader* ExtractPixelShader(HostEffect* pEffect, const uint8_t* body, size_t bodySize,
-                                   uint32_t slotOffset, std::string* pOutHash) {
+                                   uint32_t slotOffset) {
     if (slotOffset == 0 || !InRange(slotOffset, 8, bodySize)) {
         return nullptr;
     }
@@ -377,12 +352,10 @@ D3DPixelShader* ExtractPixelShader(HostEffect* pEffect, const uint8_t* body, siz
     auto rec = std::make_unique<HostShaderRecord>();
     rec->m_virtualSize = ReadBE32(body + blobOff + 4);
     rec->m_physicalSize = ReadBE32(body + blobOff + 8);
-    rec->m_sha256 = ComputeSha256Hex(body + blobOff, blobSize);
+    rec->m_pContainer = body + blobOff;
+    rec->m_containerSize = blobSize;
     rec->m_ps.m_unk00 = 0x102A0E00u;
     rec->m_ps.m_refCount = 0x40000000;    // owned by HostEffect; prevents XMemFree in D3DPixelShader_Release
-    if (pOutHash != nullptr) {
-        *pOutHash = rec->m_sha256;
-    }
     D3DPixelShader* pOut = &rec->m_ps;
     pEffect->m_shaderRecords.push_back(std::move(rec));
     return pOut;
@@ -473,8 +446,8 @@ bool ReadBinaryFXL(HostEffect* pEffect, const uint8_t* data, size_t totalBytes) 
                 if (shadersOff != 0 && InRange(shadersOff, 0x50u, bodySize)) {
                     const uint32_t vsSlot = ReadBE32(body + shadersOff + 0x48u);
                     const uint32_t psSlot = ReadBE32(body + shadersOff + 0x4Cu);
-                    pPass->m_pVertexShader = ExtractVertexShader(pEffect, body, bodySize, vsSlot, &pPass->m_vsSha256);
-                    pPass->m_pPixelShader = ExtractPixelShader(pEffect, body, bodySize, psSlot, &pPass->m_psSha256);
+                    pPass->m_pVertexShader = ExtractVertexShader(pEffect, body, bodySize, vsSlot);
+                    pPass->m_pPixelShader = ExtractPixelShader(pEffect, body, bodySize, psSlot);
                 }
             }
             pTech->m_passes.push_back(std::move(pPass));

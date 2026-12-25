@@ -135,15 +135,20 @@ bool WriteLateActions(uint8_t* out, const char* names) {
     return isUsed;
 }
 
-}  // namespace
-
-bool hostResource_IsStandIn(const pgResourceHeader& header) {
+bool IsStandIn(const pgResourceHeader& header) {
     constexpr uint32_t kText = 0x54542D48;      // "TT-H", see ReadHeader
     constexpr uint32_t kText2 = 0x4F53542D;     // "OST-"
     return header.m_magic == kText && header.m_version == kText2;
 }
 
-void* hostResource_CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {
+/** A file of the console: its pointers count from an address that the console gives to resources. */
+bool IsForConsole(const pgResourceHeader& header) {
+    constexpr uint32_t kMagic = 0x63737272;     // "csrr"
+    return header.m_magic == kMagic && header.m_base >= 0x80000000u;
+}
+
+/** The image of a movie that shows nothing. */
+void* CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_t* size) {
     HOST_NOT_IMPLEMENTED("Flash movies from resource files; empty ones are used");
     static_assert(offsetof(EmptyMovie, m_file) == sizeof(pgResourceHeader), "rage_FreeResourceMemory needs this");
 
@@ -178,4 +183,28 @@ void* hostResource_CreateEmptyMovie(fiStreamBuf* stream, uint32_t* base, uint32_
     *base = HostAddress(pFile);
     *size = sizeof(EmptyMovie) - sizeof(pgResourceHeader);
     return pFile;
+}
+
+}  // namespace
+
+bool hostResource_Load(fiStreamBuf* stream, const pgResourceHeader& header, uint32_t* base, uint32_t* size, void** ppImage) {
+    *ppImage = nullptr;
+    if (IsStandIn(header)) {
+        *ppImage = CreateEmptyMovie(stream, base, size);
+    } else if (IsForConsole(header)) {
+        HOST_NOT_IMPLEMENTED("resource files of the console: big-endian, with pointers of 32 bits");
+    } else {
+        return false;
+    }
+    fiStreamBuf_Close(stream);
+    return true;
+}
+
+bool hostResource_Reload(fiStreamBuf* stream, const pgResourceHeader& header) {
+    if (!IsForConsole(header)) {
+        return false;
+    }
+    HOST_NOT_IMPLEMENTED("resource files of the console: big-endian, with pointers of 32 bits");
+    fiStreamBuf_Close(stream);
+    return true;
 }

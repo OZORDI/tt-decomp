@@ -26,20 +26,24 @@ endif()
 
 # Find required packages
 find_package(SDL2 REQUIRED)
+if(NOT APPLE)
+    find_package(OpenGL REQUIRED)
+    find_package(GLEW REQUIRED)
+endif()
 find_package(ZLIB REQUIRED)
 
 # Include directories
 include_directories(${SDL2_INCLUDE_DIRS})
+if(NOT APPLE)
+    include_directories(${OPENGL_INCLUDE_DIRS})
+    include_directories(${GLEW_INCLUDE_DIRS})
+endif()
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/include)
 
 # Add definitions
 add_definitions(${SDL2_DEFINITIONS})
-add_definitions(-DTT_PLATFORM_PC=1)
-if(APPLE)
-    add_definitions(-DTT_RENDERER_METAL=1)
-endif()
 
 # Source files
 set(SOURCES
@@ -741,7 +745,6 @@ set(SOURCES
     src/graphics/grc_texture_xenon.cpp
     src/graphics/grc_tiling.cpp
     src/graphics/grc_viewport.cpp
-    src/graphics/host_window.cpp
     
     # Scene Graph
     src/scene/sg_node.cpp
@@ -829,6 +832,25 @@ if(NOT MSVC)
     target_compile_options(tt_library_code PRIVATE -fvisibility=hidden)
 endif()
 
+# One implementation of each interface in include/platform; see include/platform/platform.h
+if(APPLE)
+    list(APPEND SOURCES
+        src/platform/apple/metal_backend.mm
+        # SDL2 on macOS until src/platform/apple has these:
+        src/platform/desktop/host_audio_sdl.c
+        src/platform/desktop/host_files.c
+        src/platform/desktop/host_input_sdl.c
+    )
+    set_source_files_properties(src/platform/apple/metal_backend.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+else()
+    list(APPEND SOURCES
+        src/platform/desktop/host_audio_sdl.c
+        src/platform/desktop/host_files.c
+        src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_window.cpp
+    )
+endif()
+
 # Create executable
 add_executable(${PROJECT_NAME} ${SOURCES})
 target_link_libraries(${PROJECT_NAME} tt_library_code)
@@ -839,6 +861,9 @@ target_link_libraries(${PROJECT_NAME}
     ZLIB::ZLIB
     pthread  # For POSIX threads on Linux/macOS
 )
+if(NOT APPLE)
+    target_link_libraries(${PROJECT_NAME} ${OPENGL_LIBRARIES} GLEW::GLEW)
+endif()
 
 # Platform-specific linking
 if(WIN32)
@@ -850,9 +875,7 @@ if(WIN32)
         SDL2
     )
 elseif(APPLE)
-    # macOS-specific libraries (native Metal renderer)
-    target_sources(${PROJECT_NAME} PRIVATE src/platform/metal_backend.mm)
-    set_source_files_properties(src/platform/metal_backend.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    # Apple systems
     find_library(METAL_LIBRARY Metal REQUIRED)
     find_library(QUARTZCORE_LIBRARY QuartzCore REQUIRED)
     find_library(COCOA_LIBRARY Cocoa REQUIRED)
@@ -899,7 +922,10 @@ message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "C++ standard: ${CMAKE_CXX_STANDARD}")
 message(STATUS "SDL2 version: ${SDL2_VERSION}")
 if(APPLE)
-    message(STATUS "Renderer backend: Metal (native macOS)")
+    message(STATUS "Renderer: Metal")
+else()
+    message(STATUS "OpenGL found: ${OPENGL_FOUND}")
+    message(STATUS "GLEW found: ${GLEW_FOUND}")
 endif()
 
 # The log of the original is an empty function. Only this file knows about the option.

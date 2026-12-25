@@ -6,8 +6,13 @@
  * MTLDevice/MTLCommandQueue, clear/viewport state, and native Metal presentation
  * in place of the Xbox 360 Direct3D 9 front end and legacy OpenGL stub.
  */
+#include "platform/platform.h"
 
-#include "platform/metal_backend.hpp"
+#if TT_PLATFORM_APPLE
+
+#include "platform/host_window.hpp"
+#include "platform/apple/metal_backend.hpp"
+#include "platform/host_ball_test.hpp"
 
 #import <Metal/Metal.h>
 #import <QuartzCore/CAMetalLayer.h>
@@ -275,3 +280,21 @@ bool metalBackend_IsInitialized() {
 uint32_t metalBackend_GetFrameCount() {
     return s_mtl.frameCount.load();
 }
+
+/* platform/host_window.hpp */
+
+void hostWindow_Update() {
+    hostBallTest_Update();
+    metalBackend_Update();
+}
+
+void hostWindow_FinishFrame() {
+    metalBackend_FinishFrame();
+}
+
+void hostWindow_Clear() {
+    metalBackend_SetClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    metalBackend_RequestClear();
+}
+
+#endif

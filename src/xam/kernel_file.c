@@ -7,6 +7,7 @@
 
 #include "xam/kernel_file.h"
 #include "kernel_object.h"
+#include "platform/host_files.h"
 #include "platform/stand_in_objects.h"
 
 #include <dirent.h>
@@ -37,6 +38,7 @@ typedef struct HostFile {
     DIR* m_pDirectory;              /* opened by the first NtQueryDirectoryFile */
     bool m_isDirectory;
     bool m_deleteOnClose;
+    bool m_isReadOnly;              /* it is on the disc: nothing about it can be changed */
     char m_pattern[kMaxPattern];    /* empty: all names */
     char m_path[kMaxPath];
 } HostFile;
@@ -81,18 +83,18 @@ static void FixCase(char* path, char* name)
     closedir(directory);
 }
 
-/** Turns a console path into a host path. */
-static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath])
+/** Turns a console path into a host path. The files of the game are read-only, as on the disc: the folder can be the user's
+ *  only copy. */
+static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath], bool* isReadOnly)
 {
     static const struct {
         const char* m_prefix;
-        const char* m_variable;
-        const char* m_default;
+        const char* (*m_getFolder)(void);
     } kDrives[] = {
-        { "game:",    "TT_GAME_PATH",  "." },
-        { "D:",       "TT_GAME_PATH",  "." },       /* the disc */
-        { "T:\\pong", "TT_GAME_PATH",  "." },       /* the folder on the hard disk of a development kit */
-        { "cache:",   "TT_CACHE_PATH", "cache" },
+        { "game:",    hostFiles_GetGameFolder },
+        { "D:",       hostFiles_GetGameFolder },        /* the disc */
+        { "T:\\pong", hostFiles_GetGameFolder },        /* the folder on the hard disk of a development kit */
+        { "cache:",   hostFiles_GetCacheFolder },
     };
 
     char text[kMaxPath];
@@ -102,14 +104,8 @@ static NTSTATUS GetHostPath(const ANSI_STRING* name, char (*path)[kMaxPath])
         if (strncasecmp(text, kDrives[i].m_prefix, prefixLength) != 0) {
             continue;
         }
-        const char* root = getenv(kDrives[i].m_variable);
-        if (root == NULL || root[0] == '\0') {
-            if (strcmp(kDrives[i].m_variable, "TT_GAME_PATH") == 0 && access("gamefiles/assets", F_OK) == 0) {
-                root = "gamefiles";
-            } else {
-                root = kDrives[i].m_default;
-            }
-        }
+        const char* const root = kDrives[i].m_getFolder();
+        *isReadOnly = kDrives[i].m_getFolder == hostFiles_GetGameFolder;
         if (strcmp(kDrives[i].m_prefix, "cache:") == 0) {
             mkdir(root, 0777);      /* on the console this partition always exists */
         }
@@ -166,7 +162,8 @@ NTSTATUS NtQueryFullAttributesFile(const OBJECT_ATTRIBUTES* ObjectAttributes,
 {
     char path[kMaxPath];
     struct stat status;
-    const NTSTATUS result = GetHostPath(ObjectAttributes->ObjectName, &path);
+    bool isReadOnly;
+    const NTSTATUS result = GetHostPath(ObjectAttributes->ObjectName, &path, &isReadOnly);
     if (result < 0) {
         return result;
     }
@@ -210,6 +207,12 @@ static NTSTATUS OpenPath(HostFile* file, uint32_t access, uint32_t disposition, 
         return (NTSTATUS)STATUS_OBJECT_NAME_COLLISION;
     }
 
+    const bool isEmptied = disposition != FILE_OPEN && disposition != FILE_OPEN_IF
+                        && disposition != FILE_CREATE;
+    if (file->m_isReadOnly && (!exists || isEmptied || (access & kWriteAccess) != 0)) {
+        return (NTSTATUS)STATUS_ACCESS_DENIED;
+    }
+
     file->m_isDirectory = exists ? S_ISDIR(status.st_mode) : (options & FILE_DIRECTORY_FILE) != 0;
     if (file->m_isDirectory) {
         if ((options & FILE_NON_DIRECTORY_FILE) != 0) {
@@ -225,8 +228,6 @@ static NTSTATUS OpenPath(HostFile* file, uint32_t access, uint32_t disposition, 
         return (NTSTATUS)STATUS_OBJECT_PATH_NOT_FOUND;
     }
 
-    const bool isEmptied = disposition != FILE_OPEN && disposition != FILE_OPEN_IF
-                        && disposition != FILE_CREATE;
     int flags = (access & kWriteAccess) != 0 || isEmptied ? O_RDWR : O_RDONLY;
     flags |= exists ? 0 : O_CREAT;
     flags |= isEmptied ? O_TRUNC : 0;
@@ -259,7 +260,7 @@ NTSTATUS NtCreateFile(HANDLE* FileHandle, uint32_t DesiredAccess,
     }
     file->m_descriptor = -1;
     IoStatusBlock->Information = 0;
-    NTSTATUS result = GetHostPath(ObjectAttributes->ObjectName, &file->m_path);
+    NTSTATUS result = GetHostPath(ObjectAttributes->ObjectName, &file->m_path, &file->m_isReadOnly);
     if (result >= 0) {
         result = OpenPath(file, DesiredAccess, CreateDisposition, CreateOptions,
                           &IoStatusBlock->Information);
@@ -448,9 +449,13 @@ static NTSTATUS SetBasicInformation(const HostFile* file, const FILE_BASIC_INFOR
 static NTSTATUS RenameFile(HostFile* file, const FILE_RENAME_INFORMATION* information)
 {
     char path[kMaxPath];
-    const NTSTATUS status = GetHostPath(&information->FileName, &path);
+    bool isReadOnly;
+    const NTSTATUS status = GetHostPath(&information->FileName, &path, &isReadOnly);
     if (status < 0) {
         return status;
+    }
+    if (isReadOnly) {
+        return (NTSTATUS)STATUS_ACCESS_DENIED;
     }
     if (!information->ReplaceIfExists && access(path, F_OK) == 0) {
         return (NTSTATUS)STATUS_OBJECT_NAME_COLLISION;
@@ -493,6 +498,10 @@ NTSTATUS NtSetInformationFile(HANDLE FileHandle, IO_STATUS_BLOCK* IoStatusBlock,
     HostFile* const file = (HostFile*)KernelObject_GetFile(FileHandle, &object);
     if (file == NULL) {
         return (NTSTATUS)STATUS_INVALID_HANDLE;
+    }
+
+    if (file->m_isReadOnly && FileInformationClass != kFilePositionInformation) {
+        return Finish(object, IoStatusBlock, NULL, (NTSTATUS)STATUS_ACCESS_DENIED, 0);
     }
 
     NTSTATUS status = STATUS_SUCCESS;
