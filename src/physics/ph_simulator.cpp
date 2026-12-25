@@ -325,7 +325,7 @@ bool phSimulator::IsRefused(uint32_t levelIndex) const {
 }
 
 /**
- * phSimulator::Activate @ 0x822C4980 (was pongBallInstance_4980_g) | size: 0x1DC
+ * phSimulator::Activate @ 0x822C4980 | size: 0x1DC
  *
  * Gives an instance a collider and tells the level. Returns the collider, or
  * null if the level has no room, the instance's entry refuses or the instance
@@ -386,7 +386,7 @@ phCollider* phSimulator::HitInstance(void* hitContext, phInst* instance) {
     return Activate(levelIndex, 0, AddressOf(hitContext), 0, 0);
 }
 
-/** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 (was game_4B60) | size: 0xB4 — takes the collider of an active instance away */
+/** phSimulator::Deactivate (phSimulator_DeactivateInst) @ 0x822C4B60 | size: 0xB4 — takes the collider of an active instance away */
 void phSimulator::Deactivate(uint32_t levelIndex) {
     const phCollider* collider = Level()->GetCollider(levelIndex);
     phInst* instance = phGuestPtr<phInst>(collider->m_pInstance);
@@ -462,7 +462,7 @@ bool phSimulator::PreUpdate(float timeStep) {
     return false;
 }
 
-/** phSimulator_UpdateInstances @ 0x822C1CB0 (was phSimulator_1CB0_p45) | size: 0x68 — of the instances that have a behavior */
+/** phSimulator_UpdateInstances @ 0x822C1CB0 | size: 0x68 — of the instances that have a behavior */
 void phSimulator_UpdateInstances(phSimulator* simulator, float timeStep) {
     for (int i = 0; i < simulator->m_entryCount; i++) {
         phGuestPtr<phInstBehavior>(phGuestPtr<uint32_t>(simulator->m_pEntries)[i])->Update(timeStep);

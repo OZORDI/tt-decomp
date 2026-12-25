@@ -26,7 +26,7 @@ extern void* g_pInlineCinematics;                        // @ 0x82606424
 extern gameLoop* g_pShell;                                 // @ 0x825EAB30
 
 int GetSlotCharacter(int slot);                                                              // @ 0x821C9B70
-extern "C" void* GetCurrentThreadId(void);                                                              // @ 0x82566B78 (was _crt_tls_fiber_setup)  thread id
+extern "C" void* GetCurrentThreadId(void);                                                              // @ 0x82566B78  thread id
 extern void PostGameMessagef(int messageId, int targets, const char* format, ...);           // @ 0x8225E480
 extern void PostGameMessage(int messageId, int targets, int count, void* arguments);         // @ 0x8225E6E0
 
