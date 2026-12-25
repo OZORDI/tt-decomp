@@ -146,7 +146,7 @@ __attribute__((always_inline)) inline void pongPlayerShaderParams::UpdateParams(
         rage_DebugLog("pongPlayerShaderParams::UpdateParams() called before m_player is set!");
 }
 
-/** pongPlayer::Update2 [5] @ 0x8218D200 | size: 0x250 (was pongPlayerShaderParams_UpdateParams) */
+/** pongPlayer::Update2 [5] @ 0x8218D200 | size: 0x250 */
 void pongPlayer::Update2() {
     if (!m_bActivated) {
         rage_DebugLog("pongPlayer::Update2() - player is not active");
@@ -179,7 +179,7 @@ void pongPlayer::Update2() {
 // ── Serve and hit ───────────────────────────────────────────────────────────
 
 /**
- * pongPlayer_UpdateServeAndHit @ 0x8218D450 | size: 0x3C4 (was pongPlayer_D450_g)
+ * pongPlayer_UpdateServeAndHit @ 0x8218D450 | size: 0x3C4
  *
  * Runs the serve meter in play mode 3 and tells everybody of a hit in mode 1
  * and of the throw of a serve in mode 4.
@@ -247,7 +247,7 @@ void pongPlayer_UpdateServeAndHit(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_CheckServeTimeout @ 0x82193008 | size: 0x184 (was pg_3008_g)
+ * pongPlayer_CheckServeTimeout @ 0x82193008 | size: 0x184
  *
  * After 6.6 seconds a voice asks for the serve. True once after 10 seconds: the
  * computer then takes over.
@@ -278,7 +278,7 @@ bool pongPlayer_CheckServeTimeout(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_UpdateIntensity @ 0x82192818 | size: 0x138 (was game_2818)
+ * pongPlayer_UpdateIntensity @ 0x82192818 | size: 0x138
  *
  * Moves m_intensity and m_intensityGhost towards m_targetIntensity, faster from
  * far away. The first goes ahead alone while the target rises and the second
@@ -333,7 +333,7 @@ void pongPlayer_UpdateIntensity(pongPlayer* player, bool isActive) {
 
 // ── Body ────────────────────────────────────────────────────────────────────
 
-/** pongPlayer_UpdateAttachments @ 0x8218D818 | size: 0x3C0 (was pongPlayer_D818_g) */
+/** pongPlayer_UpdateAttachments @ 0x8218D818 | size: 0x3C0 */
 void pongPlayer_UpdateAttachments(pongPlayer* player) {
     player->UpdatePaddleMatrix();
     if (player->m_creature->IsHoldingBall() && BallSampleCount() == 0)
@@ -391,7 +391,7 @@ void pongPlayer_UpdateAttachments(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_UpdateFootSounds @ 0x8218DBD8 | size: 0x460 (was game_DBD8)
+ * pongPlayer_UpdateFootSounds @ 0x8218DBD8 | size: 0x460
  *
  * A foot that comes to rest near the ground makes a sound. Only while the
  * locomotion alone moves the body, unless the byte +0x1D0 of the settings says
@@ -464,7 +464,7 @@ void pongPlayer_UpdateFootSounds(pongPlayer* player) {
     }
 }
 
-/** pongPlayer_UpdateOnFire @ 0x8218E038 | size: 0x140 (was game_E038). Fades the fire of the player in or out and tells the level. */
+/** pongPlayer_UpdateOnFire @ 0x8218E038 | size: 0x140. Fades the fire of the player in or out and tells the level. */
 void pongPlayer_UpdateOnFire(pongPlayer* player) {
     const float target = g_pGameData->m_onFire[player->m_inputSlotIdx][2].m_isSet ? 1.0f : 0.0f;
     float value = player->m_onFireAmount;
@@ -486,7 +486,7 @@ void pongPlayer_UpdateOnFire(pongPlayer* player) {
     g_pLevelDataManager->GetLevel(level < 0 ? 0 : level)->SetOnFireAmount(lightGroup, player->m_onFireAmount);
 }
 
-/** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 (was game_E5C8) */
+/** pongPlayer_IsOnFarSide @ 0x8218E5C8 | size: 0x78 */
 bool pongPlayer_IsOnFarSide(const pongPlayer* player) {
     if (!GameShell()->m_bClearColor)
         return MatchSlots()->m_bFarSide[player->m_inputSlotIdx] != 0;

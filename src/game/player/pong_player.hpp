@@ -207,15 +207,15 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     /** For a player in a resource file. */
     explicit pongPlayer(const rage::ResourceMap& map);    //     @ 0x82198BA0
     virtual ~pongPlayer();                                // [0] @ 0x8218B3C0 (deleting), 0x8218B410
-    virtual bool HasController() const;                   // [1] @ 0x8218EDB0 (was IsMatchSlotValid)
+    virtual bool HasController() const;                   // [1] @ 0x8218EDB0
     virtual void ProcessInput();                          // [2] @ 0x8218F958
     virtual void Update();                                // [3] @ 0x8218CF08
     virtual void Update1();                               // [4] @ 0x8218CF30
     virtual void Update2();                               // [5] @ 0x8218D200
     virtual void PostUpdate(bool isReplay, bool updateHair);  // [6] @ 0x8218CE00
-    virtual void ProcessReplayInput();                    // [7] @ 0x8218EE10 (was CheckButtonInput)
+    virtual void ProcessReplayInput();                    // [7] @ 0x8218EE10
     virtual void UpdateReplay();                          // [8] @ 0x8218E178
-    virtual void PrepareAIShot();                         // [9] @ 0x821935B8 (was OnButtonReleased)
+    virtual void PrepareAIShot();                         // [9] @ 0x821935B8
     // msgMsgSink. Its destructor is the thunk at 0x82199100.
     void Process(const pongMessage* message) override;    // @ 0x82196348
     // pongRenderable
@@ -376,20 +376,20 @@ struct pongPlayer : public rage::datBase, public msgMsgSink, public pongRenderab
     void InitCloth();                                     // @ 0x8218BAD0
 
     // ── State queries (pong_player_state.cpp) ──────────────────────────
-    bool CanHitBall() const;                              // @ 0x82192578 (was IsLocomotionReady)
-    bool CanWalk() const;                                 // @ 0x82195890 (was CheckOpponentSwingApex)
+    bool CanHitBall() const;                              // @ 0x82192578
+    bool CanWalk() const;                                 // @ 0x82195890
 
     // ── Per-frame update and swing decision (pong_player.cpp) ───────────
-    void EndTrails(uint8_t resetFlag);                    // @ 0x821987B0 (was UpdateCreatureSlotAnims)
-    void RegisterMessageSinks();                          // @ 0x8218BB38 (was RegisterDebugDrawEntries)
-    void UpdatePaddleMatrix();                            // @ 0x82194C08 (was UpdateOpponentBoundTransform)
+    void EndTrails(uint8_t resetFlag);                    // @ 0x821987B0
+    void RegisterMessageSinks();                          // @ 0x8218BB38
+    void UpdatePaddleMatrix();                            // @ 0x82194C08
 
     // ── Shots and serves (pong_player_shot.cpp) ────────────────────────
-    void UpdateShotTarget();                            // @ 0x82192CD0 (was UpdateSwingTrajectory)
-    void WalkToRestPosition();                            // @ 0x82195D50 (was InitMovementAndContact)
+    void UpdateShotTarget();                            // @ 0x82192CD0
+    void WalkToRestPosition();                            // @ 0x82195D50
     void UpdateAlpha();                                   // @ 0x8218CD48
     void ResetServePosition();                            // @ 0x821936D8
-    void SetMoveInput(float swingDir, float swingPower); // @ 0x82193738 (was UpdateOpponentSwingTiming)
+    void SetMoveInput(float swingDir, float swingPower); // @ 0x82193738
     void HandlePlayerStop(vec3* targetVec,
                           uint8_t hasDirectMovement);       // @ 0x82195598
 
@@ -421,5 +421,5 @@ extern uint8_t     g_swingInFlightFlag;      // @ 0x8260633C
 extern uint32_t    g_swingCountFlag;         // @ 0x82606340
 
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
-bool SwingPlan_CanHitBall(void* locoState);                           // @ 0x820D6AA0 (was pongPlayer_IsLocoStateReady)
-void pongMover_GetStopPosition(vec3* out, void* physicsBound);        // @ 0x820CAB48 (was pongPlayer_GetRacketPosition)
+bool SwingPlan_CanHitBall(void* locoState);                           // @ 0x820D6AA0
+void pongMover_GetStopPosition(vec3* out, void* physicsBound);        // @ 0x820CAB48

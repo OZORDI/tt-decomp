@@ -62,12 +62,12 @@ static inline float SpeedForTurn(float difficulty, int32_t turnCount) {
     return static_cast<float>(pow(static_cast<double>(base), static_cast<double>(exponent)));
 }
 
-/** pongServeMeter::GetSpeed @ 0x821A7BF8 | size: 0x68 (was game_7BF8) */
+/** pongServeMeter::GetSpeed @ 0x821A7BF8 | size: 0x68 */
 float pongServeMeter::GetSpeed(int32_t turnCount) const {
     return SpeedForTurn(m_difficulty, turnCount);
 }
 
-/** pongTrainingHud_SetServeMeter @ 0x822FAB80 | size: 0x84 (was SinglesNetworkClient_AB80_g). In whole numbers. */
+/** pongTrainingHud_SetServeMeter @ 0x822FAB80 | size: 0x84. In whole numbers. */
 void pongTrainingHud_SetServeMeter(void* trainingHud, float value) {
     hudFlashBase* const hud = static_cast<hudFlashBase*>(trainingHud);
     const bool isLocked = hud->LockFlash();
@@ -76,7 +76,7 @@ void pongTrainingHud_SetServeMeter(void* trainingHud, float value) {
         hud->UnlockFlash();
 }
 
-/** pongServeMeter::Update @ 0x821A7C60 | size: 0x1A8 (was pongPlayer_7C60_g) */
+/** pongServeMeter::Update @ 0x821A7C60 | size: 0x1A8 */
 void pongServeMeter::Update(bool isFull) {
     if (m_isIdle)
         return;
@@ -112,7 +112,7 @@ void pongServeMeter::Update(bool isFull) {
 }
 
 /**
- * pongServeMeter::Stop @ 0x821A7E08 | size: 0x18C (was SinglesNetworkClient_7E08_g)
+ * pongServeMeter::Stop @ 0x821A7E08 | size: 0x18C
  *
  * Within one step of the top counts as the top, but not less than 90. The
  * screen is told of a perfect serve when the value is 1, although it goes up
@@ -142,7 +142,7 @@ void pongServeMeter::Stop() {
 }
 
 /**
- * pongServeMeter::GetValue @ 0x821A7F98 | size: 0x84 (was pongPlayer_7F98_g)
+ * pongServeMeter::GetValue @ 0x821A7F98 | size: 0x84
  *
  * 0 to 100: how much of the rise has passed, or how much of the fall is left.
  */
@@ -160,7 +160,7 @@ float pongServeMeter::GetValue() const {
 // ── Serve of a player at a controller ───────────────────────────────────────
 
 /**
- * pongPlayer_UpdateServeMeter @ 0x8218F6D0 | size: 0x284 (was pongPlayer_F6D0_g)
+ * pongPlayer_UpdateServeMeter @ 0x8218F6D0 | size: 0x284
  *
  * The first call sets how hard the meter is to stop. Later ones raise the power
  * of the serve (+0x19C8, to 100) in the time that the first five rises take.
@@ -198,7 +198,7 @@ void pongPlayer_UpdateServeMeter(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_UpdateServe @ 0x8218F260 | size: 0x46C (was pongPlayer_F260)
+ * pongPlayer_UpdateServe @ 0x8218F260 | size: 0x46C
  *
  * After the meter has stopped: half a second later the contact point is looked
  * for, and in the update after that the serve starts. The first contact point

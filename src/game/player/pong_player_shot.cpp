@@ -108,7 +108,7 @@ void pongBallHitData::UpdateGravity(float inputPower) {
 }
 
 /**
- * pongPlayer::UpdateShotTarget @ 0x82192CD0 | size: 0xB4 (was UpdateSwingTrajectory)
+ * pongPlayer::UpdateShotTarget @ 0x82192CD0 | size: 0xB4
  *
  * Passes the swing strength and the player's position to the swing tracker.
  */
@@ -123,7 +123,7 @@ void pongPlayer::UpdateShotTarget() {
 }
 
 /**
- * pongPlayer::WalkToRestPosition @ 0x82195D50 | size: 0x9C (was InitMovementAndContact)
+ * pongPlayer::WalkToRestPosition @ 0x82195D50 | size: 0x9C
  *
  * Returns to play mode 0. A player in control mode 0, or one that
  * pongPlayer_IsInAIBattle accepts, also walks to the rest position of his
@@ -172,7 +172,7 @@ void pongPlayer::ResetServePosition() {
 }
 
 /**
- * pongPlayer::SetMoveInput @ 0x82193738 | size: 0xA8 (was UpdateOpponentSwingTiming)
+ * pongPlayer::SetMoveInput @ 0x82193738 | size: 0xA8
  *
  * For a player in control mode 1: gives the mover of the creature its top speed
  * (and the square of it) and the position of the stick.
@@ -189,7 +189,7 @@ void pongPlayer::SetMoveInput(float swingDirection, float swingPower) {
 }
 
 /**
- * pongPlayer::HandlePlayerStop @ 0x82195598 | size: 0xF4 (was SendServeOrMovementMessage)
+ * pongPlayer::HandlePlayerStop @ 0x82195598 | size: 0xF4
  *
  * Handles a PlayerStopMessage. While the remote player may be moved, the
  * creature walks to the target and stops there, unless it reacts to the point.
@@ -240,7 +240,7 @@ void pongPlayer::StartServe() {
 }
 
 /**
- * pongPlayer_SendApex @ 0x821984B8 | size: 0x2F4 (was pongPlayer_84B8_g)
+ * pongPlayer_SendApex @ 0x821984B8 | size: 0x2F4
  *
  * Announces where the ball stops to rise after the hit, unless it falls from
  * the beginning. The second argument is not used.

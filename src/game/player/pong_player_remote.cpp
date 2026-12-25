@@ -30,7 +30,7 @@ extern float g_gravity[];                 // @ 0x825CBCE0 — element 1 is the g
 extern void* g_pPlayerMgr;                // @ 0x82606430
 extern "C" float g_cm_frameRate;          // @ 0x825CAEC4
 
-void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860 (was game_3860)
+void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
 
 using pongGuest::CallVirtual;
 using pongGuest::FieldAt;

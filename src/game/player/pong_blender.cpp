@@ -69,7 +69,7 @@ const gdCrAttachmentData* BallAttachment(const pongBlender* blender) {
 /** pongBlender::~pongBlender @ 0x820CB960 | size: 0xE0. Only the four frames have to be destroyed. The deleting one [0] is 0x820CB910. */
 pongBlender::~pongBlender() {}
 
-/** pongBlender::SetPlayerIndex @ 0x820CBA40 | size: 0x188 (was game_BA40). Also starts listening to messages. */
+/** pongBlender::SetPlayerIndex @ 0x820CBA40 | size: 0x188. Also starts listening to messages. */
 void pongBlender::SetPlayerIndex(int32_t playerIndex) {
     m_playerIndex = playerIndex;
     if (m_serveBlender)
@@ -119,7 +119,7 @@ void pongBlender::Process(const pongMessage* message) {
         ++m_postPointBlender->m_playCounts[index];
 }
 
-/** pongBlender::Reset @ 0x820CBBC8 | size: 0x350 (was LocomotionStateAnim_BBC8_g) */
+/** pongBlender::Reset @ 0x820CBBC8 | size: 0x350 */
 void pongBlender::Reset() {
     m_selectedSolver = nullptr;
     m_isEmoteStarted = 0;
@@ -151,7 +151,7 @@ void pongBlender::Reset() {
     ClearUsedCategories(m_playerIndex);
 }
 
-/** pongBlender::PrepareServe @ 0x820CE2B8 | size: 0xC8 (was game_E2B8) */
+/** pongBlender::PrepareServe @ 0x820CE2B8 | size: 0xC8 */
 void pongBlender::PrepareServe() {
     m_isInServeMode = 1;
     m_locomotion->Start(0, nullptr, 0);
@@ -161,7 +161,7 @@ void pongBlender::PrepareServe() {
 
 // ── Swings ──────────────────────────────────────────────────────────────────
 
-/** pongBlender::MustQueueSwing @ 0x820CC2C0 | size: 0x108 (was game_C2C0). Only for players at a controller. */
+/** pongBlender::MustQueueSwing @ 0x820CC2C0 | size: 0x108. Only for players at a controller. */
 bool pongBlender::MustQueueSwing(const SwingPlan* plan) const {
     if (g_optionNoDeferredSwings.IsSet())
         return false;
@@ -173,7 +173,7 @@ bool pongBlender::MustQueueSwing(const SwingPlan* plan) const {
     return !(plan->m_flags & (SwingPlan::kMiss | SwingPlan::kNear)) && plan->m_timeUntilStart > 0.0f;
 }
 
-/** pongBlender::StartSwing @ 0x820CE170 | size: 0x148 (was game_E170). Starts the swing of the chosen solver. */
+/** pongBlender::StartSwing @ 0x820CE170 | size: 0x148. Starts the swing of the chosen solver. */
 void pongBlender::StartSwing() {
     pcrSwingSolver* const solver = m_selectedSolver;
     solver->FudgeBall();
@@ -196,7 +196,7 @@ void pongBlender::StartSwing() {
 }
 
 /**
- * pongBlender::GetPaddleVelocity @ 0x820CE458 | size: 0x1FC (was pongPlayer_E458_g)
+ * pongBlender::GetPaddleVelocity @ 0x820CE458 | size: 0x1FC
  *
  * For a swing the PostHitPaddleVel of its clips, faster by as much as the
  * contact comes earlier than in the clips. For a serve that of its clip. Turned
@@ -232,7 +232,7 @@ vec3 pongBlender::GetPaddleVelocity() const {
 
 // ── Frames ──────────────────────────────────────────────────────────────────
 
-/** pongBlender::BlendFrame @ 0x820CC5A8 | size: 0xD0 (was game_C5A8). The timer goes from 0 to 1 and then to -1. */
+/** pongBlender::BlendFrame @ 0x820CC5A8 | size: 0xD0. The timer goes from 0 to 1 and then to -1. */
 crAnimFrame* pongBlender::BlendFrame(const crAnimFrame* frame) {
     crAnimFrame* const result = &m_blendFrame;
     AnimFrame_Blend(result, &m_keptFrame, nullptr, nullptr, nullptr, 0.0f, AnimDof_CopyCallback, 0);
@@ -246,7 +246,7 @@ crAnimFrame* pongBlender::BlendFrame(const crAnimFrame* frame) {
     return result;
 }
 
-/** pongBlender::IsPlayingAlternative @ 0x820CD738 | size: 0x74 (was game_D738). Asks the current state of the movement, if it is not blending. */
+/** pongBlender::IsPlayingAlternative @ 0x820CD738 | size: 0x74. Asks the current state of the movement, if it is not blending. */
 bool pongBlender::IsPlayingAlternative() const {
     if (m_movementWeight > 0.0f || m_movementWeight != m_movementWeight) {
         const pongLocomotionController* const locomotion = m_locomotion;
@@ -259,7 +259,7 @@ bool pongBlender::IsPlayingAlternative() const {
 }
 
 /**
- * pongBlender::GetHeldBallMatrix @ 0x820CE090 | size: 0xDC (was game_E090)
+ * pongBlender::GetHeldBallMatrix @ 0x820CE090 | size: 0xDC
  *
  * The attachment is made for a ball of the normal size; a larger one is moved
  * along the first axis of the hand by what its radius has grown.

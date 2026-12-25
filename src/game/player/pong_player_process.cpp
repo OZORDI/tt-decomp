@@ -51,7 +51,7 @@ extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each play
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
 extern bool Vector2_ApplyDeadZone(const float* in, float* out);                   // @ 0x82199048
 extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
-extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);                  // @ 0x821962C0 (was pongPlayer_SetOpponentUnk86)
+extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);                  // @ 0x821962C0
 extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
@@ -118,7 +118,7 @@ void ClearSpinPush(pongPlayer* player) {
 // ── Buttons ──────────────────────────────────────────────────────────────
 
 /**
- * pongPlayer_IsSwingButtonPressed @ 0x8218ECA0 | size: 0x110 (was game_ECA0)
+ * pongPlayer_IsSwingButtonPressed @ 0x8218ECA0 | size: 0x110
  *
  * One of the four swing buttons, or the right stick once it has been in the
  * middle.
@@ -140,7 +140,7 @@ bool pongPlayer_IsSwingButtonPressed(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_IsSwingPressed @ 0x8218EBA8 | size: 0xF4 (was io_EBA8)
+ * pongPlayer_IsSwingPressed @ 0x8218EBA8 | size: 0xF4
  *
  * Whether the player wants to swing or serve: the computer's decision or the
  * buttons of a person.
@@ -159,7 +159,7 @@ bool pongPlayer_IsSwingPressed(pongPlayer* player) {
 
 // ── Camera ───────────────────────────────────────────────────────────────
 
-/** NextCameraShot @ 0x821E7F48 | size: 0xB0 (was pg_7F48_g). The next of the six shots that can be used here. */
+/** NextCameraShot @ 0x821E7F48 | size: 0xB0. The next of the six shots that can be used here. */
 int32_t NextCameraShot(int32_t shot) {
     const int32_t use = g_gameLogicType == GAME_LOGIC_TRAINING ? 1 : IsSpectating() ? 2 : 0;
     do {
@@ -169,7 +169,7 @@ int32_t NextCameraShot(int32_t shot) {
     return shot;
 }
 
-/** pongPlayer_CanChangeCamera @ 0x82195A70 | size: 0xF0 (was pg_5A70_g) */
+/** pongPlayer_CanChangeCamera @ 0x82195A70 | size: 0xF0 */
 bool pongPlayer_CanChangeCamera(const pongPlayer* player) {
     const bool isSpectating = IsSpectating();
     const bool isRunning = static_cast<const pongInlineCinematics*>(g_pInlineCinematics)->IsRunning();
@@ -180,7 +180,7 @@ bool pongPlayer_CanChangeCamera(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer_IsCameraChangePressed @ 0x82195918 | size: 0x154 (was pg_5918_fw)
+ * pongPlayer_IsCameraChangePressed @ 0x82195918 | size: 0x154
  *
  * With two people the camera can only be changed before a serve.
  */
@@ -196,7 +196,7 @@ bool pongPlayer_IsCameraChangePressed(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer_UpdateCameraShot @ 0x82198840 | size: 0x208 (was pg_8840_g)
+ * pongPlayer_UpdateCameraShot @ 0x82198840 | size: 0x208
  *
  * Follows the camera button and the camera chosen in the options, which has
  * one setting for a single person and one for two. The setting follows a
@@ -271,7 +271,7 @@ void pongPlayer::SetupServe() {
 }
 
 /**
- * pongPlayer_InitServe @ 0x82192D88 | size: 0x178 (was pongPlayer_2D88_g)
+ * pongPlayer_InitServe @ 0x82192D88 | size: 0x178
  *
  * The ball is thrown up: clears what is left of the last shot and takes the
  * force from the serve meter.
@@ -308,7 +308,7 @@ void pongPlayer_InitServe(pongPlayer* player) {
     player->SetupServe();
 }
 
-/** pongPlayer_InitSwing @ 0x82190780 | size: 0x208 (was pongPlayer_0780_g) */
+/** pongPlayer_InitSwing @ 0x82190780 | size: 0x208 */
 void pongPlayer_InitSwing(pongPlayer* player) {
     rage_DebugLog("Called Init Swing for Player %d", player->m_inputSlotIdx);
     alignas(16) vec3 noKick;  // the fourth component is not set
@@ -361,7 +361,7 @@ void pongPlayer_InitSwing(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_GetSpinStickStrength @ 0x82192490 | size: 0xE4 (was game_2490)
+ * pongPlayer_GetSpinStickStrength @ 0x82192490 | size: 0xE4
  *
  * How far the right stick of a person is pushed, along the stronger axis.
  */
@@ -378,7 +378,7 @@ float pongPlayer_GetSpinStickStrength(const pongPlayer* player) {
 }
 
 /**
- * pongPlayer_SetSwingFlags @ 0x821D6C70 | size: 0x98 (was pongPlayer_6C70_p46)
+ * pongPlayer_SetSwingFlags @ 0x821D6C70 | size: 0x98
  *
  * The conditions for the selection of a swing animation.
  */
@@ -400,7 +400,7 @@ void pongPlayer_SetSwingFlags(uint32_t* flags, bool isTracked, bool isSoft, uint
 }
 
 /**
- * pongPlayer_SetupSwing @ 0x82190D38 | size: 0x1A0 (was game_0D38)
+ * pongPlayer_SetupSwing @ 0x82190D38 | size: 0x1A0
  *
  * The kind of swing is known: the swing itself can start in the next update.
  * Without meter the strong kinds become the ordinary ones.
@@ -430,7 +430,7 @@ void pongPlayer_SetupSwing(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_ChooseSwingType @ 0x82190988 | size: 0x3B0 (was pongPlayer_0988_g)
+ * pongPlayer_ChooseSwingType @ 0x82190988 | size: 0x3B0
  *
  * After the swing button a person still has three frames: with button 55 the
  * swing becomes a strong one, with button 54 or the right stick a soft one,
@@ -513,7 +513,7 @@ void pongPlayer_ChooseSwingType(pongPlayer* player) {
 // ── A running swing ──────────────────────────────────────────────────────
 
 /**
- * pongPlayer_AimSwing @ 0x8218EFD0 | size: 0x290 (was ref_fi_EFD0)
+ * pongPlayer_AimSwing @ 0x8218EFD0 | size: 0x290
  *
  * Takes the time and place of the hit from the swing once they are known, and
  * lets the stick and the buttons change the shot. In a network game it asks for
@@ -564,7 +564,7 @@ void pongPlayer_AimSwing(pongPlayer* player) {
 }
 
 /**
- * pongPlayer_ReleaseStick @ 0x82195ED8 | size: 0x2A4 (was pongPlayer_5ED8_g)
+ * pongPlayer_ReleaseStick @ 0x82195ED8 | size: 0x2A4
  *
  * After pongPlayer_RememberStick a person does not walk before the stick has
  * been moved, or before the player has stood for a while. In a rally and with
@@ -762,7 +762,7 @@ void UpdateStick(pongPlayer* player) {
 }  // namespace
 
 /**
- * pongPlayer::ProcessInput [2] @ 0x8218F958 | size: 0xD48 (was pongPlayer_vfn_2)
+ * pongPlayer::ProcessInput [2] @ 0x8218F958 | size: 0xD48
  *
  * One frame of input: moves the player, starts the serve meter, a serve or a
  * swing, and aims a running swing. A player of another machine only gets its
