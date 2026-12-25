@@ -22,6 +22,7 @@ const int kCornerCount = 4;  // the original is compiled for quads only
 const int kMaxSteps = 16;
 
 static int   s_state;                      // @ 0x826062B8  WalkState
+static int   s_countB;                     // @ 0x826062BC  corners
 static float s_walkedEndSide;              // @ 0x826062C0  end of the walked side
 static int   s_stepsLeftA;                 // @ 0x826062C4
 static float s_otherStartSide;             // @ 0x826062C8  start of the side of the other quad
@@ -31,10 +32,12 @@ static int   s_count;                      // @ 0x826062EC
 static int   s_indexA;                     // @ 0x826062F0
 static int   s_indexB;                     // @ 0x826062F4
 static uint32_t s_pOutlineB;               // @ 0x826062F8
+static int   s_countA;                     // @ 0x826062FC
 static float s_otherEndSide;               // @ 0x82606300
 static uint32_t s_pOutlineA;               // @ 0x82606304
 static int   s_stepsLeftB;                 // @ 0x82606308
 static float s_walkedStartSide;            // @ 0x8260630C
+static int   s_stepsLeft;                  // @ 0x82606310  of the walk apart or inside
 static uint32_t s_pOut;                    // @ 0x82606314
 static uint8_t s_walksA;                   // @ 0x826066C9  the walked outline is A
 static float s_edgesA[kCornerCount][2];    // @ 0x8271A260
@@ -227,9 +230,9 @@ static void SetApart(int reason) {
     s_state = WALK_DONE;
 }
 
-static void WalkApart(int* stepsLeft) {
+static void WalkApart() {
     bool approaches = s_walkedEndSide < s_walkedStartSide;
-    for (--*stepsLeft; *stepsLeft > 0; --*stepsLeft) {
+    for (--s_stepsLeft; s_stepsLeft > 0; --s_stepsLeft) {
         Advance();
         s_walkedStartSide = s_walkedEndSide;
         s_walkedEndSide = EndSide(s_walksA);
@@ -268,8 +271,8 @@ static void WalkApart(int* stepsLeft) {
     s_state = WALK_DONE;
 }
 
-static void WalkInside(int* stepsLeft) {
-    for (--*stepsLeft; *stepsLeft > 0; --*stepsLeft) {
+static void WalkInside() {
+    for (--s_stepsLeft; s_stepsLeft > 0; --s_stepsLeft) {
         Advance();
         s_walkedStartSide = s_walkedEndSide;
         s_otherEndSide = EndSide(!s_walksA);
@@ -373,6 +376,8 @@ int phPolygons_Overlap(int countA, const float (*outlineA)[2], int countB, const
     s_pOutlineA = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(outlineA));
     s_pOutlineB = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(outlineB));
     s_pOut = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(out));
+    s_countA = kCornerCount;
+    s_countB = kCornerCount;
     s_stepsLeftA = kCornerCount;
     s_stepsLeftB = kCornerCount;
     PrepareOutline(kCornerCount, outlineA, s_edgesA, s_offsetA);
@@ -381,7 +386,7 @@ int phPolygons_Overlap(int countA, const float (*outlineA)[2], int countB, const
     s_indexA = 0;
     s_indexB = 0;
     s_walksA = 0;
-    int stepsLeft = kMaxSteps;
+    s_stepsLeft = kMaxSteps;
 
     s_otherStartSide = Side(outlineA[0], s_edgesB[0], s_offsetB[0]);
     s_otherEndSide = Side(outlineA[1], s_edgesB[0], s_offsetB[0]);
@@ -391,10 +396,10 @@ int phPolygons_Overlap(int countA, const float (*outlineA)[2], int countB, const
     while (s_state != WALK_DONE) {
         switch (s_state) {
             case WALK_APART:
-                WalkApart(&stepsLeft);
+                WalkApart();
                 break;
             case WALK_INSIDE:
-                WalkInside(&stepsLeft);
+                WalkInside();
                 break;
             case WALK_OUTSIDE:
                 WalkOutside();
