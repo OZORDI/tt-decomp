@@ -403,7 +403,7 @@ void pongPlayer_Reset(pongPlayer* player, bool isFullReset) {
 
     pongCreature* const creature = player->m_creature;
     player->m_strength       = 1.0f;
-    player->m_trailSwingType = 0;
+    player->m_trailSwingType = pongBallHitData::SWING_NONE;
     player->m_accuracy       = 1.0f;
     player->m_isSwingPending = 0;
     player->m_swingStrengthX = 0.0f;
