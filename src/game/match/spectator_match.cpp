@@ -141,7 +141,7 @@ bool gmLogicSpectator::onIsStateChangeOK(int state) {
     if ((m_forfeit != kNoForfeit && state == kPostPoint) || state == kScoring) {
         return true;
     }
-    const pongnet::State* const pState = GetCurrentState();
+    const gmLogicState* const pState = GetState();
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kInit;
 }
 

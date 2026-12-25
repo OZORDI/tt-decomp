@@ -291,7 +291,7 @@ bool gmLogicSinglesMatch::onIsStateChangeOK(int state) {
     if (m_isPeerGone && state == kPostPoint) {
         return true;
     }
-    const pongnet::State* const pState = GetCurrentState();
+    const gmLogicState* const pState = GetState();
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kPreGame;
 }
 

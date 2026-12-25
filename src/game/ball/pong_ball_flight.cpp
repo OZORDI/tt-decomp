@@ -78,11 +78,11 @@ float WrapAngle(float angle) {
     return angle < -kPi ? angle + 2.0f * kPi : angle;
 }
 
-/** Y of the net's top edge. The big ball gets another net. */
+/** The height above which the ball clears the net: more for the big ball. */
 float NetTop() {
     const bool isBigBall = g_cheatStates[0x30] && IsOfflineMatch();
     const pongTableDims* const table = TableDims();
-    return table->m_surfaceY + (isBigBall ? table->m_pNet->m_unk84 : table->m_pNet->m_unk80)
+    return table->m_surfaceY + (isBigBall ? table->m_pNet->m_bigBallClearance : table->m_pNet->m_clearance)
          + g_extraNetHeight;
 }
 
