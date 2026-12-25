@@ -179,11 +179,11 @@ void pongImpactList_SetColliderAndInstance(void* /*unused*/, rage::phCollider* c
                                            rage::phInst* instance) {
     g_pairBroadphaseScratch.Clear();
     if (BoundType(collider) < BoundType(instance)) {
-        pongImpactList_SetFirstInstance(nullptr, instance);
+        pongImpactList_SetFirstInstance(&g_pairBroadphaseScratch, instance);
         g_pairBroadphaseScratch.SetCollider(1, collider);
     } else {
         g_pairBroadphaseScratch.SetCollider(0, collider);
-        pongImpactList_SetSecondInstance(nullptr, instance);
+        pongImpactList_SetSecondInstance(&g_pairBroadphaseScratch, instance);
     }
 }
 

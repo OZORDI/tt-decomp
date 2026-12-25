@@ -83,7 +83,7 @@ int VertexTree::Insert(const float* pPosition, int index, const float* pCorner, 
         for (int i = 0; i < 4; ++i) {
             m_position[i] = pPosition[i];
         }
-        m_indices.Append(kGrowth) = index;
+        m_indices.AppendGrowing(kGrowth) = index;
         return index;
     }
     if (IsSamePosition(m_position, pPosition)) {
@@ -92,7 +92,7 @@ int VertexTree::Insert(const float* pPosition, int index, const float* pCorner, 
                 return m_indices[i];
             }
         }
-        m_indices.Append(kGrowth) = index;
+        m_indices.AppendGrowing(kGrowth) = index;
         return index;
     }
 
@@ -111,13 +111,18 @@ int VertexTree::Insert(const float* pPosition, int index, const float* pCorner, 
     return m_children[octant]->Insert(pPosition, index, corner, half);
 }
 
+/** The original calls the search for an object without fields. What it works on is in the variables above. */
+struct VertexFinder {
+    int FindSame(int32_t* pNewIndices);
+};
+
 /**
- * FindSameVertices @ 0x821315F0 | size: 0x244
+ * VertexFinder::FindSame @ 0x821315F0 | size: 0x244
  *
  * For each vertex, its index after the vertices that are equal to an earlier one have been removed. Returns how many
  * those are.
  */
-int FindSameVertices(int32_t* pNewIndices) {
+int VertexFinder::FindSame(int32_t* pNewIndices) {
     auto* const pTree = new VertexTree;
 
     // A cube around the origin with all vertices in it.
@@ -207,7 +212,8 @@ int mshMaterial::MergeSameVertices() {
     s_vertexCount = oldCount;
     s_pVertices = m_vertices.m_pElements;
     s_wordCount = sizeof(grcMeshVertex) / sizeof(int32_t);
-    const int removedCount = FindSameVertices(pNewIndices);
+    VertexFinder finder;
+    const int removedCount = finder.FindSame(pNewIndices);
     if (removedCount != 0) {
         const int newCount = oldCount - removedCount;
         mshArray<grcMeshVertex> vertices;

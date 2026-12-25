@@ -6,7 +6,6 @@
 #include "locomotion_controller.hpp"
 #include "locomotion_state_internal.hpp"
 
-#include "globals.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"

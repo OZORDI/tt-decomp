@@ -11,6 +11,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "replay_data.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern gdReplayMgr* g_pReplayMgr;               // @ 0x8271A2EC  gdReplayMgr
 extern void* g_pGrcDeviceAlt;                   // @ 0x825EBA9C  the default cameraViewport
@@ -18,7 +19,6 @@ extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cam
 extern int32_t g_screenWidth;                   // @ 0x825C9014
 extern int32_t g_screenHeight;                  // @ 0x825C9018
 extern float g_blendCurveOffset;                // @ 0x825C8078  0.01
-extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 
 extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80 (was game_2E80)  sends the matrices to the shader registers
 
@@ -54,8 +54,7 @@ void DrawReplayBar(void*) {
     grcSetState(grcsDepthTest, 0);
     grcSetState(grcsBlendSet, grcbsNormal);
     grcState_SetTexture(0, 0, g_pNoneTexture);
-    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const float centerY = g_screenHeight * 0.75f;
     const float width = g_screenWidth * 0.8f;

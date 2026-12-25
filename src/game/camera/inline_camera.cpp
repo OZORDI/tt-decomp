@@ -10,6 +10,7 @@
 #include "../ball/pong_ball.hpp"
 #include "../creature/pong_creature.hpp"
 #include "../creature/pong_creature_inst.hpp"
+#include "../match/match_timing.hpp"
 #include "../match/pong_message_ids.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "inline_camera_internal.hpp"
@@ -17,7 +18,6 @@
 
 using namespace inlineCinematicParts;
 
-extern void* g_pongMatchTiming;              // @ 0x8271A2E8
 extern pongBallInstance** g_gameBallStatePtr; // @ 0x8271A2F4  points to a pointer to the ball
 extern gmBallNode* g_activeBallNodePtr;      // @ 0x82606570  a gmBallNode
 extern "C" uint32_t g_phFrameIndex;          // @ 0x826065DC
@@ -39,19 +39,11 @@ void MarkFrameAsCut() {
     g_pMotionBlur->m_isCut[g_phFrameIndex] = true;
 }
 
-/** Part of the match clock at *0x8271A2E8. */
-struct MatchTimingView {
-    uint8_t m_unk00[0xC];
-    float   m_speed;                         // +0x0C  how fast the match goes
-    int32_t m_priority;                      // +0x10
-    uint8_t m_flags;                         // +0x14
-};
-
 void SetMatchSpeed(float speed) {
-    MatchTimingView* const pTiming = static_cast<MatchTimingView*>(g_pongMatchTiming);
-    pTiming->m_speed = speed;
-    pTiming->m_priority = 0;
-    pTiming->m_flags |= 0x40;
+    pongMatchTiming::SpeedRequest& request = g_pongMatchTiming->m_requests[1];
+    request.m_speed = speed;
+    request.m_priority = 0;
+    request.m_flags |= pongMatchTiming::SpeedRequest::kIsTimeWarp;
 }
 
 /** The messages that tell the game that a scene of a type begins; the next number tells that it ends. */

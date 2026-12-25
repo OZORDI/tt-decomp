@@ -56,7 +56,7 @@ public:
     bool            m_isPlayerNear[2] = {};               // +0x3060  by player, when something happened to it last
     int32_t         m_lastPlayer = 0;                     // +0x3064  who hit the ball last
     bool            m_isRallyThresholdReached = false;    // +0x3068
-    float           m_pointEndTime = 0.0f;                // +0x306C  or when a scene was cut to
+    float           m_pointEndTime;                       // +0x306C  or when a scene was cut to; set by Reset
     float           m_outDistance = 0.09f;                // +0x3070  a ball that passes the table closer is not shown
     float           m_missHeight = 0.3f;                  // +0x3074  added for a player who has to reach up
     float           m_reachHeight = 0.0f;                 // +0x3078  what is higher than this above the player
