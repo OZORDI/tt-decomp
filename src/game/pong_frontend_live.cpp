@@ -442,7 +442,7 @@ void pongFrontendLive::UpdateHudJoin() {
 }
 
 /** pongFrontendLive::JoinFromHud @ 0x82300C28 | size: 0x23C */
-void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int controller, bool unk) {
+void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int controller, bool isPrivate) {
     g_pGameData->m_systemLinkRole = 0;
     g_pGameData->m_bHost = false;
     g_pGameData->m_bXboxLive = true;
@@ -464,7 +464,7 @@ void pongFrontendLive::JoinFromHud(const rage::rlSessionInfo& session, int contr
     m_pMovie->SetInt("onlineSpectate", 0);
 
     pongnet::SetGamerRole(GetMenuGamer(), pongnet::kRolePlayer);
-    g_pLiveManager->JoinSession(session, controller, unk, false);
+    g_pLiveManager->JoinSession(session, controller, isPrivate, false);
     GetModes()->Start(pongnet::kProxy, NetworkClient::kClient);
     for (int i = 0; i < kControllerCount; ++i) {
         pongLiveManager::Gamer* const gamer = g_pLiveManager->GetGamer(i);
