@@ -10,6 +10,7 @@
 #include "pong_creature.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -46,6 +47,12 @@ void SetIdentity(phMat44& matrix) {  // the w lanes of the rows stay undefined
         matrix.row[row].z = row == 2 ? 1.0f : 0.0f;
     }
     matrix.row[3] = phSplat(0.0f);
+}
+
+/** v * s, each lane rounded before it goes into a sum. */
+phVec4 RoundedScale(const phVec4& v, float s) {
+    return {rage::RoundedProduct(v.x, s), rage::RoundedProduct(v.y, s), rage::RoundedProduct(v.z, s),
+            rage::RoundedProduct(v.w, s)};
 }
 
 void TurnAbout(phMat44& matrix, const phVec4& axis, float angle) {
@@ -167,7 +174,7 @@ void fxHair::Update() {
     for (int i = m_simulation->m_firstFree; i < simulation.m_vertexCount; ++i) {
         phVec4& position = GetPositions(simulation)[i];
         const phVec4 movement = position - GetLastPositions(simulation)[i];
-        position = position - phRoundedScale(normals[i] * phDot3(normals[i], movement), drag);
+        position = position - RoundedScale(normals[i] * phDot3(normals[i], movement), drag);
     }
     m_simulation->UpdateAttached(g_timeManager.m_frameTime, nullptr);
 }

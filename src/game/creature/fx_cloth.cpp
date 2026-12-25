@@ -17,6 +17,7 @@
 #include "rage/animation/anim_math.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/math/refined_estimate.hpp"
+#include "rage/math/rounded_product.hpp"
 #include "rage/net_callback.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/sys_thread.h"
@@ -323,7 +324,8 @@ void fxCloth::PushOutward(const atArray<int32_t>& points) {
     const float distance = character == 5 ? 0.06f : character == 4 ? 0.45f : 0.5f;  // @ 0x8202D194, 82079CD8, 8202D10C
     const float axisOffset = character == 4 ? 0.1f : 0.015f;                        // @ 0x8202CFE8, 825C807C
     const phVec4& forward = instanceMatrix.row[2];
-    const phVec4 axis = instanceMatrix.row[3] + phVec4{phRoundedProduct(forward.x, axisOffset), 0.0f, phRoundedProduct(forward.z, axisOffset), 0.0f};
+    const phVec4 axis = instanceMatrix.row[3] + phVec4{rage::RoundedProduct(forward.x, axisOffset), 0.0f,
+                                                       rage::RoundedProduct(forward.z, axisOffset), 0.0f};
 
     for (int i = 0; i < points.GetCount(); ++i) {
         const int point = points[i];

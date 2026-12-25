@@ -81,16 +81,6 @@ inline phVec4 phSplat(float s) {
     return {s, s, s, s};
 }
 
-/** a * b, rounded before anything is added to it. A plain product may be joined with a sum that follows. */
-inline float phRoundedProduct(float a, float b) {
-    return fmaf(a, b, 0.0f);
-}
-
-/** v * s, rounded before anything is added to it. */
-inline phVec4 phRoundedScale(const phVec4& v, float s) {
-    return {phRoundedProduct(v.x, s), phRoundedProduct(v.y, s), phRoundedProduct(v.z, s), phRoundedProduct(v.w, s)};
-}
-
 /** base + v * s, rounded once, as the vector unit does it. */
 inline phVec4 phAddScaled(const phVec4& base, const phVec4& v, float s) {
     return {fmaf(v.x, s, base.x), fmaf(v.y, s, base.y), fmaf(v.z, s, base.z), fmaf(v.w, s, base.w)};
