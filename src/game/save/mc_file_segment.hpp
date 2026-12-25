@@ -4,6 +4,8 @@
  */
 #pragma once
 
+#include "rage/data/dat_base.hpp"
+
 namespace rage {
 class parStructure;
 class parRTStructure;
@@ -15,9 +17,9 @@ class parRTStructure;
  * A manager that is saved keeps the state of each profile twice: in the form
  * the game works with and as an object that rage::par can read and write.
  */
-class mcFileSegment {
+class mcFileSegment : public rage::datBase {
 public:
-    virtual ~mcFileSegment() {}                             // [0]
+    ~mcFileSegment() override {}                            // [0]
     virtual void StoreProfile(int controller) { (void)controller; }     // [1]  working state to saved form
     virtual void RestoreProfile(int controller) { (void)controller; }   // [2]  saved form to working state
     /** Adds the saved form to a list of things to read or write. The result is always 0. */

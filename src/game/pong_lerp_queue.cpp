@@ -65,7 +65,7 @@ namespace {
 // The two flags of a snapshot as they are sent.
 enum SnapshotBits : uint8_t { kSnapshotIsNetHit = 1 << 0, kSnapshotIsInReach = 1 << 1 };
 
-void AppendVector(rage::netBitBuffer* buffer, const vec3& vector) {
+void AppendVector(rage::datBitBuffer* buffer, const vec3& vector) {
     buffer->AppendFloat(vector.x);
     buffer->AppendFloat(vector.y);
     buffer->AppendFloat(vector.z);
@@ -74,7 +74,7 @@ void AppendVector(rage::netBitBuffer* buffer, const vec3& vector) {
 }  // namespace
 
 /** gdBallPredictSample::ReadFrom @ 0x821D6F40 | size: 0xD0 */
-void gdBallPredictSample::ReadFrom(rage::netBitBuffer* buffer) {
+void gdBallPredictSample::ReadFrom(rage::datBitBuffer* buffer) {
     buffer->ReadFloat(&m_time);
     buffer->ReadFloat(&m_simulationTime);
     uint8_t bits = 0;
@@ -89,7 +89,7 @@ void gdBallPredictSample::ReadFrom(rage::netBitBuffer* buffer) {
 }
 
 /** gdBallPredictSample::WriteTo @ 0x821D7010 | size: 0xE8 */
-void gdBallPredictSample::WriteTo(rage::netBitBuffer* buffer) const {
+void gdBallPredictSample::WriteTo(rage::datBitBuffer* buffer) const {
     uint8_t bits = 0;
     if (m_isNetHit != 0) {
         bits |= kSnapshotIsNetHit;

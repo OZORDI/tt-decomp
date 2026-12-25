@@ -261,7 +261,7 @@ bool pcrSwingBlend::Sample(float fromPhase, float toPhase, crAnimFrame* frame, c
 }
 
 /** pcrSwingBlend::WriteTo @ 0x820DC198 | size: 0xD4 */
-void pcrSwingBlend::WriteTo(rage::netBitBuffer* buffer) const {
+void pcrSwingBlend::WriteTo(rage::datBitBuffer* buffer) const {
     buffer->AppendBytes(m_weights, sizeof(m_weights));
     for (const vec3* vector :
          {&m_contactPoint, &m_contactNormal, &m_postHitPaddleVel, &m_totalMoverTrans}) {

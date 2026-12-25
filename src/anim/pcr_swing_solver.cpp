@@ -275,7 +275,7 @@ void SwingPlan::CopyFrom(const SwingPlan& source) {
 }
 
 /** SwingPlan::ReadFrom @ 0x820D74F8 | size: 0x190 */
-void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
+void SwingPlan::ReadFrom(rage::datBitBuffer* buffer) {
     buffer->ReadBytes(m_clips.m_weights, sizeof(m_clips.m_weights));
     for (vec3* vector : {&m_clips.m_contactPoint, &m_clips.m_contactNormal, &m_clips.m_postHitPaddleVel,
                          &m_clips.m_totalMoverTrans})
@@ -293,7 +293,7 @@ void SwingPlan::ReadFrom(rage::netBitBuffer* buffer) {
 }
 
 /** SwingPlan::WriteTo @ 0x820D7688 | size: 0x1A8 */
-void SwingPlan::WriteTo(rage::netBitBuffer* buffer) const {
+void SwingPlan::WriteTo(rage::datBitBuffer* buffer) const {
     m_clips.WriteTo(buffer);
     m_snapshot.WriteTo(buffer);
     for (const vec3* vector : {&m_contactPosition, &m_matrix[0], &m_matrix[1], &m_matrix[2], &m_matrix[3]}) {

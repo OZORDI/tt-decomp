@@ -8,6 +8,7 @@
 #include "game/player/pong_player.hpp"
 #include "game/pong_draw_bucket.hpp"
 #include "graphics/grc_texture.hpp"
+#include "rage/data/dat_base.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -64,7 +65,7 @@ struct fxBallSpinWispData : fxBallSpinLineData {
 };
 
 /** [vtable @ 0x8206B3A4] The object at *0x8271A7F8 is of a derived class [vtable @ 0x8205921C]. */
-class fxBallSpinDataMgr {
+class fxBallSpinDataMgr : public rage::datBase {
 public:
     struct Look {
         fxBallSpinData* m_pLines;     // "spin_lines_a"
@@ -74,7 +75,7 @@ public:
     static constexpr int kLookCount = 3;
 
     fxBallSpinDataMgr();              // @ 0x82388670
-    virtual ~fxBallSpinDataMgr();     // [0] @ 0x82388788, body @ 0x823887D8
+    ~fxBallSpinDataMgr() override;    // [0] @ 0x82388788, body @ 0x823887D8
 
     void LoadTuning();                // @ 0x82388838
 

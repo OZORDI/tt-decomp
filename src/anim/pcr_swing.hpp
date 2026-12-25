@@ -85,7 +85,7 @@ struct pcrSwingBlend : xmlDataNode {
      */
     bool Sample(float fromPhase, float toPhase, crAnimFrame* frame, crAnimFrame* scratch) const;
     /** Appends the weights and the four vectors, not the clips. @ 0x820DC198 */
-    void WriteTo(rage::netBitBuffer* buffer) const;
+    void WriteTo(rage::datBitBuffer* buffer) const;
 };
 
 // TODO: the old names go when pong_player_recovery.cpp uses the class.
@@ -353,9 +353,9 @@ struct SwingPlan {
     void Clear();                                 // @ 0x820D6D48
     void CopyFrom(const SwingPlan& source);       // @ 0x820D7358
     /** Reads everything but the clips. @ 0x820D74F8 */
-    void ReadFrom(rage::netBitBuffer* buffer);
+    void ReadFrom(rage::datBitBuffer* buffer);
     /** Appends everything but the clips. @ 0x820D7688 */
-    void WriteTo(rage::netBitBuffer* buffer) const;
+    void WriteTo(rage::datBitBuffer* buffer) const;
     bool HasSnapshot() const;                     // @ 0x820D6D20
     void DoBallFudge();                           // @ 0x820D6B90, pong_ball_predict.cpp; name from its debug text
     /** True if this plan is to replace another. @ 0x820D6F48 */

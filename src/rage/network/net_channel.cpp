@@ -31,7 +31,7 @@ int GetDistance(uint16_t from, uint16_t to) {
 
 // ── netQueuedMessage ────────────────────────────────────────────────────────
 
-netQueuedMessage::netQueuedMessage(const netBitBuffer& message) {
+netQueuedMessage::netQueuedMessage(const datBitBuffer& message) {
     m_message.InitForMessage();
     m_message.Assign(&message);
 }
@@ -59,7 +59,7 @@ void netMessagePool::Destroy() {
     m_pPool = nullptr;
 }
 
-netQueuedMessage* netMessagePool::Allocate(const netBitBuffer& message) {
+netQueuedMessage* netMessagePool::Allocate(const datBitBuffer& message) {
     if (m_pPool->IsEmpty()) {
         return nullptr;
     }
@@ -189,7 +189,7 @@ bool netChannel::HasMessages() const {
 
 // ── netChannel: sending ─────────────────────────────────────────────────────
 
-bool netChannel::Queue(netBitBuffer& message, uint32_t flags, uint16_t* sequence) {
+bool netChannel::Queue(datBitBuffer& message, uint32_t flags, uint16_t* sequence) {
     if (!CanSend()) {
         return false;
     }
@@ -351,7 +351,7 @@ bool netChannel::SendPacket(netPacket& packet, netSocket& socket, const netAddre
 }
 
 void netChannel::AddToPacket(netPacket& packet, netQueuedMessage& element, bool isReliable) {
-    netBitBuffer& message = element.m_message;
+    datBitBuffer& message = element.m_message;
     message.SetHeaderSequence(element.m_sequence);
     message.SetHeaderReliable(isReliable);
     message.SetHeaderBroadcast(false);
@@ -370,7 +370,7 @@ void netChannel::AddToPacket(netPacket& packet, netQueuedMessage& element, bool 
 
 // ── netChannel: receiving ───────────────────────────────────────────────────
 
-bool netChannel::ReceiveReliable(netBitBuffer& message) {
+bool netChannel::ReceiveReliable(datBitBuffer& message) {
     const uint16_t sequence = message.GetHeaderSequence();
     const uint16_t type = message.GetMessageType();
     rage_DebugLog("S%d: Processing \"%s\" (R), id:%d, size:%d, seq:%d", m_id, GetNetMessageName(type), type,
@@ -391,7 +391,7 @@ bool netChannel::ReceiveReliable(netBitBuffer& message) {
     return true;
 }
 
-bool netChannel::ReceiveUnreliable(netBitBuffer& message) {
+bool netChannel::ReceiveUnreliable(datBitBuffer& message) {
     constexpr int kManyLost = 10;
 
     const uint16_t sequence = message.GetHeaderSequence();
@@ -455,7 +455,7 @@ bool netChannel::ReceiveAcknowledgement(const netPacket& packet) {
     return true;
 }
 
-void netChannel::OnPong(netBitBuffer& message) {
+void netChannel::OnPong(datBitBuffer& message) {
     uint32_t pingTime = 0;
     uint32_t pongTime = 0;   // on the clock of the other console; not used
     message.ReadU32(&pingTime, 32);

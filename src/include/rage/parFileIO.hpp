@@ -4,6 +4,7 @@
  */
 #pragma once
 
+#include "rage/data/dat_base.hpp"
 #include "rage/data/resource_map.hpp"
 
 namespace rage {
@@ -14,12 +15,12 @@ namespace rage {
  * A derived class adds its fields to a datParser and names the folder and the type of its
  * file. camBaseCS, camViewCS, pongHairData and rage::audControlGroup are some of them.
  */
-class parFileIO {
+class parFileIO : public rage::datBase {
 public:
     parFileIO() = default;
     /** For an object that was loaded as a resource. Always inlined. */
     explicit parFileIO(const ResourceMap& map) : m_pFileName(m_pFileName) { Relocate(m_pFileName, map); }
-    virtual ~parFileIO();                       // [0] @ 0x821775E0, body @ 0x82177630
+    ~parFileIO() override;                      // [0] @ 0x821775E0, body @ 0x82177630
 
     virtual bool Save();                        // [1] @ 0x82177688
     virtual bool Load();                        // [2] @ 0x82177760, false if there is no file

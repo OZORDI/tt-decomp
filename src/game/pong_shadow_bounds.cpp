@@ -23,7 +23,7 @@
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
 
-using rage::cmMatrix34;
+using rage::Matrix34;
 using rage::cmVec4;
 
 struct pongBallInstance;
@@ -75,7 +75,7 @@ private:
 };
 
 /** Takes the w of the point for 1. The w of the result has no meaning: it is the x of the point. */
-static cmVec4 TransformPoint(const cmVec4& point, const cmMatrix34& matrix) {
+static cmVec4 TransformPoint(const cmVec4& point, const Matrix34& matrix) {
     const cmVec4* const rows = matrix.m_aRows;
     const cmVec4 place = {point.x, point.y, point.z, 1.0f};
     return {rage::DotProduct4(place, cmVec4{rows[0].x, rows[1].x, rows[2].x, rows[3].x}),
@@ -262,7 +262,7 @@ void pongShadowMap::GetViewPlanes(float nearClip, float farClip, float fieldOfVi
 }
 
 /** pongShadowMap::ClipBounds @ 0x821481D8 | size: 0x42C */
-bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmMatrix34& camera, float nearClip, float farClip,
+bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const Matrix34& camera, float nearClip, float farClip,
                                float fieldOfView, float aspectRatio, const cmVec4* pDirection) {
     static const int s_faces[kPlaneCount][4] = {
         {0, 1, 3, 2}, {4, 5, 7, 6}, {2, 3, 7, 6}, {0, 1, 5, 4}, {0, 2, 6, 4}, {1, 3, 7, 5},
@@ -273,7 +273,7 @@ bool pongShadowMap::ClipBounds(pongShadowBounds& bounds, const cmMatrix34& camer
     }
     cmVec4 corners[kCornerCount];
     pongGetBoxCorners(corners, bounds.m_center, bounds.m_size);
-    cmMatrix34 view = camera;
+    Matrix34 view = camera;
     grcInvert(view);
     for (cmVec4& corner : corners) {
         corner = TransformPoint(corner, view);
@@ -350,8 +350,8 @@ bool pongShadowMap::AimCaster(pongShadowCaster& caster, const cmVec4& up) {
     rows[2] = rage::NormalizeAsVectorUnit(cmVec4() - direction);
     rows[1] = rage::NormalizeAsVectorUnit(rage::CrossProduct(rows[2], up));
     rows[0] = rage::CrossProduct(rows[2], rows[1]);
-    cmMatrix34 view = caster.m_camera;
-    const cmMatrix34 camera = view;
+    Matrix34 view = caster.m_camera;
+    const Matrix34 camera = view;
     grcInvert(view, camera);
 
     // The view is as large as the box. It is larger for the shadows on the floor.
@@ -453,7 +453,7 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
     bool isEmpty = true;
     if (const auto* const pPlayer = plrPlayerMgr::GetPlayer(player)) {
         const AnimSkeleton* const pSkeleton = pPlayer->m_creature->m_skeleton;
-        const cmMatrix34* const pMatrices = reinterpret_cast<const cmMatrix34*>(pSkeleton->m_boneMatrices);
+        const Matrix34* const pMatrices = reinterpret_cast<const Matrix34*>(pSkeleton->m_boneMatrices);
         const int32_t* const bones = g_shadowBones[player];
 
         // The player consists of the lines between bones, and four more around head, hips and chest.
@@ -480,14 +480,14 @@ bool pongShadowMap::UpdatePlayerBounds(int player, pongShadowBounds& bounds, int
         more[3][1] = chest - spine[0] * 0.1f;
 
         const cameraViewport& viewport = *pongCameraMgr_GetViewport(g_pCameraMgr);
-        const cmMatrix34& camera = viewport.m_camera;
+        const Matrix34& camera = viewport.m_camera;
         cmVec4 planes[kPlaneCount];
         const float nearClip = kMaxNearClip - viewport.m_nearClip >= 0.0f ? viewport.m_nearClip : kMaxNearClip;
         GetViewPlanes(nearClip, viewport.m_farClip, viewport.m_fieldOfView, viewport.GetAspectRatio(), planes,
                       kPlaneOffset);
-        cmMatrix34 view = camera;
+        Matrix34 view = camera;
         {
-            const cmMatrix34 cameraCopy = view;    // the corners below use its place again
+            const Matrix34 cameraCopy = view;    // the corners below use its place again
             grcInvert(view, cameraCopy);
         }
 

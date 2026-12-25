@@ -87,7 +87,7 @@ void hudList::Update() {
 }
 
 /** hudList::SetLines @ 0x82305390 | size: 0x210 */
-void hudList::SetLines(const char* title, hudListSource* source, int firstLine, int gamer) {
+void hudList::SetLines(const char* title, uiList* source, int firstLine, int gamer) {
     if (m_bClosing) {
         return;
     }

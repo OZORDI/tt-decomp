@@ -30,7 +30,7 @@ void MarkChanged(Gamer* gamer, uint32_t change) {
 
 /** GetGamerValue @ 0x823B4508 | size: 0x54, inlined in most of the functions below */
 int32_t GetGamerValue(Gamer* gamer, netGamerValue value) {
-    rage::netBitBuffer& data = gamer->m_netData;
+    rage::datBitBuffer& data = gamer->m_netData;
     const int32_t readBit = data.m_readBit;
     data.m_readBit = BitOf(value);
     int32_t result = 0;
@@ -40,7 +40,7 @@ int32_t GetGamerValue(Gamer* gamer, netGamerValue value) {
 }
 
 void SetGamerValue(Gamer* gamer, netGamerValue value, int32_t newValue, uint32_t change) {
-    rage::netBitBuffer& data = gamer->m_netData;
+    rage::datBitBuffer& data = gamer->m_netData;
     const int32_t writeBit = data.m_writeBit;
     data.m_writeBit = BitOf(value);
     data.WriteSigned(newValue, BitCountOf(value));
@@ -248,7 +248,7 @@ int GetSpectatorCount(Gamer* gamer) {
 
 /** ClearSpectatorCount @ 0x823B4BA0 | size: 0x90 */
 void ClearSpectatorCount(Gamer* gamer) {
-    rage::netBitBuffer& data = gamer->m_netData;
+    rage::datBitBuffer& data = gamer->m_netData;
     const int32_t writeBit = data.m_writeBit;
     data.m_writeBit = BitOf(kSpectatorCount);
     if (data.WriteUnsigned(0, 1)) {   // the sign

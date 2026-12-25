@@ -84,7 +84,7 @@ grmShaderGroup* grmShaderFactoryStandard::LoadGroup(const char* pFileName) {
     if (pStream == nullptr) {
         return nullptr;
     }
-    rage::fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     grmStartTokenizer(tokenizer, pFileName, pStream);
     grmShaderGroup* const pGroup = LoadGroup(tokenizer);
     fiStream_Close(pStream);
@@ -142,7 +142,7 @@ void grmShaderFactoryStandard::PreloadShaders(const char* pFolder, bool startsAt
         if (startsAtSecondSlot) {
             s_nextSlot = 1;
         }
-        rage::fiAsciiTokenizer tokenizer;
+        rage::fiTokenizer tokenizer;
         grmStartTokenizer(tokenizer, pFolder, pStream);
         char name[0x80];
         while (tokenizer.GetToken(name, sizeof(name)) != 0) {

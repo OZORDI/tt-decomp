@@ -6,13 +6,15 @@
 
 #include <cstdint>
 
+#include "rage/data/dat_base.hpp"
+
 /**
  * Turns the brightness option into the gamma ramp of the device. [vtable @ 0x820346E4]
  */
-class pongGammaControl {
+class pongGammaControl : public rage::datBase {
 public:
     pongGammaControl();                   // @ 0x8214AD18
-    virtual ~pongGammaControl() = default;    // [0]
+    ~pongGammaControl() override = default;   // [0]
 
     /** Changes the ramp if the option has changed. @ 0x8214AE00 */
     void Update();

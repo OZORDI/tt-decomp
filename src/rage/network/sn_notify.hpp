@@ -58,7 +58,7 @@ struct snNotifyJoinRequest final : snNotifyBase {
 /** vtable @ 0x820743BC, destructor @ 0x823EFE58 */
 struct snNotifyJoin final : snNotifyBase {
     /** `data` can be null. @ 0x823EFDF0 */
-    void Set(snGamer* gamer, const netBitBuffer* data) {
+    void Set(snGamer* gamer, const datBitBuffer* data) {
         m_pGamer = gamer;
         m_data.Set(data);
     }
