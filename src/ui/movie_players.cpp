@@ -20,6 +20,7 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern sysParam PARAM_xmv;                      // @ 0x825D08CC
 extern void* g_pDrawBucketManager;              // @ 0x826064F4  pongDrawBucketManager
@@ -27,7 +28,6 @@ extern void* g_pHudOverlay;                     // @ 0x825EBAA0  the current cam
 extern struct D3DVertexDeclaration* g_pVertexDeclaration;   // @ 0x825EB98C  the current one
 extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
-extern "C" const float g_identityMatrix[16]; // @ 0x825CB800
 extern "C" int32_t fiStreamBuf_Close(fiStreamBuf* stream);      // @ 0x822E3B38
 extern void grcViewport_Apply();                // @ 0x82152E30
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
@@ -385,9 +385,8 @@ void pongXMVMovie::DrawFrame() {
 pongBinkMovie::pongBinkMovie() {
     m_pViewport = new cameraViewport;
     m_pViewport->SetOrtho(0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 1000.0f);
-    const rage::cmMatrix34& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    m_pViewport->SetCameraMatrix(&identity);
-    m_pViewport->SetWorldMatrix(identity, identity);
+    m_pViewport->SetCameraMatrix(&g_identityMatrix);
+    m_pViewport->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 }
 
 /** pongBinkMovie::~pongBinkMovie @ 0x823177A0 | size: 0x98 */

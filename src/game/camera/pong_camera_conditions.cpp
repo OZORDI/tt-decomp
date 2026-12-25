@@ -1380,11 +1380,11 @@ void UpdateShotMasks(const EventQuery* query) {
         return;
     }
 
+    // The query is set back after each search, so the first one goes on from the event that was found above.
     using PlayerSearch = bool(EventQuery*, gdTimeline*, int);
     const auto updateMask = [&](uint32_t mask, int eventType, PlayerSearch* search) {
-        if ((g_cameraShotMasks & mask) != 0) return;
-        EventQuery shotQuery = lookAhead;
-        if (search(&shotQuery, timeline, eventType)) g_cameraShotMasks |= mask;
+        if ((g_cameraShotMasks & mask) == 0 && search(&copy, timeline, eventType)) g_cameraShotMasks |= mask;
+        copy = lookAhead;
     };
     updateMask(kMaskFocusShotA, kEventFocusShot, MatchUpToLimitA);
     updateMask(kMaskFocusShotB, kEventFocusShot, MatchUpToLimitB);
@@ -1392,7 +1392,6 @@ void UpdateShotMasks(const EventQuery* query) {
     updateMask(kMaskJustInTimeB, kEventJustInTime, MatchUpToLimitB);
     updateMask(kMaskOverTheTableA, kEventOverTheTable, MatchUpToLimitA);
 
-    copy = lookAhead;
     MatchUpToLimitB(&copy, timeline, kEventOverTheTable);
     for (gdAttribute stroke : {kForehand, kBackhand}) {
         for (gdAttribute player : {kPlayerA, kPlayerB}) {

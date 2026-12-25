@@ -29,7 +29,7 @@
 #include "game/pong_level_view.hpp"
 #include "game/pong_motion_blur.hpp"
 #include "game/pong_reflections.hpp"
-#include "globals.h"
+#include "graphics/draw_frames.h"
 #include "physics/frag_cache.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_physics.hpp"
@@ -40,6 +40,7 @@
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/time_manager.hpp"
 #include "game/camera/replay_data.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -149,7 +150,7 @@ pongCreature::~pongCreature() {
 /** pongCreature::Render @ 0x820C6358 | size: 0x1C. With the identity matrix. */
 void pongCreature::Render(int bucket) {
     phUpdateObject& object = *this;
-    object.DrawMatrix(reinterpret_cast<const phMat44*>(g_identityMatrix), bucket);
+    object.DrawMatrix(reinterpret_cast<const phMat44*>(&g_identityMatrix), bucket);
 }
 
 /**
@@ -182,7 +183,7 @@ void pongCreature::DrawShadow(bool useThirdLod, float /*scale*/) {
     }
     drawable->SetBoneMatrices(reinterpret_cast<const rage::cmMatrix34*>(matrices), -1);
     pongGraphicsManager::DrawModels(
-        *lod, *static_cast<grmShader*>(g_phShadowAtlasSlot),
+        *lod, *g_pGrmOverrideShader,
         *drawable->m_pShaders, reinterpret_cast<const rage::cmMatrix34*>(matrices),
         (useThirdLod ? 0 : kPrimaryShadowFlag) | kShadowFlags);
 }
@@ -217,8 +218,7 @@ void pongCreature::DrawMatrix(const phMat44*, int bucket) {
 
     pongLevel_SetAmbientCube(pongPlayer_IsOnFarSide(player));
     g_grmMatrixCacheEnabled = true;
-    const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(identity, identity);
+    static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
 
     const int32_t oldVariant = g_grmForcedVariant;
     if (m_drawsSilhouette) {
@@ -278,10 +278,9 @@ void pongCreature::DrawBody(pongDrawable& drawable, const rage::cmMatrix34& matr
     drawable.Draw(matrix, bucket, lod, nullptr);
     if (isSorted) {
         cameraViewport& viewport = *static_cast<cameraViewport*>(g_pHudOverlay);
-        const auto& identity = *reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
-        viewport.SetWorldMatrix(identity, identity);
+        viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
         static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->m_pSorter->Draw();
-        viewport.SetWorldMatrix(identity, identity);
+        viewport.SetWorldMatrix(g_identityMatrix, g_identityMatrix);
         grmShaderSorter::s_pActive = oldSorter;
     }
 }
@@ -585,7 +584,7 @@ void pongCreature::ReplayStarting(bool skipInstance) {
     const replayPlayerSample* const recorded = &g_pReplayMgr->m_players[m_playerIndex == 0 ? 0 : 1].m_sample;
 
     alignas(16) float matrix[16];
-    std::memcpy(matrix, g_identityMatrix, sizeof(matrix));
+    std::memcpy(matrix, &g_identityMatrix, sizeof(matrix));
     if (recorded->m_position.z < 0.0f) {
         Matrix_RotateYHalfTurn(matrix);
     }

@@ -8,7 +8,7 @@
 #include "game/data/gd_cr_data.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/player/player_char_data.hpp"
-#include "globals.h"
+#include "rage/misc/rage_cm_types.hpp"
 
 extern void* g_pPlayerMgr;      // @ 0x82606430
 
@@ -93,7 +93,7 @@ void pongMover::Reset(bool isLocalPlayer) {
  * little to one side.
  */
 void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLocalPlayer) {
-    std::memcpy(matrix, g_identityMatrix, 16 * sizeof(float));
+    std::memcpy(matrix, &g_identityMatrix, sizeof(g_identityMatrix));
 
     const gdGameData* slots = g_pGameData;
     const uint32_t player = mover->m_playerIndex;
@@ -132,8 +132,9 @@ void pongMover::CalcInitMatrix(float* matrix, const pongMover* mover, bool isLoc
 /** Matrix_IsIdentity @ 0x820C3C70 (was game_3C70) | size: 0xD4 */
 uint8_t Matrix_IsIdentity(const float* matrix) {
     for (int row = 0; row < 4; row++) {
+        const float* const identityRow = &g_identityMatrix.m_aRows[row].x;
         for (int lane = 0; lane < 3; lane++) {
-            if (!(matrix[4 * row + lane] == g_identityMatrix[4 * row + lane])) {
+            if (!(matrix[4 * row + lane] == identityRow[lane])) {
                 return 0;
             }
         }

@@ -4,21 +4,18 @@
  *
  * Each belongs to another subsystem (math, camera, character view). They stay together here, with names taken
  * from what the code does, until their owners are known. The old name is
- * given where it differs. Objects of unknown class are read by offset.
+ * given where it differs.
  */
 
 #include "ph_bound_layout.hpp"
+#include "anim/pcr_swing.hpp"
+#include "game/camera/match_camera.hpp"
+#include "game/camera/pong_camera.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/table_dims.hpp"
 #include "ph_physics.hpp"
 
 void ph_SinCos(float* outCos, float* outSin, float angle);  // @ 0x820D04F0
-
-template <class T> static inline T& At(void* object, uint32_t offset) {
-    return *reinterpret_cast<T*>(static_cast<uint8_t*>(object) + offset);
-}
-template <class T> static inline const T& At(const void* object, uint32_t offset) {
-    return *reinterpret_cast<const T*>(static_cast<const uint8_t*>(object) + offset);
-}
 
 static const float kPi = 3.14159265f;     // @ 0x82079B30
 
@@ -163,36 +160,30 @@ bool Vector2_ApplyDeadZone(const float* in, float* out) {
     return true;
 }
 
-// ── Game objects of unknown class ─────────────────────────────────────────
+// ── Sides of the table ────────────────────────────────────────────────────
 
-extern void* g_pTableDims;       // @ 0x8271A304
-extern void* g_pCameraMgr;       // @ 0x8260641C, the camera machine
-
-/** Byte +0xC0 of the object at +0x30 of the camera machine. Its meaning is not known. */
-static bool GetCameraFlagC0() {
-    return At<uint8_t>(phGuestPtr(At<uint32_t>(g_pCameraMgr, 0x30)), 0xC0) != 0;
-}
+extern pongTableDims* g_pTableDims;     // @ 0x8271A304
+extern void* g_pCameraMgr;              // @ 0x8260641C  pongCameraMgr
 
 /**
- * 1 or -1: the sign of `value` if the flag is set, the opposite sign if not.
- * Zero gives -1. @ 0x8216BB88 | size: 0x5C (was CheckValueSign)
+ * 1 or -1: the sign of `value` if the camera is on the side of positive z, else
+ * the opposite sign. Zero gives -1. @ 0x8216BB88 | size: 0x5C (was CheckValueSign)
  */
 int Value_GetSide(const float* value) {
-    const bool flag = GetCameraFlagC0();
-    return ((*value > 0.0f && flag) || (*value < 0.0f && !flag)) ? 1 : -1;
+    const bool isCameraPosZ = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
+    return ((*value > 0.0f && isCameraPosZ) || (*value < 0.0f && !isCameraPosZ)) ? 1 : -1;
 }
 
 /**
- * The same, but 0 within 0.4 of the size at +0x10 of the object at
- * 0x8271A304. @ 0x8216BAF0 | size: 0x98 (was CheckScaledValueSign)
+ * The same, but 0 within 0.4 of the width of the table. @ 0x8216BAF0 | size: 0x98 (was CheckScaledValueSign)
  */
 int Value_GetSideWithMargin(const float* value) {
-    const float limit = At<float>(g_pTableDims, 0x10) * 0.4f;    // @ 0x825C9A40
-    const bool flag = GetCameraFlagC0();
-    if ((*value > limit && flag) || (*value < -limit && !flag)) {
+    const float limit = g_pTableDims->m_extentX * 0.4f;    // @ 0x825C9A40
+    const bool isCameraPosZ = static_cast<const pongCameraMgr*>(g_pCameraMgr)->m_pMatchCamera->m_isCameraPosZ;
+    if ((*value > limit && isCameraPosZ) || (*value < -limit && !isCameraPosZ)) {
         return 1;
     }
-    if ((*value < -limit && flag) || (*value > limit && !flag)) {
+    if ((*value < -limit && isCameraPosZ) || (*value > limit && !isCameraPosZ)) {
         return -1;
     }
     return 0;
@@ -201,15 +192,15 @@ int Value_GetSideWithMargin(const float* value) {
 /**
  * @ 0x820D9730 | size: 0xB0 (was phBoundCapsule_InitFromTemplate)
  *
- * Matrix at the position +0x180 of `object`, turned half way round y unless
- * the player whose index is at +0x190 stands on the side of positive z.
+ * Matrix at the target of a pcrSwingSolver, turned half way round y unless
+ * its player stands on the side of positive z.
  */
 void Matrix_FromObjectPosition(phMat44* matrix, const void* object) {
     // Identity @ 0x825CB800
     *matrix = {{{1.0f, 0.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 0.0f, 1.0f}}};
-    const uint32_t playerIndex = At<uint32_t>(object, 0x190);
-    if (!g_pGameData->m_bFarSide[playerIndex]) {
+    const pcrSwingSolver* const solver = static_cast<const pcrSwingSolver*>(object);
+    if (!g_pGameData->m_bFarSide[solver->m_playerIndex]) {
         ph_BuildRotationMatrixY(matrix, kPi);
     }
-    matrix->row[3] = At<phVec4>(object, 0x180);
+    matrix->row[3] = reinterpret_cast<const phVec4&>(solver->m_targetPosition);
 }

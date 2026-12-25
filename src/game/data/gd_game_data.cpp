@@ -16,6 +16,7 @@
 #include "gd_unlock_data.hpp"
 #include "gd_unlock_mgr.hpp"
 #include "rage/sys_param.hpp"
+#include "rage/misc/rage_cm_types.hpp"
 
 sysParam g_noFrontEnd("nofe");                           // @ 0x825CB104
 sysParam g_playersOption("players");                     // @ 0x825CB154
@@ -46,7 +47,6 @@ extern pongTableDims* g_pTableDims;                      // @ 0x8271A304
 extern void* g_pActiveCamera;                            // @ 0x8271A32C
 extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
 extern MatchScore* g_pMatchData;                         // @ 0x825EAB2C
-extern "C" const float g_identityMatrix[16];             // @ 0x825CB800
 
 extern "C" void rage_DebugLog(const char* format, ...);     // @ 0x8240E6D0, no-op in the shipped game
 
@@ -227,7 +227,7 @@ void gdGameData::Reset() {
     }
     m_bFarSide[0] = m_bFarSideAtStart[0] = true;
     m_bFarSide[1] = m_bFarSideAtStart[1] = false;
-    m_pPlayerMatrices[0] = m_pPlayerMatrices[1] = reinterpret_cast<const rage::cmMatrix34*>(g_identityMatrix);
+    m_pPlayerMatrices[0] = m_pPlayerMatrices[1] = &g_identityMatrix;
 
     int characters[kMaxPlayers] = {-1, -1};
     m_bCharactersForced = g_characterOption.Get(characters) != 0 && g_noFrontEnd.IsSet();
