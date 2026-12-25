@@ -74,10 +74,11 @@ void SinglesNetworkClient::SendToAll(Message& message, int flags) {
     SendToSpectators(message, flags);
 }
 
-void SinglesNetworkClient::SendWithAcknowledgement(PongNetMessage& message, void* onAcknowledged) {
+template <class Message>
+void SinglesNetworkClient::SendWithAcknowledgement(Message& message, void* onAcknowledged) {
     uint16_t sequence = 0;
     if (m_connection != kNoConnection) {
-        pongnet::SendMessage(m_connection, message, kSendReliable, &sequence);
+        SendMessage(m_connection, message, kSendReliable, &sequence);
     }
     m_acks.Add(netCallback{this, onAcknowledged, nullptr, netCallback::kPlain}, sequence);
 }
@@ -572,7 +573,7 @@ bool SinglesNetworkClient::OnDataEvent(const pongGameEvent& event) {
         return true;
     }
     case msgNet::kSendQueryResponse:
-        pongnet::SendRequestedData(m_dataRequests);
+        pongnet::SendRequestedData(*this, m_dataRequests);
         return true;
 
     default:

@@ -132,7 +132,6 @@ const char* pongCreditsState::GetName() const {
 /** pongCreditsState::Init @ 0x8230A068 | size: 0xE4 */
 void pongCreditsState::Init() {
     m_pContext = new pongCreditsContext;
-    RegisterMessageSink(m_pContext);
     m_pContext->LoadMovie();
 }
 
