@@ -208,8 +208,8 @@ void fragLocatorMap::Clear() {
 // =============================================================================
 
 fragAnimation::fragAnimation()
-    : m_pClip(nullptr), m_pUnk04(nullptr), m_unk04Count(0), m_unk10(0.0f), m_unk14(false), m_bIsRootsOnly(false),
-      m_unk16() {
+    : m_pUnk04(nullptr), m_unk04Count(0), m_unk10(0.0f), m_unk14(false), m_bIsRootsOnly(false), m_unk16() {
+    grcResourceMap::PlaceObject(m_pClip);    // the constructor of the pointer, null outside of a resource
 }
 
 /** The constructor of a pointer to an animation is at 0x82125BC8 (size: 0x198), with this one in it. */
@@ -354,7 +354,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
         if (m_extraBounds.GetCapacity() == 0) {
             m_extraBounds.Resize(kMaxExtraBounds);
             for (phBound*& pExtraBound : m_extraBounds) {
-                pExtraBound = nullptr;
+                new (&pExtraBound) phBoundRef;
             }
             m_pExtraBoundMatrices = new phMat44[kMaxExtraBounds];
         }
@@ -410,7 +410,7 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
     const int count = tokenizer.GetInt();
     m_animations.Create(static_cast<uint16_t>(count));
     for (int i = 0; i < count; ++i) {
-        m_animations[i] = nullptr;
+        grcResourceMap::PlaceObject(m_animations[i]);
     }
 
     for (int i = 0; i < count; ++i) {
