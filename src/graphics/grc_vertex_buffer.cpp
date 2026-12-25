@@ -800,7 +800,7 @@ static bool IsNear(const grcVector3& a, const grcVector3& b, float tolerance) {
 /** grcVertexAdjacency::Build @ 0x82154770 | size: 0x31C */
 void grcVertexAdjacency::Build(grcVertexBuffer& buffer, float tolerance) {
     const int count = buffer.m_count;
-    Resize(static_cast<uint16_t>(count));
+    Resize(count);
     for (int i = 0; i < count; ++i) {
         const grcVector3 position = buffer.GetPosition(i);
         int neighborCount = 0;
