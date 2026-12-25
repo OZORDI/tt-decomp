@@ -6,6 +6,7 @@
 #include "rage/animation/anim_channel.hpp"
 
 #include "rage/math/rage_math.hpp"
+#include "rage/math/rounded_product.hpp"
 
 #include <cfloat>
 #include <cmath>
@@ -89,13 +90,30 @@ using rage::crAnimChannelCurveFloat;
  * AnimCurve_Evaluate @ 0x82244BE8 | size: 0xD0
  *
  * A polynomial by Horner's rule. The coefficient of the highest power comes first.
+ * Up to the third degree the products are not rounded by themselves, above it they are.
  */
 void AnimCurve_Evaluate(float x, const float* coefficients, int degree, float* out) {
-    float value = coefficients[0];
-    for (int i = 1; i <= degree; ++i) {
-        value = value * x + coefficients[i];
+    const float* const c = coefficients;
+    switch (degree) {
+        case 0:
+            *out = c[0];
+            break;
+        case 1:
+            *out = c[0] * x + c[1];
+            break;
+        case 2:
+            *out = (c[0] * x + c[1]) * x + c[2];
+            break;
+        case 3:
+            *out = ((c[0] * x + c[1]) * x + c[2]) * x + c[3];
+            break;
+        default:
+            *out = c[0];
+            for (int i = 1; i <= degree; ++i) {
+                *out = rage::RoundedProduct(*out, x) + c[i];
+            }
+            break;
     }
-    *out = value;
 }
 
 /**
