@@ -66,7 +66,7 @@ struct AnimClip {
         kFileHadExtra = 1 << 5,  // the frames of the old file had one more number, kFileFrameHasExtra
     };
 
-    /** Leaves the fourth lane of the displacement alone. Expanded in its callers, e.g. at 0x821248E4. */
+    /** Leaves the fourth lane of the displacement alone. Expanded in its callers, for example in fragDrawable::AddAnimation. */
     AnimClip() { m_displacement.m_lanes[0] = m_displacement.m_lanes[1] = m_displacement.m_lanes[2] = 0.0f; }
     AnimClip(const AnimClip&) = delete;
     /** For an object that was loaded as a resource. @ 0x822484B8 */

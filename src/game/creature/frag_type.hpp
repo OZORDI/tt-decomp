@@ -10,10 +10,10 @@
 #include <cstdint>
 
 struct fragType {
-    enum Flags : uint8_t { kUnkBit2 = 1 << 2 };    // tested by HasFlagBit2
+    enum Flags : uint8_t { kHasJointFrames = 1 << 2 };  // some bone has rotations of its own
 
-    uint8_t m_unk000[0x1AF];               // +0x000
+    uint8_t m_skippedBeforeFlags[0x1AF];   // +0x000  not described here
     uint8_t m_flags;                       // +0x1AF
 
-    bool HasFlagBit2() const;              // @ 0x820C5378
+    bool HasJointFrames() const;           // @ 0x820C5378
 };

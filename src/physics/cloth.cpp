@@ -165,23 +165,23 @@ void mfResource_Free(void* elements, int flags) {
 }
 
 /** The object embedded at +0x0C of a cloth. */
-struct clothMember0C {
-    phClothArray m_unk00[4];  // +0x00
-    uint32_t   m_pUnk20;    // +0x20  owned, three phClothArrays
+struct clothArrays {
+    phClothArray m_arrays[4];  // +0x00
+    uint32_t   m_pOwnedArrays;  // +0x20  owned, three phClothArrays
 };
 
 /** @ 0x82339CC8 | size: 0xD0. Destructor. */
-void phCloth_DestroyMember0C(void* member) {
-    const clothMember0C* self = static_cast<const clothMember0C*>(member);
-    if (self->m_pUnk20 != 0) {
-        phClothArray* arrays = phGuestPtr<phClothArray>(self->m_pUnk20);
+void phCloth_DestroyArrays(void* member) {
+    const clothArrays* self = static_cast<const clothArrays*>(member);
+    if (self->m_pOwnedArrays != 0) {
+        phClothArray* arrays = phGuestPtr<phClothArray>(self->m_pOwnedArrays);
         for (int i = 2; i >= 0; --i) {
             FreeArray(&arrays[i]);
         }
         rage_free(arrays);
     }
     for (int i = 3; i >= 0; --i) {
-        FreeArray(&self->m_unk00[i]);
+        FreeArray(&self->m_arrays[i]);
     }
 }
 
@@ -199,7 +199,7 @@ void phCloth_Destructor(void* self) {
     FreeArray(reinterpret_cast<phClothArray*>(cloth + 0x100));
     FreeArray(reinterpret_cast<phClothArray*>(cloth + 0xA8));
     FreeArray(reinterpret_cast<phClothArray*>(cloth + 0xA0));
-    phCloth_DestroyMember0C(cloth + 0x0C);
+    phCloth_DestroyArrays(cloth + 0x0C);
 }
 
 /** Leaves its own vtable installed. @ 0x823D8710 | size: 0xA8 */

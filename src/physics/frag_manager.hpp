@@ -21,7 +21,7 @@ public:
      * members. @ 0x82122910
      */
     fragManager(phFunctor onNewInst, phFunctor onAdd, phFunctor onRemove, phFunctor onMove, phFunctor onConstruct,
-                phFunctor onDestruct, phFunctor unk37C, phFunctor findClass);
+                phFunctor onDestruct, phFunctor reservedFunctor, phFunctor findClass);
     fragManager(const fragManager&) = delete;
     fragManager& operator=(const fragManager&) = delete;
 
@@ -32,17 +32,17 @@ public:
         return reinterpret_cast<Invoke>(HostPointer(functor.m_pInvoke))(&functor, arguments...);
     }
 
-    atArray<uint32_t> m_unk000;          // +0x000  empty; the type of the elements is not known
-    atPoolBase        m_unk008;          // +0x008  128 elements of 80 bytes
+    atArray<uint32_t> m_reservedArray;   // +0x000  empty; the type of the elements is not known, purpose unknown
+    atPoolBase        m_reservedPool;    // +0x008  128 elements of 80 bytes, purpose unknown
     spdShaft          m_view;            // +0x020  the view that instances are tested with
     fragCache*        m_pCache;          // +0x2F0
     fragPageHeap*     m_pPageHeap;       // +0x2F4  memory of the entries of the cache
-    int32_t           m_unk2F8;          // +0x2F8  2
-    int32_t           m_unk2FC;          // +0x2FC  -1
+    int32_t           m_reservedCount;   // +0x2F8  2, purpose unknown
+    int32_t           m_reservedIndex;   // +0x2FC  -1, purpose unknown
     uint32_t          m_typeFlags;       // +0x300  for the archetypes: 0
     uint32_t          m_includeFlags;    // +0x304  all
     bool              m_bNothingBreaks;  // +0x308
-    bool              m_unk309;          // +0x309
+    bool              m_usesJointFrames;  // +0x309
 
     // What a functor gets after itself. The value is what onConstruct returned for the instance.
     phFunctor         m_onBreak;         // +0x30C  the instance, bits of the parts that broke off, their instance
@@ -52,7 +52,7 @@ public:
     phFunctor         m_onMove;          // +0x34C  the value
     phFunctor         m_onConstruct;     // +0x35C  the instance; returns the value
     phFunctor         m_onDestruct;      // +0x36C  the value
-    phFunctor         m_unk37C;          // +0x37C
+    phFunctor         m_reservedFunctor;  // +0x37C  purpose unknown
     phFunctor         m_findClass;       // +0x38C  the name of a class of entities; returns its number
 
 private:

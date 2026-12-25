@@ -128,8 +128,8 @@ void phBoundRibbon::SetMaterial(uint32_t materialId) {
 
 // ── Curves ──────────────────────────────────────────────────────────────────
 
-void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unk, float t, phVec4* outTangent) const {
-    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unk, t,
+void phBoundRibbon::EvaluateCurve(int curve, phVec4* outPoint, int unused, float t, phVec4* outTangent) const {
+    GetCurve(curve)->EvaluateDerivative(reinterpret_cast<Vector3*>(outPoint), unused, t,
                                         reinterpret_cast<Vector3*>(outTangent), nullptr);
 }
 
@@ -360,7 +360,7 @@ void phBoundRibbon::CalculateExtents() {
                     &m_boxMax);
     SetCentroidOffset(&center);
     m_radiusAboutOrigin =
-        sqrtf(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
+        phLengthFromSquare(phDot3(m_centroidOffset, m_centroidOffset)) + m_radiusAboutCentroid;
 
     m_levelCount = 0;
     while ((1 << m_levelCount) < m_pointsPerCurve * 4 - 4) {

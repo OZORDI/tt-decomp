@@ -57,8 +57,8 @@ fragTypeChildLayout* fragTypeChild_Constructor(
         evtPlayer_CopyParameters(&child->m_collisionPlayer, evtPlayer_CollisionParameters());
         evtPlayer_CopyParameters(&child->m_breakPlayer, evtPlayer_BreakParameters());
     }
-    child->m_pad248[0] = 0;
-    child->m_pad248[1] = 0;
+    child->m_reservedAfterBreakPlayer[0] = 0;
+    child->m_reservedAfterBreakPlayer[1] = 0;
     return child;
 }
 

@@ -13,7 +13,7 @@
 /** @ 0x8229B4E0 | size: 0x70 */
 phBoundOTGrid::phBoundOTGrid()
     : m_cellSize(0.0f), m_cellsPerUnit(0.0f), m_minCellX(0), m_maxCellX(0), m_cellCountX(0), m_minCellZ(0),
-      m_maxCellZ(0), m_cellCountZ(0), m_pCells(0), m_unk94(-1), m_pad98() {
+      m_maxCellZ(0), m_cellCountZ(0), m_pCells(0), m_reservedIndex(-1), m_reservedAtEnd() {
     m_type = PH_BOUND_OTGRID;
 }
 
@@ -331,7 +331,7 @@ static void KeepHit(phSegmentHit* out, phSegmentHit* hit, int index) {
     out->m_t = hit->m_t;
     out->m_depth = hit->m_depth;
     out->m_materialId = hit->m_materialId;
-    out->m_unk3C = hit->m_unk3C;
+    out->m_reservedAfterMaterial = hit->m_reservedAfterMaterial;
     out->m_part = hit->m_part;
     out->m_feature = hit->m_feature;
     out->m_startsOutside = hit->m_startsOutside;
