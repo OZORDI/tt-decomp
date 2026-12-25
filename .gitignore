@@ -165,3 +165,6 @@ tools/XenosRecomp/
 
 # Build folders of the Apple targets
 build_ios/
+
+# Output of the asset converter, tools/assets. Made from the game's files: never to be committed.
+/converted/
