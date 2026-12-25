@@ -19,6 +19,7 @@
 #include "pong_player.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "game/creature/locomotion_controller.hpp"
+#include "rage/math/refined_estimate.hpp"
 #include "game/creature/pong_creature.hpp"
 #include "game/creature/pong_mover.hpp"
 #include "game/pong_controls.hpp"
@@ -217,13 +218,10 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
-// Zero for a vector without length. The original refines the reciprocal root
-// estimate once, so the last bits can differ.
+// Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {
     const float lengthSquared = v.x * v.x + v.y * v.y + v.z * v.z;
-    if (lengthSquared == 0.0f)
-        return {};
-    const float scale = 1.0f / __builtin_sqrtf(lengthSquared);
+    const float scale = rage::RefinedInverseRoot(lengthSquared);
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 

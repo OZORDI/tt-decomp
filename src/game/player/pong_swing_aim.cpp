@@ -37,8 +37,7 @@ const vec3 s_directions[9] = {
 };
 
 float Length(const vec3& v) {
-    const float squared = v.x * v.x + v.y * v.y + v.z * v.z;
-    return squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    return rage::RefinedLength(v.x * v.x + v.y * v.y + v.z * v.z);
 }
 
 /** 0 to 2^23, not scaled yet. */

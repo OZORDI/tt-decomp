@@ -83,13 +83,11 @@ int MessageForPlayer(int firstId, const pongPlayer* player) {
     return player->m_inputSlotIdx != 0 ? firstId + 1 : firstId;
 }
 
-/** Not a number for equal points, as in the original; no comparison with that succeeds. */
 float Distance(const float* a, const float* b) {
     const float x = a[0] - b[0];
     const float y = a[1] - b[1];
     const float z = a[2] - b[2];
-    const float squared = x * x + y * y + z * z;
-    return squared * (1.0f / std::sqrt(squared));
+    return rage::RefinedLength(x * x + y * y + z * z);
 }
 
 }  // namespace

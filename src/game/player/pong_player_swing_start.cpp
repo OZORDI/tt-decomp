@@ -185,7 +185,7 @@ void pongPlayer_FinalizeServe(pongPlayer* player) {
     pongBallHitData* const entry = ShotEntry(player->m_inputSlotIdx);
     const vec3& velocity = entry->m_serveHitVelocity;
     const float squared = velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z;
-    const float speed = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float speed = rage::RefinedLength(squared);
     entry->m_finalSpeed = SpeedFactor(pace) * speed;
 
     shot->m_paddleVelocity = player->m_creature->m_blender->GetPaddleVelocity();
@@ -334,7 +334,7 @@ void pongShot_LimitSpeed(void* header, float* speed, float* force) {
     const vec3 toEnd = { target.x + direction.x * extra - ball.x, target.y + direction.y * extra - ball.y,
                          target.z + direction.z * extra - ball.z, 0.0f };
     const float squared = toEnd.x * toEnd.x + toEnd.y * toEnd.y + toEnd.z * toEnd.z;
-    const float distance = squared == 0.0f ? 0.0f : squared * (1.0f / __builtin_sqrtf(squared));
+    const float distance = rage::RefinedLength(squared);
 
     const gdGameData* const slots = MatchSlots();
     const float shortestTime = slots->m_fastestBallTravelTime;
