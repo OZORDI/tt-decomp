@@ -99,7 +99,7 @@ void AckHandling::Add(const netCallback& onAcknowledged, const uint16_t& sequenc
  *
  * Sequence numbers wrap around, so they are compared by their 16-bit difference.
  */
-void AckHandling::ProcessSequence(uint16_t sequence) {
+void AckHandling::ProcessSequence(const uint16_t& sequence) {
     int count = m_pendingCount;   // a callback may add messages; they are not looked at
     for (int i = 0; i < count;) {
         const Packet* packet = m_pPending[i];
