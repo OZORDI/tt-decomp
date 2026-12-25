@@ -143,12 +143,12 @@ void phHoldRow::Solve() {
 void phContactRow::LimitImpulse(phVec4* impulse) const {
     const float normal = phDot3(*impulse, m_normalResponse);
     alignas(16) const phVec4 tangential = phScale(*impulse, kTangentialAxes);
-    const float length = sqrtf(phDot3(tangential, tangential));
+    const float length = phLengthFromSquare(phDot3(tangential, tangential));
 
     alignas(16) const phVec4 outward = tangential - phScale(kNormalAxis, m_friction * length);  // of the cone
     alignas(16) const phVec4 slide = *impulse - kNormalAxis * normal;
     const float excess = phDot3(outward, *impulse);
-    const float back = excess > 0.0f ? excess * (1.0f / phDot3(outward, slide)) : 0.0f;
+    const float back = excess > 0.0f ? phDivide3(phSplat(excess), phDot3(outward, slide)).x : 0.0f;
     *impulse = *impulse - slide * back;
     if (normal < 0.0f) {
         *impulse = kZero;
@@ -170,8 +170,7 @@ void phNormalRow::UpdateResponse() {
         alignas(16) const phVec4 moment = phCross3(m_arm[side], m_normal);
         response += phDot3(moment, phToWorld(Body(side)->m_invInertia, moment));
     }
-    const float inverse = -(1.0f / response);
-    m_invResponse = {inverse, inverse, inverse, 0.0f};  // w: only the rounding error of the original's division
+    m_invResponse = kZero - phDivide3(phSplat(1.0f), response);
 }
 
 /** phNormalRow::Apply (phSimulator_7420_2hr) @ 0x822D7420 | size: 0x158 */
