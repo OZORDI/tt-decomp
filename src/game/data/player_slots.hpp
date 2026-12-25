@@ -25,7 +25,7 @@ class gdInputSeq;
  * Both levels of detail of both players have their own memory. A thread loads
  * the characters.
  */
-struct plrPlayerMgr : sgNode, pongMessageSink {
+struct plrPlayerMgr : sgNode, msgMsgSink {
     /** A character being loaded for a player, or already used by one. 0x18 bytes. */
     struct CharacterStream {
         void* m_pBuffer;            // +0x00  resource memory

@@ -17,8 +17,6 @@
 
 namespace {
 
-enum Result { RESULT_NONE = 0 };
-
 const float kOnlineTimeLimit = 6.0f;    // seconds
 
 /** Buttons for yes, no and cancel, for each of the input modes. @ 0x8202C4EC */
@@ -29,7 +27,7 @@ const int kButtons[][hudDialog::kMaxButtons] = {{2, 4, 3}, {21, 4, 20}};
 /** hudDialog::hudDialog @ 0x82321620 | size: 0x174 */
 hudDialog::hudDialog() {
     SetMovie("Pong_Popups_001", 400, 400, 400, 400, 0x1400);
-    m_unk50 = 200.0f;
+    m_reservedBeforeControllers = 200.0f;
     m_sortKey = 8.0f;
     m_bHasPage = false;
     m_bActive = 0;
@@ -73,7 +71,7 @@ void hudDialog::SendRequestToMovie() {
         GetFlashContext()->SetInt("iMESSAGE_TYPE", m_page.m_type);
         GetFlashContext()->SetInt("iIcon", m_page.m_icon);
         GetFlashContext()->SetInt("iInput", m_page.m_inputMode);
-        GetFlashContext()->SetInt("iResult", RESULT_NONE);
+        GetFlashContext()->SetInt("iResult", RESULT_UNKNOWN);
         GetFlashContext()->SetInt("ACTIVE_CONTROLLER", m_page.m_controller);
         SetPromptTexts();
         SetPrompts();

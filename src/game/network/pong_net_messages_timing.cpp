@@ -80,7 +80,7 @@ void ForceMatchTimeSyncMessage::Write(Buffer& buffer) {
 
 /** ForceMatchTimeSyncMessage::Print @ 0x823B7608 | size: 0x34 */
 void ForceMatchTimeSyncMessage::Print() {
-    rage_DebugLog("ForceMatchTimeSyncMessage %s", pongnet::FormatClockTime(m_senderTime));
+    rage_DebugLog("ForceMatchTimeSyncMessage %s", FormatClockTime(m_senderTime));
 }
 
 // ── SessionTimeSyncMessage ──────────────────────────────────────────────────
@@ -123,7 +123,7 @@ void ForceSessionTimeSyncMessage::Write(Buffer& buffer) {
 
 /** ForceSessionTimeSyncMessage::Print @ 0x823B7B50 | size: 0x34 */
 void ForceSessionTimeSyncMessage::Print() {
-    rage_DebugLog("ForceSessionTimeSyncMessage %s", pongnet::FormatClockTime(m_senderTime));
+    rage_DebugLog("ForceSessionTimeSyncMessage %s", FormatClockTime(m_senderTime));
 }
 
 // ── TimedGameUpdateTimerMessage ─────────────────────────────────────────────

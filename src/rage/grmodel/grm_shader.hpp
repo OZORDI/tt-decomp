@@ -28,18 +28,18 @@ class grmShaderPreset;
 /** What a parameter of a template looks like in an editor. 56 bytes. */
 struct grmShaderVarDesc {
     const char* m_pName = nullptr;            // +0x00
-    uint32_t    m_unk04 = 0;                  // +0x04
+    uint32_t    m_reservedAfterName = 0;      // +0x04  always 0, purpose unknown
     uint32_t    m_type = grcEffect::kInt;     // +0x08  grcEffect::VarType
     const char* m_pTypeName = "int";          // +0x0C
     const char* m_pUiName = nullptr;          // +0x10
     const char* m_pUiWidget = nullptr;        // +0x14
     const char* m_pUiHelp = nullptr;          // +0x18
     const char* m_pUiHint = nullptr;          // +0x1C
-    uint32_t    m_unk20 = 0;                  // +0x20
+    uint32_t    m_reservedAfterHint = 0;      // +0x20  always 0, purpose unknown
     float       m_uiMin = 0.0f;               // +0x24
     float       m_uiMax = 1.0f;               // +0x28
     float       m_uiStep = 0.001f;            // +0x2C
-    int32_t     m_unk30 = 1;                  // +0x30
+    int32_t     m_reservedAfterStep = 1;      // +0x30  always 1, purpose unknown
     uint32_t    m_flags = 0;                  // +0x34  1 = has a name for the editor
 
     ~grmShaderVarDesc() {}
@@ -302,8 +302,7 @@ public:
     grmShader*    m_pShader = nullptr;               // +0x0C  of the template
     int32_t       m_index;                           // +0x10
     char*         m_pComment = nullptr;              // +0x14
-    bool          m_unk18 = false;                   // +0x18
-    bool          m_unk19 = false;                   // +0x19
+    bool          m_reservedFlags[2] = {};           // +0x18  only cleared, purpose unknown
 
 private:
     grmShaderVar** FindVar(const char* pName);
@@ -314,8 +313,8 @@ private:
 extern grmShaderPreset* g_shaderPresetArray;    // @ 0x82606364
 extern int32_t          g_shaderPresetCount;    // @ 0x8260635C  loaded so far
 extern uint32_t         g_shaderPresetCapacity; // @ 0x82606360  only written
-extern int32_t          g_unk8260636C;          // @ 0x8260636C  only written, by Allocate
-extern int32_t          g_unk82606370;          // @ 0x82606370  only written, by Allocate
+extern int32_t          g_shaderPresetReserved;  // @ 0x8260636C  only cleared by Allocate, purpose unknown
+extern int32_t          g_shaderPresetReservedLast;  // @ 0x82606370  the same
 inline grmShaderPreset* grmShaderPreset::Get(int32_t index) {
     return &g_shaderPresetArray[index];
 }

@@ -75,7 +75,7 @@ const char* const kCharacterFolders[] = { "$/resource/characters", "$/resource/c
 
 /** Beginning of a loaded resource file. */
 struct ResourceHeader {
-    uint8_t  m_unk00[8];
+    uint8_t  m_skippedAtStart[8];
     uint32_t m_fileBase;        // +0x08
     uint32_t m_size;            // +0x0C
 };

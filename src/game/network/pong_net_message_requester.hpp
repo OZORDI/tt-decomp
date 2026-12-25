@@ -16,7 +16,7 @@
  * with a message of the class asked for, or until five seconds have passed. The
  * names of the class and its states come from the RTTI.
  */
-class SessionMessageRequester final : public pongnet::StateMachine {
+class SessionMessageRequester final : public fsmMachine {
 public:
     enum StateIndex : int {
         kIdle = 0,

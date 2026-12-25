@@ -89,7 +89,7 @@ public:
     char m_fileName[0x100];                 // +0x010
 };
 
-struct XMVPlayer;
+struct CCalMoviePlayer;
 
 /** A movie that the console's library plays, only with the option "xmv".  [vtable @ 0x82060AF4] 0x140 bytes */
 class pongXMVMovie : public pongMovie {
@@ -127,9 +127,9 @@ private:
     float m_height;                         // +0x128
     int32_t m_videoWidth;                   // +0x12C
     int32_t m_videoHeight;                  // +0x130
-    int32_t m_unk134 = 0;                   // +0x134
-    int32_t m_unk138 = 0;                   // +0x138
-    XMVPlayer* m_pPlayer = nullptr;         // +0x13C
+    int32_t m_reservedAfterVideoSize = 0;   // +0x134  purpose unknown
+    int32_t m_reservedBeforePlayer = 0;     // +0x138  purpose unknown
+    CCalMoviePlayer* m_pPlayer = nullptr;   // +0x13C
 };
 
 /** A movie in the format of the Bink library.  [vtable @ 0x82060B94] 0x140 bytes */
@@ -210,7 +210,7 @@ public:
     bool m_isLooping = false;               // +0x6C
     bool m_isSkippable = false;             // +0x6D
     bool m_isSwitching = false;             // +0x6E  m_pNextMovie is to be opened
-    uint8_t m_unk6F;                        // +0x6F
+    uint8_t m_reservedFlag;                 // +0x6F  purpose unknown
     bool m_isEnabled = true;                // +0x70
     bool m_runsWhenFrozen = false;          // +0x71  also while the picture is frozen, unless a dialog is open
     float m_blur[2] = {};               // +0x74  for each of the frames that are drawn in parallel

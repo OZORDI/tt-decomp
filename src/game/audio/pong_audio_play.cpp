@@ -92,21 +92,21 @@ void pongAudioManager::PlayMenuSound(const char* pCue) {
         pGroup = GetManager()->m_pHudGroup;
     }
 
-    uint32_t driverValue = 0;
+    uint32_t panTable = 0;
     if (std::strstr(aSound, "MENU_SCROLL_ANNOUNCER")) {
-        driverValue = 2;
+        panTable = 2;
     } else if (std::strstr(aSound, "MENU_SCROLL_CROWD")) {
-        driverValue = 7;
+        panTable = 7;
     } else if (std::strstr(aSound, "MENU_SCROLL_MUSIC")) {
         if (GetManager()->m_pMusicPlayer->IsPlaying(kPongMusicFrontend)) {
             return;
         }
-        driverValue = 5;
+        panTable = 5;
     } else if (std::strstr(aSound, "MENU_SCROLL_SPEECH")) {
-        driverValue = 1;
+        panTable = 1;
     }
     rage_DebugLog("[FLASH TRIGGERING SOUND] \"%s\" (frame %d)", pCue, g_frameNumber);
-    static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, pGroup, driverValue, 1.0f, 0.0f);
+    static_cast<pongAudioManager*>(g_pAudioManager)->Play2dSound(aSound, pGroup, panTable, 1.0f, 0.0f);
 }
 
 /** pongAudioManager::Play2dSound @ 0x821B5ED8 | size: 0xE4 */
@@ -242,13 +242,14 @@ int32_t pongAudioManager::GetNearerVisiblePlayer() {
 }
 
 /** @ 0x821B65A8 | size: 0x1A0 */
-void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, float* pUnk, float* pDistance) {
+void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, float* pRaisedDistance,
+                                float* pDistance) {
     constexpr int32_t kFirstDirection = 45;     // degrees
     constexpr int32_t kNumDirections = 271;
     constexpr float kDegree = 0.0174532924f;
     constexpr float kRadius = 10.0f;
     constexpr float kNearest = 0.25f;
-    constexpr float kLowestUnk = 0.3f;          // @ 0x825C4890
+    constexpr float kLowestRaisedDistance = 0.3f;  // @ 0x825C4890
 
     const float angle = static_cast<float>(NextRandom() % kNumDirections + kFirstDirection) * kDegree;
     pPosition->x = static_cast<float>(std::sin(static_cast<double>(angle))) * kRadius;
@@ -257,8 +258,8 @@ void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, floa
     pPosition->w *= kRadius;  // the original multiplies the whole vector
 
     const float distance = static_cast<float>(NextRandom() & 0x7FFFFF) * 5.96046448e-08f + kNearest;  // up to 0.75
-    const float raised = distance >= kLowestUnk ? distance : kLowestUnk;
+    const float raised = distance >= kLowestRaisedDistance ? distance : kLowestRaisedDistance;
     *pVolume = LimitToUnit(1.0f - distance);
-    *pUnk = raised >= 1.0f ? 1.0f : raised;
+    *pRaisedDistance = raised >= 1.0f ? 1.0f : raised;
     *pDistance = distance;
 }

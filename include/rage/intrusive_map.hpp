@@ -132,7 +132,7 @@ private:
 
     Element* m_pRoot = nullptr;       // +0x00
     int32_t m_count = 0;              // +0x04
-    uint8_t m_pad08;                  // +0x08
+    uint8_t m_reservedAfterCount;     // +0x08  never set
     uint8_t m_isBalanced : 1;         // +0x09  bit 7
     uint8_t m_allowsDuplicates : 1;   //        bit 6
 };

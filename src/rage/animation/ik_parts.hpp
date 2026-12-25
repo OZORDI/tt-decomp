@@ -123,14 +123,14 @@ public:
     AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82136878
     AnimBone* GetEndBone() const override;                                               // [5] @ 0x821359F0
 
-    ResourcePointer<AnimBone> m_rootBone;    // +0x04
-    crIKBoneList              m_spineBones;  // +0x08
-    ResourcePointer<AnimBone> m_pelvisBone;  // +0x10
-    float                     m_unk14;       // +0x14  written by pongSkelLookAtDriver, but no solver reads it
-    float                     m_maxSpeed;    // +0x18  radians per second, 0 for no limit
-    uint32_t                  m_unk1C;       // +0x1C
-    phVec4                    m_forward;     // +0x20  direction that is turned to the target
-    phVec4                    m_up;          // +0x30  axis of the first turn
+    ResourcePointer<AnimBone> m_rootBone;                 // +0x04
+    crIKBoneList              m_spineBones;               // +0x08
+    ResourcePointer<AnimBone> m_pelvisBone;               // +0x10
+    float                     m_reservedAfterPelvisBone;  // +0x14  written by pongSkelLookAtDriver, but no solver reads it
+    float                     m_maxSpeed;                 // +0x18  radians per second, 0 for no limit
+    uint32_t                  m_reservedAfterMaxSpeed;    // +0x1C  purpose unknown
+    phVec4                    m_forward;                  // +0x20  direction that is turned to the target
+    phVec4                    m_up;                       // +0x30  axis of the first turn
 };
 
 /** The spine below, a series of neck bones, the head. [vtable @ 0x820336D4] */
@@ -145,14 +145,14 @@ public:
     AnimBone* GetBone(int index) const override;                                         // [4] @ 0x82136AD8
     AnimBone* GetEndBone() const override { return m_headBone; }                         // [5]
 
-    ResourcePointer<AnimBone> m_spineBone;  // +0x04
-    crIKBoneList              m_neckBones;  // +0x08
-    ResourcePointer<AnimBone> m_headBone;   // +0x10
-    float                     m_unk14;      // +0x14  see crIKSpine
-    float                     m_maxSpeed;   // +0x18  radians per second, 0 for no limit
-    uint32_t                  m_unk1C;      // +0x1C
-    phVec4                    m_forward;    // +0x20  direction that is turned to the target
-    phVec4                    m_up;         // +0x30  axis of the first turn
+    ResourcePointer<AnimBone> m_spineBone;              // +0x04
+    crIKBoneList              m_neckBones;              // +0x08
+    ResourcePointer<AnimBone> m_headBone;               // +0x10
+    float                     m_reservedAfterHeadBone;  // +0x14  see crIKSpine
+    float                     m_maxSpeed;               // +0x18  radians per second, 0 for no limit
+    uint32_t                  m_reservedAfterMaxSpeed;  // +0x1C  purpose unknown
+    phVec4                    m_forward;                // +0x20  direction that is turned to the target
+    phVec4                    m_up;                     // +0x30  axis of the first turn
 };
 
 /** [vtable @ 0x820336F8] */

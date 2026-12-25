@@ -29,6 +29,6 @@ public:
     phMat44      m_matrix;              // +0x10  "matrix"
     char*        m_pName = nullptr;     // +0x50  "name", owned
     rmcDrawable* m_pDrawable = nullptr; // +0x54  may be null
-    uint8_t      m_pad58[8];            // +0x58
+    uint8_t      m_padding[8];          // +0x58
 };
 static_assert(sizeof(void*) != 4 || sizeof(sgRMDrawable) == 0x60, "sgRMDrawable");

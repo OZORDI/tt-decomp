@@ -17,6 +17,7 @@
 #include "gd_unlock_mgr.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
+#include "game/match/event_targets.hpp"
 
 sysParam g_noFrontEnd("nofe");                           // @ 0x825CB104
 sysParam g_playersOption("players");                     // @ 0x825CB154
@@ -39,7 +40,7 @@ sysParam g_loggingEnabled("loggingEnabled");             // @ 0x825CB3AC
 
 sysParam g_networkedShotTester("networkedShotTester");   // @ 0x825CB3C0
 
-bool g_unk8260648E = false;                              // @ 0x8260648E  cleared here and never read
+bool g_reservedGameDataFlag = false;                          // @ 0x8260648E  cleared here and never read
 
 extern "C" const int32_t g_defaultSlotCharacters[2];     // @ 0x825C76EC
 extern "C" const float g_onFireTimes[3];                 // @ 0x825C76DC  for the flags of m_onFire
@@ -77,7 +78,7 @@ void gdGameData::SetOnFire(int player, int index) {
     m_onFireTimeLeft[player] = g_onFireTimes[index];
     NotifiedFlag& flag = m_onFire[player][index];
     if (!flag.m_isSet) {
-        PostGameMessage(msgPlyr::kJustGotOnFire, static_cast<uint8_t>(1 << player) | 0x40, 1, &index);
+        PostGameMessage(msgPlyr::kJustGotOnFire, static_cast<uint8_t>(1 << player) | kEventSendNow, 1, &index);
         m_bGotOnFire[player] = true;
     }
     flag.Set(true);
@@ -87,7 +88,7 @@ void gdGameData::SetOnFire(int player, int index) {
 void gdGameData::ResetOnFire(int player) {
     for (int i = 0; i < 3; ++i) {
         if (m_onFire[player][i].m_isSet) {
-            PostGameMessage(msgPlyr::kJustLostOnFire, static_cast<uint8_t>(1 << player) | 0x40, 1, &i);
+            PostGameMessage(msgPlyr::kJustLostOnFire, static_cast<uint8_t>(1 << player) | kEventSendNow, 1, &i);
             break;
         }
     }
@@ -247,7 +248,7 @@ void gdGameData::Reset() {
     m_winningMargin = 2;
     g_pMatchData->m_points[0] = g_pMatchData->m_points[1] = 0;
     if (!g_pMatchData->m_bNoMessages) {
-        PostGameMessagef(msgGame::kSetScores, 0x80, "ii", 0, 0);
+        PostGameMessagef(msgGame::kSetScores, kEventToEveryone, "ii", 0, 0);
     }
 
     m_bNetworkMatch = false;
@@ -283,5 +284,5 @@ void gdGameData::Reset() {
     m_bAIBattle = false;
     m_gamePaceNetworkBias = -0.6f;
     m_bUseKeptFrame = false;
-    g_unk8260648E = false;
+    g_reservedGameDataFlag = false;
 }

@@ -103,7 +103,7 @@ private:
     atInlinePool<netSocket, kMaxSockets> m_pool;               // +0x000
     IntrusiveList<netSocket, &netSocket::m_links> m_sockets;   // +0x198
     int32_t m_state = kStopped;                                // +0x1A4
-    [[maybe_unused]] int32_t m_unk1A8 = 0;                                     // +0x1A8  only the constructor writes it
+    [[maybe_unused]] int32_t m_reservedAfterState = 0;         // +0x1A8  only written once, purpose unknown
 };
 
 } // namespace rage

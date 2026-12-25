@@ -104,7 +104,7 @@ public:
     char**               m_ppStaticBankNames = nullptr;   // +0x74
     char**               m_ppDynamicBankNames = nullptr;  // +0x78
     const char*          m_pHudBankName = nullptr;    // +0x7C
-    randomOrder*         m_pMenuSongs;                // +0x80  numbers of the songs
+    aRandomizer*         m_pMenuSongs;                // +0x80  numbers of the songs
     pongSpeechPlayer*    m_pSpeechPlayer = nullptr;   // +0x84
     pongAmbiencePlayer*  m_pAmbiencePlayer = nullptr;  // +0x88
     pongMusicPlayer*     m_pMusicPlayer = nullptr;    // +0x8C
@@ -137,5 +137,8 @@ static_assert(offsetof(pongAudioManager, m_stageBankName) == 0xC0 || sizeof(void
 
 bool pongAudio_IsPlayerVisible(int32_t player);                         // @ 0x821B6408
 
-/** A place on a circle around the table, except for the side of the camera, and volumes for it @ 0x821B65A8. */
-void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, float* pUnk, float* pDistance);
+/**
+ * A place on a circle around the table, except for the side of the camera, and its volume. @ 0x821B65A8
+ * No caller uses the distances; the first is 0.3 at least.
+ */
+void pongAudio_ChooseCrowdPlace(rage::audVector* pPosition, float* pVolume, float* pRaisedDistance, float* pDistance);

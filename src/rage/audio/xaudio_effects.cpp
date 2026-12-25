@@ -52,7 +52,7 @@ int32_t xaudLock(uint32_t request) {
 
 /** Part of an XAudio frame buffer; the block description starts at +0xC */
 struct xaudFrameBuffer {
-    uint32_t       m_unk00[3];
+    uint32_t       m_reservedAtStart[3];
     audEffectBlock m_block;
 };
 

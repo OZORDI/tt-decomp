@@ -5,6 +5,7 @@
 
 #include "rage/animation/anim_frame.hpp"
 
+#include "physics/ph_heap.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/fiStreamBuf.h"
@@ -35,7 +36,7 @@ constexpr int32_t kMagicAni8 = 0x38494E41;  // "ANI8"  tracks, as in memory
 // Flags of an "ANI1" file.
 constexpr uint32_t kFileLoops     = 1u << 0;
 constexpr uint32_t kFileHasMover  = 1u << 7;   // six more values per frame
-constexpr uint32_t kFileUnk8000   = 1u << 31;  // becomes bit 5 of AnimClip::m_flags
+constexpr uint32_t kFileHasExtra  = 1u << 31;  // see kFileFrameHasExtra; becomes AnimClip::kFileHadExtra
 
 /** out = matrix applied to a point. */
 void TransformPoint(float* out, const float* matrix, const float* point) {
@@ -147,14 +148,14 @@ AnimClip::AnimClip(const rage::ResourceMap& map)
       m_duration(m_duration),
       m_name(m_name),
       m_tracks(map, true),
-      m_unk2C(m_unk2C) {
+      m_reservedAfterTracks(m_reservedAfterTracks) {
     rage::Relocate(m_name, map);
 }
 
 /**
  * AnimClip::CopyFrom @ 0x82248588 | size: 0x194
  *
- * For a clip that is empty. m_unk2C is not copied.
+ * For a clip that is empty. m_reservedAfterTracks is not copied.
  */
 void AnimClip::CopyFrom(const AnimClip* other) {
     m_refCount = 1;
@@ -175,7 +176,7 @@ void AnimClip::CopyFrom(const AnimClip* other) {
  *
  * A clip from a file, or nullptr. The last argument is not used.
  */
-void* crAnimation_Construct(const char* name, int openFlag, int /*unknown*/) {
+void* crAnimation_Construct(const char* name, int openFlag, int /*ignoredFlag*/) {
     AnimClip* clip = new AnimClip;
     if (clip->Load(name, openFlag, false)) {
         return clip;
@@ -213,7 +214,7 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
     uint32_t fileFlags;
     rage::fiStreamBuf_ReadInts(stream, &fileFlags, 1);
     m_flags = 0;
-    m_flags = (fileFlags & kFileUnk8000) != 0 ? kUnk0020 : 0;
+    m_flags = (fileFlags & kFileHasExtra) != 0 ? kFileHadExtra : 0;
     m_flags |= (fileFlags & kFileLoops) != 0 ? kLoops : 0;
     m_flags |= (fileFlags & kFileHasMover) != 0 ? kHasMover : 0;
 
@@ -251,10 +252,10 @@ bool AnimClip::ReadFrames(fiStreamBuf* stream) {
 /**
  * AnimClip::Load @ 0x82249708 | size: 0x30C
  *
- * The original makes the clip for an "ANI1" file, and everything that
- * belongs to it, in the heap for temporary objects.
+ * The clip for an "ANI1" file, and everything that belongs to it, is in the
+ * base heap of the thread.
  */
-bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
+bool AnimClip::Load(const char* name, int openFlag, bool /*ignoredFlag*/) {
     fiStreamBuf* stream = fiStreamBuf_OpenAll(&g_assetManager, name, "anim", openFlag, 1);
     if (stream == nullptr) {
         return false;
@@ -288,10 +289,15 @@ bool AnimClip::Load(const char* name, int openFlag, bool /*unknown*/) {
             "perfect and works only if target is a simple skeleton.\nTo avoid re-export using up-to-date version of "
             "exporter...",
             name);
-        AnimClip* clip = new AnimClip;
-        clip->m_name = rage_strDuplicate(name);
-        isLoaded = clip->ReadFrames(stream);
+        AnimClip* clip;
+        {
+            phBaseHeapScope baseHeap;
+            clip = new AnimClip;
+            clip->m_name = rage_strDuplicate(name);
+            isLoaded = clip->ReadFrames(stream);
+        }
         CopyFrom(clip);
+        phBaseHeapScope baseHeap;
         delete clip;
         break;
     }

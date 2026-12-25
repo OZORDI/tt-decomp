@@ -29,7 +29,7 @@ struct audCommandHeader {
 enum audCommandId : uint16_t {
     kAudSystemInit              = 0x1000,
     kAudSystemShutdown          = 0x1001,
-    kAudSystemUnk1005           = 0x1005,  // ignored by this version of the mixer
+    kAudSystemIgnoredBeforeAllocStreamBuffer = 0x1005,  // ignored by this version of the mixer
     kAudSystemAllocStreamBuffer = 0x1006,
     kAudSystemFreeStreamBuffer  = 0x1007,
     kAudSystemLoadBank          = 0x1009,
@@ -37,7 +37,7 @@ enum audCommandId : uint16_t {
     kAudSystemSetReverbVolume   = 0x100D,
     kAudSystemSetReverbPreset   = 0x100E,
     kAudSystemSetReverb         = 0x100F,
-    kAudSystemUnk1014           = 0x1014,  // ignored by this version of the mixer
+    kAudSystemIgnoredBeforeSetListener = 0x1014,  // ignored by this version of the mixer
     kAudSystemSetListener       = 0x1015,
     kAudSystemSetCategoryVolume = 0x101A,
     kAudSystemPauseCategory     = 0x101B,
@@ -120,12 +120,12 @@ struct audDriverStatus {
     int16_t m_error;                               // +0x002  audDriverError
     uint32_t m_sampleMemoryUsed;                   // +0x004  bytes
     uint32_t m_sampleMemoryAvailable;              // +0x008
-    uint32_t m_unk00C;                             // +0x00C  always 0
+    uint32_t m_reservedAfterSampleMemory;          // +0x00C  always 0, purpose unknown
     int8_t  m_aBankStates[kAudMaxBanks];           // +0x010
     int8_t  m_aSfxStates[kAudMaxSfxStates];        // +0x050
     int8_t  m_aStreamStates[kAudMaxStreamStates];  // +0x150
     uint8_t m_aSfxCueStates[kAudMaxSfxStates];     // +0x160  3 while a sound has a cue, 0 otherwise; never read
-    uint8_t m_unk260[0x10];                        // +0x260
+    uint8_t m_reservedAtEnd[0x10];                 // +0x260  purpose unknown
 };
 static_assert(sizeof(audDriverStatus) == 0x270, "size is used by the original to select a block");
 
@@ -174,15 +174,15 @@ void audStream_PlayFile(audVoiceRef* pRef, const char* pName, float volume, int3
                         bool is3d);  // @ 0x821AB020
 /**
  * Plays an entry of a bank. The volumes are 0 to 1, the pitch is in octaves. is3d: the control has a position.
- * unk: the caller passes +0x38 of the control. useGlobalEffects: "UseGlobalEffects" of the control group.
+ * panTable: see audControl::m_panTable. useGlobalEffects: "UseGlobalEffects" of the control group.
  */
 void audStream_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
-                    float effectVolume, float pitch, bool is3d, uint32_t unk,
+                    float effectVolume, float pitch, bool is3d, uint32_t panTable,
                     bool useGlobalEffects);  // @ 0x821AB148
 void audStream_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);    // @ 0x821AB298
 /** Likewise. */
 void audSfx_Play(audVoiceRef* pRef, int32_t bank, int32_t sound, float volume, float reverbVolume,
-                 float effectVolume, float pitch, bool is3d, uint32_t unk,
+                 float effectVolume, float pitch, bool is3d, uint32_t panTable,
                  bool useGlobalEffects);     // @ 0x821AB328
 void audSfx_SetPosition(const audVoiceRef* pRef, float x, float y, float z, bool isRelative);       // @ 0x821AB430
 

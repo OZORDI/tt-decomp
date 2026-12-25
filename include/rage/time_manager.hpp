@@ -16,7 +16,7 @@ namespace rage {
  */
 struct sysTimeManager {
     uint32_t m_vtable;              // +0x00
-    uint32_t m_unk04;               // +0x04
+    uint32_t m_reservedAfterVtable; // +0x04  purpose unknown
     float    m_frameTime;           // +0x08  seconds this frame advances the game by
     float    m_frameRate;           // +0x0C  1 / m_frameTime
     float    m_lastTime;            // +0x10
@@ -28,22 +28,22 @@ struct sysTimeManager {
     uint32_t m_frame;               // +0x28
     uint32_t m_wasFasterThanFixed;  // +0x2C  1 once a frame took less than m_fixedFrameTime
     bool     m_isFirstFrame;        // +0x30
-    uint8_t  m_unk31;               // +0x31
+    uint8_t  m_reservedAfterFirstFrame;  // +0x31  phDemoWorld::InitPhysics sets it, purpose unknown
     bool     m_isFixedStep;         // +0x32
-    uint8_t  m_unk33;               // +0x33
     int32_t  m_fixedStepCount;      // +0x34  not 0: fixed step as well
     uint64_t m_lastTicks;           // +0x38  time base
     bool     m_addsLimitedTime;     // +0x40  m_time grows by m_frameTime, not by the measured time
-    uint8_t  m_unk41[0xB];          // +0x41
+    uint32_t m_reservedAfterAddsLimitedTime[2];  // +0x44  purpose unknown
     float    m_measuredFrameTime;   // +0x4C  scaled, without limits
     float    m_timeScale;           // +0x50
     float    m_realFrameTime;       // +0x54
     float    m_realMeasuredFrameTime;  // +0x58  the same, even with a fixed step
-    uint32_t m_unk5C;               // +0x5C
+    uint32_t m_reservedAtEnd;       // +0x5C  purpose unknown
 
     void Reset();                   // [0] @ 0x82187BA0
     void Update();                  // [1] @ 0x82187BE8
 };
+static_assert(offsetof(sysTimeManager, m_fixedStepCount) == 0x34, "sysTimeManager layout");
 static_assert(offsetof(sysTimeManager, m_lastTicks) == 0x38, "sysTimeManager layout");
 static_assert(offsetof(sysTimeManager, m_realFrameTime) == 0x54, "sysTimeManager layout");
 static_assert(sizeof(sysTimeManager) == 0x60, "sysTimeManager size");

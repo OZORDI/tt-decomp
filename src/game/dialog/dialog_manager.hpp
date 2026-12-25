@@ -6,6 +6,7 @@
 
 #include <cstdint>
 
+#include "dialog_result.hpp"
 #include "game/match/pong_context.hpp"
 #include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"
@@ -48,7 +49,7 @@ struct dialogPage : dialogRequest {
 };
 
 /** rage::atSingleton<dialogManager>, object at *0x8271A33C  [vtable @ 0x8205B0D0, sink @ 0x8205B0DC] */
-class dialogManager : public rage::datBase, public pongMessageSink {
+class dialogManager : public rage::datBase, public msgMsgSink {
 public:
     static constexpr int kMaxPages = 32;
     static constexpr int kMaxTypes = 12;

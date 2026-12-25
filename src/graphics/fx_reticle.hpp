@@ -37,15 +37,15 @@ struct fxReticleGrid {
 };
 
 /** fxReticle [vtables @ 0x8206AE94, 0x8206AEAC, 0x8206AEBC]. pongPlayer +0x1840. */
-class fxReticle : public rage::datBase, public pongMessageSink, public pongRenderable {
+class fxReticle : public rage::datBase, public msgMsgSink, public pongRenderable {
 public:
     explicit fxReticle(const rage::ResourceMap& map);  // @ 0x823845D8
-    ~fxReticle() override;                             // [0] @ 0x82384588, 0x823846B0; through pongMessageSink 0x823856D8
+    ~fxReticle() override;                             // [0] @ 0x82384588, 0x823846B0; through msgMsgSink 0x823856D8
 
     virtual void LoadTextures();                       // [1] @ 0x82384930
     virtual void LoadTuning();                         // [2] @ 0x82384780
 
-    // pongMessageSink, +0x04
+    // msgMsgSink, +0x04
     void Process(const pongMessage* message) override;  // [1] @ 0x823849B8
     // pongRenderable, +0x08
     void Render(int bucket) override;                    // [0] @ 0x82384B30

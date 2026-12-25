@@ -18,6 +18,7 @@
 #include "pong_ball_audio.hpp"
 #include "rage/audio/aud_control_pool.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/match/event_targets.hpp"
 
 using namespace pongGuest;
 
@@ -82,7 +83,7 @@ gmBallRobot::~gmBallRobot() {
     delete m_pFrame;
 }
 
-/** gmBallRobot::Process @ 0x82112160 | size: 0x20C [slot 1 of pongMessageSink] */
+/** gmBallRobot::Process @ 0x82112160 | size: 0x20C [slot 1 of msgMsgSink] */
 void gmBallRobot::Process(const pongMessage* pMessage) {
     if (pMessage->m_id == msgGame::kLoadingStateAlmostDone) {
         if (g_pAmbientMgr == nullptr || m_pCharacter != nullptr) {
@@ -215,7 +216,7 @@ void gmBallRobot::Launch() {
     m_isReloading = true;
     const pongBallInstance* const pBall = *g_gameBallStatePtr;
     pBall->m_pAudio->PlayRobotLaunch(&shot.m_hit.m_ballPos);
-    PostGameMessage(msgGame::kRobotShotBall, 0x40, 0, nullptr);
+    PostGameMessage(msgGame::kRobotShotBall, kEventSendNow, 0, nullptr);
 
     m_turnTime = 0.0f;
     s_turnDuration = kReturnSeconds;
