@@ -9,9 +9,6 @@
 
 namespace rage {
 
-/** snSessionManager::~snSessionManager [vtable slot 0] @ 0x823EC0D8 | size: 0x70 */
-snSessionManager::~snSessionManager() { Shutdown(); }
-
 /** snSessionManager::Init @ 0x823EC148 | size: 0x190 */
 void snSessionManager::Init(rageAllocator* allocator, uint16_t port) {
     constexpr int kMaxRemoteGamers = 32;

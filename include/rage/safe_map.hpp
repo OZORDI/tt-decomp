@@ -62,7 +62,6 @@ public:
         while (m_iterators.First() != nullptr) {
             m_iterators.First()->Stop();
         }
-        m_map.Clear();
     }
 
     Element* Find(const Key& key) const { return m_map.Find(key); }

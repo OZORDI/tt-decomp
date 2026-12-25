@@ -106,7 +106,7 @@ void SpectatorNetworkClient::Connect(int connection) {
     m_spectators.m_count = 0;
     m_connection = connection;
     pongnet::GetMatchSettings()->m_bHost = false;
-    m_state = kState3;
+    m_state = kSpectator;
     m_hasMatchTime = false;
 }
 

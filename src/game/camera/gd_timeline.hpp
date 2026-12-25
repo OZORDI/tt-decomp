@@ -75,7 +75,7 @@ struct gdAttributeRange {
 
 struct gdEventTime {
     float m_time = 0.0f;            // +0x00
-    float m_unk04 = 0.0f;           // +0x04  always 0
+    float m_reservedAfterTime = 0.0f;  // +0x04  always 0, purpose unknown
 };
 
 /** A time and a length in seconds. A search that finds an event usually moves the time to it. */

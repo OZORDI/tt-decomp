@@ -25,15 +25,15 @@ constexpr uint32_t kLayoutRange = 3;  // VariationRange
 struct WaveChoice {
     uint16_t m_waveIndex;  // +0x00
     uint8_t  m_waveBank;   // +0x02
-    uint8_t  m_unk03;      // +0x03
+    uint8_t  m_reservedBeforeWeight;  // +0x03  not read, purpose unknown
     uint8_t  m_weight;     // +0x04
 };
 
 // Follows the header of an event that plays one of several waves.
 struct WaveChoiceList {
-    uint8_t    m_unk00[2];    // +0x00
+    uint8_t    m_layoutAndMode[2];  // +0x00  see VariationSelector::Construct
     uint16_t   m_count;       // +0x02
-    uint8_t    m_unk04[4];    // +0x04
+    uint8_t    m_reservedAfterCount[4];  // +0x04  not read, purpose unknown
     WaveChoice m_choices[1];  // +0x08
 };
 #pragma pack(pop)

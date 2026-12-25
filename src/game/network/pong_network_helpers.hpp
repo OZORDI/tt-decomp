@@ -56,7 +56,7 @@ struct NamedEntryTable {
 
 /** Sort function: compares the unsigned number at +0x04. */
 struct NumberedEntry {
-    uint32_t m_unk00;
+    uint32_t m_reservedAtStart;                          // +0x00  not compared, purpose unknown
     uint32_t m_number;                                   // +0x04
 };
 int CompareNumbers(const NumberedEntry* a, const NumberedEntry* b);   // @ 0x82329E68

@@ -492,7 +492,7 @@ void pongFrontendLive::WatchResult(int number) {
     EnterLimbo(LOBBY_JOINING);
     g_pShellContext->ShowStatus(-1, kStatusAnimation, "stxt_limbo_connecting");
     ClearLobby();
-    GetModes()->Start(pongnet::kProxy, NetworkClient::kState3);
+    GetModes()->Start(pongnet::kProxy, NetworkClient::kSpectator);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
