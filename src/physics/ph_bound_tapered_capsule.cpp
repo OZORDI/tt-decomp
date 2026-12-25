@@ -218,8 +218,8 @@ bool phBoundTaperedCapsule::TestSegment(const phSegment* segment, phSegmentHit* 
 }
 
 /**
- * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame. Returns how
- * far the end of the segment is behind the crossing, along the normal and negative.
+ * One crossing of a segment, for slot 20. `travelled` leads there from `from`, an end in the capsule's frame.
+ * Returns how far the end of the segment is behind the crossing, along the normal and negative.
  */
 static float WriteCrossing(const phBoundTaperedCapsule* capsule, const phSegment* segment, const phVec4& from,
                           const phVec4& position, const phVec4& travelled, float t, int part, uint8_t startsOutside,

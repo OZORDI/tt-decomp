@@ -44,7 +44,8 @@ void phBoundPolyhedron::UpdateWorldSpace(const phMat44* matrix) {
         phPolygonLayout* worldPolygons = phGuestPtr<phPolygonLayout>(m_pWorldPolygons);
         const int vertexCount = phPolygonLayout_VertexCount(polygons[0]);  // the first one decides for all
         for (int i = 0; i < static_cast<int>(m_NumPolygons); i++) {
-            *reinterpret_cast<phVec4*>(worldPolygons[i].m_normal) = phRotate(*matrix, phPolygonLayout_Normal(polygons[i]));
+            *reinterpret_cast<phVec4*>(worldPolygons[i].m_normal) =
+                phRotate(*matrix, phPolygonLayout_Normal(polygons[i]));
             for (int j = 0; j < vertexCount; j++) {
                 worldPolygons[i].m_vertex[j] = polygons[i].m_vertex[j];
                 worldPolygons[i].m_neighbor[j] = polygons[i].m_neighbor[j];
@@ -246,7 +247,8 @@ int phBoundPolyhedron::TestSegmentBothWays(const phSegment* segment, phSegmentHi
 // ── Spheres ─────────────────────────────────────────────────────────────────
 
 /** @ 0x822B4D20 | size: 0x26C. The contact of a sphere whose depth is nearest to its radius. */
-bool phBoundGeometry_FindSphereContact(const phVec4* center, float radius, const phBoundPolyhedron* bound, phSegmentHit* hit) {
+bool phBoundGeometry_FindSphereContact(const phVec4* center, float radius, const phBoundPolyhedron* bound,
+                                       phSegmentHit* hit) {
     const phVec4 offset = *center - bound->m_centroidOffset;
     const float reach = bound->m_radiusAboutCentroid + radius;
     if (phDot3(offset, offset) > reach * reach) {
@@ -384,7 +386,8 @@ static bool FindDeepestContact(const MovingSphere& sphere, const phBoundPolyhedr
             float along;
             const int contact = phEdge_TestCapsule(
                 sphere.start, &sphere.end, &selection.vertices[polygon->m_vertex[side]],
-                &selection.vertices[polygon->m_vertex[next]], sphere.radius, &element, &normal, &depth, &onAxis, &along);
+                &selection.vertices[polygon->m_vertex[next]], sphere.radius, &element, &normal, &depth, &onAxis,
+                &along);
             if (contact == PH_EDGE_NONE || contact == PH_EDGE_CAPSULE_END) {
                 continue;
             }

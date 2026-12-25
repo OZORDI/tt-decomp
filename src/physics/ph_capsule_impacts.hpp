@@ -248,7 +248,8 @@ inline bool phCapsule_FindImpactsToCapsule(Capsule* capsuleA, phImpactListLayout
     const float lengthB = capsuleB->m_length.x;
     phVec4 lowA = {0.0f, lengthA * -0.5f, 0.0f, 0.0f};
     if (capsuleA->m_hasCentroidOffset) {
-        lowA = {capsuleA->m_centroidOffset.x, lowA.y + capsuleA->m_centroidOffset.y, capsuleA->m_centroidOffset.z, 0.0f};
+        const phVec4& offset = capsuleA->m_centroidOffset;
+        lowA = {offset.x, lowA.y + offset.y, offset.z, 0.0f};
     }
     const phVec4 deltaA = {0.0f, lengthA, 0.0f, 0.0f};
     const phVec4 lowB = phUnrotate(*matrixA, b.low - matrixA->row[3]);
