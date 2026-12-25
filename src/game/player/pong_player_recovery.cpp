@@ -189,7 +189,7 @@ void pcrServeBlender::FillPlayback() const {
 
     const pcrSwingBlend* const clips = m_serve->m_blends[m_blend];
     const vec3 position = FieldAt<vec3>(MatchSlots()->GetPlayerMatrix(m_playerIndex), 0x30);
-    entry->m_endPosition = AddVec(clips->m_totalMoverTranslation, position);
+    entry->m_endPosition = AddVec(clips->m_totalMoverTrans, position);
     entry->m_contactPosition = AddVec(clips->GetMotion(0.0f, m_serve->GetPhase(m_serve->m_contactFrame)), position);
 }
 
@@ -200,12 +200,6 @@ void pcrServeBlender::FillPlayback() const {
  * has not reached its ReleaseFrame, at which the ball leaves the hand.
  */
 bool pongCreature::IsHoldingBall() const {
-    if (m_playMode == PLAY_MODE_RESTING || m_playMode == PLAY_MODE_SERVE)
-        return true;
-    if (!m_blender->IsServing())
-        return false;
-
-    const pcrServeBlender* const serveBlender = m_blender->m_serveBlender;
-    const pcrServeData* const serve = serveBlender->m_serve;
-    return serve && serveBlender->m_phase < serve->GetPhase(serve->m_releaseFrame);
+    return m_playMode == PLAY_MODE_RESTING || m_playMode == PLAY_MODE_SERVE
+        || (m_blender->IsServing() && m_blender->IsBeforeRelease());
 }

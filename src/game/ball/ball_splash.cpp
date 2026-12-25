@@ -68,7 +68,7 @@ gdBallPredictData* BallPrediction() {
 float FullSpin() {
     const pongBallHitData* const shot = ShotEntry(g_currentInputSlot);
     const bool isServe = (shot->m_flags & pongBallHitData::kFlagServe) != 0;
-    return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinDirection(), shot->m_swingType, isServe) * kFullTurn;
+    return g_pCharDataMgr->m_pLimits->GetRevolutions(shot->GetSpinType(), shot->m_swingType, isServe) * kFullTurn;
 }
 
 /** Turn of a mark for a ball that turns with `speed` around the vertical axis. */
@@ -102,7 +102,7 @@ void PopFolder() {
 
 /** fxBallSplashLook::RegisterFields @ 0x82389950 | size: 0x174 */
 void fxBallSplashLook::RegisterFields(rage::datParser* parser) {
-    parser->AddValue(1, "Enable", &m_isEnabled);
+    parser->AddValue(1, "Enable", &m_enable);
     parser->AddValue(9, "TopSpinColor", m_topspinColor);
     parser->AddValue(9, "BackSpinColor", m_backspinColor);
     parser->AddValue(9, "NoSpinColor", m_noSpinColor);
@@ -176,7 +176,7 @@ fxBallSplash2D* fxBallSplash2D::Reset() {
 
 /** fxBallSplash2D::StartMark @ 0x8238A8C8 | size: 0xA0 */
 __attribute__((always_inline)) inline void fxBallSplash2D::StartMark(int mark) {
-    if (!g_ballSplashLooks[mark].m_isEnabled)
+    if (!g_ballSplashLooks[mark].m_enable)
         return;
     const pongBallInstance* const ball = Ball();
     if (ball == nullptr)

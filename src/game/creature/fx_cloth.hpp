@@ -70,7 +70,7 @@ public:
     void StopThread();                            // @ 0x820FB320
 
 private:
-    static void RunThread(void* cloth);           // @ 0x820FAE38
+    static void ClothThreadFunc(void* cloth);           // @ 0x820FAE38
     static void MoveFixedPoints(fxCloth* cloth);  // @ 0x820FB028
     void PushOutward(const atArray<int32_t>& points);  // @ 0x820FA628
     void UpdateVertices();                        // @ 0x820FCD20

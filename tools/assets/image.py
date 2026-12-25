@@ -12,7 +12,7 @@ import numpy as np
 
 from . import rules
 from .layout import describe
-from .resource import Resource, texture_words
+from .resource import LOOSE, Resource, texture_words
 from .texture import Texture, swap
 
 
@@ -37,8 +37,11 @@ class Image:
                 if region.address + region.size > last.address + last.size:
                     self.problems[f"{region.user} and {last.user} overlap"] += 1
                 continue
-            size = region.size if region.kind[0] == "text" else self.host.size(self._other(region.kind)) * region.count
-            alignment = 16 if region.address % 16 == 0 else 1 if region.kind[0] == "text" else 8
+            size = region.size if region.kind[0] in LOOSE else self.host.size(self._other(region.kind)) * region.count
+            if region.kind[0] == "class" and region.kind[1] in rules.TAILS:
+                first, end = self.r.tail(region.address, region.kind[1])
+                size = max(size, self.host.offset(region.kind[1], rules.TAILS[region.kind[1]]) + end - first)
+            alignment = 16 if region.address % 16 == 0 else 1 if region.kind[0] == "text" else 2 if region.kind[0] == "actions" else 8
             at = (at + alignment - 1) // alignment * alignment
             self.placed.append((region, at))
             self.starts.append(region.address)
@@ -63,7 +66,7 @@ class Image:
             region, to = self.placed[i]
             offset = address - region.address
             if offset < region.size:
-                if region.kind[0] == "text":
+                if region.kind[0] in LOOSE:
                     return to + offset
                 size = self.console.size(region.kind)
                 return to + offset // size * self.host.size(self._other(region.kind)) + self._inside(region.kind, offset % size)
@@ -112,6 +115,8 @@ class Image:
             plain.append((a, b, kind[2], 1))
         elif kind[0] in ("pointer", "function"):
             pointers.append((a, b, 8))
+        elif kind[0] == "address":
+            pointers.append((a, b, 4))
         elif kind[0] == "array":
             if kind[1][0] == "base":
                 plain.append((a, b, kind[1][2], kind[2]))
@@ -138,9 +143,16 @@ class Image:
         source = np.frombuffer(self.r.data, np.uint8, region.size, at)
         if region.kind[0] == "class" and region.kind[1] in rules.SIZES:         # the rest of the host's object is zero
             source = np.concatenate([source, np.zeros(self.console.size(region.kind) - region.size, np.uint8)])
-        if region.kind[0] == "text":
+        if region.kind[0] in LOOSE:
             self.memory[out:out + region.size] = source
+            if region.kind[0] == "actions":             # only the counter is a number of the console
+                self.memory[out:out + 2] = source[1::-1]
             return
+        if region.kind[0] == "class" and region.kind[1] in rules.TAILS:
+            first, end = self.r.tail(region.address, region.kind[1])
+            place = out + self.host.offset(region.kind[1], rules.TAILS[region.kind[1]])
+            self.memory[place:place + end - first] = source[first:end]
+            source = source[:self.console.size(region.kind)]
         a, b, n = self.console.size(region.kind), self.host.size(self._other(region.kind)), region.count
         source, target = source.reshape(n, a), self.memory[out:out + b * n].reshape(n, b)
         plain, fields, pointers = self.plan(region.kind)
@@ -157,7 +169,13 @@ class Image:
         for x, y, size in pointers:
             for i in range(n):
                 address = links.get(region.address + i * a + x) if i * a + x < region.size else None    # not the next object's
-                if address is not None:
+                end = self.r.ends.get(region.address + i * a + x) if i * a + x < region.size else None
+                if end is not None and end[1]:
+                    begin, before = end
+                    kind = next(g.kind for g in self.r.at[begin] if g.count >= before)
+                    struct.pack_into("<Q", self.memory, out + i * b + y,
+                                     self.map(begin, region.user) + before * self.host.size(self._other(kind)))
+                elif address is not None:
                     struct.pack_into("<Q" if size == 8 else "<I", self.memory, out + i * b + y, self.map(address, region.user))
 
     # ── Vertices, indices, textures ──────────────────────────────────────────────────────────────

@@ -112,8 +112,8 @@ void fxTrailData::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "FadeOutTime", &m_fadeOutTime);
     parser->AddValue(9, "StartColor", m_startColor);
     parser->AddValue(9, "EndColor", m_endColor);
-    parser->AddValue(1, "refractTrail", &m_isRefracting);
-    parser->AddValue(1, "drawAsVolume", &m_isVolume);
+    parser->AddValue(1, "refractTrail", &m_refractTrail);
+    parser->AddValue(1, "drawAsVolume", &m_drawAsVolume);
 }
 
 /** fxBallTrailData::fxBallTrailData @ 0x82380A50 | size: 0x11C */
@@ -142,8 +142,8 @@ void fxBallTrailData::RegisterFields(rage::datParser* parser) {
         std::sprintf(name, "trail_color_%s", kSpinNames[i]);
         parser->AddValue(9, name, m_spinColors[i]);
     }
-    parser->AddValue(1, "refractTrail", &m_isRefracting);
-    parser->AddValue(1, "drawAsVolume", &m_isVolume);
+    parser->AddValue(1, "refractTrail", &m_refractTrail);
+    parser->AddValue(1, "drawAsVolume", &m_drawAsVolume);
 }
 
 /** fxTrailDataMgr::fxTrailDataMgr @ 0x82380D38 | size: 0x144 */
@@ -325,21 +325,21 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     grcSetState(grcsBlendSet, grcbsAdd);
     grcSetState(7, 0);
 
-    const bool isVolume = m_pData->m_isVolume;
-    if (m_pData->m_isRefracting) {
+    const bool isVolume = m_pData->m_drawAsVolume;
+    if (m_pData->m_refractTrail) {
         const pongPostEffects* const effects = static_cast<const pongPostEffects*>(g_renderContext);
         if (!effects->m_bIsDrawingCourt) {
-            if (m_pShader->m_frameTextureVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_frameTextureVar, effects->m_pCourt);
-            if (m_pShader->m_bumpTextureVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpTextureVar, m_pShader->m_pBumpTexture);
+            if (m_pShader->m_fbDlTexVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_fbDlTexVar, effects->m_pCourt);
+            if (m_pShader->m_bumpDlTexVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpDlTexVar, m_pShader->m_pBumpTexture);
             const float screenSize[2] = {1280.0f, 720.0f};
-            if (m_pShader->m_screenSizeVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_screenSizeVar, screenSize);
+            if (m_pShader->m_screenResVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_screenResVar, screenSize);
         }
         if (isVolume) {
-            if (m_pShader->m_bumpTextureVar != 0)
-                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpTextureVar, m_pShader->m_pTrailTexture);
+            if (m_pShader->m_bumpDlTexVar != 0)
+                m_pShader->m_pShader->m_effect.SetVar(m_pShader->m_bumpDlTexVar, m_pShader->m_pTrailTexture);
             g_grmForcedVariant = g_refractingSpriteVariant;
         }
         fxBallTrailShader* const shader = m_pShader;
@@ -352,7 +352,7 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
     else
         DrawStrip(frame, startColor, endColor);
 
-    if (m_pData->m_isRefracting) {
+    if (m_pData->m_refractTrail) {
         fxBallTrailShader* const shader = m_pShader;
         shader->m_pShader->UnBind();
         shader->m_pShader->EndDraw();
@@ -364,7 +364,7 @@ void fxTrail::DrawSections(const float* startColor, const float* endColor, int) 
 /** fxTrail::SaveDrawData @ 0x82382150 | size: 0xE0 — copies what is needed to draw the frame. */
 void fxTrail::SaveDrawData() {
     // Trails that refract are not shown in replays.
-    if (m_pData->m_isRefracting && g_pReplayMgr->m_state == gdReplayMgr::kPlaying && m_count > 0)
+    if (m_pData->m_refractTrail && g_pReplayMgr->m_state == gdReplayMgr::kPlaying && m_count > 0)
         Reset();
     const uint32_t frame = g_phFrameIndex;
     m_frameCounts[frame] = m_count;
@@ -408,7 +408,7 @@ void fxBallTrail::SaveDrawData() {
         m_isShown[frame] = false;
         return;
     }
-    const uint32_t direction = ShotEntry(g_currentInputSlot)->GetSpinDirection();
+    const uint32_t direction = ShotEntry(g_currentInputSlot)->GetSpinType();
     if (g_pCharDataMgr->m_pLimits->GetRevolutions(direction, 0, false) * kFullTurn <= 0.0f)
         return;    // keeps the colors of an earlier frame
     const auto* const data = static_cast<const fxBallTrailData*>(m_pData);

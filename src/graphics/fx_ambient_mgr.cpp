@@ -64,7 +64,7 @@ template <typename T>
 T* LoadIntoBuffer(void* buffer, float bufferSize, const char* name, int32_t version) {
     uint32_t base;
     uint32_t size = ToBytes(bufferSize);
-    void* const object = rage_ReloadResource(buffer, size, name, version, &base, &size);
+    void* const object = rage_ReloadBuild(buffer, size, name, version, &base, &size);
     if (object == nullptr) {
         return nullptr;
     }
@@ -120,9 +120,9 @@ bool fxAmbientMgr::IsType(uint32_t typeId) const {
 
 /** fxAmbientMgr::AddValues @ 0x8237E490 | size: 0x88 */
 void fxAmbientMgr::AddValues() {
-    RegisterSerializedField(this, "LvlAmbBufferSize", &m_ambientBufferSize, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "CrowdAmbBufferSize", &m_crowdBufferSize, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "AmbientBufferSize", &m_characterBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "LvlAmbBufferSize", &m_lvlAmbBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "CrowdAmbBufferSize", &m_crowdAmbBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "AmbientBufferSize", &m_ambientBufferSize, &g_floatFieldType, 0);
 }
 
 /** fxAmbientMgr::Initialize @ 0x8237DCE8 | size: 0x174 */
@@ -130,9 +130,9 @@ void fxAmbientMgr::Initialize() {
     if (m_pCharacterAmbients[0] != nullptr || m_pCharacterAmbients[1] != nullptr || m_pAmbients != nullptr) {
         Terminate();
     }
-    m_pAmbientBuffer = rage_AllocateResourceMemory(ToBytes(m_ambientBufferSize));
-    m_pCrowdBuffer = rage_AllocateResourceMemory(ToBytes(m_crowdBufferSize));
-    m_pCharacterBuffer = m_characterBufferSize != 0.0f ? rage_AllocateResourceMemory(ToBytes(m_characterBufferSize))
+    m_pAmbientBuffer = rage_AllocateResourceMemory(ToBytes(m_lvlAmbBufferSize));
+    m_pCrowdBuffer = rage_AllocateResourceMemory(ToBytes(m_crowdAmbBufferSize));
+    m_pCharacterBuffer = m_ambientBufferSize != 0.0f ? rage_AllocateResourceMemory(ToBytes(m_ambientBufferSize))
                                                        : nullptr;
     RegisterMessageSink(this, 0x142);
     g_pAmbientMgr = this;
@@ -325,7 +325,7 @@ void fxAmbientMgr::LoadLevel() {
         if (isNew) {
             LoadCrowd(*pLevel);
         }
-        if (_stricmp("dp_england", pLevel->m_pName) == 0) {
+        if (_stricmp("dp_england", pLevel->m_pLevelName) == 0) {
             g_hasPigeon = true;
         }
     }
@@ -350,9 +350,9 @@ void fxAmbientMgr::LoadAmbients(const gdLevelData& level) {
         m_pAmbients = nullptr;
     }
     char name[0x100];
-    snprintf(name, sizeof(name), "%s/%s", "$/resource/ambients", level.m_pName);
-    rage_DebugLog("loading ambient resource for level '%s'...", level.m_pName);
-    m_pAmbients = LoadIntoBuffer<fxAmbient>(m_pAmbientBuffer, m_ambientBufferSize, name, version);
+    snprintf(name, sizeof(name), "%s/%s", "$/resource/ambients", level.m_pLevelName);
+    rage_DebugLog("loading ambient resource for level '%s'...", level.m_pLevelName);
+    m_pAmbients = LoadIntoBuffer<fxAmbient>(m_pAmbientBuffer, m_lvlAmbBufferSize, name, version);
     rage_DebugLog("ambient resource load complete");
     m_ambientVersion = version;
 }
@@ -368,9 +368,9 @@ void fxAmbientMgr::LoadCrowd(const gdLevelData& level) {
         m_pCrowd = nullptr;
     }
     char name[0x100];
-    snprintf(name, sizeof(name), "%s/%s_%s", "$/resource/crowd", level.m_pName, "std");
-    rage_DebugLog("loading crowd resource for level: %s", level.m_pName);
-    m_pCrowd = LoadIntoBuffer<fxCrowdManager>(m_pCrowdBuffer, m_crowdBufferSize, name, version);
+    snprintf(name, sizeof(name), "%s/%s_%s", "$/resource/crowd", level.m_pLevelName, "std");
+    rage_DebugLog("loading crowd resource for level: %s", level.m_pLevelName);
+    m_pCrowd = LoadIntoBuffer<fxCrowdManager>(m_pCrowdBuffer, m_crowdAmbBufferSize, name, version);
 
     // Everybody begins with any of the animations for the first mood.
     for (fxCrowdArchetype* const pArchetype : m_pCrowd->m_pArchetypes) {

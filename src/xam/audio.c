@@ -56,7 +56,7 @@ int32_t XAudioRegisterRenderDriverClient(const XAUDIO_RENDER_DRIVER_CLIENT* pCli
     s_audio.m_client = *pClient;
     s_audio.m_position = XAUDIO_FRAME_SAMPLES;
     s_audio.m_changedVolumes = 3;       /* so that the client reads them once */
-    if (!hostAudio_Open(XAUDIO_SAMPLE_RATE, XAUDIO_CHANNEL_COUNT, FillOutput, NULL)) {
+    if (!hostAudio_Open(HOST_AUDIO_GAME, XAUDIO_SAMPLE_RATE, XAUDIO_CHANNEL_COUNT, FillOutput, NULL)) {
         return (int32_t)E_FAIL;
     }
     s_audio.m_isRegistered = true;
@@ -69,7 +69,7 @@ int32_t XAudioUnregisterRenderDriverClient(void* pDriver)
     if (pDriver != &s_audio || !s_audio.m_isRegistered) {
         return (int32_t)E_INVALIDARG;
     }
-    hostAudio_Close();
+    hostAudio_Close(HOST_AUDIO_GAME);
     s_audio.m_isRegistered = false;
     return S_OK;
 }

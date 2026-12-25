@@ -97,7 +97,7 @@ bool IsAllowedNow(const gdCameraInst* pNode) {
     const bool isUnlockable = g_pLevelDataManager->GetLevel(level)->m_bIsUnlockable;
 
     const int32_t playType =
-        pNode->m_isShot ? pNode->m_pShot->m_pCam->m_unlockablePlayType : pNode->m_pDef->m_unlockablePlayType;
+        pNode->m_shotDef ? pNode->m_pShot->m_pCam->m_unlockablePlayType : pNode->m_pDef->m_unlockablePlayType;
     switch (playType) {
         case UL_PLAY_ALWAYS:           return true;
         case UL_PLAY_UNLOCKABLE_LEVEL: return isUnlockable;
@@ -115,7 +115,7 @@ bool IsAllowedNow(const gdCameraInst* pNode) {
 void PickNode(const pongCamGovernor* pGovernor, const gdCameraDef* pDef) {
     while (pDef->m_pickOneOf <= 0) {
         const gdCameraInst* const pFirst = pDef->m_insts[0];
-        if (pFirst->m_isShot) return;
+        if (pFirst->m_shotDef) return;
         pDef = pFirst->m_pDef;
     }
 
@@ -135,7 +135,7 @@ void PickNode(const pongCamGovernor* pGovernor, const gdCameraDef* pDef) {
 /** The first camera that a way out leads to, or null. */
 const gdCamData* GetTargetCamera(const gdCameraDest& dest, const pongCamGovernor* pGovernor) {
     const gdCameraInst* const pTarget = dest.m_pTarget;
-    if (pTarget->m_isShot) return GetReplayCamera(pTarget);
+    if (pTarget->m_shotDef) return GetReplayCamera(pTarget);
 
     const gdCameraDef* const pDef = pTarget->m_pDef;
     if (pDef->m_insts.m_count == 0) return nullptr;
@@ -146,7 +146,7 @@ const gdCamData* GetTargetCamera(const gdCameraDest& dest, const pongCamGovernor
         const int way = pDef->m_pickOneOf > 0 ? pGovernor->m_ppStates[pDef->m_index]->m_pickedNode : 0;
         return GetReplayCamera(pFirst->m_dests[way]->m_pTarget);
     }
-    return pFirst->m_isShot ? GetReplayCamera(pFirst) : nullptr;
+    return pFirst->m_shotDef ? GetReplayCamera(pFirst) : nullptr;
 }
 
 /**
@@ -187,7 +187,7 @@ void DoAction(const gdCameraDest& dest) {
 
 /** GetReplayCamera @ 0x82167950 | size: 0xB0 */
 const gdCamData* GetReplayCamera(const gdCameraInst* pNode) {
-    if (!pNode->m_isShot) return nullptr;
+    if (!pNode->m_shotDef) return nullptr;
 
     const gdShotDataMgr* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);
     const int32_t setIndex = pShots->FindShotSet("Replay");
@@ -224,7 +224,7 @@ const gdCameraInst* pongCameraState::GetCurrentNode() const {
 bool pongCameraState::IsAtFinalShot(const pongCamGovernor* pGovernor) const {
     const gdCameraInst* pNode = GetCurrentNode();
     while (pNode->IsOneshot() && pNode->m_dests.m_count == 0) {
-        if (pNode->m_isShot) return true;
+        if (pNode->m_shotDef) return true;
         pNode = pGovernor->GetLinkedState(pNode)->GetCurrentNode();
     }
     return false;
@@ -234,14 +234,14 @@ bool pongCameraState::IsAtFinalShot(const pongCamGovernor* pGovernor) const {
 void pongCameraState::SetCurrentNode(pongCamGovernor* pGovernor, int32_t node) {
     m_currentNode = node;
     const gdCameraInst* const pNode = GetCurrentNode();
-    if (!pNode->m_isShot) {
+    if (!pNode->m_shotDef) {
         pGovernor->GetLinkedState(pNode)->SetCurrentNode(pGovernor, 0);
     }
 
     // The graphs that can come next choose their nodes now.
     for (int i = 0; i < pNode->m_dests.m_count; ++i) {
         const gdCameraInst* const pTarget = pNode->m_dests[i]->m_pTarget;
-        if (!pTarget->m_isShot) {
+        if (!pTarget->m_shotDef) {
             PickNode(pGovernor, pTarget->m_pDef);
         }
     }
@@ -254,7 +254,7 @@ void pongCameraState::TakeTransition(const gdCameraInst* pTarget, pongCamGoverno
 
     if (isFirst) {
         FollowTransitions(pGovernor, false);
-    } else if (!pTarget->m_isShot) {
+    } else if (!pTarget->m_shotDef) {
         pGovernor->GetLinkedState(pTarget)->FollowTransitions(pGovernor, true);
     }
 }
@@ -270,7 +270,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
         if (dest.m_pCondition == nullptr) {
             // This way out is for the end of the shot.
             const bool isOver = pNode->IsOneshot() &&
-                                (pNode->m_isShot || pGovernor->GetLinkedState(pNode)->IsAtFinalShot(pGovernor)) &&
+                                (pNode->m_shotDef || pGovernor->GetLinkedState(pNode)->IsAtFinalShot(pGovernor)) &&
                                 CanLeaveFinishedShot();
             if (isOver) {
                 g_isFinishedShotLeft = 1;
@@ -292,7 +292,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
 
         const gdCameraInst* const pTarget = dest.m_pTarget;
         const bool isAllowed = IsAllowedNow(pTarget);
-        const int32_t side = pTarget->m_isShot ? pTarget->m_pShot->m_pCam->m_isSideNegZ : pTarget->m_pDef->m_playerSide;
+        const int32_t side = pTarget->m_shotDef ? pTarget->m_pShot->m_pCam->m_sideNegZ : pTarget->m_pDef->m_playerSide;
         const bool changesSide = pGovernor->m_side == -1 || side == -1 || pGovernor->m_side != side;
         const bool isNew = g_lastCameraCondition == nullptr || isFirst || std::strcmp(g_lastCameraCondition, conditions) != 0;
         const bool isPossible = isAllowed && isNew &&
@@ -317,7 +317,7 @@ bool pongCameraState::FollowTransitions(pongCamGovernor* pGovernor, bool isFirst
         }
     }
 
-    return !pNode->m_isShot && pGovernor->GetLinkedState(pNode)->FollowTransitions(pGovernor, true);
+    return !pNode->m_shotDef && pGovernor->GetLinkedState(pNode)->FollowTransitions(pGovernor, true);
 }
 
 /** pongCameraState::StartShot @ 0x821685F0 | size: 0x2A0 */
@@ -325,7 +325,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     const pongCameraState* pState = this;
     const gdCameraInst* pNode = pState->GetCurrentNode();
     gdReplayMgr* const pReplay = GetReplay();
-    while (!pNode->m_isShot) {
+    while (!pNode->m_shotDef) {
         const gdEnvelope* const pEnvelope = pNode->m_pDef->m_pEnvelope;
         if (!g_optionNoReplayTimeWarp.IsSet() && pEnvelope != nullptr) {
             replaySpeedEnvelope& envelope = pReplay->m_envelope;
@@ -361,7 +361,7 @@ void pongCameraState::StartShot(pongCamGovernor* pGovernor) {
     if (pCamera != nullptr && pGovernor->m_keepsShotInfo) {
         pGovernor->m_isTracking = pCamera->m_trackingType != 0;
         pGovernor->m_isAnimated = pCamera->m_animType != 0;
-        pGovernor->m_side = pCamera->m_isSideNegZ;
+        pGovernor->m_side = pCamera->m_sideNegZ;
     }
 
     const gdShotDataMgr* const pShots = static_cast<const gdShotDataMgr*>(g_pShotDataMgr);

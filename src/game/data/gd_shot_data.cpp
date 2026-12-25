@@ -48,12 +48,12 @@ void CheckRange(int32_t& value, int32_t count, const char* pMessage) {
 gdCamData::~gdCamData() {
     rage_free(m_pTuningFileName);
     rage_free(m_pAnimName);
-    rage_free(m_pName);
+    rage_free(m_pCamName);
 }
 
 /** gdCamData::PostLoadProperties @ 0x82217BA0 | size: 0x1BC */
 void gdCamData::PostLoadProperties() {
-    if (IsEmpty(m_pName)) {
+    if (IsEmpty(m_pCamName)) {
         rage_DebugLog("no name specified for cam");
     }
     CheckRange(m_camType, CAM_TYPE_COUNT, "gdCamData: invalid camera type found (defaulting to swing cam): %d");
@@ -82,16 +82,16 @@ bool gdCamData::IsType(uint32_t typeId) const {
 
 /** gdCamData::AddValues @ 0x822179F8 | size: 0x1A4 */
 void gdCamData::AddValues() {
-    RegisterSerializedField(this, "CamName", &m_pName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "CamName", &m_pCamName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimName", &m_pAnimName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AnimType", &m_animType, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "TrackingType", &m_trackingType, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "DOFTrackingType", &m_dofTrackingType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDistance, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "DOFFocalPlaneDist", &m_dofFocalPlaneDist, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFFalloffRange", &m_dofFalloffRange, &g_floatFieldType, 0);
     RegisterSerializedField(this, "DOFBlurMax", &m_dofBlurMax, &g_floatFieldType, 0);
     RegisterSerializedField(this, "UnlockablePlayType", &m_unlockablePlayType, &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "SideNegZ", &m_isSideNegZ, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "SideNegZ", &m_sideNegZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "CamType", &m_camType, &g_camTypeFieldType, 0);
     RegisterSerializedField(this, "SubCamType", &m_subCamType, &g_subCamTypeFieldType, 0);
     RegisterSerializedField(this, "TuningFileName", &m_pTuningFileName, &g_stringFieldType, 0);
@@ -106,12 +106,12 @@ const char* gdCamData::GetTypeName() const {
 
 /** gdViewData::~gdViewData @ 0x82217D60 | size: 0x68 */
 gdViewData::~gdViewData() {
-    rage_free(m_pName);
+    rage_free(m_pViewName);
 }
 
 /** gdViewData::PostLoadProperties @ 0x82217F68 | size: 0x54 */
 void gdViewData::PostLoadProperties() {
-    if (IsEmpty(m_pName)) {
+    if (IsEmpty(m_pViewName)) {
         rage_DebugLog("no name specified for view");
     }
     xmlDataNode::PostLoadProperties();
@@ -124,8 +124,8 @@ bool gdViewData::IsType(uint32_t typeId) const {
 
 /** gdViewData::AddValues @ 0x82217EB8 | size: 0xAC */
 void gdViewData::AddValues() {
-    RegisterSerializedField(this, "ViewName", &m_pName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "OnSidePosZ", &m_isOnSidePosZ, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "ViewName", &m_pViewName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "OnSidePosZ", &m_onSidePosZ, &g_boolFieldType, 0);
     RegisterSerializedField(this, "NearAlpha", &m_nearAlpha, &g_floatFieldType, 0);
     RegisterSerializedField(this, "FarAlpha", &m_farAlpha, &g_floatFieldType, 0);
 }
@@ -191,12 +191,12 @@ void gdShotDataMgr::AddNodeTypes() {
 
 /** gdShotDataMgr::FindCam @ 0x821DD9F0 | size: 0x80 */
 int32_t gdShotDataMgr::FindCam(const char* pName) const {
-    return FindByName(m_cams, &gdCamData::m_pName, pName);
+    return FindByName(m_cams, &gdCamData::m_pCamName, pName);
 }
 
 /** gdShotDataMgr::FindView @ 0x821DDA70 | size: 0x80 */
 int32_t gdShotDataMgr::FindView(const char* pName) const {
-    return FindByName(m_views, &gdViewData::m_pName, pName);
+    return FindByName(m_views, &gdViewData::m_pViewName, pName);
 }
 
 /** gdShotDataMgr::FindShot @ 0x821DDAF0 | size: 0x80 */

@@ -196,7 +196,7 @@ void pongTrainingDrill::UnlockReward() {
     }
     const uint32_t controller = static_cast<uint32_t>(g_pInputDataMgr->m_activeIndex);
     if (controller <= 3) {
-        g_pUnlockMgr->Unlock(static_cast<int>(controller), UNLOCK_GROUP_TRAINING_DRILLS, name, 0x95, false);
+        g_pUnlockMgr->Unlock(static_cast<int>(controller), GROUP_TRAINING_DRILLS, name, 0x95, false);
     }
 }
 
@@ -233,10 +233,10 @@ void pongTrainingDrill::SetUpBallSpin(pongBallHitData* pShot) {
 
     float spin[4] = {};     // the original leaves the fourth value uninitialised
     switch (spinType) {
-    case SPIN_X_NEGATIVE: spin[0] = -amount; break;
-    case SPIN_X_POSITIVE: spin[0] = amount; break;
-    case SPIN_Y_POSITIVE: spin[1] = amount; break;
-    case SPIN_Y_NEGATIVE: spin[1] = -amount; break;
+    case SPIN_TOP: spin[0] = -amount; break;
+    case SPIN_BACK: spin[0] = amount; break;
+    case SPIN_LEFT: spin[1] = amount; break;
+    case SPIN_RIGHT: spin[1] = -amount; break;
     default:
         rage_DebugLog("pongTrainingDrill::SetUpBallSpin() - unknown spin type [%d]", spinType);
         break;

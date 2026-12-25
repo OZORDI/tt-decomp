@@ -150,18 +150,18 @@ float gdPlyrLimits::GetRevolutions(uint32_t direction, int32_t swingType, bool i
     const bool isITZ = swingType == 8 || swingType == 9;
     const bool isMaxITZ = swingType == 10;
     switch (direction) {
-    case pongBallHitData::SPIN_NEGATIVE_X:
+    case pongBallHitData::SPIN_TOP:
         return isServe    ? m_maxTopSpinRPSServe
                : isMaxITZ ? m_maxTopSpinRPSMaxITZ
                : isITZ    ? m_maxTopSpinRPSITZ
                           : m_maxTopSpinRPS;
-    case pongBallHitData::SPIN_POSITIVE_X:
+    case pongBallHitData::SPIN_BACK:
         return isServe    ? m_maxBackSpinRPSServe
                : isMaxITZ ? m_maxBackSpinRPSMaxITZ
                : isITZ    ? m_maxBackSpinRPSITZ
                           : m_maxBackSpinRPS;
-    case pongBallHitData::SPIN_POSITIVE_Y:
-    case pongBallHitData::SPIN_NEGATIVE_Y:
+    case pongBallHitData::SPIN_LEFT:
+    case pongBallHitData::SPIN_RIGHT:
         return isServe    ? m_maxSideSpinRPSServe
                : isMaxITZ ? m_maxSideSpinRPSMaxITZ
                : isITZ    ? m_maxSideSpinRPSITZ
@@ -230,8 +230,8 @@ void gdAudData::AddValues() {
     RegisterSerializedField(this, "IntroMusic", &m_pIntroMusic, &g_stringFieldType, 0);
     RegisterSerializedField(this, "PaddleSound", &m_paddleSound, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "UseNewVO", &m_bUseNewVO, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "DoUpperBodyFoley", &m_bUpperBodyFoley, &g_boolFieldType, 0);
-    RegisterSerializedField(this, "DoLowerBodyFoley", &m_bLowerBodyFoley, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "DoUpperBodyFoley", &m_bDoUpperBodyFoley, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "DoLowerBodyFoley", &m_bDoLowerBodyFoley, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasFirstNameChant", &m_bHasFirstNameChant, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasCountryChant", &m_bHasCountryChant, &g_boolFieldType, 0);
     RegisterSerializedField(this, "HasNewFans", &m_bHasNewFans, &g_boolFieldType, 0);

@@ -321,7 +321,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
 
     switch (properties.m_gameMode.m_value) {
     case Properties::GAME_MODE_TOURNAMENT: {
-        g_pGameData->m_gameType = gdGameData::GAME_ONLINE_TOURNAMENT;
+        g_pGameData->m_gameType = gdGameData::GAME_NET_TOURNAMENT;
         if (!g_halfMaxPlayers.IsSet()) {
             const bool isSmall = static_cast<uint32_t>(properties.m_maxPlayers.m_value) <= kFewPlayers;
             properties.Set(properties.m_maxPlayers, Properties::FIELD_MAX_PLAYERS, isSmall ? kFewPlayers : kManyPlayers);
@@ -344,7 +344,7 @@ void pongFrontendLive::ApplyProperties(pongMatchProperties& properties, bool isJ
         break;
     }
     case Properties::GAME_MODE_EXHIBITION:
-        g_pGameData->m_gameType = gdGameData::GAME_ONLINE_EXHIBITION;
+        g_pGameData->m_gameType = gdGameData::GAME_NET_EXHIBITION;
         g_pGameData->m_bTimedPoints = false;
         if (isJoined) {
             GetModes()->TakeOverFromProxy(kExhibition);
@@ -585,7 +585,7 @@ void pongFrontendLive::UpdatePings() {
 /** pongFrontendLive::HavePings @ 0x822FDDC0 | size: 0x150 — measures the delays of all matches that were found */
 bool pongFrontendLive::HavePings() {
     for (int i = 0; i < g_pLiveManager->m_foundCount; ++i) {
-        rage::rlQosQuery& query = g_pLiveManager->m_pingQueries[i];
+        rage::rlQos& query = g_pLiveManager->m_pingQueries[i];
         if (!query.IsPending()) {
             const rage::rlSessionInfo& session = g_pLiveManager->m_found[i].m_info;
             query.Start(session.m_hostAddress.m_address, session.m_session);

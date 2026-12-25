@@ -218,15 +218,9 @@ extern "C" float    g_cm_frameTime;           // @ 0x825CAEC0  1/60 in the image
 extern const float g_kFloatOne;           // @ 0x8202D108  1.0
 extern const float g_kFloatZero;          // @ 0x8202D110  0.0
 
-/** The vector unit adds the three products exactly and rounds once. */
-inline float DotRoundedOnce(const vec3& a, const vec3& b) {
-    return static_cast<float>(static_cast<double>(a.x) * b.x + static_cast<double>(a.y) * b.y +
-                              static_cast<double>(a.z) * b.z);
-}
-
 // Zero for a vector without length.
 inline vec3 NormalizeOrZero(const vec3& v) {
-    const float scale = rage::RefinedInverseRoot(DotRoundedOnce(v, v));
+    const float scale = rage::RefinedInverseRoot(rage::DotProduct3(v, v));
     return { v.x * scale, v.y * scale, v.z * scale, 0.0f };
 }
 
@@ -313,14 +307,11 @@ void pongPlayer_SetupSwing(pongPlayer* player);                           // @ 0
 float pongPlayer_GetSpinStickStrength(const pongPlayer* player);          // @ 0x82192490
 void pongPlayer_ReleaseStick(pongPlayer* player);                         // @ 0x82195ED8
 void pongPlayer_InitServe(pongPlayer* player);                            // @ 0x82192D88
-void pongPlayer_SetupServe(pongPlayer* player);                           // @ 0x82192F00
 void pongPlayer_UpdateCameraShot(pongPlayer* player);                     // @ 0x82198840
 bool pongPlayer_IsCameraChangePressed(const pongPlayer* player);          // @ 0x82195918
 bool pongPlayer_CanChangeCamera(const pongPlayer* player);                // @ 0x82195A70
 
 // pong_player_shot.cpp
-void pongPlayer_StartServe(pongPlayer* player);                           // @ 0x82193190
-void pongPlayer_HitBall(pongPlayer* player);                              // @ 0x821981D0
 void pongPlayer_SendApex(pongPlayer* player, float hitTimeError);         // @ 0x821984B8
 
 // pong_player_net.cpp
@@ -347,13 +338,8 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0
 
 // pong_player_setup.cpp
 void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot);               // @ 0x8218B6F0
-void pongPlayer_StartCloth(pongPlayer* player);                           // @ 0x8218BAD0
 void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section);     // @ 0x8218BBE0
-void pongPlayer_Activate(pongPlayer* player);                             // @ 0x8218BCD8
-void pongPlayer_Deactivate(pongPlayer* player);                           // @ 0x8218BDC0
 void pongPlayer_Reset(pongPlayer* player, bool isFullReset);              // @ 0x8218BEE0
-void pongPlayer_AddToLevel(pongPlayer* player);                           // @ 0x8218E890
-void pongPlayer_RemoveFromLevel(pongPlayer* player);                      // @ 0x8218E920
 
 
 // pong_player_update.cpp
@@ -371,9 +357,6 @@ void pongPlayer_UpdateServe(pongPlayer* player);                          // @ 0
 
 
 // pong_player_swing_start.cpp
-void pongPlayer_StartSwing(pongPlayer* player);                           // @ 0x82190ED8
-void pongPlayer_FinalizeServe(pongPlayer* player);                        // @ 0x82191240
-void pongPlayer_FinalizeSwing(pongPlayer* player);                        // @ 0x82191608
 void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe);        // @ 0x82191B10
 void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung);  // @ 0x82192AE0
 void pongPlayer_SpendMeterForSwing(pongPlayer* player, int32_t hitZone);  // @ 0x821937E0
@@ -400,7 +383,6 @@ void pongMover_Move(void* physicsBound, const vec3* movement,
                        bool clampToCourt);                                // @ 0x820CB208
 
 // pong_player_net.cpp
-void pongSync_SetFlag(gdGameData::NotifiedFlag* target, const bool* value);        // @ 0x82199108
 void pongSync_SetFloat(pongSyncFloat* target, const float* value);        // @ 0x8219CF10
 void pongSync_SetWord(pongSyncWord* target, const uint32_t* value);       // @ 0x82199EA8
 

@@ -343,18 +343,18 @@ void pongGameContext::OnSignedOfflineSeen(pongGameContext* context) {
 
 void pongGameContext::StartNextTournamentMatch() {
     if (m_pState->m_pMachine->m_requestedState == GAME_STATE_FRONTEND
-        || g_pGameData->m_gameType != gdGameData::GAME_TOURNAMENT) {
+        || g_pGameData->m_gameType != gdGameData::GAME_TOURNAMENT_1P) {
         return;
     }
     const int32_t match = g_pTournamentData->m_currentMatch;
     const int32_t opponent = g_pTournamentData->m_matches[match].m_opponent;
-    g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT, g_pOptionsData->m_values.m_difficulty, match);
+    g_pAIDataMgr->SetDifficulty(gdGameData::GAME_TOURNAMENT_1P, g_pOptionsData->m_values.m_difficulty, match);
     rage_DebugLog("setting next tourney opponent: %s (%d)",
                   g_pCharDataMgr->m_ppCharacters[opponent]->m_pCreature->m_modelNames[0][0], opponent);
     g_pGameData->CalculateVariation(1, opponent, 0, gdGameData::VARIATION_RANDOM);
 
     const int32_t level = g_pTournamentData->m_matches[g_pTournamentData->m_currentMatch].m_level;
-    rage_DebugLog("setting next tourney level: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pName, level);
+    rage_DebugLog("setting next tourney level: %s (%d)", g_pLevelDataManager->GetLevel(level)->m_pLevelName, level);
     g_pGameData->m_level = level;
 }
 
@@ -423,7 +423,7 @@ void pongGameContext::Process(const pongMessage* message) {
         break;
 
     case msgGame::kMatchComplete:
-        if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT) {
+        if (g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P) {
             int32_t isTournamentOver;
             Message_ReadArguments(message, kIntArgument, &isTournamentOver);
             if (isTournamentOver == 0) {
@@ -431,7 +431,7 @@ void pongGameContext::Process(const pongMessage* message) {
             } else if (g_pGameData->m_bRematchChosen == 0) {
                 m_pState->m_bGoToFrontEnd = true;
             }
-        } else if (g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT && g_pGameData->m_bRematchChosen == 0
+        } else if (g_pGameData->m_gameType != gdGameData::GAME_NET_TOURNAMENT && g_pGameData->m_bRematchChosen == 0
                    && (g_gameLogicType != GAME_LOGIC_SPECTATOR || g_pLiveManager->IsLocalGamerWatching())) {
             m_pState->m_bGoToFrontEnd = true;
         }

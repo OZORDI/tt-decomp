@@ -350,7 +350,7 @@ void pongDrillSoftShot::SetUpBallSpin(pongBallHitData* pShot) {
 
     bool useSpin = false;
     if (m_spinShotsLeft > 0) {
-        if (m_sameShotCount >= config.m_maxSameShotInARow) {
+        if (m_sameShotCount >= config.m_maxSameShotInARoll) {
             useSpin = m_previousSpinGoal == SPIN_NONE;
         } else {
             useSpin = m_spinShotsLeft >= triesLeft || RandomFraction() < 0.5f;
@@ -370,14 +370,14 @@ void pongDrillSoftShot::SetUpBallSpin(pongBallHitData* pShot) {
         const float maxTopBack = config.m_maxSecondaryTopBackSpin;
         const float maxLeftRight = config.m_maxSecondaryLeftRightSpin;
         switch (m_spinGoal) {
-        case SPIN_X_NEGATIVE:
-        case SPIN_X_POSITIVE:
-            spin[0] = m_spinGoal == SPIN_X_NEGATIVE ? -primary : primary;
+        case SPIN_TOP:
+        case SPIN_BACK:
+            spin[0] = m_spinGoal == SPIN_TOP ? -primary : primary;
             spin[1] = RandomInRange(-maxLeftRight, maxLeftRight);
             break;
-        case SPIN_Y_POSITIVE:
-        case SPIN_Y_NEGATIVE:
-            spin[1] = m_spinGoal == SPIN_Y_NEGATIVE ? -primary : primary;
+        case SPIN_LEFT:
+        case SPIN_RIGHT:
+            spin[1] = m_spinGoal == SPIN_RIGHT ? -primary : primary;
             spin[0] = RandomInRange(-maxTopBack, maxTopBack);
             break;
         default:

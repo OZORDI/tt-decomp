@@ -54,6 +54,7 @@ set(SOURCES
     src/platform/host_clock.c
     src/platform/host_crash.c
     src/platform/host_heap.c
+    src/platform/host_text.c
     src/platform/host_thread.c
     src/platform/host_new.cpp
     src/platform/d3d_device.cpp
@@ -81,6 +82,7 @@ set(SOURCES
     src/crt/xapi_content.c
     src/crt/xapi_session.c
     src/crt/xapi_file.c
+    src/crt/xapi_memory.c
     src/crt/version.c
     src/globals.c
     src/globals_shared.c
@@ -436,7 +438,6 @@ set(SOURCES
     src/game/network/net_io_dynamic_cast.cpp
     src/game/network/net_io_message_fields.cpp
     src/game/network/net_io_misc.cpp
-    src/game/network/net_io_stream_names.cpp
     src/game/network/pong_live_gamers.cpp
     src/game/network/pong_live_manager.cpp
     src/game/network/pong_live_session_events.cpp
@@ -830,13 +831,45 @@ endif()
 if(APPLE)
     list(APPEND SOURCES
         src/platform/apple/host_assets.cpp
-        src/platform/apple/metal_backend.mm
-        # SDL2 on macOS until src/platform/apple has these:
-        src/platform/desktop/host_audio_sdl.c
+        src/platform/apple/host_window.mm
+        src/platform/apple/metal_pipelines.mm
+        src/platform/apple/metal_renderer.mm
+        src/platform/apple/metal_textures.mm
+        src/platform/apple/host_audio.mm
+        src/platform/apple/host_input.mm
+        src/platform/apple/host_movies.mm
+        # On macOS until src/platform/apple has its own:
         src/platform/desktop/host_files.c
-        src/platform/desktop/host_input_sdl.c
     )
-    set_source_files_properties(src/platform/apple/metal_backend.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    set_source_files_properties(
+        src/platform/apple/host_audio.mm
+        src/platform/apple/host_input.mm
+        src/platform/apple/host_movies.mm
+        src/platform/apple/host_window.mm
+        src/platform/apple/metal_pipelines.mm
+        src/platform/apple/metal_renderer.mm
+        src/platform/apple/metal_textures.mm
+        PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+    # The renderer's own shaders, as a list of bytes for metal_pipelines.mm. Those of the game: tools/assets/shader_library.py
+    if(CMAKE_SYSTEM_NAME STREQUAL "iOS" AND CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+        set(TT_METAL_SDK iphonesimulator)
+        set(TT_METAL_TARGET air64-apple-ios17.0-simulator)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+        set(TT_METAL_SDK iphoneos)
+        set(TT_METAL_TARGET air64-apple-ios17.0)
+    else()
+        set(TT_METAL_SDK macosx)
+        set(TT_METAL_TARGET air64-apple-macos14.0)
+    endif()
+    set(TT_HOST_SHADERS ${CMAKE_BINARY_DIR}/generated/host_shaders)
+    add_custom_command(OUTPUT ${TT_HOST_SHADERS}.inc
+        COMMAND xcrun -sdk ${TT_METAL_SDK} metal -target ${TT_METAL_TARGET}
+                -o ${TT_HOST_SHADERS}.metallib ${CMAKE_SOURCE_DIR}/src/platform/apple/host_shaders.metal
+        COMMAND xxd -i < ${TT_HOST_SHADERS}.metallib > ${TT_HOST_SHADERS}.inc
+        DEPENDS src/platform/apple/host_shaders.metal src/platform/apple/host_shader_types.h)
+    set_source_files_properties(src/platform/apple/metal_pipelines.mm PROPERTIES
+        INCLUDE_DIRECTORIES ${CMAKE_BINARY_DIR}/generated OBJECT_DEPENDS ${TT_HOST_SHADERS}.inc)
 
     # The digests of the class layouts in this program, for the loader of the converted files (tools/assets).
     set(TT_LAYOUT_TARGET macos)
@@ -865,6 +898,8 @@ else()
         src/platform/desktop/host_audio_sdl.c
         src/platform/desktop/host_files.c
         src/platform/desktop/host_input_sdl.c
+        src/platform/desktop/host_movies.cpp
+        src/platform/desktop/host_renderer.cpp
         src/platform/desktop/host_window.cpp
     )
 endif()
@@ -899,12 +934,22 @@ elseif(APPLE)
     find_library(COCOA_LIBRARY Cocoa REQUIRED)
     find_library(IOKIT_LIBRARY IOKit REQUIRED)
     find_library(COREVIDEO_LIBRARY CoreVideo REQUIRED)
+    find_library(AVFAUDIO_LIBRARY AVFAudio REQUIRED)
+    find_library(AVFOUNDATION_LIBRARY AVFoundation REQUIRED)
+    find_library(COREMEDIA_LIBRARY CoreMedia REQUIRED)
+    find_library(COREHAPTICS_LIBRARY CoreHaptics REQUIRED)
+    find_library(GAMECONTROLLER_LIBRARY GameController REQUIRED)
     target_link_libraries(${PROJECT_NAME}
         ${METAL_LIBRARY}
         ${QUARTZCORE_LIBRARY}
         ${COCOA_LIBRARY}
         ${IOKIT_LIBRARY}
         ${COREVIDEO_LIBRARY}
+        ${AVFAUDIO_LIBRARY}
+        ${AVFOUNDATION_LIBRARY}
+        ${COREMEDIA_LIBRARY}
+        ${COREHAPTICS_LIBRARY}
+        ${GAMECONTROLLER_LIBRARY}
     )
 elseif(UNIX)
     # Linux-specific libraries

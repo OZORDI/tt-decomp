@@ -15,7 +15,7 @@ class BitSet {
 public:
     BitSet() = default;
     explicit BitSet(int bitCount) { Resize(bitCount); }
-    BitSet(const BitSet&) = delete;
+    BitSet(const BitSet& other);               // @ 0x82126998
     ~BitSet() {
         delete[] m_pWords;
         m_pWords = nullptr;

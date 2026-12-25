@@ -22,7 +22,7 @@ namespace {
 
 /** aiPlayer::HasOpponentSpinPositiveX @ 0x821A0C58 | size: 0x50 */
 bool aiPlayer::HasOpponentSpinPositiveX() {
-    return ShotEntry(g_currentInputSlot)->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_X;
+    return ShotEntry(g_currentInputSlot)->GetSpinType() == pongBallHitData::SPIN_BACK;
 }
 
 /**
@@ -40,7 +40,7 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
     const pongBallHitData* const ownShot = ShotEntry(slot);
     const float shotSpeed = shot->m_postHitSpeed;
     const vec3 position = PlayerPosition(slot);
-    const float farDepth = __builtin_fmaf(TableDims()->m_extentZ, 0.5f, 0.5f);
+    const float farDepth = TableDims()->m_extentZ * 0.5f + 0.5f;
 
     float ballX = 0.0f;
     if (!IsInServeMode(m_pPlayer)) {
@@ -86,14 +86,14 @@ void aiPlayer::ChooseShot(float* aimX, float* aimY) {
 
     if (shot->m_swingType == pongBallHitData::SWING_SOFT_SERVE) {
         m_pSpin->Clear();
-        const pongBallHitData::SpinDirection spin = shot->GetSpinDirection();
-        if (spin == pongBallHitData::SPIN_NEGATIVE_X)
+        const pongBallHitData::SpinType spin = shot->GetSpinType();
+        if (spin == pongBallHitData::SPIN_TOP)
             m_pSpin->m_usePositiveY = 1;
         else if (HasOpponentSpinPositiveX())
             m_pSpin->m_useNegativeY = 1;
-        else if (spin == pongBallHitData::SPIN_POSITIVE_Y)
+        else if (spin == pongBallHitData::SPIN_LEFT)
             m_pSpin->m_usePositiveX = 1;
-        else if (spin == pongBallHitData::SPIN_NEGATIVE_Y)
+        else if (spin == pongBallHitData::SPIN_RIGHT)
             m_pSpin->m_useNegativeX = 1;
         m_aimsShort = 0;
         m_aimsForEdge = 0;
@@ -323,7 +323,7 @@ void aiPlayer::PrepareShot() {
         }
         if (Happens(data->GetChargeMeter()))
             isCharging = true;
-        const float minimumMeter = __builtin_fmaf(m_avoidShortShotChance, 0.5f, 0.25f);
+        const float minimumMeter = m_avoidShortShotChance * 0.5f + 0.25f;
         const pongPlayer* opponent = GetOpponent(m_pPlayer);
         const bool isOpponentAhead = opponent && opponent->m_swingLogic.m_focusLevel.m_value > m_pPlayer->m_swingLogic.m_focusLevel.m_value;
         const float secondX = PlayerPosition(1).x;      // of slot 1, whichever player this is
@@ -354,9 +354,9 @@ void aiPlayer::PrepareShot() {
                         PlanSpinShot(&x);
                         y = 1.0f;
                     }
-                } else if (shot->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_Y) {
+                } else if (shot->GetSpinType() == pongBallHitData::SPIN_LEFT) {
                     x = -1.0f;
-                } else if (shot->GetSpinDirection() == pongBallHitData::SPIN_NEGATIVE_Y) {
+                } else if (shot->GetSpinType() == pongBallHitData::SPIN_RIGHT) {
                     x = 1.0f;
                 }
             } else if (choice <= mixUp + targetCounter + openSide) {
@@ -396,13 +396,13 @@ void aiPlayer::PrepareShot() {
             if (Happens(m_spinCounterFactor * data->GetUseSpinCounter())) {
                 if (wantsCharge)
                     isCharging = true;
-                if (shot->GetSpinDirection() == pongBallHitData::SPIN_NEGATIVE_X && countersNegativeX)
+                if (shot->GetSpinType() == pongBallHitData::SPIN_TOP && countersNegativeX)
                     m_pSpin->m_usePositiveY = 1;
                 else if (HasOpponentSpinPositiveX())
                     m_pSpin->m_useNegativeY = 1;
-                else if (shot->GetSpinDirection() == pongBallHitData::SPIN_POSITIVE_Y)
+                else if (shot->GetSpinType() == pongBallHitData::SPIN_LEFT)
                     m_pSpin->m_usePositiveX = 1;
-                else if (shot->GetSpinDirection() == pongBallHitData::SPIN_NEGATIVE_Y)
+                else if (shot->GetSpinType() == pongBallHitData::SPIN_RIGHT)
                     m_pSpin->m_useNegativeX = 1;
             } else {
                 m_pSpin->Choose();

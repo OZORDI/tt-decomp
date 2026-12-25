@@ -29,6 +29,7 @@
 #include "pong_camera_graph.hpp"
 #include "pong_cm_camera.hpp"
 #include "replay_data.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/animation/anim_dof.hpp"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
@@ -137,10 +138,6 @@ cmVec4 GetBallPosition() {
 }
 
 /** a * scale + b, computed as the original does. */
-cmVec4 MultiplyAdd(const cmVec4& a, float scale, const cmVec4& b) {
-    return {std::fma(a.x, scale, b.x), std::fma(a.y, scale, b.y), std::fma(a.z, scale, b.z), std::fma(a.w, scale, b.w)};
-}
-
 /** The middle of the player's paddle, or zero without a player or paddle. */
 cmVec4 GetPaddlePositionIfAny(int side) {
     return GetPlayer(side) != nullptr && g_pPlrPropMgr->m_pPaddles[side] != nullptr ? GetPaddlePosition(side) : cmVec4();
@@ -405,7 +402,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         m_isCameraReset = pTransition != nullptr && pTransition->m_bCaptureFrame;
     }
 
-    m_isCameraPosZ = pDefinition->m_pView->m_isOnSidePosZ;
+    m_isCameraPosZ = pDefinition->m_pView->m_onSidePosZ;
     const int32_t view = pDefinition->m_viewIndex;
     if ((view >= 3 && view <= 6) || view == 10 || view == 11) {
         m_isMainCameraPosZ = m_isCameraPosZ;
@@ -420,7 +417,7 @@ void CMtoCSAdapter::SetShot(const camShot* pShot) {
         m_pAnimation = pCamera->m_pAnimation;
         m_animType = pCamera->m_animType;
         m_trackingType = pCamera->m_trackingType;
-        m_isSideNegZ = pCamera->m_isSideNegZ;
+        m_isSideNegZ = pCamera->m_sideNegZ;
         const float duration = reinterpret_cast<const crAnimation*>(m_pAnimation)->m_duration;
 
         const int first = GetFirstPlayer();
@@ -475,16 +472,16 @@ void CMtoCSAdapter::UpdateCentroids() {
     const cmVec4 firstRoot = GetHeadPosition(first);
     const cmVec4 secondRoot = GetHeadPosition(second);
 
-    m_centroidPPBA = MultiplyAdd(firstRoot, kBodyWeight, ball * kBallWeight);
-    m_centroidPPBA = MultiplyAdd(firstRoot + m_paddleOffsets[0], kBodyWeight, m_centroidPPBA);
-    m_centroidPPBA = MultiplyAdd({0.0f, kAnchorHeight, kAnchorDistance, 0.0f}, kAnchorWeight, m_centroidPPBA);
+    m_centroidPPBA = rage::AddScaled(ball * kBallWeight, firstRoot, kBodyWeight);
+    m_centroidPPBA = rage::AddScaled(m_centroidPPBA, firstRoot + m_paddleOffsets[0], kBodyWeight);
+    m_centroidPPBA = rage::AddScaled(m_centroidPPBA, cmVec4{0.0f, kAnchorHeight, kAnchorDistance, 0.0f}, kAnchorWeight);
 
-    m_centroidPPBB = MultiplyAdd(secondRoot, kBodyWeight, ball * kBallWeight);
-    m_centroidPPBB = MultiplyAdd(secondRoot + m_paddleOffsets[1], kBodyWeight, m_centroidPPBB);
-    m_centroidPPBB = MultiplyAdd({0.0f, kAnchorHeight, -kAnchorDistance, 0.0f}, kAnchorWeight, m_centroidPPBB);
+    m_centroidPPBB = rage::AddScaled(ball * kBallWeight, secondRoot, kBodyWeight);
+    m_centroidPPBB = rage::AddScaled(m_centroidPPBB, secondRoot + m_paddleOffsets[1], kBodyWeight);
+    m_centroidPPBB = rage::AddScaled(m_centroidPPBB, cmVec4{0.0f, kAnchorHeight, -kAnchorDistance, 0.0f}, kAnchorWeight);
 
-    m_centroidPPB = MultiplyAdd(firstRoot, kBodyWeight, ball * kBallWeight);
-    m_centroidPPB = MultiplyAdd(secondRoot, kBodyWeight, m_centroidPPB);
+    m_centroidPPB = rage::AddScaled(ball * kBallWeight, firstRoot, kBodyWeight);
+    m_centroidPPB = rage::AddScaled(m_centroidPPB, secondRoot, kBodyWeight);
 
     switch (m_trackingType) {
         case 4: m_trackingCentroid = m_centroidPPBA; break;
@@ -537,7 +534,7 @@ void CMtoCSAdapter::CheckView(float fieldOfView, float aspectRatio, const rage::
     constexpr float kStepForward = -1.0f;            // @ 0x825C5938
 
     rage::cmMatrix34 view = matrix;
-    view.m_aRows[3] = MultiplyAdd(matrix.m_aRows[2], kStepForward, matrix.m_aRows[3]);
+    view.m_aRows[3] = rage::AddScaled(matrix.m_aRows[3], matrix.m_aRows[2], kStepForward);
     const float angle = fieldOfView * kFieldOfViewScale;
 
     const int first = GetFirstPlayer();
@@ -599,7 +596,7 @@ void CMtoCSAdapter::PlaceAnimatedCamera(rage::cmMatrix34* pMatrix, const gdCamDa
     const int second = first == 0;
     const cmVec4* const pRows = pMatrix->m_aRows;
     cmVec4& position = pMatrix->m_aRows[3];
-    const bool isSideNegZ = pCamera->m_isSideNegZ;
+    const bool isSideNegZ = pCamera->m_sideNegZ;
 
     float eulers[4] = {};
     eulers[2] = SafeAtan2(pRows[0].y, pRows[1].y);

@@ -41,13 +41,13 @@ enum pongDrillTryState : int32_t {
     TRY_SUCCEEDED = 1,
 };
 
-/** Direction of a spin, as the drills number them. */
+/** Direction of a spin, numbered like pongBallHitData::SpinType. */
 enum pongDrillSpinGoal : int32_t {
     SPIN_NONE       = -1,
-    SPIN_X_NEGATIVE = 0,    // x is top/back spin; which sign is which is not known
-    SPIN_X_POSITIVE = 1,
-    SPIN_Y_POSITIVE = 2,    // y is left/right spin
-    SPIN_Y_NEGATIVE = 3,
+    SPIN_TOP        = 0,    // about -x
+    SPIN_BACK       = 1,    // about +x
+    SPIN_LEFT       = 2,    // about +y
+    SPIN_RIGHT      = 3,    // about -y
     SPIN_GOAL_COUNT = 4,
 };
 
@@ -327,7 +327,7 @@ public:
 private:
     alignas(16) float m_robotSpin[4] = {};        // +0x30
     int32_t m_spinGoal = SPIN_NONE;                 // +0x40  main spin, robot's and player's
-    int32_t m_secondarySpin = SPIN_Y_POSITIVE;      // +0x44  second part of the robot's spin
+    int32_t m_secondarySpin = SPIN_LEFT;      // +0x44  second part of the robot's spin
     int32_t m_tryState = TRY_WAITING;               // +0x48
     gdDrillCounterSpinData* m_pCounterSpinConfig = nullptr; // +0x4C
 };

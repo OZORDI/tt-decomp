@@ -50,7 +50,7 @@ void gdEnvelope::AddValues() {
     RegisterSerializedField(this, "Release", &m_release, &g_floatFieldType, 0);
     RegisterSerializedField(this, "APS", &m_aps, &g_floatFieldType, 0);
     RegisterSerializedField(this, "Timewarp", &m_timeWarp, &g_floatFieldType, 0);
-    RegisterSerializedField(this, "AnimSpeedFactorCompensate", &m_compensatesAnimSpeed, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "AnimSpeedFactorCompensate", &m_animSpeedFactorCompensate, &g_boolFieldType, 0);
 }
 
 /** gdEnvelope::GetTypeName @ 0x8220CA50 | size: 0xC */
@@ -66,12 +66,12 @@ gdCameraDest::~gdCameraDest() {
     rage_free(m_pOrCondition);
     rage_free(m_pAndCondition);
     rage_free(m_pCondition);
-    rage_free(m_pInstanceName);
+    rage_free(m_pCameraInstanceName);
 }
 
 /** gdCameraDest::PostLoadProperties @ 0x8220BE70 | size: 0x54 */
 void gdCameraDest::PostLoadProperties() {
-    if (IsEmpty(m_pInstanceName)) {
+    if (IsEmpty(m_pCameraInstanceName)) {
         rage_DebugLog("gdCameraDest::PostLoadProperties--no name specified");
     }
     xmlDataNode::PostLoadProperties();
@@ -84,7 +84,7 @@ bool gdCameraDest::IsType(uint32_t typeId) const {
 
 /** gdCameraDest::AddValues @ 0x8220BD48 | size: 0x124 */
 void gdCameraDest::AddValues() {
-    RegisterSerializedField(this, "CameraInstanceName", &m_pInstanceName, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "CameraInstanceName", &m_pCameraInstanceName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "Condition", &m_pCondition, &g_stringFieldType, 0);
     RegisterSerializedField(this, "AndCondition", &m_pAndCondition, &g_stringFieldType, 0);
     RegisterSerializedField(this, "OrCondition", &m_pOrCondition, &g_stringFieldType, 0);
@@ -104,9 +104,9 @@ const char* gdCameraDest::GetTypeName() const {
 void gdCameraDest::Bind() {
     xmlDataNode* const pGraph = static_cast<xmlDataNode*>(static_cast<xmlDataNode*>(m_pParent)->m_pParent);
     if (pGraph->IsType(gdCameraDef::kTypeId)) {
-        m_pTarget = FindByName(static_cast<gdCameraDef*>(pGraph)->m_insts, m_pInstanceName);
+        m_pTarget = FindByName(static_cast<gdCameraDef*>(pGraph)->m_insts, m_pCameraInstanceName);
         if (m_pTarget == nullptr) {
-            rage_DebugLog("gdCameraDest - couldn't bind CameraInst %s\n", m_pInstanceName);
+            rage_DebugLog("gdCameraDest - couldn't bind CameraInst %s\n", m_pCameraInstanceName);
         }
     } else {
         rage_DebugLog("bad parent to parent to (sic) gdCameraDest: '%s'", pGraph->GetName());
@@ -123,7 +123,7 @@ void gdCameraDest::Bind() {
     const gdCameraInst* const pSource = static_cast<gdCameraInst*>(pParent);
     if (!pSource->IsOneshot()) {
         rage_DebugLog("no condition for dest CamInst '%s' (of src CamInst '%s'), so src CamDef '%s' must be a Oneshot.",
-                      m_pInstanceName, pSource->m_pName, pSource->m_pDefinitionName);
+                      m_pCameraInstanceName, pSource->m_pName, pSource->m_pDefinitionName);
     }
 }
 
@@ -175,7 +175,7 @@ bool gdCameraInst::IsType(uint32_t typeId) const {
 void gdCameraInst::AddValues() {
     RegisterSerializedField(this, "Name", &m_pName, &g_stringFieldType, 0);
     RegisterSerializedField(this, "DefinitionName", &m_pDefinitionName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "ShotDef", &m_isShot, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "ShotDef", &m_shotDef, &g_boolFieldType, 0);
 }
 
 /** gdCameraInst::GetTypeName @ 0x8220C180 | size: 0xC */
@@ -185,7 +185,7 @@ const char* gdCameraInst::GetTypeName() const {
 
 /** gdCameraInst::IsOneshot @ 0x8220C450 | size: 0xB8 */
 bool gdCameraInst::IsOneshot() const {
-    if (!m_isShot) {
+    if (!m_shotDef) {
         return m_pDef->m_isOneshot;
     }
     const xmlDataNode* const pParent = static_cast<const xmlDataNode*>(m_pParent);
@@ -328,7 +328,7 @@ void gdLogicalClipDataMgr::Load() {
         gdCameraDef* const pDef = m_defs[i];
         for (int j = 0; j < pDef->m_insts.m_count; ++j) {
             gdCameraInst* const pInst = pDef->m_insts[j];
-            if (pInst->m_isShot) {
+            if (pInst->m_shotDef) {
                 const int32_t shot = pShots->FindShot(pInst->m_pDefinitionName);
                 pInst->m_pShot = shot != -1 ? pShots->m_shots[shot] : nullptr;
                 if (pInst->m_pShot == nullptr) {

@@ -50,7 +50,7 @@ const char* gdCutSceneNames::GetTypeName() const {
 
 /** gdCSNameData::~gdCSNameData @ 0x821D0168, shared with other nodes that own two strings */
 gdCSNameData::~gdCSNameData() {
-    rage_free(m_triggerMessage);
+    rage_free(m_triggerMsg);
     rage_free(m_fileName);
 }
 
@@ -60,10 +60,10 @@ void gdCSNameData::PostLoadProperties() {
     if (IsEmpty(m_fileName)) {
         rage_DebugLog("gdCSNameData::PostLoadProperties() - missing property 'FileName'");
     }
-    if (m_triggerMessage != nullptr) {
-        m_triggerMessageId = FindMsgCS(m_triggerMessage);
+    if (m_triggerMsg != nullptr) {
+        m_triggerMessageId = FindMsgCS(m_triggerMsg);
         if (m_triggerMessageId == 0) {
-            rage_DebugLog("gdCSNameData::PostLoadProperties() - unknown trigger message '%s'", m_triggerMessage);
+            rage_DebugLog("gdCSNameData::PostLoadProperties() - unknown trigger message '%s'", m_triggerMsg);
         }
     }
 }
@@ -76,7 +76,7 @@ bool gdCSNameData::IsType(uint32_t typeId) const {
 /** gdCSNameData::AddValues @ 0x8240E7B8 | size: 0x6C */
 void gdCSNameData::AddValues() {
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "TriggerMsg", &m_triggerMessage, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "TriggerMsg", &m_triggerMsg, &g_stringFieldType, 0);
 }
 
 /** gdCSNameData::GetTypeName @ 0x8240E720 | size: 0xC */
@@ -95,7 +95,7 @@ bool gdCSActionData::IsType(uint32_t typeId) const {
 
 /** gdCSActionData::AddValues @ 0x8240E8D0 | size: 0x1C. Inlined in the actions that have more fields. */
 void gdCSActionData::AddValues() {
-    RegisterSerializedField(this, "EndDependent", &m_isEndDependent, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "EndDependent", &m_endDependent, &g_boolFieldType, 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -104,16 +104,16 @@ void gdCSActionData::AddValues() {
 
 /** gdCutSceneData::~gdCutSceneData @ 0x8240E948, shared with other nodes that own one string */
 gdCutSceneData::~gdCutSceneData() {
-    rage_free(m_skipMessage);
+    rage_free(m_skipMsg);
 }
 
 /** gdCutSceneData::PostLoadProperties @ 0x8240EA10 | size: 0x68 */
 void gdCutSceneData::PostLoadProperties() {
     xmlDataNode::PostLoadProperties();
-    if (m_skipMessage != nullptr) {
-        m_skipMessageId = FindMsgCS(m_skipMessage);
+    if (m_skipMsg != nullptr) {
+        m_skipMessageId = FindMsgCS(m_skipMsg);
         if (m_skipMessageId == 0) {
-            rage_DebugLog("gdCutSceneData::PostLoadProperties() - unknown skip message '%s'", m_skipMessage);
+            rage_DebugLog("gdCutSceneData::PostLoadProperties() - unknown skip message '%s'", m_skipMsg);
         }
     }
 }
@@ -125,7 +125,7 @@ bool gdCutSceneData::IsType(uint32_t typeId) const {
 
 /** gdCutSceneData::AddValues @ 0x8240E9A8 | size: 0x64. A script has no "EndDependent". */
 void gdCutSceneData::AddValues() {
-    RegisterSerializedField(this, "SkipMsg", &m_skipMessage, &g_stringFieldType, 0);
+    RegisterSerializedField(this, "SkipMsg", &m_skipMsg, &g_stringFieldType, 0);
     RegisterSerializedField(this, "SkippableBy", &m_skippableBy, &g_xmlType_Int, 0);
 }
 
@@ -371,7 +371,7 @@ void gdCSActionCharAnimData::AddValues() {
     gdCSActionData::AddValues();
     RegisterSerializedField(this, "PlayerID", &m_playerId, &g_xmlType_Int, 0);
     RegisterSerializedField(this, "FileName", &m_fileName, &g_stringFieldType, 0);
-    RegisterSerializedField(this, "UseCamera", &m_isCameraUsed, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "UseCamera", &m_useCamera, &g_boolFieldType, 0);
     RegisterSerializedField(this, "NoRepeatAnim", &m_isNoRepeatAnim, &g_boolFieldType, 0);
     RegisterSerializedField(this, "NoRepeatCam", &m_isNoRepeatCam, &g_boolFieldType, 0);
 }
@@ -578,7 +578,7 @@ bool gdCSActionShowAllAmbientsData::IsType(uint32_t typeId) const {
 /** gdCSActionShowAllAmbientsData::AddValues @ 0x8240FDE8 | size: 0x6C */
 void gdCSActionShowAllAmbientsData::AddValues() {
     gdCSActionData::AddValues();
-    RegisterSerializedField(this, "Show", &m_isShown, &g_boolFieldType, 0);
+    RegisterSerializedField(this, "Show", &m_show, &g_boolFieldType, 0);
 }
 
 /** gdCSActionShowAllAmbientsData::GetTypeName @ 0x82347910 | size: 0xC */

@@ -171,6 +171,13 @@ protected:
         m_pMovieInfo->m_bWrapTextures = false;
     }
 
+    // Gives a variable of the movie a text of the current language. Expanded inline in the original.
+    template <uint32_t kSize>
+    void SetText(const char* variable, const char* stringId, char (&buffer)[kSize]) {
+        CopyLocalizedText(stringId, buffer, kSize);
+        GetFlashContext()->SetString(variable, buffer);
+    }
+
 private:
     void DrawScene(uint32_t frame);
 };

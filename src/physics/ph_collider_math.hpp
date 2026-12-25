@@ -28,9 +28,9 @@ inline phVec4 phToLocal(const phMat44& m, const phVec4& v) {
 
 /** v.x*row0 + v.y*row1 + v.z*row2: a vector of the matrix's frame in the world. */
 inline phVec4 phToWorld(const phMat44& m, const phVec4& v) {
-    const float x = v.x * m.row[0].x + v.y * m.row[1].x + v.z * m.row[2].x;
-    return {x, v.x * m.row[0].y + v.y * m.row[1].y + v.z * m.row[2].y,
-            v.x * m.row[0].z + v.y * m.row[1].z + v.z * m.row[2].z, x};
+    const phVec4* row = m.row;
+    const float x = phSumProducts(v, row[0].x, row[1].x, row[2].x);
+    return {x, phSumProducts(v, row[0].y, row[1].y, row[2].y), phSumProducts(v, row[0].z, row[1].z, row[2].z), x};
 }
 
 /** Unit vector along the first three floats of `in`, or the y axis if they are nearly zero. */
@@ -93,23 +93,30 @@ inline void phOrthonormalizeRotation(phMat44* matrix) {
  * It stops the motion within the step at most. `type` is the first of the three.
  */
 inline phVec4 phDampingAcceleration(const phArchetypeDamp* archetype, int type, const phVec4& velocity, float timeStep) {
+    const auto vectorOf = [archetype](int index) {
+        const float* const damping = archetype->m_damping[index];
+        return phVec4{damping[0], damping[1], damping[2], damping[3]};
+    };
     phVec4 result = {0.0f, 0.0f, 0.0f, 0.0f};
+    if (archetype->IsDampingEnabled(type + 2)) {
+        const phVec4 speeds = {fabsf(velocity.x), fabsf(velocity.y), fabsf(velocity.z), velocity.w};
+        result = phScale(phScale(speeds, velocity), vectorOf(type + 2));
+    }
+    if (archetype->IsDampingEnabled(type + 1)) {
+        result = result + phScale(vectorOf(type + 1), velocity);
+    }
+    if (archetype->IsDampingEnabled(type)) {
+        const phVec4 constant = vectorOf(type);
+        result.x += velocity.x > 0.0f ? constant.x : -constant.x;
+        result.y += velocity.y > 0.0f ? constant.y : -constant.y;
+        result.z += velocity.z > 0.0f ? constant.z : -constant.z;
+    }
+    const float stepsPerSecond = timeStep == 0.0f ? FLT_MAX : 1.0f / timeStep;
     for (int axis = 0; axis < 3; axis++) {
         const float speed = (&velocity.x)[axis];
-        float slowing = 0.0f;
-        if (archetype->IsDampingEnabled(type + 2)) {
-            slowing = fabsf(speed) * speed * archetype->m_damping[type + 2][axis];
+        if (fabsf((&result.x)[axis]) * timeStep > fabsf(speed)) {
+            (&result.x)[axis] = speed * stepsPerSecond;
         }
-        if (archetype->IsDampingEnabled(type + 1)) {
-            slowing += archetype->m_damping[type + 1][axis] * speed;
-        }
-        if (archetype->IsDampingEnabled(type)) {
-            slowing += speed > 0.0f ? archetype->m_damping[type][axis] : -archetype->m_damping[type][axis];
-        }
-        if (fabsf(slowing) * timeStep > fabsf(speed)) {
-            slowing = speed * (timeStep == 0.0f ? FLT_MAX : 1.0f / timeStep);
-        }
-        (&result.x)[axis] = slowing;
     }
     return result;
 }

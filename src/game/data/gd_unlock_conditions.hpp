@@ -153,7 +153,7 @@ struct gdUnlockConditionFinalHitData : public gdUnlockCondition {
         HIT_JIT = 8,
     };
     /** xmlNodeStructUnlockSwingType */
-    enum SwingType {
+    enum UnlockSwingType {
         SWING_SOFT = 0,
         SWING_ITZ = 1,
     };
@@ -261,7 +261,7 @@ struct gdUnlockConditionVersus : public gdUnlockCondition {
 /** Aces in the match.  [vtable @ 0x8204B584] */
 struct gdUnlockConditionAce : public gdUnlockCondition {
     int32_t m_count = 1;                    // +0x10  "Count"
-    int32_t m_minDifficulty;                // +0x14  "AtLeastDiff", not initialised in the original
+    int32_t m_atLeastDiff;                // +0x14  "AtLeastDiff", not initialised in the original
 
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221A9B0
     void AddValues() override;                 // [21] @ 0x8221AA78

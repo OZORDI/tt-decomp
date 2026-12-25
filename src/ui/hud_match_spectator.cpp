@@ -154,7 +154,7 @@ int hudHUD::FindSpectatorPage() {
         return SPECTATOR_PAGE_PAUSED;
     }
 
-    const bool isExhibition = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION;
+    const bool isExhibition = g_pGameData->m_gameType == gdGameData::GAME_NET_EXHIBITION;
     if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
         const gmLogic& logic = *g_pGameLogic;
         const int state = logic.m_currentState;
@@ -318,11 +318,11 @@ bool hudHUD::ShowGamerCard() {
 
     MatchFlashLock lock(this);
     const int selection = ReadVariable("curPlayerSelection");
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT) {
         const netCachedPlayer* const player = hudTournament::FindGamer(g_watchList.m_players[selection]);
         return player != nullptr && OpenGamerCard(player->m_gamer);
     }
-    if (g_pGameData->m_gameType == gdGameData::GAME_ONLINE_EXHIBITION) {
+    if (g_pGameData->m_gameType == gdGameData::GAME_NET_EXHIBITION) {
         const SpectatorNetworkClient* const client = GetSpectatorClient();
         const int session = g_pLiveManager->IsLocalGamerWatching() ? 1 : 0;
         if (PongNet::Get()->m_clientIndex != PongNet::kSpectator
@@ -357,7 +357,7 @@ bool hudHUD::AllowsPause() {
         return true;
     }
     if (g_gameLogicType == GAME_LOGIC_SPECTATOR) {
-        return g_pGameData->m_gameType != gdGameData::GAME_ONLINE_TOURNAMENT
+        return g_pGameData->m_gameType != gdGameData::GAME_NET_TOURNAMENT
                && g_pGameLogic->m_currentState < gmLogicSpectator::kPostGame;
     }
     return g_gameLogicType != GAME_LOGIC_MATCH;
@@ -489,7 +489,7 @@ void hudHUD::ShowWaitingForPlayer(bool isShown) {
 void hudHUD::UpdateWaiting() {
     constexpr int kTextLimit = 0x80;
 
-    const bool isWaiting = g_pGameData->m_gameType == gdGameData::GAME_ONLINE_TOURNAMENT
+    const bool isWaiting = g_pGameData->m_gameType == gdGameData::GAME_NET_TOURNAMENT
                            && m_mode == MODE_POST_NET_TOURNEY && !m_bTourneyFinished
                            && hudTournament::GetNextOpponent() == -1;
     int32_t text = WAITING_NONE;
@@ -609,7 +609,7 @@ void hudHUD::OnSessionEvent(rage::snSession* session, rage::snNotifyCode code, r
 }
 
 /** hudHUD::OnNetMessage @ 0x822F53F0 | size: 0x68 */
-uint32_t hudHUD::OnNetMessage(const rage::rlPeerAddress& /*from*/, int /*connection*/, rage::netBitBuffer& message) {
+uint32_t hudHUD::OnNetMessage(const rage::rlPeerDescriptor& /*from*/, int /*connection*/, rage::netBitBuffer& message) {
     if (message.GetMessageType() != GamerUpdateMessage::s_type.m_id) {
         return rage::kMessageIgnored;
     }

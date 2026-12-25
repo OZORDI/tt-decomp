@@ -392,7 +392,7 @@ void pongFrontendLive::UpdateCharacter() {
     const int count = g_pCharDataMgr->m_count;
     const auto isLocked = [](int number) {
         const char* const name = g_pCharDataMgr->m_ppCharacters[number]->m_pCreature->m_modelNames[0][0];
-        return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_CHARACTERS, name);
+        return g_pUnlockMgr->IsLockedForAll(GROUP_CHARACTERS, name);
     };
     if (ReadInt("lobbyNextCharacter") > 0) {
         do {
@@ -419,7 +419,7 @@ void pongFrontendLive::UpdateVariation() {
     int variation = GetVariation();
     const auto isLocked = [character](int number) {
         const char* const name = g_pCharDataMgr->m_ppCharacters[character]->m_pCreature->m_modelNames[0][number];
-        return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_OUTFITS, name);
+        return g_pUnlockMgr->IsLockedForAll(GROUP_OUTFITS, name);
     };
     if (ReadInt("lobbyNextVariant") > 0) {
         rage_DebugLog("Next outfit requested (current outfit = %d)...", variation);
@@ -447,9 +447,9 @@ void pongFrontendLive::UpdateLevel() {
 
     int level = g_pGameData->m_level;
     const int count = g_pLevelDataManager->m_levelCount;
-    const auto isLocked = [](const char* name) { return g_pUnlockMgr->IsLockedForAll(UNLOCK_GROUP_LEVELS, name); };
+    const auto isLocked = [](const char* name) { return g_pUnlockMgr->IsLockedForAll(GROUP_LEVELS, name); };
     const auto canBeChosen = [&isLocked](int number) {
-        const char* const name = g_pLevelDataManager->GetLevel(number)->m_pName;
+        const char* const name = g_pLevelDataManager->GetLevel(number)->m_pLevelName;
         const bool isSelectable = g_pLevelDataManager->GetLevel(number)->m_bIsSelectable;
         return !isLocked(name) && isSelectable;
     };
@@ -464,7 +464,7 @@ void pongFrontendLive::UpdateLevel() {
     }
     m_pMovie->SetInt("lobbyNextLevel", 0);
 
-    if (isHost && isLocked(g_pLevelDataManager->GetLevel(level)->m_pName)) {
+    if (isHost && isLocked(g_pLevelDataManager->GetLevel(level)->m_pLevelName)) {
         level = kDefaultLevel;
     }
     if (level != g_pGameData->m_level) {
@@ -477,7 +477,7 @@ void pongFrontendLive::UpdateLevel() {
     }
 
     char text[0x40];
-    std::sprintf(text, "stxt_%s", g_pLevelDataManager->GetLevel(level)->m_pName);
+    std::sprintf(text, "stxt_%s", g_pLevelDataManager->GetLevel(level)->m_pLevelName);
     CopyLocalizedText(text, m_levelName, kTextSize);
     m_pMovie->SetString("onlineLevelName", m_levelName);
     m_pMovie->SetInt("GLOBAL_ONLINE_LEVEL_ID", level);

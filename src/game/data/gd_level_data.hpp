@@ -53,9 +53,10 @@ struct gdLevelPieceData : public xmlDataNode {
 
 /** A level.  [vtable @ 0x8203F124, 0x1730 bytes] */
 struct gdLevelData : public xmlDataNode {
+    /** The names are those of the groups in the file, "LightsNearChar". */
     enum LightGroup {
-        LIGHTS_NEAR_CHARACTER,
-        LIGHTS_FAR_CHARACTER,
+        LIGHTS_NEAR_CHAR,
+        LIGHTS_FAR_CHAR,
         LIGHTS_LEVEL,
         LIGHTS_CROWD,
         kLightGroupCount,
@@ -81,7 +82,7 @@ struct gdLevelData : public xmlDataNode {
     };
 
     char* m_pFriendlyName = nullptr;                    // +0x10  "FriendlyName"
-    char* m_pName = nullptr;                            // +0x14  "LevelName"
+    char* m_pLevelName = nullptr;                            // +0x14  "LevelName"
     char* m_pTableName = nullptr;                       // +0x18  "TableName"
     char* m_pJudgeName = nullptr;                       // +0x1C  "JudgeName"
     bool m_bIsUnlockable = false;                       // +0x20  "IsUnlockable"

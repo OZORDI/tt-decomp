@@ -93,7 +93,7 @@ void fxSpecialFx::Initialize() {
     --g_assetManager.m_folderDepth;
     for (int i = 0; i < g_pLevelDataManager->m_levelCount; ++i) {
         ++m_levelCount;
-        LoadLevel(g_pLevelDataManager->GetLevel(i)->m_pName, i);
+        LoadLevel(g_pLevelDataManager->GetLevel(i)->m_pLevelName, i);
     }
 }
 
@@ -107,7 +107,7 @@ void fxSpecialFx::LoadLevel(const char* pName, int32_t level) {
     }
     // The name is that of the current level and not of the one that is read.
     rage::fiAsciiTokenizer tokenizer;
-    tokenizer.Start(g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName, pStream);
+    tokenizer.Start(g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pLevelName, pStream);
     const int count = tokenizer.MatchIntField("");    // labels are skipped, and are not in the image
     for (int i = 0; i < count; ++i) {
         tokenizer.SkipToken("");
@@ -204,8 +204,8 @@ void fxSpecialFx::Update() {
 /** fxSpecialFx::Render @ 0x82427B08 | size: 0x20 */
 void fxSpecialFx::Draw() {
     m_sortKey = kSortKey;
-    pongDrawBucket_AddEntry(static_cast<pongDrawBucketManager*>(g_pDrawBucketManager), static_cast<pongRenderable*>(this),
-                            kBucketMask);
+    static_cast<pongDrawBucketManager*>(g_pDrawBucketManager)->AddEntry(
+            static_cast<pongRenderable*>(this), kBucketMask);
 }
 
 /** fxSpecialFx::Render @ 0x82427B28 | size: 0x118 */

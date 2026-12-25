@@ -193,7 +193,7 @@ bool snLeaveMachine::SendLeaveRequest() {
     info.m_nonce = m_pSession->GetNonce();
 
     snConnectionManager& connections = m_pSession->GetConnections();
-    const rlPeerAddress& host = m_pSession->GetHostAddress();
+    const rlPeerDescriptor& host = m_pSession->GetHostAddress();
     if (!connections.IsConnected(host, m_pSession)) {
         rage_DebugLog("Cannot request leave - no connection to host");
         return false;
@@ -225,7 +225,7 @@ void snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnEnter() {
 }
 
 /** snHsmWaitingForReply::OnMessage @ 0x823F1EA0 | size: 0x1E0, called by 0x823F2150 */
-uint32_t snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnMessage(const rlPeerAddress& from,
+uint32_t snLeaveMachine::snHsmRequestingLeave::snHsmWaitingForReply::OnMessage(const rlPeerDescriptor& from,
                                                                                int connection,
                                                                                netBitBuffer& message) {
     if (connection < 0 || !from.IsSameConsole(m_pSession->GetHostAddress()) ||
@@ -323,7 +323,7 @@ bool snLeaveMachine::PrepareAccept() {
 /** Tells the console of the gamer, if there is a connection. */
 void snLeaveMachine::SendReply(bool isAccepted) {
     snConnectionManager& connections = m_pSession->GetConnections();
-    const rlPeerAddress& address = m_pGamer->GetAddress();
+    const rlPeerDescriptor& address = m_pGamer->GetAddress();
     if (connections.IsConnected(address, m_pSession)) {
         snLeaveReply reply;
         reply.m_info.m_gamerId = m_pGamer->GetId();

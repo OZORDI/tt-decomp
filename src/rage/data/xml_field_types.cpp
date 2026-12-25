@@ -10,7 +10,7 @@
 
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
-#include "tt_symbol_alias.h"
+#include "platform/symbol_alias.h"
 
 extern "C" {
 void* rage_Alloc(uint32_t byteCount);                                   // @ 0x820DEC88  operator new
@@ -29,8 +29,8 @@ const xmlNodeStructVector2   g_vec2FieldType;       // @ 0x825CAF98
 const xmlNodeStructVector3   g_vectorFieldType;     // @ 0x825CAF9C
 const xmlNodeStructVector4   g_vector4FieldType;    // @ 0x825CAFA0
 const xmlNodeStructMatrix34  g_matrixFieldType;     // @ 0x825CAFA4
-const xmlNodeStructIntArray  g_intArrayFieldType;   // @ 0x8271B0D0
-const xmlNodeStructCharArray g_charArrayFieldType;  // @ 0x8271ACC8
+const xmlNodeStructArray<int>  g_intArrayFieldType;   // @ 0x8271B0D0
+const xmlNodeStructArray<char> g_charArrayFieldType;  // @ 0x8271ACC8
 TT_SAME_OBJECT(g_xmlType_Int, g_enumFieldType);
 TT_SAME_OBJECT(g_vector2FieldType, g_vec2FieldType);
 
@@ -273,7 +273,8 @@ void WriteArray(char* text, const ArrayField<T>* array) {
  *
  * As in the original, a number missing from the text repeats the one before it.
  */
-bool xmlNodeStructIntArray::Load(void* field, const char* text) const {
+template <>
+bool xmlNodeStructArray<int>::Load(void* field, const char* text) const {
     auto* const array = static_cast<ArrayField<int32_t>*>(field);
     rage_free(array->m_pElements);
     int value = 0;
@@ -288,12 +289,14 @@ bool xmlNodeStructIntArray::Load(void* field, const char* text) const {
 }
 
 /** @ 0x820DEA18 | size: 0xBC */
-void xmlNodeStructIntArray::Save(char* text, const void* field) const {
+template <>
+void xmlNodeStructArray<int>::Save(char* text, const void* field) const {
     WriteArray(text, static_cast<const ArrayField<int32_t>*>(field));
 }
 
 /** @ 0x821DC560 | size: 0xEC. */
-bool xmlNodeStructCharArray::Load(void* field, const char* text) const {
+template <>
+bool xmlNodeStructArray<char>::Load(void* field, const char* text) const {
     auto* const array = static_cast<ArrayField<signed char>*>(field);
     rage_free(array->m_pElements);
     int count = 0;
@@ -308,6 +311,7 @@ bool xmlNodeStructCharArray::Load(void* field, const char* text) const {
 }
 
 /** @ 0x821DC650 | size: 0xB4 */
-void xmlNodeStructCharArray::Save(char* text, const void* field) const {
+template <>
+void xmlNodeStructArray<char>::Save(char* text, const void* field) const {
     WriteArray(text, static_cast<const ArrayField<signed char>*>(field));
 }

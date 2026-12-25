@@ -38,9 +38,9 @@ pcrAnimEvent::pcrAnimEvent(const rage::ResourceMap& map)
 }
 
 /** pcrAnimEventMsg::pcrAnimEventMsg @ 0x820EC0D8 | size: 0x80 */
-pcrAnimEventMsg::pcrAnimEventMsg(const rage::ResourceMap& map) : pcrAnimEvent(map), m_messageName(m_messageName) {
-    Relocate(m_messageName, map);
-    m_messageId = GetMessageIdFromName(m_messageName);
+pcrAnimEventMsg::pcrAnimEventMsg(const rage::ResourceMap& map) : pcrAnimEvent(map), m_msgName(m_msgName) {
+    Relocate(m_msgName, map);
+    m_messageId = GetMessageIdFromName(m_msgName);
 }
 
 pcrAnimEventMsg_s::pcrAnimEventMsg_s(const rage::ResourceMap& map) : pcrAnimEventMsg(map), m_payload(m_payload) {
@@ -78,7 +78,7 @@ void pcrAnimEvent::Restore(const rage::ResourceMap& map, pcrAnimEvent* event) {
 
 /** pcrAnimObserved::pcrAnimObserved @ 0x820CF598 | size: 0x190. The events keep their order in the array. */
 pcrAnimObserved::pcrAnimObserved(const rage::ResourceMap& map)
-    : m_isExclusive(m_isExclusive),
+    : m_mutex(m_mutex),
       m_animName(m_animName),
       m_events(m_events),
       m_eventCount(m_eventCount),

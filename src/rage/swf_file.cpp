@@ -19,31 +19,35 @@ namespace rage {
 
 // ─── Frames ──────────────────────────────────────────────────────────────────
 
+/** Turns the image of a command into an object. Name from its debug text. Expanded inline in the original. */
+inline void swfCMD::Fixup(const datResourceMap& map, swfCMD* image) {
+    switch (image->m_type) {
+    case kPlaceObject2:
+        new (image) swfCMD_PlaceObject2(map);
+        break;
+    case kPlaceObject2ClipEvent:
+        new (image) swfCMD_PlaceObject2ClipEvent(map);
+        break;
+    case kRemoveObject2:
+        new (image) swfCMD_RemoveObject2(map);
+        break;
+    case kDoAction:
+        new (image) swfCMD_DoAction(map);
+        break;
+    case kDoInitAction:
+        new (image) swfCMD_DoInitAction(map);
+        break;
+    default:
+        rage_DebugLog("swfCMD::Fixup - unknown type %d", image->m_type);
+        break;
+    }
+}
+
 /** swfFRAME::swfFRAME @ 0x82405E90 | size: 0x178 */
 swfFRAME::swfFRAME(const datResourceMap& map) {
     for (swfCMD** link = &m_pCommands; *link != nullptr; link = &(*link)->m_pNext) {
         map.Fix(*link);
-        swfCMD* const image = *link;
-        switch (image->m_type) {
-        case swfCMD::kPlaceObject2:
-            new (image) swfCMD_PlaceObject2(map);
-            break;
-        case swfCMD::kPlaceObject2ClipEvent:
-            new (image) swfCMD_PlaceObject2ClipEvent(map);
-            break;
-        case swfCMD::kRemoveObject2:
-            new (image) swfCMD_RemoveObject2(map);
-            break;
-        case swfCMD::kDoAction:
-            new (image) swfCMD_DoAction(map);
-            break;
-        case swfCMD::kDoInitAction:
-            new (image) swfCMD_DoInitAction(map);
-            break;
-        default:
-            rage_DebugLog("swfCMD::Fixup - unknown type %d", image->m_type);
-            break;
-        }
+        swfCMD::Fixup(map, *link);
     }
 }
 
@@ -79,7 +83,7 @@ swfSPRITE::~swfSPRITE() {
 void swfSPRITE::Execute(swfINSTANCE* instance) {
     m_pInstance = instance;
     if (instance->m_bPlaying) {
-        instance->FireEvent(swfINSTANCE::kEventEnterFrame);
+        instance->FireEvent(swfINSTANCE::kEventEnterFrame, "CLIP_FRAME");
         for (swfCMD* command = m_pFrames[instance->m_frame].m_pCommands; command != nullptr;
              command = command->m_pNext) {
             command->Execute(instance);
@@ -107,8 +111,8 @@ void swfSPRITE::Execute(swfINSTANCE* instance) {
 
 // ─── Characters ──────────────────────────────────────────────────────────────
 
-/** swfOBJECT::Construct @ 0x824037F8 | size: 0x178 */
-void swfOBJECT::Construct(const datResourceMap& map, swfOBJECT* image) {
+/** swfOBJECT::Fixup @ 0x824037F8 | size: 0x178; name from its debug text */
+void swfOBJECT::Fixup(const datResourceMap& map, swfOBJECT* image) {
     switch (image->m_type) {
     case kShape:
         new (image) swfSHAPE(map);
@@ -176,7 +180,7 @@ swfFILE::swfFILE(const datResourceMap& map) : swfSPRITE(map), m_exports(map) {
     for (int i = 1; i < m_objectCount; ++i) {
         if (m_ppObjects[i] != nullptr) {
             map.Fix(m_ppObjects[i]);
-            swfOBJECT::Construct(map, m_ppObjects[i]);
+            swfOBJECT::Fixup(map, m_ppObjects[i]);
         }
     }
     swfForgetNames();

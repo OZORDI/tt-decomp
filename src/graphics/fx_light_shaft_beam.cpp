@@ -21,6 +21,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
+#include "rage/math/scaled_sum.hpp"
 #include "rage/rmcore/rmc_drawable.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 
@@ -65,14 +66,10 @@ float RandomSigned() {
     return static_cast<float>(NextRandom() & 0x7FFFFF) * 2.38418579e-07f - 1.0f;
 }
 
-cmVec4 Cross(const cmVec4& a, const cmVec4& b) {
-    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x, 0.0f};
-}
-
-/** Zero stays zero. */
-cmVec4 Normalized(const cmVec4& v) {
-    const float square = rage::cmDot3(v, v);
-    return square != 0.0f ? v * (1.0f / std::sqrt(square)) : cmVec4{};
+/** The unit vector that is upright on both, or zero if they are parallel. */
+cmVec4 NormalizedCross(const cmVec4& a, const cmVec4& b) {
+    const phVec4 normal = phNormalize3(phCross3({a.x, a.y, a.z, a.w}, {b.x, b.y, b.z, b.w}));
+    return {normal.x, normal.y, normal.z, normal.w};
 }
 
 cameraMatrix44 MakeIdentity44() {
@@ -371,8 +368,8 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
             manager.m_pShader->m_effect.SetMatrix(var, reinterpret_cast<const FXLConstant*>(&matrix));
         }
     };
-    setMatrix(manager.m_lightProjectionVar, toCookie);
-    setMatrix(manager.m_worldVar, world);
+    setMatrix(manager.m_lightProjMtxVar, toCookie);
+    setMatrix(manager.m_worldMtxVar, world);
 
     for (int i = 0; i < kNoiseLayerCount; ++i) {
         cmMatrix34 noise;
@@ -396,7 +393,7 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
         grcMultiply(toNoise, worldToPlane);
         grcMultiply(toNoise, m_projection.m_projection);
         grcMultiply(toNoise, ToMatrix44(noise));
-        setMatrix(manager.m_shadowProjectionVars[i], toNoise);
+        setMatrix(manager.m_lightProjMtxSVars[i], toNoise);
     }
 }
 
@@ -420,7 +417,7 @@ void fxLightShaft::Draw() {
     m_world.m_aRows[2] = m_world.m_aRows[2] * -1.0f;
     m_world.m_aRows[0] = m_world.m_aRows[0] * -1.0f;
     const cmVec4& position = m_world.m_aRows[3];
-    m_projection.Set(position, position + m_world.m_aRows[2] * 3.0f, cmVec4{}, m_pTune->m_spotlightWidth,
+    m_projection.Set(position, rage::AddScaled(position, m_world.m_aRows[2], 3.0f), cmVec4{}, m_pTune->m_spotlightWidth,
                      m_pTune->m_spotlightHeight, kNearClip, kFarClip, m_pTune->m_ortho);
     UpdateCorners();
     UpdateBounds();
@@ -439,8 +436,8 @@ void fxLightShaft::Draw() {
         axisZ = m_camera.m_aRows[2];
     } else {
         axisY = kUpY;
-        axisX = Normalized(Cross(axisY, m_camera.m_aRows[2]));
-        axisZ = Normalized(Cross(axisX, axisY));
+        axisX = NormalizedCross(axisY, m_camera.m_aRows[2]);
+        axisZ = NormalizedCross(axisX, axisY);
     }
     const cmVec4 size = m_boundsMax - m_boundsMin;
     cmMatrix34 plane = {{axisX * size.x, axisY * size.y, axisZ * size.z, m_center}};
@@ -464,16 +461,16 @@ void fxLightShaft::Draw() {
                 effect.SetVar(var, value);
             }
         };
-        setVar(manager.m_lightPositionVar, reinterpret_cast<const FXLConstant&>(position));
-        if (manager.m_projectionVar != 0) {
-            effect.SetMatrix(manager.m_projectionVar, reinterpret_cast<const FXLConstant*>(&viewport.m_projection));
+        setVar(manager.m_lightPosVar, reinterpret_cast<const FXLConstant&>(position));
+        if (manager.m_projMatVar != 0) {
+            effect.SetMatrix(manager.m_projMatVar, reinterpret_cast<const FXLConstant*>(&viewport.m_projection));
         }
-        setVar(manager.m_cookieTextureVar, m_pCookies[m_pTune->m_useSquareCookie]);
-        setVar(manager.m_noiseTextureVar, m_pNoise);
-        setVar(manager.m_falloffDistanceVar, farSize.z);
-        setVar(manager.m_falloffExponentVar, m_pTune->m_lightFalloffExp);
-        setVar(manager.m_sampleColorVar, m_pTune->m_sampleColorMod * opacity);
-        setVar(manager.m_particleColorVar, reinterpret_cast<const FXLConstant&>(m_pTune->m_ptxColorMod));
+        setVar(manager.m_cookieTexVar, m_pCookies[m_pTune->m_useSquareCookie]);
+        setVar(manager.m_noiseTexVar, m_pNoise);
+        setVar(manager.m_lightFalloffDistVar, farSize.z);
+        setVar(manager.m_lightFalloffExpVar, m_pTune->m_lightFalloffExp);
+        setVar(manager.m_sampleColorModVar, m_pTune->m_sampleColorMod * opacity);
+        setVar(manager.m_ptxColorModVar, reinterpret_cast<const FXLConstant&>(m_pTune->m_ptxColorMod));
         setVar(manager.m_noiseScaleVar, m_pTune->m_noiseScale);
 
         constexpr int kAllChannels = 0xF;

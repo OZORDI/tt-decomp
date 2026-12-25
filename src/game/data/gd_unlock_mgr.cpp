@@ -146,7 +146,7 @@ void gdUnlockMgr::StoreProfile(int controller) {
     }
 
     index = 0;
-    for (int groupIndex = 0; groupIndex < UNLOCK_GROUP_COUNT; ++groupIndex) {
+    for (int groupIndex = 0; groupIndex < GROUP_COUNT; ++groupIndex) {
         const gdUnlockGroupData& group = *m_data.m_groups[groupIndex];
         for (int i = 0; i < group.m_itemCount; ++i) {
             const gdUnlockItemData& item = *group.m_ppItems[i];
@@ -290,13 +290,13 @@ void gdUnlockMgr::Unlock(int controller, int group, const char* name, int dialog
 }
 
 /** gdUnlockMgr::UnlockGroup @ 0x821EFA98 | size: 0x60 */
-void gdUnlockMgr::UnlockGroup(int controller, int group, int dialogId) {
+void gdUnlockMgr::UnlockGroup(int controller, int group) {
     const gdUnlockGroupData& data = *m_data.m_groups[group];
     for (int i = 0; i < data.m_itemCount; ++i) {
         gdUnlockItemData::State& state = data.m_ppItems[i]->m_states[controller];
         if (state.m_bLocked) {
             state.m_bLocked = false;
-            state.m_dialogId = dialogId;
+            state.m_dialogId = kAchievementDialogId;
         }
     }
 }
@@ -334,11 +334,11 @@ void gdUnlockMgr::Update(int event) {
             continue;
         }
         if (event == UNLOCK_EVENT_TRAINING) {
-            UpdateGroup(event, controller, player, m_data.m_groups[UNLOCK_GROUP_TRAINING_DRILLS]);
+            UpdateGroup(event, controller, player, m_data.m_groups[GROUP_TRAINING_DRILLS]);
             isAchievementsOnly = true;
         }
         if (isAchievementsOnly) {
-            UpdateGroup(event, controller, player, m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS]);
+            UpdateGroup(event, controller, player, m_data.m_groups[GROUP_ACHIEVEMENTS]);
         } else {
             for (gdUnlockGroupData* group : m_data.m_groups) {
                 UpdateGroup(event, controller, player, group);
@@ -391,7 +391,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
         return false;
     }
 
-    const int requiredCount = item->m_requiredRuleCount;
+    const int requiredCount = item->m_numRequired;
     const int ruleCount = item->m_rules.m_count;
     int fulfilledCount = 0;
     for (int i = 0; i < ruleCount && fulfilledCount < requiredCount; ++i) {
@@ -431,7 +431,7 @@ bool gdUnlockMgr::UpdateItem(int event, int controller, int player, gdUnlockItem
 
     state.m_dialogId = dialogId;
     state.m_bLocked = false;
-    state.m_bInTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT;
+    state.m_bInTournament = g_pGameData->m_gameType == gdGameData::GAME_TOURNAMENT_1P;
     state.m_bByRule = true;
     state.m_bNew = true;
     return true;
@@ -515,7 +515,7 @@ void gdUnlockMgr::Process(const pongMessage* message) {
         }
 
         case msgUI::kStatsLoaded: {
-            gdUnlockItemData* const item = m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS]->FindItem("goat");
+            gdUnlockItemData* const item = m_data.m_groups[GROUP_ACHIEVEMENTS]->FindItem("goat");
             if (item == nullptr) {
                 break;
             }
@@ -540,7 +540,7 @@ void gdUnlockMgr::Process(const pongMessage* message) {
             break;
 
         case msgUI::kStatsMatchUpdated: {
-            gdUnlockItemData* const item = m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS]->FindItem("spectator");
+            gdUnlockItemData* const item = m_data.m_groups[GROUP_ACHIEVEMENTS]->FindItem("spectator");
             if (item != nullptr) {
                 const uint32_t controller = g_pInputDataMgr->m_activeIndex;
                 if (controller < kControllerCount && UpdateItem(UNLOCK_EVENT_MATCH, controller, 0, item) &&
@@ -613,7 +613,7 @@ void gdUnlockMgr::OnAchievementsLoaded(int controller) {
         }
 
         const int id = static_cast<int>(achievement->dwId);
-        const gdUnlockGroupData& achievements = *m_data.m_groups[UNLOCK_GROUP_ACHIEVEMENTS];
+        const gdUnlockGroupData& achievements = *m_data.m_groups[GROUP_ACHIEVEMENTS];
         for (int j = 0; j < achievements.m_itemCount; ++j) {
             gdUnlockItemData& item = *achievements.m_ppItems[j];
             if (item.m_achievementId == id) {
@@ -624,19 +624,19 @@ void gdUnlockMgr::OnAchievementsLoaded(int controller) {
         const char* character = nullptr;
         switch (id) {
             case ACHIEVEMENT_ALL_CHARACTERS:
-                UnlockGroup(controller, UNLOCK_GROUP_CHARACTERS, kAchievementDialogId);
+                UnlockGroup(controller, GROUP_CHARACTERS);
                 break;
             case ACHIEVEMENT_ALL_LEVELS:
-                UnlockGroup(controller, UNLOCK_GROUP_LEVELS, kAchievementDialogId);
+                UnlockGroup(controller, GROUP_LEVELS);
                 break;
             case ACHIEVEMENT_ALL_OUTFITS:
-                UnlockGroup(controller, UNLOCK_GROUP_OUTFITS, kAchievementDialogId);
+                UnlockGroup(controller, GROUP_OUTFITS);
                 break;
             case ACHIEVEMENT_ALL_VIEWER:
-                UnlockGroup(controller, UNLOCK_GROUP_VIEWER, kAchievementDialogId);
+                UnlockGroup(controller, GROUP_VIEWER);
                 break;
             case ACHIEVEMENT_ALL_GAME_MODES:
-                UnlockGroup(controller, UNLOCK_GROUP_GAME_MODES, kAchievementDialogId);
+                UnlockGroup(controller, GROUP_GAME_MODES);
                 break;
             case ACHIEVEMENT_AUSTRIA:
                 character = "char_austria";
@@ -663,7 +663,7 @@ void gdUnlockMgr::OnAchievementsLoaded(int controller) {
                 break;
         }
         if (character != nullptr) {
-            Unlock(controller, UNLOCK_GROUP_CHARACTERS, character, kAchievementDialogId, true);
+            Unlock(controller, GROUP_CHARACTERS, character, kAchievementDialogId, true);
         }
     }
     PostUnlocksChanged(controller);

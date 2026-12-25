@@ -92,7 +92,7 @@ static bool IsFaceNormalInFold(const phMeshCut& cut, const phMat44& otherMatrix)
     }
     const phVec4 faceNormal =
         phUnrotate(cut.m_matrix, phRotate(otherMatrix, *phGuestPtr<const phVec4>(cut.m_pFace)));
-    const phVec4 across = faceNormal - fold * (phDot3(fold, faceNormal) / foldSq);
+    const phVec4 across = phSubtractScaled(faceNormal, fold, phDot3(fold, faceNormal) / foldSq);
     if (!(phDot3(across, across) > 0.005f)) {
         return true;
     }
@@ -108,18 +108,18 @@ static bool IsVertexUnderFace(const phMeshCut& cut, const phMat44& otherMatrix, 
     phVec4 start, end;
     if ((cut.m_flags & PH_CUT_INNER_EDGE) == 0) {
         const phVec4 toEnd = cut.m_end - cut.m_position;
-        *position = cut.m_position + (toEnd - cut.m_normal * phDot3(toEnd, cut.m_normal));
+        *position = cut.m_position + phSubtractScaled(toEnd, cut.m_normal, phDot3(toEnd, cut.m_normal));
         const phVec4 offset = *position - cut.m_end;
         if (phDot3(offset, offset) > 0.01f) {
             start = cut.m_end;
             end = offset * 2.0f + start;
         } else {
-            start = cut.m_end - cut.m_normal * 0.05f;
+            start = phSubtractScaled(cut.m_end, cut.m_normal, 0.05f);
             end = cut.m_normal * 0.2f + start;
         }
     } else {
         start = cut.m_end;
-        end = cut.m_normal * (phSelect(cut.m_depth - 0.1f, cut.m_depth, 0.1f) * 2.0f) + start;
+        end = phAddScaled(start, cut.m_normal, phSelect(cut.m_depth - 0.1f, cut.m_depth, 0.1f) * 2.0f);
     }
 
     // Stored with the ends exchanged: the test runs from outside to the vertex.

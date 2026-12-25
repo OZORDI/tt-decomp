@@ -67,6 +67,7 @@ struct pongBlender : public rage::datBase, public msgMsgSink {
     // ── What plays now (pong_player_state.cpp) ─────────────────────────
     bool IsSwinging() const;                              // @ 0x820CD550
     bool IsServing() const;                               // @ 0x820CD598
+    bool IsBeforeRelease() const;                         // inlined in the original
     bool IsJunkSwinging() const;                          // @ 0x820CD5F0
     bool IsEmoting() const;                               // @ 0x820CD660
     bool IsReactingToPoint() const;                       // @ 0x820CD6B8

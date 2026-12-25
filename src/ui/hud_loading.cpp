@@ -177,22 +177,22 @@ void hudLoadingScreen::OnEnter() {
         movie->SetString("p1Name", m_player2Name);
 
         movie->SetInt("currentLevelSelection", g_pGameData->m_level);
-        snprintf(stringId, sizeof(stringId), "level_name_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pName);
+        snprintf(stringId, sizeof(stringId), "level_name_%s", g_pLevelDataManager->GetLevel(g_pGameData->m_level)->m_pLevelName);
         SetLocalizedText(movie, "stadiumName1", stringId, m_levelName);
 
         CopyLocalizedText("match_info", m_matchInfo, sizeof(m_matchInfo));
         switch (g_pGameData->m_gameType) {
-        case gdGameData::GAME_EXHIBITION_ONE_PLAYER:
-        case gdGameData::GAME_EXHIBITION_TWO_PLAYERS:
+        case gdGameData::GAME_EXHIBITION_1P:
+        case gdGameData::GAME_EXHIBITION_2P:
             SetLoadingType(OFFLINE_EXHIBITION);
             break;
-        case gdGameData::GAME_TOURNAMENT:
+        case gdGameData::GAME_TOURNAMENT_1P:
             SetUpTournament();
             break;
-        case gdGameData::GAME_ONLINE_EXHIBITION:
+        case gdGameData::GAME_NET_EXHIBITION:
             SetLoadingType(ONLINE_EXHIBITION);
             break;
-        case gdGameData::GAME_ONLINE_TOURNAMENT:
+        case gdGameData::GAME_NET_TOURNAMENT:
             SetUpRoundRobin();
             break;
         }
