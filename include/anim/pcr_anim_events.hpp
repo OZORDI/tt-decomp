@@ -19,7 +19,10 @@
 
 #include <cstdint>
 
-struct AnimClip;
+namespace rage {
+struct crAnimation;
+}
+using rage::crAnimation;
 struct pcrAnimObserver;
 struct pongCreature;
 
@@ -51,7 +54,7 @@ struct pcrAnimEvent : xmlDataNode {
     float*    m_phases = nullptr;   // +0x1C  m_frames as fractions of the clip
     uint16_t  m_phaseCount = 0;     // +0x20
     uint16_t  m_phaseCapacity = 0;  // +0x22
-    AnimClip* m_clip = nullptr;     // +0x24
+    crAnimation* m_clip = nullptr;     // +0x24
 
     pcrAnimEvent() = default;
     /** For an object that was loaded as a resource. @ 0x820DE8A8 */
@@ -60,7 +63,7 @@ struct pcrAnimEvent : xmlDataNode {
     static void Restore(const rage::ResourceMap& map, pcrAnimEvent* event);
     ~pcrAnimEvent() override;                      // [0]  @ 0x820DE640 (body 0x820DE690)
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820DE7D8
-    void RegisterFields() override;                // [21] @ 0x820DE820
+    void AddValues() override;                // [21] @ 0x820DE820
     virtual void Fire(pcrAnimObserver* observer) = 0;  // [23]
 
     /** Fires if a key lies between the two phases, both ends included. @ 0x820DE6F8 */
@@ -78,7 +81,7 @@ struct pcrAnimEventFootAud : pcrAnimEvent {
     explicit pcrAnimEventFootAud(const rage::ResourceMap& map) : pcrAnimEvent(map), m_volume(m_volume) {}
     ~pcrAnimEventFootAud() override;               // [0]  @ 0x820EBD48
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBBD8
-    void RegisterFields() override;                // [21] @ 0x820EBC30
+    void AddValues() override;                // [21] @ 0x820EBC30
     void Fire(pcrAnimObserver* observer) override;  // [23] @ 0x820EBC80
     virtual int GetMessageId() const = 0;          // [24]
 };
@@ -126,7 +129,7 @@ struct pcrAnimEventMsg : pcrAnimEvent {
     ~pcrAnimEventMsg() override;                   // [0]  @ 0x820EBDC8
     void PostLoadProperties() override;            // [2]  @ 0x820EBED8
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBE30
-    void RegisterFields() override;                // [21] @ 0x820EBE88
+    void AddValues() override;                // [21] @ 0x820EBE88
     const char* GetTypeName() const override;      // [22] @ 0x820DEB18
     void Fire(pcrAnimObserver* observer) override;  // [23] @ 0x820EBF30
     virtual void Post(pcrAnimObserver* observer);  // [24] @ 0x820EBF50
@@ -141,7 +144,7 @@ struct pcrAnimEventMsg_s : pcrAnimEventMsg {
     explicit pcrAnimEventMsg_s(const rage::ResourceMap& map);
     ~pcrAnimEventMsg_s() override;                 // [0]  @ 0x820EBF70
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820EBFF0
-    void RegisterFields() override;                // [21] @ 0x820EC010
+    void AddValues() override;                // [21] @ 0x820EC010
     const char* GetTypeName() const override;      // [22] @ 0x820DEB28
     void Post(pcrAnimObserver* observer) override;  // [24] @ 0x820EC088
 };
@@ -160,7 +163,7 @@ struct pcrAnimObserved : xmlDataNode {
     ~pcrAnimObserved() override;                   // [0]  @ 0x820CECA8
     void PostLoadChildren() override;              // [3]  @ 0x820CEDE8
     bool IsType(uint32_t typeId) const override;   // [20] @ 0x820CED38
-    void RegisterFields() override;                // [21] @ 0x820CED80
+    void AddValues() override;                // [21] @ 0x820CED80
     const char* GetTypeName() const override;      // [22] @ 0x820CED28
 };
 

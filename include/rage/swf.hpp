@@ -18,7 +18,10 @@
 #include "rage/at_pool.hpp"
 #include "rage/net_callback.hpp"
 
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 
 namespace rage {
 

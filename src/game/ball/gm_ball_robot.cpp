@@ -31,7 +31,7 @@ fxAmbient* FindBystander(fxAmbient* pAmbient, const char* pName) {
     return pAmbient;
 }
 
-AnimClip* FindClip(const fxAmbAnim* pEntry, const char* pName) {
+crAnimation* FindClip(const fxAmbAnim* pEntry, const char* pName) {
     for (; pEntry != nullptr; pEntry = pEntry->m_pNext) {
         if (std::strcmp(pName, pEntry->m_pClip->m_name) == 0) {
             return pEntry->m_pClip;
@@ -95,11 +95,11 @@ void gmBallRobot::Process(const pongMessage* pMessage) {
         }
         m_pSkeleton = m_pCharacter->m_pSkeleton;
         m_pReloadClip = FindClip(m_pCharacter->m_animations.m_pFirst, "robot_reload");
-        m_pFrame = new AnimFrame;
+        m_pFrame = new crAnimFrame;
         AnimFrame_InitFromClip(m_pFrame, m_pReloadClip);
 
         const auto* const pBone =
-            static_cast<const AnimBone*>(AnimSkeletonData_FindBone(m_pSkeleton->m_data, "launcher00", 0, 0));
+            static_cast<const crBoneData*>(AnimSkeletonData_FindBone(m_pSkeleton->m_data, "launcher00", 0, 0));
         m_pLauncherBone = &m_pSkeleton->m_localBones[pBone->m_index];
         m_pLauncherMatrix = reinterpret_cast<const phMat44*>(m_pSkeleton->m_boneMatrices[pBone->m_index]);
     } else if (pMessage->m_id == msgBall::kBecomesPhysical) {

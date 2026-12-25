@@ -33,10 +33,10 @@ struct pongBlender : public rage::datBase, public msgMsgSink {
     uint8_t                    m_isEmoteStarted;     // +0x14
     void*                      m_pReservedBeforeSkeleton;  // +0x18  in the resource file; purpose unknown, nothing reads it
     AnimSkeleton*              m_skeleton;           // +0x1C
-    AnimFrame                  m_frame;              // +0x20  the pose
-    AnimFrame                  m_emoteFrame;         // +0x30  of the emote after a point, while a swing ends
-    AnimFrame                  m_keptFrame;          // +0x40  the pose that BlendFrame starts from
-    AnimFrame                  m_blendFrame;         // +0x50  result of BlendFrame
+    crAnimFrame                  m_frame;              // +0x20  the pose
+    crAnimFrame                  m_emoteFrame;         // +0x30  of the emote after a point, while a swing ends
+    crAnimFrame                  m_keptFrame;          // +0x40  the pose that BlendFrame starts from
+    crAnimFrame                  m_blendFrame;         // +0x50  result of BlendFrame
     pcrSwingSpaceMgr*          m_swingSpaces;        // +0x60
     pcrSwingSolver*            m_swingSolvers[5];    // +0x64  SelectSwing takes one of them
     pcrSwingSolver*            m_selectedSolver;     // +0x78  the one that SelectSwing took
@@ -48,7 +48,7 @@ struct pongBlender : public rage::datBase, public msgMsgSink {
     pcrPostPointBlender*       m_postPointBlender;   // +0x90
     pongLocomotionController*  m_locomotion;         // +0x94  moves the creature when no clip does
     AnimBoneSlotWeightFilter*  m_bodyPartFilter;     // +0x98
-    AnimFrame*                 m_extraFrame;         // +0x9C  laid over everything, or null
+    crAnimFrame*                 m_extraFrame;         // +0x9C  laid over everything, or null
     float                      m_fadeInEnd;          // +0xA0  phase at which a clip hides the movement
     float                      m_fadeOutStart;       // +0xA4  phase at which the movement comes back
     float                      m_movementWeight;     // +0xA8  of the movement against the clip, 0 to 1
@@ -103,7 +103,7 @@ struct pongBlender : public rage::datBase, public msgMsgSink {
     void UpdateAnimationState();                          // @ 0x820CD228
     void UpdateFrame();                                   // @ 0x820CC678
     /** Fades from the kept frame to `frame`; returns the result. @ 0x820CC5A8 */
-    AnimFrame* BlendFrame(const AnimFrame* frame);
+    crAnimFrame* BlendFrame(const crAnimFrame* frame);
     bool IsPlayingAlternative() const;                    // @ 0x820CD738
     /** Place of a ball held in the hand. @ 0x820CE090 */
     void GetHeldBallMatrix(phMat44* outMatrix) const;

@@ -36,7 +36,7 @@ struct gdUnlockRuleData : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x8221B7A8
     void PostLoadChildren() override;               // [3]  @ 0x8221B858
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221B698
-    void RegisterFields() override;                 // [21] @ 0x8221B6E0
+    void AddValues() override;                 // [21] @ 0x8221B6E0
     const char* GetTypeName() const override;       // [22] @ 0x82214868
 };
 
@@ -49,7 +49,7 @@ struct gdUnlockItemRuleData : public xmlDataNode {
     ~gdUnlockItemRuleData() override;               // [0]  @ 0x821D05D8, shared code
     void PostLoadProperties() override;             // [2]  @ 0x8221C308
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221C258
-    void RegisterFields() override;                 // [21] @ 0x8221C2A0
+    void AddValues() override;                 // [21] @ 0x8221C2A0
     const char* GetTypeName() const override;       // [22] @ 0x82213460
 };
 
@@ -79,7 +79,7 @@ struct gdUnlockItemData : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x8221C600
     void PostLoadChildren() override;               // [3]  @ 0x8221C4C8
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8221C380
-    void RegisterFields() override;                 // [21] @ 0x8221C3C8
+    void AddValues() override;                 // [21] @ 0x8221C3C8
     const char* GetTypeName() const override;       // [22] @ 0x82213598
 };
 

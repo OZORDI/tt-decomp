@@ -366,7 +366,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
     float up = 0.0f, down = 0.0f, left = 0.0f, right = 0.0f;
     if (MatchSlots()->m_controlModes[slot] == gdGameData::CONTROL_HUMAN && !player->m_isAutoServing
             && !pongPlayer_IsInAIBattle(player)) {
-        const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
+        const gdInputData* record = PlayerRecord(PlayerRecordIndex(slot));
         // The spin that the shot already has cannot be turned round.
         if (record->IsButtonDown(50) && !(shot->m_spinAxis.x > 0.0f))
             up = 1.0f;
@@ -455,7 +455,7 @@ void pongPlayer_ReadSpinButtons(pongPlayer* player, bool isServe) {
  */
 void pongPlayer_UpdateTargetIntensity(pongPlayer* player, bool hasSwung) {
     const int32_t slot = player->m_inputSlotIdx;
-    const MatchScore* score = static_cast<const MatchScore*>(g_pMatchData);
+    const MatchData* score = static_cast<const MatchData*>(g_pMatchData);
     const float lead = slot == 0
         ? static_cast<float>(static_cast<int64_t>(score->m_points[0])) - static_cast<float>(static_cast<int64_t>(score->m_points[1]))
         : static_cast<float>(static_cast<int64_t>(score->m_points[1])) - static_cast<float>(static_cast<int64_t>(score->m_points[0]));
@@ -544,7 +544,7 @@ void pongPlayer_RememberStick(pongPlayer* player) {
     if (MatchSlots()->m_controlModes[slot] != gdGameData::CONTROL_HUMAN || player->m_remembersStick <= 0)
         return;
 
-    const ControllerRecord* record = PlayerRecord(PlayerRecordIndex(slot));
+    const gdInputData* record = PlayerRecord(PlayerRecordIndex(slot));
     player->m_rememberedStickX = ControllerRecord_GetStickValue(record, 30);
     player->m_rememberedStickY = ControllerRecord_GetStickValue(record, 31);
     player->m_standingStartTime = 0.0f;

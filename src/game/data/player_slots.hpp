@@ -12,11 +12,17 @@
 #include "game/match/pong_context.hpp"
 #include "scene/sg_node.hpp"
 
+namespace rage {
 class grmShaderGroup;
+}
+using rage::grmShaderGroup;
 struct pongPlayer;
 
 struct pgFileLoad;
+namespace rage {
 class grcTexture;
+}
+using rage::grcTexture;
 class gdInputSeq;
 
 /**
@@ -76,7 +82,7 @@ struct plrPlayerMgr : sgNode, msgMsgSink {
     plrPlayerMgr();
     ~plrPlayerMgr() override;                               // [0]  @ 0x82188D40, from the sink 0x8218B2D8
     bool IsType(uint32_t typeId) const override;            // [20] @ 0x82188B38
-    void RegisterFields() override;                         // [21] @ 0x82189AD8
+    void AddValues() override;                         // [21] @ 0x82189AD8
     const char* GetTypeName() const override;               // [22] @ 0x82188B70
     void Initialize() override;                             // [23] @ 0x82188DD8
     void Terminate() override;                              // [24] @ 0x821893D8

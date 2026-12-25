@@ -80,19 +80,19 @@ grmShaderGroup* grmShaderFactoryStandard::CreateGroup() {
 
 /** grmShaderFactoryStandard::LoadGroup @ 0x820F7640 | size: 0xB8 */
 grmShaderGroup* grmShaderFactoryStandard::LoadGroup(const char* pFileName) {
-    fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, pFileName, "shadergroup", 0, true);
+    fiStream* const pStream = fiStream_OpenAll(&g_assetManager, pFileName, "shadergroup", 0, true);
     if (pStream == nullptr) {
         return nullptr;
     }
     rage::fiAsciiTokenizer tokenizer;
     grmStartTokenizer(tokenizer, pFileName, pStream);
     grmShaderGroup* const pGroup = LoadGroup(tokenizer);
-    fiStreamBuf_Close(pStream);
+    fiStream_Close(pStream);
     return pGroup;
 }
 
 /** grmShaderFactoryStandard::LoadGroup @ 0x820F74F8 | size: 0x148 */
-grmShaderGroup* grmShaderFactoryStandard::LoadGroup(rage::fiAsciiTokenizer& tokenizer) {
+grmShaderGroup* grmShaderFactoryStandard::LoadGroup(rage::fiBaseTokenizer& tokenizer) {
     const bool hasBraces = fiAsciiTokenizer_CheckTokenNoCase(&tokenizer, "shadinggroup", 1);
     if (hasBraces) {
         tokenizer.SkipToken("{");
@@ -137,7 +137,7 @@ static int32_t s_nextSlot = 0;    // @ 0x8271B5D0  for the next template of a pr
 /** grmShaderFactoryStandard::PreloadShaders @ 0x820F72D8 | size: 0x1B8 */
 void grmShaderFactoryStandard::PreloadShaders(const char* pFolder, bool startsAtSecondSlot) {
     fiAssetManager_PushFolder(&g_assetManager, pFolder);
-    if (fiStreamBuf* const pStream = fiStreamBuf_OpenAll(&g_assetManager, "preload", "list", 0, true)) {
+    if (fiStream* const pStream = fiStream_OpenAll(&g_assetManager, "preload", "list", 0, true)) {
         rage_DebugLog("Preloading shaders from '%s'...", pFolder);
         if (startsAtSecondSlot) {
             s_nextSlot = 1;
@@ -158,7 +158,7 @@ void grmShaderFactoryStandard::PreloadShaders(const char* pFolder, bool startsAt
                 grmLoadTemplate(s_nextSlot++, name);
             }
         }
-        fiStreamBuf_Close(pStream);
+        fiStream_Close(pStream);
     } else {
         rage_DebugLog("preload.list file missing in '%s'", pFolder);
     }

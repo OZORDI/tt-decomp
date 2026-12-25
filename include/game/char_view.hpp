@@ -22,7 +22,7 @@
 #include "game/match/pong_context.hpp"
 
 class hudCharViewScreen;
-struct ControllerRecord;
+struct gdInputData;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Attract screen
@@ -67,7 +67,7 @@ struct charViewCharData : public xmlDataNode {
 
     ~charViewCharData() override;                   // [0]  @ 0x821D05D8 (shared)
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240B238
-    void RegisterFields() override;                 // [21] @ 0x8240B280
+    void AddValues() override;                 // [21] @ 0x8240B280
     const char* GetTypeName() const override;       // [22] @ 0x8230A4F8
 
     char* m_name = nullptr;                         // +0x10  "Name"
@@ -125,7 +125,7 @@ struct charViewData : public xmlDataNode {
     void PostLoadProperties() override;             // [2]  @ 0x8240B598
     void PostLoadChildren() override;               // [3]  @ 0x8240B5C0
     bool IsType(uint32_t typeId) const override;    // [20] @ 0x8240B310
-    void RegisterFields() override;                 // [21] @ 0x8240B770
+    void AddValues() override;                 // [21] @ 0x8240B770
     const char* GetTypeName() const override;       // [22] @ 0x8231F408
 
     float m_lowResTimer = 0.0f;                     // +0x10  seconds before a character is loaded
@@ -204,8 +204,8 @@ private:
     int FindCharacter(int step) const;              // @ 0x8230BCE8
     int FindCostume(int step) const;                // @ 0x8230BDB0
     void ChangeSelection(int step, bool costumeOnly, bool delayLoad);   // @ 0x8230BC00
-    void HandleFarInput(const ControllerRecord* controller);            // @ 0x8230B138
-    void HandleNearInput(const ControllerRecord* controller);           // @ 0x8230B3C0
+    void HandleFarInput(const gdInputData* controller);            // @ 0x8230B138
+    void HandleNearInput(const gdInputData* controller);           // @ 0x8230B3C0
     void FinishViewChange();                        // @ 0x8230B000
     void UpdateLoadTimers();                        // @ 0x8230B4F0
     void UpdateSlotState(int slot);                 // @ 0x8230B6E8

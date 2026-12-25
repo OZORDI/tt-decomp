@@ -71,8 +71,8 @@ bool pongLightGlowSquare::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kSquareType);
 }
 
-/** pongLightGlowSquare::RegisterFields @ 0x8237C9A8 | size: 0xA8 */
-void pongLightGlowSquare::RegisterFields() {
+/** pongLightGlowSquare::AddValues @ 0x8237C9A8 | size: 0xA8 */
+void pongLightGlowSquare::AddValues() {
     RegisterSerializedField(this, "m_color", &m_color, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "m_pos", &m_pos, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_size", &m_size, &g_floatFieldType, 0);
@@ -88,8 +88,8 @@ bool pongLightGlowCapsule::IsType(uint32_t typeId) const {
     return IsTypeOrBase(typeId, kCapsuleType);
 }
 
-/** pongLightGlowCapsule::RegisterFields @ 0x8237CB68 | size: 0xD0 */
-void pongLightGlowCapsule::RegisterFields() {
+/** pongLightGlowCapsule::AddValues @ 0x8237CB68 | size: 0xD0 */
+void pongLightGlowCapsule::AddValues() {
     RegisterSerializedField(this, "m_color", &m_color, &g_vector4FieldType, 0);
     RegisterSerializedField(this, "m_posA", &m_posA, &g_vectorFieldType, 0);
     RegisterSerializedField(this, "m_posB", &m_posB, &g_vectorFieldType, 0);

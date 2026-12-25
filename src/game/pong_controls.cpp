@@ -46,20 +46,20 @@ int RemapDirection(int button, int first, bool mirrorA, bool mirrorB) {
 
 }  // namespace
 
-/** ControllerRecord::ControllerRecord @ 0x821E0138 | size: 0xBC */
-ControllerRecord::ControllerRecord() {
+/** gdInputData::gdInputData @ 0x821E0138 | size: 0xBC */
+gdInputData::gdInputData() {
     m_buttonCapacity = kButtonCount;
     m_pButtons = new ButtonState[kButtonCount]();
     m_buttonCount = kButtonCount;
 }
 
 /**
- * ControllerRecord::RemapButton @ 0x821E0270 | size: 0x240
+ * gdInputData::RemapButton @ 0x821E0270 | size: 0x240
  *
  * Applies the stick mirroring of this controller to a button code. The
  * original is four jump tables.
  */
-int ControllerRecord::RemapButton(int button) const {
+int gdInputData::RemapButton(int button) const {
     if (button >= STICK1_FIRST && button < STICK1_FIRST + STICK_DIRECTIONS) {
         return RemapDirection(button, STICK1_FIRST, m_bMirrorStick1A != 0, m_bMirrorStick1B != 0);
     }
@@ -69,8 +69,8 @@ int ControllerRecord::RemapButton(int button) const {
     return button;
 }
 
-/** ControllerRecord::IsButtonDown @ 0x821E04B0 | size: 0x54 */
-bool ControllerRecord::IsButtonDown(int button) const {
+/** gdInputData::IsButtonDown @ 0x821E04B0 | size: 0x54 */
+bool gdInputData::IsButtonDown(int button) const {
     const ButtonState& state = m_pButtons[RemapButton(button)];
     return IsDown(state.m_current, state.m_flip);
 }
@@ -95,9 +95,9 @@ float ButtonState::GetAxis() const {
     return value > 1.0f ? 1.0f : value;
 }
 
-/** ControllerRecords::Update @ 0x821E0B00 | size: 0xA8 */
-void ControllerRecords::Update() {
-    for (ControllerRecord& record : m_records) {
+/** gdInputDataMgr::Update @ 0x821E0B00 | size: 0xA8 */
+void gdInputDataMgr::Update() {
+    for (gdInputData& record : m_records) {
         record.m_mapper.Update();
 
         ControllerSequences* const sequences = record.m_pSequences;
@@ -134,12 +134,12 @@ void ControllerSequences::SetSequences(ControllerSequenceSet* set) {
         if (m_pOwner == nullptr) {
             continue;
         }
-        if (sequence->m_firstButton < ControllerRecord::kButtonCount &&
-            sequence->m_lastButton < ControllerRecord::kButtonCount) {
+        if (sequence->m_firstButton < gdInputData::kButtonCount &&
+            sequence->m_lastButton < gdInputData::kButtonCount) {
             entry.m_flags |= Entry::USABLE;
         } else {
             rage_DebugLog("desired range for sequence %s is invalid - min: %d max: %d, got: %d", sequence->m_pName,
-                          sequence->m_firstButton, sequence->m_lastButton, ControllerRecord::kButtonCount);
+                          sequence->m_firstButton, sequence->m_lastButton, gdInputData::kButtonCount);
         }
     }
 }
@@ -157,7 +157,7 @@ void ControllerSequences::Restart() {
  * Every step has a button and the times before which it is too early and after which it is
  * too late. Another button of the range that the sequence watches starts it over.
  */
-void ControllerSequences::Entry::Update(float seconds, const ControllerRecord& controller,
+void ControllerSequences::Entry::Update(float seconds, const gdInputData& controller,
                                         const netCallback& callback) {
     m_flags &= ~ENTERED;
     gdInputSeq* const sequence = m_pSequence;

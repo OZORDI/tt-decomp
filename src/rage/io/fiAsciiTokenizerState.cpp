@@ -23,13 +23,13 @@ bool IsDelimiter(const char* delimiters, int character) {
 }  // namespace
 
 /**
- * fiAsciiTokenizer::ReadChar @ 0x822E53F8 | size: 0x68
+ * fiBaseTokenizer::ReadChar @ 0x822E53F8 | size: 0x68
  *
  * A character that was put back comes first. It is signed there, so 0xFF looks like the end of the file.
  */
-int fiAsciiTokenizer::ReadChar() {
+int fiBaseTokenizer::ReadChar() {
     const int character = m_pushbackCount != 0 ? static_cast<signed char>(m_aPushbackBuffer[--m_pushbackCount])
-                                               : fiStreamBuf_ReadByte(m_pStream);
+                                               : fiStream_ReadByte(m_pStream);
     if (character == '\n') {
         ++m_lineNumber;
     }
@@ -37,12 +37,12 @@ int fiAsciiTokenizer::ReadChar() {
 }
 
 /**
- * fiAsciiTokenizer::PushToken @ 0x822E5310 | size: 0xE4
+ * fiBaseTokenizer::PushToken @ 0x822E5310 | size: 0xE4
  *
  * Puts a token back, last character first, with a blank after it. A token with blanks gets quotes. The number of
  * the line stays.
  */
-void fiAsciiTokenizer::PushToken(const char* token, int length) {
+void fiBaseTokenizer::PushToken(const char* token, int length) {
     m_pushbackCount = length + 1;
     const bool needsQuotes =
         token[0] != '"' && (std::strchr(token, ' ') != nullptr || std::strchr(token, '\t') != nullptr);
@@ -61,8 +61,8 @@ void fiAsciiTokenizer::PushToken(const char* token, int length) {
     m_aPushbackBuffer[0] = ' ';
 }
 
-/** fiAsciiTokenizer::SkipComment @ 0x822E5460 | size: 0xF0 — a comment goes from a semicolon to the end of the line. */
-void fiAsciiTokenizer::SkipComment() {
+/** fiBaseTokenizer::SkipComment @ 0x822E5460 | size: 0xF0 — a comment goes from a semicolon to the end of the line. */
+void fiBaseTokenizer::SkipComment() {
     if (m_currentChar != ';') {
         return;
     }
@@ -72,12 +72,12 @@ void fiAsciiTokenizer::SkipComment() {
 }
 
 /**
- * fiAsciiTokenizer::GetToken @ 0x822E5550 | size: 0x354
+ * fiBaseTokenizer::GetToken @ 0x822E5550 | size: 0x354
  *
  * Returns the length of what fits into `out`; the rest of a longer token is lost. Blanks end a token, except in
  * quotes, and so do the additional delimiters, one of which is skipped after the token.
  */
-int fiAsciiTokenizer::GetToken(char* out, int outSize) {
+int fiBaseTokenizer::GetToken(char* out, int outSize) {
     while (IsBlank(m_currentChar)) {
         m_currentChar = ReadChar();
     }
@@ -126,9 +126,9 @@ int fiAsciiTokenizer::GetToken(char* out, int outSize) {
     return length;
 }
 
-/** fiAsciiTokenizer::Reset @ 0x822E52B0 | size: 0x5C — back to the start of the stream. */
-void fiAsciiTokenizer::Reset() {
-    fiStreamBuf_Reset(m_pStream, 0);
+/** fiBaseTokenizer::Reset @ 0x822E52B0 | size: 0x5C — back to the start of the stream. */
+void fiBaseTokenizer::Reset() {
+    fiStream_Reset(m_pStream, 0);
     m_pushbackCount = 0;
     m_lineNumber = 1;
     m_currentChar = ' ';

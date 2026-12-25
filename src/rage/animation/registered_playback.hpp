@@ -47,8 +47,8 @@ public:
 
     uint8_t                                   m_paddingAtStart[0x0C];     // +0x004
     mfRegistrationCurveData*                  m_curve;                    // +0x010
-    AnimFrame                                 m_ownFrame;                 // +0x014
-    AnimFrame*                                m_frame;                    // +0x024  the blended pose; m_ownFrame
+    crAnimFrame                                 m_ownFrame;                 // +0x014
+    crAnimFrame*                                m_frame;                    // +0x024  the blended pose; m_ownFrame
     std::vector<mfMotionClipRAGE*>*           m_clips;                    // +0x028
     std::vector<mfNativeAnimationController*> m_controllers;              // +0x02C  one per clip
     float                                     m_u = 0.0f;                 // +0x038  of the current pose

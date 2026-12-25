@@ -9,7 +9,7 @@
 
 #include "rage/at_array.hpp"
 
-struct fiStreamBuf;
+struct fiStream;
 
 namespace rage {
 
