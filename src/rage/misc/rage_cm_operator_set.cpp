@@ -36,7 +36,7 @@ cmOperator* cmOperatorSet::Create(const char* pName, cmBlock* pBlock) {
 }
 
 /** cmOperatorSet::CreateTunable @ 0x822631D8 | size: 0xA0 */
-cmTunable* cmOperatorSet::CreateTunable(int32_t index, const cmValueSet* pTuningSet) {
+cmTunable* cmOperatorSet::CreateTunable(int32_t index, cmValueSet* pTuningSet) {
     cmTunable* const pTunable = new cmTunable;
     pTunable->m_index = index;
     pTunable->m_pTuningSet = pTuningSet;
