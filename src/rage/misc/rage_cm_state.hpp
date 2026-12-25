@@ -348,9 +348,10 @@ public:
 
     cmValue* m_pStartValue = nullptr;  // +0x28
     float    m_time = 0.0f;            // +0x2C  0 to 1
-    EaseType m_ease = kLinear;         // +0x30
-    bool     m_isAngle = false;        // +0x34
+    EaseType m_ease;                   // +0x30
+    bool     m_isAngle;                // +0x34
 
+    cmApproach2(EaseType ease, bool isAngle) : m_ease(ease), m_isAngle(isAngle) {}
     ~cmApproach2() override { delete m_pStartValue; }         // deleting destructor @ 0x822792D8
     void EvaluateVector(cmVec4* pOut) override;               // @ 0x82279568 (was GetVector)
     void EvaluateFloat(float* pOut) override;                 // @ 0x82279608 (was GetFloat)

@@ -17,7 +17,7 @@ mfWorkBuffers::~mfWorkBuffers() {
     }
 }
 
-/** mfMotionClipFactory::~mfMotionClipFactory @ 0x82232DB8 | size: 0x5C */
+/** mfMotionClipFactory::~mfMotionClipFactory @ 0x82232DB8 | size: 0x5C, deleting destructor @ 0x82232D68 */
 mfMotionClipFactory::~mfMotionClipFactory() {
     Clear();
 }

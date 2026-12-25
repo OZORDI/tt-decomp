@@ -79,7 +79,7 @@ private:
     const char* m_names = nullptr;          // +0x04
     Entry* m_entries = nullptr;             // +0x08
     int32_t m_archive = kInvalidHandle;     // +0x0C  handle of the archive
-    uint64_t m_time;                        // +0x10
+    uint64_t m_time = 0;                    // +0x10
     fiDevice* m_device = nullptr;           // +0x18  that has the archive
     int32_t m_mountPathLength;              // +0x1C
     atArray<OpenFile> m_openFiles;          // +0x20
