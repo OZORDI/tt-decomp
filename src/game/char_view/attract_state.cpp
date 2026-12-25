@@ -11,6 +11,7 @@
 #include "ui/movies.hpp"
 #include "game/match/pong_message_ids.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_controls.hpp"
 
 
@@ -105,7 +106,7 @@ void pongAttractState::Init() {
 
 /** pongAttractState::onEnterState @ 0x823058E0 | size: 0xC8 */
 void pongAttractState::onEnterState(int previousState) {
-    SendContextMessage(msgGame::kEnterAttractState, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kEnterAttractState, kEventSendNow, 0, nullptr);
 
     switch (previousState) {
     case GAME_STATE_FRONTEND:
@@ -125,7 +126,7 @@ void pongAttractState::onEnterState(int previousState) {
 
 /** pongAttractState::onExitState @ 0x823059A8 | size: 0xB4 */
 void pongAttractState::onExitState(int nextState) {
-    SendContextMessage(msgGame::kExitAttractState, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kExitAttractState, kEventSendNow, 0, nullptr);
 
     switch (nextState) {
     case GAME_STATE_FRONTEND:

@@ -37,6 +37,7 @@
 #include "ui/portraits.hpp"
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 #include "game/screen_transition.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
@@ -219,7 +220,7 @@ void pongLoadingContext::EndLoading() {
         }
         PongNet::Get()->WaitForLoading();
     }
-    SendContextMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, nullptr);
 
     if (IsRenderThreadRunning()) {
         StopRenderThread();
@@ -295,7 +296,7 @@ void pongTrainingLoadingContext::BeginLoading() {
 void pongTrainingLoadingContext::EndLoading() {
     PrepareLevel();
     m_pHud->PostReady(true);
-    SendContextMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kLoadingStateDone, kEventSendNow, 0, nullptr);
     if (IsRenderThreadRunning()) {
         StopRenderThread();
     }
@@ -335,12 +336,12 @@ void pongLoadingState::onEnterState(int previousState) {
     case GAME_STATE_INIT:
     case GAME_STATE_ATTRACT:
     case GAME_STATE_FRONTEND:
-        SendContextMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, nullptr);
         context->StartScreen();
         GetContextManager()->RequestPush(context);
         break;
     case GAME_STATE_GAME:
-        SendContextMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterLoadingState, kEventSendNow, 0, nullptr);
         context->StartScreen();
         GetContextManager()->Push(context);
         break;
@@ -365,7 +366,7 @@ void pongLoadingState::onExitState(int nextState) {
             g_pControllerContext->Hide();
         }
         context->OnScreenLeft();
-        SendContextMessage(msgGame::kExitLoadingState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kExitLoadingState, kEventSendNow, 0, nullptr);
         GetContextManager()->Pop();
         break;
     case GAME_STATE_DIALOG:

@@ -14,6 +14,7 @@
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_states.hpp"
 #include "game/misc/asset_versions.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 #include "game/screen_capture.hpp"
 #include "game/screen_transition.hpp"
@@ -142,7 +143,7 @@ void pongCreditsState::Init() {
 
 /** pongCreditsState::onEnterState @ 0x8230A150 | size: 0x114 */
 void pongCreditsState::onEnterState(int previousState) {
-    SendContextMessage(msgGame::kEnterCredits, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kEnterCredits, kEventSendNow, 0, nullptr);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 1;
     }
@@ -170,7 +171,7 @@ void pongCreditsState::onEnterState(int previousState) {
 
 /** pongCreditsState::onExitState @ 0x8230A268 | size: 0xA4 */
 void pongCreditsState::onExitState(int nextState) {
-    SendContextMessage(msgGame::kExitCredits, kEventSendNow, 0, 0);
+    PostGameMessage(msgGame::kExitCredits, kEventSendNow, 0, nullptr);
     if (m_pContext->m_pHud != nullptr) {
         m_pContext->m_pHud->m_bReportButtons = 0;
     }

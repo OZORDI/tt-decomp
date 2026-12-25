@@ -15,6 +15,7 @@
 #include "rage/time_manager.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_message.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 
 pongCutScenePlayer* g_pCutScenePlayer = nullptr;  // @ 0x8271A340
@@ -59,7 +60,7 @@ void pongCutScenePlayer::Update() {
         m_pScene = nullptr;
         m_isPlaying = false;
         m_animatedPlayer = -1;
-        SendContextMessage(msgCS::kSceneEnd, kEventSendNow, 0, 0);
+        PostGameMessage(msgCS::kSceneEnd, kEventSendNow, 0, nullptr);
         GetAmbientManager()->ShowAll(true, false);
     }
 }
@@ -171,7 +172,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
     if (message->m_id == msgCS::kPlayCSMatchIntro) {
         const gdLevelData* const level = GetActiveLevel();
         if (level == nullptr || level->m_bIsUnlockable) {
-            SendContextMessage(msgCS::kSceneBypass, kEventSendNow, 0, 0);
+            PostGameMessage(msgCS::kSceneBypass, kEventSendNow, 0, nullptr);
             return;
         }
     }
@@ -187,7 +188,7 @@ void pongCutSceneManager::Process(const pongMessage* message) {
         player->m_pScene = scene;
         ResetLastCharacterAnimation();
         player->m_pScene->Reset();
-        SendContextMessage(msgCS::kSceneStart, kEventSendNow, 0, 0);
+        PostGameMessage(msgCS::kSceneStart, kEventSendNow, 0, nullptr);
         player->m_pScene->Play();
         player->m_isPlaying = true;
     }

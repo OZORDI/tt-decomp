@@ -15,9 +15,6 @@
 #include "rage/game_loop_types.h"
 
 
-extern void SendContextMessage(int message, int targets, int argumentCount, int arguments);  // @ 0x8225E6E0
-
-
 /** True while rendering is skipped or a screen capture asks the screens to stand still. */
 inline bool IsScreenBlocked() {
     return g_pShell->m_bSkipRender != 0 || g_pScreenCaptureMgr->m_captures[0].m_bActive;

@@ -145,8 +145,3 @@ void DispatchQueuedGameEvents() {
     s_queueIndex ^= 1;
 }
 
-/** Name used by the screens for the same function. The last argument was a guest address. */
-void SendContextMessage(int message, int targets, int argumentCount, int arguments) {
-    PostGameMessage(message, targets, argumentCount,
-                    HostPointer(static_cast<uint32_t>(arguments)));
-}

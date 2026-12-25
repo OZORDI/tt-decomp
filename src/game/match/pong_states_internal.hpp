@@ -13,5 +13,3 @@
 #include "../screen_transition.hpp"
 
 
-extern void SendContextMessage(int message, int targets, int argumentCount, int arguments); // @ 0x8225E6E0
-

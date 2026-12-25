@@ -17,6 +17,7 @@
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_message.hpp"
 #include "game/misc/asset_versions.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 #include "rage/time_manager.hpp"
 
@@ -138,7 +139,7 @@ void pongTrainingUIState::onEnterState(int previousState) {
         m_pContext->m_pHud->OnEnter();
         m_pContext->m_isSaving = false;
         GetContextManager()->Push(m_pContext);
-        SendContextMessage(msgGame::kEnterTrainingUIState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterTrainingUIState, kEventSendNow, 0, nullptr);
         g_pGameLogic->Update();
         break;
     case GAME_STATE_DIALOG:
@@ -155,7 +156,7 @@ void pongTrainingUIState::onExitState(int nextState) {
     m_pContext->m_pHud->m_bReportButtons = 0;
     switch (nextState) {
     case GAME_STATE_GAME:
-        SendContextMessage(msgGame::kExitTrainingUIState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kExitTrainingUIState, kEventSendNow, 0, nullptr);
         --g_pShell->m_nPendingUpdates;
         GetContextManager()->Pop();
         break;

@@ -683,7 +683,7 @@ void pongCharViewState::onEnterState(int previousState) {
         m_pContext->Enter();
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 1;
-        SendContextMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kEnterCharViewState, kEventSendNow, 0, nullptr);
         break;
     case GAME_STATE_DIALOG:
         break;
@@ -704,7 +704,7 @@ void pongCharViewState::onExitState(int nextState) {
         ResetViewBound(m_pContext, nullptr);
         g_pCharEmotionManager->Reset();
         g_pShell->m_bClearDepth = 0;
-        SendContextMessage(msgGame::kExitCharViewState, kEventSendNow, 0, 0);
+        PostGameMessage(msgGame::kExitCharViewState, kEventSendNow, 0, nullptr);
         break;
     case GAME_STATE_DIALOG:
         break;

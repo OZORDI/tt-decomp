@@ -18,6 +18,7 @@
 #include "xam/xapi.h"
 #include "game/match/event_targets.hpp"
 #include "game/match/pong_states.hpp"
+#include "game/network/pong_net_events.hpp"
 #include "game/pong_shell.hpp"
 
 
@@ -53,7 +54,7 @@ void StopRenderThreadForMenus() {
 }
 
 void SendFrontendMessage(int message) {
-    SendContextMessage(message, kEventSendNow, 0, 0);
+    PostGameMessage(message, kEventSendNow, 0, nullptr);
 }
 
 // The front end's screens count as visible only while the state is current.
