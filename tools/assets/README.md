@@ -46,6 +46,7 @@ Missing among the resource files: 55 characters and 55 of low detail, 76 portrai
 | `texture.py` | takes textures out of their tiles |
 | `store.py` | the converted archives: pieces that are equal are stored once |
 | `check.py`, `check_damage.py` | compare a result with the original through the game's own headers; the second one proves that the first finds damage |
+| `check_rules.py` | do the classes and members that `rules.py` names still exist? |
 | `check_tiles.py` | compares the order of the tiles with the original's own function |
 | `shader_library.py`, `shaders/` | the shaders |
 | `movies.py` | the movies |
