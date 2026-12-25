@@ -28,7 +28,6 @@
 #endif
 
 extern "C" {
-void XGetVideoMode(void* mode);                                    // @ 0x82585F0C
 void* rage_Alloc(uint32_t size);                                   // @ 0x820DEC88
 void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80
 extern float g_kTicksPerSec;                                       // @ 0x8202D9A4  milliseconds per tick of the time base
