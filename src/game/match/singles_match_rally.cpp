@@ -118,7 +118,7 @@ void gmLogicSinglesMatch::stateAnticipationCam::OnEnter(int /*previousState*/) {
         // The original asks for the player and does not use the answer: nobody is ever chosen below.
         const plrPlayerMgr* const pPlayers = static_cast<const plrPlayerMgr*>(g_pPlayerMgr);
         pongPlayer_IsServing(
-            reinterpret_cast<const pongPlayer*>(pPlayers->m_pPlayers[pPlayers->m_slotPlayers[0]]));
+            pPlayers->m_pPlayers[pPlayers->m_slotPlayers[0]]);
     }
     postPointDecision& anticipation = GetPostPointMgr()->m_anticipation;
     anticipation.Set(false, -1);
