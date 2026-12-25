@@ -32,13 +32,13 @@ public:
         RegisterMessageSink(this, 0x92);
     }
     ~pongGameContext() override {}                          // [0]  @ 0x823D5328; through the sink 0x823D7928
-    bool OnDeactivate() override;                           // [12] @ 0x823D5388 (was OnExit)
-    void OnReset() override;                                // [14] @ 0x823D5440 (was ProcessInput)
+    bool OnDeactivate() override;                           // [12] @ 0x823D5388
+    void OnReset() override;                                // [14] @ 0x823D5440
     void OnUpdate() override;                               // [16] @ 0x823D54E8
-    void OnPostUpdate() override;                           // [17] @ 0x823D5720 (was OnRender)
-    void OnDraw() override;                                 // [18] @ 0x823D58F0 (was OnShutdown)
-    void OnDrawDebug() override;                            // [22] @ 0x823D5A30 (was PostLoadChildren)
-    void Process(const pongMessage* message) override;    // sink [1] @ 0x823D5B00 (was Process)
+    void OnPostUpdate() override;                           // [17] @ 0x823D5720
+    void OnDraw() override;                                 // [18] @ 0x823D58F0
+    void OnDrawDebug() override;                            // [22] @ 0x823D5A30
+    void Process(const pongMessage* message) override;    // sink [1] @ 0x823D5B00
 
     /** Makes the world of the match and its displays. @ 0x823D6650 */
     void Load();
@@ -79,8 +79,8 @@ public:
     void onCreate(void*) override { ActivateContext(m_pContext); }    // [7]  @ 0x823057E8
     void onDestroy() override { DestroyContext(m_pContext); }       // [8]  @ 0x82306EA8
     void onUpdate() override;                               // [10] @ 0x823D6C80  once per frame
-    void onEnterState(int previousState) override;          // [11] @ 0x823D6EC8 (was OnEnter)
-    void onExitState(int nextState) override;               // [12] @ 0x823D72D8 (was OnExit)
+    void onEnterState(int previousState) override;          // [11] @ 0x823D6EC8
+    void onExitState(int nextState) override;               // [12] @ 0x823D72D8
     const char* GetName() const override;                   // [13] @ 0x823D5318
     void Init() override;                                   // [14] @ 0x823D7598
 

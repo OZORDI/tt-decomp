@@ -26,7 +26,7 @@ extern void* g_pActiveCamera;        // @ 0x8271A32C
 extern float g_spinTilt;             // @ 0x82606498  angle about X given to every spin, 0 in the image
 
 extern "C" void xmlNodeStruct_BaseInitialize(void* node);  // @ 0x821A8988
-extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0 (was pongPlayer_7CC0_g)
+extern int32_t ActiveCamera_IsFirstShotSet(void* matchConfig);  // @ 0x821E7CC0
 extern void Vector_RotateX(float* vec, float angle);       // @ 0x8223AB00
 
 
@@ -34,7 +34,7 @@ namespace {
 constexpr float kTwoPi = 6.28318548f;  // @ 0x8202C02C
 }
 
-/** pongBallHitData::Construct @ 0x821D5E70 | size: 0x100 (was game_5E70) */
+/** pongBallHitData::Construct @ 0x821D5E70 | size: 0x100 */
 pongBallHitData* pongBallHitData::Construct() {
     constexpr uint32_t kVtable = 0x8203E59C;
 
@@ -66,7 +66,7 @@ pongBallHitData* pongBallHitData::Construct() {
     return this;
 }
 
-/** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 (was gdCharIntensityFactors_3FC8_p46) */
+/** pongBallHitData::CopyFrom @ 0x821D3FC8 | size: 0x144 */
 pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     std::memcpy(m_reservedAfterVtable, other.m_reservedAfterVtable, sizeof(m_reservedAfterVtable));
     SentData() = other.SentData();
@@ -101,14 +101,14 @@ pongBallHitData* pongBallHitData::CopyFrom(const pongBallHitData& other) {
     return this;
 }
 
-/** Equality of two pairs of vectors. @ 0x821D4F80 | size: 0x90 (was gdBallPredictData_4F80_2hr) */
+/** Equality of two pairs of vectors. @ 0x821D4F80 | size: 0x90 */
 bool VectorPair_IsEqual(const vec3* first, const vec3* second) {
     const auto isEqual = [](const vec3& a, const vec3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; };
     return isEqual(second[0], first[0]) && isEqual(second[1], first[1]);
 }
 
 /**
- * netBallHitData_IsEqual @ 0x821D5290 | size: 0x2A4 (was gdBallPredictData_5290_fw)
+ * netBallHitData_IsEqual @ 0x821D5290 | size: 0x2A4
  *
  * Of the flags only the upper four count.
  */
@@ -130,12 +130,12 @@ bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* s
         && second->m_gameCount == first->m_gameCount && ((second->m_flags ^ first->m_flags) & 0xF000) == 0;
 }
 
-/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 (was atSingleton_6318_w) */
+/** pongBallHitData::pongBallHitData @ 0x821E6318 | size: 0x158 */
 pongBallHitData::pongBallHitData(const pongBallHitData& other) {
     memcpy(this, &other, sizeof(*this));
 }
 
-/** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 (was pongPlayer_5F70_g) */
+/** pongBallHitData::Reset @ 0x821D5F70 | size: 0xE0 */
 void pongBallHitData::Reset() {
     m_targetMaxError = 1.0f;
     m_swingState = 0;
@@ -163,7 +163,7 @@ void pongBallHitData::Reset() {
 
 // ── Spin ────────────────────────────────────────────────────────────────────
 
-/** Vector_ClampLength @ 0x821D4EA0 | size: 0xE0 (was pongPlayer_4EA0_g) */
+/** Vector_ClampLength @ 0x821D4EA0 | size: 0xE0 */
 void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
     const float lengthSquared = rage::DotProduct3(*vector, *vector);
     float limit;
@@ -187,7 +187,7 @@ void Vector_ClampLength(vec3* vector, float minimum, float maximum) {
     vector->w *= scale;
 }
 
-/** pongBallHitData::GetSpinDirection @ 0x821D5998 | size: 0x140 (was fxBallSplash2D_5998_g). Equal strengths count as Y. */
+/** pongBallHitData::GetSpinDirection @ 0x821D5998 | size: 0x140. Equal strengths count as Y. */
 pongBallHitData::SpinDirection pongBallHitData::GetSpinDirection() const {
     const float x = m_spinAxis.x;
     const float y = m_spinAxis.y;
@@ -214,7 +214,7 @@ float pongBallHitData::Get5938() const {
     }
 }
 
-/** pongBallHitData::GetAngularVelocity @ 0x821D5010 | size: 0x118 (was pongPlayer_5010_g) */
+/** pongBallHitData::GetAngularVelocity @ 0x821D5010 | size: 0x118 */
 void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity, const pongBallHitData* shot,
                                          bool alongShot) {
     const float speed = g_pCharDataMgr->m_pLimits->GetRevolutions(
@@ -238,7 +238,7 @@ void pongBallHitData::GetAngularVelocity(const vec3* spinAxis, vec3* outVelocity
 }
 
 /**
- * pongBallHitData::TurnAlongShot @ 0x82282E70 | size: 0x270 (was phBoundCapsule_2E70_fw)
+ * pongBallHitData::TurnAlongShot @ 0x82282E70 | size: 0x270
  *
  * X of the spin becomes a rotation about the horizontal axis across the way
  * from the ball to its target; it turns the same way for both players. Y
@@ -260,7 +260,7 @@ void pongBallHitData::TurnAlongShot(vec3* spin) const {
     spin->w = 0.0f;
 }
 
-/** pongBallHitData::SetSpin @ 0x821D6360 | size: 0x84 (was pongPlayer_6360_g) */
+/** pongBallHitData::SetSpin @ 0x821D6360 | size: 0x84 */
 void pongBallHitData::SetSpin(const float presses[4]) {
     m_spinAxis.x = presses[3] - presses[2];
     m_spinAxis.z = 0.0f;
@@ -269,7 +269,7 @@ void pongBallHitData::SetSpin(const float presses[4]) {
     GetAngularVelocity(&m_spinAxis, &m_spinVelocity, this, true);
 }
 
-/** pongBallHitData::AddSpin @ 0x821D63E8 | size: 0x88 (was pongPlayer_63E8_g) */
+/** pongBallHitData::AddSpin @ 0x821D63E8 | size: 0x88 */
 void pongBallHitData::AddSpin(const float presses[4], float /*least*/, float most) {
     m_spinAxis.y += presses[0] - presses[1];
     m_spinAxis.x += presses[3] - presses[2];

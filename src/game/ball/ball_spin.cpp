@@ -107,7 +107,7 @@ void SetIdentity(vec3 (&rows)[4]) {
 
 // ── Tuning ──────────────────────────────────────────────────────────────────
 
-/** fxBallSpinData::RegisterFields @ 0x82388100 | size: 0xC0 (was util_8100) */
+/** fxBallSpinData::RegisterFields @ 0x82388100 | size: 0xC0 */
 void fxBallSpinData::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "Radius", &m_radius);
     for (int i = 0; i < kSpinDirectionCount; ++i)
@@ -116,7 +116,7 @@ void fxBallSpinData::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "MinTopspin", &m_minTopspin);
 }
 
-/** fxBallSpinData::GetDirection @ 0x823881C0 | size: 0x118 (was fxBallSpinTex_81C0_wrh) */
+/** fxBallSpinData::GetDirection @ 0x823881C0 | size: 0x118 */
 int fxBallSpinData::GetDirection(const vec3* angularVelocity, const vec3* velocity) const {
     const float travel  = velocity->z > 0.0f ? 1.0f : -1.0f;
     const float topspin = angularVelocity->x * travel;
@@ -134,7 +134,7 @@ int fxBallSpinData::GetDirection(const vec3* angularVelocity, const vec3* veloci
     return m_hasFixedDirection ? m_fixedDirection : direction;
 }
 
-/** fxBallSpinLineData::fxBallSpinLineData @ 0x823882D8 | size: 0x130 (was cmOperatorCtor_82D8_wrh) */
+/** fxBallSpinLineData::fxBallSpinLineData @ 0x823882D8 | size: 0x130 */
 fxBallSpinLineData::fxBallSpinLineData() {
     m_axisSpin          = 0;
     m_radius            = 0.05f;
@@ -188,7 +188,7 @@ void fxBallSpinWispData::RegisterFields(rage::datParser* parser) {
     parser->AddValue(6, "m_lifeTime", &m_lifeTime);
 }
 
-/** fxBallSpinDataMgr::fxBallSpinDataMgr @ 0x82388670 | size: 0x118 (was cmOperatorCtor_8670_w) — m_lookCount is not set. */
+/** fxBallSpinDataMgr::fxBallSpinDataMgr @ 0x82388670 | size: 0x118 — m_lookCount is not set. */
 fxBallSpinDataMgr::fxBallSpinDataMgr() {
     for (Look& look : m_looks) {
         look.m_pLines   = new fxBallSpinLineData;
@@ -207,7 +207,7 @@ fxBallSpinDataMgr::~fxBallSpinDataMgr() {
     }
 }
 
-/** fxBallSpinDataMgr::LoadTuning @ 0x82388838 | size: 0x140 (was pongHairData_8838_g) */
+/** fxBallSpinDataMgr::LoadTuning @ 0x82388838 | size: 0x140 */
 void fxBallSpinDataMgr::LoadTuning() {
     rage::datParser parser("BallSpinData");
     if (rage::datParser* const indicators = parser.AddParser("spindicators"))

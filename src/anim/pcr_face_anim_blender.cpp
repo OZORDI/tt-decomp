@@ -392,7 +392,7 @@ void pcrFaceAnimBlender::StartServe(const char* bodyClipName) {
     PostGameMessage(msgFace::kServeAnimStart, target, words, m_active->m_name);
 }
 
-/** pcrFaceAnimBlender::StartEmote @ 0x820C2678 | size: 0xF4 (was game_2678) */
+/** pcrFaceAnimBlender::StartEmote @ 0x820C2678 | size: 0xF4 */
 void pcrFaceAnimBlender::StartEmote(const char* bodyClipName, float startTime) {
     if (!Choose(m_emoteClips, bodyClipName)) {
         return;
