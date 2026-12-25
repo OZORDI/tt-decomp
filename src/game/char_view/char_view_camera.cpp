@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "game/audio/pong_audio_manager.hpp"
+#include "rage/animation/anim_math.hpp"
 #include "rage/io_pad.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
@@ -148,7 +149,7 @@ void charViewCS::StartTransition(View view) {
     }
 }
 
-/** Moves every value by its speed and slows it down. Part of Update @ 0x8216C200. */
+/** Moves every value by its speed and slows it down. Part of Update. */
 void charViewCS::UpdateValues(float timeStep) {
     for (int i = 0; i < CHAR_VIEW_AXIS_COUNT; ++i) {
         const CharViewAxis& settings = m_pSettings->m_axes[i];
@@ -209,26 +210,22 @@ void charViewCS::Update() {
     m_fieldOfView = Lerp(fieldOfView.m_min, fieldOfView.m_max, zoom);
     m_nearClip = Lerp(nearClip.m_min, nearClip.m_max, zoom);
     m_farClip = Lerp(farClip.m_min, farClip.m_max, zoom);
-    PostLoad();
+    UpdateViewport();
 
     UpdateSound();
     UpdateMatrix();
 }
 
 /**
- * Places the camera, looking along +Z at the character. Part of Update @ 0x8216C200.
+ * Places the camera, looking along +Z at the character. Part of Update.
  *
  * The range of the height widens or narrows with the zoom.
  */
 void charViewCS::UpdateMatrix() {
-    // The original makes the half turn with the general function for Euler
-    // angles @ 0x8214D4F0, from (-0, pi, 0).
-    const float sine = std::sin(kPi);
-    const float cosine = std::cos(kPi);
+    const float eulers[3] = {-0.0f, kPi, 0.0f};
     rage::cmMatrix34 matrix;
-    matrix.m_aRows[0] = {cosine, 0.0f, -sine, 0.0f};
-    matrix.m_aRows[1] = {0.0f, 1.0f, 0.0f, 0.0f};
-    matrix.m_aRows[2] = {sine, 0.0f, cosine, 0.0f};
+    matrix.Identity();
+    Matrix_FromEulersZXY(&matrix.m_aRows[0].x, eulers);
 
     rage::cmVec4 position = matrix.m_aRows[2] * m_values[CHAR_VIEW_ZOOM];
     if (m_pTarget != nullptr) {

@@ -45,7 +45,7 @@ public:
     int32_t                 m_controller = kAllControllers;             // +0xFC
     float                   m_speeds[CHAR_VIEW_AXIS_COUNT] = {};        // +0x100
     int32_t                 m_view = VIEW_FAR;          // +0x11C  View
-    float                   m_transitionTime = 0.0f;    // +0x120
+    float                   m_transitionTime;           // +0x120  set by SetView
     rage::audControl        m_sound;                    // +0x124  played while the camera moves
 
 private:

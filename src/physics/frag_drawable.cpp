@@ -232,7 +232,7 @@ fragDrawable::Unk124::~Unk124() {
 /** fragDrawable::fragDrawable @ 0x82124220 (was ph_4220) | size: 0xCC. The w of the first three rows is not set. */
 fragDrawable::fragDrawable()
     : m_pBound(nullptr), m_pExtraBoundMatrices(nullptr), m_extraBoundCount(0), m_bLoadsSkeleton(true),
-      m_pUnk124(nullptr) {
+      m_unk113(false), m_pUnk124(nullptr) {
     for (int row = 0; row < 3; ++row) {
         m_boundMatrix.row[row].x = row == 0 ? 1.0f : 0.0f;
         m_boundMatrix.row[row].y = row == 1 ? 1.0f : 0.0f;
@@ -260,8 +260,8 @@ namespace rage {
 
 /** fragDrawable::fragDrawable @ 0x82125358 (was ke_5358) | size: 0x138 */
 fragDrawable::fragDrawable(const grcResourceMap& map)
-    : rmcDrawable(map), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
-    new (&m_pBound) phBoundRef;
+    : rmcDrawable(map), m_pBound(phBoundRef::Place(m_pBound)), m_extraBounds(map), m_locators(map),
+      m_skeletonType(map), m_animations(map) {
     grcResourceMap::PlaceObject(m_pUnk124);
     for (int i = 0; i < m_animations.GetCount(); ++i) {
         grcResourceMap::PlaceObject(m_animations[i]);
@@ -271,8 +271,8 @@ fragDrawable::fragDrawable(const grcResourceMap& map)
 
 /** fragDrawable::fragDrawable @ 0x82125490 (was ke_5490) | size: 0x170 */
 fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
-    : rmcDrawable(map, pShaders), m_extraBounds(map), m_locators(map), m_skeletonType(map), m_animations(map) {
-    new (&m_pBound) phBoundRef;
+    : rmcDrawable(map, pShaders), m_pBound(phBoundRef::Place(m_pBound)), m_extraBounds(map), m_locators(map),
+      m_skeletonType(map), m_animations(map) {
     grcResourceMap::PlaceObject(m_pUnk124);
     map.Fixup(m_pExtraBoundMatrices);
 }

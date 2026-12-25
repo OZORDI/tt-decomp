@@ -384,6 +384,9 @@ pongCamGovernor::~pongCamGovernor() {
         delete m_ppStates[i];
     }
     delete[] m_ppStates;
+    m_ppStates = nullptr;
+    m_stateCount = 0;
+    m_stateCapacity = 0;
 }
 
 /** pongCamGovernor::CreateStates @ 0x821689F0 | size: 0x184 */
@@ -454,7 +457,9 @@ pongCineCamMgr::pongCineCamMgr() {
 /** pongCineCamMgr::~pongCineCamMgr @ 0x82167028 | size: 0x88 (scalar deleting wrapper at 0x82166FD8) */
 pongCineCamMgr::~pongCineCamMgr() {
     delete m_pGovernors[kReplayGovernor];
+    m_pGovernors[kReplayGovernor] = nullptr;
     delete m_pGovernors[kInlineGovernor];
+    m_pGovernors[kInlineGovernor] = nullptr;
 }
 
 /** pongCineCamMgr::SetRequest @ 0x821670B0 | size: 0x60 */
