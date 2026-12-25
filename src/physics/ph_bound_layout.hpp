@@ -18,6 +18,7 @@
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/rounded_product.hpp"
+#include "rage/math/scaled_sum.hpp"
 
 #define PH_CHECK_OFFSET(type, member, offset) \
     static_assert(offsetof(type, member) == (offset), #type "::" #member)
@@ -100,12 +101,12 @@ inline phVec4 phSplat(float s) {
 
 /** base + v * s, rounded once, as the vector unit does it. */
 inline phVec4 phAddScaled(const phVec4& base, const phVec4& v, float s) {
-    return {fmaf(v.x, s, base.x), fmaf(v.y, s, base.y), fmaf(v.z, s, base.z), fmaf(v.w, s, base.w)};
+    return rage::AddScaled(base, v, s);
 }
 
 /** base - v * s, rounded once. */
 inline phVec4 phSubtractScaled(const phVec4& base, const phVec4& v, float s) {
-    return {-fmaf(v.x, s, -base.x), -fmaf(v.y, s, -base.y), -fmaf(v.z, s, -base.z), -fmaf(v.w, s, -base.w)};
+    return rage::SubtractScaled(base, v, s);
 }
 
 /** The vector unit rounds the sum of the three products only once. */
