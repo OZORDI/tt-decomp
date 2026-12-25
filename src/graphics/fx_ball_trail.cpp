@@ -408,7 +408,7 @@ void fxBallTrail::SaveDrawData() {
         m_isShown[frame] = false;
         return;
     }
-    const uint32_t direction = ShotEntry(g_currentInputSlot)->GetSpinDirection();
+    const uint32_t direction = ShotEntry(g_currentInputSlot)->GetSpinType();
     if (g_pCharDataMgr->m_pLimits->GetRevolutions(direction, 0, false) * kFullTurn <= 0.0f)
         return;    // keeps the colors of an earlier frame
     const auto* const data = static_cast<const fxBallTrailData*>(m_pData);

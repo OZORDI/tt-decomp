@@ -32,10 +32,10 @@ const float kFullFocus = 1000.0f;               // @ 0x8202D16C
 bool HasRequestedSpin(int spinGoal, float minSpin, const char* unknownGoalMessage) {
     const float* const spin = LastHit(0).m_hit.m_spinAxis;
     switch (spinGoal) {
-    case SPIN_X_NEGATIVE: return spin[0] < -minSpin;
-    case SPIN_X_POSITIVE: return spin[0] > minSpin;
-    case SPIN_Y_POSITIVE: return spin[1] > minSpin;
-    case SPIN_Y_NEGATIVE: return spin[1] < -minSpin;
+    case SPIN_TOP: return spin[0] < -minSpin;
+    case SPIN_BACK: return spin[0] > minSpin;
+    case SPIN_LEFT: return spin[1] > minSpin;
+    case SPIN_RIGHT: return spin[1] < -minSpin;
     default:
         rage_DebugLog(unknownGoalMessage, spinGoal);
         return false;
@@ -174,7 +174,7 @@ void pongDrillCounterSpin::Reset() {
     pongTrainingDrill::Reset();
     std::memset(m_robotSpin, 0, sizeof(m_robotSpin));
     m_spinGoal = SPIN_NONE;
-    m_secondarySpin = SPIN_Y_POSITIVE;
+    m_secondarySpin = SPIN_LEFT;
     m_tryState = TRY_WAITING;
 }
 
@@ -201,7 +201,7 @@ void pongDrillCounterSpin::Process(const uint16_t* pEvent) {
  */
 void pongDrillCounterSpin::IncreaseNumTries(int count) {
     static const int32_t kFirstGoals[kOrderedTries] = {
-        SPIN_X_POSITIVE, SPIN_X_NEGATIVE, SPIN_Y_POSITIVE, SPIN_Y_NEGATIVE};
+        SPIN_BACK, SPIN_TOP, SPIN_LEFT, SPIN_RIGHT};
 
     pongTrainingDrill::IncreaseNumTries(count);
     const gdDrillCounterSpinData& config = *m_pCounterSpinConfig;
@@ -217,33 +217,33 @@ void pongDrillCounterSpin::IncreaseNumTries(int count) {
         m_spinGoal = RandomIndexExcept(SPIN_GOAL_COUNT, m_spinGoal);
     }
 
-    const bool isAlongX = m_spinGoal == SPIN_X_NEGATIVE || m_spinGoal == SPIN_X_POSITIVE;
+    const bool isAlongX = m_spinGoal == SPIN_TOP || m_spinGoal == SPIN_BACK;
     const bool isGoalKnown = m_spinGoal >= 0 && m_spinGoal < SPIN_GOAL_COUNT;
     if (isGoalKnown || !isOrdered) {
         const bool useFirst = RandomFraction() < 0.5f;
         if (isAlongX) {
-            m_secondarySpin = useFirst ? SPIN_Y_POSITIVE : SPIN_Y_NEGATIVE;
+            m_secondarySpin = useFirst ? SPIN_LEFT : SPIN_RIGHT;
         } else {
-            m_secondarySpin = useFirst ? SPIN_X_NEGATIVE : SPIN_X_POSITIVE;
+            m_secondarySpin = useFirst ? SPIN_TOP : SPIN_BACK;
         }
     }
 
     const float primary = isOrdered ? 1.0f : RandomInRange(config.m_minPrimarySpin, 1.0f);
     switch (m_spinGoal) {
-    case SPIN_X_NEGATIVE: m_robotSpin[0] = -primary; break;
-    case SPIN_X_POSITIVE: m_robotSpin[0] = primary; break;
-    case SPIN_Y_POSITIVE: m_robotSpin[1] = primary; break;
-    case SPIN_Y_NEGATIVE: m_robotSpin[1] = -primary; break;
+    case SPIN_TOP: m_robotSpin[0] = -primary; break;
+    case SPIN_BACK: m_robotSpin[0] = primary; break;
+    case SPIN_LEFT: m_robotSpin[1] = primary; break;
+    case SPIN_RIGHT: m_robotSpin[1] = -primary; break;
     default:
         rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_spinGoal);
         break;
     }
 
     switch (m_secondarySpin) {
-    case SPIN_X_NEGATIVE: m_robotSpin[0] = -(RandomFraction() * config.m_maxSecondaryTopBackSpin); break;
-    case SPIN_X_POSITIVE: m_robotSpin[0] = RandomFraction() * config.m_maxSecondaryTopBackSpin; break;
-    case SPIN_Y_POSITIVE: m_robotSpin[1] = RandomFraction() * config.m_maxSecondaryLeftRightSpin; break;
-    case SPIN_Y_NEGATIVE: m_robotSpin[1] = -(RandomFraction() * config.m_maxSecondaryLeftRightSpin); break;
+    case SPIN_TOP: m_robotSpin[0] = -(RandomFraction() * config.m_maxSecondaryTopBackSpin); break;
+    case SPIN_BACK: m_robotSpin[0] = RandomFraction() * config.m_maxSecondaryTopBackSpin; break;
+    case SPIN_LEFT: m_robotSpin[1] = RandomFraction() * config.m_maxSecondaryLeftRightSpin; break;
+    case SPIN_RIGHT: m_robotSpin[1] = -(RandomFraction() * config.m_maxSecondaryLeftRightSpin); break;
     default:
         rage_DebugLog("pongDrillCounterSpin::IncreaseNumTries() - unknown spin type [%d]", m_secondarySpin);
         break;

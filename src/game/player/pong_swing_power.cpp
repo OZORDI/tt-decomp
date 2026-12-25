@@ -305,7 +305,7 @@ void pongPlayer_AimAgainstSpin(pongPlayer* player) {
 
     const pongBallHitData* const incoming = ShotEntry(g_currentInputSlot);
     const float fullSpin = g_pCharDataMgr->m_pLimits->GetRevolutions(
-        incoming->GetSpinDirection(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
+        incoming->GetSpinType(), 9, (incoming->m_flags & pongBallHitData::kFlagServe) != 0) * kTwoPi;
     const float strength = rage::RefinedLength(DotRoundedOnce(ballSpin, ballSpin));
 
     pongBallHitData* const shot = ShotEntry(player->m_inputSlotIdx);

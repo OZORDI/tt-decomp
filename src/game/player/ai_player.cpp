@@ -206,15 +206,15 @@ void aiPlayer::Update() {
     }
 }
 
-/** First axis of a spin that is not zero, in the numbers of pongBallHitData::SpinDirection. */
-static int32_t FirstSpinDirection(const vec3& axis) {
+/** First axis of a spin that is not zero, in the numbers of pongBallHitData::SpinType. */
+static int32_t FirstSpinType(const vec3& axis) {
     if (axis.x > 0.0f)
-        return pongBallHitData::SPIN_POSITIVE_X;
+        return pongBallHitData::SPIN_BACK;
     if (axis.x < 0.0f)
-        return pongBallHitData::SPIN_NEGATIVE_X;
+        return pongBallHitData::SPIN_TOP;
     if (axis.y > 0.0f)
-        return pongBallHitData::SPIN_POSITIVE_Y;
-    return axis.y < 0.0f ? pongBallHitData::SPIN_NEGATIVE_Y : pongBallHitData::SPIN_NEGATIVE_X;
+        return pongBallHitData::SPIN_LEFT;
+    return axis.y < 0.0f ? pongBallHitData::SPIN_RIGHT : pongBallHitData::SPIN_TOP;
 }
 
 /**
@@ -238,7 +238,7 @@ void aiPlayer::UpdateRally() {
 
     if (!m_hasSeenShot) {
         const pongBallHitData* shot = ShotEntry(g_currentInputSlot);
-        const int32_t spinDirection = FirstSpinDirection(shot->m_spinAxis);
+        const int32_t spinDirection = FirstSpinType(shot->m_spinAxis);
         aiShotMemory::Entry* entry = m_memory.AddShot(spinDirection, shot->m_swingType);
         if (!entry->m_isEmpty) {
             if (entry->m_kind == aiShotMemory::KIND_POSITION)
