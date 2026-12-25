@@ -11,7 +11,10 @@
 
 #include "pong_camera_conditions.hpp"
 
-/** A condition with its name. Only a build with debug output used the name. */
+/**
+ * A condition with its name, which MakePatternCondition does not use in this build. The binary contains the names of 145
+ * conditions; where the compiler has inlined the call the name is gone, and ours follows the scheme of the others.
+ */
 #define CONDITION(function) { function, #function }
 
 namespace {
