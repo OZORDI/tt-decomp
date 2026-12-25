@@ -167,7 +167,7 @@ void fxHair::Update() {
     for (int i = m_simulation->m_firstFree; i < simulation.m_vertexCount; ++i) {
         phVec4& position = GetPositions(simulation)[i];
         const phVec4 movement = position - GetLastPositions(simulation)[i];
-        position = position - normals[i] * phDot3(normals[i], movement) * drag;
+        position = position - phRoundedScale(normals[i] * phDot3(normals[i], movement), drag);
     }
     m_simulation->UpdateAttached(g_timeManager.m_frameTime, nullptr);
 }
