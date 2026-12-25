@@ -28,7 +28,7 @@ constexpr float kDegreesToRadians = 0.0174532924f;
 // ── gdBTgtBoneName ──────────────────────────────────────────────────────────
 
 /** gdBTgtBoneName::Create @ 0x821D4BB8 | size: 0xDC */
-xmlDataNode* gdBTgtBoneName::Create() {
+rage::xmlNodeStruct* gdBTgtBoneName::Create() {
     return new gdBTgtBoneName;
 }
 
@@ -39,7 +39,7 @@ gdBTgtBoneName::~gdBTgtBoneName() {
 
 /** gdBTgtBoneName::PostLoadProperties @ 0x821D4DF8 | size: 0xA8 */
 void gdBTgtBoneName::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
     for (int axis = 0; axis < 3; ++axis) {
         if (m_degrees[axis].m_a != kNoAngleLimit) {
             m_radians[axis].m_a = m_degrees[axis].m_a * kDegreesToRadians;
@@ -59,10 +59,10 @@ void gdBTgtBoneName::AddValues() {
     RegisterSerializedField(this, "MinMaxAngX", &m_degrees[0], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngY", &m_degrees[1], &g_vector2FieldType, 0);
     RegisterSerializedField(this, "MinMaxAngZ", &m_degrees[2], &g_vector2FieldType, 0);
-    RegisterSerializedField(this, "WeightX", &m_axisWeights[0], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_xmlType_Int, 0);
-    RegisterSerializedField(this, "Weight", &m_weight, &g_xmlType_Int, 0);
+    RegisterSerializedField(this, "WeightX", &m_axisWeights[0], &g_intFieldType, 0);
+    RegisterSerializedField(this, "WeightY", &m_axisWeights[1], &g_intFieldType, 0);
+    RegisterSerializedField(this, "WeightZ", &m_axisWeights[2], &g_intFieldType, 0);
+    RegisterSerializedField(this, "Weight", &m_weight, &g_intFieldType, 0);
     RegisterSerializedField(this, "InterpFcn", &m_interpFcn, &g_interpFunctionFieldType, 0);
     RegisterSerializedField(this, "AvgFcn", &m_avgFcn, &g_averageFunctionFieldType, 0);
 }
@@ -75,7 +75,7 @@ const char* gdBTgtBoneName::GetTypeName() const {
 // ── gdBlendTargetName ───────────────────────────────────────────────────────
 
 /** gdBlendTargetName::Create @ 0x821D47B8 | size: 0xA4 */
-xmlDataNode* gdBlendTargetName::Create() {
+rage::xmlNodeStruct* gdBlendTargetName::Create() {
     return new gdBlendTargetName;
 }
 
@@ -165,7 +165,7 @@ void gdBlendTargetName::ConnectToModel(const BlendShapeDrawable* drawable, const
 // ── gdBlendTargets ──────────────────────────────────────────────────────────
 
 /** gdBlendTargets::Create @ 0x821D4650 | size: 0x80 */
-xmlDataNode* gdBlendTargets::Create() {
+rage::xmlNodeStruct* gdBlendTargets::Create() {
     return new gdBlendTargets;
 }
 

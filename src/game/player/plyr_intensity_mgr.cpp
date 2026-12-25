@@ -12,6 +12,7 @@
 #include "ai_player.hpp"
 #include "pong_player_internal.hpp"
 
+#include "rage/at_singleton.hpp"
 #include "rage/audio/aud_text_file.hpp"
 #include "../ball/pong_ball.hpp"
 #include "../camera/replay_data.hpp"
@@ -146,7 +147,7 @@ plyrIntensityMgr::plyrIntensityMgr()
 
 /** plyrIntensityMgr::Create @ 0x822BF8E8 | size: 0xC8 */
 void plyrIntensityMgr::Create() {
-    g_pIntensityMgr = new plyrIntensityMgr;
+    g_pIntensityMgr = new atSingleton<plyrIntensityMgr>;
 }
 
 /** plyrIntensityMgr::Reset @ 0x82199F28 | size: 0x148 */

@@ -61,7 +61,7 @@ uint32_t CloneChild(phBoundComposite* composite, int index) {
 
 /** fragCacheEntry::CreateDamage @ 0x82127D50 | size: 0x1E8 */
 void fragCacheEntry::CreateDamage(const fragState* from) {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     const int healthCount = type->m_damageRegions + type->m_childCount - 1;
     m_state.m_pDamageHealth = phHeap_Allocate(phHeap_ArraySize(healthCount, sizeof(float)));
     m_state.m_pMissingGroups = AddressOf(CreateBitSet());
@@ -84,11 +84,11 @@ void fragCacheEntry::CreateDamage(const fragState* from) {
 
 /** fragCacheEntry::CreateBound @ 0x82127F38 | size: 0x2C8 */
 void fragCacheEntry::CreateBound(const fragState* from) {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     const uint32_t matricesSize = type->m_childCount * sizeof(phMat44);
     m_state.m_pMatrices = phHeap_Allocate(matricesSize);
     m_state.m_pLastMatrices = phHeap_Allocate(matricesSize);
-    if (type->m_artAssetId != fragTypeLayout::kNoArtAsset) {
+    if (type->m_artAssetId != fragType::kNoArtAsset) {
         m_state.m_pReservedMatrices[0] = AddressOf(rage_Alloc(matricesSize));
         m_state.m_pReservedMatrices[1] = AddressOf(rage_Alloc(matricesSize));
     }
@@ -150,7 +150,7 @@ void fragCacheEntry::SetPose(const fragState* from, const fragSkeletonLayout* po
 /** fragCacheEntry::InitArchetype @ 0x82128350 | size: 0x390 */
 void fragCacheEntry::InitArchetype(uint16_t group) {
     fragInst* inst = Inst();
-    const fragTypeLayout* type = GetType(inst);
+    const fragType* type = GetType(inst);
     float oldRadius = 0.0f;
     if (inst->m_levelIndex != kNotInLevel) {
         oldRadius = static_cast<const phInst*>(inst)->Bound()
@@ -188,7 +188,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
         mass = fragState::GetMass(this, type, &m_state);
     }
 
-    if ((type->m_flags & fragTypeLayout::kCloneBoundPartsInCache) != 0) {
+    if ((type->m_flags & fragType::kCloneBoundPartsInCache) != 0) {
         phBoundComposite* bound = phGuestPtr<phBoundComposite>(m_pBound);
         for (int i = 0; i < bound->m_childCount; i++) {
             if (phGuestPtr<const uint32_t>(bound->m_pChildren)[i] != 0) {
@@ -209,7 +209,7 @@ void fragCacheEntry::InitArchetype(uint16_t group) {
 
 /** fragCacheEntry::CreateRope @ 0x821286E0 | size: 0x2D8 */
 void fragCacheEntry::CreateRope() {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     if (type->m_becomeRope == 0) {
         return;
     }
@@ -247,7 +247,7 @@ void fragCacheEntry::CreateRope() {
  * child's bone, or at the object if it has no skeleton.
  */
 void fragCacheEntry::CreateEventPlayers() {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     for (int i = 0; i < type->m_childCount; i++) {
         if (m_state.IsMissing(i)) {
             continue;
@@ -277,7 +277,7 @@ void fragCacheEntry::CreateEventPlayers() {
 
 /** fragCacheEntry::StartContinuousEvents @ 0x8212AAF0 | size: 0xD8 */
 void fragCacheEntry::StartContinuousEvents() {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     for (int i = 0; i < type->m_childCount; i++) {
         if (m_state.IsMissing(i)) {
             continue;
@@ -312,7 +312,7 @@ inline void phArticulatedCollider::SetPartsCanCollide(int partA, int partB) {
 
 /** fragCacheEntry::SetSelfCollision @ 0x8212A558 | size: 0x1A8 */
 void fragCacheEntry::SetSelfCollision() {
-    const fragTypeLayout* type = GetType(Inst());
+    const fragType* type = GetType(Inst());
     if (m_state.m_pBody == 0) {
         return;
     }

@@ -4,6 +4,7 @@
  */
 
 #include "gd_itz_data.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
@@ -24,7 +25,7 @@ void gdITZData::PostLoadProperties() {
     m_baseLosePointDelta = Clamp(m_baseLosePointDelta, -kLargestChange, kLargestChange);
     m_baseITZSwingCost = Clamp(m_baseITZSwingCost, 0.0f, kLargestChange);
     m_partialITZMultiplier = Clamp(m_partialITZMultiplier, 0.0f, 1.0f);
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdITZData::IsType @ 0x82213208 | size: 0x48 */

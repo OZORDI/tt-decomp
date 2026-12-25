@@ -17,7 +17,7 @@ struct gdUnlockCondition;
 struct gdUnlockGroupData;
 
 /** A "Rule": all its conditions have to hold.  [vtable @ 0x8204AD5C], 0x4C bytes */
-struct gdUnlockRuleData : public xmlDataNode {
+struct gdUnlockRuleData : public rage::xmlNodeStruct {
     /** How often the rule has unlocked something for one controller. */
     struct UseCount {
         int32_t m_total = 0;            // +0x00  part of the saved game
@@ -41,7 +41,7 @@ struct gdUnlockRuleData : public xmlDataNode {
 };
 
 /** An "UnlockRule", the reference of an item to a rule.  [vtable @ 0x8204AE9C], 0x1C bytes */
-struct gdUnlockItemRuleData : public xmlDataNode {
+struct gdUnlockItemRuleData : public rage::xmlNodeStruct {
     char* m_pName = nullptr;            // +0x10  "Name", owned
     int32_t m_required = 0;             // +0x14  "Required", not 0: the item needs this rule
     gdUnlockRuleData* m_pRule = nullptr;    // +0x18
@@ -54,7 +54,7 @@ struct gdUnlockItemRuleData : public xmlDataNode {
 };
 
 /** An "UnlockItem".  [vtable @ 0x8204ADC4], 0x54 bytes */
-struct gdUnlockItemData : public xmlDataNode {
+struct gdUnlockItemData : public rage::xmlNodeStruct {
     /** State of the item for one controller. */
     struct State {
         bool m_bLocked = true;          // +0x00
@@ -83,7 +83,7 @@ struct gdUnlockItemData : public xmlDataNode {
     const char* GetTypeName() const override;       // [22] @ 0x82213598
 };
 
-/** xmlNodeStructGroupType */
+/** gdUnlockGroupData::xmlNodeStructGroupType */
 enum gdUnlockGroupType : int32_t {
     GROUP_CHARACTERS = 0,
     GROUP_LEVELS = 1,

@@ -47,7 +47,7 @@ rage::phInst* pongCreatureInst::PrepareForActivation(uint32_t* outCollider, cons
 
 const fragType* pongCreatureInst::GetFragType() const {
     const uint32_t type =
-        m_pTypeStub != 0 ? phGuestPtr<const rage::fragTypeStubLayout>(m_pTypeStub)->m_pType : m_pType;
+        m_pTypeStub != 0 ? phGuestPtr<const rage::fragTypeStub>(m_pTypeStub)->m_pType : m_pType;
     return phGuestPtr<const fragType>(type);
 }
 

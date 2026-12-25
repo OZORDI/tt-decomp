@@ -5,6 +5,7 @@
 
 #include "gd_ai_data.hpp"
 #include "gd_ai_data_mgr.hpp"
+#include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 
 namespace {
@@ -43,7 +44,7 @@ void AppendNode(gdaiComeBackLogic::NodeList& list, xmlNode* node, int32_t listIn
 
 /** gdaiMeterLogic::PostLoadProperties @ 0x821E9370 | size: 0x4 */
 void gdaiMeterLogic::PostLoadProperties() {
-    xmlDataNode::PostLoadProperties();
+    rage::xmlNodeStruct::PostLoadProperties();
 }
 
 /** gdaiMeterLogic::IsType @ 0x821E91C0 | size: 0x48 */

@@ -28,7 +28,7 @@ POINTERS = {
     "lvlLevelPiece": {"m_pReservedAfterSkeleton": "none"},
     # sgPhysicalObject and what it has: 0x8227DB78 (phDemoObject), 0x82243DA0 (archetype)
     "sgPhysicalObject": {"m_pInstance": "rage::phInst", "m_pArchetype": "rage::phArchetype", "m_pObject": "phDemoObject"},
-    "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "grcTextureDictionary",
+    "phDemoObject": {"m_pInstance": "rage::phInst", "m_pDrawable": "pongDrawable", "m_pTextureDictionary": "rage::pgDictionary<rage::grcTexture>",
                      "m_pMatrixOverride": "none", "m_pCloth": "none", "m_pFrameMatrices": "phMat44[2]"},
     "rage::phInst": {"m_pArchetype": "rage::phArchetype"},
     "rage::phArchetype": {"m_pName": "text", "m_pBound": "rage::phBound"},
@@ -48,16 +48,16 @@ POINTERS = {
     "phBoundRef": {"m_address": "rage::phBound"},
     "phPolytree": {"m_pRoot": "phPolytreeCell", "m_pBound": "rage::phBound", "m_pIndices": "u16[m_indexCount]"},
     # lvlTable 0x82243A68, with the net: 0x823D7E30, 0x823D87B8, 0x8233EDD0, 0x82339BC0, 0x8233A6D8
-    "lvlTable": {"m_instances": "u32[2]", "m_pCloths": "environmentClothLayout", "m_pSphereCollider": "rage::phCollider",
+    "lvlTable": {"m_instances": "u32[2]", "m_pCloths": "rage::environmentCloth", "m_pSphereCollider": "rage::phCollider",
                  "m_pSphereInstance": "rage::phInst", "m_pSphereBound": "rage::phBound", "m_pSphereArchetype": "rage::phArchetype"},
     "rage::phCollider": {"m_pInstance": "rage::phInst", "m_pSleep": "none", "m_pMaxPushInstance": "none",
                          "m_pLastMaxPushInstance": "none"},
-    "environmentClothLayout": {"m_pVtable": "none", "m_pDrawable": "rage::rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
-                               "m_pBound": "rage::phBound", "m_pController": "clothControllerLayout",
+    "rage::environmentCloth": {"m_pVtable": "none", "m_pDrawable": "rage::rmcDrawable", "m_pBehavior": "rage::phClothVerletBehavior",
+                               "m_pBound": "rage::phBound", "m_pController": "rage::clothController",
                                "m_pInstance": "rage::phClothVerletInst", "m_pArchetype": "rage::phArchetype"},
     "rage::phClothVerletInst": {"m_pReserved": "none"},
     "rage::phClothVerletBehavior": {"m_instances": "none", "m_colliders": "none"},      # 0x823D7FC8 clears both
-    "clothControllerLayout": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rage::rmcDrawable",
+    "rage::clothController": {"m_pVtable": "none", "m_pCloth": "rage::phVerletCloth", "m_pDrawable": "rage::rmcDrawable",
                               "m_pPointOfVertex": "i32[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
                               "m_pVertexOfPoint": "i32[of(m_pCloth, 'rage::phVerletCloth')['m_startPositionCount']]",
                               "m_pPullOffsets": "phVec4[vertices(m_pDrawable, m_lod, m_model, m_geometry)]",
@@ -92,7 +92,7 @@ POINTERS = {
     # Shaders: 0x820F05F8, 0x820F6210, 0x820F3010
     "grcEffect": {"m_pEffect": "none", "m_pName": "none"},
     "rage::grmShader": {"m_pNext": "none"},
-    "grcTextureDictionary": {"m_pHashes": "u32[m_count]", "m_ppTextures": "rage::grcTexture*[m_textureCount]"},
+    "rage::pgDictionary<rage::grcTexture>": {"m_pHashes": "u32[m_count]", "m_ppEntries": "rage::grcTexture*[m_entryCount]"},
     "D3DResource": {"m_pParent": "none"},
     # Skeletons: 0x82248... AnimSkeleton(map), AnimSkeletonData(map)
     "AnimSkeleton": {"m_rootTransform": "f32[16]", "m_localBones": "AnimLocalBone[m_boneCount]",
@@ -109,10 +109,11 @@ POINTERS = {
                                "m_pReservedAtEnd": "text"},
     "pongPlayerShaderParams": {"m_pPositiveSource": "AnimLocalBone", "m_pNegativeSource": "AnimLocalBone"},
     # The creature 0x820C8138 and its type 0x820C30F8
-    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragTypeLayout",
+    "pongCreatureType": {"m_clips": "pongAnimationInfo[m_clipCount]", "m_fragType": "rage::fragType",
                          "m_pSkeletonData": "crSkeletonData"},
     "pongCreature": {"m_skinMatrices": "f32[16 * of(m_skeleton, 'AnimSkeleton')['m_boneCount']]", "m_pReservedMemory": "LookAtWanderer",
                      "m_blendShapeController": "u8[4]", "m_pClothObjects": "none[m_clothObjectCapacity]"},
+    "pongCreatureInst": {"m_bounds": "=[m_boundCount]"},                                              # 0x820C9090
     "pongHairData": {"m_pReservedAfterVertices": "grcFvf"},
     # 0x820F9DC0. The simulation has its own view of a phVerletCloth.
     "fxCloth": {"m_simulation": "rage::phVerletCloth", "m_skeleton": "none", "m_topology": "none", "m_reservedVertexValues": "none",
@@ -124,8 +125,8 @@ POINTERS = {
                 "m_maxDistances": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]",
                 "m_pullFactors": "phVec4[vertices(m_drawable, m_lod, m_model, m_geometry)]"},
     # The breakable type 0x8211BD60, its children 0x82122EC8. The constructor empties the players of events.
-    "rage::fragInst": {"m_pType": "rage::fragTypeLayout", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
-    "rage::fragTypeLayout": {
+    "rage::fragInst": {"m_pType": "rage::fragType", "m_pTypeStub": "none", "m_pCacheEntry": "none"},
+    "rage::fragType": {
         "m_pVtable": "none", "m_pName": "text", "m_pCommonDrawable": "rage::fragDrawable", "m_pWholeChild": "rage::fragTypeChild",
         "m_pGroupNames": "@text[m_groupCount]", "m_pGroups": "@rage::fragTypeGroupLayout[m_groupCount]",
         "m_pChildren": "@rage::fragTypeChild[m_childCount]", "m_pArchetype": "rage::phArchetype",
@@ -193,8 +194,21 @@ SIZES = {"D3DResource": 0x28}
 # Classes that end with a text of any length: the object goes on behind the end of the class.
 TAILS = {"rage::swfFONT": "m_name"}
 
-# Classes whose memory is taken with the size in the file, which may become larger: rage_LoadBuild. Others have a fixed buffer.
-GROWING = ("rage::swfFILE",)
+# The host's library keeps these in another form, so they are empty there, which is all bits zero. The only ones in the files are
+# the names in rage::mfMotionClip, which no code reads.
+EMPTY_ON_HOST = ("std::string",)
+
+# How large the converted file may be, compared with the original. The game reads most files into a buffer that was made for the
+# largest original; the host makes it an eighth larger (hostResource_GetMemorySize).
+LARGEST = 9 / 8
+# rage_LoadBuild takes memory with the size in the file, so these may have any size.
+ANY_SIZE = ("rage::swfFILE",)
+# rage_ReloadBuild compares the size with that of the buffer in the game's settings.
+ORIGINAL_SIZE = ("pongPaddle",)
+
+
+def may_have_size(root, size, original):
+    return root in ANY_SIZE or size <= original * (1 if root in ORIGINAL_SIZE else LARGEST)
 
 # The class that an object really has: a number in it, and the class for each number.
 _BOUNDS = {0: "Sphere", 1: "Capsule", 2: "Box", 3: "Geometry", 4: "Octree", 5: "Quadtree", 6: "OTGrid", 7: "Ribbon", 8: "Surface",
@@ -232,11 +246,26 @@ def without_member(classes):
         found |= {m["name"] for m in c["members"]}
         members.setdefault(name.partition("<")[0] + "<>", set()).update(found)
     wanted = [(owner, member) for owner, rule in POINTERS.items() for member in rule] + list(TAILS.items())
-    wanted += [(owner, None) for owner in [*SIZES, *GROWING]]
+    wanted += [(owner, None) for owner in [*SIZES, *ANY_SIZE, *ORIGINAL_SIZE]]
     for owner, (field, names) in CLASSES.items():
         wanted += [(owner, None if field.isdigit() else field.split()[0]), *((name, None) for name in names.values())]
-    everything = set().union(*members.values())
-    wanted_words = {word for rule in POINTERS.values() for text in rule.values() for word in re.findall(r"\bm_\w+", text)}
-    return sorted(wanted_words - everything) + [
+
+    def all_of(name):
+        """With the members of the bases."""
+        found = set()
+        for other in [n for n in classes if n == name or n.partition("<")[0] + "<>" == name]:
+            for m in classes[other]["members"]:
+                found |= all_of(m["type"][1]) if m["name"] in ("(base)", "") else {m["name"], (m["name"], m["type"][-1])}
+        return found
+    for owner, rule in POINTERS.items():
+        own = all_of(owner)
+        for member, text in rule.items():
+            count = re.sub(r"'[^']*'", "", text.partition("[")[2])
+            # The elements of a phClothArray are counted by itself.
+            own_words = set() if (member, "rage::phClothArray") in own else set(re.findall(r"\bm_\w+", count))
+            others = set(re.findall(r"'(m_\w+)'", text))
+            wanted += [(owner, word) for word in own_words if word not in own and word not in members.get(owner, ())]
+            wanted += [(owner, word) for word in others if word not in set().union(*members.values())]
+    return [
             f"{owner}.{member}" if member else owner for owner, member in wanted
             if owner not in members or member and member not in members[owner]]
