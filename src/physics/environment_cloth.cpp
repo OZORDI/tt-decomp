@@ -43,28 +43,28 @@ bool PlacePointer(uint32_t* pointer) {
 // ── Pointers in a resource ──────────────────────────────────────────────────
 // Each is the constructor of a pointer in a file, which also places the object that it leads to.
 
-/** @ 0x823D7E98 | size: 0x130 (was ke_7E98) */
+/** @ 0x823D7E98 | size: 0x130 */
 void clothDrawablePointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
         new (phGuestPtr(*pointer)) rmcDrawable(*grcResourceMap::GetCurrent());
     }
 }
 
-/** @ 0x823D7FC8 | size: 0x140 (was ke_7FC8) */
+/** @ 0x823D7FC8 | size: 0x140 */
 void clothBehaviorPointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
         new (phGuestPtr(*pointer)) rage::phClothVerletBehavior(*grcResourceMap::GetCurrent());
     }
 }
 
-/** @ 0x823D8BA0 | size: 0x130 (was ke_8BA0) */
+/** @ 0x823D8BA0 | size: 0x130 */
 void clothPointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
         rage::phVerletCloth_Place(phGuestPtr<phVerletCloth>(*pointer), grcResourceMap::GetCurrent());
     }
 }
 
-/** @ 0x823D8228 | size: 0x130 (was ke_8228) */
+/** @ 0x823D8228 | size: 0x130 */
 void clothControllerPointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
         clothController_PlaceResource(phGuestPtr(*pointer), grcResourceMap::GetCurrent());
@@ -75,14 +75,14 @@ phClothVerletInst::phClothVerletInst(const rage::ResourceMap& /*map*/) {
     FixupResourcePointer(&m_pReserved);
 }
 
-/** @ 0x823D8358 | size: 0x140 (was ke_8358) */
+/** @ 0x823D8358 | size: 0x140 */
 void clothInstancePointer_Place(uint32_t* pointer) {
     if (PlacePointer(pointer)) {
         new (phGuestPtr(*pointer)) phClothVerletInst(*grcResourceMap::GetCurrent());
     }
 }
 
-/** environmentCloth_PlaceResource @ 0x823D7E30 | size: 0x68 (was ke_7E30) */
+/** environmentCloth_PlaceResource @ 0x823D7E30 | size: 0x68 */
 void* environmentCloth_PlaceResource(void* self) {
     environmentClothLayout* const cloth = static_cast<environmentClothLayout*>(self);
     cloth->m_pVtable = kEnvironmentClothVtable;
@@ -95,7 +95,7 @@ void* environmentCloth_PlaceResource(void* self) {
     return self;
 }
 
-/** clothController_PlaceResource @ 0x823D87B8 | size: 0x158 (was ke_87B8) */
+/** clothController_PlaceResource @ 0x823D87B8 | size: 0x158 */
 void clothController_PlaceResource(void* self, const rage::ResourceMap* map) {
     clothControllerLayout* const controller = static_cast<clothControllerLayout*>(self);
     controller->m_pVtable = kControllerVtable;
@@ -131,7 +131,7 @@ static phVec4 ReadPosition(grcVertexBuffer& vertices, int index) {
 }
 
 /**
- * clothController_PullBack @ 0x823D85B8 | size: 0x104 (was lvlTable_85B8_2hr)
+ * clothController_PullBack @ 0x823D85B8 | size: 0x104
  *
  * Moves the point of a vertex towards the edge of a sphere if it has left it. The further away it is, the smaller the
  * part of the way that it goes.
@@ -151,7 +151,7 @@ void clothController_PullBack(const void* self, int vertex, phVec4* positions, c
     position = phSubtractScaled(position, excess, pull < 1.0f ? pull : 1.0f);
 }
 
-/** clothController_MoveFixedPoints @ 0x823D8A20 | size: 0x180 (was lvlTable_8A20_h) */
+/** clothController_MoveFixedPoints @ 0x823D8A20 | size: 0x180 */
 void clothController_MoveFixedPoints(void* self) {
     const clothControllerLayout* const controller = static_cast<const clothControllerLayout*>(self);
     const grmGeometry& geometry = GetGeometry(controller);
@@ -175,7 +175,7 @@ void clothController_MoveFixedPoints(void* self) {
     vertices.Unlock();
 }
 
-/** clothController_UpdateVertices @ 0x823D8910 | size: 0x110 (was grc_8910) */
+/** clothController_UpdateVertices @ 0x823D8910 | size: 0x110 */
 void clothController_UpdateVertices(void* self) {
     const clothControllerLayout* const controller = static_cast<const clothControllerLayout*>(self);
     grmGeometry& geometry       = GetGeometry(controller);

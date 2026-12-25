@@ -119,6 +119,11 @@ void mfRegisteredPlayback::Update(float timeStep, const std::vector<float>& weig
     }
 }
 
+/** For an event of the curve. The original evaluates the curve, too, but does not use the frames or the name. */
+static void DebugPrintEvent(const mfRegistrationCurveData& curve, const std::string& /*name*/, float u) {
+    curve.GetFrames(u);
+}
+
 /** mfRegisteredPlayback::DebugPrint @ 0x8222B8F8 | size: 0x5D0 */
 void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const std::vector<float>& frames) const {
     if (!s_printsPlayback) {
@@ -158,8 +163,8 @@ void mfRegisteredPlayback::DebugPrint(const std::vector<float>& weights, const s
                           (float)std::fmod((double)clock, (double)m_curve->m_masterClockFrames));
         }
     }
-    // The original also looks up the frames for two texts, "no_masterclock"
-    // and "no_interrupt", without printing anything.
+    DebugPrintEvent(*m_curve, "no_masterclock", m_u);
+    DebugPrintEvent(*m_curve, "no_interrupt", m_u);
     rage_DebugLog("\n");
 }
 

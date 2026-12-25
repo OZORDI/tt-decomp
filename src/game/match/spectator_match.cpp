@@ -142,13 +142,13 @@ bool gmLogicSpectator::onIsStateChangeOK(int state) {
     if ((m_forfeit != kNoForfeit && state == kPostPoint) || state == kScoring) {
         return true;
     }
-    const gmLogicState* const pState = FindState();
+    const gmLogic::stateBase* const pState = FindState();
     return pState != nullptr ? pState->CanTransitionTo(state) : state == kInit;
 }
 
 /** gmLogicSpectator::Abort @ 0x8238C8E8 | size: 0x6C */
 void gmLogicSpectator::Abort() {
-    static_cast<gmLogicState*>(m_pStates[m_currentState])->Abort();
+    static_cast<gmLogic::stateBase*>(m_pStates[m_currentState])->Abort();
     if (m_pClient != nullptr) {
         m_pClient->Reset();
         m_pClient = nullptr;
@@ -166,7 +166,7 @@ static bool IsLocalGamerInMatch() {
 
 /** gmLogicSpectator::OnMessage @ 0x8238D660 | size: 0x32C */
 void gmLogicSpectator::OnMessage(const pongMessage* message) {
-    gmLogicState* const pState = FindState();
+    gmLogic::stateBase* const pState = FindState();
     switch (message->m_id) {
     case msgGame::kServeLet:
         s_isLet = true;
@@ -435,14 +435,14 @@ void gmLogicSpectator::OnPeerDialogClosed(gmLogicSpectator* logic) {
 
 // ── stateBase ───────────────────────────────────────────────────────────────
 
-/** gmLogicSpectator::stateBase::OnEnter @ 0x8238D9A8 | size: 0x70 */
-void gmLogicSpectator::stateBase::OnEnter(int /*previousState*/) {
+/** gmLogicSpectator::stateBase::onEnterState @ 0x8238D9A8 | size: 0x70 */
+void gmLogicSpectator::stateBase::onEnterState(int /*previousState*/) {
     const char* const pTime = FormatCurrentTime();
     rage_DebugLog("Entering Spectator state %s, time %s", GetName(), pTime);
 }
 
-/** gmLogicSpectator::stateBase::OnExit @ 0x8238DA18 | size: 0x70 */
-void gmLogicSpectator::stateBase::OnExit(int /*nextState*/) {
+/** gmLogicSpectator::stateBase::onExitState @ 0x8238DA18 | size: 0x70 */
+void gmLogicSpectator::stateBase::onExitState(int /*nextState*/) {
     const char* const pTime = FormatCurrentTime();
     rage_DebugLog("Exiting Spectator state %s, time %s", GetName(), pTime);
 }

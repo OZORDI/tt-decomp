@@ -17,7 +17,7 @@
 
 /** Something that has a name and a model.  [vtable @ 0x8204A7AC], 0x1C bytes */
 struct gdAssetData : public xmlDataNode {
-    void* m_unk10 = nullptr;            // +0x10  only cleared
+    void* m_pReservedAtStart = nullptr;  // +0x10  only cleared, purpose unknown
     char* m_pAssetName = nullptr;       // +0x14  "AssetName"
     char* m_pEntityName = nullptr;      // +0x18  "EntityName"
 

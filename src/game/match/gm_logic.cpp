@@ -18,7 +18,7 @@ extern void* g_pCamShotMgr;                     // @ 0x8271A318  camShotMgr
 
 /** gmLogic::Abort @ 0x82101EE8 | size: 0x20 */
 void gmLogic::Abort() {
-    static_cast<gmLogicState*>(m_pStates[m_currentState])->Abort();
+    static_cast<stateBase*>(m_pStates[m_currentState])->Abort();
 }
 
 /** gmLogic::SelectCameras @ 0x82101C18 | size: 0x1E8 */
@@ -44,7 +44,7 @@ void gmLogic::SelectCameras(int server) {
 
     int32_t found = -1;
     for (int32_t i = 0; i < pSets->m_sets.m_count && found == -1; ++i) {
-        if (std::strcmp(kSetNames[nameIndex], pSets->m_sets[i]->m_pName) == 0) {
+        if (std::strcmp(kSetNames[nameIndex], pSets->m_sets[i]->m_name.m_pText) == 0) {
             found = i;
         }
     }

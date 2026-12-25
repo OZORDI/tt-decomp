@@ -57,7 +57,7 @@ void HangFromTarget(rage::phSpringAninmatedAttachment& spring) {
 
 // ── rage::phSpringAninmatedAttachment ───────────────────────────────────────
 
-/** phSpringAninmatedAttachment::phSpringAninmatedAttachment @ 0x823824B0 | size: 0x98 (was ke_24B0) */
+/** phSpringAninmatedAttachment::phSpringAninmatedAttachment @ 0x823824B0 | size: 0x98 */
 rage::phSpringAninmatedAttachment::phSpringAninmatedAttachment(const ResourceMap& map) : phInstBehavior(map) {}
 
 /** phSpringAninmatedAttachment::Reset @ 0x82382548 | size: 0x14 */
@@ -100,7 +100,7 @@ void rage::phSpringAninmatedAttachment::Update(float timeStep) {
 
 // ── fxBoobSpring ────────────────────────────────────────────────────────────
 
-/** fxBoobSpring::Reset @ 0x823838B0 | size: 0x12C (was fxBoobSpring_vfn_1) */
+/** fxBoobSpring::Reset @ 0x823838B0 | size: 0x12C */
 void fxBoobSpring::Reset() {
     HangFromTarget(*this);
 }
@@ -112,7 +112,7 @@ static void RestoreArchetype(const rage::ResourceMap& map, rage::phArchetypeDamp
     rage::RelocateObject(pArchetype, map);
 }
 
-/** fxBoobs::fxBoobs @ 0x82382630 | size: 0x1A4 (was game_2630) */
+/** fxBoobs::fxBoobs @ 0x82382630 | size: 0x1A4 */
 fxBoobs::fxBoobs(const rage::ResourceMap& map) {
     rage::RelocateObject(m_pSpring, map);
     rage::RelocateObject(m_pCollider, map);
@@ -132,7 +132,7 @@ float* fxBoobs::Weights() const {
     return phGuestPtr<float>(m_pMesh->m_pWeights);
 }
 
-/** fxBoobs::Reset @ 0x82382AE8 | size: 0x90 (was game_2AE8) */
+/** fxBoobs::Reset @ 0x82382AE8 | size: 0x90 */
 void fxBoobs::Reset() {
     for (int i = 0; i < 4; ++i) {
         Weights()[i] = 0.25f;
@@ -142,7 +142,7 @@ void fxBoobs::Reset() {
     m_isReset = false;
 }
 
-/** fxBoobs::Update @ 0x823827D8 | size: 0x30C (was game_27D8) */
+/** fxBoobs::Update @ 0x823827D8 | size: 0x30C */
 void fxBoobs::Update() {
     const phMat44& bone = *m_pBoneMatrix;
     fxBoobSpring* const spring = m_pSpring;
@@ -171,7 +171,7 @@ void fxBoobs::Update() {
 
 // ── fxBoneSpringAnimSpring ──────────────────────────────────────────────────
 
-/** fxBoneSpringAnimSpring::fxBoneSpringAnimSpring @ 0x82383428 | size: 0x29C (was crAnimDofFloat_3428_w) */
+/** fxBoneSpringAnimSpring::fxBoneSpringAnimSpring @ 0x82383428 | size: 0x29C */
 fxBoneSpringAnimSpring::fxBoneSpringAnimSpring(const rage::ResourceMap& map)
     : phSpringAninmatedAttachment(map), m_ownFrames(map), m_frames(map), m_weights(map), m_poses(map), m_pose(map) {
     rage::RelocateObject(m_pCollider, map);
@@ -185,7 +185,7 @@ fxBoneSpringAnimSpring::fxBoneSpringAnimSpring(const rage::ResourceMap& map)
     }
 }
 
-/** fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring @ 0x82383738 | size: 0x178 (was atSingleton_3738_h) */
+/** fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring @ 0x82383738 | size: 0x178 */
 fxBoneSpringAnimSpring::~fxBoneSpringAnimSpring() {
     m_ownFrames.Reset();
     m_frames.Reset();
@@ -198,7 +198,7 @@ void fxBoneSpringAnimSpring::Reset() {
     HangFromTarget(*this);
 }
 
-/** fxBoneSpringAnimSpring::Update @ 0x82383BF8 | size: 0x5C (was fxBoneSpringAnimSpring_vfn_5) */
+/** fxBoneSpringAnimSpring::Update @ 0x82383BF8 | size: 0x5C */
 void fxBoneSpringAnimSpring::Update(float timeStep) {
     constexpr int kLinearV = 1;     // damping in proportion to the speed
     float* const damping = m_pArchetype->m_damping[kLinearV];
@@ -213,7 +213,7 @@ void fxBoneSpringAnimSpring::Update(float timeStep) {
 
 // ── fxBoneSpringAnim ────────────────────────────────────────────────────────
 
-/** fxBoneSpringAnim::fxBoneSpringAnim @ 0x82383A70 | size: 0x104 (was crAnimDofFloat_3A70_w) */
+/** fxBoneSpringAnim::fxBoneSpringAnim @ 0x82383A70 | size: 0x104 */
 fxBoneSpringAnim::fxBoneSpringAnim(const rage::ResourceMap& map) : m_springs(map) {
     rage::Relocate(m_pSkeleton, map);
     for (fxBoneSpringAnimSpring*& spring : m_springs) {
@@ -226,7 +226,7 @@ fxBoneSpringAnim::~fxBoneSpringAnim() {
     m_springs.Reset();
 }
 
-/** fxBoneSpringAnim::AddToSimulator @ 0x82383B78 | size: 0x7C (was game_3B78) */
+/** fxBoneSpringAnim::AddToSimulator @ 0x82383B78 | size: 0x7C */
 void fxBoneSpringAnim::AddToSimulator() {
     for (fxBoneSpringAnimSpring* spring : m_springs) {
         rage::phSimulator* const simulator = Simulator();
@@ -237,7 +237,7 @@ void fxBoneSpringAnim::AddToSimulator() {
 }
 
 /**
- * fxBoneSpringAnim::Reset @ 0x82384510 | size: 0x78 (was pongPlayer_4510_wrh)
+ * fxBoneSpringAnim::Reset @ 0x82384510 | size: 0x78
  */
 void fxBoneSpringAnim::Reset() {
     m_duration = 0.0f;
@@ -251,7 +251,7 @@ void fxBoneSpringAnim::Reset() {
 }
 
 /**
- * fxBoneSpringAnim::UpdateAmount @ 0x82384438 | size: 0xD8 (was pongPlayer_4438_fw)
+ * fxBoneSpringAnim::UpdateAmount @ 0x82384438 | size: 0xD8
  *
  * Moves the amount towards 1 (section set) or 0 (section clear) over the
  * duration, or at once when the duration is not positive.
@@ -322,7 +322,7 @@ void fxBoneSpringAnim::UpdateSpring(fxBoneSpringAnimSpring* spring) {
     AnimSkeleton_CalcBoneMatrices(m_pSkeleton);
 }
 
-/** fxBoneSpringAnim::Update @ 0x82383C58 | size: 0x7DC (was LocomotionStateAnim_3C58_g). Does nothing in a replay. */
+/** fxBoneSpringAnim::Update @ 0x82383C58 | size: 0x7DC. Does nothing in a replay. */
 void fxBoneSpringAnim::Update() {
     UpdateAmount();
     if (!m_reached && !m_section && m_amount == 0.0f && !m_isConstant) {

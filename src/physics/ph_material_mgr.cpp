@@ -202,7 +202,7 @@ void phMaterialMgrImpl::Destroy() {
 /** Makes room for a number of materials besides the default one. The array is created @ 0x8222A838 */
 void phMaterialMgrImpl::Reserve(int count) {
     m_byName.Rehash(atHashMap_ChooseBucketCount(static_cast<uint16_t>(count)));
-    m_materials.Create(static_cast<uint16_t>(count));
+    m_materials.Create(count);
 }
 
 bool phMaterialMgrImpl::IsDefaultName(const char* name) const {

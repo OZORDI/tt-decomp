@@ -5,6 +5,7 @@
 #pragma once
 
 #include "frag_cache.hpp"
+#include "platform/layout.h"
 #include "frag_heap.hpp"
 #include "ph_world.hpp"
 #include "rage/at_array.hpp"
@@ -59,7 +60,7 @@ private:
     static constexpr int kPageHeapPools = 8;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(fragManager) == 0x3A0, "fragManager");
+TT_ASSERT_SIZE(fragManager, 0x3A0);
 
 }  // namespace rage
 

@@ -16,7 +16,7 @@ extern "C" void rage_DebugLog(const char* format, ...);    // @ 0x8240E6D0, empt
 
 // ── Keys ─────────────────────────────────────────────────────────────────────────────────────────
 
-/** rmPtxKey::ComputeRates @ 0x824291C0 | size: 0x278 (was fiAsciiTokenizer_91C0_wrh) */
+/** rmPtxKey::ComputeRates @ 0x824291C0 | size: 0x278 */
 void rmPtxKey::ComputeRates(const rmPtxKey& next) {
     const float scale = 1.0f / (next.m_sprite.m_time - m_sprite.m_time);
     for (int i = 0; i < 3; ++i) {
@@ -34,7 +34,7 @@ void rmPtxKey::ComputeRates(const rmPtxKey& next) {
     }
 }
 
-/** rmPtxKeyframe::Add @ 0x82429E88 | size: 0x1B0 (was fiAsciiTokenizer_9E88_w) */
+/** rmPtxKeyframe::Add @ 0x82429E88 | size: 0x1B0 */
 void rmPtxKeyframe::Add(float time, const rage::cmVec4& size, const rage::cmVec4& color,
                         const rage::cmVec4& acceleration, const rage::cmVec4& drag) {
     rmPtxKey& key = rmPtxFindOrInsertKey(m_keys, time);
@@ -46,7 +46,7 @@ void rmPtxKeyframe::Add(float time, const rage::cmVec4& size, const rage::cmVec4
     ComputeRates();
 }
 
-/** rmPtxKeyframe::ComputeRates @ 0x8242A038 | size: 0x5C (was fiAsciiTokenizer_A038_wrh) */
+/** rmPtxKeyframe::ComputeRates @ 0x8242A038 | size: 0x5C */
 void rmPtxKeyframe::ComputeRates() {
     for (int i = 0; i < m_keys.GetCount() - 1; ++i) {
         m_keys[i].ComputeRates(m_keys[i + 1]);
@@ -72,7 +72,7 @@ void rmPtxRates::ComputeSlopes() {
 
 // ── rmPtxBirth ───────────────────────────────────────────────────────────────────────────────────
 
-/** rmPtxBirth::~rmPtxBirth @ 0x824294F8 | size: 0x108 (was rage_94F8) */
+/** rmPtxBirth::~rmPtxBirth @ 0x824294F8 | size: 0x108 */
 rmPtxBirth::~rmPtxBirth() {
     ::operator delete[](m_pFrames);
     delete m_pShader;
@@ -83,7 +83,7 @@ rmPtxBirth::~rmPtxBirth() {
     m_pShaderGroup = nullptr;
 }
 
-/** rmPtxBirth::Create @ 0x824297C0 | size: 0x11C (was rmPtxBirth_ctor_97C0) */
+/** rmPtxBirth::Create @ 0x824297C0 | size: 0x11C */
 rmPtxBirth* rmPtxBirth::Create(const char* pName, grmShaderGroup* pShaderGroup) {
     if (pShaderGroup == nullptr) {
         rage_DebugLog("[rmPtxBirth] NULL shader group passed, birth cannot be loaded");
@@ -114,7 +114,7 @@ bool rmPtxBirth::LoadShader(const char* pName) {
     return true;
 }
 
-/** rmPtxBirth::CreateFrames @ 0x82429600 | size: 0x1BC (was cmOperatorCtor_9600_w) */
+/** rmPtxBirth::CreateFrames @ 0x82429600 | size: 0x1BC */
 void rmPtxBirth::CreateFrames() {
     ::operator delete[](m_pFrames);
     m_pFrames = new grcSpriteFrame[m_rowCount * m_columnCount];
@@ -131,7 +131,7 @@ void rmPtxBirth::CreateFrames() {
     }
 }
 
-/** rmPtxBirth::AddValues @ 0x82429968 | size: 0x1F4 (was pongHairData_9968_fw) */
+/** rmPtxBirth::AddValues @ 0x82429968 | size: 0x1F4 */
 void rmPtxBirth::AddValues(rage::datParser& parser) {
     using Record = rage::datParserRecord;
     parser.AddValue(Record::kInt, "NumPoints", &m_maxParticles);
@@ -151,7 +151,7 @@ void rmPtxBirth::AddValues(rage::datParser& parser) {
 }
 
 /**
- * rmPtxBirth::Read @ 0x82429B60 | size: 0x324 (was rage_9B60)
+ * rmPtxBirth::Read @ 0x82429B60 | size: 0x324
  * Behind the values are two or more keys. The labels of the numbers are skipped, and are not in the image.
  */
 bool rmPtxBirth::Read(const char* pName) {

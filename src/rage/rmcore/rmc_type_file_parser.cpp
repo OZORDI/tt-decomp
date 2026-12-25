@@ -3,12 +3,11 @@
  * Rockstar Presents Table Tennis (Xbox 360, 2006)
  */
 #include "rage/rmcore/rmc_type_file_parser.hpp"
+#include "platform/layout.h"
 
 #include "rage/grmodel/grm_internal.hpp"
 
-#if defined(__powerpc__)
-static_assert(sizeof(rmcTypeFileParser) == 0xBC8C, "size of rmcTypeFileParser");
-#endif
+TT_ASSERT_SIZE(rmcTypeFileParser, 0xBC8C);
 
 /** rmcTypeFileParser::rmcTypeFileParser @ 0x8225DD70 | size: 0x74 */
 rmcTypeFileParser::rmcTypeFileParser() : m_bIsVerbose(false), m_sectionCount(0) {

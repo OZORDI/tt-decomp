@@ -32,14 +32,13 @@ struct pongCreatureInst : rage::fragInst {
     const float* Position() const { return &m_matrix.row[3].x; }
 
     pongCreature*   m_creature;       // +0xD0
-    uint8_t         m_padD4[0x0C];    // +0xD4
+    uint8_t         m_paddingAfterCreature[0x0C];  // +0xD4
     phMat44         m_lastMatrix;     // +0xE0
     uint8_t         m_isVisible;      // +0x120  the creature only finishes its update when this is set
-    uint8_t         m_pad121[3];      // +0x121
     phBoundTaperedCapsule* m_bounds;  // +0x124  array from new[]
     uint16_t        m_boundCount;     // +0x128
     uint16_t        m_boundCapacity;  // +0x12A  array capacity
-    uint8_t         m_pad12C[4];      // +0x12C
+    uint8_t         m_paddingAfterBounds[4];  // +0x12C
 };
 PH_CHECK_OFFSET32(pongCreatureInst, m_creature, 0xD0);
 PH_CHECK_OFFSET32(pongCreatureInst, m_bounds, 0x124);
@@ -47,7 +46,7 @@ static_assert(sizeof(void*) != 4 || sizeof(pongCreatureInst) == 0x130, "pongCrea
 
 /** Doubly linked list whose links are inside the nodes. */
 struct FragNode {
-    uint8_t   m_pad000[0x1C0];  // +0x000
+    uint8_t   m_skippedBeforeLinks[0x1C0];  // +0x000  not described here
     FragNode* m_prev;           // +0x1C0
     FragNode* m_next;           // +0x1C4
 };

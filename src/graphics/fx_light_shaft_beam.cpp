@@ -16,6 +16,7 @@
 #include "graphics/grc_state.hpp"
 #include "graphics/grc_texture.hpp"
 #include "physics/ph_segment_tests.hpp"
+#include "platform/layout.h"
 #include "rage/animation/anim_math.hpp"
 #include "rage/fiAssetManager.hpp"
 #include "rage/grmodel/grm_model.hpp"
@@ -31,10 +32,8 @@ extern float g_gameTime;                                            // @ 0x825CA
 extern void ph_BuildRotationMatrixX(void* outMatrix, float angle);  // @ 0x820C3F10
 extern void ph_BuildRotationMatrixY(void* outMatrix, float angle);  // @ 0x820C3F98
 
-#if defined(__powerpc__)
-static_assert(offsetof(fxLightShaft, m_pTune) == 0x338, "wrong fxLightShaft layout");
-static_assert(sizeof(fxLightShaft) == 0x350, "size of fxLightShaft");
-#endif
+TT_ASSERT_OFFSET(fxLightShaft, m_pTune, 0x338);
+TT_ASSERT_SIZE(fxLightShaft, 0x350);
 
 // Random numbers that every new shaft fills again. Nothing reads them.
 constexpr int kNoiseCount = 128;
@@ -155,7 +154,7 @@ rmcDrawable* LoadModel(const char* pFolder) {
 // ── Projection ──────────────────────────────────────────────────────────────
 
 /**
- * fxLightProjection::Set @ 0x8237A510 | size: 0x258 (was phBoundCapsule_A510_g)
+ * fxLightProjection::Set @ 0x8237A510 | size: 0x258
  *
  * All callers ask for clip planes at 0.01 and 3. The compiler has put these
  * into the original, which does not read the two parameters.
@@ -189,7 +188,7 @@ void fxLightProjection::Set(const cmVec4& position, const cmVec4& target, const 
 
 // ── Shaft ───────────────────────────────────────────────────────────────────
 
-/** fxLightShaft::fxLightShaft @ 0x8237A768 | size: 0x568 (was phBoundCapsule_A768_g) */
+/** fxLightShaft::fxLightShaft @ 0x8237A768 | size: 0x568 */
 fxLightShaft::fxLightShaft() {
     for (int i = 0; i < kNoiseCount; ++i) {
         g_lightShaftReservedOffsets[i].z = 0.0f;
@@ -239,7 +238,7 @@ fxLightShaft::fxLightShaft() {
     m_pDustSpeck = g_pGrcTextureFactory->Create("fx/tex/fx_dustspeck");
 }
 
-/** fxLightShaft::~fxLightShaft @ 0x8237ACD0 | size: 0x94 (was rage_ACD0) */
+/** fxLightShaft::~fxLightShaft @ 0x8237ACD0 | size: 0x94 */
 fxLightShaft::~fxLightShaft() {
     m_pDustSpeck->Release();
     m_pNoise->Release();
@@ -249,7 +248,7 @@ fxLightShaft::~fxLightShaft() {
     delete m_pPlanes;
 }
 
-/** fxLightShaft::SetClipPlanes @ 0x8237AD68 | size: 0x154 (was pongShadowMap_AD68_g) */
+/** fxLightShaft::SetClipPlanes @ 0x8237AD68 | size: 0x154 */
 void fxLightShaft::SetClipPlanes() {
     const cmVec4* const pNear = m_corners[0];
     const cmVec4* const pFar = m_corners[1];
@@ -275,7 +274,7 @@ void fxLightShaft::SetClipPlanes() {
     }
 }
 
-/** fxLightShaft::UpdateCorners @ 0x8237AEC0 | size: 0x35C (was phBoundCapsule_AEC0_wrh) */
+/** fxLightShaft::UpdateCorners @ 0x8237AEC0 | size: 0x35C */
 void fxLightShaft::UpdateCorners() {
     SetSquare(m_pNearCorners);
     SetSquare(m_pFarCorners);
@@ -307,7 +306,7 @@ void fxLightShaft::UpdateCorners() {
     m_center = m_center * (1.0f / 8.0f);
 }
 
-/** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 (was pongShadowMap_B220) */
+/** fxLightShaft::DrawEdges @ 0x8237B220 | size: 0x218 */
 void fxLightShaft::DrawEdges() const {
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(g_identityMatrix, g_identityMatrix);
     g_grcImmediateColor = 0xFFFFFFFF;
@@ -326,7 +325,7 @@ void fxLightShaft::DrawEdges() const {
     grcEnd();
 }
 
-/** fxLightShaft::UpdateBounds @ 0x8237B438 | size: 0x3A8 (was pongShadowMap_B438_g) */
+/** fxLightShaft::UpdateBounds @ 0x8237B438 | size: 0x3A8 */
 void fxLightShaft::UpdateBounds() {
     static_cast<cameraViewport*>(g_pHudOverlay)->SetWorldMatrix(m_world, m_world);
     const cameraMatrix44 view = Inverse(ToMatrix44(m_camera));
@@ -351,7 +350,7 @@ void fxLightShaft::UpdateBounds() {
     m_boundsMax = {high[0], high[1], high[2], 0.0f};
 }
 
-/** fxLightShaft::SetMatrices @ 0x8237B7E0 | size: 0x698 (was phBoundCapsule_B7E0_g) */
+/** fxLightShaft::SetMatrices @ 0x8237B7E0 | size: 0x698 */
 void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
     const cmVec4& position = m_world.m_aRows[3];
     m_projection.Set(position, PointAlong(position, m_world.m_aRows[2], 3.0f), cmVec4{}, m_pTune->m_spotlightWidth,
@@ -405,7 +404,7 @@ void fxLightShaft::SetMatrices(const cmMatrix34& plane) {
 }
 
 /**
- * fxLightShaft::Draw @ 0x8237BE78 | size: 0xA24 (was phBoundCapsule_BE78_g)
+ * fxLightShaft::Draw @ 0x8237BE78 | size: 0xA24
  *
  * The shaft fades out within three meters as the camera comes close to it.
  */

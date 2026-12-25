@@ -5,6 +5,7 @@
 #pragma once
 
 #include "ph_bound.hpp"
+#include "platform/layout.h"
 
 namespace rage {
 
@@ -40,7 +41,7 @@ struct phMorphGeometry : phBoundGeometry {
 };
 PH_CHECK_OFFSET32(phMorphGeometry, m_pTargets, 0xB0);
 PH_CHECK_OFFSET32(phMorphGeometry, m_pMovingVertices, 0xC0);
-static_assert(sizeof(void*) != 4 || sizeof(phMorphGeometry) == 0xD0, "phMorphGeometry");
+TT_ASSERT_SIZE(phMorphGeometry, 0xD0);
 
 } // namespace rage
 

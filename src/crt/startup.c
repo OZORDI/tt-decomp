@@ -86,7 +86,7 @@ void HalReturnToFirmware(uint32_t routine);                /* @ 0x82585E4C */
 void RtlEnterCriticalSection(void* criticalSection);       /* @ 0x82585E0C */
 void RtlLeaveCriticalSection(void* criticalSection);       /* @ 0x82585DFC */
 int _KeTlsAlloc_thunk(void (*destructor)(void*));          /* @ 0x8242FB70 */
-void* KeTlsGetValue_stub(uint32_t tlsIndex);               /* @ 0x8258621C (was ke_KeTlsGetValue_621C) */
+void* KeTlsGetValue_stub(uint32_t tlsIndex);               /* @ 0x8258621C */
 int KeTlsSetValue_stub(uint32_t tlsIndex, void* value); /* @ 0x8258622C */
 int KeTlsFree_stub(uint32_t tlsIndex);                  /* @ 0x8258624C */
 extern const char* __imp_ExLoadedCommandLine;              /* @ 0x820008D4 */

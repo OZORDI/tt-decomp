@@ -10,6 +10,7 @@
 #pragma once
 
 #include "ph_archetype.hpp"
+#include "platform/layout.h"
 #include "ph_bound_layout.hpp"
 #include "rage/data/dat_base.hpp"
 
@@ -102,7 +103,7 @@ struct phInst : datBase {
     phMat44  m_matrix;      // +0x10
 };
 PH_CHECK_OFFSET32(phInst, m_matrix, 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(phInst) == 0x50, "phInst");
+TT_ASSERT_SIZE(phInst, 0x50);
 
 /**
  * rage::phInstBreakable. The image has no table of it, only that of fragInst: which of the functions

@@ -9,6 +9,7 @@
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_collider.hpp"
 #include "physics/ph_inst_behavior.hpp"
+#include "platform/layout.h"
 #include "rage/animation/anim_frame.hpp"
 #include "rage/at_array.hpp"
 #include "rage/data/dat_base.hpp"
@@ -40,7 +41,7 @@ public:
     float    m_damping;          // +0x48
     uint8_t  m_padding[4];       // +0x4C  as a member, or a derived class could begin here
 };
-static_assert(sizeof(void*) != 4 || sizeof(phSpringAninmatedAttachment) == 0x50, "phSpringAninmatedAttachment");
+TT_ASSERT_SIZE(phSpringAninmatedAttachment, 0x50);
 
 } // namespace rage
 
@@ -146,4 +147,4 @@ private:
     float SetAxisWeights(fxBoneSpringAnimSpring* spring, float shift, fxBoneSpringAnimSpring::Pose positive,
                          fxBoneSpringAnimSpring::Pose negative);
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxBoneSpringAnim) == 0x40, "fxBoneSpringAnim");
+TT_ASSERT_SIZE(fxBoneSpringAnim, 0x40);

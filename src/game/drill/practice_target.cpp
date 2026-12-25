@@ -71,6 +71,8 @@ tableTargetSet::~tableTargetSet() {
     if (m_count != 0) {
         delete[] m_pTargets;
     }
+    m_pTargets = nullptr;
+    m_count = 0;
 }
 
 /** tableTargetSet::Load @ 0x82113F20 | size: 0x1E4 */
@@ -171,8 +173,8 @@ gmPracticeTarget::gmPracticeTarget() {
 
 /** gmPracticeTarget::~gmPracticeTarget @ 0x82112CC0 | size: 0x138, deleting destructor @ 0x82112C70 */
 gmPracticeTarget::~gmPracticeTarget() {
-    m_unk1C = 0;
-    m_unk20 = 0;
+    m_reservedAfterOrder = 0;
+    m_reservedBeforeLook = 0;
     delete[] m_pSets;
     m_pSets = nullptr;
     g_tableTargetSetCount = 0;

@@ -43,7 +43,7 @@ static bool IsBefore(const ConstString& left, const ConstString& right) {
     return static_cast<signed char>(*a) < static_cast<signed char>(*b);
 }
 
-/** fragLocatorMap::Node::Node @ 0x821257F0 (was fragDrawable_CopyData48) | size: 0x88 */
+/** fragLocatorMap::Node::Node @ 0x821257F0 | size: 0x88 */
 fragLocatorMap::Node::Node(const ConstString& name, const fragLocator& locator)
     : m_locator(locator), m_pParent(nullptr), m_pLeft(nullptr), m_pRight(nullptr) {
     m_name = name;
@@ -117,7 +117,7 @@ void fragLocatorMap::Attach(Node* pNode, Node* pParent) {
     pNode->m_pParent = pParent;
 }
 
-/** fragLocatorMap::GetNext @ 0x82125F48 (was atSingleton_5F48_2h) | size: 0x78 */
+/** fragLocatorMap::GetNext @ 0x82125F48 | size: 0x78 */
 fragLocatorMap::Node* fragLocatorMap::GetNext(Node* pNode) const {
     if (Node* pNext = pNode->m_pRight) {
         while (pNext->m_pLeft != nullptr) {
@@ -146,7 +146,7 @@ void fragLocatorMap::ReplaceInParent(Node* pNode, Node* pReplacement) {
 }
 
 /**
- * fragLocatorMap::Remove @ 0x82125DC0 (was atSingleton_5DC0_2hr) | size: 0x188
+ * fragLocatorMap::Remove @ 0x82125DC0 | size: 0x188
  * A node with two children is replaced by the next one in order.
  */
 void fragLocatorMap::Remove(Node* pNode) {
@@ -181,7 +181,7 @@ void fragLocatorMap::Remove(Node* pNode) {
     --m_count;
 }
 
-/** fragLocatorMap::Clear @ 0x82125878 (was atSingleton_5878) | size: 0x130 */
+/** fragLocatorMap::Clear @ 0x82125878 | size: 0x130 */
 void fragLocatorMap::Clear() {
     Node* pNode = m_pRoot;
     if (pNode == nullptr) {
@@ -230,7 +230,7 @@ fragDrawable::ReservedBlocks::~ReservedBlocks() {
     rage_free(m_pSecond);
 }
 
-/** fragDrawable::fragDrawable @ 0x82124220 (was ph_4220) | size: 0xCC. The w of the first three rows is not set. */
+/** fragDrawable::fragDrawable @ 0x82124220 | size: 0xCC. The w of the first three rows is not set. */
 fragDrawable::fragDrawable()
     : m_pBound(nullptr), m_pExtraBoundMatrices(nullptr), m_extraBoundCount(0), m_bLoadsSkeleton(true),
       m_reservedAfterLoadsSkeleton(false), m_pReservedBlocks(nullptr) {
@@ -259,7 +259,7 @@ template <> template <> atArray<rage::phBound*>::atArray(const grcResourceMap& m
 
 namespace rage {
 
-/** fragDrawable::fragDrawable @ 0x82125358 (was ke_5358) | size: 0x138 */
+/** fragDrawable::fragDrawable @ 0x82125358 | size: 0x138 */
 fragDrawable::fragDrawable(const grcResourceMap& map)
     : rmcDrawable(map), m_pBound(phBoundRef::Place(m_pBound)), m_extraBounds(map), m_locators(map),
       m_skeletonType(map), m_animations(map) {
@@ -270,7 +270,7 @@ fragDrawable::fragDrawable(const grcResourceMap& map)
     map.Fixup(m_pExtraBoundMatrices);
 }
 
-/** fragDrawable::fragDrawable @ 0x82125490 (was ke_5490) | size: 0x170 */
+/** fragDrawable::fragDrawable @ 0x82125490 | size: 0x170 */
 fragDrawable::fragDrawable(const grcResourceMap& map, grmShaderGroup* pShaders)
     : rmcDrawable(map, pShaders), m_pBound(phBoundRef::Place(m_pBound)), m_extraBounds(map), m_locators(map),
       m_skeletonType(map), m_animations(map) {
@@ -323,7 +323,7 @@ bool fragDrawable::Load(fiAsciiTokenizer& tokenizer, rmcTypeFileParser* pParser,
     return rmcDrawable::Load(tokenizer, pParser, false);
 }
 
-/** fragDrawable::RegisterLoaders @ 0x82124F78 (was ph_4F78) | size: 0x2F0 */
+/** fragDrawable::RegisterLoaders @ 0x82124F78 | size: 0x2F0 */
 rmcTypeFileParser* fragDrawable::RegisterLoaders(int /*unused*/, rmcTypeFileParser* pParser) {
     static rmcTypeFileParser s_parser;    // @ 0x8271B5D4
     if (pParser == nullptr) {
@@ -345,7 +345,7 @@ rmcTypeFileParser* fragDrawable::RegisterLoaders(int /*unused*/, rmcTypeFilePars
 }
 
 /**
- * fragDrawable::LoadBound @ 0x82124A90 (was ph_4A90) | size: 0x2A0
+ * fragDrawable::LoadBound @ 0x82124A90 | size: 0x2A0
  * The first bound is that of the drawable. More than kMaxExtraBounds others overrun the arrays.
  */
 void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
@@ -400,7 +400,7 @@ void fragDrawable::LoadBound(const rmcTypeFileParser::Arguments& arguments) {
 }
 
 /**
- * fragDrawable::LoadAnimations @ 0x821245E0 (was pongNetMessageHolder_45E0_w) | size: 0x248
+ * fragDrawable::LoadAnimations @ 0x821245E0 | size: 0x248
  * The words "autoplay" and "hide" are allowed, but have no effect.
  */
 void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments) {
@@ -432,7 +432,7 @@ void fragDrawable::LoadAnimations(const rmcTypeFileParser::Arguments& arguments)
     tokenizer.GetToken(word, sizeof(word));
 }
 
-/** fragDrawable::AddAnimation @ 0x82124828 (was rage_4828) | size: 0x1C4. There must be room for it. */
+/** fragDrawable::AddAnimation @ 0x82124828 | size: 0x1C4. There must be room for it. */
 void fragDrawable::AddAnimation(const char* name, int count, const int32_t* pNumbers, bool isRootsOnly) {
     fragAnimation* const pAnimation = new fragAnimation;
     pAnimation->m_pClip = new AnimClip;
@@ -447,7 +447,7 @@ void fragDrawable::AddAnimation(const char* name, int count, const int32_t* pNum
     m_animations.Append() = pAnimation;
 }
 
-/** fragDrawable::LoadBoneTag @ 0x821249F0 (was rage_49F0) | size: 0xA0 */
+/** fragDrawable::LoadBoneTag @ 0x821249F0 | size: 0xA0 */
 void fragDrawable::LoadBoneTag(const rmcTypeFileParser::Arguments& arguments) {
     fragLocator locator = {};
     locator.m_bone = arguments.m_pTokenizer->GetInt();
@@ -455,7 +455,7 @@ void fragDrawable::LoadBoneTag(const rmcTypeFileParser::Arguments& arguments) {
 }
 
 /**
- * fragDrawable::LoadLocator @ 0x82124D30 (was fragDrawable_4D30) | size: 0x1C0
+ * fragDrawable::LoadLocator @ 0x82124D30 | size: 0x1C0
  * What is in square brackets behind the locator is skipped.
  */
 void fragDrawable::LoadLocator(const rmcTypeFileParser::Arguments& arguments) {
