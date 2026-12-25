@@ -119,7 +119,7 @@ bool IsInLevel(const phDemoObject* object) {
 /** phDemoWorld::InitPhysics (game_E308) @ 0x8227E308 | size: 0x58 — what all worlds share */
 void phDemoWorld::InitPhysics() {
     rage::phArchetypeMgr::Create();
-    g_timeManager.m_unk31 = 1;
+    g_timeManager.m_reservedAfterFirstFrame = 1;
     g_unk8260656C = 1;
     g_physicsSystem = nullptr;
     phOctree_AllocateSearch();
