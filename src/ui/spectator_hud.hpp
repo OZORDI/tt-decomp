@@ -21,7 +21,7 @@ struct fiStreamBuf;
 struct SpectatorHudElement {
     int32_t m_id;                                       // +0x00
     const char* m_name;                                 // +0x04
-    bool m_unk08;                                       // +0x08  not read; false for the logo only
+    bool m_isButton;                                    // +0x08  not read; named by its values: false for the logo only
     void* m_pShowObject;                                // +0x0C
     void (*m_pShow)(void* object, const char* text);    // +0x10
     void* m_pHideObject;                                // +0x14
@@ -62,7 +62,7 @@ public:
 
     int32_t m_element;                                  // +0x04
     bool m_bIsVisible;                                  // +0x08
-    uint8_t m_pad09[3];                                 // +0x09  padding
+    uint8_t m_padding[3];                               // +0x09  padding
 };
 
 /** An element with a text, "HudItemWithText" in the file. [vtable @ 0x8205FCD8], 0x8C bytes */

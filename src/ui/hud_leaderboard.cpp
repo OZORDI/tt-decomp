@@ -201,7 +201,7 @@ hudLeaderboard::hudLeaderboard() {
     m_nextPage[0] = '\0';
     m_changeFilter[0] = '\0';
     m_sortSelected[0] = '\0';
-    m_unkF40[0] = '\0';
+    m_reservedText[0] = '\0';
     m_notAvailable[0] = '\0';
     m_noData[0] = '\0';
     for (char* const name : m_filterNames) {
@@ -355,13 +355,13 @@ void hudLeaderboard::Update() {
 
     FlashLock lock(this);
     swfCONTEXT* const movie = GetFlashContext();
-    for (const rage::ioPad& pad : g_ioPads) {
-        if (!pad.m_bConnected) {
+    for (const rage::ioPad& gamepad : g_ioPads) {
+        if (!gamepad.m_bConnected) {
             continue;
         }
-        if ((pad.m_buttons & rage::ioPad::LEFT_TRIGGER) != 0) {
+        if ((gamepad.m_buttons & rage::ioPad::LEFT_TRIGGER) != 0) {
             ShowPreviousPage();
-        } else if ((pad.m_buttons & rage::ioPad::RIGHT_TRIGGER) != 0) {
+        } else if ((gamepad.m_buttons & rage::ioPad::RIGHT_TRIGGER) != 0) {
             ShowNextPage();
         }
     }

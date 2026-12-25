@@ -78,7 +78,7 @@ hudCredits::hudCredits()
       m_bHasCheered(0),
       m_bFirstEnter(1),
       m_bShowBackPrompt(0),
-      m_unk9C(0),
+      m_reservedFlag(0),
       m_offset(0.0f),
       m_speed(0.0f),
       m_height(0.0f),
@@ -247,7 +247,7 @@ void hudCredits::OnEnter() {
         FlashLock lock(this);
         m_bLeaveRequested = 0;
         m_bHasCheered = 0;
-        m_unk9C = 0;
+        m_reservedFlag = 0;
         m_offset = m_pSettings->m_initialOffset;
         m_speed = m_pSettings->m_initialSpeed;
 

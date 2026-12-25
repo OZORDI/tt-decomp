@@ -54,7 +54,7 @@ void PlaceElement(grmModel*& pModel) {
     new (&pModel) rage::ResourceOwner<grmModel>;
 }
 
-rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_pad64() {
+rmcLodGroup::rmcLodGroup() : m_radius(0.0f), m_reserved() {
     // The original does not initialise the last component of the vectors.
     m_center.x = m_center.y = m_center.z = 0.0f;
     m_boxMin.x = m_boxMin.y = m_boxMin.z = 0.0f;
@@ -180,8 +180,8 @@ static void SetPreviousWorldMatrix(const cmMatrix34& matrix) {
 /** rmcLodGroup::Draw @ 0x8225D8A0 | size: 0x1E8 */
 void rmcLodGroup::Draw(const grmShaderGroup& shaders, const cmMatrix34* pMatrices, uint32_t bucket, int lod,
                        const rmcBoneBits* pVisibleBones, bool isMemExport, int pass) const {
-    enum { kUnknown = -2, kIdentity = -1 };
-    int currentBone = kUnknown;
+    enum { kNotSet = -2, kIdentity = -1 };
+    int currentBone = kNotSet;
     const auto setWorldMatrix = [&](int bone) {
         if (currentBone != bone) {
             currentBone = bone;
@@ -229,7 +229,7 @@ rmcDrawableBase::~rmcDrawableBase() {
 rmcDrawable::rmcDrawable()
     : m_pSkeleton(nullptr), m_pEdges(nullptr), m_pExportFormat(nullptr), m_pBoneBuffers(), m_pBoneMemory(),
       m_boneFrame(-1), m_pBoneMatrices(nullptr), m_previousBoneFrame(-1), m_pPreviousBoneMatrices(nullptr),
-      m_bMemExport(false), m_unkBD() {
+      m_bMemExport(false), m_reservedFlags() {
 }
 
 /** rmcDrawable::rmcDrawable @ 0x8225CAC0 | size: 0xA4 */

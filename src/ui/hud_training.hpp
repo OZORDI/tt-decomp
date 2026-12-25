@@ -63,7 +63,7 @@ private:
     int32_t m_rightArrow = -1;                  // +0xC8
     float   m_serveMeterTimer = 0.0f;           // +0xCC  until the serve meter goes
     char    m_characterName[0x20];              // +0xD0
-    float   m_unkF0 = 0.0f;                     // +0xF0
+    float   m_reservedBeforeTexts = 0.0f;       // +0xF0  purpose unknown
     char    m_texts[kTextCount][kTextSize];     // +0xF4  the movie keeps them
 };
 

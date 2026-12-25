@@ -30,7 +30,7 @@ struct CleanupCallback {
     void* m_object;             // +0x00  null: m_function is not a member
     void (*m_function)();       // +0x04
     void* m_argument;           // +0x08
-    int32_t m_unk0C;            // +0x0C
+    int32_t m_reserved;         // +0x0C  purpose unknown
 };
 
 /** Nothing in the game calls these. */

@@ -612,8 +612,8 @@ void hudFrontEnd::OnEnter() {
             movie->SetArrayElement("GLOBAL_CHARACTER_FADEIN", player, swfVALUE(0));
         }
         movie->SetInt("trainingLocked", 0);
-        m_unkB8 = 0.0f;
-        m_unk100 = 0;
+        m_reservedAfterIdleTime = 0.0f;
+        m_reservedBeforeFades = 0;
     }
     AdvanceOneFrame();
 }

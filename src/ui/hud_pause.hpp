@@ -47,7 +47,7 @@ public:
 
     bool m_bFirstEntry;             // +0x60
     bool m_bDone;                   // +0x61  the gamer has made a choice that closes the menu
-    bool m_unk62;                   // +0x62
+    bool m_reservedFlag;            // +0x62  purpose unknown
     bool m_bVisible;                // +0x63  nothing is drawn while clear
     int32_t m_player;               // +0x64  who paused the match
     int32_t m_helpTip;              // +0x68  index of the help tip that is reviewed

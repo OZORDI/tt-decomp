@@ -44,12 +44,12 @@ hudFlashBase::hudFlashBase()
       m_focus{0.0f, 0.0f},
       m_depthOfField{0.0f, 0.0f},
       m_pSceneTarget(nullptr),
-      m_pUnk3C(nullptr),
+      m_pReservedTexture(nullptr),
       m_pMovieInfo(nullptr),
       m_bAntialiased(false),
       m_backgroundBrightness(1.0f),
-      m_unk4C(1.4f),
-      m_unk50(0.0f),
+      m_reservedAfterBrightness(1.4f),
+      m_reservedBeforeControllers(0.0f),
       m_bUpdateControllers(0),
       m_bReportButtons(1),
       m_bNoBackground{false, false},
@@ -70,8 +70,8 @@ hudFlashBase::~hudFlashBase() {
     if (m_pSceneTarget != nullptr) {
         m_pSceneTarget->Release();
     }
-    if (m_pUnk3C != nullptr) {
-        m_pUnk3C->Release();
+    if (m_pReservedTexture != nullptr) {
+        m_pReservedTexture->Release();
     }
 }
 

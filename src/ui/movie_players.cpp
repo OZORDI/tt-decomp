@@ -56,7 +56,7 @@ struct XMVPlayer {
     virtual void Unk17();
     virtual void Unk18();
     virtual void Unk19();
-    virtual int32_t DrawNextFrame(uint32_t unk1, void* unk2);  // [20]
+    virtual int32_t DrawNextFrame(uint32_t flags, void* reserved);  // [20]
     virtual void Unk21();
     virtual void Unk22();
     virtual void Unk23();
@@ -66,7 +66,7 @@ struct XMVPlayer {
 struct XMVVideoDescriptor {
     int32_t m_width;                    // +0x00
     int32_t m_height;                   // +0x04
-    uint8_t m_unk08[0x18];
+    uint8_t m_reserved[0x18];  // purpose unknown
 };
 
 extern "C" {
@@ -125,11 +125,11 @@ bool PauseRenderThread() {
 }  // namespace
 
 /** True if a player has just let go of one of the buttons that skip a movie. */
-static bool IsSkipRequested(const rage::ioPad& pad) {
-    if (!pad.m_bConnected) {
+static bool IsSkipRequested(const rage::ioPad& gamepad) {
+    if (!gamepad.m_bConnected) {
         return false;
     }
-    const uint32_t released = (pad.m_buttons ^ pad.m_previousButtons) & pad.m_previousButtons;
+    const uint32_t released = (gamepad.m_buttons ^ gamepad.m_previousButtons) & gamepad.m_previousButtons;
     for (uint32_t button : kSkipButtons) {
         if ((released & button) != 0) {
             return true;
@@ -267,11 +267,11 @@ void pongXMVMovie::Update() {
     if (m_pPlayer == nullptr || !m_isPlaying || !m_isSkippable) {
         return;
     }
-    for (const rage::ioPad& pad : g_ioPads) {
+    for (const rage::ioPad& gamepad : g_ioPads) {
         if (!m_isPlaying) {
             break;
         }
-        if (IsSkipRequested(pad)) {
+        if (IsSkipRequested(gamepad)) {
             Stop();
         }
     }
@@ -457,11 +457,11 @@ void pongBinkMovie::Update() {
     if (!m_isSkippable) {
         return;
     }
-    for (const rage::ioPad& pad : g_ioPads) {
+    for (const rage::ioPad& gamepad : g_ioPads) {
         if (!IsPlaying()) {
             break;
         }
-        if (IsSkipRequested(pad)) {
+        if (IsSkipRequested(gamepad)) {
             Stop();
         }
     }

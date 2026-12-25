@@ -26,14 +26,6 @@ namespace {
 const uint32_t kPortraitBufferSize = 0xB71B0;
 const uint32_t kPhysicalMemory = 0xE0010000;
 
-/** Start of every resource file. */
-struct ResourceHeader {
-    uint32_t m_unk00[2];        // +0x00
-    uint32_t m_fileBase;        // +0x08  address the file was saved for
-    uint32_t m_size;            // +0x0C
-    uint32_t m_unk10[4];        // +0x10
-};
-
 const char* GetFolder(int slot) {
     return slot == PortraitManager::SLOT_LEVEL ? "levels" : "characters";
 }
@@ -43,10 +35,10 @@ bool FinishPortraitFile(PortraitResource*& resource, pgFileLoad* load) {
     if (!pgFileLoad_Finish(load, true)) {
         return false;
     }
-    ResourceHeader* const header = static_cast<ResourceHeader*>(load->m_buffer);
+    pgResourceHeader* const header = static_cast<pgResourceHeader*>(load->m_buffer);
     resource = reinterpret_cast<PortraitResource*>(header + 1);
 
-    const rage::datResourceMap map(resource, SwapBigEndian(header->m_fileBase) + sizeof(ResourceHeader),
+    const rage::datResourceMap map(resource, SwapBigEndian(header->m_base) + sizeof(pgResourceHeader),
                                    SwapBigEndian(header->m_size));
     if (resource != nullptr) {
         map.Fix(resource->m_pPortraits[0]);

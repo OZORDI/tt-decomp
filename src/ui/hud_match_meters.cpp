@@ -206,7 +206,8 @@ void hudHUD::PlaceServeMeter() {
 void hudHUD::StartServeMeter() {
     m_serveMeterX = 0.0f;
     m_serveMeterY = 0.0f;
-    m_unkFC = g_pGameData->m_bFarSide[m_server] == static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
+    m_isServerNearCamera =
+        g_pGameData->m_bFarSide[m_server] == static_cast<const ActiveCamera*>(g_pActiveCamera)->m_isCameraPosZ;
 
     const pongPlayer* const player = plrPlayerMgr::GetSlotPlayer(m_server);
     const int32_t spin = static_cast<int32_t>(player->m_serveSpin);
