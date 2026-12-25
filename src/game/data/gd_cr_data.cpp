@@ -152,10 +152,9 @@ void gdCrAttachmentData::GetPropMatrix(phMat44* outMatrix, const AnimSkeleton* s
     Matrix_RotateLocalX(outMatrix, m_eulers.x);
     Matrix_RotateLocalY(outMatrix, m_eulers.y);
     Matrix_RotateLocalZ(outMatrix, m_eulers.z);
-    const float offsets[3] = { m_offset.x, m_offset.y, m_offset.z };
-    for (int i = 0; i < 3; ++i) {
-        outMatrix->row[3] = rage::AddScaled(outMatrix->row[3], outMatrix->row[i], offsets[i]);
-    }
+    outMatrix->row[3] = rage::AddScaled(outMatrix->row[3], outMatrix->row[0], m_offset.x);
+    outMatrix->row[3] = rage::AddScaled(outMatrix->row[3], outMatrix->row[1], m_offset.y);
+    outMatrix->row[3] = rage::AddScaled(outMatrix->row[3], outMatrix->row[2], m_offset.z);
 }
 
 // ── gdCrData ────────────────────────────────────────────────────────────────

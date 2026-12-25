@@ -139,7 +139,7 @@ void fxAmbient::AddToBuckets() {
     const bool isPieceVisible = pAnimation == nullptr || pAnimation->m_data.m_levelPiece <= 0 ||
                                 (1u << (pAnimation->m_data.m_levelPiece - 1) & GetVisibleLevelPieces()) != 0;
 
-    rage::cmMatrix34 matrix;
+    rage::Matrix34 matrix;
     if (m_pSkeleton != nullptr) {
         // Of the first bone. People are moved down, so that the sphere of the drawable is around them.
         constexpr uint16_t kMaxBonesOfAnimal = 12;
@@ -172,7 +172,7 @@ void fxAmbient::AddToBuckets() {
 
 /** fxAmbient::SaveDrawData @ 0x82387E40 | size: 0x7C */
 void fxAmbient::SaveDrawData() {
-    rage::cmMatrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
+    rage::Matrix34* const pMatrices = m_pFrameMatrices[g_phFrameIndex];
     if (pMatrices == nullptr) {
         return;
     }

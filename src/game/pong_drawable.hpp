@@ -49,7 +49,7 @@ public:
         bool             m_isVisible = false;      // +0x01  in the frame that is being drawn
         bool             m_isTaken = true;         // +0x02  by a spectator
         float            m_randomValue;            // +0x04  random, from 0 to 3
-        rage::cmMatrix34 m_matrix;                 // +0x10  the w of the first row is random, see LoadLocator
+        rage::Matrix34 m_matrix;                 // +0x10  the w of the first row is random, see LoadLocator
         CrowdSlot*       m_pNext = nullptr;        // +0x50
     };
     struct CrowdSlotList {

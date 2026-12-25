@@ -528,7 +528,7 @@ Result TransitionCue::Prepare() {
 Result TransitionCue::AttachVariable() {
     EngineLock lock(m_pEngine);
     const auto* table = static_cast<const uint8_t*>(m_pVariation->m_pTable.Get());
-    const uint16_t index = *reinterpret_cast<const uint16_t*>(table + 6);
+    const uint16_t index = ReadBigEndian<uint16_t>(table + 6);
     GlobalSettings* settings = m_pEngine->m_pSettings;
     if (settings != nullptr) {
         const auto* data = CallSlot<const VariableData*>(settings, 0x08, index);

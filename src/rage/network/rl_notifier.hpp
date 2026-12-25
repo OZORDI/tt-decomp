@@ -74,7 +74,7 @@ public:
 
 /** Handlers can be added and removed while they are being called. */
 template <class Source, class Code, class Argument>
-class rlNotifier : public SafeList<rlNotifyHandler<Source, Code, Argument>> {
+class rlNotifier : public atSafeDLListSimple<rlNotifyHandler<Source, Code, Argument>> {
 public:
     using NotifyHandler = rlNotifyHandler<Source, Code, Argument>;
 
@@ -85,7 +85,7 @@ public:
     }
     /** Inlined everywhere. The handler does not have to be in the list. */
     void Remove(NotifyHandler* handler) {
-        SafeList<NotifyHandler>::Remove(handler);
+        atSafeDLListSimple<NotifyHandler>::Remove(handler);
         handler->m_pNotifier = nullptr;
     }
 

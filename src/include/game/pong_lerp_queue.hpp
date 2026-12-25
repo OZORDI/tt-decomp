@@ -22,7 +22,7 @@ namespace rage {
 struct crAnimation;
 }
 using rage::crAnimation;
-namespace rage { struct netBitBuffer; }
+namespace rage { struct datBitBuffer; }
 
 /** Snapshot of a moving object at one time. */
 struct gdBallPredictSample {
@@ -53,8 +53,8 @@ struct gdBallPredictSample {
     void CopyFrom(const gdBallPredictSample& source);
 
     /** Neither m_timeSinceHit nor padding is sent; reading clears m_timeSinceHit. @ 0x821D6F40 */
-    void ReadFrom(rage::netBitBuffer* buffer);
-    void WriteTo(rage::netBitBuffer* buffer) const;    // @ 0x821D7010
+    void ReadFrom(rage::datBitBuffer* buffer);
+    void WriteTo(rage::datBitBuffer* buffer) const;    // @ 0x821D7010
 
     /** Blends time, position and rotation of two entries. @ 0x821D72C0 */
     void Blend(float t, const gdBallPredictSample& first, const gdBallPredictSample& second);

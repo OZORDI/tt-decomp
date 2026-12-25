@@ -485,7 +485,8 @@ void FinishLoading(crSkeletonData* data) {
 /** The number of bones is in front of them, for AnimSkeletonData_Release. */
 crBoneData* NewBones(uint32_t count) {
     constexpr size_t kHeaderSize = 16;
-    void* const memory = operator new[](kHeaderSize + count * sizeof(crBoneData));
+    constexpr uint32_t kMaxCount = (UINT32_MAX - kHeaderSize) / sizeof(crBoneData);
+    void* const memory = operator new[](count > kMaxCount ? SIZE_MAX : kHeaderSize + count * sizeof(crBoneData));
     if (memory == nullptr) {
         return nullptr;
     }
@@ -499,7 +500,7 @@ crBoneData* NewBones(uint32_t count) {
 
 /** crSkeletonData::Load @ 0x8214B638 | size: 0x2A0 */
 bool LoadSkeleton(crSkeletonData* data, const char* name, fiStream* stream) {
-    fiAsciiTokenizer tokenizer;
+    rage::fiTokenizer tokenizer;
     tokenizer.Start(name, stream);
     data->m_flags = 0;
 

@@ -28,7 +28,7 @@ Each result holds the version of its converter, and the archives also hold a dig
 | Resource files (`.xeck`) | 278 | the same objects as the host's compiler lays them out, textures without tiles | levels, tables, Flash movies |
 | Effects (`.fxc`) | 119 | Metal libraries; the lists of parameters stay as they are | done |
 | Movies (`.bik`) | 69 | HEVC with lossless sound in QuickTime files | done |
-| Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | | missing |
+| Sound banks (`.xwb`, `.xsb`, `.xgs`) | 199 | read as they are, by the game's own code, and decoded while they play | nothing to convert; the playing is in work |
 | Loose textures (`.dds`, `.png`) | 17 | | missing |
 | Models, skeletons, bounds, animations and text | about 1,500 | read as they are, by the game's own code | nothing to do |
 

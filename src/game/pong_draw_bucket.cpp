@@ -15,6 +15,7 @@
 #include "graphics/d3d_device.hpp"
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
+#include "platform/new_memory.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 #include "rage/grmodel/grm_model.hpp"
 #include "rage/grmodel/grm_shader.hpp"
@@ -325,7 +326,7 @@ void pongDrawBucket_SetDefaultStates(int bucket) {
 
 /** pongDrawBucket_ResetDevice @ 0x82226368 | size: 0xC0 */
 void pongDrawBucket_ResetDevice() {
-    rage::cmMatrix34 farAway = g_identityMatrix;
+    rage::Matrix34 farAway = g_identityMatrix;
     farAway.m_aRows[3].x = 100.0f;
     farAway.m_aRows[3].y = 100.0f;
     farAway.m_aRows[3].z = 12356.0f;
@@ -378,6 +379,7 @@ static void SetPointLight(grcLight& light, const FXLConstant& source, const FXLC
 
 /** pongDrawBucketManager::pongDrawBucketManager @ 0x82226F78 | size: 0x338 */
 pongDrawBucketManager::pongDrawBucketManager() : m_uiBucketMask(0), m_effectsBucketMask(0), m_isHudImmediate(false) {
+    newMemory_LeaveOn(m_bEnabled);
     m_configExt[0] = '\0';
     m_configBasename[0] = '\0';
 

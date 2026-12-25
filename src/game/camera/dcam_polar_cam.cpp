@@ -128,13 +128,13 @@ bool dcamPolarCam::Update(float deltaTime) {
 }
 
 /** dcamPolarCam::BuildMatrix @ 0x823F7A10 | size: 0xF8 */
-void dcamPolarCam::BuildMatrix(float distance, float azimuth, float incline, rage::cmMatrix34* pMatrix) const {
+void dcamPolarCam::BuildMatrix(float distance, float azimuth, float incline, rage::Matrix34* pMatrix) const {
     pMatrix->m_aRows[0] = {1.0f, 0.0f, 0.0f, pMatrix->m_aRows[0].w};
     pMatrix->m_aRows[1] = {0.0f, 1.0f, 0.0f, pMatrix->m_aRows[1].w};
     pMatrix->m_aRows[2] = {0.0f, 0.0f, 1.0f, pMatrix->m_aRows[2].w};
     pMatrix->m_aRows[3] = {};
 
-    rage::cmMatrix34 rotation;
+    rage::Matrix34 rotation;
     phMat44* const pResult = reinterpret_cast<phMat44*>(pMatrix);
     const phMat44* const pRotation = reinterpret_cast<const phMat44*>(&rotation);
     ph_BuildRotationMatrixX(&rotation, -incline);
@@ -165,7 +165,7 @@ void dcamPolarCam::UpdateMatrix() {
         }
     }
 
-    rage::cmMatrix34 inverse;
+    rage::Matrix34 inverse;
     Matrix_Invert(&inverse.m_aRows[0].x, &m_matrix.m_aRows[0].x);
     for (int row = 0; row < 4; ++row) {
         m_view[row][0] = inverse.m_aRows[row].x;
@@ -281,7 +281,7 @@ bool dcamPolarCam::ProcessInput(float deltaTime) {
  *
  * Puts the camera at a matrix, with the target at the default distance in front of it.
  */
-void dcamPolarCam::SetMatrix(const rage::cmMatrix34* pMatrix) {
+void dcamPolarCam::SetMatrix(const rage::Matrix34* pMatrix) {
     const cmVec4& xAxis = pMatrix->m_aRows[0];
     const cmVec4& yAxis = pMatrix->m_aRows[1];
     const cmVec4& zAxis = pMatrix->m_aRows[2];
@@ -341,8 +341,8 @@ void dcamPolarCam::DrawHelp(int x, int y, float opacity) {
     grcEndScreenSpace();
 }
 
-/** dcamPolarCam::DrawTitle @ 0x8227DD98 | size: 0x124 — the name, underlined with dashes. */
-void dcamPolarCam::DrawTitle(int x, int y, float opacity) {
+/** dcamCam::DrawTitle @ 0x8227DD98 | size: 0x124 — the name, underlined with dashes. */
+void dcamCam::DrawTitle(int x, int y, float opacity) {
     const uint32_t color = GetTextColor(opacity);
     y = DrawDebugText(x, y, GetName(), color);
     const char* const pName = GetName();

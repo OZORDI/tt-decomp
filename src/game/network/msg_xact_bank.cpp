@@ -41,7 +41,7 @@ uint16_t SoundBank::GetCueIndex(const char* name) {
     if ((GetHeader(this)->m_flags & 1) == 0) {
         return kInvalidIndex;
     }
-    const auto* hashTable = CallSlot<const uint16_t*>(this, kSlotGetCueHashTable);
+    const auto* hashTable = CallSlot<const BigEndian<uint16_t>*>(this, kSlotGetCueHashTable);
     uint16_t entryIndex = hashTable[m_pEngine->HashName(name, GetHeader(this)->m_nameHashSize)];
     while (entryIndex != kInvalidIndex) {
         auto* entry = CallSlot<NameEntry*>(this, kSlotGetCueNameEntry, entryIndex);
@@ -184,9 +184,9 @@ uint16_t SoundBank::GetSoundDspTableSize(const uint8_t* soundData) {
     const uint8_t* tables = soundData + ((flags & kSoundHasTracks) != 0 ? 0x0A : 0x0C);
     uint16_t rpcTableSize = 0;
     if ((flags & (kSoundHasSoundRpc | kSoundHasTrackRpc)) != 0) {
-        rpcTableSize = *reinterpret_cast<const uint16_t*>(tables);
+        rpcTableSize = ReadBigEndian<uint16_t>(tables);
     }
-    return *reinterpret_cast<const uint16_t*>(tables + rpcTableSize);
+    return ReadBigEndian<uint16_t>(tables + rpcTableSize);
 }
 
 /** SoundBank::PostNotification @ 0x8244F828 | size: 0x7C */
