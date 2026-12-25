@@ -32,14 +32,14 @@ template <class T> void AppendEntries(const atArray<T*>& entries, xmlNode* paren
 
 }  // namespace
 
-/** pcrSwingBlend::pcrSwingBlend @ 0x820DC428 | size: 0xBC (was pcrSwingBlend_ctor_C428) */
+/** pcrSwingBlend::pcrSwingBlend @ 0x820DC428 | size: 0xBC */
 pcrSwingBlend::pcrSwingBlend(const rage::ResourceMap& map) {
     for (AnimClip*& clip : m_clips) {
         Relocate(clip, map);
     }
 }
 
-/** pcrSwingSpace::pcrSwingSpace @ 0x820E9F98 | size: 0x21C (was pcrSwingBlend_9F98_fw) */
+/** pcrSwingSpace::pcrSwingSpace @ 0x820E9F98 | size: 0x21C */
 pcrSwingSpace::pcrSwingSpace(const rage::ResourceMap& map) : m_clips(map), m_blends(map) {
     Relocate(m_reservedList, map);
     for (int i = 0; i < m_clips.GetCount(); ++i) {
@@ -51,14 +51,14 @@ pcrSwingSpace::pcrSwingSpace(const rage::ResourceMap& map) : m_clips(map), m_ble
     }
 }
 
-/** pcrSwingSet::pcrSwingSet @ 0x820EB210 | size: 0x224 (was ph_ctor_B210) */
+/** pcrSwingSet::pcrSwingSet @ 0x820EB210 | size: 0x224 */
 pcrSwingSet::pcrSwingSet(const rage::ResourceMap& map) : m_name(map), m_swings(map) {
     RestoreEntries(m_swings, map);
     Relocate(m_space, map);    // the pcrSwingSpaceMgr constructs it
     AppendEntries(m_swings, this);
 }
 
-/** pcrSwingMissData::pcrSwingMissData @ 0x820E8490 | size: 0x218 (was crAnimDofFloat_8490_w) */
+/** pcrSwingMissData::pcrSwingMissData @ 0x820E8490 | size: 0x218 */
 pcrSwingMissData::pcrSwingMissData(const rage::ResourceMap& map) : m_ranges(map) {
     Relocate(m_clip, map);
     rage::RelocateObject(m_path, map);
@@ -80,19 +80,19 @@ pcrSwingMissData::pcrSwingMissData(const rage::ResourceMap& map) : m_ranges(map)
     }
 }
 
-/** pcrSwingMissSet::pcrSwingMissSet @ 0x820E7B10 | size: 0x184 (was crAnimDofFloat_7B10_w) */
+/** pcrSwingMissSet::pcrSwingMissSet @ 0x820E7B10 | size: 0x184 */
 pcrSwingMissSet::pcrSwingMissSet(const rage::ResourceMap& map) : m_misses(map) {
     RestoreEntries(m_misses, map);
     AppendEntries(m_misses, this);
 }
 
-/** pcrSwingAbortSet::pcrSwingAbortSet @ 0x820E9648 | size: 0x1BC (was ph_ctor_9648) */
+/** pcrSwingAbortSet::pcrSwingAbortSet @ 0x820E9648 | size: 0x1BC */
 pcrSwingAbortSet::pcrSwingAbortSet(const rage::ResourceMap& map) : m_aborts(map) {
     RestoreEntries(m_aborts, map);
     AppendEntries(m_aborts, this);
 }
 
-/** pcrSwingSolver::pcrSwingSolver @ 0x820D9E70 | size: 0x2FC (was ph_9E70) */
+/** pcrSwingSolver::pcrSwingSolver @ 0x820D9E70 | size: 0x2FC */
 pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
     m_reservedTextAtStart(map), m_reservedTextBeforeTree(map), m_sets(map), m_missSets(map), m_abortSets(map) {
     xmlRoot::Restore(map, m_root);
@@ -108,7 +108,7 @@ pcrSwingSolver::pcrSwingSolver(const rage::ResourceMap& map) :
 /** pcrSwingSolver::~pcrSwingSolver @ 0x820D7E68 | size: 0xD8 */
 pcrSwingSolver::~pcrSwingSolver() {}
 
-/** pcrSwingSolver::LinkSets @ 0x820D9C70 | size: 0x1FC (was LocomotionStateAnim_9C70_p46) */
+/** pcrSwingSolver::LinkSets @ 0x820D9C70 | size: 0x1FC */
 void pcrSwingSolver::LinkSets() {
     m_tree.m_pRoot = m_root;
     AppendEntries(m_sets, m_root);
@@ -116,7 +116,7 @@ void pcrSwingSolver::LinkSets() {
     AppendEntries(m_abortSets, m_root);
 }
 
-/** pcrSwingBlender::pcrSwingBlender @ 0x820DB458 | size: 0xA4 (was crAnimDofFloat_B458_2h) */
+/** pcrSwingBlender::pcrSwingBlender @ 0x820DB458 | size: 0xA4 */
 pcrSwingBlender::pcrSwingBlender(const rage::ResourceMap& map) : m_frame(map), m_blendFrame(map) {
     Relocate(m_creature, map);
 }

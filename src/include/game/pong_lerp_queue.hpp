@@ -13,6 +13,7 @@
 
 #include "game/player/pong_player.hpp"
 #include "game/network/pong_network_helpers.hpp"
+#include "platform/layout.h"
 #include "rage/data/dat_base.hpp"
 #include "rage/net_callback.hpp"
 
@@ -221,10 +222,10 @@ struct gdBallPredictData {
     /** The sample nearest to a plane the ball moves against. @ 0x821D7FD8 */
     gdBallPredictSample* FindNearestToPlane(const vec3* point, const vec3* normal, bool onlyHittable,
                                             int32_t* outIndex);
-    /** @ 0x821D8298 (was gdBallPredictData_FindNearestHittableSample) */
+    /** @ 0x821D8298 */
     gdBallPredictSample* FindNearestHittableSample(const gdBallPredictSample* sample, int32_t* outIndex);
     int32_t FindBounceOnSide(bool negativeZ, int32_t first);       // @ 0x821D8440
-    int32_t FindFirstNetHit(int32_t first);                        // @ 0x821D8538 (was FindFirstUnk09)
+    int32_t FindFirstNetHit(int32_t first);                        // @ 0x821D8538
     int32_t FindSideChange(int32_t first);                         // @ 0x821D85D8
     int32_t FindTableEdge(int32_t first, vec3* outPosition, vec3* outVelocity);  // @ 0x821D86F8
     int32_t FindLeavingTable(int32_t first);                       // @ 0x821D87E8
@@ -244,9 +245,9 @@ private:
     void    AddBounce(int32_t index);
 };
 static_assert(offsetof(gdBallPredictData, m_outcome) == 0x2608, "gdBallPredictData layout");
-static_assert(sizeof(void*) != 4 || offsetof(gdBallPredictData, m_hit) == 0x2620, "gdBallPredictData layout");
-static_assert(sizeof(void*) != 4 || offsetof(gdBallPredictData, m_onSampleExpired) == 0x27E8, "gdBallPredictData layout");
-static_assert(sizeof(void*) != 4 || sizeof(gdBallPredictData) == 0x2800, "gdBallPredictData size");
+TT_ASSERT_OFFSET(gdBallPredictData, m_hit, 0x2620);
+TT_ASSERT_OFFSET(gdBallPredictData, m_onSampleExpired, 0x27E8);
+TT_ASSERT_SIZE(gdBallPredictData, 0x2800);
 
 /** Mean X and Z velocity of the first half of the samples. `out` is the hidden result pointer. @ 0x821D8EA0 */
 float* gdBallPredictData_GetMeanVelocity(float* out, const gdBallPredictData* path);
@@ -302,7 +303,7 @@ public:
     int32_t  m_serverSideBounces = 0; // +0x2C  bounces that were seen, see CountExpiredBounces
     int32_t  m_otherSideBounces = 0;  // +0x30
 };
-static_assert(sizeof(void*) != 4 || sizeof(gdBallPredictManager) == 0x34, "gdBallPredictManager size");
+TT_ASSERT_SIZE(gdBallPredictManager, 0x34);
 
 extern gdBallPredictManager* g_pBallPredictManager;    // @ 0x8271A2F8
 
@@ -311,29 +312,29 @@ extern gdBallPredictManager* g_pBallPredictManager;    // @ 0x8271A2F8
 void ballPredict_Step(gdBallPredictSample* sample, int32_t queue);
 /** Marks the samples from `first` on until the ball comes down. @ 0x821D38E8 */
 void gdBallPredictManager_MarkHittable(gdBallPredictManager* state, int32_t unused, int32_t first, int32_t end, int32_t unused2);
-void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t unused);  // @ 0x82289738 (was BallPath_SlowStart)
-void ballPredict_FindOutcome(int32_t unused);                            // @ 0x82289A08 (was BallPath_FindOutcome)
-void ballPredict_FindFault(int32_t unused);                              // @ 0x82289B10 (was BallPath_FindFault)
-void ballPredict_FindSecondBounce(int32_t unused);                       // @ 0x82289E90 (was BallPath_FindSecondBounce)
-void ballPredict_FindShortBall(int32_t unused, pongnet_misc::TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8 (was BallPath_FindShortBall)
+void ballPredict_SlowStart(const vec3* paddleVelocity, int32_t unused);  // @ 0x82289738
+void ballPredict_FindOutcome(int32_t unused);                            // @ 0x82289A08
+void ballPredict_FindFault(int32_t unused);                              // @ 0x82289B10
+void ballPredict_FindSecondBounce(int32_t unused);                       // @ 0x82289E90
+void ballPredict_FindShortBall(int32_t unused, pongnet_misc::TimedBitSet* outcome, int32_t first);  // @ 0x8228A4E8
 /** What comes next: 0 nothing, 1 and 2 a bounce on the positive or negative side, 3 a fall. @ 0x8228A688 */
 void ballPredict_Extrapolate(gdBallPredictSample* sample, int32_t* outEvent);
 /** Drops the samples that are due and adds as many at the end. @ 0x82287930 */
 void ballPredict_Advance(int32_t queue, bool record);
 /** The next sample, faded over during a correction. @ 0x821D36F8 */
 void gdBallPredictManager_GetNext(gdBallPredictManager* state, gdBallPredictSample* outSample);
-void gdBallPredictManager_CopyForFrame(gdBallPredictManager* state);       // @ 0x821D3E10 (was BallPath_CopyForFrame)
+void gdBallPredictManager_CopyForFrame(gdBallPredictManager* state);       // @ 0x821D3E10
 /** The sample for a time, faded over during a correction. @ 0x821D3C60 */
 void gdBallPredictManager_Sample(gdBallPredictManager* state, float time, gdBallPredictSample* outSample);
-void ballPredict_UpdateBall();                                           // @ 0x822870C8 (was BallPath_UpdateBall)
+void ballPredict_UpdateBall();                                           // @ 0x822870C8
 bool IsFiniteVector(const vec3* vector);                                 // @ 0x82280358
 
 struct SwingPlan;    // anim/pcr_swing.hpp
 struct pcrSwingSet;
 
-void SwingPlan_UpdateInTime(SwingPlan* state, float minimumTime);        // @ 0x820D6EE0 (was pongLerpQueue_UpdateFlags)
-bool gdBallPredictManager_IsCorrecting(const gdBallPredictManager* correction);  // @ 0x821D3390 (was pongLerpQueue_CheckTimeWindow)
-void gdBallPredictManager_BlendToTarget(gdBallPredictManager* correction);       // @ 0x821D3410 (was pongLerpQueue_3410_g)
+void SwingPlan_UpdateInTime(SwingPlan* state, float minimumTime);        // @ 0x820D6EE0
+bool gdBallPredictManager_IsCorrecting(const gdBallPredictManager* correction);  // @ 0x821D3390
+void gdBallPredictManager_BlendToTarget(gdBallPredictManager* correction);       // @ 0x821D3410
 void replayBallSample_CopyNearer(replayBallSample* result, float t,
                                  const replayBallSample* start,
                                  const replayBallSample* end);             // @ 0x821CB3A0
@@ -343,18 +344,18 @@ void replayBallSample_Interpolate(replayBallSample* result, float t,
 /** As the last one, but with the bounce that may happen at `start`. @ 0x821CB120 */
 void replayBallSample_InterpolateWithBounce(replayBallSample* result, float t, const replayBallSample* previous,
                                             const replayBallSample* start, const replayBallSample* end);
-int  pcrSwingSet_GetContactToleranceFrames(const pcrSwingSet* clip);        // @ 0x820EAE60 (was pongLerpQueue_CalculateFrameOffset)
+int  pcrSwingSet_GetContactToleranceFrames(const pcrSwingSet* clip);        // @ 0x820EAE60
 bool replayNetRing_FindNeighborIndices(replayNetRing* ring, float time, int32_t* outFirst,
                                        int32_t* outSecond, float* outT);       // @ 0x821CF698
-void replayNetRing_InsertAt(replayNetRing* ring, int32_t index, const replayNetSample* entry);   // @ 0x821CFA10 (was pongLerpWords_InsertAt)
-void replayNetRing_InsertByTime(replayNetRing* ring, const replayNetSample* entry);    // @ 0x821CEBA0 (was pongLerpWords_InsertByTime)
+void replayNetRing_InsertAt(replayNetRing* ring, int32_t index, const replayNetSample* entry);   // @ 0x821CFA10
+void replayNetRing_InsertByTime(replayNetRing* ring, const replayNetSample* entry);    // @ 0x821CEBA0
 bool replayCrowd_FindNeighborIndices(replayCrowdRing* ring, float time, int32_t* outFirst,
                                      int32_t* outSecond, float* outT);         // @ 0x821CFE68
-bool replayNetRing_Push(replayNetRing* ring, const replayNetSample* entry);            // @ 0x821CF998 (was pongLerpQueue_PushEntry)
-bool replayBallRing_Push(replayBallRing* ring, const replayBallSample* entry); // @ 0x821CF1F8 (was pongLerpQueue_PushFullEntry)
+bool replayNetRing_Push(replayNetRing* ring, const replayNetSample* entry);            // @ 0x821CF998
+bool replayBallRing_Push(replayBallRing* ring, const replayBallSample* entry); // @ 0x821CF1F8
 /** Finds the points around a time, as pongLerpQueue::FindNeighborIndices. @ 0x821CFB60 */
 bool replayBallRing_FindNeighborIndices(replayBallRing* ring, float time, int32_t* outFirst,
                                         int32_t* outSecond, float* outT);
-void replayBallRing_InsertAt(replayBallRing* ring, int32_t index, const replayBallSample* point);  // @ 0x821CF298 (was pongLerpPoint_InsertAt)
-void replayBallRing_RemoveAt(replayBallRing* ring, int32_t index);             // @ 0x821CE910 (was pongLerpPoint_RemoveAt)
-void replayBallRing_InsertByTime(replayBallRing* ring, const replayBallSample* point);  // @ 0x821CE780 (was pongLerpPoint_InsertByTime)
+void replayBallRing_InsertAt(replayBallRing* ring, int32_t index, const replayBallSample* point);  // @ 0x821CF298
+void replayBallRing_RemoveAt(replayBallRing* ring, int32_t index);             // @ 0x821CE910
+void replayBallRing_InsertByTime(replayBallRing* ring, const replayBallSample* point);  // @ 0x821CE780

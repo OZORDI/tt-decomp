@@ -8,6 +8,7 @@
 
 #include "game/pong_draw_bucket.hpp"
 #include "game/pong_drawable.hpp"
+#include "platform/layout.h"
 #include "rage/misc/rage_cm_types.hpp"
 
 struct AnimFrame;
@@ -54,4 +55,4 @@ private:
     /** Gives the lights of the audience to the shaders. @ 0x82385E38 */
     static void SetLights();
 };
-static_assert(sizeof(void*) != 4 || sizeof(fxCrowdGfx) == 0x43C, "fxCrowdGfx");
+TT_ASSERT_SIZE(fxCrowdGfx, 0x43C);

@@ -21,14 +21,14 @@ using CrowdSlotList = pongDrawable::CrowdSlotList;
 
 constexpr float kRandomScale = 3.57627869e-07f;    // @ 0x82079FA0  3 / 2^23
 
-/** @ 0x82228AF0 | size: 0xE4 (was gameLoop_8AF0_p46) */
+/** @ 0x82228AF0 | size: 0xE4 */
 void RestoreAnimation(Animation* animation, const rage::ResourceMap& map) {
     Relocate(animation->m_pName, map);
     rage::RelocateObject(animation->m_pClip, map);
     Relocate(animation->m_pBones, map);
 }
 
-/** @ 0x82224A88 | size: 0x50 (was game_4A88_h) */
+/** @ 0x82224A88 | size: 0x50 */
 void RestoreAnimationPointer(const rage::ResourceMap& map, void*& animation) {
     Relocate(animation, map);
     if (animation != nullptr) {
@@ -36,7 +36,7 @@ void RestoreAnimationPointer(const rage::ResourceMap& map, void*& animation) {
     }
 }
 
-/** @ 0x82177478 | size: 0x168 (was game_7478) */
+/** @ 0x82177478 | size: 0x168 */
 void RestoreAnimationMap(atStringMap* animations, const rage::ResourceMap& map) {
     if (animations->m_ppBuckets == nullptr) {
         return;
@@ -52,7 +52,7 @@ void RestoreAnimationMap(atStringMap* animations, const rage::ResourceMap& map) 
     }
 }
 
-/** @ 0x82224E48 | size: 0xF4 (was game_4E48) */
+/** @ 0x82224E48 | size: 0xF4 */
 void RestoreCrowdSlots(const rage::ResourceMap& map, CrowdSlotList*& list) {
     Relocate(list, map);
     if (list == nullptr) {
@@ -67,7 +67,7 @@ void RestoreCrowdSlots(const rage::ResourceMap& map, CrowdSlotList*& list) {
 
 }  // namespace
 
-/** pongDrawable::pongDrawable @ 0x82224AD8 | size: 0x36C (was crAnimDofFloat_4AD8) */
+/** pongDrawable::pongDrawable @ 0x82224AD8 | size: 0x36C */
 pongDrawable::pongDrawable(const rage::ResourceMap& map)
     : rmcDrawable(map), m_edgeModels(map), m_animations(map) {
     for (grmEdgeModel*& model : m_edgeModels) {

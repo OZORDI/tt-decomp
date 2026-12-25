@@ -5,6 +5,7 @@
 #pragma once
 
 #include "game/data/xml_tree.hpp"
+#include "platform/layout.h"
 #include "sg_node.hpp"
 
 /** Pre-order walk of the nodes below and including the root. */
@@ -104,6 +105,6 @@ public:
     sgTraverseDrawDebug* m_pDrawDebug = nullptr;  // +0x2C
     sgTraverseTerminate* m_pTerminate;      // +0x30  the same
 };
-static_assert(sizeof(void*) != 4 || sizeof(sgSceneGraph) == 0x34, "sgSceneGraph");
+TT_ASSERT_SIZE(sgSceneGraph, 0x34);
 
 extern sgSceneGraph* g_pSceneGraph;     // @ 0x8271A820  the scene graph of the game, a gmSceneGraph

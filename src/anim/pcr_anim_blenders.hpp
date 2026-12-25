@@ -52,7 +52,7 @@ struct pcrEmoteData : xmlDataNode {
     ~pcrEmoteData() override;                     // [0]  @ 0x820EB8E8
     bool IsType(uint32_t typeId) const override;  // [20] @ 0x820EB9E8
     void RegisterFields() override;               // [21] @ 0x820EBA30
-    const char* GetTypeName() const override;     // [22] @ 0x820EB948 (was GetKey)
+    const char* GetTypeName() const override;     // [22] @ 0x820EB948
 };
 
 /** Creates the object for a "pcrEmoteData" element. @ 0x820EB958 */

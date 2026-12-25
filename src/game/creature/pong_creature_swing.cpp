@@ -16,10 +16,10 @@ using namespace pongGuest;
 
 extern const float g_kOneMinusAlpha;                  // @ 0x8202CFE8  0.1
 
-extern void pongMover_UpdateVelocity(void* mover);    // @ 0x820CA080 (was phBoundCapsule_A080_g)
+extern void pongMover_UpdateVelocity(void* mover);    // @ 0x820CA080
 
 /**
- * pongCreature::UpdateCreature @ 0x820C5FB8 | size: 0x10C (was UpdatePhysicsAndSwingInput)
+ * pongCreature::UpdateCreature @ 0x820C5FB8 | size: 0x10C
  *
  * Steps the instance, the mover and the locomotion controller, moves the
  * creature by the velocity of the mover (+0x38, +0x3C) for one frame, and
@@ -111,7 +111,7 @@ void pongCreature::ProcessSwingDecision(const uint32_t* swingFlags, bool reselec
 }
 
 /**
- * pongCreature::SetSwingQueued @ 0x820C7C78 | size: 0x6C (was SetSwingActiveState)
+ * pongCreature::SetSwingQueued @ 0x820C7C78 | size: 0x6C
  *
  * Sets the "swing queued" flag and logs the change.
  */
@@ -125,7 +125,7 @@ void pongCreature::SetSwingQueued(bool active) {
 }
 
 /**
- * pongCreature::StartJunkSwing @ 0x820C73E8 | size: 0x144 (was ProcessSwingInput)
+ * pongCreature::StartJunkSwing @ 0x820C73E8 | size: 0x144
  *
  * Starts a swing without a ball if nothing else plays. In an online match the
  * locomotion controller only stops to follow the mover; otherwise it is told to
@@ -170,7 +170,7 @@ bool pongCreature::StartJunkSwing(float startTime) {
 }
 
 /**
- * pongCreature::StartServe @ 0x820C7248 | size: 0x19C (was SetupRecoverySlots)
+ * pongCreature::StartServe @ 0x820C7248 | size: 0x19C
  *
  * Starts the serve blender where the creature comes to rest. A remote player's
  * swing is cancelled first; any other swing keeps the serve from starting. Two

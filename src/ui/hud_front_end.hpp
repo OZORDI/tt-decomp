@@ -9,6 +9,7 @@
 
 #include "front_end_state.hpp"
 #include "hud.hpp"
+#include "hud_front_end_texts.hpp"
 #include "rage/at_array.hpp"
 
 /** [vtables @ 0x82064470 and 0x82064498] 0x2580 bytes */
@@ -94,7 +95,7 @@ public:
     atArray<Entry> m_characters;                    // +0x124
     atArray<Entry> m_levels;                        // +0x12C
     char m_characterNames[kPlayerCount][0x20];      // +0x134
-    char m_texts[0x2400];                           // +0x174  see LoadTexts
+    FrontEndTexts m_texts;                          // +0x174
     int32_t m_page = FE_NONE;                       // +0x2574
     int32_t m_previousPage = FE_NONE;               // +0x2578  in the frame before
 
@@ -113,6 +114,8 @@ private:
     };
 
     void LoadTexts();                                   // @ 0x82325C88
+    template <uint32_t kSize>
+    void SetText(const char* variable, const char* stringId, char (&buffer)[kSize]);
     void ShowCharacterChoice(int player, bool isNew);      // @ 0x823235A0
     void ChangeVariation(int player, int choice);       // @ 0x823239A0
     void ShowLevelChoice();                             // @ 0x82323B08

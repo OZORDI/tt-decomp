@@ -5,6 +5,7 @@
 #include "game/pong_drawable.hpp"
 
 #include "game/creature/fx_cloth.hpp"
+#include "platform/layout.h"
 
 #include <cstddef>
 
@@ -13,10 +14,8 @@
 #include "rage/grmodel/grm_edge_model.hpp"
 #include "rage/grmodel/grm_internal.hpp"
 
-#if defined(__powerpc__)
-static_assert(offsetof(pongDrawable, m_edgeModels) == 0xC0, "wrong pongDrawable layout");
-static_assert(sizeof(pongDrawable) == 0x120 || sizeof(pongDrawable) == 0x11C, "size of pongDrawable");
-#endif
+TT_ASSERT_OFFSET(pongDrawable, m_edgeModels, 0xC0);
+TT_ASSERT_LAYOUT(sizeof(pongDrawable) == 0x120 || sizeof(pongDrawable) == 0x11C);
 
 /** Virtual function 0 is the destructor, which also frees the memory. */
 static void DeleteObject(void*& pObject) {
@@ -106,7 +105,7 @@ bool pongDrawable::LoadSections(rage::fiAsciiTokenizer& tokenizer, rmcTypeFilePa
 void pongDrawable::LoadEdgeSet(const rmcTypeFileParser::Arguments& arguments) {
     rage::fiAsciiTokenizer& tokenizer = *arguments.m_pTokenizer;
     const int count = tokenizer.GetInt();
-    m_edgeModels.Resize(static_cast<uint16_t>(count));
+    m_edgeModels.Resize(count);
     for (int i = 0; i < count; ++i) {
         m_edgeModels[i] = nullptr;
         char name[128];
