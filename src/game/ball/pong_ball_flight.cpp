@@ -144,8 +144,9 @@ struct ShotTableLifetime {
     }
     /** @ 0x82583EC0 | size: 0x48, called at exit */
     ~ShotTableLifetime() {
-        g_playerShots[1].~pongBallHit();
-        g_playerShots[0].~pongBallHit();
+        // Not through the table, as in the original.
+        g_playerShots[1].pongBallHit::~pongBallHit();
+        g_playerShots[0].pongBallHit::~pongBallHit();
     }
 } s_shotTableLifetime;
 
