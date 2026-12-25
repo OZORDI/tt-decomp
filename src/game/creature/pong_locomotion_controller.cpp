@@ -175,7 +175,7 @@ bool pongLocomotionController::Update(float timeStep) {
         if (m_hasStopTarget) {
             SteerToStopTarget(timeStep);
         } else {
-            const float perSecond = rage::RefinedReciprocal(timeStep);
+            const float perSecond = 1.0f / timeStep;
             m_moverVelocity = {(m_animationRoot.x - lastRoot.x) * perSecond, 0.0f,
                                (m_animationRoot.z - lastRoot.z) * perSecond, m_moverVelocity.w};
             SetMoverVelocity(m_moverVelocity.x, m_moverVelocity.z);
