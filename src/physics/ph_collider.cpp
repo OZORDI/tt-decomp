@@ -33,7 +33,7 @@ void phVec4_AccumulatePush(phVec4* total, const phVec4* push) {
     }
     const float lengthSq = phDot3(*push, *push);
     if (lengthSq > along) {
-        *total = *total + *push * (1.0f - along / lengthSq);
+        *total = phAddScaled(*total, *push, 1.0f - along / lengthSq);
     }
 }
 
@@ -238,7 +238,7 @@ void phCollider::Update(float timeStep) {
 
 /** phCollider::Move @ 0x822CB070 | size: 0x70 | slot 6 */
 void phCollider::Move(float timeStep) {
-    m_matrix.row[3] = m_matrix.row[3] + m_velocity * timeStep;
+    m_matrix.row[3] = phAddScaled(m_matrix.row[3], m_velocity, timeStep);
     alignas(16) const phVec4 turn = m_angVelocity * timeStep;
     Rotate(&turn);
 }
@@ -277,7 +277,7 @@ void phCollider::UpdateNearlyStill(float timeStep) {
                   (reachY + reachZ) * fabsf(m_angVelocity.x);
 
     const float invTimeStep = timeStep == 0.0f ? FLT_MAX : 1.0f / timeStep;
-    alignas(16) const phVec4 velocity = m_totalPush * invTimeStep + m_velocity;
+    alignas(16) const phVec4 velocity = phAddScaled(m_velocity, m_totalPush, invTimeStep);
     const float speedSq = phDot3(velocity, velocity);
     if (speedSq > 0.0f) {
         speed += sqrtf(speedSq);
@@ -441,7 +441,7 @@ void phCollider::GetPointAcceleration(const phVec4* point, phVec4* out) const {
     alignas(16) const phVec4 torque = phCross3(m_angMomentum, m_angVelocity) + m_torque;
     alignas(16) const phVec4 local = phToLocal(m_matrix, torque);
     alignas(16) const phVec4 angAcceleration = phToWorld(m_matrix, phScale(local, m_invAngInertia));
-    *out = m_force * m_invMass + centripetal + phCross3(angAcceleration, offset);
+    *out = phAddScaled(centripetal, m_force, m_invMass) + phCross3(angAcceleration, offset);
 }
 
 // ── Pushes ──────────────────────────────────────────────────────────────────
@@ -476,8 +476,8 @@ void phCollider::ApplyTurn(float scale, const phVec4* turn, int /*component*/) {
 
 /** phCollider::ApplyForces @ 0x822CB3B8 | size: 0x94 | slot 8 — turns the forces of a step into impulses */
 void phCollider::ApplyForces(float timeStep) {
-    m_impulse = m_impulse + m_force * timeStep;
-    m_angImpulse = m_angImpulse + m_torque * timeStep;
+    m_impulse = phAddScaled(m_impulse, m_force, timeStep);
+    m_angImpulse = phAddScaled(m_angImpulse, m_torque, timeStep);
     m_force = kZero;
     m_torque = kZero;
     ApplyImpulses();
@@ -604,7 +604,7 @@ void phCollider::ApplyAngImpulse(const phVec4* angImpulse, int /*component*/) {
 
 /** phCollider::GetTotalImpulse @ 0x822CA7D8 | size: 0x2C | slot 39 — including the force over one step */
 void phCollider::GetTotalImpulse(float timeStep, phVec4* out) const {
-    *out = m_force * timeStep + m_impulse;
+    *out = phAddScaled(m_impulse, m_force, timeStep);
 }
 
 // ── Velocity and momentum ───────────────────────────────────────────────────
