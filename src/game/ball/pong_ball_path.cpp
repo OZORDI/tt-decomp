@@ -27,6 +27,7 @@
 #include "game/network/pong_net_events.hpp"
 #include "game/ball/pong_ball.hpp"
 #include "rage/time_manager.hpp"
+#include "anim/pcr_swing.hpp"
 
 #include <cmath>
 
@@ -35,8 +36,6 @@ using namespace pongGuest;
 extern sysParam g_networkedShotTester;      // @ 0x825CB3C0
 
 extern void  gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the prediction
-extern int32_t gdBallPredictData_FindFirstBounced(gdBallPredictData* ball);          // @ 0x821D8990
-extern int32_t gdBallPredictData_FindEndOfBounced(gdBallPredictData* ball, int32_t first);  // @ 0x821D8A30
 
 namespace {
 

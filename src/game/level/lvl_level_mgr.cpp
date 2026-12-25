@@ -24,6 +24,7 @@
 #include "lvl_table.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
+#include "rage/data/serialized_fields.hpp"
 #include "rage/data/xml_field_types.hpp"
 #include "rage/debug_log.h"
 #include "rage/endian.hpp"
@@ -35,9 +36,6 @@
 
 lvlLevelMgr* g_pLevelMgr = nullptr;  // @ 0x82606564
 
-
-/** Binds an XML attribute to a field. @ 0x821A8F58 */
-extern "C" void RegisterSerializationField(void* object, const char* name, void* field, const void* type, int flags);
 
 constexpr int kMaxEdgeModels = 50;
 grmEdgeModel* g_levelEdgeModels[kMaxEdgeModels];        // @ 0x82619C30  each only once; nothing else that uses it is known
@@ -165,9 +163,9 @@ const char* lvlLevelMgr::GetTypeName() const {
 
 /** lvlLevelMgr::AddValues @ 0x8223FE28 | size: 0x88 */
 void lvlLevelMgr::AddValues() {
-    RegisterSerializationField(this, "LevelBufferSize", &m_levelBufferSize, &g_floatFieldType, 0);
-    RegisterSerializationField(this, "FELvlBufferSize", &m_feLvlBufferSize, &g_floatFieldType, 0);
-    RegisterSerializationField(this, "TableBufferSize", &m_tableBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "LevelBufferSize", &m_levelBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "FELvlBufferSize", &m_feLvlBufferSize, &g_floatFieldType, 0);
+    RegisterSerializedField(this, "TableBufferSize", &m_tableBufferSize, &g_floatFieldType, 0);
 }
 
 /** lvlLevelMgr::Initialize @ 0x82240010 | size: 0x368 */

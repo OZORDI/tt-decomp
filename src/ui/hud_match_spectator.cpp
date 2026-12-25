@@ -23,6 +23,7 @@
 #include "graphics/draw_frames.h"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/time_manager.hpp"
+#include "xam/input.h"
 #include "hud_live.hpp"
 #include "hud_match_internal.hpp"
 
@@ -32,7 +33,6 @@ using rage::swfVALUE;
 
 extern int32_t ActiveCamera_GetShot(void* activeCamera);       // @ 0x821E7D90  number of the camera shot
 extern int32_t NextCameraShot(int32_t shot);                    // @ 0x821E7F48
-extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
 
 /** The camera button has switched the set of shots, and goes to the next shot now. The name is ours. */
 bool g_hasSwitchedShotSet = false;          // @ 0x8271A838

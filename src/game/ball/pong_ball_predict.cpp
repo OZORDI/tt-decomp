@@ -20,6 +20,7 @@
 #include "physics/ph_world.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/network/pong_net.hpp"
+#include "game/player/pong_player.hpp"
 #include "rage/math/dot_product.hpp"
 #include "rage/math/refined_estimate.hpp"
 #include "rage/math/scaled_sum.hpp"
@@ -33,10 +34,6 @@
 using namespace pongGuest;
 
 gdBallPredictManager* g_pBallPredictManager = nullptr;  // @ 0x8271A2F8
-
-extern bool netBallHitData_IsEqual(const netBallHitData* first, const netBallHitData* second);  // @ 0x821D5290
-extern const char* pongNet_GetTimeText(void* self);            // @ 0x82391510  text of the network time
-extern bool SwingPlan_CanHitBall(void* plan);                 // @ 0x820D6AA0
 
 
 namespace {

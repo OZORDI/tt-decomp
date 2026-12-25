@@ -25,15 +25,13 @@
 #include "physics/ph_level.hpp"
 #include "physics/ph_world.hpp"
 #include "rage/rage_allocator.h"
+#include "xam/xapi.h"
 
 #include <new>
 #if !defined(__PPC__)
 #include <chrono>
 #endif
 
-extern "C" {
-void Sleep(uint32_t milliseconds);                                 // @ 0x82566C80
-}
 void  phOctree_AllocateSearch();                        // @ 0x8229A0E0
 
 phDemoWorld* g_physicsSystem = nullptr;  // @ 0x82606568

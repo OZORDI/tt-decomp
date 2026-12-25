@@ -11,9 +11,8 @@
 #include "game/network/pong_live_manager.hpp"
 #include "game/pong_controls.hpp"
 #include "game/data/gd_game_data.hpp"
-
-extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
-extern "C" uint32_t XShowGamerCardUI(uint32_t userIndex, uint64_t xuid);        // @ 0x825670C0
+#include "xam/input.h"
+#include "xam/xapi.h"
 
 
 sysParam g_halfMaxPlayers("halfmaxplayers");                // @ 0x825D072C

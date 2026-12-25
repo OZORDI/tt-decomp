@@ -35,8 +35,6 @@
 
 extern uint8_t g_ballHitData[];         // @ 0x8261A3D0  netPlayerHitRecord of each player
 
-/** Two corners of a player's half of the court. */
-extern float pongMover_GetMaxSpeed(const pongMover* mover);                                 // @ 0x820CB4D0  speed of a full input
 
 namespace {
 

@@ -32,6 +32,7 @@
 #include "game/data/gd_options_data.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/singles_match.hpp"
+#include "game/pong_controls.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/time_manager.hpp"
 #include "ui/hud_training.hpp"
@@ -45,9 +46,6 @@ uint8_t            g_isSwingTimingLogged = 0;  // @ 0x8260642E  log the time fro
 extern float       g_swingStick[2][2];       // @ 0x82606960  stick of each player, X and Z
 
 extern int32_t ActiveCamera_GetShot(void* activeCamera);                         // @ 0x821E7D90  number of the camera shot
-extern bool CheckButtonReleased(void* record);                                    // @ 0x821E0068  only on the frame a button comes up
-extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);                  // @ 0x821962C0
-extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                              // @ 0x82195800  whether the player may swing
 
 /** Camera shots that the button goes through, by shot number: in a match, in training, for a spectator. */
 extern const uint8_t g_cameraShotUses[6][3];

@@ -36,6 +36,7 @@
 #include "rage/fiAssetManager.hpp"
 #include "rage/rage_allocator.h"
 #include "game/ball/pong_ball.hpp"
+#include "physics/ph_segment_tests.hpp"
 #include "rage/time_manager.hpp"
 
 #include <algorithm>
@@ -49,7 +50,6 @@ uint8_t g_ballSoundOffsetEnabled = 0;          // @ 0x8260656D  move the second 
 
 extern void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860  clears the ball prediction
 struct pongDrawBucketManager;
-extern void phMat44_TransformPoint(const phMat44* matrix, phVec4* point);            // @ 0x820D2038
 
 namespace {
 

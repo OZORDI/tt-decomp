@@ -15,6 +15,7 @@
 #include "game/match/render_thread.hpp"
 #include "game/misc/cal_movie_player.hpp"
 #include "game/pong_draw_bucket.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
 #include "game/pong_shell.hpp"
 #include "graphics/d3d_device.hpp"
@@ -23,6 +24,7 @@
 #include "rage/audio/aud_text_file.hpp"
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
+#include "rage/fiStreamBuf.h"
 #include "rage/io_pad.hpp"
 #include "rage/sys_param.hpp"
 #include "rage/misc/rage_cm_types.hpp"
@@ -31,8 +33,6 @@ extern sysParam PARAM_xmv;                      // @ 0x825D08CC
 extern struct D3DVertexDeclaration* g_pVertexDeclaration;   // @ 0x825EB98C  the current one
 extern float g_movieBlur;                   // @ 0x82606620
 extern uint8_t g_isMovieOpen;                   // @ 0x8260660F
-extern "C" int32_t fiStream_Close(fiStream* stream);      // @ 0x822E3B38
-extern void grcViewport_Apply();                // @ 0x82152E30
 
 // ── Libraries ────────────────────────────────────────────────────────────────
 

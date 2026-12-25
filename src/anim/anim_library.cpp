@@ -16,7 +16,6 @@
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-extern crAnimation* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);  // @ 0x82248F98  loads a clip
 
 AnimLibrary* g_pAnimLibrary = nullptr;                      // @ 0x82606328
 const xmlNodeStructAnimHashEntry g_clipFieldType;           // @ 0x825C9FA0
@@ -31,7 +30,7 @@ crAnimation* LoadFrom(const char* folder, const char* fileName, const char* name
     crAnimation* clip = nullptr;
     fiAssetManager_PushFolder(&g_assetManager, folder);
     if (fiAssetManager_Exists(&g_assetManager, fileName, "anim")) {
-        clip = crAnimation_Construct(name, 1, 0);
+        clip = static_cast<crAnimation*>(crAnimation_Construct(name, 1, 0));
     }
     --g_assetManager.m_folderDepth;
     return clip;

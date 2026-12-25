@@ -28,6 +28,7 @@
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/player/player_char_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/screen_transition.hpp"
 #include "graphics/draw_frames.h"
 #include "physics/ph_rotation.hpp"
@@ -37,7 +38,6 @@ class pongPlayer;
 
 extern int32_t g_lastPointWinner;           // @ 0x825C76B8  the player who won the last point
 
-extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690  whether the player serves
 
 int32_t g_cutSceneFocusPlayer = -1;         // @ 0x825C76B4
 uint8_t g_canSkipCutScenes = 1;             // @ 0x825C2CDB  0 while a spectator watches the scene after a point

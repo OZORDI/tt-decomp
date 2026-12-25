@@ -20,8 +20,6 @@
 
 using namespace pongGuest;
 
-extern float pongMover_GetMaxSpeed(const pongMover* mover);         // @ 0x820CB4D0
-extern float pongMover_GetMaxAcceleration(const pongMover* mover);  // @ 0x820CB368
 
 float g_moverSpeedUpTime = 1.75f;  // @ 0x825C9D60  seconds; also read by the replays at 0x82284BB0
 

@@ -46,9 +46,6 @@ float g_reservedLowestValue = -3.40282347e+38f;  // @ 0x825C8104  set again by p
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 extern sysParam g_optionNoPonytail;  // @ 0x825CAF68
 
-extern void  pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
-
-extern void pongCreature_EnlargeBound(void* creature);          // @ 0x820C56B0
 
 namespace {
 

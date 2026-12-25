@@ -9,6 +9,7 @@
 #include <cmath>
 
 #include "game/audio/pong_audio_manager.hpp"
+#include "game/camera/cm_cam_actions.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/audio/aud_control_pool.hpp"
@@ -16,8 +17,6 @@
 #include "rage/misc/rage_cm_types.hpp"
 #include "rage/time_manager.hpp"
 
-
-extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 namespace {
 

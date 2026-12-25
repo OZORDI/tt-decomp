@@ -27,11 +27,11 @@
 #include "rage/rage_string.h"
 #include "rage/resource_memory.hpp"
 #include "rage/sys_param.hpp"
+#include "xam/xapi.h"
 
 fxAmbientMgr* g_pAmbientMgr = nullptr;  // @ 0x8260668C
 
 
-extern "C" void XMemFree(void* memory, uint32_t attributes);        // @ 0x820C02D0
 /** Binds an XML attribute to a field. @ 0x821A8F58 */
 
 int32_t g_ambientVersion = 0;           // @ 0x826064FC  see kFirstVersion

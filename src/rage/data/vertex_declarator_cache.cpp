@@ -10,12 +10,12 @@
 #include "rage/debug_log.h"
 #include "rage/grmodel/grm_geometry.hpp"
 #include "rage/memory/alternate_allocator.hpp"
+#include "xam/xapi.h"
 
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 
-extern "C" void XMemFree(void* ptr, uint32_t attributes);             // @ 0x820C02D0 — frees a physical allocation
 
 /**
  * grmModelFactory::sm_DeclMap in the messages of the original. Its functions there:

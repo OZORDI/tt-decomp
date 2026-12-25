@@ -22,6 +22,7 @@
 #include "rage/sys_param.hpp"
 #include "game/data/gd_game_data.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/player/pong_player.hpp"
 
 #include <cmath>
 #include <cstring>
@@ -35,7 +36,6 @@ uint8_t g_isLookAtDisabled = 0;                  // @ 0x82606325  if set, creatu
 
 extern void pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix,
                                          bool resetSimulated, bool immediate, bool skipInstance);  // @ 0x820C7CE8  teleports
-extern bool pongPlayer_IsServing(const pongPlayer* player);  // @ 0x8218C690
 
 namespace {
 

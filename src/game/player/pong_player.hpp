@@ -422,3 +422,16 @@ constexpr float kClipFrameTime = 1.0f / 30.0f;  // @ 0x82079BB8
 // ── Swing input and court bounds (pong_player_swing.cpp) ───────────────
 bool SwingPlan_CanHitBall(void* locoState);                           // @ 0x820D6AA0
 void pongMover_GetStopPosition(vec3* out, void* physicsBound);        // @ 0x820CAB48
+
+/** Whether it is the turn of the player to serve; in training only slot 0 in the two serve drills. */
+bool pongPlayer_IsServing(const pongPlayer* player);                  // @ 0x8218C690
+/** Back to how a player is before a point. */
+void pongPlayer_Reset(pongPlayer* player, bool isFullReset);          // @ 0x8218BEE0
+/** Lunges, scoops, hits at the side of the table and hits just in time. */
+bool IsStretchedHit(int32_t hitZone);                                 // @ 0x821D6050
+/** Sets the time of the clock as text, and returns it. */
+const char* pongNet_GetTimeText(void* self);                          // @ 0x82391510
+bool pongBall_GetSample(void* unused, void* outSnapshot);             // @ 0x820D9420
+void pongPlayer_TransformAndApplyVector(void* physicsBound, const vec3* movement);  // @ 0x820CB130
+extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix);       // @ 0x820DC070
+extern "C" bool IsInsideCourtBox(const vec3* pos);                    // @ 0x820E8E28

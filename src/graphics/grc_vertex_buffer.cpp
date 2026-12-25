@@ -13,9 +13,8 @@
 #include "graphics/grc_texture.hpp"
 #include "platform/host_address.h"
 #include "rage/memory/alternate_allocator.hpp"
+#include "rage/rage_allocator.h"
 
-extern "C" void  sysMemAllocator_Free(void* memory);                      // @ 0x82186228
-extern "C" void* sysMemAllocator_Allocate(uint32_t size, uint32_t alignment);  // @ 0x821861A0
 extern "C" void* GetCurrentThreadId(void);                                // @ 0x82566B78  returns the current thread id
 
 bool g_bLocksVertexBuffers;  // @ 0x8260640C  wait for the GPU before writing; never set in this build

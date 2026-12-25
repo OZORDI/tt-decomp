@@ -31,17 +31,15 @@
 #include "game/camera/match_camera.hpp"
 #include "game/drill/pong_drill.hpp"
 #include "game/creature/locomotion_controller.hpp"
+#include "game/creature/pong_creature.hpp"
+#include "game/creature/pong_mover.hpp"
 #include "game/match/gm_logic.hpp"
 #include "game/match/pong_context.hpp"
 #include "game/match/swing_practice.hpp"
+#include "game/pong_lerp_queue.hpp"
 
 using namespace pongGuest;
 
-
-extern void pongMover_UpdateVelocity(void* physicsBound);                   // @ 0x820CA080
-extern void gdBallPredictManager_BlendToTarget(void* queue);                // @ 0x821D3410
-extern void pongCreature_UpdateReplay(void* creature);                      // @ 0x820C59C0
-extern void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);  // @ 0x820C6CF8
 
 /**
  * pongPlayer::HasController @ 0x8218EDB0 | size: 0x5C

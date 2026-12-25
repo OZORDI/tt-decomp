@@ -21,8 +21,6 @@
 #include "rage/rmcore/rmc_drawable.hpp"
 
 
-extern "C" void* CreatePhysicsInstance(void* physics, rage::phInst* instance, void* name);     // @ 0x8227F6A8
-
 namespace {
 
 phDemoWorld* World() {

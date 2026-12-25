@@ -10,9 +10,6 @@
 #include "rage/fiStreamBuf.h"
 #include "rage/debug_log.h"
 
-/** Read little-endian values and return how many. @ 0x822E3C68 and 0x822E3CD8 */
-extern "C" std::int32_t fiStream_ReadShorts(fiStream* pStream, std::uint16_t* pValues, std::int32_t count);
-extern "C" std::int32_t fiStream_ReadInts(fiStream* pStream, std::uint32_t* pValues, std::int32_t count);
 
 namespace rage {
 

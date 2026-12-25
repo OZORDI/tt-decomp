@@ -202,3 +202,6 @@ void pongCreature_UpdateReplay(void* creature);
 
 /** Brings the collision shape in line with the pose. @ 0x820C6B68 */
 void pongCreature_UpdateCollisionPose(pongCreature* creature);
+
+void pongCreature_SetPlayMode(pongCreature* creature, int32_t playMode);   // @ 0x820C6CF8
+void pongCreature_EnlargeBound(void* creature);                       // @ 0x820C56B0

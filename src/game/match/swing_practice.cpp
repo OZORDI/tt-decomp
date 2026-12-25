@@ -23,6 +23,7 @@
 #include "platform/host_address.h"
 #include "game/match/event_targets.hpp"
 #include "game/ball/gm_ball_robot.hpp"
+#include "game/camera/cm_cam_actions.hpp"
 #include "game/drill/practice_target.hpp"
 
 float g_swingPracticeFadeTime = 0.5f;  // @ 0x825C9A28
@@ -30,7 +31,6 @@ uint8_t g_isPracticeTargetHit = 0;  // @ 0x8260637A  the target was hit and move
 
 /** Forgets the path of the ball. `caller` is only for the message. */
 void gdBallPredictManager_ResetPrediction(void* gameState, int unused, const char* caller);  // @ 0x821D3860
-extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
 
 namespace {
 

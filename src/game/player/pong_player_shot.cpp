@@ -25,6 +25,7 @@
 #include "game/camera/pong_camera.hpp"
 #include "game/network/pong_net_events.hpp"
 #include "game/ball/pong_ball.hpp"
+#include "game/player/pong_player.hpp"
 #include "physics/ph_world.hpp"
 
 #include <cfloat>
@@ -35,9 +36,6 @@ using namespace pongGuest;
 
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the times of a swing
 
-extern void  pongPlayer_Serve(pongPlayer* player);                                            // @ 0x82193298
-extern void  pongPlayer_IsServeLocked(pongPlayer* player, uint32_t* result);                  // @ 0x82198A48
-extern bool  pongPlayer_IsServing(const pongPlayer* player);                                  // @ 0x8218C690
 extern void  pongMover_SetStick(void* physicsBound, float velocityX,
                                 float velocityZ);                           // @ 0x820CB088
 

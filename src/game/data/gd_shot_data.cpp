@@ -8,13 +8,12 @@
 #include <cstring>
 
 #include "game/camera/pong_camera.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/debug_log.h"
 #include "xml_enum_types.hpp"
 #include "rage/fiAssetManager.hpp"
 
 gdShotDataMgr* g_pShotDataMgr = nullptr;  // @ 0x8271A314
-
-extern void* crAnimation_Construct(const char* name, int openFlag, int unused);   // @ 0x82248F98
 
 
 namespace {

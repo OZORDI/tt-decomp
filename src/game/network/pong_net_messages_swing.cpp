@@ -18,12 +18,10 @@
 #include "game/network/pong_remote_player.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/player/pong_player.hpp"
 #include "rage/debug_log.h"
 #include "rage/time_manager.hpp"
 
-
-// The swing plan. Its own code is in the player and animation areas.
-bool SwingPlan_CanHitBall(void* plan);                                    // @ 0x820D6AA0
 
 void TimedBitSet_Copy(TimedBitSet* to, const TimedBitSet* from);    // @ 0x821D6D90
 

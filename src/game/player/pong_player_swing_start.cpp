@@ -19,6 +19,7 @@
 #include "game/player/player_char_data.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/player/pong_player.hpp"
 #include "rage/time_manager.hpp"
 
 #include <cmath>
@@ -28,7 +29,6 @@ using namespace pongGuest;
 
 extern uint8_t g_isSwingTimingLogged;  // @ 0x8260642E  log the time from the button press to the end of the swing
 
-extern const char* pongNet_GetTimeText(void* pongNet);                // @ 0x82391510  the network time as text
 
 namespace {
 

@@ -19,6 +19,8 @@
 #include "rage/fiAssetManager.hpp"
 #include "game/camera/camera_viewport.hpp"
 #include "graphics/d3d_device.hpp"
+#include "xam/kernel.h"
+#include "xam/xapi.h"
 
 const uint32_t g_renderStateOffsets[31] = {  // @ 0x825C8ED8  D3DRENDERSTATETYPE
     0x28, 0x34, 0x30, 0x60, 0x48, 0x4C, 0x38, 0x2C, 0x64, 0x68, 0x3C, 0x6C,
@@ -33,8 +35,6 @@ int32_t g_screenHeight = 1;  // @ 0x825C9018
 int32_t g_grcFrameCounter = 1;  // @ 0x825C9010
 
 extern "C" {
-void XMemFree(void* memory, uint32_t attributes);                               // @ 0x820C02D0
-extern "C" void DbgBreakPoint();    // @ 0x8258662C, through a jump @ 0x82566B70
 void XGetVideoMode(void* pMode);                                                // @ 0x82585F0C
 int32_t FXLCreateEffectPool(FXLEffectPool** ppPool);                            // @ 0x824455D0
 int32_t FXLEffectPool_Release(FXLEffectPool* pPool);                            // @ 0x824456A8

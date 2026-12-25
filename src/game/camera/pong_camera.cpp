@@ -32,8 +32,8 @@
 #include "rage/math/refined_estimate.hpp"
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_net_events.hpp"
+#include "game/pong_graphics_manager.hpp"
 
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 
 // These globals have names from other files. What they hold is given here.
 pongCameraMgr* g_pCameraMgr = nullptr;  // @ 0x8260641C

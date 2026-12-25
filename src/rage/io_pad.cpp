@@ -24,11 +24,6 @@ uint32_t XInputSetState(uint32_t userIndex, const XINPUT_VIBRATION* vibration) {
     return XamInputSetState(userIndex, 0, vibration, 0, 0, 0);
 }
 
-/** @ 0x8221EFB8 under its name in the C code. */
-void SinglesNetworkClient_TickAll(void) {
-    rage::ioPad::UpdateAll();
-}
-
 }  // extern "C"
 
 namespace rage {

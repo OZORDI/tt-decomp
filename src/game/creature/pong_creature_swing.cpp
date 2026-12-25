@@ -19,8 +19,6 @@ using namespace pongGuest;
 float g_inputScoreByPlayer[2] = {};  // @ 0x825EAB40
 
 
-extern void pongMover_UpdateVelocity(void* mover);    // @ 0x820CA080
-
 /**
  * pongCreature::UpdateCreature @ 0x820C5FB8 | size: 0x10C
  *

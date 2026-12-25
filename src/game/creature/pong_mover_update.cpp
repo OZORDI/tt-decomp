@@ -18,8 +18,6 @@ using namespace pongGuest;
 
 uint8_t g_moverStopsAtAreaEdge = 0;  // @ 0x82606326
 
-extern float pongMover_GetTargetShare(const pongMover* mover);  // @ 0x820CB598
-extern float pongMover_GetMaxSpeed(const pongMover* mover);     // @ 0x820CB4D0
 
 namespace {
 

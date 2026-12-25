@@ -43,9 +43,9 @@
 #include "graphics/draw_frames.h"
 #include "rage/audio/aud_control_mgr.hpp"
 #include "rage/debug_log.h"
+#include "rage/io_pad.hpp"
 #include "rage/time_manager.hpp"
 
-extern "C" void SinglesNetworkClient_TickAll();                     // @ 0x8221EFB8
 
 
 namespace {
@@ -404,7 +404,7 @@ void hudLoadingScreen::UpdateThread() {
     if (IsSignalled(m_hUpdateAudio)) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
     }
-    SinglesNetworkClient_TickAll();
+    rage::ioPad::UpdateAll();
     g_pInputDataMgr->Update();
     {
         FlashLock lock(this);
@@ -600,7 +600,7 @@ void hudTrainingLoadScreen::UpdateThread() {
     if (IsSignalled(m_hUpdateAudio)) {
         static_cast<pongAudioManager*>(g_pAudioManager)->Update();
     }
-    SinglesNetworkClient_TickAll();
+    rage::ioPad::UpdateAll();
     {
         FlashLock lock(this);
         g_pSwfInput->Update();

@@ -20,6 +20,7 @@
 #include "game/screen_capture.hpp"
 #include "game/table_dims.hpp"
 #include "graphics/grc_state.hpp"
+#include "physics/environment_cloth.hpp"
 #include "physics/ph_archetype.hpp"
 #include "physics/ph_field_access.hpp"
 #include "physics/ph_update_object.hpp"
@@ -37,8 +38,6 @@ bool g_wasNetHit = false;                           // @ 0x8271A7F4  a hit was r
 
 vec3 g_lastNetHitVelocity = {};  // @ 0x82619D00  velocity of the last hit on the net; only written
 
-extern void clothController_MoveFixedPoints(void* controller);                  // @ 0x823D8A20
-extern void clothController_UpdateVertices(void* controller);                   // @ 0x823D8910
 
 namespace {
 

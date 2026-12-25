@@ -327,7 +327,6 @@ void pongPlayer_SetPlayMode(pongPlayer* player, int32_t playMode);        // @ 0
 // pong_player_setup.cpp
 void pongPlayer_SetSlot(pongPlayer* player, uint32_t slot);               // @ 0x8218B6F0
 void pongPlayer_ShowAccessories(pongPlayer* player, uint8_t section);     // @ 0x8218BBE0
-void pongPlayer_Reset(pongPlayer* player, bool isFullReset);              // @ 0x8218BEE0
 
 
 // pong_player_update.cpp
@@ -383,3 +382,6 @@ void InterpolateGridPosition(const pongGridPoint& point, uint8_t side, vec3* out
 extern float g_blendCurveOffset;  // @ 0x825C8078  0.01 once initialised
 extern float g_swingSlotGridDefault;  // @ 0x825CAF7C  step of the target grid, shared by the players
 extern uint8_t g_isServeMeterRunning;  // @ 0x8260642F
+
+extern "C" bool pongPlayer_CanSwing(pongPlayer* self);                       // @ 0x82195800
+extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);   // @ 0x821962C0

@@ -19,8 +19,8 @@
 #include "game/match/event_targets.hpp"
 #include "game/network/pong_live_manager.hpp"
 #include "game/pong_controls.hpp"
+#include "xam/xapi.h"
 
-extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
 // For tests of what happens when something goes wrong.
 sysParam g_lobbyTimer("lobbytimer");                        // @ 0x825D0754  seconds

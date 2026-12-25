@@ -11,7 +11,8 @@
 #include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 
-extern "C" int snprintf(char* text, size_t size, const char* format, ...);
+#include <cstdio>
+
 
 int32_t g_ambientCharVersion = 0;       // @ 0x82606500  "CharAmbient"
 int32_t g_instCrowdVersion = 0;         // @ 0x82606508  "InstCrowdAmbient"

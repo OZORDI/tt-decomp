@@ -18,7 +18,6 @@
 #include "game/pong_controls.hpp"
 #include "game/pong_shell.hpp"
 
-extern "C" uint32_t GetTickCount();                         // @ 0x82566F98
 
 frontendLiveTexts g_liveTexts;                              // @ 0x82601E60
 

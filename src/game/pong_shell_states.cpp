@@ -57,6 +57,7 @@
 #include "pong_shadow_map.hpp"
 #include "rage/at_singleton.hpp"
 #include "rage/audio/aud_control_mgr.hpp"
+#include "rage/debug_log.h"
 #include "rage/fiAssetManager.hpp"
 #include "rage/network/rl_voice.hpp"
 #include "rage/string_table.hpp"
@@ -84,8 +85,6 @@ extern int32_t g_tieCount;                          // @ 0x82606494
 extern mcMemcardControl* g_pMemcardControl;         // @ 0x8271A7C0
 extern sysParam PARAM_nomovies;                     // @ 0x825D07CC
 extern sysParam g_noBootMovies;                     // @ 0x825CBCAC
-extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0, prints in a debug build
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 
 static sysParam s_noThreadedDrawOption("nomultithreaddraw");    // @ 0x825CBC84
 

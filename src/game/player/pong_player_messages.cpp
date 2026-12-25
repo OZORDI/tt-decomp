@@ -41,7 +41,6 @@ using namespace pongGuest;
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28
 static sysParam g_optionServeMeter("servemeter");  // @ 0x825CAF54
 
-extern "C" void pongPlayer_ForgetStick(pongPlayer* self, uint8_t enable);              // @ 0x821962C0
 extern void  pongCreature_RequestTeleport(pongCreature* creature, const char* caller, const float* matrix, bool resetSimulated,
                                           bool immediate, bool skipInstance);         // @ 0x820C7CE8
 

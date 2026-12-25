@@ -15,6 +15,7 @@
 #include "../graphics/grc_state.hpp"
 #include "../graphics/grc_texture.hpp"
 #include "../graphics/grc_tiling.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_shell.hpp"
 #include "graphics/d3d_device.hpp"
 #include "graphics/draw_frames.h"
@@ -24,7 +25,6 @@
 
 bool g_bFlashDrawHasSemaphore = false;          // @ 0x8260660C  g_bFlashGameHasSemaphore is the one of the game thread
 
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 

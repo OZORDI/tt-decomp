@@ -21,12 +21,10 @@
 #include "game/match/event_targets.hpp"
 #include "game/match/match_logic_common.hpp"
 #include "game/data/gd_game_data.hpp"
+#include "game/player/pong_player.hpp"
 
 struct pongPlayer;
 
-
-/** Whether the player serves. */
-bool pongPlayer_IsServing(const pongPlayer* player);                        // @ 0x8218C690
 
 using namespace matchLogic;
 

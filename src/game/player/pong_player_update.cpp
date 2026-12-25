@@ -53,9 +53,6 @@ static sysParam PARAM_noautoserves("noautoserves");  // @ 0x825CAF2C  no time li
 
 sysParam g_optionNoPonytail("noponytail");  // @ 0x825CAF68
 
-extern rage::phCollider* pongPlayer_GetBallCollider(pongPlayer* player);                     // @ 0x821925C8
-extern void pongPlayer_PlaceBallInHand(pongPlayer* player, rage::phCollider* collider);     // @ 0x8218EAA8
-
 
 namespace {
 

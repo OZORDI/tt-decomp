@@ -33,6 +33,7 @@
 #include "data/gd_unlock_mgr.hpp"
 #include "data/gd_vibration_data.hpp"
 #include "data/player_slots.hpp"
+#include "game/camera/cm_cam_actions.hpp"
 #include "graphics/grc_texture.hpp"
 #include "match/pong_ladder.hpp"
 #include "match/pong_message_ids.hpp"
@@ -62,8 +63,6 @@
 pongStatsContext* g_pStatsContext = nullptr;  // @ 0x8260662C
 extern sysParam g_winningScore;                     // @ 0x825CB208  "winningscore"
 extern sysParam g_gamesPerMatch;                    // @ 0x825CB21C  "gamespermatch"
-extern "C" float WrapValueInRange(float value, float minimum, float maximum);   // @ 0x821129D0
-extern void pongPlayer_Reset(pongPlayer* player, bool isFullReset);     // @ 0x8218BEE0
 
 // Command line option "noplayerdraw": { name, value, ... }.
 extern sysParam g_optionNoPlayerDraw;  // @ 0x825C9F28

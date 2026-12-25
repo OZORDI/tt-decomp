@@ -9,6 +9,7 @@
 #include <cstddef>
 
 #include "rage/animation/anim_math.hpp"
+#include "game/pong_graphics_manager.hpp"
 
 cameraViewport* g_pGrcDeviceAlt = nullptr;  // @ 0x825EBA9C
 
@@ -19,8 +20,6 @@ static_assert(offsetof(cameraViewport, m_topBottomNormals) == 0x374, "cameraView
 // The viewport being drawn. @ 0x825EBAA0
 cameraViewport* g_pHudOverlay = nullptr;  // @ 0x825EBAA0
 
-// Sends the matrices of the viewport to the graphics device.
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80
 
 static cameraMatrix44 Multiply(const cameraMatrix44& a, const cameraMatrix44& b) {
     cameraMatrix44 result;

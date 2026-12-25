@@ -22,11 +22,10 @@
 #include "graphics/grc_texture.hpp"
 #include "rage/fiAsciiTokenizer.hpp"
 #include "rage/fiAssetManager.hpp"
+#include "rage/fiStreamBuf.h"
 #include "rage/rage_allocator.h"
 #include "rage/rage_string.h"
 
-
-extern "C" int32_t fiStream_Close(fiStream* stream);          // @ 0x822E3B38
 
 sysParam g_noBaseGridOption("nodrawbasegrid");                      // @ 0x825D0F04
 

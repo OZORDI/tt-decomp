@@ -18,6 +18,7 @@
 #include "game/match/match_timing.hpp"
 #include "game/network/net_io_bit_buffer.hpp"
 #include "game/network/pong_network_io.hpp"
+#include "game/player/pong_player.hpp"
 #include "game/player/pong_player_internal.hpp"
 #include "game/pong_lerp_queue.hpp"
 #include "graphics/grc_font.hpp"
@@ -55,11 +56,8 @@ float    g_overTableMinX = -1.5f;          // @ 0x825C9C80
 float    g_overTableMaxXBackhand = 1.5f;   // @ 0x825C9C8C
 float    g_inputScoreLimit = 2.7f;         // @ 0x825C9CBC
 
-extern "C" void SwingPlan_GetContactMatrix(vec3* dst, const void* srcMatrix);      // @ 0x820DC070
 extern "C" bool GetWayIntoBox(const vec3* pos, const vec3* boundMin,
                                     const vec3* boundMax, vec3* outDelta);  // @ 0x820E8740
-extern "C" bool IsInsideCourtBox(const vec3* pos);                        // @ 0x820E8E28
-extern bool pongBall_GetSample(void* unused, void* outSnapshot);           // @ 0x820D9420
 
 namespace {
 

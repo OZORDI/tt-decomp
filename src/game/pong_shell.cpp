@@ -47,6 +47,7 @@
 #include "game/match/event_targets.hpp"
 #include "graphics/draw_frames.h"
 #include "rage/audio/aud_control_mgr.hpp"
+#include "rage/debug_log.h"
 
 uint32_t g_phFrameCounter = 1;  // @ 0x825C4898
 uint32_t g_phFrameIndex = 0;  // @ 0x826065DC
@@ -61,8 +62,6 @@ extern "C" {
 uint32_t g_unusedFrameCount = 0;                    // @ 0x826065E0  frames since the start
 int32_t  g_unusedPreviousFrameIndex = 0;            // @ 0x826066E8
 int32_t  g_unusedFrameIndex = 0;                    // @ 0x826066EC  0 or 1, like g_phFrameIndex
-extern void rage_DebugLog(const void* format, ...) __asm__("_rage_DebugLog");  // @ 0x8240E6D0, prints in a debug build
-void grcViewport_SetShaderConstants(void* pViewport);  // @ 0x82152E80  sends its matrices to the device
 
 static pongDrawBucketManager* GetDrawBuckets() {
     return g_pDrawBucketManager;

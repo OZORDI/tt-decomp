@@ -10,6 +10,7 @@
 #include "anim/clip_player.hpp"
 #include "game/camera/replay_data.hpp"
 #include "game/random_order.hpp"
+#include "rage/animation/anim_frame.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "rage/const_string.hpp"
 #include "rage/data/resource_map.hpp"
@@ -20,7 +21,6 @@
 #include "rage/memory/alternate_allocator.hpp"
 #include "rage/time_manager.hpp"
 
-extern void* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);         // @ 0x82248F98
 
 namespace {
 

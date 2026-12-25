@@ -6,6 +6,7 @@
 #include "screen_capture.hpp"
 
 #include "camera/camera_viewport.hpp"
+#include "game/pong_graphics_manager.hpp"
 #include "game/pong_post_effects.hpp"
 #include "graphics/draw_frames.h"
 #include "graphics/grc_device.hpp"
@@ -14,8 +15,6 @@
 
 pongScreenCaptureMgr* g_pScreenCaptureMgr = nullptr;  // @ 0x8271A344
 
-
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 

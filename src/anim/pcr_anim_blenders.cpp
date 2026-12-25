@@ -23,6 +23,7 @@
 #include "game/player/pong_player_internal.hpp"
 #include "rage/animation/anim_math.hpp"
 #include "game/match/event_targets.hpp"
+#include "game/player/pong_player.hpp"
 #include "physics/ph_math.hpp"
 #include "rage/rage_string.h"
 #include "rage/time_manager.hpp"
@@ -30,7 +31,6 @@
 #include <cmath>
 #include <cstring>
 
-extern void pongPlayer_TransformAndApplyVector(void* mover, const vec3* movement);  // @ 0x820CB130
 
 uint32_t g_emotePathBytes = 0;  // @ 0x82606344  total size of the paths of all emotes
 

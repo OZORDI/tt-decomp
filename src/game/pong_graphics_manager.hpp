@@ -78,6 +78,7 @@ extern pongGraphicsManager* g_phShadowState;  // @ 0x826063C8  the pongGraphicsM
 
 extern "C" FXLConstant g_groundFog;            // @ 0x82606700
 
+void grcViewport_SetShaderConstants(void* pViewport);    // @ 0x82152E80  sends the matrices to the shader registers
 void grcViewport_Apply();                     // @ 0x82152E30
 
 /** Viewport of the camera for the frame that is being drawn. */

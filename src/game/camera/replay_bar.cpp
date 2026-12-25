@@ -13,9 +13,8 @@
 #include "replay_data.hpp"
 #include "rage/misc/rage_cm_types.hpp"
 #include "game/player/pong_player_internal.hpp"
+#include "game/pong_graphics_manager.hpp"
 
-
-extern void grcViewport_SetShaderConstants(void* viewport);  // @ 0x82152E80  sends the matrices to the shader registers
 
 namespace {
 

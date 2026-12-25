@@ -4,9 +4,9 @@
  */
 
 #include "cal_object.hpp"
+#include "xam/xapi.h"
 
 extern "C" void RtlInitializeCriticalSection(RTL_CRITICAL_SECTION* criticalSection);  // @ 0x82585ECC
-extern "C" int32_t GetLastError(void);       // @ 0x8242C3B0 - returns the calling thread's last error
 
 static const int32_t kResultFail = static_cast<int32_t>(0x80004005);  // E_FAIL
 

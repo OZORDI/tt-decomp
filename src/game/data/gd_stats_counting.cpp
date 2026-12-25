@@ -29,8 +29,6 @@
 #include "rage/debug_log.h"
 
 
-extern bool IsStretchedHit(int32_t hitZone);       // @ 0x821D6050  lunges and hits at a bad distance or time
-
 namespace {
 
 

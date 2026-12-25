@@ -601,3 +601,6 @@ void AnimSkeleton_CalcBoneMatrix(const AnimSkeleton* skeleton, const crBoneData*
  * lowered like x. @ 0x8214CD70
  */
 void AnimSkeleton_GetSkinMatrices(const AnimSkeleton* skeleton, float (*matrices)[16]);
+
+/** Loads a clip from its file; the last argument is not used. */
+void* crAnimation_Construct(const char* name, int openFlag, int ignoredFlag);   // @ 0x82248F98
